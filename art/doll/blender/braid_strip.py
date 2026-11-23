@@ -14,8 +14,10 @@ Blender), with a pinch of `Frizz Hair Curves` for flyaways:
   plait (knotless and box braids);
 - twist: `Braid Hair Curves` at its default shape, which winds the locks
   into a two-strand rope (twists);
+- loc: the same rope wound looser and frizzed thick, hair matted into a
+  loc;
 - curl: a thin bundle through `Curl Hair Curves`, a springy curl (the loose
-  curls of goddess braids).
+  curls of goddess braids, and starter locs).
 
 Cycles renders each straight on, orthographic, lit by a grey sky and a soft
 light from above, so the image holds the lock's own shading: strands, a
@@ -57,6 +59,13 @@ STRIPS = {
         dict(Radius=1.0, Frequency=1.0, Braid_Start=0.0, Factor_Min=1.0, Factor_Max=1.0, Guide_Distance=100.0),
         0.95,
         0.025,
+    ),
+    "loc": (
+        # a loose two-strand rope, heavily frizzed: hair matted into a loc
+        "Braid Hair Curves",
+        dict(Radius=1.0, Frequency=0.55, Braid_Start=0.0, Factor_Min=1.0, Factor_Max=1.0, Guide_Distance=100.0),
+        0.95,
+        0.11,
     ),
     "curl": (
         "Curl Hair Curves",

@@ -440,11 +440,12 @@ class Drape:
         y = p[1] if hit is None else hit.y + (-margin if front else margin)
         return np.array([x, y, z])
 
-    def __call__(self, p, margin, hug=False):
+    def __call__(self, p, margin, hug=False, face=True):
         # keep the face clear: below the brow and in front of the cheeks,
-        # a braid moves out to the side of it
+        # a braid moves out to the side of it (`face`: short locks that
+        # never reach the face skip this)
         half = 0.082 + margin
-        if p[1] < self.face_y and p[2] < self.eye_z + 0.04 and p[2] > self.eye_z - 0.16 and abs(p[0]) < half:
+        if face and p[1] < self.face_y and p[2] < self.eye_z + 0.04 and p[2] > self.eye_z - 0.16 and abs(p[0]) < half:
             p = p.copy()
             p[0] = np.sign(p[0] or 1.0) * half
         loc, nrm, _, _ = self.skin.nearest(p)
@@ -599,13 +600,18 @@ def braid_strips():
 
 
 # Braid sizes: (part size, braid width), metres
-SIZES = {"small": (0.018, 0.0105), "medium": (0.025, 0.0145), "jumbo": (0.034, 0.02)}
+SIZES = {"small": (0.018, 0.0105), "medium": (0.025, 0.0145), "loc": (0.022, 0.0115), "loc-big": (0.027, 0.013), "jumbo": (0.034, 0.02), "starter": (0.016, 0.01)}
 
 # The braid variants: one row each. size: SIZES; length: root to tip,
 # metres; parts: PART_STYLES; worn: down, pony (a high ponytail), bun (a top
 # bun), half (the top half up in a ponytail, the rest down); lock: the
-# atlas column (plait or twist); ends: plain, or curls (goddess braids: the
-# ends and a few loose locks through them curl).
+# atlas column (plait, twist, loc or curl); ends: plain, or curls (goddess
+# braids: the ends and a few loose locks through them curl); vary: how much
+# each lock's width varies (locs); root: a lock's width at its root, as a
+# share of its full width (knotless braids start small, locs don't); worn
+# sprout: short coils standing out (starter locs); tube: round locks with
+# that many sides instead of ridged ribbons; tuck: the share of a bun's
+# locks that tuck under it rather than wrap round it.
 BRAIDS = [
     dict(id="knotless", label="Knotless braids", size="small", length=0.5, parts="brick", worn="down"),
     dict(id="knotless-waist", label="Waist-length knotless", size="medium", length=0.7, parts="box", worn="down"),
@@ -615,10 +621,16 @@ BRAIDS = [
     dict(id="braid-bun", label="Braided top bun", size="small", length=0.5, parts="brick", worn="bun"),
     dict(id="braid-half-up", label="Half-up braids", size="medium", length=0.5, parts="triangle", worn="half"),
     dict(id="twists", label="Senegalese twists", size="medium", length=0.46, parts="triangle", worn="down", lock="twist"),
+    # locs
+    dict(id="locs-short", label="Short locs", size="loc", length=0.2, parts="brick", lock="loc", vary=0.3, root=0.8, tube=4),
+    dict(id="locs-shoulder", label="Shoulder locs", size="loc", length=0.34, parts="brick", lock="loc", vary=0.3, root=0.8, tube=4),
+    dict(id="locs-long", label="Long locs", size="loc-big", length=0.62, parts="brick", lock="loc", vary=0.3, root=0.8, tube=4),
+    dict(id="locs-updo", label="Loc updo", size="loc-big", length=0.32, parts="brick", lock="loc", vary=0.3, root=0.8, worn="bun", tube=4, tuck=0.6),
+    dict(id="starter-locs", label="Starter locs", size="starter", length=0.035, parts="box", lock="loc", vary=0.25, root=0.9, worn="sprout", tube=4),
 ]
 
 
-def tied_path(drape, root, normal, layer, tie, length, mode, rng):
+def tied_path(drape, root, normal, layer, tie, length, mode, rng, tuck=0.4):
     """A braid gathered to a tie: it lies over the scalp straight to the tie,
     then either falls from it as a tail (mode "pony", out and back first) or
     wraps once round a bun on it (mode "bun"). Returns points every 6 mm,
@@ -643,9 +655,9 @@ def tied_path(drape, root, normal, layer, tie, length, mode, rng):
     up /= np.linalg.norm(up)
     if mode == "bun":
         # one loop and a half round the bun at its own height on it (most
-        # braids; the rest tuck in under it at the tie), wider the higher
-        # the braid's layer
-        if rng.random() < 0.4:
+        # braids; the rest, `tuck` of them, tuck in under it at the tie),
+        # wider the higher the braid's layer
+        if rng.random() < tuck:
             return np.array(pts), under, at_tie
         bun = tie + up * 0.016
         side = np.cross(up, [1.0, 0.0, 0.0])
@@ -693,6 +705,31 @@ def tied_path(drape, root, normal, layer, tie, length, mode, rng):
     return pts, under, at_tie
 
 
+def sprout_path(drape, root, normal, length, rng):
+    """A starter loc: a short coil standing out of the scalp, leaning a
+    little down and to its own side. Returns points every 4 mm and the skin
+    under each."""
+    lean = rng.normal(0, 0.35, 3)
+    # out of the scalp at a slant, then curving down onto it under its own
+    # weight: a short coil, not a spike
+    # (at the front they fall forward onto the forehead)
+    fall = np.array([0.0, 0.25, -1.0]) if normal[1] > -0.35 else np.array([0.0, -0.4, -1.0])
+    down = fall - normal * np.dot(fall, normal)
+    d = normal * 0.45 + lean - normal * np.dot(lean, normal) + down * 0.7
+    d /= np.linalg.norm(d)
+    p = root + normal * 0.0035
+    pts, under = [p], [drape.under(p)]
+    s = 0.0
+    while s < length:
+        s += 0.004
+        d = d * 0.8 + np.array([0.0, 0.0, -0.2])
+        d /= np.linalg.norm(d)
+        p, info = drape(p + d * 0.004, 0.005, face=False)
+        pts.append(p)
+        under.append(info)
+    return np.array(pts), under
+
+
 def braid_style(ctx, v, rows=8, seed=11):
     """One BRAIDS variant (a row `v`): its near model and its hand-made far
     one, Hair_<id> and Hair_<id>@lo."""
@@ -721,18 +758,26 @@ def braid_style(ctx, v, rows=8, seed=11):
         layer = 0.004 + 0.007 * (1 - t)
         L = length * rng.uniform(0.94, 1.06)
         v0 = rng.random()
+        # locs vary loc to loc in thickness, and start thick at the root
+        extra = dict(scale=1 + v.get("vary", 0.0) * rng.uniform(-1, 1), root_w=v.get("root", 0.35))
         mode = worn
+        if worn == "sprout":
+            # starter locs: short coils standing out from the scalp
+            pts, under = sprout_path(drape, p, n, L, rng)
+            arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+            paths.append(dict(root=root, pts=pts, under=under, arc=arc, v0=v0, lock=lock, s0=0.0, s1=arc[-1], pony=None, **extra))
+            continue
         if worn == "half":
             # the top half up: everything rooted above the tops of the ears
             mode = "pony" if p[2] > drape.eye_z + 0.03 else "down"
         if mode in ("pony", "bun"):
             hit = ties[mode if worn != "half" else "half"]
             tie = hit[0] + hit[1] * (0.01 + 0.004)
-            pts, under, at_tie = tied_path(drape, p, n, layer, tie, L * (0.75 if worn == "half" else 1.0), mode, rng)
+            pts, under, at_tie = tied_path(drape, p, n, layer, tie, L * (0.75 if worn == "half" else 1.0), mode, rng, v.get("tuck", 0.4))
             arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
             # a tail rides the pony bone from the tie on, so it swings
             pony = arc[at_tie] if mode == "pony" else None
-            paths.append(dict(root=root, pts=pts, under=under, arc=arc, v0=v0, lock=lock, s0=0.0, s1=arc[-1], pony=pony))
+            paths.append(dict(root=root, pts=pts, under=under, arc=arc, v0=v0, lock=lock, s0=0.0, s1=arc[-1], pony=pony, **extra))
             continue
         # comb: away from a middle part, down at the back; braids from the
         # temples forward sweep back past the face and fall in front of the
@@ -765,7 +810,7 @@ def braid_style(ctx, v, rows=8, seed=11):
                     dict(root=root, pts=shifted, under=under, arc=arc, v0=rng.random(), lock="curl", s0=0.06, s1=arc[-1] * 0.8, pony=None, scale=1.2)
                 )
             continue
-        paths.append(dict(root=root, pts=pts, under=under, arc=arc, v0=v0, lock=lock, s0=0.0, s1=arc[-1], pony=None))
+        paths.append(dict(root=root, pts=pts, under=under, arc=arc, v0=v0, lock=lock, s0=0.0, s1=arc[-1], pony=None, **extra))
     if worn in ("pony", "half"):
         # one braid wrapped twice round the base of the ponytail, as a band
         hit = ties[worn]
@@ -819,7 +864,7 @@ def braid_style(ctx, v, rows=8, seed=11):
     # the near model: ridged braids, simplified as little as the triangle
     # budget allows
     for tol in (0.004, 0.005, 0.0065, 0.008, 0.01, 0.013):
-        braids = braid_ribbons(ctx, f"Hair_{v['id']}", paths, scalp.centre, ribbon, locks, tol, ridged=True)
+        braids = braid_ribbons(ctx, f"Hair_{v['id']}", paths, scalp.centre, ribbon, locks, tol, ridged=True, tube=v.get("tube", 0))
         count = sum(len(p.vertices) - 2 for p in braids[0].data.polygons)
         if count + cap_tris <= BUDGET:
             break
@@ -842,7 +887,7 @@ def braid_style(ctx, v, rows=8, seed=11):
 BUDGET = 7900
 
 
-def braid_ribbons(ctx, name, paths, centre, ribbon, locks, tolerance, ridged):
+def braid_ribbons(ctx, name, paths, centre, ribbon, locks, tolerance, ridged, tube=0):
     """Ribbons along braid paths (dicts: pts, under, arc, v0, lock, s0 and
     s1 the stretch of the path, pony the arc length past which it swings,
     scale its width): each simplified to `tolerance` metres, tapered at the
@@ -850,9 +895,14 @@ def braid_ribbons(ctx, name, paths, centre, ribbon, locks, tolerance, ridged):
     triangles a step) or flat (two), textured with its lock's atlas column.
     Returns the object, each vertex's skin triangle and barycentric weights,
     and how much of it the pony bone carries. `centre` is the head's middle
-    (Scalp.centre)."""
+    (Scalp.centre). `tube` > 0 makes each a closed tube of that many sides
+    instead (locs: round from every side and up close), the texture's
+    opaque middle wrapped round it and the tip closed to a point."""
     verts, faces, uvs, normals, wts, swing = [], [], [], [], [], []
     across_k = ((-1, 0.0), (0, 0.45), (1, 0.0)) if ridged else ((-1, 0.0), (1, 0.0))
+    if tube:
+        # (cos, sin) round the tube, the seam vertex doubled for its UVs
+        across_k = tuple((np.cos(2 * np.pi * k / tube), np.sin(2 * np.pi * k / tube)) for k in range(tube + 1))
     for path in paths:
         pts, under, arc = path["pts"], path["under"], path["arc"]
         u0, u1 = locks[path["lock"]]["u"]
@@ -891,25 +941,56 @@ def braid_ribbons(ctx, name, paths, centre, ribbon, locks, tolerance, ridged):
             # knotless: a few hairs at the root, full width within 4.5 cm;
             # the tip narrows over its last 4 cm
             s = arc[i]
-            w = w_path * min(1.0, 0.35 + 0.65 * s / 0.045) * (0.55 + 0.45 * min(1.0, (arc[-1] - s) / 0.04))
+            root_w = path.get("root_w", 0.35)
+            # (a braid's sealed tip narrows over its last 4 cm; a loc ends
+            # round, in its last 6 mm)
+            tip = 0.55 + 0.45 * min(1.0, (arc[-1] - s) / 0.04) if not tube else 0.7 + 0.3 * min(1.0, (arc[-1] - s) / 0.006)
+            w = w_path * min(1.0, root_w + (1 - root_w) * s / 0.045) * tip
             # lying on the head a braid flattens and spreads a little, and
             # the rows close up over the parts below them
             w *= 1 + 0.35 * on_head
             pony = 0.0 if path["pony"] is None else float(np.clip((s - path["pony"]) / 0.03, 0, 1))
             # ridged: from the side it still shows a face; the bent normals
             # light either kind like a cord
+            if tube:
+                # a tube is the lock itself: 2.6 of the column's 3.2 radii
+                # across, not flattened onto the head, closed at its tip
+                w *= 2.6 / 3.2 / (1 + 0.35 * on_head)
+                if i == keep[-1]:
+                    w *= 0.85
             for k, (side_k, lift) in enumerate(across_k):
-                verts.append(q + across * side_k * w / 2 + face_out * lift * w)
-                nn = face_out + across * side_k * 0.9
+                if tube:
+                    # round: the lock's opaque middle (the inner 55% of its
+                    # column) wraps there and back, so the seam matches
+                    verts.append(q + (across * side_k + face_out * lift) * w / 2)
+                    nn = across * side_k + face_out * lift
+                    mirror = 1 - abs(2 * k / tube - 1)
+                    u = u0 + (u1 - u0) * (0.225 + 0.55 * mirror)
+                else:
+                    verts.append(q + across * side_k * w / 2 + face_out * lift * w)
+                    nn = face_out + across * side_k * 0.9
+                    u = u0 + (u1 - u0) * k / (len(across_k) - 1)
                 normals.append(nn / np.linalg.norm(nn))
-                uvs.append((u0 + (u1 - u0) * k / (len(across_k) - 1), path["v0"] + s / repeat))
+                uvs.append((u, path["v0"] + s / repeat))
                 wts.append((tri, bary))
                 swing.append(pony)
         m = len(across_k)
         for j in range(len(keep) - 1):
             a = base + m * j
             for k in range(m - 1):
-                faces.append((a + k, a + k + 1, a + m + k + 1, a + m + k))
+                # (a tube winds the other way round: its faces point out)
+                quad = (a + k, a + k + 1, a + m + k + 1, a + m + k)
+                faces.append(quad[::-1] if tube else quad)
+        if tube:
+            # a rounded cap on the tip: a fan to a point just past it
+            last = base + m * (len(keep) - 1)
+            verts.append(q + along * w * 0.4)
+            normals.append(along)
+            uvs.append(((u0 + u1) / 2, path["v0"] + (arc[keep[-1]] + w * 0.4) / repeat))
+            wts.append((tri, bary))
+            swing.append(pony)
+            for k in range(m - 1):
+                faces.append((last + k + 1, last + k, len(verts) - 1))
     ob = ctx.new_object(name, np.array(verts), faces)
     uv_layer = ob.data.uv_layers.new(name="UVMap").data
     for poly in ob.data.polygons:
