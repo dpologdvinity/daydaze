@@ -365,11 +365,13 @@ class Parts:
         return dist, (off * a[near]).sum(1), (off * b[near]).sum(1)
 
 
-def braid_cap_texture(parts, size=1024, seed=4):
+def braid_cap_texture(parts, size=1024, seed=4, gap=0.0):
     """The scalp under the braids: each box's hair drawn tight toward its
     braid's root, the parts between boxes a fine dark crease (the scalp in
     the braids' shadow, so they show only up close), a soft broken edge at
-    the hairline where the doll's own skin shows through."""
+    the hairline where the doll's own skin shows through. `gap` metres down
+    the middle of each part are cut away to the doll's own skin (cornrows'
+    neat parts)."""
     rng = np.random.default_rng(seed)
     t, phi = parts.scalp.texel_coords(size)
     pts = parts.scalp.texel_points(t, phi)
@@ -393,6 +395,8 @@ def braid_cap_texture(parts, size=1024, seed=4):
     to_line = (1 - t) * t_len
     ragged = 0.0015 + 0.002 * _noise((size, size), 6, rng)
     alpha = np.clip((to_line - ragged) / 0.0015, 0, 1)
+    if gap:
+        alpha = np.minimum(alpha, np.clip((dist - gap / 2) / 0.0003, 0, 1))
     alpha[t > 1] = 0
     return np.dstack([g, g, g, alpha])
 
@@ -600,7 +604,7 @@ def braid_strips():
 
 
 # Braid sizes: (part size, braid width), metres
-SIZES = {"small": (0.018, 0.0105), "medium": (0.025, 0.0145), "loc": (0.022, 0.0115), "loc-big": (0.027, 0.013), "jumbo": (0.034, 0.02), "starter": (0.016, 0.01)}
+SIZES = {"small": (0.018, 0.0105), "medium": (0.025, 0.0145), "loc": (0.022, 0.0115), "loc-big": (0.027, 0.013), "loc-xl": (0.031, 0.014), "jumbo": (0.034, 0.02), "starter": (0.016, 0.01)}
 
 # The braid variants: one row each. size: SIZES; length: root to tip,
 # metres; parts: PART_STYLES; worn: down, pony (a high ponytail), bun (a top
@@ -625,7 +629,7 @@ BRAIDS = [
     dict(id="locs-short", label="Short locs", size="loc", length=0.2, parts="brick", lock="loc", vary=0.3, root=0.8, tube=4),
     dict(id="locs-shoulder", label="Shoulder locs", size="loc", length=0.34, parts="brick", lock="loc", vary=0.3, root=0.8, tube=4),
     dict(id="locs-long", label="Long locs", size="loc-big", length=0.62, parts="brick", lock="loc", vary=0.3, root=0.8, tube=4),
-    dict(id="locs-updo", label="Loc updo", size="loc-big", length=0.32, parts="brick", lock="loc", vary=0.3, root=0.8, worn="bun", tube=4, tuck=0.6),
+    dict(id="locs-updo", label="Loc updo", size="loc-xl", length=0.32, parts="brick", lock="loc", vary=0.3, root=0.8, worn="bun", tube=4, tuck=0.6),
     dict(id="starter-locs", label="Starter locs", size="starter", length=0.035, parts="box", lock="loc", vary=0.25, root=0.9, worn="sprout", tube=4),
 ]
 
@@ -830,7 +834,16 @@ def braid_style(ctx, v, rows=8, seed=11):
     print(v["id"], len(paths), "ribbons")
 
     # the cap of parts under the braids, just off the skin
-    cap_img = image(f"{v['id']}_cap", braid_cap_texture(parts))
+    return finish_braids(ctx, v, scalp, paths, ribbon, strips, locks, braid_cap_texture(parts))
+
+
+def finish_braids(ctx, v, scalp, paths, ribbon, strips, locks, cap_px):
+    """The near and far models of a braid row `v` from its paths: ribbons
+    (or tubes) as close to their paths as the triangle budget allows, on a
+    cap textured with `cap_px`, every vertex riding the skin under it, a
+    ponytail's tail the pony bone; the far model by hand, every other root
+    on a coarse cap (the automatic simplify tears braids apart)."""
+    cap_img = image(f"{v['id']}_cap", cap_px)
 
     def cap(name, rings, segments):
         ob, tris, barys = scalp.cap(name, rings, segments, lambda t, f: 0.0022 + 0.001 * (1 - t))
@@ -863,7 +876,7 @@ def braid_style(ctx, v, rows=8, seed=11):
     cap_tris = sum(len(p.vertices) - 2 for p in near_cap[0].data.polygons)
     # the near model: ridged braids, simplified as little as the triangle
     # budget allows
-    for tol in (0.004, 0.005, 0.0065, 0.008, 0.01, 0.013):
+    for tol in (0.0025, 0.004, 0.005, 0.0065, 0.008, 0.01, 0.013):
         braids = braid_ribbons(ctx, f"Hair_{v['id']}", paths, scalp.centre, ribbon, locks, tol, ridged=True, tube=v.get("tube", 0))
         count = sum(len(p.vertices) - 2 for p in braids[0].data.polygons)
         if count + cap_tris <= BUDGET:
@@ -873,9 +886,8 @@ def braid_style(ctx, v, rows=8, seed=11):
         raise ValueError(f"{v['id']}: {count + cap_tris} triangles even simplified to 13 mm (budget {BUDGET})")
     braids[0].data.materials.append(mat)
     near = assemble(f"Hair_{v['id']}", braids, near_cap)
-    # the far model, by hand: every other braid (with all its pieces: a
-    # goddess braid keeps its curled end), wider, flat and coarse, on a
-    # coarse cap (the automatic simplify tears braids apart)
+    # the far model: every other braid (with all its pieces: a goddess
+    # braid keeps its curled end), wider, flat and coarse
     every_other = [path for path in paths if path["root"] % 2 == 0]
     far = braid_ribbons(ctx, f"Hair_{v['id']}@lo", every_other, scalp.centre, ribbon * 1.5, locks, 0.012, ridged=False)
     far[0].data.materials.append(mat)
@@ -1011,6 +1023,184 @@ def _join(a, b):
     bpy.context.view_layer.objects.active = a
     bpy.ops.object.join()
     return a
+
+
+# ---------------------------------------------------------------- cornrows
+
+
+class RowParts:
+    """The parts between cornrows: each texel belongs to its nearest row
+    (rows are sampled densely), and its part line is the nearest bisector
+    with a sample of another row. The same interface as Parts, for
+    braid_cap_texture."""
+
+    def __init__(self, scalp, rows):
+        self.scalp = scalp
+        self.points = np.concatenate([r[0] for r in rows])
+        self.row = np.concatenate([np.full(len(r[0]), k) for k, r in enumerate(rows)])
+        # the hair runs across a row, toward its middle
+        tang = np.concatenate([np.gradient(r[0], axis=0) for r in rows])
+        tang /= np.maximum(np.linalg.norm(tang, axis=1, keepdims=True), 1e-9)
+        nrm = np.concatenate([r[1] for r in rows])
+        self.frame = (tang, np.cross(nrm, tang))
+
+    def texel_parts(self, pts):
+        dist = np.empty(len(pts))
+        near = np.empty(len(pts), int)
+        for c in range(0, len(pts), 4096):
+            q = pts[c : c + 4096]
+            d2 = ((q[:, None, :] - self.points[None, :, :]) ** 2).sum(-1)
+            i1 = d2.argmin(1)
+            rows = np.arange(len(q))
+            gap = np.linalg.norm(self.points[None, :, :] - self.points[i1][:, None, :], axis=2)
+            to_edge = (d2 - d2[rows, i1][:, None]) / (2 * np.maximum(gap, 1e-9))
+            # only the other rows' samples make part lines
+            to_edge[self.row[None, :] == self.row[i1][:, None]] = np.inf
+            dist[c : c + 4096] = to_edge.min(1)
+            near[c : c + 4096] = i1
+        off = pts - self.points[near]
+        a, b = self.frame
+        return dist, (off * a[near]).sum(1), (off * b[near]).sum(1)
+
+
+def _tri(x):
+    """A triangle wave, period 1, between -1 and 1."""
+    return 4 * np.abs(x - np.floor(x + 0.5)) - 1
+
+
+def cornrow_rows(scalp, v):
+    """The rows' lines over the scalp, each a list of skin points and normals
+    from the front hairline to the nape (inside the hairline only), every
+    3 mm. A row runs round the head from front to back `lam` to the side
+    (0 down the middle), closing in toward the nape; a zig-zag row swings
+    by `zig`."""
+    spacing = v["spacing"]
+    radius = 0.092
+    step = spacing / radius
+    n = int(np.floor(np.radians(78) / step))
+    out = []
+    for k in range(-n, n + 1):
+        lam0 = k * step
+        pts, nrm = [], []
+        for s in np.linspace(-0.4, 4.1, 1000):
+            # past the crown the rows close in toward the nape, as a braider
+            # lays them, so the side rows run behind the ears, not over them
+            close = np.clip((s - 1.5) / 1.9, 0, 1)
+            lam = lam0 * (1 - 0.55 * close * close * (3 - 2 * close)) + v.get("zig", 0.0) * _tri(s * radius / 0.07)
+            # sweep: rows curve toward one side as they run back
+            lam += v.get("sweep", 0.0) * np.clip((s - 1.2) / 1.6, 0, 1)
+            d = np.array([np.sin(lam), -np.cos(lam) * np.cos(s), np.cos(lam) * np.sin(s)])
+            hit = scalp.skin.ray(scalp.centre, d)
+            if hit is None:
+                continue
+            p, nn = hit[0], hit[1]
+            if scalp.locate(p)[0] > 0.97:
+                if pts:
+                    if len(pts) > 20:
+                        break
+                    pts, nrm = [], []
+                continue
+            if pts and np.linalg.norm(p - pts[-1]) < 0.003:
+                continue
+            pts.append(p)
+            nrm.append(nn)
+        if len(pts) > 12:
+            out.append((np.array(pts), np.array(nrm)))
+    return out
+
+
+# The cornrow designs: one row each. spacing: from row to row (metres);
+# width: a braid's width; zig: a zig-zag's swing (radians); sweep: how far
+# the rows curve to the doll's left as they run back (radians; no design
+# uses it yet: the rows it bends leave the other side bare); tail: how
+# far the braids hang past the nape (metres); pony: gathered into a high
+# ponytail of that length instead (rows from all round the hairline up to
+# the tie); lock: the atlas column.
+CORNROWS = [
+    dict(id="cornrows-straight", label="Straight-back cornrows", spacing=0.018, width=0.0095, tail=0.14),
+    dict(id="cornrows-zigzag", label="Zig-zag cornrows", spacing=0.024, width=0.012, zig=0.07, tail=0.1),
+    dict(id="stitch-braids", label="Stitch braids", spacing=0.03, width=0.0145, tail=0.42, lock="stitch"),
+    dict(id="cornrow-pony", label="Cornrow ponytail", spacing=0.019, width=0.011, pony=0.42),
+]
+
+
+def stitch_column(strips, locks):
+    """A stitch-braid lock derived from the plait: the same braid with a
+    groove notched across it every lobe, the way a stylist's stitches part
+    each feed-in. Returned as a new atlas (one column wider) and its locks."""
+    w, h = strips.size
+    px = np.empty(w * h * 4, np.float32)
+    strips.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    col = w // len(locks)
+    u0 = int(round(locks["plait"]["u"][0] * w))
+    plait = px[:, u0 : u0 + col].copy()
+    rows = np.arange(h)[:, None]
+    # one notch per lobe (two lobes a period, PERIODS periods a tile)
+    lobes = 4
+    notch = np.abs(((rows / h) * lobes) % 1 - 0.5) < 0.06
+    x = np.abs(np.arange(col) - col / 2)[None, :] / (col / 2)
+    groove = notch & (x > 0.15)
+    plait[groove[:, :, None].repeat(4, 2) & (np.arange(4) < 3)[None, None, :]] *= 0.35
+    wide = np.concatenate([px, plait], 1)
+    img = bpy.data.images.new("braid-strips-stitch", w + col, h, alpha=True)
+    img.pixels.foreach_set(wide.ravel())
+    img.pack()
+    scale = w / (w + col)
+    out = {k: {"u": [m["u"][0] * scale, m["u"][1] * scale], "aspect": m["aspect"]} for k, m in locks.items()}
+    out["stitch"] = {"u": [scale, 1.0], "aspect": locks["plait"]["aspect"]}
+    return img, out
+
+
+def cornrow_style(ctx, v, seed=17):
+    """One CORNROWS design (a row `v`): rows lying flat on the scalp from
+    the front hairline to the nape, the parts between them neat lines of
+    skin, then hanging braids (or gathered into a ponytail)."""
+    rng = np.random.default_rng(seed)
+    scalp = Scalp(ctx)
+    drape = Drape(ctx, scalp)
+    strips, locks = braid_strips()
+    lock = v.get("lock", "plait")
+    if lock == "stitch":
+        strips, locks = stitch_column(strips, locks)
+    ribbon = v["width"] * 3.2 / 2.6
+    rows = cornrow_rows(scalp, v)
+    paths = []
+    # the lines the rows actually lie along over the scalp, for the parts
+    lines = []
+    tie_hit = scalp.hit(0.3, 0.0)
+    tie = tie_hit[0] + tie_hit[1] * 0.014
+    for root, (pts, nrm) in enumerate(rows):
+        lifted = pts + nrm * 0.0035
+        under = [drape.under(p) for p in lifted]
+        if v.get("pony"):
+            continue
+        lines.append((pts, nrm))
+        if v.get("tail"):
+            # past the nape the braid hangs
+            d = lifted[-1] - lifted[-4]
+            d /= np.linalg.norm(d)
+            hang, hang_under = braid_path(drape, pts[-1], nrm[-1], d, v["tail"], 0.004, False, rng)
+            lifted = np.concatenate([lifted, hang[2:]])
+            under = under + hang_under[2:]
+        arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lifted, axis=0), axis=1))])
+        paths.append(dict(root=root, pts=lifted, under=under, arc=arc, v0=rng.random(), lock=lock, s0=0.0, s1=arc[-1], pony=None, root_w=0.7))
+    if v.get("pony"):
+        # a sunburst: rows from all round the hairline, spaced along it, up
+        # to the tie, then the tail
+        ring = np.array([scalp.hit(0.96, f)[0] for f in np.linspace(-np.pi, np.pi, 721)])
+        arc_len = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ring, axis=0), axis=1))])
+        n = int(arc_len[-1] / v["spacing"])
+        for k in range(n):
+            f = np.interp((k + 0.5) / n * arc_len[-1], arc_len, np.linspace(-np.pi, np.pi, 721))
+            p, nn, _, _ = scalp.hit(0.96, f)
+            tied, tied_under, at = tied_path(drape, p, nn, 0.004, tie, v["pony"], "pony", rng, 0.0)
+            arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(tied, axis=0), axis=1))])
+            paths.append(dict(root=k, pts=tied, under=tied_under, arc=arc, v0=rng.random(), lock=lock, s0=0.0, s1=arc[-1], pony=arc[at], root_w=1.0))
+            lines.append((tied[: at + 1], np.array([u[2] for u in tied_under[: at + 1]])))
+    print(v["id"], len(rows), "rows,", len(paths), "ribbons")
+    parts = RowParts(scalp, lines)
+    return finish_braids(ctx, v, scalp, paths, ribbon, strips, locks, braid_cap_texture(parts, gap=0.0016))
 
 
 # ---------------------------------------------------------------- fade
@@ -1298,10 +1488,13 @@ def style(ctx, style_id):
     for v in FADES:
         if v["id"] == style_id:
             return fade_style(ctx, v)
+    for v in CORNROWS:
+        if v["id"] == style_id:
+            return cornrow_style(ctx, v)
     raise KeyError(style_id)
 
 
-STYLE_IDS = [v["id"] for v in BRAIDS + FADES]
+STYLE_IDS = [v["id"] for v in BRAIDS + FADES + CORNROWS]
 
 
 def build(ctx):
