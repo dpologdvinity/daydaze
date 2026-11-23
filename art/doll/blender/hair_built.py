@@ -194,17 +194,19 @@ class Scalp:
         bot = g[i0 + 1, j0] * (1 - b) + g[i0 + 1, j0 + 1] * b
         return top * (1 - a) + bot * a
 
-    def cap(self, name, rings, segments, lift, t_max=1.0, atlas=(0.0, 0.0, 1.0), keep=None):
+    def cap(self, name, rings, segments, lift, t_max=1.0, atlas=(0.0, 0.0, 1.0), keep=None, place=None):
         """A grid over the scalp from the crown to t_max, `lift(t, phi)`
         metres off the skin; returns the object and, per vertex, its skin
         triangle and barycentric weights (for attach). `atlas` (u0, v0,
         scale) puts its UV disk in a corner of a shared texture; `keep(t,
-        phi)` drops the faces whose middle it rejects."""
+        phi)` drops the faces whose middle it rejects; `place(t, phi, p, n)`,
+        if given, sets each vertex's position from the skin point and normal
+        instead of `lift`."""
         verts, tris, barys, uvs = [], [], [], []
 
         def add(t, phi):
             p, n, tri, bary = self.hit(t, phi)
-            verts.append(p + n * lift(t, phi))
+            verts.append(place(t, phi, p, n) if place else p + n * lift(t, phi))
             tris.append(tri)
             barys.append(bary)
             u, v = self.uv(t, phi)
@@ -604,7 +606,7 @@ def braid_strips():
 
 
 # Braid sizes: (part size, braid width), metres
-SIZES = {"small": (0.018, 0.0105), "medium": (0.025, 0.0145), "loc": (0.022, 0.0115), "loc-big": (0.027, 0.013), "loc-xl": (0.031, 0.014), "jumbo": (0.034, 0.02), "starter": (0.016, 0.01)}
+SIZES = {"small": (0.018, 0.0105), "medium": (0.025, 0.0145), "loc": (0.022, 0.0115), "loc-big": (0.027, 0.013), "loc-xl": (0.031, 0.014), "jumbo": (0.034, 0.02), "starter": (0.016, 0.01), "knot": (0.068, 0.016)}
 
 # The braid variants: one row each. size: SIZES; length: root to tip,
 # metres; parts: PART_STYLES; worn: down, pony (a high ponytail), bun (a top
@@ -614,7 +616,8 @@ SIZES = {"small": (0.018, 0.0105), "medium": (0.025, 0.0145), "loc": (0.022, 0.0
 # each lock's width varies (locs); root: a lock's width at its root, as a
 # share of its full width (knotless braids start small, locs don't); worn
 # sprout: short coils standing out (starter locs); tube: round locks with
-# that many sides instead of ridged ribbons; tuck: the share of a bun's
+# that many sides instead of ridged ribbons; gap: metres of skin down each
+# part (0: a dark crease); rows: rows of parts from crown to hairline; tuck: the share of a bun's
 # locks that tuck under it rather than wrap round it.
 BRAIDS = [
     dict(id="knotless", label="Knotless braids", size="small", length=0.5, parts="brick", worn="down"),
@@ -625,6 +628,8 @@ BRAIDS = [
     dict(id="braid-bun", label="Braided top bun", size="small", length=0.5, parts="brick", worn="bun"),
     dict(id="braid-half-up", label="Half-up braids", size="medium", length=0.5, parts="triangle", worn="half"),
     dict(id="twists", label="Senegalese twists", size="medium", length=0.46, parts="triangle", worn="down", lock="twist"),
+    # Bantu knots: big box parts, each section coiled into a knot
+    dict(id="bantu-knots-2", label="Bantu knots", size="knot", length=0.032, rows=2, parts="box", lock="twist", worn="knot", root=1.0, tube=6, gap=0.0016),
     # locs
     dict(id="locs-short", label="Short locs", size="loc", length=0.2, parts="brick", lock="loc", vary=0.3, root=0.8, tube=4),
     dict(id="locs-shoulder", label="Shoulder locs", size="loc", length=0.34, parts="brick", lock="loc", vary=0.3, root=0.8, tube=4),
@@ -709,6 +714,31 @@ def tied_path(drape, root, normal, layer, tie, length, mode, rng, tuck=0.4):
     return pts, under, at_tie
 
 
+def knot_path(drape, root, normal, height, rng):
+    """A Bantu knot: a twisted lock wound round and up its own root in a
+    tightening spiral, a squat cone `height` metres tall. Returns points
+    every 3 mm and the skin under each."""
+    a = np.cross(normal, [0.0, 0.0, 1.0])
+    if np.linalg.norm(a) < 1e-3:
+        a = np.array([1.0, 0.0, 0.0])
+    a /= np.linalg.norm(a)
+    b = np.cross(normal, a)
+    turns = 3.0
+    phase = rng.uniform(0, 2 * np.pi)
+    pts = []
+    for u in np.linspace(0, 1, 160):
+        ang = phase + u * turns * 2 * np.pi
+        # wide at the base, tight at the tip
+        r = 0.016 * (1 - u) ** 0.85 + 0.003
+        pts.append(root + normal * (0.004 + height * u**0.9) + (a * np.cos(ang) + b * np.sin(ang)) * r)
+    # every 3 mm along it
+    pts = np.array(pts)
+    arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+    fine = np.arange(0, arc[-1], 0.003)
+    pts = np.array([np.interp(fine, arc, pts[:, k]) for k in range(3)]).T
+    return pts, [drape.under(q) for q in pts]
+
+
 def sprout_path(drape, root, normal, length, rng):
     """A starter loc: a short coil standing out of the scalp, leaning a
     little down and to its own side. Returns points every 4 mm and the skin
@@ -742,7 +772,7 @@ def braid_style(ctx, v, rows=8, seed=11):
     length = v["length"]
     worn = v.get("worn", "down")
     scalp = Scalp(ctx)
-    parts = Parts(scalp, rows, size, seed, v.get("parts", "brick"))
+    parts = Parts(scalp, v.get("rows", rows), size, seed, v.get("parts", "brick"))
     drape = Drape(ctx, scalp)
     strips, locks = braid_strips()
     # each atlas column spans 3.2 lock radii: a ribbon is that wide, and
@@ -765,6 +795,13 @@ def braid_style(ctx, v, rows=8, seed=11):
         # locs vary loc to loc in thickness, and start thick at the root
         extra = dict(scale=1 + v.get("vary", 0.0) * rng.uniform(-1, 1), root_w=v.get("root", 0.35))
         mode = worn
+        if worn == "knot":
+            # Bantu knots: the section's hair twisted and coiled into a knot
+            # on its own root
+            pts, under = knot_path(drape, p, n, L, rng)
+            arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+            paths.append(dict(root=root, pts=pts, under=under, arc=arc, v0=v0, lock=lock, s0=0.0, s1=arc[-1], pony=None, **extra))
+            continue
         if worn == "sprout":
             # starter locs: short coils standing out from the scalp
             pts, under = sprout_path(drape, p, n, L, rng)
@@ -834,7 +871,7 @@ def braid_style(ctx, v, rows=8, seed=11):
     print(v["id"], len(paths), "ribbons")
 
     # the cap of parts under the braids, just off the skin
-    return finish_braids(ctx, v, scalp, paths, ribbon, strips, locks, braid_cap_texture(parts))
+    return finish_braids(ctx, v, scalp, paths, ribbon, strips, locks, braid_cap_texture(parts, gap=v.get("gap", 0.0)))
 
 
 def finish_braids(ctx, v, scalp, paths, ribbon, strips, locks, cap_px):
@@ -1235,6 +1272,7 @@ FADE_KINDS = {
     "high": dict(line=((0, 0.085), (180, 0.085)), band=0.05, bald=0.012),
     "skin": dict(line=((0, 0.07), (180, 0.07)), band=0.04, bald=0.018),
     "drop": dict(line=((0, 0.035), (40, 0.04), (75, 0.065), (180, 0.07)), band=0.04, bald=0.01),
+    "taper-long": dict(line=((0, 0.05), (180, 0.05)), band=0.07, bald=0.0),
     "burst": dict(line=((0, 0.0), (35, 0.0), (60, 0.05), (90, 0.075), (120, 0.05), (140, 0.03), (180, 0.03)), band=0.04, bald=0.006),
 }
 
@@ -1244,10 +1282,13 @@ FADE_KINDS = {
 TOPS = {
     "coils": dict(length=0.011, clump=5.0),
     "sponge": dict(length=0.024, clump=9.0),
-    "afro": dict(length=0.036, clump=6.0),
+    "afro": dict(length=0.03, clump=6.0),
     "waves": dict(length=0.006, clump=0.0, waves=0.0085),
     "crop": dict(length=0.009, clump=0.0),
     "buzz": dict(length=0.0035, clump=3.0),
+    # a high top: a modeled block, `block` metres above the crown, its walls
+    # standing on the fade line
+    "hightop": dict(length=0.012, clump=6.0, block=0.045),
 }
 
 # The fade variants: one row each. fade: FADE_KINDS; top: TOPS; part: a
@@ -1261,7 +1302,8 @@ FADES = [
     dict(id="drop-crop", label="Drop fade, textured crop", fade="drop", top="crop"),
     dict(id="skin-part", label="Skin fade with a hard part", fade="high", top="coils", part=True),
     dict(id="taper-design", label="Low taper with a design", fade="low", top="waves", design=True),
-    dict(id="taper-afro", label="Taper, short afro", fade="mid", top="afro"),
+    dict(id="taper-afro", label="Taper, short afro", fade="taper-long", top="afro"),
+    dict(id="high-top", label="High-top fade", fade="high", top="hightop"),
 ]
 
 
@@ -1293,6 +1335,19 @@ class Fade:
         f = np.where(line <= 0, 1.0, f)
         return 1 - self.sides(phi) * (1 - f * f * (3 - 2 * f))
 
+    def stubble(self, t, phi):
+        """How dark the stubble shadow is (0-1) under the fade: full where
+        the hair thins out, fading only over the bald strip at the bottom of
+        a skin fade (a taper keeps it to the hairline)."""
+        k = self.kind
+        line = self.line_at(phi)
+        h = self.height(t, phi)
+        # from nothing at the bottom of the fade (above a skin fade's bald
+        # strip) to full where the hair grows out of it
+        bottom = line - k["band"] + k["bald"]
+        f = np.clip((h - bottom) / np.maximum(line - bottom, 1e-3), 0, 1)
+        return f * self.sides(phi)
+
     def length(self, t, phi):
         """Hair length (metres): the top's, rising out of the fade; shorter
         (brushed down) for the last 1.5 cm to the front edge, so the edge is
@@ -1323,8 +1378,9 @@ class Fade:
         # longer hair covers the line and would only dip there)
         back = 0.005 * np.clip((a - 148) / 32, 0, 1) ** 0.7 * (self.top["length"] < 0.015)
         # the temple corners: a notch about 6 mm deep with steep
-        # sides, so the line turns down at an angle, not round a curve
-        back += 0.0065 * smooth((a - 133) / 3) * smooth((148 - a) / 3)
+        # sides, so the line turns down at an angle, not round a curve (on
+        # short cuts: on a longer top it would read as an M)
+        back += 0.0065 * smooth((a - 133) / 3) * smooth((148 - a) / 3) * (self.top["length"] < 0.015)
         # the edge wanders a little, hair by hair
         back += 0.0006 * (_noise(np.shape(t), 7, rng) - 0.5) + 0.0003 * (_noise(np.shape(t), 1.5, rng) - 0.5)
         front = 1 - self.sides(phi)
@@ -1394,7 +1450,7 @@ def fade_texture(fade, size=1024, seed=21):
         # 360 waves: ridges rippling out from the crown, spiralling and
         # bending as they go (not rings)
         crown = t * fade.scalp.metric(np.clip(t, 0, 1), phi)[0]
-        swirl = 1.4 * np.sin(phi * 2 + crown * 25) + 0.8 * np.sin(phi * 5 - crown * 60) + 2 * phi
+        swirl = 1.4 * np.sin(phi * 2 + crown * 25) + 0.8 * np.sin(phi * 5 - crown * 60) + 2 * phi + 1.2 * (_noise((half, half), 18, rng) - 0.5)
         ridge = 0.5 + 0.5 * np.sin(2 * np.pi * crown / top["waves"] + swirl)
         clump = 0.25 + 0.6 * ridge + 0.15 * _noise((half, half), 2, rng)
     elif top["clump"]:
@@ -1408,6 +1464,10 @@ def fade_texture(fade, size=1024, seed=21):
         j = ((phi + np.pi) / (2 * np.pi) * 1399).astype(int)
         clump = 0.75 * strokes[i, j] + 0.25 * _noise((half, half), 1.5, rng)
     stubble = _noise((half, half), 1.0, rng)
+    # follicles: one fine dot per cell, each with its own rank, so a fade's
+    # thinning hair reads as stubble dots (a shadow on the skin), not noise
+    follicle = _cells((half, half), 1.6, rng)
+    rank = _noise((half, half), 0.7, rng)
     out = np.zeros((size, size, 4), np.float32)
     inside = t <= 1.0
     long = fade.length(t, phi)
@@ -1421,20 +1481,45 @@ def fade_texture(fade, size=1024, seed=21):
             # the scalp layer: dense hair (darker in the clumps' shade) in
             # the top, stubble thinning out through the fade and along the
             # front edge (noise is below 1, so full density leaves no hole)
-            a = (stubble < dens) & inside & ~bare
-            g = 0.55 + 0.2 * clump
+            # under the fade, a stubble shadow (follicle dots, darker) holds
+            # on down to the bald strip, so the sides read as shaved hair
+            # tinting the skin, not bare skin
+            # it is part translucent (alpha below 1: the client's
+            # alpha-to-coverage turns it into a tint over the skin, a low
+            # tier's cut-out keeps only its darker part) with follicle dots
+            # through it, sparse at the bottom and dense at the top
+            shadow = np.clip(fade.stubble(t, phi) * edge, 0, 1)
+            dots = (follicle > 0.4) & (rank < shadow * 0.7)
+            hair = (stubble < dens) | dots
+            a = np.where(hair, 1.0, 0.6 * shadow**1.5) * (inside & ~bare)
+            g = np.where(stubble < dens, 0.55 + 0.2 * clump, 0.4)
         elif k == 1:
             # the core: solid wherever the hair is long enough to stand
-            a = (dens > 0.97) & (long > 0.002) & inside & ~groove & (clump > 0.08)
+            # the core: solid wherever the hair is long enough to stand,
+            # breaking into clumps where it shortens into the fade (a soft
+            # edge, not the rim of a cap)
+            stand = np.clip((long - 0.0015) / 0.004, 0, 1) * np.clip((dens - 0.8) / 0.18, 0, 1)
+            a = (clump > 0.08 + 0.85 * (1 - stand)) & inside & ~groove
             # (low contrast: light colors would show the clumps as coral)
             g = 0.62 + 0.16 * clump
+            if top.get("block"):
+                # a high top's block is solid all over its surface
+                a = inside & ~groove
+            if top.get("waves"):
+                # waves lie flat: the crests catch the light, the troughs
+                # sit in shade, so the ripples read as waves, not stripes
+                a = (stand > 0.3) & inside & ~groove
+                g = 0.38 + 0.5 * ridge**3
         else:
             # the fuzz: the clumps that reach it, fewer and lighter (their
             # tips catch the light) the further out, thinning into the fade
             a = (clump > 0.1 + 0.42 * level + 0.45 * short) & inside & (edge > 0.5) & ~groove
             g = 0.68 + 0.2 * level + 0.08 * (clump - 0.5)
+            if top.get("waves"):
+                # only a few stray hairs stand off brushed waves
+                a = a & (rank > 0.93)
         y0, x0 = (k // 2) * half, (k % 2) * half
-        out[y0 : y0 + half, x0 : x0 + half] = np.dstack([g, g, g, a.astype(np.float32)])
+        out[y0 : y0 + half, x0 : x0 + half] = np.dstack([g, g, g, np.asarray(a, np.float32)])
     return np.clip(out, 0, 1)
 
 
@@ -1448,6 +1533,10 @@ def fade_style(ctx, v):
     img = image(v["id"], fade_texture(fade))
     mat = proxies.textured(f"hair_{v['id']}", img, alpha=True)
 
+    block = fade.top.get("block")
+    if block:
+        place_block = high_top(scalp, fade, block)
+
     def model(name, layers, rings, segments):
         made = []
         for k in layers:
@@ -1459,7 +1548,12 @@ def fade_style(ctx, v):
                 return 0.0018 + layer_lift(float(fade.length(t, phi)), k)
 
             keep = None if k == 0 else (lambda t, phi: fade.length(t, phi) > 0.002)
-            ob, tris, barys = scalp.cap(f"{name}_{k}", rings, segments, lift, atlas=(x0, y0, 0.5), keep=keep)
+            place = None
+            if block and k:
+                # the block's skin and fuzz, 3 mm apart, on the block
+                keep = (lambda t, phi: place_block.inside(t, phi))
+                place = (lambda t, phi, p, n, k=k: place_block(t, phi, p, n, (k - 1) * 0.003))
+            ob, tris, barys = scalp.cap(f"{name}_{k}", rings, segments, lift, atlas=(x0, y0, 0.5), keep=keep, place=place)
             ob.data.materials.append(mat)
             # inner layers sit in the hair's own shade
             ob["layer_shade"] = [0.7 + 0.3 * level] * len(ob.data.vertices)
@@ -1475,9 +1569,74 @@ def fade_style(ctx, v):
         proxies.attach(ctx, ob, weights, keys)
         return ob
 
-    near = model(f"Hair_{v['id']}", range(len(LAYERS)), 12, 64)
-    lo = model(f"Hair_{v['id']}@lo", (0, 1, 3), 8, 32)
+    rings, segments = (20, 56) if block else (12, 64)
+    near = model(f"Hair_{v['id']}", range(len(LAYERS)), rings, segments)
+    lo = model(f"Hair_{v['id']}@lo", (0, 1, 3), 10 if block else 8, 32)
     return [near, lo]
+
+
+class high_top:  # noqa: N801 (a callable, used like a function)
+    """The block of a high-top fade over the scalp map: a flat top `height`
+    metres above the crown on a rounded-rectangle footprint (as wide as the
+    fade line at the sides, reaching the hairline at the front and the fade
+    line at the back), its walls dropping straight down onto the scalp and
+    flaring a little toward the top, the top's edge rounded. A cap vertex at
+    (t, phi) lands on the block: the inner half of the disk on the top, the
+    outer half down the wall."""
+
+    def __init__(self, scalp, fade, height):
+        self.scalp, self.fade = scalp, fade
+        phis = np.linspace(-np.pi, np.pi, 361)
+        t_line = []
+        for f in phis:
+            ts = np.linspace(0.2, 0.985, 81)
+            full = fade.density(ts, np.full_like(ts, f)) > 0.97
+            t_line.append(ts[full][-1] if full.any() else 0.6)
+        self.phis, self.t_line = phis, np.array(t_line)
+        foot = np.array([scalp.hit(t, f)[0] for t, f in zip(self.t_line, phis)])
+        self.c = scalp.centre
+        d = foot - self.c
+        # the footprint: a rounded rectangle (superellipse) round the fade
+        # line's extent, so the block stands square, not pinched
+        self.half = np.abs(d[:, 0]).max() * 1.05
+        self.front = -d[:, 1].min() * 1.0
+        self.back = d[:, 1].max() * 1.0
+        self.top = scalp.grid[0, 0][2] + height
+        self.skin = scalp.skin
+
+    def line(self, phi):
+        return np.interp(phi, self.phis, self.t_line)
+
+    def inside(self, t, phi):
+        return t <= self.line(phi) + 0.02
+
+    def radius(self, phi, n=3.0):
+        sx, cy = np.sin(phi), np.cos(phi)
+        b = self.back if cy > 0 else self.front
+        return (abs(sx / self.half) ** n + abs(cy / b) ** n) ** (-1 / n)
+
+    def __call__(self, t, phi, p, n, out=0.0):
+        k = min(t / max(self.line(phi), 1e-3), 1.0)
+        r = self.radius(phi)
+        dirn = np.array([np.sin(phi), np.cos(phi), 0.0])
+        if k < 0.5:
+            s = k / 0.5
+            # a slightly domed top, rounding over at its edge
+            z = self.top - 0.006 * s**4
+            q = self.c * np.array([1.0, 1.0, 0.0]) + dirn * r * 1.04 * s + np.array([0.0, 0.0, z])
+            nrm = np.array([0.0, 0.0, 1.0]) + dirn * s**3
+        else:
+            s = (k - 0.5) / 0.5
+            # straight down the wall onto the scalp, flaring a touch out
+            # toward the top
+            xy = self.c * np.array([1.0, 1.0, 0.0]) + dirn * r * (1.04 - 0.05 * s)
+            hit = self.skin.ray(xy + np.array([0.0, 0.0, self.top + 0.1]), np.array([0.0, 0.0, -1.0]))
+            floor = hit[0][2] if hit is not None else p[2]
+            z = (self.top - 0.006) * (1 - s) + floor * s
+            q = xy + np.array([0.0, 0.0, z])
+            nrm = dirn + np.array([0.0, 0.0, 0.25 * (1 - s)])
+        nrm /= np.linalg.norm(nrm)
+        return q + nrm * (0.002 + out)
 
 
 def style(ctx, style_id):
