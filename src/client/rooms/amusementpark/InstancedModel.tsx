@@ -17,6 +17,7 @@ export function InstancedModel({
   count,
   update,
   tints,
+  emissive,
 }: {
   url: string;
   count: number;
@@ -24,6 +25,8 @@ export function InstancedModel({
   update: (place: PlaceCopy, elapsed: number) => void;
   /** Colors that tint the copies in turn (the model's own colors times these). */
   tints?: readonly string[] | undefined;
+  /** Optional self-illumination factor (copies diffuse color into emissive) so dark assets stay readable at night. */
+  emissive?: number | undefined;
 }): JSX.Element {
   const gltf = useGLTF(url);
   const meshes = useMemo(() => {
@@ -45,6 +48,16 @@ export function InstancedModel({
         material.opacity = 0.55;
         material.depthWrite = false;
       }
+      if (
+        emissive !== undefined &&
+        material instanceof THREE.MeshStandardMaterial
+      ) {
+        material.emissive.copy(material.color);
+        material.emissiveIntensity = Math.max(
+          material.emissiveIntensity,
+          emissive,
+        );
+      }
       const inst = new THREE.InstancedMesh(geometry, material, count);
       // the copies move far from the origin: skip the culling test
       inst.frustumCulled = false;
@@ -54,7 +67,7 @@ export function InstancedModel({
       out.push(inst);
     });
     return out;
-  }, [gltf, count, tints]);
+  }, [gltf, count, tints, emissive]);
   // free the cloned geometry and materials when the ride unloads
   useEffect(
     () => () => {
