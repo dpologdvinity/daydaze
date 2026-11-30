@@ -353,6 +353,9 @@ function startersLooks(): Look[] {
   return STARTER_LOOKS.slice(from, from + count).map((s) => s.look);
 }
 
+let hairsCache: Look[] | undefined;
+const hairsOnce = (): Look[] => (hairsCache ??= hairsLooks());
+
 const SHOTS = {
   starters: {
     looks: startersLooks(),
@@ -362,8 +365,11 @@ const SHOTS = {
     fov: 32,
   },
   hairs: {
-    looks: hairsLooks(),
-    x: (i: number) => (i - (hairsLooks().length - 1) / 2) * 0.36,
+    // lazy: an unknown `colors=` throws, which must not break the other shots
+    get looks() {
+      return hairsOnce();
+    },
+    x: (i: number) => (i - (hairsOnce().length - 1) / 2) * 0.36,
     cam: [0, 1.52, 2.4] as const,
     target: [0, 1.4, 0] as const,
     fov: 40,
