@@ -238,6 +238,36 @@ tagged `<screenshots|recording>-<branch>-<sha>-<run>-<attempt>`
 (`scripts/archive-run.sh`). The upload needs the `ARTIFACTS_TOKEN` repo
 secret; without it, the step warns and skips.
 
+## Inspecting with the threejs-devtools MCP
+
+`threejs-devtools-mcp` (`.mcp.json`) needs a browser tab on its proxy, and
+the dev machine has no desktop Chrome. Playwright's default headless shell
+segfaults here (exit 139), but its full `chromium` channel works:
+
+1. `npm run dev -- --port <port> --strictPort &` (note the PID).
+2. MCP `set_dev_port <port>`, then `bridge_status` prints the proxy URL
+   (`http://localhost:53305` and so on).
+3. `PROXY_URL=<proxy> QUERY="room=city&quality=low" node --experimental-strip-types scripts/threejs-bridge.ts &`
+   (note the PID). It opens the page in full Chromium and prints
+   `scene rendering` once the canvas has drawn. A cold start takes minutes
+   while Vite bundles; the machine is shared, so be patient.
+4. `bridge_status` says connected; `scene_tree`, `draw_call_breakdown` and
+   the rest work. Kill both PIDs when done.
+
+Notes:
+
+- A live software-rendered city starves the page, so calls can fail with
+  "timed out" (a busy machine looks the same). Retry, or lower `depth` and
+  `maxChildren`. `still=1` does not help in development: the dev probe
+  (`DevProbe.tsx`) puts the frame loop back to `always`; pausing from the
+  panel's view section stops it.
+- If the bridge connects but the tree is empty (`(unnamed) [Scene]`), a scene
+  part failed to load (`page error:` in the script's output); rerun.
+- No browser at all (or an MCP that can't connect): drive the same scene from
+  `run_js`, `browser_evaluate` or the console with `__dd.scene` (every scene
+  but the R3F lab) or `window.labScene` (the lab page,
+  `src/client/avatar/lineup.tsx`). See "In the console" above.
+
 ## Browser extensions
 
 The panel registers the scene with the
