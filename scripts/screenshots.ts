@@ -3734,9 +3734,7 @@ const SHOTS: {
   lineupShot("doll-face-deep", "skin=18", "face"),
   lineupShot("doll-face-men", "men=1", "face"),
   lineupShot("doll-eyes", "", "eyetile"),
-  // the same close-up under plain white light (#497: tells skin from lab light)
-  lineupShot("doll-eyes-studio", "studio=1", "eyetile"),
-  lineupShot("doll-eyes-studio-deep", "studio=1&skin=18", "eyetile"),
+  lineupShot("doll-eyes-deep", "skin=18", "eyetile"),
   lineupShot("doll-lips", "", "lips"),
   // #304 re-check: jaw, lips, neck, thumbs, forearms and hips up close, one
   // doll centered per frame on the six-doll lineup (porcelain to deep skin; waves,
