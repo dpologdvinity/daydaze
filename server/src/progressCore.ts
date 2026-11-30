@@ -21,6 +21,8 @@ import {
   type ShiftsSave,
 } from "../../src/game/shifts.ts";
 import { visit } from "../../src/game/collections.ts";
+import { liftable } from "../../src/game/crime/lift.ts";
+import { shopItem } from "../../src/game/shop.ts";
 import {
   beats,
   cleanBests,
@@ -41,6 +43,7 @@ import {
   CHALLENGE_XP,
   EVENT_NIGHT_XP,
   GAME_LADDERS,
+  LIFT_XP,
   prizeXp,
 } from "../../src/game/progression/activities.ts";
 import {
@@ -76,6 +79,8 @@ export const CITY_JOIN_GRACE = 30;
  * request, or a script, from paying a shift a second.
  */
 export const SHIFT_GAP_MS = 10_000;
+/** Most lifted item ids kept per account (the catalog is far smaller). */
+const MAX_LIFTED = 200;
 const DAY_MS = 86_400_000;
 /** A score past this many times the S bar is a forgery, not a good run. */
 const PLAUSIBLE_FACTOR = 10;
@@ -96,6 +101,8 @@ export type ProgressState = {
   shifts: ShiftsSave;
   /** When (ms, server clock) the last shift was paid; see SHIFT_GAP_MS. */
   shiftAt: number;
+  /** Item ids already lifted (crime/lift.ts); each pays its XP once. */
+  lifted: string[];
   /** All-time bests, which decide the personal-best bonus. */
   bests: Bests;
   /** The UTC day (challenges.ts `dayOf`) that `dayXp` counts. */
@@ -114,6 +121,7 @@ export function freshState(): ProgressState {
     challenges: { day: 0, done: [] },
     shifts: NO_SHIFTS,
     shiftAt: 0,
+    lifted: [],
     bests: {},
     day: 0,
     dayXp: 0,
@@ -329,6 +337,31 @@ export function applyShift(
   return { ...paid, ladder: "hustle" };
 }
 
+/**
+ * Lifting an item from a counter that sells it pays Street XP once per item
+ * per account, under the daily cap; the claim is kept even when the cap eats
+ * the XP. A pair no shop could produce is refused (null). shortcut: the
+ * server can't see the stealth game or what the account owns, so a script
+ * can claim any liftable item once; the claim limit, the cap and the
+ * progress rate limit are the only brakes.
+ */
+export function applyLift(
+  state: ProgressState,
+  item: string,
+  store: string,
+  now: number,
+): { state: ProgressState; ladder: Ladder; xp: number } | null {
+  if (!liftable(store, item)) return null;
+  if (state.lifted.includes(item)) return { state, ladder: "street", xp: 0 };
+  const paid = payCapped(
+    { ...state, lifted: [...state.lifted, item] },
+    "street",
+    LIFT_XP,
+    now,
+  );
+  return { ...paid, ladder: "street" };
+}
+
 /** The state with a new title, or null when that title isn't earned. */
 export function applyTitle(
   state: ProgressState,
@@ -373,6 +406,7 @@ export function seedState(save: SaveV1 | null): ProgressState {
     events: { ...save.progression.events },
     challenges: { ...save.challenges, done: [...save.challenges.done] },
     shifts: { ...save.shifts, worked: { ...save.shifts.worked } },
+    lifted: cleanLifted(Object.keys(save.crime.stolen)),
     bests: { ...save.bests },
   };
 }
@@ -435,6 +469,15 @@ export function importGuestProgress(
   return same ? state : next;
 }
 
+/** A stored list of lifted item ids: known catalog items, unique, capped. */
+function cleanLifted(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids = new Set<string>();
+  for (const id of value)
+    if (typeof id === "string" && shopItem(id)) ids.add(id);
+  return [...ids].slice(0, MAX_LIFTED);
+}
+
 function wholeNumber(value: unknown): value is number {
   return Number.isSafeInteger(value) && Number(value) >= 0;
 }
@@ -485,6 +528,7 @@ export function parseProgressRow(
     challenges: cleanChallenges(parseJson(f.get("challenges"))),
     shifts: cleanShifts(parseJson(f.get("shifts"))),
     shiftAt,
+    lifted: cleanLifted(parseJson(f.get("lifted"))),
     bests: cleanBests(parseJson(f.get("bests"))),
     day,
     dayXp,

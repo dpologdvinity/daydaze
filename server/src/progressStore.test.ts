@@ -23,6 +23,7 @@ import { schedule } from "../../src/game/events.ts";
 import {
   applyCityEvent,
   applyEventNight,
+  applyLift,
   applyScore,
   applyShift,
   applyVisit,
@@ -440,6 +441,80 @@ test("a new account is seeded with its save's shift counts", async () => {
   const { state } = await loadProgress(db, "u_a", "Ana");
   assert.deepEqual(state.shifts, { day: 7, today: 2, worked: { boba: 5 } });
   assert.equal(state.shiftAt, 0);
+});
+
+test("a lift is stored with its XP and claim, and a replay pays nothing", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const send = () =>
+    updateProgress(db, "u_a", "Ana", NOW, (state) => {
+      const r = applyLift(state, "boots", "mall", NOW);
+      return (
+        r && {
+          state: r.state,
+          effects: { xp: { ladder: r.ladder, amount: r.xp } },
+          result: { gained: r.xp },
+        }
+      );
+    });
+  const first = await send();
+  assert.ok(first && first !== "busy" && first.result.gained === 75);
+  const replay = await send();
+  assert.ok(replay && replay !== "busy" && replay.result.gained === 0);
+  const { state } = await loadProgress(db, "u_a", "Ana");
+  assert.equal(state.xp.street, 75);
+  assert.deepEqual(state.lifted, ["boots"]);
+  assert.equal(sqlite.prepare("SELECT xp FROM weekly_xp").get()?.xp, 75);
+});
+
+test("a new account is seeded with the items its save already lifted", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const save = createDefaultSave("Ana");
+  save.crime.stolen = { boots: "mall" };
+  sqlite
+    .prepare("INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, 0)")
+    .run("u_a", serializeSave(save));
+  const { state } = await loadProgress(db, "u_a", "Ana");
+  assert.deepEqual(state.lifted, ["boots"]);
+});
+
+test("migration 0007 backfills lifted items from each stored save", () => {
+  const sqlite = new DatabaseSync(":memory:");
+  const files = readdirSync(MIGRATIONS)
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  const apply = (file: string | undefined) =>
+    sqlite.exec(readFileSync(new URL(file ?? "", MIGRATIONS), "utf8"));
+  for (const file of files.slice(0, 6)) apply(file);
+  const save = createDefaultSave("Ana");
+  save.crime.stolen = { boots: "mall", platforms: "mall" };
+  for (const [id, data] of [
+    ["u_a", serializeSave(save)],
+    ["u_b", "{ not json"],
+    ["u_c", null],
+  ] as const) {
+    addUser(sqlite, id, id);
+    if (data !== null)
+      sqlite
+        .prepare(
+          "INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, 0)",
+        )
+        .run(id, data);
+    sqlite
+      .prepare("INSERT INTO progress (user_id, updated_at) VALUES (?, 0)")
+      .run(id);
+  }
+  for (const file of files.slice(6)) apply(file);
+  const stored = (id: string) =>
+    parseProgressRow(
+      sqlite.prepare("SELECT * FROM progress WHERE user_id = ?").get(id),
+    )?.state;
+  assert.deepEqual([...(stored("u_a")?.lifted ?? [])].sort(), [
+    "boots",
+    "platforms",
+  ]);
+  for (const id of ["u_b", "u_c"]) assert.deepEqual(stored(id)?.lifted, []);
 });
 
 test("migration 0006 backfills shift counts from each stored save", () => {
