@@ -158,3 +158,11 @@ test("a single bed is one spot to lie on, like the big bed", () => {
   assert.equal(bed.id, "home-bed-0");
   assert.ok(pointInPolygon(ROOMS.apartment.walkable, bed.approach));
 });
+
+test("Green Haze's couches seat the player, except where Sage lounges", () => {
+  const seats = seatsIn("green-haze");
+  assert.equal(seats.length, 7);
+  assert.ok(!seats.some((s) => s.id === "green-haze-nook0-back-b"));
+  // every one faces in toward its table, reclined
+  for (const s of seats) assert.equal(s.hold, "sit-reclined");
+});

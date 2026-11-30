@@ -21,6 +21,7 @@ import * as KAMAYAN from "./kamayanHall.ts";
 import * as LUNE from "./lune.ts";
 import * as GALLERIA from "./galleria.ts";
 import * as RINK from "./rollerRink.ts";
+import { COUCH_SEATS } from "./greenHaze.ts";
 import * as SKATEPARK from "./skatepark.ts";
 import * as GRIDIRON from "./gridiron.ts";
 import * as RANGE from "./drivingRange.ts";
@@ -552,6 +553,12 @@ const moreSportsSeats = [
   ),
 ];
 
+// Green Haze: the velvet couches round each table, loungers reclined
+const hazeSeats = COUCH_SEATS.filter((s) => !s.taken).map((s) => ({
+  ...seat(s.id, "green-haze", s.at, 0.45, s.facing, "front"),
+  hold: "sit-reclined",
+}));
+
 const RAW_SEATS: readonly Seat[] = [
   ...atTable(foodSeats),
   ...velvetStools,
@@ -585,6 +592,7 @@ const RAW_SEATS: readonly Seat[] = [
   ...rinkSeats,
   ...skateparkSeats,
   ...moreSportsSeats,
+  ...hazeSeats,
 ];
 
 /**

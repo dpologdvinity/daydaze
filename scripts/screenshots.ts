@@ -1286,17 +1286,13 @@ const SHOTS: {
     homeShot(`apartment-catalog-${i + 1}`, page, "0,7.5,6,0,0.4,0.5"),
   ),
   // lamps, a fire and a neon sign all lit: they glow while switched on
-  homeShot(
-    "apartment-lit",
-    [
-      at("fireplace", 3, 0),
-      at("lamp", 7, 1),
-      at("lamp-desk", 6, 3),
-      at("tv", 0, 2),
-      at("wall-neon", 6, 0),
-    ],
-    "0,3,5,0,0.3,0.5",
-  ),
+  homeShot("apartment-lit", [
+    at("fireplace", 3, 0),
+    at("lamp", 7, 1),
+    at("lamp-desk", 6, 3),
+    at("tv", 0, 2),
+    at("wall-neon", 6, 0),
+  ]),
   homeShot(
     "apartment-tv",
     [at("tv", 3, 2), at("tv-flat", 3, 4)],
@@ -3657,6 +3653,8 @@ const SHOTS: {
   lineupShot("together-cheek-kiss", "emote=cheek-kiss", "together"),
   lineupShot("together-hug", "emote=hug", "together"),
   lineupShot("together-forehead-kiss", "emote=forehead-kiss", "together"),
+  // 18+: passing the joint, mid-handoff (4 s into the 8 s loop)
+  lineupShot("together-pass-joint", "emote=pass-joint&at=3.6", "together"),
   // hair style rows (women, then men), from the front and from behind
   lineupShot(
     "hair-women-1",
