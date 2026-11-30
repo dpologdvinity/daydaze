@@ -15,11 +15,21 @@ import {
   carSpeedAfterHit,
 } from "./carHits.ts";
 import {
+  BODY_LENGTH,
+  BODY_MASS,
+  CAR_COLORS,
   HEAVY_MIX,
   TRAFFIC_MIX,
   pickBody,
   type BodyKey,
 } from "../driving/bodies.ts";
+
+import { BODY_WHEELS } from "../driving/wheels.ts";
+import {
+  impactDamage,
+  resolveCrash,
+  type CrashBody,
+} from "../driving/crash.ts";
 
 /**
  * City traffic: cars drive one lane each way on every road edge, keep right,
@@ -168,7 +178,45 @@ export type TrafficCar = {
   seen: number;
   /** Seconds it stays stopped after hitting someone (0: driving on). */
   halt: number;
+  crash?: TrafficCrash;
 };
+
+type TrafficCrash = {
+  body: CrashBody;
+  dx: number;
+  dz: number;
+  vx: number;
+  vz: number;
+  hold: number;
+  damage: number;
+  fault: boolean;
+  bypass: number;
+};
+
+function crashState(body: BodyKey | null): TrafficCrash {
+  return {
+    body: {
+      x: 0,
+      z: 0,
+      yaw: 0,
+      vx: 0,
+      vz: 0,
+      halfWidth: body
+        ? Math.max(BODY_WHEELS[body].frontX, BODY_WHEELS[body].rearX) + 0.17
+        : 1.1,
+      halfLength: (body ? BODY_LENGTH[body] : VEHICLE_LENGTH.jeepney) / 2,
+      mass: BODY_MASS[body ?? "jeepney"],
+    },
+    dx: 0,
+    dz: 0,
+    vx: 0,
+    vz: 0,
+    hold: 0,
+    damage: 0,
+    fault: false,
+    bypass: 0,
+  };
+}
 
 /** `alarms` counts the hard stops for a person in the road (the client
  * screeches the tires and honks on each new one). */
@@ -183,22 +231,6 @@ export type TrafficHit = {
   z: number;
   yaw: number;
 };
-
-/** Car paint: mostly real-world colors with a few of the city's neons. */
-export const CAR_COLORS = [
-  "#c8cbd4",
-  "#9ea3b0",
-  "#23252e",
-  "#8f1d2c",
-  "#25467a",
-  "#2f6b4f",
-  "#ff6b3d",
-  "#3fe0d0",
-  "#ff2f9a",
-  "#9b5cff",
-  "#ffb02e",
-  "#d6d1e6",
-] as const;
 
 /** Bright jeepney paint: the stripes are drawn in a second color. */
 export const JEEPNEY_COLORS = [
@@ -317,6 +349,7 @@ export function createTraffic(count: number, seed = 1): Traffic {
       next: null,
       seen: 0,
       halt: 0,
+      crash: crashState(body),
     });
   }
   return { cars, time: 0, alarms: 0 };
@@ -368,10 +401,7 @@ const b = { x: 0, z: 0, yaw: 0 };
  * A car's position and heading: on its lane, or on the curve across a
  * junction from its lane's last TURN meters into the next lane's first.
  */
-export function carPose(
-  car: TrafficCar,
-  out: { x: number; z: number; yaw: number },
-) {
+function lanePose(car: TrafficCar, out: { x: number; z: number; yaw: number }) {
   const len = laneLength(car.lane);
   if (!car.next || car.s < len - TURN) {
     lanePoint(car.lane, Math.min(car.s, len), out);
@@ -393,11 +423,142 @@ export function carPose(
   out.yaw = Math.atan2(-tz, tx);
 }
 
+export function carPose(
+  car: TrafficCar,
+  out: { x: number; z: number; yaw: number },
+): void {
+  lanePose(car, out);
+  const c = car.crash;
+  if (c) {
+    out.x += c.dx + Math.sin(out.yaw) * c.bypass;
+    out.z += c.dz + Math.cos(out.yaw) * c.bypass;
+  }
+}
+
+function updateCrashBody(car: TrafficCar, crash: TrafficCrash): CrashBody {
+  const body = crash.body;
+  carPose(car, body);
+  const yaw = body.yaw;
+  body.yaw += Math.PI / 2;
+  body.vx = car.speed * Math.cos(yaw) + crash.vx;
+  body.vz = -car.speed * Math.sin(yaw) + crash.vz;
+  return body;
+}
+
+function applyCrash(
+  t: Traffic,
+  car: TrafficCar,
+  crash: TrafficCrash,
+  x: number,
+  z: number,
+  energy: number,
+  audible = true,
+): void {
+  const { body } = crash;
+  crash.dx += body.x - x;
+  crash.dz += body.z - z;
+  if (energy <= 0) return;
+  const damage = impactDamage(crash.damage, energy);
+  if (energy > 500) {
+    if (crash.hold === 0 && audible) t.alarms++;
+    crash.damage = damage;
+    crash.hold = 8;
+    car.speed = 0;
+  }
+  crash.vx = body.vx - car.speed * Math.sin(body.yaw);
+  crash.vz = body.vz - car.speed * Math.cos(body.yaw);
+}
+
+export type CrashReport = {
+  energy: number;
+  faultEnergy: number;
+  witnesses: number;
+};
+
+/** Apply contacts against the live ambient fleet, keeping the strongest chargeable contact. */
+export function crashWithTraffic(
+  t: Traffic,
+  player: CrashBody,
+  report: CrashReport,
+): void {
+  report.energy = 0;
+  report.faultEnergy = 0;
+  report.witnesses = 0;
+  for (const car of t.cars) {
+    const c = car.crash;
+    if (!c) continue;
+    const npc = updateCrashBody(car, c);
+    const { x, z, vx: npcVx, vz: npcVz } = npc;
+    if ((x - player.x) ** 2 + (z - player.z) ** 2 < 25 ** 2) report.witnesses++;
+    const { vx, vz } = player;
+    const energy = resolveCrash(player, npc);
+    applyCrash(t, car, c, x, z, energy);
+    if (energy <= 0) continue;
+    report.energy += energy;
+    const nx = vx - player.vx;
+    const nz = vz - player.vz;
+    // Compare pre-impact speeds toward the contact along the impulse axis.
+    if (!c.fault && vx * nx + vz * nz >= -(npcVx * nx + npcVz * nz)) {
+      report.faultEnergy += energy;
+    }
+  }
+  if (report.energy > 0) report.witnesses = Math.max(0, report.witnesses - 1);
+}
+
+function advanceCrash(c: TrafficCrash, dt: number): void {
+  c.hold = Math.max(0, c.hold - dt);
+  c.dx += c.vx * dt;
+  c.dz += c.vz * dt;
+  const braking = Math.exp(-8 * dt);
+  c.vx *= braking;
+  c.vz *= braking;
+  if (c.hold === 0) {
+    const recenter = Math.exp(-1.5 * dt);
+    c.dx *= recenter;
+    c.dz *= recenter;
+  }
+}
+
+function crashBetweenDrivers(t: Traffic, observer: Vec2 | null): void {
+  for (let i = 0; i < t.cars.length; i++) {
+    const first = t.cars[i];
+    const a = first.crash;
+    if (!a) continue;
+    for (let j = i + 1; j < t.cars.length; j++) {
+      const second = t.cars[j];
+      const b = second.crash;
+      if (
+        !b ||
+        !(a.fault || b.fault || a.hold || b.hold || a.bypass || b.bypass)
+      )
+        continue;
+      const x = updateCrashBody(first, a);
+      const y = updateCrashBody(second, b);
+      const ax = x.x;
+      const az = x.z;
+      const bx = y.x;
+      const bz = y.z;
+      const energy = resolveCrash(x, y);
+      const audible =
+        !observer ||
+        (ax - observer[0]) ** 2 + (az - observer[1]) ** 2 < 45 ** 2;
+      applyCrash(t, first, a, ax, az, energy, audible);
+      applyCrash(t, second, b, bx, bz, energy, audible);
+    }
+  }
+}
+
 const pose = { x: 0, z: 0, yaw: 0 };
 
 /** Free road ahead of a car, in meters, up to `look`. */
-function headroom(t: Traffic, car: TrafficCar, look: number): number {
+function headroom(
+  t: Traffic,
+  car: TrafficCar,
+  look: number,
+  dt: number,
+): number {
   let room = look;
+  let passing = false;
   for (const other of t.cars) {
     if (other === car) continue;
     let ahead = Infinity;
@@ -417,22 +578,59 @@ function headroom(t: Traffic, car: TrafficCar, look: number): number {
     )
       // both turning into the same lane: the one nearer it goes first
       ahead = laneLength(car.lane) - car.s - (laneLength(other.lane) - other.s);
+    if (
+      car.crash &&
+      other.crash &&
+      other.crash.hold > 0 &&
+      other.lane.edge === car.lane.edge &&
+      other.lane.way === car.lane.way &&
+      ahead > -6 &&
+      ahead < 14 &&
+      !other.next &&
+      !car.next &&
+      car.speed < 6
+    ) {
+      passing = true;
+      if (car.crash.bypass >= 2.65) continue;
+    }
     // s is each vehicle's center: half of each length lies between them
     const bumpers = (VEHICLE_LENGTH[car.kind] + VEHICLE_LENGTH[other.kind]) / 2;
     if (ahead > 0) room = Math.min(room, ahead - bumpers - GAP);
+  }
+  const c = car.crash;
+  if (c && c.hold === 0) {
+    c.bypass = passing
+      ? Math.min(2.7, c.bypass + 1.5 * dt)
+      : Math.max(0, c.bypass - dt);
+    if (c.bypass > 0) room = Math.min(room, 1);
   }
   return room;
 }
 
 /** Stopping distance to the red light ahead, or Infinity. */
-function lightRoom(t: Traffic, car: TrafficCar): number {
+function lightRoom(t: Traffic, car: TrafficCar, mistakes: boolean): number {
   const node = endNode(car.lane);
-  if (!SIGNALLED.has(node)) return Infinity;
+  if (!SIGNALLED.has(node)) {
+    if (car.crash) car.crash.fault = false;
+    return Infinity;
+  }
   const e = EDGES[car.lane.edge];
   const light = signalAt(t.time, e.axis);
   const stopAt =
     laneLength(car.lane) - crossingHalfWidth(node, car.lane.edge) - 1.5;
   const room = stopAt - car.s;
+  const c = car.crash;
+  if (
+    mistakes &&
+    c &&
+    room > -25 &&
+    room < car.speed * 1.5 &&
+    ((light === "yellow" && hash(car.id, car.turns, 903) < 0.045) || c.fault)
+  ) {
+    c.fault = true;
+    return Infinity;
+  }
+  if (c) c.fault = false;
   if (room < -0.5) return Infinity; // already over the line: clear the junction
   // yellow: stop only if there is room to stop comfortably
   if (light === "green") return Infinity;
@@ -579,11 +777,17 @@ export function stepTraffic(
   bus: Vec2 | null = null,
   truck: Vec2 | null = null,
   playerInCar = false,
+  mistakes = false,
+  observer: Vec2 | null = null,
 ): TrafficHit | null {
   t.time += dt;
   const walker = playerInCar ? null : player;
   let hit: TrafficHit | null = null;
   for (const car of t.cars) {
+    if (car.crash) {
+      advanceCrash(car.crash, dt);
+      if (car.crash.hold > 0) continue;
+    }
     const len = laneLength(car.lane);
     // a cab on its last lane stops short of the junction: no turn to pick
     if (!car.next && car.s > len - TURN - 20 && stopRoom(car) === Infinity)
@@ -591,8 +795,8 @@ export function stepTraffic(
     const limit = EDGES[car.lane.edge].speedLimit;
     const person = walkerRoom(t, car, walker, dt);
     const room = Math.min(
-      headroom(t, car, 60),
-      lightRoom(t, car),
+      headroom(t, car, 60, dt),
+      lightRoom(t, car, mistakes),
       playerInCar ? playerRoom(car, player) : Infinity,
       playerRoom(car, bus) - 3,
       playerRoom(car, truck) - 2,
@@ -625,6 +829,7 @@ export function stepTraffic(
       car.next = null;
     }
   }
+  if (mistakes) crashBetweenDrivers(t, observer);
   return hit;
 }
 
@@ -680,6 +885,7 @@ export function cabAtCurb(id: number, curb: Vec2, rider: Vec2): TrafficCar {
     next: null,
     seen: 0,
     halt: 0,
+    crash: crashState("taxi"),
     trip: { path: [], stop: { lane, s }, arrived: false },
   };
 }

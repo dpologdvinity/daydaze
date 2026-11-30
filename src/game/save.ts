@@ -37,7 +37,11 @@ import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
-import { cleanParkedCar, type ParkedCar } from "./city/drive.ts";
+import {
+  cleanGarageDamage,
+  cleanParkedCar,
+  type ParkedCar,
+} from "./city/drive.ts";
 import { cleanGarage, STARTER } from "./garage.ts";
 import { cleanGraphics, defaultGraphics, type Graphics } from "./graphics.ts";
 import { cleanRecords, type RecordId } from "./records.ts";
@@ -87,6 +91,8 @@ export type SaveV1 = {
   car: ParkedCar | null;
   /** The road cars you own; the starter always. */
   garage: string[];
+  /** Damage retained when changing which garage car is parked outside. */
+  garageDamage?: Record<string, number>;
   /** Records bought at Vinyl Vault, for the record player at home. */
   records: RecordId[];
   /** Whether the first-visit walkthrough has been finished or skipped. */
@@ -207,6 +213,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const defaults = createDefaultSave(
     isValidDisplayName(name) ? name : fallbackName,
   );
+  const garageDamage = cleanGarageDamage(save.get("garageDamage"), garage);
   return {
     ...defaults,
     look: validateLook(look) ? unlockedLook(look, wardrobe) : defaults.look,
@@ -244,6 +251,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     progression: cleanProgression(save.get("progression")),
     car: cleanParkedCar(save.get("car"), (id) => garage.includes(id)),
     garage,
+    ...(Object.keys(garageDamage).length > 0 ? { garageDamage } : {}),
     records: cleanRecords(save.get("records")),
     // a save from before onboarding belongs to someone who already knows
     // their way around; only a brand-new player gets the walkthrough
