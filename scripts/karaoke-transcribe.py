@@ -13,6 +13,7 @@ numpy, librosa and soundfile (make a venv with `uv venv`, then
   karaoke-transcribe.py lines <vocal.wav> [threshold gap]  # phrase starts, s
   karaoke-transcribe.py notes <vocal.wav> <notes.json>     # pitched notes
   karaoke-transcribe.py melody <notes.json> t0 t1 tonic minor bpm [shift]
+  karaoke-transcribe.py selftest                           # asserts for the octave fit
 
 `lines` prints the start and end of each stretch of singing: match them to
 the published lyric lines by counting syllables, and check the first stretch
@@ -98,6 +99,32 @@ def notes(vocal: str, out: str) -> None:
     json.dump(found, open(out, "w"))
 
 
+def fit_shift(pitches: list[int]) -> int:
+    """The whole-octave shift that puts every pitch in MIDI 50-84.
+
+    Prefers the one nearest the old rule (up an octave when the median is
+    below 55); exits if the notes span more than the range allows.
+    """
+    want = 12 if np.median(pitches) < 55 else 0
+    fits = [k * 12 for k in range(-5, 6)
+            if min(pitches) + k * 12 >= 50 and max(pitches) + k * 12 <= 84]
+    if not fits:
+        sys.exit(f"notes span MIDI {min(pitches)}-{max(pitches)}: no octave shift fits 50-84")
+    return min(fits, key=lambda f: abs(f - want))
+
+
+def selftest() -> None:
+    """Asserts for fit_shift: low notes lift into range, wide spans exit."""
+    assert fit_shift([36, 40, 43]) == 24  # C2..G2 would print C3 at +12
+    assert fit_shift([60, 64]) == 0
+    assert fit_shift([50, 52]) == 12
+    try:
+        fit_shift([40, 90])
+    except SystemExit:
+        return
+    raise AssertionError("a span wider than 50-84 should exit")
+
+
 def melody(path: str, t0: float, t1: float, tonic: int, minor: int, bpm: float,
            shift: int | None = None) -> None:
     """Prints the melody tokens (quarter-beat grid) for notes in [t0, t1)."""
@@ -123,8 +150,11 @@ def melody(path: str, t0: float, t1: float, tonic: int, minor: int, bpm: float,
                 kept[-1] = [s, e, m]
             continue
         kept.append([s, e, m])
+    if not kept:
+        sys.exit("no usable notes in this interval")
+    shift_in = [int(k[2]) for k in kept]
     if shift is None:
-        shift = 12 if np.median([k[2] for k in kept]) < 55 else 0
+        shift = fit_shift(shift_in)
     base, span = kept[0][0], 60 / bpm
     tokens, pos = [], 0.0
     for i, (s, e, m) in enumerate(kept):
@@ -142,7 +172,9 @@ def melody(path: str, t0: float, t1: float, tonic: int, minor: int, bpm: float,
 
 if __name__ == "__main__":
     step, args = sys.argv[1], sys.argv[2:]
-    if step == "stem":
+    if step == "selftest":
+        selftest()
+    elif step == "stem":
         stem(*args)
     elif step == "lines":
         lines(args[0], *map(float, args[1:]))
