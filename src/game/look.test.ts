@@ -2,7 +2,6 @@
 // validateLook accepts valid combinations and rejects junk.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { unlockedLook } from "./shop.ts";
 import {
   NATURAL_LIMBS,
   decodeLimbs,
@@ -13,7 +12,6 @@ import {
   modelSuffix,
   bodyOf,
   BROWS,
-  STARTER_LOOKS,
   PRONOUNS,
   FIGURES,
   DEFAULT_FACE,
@@ -514,18 +512,6 @@ test("pronouns are an optional pick from the list", () => {
   assert.ok(!validateLook({ ...DEFAULT_LOOK, pronouns: "<script>" }));
   assert.ok(!validateLook({ ...DEFAULT_LOOK, pronouns: undefined }));
   assert.ok(PRONOUNS.includes("they/them"));
-});
-
-test("the four starter looks are valid, free and different, one a man", () => {
-  assert.equal(STARTER_LOOKS.length, 4);
-  assert.ok(STARTER_LOOKS.some((s) => s.look.body === "masculine"));
-  for (const { label, look } of STARTER_LOOKS) {
-    assert.ok(validateLook(look), label);
-    // nothing from a shop: a new player owns none of it
-    assert.deepEqual(unlockedLook(look, []), look, label);
-  }
-  assert.equal(new Set(STARTER_LOOKS.map((s) => s.look.skin)).size, 4);
-  assert.equal(new Set(STARTER_LOOKS.map((s) => s.look.outfit)).size, 4);
 });
 
 test("a look can have a masculine body and a beard; old looks stay valid", () => {

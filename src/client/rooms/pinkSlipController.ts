@@ -1,0 +1,109 @@
+// App-owned persistence for Speedway stakes and their settlement.
+import type { Dispatch, RefObject, SetStateAction } from "react";
+import type { ParkedCar } from "../../game/city/drive.ts";
+import type { SaveV1 } from "../../game/save.ts";
+import type { PinkSlip } from "../../game/speedway/pinkSlips.ts";
+import { driving } from "../world/driving.ts";
+import { pinkSlipDesk } from "../rooms/speedway/pinkSlipDesk.ts";
+
+export function installPinkSlips(
+  latest: RefObject<SaveV1>,
+  setSave: Dispatch<SetStateAction<SaveV1>>,
+  writeStorage: (save: SaveV1) => boolean,
+): () => void {
+  let active: {
+    race: PinkSlip;
+    settle: typeof import("../../game/speedway/pinkSlips.ts").settlePinkSlip;
+    parked: ParkedCar | null;
+    won: boolean;
+  } | null = null;
+  let starting = false;
+  pinkSlipDesk.set({
+    begin: async (stake, prize) => {
+      if (active || starting) return false;
+      starting = true;
+      const { beginPinkSlip, settlePinkSlip } =
+        await import("../../game/speedway/pinkSlips.ts");
+      starting = false;
+      const race = beginPinkSlip(latest.current.garage, stake, prize);
+      if (!race) return false;
+      const current = latest.current;
+      const next = {
+        ...current,
+        garage: race.garage,
+        car: current.car?.id === stake ? null : current.car,
+      };
+      if (!writeStorage(next)) {
+        pinkSlipDesk.set({
+          message:
+            "Could not save your stake. Check browser storage and try again.",
+        });
+        return false;
+      }
+      active = {
+        race,
+        settle: settlePinkSlip,
+        parked: current.car?.id === stake ? current.car : null,
+        won: false,
+      };
+      latest.current = next;
+      setSave(next);
+      driving.request = "race-pink-slip";
+      pinkSlipDesk.set({
+        garage: next.garage,
+        entry: { stake, prize },
+        message: "",
+        retryWin: false,
+      });
+      return true;
+    },
+    finish: (won) => {
+      if (!active) return;
+      active.won ||= won;
+      const race = active;
+      if (race.won) {
+        const current = latest.current;
+        const next = {
+          ...current,
+          garage: race.settle(race.race, true, current.garage),
+          car: current.car ?? race.parked,
+        };
+        if (!writeStorage(next)) {
+          pinkSlipDesk.set({
+            retryWin: true,
+            message:
+              "Could not save your win. Restore browser storage and retry before leaving.",
+          });
+          return;
+        }
+        latest.current = next;
+        setSave(next);
+        active = null;
+        pinkSlipDesk.set({
+          garage: next.garage,
+          retryWin: false,
+          message: "You won both cars!",
+        });
+      } else {
+        const current = latest.current;
+        const next = {
+          ...current,
+          garage: race.settle(race.race, false, current.garage),
+          car: current.car?.id === race.race.stake ? null : current.car,
+        };
+        latest.current = next;
+        writeStorage(next);
+        setSave(next);
+        active = null;
+        pinkSlipDesk.set({
+          garage: next.garage,
+          retryWin: false,
+          message: "You lost your staked car.",
+        });
+      }
+    },
+  });
+  return () => {
+    pinkSlipDesk.set({ begin: async () => false, finish: () => {} });
+  };
+}

@@ -334,6 +334,7 @@ export function Overlay({
   setCar,
   onSpend,
   garage,
+  onRepairCar,
   onBuyCar,
   records,
   onBuyRecord,
@@ -387,6 +388,7 @@ export function Overlay({
   onSpend: (price: number) => boolean;
   /** The road cars you own, and buying one at the dealership. */
   garage: readonly string[];
+  onRepairCar: () => void;
   onBuyCar: (id: string) => void;
   /** Records you own, and buying one at Vinyl Vault. */
   records: readonly string[];
@@ -527,7 +529,13 @@ export function Overlay({
           <RecordsPanel coins={coins} records={records} onBuy={onBuyRecord} />
         )}
         {room === "dealership" && (
-          <DealershipPanel coins={coins} garage={garage} onBuy={onBuyCar} />
+          <DealershipPanel
+            coins={coins}
+            garage={garage}
+            onBuy={onBuyCar}
+            damage={car.damage ?? 0}
+            onRepair={onRepairCar}
+          />
         )}
         {room === "piercing" && (
           <PiercingPanel

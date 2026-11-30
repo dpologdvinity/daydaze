@@ -118,6 +118,10 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 - **Run `docs/agents/scripts/setup-git.sh` once per clone.** Worktrees share
   the remote refs, so parallel fetches otherwise fail with `cannot lock ref`
   after git's 100 ms default lock timeout.
+- **Keep your branch current.** Right before every push, including the one
+  that opens the PR, run `git fetch origin main && git merge origin/main`
+  (merge, no rebase), so the checks run against the latest `main`. Push early
+  and open the PR as a draft once the first slice works, so CI starts.
 - **You own your PR until it merges.** When your issue is done, open a PR.
   - If a check fails, fix it.
   - If CodeRabbit comments, consider each suggestion: fix it, or reply why not.
@@ -145,8 +149,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   their brief.
 - CI does the heavy lifting so the owner's machine stays free:
   - Pushing `ci/**` runs `npm run verify` (`verify.yml`). Pull request branches
-    run the parallel fast checks in `ci.yml`. Locally, run single checks under
-    `nice -n 19`.
+    run the parallel fast checks in `ci.yml`. Let CI run the full TypeScript
+    typecheck; do not run `npm run typecheck` locally unless the owner
+    explicitly asks. Run necessary local single checks under `nice -n 19`.
   - Browser tests: `gh workflow run browser-test.yml --ref <branch> -f grep="<test title>"`.
   - Screenshots: `gh workflow run screenshots.yml --ref <branch> -f shots="<tokens>"`
     (registry names, raw queries like `room=city&at=10,5&turn=4`, `spot=<building>`,
