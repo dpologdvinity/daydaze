@@ -22,13 +22,50 @@ does the heavy lifting. This folder is the playbook.
    the merge gate (`verify.yml`), targeted Playwright tests
    (`browser-test.yml`) and screenshots (`screenshots.yml`), so the owner's
    machine stays free.
-5. **The lead reviews by eye.** Every screenshot is looked at and judged
-   against the owner's quality bar; work below it goes back to the agent.
-6. **Land on green.** [`scripts/land.sh`](scripts/land.sh) rebases the branch
-   onto `main`, re-verifies it on GitHub, merges `--no-ff`, pushes and removes
-   the worktree.
+5. **Review by eye.** Inspect every screenshot for the PR's current head and
+   approve the workflow run after the images meet the owner's quality bar.
+6. **Land on green.** [`scripts/land.sh`](scripts/land.sh) merges in `main`,
+   pushes the branch, enables GitHub auto-merge, and removes the worktree
+   after GitHub merges the PR.
 7. **Hand off.** At the end of a session the lead writes the next handoff, so a
    fresh session picks up with no lost context.
+
+## Screenshot review
+
+The required `screenshot-review` check runs on every PR to `main`. A PR with
+no mapped shots passes after selection. A visual PR waits for its own
+successful capture and a reviewer approval. Auto-merge and `land.sh` can be
+armed while the check is pending. A new head, including a merge from
+`auto-update`, needs a new capture and approval.
+
+1. Open the current PR screenshot run via the PR comment or the Checks tab
+   and confirm its head commit matches the PR. Download that run's
+   `screenshots` artifact or its linked permanent copy and inspect every PNG.
+   If the capture failed or both copies are unavailable, push a new commit.
+2. On the run page, select **Review deployments**, then **screenshot-review**.
+   Approve only after the images pass review. The environment records the
+   approval and has no deployment steps. The required check then reports
+   its result on that PR commit.
+
+From the CLI, `gh run view RUN_ID --json headSha,url` shows the run's head and
+`gh run download RUN_ID -n screenshots` downloads its images. Once inspected,
+an authorized reviewer can use the
+[review pending deployments endpoint](https://docs.github.com/en/rest/actions/workflow-runs#review-pending-deployments-for-a-workflow-run)
+with the run ID and the `screenshot-review` environment ID from that run's
+`pending_deployments` response. Supplemental captures from a separate
+`screenshots.yml` run are available for diagnosis.
+
+### Repository settings
+
+Keep `screenshot-review` required on `main` with **GitHub Actions** as its
+source, alongside the existing checks and strict up-to-date requirement.
+In **Settings → Environments → screenshot-review**, configure the authorized
+reviewers and disable administrator bypass for the environment. Allow
+self-review so the reviewer can approve after inspecting a run they started
+from the owner's account. Keep that environment free of secrets and
+deployment steps. When restoring the settings, configure the environment
+first, then add the required check after GitHub has reported it on a PR.
+An open PR without the check needs a new run before it can merge.
 
 ## What is here
 

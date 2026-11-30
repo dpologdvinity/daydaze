@@ -33,14 +33,14 @@ GitHub Actions for the repo: the merge gate (CI and browser suites), the auto-me
 
 ### Screenshots, recordings and profiles
 
-| File                 | Trigger                                                              | What it does                                                                                                      |
-| -------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `screenshots.yml`    | manual (`shots`, `shards`); reusable                                 | Takes screenshots on any branch and publishes them to the `screenshots` branch                                    |
-| `pr-screenshots.yml` | PR touching `src/client/**`, `src/game/**` or the screenshot scripts | Picks shots from the changed files (`scripts/pr-shots.ts`), calls `screenshots.yml` and comments with the links   |
-| `record.yml`         | manual (`scene`, `game`, `clicks`, `seconds`, ...)                   | Records an MP4 of a scene or minigame                                                                             |
-| `profile.yml`        | manual (`areas`, `sample_ms`); push to `perf/smooth`                 | Frame-time and CPU profile of city areas under SwiftShader (`scripts/perf-profile.ts`)                            |
-| `archive-sweep.yml`  | daily cron; manual                                                   | Copies expiring artifacts to permanent releases on `dpologdvinity/daydaze-artifacts` (`scripts/archive-sweep.ts`) |
-| `crowd-bake.yml`     | manual (`looks`); push to the crowd bake files                       | Bakes the crowd people, one job per look                                                                          |
+| File                 | Trigger                                              | What it does                                                                                                                            |
+| -------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `screenshots.yml`    | manual (`shots`, `shards`); reusable                 | Takes screenshots on any branch and publishes them to the `screenshots` branch                                                          |
+| `pr-screenshots.yml` | PR to `main`                                         | Picks shots, captures mapped changes, and reports the required [screenshot review](../../docs/agents/README.md#screenshot-review) check |
+| `record.yml`         | manual (`scene`, `game`, `clicks`, `seconds`, ...)   | Records an MP4 of a scene or minigame                                                                                                   |
+| `profile.yml`        | manual (`areas`, `sample_ms`); push to `perf/smooth` | Frame-time and CPU profile of city areas under SwiftShader (`scripts/perf-profile.ts`)                                                  |
+| `archive-sweep.yml`  | daily cron; manual                                   | Copies expiring artifacts to permanent releases on `dpologdvinity/daydaze-artifacts` (`scripts/archive-sweep.ts`)                       |
+| `crowd-bake.yml`     | manual (`looks`); push to the crowd bake files       | Bakes the crowd people, one job per look                                                                                                |
 
 ### Security and housekeeping
 
