@@ -11,6 +11,7 @@ import { cellsWithin } from "./cells.ts";
 import {
   FURNITURE_KINDS,
   FURNITURE_RANGE,
+  PAD_RADIUS,
   MODEL_DIR,
   OVERVIEW_RANGE_SCALE,
   furnitureVisible,
@@ -322,7 +323,8 @@ export function trafficCost(at: Vec2): {
         3 // instanced scuffs/bumpers, hazards and smoke
       : 0;
   let triangles =
-    drawn.reduce((n, t) => n + t, 0) + drawn.length * (GLOW_TRIS_PER_CAR + 164); // 7 boxes and 4 smoke puffs per damaged car
+    drawn.reduce((n, t) => n + t, 0) +
+    drawn.length * (GLOW_TRIS_PER_CAR + 164 + PAD_TRIS); // 7 boxes and 4 smoke puffs per damaged car, a contact pad
   if (laneMetersWithin(at, AT_THE_WHEEL) > 0) {
     const own = Object.values(ROSTER_BODY).map((k) => costOf(`cars/${k}`));
     const dearest = own.reduce((a, b) => (b.tris > a.tris ? b : a));
@@ -344,11 +346,14 @@ export function parkedCost(at: Vec2): { drawCalls: number; triangles: number } {
     if (Math.hypot(car.x - at[0], car.z - at[1]) > parkedRange(car, "low"))
       continue;
     bodies.add(car.body);
-    triangles += loCarTris(car.body);
+    triangles += loCarTris(car.body) + PAD_TRIS;
   }
   // plus the one draw of their wheels and one of their contact pads
   return { drawCalls: bodies.size > 0 ? bodies.size + 2 : 0, triangles };
 }
+
+/** A contact pad is one flat quad (contactPads.ts). */
+const PAD_TRIS = 2;
 
 /** A body's distance twin as drawn: its file's wheel drawn four times. */
 function loCarTris(body: string): number {
@@ -657,9 +662,13 @@ export function lowTierCost(
   }
   for (const t of plan.trees)
     if (away(t.x, t.z) <= TREE_LOW_FAR) add(treeModel(t.variant));
+  let furniturePads = 0;
   for (const f of plan.furniture)
-    if (!f.detail && furnitureVisible(f.kind, away(f.x, f.z), true, !bays))
+    if (!f.detail && furnitureVisible(f.kind, away(f.x, f.z), true, !bays)) {
       add(furnitureModel(f.kind));
+      // CityFurniture draws at most CAPACITY pads
+      if (PAD_RADIUS[f.kind] !== undefined) furniturePads++;
+    }
   const grown = new Map<GrowthKind, number>();
   // pulled out to the overview, the undergrowth near her is not drawn
   for (const g of bays ? GROWTH : []) {
@@ -730,6 +739,9 @@ export function lowTierCost(
     tally(`live:${model}`, cost.tris);
   });
   drawCalls += live.drawCalls;
+  const padTris = Math.min(furniturePads, 256) * PAD_TRIS; // CityFurniture.tsx CAPACITY
+  triangles += padTris;
+  tally("furniture pads", padTris);
   triangles += live.triangles;
   tally("live", live.triangles);
   const season = seasonalCost(at);

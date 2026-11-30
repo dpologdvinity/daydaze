@@ -120,9 +120,9 @@ export type TrafficBodies = {
 export function useTrafficBodies(capacity: number): TrafficBodies {
   const gltfs = useGLTF(URLS);
   const day = useDaylight();
-  // read each flush: the menu can switch occlusion without remounting traffic
+  // the pads show where the occlusion pass is off; flush reads it each frame
   const padded = useRef(true);
-  padded.current = !useGraphics().ao;
+  const { ao } = useGraphics();
   const lamp = useMemo(() => ({ value: 0.5 }), []);
   const built = useMemo(() => {
     const material = trafficMaterial(lamp);
@@ -183,6 +183,11 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
     [solid, built],
   );
   useEffect(() => {
+    // also here, as parked cars flush only when she moves: a menu switch shows at once
+    padded.current = !ao;
+    built.pads.visible = !ao && built.pads.count > 0;
+  }, [ao, built]);
+  useEffect(() => {
     lamp.value = lampGain(day.neon);
     setCarLampGlow(day.neon);
     built.glow.night.value = day.neon;
@@ -194,7 +199,6 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
         mesh.dispose();
       }
       built.material.dispose();
-      built.pads.geometry.dispose();
       built.padMaterial.map?.dispose();
       built.padMaterial.dispose();
       for (const mesh of built.glow.meshes)

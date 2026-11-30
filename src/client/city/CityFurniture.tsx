@@ -292,6 +292,7 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
   useEffect(
     () => () => {
       pads.mesh.geometry.dispose();
+      pads.mesh.dispose();
       pads.material.map?.dispose();
       pads.material.dispose();
     },
