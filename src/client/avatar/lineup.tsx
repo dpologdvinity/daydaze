@@ -480,7 +480,7 @@ const HAIR_PIECE_LOOKS: Look[] = (
 const hairPieces = (half: 0 | 1, back: boolean) => ({
   looks: HAIR_PIECE_LOOKS.slice(half * 4, half * 4 + 4).map(jewelMen),
   x: (i: number) => (i - 1.5) * 0.45,
-  cam: back ? ([0.5, 1.72, -2.2] as const) : ([0.9, 1.68, 2.1] as const),
+  cam: back ? ([0.4, 1.68, -1.55] as const) : ([0.7, 1.64, 1.5] as const),
   target: [0, 1.55, 0] as const,
   fov: 34,
 });
