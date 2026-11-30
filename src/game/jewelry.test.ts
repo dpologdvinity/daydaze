@@ -199,6 +199,28 @@ test("a finish change keeps each side's own piece and skips empty slots", () => 
   assert.deepEqual(refinish(j, ["lobeL"], { metal: "plastic" }), j);
 });
 
+test("hair pieces ride in three slots after the jewelry, so old codes still decode", () => {
+  const ids = JEWELRY_SLOTS.map((s) => s.id);
+  assert.deepEqual(ids.slice(-3), ["crown", "hairBack", "hairSide"]);
+  assert.deepEqual(ids.slice(0, 12).at(-1), "ankleR");
+  // a code from before the hair slots: same jewelry, no hair pieces
+  const old = wearPiece(NO_JEWELRY, "ankleR", {
+    piece: "chain-anklet",
+    metal: "gold",
+    stone: "none",
+  });
+  const back = decodeJewelry(encodeJewelry(old));
+  assert.ok(back);
+  assert.equal(back.crown, null);
+  const crowned = wearPiece(old, "crown", {
+    piece: "tiara",
+    metal: "silver",
+    stone: "diamond",
+  });
+  assert.deepEqual(decodeJewelry(encodeJewelry(crowned)), crowned);
+  assert.deepEqual(slotsFor("crown", "left"), ["crown"]);
+});
+
 test("the stone controls show for any selected piece that takes a stone", () => {
   const hoop = { piece: "hoop-small", metal: "gold", stone: "none" };
   const stud = { piece: "stud", metal: "gold", stone: "ruby" };

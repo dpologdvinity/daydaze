@@ -26,6 +26,7 @@ import {
   itemsIn,
   jewelId,
   ownsJewel,
+  ownsFinish,
   startFinish,
   shopItem,
   thriftFind,
@@ -421,10 +422,24 @@ test("a new piece starts in a finish the wardrobe owns", () => {
     stone: "diamond",
   });
   assert.equal(startFinish(["stone-diamond"], null, false).stone, "none");
+  assert.equal(startFinish(["stone-diamond"], null, "color").stone, "none");
   assert.equal(
     startFinish([], { metal: "black", stone: "onyx" }, true).metal,
     "black",
   );
   assert.equal(ownsJewel("metal", "gold", []), false);
   assert.equal(ownsJewel("metal", "black", []), true);
+});
+
+test("a fabric hair piece's color is free: no stone to buy", () => {
+  const j = wearPiece(NO_JEWELRY, "hairBack", {
+    piece: "scrunchie",
+    metal: "gold",
+    stone: "ruby",
+  });
+  const look: Look = { ...DEFAULT_LOOK, jewelry: encodeJewelry(j) };
+  assert.equal(jewelryOf(unlockedLook(look, [])).hairBack?.stone, "ruby");
+  assert.equal(ownsFinish("scrunchie", "ruby", []), true);
+  // a tiara's stones are real stones, bought at the case
+  assert.equal(ownsFinish("tiara", "ruby", []), false);
 });
