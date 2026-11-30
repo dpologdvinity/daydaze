@@ -53,6 +53,23 @@ test("one PR at a time: an up-to-date PR still running checks holds the line", (
   assert.equal(nextUpdate([pr(1, "CLEAN"), pr(2, "BEHIND")]), null);
 });
 
+test("a screenshot review wait does not block updating another PR", () => {
+  const checks = [
+    pass,
+    { ...running, name: "review screenshots", status: "WAITING" },
+    { ...running, name: "screenshot-review", status: "QUEUED" },
+  ];
+  assert.equal(nextUpdate([pr(1, "BLOCKED", checks), pr(2, "BEHIND")]), 2);
+  assert.equal(nextUpdate([pr(1, "BEHIND", checks)]), 1);
+  assert.equal(
+    nextUpdate([
+      pr(1, "BLOCKED", [...checks, { ...running, name: "shots / gallery" }]),
+      pr(2, "BEHIND"),
+    ]),
+    null,
+  );
+});
+
 test("a behind PR still running checks is not interrupted and holds the line", () => {
   assert.equal(nextUpdate([pr(1, "BEHIND", [pass, running])]), null);
   assert.equal(

@@ -1,9 +1,9 @@
 // The city's undergrowth (src/game/city/growth.ts: the park, front lawns,
-// tree pits and dune grass) and the park's pond (park.ts): tufts of grass,
-// ferns, hedge bushes, flower beds and the pond's rocks, drawn as instanced
-// meshes from the Stylized Nature MegaKit's far-twin models
-// (public/models/nature/*-lo.glb), only those near the player, and the
-// pond's water. The furniture in the park (fountain, bandstand, boat, ducks,
+// tree pits, dune grass and the street's greenery, vegetation.ts) and the
+// park's pond (park.ts): tufts of grass, ferns, hedge bushes, flower beds and
+// the pond's rocks, drawn as instanced meshes from the Stylized Nature
+// MegaKit's far-twin models (public/models/nature/*-lo.glb), only those near
+// the player, and the pond's water. The furniture in the park (fountain, bandstand, boat, ducks,
 // benches, blankets) goes through CityFurniture like the street's. Nothing
 // here is allocated per frame.
 
@@ -61,6 +61,7 @@ function nearby(
 ): Growth[] {
   const near: { g: Growth; d: number }[] = [];
   for (const g of growth) {
+    if (low && g.detail) continue;
     const d = Math.hypot(g.x - at[0], g.z - at[1]);
     if (d <= GROWTH_RANGE[g.kind][low ? 0 : 1]) near.push({ g, d });
   }

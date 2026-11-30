@@ -1,0 +1,164 @@
+// Street vegetation: the families are data tables with variants, every plant
+// stands on the pavement it was made for, and none blocks a door, a crossing
+// or the walking lane down the sidewalk.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { BUILDINGS, GALLERY_Z, PROPS } from "./layout.ts";
+import { FURNITURE, nearCross } from "./dressing.ts";
+import { CLUTTER } from "./clutter.ts";
+import { FURNITURE_KINDS, FURNITURE_RANGE } from "./furniture.ts";
+import { GROWTH_MODELS } from "./park.ts";
+import {
+  BASE_BAND,
+  BASE_FAMILIES,
+  CURB_BAND,
+  CURB_FAMILIES,
+  DOOR_FAMILIES,
+  PLANTINGS,
+  SOLID_KINDS,
+  STREET_FURNITURE,
+  STREET_GROWTH,
+} from "./vegetation.ts";
+
+const families = [...BASE_FAMILIES, ...CURB_FAMILIES, ...DOOR_FAMILIES];
+
+test("each placement is a data table of about eight variants", () => {
+  assert.ok(BASE_FAMILIES.length >= 8);
+  assert.ok(CURB_FAMILIES.length >= 8);
+  assert.ok(DOOR_FAMILIES.length >= 6);
+  assert.equal(
+    new Set(families.map((f) => f.name)).size,
+    families.length,
+    "family names are unique",
+  );
+  for (const f of families) assert.ok(f.weight > 0 && f.pieces.length > 0);
+});
+
+test("every family is used somewhere in the city", () => {
+  const used = new Set(PLANTINGS.map((p) => p.family));
+  for (const f of families) assert.ok(used.has(f.name), `${f.name} unused`);
+});
+
+test("every plant is a furniture kind with a draw range or a growth kind", () => {
+  assert.ok(STREET_FURNITURE.length > 100);
+  assert.ok(STREET_GROWTH.length > 300);
+  for (const f of STREET_FURNITURE) {
+    assert.ok(FURNITURE_KINDS.includes(f.kind), `${f.kind} is not a kind`);
+    assert.ok(FURNITURE_RANGE[f.kind], `${f.kind} has no range`);
+  }
+  for (const g of STREET_GROWTH) assert.ok(g.kind in GROWTH_MODELS, g.kind);
+});
+
+test("the furniture and the growth are the plantings, split by kind", () => {
+  assert.equal(
+    STREET_FURNITURE.length + STREET_GROWTH.length,
+    PLANTINGS.length,
+  );
+});
+
+test("no plant blocks a door: the way from each door to the street stays open", () => {
+  for (const b of BUILDINGS) {
+    if (!b.door) continue;
+    const [dx, dz] = b.door.position;
+    for (const p of PLANTINGS)
+      assert.ok(
+        Math.abs(p.x - dx) >= 1.4 || Math.abs(p.z - dz) > 4,
+        `${p.family} ${p.kind} at ${p.x},${p.z} is in front of ${b.id}'s door`,
+      );
+  }
+});
+
+test("no plant stands on a crossing", () => {
+  for (const p of PLANTINGS)
+    assert.ok(!nearCross(p.x, 7), `${p.kind} at ${p.x} is on a crossing`);
+});
+
+/** Whether a point is outside a building footprint, within `reach` of its z edges. */
+function nearWall(x: number, z: number, reach: number): boolean {
+  return BUILDINGS.some((b) => {
+    const xs = b.footprint.map(([fx]) => fx);
+    const zs = b.footprint.map(([, fz]) => fz);
+    const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+    const [z0, z1] = [Math.min(...zs), Math.max(...zs)];
+    if (x < x0 || x > x1) return false;
+    return (z < z0 && z0 - z <= reach) || (z > z1 && z - z1 <= reach);
+  });
+}
+
+test("nearWall counts the pavement beside a wall, not the building's inside", () => {
+  const pulse = BUILDINGS.find((b) => b.id === "pulse");
+  assert.ok(pulse);
+  const [cx, cz] = pulse.door?.position ?? [0, 0];
+  // the door stands 1.5 m off the wall (z 14), the middle of the building is inside it
+  assert.equal(nearWall(cx, 13.5, BASE_BAND), true);
+  assert.equal(nearWall(cx, 27, BASE_BAND), false);
+  assert.equal(nearWall(cx, cz, 0.5), false);
+});
+
+test("solid plants hug a wall or the curb, so the sidewalk's middle stays a lane", () => {
+  const solid = PLANTINGS.filter((p) => SOLID_KINDS.has(p.kind));
+  assert.ok(solid.length > 100);
+  for (const p of solid) {
+    const fromCurb = Math.min(
+      ...[0, GALLERY_Z].map((c) => Math.abs(Math.abs(p.z - c) - (c ? 6 : 7))),
+    );
+    assert.ok(
+      nearWall(p.x, p.z, BASE_BAND) || fromCurb <= CURB_BAND,
+      `${p.family} ${p.kind} at ${p.x},${p.z} stands mid-sidewalk`,
+    );
+  }
+});
+
+test("solid plants of different families never stand on each other", () => {
+  const solid = PLANTINGS.filter((p) => SOLID_KINDS.has(p.kind));
+  for (const [i, a] of solid.entries())
+    for (const b of solid.slice(i + 1))
+      if (a.family !== b.family)
+        assert.ok(
+          Math.hypot(a.x - b.x, a.z - b.z) >= 1.4,
+          `${a.family} and ${b.family} overlap at ${a.x},${a.z}`,
+        );
+});
+
+test("plants keep clear of the furniture, clutter and trees already there", () => {
+  const others = [
+    ...FURNITURE.map((f) => [f.x, f.z] as const),
+    ...CLUTTER.map((f) => [f.x, f.z] as const),
+    ...PROPS.filter((p) => p.kind !== "palm").map(
+      (p) => [p.position[0], p.position[1]] as const,
+    ),
+  ];
+  for (const p of PLANTINGS) {
+    const reach = SOLID_KINDS.has(p.kind) ? 0.9 : 0.35;
+    for (const [ox, oz] of others)
+      assert.ok(
+        Math.hypot(ox - p.x, oz - p.z) >= reach,
+        `${p.family} ${p.kind} at ${p.x},${p.z} overlaps something at ${ox},${oz}`,
+      );
+  }
+});
+
+test("a draw range of any one kind holds fewer pieces than an instance buffer", () => {
+  for (const kind of new Set(STREET_FURNITURE.map((f) => f.kind))) {
+    const xs = STREET_FURNITURE.filter((f) => f.kind === kind).map((f) => f.x);
+    for (let x = -450; x <= 450; x += 25) {
+      const n = xs.filter((fx) => Math.abs(fx - x) < 80).length;
+      assert.ok(n < 128, `${n} ${kind} within 80 m of x ${x}`);
+    }
+  }
+});
+
+test("the low tier keeps only grass; the rest is high-tier detail", () => {
+  const plain = [...STREET_FURNITURE, ...STREET_GROWTH].filter(
+    (p) => !p.detail,
+  );
+  assert.ok(plain.length > 100);
+  for (const p of plain) assert.ok(["grass"].includes(p.kind), p.kind);
+  for (const p of [...STREET_FURNITURE, ...STREET_GROWTH])
+    if (
+      ["planter", "hedge", "flower-box", "fern", "flowers3", "wispy"].includes(
+        p.kind,
+      )
+    )
+      assert.equal(p.detail, true, p.kind);
+});
