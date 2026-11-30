@@ -90,6 +90,26 @@ def swing_legs(x, left, right, half=SKIRT_SWING):
     return new_left, legs - new_left
 
 
+def snug_share(dists, ends):
+    """The share of each skirt vertex still on the skin's weights, given its
+    distance to the skin (`dists`, None for no skin in reach) and the mesh's
+    edges (`ends`, an N x 2 array of vertex indices): 1 within a third of
+    SKIRT_SNUG, none at it. Averaged over the neighboring vertices a few
+    times, since the nearest skin point jumps from one thigh to the other at
+    the midline, which would leave a nick in the hem there; but a vertex that
+    was fully snug stays fully snug, so skin-near cloth keeps the skin's
+    weights beside a loose hem."""
+    first = np.array([0.0 if d is None else np.clip((SKIRT_SNUG - d) / (SKIRT_SNUG * 2 / 3), 0, 1) for d in dists])
+    share = first
+    degree = np.bincount(ends.ravel(), minlength=len(share)) + 1
+    for _ in range(4):
+        total = share.copy()
+        np.add.at(total, ends[:, 0], share[ends[:, 1]])
+        np.add.at(total, ends[:, 1], share[ends[:, 0]])
+        share = total / degree
+    return np.where(first >= 1, 1.0, share)
+
+
 def ease_skirt(ob, skin, hip):
     """Applies swing_legs to a finished skirt (the hem's shape is final, so
     its distance from `skin`, a BVH of the body, tells what is loose). Cloth
@@ -104,19 +124,8 @@ def ease_skirt(ob, skin, hip):
     def weight(group, v):
         return next((g.weight for g in v.groups if g.group == group.index), 0.0)
 
-    # the share still on the skin's weights: all within a third of the reach,
-    # none at it. Averaged over the neighboring vertices a few times: the
-    # nearest skin point jumps from one thigh to the other at the midline,
-    # which would leave a nick in the hem there.
     near = [skin.find_nearest(v.co)[3] for v in ob.data.vertices]
-    share = np.array([0.0 if d is None else np.clip((SKIRT_SNUG - d) / (SKIRT_SNUG * 2 / 3), 0, 1) for d in near])
-    ends = np.array([e.vertices for e in ob.data.edges])
-    degree = np.bincount(ends.ravel(), minlength=len(share)) + 1
-    for _ in range(4):
-        total = share.copy()
-        np.add.at(total, ends[:, 0], share[ends[:, 1]])
-        np.add.at(total, ends[:, 1], share[ends[:, 0]])
-        share = total / degree
+    share = snug_share(near, np.array([e.vertices for e in ob.data.edges]))
     for v in ob.data.vertices:
         wl, wr = weight(left, v), weight(right, v)
         if wl + wr < 1e-4:

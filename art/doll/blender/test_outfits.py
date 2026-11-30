@@ -64,4 +64,8 @@ nl, nr = outfits.swing_legs(x, wl, wr)
 assert np.allclose(nl[:3], wl[:3]) and np.allclose(nr[:3], wr[:3]), f"edges or midline of the hem moved: {nl}, {nr}"
 assert np.allclose(nl + nr, wl + wr), "the legs' total weight changed"
 assert 0.5 < nl[3] / 0.8 < 1, f"a point just left of the midline should lean left, not jump: {nl[3]}"
+# a fully snug skirt vertex beside loose ones keeps its full share; a loose
+# one next to it still picks up some (no nick in the hem)
+snug = outfits.snug_share([0.0, None, None], np.array([[0, 1], [1, 2]]))
+assert snug[0] == 1 and 0 < snug[1] < 1 and snug[2] < snug[1], f"snug share smoothed away: {snug}"
 print("test_outfits: ok")
