@@ -136,3 +136,25 @@ test("no seat is walked up to from behind it, or from inside another seat", () =
     ],
   );
 });
+
+test("an armchair, a stool and a loveseat each give a seat to sit on", () => {
+  const [chair] = homeSeats([{ id: "armchair", cell: [2, 2], rotation: 0 }]);
+  assert.ok(chair);
+  assert.equal(chair.id, "home-armchair-0");
+  // facing +z, approached from the front
+  assert.ok(chair.approach[1] > chair.at[1]);
+  assert.equal(
+    homeSeats([{ id: "stool", cell: [2, 2], rotation: 0 }]).length,
+    1,
+  );
+  const love = homeSeats([{ id: "sofa-small", cell: [2, 2], rotation: 0 }]);
+  assert.equal(love.length, 2);
+  assert.equal(new Set(love.map((s) => s.id)).size, 2);
+});
+
+test("a single bed is one spot to lie on, like the big bed", () => {
+  const [bed] = homeSeats([{ id: "bed-single", cell: [3, 1], rotation: 0 }]);
+  assert.ok(bed?.lie);
+  assert.equal(bed.id, "home-bed-0");
+  assert.ok(pointInPolygon(ROOMS.apartment.walkable, bed.approach));
+});

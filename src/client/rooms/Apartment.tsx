@@ -30,6 +30,10 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { BouquetModel } from "./florist/BouquetModel.tsx";
 import { floristDesk } from "./florist/session.ts";
+import { pieceKey } from "../../game/home/uses.ts";
+import type { Player } from "../world/PlayerController.tsx";
+import { HomeUses } from "./HomeUses.tsx";
+import { homeUse, useHomeClip } from "./homeUses.ts";
 
 // Grid origin: the floor runs x -4..4 and z -3..3, one cell per meter.
 const ORIGIN = { x: -4, z: -3 };
@@ -39,12 +43,18 @@ const ORIGIN = { x: -4, z: -3 };
 export function Apartment({
   onPick,
   home,
+  player,
   onShelf,
 }: {
   onPick: PickHandler;
   home: HomeSave;
+  player: Player;
   onShelf: () => void;
 }) {
+  const { off } = homeUse.use();
+  useHomeClip("apartment");
+  // leaving the flat turns everything back on
+  useEffect(() => () => homeUse.set({ off: [], clip: null }), []);
   // the window shows the real sky; the room's own lighting stays as designed
   const sky = new THREE.Color().setRGB(...windowSky(useDaylight()));
   return (
@@ -74,8 +84,13 @@ export function Apartment({
       <PotteryShelf />
       <BouquetVase />
       {home.furniture.map((item, index) => (
-        <Piece key={`${item.id}-${index}`} item={item} />
+        <Piece
+          key={`${item.id}-${index}`}
+          item={item}
+          lit={!off.includes(pieceKey(item))}
+        />
       ))}
+      <HomeUses player={player} home={home} />
       {/* a window on the back wall, showing the sky at the city hour */}
       <mesh position={[-1.5, 1.7, -2.93]}>
         <boxGeometry args={[2, 1.2, 0.05]} />
@@ -175,7 +190,7 @@ const NEON = ["#ff2f9a", "#3fe0d0", "#ffb02e", "#9b5cff"] as const;
 const BULB = ["#ffd8a0", "#ff9ad0", "#9ff0e6"] as const;
 
 /** A piece hung on the back wall; `cell[0]` is its left column. */
-function WallPiece({ item }: { item: Furniture }) {
+function WallPiece({ item, lit }: { item: Furniture; lit: boolean }) {
   const { width, height } = FURNITURE_CATALOG[item.id];
   const variant = item.variant ?? 0;
   const x = ORIGIN.x + item.cell[0] + width / 2;
@@ -200,6 +215,10 @@ function WallPiece({ item }: { item: Furniture }) {
     poster(b, { x, y: height, z: -2.93 }, variant, w, w * 0.7 + 0.1, GOLD);
     return b.build();
   }, [item.id, variant, x, left, right, height, width]);
+  // switched off: the tubes and bulbs go dark
+  if (!lit && (item.id === "wall-neon" || item.id === "wall-lights")) {
+    return null;
+  }
   if (item.id === "wall-neon") {
     return (
       <NeonText
@@ -243,8 +262,23 @@ function WallPiece({ item }: { item: Furniture }) {
   );
 }
 
-function Piece({ item }: { item: Furniture }) {
-  if (FURNITURE_CATALOG[item.id].wall) return <WallPiece item={item} />;
+/** The glow of a lit lamp or fire: a bright bulb or flame, no real light (the
+ * room is on a four-light budget). Shared by every lamp. */
+const GLOW = new THREE.SphereGeometry(1, 12, 8);
+const GLOW_MATERIALS = {
+  lamp: new THREE.MeshBasicMaterial({ color: "#ffd9a0", toneMapped: false }),
+  fire: new THREE.MeshBasicMaterial({ color: "#ff8a3d", toneMapped: false }),
+};
+/** Where and how big each glow is: height as a share of the piece, radius (m). */
+const GLOWS = {
+  lamp: { at: 0.92, radius: 0.16, look: "lamp" },
+  "lamp-desk": { at: 0.9, radius: 0.07, look: "lamp" },
+  fireplace: { at: 0.15, radius: 0.22, look: "fire" },
+} as const;
+
+function Piece({ item, lit }: { item: Furniture; lit: boolean }) {
+  if (FURNITURE_CATALOG[item.id].wall)
+    return <WallPiece item={item} lit={lit} />;
   const size = footprint(item.id, item.rotation);
   const x = ORIGIN.x + item.cell[0] + size.w / 2;
   const z = ORIGIN.z + item.cell[1] + size.d / 2;
@@ -256,8 +290,20 @@ function Piece({ item }: { item: Furniture }) {
       <meshStandardMaterial color="#8d5a3b" />
     </mesh>
   );
+  const glow =
+    item.id === "lamp" || item.id === "lamp-desk" || item.id === "fireplace"
+      ? GLOWS[item.id]
+      : null;
   return (
     <Suspense fallback={box}>
+      {glow && lit && (
+        <mesh
+          geometry={GLOW}
+          material={GLOW_MATERIALS[glow.look]}
+          position={[x, height * glow.at, z]}
+          scale={glow.radius}
+        />
+      )}
       <Prop
         model={item.id}
         width={width * 0.92}
@@ -266,7 +312,9 @@ function Piece({ item }: { item: Furniture }) {
         dir="home"
         tint={item.variant ?? 0}
         screen={
-          item.id === "tv" || item.id === "tv-flat" ? tvShow() : undefined
+          lit && (item.id === "tv" || item.id === "tv-flat")
+            ? tvShow()
+            : undefined
         }
         yaw={(item.rotation * Math.PI) / 2}
         position={[x, 0, z]}
