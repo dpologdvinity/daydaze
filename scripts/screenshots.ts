@@ -3787,6 +3787,9 @@ const SHOTS: {
   lineupShot("doll-suit-track-side", "cam=0.6,0.6,3.2", "trackwalk"),
   lineupShot("doll-suit-track-back", "cam=-2.2,0.6,2.2", "trackwalk"),
   // the face shot's doll up close
+  // strangers (seeded dolls, no jewelry of their own) wear a few pieces
+  lineupShot("strangers-jewelry", "", "starters"),
+  lineupShot("strangers-jewelry-men", "", "men"),
   lineupShot("jewelry-sets", "", "jewelry"),
   lineupShot("jewelry-sets-men", "men=1", "jewelry"),
   lineupShot("jewelry-ears", "", "jewel-ears"),
