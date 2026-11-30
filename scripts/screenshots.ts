@@ -3692,9 +3692,11 @@ const SHOTS: {
     "hair-crown",
     "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,e8c27a,b77a3e,4a2a1c,1b1014,c0c0c8",
   ),
-  lineupShot(
-    "hair-crown-top",
-    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,e8c27a,b77a3e,4a2a1c,1b1014,c0c0c8&cam=0,2.6,1.4&target=0,1.5,0",
+  ...["f1d78f", "e8c27a", "c0c0c8", "ffffff"].map((c) =>
+    lineupShot(
+      `hair-crown-close-${c}`,
+      `styles=mid-straight&colors=${c}&cam=0,1.95,0.9&target=0,1.62,0`,
+    ),
   ),
   // the styles refitted from Sketchfab hair (refit_hair.py STYLES), front and back
   ...[
