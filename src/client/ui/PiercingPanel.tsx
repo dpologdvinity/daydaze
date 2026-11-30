@@ -1,8 +1,9 @@
-// Ink & Needle's piercing counter: choose a spot, then buy or put in a piece of
-// jewelry, or take one out. Purchases go through onBuy; failed purchases show a
-// reason and leave the look as it was.
+// Ink & Needle's counters: the piercing counter (choose a spot, then buy or put
+// in a piece of jewelry, or take one out) and, on the other tab, the jewelry
+// case (JewelryCounter.tsx). Purchases go through onBuy; failed purchases show
+// a reason and leave the look as it was.
 
-import { useState, type JSX } from "react";
+import { lazy, useState, type JSX } from "react";
 import {
   PIERCING_SPOTS,
   PIERCING_STYLES,
@@ -11,6 +12,17 @@ import {
   type PiercingSpot,
 } from "../../game/look.ts";
 import { itemsIn, pierce, type PurchaseResult } from "../../game/shop.ts";
+import { Chips } from "./controls.tsx";
+import { LazyPanel } from "./ReloadBoundary.tsx";
+
+const JewelryCounter = lazy(() =>
+  import("./JewelryCounter.tsx").then((m) => ({ default: m.JewelryCounter })),
+);
+
+const COUNTERS = [
+  { id: "piercing", label: "Piercings" },
+  { id: "jewelry", label: "Jewelry case" },
+] as const;
 
 const SAY: Record<Exclude<PurchaseResult, { ok: true }>["reason"], string> = {
   unknown: "That piece isn't in the case.",
@@ -18,12 +30,37 @@ const SAY: Record<Exclude<PurchaseResult, { ok: true }>["reason"], string> = {
   broke: "Not enough coins for that piece.",
 };
 
+/** Ink & Needle's two counters: piercings, and the jewelry case. */
+export function PiercingPanel(props: {
+  look: Look;
+  setLook: (look: Look) => void;
+  wardrobe: readonly string[];
+  onBuy: (id: string) => PurchaseResult;
+}): JSX.Element {
+  const [tab, setTab] = useState<(typeof COUNTERS)[number]["id"]>("piercing");
+  return (
+    <section
+      className="game-panel parlor-panel"
+      aria-label={tab === "piercing" ? "Piercing counter" : "Jewelry case"}
+    >
+      <Chips label="Counter" options={COUNTERS} value={tab} onPick={setTab} />
+      {tab === "piercing" ? (
+        <Piercings {...props} />
+      ) : (
+        <LazyPanel>
+          <JewelryCounter {...props} />
+        </LazyPanel>
+      )}
+    </section>
+  );
+}
+
 /**
- * Ink & Needle's counter: pick a spot, then a piece of fine jewelry. Pieces
+ * The piercing counter: pick a spot, then a piece of fine jewelry. Pieces
  * you don't own are bought and put in; ones you own go in for free, and
  * can be worn from the dressing room too.
  */
-export function PiercingPanel({
+function Piercings({
   look,
   setLook,
   wardrobe,
@@ -40,7 +77,7 @@ export function PiercingPanel({
   const label = (id: string) =>
     PIERCING_STYLES.find((s) => s.id === id)?.label ?? id;
   return (
-    <section className="game-panel parlor-panel" aria-label="Piercing counter">
+    <>
       <p className="game-call">Pick a spot, then a piece.</p>
       <div className="parlor-spots" role="radiogroup" aria-label="Spot">
         {PIERCING_SPOTS.map((s) => (
@@ -56,33 +93,35 @@ export function PiercingPanel({
         ))}
       </div>
       <ul className="parlor-pieces">
-        {itemsIn("piercing").map((item) => {
-          const owned = wardrobe.includes(item.id);
-          const on = worn === item.id;
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                aria-pressed={on}
-                onClick={() => {
-                  if (!owned) {
-                    const r = onBuy(item.id);
-                    if (!r.ok) return setNote(SAY[r.reason]);
-                  }
-                  setLook(pierce(look, spot, item.id));
-                  setNote(
-                    `${label(item.id)} in your ${spot === "brow" ? "eyebrow" : spot === "navel" ? "belly button" : spot}!`,
-                  );
-                }}
-              >
-                <span>{label(item.id)}</span>
-                <span>
-                  {owned ? (on ? "Wearing" : "Owned") : `${item.price} coins`}
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {itemsIn("piercing")
+          .filter((item) => item.slot === "piercing")
+          .map((item) => {
+            const owned = wardrobe.includes(item.id);
+            const on = worn === item.id;
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    if (!owned) {
+                      const r = onBuy(item.id);
+                      if (!r.ok) return setNote(SAY[r.reason]);
+                    }
+                    setLook(pierce(look, spot, item.id));
+                    setNote(
+                      `${label(item.id)} in your ${spot === "brow" ? "eyebrow" : spot === "navel" ? "belly button" : spot}!`,
+                    );
+                  }}
+                >
+                  <span>{label(item.id)}</span>
+                  <span>
+                    {owned ? (on ? "Wearing" : "Owned") : `${item.price} coins`}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
       </ul>
       {worn !== "none" && (
         <button
@@ -99,6 +138,6 @@ export function PiercingPanel({
       <p className="game-call" role="status">
         {note}
       </p>
-    </section>
+    </>
   );
 }
