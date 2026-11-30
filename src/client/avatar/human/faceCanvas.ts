@@ -1070,5 +1070,8 @@ function paintLashes() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.flipY = false;
+  // the curled cards are mostly seen at a slant: without anisotropy the
+  // strands blur along the card into a gray smear
+  tex.anisotropy = 8;
   return tex;
 }
