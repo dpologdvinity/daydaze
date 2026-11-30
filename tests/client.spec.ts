@@ -3378,12 +3378,19 @@ test("city fishing and driving do not take the player at the same time", async (
       timeout: 120_000,
     })
     .toBeGreaterThan(300);
-  // The player starts toward the car; the full route is tracked separately (#356).
+  // The player walks toward the car past the Coconut Grove door (z 244.5)
+  // without entering it (#356); every room title seen on the way is kept.
+  const titles = new Set<string>();
   await expect
-    .poll(async () => Number(await canvas.getAttribute("data-player-z")), {
-      timeout: 120_000,
-    })
-    .toBeLessThan(375);
+    .poll(
+      async () => {
+        titles.add(await roomTitle(page).innerText());
+        return Number(await canvas.getAttribute("data-player-z"));
+      },
+      { timeout: 300_000 },
+    )
+    .toBeLessThan(230);
+  expect([...titles]).not.toContain("The Coconut Grove");
 });
 
 test("Starlight yacht: board at the marina, cruise, dance and return", async ({
