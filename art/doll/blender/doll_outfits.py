@@ -37,6 +37,9 @@ LEG_SHARE = {"Bottom": 0.55, "Dress": 0.55, "Legwear": 0.2, "Shoes": 0.2, "Top":
 LEG_RAMP = 0.06  # metres up from a garment's lowest edge over which that pull fades in
 LEGWEAR = -0.002  # metres legwear sits off the skin: inside it, under every other layer
 SKIRT_SNUG = 0.06  # metres: a skirt this near the skin takes the skin's bone weights (see shell)
+SKIRTS = ("Bottom_satin-mini", "Bottom_pleated-mini", "Dress_sequin-gown", "Outer_fur-wrap", "Bottom_maxi-skirt", "Dress_sundress")  # the garments with a helper skirt: ease_skirt
+SKIRT_HANG = 0.4  # share of a loose hem's thigh weight handed to the hips, so it hangs below a raised thigh instead of riding up with it (see ease_skirt)
+SKIRT_SWING = 0.2  # metres either side of the midline over which a loose skirt hands its leg weights from one thigh to the other (see swing_weights)
 SHARE = 0.03  # metres: hidden skin this near both pieces of a split suit goes with both
 INTO = 0.02  # metres: a garment whose cloth sits (in the median) this far outside a shoe or less tucks into it...
 INTO_FADE = 0.02  # ...each vertex fading out over this much further, so a stray flap isn't dragged in
@@ -71,6 +74,71 @@ def flare(ctx, ob):
     sync_keys(ob, np.array([v.co[:] for v in ob.data.vertices]))
 
 
+def swing_legs(x, left, right, half=SKIRT_SWING):
+    """The thigh weights (`left`, `right`, per vertex, at positions `x` across
+    the skirt) of a skirt whose hem swings smoothly from one thigh to the other.
+
+    The helper skirt gives each side wholly to its own thigh, switching over
+    about 10 cm at the midline. With one leg raised high the hem on that side
+    lifts with the thigh and the other side stays, so the hem makes a pointed
+    wedge and a step where the two meet. Here the share of the leg weight on
+    the left thigh (at +x) eases from 0 to 1 over `half` metres either side of
+    the midline, so the hem lifts in a curve. The legs' sum is unchanged."""
+    legs = left + right
+    u = np.clip(x / (2 * half) + 0.5, 0, 1)
+    new_left = legs * u * u * (3 - 2 * u)
+    return new_left, legs - new_left
+
+
+def snug_share(dists, ends):
+    """The share of each skirt vertex still on the skin's weights, given its
+    distance to the skin (`dists`, None for no skin in reach) and the mesh's
+    edges (`ends`, an N x 2 array of vertex indices): 1 within a third of
+    SKIRT_SNUG, none at it. Averaged over the neighboring vertices a few
+    times, since the nearest skin point jumps from one thigh to the other at
+    the midline, which would leave a nick in the hem there; but a vertex that
+    was fully snug stays fully snug, so skin-near cloth keeps the skin's
+    weights beside a loose hem."""
+    first = np.array([0.0 if d is None else np.clip((SKIRT_SNUG - d) / (SKIRT_SNUG * 2 / 3), 0, 1) for d in dists])
+    share = first
+    degree = np.bincount(ends.ravel(), minlength=len(share)) + 1
+    for _ in range(4):
+        total = share.copy()
+        np.add.at(total, ends[:, 0], share[ends[:, 1]])
+        np.add.at(total, ends[:, 1], share[ends[:, 0]])
+        share = total / degree
+    return np.where(first >= 1, 1.0, share)
+
+
+def ease_skirt(ob, skin, hip):
+    """Applies swing_legs to a finished skirt (the hem's shape is final, so
+    its distance from `skin`, a BVH of the body, tells what is loose). Cloth
+    within SKIRT_SNUG of the skin keeps the skin's weights, as shell set them,
+    so a thigh never pokes through; the loose hem takes the swung ones, and
+    below the hip joint `hip` (over 5 to 15 cm of depth) gives SKIRT_HANG of
+    its thigh weight to the hips, so a raised thigh does not drag the whole
+    hem up with it."""
+    left, right = (ob.vertex_groups[f"mixamorig:{s}UpLeg"] for s in ("Left", "Right"))
+    hips = ob.vertex_groups["mixamorig:Hips"]
+
+    def weight(group, v):
+        return next((g.weight for g in v.groups if g.group == group.index), 0.0)
+
+    near = [skin.find_nearest(v.co)[3] for v in ob.data.vertices]
+    share = snug_share(near, np.array([e.vertices for e in ob.data.edges]))
+    for v in ob.data.vertices:
+        wl, wr = weight(left, v), weight(right, v)
+        if wl + wr < 1e-4:
+            continue
+        t = float(share[v.index])
+        sl, sr = swing_legs(v.co.x, wl, wr)
+        # the share of the thigh weight that stays on the thighs
+        keep = 1 - SKIRT_HANG * float(np.clip((hip - v.co.z - 0.05) / 0.1, 0, 1)) * (1 - t)
+        left.add([v.index], keep * (t * wl + (1 - t) * sl), "REPLACE")
+        right.add([v.index], keep * (t * wr + (1 - t) * sr), "REPLACE")
+        hips.add([v.index], weight(hips, v) + (1 - keep) * (wl + wr), "REPLACE")
+
+
 def shell(ctx, name, groups, bands, push, mat, arms=0.3):
     """Cuts base-mesh helper shells (tights, skirt) to horizontal bands
     [(z_lo, z_hi), ...] (cut on the band lines when there is just one
@@ -96,7 +164,7 @@ def shell(ctx, name, groups, bands, push, mat, arms=0.3):
         # the helper skirt's own weights move it a little more with the thigh
         # than the skin and the tights under it: in a raised leg or a hip
         # swing the legs poke through the skirt in patches. Near the skin it
-        # follows the skin; the loose hem keeps its own swing.
+        # follows the skin; the loose hem keeps its own swing (see ease_skirt).
         weights = proxies.snug_weights(ctx, rest, weights, SKIRT_SNUG)
     if len(bands) == 1 and not callable(bands[0][0]):
         # one straight band: cut the cloth on its lines, so a hem is flat
@@ -696,6 +764,9 @@ def build(ctx, body, body_src, male):
     out.append(platforms(ctx, "Shoes_boots", h["knee"] - 0.06, gloss))
     poses = {}
     skin = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
+    for ob in out:
+        if ob.name in SKIRTS:
+            ease_skirt(ob, skin, h["hip"])
     for ob, pose in footwear.build(ctx, male, skin):
         out.append(ob)
         if pose is not None:
