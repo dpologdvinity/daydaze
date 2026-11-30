@@ -27,6 +27,7 @@ export function settlePinkSlip(
   won: boolean,
   garage: readonly string[] = race?.garage ?? [],
 ): string[] {
-  if (!race || !won) return [...garage];
+  if (!race) return [...garage];
+  if (!won) return garage.filter((id) => id !== race.stake);
   return [...new Set([...garage, race.stake, race.prize])];
 }

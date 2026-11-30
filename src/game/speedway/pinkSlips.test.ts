@@ -44,3 +44,11 @@ test("settlement preserves cars acquired while a win is waiting to save", () => 
     "kestrel-rs",
   ]);
 });
+
+test("a loss removes a stake restored by a newer garage save", () => {
+  const race = beginPinkSlip(["quill-lite", "pebble"], "pebble", "kestrel-rs");
+  assert.deepEqual(
+    settlePinkSlip(race, false, ["quill-lite", "pebble", "arc-s"]),
+    ["quill-lite", "arc-s"],
+  );
+});
