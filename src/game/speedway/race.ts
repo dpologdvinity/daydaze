@@ -85,6 +85,7 @@ export function createRace(
   bots: number,
   skill: BotSkill,
   nowMs: number,
+  botSpec: CarSpec = playerSpec,
 ): Race {
   const count = Math.min(track.grid.length, bots + 1);
   const cars: RaceCar[] = [];
@@ -92,7 +93,7 @@ export function createRace(
     const slot = track.grid[i];
     cars.push({
       id: i === 0 ? "player" : `bot-${i}`,
-      spec: playerSpec,
+      spec: i === 0 ? playerSpec : botSpec,
       state: { position: slot.position, yaw: slot.yaw, speed: 0 },
       lap: initialLap(nowMs),
       isPlayer: i === 0,

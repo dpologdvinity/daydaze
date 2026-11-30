@@ -966,6 +966,24 @@ button:focus-visible {
 }
 
 /* The Speedway: walk-up menu, race HUD and the driving controls. */
+.pink-slip-menu {
+  max-width: min(300px, 75vw);
+  max-height: 50vh;
+  overflow: auto;
+  padding: 10px;
+  color: white;
+  background: rgb(20 10 40 / 0.92);
+  border-radius: 12px;
+}
+
+.pink-slip-menu summary {
+  cursor: pointer;
+}
+.pink-slip-menu label {
+  display: block;
+  margin: 8px 0;
+}
+
 .speedway-menu {
   position: fixed;
   left: 28px;
