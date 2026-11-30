@@ -5,6 +5,8 @@
 // carries, the follow rides on their back, each with a move of their own, and
 // the rider stays on wherever the lead walks. Pure.
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
+import { allows, type ContentTier } from "../age.ts";
+import type { RoomId } from "../roomTypes.ts";
 import type { Vec2 } from "../walk.ts";
 import type { CoupleRole } from "./couple.ts";
 import type { DanceMoveId } from "./moves.ts";
@@ -54,6 +56,19 @@ export const TOGETHER = [
     lift: 0,
     behind: false,
   },
+  // 18+, Green Haze only (see availableTogether): side by side on the couch,
+  // the lead draws on the joint and holds it out, the follow takes it
+  {
+    id: "pass-joint",
+    label: "Pass the joint",
+    move: "pass-joint",
+    follow: "take-joint",
+    gap: 0.6,
+    side: true,
+    lift: 0,
+    behind: false,
+    adult: true,
+  },
   {
     id: "slow-dance",
     label: "Slow dance",
@@ -87,6 +102,8 @@ export const TOGETHER = [
   lift: number;
   /** The follow stands behind the lead, facing the same way. */
   behind: boolean;
+  /** Drugs: offered at the adult tier, in Green Haze, and never accepted at 13+. */
+  adult?: true;
 }[];
 
 export type TogetherId = (typeof TOGETHER)[number]["id"];
@@ -97,6 +114,20 @@ export function isTogetherId(value: unknown): value is TogetherId {
 
 export function together(id: TogetherId) {
   return TOGETHER.find((e) => e.id === id) ?? TOGETHER[0];
+}
+
+/** Whether `tier` may do the emote at all (the joint is 18+). */
+export function togetherAllowed(id: TogetherId, tier: ContentTier): boolean {
+  return !("adult" in together(id)) || allows(tier, "drugs");
+}
+
+/** The emotes the menu offers in `room` at `tier`: the 18+ ones only in the
+ * lounge they belong to. */
+export function availableTogether(tier: ContentTier, room: RoomId) {
+  return TOGETHER.filter(
+    (e) =>
+      togetherAllowed(e.id, tier) && (!("adult" in e) || room === "green-haze"),
+  );
 }
 
 /** The move one side of an emote plays. */

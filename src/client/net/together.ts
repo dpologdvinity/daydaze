@@ -4,13 +4,17 @@
 // from muted players, or while already paired, are answered with an automatic
 // pair-stop.
 
+import { activeTier } from "../../game/age.ts";
 import type { CoupleRole } from "../../game/dance/couple.ts";
 import {
   encodePair,
   parsePairMessage,
+  togetherAllowed,
   type PairMessage,
   type TogetherId,
 } from "../../game/dance/together.ts";
+import { take } from "../effects/high.ts";
+import { triggerSmoke } from "../effects/smokeEffect.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./session.ts";
 import { peerCard } from "./peerCard.ts";
@@ -39,6 +43,12 @@ const send = (to: string, m: PairMessage) =>
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 
+/** Passing the joint: each of the two takes a puff when it starts (`take` does
+ * nothing at 13+, and the smoke is theirs alone). */
+function puff(e: TogetherId) {
+  if (e === "pass-joint" && take("joint")) triggerSmoke("joint");
+}
+
 /** Starts listening to the room's game relay; returns the unsubscribe. */
 export function listenForPairs(): () => void {
   const session = onlineSession();
@@ -49,8 +59,13 @@ export function listenForPairs(): () => void {
       if (!m) return;
       const s = pairUp.get();
       if (m.k === "pair-invite") {
-        // a muted player's invites never show; someone already with you says busy
-        if (peerCard.get().mutes.includes(from) || s.pair) {
+        // a muted player's invites never show; someone already with you says
+        // busy; an 18+ emote is never accepted at 13+
+        if (
+          peerCard.get().mutes.includes(from) ||
+          s.pair ||
+          !togetherAllowed(m.e, activeTier())
+        ) {
           send(from, { k: "pair-stop" });
           return;
         }
@@ -61,6 +76,7 @@ export function listenForPairs(): () => void {
           note: "",
           pair: { ...s.asked, role: "lead", placed: true },
         });
+        puff(s.asked.e);
       } else if (m.k === "pair-stop") {
         if (s.asked?.id === from)
           pairUp.set({ asked: null, note: `${s.asked.name} said not now.` });
@@ -108,6 +124,7 @@ export function answerTogether(yes: boolean) {
     note: "",
     pair: { ...invite, role: "follow", placed: false },
   });
+  puff(invite.e);
 }
 
 /** Ends whatever's on: the emote, or your invite. */

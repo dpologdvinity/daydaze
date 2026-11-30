@@ -79,6 +79,8 @@ export const DANCE_MOVE_IDS = [
   "forehead-kiss",
   "cheek-kiss",
   "kiss",
+  "pass-joint",
+  "take-joint",
   "piggyback-carry",
   "piggyback-ride",
   // game clips the player's doll plays in in-world games (see GAME_CLIP_IDS)
@@ -824,6 +826,153 @@ export const DANCE_MOVES: readonly DanceMove[] = [
     ],
   },
   {
+    // 18+ (Green Haze): side by side on the couch, the lead (the joint in the
+    // right hand) draws on it, eyes closed, tips the head back to breathe
+    // out, then holds it out to the partner on the right and lets go. Plays
+    // on the pair clock with `take-joint`, which receives it at the same beat.
+    id: "pass-joint",
+    label: "Pass the joint",
+    period: 8,
+    groove: false,
+    synced: true,
+    shut: [1, 2.3],
+    keys: [
+      {
+        at: 0,
+        joints: {
+          head: [0.03, 0, 0],
+          rArm: [-0.3, 0, -0.1],
+          rFore: [-0.5, 0, 0],
+          lArm: [0.04, 0, 0.05],
+          lFore: [-0.15, 0, 0],
+        },
+      },
+      {
+        at: 1,
+        joints: {
+          head: [0.06, 0, 0],
+          rArm: [-0.6, 0, -0.2],
+          rFore: [-2, 0, 0],
+          lArm: [0.04, 0, 0.05],
+          lFore: [-0.15, 0, 0],
+        },
+      },
+      {
+        at: 2.3,
+        joints: {
+          head: [-0.3, 0, 0],
+          rArm: [-0.6, 0, -0.2],
+          rFore: [-2, 0, 0],
+          lArm: [0.04, 0, 0.05],
+          lFore: [-0.15, 0, 0],
+        },
+      },
+      {
+        at: 3.2,
+        joints: {
+          head: [0.02, -0.3, 0],
+          rArm: [-0.35, 0, -0.55],
+          rFore: [-0.7, 0, 0],
+          lArm: [0.04, 0, 0.05],
+          lFore: [-0.15, 0, 0],
+        },
+      },
+      {
+        at: 4,
+        joints: {
+          head: [0.02, -0.3, 0],
+          rArm: [-0.35, 0, -0.55],
+          rFore: [-0.7, 0, 0],
+          lArm: [0.04, 0, 0.05],
+          lFore: [-0.15, 0, 0],
+        },
+      },
+      {
+        at: 4.8,
+        joints: {
+          head: [-0.1, -0.12, 0],
+          rArm: [-0.3, 0, -0.1],
+          rFore: [-0.5, 0, 0],
+          lArm: [0.04, 0, 0.05],
+          lFore: [-0.15, 0, 0],
+        },
+      },
+    ],
+  },
+  {
+    // the partner's side of `pass-joint`: they wait, take it from the lead's
+    // hand with their left (inside) hand, draw on it eyes closed, tip the head
+    // back to breathe out, and settle in.
+    id: "take-joint",
+    label: "Take the joint",
+    period: 8,
+    groove: false,
+    synced: true,
+    shut: [5, 6.3],
+    keys: [
+      {
+        at: 0,
+        joints: {
+          head: [0.03, 0.15, 0],
+          rArm: [-0.05, 0, -0.05],
+          rFore: [-0.3, 0, 0],
+          lArm: [0.04, 0, 0.05],
+          lFore: [-0.15, 0, 0],
+        },
+      },
+      {
+        at: 2.8,
+        joints: {
+          head: [0.02, 0.3, 0],
+          rArm: [-0.05, 0, -0.05],
+          rFore: [-0.3, 0, 0],
+          lArm: [-0.2, 0, 0.45],
+          lFore: [-0.5, 0, 0],
+        },
+      },
+      {
+        at: 3.6,
+        joints: {
+          head: [0.02, 0.3, 0],
+          rArm: [-0.05, 0, -0.05],
+          rFore: [-0.3, 0, 0],
+          lArm: [-0.35, 0, 0.55],
+          lFore: [-0.7, 0, 0],
+        },
+      },
+      {
+        at: 5,
+        joints: {
+          head: [0.06, 0, 0],
+          rArm: [-0.05, 0, -0.05],
+          rFore: [-0.3, 0, 0],
+          lArm: [-0.6, 0, 0.2],
+          lFore: [-2, 0, 0],
+        },
+      },
+      {
+        at: 6.3,
+        joints: {
+          head: [-0.3, 0, 0],
+          rArm: [-0.05, 0, -0.05],
+          rFore: [-0.3, 0, 0],
+          lArm: [-0.6, 0, 0.2],
+          lFore: [-2, 0, 0],
+        },
+      },
+      {
+        at: 7.3,
+        joints: {
+          head: [0.03, 0.15, 0],
+          rArm: [-0.05, 0, -0.05],
+          rFore: [-0.3, 0, 0],
+          lArm: [0.04, 0, 0.05],
+          lFore: [-0.15, 0, 0],
+        },
+      },
+    ],
+  },
+  {
     // the carrier: a forward lean, arms hooked back under the rider's knees,
     // a little bounce as if hitching them up
     id: "piggyback-carry",
@@ -1270,6 +1419,8 @@ const EMOTES: ReadonlySet<string> = new Set([
   "forehead-kiss",
   "cheek-kiss",
   "kiss",
+  "pass-joint",
+  "take-joint",
   "piggyback-carry",
   "piggyback-ride",
 ]);
