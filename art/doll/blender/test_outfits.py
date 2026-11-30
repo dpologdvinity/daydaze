@@ -68,4 +68,14 @@ assert 0.5 < nl[3] / 0.8 < 1, f"a point just left of the midline should lean lef
 # one next to it still picks up some (no nick in the hem)
 snug = outfits.snug_share([0.0, None, None], np.array([[0, 1], [1, 2]]))
 assert snug[0] == 1 and 0 < snug[1] < 1 and snug[2] < snug[1], f"snug share smoothed away: {snug}"
+# a strip of cloth with its two ends pinned (1, 0) and (0, 1) hands over from
+# one to the other gradually, each vertex's shares still adding up to one
+strip = np.array([[1, 0]] + [[0.5, 0.5]] * 3 + [[0, 1]], dtype=float)
+edges = np.array([[i, i + 1] for i in range(4)])
+pinned = np.array([True, False, False, False, True])
+mixed = outfits.blend_loose(strip, pinned, edges, 10)
+assert np.allclose(mixed[[0, 4]], strip[[0, 4]]), f"pinned vertices moved: {mixed}"
+assert np.allclose(mixed.sum(axis=1), 1), f"shares stopped adding up to one: {mixed}"
+assert mixed[1, 0] > mixed[2, 0] > mixed[3, 0], f"the hand-over is not monotonic: {mixed[:, 0]}"
+assert np.allclose(outfits.blend_loose(strip, pinned, edges, 0), strip), "no passes changed the rows"
 print("test_outfits: ok")
