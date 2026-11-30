@@ -25,11 +25,12 @@ const ARRIVE = 0.25;
 /** How long each use's clip plays, seconds. */
 const CLIP_SECONDS = { switch: 1, snack: 2, meal: 2.6, wash: 2 } as const;
 
-/** Does a use: the effect, the toast and the clip. */
+/** Does a use: the effect, the toast and the clip. The piece is found again by
+ * its key, so a layout that changed while she walked up never makes the use
+ * act on another piece; a piece that is gone or moved does nothing. */
 function perform(use: HomeUse, home: HomeSave): void {
-  const item = home.furniture[use.index];
-  if (!item) return;
-  if (use.kind === "switch") flip(pieceKey(item));
+  if (!home.furniture.some((f) => pieceKey(f) === use.key)) return;
+  if (use.kind === "switch") flip(use.key);
   else if (use.kind === "snack") {
     const food = pickFrom(SNACKS, nextCount("snack"));
     holdItem(food);
@@ -76,7 +77,7 @@ export function HomeUses({ player, home }: { player: Player; home: HomeSave }) {
       {uses.map((use) => (
         <mesh
           key={use.id}
-          position={[use.at[0], use.size.h / 2, use.at[1]]}
+          position={[use.at[0], use.y, use.at[1]]}
           onClick={tap(use)}
           name={use.id}
         >

@@ -43,9 +43,14 @@ export type HomeUse = {
   /** The piece's place in the home's furniture list. */
   index: number;
   piece: FurnitureId;
+  /** The piece's `pieceKey`: finds it again if the layout changes while she walks. */
+  key: string;
   kind: UseKind;
   /** The middle of the piece on the floor plan. */
   at: Vec2;
+  /** How high the middle of its tap target is: half a floor piece's height,
+   * the mounting height of a wall piece. */
+  y: number;
   /** Where the hit box is sized to: width, depth and height in meters. */
   size: { w: number; d: number; h: number };
   /** Where she walks to before using it. */
@@ -110,6 +115,7 @@ export function homeUses(furniture: readonly Furniture[]): HomeUse[] {
       id: `home-use-${index}`,
       index,
       piece: item.id,
+      key: pieceKey(item),
       kind: use.kind,
     };
     if (piece.wall) {
@@ -117,6 +123,7 @@ export function homeUses(furniture: readonly Furniture[]): HomeUse[] {
       out.push({
         ...base,
         at: [x, WALL_Z],
+        y: piece.height,
         size: { w: piece.width, d: 0.2, h: 0.8 },
         approach: [x, WALL_Z + WALL_STAND],
       });
@@ -126,6 +133,7 @@ export function homeUses(furniture: readonly Furniture[]): HomeUse[] {
     out.push({
       ...base,
       at: centerOf(item),
+      y: piece.height / 2,
       size: { w: size.w, d: size.d, h: piece.height },
       approach: standingSpot(furniture, index, item),
     });

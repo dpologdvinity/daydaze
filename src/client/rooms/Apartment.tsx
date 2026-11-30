@@ -33,7 +33,7 @@ import { floristDesk } from "./florist/session.ts";
 import { pieceKey } from "../../game/home/uses.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { HomeUses } from "./HomeUses.tsx";
-import { homeUse, useHomeClip } from "./homeUses.ts";
+import { homeUse, resetHome, useHomeClip } from "./homeUses.ts";
 
 // Grid origin: the floor runs x -4..4 and z -3..3, one cell per meter.
 const ORIGIN = { x: -4, z: -3 };
@@ -54,7 +54,7 @@ export function Apartment({
   const { off } = homeUse.use();
   useHomeClip("apartment");
   // leaving the flat turns everything back on
-  useEffect(() => () => homeUse.set({ off: [], clip: null }), []);
+  useEffect(() => resetHome, []);
   // the window shows the real sky; the room's own lighting stays as designed
   const sky = new THREE.Color().setRGB(...windowSky(useDaylight()));
   return (

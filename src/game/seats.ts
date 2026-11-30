@@ -617,7 +617,6 @@ function withOpenApproach(
   covered: (p: Vec2, seat: Seat) => boolean = () => false,
 ): Seat[] {
   return seats.map((s) => {
-    if (s.lie) return s;
     const room = ROOMS[s.room];
     const area = areaOf(room);
     const others = seats
@@ -627,6 +626,15 @@ function withOpenApproach(
       pointInPolygon(room.walkable, p) && !isBlocked(area, p) && !covered(p, s);
     // the walker steers straight, so a spot is only any use if it is a clear
     // walk from the seat's own approach (which every room's tests reach)
+    if (s.lie) {
+      // a bed keeps its side unless another piece crowds it, then the far side
+      const far: Vec2 = [
+        2 * s.at[0] - s.approach[0],
+        2 * s.at[1] - s.approach[1],
+      ];
+      const side = [s.approach, far].find(stand);
+      return side ? { ...s, approach: side } : s;
+    }
     const clearFrom = s.approach;
     const approach = openApproach(
       s.at,

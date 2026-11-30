@@ -126,3 +126,24 @@ test("every piece in the use table is a catalog piece", () => {
       id,
     );
 });
+
+test("a use carries its piece's key, so it can be found again after the layout changes", () => {
+  const home = [at("plant", 0, 3), at("lamp", 5, 3)];
+  const [lamp] = homeUses(home);
+  assert.equal(lamp?.key, pieceKey(at("lamp", 5, 3)));
+  // the plant is taken away while she walks: the lamp is now index 0
+  const after = [at("lamp", 5, 3)];
+  assert.equal(
+    after.findIndex((f) => pieceKey(f) === lamp?.key),
+    0,
+  );
+});
+
+test("a use's tap target sits at the piece's height: the middle of a floor piece, the mount of a wall one", () => {
+  const [fridge] = homeUses([at("fridge", 6, 1)]);
+  assert.ok(fridge);
+  assert.equal(fridge.y, FURNITURE_CATALOG.fridge.height / 2);
+  const [neon] = homeUses([at("wall-neon", 5, 0)]);
+  assert.ok(neon);
+  assert.equal(neon.y, FURNITURE_CATALOG["wall-neon"].height);
+});

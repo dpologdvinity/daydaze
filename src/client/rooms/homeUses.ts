@@ -22,13 +22,23 @@ export function flip(key: string): void {
   homeUse.set({ off: toggled(homeUse.get().off, key) });
 }
 
+/** Counts clips started; a clip's timer only clears its own. */
+let clipTicket = 0;
+
 /** Plays `clip` for `seconds`, then hands the doll back unless a newer clip
- * has started. */
+ * (even the same one) has started since. */
 export function playClip(clip: GameClipId, seconds: number): void {
+  const mine = ++clipTicket;
   homeUse.set({ clip });
   setTimeout(() => {
-    if (homeUse.get().clip === clip) homeUse.set({ clip: null });
+    if (clipTicket === mine) homeUse.set({ clip: null });
   }, seconds * 1000);
+}
+
+/** Puts everything back as it was: lights on, no clip, any timer void. */
+export function resetHome(): void {
+  clipTicket++;
+  homeUse.set({ off: [], clip: null });
 }
 
 /** The next count for a use, counting from zero. */
