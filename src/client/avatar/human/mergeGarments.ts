@@ -188,7 +188,10 @@ export function mergeGarments(
     g.setIndex(Array.from(order));
     // morph deltas turn with the frame's linear part only
     const turn = new THREE.Matrix3().setFromMatrix4(frame);
-    for (const kind of withNormals ? MORPHS : MORPHS.slice(0, 1)) {
+    // no targets at all: an empty list would still switch on three's morph
+    // shader, which then fails to compile (MORPHTARGETS_COUNT is undefined)
+    const kinds = withNormals ? MORPHS : MORPHS.slice(0, 1);
+    for (const kind of names.length ? kinds : []) {
       g.morphAttributes[kind] = names.map((name) => {
         const k = mesh.morphTargetDictionary?.[name];
         const from =

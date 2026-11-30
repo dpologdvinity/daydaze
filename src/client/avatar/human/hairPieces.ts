@@ -175,12 +175,31 @@ function shape(
   }));
 }
 
+/**
+ * The arc's points as a headband lies on them: each one's distance from the
+ * head's middle is the median of it and its neighbors (so a parting or a
+ * stray curl doesn't dent or kink the band), and no more than a little past
+ * the arc's typical one, so where hair puffs out by the ears the band's ends
+ * tuck under it as a real one does.
+ */
+function arcPoints(a: HairAnchors, center: THREE.Vector3): THREE.Vector3[] {
+  const pts = a.arc.map(v3);
+  const r = pts.map((p) => p.distanceTo(center));
+  const median = (xs: number[]) =>
+    [...xs].sort((x, y) => x - y)[Math.floor(xs.length / 2)] ?? 0;
+  const most = median(r) + 0.012;
+  return pts.map((p, i) => {
+    const near = r.slice(Math.max(0, i - 1), i + 2);
+    const out = p.clone().sub(center).normalize();
+    return center.clone().addScaledVector(out, Math.min(median(near), most));
+  });
+}
+
 /** The arc over the head, `lift` meters out of the hair, smoothed. */
 function arcCurve(a: HairAnchors, center: THREE.Vector3, lift: number) {
-  const pts = a.arc.map((p) => {
-    const q = v3(p);
-    return q.addScaledVector(q.clone().sub(center).normalize(), lift);
-  });
+  const pts = arcPoints(a, center).map((q) =>
+    q.addScaledVector(q.clone().sub(center).normalize(), lift),
+  );
   return new THREE.CatmullRomCurve3(pts, false, "centripetal");
 }
 
@@ -291,7 +310,7 @@ const FORWARD = new THREE.Vector3(0, 0, 1);
 /** The frame at an arc point: z out of the hair, y forward (along the head
  * towards the face), for shapes that lie on the headband. */
 function arcFrame(a: HairAnchors, center: THREE.Vector3, i: number, lift = 0) {
-  const p = v3(a.arc[i] ?? a.back);
+  const p = arcPoints(a, center)[i] ?? v3(a.back);
   const out = p.clone().sub(center).normalize();
   return frame(p.addScaledVector(out, lift), out, FORWARD);
 }

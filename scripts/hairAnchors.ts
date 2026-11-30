@@ -5,7 +5,8 @@
 // read by src/client/avatar/human/hairPieces.ts):
 // - arc: eleven points over the head from her right ear to her left, a
 //   little behind the hairline (headbands and tiaras follow it);
-// - back: high on the back of the head (claw clips, bows);
+// - back: the back of the head, just above its middle (claw clips,
+//   bows);
 // - side: above each ear, a little forward (barrettes, clips);
 // - pony: where a ponytail or bun leaves the head (the ring where the hair's
 //   weight passes from the head bone to the pony bone), its axis and radius,
@@ -181,7 +182,7 @@ function anchorsFor(
     surface(scalp, center, dir) ??
     center.clone().addScaledVector(dir, 0.09);
   const arc = arcDirs().map((d) => r(on(d)));
-  const back = r(on(new Vector3(0, 0.55, -1).normalize()));
+  const back = r(on(new Vector3(0, 0.1, -1).normalize()));
   const side: [number[], number[]] = [
     r(on(new Vector3(-1, 0.45, 0.25).normalize())),
     r(on(new Vector3(1, 0.45, 0.25).normalize())),
