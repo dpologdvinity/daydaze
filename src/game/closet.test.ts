@@ -17,7 +17,14 @@ import {
   toggleFavorite,
   toggleItemFavorite,
 } from "./closet.ts";
-import { BINDIS, GLASSES, LIPS, PIERCING_STYLES, SHOES } from "./look.ts";
+import {
+  BINDIS,
+  EYESHADOWS,
+  GLASSES,
+  LIPS,
+  PIERCING_STYLES,
+  SHOES,
+} from "./look.ts";
 import { GARMENTS, encodeWear, outfitWear } from "./wardrobe.ts";
 
 const jeansWear = encodeWear(outfitWear("jeans", "#3fe0d0"));
@@ -158,5 +165,23 @@ test("toggleItemFavorite and cleanCloset support non-garment categories", () => 
   assert.deepEqual(
     cleanCloset({ favorites: [key, "glasses:nope"], outfits: [] }).favorites,
     [key],
+  );
+});
+
+test("cleanCloset drops favorites named after inherited properties", () => {
+  assert.deepEqual(
+    cleanCloset({ favorites: ["constructor:x", "toString:y"], outfits: [] })
+      .favorites,
+    [],
+  );
+});
+
+test("the color filter reads eyeshadow hex ids and skips colorless catalogs", () => {
+  const blues = filterClosetItems("shadow", EYESHADOWS, { color: "blue" }, []);
+  assert.ok(blues.length > 0);
+  // shoes carry no catalog color, so a color pick leaves them all listed
+  assert.equal(
+    filterClosetItems("shoe", SHOES, { color: "blue" }, []).length,
+    SHOES.length,
   );
 });

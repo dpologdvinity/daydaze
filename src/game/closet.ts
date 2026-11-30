@@ -161,7 +161,8 @@ const CATEGORY_ITEMS: Record<
 };
 
 function isCategory(cat: string): cat is Exclude<ClosetCategory, "garment"> {
-  return cat in CATEGORY_ITEMS;
+  // own keys only: "constructor" or "toString" from a tampered save is not a category
+  return Object.hasOwn(CATEGORY_ITEMS, cat);
 }
 
 function isValidFavorite(key: string): boolean {
@@ -235,8 +236,11 @@ export function filterClosetItems<
     const key = favoriteKey(category, item.id);
     if (!words.every((w) => item.label.toLowerCase().includes(w))) return false;
     if (style && !itemStyles(category, item.id).includes(style)) return false;
-    const hex = item.color ?? item.swatch;
-    if (color && (!hex || colorFamilyOf(hex) !== color)) return false;
+    // eyeshadows keep their hex in the id; catalogs with no color (garments,
+    // shoes, glasses, bindis, hearing aids, piercings) skip the color filter
+    const hex =
+      item.color ?? item.swatch ?? (item.id.startsWith("#") ? item.id : null);
+    if (color && hex && colorFamilyOf(hex) !== color) return false;
     if (favoritesOnly && !favorites.includes(key)) return false;
     return true;
   });

@@ -170,7 +170,28 @@ export function Mirror({
     color: makeupColor === "all" ? undefined : makeupColor,
     favoritesOnly: makeupFavoritesOnly,
   };
+  // the picked item stays listed, like the worn garment in WardrobePicker, so
+  // each picker keeps its value and swatch under any filter
+  const find = <
+    T extends { id: string; label: string; color?: string; swatch?: string },
+  >(
+    category: ClosetCategory,
+    items: readonly T[],
+    value: string | undefined,
+  ): T[] => {
+    const shown = filterClosetItems(
+      category,
+      items,
+      makeupFilter,
+      closet.favorites,
+    );
+    const picked = items.find((item) => item.id === value);
+    return picked && !shown.includes(picked) ? [picked, ...shown] : shown;
+  };
   const favBtn = (category: ClosetCategory, id: string, label: string) => {
+    // "none" is nothing to keep, and a custom shade is not a catalog item
+    if (id === "none" || toggleItemFavorite(closet, category, id) === closet)
+      return null;
     const isFav = closet.favorites.includes(favoriteKey(category, id));
     return (
       <button
@@ -325,12 +346,7 @@ export function Mirror({
           <h3>Lipstick</h3>
           <ColorPicker
             label="Lipstick"
-            options={filterClosetItems(
-              "lip",
-              LIPS,
-              makeupFilter,
-              closet.favorites,
-            )}
+            options={find("lip", LIPS, look.lips)}
             value={look.lips}
             onPick={(lips) => setLook({ ...look, lips })}
           />
@@ -361,12 +377,7 @@ export function Mirror({
           <h3>Eyes</h3>
           <ColorPicker
             label="Eyeshadow"
-            options={filterClosetItems(
-              "shadow",
-              EYESHADOWS,
-              makeupFilter,
-              closet.favorites,
-            )}
+            options={find("shadow", EYESHADOWS, look.shadow)}
             value={look.shadow}
             onPick={(shadow) => setLook({ ...look, shadow })}
           />
@@ -402,12 +413,7 @@ export function Mirror({
           <h3>Cheeks</h3>
           <ColorPicker
             label="Blush"
-            options={filterClosetItems(
-              "blush",
-              BLUSHES,
-              makeupFilter,
-              closet.favorites,
-            )}
+            options={find("blush", BLUSHES, makeup.blush)}
             value={makeup.blush}
             onPick={(blush) => setMakeup({ ...makeup, blush })}
           />
@@ -421,12 +427,7 @@ export function Mirror({
           />
           <ColorPicker
             label="Highlighter"
-            options={filterClosetItems(
-              "highlight",
-              HIGHLIGHTERS,
-              makeupFilter,
-              closet.favorites,
-            )}
+            options={find("highlight", HIGHLIGHTERS, makeup.highlight)}
             value={makeup.highlight}
             onPick={(highlight) => setMakeup({ ...makeup, highlight })}
           />
@@ -443,12 +444,7 @@ export function Mirror({
           <h3>Glasses</h3>
           <Chips
             label="Glasses"
-            options={filterClosetItems(
-              "glasses",
-              GLASSES,
-              makeupFilter,
-              closet.favorites,
-            )}
+            options={find("glasses", GLASSES, makeup.glasses)}
             value={makeup.glasses}
             onPick={(glasses) => setMakeup({ ...makeup, glasses })}
           />
@@ -458,24 +454,14 @@ export function Mirror({
           <h3>Bindi and hearing aids</h3>
           <Chips
             label="Bindi"
-            options={filterClosetItems(
-              "bindi",
-              BINDIS,
-              makeupFilter,
-              closet.favorites,
-            )}
+            options={find("bindi", BINDIS, makeup.bindi)}
             value={makeup.bindi}
             onPick={(bindi) => setMakeup({ ...makeup, bindi })}
           />
           {favBtn("bindi", makeup.bindi, "bindi")}
           <Chips
             label="Hearing aids"
-            options={filterClosetItems(
-              "hearing",
-              HEARING_AIDS,
-              makeupFilter,
-              closet.favorites,
-            )}
+            options={find("hearing", HEARING_AIDS, makeup.hearing)}
             value={makeup.hearing}
             onPick={(hearing) => setMakeup({ ...makeup, hearing })}
           />
@@ -488,11 +474,10 @@ export function Mirror({
               <p className="tiles-label">{spot.label}</p>
               <Tiles
                 label={`${spot.label} piercing`}
-                options={filterClosetItems(
+                options={find(
                   "piercing",
                   wearable(PIERCING_STYLES, wardrobe),
-                  makeupFilter,
-                  closet.favorites,
+                  piercings[spot.id],
                 )}
                 value={piercings[spot.id]}
                 onPick={(style) =>
@@ -506,6 +491,11 @@ export function Mirror({
                 }
                 tiles={`pierce-${spot.id}`}
               />
+              {favBtn(
+                "piercing",
+                piercings[spot.id],
+                `${spot.label.toLowerCase()} piercing`,
+              )}
             </Fragment>
           ))}
         </section>

@@ -6,7 +6,6 @@
 // below them, whole outfits are saved and worn again (closet.ts).
 import { useState } from "react";
 import {
-  COLOR_FAMILIES,
   MAX_NAME,
   MAX_OUTFITS,
   STYLES,
@@ -15,7 +14,6 @@ import {
   saveOutfit,
   toggleFavorite,
   type ClosetSave,
-  type ColorFamily,
   type Style,
 } from "../../game/closet.ts";
 import type { Look } from "../../game/look.ts";
@@ -63,7 +61,6 @@ export function WardrobePicker({
 }) {
   const [query, setQuery] = useState("");
   const [style, setStyle] = useState<Style | "all">("all");
-  const [color, setColor] = useState<ColorFamily | "all">("all");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
@@ -73,7 +70,6 @@ export function WardrobePicker({
     {
       query,
       style: style === "all" ? undefined : style,
-      color: color === "all" ? undefined : color,
       favoritesOnly,
     },
     closet.favorites,
@@ -102,18 +98,6 @@ export function WardrobePicker({
           ]}
           value={style}
           onPick={setStyle}
-        />
-        <Chips
-          label="Color"
-          options={[
-            { id: "all", label: "All colors" },
-            ...COLOR_FAMILIES.map((id) => ({
-              id,
-              label: id.charAt(0).toUpperCase() + id.slice(1),
-            })),
-          ]}
-          value={color}
-          onPick={setColor}
         />
         <button
           type="button"
