@@ -44,6 +44,7 @@ import {
   queueVisit,
   reportCityEvent,
   reportEventNights,
+  reportLift,
   reportScore,
   reportShift,
   reportTitle,
@@ -923,6 +924,9 @@ export function App() {
           crime={save.crime}
           onSteal={(id, storeId) => {
             crime("shoplift");
+            // only an item not owned pays XP, so only that is sent
+            if (!latest.current.wardrobe.includes(id))
+              void reportLift(id, storeId, adoptProgress);
             setSave((s) => rewardSteal(s, id, storeId));
           }}
           onCaught={caught}

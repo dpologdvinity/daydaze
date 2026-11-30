@@ -292,6 +292,14 @@ export function createApi({
         JSON.stringify({ job, right, tips }),
         (text) => parseVisitOutcome(parseJson(text)),
       ),
+    /** An item lifted from a shop counter: the server pays its Street XP once. */
+    lift: (item: string, store: string) =>
+      call(
+        "POST",
+        "/api/progress/lift",
+        JSON.stringify({ item, store }),
+        (text) => parseVisitOutcome(parseJson(text)),
+      ),
     /** Shows an earned title ("<ladder>:<rank>") on the name tag; null clears. */
     setTitle: (title: string | null) =>
       call("POST", "/api/progress/title", JSON.stringify({ title }), (text) =>
