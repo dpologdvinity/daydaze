@@ -1300,7 +1300,8 @@ const SHOTS: {
     at("tv", 0, 2),
     at("wall-neon", 6, 0),
   ]),
-  // a vase picked up and carried: the carry walk with it in her hands, mid-trip
+  // a vase picked up, carried and set down: the "Pick up" chips, and the bend of
+  // the set-down (the capture waits for the walk to end, so no mid-carry frame)
   (() => {
     const base = homeShot("apartment-carry", [
       at("vase", 1, 1),
@@ -1309,8 +1310,6 @@ const SHOTS: {
     ]);
     return {
       ...base,
-      // slowed so the shot lands mid-walk, not after the set-down
-      query: `${base.query}&timescale=0.3`,
       act: async (page: Page) => {
         await base.act(page);
         await page.getByRole("button", { name: "Pick up vase" }).click();
