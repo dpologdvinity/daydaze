@@ -81,3 +81,11 @@ export function distanceTo(event: CityEvent, at: Vec2): number {
 export function canJoin(event: CityEvent, at: Vec2): boolean {
   return distanceTo(event, at) <= JOIN_RADIUS;
 }
+
+/** Whether a Join click still counts: the same occurrence (`event.slot`) is
+ * live at clock time `t` and `at` is still within the join radius. The popup
+ * polls twice a second, so the offer it showed may have gone stale. */
+export function stillJoinable(event: CityEvent, at: Vec2, t: number): boolean {
+  const live = cityEventAt(event.kind, t);
+  return live !== null && live.slot === event.slot && canJoin(live, at);
+}
