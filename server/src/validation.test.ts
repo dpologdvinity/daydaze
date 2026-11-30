@@ -101,6 +101,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     crime: save.crime,
     jail: save.jail,
     home: save.home,
+    stash: save.stash,
     swim: { color: save.swim.color, style: save.swim.style },
     look: save.look,
     name: "Kai",
