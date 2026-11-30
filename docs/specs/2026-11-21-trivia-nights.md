@@ -23,10 +23,29 @@ No save changes: a hosted round pays through the existing trivia grade payout,
 and the night's attendance already earns fame XP (`rewardVisit`). Nothing here
 touches alcohol; the host and lines are all-ages.
 
+## Slice 2: themes, a double final and teams (#418)
+
+- **Weekly theme.** The bank's questions carry a theme (`music`, `screens`,
+  `tech`; `src/minigames/trivia/themes.ts`). A hosted round deals only the
+  week's theme, which rotates each UTC week (Thursday to Wednesday, so a night
+  keeps one theme past midnight UTC). The arcade cabinet still draws from the
+  whole bank.
+- **Double final.** The tenth question of a hosted round is worth two points,
+  announced by the host (`final` bank, ten lines) and a banner. The cabinet's
+  coin payout and the weekly prize board still count right answers (0 to 10);
+  only the night's scoreboard uses points (0 to 11).
+- **Teams and scoreboard.** Four teams (`src/game/triviaTeams.ts`); a player's
+  team is a stable hash of their player id, so every screen agrees without a
+  message. A finished hosted round sends its points to everyone in the room
+  over the game relay (`src/client/net/triviaNight.ts`); each player's best
+  round counts and a team's total is its players' bests. Someone coming in says
+  hello and the others resend. The board lives in memory for the night, per
+  room, and shows in the hosted dialog before and after a round. Offline it is
+  just you. No save change and no server change.
+
 ## Follow-ups
 
+- A server-kept scoreboard that survives leaving the room, and team picking.
 - Game-show night: a buzzer-and-wheel format in the Hotel Rooftop.
 - Murder-mystery night: a handwritten clue script, suspects as NPCs, an
   accusation at the end, in the Back Room.
-- Trivia night teams and a scoreboard shared between players online.
-- A double-points final question, and a themed bank per week.

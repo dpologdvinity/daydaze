@@ -122,6 +122,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/collections/, "collections"],
   // shop rules
   [/^src\/game\/shop/, "shop-panel"],
+  // trivia night's themes, double final, teams and scoreboard
+  [
+    /^src\/(minigames\/trivia|game\/triviaTeams|client\/net\/triviaNight)/,
+    ["trivia-night-round", "trivia-night-final", "trivia-night-scoreboard"],
+  ],
   // prizes
   [/^src\/game\/prizes/, "prize-card"],
   // online friends and account panels

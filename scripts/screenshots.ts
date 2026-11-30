@@ -1413,6 +1413,32 @@ const SHOTS: {
       ).toBeVisible();
     },
   },
+  // trivia night: the tenth question's double-points banner, then the scoreboard
+  ...(["final", "scoreboard"] as const).map((stage) => ({
+    name: `trivia-night-${stage}`,
+    query: "room=skate-diner&night=trivia-night&quality=low&time=23:30",
+    act: async (page: Page) => {
+      await page
+        .getByRole("button", { name: "Play Trivia Night with the host" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Trivia Night" });
+      await expect(dialog).toBeVisible({ timeout: 120_000 });
+      await dialog.getByRole("button", { name: "Play" }).click();
+      // nine quick picks (the first answer each time), up to the final
+      for (let n = 1; n <= 9; n++) {
+        await dialog.getByText(`Question ${n} of 10`).waitFor();
+        await dialog.locator(".tt-answer").first().click();
+      }
+      await expect(dialog.getByText("Final: double points")).toBeVisible({
+        timeout: 10_000,
+      });
+      if (stage === "final") return;
+      await dialog.locator(".tt-answer").first().click();
+      await expect(
+        dialog.getByText(/points for your team tonight/),
+      ).toBeVisible({ timeout: 10_000 });
+    },
+  })),
   // the same nights from further back: the whole hall, and the whole course
   ...(
     [
