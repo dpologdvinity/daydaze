@@ -2,6 +2,10 @@
 // Worker reads, returning typed values or null. Anything from the network
 // passes through here before use.
 
+import {
+  CITY_EVENT_KINDS,
+  type CityEventKind,
+} from "../../src/game/city/cityEventKinds.ts";
 import { validateLook, DEFAULT_LOOK, type Look } from "../../src/game/look.ts";
 import { isPrizeGame, type PrizeGame } from "../../src/game/prizes.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
@@ -178,6 +182,18 @@ export function parseScoreSubmission(
 export function parseVisit(body: unknown): { roomId: RoomId } | null {
   const roomId = fields(body).get("roomId");
   return isRoomId(roomId) ? { roomId } : null;
+}
+
+/** Joining a city event: its kind and which occurrence (the slot). */
+export function parseCityEvent(
+  body: unknown,
+): { kind: CityEventKind; slot: number } | null {
+  const f = fields(body);
+  const kind = CITY_EVENT_KINDS.find((k) => k === f.get("kind"));
+  const slot = f.get("slot");
+  return kind && Number.isSafeInteger(slot) && Number(slot) >= 0
+    ? { kind, slot: Number(slot) }
+    : null;
 }
 
 /** The title to show: "<ladder>:<rank 0-9>", or null to show none. */
