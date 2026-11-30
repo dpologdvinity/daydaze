@@ -3,10 +3,12 @@
 // host bank) with a glowing pad in front that opens the hosted round. The
 // layout is in src/game/triviaNight.ts.
 
+import { useEffect } from "react";
 import { hotspotsIn, type MinigameId } from "../../../game/hotspots.ts";
 import type { Look } from "../../../game/look.ts";
 import type { RoomId } from "../../../game/rooms.ts";
 import { TRIVIA_HOSTS } from "../../../game/triviaNight.ts";
+import { listenForTrivia } from "../../net/triviaNight.ts";
 import { nightClock } from "../../city/eventClocks.ts";
 import { useNight } from "../useNight.ts";
 import { GamePad } from "./GamePad.tsx";
@@ -23,6 +25,12 @@ const HOST_LOOK: Look = {
   shadow: "#8a5a3c",
 };
 
+/** Keeps the night's team scoreboard in step with the room while it's on. */
+function BoardRelay() {
+  useEffect(() => listenForTrivia(), []);
+  return null;
+}
+
 /** The quiz host and pad for `room`, or nothing when trivia night is off. */
 export function TriviaHost({
   room,
@@ -36,6 +44,7 @@ export function TriviaHost({
   if (!host || night?.id !== "trivia-night") return null;
   return (
     <>
+      <BoardRelay />
       <TalkingNpc
         name="Quiz host"
         role="dj"

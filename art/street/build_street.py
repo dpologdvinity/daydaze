@@ -262,10 +262,64 @@ def deck_set():
     imported(PK("pickup"), length=6.0, tris=1500); export("parade-truck")
 
 
+def one_material(o):
+    """Keeps only the first material, so the model is one draw call when instanced
+    (the low tier counts draw calls per material)."""
+    for p in o.data.polygons:
+        p.material_index = 0
+    while len(o.data.materials) > 1:
+        o.data.materials.pop(index=len(o.data.materials) - 1)
+
+
+def fire_escape(path):
+    """Fire escape (Sketchfab, CC-BY): two landings and the stair between them, 3.4 m
+    high (one storey), its back against the wall at z = 0 and open to +z. Exported
+    twice: the second is mirrored so a stack zigzags up a wall."""
+    o = imported(path, height=3.4, tris=1500)
+    lo, hi = bounds(o)
+    # the wall side of the landings is the +y side in Blender (-z in glTF)
+    o.location = (0, -hi.y, 0)
+    bpy.ops.object.transform_apply(location=True)
+    export("fireescape")
+    o.scale = (-1, 1, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.flip_normals()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    export("fireescape-r")
+
+
+def clutter_set():
+    """Sidewalk and facade clutter (src/game/city/clutter.ts): the utility pole, the
+    trash bag pile, window air conditioners and the fire escape. SRC_PP holds the
+    Poly Pizza glbs (pole, trashbags, acunit), SRC_KIT the Downtown City MegaKit's
+    glTF folder, SRC_FE the fire escape's glb."""
+    pole = imported(PP("pole"), height=8.6, tris=100)
+    one_material(pole)
+    pole.data.materials[0].diffuse_color = (0.09, 0.07, 0.06, 1)
+    export("utilitypole")
+    imported(PP("trashbags"), length=1.0, tris=300); export("trashbags")
+    # air conditioners: back to the wall at z = 0 like the fire escape, 0.4 m deep
+    for name, path, width in (
+        ("acunit", PP("acunit"), 0.7),
+        ("acunit-2", f"{os.environ.get('SRC_KIT', '')}/Prop_ACUnit.gltf", 0.8),
+    ):
+        o = imported(path, length=width, tris=250)
+        lo, hi = bounds(o)
+        o.location = (0, -hi.y, -lo.z)
+        bpy.ops.object.transform_apply(location=True)
+        export(name)
+    fire_escape(os.environ.get("SRC_FE", ""))
+
+
 if os.environ.get("SET") == "park":
     park_set()
 elif os.environ.get("SET") == "deck":
     deck_set()
+elif os.environ.get("SET") == "clutter":
+    clutter_set()
 elif os.environ.get("SET") == "bench":
     bench_set()
 elif os.environ.get("SET") == "beach":
