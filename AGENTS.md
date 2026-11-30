@@ -206,11 +206,12 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
   draft (when it opens or is marked ready), once CodeRabbit has finished its
-  first review. Do not mark a PR ready while any
-  screenshots for its current head are pending or not yet reviewed. To do it by hand:
-  `gh pr merge <n> --auto --merge`, or
+  first review (or after 30 minutes, with a warning, if it hasn't). Do not mark a PR ready while any
+  screenshots for its current head are pending or not yet reviewed. To do it by hand,
+  first wait for CodeRabbit's check on the head to complete, then
+  `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`, or
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,
-  opens the PR, turns auto-merge on, waits for the merge and removes the
+  opens the PR, waits the same way for CodeRabbit, turns auto-merge on, waits for the merge and removes the
   worktree and branch. Do not use `land.sh` for a PR that produces screenshots:
   it does not wait for screenshot review (issue #528). The `auto-update` workflow brings the oldest
   auto-merge PR up to date whenever `main` moves, one at a time; a PR with a

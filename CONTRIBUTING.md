@@ -35,8 +35,9 @@ Run these before you push; CI (`.github/workflows/ci.yml`) runs the same on
 every push and pull request to `main` and fails fast. A pull request merges
 only when it is up to date with `main` and every required check passes; turn
 on auto-merge (the `automerge` workflow does it for every PR that is not a
-draft, once CodeRabbit has finished its first review; by hand:
-`gh pr merge <n> --auto --merge`) and the `auto-update` workflow
+draft, once CodeRabbit has finished its first review or after 30 minutes if it
+hasn't; by hand, wait for CodeRabbit's check to complete, then
+`gh pr merge <n> --auto --merge --match-head-commit <head-sha>`) and the `auto-update` workflow
 keeps it up to date until GitHub merges it.
 
 | Command                 | What it checks                                                                                                                                                                      |

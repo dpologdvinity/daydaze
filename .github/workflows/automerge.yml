@@ -49,11 +49,13 @@ jobs:
             # review of the old head and starts one on the new head.
             review=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=CodeRabbit" \
               --jq '.check_runs[0].status // "missing"')
-            [[ $review == completed ]] && break
-            if ((SECONDS >= deadline)); then
+            if [[ $review == completed ]]; then
+              # Bind to the reviewed head: if a push moved it since the read,
+              # GitHub refuses and the next pass waits for the new head.
+              gh pr merge --auto --merge --match-head-commit "$sha" "$PR_URL" && exit 0
+            elif ((SECONDS >= deadline)); then
               echo "::warning::CodeRabbit hasn't finished reviewing $sha after 30 minutes; enabling auto-merge anyway."
-              break
+              exec gh pr merge --auto --merge "$PR_URL"
             fi
             sleep 30
           done
-          gh pr merge --auto --merge "$PR_URL"
