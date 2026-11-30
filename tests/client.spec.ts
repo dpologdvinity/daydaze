@@ -5619,6 +5619,14 @@ test("Speedway pink-slip victory keeps the stake and awards the rival car once",
   await page.getByRole("button", { name: "Race for pink slips" }).click();
   await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "racing");
   await page.screenshot({ path: testInfo.outputPath("pink-slip-race.png") });
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Reflect.set(window, "restorePinkStorage", () => { Storage.prototype.setItem = original; });
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "daydaze-save-v1") throw new Error("storage blocked");
+      original.call(this, key, value);
+    };
+  });
   await page.evaluate(async () => {
     const source = "/src/client/world/driving.ts";
     const mod: unknown = await import(/* @vite-ignore */ source);
@@ -5641,6 +5649,13 @@ test("Speedway pink-slip victory keeps the stake and awards the rival car once",
     Reflect.set(cars[0], "finishedMs", 1);
     Reflect.set(race, "phase", "finished");
   });
+  await expect(page.getByText(/Could not save your win/)).toBeVisible();
+  await page.evaluate(() => {
+    const restore: unknown = Reflect.get(window, "restorePinkStorage");
+    if (typeof restore !== "function") throw new Error("missing storage restore");
+    restore();
+  });
+  await page.getByRole("button", { name: "Retry saving win" }).click();
   await expect
     .poll(async () => (await readSave(page)).garage)
     .toEqual(["quill-lite", "pebble", "trail-mate"]);
