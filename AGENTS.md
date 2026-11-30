@@ -205,11 +205,13 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   The one exception is the bypass-merge above: a PR that meets all of its
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
-  draft (when it opens or is marked ready). Do not mark a PR ready while any
-  screenshots for its current head are pending or not yet reviewed. To do it by hand:
-  `gh pr merge <n> --auto --merge`, or
+  draft (when it opens or is marked ready), once CodeRabbit has finished its
+  first review (or after 30 minutes, with a warning, if it hasn't). Do not mark a PR ready while any
+  screenshots for its current head are pending or not yet reviewed. To do it by hand,
+  first wait for CodeRabbit's check on the head to complete, then
+  `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`, or
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,
-  opens the PR, turns auto-merge on, waits for the merge and removes the
+  opens the PR, waits the same way for CodeRabbit, turns auto-merge on, waits for the merge and removes the
   worktree and branch. Do not use `land.sh` for a PR that produces screenshots:
   it does not wait for screenshot review (issue #528). The `auto-update` workflow brings the oldest
   auto-merge PR up to date whenever `main` moves, one at a time; a PR with a
@@ -271,7 +273,9 @@ request. Use the `gh` CLI.
   remove the label once every blocker has landed), `needs owner` (a
   decision or a visual sign-off) and `flaky test`. `gh label list` describes
   each; `issue-labels.yml` comments on an issue missing a required one (issues
-  opened by the owner or a collaborator; outsiders can't label). Assign
+  opened by the owner or a collaborator; outsiders can't label), and since
+  `model`, `effort`, `priority`, `size` and `status` allow one label each,
+  adding one removes the others in its group. Assign
   it to the owner (`--assignee dpologdvinity`). Never put secrets in an issue.
 - **Pick work you can finish**: skip `tracking`, `blocked`, `needs owner` and
   `status: in progress` issues, and prefer more `priority` stars.
