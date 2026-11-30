@@ -119,3 +119,20 @@ export function pickBody(
   }
   return mix[mix.length - 1]?.[0] ?? "sedan";
 }
+
+/** Curb mass in kilograms. Procedural street vehicles use the same scale. */
+export const BODY_MASS: Readonly<
+  Record<BodyKey | "jeepney" | "truck", number>
+> = {
+  hatch: 1050,
+  coupe: 1350,
+  sedan: 1500,
+  sports: 1550,
+  taxi: 1650,
+  cop: 1850,
+  suv: 2150,
+  jeepney: 2600,
+  ambulance: 3700,
+  truck: 6500,
+  schoolbus: 8500,
+};

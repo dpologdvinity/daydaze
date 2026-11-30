@@ -3,6 +3,7 @@
 import type { JSX } from "react";
 import { DISPLAY } from "../../game/dealership.ts";
 import { carById } from "../../game/driving/roster.ts";
+import { repairPrice } from "../../game/driving/crash.ts";
 import { priceOf } from "../../game/garage.ts";
 
 /** The showroom's price list: buy a car, and it's yours to drive. */
@@ -10,16 +11,26 @@ export function DealershipPanel({
   coins,
   garage,
   onBuy,
+  damage,
+  onRepair,
 }: {
   coins: number;
   garage: readonly string[];
   onBuy: (id: string) => void;
+  damage: number;
+  onRepair: () => void;
 }): JSX.Element {
+  const repair = repairPrice(damage);
   return (
     <section className="game-panel" aria-label="Cars for sale">
       <p className="game-call">
         Daydaze Motors. Buy one and it waits at the curb.
       </p>
+      {repair > 0 && (
+        <button type="button" disabled={coins < repair} onClick={onRepair}>
+          Repair your car for {repair} coins
+        </button>
+      )}
       <ul className="price-list">
         {DISPLAY.map(({ id }) => {
           const car = carById(id);

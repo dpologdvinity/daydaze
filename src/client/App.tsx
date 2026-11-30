@@ -53,6 +53,7 @@ import {
   type SwimLook,
 } from "../game/look.ts";
 import type { HomeSave } from "../game/home/home.ts";
+import { repairPrice } from "../game/driving/crash.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
 import { mayEnter } from "../game/age.ts";
 import { buyCar } from "../game/garage.ts";
@@ -492,7 +493,20 @@ export function App() {
     [],
   );
   const setHome = (home: HomeSave) => setSave((s) => ({ ...s, home }));
-  const setCar = (car: ParkedCar) => setSave((s) => ({ ...s, car }));
+  const setCar = (car: ParkedCar) =>
+    setSave((s) => {
+      const garageDamage = { ...s.garageDamage };
+      const previous = s.car;
+      if (previous && previous.id !== car.id) {
+        if (previous.damage) garageDamage[previous.id] = previous.damage;
+        return {
+          ...s,
+          garageDamage,
+          car: { ...car, damage: garageDamage[car.id] ?? 0 },
+        };
+      }
+      return { ...s, car };
+    });
   const setJail = (jail: SaveV1["jail"]) => setSave((s) => ({ ...s, jail }));
   // The practice shelf opens the shoplift panel; a caught attempt runs the arrest first.
   const [shopping, setShopping] = useState(false);
@@ -864,6 +878,20 @@ export function App() {
             if (r.ok)
               setSave((s) => ({ ...s, coins: r.coins, records: r.records }));
           }}
+          onRepairCar={() =>
+            setSave((s) => {
+              const car = s.car;
+              if (!car) return s;
+              const price = repairPrice(car.damage ?? 0);
+              if (price === 0) return s;
+              const coins = spend(s.coins, price);
+              const garageDamage = { ...s.garageDamage };
+              delete garageDamage[car.id];
+              return coins === null
+                ? s
+                : { ...s, coins, garageDamage, car: { ...car, damage: 0 } };
+            })
+          }
           garage={save.garage}
           onBuyCar={(id) => {
             const r = buyCar(save.coins, save.garage, id);
@@ -873,6 +901,9 @@ export function App() {
               ...s,
               coins: r.coins,
               garage: r.garage,
+              garageDamage: s.car?.damage
+                ? { ...s.garageDamage, [s.car.id]: s.car.damage }
+                : s.garageDamage,
               car: {
                 ...parkedOrHome(null),
                 id,

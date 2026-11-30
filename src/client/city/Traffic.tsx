@@ -50,6 +50,7 @@ import {
 } from "./carGeometry.ts";
 import { wheelMatrix } from "./wheelPlacement.ts";
 import { pursuer } from "./PlayerPursuit.tsx";
+import { useCrashVisuals } from "./crashVisuals.ts";
 import { streetHits } from "./streetHits.ts";
 
 /**
@@ -173,6 +174,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
   const tier = useDetail();
   const count = TRAFFIC_COUNT[tier];
   const bodies = useTrafficBodies(count);
+  const crashVisuals = useCrashVisuals(count + 1);
   const { traffic, fleet } = useMemo(() => {
     const traffic = createTraffic(count, TRAFFIC_SEED);
     return { traffic, fleet: traffic.cars.slice() };
@@ -192,10 +194,6 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
   const busPosition = useRef<[number, number]>([0, 0]);
   const truckPosition = useRef<[number, number]>([0, 0]);
   // The active roster can grow into slots used by service vehicles last frame.
-  const carCollision = useMemo(
-    () => Array.from({ length: count + 1 }, (): [number, number] => [0, 0]),
-    [count],
-  );
   const busCollision = useMemo<[number, number][]>(
     () => [
       [0, 0],
@@ -414,10 +412,12 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
       const hit = stepTraffic(
         traffic,
         1 / 50,
-        onFoot ? here.current : null,
+        onFoot || inCar ? here.current : null,
         busMotion.active ? busPosition.current : null,
         foodMotion.origin !== null ? truckPosition.current : null,
         inCar,
+        true,
+        here.current,
       );
       // CarHits.tsx knocks her down and lets the driver shout
       if (hit) streetHits.hit ??= hit;
@@ -452,7 +452,9 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     const awaitingFleet = synced && memo.fleet !== traffic;
     const { shell, trim, chrome, dark, wheels, lamps, signals } = meshes;
     const city = driving.session?.kind === "city" ? driving.session : null;
+    if (city) city.fleet = awaitingFleet ? null : traffic;
     bodies.reset();
+    crashVisuals.reset();
     if (pursuer.cruiser) {
       bodies.put(
         "cop",
@@ -521,14 +523,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     for (let i = 0; i < traffic.cars.length; i++) {
       const car = traffic.cars[i];
       carPose(car, pose);
-      // your own car out on the street bumps into this one
       const wheelSlot = car === cab ? count : car.id;
-      if (city) {
-        const point = carCollision[wheelSlot];
-        point[0] = pose.x;
-        point[1] = pose.z;
-        city.traffic[i] = point;
-      }
       // the wheels keep rolling and steering out of sight, so a car coming
       // into range is not at a standstill with its wheels askew
       let travel = 0;
@@ -552,6 +547,19 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
       if (probing && distance < 60)
         probe += `${pose.x.toFixed(1)},${pose.z.toFixed(1)},${pose.yaw.toFixed(2)},${car.speed.toFixed(1)},${car.body ? "c" : "j"};`;
       if (awaitingFleet || distance > drawRange) continue;
+      const crash = car.crash;
+      if (crash && (crash.hold > 0 || crash.damage >= 0.05)) {
+        crashVisuals.put(
+          pose.x,
+          pose.z,
+          pose.yaw + Math.PI / 2,
+          crash.body.halfLength,
+          crash.body.halfWidth,
+          crash.damage,
+          crash.hold > 0 && Math.floor(wall * 3) % 2 === 0,
+          wall % 120,
+        );
+      }
       if (car.body) {
         // a downloaded body: the taxi, cop car, ambulance and school bus wear
         // their own paint, everyone else the car's
@@ -599,7 +607,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     if (city) {
       // Three collision points cover the bus's full length for your own car.
       const bus = busMotion.pose;
-      const n = traffic.cars.length;
+      const n = 0;
       const truckStart = n + (busMotion.active ? 3 : 0);
       const truckActive = foodMotion.origin !== null;
       city.traffic.length = truckStart + (truckActive ? 3 : 0);
@@ -633,6 +641,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     shell.count = trim.count = chrome.count = dark.count = jeepCount;
     wheels.count = lamps.count = jeepCount * PER_VEHICLE;
     bodies.flush();
+    crashVisuals.flush();
     if (probing) setData(canvas.dataset, "trafficProbe", probe);
     for (const mesh of [shell, trim, chrome, dark, wheels, lamps]) {
       mesh.instanceMatrix.needsUpdate = true;
@@ -658,6 +667,9 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
 
   return (
     <>
+      {crashVisuals.meshes.map((mesh) => (
+        <primitive key={mesh.uuid} object={mesh} />
+      ))}
       {bodies.all.map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
