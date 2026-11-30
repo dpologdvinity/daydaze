@@ -22,7 +22,7 @@ import { holdItem, showToast } from "../food/store.ts";
 import { homeVisit } from "../net/home.ts";
 import { onlineSession } from "../net/session.ts";
 import { walkTo, type Player } from "../world/PlayerController.tsx";
-import { flip, nextCount, playClip } from "./homeUses.ts";
+import { flip, homeUse, nextCount, playClip } from "./homeUses.ts";
 
 const AREA = areaOf(ROOMS.apartment);
 /** How long each use's clip plays, seconds. */
@@ -31,7 +31,7 @@ const CLIP_SECONDS = { switch: 1, snack: 2, meal: 2.6, wash: 2 } as const;
 /** Does a use: the effect, the toast and the clip. The piece is found again by
  * its key, so a layout that changed while she walked up never makes the use
  * act on another piece; a piece that is gone or moved does nothing. */
-function perform(use: HomeUse, home: HomeSave): void {
+function perform(use: HomeUse, home: HomeSave, canvas: HTMLElement): void {
   if (!home.furniture.some((f) => pieceKey(f) === use.key)) return;
   // a light or screen is shared: online, the server flips it for everyone
   // inside and tells us back; offline it is just flipped here
@@ -46,6 +46,11 @@ function perform(use: HomeUse, home: HomeSave): void {
     holdItem(food);
     showToast(`${food.name}, hot out of the oven.`);
   } else showToast(pickFrom(WASH_LINES, nextCount("wash")));
+  // read by tests: the use just done, and for a switch whether it ended on or off
+  canvas.dataset.homeUse =
+    use.kind === "switch"
+      ? `switch:${use.key}:${homeUse.get().off.includes(use.key) ? "off" : "on"}`
+      : `${use.kind}:${use.key}`;
   playClip(use.kind === "meal" ? "stir" : "interact", CLIP_SECONDS[use.kind]);
 }
 
@@ -59,7 +64,7 @@ export function HomeUses({ player, home }: { player: Player; home: HomeSave }) {
   );
   const pending = useRef<{ use: HomeUse; goal: Vec2 } | null>(null);
 
-  useFrame(() => {
+  useFrame(({ gl }) => {
     const wait = pending.current;
     if (!wait) return;
     const { use, goal } = wait;
@@ -68,7 +73,7 @@ export function HomeUses({ player, home }: { player: Player; home: HomeSave }) {
     pending.current = null;
     // the owner may have gone look-only while she walked: nothing happens
     if (progress === "cancelled" || !allowed) return;
-    perform(use, home);
+    perform(use, home, gl.domElement);
   });
 
   const tap = (use: HomeUse) => (e: ThreeEvent<MouseEvent>) => {
