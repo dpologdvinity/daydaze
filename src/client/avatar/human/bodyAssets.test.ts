@@ -163,3 +163,35 @@ test("tights cover the leg down to the foot and sneakers have no_socks morph", a
     }
   }
 });
+
+// Under a jacket, a top is pressed in to clear it (doll_outfits.py layer,
+// HumanDoll's under_outer key). Tops that stand well off the body must carry
+// the key and move with it, or they poke through every coat over them.
+test("roomy tops carry an under_outer morph that moves them", () => {
+  for (const id of ["peasant-blouse", "zip-hoodie", "lace-up-blouse"]) {
+    for (const m of ["", "-m"]) {
+      for (const lo of ["", "-lo"]) {
+        const file = `top-${id}${m}${lo}.glb`;
+        const { json } = readGlb(
+          readFileSync(
+            new URL(`../../../../public/models/doll/${file}`, import.meta.url),
+          ),
+        );
+        const mesh = json.meshes[0];
+        const index = mesh?.extras?.targetNames?.indexOf("under_outer") ?? -1;
+        assert.ok(index >= 0, `${file}: must carry under_outer`);
+        assert.ok(
+          mesh?.primitives.some((primitive) => {
+            const position = primitive.targets?.[index]?.POSITION;
+            if (position === undefined) return false;
+            const accessor = json.accessors[position];
+            return [...(accessor.min ?? []), ...(accessor.max ?? [])].some(
+              (value) => Math.abs(value) > 0.005,
+            );
+          }),
+          `${file}: under_outer must press the cloth in`,
+        );
+      }
+    }
+  }
+});

@@ -26,6 +26,7 @@ test("filterGarments searches names, case-insensitively and by word", () => {
   assert.deepEqual(found.map((g) => g.id).sort(), [
     "cropped-hoodie",
     "velour-hoodie",
+    "zip-hoodie",
   ]);
   assert.equal(filterGarments(GARMENTS, { query: "zzzz" }, []).length, 0);
   assert.equal(
