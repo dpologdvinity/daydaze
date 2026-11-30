@@ -3,7 +3,8 @@ name: pr-labels
 # "Fixes #n", "Resolves #n" or "Refs #n" in its body. Issues hold the routing
 # labels (area, model, effort, mcp, skill), so this copies them onto the PR
 # when it opens or its body changes, and keeps them in step when an issue
-# gains or loses a label later.
+# gains or loses a label later. Status labels ("status: to do", "status: in
+# progress") describe the issue's own progress and stay off PRs.
 # pull_request_target gives the job a token that may label; it never checks
 # out or runs the PR's code, and the body is read only through env.
 on:
@@ -35,12 +36,15 @@ jobs:
             # a "#n" that is a pull request, or missing, has no labels to copy
             gh api "repos/$REPO/issues/$n" -q 'select(.pull_request == null) | .labels[].name' 2>/dev/null |
               while IFS= read -r label; do
+                case "$label" in "status: "*) continue ;; esac
                 gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$label" > /dev/null
               done
           done
   to-prs:
     # issues events fire for issues only; a PR's own label changes are left alone
-    if: github.event_name == 'issues'
+    if: >-
+      github.event_name == 'issues' &&
+      !startsWith(github.event.label.name, 'status: ')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
