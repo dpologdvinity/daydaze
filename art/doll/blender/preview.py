@@ -1,7 +1,8 @@
 """Dev-only: renders the built doll GLB in Blender for a quick look.
 
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/preview.py -- face out.png
-Views: face, profile, head, headback, head3q, chest, feet, body, back, side, eye.
+Views: face, profile, head, headback, head3q, chest, feet, body, back, side, eye,
+eyeside, eye3q.
 """
 
 import math
@@ -78,6 +79,9 @@ VIEWS = {
     # the chest, for judging skin clearance under a jacket
     "chest": ((0, -1.3, 1.3), (0, 0, 1.3), 30),
     "eye": ((0.03, -0.3, 1.565), (0.03, 0, 1.56), 22),
+    # the left eye from the side and three-quarter, for judging lash cards
+    "eyeside": ((0.3, -0.12, 1.555), (0.03, -0.12, 1.553), 8),
+    "eye3q": ((0.22, -0.3, 1.565), (0.03, -0.12, 1.553), 10),
     # the ankles and shoes, for judging cloth tucked into them
     "feet": ((0.35, -1.0, 0.25), (0.05, 0, 0.12), 30),
     "body": ((0, -3.6, 1.0), (0, 0, 0.88), 30),
