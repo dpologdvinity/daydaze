@@ -69,6 +69,34 @@ Result: two players on the same corner see the same car at the same place
 (to within what the interaction with a local player changes), and a car that
 one player brakes for rejoins the shared schedule as soon as it leaves view.
 
+## Street notes: knockdowns and car halts (#564)
+
+Two hits change what everyone should see: your car knocking an NPC walker
+down (`knock`, `streetKnocks.ts`), and a traffic car stopping after it hits a
+player on foot (`TrafficCar.halt`). The hit on the player herself already
+reaches peers through the `react` field of her action.
+
+- A new room message `street` (`{ type: "street", data }` in, `{ type:
+"street", roomId, id, data }` out) carries one note. `data` is a JSON string
+  `{ k, i, t, speed, dir }`: `k` is `walker` or `car`, `i` the walker's index
+  in `PEDESTRIANS` or the car's `id`, `t` the shared-clock second of the hit
+  (`wallSeconds()`), `speed` the car's m/s at contact and `dir` its heading
+  (a walk.ts yaw). Parsing and encoding live in `src/game/city/streetNote.ts`
+  (free of the city layout, so the Worker uses it too).
+- The server relays it like chat: to everyone who sees the sender, never back,
+  never through a block. It parses the note itself, drops a bad one, re-encodes
+  it (nothing extra passes) and limits each player to a burst of 6, then one a
+  second (`STREET_LIMIT`).
+- A peer parses it again (it trusts neither server nor sender), then plays it
+  from `t`: `replayWalker` (`streetSync.ts`) runs the same `knock` on that
+  walker at `t`, so the fall, throw and get-up match the sender's to the frame
+  whatever the delay; `haltCar` (`traffic.ts`) stops the car for what is left
+  of its four-second halt. A note is played only from 2 s ahead to 6 s behind
+  its time; a walker already knocked down since keeps that fall (a later stare or dodge gives way); a car halts only within 12 m
+  of the sender, since the cars are the same fleet but not to the meter.
+- Sound, the police heat, the speech bubbles and the bystanders' stare stay
+  with the sender: only the world's state is shared.
+
 ## Known gaps (not in this PR)
 
 - (Fixed in #440) Cars now brake for remote players too: `Traffic.tsx` hands
@@ -76,11 +104,10 @@ one player brakes for rejoins the shared schedule as soon as it leaves view.
   player can be hit; each client decides its own hits.
 - Quality tiers: a low-tier client has 8 cars, a high-tier one 22, so a low
   car's headroom differs from the same car on a high client until the snap.
-- #205 knockdowns and dodges (`streetKnocks.ts`, `carHits.ts`) stay local
-  (#564).
-  To sync them: send one small `knock` game message (`{ id, t }`) when the
-  local player is hit and let peers play the same fall from the shared
-  clock; the car's halt would ride on the same message.
+- (Fixed in #564) Knockdowns and car halts are sent, see below. Dodges and
+  freezes (`startle`, `evadeFastCar`) and bystanders staring stay local: they
+  are each client's own reading of a nearby car, and a late peer gains
+  nothing from them.
 - `Math.sin` in `hash` and `Math.cos` in `carPose` are engine-defined to the
   last bit; across browser engines a car could differ by a rounding error,
   which the snap-back corrects.
