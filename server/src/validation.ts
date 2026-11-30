@@ -211,6 +211,19 @@ export function parseShift(
     : null;
 }
 
+/** A lift: the item taken and the counter (stealth-profile id) it came from.
+ * Whether that counter sells it is `liftable`'s call; this only shapes them. */
+export function parseLift(
+  body: unknown,
+): { item: string; store: string } | null {
+  const f = fields(body);
+  const item = f.get("item");
+  const store = f.get("store");
+  const ok = (v: unknown): v is string =>
+    typeof v === "string" && v.length > 0 && v.length <= 64;
+  return ok(item) && ok(store) ? { item, store } : null;
+}
+
 /** The title to show: "<ladder>:<rank 0-9>", or null to show none. */
 export function parseTitleChoice(
   body: unknown,

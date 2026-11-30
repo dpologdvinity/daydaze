@@ -7,6 +7,7 @@ import {
   CHALLENGE_XP,
   EVENT_NIGHT_XP,
   GAME_LADDERS,
+  LIFT_XP,
 } from "../../src/game/progression/activities.ts";
 import { CITY_EVENT_XP } from "../../src/game/city/cityEventKinds.ts";
 import { chaseStart } from "../../src/game/city/chase.ts";
@@ -14,6 +15,7 @@ import { heistStart } from "../../src/game/city/heist.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
 import { schedule } from "../../src/game/events.ts";
 import { createDefaultSave } from "../../src/game/save.ts";
+import { itemsIn } from "../../src/game/shop.ts";
 import {
   FULL_PAY_SHIFTS,
   PASSING_ORDERS,
@@ -23,6 +25,7 @@ import { TICKETS } from "../../src/game/orders.ts";
 import {
   applyCityEvent,
   applyEventNight,
+  applyLift,
   applyScore,
   applyShift,
   applyTitle,
@@ -475,7 +478,9 @@ test("a first-time account is seeded from its cloud save, once", () => {
   save.progression.events = { "y2k-night": 99 };
   save.challenges = { day: 5, done: ["bowling"] };
   save.shifts = { day: 5, today: 2, worked: { barista: 7 } };
+  save.crime.stolen = { [SHOE]: "mall" };
   const state = seedState(save);
+  assert.deepEqual(state.lifted, [SHOE]);
   assert.deepEqual(state.shifts, { day: 5, today: 2, worked: { barista: 7 } });
   assert.equal(state.shiftAt, 0);
   assert.deepEqual(state.city, { chase: 4 });
@@ -486,6 +491,37 @@ test("a first-time account is seeded from its cloud save, once", () => {
   assert.deepEqual(state.bests, { bowling: 150 });
   assert.equal(state.dayXp, 0);
   assert.deepEqual(seedState(null), freshState());
+});
+
+const SHOE = itemsIn("shoes")[0]?.id ?? "";
+
+test("lifting an item from a counter that sells it pays Street XP once", () => {
+  const r = applyLift(freshState(), SHOE, "mall", NOW);
+  assert.ok(r);
+  assert.equal(r.ladder, "street");
+  assert.equal(r.xp, LIFT_XP);
+  assert.equal(r.state.xp.street, LIFT_XP);
+  assert.equal(r.state.dayXp, LIFT_XP);
+  assert.deepEqual(r.state.lifted, [SHOE]);
+  // the same item again, even from another device, pays nothing
+  const again = applyLift(r.state, SHOE, "mall", NOW + 1);
+  assert.ok(again);
+  assert.equal(again.xp, 0);
+  assert.equal(again.state, r.state);
+});
+
+test("a lift of stock the counter doesn't sell is refused", () => {
+  assert.equal(applyLift(freshState(), SHOE, "designer-boutique", NOW), null);
+  assert.equal(applyLift(freshState(), SHOE, "bodega", NOW), null);
+  assert.equal(applyLift(freshState(), "no-such-item", "mall", NOW), null);
+});
+
+test("lift XP counts against the daily cap, and the item is still claimed", () => {
+  const full = { ...freshState(), day: dayOf(NOW), dayXp: DAILY_XP_CAP };
+  const r = applyLift(full, SHOE, "mall", NOW);
+  assert.ok(r);
+  assert.equal(r.xp, 0);
+  assert.deepEqual(r.state.lifted, [SHOE]);
 });
 
 test("a stored row parses; a damaged one is rejected", () => {
@@ -503,6 +539,7 @@ test("a stored row parses; a damaged one is rejected", () => {
     challenges: '{"day":20000,"done":["bowling","nope"]}',
     shifts: '{"day":20000,"today":2,"worked":{"barista":4,"nope":9}}',
     shift_at: 1_700_000_000_000,
+    lifted: `["${SHOE}","${SHOE}","nope",7]`,
     rev: 3,
   };
   const parsed = parseProgressRow(row);
@@ -513,6 +550,7 @@ test("a stored row parses; a damaged one is rejected", () => {
     worked: { barista: 4 },
   });
   assert.equal(parsed.state.shiftAt, 1_700_000_000_000);
+  assert.deepEqual(parsed.state.lifted, [SHOE]);
   assert.deepEqual(parsed.state.city, { heist: 7 });
   assert.deepEqual(parsed.state.events, { "y2k-night": 99 });
   assert.deepEqual(parsed.state.challenges, { day: 20000, done: ["bowling"] });
@@ -540,6 +578,7 @@ test("a stored row parses; a damaged one is rejected", () => {
     worked: {},
   });
   assert.equal(parseProgressRow({ ...row, shift_at: -5 }), null);
+  assert.deepEqual(parseProgressRow({ ...row, lifted: "7" })?.state.lifted, []);
 });
 
 test("a guest's progress merges into an account, never below what it has", () => {
