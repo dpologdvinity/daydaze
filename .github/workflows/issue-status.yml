@@ -1,14 +1,17 @@
 name: issue-status
-# Every open issue shows whether anyone is on it: "status: to do" until work
-# starts, "status: in progress" while it is underway. Agents set in progress
-# when they start (AGENTS.md, "Work from an issue"); as a backstop, a pull
-# request that links the issue ("Closes #n", "Fixes #n", "Resolves #n" or
-# "Refs #n") sets it too. When that PR closes, merged or not, an issue that is
-# still open goes back to to do unless another open PR still links it. A
-# closed issue loses its status label: GitHub's own Closed state says it is
-# done.
-# pull_request_target gives the job a token that may label; it never checks
-# out or runs the PR's code, and the body is read only through env.
+# Every issue carries one status label: "status: to do" until work starts,
+# "status: in progress" while it is underway, "status: closed" once closed.
+# Agents set in progress when they start (AGENTS.md, "Work from an issue"). As
+# a backstop, an open pull request that links the issue ("Closes #n",
+# "Fixes #n", "Resolves #n" or "Refs #n") holds it in progress, and when no
+# open PR links it any more it goes back to to do.
+# Each run recomputes an issue's status from its current state and the open
+# PRs, not from the event, and runs for one issue queue behind each other, so
+# a late or reordered event cannot leave a stale label. The rules live in
+# scripts/issue-status.sh. Status labels stay off PRs (pr-labels.yml).
+# pull_request_target gives the job a token that may label; it checks out
+# only main's scripts/issue-status.sh, never the PR's code, and PR bodies are
+# read only through env and the API.
 on:
   issues:
     types: [opened, reopened, closed]
@@ -16,69 +19,75 @@ on:
     types: [opened, reopened, edited, closed]
 permissions: {}
 jobs:
-  issue:
-    if: github.event_name == 'issues'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      issues: write
-    steps:
-      - name: To do when opened, no status once closed
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          ISSUE: ${{ github.event.issue.number }}
-          ACTION: ${{ github.event.action }}
-        run: |
-          drop() {
-            gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/$(jq -rn --arg l "$1" '$l|@uri')" > /dev/null 2>&1 || true
-          }
-          if [ "$ACTION" = closed ]; then
-            drop "status: to do"
-            drop "status: in progress"
-          elif ! gh api "repos/$REPO/issues/$ISSUE" --jq '.labels[].name' | grep -qxF "status: in progress"; then
-            gh api -X POST "repos/$REPO/issues/$ISSUE/labels" -f "labels[]=status: to do" > /dev/null
-          fi
-  pull-request:
+  # The issues a PR event touches: those its body links now, plus, on an edit,
+  # those the old body linked (a removed link may free an issue).
+  linked:
     if: >-
       github.event_name == 'pull_request_target' &&
       github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      issues: ${{ steps.refs.outputs.issues }}
+    steps:
+      - id: refs
+        shell: bash
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          OLD_BODY: ${{ github.event.changes.body.from }}
+        run: |
+          printf '%s\n%s\n' "$BODY" "$OLD_BODY" |
+            grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?[[:space:]]+#[0-9]+' |
+            grep -oE '[0-9]+$' | sort -un | jq -Rsc 'split("\n") | map(select(length > 0) | tonumber)' |
+            sed 's/^/issues=/' >> "$GITHUB_OUTPUT"
+  from-pull-request:
+    needs: linked
+    if: needs.linked.outputs.issues != '[]'
+    strategy:
+      matrix:
+        issue: ${{ fromJSON(needs.linked.outputs.issues) }}
+    concurrency:
+      group: issue-status-${{ matrix.issue }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       issues: write
       pull-requests: read
     steps:
-      - name: In progress while a PR links the issue, to do when the last one closes
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/issue-status.sh
+          sparse-checkout-cone-mode: false
+      - name: Recompute the status
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          BODY: ${{ github.event.pull_request.body }}
-          ACTION: ${{ github.event.action }}
-          MERGED: ${{ github.event.pull_request.merged }}
-        run: |
-          set_status() { # <issue> <new> <old>
-            gh api -X POST "repos/$REPO/issues/$1/labels" -f "labels[]=$2" > /dev/null
-            gh api -X DELETE "repos/$REPO/issues/$1/labels/$(jq -rn --arg l "$3" '$l|@uri')" > /dev/null 2>&1 || true
-          }
-          # a merge with "Closes #n" closes the issue a moment later: let that
-          # land first, so a closed issue is not handed back a to-do label
-          if [ "$MERGED" = true ]; then sleep 20; fi
-          issues=$(grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?[[:space:]]+#[0-9]+' <<<"$BODY" | grep -oE '[0-9]+$' | sort -u || true)
-          for n in $issues; do
-            # skip a "#n" that is a pull request, missing, or already closed
-            state=$(gh api "repos/$REPO/issues/$n" --jq 'select(.pull_request == null) | .state' 2>/dev/null || true)
-            [ "$state" = open ] || continue
-            if [ "$ACTION" != closed ]; then
-              set_status "$n" "status: in progress" "status: to do"
-              continue
-            fi
-            others=$(gh pr list -R "$REPO" --state open --limit 100 --search "$n in:body" --json number,body \
-              -q "[.[] | select(.number != $PR) | select(.body | test(\"(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?\\\\s+#$n\\\\b\"))] | length")
-            if [ "$others" = 0 ]; then
-              set_status "$n" "status: to do" "status: in progress"
-            fi
-          done
+          ISSUE: ${{ matrix.issue }}
+          KEEP_MANUAL: "false"
+        run: bash scripts/issue-status.sh
+  from-issue:
+    if: github.event_name == 'issues'
+    concurrency:
+      group: issue-status-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/issue-status.sh
+          sparse-checkout-cone-mode: false
+      - name: Recompute the status
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          # an agent may mark an issue in progress before any PR exists
+          KEEP_MANUAL: "true"
+        run: bash scripts/issue-status.sh

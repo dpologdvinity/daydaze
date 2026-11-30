@@ -26,7 +26,7 @@ GitHub Actions for the repo: the merge gate (CI and browser suites), the auto-me
 | `pr-title.yml`             | PR opened, edited, synchronized                               | Fails a PR whose title is not a Conventional Commit; not required                                              |
 | `pr-labels.yml`            | PR opened or edited; issue labeled or unlabeled               | Copies routing labels from linked issues onto the PR                                                           |
 | `auto-assign.yml`          | issue or PR opened                                            | Assigns the owner when nothing is assigned                                                                     |
-| `issue-status.yml`         | issue opened, reopened or closed; PR opened, edited or closed | Marks issues `status: to do` or `status: in progress` (from linked PRs); clears it when the issue closes       |
+| `issue-status.yml`         | issue opened, reopened or closed; PR opened, edited or closed | Keeps each issue's `status: to do`, `in progress` or `closed` label current (`scripts/issue-status.sh`)        |
 | `claude.yml`               | `@claude` comments, reviews, new issues                       | Runs Claude Code for the owner's requests; leaves a branch rather than a PR                                    |
 
 ### Screenshots, recordings and profiles
