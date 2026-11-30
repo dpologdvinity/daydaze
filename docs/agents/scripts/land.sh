@@ -24,6 +24,8 @@ pr=$(gh pr list --head "$b" --state open --json number -q '.[0].number')
 
 Landed with \`docs/agents/scripts/land.sh\`." | grep -o '[0-9]*$')
 [ -n "$pr" ] || { echo "$w NO-PR for $b"; exit 1; }
+"$M/docs/agents/scripts/rename-session.sh" "PR #$pr" 2>/dev/null || true
+rename-session "PR #$pr" 2>/dev/null || true
 gh pr ready "$pr" > /dev/null 2>&1
 gh pr merge "$pr" --auto --merge > /dev/null || { echo "$w AUTO-MERGE-REFUSED on PR #$pr"; exit 1; }
 echo "$w QUEUED PR #$pr (auto-merge on)"

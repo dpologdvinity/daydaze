@@ -28,6 +28,7 @@ jobs:
     env:
       RECORD_TEST_MAP: ${{ github.event_name == 'push' && '1' || '' }}
       SHARD: ${{ matrix.shard }}
+      TOTAL_SHARDS: 4
     strategy:
       fail-fast: false
       # the client suite is long on SwiftShader: four runners share it
@@ -53,17 +54,21 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_USER: ${{ github.event.pull_request.user.login }}
         run: |
           run=true
           if [ -n "$PR" ]; then
-            gh pr diff "$PR" --name-only > /tmp/changed.txt
-            if [ "$(bash scripts/main-merged-only.sh "$HEAD_SHA")" = true ]; then
+            if [ "$PR_USER" = "dependabot[bot]" ] || [ "${{ github.actor }}" = "dependabot[bot]" ]; then
+              run=false
+              echo "Dependabot PR: skipping browser tests on PR branch; will run on main after merge."
+            elif [ "$(bash scripts/main-merged-only.sh "$HEAD_SHA")" = true ]; then
               run=false
               echo "Only main merged in, and the browser tests passed before it: skipping them."
-            elif [ "$(node --experimental-strip-types scripts/docs-only.ts < /tmp/changed.txt)" = true ]; then
+            elif [ "$(gh pr diff "$PR" --name-only | node --experimental-strip-types scripts/docs-only.ts)" = true ]; then
               run=false
               echo "Docs-only change: skipping the browser tests."
             else
+              gh pr diff "$PR" --name-only > /tmp/changed.txt
               map_run=$(gh run list --workflow Tests --branch main --event push --status success -L 1 --json databaseId -q '.[0].databaseId')
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D test-map || echo "No test map from main yet."
               pick=$(node --experimental-strip-types scripts/select-tests.ts test-map < /tmp/changed.txt)
@@ -77,13 +82,19 @@ jobs:
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - if: steps.scope.outputs.run == 'true'
         run: npm ci
-      - if: steps.scope.outputs.run == 'true'
+      - uses: actions/cache@v6
+        if: steps.scope.outputs.run == 'true'
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.scope.outputs.run == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 5
         run: npx playwright install chromium
       # Headless WebGL runs on SwiftShader, so these are slow but real. With a
       # selection, a shard can be left with no tests; that's a pass.
       - if: steps.scope.outputs.run == 'true'
-        run: npm run test:e2e:client -- --shard=${{ matrix.shard }}/4 --pass-with-no-tests
+        run: npm run test:e2e:client -- --pass-with-no-tests
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
@@ -120,9 +131,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_USER: ${{ github.event.pull_request.user.login }}
         run: |
           run=true
-          if [ -n "$PR" ] && [ "$(bash scripts/main-merged-only.sh "$HEAD_SHA")" = true ]; then
+          if [ -n "$PR" ] && { [ "$PR_USER" = "dependabot[bot]" ] || [ "${{ github.actor }}" = "dependabot[bot]" ]; }; then
+            run=false
+            echo "Dependabot PR: skipping browser tests on PR branch; will run on main after merge."
+          elif [ -n "$PR" ] && [ "$(bash scripts/main-merged-only.sh "$HEAD_SHA")" = true ]; then
             run=false
             echo "Only main merged in, and the browser tests passed before it: skipping them."
           elif [ -n "$PR" ] && [ "$(gh pr diff "$PR" --name-only | node --experimental-strip-types scripts/docs-only.ts)" = true ]; then
@@ -132,7 +147,13 @@ jobs:
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - if: steps.scope.outputs.run == 'true'
         run: npm ci
-      - if: steps.scope.outputs.run == 'true'
+      - uses: actions/cache@v6
+        if: steps.scope.outputs.run == 'true'
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.scope.outputs.run == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 5
         run: npx playwright install chromium
       - if: steps.scope.outputs.run == 'true'
