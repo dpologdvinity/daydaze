@@ -1,6 +1,8 @@
 // Tests for the required-label check that issue-labels.yml runs on every issue.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { MARKER, commentBody, missingLabels } from "./issue-labels.ts";
 
 const complete = [
@@ -53,4 +55,40 @@ test("the comment carries the marker and lists each missing label", () => {
   assert.ok(body.startsWith(MARKER));
   assert.match(body, /^- one thing$/m);
   assert.match(body, /^- another$/m);
+});
+
+/** Runs the script the way issue-labels.yml does: label names as JSON on stdin. */
+function run(stdin: string): { status: number | null; stdout: string } {
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--experimental-strip-types",
+      fileURLToPath(new URL("./issue-labels.ts", import.meta.url)),
+    ],
+    { input: stdin, encoding: "utf8" },
+  );
+  return { status: result.status, stdout: result.stdout };
+}
+
+test("the script prints nothing for a complete issue, so the workflow deletes its comment", () => {
+  assert.deepEqual(run(JSON.stringify(complete)), { status: 0, stdout: "" });
+});
+
+test("the script prints the comment when labels are missing", () => {
+  const { status, stdout } = run(JSON.stringify(["bug"]));
+  assert.equal(status, 0);
+  assert.ok(stdout.startsWith(MARKER));
+  assert.match(stdout, /priority/);
+});
+
+test("the script fails on malformed input instead of printing nothing", () => {
+  for (const bad of [
+    "not json",
+    JSON.stringify(["bug", 3]),
+    JSON.stringify({}),
+  ]) {
+    const { status, stdout } = run(bad);
+    assert.notEqual(status, 0, bad);
+    assert.equal(stdout, "", bad);
+  }
 });

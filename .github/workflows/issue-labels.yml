@@ -34,6 +34,9 @@ jobs:
       - name: Wait for the labels to settle
         run: sleep 60
       - name: Comment on missing labels, or remove the comment
+        # bash here means -eo pipefail: a failed API call fails the run instead
+        # of reading as "no labels" or "no comment yet"
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -42,14 +45,19 @@ jobs:
           # read the labels now, not from the event, which can be stale
           body=$(gh api "repos/$REPO/issues/$ISSUE" --jq '[.labels[].name]' |
             node --experimental-strip-types scripts/issue-labels.ts)
-          comment=$(gh api --paginate "repos/$REPO/issues/$ISSUE/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- issue-labels -->"))) | .id' | head -n 1)
-          if [ -z "$body" ]; then
-            if [ -n "$comment" ]; then
-              gh api -X DELETE "repos/$REPO/issues/comments/$comment"
+          ids=$(gh api --paginate "repos/$REPO/issues/$ISSUE/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- issue-labels -->"))) | .id')
+          # keep at most one comment: the first while labels are missing, none once complete
+          keep=""
+          for id in $ids; do
+            if [ -n "$body" ] && [ -z "$keep" ]; then
+              keep=$id
+            else
+              gh api -X DELETE "repos/$REPO/issues/comments/$id"
             fi
-          elif [ -n "$comment" ]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$comment" -f body="$body" > /dev/null
-          else
+          done
+          if [ -n "$body" ] && [ -n "$keep" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$keep" -f body="$body" > /dev/null
+          elif [ -n "$body" ]; then
             gh api -X POST "repos/$REPO/issues/$ISSUE/comments" -f body="$body" > /dev/null
           fi
