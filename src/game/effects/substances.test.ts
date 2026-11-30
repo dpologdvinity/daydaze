@@ -707,13 +707,13 @@ test("taking molly while drinking warns of dehydration and heat strain", () => {
 test("drinking alcohol while on molly warns of combo risk", () => {
   const m = soberMeters();
   assert.equal(drinkMollyHint(m), null);
-  m.molly = { level: 0.5, phase: "peak" };
+  m.molly = { level: 0.5, phase: "peak", strain: "hybrid" };
   assert.equal(
     drinkMollyHint(m),
     "Mixing alcohol with molly increases dehydration and heat strain.",
   );
   const comeup = soberMeters();
-  comeup.molly = { level: 0.2, phase: "comeup" };
+  comeup.molly = { level: 0.2, phase: "comeup", strain: "hybrid" };
   assert.equal(
     drinkMollyHint(comeup),
     "Mixing alcohol with molly increases dehydration and heat strain.",
@@ -722,7 +722,7 @@ test("drinking alcohol while on molly warns of combo risk", () => {
 
 test("water advice toasts when molly becomes active, advising on club and resting rates", () => {
   const m = soberMeters();
-  m.molly = { level: 0.5, phase: "comeup" };
+  m.molly = { level: 0.5, phase: "comeup", strain: "hybrid" };
 
   // in club / music room or active context
   assert.equal(
@@ -737,7 +737,7 @@ test("water advice toasts when molly becomes active, advising on club and restin
   // does not re-trigger while remaining active (comeup -> peak or staying at phase)
   assert.equal(mollyWaterHint("comeup", m, true), null);
   const peak = soberMeters();
-  peak.molly = { level: 0.8, phase: "peak" };
+  peak.molly = { level: 0.8, phase: "peak", strain: "hybrid" };
   assert.equal(mollyWaterHint("comeup", peak, true), null);
   assert.equal(mollyWaterHint("peak", peak, true), null);
   // sober returns null
@@ -746,7 +746,7 @@ test("water advice toasts when molly becomes active, advising on club and restin
 
 test("overheating warning triggers when dancing under molly peak", () => {
   const m = soberMeters();
-  m.molly = { level: 0.8, phase: "peak" };
+  m.molly = { level: 0.8, phase: "peak", strain: "hybrid" };
 
   // dancing under peak triggers the warning
   assert.equal(
@@ -759,7 +759,7 @@ test("overheating warning triggers when dancing under molly peak", () => {
   assert.equal(mollyHeatHint(false, m, false), null);
   // not at peak (e.g. comeup): no heat warning even while dancing
   const comeup = soberMeters();
-  comeup.molly = { level: 0.4, phase: "comeup" };
+  comeup.molly = { level: 0.4, phase: "comeup", strain: "hybrid" };
   assert.equal(mollyHeatHint(false, comeup, true), null);
   // sober: no heat warning
   assert.equal(mollyHeatHint(false, soberMeters(), true), null);
