@@ -38,6 +38,9 @@ on:
       archive:
         description: URL of the run's permanent release on the artifacts repo
         value: ${{ jobs.gallery.outputs.archive }}
+      artifact-url:
+        description: URL of the immutable screenshots artifact
+        value: ${{ jobs.gallery.outputs.artifact-url }}
   push:
     branches: [main]
     # only what can change a frame; docs, server, tests and CI take no shots
@@ -144,6 +147,7 @@ jobs:
       contents: write
     outputs:
       archive: ${{ steps.archive.outputs.url }}
+      artifact-url: ${{ steps.upload.outputs.artifact-url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -161,7 +165,10 @@ jobs:
           REF: ${{ github.head_ref || github.ref_name }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node --experimental-strip-types scripts/shot-plan.ts --gallery shots "$REF" "$SHA"
+      - name: Require captured images
+        run: compgen -G 'shots/*.png' > /dev/null
       - uses: actions/upload-artifact@v7
+        id: upload
         with:
           name: screenshots
           path: |
