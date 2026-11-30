@@ -3337,14 +3337,13 @@ button:focus-visible {
 
 .karaoke-lyrics .lyric-next {
   margin: 0;
-  font-size: 13px;
-  opacity: 0.6;
+  font-size: 14px;
+  opacity: 0.8;
 }
 
 .karaoke-lyrics small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--lilac);
-  opacity: 0.85;
 }
 
 /* Credits keep the menu's sheet styling, with the Close control above the scroll. */
