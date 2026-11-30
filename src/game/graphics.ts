@@ -74,7 +74,7 @@ const BALANCED: Graphics = {
   preset: "balanced",
   tier: "high",
   shadows: false,
-  ao: false,
+  ao: true,
   reflections: true,
   post: true,
   bloom: 1.15,
@@ -92,6 +92,8 @@ const PRESET_VALUES: Record<Exclude<Preset, "auto">, Graphics> = {
     tier: "low",
     reflections: false,
     post: false,
+    // occlusion is baked into the city instead (contact shadows under cars)
+    ao: false,
     scale: 1,
   },
   // today's high tier
@@ -109,6 +111,28 @@ const PRESET_VALUES: Record<Exclude<Preset, "auto">, Graphics> = {
     scale: 2,
   },
 };
+
+/** How the screen-space ambient occlusion pass is set (the N8AO options). */
+export type AoLook = {
+  /** N8AO's own sample and denoise preset. */
+  quality: "performance" | "low" | "medium";
+  /** Meters: wall bases, kerbs and car undersides, not whole buildings. */
+  radius: number;
+  /** How fast it fades with distance, as a share of the radius (less halos). */
+  falloff: number;
+  /** Strength: 2 is soft, 5 prominent. */
+  intensity: number;
+};
+
+/**
+ * The occlusion look per tier: Balanced a soft, cheap pass (8 samples),
+ * Realistic a finer one. Radius is in meters, tuned for the city's scale.
+ */
+export function aoLook(tier: QualityTier): AoLook {
+  return tier === "ultra"
+    ? { quality: "medium", radius: 2.5, falloff: 0.6, intensity: 2.5 }
+    : { quality: "performance", radius: 2, falloff: 0.7, intensity: 2 };
+}
 
 /** The preset a tier forced by the `?quality=` flag stands for. */
 const TIER_PRESET: Record<QualityTier, Exclude<Preset, "auto">> = {
@@ -144,7 +168,7 @@ export function forcedGraphics(tier: QualityTier): Graphics {
 
 /**
  * What Auto renders after `step` declines of the frame-rate monitor: first it
- * gives up the extra resolution, then it drops to the Performance tier.
+ * gives up the extra resolution and the ambient occlusion, then it drops to the Performance tier.
  */
 export function autoGraphics(step: number): Graphics {
   if (step >= 2) return { ...PRESET_VALUES.performance, preset: "auto" };
@@ -152,6 +176,7 @@ export function autoGraphics(step: number): Graphics {
     ...BALANCED,
     preset: "auto",
     scale: step === 1 ? 1 : BALANCED.scale,
+    ao: step === 0,
   };
 }
 

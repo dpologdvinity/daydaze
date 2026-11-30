@@ -1000,6 +1000,7 @@ export function World({
                     room={room}
                     post={active.post}
                     ao={active.ao}
+                    tier={active.tier}
                     bloom={active.bloom}
                     natural={active.natural}
                   />

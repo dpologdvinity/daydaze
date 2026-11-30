@@ -6,7 +6,7 @@
 // car, near and distance twin each, sized to the car's tyre and turned by the
 // distance it has rolled and, at the front, its steering.
 import { useGLTF } from "@react-three/drei";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { lampGain } from "../../game/city/daylight.ts";
 import { BODY_KEYS, bodyUrl, type BodyKey } from "../../game/driving/bodies.ts";
@@ -15,6 +15,7 @@ import { createCarGlow } from "./carGlow.ts";
 import { setCarLampGlow } from "./carLamps.ts";
 import { bodyGeometry, mergedBody } from "./carBodies.ts";
 import { useDaylight } from "./daylight.ts";
+import { useGraphics } from "../world/quality.ts";
 import { WHEELS_PER_CAR, wheelMatrix } from "./wheelPlacement.ts";
 
 const URLS = BODY_KEYS.flatMap((key) =>
@@ -66,6 +67,54 @@ function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
   return m;
 }
 
+/**
+ * Baked ambient occlusion for the Performance tier: one soft dark pad under
+ * every vehicle, a single instanced draw. Wherever the occlusion pass runs
+ * (Balanced, Realistic) the pad is hidden, as the pass darkens the same spot.
+ */
+function contactPads(capacity: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const g = canvas.getContext("2d");
+  if (!g) throw new Error("no 2d context for the contact pad");
+  // a soft-edged rounded box, darkest in the middle, fading to clear
+  const fade = g.createRadialGradient(32, 32, 6, 32, 32, 32);
+  fade.addColorStop(0, "rgba(0,0,0,1)");
+  fade.addColorStop(0.55, "rgba(0,0,0,0.55)");
+  fade.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 64, 64);
+  const map = new THREE.CanvasTexture(canvas);
+  const material = new THREE.MeshBasicMaterial({
+    map,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+    // above the road paint without a visible gap
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+  const mesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    material,
+    capacity,
+  );
+  mesh.frustumCulled = false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.position.y = 0.03;
+  mesh.count = 0;
+  mesh.visible = false;
+  return { mesh, material };
+}
+
+/** A pad reaches this far (meters) past a body's wheels, front and back. */
+const PAD_LENGTH = 2.4;
+/** And this far past the tyres, either side. */
+const PAD_WIDTH = 1;
+const pad = new THREE.Matrix4();
+const padSize = new THREE.Vector3();
+
 /** The body whose wheel every car borrows. */
 const WHEEL_BODY: BodyKey = "sedan";
 
@@ -109,6 +158,9 @@ export type TrafficBodies = {
 export function useTrafficBodies(capacity: number): TrafficBodies {
   const gltfs = useGLTF(URLS);
   const day = useDaylight();
+  // read each flush: the menu can switch occlusion without remounting traffic
+  const padded = useRef(true);
+  padded.current = !useGraphics().ao;
   const lamp = useMemo(() => ({ value: 0.5 }), []);
   const built = useMemo(() => {
     const material = trafficMaterial(lamp);
@@ -149,14 +201,25 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
       mesh.visible = false;
       return mesh;
     });
-    return { material, meshes, wheels, glow: createCarGlow(capacity) };
+    const { mesh: pads, material: padMaterial } = contactPads(capacity);
+    return {
+      material,
+      meshes,
+      wheels,
+      pads,
+      padMaterial,
+      glow: createCarGlow(capacity),
+    };
   }, [gltfs, capacity, lamp]);
   // the meshes with a body's own material: counted, flushed and hidden together
   const solid = useMemo(
     () => [...built.meshes.values(), ...built.wheels],
     [built],
   );
-  const all = useMemo(() => [...solid, ...built.glow.meshes], [solid, built]);
+  const all = useMemo(
+    () => [...solid, built.pads, ...built.glow.meshes],
+    [solid, built],
+  );
   useEffect(() => {
     lamp.value = lampGain(day.neon);
     setCarLampGlow(day.neon);
@@ -169,6 +232,9 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
         mesh.dispose();
       }
       built.material.dispose();
+      built.pads.geometry.dispose();
+      built.padMaterial.map?.dispose();
+      built.padMaterial.dispose();
       for (const mesh of built.glow.meshes)
         [mesh.material].flat().forEach((m) => m.dispose());
     },
@@ -179,6 +245,7 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
       all,
       reset() {
         for (const mesh of solid) mesh.count = 0;
+        built.pads.count = 0;
         built.glow.reset();
       },
       put(body, color, x, z, yaw, far, travel = 0, steer = 0, lit = false) {
@@ -198,8 +265,21 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
         mesh.setMatrixAt(mesh.count, matrix);
         mesh.setColorAt(mesh.count, color);
         mesh.count++;
-        // the wheels, sized from the shared wheel to this body's tyre
         const layout = BODY_WHEELS[body];
+        if (built.pads.count < capacity)
+          built.pads.setMatrixAt(
+            built.pads.count++,
+            pad
+              .copy(matrix)
+              .scale(
+                padSize.set(
+                  2 * Math.max(layout.frontX, layout.rearX) + PAD_WIDTH,
+                  1,
+                  layout.frontZ - layout.rearZ + PAD_LENGTH,
+                ),
+              ),
+          );
+        // the wheels, sized from the shared wheel to this body's tyre
         const size = layout.radius / BODY_WHEELS[WHEEL_BODY].radius;
         for (let i = 0; i < WHEELS_PER_CAR; i++) {
           wheelMatrix(wheel, layout, i, travel, steer, size);
@@ -210,6 +290,8 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
       },
       flush() {
         built.glow.flush();
+        built.pads.visible = padded.current && built.pads.count > 0;
+        built.pads.instanceMatrix.needsUpdate = true;
         for (const mesh of solid) {
           mesh.visible = mesh.count > 0;
           mesh.instanceMatrix.needsUpdate = true;

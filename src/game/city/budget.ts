@@ -318,6 +318,7 @@ export function trafficCost(at: Vec2): {
         JEEPNEY_DRAWS +
         1 +
         GLOW_DRAWS +
+        1 + // the contact pads under every car (trafficBodies.ts)
         3 // instanced scuffs/bumpers, hazards and smoke
       : 0;
   let triangles =
@@ -345,8 +346,8 @@ export function parkedCost(at: Vec2): { drawCalls: number; triangles: number } {
     bodies.add(car.body);
     triangles += loCarTris(car.body);
   }
-  // plus the one draw of their wheels
-  return { drawCalls: bodies.size > 0 ? bodies.size + 1 : 0, triangles };
+  // plus the one draw of their wheels and one of their contact pads
+  return { drawCalls: bodies.size > 0 ? bodies.size + 2 : 0, triangles };
 }
 
 /** A body's distance twin as drawn: its file's wheel drawn four times. */
