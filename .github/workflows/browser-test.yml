@@ -26,7 +26,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - timeout-minutes: 5
+      - uses: actions/cache@v6
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 5
         run: npx playwright install chromium
       # the pattern goes through an env var, never interpolated into the shell
       - run: npx playwright test -g "$GREP" --reporter=line

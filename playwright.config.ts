@@ -1,7 +1,26 @@
 import { defineConfig } from "@playwright/test";
+import { computeShardGrep, extractTestTitles } from "./scripts/shard.ts";
 
 // PORT overrides the default when another server already holds 5195.
 const PORT = Number(process.env.PORT ?? 5195);
+
+function resolveGrep(): RegExp | undefined {
+  const shard = Number(process.env.SHARD);
+  const total = Number(process.env.TOTAL_SHARDS ?? 4);
+  if (
+    Number.isInteger(shard) &&
+    shard >= 1 &&
+    Number.isInteger(total) &&
+    total >= 1
+  ) {
+    const titles = [
+      ...extractTestTitles("tests/client.spec.ts"),
+      ...extractTestTitles("tests/dream-city.spec.ts"),
+    ];
+    return computeShardGrep(titles, shard, total, process.env.PW_GREP);
+  }
+  return process.env.PW_GREP ? new RegExp(process.env.PW_GREP) : undefined;
+}
 
 // Headless WebGL is SwiftShader on the CPU: a frame can take seconds, so
 // timeouts are generous and only two browsers run at once.
@@ -9,7 +28,8 @@ export default defineConfig({
   testDir: "tests",
   testMatch: ["client.spec.ts", "dream-city.spec.ts"],
   // a pull request runs only the tests its changes reach (scripts/select-tests.ts)
-  ...(process.env.PW_GREP ? { grep: new RegExp(process.env.PW_GREP) } : {}),
+  // or distributes tests modulo runner shard in CI
+  ...(resolveGrep() ? { grep: resolveGrep() } : {}),
   // tests are independent pages, so CI's shards can split the one file
   fullyParallel: true,
   workers: 2,
