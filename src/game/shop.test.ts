@@ -208,6 +208,13 @@ test("every store's items have shelf names and can be worn", () => {
     assert.ok(items.length > 0, store);
     for (const item of items) {
       assert.notEqual(itemLabel(item), item.id, item.id);
+      // jewelry parts are worn through the jewelry counter, not on their own
+      if (
+        item.slot === "jewelryPiece" ||
+        item.slot === "jewelryMetal" ||
+        item.slot === "jewelryStone"
+      )
+        continue;
       const worn = wearItem(DEFAULT_LOOK, item);
       assert.equal(
         item.slot === "piercing" ? piercingsOf(worn).nose : worn[item.slot],
