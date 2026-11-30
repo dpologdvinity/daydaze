@@ -3842,6 +3842,13 @@ test("Trivia night: the host's pad opens a hosted round, and only on the night",
     .click();
   const dialog = page.getByRole("dialog", { name: "Trivia Night" });
   await expect(dialog.getByText("Host:")).toBeVisible();
+  // the week's theme, the double final and the team scoreboard
+  await expect(
+    dialog.getByText(/Tonight's theme: .*worth double/),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("region", { name: "Team scoreboard" }),
+  ).toBeVisible();
   await dialog.getByRole("button", { name: "Play" }).click();
   await dialog.locator(".tt-answer").first().click();
   await expect(dialog.locator('.tt-answer[data-state="right"]')).toBeVisible();
