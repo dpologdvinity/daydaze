@@ -9,6 +9,7 @@ import {
 import { validateLook, DEFAULT_LOOK, type Look } from "../../src/game/look.ts";
 import { isPrizeGame, type PrizeGame } from "../../src/game/prizes.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
+import { isJob, type Job, type ShiftResult } from "../../src/game/shifts.ts";
 import {
   isValidDisplayName,
   loadSave,
@@ -193,6 +194,20 @@ export function parseCityEvent(
   const slot = f.get("slot");
   return kind && Number.isSafeInteger(slot) && Number(slot) >= 0
     ? { kind, slot: Number(slot) }
+    : null;
+}
+
+/** A finished shift: its job and counts. Whether a station could have produced
+ * the counts is settleShift's call; this only shapes them. */
+export function parseShift(
+  body: unknown,
+): { job: Job; result: ShiftResult } | null {
+  const f = fields(body);
+  const job = f.get("job");
+  const right = f.get("right");
+  const tips = f.get("tips");
+  return isJob(job) && Number.isSafeInteger(right) && Number.isSafeInteger(tips)
+    ? { job, result: { right: Number(right), tips: Number(tips) } }
     : null;
 }
 
