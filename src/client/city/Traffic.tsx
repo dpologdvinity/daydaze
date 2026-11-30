@@ -8,6 +8,7 @@ import { advance, TICK_HZ } from "../../game/driving/fixedStep.ts";
 import {
   carPose,
   createTraffic,
+  haltCar,
   TRAFFIC_COUNT,
   TRAFFIC_SEED,
   signalAt,
@@ -23,6 +24,7 @@ import {
   createReference,
   reconcileTraffic,
 } from "../../game/city/trafficSync.ts";
+import { parseStreet, streetFresh } from "../../game/city/streetNote.ts";
 import { updateAmbientTraffic } from "../../game/city/trafficMood.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";
 import { foodMotion } from "./foodVendors.ts";
@@ -53,6 +55,15 @@ import { wheelMatrix } from "./wheelPlacement.ts";
 import { pursuer } from "./PlayerPursuit.tsx";
 import { useCrashVisuals } from "./crashVisuals.ts";
 import { streetHits } from "./streetHits.ts";
+import { onlineSession } from "../net/session.ts";
+import { isOffFootAction } from "../../game/peerAction.ts";
+
+/** A car stops for another player's hit only if it is this close (meters) to
+ * her: the cars are the same fleet, but not to the meter. */
+const HALT_RANGE = 12;
+
+/** Remote players the cars brake for: a room seats 60 (server/src/roomCore.ts). */
+const REMOTE_SEATS = 60;
 
 /**
  * Moving traffic and the junction lights. The cars come from the pure
@@ -194,6 +205,14 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
   const here = useRef<[number, number]>([0, 0]);
   const busPosition = useRef<[number, number]>([0, 0]);
   const truckPosition = useRef<[number, number]>([0, 0]);
+  // remote players' ground positions for the cars to brake for: one pooled
+  // pair per room seat, and the list handed to stepTraffic, refilled each
+  // frame without allocating
+  const remotePool = useMemo<[number, number][]>(
+    () => Array.from({ length: REMOTE_SEATS }, () => [0, 0]),
+    [],
+  );
+  const remoteWalkers = useMemo<[number, number][]>(() => [], []);
   // The active roster can grow into slots used by service vehicles last frame.
   const busCollision = useMemo<[number, number][]>(
     () => [
@@ -370,6 +389,24 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     };
   }, [probing, traffic, player, camera]);
 
+  // online, a car that hit another player on foot stops here too: the hit is
+  // theirs to call, the halt is only played (src/game/city/streetSync.ts)
+  useEffect(() => {
+    const session = onlineSession();
+    if (!session) return;
+    return session.on("street", ({ id, data }) => {
+      const note = parseStreet(data);
+      const at = session.remotePlayers.get(id)?.next;
+      const now = wallSeconds();
+      if (!note || note.k !== "car" || !at || !streetFresh(note, now)) return;
+      const car = traffic.cars.find((c) => c.id === note.i && !c.trip);
+      if (!car) return;
+      carPose(car, pose);
+      if (Math.hypot(pose.x - at.x, pose.z - at.z) <= HALT_RANGE)
+        haltCar(car, note.speed, now - note.t);
+    });
+  }, [traffic]);
+
   useEffect(
     () => () => {
       for (const mesh of Object.values(meshes)) {
@@ -405,6 +442,27 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     busPosition.current[1] = busMotion.pose.z;
     truckPosition.current[0] = foodMotion.pose.x;
     truckPosition.current[1] = foodMotion.pose.z;
+    // offline the session is null and the list stays empty. A remote
+    // player's newest known spot is used as is: it is at most one network
+    // tick ahead, so the cars brake a little early, never late
+    remoteWalkers.length = 0;
+    const session = onlineSession();
+    if (session) {
+      for (const remote of session.remotePlayers.values()) {
+        const at = remote.next;
+        // a seated, riding or driving player is not on foot in the road
+        if (
+          !at ||
+          isOffFootAction(at.action) ||
+          remoteWalkers.length >= remotePool.length
+        )
+          continue;
+        const slot = remotePool[remoteWalkers.length];
+        slot[0] = at.x;
+        slot[1] = at.z;
+        remoteWalkers.push(slot);
+      }
+    }
     const wall = wallSeconds();
     // online (the server clock has arrived): once the reference fleet has
     // caught up with shared time, cars out of step that nobody can see go
@@ -452,6 +510,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         inCar,
         true,
         here.current,
+        remoteWalkers,
       );
       // CarHits.tsx knocks her down and lets the driver shout
       if (hit) streetHits.hit ??= hit;

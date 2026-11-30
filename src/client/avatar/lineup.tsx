@@ -67,6 +67,10 @@ const walksInPlace = ["walk", "limbswalk", "trackwalk"].includes(shot);
 const still = new URLSearchParams(location.search).get("still") === "1";
 // Neutral studio lighting for comparing anatomy and materials with references.
 const studio = new URLSearchParams(location.search).get("studio") === "1";
+// The neon pink and cyan rim lights tint a close-up face (the left of the nose
+// bridge read as an irritated patch, #497), so the face shots judge skin in
+// white light.
+const whiteLight = studio || ["face", "eyetile", "lipTile"].includes(shot);
 const bodyParams = cleanBody(
   Object.fromEntries(
     BODY_TRAITS.map((trait) => {
@@ -387,6 +391,19 @@ const JEWEL_SETS: readonly string[] = [
   ]),
 ];
 
+/** `?men=1` puts a jewelry shot's looks on the man's body, in the one dress
+ * that fits it cleanly (#591). */
+const jewelMen = (look: Look): Look =>
+  new URLSearchParams(location.search).get("men") === "1"
+    ? {
+        ...look,
+        body: "masculine",
+        beard: "stubble",
+        lips: "lips-bare-balm",
+        outfit: "sundress",
+      }
+    : look;
+
 /** The lineup's women in open necklines and sandals, each in one set. */
 const JEWEL_LOOKS: Look[] = JEWEL_SETS.map((jewelry, i): Look => ({
   ...(LINEUP[i % LINEUP.length] ?? DEFAULT_LOOK),
@@ -416,6 +433,13 @@ const suited = (look: Look): Look => {
   };
 };
 
+/** A `colors=` entry as a palette hair color; unknown ones throw, so a shot never silently shows another. */
+function hairColorParam(hex: string): Look["hairColor"] {
+  const found = HAIR_COLORS.find((c) => c.id === `#${hex}`);
+  if (!found) throw new Error(`hairs shot: #${hex} is not a HAIR_COLORS entry`);
+  return found.id;
+}
+
 /**
  * `?shot=hairs&styles=a,b,c&colors=1b1014,f1d78f&men=1`: one head-and-shoulders
  * doll per style, wearing the matching color (the last one repeats), for
@@ -428,10 +452,7 @@ function hairsLooks(): Look[] {
   return (q.get("styles") ?? "waves").split(",").map((id, i) => ({
     ...base,
     hairStyle: HAIR_STYLES.find((h) => h.id === id)?.id ?? "waves",
-    hairColor:
-      HAIR_COLORS.find(
-        (c) => c.id === `#${colors[Math.min(i, colors.length - 1)]}`,
-      )?.id ?? base.hairColor,
+    hairColor: hairColorParam(colors[Math.min(i, colors.length - 1)]),
     ...(q.get("men") === "1" ? { beard: "none" as const } : {}),
   }));
 }
@@ -447,6 +468,9 @@ function startersLooks(): Look[] {
   return STARTER_LOOKS.slice(from, from + count).map((s) => s.look);
 }
 
+let hairsCache: Look[] | undefined;
+const hairsOnce = (): Look[] => (hairsCache ??= hairsLooks());
+
 const SHOTS = {
   starters: {
     looks: startersLooks(),
@@ -456,8 +480,11 @@ const SHOTS = {
     fov: 32,
   },
   hairs: {
-    looks: hairsLooks(),
-    x: (i: number) => (i - (hairsLooks().length - 1) / 2) * 0.36,
+    // lazy: an unknown `colors=` throws, which must not break the other shots
+    get looks() {
+      return hairsOnce();
+    },
+    x: (i: number) => (i - (hairsOnce().length - 1) / 2) * 0.36,
     cam: [0, 1.52, 2.4] as const,
     target: [0, 1.4, 0] as const,
     fov: 40,
@@ -661,18 +688,7 @@ const SHOTS = {
   // jewelry: five full sets, then close-ups of the ears, necks, hands and
   // ankles (`?men=1` puts the sets on the men)
   jewelry: {
-    looks: JEWEL_LOOKS.map((look): Look =>
-      new URLSearchParams(location.search).get("men") === "1"
-        ? {
-            ...look,
-            body: "masculine" as const,
-            beard: "stubble" as const,
-            lips: "lips-bare-balm",
-            // the dress that fits the man's body cleanly (#591)
-            outfit: "sundress",
-          }
-        : look,
-    ),
+    looks: JEWEL_LOOKS.map(jewelMen),
     x: (i: number) => (i - 2) * 0.75,
     cam: [0, 1.0, 5.2] as const,
     target: [0, 0.95, 0] as const,
@@ -680,7 +696,7 @@ const SHOTS = {
   },
   "jewel-ears": {
     looks: JEWEL_LOOKS.slice(0, 3).map((l): Look => ({
-      ...l,
+      ...jewelMen(l),
       hairStyle: "buns" as const,
     })),
     x: (i: number) => (i - 1) * 0.42,
@@ -689,14 +705,14 @@ const SHOTS = {
     fov: 30,
   },
   "jewel-necks": {
-    looks: JEWEL_LOOKS.slice(0, 5),
+    looks: JEWEL_LOOKS.slice(0, 5).map(jewelMen),
     x: (i: number) => (i - 2) * 0.5,
     cam: [0, 1.38, 2.3] as const,
     target: [0, 1.3, 0] as const,
     fov: 34,
   },
   "jewel-hands": {
-    looks: JEWEL_LOOKS.slice(0, 2),
+    looks: JEWEL_LOOKS.slice(0, 2).map(jewelMen),
     x: (i: number) => (i - 0.5) * 0.8,
     cam: [0, 0.88, 1.3] as const,
     target: [0, 0.84, 0] as const,
@@ -705,7 +721,7 @@ const SHOTS = {
   // in minis and flip-flops, so nothing covers an ankle
   "jewel-ankles": {
     looks: JEWEL_LOOKS.slice(0, 4).map((look): Look => ({
-      ...look,
+      ...jewelMen(look),
       outfit: "mini" as const,
       shoes: "flip-flops",
     })),
@@ -1052,13 +1068,13 @@ function Lab() {
           <Lightformer intensity={2} position={[0, 3, 4]} scale={[6, 3, 1]} />
           <Lightformer
             intensity={1.2}
-            color={studio ? "#ffffff" : "#ff74d4"}
+            color={whiteLight ? "#ffffff" : "#ff74d4"}
             position={[-4, 1, -2]}
             scale={[3, 3, 1]}
           />
           <Lightformer
             intensity={1}
-            color={studio ? "#ffffff" : "#7bdcff"}
+            color={whiteLight ? "#ffffff" : "#7bdcff"}
             position={[4, 1, -1]}
             scale={[3, 3, 1]}
           />
@@ -1069,7 +1085,7 @@ function Lab() {
       <directionalLight
         position={[-2, 1, -2]}
         intensity={0.5}
-        color={studio ? "#ffffff" : "#ff74d4"}
+        color={whiteLight ? "#ffffff" : "#ff74d4"}
       />
       {looks.map((look, i) => (
         <group

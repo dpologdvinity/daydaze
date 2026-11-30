@@ -110,9 +110,13 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // the closet's wardrobe pickers and the rules behind them
   [/^src\/game\/closet/, "closet-find"],
   [/^src\/game\/wardrobe/, "closet-wardrobe"],
+  // the Green Haze couches the doll sits on (game/greenHaze.ts)
+  [/^src\/game\/greenHaze\.ts$/, "green-haze-couch-sit"],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [/^src\/client\/avatar\//, "plaza"],
+  // the karaoke songbook's genre shelves
+  [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],
   // the game menu's Careers group
   [/^src\/game\/careers/, "careers-menu"],
   // progression rules
@@ -123,6 +127,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/collections/, "collections"],
   // shop rules
   [/^src\/game\/shop/, "shop-panel"],
+  // trivia night's themes, double final, teams and scoreboard
+  [
+    /^src\/(minigames\/trivia|game\/triviaTeams|client\/net\/triviaNight)/,
+    ["trivia-night-round", "trivia-night-final", "trivia-night-scoreboard"],
+  ],
   // prizes
   [/^src\/game\/prizes/, "prize-card"],
   // online friends and account panels
@@ -175,6 +184,16 @@ export function knownShots(source: string): string[] {
     const block = match[1] ?? "";
     for (const item of block.matchAll(/\[\s*"([a-z0-9-]+)"/g)) {
       if (item[1]) shots.add(item[1]);
+    }
+  }
+
+  // A list mapped into a templated name: (["a", "b"] as const).map((x) => ({ name: `pre-${x}` ...
+  const templatePattern =
+    /\(\s*\[([^\]]*)\](?:\s*as\s+const)?\s*\)\.map\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\(\{\s*name:\s*`([a-z0-9-]*)\$\{(\w+)\}([a-z0-9-]*)`/g;
+  for (const m of source.matchAll(templatePattern)) {
+    if (m[2] !== m[4]) continue;
+    for (const item of (m[1] ?? "").matchAll(/"([a-z0-9-]+)"/g)) {
+      shots.add(`${m[3] ?? ""}${item[1] ?? ""}${m[5] ?? ""}`);
     }
   }
 

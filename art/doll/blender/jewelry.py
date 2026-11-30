@@ -284,6 +284,12 @@ def ear_frame(anchors, side, p):
     return Frame.of(p, a["out"], a["up"])
 
 
+def signed_clearance(body, p):
+    """How far `p` is outside the skin (negative inside it)."""
+    loc, normal, _i, _d = body.bvh.find_nearest(Vector(p))
+    return np.dot(np.asarray(p) - np.array(loc), np.array(normal)) if loc is not None else 1.0
+
+
 def hoop(anchors, side, R, r, at=None, face=None, minor=8):
     """A hoop through a piercing (the lobe's by default), hanging below it and
     turned off the jaw: its plane holds the up and out directions, turned
@@ -305,7 +311,7 @@ def hoop(anchors, side, R, r, at=None, face=None, minor=8):
             c, s = math.cos(swing), math.sin(swing)
             local = local @ np.array([[1, 0, 0], [0, c, s], [0, -s, c]]).T
             pts = fr.place(local)
-            worst = min(body.bvh.find_nearest(Vector(p))[3] for p in pts[::3])
+            worst = min(signed_clearance(body, p) for p in pts[::3])
             if best is None or worst > best[0] + 1e-4:
                 best = (worst, pts)
             if worst > 0.004 or R < 0.006:
@@ -748,16 +754,20 @@ def necklace(body, piece):
 
 
 def rope(path, offset, r, strands=3, turn=0.9):
-    """Rope chain: strands wound round a path, `turn` radians per point."""
+    """Rope chain: strands wound round a closed path at about `turn` radians
+    per point, rounded to whole turns so each strand meets its own start."""
     m = Mesh()
-    tang = np.gradient(path, axis=0)
+    n = len(path)
+    step = 2 * math.pi * max(1, round(n * turn / (2 * math.pi))) / n
+    # tangents across the seam too: the path is a loop
+    tang = np.roll(path, -1, 0) - np.roll(path, 1, 0)
     for k in range(strands):
         pts = []
         for i, (p, t) in enumerate(zip(path, tang, strict=True)):
             t = unit(t)
             a = unit(np.cross(t, [0, 0, 1.0]))
             b = np.cross(t, a)
-            ang = 2 * math.pi * k / strands + i * turn
+            ang = 2 * math.pi * k / strands + i * step
             pts.append(p + (a * math.cos(ang) + b * math.sin(ang)) * offset)
         v, f, uv = tube(np.array(pts), r, 5)
         m.add(v, f, "metal", uvs=uv)
@@ -926,11 +936,19 @@ def set_stone(m, frame, top, size, halo=0, oval=1.0, prongs=True):
     fr = Frame(top + frame.m[:, 0] * (size * 0.55), frame.m[:, 2], np.cross(frame.m[:, 0], frame.m[:, 2]), frame.m[:, 0])
     v, f = gem(size / 2, 12)
     m.add(fr.place(v * [oval, 1, 1]), f, "stone", flat=True, pin=top)
+    # the setting: a post from the band up under the stone and a gallery
+    # ring round its waist, which the prongs rise from, so the stone stands
+    # on the band instead of floating over it
+    lift = size * 0.55
+    v, f = cylinder(size * 0.2, lift, 10)
+    m.add(fr.place(v + [0, 0, -lift / 2]), f, "metal", pin=top)
+    v, f = torus(size * 0.42, size * 0.06, 16, 5, sx=oval)
+    m.add(fr.place(v + [0, 0, -size * 0.3]), f, "metal", pin=top)
     if prongs:
         for k in range(4):
             a = math.pi / 4 + k * math.pi / 2
-            v, f = cylinder(0.00035, size * 0.6, 6)
-            m.add(fr.place(v + [size * 0.48 * oval * math.cos(a), size * 0.48 * math.sin(a), -size * 0.1]), f, "metal", pin=top)
+            v, f = cylinder(0.00035, size * 0.75, 6)
+            m.add(fr.place(v + [size * 0.46 * oval * math.cos(a), size * 0.46 * math.sin(a), -size * 0.2]), f, "metal", pin=top)
     for k in range(halo):
         a = 2 * math.pi * k / halo
         v, f = gem(size * 0.11, 6)

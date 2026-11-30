@@ -45,7 +45,9 @@ and exports just the `jewelry-*` files, in about five minutes per `DOLL_SEX`;
 then `ONLY='jewelry-' bash scripts/optimize-doll.sh`. It also saves the shaped
 body, so `blender --background --factory-startup --python
 art/doll/blender/jewelry.py -- /tmp/jewelry` rebuilds the pieces and renders a
-close-up of each in under a minute (`JEWELRY_PIECES=stud,cuban` for just some).
+close-up of each in under a minute (`JEWELRY_PIECES=stud,cuban` for just some;
+add `m` after the folder, `-- /tmp/jewelry m`, for the man's doll after a
+`DOLL_SEX=male` build).
 
 Sources and license: https://static.makehumancommunity.org/assets/assetpacks/skins01.html
 (CC0 1.0). Credits are mirrored in `docs/assets.md` and `src/game/credits.ts`.

@@ -536,7 +536,8 @@ function seatStrip(
     name,
     // low quality and a small window: SwiftShader renders every few seconds, so
     // game time runs at 3% for a frame to span a few hundredths of a second
-    `room=${room}&quality=low&timescale=0.03&cam=${cam}&at=${seat.approach[0]},${seat.approach[1]}&yaw=${yaw}`,
+    // green-haze is 18+: the adult preview flag (src/client/adult.ts) opens it
+    `room=${room}${room === "green-haze" ? "&adult=1" : ""}&quality=low&timescale=0.03&cam=${cam}&at=${seat.approach[0]},${seat.approach[1]}&yaw=${yaw}`,
     async (page) => {
       // the emote panel covers a small window's doll: a wide one clears it
       await page.setViewportSize(
@@ -1043,6 +1044,12 @@ const SHOTS: {
     dist: 3.2,
     height: 1.4,
   }),
+  // a doll sitting down on a Green Haze nook couch (game/greenHaze.ts)
+  // from the north, high enough to see over the front couch's back at the doll
+  seatStrip("green-haze-couch-sit", "green-haze-nook0-back-a", "sit", 1, {
+    dist: 4.5,
+    height: 2.8,
+  }),
   // a pair talking on the sidewalk (game/city/chatGroups.ts), a few turns' worth
   // of frames from the street side, her out of the way across the road
   actionStrip(
@@ -1351,6 +1358,22 @@ const SHOTS: {
       await page.getByLabel("Song").selectOption("careless-love");
     },
   },
+  {
+    // a tango from the songbook's Tango group (src/game/karaokeBook/tango.ts),
+    // picked in the Loft's song select: the frame shows the picked song and its
+    // credit, not the group name (a closed native select can't show its groups)
+    name: "karaoke-songbook-genres",
+    query: "room=karaoke&quality=low&time=23:30",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page.getByLabel("Song").selectOption("la-cumparsita");
+    },
+  },
   // a weekly night on in its venue (`?night=` sets the clock an hour into it):
   // the light takes the night's color and its decor fills the air
   ...(
@@ -1401,6 +1424,8 @@ const SHOTS: {
     name: "trivia-night-round",
     query: "room=skate-diner&night=trivia-night&quality=low&time=23:30",
     act: async (page: Page) => {
+      // the doll loads on demand now: let the scene settle before clicking
+      await avatarReady(page);
       await page
         .getByRole("button", { name: "Play Trivia Night with the host" })
         .click();
@@ -1413,6 +1438,46 @@ const SHOTS: {
       ).toBeVisible();
     },
   },
+  // trivia night: the tenth question's double-points banner, then the scoreboard
+  ...(["final", "scoreboard"] as const).map((stage) => ({
+    name: `trivia-night-${stage}`,
+    query: "room=skate-diner&night=trivia-night&quality=low&time=23:30",
+    act: async (page: Page) => {
+      // the doll loads on demand now: let the scene settle before clicking
+      await avatarReady(page);
+      await page
+        .getByRole("button", { name: "Play Trivia Night with the host" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Trivia Night" });
+      await expect(dialog).toBeVisible({ timeout: 120_000 });
+      // hold the question clock (a 250 ms interval) so the final outlasts the
+      // capture's settle wait; every answer is still ours to click
+      await page.evaluate(() => {
+        const real = window.setInterval.bind(window);
+        // Reflect.set: the DOM's overloaded setInterval type can't be assigned
+        Reflect.set(
+          window,
+          "setInterval",
+          (fn: TimerHandler, ms?: number, ...a: unknown[]) =>
+            ms === 250 ? 0 : real(fn, ms, ...a),
+        );
+      });
+      await dialog.getByRole("button", { name: "Play" }).click();
+      // nine quick picks (the first answer each time), up to the final
+      for (let n = 1; n <= 9; n++) {
+        await dialog.getByText(`Question ${n} of 10`).waitFor();
+        await dialog.locator(".tt-answer").first().click();
+      }
+      await expect(dialog.getByText("Final: double points")).toBeVisible({
+        timeout: 10_000,
+      });
+      if (stage === "final") return;
+      await dialog.locator(".tt-answer").first().click();
+      await expect(
+        dialog.getByText(/points? for your team tonight/),
+      ).toBeVisible({ timeout: 10_000 });
+    },
+  })),
   // the same nights from further back: the whole hall, and the whole course
   ...(
     [
@@ -3489,7 +3554,7 @@ const SHOTS: {
       await page.getByRole("status").waitFor();
     },
   },
-  // the Makeup tab's search and filters (MirrorPanel.tsx): the Pink color
+  // the Makeup tab's search and filters (MirrorPanel.tsx): the Brown color
   // narrows the lipstick and eyeshadow swatches
   {
     name: "closet-makeup-find",
@@ -3510,7 +3575,7 @@ const SHOTS: {
       });
       await find
         .getByRole("radiogroup", { name: "Color", exact: true })
-        .getByRole("radio", { name: "Pink", exact: true })
+        .getByRole("radio", { name: "Brown", exact: true })
         .click();
       await find.scrollIntoViewIfNeeded();
     },
@@ -3744,13 +3809,14 @@ const SHOTS: {
       `styles=${styles}&colors=${HAIR_COLORS}&${BEHIND}`,
     ),
   ]),
-  // Shoulder-length hair's crown in light and dark colors, from the front and
+  // Shoulder-length hair's crown in light and dark colors (palette colors only:
+  // the lineup rejects others, there is no pure white), from the front and
   // from above (#371): the crown must stay covered, never pale
   lineupShot(
     "hair-crown",
-    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,e8c27a,b77a3e,4a2a1c,1b1014,c0c0c8",
+    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,ffb3d9,b77a3e,4a2a1c,1b1014,c0c0c8",
   ),
-  ...["f1d78f", "e8c27a", "c0c0c8", "ffffff"].map((c) =>
+  ...["f1d78f", "ffb3d9", "c0c0c8"].map((c) =>
     lineupShot(
       `hair-crown-close-${c}`,
       `styles=mid-straight&colors=${c}&cam=0,1.95,0.9&target=0,1.62,0`,
@@ -3805,6 +3871,8 @@ const SHOTS: {
   lineupShot("jewelry-sets", "", "jewelry"),
   lineupShot("jewelry-sets-men", "men=1", "jewelry"),
   lineupShot("jewelry-ears", "", "jewel-ears"),
+  lineupShot("jewelry-ears-men", "men=1", "jewel-ears"),
+  lineupShot("jewelry-necks-men", "men=1", "jewel-necks"),
   lineupShot("jewelry-necks", "", "jewel-necks"),
   lineupShot("jewelry-hands", "", "jewel-hands"),
   lineupShot("jewelry-ankles", "", "jewel-ankles"),
@@ -3813,6 +3881,7 @@ const SHOTS: {
   lineupShot("doll-face-deep", "skin=18", "face"),
   lineupShot("doll-face-men", "men=1", "face"),
   lineupShot("doll-eyes", "", "eyetile"),
+  lineupShot("doll-eyes-deep", "skin=18", "eyetile"),
   // the lashes' curl from three-quarters, where a flat card shows
   lineupShot("doll-face-3q", "cam=0.85,1.6,0.3", "face"),
   lineupShot("doll-lips", "", "lips"),

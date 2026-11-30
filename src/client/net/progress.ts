@@ -3,8 +3,11 @@
 // never loses the result; a reply then replaces the local XP and title with
 // the server's. Guests never call (their progress stays on the device).
 import type { CityEvent } from "../../game/city/cityEvents.ts";
+import { mayEnter } from "../../game/age.ts";
+import { schedule } from "../../game/events.ts";
 import type { PrizeGame } from "../../game/prizes.ts";
 import type { RoomId } from "../../game/rooms.ts";
+import type { Job, ShiftResult } from "../../game/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import {
@@ -150,6 +153,58 @@ export async function reportCityEvent(
     session.progress.joinCityEvent(event.kind, event.slot),
   );
   if (current() === id && result.ok) adoptNow(result.value);
+}
+
+/** Club nights already reported ("<account>:<room>:<night>:<end>"), so the
+ * 30-second check-in sends each night once. A report that fails for a
+ * transient reason is forgotten and goes out again on the next check. */
+const nightsReported = new Set<string>();
+
+/** Being at a club while one of its nights is on: the server checks the
+ * night is on and pays its Fame XP once per night. Paid locally first; a
+ * check-in that can't be sent is retried until the night is over. */
+export async function reportEventNights(
+  room: RoomId,
+  now: number,
+  adopt: Adopt,
+): Promise<void> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id || !mayEnter(room, false)) return;
+  const keys = schedule(now)
+    .filter((night) => night.on && night.clubs.includes(room))
+    .map((night) => `${id}:${room}:${night.id}:${now + night.leftMs}`);
+  const fresh = keys.filter((key) => !nightsReported.has(key));
+  if (fresh.length === 0) return;
+  for (const key of fresh) nightsReported.add(key);
+  const adoptNow = inOrder(adopt);
+  const result = await forAccount(id, () =>
+    session.progress.joinEventNight(room),
+  );
+  // forget the keys first: an account switch mid-request fails as transient
+  if (!result.ok && isTransient(result))
+    for (const key of fresh) nightsReported.delete(key);
+  if (current() === id && result.ok) adoptNow(result.value);
+}
+
+/** A finished shift: the server judges the result, pays the Hustle XP (half
+ * past the day's third shift) and spaces shifts apart. Paid locally first; a
+ * shift that can't be sent is lost and the next save sync drops its XP. Not
+ * retried: a second send of the same shift would be refused as too soon, or
+ * pay a shift that wasn't worked. */
+export async function reportShift(
+  job: Job,
+  result: ShiftResult,
+  adopt: Adopt,
+): Promise<void> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id) return;
+  const adoptNow = inOrder(adopt);
+  const reply = await forAccount(id, () =>
+    session.progress.finishShift(job, result.right, result.tips),
+  );
+  if (current() === id && reply.ok) adoptNow(reply.value);
 }
 
 /** Counts title picks, so a retry of one that a newer pick replaced is

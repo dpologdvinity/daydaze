@@ -4,6 +4,7 @@
 
 import type { PayGrade } from "../../game/wallet.ts";
 import { QUESTIONS } from "./questions.ts";
+import type { ThemeId } from "./themes.ts";
 
 export const ROUND = 10;
 /** Seconds to answer each question. */
@@ -36,8 +37,10 @@ function shuffled<T>(items: readonly T[], seed: number): T[] {
   return out;
 }
 
-export function newGame(seed: number): Game {
-  const cards = shuffled(QUESTIONS, seed)
+/** A round of one theme (trivia night's), or of the whole bank. */
+export function newGame(seed: number, theme?: ThemeId): Game {
+  const bank = theme ? QUESTIONS.filter((q) => q.theme === theme) : QUESTIONS;
+  const cards = shuffled(bank, seed)
     .slice(0, ROUND)
     .map((question, k): Card => {
       const order = shuffled([0, 1, 2, 3], seed * 31 + k);
@@ -69,4 +72,16 @@ export function correct(g: Game): number {
 
 export function grade(right: number): PayGrade {
   return right >= 9 ? "S" : right >= 7 ? "A" : right >= 5 ? "B" : "C";
+}
+
+/** Whether question number `i` (0-based) is the final, worth double on trivia night. */
+export const isFinal = (i: number): boolean => i === ROUND - 1;
+
+/** The night's points: one a right answer, two for the final. The cabinet's
+ * payout stays on `correct`; the night's scoreboard counts these. */
+export function points(g: Game): number {
+  return g.picks.reduce(
+    (sum, p, i) => sum + (p === g.cards[i]?.right ? (isFinal(i) ? 2 : 1) : 0),
+    0,
+  );
 }

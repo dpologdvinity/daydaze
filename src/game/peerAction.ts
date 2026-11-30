@@ -150,6 +150,25 @@ function describe(
   return mood === "dance" && full.length <= limit ? full : mood;
 }
 
+/** Whether an action carries a seat (`sit@38`), without decoding it: safe to
+ * call every frame, as it allocates nothing. */
+export function isSeatedAction(action: string): boolean {
+  return action.includes("@");
+}
+
+/** Whether an action keeps a player out of the road: seated, riding in
+ * someone's car (`ride`, maybe tagged `~2` or `^a`) or driving (`c:...`).
+ * Allocates nothing, so traffic can ask every frame. */
+export function isOffFootAction(action: string): boolean {
+  return (
+    isSeatedAction(action) ||
+    action.startsWith("c:") ||
+    action === "ride" ||
+    action.startsWith("ride~") ||
+    action.startsWith("ride^")
+  );
+}
+
 /** A received action: an unknown mood is idle, an unknown move no move. */
 export function decodeAction(action: string): Doing {
   // tags peel off the end: the substance letter, then the buzz tier

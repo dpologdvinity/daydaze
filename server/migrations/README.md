@@ -4,12 +4,14 @@ D1 (SQLite) schema migrations for the Worker, applied in filename order by Wrang
 
 ## Files
 
-| File                     | What it does                                                                                                                             |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `0001_init.sql`          | Accounts (`users`), cookie `sessions`, cloud `saves`, `blocks`, `reports` and `bans` (a ban matches a player id, an IP address, or both) |
-| `0002_friends.sql`       | `friend_requests`; two players are friends when each has asked the other                                                                 |
-| `0003_progress.sql`      | Server-owned `progress` per account, plus the `weekly_scores` and `weekly_xp` tables behind the weekly boards                            |
-| `0004_progress_city.sql` | `progress.city`: the last heist and chase slot each account joined, so a city event pays once                                            |
+| File                                  | What it does                                                                                                                             |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `0001_init.sql`                       | Accounts (`users`), cookie `sessions`, cloud `saves`, `blocks`, `reports` and `bans` (a ban matches a player id, an IP address, or both) |
+| `0002_friends.sql`                    | `friend_requests`; two players are friends when each has asked the other                                                                 |
+| `0003_progress.sql`                   | Server-owned `progress` per account, plus the `weekly_scores` and `weekly_xp` tables behind the weekly boards                            |
+| `0004_progress_city.sql`              | `progress.city`: the last heist and chase slot each account joined, so a city event pays once                                            |
+| `0005_progress_events_challenges.sql` | `progress.events` and `progress.challenges`: the last club night attended and the daily challenges reached, so each pays its XP once     |
+| `0006_progress_shifts.sql`            | `progress.shifts` and `progress.shift_at`: the shifts worked (full or half pay) and when the last was paid, so the server pays shift XP  |
 
 ## Notes
 

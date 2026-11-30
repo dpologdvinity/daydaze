@@ -144,6 +144,19 @@ export function cleanCityClaims(value: unknown): Progression["city"] {
   return claims;
 }
 
+/** The club-night claims a value holds: the end (ms) of the last night of
+ * each known id that was attended. */
+export function cleanEventClaims(value: unknown): Progression["events"] {
+  const events = fields(value);
+  const claims: Progression["events"] = {};
+  for (const night of CLUB_NIGHTS) {
+    const end = events.get(night.id);
+    if (typeof end === "number" && Number.isSafeInteger(end) && end > 0)
+      claims[night.id] = end;
+  }
+  return claims;
+}
+
 export function cleanProgression(value: unknown): Progression {
   const data = fields(value);
   const p = freshProgression();
@@ -155,12 +168,7 @@ export function cleanProgression(value: unknown): Progression {
       p.xp[ladder] = Math.min(MAX_XP, n);
   }
   const title = data.get("title");
-  const events = fields(data.get("events"));
-  for (const night of CLUB_NIGHTS) {
-    const end = events.get(night.id);
-    if (typeof end === "number" && Number.isSafeInteger(end) && end > 0)
-      p.events[night.id] = end;
-  }
+  p.events = cleanEventClaims(data.get("events"));
   p.city = cleanCityClaims(data.get("city"));
   return typeof title === "string" ? selectTitle(p, title) : p;
 }

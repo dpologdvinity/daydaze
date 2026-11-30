@@ -62,6 +62,13 @@ test("every genre in the songbook has songs", () => {
     );
 });
 
+test("blues and tango each have a real repertoire", () => {
+  const count = (genre: string) =>
+    SONGS.filter((s) => s.genre === genre).length;
+  assert.ok(count("blues") >= 5, `${count("blues")} blues songs`);
+  assert.ok(count("tango") >= 2, `${count("tango")} tangos`);
+});
+
 test("a song sings on the band's beat, at the multiple nearest its own tempo", () => {
   assert.equal(beatScale(108, 124), 1);
   assert.equal(beatScale(52, 124), 2);

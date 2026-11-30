@@ -13,6 +13,7 @@ import {
   cabToward,
   carPose,
   createTraffic,
+  haltCar,
   signalAt,
   stepTraffic,
   syncClock,
@@ -231,6 +232,36 @@ test("a hard stop for someone in the road counts as an alarm (screech and horn)"
   assert.equal(t.alarms, before + 1);
 });
 
+test("a driver brakes for a remote player on foot, and never hits her", () => {
+  const { t, car, person } = cruising(40);
+  for (let i = 0; i < 10 / DT; i++)
+    assert.equal(
+      stepTraffic(t, DT, null, null, null, false, false, null, [person]),
+      null,
+    );
+  assert.equal(car.speed, 0);
+  carPose(car, pose);
+  const gap = Math.hypot(person[0] - pose.x, person[1] - pose.z);
+  assert.ok(gap > VEHICLE_LENGTH.car / 2 + 0.5, `stopped ${gap.toFixed(1)} m`);
+});
+
+test("a remote player in the road is no hit even when the car cannot stop", () => {
+  const { t, person } = cruising(5);
+  for (let i = 0; i < 3 / DT; i++)
+    assert.equal(
+      stepTraffic(t, DT, null, null, null, false, false, null, [person]),
+      null,
+    );
+});
+
+test("a remote player behind the car changes nothing", () => {
+  const { t, car, person } = cruising(-30);
+  const limit = car.speed;
+  for (let i = 0; i < 2 / DT; i++)
+    stepTraffic(t, DT, null, null, null, false, false, null, [person]);
+  assert.ok(car.speed >= limit - 0.2, `slowed to ${car.speed.toFixed(1)} m/s`);
+});
+
 test("traffic yields to the player's own car as before, and never knocks it down", () => {
   const { t, car, person } = cruising(40);
   for (let i = 0; i < 10 / DT; i++)
@@ -348,4 +379,23 @@ test("the cab waits at a red light like any car", () => {
     if (cab.speed === 0 && !cab.trip?.arrived) waited = true;
   }
   assert.ok(waited, "never stopped for a light on a long cross-town trip");
+});
+
+test("haltCar stops a car as the one that hit someone, less the time since", () => {
+  const t = createTraffic(4, 1);
+  const car = t.cars[0];
+  car.speed = 10;
+  assert.ok(haltCar(car, 10, 1));
+  assert.ok(car.halt > 0 && car.halt < 4);
+  assert.ok(car.speed < 10);
+  const old = t.cars[1];
+  old.speed = 10;
+  assert.equal(haltCar(old, 10, 30), false);
+  assert.equal(old.halt, 0);
+  assert.equal(old.speed, 10);
+  // a car already slower than the hit leaves it is not sped up
+  const slow = t.cars[2];
+  slow.speed = 0.1;
+  haltCar(slow, 10, 0);
+  assert.equal(slow.speed, 0.1);
 });

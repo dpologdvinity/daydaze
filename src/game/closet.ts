@@ -42,6 +42,8 @@ export const COLOR_FAMILIES = [
   "neutral",
   "red",
   "pink",
+  "orange",
+  "brown",
   "purple",
   "blue",
   "green",
@@ -265,21 +267,33 @@ export function colorFamilyOf(hex: string): ColorFamily {
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;
   const d = max - min;
-  if (l < 0.16) return "black";
+  let h = 0;
+  if (d > 0) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+  }
+  // very dark but vividly warm (#4c2600) is a deep brown, not black
+  const deepBrown = l >= 0.1 && d >= 0.25 && h >= 5 && h < 35;
+  if (l < 0.16 && !deepBrown) return "black";
   if (l > 0.88 && d < 0.12) return "white";
   if (d < 0.14) return l > 0.62 ? "silver" : "neutral";
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
   if (s < 0.2) return "neutral";
-  let h: number;
-  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-  else if (max === g) h = ((b - r) / d + 2) * 60;
-  else h = ((r - g) / d + 4) * 60;
+  // warm hues: dark (any saturation) or muted ones are brown (browns, nudes,
+  // terracotta), vivid light ones are orange (peach, coral, tangerine); the
+  // rest of the warm band falls through to red, pink and gold below
+  if (h >= 5 && h < 35) {
+    if (l < 0.3 || (s < 0.7 && l < 0.7)) return "brown";
+    if (s >= 0.7 && l <= 0.75 && (l > 0.55 || h >= 20)) return "orange";
+  }
   if (h < 20 || h >= 340) return l > 0.65 ? "pink" : "red";
   if (h < 55) return "gold";
   if (h < 165) return "green";
   if (h < 255) return "blue";
   if (h < 305) return "purple";
-  return "pink";
+  // near-black plums read as purple, not pink
+  return h < 340 && l < 0.3 ? "purple" : "pink";
 }
 
 function itemStyles(category: ClosetCategory, id: string): readonly Style[] {

@@ -5,10 +5,10 @@
 // slot's metal and stone and merged with every other piece's into one mesh
 // per bucket (jewelryParts.ts), so a whole set costs at most four draw calls.
 // Jewelry is a pixel or two past the LOD distance, so far dolls hide it.
-import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { use, useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
 import type { Jewelry } from "../../../game/jewelry.ts";
 import { isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { useGraphics, useQuality } from "../../world/quality.ts";
@@ -19,6 +19,43 @@ import {
   type WornFile,
 } from "./jewelryParts.ts";
 import { mergeGarments, type Piece } from "./mergeGarments.ts";
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
+// each model is parsed once however many sets it's worn in, and each set of
+// files resolves once, so a re-render never starts a new load
+const models = new Map<string, Promise<THREE.Object3D>>();
+const sets = new Map<string, Promise<THREE.Object3D[]>>();
+
+/** One model's scene; a file that fails to load shows nothing, and is tried
+ * again the next time a set wants it. */
+function loadModel(url: string): Promise<THREE.Object3D> {
+  let model = models.get(url);
+  if (!model) {
+    model = loader.loadAsync(url).then(
+      (gltf) => gltf.scene,
+      (err: unknown) => {
+        console.warn("jewelry model failed to load", url, err);
+        models.delete(url);
+        for (const key of sets.keys())
+          if (key.split("|").includes(url)) sets.delete(key);
+        return new THREE.Group();
+      },
+    );
+    models.set(url, model);
+  }
+  return model;
+}
+
+/** Every model of a set, in order. */
+function loadSet(urls: readonly string[]): Promise<THREE.Object3D[]> {
+  const key = urls.join("|");
+  let set = sets.get(key);
+  if (!set) {
+    set = Promise.all(urls.map(loadModel));
+    sets.set(key, set);
+  }
+  return set;
+}
 
 /** Each bucket's surface; `rich` (above the low tier) gives stones and
  * pearls a clear coat that catches highlights. */
@@ -160,18 +197,12 @@ export function WornJewelry({
   onMeshes: (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
   const files = useMemo(() => jewelryFiles(jewelry, suffix), [jewelry, suffix]);
-  const gltfs = useGLTF(files.map((f) => f.url));
+  const scenes = use(loadSet(files.map((f) => f.url)));
   const rich = useQuality() !== "low";
   const { shadows } = useGraphics();
   const group = useMemo(
-    () =>
-      buildJewelry(
-        files,
-        gltfs.map((g) => g.scene),
-        bones,
-        rich,
-      ),
-    [files, gltfs, bones, rich],
+    () => buildJewelry(files, scenes, bones, rich),
+    [files, scenes, bones, rich],
   );
   useEffect(() => {
     group.traverse((o) => {
@@ -188,6 +219,9 @@ export function WornJewelry({
       onMeshes(null, 0);
       for (const mesh of meshes) {
         if (mesh.userData.ownGeometry === true) mesh.geometry.dispose();
+        // each part's skeleton is its own (on the doll's bones): its bone
+        // texture goes with it
+        if (isSkinnedMesh(mesh)) mesh.skeleton.dispose();
         if (!Array.isArray(mesh.material)) mesh.material.dispose();
       }
     };

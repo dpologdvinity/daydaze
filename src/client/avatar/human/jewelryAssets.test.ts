@@ -13,7 +13,12 @@ import { jewelryUrl, partTint } from "./jewelryParts.ts";
 import { mergeGarments, type Piece } from "./mergeGarments.ts";
 
 /** A GLB's JSON chunk, as far as this test reads it. */
-type Doc = { materials?: { name?: string }[]; skins?: unknown[] };
+type Doc = {
+  materials?: { name?: string }[];
+  skins?: unknown[];
+  nodes?: { mesh?: number; skin?: number }[];
+  meshes?: { primitives: { material?: number }[] }[];
+};
 
 const isDoc = (v: unknown): v is Doc => typeof v === "object" && v !== null;
 
@@ -36,12 +41,23 @@ test("every piece has a skinned model per side for both dolls, all parts colorab
         const path = new URL(`../../../../public${url}`, import.meta.url);
         assert.ok(existsSync(path), `missing ${url}`);
         const doc = readDoc(path);
-        assert.ok(doc.skins?.length, `${url} is not skinned`);
-        for (const m of doc.materials ?? [])
-          assert.ok(
-            partTint(m.name ?? "", "gold", "diamond"),
-            `${url}: part "${m.name ?? ""}" has no role`,
-          );
+        // a node must draw a mesh with a skin, and every part of every
+        // drawn mesh must name a role the client colors
+        const drawn = (doc.nodes ?? []).filter(
+          (n) => n.mesh !== undefined && n.skin !== undefined,
+        );
+        assert.ok(drawn.length, `${url} has no skinned mesh`);
+        for (const node of drawn) {
+          const mesh = doc.meshes?.[node.mesh ?? -1];
+          assert.ok(mesh?.primitives.length, `${url}: empty mesh`);
+          for (const prim of mesh.primitives) {
+            const name = doc.materials?.[prim.material ?? -1]?.name ?? "";
+            assert.ok(
+              partTint(name, "gold", "diamond"),
+              `${url}: part "${name}" has no role`,
+            );
+          }
+        }
       }
 });
 
@@ -70,8 +86,10 @@ test("a full set's parts re-bind to one skeleton and merge per bucket", async ()
     scene.traverse((o) => {
       if (isBone(o) && !bones.has(o.name)) bones.set(o.name, o);
     });
+    let parts = 0;
     scene.traverse((o) => {
       if (!isSkinnedMesh(o) || Array.isArray(o.material)) return;
+      parts++;
       const tint = partTint(o.material.name, "gold", "diamond");
       assert.ok(tint, `${name}: ${o.material.name}`);
       const mesh = o.clone();
@@ -87,6 +105,7 @@ test("a full set's parts re-bind to one skeleton and merge per bucket", async ()
       list.push({ mesh, color: tint.color });
       byBucket.set(tint.bucket, list);
     });
+    assert.ok(parts > 0, `${name} gave the merge nothing`);
   }
   let merged = 0;
   for (const [bucket, pieces] of byBucket) {

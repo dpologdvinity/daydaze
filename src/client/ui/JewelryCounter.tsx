@@ -13,6 +13,7 @@ import {
   jewelryOf,
   METALS,
   piecesFor,
+  refinish,
   slotsFor,
   STONES,
   wearIn,
@@ -72,6 +73,12 @@ export function JewelryCounter({
     setLook({
       ...look,
       jewelry: encodeJewelry(wearIn(jewelry, slots, next)),
+    });
+  // a new metal or stone keeps each side's own piece
+  const finish = (change: { metal?: string; stone?: string }) =>
+    setLook({
+      ...look,
+      jewelry: encodeJewelry(refinish(jewelry, slots, change)),
     });
   // buys a part that isn't owned yet; false when the purchase fails
   const pay = (part: Part, id: string): boolean => {
@@ -147,7 +154,7 @@ export function JewelryCounter({
                   type="button"
                   aria-pressed={worn.metal === m.id}
                   onClick={() => {
-                    if (pay("metal", m.id)) wear({ ...worn, metal: m.id });
+                    if (pay("metal", m.id)) finish({ metal: m.id });
                   }}
                 >
                   <span>{m.label}</span>
@@ -164,7 +171,7 @@ export function JewelryCounter({
                     type="button"
                     aria-pressed={worn.stone === s.id}
                     onClick={() => {
-                      if (pay("stone", s.id)) wear({ ...worn, stone: s.id });
+                      if (pay("stone", s.id)) finish({ stone: s.id });
                     }}
                   >
                     <span>{s.label}</span>

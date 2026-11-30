@@ -5,29 +5,50 @@
 // progressStore.ts.
 
 import { mayEnter } from "../../src/game/age.ts";
-import { dayOf } from "../../src/game/challenges.ts";
+import {
+  cleanChallenges,
+  completeChallenge,
+  dayOf,
+  type ChallengeSave,
+} from "../../src/game/challenges.ts";
+import { schedule, type ClubNight } from "../../src/game/events.ts";
+import {
+  cleanShifts,
+  NO_SHIFTS,
+  settleShift,
+  type Job,
+  type ShiftResult,
+  type ShiftsSave,
+} from "../../src/game/shifts.ts";
 import { visit } from "../../src/game/collections.ts";
 import {
+  beats,
   cleanBests,
+  isPrizeGame,
   PRIZE_TABLES,
   prizeFor,
   type Bests,
   type PrizeGame,
 } from "../../src/game/prizes.ts";
 import {
+  CITY_EVENT_KINDS,
   CITY_EVENT_XP,
   type CityEventKind,
 } from "../../src/game/city/cityEventKinds.ts";
 import { cityEventAt } from "../../src/game/city/cityEvents.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
 import {
+  CHALLENGE_XP,
+  EVENT_NIGHT_XP,
   GAME_LADDERS,
   prizeXp,
 } from "../../src/game/progression/activities.ts";
 import {
   addXp,
   cleanCityClaims,
+  cleanEventClaims,
   cleanProgression,
+  LADDERS,
   selectTitle,
   type Ladder,
   type Progression,
@@ -45,9 +66,16 @@ export const VISIT_XP = 30;
 /**
  * Seconds after a city event ends that a join still counts: the request
  * crosses the network and may be retried, so the server's clock can be past
- * the end by the time it lands.
+ * the end by the time it lands. Club-night check-ins get the same allowance.
  */
 export const CITY_JOIN_GRACE = 30;
+/**
+ * Least time (ms) between two shifts the server will pay. A shift is eight
+ * tickets, each a cup built by hand, so none honestly ends sooner than this
+ * after the last (with room for network jitter). It also keeps a replayed
+ * request, or a script, from paying a shift a second.
+ */
+export const SHIFT_GAP_MS = 10_000;
 const DAY_MS = 86_400_000;
 /** A score past this many times the S bar is a forgery, not a good run. */
 const PLAUSIBLE_FACTOR = 10;
@@ -60,6 +88,14 @@ export type ProgressState = {
   visited: RoomId[];
   /** The last city event of each kind joined (its slot), one claim per kind. */
   city: Progression["city"];
+  /** The end (ms) of the last club night attended, per night id. */
+  events: Progression["events"];
+  /** Today's daily challenges already reached (challenges.ts). */
+  challenges: ChallengeSave;
+  /** Shifts worked (shifts.ts): today's count sets full or half pay. */
+  shifts: ShiftsSave;
+  /** When (ms, server clock) the last shift was paid; see SHIFT_GAP_MS. */
+  shiftAt: number;
   /** All-time bests, which decide the personal-best bonus. */
   bests: Bests;
   /** The UTC day (challenges.ts `dayOf`) that `dayXp` counts. */
@@ -74,6 +110,10 @@ export function freshState(): ProgressState {
     title: null,
     visited: [],
     city: {},
+    events: {},
+    challenges: { day: 0, done: [] },
+    shifts: NO_SHIFTS,
+    shiftAt: 0,
     bests: {},
     day: 0,
     dayXp: 0,
@@ -130,6 +170,26 @@ function withXp(
   return { state: { ...state, xp: next }, xp: next[ladder] - before };
 }
 
+/**
+ * Pays `owed` XP on a ladder under the day's cap and counts it against the
+ * cap. `now` was read before the state was loaded, so the day never steps
+ * backward.
+ */
+function payCapped(
+  state: ProgressState,
+  ladder: Ladder,
+  owed: number,
+  now: number,
+): { state: ProgressState; xp: number } {
+  const day = Math.max(dayOf(now), state.day);
+  const paidToday = state.day === day ? state.dayXp : 0;
+  const paid = withXp(state, ladder, Math.min(owed, DAILY_XP_CAP - paidToday));
+  return {
+    state: { ...paid.state, day, dayXp: paidToday + paid.xp },
+    xp: paid.xp,
+  };
+}
+
 /** Grades a score and pays it, or null when the score is implausible. */
 export function applyScore(
   state: ProgressState,
@@ -139,18 +199,22 @@ export function applyScore(
 ): ScoreResult | null {
   if (!isPlausibleScore(game, score)) return null;
   const prize = prizeFor(game, score, state.bests[game]);
-  // `now` was read before the state was loaded; never step the day backward
   const day = Math.max(dayOf(now), state.day);
-  const paidToday = state.day === day ? state.dayXp : 0;
-  const owed = prizeXp(prize.grade, prize.best);
+  // the daily challenge's bonus is on top of the prize, once per game a day
+  // a save seeded after midnight can hold tomorrow's challenges: keep them
+  const daily =
+    state.challenges.day > day
+      ? { save: state.challenges, coins: 0 }
+      : completeChallenge(state.challenges, day, game, score);
+  const owed =
+    prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? CHALLENGE_XP : 0);
   const ladder = GAME_LADDERS[game];
-  const paid = withXp(state, ladder, Math.min(owed, DAILY_XP_CAP - paidToday));
+  const paid = payCapped(state, ladder, owed, now);
   return {
     state: {
       ...paid.state,
       bests: prize.best ? { ...state.bests, [game]: score } : state.bests,
-      day,
-      dayXp: paidToday + paid.xp,
+      challenges: daily.save,
     },
     grade: prize.grade,
     ladder,
@@ -200,6 +264,71 @@ export function applyCityEvent(
   return { ...paid, ladder: "street" };
 }
 
+/**
+ * Being at a club on one of its nights pays Fame XP once per night, whenever
+ * in the night the player first checks in. The claim is the night's end on
+ * the server's clock, so a replay, or a lower time, pays nothing. Rooms 18+
+ * pay nothing. shortcut: the server only knows the room the client names,
+ * not where the player stands, so a script can claim any club that has a
+ * night on; the claim limit is one per night.
+ */
+export function applyEventNight(
+  state: ProgressState,
+  room: RoomId,
+  now: number,
+): { state: ProgressState; ladder: Ladder; xp: number } {
+  let next = state;
+  let xp = 0;
+  if (mayEnter(room, false)) {
+    // a night that ended a moment ago still counts (see CITY_JOIN_GRACE)
+    const ends = new Map<ClubNight["id"], number>();
+    for (const at of [now - CITY_JOIN_GRACE * 1000, now])
+      for (const night of schedule(at))
+        if (night.on && night.clubs.includes(room))
+          ends.set(night.id, at + night.leftMs);
+    for (const [id, end] of ends) {
+      if ((next.events[id] ?? 0) >= end) continue;
+      const paid = withXp(
+        { ...next, events: { ...next.events, [id]: end } },
+        "fame",
+        EVENT_NIGHT_XP,
+      );
+      next = paid.state;
+      xp += paid.xp;
+    }
+  }
+  return { state: next, ladder: "fame", xp };
+}
+
+/**
+ * A finished order-station shift pays its Hustle XP (full for the day's
+ * first FULL_PAY_SHIFTS, half after) under the daily cap, and counts toward
+ * rank. A result no station can produce is refused (null). A shift arriving
+ * within SHIFT_GAP_MS of the last paid one pays nothing and changes nothing.
+ * shortcut: `right` is the client's word (a script can claim a clean shift),
+ * so the gap and the daily cap are the only brakes; the real fix is the
+ * server replaying the tickets.
+ */
+export function applyShift(
+  state: ProgressState,
+  job: Job,
+  result: ShiftResult,
+  now: number,
+): { state: ProgressState; ladder: Ladder; xp: number } | null {
+  const day = Math.max(dayOf(now), state.day);
+  const settled = settleShift(state.shifts, job, result, day);
+  if (settled.shifts === state.shifts) return null;
+  if (now - state.shiftAt < SHIFT_GAP_MS)
+    return { state, ladder: "hustle", xp: 0 };
+  const paid = payCapped(
+    { ...state, shifts: settled.shifts, shiftAt: now },
+    "hustle",
+    settled.xp,
+    now,
+  );
+  return { ...paid, ladder: "hustle" };
+}
+
 /** The state with a new title, or null when that title isn't earned. */
 export function applyTitle(
   state: ProgressState,
@@ -216,19 +345,14 @@ export function applyTitle(
 }
 
 /**
- * The client-facing Progression: the server's XP, title and city-event
- * claims, with the client-owned club-night claims (which pay local XP only)
- * passed through.
+ * The client-facing Progression: the server's XP, title and claims.
  */
-export function progressionOf(
-  state: ProgressState,
-  claims: Pick<Progression, "events">,
-): Progression {
+export function progressionOf(state: ProgressState): Progression {
   return {
     version: 1,
     xp: { ...state.xp },
     title: state.title,
-    events: claims.events,
+    events: { ...state.events },
     city: { ...state.city },
   };
 }
@@ -246,8 +370,69 @@ export function seedState(save: SaveV1 | null): ProgressState {
     title: save.progression.title,
     visited: [...save.visited],
     city: { ...save.progression.city },
+    events: { ...save.progression.events },
+    challenges: { ...save.challenges, done: [...save.challenges.done] },
+    shifts: { ...save.shifts, worked: { ...save.shifts.worked } },
     bests: { ...save.bests },
   };
+}
+
+/**
+ * Most XP one ladder takes from a guest's save at signup. A guest's XP is the
+ * client's own word, so this bounds what a forged save can start an account
+ * with; real guest play rarely gets near it.
+ */
+export const IMPORT_XP_CAP = 10_000;
+
+/**
+ * The account's state with a guest's local progress folded in, at signup:
+ * the larger of each ladder's XP (capped, never summed, so a place already
+ * paid for isn't paid twice and a newer server total is never lowered), the
+ * union of visited places, the later city-event claim per kind, the better of each best, and the guest's title if
+ * the account has none and the merged XP earns it. Days and the daily cap are
+ * untouched, and the weekly boards never see an import. Returns `state`
+ * itself when nothing changes.
+ */
+export function importGuestProgress(
+  state: ProgressState,
+  save: SaveV1,
+): ProgressState {
+  const xp = { ...state.xp };
+  for (const ladder of LADDERS)
+    xp[ladder] = Math.max(
+      xp[ladder],
+      Math.min(IMPORT_XP_CAP, save.progression.xp[ladder]),
+    );
+  const visited = [...state.visited];
+  for (const room of save.visited)
+    if (mayEnter(room, false) && !visited.includes(room)) visited.push(room);
+  const bests: Bests = { ...state.bests };
+  for (const [game, score] of Object.entries(cleanBests(save.bests)))
+    if (
+      isPrizeGame(game) &&
+      isPlausibleScore(game, score) &&
+      beats(game, score, bests[game])
+    )
+      bests[game] = score;
+  // keep the later claim per kind, so a live event joined as a guest isn't
+  // paid again once the account is signed in
+  const city = { ...state.city };
+  for (const kind of CITY_EVENT_KINDS) {
+    const claimed = save.progression.city[kind];
+    if (claimed !== undefined && claimed > (city[kind] ?? -1))
+      city[kind] = claimed;
+  }
+  const merged: ProgressState = { ...state, xp, visited, bests, city };
+  const titled =
+    merged.title === null ? applyTitle(merged, save.progression.title) : null;
+  const next = titled ?? merged;
+  const same =
+    next.title === state.title &&
+    next.visited.length === state.visited.length &&
+    JSON.stringify(next.city) === JSON.stringify(state.city) &&
+    JSON.stringify(next.xp) === JSON.stringify(state.xp) &&
+    JSON.stringify(next.bests) === JSON.stringify(state.bests);
+  return same ? state : next;
 }
 
 function wholeNumber(value: unknown): value is number {
@@ -278,6 +463,7 @@ export function parseProgressRow(
   const day = f.get("day");
   const dayXp = f.get("day_xp");
   const rev = f.get("rev");
+  const shiftAt = f.get("shift_at");
   const title = f.get("title");
   if (
     !wholeNumber(street) ||
@@ -285,6 +471,7 @@ export function parseProgressRow(
     !wholeNumber(hustle) ||
     !wholeNumber(day) ||
     !wholeNumber(dayXp) ||
+    !wholeNumber(shiftAt) ||
     !wholeNumber(rev)
   )
     return null;
@@ -294,6 +481,10 @@ export function parseProgressRow(
     xp: { street, fame, hustle },
     visited: Array.isArray(visited) ? visited.filter(isRoomId) : [],
     city: cleanCityClaims(parseJson(f.get("city"))),
+    events: cleanEventClaims(parseJson(f.get("events"))),
+    challenges: cleanChallenges(parseJson(f.get("challenges"))),
+    shifts: cleanShifts(parseJson(f.get("shifts"))),
+    shiftAt,
     bests: cleanBests(parseJson(f.get("bests"))),
     day,
     dayXp,

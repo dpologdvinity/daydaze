@@ -618,9 +618,12 @@ def build_body():
     global BODY_SRC
     BODY_SRC = src
     face_uvs(ob, src)
-    print("Baking face masks", flush=True)
     global MARKS
-    MARKS = face_maps(ob, src)
+    # a jewelry-only build writes nothing but jewelry: no face masks either
+    MARKS = {}
+    if not JEWELRY_ONLY:
+        print("Baking face masks", flush=True)
+        MARKS = face_maps(ob, src)
     if not JEWELRY_ONLY:
         print("Baking skin detail", flush=True)
         skin_detail.bake(ob, os.path.join(MH, "3dobjs", "base.obj"),

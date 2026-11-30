@@ -25,6 +25,7 @@ import {
   encodeJewelry,
   jewelryOf,
   piecesFor,
+  refinish,
   slotsFor,
   wearIn,
   type JewelryKind,
@@ -239,6 +240,13 @@ export function Mirror({
     setLook({
       ...look,
       jewelry: encodeJewelry(wearIn(jewelry, jewelSlots, next)),
+    });
+
+  // a new metal or stone keeps each side's own piece
+  const finish = (change: { metal?: string; stone?: string }) =>
+    setLook({
+      ...look,
+      jewelry: encodeJewelry(refinish(jewelry, jewelSlots, change)),
     });
   const setMakeup = (next: Makeup) =>
     setLook({ ...look, makeup: encodeMakeup(next) });
@@ -585,7 +593,7 @@ export function Mirror({
                   swatch: METAL_COLORS[m.id],
                 }))}
                 value={worn.metal}
-                onPick={(metal) => wear({ ...worn, metal })}
+                onPick={(metal) => finish({ metal })}
               />
               {wornPiece?.stone && (
                 <>
@@ -602,7 +610,7 @@ export function Mirror({
                           : STONE_COLORS[st.id],
                     }))}
                     value={worn.stone}
-                    onPick={(stone) => wear({ ...worn, stone })}
+                    onPick={(stone) => finish({ stone })}
                   />
                 </>
               )}

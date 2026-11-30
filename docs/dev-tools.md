@@ -178,25 +178,26 @@ Mostly for Playwright tests and screenshots; each holds something still or previ
 The doll lab is its own page, `/src/client/avatar/lineup.html` on the dev
 server (`lineup.tsx`), with its own flags:
 
-| Flag                                 | What it does                                                                                                                    |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `?shot=face`                         | The shot: `lineup` (default), `face`, `body`, `far`, `men`, `hairs`, `pose`, `sit`, `lay`, `dance`, `piggyback` or `together`.  |
-| `?emote=kiss&at=1.5`                 | The together shot's paired emote (a `TOGETHER` id, a kiss by default) and the pair clock's pinned second (mid-kiss by default). |
-| `?human=1`                           | The Blender-built 3D doll instead of the toon doll.                                                                             |
-| `?men=1`                             | Face, portrait and pose shots on the masculine body.                                                                            |
-| `?outfit=suit`                       | With `?men=1`, dresses the pose, sit and dance dolls in that outfit.                                                            |
-| `?outfits=a,b,c`                     | Dresses the body shot's three dolls.                                                                                            |
-| `?wears=tee~ff2f9a.cargos~141018,…`  | Mixed garments (`GARMENTS` ids, `id~hex` joined by `.`), one look per doll, for the body, far, pose, sit and dance shots.       |
-| `?styles=a,b,c&colors=1b1014,f1d78f` | Hair styles and colors for the `hairs` shot.                                                                                    |
-| `?hair=waves`                        | Swaps the face shot's hair.                                                                                                     |
-| `?beard=<id>`                        | Puts a beard (a `BEARDS` id) on the face shot.                                                                                  |
-| `?face=<code>`                       | Puts an `encodeFace` code on the face shot's doll.                                                                              |
-| `?makeup=<code>`                     | Puts an `encodeMakeup` code on the face shot's doll.                                                                            |
-| `?skin=2`                            | Picks a skin tone by its index in `SKINS`.                                                                                      |
-| `?holds=a,b`                         | The held poses for the pose, sit and lay shots.                                                                                 |
-| `?moves=a,b`                         | The dance shot's moves.                                                                                                         |
-| `?cam=x,y,z&target=x,y,z`            | Moves the shot's camera and the point it looks at, for a close-up.                                                              |
-| `?clear=1`                           | A clear background.                                                                                                             |
+| Flag                                 | What it does                                                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `?shot=face`                         | The shot: `lineup` (default), `face`, `body`, `far`, `men`, `hairs`, `pose`, `sit`, `lay`, `dance`, `piggyback` or `together`.                          |
+| `?emote=kiss&at=1.5`                 | The together shot's paired emote (a `TOGETHER` id, a kiss by default) and the pair clock's pinned second (mid-kiss by default).                         |
+| `?human=1`                           | The Blender-built 3D doll instead of the toon doll.                                                                                                     |
+| `?men=1`                             | Face, portrait and pose shots on the masculine body.                                                                                                    |
+| `?outfit=suit`                       | With `?men=1`, dresses the pose, sit and dance dolls in that outfit.                                                                                    |
+| `?outfits=a,b,c`                     | Dresses the body shot's three dolls.                                                                                                                    |
+| `?wears=tee~ff2f9a.cargos~141018,…`  | Mixed garments (`GARMENTS` ids, `id~hex` joined by `.`), one look per doll, for the body, far, pose, sit and dance shots.                               |
+| `?styles=a,b,c&colors=1b1014,f1d78f` | Hair styles and colors for the `hairs` shot.                                                                                                            |
+| `?hair=waves`                        | Swaps the face shot's hair.                                                                                                                             |
+| `?beard=<id>`                        | Puts a beard (a `BEARDS` id) on the face shot.                                                                                                          |
+| `?face=<code>`                       | Puts an `encodeFace` code on the face shot's doll.                                                                                                      |
+| `?makeup=<code>`                     | Puts an `encodeMakeup` code on the face shot's doll.                                                                                                    |
+| `?skin=2`                            | Picks a skin tone by its index in `SKINS`.                                                                                                              |
+| `?holds=a,b`                         | The held poses for the pose, sit and lay shots.                                                                                                         |
+| `?moves=a,b`                         | The dance shot's moves.                                                                                                                                 |
+| `?cam=x,y,z&target=x,y,z`            | Moves the shot's camera and the point it looks at, for a close-up.                                                                                      |
+| `?clear=1`                           | A clear background.                                                                                                                                     |
+| `?studio=1`                          | Plain white light and a gray backdrop (the `face`, `eyetile` and `lipTile` shots always use white light; the other shots have neon pink and cyan rims). |
 
 The minigame kit page, `/src/client/rooms/shared/game3d/kit.html`, takes
 `?freeze=1`: it stops drawing two frames after the ball first lands
@@ -236,6 +237,36 @@ release on
 tagged `<screenshots|recording>-<branch>-<sha>-<run>-<attempt>`
 (`scripts/archive-run.sh`). The upload needs the `ARTIFACTS_TOKEN` repo
 secret; without it, the step warns and skips.
+
+## Inspecting with the threejs-devtools MCP
+
+`threejs-devtools-mcp` (`.mcp.json`) needs a browser tab on its proxy, and
+the dev machine has no desktop Chrome. Playwright's default headless shell
+segfaults here (exit 139), but its full `chromium` channel works:
+
+1. `npm run dev -- --port <port> --strictPort &` (note the PID).
+2. MCP `set_dev_port <port>`, then `bridge_status` prints the proxy URL
+   (`http://localhost:53305` and so on).
+3. `PROXY_URL=<proxy> QUERY="room=city&quality=low" node --experimental-strip-types scripts/threejs-bridge.ts &`
+   (note the PID). It opens the page in full Chromium and prints
+   `scene rendering` once the canvas has drawn. A cold start takes minutes
+   while Vite bundles; the machine is shared, so be patient.
+4. `bridge_status` says connected; `scene_tree`, `draw_call_breakdown` and
+   the rest work. Kill both PIDs when done.
+
+Notes:
+
+- A live software-rendered city starves the page, so calls can fail with
+  "timed out" (a busy machine looks the same). Retry, or lower `depth` and
+  `maxChildren`. `still=1` does not help in development: the dev probe
+  (`DevProbe.tsx`) puts the frame loop back to `always`; pausing from the
+  panel's view section stops it.
+- If the bridge connects but the tree is empty (`(unnamed) [Scene]`), a scene
+  part failed to load (`page error:` in the script's output); rerun.
+- No browser at all (or an MCP that can't connect): drive the same scene from
+  `run_js`, `browser_evaluate` or the console with `__dd.scene` (every scene
+  but the R3F lab) or `window.labScene` (the lab page,
+  `src/client/avatar/lineup.tsx`). See "In the console" above.
 
 ## Browser extensions
 
