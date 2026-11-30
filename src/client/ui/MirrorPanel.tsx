@@ -548,6 +548,7 @@ export function Mirror({
               className="strength"
             />
           )}
+          <p className="tiles-label">Piece</p>
           <Chips
             label={`${jewelGroupInfo?.label ?? "Jewelry"} piece`}
             options={find(
@@ -577,6 +578,7 @@ export function Mirror({
           />
           {worn && (
             <>
+              <p className="tiles-label">Metal</p>
               <Swatches
                 label="Metal"
                 options={METALS.map((m) => ({
@@ -587,18 +589,21 @@ export function Mirror({
                 onPick={(metal) => wear({ ...worn, metal })}
               />
               {wornPiece?.stone && (
-                <Swatches
-                  label="Stone"
-                  options={STONES.map((st) => ({
-                    ...st,
-                    swatch:
-                      st.id === "none"
-                        ? METAL_COLORS[worn.metal]
-                        : STONE_COLORS[st.id],
-                  }))}
-                  value={worn.stone}
-                  onPick={(stone) => wear({ ...worn, stone })}
-                />
+                <>
+                  <p className="tiles-label">Stone</p>
+                  <Swatches
+                    label="Stone"
+                    options={STONES.map((st) => ({
+                      ...st,
+                      swatch:
+                        st.id === "none"
+                          ? METAL_COLORS[worn.metal]
+                          : STONE_COLORS[st.id],
+                    }))}
+                    value={worn.stone}
+                    onPick={(stone) => wear({ ...worn, stone })}
+                  />
+                </>
               )}
               {favBtn("jewelry", worn.piece, wornPiece?.label ?? "piece")}
             </>

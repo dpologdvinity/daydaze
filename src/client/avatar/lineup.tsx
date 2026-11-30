@@ -668,6 +668,8 @@ const SHOTS = {
             body: "masculine" as const,
             beard: "stubble" as const,
             lips: "lips-bare-balm",
+            // the two dresses that fit the man's body cleanly
+            outfit: look.outfit === "sundress" ? "sundress" : "mini",
           }
         : look,
     ),
@@ -694,17 +696,22 @@ const SHOTS = {
     fov: 34,
   },
   "jewel-hands": {
-    looks: JEWEL_LOOKS.slice(0, 3),
-    x: (i: number) => (i - 1) * 0.55,
-    cam: [0.25, 0.85, 1.9] as const,
-    target: [0, 0.82, 0] as const,
+    looks: JEWEL_LOOKS.slice(0, 2),
+    x: (i: number) => (i - 0.5) * 0.8,
+    cam: [0, 0.88, 1.3] as const,
+    target: [0, 0.84, 0] as const,
     fov: 34,
   },
+  // in minis and flip-flops, so nothing covers an ankle
   "jewel-ankles": {
-    looks: JEWEL_LOOKS.slice(0, 5),
-    x: (i: number) => (i - 2) * 0.42,
-    cam: [0, 0.3, 2.2] as const,
-    target: [0, 0.12, 0] as const,
+    looks: JEWEL_LOOKS.slice(0, 4).map((look) => ({
+      ...look,
+      outfit: "mini" as const,
+      shoes: "flip-flops",
+    })),
+    x: (i: number) => (i - 1.5) * 0.45,
+    cam: [0, 0.32, 1.7] as const,
+    target: [0, 0.14, 0] as const,
     fov: 30,
   },
   // three makeup looks, close up
