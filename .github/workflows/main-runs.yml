@@ -1,0 +1,39 @@
+name: main-runs
+# Makes sure every commit on main gets its full runs of ci.yml and
+# playwright.yml (#592). GitHub starts no workflow for a push made with
+# GITHUB_TOKEN, and that is how automerge.yml's pull requests land, so those
+# merges got no push run and main could go red unseen (its full browser run is
+# also what records tests/test-map.ts). Events caused by GITHUB_TOKEN may still
+# start a workflow_dispatch, and a schedule has no such limit: every 10
+# minutes, if main's head has no run of a workflow, dispatch it. A merge by a
+# person already started the push runs, so nothing doubles. If several merges
+# land inside one interval, only the newest head gets a run (it covers them).
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: main-runs
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  dispatch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          for wf in ci.yml playwright.yml; do
+            n=$(gh run list --workflow "$wf" --branch main --commit "$sha" --json databaseId --jq length)
+            if [ "$n" = 0 ]; then
+              echo "No $wf run on $sha: dispatching."
+              gh workflow run "$wf" --ref main
+            else
+              echo "$wf already ran on $sha."
+            fi
+          done

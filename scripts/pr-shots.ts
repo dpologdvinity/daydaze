@@ -109,9 +109,13 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // the closet's wardrobe pickers and the rules behind them
   [/^src\/game\/closet/, "closet-find"],
   [/^src\/game\/wardrobe/, "closet-wardrobe"],
+  // the Green Haze couches the doll sits on (game/greenHaze.ts)
+  [/^src\/game\/greenHaze\.ts$/, "green-haze-couch-sit"],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [/^src\/client\/avatar\//, "plaza"],
+  // the karaoke songbook's genre shelves
+  [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],
   // the game menu's Careers group
   [/^src\/game\/careers/, "careers-menu"],
   // progression rules
