@@ -18,15 +18,72 @@ test("extractTestTitles reads test titles in definition order", () => {
   ]);
 });
 
-test("extractTestTitles reads backtick titles without substitutions", () => {
+/** Runs extractTestTitles over `source` written to a throwaway spec file. */
+function titlesOf(source: string): string[] {
   const dir = mkdtempSync(join(tmpdir(), "shard-"));
-  const file = join(dir, "plain.spec.ts");
-  writeFileSync(file, "test(`plain backtick`, () => {});\n");
+  const file = join(dir, "case.spec.ts");
+  writeFileSync(file, source);
   try {
-    assert.deepEqual(extractTestTitles(file), ["plain backtick"]);
+    return extractTestTitles(file);
   } finally {
     rmSync(dir, { recursive: true });
   }
+}
+
+test("extractTestTitles reads backtick titles without substitutions", () => {
+  assert.deepEqual(titlesOf("test(`plain backtick`, () => {});\n"), [
+    "plain backtick",
+  ]);
+});
+
+test("extractTestTitles expands literal for-of loops", () => {
+  const source = [
+    'for (const r of ["a", "b"] as const) test(`${r} loads`, () => {});',
+    'for (const [k, v] of [["x", "1"], ["y", "2"]]) test(`${k}=${v}`, () => {});',
+  ].join("\n");
+  assert.deepEqual(titlesOf(source), ["a loads", "b loads", "x=1", "y=2"]);
+});
+
+test("extractTestTitles throws on a template span it cannot read", () => {
+  const source =
+    'for (const r of ["a"]) test(`${r.toUpperCase()} loads`, () => {});';
+  assert.throws(
+    () => titlesOf(source),
+    /case\.spec\.ts:1: .*r\.toUpperCase\(\)/,
+  );
+});
+
+test("extractTestTitles throws on a loop variable it cannot bind", () => {
+  const source = "for (const r of ROOMS) test(`${r} loads`, () => {});";
+  assert.throws(() => titlesOf(source), /case\.spec\.ts:1: .*\br\b/);
+});
+
+test("extractTestTitles throws on a title from a loop it cannot expand", () => {
+  const source = 'for (const r of ["a", B]) test(`${r} loads`, () => {});';
+  assert.throws(() => titlesOf(source), /case\.spec\.ts:1: .*\br\b/);
+});
+
+test("extractTestTitles ignores non-literal loops without test titles", () => {
+  const source = [
+    'test("checks both", async () => {',
+    "  for (const group of [eyes, lips]) await group.click();",
+    "});",
+  ].join("\n");
+  assert.deepEqual(titlesOf(source), ["checks both"]);
+});
+
+test("computeShardGrep throws on duplicate titles", () => {
+  assert.throws(
+    () => computeShardGrep(["same", "other", "same"], 1, 2),
+    /same/,
+  );
+});
+
+test("computeShardGrep throws when one title ends another", () => {
+  assert.throws(
+    () => computeShardGrep(["door open", "open"], 1, 2),
+    /"open".*"door open"/,
+  );
 });
 
 test("computeShardGrep distributes tests modulo shard index", () => {
