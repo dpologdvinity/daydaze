@@ -383,6 +383,7 @@ export const BODY: Record<Substance, Record<Phase, Body>> = {
         "idle-phone",
       ],
       tics: [
+        "nose-wipe",
         "talk-two-hands",
         "arm-gesture",
         "excited",

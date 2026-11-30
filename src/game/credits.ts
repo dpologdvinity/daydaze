@@ -2255,6 +2255,13 @@ export const CREDITS: readonly {
     title: "Animations",
     entries: [
       {
+        title: "Meshy motion",
+        author: "Meshy",
+        license: "Meshy paid-plan terms",
+        url: "https://www.meshy.ai/",
+        usedFor: "Nose-wipe motion retargeted to the doll skeleton.",
+      },
+      {
         title: "Mixamo animations",
         author: "Adobe",
         license: "Mixamo terms",
