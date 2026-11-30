@@ -38,6 +38,7 @@ import { useCloudSave } from "./net/cloudSave.ts";
 import {
   flushVisits,
   queueVisit,
+  reportCityEvent,
   reportScore,
   reportTitle,
 } from "./net/progress.ts";
@@ -839,7 +840,10 @@ export function App() {
             <CityEventPopup
               inCity
               claimed={save.progression.city}
-              onJoin={(event) => setSave((s) => rewardCityEvent(s, event))}
+              onJoin={(event) => {
+                setSave((s) => rewardCityEvent(s, event));
+                void reportCityEvent(event, adoptProgress);
+              }}
             />
           </LazyPanel>
         )}

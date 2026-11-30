@@ -2,6 +2,7 @@
 // The local save is paid first, so the game works offline and a failed call
 // never loses the result; a reply then replaces the local XP and title with
 // the server's. Guests never call (their progress stays on the device).
+import type { CityEvent } from "../../game/city/cityEvents.ts";
 import type { PrizeGame } from "../../game/prizes.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
@@ -113,6 +114,22 @@ export async function flushVisits(adopt: Adopt): Promise<void> {
   } finally {
     flushing = false;
   }
+}
+
+/** Joining a live city event: the server checks it is on and pays the Street
+ * XP once per occurrence. Paid locally first; a join that can't be sent (the
+ * event ends within minutes) is lost and the next save sync drops its claim. */
+export async function reportCityEvent(
+  event: Pick<CityEvent, "kind" | "slot">,
+  adopt: Adopt,
+): Promise<void> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id) return;
+  const result = await forAccount(id, () =>
+    session.progress.joinCityEvent(event.kind, event.slot),
+  );
+  if (current() === id && result.ok) adopt(result.value);
 }
 
 /** Counts title picks, so a retry of one that a newer pick replaced is

@@ -15,7 +15,8 @@ import {
   type Db,
   type Statement,
 } from "./progressStore.ts";
-import { applyScore, applyVisit } from "./progressCore.ts";
+import { heistStart } from "../../src/game/city/heist.ts";
+import { applyCityEvent, applyScore, applyVisit } from "./progressCore.ts";
 
 const NOW = Date.UTC(2026, 10, 18, 12);
 const MIGRATIONS = new URL("../migrations/", import.meta.url);
@@ -248,6 +249,29 @@ test("refusing, or changing nothing, writes nothing", async () => {
   const before = (await loadProgress(db, "u_a", "Ana")).rev;
   await updateProgress(db, "u_a", "Ana", NOW, visit);
   assert.equal((await loadProgress(db, "u_a", "Ana")).rev, before);
+});
+
+test("a city event claim is stored with its XP, and pays once", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const at = (heistStart(7) + 20) * 1000;
+  const join = (state: Parameters<typeof applyCityEvent>[0]) => {
+    const r = applyCityEvent(state, "heist", 7, at);
+    return {
+      state: r.state,
+      effects: { xp: { ladder: r.ladder, amount: r.xp } },
+      result: { gained: r.xp },
+    };
+  };
+  const first = await updateProgress(db, "u_a", "Ana", at, join);
+  assert.ok(first && first !== "busy" && first.result.gained === 60);
+  const again = await updateProgress(db, "u_a", "Ana", at, join);
+  assert.ok(again && again !== "busy" && again.result.gained === 0);
+  const { state } = await loadProgress(db, "u_a", "Ana");
+  assert.deepEqual(state.city, { heist: 7 });
+  assert.equal(state.xp.street, 60);
+  // the weekly Street board got the 60 once
+  assert.equal(sqlite.prepare("SELECT xp FROM weekly_xp").get()?.xp, 60);
 });
 
 test("old weeks are pruned on write", async () => {
