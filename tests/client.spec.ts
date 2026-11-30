@@ -1,6 +1,6 @@
 // Playwright end-to-end browser tests for the 3D client, rooms, HUD and navigation.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { DEALER_AT } from "../src/game/city/dealer.ts";
 import { GAS_STATIONS, counterOf } from "../src/game/city/gasStations.ts";
 import { BUS_STOPS } from "../src/game/city/transit.ts";
@@ -93,11 +93,11 @@ async function setPassenger(page: Page, passenger: string | null) {
 // on main, record which files each test loads (scripts/select-tests.ts)
 recordTestMap(test);
 
-// A fresh save would open the first-visit walkthrough over every test; mark
-// it done (only if the save doesn't say otherwise), except in the
-// walkthrough's own tests, which use a context of their own.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript((key) => {
+/** A fresh save would open the first-visit walkthrough over the test; mark it
+ * done (only if the save doesn't say otherwise). Takes a page or a context, so
+ * a test that builds its own context can use it too. */
+async function skipOnboarding(target: Page | BrowserContext) {
+  await target.addInitScript((key) => {
     const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
     const save: Record<string, unknown> =
       typeof parsed === "object" && parsed !== null
@@ -106,6 +106,12 @@ test.beforeEach(async ({ page }) => {
     if (!("onboarded" in save))
       localStorage.setItem(key, JSON.stringify({ ...save, onboarded: true }));
   }, SAVE);
+}
+
+// Every test skips the walkthrough, except its own tests, which use a context
+// of their own.
+test.beforeEach(async ({ page }) => {
+  await skipOnboarding(page);
 });
 
 /** Merges `fields` into the save on the tab's first load only, so a reload
@@ -2808,6 +2814,7 @@ test("Speedway on a phone: on-screen pedals drive the car", async ({
     hasTouch: true,
     isMobile: true,
   });
+  await skipOnboarding(context);
   const page = await context.newPage();
   await page.goto(`${LOW}&room=speedway`);
   const canvas = canvasOf(page);
@@ -4112,6 +4119,8 @@ test("apartment: pick a sofa's look, hang a print on the back wall, and both per
   page,
 }) => {
   const errors = collectErrors(page);
+  // furniture is bought at the Thrift Temple; the starter stash has no print
+  await seedSave(page, { stash: { sofa: 1, "wall-art": 1 } });
   await page.goto(`${VELVET}&debug=1`);
   await page.getByRole("button", { name: "Go to Apartment" }).click();
   await expect(roomTitle(page)).toHaveText("Your apartment");
@@ -4124,7 +4133,8 @@ test("apartment: pick a sofa's look, hang a print on the back wall, and both per
     page.getByRole("button", { name: "Pink velvet" }),
   ).toHaveAttribute("aria-pressed", "true");
   // wall pieces hang from the strip, not the floor grid
-  await page.getByRole("button", { name: "Framed print", exact: true }).click();
+  // the shelf button carries the count left: "Framed print (1 left)"
+  await page.getByRole("button", { name: /^Framed print \(/ }).click();
   await page.getByRole("button", { name: "Empty cell 3, 3" }).click();
   await expect(page.getByRole("status").last()).toHaveText(
     "Tap the back wall strip to hang it.",
@@ -5608,6 +5618,8 @@ test("Speedway pink slips save the stake before racing and forfeit on reload", a
     car: { id: "pebble", color: "#ffffff", at: [14, 5.4], yaw: 0, fuel: 1 },
   });
   await page.goto(`${LOW}&room=speedway&time=23:00`);
+  // the HUD shows before the scene mounts; a wager placed earlier is forfeited
+  await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "walk");
   await expect(roomTitle(page)).toHaveText("The Speedway");
   await page.getByText("Night pink-slip race", { exact: true }).click();
   await expect(page.getByLabel("Stake")).toHaveValue("pebble");
@@ -5644,6 +5656,8 @@ test("Speedway pink-slip victory keeps the stake and awards the rival car once",
   };
   await seedSave(page, { garage: ["quill-lite", "pebble"], car: parked });
   await page.goto(`${LOW}&room=speedway&time=23:00`);
+  // the HUD shows before the scene mounts; a wager placed earlier is forfeited
+  await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "walk");
   await page.getByText("Night pink-slip race", { exact: true }).click();
   await page.getByLabel("Rival's car").selectOption("trail-mate");
   await page.getByRole("button", { name: "Race for pink slips" }).click();
