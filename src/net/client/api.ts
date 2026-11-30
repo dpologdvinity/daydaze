@@ -10,6 +10,7 @@ import { parseFriends } from "../friends.ts";
 import { parseIdentity, type Identity } from "../identity.ts";
 import type { CityEventKind } from "../../game/city/cityEventKinds.ts";
 import type { PrizeGame } from "../../game/prizes.ts";
+import type { Job } from "../../game/shifts.ts";
 import type { Ladder } from "../../game/progression/progression.ts";
 import {
   parseBoard,
@@ -281,6 +282,14 @@ export function createApi({
         "POST",
         "/api/progress/event-night",
         JSON.stringify({ roomId }),
+        (text) => parseVisitOutcome(parseJson(text)),
+      ),
+    /** A finished order-station shift: the server pays its Hustle XP. */
+    finishShift: (job: Job, right: number, tips: number) =>
+      call(
+        "POST",
+        "/api/progress/shift",
+        JSON.stringify({ job, right, tips }),
         (text) => parseVisitOutcome(parseJson(text)),
       ),
     /** Shows an earned title ("<ladder>:<rank>") on the name tag; null clears. */
