@@ -14,6 +14,7 @@ import {
   parseScoreSubmission,
   parseTitleChoice,
   parseCityEvent,
+  parseShift,
   parseVisit,
   parseReport,
   parseSave,
@@ -282,6 +283,24 @@ test("a city event join names a kind and a whole slot", () => {
     { kind: "chase", slot: 2 ** 60 },
   ])
     assert.equal(parseCityEvent(bad), null, JSON.stringify(bad));
+});
+
+test("a shift report names a job and whole right and tip counts", () => {
+  assert.deepEqual(parseShift({ job: "boba", right: 8, tips: 12 }), {
+    job: "boba",
+    result: { right: 8, tips: 12 },
+  });
+  for (const bad of [
+    null,
+    {},
+    { job: "boba", right: 8 },
+    { job: "sushi", right: 8, tips: 0 },
+    { job: "boba", right: 8.5, tips: 0 },
+    { job: "boba", right: "8", tips: 0 },
+    { job: "boba", right: 8, tips: Number.NaN },
+    { job: "boba", right: 8, tips: 2 ** 60 },
+  ])
+    assert.equal(parseShift(bad), null, JSON.stringify(bad));
 });
 
 test("a title choice is a ladder rank or null to clear", () => {

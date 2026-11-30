@@ -13,6 +13,7 @@ import {
   cabToward,
   carPose,
   createTraffic,
+  haltCar,
   signalAt,
   stepTraffic,
   syncClock,
@@ -378,4 +379,23 @@ test("the cab waits at a red light like any car", () => {
     if (cab.speed === 0 && !cab.trip?.arrived) waited = true;
   }
   assert.ok(waited, "never stopped for a light on a long cross-town trip");
+});
+
+test("haltCar stops a car as the one that hit someone, less the time since", () => {
+  const t = createTraffic(4, 1);
+  const car = t.cars[0];
+  car.speed = 10;
+  assert.ok(haltCar(car, 10, 1));
+  assert.ok(car.halt > 0 && car.halt < 4);
+  assert.ok(car.speed < 10);
+  const old = t.cars[1];
+  old.speed = 10;
+  assert.equal(haltCar(old, 10, 30), false);
+  assert.equal(old.halt, 0);
+  assert.equal(old.speed, 10);
+  // a car already slower than the hit leaves it is not sped up
+  const slow = t.cars[2];
+  slow.speed = 0.1;
+  haltCar(slow, 10, 0);
+  assert.equal(slow.speed, 0.1);
 });

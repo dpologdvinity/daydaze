@@ -337,6 +337,18 @@ test("look, chat and emote go out only while connected and only when valid", asy
   assert.ok(join.type === "join" && join.look.hairStyle === "buns");
 });
 
+test("street notes go out while connected and come in as street events", async () => {
+  const { session, socket } = await joined();
+  const seen: string[] = [];
+  session.on("street", ({ id, data }) => seen.push(`${id}:${data}`));
+  socket.sent.length = 0;
+  assert.equal(session.sendStreet("{}"), true);
+  assert.equal(session.sendStreet("x".repeat(201)), false);
+  assert.deepEqual(sentBy(socket), [{ type: "street", data: "{}" }]);
+  serve(socket, { type: "street", roomId: "plaza", id: other.id, data: "{}" });
+  assert.deepEqual(seen, [`${other.id}:{}`]);
+});
+
 test("leaving closes the socket and forgets everyone", async () => {
   const { session, socket } = await joined();
   serve(socket, snapshot([entity(0)]));
