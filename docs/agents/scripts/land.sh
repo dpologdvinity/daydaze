@@ -18,11 +18,12 @@ cd "$d" || exit 1
 [ -z "$(git status --porcelain)" ] || { echo "$w DIRTY: $(git status --porcelain | head -3 | tr '\n' ' ')"; exit 1; }
 # bots and the auto-update workflow add commits to PR branches: take them first
 git pull -q --no-rebase --no-edit origin "$b" 2>/dev/null
-git push -q origin "HEAD:refs/heads/$b" 2>&1 | grep -v "^remote:"
+git fetch origin main && git merge --no-edit origin/main || exit 1
+git push -q origin "HEAD:refs/heads/$b" || exit 1
 pr=$(gh pr list --head "$b" --state open --json number -q '.[0].number')
-[ -n "$pr" ] || pr=$(gh pr create --base main --head "$b" --assignee dpologdvinity --title "$(git log -1 --format=%s)" --body "$msg
+[ -n "$pr" ] || pr=$(gh pr create --draft --base main --head "$b" --assignee dpologdvinity --title "$(git log -1 --format=%s)" --body "$msg
 
-Landed with \`docs/agents/scripts/land.sh\`." | grep -o '[0-9]*$')
+Landed with "'`docs/agents/scripts/land.sh`.' | grep -o '[0-9]*$')
 [ -n "$pr" ] || { echo "$w NO-PR for $b"; exit 1; }
 "$M/docs/agents/scripts/rename-session.sh" "PR #$pr" 2>/dev/null || true
 rename-session "PR #$pr" 2>/dev/null || true
@@ -39,6 +40,8 @@ done
 [ -n "$enabled" ] || { echo "$w NO-REVIEW: no auto-merge on a reviewed head of PR #$pr after 30 min (CodeRabbit: $review); enabling anyway"
   gh pr merge "$pr" --auto --merge > /dev/null || { echo "$w AUTO-MERGE-REFUSED on PR #$pr"; exit 1; }; }
 echo "$w QUEUED PR #$pr (auto-merge on)"
+echo "For mapped visual changes, inspect and approve the current run's screenshots: gh pr checks $pr."
+review_link=
 # a full browser run is ~35 min, and the line is one PR at a time: poll for up to 4 hours
 for _ in $(seq 1 240); do
   state=$(gh pr view "$pr" --json state,mergeStateStatus,autoMergeRequest -q '"\(.state) \(.mergeStateStatus) \(.autoMergeRequest != null)"')
@@ -48,8 +51,16 @@ for _ in $(seq 1 240); do
     *DIRTY*) echo "$w CONFLICT with main on PR #$pr: merge main into $b, push, rerun"; exit 1 ;;
     *false) echo "$w AUTO-MERGE-OFF on PR #$pr (someone turned it off)"; exit 1 ;;
   esac
-  failed=$(gh pr checks "$pr" --json name,bucket -q '[.[] | select(.bucket == "fail") | .name] | join(", ")' 2>/dev/null)
-  [ -z "$failed" ] || { echo "$w CHECK-FAIL on PR #$pr: $failed (fix, push and rerun)"; exit 1; }
+  checks=$(gh pr checks "$pr" --json name,bucket,link 2>/dev/null)
+  if [ -n "$checks" ]; then
+    failed=$(jq -r '[.[] | select(.bucket == "fail") | .name] | join(", ")' <<< "$checks")
+    [ -z "$failed" ] || { echo "$w CHECK-FAIL on PR #$pr: $failed (fix, push and rerun)"; exit 1; }
+    pending_review=$(jq -r '.[] | select(.bucket == "pending" and .name == "review screenshots") | .link' <<< "$checks")
+    if [ -n "$pending_review" ] && [ "$pending_review" != "$review_link" ]; then
+      echo "$w SCREENSHOT REVIEW on PR #$pr: $pending_review"
+      review_link=$pending_review
+    fi
+  fi
   sleep 60
 done
 if [ "$(gh pr view "$pr" --json state -q .state)" = MERGED ]; then

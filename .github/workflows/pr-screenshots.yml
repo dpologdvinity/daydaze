@@ -1,18 +1,9 @@
 name: PR screenshots
-# Screenshots for pull requests that change what players see. The changed
-# files pick the shots (scripts/pr-shots.ts), screenshots.yml takes them, and
-# a comment on the PR links the run's `screenshots` artifact (kept 7 days)
-# and its permanent release on dpologdvinity/daydaze-artifacts.
-# Download: gh run download <run-id> -n screenshots
-# Docs-only or unmapped changes pick nothing, so no shots run.
+# Every PR reports the required screenshot-review check. Mapped changes
+# also need approval of the capture from this run's test merge commit.
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "src/client/**"
-      - "src/game/**"
-      - "scripts/screenshots.ts"
-      - "scripts/pr-shots.ts"
 concurrency:
   group: pr-screenshots-${{ github.ref }}
   cancel-in-progress: true
@@ -20,28 +11,31 @@ permissions:
   contents: read
 jobs:
   pick:
-    # a fork's token is read-only, so it could not comment
-    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       shots: ${{ steps.pick.outputs.shots }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          sparse-checkout: scripts
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - id: pick
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
+        shell: bash
         run: |
-          shots=$(gh pr diff "$PR" --name-only | node --experimental-strip-types scripts/pr-shots.ts)
+          # Compare the checked-out test merge to its base parent. A live
+          # PR diff can switch heads while the queued run still uses this SHA.
+          shots=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node --experimental-strip-types scripts/pr-shots.ts)
           echo "shots=$shots" >> "$GITHUB_OUTPUT"
           echo "Shots: ${shots:-none}"
   shots:
     needs: pick
-    if: needs.pick.outputs.shots != ''
+    # An attempt can have only one capture. Push a new head to recapture.
+    if: needs.pick.outputs.shots != '' && github.run_attempt == 1
     uses: ./.github/workflows/screenshots.yml
     # its gallery job asks for write; it publishes only on push and by hand
     permissions:
@@ -53,7 +47,9 @@ jobs:
   comment:
     needs: [pick, shots]
     # still comment when a shot failed, so the PR says so
-    if: ${{ !cancelled() && needs.pick.outputs.shots != '' }}
+    if: >-
+      !cancelled() && needs.pick.outputs.shots != '' && github.run_attempt == 1 &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -65,6 +61,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHOTS: ${{ needs.pick.outputs.shots }}
           RESULT: ${{ needs.shots.result }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           ARCHIVE: ${{ needs.shots.outputs.archive }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -77,7 +74,10 @@ jobs:
             echo
             echo "Download the \`screenshots\` artifact from [this run]($RUN_URL#artifacts) (kept 7 days), or \`gh run download ${RUN_URL##*/} -n screenshots\`."
             if [ -n "$ARCHIVE" ]; then echo "Permanent copy: $ARCHIVE"; fi
-            echo "Copy the good ones into \`docs/screenshots/\`."
+            echo "PR head: $HEAD_SHA."
+            if [ "$RESULT" = success ]; then
+              echo "Inspect every PNG, then approve the screenshot-review environment on this run."
+            fi
           } > body.md
           # one comment per PR: update ours if it is there, else post it
           id=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate \
@@ -86,4 +86,52 @@ jobs:
             gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@body.md > /dev/null
           else
             gh pr comment "$PR" --body-file body.md
+          fi
+
+  review:
+    name: review screenshots
+    needs: [pick, shots]
+    if: needs.pick.outputs.shots != '' && needs.shots.outputs.artifact-url != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: screenshot-review
+      url: ${{ needs.shots.outputs.artifact-url }}
+    permissions:
+      actions: read
+    steps:
+      - name: Verify an explicit approval
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # An unconfigured environment would start this job immediately.
+          # Require an actual approval record for this run even in that case.
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
+            jq -e '[.[] | select(any(.environments[]; .name == "screenshot-review"))] |
+              first | .state == "approved"' > /dev/null
+  gate:
+    name: screenshot-review
+    needs: [pick, shots, review]
+    # GitHub accepts skipped jobs as required checks. Always report a verdict.
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          PICK: ${{ needs.pick.result }}
+          SHOTS: ${{ needs.pick.outputs.shots }}
+          CAPTURE: ${{ needs.shots.result }}
+          REVIEW: ${{ needs.review.result }}
+        run: |
+          if [[ "$PICK" != success ]]; then
+            echo "::error::Screenshot selection did not complete."
+            exit 1
+          fi
+          if [[ -z "$SHOTS" ]]; then
+            echo "No mapped screenshots for this change."
+          elif [[ "$GITHUB_RUN_ATTEMPT" != 1 || "$CAPTURE" != success || "$REVIEW" != success ]]; then
+            echo "::error::The current PR head requires a successful capture and approval. Push a new commit to recapture."
+            exit 1
           fi
