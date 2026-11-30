@@ -13,6 +13,8 @@ import {
   encodeJewelry,
   jewelryOf,
   piecesFor,
+  slotsFor,
+  wearIn,
   wearPiece,
 } from "./jewelry.ts";
 import { DEFAULT_LOOK, validateLook } from "./look.ts";
@@ -127,4 +129,19 @@ test("validateLook accepts a jewelry code and rejects a bad one", () => {
   assert.ok(validateLook({ ...DEFAULT_LOOK, jewelry: encodeJewelry(worn) }));
   assert.equal(validateLook({ ...DEFAULT_LOOK, jewelry: "zzz" }), false);
   assert.equal(validateLook({ ...DEFAULT_LOOK, jewelry: 5 }), false);
+});
+
+test("a pick goes to both of a pair, or one side, or the one neck slot", () => {
+  assert.deepEqual(slotsFor("lobe", "both"), ["lobeL", "lobeR"]);
+  assert.deepEqual(slotsFor("lobe", "left"), ["lobeL"]);
+  assert.deepEqual(slotsFor("hand", "right"), ["handR"]);
+  assert.deepEqual(slotsFor("necklace", "right"), ["chest"]);
+  const pair = wearIn(NO_JEWELRY, slotsFor("lobe", "both"), {
+    piece: "hoop-small",
+    metal: "gold",
+    stone: "none",
+  });
+  assert.equal(pair.lobeL?.piece, "hoop-small");
+  assert.equal(pair.lobeR?.piece, "hoop-small");
+  assert.equal(wearIn(pair, slotsFor("lobe", "right"), null).lobeR, null);
 });

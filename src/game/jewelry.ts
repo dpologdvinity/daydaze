@@ -272,3 +272,46 @@ export function wearPiece(
     [slot]: { piece: piece.id, metal: metal.id, stone: stone.id },
   };
 }
+
+/** The closet's jewelry groups: each kind of slot, paired left and right
+ * where she has two. */
+export const JEWELRY_GROUPS = [
+  { id: "lobe", label: "Earlobes", slots: ["lobeL", "lobeR"] },
+  { id: "upper", label: "Upper ears", slots: ["upperL", "upperR"] },
+  { id: "collar", label: "Choker", slots: ["neck"] },
+  { id: "necklace", label: "Necklace", slots: ["chest"] },
+  { id: "wrist", label: "Wrists", slots: ["wristL", "wristR"] },
+  { id: "hand", label: "Rings", slots: ["handL", "handR"] },
+  { id: "ankle", label: "Ankles", slots: ["ankleL", "ankleR"] },
+] as const satisfies readonly {
+  id: JewelryKind;
+  label: string;
+  slots: readonly JewelrySlot[];
+}[];
+
+/** Which of a pair a pick goes to. */
+export const JEWELRY_SIDES = [
+  { id: "both", label: "Both" },
+  { id: "left", label: "Left" },
+  { id: "right", label: "Right" },
+] as const;
+export type JewelrySide = (typeof JEWELRY_SIDES)[number]["id"];
+
+/** The slots of a group a pick goes to (a single slot ignores the side). */
+export function slotsFor(
+  group: JewelryKind,
+  side: JewelrySide,
+): readonly JewelrySlot[] {
+  const slots = JEWELRY_GROUPS.find((g) => g.id === group)?.slots ?? [];
+  if (slots.length < 2 || side === "both") return slots;
+  return slots.slice(side === "left" ? 0 : 1, side === "left" ? 1 : 2);
+}
+
+/** The jewelry with `worn` put in (or, with null, taken out of) every slot. */
+export function wearIn(
+  j: Jewelry,
+  slots: readonly JewelrySlot[],
+  worn: { piece: string; metal: string; stone: string } | null,
+): Jewelry {
+  return slots.reduce((acc, slot) => wearPiece(acc, slot, worn), j);
+}
