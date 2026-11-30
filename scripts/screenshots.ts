@@ -3655,7 +3655,7 @@ const SHOTS: {
         .getByRole("radio", { name: "Padded headband", exact: true })
         .click();
       const color = page.getByRole("radiogroup", {
-        name: "Color",
+        name: "Headband color",
         exact: true,
       });
       await color.getByRole("radio", { name: "Sapphire", exact: true }).click();

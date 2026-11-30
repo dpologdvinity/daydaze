@@ -610,7 +610,11 @@ export function Mirror({
                 <>
                   <p className="tiles-label">{stoneLabel}</p>
                   <Swatches
-                    label={stoneLabel}
+                    label={
+                      stoneLabel === "Color"
+                        ? `${jewelGroupInfo?.label ?? "Piece"} color`
+                        : stoneLabel
+                    }
                     options={STONES.filter((st) =>
                       ownsFinish(worn.piece, st.id, wardrobe),
                     ).map((st) => ({
