@@ -10,7 +10,9 @@ import { FOOD_CARTS, FOOD_DRAW_RANGE, VENDOR_RANGE } from "./vendors.ts";
 import { cellsWithin } from "./cells.ts";
 import {
   FURNITURE_KINDS,
+  FURNITURE_RANGE,
   MODEL_DIR,
+  OVERVIEW_RANGE_SCALE,
   furnitureVisible,
   type FurnitureKind,
 } from "./furniture.ts";
@@ -593,6 +595,9 @@ export function planView(
     // there, is what sets how far on the low tier)
     bays ? INFILL_RANGE[tier] : OVERVIEW_INFILL_RANGE[tier],
     bays ? GROUND_RANGE[tier] : OVERVIEW_GROUND_RANGE[tier],
+    // the same range CityFurniture draws the poles to (furnitureVisible)
+    FURNITURE_RANGE.utilitypole[tier === "low" ? 0 : 1] *
+      (bays ? 1 : OVERVIEW_RANGE_SCALE),
   );
 }
 

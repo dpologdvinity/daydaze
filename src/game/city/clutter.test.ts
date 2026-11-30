@@ -10,8 +10,10 @@ import {
   CLUSTERS,
   CLUTTER,
   WIRES,
+  WIRE_SPANS,
   facadeClutter,
   facadeSpot,
+  wiresWithin,
 } from "./clutter.ts";
 
 const SIDEWALK_KINDS = new Set([
@@ -120,4 +122,41 @@ test("facadeSpot sits on the face the building turns to the street", () => {
   assert.ok(Math.abs(Math.hypot(a.x - c.x, a.z - c.z) - 2) < 1e-6);
   const out = facadeSpot(b, 0, 5, 1, "acunit");
   assert.ok(Math.abs(Math.hypot(a.x - out.x, a.z - out.z) - 1) < 1e-6);
+});
+
+test("no piece of a cluster stands in a utility pole", () => {
+  const poles = CLUTTER.filter((f) => f.kind === "utilitypole");
+  for (const f of CLUTTER)
+    if (SIDEWALK_KINDS.has(f.kind))
+      for (const p of poles)
+        assert.ok(
+          Math.hypot(p.x - f.x, p.z - f.z) >= 1.2,
+          `${f.kind} at ${f.x},${f.z} is in a pole`,
+        );
+});
+
+test("a span's lines are drawn only when both its poles are within the pole range", () => {
+  const poles = CLUTTER.filter((f) => f.kind === "utilitypole");
+  const at: [number, number] = [poles[5].x, poles[5].z];
+  const within = (p: { x: number; z: number }, range: number) =>
+    Math.hypot(p.x - at[0], p.z - at[1]) <= range;
+  let last = -1;
+  for (const range of [20, 80, 160, Infinity]) {
+    const drawn = wiresWithin(at, range).length;
+    const expected = WIRE_SPANS.filter(
+      (s) => within(s.a, range) && within(s.b, range),
+    ).reduce((n, s) => n + s.wires.length, 0);
+    assert.equal(drawn, expected, `range ${range}`);
+    // a farther range never draws fewer lines
+    assert.ok(drawn >= last);
+    last = drawn;
+  }
+  assert.equal(last, WIRES.length);
+  // a span's ends are poles
+  for (const s of WIRE_SPANS)
+    assert.ok(
+      poles.some((p) => p.x === s.a.x && p.z === s.a.z) &&
+        poles.some((p) => p.x === s.b.x && p.z === s.b.z),
+    );
+  assert.equal(wiresWithin([0, 100], 20).length, 0);
 });

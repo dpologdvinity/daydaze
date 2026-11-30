@@ -14,7 +14,7 @@ import {
   type Surface,
 } from "./layout.ts";
 import { facingOf, labelUv, FURNITURE, STREET_DRESS } from "./dressing.ts";
-import { CLUTTER, WIRES } from "./clutter.ts";
+import { CLUTTER, wiresWithin } from "./clutter.ts";
 import { dreamBuilding, type DreamSpot } from "./dream.ts";
 import { dreamTriangles, dreamDrawCalls } from "./dreamCosts.ts";
 import { LAMP_RANGE, type FurnitureSpot } from "./furniture.ts";
@@ -79,9 +79,6 @@ export const OVERVIEW_INFILL_RANGE = { low: 100, high: 160 } as const;
 export const OVERVIEW_GROUND_RANGE = { low: 110, high: 160 } as const;
 /** The yards' ground slabs, a touch farther: they are cheap and fill the view. */
 export const GROUND_RANGE = { low: 80, high: 160 } as const;
-
-/** A pole span, in meters (clutter.ts): the lines are drawn this much nearer than the ground. */
-const WIRE_SPAN = 40;
 
 /** Triangles per instance of each kind's unit geometry, upper bounds. */
 export const TRIANGLES: Record<Kind, number> = {
@@ -504,6 +501,8 @@ export function planCity(
   _infillRange = Infinity,
   /** The yards' ground (yards.ts) likewise. */
   groundRange = Infinity,
+  /** How far the utility poles are drawn in this view (their lines follow). */
+  poleRange = Infinity,
 ): CityPlan {
   const instances = emptyInstances();
   const lights: Light[] = [];
@@ -560,15 +559,9 @@ export function planCity(
     )
       instances[p.kind].push(p.instance);
 
-  // the poles' lines end a span short of the range the poles themselves are
-  // drawn to (furniture.ts), so none hangs from a pole that is not there
-  for (const p of WIRES)
-    if (
-      Math.hypot(p.at[0] - from[0], p.at[1] - from[1]) <=
-        groundRange - WIRE_SPAN &&
-      loaded.has(cellAt(p.at).key)
-    )
-      instances[p.kind].push(p.instance);
+  // the poles' lines, where both of a span's poles are drawn (furniture.ts)
+  for (const p of wiresWithin(from, poleRange))
+    if (loaded.has(cellAt(p.at).key)) instances[p.kind].push(p.instance);
 
   const trees: TreeSpot[] = [];
   const furniture: FurnitureSpot[] = [];

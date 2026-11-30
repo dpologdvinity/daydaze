@@ -157,6 +157,12 @@ const OBSTACLES: readonly (readonly [number, number])[] = [
 const clear = (x: number, z: number): boolean =>
   OBSTACLES.every(([ox, oz]) => Math.hypot(ox - x, oz - z) >= CLEARANCE);
 
+/** Whether a point is clear of the utility poles (placed before the clusters). */
+const clearOfPoles = (x: number, z: number): boolean =>
+  SIDE_POLES.every((poles) =>
+    poles.every((p) => Math.hypot(p.x - x, p.z - z) >= CLEARANCE),
+  );
+
 /** Bags, bicycles and newspaper boxes in clusters along the avenue sidewalks. */
 function sidewalkClusters(): FurnitureSpot[] {
   const out: FurnitureSpot[] = [];
@@ -181,8 +187,8 @@ function sidewalkClusters(): FurnitureSpot[] {
       for (const p of cluster.pieces) {
         const px = ax + p.along;
         const pz = slotZ(s, p.across);
-        // a piece that would stand on something already there is left out
-        if (!clear(px, pz)) continue;
+        // a piece that would stand on something already there (or on a pole) is left out
+        if (!clear(px, pz) || !clearOfPoles(px, pz)) continue;
         const facing = s.side > 0 ? Math.PI : 0;
         out.push({
           kind: p.kind,
@@ -243,15 +249,19 @@ const POLES: readonly FurnitureSpot[] = SIDE_POLES.flat().map((p) => ({
   scale: 1,
 }));
 
-/** The power and phone lines between neighboring poles, as `ledge` instances. */
-function wires(): Placed[] {
-  const out: Placed[] = [];
+/** The lines between two neighboring poles, as `ledge` instances. */
+export type WireSpan = { a: Pole; b: Pole; wires: Placed[] };
+
+/** The power and phone lines between neighboring poles. */
+function wireSpans(): WireSpan[] {
+  const spans: WireSpan[] = [];
   for (const poles of SIDE_POLES)
     for (let i = 0; i + 1 < poles.length; i++) {
       const a = poles[i];
       const b = poles[i + 1];
       // a gap (a crossing, a missing pole) breaks the line
       if (Math.hypot(b.x - a.x, b.z - a.z) > 80) continue;
+      const out: Placed[] = [];
       for (const off of WIRE_OFFSETS) {
         const point = (k: number): [number, number, number] => {
           const t = k / WIRE_SEGMENTS;
@@ -282,12 +292,31 @@ function wires(): Placed[] {
           });
         }
       }
+      spans.push({ a, b, wires: out });
     }
-  return out;
+  return spans;
 }
 
-/** The lines between the poles; plan.ts draws them out to its ground range. */
-export const WIRES: readonly Placed[] = wires();
+export const WIRE_SPANS: readonly WireSpan[] = wireSpans();
+
+/** Every line, for the instance buffers' capacity (plan.ts) and the tests. */
+export const WIRES: readonly Placed[] = WIRE_SPANS.flatMap((s) => s.wires);
+
+/**
+ * The lines to draw from `from`: a span's lines only when both of its poles
+ * are within `poleRange` (the range CityFurniture draws the pole model to, in
+ * this view), so no line ends in thin air.
+ */
+export function wiresWithin(
+  from: readonly [number, number],
+  poleRange: number,
+): Placed[] {
+  const near = (p: Pole) =>
+    Math.hypot(p.x - from[0], p.z - from[1]) <= poleRange;
+  return WIRE_SPANS.filter((s) => near(s.a) && near(s.b)).flatMap(
+    (s) => s.wires,
+  );
+}
 
 // ---- what hangs on the buildings --------------------------------------------
 
