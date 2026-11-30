@@ -1355,6 +1355,22 @@ const SHOTS: {
     },
   },
   {
+    // a tango from the songbook's Tango group (src/game/karaokeBook/tango.ts),
+    // picked in the Loft's song select: the frame shows the picked song and its
+    // credit, not the group name (a closed native select can't show its groups)
+    name: "karaoke-songbook-genres",
+    query: "room=karaoke&quality=low&time=23:30",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page.getByLabel("Song").selectOption("la-cumparsita");
+    },
+  },
+  {
     // a Creative Commons song singing: a lyric line up and the artist's
     // credit under it (the license asks for it every session). Where in the
     // song the capture lands depends on load time, so it waits for a line
