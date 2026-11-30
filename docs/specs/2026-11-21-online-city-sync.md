@@ -76,7 +76,8 @@ one player brakes for rejoins the shared schedule as soon as it leaves view.
   player can be hit; each client decides its own hits.
 - Quality tiers: a low-tier client has 8 cars, a high-tier one 22, so a low
   car's headroom differs from the same car on a high client until the snap.
-- #205 knockdowns and dodges (`streetKnocks.ts`, `carHits.ts`) stay local.
+- #205 knockdowns and dodges (`streetKnocks.ts`, `carHits.ts`) stay local
+  (#564).
   To sync them: send one small `knock` game message (`{ id, t }`) when the
   local player is hit and let peers play the same fall from the shared
   clock; the car's halt would ride on the same message.
