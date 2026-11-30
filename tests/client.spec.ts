@@ -4152,10 +4152,16 @@ async function tapHomeUse(page: Page, id: string) {
   const box = await canvasOf(page).boundingBox();
   const [nx, ny] = ndc ?? [];
   if (!box || nx === undefined || ny === undefined) throw new Error("no spot");
-  await page.mouse.click(
-    box.x + ((nx + 1) / 2) * box.width,
-    box.y + ((1 - ny) / 2) * box.height,
-  );
+  const px = box.x + ((nx + 1) / 2) * box.width;
+  const py = box.y + ((1 - ny) / 2) * box.height;
+  // a panel over the spot would eat the tap: say so instead of timing out
+  expect(
+    await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.tagName,
+      [px, py],
+    ),
+  ).toBe("CANVAS");
+  await page.mouse.click(px, py);
 }
 
 test("apartment: tapping a lamp switches it off and on, and the fridge hands you a snack", async ({
@@ -4167,7 +4173,7 @@ test("apartment: tapping a lamp switches it off and on, and the fridge hands you
     home: {
       locked: false,
       furniture: [
-        { id: "lamp", cell: [1, 3], rotation: 0 },
+        { id: "lamp", cell: [3, 4], rotation: 0 },
         { id: "fridge", cell: [5, 3], rotation: 0 },
       ],
     },
@@ -4180,7 +4186,7 @@ test("apartment: tapping a lamp switches it off and on, and the fridge hands you
   await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
   // furniture list order is the hit boxes' index: 0 the lamp, 1 the fridge
   await tapHomeUse(page, "home-use-0");
-  await expect(canvas).toHaveAttribute("data-home-use", "switch:lamp@1,3:off", {
+  await expect(canvas).toHaveAttribute("data-home-use", "switch:lamp@3,4:off", {
     timeout: 60_000,
   });
   // the fridge's cold snack goes to the food tray
@@ -4196,7 +4202,7 @@ test("apartment: tapping a lamp switches it off and on, and the fridge hands you
   );
   // back to the lamp: on again
   await tapHomeUse(page, "home-use-0");
-  await expect(canvas).toHaveAttribute("data-home-use", "switch:lamp@1,3:on", {
+  await expect(canvas).toHaveAttribute("data-home-use", "switch:lamp@3,4:on", {
     timeout: 60_000,
   });
   expect(errors).toEqual([]);
