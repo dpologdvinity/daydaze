@@ -624,7 +624,7 @@ test("a street note that is not one is never relayed, and the limit holds", () =
   room.handle("a", street("hello"));
   assert.equal(ofType(b.received, "street").length, 0);
   // noise in an otherwise good note is stripped before it reaches anyone
-  room.handle("a", street(NOTE.replace("}", ',"x":"<b>"}')));
+  room.handle("a", street(`${NOTE.slice(0, -1)},"x":"<b>"}`));
   assert.equal(ofType(b.received, "street")[0].data, NOTE);
   for (let i = 0; i < 40; i++) room.handle("a", street(NOTE));
   const sent = ofType(b.received, "street").length;
