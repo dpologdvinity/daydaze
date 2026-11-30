@@ -1074,7 +1074,11 @@ const SHOTS: {
     height: 1.4,
   }),
   // a doll sitting down on a Green Haze nook couch (game/greenHaze.ts)
-  seatStrip("green-haze-couch-sit", "green-haze-nook0-back-a", "sit", 1),
+  // from the north, high enough to see over the front couch's back at the doll
+  seatStrip("green-haze-couch-sit", "green-haze-nook0-back-a", "sit", 1, {
+    dist: 4.5,
+    height: 2.8,
+  }),
   // a pair talking on the sidewalk (game/city/chatGroups.ts), a few turns' worth
   // of frames from the street side, her out of the way across the road
   actionStrip(
@@ -1317,6 +1321,14 @@ const SHOTS: {
   ...catalogPages().map((page, i) =>
     homeShot(`apartment-catalog-${i + 1}`, page, "0,7.5,6,0,0.4,0.5"),
   ),
+  // lamps, a fire and a neon sign all lit: they glow while switched on
+  homeShot("apartment-lit", [
+    at("fireplace", 3, 0),
+    at("lamp", 7, 1),
+    at("lamp-desk", 6, 3),
+    at("tv", 0, 2),
+    at("wall-neon", 6, 0),
+  ]),
   homeShot(
     "apartment-tv",
     [at("tv", 3, 2), at("tv-flat", 3, 4)],
@@ -3589,6 +3601,36 @@ const SHOTS: {
       await find.scrollIntoViewIfNeeded();
     },
   },
+  // the closet's jewelry: large hoops on both ears in rose gold, so the
+  // mirror's close-up shows them on the doll
+  {
+    name: "closet-jewelry",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Makeup", exact: true }).click();
+      await page
+        .getByRole("radiogroup", { name: "Earlobes piece", exact: true })
+        .getByRole("radio", { name: "Large hoop", exact: true })
+        .click();
+      const metal = page.getByRole("radiogroup", {
+        name: "Metal",
+        exact: true,
+      });
+      await metal
+        .getByRole("radio", { name: "Rose gold", exact: true })
+        .click();
+      await metal.scrollIntoViewIfNeeded();
+    },
+  },
   {
     name: "zoom-room",
     query: "room=salon",
@@ -3776,13 +3818,14 @@ const SHOTS: {
       `styles=${styles}&colors=${HAIR_COLORS}&${BEHIND}`,
     ),
   ]),
-  // Shoulder-length hair's crown in light and dark colors, from the front and
+  // Shoulder-length hair's crown in light and dark colors (palette colors only:
+  // the lineup rejects others, there is no pure white), from the front and
   // from above (#371): the crown must stay covered, never pale
   lineupShot(
     "hair-crown",
-    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,e8c27a,b77a3e,4a2a1c,1b1014,c0c0c8",
+    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,ffb3d9,b77a3e,4a2a1c,1b1014,c0c0c8",
   ),
-  ...["f1d78f", "e8c27a", "c0c0c8", "ffffff"].map((c) =>
+  ...["f1d78f", "ffb3d9", "c0c0c8"].map((c) =>
     lineupShot(
       `hair-crown-close-${c}`,
       `styles=mid-straight&colors=${c}&cam=0,1.95,0.9&target=0,1.62,0`,
@@ -3831,6 +3874,14 @@ const SHOTS: {
   lineupShot("doll-suit-track-side", "cam=0.6,0.6,3.2", "trackwalk"),
   lineupShot("doll-suit-track-back", "cam=-2.2,0.6,2.2", "trackwalk"),
   // the face shot's doll up close
+  lineupShot("jewelry-sets", "", "jewelry"),
+  lineupShot("jewelry-sets-men", "men=1", "jewelry"),
+  lineupShot("jewelry-ears", "", "jewel-ears"),
+  lineupShot("jewelry-ears-men", "men=1", "jewel-ears"),
+  lineupShot("jewelry-necks-men", "men=1", "jewel-necks"),
+  lineupShot("jewelry-necks", "", "jewel-necks"),
+  lineupShot("jewelry-hands", "", "jewel-hands"),
+  lineupShot("jewelry-ankles", "", "jewel-ankles"),
   lineupShot("doll-face", "", "face"),
   // skin and eye shading on deep skin, the masculine face and the eyes up close
   lineupShot("doll-face-deep", "skin=18", "face"),

@@ -27,6 +27,7 @@ sys.path.insert(0, HERE)
 import doll_hair  # noqa: E402
 import doll_outfits  # noqa: E402
 import fitted_hats  # noqa: E402
+import jewelry  # noqa: E402
 import proxies  # noqa: E402
 import skin_detail  # noqa: E402
 
@@ -43,6 +44,9 @@ if SEX not in ("female", "male"):
     raise SystemExit(f"DOLL_SEX must be female or male, not {SEX}")
 SUFFIX = "-m" if SEX == "male" else ""
 RIG_BLEND = os.path.join(HERE, ".cache", f"rig{SUFFIX}.blend")
+# JEWELRY_ONLY=1 builds the body only to fit jewelry to it, and writes nothing
+# else: no body, garments, hair, skin detail or rig (jewelry.py)
+JEWELRY_ONLY = bool(os.environ.get("JEWELRY_ONLY"))
 
 # ------------------------------------------------------------------ MakeHuman
 
@@ -614,13 +618,17 @@ def build_body():
     global BODY_SRC
     BODY_SRC = src
     face_uvs(ob, src)
-    print("Baking face masks", flush=True)
     global MARKS
-    MARKS = face_maps(ob, src)
-    print("Baking skin detail", flush=True)
-    skin_detail.bake(ob, os.path.join(MH, "3dobjs", "base.obj"),
-                     os.path.join(HERE, ".cache", "skin-detail-source.png"),
-                     os.path.join(ROOT, "public", "models", f"doll-skin-detail{SUFFIX}.png"), MARKS)
+    # a jewelry-only build writes nothing but jewelry: no face masks either
+    MARKS = {}
+    if not JEWELRY_ONLY:
+        print("Baking face masks", flush=True)
+        MARKS = face_maps(ob, src)
+    if not JEWELRY_ONLY:
+        print("Baking skin detail", flush=True)
+        skin_detail.bake(ob, os.path.join(MH, "3dobjs", "base.obj"),
+                         os.path.join(HERE, ".cache", "skin-detail-source.png"),
+                         os.path.join(ROOT, "public", "models", f"doll-skin-detail{SUFFIX}.png"), MARKS)
     print("Binding body and face shapes", flush=True)
     weights(ob, src)
     shape_keys(ob, src)
@@ -1081,7 +1089,14 @@ def main():
         P=P, PB=PB, W=W, BONES=BONES, KEYS=KEYS, FACES=FACES, JB=JB,
         HEAD=HEAD, HEADW=weight("head"), GROUPS=GROUPS, weight=weight,
         to_blender=to_blender, new_object=new_object, rig=rig, foot_pose=foot_pose,
+        target=target, ENDS=ENDS, GROUND=GROUND, SCALE=SCALE, SUFFIX=SUFFIX,
     )
+    if JEWELRY_ONLY:
+        os.makedirs(OUT_DIR, exist_ok=True)
+        for ob in jewelry.build(ctx, body, BODY_SRC):
+            bind(ob, rig)
+            export(rig, [ob], f"jewelry-{ob.name.split('_', 1)[1]}{SUFFIX}")
+        return
     hair_only = bool(os.environ.get("HAIR_ONLY"))
     # OUTFIT_ONLY=1 rebuilds the body and outfits without the (slow) hair
     outfit_only = bool(os.environ.get("OUTFIT_ONLY"))
@@ -1090,6 +1105,7 @@ def main():
     parts = ([] if outfit_only else doll_hair.build(ctx)) + outfits
     if not hair_only:
         parts.extend(fitted_hats.build(ctx))
+        parts.extend(jewelry.build(ctx, body, BODY_SRC))
     for ob in parts:
         bind(ob, rig)
         # build-time bookkeeping; glTF would ship it as (large) node extras

@@ -59,6 +59,11 @@ FILES=(
   $T/eyes/r-eye-bag-decr.target
   $T/nose/nose-scale-horiz-incr.target
   $T/nose/nose-volume-decr.target
+  # the ears, for the jewelry anchors (jewelry.py): the lobe, and the whole ear
+  $T/ears/l-ear-lobe-incr.target
+  $T/ears/r-ear-lobe-incr.target
+  $T/ears/l-ear-scale-incr.target
+  $T/ears/r-ear-scale-incr.target
   $T/nose/nose-point-width-decr.target
   $T/nose/nose-point-up.target
   $T/mouth/mouth-upperlip-volume-incr.target
