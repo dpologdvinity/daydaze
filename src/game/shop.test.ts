@@ -367,6 +367,18 @@ test("the jewelry case sells precious metals, stones, watches and statement piec
   assert.equal(cleanWardrobe(["metal-gold", "metal-bronze"]).length, 1);
 });
 
+test("a jewelry piece the case does not price is free and owned, so new pieces never break it", () => {
+  for (const { id } of JEWELRY) {
+    const item = shopItem(jewelId("piece", id));
+    // priced pieces cost real coins; every other id, including ones added
+    // later, is free with no shop row
+    if (item) assert.ok(item.price > 0, id);
+    else assert.equal(ownsJewel("piece", id, []), true, id);
+  }
+  assert.equal(shopItem(jewelId("piece", "future-hair-clip")), undefined);
+  assert.equal(ownsJewel("piece", "future-hair-clip", []), true);
+});
+
 test("unowned jewelry comes off: a piece, then a metal, then a stone", () => {
   const worn = wearPiece(NO_JEWELRY, "wristL", {
     piece: "watch-dress",
