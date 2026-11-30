@@ -66,6 +66,7 @@ Out of scope for now: anything that only hurts the cheater (client-owned coins),
 - Ten invalid frames disconnect the socket.
 - Movement (about 15/s), chat (1 per 2 s for accounts, 1 per 4 s for guests) and emotes are rate limited.
 - Positions are clamped to the room's walkable polygon.
+- A street note (`street`, a hit on a walker or a stopped car, #564) is parsed by the server (`parseStreet`: a kind, an integer index up to 4095, a time, a speed up to 100 m/s and a heading, nothing else), re-encoded from what it read so nothing extra rides along, rate limited (a burst of 6, then 1 a second per player) and passed only to players who can see the sender. A peer replays it only if the walker or car exists, it is fresh (from 2 s ahead to 6 s behind its shared-clock time) and, for a car, that car is within 12 m of the sender. A forged note can knock a walker down or stop a car on screens near the sender, for seconds; nothing is paid for it and nobody is hurt.
 - The server stamps every snapshot with its clock (`time`); the client keeps it only as an integer within the `Date` range and moves its shared city clock (lights, pedestrians, traffic, events) only when it differs by over 250 ms. A wrong stamp can only skew that player's own shared schedules.
 - Looks must come from the catalog, and display names are 2 to 16 ASCII characters checked against the slur list.
 - A save upload is rejected unless `loadSave` would keep every field as sent, so a bad upload never replaces the last good save.

@@ -20,6 +20,7 @@ import {
   type ProfileMessage,
   type ServerMessage,
 } from "../../src/net/networkProtocol.ts";
+import { encodeStreet, parseStreet } from "../../src/game/city/streetNote.ts";
 import { filterChat } from "./chatFilter.ts";
 import { chatDistort, shownBuzz } from "../../src/game/effects/buzz.ts";
 import {
@@ -27,6 +28,7 @@ import {
   createRateLimiter,
   EMOTE_LIMIT,
   GAME_LIMIT,
+  STREET_LIMIT,
   GUEST_CHAT_LIMIT,
   MOVEMENT_LIMIT,
 } from "./rateLimit.ts";
@@ -117,6 +119,7 @@ export class RoomCore {
   private readonly guestChat = createRateLimiter(GUEST_CHAT_LIMIT);
   private readonly emotes = createRateLimiter(EMOTE_LIMIT);
   private readonly games = createRateLimiter(GAME_LIMIT);
+  private readonly streets = createRateLimiter(STREET_LIMIT);
   private readonly owner: string | null;
   /** The owner's home layout, while they're home. */
   private home: HomeSave | null = null;
@@ -227,6 +230,7 @@ export class RoomCore {
       this.guestChat,
       this.emotes,
       this.games,
+      this.streets,
     ])
       limiter.forget(id);
     this.broadcast(occupant, { type: "entity-leave", roomId: this.roomId, id });
@@ -324,6 +328,19 @@ export class RoomCore {
           roomId: this.roomId,
           from: id,
           data: message.data,
+        });
+        return;
+      }
+      case "street": {
+        // a hit on the street, for everyone who sees this player: only a real
+        // note, passed on as the server reads it (nothing extra rides along)
+        const note = parseStreet(message.data);
+        if (!note || !this.streets.take(id, now)) return;
+        this.broadcast(occupant, {
+          type: "street",
+          roomId: this.roomId,
+          id,
+          data: encodeStreet(note),
         });
         return;
       }
