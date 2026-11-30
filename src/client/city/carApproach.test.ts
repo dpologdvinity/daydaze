@@ -122,11 +122,17 @@ test("a walk stopped short of its waypoint ends the approach", () => {
   assert.equal(driving.approaching, false);
 });
 
-test("a new click replaces the approach, an arrival keeps it", () => {
+test("a new click or movement key replaces the approach, an arrival keeps it", () => {
   const target: Vec2 = [0, 10];
-  assert.equal(approachStillOwned({ target: [3, 3] }, target), false);
-  assert.equal(approachStillOwned({ target: [0, 10] }, target), true);
-  assert.equal(approachStillOwned({ target: null }, target), true);
+  const pos: Vec2 = [0, 4];
+  assert.equal(approachStillOwned({ pos, target: [3, 3] }, target), false);
+  assert.equal(approachStillOwned({ pos, target: [0, 10] }, target), true);
+  // a movement key clears the target short of the waypoint
+  assert.equal(approachStillOwned({ pos, target: null }, target), false);
+  assert.equal(
+    approachStillOwned({ pos: [0, 9.5], target: null }, target),
+    true,
+  );
 });
 
 test("stopCarApproach resets approaching flag", () => {

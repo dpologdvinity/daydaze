@@ -20,12 +20,28 @@ export function ownsCarApproach(
   );
 }
 
-/** True unless the player has replaced the approach walk with their own. */
+/** How close counts as arriving at an approach waypoint. */
+const ARRIVED = 1.0;
+
+function atWaypoint(walker: Pick<Walker, "pos">, target: Vec2 | null): boolean {
+  return (
+    target !== null &&
+    Math.hypot(walker.pos[0] - target[0], walker.pos[1] - target[1]) <= ARRIVED
+  );
+}
+
+/**
+ * True while the walker still follows the approach, or stopped because it
+ * arrived; a new click or a movement key (which also clears the target)
+ * elsewhere replaces it.
+ */
 export function approachStillOwned(
-  walker: Pick<Walker, "target">,
+  walker: Pick<Walker, "pos" | "target">,
   target: Vec2 | null,
 ): boolean {
-  return walker.target === null || ownsCarApproach(walker, target);
+  return walker.target === null
+    ? atWaypoint(walker, target)
+    : ownsCarApproach(walker, target);
 }
 
 export function cancelCarApproach(
@@ -55,21 +71,11 @@ export function advanceCarApproach(
   approach: CarApproach,
   walkToPoint: (point: Vec2) => void,
 ): boolean {
-  const distToTarget = approach.target
-    ? Math.hypot(
-        walker.pos[0] - approach.target[0],
-        walker.pos[1] - approach.target[1],
-      )
-    : 0;
-  const atWaypoint = approach.target !== null && distToTarget <= 1.0;
-  if (
-    !ownsCarApproach(walker, approach.target) &&
-    !(walker.target === null && atWaypoint)
-  ) {
+  if (!approachStillOwned(walker, approach.target)) {
     driving.approaching = false;
     return false;
   }
-  if (!walker.target || distToTarget <= 1.0) {
+  if (atWaypoint(walker, approach.target)) {
     approach.waypoints.shift();
     if (approach.waypoints.length > 0) {
       approach.target = approach.waypoints[0];

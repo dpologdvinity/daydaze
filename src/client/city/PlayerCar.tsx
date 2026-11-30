@@ -25,6 +25,7 @@ import {
   type ParkedCar,
 } from "../../game/city/drive.ts";
 import { CITY_AREA } from "../../game/city/layout.ts";
+import type { Vec2 } from "../../game/walk.ts";
 import { advance } from "../../game/driving/fixedStep.ts";
 import { carById, ROAD_CARS } from "../../game/driving/roster.ts";
 import {
@@ -109,6 +110,9 @@ export function PlayerCar({
       releaseControls();
     };
   }, []);
+
+  // made once per render so the frame loop allocates no callback
+  const walkToCar = (pt: Vec2) => walkTo(player, CITY_AREA, pt);
 
   const getIn = () => {
     if (!spec || (player.seat && !player.sitting)) return;
@@ -213,7 +217,7 @@ export function PlayerCar({
           approach.current = startCarApproach(
             player.walk,
             exitPoint({ position: parked.at, yaw: parked.yaw, speed: 0 }),
-            (pt) => walkTo(player, CITY_AREA, pt),
+            walkToCar,
           );
         }
       }
@@ -223,11 +227,11 @@ export function PlayerCar({
       // a click near the car replaces the approach instead of boarding
       if (near && approachStillOwned(player.walk, approach.current.target)) {
         approach.current = null;
+        // getIn can decline (a bus or taxi seat), so drop the door guard here
+        stopCarApproach();
         getIn();
       } else if (
-        !advanceCarApproach(player.walk, approach.current, (pt) =>
-          walkTo(player, CITY_AREA, pt),
-        )
+        !advanceCarApproach(player.walk, approach.current, walkToCar)
       ) {
         approach.current = null;
       }
