@@ -210,7 +210,7 @@ Kevin MacLeod instrumentals with public-domain lyrics (Jingle Bells, Amazing Gra
 ## Before any song ships
 
 1. Re-open the track page and re-read the license text and version; copy the author name as shown.
-2. Record the lyrics evidence: who wrote the lyrics (the page's own credit), the page URL and the date read. If the lyric author is not the track's uploader, or the page says nothing about who wrote it, hold the song and ask the artist.
+2. Record the lyrics evidence: who wrote the lyrics (the page's own credit), the page URL and the date read. For a CC song, if the lyric author is not the track's uploader, or the page says nothing about who wrote it, hold the song and ask the artist. Lyrics verified as public domain (for example a traditional text, or a named author whose work is public domain by date) can proceed without the uploader being the author; record the text source. Hold any lyric whose rights are unclear.
 3. Listen to the audio: confirm sung vocals, no explicit content the lyrics page hides, and no uncleared samples.
 4. Credit the track and its source chain in `docs/assets.md` and `src/game/credits.ts`.
 5. For a CC BY-SA song, get the owner's decision on how the derived melody and line data are labeled.
