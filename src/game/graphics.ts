@@ -114,7 +114,7 @@ const PRESET_VALUES: Record<Exclude<Preset, "auto">, Graphics> = {
 
 /** How the screen-space ambient occlusion pass is set (the N8AO options). */
 export type AoLook = {
-  /** N8AO's own sample and denoise preset. */
+  /** N8AO's own sample count and noise-filter preset. */
   quality: "performance" | "low" | "medium";
   /** Meters: wall bases, kerbs and car undersides, not whole buildings. */
   radius: number;

@@ -41,6 +41,13 @@ export default function Effects({
   // it the edges are smoothed by SMAA instead. No halfRes: n8ao's half-size
   // target is a shim that three 0.187 rejects (it threw on every frame).
   const look = aoLook(tier);
+  const dbg = new URLSearchParams(location.search).get("aot");
+  if (dbg) {
+    const [r, f, i] = dbg.split(",").map(Number);
+    look.radius = r;
+    look.falloff = f;
+    look.intensity = i;
+  }
   return (
     <EffectComposer multisampling={ao ? 0 : 2}>
       {ao && (
