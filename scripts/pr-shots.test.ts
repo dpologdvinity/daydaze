@@ -134,6 +134,16 @@ test("the hunger and thirst HUD maps to its own shot", () => {
   );
 });
 
+test("the karaoke songbook's genre shelves map to the genres shot", () => {
+  assert.deepEqual(
+    pickShots(
+      ["src/game/karaokeBook/tango.ts"],
+      [...KNOWN, "karaoke-songbook-genres"],
+    ),
+    ["karaoke-songbook-genres"],
+  );
+});
+
 test("the weekly boards panel shows its own shot, not the generic HUD one", () => {
   assert.deepEqual(
     pickShots(["src/client/ui/WeeklyBoards.tsx"], [...KNOWN, "weekly-board"]),
