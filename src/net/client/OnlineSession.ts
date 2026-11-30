@@ -226,6 +226,7 @@ export class OnlineSession {
     | "visit"
     | "joinCityEvent"
     | "joinEventNight"
+    | "finishShift"
     | "setTitle"
     | "scoreBoard"
     | "ladderBoard"

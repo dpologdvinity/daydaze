@@ -1045,7 +1045,11 @@ const SHOTS: {
     height: 1.4,
   }),
   // a doll sitting down on a Green Haze nook couch (game/greenHaze.ts)
-  seatStrip("green-haze-couch-sit", "green-haze-nook0-back-a", "sit", 1),
+  // from the north, high enough to see over the front couch's back at the doll
+  seatStrip("green-haze-couch-sit", "green-haze-nook0-back-a", "sit", 1, {
+    dist: 4.5,
+    height: 2.8,
+  }),
   // a pair talking on the sidewalk (game/city/chatGroups.ts), a few turns' worth
   // of frames from the street side, her out of the way across the road
   actionStrip(
@@ -1352,6 +1356,22 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.getByLabel("Song").selectOption("careless-love");
+    },
+  },
+  {
+    // a tango from the songbook's Tango group (src/game/karaokeBook/tango.ts),
+    // picked in the Loft's song select: the frame shows the picked song and its
+    // credit, not the group name (a closed native select can't show its groups)
+    name: "karaoke-songbook-genres",
+    query: "room=karaoke&quality=low&time=23:30",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page.getByLabel("Song").selectOption("la-cumparsita");
     },
   },
   // a weekly night on in its venue (`?night=` sets the clock an hour into it):
@@ -3731,13 +3751,14 @@ const SHOTS: {
       `styles=${styles}&colors=${HAIR_COLORS}&${BEHIND}`,
     ),
   ]),
-  // Shoulder-length hair's crown in light and dark colors, from the front and
+  // Shoulder-length hair's crown in light and dark colors (palette colors only:
+  // the lineup rejects others, there is no pure white), from the front and
   // from above (#371): the crown must stay covered, never pale
   lineupShot(
     "hair-crown",
-    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,e8c27a,b77a3e,4a2a1c,1b1014,c0c0c8",
+    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,ffb3d9,b77a3e,4a2a1c,1b1014,c0c0c8",
   ),
-  ...["f1d78f", "e8c27a", "c0c0c8", "ffffff"].map((c) =>
+  ...["f1d78f", "ffb3d9", "c0c0c8"].map((c) =>
     lineupShot(
       `hair-crown-close-${c}`,
       `styles=mid-straight&colors=${c}&cam=0,1.95,0.9&target=0,1.62,0`,
