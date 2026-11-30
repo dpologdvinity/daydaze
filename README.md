@@ -26,7 +26,9 @@ Not intended for children.
   cook-off), a karaoke rhythm game, cliff dives, a speed slide, beach and
   pool volleyball, a haunted house escape, the Midway and arcade cabinets.
 - **A semi-realistic 3D doll** built in Blender, with a face and body closet,
-  outfits, shoes, piercings, makeup, walk styles, dances and pronouns.
+  outfits, shoes, piercings, jewelry (earrings, necklaces, rings, bracelets,
+  watches and anklets in four metals and nine stones), makeup, walk styles,
+  dances and pronouns.
 - **Online** (guests and accounts with cloud saves, shared rooms, chat with
   a strict filter option, friends, block, mute and report, Crazy Eights,
   couple emotes like hugs and slow dances, cook-offs) on a Cloudflare Worker

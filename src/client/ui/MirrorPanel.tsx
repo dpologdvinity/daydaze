@@ -16,6 +16,22 @@ import {
   type Style,
 } from "../../game/closet.ts";
 import { activeTier, allows } from "../../game/age.ts";
+import {
+  JEWELRY,
+  JEWELRY_GROUPS,
+  JEWELRY_SIDES,
+  METALS,
+  STONES,
+  encodeJewelry,
+  jewelryOf,
+  piecesFor,
+  refinish,
+  slotsFor,
+  wearIn,
+  type JewelryKind,
+  type JewelrySide,
+} from "../../game/jewelry.ts";
+import { METAL_COLORS, STONE_COLORS } from "../avatar/human/jewelryParts.ts";
 import { Fragment, useState, type ReactNode } from "react";
 import {
   FIGURES,
@@ -210,6 +226,26 @@ export function Mirror({
   };
   const makeup = makeupOf(look);
   const piercings = piercingsOf(look);
+  // jewelry: a group of slots, and which of a pair a pick goes to
+  const [jewelGroup, setJewelGroup] = useState<JewelryKind>("lobe");
+  const [jewelSide, setJewelSide] = useState<JewelrySide>("both");
+  const jewelry = jewelryOf(look);
+  const jewelSlots = slotsFor(jewelGroup, jewelSide);
+  const jewelGroupInfo = JEWELRY_GROUPS.find((g) => g.id === jewelGroup);
+  const worn = jewelSlots[0] ? jewelry[jewelSlots[0]] : null;
+  const wornPiece = JEWELRY.find((p) => p.id === worn?.piece);
+  const wear = (next: { piece: string; metal: string; stone: string } | null) =>
+    setLook({
+      ...look,
+      jewelry: encodeJewelry(wearIn(jewelry, jewelSlots, next)),
+    });
+
+  // a new metal or stone keeps each side's own piece
+  const finish = (change: { metal?: string; stone?: string }) =>
+    setLook({
+      ...look,
+      jewelry: encodeJewelry(refinish(jewelry, jewelSlots, change)),
+    });
   const setMakeup = (next: Makeup) =>
     setLook({ ...look, makeup: encodeMakeup(next) });
   const setFace = (next: Face) => setLook({ ...look, face: encodeFace(next) });
@@ -502,6 +538,84 @@ export function Mirror({
               )}
             </Fragment>
           ))}
+        </section>
+        <section>
+          <h3>Jewelry</h3>
+          <Chips
+            label="Jewelry spot"
+            options={JEWELRY_GROUPS}
+            value={jewelGroup}
+            onPick={setJewelGroup}
+          />
+          {jewelGroupInfo && jewelGroupInfo.slots.length > 1 && (
+            <Segmented
+              label="Which side"
+              options={JEWELRY_SIDES}
+              value={jewelSide}
+              onPick={setJewelSide}
+              className="strength"
+            />
+          )}
+          <p className="tiles-label">Piece</p>
+          <Chips
+            label={`${jewelGroupInfo?.label ?? "Jewelry"} piece`}
+            options={find(
+              "jewelry",
+              [{ id: "none", label: "None" }, ...piecesFor(jewelGroup)],
+              worn?.piece ?? "none",
+            )}
+            value={worn?.piece ?? "none"}
+            onPick={(piece) => {
+              const next = JEWELRY.find((p) => p.id === piece);
+              wear(
+                next
+                  ? {
+                      piece,
+                      metal: worn?.metal ?? "gold",
+                      // a stone piece starts with a diamond, a plain one with none
+                      stone:
+                        worn && worn.stone !== "none"
+                          ? worn.stone
+                          : next.stone
+                            ? "diamond"
+                            : "none",
+                    }
+                  : null,
+              );
+            }}
+          />
+          {worn && (
+            <>
+              <p className="tiles-label">Metal</p>
+              <Swatches
+                label="Metal"
+                options={METALS.map((m) => ({
+                  ...m,
+                  swatch: METAL_COLORS[m.id],
+                }))}
+                value={worn.metal}
+                onPick={(metal) => finish({ metal })}
+              />
+              {wornPiece?.stone && (
+                <>
+                  <p className="tiles-label">Stone</p>
+                  <Swatches
+                    label="Stone"
+                    options={STONES.map((st) => ({
+                      ...st,
+                      swatch:
+                        st.id === "none"
+                          ? METAL_COLORS[worn.metal]
+                          : STONE_COLORS[st.id],
+                    }))}
+                    value={worn.stone}
+                    onPick={(stone) => finish({ stone })}
+                  />
+                </>
+              )}
+              {favBtn("jewelry", worn.piece, wornPiece?.label ?? "piece")}
+            </>
+          )}
         </section>
       </>
     ),
