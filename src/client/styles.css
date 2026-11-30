@@ -1216,6 +1216,12 @@ button:focus-visible {
   color: #fbeaff;
 }
 
+/* the Thrift Temple's furniture list rides above the dock and the chat bar */
+.home-panel.furniture-shelf {
+  bottom: 88px;
+  max-height: min(60vh, calc(100vh - 260px));
+}
+
 .home-panel fieldset {
   display: flex;
   flex-wrap: wrap;
