@@ -3,7 +3,14 @@
 // who know their own stock when they see you wearing it. Hair at the salon is
 // a service, so there's nothing there to pocket.
 import type { Look } from "../look.ts";
-import { itemsIn, wearItem, type ShopId, type ShopItem } from "../shop.ts";
+import {
+  itemsIn,
+  SHOP_ITEMS,
+  wearItem,
+  type ShopId,
+  type ShopItem,
+} from "../shop.ts";
+import { typedKeys } from "../typed.ts";
 import type { CrimeSave } from "./record.ts";
 import { START, STORES, type Stealth, type Store } from "./shoplift.ts";
 
@@ -19,6 +26,27 @@ const LIFT_STORES: Partial<Record<ShopId, Store["id"]>> = {
 export function liftStore(shop: ShopId): Store | null {
   const id = LIFT_STORES[shop];
   return STORES.find((s) => s.id === id) ?? null;
+}
+
+/**
+ * Whether `itemId` is on the shelf of the counter with stealth-profile id
+ * `storeId`. The thrift shop also sells a boutique outfit each day, so any
+ * boutique outfit counts there. The server uses this to refuse a lift the
+ * client couldn't have made.
+ */
+export function liftable(storeId: string, itemId: string): boolean {
+  const shop = typedKeys(LIFT_STORES).find((id) => LIFT_STORES[id] === storeId);
+  return (
+    shop !== undefined &&
+    SHOP_ITEMS.some(
+      (item) =>
+        item.id === itemId &&
+        (item.store === shop ||
+          (shop === "thrift" &&
+            item.store === "boutique" &&
+            item.slot === "outfit")),
+    )
+  );
 }
 
 /** Got away with it: the item is yours, tagged with where it came from. */
