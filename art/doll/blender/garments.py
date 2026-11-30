@@ -37,7 +37,12 @@ import bpy
 import proxies
 
 SOURCES = Path(__file__).parent / "src" / "garments.json"
-SNUG = 0.03  # metres: cloth this near the skin takes the skin's bone weights (doll_outfits.SNUG)
+# metres: cloth this near the skin takes the skin's bone weights
+# (proxies.snug_weights). doll_outfits.SNUG's 3 cm leaves a roomy top's
+# folds on the proxy's own weights; pressed under a jacket (layer), they then
+# swing out through its sleeves in a pose. Tops follow the skin out to 8 cm,
+# jackets to 6 cm (a coat's tails, further out, keep their own swing).
+SNUG = {"Top": 0.08, "Outer": 0.06}
 # pixels: knit, lace and sequin detail maps barely compress, and each garment
 # (and its far-LOD twin) carries its own: at 1024 a long cardigan was 800 KB
 DETAIL = 512
@@ -82,7 +87,7 @@ def build(ctx):
             f"{entry['slot']}_{name}",
             str(definition.relative_to(proxies.ASSETS)),
             mat,
-            snug=SNUG,
+            snug=SNUG[entry["slot"]],
             ratio=entry.get("ratio", 1.0),
         )
         if "fit" in entry:

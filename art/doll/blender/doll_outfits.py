@@ -826,7 +826,7 @@ def build(ctx, body, body_src, male):
             into_shoes(ctx, ob, [without_socks if shoe[0] == "sneakers" else shoe for shoe in shoes])
         elif ob.name.startswith(("Bottom", "Dress")):
             into_shoes(ctx, ob, shoes)
-    layer(body, out, h["hip"])
+    layer(body, out, h["hip"], waist)
     for ob in out:
         # a repainted garment wears its source's tuck (garments.py "fit")
         if ob.name.startswith("Hat") or ob.name == "Legwear_sheer-tights" or "fit" in ob:
@@ -837,8 +837,16 @@ def build(ctx, body, body_src, male):
     return out, poses
 
 
-UNDER = 0.012  # metres: under outerwear, a top (or a dress's bodice) is pressed this close to the skin at most...
-OVER = 0.022  # ...and outerwear stays at least this far off it, so any jacket clears any top
+UNDER = 0.008  # metres: under outerwear, a top (or a dress's bodice) is pressed this close to the skin at most...
+OVER = 0.026  # ...and outerwear stays at least this far off it, so any jacket clears any top
+# (a 1 cm gap was not enough: on full figures and in poses the two cloths
+# shift by a centimeter against each other and the top showed in patches)
+# Below the waist a top's hem lies over the trousers (sitting up to ~1.5 cm
+# off the skin): pressed to UNDER there it sank into the jeans and flickered
+# through them in patches. There it is pressed only to UNDER_HIPS, and
+# outerwear stands OVER_HIPS off the skin.
+UNDER_HIPS = 0.02
+OVER_HIPS = 0.036
 
 
 def skin_offsets(skin, co):
@@ -854,15 +862,17 @@ def skin_offsets(skin, co):
     return normals, offsets
 
 
-def layer(body, out, hip):
+def layer(body, out, hip, waist):
     """Makes every jacket fit over every top. Tops differ a lot in how far
     they stand off the body (a ruffled peasant blouse, a hoodie's hood), and
     sizing each jacket for the bulkiest would balloon them all. Instead:
 
     - each top, and each dress above the hip, gets an "under_outer" shape key
-      pressing anything further than UNDER from the skin in to UNDER; the
-      client turns it on while outerwear is worn (HumanDoll's shapeKeys);
-    - each piece of outerwear is moved out to at least OVER off the skin.
+      pressing anything further than UNDER from the skin in to UNDER (to
+      UNDER_HIPS below the waist, over the trousers); the client turns it on
+      while outerwear is worn (HumanDoll's shapeKeys);
+    - each piece of outerwear is moved out to at least OVER off the skin
+      (OVER_HIPS below the waist).
 
     Bottoms keep their shape: the coats that reach over them are cut roomy
     (doll_outfits' own) or stand off the hips well past OVER (the downloads)."""
@@ -873,15 +883,19 @@ def layer(body, out, hip):
             continue
         co = np.array([v.co[:] for v in ob.data.vertices])
         normals, offsets = skin_offsets(skin, co)
+        # 0 above the waist, 1 from 4 cm below it
+        hips = np.clip((waist - co[:, 2]) / 0.04, 0, 1)
         if kind == "Outer":
-            co = co + normals * np.maximum(OVER - offsets, 0)[:, None]
+            over = OVER + (OVER_HIPS - OVER) * hips
+            co = co + normals * np.maximum(over - offsets, 0)[:, None]
             ob.data.vertices.foreach_set("co", co.ravel())
             sync_keys(ob, co)
             continue
         # a dress's skirt stays as it is: a coat ends above it or flares
         # over it, and a skirt pressed to the legs would show below the hem
         keep = np.ones(len(co)) if kind == "Top" else np.clip((co[:, 2] - hip) / 0.08, 0, 1)
-        press = np.maximum(offsets - UNDER, 0) * keep
+        under = UNDER + (UNDER_HIPS - UNDER) * hips
+        press = np.maximum(offsets - under, 0) * keep
         key = ob.shape_key_add(name="under_outer", from_mix=False)
         key.data.foreach_set("co", (co - normals * press[:, None]).ravel())
 

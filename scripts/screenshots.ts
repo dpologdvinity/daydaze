@@ -884,7 +884,7 @@ const OUTER_WEARS = inThrees(
     .join(","),
 );
 /** Upper bodies of the three dolls. */
-const TORSOS = "cam=0,1.2,3.4&target=0,1.15,0";
+const TORSOS = "cam=0,1.15,4.8&target=0,1.1,0";
 /** Exposed ankles and legwear for the footwear reviews. */
 const WEAR_FEET = [
   "tee~e8e2ff.denim-shorts~3a5a8a.leg-warmers~f2e6c8",
