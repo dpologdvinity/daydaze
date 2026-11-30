@@ -114,6 +114,8 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [/^src\/client\/avatar\//, "plaza"],
+  // the karaoke songbook's genre shelves
+  [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],
   // the game menu's Careers group
   [/^src\/game\/careers/, "careers-menu"],
   // progression rules
