@@ -9,6 +9,7 @@ import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaokeSongs.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
+import { castOnce } from "./fishing.ts";
 import { recordTestMap } from "./test-map.ts";
 
 // Every test forces the low tier: headless WebGL is SwiftShader on the CPU.
@@ -3256,12 +3257,7 @@ test("the marina: cast, strike, and the catch is called", async ({ page }) => {
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
   const panel = page.getByRole("region", { name: "Fishing" });
   await panel.getByRole("button", { name: "Go fishing" }).click();
-  await panel.getByRole("button", { name: "Cast" }).click();
-  // striking straight away is mostly too soon: the catch is called either way
-  await panel.getByRole("button", { name: "Strike!" }).click();
-  await expect(panel.getByRole("status")).toHaveText(/spooked|got away|kg/, {
-    timeout: 120_000,
-  });
+  await castOnce(panel);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -3275,11 +3271,7 @@ test("the boardwalk pier: cast and leave fishing", async ({ page }) => {
   await page.getByRole("button", { name: "Fishing", exact: true }).click();
   const panel = page.getByRole("region", { name: "Fishing" });
   await panel.getByRole("button", { name: "Go fishing" }).click();
-  await panel.getByRole("button", { name: "Cast", exact: true }).click();
-  await panel.getByRole("button", { name: "Strike!" }).click();
-  await expect(panel.getByRole("status")).toHaveText(/spooked|got away|kg/, {
-    timeout: 120_000,
-  });
+  await castOnce(panel);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -3296,11 +3288,7 @@ test("sunny acres farm: cast and leave fishing", async ({ page }) => {
     .click();
   const panel = page.getByRole("region", { name: "Fishing" });
   await panel.getByRole("button", { name: "Go fishing" }).click();
-  await panel.getByRole("button", { name: "Cast", exact: true }).click();
-  await panel.getByRole("button", { name: "Strike!" }).click();
-  await expect(panel.getByRole("status")).toHaveText(/spooked|got away|kg/, {
-    timeout: 120_000,
-  });
+  await castOnce(panel);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -3313,13 +3301,7 @@ test("larkspur forest trail: cast and leave fishing", async ({ page }) => {
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
   const panel = page.getByRole("region", { name: "Fishing" });
   await panel.getByRole("button", { name: "Go fishing" }).click();
-  await panel.getByRole("button", { name: "Cast", exact: true }).click();
-  const strikeBtn = panel.getByRole("button", { name: "Strike!" });
-  await expect(strikeBtn).toBeVisible({ timeout: 60_000 });
-  await strikeBtn.click();
-  await expect(panel.getByRole("status")).toHaveText(/spooked|got away|kg/, {
-    timeout: 120_000,
-  });
+  await castOnce(panel);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -3336,11 +3318,7 @@ test("open water: cast and leave fishing", async ({ page }) => {
     .click();
   const panel = page.getByRole("region", { name: "Fishing" });
   await panel.getByRole("button", { name: "Go fishing" }).click();
-  await panel.getByRole("button", { name: "Cast", exact: true }).click();
-  await panel.getByRole("button", { name: "Strike!" }).click();
-  await expect(panel.getByRole("status")).toHaveText(/spooked|got away|kg/, {
-    timeout: 120_000,
-  });
+  await castOnce(panel);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
