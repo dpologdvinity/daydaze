@@ -33,34 +33,39 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
         run: |
           issues=$(grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?[[:space:]]+#[0-9]+' <<<"$BODY" | grep -oE '[0-9]+$' | sort -u || true)
-          for n in $issues; do
-            # a "#n" that is a pull request, or missing, has no labels to copy
-            gh api "repos/$REPO/issues/$n" -q 'select(.pull_request == null) | .labels[].name' 2>/dev/null |
-              while IFS= read -r label; do
-                case "$label" in "status: "*) continue ;; esac
-                gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$label" > /dev/null
-              done
-          done
-          # One label per group (issue-labels.yml): drop a model, effort,
-          # priority or size label that none of the linked issues has now, such
-          # as one the issue cleanup removed while this run was copying it. A
-          # failed lookup stops here rather than reading as "doesn't have it".
           [ -n "$issues" ] || exit 0
-          held=""
-          for n in $issues; do
-            if ! got=$(gh api "repos/$REPO/issues/$n" -q 'select(.pull_request == null) | .labels[].name' 2> err.txt); then
-              grep -q "HTTP 404" err.txt || { cat err.txt; exit 1; }
-              got=""
-            fi
-            held+="$got"$'\n'
-          done
-          gh api "repos/$REPO/issues/$PR" -q '.labels[].name' |
-            while IFS= read -r label; do
-              case "$label" in "model: "* | "effort: "* | "priority: "* | "size: "*) ;; *) continue ;; esac
-              if ! grep -qxF -- "$label" <<<"$held"; then
-                gh api -X DELETE "repos/$REPO/issues/$PR/labels/$(jq -rn --arg l "$label" '$l|@uri')" > /dev/null
+          # The linked issues' labels, one per line. A "#n" that is a pull
+          # request has none; a missing issue (404) has none; any other failed
+          # lookup stops the run rather than reading as "has no labels".
+          linked_labels() {
+            for n in $issues; do
+              # on an error gh prints the error body to stdout: keep output only on success
+              if got=$(gh api "repos/$REPO/issues/$n" -q 'select(.pull_request == null) | .labels[].name' 2> err.txt); then
+                [ -z "$got" ] || printf '%s\n' "$got"
+              else
+                grep -q "HTTP 404" err.txt || { cat err.txt; exit 1; }
               fi
             done
+          }
+          # remove a label from the PR; already gone (404) is fine
+          drop() {
+            gh api -X DELETE "repos/$REPO/issues/$PR/labels/$(jq -rn --arg l "$1" '$l|@uri')" > /dev/null 2> err.txt ||
+              grep -q "HTTP 404" err.txt || { cat err.txt; exit 1; }
+          }
+          copied=$(linked_labels)
+          while IFS= read -r label; do
+            case "$label" in "" | "status: "*) continue ;; esac
+            gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$label" > /dev/null
+          done <<<"$copied"
+          # One label per group (issue-labels.yml): read the issues again and
+          # drop a model, effort, priority or size label that none of them has
+          # now, such as one the issue cleanup removed while this run copied it.
+          held=$(linked_labels)
+          current=$(gh api "repos/$REPO/issues/$PR" -q '.labels[].name')
+          while IFS= read -r label; do
+            case "$label" in "model: "* | "effort: "* | "priority: "* | "size: "*) ;; *) continue ;; esac
+            grep -qxF -- "$label" <<<"$held" || drop "$label"
+          done <<<"$current"
   to-prs:
     # issues events fire for issues only; a PR's own label changes are left alone
     if: >-
