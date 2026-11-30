@@ -1,8 +1,9 @@
 // The Crazy Eights panel for online play: an invite to answer, a wait for your
 // own invite, then the table from your seat with a suit picker for eights.
-// State lives in the duel store (duel.ts).
+// State lives in the duel store (duel.ts); App listens for invites, so one
+// that lands before this lazy chunk loads still shows.
 
-import { useEffect, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import {
   label,
   playable,
@@ -10,7 +11,7 @@ import {
   topCard,
 } from "../../game/cards/crazyEights.ts";
 import { otherSeat } from "../../game/cards/duel.ts";
-import { answer, duel, leaveTable, listenForDuels, move } from "./duel.ts";
+import { answer, duel, leaveTable, move } from "./duel.ts";
 
 const SUIT_NAMES = ["spades", "hearts", "diamonds", "clubs"] as const;
 
@@ -19,7 +20,6 @@ const SUIT_NAMES = ["spades", "hearts", "diamonds", "clubs"] as const;
 export function DuelPanel(): JSX.Element | null {
   const s = duel.use();
   const [eight, setEight] = useState<number | null>(null);
-  useEffect(() => listenForDuels(), []);
   if (s.invite)
     return (
       <section className="game-panel" aria-label="Card game invite">
