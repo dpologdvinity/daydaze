@@ -470,6 +470,9 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       color: "#0d0609",
       map: sharedLashes(),
       alphaTest: 0.4,
+      // under MSAA each strand's edge resolves to partial coverage instead
+      // of a stair-stepped cutout (three sharpens alpha around alphaTest)
+      alphaToCoverage: true,
       side: THREE.DoubleSide,
     });
     lashes.onBeforeCompile = (shader) => {
