@@ -1045,7 +1045,11 @@ const SHOTS: {
     height: 1.4,
   }),
   // a doll sitting down on a Green Haze nook couch (game/greenHaze.ts)
-  seatStrip("green-haze-couch-sit", "green-haze-nook0-back-a", "sit", 1),
+  // from the north, high enough to see over the front couch's back at the doll
+  seatStrip("green-haze-couch-sit", "green-haze-nook0-back-a", "sit", 1, {
+    dist: 3.5,
+    height: 2.4,
+  }),
   // a pair talking on the sidewalk (game/city/chatGroups.ts), a few turns' worth
   // of frames from the street side, her out of the way across the road
   actionStrip(
