@@ -38,6 +38,9 @@ import proxies
 
 SOURCES = Path(__file__).parent / "src" / "garments.json"
 SNUG = 0.03  # metres: cloth this near the skin takes the skin's bone weights (doll_outfits.SNUG)
+# pixels: knit, lace and sequin detail maps barely compress, and each garment
+# (and its far-LOD twin) carries its own: at 1024 a long cardigan was 800 KB
+DETAIL = 512
 
 
 def spec():
@@ -72,7 +75,7 @@ def build(ctx):
             mat = bpy.data.materials.new(f"{kind}_{name}")
         else:
             # an absolute path: os.path.join in detail_texture keeps it as is
-            img = proxies.detail_texture(str(texture), 1024, contrast=entry.get("contrast", 0.35))
+            img = proxies.detail_texture(str(texture), DETAIL, contrast=entry.get("contrast", 0.35))
             mat = proxies.textured(f"{kind}_{name}", img)
         ob = proxies.build(
             ctx,
