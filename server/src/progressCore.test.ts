@@ -15,9 +15,16 @@ import { challengesFor, dayOf } from "../../src/game/challenges.ts";
 import { schedule } from "../../src/game/events.ts";
 import { createDefaultSave } from "../../src/game/save.ts";
 import {
+  FULL_PAY_SHIFTS,
+  PASSING_ORDERS,
+  XP_PER_ORDER,
+} from "../../src/game/shifts.ts";
+import { TICKETS } from "../../src/game/orders.ts";
+import {
   applyCityEvent,
   applyEventNight,
   applyScore,
+  applyShift,
   applyTitle,
   applyVisit,
   CITY_JOIN_GRACE,
@@ -29,6 +36,7 @@ import {
   parseProgressRow,
   progressionOf,
   seedState,
+  SHIFT_GAP_MS,
   VISIT_XP,
   weekOf,
   weekStartMs,
@@ -331,6 +339,108 @@ test("the challenge bonus counts against the daily cap", () => {
   assert.equal(r.capped, true);
 });
 
+const CLEAN = { right: TICKETS, tips: 9 };
+
+test("a finished shift pays its Hustle XP and counts as worked", () => {
+  const r = applyShift(freshState(), "barista", CLEAN, NOW);
+  assert.ok(r);
+  assert.equal(r.ladder, "hustle");
+  assert.equal(r.xp, TICKETS * XP_PER_ORDER);
+  assert.equal(r.state.xp.hustle, r.xp);
+  assert.equal(r.state.shifts.today, 1);
+  assert.equal(r.state.shifts.worked.barista, 1);
+  assert.equal(r.state.shiftAt, NOW);
+  assert.equal(r.state.dayXp, r.xp);
+});
+
+test("shifts past the day's full-pay limit pay half", () => {
+  let state = freshState();
+  let at = NOW;
+  const paid: number[] = [];
+  for (let i = 0; i < FULL_PAY_SHIFTS + 1; i++) {
+    const r = applyShift(state, "boba", CLEAN, at);
+    assert.ok(r);
+    paid.push(r.xp);
+    state = r.state;
+    at += SHIFT_GAP_MS;
+  }
+  assert.deepEqual(paid, [40, 40, 40, 20]);
+  // tomorrow the day refills
+  const next = applyShift(state, "boba", CLEAN, NOW + DAY);
+  assert.equal(next?.xp, 40);
+});
+
+test("a shift result no station can produce is refused", () => {
+  for (const bad of [
+    { right: TICKETS + 1, tips: 0 },
+    { right: -1, tips: 0 },
+    { right: 1.5, tips: 0 },
+    { right: 3, tips: 999 },
+    { right: Number.NaN, tips: 0 },
+  ])
+    assert.equal(applyShift(freshState(), "ramen", bad, NOW), null);
+});
+
+test("a shift answered mostly wrong pays its XP but not toward rank", () => {
+  const right = PASSING_ORDERS - 1;
+  const r = applyShift(freshState(), "ramen", { right, tips: 0 }, NOW);
+  assert.ok(r);
+  assert.equal(r.xp, right * XP_PER_ORDER);
+  assert.equal(r.state.shifts.worked.ramen, undefined);
+  assert.equal(r.state.shifts.today, 1);
+});
+
+test("a shift sent again too soon pays nothing and changes nothing", () => {
+  const first = applyShift(freshState(), "barista", CLEAN, NOW);
+  assert.ok(first);
+  // a replay of the same request, or a script firing back to back
+  for (const wait of [0, 1, SHIFT_GAP_MS - 1]) {
+    const again = applyShift(first.state, "barista", CLEAN, NOW + wait);
+    assert.ok(again);
+    assert.equal(again.xp, 0);
+    assert.equal(again.state, first.state);
+  }
+  const later = applyShift(first.state, "barista", CLEAN, NOW + SHIFT_GAP_MS);
+  assert.equal(later?.xp, TICKETS * XP_PER_ORDER);
+});
+
+test("a server clock behind the last shift counts as too soon", () => {
+  const first = applyShift(freshState(), "barista", CLEAN, NOW);
+  assert.ok(first);
+  assert.equal(applyShift(first.state, "boba", CLEAN, NOW - 60_000)?.xp, 0);
+});
+
+test("shift XP counts against the daily cap", () => {
+  const nearCap = {
+    ...freshState(),
+    day: dayOf(NOW),
+    dayXp: DAILY_XP_CAP - 10,
+  };
+  const r = applyShift(nearCap, "feeding", CLEAN, NOW);
+  assert.ok(r);
+  assert.equal(r.xp, 10);
+  assert.equal(r.state.dayXp, DAILY_XP_CAP);
+  // the shift is still worked, and the next one pays nothing today
+  assert.equal(r.state.shifts.today, 1);
+  const more = applyShift(r.state, "feeding", CLEAN, NOW + SHIFT_GAP_MS);
+  assert.equal(more?.xp, 0);
+  assert.equal(more?.state.shifts.today, 2);
+});
+
+test("a request that straddles midnight never moves the shift day backward", () => {
+  const tomorrow = {
+    ...freshState(),
+    day: dayOf(NOW) + 1,
+    dayXp: 4980,
+    shifts: { day: dayOf(NOW) + 1, today: 0, worked: {} },
+  };
+  const r = applyShift(tomorrow, "barista", CLEAN, NOW);
+  assert.ok(r);
+  assert.equal(r.xp, 20);
+  assert.equal(r.state.day, tomorrow.day);
+  assert.equal(r.state.shifts.day, tomorrow.day);
+});
+
 test("a title is accepted only once its rank is earned", () => {
   const fresh = freshState();
   assert.equal(applyTitle(fresh, "street:2"), null);
@@ -364,7 +474,10 @@ test("a first-time account is seeded from its cloud save, once", () => {
   save.progression.city = { chase: 4 };
   save.progression.events = { "y2k-night": 99 };
   save.challenges = { day: 5, done: ["bowling"] };
+  save.shifts = { day: 5, today: 2, worked: { barista: 7 } };
   const state = seedState(save);
+  assert.deepEqual(state.shifts, { day: 5, today: 2, worked: { barista: 7 } });
+  assert.equal(state.shiftAt, 0);
   assert.deepEqual(state.city, { chase: 4 });
   assert.deepEqual(state.events, { "y2k-night": 99 });
   assert.deepEqual(state.challenges, { day: 5, done: ["bowling"] });
@@ -388,10 +501,18 @@ test("a stored row parses; a damaged one is rejected", () => {
     city: '{"heist":7,"chase":-1,"nope":2}',
     events: '{"y2k-night":99,"nope":5,"disco-night":-1}',
     challenges: '{"day":20000,"done":["bowling","nope"]}',
+    shifts: '{"day":20000,"today":2,"worked":{"barista":4,"nope":9}}',
+    shift_at: 1_700_000_000_000,
     rev: 3,
   };
   const parsed = parseProgressRow(row);
   assert.ok(parsed);
+  assert.deepEqual(parsed.state.shifts, {
+    day: 20000,
+    today: 2,
+    worked: { barista: 4 },
+  });
+  assert.equal(parsed.state.shiftAt, 1_700_000_000_000);
   assert.deepEqual(parsed.state.city, { heist: 7 });
   assert.deepEqual(parsed.state.events, { "y2k-night": 99 });
   assert.deepEqual(parsed.state.challenges, { day: 20000, done: ["bowling"] });
@@ -413,6 +534,12 @@ test("a stored row parses; a damaged one is rejected", () => {
     [],
   );
   assert.deepEqual(parseProgressRow({ ...row, city: "7" })?.state.city, {});
+  assert.deepEqual(parseProgressRow({ ...row, shifts: "7" })?.state.shifts, {
+    day: 0,
+    today: 0,
+    worked: {},
+  });
+  assert.equal(parseProgressRow({ ...row, shift_at: -5 }), null);
 });
 
 test("a guest's progress merges into an account, never below what it has", () => {
