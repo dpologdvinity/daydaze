@@ -657,13 +657,17 @@ export function lowTierCost(
   for (const t of plan.trees)
     if (away(t.x, t.z) <= TREE_LOW_FAR) add(treeModel(t.variant));
   for (const f of plan.furniture)
-    if (furnitureVisible(f.kind, away(f.x, f.z), true, !bays))
+    if (!f.detail && furnitureVisible(f.kind, away(f.x, f.z), true, !bays))
       add(furnitureModel(f.kind));
   const grown = new Map<GrowthKind, number>();
   // pulled out to the overview, the undergrowth near her is not drawn
   for (const g of bays ? GROWTH : []) {
     const n = grown.get(g.kind) ?? 0;
-    if (away(g.x, g.z) > GROWTH_RANGE[g.kind][0] || n >= GROWTH_CAP.low)
+    if (
+      g.detail ||
+      away(g.x, g.z) > GROWTH_RANGE[g.kind][0] ||
+      n >= GROWTH_CAP.low
+    )
       continue;
     grown.set(g.kind, n + 1);
     add(growthModel(g.kind));

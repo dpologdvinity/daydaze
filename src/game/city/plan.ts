@@ -15,6 +15,7 @@ import {
 } from "./layout.ts";
 import { facingOf, labelUv, FURNITURE, STREET_DRESS } from "./dressing.ts";
 import { CLUTTER, wiresWithin } from "./clutter.ts";
+import { STREET_FURNITURE } from "./vegetation.ts";
 import { dreamBuilding, type DreamSpot } from "./dream.ts";
 import { dreamTriangles, dreamDrawCalls } from "./dreamCosts.ts";
 import { LAMP_RANGE, type FurnitureSpot } from "./furniture.ts";
@@ -565,7 +566,7 @@ export function planCity(
 
   const trees: TreeSpot[] = [];
   const furniture: FurnitureSpot[] = [];
-  for (const f of [...FURNITURE, ...CLUTTER])
+  for (const f of [...FURNITURE, ...CLUTTER, ...STREET_FURNITURE])
     if (loaded.has(cellAt([f.x, f.z]).key)) furniture.push(f);
   for (const [x, z] of YARD_TREES)
     if (loaded.has(cellAt([x, z]).key)) trees.push(treeAt(x, z));
