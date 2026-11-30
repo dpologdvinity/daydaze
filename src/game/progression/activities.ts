@@ -3,7 +3,8 @@
 import { mayEnter } from "../age.ts";
 import { completeChallenge, dayOf } from "../challenges.ts";
 import { careerOf, careerRank, promotionFor, raised } from "../careers.ts";
-import { CITY_EVENTS, type CityEvent } from "../city/cityEvents.ts";
+import { CITY_EVENT_XP } from "../city/cityEventKinds.ts";
+import type { CityEvent } from "../city/cityEvents.ts";
 import { visit } from "../collections.ts";
 import { tagStolen } from "../crime/lift.ts";
 import { schedule } from "../events.ts";
@@ -209,7 +210,7 @@ export function rewardCityEvent(s: SaveV1, event: CityEvent): SaveV1 {
       },
     },
     "street",
-    CITY_EVENTS[event.kind].xp,
+    CITY_EVENT_XP[event.kind],
   );
 }
 

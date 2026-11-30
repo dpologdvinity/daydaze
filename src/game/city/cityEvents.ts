@@ -23,8 +23,6 @@ export type CityEventDef = {
   title: string;
   /** The popup's line while it is on. */
   blurb: string;
-  /** Street XP for joining. */
-  xp: number;
 };
 
 export const CITY_EVENTS: Record<CityEventKind, CityEventDef> = {
@@ -32,12 +30,10 @@ export const CITY_EVENTS: Record<CityEventKind, CityEventDef> = {
     title: "Heist at City Trust",
     blurb:
       "The alarm is going off on Main Avenue. Get there before the getaway.",
-    xp: 60,
   },
   chase: {
     title: "Police chase",
     blurb: "Squad cars are tearing through downtown after a sports car.",
-    xp: 60,
   },
 };
 

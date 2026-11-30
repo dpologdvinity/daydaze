@@ -4,7 +4,10 @@
 // occurrence (rewardCityEvent). Polled twice a second; only the city shows it.
 
 import { useEffect, useState } from "react";
-import { CITY_EVENT_KINDS } from "../../game/city/cityEventKinds.ts";
+import {
+  CITY_EVENT_KINDS,
+  CITY_EVENT_XP,
+} from "../../game/city/cityEventKinds.ts";
 import {
   CITY_EVENTS,
   canJoin,
@@ -89,8 +92,8 @@ export function CityEventPopup({
       <strong>{def.title}</strong>
       <span>{def.blurb}</span>
       <span>
-        {near ? "You're right there." : `${meters} m away.`} Join for {def.xp}{" "}
-        Street XP.
+        {near ? "You're right there." : `${meters} m away.`} Join for{" "}
+        {CITY_EVENT_XP[event.kind]} Street XP.
       </span>
       <span className="city-event-actions">
         <button type="button" disabled={!near} onClick={() => onJoin(event)}>

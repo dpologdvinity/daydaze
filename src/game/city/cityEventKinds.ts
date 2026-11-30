@@ -5,3 +5,10 @@
 
 export const CITY_EVENT_KINDS = ["heist", "chase"] as const;
 export type CityEventKind = (typeof CITY_EVENT_KINDS)[number];
+
+/** Street XP for joining each kind (here, not with the titles, so the save's
+ * reward code stays out of the scheduler's imports). */
+export const CITY_EVENT_XP: Record<CityEventKind, number> = {
+  heist: 60,
+  chase: 60,
+};

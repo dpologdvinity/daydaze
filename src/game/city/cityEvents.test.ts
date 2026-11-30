@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BANK_DOOR, HEIST_LENGTH, heistStart } from "./heist.ts";
 import { CHASE_LENGTH, chaseStart } from "./chase.ts";
+import { CITY_EVENT_KINDS, CITY_EVENT_XP } from "./cityEventKinds.ts";
 import {
   CITY_EVENTS,
   JOIN_RADIUS,
@@ -45,8 +46,8 @@ test("only someone within the join radius can join", () => {
 });
 
 test("every kind pays Street XP and has a title", () => {
-  for (const def of Object.values(CITY_EVENTS)) {
-    assert.ok(def.xp > 0);
-    assert.ok(def.title.length > 0);
+  for (const kind of CITY_EVENT_KINDS) {
+    assert.ok(CITY_EVENTS[kind].title.length > 0);
+    assert.ok(CITY_EVENT_XP[kind] > 0);
   }
 });
