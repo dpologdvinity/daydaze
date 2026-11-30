@@ -5,7 +5,13 @@
 // progressStore.ts.
 
 import { mayEnter } from "../../src/game/age.ts";
-import { dayOf } from "../../src/game/challenges.ts";
+import {
+  cleanChallenges,
+  completeChallenge,
+  dayOf,
+  type ChallengeSave,
+} from "../../src/game/challenges.ts";
+import { schedule, type ClubNight } from "../../src/game/events.ts";
 import { visit } from "../../src/game/collections.ts";
 import {
   cleanBests,
@@ -21,12 +27,15 @@ import {
 import { cityEventAt } from "../../src/game/city/cityEvents.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
 import {
+  CHALLENGE_XP,
+  EVENT_NIGHT_XP,
   GAME_LADDERS,
   prizeXp,
 } from "../../src/game/progression/activities.ts";
 import {
   addXp,
   cleanCityClaims,
+  cleanEventClaims,
   cleanProgression,
   selectTitle,
   type Ladder,
@@ -48,6 +57,8 @@ export const VISIT_XP = 30;
  * the end by the time it lands.
  */
 export const CITY_JOIN_GRACE = 30;
+/** The same allowance for a club check-in that lands after its night ends. */
+export const EVENT_NIGHT_GRACE = CITY_JOIN_GRACE;
 const DAY_MS = 86_400_000;
 /** A score past this many times the S bar is a forgery, not a good run. */
 const PLAUSIBLE_FACTOR = 10;
@@ -60,6 +71,10 @@ export type ProgressState = {
   visited: RoomId[];
   /** The last city event of each kind joined (its slot), one claim per kind. */
   city: Progression["city"];
+  /** The end (ms) of the last club night attended, per night id. */
+  events: Progression["events"];
+  /** Today's daily challenges already reached (challenges.ts). */
+  challenges: ChallengeSave;
   /** All-time bests, which decide the personal-best bonus. */
   bests: Bests;
   /** The UTC day (challenges.ts `dayOf`) that `dayXp` counts. */
@@ -74,6 +89,8 @@ export function freshState(): ProgressState {
     title: null,
     visited: [],
     city: {},
+    events: {},
+    challenges: { day: 0, done: [] },
     bests: {},
     day: 0,
     dayXp: 0,
@@ -142,13 +159,17 @@ export function applyScore(
   // `now` was read before the state was loaded; never step the day backward
   const day = Math.max(dayOf(now), state.day);
   const paidToday = state.day === day ? state.dayXp : 0;
-  const owed = prizeXp(prize.grade, prize.best);
+  // the daily challenge's bonus is on top of the prize, once per game a day
+  const daily = completeChallenge(state.challenges, day, game, score);
+  const owed =
+    prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? CHALLENGE_XP : 0);
   const ladder = GAME_LADDERS[game];
   const paid = withXp(state, ladder, Math.min(owed, DAILY_XP_CAP - paidToday));
   return {
     state: {
       ...paid.state,
       bests: prize.best ? { ...state.bests, [game]: score } : state.bests,
+      challenges: daily.save,
       day,
       dayXp: paidToday + paid.xp,
     },
@@ -200,6 +221,42 @@ export function applyCityEvent(
   return { ...paid, ladder: "street" };
 }
 
+/**
+ * Being at a club on one of its nights pays Fame XP once per night, whenever
+ * in the night the player first checks in. The claim is the night's end on
+ * the server's clock, so a replay, or a lower time, pays nothing. Rooms 18+
+ * pay nothing. shortcut: the server only knows the room the client names,
+ * not where the player stands, so a script can claim any club that has a
+ * night on; the claim limit is one per night.
+ */
+export function applyEventNight(
+  state: ProgressState,
+  room: RoomId,
+  now: number,
+): { state: ProgressState; ladder: Ladder; xp: number } {
+  let next = state;
+  let xp = 0;
+  if (mayEnter(room, false)) {
+    // a night that ended a moment ago still counts (see EVENT_NIGHT_GRACE)
+    const ends = new Map<ClubNight["id"], number>();
+    for (const at of [now - EVENT_NIGHT_GRACE * 1000, now])
+      for (const night of schedule(at))
+        if (night.on && night.clubs.includes(room))
+          ends.set(night.id, at + night.leftMs);
+    for (const [id, end] of ends) {
+      if ((next.events[id] ?? 0) >= end) continue;
+      const paid = withXp(
+        { ...next, events: { ...next.events, [id]: end } },
+        "fame",
+        EVENT_NIGHT_XP,
+      );
+      next = paid.state;
+      xp += paid.xp;
+    }
+  }
+  return { state: next, ladder: "fame", xp };
+}
+
 /** The state with a new title, or null when that title isn't earned. */
 export function applyTitle(
   state: ProgressState,
@@ -216,19 +273,14 @@ export function applyTitle(
 }
 
 /**
- * The client-facing Progression: the server's XP, title and city-event
- * claims, with the client-owned club-night claims (which pay local XP only)
- * passed through.
+ * The client-facing Progression: the server's XP, title and claims.
  */
-export function progressionOf(
-  state: ProgressState,
-  claims: Pick<Progression, "events">,
-): Progression {
+export function progressionOf(state: ProgressState): Progression {
   return {
     version: 1,
     xp: { ...state.xp },
     title: state.title,
-    events: claims.events,
+    events: { ...state.events },
     city: { ...state.city },
   };
 }
@@ -246,6 +298,8 @@ export function seedState(save: SaveV1 | null): ProgressState {
     title: save.progression.title,
     visited: [...save.visited],
     city: { ...save.progression.city },
+    events: { ...save.progression.events },
+    challenges: { ...save.challenges, done: [...save.challenges.done] },
     bests: { ...save.bests },
   };
 }
@@ -294,6 +348,8 @@ export function parseProgressRow(
     xp: { street, fame, hustle },
     visited: Array.isArray(visited) ? visited.filter(isRoomId) : [],
     city: cleanCityClaims(parseJson(f.get("city"))),
+    events: cleanEventClaims(parseJson(f.get("events"))),
+    challenges: cleanChallenges(parseJson(f.get("challenges"))),
     bests: cleanBests(parseJson(f.get("bests"))),
     day,
     dayXp,
