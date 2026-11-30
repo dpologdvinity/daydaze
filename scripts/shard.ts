@@ -75,7 +75,7 @@ export function extractTestTitles(filePath: string): string[] {
         node.arguments.length > 0
       ) {
         const arg0 = node.arguments[0];
-        if (arg0 && ts.isStringLiteral(arg0)) {
+        if (arg0 && ts.isStringLiteralLike(arg0)) {
           titles.push(arg0.text);
         } else if (arg0 && ts.isTemplateExpression(arg0)) {
           let resolved = arg0.head.text;
