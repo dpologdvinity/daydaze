@@ -374,7 +374,7 @@ Its SHA-256 is `9531102f15ea45c3b988aadea1291c232c3b6c3f443e13595609fefda7187ec1
 Meshy Prime task `01a22b40-3c36-74bb-8436-11690c2396b1` generated four seconds
 from: “A standing person briefly sniffs, wipes under their nose with the back
 of one hand, then lowers their hand and returns to a neutral standing pose.”
-The FBX's SMPL-H bones are mapped to the doll rig by `mocap.py`; the raised arm is adjusted downward to meet the face.
+The FBX's skeleton is mapped to the doll rig by `mocap.py`; the raised arm is adjusted downward to meet the face.
 
 ## Audio
 
