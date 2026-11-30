@@ -20,6 +20,14 @@ export function ownsCarApproach(
   );
 }
 
+/** True unless the player has replaced the approach walk with their own. */
+export function approachStillOwned(
+  walker: Pick<Walker, "target">,
+  target: Vec2 | null,
+): boolean {
+  return walker.target === null || ownsCarApproach(walker, target);
+}
+
 export function cancelCarApproach(
   walker: Pick<Walker, "target">,
   target: Vec2 | null,

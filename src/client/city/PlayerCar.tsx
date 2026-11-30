@@ -9,6 +9,7 @@ import { useCrashVisuals } from "./crashVisuals.ts";
 import { carExtras } from "./carExtras.ts";
 import {
   advanceCarApproach,
+  approachStillOwned,
   cancelCarApproach,
   startCarApproach,
   stopCarApproach,
@@ -219,7 +220,8 @@ export function PlayerCar({
     }
     // follow planned street waypoints to the car
     if (approach.current && !session.current) {
-      if (near) {
+      // a click near the car replaces the approach instead of boarding
+      if (near && approachStillOwned(player.walk, approach.current.target)) {
         approach.current = null;
         getIn();
       } else if (

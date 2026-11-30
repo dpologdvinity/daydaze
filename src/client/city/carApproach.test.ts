@@ -5,6 +5,7 @@ import type { Walker } from "../../game/walker.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import {
   advanceCarApproach,
+  approachStillOwned,
   cancelCarApproach,
   ownsCarApproach,
   startCarApproach,
@@ -119,6 +120,13 @@ test("a walk stopped short of its waypoint ends the approach", () => {
     false,
   );
   assert.equal(driving.approaching, false);
+});
+
+test("a new click replaces the approach, an arrival keeps it", () => {
+  const target: Vec2 = [0, 10];
+  assert.equal(approachStillOwned({ target: [3, 3] }, target), false);
+  assert.equal(approachStillOwned({ target: [0, 10] }, target), true);
+  assert.equal(approachStillOwned({ target: null }, target), true);
 });
 
 test("stopCarApproach resets approaching flag", () => {
