@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Walker } from "../../game/walker.ts";
+import type { Vec2 } from "../../game/walk.ts";
 import {
   advanceCarApproach,
   cancelCarApproach,
@@ -41,7 +42,7 @@ test("startCarApproach sets driving.approaching and calls walkToPoint with first
     pos: [8, 12],
     target: null,
   };
-  let calledWith: [number, number] | null = null;
+  let calledWith: Vec2 | null = null;
   const approach = startCarApproach(walker, [14, 5.4], (pt) => {
     calledWith = pt;
     walker.target = pt;
@@ -64,7 +65,7 @@ test("advanceCarApproach shifts to next waypoint and resets approaching when int
   ];
   const approach = { waypoints, target: waypoints[0] };
 
-  let nextCalled: [number, number] | null = null;
+  let nextCalled: Vec2 | null = null;
   // still far from current waypoint [0, 10]
   advanceCarApproach(walker, approach, (pt) => {
     nextCalled = pt;
@@ -86,6 +87,37 @@ test("advanceCarApproach shifts to next waypoint and resets approaching when int
   walker.target = [99, 99];
   const cont = advanceCarApproach(walker, approach, () => {});
   assert.equal(cont, false);
+  assert.equal(driving.approaching, false);
+});
+
+test("a waypoint reached in one step still advances the approach", () => {
+  driving.approaching = true;
+  const waypoints: Vec2[] = [
+    [0, 10],
+    [5, 10],
+  ];
+  const approach = { waypoints, target: waypoints[0] };
+  // stepWalker arrived and cleared the target before this frame saw it
+  const walker: Pick<Walker, "pos" | "target"> = { pos: [0, 10], target: null };
+  let next: Vec2 | null = null;
+  const cont = advanceCarApproach(walker, approach, (pt) => {
+    next = pt;
+    walker.target = pt;
+  });
+  assert.equal(cont, true);
+  assert.deepEqual(next, [5, 10]);
+  assert.equal(driving.approaching, true);
+});
+
+test("a walk stopped short of its waypoint ends the approach", () => {
+  driving.approaching = true;
+  const waypoints: Vec2[] = [[0, 10]];
+  const approach = { waypoints, target: waypoints[0] };
+  const walker: Pick<Walker, "pos" | "target"> = { pos: [0, 4], target: null };
+  assert.equal(
+    advanceCarApproach(walker, approach, () => {}),
+    false,
+  );
   assert.equal(driving.approaching, false);
 });
 

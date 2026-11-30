@@ -190,6 +190,8 @@ export function PlayerCar({
     const request = driving.request;
     if (fishing.get().phase !== "off") {
       cancelCarApproach(player.walk, approach.current?.target ?? null);
+      // the walk target may already be gone, so drop the door guard too
+      if (approach.current) stopCarApproach();
       approach.current = null;
       if (request === "city-drive") {
         leaveFishing();
@@ -217,15 +219,15 @@ export function PlayerCar({
     }
     // follow planned street waypoints to the car
     if (approach.current && !session.current) {
-      if (
+      if (near) {
+        approach.current = null;
+        getIn();
+      } else if (
         !advanceCarApproach(player.walk, approach.current, (pt) =>
           walkTo(player, CITY_AREA, pt),
         )
       ) {
         approach.current = null;
-      } else if (near) {
-        approach.current = null;
-        getIn();
       }
     }
     setData(canvas.dataset, "cityCar", session.current ? "driving" : "parked");

@@ -47,16 +47,20 @@ export function advanceCarApproach(
   approach: CarApproach,
   walkToPoint: (point: Vec2) => void,
 ): boolean {
-  if (!ownsCarApproach(walker, approach.target)) {
-    driving.approaching = false;
-    return false;
-  }
   const distToTarget = approach.target
     ? Math.hypot(
         walker.pos[0] - approach.target[0],
         walker.pos[1] - approach.target[1],
       )
     : 0;
+  const atWaypoint = approach.target !== null && distToTarget <= 1.0;
+  if (
+    !ownsCarApproach(walker, approach.target) &&
+    !(walker.target === null && atWaypoint)
+  ) {
+    driving.approaching = false;
+    return false;
+  }
   if (!walker.target || distToTarget <= 1.0) {
     approach.waypoints.shift();
     if (approach.waypoints.length > 0) {
@@ -64,10 +68,9 @@ export function advanceCarApproach(
       walkToPoint(approach.target);
       return true;
     }
-    if (!walker.target) {
-      driving.approaching = false;
-      return false;
-    }
+    // route used up without reaching the car: end instead of idling forever
+    driving.approaching = false;
+    return false;
   }
   return true;
 }
