@@ -13,6 +13,8 @@ import {
 import {
   dryMouthHint,
   highParams,
+  mollyHeatHint,
+  mollyWaterHint,
   panicHint,
   strongest,
   SUBSTANCES,
@@ -46,10 +48,12 @@ export function DrunkState({
   intensity,
   room,
   highAudio = true,
+  mood,
 }: {
   intensity: Intensity;
   room?: RoomId;
   highAudio?: boolean;
+  mood?: string;
 }) {
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
@@ -59,6 +63,8 @@ export function DrunkState({
   const highHeard = useRef(0);
   const weedPhase = useRef<Phase | null>(null);
   const weedLevel = useRef(0);
+  const mollyPhase = useRef<Phase | null>(null);
+  const mollyDancingPeak = useRef(false);
 
   useEffect(() => onBuzzChange(() => invalidate()), [invalidate]);
   useEffect(() => onHighChange(() => invalidate()), [invalidate]);
@@ -112,6 +118,22 @@ export function DrunkState({
     const panic = panicHint(weedLevel.current, meters);
     weedLevel.current = meters.high.level;
     if (panic) showToast(panic);
+
+    if (ADULT_OK) {
+      const inMusic = Boolean(room && isMusicRoom(room));
+      const isDancing = mood === "dance" || inMusic;
+      const water = mollyWaterHint(
+        mollyPhase.current,
+        meters,
+        inMusic || mood === "dance",
+      );
+      mollyPhase.current = meters.molly.phase;
+      if (water) showToast(water);
+
+      const heat = mollyHeatHint(mollyDancingPeak.current, meters, isDancing);
+      mollyDancingPeak.current = meters.molly.phase === "peak" && isDancing;
+      if (heat) showToast(heat);
+    }
     const lifted = highParams(meters, intensityFactor(intensity), calm);
     liveHigh.glow = lifted.glow;
     liveHigh.hue = lifted.hue;

@@ -6,9 +6,14 @@ import {
   type Order,
 } from "../../game/food/delivery.ts";
 import { menuItemById, type MenuItem } from "../../game/food/venues.ts";
-import { drink, relieve, setSoftDrinkListener } from "../effects/drunk.ts";
+import {
+  drink,
+  relieve,
+  setDrinkListener,
+  setSoftDrinkListener,
+} from "../effects/drunk.ts";
 import { activeTier, allows } from "../../game/age.ts";
-import { FELT } from "../../game/effects/substances.ts";
+import { drinkMollyHint, FELT } from "../../game/effects/substances.ts";
 import {
   freshNeeds,
   NEED_PECKISH,
@@ -16,7 +21,7 @@ import {
   stepNeeds,
   type Needs,
 } from "../../game/food/needs.ts";
-import { getMeters, setDoseToastListener } from "../effects/high.ts";
+import { getMeters, hasMolly, setDoseToastListener } from "../effects/high.ts";
 
 export type FoodState = {
   held: MenuItem | null;
@@ -187,3 +192,9 @@ export function sipMocktail(): void {
 }
 setSoftDrinkListener(sipMocktail);
 setDoseToastListener(showToast);
+setDrinkListener(() => {
+  if (allows(activeTier(), "drugs")) {
+    const hint = drinkMollyHint(hasMolly());
+    if (hint) showToast(hint);
+  }
+});

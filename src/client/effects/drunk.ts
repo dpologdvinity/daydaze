@@ -42,10 +42,18 @@ export function getHangover(): number {
 }
 
 let softDrinkListener: (() => void) | null = null;
+let drinkListener: ((kind: Drink) => void) | null = null;
 
 /** The food store registers here to show a toast when a 13+ player "has a drink". */
 export function setSoftDrinkListener(listener: (() => void) | null): void {
   softDrinkListener = listener;
+}
+
+/** Registers a listener called when an 18+ alcoholic drink is taken. */
+export function setDrinkListener(
+  listener: ((kind: Drink) => void) | null,
+): void {
+  drinkListener = listener;
 }
 
 /** Alcohol only exists on 18+ servers; at 13+ the drink is a mocktail and the buzz stays 0. */
@@ -56,6 +64,7 @@ export function drink(kind: Drink): void {
   }
   drinkUp(bar, kind);
   for (const listen of listeners) listen();
+  drinkListener?.(kind);
 }
 
 /** Eating slows the next drinks; water or a soft drink eases a hangover.

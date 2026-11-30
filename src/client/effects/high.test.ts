@@ -153,6 +153,22 @@ test("taking an edible or weed with alcohol toasts harm-reduction hints", () => 
     take("joint");
     assert.equal(toasts.length, 3);
     assert.equal(toasts[2], "Weed then drink is gentler than drink then weed.");
+
+    // taking molly while buzzed gives molly alcohol combo warning
+    take("pill");
+    assert.equal(toasts.length, 4);
+    assert.equal(
+      toasts[3],
+      "Mixing molly with alcohol increases dehydration and heat strain.",
+    );
+
+    // redosing molly pill before onset lands gives redose warning
+    take("pill");
+    assert.equal(toasts.length, 5);
+    assert.equal(
+      toasts[4],
+      "Wait two hours before redosing, or better, don't.",
+    );
   } finally {
     setDoseToastListener(null);
     ageBuzz(100_000);

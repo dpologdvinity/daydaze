@@ -888,7 +888,12 @@ export function World({
               sitHold={holds.sit}
             />
           </Suspense>
-          <DrunkState intensity={effects} room={room} highAudio={highAudio} />
+          <DrunkState
+            intensity={effects}
+            room={room}
+            highAudio={highAudio}
+            mood={mood}
+          />
           <Dancing mood={mood} move={dance} />
           <Wearing style={swimFor(def, swim)?.style ?? "outfit"} />
           <KeyLight player={player} shadows={active.shadows} />
