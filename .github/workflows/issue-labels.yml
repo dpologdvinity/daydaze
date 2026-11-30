@@ -14,12 +14,21 @@ permissions:
   contents: read
   issues: write
 jobs:
-  # Runs for every added label, with no wait and nothing to cancel it, so each
-  # addition gets its group cleared even when several land at once.
+  # After a label is added, keep only the label added last in each one-only
+  # group, on the issue and on the open PRs that link it. The answer comes from
+  # the issue's own history, so it doesn't matter which event's run goes first,
+  # and runs for one issue queue instead of overlapping.
   one-per-group:
     if: github.event.action == 'labeled'
+    concurrency:
+      group: issue-label-groups-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -30,22 +39,51 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - name: Remove the other labels in the added label's group
+      - name: Keep the newest label in each group
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           ISSUE: ${{ github.event.issue.number }}
-          ADDED: ${{ github.event.label.name }}
         run: |
           labels=$(gh api "repos/$REPO/issues/$ISSUE" --jq '[.labels[].name]')
-          # skip when the added label was removed again in the meantime
-          jq -e --arg l "$ADDED" 'index($l) != null' <<<"$labels" > /dev/null || exit 0
-          node --experimental-strip-types scripts/issue-labels.ts --replaced-by "$ADDED" <<<"$labels" |
+          events=$(gh api --paginate "repos/$REPO/issues/$ISSUE/events?per_page=100" \
+            --jq '.[] | select(.event == "labeled") | {label: .label.name, at: .created_at}' | jq -s .)
+          stale=$(jq -n --argjson labels "$labels" --argjson events "$events" '{labels: $labels, events: $events}' |
+            node --experimental-strip-types scripts/issue-labels.ts --stale)
+          [ -n "$stale" ] || exit 0
+          uri() { jq -rn --arg l "$1" '$l|@uri'; }
+          while IFS= read -r old; do
+            # already gone is fine: another run may have removed it
+            gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/$(uri "$old")" > /dev/null 2>&1 || true
+          done <<<"$stale"
+          # These removals raise no event, so pr-labels.yml can't mirror them:
+          # drop each from the open PRs that link this issue, unless another
+          # issue the PR links still has it.
+          prs=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
+            --jq ".[] | select((.head.repo.full_name // \"\") == \"$REPO\") | select((.body // \"\") | test(\"(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?\\\\s+#$ISSUE\\\\b\")) | .number")
+          for pr in $prs; do
+            body=$(gh api "repos/$REPO/pulls/$pr" --jq '.body // ""')
+            others=$(jq -rn --arg b "$body" '$b | scan("(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?):?\\s+#([0-9]+)\\b") | .[0]' |
+              sort -u | grep -vxF "$ISSUE" || true)
             while IFS= read -r old; do
-              gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/$(jq -rn --arg l "$old" '$l|@uri')" > /dev/null
-            done
+              keep=false
+              for n in $others; do
+                if gh api "repos/$REPO/issues/$n" --jq 'select(.pull_request == null) | .labels[].name' 2>/dev/null | grep -qxF -- "$old"; then
+                  keep=true
+                  break
+                fi
+              done
+              if [ "$keep" = false ]; then
+                gh api -X DELETE "repos/$REPO/issues/$pr/labels/$(uri "$old")" > /dev/null 2>&1 || true
+              fi
+            done <<<"$stale"
+          done
   check:
+    # on a labeled event, wait for the cleanup so this doesn't flag two labels
+    # in a group that it is about to fix; always() still runs it when the
+    # cleanup is skipped (other events) or fails
+    needs: one-per-group
     # Agents often add labels one command at a time: the newest event for an
     # issue cancels the older checks, and the wait below lets the labels settle.
     concurrency:
@@ -54,6 +92,7 @@ jobs:
     # only issues the owner or a collaborator opened: outsiders cannot label,
     # and this keeps strangers' issues from holding runners through the wait
     if: >-
+      always() &&
       github.event.issue.state == 'open' &&
       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association)
     runs-on: ubuntu-24.04

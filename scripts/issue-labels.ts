@@ -7,9 +7,10 @@
 //   gh api repos/<repo>/issues/<n> --jq '[.labels[].name]' \
 //     | node --experimental-strip-types scripts/issue-labels.ts
 //
-// It prints nothing when every required label is there. With `--replaced-by
-// <label>` it instead prints the labels that one replaces (one per line): the
-// others in its one-only group, so adding `priority: ★★` drops `priority: ★`.
+// It prints nothing when every required label is there. With `--stale` it
+// instead reads {"labels": [...], "events": [{"label", "at"}]} (the issue's
+// labels and its "labeled" events) and prints the labels to remove, one per
+// line: in each one-only group, every label but the one added last.
 
 import { readFileSync } from "node:fs";
 
@@ -36,11 +37,36 @@ function groupOf(label: string): string | undefined {
   return EXACTLY_ONE.find((prefix) => label.startsWith(`${prefix}: `));
 }
 
-/** The labels a newly added one replaces: the others in its one-only group. */
-export function replacedBy(added: string, names: readonly string[]): string[] {
-  const group = groupOf(added);
-  if (group === undefined) return [];
-  return names.filter((n) => n !== added && groupOf(n) === group);
+/** When a label was added to the issue (a "labeled" event). */
+export interface LabelEvent {
+  label: string;
+  at: string;
+}
+
+/**
+ * The labels to remove so each one-only group keeps just the label added last
+ * (by its latest "labeled" event). It depends only on the issue's history, not
+ * on which event triggered the run, and always leaves one label per group.
+ */
+export function staleLabels(
+  names: readonly string[],
+  events: readonly LabelEvent[],
+): string[] {
+  const addedAt = (label: string): string =>
+    events
+      .filter((e) => e.label === label)
+      .reduce((latest, e) => (e.at > latest ? e.at : latest), "");
+  const stale: string[] = [];
+  for (const group of EXACTLY_ONE) {
+    const inGroup = names.filter((n) => groupOf(n) === group);
+    if (inGroup.length < 2) continue;
+    // latest addition wins; without events, the last label listed does
+    const keep = inGroup.reduce((best, n) =>
+      addedAt(n) >= addedAt(best) ? n : best,
+    );
+    stale.push(...inGroup.filter((n) => n !== keep));
+  }
+  return stale;
 }
 
 /** One line per missing or doubled required label; empty when complete. */
@@ -76,6 +102,33 @@ export function commentBody(missing: readonly string[]): string {
   ].join("\n");
 }
 
+/** Narrows one entry of the `--stale` input's events. */
+function isLabelEvent(value: unknown): value is LabelEvent {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "label" in value &&
+    typeof value.label === "string" &&
+    "at" in value &&
+    typeof value.at === "string"
+  );
+}
+
+/** Narrows parsed stdin for `--stale`. */
+function isStaleInput(
+  value: unknown,
+): value is { labels: string[]; events: LabelEvent[] } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "labels" in value &&
+    isStringArray(value.labels) &&
+    "events" in value &&
+    Array.isArray(value.events) &&
+    value.events.every(isLabelEvent)
+  );
+}
+
 /** Narrows parsed stdin to a list of label names. */
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === "string");
@@ -83,17 +136,17 @@ function isStringArray(value: unknown): value is string[] {
 
 if (import.meta.main) {
   const parsed: unknown = JSON.parse(readFileSync(0, "utf8"));
-  if (!isStringArray(parsed)) {
-    throw new Error("expected a JSON array of label names on stdin");
-  }
-  const flag = process.argv.indexOf("--replaced-by");
-  const added = flag === -1 ? undefined : process.argv[flag + 1];
-  if (flag !== -1 && added === undefined) {
-    throw new Error("--replaced-by needs a label");
-  }
-  if (added !== undefined) {
-    for (const label of replacedBy(added, parsed)) console.log(label);
+  if (process.argv.includes("--stale")) {
+    if (!isStaleInput(parsed)) {
+      throw new Error('expected {"labels": [...], "events": [...]} on stdin');
+    }
+    for (const label of staleLabels(parsed.labels, parsed.events)) {
+      console.log(label);
+    }
   } else {
+    if (!isStringArray(parsed)) {
+      throw new Error("expected a JSON array of label names on stdin");
+    }
     const missing = missingLabels(parsed);
     if (missing.length > 0) console.log(commentBody(missing));
   }
