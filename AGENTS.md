@@ -145,8 +145,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   their brief.
 - CI does the heavy lifting so the owner's machine stays free:
   - Pushing `ci/**` runs `npm run verify` (`verify.yml`). Pull request branches
-    run the parallel fast checks in `ci.yml`. Locally, run single checks under
-    `nice -n 19`.
+    run the parallel fast checks in `ci.yml`. Let CI run the full TypeScript
+    typecheck; do not run `npm run typecheck` locally unless the owner
+    explicitly asks. Run necessary local single checks under `nice -n 19`.
   - Browser tests: `gh workflow run browser-test.yml --ref <branch> -f grep="<test title>"`.
   - Screenshots: `gh workflow run screenshots.yml --ref <branch> -f shots="<tokens>"`
     (registry names, raw queries like `room=city&at=10,5&turn=4`, `spot=<building>`,
