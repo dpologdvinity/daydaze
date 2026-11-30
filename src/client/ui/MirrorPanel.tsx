@@ -4,9 +4,19 @@
 
 import { encodeWear, recolor, wearOf } from "../../game/wardrobe.ts";
 import { WardrobePicker } from "./WardrobePicker.tsx";
-import type { ClosetSave } from "../../game/closet.ts";
+import {
+  COLOR_FAMILIES,
+  STYLES,
+  favoriteKey,
+  filterClosetItems,
+  toggleItemFavorite,
+  type ClosetCategory,
+  type ClosetSave,
+  type ColorFamily,
+  type Style,
+} from "../../game/closet.ts";
 import { activeTier, allows } from "../../game/age.ts";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import {
   FIGURES,
   PIERCING_SPOTS,
@@ -150,6 +160,29 @@ export function Mirror({
   setHighAudio?: ((highAudio: boolean) => void) | undefined;
 }) {
   const face = faceOf(look);
+  const [makeupQuery, setMakeupQuery] = useState("");
+  const [makeupStyle, setMakeupStyle] = useState<Style | "all">("all");
+  const [makeupColor, setMakeupColor] = useState<ColorFamily | "all">("all");
+  const [makeupFavsOnly, setMakeupFavsOnly] = useState(false);
+  const makeupFilter = {
+    query: makeupQuery,
+    style: makeupStyle === "all" ? undefined : makeupStyle,
+    color: makeupColor === "all" ? undefined : makeupColor,
+    favoritesOnly: makeupFavsOnly,
+  };
+  const favBtn = (category: ClosetCategory, id: string, label: string) => {
+    const isFav = closet.favorites.includes(favoriteKey(category, id));
+    return (
+      <button
+        type="button"
+        className="chip"
+        aria-pressed={isFav}
+        onClick={() => setCloset(toggleItemFavorite(closet, category, id))}
+      >
+        {isFav ? `★ ${label}` : `☆ Favorite ${label}`}
+      </button>
+    );
+  };
   const makeup = makeupOf(look);
   const piercings = piercingsOf(look);
   const setMakeup = (next: Makeup) =>
@@ -244,14 +277,64 @@ export function Mirror({
     ),
     makeup: (
       <>
+        <section
+          className="closet-find"
+          aria-label="Find makeup and accessories"
+        >
+          <input
+            type="search"
+            aria-label="Search makeup and accessories"
+            placeholder="Search makeup, piercings, accessories"
+            value={makeupQuery}
+            onChange={(e) => setMakeupQuery(e.target.value)}
+          />
+          <Chips
+            label="Style"
+            options={[
+              { id: "all", label: "All styles" },
+              ...STYLES.map((id) => ({
+                id,
+                label: id.charAt(0).toUpperCase() + id.slice(1),
+              })),
+            ]}
+            value={makeupStyle}
+            onPick={setMakeupStyle}
+          />
+          <Chips
+            label="Color"
+            options={[
+              { id: "all", label: "All colors" },
+              ...COLOR_FAMILIES.map((id) => ({
+                id,
+                label: id.charAt(0).toUpperCase() + id.slice(1),
+              })),
+            ]}
+            value={makeupColor}
+            onPick={setMakeupColor}
+          />
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={makeupFavsOnly}
+            onClick={() => setMakeupFavsOnly(!makeupFavsOnly)}
+          >
+            Favorites only
+          </button>
+        </section>
         <section>
           <h3>Lipstick</h3>
           <ColorPicker
             label="Lipstick"
-            options={LIPS}
+            options={filterClosetItems(
+              "lip",
+              LIPS,
+              makeupFilter,
+              closet.favorites,
+            )}
             value={look.lips}
             onPick={(lips) => setLook({ ...look, lips })}
           />
+          {favBtn("lip", look.lips, "lip shade")}
           <Tiles
             label="Lip finish"
             options={GLOSSES}
@@ -278,10 +361,16 @@ export function Mirror({
           <h3>Eyes</h3>
           <ColorPicker
             label="Eyeshadow"
-            options={EYESHADOWS}
+            options={filterClosetItems(
+              "shadow",
+              EYESHADOWS,
+              makeupFilter,
+              closet.favorites,
+            )}
             value={look.shadow}
             onPick={(shadow) => setLook({ ...look, shadow })}
           />
+          {favBtn("shadow", look.shadow, "eyeshadow")}
           <Tiles
             label="Eyeshadow style"
             options={SHADOW_STYLES}
@@ -313,10 +402,16 @@ export function Mirror({
           <h3>Cheeks</h3>
           <ColorPicker
             label="Blush"
-            options={BLUSHES}
+            options={filterClosetItems(
+              "blush",
+              BLUSHES,
+              makeupFilter,
+              closet.favorites,
+            )}
             value={makeup.blush}
             onPick={(blush) => setMakeup({ ...makeup, blush })}
           />
+          {favBtn("blush", makeup.blush, "blush")}
           <Segmented
             label="Blush strength"
             options={STRENGTHS}
@@ -326,10 +421,16 @@ export function Mirror({
           />
           <ColorPicker
             label="Highlighter"
-            options={HIGHLIGHTERS}
+            options={filterClosetItems(
+              "highlight",
+              HIGHLIGHTERS,
+              makeupFilter,
+              closet.favorites,
+            )}
             value={makeup.highlight}
             onPick={(highlight) => setMakeup({ ...makeup, highlight })}
           />
+          {favBtn("highlight", makeup.highlight, "highlighter")}
           <Segmented
             label="Freckles"
             options={FRECKLES}
@@ -342,25 +443,43 @@ export function Mirror({
           <h3>Glasses</h3>
           <Chips
             label="Glasses"
-            options={GLASSES}
+            options={filterClosetItems(
+              "glasses",
+              GLASSES,
+              makeupFilter,
+              closet.favorites,
+            )}
             value={makeup.glasses}
             onPick={(glasses) => setMakeup({ ...makeup, glasses })}
           />
+          {favBtn("glasses", makeup.glasses, "glasses")}
         </section>
         <section>
           <h3>Bindi and hearing aids</h3>
           <Chips
             label="Bindi"
-            options={BINDIS}
+            options={filterClosetItems(
+              "bindi",
+              BINDIS,
+              makeupFilter,
+              closet.favorites,
+            )}
             value={makeup.bindi}
             onPick={(bindi) => setMakeup({ ...makeup, bindi })}
           />
+          {favBtn("bindi", makeup.bindi, "bindi")}
           <Chips
             label="Hearing aids"
-            options={HEARING_AIDS}
+            options={filterClosetItems(
+              "hearing",
+              HEARING_AIDS,
+              makeupFilter,
+              closet.favorites,
+            )}
             value={makeup.hearing}
             onPick={(hearing) => setMakeup({ ...makeup, hearing })}
           />
+          {favBtn("hearing", makeup.hearing, "hearing aids")}
         </section>
         <section>
           <h3>Piercings</h3>
@@ -369,7 +488,12 @@ export function Mirror({
               <p className="tiles-label">{spot.label}</p>
               <Tiles
                 label={`${spot.label} piercing`}
-                options={wearable(PIERCING_STYLES, wardrobe)}
+                options={filterClosetItems(
+                  "piercing",
+                  wearable(PIERCING_STYLES, wardrobe),
+                  makeupFilter,
+                  closet.favorites,
+                )}
                 value={piercings[spot.id]}
                 onPick={(style) =>
                   setLook({
@@ -561,6 +685,7 @@ export function Mirror({
               setLook(isShoe(pick) ? { ...rest, shoes: pick } : rest);
             }}
           />
+          {look.shoes && favBtn("shoe", look.shoes, "shoes")}
         </section>
         <section>
           <h3>Swimsuit</h3>

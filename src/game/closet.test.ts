@@ -3,15 +3,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  COLOR_FAMILIES,
   GARMENT_STYLES,
   MAX_OUTFITS,
   NO_CLOSET,
+  STYLES,
   cleanCloset,
   deleteOutfit,
+  favoriteKey,
+  filterClosetItems,
   filterGarments,
   saveOutfit,
   toggleFavorite,
+  toggleItemFavorite,
 } from "./closet.ts";
+import { BINDIS, GLASSES, LIPS, PIERCING_STYLES, SHOES } from "./look.ts";
 import { GARMENTS, encodeWear, outfitWear } from "./wardrobe.ts";
 
 const jeansWear = encodeWear(outfitWear("jeans", "#3fe0d0"));
@@ -104,4 +110,53 @@ test("filterGarments includes boutique shop garments", () => {
   const ids = hoodies.map((g) => g.id);
   assert.ok(ids.includes("velour-hoodie"));
   assert.ok(ids.includes("cropped-hoodie"));
+});
+
+test("STYLES includes seasonal and cultural tags", () => {
+  for (const tag of ["summer", "winter", "festive", "cultural"] as const) {
+    assert.ok(STYLES.includes(tag), `missing style ${tag}`);
+  }
+});
+
+test("filterClosetItems searches and filters shoes, piercings, makeup, and accessories", () => {
+  const boots = filterClosetItems("shoe", SHOES, { query: "boot" }, []);
+  assert.ok(boots.length > 0);
+  assert.ok(boots.every((s) => s.label.toLowerCase().includes("boot")));
+
+  const cultural = filterClosetItems(
+    "bindi",
+    BINDIS,
+    { style: "cultural" },
+    [],
+  );
+  assert.ok(cultural.length > 0);
+
+  const reds = filterClosetItems("lip", LIPS, { color: "red" }, []);
+  assert.ok(reds.length > 0);
+  assert.ok(COLOR_FAMILIES.includes("red"));
+
+  const favKey = favoriteKey("piercing", PIERCING_STYLES[0].id);
+  const favs = filterClosetItems(
+    "piercing",
+    PIERCING_STYLES,
+    { favoritesOnly: true },
+    [favKey],
+  );
+  assert.deepEqual(
+    favs.map((p) => p.id),
+    [PIERCING_STYLES[0].id],
+  );
+});
+
+test("toggleItemFavorite and cleanCloset support non-garment categories", () => {
+  const glassId = GLASSES[0].id;
+  const key = favoriteKey("glasses", glassId);
+  const added = toggleItemFavorite(NO_CLOSET, "glasses", glassId);
+  assert.deepEqual(added.favorites, [key]);
+  assert.deepEqual(toggleItemFavorite(added, "glasses", glassId).favorites, []);
+  assert.equal(toggleItemFavorite(NO_CLOSET, "glasses", "nope"), NO_CLOSET);
+  assert.deepEqual(
+    cleanCloset({ favorites: [key, "glasses:nope"], outfits: [] }).favorites,
+    [key],
+  );
 });
