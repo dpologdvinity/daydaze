@@ -8,9 +8,9 @@
 //   (MCP) bridge_status -> "connected", then scene_tree and friends
 //
 // PROXY_URL is the proxy bridge_status prints; QUERY (optional) is the URL
-// flags to append, e.g. "room=city&quality=low&still=1" (docs/dev-tools.md).
-// Use still=1 on the city: a live software-rendered city starves the page and
-// MCP calls time out. The page stays open until the process is stopped (Ctrl+C or kill the PID you started).
+// flags to append, e.g. "room=city&quality=low" (docs/dev-tools.md).
+// The page stays open until the process is stopped (Ctrl+C or kill the PID
+// you started).
 import { chromium } from "@playwright/test";
 
 const proxy = process.env["PROXY_URL"];
