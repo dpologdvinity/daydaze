@@ -82,6 +82,7 @@ Each `import-*.sh` wraps a Blender script under `art/` (where there is one) and 
 | `freesound.mjs`                                 | Searches and downloads Freesound previews (CC0 and CC-BY)                                                                            |
 | `build-recordings.sh`                           | Builds recorded sounds in `public/audio/` from Freesound previews                                                                    |
 | `build-karaoke-songs.sh`                        | Cuts and encodes the Creative Commons karaoke recordings in `public/audio/` from the artists' free instrumental MP3s                 |
+| `karaoke-transcribe.py`                         | Finds a Creative Commons song's lyric-line starts and melody from the artist's mix and instrumental (Python; see its header)         |
 | `tripo.sh`                                      | Runs the Tripo 3D CLI scoped to this repo (key in git-ignored `.tripo-home/`); costs credits, ask first                              |
 
 ### Environment
