@@ -1,13 +1,16 @@
 // Trivia night's team scoreboard: the four teams, best first, with each
 // team's points tonight, how many players it has had and its star. Yours is
-// marked. The board is the room's (client/net/triviaNight.ts).
+// marked. The board is the room's (client/net/triviaNight.ts), minus anyone
+// you muted (even scores they sent before the mute).
 
-import { standings, TEAMS } from "../../game/triviaTeams.ts";
+import { keep, standings, TEAMS } from "../../game/triviaTeams.ts";
+import { peerCard } from "../../client/net/peerCard.ts";
 import { myTeam, triviaBoard } from "../../client/net/triviaNight.ts";
 
 /** The room's team standings; your own team's row is highlighted. */
 export function TeamBoard() {
-  const { board } = triviaBoard.use();
+  const { mutes } = peerCard.use();
+  const board = keep(triviaBoard.use().board, (id) => !mutes.includes(id));
   const mine = myTeam();
   const empty = board.size === 0;
   return (

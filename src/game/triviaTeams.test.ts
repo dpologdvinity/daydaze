@@ -6,6 +6,7 @@ import {
   MAX_POINTS,
   TEAMS,
   drop,
+  keep,
   encodeTrivia,
   parseTrivia,
   record,
@@ -50,6 +51,20 @@ test("a player who leaves drops off the board, so late joiners see the same one"
     after,
     "an unknown id returns the same board",
   );
+});
+
+test("keep filters the board and returns the same board when nothing goes", () => {
+  const board = record(record(new Map(), { id: "a", name: "Ana", points: 4 }), {
+    id: "b",
+    name: "Bo",
+    points: 6,
+  });
+  assert.deepEqual([...keep(board, (id) => id !== "b").keys()], ["a"]);
+  assert.equal(
+    keep(board, () => true),
+    board,
+  );
+  assert.equal(board.size, 2, "the given board is unchanged");
 });
 
 test("team standings add up players' bests, best team first", () => {

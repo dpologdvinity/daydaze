@@ -39,9 +39,16 @@ export function record(board: Board, entry: Entry): Board {
 /** The board without a player who left the room, so everyone's board matches
  * what a newcomer rebuilds from the players still there. */
 export function drop(board: Board, id: string): Board {
-  if (!board.has(id)) return board;
+  return keep(board, (other) => other !== id);
+}
+
+/** The board with only the players `wanted` keeps (the same board when none
+ * go): who's still in the room after a reconnect, or who isn't muted. */
+export function keep(board: Board, wanted: (id: string) => boolean): Board {
+  const gone = [...board.keys()].filter((id) => !wanted(id));
+  if (gone.length === 0) return board;
   const next = new Map(board);
-  next.delete(id);
+  for (const id of gone) next.delete(id);
   return next;
 }
 

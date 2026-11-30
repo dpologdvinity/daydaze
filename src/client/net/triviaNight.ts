@@ -8,6 +8,7 @@
 import {
   drop,
   encodeTrivia,
+  keep,
   parseTrivia,
   record,
   teamOf,
@@ -46,7 +47,17 @@ export function listenForTrivia(): () => void {
   const hello = () => tellAll({ k: "tv-hi" });
   hello();
   const offs = [
-    session.on("snapshot", hello),
+    // a (re)joined room: drop anyone no longer in it, then ask for scores
+    session.on("snapshot", () => {
+      const you = me().id;
+      triviaBoard.set({
+        board: keep(
+          triviaBoard.get().board,
+          (id) => id === you || session.remotePlayers.has(id),
+        ),
+      });
+      hello();
+    }),
     // a player who left drops off, so a newcomer's rebuilt board matches ours
     session.on("leave", (id) =>
       triviaBoard.set({ board: drop(triviaBoard.get().board, id) }),
