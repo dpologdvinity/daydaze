@@ -1423,6 +1423,16 @@ const SHOTS: {
         .click();
       const dialog = page.getByRole("dialog", { name: "Trivia Night" });
       await expect(dialog).toBeVisible({ timeout: 120_000 });
+      // hold the question clock (a 250 ms interval) so the final outlasts the
+      // capture's settle wait; every answer is still ours to click
+      await page.evaluate(() => {
+        const real = window.setInterval.bind(window);
+        window.setInterval = (
+          fn: TimerHandler,
+          ms?: number,
+          ...a: unknown[]
+        ) => (ms === 250 ? 0 : real(fn, ms, ...a));
+      });
       await dialog.getByRole("button", { name: "Play" }).click();
       // nine quick picks (the first answer each time), up to the final
       for (let n = 1; n <= 9; n++) {
