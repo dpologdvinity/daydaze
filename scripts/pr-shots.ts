@@ -61,7 +61,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "GraphicsPanel.tsx": ["graphics-menu"],
   "JailHud.tsx": ["jail"],
   "Minigames.tsx": ["minigame-from-world"],
-  "MirrorPanel.tsx": ["closet-mirror"],
+  "MirrorPanel.tsx": ["closet-mirror", "closet-makeup-find"],
   "BrowPicker.tsx": ["closet-mirror"],
   "Onboarding.tsx": ["onboarding", "onboarding-looks"],
   "LookChip.tsx": ["onboarding-looks"],
