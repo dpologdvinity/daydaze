@@ -307,6 +307,11 @@ test("a line's timeline sits in the research ranges and is the shortest dose", (
   assert.ok(DOSES.tab.end > p.end && DOSES.pill.end > p.end);
 });
 
+test("cocaine body language includes the nose-wipe animation", () => {
+  assert.ok(BODY.cocaine.peak.tics.includes("nose-wipe"));
+  assert.equal(clipOf("nose-wipe")?.kind, "emote");
+});
+
 test("cocaine is upright and quick, then crashes slow", () => {
   assert.ok(BODY.cocaine.peak.rate > 1);
   assert.ok(BODY.cocaine.comedown.rate < 1);
