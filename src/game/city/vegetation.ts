@@ -298,6 +298,8 @@ const TUFT_SCALE = 0.6;
 /** Solid pieces keep this far from existing furniture; tufts may crowd closer. */
 const SOLID_CLEARANCE = 0.9;
 const TUFT_CLEARANCE = 0.35;
+/** Solid pieces of different families stand at least this far apart. */
+const SOLID_SPACING = 1.4;
 /** The faces of buildings on an avenue: how far past the avenue's half width. */
 const FACE_REACH: readonly [near: number, far: number] = [1.5, 8];
 
@@ -352,6 +354,25 @@ const blocksDoor = (x: number, z: number): boolean =>
       Math.abs(x - dx) < DOOR_LANE && Math.abs(z - dz) <= DOOR_REACH,
   );
 
+/**
+ * Whether a solid piece would stand on a solid one another family placed: a
+ * hedge run can reach the pot beside a door. (A family spaces its own pieces.)
+ */
+const overlapsSolid = (
+  x: number,
+  z: number,
+  kind: PlantKind,
+  family: string,
+  placed: readonly Planting[],
+): boolean =>
+  SOLID_KINDS.has(kind) &&
+  placed.some(
+    (q) =>
+      q.family !== family &&
+      SOLID_KINDS.has(q.kind) &&
+      Math.hypot(q.x - x, q.z - z) < SOLID_SPACING,
+  );
+
 const byWeight = (families: readonly Family[], roll: number): Family => {
   let r = roll * families.reduce((n, f) => n + f.weight, 0);
   return families.find((f) => (r -= f.weight) < 0) ?? families[0];
@@ -380,7 +401,8 @@ function lay(
       !inside(x) ||
       nearCross(x, CROSSING_MARGIN) ||
       blocksDoor(x, z) ||
-      !clearOf(x, z, piece.kind)
+      !clearOf(x, z, piece.kind) ||
+      overlapsSolid(x, z, piece.kind, family.name, into)
     )
       continue;
     into.push({

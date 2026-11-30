@@ -73,16 +73,27 @@ test("no plant stands on a crossing", () => {
     assert.ok(!nearCross(p.x, 7), `${p.kind} at ${p.x} is on a crossing`);
 });
 
-/** Whether a point is within `reach` of a building footprint's edge, outside it. */
+/** Whether a point is outside a building footprint, within `reach` of its z edges. */
 function nearWall(x: number, z: number, reach: number): boolean {
   return BUILDINGS.some((b) => {
     const xs = b.footprint.map(([fx]) => fx);
     const zs = b.footprint.map(([, fz]) => fz);
     const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
     const [z0, z1] = [Math.min(...zs), Math.max(...zs)];
-    return x > x0 - 0.01 && x < x1 + 0.01 && z > z0 - reach && z < z1 + reach;
+    if (x < x0 || x > x1) return false;
+    return (z < z0 && z0 - z <= reach) || (z > z1 && z - z1 <= reach);
   });
 }
+
+test("nearWall counts the pavement beside a wall, not the building's inside", () => {
+  const pulse = BUILDINGS.find((b) => b.id === "pulse");
+  assert.ok(pulse);
+  const [cx, cz] = pulse.door?.position ?? [0, 0];
+  // the door stands 1.5 m off the wall (z 14), the middle of the building is inside it
+  assert.equal(nearWall(cx, 13.5, BASE_BAND), true);
+  assert.equal(nearWall(cx, 27, BASE_BAND), false);
+  assert.equal(nearWall(cx, cz, 0.5), false);
+});
 
 test("solid plants hug a wall or the curb, so the sidewalk's middle stays a lane", () => {
   const solid = PLANTINGS.filter((p) => SOLID_KINDS.has(p.kind));
@@ -96,6 +107,17 @@ test("solid plants hug a wall or the curb, so the sidewalk's middle stays a lane
       `${p.family} ${p.kind} at ${p.x},${p.z} stands mid-sidewalk`,
     );
   }
+});
+
+test("solid plants of different families never stand on each other", () => {
+  const solid = PLANTINGS.filter((p) => SOLID_KINDS.has(p.kind));
+  for (const [i, a] of solid.entries())
+    for (const b of solid.slice(i + 1))
+      if (a.family !== b.family)
+        assert.ok(
+          Math.hypot(a.x - b.x, a.z - b.z) >= 1.4,
+          `${a.family} and ${b.family} overlap at ${a.x},${a.z}`,
+        );
 });
 
 test("plants keep clear of the furniture, clutter and trees already there", () => {
