@@ -11,8 +11,9 @@ import { computeShardGrep, extractTestTitles } from "./shard.ts";
 
 test("extractTestTitles reads test titles in definition order", () => {
   const titles = extractTestTitles("tests/dream-city.spec.ts");
-  assert.deepEqual(titles.slice(0, 3), [
-    "dream city: architecture loads across distinct streets and keeps venue doors",
+  assert.deepEqual(titles.slice(0, 4), [
+    "dream city: architecture loads across distinct streets",
+    "dream city: walking through the Pulse door enters the club",
     "dream city: Realistic loads scanned occlusion and daytime glass reflections",
     "dream city: renders when the daytime reflection asset fails",
   ]);
