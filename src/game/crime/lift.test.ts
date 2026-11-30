@@ -5,7 +5,13 @@ import { test } from "node:test";
 import { DEFAULT_LOOK } from "../look.ts";
 import { wearItem, itemsIn } from "../shop.ts";
 import { DEFAULT_CRIME, validateCrime } from "./record.ts";
-import { liftStore, recognized, startLift, tagStolen } from "./lift.ts";
+import {
+  liftable,
+  liftStore,
+  recognized,
+  startLift,
+  tagStolen,
+} from "./lift.ts";
 
 test("each shop counter has a stealth profile, except the salon's services", () => {
   assert.equal(liftStore("thrift")?.difficulty, "easy");
@@ -38,4 +44,18 @@ test("the stolen tags survive a save, and junk in them doesn't", () => {
     "sequin-slip": "designer-boutique",
   });
   assert.deepEqual(validateCrime({ offences: 0, bans: {} }).stolen, {});
+});
+
+test("only stock a counter sells can be lifted from it", () => {
+  const shoe = itemsIn("shoes")[0];
+  const outfit = itemsIn("boutique").find((i) => i.slot === "outfit");
+  assert.ok(shoe && outfit);
+  assert.equal(liftable("mall", shoe.id), true);
+  assert.equal(liftable("designer-boutique", outfit.id), true);
+  // the thrift shop's find of the day is a boutique outfit, any day
+  assert.equal(liftable("thrift-store", outfit.id), true);
+  // wrong counter, a store with no counter, or no such item
+  assert.equal(liftable("designer-boutique", shoe.id), false);
+  assert.equal(liftable("bodega", shoe.id), false);
+  assert.equal(liftable("mall", "no-such-item"), false);
 });

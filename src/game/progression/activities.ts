@@ -219,6 +219,9 @@ export function rewardCityEvent(s: SaveV1, event: CityEvent): SaveV1 {
   );
 }
 
+/** Street XP for lifting an item you didn't own. */
+export const LIFT_XP = 75;
+
 /** A lift that got out the door: the item is yours and tagged stolen. Street
  * XP only for an item you didn't own, so re-lifting it pays nothing. */
 export function rewardSteal(s: SaveV1, id: string, storeId: string): SaveV1 {
@@ -228,5 +231,5 @@ export function rewardSteal(s: SaveV1, id: string, storeId: string): SaveV1 {
     wardrobe: owned ? s.wardrobe : [...s.wardrobe, id],
     crime: tagStolen(s.crime, id, storeId),
   };
-  return owned ? next : rewardXp(next, "street", 75);
+  return owned ? next : rewardXp(next, "street", LIFT_XP);
 }

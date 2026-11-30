@@ -14,6 +14,7 @@ import {
   parseScoreSubmission,
   parseTitleChoice,
   parseCityEvent,
+  parseLift,
   parseShift,
   parseVisit,
   parseReport,
@@ -301,6 +302,24 @@ test("a shift report names a job and whole right and tip counts", () => {
     { job: "boba", right: 8, tips: 2 ** 60 },
   ])
     assert.equal(parseShift(bad), null, JSON.stringify(bad));
+});
+
+test("a lift report names an item and a store by id", () => {
+  assert.deepEqual(parseLift({ item: "boots", store: "mall" }), {
+    item: "boots",
+    store: "mall",
+  });
+  for (const bad of [
+    null,
+    {},
+    { item: "boots" },
+    { store: "mall" },
+    { item: "", store: "mall" },
+    { item: 7, store: "mall" },
+    { item: "x".repeat(65), store: "mall" },
+    { item: "boots", store: "x".repeat(65) },
+  ])
+    assert.equal(parseLift(bad), null, JSON.stringify(bad));
 });
 
 test("a title choice is a ladder rank or null to clear", () => {
