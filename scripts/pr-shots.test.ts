@@ -137,10 +137,27 @@ test("the closet's wardrobe code maps to the closet shot", () => {
   );
 });
 
+test("the Green Haze couches map to the seated couch shot", () => {
+  assert.deepEqual(
+    pickShots(["src/game/greenHaze.ts"], [...KNOWN, "green-haze-couch-sit"]),
+    ["green-haze-couch-sit"],
+  );
+});
+
 test("the hunger and thirst HUD maps to its own shot", () => {
   assert.deepEqual(
     pickShots(["src/game/food/needs.ts"], [...KNOWN, "hungry-hud"]),
     ["hungry-hud"],
+  );
+});
+
+test("the karaoke songbook's genre shelves map to the genres shot", () => {
+  assert.deepEqual(
+    pickShots(
+      ["src/game/karaokeBook/tango.ts"],
+      [...KNOWN, "karaoke-songbook-genres"],
+    ),
+    ["karaoke-songbook-genres"],
   );
 });
 
