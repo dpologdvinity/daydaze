@@ -39,7 +39,7 @@ Each piece gets an optional `use` in a data table (`src/game/home/uses.ts`),
 read by one generic client hook; no per-piece components.
 
 - **Sit and lie:** exists (`homeSeats`); extended to the armchair, loveseat,
-  corner sofa, stool and single bed.
+  stool and single bed (the L-shaped corner sofa waits for its own seats).
 - **Switch:** lamps, TVs, fireplace, neon and string lights toggle on and off;
   lit pieces glow only while on. Switches are cheap emissive changes, never a
   new real light (low-tier budget: four).
@@ -47,12 +47,12 @@ read by one generic client hook; no per-piece components.
   `consumeFood` (the existing hunger and thirst path); the oven cooks a meal
   you then hold; the sink and shower use the "interact" clip; the toilet and
   bathtub use the seat path.
-- **Pick up and put down:** small pieces (vase, desk lamp, trash can, stool)
-  can be picked up (the "pick-up" clip, then the Carrying walk) and set on
-  any free cell. A carried piece is just a normal `moveFurniture` committed
-  when set down, so nothing new is stored.
-- Clips with no match (cook, stir) use "interact" or "consume" until better
-  ones are downloaded (Mixamo, per "download, don't build").
+- **Pick up and put down** (small pieces: vase, desk lamp, trash can, stool;
+  the "pick-up" clip, then the Carrying walk; set down on any free cell with
+  `moveFurniture`) is a follow-up: the Carrying walk is not wired to the
+  player yet (Not built).
+- Clips: the oven plays the existing "stir" game clip; every other use plays
+  "interact" (the mocap reach, added to the game clips). Nothing new is built.
 - Piece state (on or off, open, carried) lives in room memory, not the save.
 
 ### Slice 3: guests
@@ -86,4 +86,5 @@ read by one generic client hook; no per-piece components.
 - Hardware-store room for Kitchen and Bath pieces.
 - Gifting furniture, trading, visitors leaving notes.
 - Persisting piece state (a lamp left on) across sessions.
+- Carrying and moving small pieces from the apartment floor.
 - Cooking clips and a recipe system beyond one meal per oven use.

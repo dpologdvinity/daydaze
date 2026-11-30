@@ -832,7 +832,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://quaternius.com/packs/downtowncitymegakit.html",
         usedFor:
-          "The street decals (crosswalks, STOP and SLOW words, double yellow lines on its weathered paint atlas), sidewalk corner blocks, manholes, storm drains and bollards merged into the city's street dressing, and its air conditioner as a wall unit on the buildings' street faces (clutter.ts); other textures replaced by the city's own.",
+          "The street decals (crosswalks, STOP and SLOW words, double yellow lines on its weathered paint atlas), sidewalk corner blocks, manholes, storm drains and bollards merged into the city's street dressing, its air conditioner as a wall unit on the buildings' street faces (clutter.ts), and its door frames and leaves, window frames, shop fronts and cornices merged into public/models/city-dream/facade.glb (art/city/facade_bays.py) and hung on the flat-faced dream bodies on the higher tiers (facade.ts); other textures replaced by the city's own.",
       },
       {
         title: "Train Pack",
