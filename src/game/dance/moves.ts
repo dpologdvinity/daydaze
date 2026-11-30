@@ -1164,7 +1164,7 @@ export const DANCE_MOVES: readonly DanceMove[] = [
     ],
   },
   {
-    // surrender: elbows out and bent, hands open beside the head, weight even
+    // surrender: upper arms out, forearms straight up, hands open beside the head, weight even
     id: "hands-up",
     label: "Hands up",
     period: 3,
@@ -1174,20 +1174,20 @@ export const DANCE_MOVES: readonly DanceMove[] = [
         at: 0,
         joints: {
           head: [0.18, 0, 0],
-          lArm: [-0.15, 0, -1.9],
-          rArm: [-0.15, 0, 1.9],
-          lFore: [-1.6, 0, 0],
-          rFore: [-1.6, 0, 0],
+          lArm: [-0.2, 0, -1.4],
+          rArm: [-0.2, 0, 1.4],
+          lFore: [-0.3, 0, -1.45],
+          rFore: [-0.3, 0, 1.45],
         },
       },
       {
         at: 1.5,
         joints: {
           head: [0.2, 0, 0],
-          lArm: [-0.12, 0, -1.94],
-          rArm: [-0.12, 0, 1.94],
-          lFore: [-1.55, 0, 0],
-          rFore: [-1.55, 0, 0],
+          lArm: [-0.18, 0, -1.44],
+          rArm: [-0.18, 0, 1.44],
+          lFore: [-0.28, 0, -1.5],
+          rFore: [-0.28, 0, 1.5],
         },
       },
     ],
