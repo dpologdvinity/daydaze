@@ -38,3 +38,8 @@ export function buyCar(
   if (left === null) return { ok: false, reason: "coins" };
   return { ok: true, coins: left, garage: [...garage, id] };
 }
+
+/** Repair the active car at the dealership. Cost increases with accumulated damage. */
+export function repairPrice(damage: number): number {
+  return Math.ceil(damage * 200);
+}
