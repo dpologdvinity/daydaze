@@ -7,13 +7,13 @@ export const pinkSlipDesk = createStore<{
   entry: PinkSlipEntry | null;
   message: string;
   retryWin: boolean;
-  begin: (stake: string, prize: string) => boolean;
+  begin: (stake: string, prize: string) => Promise<boolean>;
   finish: (won: boolean) => void;
 }>({
   garage: [],
   entry: null,
   message: "",
   retryWin: false,
-  begin: () => false,
+  begin: async () => false,
   finish: () => {},
 });

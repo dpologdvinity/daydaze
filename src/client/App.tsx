@@ -119,7 +119,7 @@ import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
 import { World } from "./world/World.tsx";
 import type { ClosetSave } from "../game/closet.ts";
 
-import { beginPinkSlip, settlePinkSlip } from "../game/speedway/pinkSlips.ts";
+import type { PinkSlip } from "../game/speedway/pinkSlips.ts";
 import { pinkSlipDesk } from "./rooms/speedway/pinkSlipDesk.ts";
 
 const FADE_MS = 300;
@@ -241,13 +241,19 @@ export function App() {
   }, [save.garage]);
   useEffect(() => {
     let active: {
-      race: NonNullable<ReturnType<typeof beginPinkSlip>>;
+      race: PinkSlip;
+      settle: typeof import("../game/speedway/pinkSlips.ts").settlePinkSlip;
       parked: ParkedCar | null;
       won: boolean;
     } | null = null;
+    let starting = false;
     pinkSlipDesk.set({
-      begin: (stake, prize) => {
-        if (active) return false;
+      begin: async (stake, prize) => {
+        if (active || starting) return false;
+        starting = true;
+        const { beginPinkSlip, settlePinkSlip } =
+          await import("../game/speedway/pinkSlips.ts");
+        starting = false;
         const race = beginPinkSlip(latest.current.garage, stake, prize);
         if (!race) return false;
         const current = latest.current;
@@ -265,11 +271,13 @@ export function App() {
         }
         active = {
           race,
+          settle: settlePinkSlip,
           parked: current.car?.id === stake ? current.car : null,
           won: false,
         };
         latest.current = next;
         setSave(next);
+        driving.request = "race-pink-slip";
         pinkSlipDesk.set({
           garage: next.garage,
           entry: { stake, prize },
@@ -286,7 +294,7 @@ export function App() {
           const current = latest.current;
           const next = {
             ...current,
-            garage: settlePinkSlip(race.race, true),
+            garage: race.settle(race.race, true, current.garage),
             car: current.car ?? race.parked,
           };
           if (!writeStorage(next)) {
@@ -315,7 +323,7 @@ export function App() {
       },
     });
     return () => {
-      pinkSlipDesk.set({ begin: () => false, finish: () => {} });
+      pinkSlipDesk.set({ begin: async () => false, finish: () => {} });
     };
   }, []);
   const previousCoins = useRef(save.coins);

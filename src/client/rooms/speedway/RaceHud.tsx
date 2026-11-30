@@ -92,7 +92,7 @@ export function SpeedwayMenu(): JSX.Element | null {
     );
     return () => window.clearInterval(id);
   }, []);
-  if (hud) return null;
+  if (hud || desk.entry) return null;
   const owned = ROAD_CARS.filter(
     (car) => car.id !== STARTER && desk.garage.includes(car.id),
   );
@@ -150,11 +150,8 @@ export function SpeedwayMenu(): JSX.Element | null {
               type="button"
               disabled={!night}
               onClick={() => {
-                if (
-                  isAfterDark(cityHour()) &&
-                  desk.begin(chosenStake, chosenPrize)
-                )
-                  driving.request = "race-pink-slip";
+                if (isAfterDark(cityHour()))
+                  void desk.begin(chosenStake, chosenPrize);
               }}
             >
               Race for pink slips

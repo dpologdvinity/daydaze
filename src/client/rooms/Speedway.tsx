@@ -224,7 +224,12 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
   useFrame((_, dt) => {
     if (!live.current) return;
     framed.current = true;
-    const request = driving.request;
+    const request =
+      driving.request !== null &&
+      pinkSlipDesk.get().entry &&
+      !pinkSession.current
+        ? "race-pink-slip"
+        : driving.request;
     if (request !== null) {
       driving.request = null;
       releaseControls();
@@ -258,7 +263,11 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
       player.current = null;
       return;
     }
-    const alpha = advance(session.clock, dt, step.current);
+    // The countdown must wait for both downloaded car bodies to mount.
+    const loadingPink =
+      pinkSession.current === session &&
+      (!pinkCars.current[0] || !pinkCars.current[1]);
+    const alpha = loadingPink ? 0 : advance(session.clock, dt, step.current);
     if (
       session.kind === "race" &&
       session.race.phase === "finished" &&

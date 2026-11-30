@@ -22,7 +22,11 @@ export function beginPinkSlip(
 }
 
 /** Awards the rival's car only if the player wins. */
-export function settlePinkSlip(race: PinkSlip | null, won: boolean): string[] {
-  if (!race) return [];
-  return won ? [...race.garage, race.stake, race.prize] : race.garage;
+export function settlePinkSlip(
+  race: PinkSlip | null,
+  won: boolean,
+  garage: readonly string[] = race?.garage ?? [],
+): string[] {
+  if (!race || !won) return [...garage];
+  return [...new Set([...garage, race.stake, race.prize])];
 }
