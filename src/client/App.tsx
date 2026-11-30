@@ -70,7 +70,6 @@ import {
   type SaveV1,
 } from "../game/save.ts";
 import { spend, type PayGrade } from "../game/wallet.ts";
-import { buyFurniture } from "../game/home/stash.ts";
 import { buyItem } from "../game/shop.ts";
 import { CityJoystick } from "./city/CityJoystick.tsx";
 import { readFlags } from "./flags.ts";
@@ -830,12 +829,9 @@ export function App() {
             return r;
           }}
           stash={save.stash}
-          onBuyFurniture={(id) => {
-            const r = buyFurniture(save.coins, save.stash, id);
-            if (r.ok)
-              setSave((s) => ({ ...s, coins: r.coins, stash: r.stash }));
-            return r;
-          }}
+          onFurniture={(coins, stash) =>
+            setSave((s) => ({ ...s, coins, stash }))
+          }
           crime={save.crime}
           onSteal={(id, storeId) => {
             crime("shoplift");

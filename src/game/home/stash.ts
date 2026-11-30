@@ -3,14 +3,12 @@
 // and the apartment panel and shop only call these.
 
 import {
-  FURNITURE_CATALOG,
   FURNITURE_IDS,
   placeFurniture,
   type Furniture,
   type FurnitureId,
   type Rotation,
 } from "./decor.ts";
-import { spend } from "../wallet.ts";
 import { isRecord } from "../typed.ts";
 
 /** How many of each piece the player owns; a missing id means none. */
@@ -30,67 +28,6 @@ export const STARTER_STASH: Readonly<Stash> = {
   bookshelf: 1,
   tv: 1,
 };
-
-/** Price in coins of one of each piece, secondhand. */
-export const FURNITURE_PRICES = {
-  sofa: 60,
-  bed: 70,
-  table: 35,
-  lamp: 20,
-  rug: 25,
-  plant: 15,
-  bookshelf: 40,
-  tv: 55,
-  "sofa-small": 45,
-  "sofa-corner": 90,
-  armchair: 30,
-  "coffee-table": 20,
-  "tv-flat": 85,
-  fireplace: 110,
-  "rug-round": 20,
-  drawer: 40,
-  "bed-single": 45,
-  nightstand: 15,
-  desk: 40,
-  "office-chair": 25,
-  stool: 10,
-  closet: 50,
-  "table-small": 15,
-  fridge: 80,
-  oven: 70,
-  "kitchen-sink": 60,
-  "kitchen-cabinet": 35,
-  bathtub: 75,
-  shower: 65,
-  toilet: 40,
-  sink: 35,
-  washer: 70,
-  mirror: 30,
-  "plant-tall": 20,
-  vase: 10,
-  "lamp-desk": 15,
-  trash: 8,
-  "wall-mirror": 25,
-  "wall-shelf": 20,
-  "wall-art": 12,
-  "wall-art-wide": 20,
-  "wall-lights": 18,
-  "wall-neon": 45,
-} as const satisfies Record<FurnitureId, number>;
-
-/** The panel groups the Thrift Temple stocks; Kitchen and Bath wait for a
- * hardware store. */
-const THRIFT_GROUPS = [
-  "Living",
-  "Bed and desk",
-  "Plants and decor",
-  "Wall",
-] as const;
-
-/** The pieces the Thrift Temple sells, in catalog order. */
-export const THRIFT_FURNITURE: readonly FurnitureId[] = FURNITURE_IDS.filter(
-  (id) => THRIFT_GROUPS.some((g) => g === FURNITURE_CATALOG[id].group),
-);
 
 /** How many of `id` the player owns. */
 export const ownedCount = (stash: Stash, id: FurnitureId): number =>
@@ -116,25 +53,6 @@ export function placeOwned(
 ): Furniture[] | null {
   if (spare(stash, placed, id) <= 0) return null;
   return placeFurniture(placed, id, cell, rotation, variant);
-}
-
-/** A purchase's new coins and stash, or why it failed. */
-export type FurnitureBuy =
-  | { ok: true; coins: number; stash: Stash }
-  | { ok: false; reason: "not-sold" | "broke" | "full" };
-
-/** Buys one `id` from the Thrift Temple. */
-export function buyFurniture(
-  coins: number,
-  stash: Stash,
-  id: FurnitureId,
-): FurnitureBuy {
-  if (!THRIFT_FURNITURE.includes(id)) return { ok: false, reason: "not-sold" };
-  const owned = ownedCount(stash, id);
-  if (owned >= MAX_OWNED) return { ok: false, reason: "full" };
-  const left = spend(coins, FURNITURE_PRICES[id]);
-  if (left === null) return { ok: false, reason: "broke" };
-  return { ok: true, coins: left, stash: { ...stash, [id]: owned + 1 } };
 }
 
 /**

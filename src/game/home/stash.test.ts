@@ -1,14 +1,11 @@
-// The furniture stash: what you own, what is spare to place, buying at the
-// Thrift Temple, and loading a stash from an untrusted save.
+// The furniture stash: what you own, what is spare to place, and loading a
+// stash from an untrusted save.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FURNITURE_CATALOG, FURNITURE_IDS, type Furniture } from "./decor.ts";
+import type { Furniture } from "./decor.ts";
 import {
-  FURNITURE_PRICES,
   MAX_OWNED,
   STARTER_STASH,
-  THRIFT_FURNITURE,
-  buyFurniture,
   placeOwned,
   spare,
   validateStash,
@@ -18,23 +15,6 @@ const lamp = (cell: [number, number]): Furniture => ({
   id: "lamp",
   cell,
   rotation: 0,
-});
-
-test("every piece has a positive whole-coin price", () => {
-  for (const id of FURNITURE_IDS) {
-    const price = FURNITURE_PRICES[id];
-    assert.ok(Number.isInteger(price) && price > 0, id);
-  }
-});
-
-test("the Thrift Temple sells living, bed, plant and wall pieces only", () => {
-  const sold = new Set(
-    THRIFT_FURNITURE.map((id) => FURNITURE_CATALOG[id].group),
-  );
-  assert.deepEqual(
-    [...sold].sort(),
-    ["Bed and desk", "Living", "Plants and decor", "Wall"].sort(),
-  );
 });
 
 test("a piece is spare while placed pieces are fewer than owned", () => {
@@ -55,29 +35,6 @@ test("an owned piece still has to fit the grid", () => {
     placeOwned({ lamp: 2 }, [lamp([0, 1])], "lamp", [0, 1], 0),
     null,
   );
-});
-
-test("buying charges once and adds one to the stash", () => {
-  const price = FURNITURE_PRICES.armchair;
-  const r = buyFurniture(price + 5, {}, "armchair");
-  assert.deepEqual(r, { ok: true, coins: 5, stash: { armchair: 1 } });
-  const again = buyFurniture(price, { armchair: 1 }, "armchair");
-  assert.deepEqual(again, { ok: true, coins: 0, stash: { armchair: 2 } });
-});
-
-test("buying is refused when broke, at the cap, or for a piece the shop skips", () => {
-  assert.deepEqual(buyFurniture(0, {}, "armchair"), {
-    ok: false,
-    reason: "broke",
-  });
-  assert.deepEqual(buyFurniture(99_999, { armchair: MAX_OWNED }, "armchair"), {
-    ok: false,
-    reason: "full",
-  });
-  assert.deepEqual(buyFurniture(99_999, {}, "fridge"), {
-    ok: false,
-    reason: "not-sold",
-  });
 });
 
 test("a save with no stash gets the starter set", () => {

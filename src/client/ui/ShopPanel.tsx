@@ -4,7 +4,7 @@
 // src/game/crime/; this panel steps them and reports escapes and arrests to the
 // caller.
 
-import { useEffect, useRef, useState, type JSX } from "react";
+import { lazy, useEffect, useRef, useState, type JSX } from "react";
 import type { Look } from "../../game/look.ts";
 import {
   itemLabel,
@@ -15,14 +15,7 @@ import {
   type ShopItem,
 } from "../../game/shop.ts";
 import { dayOf } from "../../game/challenges.ts";
-import { FURNITURE_CATALOG, type FurnitureId } from "../../game/home/decor.ts";
-import {
-  FURNITURE_PRICES,
-  THRIFT_FURNITURE,
-  ownedCount,
-  type FurnitureBuy,
-  type Stash,
-} from "../../game/home/stash.ts";
+import type { Stash } from "../../game/home/stash.ts";
 import { liftStore, recognized, startLift } from "../../game/crime/lift.ts";
 import { isBanned, type CrimeSave } from "../../game/crime/record.ts";
 import {
@@ -34,7 +27,12 @@ import {
   type Stealth,
 } from "../../game/crime/shoplift.ts";
 import type { Caught } from "./ShopliftPanel.tsx";
+import { LazyPanel } from "./ReloadBoundary.tsx";
 import { closeShop, shopRequest } from "./shopRequest.ts";
+
+const FurnitureShelf = lazy(() =>
+  import("./FurnitureShelf.tsx").then((m) => ({ default: m.FurnitureShelf })),
+);
 
 const MOVES: readonly { action: Action; label: string }[] = [
   { action: "browse", label: "Browse a moment" },
@@ -57,7 +55,7 @@ export function ShopPanel({
   setLook,
   onBuy,
   stash,
-  onBuyFurniture,
+  onFurniture,
   crime,
   onSteal,
   onCaught,
@@ -68,7 +66,8 @@ export function ShopPanel({
   setLook: (look: Look) => void;
   onBuy: (id: string, store: ShopId, day: number) => PurchaseResult;
   stash: Stash;
-  onBuyFurniture: (id: FurnitureId) => FurnitureBuy;
+  /** Furniture bought: the save takes the new coins and stash. */
+  onFurniture: (coins: number, stash: Stash) => void;
   crime: CrimeSave;
   onSteal: (id: string, storeId: string) => void;
   onCaught: (caught: Caught) => void;
@@ -135,17 +134,6 @@ export function ShopPanel({
         r.reason === "broke"
           ? `${itemLabel(item)} is ${item.price} coins: you have ${coins}.`
           : "You already own that.",
-      );
-  };
-  const buyFurniture = (id: FurnitureId) => {
-    const { name: label } = FURNITURE_CATALOG[id];
-    const r = onBuyFurniture(id);
-    if (r.ok) setNote(`${label} is yours. Place it from your apartment.`);
-    else
-      setNote(
-        r.reason === "broke"
-          ? `${label} is ${FURNITURE_PRICES[id]} coins: you have ${coins}.`
-          : "You can't carry any more of those.",
       );
   };
   return (
@@ -272,27 +260,15 @@ export function ShopPanel({
           </ul>
         )}
         {!lift && open === "thrift" && (
-          <ul className="shop-items" aria-label="Furniture">
-            {THRIFT_FURNITURE.map((id) => (
-              <li key={id}>
-                <span className="shop-name">{FURNITURE_CATALOG[id].name}</span>
-                <span className="shop-price">
-                  {FURNITURE_PRICES[id]} coins
-                  {ownedCount(stash, id) > 0
-                    ? ` (own ${ownedCount(stash, id)})`
-                    : ""}
-                </span>
-                <button
-                  type="button"
-                  disabled={banned}
-                  aria-label={`Buy ${FURNITURE_CATALOG[id].name}`}
-                  onClick={() => buyFurniture(id)}
-                >
-                  Buy
-                </button>
-              </li>
-            ))}
-          </ul>
+          <LazyPanel>
+            <FurnitureShelf
+              coins={coins}
+              stash={stash}
+              disabled={banned}
+              onBought={onFurniture}
+              onNote={setNote}
+            />
+          </LazyPanel>
         )}
         <p className="shop-note" role="status">
           {note}
