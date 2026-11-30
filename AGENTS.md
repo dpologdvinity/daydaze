@@ -281,7 +281,11 @@ request. Use the `gh` CLI.
   `status: in progress` issues, and prefer more `priority` stars.
 - **Work from an issue when one exists**: comment when you start and mark it
   `gh issue edit <n> --add-label "status: in progress" --remove-label "status: to do"`
-  (if you stop and no other open PR links it, swap it back). `issue-status.yml` keeps every
+  (if you stop and no other open PR links it, swap it back). In the same edit,
+  set the `model:` and `effort:` labels to the model and effort you are
+  actually running as, even when the issue suggested others (the new label
+  replaces the old one); if no label matches, create it with
+  `gh label create` (`model: <name>`, or an effort such as `effort: xhigh`). The labels then record who did the work. `issue-status.yml` keeps every
   issue's status current: `status: in progress` while an open PR from this
   repository links it (a fork's PR doesn't count: set the label by hand),
   `status: to do` once none does, and `status: closed` when it closes.
