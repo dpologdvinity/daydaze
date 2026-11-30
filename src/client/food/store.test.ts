@@ -174,3 +174,23 @@ test("each repeated toast is a new event, including identical snack relief", () 
   setActiveTier("teen");
   resetFood();
 });
+
+test("drinking alcohol while on molly toasts combo warning", () => {
+  resetFood();
+  setActiveTier("adult");
+  try {
+    take("pill");
+    // age high into comeup
+    ageHigh(150);
+    drink("cocktail");
+    assert.equal(
+      getFoodState().toast,
+      "Mixing alcohol with molly increases dehydration and heat strain.",
+    );
+  } finally {
+    ageHigh(100_000);
+    ageBuzz(100_000);
+    setActiveTier("teen");
+    resetFood();
+  }
+});

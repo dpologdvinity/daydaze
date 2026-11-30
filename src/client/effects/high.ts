@@ -9,6 +9,7 @@ import {
   readMeters,
   soberMeters,
   spent,
+  takeMollyHint,
   takeWeedHint,
   type Dose,
   type HighLook,
@@ -48,7 +49,9 @@ export const getMeters = (): Readonly<Meters> => meters;
  * hybrid). Returns whether it was taken. */
 export function take(dose: Dose, strain?: Strain): boolean {
   if (!allows(activeTier(), "drugs")) return false;
-  const hint = takeWeedHint(dose, taken, clock, hasAlcohol());
+  const hint =
+    takeWeedHint(dose, taken, clock, hasAlcohol()) ??
+    takeMollyHint(dose, taken, clock, hasAlcohol());
   taken.push(strain ? { dose, at: clock, strain } : { dose, at: clock });
   changed();
   if (hint) doseToastListener?.(hint);
@@ -64,6 +67,14 @@ export function setDoseToastListener(
 
 /** How many doses are still working (read by tests). */
 export const dosesOnboard = (): number => taken.length;
+
+/** Whether any molly dose is onboard or active in meters. */
+export function hasMolly(): boolean {
+  return (
+    meters.molly.level > 0 ||
+    taken.some((t) => t.dose === "pill" && !spent(t, clock))
+  );
+}
 
 /** Moves the play clock on by `seconds`, drops spent doses and refreshes
  * the meters. Called once a frame. */
