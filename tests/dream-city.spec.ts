@@ -112,8 +112,8 @@ test("dream city: Realistic loads scanned occlusion and daytime glass reflection
   page,
 }) => {
   const errors: string[] = [];
-  // Realistic doubles the render scale. Keep the software renderer's pixel
-  // workload down while this test runs alongside another city scene.
+  // Keep the software renderer's pixel workload down while this test runs
+  // alongside another city scene.
   await page.setViewportSize({ width: 900, height: 600 });
   const detail = new Set<string>();
   const paths = [
