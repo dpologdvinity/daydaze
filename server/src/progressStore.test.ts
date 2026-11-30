@@ -295,7 +295,7 @@ test("a club night claim is stored with its XP, and pays once", async () => {
     };
   };
   const first = await updateProgress(db, "u_a", "Ana", at, join);
-  assert.ok(first && first !== "busy" && first.result.gained > 0);
+  assert.ok(first && first !== "busy" && Number(first.result.gained) > 0);
   const again = await updateProgress(db, "u_a", "Ana", at, join);
   assert.ok(again && again !== "busy" && again.result.gained === 0);
   const { state } = await loadProgress(db, "u_a", "Ana");
