@@ -9,7 +9,7 @@ import {
   type FurnitureId,
 } from "./decor.ts";
 import { pieceKey } from "./uses.ts";
-import { CARRYABLE, carryableNear, cellAt, setDown } from "./carry.ts";
+import { SMALL_PIECES, smallPieceNear, cellAt, setDown } from "./carry.ts";
 
 const at = (id: FurnitureId, c: number, r: number): Furniture => ({
   id,
@@ -18,26 +18,26 @@ const at = (id: FurnitureId, c: number, r: number): Furniture => ({
 });
 
 test("only the small pieces can be carried, and they are all one cell", () => {
-  assert.deepEqual([...CARRYABLE].sort(), [
+  assert.deepEqual([...SMALL_PIECES].sort(), [
     "lamp-desk",
     "stool",
     "trash",
     "vase",
   ]);
-  for (const id of CARRYABLE) {
+  for (const id of SMALL_PIECES) {
     const { width, depth, wall } = FURNITURE_CATALOG[id];
     assert.equal(wall, false, id);
     assert.deepEqual([width, depth], [1, 1], id);
   }
 });
 
-test("the nearest carryable piece within reach is found, only for the owner", () => {
+test("the nearest small piece within reach is found, only for the owner", () => {
   // cell (1, 1) is centered on (-2.5, -1.5); cell (6, 4) on (2.5, 1.5)
   const home = [at("sofa", 2, 3), at("vase", 1, 1), at("stool", 6, 4)];
-  assert.equal(carryableNear(home, [-2.5, -0.9], true), 1);
-  assert.equal(carryableNear(home, [2.5, 1.0], true), 2);
-  assert.equal(carryableNear(home, [0, 0], true), -1);
-  assert.equal(carryableNear(home, [-2.5, -0.9], false), -1);
+  assert.equal(smallPieceNear(home, [-2.5, -0.9], true), 1);
+  assert.equal(smallPieceNear(home, [2.5, 1.0], true), 2);
+  assert.equal(smallPieceNear(home, [0, 0], true), -1);
+  assert.equal(smallPieceNear(home, [-2.5, -0.9], false), -1);
 });
 
 test("a tapped floor point is the cell under it, and off the floor is none", () => {

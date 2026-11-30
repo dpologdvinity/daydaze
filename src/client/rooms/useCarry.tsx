@@ -12,7 +12,7 @@ import type * as THREE from "three";
 import { areaOf } from "../../game/area.ts";
 import { FURNITURE_CATALOG, type Furniture } from "../../game/home/decor.ts";
 import type { HomeSave } from "../../game/home/home.ts";
-import { CARRYABLE, cellAt, setDown } from "../../game/home/carry.ts";
+import { SMALL_PIECES, cellAt, setDown } from "../../game/home/carry.ts";
 import { pieceKey, walkProgress } from "../../game/home/uses.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { centerOf, HOME_ORIGIN } from "../../game/seats.ts";
@@ -164,7 +164,7 @@ export function useCarry(
       {owner &&
         !carried &&
         home.furniture.map((item) =>
-          CARRYABLE.includes(item.id) ? (
+          SMALL_PIECES.includes(item.id) ? (
             <Html
               key={pieceKey(item)}
               position={[

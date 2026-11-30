@@ -15,7 +15,7 @@ import {
 import { pieceKey } from "./uses.ts";
 
 /** The pieces light enough to pick up, all one cell. */
-export const CARRYABLE: readonly FurnitureId[] = [
+export const SMALL_PIECES: readonly FurnitureId[] = [
   "vase",
   "lamp-desk",
   "trash",
@@ -25,9 +25,9 @@ export const CARRYABLE: readonly FurnitureId[] = [
 /** How close (m) she must stand to a piece to pick it up. */
 export const REACH = 1.4;
 
-/** The index of the nearest carryable piece within reach of `pos`, or -1.
+/** The index of the nearest small piece within reach of `pos`, or -1.
  * Only the owner carries: a guest can't rearrange the room. */
-export function carryableNear(
+export function smallPieceNear(
   furniture: readonly Furniture[],
   pos: Vec2,
   owner: boolean,
@@ -36,7 +36,7 @@ export function carryableNear(
   let bestDist = REACH;
   if (!owner) return best;
   furniture.forEach((item, index) => {
-    if (!CARRYABLE.includes(item.id)) return;
+    if (!SMALL_PIECES.includes(item.id)) return;
     const [x, z] = centerOf(item);
     const dist = Math.hypot(x - pos[0], z - pos[1]);
     if (dist >= bestDist) return;
@@ -57,7 +57,7 @@ export function cellAt(point: Vec2): [number, number] | null {
 
 /** The layout with the carried piece (found by its `pieceKey`) set down on
  * `cell`, or null when the cell isn't free, the piece is gone or it is not a
- * carryable one. */
+ * small one. */
 export function setDown(
   furniture: readonly Furniture[],
   key: string,
@@ -65,6 +65,6 @@ export function setDown(
 ): Furniture[] | null {
   const index = furniture.findIndex((f) => pieceKey(f) === key);
   const piece = furniture[index];
-  if (!piece || !CARRYABLE.includes(piece.id)) return null;
+  if (!piece || !SMALL_PIECES.includes(piece.id)) return null;
   return moveFurniture(furniture, index, cell);
 }
