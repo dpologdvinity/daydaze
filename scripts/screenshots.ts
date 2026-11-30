@@ -1300,6 +1300,30 @@ const SHOTS: {
     at("tv", 0, 2),
     at("wall-neon", 6, 0),
   ]),
+  // a vase picked up and carried: the carry walk with it in her hands, mid-trip
+  (() => {
+    const base = homeShot("apartment-carry", [
+      at("vase", 1, 1),
+      at("stool", 5, 4),
+      at("lamp-desk", 6, 1),
+    ]);
+    return {
+      ...base,
+      act: async (page: Page) => {
+        await base.act(page);
+        await page.getByRole("button", { name: "Pick up vase" }).click();
+        await page.waitForFunction(
+          () => document.querySelector("canvas")?.dataset.carrying,
+        );
+        const size = page.viewportSize();
+        await page.mouse.click(
+          (size?.width ?? 1280) * 0.53,
+          (size?.height ?? 720) * 0.86,
+        );
+        await page.waitForTimeout(2500);
+      },
+    };
+  })(),
   homeShot(
     "apartment-tv",
     [at("tv", 3, 2), at("tv-flat", 3, 4)],
