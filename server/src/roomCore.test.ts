@@ -791,22 +791,32 @@ function open(guests: "look" | "use") {
   return { room, join, owner, friend };
 }
 
+test("everyone who joins an apartment, the owner too, is told which lights are off", () => {
+  const { room, join } = homeSetup();
+  // the owner's client may hold a list from before it reconnected
+  assert.deepEqual(offs(join("owner").received), [[]]);
+  room.handle("owner", furnished("use"));
+  const plain = setup();
+  assert.deepEqual(offs(plain.join("a").received), []);
+});
+
 test("a guest and the owner flip the same light for everyone inside", () => {
   const { room, owner, friend } = open("use");
   room.handle("friend", use(LAMP_KEY));
-  // the friend was told on arrival that nothing was off, then about the lamp
-  assert.deepEqual(offs(owner.received), [[LAMP_KEY]]);
+  // each was told on arrival that nothing was off, then about the lamp
+  assert.deepEqual(offs(owner.received), [[], [LAMP_KEY]]);
   assert.deepEqual(offs(friend.received), [[], [LAMP_KEY]]);
   // the owner flips it back on
   room.handle("owner", use(LAMP_KEY));
   assert.deepEqual(offs(friend.received), [[], [LAMP_KEY], []]);
-  assert.deepEqual(offs(owner.received), [[LAMP_KEY], []]);
+  assert.deepEqual(offs(owner.received), [[], [LAMP_KEY], []]);
 });
 
 test("with guests set to look, a guest's use is ignored but the owner's works", () => {
   const { room, owner, friend } = open("look");
   room.handle("friend", use(LAMP_KEY));
-  assert.deepEqual(offs(owner.received), []);
+  // only the arrival message: the owner was told nothing is off
+  assert.deepEqual(offs(owner.received), [[]]);
   room.handle("owner", use(LAMP_KEY));
   assert.deepEqual(offs(friend.received), [[], [LAMP_KEY]]);
 });
@@ -824,13 +834,15 @@ test("only a light or screen in the owner's layout can be flipped", () => {
   // a key too long or empty never gets past the decoder
   for (const key of ["x".repeat(300), ""])
     room.handle("friend", JSON.stringify({ type: "use", key }));
-  assert.deepEqual(offs(owner.received), []);
+  // only the arrival message: the owner was told nothing is off
+  assert.deepEqual(offs(owner.received), [[]]);
 });
 
 test("someone who is not in the apartment can't flip anything, and ordinary rooms ignore it", () => {
   const { room, owner } = open("use");
   room.handle("stranger", use(LAMP_KEY));
-  assert.deepEqual(offs(owner.received), []);
+  // only the arrival message: the owner was told nothing is off
+  assert.deepEqual(offs(owner.received), [[]]);
   const plain = setup();
   const a = plain.join("a");
   plain.room.handle("a", use(LAMP_KEY));

@@ -195,21 +195,22 @@ export class RoomCore {
       this.sendTo(other, this.profile(occupant));
     }
     this.broadcastOccupancy();
-    // a visitor sees the owner's home as it is, and which lights are off
-    if (this.home && player.id !== this.owner) {
+    // a visitor sees the owner's home as it is
+    if (this.home && player.id !== this.owner)
       this.sendTo(occupant, {
         type: "home",
         roomId: this.roomId,
         home: this.home,
       });
-      // always, even when nothing is off: a client that reconnects holding
-      // an old list replaces it
+    // everyone who joins an apartment, the owner too, is told which lights
+    // are off, even when none are: a client that reconnects holding an old
+    // list replaces it
+    if (this.owner !== null)
       this.sendTo(occupant, {
         type: "pieces",
         roomId: this.roomId,
         off: this.off,
       });
-    }
     return { ok: true };
   }
 
