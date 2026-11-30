@@ -3684,11 +3684,11 @@ const SHOTS: {
     "men=1&styles=quiff,quiff,quiff,quiff&colors=1b1014,4a2a1c,b77a3e,c0c0c8&cam=0,1.62,1.3",
   ),
   // a man in the suit, up close and in motion: skin must not show through
-  // the first-visit starter looks, six to a shot (src/game/starterLooks.ts)
-  ...[0, 6, 12, 18].map((from) =>
+  // the first-visit starter looks, four to a shot (src/game/starterLooks.ts)
+  ...[0, 4, 8, 12, 16, 20].map((from) =>
     lineupShot(
-      `starter-looks-${from / 6 + 1}`,
-      `from=${from}&count=6`,
+      `starter-looks-${from / 4 + 1}`,
+      `from=${from}&count=4`,
       "starters",
     ),
   ),

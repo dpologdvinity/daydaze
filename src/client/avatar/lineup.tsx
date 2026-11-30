@@ -335,23 +335,23 @@ function hairsLooks(): Look[] {
 }
 
 /**
- * `?shot=starters&from=0&count=6`: a window of the first-visit starter looks
+ * `?shot=starters&from=0&count=4`: a window of the first-visit starter looks
  * (src/game/starterLooks.ts), standing in a row, for judging each one.
  */
 function startersLooks(): Look[] {
   const q = new URLSearchParams(location.search);
   const from = Number(q.get("from") ?? 0) || 0;
-  const count = Number(q.get("count") ?? 6) || 6;
+  const count = Number(q.get("count") ?? 4) || 4;
   return STARTER_LOOKS.slice(from, from + count).map((s) => s.look);
 }
 
 const SHOTS = {
   starters: {
     looks: startersLooks(),
-    x: (i: number) => (i - (startersLooks().length - 1) / 2) * 0.95,
-    cam: [0, 1.0, 9.8] as const,
+    x: (i: number) => (i - (startersLooks().length - 1) / 2) * 1.1,
+    cam: [0, 1.0, 5.2] as const,
     target: [0, 0.9, 0] as const,
-    fov: 34,
+    fov: 32,
   },
   hairs: {
     looks: hairsLooks(),
