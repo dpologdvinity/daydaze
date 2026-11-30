@@ -5611,7 +5611,13 @@ test("Speedway pink slips are unavailable during the day", async ({ page }) => {
 test("Speedway pink-slip victory keeps the stake and awards the rival car once", async ({
   page,
 }, testInfo) => {
-  const parked = { id: "pebble", color: "#ffffff", at: [14, 5.4], yaw: 0, fuel: 1 };
+  const parked = {
+    id: "pebble",
+    color: "#ffffff",
+    at: [14, 5.4],
+    yaw: 0,
+    fuel: 1,
+  };
   await seedSave(page, { garage: ["quill-lite", "pebble"], car: parked });
   await page.goto(`${LOW}&room=speedway&time=23:00`);
   await page.getByText("Night pink-slip race", { exact: true }).click();
@@ -5621,7 +5627,9 @@ test("Speedway pink-slip victory keeps the stake and awards the rival car once",
   await page.screenshot({ path: testInfo.outputPath("pink-slip-race.png") });
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
-    Reflect.set(window, "restorePinkStorage", () => { Storage.prototype.setItem = original; });
+    Reflect.set(window, "restorePinkStorage", () => {
+      Storage.prototype.setItem = original;
+    });
     Storage.prototype.setItem = function (key, value) {
       if (key === "daydaze-save-v1") throw new Error("storage blocked");
       original.call(this, key, value);
@@ -5652,7 +5660,8 @@ test("Speedway pink-slip victory keeps the stake and awards the rival car once",
   await expect(page.getByText(/Could not save your win/)).toBeVisible();
   await page.evaluate(() => {
     const restore: unknown = Reflect.get(window, "restorePinkStorage");
-    if (typeof restore !== "function") throw new Error("missing storage restore");
+    if (typeof restore !== "function")
+      throw new Error("missing storage restore");
     restore();
   });
   await page.getByRole("button", { name: "Retry saving win" }).click();
