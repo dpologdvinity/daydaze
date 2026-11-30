@@ -81,6 +81,12 @@ export function listenForPairs(): () => void {
         }
         pairUp.set({ invite: { id: from, name: nameOf(from), e: m.e } });
       } else if (m.k === "pair-accept" && s.asked?.id === from) {
+        // the ask may outlive the room it was made in; a late accept is refused
+        if (!offered(s.asked.e)) {
+          send(from, { k: "pair-stop" });
+          pairUp.set({ asked: null });
+          return;
+        }
         pairUp.set({
           asked: null,
           note: "",
