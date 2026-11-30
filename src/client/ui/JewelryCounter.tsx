@@ -21,6 +21,7 @@ import {
   type JewelrySide,
 } from "../../game/jewelry.ts";
 import type { Look } from "../../game/look.ts";
+import { Chips } from "./controls.tsx";
 import {
   jewelId,
   ownsJewel,
@@ -67,7 +68,10 @@ export function JewelryCounter({
   const groupInfo = JEWELRY_GROUPS.find((g) => g.id === group);
   const jewelry = jewelryOf(look);
   const slots = slotsFor(group, side);
-  const worn = slots[0] ? jewelry[slots[0]] : null;
+  // the first piece on a selected slot stands for the finish controls; they
+  // stay up while any selected side wears one
+  const worn =
+    slots.map((slot) => jewelry[slot]).find((w) => w !== null) ?? null;
   const wornPiece = JEWELRY.find((p) => p.id === worn?.piece);
   const wear = (next: Finish | null) =>
     setLook({
@@ -90,33 +94,19 @@ export function JewelryCounter({
   return (
     <>
       <p className="game-call">Pick a spot, then a piece.</p>
-      <div className="parlor-spots" role="radiogroup" aria-label="Jewelry spot">
-        {JEWELRY_GROUPS.map((g) => (
-          <button
-            key={g.id}
-            type="button"
-            role="radio"
-            aria-checked={g.id === group}
-            onClick={() => setGroup(g.id)}
-          >
-            {g.label}
-          </button>
-        ))}
-      </div>
+      <Chips
+        label="Jewelry spot"
+        options={JEWELRY_GROUPS}
+        value={group}
+        onPick={setGroup}
+      />
       {groupInfo && groupInfo.slots.length > 1 && (
-        <div className="parlor-spots" role="radiogroup" aria-label="Side">
-          {JEWELRY_SIDES.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              role="radio"
-              aria-checked={s.id === side}
-              onClick={() => setSide(s.id)}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
+        <Chips
+          label="Side"
+          options={JEWELRY_SIDES}
+          value={side}
+          onPick={setSide}
+        />
       )}
       <ul className="parlor-pieces" aria-label={`${groupInfo?.label} pieces`}>
         {piecesFor(group).map((piece) => (
@@ -154,7 +144,9 @@ export function JewelryCounter({
                   type="button"
                   aria-pressed={worn.metal === m.id}
                   onClick={() => {
-                    if (pay("metal", m.id)) finish({ metal: m.id });
+                    if (!pay("metal", m.id)) return;
+                    finish({ metal: m.id });
+                    setNote(`${m.label}.`);
                   }}
                 >
                   <span>{m.label}</span>
@@ -171,7 +163,9 @@ export function JewelryCounter({
                     type="button"
                     aria-pressed={worn.stone === s.id}
                     onClick={() => {
-                      if (pay("stone", s.id)) finish({ stone: s.id });
+                      if (!pay("stone", s.id)) return;
+                      finish({ stone: s.id });
+                      setNote(`${s.label}.`);
                     }}
                   >
                     <span>{s.label}</span>

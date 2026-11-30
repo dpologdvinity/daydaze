@@ -12,11 +12,17 @@ import {
   type PiercingSpot,
 } from "../../game/look.ts";
 import { itemsIn, pierce, type PurchaseResult } from "../../game/shop.ts";
+import { Chips } from "./controls.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
 
 const JewelryCounter = lazy(() =>
   import("./JewelryCounter.tsx").then((m) => ({ default: m.JewelryCounter })),
 );
+
+const COUNTERS = [
+  { id: "piercing", label: "Piercings" },
+  { id: "jewelry", label: "Jewelry case" },
+] as const;
 
 const SAY: Record<Exclude<PurchaseResult, { ok: true }>["reason"], string> = {
   unknown: "That piece isn't in the case.",
@@ -31,30 +37,13 @@ export function PiercingPanel(props: {
   wardrobe: readonly string[];
   onBuy: (id: string) => PurchaseResult;
 }): JSX.Element {
-  const [tab, setTab] = useState<"piercing" | "jewelry">("piercing");
+  const [tab, setTab] = useState<(typeof COUNTERS)[number]["id"]>("piercing");
   return (
     <section
       className="game-panel parlor-panel"
       aria-label={tab === "piercing" ? "Piercing counter" : "Jewelry case"}
     >
-      <div className="parlor-spots" role="radiogroup" aria-label="Counter">
-        {(
-          [
-            ["piercing", "Piercings"],
-            ["jewelry", "Jewelry case"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="radio"
-            aria-checked={id === tab}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Chips label="Counter" options={COUNTERS} value={tab} onPick={setTab} />
       {tab === "piercing" ? (
         <Piercings {...props} />
       ) : (
