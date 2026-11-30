@@ -1,6 +1,12 @@
 // Tests for round-robin Playwright browser test sharding (scripts/shard.ts).
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { promisify } from "node:util";
 import { computeShardGrep, extractTestTitles } from "./shard.ts";
 
 test("extractTestTitles reads test titles in definition order", () => {
@@ -12,6 +18,17 @@ test("extractTestTitles reads test titles in definition order", () => {
   ]);
 });
 
+test("extractTestTitles reads backtick titles without substitutions", () => {
+  const dir = mkdtempSync(join(tmpdir(), "shard-"));
+  const file = join(dir, "plain.spec.ts");
+  writeFileSync(file, "test(`plain backtick`, () => {});\n");
+  try {
+    assert.deepEqual(extractTestTitles(file), ["plain backtick"]);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
 test("computeShardGrep distributes tests modulo shard index", () => {
   const titles = ["test A", "test B", "test C", "test D", "test E"];
   const r1 = computeShardGrep(titles, 1, 4);
@@ -19,15 +36,15 @@ test("computeShardGrep distributes tests modulo shard index", () => {
   const r3 = computeShardGrep(titles, 3, 4);
   const r4 = computeShardGrep(titles, 4, 4);
 
-  assert.equal(r1.test("test A"), true);
-  assert.equal(r1.test("test E"), true);
-  assert.equal(r1.test("test B"), false);
+  assert.equal(r1.test("chromium client.spec.ts test A"), true);
+  assert.equal(r1.test("chromium client.spec.ts test E"), true);
+  assert.equal(r1.test("chromium client.spec.ts test B"), false);
 
-  assert.equal(r2.test("test B"), true);
-  assert.equal(r2.test("test A"), false);
+  assert.equal(r2.test("chromium client.spec.ts test B"), true);
+  assert.equal(r2.test("chromium client.spec.ts test A"), false);
 
-  assert.equal(r3.test("test C"), true);
-  assert.equal(r4.test("test D"), true);
+  assert.equal(r3.test("chromium client.spec.ts test C"), true);
+  assert.equal(r4.test("chromium client.spec.ts test D"), true);
 });
 
 test("computeShardGrep filters with baseGrep when supplied", () => {
@@ -37,10 +54,10 @@ test("computeShardGrep filters with baseGrep when supplied", () => {
   const r1 = computeShardGrep(titles, 1, 2, baseGrep);
   const r2 = computeShardGrep(titles, 2, 2, baseGrep);
 
-  assert.equal(r1.test("alpha"), true);
-  assert.equal(r1.test("delta"), false);
-  assert.equal(r2.test("delta"), true);
-  assert.equal(r2.test("alpha"), false);
+  assert.equal(r1.test("chromium client.spec.ts alpha"), true);
+  assert.equal(r1.test("chromium client.spec.ts delta"), false);
+  assert.equal(r2.test("chromium client.spec.ts delta"), true);
+  assert.equal(r2.test("chromium client.spec.ts alpha"), false);
 });
 
 test("computeShardGrep returns non-matching regex when shard has no tests", () => {
@@ -53,6 +70,68 @@ test("computeShardGrep returns non-matching regex when shard has no tests", () =
 test("computeShardGrep escapes special regex characters in titles", () => {
   const titles = ["door (open)? [100%]", "normal"];
   const r1 = computeShardGrep(titles, 1, 1);
-  assert.equal(r1.test("door (open)? [100%]"), true);
-  assert.equal(r1.test("door open 100%"), false);
+  assert.equal(r1.test("chromium client.spec.ts door (open)? [100%]"), true);
+  assert.equal(r1.test("chromium client.spec.ts door open 100%"), false);
+});
+
+/** Recursively collects spec ids from a `playwright test --list --reporter=json` suite tree. */
+function collectSpecIds(suite: unknown, out: string[]): void {
+  if (typeof suite !== "object" || suite === null) return;
+  const specs: unknown[] =
+    "specs" in suite && Array.isArray(suite.specs) ? suite.specs : [];
+  for (const spec of specs) {
+    if (typeof spec === "object" && spec !== null && "id" in spec) {
+      out.push(String(spec.id));
+    }
+  }
+  const suites: unknown[] =
+    "suites" in suite && Array.isArray(suite.suites) ? suite.suites : [];
+  for (const child of suites) collectSpecIds(child, out);
+}
+
+/** Lists the spec ids one shard selects (every test when `shard` is 0), through the real config and Playwright's public CLI. */
+async function listShard(shard: number, total: number): Promise<string[]> {
+  const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    [cli, "test", "--list", "--reporter=json"],
+    {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      // Keep the child's spec imports out of this run's coverage report.
+      env: {
+        ...process.env,
+        SHARD: shard === 0 ? "" : String(shard),
+        TOTAL_SHARDS: String(total),
+        PW_GREP: "",
+        NODE_V8_COVERAGE: "",
+      },
+    },
+  );
+  const report: unknown = JSON.parse(stdout);
+  const ids: string[] = [];
+  collectSpecIds(report, ids);
+  return ids;
+}
+
+test("every Playwright test is selected by exactly one shard", async () => {
+  const total = 4;
+  const titles = [
+    ...extractTestTitles("tests/client.spec.ts"),
+    ...extractTestTitles("tests/dream-city.spec.ts"),
+  ];
+  // Shard 0 is the unfiltered listing: the extractor-independent truth.
+  const [everyTest = [], ...shards] = await Promise.all(
+    Array.from({ length: total + 1 }, (_, i) => listShard(i, total)),
+  );
+  assert.equal(everyTest.length, titles.length, "extractor missed a test");
+
+  shards.forEach((ids, i) => {
+    const expected =
+      Math.floor(titles.length / total) + (i < titles.length % total ? 1 : 0);
+    assert.equal(ids.length, expected, `shard ${i + 1} test count`);
+  });
+  const all = shards.flat();
+  assert.equal(new Set(all).size, all.length, "a test ran in two shards");
+  assert.deepEqual(all.sort(), everyTest.sort(), "a test ran in no shard");
 });
