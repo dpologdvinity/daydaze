@@ -318,6 +318,13 @@ const suited = (look: Look): Look => {
   };
 };
 
+/** A `colors=` entry as a palette hair color; unknown ones throw, so a shot never silently shows another. */
+function hairColorParam(hex: string): Look["hairColor"] {
+  const found = HAIR_COLORS.find((c) => c.id === `#${hex}`);
+  if (!found) throw new Error(`hairs shot: #${hex} is not a HAIR_COLORS entry`);
+  return found.id;
+}
+
 /**
  * `?shot=hairs&styles=a,b,c&colors=1b1014,f1d78f&men=1`: one head-and-shoulders
  * doll per style, wearing the matching color (the last one repeats), for
@@ -330,10 +337,7 @@ function hairsLooks(): Look[] {
   return (q.get("styles") ?? "waves").split(",").map((id, i) => ({
     ...base,
     hairStyle: HAIR_STYLES.find((h) => h.id === id)?.id ?? "waves",
-    hairColor:
-      HAIR_COLORS.find(
-        (c) => c.id === `#${colors[Math.min(i, colors.length - 1)]}`,
-      )?.id ?? base.hairColor,
+    hairColor: hairColorParam(colors[Math.min(i, colors.length - 1)]),
     ...(q.get("men") === "1" ? { beard: "none" as const } : {}),
   }));
 }

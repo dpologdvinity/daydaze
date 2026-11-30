@@ -3686,13 +3686,14 @@ const SHOTS: {
       `styles=${styles}&colors=${HAIR_COLORS}&${BEHIND}`,
     ),
   ]),
-  // Shoulder-length hair's crown in light and dark colors, from the front and
+  // Shoulder-length hair's crown in light and dark colors (palette colors only:
+  // the lineup rejects others, there is no pure white), from the front and
   // from above (#371): the crown must stay covered, never pale
   lineupShot(
     "hair-crown",
-    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,e8c27a,b77a3e,4a2a1c,1b1014,c0c0c8",
+    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,ffb3d9,b77a3e,4a2a1c,1b1014,c0c0c8",
   ),
-  ...["f1d78f", "e8c27a", "c0c0c8", "ffffff"].map((c) =>
+  ...["f1d78f", "ffb3d9", "c0c0c8"].map((c) =>
     lineupShot(
       `hair-crown-close-${c}`,
       `styles=mid-straight&colors=${c}&cam=0,1.95,0.9&target=0,1.62,0`,
