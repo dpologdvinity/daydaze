@@ -66,7 +66,8 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "BrowPicker.tsx": ["closet-mirror"],
   "Onboarding.tsx": ["onboarding", "onboarding-looks"],
   "LookChip.tsx": ["onboarding-looks"],
-  "PiercingPanel.tsx": ["piercing"],
+  "JewelryCounter.tsx": ["jewelry-counter"],
+  "PiercingPanel.tsx": ["piercing", "jewelry-counter"],
   "PrizeCard.tsx": ["prize-card"],
   "prizeDesk.ts": ["prize-card"],
   "Progression.tsx": ["menu-ladders", "rank-up"],
@@ -243,7 +244,8 @@ export function pickShots(
 }
 
 if (import.meta.main) {
-  const files = readFileSync(0, "utf8").split("\n");
+  const input = readFileSync(0, "utf8");
+  const files = input.split(input.includes("\0") ? "\0" : "\n");
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   console.log(pickShots(files, known).join(" "));
 }

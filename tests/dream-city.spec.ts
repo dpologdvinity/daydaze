@@ -112,7 +112,9 @@ test("dream city: Realistic loads scanned occlusion and daytime glass reflection
   page,
 }) => {
   const errors: string[] = [];
-  test.setTimeout(180_000);
+  // Keep the software renderer's pixel workload down while this test runs
+  // alongside another city scene.
+  await page.setViewportSize({ width: 900, height: 600 });
   const detail = new Set<string>();
   const paths = [
     "/textures/asphalt_02/ao.jpg",
@@ -164,7 +166,6 @@ test("dream city: Realistic loads scanned occlusion and daytime glass reflection
     graphics.getByRole("radio", { name: "Performance" }),
   ).toBeChecked();
   await graphics.getByRole("radio", { name: "Realistic" }).click();
-  await graphics.getByRole("button", { name: "Close graphics" }).click();
   await expect
     .poll(() => [...detail].sort(), { timeout: 60_000 })
     .toEqual([...paths].sort());

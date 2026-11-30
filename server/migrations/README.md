@@ -12,6 +12,7 @@ D1 (SQLite) schema migrations for the Worker, applied in filename order by Wrang
 | `0004_progress_city.sql`              | `progress.city`: the last heist and chase slot each account joined, so a city event pays once                                            |
 | `0005_progress_events_challenges.sql` | `progress.events` and `progress.challenges`: the last club night attended and the daily challenges reached, so each pays its XP once     |
 | `0006_progress_shifts.sql`            | `progress.shifts` and `progress.shift_at`: the shifts worked (full or half pay) and when the last was paid, so the server pays shift XP  |
+| `0007_progress_lifts.sql`             | `progress.lifted`: the item ids lifted from shop counters, so each pays its Street XP once per account                                   |
 
 ## Notes
 
