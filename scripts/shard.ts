@@ -8,6 +8,90 @@
 import { readFileSync } from "node:fs";
 import * as ts from "typescript";
 
+/** Every name a binding declares, through nested `[a, [b]]` and `{ a, b: c }` patterns. */
+function bindingNames(name: ts.BindingName): string[] {
+  if (ts.isIdentifier(name)) return [name.text];
+  return name.elements.flatMap((e) =>
+    ts.isBindingElement(e) ? bindingNames(e.name) : [],
+  );
+}
+
+/** The names a for-of loop declares. */
+function loopNames(node: ts.ForOfStatement): string[] {
+  const decl = ts.isVariableDeclarationList(node.initializer)
+    ? node.initializer.declarations[0]
+    : undefined;
+  return decl ? bindingNames(decl.name) : [];
+}
+
+/** One scope per iteration of `for (const x of ["a", "b"])` or
+ * `for (const [x, y] of [["a", 1], ...])`, binding each string literal to its
+ * name; null when the loop isn't over such literals, so it is walked once
+ * unexpanded (a title that uses its variable then fails as unbound). */
+function loopScopes(
+  node: ts.ForOfStatement,
+  scope: ReadonlyMap<string, string>,
+): ReadonlyMap<string, string>[] | null {
+  let list: ts.Expression = node.expression;
+  if (ts.isAsExpression(list)) list = list.expression;
+  const decl = ts.isVariableDeclarationList(node.initializer)
+    ? node.initializer.declarations[0]
+    : undefined;
+  if (!decl || !ts.isArrayLiteralExpression(list)) return null;
+  const { name } = decl;
+  const scopes: ReadonlyMap<string, string>[] = [];
+  for (const el of list.elements) {
+    const iterScope = new Map(scope);
+    if (ts.isIdentifier(name)) {
+      if (!ts.isStringLiteral(el)) return null;
+      iterScope.set(name.text, el.text);
+    } else if (ts.isArrayBindingPattern(name)) {
+      const tuple = ts.isAsExpression(el) ? el.expression : el;
+      if (!ts.isArrayLiteralExpression(tuple)) return null;
+      // Every declared name shadows an outer one; only direct string values bind.
+      for (const n of bindingNames(name)) iterScope.delete(n);
+      name.elements.forEach((binding, i) => {
+        const value = tuple.elements[i];
+        if (
+          ts.isBindingElement(binding) &&
+          ts.isIdentifier(binding.name) &&
+          value &&
+          ts.isStringLiteral(value)
+        ) {
+          iterScope.set(binding.name.text, value.text);
+        }
+      });
+    } else {
+      return null;
+    }
+    scopes.push(iterScope);
+  }
+  return scopes;
+}
+
+/** Modifiers that also register a test when called as `test.<modifier>(title, body)`. */
+const TEST_MODIFIERS = new Set(["skip", "only", "fixme", "fail"]);
+
+/** True for `test(title, ...)`, and for `test.skip(title, body)` and the other
+ * modifiers when the last argument is the test body; `test.skip(condition,
+ * reason)` inside a test registers nothing. */
+function isTestCall(
+  fn: ts.Expression,
+  args: ts.NodeArray<ts.Expression>,
+): boolean {
+  if (ts.isIdentifier(fn)) return fn.text === "test" && args.length > 0;
+  const body = args[args.length - 1];
+  return (
+    ts.isPropertyAccessExpression(fn) &&
+    ts.isIdentifier(fn.expression) &&
+    fn.expression.text === "test" &&
+    TEST_MODIFIERS.has(fn.name.text) &&
+    args.length >= 2 &&
+    body !== undefined &&
+    (ts.isArrowFunction(body) || ts.isFunctionExpression(body))
+  );
+}
+
 /** Extracts test titles from a Playwright spec file in file definition order. */
 export function extractTestTitles(filePath: string): string[] {
   const content = readFileSync(filePath, "utf-8");
@@ -19,71 +103,45 @@ export function extractTestTitles(filePath: string): string[] {
   );
   const titles: string[] = [];
 
+  /** Throws with the spec position, so a title the shards would mis-select fails the config load. */
+  function fail(node: ts.Node, what: string): never {
+    const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+    throw new Error(
+      `${filePath}:${line + 1}: cannot resolve test title, ${what} \`${node.getText(sf)}\``,
+    );
+  }
+
   function visit(
     node: ts.Node,
     scope: ReadonlyMap<string, string> = new Map(),
   ): void {
     if (ts.isForOfStatement(node)) {
-      const newScope = new Map(scope);
-      let arrayLiteral: ts.ArrayLiteralExpression | null = null;
-      let exp: ts.Expression = node.expression;
-      if (ts.isAsExpression(exp)) exp = exp.expression;
-      if (ts.isArrayLiteralExpression(exp)) arrayLiteral = exp;
-
-      if (arrayLiteral && ts.isVariableDeclarationList(node.initializer)) {
-        const decl = node.initializer.declarations[0];
-        if (decl && ts.isIdentifier(decl.name)) {
-          const varName = decl.name.text;
-          for (const el of arrayLiteral.elements) {
-            if (ts.isStringLiteral(el)) {
-              const iterScope = new Map(newScope);
-              iterScope.set(varName, el.text);
-              visit(node.statement, iterScope);
-            }
-          }
-          return;
-        } else if (decl && ts.isArrayBindingPattern(decl.name)) {
-          const bindings = decl.name.elements.map((e) =>
-            ts.isBindingElement(e) && ts.isIdentifier(e.name)
-              ? e.name.text
-              : null,
-          );
-          for (const el of arrayLiteral.elements) {
-            let subArray: ts.Expression = el;
-            if (ts.isAsExpression(subArray)) subArray = subArray.expression;
-            if (ts.isArrayLiteralExpression(subArray)) {
-              const iterScope = new Map(newScope);
-              subArray.elements.forEach((subEl, idx) => {
-                const bName = bindings[idx];
-                if (bName && ts.isStringLiteral(subEl)) {
-                  iterScope.set(bName, subEl.text);
-                }
-              });
-              visit(node.statement, iterScope);
-            }
-          }
-          return;
-        }
+      const scopes = loopScopes(node, scope);
+      if (scopes) {
+        for (const iterScope of scopes) visit(node.statement, iterScope);
+        return;
       }
+      // Walked unexpanded: its variables shadow outer ones, so drop them.
+      const inner = new Map(scope);
+      for (const name of loopNames(node)) inner.delete(name);
+      ts.forEachChild(node, (child) => visit(child, inner));
+      return;
     }
 
     if (ts.isCallExpression(node)) {
       const fn = node.expression;
-      if (
-        ts.isIdentifier(fn) &&
-        fn.text === "test" &&
-        node.arguments.length > 0
-      ) {
+      if (isTestCall(fn, node.arguments)) {
         const arg0 = node.arguments[0];
         if (arg0 && ts.isStringLiteralLike(arg0)) {
           titles.push(arg0.text);
         } else if (arg0 && ts.isTemplateExpression(arg0)) {
           let resolved = arg0.head.text;
           for (const span of arg0.templateSpans) {
-            if (ts.isIdentifier(span.expression)) {
-              resolved +=
-                (scope.get(span.expression.text) ?? "") + span.literal.text;
-            }
+            const value = ts.isIdentifier(span.expression)
+              ? scope.get(span.expression.text)
+              : undefined;
+            if (value === undefined) fail(span.expression, "unbound");
+            resolved += value + span.literal.text;
           }
           titles.push(resolved);
         }
@@ -105,6 +163,15 @@ export function computeShardGrep(
   totalShards: number,
   baseGrep?: string,
 ): RegExp {
+  // Shards grep the end of the title path, so a title must not repeat or end another one.
+  allTitles.forEach((title, i) => {
+    const other = allTitles.find(
+      (t, j) => j !== i && (t === title || t.endsWith(` ${title}`)),
+    );
+    if (other !== undefined) {
+      throw new Error(`test title "${title}" collides with "${other}"`);
+    }
+  });
   const filter = baseGrep ? new RegExp(baseGrep) : null;
   const filtered = filter ? allTitles.filter((t) => filter.test(t)) : allTitles;
   const selected = filtered.filter((_, i) => i % totalShards === shard - 1);
