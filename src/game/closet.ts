@@ -140,7 +140,7 @@ export type ClosetFilter = {
   favoritesOnly?: boolean;
 };
 
-/** Storage key for a favorited item. Garments stay unprefixed for save compatibility. */
+/** Storage key for a favorite item. Garments stay unprefixed for save compatibility. */
 export function favoriteKey(category: ClosetCategory, id: string): string {
   return category === "garment" ? id : `${category}:${id}`;
 }

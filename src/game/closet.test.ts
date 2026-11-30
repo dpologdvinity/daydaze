@@ -136,14 +136,14 @@ test("filterClosetItems searches and filters shoes, piercings, makeup, and acces
   assert.ok(COLOR_FAMILIES.includes("red"));
 
   const favKey = favoriteKey("piercing", PIERCING_STYLES[0].id);
-  const favs = filterClosetItems(
+  const picks = filterClosetItems(
     "piercing",
     PIERCING_STYLES,
     { favoritesOnly: true },
     [favKey],
   );
   assert.deepEqual(
-    favs.map((p) => p.id),
+    picks.map((p) => p.id),
     [PIERCING_STYLES[0].id],
   );
 });

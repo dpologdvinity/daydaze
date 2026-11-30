@@ -163,12 +163,12 @@ export function Mirror({
   const [makeupQuery, setMakeupQuery] = useState("");
   const [makeupStyle, setMakeupStyle] = useState<Style | "all">("all");
   const [makeupColor, setMakeupColor] = useState<ColorFamily | "all">("all");
-  const [makeupFavsOnly, setMakeupFavsOnly] = useState(false);
+  const [makeupFavoritesOnly, setMakeupFavoritesOnly] = useState(false);
   const makeupFilter = {
     query: makeupQuery,
     style: makeupStyle === "all" ? undefined : makeupStyle,
     color: makeupColor === "all" ? undefined : makeupColor,
-    favoritesOnly: makeupFavsOnly,
+    favoritesOnly: makeupFavoritesOnly,
   };
   const favBtn = (category: ClosetCategory, id: string, label: string) => {
     const isFav = closet.favorites.includes(favoriteKey(category, id));
@@ -315,8 +315,8 @@ export function Mirror({
           <button
             type="button"
             className="chip"
-            aria-pressed={makeupFavsOnly}
-            onClick={() => setMakeupFavsOnly(!makeupFavsOnly)}
+            aria-pressed={makeupFavoritesOnly}
+            onClick={() => setMakeupFavoritesOnly(!makeupFavoritesOnly)}
           >
             Favorites only
           </button>
