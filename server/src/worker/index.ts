@@ -6,7 +6,6 @@
 
 import { dayOf } from "../../../src/game/challenges.ts";
 import type { RoomId } from "../../../src/game/rooms.ts";
-import type { Progression } from "../../../src/game/progression/progression.ts";
 import {
   createDefaultSave,
   generateGuestName,
@@ -25,6 +24,7 @@ import {
   applyScore,
   applyTitle,
   applyCityEvent,
+  applyEventNight,
   applyVisit,
   DAILY_XP_CAP,
   progressionOf,
@@ -280,15 +280,6 @@ async function friendsOf(env: Env, id: string) {
   return friendLists(sentTo, receivedFrom, names, rooms);
 }
 
-/** A save's Progression with the server's XP and title (events stay the
- * client's: they only gate local XP, which the server overrides). */
-function ownProgression(
-  state: ProgressState,
-  save: { progression: Progression },
-): Progression {
-  return progressionOf(state, save.progression);
-}
-
 /** What the client needs of a state: totals, title and today's headroom. */
 function progressBody(state: ProgressState, now: number) {
   const today = state.day === dayOf(now) ? state.dayXp : 0;
@@ -439,7 +430,7 @@ async function handle(
         : createDefaultSave(session.name);
       // XP and the title are the server's; the stored copy only carries them
       const { state } = await loadProgress(env.DB, session.id, session.name);
-      const save = { ...stored, progression: ownProgression(state, stored) };
+      const save = { ...stored, progression: progressionOf(state) };
       return new Response(serializeSave(save), {
         headers: { "Content-Type": "application/json" },
       });
@@ -453,7 +444,7 @@ async function handle(
       // so an upload can't pick its own starting XP; afterwards the client's
       // XP and title are ignored for the server's.
       const { state } = await loadProgress(env.DB, session.id, session.name);
-      const owned = { ...save, progression: ownProgression(state, save) };
+      const owned = { ...save, progression: progressionOf(state) };
       await env.DB.prepare(
         `INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, ?)
          ON CONFLICT (user_id) DO UPDATE
@@ -467,6 +458,7 @@ async function handle(
     case "progress-score":
     case "progress-visit":
     case "progress-city-event":
+    case "progress-event-night":
     case "progress-title": {
       // guests keep progress on the device; only accounts have a server row
       if (session.isGuest) return error(403, "guest-progress-is-local");
@@ -481,8 +473,10 @@ async function handle(
       const visit = route.kind === "progress-visit" && parseVisit(body);
       const cityEvent =
         route.kind === "progress-city-event" && parseCityEvent(body);
+      const eventNight =
+        route.kind === "progress-event-night" && parseVisit(body);
       const title = route.kind === "progress-title" && parseTitleChoice(body);
-      if (!score && !visit && !cityEvent && !title)
+      if (!score && !visit && !cityEvent && !eventNight && !title)
         return error(400, "invalid-progress");
       const limited = await rateLimited(
         env,
@@ -532,6 +526,14 @@ async function handle(
               cityEvent.slot,
               now,
             );
+            return {
+              state: r.state,
+              effects: { xp: { ladder: r.ladder, amount: r.xp } },
+              result: { ladder: r.ladder, gained: r.xp },
+            };
+          }
+          if (eventNight) {
+            const r = applyEventNight(state, eventNight.roomId, now);
             return {
               state: r.state,
               effects: { xp: { ladder: r.ladder, amount: r.xp } },

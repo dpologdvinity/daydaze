@@ -39,6 +39,7 @@ import {
   flushVisits,
   queueVisit,
   reportCityEvent,
+  reportEventNights,
   reportScore,
   reportTitle,
 } from "./net/progress.ts";
@@ -309,6 +310,7 @@ export function App() {
     const check = () => {
       const now = Date.now();
       setSave((s) => rewardVisit(s, here.room, now, ADULT_OK));
+      void reportEventNights(here.room, now, adoptProgress);
     };
     // a place new to the album is also reported, once the account is ready
     if (
