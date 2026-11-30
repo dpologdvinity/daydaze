@@ -977,7 +977,7 @@ export function World({
             {DevProbe && (
               // its own boundary: loading it never holds up the room
               <Suspense fallback={null}>
-                <DevProbe player={player} area={area} />
+                <DevProbe player={player} area={area} still={still} />
               </Suspense>
             )}
             {!dressing && !freeCam && (

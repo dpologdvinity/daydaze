@@ -31,7 +31,16 @@ import {
   useFreeCam,
 } from "./store.ts";
 
-export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
+export function DevProbe({
+  player,
+  area,
+  still,
+}: {
+  player: Player;
+  area: WalkArea;
+  /** `?still=1`: the world draws on demand, so keep it that way. */
+  still: boolean;
+}) {
   const scene = useThree((s) => s.scene);
   const gl = useThree((s) => s.gl);
   const get = useThree((s) => s.get);
@@ -105,8 +114,8 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
   }, [halfRes, setDpr]);
   // "never" also stops this probe's frames, so only the panel can resume
   useEffect(() => {
-    setFrameloop(paused ? "never" : "always");
-  }, [paused, setFrameloop]);
+    setFrameloop(paused ? "never" : still ? "demand" : "always");
+  }, [paused, still, setFrameloop]);
   // console handles, and the hook the Three.js Developer Tools extension
   // listens for, so it can see this R3F scene and renderer
   useEffect(() => {

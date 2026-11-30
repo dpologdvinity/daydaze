@@ -247,7 +247,7 @@ segfaults here (exit 139), but its full `chromium` channel works:
 1. `npm run dev -- --port <port> --strictPort &` (note the PID).
 2. MCP `set_dev_port <port>`, then `bridge_status` prints the proxy URL
    (`http://localhost:53305` and so on).
-3. `PROXY_URL=<proxy> QUERY="room=city&quality=low" node --experimental-strip-types scripts/threejs-bridge.ts &`
+3. `PROXY_URL=<proxy> QUERY="room=city&quality=low&still=1" node --experimental-strip-types scripts/threejs-bridge.ts &`
    (note the PID). It opens the page in full Chromium and prints
    `scene rendering` once the canvas has drawn. A cold start takes minutes
    while Vite bundles; the machine is shared, so be patient.
@@ -258,9 +258,8 @@ Notes:
 
 - A live software-rendered city starves the page, so calls can fail with
   "timed out" (a busy machine looks the same). Retry, or lower `depth` and
-  `maxChildren`. `still=1` does not help in development: the dev probe
-  (`DevProbe.tsx`) puts the frame loop back to `always`; pausing from the
-  panel's view section stops it.
+  `maxChildren`. Add `still=1` to `QUERY` to draw only a few frames and stop;
+  the panel's pause stops rendering too.
 - If the bridge connects but the tree is empty (`(unnamed) [Scene]`), a scene
   part failed to load (`page error:` in the script's output); rerun.
 - No browser at all (or an MCP that can't connect): drive the same scene from
