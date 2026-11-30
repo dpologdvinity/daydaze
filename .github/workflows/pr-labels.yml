@@ -25,6 +25,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Copy the linked issues' labels onto the PR
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -40,6 +41,26 @@ jobs:
                 gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$label" > /dev/null
               done
           done
+          # One label per group (issue-labels.yml): drop a model, effort,
+          # priority or size label that none of the linked issues has now, such
+          # as one the issue cleanup removed while this run was copying it. A
+          # failed lookup stops here rather than reading as "doesn't have it".
+          [ -n "$issues" ] || exit 0
+          held=""
+          for n in $issues; do
+            if ! got=$(gh api "repos/$REPO/issues/$n" -q 'select(.pull_request == null) | .labels[].name' 2> err.txt); then
+              grep -q "HTTP 404" err.txt || { cat err.txt; exit 1; }
+              got=""
+            fi
+            held+="$got"$'\n'
+          done
+          gh api "repos/$REPO/issues/$PR" -q '.labels[].name' |
+            while IFS= read -r label; do
+              case "$label" in "model: "* | "effort: "* | "priority: "* | "size: "*) ;; *) continue ;; esac
+              if ! grep -qxF -- "$label" <<<"$held"; then
+                gh api -X DELETE "repos/$REPO/issues/$PR/labels/$(jq -rn --arg l "$label" '$l|@uri')" > /dev/null
+              fi
+            done
   to-prs:
     # issues events fire for issues only; a PR's own label changes are left alone
     if: >-
