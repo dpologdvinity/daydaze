@@ -3572,6 +3572,36 @@ const SHOTS: {
       await find.scrollIntoViewIfNeeded();
     },
   },
+  // the closet's jewelry: large hoops on both ears in rose gold, so the
+  // mirror's close-up shows them on the doll
+  {
+    name: "closet-jewelry",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Makeup", exact: true }).click();
+      await page
+        .getByRole("radiogroup", { name: "Earlobes piece", exact: true })
+        .getByRole("radio", { name: "Large hoop", exact: true })
+        .click();
+      const metal = page.getByRole("radiogroup", {
+        name: "Metal",
+        exact: true,
+      });
+      await metal
+        .getByRole("radio", { name: "Rose gold", exact: true })
+        .click();
+      await metal.scrollIntoViewIfNeeded();
+    },
+  },
   {
     name: "zoom-room",
     query: "room=salon",
@@ -3815,6 +3845,14 @@ const SHOTS: {
   lineupShot("doll-suit-track-side", "cam=0.6,0.6,3.2", "trackwalk"),
   lineupShot("doll-suit-track-back", "cam=-2.2,0.6,2.2", "trackwalk"),
   // the face shot's doll up close
+  lineupShot("jewelry-sets", "", "jewelry"),
+  lineupShot("jewelry-sets-men", "men=1", "jewelry"),
+  lineupShot("jewelry-ears", "", "jewel-ears"),
+  lineupShot("jewelry-ears-men", "men=1", "jewel-ears"),
+  lineupShot("jewelry-necks-men", "men=1", "jewel-necks"),
+  lineupShot("jewelry-necks", "", "jewel-necks"),
+  lineupShot("jewelry-hands", "", "jewel-hands"),
+  lineupShot("jewelry-ankles", "", "jewel-ankles"),
   lineupShot("doll-face", "", "face"),
   // skin and eye shading on deep skin, the masculine face and the eyes up close
   lineupShot("doll-face-deep", "skin=18", "face"),

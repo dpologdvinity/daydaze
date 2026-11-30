@@ -66,6 +66,7 @@ import { FarmersMarket } from "./FarmersMarket.tsx";
 import { BandShell } from "./BandShell.tsx";
 import { CityTrees, cityTrees } from "./CityTrees.tsx";
 import { DreamBuildings, cityDream } from "./DreamBuildings.tsx";
+import { FacadeDetail } from "./FacadeDetail.tsx";
 import { StreetPieces, cityStreet } from "./StreetPieces.tsx";
 import { ElLine, ElLineBoundary } from "./ElLine.tsx";
 import { ElRide } from "./ElRide.tsx";
@@ -415,6 +416,7 @@ export function CityScene({
       <Suspense fallback={null}>
         <DreamBuildings />
       </Suspense>
+      <FacadeDetail />
       <AvenueWear />
       <ElRide player={player} />
       <NightMarket player={player} />
