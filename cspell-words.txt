@@ -154,6 +154,7 @@ bohdan
 boho
 boitumelo
 bomnal
+boni
 bonneters
 boogaloo
 boricua
@@ -226,6 +227,7 @@ chinesebob
 chingy
 chiptune
 chiptune's
+choclo
 choco
 chocolat
 churrascaria
@@ -287,6 +289,7 @@ cucaracha
 culturalibre
 cumbia
 cumbia's
+cumparsita
 cuneata
 curuata
 cutscene
@@ -699,6 +702,7 @@ marvibun
 masala
 masskara
 mateo
+matos
 matth
 mdma
 mednios
@@ -962,6 +966,7 @@ ridgeback
 rihanna
 rocketbox
 rockette
+rodríguez
 roid
 roja
 rojo
@@ -1228,6 +1233,7 @@ vibing
 victorghys
 videoke
 vigan
+villoldo
 vincentfreelance
 vinhne
 violethour
@@ -1292,5 +1298,6 @@ zsky
 zumi
 zzpebble
 Élodie
+ángel
 Сергей
 Хмара
