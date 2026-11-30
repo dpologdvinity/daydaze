@@ -2,7 +2,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { objectBox, objectPath, searchScene } from "./sceneUtil.ts";
+import {
+  frameloopFor,
+  objectBox,
+  objectPath,
+  searchScene,
+} from "./sceneUtil.ts";
 
 test("searchScene matches names and types, capped, with the full count", () => {
   const scene = new THREE.Scene();
@@ -40,4 +45,11 @@ test("objectPath names each level by name or type", () => {
   group.add(mesh);
   scene.add(group);
   assert.equal(objectPath(mesh), "Scene > shop > Mesh");
+});
+
+test("frameloopFor keeps ?still=1 on demand and lets pause win", () => {
+  assert.equal(frameloopFor(true, false), "demand");
+  assert.equal(frameloopFor(true, true), "never");
+  assert.equal(frameloopFor(false, false), "always");
+  assert.equal(frameloopFor(false, true), "never");
 });

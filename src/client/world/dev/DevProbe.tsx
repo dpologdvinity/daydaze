@@ -19,6 +19,7 @@ import {
   applyWireframe,
   countLights,
   countObjects,
+  frameloopFor,
   objectBox,
   objectPath,
 } from "./sceneUtil.ts";
@@ -46,6 +47,8 @@ export function DevProbe({
   const get = useThree((s) => s.get);
   const setDpr = useThree((s) => s.setDpr);
   const setFrameloop = useThree((s) => s.setFrameloop);
+  // under ?still=1 the loop is on demand, so imperative scene edits ask for a frame
+  const invalidate = useThree((s) => s.invalidate);
   const { wireframe, helpers, halfRes, paused, selection } = useDev();
   const tick = useRef({ frames: 0, since: performance.now() });
   // the selection's outline, kept on it every frame so it follows a moving
@@ -89,7 +92,10 @@ export function DevProbe({
     // reapplied each tick so meshes that stream in join the wireframe
     if (devState().wireframe) applyWireframe(scene, true);
   });
-  useEffect(() => applyWireframe(scene, wireframe), [scene, wireframe]);
+  useEffect(() => {
+    applyWireframe(scene, wireframe);
+    invalidate();
+  }, [scene, wireframe, invalidate]);
   useEffect(() => {
     if (!helpers) return;
     const grid = new THREE.GridHelper(100, 100);
@@ -100,12 +106,14 @@ export function DevProbe({
       helper.renderOrder = 999;
     }
     scene.add(grid, axes);
+    invalidate();
     return () => {
       scene.remove(grid, axes);
+      invalidate();
       grid.dispose();
       axes.dispose();
     };
-  }, [scene, helpers]);
+  }, [scene, helpers, invalidate]);
   useEffect(() => {
     if (!halfRes) return;
     const before = window.devicePixelRatio;
@@ -114,7 +122,7 @@ export function DevProbe({
   }, [halfRes, setDpr]);
   // "never" also stops this probe's frames, so only the panel can resume
   useEffect(() => {
-    setFrameloop(paused ? "never" : still ? "demand" : "always");
+    setFrameloop(frameloopFor(still, paused));
   }, [paused, still, setFrameloop]);
   // console handles, and the hook the Three.js Developer Tools extension
   // listens for, so it can see this R3F scene and renderer

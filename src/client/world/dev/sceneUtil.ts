@@ -102,3 +102,15 @@ export function searchScene(
   });
   return { hits, total };
 }
+
+/**
+ * The Canvas frame loop the dev panel wants: paused wins, otherwise `?still=1`
+ * keeps the world's on-demand loop and everything else draws continuously.
+ */
+export function frameloopFor(
+  still: boolean,
+  paused: boolean,
+): "always" | "demand" | "never" {
+  if (paused) return "never";
+  return still ? "demand" : "always";
+}
