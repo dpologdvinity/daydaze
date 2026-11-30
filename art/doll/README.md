@@ -50,7 +50,7 @@ No code under `src/` loads the 2D folders; they feed `compositor.html` and the [
 | `mocap.py`, `mocap_clips.py` | Bake clips onto the rig; `mocap_clips.py` is the clip tables. |
 | `thumbs.py` | Renders the character creator's picture tiles into `public/closet/`. |
 | `preview.py`, `anim_strip.py`, `source_strip.py`, `walk_strip.py`, `walk_check.py` | Dev-only renders and gait checks. |
-| `skin_check.py`, `test_outfits.py`, `test_skin_detail.py` | Dev-only self-checks, run in Blender. |
+| `skin_check.py`, `test_outfits.py`, `test_skin_detail.py`, `test_pin_community.py` | Dev-only self-checks, run in Blender (`test_pin_community.py` in plain Python). |
 | `src/` | Rendered braid, twist and curl strips the built hair styles share; the footwear and garment source lists and Meshy-painted garment textures (`src/README.md`). |
 
 ## Subfolders

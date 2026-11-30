@@ -49,6 +49,17 @@ def header(text, key):
     return None
 
 
+def bare(name):
+    """A downloaded file's own name for another (an .mhclo's obj_file, an
+    .mhmat's texture) is untrusted: only a plain file name is accepted, so a
+    header such as `obj_file ../../build_doll.py` can't write outside the
+    asset's folder."""
+    name = name.strip()
+    if name in ("", ".", "..") or "/" in name or "\\" in name:
+        raise ValueError(f"unsafe file name in a proxy header: {name!r}")
+    return name
+
+
 def pin(asset, folder):
     """Downloads one asset's proxy files; returns {local name: [url, sha]}."""
     files = asset["files"]
@@ -56,12 +67,12 @@ def pin(asset, folder):
     mat = get(files["mhmat"]).decode("utf-8", "replace")
     names = {
         "mhclo": Path(urlsplit(files["mhclo"]).path).name,
-        "obj": header(clo, "obj_file") or Path(urlsplit(files["obj"]).path).name,
-        "mhmat": header(clo, "material") or Path(urlsplit(files["mhmat"]).path).name,
+        "obj": bare(header(clo, "obj_file") or Path(urlsplit(files["obj"]).path).name),
+        "mhmat": bare(header(clo, "material") or Path(urlsplit(files["mhmat"]).path).name),
     }
     texture = header(mat, "diffusetexture")
     if texture and "diffuse" in files:
-        names["diffuse"] = Path(texture).name
+        names["diffuse"] = bare(Path(texture.replace("\\", "/")).name)
     print(f"{folder}: index {asset['license']} by {asset['username']}; "
           f"file license {header(clo, 'license')!r}, author {header(clo, 'author')!r}")
     pinned = {}
@@ -69,7 +80,10 @@ def pin(asset, folder):
     target.mkdir(parents=True, exist_ok=True)
     for kind, name in names.items():
         data = get(files[kind])
-        (target / name).write_bytes(data)
+        dest = (target / name).resolve()
+        if dest.parent != target.resolve():
+            raise ValueError(f"{name!r} would be written outside {target}")
+        dest.write_bytes(data)
         pinned[name] = [https(files[kind]), sha256(data).hexdigest()]
     return pinned
 
