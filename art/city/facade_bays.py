@@ -214,12 +214,13 @@ def import_module(name):
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    # join() frees the non-active meshes, so pick the leftovers before it runs.
+    extras = [o for o in new if o.type != "MESH"]
     if len(meshes) > 1:
         bpy.ops.object.join()
     obj = bpy.context.view_layer.objects.active
-    for o in new:
-        if o != obj and o.name in bpy.data.objects:
-            bpy.data.objects.remove(o, do_unlink=True)
+    for o in extras:
+        bpy.data.objects.remove(o, do_unlink=True)
     return obj
 
 
