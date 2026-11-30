@@ -23,12 +23,12 @@ export const OUTFITS = [
   { id: "sundress", label: "Sundress" },
   { id: "hoodie-bikers", label: "Cropped hoodie and bikers" },
   // menswear, worn by anyone
-  { id: "denim-shirt", label: "Denim shirt and jeans" },
-  { id: "striped-shirt", label: "Striped shirt and jeans" },
-  { id: "puffer", label: "Puffer jacket and jeans" },
-  { id: "white-tee", label: "White tee and jeans" },
-  { id: "suit", label: "Suit and tie" },
-  { id: "overalls", label: "Overalls" },
+  { id: "denim-shirt", label: "Denim shirt and jeans", thumbnail: false },
+  { id: "striped-shirt", label: "Striped shirt and jeans", thumbnail: false },
+  { id: "puffer", label: "Puffer jacket and jeans", thumbnail: false },
+  { id: "white-tee", label: "White tee and jeans", thumbnail: false },
+  { id: "suit", label: "Suit and tie", thumbnail: false },
+  { id: "overalls", label: "Overalls", thumbnail: false },
 ] as const;
 
 /** One of OUTFITS' ids. */
