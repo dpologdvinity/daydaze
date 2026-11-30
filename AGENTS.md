@@ -205,7 +205,8 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   The one exception is the bypass-merge above: a PR that meets all of its
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
-  draft (when it opens or is marked ready). Do not mark a PR ready while any
+  draft (when it opens or is marked ready), once CodeRabbit has finished its
+  first review. Do not mark a PR ready while any
   screenshots for its current head are pending or not yet reviewed. To do it by hand:
   `gh pr merge <n> --auto --merge`, or
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,

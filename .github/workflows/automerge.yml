@@ -4,6 +4,11 @@ name: automerge
 # check is green; auto-update.yml keeps it up to date with main in the
 # meantime, and a catch-up merge re-runs only the fast checks
 # (scripts/main-merged-only.sh). Drafts wait until they are marked ready.
+# It first waits for CodeRabbit to finish reviewing the PR's head (up to 30
+# minutes, then it goes ahead with a warning): CodeRabbit isn't a required
+# check, so a PR whose checks finish first could otherwise merge unreviewed
+# (#554). Only this first enable waits; later catch-up merges don't, which a
+# required check would force on every auto-update push.
 # Dependabot has its own, stricter rule (dependabot-automerge.yml), and forks
 # are skipped. Auto-merge never bypasses branch protection.
 # pull_request_target gives the job a token that can enable auto-merge; it
@@ -20,12 +25,35 @@ jobs:
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 35
     permissions:
+      checks: read
       contents: write
       pull-requests: write
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --merge "$PR_URL"
+          REPO: ${{ github.repository }}
+        run: |
+          deadline=$((SECONDS + 1800))
+          while :; do
+            read -r state draft sha < <(gh pr view "$PR_URL" \
+              --json state,isDraft,headRefOid \
+              --jq '"\(.state) \(.isDraft) \(.headRefOid)"')
+            if [[ $state != OPEN || $draft == true ]]; then
+              echo "PR is $state (draft: $draft); not enabling auto-merge."
+              exit 0
+            fi
+            # Re-read the head each pass: a new push cancels CodeRabbit's
+            # review of the old head and starts one on the new head.
+            review=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=CodeRabbit" \
+              --jq '.check_runs[0].status // "missing"')
+            [[ $review == completed ]] && break
+            if ((SECONDS >= deadline)); then
+              echo "::warning::CodeRabbit hasn't finished reviewing $sha after 30 minutes; enabling auto-merge anyway."
+              break
+            fi
+            sleep 30
+          done
+          gh pr merge --auto --merge "$PR_URL"
