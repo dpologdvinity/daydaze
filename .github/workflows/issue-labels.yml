@@ -48,7 +48,7 @@ jobs:
         run: |
           labels=$(gh api "repos/$REPO/issues/$ISSUE" --jq '[.labels[].name]')
           events=$(gh api --paginate "repos/$REPO/issues/$ISSUE/events?per_page=100" \
-            --jq '.[] | select(.event == "labeled") | {label: .label.name, at: .created_at}' | jq -s .)
+            --jq '.[] | select(.event == "labeled") | {label: .label.name, at: .created_at, id: .id}' | jq -s .)
           stale=$(jq -n --argjson labels "$labels" --argjson events "$events" '{labels: $labels, events: $events}' |
             node --experimental-strip-types scripts/issue-labels.ts --stale)
           [ -n "$stale" ] || exit 0
@@ -66,15 +66,19 @@ jobs:
             body=$(gh api "repos/$REPO/pulls/$pr" --jq '.body // ""')
             others=$(jq -rn --arg b "$body" '$b | scan("(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?):?\\s+#([0-9]+)\\b") | .[0]' |
               sort -u | grep -vxF "$ISSUE" || true)
+            # the other linked issues' labels; a failed lookup stops the run
+            # rather than reading as "doesn't have it", and only a 404 (no such
+            # issue) counts as no labels
+            held=""
+            for n in $others; do
+              if ! got=$(gh api "repos/$REPO/issues/$n" --jq 'select(.pull_request == null) | .labels[].name' 2> err.txt); then
+                grep -q "HTTP 404" err.txt || { cat err.txt; exit 1; }
+                got=""
+              fi
+              held+="$got"$'\n'
+            done
             while IFS= read -r old; do
-              keep=false
-              for n in $others; do
-                if gh api "repos/$REPO/issues/$n" --jq 'select(.pull_request == null) | .labels[].name' 2>/dev/null | grep -qxF -- "$old"; then
-                  keep=true
-                  break
-                fi
-              done
-              if [ "$keep" = false ]; then
+              if ! grep -qxF -- "$old" <<<"$held"; then
                 gh api -X DELETE "repos/$REPO/issues/$pr/labels/$(uri "$old")" > /dev/null 2>&1 || true
               fi
             done <<<"$stale"

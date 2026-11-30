@@ -1,16 +1,16 @@
 // Checks an issue's labels against the required set in AGENTS.md ("Issues and
 // pull requests"): a type, at least one area, and exactly one model, effort,
-// priority, size and status. issue-labels.yml pipes the issue's label names in as a
-// JSON array and posts what this prints as a comment, so agents fix their
-// labels without anyone having to audit them:
+// priority, size and status. issue-labels.yml pipes the issue's label names
+// in as a JSON array and posts what this prints as a comment, so agents fix
+// their labels without anyone having to audit them:
 //
 //   gh api repos/<repo>/issues/<n> --jq '[.labels[].name]' \
 //     | node --experimental-strip-types scripts/issue-labels.ts
 //
 // It prints nothing when every required label is there. With `--stale` it
-// instead reads {"labels": [...], "events": [{"label", "at"}]} (the issue's
-// labels and its "labeled" events) and prints the labels to remove, one per
-// line: in each one-only group, every label but the one added last.
+// instead reads {"labels": [...], "events": [{"label", "at", "id"}]} (the
+// issue's labels and its "labeled" events) and prints the labels to remove,
+// one per line: in each one-only group, every label but the one added last.
 
 import { readFileSync } from "node:fs";
 
@@ -37,10 +37,21 @@ function groupOf(label: string): string | undefined {
   return EXACTLY_ONE.find((prefix) => label.startsWith(`${prefix}: `));
 }
 
-/** When a label was added to the issue (a "labeled" event). */
+/**
+ * When a label was added to the issue (a "labeled" event). `at` is GitHub's
+ * timestamp, in whole seconds; `id` is the event's id, which GitHub assigns in
+ * increasing order, so it breaks ties within one second.
+ */
 export interface LabelEvent {
   label: string;
   at: string;
+  id?: number;
+}
+
+/** Orders two additions: negative when `a` came first. */
+function compareEvents(a: LabelEvent, b: LabelEvent): number {
+  if (a.at !== b.at) return a.at < b.at ? -1 : 1;
+  return (a.id ?? 0) - (b.id ?? 0);
 }
 
 /**
@@ -52,17 +63,18 @@ export function staleLabels(
   names: readonly string[],
   events: readonly LabelEvent[],
 ): string[] {
-  const addedAt = (label: string): string =>
+  const none: LabelEvent = { label: "", at: "", id: -1 };
+  const lastAdded = (label: string): LabelEvent =>
     events
       .filter((e) => e.label === label)
-      .reduce((latest, e) => (e.at > latest ? e.at : latest), "");
+      .reduce((latest, e) => (compareEvents(e, latest) > 0 ? e : latest), none);
   const stale: string[] = [];
   for (const group of EXACTLY_ONE) {
     const inGroup = names.filter((n) => groupOf(n) === group);
     if (inGroup.length < 2) continue;
     // latest addition wins; without events, the last label listed does
     const keep = inGroup.reduce((best, n) =>
-      addedAt(n) >= addedAt(best) ? n : best,
+      compareEvents(lastAdded(n), lastAdded(best)) >= 0 ? n : best,
     );
     stale.push(...inGroup.filter((n) => n !== keep));
   }
@@ -110,7 +122,8 @@ function isLabelEvent(value: unknown): value is LabelEvent {
     "label" in value &&
     typeof value.label === "string" &&
     "at" in value &&
-    typeof value.at === "string"
+    typeof value.at === "string" &&
+    (!("id" in value) || typeof value.id === "number")
   );
 }
 

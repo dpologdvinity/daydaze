@@ -135,3 +135,12 @@ test("a group never ends up empty, even with no addition events", () => {
   const stale = staleLabels(["size: S", "size: M"], []);
   assert.equal(stale.length, 1);
 });
+
+test("two additions in the same second: the later event id wins", () => {
+  const names = ["priority: ★★", "priority: ★"];
+  const events = [
+    { label: "priority: ★", at: "2026-11-30T10:00:00Z", id: 101 },
+    { label: "priority: ★★", at: "2026-11-30T10:00:00Z", id: 102 },
+  ];
+  assert.deepEqual(staleLabels(names, events), ["priority: ★"]);
+});
