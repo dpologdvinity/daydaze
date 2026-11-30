@@ -1351,6 +1351,28 @@ const SHOTS: {
       await page.getByLabel("Song").selectOption("careless-love");
     },
   },
+  {
+    // a Creative Commons song mid-count-in: its first lyric line up and the
+    // artist's credit under it (the license asks for it every session)
+    name: "karaoke-lyrics",
+    query: "room=karaoke&quality=low&time=23:30",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page.getByLabel("Song").selectOption("history-repeats");
+      await page.getByRole("button", { name: "Sing a song" }).click();
+      await expect(
+        page.getByText("Song by Josh Woodward, CC BY 4.0"),
+      ).toBeVisible();
+      await expect(page.getByText("History repeats itself")).toBeVisible({
+        timeout: 60_000,
+      });
+    },
+  },
   // a weekly night on in its venue (`?night=` sets the clock an hour into it):
   // the light takes the night's color and its decor fills the air
   ...(
