@@ -34,9 +34,12 @@ jobs:
       - id: pick
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          shots=$(gh api --paginate "repos/${{ github.repository }}/pulls/$PR/files" --jq '.[].filename' | node --experimental-strip-types scripts/pr-shots.ts)
+          # its own command, so under bash -e a failed listing fails the step
+          files=$(bash scripts/pr-files.sh "$PR")
+          shots=$(printf '%s\n' "$files" | node --experimental-strip-types scripts/pr-shots.ts)
           echo "shots=$shots" >> "$GITHUB_OUTPUT"
           echo "Shots: ${shots:-none}"
   shots:

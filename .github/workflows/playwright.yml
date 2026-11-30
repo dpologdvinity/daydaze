@@ -19,9 +19,8 @@ jobs:
   browser:
     timeout-minutes: 45
     runs-on: ubuntu-24.04
-    # the PR's files (from the pulls API: gh pr diff refuses PRs over 300
-    # files, such as a closet's worth of doll models) and gh run download
-    # (main's test map)
+    # the PR's files (scripts/pr-files.sh: the pulls API, as gh pr diff
+    # refuses PRs over 300 files) and gh run download (main's test map)
     permissions:
       contents: read
       pull-requests: read
@@ -60,17 +59,18 @@ jobs:
         run: |
           run=true
           if [ -n "$PR" ]; then
+            # its own command, so under bash -e a failed listing fails the step
+            bash scripts/pr-files.sh "$PR" > /tmp/changed.txt
             if [ "$PR_USER" = "dependabot[bot]" ] || [ "${{ github.actor }}" = "dependabot[bot]" ]; then
               run=false
               echo "Dependabot PR: skipping browser tests on PR branch; will run on main after merge."
             elif [ "$(bash scripts/main-merged-only.sh "$HEAD_SHA")" = true ]; then
               run=false
               echo "Only main merged in, and the browser tests passed before it: skipping them."
-            elif [ "$(gh api --paginate "repos/${{ github.repository }}/pulls/$PR/files" --jq '.[].filename' | node --experimental-strip-types scripts/docs-only.ts)" = true ]; then
+            elif [ "$(node --experimental-strip-types scripts/docs-only.ts < /tmp/changed.txt)" = true ]; then
               run=false
               echo "Docs-only change: skipping the browser tests."
             else
-              gh api --paginate "repos/${{ github.repository }}/pulls/$PR/files" --jq '.[].filename' > /tmp/changed.txt
               map_run=$(gh run list --workflow Tests --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D test-map || echo "No test map from main yet."
               pick=$(node --experimental-strip-types scripts/select-tests.ts test-map < /tmp/changed.txt)
@@ -136,13 +136,15 @@ jobs:
           PR_USER: ${{ github.event.pull_request.user.login }}
         run: |
           run=true
+          # its own command, so under bash -e a failed listing fails the step
+          if [ -n "$PR" ]; then bash scripts/pr-files.sh "$PR" > /tmp/changed.txt; fi
           if [ -n "$PR" ] && { [ "$PR_USER" = "dependabot[bot]" ] || [ "${{ github.actor }}" = "dependabot[bot]" ]; }; then
             run=false
             echo "Dependabot PR: skipping browser tests on PR branch; will run on main after merge."
           elif [ -n "$PR" ] && [ "$(bash scripts/main-merged-only.sh "$HEAD_SHA")" = true ]; then
             run=false
             echo "Only main merged in, and the browser tests passed before it: skipping them."
-          elif [ -n "$PR" ] && [ "$(gh api --paginate "repos/${{ github.repository }}/pulls/$PR/files" --jq '.[].filename' | node --experimental-strip-types scripts/docs-only.ts)" = true ]; then
+          elif [ -n "$PR" ] && [ "$(node --experimental-strip-types scripts/docs-only.ts < /tmp/changed.txt)" = true ]; then
             run=false
             echo "Docs-only change: skipping the browser tests."
           fi
