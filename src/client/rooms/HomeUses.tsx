@@ -16,6 +16,7 @@ import {
   type HomeUse,
 } from "../../game/home/uses.ts";
 import { ROOMS } from "../../game/rooms.ts";
+import type { Vec2 } from "../../game/walk.ts";
 import { holdItem, showToast } from "../food/store.ts";
 import { walkTo, type Player } from "../world/PlayerController.tsx";
 import { flip, nextCount, playClip } from "./homeUses.ts";
@@ -44,23 +45,24 @@ function perform(use: HomeUse, home: HomeSave): void {
 
 export function HomeUses({ player, home }: { player: Player; home: HomeSave }) {
   const uses = useMemo(() => homeUses(home.furniture), [home.furniture]);
-  const pending = useRef<HomeUse | null>(null);
+  const pending = useRef<{ use: HomeUse; goal: Vec2 } | null>(null);
 
   useFrame(() => {
-    const use = pending.current;
-    if (!use) return;
-    const progress = walkProgress(use, player.walk.pos, player.walk.target);
+    const wait = pending.current;
+    if (!wait) return;
+    const { use, goal } = wait;
+    const progress = walkProgress(goal, player.walk.pos, player.walk.target);
     if (progress === "walking") return;
     pending.current = null;
     if (progress === "cancelled") return;
-    player.walk.target = null;
     perform(use, home);
   });
 
   const tap = (use: HomeUse) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    pending.current = use;
     walkTo(player, AREA, use.approach);
+    const { target } = player.walk;
+    pending.current = target ? { use, goal: [target[0], target[1]] } : null;
   };
 
   return (

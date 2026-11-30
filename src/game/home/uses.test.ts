@@ -150,14 +150,15 @@ test("a use's tap target sits at the piece's height: the middle of a floor piece
 });
 
 test("a use waits while she walks to it, runs on arrival, and drops if the walk is cancelled", () => {
-  const use = { approach: [1, 1] } as const;
+  const goal: [number, number] = [1, 1];
   // walking toward the spot, still far
-  assert.equal(walkProgress(use, [3, 3], [1, 1]), "walking");
-  // within a step of the spot: arrived, with or without the walker's target
-  assert.equal(walkProgress(use, [1.1, 1], [1, 1]), "arrived");
-  assert.equal(walkProgress(use, [1.1, 1], null), "arrived");
+  assert.equal(walkProgress(goal, [3, 3], [1, 1]), "walking");
+  // the walker reached the goal exactly and cleared its target
+  assert.equal(walkProgress(goal, [1, 1], null), "arrived");
   // a tap elsewhere took her off to another point
-  assert.equal(walkProgress(use, [3, 3], [5, 5]), "cancelled");
+  assert.equal(walkProgress(goal, [3, 3], [5, 5]), "cancelled");
   // a key press or an edge ended the walk short of the spot: no stale use
-  assert.equal(walkProgress(use, [3, 3], null), "cancelled");
+  assert.equal(walkProgress(goal, [3, 3], null), "cancelled");
+  // a key press in the last stretch clears the target too: still not arrived
+  assert.equal(walkProgress(goal, [1.1, 1], null), "cancelled");
 });
