@@ -15,7 +15,7 @@ import { createCarGlow } from "./carGlow.ts";
 import { setCarLampGlow } from "./carLamps.ts";
 import { bodyGeometry, mergedBody } from "./carBodies.ts";
 import { useDaylight } from "./daylight.ts";
-import { contactPads } from "./contactPads.ts";
+import { PAD_LIFT, contactPads } from "./contactPads.ts";
 import { useGraphics } from "../world/quality.ts";
 import { WHEELS_PER_CAR, wheelMatrix } from "./wheelPlacement.ts";
 
@@ -68,6 +68,8 @@ function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
   return m;
 }
 
+/** The road's surface height (plan.ts: center 0.02, 0.04 thick). */
+const ROAD_TOP = 0.04;
 /** A pad reaches this far (meters) past a body's wheels, front and back. */
 const PAD_LENGTH = 2.4;
 /** And this far past the tyres, either side. */
@@ -229,15 +231,15 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
         if (built.pads.count < capacity)
           built.pads.setMatrixAt(
             built.pads.count++,
-            pad
-              .copy(matrix)
-              .scale(
-                padSize.set(
-                  2 * Math.max(layout.frontX, layout.rearX) + PAD_WIDTH,
-                  1,
-                  layout.frontZ - layout.rearZ + PAD_LENGTH,
-                ),
+            pad.compose(
+              place.set(x, ROAD_TOP + PAD_LIFT, z),
+              turn,
+              padSize.set(
+                2 * Math.max(layout.frontX, layout.rearX) + PAD_WIDTH,
+                1,
+                layout.frontZ - layout.rearZ + PAD_LENGTH,
               ),
+            ),
           );
         // the wheels, sized from the shared wheel to this body's tyre
         const size = layout.radius / BODY_WHEELS[WHEEL_BODY].radius;

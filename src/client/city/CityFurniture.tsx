@@ -35,7 +35,7 @@ import { machineColor } from "../../game/vending.ts";
 import { paintVending } from "../vending/vendingLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useGraphics, useQuality } from "../world/quality.ts";
-import { contactPads } from "./contactPads.ts";
+import { PAD_LIFT, contactPads } from "./contactPads.ts";
 import { useDaylight } from "./daylight.ts";
 import { boxMapped, surface } from "./worldTexture.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
@@ -92,6 +92,9 @@ export function partsOf(
 
 const m = new THREE.Matrix4();
 const padMatrix = new THREE.Matrix4();
+const padAt = new THREE.Vector3();
+/** The sidewalk's surface height (plan.ts), where furniture without its own ground stands. */
+const SIDEWALK_TOP = 0.14;
 const q = new THREE.Quaternion();
 const p = new THREE.Vector3();
 const s = new THREE.Vector3();
@@ -193,7 +196,11 @@ function place(
     if (pad !== undefined && pads.count < CAPACITY)
       pads.setMatrixAt(
         pads.count++,
-        padMatrix.compose(p, q, s.setScalar(2 * pad * f.scale)),
+        padMatrix.compose(
+          padAt.set(f.x, (f.y ?? SIDEWALK_TOP) + PAD_LIFT, f.z),
+          q,
+          s.setScalar(2 * pad * f.scale),
+        ),
       );
     for (const mesh of meshes.get(f.kind) ?? []) {
       const i = counts.get(mesh) ?? 0;

@@ -4,6 +4,9 @@
 // Realistic) the pads are hidden, as the pass darkens the same spots.
 import * as THREE from "three";
 
+/** A pad sits this far (meters) above the surface it darkens. */
+export const PAD_LIFT = 0.01;
+
 /**
  * An instanced mesh of `capacity` unit pads lying on the ground: a 1 m square
  * (scale an instance to its footprint) with a soft round fall-off. Hidden and
@@ -27,14 +30,13 @@ export function contactPads(capacity: number) {
     transparent: true,
     opacity: 0.55,
     depthWrite: false,
-    // above the road paint without a visible gap
+    // over the ground (instances sit a hair above it) without z-fighting
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
   const mesh = new THREE.InstancedMesh(
-    // a hair above the ground (instances sit on it), clear of z-fighting
-    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0.03, 0),
+    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     material,
     capacity,
   );
