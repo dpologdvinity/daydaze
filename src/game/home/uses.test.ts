@@ -19,6 +19,7 @@ import {
   pieceKey,
   pickFrom,
   toggled,
+  walkProgress,
 } from "./uses.ts";
 
 const at = (
@@ -146,4 +147,17 @@ test("a use's tap target sits at the piece's height: the middle of a floor piece
   const [neon] = homeUses([at("wall-neon", 5, 0)]);
   assert.ok(neon);
   assert.equal(neon.y, FURNITURE_CATALOG["wall-neon"].height);
+});
+
+test("a use waits while she walks to it, runs on arrival, and drops if the walk is cancelled", () => {
+  const use = { approach: [1, 1] } as const;
+  // walking toward the spot, still far
+  assert.equal(walkProgress(use, [3, 3], [1, 1]), "walking");
+  // within a step of the spot: arrived, with or without the walker's target
+  assert.equal(walkProgress(use, [1.1, 1], [1, 1]), "arrived");
+  assert.equal(walkProgress(use, [1.1, 1], null), "arrived");
+  // a tap elsewhere took her off to another point
+  assert.equal(walkProgress(use, [3, 3], [5, 5]), "cancelled");
+  // a key press or an edge ended the walk short of the spot: no stale use
+  assert.equal(walkProgress(use, [3, 3], null), "cancelled");
 });

@@ -198,3 +198,26 @@ export function pieceKey(item: Furniture): string {
 export function toggled(off: readonly string[], key: string): string[] {
   return off.includes(key) ? off.filter((k) => k !== key) : [...off, key];
 }
+
+/** She counts as arrived within this many meters of a use's spot. */
+export const ARRIVE = 0.25;
+
+/** Where a tapped use stands: still `walking` to the spot, `arrived` (run it),
+ * or `cancelled` because the walk was ended or redirected. `target` is the
+ * walker's goal, null once the walk ends: on arrival, or early when a key
+ * press or an edge stops her, which must drop the use instead of leaving it
+ * to fire during later movement. */
+export function walkProgress(
+  use: { approach: Vec2 },
+  pos: Vec2,
+  target: Vec2 | null,
+): "walking" | "arrived" | "cancelled" {
+  if (
+    target &&
+    Math.hypot(target[0] - use.approach[0], target[1] - use.approach[1]) > 0.05
+  )
+    return "cancelled";
+  if (Math.hypot(pos[0] - use.approach[0], pos[1] - use.approach[1]) <= ARRIVE)
+    return "arrived";
+  return target ? "walking" : "cancelled";
+}

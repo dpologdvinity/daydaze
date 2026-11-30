@@ -12,6 +12,7 @@ import {
   homeUses,
   pickFrom,
   pieceKey,
+  walkProgress,
   type HomeUse,
 } from "../../game/home/uses.ts";
 import { ROOMS } from "../../game/rooms.ts";
@@ -20,8 +21,6 @@ import { walkTo, type Player } from "../world/PlayerController.tsx";
 import { flip, nextCount, playClip } from "./homeUses.ts";
 
 const AREA = areaOf(ROOMS.apartment);
-/** She counts as arrived within this many meters of the spot. */
-const ARRIVE = 0.25;
 /** How long each use's clip plays, seconds. */
 const CLIP_SECONDS = { switch: 1, snack: 2, meal: 2.6, wash: 2 } as const;
 
@@ -50,18 +49,10 @@ export function HomeUses({ player, home }: { player: Player; home: HomeSave }) {
   useFrame(() => {
     const use = pending.current;
     if (!use) return;
-    // a different tap or a key took the player elsewhere: give up on the use
-    const t = player.walk.target;
-    if (
-      t &&
-      Math.hypot(t[0] - use.approach[0], t[1] - use.approach[1]) > 0.05
-    ) {
-      pending.current = null;
-      return;
-    }
-    const [x, z] = player.walk.pos;
-    if (Math.hypot(x - use.approach[0], z - use.approach[1]) > ARRIVE) return;
+    const progress = walkProgress(use, player.walk.pos, player.walk.target);
+    if (progress === "walking") return;
     pending.current = null;
+    if (progress === "cancelled") return;
     player.walk.target = null;
     perform(use, home);
   });
