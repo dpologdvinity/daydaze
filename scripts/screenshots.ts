@@ -1309,6 +1309,8 @@ const SHOTS: {
     ]);
     return {
       ...base,
+      // slowed so the shot lands mid-walk, not after the set-down
+      query: `${base.query}&timescale=0.3`,
       act: async (page: Page) => {
         await base.act(page);
         await page.getByRole("button", { name: "Pick up vase" }).click();
