@@ -8,6 +8,7 @@ import { isRoomId, type RoomId } from "../../game/rooms.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../game/save.ts";
 import { parseFriends } from "../friends.ts";
 import { parseIdentity, type Identity } from "../identity.ts";
+import type { CityEventKind } from "../../game/city/cityEventKinds.ts";
 import type { PrizeGame } from "../../game/prizes.ts";
 import type { Ladder } from "../../game/progression/progression.ts";
 import {
@@ -265,6 +266,22 @@ export function createApi({
     visit: (roomId: RoomId) =>
       call("POST", "/api/progress/visit", JSON.stringify({ roomId }), (text) =>
         parseVisitOutcome(parseJson(text)),
+      ),
+    /** Joining a live city event: its Street XP, once per occurrence. */
+    joinCityEvent: (kind: CityEventKind, slot: number) =>
+      call(
+        "POST",
+        "/api/progress/city-event",
+        JSON.stringify({ kind, slot }),
+        (text) => parseVisitOutcome(parseJson(text)),
+      ),
+    /** Being at a club on one of its nights: its Fame XP, once per night. */
+    joinEventNight: (roomId: RoomId) =>
+      call(
+        "POST",
+        "/api/progress/event-night",
+        JSON.stringify({ roomId }),
+        (text) => parseVisitOutcome(parseJson(text)),
       ),
     /** Shows an earned title ("<ladder>:<rank>") on the name tag; null clears. */
     setTitle: (title: string | null) =>

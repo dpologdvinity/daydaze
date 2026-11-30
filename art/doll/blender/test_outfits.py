@@ -58,6 +58,19 @@ share = outfits.LEG_SHARE
 for stack in (("Bottom", "Legwear", "Shoes"), ("Bottom", "Legwear", "Top", "Outer"), ("Dress", "Legwear", "Shoes")):
     total = sum(share[k] for k in stack)
     assert total < 1, f"{stack} draws the skin {total} of the way in: past the axis it shows through"
+# the skirt's thigh weights ease across the midline: a hem point on the left
+# edge stays on the left thigh, one on the midline shares, and the leg total
+# is never changed
+x = np.array([0.3, 0.0, -0.3, 0.05])
+wl, wr = np.array([1, 0.5, 0, 0.8]), np.array([0, 0.5, 1, 0])
+nl, nr = outfits.swing_legs(x, wl, wr)
+assert np.allclose(nl[:3], wl[:3]) and np.allclose(nr[:3], wr[:3]), f"edges or midline of the hem moved: {nl}, {nr}"
+assert np.allclose(nl + nr, wl + wr), "the legs' total weight changed"
+assert 0.5 < nl[3] / 0.8 < 1, f"a point just left of the midline should lean left, not jump: {nl[3]}"
+# a fully snug skirt vertex beside loose ones keeps its full share; a loose
+# one next to it still picks up some (no nick in the hem)
+snug = outfits.snug_share([0.0, None, None], np.array([[0, 1], [1, 2]]))
+assert snug[0] == 1 and 0 < snug[1] < 1 and snug[2] < snug[1], f"snug share smoothed away: {snug}"
 
 
 def ball(name, radius, keys=True):

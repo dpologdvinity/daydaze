@@ -1,6 +1,6 @@
 // Playwright end-to-end browser tests for the 3D client, rooms, HUD and navigation.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { DEALER_AT } from "../src/game/city/dealer.ts";
 import { GAS_STATIONS, counterOf } from "../src/game/city/gasStations.ts";
 import { BUS_STOPS } from "../src/game/city/transit.ts";
@@ -9,6 +9,7 @@ import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaokeSongs.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
+import { castOnce } from "./fishing.ts";
 import { recordTestMap } from "./test-map.ts";
 
 // Every test forces the low tier: headless WebGL is SwiftShader on the CPU.
@@ -93,11 +94,11 @@ async function setPassenger(page: Page, passenger: string | null) {
 // on main, record which files each test loads (scripts/select-tests.ts)
 recordTestMap(test);
 
-// A fresh save would open the first-visit walkthrough over every test; mark
-// it done (only if the save doesn't say otherwise), except in the
-// walkthrough's own tests, which use a context of their own.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript((key) => {
+/** A fresh save would open the first-visit walkthrough over the test; mark it
+ * done (only if the save doesn't say otherwise). Takes a page or a context, so
+ * a test that builds its own context can use it too. */
+async function skipOnboarding(target: Page | BrowserContext) {
+  await target.addInitScript((key) => {
     const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
     const save: Record<string, unknown> =
       typeof parsed === "object" && parsed !== null
@@ -106,6 +107,12 @@ test.beforeEach(async ({ page }) => {
     if (!("onboarded" in save))
       localStorage.setItem(key, JSON.stringify({ ...save, onboarded: true }));
   }, SAVE);
+}
+
+// Every test skips the walkthrough, except its own tests, which use a context
+// of their own.
+test.beforeEach(async ({ page }) => {
+  await skipOnboarding(page);
 });
 
 /** Merges `fields` into the save on the tab's first load only, so a reload
@@ -2808,6 +2815,7 @@ test("Speedway on a phone: on-screen pedals drive the car", async ({
     hasTouch: true,
     isMobile: true,
   });
+  await skipOnboarding(context);
   const page = await context.newPage();
   await page.goto(`${LOW}&room=speedway`);
   const canvas = canvasOf(page);
@@ -3249,12 +3257,7 @@ test("the marina: cast, strike, and the catch is called", async ({ page }) => {
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
   const panel = page.getByRole("region", { name: "Fishing" });
   await panel.getByRole("button", { name: "Go fishing" }).click();
-  await panel.getByRole("button", { name: "Cast" }).click();
-  // striking straight away is mostly too soon: the catch is called either way
-  await panel.getByRole("button", { name: "Strike!" }).click();
-  await expect(panel.getByRole("status")).toHaveText(/spooked|got away|kg/, {
-    timeout: 120_000,
-  });
+  await castOnce(panel);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -3268,11 +3271,7 @@ test("the boardwalk pier: cast and leave fishing", async ({ page }) => {
   await page.getByRole("button", { name: "Fishing", exact: true }).click();
   const panel = page.getByRole("region", { name: "Fishing" });
   await panel.getByRole("button", { name: "Go fishing" }).click();
-  await panel.getByRole("button", { name: "Cast", exact: true }).click();
-  await panel.getByRole("button", { name: "Strike!" }).click();
-  await expect(panel.getByRole("status")).toHaveText(/spooked|got away|kg/, {
-    timeout: 120_000,
-  });
+  await castOnce(panel);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -3289,11 +3288,7 @@ test("sunny acres farm: cast and leave fishing", async ({ page }) => {
     .click();
   const panel = page.getByRole("region", { name: "Fishing" });
   await panel.getByRole("button", { name: "Go fishing" }).click();
-  await panel.getByRole("button", { name: "Cast", exact: true }).click();
-  await panel.getByRole("button", { name: "Strike!" }).click();
-  await expect(panel.getByRole("status")).toHaveText(/spooked|got away|kg/, {
-    timeout: 120_000,
-  });
+  await castOnce(panel);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -3306,13 +3301,7 @@ test("larkspur forest trail: cast and leave fishing", async ({ page }) => {
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
   const panel = page.getByRole("region", { name: "Fishing" });
   await panel.getByRole("button", { name: "Go fishing" }).click();
-  await panel.getByRole("button", { name: "Cast", exact: true }).click();
-  const strikeBtn = panel.getByRole("button", { name: "Strike!" });
-  await expect(strikeBtn).toBeVisible({ timeout: 60_000 });
-  await strikeBtn.click();
-  await expect(panel.getByRole("status")).toHaveText(/spooked|got away|kg/, {
-    timeout: 120_000,
-  });
+  await castOnce(panel);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -3329,11 +3318,7 @@ test("open water: cast and leave fishing", async ({ page }) => {
     .click();
   const panel = page.getByRole("region", { name: "Fishing" });
   await panel.getByRole("button", { name: "Go fishing" }).click();
-  await panel.getByRole("button", { name: "Cast", exact: true }).click();
-  await panel.getByRole("button", { name: "Strike!" }).click();
-  await expect(panel.getByRole("status")).toHaveText(/spooked|got away|kg/, {
-    timeout: 120_000,
-  });
+  await castOnce(panel);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -3378,12 +3363,19 @@ test("city fishing and driving do not take the player at the same time", async (
       timeout: 120_000,
     })
     .toBeGreaterThan(300);
-  // The player starts toward the car; the full route is tracked separately (#356).
+  // The player walks toward the car past the Coconut Grove door (z 244.5)
+  // without entering it (#356); every room title seen on the way is kept.
+  const titles = new Set<string>();
   await expect
-    .poll(async () => Number(await canvas.getAttribute("data-player-z")), {
-      timeout: 120_000,
-    })
-    .toBeLessThan(375);
+    .poll(
+      async () => {
+        titles.add(await roomTitle(page).innerText());
+        return Number(await canvas.getAttribute("data-player-z"));
+      },
+      { timeout: 300_000 },
+    )
+    .toBeLessThan(230);
+  expect([...titles]).not.toContain("The Coconut Grove");
 });
 
 test("Starlight yacht: board at the marina, cruise, dance and return", async ({
@@ -3850,6 +3842,13 @@ test("Trivia night: the host's pad opens a hosted round, and only on the night",
     .click();
   const dialog = page.getByRole("dialog", { name: "Trivia Night" });
   await expect(dialog.getByText("Host:")).toBeVisible();
+  // the week's theme, the double final and the team scoreboard
+  await expect(
+    dialog.getByText(/Tonight's theme: .*worth double/),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("region", { name: "Team scoreboard" }),
+  ).toBeVisible();
   await dialog.getByRole("button", { name: "Play" }).click();
   await dialog.locator(".tt-answer").first().click();
   await expect(dialog.locator('.tt-answer[data-state="right"]')).toBeVisible();
@@ -4088,6 +4087,8 @@ test("apartment: pick a sofa's look, hang a print on the back wall, and both per
   page,
 }) => {
   const errors = collectErrors(page);
+  // furniture is bought at the Thrift Temple; the starter stash has no print
+  await seedSave(page, { stash: { sofa: 1, "wall-art": 1 } });
   await page.goto(`${VELVET}&debug=1`);
   await page.getByRole("button", { name: "Go to Apartment" }).click();
   await expect(roomTitle(page)).toHaveText("Your apartment");
@@ -4100,7 +4101,8 @@ test("apartment: pick a sofa's look, hang a print on the back wall, and both per
     page.getByRole("button", { name: "Pink velvet" }),
   ).toHaveAttribute("aria-pressed", "true");
   // wall pieces hang from the strip, not the floor grid
-  await page.getByRole("button", { name: "Framed print", exact: true }).click();
+  // the shelf button carries the count left: "Framed print (1 left)"
+  await page.getByRole("button", { name: /^Framed print \(/ }).click();
   await page.getByRole("button", { name: "Empty cell 3, 3" }).click();
   await expect(page.getByRole("status").last()).toHaveText(
     "Tap the back wall strip to hang it.",
@@ -5584,6 +5586,8 @@ test("Speedway pink slips save the stake before racing and forfeit on reload", a
     car: { id: "pebble", color: "#ffffff", at: [14, 5.4], yaw: 0, fuel: 1 },
   });
   await page.goto(`${LOW}&room=speedway&time=23:00`);
+  // the HUD shows before the scene mounts; a wager placed earlier is forfeited
+  await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "walk");
   await expect(roomTitle(page)).toHaveText("The Speedway");
   await page.getByText("Night pink-slip race", { exact: true }).click();
   await expect(page.getByLabel("Stake")).toHaveValue("pebble");
@@ -5620,6 +5624,8 @@ test("Speedway pink-slip victory keeps the stake and awards the rival car once",
   };
   await seedSave(page, { garage: ["quill-lite", "pebble"], car: parked });
   await page.goto(`${LOW}&room=speedway&time=23:00`);
+  // the HUD shows before the scene mounts; a wager placed earlier is forfeited
+  await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "walk");
   await page.getByText("Night pink-slip race", { exact: true }).click();
   await page.getByLabel("Rival's car").selectOption("trail-mate");
   await page.getByRole("button", { name: "Race for pink slips" }).click();

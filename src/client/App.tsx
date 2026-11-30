@@ -29,7 +29,11 @@ import type { Graphics } from "../game/graphics.ts";
 import { getBuzz } from "./effects/drunk.ts";
 import { LazyPanel } from "./ui/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
-import { leaveParty } from "./net/party.ts";
+import { leaveParty, listenForParty } from "./net/party.ts";
+import { listenForPairs } from "./net/together.ts";
+import { listenForCookOffs } from "./net/cookOff.ts";
+import { listenForRides } from "./net/ride.ts";
+import { listenForRaces } from "./net/raceFriend.ts";
 import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
@@ -38,6 +42,8 @@ import { useCloudSave } from "./net/cloudSave.ts";
 import {
   flushVisits,
   queueVisit,
+  reportCityEvent,
+  reportEventNights,
   reportScore,
   reportTitle,
 } from "./net/progress.ts";
@@ -80,7 +86,6 @@ import { GameOverlay } from "./ui/Minigames.tsx";
 import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
 import { LoadingVeil } from "./ui/LoadingVeil.tsx";
-import { preloadLook } from "./avatar/human/HumanDoll.tsx";
 import { RoomAudio } from "./RoomAudio.tsx";
 import { playSoundFile } from "../audio/soundFiles.ts";
 import { playFanfare } from "../audio/worldSounds.ts";
@@ -89,6 +94,7 @@ import {
   finishShift,
   scorePrize,
   rewardSteal,
+  rewardCityEvent,
   rewardVisit,
   rewardLegacy,
 } from "../game/progression/activities.ts";
@@ -179,6 +185,11 @@ const FriendsPanel = lazy(() =>
 const PeerCard = lazy(() =>
   import("./net/PeerCard.tsx").then((m) => ({ default: m.PeerCard })),
 );
+const FurnitureShelf = lazy(() =>
+  import("./ui/FurnitureShelf.tsx").then((m) => ({
+    default: m.FurnitureShelf,
+  })),
+);
 const ApartmentPanel = lazy(() =>
   import("./ui/ApartmentPanel.tsx").then((m) => ({
     default: m.ApartmentPanel,
@@ -206,6 +217,13 @@ const DevPanel = import.meta.env.DEV
     )
   : null;
 
+/** The heist and chase popup, loaded the first time the city is open. */
+const CityEventPopup = lazy(() =>
+  import("./ui/CityEventPopup.tsx").then((m) => ({
+    default: m.CityEventPopup,
+  })),
+);
+
 /** The first-visit walkthrough and its starter looks: first visits only. */
 const Onboarding = lazy(() =>
   import("./ui/Onboarding.tsx").then((m) => ({ default: m.Onboarding })),
@@ -231,7 +249,9 @@ export function App() {
     const loaded = loadSave(readStorage(), generateGuestName(Math.random));
     // the player's own doll parts start downloading with the page (a cached
     // fetch, so StrictMode's second call costs nothing)
-    preloadLook(loaded.look);
+    void import("./avatar/human/HumanDoll.tsx").then((m) =>
+      m.preloadLook(loaded.look),
+    );
     return loaded;
   });
   const latest = useRef(save);
@@ -294,6 +314,7 @@ export function App() {
     const check = () => {
       const now = Date.now();
       setSave((s) => rewardVisit(s, here.room, now, ADULT_OK));
+      void reportEventNights(here.room, now, adoptProgress);
     };
     // a place new to the album is also reported, once the account is ready
     if (
@@ -356,6 +377,22 @@ export function App() {
       else travel(room, ROOMS[room].spawn);
     },
     [travel, here.room],
+  );
+
+  // invites from the first frame, not once the lazy panel loads
+  useEffect(() => {
+    if (!ONLINE) return undefined;
+    const offs = [
+      listenForPairs(),
+      listenForCookOffs(),
+      listenForRides(),
+      listenForRaces(),
+    ];
+    return () => offs.forEach((off) => off());
+  }, []);
+  useEffect(
+    () => (ONLINE ? listenForParty(goWithParty) : undefined),
+    [goWithParty],
   );
 
   // the session's sea state is set in one place on every arrival, however
@@ -725,7 +762,7 @@ export function App() {
           }
         />
         {!save.onboarded && (
-          <Suspense fallback={null}>
+          <LazyPanel>
             <Onboarding
               name={save.name}
               look={save.look}
@@ -735,7 +772,7 @@ export function App() {
               onCustomize={() => setPanelOpen(true)}
               onDone={() => setSave((s) => ({ ...s, onboarded: true }))}
             />
-          </Suspense>
+          </LazyPanel>
         )}
         <RoomAudio room={here.room} muted={save.settings.muted} />
         <World
@@ -806,7 +843,7 @@ export function App() {
               <CookOffInvite />
             </LazyPanel>
             <LazyPanel>
-              <PartyPanel onGo={goWithParty} />
+              <PartyPanel />
             </LazyPanel>
             <LazyPanel>
               <RidePanel />
@@ -826,6 +863,18 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
+        {here.room === "city" && (
+          <LazyPanel>
+            <CityEventPopup
+              inCity
+              claimed={save.progression.city}
+              onJoin={(event) => {
+                setSave((s) => rewardCityEvent(s, event));
+                void reportCityEvent(event, adoptProgress);
+              }}
+            />
+          </LazyPanel>
+        )}
         <Overlay
           room={here.room}
           roomName={
@@ -950,10 +999,22 @@ export function App() {
         )}
         {/* a panel that fails to load shows the Reload card for itself only,
             and an arrest still ends with its penalty saved */}
+        {here.room === "thrift-temple" && (
+          <LazyPanel>
+            <FurnitureShelf
+              coins={save.coins}
+              stash={save.stash}
+              onBought={(coins, stash) =>
+                setSave((s) => ({ ...s, coins, stash }))
+              }
+            />
+          </LazyPanel>
+        )}
         {here.room === "apartment" && !visiting.owner && (
           <LazyPanel>
             <ApartmentPanel
               home={save.home}
+              stash={save.stash}
               onChange={setHome}
               onShelf={() => setShopping(true)}
             />

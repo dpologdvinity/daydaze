@@ -121,14 +121,32 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 - **Keep your branch current.** Right before every push, including the one
   that opens the PR, run `git fetch origin main && git merge origin/main`
   (merge, no rebase), so the checks run against the latest `main`. Push early
-  and open the PR as a draft once the first slice works, so CI starts.
-- **You own your PR until it merges.** When your issue is done, open a PR.
+  and open the PR as a draft once the first slice works, so CI starts. Batch
+  related fixes into a coherent push when practical; do not defer needed
+  feedback or combine unrelated work just to reduce CI runs.
+- Before the first implementation push, review the changed paths for risks
+  relevant to the task: for persisted state, entry, completion, interruption,
+  reload, failed writes and concurrent changes; for rendered scenes, asset
+  loading, mounting and cleanup. Use test-first rules and test the behaviors
+  that matter, not just the implementation.
+- **You own your PR until it merges.** Carry authorized issue work through the
+  PR, checks, review, merge and cleanup; report a real blocker if one stops you.
   - If a check fails, fix it.
   - If CodeRabbit comments, consider each suggestion: fix it, or reply why not.
   - If the PR produced screenshots (the `pr-screenshots.yml` comment, or runs
     you dispatched), look at every one and judge whether it looks good enough.
     Fix what doesn't before you mark the PR ready (auto-merge then merges it)
-    or merge it yourself.
+    or merge it yourself. Inspect screenshots for the current head, including
+    any new run after a branch update. Keep the PR draft while a screenshot
+    run is pending or not yet reviewed: the ready-for-review workflow enables
+    auto-merge and screenshots are not necessarily a required check. Before
+    updating a ready PR when that update can produce screenshots, or manually
+    dispatching screenshots for it, convert it to draft and verify auto-merge
+    is disabled first. Inspect the resulting shots before marking it ready again.
+    Automated updates can race auto-merge before an agent can return a PR to
+    draft; these instructions do not enforce the gate (see issue #528). If a
+    new screenshot run starts on a ready PR, immediately return it to draft
+    and verify auto-merge is disabled.
   - Bypass-merge (`gh pr merge <n> --admin --merge`) only when all of these
     hold; otherwise leave it to auto-merge:
     - every check is green;
@@ -187,11 +205,15 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   The one exception is the bypass-merge above: a PR that meets all of its
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
-  draft (when it opens or is marked ready). To do it by hand:
-  `gh pr merge <n> --auto --merge`, or
+  draft (when it opens or is marked ready), once CodeRabbit has finished its
+  first review (or after 30 minutes, with a warning, if it hasn't). Do not mark a PR ready while any
+  screenshots for its current head are pending or not yet reviewed. To do it by hand,
+  first wait for CodeRabbit's check on the head to complete, then
+  `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`, or
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,
-  opens the PR, turns auto-merge on, waits for the merge and removes the
-  worktree and branch. The `auto-update` workflow brings the oldest
+  opens the PR, waits the same way for CodeRabbit, turns auto-merge on, waits for the merge and removes the
+  worktree and branch. Do not use `land.sh` for a PR that produces screenshots:
+  it does not wait for screenshot review (issue #528). The `auto-update` workflow brings the oldest
   auto-merge PR up to date whenever `main` moves, one at a time; a PR with a
   failing check or a conflict is skipped until it's fixed. A commit that only
   merges `main` into a PR whose browser suites already passed re-runs just the
@@ -241,10 +263,33 @@ request. Use the `gh` CLI.
   `security`, `performance`, and one `area: *`), plus exactly one
   `model: *` and one `effort: *` label saying which agent should work it
   (`gh label list --search model:` describes each), and any `mcp: *` or
-  `skill: *` it needs. Assign it to the owner
-  (`--assignee dpologdvinity`). Never put secrets in an issue.
-- **Work from an issue when one exists**: comment when you start, and
-  reference it in the PR description with `Closes #n` (or `Refs #n` if it
+  `skill: *` it needs. Add exactly one `priority: *` (more stars is more
+  urgent) and one `size: *` (`XS` to `XL`: how much work, unlike `effort`,
+  which is only the model's reasoning setting). Add when they apply:
+  `defer: after launch` (can wait until other people can play online),
+  `18+` (touches alcohol, drugs or 18+ venues), `tracking` (a parent whose
+  work lives in child issues), `blocked` (also add a "Blocked by" link to
+  the blocking issue: `gh api -X POST repos/dpologdvinity/daydaze/issues/<n>/dependencies/blocked_by -F issue_id=<its id from gh api .../issues/<m> --jq .id>`;
+  remove the label once every blocker has landed), `needs owner` (a
+  decision or a visual sign-off) and `flaky test`. `gh label list` describes
+  each; `issue-labels.yml` comments on an issue missing a required one (issues
+  opened by the owner or a collaborator; outsiders can't label), and since
+  `model`, `effort`, `priority`, `size` and `status` allow one label each,
+  adding one removes the others in its group. Assign
+  it to the owner (`--assignee dpologdvinity`). Never put secrets in an issue.
+- **Pick work you can finish**: skip `tracking`, `blocked`, `needs owner` and
+  `status: in progress` issues, and prefer more `priority` stars.
+- **Work from an issue when one exists**: comment when you start and mark it
+  `gh issue edit <n> --add-label "status: in progress" --remove-label "status: to do"`
+  (if you stop and no other open PR links it, swap it back). In the same edit,
+  set the `model:` and `effort:` labels to the model and effort you are
+  actually running as, even when the issue suggested others (the new label
+  replaces the old one); if no label matches, create it with
+  `gh label create` (`model: <name>`, or an effort such as `effort: xhigh`). The labels then record who did the work. `issue-status.yml` keeps every
+  issue's status current: `status: in progress` while an open PR from this
+  repository links it (a fork's PR doesn't count: set the label by hand),
+  `status: to do` once none does, and `status: closed` when it closes.
+  Reference it in the PR description with `Closes #n` (or `Refs #n` if it
   stays open), and in the commit body if you like. The PR then gets the
   issue's labels automatically
   (`pr-labels.yml`), and keeps them in step if the issue's labels change.

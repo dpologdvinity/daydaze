@@ -1,6 +1,10 @@
 // Local progression: gentle levels, three permanent ladders, rank coins and
 // earned titles. Stored XP is validated independently of the outer save.
 
+import {
+  CITY_EVENT_KINDS,
+  type CityEventKind,
+} from "../city/cityEventKinds.ts";
 import { CLUB_NIGHTS, type ClubNight } from "../events.ts";
 
 export const LADDERS = ["street", "fame", "hustle"] as const;
@@ -53,6 +57,9 @@ export type Progression = {
   title: string | null;
   /** Most recent paid occurrence's end time, one bounded entry per night. */
   events: Partial<Record<ClubNight["id"], number>>;
+  /** The last city event of each kind joined (its slot), so a reload or a
+   * second tap cannot be paid twice. */
+  city: Partial<Record<CityEventKind, number>>;
 };
 
 export function freshProgression(): Progression {
@@ -61,6 +68,7 @@ export function freshProgression(): Progression {
     xp: { street: 0, fame: 0, hustle: 0 },
     title: null,
     events: {},
+    city: {},
   };
 }
 
@@ -124,6 +132,31 @@ function fields(value: unknown): Map<string, unknown> {
   );
 }
 
+/** The city-event claims a value holds, keeping only whole slots of known kinds. */
+export function cleanCityClaims(value: unknown): Progression["city"] {
+  const city = fields(value);
+  const claims: Progression["city"] = {};
+  for (const kind of CITY_EVENT_KINDS) {
+    const slot = city.get(kind);
+    if (typeof slot === "number" && Number.isSafeInteger(slot) && slot >= 0)
+      claims[kind] = slot;
+  }
+  return claims;
+}
+
+/** The club-night claims a value holds: the end (ms) of the last night of
+ * each known id that was attended. */
+export function cleanEventClaims(value: unknown): Progression["events"] {
+  const events = fields(value);
+  const claims: Progression["events"] = {};
+  for (const night of CLUB_NIGHTS) {
+    const end = events.get(night.id);
+    if (typeof end === "number" && Number.isSafeInteger(end) && end > 0)
+      claims[night.id] = end;
+  }
+  return claims;
+}
+
 export function cleanProgression(value: unknown): Progression {
   const data = fields(value);
   const p = freshProgression();
@@ -135,11 +168,7 @@ export function cleanProgression(value: unknown): Progression {
       p.xp[ladder] = Math.min(MAX_XP, n);
   }
   const title = data.get("title");
-  const events = fields(data.get("events"));
-  for (const night of CLUB_NIGHTS) {
-    const end = events.get(night.id);
-    if (typeof end === "number" && Number.isSafeInteger(end) && end > 0)
-      p.events[night.id] = end;
-  }
+  p.events = cleanEventClaims(data.get("events"));
+  p.city = cleanCityClaims(data.get("city"));
   return typeof title === "string" ? selectTitle(p, title) : p;
 }

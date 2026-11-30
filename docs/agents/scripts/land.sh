@@ -1,6 +1,6 @@
 #!/bin/bash
 # land.sh <branch> <worktree-name> <message>: push the branch, open its PR (reusing one
-# that exists) and turn on GitHub's auto-merge. main merges a PR only when it is up to
+# that exists) and, once CodeRabbit has reviewed it, turn on GitHub's auto-merge. main merges a PR only when it is up to
 # date with main and every required check passes (browser suites included), so two PRs
 # that are green alone can never merge into a red main. The auto-update workflow brings
 # the oldest auto-merge PR up to date whenever main moves, one at a time, and GitHub merges
@@ -27,7 +27,17 @@ Landed with \`docs/agents/scripts/land.sh\`." | grep -o '[0-9]*$')
 "$M/docs/agents/scripts/rename-session.sh" "PR #$pr" 2>/dev/null || true
 rename-session "PR #$pr" 2>/dev/null || true
 gh pr ready "$pr" > /dev/null 2>&1
-gh pr merge "$pr" --auto --merge > /dev/null || { echo "$w AUTO-MERGE-REFUSED on PR #$pr"; exit 1; }
+# Like automerge.yml (#554): CodeRabbit isn't a required check, so wait up to 30 min
+# for its review of the head before enabling auto-merge, bound to that head.
+enabled=
+for _ in $(seq 1 60); do
+  sha=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
+  review=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=CodeRabbit" -q '.check_runs[0].status // "missing"')
+  [ "$review" = completed ] && gh pr merge "$pr" --auto --merge --match-head-commit "$sha" > /dev/null 2>&1 && { enabled=1; break; }
+  sleep 30
+done
+[ -n "$enabled" ] || { echo "$w NO-REVIEW: no auto-merge on a reviewed head of PR #$pr after 30 min (CodeRabbit: $review); enabling anyway"
+  gh pr merge "$pr" --auto --merge > /dev/null || { echo "$w AUTO-MERGE-REFUSED on PR #$pr"; exit 1; }; }
 echo "$w QUEUED PR #$pr (auto-merge on)"
 # a full browser run is ~35 min, and the line is one PR at a time: poll for up to 4 hours
 for _ in $(seq 1 240); do

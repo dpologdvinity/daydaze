@@ -1,0 +1,67 @@
+// Tests for the city events that come to you: which one is live, where it is,
+// and who is close enough to join.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { BANK_DOOR, HEIST_LENGTH, heistStart } from "./heist.ts";
+import { CHASE_LENGTH, chaseStart } from "./chase.ts";
+import { CITY_EVENT_KINDS, CITY_EVENT_XP } from "./cityEventKinds.ts";
+import {
+  CITY_EVENTS,
+  JOIN_RADIUS,
+  canJoin,
+  cityEventAt,
+  distanceTo,
+  stillJoinable,
+} from "./cityEvents.ts";
+
+test("nothing is live before a heist and the one in progress is found", () => {
+  const slot = 1000;
+  const start = heistStart(slot);
+  assert.equal(cityEventAt("heist", start - 1), null);
+  const live = cityEventAt("heist", start + 10);
+  assert.ok(live);
+  assert.equal(live.kind, "heist");
+  assert.equal(live.slot, slot);
+  assert.deepEqual(live.where, BANK_DOOR);
+  assert.equal(Math.round(live.left), HEIST_LENGTH - 10);
+  assert.equal(cityEventAt("heist", start + HEIST_LENGTH), null);
+});
+
+test("a chase's place follows the fleeing car", () => {
+  const start = chaseStart(1000);
+  const early = cityEventAt("chase", start + 1);
+  const later = cityEventAt("chase", start + 8);
+  assert.ok(early && later);
+  assert.equal(early.slot, 1000);
+  assert.notDeepEqual(early.where, later.where);
+  assert.equal(cityEventAt("chase", start + CHASE_LENGTH), null);
+});
+
+test("only someone within the join radius can join", () => {
+  const live = cityEventAt("heist", heistStart(1000) + 5);
+  assert.ok(live);
+  const [x, z] = BANK_DOOR;
+  assert.ok(canJoin(live, [x + JOIN_RADIUS - 1, z]));
+  assert.ok(!canJoin(live, [x + JOIN_RADIUS + 1, z]));
+  assert.equal(distanceTo(live, [x + 3, z + 4]), 5);
+});
+
+test("every kind pays Street XP and has a title", () => {
+  for (const kind of CITY_EVENT_KINDS) {
+    assert.ok(CITY_EVENTS[kind].title.length > 0);
+    assert.ok(CITY_EVENT_XP[kind] > 0);
+  }
+});
+
+test("a Join click counts only while the same event is live and you are still close", () => {
+  const start = heistStart(1000);
+  const live = cityEventAt("heist", start + 5);
+  assert.ok(live);
+  const [x, z] = BANK_DOOR;
+  const near: [number, number] = [x + 3, z];
+  const far: [number, number] = [x + JOIN_RADIUS + 1, z];
+  assert.ok(stillJoinable(live, near, start + 5));
+  assert.ok(!stillJoinable(live, far, start + 5));
+  assert.ok(!stillJoinable(live, near, start + HEIST_LENGTH));
+  assert.ok(!stillJoinable(live, near, heistStart(1001) + 5));
+});

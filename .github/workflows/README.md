@@ -6,27 +6,30 @@ GitHub Actions for the repo: the merge gate (CI and browser suites), the auto-me
 
 ### Merge gate and tests
 
-| File                 | Trigger                          | What it does                                                                                                                                                                              |
-| -------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`             | push and PR to `main`; `v*` tags | Install, lint (ESLint, Ruff, markdownlint, knip, headers, dependency rules, spelling), format and type checks, unit tests with coverage, the build; drafts a GitHub release on a `v*` tag |
-| `playwright.yml`     | push and PR to `main`; manual    | The browser suites (`browser` shards and `minigames`). Only tests a PR's changes reach run (`scripts/select-tests.ts`); `main` runs everything and records the test map                   |
-| `verify.yml`         | push to `ci/**`; manual          | `npm run verify` on GitHub's runners for work branches                                                                                                                                    |
-| `browser-test.yml`   | manual (`grep` input)            | Runs Playwright client tests matching a title fragment on any branch                                                                                                                      |
-| `nightly-online.yml` | daily cron; manual               | The two-player online suite (`npm run test:e2e:online`) against a local Worker; opens or updates an issue on failure                                                                      |
-| `node-min.yml`       | push and PR to `main`            | Unit tests on the minimum Node version in `package.json` `engines`; not a required check                                                                                                  |
+| File                 | Trigger                                           | What it does                                                                                                                                                                              |
+| -------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`             | push and PR to `main`; `v*` tags; `main-runs.yml` | Install, lint (ESLint, Ruff, markdownlint, knip, headers, dependency rules, spelling), format and type checks, unit tests with coverage, the build; drafts a GitHub release on a `v*` tag |
+| `playwright.yml`     | push and PR to `main`; manual                     | The browser suites (`browser` shards and `minigames`). Only tests a PR's changes reach run (`scripts/select-tests.ts`); `main` runs everything and records the test map                   |
+| `verify.yml`         | push to `ci/**`; manual                           | `npm run verify` on GitHub's runners for work branches                                                                                                                                    |
+| `browser-test.yml`   | manual (`grep` input)                             | Runs Playwright client tests matching a title fragment on any branch                                                                                                                      |
+| `nightly-online.yml` | daily cron; manual                                | The two-player online suite (`npm run test:e2e:online`) against a local Worker; opens or updates an issue on failure                                                                      |
+| `node-min.yml`       | push and PR to `main`                             | Unit tests on the minimum Node version in `package.json` `engines`; not a required check                                                                                                  |
 
 ### Auto-merge line
 
-| File                       | Trigger                                         | What it does                                                                                                   |
-| -------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `automerge.yml`            | PR opened, reopened or marked ready             | Turns on auto-merge for every non-draft PR                                                                     |
-| `auto-update.yml`          | push to `main`; every 10 minutes; manual        | Brings the oldest auto-merge PR that fell behind up to date, one at a time (`scripts/next-update.ts`)          |
-| `dependabot-automerge.yml` | PR to `main`                                    | Auto-merges Dependabot's grouped npm minor and patch PR; majors and the Actions group wait for a human         |
-| `autofix.yml`              | PR to `main`                                    | Formats and applies safe ESLint, markdownlint and Ruff fixes through the autofix.ci app, which pushes a commit |
-| `pr-title.yml`             | PR opened, edited, synchronized                 | Fails a PR whose title is not a Conventional Commit; not required                                              |
-| `pr-labels.yml`            | PR opened or edited; issue labeled or unlabeled | Copies routing labels from linked issues onto the PR                                                           |
-| `auto-assign.yml`          | issue or PR opened                              | Assigns the owner when nothing is assigned                                                                     |
-| `claude.yml`               | `@claude` comments, reviews, new issues         | Runs Claude Code for the owner's requests; leaves a branch rather than a PR                                    |
+| File                       | Trigger                                                       | What it does                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `automerge.yml`            | PR opened, reopened or marked ready                           | Turns on auto-merge for every non-draft PR once CodeRabbit has finished its first review (or after 30 minutes)                                          |
+| `main-runs.yml`            | every 10 minutes; manual                                      | Dispatches `ci.yml` and `playwright.yml` on `main`'s head when it has no run: merges by `automerge.yml` (GITHUB_TOKEN) start no push runs (#592)        |
+| `auto-update.yml`          | push to `main`; every 10 minutes; manual                      | Brings the oldest auto-merge PR that fell behind up to date, one at a time (`scripts/next-update.ts`)                                                   |
+| `dependabot-automerge.yml` | PR to `main`                                                  | Auto-merges Dependabot's grouped npm minor and patch PR; majors and the Actions group wait for a human                                                  |
+| `autofix.yml`              | PR to `main`                                                  | Formats and applies safe ESLint, markdownlint and Ruff fixes through the autofix.ci app, which pushes a commit                                          |
+| `pr-title.yml`             | PR opened, edited, synchronized                               | Fails a PR whose title is not a Conventional Commit; not required                                                                                       |
+| `pr-labels.yml`            | PR opened or edited; issue labeled or unlabeled               | Copies routing labels from linked issues onto the PR                                                                                                    |
+| `auto-assign.yml`          | issue or PR opened                                            | Assigns the owner when nothing is assigned                                                                                                              |
+| `issue-labels.yml`         | issue opened, reopened, labeled or unlabeled                  | Comments when an issue lacks a required label; keeps only the newest label in each one-only group, on the issue and its PRs (`scripts/issue-labels.ts`) |
+| `issue-status.yml`         | issue opened, reopened or closed; PR opened, edited or closed | Keeps each issue's `status: to do`, `in progress` or `closed` label current (`scripts/issue-status.sh`)                                                 |
+| `claude.yml`               | `@claude` comments, reviews, new issues                       | Runs Claude Code for the owner's requests; leaves a branch rather than a PR                                                                             |
 
 ### Screenshots, recordings and profiles
 

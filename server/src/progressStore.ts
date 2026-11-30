@@ -7,8 +7,9 @@ import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
-import { loadSave } from "../../src/game/save.ts";
+import { loadSave, type SaveV1 } from "../../src/game/save.ts";
 import {
+  importGuestProgress,
   parseProgressRow,
   seedState,
   weekOf,
@@ -73,8 +74,8 @@ export async function loadProgress(
     .prepare(
       `INSERT OR IGNORE INTO progress
        (user_id, street_xp, fame_xp, hustle_xp, title, visited, bests,
-        day, day_xp, rev, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)`,
+        city, events, challenges, day, day_xp, rev, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)`,
     )
     .bind(
       userId,
@@ -84,6 +85,9 @@ export async function loadProgress(
       seed.title,
       JSON.stringify(seed.visited),
       JSON.stringify(seed.bests),
+      JSON.stringify(seed.city),
+      JSON.stringify(seed.events),
+      JSON.stringify(seed.challenges),
       Date.now(),
     )
     .run();
@@ -91,6 +95,33 @@ export async function loadProgress(
   const loaded = await read(db, userId);
   if (!loaded) throw new Error("progress row missing after insert");
   return loaded;
+}
+
+/**
+ * An account's first save upload (it has no stored save yet) is a guest
+ * signing up: fold the progress they made locally into the account, so
+ * creating one doesn't wipe it. Later uploads import nothing (their XP is the
+ * server's). Call before storing the upload. False when the write kept losing
+ * races, so the caller can refuse the upload for the client to retry.
+ */
+export async function importFirstUpload(
+  db: Db,
+  userId: string,
+  name: string,
+  save: SaveV1,
+  now: number,
+): Promise<boolean> {
+  const stored = await db
+    .prepare("SELECT 1 AS found FROM saves WHERE user_id = ?")
+    .bind(userId)
+    .first();
+  if (stored) return true;
+  const outcome = await updateProgress(db, userId, name, now, (state) => ({
+    state: importGuestProgress(state, save),
+    effects: {},
+    result: {},
+  }));
+  return outcome !== "busy";
 }
 
 /** What a write tells the client beyond the new totals (grade, XP gained). */
@@ -158,7 +189,8 @@ async function write(
       .prepare(
         `UPDATE progress
           SET street_xp = ?, fame_xp = ?, hustle_xp = ?, title = ?,
-              visited = ?, bests = ?, day = ?, day_xp = ?,
+              visited = ?, bests = ?, city = ?, events = ?, challenges = ?,
+              day = ?, day_xp = ?,
               rev = rev + 1, updated_at = ?
         WHERE user_id = ? AND rev = ?`,
       )
@@ -169,6 +201,9 @@ async function write(
         next.title,
         JSON.stringify(next.visited),
         JSON.stringify(next.bests),
+        JSON.stringify(next.city),
+        JSON.stringify(next.events),
+        JSON.stringify(next.challenges),
         next.day,
         next.dayXp,
         now,

@@ -7,7 +7,7 @@ import { faceHeight } from "../../game/dance/reach.ts";
 import { onlineSession } from "../net/session.ts";
 import { pairUp } from "../net/together.ts";
 import { gameClip } from "../rooms/shared/game3d/gameClip.ts";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { lazy, useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { clampToArea, type WalkArea } from "../../game/area.ts";
 import { DEFAULT_BODY, type BodyShape } from "../../game/body.ts";
@@ -62,7 +62,7 @@ import { paceIn, waterState, type WaterState } from "../../game/openWater.ts";
 import { afloat } from "../avatar/human/afloat.ts";
 import type { Water } from "./water.ts";
 import { useReducedMotion } from "../motion.ts";
-import { Doll, type WalkState } from "../avatar/Doll.tsx";
+import type { WalkState } from "../avatar/Doll.tsx";
 import { hdr } from "../rooms/shared/materials.ts";
 import { driving } from "./driving.ts";
 import { ignoresKeys } from "./keyTargets.ts";
@@ -79,6 +79,12 @@ import { getMeters } from "../effects/high.ts";
 import { needPace } from "../../game/food/needs.ts";
 import { getFoodState } from "../food/store.ts";
 import { paceBoost } from "../../game/effects/substances.ts";
+
+// The doll (and the glTF loader behind it) loads as its own chunk, not with the
+// entry chunks; the room's Suspense boundary in World already waits.
+const Doll = lazy(() =>
+  import("../avatar/Doll.tsx").then((m) => ({ default: m.Doll })),
+);
 
 /** Frame time the simulation may catch up on; longer gaps (a hidden tab) are dropped. */
 const MAX_CATCH_UP = 0.25;
@@ -168,6 +174,16 @@ const rootPose: RootPose = { x: 0, y: 0, z: 0, yaw: 0 };
 const SLIDE_SPEED = 6.5;
 const SWIM_SECONDS = 1.6;
 const SEAT = 0.42;
+
+const NO_PORTALS = new WeakMap<WalkArea, WalkArea>();
+function withoutPortals(area: WalkArea): WalkArea {
+  let cached = NO_PORTALS.get(area);
+  if (!cached) {
+    cached = { ...area, portals: [] };
+    NO_PORTALS.set(area, cached);
+  }
+  return cached;
+}
 
 /** Moves a riding player; returns how the doll should hold itself. */
 function ride(
@@ -510,9 +526,13 @@ export function PlayerController({
         player.acc -= SIM_STEP;
         player.before.pos = player.walk.pos;
         player.before.yaw = player.walk.yaw;
+        const stepArea =
+          driving.approaching && area.portals.length > 0
+            ? withoutPortals(area)
+            : area;
         const step = stepWalker(
           player.walk,
-          area,
+          stepArea,
           intent,
           SIM_STEP,
           (skates.get().on

@@ -101,6 +101,7 @@ down by frame rate. The settings are one validated object in
 migration of the old `quality` value). `World.tsx` applies them live and
 provides them through `GraphicsContext`; scenes branch on `tier !== "low"` for
 detail, or on a single switch (`reflections`, `shadows`) where it is one.
+The `natural` switch (Realistic's default) makes `world/Effects.tsx` tone map with Neutral and drop the vignette; the other presets keep the stylized ACES look.
 
 Dev tools (`world/DevTools.tsx`, `world/dev/`): an in-game panel (press
 `` ` ``) for development only. `App.tsx` and `World.tsx` load its two

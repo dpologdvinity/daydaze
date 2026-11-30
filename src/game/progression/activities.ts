@@ -3,6 +3,8 @@
 import { mayEnter } from "../age.ts";
 import { completeChallenge, dayOf } from "../challenges.ts";
 import { careerOf, careerRank, promotionFor, raised } from "../careers.ts";
+import { CITY_EVENT_XP } from "../city/cityEventKinds.ts";
+import type { CityEvent } from "../city/cityEvents.ts";
 import { visit } from "../collections.ts";
 import { tagStolen } from "../crime/lift.ts";
 import { schedule } from "../events.ts";
@@ -72,6 +74,10 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
 };
 const GRADE_XP: Record<PayGrade, number> = { C: 25, B: 45, A: 70, S: 100 };
 const BEST_XP = 25;
+/** Fame XP for being at a club on one of its nights; the server pays it too. */
+export const EVENT_NIGHT_XP = 75;
+/** Bonus XP for reaching a daily challenge; the server pays it too. */
+export const CHALLENGE_XP = 75;
 
 /** XP a finished game pays for its grade and a personal best (the daily
  * challenge bonus is on top). Shared with the server, which grades scores itself. */
@@ -114,7 +120,8 @@ export function scorePrize(
   if (!Number.isFinite(score) || Math.abs(score) >= 1e7) return null;
   const prize = prizeFor(game, score, s.bests[game]);
   const daily = completeChallenge(s.challenges, dayOf(now), game, score);
-  const xp = prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? 75 : 0);
+  const xp =
+    prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? CHALLENGE_XP : 0);
   return { prize, daily: daily.coins, challenges: daily.save, xp };
 }
 export type ScoredPrize = NonNullable<ReturnType<typeof scorePrize>>;
@@ -189,10 +196,27 @@ export function rewardVisit(
         },
       },
       "fame",
-      75,
+      EVENT_NIGHT_XP,
     );
   }
   return next;
+}
+
+/** Joining a live city event (cityEvents.ts): Street XP once per occurrence.
+ * The claim lands in the save with the XP, so a reload cannot repay it. */
+export function rewardCityEvent(s: SaveV1, event: CityEvent): SaveV1 {
+  if ((s.progression.city[event.kind] ?? -1) >= event.slot) return s;
+  return rewardXp(
+    {
+      ...s,
+      progression: {
+        ...s.progression,
+        city: { ...s.progression.city, [event.kind]: event.slot },
+      },
+    },
+    "street",
+    CITY_EVENT_XP[event.kind],
+  );
 }
 
 /** A lift that got out the door: the item is yours and tagged stolen. Street

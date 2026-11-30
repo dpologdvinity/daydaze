@@ -3,8 +3,9 @@
 // report and (for admins) ban.
 
 import { useEffect, useState, type JSX } from "react";
+import { activeTier } from "../../game/age.ts";
 import { askToPlay } from "./duel.ts";
-import { TOGETHER } from "../../game/dance/together.ts";
+import { availableTogether } from "../../game/dance/together.ts";
 import { askTogether } from "./together.ts";
 import { askToCook } from "./cookOff.ts";
 import { inviteToParty } from "./party.ts";
@@ -154,18 +155,20 @@ export function PeerCard(): JSX.Element | null {
         Challenge to a cook-off
       </button>
       <div className="game-row" role="group" aria-label="Do something together">
-        {TOGETHER.map((e) => (
-          <button
-            key={e.id}
-            type="button"
-            onClick={() => {
-              askTogether(open.id, open.name, e.id);
-              close();
-            }}
-          >
-            {e.label}
-          </button>
-        ))}
+        {availableTogether(activeTier(), session?.room()?.roomId ?? "city").map(
+          (e) => (
+            <button
+              key={e.id}
+              type="button"
+              onClick={() => {
+                askTogether(open.id, open.name, e.id);
+                close();
+              }}
+            >
+              {e.label}
+            </button>
+          ),
+        )}
       </div>
       <button type="button" aria-pressed={muted} onClick={() => mute(open.id)}>
         {muted ? "Unmute their chat" : "Mute their chat"}

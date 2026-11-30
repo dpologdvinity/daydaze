@@ -3,14 +3,28 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PRIZE_GAMES, PRIZE_TABLES } from "../../src/game/prizes.ts";
-import { GAME_LADDERS } from "../../src/game/progression/activities.ts";
+import {
+  CHALLENGE_XP,
+  EVENT_NIGHT_XP,
+  GAME_LADDERS,
+} from "../../src/game/progression/activities.ts";
+import { CITY_EVENT_XP } from "../../src/game/city/cityEventKinds.ts";
+import { chaseStart } from "../../src/game/city/chase.ts";
+import { heistStart } from "../../src/game/city/heist.ts";
+import { challengesFor, dayOf } from "../../src/game/challenges.ts";
+import { schedule } from "../../src/game/events.ts";
 import { createDefaultSave } from "../../src/game/save.ts";
 import {
+  applyCityEvent,
+  applyEventNight,
   applyScore,
   applyTitle,
   applyVisit,
+  CITY_JOIN_GRACE,
   DAILY_XP_CAP,
   freshState,
+  importGuestProgress,
+  IMPORT_XP_CAP,
   isPlausibleScore,
   parseProgressRow,
   progressionOf,
@@ -138,6 +152,185 @@ test("a visit to an 18+ room pays nothing", () => {
   assert.equal(applyVisit(freshState(), "green-haze").xp, 0);
 });
 
+/** A time (ms) `into` seconds after slot `slot`'s heist starts. */
+const heistMs = (slot: number, into: number) =>
+  (heistStart(slot) + into) * 1000;
+
+test("joining a live city event pays Street XP once per occurrence", () => {
+  const at = heistMs(7, 20);
+  const first = applyCityEvent(freshState(), "heist", 7, at);
+  assert.equal(first.xp, CITY_EVENT_XP.heist);
+  assert.equal(first.ladder, "street");
+  assert.equal(first.state.xp.street, CITY_EVENT_XP.heist);
+  assert.deepEqual(first.state.city, { heist: 7 });
+  // a second tap, or a replay of the same request, pays nothing
+  const again = applyCityEvent(first.state, "heist", 7, at + 1000);
+  assert.equal(again.xp, 0);
+  assert.equal(again.state, first.state);
+  // the next occurrence pays again; the chase's claim is its own
+  assert.equal(
+    applyCityEvent(first.state, "heist", 8, heistMs(8, 5)).xp,
+    CITY_EVENT_XP.heist,
+  );
+  assert.equal(
+    applyCityEvent(first.state, "chase", 7, (chaseStart(7) + 5) * 1000).xp,
+    CITY_EVENT_XP.chase,
+  );
+});
+
+test("a city event that is not live, or not that slot, pays nothing", () => {
+  const fresh = freshState();
+  // before the alarm, long after it, and a slot that is not the live one
+  assert.equal(applyCityEvent(fresh, "heist", 7, heistMs(7, -60)).xp, 0);
+  assert.equal(applyCityEvent(fresh, "heist", 7, heistMs(7, 600)).xp, 0);
+  assert.equal(applyCityEvent(fresh, "heist", 6, heistMs(7, 20)).xp, 0);
+  assert.equal(applyCityEvent(fresh, "heist", 8, heistMs(7, 20)).xp, 0);
+  assert.equal(applyCityEvent(fresh, "heist", 7, heistMs(7, 20)).xp > 0, true);
+  // a claim for an old slot cannot be farmed by lowering the slot
+  const claimed = applyCityEvent(fresh, "heist", 7, heistMs(7, 20)).state;
+  assert.equal(applyCityEvent(claimed, "heist", 6, heistMs(6, 20)).xp, 0);
+});
+
+test("a join that lands just after the event ends still counts", () => {
+  const over = heistMs(7, 130 + CITY_JOIN_GRACE - 1);
+  assert.equal(applyCityEvent(freshState(), "heist", 7, over).xp > 0, true);
+  const late = heistMs(7, 130 + CITY_JOIN_GRACE + 5);
+  assert.equal(applyCityEvent(freshState(), "heist", 7, late).xp, 0);
+});
+
+/** A time a little into the first night of the week that is on at `room`. */
+function nightAt(room: string, from = Date.UTC(2026, 10, 16)) {
+  for (let ms = from; ms < from + 8 * DAY; ms += 600_000) {
+    const night = schedule(ms).find(
+      (n) => n.on && n.clubs.some((c) => c === room),
+    );
+    if (night) return { night, ms };
+  }
+  throw new Error("no night at " + room);
+}
+
+test("a club night pays Fame XP once per night, at its club", () => {
+  const { night, ms } = nightAt("sugar-rush");
+  const first = applyEventNight(freshState(), "sugar-rush", ms);
+  assert.equal(first.xp >= EVENT_NIGHT_XP, true);
+  assert.equal(first.ladder, "fame");
+  assert.equal(first.state.xp.fame, first.xp);
+  assert.equal(first.state.events[night.id], ms + night.leftMs);
+  // a replay, or coming back later the same night, pays nothing
+  const again = applyEventNight(first.state, "sugar-rush", ms + 3_600_000);
+  assert.equal(again.xp, 0);
+  assert.equal(
+    again.state === first.state || again.state.xp.fame === first.xp,
+    true,
+  );
+  // the next week's night pays again
+  const next = nightAt("sugar-rush", ms + 6 * DAY);
+  assert.equal(
+    applyEventNight(first.state, "sugar-rush", next.ms).xp >= EVENT_NIGHT_XP,
+    true,
+  );
+});
+
+test("a club night pays nothing at another room or off hours", () => {
+  const { ms } = nightAt("sugar-rush");
+  assert.equal(applyEventNight(freshState(), "plaza", ms).xp, 0);
+  assert.equal(
+    applyEventNight(freshState(), "sugar-rush", ms - 20 * 3_600_000).xp,
+    0,
+  );
+});
+
+test("a check-in just after the night ends still counts, a later one does not", () => {
+  const { night, ms } = nightAt("sugar-rush");
+  const end = ms + night.leftMs;
+  const grace = CITY_JOIN_GRACE * 1000;
+  assert.equal(
+    applyEventNight(freshState(), "sugar-rush", end + grace - 1000).xp > 0,
+    true,
+  );
+  assert.equal(
+    applyEventNight(freshState(), "sugar-rush", end + grace + 60_000).xp,
+    0,
+  );
+});
+
+test("a stored claim for the night is never lowered or repaid", () => {
+  const { night, ms } = nightAt("sugar-rush");
+  const paid = applyEventNight(freshState(), "sugar-rush", ms).state;
+  const low = applyEventNight(paid, "sugar-rush", ms - 1000);
+  assert.equal(low.xp, 0);
+  assert.equal(low.state.events[night.id], ms + night.leftMs);
+});
+
+test("a challenge reached pays its XP bonus once a day", () => {
+  const day = dayOf(NOW);
+  const [first] = challengesFor(day);
+  const base = applyScore(freshState(), first.game, first.target, NOW);
+  assert.ok(base);
+  const plain = applyScore(
+    { ...freshState(), challenges: { day, done: [first.game] } },
+    first.game,
+    first.target,
+    NOW,
+  );
+  assert.ok(plain);
+  assert.equal(base.xp - plain.xp, CHALLENGE_XP);
+  assert.deepEqual(base.state.challenges, { day, done: [first.game] });
+  // played again: the challenge is done, so only the prize pays
+  const again = applyScore(base.state, first.game, first.target, NOW);
+  assert.ok(again);
+  assert.equal(again.xp <= plain.xp, true);
+  // tomorrow's challenges start fresh
+  assert.equal(base.state.challenges.day, day);
+});
+
+test("a request older than the stored challenges keeps them and pays no bonus", () => {
+  const day = dayOf(NOW);
+  const [first] = challengesFor(day);
+  const ahead = {
+    ...freshState(),
+    challenges: { day: day + 1, done: [first.game] },
+  };
+  const r = applyScore(ahead, first.game, first.target, NOW);
+  assert.ok(r);
+  assert.deepEqual(r.state.challenges, ahead.challenges);
+  const plain = applyScore(
+    { ...freshState(), challenges: { day, done: [first.game] } },
+    first.game,
+    first.target,
+    NOW,
+  );
+  assert.equal(r.xp, plain?.xp);
+});
+
+test("a score short of the challenge target pays no bonus", () => {
+  const day = dayOf(NOW);
+  const [first] = challengesFor(day);
+  const { grades, lower } = PRIZE_TABLES[first.game];
+  const short = lower ? grades[1] * 3 + 100 : Math.max(0, grades[1] / 2 - 1);
+  const r = applyScore(freshState(), first.game, short, NOW);
+  assert.ok(r);
+  assert.deepEqual(r.state.challenges.done, []);
+  // a game that is not one of today's challenges never earns the bonus
+  const other = PRIZE_GAMES.find(
+    (g) => !challengesFor(day).some((c) => c.game === g),
+  );
+  assert.ok(other);
+  const o = applyScore(freshState(), other, PRIZE_TABLES[other].grades[0], NOW);
+  assert.ok(o);
+  assert.deepEqual(o.state.challenges.done, []);
+});
+
+test("the challenge bonus counts against the daily cap", () => {
+  const day = dayOf(NOW);
+  const [first] = challengesFor(day);
+  const near = { ...freshState(), day, dayXp: DAILY_XP_CAP - 10 };
+  const r = applyScore(near, first.game, first.target, NOW);
+  assert.ok(r);
+  assert.equal(r.xp, 10);
+  assert.equal(r.capped, true);
+});
+
 test("a title is accepted only once its rank is earned", () => {
   const fresh = freshState();
   assert.equal(applyTitle(fresh, "street:2"), null);
@@ -148,10 +341,18 @@ test("a title is accepted only once its rank is earned", () => {
   assert.equal(applyTitle({ ...earned, title: "street:2" }, null)?.title, null);
 });
 
-test("progressionOf is a valid Progression carrying the client's events", () => {
-  const state = { ...freshState(), xp: { street: 5, fame: 6, hustle: 7 } };
-  const p = progressionOf(state, { "y2k-night": 99 });
+test("progressionOf is a valid Progression: the server's claims", () => {
+  const state = {
+    ...freshState(),
+    xp: { street: 5, fame: 6, hustle: 7 },
+    city: { heist: 7 },
+    events: { "y2k-night": 99 },
+  };
+  const p = progressionOf(state);
   assert.deepEqual(p.xp, state.xp);
+  // the claims are the server's, so a client cannot clear or raise them
+  assert.deepEqual(p.city, { heist: 7 });
+  assert.deepEqual(p.events, { "y2k-night": 99 });
   assert.equal(p.version, 1);
 });
 
@@ -160,7 +361,13 @@ test("a first-time account is seeded from its cloud save, once", () => {
   save.progression.xp.fame = 300;
   save.visited = ["plaza"];
   save.bests = { bowling: 150 };
+  save.progression.city = { chase: 4 };
+  save.progression.events = { "y2k-night": 99 };
+  save.challenges = { day: 5, done: ["bowling"] };
   const state = seedState(save);
+  assert.deepEqual(state.city, { chase: 4 });
+  assert.deepEqual(state.events, { "y2k-night": 99 });
+  assert.deepEqual(state.challenges, { day: 5, done: ["bowling"] });
   assert.equal(state.xp.fame, 300);
   assert.deepEqual(state.visited, ["plaza"]);
   assert.deepEqual(state.bests, { bowling: 150 });
@@ -178,10 +385,16 @@ test("a stored row parses; a damaged one is rejected", () => {
     bests: '{"bowling":150,"nope":1}',
     day: 20_000,
     day_xp: 40,
+    city: '{"heist":7,"chase":-1,"nope":2}',
+    events: '{"y2k-night":99,"nope":5,"disco-night":-1}',
+    challenges: '{"day":20000,"done":["bowling","nope"]}',
     rev: 3,
   };
   const parsed = parseProgressRow(row);
   assert.ok(parsed);
+  assert.deepEqual(parsed.state.city, { heist: 7 });
+  assert.deepEqual(parsed.state.events, { "y2k-night": 99 });
+  assert.deepEqual(parsed.state.challenges, { day: 20000, done: ["bowling"] });
   assert.deepEqual(parsed.state.xp, { street: 1, fame: 2, hustle: 3 });
   assert.deepEqual(parsed.state.visited, ["plaza"]);
   assert.deepEqual(parsed.state.bests, { bowling: 150 });
@@ -199,4 +412,62 @@ test("a stored row parses; a damaged one is rejected", () => {
     parseProgressRow({ ...row, visited: "{", bests: "7" })?.state.visited,
     [],
   );
+  assert.deepEqual(parseProgressRow({ ...row, city: "7" })?.state.city, {});
+});
+
+test("a guest's progress merges into an account, never below what it has", () => {
+  const save = createDefaultSave("Mango");
+  save.progression.xp = { street: 400, fame: 300, hustle: 0 };
+  save.progression.title = "street:1";
+  save.visited = ["plaza"];
+  save.bests = { bowling: 150, "mini-golf": 3 };
+  const account = {
+    ...freshState(),
+    xp: { street: 1000, fame: 0, hustle: 0 },
+    visited: ["speedway" as const],
+    bests: { bowling: 100, "mini-golf": 5 },
+    day: 7,
+    dayXp: 90,
+  };
+  const merged = importGuestProgress(account, save);
+  // the larger of each ladder, not the sum: nothing is granted twice
+  assert.deepEqual(merged.xp, { street: 1000, fame: 300, hustle: 0 });
+  assert.deepEqual([...merged.visited].sort(), ["plaza", "speedway"]);
+  // higher is better for bowling, lower for mini golf
+  assert.deepEqual(merged.bests, { bowling: 150, "mini-golf": 3 });
+  assert.equal(merged.title, "street:1");
+  // the daily cap is untouched
+  assert.equal(merged.day, 7);
+  assert.equal(merged.dayXp, 90);
+});
+
+test("a guest import is capped per ladder and drops what isn't earned", () => {
+  const save = createDefaultSave("Mango");
+  save.progression.xp = { street: 5_000_000, fame: 0, hustle: 0 };
+  save.progression.title = "fame:4";
+  save.visited = ["plaza", "city"];
+  save.bests = { bowling: 1e6 };
+  const merged = importGuestProgress(freshState(), save);
+  assert.equal(merged.xp.street, IMPORT_XP_CAP);
+  // a title for a rank the capped XP didn't reach is dropped
+  assert.equal(merged.title, null);
+  // implausible bests are ignored
+  assert.deepEqual(merged.bests, {});
+});
+
+test("a guest import that adds nothing returns the same state", () => {
+  const state = freshState();
+  assert.equal(importGuestProgress(state, createDefaultSave("Mango")), state);
+});
+
+test("an imported guest's city-event claim isn't paid again, and a newer one stays", () => {
+  const at = heistMs(7, 20);
+  const save = createDefaultSave("Mango");
+  save.progression.xp.street = CITY_EVENT_XP.heist;
+  save.progression.city = { heist: 7, chase: 3 };
+  const account = { ...freshState(), city: { chase: 5 } };
+  const merged = importGuestProgress(account, save);
+  assert.deepEqual(merged.city, { heist: 7, chase: 5 });
+  // the same live occurrence, joined again on the account, pays nothing
+  assert.equal(applyCityEvent(merged, "heist", 7, at).xp, 0);
 });

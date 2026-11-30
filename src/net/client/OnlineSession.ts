@@ -221,6 +221,8 @@ export class OnlineSession {
     | "progress"
     | "submitScore"
     | "visit"
+    | "joinCityEvent"
+    | "joinEventNight"
     | "setTitle"
     | "scoreBoard"
     | "ladderBoard"

@@ -11,7 +11,7 @@
 // "react:hit-left" (for as long as the clip runs); under a substance, its
 // letter after the buzz ("dance:salsa~2^a"). A move id too
 // long to fit goes as a plain "dance".
-import { allows, type ContentTier } from "./age.ts";
+import { activeTier, allows, type ContentTier } from "./age.ts";
 import { clipOf } from "./dance/clips.ts";
 import { isReactionId, type ReactionId } from "./reactions.ts";
 import { isDanceMoveId, type DanceMoveId } from "./dance/moves.ts";
@@ -19,7 +19,13 @@ import { RIMS, TINTS, UNDERGLOWS, WRAPS, type CarMods } from "./city/drive.ts";
 import { carById } from "./driving/roster.ts";
 import { MOODS, type Mood } from "./look.ts";
 import { SUBSTANCES, type Substance } from "./effects/substances.ts";
-import { isTogetherId, roleMove, type Pair } from "./dance/together.ts";
+import {
+  isAdultMove,
+  isTogetherId,
+  roleMove,
+  togetherAllowed,
+  type Pair,
+} from "./dance/together.ts";
 
 const LIMIT = 24;
 const isMood = (a: string): a is Mood => MOODS.some((m) => m.id === a);
@@ -144,6 +150,25 @@ function describe(
   return mood === "dance" && full.length <= limit ? full : mood;
 }
 
+/** Whether an action carries a seat (`sit@38`), without decoding it: safe to
+ * call every frame, as it allocates nothing. */
+export function isSeatedAction(action: string): boolean {
+  return action.includes("@");
+}
+
+/** Whether an action keeps a player out of the road: seated, riding in
+ * someone's car (`ride`, maybe tagged `~2` or `^a`) or driving (`c:...`).
+ * Allocates nothing, so traffic can ask every frame. */
+export function isOffFootAction(action: string): boolean {
+  return (
+    isSeatedAction(action) ||
+    action.startsWith("c:") ||
+    action === "ride" ||
+    action.startsWith("ride~") ||
+    action.startsWith("ride^")
+  );
+}
+
 /** A received action: an unknown mood is idle, an unknown move no move. */
 export function decodeAction(action: string): Doing {
   // tags peel off the end: the substance letter, then the buzz tier
@@ -166,7 +191,9 @@ function decodeBody(action: string): Doing {
   const pair = /^pair:([a-z-]{1,14}):([lf])$/.exec(action);
   if (pair) {
     const emote = pair[1];
-    if (!isTogetherId(emote)) return { mood: "idle" };
+    // an 18+ emote from a peer plays nothing at 13+
+    if (!isTogetherId(emote) || !togetherAllowed(emote, activeTier()))
+      return { mood: "idle" };
     const role = pair[2] === "l" ? "lead" : "follow";
     return {
       mood: "dance",
@@ -215,7 +242,9 @@ function decodeBody(action: string): Doing {
   }
   if (action.startsWith("dance:")) {
     const move = action.slice(6);
-    return isDanceMoveId(move)
+    // the moves of an 18+ emote play nothing at 13+, named or not
+    return isDanceMoveId(move) &&
+      (!isAdultMove(move) || allows(activeTier(), "drugs"))
       ? { mood: "dance", dance: move }
       : { mood: "dance" };
   }

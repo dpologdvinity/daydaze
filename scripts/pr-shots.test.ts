@@ -95,6 +95,15 @@ test("knownShots reads helper-defined and mapped shot names", () => {
   assert.ok(shots.includes("emote-laugh"));
 });
 
+test("knownShots expands a list mapped into a templated name", () => {
+  const src =
+    '...(["final", "scoreboard"] as const).map((stage) => ({\n    name: `trivia-night-${stage}`,';
+  assert.deepEqual(knownShots(src), [
+    "trivia-night-final",
+    "trivia-night-scoreboard",
+  ]);
+});
+
 test("knownShots extracts helper-defined shots from scripts/screenshots.ts", () => {
   const src = readFileSync("scripts/screenshots.ts", "utf8");
   const shots = knownShots(src);
@@ -104,6 +113,7 @@ test("knownShots extracts helper-defined shots from scripts/screenshots.ts", () 
   assert.ok(shots.includes("together-kiss"));
   assert.ok(shots.includes("car-wheels"));
   assert.ok(shots.includes("acid-peak"));
+  assert.ok(shots.includes("trivia-night-scoreboard"));
   assert.ok(shots.length > 290);
 });
 
@@ -127,10 +137,27 @@ test("the closet's wardrobe code maps to the closet shot", () => {
   );
 });
 
+test("the Green Haze couches map to the seated couch shot", () => {
+  assert.deepEqual(
+    pickShots(["src/game/greenHaze.ts"], [...KNOWN, "green-haze-couch-sit"]),
+    ["green-haze-couch-sit"],
+  );
+});
+
 test("the hunger and thirst HUD maps to its own shot", () => {
   assert.deepEqual(
     pickShots(["src/game/food/needs.ts"], [...KNOWN, "hungry-hud"]),
     ["hungry-hud"],
+  );
+});
+
+test("the karaoke songbook's genre shelves map to the genres shot", () => {
+  assert.deepEqual(
+    pickShots(
+      ["src/game/karaokeBook/tango.ts"],
+      [...KNOWN, "karaoke-songbook-genres"],
+    ),
+    ["karaoke-songbook-genres"],
   );
 });
 

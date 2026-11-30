@@ -3,15 +3,29 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  COLOR_FAMILIES,
   GARMENT_STYLES,
   MAX_OUTFITS,
   NO_CLOSET,
+  STYLES,
   cleanCloset,
+  colorFamilyOf,
   deleteOutfit,
+  favoriteKey,
+  filterClosetItems,
   filterGarments,
   saveOutfit,
   toggleFavorite,
+  toggleItemFavorite,
 } from "./closet.ts";
+import {
+  BINDIS,
+  EYESHADOWS,
+  GLASSES,
+  LIPS,
+  PIERCING_STYLES,
+  SHOES,
+} from "./look.ts";
 import { GARMENTS, encodeWear, outfitWear } from "./wardrobe.ts";
 
 const jeansWear = encodeWear(outfitWear("jeans", "#3fe0d0"));
@@ -105,4 +119,110 @@ test("filterGarments includes boutique shop garments", () => {
   const ids = hoodies.map((g) => g.id);
   assert.ok(ids.includes("velour-hoodie"));
   assert.ok(ids.includes("cropped-hoodie"));
+});
+
+test("STYLES includes seasonal and cultural tags", () => {
+  for (const tag of ["summer", "winter", "festive", "cultural"] as const) {
+    assert.ok(STYLES.includes(tag), `missing style ${tag}`);
+  }
+});
+
+test("filterClosetItems searches and filters shoes, piercings, makeup, and accessories", () => {
+  const boots = filterClosetItems("shoe", SHOES, { query: "boot" }, []);
+  assert.ok(boots.length > 0);
+  assert.ok(boots.every((s) => s.label.toLowerCase().includes("boot")));
+
+  const cultural = filterClosetItems(
+    "bindi",
+    BINDIS,
+    { style: "cultural" },
+    [],
+  );
+  assert.ok(cultural.length > 0);
+
+  const reds = filterClosetItems("lip", LIPS, { color: "red" }, []);
+  assert.ok(reds.length > 0);
+  assert.ok(COLOR_FAMILIES.includes("red"));
+
+  const favKey = favoriteKey("piercing", PIERCING_STYLES[0].id);
+  const picks = filterClosetItems(
+    "piercing",
+    PIERCING_STYLES,
+    { favoritesOnly: true },
+    [favKey],
+  );
+  assert.deepEqual(
+    picks.map((p) => p.id),
+    [PIERCING_STYLES[0].id],
+  );
+});
+
+test("toggleItemFavorite and cleanCloset support non-garment categories", () => {
+  const glassId = GLASSES[0].id;
+  const key = favoriteKey("glasses", glassId);
+  const added = toggleItemFavorite(NO_CLOSET, "glasses", glassId);
+  assert.deepEqual(added.favorites, [key]);
+  assert.deepEqual(toggleItemFavorite(added, "glasses", glassId).favorites, []);
+  assert.equal(toggleItemFavorite(NO_CLOSET, "glasses", "nope"), NO_CLOSET);
+  assert.deepEqual(
+    cleanCloset({ favorites: [key, "glasses:nope"], outfits: [] }).favorites,
+    [key],
+  );
+});
+
+test("cleanCloset drops favorites named after inherited properties", () => {
+  assert.deepEqual(
+    cleanCloset({ favorites: ["constructor:x", "toString:y"], outfits: [] })
+      .favorites,
+    [],
+  );
+});
+
+test("the color filter reads eyeshadow hex ids and skips colorless catalogs", () => {
+  const blues = filterClosetItems("shadow", EYESHADOWS, { color: "blue" }, []);
+  assert.ok(blues.length > 0);
+  // shoes carry no catalog color, so a color pick leaves them all listed
+  assert.equal(
+    filterClosetItems("shoe", SHOES, { color: "blue" }, []).length,
+    SHOES.length,
+  );
+});
+
+test("colorFamilyOf splits browns and oranges out of red, pink and gold", () => {
+  const expected: Record<string, readonly string[]> = {
+    brown: [
+      "#4a261c", // Chocolate
+      "#4e2a24", // Espresso nude
+      "#6e3d32", // Cocoa
+      "#8a5a48", // Mocha
+      "#8e5442", // Cinnamon
+      "#a8705a", // Toffee
+      "#b06a4a", // 90s caramel
+      "#b5543a", // Terracotta
+      "#9c3b2a", // Brick matte
+      "#c98a7e", // Rosy beige
+      "#8a5a3c", // Bronze shadow
+      "#804000", // dark saturated brown
+      "#663300", // dark chestnut lipstick
+      "#7a3b00", // dark saturated cinnamon lipstick
+      "#4c2600", // darkest saturated brown, under the black cutoff
+    ],
+    orange: [
+      "#f2a07b", // Peach fizz
+      "#ff8a63", // Papaya
+      "#ff6f61", // Coral pop
+      "#ff7a2f", // Tangerine
+      "#ff6a00", // Neon orange
+    ],
+    red: ["#b5121b", "#c8102e", "#5c0a1e", "#e33b1f"],
+    pink: ["#f0a6b8", "#e8338a", "#ff5c7a", "#d38f8a"],
+    gold: ["#c9a24a", "#ffb02e", "#f7e2b5"],
+    purple: ["#4a1030"], // Plum noir
+    black: ["#000000", "#1a0d00", "#120a06", "#1c1c1c"],
+  };
+  for (const [family, hexes] of Object.entries(expected)) {
+    for (const hex of hexes) assert.equal(colorFamilyOf(hex), family, hex);
+  }
+  assert.ok(COLOR_FAMILIES.includes("brown"));
+  assert.ok(COLOR_FAMILIES.includes("orange"));
 });

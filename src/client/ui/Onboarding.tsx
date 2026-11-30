@@ -13,6 +13,7 @@ import {
   STARTER_LOOKS,
   starterGroup,
   wearStarter,
+  wearsStarter,
   type BuildFilter,
   type HairTexture,
 } from "../../game/starterLooks.ts";
@@ -52,8 +53,6 @@ export function Onboarding({
     if (at === "name") onName(draft);
     setStep((s) => s + 1);
   };
-  // the starter picked here; the closet can change the doll afterward
-  const [picked, setPicked] = useState<string | null>(null);
   const [build, setBuild] = useState<BuildFilter>("all");
   const [texture, setTexture] = useState<HairTexture | "all">("all");
   const shown = starterGroup(STARTER_LOOKS, build, texture);
@@ -142,11 +141,8 @@ export function Onboarding({
                 <input
                   type="radio"
                   name={`${id}-look`}
-                  checked={picked === preset.label}
-                  onChange={() => {
-                    setPicked(preset.label);
-                    onLook(wearStarter(look, preset.look));
-                  }}
+                  checked={wearsStarter(look, preset.look)}
+                  onChange={() => onLook(wearStarter(look, preset.look))}
                 />
                 <LookChip look={preset.look} />
                 <span>{preset.label}</span>

@@ -1,5 +1,6 @@
 // Saves: the key is versioned, defaults are fresh and unshared, saves round-trip,
 // and older saves missing newer fields still load.
+import { STARTER_STASH } from "./home/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_LOOK, DEFAULT_SWIM, type Look } from "./look.ts";
@@ -50,6 +51,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
       highAudio: true,
     },
     home: { locked: true, furniture: [] },
+    stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
@@ -108,6 +110,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
       locked: false,
       furniture: [{ id: "sofa", cell: [0, 0], rotation: 1 }],
     },
+    stash: { sofa: 2, lamp: 3 },
     jail: { endsAt: 1_900_000_000_000 },
     crime: { offences: 3, bans: { bodega: 1_900_000_000_000 }, stolen: {} },
     bests: {},
@@ -176,6 +179,20 @@ test("a damaged home, jail or crime field falls back without losing the rest", (
   assert.deepEqual(loaded.crime, { offences: 0, bans: {}, stolen: {} });
 });
 
+test("a save from before furniture stashes starts with the starter set and keeps its placed pieces", () => {
+  const raw = JSON.stringify({
+    version: 1,
+    name: "Kept Name",
+    home: {
+      locked: false,
+      furniture: [{ id: "fridge", cell: [0, 1], rotation: 0 }],
+    },
+  });
+  const loaded = loadSave(raw, "Fallback");
+  assert.equal(loaded.stash.fridge, 1);
+  assert.equal(loaded.stash.sofa, STARTER_STASH.sofa);
+});
+
 test("a save from before the swimsuit slot still loads", () => {
   const old = JSON.stringify({
     version: 1,
@@ -201,6 +218,7 @@ test("a save from before the swimsuit slot still loads", () => {
       highAudio: true,
     },
     home: { locked: true, furniture: [] },
+    stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
@@ -283,6 +301,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
       highAudio: true,
     },
     home: { locked: true, furniture: [] },
+    stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
@@ -338,6 +357,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
       highAudio: true,
     },
     home: { locked: true, furniture: [] },
+    stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},

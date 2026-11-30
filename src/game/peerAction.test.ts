@@ -8,6 +8,8 @@ import {
   encodeAction,
   shownBuzz,
   shownUnder,
+  isSeatedAction,
+  isOffFootAction,
 } from "./peerAction.ts";
 
 test("a dance goes out with its move, other moods plain", () => {
@@ -312,4 +314,34 @@ test("a 13+ client never shows what a peer is under", () => {
   assert.equal(shownUnder("molly", "teen"), undefined);
   assert.equal(shownUnder("molly", "adult"), "molly");
   assert.equal(shownUnder(undefined, "adult"), undefined);
+});
+
+test("a seat action is told apart without decoding it", () => {
+  for (const a of ["sit@38", "lay@60", "up@1420", "sit@38:seat-clap"])
+    assert.equal(isSeatedAction(a), true, a);
+  for (const a of ["idle", "walk", "dance:salsa", "react:trip", "jump"])
+    assert.equal(isSeatedAction(a), false, a);
+});
+
+test("seated, riding and driving players are off foot; walkers are not", () => {
+  for (const a of [
+    "sit@38",
+    "lay@60",
+    "ride",
+    "ride~2",
+    "ride^a",
+    "ride~1^b",
+    "c:ff4fb30kpebble",
+  ])
+    assert.equal(isOffFootAction(a), true, a);
+  for (const a of [
+    "idle",
+    "walk",
+    "dance:salsa",
+    "react:trip",
+    "jump",
+    "rider",
+    "idle~2",
+  ])
+    assert.equal(isOffFootAction(a), false, a);
 });

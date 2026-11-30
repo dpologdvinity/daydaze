@@ -3,15 +3,66 @@
 // named outfits) with the cleaning that keeps old or tampered saves loading.
 // Pure.
 import {
+  BINDIS,
+  BLUSHES,
+  EYESHADOWS,
+  GLASSES,
+  HEARING_AIDS,
+  HIGHLIGHTERS,
+  LIPS,
+  PIERCING_STYLES,
+  SHOES,
+} from "./look.ts";
+import {
   decodeWear,
   garment,
   type Garment,
   type GarmentId,
 } from "./wardrobe.ts";
 
-/** What a garment looks like it is for; the closet's style filter. */
-export const STYLES = ["casual", "glam", "street", "formal", "sporty"] as const;
+/** What a garment or accessory looks like it is for; the closet's style filter. */
+export const STYLES = [
+  "casual",
+  "glam",
+  "street",
+  "formal",
+  "sporty",
+  "summer",
+  "winter",
+  "festive",
+  "cultural",
+] as const;
 export type Style = (typeof STYLES)[number];
+
+/** Color families for the closet's color filter. */
+export const COLOR_FAMILIES = [
+  "black",
+  "white",
+  "neutral",
+  "red",
+  "pink",
+  "orange",
+  "brown",
+  "purple",
+  "blue",
+  "green",
+  "gold",
+  "silver",
+] as const;
+export type ColorFamily = (typeof COLOR_FAMILIES)[number];
+
+/** Item categories supported by closet search, filters, and favorites. */
+export type ClosetCategory =
+  | "garment"
+  | "shoe"
+  | "piercing"
+  | "lip"
+  | "shadow"
+  | "blush"
+  | "highlight"
+  | "glasses"
+  | "bindi"
+  | "hearing";
 
 /** Every garment's styles. A Record, so a new garment will not compile until
  * it is tagged. */
@@ -34,14 +85,14 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
   "classic-tee": ["casual"],
   "lace-tee": ["casual", "glam"],
   "boat-neck-tee": ["casual"],
-  "crop-tee": ["casual", "street"],
+  "crop-tee": ["casual", "street", "summer"],
   "team-tee": ["sporty", "street"],
   "football-jersey": ["sporty", "street"],
-  "racer-tank": ["casual", "sporty"],
-  "giraffe-tank": ["street", "glam"],
-  "spaghetti-tank": ["casual"],
-  camisole: ["casual", "glam"],
-  "tie-front-shirt": ["casual"],
+  "racer-tank": ["casual", "sporty", "summer"],
+  "giraffe-tank": ["street", "glam", "summer"],
+  "spaghetti-tank": ["casual", "summer"],
+  camisole: ["casual", "glam", "summer"],
+  "tie-front-shirt": ["casual", "summer"],
   "puff-sleeve-top": ["casual", "glam"],
   polo: ["casual", "sporty"],
   "button-up": ["casual", "formal"],
@@ -52,25 +103,25 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
   "cold-shoulder-top": ["glam", "casual"],
   kimona: ["formal", "casual"],
   filipiniana: ["formal", "glam"],
-  "fisherman-sweater": ["casual"],
-  "knit-sweater": ["casual"],
-  "cable-sweater": ["casual", "formal"],
+  "fisherman-sweater": ["casual", "winter"],
+  "knit-sweater": ["casual", "winter"],
+  "cable-sweater": ["casual", "formal", "winter"],
   "slouchy-sweatshirt": ["casual", "street"],
   "zip-hoodie": ["street", "sporty"],
-  turtleneck: ["casual", "formal"],
+  turtleneck: ["casual", "formal", "winter"],
   bustier: ["glam"],
-  "halter-neck-top": ["glam"],
-  "butterfly-halter": ["glam", "street"],
-  "handkerchief-top": ["glam", "street"],
+  "halter-neck-top": ["glam", "summer"],
+  "butterfly-halter": ["glam", "street", "summer"],
+  "handkerchief-top": ["glam", "street", "summer"],
   "sequin-butterfly-top": ["glam"],
   "sequin-halter": ["glam"],
-  "satin-halter": ["glam", "formal"],
+  "satin-halter": ["glam", "formal", "summer"],
   "sports-bra": ["sporty"],
   "mock-neck-top": ["casual"],
   flares: ["casual", "glam"],
   "satin-mini": ["glam"],
   "skinny-jeans": ["casual"],
-  "denim-shorts": ["casual"],
+  "denim-shorts": ["casual", "summer"],
   "pencil-skirt": ["formal"],
   "track-pants": ["street", "sporty"],
   "pleated-mini": ["casual", "street"],
@@ -79,12 +130,12 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
   "bike-shorts": ["sporty", "street"],
   "straight-jeans": ["casual"],
   "suit-trousers": ["formal"],
-  "sequin-gown": ["glam", "formal"],
-  sundress: ["casual"],
+  "sequin-gown": ["glam", "formal", "festive"],
+  sundress: ["casual", "summer"],
   overalls: ["casual", "street"],
-  "fur-jacket": ["glam"],
-  "fur-wrap": ["glam", "formal"],
-  puffer: ["street", "casual"],
+  "fur-jacket": ["glam", "winter"],
+  "fur-wrap": ["glam", "formal", "winter"],
+  puffer: ["street", "casual", "winter"],
   // downloaded outerwear
   "denim-jacket": ["casual", "street"],
   "varsity-jacket": ["street", "sporty"],
@@ -95,12 +146,12 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
   blazer: ["formal"],
   "double-breasted-blazer": ["formal", "glam"],
   "trench-coat": ["formal", "casual"],
-  "quilted-puffer": ["street", "casual"],
-  "duffle-coat": ["casual"],
-  "shearling-coat": ["glam", "casual"],
+  "quilted-puffer": ["street", "casual", "winter"],
+  "duffle-coat": ["casual", "winter"],
+  "shearling-coat": ["glam", "casual", "winter"],
   bolero: ["glam", "formal"],
   "long-cardigan": ["casual"],
-  "nordic-cardigan": ["casual"],
+  "nordic-cardigan": ["casual", "winter"],
   kimono: ["glam", "casual"],
   tights: ["casual", "glam"],
   "sheer-tights": ["glam", "formal"],
@@ -131,47 +182,176 @@ export type SavedOutfit = { name: string; wear: string };
 
 /** What the player keeps in the closet between sessions. */
 export type ClosetSave = {
-  favorites: GarmentId[];
+  favorites: string[];
   outfits: SavedOutfit[];
 };
 
 export const NO_CLOSET: ClosetSave = { favorites: [], outfits: [] };
 
-/** How to narrow a garment list; leave a field out to skip it. */
+/** How to narrow a closet item list; leave a field out to skip it. */
 export type ClosetFilter = {
   query?: string;
   style?: Style | undefined;
+  color?: ColorFamily | undefined;
   favoritesOnly?: boolean;
 };
+
+/** Storage key for a favorite item. Garments stay unprefixed for save compatibility. */
+export function favoriteKey(category: ClosetCategory, id: string): string {
+  return category === "garment" ? id : `${category}:${id}`;
+}
+
+const CATEGORY_ITEMS: Record<
+  Exclude<ClosetCategory, "garment">,
+  readonly { id: string; label: string; color?: string }[]
+> = {
+  shoe: SHOES,
+  piercing: PIERCING_STYLES,
+  lip: LIPS,
+  shadow: EYESHADOWS,
+  blush: BLUSHES,
+  highlight: HIGHLIGHTERS,
+  glasses: GLASSES,
+  bindi: BINDIS,
+  hearing: HEARING_AIDS,
+};
+
+function isCategory(cat: string): cat is Exclude<ClosetCategory, "garment"> {
+  // own keys only: "constructor" or "toString" from a tampered save is not a category
+  return Object.hasOwn(CATEGORY_ITEMS, cat);
+}
+
+function isValidFavorite(key: string): boolean {
+  if (garment(key)) return true;
+  const idx = key.indexOf(":");
+  if (idx <= 0) return false;
+  const cat = key.slice(0, idx);
+  const id = key.slice(idx + 1);
+  if (cat === "garment" || !isCategory(cat)) return false;
+  return CATEGORY_ITEMS[cat].some((item) => item.id === id);
+}
+
+/** Classify a hex color into a coarse color family for filtering. */
+export function colorFamilyOf(hex: string): ColorFamily {
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return "neutral";
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  let h = 0;
+  if (d > 0) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+  }
+  // very dark but vividly warm (#4c2600) is a deep brown, not black
+  const deepBrown = l >= 0.1 && d >= 0.25 && h >= 5 && h < 35;
+  if (l < 0.16 && !deepBrown) return "black";
+  if (l > 0.88 && d < 0.12) return "white";
+  if (d < 0.14) return l > 0.62 ? "silver" : "neutral";
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  if (s < 0.2) return "neutral";
+  // warm hues: dark (any saturation) or muted ones are brown (browns, nudes,
+  // terracotta), vivid light ones are orange (peach, coral, tangerine); the
+  // rest of the warm band falls through to red, pink and gold below
+  if (h >= 5 && h < 35) {
+    if (l < 0.3 || (s < 0.7 && l < 0.7)) return "brown";
+    if (s >= 0.7 && l <= 0.75 && (l > 0.55 || h >= 20)) return "orange";
+  }
+  if (h < 20 || h >= 340) return l > 0.65 ? "pink" : "red";
+  if (h < 55) return "gold";
+  if (h < 165) return "green";
+  if (h < 255) return "blue";
+  if (h < 305) return "purple";
+  // near-black plums read as purple, not pink
+  return h < 340 && l < 0.3 ? "purple" : "pink";
+}
+
+function itemStyles(category: ClosetCategory, id: string): readonly Style[] {
+  if (category === "garment") {
+    const g = garment(id);
+    return g ? GARMENT_STYLES[g.id] : [];
+  }
+  if (category === "bindi") return ["cultural", "festive", "glam"];
+  if (category === "piercing") return ["street", "glam"];
+  if (category === "shoe") {
+    if (id.includes("heel") || id.includes("pump")) return ["glam", "formal"];
+    if (id.includes("boot")) return ["street", "winter"];
+    if (id.includes("sandal") || id.includes("slide"))
+      return ["casual", "summer"];
+    return ["casual", "sporty"];
+  }
+  if (category === "glasses") return ["casual", "street"];
+  if (category === "hearing") return ["casual"];
+  return ["glam", "casual"];
+}
+
+/** Filter any closet category by search query, style, color, and favorites. */
+export function filterClosetItems<
+  T extends { id: string; label: string; color?: string; swatch?: string },
+>(
+  category: ClosetCategory,
+  items: readonly T[],
+  { query = "", style, color, favoritesOnly = false }: ClosetFilter,
+  favorites: readonly string[],
+): T[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = items.filter((item) => {
+    const key = favoriteKey(category, item.id);
+    if (!words.every((w) => item.label.toLowerCase().includes(w))) return false;
+    if (style && !itemStyles(category, item.id).includes(style)) return false;
+    // eyeshadows keep their hex in the id; catalogs with no color (garments,
+    // shoes, glasses, bindis, hearing aids, piercings) skip the color filter
+    const hex =
+      item.color ?? item.swatch ?? (item.id.startsWith("#") ? item.id : null);
+    if (color && hex && colorFamilyOf(hex) !== color) return false;
+    if (favoritesOnly && !favorites.includes(key)) return false;
+    return true;
+  });
+  const first = matches.filter((item) =>
+    favorites.includes(favoriteKey(category, item.id)),
+  );
+  return [
+    ...first,
+    ...matches.filter(
+      (item) => !favorites.includes(favoriteKey(category, item.id)),
+    ),
+  ];
+}
 
 /** The garments matching the filter: every word of the query inside the
  * label, the style if one is picked, favorites only on request. Favorites
  * come first; the rest keep the order given. */
 export function filterGarments(
   garments: readonly Garment[],
-  { query = "", style, favoritesOnly = false }: ClosetFilter,
+  filter: ClosetFilter,
   favorites: readonly string[],
 ): Garment[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = garments.filter(
-    (g) =>
-      words.every((w) => g.label.toLowerCase().includes(w)) &&
-      (!style || GARMENT_STYLES[g.id].includes(style)) &&
-      (!favoritesOnly || favorites.includes(g.id)),
-  );
-  const first = matches.filter((g) => favorites.includes(g.id));
-  return [...first, ...matches.filter((g) => !favorites.includes(g.id))];
+  return filterClosetItems("garment", garments, filter, favorites);
+}
+
+/** The closet with an item's favorite flag flipped; unknown ids change nothing. */
+export function toggleItemFavorite(
+  closet: ClosetSave,
+  category: ClosetCategory,
+  id: string,
+): ClosetSave {
+  const key = favoriteKey(category, id);
+  if (!isValidFavorite(key)) return closet;
+  const favorites = closet.favorites.includes(key)
+    ? closet.favorites.filter((f) => f !== key)
+    : [...closet.favorites, key];
+  return { ...closet, favorites };
 }
 
 /** The closet with a garment's favorite flag flipped; unknown ids change
  * nothing. */
 export function toggleFavorite(closet: ClosetSave, id: string): ClosetSave {
-  const g = garment(id);
-  if (!g) return closet;
-  const favorites = closet.favorites.includes(g.id)
-    ? closet.favorites.filter((f) => f !== g.id)
-    : [...closet.favorites, g.id];
-  return { ...closet, favorites };
+  return toggleItemFavorite(closet, "garment", id);
 }
 
 const sameName = (a: string, b: string): boolean =>
@@ -218,10 +398,9 @@ export function cleanCloset(value: unknown): ClosetSave {
   if (typeof value !== "object" || value === null) return { ...NO_CLOSET };
   const picks: unknown = Reflect.get(value, "favorites");
   const outs: unknown = Reflect.get(value, "outfits");
-  const favorites = new Set<GarmentId>();
+  const favorites = new Set<string>();
   for (const id of Array.isArray(picks) ? picks : []) {
-    const g = garment(id);
-    if (g) favorites.add(g.id);
+    if (typeof id === "string" && isValidFavorite(id)) favorites.add(id);
   }
   let closet: ClosetSave = { favorites: [...favorites], outfits: [] };
   for (const o of Array.isArray(outs) ? outs : []) {

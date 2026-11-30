@@ -3,7 +3,14 @@
 // Each bank has ten or more; hostLine walks a bank by index so neighboring
 // questions never repeat a line. Pure.
 
-export const HOST_MOMENTS = ["open", "right", "wrong", "high", "low"] as const;
+export const HOST_MOMENTS = [
+  "open",
+  "right",
+  "wrong",
+  "final",
+  "high",
+  "low",
+] as const;
 export type HostMoment = (typeof HOST_MOMENTS)[number];
 
 export const HOST_LINES: Record<HostMoment, readonly string[]> = {
@@ -46,6 +53,18 @@ export const HOST_LINES: Record<HostMoment, readonly string[]> = {
     "Time's up or a bad guess, either way it's behind us now.",
     "That one stumped half the room last week too.",
     "Don't worry, there's no penalty for being charmingly wrong.",
+  ],
+  final: [
+    "Final question, and it's worth double! Everything can change.",
+    "Last one, folks, and it counts twice. Breathe.",
+    "Double points on this one. Yes, I'm enjoying this.",
+    "The final question! Lock in, no changing your mind.",
+    "Here it is, the big one. Two points for the brave.",
+    "This is the double. The last place team just sat up straight.",
+    "One more, worth two. Nobody is safe on the board tonight.",
+    "Final question. Hearts racing? Mine is, and I know the answer.",
+    "Double points on the line. Whoever is last place, now is your moment.",
+    "The leaderboard can flip on this. No pressure at all.",
   ],
   high: [
     "Seven or better! You, my friend, should be on a team poster.",
