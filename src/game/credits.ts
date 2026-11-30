@@ -1817,6 +1817,13 @@ export const CREDITS: readonly {
         usedFor: "Surface textures for the city, venues and furnishings.",
       },
       {
+        title: "Worn Asphalt",
+        author: "Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/worn_asphalt",
+        usedFor: "Cracked asphalt patches on city roads on the Realistic tier.",
+      },
+      {
         title: "Graffiti Set 001",
         author: "ambientCG",
         license: "CC0 1.0",

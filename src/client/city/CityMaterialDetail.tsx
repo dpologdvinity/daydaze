@@ -10,6 +10,10 @@ const SCANS: readonly (readonly [keyof KindMeshes, string])[] = [
   ["road", "asphalt_02"],
   ["sidewalk", "concrete_pavement"],
   ["planks", "wood_floor_deck"],
+  ["brick", "brick_wall_02"],
+  ["stucco", "painted_plaster_wall"],
+  ["concrete", "concrete_wall_008"],
+  ["siding", "corrugated_iron"],
 ];
 
 function Glass({ meshes, night }: { meshes: KindMeshes; night: boolean }) {
@@ -24,6 +28,7 @@ function Glass({ meshes, night }: { meshes: KindMeshes; night: boolean }) {
     if (!(curtain instanceof THREE.MeshStandardMaterial)) return;
 
     const baked = meshes.glass.material;
+    const { envMap: bakedEnv, envMapIntensity: bakedIntensity } = curtain;
     const glass = new THREE.MeshPhysicalMaterial({
       color: "#9ab6cf",
       roughness: 0.16,
@@ -43,13 +48,53 @@ function Glass({ meshes, night }: { meshes: KindMeshes; night: boolean }) {
     return () => {
       meshes.glass.material = baked;
       glass.dispose();
-      curtain.envMap = null;
-      curtain.envMapIntensity = 1;
+      curtain.envMap = bakedEnv;
+      curtain.envMapIntensity = bakedIntensity;
       curtain.needsUpdate = true;
     };
   }, [envMap, meshes, night]);
 
   return null;
+}
+
+/** Blend a second asphalt scan only into irregular patches on the road. */
+function applyRoadWear(
+  road: THREE.Material | THREE.Material[],
+  invalidate: () => void,
+) {
+  if (!(road instanceof THREE.MeshStandardMaterial)) return;
+  const wear = new THREE.TextureLoader().load(
+    "/textures/worn_asphalt/diff.jpg",
+    invalidate,
+  );
+  wear.wrapS = wear.wrapT = THREE.RepeatWrapping;
+  wear.colorSpace = THREE.SRGBColorSpace;
+  wear.anisotropy = 8;
+  const compile = road.onBeforeCompile;
+  const cacheKey = road.customProgramCacheKey;
+  road.onBeforeCompile = (shader, renderer) => {
+    compile.call(road, shader, renderer);
+    shader.uniforms.uRoadWear = { value: wear };
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "uniform sampler2D uRoadWear;\nvoid main() {")
+      .replace(
+        "diffuseColor.rgb *= groundMul;",
+        [
+          "float wornPatch = smoothstep(0.55, 0.76, boxNoise(vWorldXZ * 0.19));",
+          "vec3 wornColor = texture2D(uRoadWear, vWorldXZ * 0.5).rgb;",
+          "diffuseColor.rgb = mix(diffuseColor.rgb, wornColor, wornPatch * 0.65);",
+          "diffuseColor.rgb *= groundMul;",
+        ].join("\n"),
+      );
+  };
+  road.customProgramCacheKey = () => `${cacheKey.call(road)}|road-wear`;
+  road.needsUpdate = true;
+  return () => {
+    road.onBeforeCompile = compile;
+    road.customProgramCacheKey = cacheKey;
+    road.needsUpdate = true;
+    wear.dispose();
+  };
 }
 
 export default function CityMaterialDetail({
@@ -74,17 +119,17 @@ export default function CityMaterialDetail({
         map = groundOcclusion(id, invalidate);
         maps.set(id, map);
       }
+      const { aoMap, aoMapIntensity, normalMap, roughnessMap } = material;
       material.aoMap = map;
       material.aoMapIntensity = 0.65;
       material.needsUpdate = true;
-      const { normalMap, roughnessMap } = material;
       // A visit that booted on Performance started with one-pixel stand-ins.
       // Bring the full scans back when the player changes the preset in game.
       if (
         normalMap instanceof THREE.DataTexture &&
         roughnessMap instanceof THREE.DataTexture
       ) {
-        const detail = groundDetailMaps(id, true);
+        const detail = groundDetailMaps(id, true, invalidate);
         material.normalMap = detail.normalMap;
         material.roughnessMap = detail.roughnessMap;
         restore.push(() => {
@@ -95,13 +140,16 @@ export default function CityMaterialDetail({
         });
       }
       restore.push(() => {
-        material.aoMap = null;
+        material.aoMap = aoMap;
+        material.aoMapIntensity = aoMapIntensity;
         material.needsUpdate = true;
       });
     };
     for (const [kind, id] of SCANS) apply(meshes[kind].material, id);
     apply(ground, "concrete_pavement");
+    const restoreRoad = applyRoadWear(meshes.road.material, invalidate);
     return () => {
+      restoreRoad?.();
       for (const reset of restore) reset();
       for (const map of maps.values()) map.dispose();
     };

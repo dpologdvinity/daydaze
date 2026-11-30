@@ -1,5 +1,6 @@
 // Loads the tiling surface texture sets and maps them onto city boxes by
 // world position; the low tier swaps in flat stand-ins to save bandwidth.
+// cspell:words aomap
 import * as THREE from "three";
 import { SAVE_KEY } from "../../game/save.ts";
 import { bootTier } from "../flags.ts";
@@ -55,10 +56,14 @@ export function groundMaps(id: string, { full = false } = {}) {
 }
 
 /** Load the linear maps without reloading a surface's color map. */
-export function groundDetailMaps(id: string, full = false) {
+export function groundDetailMaps(
+  id: string,
+  full = false,
+  onLoad?: () => void,
+) {
   return {
-    normalMap: tex(`/textures/${id}/nor.webp`, false, full),
-    roughnessMap: tex(`/textures/${id}/rough.webp`, false, full),
+    normalMap: tex(`/textures/${id}/nor.webp`, false, full, onLoad),
+    roughnessMap: tex(`/textures/${id}/rough.webp`, false, full, onLoad),
   };
 }
 

@@ -126,7 +126,8 @@ export function CityScene({
     };
   }, [canvas, dressingNames]);
   const tier = useDetail();
-  const { distance, reflections, shadows } = useGraphics();
+  const { tier: quality, distance, reflections, shadows } = useGraphics();
+  const realistic = quality === "ultra";
   const far = DRAW_FAR[distance];
   const reduced = useReducedMotion();
   // the key light is the World's; these are the city's real lights
@@ -309,13 +310,12 @@ export function CityScene({
         intensity={0}
       />
       {/* high tier at night: a real night street lights skin, cars and glass */}
-      {((tier !== "low" && day.neon > 0.5) ||
-        (tier === "ultra" && reflections)) && (
+      {((tier !== "low" && day.neon > 0.5) || (realistic && reflections)) && (
         <Suspense fallback={null}>
           <CityHdri night={day.neon > 0.5} />
         </Suspense>
       )}
-      {tier === "ultra" && (
+      {realistic && (
         <Suspense fallback={null}>
           <CityMaterialDetail
             meshes={meshes}

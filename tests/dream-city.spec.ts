@@ -1,5 +1,6 @@
 // The architectural replacement must actually load and render in every
 // region, without shader errors or losing the existing venue entrances.
+// cspell:words requestfinished
 import { expect, test } from "@playwright/test";
 import { recordTestMap } from "./test-map.ts";
 
@@ -96,13 +97,21 @@ test("dream city: Realistic loads scanned occlusion and daytime glass reflection
   const detail = new Set<string>();
   const paths = [
     "/textures/asphalt_02/ao.jpg",
+    "/textures/asphalt_02/nor.webp",
+    "/textures/asphalt_02/rough.webp",
+    "/textures/brick_wall_02/ao.jpg",
+    "/textures/painted_plaster_wall/ao.jpg",
+    "/textures/concrete_wall_008/ao.jpg",
+    "/textures/corrugated_iron/ao.jpg",
     "/textures/stone_tile_wall/ao.jpg",
+    "/textures/worn_asphalt/diff.jpg",
     "/textures/graffiti/tag.png",
     "/hdri/wide_street_01.hdr",
   ];
-  page.on("response", (response) => {
-    const path = new URL(response.url()).pathname;
-    if (response.ok() && paths.includes(path)) detail.add(path);
+  page.on("requestfinished", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (paths.includes(path) && request.existingResponse()?.ok())
+      detail.add(path);
   });
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -112,12 +121,16 @@ test("dream city: Realistic loads scanned occlusion and daytime glass reflection
   await page.addInitScript(() => {
     localStorage.setItem(
       "daydaze-save-v1",
-      JSON.stringify({ onboarded: true }),
+      JSON.stringify({
+        version: 1,
+        onboarded: true,
+        settings: { graphics: { preset: "performance" } },
+      }),
     );
   });
   const canvas = page.getByRole("img", { name: "3D room view" });
-  const city = "/?room=city&still=1&at=8,12&time=12:00";
-  await page.goto(`${city}&quality=low`);
+  await page.goto("/?room=city&view=full&at=8,12&time=12:00");
+  await expect(canvas).toHaveAttribute("data-architecture", "ready");
   await expect(canvas).toHaveAttribute("data-frames", "10");
   expect(detail.size).toBe(0);
   expect(Number(await canvas.getAttribute("data-calls"))).toBeLessThan(250);
@@ -125,8 +138,32 @@ test("dream city: Realistic loads scanned occlusion and daytime glass reflection
     300_000,
   );
 
-  await page.goto(`${city}&quality=ultra`);
-  await expect.poll(() => [...detail].sort()).toEqual([...paths].sort());
-  await expect(canvas).toHaveAttribute("data-frames", "10");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("button", { name: "Graphics", exact: true }).click();
+  const graphics = page.getByRole("dialog", { name: "Graphics" });
+  await expect(
+    graphics.getByRole("radio", { name: "Performance" }),
+  ).toBeChecked();
+  await graphics.getByRole("radio", { name: "Realistic" }).click();
+  await graphics.getByRole("button", { name: "Close graphics" }).click();
+  await expect
+    .poll(() => [...detail].sort(), { timeout: 60_000 })
+    .toEqual([...paths].sort());
+  await expect(canvas).toHaveAttribute("data-architecture", "ready");
+
+  // The initial frame count caps at ten. Use the dev renderer to wait for
+  // a fresh draw once the daytime environment has been installed.
+  const reflectedFrame = (previous: number) => {
+    const get = (object: unknown, key: string): unknown =>
+      typeof object === "object" && object !== null
+        ? Reflect.get(object, key)
+        : undefined;
+    const probe: unknown = Reflect.get(window, "__dd");
+    if (!get(get(probe, "scene"), "environment")) return 0;
+    const frame = get(get(get(get(probe, "gl"), "info"), "render"), "frame");
+    return typeof frame === "number" && frame > previous ? frame : 0;
+  };
+  const installed = await page.waitForFunction(reflectedFrame, 0);
+  await page.waitForFunction(reflectedFrame, await installed.jsonValue());
   expect(errors).toEqual([]);
 });

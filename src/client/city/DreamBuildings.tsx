@@ -8,7 +8,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { DREAM_KINDS, type DreamSpot } from "../../game/city/dream.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { useDetail, useGraphics } from "../world/quality.ts";
+import { useGraphics } from "../world/quality.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
 import { useDaylight } from "./daylight.ts";
 import { boxMapped, groundMaps, groundOcclusion } from "./worldTexture.ts";
@@ -211,8 +211,8 @@ export function DreamBuildings() {
   const [meshes, setMeshes] = useState<readonly FamilyMesh[]>([]);
   const night = useMemo(() => ({ value: 0 }), []);
   const day = useDaylight();
-  const realistic = useDetail() === "ultra";
   const graphics = useGraphics();
+  const realistic = graphics.tier === "ultra";
   const reflections = realistic && graphics.reflections;
   const invalidate = useThree((state) => state.invalidate);
   const canvas = useThree((state) => state.gl.domElement);
