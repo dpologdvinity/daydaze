@@ -15,6 +15,7 @@ import { createCarGlow } from "./carGlow.ts";
 import { setCarLampGlow } from "./carLamps.ts";
 import { bodyGeometry, mergedBody } from "./carBodies.ts";
 import { useDaylight } from "./daylight.ts";
+import { contactPads } from "./contactPads.ts";
 import { useGraphics } from "../world/quality.ts";
 import { WHEELS_PER_CAR, wheelMatrix } from "./wheelPlacement.ts";
 
@@ -65,47 +66,6 @@ function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
       );
   };
   return m;
-}
-
-/**
- * Baked ambient occlusion for the Performance tier: one soft dark pad under
- * every vehicle, a single instanced draw. Wherever the occlusion pass runs
- * (Balanced, Realistic) the pad is hidden, as the pass darkens the same spot.
- */
-function contactPads(capacity: number) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 64;
-  const g = canvas.getContext("2d");
-  if (!g) throw new Error("no 2d context for the contact pad");
-  // a soft-edged rounded box, darkest in the middle, fading to clear
-  const fade = g.createRadialGradient(32, 32, 6, 32, 32, 32);
-  fade.addColorStop(0, "rgba(0,0,0,1)");
-  fade.addColorStop(0.55, "rgba(0,0,0,0.55)");
-  fade.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = fade;
-  g.fillRect(0, 0, 64, 64);
-  const map = new THREE.CanvasTexture(canvas);
-  const material = new THREE.MeshBasicMaterial({
-    map,
-    transparent: true,
-    opacity: 0.55,
-    depthWrite: false,
-    // above the road paint without a visible gap
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
-  const mesh = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    material,
-    capacity,
-  );
-  mesh.frustumCulled = false;
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  mesh.position.y = 0.03;
-  mesh.count = 0;
-  mesh.visible = false;
-  return { mesh, material };
 }
 
 /** A pad reaches this far (meters) past a body's wheels, front and back. */

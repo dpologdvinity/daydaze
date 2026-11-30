@@ -27,13 +27,15 @@ import {
   MODEL_DIR,
   furnitureVisible,
   FURNITURE_RANGE,
+  PAD_RADIUS,
   type FurnitureKind,
   type FurnitureSpot,
 } from "../../game/city/furniture.ts";
 import { machineColor } from "../../game/vending.ts";
 import { paintVending } from "../vending/vendingLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { useQuality } from "../world/quality.ts";
+import { useGraphics, useQuality } from "../world/quality.ts";
+import { contactPads } from "./contactPads.ts";
 import { useDaylight } from "./daylight.ts";
 import { boxMapped, surface } from "./worldTexture.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
@@ -89,6 +91,7 @@ export function partsOf(
 }
 
 const m = new THREE.Matrix4();
+const padMatrix = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const p = new THREE.Vector3();
 const s = new THREE.Vector3();
@@ -162,6 +165,7 @@ const inSeason = (kind: FurnitureKind, summer: boolean): boolean =>
 
 function place(
   meshes: Meshes,
+  pads: THREE.InstancedMesh,
   spots: readonly FurnitureSpot[],
   at: readonly [number, number],
   low: boolean,
@@ -169,6 +173,7 @@ function place(
   overview: boolean,
 ) {
   const counts = new Map<THREE.InstancedMesh, number>();
+  pads.count = 0;
   for (const f of spots) {
     if (!inSeason(f.kind, summer) || (low && f.detail)) continue;
     if (
@@ -184,6 +189,12 @@ function place(
     p.set(f.x, f.y ?? 0, f.z);
     s.setScalar(f.scale);
     m.compose(p, q, s);
+    const pad = PAD_RADIUS[f.kind];
+    if (pad !== undefined && pads.count < CAPACITY)
+      pads.setMatrixAt(
+        pads.count++,
+        padMatrix.compose(p, q, s.setScalar(2 * pad * f.scale)),
+      );
     for (const mesh of meshes.get(f.kind) ?? []) {
       const i = counts.get(mesh) ?? 0;
       if (i >= CAPACITY) continue;
@@ -192,6 +203,7 @@ function place(
       counts.set(mesh, i + 1);
     }
   }
+  pads.instanceMatrix.needsUpdate = true;
   for (const parts of meshes.values())
     for (const mesh of parts) {
       mesh.count = counts.get(mesh) ?? 0;
@@ -266,7 +278,18 @@ function FurnitureModel({
 
 export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
   const low = useQuality() === "low";
+  const { ao } = useGraphics();
   const { spots, at, overview } = cityFurniture.use();
+  // the baked occlusion under each piece, for where the occlusion pass is off
+  const pads = useMemo(() => contactPads(CAPACITY), []);
+  useEffect(
+    () => () => {
+      pads.mesh.geometry.dispose();
+      pads.material.map?.dispose();
+      pads.material.dispose();
+    },
+    [pads],
+  );
   const [meshes, setMeshes] = useState<Meshes>(NO_MESHES);
   const report = useCallback(
     (kind: FurnitureKind, parts: THREE.InstancedMesh[] | null) =>
@@ -300,14 +323,16 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
   }, [meshes, neon]);
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {
-    const drawn = place(meshes, spots, at, low, summer, overview);
+    const drawn = place(meshes, pads.mesh, spots, at, low, summer, overview);
+    pads.mesh.visible = !ao && pads.mesh.count > 0;
     // read by the screenshot script and tests: the models are in and placed
     if (DEBUG) canvas.dataset.furnitureKinds = JSON.stringify(drawn);
     if (spots.length > 0 && [...wanted].every((kind) => meshes.has(kind)))
       canvas.dataset.furniture = "ready";
-  }, [meshes, wanted, spots, at, low, summer, overview, canvas]);
+  }, [meshes, pads, ao, wanted, spots, at, low, summer, overview, canvas]);
   return (
     <>
+      <primitive object={pads.mesh} />
       {[...seen.current].map((kind) => (
         <Suspense key={kind} fallback={null}>
           <FurnitureModel kind={kind} report={report} />

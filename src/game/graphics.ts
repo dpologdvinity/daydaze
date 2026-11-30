@@ -130,8 +130,8 @@ export type AoLook = {
  */
 export function aoLook(tier: QualityTier): AoLook {
   return tier === "ultra"
-    ? { quality: "medium", radius: 2.5, falloff: 0.6, intensity: 2.5 }
-    : { quality: "performance", radius: 2, falloff: 0.7, intensity: 2 };
+    ? { quality: "medium", radius: 3, falloff: 0.8, intensity: 4 }
+    : { quality: "performance", radius: 2.5, falloff: 0.7, intensity: 3 };
 }
 
 /** The preset a tier forced by the `?quality=` flag stands for. */
