@@ -202,12 +202,13 @@ export class RoomCore {
         roomId: this.roomId,
         home: this.home,
       });
-      if (this.off.length > 0)
-        this.sendTo(occupant, {
-          type: "pieces",
-          roomId: this.roomId,
-          off: this.off,
-        });
+      // always, even when nothing is off: a client that reconnects holding
+      // an old list replaces it
+      this.sendTo(occupant, {
+        type: "pieces",
+        roomId: this.roomId,
+        off: this.off,
+      });
     }
     return { ok: true };
   }

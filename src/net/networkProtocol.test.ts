@@ -377,6 +377,22 @@ test("a use names one piece by its key; the server answers with which are switch
     assert.equal(decodeServerMessage(JSON.stringify({ ...pieces, off })), null);
 });
 
+test("a decoded switched-off list is detached from the object it came from", () => {
+  const off = ["lamp@5,3"];
+  const message = decodeServerMessage({
+    type: "pieces",
+    roomId: "apartment",
+    off,
+  });
+  off.push("tv@1,1");
+  off[0] = "x";
+  assert.deepEqual(message, {
+    type: "pieces",
+    roomId: "apartment",
+    off: ["lamp@5,3"],
+  });
+});
+
 test("a closed home has its own final close code", () => {
   assert.equal(CLOSE_CODES.closed, 4006);
 });

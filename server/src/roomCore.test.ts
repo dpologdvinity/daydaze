@@ -794,11 +794,12 @@ function open(guests: "look" | "use") {
 test("a guest and the owner flip the same light for everyone inside", () => {
   const { room, owner, friend } = open("use");
   room.handle("friend", use(LAMP_KEY));
+  // the friend was told on arrival that nothing was off, then about the lamp
   assert.deepEqual(offs(owner.received), [[LAMP_KEY]]);
-  assert.deepEqual(offs(friend.received), [[LAMP_KEY]]);
+  assert.deepEqual(offs(friend.received), [[], [LAMP_KEY]]);
   // the owner flips it back on
   room.handle("owner", use(LAMP_KEY));
-  assert.deepEqual(offs(friend.received), [[LAMP_KEY], []]);
+  assert.deepEqual(offs(friend.received), [[], [LAMP_KEY], []]);
   assert.deepEqual(offs(owner.received), [[LAMP_KEY], []]);
 });
 
@@ -807,7 +808,7 @@ test("with guests set to look, a guest's use is ignored but the owner's works", 
   room.handle("friend", use(LAMP_KEY));
   assert.deepEqual(offs(owner.received), []);
   room.handle("owner", use(LAMP_KEY));
-  assert.deepEqual(offs(friend.received), [[LAMP_KEY]]);
+  assert.deepEqual(offs(friend.received), [[], [LAMP_KEY]]);
 });
 
 test("only a light or screen in the owner's layout can be flipped", () => {
@@ -842,11 +843,12 @@ test("someone who comes in later sees what is already switched off", () => {
   room.handle("owner", use(LAMP_KEY));
   const late = join("late");
   assert.deepEqual(offs(late.received), [[LAMP_KEY]]);
-  // nothing is off: nothing to tell
+  // nothing is off: still told, so a client reconnecting with an old list
+  // drops it
   const { join: join2, room: room2 } = homeSetup();
   join2("owner");
   room2.handle("owner", furnished("use"));
-  assert.deepEqual(offs(join2("early").received), []);
+  assert.deepEqual(offs(join2("early").received), [[]]);
 });
 
 test("a piece the owner removes or moves is back on for everyone", () => {
@@ -867,7 +869,7 @@ test("the lights come back on when the owner goes out", () => {
   room.leave("owner");
   join("owner");
   room.handle("owner", furnished("use"));
-  assert.deepEqual(offs(join("friend").received), []);
+  assert.deepEqual(offs(join("friend").received), [[]]);
 });
 
 test("flipping lights is rate limited per person", () => {

@@ -66,7 +66,8 @@ export function HomeUses({ player, home }: { player: Player; home: HomeSave }) {
     const progress = walkProgress(goal, player.walk.pos, player.walk.target);
     if (progress === "walking") return;
     pending.current = null;
-    if (progress === "cancelled") return;
+    // the owner may have gone look-only while she walked: nothing happens
+    if (progress === "cancelled" || !allowed) return;
     perform(use, home);
   });
 

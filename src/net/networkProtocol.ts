@@ -392,7 +392,7 @@ export function decodeServerMessage(raw: unknown): ServerMessage | null {
         return Array.isArray(off) &&
           off.length <= MAX_HOME_ITEMS &&
           off.every((key): key is string => text(key, MAX_PIECE_KEY))
-          ? { type: "pieces", roomId, off }
+          ? { type: "pieces", roomId, off: [...off] }
           : null;
       }
       case "occupancy": {
