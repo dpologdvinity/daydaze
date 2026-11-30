@@ -198,13 +198,30 @@ def attach(ctx, ob, weights, keys):
         sk.data.foreach_set("co", (base + ctx.to_blender(d, offset=False)).ravel())
 
 
-def detail_texture(rel_path, size=1024, keep_colour=False, blank=(), contrast=None):
+def flatten_rows(lum, solid):
+    """Divides out each row's average brightness, so a highlight band painted
+    across a hair texture (one light stripe all the way round) can't show on
+    the head as a pale patch once the colour tints it. Rows barely covered by
+    strands (the ragged tips) take the nearest well covered row's average.
+    `lum`, `solid`: (rows, columns) brightness and opaque-texel mask."""
+    covered = solid.sum(1)
+    mean = (lum * solid).sum(1) / np.maximum(covered, 1)
+    good = covered >= 0.2 * lum.shape[1]
+    rows = np.arange(lum.shape[0])
+    mean = np.interp(rows, rows[good], mean[good])
+    # back to the texture's overall brightness, so the caller's centring holds
+    overall = lum[solid].mean() if solid.any() else lum.mean()
+    return lum / np.maximum(mean, 1e-3)[:, None] * overall
+
+
+def detail_texture(rel_path, size=1024, keep_colour=False, blank=(), contrast=None, flat_rows=False):
     """Loads a proxy texture, shrinks it and (unless keep_colour) turns it
     into a light grey detail map the client tints with the chosen colour.
     `blank`: (u, v, radius) circles, v from the image's top, painted over
     with the ring of colour around them (a printed logo, say).
     `contrast`: the most the grey may spread (standard deviation of its log),
-    so a near-black or two-tone texture doesn't tint into patches."""
+    so a near-black or two-tone texture doesn't tint into patches.
+    `flat_rows`: also level each row's brightness (flatten_rows)."""
     img = bpy.data.images.load(os.path.join(ASSETS, rel_path))
     if img.size[0] > size:
         img.scale(size, size)
@@ -226,6 +243,9 @@ def detail_texture(rel_path, size=1024, keep_colour=False, blank=(), contrast=No
         px = px.reshape(-1, 4)
         lum = px[:, :3] @ np.array([0.3, 0.59, 0.11], np.float32)
         solid = px[:, 3] > 0.5
+        if flat_rows:
+            w = img.size[0]
+            lum = flatten_rows(lum.reshape(-1, w), solid.reshape(-1, w)).ravel()
         mean = lum[solid].mean() if solid.any() else lum.mean()
         # centre the shading on 0.85 so the tint reads at its true colour
         g = np.clip(lum * (0.85 / max(mean, 1e-3)), 0, 1)
