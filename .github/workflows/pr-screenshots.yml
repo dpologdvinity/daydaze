@@ -36,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          shots=$(gh pr diff "$PR" --name-only | node --experimental-strip-types scripts/pr-shots.ts)
+          shots=$(gh api --paginate "repos/${{ github.repository }}/pulls/$PR/files" --jq '.[].filename' | node --experimental-strip-types scripts/pr-shots.ts)
           echo "shots=$shots" >> "$GITHUB_OUTPUT"
           echo "Shots: ${shots:-none}"
   shots:

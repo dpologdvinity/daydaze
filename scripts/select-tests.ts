@@ -3,7 +3,7 @@
 // modules and public assets each test loaded, recorded by tests/test-map.ts on
 // main's full runs. The Tests workflow pipes the PR's changed files in:
 //
-//   gh pr diff 12 --name-only | node --experimental-strip-types scripts/select-tests.ts <map-dir>
+//   gh api --paginate repos/{owner}/{repo}/pulls/12/files --jq '.[].filename' | node --experimental-strip-types scripts/select-tests.ts <map-dir>
 //
 // It prints "all", "none", or a regular expression for Playwright's grep
 // (PW_GREP in playwright.config.ts). Anything the map can't vouch for runs the

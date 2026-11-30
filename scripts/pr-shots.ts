@@ -2,7 +2,7 @@
 // attach, from the files it changed. The PR screenshots workflow reads the
 // changed files from stdin and gets a space-separated list of shot names:
 //
-//   gh pr diff 12 --name-only | node --experimental-strip-types scripts/pr-shots.ts
+//   gh api --paginate repos/{owner}/{repo}/pulls/12/files --jq '.[].filename' | node --experimental-strip-types scripts/pr-shots.ts
 //
 // A change to a room's folder shows that room; city, avatar and HUD code
 // each show one representative shot. On-demand UI panels, menus and cards
