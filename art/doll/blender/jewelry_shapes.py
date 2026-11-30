@@ -151,14 +151,14 @@ def torus(R, r, major=32, minor=8, sx=1.0, sy=1.0, arc=1.0):
     if not closed:
         t -= math.pi * arc - math.pi / 2  # centered on +y
     s = np.linspace(0, 2 * math.pi, minor, endpoint=False)
-    centre = np.stack([R * sx * np.cos(t), R * sy * np.sin(t), np.zeros(n)], 1)
+    center = np.stack([R * sx * np.cos(t), R * sy * np.sin(t), np.zeros(n)], 1)
     out = np.stack([np.cos(t), np.sin(t), np.zeros(n)], 1)
     up = np.array([0, 0, 1.0])
-    v = (centre[:, None] + r * (np.cos(s)[None, :, None] * out[:, None] + np.sin(s)[None, :, None] * up)).reshape(-1, 3)
+    v = (center[:, None] + r * (np.cos(s)[None, :, None] * out[:, None] + np.sin(s)[None, :, None] * up)).reshape(-1, 3)
     faces = ring_faces(n, minor, close_rows=closed)
     if not closed:
         for end in (0, n - 1):
-            v = np.vstack([v, centre[end]])
+            v = np.vstack([v, center[end]])
             c = len(v) - 1
             faces += [[end * minor + j, end * minor + (j + 1) % minor, c][:: 1 if end else -1] for j in range(minor)]
     return v, faces
@@ -291,7 +291,7 @@ def ellipse_outline(w, h, n=24):
 
 
 def box(w, h, d):
-    """A box centred on the origin: w along x, h along y, d along z."""
+    """A box centered on the origin: w along x, h along y, d along z."""
     v = np.array([[x * w / 2, y * h / 2, z * d / 2] for z in (-1, 1) for y in (-1, 1) for x in (-1, 1)])
     faces = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]]
     return v, faces
@@ -306,9 +306,9 @@ def band(path, ups, height, thickness, closed=True):
     if not closed:
         nxt = np.gradient(path, axis=0)
     out = np.array([unit(np.cross(t, u)) for t, u in zip(nxt, ups, strict=True)])
-    # keep the outward side consistent: away from the loop's centre
-    centre = path.mean(0)
-    flip = np.sign(np.einsum("ij,ij->i", out, path - centre))
+    # keep the outward side consistent: away from the loop's center
+    center = path.mean(0)
+    flip = np.sign(np.einsum("ij,ij->i", out, path - center))
     out *= np.where(flip == 0, 1, flip)[:, None]
     ups = np.array([unit(u) for u in ups])
     h, t = height / 2, thickness / 2

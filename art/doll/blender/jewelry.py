@@ -51,7 +51,7 @@ from jewelry_shapes import (  # noqa: E402
 
 # keys that move a piece less than this (meters) are left off it
 STILL = 2e-4
-RAISED = 0.006  # metres below the lobe's outer face that still count as ear
+RAISED = 0.006  # meters below the lobe's outer face that still count as ear
 EARS = [f"ears/{s}-ear-{t}-incr.target" for s in "lr" for t in ("lobe", "scale")]
 
 # ------------------------------------------------------------------ the body
@@ -76,7 +76,7 @@ class Body:
         self.bone = {b: i for i, b in enumerate(ctx.BONES)}
 
     def joint(self, name):
-        """A MakeHuman joint helper's centre (Blender space)."""
+        """A MakeHuman joint helper's center (Blender space)."""
         return self.ctx.PB[sorted({i for f in self.ctx.FACES[name] for i in f})].mean(0)
 
     def end(self, bone, tail=False):
@@ -90,11 +90,11 @@ class Body:
         inv = np.array([1 / max(h[2], 1e-4) for h in hits])
         return ids, inv / inv.sum()
 
-    def section(self, centre, axis, around=None):
-        """The skin's radius round `axis` through `centre`, as a function of
+    def section(self, center, axis, around=None):
+        """The skin's radius round `axis` through `center`, as a function of
         angle (64 steps from the frame's x axis, `around` made square to the
-        axis): rays from the centre out to the first skin they meet, so a
-        neighbouring finger or the other leg never counts."""
+        axis): rays from the center out to the first skin they meet, so a
+        neighboring finger or the other leg never counts."""
         axis = unit(axis)
         ref = np.asarray([0, 0, 1.0] if around is None else around, dtype=float)
         x = ref - axis * np.dot(ref, axis)
@@ -103,17 +103,17 @@ class Body:
         out = np.zeros(64)
         for k, a in enumerate(np.linspace(0, 2 * math.pi, 64, endpoint=False)):
             d = x * math.cos(a) + y * math.sin(a)
-            hit = self.bvh.ray_cast(Vector(centre), Vector(d), 0.3)
+            hit = self.bvh.ray_cast(Vector(center), Vector(d), 0.3)
             out[k] = hit[3] if hit[0] is not None else np.nan
         good = ~np.isnan(out)
         steps = np.linspace(0, 2 * math.pi, 64, endpoint=False)
         out = np.interp(steps, steps[good], out[good], period=2 * math.pi)
-        # smooth over neighbours, so one stray facet is no bump
+        # smooth over neighbors, so one stray facet is no bump
         out = np.convolve(np.r_[out[-2:], out, out[:2]], np.ones(5) / 5, "valid")
-        return Frame(centre, x, y, axis), out
+        return Frame(center, x, y, axis), out
 
     def outside(self, p, clear):
-        """Pushes p out of the skin to `clear` metres above it."""
+        """Pushes p out of the skin to `clear` meters above it."""
         loc, normal, _i, d = self.bvh.find_nearest(Vector(p))
         if loc is None:
             return np.asarray(p)
@@ -125,7 +125,7 @@ class Body:
 
 
 def ring_around(frame, radii, extra, count=48, droop=0.0):
-    """Points of a loop round a section's axis, `extra` metres off the skin;
+    """Points of a loop round a section's axis, `extra` meters off the skin;
     `droop` sags it that far along the axis on the frame's +x side (an
     anklet hanging lower over the top of the foot)."""
     steps = np.linspace(0, 2 * math.pi, count, endpoint=False)
@@ -185,14 +185,14 @@ class Anchors:
             ear = np.intersect1d(np.where(ear_d > ear_d.max() * 0.3)[0], body.idx)
             lobe = np.intersect1d(np.where(lobe_d > lobe_d.max() * 0.3)[0], body.idx)
             pts, lobe_pts = ctx.PB[ear], ctx.PB[lobe]
-            centre = pts.mean(0)
+            center = pts.mean(0)
             # the ear's own plane: its two widest directions
-            _u, _s, vt = np.linalg.svd(pts - centre)
+            _u, _s, vt = np.linalg.svd(pts - center)
             out = vt[2] if vt[2][0] * (1 if side == "l" else -1) > 0 else -vt[2]
             up = unit(np.array([0, 0, 1.0]) - out * out[2])
             fwd = unit(np.array([0, -1.0, 0]) - out * -out[1] - up * -up[1])
-            # the piercing goes through the middle of the lobe, its centre a
-            # few millimetres up from the lobe's lowest edge
+            # the piercing goes through the middle of the lobe, its center a
+            # few millimeters up from the lobe's lowest edge
             bottom = lobe_pts[:, 2].min()
             hole = lobe_pts[lobe_pts[:, 2] < bottom + 0.012].mean(0)
             hole[2] = bottom + 0.0055
@@ -262,8 +262,8 @@ class Anchors:
     def radial(self, side, p):
         """In the ear's plane, from its middle out through `p`."""
         a = self.ear[side]
-        centre = a["hole"] + a["fwd"] * a["mid"][0] + a["up"] * a["mid"][1]
-        d = p - centre
+        center = a["hole"] + a["fwd"] * a["mid"][0] + a["up"] * a["mid"][1]
+        d = p - center
         return unit(d - a["out"] * np.dot(d, a["out"]))
 
     def surface(self, side, p):
@@ -274,7 +274,7 @@ class Anchors:
 
 
 # ------------------------------------------------------------------ pieces
-# Sizes are metres. Each builder returns a Mesh; earrings pin to the skin at
+# Sizes are meters. Each builder returns a Mesh; earrings pin to the skin at
 # their piercing, pendants and watch faces at the skin under them, so they
 # move as one; chains and bands bend with the skin round them.
 
@@ -639,7 +639,7 @@ def drape(body, length, r, slack=0.006):
     def mirrored(ring):
         # the body is symmetric about x = 0: keep the half on her left (the
         # first half of the loop, from the front round to the back) and
-        # mirror it, so the front point sits dead centre
+        # mirror it, so the front point sits dead center
         half = ring[: len(t) // 2 + 1]
         other = half[1:-1][::-1] * [-1, 1, 1]
         return np.vstack([half, other])
@@ -768,7 +768,7 @@ def rope(path, offset, r, strands=3, turn=0.9):
 
 
 def wrist(body, side, back=0.012):
-    """The wrist's section `back` metres up the forearm from the joint (frame
+    """The wrist's section `back` meters up the forearm from the joint (frame
     x out of the back of the hand, z towards the fingers)."""
     S = "Left" if side == "l" else "Right"
     hand = body.end(f"mixamorig:{S}Hand")
@@ -987,7 +987,7 @@ def hands(body, side, piece):
 
 
 def ankle(body, side, up=0.035):
-    """The leg's section `up` metres above the ankle joint (frame x forward,
+    """The leg's section `up` meters above the ankle joint (frame x forward,
     z down the leg)."""
     S = "Left" if side == "l" else "Right"
     foot = body.end(f"mixamorig:{S}Foot")
