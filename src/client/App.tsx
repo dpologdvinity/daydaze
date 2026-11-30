@@ -104,7 +104,6 @@ import { PrizeCard } from "./ui/PrizeCard.tsx";
 import { UpdatePrompt } from "./ui/UpdatePrompt.tsx";
 import { Collections } from "./ui/Collections.tsx";
 import { ALBUM_PLACES, claimSet } from "../game/collections.ts";
-import { Onboarding } from "./ui/Onboarding.tsx";
 import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
@@ -213,6 +212,11 @@ const CityEventPopup = lazy(() =>
   import("./ui/CityEventPopup.tsx").then((m) => ({
     default: m.CityEventPopup,
   })),
+);
+
+/** The first-visit walkthrough and its starter looks: first visits only. */
+const Onboarding = lazy(() =>
+  import("./ui/Onboarding.tsx").then((m) => ({ default: m.Onboarding })),
 );
 
 /** The streak calendar and celebration, loaded on first use. */
@@ -729,15 +733,17 @@ export function App() {
           }
         />
         {!save.onboarded && (
-          <Onboarding
-            name={save.name}
-            look={save.look}
-            inCity={here.room === "city"}
-            onName={(name) => setSave((s) => ({ ...s, name }))}
-            onLook={setLook}
-            onCustomize={() => setPanelOpen(true)}
-            onDone={() => setSave((s) => ({ ...s, onboarded: true }))}
-          />
+          <Suspense fallback={null}>
+            <Onboarding
+              name={save.name}
+              look={save.look}
+              inCity={here.room === "city"}
+              onName={(name) => setSave((s) => ({ ...s, name }))}
+              onLook={setLook}
+              onCustomize={() => setPanelOpen(true)}
+              onDone={() => setSave((s) => ({ ...s, onboarded: true }))}
+            />
+          </Suspense>
         )}
         <RoomAudio room={here.room} muted={save.settings.muted} />
         <World

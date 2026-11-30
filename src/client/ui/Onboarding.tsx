@@ -1,12 +1,23 @@
 // The first-visit walkthrough: a name, a ready-made doll (or the closet),
-// how to walk, the city map and where the games are, in five short cards.
+// how to walk, the city map and where the games are, in five short cards. The
+// doll step is a scrollable grid of starter looks (src/game/starterLooks.ts)
+// with filters by build and hair texture.
 // It never blocks the world: the card sits at the side, everything around it
 // stays playable, and Skip ends it at any step. App shows it until the save's
 // `onboarded` flag is set, which finishing or skipping does.
 
 import { useId, useState } from "react";
-import { STARTER_LOOKS, type Look } from "../../game/look.ts";
+import type { Look } from "../../game/look.ts";
+import {
+  HAIR_TEXTURES,
+  STARTER_LOOKS,
+  starterGroup,
+  wearStarter,
+  type BuildFilter,
+  type HairTexture,
+} from "../../game/starterLooks.ts";
 import { isValidDisplayName } from "../../game/save.ts";
+import { LookChip } from "./LookChip.tsx";
 import { requestCityMap } from "./cityMapRequest.ts";
 
 const STEPS = ["name", "look", "walk", "map", "game"] as const;
@@ -41,15 +52,11 @@ export function Onboarding({
     if (at === "name") onName(draft);
     setStep((s) => s + 1);
   };
-  // the preset the doll wears now, if the closet hasn't changed it since
-  const wearing = STARTER_LOOKS.find(
-    ({ look: p }) =>
-      p.skin === look.skin &&
-      p.hairStyle === look.hairStyle &&
-      p.hairColor === look.hairColor &&
-      p.outfit === look.outfit &&
-      p.outfitColor === look.outfitColor,
-  );
+  // the starter picked here; the closet can change the doll afterward
+  const [picked, setPicked] = useState<string | null>(null);
+  const [build, setBuild] = useState<BuildFilter>("all");
+  const [texture, setTexture] = useState<HairTexture | "all">("all");
+  const shown = starterGroup(STARTER_LOOKS, build, texture);
 
   return (
     <section
@@ -86,22 +93,70 @@ export function Onboarding({
       {at === "look" && (
         <>
           <h3>Pick a look</h3>
+          <div className="onboarding-filters">
+            <label>
+              Build
+              <select
+                value={build}
+                onChange={(e) =>
+                  setBuild(
+                    e.target.value === "feminine" ||
+                      e.target.value === "masculine"
+                      ? e.target.value
+                      : "all",
+                  )
+                }
+              >
+                <option value="all">All</option>
+                <option value="feminine">Feminine</option>
+                <option value="masculine">Masculine</option>
+              </select>
+            </label>
+            <label>
+              Hair
+              <select
+                value={texture}
+                onChange={(e) =>
+                  setTexture(
+                    HAIR_TEXTURES.find((t) => t.id === e.target.value)?.id ??
+                      "all",
+                  )
+                }
+              >
+                <option value="all">All</option>
+                {HAIR_TEXTURES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <div
             className="onboarding-looks"
             role="radiogroup"
             aria-label="Starter looks"
           >
-            {STARTER_LOOKS.map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                role="radio"
-                aria-checked={wearing === preset}
-                onClick={() => onLook({ ...look, ...preset.look })}
-              >
-                {preset.label}
-              </button>
+            {shown.map((preset) => (
+              <label key={preset.label} className="onboarding-look">
+                <input
+                  type="radio"
+                  name={`${id}-look`}
+                  checked={picked === preset.label}
+                  onChange={() => {
+                    setPicked(preset.label);
+                    onLook(wearStarter(look, preset.look));
+                  }}
+                />
+                <LookChip look={preset.look} />
+                <span>{preset.label}</span>
+              </label>
             ))}
+            {shown.length === 0 && (
+              <p className="onboarding-note">
+                No starter look has that mix. Try another filter, or customize.
+              </p>
+            )}
           </div>
           <button
             type="button"
