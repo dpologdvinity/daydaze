@@ -51,22 +51,43 @@ export function starterGroup(
   );
 }
 
+/** The fields that aren't style: they stay the player's when a starter is picked. */
+const KEPT = [
+  "pronouns",
+  "gait",
+  "swim",
+  "limbs",
+] as const satisfies readonly (keyof Look)[];
+
 /**
  * The look a player wears after picking a starter: the starter's whole
  * appearance (so nothing of a closet tweak lingers, such as a beard on a
- * feminine doll), keeping only what isn't a style: pronouns, walk, swimsuit
- * and limbs.
+ * feminine doll), keeping the player's pronouns, walk, swimsuit and limbs. A
+ * starter's own walk only fills in when the player has none.
  */
 export function wearStarter(current: Look, starter: Look): Look {
   const { pronouns, gait, swim, limbs } = current;
   return {
+    ...starter,
     ...(pronouns === undefined ? {} : { pronouns }),
     ...(gait === undefined ? {} : { gait }),
     ...(swim === undefined ? {} : { swim }),
     ...(limbs === undefined ? {} : { limbs }),
-    ...starter,
   };
 }
+
+/** A look's style: every field but the ones a starter leaves alone, in a fixed order. */
+const styleOf = (look: Look): string =>
+  JSON.stringify(
+    Object.entries(look)
+      .filter(([key]) => !KEPT.some((kept) => kept === key))
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+
+/** Whether the look is the starter's, whatever the player's walk or pronouns:
+ * any closet change to the style makes it no longer match. */
+export const wearsStarter = (look: Look, starter: Look): boolean =>
+  styleOf(look) === styleOf(starter);
 
 // Free base pieces every row starts from.
 const BASE = {
