@@ -387,3 +387,18 @@ export function refinish(
     return worn ? wearPiece(acc, slot, { ...worn, ...change }) : acc;
   }, j);
 }
+
+/**
+ * The first worn piece among `slots` that takes a stone, or null when none
+ * does: the stone controls show only for it, and read their value from it.
+ */
+export function stoneWorn(
+  j: Jewelry,
+  slots: readonly JewelrySlot[],
+): Worn | null {
+  for (const slot of slots) {
+    const worn = j[slot];
+    if (worn && JEWELRY.find((p) => p.id === worn.piece)?.stone) return worn;
+  }
+  return null;
+}

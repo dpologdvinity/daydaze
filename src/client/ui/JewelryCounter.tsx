@@ -7,7 +7,6 @@
 import { useState, type JSX } from "react";
 import {
   encodeJewelry,
-  JEWELRY,
   JEWELRY_GROUPS,
   JEWELRY_SIDES,
   jewelryOf,
@@ -16,6 +15,7 @@ import {
   refinish,
   slotsFor,
   STONES,
+  stoneWorn,
   wearIn,
   type JewelryKind,
   type JewelrySide,
@@ -72,7 +72,7 @@ export function JewelryCounter({
   // stay up while any selected side wears one
   const worn =
     slots.map((slot) => jewelry[slot]).find((w) => w !== null) ?? null;
-  const wornPiece = JEWELRY.find((p) => p.id === worn?.piece);
+  const stoned = stoneWorn(jewelry, slots);
   const wear = (next: Finish | null) =>
     setLook({
       ...look,
@@ -155,13 +155,13 @@ export function JewelryCounter({
               </li>
             ))}
           </ul>
-          {wornPiece?.stone && (
+          {stoned && (
             <ul className="parlor-pieces" aria-label="Stone">
               {STONES.map((s) => (
                 <li key={s.id}>
                   <button
                     type="button"
-                    aria-pressed={worn.stone === s.id}
+                    aria-pressed={stoned.stone === s.id}
                     onClick={() => {
                       if (!pay("stone", s.id)) return;
                       finish({ stone: s.id });

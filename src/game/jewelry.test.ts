@@ -12,6 +12,7 @@ import {
   decodeJewelry,
   encodeJewelry,
   jewelryOf,
+  stoneWorn,
   piecesFor,
   refinish,
   seededJewelry,
@@ -196,4 +197,17 @@ test("a finish change keeps each side's own piece and skips empty slots", () => 
   });
   assert.deepEqual(one, NO_JEWELRY);
   assert.deepEqual(refinish(j, ["lobeL"], { metal: "plastic" }), j);
+});
+
+test("the stone controls show for any selected piece that takes a stone", () => {
+  const hoop = { piece: "hoop-small", metal: "gold", stone: "none" };
+  const stud = { piece: "stud", metal: "gold", stone: "ruby" };
+  let j = wearPiece(NO_JEWELRY, "lobeL", hoop);
+  const both = slotsFor("lobe", "both");
+  assert.equal(stoneWorn(j, both), null);
+  j = wearPiece(j, "lobeR", stud);
+  // a stoneless hoop on the left must not hide the stud's stone on the right
+  assert.deepEqual(stoneWorn(j, both), stud);
+  assert.equal(stoneWorn(j, slotsFor("lobe", "left")), null);
+  assert.deepEqual(stoneWorn(j, slotsFor("lobe", "right")), stud);
 });
