@@ -127,6 +127,18 @@ def blend_loose(fractions, pinned, ends, passes):
     return fractions
 
 
+def limit_drift(weights, base, room):
+    """`weights` (one row per vertex) pulled back toward `base` until the rows'
+    changes, summed over the columns, are within `room` (per vertex): a shift
+    from one thigh to the other moves both columns, so a limit on each alone
+    would let the cloth move twice as far. Every column's change shrinks by
+    the same factor, so the shift keeps its direction."""
+    delta = weights - base
+    over = np.abs(delta).sum(axis=1)
+    scale = np.where(over > room, room / np.maximum(over, 1e-12), 1.0)
+    return base + delta * scale[:, None]
+
+
 def ease_skirt(ob, skin, hip):
     """Applies swing_legs to a finished skirt (the hem's shape is final, so
     its distance from `skin`, a BVH of the body, tells what is loose). Cloth
@@ -172,7 +184,7 @@ def ease_skirt(ob, skin, hip):
     # cloth near the skin may drift from the skin's weights only so far that a
     # thigh turned SKIRT_REACH metres about the hip still stays under it
     room = np.array([1.0 if d is None else max(d - SKIRT_CLEAR, 0) / SKIRT_REACH for d in near])
-    legs = base[:, :2] + np.clip(mixed[:, :2] - base[:, :2], -room[:, None], room[:, None])
+    legs = limit_drift(mixed[:, :2], base[:, :2], room)
     mixed = np.column_stack([legs, np.maximum(total - legs.sum(axis=1), 0)])
     for v in ob.data.vertices:
         l, r, h = mixed[v.index]
