@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { PRIZE_GAMES, PRIZE_TABLES } from "../prizes.ts";
 import { challengesFor, dayOf } from "../challenges.ts";
 import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
+import { cityEventAt } from "../city/cityEvents.ts";
+import { heistStart } from "../city/heist.ts";
 import { CLEAN_BONUS, PASSING_ORDERS, WAGE_PER_ORDER } from "../shifts.ts";
 import { freshProgression, totalXp } from "./progression.ts";
 import {
@@ -13,6 +15,7 @@ import {
   finishPrize,
   finishShift,
   scorePrize,
+  rewardCityEvent,
   rewardSteal,
   rewardVisit,
   rewardLegacy,
@@ -226,4 +229,17 @@ test("a shift with fewer than PASSING_ORDERS does not trigger a promotion or bon
   assert.equal(r.coins, (PASSING_ORDERS - 1) * WAGE_PER_ORDER + 2);
   assert.equal(r.save.coins, start.coins + r.coins);
   assert.equal(r.save.shifts.worked.barista, RANK_SHIFTS[1] - 1);
+});
+
+test("joining a city event pays Street XP once per occurrence, across reloads", () => {
+  const live = cityEventAt("heist", heistStart(1000) + 5);
+  assert.ok(live);
+  const joined = rewardCityEvent(createDefaultSave("Mango"), live);
+  assert.equal(joined.progression.xp.street, 60);
+  assert.equal(rewardCityEvent(joined, live), joined);
+  const reloaded = loadSave(serializeSave(joined), "Guest");
+  assert.equal(rewardCityEvent(reloaded, live), reloaded);
+  const next = cityEventAt("heist", heistStart(1001) + 5);
+  assert.ok(next);
+  assert.equal(rewardCityEvent(reloaded, next).progression.xp.street, 120);
 });
