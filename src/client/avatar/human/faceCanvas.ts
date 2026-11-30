@@ -863,6 +863,19 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     }
     ctx.restore();
   }
+  // the lash line on every face: dense lash roots darken the upper lid's
+  // edge, which the lash card, foreshortened from the front, can't show
+  ctx.save();
+  ctx.filter = "blur(1.5px)";
+  ctx.strokeStyle = "rgba(22,10,12,0.55)";
+  ctx.lineWidth = 0.0035 * SIZE;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const lid of [marks.lLidUpper, marks.rLidUpper]) {
+    path(ctx, lid);
+    ctx.stroke();
+  }
+  ctx.restore();
   paintLiner(ctx, marks.lLidUpper, makeup.liner);
   paintLiner(ctx, marks.rLidUpper, makeup.liner);
 
