@@ -4,7 +4,8 @@
 // about a second (each in her own time) and dodges aside or freezes; and
 // bystanders stop and turn to look. Pure and per walker: pedestrians.ts
 // keeps her path, this keeps what happened to her on top of it.
-// shortcut: local-only, like the traffic: peers see their own street (#9).
+// Online, a hit is sent to the room as a street note and replayed on peers
+// from the shared clock (streetNote.ts, streetSync.ts).
 
 import {
   hitDirection,

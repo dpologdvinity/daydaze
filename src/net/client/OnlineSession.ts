@@ -63,6 +63,8 @@ export type SessionEvents = {
   chat: { id: string; name: string | null; text: string };
   emote: { id: string; emote: string };
   game: { from: string; data: string };
+  /** Another player's hit on the street (a street note, validated by the game layer). */
+  street: { id: string; data: string };
   /** In an apartment: its owner's layout (validated by the game layer). */
   home: HomeShape;
   occupancy: number;
@@ -107,6 +109,7 @@ export class OnlineSession {
     chat: new Set(),
     emote: new Set(),
     game: new Set(),
+    street: new Set(),
     home: new Set(),
     occupancy: new Set(),
     closeCode: new Set(),
@@ -379,6 +382,11 @@ export class OnlineSession {
     return this.send({ type: "game", to, data });
   }
 
+  /** Tells everyone who sees you of a hit on the street (a street note). */
+  sendStreet(data: string): boolean {
+    return this.send({ type: "street", data });
+  }
+
   /** Reports a player in this room copy to the moderators. False when
    * there's no room or the server refused it. */
   async report(targetId: string, reason: string): Promise<boolean> {
@@ -565,6 +573,9 @@ export class OnlineSession {
         return false;
       case "game":
         this.emit("game", { from: message.from, data: message.data });
+        return false;
+      case "street":
+        this.emit("street", { id: message.id, data: message.data });
         return false;
       case "occupancy":
         this.emit("occupancy", message.count);

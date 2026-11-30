@@ -599,6 +599,48 @@ test("a game move goes only to its player, never through a block", () => {
   assert.equal(ofType(a.received, "game").length, 0);
 });
 
+const NOTE = '{"k":"walker","i":3,"t":1000.5,"speed":9,"dir":0.4}';
+const street = (data: string) => encodeClientMessage({ type: "street", data });
+
+test("a street note goes to everyone who sees its sender, never back, never through a block", () => {
+  const { room, join } = setup();
+  const a = join("a");
+  const b = join("b");
+  const c = join("c");
+  room.block("c", "a");
+  room.handle("a", street(NOTE));
+  assert.deepEqual(ofType(b.received, "street"), [
+    { type: "street", roomId: "plaza", id: "a", data: NOTE },
+  ]);
+  assert.equal(ofType(a.received, "street").length, 0);
+  assert.equal(ofType(c.received, "street").length, 0);
+});
+
+test("a street note that is not one is never relayed, and the limit holds", () => {
+  const { room, clock, join } = setup();
+  join("a");
+  const b = join("b");
+  room.handle("a", street('{"k":"walker","i":-1,"t":1,"speed":9,"dir":0}'));
+  room.handle("a", street("hello"));
+  assert.equal(ofType(b.received, "street").length, 0);
+  // noise in an otherwise good note is stripped before it reaches anyone
+  room.handle("a", street(`${NOTE.slice(0, -1)},"x":"<b>"}`));
+  assert.equal(ofType(b.received, "street")[0].data, NOTE);
+  for (let i = 0; i < 40; i++) room.handle("a", street(NOTE));
+  const sent = ofType(b.received, "street").length;
+  assert.ok(sent < 15, `${sent} relayed in one instant`);
+  clock.t += 5000;
+  room.handle("a", street(NOTE));
+  assert.equal(ofType(b.received, "street").length, sent + 1);
+});
+
+test("street notes that are not notes count as invalid frames, until the socket is closed", () => {
+  const { room, join } = setup();
+  const a = join("a");
+  for (let i = 0; i < 10; i++) room.handle("a", street("{}"));
+  assert.deepEqual(a.closed, ["invalid-messages"]);
+});
+
 test("a well-buzzed player's chat goes out slurred; a sober one's untouched", () => {
   const { room, join } = setup();
   const a = join("a");

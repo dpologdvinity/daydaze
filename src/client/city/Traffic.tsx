@@ -8,6 +8,7 @@ import { advance, TICK_HZ } from "../../game/driving/fixedStep.ts";
 import {
   carPose,
   createTraffic,
+  haltCar,
   TRAFFIC_COUNT,
   TRAFFIC_SEED,
   signalAt,
@@ -23,6 +24,7 @@ import {
   createReference,
   reconcileTraffic,
 } from "../../game/city/trafficSync.ts";
+import { parseStreet, streetFresh } from "../../game/city/streetNote.ts";
 import { updateAmbientTraffic } from "../../game/city/trafficMood.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";
 import { foodMotion } from "./foodVendors.ts";
@@ -55,6 +57,10 @@ import { useCrashVisuals } from "./crashVisuals.ts";
 import { streetHits } from "./streetHits.ts";
 import { onlineSession } from "../net/session.ts";
 import { isOffFootAction } from "../../game/peerAction.ts";
+
+/** A car stops for another player's hit only if it is this close (meters) to
+ * her: the cars are the same fleet, but not to the meter. */
+const HALT_RANGE = 12;
 
 /** Remote players the cars brake for: a room seats 60 (server/src/roomCore.ts). */
 const REMOTE_SEATS = 60;
@@ -382,6 +388,24 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
       Object.assign(window, { daydazeStepOut: undefined });
     };
   }, [probing, traffic, player, camera]);
+
+  // online, a car that hit another player on foot stops here too: the hit is
+  // theirs to call, the halt is only played (src/game/city/streetSync.ts)
+  useEffect(() => {
+    const session = onlineSession();
+    if (!session) return;
+    return session.on("street", ({ id, data }) => {
+      const note = parseStreet(data);
+      const at = session.remotePlayers.get(id)?.next;
+      const now = wallSeconds();
+      if (!note || note.k !== "car" || !at || !streetFresh(note, now)) return;
+      const car = traffic.cars.find((c) => c.id === note.i && !c.trip);
+      if (!car) return;
+      carPose(car, pose);
+      if (Math.hypot(pose.x - at.x, pose.z - at.z) <= HALT_RANGE)
+        haltCar(car, note.speed, now - note.t);
+    });
+  }, [traffic]);
 
   useEffect(
     () => () => {
