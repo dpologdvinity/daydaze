@@ -2,7 +2,8 @@
 
 Each entry is `id: (source, kind, label[, flags])`. A source is a path under
 the repo-root mixamo/ folder without ".fbx" (Mixamo, baked into our files
-under Adobe's terms), or "ual1:<action>" / "ual2:<action>" for an action in
+under Adobe's terms), "meshy:<name>" for a Meshy motion, or
+"ual1:<action>" / "ual2:<action>" for an action in
 Quaternius' Universal Animation Library 1 / 2 (CC0). Ids are stable: gaits.ts,
 the pickers, NPCs and saved holds name them.
 
@@ -173,6 +174,7 @@ CORE_NEW = {
 
 # -------------------------------------------------------------------- social
 SOCIAL = {
+    "nose-wipe": ("meshy:sniff-nose-wipe", "emote", "Nose wipe"),
     # talking (looped; NPCs in conversation, the player's emotes)
     "talk-two-hands": ("talking/Talking_Asking-A-Question-With-Two-Hands", "emote", "Explaining", "menu"),
     "talk-ask": ("talking/Talking_Asking-A-Question", "emote", "Asking"),
