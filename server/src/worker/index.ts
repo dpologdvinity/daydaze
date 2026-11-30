@@ -25,6 +25,7 @@ import {
   applyTitle,
   applyCityEvent,
   applyEventNight,
+  applyShift,
   applyVisit,
   DAILY_XP_CAP,
   progressionOf,
@@ -54,6 +55,7 @@ import {
   parseTarget,
   parseTitleChoice,
   parseCityEvent,
+  parseShift,
   parseVisit,
   type Identity,
   type RoomCopy,
@@ -470,6 +472,7 @@ async function handle(
     case "progress-visit":
     case "progress-city-event":
     case "progress-event-night":
+    case "progress-shift":
     case "progress-title": {
       // guests keep progress on the device; only accounts have a server row
       if (session.isGuest) return error(403, "guest-progress-is-local");
@@ -486,8 +489,9 @@ async function handle(
         route.kind === "progress-city-event" && parseCityEvent(body);
       const eventNight =
         route.kind === "progress-event-night" && parseVisit(body);
+      const shift = route.kind === "progress-shift" && parseShift(body);
       const title = route.kind === "progress-title" && parseTitleChoice(body);
-      if (!score && !visit && !cityEvent && !eventNight && !title)
+      if (!score && !visit && !cityEvent && !eventNight && !shift && !title)
         return error(400, "invalid-progress");
       const limited = await rateLimited(
         env,
@@ -550,6 +554,16 @@ async function handle(
               effects: { xp: { ladder: r.ladder, amount: r.xp } },
               result: { ladder: r.ladder, gained: r.xp },
             };
+          }
+          if (shift) {
+            const r = applyShift(state, shift.job, shift.result, now);
+            return (
+              r && {
+                state: r.state,
+                effects: { xp: { ladder: r.ladder, amount: r.xp } },
+                result: { ladder: r.ladder, gained: r.xp },
+              }
+            );
           }
           const next = title ? applyTitle(state, title.title) : null;
           return next && { state: next, effects: {}, result: {} };

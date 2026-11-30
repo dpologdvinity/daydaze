@@ -45,6 +45,7 @@ import {
   reportCityEvent,
   reportEventNights,
   reportScore,
+  reportShift,
   reportTitle,
 } from "./net/progress.ts";
 import { adoptServerProgress } from "../net/client/progressSync.ts";
@@ -684,6 +685,9 @@ export function App() {
     // its latest state, so a prize paid in the same tick is not overwritten
     const r = finishShift(latest.current, job, result, now);
     setSave((s) => finishShift(s, job, result, now).save);
+    // an account's shift is judged and its XP paid by the server (a result
+    // no station can produce changes nothing and isn't sent)
+    if (r.save !== latest.current) void reportShift(job, result, adoptProgress);
     shiftDesk.set({
       pending: null,
       slip: {
@@ -698,7 +702,7 @@ export function App() {
         bonus: r.promotion?.bonus ?? 0,
       },
     });
-  }, [shiftPending]);
+  }, [shiftPending, adoptProgress]);
   // recurring NPCs read their memories of the player from the desk (a layout
   // effect, so it is filled before any NPC's greeting effect runs); each
   // meeting they report is folded into the save (once per day per NPC)

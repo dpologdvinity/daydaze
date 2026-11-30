@@ -59,6 +59,12 @@ export type EmoteMessage = { type: "emote"; emote: string };
 /** A move in a game between two players, passed on to `to` only. */
 export type GameMessage = { type: "game"; to: string; data: string };
 export const MAX_GAME_DATA = 200;
+/**
+ * A hit on the city's street (a walker knocked down, a car stopped), for
+ * everyone who sees the sender. `data` is a street note
+ * (src/game/city/streetNote.ts), which the game layer validates.
+ */
+export type StreetMessage = { type: "street"; data: string };
 export type ClientMessage =
   | JoinRoomMessage
   | LeaveRoomMessage
@@ -66,6 +72,7 @@ export type ClientMessage =
   | ChatMessage
   | EmoteMessage
   | GameMessage
+  | StreetMessage
   | HomeMessage;
 export type RoomSnapshotMessage = {
   type: "snapshot";
@@ -93,6 +100,7 @@ export type GameRelay = {
   from: string;
   data: string;
 };
+export type StreetBroadcast = StreetMessage & { roomId: string; id: string };
 export type RoomOccupancyMessage = {
   type: "occupancy";
   roomId: string;
@@ -115,6 +123,7 @@ export type ServerMessage =
   | ChatBroadcast
   | EmoteBroadcast
   | GameRelay
+  | StreetBroadcast
   | RoomOccupancyMessage
   | ProfileMessage;
 
@@ -272,6 +281,10 @@ export function decodeClientMessage(raw: unknown): ClientMessage | null {
           ? { type: "game", to, data }
           : null;
       }
+      case "street":
+        return text(value.data, MAX_GAME_DATA)
+          ? { type: "street", data: value.data }
+          : null;
       case "home": {
         const home = homeShape(value.home);
         return home ? { type: "home", home } : null;
@@ -338,6 +351,12 @@ export function decodeServerMessage(raw: unknown): ServerMessage | null {
         const { from, data } = value;
         return isNetworkId(from) && text(data, MAX_GAME_DATA)
           ? { type: "game", roomId, from, data }
+          : null;
+      }
+      case "street": {
+        const { id, data } = value;
+        return isNetworkId(id) && text(data, MAX_GAME_DATA)
+          ? { type: "street", roomId, id, data }
           : null;
       }
       case "home": {
