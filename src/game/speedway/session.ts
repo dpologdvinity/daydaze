@@ -6,7 +6,14 @@
 import type { CarMods } from "../city/drive.ts";
 import { TICK_HZ, type StepClock } from "../driving/fixedStep.ts";
 import type { CarInput, CarSpec, CarState } from "../driving/car.ts";
-import { stepCityCar } from "../city/drive.ts";
+import { collisionMoveFits, stepCityCar } from "../city/drive.ts";
+import { BODY_MASS, bodyOfCar } from "../driving/bodies.ts";
+import { impactDamage, type CrashBody } from "../driving/crash.ts";
+import {
+  crashWithTraffic,
+  type CrashReport,
+  type Traffic,
+} from "../city/traffic.ts";
 import { TANK_RANGE } from "../city/gasStations.ts";
 import type { Vec2 } from "../walk.ts";
 import { stepBumpers, type Bumper } from "./bumper.ts";
@@ -38,7 +45,7 @@ export type BumperSession = {
 };
 
 /** Your own car out on the city streets. `traffic` is refreshed by the
- * client each frame with the other cars' centers. */
+ * client each frame with route-vehicle and event-car obstacle points. */
 export type CitySession = {
   kind: "city";
   spec: CarSpec;
@@ -48,6 +55,30 @@ export type CitySession = {
   car: CarState;
   prev: CarState;
   traffic: [number, number][];
+  fleet: Traffic | null;
+  /** Set when the city traffic frame has already advanced this session. */
+  trafficAlpha: number | null;
+  damage: number;
+  roadSpec: CarSpec;
+  pedals: CarInput;
+  contact: CrashBody;
+  report: CrashReport;
+  slideX: number;
+  slideZ: number;
+  crashHeat: number;
+  incident: {
+    x: number;
+    z: number;
+    safeTicks: number;
+    witnesses: number;
+  } | null;
+  incidentBuffer: {
+    x: number;
+    z: number;
+    safeTicks: number;
+    witnesses: number;
+  };
+  positions: [[number, number], [number, number]];
   /** The tank, 0..1; an empty tank won't take the gas pedal. */
   fuel: number;
   ticks: number;
@@ -68,6 +99,7 @@ export function startCity(
   yaw: number,
   fuel = 1,
   mods: CarMods = {},
+  damage = 0,
 ): CitySession {
   const car: CarState = { position: at, yaw, speed: 0 };
   return {
@@ -78,6 +110,31 @@ export function startCity(
     car,
     prev: car,
     traffic: [],
+    fleet: null,
+    trafficAlpha: null,
+    damage,
+    roadSpec: { ...spec },
+    pedals: { throttle: 0, brake: 0, steer: 0 },
+    contact: {
+      x: at[0],
+      z: at[1],
+      vx: 0,
+      vz: 0,
+      yaw,
+      mass: BODY_MASS[bodyOfCar(spec.id) ?? "sedan"],
+      halfWidth: spec.width / 2,
+      halfLength: spec.length / 2,
+    },
+    report: { energy: 0, faultEnergy: 0, witnesses: 0 },
+    slideX: 0,
+    slideZ: 0,
+    crashHeat: 0,
+    incident: null,
+    incidentBuffer: { x: 0, z: 0, safeTicks: 0, witnesses: 0 },
+    positions: [
+      [0, 0],
+      [0, 0],
+    ],
     fuel,
     ticks: 0,
     clock: { accumulator: 0 },
@@ -90,8 +147,9 @@ export function startRace(
   spec: CarSpec,
   bots: number,
   skill: BotSkill,
+  botSpec: CarSpec = spec,
 ): RaceSession {
-  const race = createRace(track, RACE_LAPS, spec, bots, skill, 0);
+  const race = createRace(track, RACE_LAPS, spec, bots, skill, 0, botSpec);
   return {
     kind: "race",
     track,
@@ -129,6 +187,76 @@ export function startBumpers(): BumperSession {
   };
 }
 
+function stepCityCollision(s: CitySession, input: CarInput): void {
+  const heavy = s.damage >= 0.65 ? s.damage : 0;
+  s.roadSpec.topSpeed = s.spec.topSpeed * (1 - 0.42 * heavy);
+  s.pedals.throttle = s.fuel > 0 ? input.throttle : 0;
+  s.pedals.brake = input.brake;
+  s.pedals.steer = input.steer + 0.14 * heavy;
+  s.car = stepCityCar(s.roadSpec, s.car, s.pedals, s.traffic);
+  const car = s.car;
+  const fleet = s.fleet;
+  if (fleet) {
+    const body = s.contact;
+    const fx = Math.sin(car.yaw);
+    const fz = Math.cos(car.yaw);
+    const position =
+      s.prev.position === s.positions[0] ? s.positions[1] : s.positions[0];
+    position[0] = car.position[0] + s.slideX / TICK_HZ;
+    position[1] = car.position[1] + s.slideZ / TICK_HZ;
+    if (
+      (s.slideX !== 0 || s.slideZ !== 0) &&
+      !collisionMoveFits(position, body.halfWidth)
+    ) {
+      position[0] = car.position[0];
+      position[1] = car.position[1];
+      s.slideX = s.slideZ = 0;
+    }
+    body.x = position[0];
+    body.z = position[1];
+    body.yaw = car.yaw;
+    body.vx = car.speed * fx + s.slideX;
+    body.vz = car.speed * fz + s.slideZ;
+    crashWithTraffic(fleet, body, s.report);
+    position[0] = body.x;
+    position[1] = body.z;
+    if (collisionMoveFits(position, body.halfWidth)) car.position = position;
+    car.speed = body.vx * fx + body.vz * fz;
+    s.slideX = (body.vx - car.speed * fx) * 0.94;
+    s.slideZ = (body.vz - car.speed * fz) * 0.94;
+    const { energy, faultEnergy, witnesses } = s.report;
+    s.damage = impactDamage(s.damage, energy);
+    if (faultEnergy >= 4500) {
+      const incident = s.incidentBuffer;
+      incident.x = body.x;
+      incident.z = body.z;
+      incident.safeTicks = 0;
+      incident.witnesses = Math.min(4, witnesses);
+      s.incident = incident;
+      s.crashHeat += 12 + 3 * incident.witnesses;
+    }
+  }
+  stepCrashScene(s, car.position[0], car.position[1], Math.abs(car.speed) < 1);
+}
+
+/** The driver can stay or leave on foot as well as behind the wheel. */
+export function stepCrashScene(
+  s: CitySession,
+  x: number,
+  z: number,
+  stopped: boolean,
+): void {
+  const incident = s.incident;
+  if (!incident) return;
+  if (Math.hypot(x - incident.x, z - incident.z) > 24) {
+    s.crashHeat += 35 + 3 * incident.witnesses;
+    s.incident = null;
+  } else {
+    incident.safeTicks = stopped ? incident.safeTicks + 1 : 0;
+    if (incident.safeTicks >= 5 * TICK_HZ) s.incident = null;
+  }
+}
+
 /** Advances one fixed tick. `input` is the player's controls for this tick. */
 export function stepSession(session: Session, input: CarInput): void {
   session.ticks++;
@@ -137,13 +265,7 @@ export function stepSession(session: Session, input: CarInput): void {
     session.race = stepRace(session.race, input, session.ticks * TICK_MS);
   } else if (session.kind === "city") {
     session.prev = session.car;
-    const pedals = session.fuel > 0 ? input : { ...input, throttle: 0 };
-    session.car = stepCityCar(
-      session.spec,
-      session.car,
-      pedals,
-      session.traffic,
-    );
+    stepCityCollision(session, input);
     const [ax, az] = session.prev.position;
     const [bx, bz] = session.car.position;
     session.fuel = Math.max(

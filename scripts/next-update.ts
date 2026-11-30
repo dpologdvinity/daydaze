@@ -103,14 +103,15 @@ export function nextUpdate(
     })
     .filter((p) => p.mergeStateStatus !== "DIRTY");
 
-  // an up-to-date PR still running checks, or clean and about to merge, goes
-  // first; an up-to-date one stuck with nothing running doesn't hold the line.
-  // An UNKNOWN PR does not hold the line because its merge state is unknown.
+  // A PR still running checks (even if BEHIND, so an in-flight browser run
+  // can finish and be reused by main-merged-only.sh), or clean and about to
+  // merge, goes first; an up-to-date one stuck with nothing running doesn't
+  // hold the line. An UNKNOWN PR does not hold the line because its merge
+  // state is unknown.
   const inFlight = resolved.some(
     (p) =>
       p.mergeStateStatus === "CLEAN" ||
-      (p.mergeStateStatus !== "BEHIND" &&
-        p.mergeStateStatus !== "UNKNOWN" &&
+      (p.mergeStateStatus !== "UNKNOWN" &&
         p.statusCheckRollup.some((c) => !outcome(c).done)),
   );
   if (inFlight) return null;
