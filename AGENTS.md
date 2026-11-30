@@ -270,7 +270,8 @@ request. Use the `gh` CLI.
   the blocking issue: `gh api -X POST repos/dpologdvinity/daydaze/issues/<n>/dependencies/blocked_by -F issue_id=<its id from gh api .../issues/<m> --jq .id>`;
   remove the label once it lands), `needs owner` (a
   decision or a visual sign-off) and `flaky test`. `gh label list` describes
-  each; `issue-labels.yml` comments on any issue missing a required one. Assign
+  each; `issue-labels.yml` comments on an issue missing a required one (issues
+  opened by the owner or a collaborator; outsiders can't label). Assign
   it to the owner (`--assignee dpologdvinity`). Never put secrets in an issue.
 - **Pick work you can finish**: skip `tracking`, `blocked` and `needs owner`
   issues, and prefer more `priority` stars.
