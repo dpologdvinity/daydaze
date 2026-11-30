@@ -315,3 +315,19 @@ export function wearIn(
 ): Jewelry {
   return slots.reduce((acc, slot) => wearPiece(acc, slot, worn), j);
 }
+
+/**
+ * The jewelry with a new metal or stone on every worn piece among `slots`,
+ * each keeping its own piece (so a pair can wear two different earrings in
+ * one metal); empty slots stay empty and an unknown finish changes nothing.
+ */
+export function refinish(
+  j: Jewelry,
+  slots: readonly JewelrySlot[],
+  change: { metal?: string; stone?: string },
+): Jewelry {
+  return slots.reduce((acc, slot) => {
+    const worn = acc[slot];
+    return worn ? wearPiece(acc, slot, { ...worn, ...change }) : acc;
+  }, j);
+}

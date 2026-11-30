@@ -13,6 +13,7 @@ import {
   encodeJewelry,
   jewelryOf,
   piecesFor,
+  refinish,
   slotsFor,
   wearIn,
   wearPiece,
@@ -144,4 +145,33 @@ test("a pick goes to both of a pair, or one side, or the one neck slot", () => {
   assert.equal(pair.lobeL?.piece, "hoop-small");
   assert.equal(pair.lobeR?.piece, "hoop-small");
   assert.equal(wearIn(pair, slotsFor("lobe", "right"), null).lobeR, null);
+});
+
+test("a finish change keeps each side's own piece and skips empty slots", () => {
+  let j = wearPiece(NO_JEWELRY, "lobeL", {
+    piece: "pearl-drop",
+    metal: "silver",
+    stone: "none",
+  });
+  j = wearPiece(j, "lobeR", {
+    piece: "hoop-large",
+    metal: "silver",
+    stone: "none",
+  });
+  const gold = refinish(j, slotsFor("lobe", "both"), { metal: "gold" });
+  assert.deepEqual(gold.lobeL, {
+    piece: "pearl-drop",
+    metal: "gold",
+    stone: "none",
+  });
+  assert.deepEqual(gold.lobeR, {
+    piece: "hoop-large",
+    metal: "gold",
+    stone: "none",
+  });
+  const one = refinish(NO_JEWELRY, slotsFor("wrist", "both"), {
+    stone: "ruby",
+  });
+  assert.deepEqual(one, NO_JEWELRY);
+  assert.deepEqual(refinish(j, ["lobeL"], { metal: "plastic" }), j);
 });
