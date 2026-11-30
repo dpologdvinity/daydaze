@@ -121,14 +121,32 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 - **Keep your branch current.** Right before every push, including the one
   that opens the PR, run `git fetch origin main && git merge origin/main`
   (merge, no rebase), so the checks run against the latest `main`. Push early
-  and open the PR as a draft once the first slice works, so CI starts.
-- **You own your PR until it merges.** When your issue is done, open a PR.
+  and open the PR as a draft once the first slice works, so CI starts. Batch
+  related fixes into a coherent push when practical; do not defer needed
+  feedback or combine unrelated work just to reduce CI runs.
+- Before the first implementation push, review the changed paths for risks
+  relevant to the task: for persisted state, entry, completion, interruption,
+  reload, failed writes and concurrent changes; for rendered scenes, asset
+  loading, mounting and cleanup. Use test-first rules and test the behaviors
+  that matter, not just the implementation.
+- **You own your PR until it merges.** Carry authorized issue work through the
+  PR, checks, review, merge and cleanup; report a real blocker if one stops you.
   - If a check fails, fix it.
   - If CodeRabbit comments, consider each suggestion: fix it, or reply why not.
   - If the PR produced screenshots (the `pr-screenshots.yml` comment, or runs
     you dispatched), look at every one and judge whether it looks good enough.
     Fix what doesn't before you mark the PR ready (auto-merge then merges it)
-    or merge it yourself.
+    or merge it yourself. Inspect screenshots for the current head, including
+    any new run after a branch update. Keep the PR draft while a screenshot
+    run is pending or not yet reviewed: the ready-for-review workflow enables
+    auto-merge and screenshots are not necessarily a required check. Before
+    updating a ready PR when that update can produce screenshots, or manually
+    dispatching screenshots for it, convert it to draft and verify auto-merge
+    is disabled first. Inspect the resulting shots before marking it ready again.
+    Automated updates can race auto-merge before an agent can return a PR to
+    draft; these instructions do not enforce the gate (see issue #528). If a
+    new screenshot run starts on a ready PR, immediately return it to draft
+    and verify auto-merge is disabled.
   - Bypass-merge (`gh pr merge <n> --admin --merge`) only when all of these
     hold; otherwise leave it to auto-merge:
     - every check is green;
@@ -187,11 +205,13 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   The one exception is the bypass-merge above: a PR that meets all of its
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
-  draft (when it opens or is marked ready). To do it by hand:
+  draft (when it opens or is marked ready). Do not mark a PR ready while any
+  screenshots for its current head are pending or not yet reviewed. To do it by hand:
   `gh pr merge <n> --auto --merge`, or
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,
   opens the PR, turns auto-merge on, waits for the merge and removes the
-  worktree and branch. The `auto-update` workflow brings the oldest
+  worktree and branch. Do not use `land.sh` for a PR that produces screenshots:
+  it does not wait for screenshot review (issue #528). The `auto-update` workflow brings the oldest
   auto-merge PR up to date whenever `main` moves, one at a time; a PR with a
   failing check or a conflict is skipped until it's fixed. A commit that only
   merges `main` into a PR whose browser suites already passed re-runs just the
