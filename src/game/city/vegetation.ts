@@ -1,11 +1,11 @@
 // Street vegetation: the greenery that softens the avenues. Door pots and
 // flanking hedges at each shop front, planter strips, hedge runs, flower beds
-// and wall creeper along the building bases, and grass, flowers and bushes
+// and wall creeper along the building bases, and grass, ferns and flowers
 // pushing up along the curbs and through the sidewalk's cracks. Pure and
 // deterministic, like the rest of the dressing. The sturdy pieces (planters,
 // hedges, flower boxes) are furniture models, drawn by CityFurniture.tsx with
 // the tier ranges in furniture.ts; the rest are the undergrowth kinds the
-// park already uses (park.ts: grass, ferns, bushes, flowers), drawn by
+// park already uses (park.ts: grass, ferns, flowers), drawn by
 // CityPark.tsx within their own ranges and caps, so nothing here adds a draw
 // call. Each look is a data row in DOOR_FAMILIES, BASE_FAMILIES or
 // CURB_FAMILIES, so a new look is a row, not code.
@@ -36,7 +36,6 @@ export const SOLID_KINDS: ReadonlySet<PlantKind> = new Set<PlantKind>([
   "planter",
   "hedge",
   "flower-box",
-  "bush",
 ]);
 
 /**
@@ -65,10 +64,14 @@ const flank = (
   { kind, along: reach, gap, scale },
 ];
 
-/** Beside a shop door: pots, bushes, boxes or hedges, one on each side. */
+/** Beside a shop door: pots, boxes, hedges or ferns, one on each side. */
 export const DOOR_FAMILIES: readonly Family[] = [
   { name: "door-planters", weight: 4, pieces: flank("planter", 1.8, 0.6) },
-  { name: "door-bushes", weight: 3, pieces: flank("bush", 1.7, 0.6, 0.9) },
+  {
+    name: "door-small-hedges",
+    weight: 3,
+    pieces: [...flank("hedge", 1.9, 0.6, 0.7), ...flank("fern", 2.8, 0.4, 1.1)],
+  },
   {
     name: "door-flower-boxes",
     weight: 3,
@@ -140,15 +143,15 @@ export const BASE_FAMILIES: readonly Family[] = [
     ],
   },
   {
-    // ivy stands in as dense bush and fern clumps hard against the wall
+    // ivy stands in as dense fern and leaf clumps hard against the wall
     name: "wall-creeper",
     weight: 3,
     pieces: [
-      { kind: "bush", along: 0, gap: 0.3, scale: 0.7 },
-      { kind: "fern", along: 0.7, gap: 0.25, scale: 1.2 },
-      { kind: "bush", along: 1.4, gap: 0.3, scale: 0.9 },
-      { kind: "fern", along: 2.1, gap: 0.25, scale: 1.2 },
-      { kind: "bush", along: 2.8, gap: 0.3, scale: 0.65 },
+      { kind: "fern", along: 0, gap: 0.25, scale: 1.5 },
+      { kind: "flowers3", along: 0.6, gap: 0.3, scale: 0.8 },
+      { kind: "fern", along: 1.3, gap: 0.25, scale: 1.7 },
+      { kind: "wispy", along: 1.9, gap: 0.2, scale: 1.3 },
+      { kind: "fern", along: 2.5, gap: 0.25, scale: 1.4 },
     ],
   },
   {
@@ -172,16 +175,16 @@ export const BASE_FAMILIES: readonly Family[] = [
     ],
   },
   {
-    name: "bush-and-planter",
+    name: "hedge-and-planter",
     weight: 2,
     pieces: [
-      { kind: "bush", along: 0, gap: 0.5, scale: 0.9 },
-      { kind: "planter", along: 1.6, gap: 0.6 },
+      { kind: "hedge", along: 0, gap: 0.6 },
+      { kind: "planter", along: 2, gap: 0.6 },
     ],
   },
 ];
 
-/** Along the curb and the sidewalk's cracks: tufts and low color, a few bushes. */
+/** Along the curb and the sidewalk's cracks: tufts and low color, a few hedges. */
 export const CURB_FAMILIES: readonly Family[] = [
   {
     name: "curb-tufts",
@@ -211,15 +214,15 @@ export const CURB_FAMILIES: readonly Family[] = [
     ],
   },
   {
-    name: "curb-bush",
+    name: "curb-hedge",
     weight: 1,
-    pieces: [{ kind: "bush", along: 0, gap: 0.8, scale: 0.8 }],
+    pieces: [{ kind: "hedge", along: 0, gap: 0.8, scale: 0.8 }],
   },
   {
-    name: "curb-bush-and-ferns",
+    name: "curb-hedge-and-ferns",
     weight: 1,
     pieces: [
-      { kind: "bush", along: 0, gap: 0.8, scale: 0.7 },
+      { kind: "hedge", along: 0, gap: 0.8, scale: 0.7 },
       { kind: "fern", along: 0.9, gap: 0.5 },
       { kind: "fern", along: -0.8, gap: 0.5 },
     ],
@@ -254,7 +257,7 @@ export const CURB_FAMILIES: readonly Family[] = [
 
 /**
  * What the low tier keeps: planters, ferns and grass. The rest (hedges, flower
- * boxes, bushes, flowers) is high-tier detail, so the dearest low-tier views
+ * boxes, flowers) is high-tier detail, so the dearest low-tier views
  * (the park's gate) stay inside the triangle budget (budget.test.ts).
  */
 const LOW_TIER_KINDS: ReadonlySet<PlantKind> = new Set<PlantKind>([
@@ -349,11 +352,7 @@ const byWeight = (families: readonly Family[], roll: number): Family => {
 
 /** The piece's yaw: models face +z, so a solid piece turns to face the street. */
 const yawOf = (kind: PlantKind, out: number, x: number, z: number): number =>
-  SOLID_KINDS.has(kind) && kind !== "bush"
-    ? out < 0
-      ? Math.PI
-      : 0
-    : hash(x, z, 4) * Math.PI * 2;
+  SOLID_KINDS.has(kind) ? (out < 0 ? Math.PI : 0) : hash(x, z, 4) * Math.PI * 2;
 
 /**
  * Lays out one family at an anchor on a line: `at(along, gap)` maps a piece's
@@ -465,7 +464,7 @@ function basePlantings(): Planting[] {
   return out;
 }
 
-/** Tufts, flowers and a few bushes along the avenues' curbs. */
+/** Tufts, flowers and a few hedges along the avenues' curbs. */
 function curbPlantings(): Planting[] {
   const out: Planting[] = [];
   for (const s of SIDES) {
@@ -519,7 +518,7 @@ export const STREET_FURNITURE: readonly FurnitureSpot[] = PLANTINGS.flatMap(
       : [],
 );
 
-/** The grass, ferns, bushes and flowers, for CityPark's undergrowth. */
+/** The grass, ferns and flowers, for CityPark's undergrowth. */
 export const STREET_GROWTH: readonly Growth[] = PLANTINGS.flatMap((p) =>
   isFurniture(p.kind)
     ? []
