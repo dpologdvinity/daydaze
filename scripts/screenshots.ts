@@ -3667,6 +3667,10 @@ const SHOTS: {
   lineupShot("doll-suit-track-back", "cam=-2.2,0.6,2.2", "trackwalk"),
   // the face shot's doll up close
   lineupShot("doll-face", "", "face"),
+  // skin and eye shading on deep skin, the masculine face and the eyes up close
+  lineupShot("doll-face-deep", "skin=18", "face"),
+  lineupShot("doll-face-men", "men=1", "face"),
+  lineupShot("doll-eyes", "", "eyetile"),
   lineupShot("doll-lips", "", "lips"),
   lineupShot("doll-suit-women", "outfits=blouse,shorts,jeans", "body"),
   // mix and match (wardrobe.ts): separates across old outfits, outerwear

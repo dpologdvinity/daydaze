@@ -109,6 +109,7 @@ import {
   releaseIris,
   sharedLashes,
 } from "./faceCanvas.ts";
+import { addLashCoverage, addSkinScatter } from "./skinShading.ts";
 import { Jewelry, readAnchors } from "./Jewelry.tsx";
 import { Glasses } from "./Glasses.tsx";
 import { HearingAids } from "./HearingAids.tsx";
@@ -455,18 +456,24 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         "void main() {",
         "attribute vec2 aShin;\nvarying vec2 vShin;\nvoid main() {\nvShin = aShin;",
       );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "void main() {",
-        "varying vec2 vShin;\nuniform vec2 uHideShin;\nvoid main() {\nif (dot(vShin, uHideShin) > 0.25) discard;",
+      shader.fragmentShader = addSkinScatter(
+        shader.fragmentShader.replace(
+          "void main() {",
+          "varying vec2 vShin;\nuniform vec2 uHideShin;\nvoid main() {\nif (dot(vShin, uHideShin) > 0.25) discard;",
+        ),
       );
     };
-    skin.customProgramCacheKey = () => "doll-skin-shin";
+    skin.customProgramCacheKey = () => "doll-skin-shin-scatter";
     const lashes = new THREE.MeshStandardMaterial({
       color: "#0d0609",
       map: sharedLashes(),
       alphaTest: 0.4,
       side: THREE.DoubleSide,
     });
+    lashes.onBeforeCompile = (shader) => {
+      shader.fragmentShader = addLashCoverage(shader.fragmentShader);
+    };
+    lashes.customProgramCacheKey = () => "doll-lashes";
     const eye = new THREE.MeshStandardMaterial({
       // until the eye-color effect runs; the default stays cached
       map: acquireIris(DEFAULT_EYE),
@@ -508,12 +515,15 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         );
     };
     eye.customProgramCacheKey = () => "doll-eye";
+    // the clear cornea only adds its reflection: black (no diffuse) and
+    // additive, so catchlights land at full strength (a 0.12 opacity also
+    // scaled the specular to an eighth, leaving the eyes dull)
     const cornea = new THREE.MeshStandardMaterial({
-      color: "#ffffff",
-      roughness: 0.02,
+      color: "#000000",
+      roughness: 0.06,
       metalness: 0,
       transparent: true,
-      opacity: 0.12,
+      blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     // the eyeballs (eye + cornea, about 4k triangles a doll): hidden with the
