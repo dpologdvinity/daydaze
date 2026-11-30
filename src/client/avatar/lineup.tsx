@@ -322,7 +322,7 @@ const pair = (
   slots: readonly [JewelrySlot, JewelrySlot],
   piece: JewelryPiece,
   metal: Metal,
-  stone?: Stone,
+  stone: Stone = "none",
 ) => slots.map((slot) => [slot, piece, metal, stone] as const);
 
 const EARS = ["lobeL", "lobeR"] as const;
@@ -388,7 +388,7 @@ const JEWEL_SETS: readonly string[] = [
 ];
 
 /** The lineup's women in open necklines and sandals, each in one set. */
-const JEWEL_LOOKS: Look[] = JEWEL_SETS.map((jewelry, i) => ({
+const JEWEL_LOOKS: Look[] = JEWEL_SETS.map((jewelry, i): Look => ({
   ...(LINEUP[i % LINEUP.length] ?? DEFAULT_LOOK),
   outfit:
     (["mini", "sequin-slip", "corset-maxi", "cargo-crop", "sundress"] as const)[
@@ -661,15 +661,15 @@ const SHOTS = {
   // jewelry: five full sets, then close-ups of the ears, necks, hands and
   // ankles (`?men=1` puts the sets on the men)
   jewelry: {
-    looks: JEWEL_LOOKS.map((look) =>
+    looks: JEWEL_LOOKS.map((look): Look =>
       new URLSearchParams(location.search).get("men") === "1"
         ? {
             ...look,
             body: "masculine" as const,
             beard: "stubble" as const,
             lips: "lips-bare-balm",
-            // the two dresses that fit the man's body cleanly
-            outfit: look.outfit === "sundress" ? "sundress" : "mini",
+            // the dress that fits the man's body cleanly (#591)
+            outfit: "sundress",
           }
         : look,
     ),
@@ -679,7 +679,7 @@ const SHOTS = {
     fov: 36,
   },
   "jewel-ears": {
-    looks: JEWEL_LOOKS.slice(0, 3).map((l) => ({
+    looks: JEWEL_LOOKS.slice(0, 3).map((l): Look => ({
       ...l,
       hairStyle: "buns" as const,
     })),
@@ -704,7 +704,7 @@ const SHOTS = {
   },
   // in minis and flip-flops, so nothing covers an ankle
   "jewel-ankles": {
-    looks: JEWEL_LOOKS.slice(0, 4).map((look) => ({
+    looks: JEWEL_LOOKS.slice(0, 4).map((look): Look => ({
       ...look,
       outfit: "mini" as const,
       shoes: "flip-flops",
