@@ -104,13 +104,24 @@ def ease_skirt(ob, skin, hip):
     def weight(group, v):
         return next((g.weight for g in v.groups if g.group == group.index), 0.0)
 
+    # the share still on the skin's weights: all within a third of the reach,
+    # none at it. Averaged over the neighboring vertices a few times: the
+    # nearest skin point jumps from one thigh to the other at the midline,
+    # which would leave a nick in the hem there.
+    near = [skin.find_nearest(v.co)[3] for v in ob.data.vertices]
+    share = np.array([0.0 if d is None else np.clip((SKIRT_SNUG - d) / (SKIRT_SNUG * 2 / 3), 0, 1) for d in near])
+    ends = np.array([e.vertices for e in ob.data.edges])
+    degree = np.bincount(ends.ravel(), minlength=len(share)) + 1
+    for _ in range(4):
+        total = share.copy()
+        np.add.at(total, ends[:, 0], share[ends[:, 1]])
+        np.add.at(total, ends[:, 1], share[ends[:, 0]])
+        share = total / degree
     for v in ob.data.vertices:
         wl, wr = weight(left, v), weight(right, v)
         if wl + wr < 1e-4:
             continue
-        # the share still on the skin's weights: all within a third of the reach, none at it
-        near = skin.find_nearest(v.co)[3]
-        t = 0.0 if near is None else float(np.clip((SKIRT_SNUG - near) / (SKIRT_SNUG * 2 / 3), 0, 1))
+        t = float(share[v.index])
         sl, sr = swing_legs(v.co.x, wl, wr)
         # the share of the thigh weight that stays on the thighs
         keep = 1 - SKIRT_HANG * float(np.clip((hip - v.co.z - 0.05) / 0.1, 0, 1)) * (1 - t)
