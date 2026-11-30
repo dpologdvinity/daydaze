@@ -7,7 +7,9 @@ import {
   correct,
   current,
   grade,
+  isFinal,
   newGame,
+  points,
   over,
   ROUND,
 } from "./engine.ts";
@@ -51,4 +53,33 @@ test("answering every question right is an S; the game ends after ten", () => {
   while (!over(wrong)) wrong = answer(wrong, -1);
   assert.equal(correct(wrong), 0);
   assert.equal(grade(0), "C");
+});
+
+test("a themed game deals only that theme's questions", () => {
+  for (const theme of ["music", "screens", "tech"] as const) {
+    const g = newGame(11, theme);
+    assert.equal(g.cards.length, ROUND);
+    for (const c of g.cards)
+      assert.equal(QUESTIONS.find((q) => q.q === c.q)?.theme, theme);
+  }
+});
+
+test("the tenth question is the final and counts double", () => {
+  assert.equal(isFinal(ROUND - 1), true);
+  assert.equal(isFinal(0), false);
+  const play = (rightAt: (i: number) => boolean) => {
+    let g = newGame(9);
+    while (!over(g)) {
+      const c = current(g);
+      assert.ok(c);
+      g = answer(g, rightAt(g.picks.length) ? c.right : -1);
+    }
+    return g;
+  };
+  assert.equal(points(play(() => true)), ROUND + 1);
+  assert.equal(points(play((i) => i === ROUND - 1)), 2);
+  assert.equal(points(play((i) => i === 0)), 1);
+  assert.equal(points(play(() => false)), 0);
+  // payout still counts answers, not points
+  assert.equal(correct(play(() => true)), ROUND);
 });
