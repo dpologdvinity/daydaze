@@ -103,8 +103,9 @@ def melody(path: str, t0: float, t1: float, tonic: int, minor: int, bpm: float,
     """Prints the melody tokens (quarter-beat grid) for notes in [t0, t1)."""
     scale = [0, 2, 3, 5, 7, 8, 10] if minor else [0, 2, 4, 5, 7, 9, 11]
     raw = [n for n in json.load(open(path)) if t0 <= n[0] < t1 and n[1] - n[0] >= 0.1]
-    snapped = [[s, e, min(range(int(m) - 2, int(m) + 3),
-                          key=lambda x: abs(x - m) + (0 if (x - tonic) % 12 in scale else 0.6))]
+    # nearest in-key pitch (a chromatic note moves to a neighbor in the scale)
+    snapped = [[s, e, min((x for x in range(int(m) - 3, int(m) + 4) if (x - tonic) % 12 in scale),
+                          key=lambda x: abs(x - m))]
                for s, e, m in raw]
     pitches = [n[2] for n in snapped]
     snapped = [n for i, n in enumerate(snapped)

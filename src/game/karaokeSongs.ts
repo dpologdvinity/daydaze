@@ -481,6 +481,15 @@ export function songChart(
   });
 }
 
+/** Beats the band counts in before the melody. A recorded song whose file
+ * isn't playing (it won't load) is sung over the band, which then waits out
+ * the file's offset, to the nearest half beat (the band steps in eighths), so
+ * its chords change under the same notes as the chart. */
+export function bandCountIn(song: KaraokeSong, filePlaying: boolean): number {
+  const offset = filePlaying ? 0 : (song.recording?.offset ?? 0);
+  return LEAD_IN + Math.round((offset * song.bpm) / 30) / 2;
+}
+
 /** What the band plays under a song: its tonic (MIDI of the last note,
  * where nearly every song comes home), whether it's minor (a minor third
  * over the tonic and no major one), the bar length, the pickup, and one triad

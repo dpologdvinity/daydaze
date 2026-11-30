@@ -25,6 +25,7 @@ import {
 } from "../../../game/karaokeGame.ts";
 import {
   SONGS,
+  bandCountIn,
   bandPlan,
   songById,
   songChart,
@@ -229,7 +230,7 @@ export function tick() {
     // before the melody
     const band = {
       ...bandPlan(song),
-      countIn: LEAD_IN,
+      countIn: bandCountIn(song, Boolean(file)),
       ...(file ? { recording: file } : {}),
     };
     const tempo =

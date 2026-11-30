@@ -1355,8 +1355,10 @@ const SHOTS: {
     },
   },
   {
-    // a Creative Commons song mid-count-in: its first lyric line up and the
-    // artist's credit under it (the license asks for it every session)
+    // a Creative Commons song singing: a lyric line up and the artist's
+    // credit under it (the license asks for it every session). Where in the
+    // song the capture lands depends on load time, so it waits for a line
+    // to be current and shows whichever one that is.
     name: "karaoke-lyrics",
     query: "room=karaoke&quality=low&time=23:30",
     live: true,
@@ -1371,9 +1373,10 @@ const SHOTS: {
       await expect(
         page.getByText("Song by Josh Woodward, CC BY 4.0"),
       ).toBeVisible();
-      await expect(page.getByText("History repeats itself")).toBeVisible({
-        timeout: 60_000,
-      });
+      await expect(page.locator(".karaoke-lyrics .game-call")).not.toHaveText(
+        "♪",
+        { timeout: 60_000 },
+      );
     },
   },
   // a weekly night on in its venue (`?night=` sets the clock an hour into it):

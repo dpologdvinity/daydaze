@@ -8,6 +8,7 @@ import {
   GENRES,
   MAX_SONG_NOTES,
   SONGS,
+  bandCountIn,
   bandPlan,
   beatScale,
   parseMelody,
@@ -176,7 +177,7 @@ test("every Creative Commons song is licensed, credited and has timed lyrics", (
     const r = song.recording;
     assert.ok(r);
     // CC0, CC BY or CC BY-SA only: never NC or ND
-    assert.match(r.license, /^CC (0 1\.0|BY(-SA)? [1-4]\.\d)$/, song.id);
+    assert.match(r.license, /^CC(?:0 1\.0| BY(?:-SA)? [1-4]\.\d)$/, song.id);
     assert.match(r.url, /^https:\/\//, song.id);
     assert.ok(r.artist.trim(), `${song.id}: no artist`);
     assert.match(r.file, /^[a-z0-9-]+$/, song.id);
@@ -197,4 +198,16 @@ test("every Creative Commons song is licensed, credited and has timed lyrics", (
       );
     });
   }
+});
+
+test("a recorded song's band counts in to the melody's start when the file isn't playing", () => {
+  const recorded = songById("history-repeats");
+  assert.ok(recorded?.recording);
+  // 2.04 s into the file is 2.72 beats at 80 bpm, rounded to the band's half beats
+  assert.equal(bandCountIn(recorded, false), LEAD_IN + 2.5);
+  // with the file playing, the file holds the offset itself
+  assert.equal(bandCountIn(recorded, true), LEAD_IN);
+  const plain = songById("ode-to-joy");
+  assert.ok(plain);
+  assert.equal(bandCountIn(plain, false), LEAD_IN);
 });
