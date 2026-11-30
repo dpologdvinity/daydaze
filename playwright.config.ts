@@ -1,5 +1,9 @@
 import { defineConfig } from "@playwright/test";
-import { computeShardGrep, extractTestTitles } from "./scripts/shard.ts";
+import {
+  computeShardGrep,
+  extractTestTitles,
+  readTestDurations,
+} from "./scripts/shard.ts";
 
 // PORT overrides the default when another server already holds 5195.
 const PORT = Number(process.env.PORT ?? 5195);
@@ -17,7 +21,15 @@ function resolveGrep(): RegExp | undefined {
       ...extractTestTitles("tests/client.spec.ts"),
       ...extractTestTitles("tests/dream-city.spec.ts"),
     ];
-    return computeShardGrep(titles, shard, total, process.env.PW_GREP);
+    const mapDir = process.env.TEST_MAP_DIR;
+    const durations = mapDir ? readTestDurations(mapDir) : undefined;
+    return computeShardGrep(
+      titles,
+      shard,
+      total,
+      process.env.PW_GREP,
+      durations,
+    );
   }
   return process.env.PW_GREP ? new RegExp(process.env.PW_GREP) : undefined;
 }

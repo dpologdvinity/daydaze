@@ -62,6 +62,7 @@ export function recordTestMap(test: typeof base) {
     const line = JSON.stringify({
       title: info.title,
       files: [...loaded].sort(),
+      durationMs: Math.round(info.duration),
     });
     appendFileSync(
       `test-map/${process.env.SHARD ?? "0"}-${info.workerIndex}.jsonl`,
