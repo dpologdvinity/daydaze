@@ -832,7 +832,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://quaternius.com/packs/downtowncitymegakit.html",
         usedFor:
-          "The street decals (crosswalks, STOP and SLOW words, double yellow lines on its weathered paint atlas), sidewalk corner blocks, manholes, storm drains and bollards merged into the city's street dressing; other textures replaced by the city's own.",
+          "The street decals (crosswalks, STOP and SLOW words, double yellow lines on its weathered paint atlas), sidewalk corner blocks, manholes, storm drains and bollards merged into the city's street dressing, and its air conditioner as a wall unit on the buildings' street faces (clutter.ts); other textures replaced by the city's own.",
       },
       {
         title: "Train Pack",
@@ -1311,6 +1311,37 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/newspaper-box-with-mat-e4dd34bb4e384dee82d80889fa3742b9",
         usedFor: "Sidewalk newspaper boxes, decimated.",
+      },
+      {
+        title: "Telephone pole",
+        author: "Poly by Google",
+        license: "CC-BY 3.0",
+        url: "https://poly.pizza/m/4Lp7FdQqR6i",
+        usedFor:
+          "Utility poles along the avenue sidewalks, carrying the power and phone lines (one material, decimated).",
+      },
+      {
+        title: "Trash Bags",
+        author: "Quaternius",
+        license: "CC0 1.0",
+        url: "https://poly.pizza/m/eitNk4I4R1",
+        usedFor: "Heaps of trash bags on the avenue sidewalks, decimated.",
+      },
+      {
+        title: "Air Conditioner",
+        author: "Quaternius",
+        license: "CC0 1.0",
+        url: "https://poly.pizza/m/amFuyE3IF6",
+        usedFor:
+          "Window air conditioners on the buildings' street faces, decimated.",
+      },
+      {
+        title: "Fire Escape",
+        author: "sumitmangela",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/fire-escape-ed221f23b98f4b8fb9cfd2c47d80234b",
+        usedFor:
+          "Fire escapes stacked up the buildings' street faces, decimated and mirrored for the zigzag.",
       },
       {
         title: "Fountain",

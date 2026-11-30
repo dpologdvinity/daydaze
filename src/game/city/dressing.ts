@@ -133,7 +133,7 @@ function nodeX(id: string): number {
 }
 
 /** x of each north-south street. */
-const CROSS_X = [
+export const CROSS_X = [
   ...new Set(
     ROAD_EDGES.filter((e) => nodeX(e.from) === nodeX(e.to)).map((e) =>
       nodeX(e.from),
@@ -141,7 +141,7 @@ const CROSS_X = [
   ),
 ];
 
-function nearCross(x: number, margin: number): boolean {
+export function nearCross(x: number, margin: number): boolean {
   return CROSS_X.some((cx) => Math.abs(x - cx) < margin);
 }
 

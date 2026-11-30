@@ -40,6 +40,60 @@ export const STAGE: readonly KaraokeSong[] = [
       "A4/1 A#4/1 A4/3 A#4/1 C5/2 C5/2 D5/2 A#4/2 F4/2 G4/1 G#4/1 A4/3 F4/1 E4/1 " +
       "C4/1 E4/1 G4/1 F4/6",
   },
+  // source: W. C. Handy, "St. Louis Blues" (Handy Bros. Music Co., New York, 1914), vocal line, pp. 2-4; scan at commons.wikimedia.org/wiki/File:W._C._Handy_-_St._Louis_Blues_(1914,_Handy_Bros.).pdf
+  // Words and music by Handy, published 1914: public domain in the US. The first blues chorus, then the "St. Louis woman" tango strain.
+  {
+    id: "st-louis-blues",
+    title: "St. Louis Blues",
+    credit: "W. C. Handy, 1914",
+    composer: "W. C. Handy",
+    year: 1914,
+    genre: "blues",
+    bpm: 72,
+    key: { tonic: 7, minor: false },
+    melody:
+      "B4/0.5 D5/0.5 B4/0.5 G4/2.5 r/0.5 D#4/0.5 E4/0.5 G4/0.5 Bb4/1.5 A4/0.5 G4/7 r/1 " +
+      "r/0.5 E4/0.5 G4/0.5 A4/2.5 r/0.5 E4/0.5 G4/0.5 A4/0.5 Bb4/1.5 A4/0.5 G4/6 r/2 " +
+      "F4/0.5 A4/0.5 F4/0.5 D4/2.5 r/1 Bb4/0.5 Bb4/0.5 Bb4/1.5 A4/0.5 G4/5 r/1.5 " +
+      "D5/0.5 D5/0.5 D5/0.5 D5/0.5 D5/3.5 r/0.5 C5/0.5 C5/0.5 C#5/0.5 D5/0.5 Bb4/1.5 " +
+      "A4/6.5 C5/0.5 C5/0.5 C5/0.5 C5/0.5 C5/3.5 r/1 C5/0.5 C#5/0.5 D5/0.5 A4/1.5 " +
+      "G4/6 r/1 D5/0.5 D5/0.5 D5/0.5 D5/3.5 r/0.5 C5/0.5 C5/0.5 C#5/0.5 D5/0.5 Bb4/1.5 " +
+      "A4/6 r/1 C5/0.5 C5/0.5 C5/0.5 C5/1 C5/2.5 r/1 C5/0.5 C#5/0.5 D5/1 A4/1 G4/2 A4/2 D5/4",
+  },
+  // source: W. C. Handy, ed., "Blues: An Anthology" (Albert & Charles Boni, New York, 1926), pp. 79-80, "Joe Turner Blues" as first published by Pace & Handy, 1915; scan at commons.wikimedia.org/wiki/File:W._C._Handy_-_Blues_-_An_Anthology.pdf
+  // Words and music by Handy, published 1915: public domain in the US. The first verse.
+  {
+    id: "joe-turner-blues",
+    title: "Joe Turner Blues",
+    credit: "W. C. Handy, 1915",
+    composer: "W. C. Handy",
+    year: 1915,
+    genre: "blues",
+    bpm: 76,
+    pickup: 1.5,
+    melody:
+      "C#5/0.5 D5/0.5 C5/0.5 D5/1 Bb4/1 Bb4/1 Bb4/1 r/1 Bb4/0.5 G4/0.5 Bb4/0.5 Bb4/1.5 " +
+      "Bb4/7 r/1 Bb4/2 G4/2 Bb4/2 G4/2 F4/6 r/0.5 D5/0.5 D5/0.5 C#5/0.5 D5/0.5 C5/1.5 " +
+      "A4/0.5 F4/1.5 r/1 F4/0.5 G4/0.5 Bb4/0.5 Bb4/1.5 Bb4/4",
+  },
+  // source: W. C. Handy, ed., "Blues: An Anthology" (Boni, New York, 1926), pp. 94-95, "The Hesitating Blues" as first published by Pace & Handy, 1915; scan at commons.wikimedia.org/wiki/File:W._C._Handy_-_Blues_-_An_Anthology.pdf
+  // Words and music by Handy, published 1915: public domain in the US. The first verse and the start of the refrain.
+  {
+    id: "hesitating-blues",
+    title: "The Hesitating Blues",
+    credit: "W. C. Handy, 1915",
+    composer: "W. C. Handy",
+    year: 1915,
+    genre: "blues",
+    bpm: 88,
+    key: { tonic: 5, minor: false },
+    melody:
+      "D5/0.5 D5/1.5 C5/0.5 A4/0.5 G#4/0.5 A4/0.5 D5/0.5 D5/0.5 D5/0.5 D5/0.5 C5/2 " +
+      "D5/0.5 E5/0.5 D5/0.5 C5/1 A4/0.5 G#4/0.5 A4/0.5 C5/0.5 A4/0.5 G4/0.5 F4/1 G4/1 A4/0.5 " +
+      "G4/2 F4/2 r/0.5 C#4/0.5 D4/0.5 F4/0.5 G4/1.5 F4/0.5 C4/3 r/1 " +
+      "r/2.5 F4/0.5 G4/0.5 A4/0.5 C5/0.5 B4/1 Bb4/1.5 r/1.5 F4/0.5 G4/0.5 A4/0.5 C5/0.5 " +
+      "A4/1 G4/0.5 F4/3",
+  },
   // source: trillian.mit.edu/~jc/music/abc/Vintage/ragtime/Maple_Leaf_Rag-F--/0000
   {
     id: "maple-leaf",

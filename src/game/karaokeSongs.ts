@@ -25,6 +25,7 @@ import { LANES, LEAD_IN, type Note } from "./karaokeGame.ts";
 import { AMERICA } from "./karaokeBook/america.ts";
 import { CLASSIC } from "./karaokeBook/classic.ts";
 import { STAGE } from "./karaokeBook/stage.ts";
+import { TANGO } from "./karaokeBook/tango.ts";
 import { WORLD } from "./karaokeBook/world.ts";
 import type { KaraokeSong } from "./karaokeTypes.ts";
 export { GENRES, type Genre, type KaraokeSong } from "./karaokeTypes.ts";
@@ -389,6 +390,7 @@ export const SONGS: readonly KaraokeSong[] = [
   ...CORE,
   ...AMERICA,
   ...STAGE,
+  ...TANGO,
   ...WORLD,
   ...CLASSIC,
 ];
