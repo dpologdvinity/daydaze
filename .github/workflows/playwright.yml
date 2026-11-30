@@ -26,7 +26,7 @@ jobs:
       actions: read
     # main's full runs record which files each test loads (tests/test-map.ts)
     env:
-      RECORD_TEST_MAP: ${{ github.event_name == 'push' && '1' || '' }}
+      RECORD_TEST_MAP: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && '1' || '' }}
       SHARD: ${{ matrix.shard }}
       TOTAL_SHARDS: 4
     strategy:
@@ -69,7 +69,7 @@ jobs:
               echo "Docs-only change: skipping the browser tests."
             else
               gh pr diff "$PR" --name-only > /tmp/changed.txt
-              map_run=$(gh run list --workflow Tests --branch main --event push --status success -L 1 --json databaseId -q '.[0].databaseId')
+              map_run=$(gh run list --workflow Tests --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D test-map || echo "No test map from main yet."
               pick=$(node --experimental-strip-types scripts/select-tests.ts test-map < /tmp/changed.txt)
               case "$pick" in
