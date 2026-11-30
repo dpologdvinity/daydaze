@@ -9,6 +9,7 @@ import * as THREE from "three";
 import {
   BOUNDS,
   BUDTENDER,
+  COUCH_SEATS,
   COUNTER,
   GROW,
   NOOKS,
@@ -26,6 +27,9 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { Sparkles } from "./shared/Sparkles.tsx";
 import { takeGift } from "../inventory/pouchDesk.ts";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+
+/** The couch seat Sage lounges on (the one the player isn't offered). */
+const SAGE_SEAT = COUCH_SEATS.find((s) => s.taken)?.at ?? [0, 0];
 
 const GREEN = "#7dff6b";
 const PURPLE = "#b14dff";
@@ -509,7 +513,7 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
         look={LOUNGER}
         mood="sit"
         hold="sit-reclined"
-        at={[NOOKS[0].table[0] - 1.4, 0.45 - 0.48, NOOKS[0].table[1] + 0.4]}
+        at={[SAGE_SEAT[0], 0.45 - 0.48, SAGE_SEAT[1]]}
         rot={Math.PI / 2}
         seed={392}
         context={{ venue: "green-haze", neighborhood: "arts-district" }}
