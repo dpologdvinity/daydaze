@@ -13,7 +13,7 @@ import type { RoomId } from "../../game/rooms.ts";
 import { DrunkPost } from "../effects/DrunkPost.tsx";
 
 /**
- * The post stack. `post` adds bloom and the vignette, `ao` adds ambient
+ * The post stack. `post` adds bloom and the vignette (not with `natural`), `ao` adds ambient
  * occlusion; tone mapping and the drunk pass are always in, since the
  * composer takes tone mapping over from the renderer.
  */
@@ -22,12 +22,15 @@ export default function Effects({
   post,
   ao,
   bloom,
+  natural,
 }: {
   room: RoomId;
   post: boolean;
   ao: boolean;
   /** Bloom intensity (the Graphics menu's strength). */
   bloom: number;
+  /** Neutral tone mapping and no vignette, instead of the stylized look. */
+  natural: boolean;
 }) {
   // 2x MSAA: at 1.5x resolution 4x samples cost more than they showed. The
   // occlusion pass reads the depth buffer, which MSAA cannot resolve, so with
@@ -48,8 +51,10 @@ export default function Effects({
         />
       )}
       <DrunkPost room={room} />
-      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      {post && <Vignette offset={0.28} darkness={0.72} />}
+      <ToneMapping
+        mode={natural ? ToneMappingMode.NEUTRAL : ToneMappingMode.ACES_FILMIC}
+      />
+      {post && !natural && <Vignette offset={0.28} darkness={0.72} />}
       {ao && <SMAA />}
     </EffectComposer>
   );
