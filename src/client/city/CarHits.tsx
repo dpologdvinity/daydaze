@@ -24,6 +24,12 @@ import { COPS } from "../../game/city/heist.ts";
 import { CHASE_COPS } from "../../game/city/chase.ts";
 import { PEDESTRIANS, pedestrianOut } from "../../game/city/pedestrians.ts";
 import {
+  encodeStreet,
+  parseStreet,
+  type StreetNote,
+} from "../../game/city/streetNote.ts";
+import { replayWalker } from "../../game/city/streetSync.ts";
+import {
   knock,
   evadeFastCar,
   settle,
@@ -52,6 +58,8 @@ import { crime } from "../world/heat.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";
 import { react } from "../world/reaction.ts";
 import { TIME_SCALE } from "../timeScale.ts";
+import { wallSeconds } from "../../game/clock.ts";
+import { onlineSession } from "../net/session.ts";
 import { cityHour } from "./daylight.ts";
 import {
   resetStreetClock,
@@ -116,6 +124,23 @@ export function CarHits({ player }: { player: Player }) {
     };
   }, []);
 
+  // online, the other players on the street hear of every hit (src/game/city/
+  // streetSync.ts): a walker one of them knocks down goes down here too
+  useEffect(() => {
+    const session = onlineSession();
+    if (!session) return;
+    return session.on("street", ({ data }) => {
+      const note = parseStreet(data);
+      const walker = note?.k === "walker" ? PEDESTRIANS[note.i] : undefined;
+      if (!note || !walker || walker.bike) return;
+      replayWalker(walkerState(note.i), note, streetSeconds());
+    });
+  }, []);
+
+  /** Tells the other players on the street of a hit (a no-op offline). */
+  const tell = (note: StreetNote) =>
+    onlineSession()?.sendStreet(encodeStreet(note));
+
   /** A handwritten line over (x, z) after `delay` seconds, for a while. */
   const say = (
     role: DialogueRole,
@@ -167,11 +192,19 @@ export function CarHits({ player }: { player: Player }) {
   /** A traffic car hit the player on foot. */
   const struck = (hit: TrafficHit, now: number) => {
     if (driving.session || driving.passenger !== null || player.seat) return;
-    const outcome = hitOutcome(hit.speed);
-    if (!outcome || !react(hitReaction(outcome))) return;
     // traffic's yaw: 0 faces +x, positive turns toward -z
     const fx = Math.cos(hit.yaw);
     const fz = -Math.sin(hit.yaw);
+    // the other players see that car stop too, even if her own reaction does not start
+    tell({
+      k: "car",
+      i: hit.car.id,
+      t: wallSeconds(),
+      speed: hit.speed,
+      dir: Math.atan2(fx, fz),
+    });
+    const outcome = hitOutcome(hit.speed);
+    if (!outcome || !react(hitReaction(outcome))) return;
     const far = knockback(hit.speed);
     const x0 = player.pos.x;
     const z0 = player.pos.z;
@@ -211,6 +244,7 @@ export function CarHits({ player }: { player: Player }) {
     // must not reset where driving off is measured from
     scene.current ??= openHitScene([x, z]);
     setData(canvas.dataset, "walkerHit", String(i));
+    tell({ k: "walker", i, t: now, speed, dir: Math.atan2(fx, fz) });
     say(
       "pedestrian",
       "action-knocked-down",

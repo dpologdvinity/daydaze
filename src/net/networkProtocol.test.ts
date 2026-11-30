@@ -153,6 +153,7 @@ const clients: ClientMessage[] = [
   { type: "chat", text: "Hello 🦁" },
   { type: "emote", emote: "wave" },
   { type: "game", to: "b2", data: '{"k":"draw","n":3}' },
+  { type: "street", data: '{"k":"walker","i":3,"t":1,"speed":9,"dir":0.4}' },
 ];
 const servers: ServerMessage[] = [
   { type: "snapshot", roomId: "downtown-plaza", entities: [rounded] },
@@ -169,6 +170,7 @@ const servers: ServerMessage[] = [
     look,
   },
   { type: "game", roomId: "downtown-plaza", from: "a1", data: "{}" },
+  { type: "street", roomId: "downtown-plaza", id: "a1", data: "{}" },
   {
     type: "snapshot",
     roomId: "downtown-plaza",
@@ -225,6 +227,9 @@ test("frames reject unknown types, invalid fields, oversized packets and duplica
     { type: "emote", emote: "x".repeat(25) },
     { type: "game", to: "b2", data: "x".repeat(201) },
     { type: "game", to: "", data: "{}" },
+    { type: "street", data: "x".repeat(201) },
+    { type: "street", data: "" },
+    { type: "street" },
   ])
     assert.equal(decodeClientMessage(raw), null);
   for (const raw of [
