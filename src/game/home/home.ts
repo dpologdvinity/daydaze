@@ -6,13 +6,25 @@ import { isRecord } from "../typed.ts";
 // friends once multiplayer lands.
 export type HomeSave = {
   locked: boolean;
+  /** What friends who visit may do: `look` only, or also `use` the lights,
+   * screens and seats. They never move furniture either way. */
+  guests: "look" | "use";
   furniture: Furniture[];
 };
 
-export const DEFAULT_HOME: HomeSave = { locked: true, furniture: [] };
+export const DEFAULT_HOME: HomeSave = {
+  locked: true,
+  guests: "use",
+  furniture: [],
+};
 
 export function toggleLock(home: HomeSave): HomeSave {
   return { ...home, locked: !home.locked };
+}
+
+/** Flips what guests may do between looking only and using things. */
+export function toggleGuests(home: HomeSave): HomeSave {
+  return { ...home, guests: home.guests === "use" ? "look" : "use" };
 }
 
 // Saves from before the apartment have no home field; anything malformed
@@ -21,9 +33,11 @@ export function validateHome(value: unknown): HomeSave {
   if (!isRecord(value)) {
     return { ...DEFAULT_HOME, furniture: [] };
   }
-  const { locked, furniture } = value;
+  const { locked, guests, furniture } = value;
   return {
     locked: typeof locked === "boolean" ? locked : DEFAULT_HOME.locked,
+    guests:
+      guests === "look" || guests === "use" ? guests : DEFAULT_HOME.guests,
     furniture: validateFurniture(furniture),
   };
 }

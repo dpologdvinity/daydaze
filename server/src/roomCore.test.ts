@@ -690,7 +690,11 @@ function homeSetup() {
 const layout = (locked: boolean) =>
   encodeClientMessage({
     type: "home",
-    home: { locked, furniture: [{ id: "bed", cell: [1, 2], rotation: 0 }] },
+    home: {
+      locked,
+      guests: "use",
+      furniture: [{ id: "bed", cell: [1, 2], rotation: 0 }],
+    },
   });
 
 test("nobody comes in to an apartment while its owner is out", () => {
@@ -737,7 +741,11 @@ test("only the owner sets the layout; a bad layout is refused", () => {
     "owner",
     encodeClientMessage({
       type: "home",
-      home: { locked: true, furniture: [{ id: "throne", cell: [0, 0] }] },
+      home: {
+        locked: true,
+        guests: "use",
+        furniture: [{ id: "throne", cell: [0, 0] }],
+      },
     }),
   );
   assert.deepEqual(friend.closed, []);
@@ -748,4 +756,126 @@ test("an ordinary room ignores home layouts", () => {
   const a = join("a");
   room.handle("a", layout(true));
   assert.deepEqual(a.closed, []);
+});
+
+// ---- using things in an apartment: lights and screens are shared ----
+
+const LAMP = { id: "lamp", cell: [5, 3], rotation: 0 };
+const NEON = { id: "wall-neon", cell: [4, 0], rotation: 0 };
+const LAMP_KEY = "lamp@5,3";
+const furnished = (
+  guests: "look" | "use",
+  pieces: Record<string, unknown>[] = [LAMP, NEON],
+) =>
+  encodeClientMessage({
+    type: "home",
+    home: {
+      locked: false,
+      guests,
+      furniture: [
+        ...pieces,
+        { id: "fridge", cell: [6, 1], rotation: 0 },
+        { id: "plant", cell: [0, 3], rotation: 0 },
+      ],
+    },
+  });
+const use = (key: string) => encodeClientMessage({ type: "use", key });
+const offs = (received: ServerMessage[]) =>
+  ofType(received, "pieces").map((m) => m.off);
+
+function open(guests: "look" | "use") {
+  const { room, join } = homeSetup();
+  const owner = join("owner");
+  room.handle("owner", furnished(guests));
+  const friend = join("friend");
+  return { room, join, owner, friend };
+}
+
+test("a guest and the owner flip the same light for everyone inside", () => {
+  const { room, owner, friend } = open("use");
+  room.handle("friend", use(LAMP_KEY));
+  assert.deepEqual(offs(owner.received), [[LAMP_KEY]]);
+  assert.deepEqual(offs(friend.received), [[LAMP_KEY]]);
+  // the owner flips it back on
+  room.handle("owner", use(LAMP_KEY));
+  assert.deepEqual(offs(friend.received), [[LAMP_KEY], []]);
+  assert.deepEqual(offs(owner.received), [[LAMP_KEY], []]);
+});
+
+test("with guests set to look, a guest's use is ignored but the owner's works", () => {
+  const { room, owner, friend } = open("look");
+  room.handle("friend", use(LAMP_KEY));
+  assert.deepEqual(offs(owner.received), []);
+  room.handle("owner", use(LAMP_KEY));
+  assert.deepEqual(offs(friend.received), [[LAMP_KEY]]);
+});
+
+test("only a light or screen in the owner's layout can be flipped", () => {
+  const { room, owner } = open("use");
+  for (const key of [
+    // personal pieces, one that does nothing, and ones that are not there
+    "fridge@6,1",
+    "plant@0,3",
+    "lamp@0,0",
+    "throne@1,1",
+  ])
+    room.handle("friend", use(key));
+  // a key too long or empty never gets past the decoder
+  for (const key of ["x".repeat(300), ""])
+    room.handle("friend", JSON.stringify({ type: "use", key }));
+  assert.deepEqual(offs(owner.received), []);
+});
+
+test("someone who is not in the apartment can't flip anything, and ordinary rooms ignore it", () => {
+  const { room, owner } = open("use");
+  room.handle("stranger", use(LAMP_KEY));
+  assert.deepEqual(offs(owner.received), []);
+  const plain = setup();
+  const a = plain.join("a");
+  plain.room.handle("a", use(LAMP_KEY));
+  assert.deepEqual(offs(a.received), []);
+  assert.deepEqual(a.closed, []);
+});
+
+test("someone who comes in later sees what is already switched off", () => {
+  const { room, join } = open("use");
+  room.handle("owner", use(LAMP_KEY));
+  const late = join("late");
+  assert.deepEqual(offs(late.received), [[LAMP_KEY]]);
+  // nothing is off: nothing to tell
+  const { join: join2, room: room2 } = homeSetup();
+  join2("owner");
+  room2.handle("owner", furnished("use"));
+  assert.deepEqual(offs(join2("early").received), []);
+});
+
+test("a piece the owner removes or moves is back on for everyone", () => {
+  const { room, owner, friend } = open("use");
+  room.handle("friend", use(LAMP_KEY));
+  room.handle("owner", use("wall-neon@4,0"));
+  // the owner takes the lamp away and keeps the neon
+  room.handle("owner", furnished("use", [NEON]));
+  assert.deepEqual(offs(friend.received).at(-1), ["wall-neon@4,0"]);
+  assert.deepEqual(offs(owner.received).at(-1), ["wall-neon@4,0"]);
+});
+
+test("the lights come back on when the owner goes out", () => {
+  const { room, join } = homeSetup();
+  join("owner");
+  room.handle("owner", furnished("use"));
+  room.handle("owner", use(LAMP_KEY));
+  room.leave("owner");
+  join("owner");
+  room.handle("owner", furnished("use"));
+  assert.deepEqual(offs(join("friend").received), []);
+});
+
+test("flipping lights is rate limited per person", () => {
+  const { room, owner } = open("use");
+  for (let i = 0; i < 40; i++) room.handle("friend", use(LAMP_KEY));
+  const flips = offs(owner.received).length;
+  assert.ok(flips > 0 && flips < 40, `${flips} flips got through`);
+  // the owner is limited separately: their own flip still works
+  room.handle("owner", use("wall-neon@4,0"));
+  assert.equal(offs(owner.received).length, flips + 1);
 });

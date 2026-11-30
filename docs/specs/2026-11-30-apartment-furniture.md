@@ -64,11 +64,13 @@ read by one generic client hook; no per-piece components.
   food). Guests can never place, move, rotate, recolor or remove furniture, and
   never see or change the owner's save. Carrying is owner-only, so a guest
   cannot rearrange the room.
-- **Protocol.** One new client message, `use`, carrying a furniture id and the
-  action. `RoomCore` checks the sender is in the room, the piece exists in the
-  owner's layout, the action is in that piece's `uses` and the owner's
-  setting allows it, then broadcasts the new piece state. Anything else is
-  dropped. Toggle state is rate-limited like other room messages.
+- **Protocol.** One new client message, `use`, carrying the piece's key (a
+  catalog id and cell). `RoomCore` checks the sender is in the room, the owner
+  is home, the owner's setting allows it, and the piece is a light or screen in
+  the owner's layout, then flips it and sends everyone inside the new
+  switched-off list (`pieces`, also sent to those who arrive later). Anything
+  else is dropped. Only switches are shared: the fridge, oven and sinks stay
+  personal and local. `use` has its own rate limit.
 - `docs/security.md` gets an "Apartments" bullet under "What is protected"
   listing the above.
 

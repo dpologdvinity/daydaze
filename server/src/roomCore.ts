@@ -5,6 +5,12 @@
 // the gateway re-applies stored ones.
 
 import { validateHome, type HomeSave } from "../../src/game/home/home.ts";
+import {
+  mayUse,
+  pruneOff,
+  switchable,
+  toggled,
+} from "../../src/game/home/pieceUses.ts";
 import { validateLook, type Look } from "../../src/game/look.ts";
 import { isRoomId, ROOMS, type RoomId } from "../../src/game/rooms.ts";
 import { isValidDisplayName } from "../../src/game/save.ts";
@@ -29,6 +35,7 @@ import {
   EMOTE_LIMIT,
   GAME_LIMIT,
   STREET_LIMIT,
+  USE_LIMIT,
   GUEST_CHAT_LIMIT,
   MOVEMENT_LIMIT,
 } from "./rateLimit.ts";
@@ -120,9 +127,13 @@ export class RoomCore {
   private readonly emotes = createRateLimiter(EMOTE_LIMIT);
   private readonly games = createRateLimiter(GAME_LIMIT);
   private readonly streets = createRateLimiter(STREET_LIMIT);
+  private readonly uses = createRateLimiter(USE_LIMIT);
   private readonly owner: string | null;
   /** The owner's home layout, while they're home. */
   private home: HomeSave | null = null;
+  /** Piece keys of the lights and screens switched off, shared by everyone
+   * in the apartment; empty (all on) whenever the owner isn't home. */
+  private off: string[] = [];
 
   constructor({
     roomId,
@@ -184,13 +195,20 @@ export class RoomCore {
       this.sendTo(other, this.profile(occupant));
     }
     this.broadcastOccupancy();
-    // a visitor sees the owner's home as it is
-    if (this.home && player.id !== this.owner)
+    // a visitor sees the owner's home as it is, and which lights are off
+    if (this.home && player.id !== this.owner) {
       this.sendTo(occupant, {
         type: "home",
         roomId: this.roomId,
         home: this.home,
       });
+      if (this.off.length > 0)
+        this.sendTo(occupant, {
+          type: "pieces",
+          roomId: this.roomId,
+          off: this.off,
+        });
+    }
     return { ok: true };
   }
 
@@ -222,6 +240,7 @@ export class RoomCore {
     // the owner going out closes up: visitors go home too
     if (id === this.owner) {
       this.home = null;
+      this.off = [];
       this.closeVisitors();
     }
     for (const limiter of [
@@ -231,6 +250,7 @@ export class RoomCore {
       this.emotes,
       this.games,
       this.streets,
+      this.uses,
     ])
       limiter.forget(id);
     this.broadcast(occupant, { type: "entity-leave", roomId: this.roomId, id });
@@ -353,16 +373,42 @@ export class RoomCore {
         const home = validateHome(message.home);
         if (JSON.stringify(home) !== JSON.stringify(message.home)) return;
         this.home = home;
+        // a light whose piece was removed or moved goes back to on
+        const kept = pruneOff(this.off, home.furniture);
+        const changed = kept.length !== this.off.length;
+        this.off = kept;
         if (home.locked) this.closeVisitors();
         else
           for (const other of this.occupants.values())
             if (other.id !== id)
               this.sendTo(other, { type: "home", roomId: this.roomId, home });
+        if (changed) this.sendPieces();
+        return;
+      }
+      case "use": {
+        // the owner and, if they allow it, their guests flip a light or screen
+        // that is really in the layout; everyone inside sees the new state
+        const home = this.home;
+        if (!home || !mayUse(home, id === this.owner)) return;
+        if (!this.uses.take(id, now)) return;
+        if (!switchable(home.furniture, message.key)) return;
+        this.off = toggled(this.off, message.key);
+        this.sendPieces();
         return;
       }
       case "leave":
         this.disconnect(occupant, "left");
     }
+  }
+
+  /** Tells everyone in the apartment which lights and screens are off. */
+  private sendPieces(): void {
+    for (const other of this.occupants.values())
+      this.sendTo(other, {
+        type: "pieces",
+        roomId: this.roomId,
+        off: this.off,
+      });
   }
 
   /** Counts a malformed message; too many close the socket. */

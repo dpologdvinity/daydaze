@@ -51,10 +51,20 @@ export const MAX_HOME_ITEMS = 200;
  */
 export type HomeShape = {
   locked: boolean;
+  /** What visiting friends may do: look only, or also use things. */
+  guests: "look" | "use";
   furniture: Record<string, unknown>[];
 };
 /** The owner's home layout, sent to their own apartment copy. */
 export type HomeMessage = { type: "home"; home: HomeShape };
+/**
+ * Using a light or screen in an apartment, named by its piece key
+ * (src/game/home/pieceUses.ts). The server checks it against the owner's
+ * layout and their guest setting, then flips it for everyone inside.
+ */
+export type UseMessage = { type: "use"; key: string };
+/** Longest piece key: a catalog id, `@`, and a cell. */
+export const MAX_PIECE_KEY = 64;
 export type EmoteMessage = { type: "emote"; emote: string };
 /** A move in a game between two players, passed on to `to` only. */
 export type GameMessage = { type: "game"; to: string; data: string };
@@ -73,7 +83,8 @@ export type ClientMessage =
   | EmoteMessage
   | GameMessage
   | StreetMessage
-  | HomeMessage;
+  | HomeMessage
+  | UseMessage;
 export type RoomSnapshotMessage = {
   type: "snapshot";
   roomId: string;
@@ -115,8 +126,15 @@ export type ProfileMessage = {
 };
 /** The owner's home layout, as a visitor's client draws it. */
 export type HomeBroadcast = HomeMessage & { roomId: string };
+/** The piece keys switched off in an apartment, for everyone inside. */
+export type PiecesBroadcast = {
+  type: "pieces";
+  roomId: string;
+  off: string[];
+};
 export type ServerMessage =
   | HomeBroadcast
+  | PiecesBroadcast
   | RoomSnapshotMessage
   | EntityDeltaBroadcast
   | EntityLeaveBroadcast
@@ -175,6 +193,8 @@ export function isLookShape(value: unknown): value is LookShape {
 }
 function homeShape(value: unknown): HomeShape | null {
   if (!record(value) || typeof value.locked !== "boolean") return null;
+  const guests = value.guests;
+  if (guests !== "look" && guests !== "use") return null;
   const items = value.furniture;
   if (
     !Array.isArray(items) ||
@@ -185,7 +205,7 @@ function homeShape(value: unknown): HomeShape | null {
   // detached from the caller's objects, like every other decoded packet
   const copy: unknown = JSON.parse(JSON.stringify(items));
   const furniture = Array.isArray(copy) ? copy.filter(record) : [];
-  return { locked: value.locked, furniture };
+  return { locked: value.locked, guests, furniture };
 }
 function look(value: unknown): LookShape | null {
   return isLookShape(value) ? Object.fromEntries(Object.entries(value)) : null;
@@ -289,6 +309,10 @@ export function decodeClientMessage(raw: unknown): ClientMessage | null {
         const home = homeShape(value.home);
         return home ? { type: "home", home } : null;
       }
+      case "use":
+        return text(value.key, MAX_PIECE_KEY)
+          ? { type: "use", key: value.key }
+          : null;
       default:
         return null;
     }
@@ -362,6 +386,14 @@ export function decodeServerMessage(raw: unknown): ServerMessage | null {
       case "home": {
         const home = homeShape(value.home);
         return home ? { type: "home", roomId, home } : null;
+      }
+      case "pieces": {
+        const off = value.off;
+        return Array.isArray(off) &&
+          off.length <= MAX_HOME_ITEMS &&
+          off.every((key): key is string => text(key, MAX_PIECE_KEY))
+          ? { type: "pieces", roomId, off }
+          : null;
       }
       case "occupancy": {
         const count = value.count;

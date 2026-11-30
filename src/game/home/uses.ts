@@ -14,27 +14,12 @@ import {
   type FurnitureId,
 } from "./decor.ts";
 
-/** What using a piece does: flip a light or screen, take a snack, cook, wash up. */
-export type UseKind = "switch" | "snack" | "meal" | "wash";
+import { PIECE_USES, pieceKey, type UseKind } from "./pieceUses.ts";
 
-export type PieceUse = { kind: UseKind };
-
-const SWITCH: PieceUse = { kind: "switch" };
-
-/** The pieces that do something when tapped, by catalog id. */
-export const PIECE_USES: Partial<Record<FurnitureId, PieceUse>> = {
-  lamp: SWITCH,
-  "lamp-desk": SWITCH,
-  tv: SWITCH,
-  "tv-flat": SWITCH,
-  fireplace: SWITCH,
-  "wall-neon": SWITCH,
-  "wall-lights": SWITCH,
-  fridge: { kind: "snack" },
-  oven: { kind: "meal" },
-  sink: { kind: "wash" },
-  "kitchen-sink": { kind: "wash" },
-};
+// the use table and piece keys live in pieceUses.ts (light enough for the
+// server); re-exported here for the apartment's client code
+export { PIECE_USES, pieceKey, toggled } from "./pieceUses.ts";
+export type { PieceUse, UseKind } from "./pieceUses.ts";
 
 /** A placed piece's use: where it is tapped and where she stands to use it. */
 export type HomeUse = {
@@ -186,18 +171,6 @@ export const WASH_LINES: readonly string[] = [
   "Hands washed, sleeves pushed up.",
   "You wipe the counter while you're at it.",
 ];
-
-/** A piece's identity in a home: its kind and cell. Used to remember which
- * pieces are switched off, so it survives other pieces being added or removed. */
-export function pieceKey(item: Furniture): string {
-  return `${item.id}@${item.cell[0]},${item.cell[1]}`;
-}
-
-/** The pieces switched off after flipping `key`: off becomes on and the other
- * way round. Everything starts on. */
-export function toggled(off: readonly string[], key: string): string[] {
-  return off.includes(key) ? off.filter((k) => k !== key) : [...off, key];
-}
 
 /** Where a tapped use stands: still `walking` to its `goal` (the walker's
  * clamped target at the tap), `arrived` (run it), or `cancelled` because the

@@ -15,9 +15,12 @@ import {
   walkProgress,
   type HomeUse,
 } from "../../game/home/uses.ts";
+import { mayUse } from "../../game/home/pieceUses.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { holdItem, showToast } from "../food/store.ts";
+import { homeVisit } from "../net/home.ts";
+import { onlineSession } from "../net/session.ts";
 import { walkTo, type Player } from "../world/PlayerController.tsx";
 import { flip, nextCount, playClip } from "./homeUses.ts";
 
@@ -30,8 +33,11 @@ const CLIP_SECONDS = { switch: 1, snack: 2, meal: 2.6, wash: 2 } as const;
  * act on another piece; a piece that is gone or moved does nothing. */
 function perform(use: HomeUse, home: HomeSave): void {
   if (!home.furniture.some((f) => pieceKey(f) === use.key)) return;
-  if (use.kind === "switch") flip(use.key);
-  else if (use.kind === "snack") {
+  // a light or screen is shared: online, the server flips it for everyone
+  // inside and tells us back; offline it is just flipped here
+  if (use.kind === "switch") {
+    if (!onlineSession()?.sendUse(use.key)) flip(use.key);
+  } else if (use.kind === "snack") {
     const food = pickFrom(SNACKS, nextCount("snack"));
     holdItem(food);
     showToast(`${food.name}, cold from the fridge.`);
@@ -44,7 +50,13 @@ function perform(use: HomeUse, home: HomeSave): void {
 }
 
 export function HomeUses({ player, home }: { player: Player; home: HomeSave }) {
-  const uses = useMemo(() => homeUses(home.furniture), [home.furniture]);
+  // a visitor may use things only when the owner's setting lets them
+  const visitor = homeVisit.use().owner !== null;
+  const allowed = mayUse(home, !visitor);
+  const uses = useMemo(
+    () => (allowed ? homeUses(home.furniture) : []),
+    [allowed, home.furniture],
+  );
   const pending = useRef<{ use: HomeUse; goal: Vec2 } | null>(null);
 
   useFrame(() => {
