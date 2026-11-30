@@ -8,6 +8,7 @@
 import { isGait } from "./gaits.ts";
 import { isColor } from "./color.ts";
 import { OUTFITS, decodeWear, type Outfit } from "./wardrobe.ts";
+import { decodeJewelry } from "./jewelry.ts";
 
 export { isColor, OUTFITS, type Outfit };
 
@@ -1017,6 +1018,8 @@ export type Look = {
   makeup?: string;
   /** encodePiercings' code; looks without one have none. */
   piercings?: string;
+  /** encodeJewelry's code (jewelry.ts); looks without one wear none. */
+  jewelry?: string;
   /** A walk style from GAITS; looks without one walk naturally. */
   gait?: string;
   /** Shoes from SHOES; looks without them wear the outfit's own. */
@@ -1110,6 +1113,7 @@ const LOOK_CATALOGS: {
       | "browColor"
       | "makeup"
       | "piercings"
+      | "jewelry"
       | "gait"
       | "swim"
       | "shoes"
@@ -1152,6 +1156,7 @@ export function validateLook(value: unknown): value is Look {
   const hasBrowColor = fields.has("browColor");
   const hasMakeup = fields.has("makeup");
   const hasPiercings = fields.has("piercings");
+  const hasJewelry = fields.has("jewelry");
   const hasGait = fields.has("gait");
   const hasSwim = fields.has("swim");
   const hasShoes = fields.has("shoes");
@@ -1167,6 +1172,7 @@ export function validateLook(value: unknown): value is Look {
         (hasBrowColor ? 1 : 0) +
         (hasMakeup ? 1 : 0) +
         (hasPiercings ? 1 : 0) +
+        (hasJewelry ? 1 : 0) +
         (hasGait ? 1 : 0) +
         (hasSwim ? 1 : 0) +
         (hasShoes ? 1 : 0) +
@@ -1185,6 +1191,7 @@ export function validateLook(value: unknown): value is Look {
     (!hasSwim || decodeSwim(fields.get("swim")) !== null) &&
     (!hasGait || isGait(fields.get("gait"))) &&
     (!hasPiercings || decodePiercings(fields.get("piercings")) !== null) &&
+    (!hasJewelry || decodeJewelry(fields.get("jewelry")) !== null) &&
     (!hasFace || decodeFace(fields.get("face")) !== null) &&
     (!hasMakeup || decodeMakeup(fields.get("makeup")) !== null) &&
     catalogs.every(

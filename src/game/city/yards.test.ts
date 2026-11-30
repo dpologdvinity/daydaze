@@ -1,6 +1,7 @@
 // The yards between the rows of buildings: uses that fit, props that stay
 // inside and clear of the walls, cheap to lay out.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { pointInPolygon, type Vec2 } from "../walk.ts";
 import { BUILDINGS, CITY_SURFACES } from "./layout.ts";
@@ -97,17 +98,31 @@ test("yard ground is laid in pieces a cell can own, and low", () => {
   }
 });
 
-test("the yards' props are a few thousand pieces, laid out at load without a stall", async () => {
+test("the yards' props are a few thousand pieces, laid out at load from the pre-computed plan", () => {
   assert.ok(YARD_FURNITURE.length < 6000, `${YARD_FURNITURE.length} props`);
   assert.ok(YARD_GROUND.length < 3000, `${YARD_GROUND.length} slabs`);
-  // fresh copies of the module, timed (the best of three, so a busy machine
-  // does not fail it): the planning is pre-computed, so only the laying out
-  // is left, about 10 to 25 ms
-  let best = Infinity;
-  for (let k = 0; k < 3; k++) {
-    const t0 = performance.now();
-    await import(`./yards.ts?fresh=${k}-${Date.now()}`);
-    best = Math.min(best, performance.now() - t0);
-  }
-  assert.ok(best < 80, `${best} ms`);
+  // Not timed (a loaded machine made that flaky): load yards.ts alone in a
+  // fresh process and list every module it pulls in. Planning at load would
+  // mean importing the planner (infill.ts) or the layout it plans from.
+  const probe = `
+    import { registerHooks } from "node:module";
+    const loaded = [];
+    registerHooks({ load(url, ctx, next) { loaded.push(url); return next(url, ctx); } });
+    await import(${JSON.stringify(new URL("./yards.ts", import.meta.url).href)});
+    console.log(JSON.stringify(loaded));
+  `;
+  const out = execFileSync(
+    process.execPath,
+    ["--input-type=module", "-e", probe],
+    { encoding: "utf8" },
+  );
+  const loaded: unknown = JSON.parse(out);
+  assert.ok(Array.isArray(loaded));
+  assert.ok(loaded.every((u) => typeof u === "string"));
+  assert.ok(loaded.some((u) => u.endsWith("/infill.generated.ts")));
+  for (const planner of ["infill.ts", "infillInput.ts", "layout.ts"])
+    assert.ok(
+      !loaded.some((u) => u.endsWith(`/${planner}`)),
+      `yards.ts loads ${planner} (planning moved back to load time?)`,
+    );
 });
