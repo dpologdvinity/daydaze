@@ -216,6 +216,7 @@ export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
   "look-away": "Mixamo Look-Away-Gesture_Sarcastically-Looking-Away",
   "pat-back": "Mixamo Patting_Patting-On-The-Back",
   scheme: "Mixamo Plotting_Evil-Plotting",
+  "rub-arm": "Mixamo Shoulder-Rubbing_Rubbing-A-Shoulder",
   "sit-down": "Mixamo Stand-To-Sit_Standing-To-Sitting-Transition",
   "sit-down-ual": "UAL Sitting_Enter",
   "stand-up-ual": "UAL Sitting_Exit",

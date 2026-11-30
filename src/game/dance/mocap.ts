@@ -1248,6 +1248,13 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
     pack: "social",
   },
   {
+    id: "rub-arm",
+    kind: "emote",
+    label: "Rubbing arm",
+    period: 5.8333,
+    pack: "social",
+  },
+  {
     id: "sit-down",
     kind: "trans",
     label: "Sit down",
@@ -2278,6 +2285,7 @@ export const MOCAP_EMOTE_IDS = [
   "look-away",
   "pat-back",
   "scheme",
+  "rub-arm",
   "farm-harvest",
   "farm-plant",
   "farm-water",
