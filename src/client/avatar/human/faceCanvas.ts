@@ -1044,7 +1044,9 @@ function paintLashes() {
     const clump = Math.floor(i / 4) * 4 + 1.5;
     const tipX = x + (clump * (W / count) - x) * 0.6 + (u - 0.25) * 26;
     const tipY = H - len * (0.85 + rand() * 0.15);
-    const root = 1.4 + rand() * 0.8;
+    // far wider than a real lash: on screen the card shrinks about 2x, and a
+    // strand under a texel wide averages away below the alpha test
+    const root = 2.6 + rand() * 1.2;
     // a tapered curve: the root's width narrowing to a point at the tip
     ctx.beginPath();
     ctx.moveTo(x - root, H);

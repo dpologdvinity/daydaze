@@ -697,7 +697,10 @@ def add_lashes(ob, src):
                 fwd = radial * np.array([1, 1, 0])
                 fwd /= np.linalg.norm(fwd)
                 root = p - radial * 0.0004 - radial * back + up * back
-                length = LASH_LEN * scale * (0.55 + 0.65 * t**1.2) / LASH_ROWS
+                # the inner corner's lashes fade to nothing, or the corner's
+                # first strands float clear of the lid
+                taper = min(1.0, t / 0.12) ** 0.7
+                length = LASH_LEN * scale * taper * (0.55 + 0.65 * t**1.2) / LASH_ROWS
                 # lash verts ride their nearest skin vert's weights and keys
                 mi = src[np.linalg.norm(co - p, axis=1).argmin()]
                 q = root
