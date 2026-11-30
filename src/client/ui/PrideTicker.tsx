@@ -27,5 +27,3 @@ export function PrideTicker() {
     </>
   );
 }
-
-// Temporary CI probe for the screenshot-review gate.
