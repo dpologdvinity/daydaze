@@ -387,6 +387,19 @@ const JEWEL_SETS: readonly string[] = [
   ]),
 ];
 
+/** `?men=1` puts a jewelry shot's looks on the man's body, in the one dress
+ * that fits it cleanly (#591). */
+const jewelMen = (look: Look): Look =>
+  new URLSearchParams(location.search).get("men") === "1"
+    ? {
+        ...look,
+        body: "masculine",
+        beard: "stubble",
+        lips: "lips-bare-balm",
+        outfit: "sundress",
+      }
+    : look;
+
 /** The lineup's women in open necklines and sandals, each in one set. */
 const JEWEL_LOOKS: Look[] = JEWEL_SETS.map((jewelry, i): Look => ({
   ...(LINEUP[i % LINEUP.length] ?? DEFAULT_LOOK),
@@ -661,18 +674,7 @@ const SHOTS = {
   // jewelry: five full sets, then close-ups of the ears, necks, hands and
   // ankles (`?men=1` puts the sets on the men)
   jewelry: {
-    looks: JEWEL_LOOKS.map((look): Look =>
-      new URLSearchParams(location.search).get("men") === "1"
-        ? {
-            ...look,
-            body: "masculine" as const,
-            beard: "stubble" as const,
-            lips: "lips-bare-balm",
-            // the dress that fits the man's body cleanly (#591)
-            outfit: "sundress",
-          }
-        : look,
-    ),
+    looks: JEWEL_LOOKS.map(jewelMen),
     x: (i: number) => (i - 2) * 0.75,
     cam: [0, 1.0, 5.2] as const,
     target: [0, 0.95, 0] as const,
@@ -680,7 +682,7 @@ const SHOTS = {
   },
   "jewel-ears": {
     looks: JEWEL_LOOKS.slice(0, 3).map((l): Look => ({
-      ...l,
+      ...jewelMen(l),
       hairStyle: "buns" as const,
     })),
     x: (i: number) => (i - 1) * 0.42,
@@ -689,14 +691,14 @@ const SHOTS = {
     fov: 30,
   },
   "jewel-necks": {
-    looks: JEWEL_LOOKS.slice(0, 5),
+    looks: JEWEL_LOOKS.slice(0, 5).map(jewelMen),
     x: (i: number) => (i - 2) * 0.5,
     cam: [0, 1.38, 2.3] as const,
     target: [0, 1.3, 0] as const,
     fov: 34,
   },
   "jewel-hands": {
-    looks: JEWEL_LOOKS.slice(0, 2),
+    looks: JEWEL_LOOKS.slice(0, 2).map(jewelMen),
     x: (i: number) => (i - 0.5) * 0.8,
     cam: [0, 0.88, 1.3] as const,
     target: [0, 0.84, 0] as const,
@@ -705,7 +707,7 @@ const SHOTS = {
   // in minis and flip-flops, so nothing covers an ankle
   "jewel-ankles": {
     looks: JEWEL_LOOKS.slice(0, 4).map((look): Look => ({
-      ...look,
+      ...jewelMen(look),
       outfit: "mini" as const,
       shoes: "flip-flops",
     })),

@@ -3762,6 +3762,8 @@ const SHOTS: {
   lineupShot("jewelry-sets", "", "jewelry"),
   lineupShot("jewelry-sets-men", "men=1", "jewelry"),
   lineupShot("jewelry-ears", "", "jewel-ears"),
+  lineupShot("jewelry-ears-men", "men=1", "jewel-ears"),
+  lineupShot("jewelry-necks-men", "men=1", "jewel-necks"),
   lineupShot("jewelry-necks", "", "jewel-necks"),
   lineupShot("jewelry-hands", "", "jewel-hands"),
   lineupShot("jewelry-ankles", "", "jewel-ankles"),
