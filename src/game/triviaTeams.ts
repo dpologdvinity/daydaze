@@ -13,7 +13,6 @@ export const TEAMS = [
   { id: "mixtape", name: "Mixtape Mob", color: "#e8a02e" },
   { id: "pixel", name: "Pixel Pals", color: "#4fb06a" },
 ] as const;
-export type TeamId = (typeof TEAMS)[number]["id"];
 
 /** The most points a hosted round can score: nine one-pointers and a double final. */
 export const MAX_POINTS = 11;
