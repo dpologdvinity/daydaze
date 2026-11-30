@@ -9,7 +9,13 @@ import {
   type FurnitureId,
 } from "./decor.ts";
 import { pieceKey } from "./uses.ts";
-import { SMALL_PIECES, smallPieceNear, cellAt, setDown } from "./carry.ts";
+import {
+  SMALL_PIECES,
+  cellAt,
+  heldPiece,
+  setDown,
+  smallPieceNear,
+} from "./carry.ts";
 
 const at = (id: FurnitureId, c: number, r: number): Furniture => ({
   id,
@@ -65,4 +71,13 @@ test("a carried piece goes down on a free cell and nowhere else", () => {
 test("the old cell is free again for the piece that was carried", () => {
   const vase = at("vase", 1, 1);
   assert.deepEqual(setDown([vase], pieceKey(vase), [1, 1])?.[0]?.cell, [1, 1]);
+});
+
+test("the piece in her hands is the owner's only: a visit shows none", () => {
+  const vase = at("vase", 1, 1);
+  const home = [vase, at("table", 4, 2)];
+  assert.equal(heldPiece(home, pieceKey(vase), true), vase);
+  assert.equal(heldPiece(home, pieceKey(vase), false), undefined);
+  assert.equal(heldPiece(home, null, true), undefined);
+  assert.equal(heldPiece(home, "vase@5,5", true), undefined);
 });

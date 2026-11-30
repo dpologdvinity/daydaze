@@ -527,6 +527,7 @@ export function PlayerController({
               )
             : null,
           held: !!intent,
+          handsFull: !!carried,
         },
         dt,
       );

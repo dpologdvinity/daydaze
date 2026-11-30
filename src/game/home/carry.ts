@@ -55,6 +55,17 @@ export function cellAt(point: Vec2): [number, number] | null {
   return [column, row];
 }
 
+/** The piece in her hands, found by its `pieceKey`: only the owner holds one,
+ * so while visiting (or with the piece gone) there is none. */
+export function heldPiece(
+  furniture: readonly Furniture[],
+  key: string | null,
+  owner: boolean,
+): Furniture | undefined {
+  if (!owner || key === null) return undefined;
+  return furniture.find((f) => pieceKey(f) === key);
+}
+
 /** The layout with the carried piece (found by its `pieceKey`) set down on
  * `cell`, or null when the cell isn't free, the piece is gone or it is not a
  * small one. */

@@ -1310,6 +1310,8 @@ const SHOTS: {
     ]);
     return {
       ...base,
+      // keep rendering: still mode draws four frames, then the walk freezes
+      live: true,
       act: async (page: Page) => {
         await base.act(page);
         await page.getByRole("button", { name: "Pick up vase" }).click();

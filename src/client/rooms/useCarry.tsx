@@ -12,7 +12,12 @@ import type * as THREE from "three";
 import { areaOf } from "../../game/area.ts";
 import { FURNITURE_CATALOG, type Furniture } from "../../game/home/decor.ts";
 import type { HomeSave } from "../../game/home/home.ts";
-import { SMALL_PIECES, cellAt, setDown } from "../../game/home/carry.ts";
+import {
+  SMALL_PIECES,
+  cellAt,
+  heldPiece,
+  setDown,
+} from "../../game/home/carry.ts";
 import { pieceKey, walkProgress } from "../../game/home/uses.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { centerOf, HOME_ORIGIN } from "../../game/seats.ts";
@@ -84,11 +89,13 @@ export function useCarry(
   const latest = useRef({ home, onHome });
   latest.current = { home, onHome };
 
-  // the piece she holds went away (removed from the panel): put her hands down
+  const owner = onHome !== undefined;
+  // the piece she holds went away (removed from the panel, or a visit began):
+  // put her hands down
   useEffect(() => {
-    if (carried && !home.furniture.some((f) => pieceKey(f) === carried))
+    if (carried && !heldPiece(home.furniture, carried, owner))
       carrying.set({ key: null });
-  }, [carried, home.furniture]);
+  }, [carried, home.furniture, owner]);
   // read by tests
   useEffect(() => {
     if (carried) gl.domElement.dataset.carrying = carried;
@@ -127,7 +134,6 @@ export function useCarry(
     playClip("pick-up", BEND_SECONDS);
   });
 
-  const owner = onHome !== undefined;
   const floor: PickHandler = (point) => {
     const key = carrying.get().key;
     const cell = key === null ? null : cellAt(point);
@@ -156,9 +162,7 @@ export function useCarry(
       : null;
   };
 
-  const held = carried
-    ? home.furniture.find((f) => pieceKey(f) === carried)
-    : undefined;
+  const held = heldPiece(home.furniture, carried, owner);
   const scene = (
     <>
       {owner &&
@@ -188,5 +192,5 @@ export function useCarry(
       {held && <Held player={player} item={held} />}
     </>
   );
-  return { onPick: floor, scene, hidden: carried };
+  return { onPick: floor, scene, hidden: held ? carried : null };
 }
