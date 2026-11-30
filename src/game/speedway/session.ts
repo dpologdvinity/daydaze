@@ -147,8 +147,9 @@ export function startRace(
   spec: CarSpec,
   bots: number,
   skill: BotSkill,
+  botSpec: CarSpec = spec,
 ): RaceSession {
-  const race = createRace(track, RACE_LAPS, spec, bots, skill, 0);
+  const race = createRace(track, RACE_LAPS, spec, bots, skill, 0, botSpec);
   return {
     kind: "race",
     track,

@@ -5576,6 +5576,109 @@ test("an NPC who knows you greets you as someone back from afar, by name, and re
   expect(errors).toEqual([]);
 });
 
+test("Speedway pink slips save the stake before racing and forfeit on reload", async ({
+  page,
+}) => {
+  await seedSave(page, {
+    garage: ["quill-lite", "pebble"],
+    car: { id: "pebble", color: "#ffffff", at: [14, 5.4], yaw: 0, fuel: 1 },
+  });
+  await page.goto(`${LOW}&room=speedway&time=23:00`);
+  await expect(roomTitle(page)).toHaveText("The Speedway");
+  await page.getByText("Night pink-slip race", { exact: true }).click();
+  await expect(page.getByLabel("Stake")).toHaveValue("pebble");
+  await page.getByRole("button", { name: "Race for pink slips" }).click();
+  await expect
+    .poll(async () => (await readSave(page)).garage)
+    .toEqual(["quill-lite"]);
+  expect((await readSave(page)).car).toBeNull();
+  await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "racing");
+  await page.reload();
+  await expect(roomTitle(page)).toHaveText("The Speedway");
+  expect((await readSave(page)).garage).toEqual(["quill-lite"]);
+});
+
+test("Speedway pink slips are unavailable during the day", async ({ page }) => {
+  await seedSave(page, { garage: ["quill-lite", "pebble"] });
+  await page.goto(`${LOW}&room=speedway&time=12:00`);
+  await expect(roomTitle(page)).toHaveText("The Speedway");
+  await page.getByText("Night pink-slip race", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Race for pink slips" }),
+  ).toBeDisabled();
+});
+
+test("Speedway pink-slip victory keeps the stake and awards the rival car once", async ({
+  page,
+}, testInfo) => {
+  const parked = {
+    id: "pebble",
+    color: "#ffffff",
+    at: [14, 5.4],
+    yaw: 0,
+    fuel: 1,
+  };
+  await seedSave(page, { garage: ["quill-lite", "pebble"], car: parked });
+  await page.goto(`${LOW}&room=speedway&time=23:00`);
+  await page.getByText("Night pink-slip race", { exact: true }).click();
+  await page.getByLabel("Rival's car").selectOption("trail-mate");
+  await page.getByRole("button", { name: "Race for pink slips" }).click();
+  await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "racing");
+  await page.screenshot({ path: testInfo.outputPath("pink-slip-race.png") });
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Reflect.set(window, "restorePinkStorage", () => {
+      Storage.prototype.setItem = original;
+    });
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "daydaze-save-v1") throw new Error("storage blocked");
+      original.call(this, key, value);
+    };
+  });
+  await page.evaluate(async () => {
+    const source = "/src/client/world/driving.ts";
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    if (
+      typeof mod !== "object" ||
+      mod === null ||
+      !("driving" in mod) ||
+      typeof mod.driving !== "object" ||
+      mod.driving === null
+    )
+      throw new Error("no driving state");
+    const session: unknown = Reflect.get(mod.driving, "session");
+    if (typeof session !== "object" || session === null)
+      throw new Error("no race session");
+    const race: unknown = Reflect.get(session, "race");
+    if (typeof race !== "object" || race === null) throw new Error("no race");
+    const cars: unknown = Reflect.get(race, "cars");
+    if (!Array.isArray(cars) || typeof cars[0] !== "object" || cars[0] === null)
+      throw new Error("no player");
+    Reflect.set(cars[0], "finishedMs", 1);
+    Reflect.set(race, "phase", "finished");
+  });
+  await expect(page.getByText(/Could not save your win/)).toBeVisible();
+  await page.evaluate(() => {
+    const restore: unknown = Reflect.get(window, "restorePinkStorage");
+    if (typeof restore !== "function")
+      throw new Error("missing storage restore");
+    Reflect.apply(restore, undefined, []);
+  });
+  await page.getByRole("button", { name: "Retry saving win" }).click();
+  await expect
+    .poll(async () => (await readSave(page)).garage)
+    .toEqual(["quill-lite", "pebble", "trail-mate"]);
+  expect((await readSave(page)).car).toEqual(parked);
+  await expect(page.getByText("You won both cars!")).toBeVisible();
+  await page.getByRole("button", { name: "Leave the car" }).click();
+  await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "walk");
+  expect((await readSave(page)).garage).toEqual([
+    "quill-lite",
+    "pebble",
+    "trail-mate",
+  ]);
+});
+
 test("the dealership repairs crash damage for coins", async ({ page }) => {
   await seedSave(page, {
     coins: 200,
