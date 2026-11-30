@@ -213,6 +213,13 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 Work the way a team does: every problem is an issue, every change is a pull
 request. Use the `gh` CLI.
 
+- **Name Codex sessions by issue and PR number.** When
+  `mcp__codex_tui__set_thread_title` is available, call it without `threadId`
+  to rename the current session. Set `Issue #123` as soon as you identify
+  the issue you're working on. Replace it with `PR #456` as soon as you
+  open the PR, including a draft. Use the actual GitHub numbers. For work
+  without an issue, name the session when the PR opens. When resuming work
+  on an existing PR, use its PR number immediately.
 - **Search before you file.** `gh issue list --search "<keywords>"` and
   `gh pr list`; comment on an existing issue instead of opening a duplicate.
   Check for another agent's issue, branch or worktree before starting work on
