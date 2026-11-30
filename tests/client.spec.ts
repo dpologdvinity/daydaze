@@ -4173,7 +4173,7 @@ test("apartment: tapping a lamp switches it off and on, and the fridge hands you
     home: {
       locked: false,
       furniture: [
-        { id: "lamp", cell: [3, 4], rotation: 0 },
+        { id: "lamp", cell: [3, 3], rotation: 0 },
         { id: "fridge", cell: [5, 3], rotation: 0 },
       ],
     },
@@ -4186,7 +4186,7 @@ test("apartment: tapping a lamp switches it off and on, and the fridge hands you
   await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
   // furniture list order is the hit boxes' index: 0 the lamp, 1 the fridge
   await tapHomeUse(page, "home-use-0");
-  await expect(canvas).toHaveAttribute("data-home-use", "switch:lamp@3,4:off", {
+  await expect(canvas).toHaveAttribute("data-home-use", "switch:lamp@3,3:off", {
     timeout: 60_000,
   });
   // the fridge's cold snack goes to the food tray
@@ -4202,7 +4202,7 @@ test("apartment: tapping a lamp switches it off and on, and the fridge hands you
   );
   // back to the lamp: on again
   await tapHomeUse(page, "home-use-0");
-  await expect(canvas).toHaveAttribute("data-home-use", "switch:lamp@3,4:on", {
+  await expect(canvas).toHaveAttribute("data-home-use", "switch:lamp@3,3:on", {
     timeout: 60_000,
   });
   expect(errors).toEqual([]);
