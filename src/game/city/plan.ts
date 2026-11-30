@@ -14,6 +14,7 @@ import {
   type Surface,
 } from "./layout.ts";
 import { facingOf, labelUv, FURNITURE, STREET_DRESS } from "./dressing.ts";
+import { CLUTTER, wiresWithin } from "./clutter.ts";
 import { dreamBuilding, type DreamSpot } from "./dream.ts";
 import { dreamTriangles, dreamDrawCalls } from "./dreamCosts.ts";
 import { LAMP_RANGE, type FurnitureSpot } from "./furniture.ts";
@@ -500,6 +501,8 @@ export function planCity(
   _infillRange = Infinity,
   /** The yards' ground (yards.ts) likewise. */
   groundRange = Infinity,
+  /** How far the utility poles are drawn in this view (their lines follow). */
+  poleRange = Infinity,
 ): CityPlan {
   const instances = emptyInstances();
   const lights: Light[] = [];
@@ -556,9 +559,13 @@ export function planCity(
     )
       instances[p.kind].push(p.instance);
 
+  // the poles' lines, where both of a span's poles are drawn (furniture.ts)
+  for (const p of wiresWithin(from, poleRange))
+    if (loaded.has(cellAt(p.at).key)) instances[p.kind].push(p.instance);
+
   const trees: TreeSpot[] = [];
   const furniture: FurnitureSpot[] = [];
-  for (const f of FURNITURE)
+  for (const f of [...FURNITURE, ...CLUTTER])
     if (loaded.has(cellAt([f.x, f.z]).key)) furniture.push(f);
   for (const [x, z] of YARD_TREES)
     if (loaded.has(cellAt([x, z]).key)) trees.push(treeAt(x, z));

@@ -9,6 +9,7 @@ import { DatabaseSync } from "node:sqlite";
 import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
 import {
   ladderBoard,
+  importFirstUpload,
   loadProgress,
   scoreBoard,
   updateProgress,
@@ -16,8 +17,12 @@ import {
   type Statement,
 } from "./progressStore.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
+import type { PrizeGame } from "../../src/game/prizes.ts";
+import { challengesFor, dayOf } from "../../src/game/challenges.ts";
+import { schedule } from "../../src/game/events.ts";
 import {
   applyCityEvent,
+  applyEventNight,
   applyScore,
   applyVisit,
   parseProgressRow,
@@ -90,19 +95,13 @@ function addUser(sqlite: DatabaseSync, id: string, name: string) {
     .run(id, name, name.toLowerCase());
 }
 
-const score = (game: "bowling" | "mini-golf", value: number) => ({
+const score = (game: PrizeGame, value: number) => ({
   game,
   value,
 });
 
 /** Grades `value` in `game` for the account and writes it, like the Worker. */
-function play(
-  db: Db,
-  id: string,
-  game: "bowling" | "mini-golf",
-  value: number,
-  now = NOW,
-) {
+function play(db: Db, id: string, game: PrizeGame, value: number, now = NOW) {
   return updateProgress(db, id, id, now, (state) => {
     const r = applyScore(state, game, value, now);
     return (
@@ -279,6 +278,106 @@ test("a city event claim is stored with its XP, and pays once", async () => {
   assert.equal(sqlite.prepare("SELECT xp FROM weekly_xp").get()?.xp, 60);
 });
 
+test("a club night claim is stored with its XP, and pays once", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  // the first Friday evening of the month: Y2K night at the Sugar Rush
+  const at = Date.UTC(2026, 10, 20, 23, 30);
+  const night = schedule(at).find(
+    (n) => n.on && n.clubs.includes("sugar-rush"),
+  );
+  assert.ok(night);
+  const join = (state: Parameters<typeof applyEventNight>[0]) => {
+    const r = applyEventNight(state, "sugar-rush", at);
+    return {
+      state: r.state,
+      effects: { xp: { ladder: r.ladder, amount: r.xp } },
+      result: { gained: r.xp },
+    };
+  };
+  const first = await updateProgress(db, "u_a", "Ana", at, join);
+  assert.ok(first && first !== "busy" && Number(first.result.gained) > 0);
+  const again = await updateProgress(db, "u_a", "Ana", at, join);
+  assert.ok(again && again !== "busy" && again.result.gained === 0);
+  const { state } = await loadProgress(db, "u_a", "Ana");
+  assert.equal(state.events[night.id], at + night.leftMs);
+  assert.equal(state.xp.fame, first.result.gained);
+  assert.equal(
+    sqlite.prepare("SELECT xp FROM weekly_xp").get()?.xp,
+    first.result.gained,
+  );
+});
+
+test("a reached challenge is stored with its XP, and pays once", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const [target] = challengesFor(dayOf(NOW));
+  const first = await play(db, "u_a", target.game, target.target, NOW);
+  const again = await play(db, "u_a", target.game, target.target, NOW);
+  assert.ok(first && first !== "busy" && again && again !== "busy");
+  // the second play repeats the grade but earns neither the bonus nor a best
+  assert.equal(
+    Number(first.result.gained) - Number(again.result.gained),
+    75 + 25,
+  );
+  const { state } = await loadProgress(db, "u_a", "Ana");
+  assert.deepEqual(state.challenges, { day: dayOf(NOW), done: [target.game] });
+});
+
+test("a new account is seeded with its save's club nights and challenges", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const save = createDefaultSave("Ana");
+  save.progression.events = { "y2k-night": 99 };
+  save.challenges = { day: 7, done: ["bowling"] };
+  sqlite
+    .prepare("INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, 0)")
+    .run("u_a", serializeSave(save));
+  const { state } = await loadProgress(db, "u_a", "Ana");
+  assert.deepEqual(state.events, { "y2k-night": 99 });
+  assert.deepEqual(state.challenges, { day: 7, done: ["bowling"] });
+});
+
+test("migration 0005 backfills club nights and challenges from each stored save", () => {
+  const sqlite = new DatabaseSync(":memory:");
+  const files = readdirSync(MIGRATIONS)
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  const apply = (file: string | undefined) =>
+    sqlite.exec(readFileSync(new URL(file ?? "", MIGRATIONS), "utf8"));
+  for (const file of files.slice(0, 4)) apply(file);
+  const save = createDefaultSave("Ana");
+  save.progression.events = { "y2k-night": 99 };
+  save.challenges = { day: 7, done: ["bowling"] };
+  for (const [id, data] of [
+    ["u_a", serializeSave(save)],
+    ["u_b", "{ not json"],
+    ["u_c", null],
+  ] as const) {
+    addUser(sqlite, id, id);
+    if (data !== null)
+      sqlite
+        .prepare(
+          "INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, 0)",
+        )
+        .run(id, data);
+    sqlite
+      .prepare("INSERT INTO progress (user_id, updated_at) VALUES (?, 0)")
+      .run(id);
+  }
+  apply(files[4]);
+  const stored = (id: string) =>
+    parseProgressRow(
+      sqlite.prepare("SELECT * FROM progress WHERE user_id = ?").get(id),
+    )?.state;
+  assert.deepEqual(stored("u_a")?.events, { "y2k-night": 99 });
+  assert.deepEqual(stored("u_a")?.challenges, { day: 7, done: ["bowling"] });
+  for (const id of ["u_b", "u_c"]) {
+    assert.deepEqual(stored(id)?.events, {});
+    assert.deepEqual(stored(id)?.challenges, { day: 0, done: [] });
+  }
+});
+
 test("migration 0004 backfills city claims from each stored save", () => {
   const sqlite = new DatabaseSync(":memory:");
   const files = readdirSync(MIGRATIONS)
@@ -428,4 +527,43 @@ test("players tied on value and time still get distinct ranks, matching the list
     (await scoreBoard(db, "bowling", "u_b", NOW)).you?.rank,
   ];
   assert.deepEqual(ranks.sort(), [1, 2]);
+});
+
+test("a first upload imports the guest's progress, once", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const save = createDefaultSave("Ana");
+  save.progression.xp.fame = 300;
+  save.visited = ["plaza"];
+  assert.equal(await importFirstUpload(db, "u_a", "Ana", save, NOW), true);
+  const loaded = await loadProgress(db, "u_a", "Ana");
+  assert.equal(loaded.state.xp.fame, 300);
+  assert.deepEqual(loaded.state.visited, ["plaza"]);
+  // not board activity
+  assert.equal(weeklyXp(sqlite, "u_a"), 0);
+  // once a save is stored, a later upload imports nothing
+  sqlite
+    .prepare("INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, 0)")
+    .run("u_a", serializeSave(save));
+  save.progression.xp.fame = 900;
+  assert.equal(await importFirstUpload(db, "u_a", "Ana", save, NOW), true);
+  assert.equal((await loadProgress(db, "u_a", "Ana")).state.xp.fame, 300);
+});
+
+test("an import after an early visit keeps both and pays nothing twice", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  // the new account's first request was a visit, which created its row
+  await updateProgress(db, "u_a", "Ana", NOW, (state) => {
+    const r = applyVisit(state, "plaza");
+    return { state: r.state, effects: {}, result: {} };
+  });
+  const save = createDefaultSave("Ana");
+  save.progression.xp.street = 30;
+  save.progression.xp.hustle = 200;
+  save.visited = ["plaza"];
+  await importFirstUpload(db, "u_a", "Ana", save, NOW);
+  const { state } = await loadProgress(db, "u_a", "Ana");
+  assert.deepEqual(state.xp, { street: 30, fame: 0, hustle: 200 });
+  assert.deepEqual(state.visited, ["plaza"]);
 });

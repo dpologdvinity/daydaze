@@ -9,6 +9,7 @@ export const GENRES = [
   "ragtime",
   "tin-pan-alley",
   "latin",
+  "tango",
   "world",
   "holiday",
   "party",

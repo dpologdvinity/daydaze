@@ -26,6 +26,7 @@ import * as THREE from "three";
 import {
   MODEL_DIR,
   furnitureVisible,
+  FURNITURE_RANGE,
   type FurnitureKind,
   type FurnitureSpot,
 } from "../../game/city/furniture.ts";
@@ -277,12 +278,18 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
       }),
     [],
   );
-  // the kinds the plan has spots of now, and every kind it has had since
+  // the kinds the plan has spots of now, and every kind it has had since; the
+  // low tier skips the kinds it never draws (range 0), so it never fetches them
   const wanted = useMemo(() => {
     const kinds = new Set<FurnitureKind>();
-    for (const f of spots) if (inSeason(f.kind, summer)) kinds.add(f.kind);
+    for (const f of spots)
+      if (
+        inSeason(f.kind, summer) &&
+        !(low && FURNITURE_RANGE[f.kind][0] === 0)
+      )
+        kinds.add(f.kind);
     return kinds;
-  }, [spots, summer]);
+  }, [spots, summer, low]);
   const seen = useRef(new Set<FurnitureKind>());
   for (const kind of wanted) seen.current.add(kind);
   // dim with the night like the rest of the city (dimForDay in meshes.ts)
