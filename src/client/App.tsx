@@ -80,7 +80,6 @@ import { GameOverlay } from "./ui/Minigames.tsx";
 import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
 import { LoadingVeil } from "./ui/LoadingVeil.tsx";
-import { preloadLook } from "./avatar/human/HumanDoll.tsx";
 import { RoomAudio } from "./RoomAudio.tsx";
 import { playSoundFile } from "../audio/soundFiles.ts";
 import { playFanfare } from "../audio/worldSounds.ts";
@@ -180,6 +179,11 @@ const FriendsPanel = lazy(() =>
 const PeerCard = lazy(() =>
   import("./net/PeerCard.tsx").then((m) => ({ default: m.PeerCard })),
 );
+const FurnitureShelf = lazy(() =>
+  import("./ui/FurnitureShelf.tsx").then((m) => ({
+    default: m.FurnitureShelf,
+  })),
+);
 const ApartmentPanel = lazy(() =>
   import("./ui/ApartmentPanel.tsx").then((m) => ({
     default: m.ApartmentPanel,
@@ -239,7 +243,9 @@ export function App() {
     const loaded = loadSave(readStorage(), generateGuestName(Math.random));
     // the player's own doll parts start downloading with the page (a cached
     // fetch, so StrictMode's second call costs nothing)
-    preloadLook(loaded.look);
+    void import("./avatar/human/HumanDoll.tsx").then((m) =>
+      m.preloadLook(loaded.look),
+    );
     return loaded;
   });
   const latest = useRef(save);
@@ -967,10 +973,22 @@ export function App() {
         )}
         {/* a panel that fails to load shows the Reload card for itself only,
             and an arrest still ends with its penalty saved */}
+        {here.room === "thrift-temple" && (
+          <LazyPanel>
+            <FurnitureShelf
+              coins={save.coins}
+              stash={save.stash}
+              onBought={(coins, stash) =>
+                setSave((s) => ({ ...s, coins, stash }))
+              }
+            />
+          </LazyPanel>
+        )}
         {here.room === "apartment" && !visiting.owner && (
           <LazyPanel>
             <ApartmentPanel
               home={save.home}
+              stash={save.stash}
               onChange={setHome}
               onShelf={() => setShopping(true)}
             />
