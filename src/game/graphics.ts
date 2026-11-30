@@ -27,7 +27,7 @@ export type Advanced = {
   /** Bloom intensity, 0 to 2. */
   bloom: number;
   /**
-   * Natural color: Khronos Neutral tone mapping (keeps skin and paint close to
+   * Natural color: Neutral tone mapping (keeps skin and paint close to
    * their true color) and no vignette, instead of the stylized ACES look.
    */
   natural: boolean;
