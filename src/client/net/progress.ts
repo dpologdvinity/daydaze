@@ -7,6 +7,7 @@ import { mayEnter } from "../../game/age.ts";
 import { schedule } from "../../game/events.ts";
 import type { PrizeGame } from "../../game/prizes.ts";
 import type { RoomId } from "../../game/rooms.ts";
+import type { Job, ShiftResult } from "../../game/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import {
@@ -184,6 +185,26 @@ export async function reportEventNights(
   if (!result.ok && isTransient(result))
     for (const key of fresh) nightsReported.delete(key);
   if (current() === id && result.ok) adoptNow(result.value);
+}
+
+/** A finished shift: the server judges the result, pays the Hustle XP (half
+ * past the day's third shift) and spaces shifts apart. Paid locally first; a
+ * shift that can't be sent is lost and the next save sync drops its XP. Not
+ * retried: a second send of the same shift would be refused as too soon, or
+ * pay a shift that wasn't worked. */
+export async function reportShift(
+  job: Job,
+  result: ShiftResult,
+  adopt: Adopt,
+): Promise<void> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id) return;
+  const adoptNow = inOrder(adopt);
+  const reply = await forAccount(id, () =>
+    session.progress.finishShift(job, result.right, result.tips),
+  );
+  if (current() === id && reply.ok) adoptNow(reply.value);
 }
 
 /** Counts title picks, so a retry of one that a newer pick replaced is
