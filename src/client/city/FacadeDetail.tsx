@@ -30,7 +30,8 @@ const CAPACITY = 256;
 const GLASS = "#3b6f7c";
 const GLASS_LIT = "#ffb464";
 
-type Parts = { frame: THREE.InstancedMesh; glass: THREE.InstancedMesh };
+/** A variant's meshes: cornices and shutters have no glass, some trims no frame. */
+type Parts = { frame?: THREE.InstancedMesh; glass?: THREE.InstancedMesh };
 
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
@@ -38,6 +39,9 @@ const p = new THREE.Vector3();
 const s = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
 const TINTS = TRIMS.map((hex) => new THREE.Color(hex));
+
+const meshesOf = (parts: Parts): THREE.InstancedMesh[] =>
+  [parts.frame, parts.glass].filter((x) => x !== undefined);
 
 /** One variant's frame and glass meshes, from its node in the file. */
 function partsOf(
@@ -63,9 +67,9 @@ function partsOf(
     mesh.name = `facade-${variant}-${slot.name}`;
     found[slot.name] = mesh;
   });
-  if (!found.frame || !found.glass)
-    throw new Error(`facade.glb's ${variant} lacks frame or glass`);
-  return { frame: found.frame, glass: found.glass };
+  if (!found.frame && !found.glass)
+    throw new Error(`facade.glb's ${variant} has no frame or glass`);
+  return found;
 }
 
 function FacadeModels(): JSX.Element {
@@ -103,7 +107,7 @@ function FacadeModels(): JSX.Element {
   useEffect(
     () => () => {
       disposeInstanced(
-        [...parts.values()].flatMap((x) => [x.frame, x.glass]),
+        [...parts.values()].flatMap((x) => meshesOf(x)),
         false,
       );
       materials.frame.dispose();
@@ -130,19 +134,20 @@ function FacadeModels(): JSX.Element {
       p.set(bay.x, bay.y, bay.z);
       s.set(bay.scaleX, bay.scaleY, 1);
       m.compose(p, q, s);
-      mesh.frame.setMatrixAt(i, m);
-      mesh.frame.setColorAt(i, TINTS[bay.trim]);
-      mesh.glass.setMatrixAt(i, m);
+      mesh.frame?.setMatrixAt(i, m);
+      mesh.frame?.setColorAt(i, TINTS[bay.trim]);
+      mesh.glass?.setMatrixAt(i, m);
       counts.set(bay.variant, i + 1);
     }
     let total = 0;
     for (const [variant, mesh] of parts) {
       const n = counts.get(variant) ?? 0;
       total += n;
-      mesh.frame.count = mesh.glass.count = n;
-      mesh.frame.instanceMatrix.needsUpdate = true;
-      mesh.glass.instanceMatrix.needsUpdate = true;
-      if (mesh.frame.instanceColor) mesh.frame.instanceColor.needsUpdate = true;
+      for (const part of meshesOf(mesh)) {
+        part.count = n;
+        part.instanceMatrix.needsUpdate = true;
+        if (part.instanceColor) part.instanceColor.needsUpdate = true;
+      }
     }
     // read by the screenshot script and tests: the bays are in and placed
     canvas.dataset.facade = "ready";
@@ -151,10 +156,11 @@ function FacadeModels(): JSX.Element {
   }, [parts, at, overview, canvas, invalidate]);
   return (
     <>
-      {[...parts.values()].flatMap((x) => [
-        <primitive key={x.frame.uuid} object={x.frame} />,
-        <primitive key={x.glass.uuid} object={x.glass} />,
-      ])}
+      {[...parts.values()]
+        .flatMap((x) => meshesOf(x))
+        .map((mesh) => (
+          <primitive key={mesh.uuid} object={mesh} />
+        ))}
     </>
   );
 }

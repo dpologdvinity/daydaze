@@ -2,6 +2,7 @@
 // of the dream bodies. They sit on the face plane, in the gaps the authored
 // windows leave, clear of the doors, and the same on every load.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { BUILDINGS } from "./layout.ts";
 import { dreamBuilding, dreamKindOf } from "./dream.ts";
@@ -190,4 +191,77 @@ test("the worst place in the city stays inside each variant's instance capacity"
     worst = Math.max(worst, ...per.values());
   }
   assert.ok(worst <= 256, `${worst} of one variant in range`);
+});
+
+type Gltf = {
+  nodes: { name: string; mesh?: number }[];
+  meshes: {
+    primitives: {
+      material?: number;
+      indices?: number;
+      attributes: { POSITION: number };
+    }[];
+  }[];
+  materials: { name: string }[];
+  accessors: { count: number }[];
+};
+const isGltf = (v: unknown): v is Gltf =>
+  typeof v === "object" &&
+  v !== null &&
+  "nodes" in v &&
+  Array.isArray(v.nodes) &&
+  "meshes" in v &&
+  Array.isArray(v.meshes) &&
+  "materials" in v &&
+  Array.isArray(v.materials) &&
+  "accessors" in v &&
+  Array.isArray(v.accessors);
+
+/** The shipped GLB's JSON chunk. */
+function glbJson(): Gltf {
+  const bytes = readFileSync(
+    new URL("../../../public/models/city-dream/facade.glb", import.meta.url),
+  );
+  const length = bytes.readUInt32LE(12);
+  const gltf: unknown = JSON.parse(bytes.subarray(20, 20 + length).toString());
+  assert.ok(isGltf(gltf));
+  return gltf;
+}
+
+test("facade.glb holds every variant as a node of frame and glass parts", () => {
+  const json = glbJson();
+  const nodes = new Map(json.nodes.map((n) => [n.name, n]));
+  assert.equal(nodes.size, BAY_VARIANTS.length);
+  for (const v of BAY_VARIANTS) {
+    const node = nodes.get(v);
+    assert.ok(node?.mesh !== undefined, `${v} is not in facade.glb`);
+    const parts = json.meshes[node.mesh].primitives.map(
+      (p) => json.materials[p.material ?? -1]?.name,
+    );
+    assert.ok(parts.length > 0, v);
+    // the client builds a frame mesh and a glass mesh from these names; a
+    // variant may lack one (a cornice has no glass), never carry another
+    for (const name of parts)
+      assert.ok(name === "frame" || name === "glass", v);
+  }
+});
+
+test("the busiest place in the city draws under 30k bay triangles on the higher tiers", () => {
+  const json = glbJson();
+  const trisOf = new Map<string, number>();
+  for (const n of json.nodes) {
+    let tris = 0;
+    for (const p of json.meshes[n.mesh ?? -1]?.primitives ?? [])
+      tris +=
+        (json.accessors[p.indices ?? p.attributes.POSITION]?.count ?? 0) / 3;
+    trisOf.set(n.name, tris);
+  }
+  let worst = 0;
+  for (const s of BAYS) {
+    let tris = 0;
+    for (const n of baysWithin([s.x, s.z], false))
+      tris += trisOf.get(n.variant) ?? 0;
+    worst = Math.max(worst, tris);
+  }
+  assert.ok(worst > 0 && worst < 30_000, `${worst} triangles`);
 });
