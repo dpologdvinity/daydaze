@@ -7,6 +7,7 @@
 // (the thin dark `ledge` boxes the string lights' cords use). Each cluster
 // family is a data row in CLUSTERS, so a new look is a row, not code.
 import { hash, pick } from "./hash.ts";
+import { dreamKindOf, type DreamKind } from "./dream.ts";
 import { BUILDINGS, GALLERY_Z, PROPS, type Building } from "./layout.ts";
 import { FURNITURE, facingOf, nearCross } from "./dressing.ts";
 import type { Placed } from "./dressingTypes.ts";
@@ -294,6 +295,20 @@ export const WIRES: readonly Placed[] = wires();
 const STOREY = 3.4;
 /** The dream bodies stop growing at this height (dream.ts). */
 const BODY_MAX = 40;
+/** The bodies with a flat street face out to the footprint's edge, and how
+ * tall that face is in the model's own 16 m (art/city/build_dream_city.py:
+ * `base`). The round ones (pagoda, shell, ...) pull away from the edge, so a
+ * piece hung there would float; they get none. Above the base the body steps
+ * back. The scale below is the body's, `sy` in dream.ts, less a margin for
+ * the shorter wings. */
+const FLAT_FACE: Partial<Record<DreamKind, number>> = {
+  palazzo: 12,
+  theater: 10.3,
+  heritage: 12,
+  storybook: 10.5,
+  terrace: 7.2,
+};
+const WING_MARGIN = 0.86;
 /** A fire escape is this wide; it keeps this far from a corner and a door. */
 const ESCAPE_WIDTH = 3.4;
 const DOOR_CLEAR = 3;
@@ -341,10 +356,16 @@ function entryOf(b: Building): number | undefined {
 
 /** Window air conditioners and fire escapes on one building's street face. */
 export function facadeClutter(b: Building): FurnitureSpot[] {
-  if (b.style === "gate" || b.height < ESCAPE_HEIGHTS[0]) return [];
+  const flat = FLAT_FACE[dreamKindOf(b)];
+  if (b.style === "gate" || b.height < ESCAPE_HEIGHTS[0] || flat === undefined)
+    return [];
   const { front: f } = facingOf(b);
   const entry = entryOf(b);
-  const top = Math.min(b.height, BODY_MAX);
+  // the flat face reaches this high
+  const top = Math.min(
+    Math.min(b.height, BODY_MAX),
+    flat * (Math.min(b.height, BODY_MAX) / 16) * WING_MARGIN,
+  );
   const out: FurnitureSpot[] = [];
   // the escape: a zigzag of one-storey flights up a side of the face
   let escapeAt: number | undefined;
