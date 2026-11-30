@@ -53,13 +53,16 @@ jobs:
             node --experimental-strip-types scripts/issue-labels.ts --stale)
           [ -n "$stale" ] || exit 0
           uri() { jq -rn --arg l "$1" '$l|@uri'; }
-          while IFS= read -r old; do
-            # already gone is fine: another run may have removed it
-            gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/$(uri "$old")" > /dev/null 2>&1 || true
-          done <<<"$stale"
-          # These removals raise no event, so pr-labels.yml can't mirror them:
-          # drop each from the open PRs that link this issue, unless another
-          # issue the PR links still has it.
+          # remove a label; already gone (404) is fine, any other error stops
+          drop() {
+            gh api -X DELETE "repos/$REPO/issues/$1/labels/$(uri "$2")" > /dev/null 2> err.txt ||
+              grep -q "HTTP 404" err.txt || { cat err.txt; exit 1; }
+          }
+          # Label removals by this job raise no event, so pr-labels.yml can't
+          # mirror them: first drop each stale label from the open PRs that
+          # link this issue (unless another issue the PR links still has it),
+          # then from the issue. A failed run leaves the issue untouched, so a
+          # rerun finds the same stale labels and finishes the job.
           prs=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
             --jq ".[] | select((.head.repo.full_name // \"\") == \"$REPO\") | select((.body // \"\") | test(\"(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?\\\\s+#$ISSUE\\\\b\")) | .number")
           for pr in $prs; do
@@ -79,10 +82,13 @@ jobs:
             done
             while IFS= read -r old; do
               if ! grep -qxF -- "$old" <<<"$held"; then
-                gh api -X DELETE "repos/$REPO/issues/$pr/labels/$(uri "$old")" > /dev/null 2>&1 || true
+                drop "$pr" "$old"
               fi
             done <<<"$stale"
           done
+          while IFS= read -r old; do
+            drop "$ISSUE" "$old"
+          done <<<"$stale"
   check:
     # on a labeled event, wait for the cleanup so this doesn't flag two labels
     # in a group that it is about to fix; always() still runs it when the
