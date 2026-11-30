@@ -213,6 +213,7 @@ test("game clips resolve, carry real keys and stay out of the Dance picker", () 
     "chop",
     "aim-pistol",
     "aim-rifle",
+    "hands-up",
     "farm-plant",
     "farm-water",
     "farm-harvest",
