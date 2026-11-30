@@ -266,7 +266,9 @@ request. Use the `gh` CLI.
   which is only the model's reasoning setting). Add when they apply:
   `defer: after launch` (can wait until other people can play online),
   `18+` (touches alcohol, drugs or 18+ venues), `tracking` (a parent whose
-  work lives in child issues), `blocked` (say on what), `needs owner` (a
+  work lives in child issues), `blocked` (also add a "Blocked by" link to
+  the blocking issue: `gh api -X POST repos/dpologdvinity/daydaze/issues/<n>/dependencies/blocked_by -F issue_id=<its id from gh api .../issues/<m> --jq .id>`;
+  remove the label once it lands), `needs owner` (a
   decision or a visual sign-off) and `flaky test`. `gh label list` describes
   each; `issue-labels.yml` comments on any issue missing a required one. Assign
   it to the owner (`--assignee dpologdvinity`). Never put secrets in an issue.
