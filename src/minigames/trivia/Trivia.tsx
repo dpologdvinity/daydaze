@@ -200,7 +200,8 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
           {hosted && (
             <>
               <p className="tt-points">
-                <strong>{points(game)}</strong> points for your team tonight.
+                <strong>{points(game)}</strong>{" "}
+                {points(game) === 1 ? "point" : "points"} for your team tonight.
               </p>
               <TeamBoard />
             </>
