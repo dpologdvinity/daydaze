@@ -3473,6 +3473,32 @@ const SHOTS: {
       await page.getByRole("status").waitFor();
     },
   },
+  // the Makeup tab's search and filters (MirrorPanel.tsx): the Pink color
+  // narrows the lipstick and eyeshadow swatches
+  {
+    name: "closet-makeup-find",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Makeup", exact: true }).click();
+      const find = page.getByRole("region", {
+        name: "Find makeup and accessories",
+      });
+      await find
+        .getByRole("radiogroup", { name: "Color", exact: true })
+        .getByRole("radio", { name: "Pink", exact: true })
+        .click();
+      await find.scrollIntoViewIfNeeded();
+    },
+  },
   {
     name: "zoom-room",
     query: "room=salon",
