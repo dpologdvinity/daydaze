@@ -74,6 +74,10 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
 };
 const GRADE_XP: Record<PayGrade, number> = { C: 25, B: 45, A: 70, S: 100 };
 const BEST_XP = 25;
+/** Fame XP for being at a club on one of its nights; the server pays it too. */
+export const EVENT_NIGHT_XP = 75;
+/** Bonus XP for reaching a daily challenge; the server pays it too. */
+export const CHALLENGE_XP = 75;
 
 /** XP a finished game pays for its grade and a personal best (the daily
  * challenge bonus is on top). Shared with the server, which grades scores itself. */
@@ -116,7 +120,8 @@ export function scorePrize(
   if (!Number.isFinite(score) || Math.abs(score) >= 1e7) return null;
   const prize = prizeFor(game, score, s.bests[game]);
   const daily = completeChallenge(s.challenges, dayOf(now), game, score);
-  const xp = prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? 75 : 0);
+  const xp =
+    prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? CHALLENGE_XP : 0);
   return { prize, daily: daily.coins, challenges: daily.save, xp };
 }
 export type ScoredPrize = NonNullable<ReturnType<typeof scorePrize>>;
@@ -191,7 +196,7 @@ export function rewardVisit(
         },
       },
       "fame",
-      75,
+      EVENT_NIGHT_XP,
     );
   }
   return next;
