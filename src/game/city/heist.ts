@@ -45,7 +45,7 @@ export type HeistFrame = {
   lights: boolean;
   /** Each squad car's light bar: on arriving and parked, off driving away. */
   lit: boolean[];
-  /** The robbers have been stopped and stand waiting with their heads down. */
+  /** The robbers have been stopped and stand waiting with their hands up. */
   caught: boolean;
   cops: HeistActor[];
   getaway: HeistActor;
