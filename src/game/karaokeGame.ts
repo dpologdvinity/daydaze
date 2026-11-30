@@ -1,6 +1,7 @@
-// Karaoke at the Karaoke Loft: no lyrics, just the melody. Notes come down
-// three lanes (low, mid, high) on the beat of the backing track; sing each
-// on its lane as it reaches the line. Timing grades like tennis (tennis.ts).
+// Karaoke at the Karaoke Loft: just the melody (the Creative Commons songs also
+// show lyrics). Notes come down three lanes (low, mid, high) on the beat of the
+// backing track; sing each on its lane as it reaches the line. Timing grades like
+// tennis (tennis.ts).
 // Pure and seeded: the client keeps the clock (the audio clock, so the notes
 // and the music never drift apart).
 import type { Swing } from "./tennis.ts";

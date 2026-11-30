@@ -212,6 +212,20 @@ export async function playSoundFile(id: OneShotId, gain = 1): Promise<void> {
   }
 }
 
+/**
+ * A decoded music file (a Creative Commons karaoke recording): the buffer once
+ * loaded, null while it loads (the first call starts the fetch), undefined
+ * if it will not load, so the caller can fall back to synthesized music.
+ */
+export function recordingBuffer(id: string): AudioBuffer | null | undefined {
+  const hit = decoded.get(id);
+  if (hit) return hit;
+  if (failed.has(id)) return undefined;
+  const ctx = getSharedAudioBus().getContext();
+  if (ctx && ctx.state === "running") void load(id, ctx).catch(() => undefined);
+  return null;
+}
+
 /** Starts fetching and decoding one-shots ahead of their first use. */
 export function preloadSounds(ids: readonly OneShotId[]): void {
   const ctx = getSharedAudioBus().getContext();

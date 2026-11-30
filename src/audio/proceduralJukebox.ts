@@ -124,13 +124,28 @@ export const midiFrequency = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
  * count-in, then each bar's chord, a bass root on the downbeat (and the fifth
  * mid-bar in 4/4), a stab on each beat in triple time (oom-pah-pah), and a
  * kick, clap and hat groove. After the last bar it vamps the chords again.
+ * A band with a `recording` plays that file from the first beat instead,
+ * handing its source to `onRecording` so the caller can stop it.
  */
-export function karaokeBandStep(band: KaraokeBand) {
+export function karaokeBandStep(
+  band: KaraokeBand,
+  onRecording?: (source: AudioBufferSourceNode) => void,
+) {
   const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
   return (ctx: AudioContext, dest: AnyNode, step: number, now: number) => {
     const beat = step / 2 - band.countIn;
     if (beat < 0) {
       if (step % 2 === 0) playHiHatHit(ctx, dest, now);
+      return;
+    }
+    if (band.recording) {
+      if (step === band.countIn * 2) {
+        const source = ctx.createBufferSource();
+        source.buffer = band.recording;
+        source.connect(dest);
+        source.start(now);
+        onRecording?.(source);
+      }
       return;
     }
     const sinceBar = beat - band.pickup;
@@ -1089,6 +1104,8 @@ class JukeboxControllerImpl implements JukeboxController {
   private currentTrack: TrackId | null = null;
   /** A karaoke band in place of the track, and the track it stands in for. */
   private band: { bpm: number; resume: TrackId | null } | null = null;
+  /** The playing Creative Commons recording, if the band is one. */
+  private recording: AudioBufferSourceNode | null = null;
   private volume = 0.6;
   private muted = false;
   private disposed = false;
@@ -1113,6 +1130,7 @@ class JukeboxControllerImpl implements JukeboxController {
     if (!isTrackId(id)) return false;
     // a track asked for by name ends any karaoke band
     this.band = null;
+    this.stopRecording();
     try {
       if (this.ctx.state === "suspended") {
         void this.ctx.resume().catch(() => {});
@@ -1142,6 +1160,16 @@ class JukeboxControllerImpl implements JukeboxController {
     this.loop = null;
     this.currentTrack = null;
     this.band = null;
+    this.stopRecording();
+  }
+
+  private stopRecording(): void {
+    try {
+      this.recording?.stop();
+    } catch {
+      /* already stopped */
+    }
+    this.recording = null;
   }
 
   getCurrentTrack(): TrackId | null {
@@ -1197,9 +1225,12 @@ class JukeboxControllerImpl implements JukeboxController {
         void this.ctx.resume().catch(() => {});
       const resume = this.band ? this.band.resume : this.currentTrack;
       this.loop?.stop();
+      this.stopRecording();
       this.loop = new LoopEngine(this.ctx);
       const dest = this.master;
-      const step = karaokeBandStep(band);
+      const step = karaokeBandStep(band, (source) => {
+        this.recording = source;
+      });
       this.loop.start(60 / bpm / 2, (ctx, s, time) => step(ctx, dest, s, time));
       this.band = { bpm, resume };
       this.currentTrack = null;
@@ -1215,6 +1246,7 @@ class JukeboxControllerImpl implements JukeboxController {
     this.band = null;
     this.loop?.stop();
     this.loop = null;
+    this.stopRecording();
     if (band.resume) this.playTrack(band.resume);
   }
 

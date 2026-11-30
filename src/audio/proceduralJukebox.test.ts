@@ -531,3 +531,45 @@ test("the karaoke band plays every step of a song and its count-in", () => {
   assert.equal(midiFrequency(69), 440);
   assert.ok(Math.abs(midiFrequency(60) - 261.63) < 0.01);
 });
+
+test("a recorded song's band clicks the count-in, then starts the file once, on the beat", () => {
+  const ctx = makeFakeAudioContext();
+  const dest = ctx.createGain();
+  const buffer = ctx.createBuffer(1, 100, 44100);
+  const sources: object[] = [];
+  const all: { buffer: unknown; starts: number[] }[] = [];
+  const fake = Object.assign(ctx, {
+    createBufferSource: () => {
+      const record: { buffer: unknown; starts: number[] } = {
+        buffer: null,
+        starts: [],
+      };
+      all.push(record);
+      return {
+        ...node(),
+        set buffer(b: unknown) {
+          record.buffer = b;
+        },
+        start: (when?: number) => void record.starts.push(when ?? -1),
+      };
+    },
+  });
+  const step = karaokeBandStep(
+    {
+      beatsPerBar: 4,
+      pickup: 0,
+      countIn: 4,
+      chords: [[0, 4, 7]],
+      recording: buffer,
+    },
+    (source) => void sources.push(source),
+  );
+  for (let s = 0; s < 40; s++) step(fake, dest, s, s * 0.25);
+  // count-in is 4 beats = 8 eighth steps: the file starts at step 8, once
+  const files = all.filter((r) => r.buffer === buffer);
+  assert.deepEqual(
+    files.map((r) => r.starts),
+    [[2]],
+  );
+  assert.equal(sources.length, 1);
+});

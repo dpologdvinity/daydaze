@@ -1,10 +1,12 @@
-// The Karaoke Loft's songbook: real songs, every one in the US public domain
-// (published in 1929 or earlier, melody and words both, or traditional). Only
-// the melody is used: the game shows no lyrics and plays no recording; the
-// backing is the game's own procedural music. The core songs live here, the
-// rest in src/game/karaokeBook/ by family; every song names its composer and
-// the year it was published (for a traditional tune, a year by which it was
-// certainly in print). Pure data plus the parser that reads the note strings.
+// The Karaoke Loft's songbook: real songs. Most are in the US public domain
+// (published in 1929 or earlier, melody and words both, or traditional); only
+// the melody is used, and the backing is the game's own procedural music. The
+// modern songs (karaokeBook/modern.ts) are Creative Commons recordings with
+// timed lyrics and a credit shown while they play. The core songs live here,
+// the rest in src/game/karaokeBook/ by family; every song names its composer
+// and the year it was published (for a traditional tune, a year by which it
+// was certainly in print). Pure data plus the parser that reads the note
+// strings.
 //
 // Melodies are written as space-separated `<pitch>/<beats>` tokens, the
 // pitch in scientific notation (C4 = middle C, sharps `#`, flats `b`) or `r`
@@ -16,14 +18,15 @@
 // (the low, middle and high thirds of its range), and each note carries its
 // pitch, which the jukebox sings.
 //
-// No genre that only exists after 1930 can be here: there is no public-domain
-// pop, rock, hip-hop, R&B, K-pop, EDM or modern country to sing. The nearest
-// the book has are the blues, early jazz and Tin Pan Alley of the 1910s and
-// 1920s, ragtime, music hall and the stage.
+// There is no public-domain pop, rock, hip-hop, R&B, K-pop, EDM or modern
+// country to sing, so the public-domain songs stay with the blues, early jazz
+// and Tin Pan Alley of the 1910s and 1920s, ragtime, music hall and the
+// stage; modern pop and rock come from Creative Commons artists.
 
 import { LANES, LEAD_IN, type Note } from "./karaokeGame.ts";
 import { AMERICA } from "./karaokeBook/america.ts";
 import { CLASSIC } from "./karaokeBook/classic.ts";
+import { MODERN } from "./karaokeBook/modern.ts";
 import { STAGE } from "./karaokeBook/stage.ts";
 import { TANGO } from "./karaokeBook/tango.ts";
 import { WORLD } from "./karaokeBook/world.ts";
@@ -393,6 +396,7 @@ export const SONGS: readonly KaraokeSong[] = [
   ...TANGO,
   ...WORLD,
   ...CLASSIC,
+  ...MODERN,
 ];
 
 /** One sung note of a melody: its start (beats from the top) and pitch. */
@@ -457,7 +461,12 @@ export function songChart(
   const melody = parseMelody(song.melody);
   const span = 60 / bpm;
   const scale = beatScale(song.bpm, bpm);
-  const first = Math.ceil((from - startAt) / span - 1e-9) + LEAD_IN;
+  // a recorded song's melody starts `offset` seconds into its file, which
+  // begins on the downbeat after the count-in
+  const first =
+    Math.ceil((from - startAt) / span - 1e-9) +
+    LEAD_IN +
+    (song.recording?.offset ?? 0) / span;
   const pitches = melody.map((n) => n.midi);
   const low = Math.min(...pitches);
   const range = Math.max(...pitches) - low + 1;

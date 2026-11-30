@@ -48,12 +48,16 @@ export interface JukeboxController {
 
 /** What a karaoke song's band plays (bandPlan in src/game/karaokeSongs.ts):
  * beats a bar, the pickup before the first downbeat, the count-in beats
- * before the melody, and a triad a bar as pitch classes (0 = C). */
+ * before the melody, a triad a bar as pitch classes (0 = C), and, for the
+ * Creative Commons songs, the recording that stands in for the band. */
 export type KaraokeBand = {
   beatsPerBar: number;
   pickup: number;
   countIn: number;
   chords: readonly (readonly number[])[];
+  /** A decoded recording of the song: after the count-in it plays in place
+   * of the band (the count-in clicks stay). */
+  recording?: AudioBuffer;
 };
 
 let shared: JukeboxController | null = null;
