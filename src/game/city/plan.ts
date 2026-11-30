@@ -14,6 +14,7 @@ import {
   type Surface,
 } from "./layout.ts";
 import { facingOf, labelUv, FURNITURE, STREET_DRESS } from "./dressing.ts";
+import { CLUTTER, WIRES } from "./clutter.ts";
 import { dreamBuilding, type DreamSpot } from "./dream.ts";
 import { dreamTriangles, dreamDrawCalls } from "./dreamCosts.ts";
 import { LAMP_RANGE, type FurnitureSpot } from "./furniture.ts";
@@ -78,6 +79,9 @@ export const OVERVIEW_INFILL_RANGE = { low: 100, high: 160 } as const;
 export const OVERVIEW_GROUND_RANGE = { low: 110, high: 160 } as const;
 /** The yards' ground slabs, a touch farther: they are cheap and fill the view. */
 export const GROUND_RANGE = { low: 80, high: 160 } as const;
+
+/** A pole span, in meters (clutter.ts): the lines are drawn this much nearer than the ground. */
+const WIRE_SPAN = 40;
 
 /** Triangles per instance of each kind's unit geometry, upper bounds. */
 export const TRIANGLES: Record<Kind, number> = {
@@ -556,9 +560,19 @@ export function planCity(
     )
       instances[p.kind].push(p.instance);
 
+  // the poles' lines end a span short of the range the poles themselves are
+  // drawn to (furniture.ts), so none hangs from a pole that is not there
+  for (const p of WIRES)
+    if (
+      Math.hypot(p.at[0] - from[0], p.at[1] - from[1]) <=
+        groundRange - WIRE_SPAN &&
+      loaded.has(cellAt(p.at).key)
+    )
+      instances[p.kind].push(p.instance);
+
   const trees: TreeSpot[] = [];
   const furniture: FurnitureSpot[] = [];
-  for (const f of FURNITURE)
+  for (const f of [...FURNITURE, ...CLUTTER])
     if (loaded.has(cellAt([f.x, f.z]).key)) furniture.push(f);
   for (const [x, z] of YARD_TREES)
     if (loaded.has(cellAt([x, z]).key)) trees.push(treeAt(x, z));
