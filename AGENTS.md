@@ -138,12 +138,14 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     Fix what doesn't before you mark the PR ready (auto-merge then merges it)
     or merge it yourself. Inspect screenshots for the current head, including
     any new run after a branch update. Keep the PR draft while a screenshot
-    run is pending or unreviewed: the ready-for-review workflow enables
+    run is pending or not yet reviewed: the ready-for-review workflow enables
     auto-merge and screenshots are not necessarily a required check. Before
     updating a ready PR when that update can produce screenshots, convert it
     to draft first; inspect the resulting shots before marking it ready again.
-    If a ready PR is updated by automation and a new screenshot run starts,
-    immediately return it to draft and verify auto-merge is disabled.
+    Automated updates can race auto-merge before an agent can return a PR to
+    draft; these instructions do not enforce the gate (see issue #528). If a
+    new screenshot run starts on a ready PR, immediately return it to draft
+    and verify auto-merge is disabled.
   - Bypass-merge (`gh pr merge <n> --admin --merge`) only when all of these
     hold; otherwise leave it to auto-merge:
     - every check is green;
@@ -203,11 +205,12 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
   draft (when it opens or is marked ready). Do not mark a PR ready while any
-  screenshots for its current head are pending or unreviewed. To do it by hand:
+  screenshots for its current head are pending or not yet reviewed. To do it by hand:
   `gh pr merge <n> --auto --merge`, or
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,
   opens the PR, turns auto-merge on, waits for the merge and removes the
-  worktree and branch. The `auto-update` workflow brings the oldest
+  worktree and branch. Do not use `land.sh` for a PR that produces screenshots:
+  it does not wait for screenshot review (issue #528). The `auto-update` workflow brings the oldest
   auto-merge PR up to date whenever `main` moves, one at a time; a PR with a
   failing check or a conflict is skipped until it's fixed. A commit that only
   merges `main` into a PR whose browser suites already passed re-runs just the
