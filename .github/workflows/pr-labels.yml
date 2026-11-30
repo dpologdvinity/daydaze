@@ -71,6 +71,17 @@ jobs:
             done
             if [ "$want" = true ]; then
               gh api -X POST "repos/$REPO/issues/$pr/labels" -f "labels[]=$LABEL" > /dev/null
+              # one label per group, as on issues (issue-labels.yml): the issue
+              # dropped the old one without an event, so drop it here too
+              group=${LABEL%%: *}
+              case "$group" in model | effort | priority | size)
+                gh api "repos/$REPO/issues/$pr" |
+                  jq -r --arg g "$group: " --arg l "$LABEL" '.labels[].name | select(startswith($g) and . != $l)' |
+                  while IFS= read -r old; do
+                    gh api -X DELETE "repos/$REPO/issues/$pr/labels/$(jq -rn --arg l "$old" '$l|@uri')" > /dev/null
+                  done
+                ;;
+              esac
             else
               gh api -X DELETE "repos/$REPO/issues/$pr/labels/$(jq -rn --arg l "$LABEL" '$l|@uri')" > /dev/null 2>&1 || true
             fi

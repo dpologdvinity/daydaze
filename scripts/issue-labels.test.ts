@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { MARKER, commentBody, missingLabels } from "./issue-labels.ts";
+import {
+  MARKER,
+  commentBody,
+  missingLabels,
+  replacedBy,
+} from "./issue-labels.ts";
 
 const complete = [
   "bug",
@@ -12,6 +17,7 @@ const complete = [
   "effort: medium",
   "priority: ★★",
   "size: S",
+  "status: to do",
 ];
 
 test("an issue with every required label passes", () => {
@@ -26,7 +32,7 @@ test("optional labels and a second area are fine", () => {
 });
 
 test("an unlabeled issue lists every required group", () => {
-  assert.equal(missingLabels([]).length, 6);
+  assert.equal(missingLabels([]).length, 7);
 });
 
 test("a missing priority and size are named", () => {
@@ -91,4 +97,26 @@ test("the script fails on malformed input instead of printing nothing", () => {
     assert.notEqual(status, 0, bad);
     assert.equal(stdout, "", bad);
   }
+});
+
+test("a status label is required", () => {
+  const missing = missingLabels(
+    complete.filter((l) => !l.startsWith("status: ")),
+  );
+  assert.equal(missing.length, 1);
+  assert.match(missing[0] ?? "", /status/);
+});
+
+test("adding a label replaces the others in its one-only group", () => {
+  const names = [...complete, "priority: ★★★", "status: in progress"];
+  assert.deepEqual(replacedBy("priority: ★★★", names), ["priority: ★★"]);
+  assert.deepEqual(replacedBy("status: in progress", names), ["status: to do"]);
+  assert.deepEqual(replacedBy("size: S", complete), []);
+});
+
+test("labels outside the one-only groups replace nothing", () => {
+  const names = [...complete, "area: net", "skill: tdd", "skill: performance"];
+  assert.deepEqual(replacedBy("area: net", names), []);
+  assert.deepEqual(replacedBy("skill: tdd", names), []);
+  assert.deepEqual(replacedBy("bug", names), []);
 });

@@ -1,23 +1,56 @@
 name: issue-labels
 # Every open issue needs the labels AGENTS.md asks for ("Issues and pull
-# requests"): a type, an area, and exactly one model, effort, priority and
-# size. Agents sometimes skip some, so this checks each issue when it opens and
-# whenever its labels change. If any are missing it posts one comment listing
-# them (and updates that comment on later changes); once the labels are
-# complete it deletes the comment. The rules live in scripts/issue-labels.ts.
+# requests"): a type, an area, and exactly one model, effort, priority, size
+# and status. Agents sometimes skip some, so this checks each issue when it
+# opens and whenever its labels change. If any are missing it posts one comment
+# listing them (and updates that comment on later changes); once the labels are
+# complete it deletes the comment. Those five groups also allow one label each:
+# adding a label removes the others in its group at once, so the newest wins.
+# The rules live in scripts/issue-labels.ts.
 on:
   issues:
     types: [opened, reopened, labeled, unlabeled]
-# Agents often add labels one command at a time: the newest event for an issue
-# cancels the older runs, and the wait below lets the labels settle first.
-concurrency:
-  group: issue-labels-${{ github.event.issue.number }}
-  cancel-in-progress: true
 permissions:
   contents: read
   issues: write
 jobs:
+  # Runs for every added label, with no wait and nothing to cancel it, so each
+  # addition gets its group cleared even when several land at once.
+  one-per-group:
+    if: github.event.action == 'labeled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .nvmrc
+            scripts/issue-labels.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Remove the other labels in the added label's group
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          ADDED: ${{ github.event.label.name }}
+        run: |
+          labels=$(gh api "repos/$REPO/issues/$ISSUE" --jq '[.labels[].name]')
+          # skip when the added label was removed again in the meantime
+          jq -e --arg l "$ADDED" 'index($l) != null' <<<"$labels" > /dev/null || exit 0
+          node --experimental-strip-types scripts/issue-labels.ts --replaced-by "$ADDED" <<<"$labels" |
+            while IFS= read -r old; do
+              gh api -X DELETE "repos/$REPO/issues/$ISSUE/labels/$(jq -rn --arg l "$old" '$l|@uri')" > /dev/null
+            done
   check:
+    # Agents often add labels one command at a time: the newest event for an
+    # issue cancels the older checks, and the wait below lets the labels settle.
+    concurrency:
+      group: issue-labels-${{ github.event.issue.number }}
+      cancel-in-progress: true
     # only issues the owner or a collaborator opened: outsiders cannot label,
     # and this keeps strangers' issues from holding runners through the wait
     if: >-
