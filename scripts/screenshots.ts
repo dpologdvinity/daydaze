@@ -3686,6 +3686,16 @@ const SHOTS: {
       `styles=${styles}&colors=${HAIR_COLORS}&${BEHIND}`,
     ),
   ]),
+  // Shoulder-length hair's crown in light and dark colors, from the front and
+  // from above (#371): the crown must stay covered, never pale
+  lineupShot(
+    "hair-crown",
+    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,e8c27a,b77a3e,4a2a1c,1b1014,c0c0c8",
+  ),
+  lineupShot(
+    "hair-crown-top",
+    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,e8c27a,b77a3e,4a2a1c,1b1014,c0c0c8&cam=0,2.6,1.4&target=0,1.5,0",
+  ),
   // the styles refitted from Sketchfab hair (refit_hair.py STYLES), front and back
   ...[
     "twin-tails,buns,bantu-knots,hijab,turban",
