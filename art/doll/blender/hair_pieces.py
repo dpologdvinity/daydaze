@@ -30,7 +30,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from jewelry_shapes import (  # noqa: E402
-    Frame, Mesh, cylinder, ellipse_outline, gem, open_tube, rounded_rect, slab, sphere, star_outline,
+    Frame, Mesh, cylinder, ellipse_outline, gem, open_tube, rounded_rect, slab, sphere, star_outline, tube,
 )
 
 OUT = os.path.join(HERE, ".cache", "out", "hair-pieces.glb")
@@ -84,11 +84,36 @@ def jaw(width, radius, thick, n=24, arc=0.62):
     return np.array(verts), faces
 
 
+def teeth(width, radius, thick, count, length, arc=0.62):
+    """Tapered teeth carrying on from both ends of a jaw (as jaw() builds it),
+    the fingers that grip the hair."""
+    verts, faces = [], []
+    for end in (-1, 1):
+        a = end * math.pi * arc / 2
+        radial = np.array([0, math.sin(a), math.cos(a)])
+        ahead = np.array([0, end * math.cos(a), -end * math.sin(a)])
+        r = radius + thick / 2
+        for i in range(count):
+            x = (i - (count - 1) / 2) * width * 0.86 / count
+            taper = 1 - 0.35 * (2 * abs(x) / width) ** 2
+            base = np.array([x, 0, -r * taper]) + r * taper * radial
+            half = width / count * 0.3
+            ring = []
+            for at, hw, ht in ((base, half, thick / 2), (base + ahead * length, half * 0.35, thick * 0.2)):
+                for sx, sn in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    ring.append(at + [sx * hw, 0, 0] + sn * ht * radial)
+            o = len(verts)
+            verts += ring
+            faces += [[o + j for j in f] for f in ([0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7])]
+    return np.array(verts), faces
+
+
 def claw(scale):
     m = Mesh()
     w = 0.06 * scale
-    add(m, jaw(w, 0.014 * scale, 0.0022), "fabric", at=(0, 0.004, 0.006), rot=(0.35, 0, 0))
-    add(m, jaw(w * 0.92, 0.012 * scale, 0.0022), "fabric", at=(0, -0.004, 0.005), rot=(-0.35, 0, math.pi))
+    for y, z, r, width, rot in ((0.004, 0.006, 0.014, w, (0.35, 0, 0)), (-0.004, 0.005, 0.012, w * 0.92, (-0.35, 0, math.pi))):
+        add(m, jaw(width, r * scale, 0.0022), "fabric", at=(0, y, z), rot=rot)
+        add(m, teeth(width, r * scale, 0.0022, 7, 0.009 * scale), "fabric", at=(0, y, z), rot=rot)
     add(m, cylinder(0.0035 * scale, w * 0.7, 12), "fabric", at=(0, 0, 0.012 * scale), rot=(0, math.pi / 2, 0))
     return m
 
@@ -190,6 +215,16 @@ def tiara_front():
         peak = np.array([[0, h], [s * 0.55, h * 0.45], [s, 0.0], [-s, 0.0], [-s * 0.55, h * 0.45]])
         add(m, slab(peak[::-1], 0.0018, 0.0005), "metal", at=(x, 0.001, 0.0012), rot=(-0.12, 0, -x * 4))
         add(m, gem(s * (0.55 if i else 0.75), 8), "stone", at=(x, h * 0.42, 0.0035), rot=(-0.12, 0, 0), flat=True)
+        # a bead on every point
+        add(m, sphere(s * 0.2, 10, 6), "metal", at=turn([x, h + 0.0012, 0.0012], -0.12, 0, -x * 4))
+    # filigree scrolls between the peaks, and small stones along the base
+    for x in (-0.0225, -0.008, 0.008, 0.0225):
+        t = np.linspace(0, 2 * math.pi, 16, endpoint=False)
+        loop = np.stack([x + 0.0035 * np.sin(t), 0.0065 + 0.0042 * np.cos(t), np.full(16, 0.0012)], 1)
+        v, f, uv = tube(turn(loop, -0.12, 0, 0), 0.0005, 5)
+        m.add(v, f, "metal", uvs=uv)
+    for x in np.linspace(-0.032, 0.032, 11):
+        add(m, gem(0.0011, 6), "stone", at=(x, 0.0024, 0.0022), flat=True)
     path = [[x, 0.001 + 0.0005 * math.cos(x * 40), 0.0012] for x in np.linspace(-0.036, 0.036, 15)]
     v, f, uv = open_tube(np.array(path), 0.0012, 6)
     m.add(v, f, "metal", uvs=uv)
