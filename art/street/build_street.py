@@ -302,12 +302,11 @@ def clutter_set():
     export("utilitypole")
     imported(PP("trashbags"), length=1.0, tris=300); export("trashbags")
     # air conditioners: back to the wall at z = 0 like the fire escape, 0.4 m deep
-    for name, path, width, turn in (
-        # the Quaternius unit's grille faces -x in the file: turn it to +z
-        ("acunit", PP("acunit"), 0.7, math.pi / 2),
-        ("acunit-2", f"{os.environ.get('SRC_KIT', '')}/Prop_ACUnit.gltf", 0.8, 0.0),
+    for name, path, width in (
+        ("acunit", PP("acunit"), 0.7),
+        ("acunit-2", f"{os.environ.get('SRC_KIT', '')}/Prop_ACUnit.gltf", 0.8),
     ):
-        o = imported(path, length=width, tris=250, turn=turn)
+        o = imported(path, length=width, tris=250)
         lo, hi = bounds(o)
         o.location = (0, -hi.y, -lo.z)
         bpy.ops.object.transform_apply(location=True)
