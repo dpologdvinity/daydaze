@@ -617,7 +617,6 @@ function withOpenApproach(
   covered: (p: Vec2, seat: Seat) => boolean = () => false,
 ): Seat[] {
   return seats.map((s) => {
-    if (s.lie) return s;
     const room = ROOMS[s.room];
     const area = areaOf(room);
     const others = seats
@@ -627,6 +626,15 @@ function withOpenApproach(
       pointInPolygon(room.walkable, p) && !isBlocked(area, p) && !covered(p, s);
     // the walker steers straight, so a spot is only any use if it is a clear
     // walk from the seat's own approach (which every room's tests reach)
+    if (s.lie) {
+      // a bed keeps its side unless another piece crowds it, then the far side
+      const far: Vec2 = [
+        2 * s.at[0] - s.approach[0],
+        2 * s.at[1] - s.approach[1],
+      ];
+      const side = [s.approach, far].find(stand);
+      return side ? { ...s, approach: side } : s;
+    }
     const clearFrom = s.approach;
     const approach = openApproach(
       s.at,
@@ -651,7 +659,7 @@ export const HOME_ORIGIN: Vec2 = [-4, -3];
  * Seats on the apartment's sofas, wherever decorating put them: two places
  * along each sofa, facing out from its back (rotation 0 faces +z).
  */
-const FACINGS: readonly Vec2[] = [
+export const FACINGS: readonly Vec2[] = [
   [0, 1],
   [1, 0],
   [0, -1],
@@ -659,7 +667,7 @@ const FACINGS: readonly Vec2[] = [
 ];
 
 /** The floor point at the middle of a placed piece. */
-function centerOf(item: Furniture): Vec2 {
+export function centerOf(item: Furniture): Vec2 {
   const size = footprint(item.id, item.rotation);
   return [
     HOME_ORIGIN[0] + item.cell[0] + size.w / 2,
@@ -672,6 +680,13 @@ const PIECE_MARGIN = 0.3;
 
 /** An office chair within this many meters of a desk's middle is pulled up to it. */
 const DESK_REACH = 1.6;
+
+/** How high a one-seat piece's seat is, meters. */
+const SINGLE_SEAT_HEIGHT = { armchair: 0.5, stool: 0.6 } as const;
+
+/** The beds you can lie on. */
+const isBed = (id: Furniture["id"]): boolean =>
+  id === "bed" || id === "bed-single";
 
 export function homeSeats(furniture: readonly Furniture[]): Seat[] {
   const out: Seat[] = [];
@@ -699,12 +714,29 @@ export function homeSeats(furniture: readonly Furniture[]): Seat[] {
       out.push(desk ? { ...chair, hold: DESK_IDLE } : chair);
       return;
     }
-    if (item.id !== "sofa" && item.id !== "bed") return;
+    if (item.id === "armchair" || item.id === "stool") {
+      // one seat in the middle, facing the way the piece was turned
+      const c = centerOf(item);
+      const face = FACINGS[item.rotation];
+      out.push(
+        seat(
+          `home-${item.id}-${n}`,
+          "apartment",
+          c,
+          SINGLE_SEAT_HEIGHT[item.id],
+          [c[0] + face[0], c[1] + face[1]],
+          "front",
+        ),
+      );
+      return;
+    }
+    if (item.id !== "sofa" && item.id !== "sofa-small" && !isBed(item.id))
+      return;
     const size = footprint(item.id, item.rotation);
     const [cx, cz] = centerOf(item);
     const facing = FACINGS[item.rotation];
     const along: Vec2 = [facing[1], -facing[0]];
-    if (item.id === "bed") {
+    if (isBed(item.id)) {
       // lie down the middle, head to the headboard, feet toward the facing
       // side; walk up from whichever long side is nearer the room's middle
       const half = Math.min(size.w, size.d) / 2 + 0.35;
@@ -720,7 +752,9 @@ export function homeSeats(furniture: readonly Furniture[]): Seat[] {
       });
       return;
     }
-    for (const k of [-0.6, 0.6]) {
+    // two places along a sofa; a loveseat is narrower
+    const reach = item.id === "sofa" ? 0.6 : 0.45;
+    for (const k of [-reach, reach]) {
       const at: Vec2 = [cx + along[0] * k, cz + along[1] * k];
       out.push(
         seat(
