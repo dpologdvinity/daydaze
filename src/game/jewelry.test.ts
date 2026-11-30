@@ -1,0 +1,177 @@
+// Jewelry: catalogs are well formed, codes round-trip, older (shorter) codes
+// decode with the new slots empty, and junk from storage or the network is
+// rejected.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  JEWELRY,
+  JEWELRY_SLOTS,
+  METALS,
+  NO_JEWELRY,
+  STONES,
+  decodeJewelry,
+  encodeJewelry,
+  jewelryOf,
+  piecesFor,
+  refinish,
+  slotsFor,
+  wearIn,
+  wearPiece,
+} from "./jewelry.ts";
+import { DEFAULT_LOOK, validateLook } from "./look.ts";
+
+test("catalog ids are unique and every kind fits one base-36 digit", () => {
+  for (const list of [JEWELRY, JEWELRY_SLOTS, METALS, STONES]) {
+    const ids = list.map((o) => o.id);
+    assert.equal(new Set(ids).size, ids.length);
+  }
+  for (const slot of JEWELRY_SLOTS) {
+    const n = piecesFor(slot.kind).length;
+    assert.ok(n >= 8, `${slot.kind} has ${n} pieces; aim for 8+ variants`);
+    assert.ok(n <= 35, `${slot.kind} overflows one base-36 digit`);
+  }
+  // a finish (metal and stone) is one base-36 digit
+  assert.ok(METALS.length * STONES.length <= 36);
+});
+
+test("an empty code decodes to no jewelry and encodes back to empty", () => {
+  assert.deepEqual(decodeJewelry(""), NO_JEWELRY);
+  assert.equal(encodeJewelry(NO_JEWELRY), "");
+  assert.deepEqual(jewelryOf({}), NO_JEWELRY);
+});
+
+test("every piece round-trips in every slot of its kind", () => {
+  for (const slot of JEWELRY_SLOTS)
+    for (const piece of piecesFor(slot.kind)) {
+      const worn = wearPiece(NO_JEWELRY, slot.id, {
+        piece: piece.id,
+        metal: "rose-gold",
+        stone: "opal",
+      });
+      assert.deepEqual(decodeJewelry(encodeJewelry(worn)), worn);
+    }
+});
+
+test("trailing empty slots are dropped, so codes stay short", () => {
+  const worn = wearPiece(NO_JEWELRY, "lobeL", {
+    piece: "hoop-small",
+    metal: "gold",
+    stone: "none",
+  });
+  assert.equal(encodeJewelry(worn).length, 2);
+});
+
+test("a shorter code from before newer slots decodes them as empty", () => {
+  const worn = wearPiece(NO_JEWELRY, "lobeR", {
+    piece: "stud",
+    metal: "silver",
+    stone: "diamond",
+  });
+  const code = encodeJewelry(worn);
+  assert.equal(code.length, 4);
+  const back = decodeJewelry(code);
+  assert.ok(back);
+  assert.equal(back.ankleR, null);
+});
+
+test("pieces only go in slots of their kind", () => {
+  const ring = JEWELRY.find((p) => p.kind === "hand");
+  assert.ok(ring);
+  assert.deepEqual(
+    wearPiece(NO_JEWELRY, "lobeL", {
+      piece: ring.id,
+      metal: "gold",
+      stone: "none",
+    }),
+    NO_JEWELRY,
+  );
+});
+
+test("junk codes are rejected", () => {
+  for (const bad of [
+    null,
+    7,
+    "1",
+    "100",
+    "z0",
+    "1 ",
+    "-1",
+    "10".repeat(JEWELRY_SLOTS.length + 1),
+    "1.",
+    "AB",
+  ])
+    assert.equal(decodeJewelry(bad), null, String(bad));
+  // an empty slot never carries a finish, so a code has one spelling
+  assert.equal(decodeJewelry("01"), null);
+});
+
+test("every slot full still fits the 32-character wire value", () => {
+  let all = NO_JEWELRY;
+  for (const slot of JEWELRY_SLOTS) {
+    const last = piecesFor(slot.kind).at(-1);
+    assert.ok(last);
+    all = wearPiece(all, slot.id, {
+      piece: last.id,
+      metal: "black",
+      stone: "turquoise",
+    });
+  }
+  const code = encodeJewelry(all);
+  assert.ok(code.length <= 32, `${code.length} chars`);
+  assert.deepEqual(decodeJewelry(code), all);
+});
+
+test("validateLook accepts a jewelry code and rejects a bad one", () => {
+  const worn = wearPiece(NO_JEWELRY, "neck", {
+    piece: "pearl-choker",
+    metal: "gold",
+    stone: "pearl",
+  });
+  assert.ok(validateLook({ ...DEFAULT_LOOK, jewelry: encodeJewelry(worn) }));
+  assert.equal(validateLook({ ...DEFAULT_LOOK, jewelry: "zzz" }), false);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, jewelry: 5 }), false);
+});
+
+test("a pick goes to both of a pair, or one side, or the one neck slot", () => {
+  assert.deepEqual(slotsFor("lobe", "both"), ["lobeL", "lobeR"]);
+  assert.deepEqual(slotsFor("lobe", "left"), ["lobeL"]);
+  assert.deepEqual(slotsFor("hand", "right"), ["handR"]);
+  assert.deepEqual(slotsFor("necklace", "right"), ["chest"]);
+  const pair = wearIn(NO_JEWELRY, slotsFor("lobe", "both"), {
+    piece: "hoop-small",
+    metal: "gold",
+    stone: "none",
+  });
+  assert.equal(pair.lobeL?.piece, "hoop-small");
+  assert.equal(pair.lobeR?.piece, "hoop-small");
+  assert.equal(wearIn(pair, slotsFor("lobe", "right"), null).lobeR, null);
+});
+
+test("a finish change keeps each side's own piece and skips empty slots", () => {
+  let j = wearPiece(NO_JEWELRY, "lobeL", {
+    piece: "pearl-drop",
+    metal: "silver",
+    stone: "none",
+  });
+  j = wearPiece(j, "lobeR", {
+    piece: "hoop-large",
+    metal: "silver",
+    stone: "none",
+  });
+  const gold = refinish(j, slotsFor("lobe", "both"), { metal: "gold" });
+  assert.deepEqual(gold.lobeL, {
+    piece: "pearl-drop",
+    metal: "gold",
+    stone: "none",
+  });
+  assert.deepEqual(gold.lobeR, {
+    piece: "hoop-large",
+    metal: "gold",
+    stone: "none",
+  });
+  const one = refinish(NO_JEWELRY, slotsFor("wrist", "both"), {
+    stone: "ruby",
+  });
+  assert.deepEqual(one, NO_JEWELRY);
+  assert.deepEqual(refinish(j, ["lobeL"], { metal: "plastic" }), j);
+});
