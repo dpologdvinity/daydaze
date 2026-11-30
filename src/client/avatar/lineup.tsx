@@ -318,6 +318,13 @@ const suited = (look: Look): Look => {
   };
 };
 
+/** A `colors=` entry as a palette hair color; unknown ones throw, so a shot never silently shows another. */
+function hairColorParam(hex: string): Look["hairColor"] {
+  const found = HAIR_COLORS.find((c) => c.id === `#${hex}`);
+  if (!found) throw new Error(`hairs shot: #${hex} is not a HAIR_COLORS entry`);
+  return found.id;
+}
+
 /**
  * `?shot=hairs&styles=a,b,c&colors=1b1014,f1d78f&men=1`: one head-and-shoulders
  * doll per style, wearing the matching color (the last one repeats), for
@@ -330,10 +337,7 @@ function hairsLooks(): Look[] {
   return (q.get("styles") ?? "waves").split(",").map((id, i) => ({
     ...base,
     hairStyle: HAIR_STYLES.find((h) => h.id === id)?.id ?? "waves",
-    hairColor:
-      HAIR_COLORS.find(
-        (c) => c.id === `#${colors[Math.min(i, colors.length - 1)]}`,
-      )?.id ?? base.hairColor,
+    hairColor: hairColorParam(colors[Math.min(i, colors.length - 1)]),
     ...(q.get("men") === "1" ? { beard: "none" as const } : {}),
   }));
 }
@@ -349,6 +353,9 @@ function startersLooks(): Look[] {
   return STARTER_LOOKS.slice(from, from + count).map((s) => s.look);
 }
 
+let hairsCache: Look[] | undefined;
+const hairsOnce = (): Look[] => (hairsCache ??= hairsLooks());
+
 const SHOTS = {
   starters: {
     looks: startersLooks(),
@@ -358,8 +365,11 @@ const SHOTS = {
     fov: 32,
   },
   hairs: {
-    looks: hairsLooks(),
-    x: (i: number) => (i - (hairsLooks().length - 1) / 2) * 0.36,
+    // lazy: an unknown `colors=` throws, which must not break the other shots
+    get looks() {
+      return hairsOnce();
+    },
+    x: (i: number) => (i - (hairsOnce().length - 1) / 2) * 0.36,
     cam: [0, 1.52, 2.4] as const,
     target: [0, 1.4, 0] as const,
     fov: 40,
