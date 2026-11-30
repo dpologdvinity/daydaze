@@ -1,10 +1,12 @@
 // All the city's undergrowth for CityPark.tsx to draw near the player: the
 // park's lawns and beds (park.ts), Suburbia's front lawns, the rings of grass
 // round street trees (the tree pits on Park Avenue and the cross streets),
-// and the dune grass along the beach. Pure and deterministic.
+// the dune grass along the beach and the street's greenery (vegetation.ts).
+// Pure and deterministic.
 import { hash } from "./hash.ts";
 import { PROPS, SUBURB_LAWNS, WEST_EDGE, EAST_EDGE } from "./layout.ts";
 import { DECK } from "./boardwalk.ts";
+import { STREET_GROWTH } from "./vegetation.ts";
 import { parkGrowth, type Growth, type GrowthKind } from "./park.ts";
 
 const grow = (
@@ -92,4 +94,5 @@ export const ALL_GROWTH: readonly Growth[] = [
   ...lawnGrowth(),
   ...treePitGrowth(),
   ...duneGrowth(),
+  ...STREET_GROWTH,
 ];
