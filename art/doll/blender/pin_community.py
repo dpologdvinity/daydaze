@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pins MakeHuman community clothes into a sources file for fetch_footwear.py.
 
-    python3 art/doll/blender/pin_community.py src/garments-community.json \
+    python3 art/doll/blender/pin_community.py art/doll/blender/src/garments-community.json \
         turtleneck=1104 bolero=1658 ...
 
 Each argument is <folder>=<nid>: the asset's node id in the MakeHuman asset
