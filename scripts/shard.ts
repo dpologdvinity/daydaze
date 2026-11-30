@@ -8,17 +8,20 @@
 import { readFileSync } from "node:fs";
 import * as ts from "typescript";
 
-/** The names a for-of loop declares: `x` in `const x`, `x` and `y` in `const [x, y]`. */
+/** Every name a binding declares, through nested `[a, [b]]` and `{ a, b: c }` patterns. */
+function bindingNames(name: ts.BindingName): string[] {
+  if (ts.isIdentifier(name)) return [name.text];
+  return name.elements.flatMap((e) =>
+    ts.isBindingElement(e) ? bindingNames(e.name) : [],
+  );
+}
+
+/** The names a for-of loop declares. */
 function loopNames(node: ts.ForOfStatement): string[] {
   const decl = ts.isVariableDeclarationList(node.initializer)
     ? node.initializer.declarations[0]
     : undefined;
-  if (!decl) return [];
-  if (ts.isIdentifier(decl.name)) return [decl.name.text];
-  if (!ts.isArrayBindingPattern(decl.name)) return [];
-  return decl.name.elements.flatMap((e) =>
-    ts.isBindingElement(e) && ts.isIdentifier(e.name) ? [e.name.text] : [],
-  );
+  return decl ? bindingNames(decl.name) : [];
 }
 
 /** One scope per iteration of `for (const x of ["a", "b"])` or
@@ -45,12 +48,10 @@ function loopScopes(
     } else if (ts.isArrayBindingPattern(name)) {
       const tuple = ts.isAsExpression(el) ? el.expression : el;
       if (!ts.isArrayLiteralExpression(tuple)) return null;
+      // Every declared name shadows an outer one; only direct string values bind.
+      for (const n of bindingNames(name)) iterScope.delete(n);
       name.elements.forEach((binding, i) => {
         const value = tuple.elements[i];
-        // A non-string value leaves the name unbound, shadowing any outer one.
-        if (ts.isBindingElement(binding) && ts.isIdentifier(binding.name)) {
-          iterScope.delete(binding.name.text);
-        }
         if (
           ts.isBindingElement(binding) &&
           ts.isIdentifier(binding.name) &&

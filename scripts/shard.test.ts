@@ -108,6 +108,24 @@ test("extractTestTitles doesn't let a non-string tuple value see an outer one", 
   assert.throws(() => titlesOf(source), /case\.spec\.ts:2: .*\broom\b/);
 });
 
+test("extractTestTitles doesn't let object or nested bindings see an outer one", () => {
+  for (const inner of [
+    "for (const { room } of ROOMS)",
+    'for (const [[room]] of [[["b"]]])',
+  ]) {
+    const source = [
+      'for (const room of ["a"]) {',
+      `  ${inner} test(\`\${room} x\`, () => {});`,
+      "}",
+    ].join("\n");
+    assert.throws(
+      () => titlesOf(source),
+      /case\.spec\.ts:2: .*\broom\b/,
+      inner,
+    );
+  }
+});
+
 test("computeShardGrep throws on duplicate titles", () => {
   assert.throws(
     () => computeShardGrep(["same", "other", "same"], 1, 2),
