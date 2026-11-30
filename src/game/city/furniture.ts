@@ -54,6 +54,14 @@ export const FURNITURE_KINDS = [
   "fence-wood",
   "court",
   "bag",
+  // street clutter (clutter.ts)
+  "utilitypole",
+  "trashbags",
+  "bicycle",
+  "acunit",
+  "acunit-2",
+  "fireescape",
+  "fireescape-r",
 ] as const;
 
 export type FurnitureKind = (typeof FURNITURE_KINDS)[number];
@@ -132,6 +140,16 @@ export const FURNITURE_RANGE: Record<
   busstop: [60, 140],
   "sign-stop": [50, 110],
   "sign-noparking": [40, 90],
+  // clutter.ts: the poles carry the lines to the plan's ground range (80 m
+  // low, 160 high) so no line ends in thin air; the wall pieces and the
+  // bicycles are high-tier detail
+  utilitypole: [80, 160],
+  trashbags: [20, 50],
+  bicycle: [0, 50],
+  acunit: [0, 55],
+  "acunit-2": [0, 55],
+  fireescape: [0, 70],
+  "fireescape-r": [0, 70],
 };
 
 /** Pulled out to the overview the camera is 120 m or more from her, so the

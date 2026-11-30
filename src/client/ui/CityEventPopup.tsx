@@ -13,6 +13,7 @@ import {
   canJoin,
   cityEventAt,
   distanceTo,
+  stillJoinable,
   type CityEvent,
 } from "../../game/city/cityEvents.ts";
 import type { Progression } from "../../game/progression/progression.ts";
@@ -45,6 +46,13 @@ function currentOffer(
     };
   }
   return null;
+}
+
+/** Join only if the event is still live and the player still in range now;
+ * the offer on screen can be up to half a second old. */
+function joinIfStill(event: CityEvent, onJoin: (event: CityEvent) => void) {
+  const at: [number, number] = [playerSpot.x, playerSpot.z];
+  if (stillJoinable(event, at, CLOCKS[event.kind]())) onJoin(event);
 }
 
 export function CityEventPopup({
@@ -96,7 +104,11 @@ export function CityEventPopup({
         {CITY_EVENT_XP[event.kind]} Street XP.
       </span>
       <span className="city-event-actions">
-        <button type="button" disabled={!near} onClick={() => onJoin(event)}>
+        <button
+          type="button"
+          disabled={!near}
+          onClick={() => joinIfStill(event, onJoin)}
+        >
           Join
         </button>
         <button

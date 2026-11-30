@@ -7,8 +7,9 @@ import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
-import { loadSave } from "../../src/game/save.ts";
+import { loadSave, type SaveV1 } from "../../src/game/save.ts";
 import {
+  importGuestProgress,
   parseProgressRow,
   seedState,
   weekOf,
@@ -94,6 +95,33 @@ export async function loadProgress(
   const loaded = await read(db, userId);
   if (!loaded) throw new Error("progress row missing after insert");
   return loaded;
+}
+
+/**
+ * An account's first save upload (it has no stored save yet) is a guest
+ * signing up: fold the progress they made locally into the account, so
+ * creating one doesn't wipe it. Later uploads import nothing (their XP is the
+ * server's). Call before storing the upload. False when the write kept losing
+ * races, so the caller can refuse the upload for the client to retry.
+ */
+export async function importFirstUpload(
+  db: Db,
+  userId: string,
+  name: string,
+  save: SaveV1,
+  now: number,
+): Promise<boolean> {
+  const stored = await db
+    .prepare("SELECT 1 AS found FROM saves WHERE user_id = ?")
+    .bind(userId)
+    .first();
+  if (stored) return true;
+  const outcome = await updateProgress(db, userId, name, now, (state) => ({
+    state: importGuestProgress(state, save),
+    effects: {},
+    result: {},
+  }));
+  return outcome !== "busy";
 }
 
 /** What a write tells the client beyond the new totals (grade, XP gained). */

@@ -9,6 +9,7 @@ import { DatabaseSync } from "node:sqlite";
 import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
 import {
   ladderBoard,
+  importFirstUpload,
   loadProgress,
   scoreBoard,
   updateProgress,
@@ -526,4 +527,43 @@ test("players tied on value and time still get distinct ranks, matching the list
     (await scoreBoard(db, "bowling", "u_b", NOW)).you?.rank,
   ];
   assert.deepEqual(ranks.sort(), [1, 2]);
+});
+
+test("a first upload imports the guest's progress, once", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const save = createDefaultSave("Ana");
+  save.progression.xp.fame = 300;
+  save.visited = ["plaza"];
+  assert.equal(await importFirstUpload(db, "u_a", "Ana", save, NOW), true);
+  const loaded = await loadProgress(db, "u_a", "Ana");
+  assert.equal(loaded.state.xp.fame, 300);
+  assert.deepEqual(loaded.state.visited, ["plaza"]);
+  // not board activity
+  assert.equal(weeklyXp(sqlite, "u_a"), 0);
+  // once a save is stored, a later upload imports nothing
+  sqlite
+    .prepare("INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, 0)")
+    .run("u_a", serializeSave(save));
+  save.progression.xp.fame = 900;
+  assert.equal(await importFirstUpload(db, "u_a", "Ana", save, NOW), true);
+  assert.equal((await loadProgress(db, "u_a", "Ana")).state.xp.fame, 300);
+});
+
+test("an import after an early visit keeps both and pays nothing twice", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  // the new account's first request was a visit, which created its row
+  await updateProgress(db, "u_a", "Ana", NOW, (state) => {
+    const r = applyVisit(state, "plaza");
+    return { state: r.state, effects: {}, result: {} };
+  });
+  const save = createDefaultSave("Ana");
+  save.progression.xp.street = 30;
+  save.progression.xp.hustle = 200;
+  save.visited = ["plaza"];
+  await importFirstUpload(db, "u_a", "Ana", save, NOW);
+  const { state } = await loadProgress(db, "u_a", "Ana");
+  assert.deepEqual(state.xp, { street: 30, fame: 0, hustle: 200 });
+  assert.deepEqual(state.visited, ["plaza"]);
 });

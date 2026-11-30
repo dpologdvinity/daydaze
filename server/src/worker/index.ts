@@ -68,6 +68,7 @@ import {
 
 import {
   ladderBoard,
+  importFirstUpload,
   loadProgress,
   scoreBoard,
   updateProgress,
@@ -440,9 +441,19 @@ async function handle(
       const raw = await readText(request, MAX_SAVE_BYTES);
       const save = raw === null ? null : parseSave(raw, session.name);
       if (!save) return error(400, "invalid-save");
-      // First contact seeds progress from the save stored *before* this upload,
-      // so an upload can't pick its own starting XP; afterwards the client's
-      // XP and title are ignored for the server's.
+      // A first upload is a guest signing up: their local progress is imported
+      // once, capped. After that the client's XP and title are ignored for the
+      // server's.
+      if (
+        !(await importFirstUpload(
+          env.DB,
+          session.id,
+          session.name,
+          save,
+          Date.now(),
+        ))
+      )
+        return error(409, "busy");
       const { state } = await loadProgress(env.DB, session.id, session.name);
       const owned = { ...save, progression: progressionOf(state) };
       await env.DB.prepare(

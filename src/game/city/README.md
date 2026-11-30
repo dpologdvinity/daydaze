@@ -38,16 +38,17 @@ The open city as pure data and rules: the road graph and buildings, the shared c
 
 ### Dressing and street furniture
 
-| File                                                     | What it does                                                                                                      |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `dressing.ts` (+ `dressing.test.ts`), `dressingTypes.ts` | Lit windows, neon signs, awnings, string lights, parked cars, queues, puddles and steam, deterministic.           |
-| `detail.ts`                                              | The detail pass: balconies, fire escapes, rooftop kit, shopfront displays, graffiti, planter foliage and signals. |
-| `furniture.ts` (+ `furniture.test.ts`)                   | Street furniture drawn instanced by `src/client/city/CityFurniture.tsx`: per-kind draw rules and spots.           |
-| `streetPieces.ts` (+ `streetPieces.test.ts`)             | Where the Downtown City MegaKit's street pieces go.                                                               |
-| `streetLoop.ts`                                          | Shared arc-length street loops: rounded corners, dwell and pooled poses.                                          |
-| `queues.ts` (+ `queues.test.ts`)                         | The people waiting outside the clubs and the bouncers.                                                            |
-| `seasonSpots.ts` (+ `seasonSpots.test.ts`)               | Where the seasonal dressings go: fairy lights, the Plaza tree, lantern strings.                                   |
-| `season.ts` (+ `season.test.ts`)                         | Seasons and holidays from the city's New York calendar date.                                                      |
+| File                                                     | What it does                                                                                                                |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `dressing.ts` (+ `dressing.test.ts`), `dressingTypes.ts` | Lit windows, neon signs, awnings, string lights, parked cars, queues, puddles and steam, deterministic.                     |
+| `detail.ts`                                              | The detail pass: balconies, fire escapes, rooftop kit, shopfront displays, graffiti, planter foliage and signals.           |
+| `furniture.ts` (+ `furniture.test.ts`)                   | Street furniture drawn instanced by `src/client/city/CityFurniture.tsx`: per-kind draw rules and spots.                     |
+| `streetPieces.ts` (+ `streetPieces.test.ts`)             | Where the Downtown City MegaKit's street pieces go.                                                                         |
+| `clutter.ts` (+ `clutter.test.ts`)                       | Sidewalk clutter clusters (bags, bikes, boxes), utility poles with their lines, and wall-mounted AC units and fire escapes. |
+| `streetLoop.ts`                                          | Shared arc-length street loops: rounded corners, dwell and pooled poses.                                                    |
+| `queues.ts` (+ `queues.test.ts`)                         | The people waiting outside the clubs and the bouncers.                                                                      |
+| `seasonSpots.ts` (+ `seasonSpots.test.ts`)               | Where the seasonal dressings go: fairy lights, the Plaza tree, lantern strings.                                             |
+| `season.ts` (+ `season.test.ts`)                         | Seasons and holidays from the city's New York calendar date.                                                                |
 
 ### Time and daylight
 
