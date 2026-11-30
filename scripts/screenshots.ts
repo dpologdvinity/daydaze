@@ -2039,6 +2039,21 @@ const SHOTS: {
     query: `room=city&quality=low&time=${time}&at=${at}&cam=${cam}`,
     act: cityReady,
   })),
+  // Ambient occlusion by tier (src/client/city/contactPads.ts, Effects.tsx): a
+  // kerb of parked cars, a lamp post and a wall base, day and night. Compare the
+  // wall and sidewalk where things meet, and the ground under the cars and lamp.
+  ...(["low", "high", "ultra"] as const).flatMap((quality) =>
+    (
+      [
+        ["day", "15:00"],
+        ["night", "22:00"],
+      ] as const
+    ).map(([when, time]) => ({
+      name: `ao-street-${quality}-${when}`,
+      query: `room=city&quality=${quality}&time=${time}&at=14,2&cam=14,3,0,24,0.8,5.2`,
+      act: cityReady,
+    })),
+  ),
   {
     name: "transit-city-street-before",
     query: "room=city&view=full&time=12:00&at=45,11",
