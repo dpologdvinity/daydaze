@@ -3750,6 +3750,17 @@ const SHOTS: {
     "shoes=running-shoes,slingback-heels,biker-boots,gladiator-sandals,flip-flops&cam=0,0.6,5.5&target=0,0.48,0",
     "dance",
   ),
+  // the rub-arm emote (Molly's come-up tic) on the feminine and masculine bodies
+  lineupShot(
+    "doll-rub-arm",
+    "moves=rub-arm&cam=0,1.1,3.2&target=0,1,0",
+    "dance",
+  ),
+  lineupShot(
+    "doll-rub-arm-men",
+    "men=1&moves=rub-arm&cam=0,1.1,3.2&target=0,1,0",
+    "dance",
+  ),
   lineupShot(
     "doll-footwear-men",
     "men=1&shoes=biker-boots,monk-straps,high-top-sneakers&cam=0,0.65,3.7&target=0,0.55,0",

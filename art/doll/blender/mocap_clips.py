@@ -251,6 +251,7 @@ SOCIAL = {
     "look-away": ("gestures/Look-Away-Gesture_Sarcastically-Looking-Away", "emote", "Eye roll"),
     "pat-back": ("gestures/Patting_Patting-On-The-Back", "emote", "Pat on the back"),
     "scheme": ("gestures/Plotting_Evil-Plotting", "emote", "Scheming"),
+    "rub-arm": ("gestures/Shoulder-Rubbing_Rubbing-A-Shoulder", "emote", "Rubbing arm"),
 }
 
 # -------------------------------------------------------------------- seated
