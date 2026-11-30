@@ -8,11 +8,13 @@ import { answerDuet, duetAsk, listenForDuets } from "../../net/karaokeDuet.ts";
 import { useEffect, type JSX } from "react";
 import { LANES, songScore } from "../../../game/karaokeGame.ts";
 import { partScore } from "../../../game/karaokeDuet.ts";
+import { creditLine, lyricsAt } from "../../../game/karaokeLyrics.ts";
 import {
   GENRES,
   SONGS,
   songById,
   type Genre,
+  type KaraokeSong,
 } from "../../../game/karaokeSongs.ts";
 import { typing, useNow } from "../shared/useNow.ts";
 import {
@@ -20,6 +22,7 @@ import {
   leave,
   mine,
   singOn,
+  songNow,
   songPick,
   start,
   tick,
@@ -46,6 +49,8 @@ const GENRE_NAMES: Record<Genre, string> = {
   school: "School and college",
   patriotic: "Patriotic",
   celtic: "Irish, Scottish and Welsh",
+  pop: "Pop",
+  rock: "Rock",
 };
 
 /** The songbook: every song, by genre. */
@@ -66,8 +71,36 @@ function SongPicker(): JSX.Element {
           </optgroup>
         ))}
       </select>
-      {song && <small>{song.credit} · public domain</small>}
+      {song && (
+        <small>
+          {song.credit} · {song.recording?.license ?? "public domain"}
+        </small>
+      )}
     </label>
+  );
+}
+
+/** A recorded song's lyrics, the line being sung and the next, with the
+ * artist's credit: shown the whole time its recording is up. */
+function Lyrics({
+  song,
+  recordAt,
+}: {
+  song: KaraokeSong | undefined;
+  recordAt: number | null;
+}): JSX.Element | null {
+  const recording = song?.recording;
+  if (!recording) return null;
+  const { current, next } = lyricsAt(
+    recording.lyrics,
+    recordAt === null ? Number.NEGATIVE_INFINITY : songNow() - recordAt,
+  );
+  return (
+    <div className="karaoke-lyrics" aria-label="Lyrics">
+      <p className="game-call">{current ?? "♪"}</p>
+      {next && <p className="lyric-next">{next}</p>}
+      <small>{creditLine(recording)}</small>
+    </div>
   );
 }
 
@@ -163,6 +196,10 @@ export function KaraokePanel(): JSX.Element {
       <p className="game-call">
         {songById(s.duet?.song ?? songPick.get().id)?.title}
       </p>
+      <Lyrics
+        song={songById(s.duet?.song ?? songPick.get().id)}
+        recordAt={s.recordAt}
+      />
       <p className="game-call" role="status">
         {s.phase === "over"
           ? duet

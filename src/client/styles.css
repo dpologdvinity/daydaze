@@ -3326,6 +3326,27 @@ button:focus-visible {
   opacity: 0.8;
 }
 
+/* a recorded karaoke song's lyrics: the line being sung, the next dimmer, the
+   artist's credit under them (the license asks for it every session) */
+.karaoke-lyrics {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0;
+  text-align: center;
+}
+
+.karaoke-lyrics .lyric-next {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.karaoke-lyrics small {
+  font-size: 11px;
+  color: var(--lilac);
+  opacity: 0.85;
+}
+
 /* Credits keep the menu's sheet styling, with the Close control above the scroll. */
 .credits-panel {
   top: auto;

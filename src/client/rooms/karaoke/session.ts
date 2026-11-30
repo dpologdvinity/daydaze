@@ -3,7 +3,9 @@
 // from the room's music, at the song's tempo and on its chords, and the chart
 // is cut on the band's clock (the audio clock), so notes, music and grades
 // never drift. With no audio at all the song runs on the wall clock. The
-// room's track comes back when the song ends or you put the mic down.
+// room's track comes back when the song ends or you put the mic down. A
+// Creative Commons song plays its recording after the count-in instead of the
+// band (the band sings if the file won't load), with its timed lyrics.
 
 import {
   duetTurn,
@@ -11,6 +13,7 @@ import {
   type DuetRole,
 } from "../../../game/karaokeDuet.ts";
 import { getSharedJukeboxController } from "../../../audio/proceduralJukebox.ts";
+import { recordingBuffer } from "../../../audio/soundFiles.ts";
 import {
   LEAD_IN,
   sing,
@@ -51,6 +54,9 @@ const CUE_WAIT = 1.5;
 /** The longest the count-in waits for the singer to reach the mic, s (a
  * paused 3D view never walks her there). */
 const WALK_WAIT = 9;
+/** The longest a recorded song waits for its file before the band sings it
+ * instead, s. */
+const FILE_WAIT = 20;
 /** A note nobody sang counts as missed this long after the line, s. */
 const MISS_AFTER = 0.4;
 /** Every this many right notes in a row, the crowd cheers. */
@@ -64,6 +70,9 @@ interface State {
   clock: "audio" | "wall";
   /** Wall seconds the count-in began, or the song ended. */
   since: number;
+  /** The song clock's time at second 0 of a recorded song's file (for its
+   * lyrics), once singing. */
+  recordAt: number | null;
   last: { swing: Swing; lane: boolean } | null;
   /** Wall seconds the crowd last started cheering. */
   cheerAt: number;
@@ -86,6 +95,7 @@ const OFF: State = {
   song: [],
   clock: "wall",
   since: 0,
+  recordAt: null,
   last: null,
   cheerAt: Number.NEGATIVE_INFINITY,
   atMic: false,
@@ -206,13 +216,22 @@ export function tick() {
   const s = karaoke.get();
   if (s.phase === "cueing") {
     const waited = wall() - s.since;
-    if (!s.atMic && waited < WALK_WAIT) return;
-    const jukebox = getSharedJukeboxController();
     const song = songOf(s.duet?.song);
     if (!song) return;
-    // the song's own band, counting in LEAD_IN beats before the melody
+    // a recorded song starts loading its file while the singer walks up
+    const file = song.recording && recordingBuffer(song.recording.file);
+    if (!s.atMic && waited < WALK_WAIT) return;
+    const jukebox = getSharedJukeboxController();
     const now = jukebox.audioTime();
-    const band = { ...bandPlan(song), countIn: LEAD_IN };
+    // with no audio at all there is no file coming: sing to the wall clock
+    if (file === null && now !== null && waited < FILE_WAIT) return;
+    // the song's own band (or its recording), counting in LEAD_IN beats
+    // before the melody
+    const band = {
+      ...bandPlan(song),
+      countIn: LEAD_IN,
+      ...(file ? { recording: file } : {}),
+    };
     const tempo =
       now !== null && jukebox.playSong(band, song.bpm)
         ? jukebox.currentTempo()
@@ -222,6 +241,7 @@ export function tick() {
       karaoke.set({
         phase: "singing",
         clock: "audio",
+        recordAt: tempo.startedAt + (LEAD_IN * 60) / tempo.bpm,
         notes: songChart(song, tempo.bpm, tempo.startedAt),
       });
     } else if (waited > CUE_WAIT) {
@@ -229,6 +249,7 @@ export function tick() {
       karaoke.set({
         phase: "singing",
         clock: "wall",
+        recordAt: t + (LEAD_IN * 60) / song.bpm,
         notes: songChart(song, song.bpm, t),
       });
     }
