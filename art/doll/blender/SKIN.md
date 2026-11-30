@@ -40,5 +40,12 @@ the garments whose names match, in about a minute: look at the raw files in
 `.cache/out`, but never ship that body, which holds only their tuck keys.
 A garment-only change is checked in Blender with `test_outfits.py`.
 
+`JEWELRY_ONLY=1` builds the body only to fit the jewelry (`jewelry.py`) to it
+and exports just the `jewelry-*` files, in about five minutes per `DOLL_SEX`;
+then `ONLY='jewelry-' bash scripts/optimize-doll.sh`. It also saves the shaped
+body, so `blender --background --factory-startup --python
+art/doll/blender/jewelry.py -- /tmp/jewelry` rebuilds the pieces and renders a
+close-up of each in under a minute (`JEWELRY_PIECES=stud,cuban` for just some).
+
 Sources and license: https://static.makehumancommunity.org/assets/assetpacks/skins01.html
 (CC0 1.0). Credits are mirrored in `docs/assets.md` and `src/game/credits.ts`.

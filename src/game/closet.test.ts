@@ -16,7 +16,9 @@ import {
   saveOutfit,
   toggleFavorite,
   toggleItemFavorite,
+  JEWELRY_STYLES,
 } from "./closet.ts";
+import { JEWELRY } from "./jewelry.ts";
 import {
   BINDIS,
   EYESHADOWS,
@@ -184,4 +186,16 @@ test("the color filter reads eyeshadow hex ids and skips colorless catalogs", ()
     filterClosetItems("shoe", SHOES, { color: "blue" }, []).length,
     SHOES.length,
   );
+});
+
+test("jewelry is searchable and filterable by style, and every piece is tagged", () => {
+  const summer = filterClosetItems("jewelry", JEWELRY, { style: "summer" }, []);
+  assert.ok(summer.some((p) => p.id === "chain-anklet"));
+  assert.ok(!summer.some((p) => p.id === "watch-classic"));
+  const hoops = filterClosetItems("jewelry", JEWELRY, { query: "hoop" }, []);
+  assert.ok(hoops.length >= 4 && hoops.every((p) => /hoop/i.test(p.label)));
+  for (const piece of JEWELRY)
+    assert.ok(JEWELRY_STYLES[piece.id].length > 0, piece.id);
+  const key = favoriteKey("jewelry", "locket");
+  assert.equal(key, "jewelry:locket");
 });

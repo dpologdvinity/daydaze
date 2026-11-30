@@ -13,6 +13,7 @@ import {
   PIERCING_STYLES,
   SHOES,
 } from "./look.ts";
+import { JEWELRY, type JewelryPiece } from "./jewelry.ts";
 import {
   decodeWear,
   garment,
@@ -60,7 +61,84 @@ export type ClosetCategory =
   | "highlight"
   | "glasses"
   | "bindi"
-  | "hearing";
+  | "hearing"
+  | "jewelry";
+
+/** Every jewelry piece's styles; a Record, like GARMENT_STYLES. */
+export const JEWELRY_STYLES: Record<JewelryPiece, readonly Style[]> = {
+  stud: ["casual", "formal"],
+  "stud-heart": ["casual"],
+  "stud-star": ["casual", "festive"],
+  huggie: ["casual", "street"],
+  "hoop-small": ["casual", "street"],
+  "hoop-medium": ["street", "casual"],
+  "hoop-large": ["street", "glam"],
+  "hoop-huge": ["glam", "street"],
+  drop: ["formal", "glam"],
+  "pearl-drop": ["formal"],
+  chandelier: ["glam", "festive", "formal"],
+  threader: ["casual", "glam"],
+  climber: ["glam", "street"],
+  "helix-stud": ["street", "casual"],
+  "helix-hoop": ["street"],
+  "helix-trio": ["street", "glam"],
+  "ear-cuff": ["street"],
+  "cuff-stack": ["street"],
+  "conch-hoop": ["street"],
+  "conch-stud": ["street", "casual"],
+  industrial: ["street"],
+  "star-cluster": ["glam", "festive"],
+  "velvet-choker": ["glam", "street"],
+  "pearl-choker": ["formal", "glam"],
+  "tennis-choker": ["glam", "formal"],
+  "chain-choker": ["casual", "street"],
+  cuban: ["street"],
+  herringbone: ["glam", "casual"],
+  "collar-torque": ["street", "cultural"],
+  "beaded-choker": ["summer", "casual", "cultural"],
+  "box-chain": ["casual"],
+  "rope-chain": ["street"],
+  solitaire: ["formal", "glam"],
+  heart: ["casual"],
+  locket: ["formal", "casual"],
+  "name-plate": ["street", "casual"],
+  "pearl-strand": ["formal", "glam"],
+  layered: ["casual", "glam"],
+  star: ["casual", "festive"],
+  moon: ["casual"],
+  medallion: ["street", "cultural"],
+  bar: ["casual"],
+  "watch-classic": ["formal", "casual"],
+  "watch-dress": ["formal", "glam"],
+  "watch-sport": ["sporty"],
+  "watch-digital": ["sporty", "casual"],
+  smartwatch: ["sporty", "casual"],
+  bangle: ["casual"],
+  "bangle-stack": ["festive", "cultural", "casual"],
+  "chain-bracelet": ["casual"],
+  "charm-bracelet": ["casual"],
+  cuff: ["glam", "street"],
+  "tennis-bracelet": ["glam", "formal"],
+  "beaded-bracelet": ["summer", "casual"],
+  band: ["casual", "formal"],
+  engagement: ["formal", "glam"],
+  "ring-stack": ["casual", "street"],
+  signet: ["street", "formal"],
+  cocktail: ["glam"],
+  midi: ["casual", "street"],
+  "every-finger": ["street"],
+  "two-finger": ["casual"],
+  thumb: ["street"],
+  eternity: ["formal", "glam"],
+  "chain-anklet": ["summer", "casual"],
+  "double-anklet": ["summer"],
+  "charm-anklet": ["summer", "casual"],
+  "beaded-anklet": ["summer"],
+  "pearl-anklet": ["summer", "formal"],
+  "bell-anklet": ["summer", "festive", "cultural"],
+  "tennis-anklet": ["summer", "glam"],
+  "cuban-anklet": ["summer", "street"],
+};
 
 /** Every garment's styles. A Record, so a new garment will not compile until
  * it is tagged. */
@@ -158,6 +236,7 @@ const CATEGORY_ITEMS: Record<
   glasses: GLASSES,
   bindi: BINDIS,
   hearing: HEARING_AIDS,
+  jewelry: JEWELRY,
 };
 
 function isCategory(cat: string): cat is Exclude<ClosetCategory, "garment"> {
@@ -219,6 +298,10 @@ function itemStyles(category: ClosetCategory, id: string): readonly Style[] {
   }
   if (category === "glasses") return ["casual", "street"];
   if (category === "hearing") return ["casual"];
+  if (category === "jewelry") {
+    const piece = JEWELRY.find((p) => p.id === id);
+    return piece ? JEWELRY_STYLES[piece.id] : [];
+  }
   return ["glam", "casual"];
 }
 

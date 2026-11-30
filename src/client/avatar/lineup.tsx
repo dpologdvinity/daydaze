@@ -20,6 +20,15 @@ import {
   type Look,
 } from "../../game/look.ts";
 import { STARTER_LOOKS } from "../../game/starterLooks.ts";
+import {
+  NO_JEWELRY,
+  encodeJewelry,
+  wearPiece,
+  type JewelryPiece,
+  type JewelrySlot,
+  type Metal,
+  type Stone,
+} from "../../game/jewelry.ts";
 import { decodeWear } from "../../game/wardrobe.ts";
 import { ToonDoll as Doll } from "./Doll.tsx";
 import { HumanDoll } from "./human/HumanDoll.tsx";
@@ -296,6 +305,99 @@ const MEN: Look[] = [
   },
 ];
 
+/** A jewelry code from [slot, piece, metal, stone] rows. */
+const jewels = (
+  rows: readonly (readonly [JewelrySlot, JewelryPiece, Metal, Stone?])[],
+): string =>
+  encodeJewelry(
+    rows.reduce(
+      (j, [slot, piece, metal, stone = "none"]) =>
+        wearPiece(j, slot, { piece, metal, stone }),
+      NO_JEWELRY,
+    ),
+  );
+
+/** Both sides of a pair wearing the same piece. */
+const pair = (
+  slots: readonly [JewelrySlot, JewelrySlot],
+  piece: JewelryPiece,
+  metal: Metal,
+  stone?: Stone,
+) => slots.map((slot) => [slot, piece, metal, stone] as const);
+
+const EARS = ["lobeL", "lobeR"] as const;
+const UPPERS = ["upperL", "upperR"] as const;
+const ANKLES = ["ankleL", "ankleR"] as const;
+
+/** Five full sets across the metals and stones, for the jewelry shots. */
+const JEWEL_SETS: readonly string[] = [
+  jewels([
+    ...pair(EARS, "hoop-large", "gold"),
+    ...pair(UPPERS, "helix-trio", "gold", "diamond"),
+    ["neck", "cuban", "gold"],
+    ["chest", "name-plate", "gold"],
+    ["wristL", "watch-classic", "gold"],
+    ["wristR", "bangle-stack", "gold"],
+    ["handL", "every-finger", "gold"],
+    ["handR", "signet", "gold"],
+    ...pair(ANKLES, "chain-anklet", "gold"),
+  ]),
+  jewels([
+    ...pair(EARS, "pearl-drop", "silver"),
+    ["neck", "pearl-choker", "silver"],
+    ["chest", "locket", "silver"],
+    ["wristL", "watch-dress", "silver", "diamond"],
+    ["wristR", "tennis-bracelet", "silver", "diamond"],
+    ["handL", "engagement", "silver", "diamond"],
+    ["handR", "eternity", "silver", "diamond"],
+    ...pair(ANKLES, "pearl-anklet", "silver"),
+  ]),
+  jewels([
+    ...pair(EARS, "chandelier", "rose-gold", "ruby"),
+    ...pair(UPPERS, "ear-cuff", "rose-gold"),
+    ["neck", "velvet-choker", "rose-gold", "ruby"],
+    ["chest", "heart", "rose-gold", "ruby"],
+    ["wristL", "charm-bracelet", "rose-gold", "ruby"],
+    ["wristR", "cuff", "rose-gold", "ruby"],
+    ["handL", "cocktail", "rose-gold", "ruby"],
+    ["handR", "ring-stack", "rose-gold"],
+    ...pair(ANKLES, "charm-anklet", "rose-gold", "ruby"),
+  ]),
+  jewels([
+    ...pair(EARS, "huggie", "black"),
+    ...pair(UPPERS, "industrial", "black"),
+    ["neck", "collar-torque", "black"],
+    ["chest", "medallion", "black"],
+    ["wristL", "smartwatch", "black"],
+    ["wristR", "beaded-bracelet", "black", "onyx"],
+    ["handL", "thumb", "black"],
+    ["handR", "midi", "black"],
+    ...pair(ANKLES, "cuban-anklet", "black"),
+  ]),
+  jewels([
+    ...pair(EARS, "drop", "gold", "emerald"),
+    ...pair(UPPERS, "star-cluster", "gold", "turquoise"),
+    ["neck", "tennis-choker", "gold", "emerald"],
+    ["chest", "pearl-strand", "gold"],
+    ["wristL", "watch-sport", "silver"],
+    ["wristR", "chain-bracelet", "gold"],
+    ["handL", "two-finger", "gold", "sapphire"],
+    ["handR", "band", "gold"],
+    ...pair(ANKLES, "bell-anklet", "gold"),
+  ]),
+];
+
+/** The lineup's women in open necklines and sandals, each in one set. */
+const JEWEL_LOOKS: Look[] = JEWEL_SETS.map((jewelry, i) => ({
+  ...(LINEUP[i % LINEUP.length] ?? DEFAULT_LOOK),
+  outfit:
+    (["mini", "sequin-slip", "corset-maxi", "cargo-crop", "sundress"] as const)[
+      i % 5
+    ] ?? "mini",
+  shoes: i % 2 ? "gladiator-sandals" : "flip-flops",
+  jewelry,
+}));
+
 /**
  * `?men=1&outfit=<id>` dresses the pose, sit and dance shots' dolls as men in
  * one outfit (a suit by default), to check how cloth sits over the skin in
@@ -555,6 +657,55 @@ const SHOTS = {
     cam: [0, 1.3, 1.6] as const,
     target: [0, 1.25, 0] as const,
     fov: 40,
+  },
+  // jewelry: five full sets, then close-ups of the ears, necks, hands and
+  // ankles (`?men=1` puts the sets on the men)
+  jewelry: {
+    looks: JEWEL_LOOKS.map((look) =>
+      new URLSearchParams(location.search).get("men") === "1"
+        ? {
+            ...look,
+            body: "masculine" as const,
+            beard: "stubble" as const,
+            lips: "lips-bare-balm",
+          }
+        : look,
+    ),
+    x: (i: number) => (i - 2) * 0.75,
+    cam: [0, 1.0, 5.2] as const,
+    target: [0, 0.95, 0] as const,
+    fov: 36,
+  },
+  "jewel-ears": {
+    looks: JEWEL_LOOKS.slice(0, 3).map((l) => ({
+      ...l,
+      hairStyle: "buns" as const,
+    })),
+    x: (i: number) => (i - 1) * 0.42,
+    cam: [0.55, 1.56, 1.25] as const,
+    target: [0, 1.52, 0] as const,
+    fov: 30,
+  },
+  "jewel-necks": {
+    looks: JEWEL_LOOKS.slice(0, 5),
+    x: (i: number) => (i - 2) * 0.5,
+    cam: [0, 1.38, 2.3] as const,
+    target: [0, 1.3, 0] as const,
+    fov: 34,
+  },
+  "jewel-hands": {
+    looks: JEWEL_LOOKS.slice(0, 3),
+    x: (i: number) => (i - 1) * 0.55,
+    cam: [0.25, 0.85, 1.9] as const,
+    target: [0, 0.82, 0] as const,
+    fov: 34,
+  },
+  "jewel-ankles": {
+    looks: JEWEL_LOOKS.slice(0, 5),
+    x: (i: number) => (i - 2) * 0.42,
+    cam: [0, 0.3, 2.2] as const,
+    target: [0, 0.12, 0] as const,
+    fov: 30,
   },
   // three makeup looks, close up
   makeup: {
