@@ -40,6 +40,8 @@ SKIRT_SNUG = 0.06  # metres: a skirt this near the skin takes the skin's bone we
 SKIRTS = ("Bottom_satin-mini", "Bottom_pleated-mini", "Dress_sequin-gown", "Outer_fur-wrap", "Bottom_maxi-skirt", "Dress_sundress")  # the garments with a helper skirt: ease_skirt
 SKIRT_HANG = 0.4  # share of a loose hem's thigh weight handed to the hips, so it hangs below a raised thigh instead of riding up with it (see ease_skirt)
 SKIRT_SWING = 0.2  # metres either side of the midline over which a loose skirt hands its leg weights from one thigh to the other (see swing_weights)
+SKIRT_REACH = 0.3  # metres a raised thigh carries the cloth that follows it (see ease_skirt)
+SKIRT_CLEAR = 0.005  # metres of cloth kept off the skin under any such weight drift
 SKIRT_BLEND = 8  # passes spreading a loose hem weights over the neighboring cloth (see blend_loose)
 SHARE = 0.03  # metres: hidden skin this near both pieces of a split suit goes with both
 INTO = 0.02  # metres: a garment whose cloth sits (in the median) this far outside a shoe or less tucks into it...
@@ -158,10 +160,20 @@ def ease_skirt(ob, skin, hip):
         final[v.index] = keep * (t * wl + (1 - t) * sl), keep * (t * wr + (1 - t) * sr), base[v.index, 2] + (1 - keep) * (wl + wr)
     # the loose hem hands over from the skin's weights to the swung ones in
     # a few centimeters, which stretches the cloth into a notch with a thin
-    # strip hanging beside it: spread the hand-over over the cloth
+    # strip hanging beside it: spread the hand-over along the cloth's rows
+    # (down its height the hip's share is meant to grow, and the thigh is
+    # near the upper cloth: blending those rows would let it poke through)
     total = base.sum(axis=1)
     loose = (share < 1) & (base[:, :2].sum(axis=1) >= 1e-4)
-    mixed = blend_loose(final / np.maximum(total, 1e-6)[:, None], ~loose, ends, SKIRT_BLEND) * total[:, None]
+    rest = np.array([v.co[:] for v in ob.data.vertices])
+    step = rest[ends[:, 0]] - rest[ends[:, 1]]
+    along = ends[np.abs(step[:, 2]) < 0.5 * np.hypot(step[:, 0], step[:, 1])]
+    mixed = blend_loose(final / np.maximum(total, 1e-6)[:, None], ~loose, along, SKIRT_BLEND) * total[:, None]
+    # cloth near the skin may drift from the skin's weights only so far that a
+    # thigh turned SKIRT_REACH metres about the hip still stays under it
+    room = np.array([1.0 if d is None else max(d - SKIRT_CLEAR, 0) / SKIRT_REACH for d in near])
+    legs = base[:, :2] + np.clip(mixed[:, :2] - base[:, :2], -room[:, None], room[:, None])
+    mixed = np.column_stack([legs, np.maximum(total - legs.sum(axis=1), 0)])
     for v in ob.data.vertices:
         l, r, h = mixed[v.index]
         left.add([v.index], l, "REPLACE")
