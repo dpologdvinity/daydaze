@@ -29,7 +29,11 @@ import type { Graphics } from "../game/graphics.ts";
 import { getBuzz } from "./effects/drunk.ts";
 import { LazyPanel } from "./ui/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
-import { leaveParty } from "./net/party.ts";
+import { leaveParty, listenForParty } from "./net/party.ts";
+import { listenForPairs } from "./net/together.ts";
+import { listenForCookOffs } from "./net/cookOff.ts";
+import { listenForRides } from "./net/ride.ts";
+import { listenForRaces } from "./net/raceFriend.ts";
 import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
@@ -39,6 +43,7 @@ import {
   flushVisits,
   queueVisit,
   reportCityEvent,
+  reportEventNights,
   reportScore,
   reportTitle,
 } from "./net/progress.ts";
@@ -309,6 +314,7 @@ export function App() {
     const check = () => {
       const now = Date.now();
       setSave((s) => rewardVisit(s, here.room, now, ADULT_OK));
+      void reportEventNights(here.room, now, adoptProgress);
     };
     // a place new to the album is also reported, once the account is ready
     if (
@@ -371,6 +377,22 @@ export function App() {
       else travel(room, ROOMS[room].spawn);
     },
     [travel, here.room],
+  );
+
+  // invites from the first frame, not once the lazy panel loads
+  useEffect(() => {
+    if (!ONLINE) return undefined;
+    const offs = [
+      listenForPairs(),
+      listenForCookOffs(),
+      listenForRides(),
+      listenForRaces(),
+    ];
+    return () => offs.forEach((off) => off());
+  }, []);
+  useEffect(
+    () => (ONLINE ? listenForParty(goWithParty) : undefined),
+    [goWithParty],
   );
 
   // the session's sea state is set in one place on every arrival, however
@@ -821,7 +843,7 @@ export function App() {
               <CookOffInvite />
             </LazyPanel>
             <LazyPanel>
-              <PartyPanel onGo={goWithParty} />
+              <PartyPanel />
             </LazyPanel>
             <LazyPanel>
               <RidePanel />

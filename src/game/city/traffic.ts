@@ -712,31 +712,42 @@ export function syncClock(t: Traffic, wall: number): void {
 }
 
 /**
- * Room before the player on foot, once the driver has seen her for a
- * reaction time (a car at rest sees her at once); counts the seeing in
- * `car.seen` and an alarm on the moment the brakes bite hard.
+ * Meters ahead of the car's center at which `p` stands in its view, or
+ * Infinity when she is behind it, too far or off to the side.
+ */
+function inView(car: TrafficCar, p: Vec2): number {
+  relative(car, p, rel);
+  const half = VEHICLE_LENGTH[car.kind] / 2;
+  if (rel.along < -half || rel.along > LOOK || rel.across > SEEN_HALF_WIDTH)
+    return Infinity;
+  return rel.along;
+}
+
+/**
+ * Room before the nearest person on foot (the local player, or a remote
+ * player the server shows us), once the driver has seen her for a reaction
+ * time (a car at rest sees her at once); counts the seeing in `car.seen` and
+ * an alarm on the moment the brakes bite hard.
  */
 function walkerRoom(
   t: Traffic,
   car: TrafficCar,
   walker: Vec2 | null,
+  others: readonly Vec2[],
   dt: number,
 ): number {
-  if (!walker) {
+  let along = walker ? inView(car, walker) : Infinity;
+  for (const other of others) along = Math.min(along, inView(car, other));
+  if (along === Infinity) {
     car.seen = 0;
     return Infinity;
   }
-  relative(car, walker, rel);
   const half = VEHICLE_LENGTH[car.kind] / 2;
-  if (rel.along < -half || rel.along > LOOK || rel.across > SEEN_HALF_WIDTH) {
-    car.seen = 0;
-    return Infinity;
-  }
   const was = car.seen;
   car.seen += dt;
   if (car.seen < DRIVER_REACTION && car.speed >= MIN_HIT_SPEED) return Infinity;
   if (was < DRIVER_REACTION && car.speed > ALARM_SPEED) t.alarms++;
-  return rel.along - half - 1.5;
+  return along - half - 1.5;
 }
 
 /** The hit, if the player on foot is inside the car's outline now and the car
@@ -763,12 +774,16 @@ function contact(
   return { car, speed, x: pose.x, z: pose.z, yaw: pose.yaw };
 }
 
+const NO_WALKERS: readonly Vec2[] = [];
+
 /**
  * Advances every car by dt seconds at simulation time t.time + dt. The
  * player on foot is braked for like a person, after the driver's reaction
  * time and at a real stopping distance; `playerInCar` says she is driving,
  * and then traffic yields to her car as it always has (car-on-car crashes
- * are their own rules). Returns a car that hit her on foot, if one did.
+ * are their own rules). `others` are remote players on foot: cars brake for
+ * them like for her, but only she can be hit (a remote player's own client
+ * decides her hits). Returns a car that hit her on foot, if one did.
  */
 export function stepTraffic(
   t: Traffic,
@@ -779,6 +794,7 @@ export function stepTraffic(
   playerInCar = false,
   mistakes = false,
   observer: Vec2 | null = null,
+  others: readonly Vec2[] = NO_WALKERS,
 ): TrafficHit | null {
   t.time += dt;
   const walker = playerInCar ? null : player;
@@ -793,7 +809,7 @@ export function stepTraffic(
     if (!car.next && car.s > len - TURN - 20 && stopRoom(car) === Infinity)
       car.next = chooseNext(car);
     const limit = EDGES[car.lane.edge].speedLimit;
-    const person = walkerRoom(t, car, walker, dt);
+    const person = walkerRoom(t, car, walker, others, dt);
     const room = Math.min(
       headroom(t, car, 60, dt),
       lightRoom(t, car, mistakes),
