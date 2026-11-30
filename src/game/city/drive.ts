@@ -1,6 +1,5 @@
 // Driving your own car on the city's streets. The car keeps to the asphalt:
-// a step that would cross a curb slides along it, or stops. Traffic is solid:
-// running into a car bounces you back. Pure and deterministic.
+// a step that would cross a curb slides along it, or stops. Legacy route vehicles and events still act as solid obstacles. Pure and deterministic.
 import {
   stepCar,
   type CarInput,
@@ -68,14 +67,35 @@ export function onRoad(p: Vec2, halfWidth: number): boolean {
     rects = driveRects(halfWidth);
     rectsFor.set(halfWidth, rects);
   }
-  return rects.some((r) => pointInPolygon(r, p));
+  for (const r of rects) if (pointInPolygon(r, p)) return true;
+  return false;
+}
+
+/** Whether an off-axis collision move fits within the same road and pump walls. */
+export function collisionMoveFits(p: Vec2, radius: number): boolean {
+  if (!onRoad(p, radius)) return false;
+  for (const island of ISLANDS) {
+    const [a, , b] = island;
+    const dx = Math.max(
+      Math.min(a[0], b[0]) - p[0],
+      p[0] - Math.max(a[0], b[0]),
+      0,
+    );
+    const dz = Math.max(
+      Math.min(a[1], b[1]) - p[1],
+      p[1] - Math.max(a[1], b[1]),
+      0,
+    );
+    if (dx * dx + dz * dz < radius * radius) return false;
+  }
+  return true;
 }
 
 /** Traffic cars count as circles this wide (meters) around their centers. */
 const TRAFFIC_RADIUS = 2.2;
 
 /**
- * One fixed tick on the city streets. `traffic` is every other car's center.
+ * One fixed tick on the city streets. `traffic` contains route-vehicle and event-car obstacle points.
  * Off the asphalt, the move slides along the curb or stops dead.
  */
 export function stepCityCar(
@@ -129,6 +149,8 @@ export type ParkedCar = {
   yaw: number;
   /** The tank, 0 (empty) to 1 (full). */
   fuel: number;
+  /** Cumulative collision damage, 0..1. */
+  damage?: number;
   /** Custom-shop touches, as ids from RIMS, UNDERGLOWS, TINTS and WRAPS; a
    * car without them has the stock look (chrome, no glow, clear, plain). */
   rims?: string;
@@ -163,6 +185,8 @@ export function cleanParkedCar(
   // saves from before gas stations have a full tank
   const tank = isNum(fuel) ? Math.min(1, Math.max(0, fuel)) : 1;
   const car: ParkedCar = { id, color, at: [x, z], yaw, fuel: tank };
+  const damage = f.get("damage");
+  if (isNum(damage) && damage > 0) car.damage = Math.min(1, damage);
   // an unknown mod is dropped, so the car keeps its stock part
   for (const [key, list] of [
     ["rims", RIMS],
@@ -175,6 +199,21 @@ export function cleanParkedCar(
       car[key] = mod;
   }
   return car;
+}
+
+/** Restore damage only for cars in the validated garage. */
+export function cleanGarageDamage(
+  value: unknown,
+  garage: readonly string[],
+): Record<string, number> {
+  const damage: Record<string, number> = {};
+  if (typeof value !== "object" || value === null) return damage;
+  const fields = new Map<string, unknown>(Object.entries(value));
+  for (const id of garage) {
+    const amount = fields.get(id);
+    if (isNum(amount) && amount > 0) damage[id] = Math.min(1, amount);
+  }
+  return damage;
 }
 
 /** Your car as saved, or the starter sedan waiting at the home spot. */

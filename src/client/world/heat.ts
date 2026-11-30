@@ -2,6 +2,7 @@
 import {
   NOT_WANTED,
   arrest,
+  addHeat,
   commitCrime,
   starsOf,
   stepWanted,
@@ -31,6 +32,11 @@ function publish(inSight: boolean): void {
 
 export function crime(kind: CrimeKind): void {
   heat.state = commitCrime(heat.state, kind).state;
+  publish(wantedHud.get().inSight);
+}
+
+export function crashHeat(amount: number): void {
+  heat.state = addHeat(heat.state, amount);
   publish(wantedHud.get().inSight);
 }
 
