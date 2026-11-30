@@ -72,6 +72,42 @@ test("extractTestTitles ignores non-literal loops without test titles", () => {
   assert.deepEqual(titlesOf(source), ["checks both"]);
 });
 
+test("extractTestTitles reads titled test.skip/only/fixme/fail calls", () => {
+  const source = [
+    'test.skip("skipped", () => {});',
+    'test.only("only", async () => {});',
+    'test.fixme("fixme", { tag: "@slow" }, async () => {});',
+    'for (const r of ["a"]) test.fail(`${r} fails`, () => {});',
+    'test("body", async () => { test.skip(isMobile, "not on mobile"); });',
+    'test.describe("group", () => {});',
+  ].join("\n");
+  assert.deepEqual(titlesOf(source), [
+    "skipped",
+    "only",
+    "fixme",
+    "a fails",
+    "body",
+  ]);
+});
+
+test("extractTestTitles doesn't let an unexpanded loop variable see an outer one", () => {
+  const source = [
+    'for (const room of ["a"]) {',
+    "  for (const room of ROOMS) test(`${room} x`, () => {});",
+    "}",
+  ].join("\n");
+  assert.throws(() => titlesOf(source), /case\.spec\.ts:2: .*\broom\b/);
+});
+
+test("extractTestTitles doesn't let a non-string tuple value see an outer one", () => {
+  const source = [
+    'for (const room of ["a"]) {',
+    "  for (const [room] of [[ROOM]]) test(`${room} x`, () => {});",
+    "}",
+  ].join("\n");
+  assert.throws(() => titlesOf(source), /case\.spec\.ts:2: .*\broom\b/);
+});
+
 test("computeShardGrep throws on duplicate titles", () => {
   assert.throws(
     () => computeShardGrep(["same", "other", "same"], 1, 2),

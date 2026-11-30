@@ -8,6 +8,19 @@
 import { readFileSync } from "node:fs";
 import * as ts from "typescript";
 
+/** The names a for-of loop declares: `x` in `const x`, `x` and `y` in `const [x, y]`. */
+function loopNames(node: ts.ForOfStatement): string[] {
+  const decl = ts.isVariableDeclarationList(node.initializer)
+    ? node.initializer.declarations[0]
+    : undefined;
+  if (!decl) return [];
+  if (ts.isIdentifier(decl.name)) return [decl.name.text];
+  if (!ts.isArrayBindingPattern(decl.name)) return [];
+  return decl.name.elements.flatMap((e) =>
+    ts.isBindingElement(e) && ts.isIdentifier(e.name) ? [e.name.text] : [],
+  );
+}
+
 /** One scope per iteration of `for (const x of ["a", "b"])` or
  * `for (const [x, y] of [["a", 1], ...])`, binding each string literal to its
  * name; null when the loop isn't over such literals, so it is walked once
@@ -34,6 +47,10 @@ function loopScopes(
       if (!ts.isArrayLiteralExpression(tuple)) return null;
       name.elements.forEach((binding, i) => {
         const value = tuple.elements[i];
+        // A non-string value leaves the name unbound, shadowing any outer one.
+        if (ts.isBindingElement(binding) && ts.isIdentifier(binding.name)) {
+          iterScope.delete(binding.name.text);
+        }
         if (
           ts.isBindingElement(binding) &&
           ts.isIdentifier(binding.name) &&
@@ -49,6 +66,29 @@ function loopScopes(
     scopes.push(iterScope);
   }
   return scopes;
+}
+
+/** Modifiers that also register a test when called as `test.<modifier>(title, body)`. */
+const TEST_MODIFIERS = new Set(["skip", "only", "fixme", "fail"]);
+
+/** True for `test(title, ...)`, and for `test.skip(title, body)` and the other
+ * modifiers when the last argument is the test body; `test.skip(condition,
+ * reason)` inside a test registers nothing. */
+function isTestCall(
+  fn: ts.Expression,
+  args: ts.NodeArray<ts.Expression>,
+): boolean {
+  if (ts.isIdentifier(fn)) return fn.text === "test" && args.length > 0;
+  const body = args[args.length - 1];
+  return (
+    ts.isPropertyAccessExpression(fn) &&
+    ts.isIdentifier(fn.expression) &&
+    fn.expression.text === "test" &&
+    TEST_MODIFIERS.has(fn.name.text) &&
+    args.length >= 2 &&
+    body !== undefined &&
+    (ts.isArrowFunction(body) || ts.isFunctionExpression(body))
+  );
 }
 
 /** Extracts test titles from a Playwright spec file in file definition order. */
@@ -80,15 +120,16 @@ export function extractTestTitles(filePath: string): string[] {
         for (const iterScope of scopes) visit(node.statement, iterScope);
         return;
       }
+      // Walked unexpanded: its variables shadow outer ones, so drop them.
+      const inner = new Map(scope);
+      for (const name of loopNames(node)) inner.delete(name);
+      ts.forEachChild(node, (child) => visit(child, inner));
+      return;
     }
 
     if (ts.isCallExpression(node)) {
       const fn = node.expression;
-      if (
-        ts.isIdentifier(fn) &&
-        fn.text === "test" &&
-        node.arguments.length > 0
-      ) {
+      if (isTestCall(fn, node.arguments)) {
         const arg0 = node.arguments[0];
         if (arg0 && ts.isStringLiteralLike(arg0)) {
           titles.push(arg0.text);
