@@ -1,7 +1,6 @@
-// Realistic-only surface scans and shared reflection maps for city glass.
-import { useEnvironment } from "@react-three/drei";
+// Realistic-only surface scans and asphalt wear.
 import { useThree } from "@react-three/fiber";
-import { Suspense, useLayoutEffect } from "react";
+import { useLayoutEffect } from "react";
 import * as THREE from "three";
 import type { KindMeshes } from "./meshes.ts";
 import { groundDetailMaps, groundOcclusion } from "./worldTexture.ts";
@@ -15,47 +14,6 @@ const SCANS: readonly (readonly [keyof KindMeshes, string])[] = [
   ["concrete", "concrete_wall_008"],
   ["siding", "corrugated_iron"],
 ];
-
-function Glass({ meshes, night }: { meshes: KindMeshes; night: boolean }) {
-  const envMap = useEnvironment({
-    files: night
-      ? "/hdri/cobblestone_street_night.hdr"
-      : "/hdri/wide_street_01.hdr",
-  });
-
-  useLayoutEffect(() => {
-    const curtain = meshes.curtain.material;
-    if (!(curtain instanceof THREE.MeshStandardMaterial)) return;
-
-    const baked = meshes.glass.material;
-    const { envMap: bakedEnv, envMapIntensity: bakedIntensity } = curtain;
-    const glass = new THREE.MeshPhysicalMaterial({
-      color: "#9ab6cf",
-      roughness: 0.16,
-      clearcoat: 1,
-      clearcoatRoughness: 0.12,
-      envMap,
-      envMapIntensity: night ? 1.2 : 0.35,
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-    });
-
-    meshes.glass.material = glass;
-    curtain.envMap = envMap;
-    curtain.envMapIntensity = night ? 1.2 : 0.45;
-    curtain.needsUpdate = true;
-    return () => {
-      meshes.glass.material = baked;
-      glass.dispose();
-      curtain.envMap = bakedEnv;
-      curtain.envMapIntensity = bakedIntensity;
-      curtain.needsUpdate = true;
-    };
-  }, [envMap, meshes, night]);
-
-  return null;
-}
 
 /** Blend a second asphalt scan only into irregular patches on the road. */
 function applyRoadWear(
@@ -100,13 +58,9 @@ function applyRoadWear(
 export default function CityMaterialDetail({
   meshes,
   ground,
-  reflections,
-  night,
 }: {
   meshes: KindMeshes;
   ground: THREE.MeshStandardMaterial;
-  reflections: boolean;
-  night: boolean;
 }) {
   const invalidate = useThree((state) => state.invalidate);
   useLayoutEffect(() => {
@@ -155,9 +109,5 @@ export default function CityMaterialDetail({
     };
   }, [ground, meshes, invalidate]);
 
-  return reflections ? (
-    <Suspense fallback={null}>
-      <Glass meshes={meshes} night={night} />
-    </Suspense>
-  ) : null;
+  return null;
 }

@@ -167,3 +167,30 @@ test("dream city: Realistic loads scanned occlusion and daytime glass reflection
   await page.waitForFunction(reflectedFrame, await installed.jsonValue());
   expect(errors).toEqual([]);
 });
+
+test("dream city: renders when the daytime reflection asset fails", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "daydaze-save-v1",
+      JSON.stringify({ onboarded: true }),
+    );
+  });
+  await page.route("**/hdri/wide_street_01.hdr", (route) => route.abort());
+  const fallback = page.waitForEvent("console", {
+    predicate: (message) =>
+      message.type() === "warning" &&
+      message.text().startsWith("an asset could not be loaded") &&
+      message.text().includes("wide_street_01.hdr"),
+    timeout: 120_000,
+  });
+  await Promise.all([
+    fallback,
+    page.goto("/?room=city&view=full&quality=ultra&at=8,12&time=12:00"),
+  ]);
+
+  const canvas = page.getByRole("img", { name: "3D room view" });
+  await expect(canvas).toHaveAttribute("data-architecture", "ready");
+  await expect(canvas).toHaveAttribute("data-frames", "10");
+});

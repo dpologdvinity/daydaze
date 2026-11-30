@@ -77,6 +77,7 @@ import { Traffic } from "./Traffic.tsx";
 import { PlayerCar } from "./PlayerCar.tsx";
 import { AvenueWear } from "./AvenueWear.tsx";
 import { GasStations } from "./GasStations.tsx";
+import { AssetBoundary } from "../rooms/shared/AssetBoundary.tsx";
 import type { ParkedCar } from "../../game/city/drive.ts";
 
 const CityHdri = lazy(() => import("./CityHdri.tsx"));
@@ -166,6 +167,7 @@ export function CityScene({
   // day and night (daylight.ts): sky, fog, sun and hemisphere follow the
   // hour; neon, signs, lit windows and the walls' night glow dim by day
   const day = useDaylight();
+  const afterDark = day.neon > 0.5;
   const { rain, quiet } = useCityWeather();
   useEffect(() => setWetWeather(rain, day.neon), [rain, day.neon]);
   const background = useMemo(() => new THREE.Color(), []);
@@ -309,20 +311,20 @@ export function CityScene({
         color="#fff2dc"
         intensity={0}
       />
-      {/* high tier at night: a real night street lights skin, cars and glass */}
-      {((tier !== "low" && day.neon > 0.5) || (realistic && reflections)) && (
-        <Suspense fallback={null}>
-          <CityHdri night={day.neon > 0.5} />
-        </Suspense>
+      {/* A failed panorama leaves the city with its regular lights and glass. */}
+      {((tier !== "low" && afterDark) || (realistic && reflections)) && (
+        <AssetBoundary key={afterDark ? "night" : "day"}>
+          <Suspense fallback={null}>
+            <CityHdri
+              night={afterDark}
+              glass={realistic && reflections ? meshes : undefined}
+            />
+          </Suspense>
+        </AssetBoundary>
       )}
       {realistic && (
         <Suspense fallback={null}>
-          <CityMaterialDetail
-            meshes={meshes}
-            ground={groundMaterial}
-            reflections={reflections}
-            night={day.neon > 0.5}
-          />
+          <CityMaterialDetail meshes={meshes} ground={groundMaterial} />
         </Suspense>
       )}
       <CitySky night={day.neon} />
