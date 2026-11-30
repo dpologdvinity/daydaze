@@ -14,6 +14,9 @@ it:
 - "texture": a texture of our own (under src/) instead of the proxy's: the
   pieces no free download has (a barong, a varsity jacket...) are a free
   proxy repainted by Meshy's retexture on the proxy's own UVs.
+- "contrast": how far the detail map's grey may spread (proxies.
+  detail_texture; 0.35 by default): more for faint white-on-white work
+  such as the barong's embroidery.
 - "fit": the garment whose body tuck key this one shares: a repainted proxy
   has the very same cloth, so a second key would only repeat the first
   (garmentAsset in src/game/wardrobe.ts maps it on the client).
@@ -69,7 +72,7 @@ def build(ctx):
             mat = bpy.data.materials.new(f"{kind}_{name}")
         else:
             # an absolute path: os.path.join in detail_texture keeps it as is
-            img = proxies.detail_texture(str(texture), 1024, contrast=0.35)
+            img = proxies.detail_texture(str(texture), 1024, contrast=entry.get("contrast", 0.35))
             mat = proxies.textured(f"{kind}_{name}", img)
         ob = proxies.build(
             ctx,

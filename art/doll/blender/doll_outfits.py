@@ -630,6 +630,10 @@ def build(ctx, body, body_src, male):
     for ob, entry in garments.build(ctx):
         if entry.get("split"):
             split(ctx, ob, None)
+            # the dropped trousers' hidden skin nearest the jacket stayed
+            # with it: only skin above the jacket's hem may sink under it
+            hem = min(v.co.z for v in ob.data.vertices) - 0.01
+            ob["deleted"] = [i for i in ob["deleted"] if ctx.PB[i][2] > hem]
         if entry.get("islands"):
             islands_kept(ob, entry["islands"])
         if entry.get("hood") == "cut":

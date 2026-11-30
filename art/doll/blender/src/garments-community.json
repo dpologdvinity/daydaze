@@ -391,24 +391,6 @@
       "a55635bb5b32c456da385dd9264fde208951a6c358fab18f878e9915c61ac540"
     ]
   },
-  "wojack-sleeveless-turtleneck": {
-    "Knitted_Sweater_-_Sleeveless.mhclo": [
-      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1799884364/Knitted_Sweater_-_Sleeveless.mhclo",
-      "8391aeaf0a7b5de490cf2563a4d7b103292ac5fd9d2d81dbe4dbec8b6d874e98"
-    ],
-    "Knitted_Sweater_-_Sleeveless.obj": [
-      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/153884050/Knitted_Sweater_-_Sleeveless.obj",
-      "dce2c5a01bae994bbe5a4c2d8bc6ee3909820c3ce521c9bc46cd31152cfddef5"
-    ],
-    "Knitted_Sweater_-_Sleeveless.mhmat": [
-      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/2061885087/Knitted_Sweater_-_Sleeveless.mhmat",
-      "5103d2b688d613f0663893c7b43aad9df5668e33cf29c9b89a09bcd36e3f3701"
-    ],
-    "TurtleNeckSweaterSleeveless_Sleeveless_KnittedSweated_BaseColor_sRGB.png": [
-      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1907455024/TurtleNeckSweaterSleeveless_Sleeveless_KnittedSweated_BaseColor_sRGB.png",
-      "39c38ee693aa8ad7a70456be9cc3aca3e917a86e08ab8703ae205354b11a7c53"
-    ]
-  },
   "toigo-bodice-top": {
     "bodice_style_top.mhclo": [
       "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1648368996/bodice_style_top.mhclo",
@@ -619,24 +601,6 @@
     "motorcyclejacket.png": [
       "https://files.makehumancommunity.org/sites/default/files/clothes/1665/297756791/motorcyclejacket.png",
       "00cd1cb580f5e0ef5c23935930580d46d8ee20efd4cac02e9e03fbd8300f3ce9"
-    ]
-  },
-  "mrgt-military-jacket": {
-    "Vietnam_Military_Jacket.mhclo": [
-      "https://files.makehumancommunity.org/sites/default/files/clothes/5933/2029717067/Vietnam_Military_Jacket.mhclo",
-      "2d83f3637e248bdaab3a507d1dc542023c68bbdadfd5a62fe36b2ac54aaeb3a1"
-    ],
-    "Vietnam_Military_Jacket.obj": [
-      "https://files.makehumancommunity.org/sites/default/files/clothes/5933/1725612384/Vietnam_Military_Jacket.obj",
-      "db361377fdb83843ac0229024a7300141f5052d900bec2ca5648c280fc2f49f7"
-    ],
-    "Vietnam_Military_Jacket.mhmat": [
-      "https://files.makehumancommunity.org/sites/default/files/clothes/5933/657014185/Vietnam_Military_Jacket.mhmat",
-      "cb7659bfb7727729ef1eb7adca06741632eeee0b10227d33eb79339cb4e1821a"
-    ],
-    "Vietnam_Military_Jacket_diffuse.png": [
-      "https://files.makehumancommunity.org/sites/default/files/clothes/5933/2069720022/Vietnam_Military_Jacket_diffuse.png",
-      "1efb948df1a348b6228f43785c44fe4d4ae3d4337fe2cc8ca25436652e0dd4a7"
     ]
   },
   "toigo-female-suit": {
