@@ -207,6 +207,23 @@ export async function reportShift(
   if (current() === id && reply.ok) adoptNow(reply.value);
 }
 
+/** An item lifted from a shop counter: the server checks the counter sells
+ * it, pays the Street XP once per item and refuses a repeat. Paid locally
+ * first; a lift that can't be sent is lost and the next save sync drops its
+ * XP. Not retried: the claim is once per item, so a resend pays nothing. */
+export async function reportLift(
+  item: string,
+  store: string,
+  adopt: Adopt,
+): Promise<void> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id) return;
+  const adoptNow = inOrder(adopt);
+  const reply = await forAccount(id, () => session.progress.lift(item, store));
+  if (current() === id && reply.ok) adoptNow(reply.value);
+}
+
 /** Counts title picks, so a retry of one that a newer pick replaced is
  * never sent (it would overwrite the newer title on the server). */
 let latestTitle = 0;
