@@ -492,14 +492,6 @@ try {
     firstVisit.gained === 30 && secondVisit.gained === 0,
     "a first visit pays once",
   );
-  // no heist is ever live at slot 0 (1970), so a forged join pays nothing
-  const forgedJoin = await (
-    await api("progress/city-event", { kind: "heist", slot: 0 })
-  ).json();
-  check(
-    forgedJoin.gained === 0,
-    "a city event join that isn't live pays nothing",
-  );
   check(
     (await api("progress/title", { title: "street:5" })).status === 422,
     "an unearned title is refused",

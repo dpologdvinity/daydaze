@@ -35,6 +35,23 @@ const SWITCHED = {
   error: "account-changed",
 } as const;
 
+/** Counts progress writes as they start, and the newest whose reply was
+ * adopted: replies carry absolute totals, so one that comes back after a
+ * later write's reply (a visit and a city join in flight together) would
+ * lower the XP again. */
+let started = 0;
+let adopted = 0;
+
+/** `adopt`, but ignoring this write's reply once a later write's was adopted. */
+function inOrder(adopt: Adopt): Adopt {
+  const mine = ++started;
+  return (server) => {
+    if (mine < adopted) return;
+    adopted = mine;
+    adopt(server);
+  };
+}
+
 /**
  * Runs one write for the account that was signed in when it started. If the
  * player switches accounts meanwhile, no further attempt is sent (it would
@@ -64,11 +81,12 @@ export async function reportScore(
   const session = onlineSession();
   const id = current();
   if (!session || !id) return;
+  const adoptNow = inOrder(adopt);
   const result = await forAccount(id, () =>
     session.progress.submitScore(game, score),
   );
   if (current() !== id) return;
-  if (result.ok) adopt(result.value);
+  if (result.ok) adoptNow(result.value);
   // a newer prize owns the card by now
   if (prizeDesk.get().at !== at) return;
   prizeDesk.set(
@@ -103,11 +121,12 @@ export async function flushVisits(adopt: Adopt): Promise<void> {
       room = unreported.values().next().value
     ) {
       const visiting = room;
+      const adoptNow = inOrder(adopt);
       const result = await forAccount(id, () =>
         session.progress.visit(visiting),
       );
       if (current() !== id) return;
-      if (result.ok) adopt(result.value);
+      if (result.ok) adoptNow(result.value);
       else if (isTransient(result)) return;
       unreported.delete(room);
     }
@@ -126,10 +145,11 @@ export async function reportCityEvent(
   const session = onlineSession();
   const id = current();
   if (!session || !id) return;
+  const adoptNow = inOrder(adopt);
   const result = await forAccount(id, () =>
     session.progress.joinCityEvent(event.kind, event.slot),
   );
-  if (current() === id && result.ok) adopt(result.value);
+  if (current() === id && result.ok) adoptNow(result.value);
 }
 
 /** Counts title picks, so a retry of one that a newer pick replaced is
