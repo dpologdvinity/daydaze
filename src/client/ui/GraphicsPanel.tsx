@@ -60,7 +60,7 @@ const CAP_OPTIONS = FRAME_CAPS.map((c) => ({
   label: c === 0 ? "None" : String(c),
 }));
 
-type Switch = "shadows" | "ao" | "reflections" | "post";
+type Switch = "shadows" | "ao" | "reflections" | "post" | "natural";
 
 /** The on/off switches, with the sentence that says what each does. */
 const SWITCHES: readonly [Switch, string, string][] = [
@@ -68,6 +68,11 @@ const SWITCHES: readonly [Switch, string, string][] = [
   ["ao", "Ambient occlusion", "Darkens creases and where things touch."],
   ["reflections", "Reflections", "Mirror floors; off uses a flat gloss."],
   ["post", "Post effects", "Bloom glow, tone mapping and vignette."],
+  [
+    "natural",
+    "Natural color",
+    "True-to-life color, no vignette; off is stylized.",
+  ],
 ];
 
 /** The patch that sets one switch. */
@@ -81,6 +86,8 @@ function flip(key: Switch, on: boolean): Partial<Advanced> {
       return { reflections: on };
     case "post":
       return { post: on };
+    case "natural":
+      return { natural: on };
   }
 }
 

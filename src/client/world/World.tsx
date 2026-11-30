@@ -989,11 +989,12 @@ export function World({
                 // and the world must not blink out while that arrives
                 <Suspense fallback={null}>
                   <Effects
-                    key={`fx-${active.post}-${active.ao}`}
+                    key={`fx-${active.post}-${active.ao}-${active.natural}`}
                     room={room}
                     post={active.post}
                     ao={active.ao}
                     bloom={active.bloom}
+                    natural={active.natural}
                   />
                 </Suspense>
               ) : (

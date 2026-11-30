@@ -26,6 +26,11 @@ export type Advanced = {
   post: boolean;
   /** Bloom intensity, 0 to 2. */
   bloom: number;
+  /**
+   * Natural color: Khronos Neutral tone mapping (keeps skin and paint close to
+   * their true color) and no vignette, instead of the stylized ACES look.
+   */
+  natural: boolean;
   distance: DrawDistance;
   /** The most device pixels per CSS pixel the canvas renders at. */
   scale: number;
@@ -73,6 +78,7 @@ const BALANCED: Graphics = {
   reflections: true,
   post: true,
   bloom: 1.15,
+  natural: false,
   distance: "medium",
   scale: 1.5,
   fpsCap: 0,
@@ -96,6 +102,9 @@ const PRESET_VALUES: Record<Exclude<Preset, "auto">, Graphics> = {
     tier: "ultra",
     shadows: true,
     ao: true,
+    // bloom only on the real light sources, at a low intensity
+    bloom: 0.4,
+    natural: true,
     distance: "far",
     scale: 2,
   },
@@ -203,6 +212,7 @@ export function cleanGraphics(raw: unknown, legacy?: unknown): Graphics {
   const reflections = fields.get("reflections");
   const post = fields.get("post");
   const bloom = fields.get("bloom");
+  const natural = fields.get("natural");
   const tier = fields.get("tier");
   const distance = fields.get("distance");
   const scale = fields.get("scale");
@@ -219,6 +229,7 @@ export function cleanGraphics(raw: unknown, legacy?: unknown): Graphics {
       typeof bloom === "number" && bloom >= 0 && bloom <= MAX_BLOOM
         ? bloom
         : BALANCED.bloom,
+    natural: typeof natural === "boolean" ? natural : BALANCED.natural,
     distance: isDistance(distance) ? distance : BALANCED.distance,
     scale: isScale(scale) ? scale : BALANCED.scale,
     fpsCap: isFrameCap(fpsCap) ? fpsCap : BALANCED.fpsCap,
