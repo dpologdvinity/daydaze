@@ -347,11 +347,11 @@ export function hairPieceParts(
         bandAlong(arcCurve(a, center, 0.0025), center, 0.026, 0.004, "fabric"),
       ];
     case "padded-headband":
-      return [tubeAlong(arcCurve(a, center, 0.008), 0.0085, "fabric")];
+      return [tubeAlong(arcCurve(a, center, 0.005), 0.0085, "fabric")];
     case "knot-headband":
       return [
-        tubeAlong(arcCurve(a, center, 0.006), 0.0065, "fabric"),
-        ...shape(lib, "knot", arcFrame(a, center, 5, 0.008)),
+        tubeAlong(arcCurve(a, center, 0.004), 0.0065, "fabric"),
+        ...shape(lib, "knot", arcFrame(a, center, 5, 0.005)),
       ];
     case "pearl-headband":
       return [

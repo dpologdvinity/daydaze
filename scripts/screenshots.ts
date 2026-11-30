@@ -3602,6 +3602,38 @@ const SHOTS: {
       await metal.scrollIntoViewIfNeeded();
     },
   },
+  // the closet's hair pieces: a padded headband in sapphire, so the mirror
+  // shows it on the doll and the fabric piece's Color swatches
+  {
+    name: "closet-hair-pieces",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Makeup", exact: true }).click();
+      await page
+        .getByRole("radiogroup", { name: "Jewelry spot", exact: true })
+        .getByRole("radio", { name: "Headband", exact: true })
+        .click();
+      await page
+        .getByRole("radiogroup", { name: "Headband piece", exact: true })
+        .getByRole("radio", { name: "Padded headband", exact: true })
+        .click();
+      const color = page.getByRole("radiogroup", {
+        name: "Color",
+        exact: true,
+      });
+      await color.getByRole("radio", { name: "Sapphire", exact: true }).click();
+      await color.scrollIntoViewIfNeeded();
+    },
+  },
   {
     name: "zoom-room",
     query: "room=salon",
