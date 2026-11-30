@@ -56,6 +56,8 @@ export type CitySession = {
   prev: CarState;
   traffic: [number, number][];
   fleet: Traffic | null;
+  /** Set when the city traffic frame has already advanced this session. */
+  trafficAlpha: number | null;
   damage: number;
   roadSpec: CarSpec;
   pedals: CarInput;
@@ -109,6 +111,7 @@ export function startCity(
     prev: car,
     traffic: [],
     fleet: null,
+    trafficAlpha: null,
     damage,
     roadSpec: { ...spec },
     pedals: { throttle: 0, brake: 0, steer: 0 },

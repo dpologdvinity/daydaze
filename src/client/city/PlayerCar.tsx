@@ -230,7 +230,13 @@ export function PlayerCar({
       );
       return;
     }
-    const alpha = advance(s.clock, dt, () => stepSession(s, driving.input));
+    let alpha = s.trafficAlpha;
+    s.trafficAlpha = null;
+    // Traffic can still be suspended while its models load.
+    if (alpha === null) {
+      s.fleet = null;
+      alpha = advance(s.clock, dt, () => stepSession(s, driving.input));
+    }
     publishCrashHeat(s);
     const a = s.prev;
     const b = s.car;
