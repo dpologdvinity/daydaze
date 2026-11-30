@@ -71,9 +71,9 @@ one player brakes for rejoins the shared schedule as soon as it leaves view.
 
 ## Known gaps (not in this PR)
 
-- Cars brake for the local player only, so player A's car may drive "through"
-  player B on A's screen. Fix: pass the remote players' positions to
-  `stepTraffic` as walkers (cost: an array of vec2; no protocol change).
+- (Fixed in #440) Cars now brake for remote players too: `Traffic.tsx` hands
+  their newest known positions to `stepTraffic` as `others`. Only the local
+  player can be hit; each client decides its own hits.
 - Quality tiers: a low-tier client has 8 cars, a high-tier one 22, so a low
   car's headroom differs from the same car on a high client until the snap.
 - #205 knockdowns and dodges (`streetKnocks.ts`, `carHits.ts`) stay local.
