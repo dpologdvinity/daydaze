@@ -5610,13 +5610,15 @@ test("Speedway pink slips are unavailable during the day", async ({ page }) => {
 
 test("Speedway pink-slip victory keeps the stake and awards the rival car once", async ({
   page,
-}) => {
-  await seedSave(page, { garage: ["quill-lite", "pebble"] });
+}, testInfo) => {
+  const parked = { id: "pebble", color: "#ffffff", at: [14, 5.4], yaw: 0, fuel: 1 };
+  await seedSave(page, { garage: ["quill-lite", "pebble"], car: parked });
   await page.goto(`${LOW}&room=speedway&time=23:00`);
   await page.getByText("Night pink-slip race", { exact: true }).click();
   await page.getByLabel("Rival's car").selectOption("trail-mate");
   await page.getByRole("button", { name: "Race for pink slips" }).click();
   await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "racing");
+  await page.screenshot({ path: testInfo.outputPath("pink-slip-race.png") });
   await page.evaluate(async () => {
     const source = "/src/client/world/driving.ts";
     const mod: unknown = await import(/* @vite-ignore */ source);
@@ -5642,6 +5644,7 @@ test("Speedway pink-slip victory keeps the stake and awards the rival car once",
   await expect
     .poll(async () => (await readSave(page)).garage)
     .toEqual(["quill-lite", "pebble", "trail-mate"]);
+  expect((await readSave(page)).car).toEqual(parked);
   await expect(page.getByText("You won both cars!")).toBeVisible();
   await page.getByRole("button", { name: "Leave the car" }).click();
   await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "walk");
