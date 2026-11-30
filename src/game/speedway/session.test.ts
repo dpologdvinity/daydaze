@@ -79,3 +79,12 @@ test("a bumper session steps six cars with the player among them and stays finit
   assert.equal(hudOf(session).phase, "bumpers");
   assert.equal(hudOf(session).field, 6);
 });
+
+test("a head-to-head race gives the opponent their own car", () => {
+  const rival = carById("pebble");
+  if (!rival) throw new Error("missing rival car");
+  const session = startRace(TRACKS[0], KART, 1, "easy", rival);
+  assert.equal(session.race.cars.length, 2);
+  assert.equal(session.race.cars[0].spec.id, KART.id);
+  assert.equal(session.race.cars[1].spec.id, rival.id);
+});

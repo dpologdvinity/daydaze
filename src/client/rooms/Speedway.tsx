@@ -1,7 +1,7 @@
 // The Speedway room: race tracks and the bumper-car arena, driving the car
 // with the fixed-step physics in `game/driving/` against bots or a friend.
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import type { Group } from "three";
 import { advance } from "../../game/driving/fixedStep.ts";
 import type { CarState } from "../../game/driving/car.ts";
@@ -51,6 +51,7 @@ import { PitRoad } from "./speedway/PitRoad.tsx";
 import { SponsorSignage } from "./speedway/SponsorSignage.tsx";
 import { StockCarMesh } from "./speedway/StockCarMesh.tsx";
 import { STOCK_LIVERIES } from "./speedway/stockCarArt.ts";
+import { pinkSlipDesk } from "./speedway/pinkSlipDesk.ts";
 import { RaceTrack } from "./speedway/Track.tsx";
 
 type RaceSetup = { track: Track; origin: Vec2; skill: BotSkill };
@@ -84,6 +85,14 @@ function setupFor(
   request: Exclude<DriveRequest, "leave">,
 ): { session: Session; origin: Vec2 } | null {
   if (request === "city-drive" || request === "race-harbor") return null;
+  if (request === "race-pink-slip") {
+    const entry = pinkSlipDesk.get().entry;
+    const player = entry && carById(entry.stake);
+    const rival = entry && carById(entry.prize);
+    if (!player || !rival) return null;
+    const { track, origin, skill } = RACES["race-oval"];
+    return { session: startRace(track, player, 1, skill, rival), origin };
+  }
   if (request === "race-friend") {
     // a race against a friend: their track, green at the agreed moment
     const friend = driving.friendRace;
@@ -136,10 +145,17 @@ function cashBumpers() {
 
 /** The Speedway: a pit apron, the race tracks, a bumper arena and a grandstand. */
 export function Speedway({ onPick }: { onPick: PickHandler }) {
+  const pinkEntry = pinkSlipDesk.use().entry;
+  const pinkPlayer = pinkEntry && carById(pinkEntry.stake);
+  const pinkRival = pinkEntry && carById(pinkEntry.prize);
   const canvas = useThree((s) => s.gl.domElement);
   const origin = useRef<Vec2>(ARENA_ORIGIN);
   const step = useRef<() => void>(() => {});
   const raceCars = useRef<(Group | null)[]>([]);
+  const pinkCars = useRef<(Group | null)[]>([]);
+  const pinkSession = useRef<Session | null>(null);
+  const pendingPink = useRef<Session | null>(null);
+  const clearPink = useRef(false);
   const stockCars = useRef<(Group | null)[]>([]);
   const bumperCars = useRef<(Group | null)[]>([]);
   const player = useRef<Group | null>(null);
@@ -154,7 +170,22 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
   useEffect(() => {
     live.current = true;
     // Mirrors the drive for the browser tests, outside the frame loop.
+    const settlePending = () => {
+      const session = pendingPink.current;
+      if (!session) return;
+      pendingPink.current = null;
+      pinkSlipDesk
+        .get()
+        .finish(
+          session.kind === "race" &&
+            session.race.phase === "finished" &&
+            hudOf(session).place === 1,
+        );
+      if (clearPink.current) pinkSlipDesk.set({ entry: null });
+      clearPink.current = false;
+    };
     const id = window.setInterval(() => {
+      settlePending();
       const s = driving.session;
       canvas.dataset.racePhase =
         s === null ? "walk" : s.kind === "race" ? s.race.phase : "bumpers";
@@ -166,6 +197,23 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
       window.clearInterval(id);
       live.current = false;
       cashBumpers();
+      settlePending();
+      if (pinkSession.current) {
+        const session = pinkSession.current;
+        pinkSession.current = null;
+        pinkSlipDesk
+          .get()
+          .finish(
+            session.kind === "race" &&
+              session.race.phase === "finished" &&
+              hudOf(session).place === 1,
+          );
+        pinkSlipDesk.set({ entry: null });
+      }
+      if (!pinkSession.current && pinkSlipDesk.get().entry) {
+        pinkSlipDesk.get().finish(false);
+        pinkSlipDesk.set({ entry: null });
+      }
       driving.session = null;
       if (framed.current) driving.request = null;
       framed.current = false;
@@ -176,11 +224,21 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
   useFrame((_, dt) => {
     if (!live.current) return;
     framed.current = true;
-    const request = driving.request;
+    const request =
+      driving.request !== null &&
+      pinkSlipDesk.get().entry &&
+      !pinkSession.current
+        ? "race-pink-slip"
+        : driving.request;
     if (request !== null) {
       driving.request = null;
       releaseControls();
       cashBumpers();
+      if (request !== "race-pink-slip" && pinkSession.current) {
+        pendingPink.current = pinkSession.current;
+        clearPink.current = true;
+        pinkSession.current = null;
+      }
       if (request === "leave") {
         driving.session = null;
         driving.friendRace = null;
@@ -188,6 +246,8 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
         const started = setupFor(request);
         if (started) {
           driving.session = started.session;
+          if (request === "race-pink-slip")
+            pinkSession.current = started.session;
           origin.current = started.origin;
           const session = started.session;
           step.current = () => stepSession(session, driving.input);
@@ -198,11 +258,16 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
     if (!session) {
       for (const g of raceCars.current) if (g) g.visible = false;
       for (const g of stockCars.current) if (g) g.visible = false;
+      for (const g of pinkCars.current) if (g) g.visible = false;
       for (const g of bumperCars.current) if (g) g.visible = false;
       player.current = null;
       return;
     }
-    const alpha = advance(session.clock, dt, step.current);
+    // The countdown must wait for both downloaded car bodies to mount.
+    const loadingPink =
+      pinkSession.current === session &&
+      (!pinkCars.current[0] || !pinkCars.current[1]);
+    const alpha = loadingPink ? 0 : advance(session.clock, dt, step.current);
     if (
       session.kind === "race" &&
       session.race.phase === "finished" &&
@@ -211,15 +276,27 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
       awarded.current = session;
       // a friend race has no bots to beat: its result is your time against
       // theirs, not a place for the prize desk
-      if (driving.friendRace) {
+      if (pinkSession.current === session) {
+        pendingPink.current = session;
+      } else if (driving.friendRace) {
         const you = session.race.cars[0];
         finishedFriendRace(you.lap.lapTimesMs.reduce((a, b) => a + b, 0));
       } else award("speedway", hudOf(session).place);
     }
     if (session.kind === "race") {
       const isOval = session.track.id === "neon-oval";
-      const active = isOval ? stockCars.current : raceCars.current;
+      const isPink = pinkSession.current === session;
+      const active = isPink
+        ? pinkCars.current
+        : isOval
+          ? stockCars.current
+          : raceCars.current;
       const inactive = isOval ? raceCars.current : stockCars.current;
+      if (isPink) {
+        for (const g of stockCars.current) if (g) g.visible = false;
+      } else {
+        for (const g of pinkCars.current) if (g) g.visible = false;
+      }
       const cars = session.race.cars;
       for (let i = 0; i < cars.length; i++) {
         place(
@@ -250,20 +327,21 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
       }
       for (const g of raceCars.current) if (g) g.visible = false;
       for (const g of stockCars.current) if (g) g.visible = false;
+      for (const g of pinkCars.current) if (g) g.visible = false;
       player.current = bumperCars.current[0] ?? null;
     }
   });
 
   return (
     <>
-      <color attach="background" args={["#7db9ff"]} />
-      <fog attach="fog" args={["#c4dcff", 120, 520]} />
+      <color attach="background" args={[pinkEntry ? "#10132d" : "#7db9ff"]} />
+      <fog attach="fog" args={[pinkEntry ? "#1b1b3b" : "#c4dcff", 120, 520]} />
       {/* a race day: sky wash and sun, so the crowd, the pits, the flagstand
           and the numbered cars all read; the neon still glows */}
-      <hemisphereLight args={["#ffffff", "#9a96b8", 2.1]} />
+      <hemisphereLight args={["#ffffff", "#9a96b8", pinkEntry ? 0.65 : 2.1]} />
       <directionalLight
         position={[40, 90, -30]}
-        intensity={2.8}
+        intensity={pinkEntry ? 0.55 : 2.8}
         color="#fff4e0"
       />
       <pointLight
@@ -313,6 +391,28 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
         origin={RACES["race-boardwalk"].origin}
       />
       <BumperArena />
+      <Suspense fallback={null}>
+        {pinkPlayer && (
+          <CarMesh
+            spec={pinkPlayer}
+            color="#ff4fb3"
+            beams
+            ref={(g: Group | null) => {
+              pinkCars.current[0] = g;
+            }}
+          />
+        )}
+        {pinkRival && (
+          <CarMesh
+            spec={pinkRival}
+            color="#4fe3ff"
+            beams
+            ref={(g: Group | null) => {
+              pinkCars.current[1] = g;
+            }}
+          />
+        )}
+      </Suspense>
       {STOCK_LIVERIES.map((livery, i) => (
         <StockCarMesh
           key={`stock-car-${i}`}

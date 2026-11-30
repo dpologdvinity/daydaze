@@ -53,6 +53,16 @@ test("one PR at a time: an up-to-date PR still running checks holds the line", (
   assert.equal(nextUpdate([pr(1, "CLEAN"), pr(2, "BEHIND")]), null);
 });
 
+test("a behind PR still running checks is not interrupted and holds the line", () => {
+  assert.equal(nextUpdate([pr(1, "BEHIND", [pass, running])]), null);
+  assert.equal(
+    nextUpdate([pr(1, "BEHIND", [pass, running]), pr(2, "BEHIND")]),
+    null,
+  );
+  // once its checks finish, it is updated
+  assert.equal(nextUpdate([pr(1, "BEHIND", [pass, pass])]), 1);
+});
+
 test("failing, conflicted, draft and not-opted-in PRs neither block nor get updated", () => {
   assert.equal(
     nextUpdate([

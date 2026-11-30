@@ -120,6 +120,8 @@ import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
 import { World } from "./world/World.tsx";
 import type { ClosetSave } from "../game/closet.ts";
 
+import { pinkSlipDesk } from "./rooms/speedway/pinkSlipDesk.ts";
+
 const FADE_MS = 300;
 const BUBBLE_MS = 6000;
 
@@ -132,11 +134,13 @@ function readStorage() {
   }
 }
 
-function writeStorage(save: SaveV1) {
+function writeStorage(save: SaveV1): boolean {
   try {
     localStorage.setItem(SAVE_KEY, serializeSave(save));
+    return true;
   } catch {
     // storage full or blocked; the session still works, it just won't persist
+    return false;
   }
 }
 
@@ -239,6 +243,22 @@ export function App() {
     latest.current = save;
     writeStorage(save);
   }, [save]);
+  useEffect(() => {
+    pinkSlipDesk.set({ garage: save.garage });
+  }, [save.garage]);
+  useEffect(() => {
+    let dispose: (() => void) | undefined;
+    let live = true;
+    void import("./rooms/pinkSlipController.ts").then(
+      ({ installPinkSlips }) => {
+        if (live) dispose = installPinkSlips(latest, setSave, writeStorage);
+      },
+    );
+    return () => {
+      live = false;
+      dispose?.();
+    };
+  }, []);
   const previousCoins = useRef(save.coins);
   useEffect(() => {
     if (save.coins > previousCoins.current) void playSoundFile("coin");
