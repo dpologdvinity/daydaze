@@ -126,14 +126,17 @@ test("a draw range of any one kind holds fewer pieces than an instance buffer", 
   }
 });
 
-test("the low tier keeps only planters, ferns and grass; the rest is high-tier detail", () => {
+test("the low tier keeps only grass; the rest is high-tier detail", () => {
   const plain = [...STREET_FURNITURE, ...STREET_GROWTH].filter(
     (p) => !p.detail,
   );
   assert.ok(plain.length > 100);
-  for (const p of plain)
-    assert.ok(["planter", "fern", "grass"].includes(p.kind), p.kind);
+  for (const p of plain) assert.ok(["grass"].includes(p.kind), p.kind);
   for (const p of [...STREET_FURNITURE, ...STREET_GROWTH])
-    if (["hedge", "flower-box", "flowers3", "wispy"].includes(p.kind))
+    if (
+      ["planter", "hedge", "flower-box", "fern", "flowers3", "wispy"].includes(
+        p.kind,
+      )
+    )
       assert.equal(p.detail, true, p.kind);
 });

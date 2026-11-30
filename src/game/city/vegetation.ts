@@ -113,15 +113,15 @@ export const BASE_FAMILIES: readonly Family[] = [
   {
     name: "hedge-run",
     weight: 3,
-    pieces: [0, 2, 4].map((along) => ({ kind: "hedge", along, gap: 0.6 })),
+    pieces: [0, 1.7, 3.4].map((along) => ({ kind: "hedge", along, gap: 0.6 })),
   },
   {
     name: "hedge-and-flowers",
     weight: 2,
     pieces: [
       { kind: "hedge", along: 0, gap: 0.6 },
-      { kind: "hedge", along: 2, gap: 0.6 },
-      { kind: "flowers3", along: 3.4, gap: 0.5 },
+      { kind: "hedge", along: 1.7, gap: 0.6 },
+      { kind: "flowers3", along: 3.2, gap: 0.5 },
     ],
   },
   {
@@ -184,7 +184,7 @@ export const BASE_FAMILIES: readonly Family[] = [
   },
 ];
 
-/** Along the curb and the sidewalk's cracks: tufts and low color, a few hedges. */
+/** Along the curb and the sidewalk's cracks: tufts, ferns and low color. */
 export const CURB_FAMILIES: readonly Family[] = [
   {
     name: "curb-tufts",
@@ -214,17 +214,21 @@ export const CURB_FAMILIES: readonly Family[] = [
     ],
   },
   {
-    name: "curb-hedge",
+    name: "curb-flower-drift",
     weight: 1,
-    pieces: [{ kind: "hedge", along: 0, gap: 0.8, scale: 0.8 }],
+    pieces: [0, 0.7, 1.4, 2.1].map((along, i) => ({
+      kind: i % 2 ? "flowers3" : "wispy",
+      along,
+      gap: 0.4 + (i % 2) * 0.15,
+    })),
   },
   {
-    name: "curb-hedge-and-ferns",
-    weight: 1,
+    name: "curb-ferns",
+    weight: 2,
     pieces: [
-      { kind: "hedge", along: 0, gap: 0.8, scale: 0.7 },
-      { kind: "fern", along: 0.9, gap: 0.5 },
-      { kind: "fern", along: -0.8, gap: 0.5 },
+      { kind: "fern", along: 0, gap: 0.5, scale: 1.2 },
+      { kind: "fern", along: 0.9, gap: 0.4 },
+      { kind: "fern", along: -0.8, gap: 0.45 },
     ],
   },
   {
@@ -256,15 +260,12 @@ export const CURB_FAMILIES: readonly Family[] = [
 ];
 
 /**
- * What the low tier keeps: planters, ferns and grass. The rest (hedges, flower
- * boxes, flowers) is high-tier detail, so the dearest low-tier views
- * (the park's gate) stay inside the triangle budget (budget.test.ts).
+ * What the low tier keeps: grass tufts (drawn within 10 m only). The rest
+ * (planters, hedges, ferns, flower boxes, flowers) is high-tier detail, so
+ * the dearest low-tier views (the park's gate) stay inside the triangle
+ * budget (budget.test.ts).
  */
-const LOW_TIER_KINDS: ReadonlySet<PlantKind> = new Set<PlantKind>([
-  "planter",
-  "fern",
-  "grass",
-]);
+const LOW_TIER_KINDS: ReadonlySet<PlantKind> = new Set<PlantKind>(["grass"]);
 
 /** A solid piece at the curb stays within this far of it (the lane is the rest). */
 export const CURB_BAND = 1.2;
@@ -282,8 +283,8 @@ const CURB_STRIDE = 5;
 /** Anchors are at least this far apart. */
 const BASE_GAP = 5;
 const CURB_ANCHOR_GAP = 3;
-const BASE_ODDS = 0.6;
-const CURB_ODDS = 0.65;
+const BASE_ODDS = 0.75;
+const CURB_ODDS = 0.8;
 /** Share of shop doors with greenery. */
 const DOOR_ODDS = 0.8;
 /** The crossings' margin: pieces keep clear of it (dressing's own is 7). */
@@ -474,7 +475,7 @@ function basePlantings(): Planting[] {
   return out;
 }
 
-/** Tufts, flowers and a few hedges along the avenues' curbs. */
+/** Tufts, ferns and flowers along the avenues' curbs. */
 function curbPlantings(): Planting[] {
   const out: Planting[] = [];
   for (const s of SIDES) {
