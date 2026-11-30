@@ -4141,6 +4141,90 @@ test("apartment: pick a sofa's look, hang a print on the back wall, and both per
   expect(errors).toEqual([]);
 });
 
+/** Taps a home-use hit box in the apartment (dev build: `__dd`): finds the
+ * mesh by name, projects its middle onto the canvas and clicks there, so the
+ * real pointer path (raycast, then the walk) runs. */
+async function tapHomeUse(page: Page, id: string) {
+  const ndc = await page.evaluate((name) => {
+    const get = (o: unknown, k: string): unknown =>
+      typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined;
+    const call = (o: unknown, k: string, ...args: unknown[]): unknown => {
+      const fn = get(o, k);
+      if (typeof fn !== "function") throw new Error(`no ${k}`);
+      return Reflect.apply(fn, o, args);
+    };
+    const dd: unknown = Reflect.get(window, "__dd");
+    const mesh = call(get(dd, "scene"), "getObjectByName", name);
+    if (!mesh) throw new Error(`no ${name}`);
+    const vec3: unknown = get(get(dd, "THREE"), "Vector3");
+    if (typeof vec3 !== "function") throw new Error("no Vector3");
+    const point: unknown = Reflect.construct(vec3, []);
+    call(mesh, "getWorldPosition", point);
+    call(point, "project", get(call(dd, "get"), "camera"));
+    const x = get(point, "x");
+    const y = get(point, "y");
+    if (typeof x !== "number" || typeof y !== "number") throw new Error("nan");
+    return [x, y];
+  }, id);
+  const box = await canvasOf(page).boundingBox();
+  const [nx, ny] = ndc ?? [];
+  if (!box || nx === undefined || ny === undefined) throw new Error("no spot");
+  const px = box.x + ((nx + 1) / 2) * box.width;
+  const py = box.y + ((1 - ny) / 2) * box.height;
+  // a panel over the spot would eat the tap: say so instead of timing out
+  expect(
+    await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.tagName,
+      [px, py],
+    ),
+  ).toBe("CANVAS");
+  await page.mouse.click(px, py);
+}
+
+test("apartment: tapping a lamp switches it off and on, and the fridge hands you a snack", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  await seedSave(page, {
+    home: {
+      locked: false,
+      furniture: [
+        { id: "lamp", cell: [3, 3], rotation: 0 },
+        { id: "fridge", cell: [5, 3], rotation: 0 },
+      ],
+    },
+  });
+  await page.goto(`${LOW}&room=apartment`);
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
+  // furniture list order is the hit boxes' index: 0 the lamp, 1 the fridge
+  await tapHomeUse(page, "home-use-0");
+  await expect(canvas).toHaveAttribute("data-home-use", "switch:lamp@3,3:off", {
+    timeout: 60_000,
+  });
+  // the fridge's cold snack goes to the food tray
+  await tapHomeUse(page, "home-use-1");
+  await expect(canvas).toHaveAttribute("data-home-use", "snack:fridge@5,3", {
+    timeout: 60_000,
+  });
+  await expect(page.getByRole("region", { name: "Held food" })).toContainText(
+    "Holding",
+  );
+  await expect(page.getByRole("status").first()).toContainText(
+    /cold from the fridge/,
+  );
+  // back to the lamp: on again
+  await tapHomeUse(page, "home-use-0");
+  await expect(canvas).toHaveAttribute("data-home-use", "switch:lamp@3,3:on", {
+    timeout: 60_000,
+  });
+  expect(errors).toEqual([]);
+});
+
 test("jail: the sentence counts down, push-ups shorten it, cards deal a hand, and bail needs coins", async ({
   page,
 }) => {
