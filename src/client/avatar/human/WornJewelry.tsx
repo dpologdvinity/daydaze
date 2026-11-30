@@ -22,11 +22,11 @@ import {
   type WornFile,
 } from "./jewelryParts.ts";
 import {
-  hairPieceParts,
+  hairMeshes,
   isHairAnchorFile,
   readLibrary,
-  type HairAnchorFile,
-  type HairLibrary,
+  type HairBuild,
+  type HairKit,
 } from "./hairPieces.ts";
 import { mergeGarments, type Piece } from "./mergeGarments.ts";
 
@@ -56,9 +56,8 @@ function loadModel(url: string): Promise<THREE.Object3D> {
   return model;
 }
 
-/** The hair pieces' shapes and every hairstyle's anchors, loaded once when
- * a doll first wears a hair piece; null if either fails (no hair pieces show). */
-type HairKit = { lib: HairLibrary; anchors: HairAnchorFile };
+// the hair pieces' shapes and every hairstyle's anchors, loaded once when a
+// doll first wears a hair piece; null if either fails (no hair pieces show)
 let hairKit: Promise<HairKit | null> | null = null;
 const NO_KIT: Promise<null> = Promise.resolve(null);
 function loadHairKit(): Promise<HairKit | null> {
@@ -157,57 +156,6 @@ function rebound(
     out.push(mesh);
   });
   return out;
-}
-
-/** What the hair pieces are built from: the worn pieces, the hairstyle's
- * anchors key, the doll's model suffix, the shapes and anchors, and the
- * bones' rest inverses. */
-type HairBuild = {
-  worn: ReturnType<typeof hairWorn>;
-  key: string;
-  suffix: string;
-  kit: HairKit;
-  restInverse: Map<string, THREE.Matrix4>;
-};
-
-const HEAD = "mixamorigHead";
-const PONY = "pony";
-
-/** Each worn hair piece's parts as meshes skinned wholly to the head (or
- * pony) bone, tinted for their bucket. */
-function hairMeshes(
-  { worn, key, suffix, kit, restInverse }: HairBuild,
-  bones: Map<string, THREE.Bone>,
-) {
-  const anchors = kit.anchors.sets[key];
-  const center = kit.anchors.center[suffix];
-  if (!anchors || !center) return [];
-  return worn.flatMap(({ piece, metal, stone }) =>
-    hairPieceParts(piece, anchors, center, kit.lib).flatMap((part) => {
-      const tint = partTint(part.role, metal, stone);
-      const name = part.bone === "pony" && bones.has(PONY) ? PONY : HEAD;
-      const bone = bones.get(name);
-      const inverse = restInverse.get(name);
-      if (!tint || !bone || !inverse) return [];
-      const g = part.geometry;
-      const count = g.getAttribute("position").count;
-      g.setAttribute(
-        "skinIndex",
-        new THREE.Uint16BufferAttribute(new Uint16Array(count * 4), 4),
-      );
-      const weights = new Float32Array(count * 4);
-      for (let i = 0; i < count; i++) weights[i * 4] = 1;
-      g.setAttribute("skinWeight", new THREE.BufferAttribute(weights, 4));
-      const mesh = new THREE.SkinnedMesh(g);
-      // built for this doll: disposed with her jewelry if it isn't merged
-      mesh.userData.ownGeometry = true;
-      mesh.bind(
-        new THREE.Skeleton([bone], [inverse.clone()]),
-        new THREE.Matrix4(),
-      );
-      return [{ mesh, color: tint.color, bucket: tint.bucket }];
-    }),
-  );
 }
 
 /** The merged meshes for the worn files: one per bucket in use (or one per

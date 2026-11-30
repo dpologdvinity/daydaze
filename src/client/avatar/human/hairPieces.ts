@@ -8,8 +8,9 @@
 // built in the doll's model space, for WornJewelry to skin to the head (or
 // pony) bone and merge with her other jewelry.
 import * as THREE from "three";
-import type { JewelryPiece } from "../../../game/jewelry.ts";
+import type { JewelryPiece, Metal, Stone } from "../../../game/jewelry.ts";
 import { isMesh } from "../../world/guards.ts";
+import { partTint } from "./jewelryParts.ts";
 
 /** One hairstyle's anchors, in model space (meters, Y up, facing +Z). */
 export type HairAnchors = {
@@ -400,4 +401,58 @@ export function hairPieceParts(
     default:
       return [];
   }
+}
+
+/** The hair pieces' shapes and every hairstyle's anchors. */
+export type HairKit = { lib: HairLibrary; anchors: HairAnchorFile };
+
+/** What the hair pieces are built from: the worn pieces, the hairstyle's
+ * anchors key, the doll's model suffix, the shapes and anchors, and the
+ * bones' rest inverses. */
+export type HairBuild = {
+  worn: readonly { piece: JewelryPiece; metal: Metal; stone: Stone }[];
+  key: string;
+  suffix: string;
+  kit: HairKit;
+  restInverse: Map<string, THREE.Matrix4>;
+};
+
+const HEAD = "mixamorigHead";
+const PONY = "pony";
+
+/** Each worn hair piece's parts as meshes skinned wholly to the head (or
+ * pony) bone, tinted for their bucket. */
+export function hairMeshes(
+  { worn, key, suffix, kit, restInverse }: HairBuild,
+  bones: Map<string, THREE.Bone>,
+) {
+  const anchors = kit.anchors.sets[key];
+  const center = kit.anchors.center[suffix];
+  if (!anchors || !center) return [];
+  return worn.flatMap(({ piece, metal, stone }) =>
+    hairPieceParts(piece, anchors, center, kit.lib).flatMap((part) => {
+      const tint = partTint(part.role, metal, stone);
+      const name = part.bone === "pony" && bones.has(PONY) ? PONY : HEAD;
+      const bone = bones.get(name);
+      const inverse = restInverse.get(name);
+      if (!tint || !bone || !inverse) return [];
+      const g = part.geometry;
+      const count = g.getAttribute("position").count;
+      g.setAttribute(
+        "skinIndex",
+        new THREE.Uint16BufferAttribute(new Uint16Array(count * 4), 4),
+      );
+      const weights = new Float32Array(count * 4);
+      for (let i = 0; i < count; i++) weights[i * 4] = 1;
+      g.setAttribute("skinWeight", new THREE.BufferAttribute(weights, 4));
+      const mesh = new THREE.SkinnedMesh(g);
+      // built for this doll: disposed with her jewelry if it isn't merged
+      mesh.userData.ownGeometry = true;
+      mesh.bind(
+        new THREE.Skeleton([bone], [inverse.clone()]),
+        new THREE.Matrix4(),
+      );
+      return [{ mesh, color: tint.color, bucket: tint.bucket }];
+    }),
+  );
 }
