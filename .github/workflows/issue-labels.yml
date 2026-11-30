@@ -1,26 +1,108 @@
 name: issue-labels
 # Every open issue needs the labels AGENTS.md asks for ("Issues and pull
-# requests"): a type, an area, and exactly one model, effort, priority and
-# size. Agents sometimes skip some, so this checks each issue when it opens and
-# whenever its labels change. If any are missing it posts one comment listing
-# them (and updates that comment on later changes); once the labels are
-# complete it deletes the comment. The rules live in scripts/issue-labels.ts.
+# requests"): a type, an area, and exactly one model, effort, priority, size
+# and status. Agents sometimes skip some, so this checks each issue when it
+# opens and whenever its labels change. If any are missing it posts one comment
+# listing them (and updates that comment on later changes); once the labels are
+# complete it deletes the comment. Those five groups also allow one label each:
+# adding a label removes the others in its group at once, so the newest wins.
+# The rules live in scripts/issue-labels.ts.
 on:
   issues:
     types: [opened, reopened, labeled, unlabeled]
-# Agents often add labels one command at a time: the newest event for an issue
-# cancels the older runs, and the wait below lets the labels settle first.
-concurrency:
-  group: issue-labels-${{ github.event.issue.number }}
-  cancel-in-progress: true
 permissions:
   contents: read
   issues: write
 jobs:
+  # After a label is added, keep only the label added last in each one-only
+  # group, on the issue and on the open PRs that link it. The answer comes from
+  # the issue's own history, so it doesn't matter which event's run goes first,
+  # and runs for one issue queue instead of overlapping.
+  one-per-group:
+    if: github.event.action == 'labeled'
+    concurrency:
+      group: issue-label-groups-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .nvmrc
+            scripts/issue-labels.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Keep the newest label in each group
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          labels=$(gh api "repos/$REPO/issues/$ISSUE" --jq '[.labels[].name]')
+          events=$(gh api --paginate "repos/$REPO/issues/$ISSUE/events?per_page=100" \
+            --jq '.[] | select(.event == "labeled") | {label: .label.name, at: .created_at, id: .id}' | jq -s .)
+          stale=$(jq -n --argjson labels "$labels" --argjson events "$events" '{labels: $labels, events: $events}' |
+            node --experimental-strip-types scripts/issue-labels.ts --stale)
+          [ -n "$stale" ] || exit 0
+          uri() { jq -rn --arg l "$1" '$l|@uri'; }
+          # remove a label; already gone (404) is fine, any other error stops
+          drop() {
+            gh api -X DELETE "repos/$REPO/issues/$1/labels/$(uri "$2")" > /dev/null 2> err.txt ||
+              grep -q "HTTP 404" err.txt || { cat err.txt; exit 1; }
+          }
+          # Label removals by this job raise no event, so pr-labels.yml can't
+          # mirror them: first drop each stale label from the open PRs that
+          # link this issue (unless another issue the PR links still has it),
+          # then from the issue. A failed run leaves the issue untouched, so a
+          # rerun finds the same stale labels and finishes the job.
+          prs=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
+            --jq ".[] | select((.head.repo.full_name // \"\") == \"$REPO\") | select((.body // \"\") | test(\"(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?\\\\s+#$ISSUE\\\\b\")) | .number")
+          for pr in $prs; do
+            body=$(gh api "repos/$REPO/pulls/$pr" --jq '.body // ""')
+            others=$(jq -rn --arg b "$body" '$b | scan("(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?):?\\s+#([0-9]+)\\b") | .[0]' |
+              sort -u | grep -vxF "$ISSUE" || true)
+            # the other linked issues' labels; a failed lookup stops the run
+            # rather than reading as "doesn't have it", and only a 404 (no such
+            # issue) counts as no labels
+            held=""
+            for n in $others; do
+              if ! got=$(gh api "repos/$REPO/issues/$n" --jq 'select(.pull_request == null) | .labels[].name' 2> err.txt); then
+                grep -q "HTTP 404" err.txt || { cat err.txt; exit 1; }
+                got=""
+              fi
+              held+="$got"$'\n'
+            done
+            while IFS= read -r old; do
+              if ! grep -qxF -- "$old" <<<"$held"; then
+                drop "$pr" "$old"
+              fi
+            done <<<"$stale"
+          done
+          while IFS= read -r old; do
+            drop "$ISSUE" "$old"
+          done <<<"$stale"
   check:
+    # on a labeled event, wait for the cleanup so this doesn't flag two labels
+    # in a group that it is about to fix; always() still runs it when the
+    # cleanup is skipped (other events) or fails
+    needs: one-per-group
+    # Agents often add labels one command at a time: the newest event for an
+    # issue cancels the older checks, and the wait below lets the labels settle.
+    concurrency:
+      group: issue-labels-${{ github.event.issue.number }}
+      cancel-in-progress: true
     # only issues the owner or a collaborator opened: outsiders cannot label,
     # and this keeps strangers' issues from holding runners through the wait
     if: >-
+      always() &&
       github.event.issue.state == 'open' &&
       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association)
     runs-on: ubuntu-24.04
