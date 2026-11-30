@@ -40,6 +40,7 @@ import type { PickHandler } from "../rooms/shared/Floor.tsx";
 import { CameraRig, type View } from "./CameraRig.tsx";
 import { useFreeCam } from "./dev/store.ts";
 import { NeonClamp } from "./NeonClamp.tsx";
+import { driving } from "./driving.ts";
 import { WATER } from "./water.ts";
 import {
   createPlayer,
@@ -960,6 +961,7 @@ export function World({
               tag={tag}
               water={WATER[room] ?? null}
               onPortal={(portal) => {
+                if (driving.approaching) return;
                 // Step back from a closed door so another approach can try it.
                 if (!onPortal(portal)) {
                   const back = 1.6;

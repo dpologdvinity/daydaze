@@ -175,6 +175,16 @@ const SLIDE_SPEED = 6.5;
 const SWIM_SECONDS = 1.6;
 const SEAT = 0.42;
 
+const NO_PORTALS = new WeakMap<WalkArea, WalkArea>();
+function withoutPortals(area: WalkArea): WalkArea {
+  let cached = NO_PORTALS.get(area);
+  if (!cached) {
+    cached = { ...area, portals: [] };
+    NO_PORTALS.set(area, cached);
+  }
+  return cached;
+}
+
 /** Moves a riding player; returns how the doll should hold itself. */
 function ride(
   player: Player,
@@ -516,9 +526,13 @@ export function PlayerController({
         player.acc -= SIM_STEP;
         player.before.pos = player.walk.pos;
         player.before.yaw = player.walk.yaw;
+        const stepArea =
+          driving.approaching && area.portals.length > 0
+            ? withoutPortals(area)
+            : area;
         const step = stepWalker(
           player.walk,
-          area,
+          stepArea,
           intent,
           SIM_STEP,
           (skates.get().on
