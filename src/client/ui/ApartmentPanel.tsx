@@ -117,6 +117,8 @@ export function ApartmentPanel({
   const looks = lookId === null ? [] : FURNITURE_CATALOG[lookId].variants;
   const shownLook = choice !== null ? variant : (selected?.variant ?? 0);
   const change: Change = (items) => apply(items, "Done.");
+  // a group with nothing in the stash is left off the list
+  const ownedIds = FURNITURE_IDS.filter((id) => ownedCount(stash, id) > 0);
 
   return (
     <section className="home-panel" aria-label="Decorate your apartment">
@@ -133,32 +135,32 @@ export function ApartmentPanel({
       <fieldset>
         <legend>Furniture</legend>
         <p>Buy more at the Thrift Temple.</p>
-        {FURNITURE_GROUPS.map((group) => (
+        {FURNITURE_GROUPS.filter((group) =>
+          ownedIds.some((id) => FURNITURE_CATALOG[id].group === group),
+        ).map((group) => (
           <details key={group} open>
             <summary>{group}</summary>
-            {FURNITURE_IDS.filter(
-              (id) =>
-                FURNITURE_CATALOG[id].group === group &&
-                ownedCount(stash, id) > 0,
-            ).map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={choice === id}
-                onClick={() => {
-                  setChoice(choice === id ? null : id);
-                  setVariant_(defaultVariant(id));
-                  setPicked(null);
-                  setMoving(false);
-                  setNote(
-                    `Tap a cell to place the ${FURNITURE_CATALOG[id].name}.`,
-                  );
-                }}
-              >
-                {FURNITURE_CATALOG[id].name} ({spare(stash, home.furniture, id)}{" "}
-                left)
-              </button>
-            ))}
+            {ownedIds
+              .filter((id) => FURNITURE_CATALOG[id].group === group)
+              .map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={choice === id}
+                  onClick={() => {
+                    setChoice(choice === id ? null : id);
+                    setVariant_(defaultVariant(id));
+                    setPicked(null);
+                    setMoving(false);
+                    setNote(
+                      `Tap a cell to place the ${FURNITURE_CATALOG[id].name}.`,
+                    );
+                  }}
+                >
+                  {FURNITURE_CATALOG[id].name} (
+                  {spare(stash, home.furniture, id)} left)
+                </button>
+              ))}
           </details>
         ))}
       </fieldset>

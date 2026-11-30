@@ -25,9 +25,11 @@ export function FurnitureShelf({
 }): JSX.Element {
   const [note, setNote] = useState("");
   return (
-    <section className="home-panel" aria-label="Thrift Temple furniture">
+    <section
+      className="home-panel furniture-shelf"
+      aria-label="Thrift Temple furniture"
+    >
       <h2>Furniture</h2>
-      <p>{coins} coins</p>
       <ul className="shop-items">
         {THRIFT_FURNITURE.map((id) => {
           const { name } = FURNITURE_CATALOG[id];
