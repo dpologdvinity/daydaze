@@ -282,6 +282,25 @@ test("a challenge reached pays its XP bonus once a day", () => {
   assert.equal(base.state.challenges.day, day);
 });
 
+test("a request older than the stored challenges keeps them and pays no bonus", () => {
+  const day = dayOf(NOW);
+  const [first] = challengesFor(day);
+  const ahead = {
+    ...freshState(),
+    challenges: { day: day + 1, done: [first.game] },
+  };
+  const r = applyScore(ahead, first.game, first.target, NOW);
+  assert.ok(r);
+  assert.deepEqual(r.state.challenges, ahead.challenges);
+  const plain = applyScore(
+    { ...freshState(), challenges: { day, done: [first.game] } },
+    first.game,
+    first.target,
+    NOW,
+  );
+  assert.equal(r.xp, plain?.xp);
+});
+
 test("a score short of the challenge target pays no bonus", () => {
   const day = dayOf(NOW);
   const [first] = challengesFor(day);

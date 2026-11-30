@@ -158,7 +158,11 @@ export function applyScore(
   const day = Math.max(dayOf(now), state.day);
   const paidToday = state.day === day ? state.dayXp : 0;
   // the daily challenge's bonus is on top of the prize, once per game a day
-  const daily = completeChallenge(state.challenges, day, game, score);
+  // a save seeded after midnight can hold tomorrow's challenges: keep them
+  const daily =
+    state.challenges.day > day
+      ? { save: state.challenges, coins: 0 }
+      : completeChallenge(state.challenges, day, game, score);
   const owed =
     prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? CHALLENGE_XP : 0);
   const ladder = GAME_LADDERS[game];

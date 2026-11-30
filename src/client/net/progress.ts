@@ -180,10 +180,10 @@ export async function reportEventNights(
   const result = await forAccount(id, () =>
     session.progress.joinEventNight(room),
   );
-  if (current() !== id) return;
-  if (result.ok) adoptNow(result.value);
-  else if (isTransient(result))
+  // forget the keys first: an account switch mid-request fails as transient
+  if (!result.ok && isTransient(result))
     for (const key of fresh) nightsReported.delete(key);
+  if (current() === id && result.ok) adoptNow(result.value);
 }
 
 /** Counts title picks, so a retry of one that a newer pick replaced is
