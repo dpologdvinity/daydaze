@@ -351,7 +351,7 @@ export const BODY: Record<Substance, Record<Phase, Body>> = {
     // tingles, nausea, nervous energy
     comeup: {
       loops: ["idle-shoulders", "idle-weight-shift"],
-      tics: ["head-sway", "happy", "sigh"],
+      tics: ["head-sway", "happy", "sigh", "rub-arm"],
       rate: 1,
     },
     // the urge to dance: swaying, restless energy, smiling, wiping sweat
@@ -383,6 +383,7 @@ export const BODY: Record<Substance, Record<Phase, Body>> = {
         "idle-phone",
       ],
       tics: [
+        "nose-wipe",
         "talk-two-hands",
         "arm-gesture",
         "excited",
@@ -655,5 +656,71 @@ export function panicHint(
 ): string | null {
   return meters.high.level >= 0.8 && wasLevel < 0.8
     ? "Panicking? Sit, breathe, have a snack and some water; it passes."
+    : null;
+}
+
+/** A harm-reduction toast when molly is taken (redose warning before onset has
+ * landed, or mixing with alcohol). Null if none. */
+export function takeMollyHint(
+  dose: Dose,
+  taken: readonly Taken[],
+  now: number,
+  alcohol: boolean | number = false,
+): string | null {
+  if (dose !== "pill") return null;
+  const unlanded = taken.some(
+    (t) =>
+      t.dose === "pill" && now - t.at < gameSeconds(profileOf(t.dose).onset),
+  );
+  if (unlanded) {
+    return "Wait two hours before redosing, or better, don't.";
+  }
+  const hasAlc = typeof alcohol === "number" ? alcohol > 0 : alcohol;
+  if (hasAlc) {
+    return "Mixing molly with alcohol increases dehydration and heat strain.";
+  }
+  return null;
+}
+
+/** Harm-reduction warning when alcohol is taken while molly is active or onboard. */
+export function drinkMollyHint(
+  molly: boolean | Readonly<Meters>,
+): string | null {
+  const isMolly =
+    typeof molly === "boolean"
+      ? molly
+      : molly.molly.phase !== null || molly.molly.level > 0;
+  return isMolly
+    ? "Mixing alcohol with molly increases dehydration and heat strain."
+    : null;
+}
+
+/** Water advice for MDMA/molly harm reduction when effects become active.
+ * Advises regular hydration (~500 ml/h dancing, 250 ml/h resting) while
+ * warning against hyponatremia from over-drinking. Null if already active. */
+export function mollyWaterHint(
+  was: Phase | null,
+  meters: Readonly<Meters>,
+  activeContext: boolean = false,
+): string | null {
+  const isNowActive =
+    meters.molly.phase === "comeup" || meters.molly.phase === "peak";
+  const wasActive = was === "comeup" || was === "peak";
+  if (!isNowActive || wasActive) return null;
+  return activeContext
+    ? "Sip water regularly: ~500 ml/h when dancing in club/music rooms, 250 ml/h resting; don't over-drink (hyponatremia risk)."
+    : "Sip water regularly: ~250 ml/h while resting, ~500 ml/h if dancing; don't over-drink (hyponatremia risk).";
+}
+
+/** Overheating warning when dancing under molly peak: hyperthermia risk,
+ * prompt to visit chill-out areas or cool down. */
+export function mollyHeatHint(
+  wasDancingAtPeak: boolean,
+  meters: Readonly<Meters>,
+  isDancing: boolean = true,
+): string | null {
+  const dancingPeak = meters.molly.phase === "peak" && isDancing;
+  return dancingPeak && !wasDancingAtPeak
+    ? "Overheating risk: take breaks from dancing to cool down in a chill-out area."
     : null;
 }
