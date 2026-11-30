@@ -170,8 +170,9 @@ export function Mirror({
     color: makeupColor === "all" ? undefined : makeupColor,
     favoritesOnly: makeupFavoritesOnly,
   };
-  // the picked item stays listed, like the worn garment in WardrobePicker, so
-  // each picker keeps its value and swatch under any filter
+  // the picked item and "none" stay listed, like the worn garment and None in
+  // WardrobePicker, so each picker keeps its value and swatch under any
+  // filter and an accessory can always come off
   const find = <
     T extends { id: string; label: string; color?: string; swatch?: string },
   >(
@@ -185,8 +186,11 @@ export function Mirror({
       makeupFilter,
       closet.favorites,
     );
-    const picked = items.find((item) => item.id === value);
-    return picked && !shown.includes(picked) ? [picked, ...shown] : shown;
+    const kept = items.filter(
+      (item) =>
+        (item.id === value || item.id === "none") && !shown.includes(item),
+    );
+    return [...kept, ...shown];
   };
   const favBtn = (category: ClosetCategory, id: string, label: string) => {
     // "none" is nothing to keep, and a custom shade is not a catalog item
