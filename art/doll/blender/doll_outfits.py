@@ -895,12 +895,14 @@ UNDER = 0.008  # metres: under outerwear, a top (or a dress's bodice) is pressed
 OVER = 0.026  # ...and outerwear stays at least this far off it, so any jacket clears any top
 # (a 1 cm gap was not enough: on full figures and in poses the two cloths
 # shift by a centimeter against each other and the top showed in patches)
-# Below the waist a top's hem lies over the trousers (sitting up to ~1.5 cm
-# off the skin): pressed to UNDER there it sank into the jeans and flickered
-# through them in patches. There it is pressed only to UNDER_HIPS, and
-# outerwear stands OVER_HIPS off the skin.
-UNDER_HIPS = 0.02
-OVER_HIPS = 0.036
+# Around the trousers' waistband and below, a top's hem lies over the
+# trousers: pressed in at all, it sank into the jeans and showed through
+# them in patches (CI shots of #633). There a top keeps its own shape, from
+# HEM_FREE above the waist down (easing in over HEM_EASE above that), and
+# outerwear stands OVER_HIPS off the skin to clear the hems.
+HEM_FREE = 0.02
+HEM_EASE = 0.04
+OVER_HIPS = 0.045
 
 
 def skin_offsets(skin, co):
@@ -922,11 +924,12 @@ def layer(body, out, hip, waist):
     sizing each jacket for the bulkiest would balloon them all. Instead:
 
     - each top, and each dress above the hip, gets an "under_outer" shape key
-      pressing anything further than UNDER from the skin in to UNDER (to
-      UNDER_HIPS below the waist, over the trousers); the client turns it on
-      while outerwear is worn (HumanDoll's shapeKeys);
+      pressing anything further than UNDER from the skin in to UNDER (not
+      around and below the waistband, where the hem lies over the
+      trousers); the client turns it on while outerwear is worn
+      (HumanDoll's shapeKeys);
     - each piece of outerwear is moved out to at least OVER off the skin
-      (OVER_HIPS below the waist).
+      (OVER_HIPS around and below the waistband, over the free hems).
 
     Bottoms keep their shape: the coats that reach over them are cut roomy
     (doll_outfits' own) or stand off the hips well past OVER (the downloads)."""
@@ -937,8 +940,8 @@ def layer(body, out, hip, waist):
             continue
         co = np.array([v.co[:] for v in ob.data.vertices])
         normals, offsets = skin_offsets(skin, co)
-        # 0 above the waist, 1 from 4 cm below it
-        hips = np.clip((waist - co[:, 2]) / 0.04, 0, 1)
+        # 0 well above the waistband, 1 from HEM_FREE above the waist down
+        hips = np.clip((waist + HEM_FREE + HEM_EASE - co[:, 2]) / HEM_EASE, 0, 1)
         if kind == "Outer":
             over = OVER + (OVER_HIPS - OVER) * hips
             co = co + normals * np.maximum(over - offsets, 0)[:, None]
@@ -948,8 +951,7 @@ def layer(body, out, hip, waist):
         # a dress's skirt stays as it is: a coat ends above it or flares
         # over it, and a skirt pressed to the legs would show below the hem
         keep = np.ones(len(co)) if kind == "Top" else np.clip((co[:, 2] - hip) / 0.08, 0, 1)
-        under = UNDER + (UNDER_HIPS - UNDER) * hips
-        press = np.maximum(offsets - under, 0) * keep
+        press = np.maximum(offsets - UNDER, 0) * keep * (1 - hips)
         key = ob.shape_key_add(name="under_outer", from_mix=False)
         key.data.foreach_set("co", (co - normals * press[:, None]).ravel())
 

@@ -122,13 +122,13 @@ assert np.allclose(off_skin(top), 0.03, atol=0.002), "the top's own shape moved"
 stood = off_skin(coat)
 assert stood.min() > outfits.OVER - 0.002, f"the coat sits {stood.min():.3f} m off the skin, inside the pressed top"
 assert pressed.max() < stood.min(), "a pressed top still reaches the coat"
-# below the waist a top only goes in to UNDER_HIPS (over the trousers), and
-# the coat stands further out to match
+# below the waist a top keeps its own shape (its hem lies over the
+# trousers), and the coat stands further out to clear it
 low_top = ball("Top_low", 0.18)
 low_coat = ball("Outer_low", 0.16)
 outfits.layer(body, [low_top, low_coat], hip=0.0, waist=2.0)  # all of it below
-assert np.allclose(off_skin(low_top, "under_outer").max(), outfits.UNDER_HIPS, atol=0.002), "a hem below the waist sank into the trousers"
-assert off_skin(low_coat).min() > outfits.OVER_HIPS - 0.002, "a coat's skirts sit inside a pressed hem"
+assert np.allclose(off_skin(low_top, "under_outer"), 0.03, atol=0.002), "a hem below the waist was pressed into the trousers"
+assert off_skin(low_coat).min() > outfits.OVER_HIPS - 0.002, "a coat's skirts sit inside a hem"
 
 blouse = ball("Top_blouse", 0.16)
 blouse.data.uv_layers.new(name="UVMap")
