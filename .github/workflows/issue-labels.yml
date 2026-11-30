@@ -1,0 +1,67 @@
+name: issue-labels
+# Every open issue needs the labels AGENTS.md asks for ("Issues and pull
+# requests"): a type, an area, and exactly one model, effort, priority and
+# size. Agents sometimes skip some, so this checks each issue when it opens and
+# whenever its labels change. If any are missing it posts one comment listing
+# them (and updates that comment on later changes); once the labels are
+# complete it deletes the comment. The rules live in scripts/issue-labels.ts.
+on:
+  issues:
+    types: [opened, reopened, labeled, unlabeled]
+# Agents often add labels one command at a time: the newest event for an issue
+# cancels the older runs, and the wait below lets the labels settle first.
+concurrency:
+  group: issue-labels-${{ github.event.issue.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    # only issues the owner or a collaborator opened: outsiders cannot label,
+    # and this keeps strangers' issues from holding runners through the wait
+    if: >-
+      github.event.issue.state == 'open' &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .nvmrc
+            scripts/issue-labels.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Wait for the labels to settle
+        run: sleep 60
+      - name: Comment on missing labels, or remove the comment
+        # bash here means -eo pipefail: a failed API call fails the run instead
+        # of reading as "no labels" or "no comment yet"
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          # read the labels now, not from the event, which can be stale
+          body=$(gh api "repos/$REPO/issues/$ISSUE" --jq '[.labels[].name]' |
+            node --experimental-strip-types scripts/issue-labels.ts)
+          ids=$(gh api --paginate "repos/$REPO/issues/$ISSUE/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- issue-labels -->"))) | .id')
+          # keep at most one comment: the first while labels are missing, none once complete
+          keep=""
+          for id in $ids; do
+            if [ -n "$body" ] && [ -z "$keep" ]; then
+              keep=$id
+            else
+              gh api -X DELETE "repos/$REPO/issues/comments/$id"
+            fi
+          done
+          if [ -n "$body" ] && [ -n "$keep" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$keep" -f body="$body" > /dev/null
+          elif [ -n "$body" ]; then
+            gh api -X POST "repos/$REPO/issues/$ISSUE/comments" -f body="$body" > /dev/null
+          fi

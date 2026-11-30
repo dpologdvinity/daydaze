@@ -7,10 +7,16 @@
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useCrashVisuals } from "./crashVisuals.ts";
 import { carExtras } from "./carExtras.ts";
-import { cancelCarApproach, ownsCarApproach } from "./carApproach.ts";
+import {
+  advanceCarApproach,
+  approachStillOwned,
+  cancelCarApproach,
+  startCarApproach,
+  stopCarApproach,
+  type CarApproach,
+} from "./carApproach.ts";
 import { useEffect, useRef } from "react";
 import type { Group } from "three";
-import type { Vec2 } from "../../game/walk.ts";
 import { clampToArea } from "../../game/area.ts";
 import {
   exitPoint,
@@ -19,6 +25,7 @@ import {
   type ParkedCar,
 } from "../../game/city/drive.ts";
 import { CITY_AREA } from "../../game/city/layout.ts";
+import type { Vec2 } from "../../game/walk.ts";
 import { advance } from "../../game/driving/fixedStep.ts";
 import { carById, ROAD_CARS } from "../../game/driving/roster.ts";
 import {
@@ -81,7 +88,7 @@ export function PlayerCar({
   const group = useRef<Group>(null);
   const spec = carById(parked.id) ?? FALLBACK;
   // walking over to the car, to get in on arrival
-  const heading = useRef<Vec2 | null>(null);
+  const approach = useRef<CarApproach | null>(null);
   const session = useRef<CitySession | null>(null);
   const live = useRef(false);
   const onFootIncident = useRef<CitySession | null>(null);
@@ -92,6 +99,8 @@ export function PlayerCar({
     live.current = true;
     return () => {
       live.current = false;
+      stopCarApproach();
+      approach.current = null;
       const s = session.current;
       if (s) onParkRef.current(parkedSession(s));
       if (driving.session?.kind === "city") driving.session = null;
@@ -101,6 +110,9 @@ export function PlayerCar({
       releaseControls();
     };
   }, []);
+
+  // made once per render so the frame loop allocates no callback
+  const walkToCar = (pt: Vec2) => walkTo(player, CITY_AREA, pt);
 
   const getIn = () => {
     if (!spec || (player.seat && !player.sitting)) return;
@@ -123,7 +135,8 @@ export function PlayerCar({
     onFootIncident.current = null;
     session.current = s;
     driving.session = s;
-    heading.current = null;
+    stopCarApproach();
+    approach.current = null;
     releaseControls();
   };
 
@@ -181,8 +194,10 @@ export function PlayerCar({
       ) <= REACH;
     const request = driving.request;
     if (fishing.get().phase !== "off") {
-      cancelCarApproach(player.walk, heading.current);
-      heading.current = null;
+      cancelCarApproach(player.walk, approach.current?.target ?? null);
+      // the walk target may already be gone, so drop the door guard too
+      if (approach.current) stopCarApproach();
+      approach.current = null;
       if (request === "city-drive") {
         leaveFishing();
         return;
@@ -199,20 +214,27 @@ export function PlayerCar({
           driving.request = request;
         } else if (near) getIn();
         else {
-          walkTo(
-            player,
-            CITY_AREA,
+          approach.current = startCarApproach(
+            player.walk,
             exitPoint({ position: parked.at, yaw: parked.yaw, speed: 0 }),
+            walkToCar,
           );
-          heading.current = player.walk.target;
         }
       }
     }
-    // a new tap or key took the player elsewhere: forget the car
-    if (heading.current && !session.current) {
-      if (!ownsCarApproach(player.walk, heading.current))
-        heading.current = null;
-      else if (near) getIn();
+    // follow planned street waypoints to the car
+    if (approach.current && !session.current) {
+      // a click near the car replaces the approach instead of boarding
+      if (near && approachStillOwned(player.walk, approach.current.target)) {
+        approach.current = null;
+        // getIn can decline (a bus or taxi seat), so drop the door guard here
+        stopCarApproach();
+        getIn();
+      } else if (
+        !advanceCarApproach(player.walk, approach.current, walkToCar)
+      ) {
+        approach.current = null;
+      }
     }
     setData(canvas.dataset, "cityCar", session.current ? "driving" : "parked");
     const s = session.current;
