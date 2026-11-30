@@ -91,6 +91,7 @@ export const DANCE_MOVE_IDS = [
   "chop",
   "aim-pistol",
   "aim-rifle",
+  "hands-up",
   // motion capture (see mocap.ts)
   ...MOCAP_DANCE_IDS,
   ...MOCAP_EMOTE_IDS,
@@ -1162,6 +1163,35 @@ export const DANCE_MOVES: readonly DanceMove[] = [
       },
     ],
   },
+  {
+    // surrender: upper arms out, forearms straight up, hands open beside the head, weight even
+    id: "hands-up",
+    label: "Hands up",
+    period: 3,
+    groove: false,
+    keys: [
+      {
+        at: 0,
+        joints: {
+          head: [0.18, 0, 0],
+          lArm: [-0.2, 0, -1.4],
+          rArm: [-0.2, 0, 1.4],
+          lFore: [-0.3, 0, -1.45],
+          rFore: [-0.3, 0, 1.45],
+        },
+      },
+      {
+        at: 1.5,
+        joints: {
+          head: [0.2, 0, 0],
+          lArm: [-0.18, 0, -1.44],
+          rArm: [-0.18, 0, 1.44],
+          lFore: [-0.28, 0, -1.5],
+          rFore: [-0.28, 0, 1.5],
+        },
+      },
+    ],
+  },
 ];
 
 // motion capture: the clips are listed in mocap.ts and their keyframes are
@@ -1219,6 +1249,7 @@ export const GAME_CLIP_IDS = [
   "chop",
   "aim-pistol",
   "aim-rifle",
+  "hands-up",
   "farm-plant",
   "farm-water",
   "farm-harvest",

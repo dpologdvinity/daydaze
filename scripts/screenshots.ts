@@ -2604,6 +2604,13 @@ const SHOTS: {
     act: furnitureReady,
   },
   {
+    // the bust up close: the three caught robbers with their hands up
+    name: "city-heist-hands-up",
+    query:
+      "room=city&view=room&time=22:00&heist=30&heistend=caught&at=-170,9&cam=-177,1.7,-3,-184.5,1.3,-10.6",
+    act: furnitureReady,
+  },
+  {
     // police chase: squad cars in pursuit of a fleeing sports car through Gallery Row
     name: "city-chase-run",
     query:
