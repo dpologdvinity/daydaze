@@ -1404,6 +1404,8 @@ const SHOTS: {
     name: "trivia-night-round",
     query: "room=skate-diner&night=trivia-night&quality=low&time=23:30",
     act: async (page: Page) => {
+      // the doll loads on demand now: let the scene settle before clicking
+      await avatarReady(page);
       await page
         .getByRole("button", { name: "Play Trivia Night with the host" })
         .click();
@@ -1416,6 +1418,46 @@ const SHOTS: {
       ).toBeVisible();
     },
   },
+  // trivia night: the tenth question's double-points banner, then the scoreboard
+  ...(["final", "scoreboard"] as const).map((stage) => ({
+    name: `trivia-night-${stage}`,
+    query: "room=skate-diner&night=trivia-night&quality=low&time=23:30",
+    act: async (page: Page) => {
+      // the doll loads on demand now: let the scene settle before clicking
+      await avatarReady(page);
+      await page
+        .getByRole("button", { name: "Play Trivia Night with the host" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Trivia Night" });
+      await expect(dialog).toBeVisible({ timeout: 120_000 });
+      // hold the question clock (a 250 ms interval) so the final outlasts the
+      // capture's settle wait; every answer is still ours to click
+      await page.evaluate(() => {
+        const real = window.setInterval.bind(window);
+        // Reflect.set: the DOM's overloaded setInterval type can't be assigned
+        Reflect.set(
+          window,
+          "setInterval",
+          (fn: TimerHandler, ms?: number, ...a: unknown[]) =>
+            ms === 250 ? 0 : real(fn, ms, ...a),
+        );
+      });
+      await dialog.getByRole("button", { name: "Play" }).click();
+      // nine quick picks (the first answer each time), up to the final
+      for (let n = 1; n <= 9; n++) {
+        await dialog.getByText(`Question ${n} of 10`).waitFor();
+        await dialog.locator(".tt-answer").first().click();
+      }
+      await expect(dialog.getByText("Final: double points")).toBeVisible({
+        timeout: 10_000,
+      });
+      if (stage === "final") return;
+      await dialog.locator(".tt-answer").first().click();
+      await expect(
+        dialog.getByText(/points? for your team tonight/),
+      ).toBeVisible({ timeout: 10_000 });
+    },
+  })),
   // the same nights from further back: the whole hall, and the whole course
   ...(
     [

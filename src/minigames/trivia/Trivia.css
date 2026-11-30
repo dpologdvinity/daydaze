@@ -97,3 +97,79 @@
   font-style: italic;
   text-align: center;
 }
+
+/* Trivia night: the final's banner and the team scoreboard. */
+.tt-final {
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #ff4fb3;
+  color: #1a0d1d;
+  font-weight: 800;
+}
+
+.tt-points {
+  margin: 0;
+}
+
+.tt-board {
+  width: min(520px, 100%);
+  padding: 10px 14px;
+  border: 1px solid rgb(127 212 255 / 0.4);
+  border-radius: 12px;
+  background: rgb(20 10 40 / 0.5);
+  text-align: left;
+}
+
+.tt-board h3,
+.tt-board p {
+  margin: 0 0 6px;
+}
+
+.tt-board h3 {
+  font-size: 15px;
+  color: #7fd4ff;
+}
+
+.tt-board ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tt-board li {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+
+.tt-board li[data-mine="true"] {
+  background: rgb(255 216 79 / 0.14);
+  outline: 1px solid rgb(255 216 79 / 0.5);
+}
+
+.tt-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.tt-total {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-star {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.tt-hint {
+  font-size: 12px;
+  opacity: 0.8;
+}
