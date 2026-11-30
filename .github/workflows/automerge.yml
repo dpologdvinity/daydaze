@@ -53,8 +53,11 @@ jobs:
               # Bind to the reviewed head: if a push moved it since the read,
               # GitHub refuses and the next pass waits for the new head.
               gh pr merge --auto --merge --match-head-commit "$sha" "$PR_URL" && exit 0
-            elif ((SECONDS >= deadline)); then
-              echo "::warning::CodeRabbit hasn't finished reviewing $sha after 30 minutes; enabling auto-merge anyway."
+            fi
+            # The deadline applies whatever the review state, so a bound enable
+            # that keeps failing still ends in the fallback.
+            if ((SECONDS >= deadline)); then
+              echo "::warning::No auto-merge on a reviewed head after 30 minutes (CodeRabbit on $sha: $review); enabling anyway."
               exec gh pr merge --auto --merge "$PR_URL"
             fi
             sleep 30

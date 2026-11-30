@@ -29,15 +29,15 @@ rename-session "PR #$pr" 2>/dev/null || true
 gh pr ready "$pr" > /dev/null 2>&1
 # Like automerge.yml (#554): CodeRabbit isn't a required check, so wait up to 30 min
 # for its review of the head before enabling auto-merge, bound to that head.
+enabled=
 for _ in $(seq 1 60); do
   sha=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
   review=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=CodeRabbit" -q '.check_runs[0].status // "missing"')
-  [ "$review" = completed ] && gh pr merge "$pr" --auto --merge --match-head-commit "$sha" > /dev/null 2>&1 && break
+  [ "$review" = completed ] && gh pr merge "$pr" --auto --merge --match-head-commit "$sha" > /dev/null 2>&1 && { enabled=1; break; }
   sleep 30
 done
-[ "$review" = completed ] || echo "$w NO-REVIEW: CodeRabbit hasn't finished on PR #$pr after 30 min; enabling auto-merge anyway"
-gh pr view "$pr" --json autoMergeRequest -q '.autoMergeRequest != null' | grep -q true ||
-  gh pr merge "$pr" --auto --merge > /dev/null || { echo "$w AUTO-MERGE-REFUSED on PR #$pr"; exit 1; }
+[ -n "$enabled" ] || { echo "$w NO-REVIEW: no auto-merge on a reviewed head of PR #$pr after 30 min (CodeRabbit: $review); enabling anyway"
+  gh pr merge "$pr" --auto --merge > /dev/null || { echo "$w AUTO-MERGE-REFUSED on PR #$pr"; exit 1; }; }
 echo "$w QUEUED PR #$pr (auto-merge on)"
 # a full browser run is ~35 min, and the line is one PR at a time: poll for up to 4 hours
 for _ in $(seq 1 240); do
