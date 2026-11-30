@@ -3069,6 +3069,33 @@ const SHOTS: {
     },
   },
   {
+    // the walkthrough's look step: the starter grid
+    name: "onboarding-looks",
+    query: "room=city",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({ ...save, onboarded: false }),
+        );
+      });
+      await page.reload();
+      const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
+      await welcome
+        .getByRole("button", { name: "Next" })
+        .click({ timeout: 120_000 });
+      await expect(
+        welcome.getByRole("radiogroup", { name: "Starter looks" }),
+      ).toBeVisible();
+    },
+  },
+  {
     // an account's game menu, with a weekly board from a stand-in server
     name: "weekly-board",
     query: "room=city&view=full&online=1",
@@ -3657,6 +3684,14 @@ const SHOTS: {
     "men=1&styles=quiff,quiff,quiff,quiff&colors=1b1014,4a2a1c,b77a3e,c0c0c8&cam=0,1.62,1.3",
   ),
   // a man in the suit, up close and in motion: skin must not show through
+  // the first-visit starter looks, six to a shot (src/game/starterLooks.ts)
+  ...[0, 6, 12, 18].map((from) =>
+    lineupShot(
+      `starter-looks-${from / 6 + 1}`,
+      `from=${from}&count=6`,
+      "starters",
+    ),
+  ),
   lineupShot("doll-suit-chest", "men=1&styles=crew&cam=0,1.3,1.8"),
   lineupShot("doll-suit-men", "cam=0,1.1,4.2", "men"),
   lineupShot("doll-suit-pose", "men=1&outfit=suit", "pose"),
