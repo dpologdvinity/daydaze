@@ -1031,30 +1031,33 @@ function paintLashes() {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  // real lashes: dense at the root, tapering to fine tips, short at the
-  // inner corner and longest past the middle (x grows to the outer corner),
-  // gathered into little clumps rather than combed evenly
+  // real lashes: dense at the root, tapering to fine tips, gathered into
+  // little clumps rather than combed evenly. The card itself (build_doll.py's
+  // add_lashes) is short at the inner corner and long at the outer, so the
+  // strands only vary a little around most of the card's length; two cards,
+  // offset half a strand, fill each other's gaps (x grows to the outer corner)
   const count = 120;
   for (let i = 0; i < count; i++) {
     const u = (i + rand() * 0.8) / count;
     const x = u * W;
-    const len =
-      H * (0.25 + 0.45 * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.85));
+    const len = H * (0.62 + 0.33 * rand());
     const clump = Math.floor(i / 4) * 4 + 1.5;
     const tipX = x + (clump * (W / count) - x) * 0.6 + (u - 0.25) * 26;
     const tipY = H - len * (0.85 + rand() * 0.15);
-    const root = 1.4 + rand() * 0.8;
+    // far wider than a real lash: on screen the card shrinks about 2x, and a
+    // strand under a texel wide averages away below the alpha test
+    const root = 2.0 + rand() * 1.0;
     // a tapered curve: the root's width narrowing to a point at the tip
     ctx.beginPath();
     ctx.moveTo(x - root, H);
     ctx.quadraticCurveTo(
-      x - root * 0.6 + (tipX - x) * 0.2,
+      x - root * 0.8 + (tipX - x) * 0.2,
       H - len * 0.55,
       tipX,
       tipY,
     );
     ctx.quadraticCurveTo(
-      x + root * 0.6 + (tipX - x) * 0.25,
+      x + root * 0.8 + (tipX - x) * 0.25,
       H - len * 0.5,
       x + root,
       H,
@@ -1067,5 +1070,8 @@ function paintLashes() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.flipY = false;
+  // the curled cards are mostly seen at a slant: without anisotropy the
+  // strands blur along the card into a gray smear
+  tex.anisotropy = 8;
   return tex;
 }
