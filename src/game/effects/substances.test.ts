@@ -10,6 +10,7 @@ import {
   BREATHE_AMOUNT,
   DOSES,
   doseLevel,
+  drinkMollyHint,
   dryMouthHint,
   gameSeconds,
   heavyLid,
@@ -18,6 +19,8 @@ import {
   isDose,
   isStrain,
   jawClench,
+  mollyHeatHint,
+  mollyWaterHint,
   paceBoost,
   panicHint,
   phaseOf,
@@ -33,6 +36,7 @@ import {
   STRAINS,
   strongest,
   SUBSTANCES,
+  takeMollyHint,
   takeWeedHint,
   type Substance,
   type Taken,
@@ -679,4 +683,89 @@ test("pupils open and the jaw sets by the research's table: molly most, weed not
     const j = jawClench(on("molly", level));
     assert.ok(j >= 0 && j <= 1, String(level));
   }
+});
+
+test("taking molly while drinking warns of dehydration and heat strain", () => {
+  const t = 1000;
+  // sober pill: no combo warning
+  assert.equal(takeMollyHint("pill", [], t), null);
+  // pill with alcohol active
+  assert.equal(
+    takeMollyHint("pill", [], t, 0.2),
+    "Mixing molly with alcohol increases dehydration and heat strain.",
+  );
+  assert.equal(
+    takeMollyHint("pill", [], t, true),
+    "Mixing molly with alcohol increases dehydration and heat strain.",
+  );
+  // non-pill dose returns null
+  assert.equal(takeMollyHint("joint", [], t, 0.2), null);
+  assert.equal(takeMollyHint("edible", [], t, 0.2), null);
+  // redose before onset has landed gives redose advice
+  const pending: Taken[] = [{ dose: "pill", at: t - 50 }];
+  assert.equal(
+    takeMollyHint("pill", pending, t),
+    "Wait two hours before redosing, or better, don't.",
+  );
+});
+
+test("drinking alcohol while on molly warns of combo risk", () => {
+  const m = soberMeters();
+  assert.equal(drinkMollyHint(m), null);
+  m.molly = { level: 0.5, phase: "peak", strain: "hybrid" };
+  assert.equal(
+    drinkMollyHint(m),
+    "Mixing alcohol with molly increases dehydration and heat strain.",
+  );
+  const comeup = soberMeters();
+  comeup.molly = { level: 0.2, phase: "comeup", strain: "hybrid" };
+  assert.equal(
+    drinkMollyHint(comeup),
+    "Mixing alcohol with molly increases dehydration and heat strain.",
+  );
+});
+
+test("water advice toasts when molly becomes active, advising on club and resting rates", () => {
+  const m = soberMeters();
+  m.molly = { level: 0.5, phase: "comeup", strain: "hybrid" };
+
+  // in club / music room or active context
+  assert.equal(
+    mollyWaterHint(null, m, true),
+    "Sip water regularly: ~500 ml/h when dancing in club/music rooms, 250 ml/h resting; don't over-drink (hyponatremia risk).",
+  );
+  // resting context
+  assert.equal(
+    mollyWaterHint(null, m, false),
+    "Sip water regularly: ~250 ml/h while resting, ~500 ml/h if dancing; don't over-drink (hyponatremia risk).",
+  );
+  // does not re-trigger while remaining active (comeup -> peak or staying at phase)
+  assert.equal(mollyWaterHint("comeup", m, true), null);
+  const peak = soberMeters();
+  peak.molly = { level: 0.8, phase: "peak", strain: "hybrid" };
+  assert.equal(mollyWaterHint("comeup", peak, true), null);
+  assert.equal(mollyWaterHint("peak", peak, true), null);
+  // sober returns null
+  assert.equal(mollyWaterHint(null, soberMeters(), true), null);
+});
+
+test("overheating warning triggers when dancing under molly peak", () => {
+  const m = soberMeters();
+  m.molly = { level: 0.8, phase: "peak", strain: "hybrid" };
+
+  // dancing under peak triggers the warning
+  assert.equal(
+    mollyHeatHint(false, m, true),
+    "Overheating risk: take breaks from dancing to cool down in a chill-out area.",
+  );
+  // does not re-trigger while already dancing at peak
+  assert.equal(mollyHeatHint(true, m, true), null);
+  // not dancing: no heat warning
+  assert.equal(mollyHeatHint(false, m, false), null);
+  // not at peak (e.g. comeup): no heat warning even while dancing
+  const comeup = soberMeters();
+  comeup.molly = { level: 0.4, phase: "comeup", strain: "hybrid" };
+  assert.equal(mollyHeatHint(false, comeup, true), null);
+  // sober: no heat warning
+  assert.equal(mollyHeatHint(false, soberMeters(), true), null);
 });
