@@ -67,10 +67,15 @@ import { CompileGate } from "./compileGate.ts";
 import { Photo } from "./Photo.tsx";
 import { Confetti } from "./Confetti.tsx";
 import { CreatorFrame } from "./CreatorFrame.tsx";
-import { DressingStudio } from "../avatar/DressingStudio.tsx";
 import { PetFollower } from "../creatures/PetFollower.tsx";
 import type { PetSave } from "../../game/pet.ts";
 
+// The dressing studio opens on demand and brings the whole human doll with it.
+const DressingStudio = lazy(() =>
+  import("../avatar/DressingStudio.tsx").then((m) => ({
+    default: m.DressingStudio,
+  })),
+);
 // The city is the heaviest scene, so it loads on first visit only.
 const VelvetRoom = lazy(() =>
   import("../rooms/VelvetRoom.tsx").then((m) => ({ default: m.VelvetRoom })),
@@ -1003,12 +1008,14 @@ export function World({
             <LateWarmup key={`late-${room}`} />
           </Suspense>
           {dressing && (
-            <DressingStudio
-              look={look}
-              body={body}
-              swim={swimFor(def, swim)}
-              view={view}
-            />
+            <Suspense fallback={null}>
+              <DressingStudio
+                look={look}
+                body={body}
+                swim={swimFor(def, swim)}
+                view={view}
+              />
+            </Suspense>
           )}
         </GraphicsContext.Provider>
       </QualityContext.Provider>
