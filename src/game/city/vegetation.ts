@@ -59,10 +59,10 @@ const flank = (
   reach: number,
   gap: number,
   scale?: number,
-): Piece[] => [
-  { kind, along: -reach, gap, scale },
-  { kind, along: reach, gap, scale },
-];
+): Piece[] =>
+  [-reach, reach].map((along) =>
+    scale === undefined ? { kind, along, gap } : { kind, along, gap, scale },
+  );
 
 /** Beside a shop door: pots, boxes, hedges or ferns, one on each side. */
 export const DOOR_FAMILIES: readonly Family[] = [
@@ -397,7 +397,7 @@ function lay(
 }
 
 /** A building's street face when it fronts an avenue: its wall z, the way out. */
-function avenueFace(b: Building): { z: number; out: 1 | -1 } | undefined {
+function avenueFace(b: Building): { z: number; out: number } | undefined {
   if (b.style === "gate") return undefined;
   const { front: f, yaw } = facingOf(b);
   if (yaw !== 0) return undefined;
@@ -431,7 +431,8 @@ function basePlantings(): Planting[] {
     // the door's flanks (a door on this face stands about 1.5 m off the wall)
     let doorX: number | undefined;
     if (b.door && Math.abs(b.door.position[1] - face.z) < 3) {
-      doorX = b.door.position[0];
+      const doorAt = b.door.position[0];
+      doorX = doorAt;
       if (hash(f.cx, f.cz, 410) < DOOR_ODDS) {
         // a golden-ratio walk spreads the looks over the doors, so none goes unused
         const fam = byWeight(DOOR_FAMILIES, (doorCount++ * 0.618034) % 1);
@@ -439,7 +440,7 @@ function basePlantings(): Planting[] {
         const flip = hash(f.cx, f.cz, 412) < 0.5 ? -1 : 1;
         lay(
           fam,
-          (along, gap) => wall(doorX + flip * along, gap),
+          (along, gap) => wall(doorAt + flip * along, gap),
           face.out,
           inside,
           out,
