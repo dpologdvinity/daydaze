@@ -6,6 +6,7 @@ import type { FriendTrack } from "../../game/speedway/friendRace.ts";
 
 /** A Speedway control's request for the scene to take on its next frame. */
 export type DriveRequest =
+  | "race-pink-slip"
   | "race-oval"
   | "race-boardwalk"
   | "bumper-cars"

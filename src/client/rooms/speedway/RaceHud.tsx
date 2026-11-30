@@ -3,6 +3,11 @@
 import { useEffect, useState, type JSX } from "react";
 import { hudOf, type Hud } from "../../../game/speedway/session.ts";
 import { SPEEDWAY_SPOTS } from "../../../game/speedway/spots.ts";
+import { ROAD_CARS } from "../../../game/driving/roster.ts";
+import { STARTER } from "../../../game/garage.ts";
+import { isAfterDark } from "../../../game/city/smokingSpots.ts";
+import { cityHour } from "../../city/daylight.ts";
+import { pinkSlipDesk } from "./pinkSlipDesk.ts";
 import { driving } from "../../world/driving.ts";
 
 /** m:ss.cc, the lap clock's format. */
@@ -34,6 +39,7 @@ const STATUS: Partial<Record<string, string>> = {
 /** The race or bumper car readout, in the top corner while driving. */
 export function RaceHud(): JSX.Element | null {
   const hud = useHud();
+  const { message, entry, retryWin, finish } = pinkSlipDesk.use();
   if (!hud) return null;
   if (hud.phase === "bumpers") {
     return (
@@ -54,6 +60,12 @@ export function RaceHud(): JSX.Element | null {
         {formatLap(hud.lapMs)}
       </p>
       <p>Best {hud.bestMs === null ? "--" : formatLap(hud.bestMs)}</p>
+      {entry && message && <p role="status">{message}</p>}
+      {entry && retryWin && (
+        <button type="button" onClick={() => finish(true)}>
+          Retry saving win
+        </button>
+      )}
       <p role="status">
         {STATUS[hud.phase] ??
           (hud.inPit
@@ -69,9 +81,84 @@ export function RaceHud(): JSX.Element | null {
 /** Walk-up choices for the Speedway, shown while on foot. */
 export function SpeedwayMenu(): JSX.Element | null {
   const hud = useHud();
-  if (hud) return null;
+  const desk = pinkSlipDesk.use();
+  const [stake, setStake] = useState("");
+  const [prize, setPrize] = useState("");
+  const [night, setNight] = useState(() => isAfterDark(cityHour()));
+  useEffect(() => {
+    const id = window.setInterval(
+      () => setNight(isAfterDark(cityHour())),
+      1000,
+    );
+    return () => window.clearInterval(id);
+  }, []);
+  if (hud || desk.entry) return null;
+  const owned = ROAD_CARS.filter(
+    (car) => car.id !== STARTER && desk.garage.includes(car.id),
+  );
+  const rivals = ROAD_CARS.filter((car) => !desk.garage.includes(car.id));
+  const chosenStake = owned.some((car) => car.id === stake)
+    ? stake
+    : (owned[0]?.id ?? "");
+  const chosenPrize = rivals.some((car) => car.id === prize)
+    ? prize
+    : (rivals[0]?.id ?? "");
   return (
     <section className="speedway-menu" aria-label="Speedway activities">
+      <p role="status">{desk.message}</p>
+      {desk.retryWin && (
+        <button type="button" onClick={() => desk.finish(true)}>
+          Retry saving win
+        </button>
+      )}
+      <details className="pink-slip-menu">
+        <summary>Night pink-slip race</summary>
+        <p>Win both cars. Lose or leave early and your staked car is gone.</p>
+        {!night && <p>Available after dark.</p>}
+        {owned.length === 0 && (
+          <p>Buy a second car to enter; your starter cannot be staked.</p>
+        )}
+        {owned.length > 0 && rivals.length > 0 && (
+          <>
+            <label>
+              Stake{" "}
+              <select
+                value={chosenStake}
+                onChange={(e) => setStake(e.target.value)}
+              >
+                {owned.map((car) => (
+                  <option key={car.id} value={car.id}>
+                    {car.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Rival's car{" "}
+              <select
+                value={chosenPrize}
+                onChange={(e) => setPrize(e.target.value)}
+              >
+                {rivals.map((car) => (
+                  <option key={car.id} value={car.id}>
+                    {car.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              disabled={!night}
+              onClick={() => {
+                if (isAfterDark(cityHour()))
+                  void desk.begin(chosenStake, chosenPrize);
+              }}
+            >
+              Race for pink slips
+            </button>
+          </>
+        )}
+      </details>
       {SPEEDWAY_SPOTS.map((spot) => (
         <button
           type="button"
