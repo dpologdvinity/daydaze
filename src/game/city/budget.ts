@@ -91,7 +91,7 @@ export const MODEL_COST: Readonly<
   "doll/shoes-platforms-lo": { tris: 1286, parts: 1 },
   "vendors/truck": { tris: 3360, parts: 1 },
   "vendors/cart": { tris: 1054, parts: 1 },
-  "doll/body": { tris: 31056, parts: 4 },
+  "doll/body": { tris: 31468, parts: 4 },
   "doll/hair-bob": { tris: 4976, parts: 1 },
   "doll/top-tee": { tris: 2524, parts: 1 },
   "doll/bottom-skinny-jeans": { tris: 1712, parts: 1 },

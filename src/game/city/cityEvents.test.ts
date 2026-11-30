@@ -11,6 +11,7 @@ import {
   canJoin,
   cityEventAt,
   distanceTo,
+  stillJoinable,
 } from "./cityEvents.ts";
 
 test("nothing is live before a heist and the one in progress is found", () => {
@@ -50,4 +51,17 @@ test("every kind pays Street XP and has a title", () => {
     assert.ok(CITY_EVENTS[kind].title.length > 0);
     assert.ok(CITY_EVENT_XP[kind] > 0);
   }
+});
+
+test("a Join click counts only while the same event is live and you are still close", () => {
+  const start = heistStart(1000);
+  const live = cityEventAt("heist", start + 5);
+  assert.ok(live);
+  const [x, z] = BANK_DOOR;
+  const near: [number, number] = [x + 3, z];
+  const far: [number, number] = [x + JOIN_RADIUS + 1, z];
+  assert.ok(stillJoinable(live, near, start + 5));
+  assert.ok(!stillJoinable(live, far, start + 5));
+  assert.ok(!stillJoinable(live, near, start + HEIST_LENGTH));
+  assert.ok(!stillJoinable(live, near, heistStart(1001) + 5));
 });
