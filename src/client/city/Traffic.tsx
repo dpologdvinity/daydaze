@@ -54,7 +54,7 @@ import { pursuer } from "./PlayerPursuit.tsx";
 import { useCrashVisuals } from "./crashVisuals.ts";
 import { streetHits } from "./streetHits.ts";
 import { onlineSession } from "../net/session.ts";
-import { isSeatedAction } from "../../game/peerAction.ts";
+import { isOffFootAction } from "../../game/peerAction.ts";
 
 /** Remote players the cars brake for: a room seats 60 (server/src/roomCore.ts). */
 const REMOTE_SEATS = 60;
@@ -426,10 +426,10 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     if (session) {
       for (const remote of session.remotePlayers.values()) {
         const at = remote.next;
-        // a seated or riding player is not in the road
+        // a seated, riding or driving player is not on foot in the road
         if (
           !at ||
-          isSeatedAction(at.action) ||
+          isOffFootAction(at.action) ||
           remoteWalkers.length >= remotePool.length
         )
           continue;
