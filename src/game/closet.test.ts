@@ -201,6 +201,9 @@ test("colorFamilyOf splits browns and oranges out of red, pink and gold", () => 
       "#9c3b2a", // Brick matte
       "#c98a7e", // Rosy beige
       "#8a5a3c", // Bronze shadow
+      "#804000", // dark saturated brown
+      "#663300", // dark chestnut lipstick
+      "#7a3b00", // dark saturated cinnamon lipstick
     ],
     orange: [
       "#f2a07b", // Peach fizz

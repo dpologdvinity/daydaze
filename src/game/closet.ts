@@ -197,11 +197,11 @@ export function colorFamilyOf(hex: string): ColorFamily {
   if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
   else if (max === g) h = ((b - r) / d + 2) * 60;
   else h = ((r - g) / d + 4) * 60;
-  // warm hues: muted or dark ones are brown (browns, nudes, terracotta),
-  // vivid light ones are orange (peach, coral, tangerine); the rest of
-  // the warm band falls through to red, pink and gold below
+  // warm hues: dark (any saturation) or muted ones are brown (browns, nudes,
+  // terracotta), vivid light ones are orange (peach, coral, tangerine); the
+  // rest of the warm band falls through to red, pink and gold below
   if (h >= 5 && h < 35) {
-    if (s < 0.7 && l < 0.7) return "brown";
+    if (l < 0.3 || (s < 0.7 && l < 0.7)) return "brown";
     if (s >= 0.7 && l <= 0.75 && (l > 0.55 || h >= 20)) return "orange";
   }
   if (h < 20 || h >= 340) return l > 0.65 ? "pink" : "red";
