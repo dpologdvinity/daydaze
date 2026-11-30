@@ -17,16 +17,17 @@ GitHub Actions for the repo: the merge gate (CI and browser suites), the auto-me
 
 ### Auto-merge line
 
-| File                       | Trigger                                         | What it does                                                                                                   |
-| -------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `automerge.yml`            | PR opened, reopened or marked ready             | Turns on auto-merge for every non-draft PR                                                                     |
-| `auto-update.yml`          | push to `main`; every 10 minutes; manual        | Brings the oldest auto-merge PR that fell behind up to date, one at a time (`scripts/next-update.ts`)          |
-| `dependabot-automerge.yml` | PR to `main`                                    | Auto-merges Dependabot's grouped npm minor and patch PR; majors and the Actions group wait for a human         |
-| `autofix.yml`              | PR to `main`                                    | Formats and applies safe ESLint, markdownlint and Ruff fixes through the autofix.ci app, which pushes a commit |
-| `pr-title.yml`             | PR opened, edited, synchronized                 | Fails a PR whose title is not a Conventional Commit; not required                                              |
-| `pr-labels.yml`            | PR opened or edited; issue labeled or unlabeled | Copies routing labels from linked issues onto the PR                                                           |
-| `auto-assign.yml`          | issue or PR opened                              | Assigns the owner when nothing is assigned                                                                     |
-| `claude.yml`               | `@claude` comments, reviews, new issues         | Runs Claude Code for the owner's requests; leaves a branch rather than a PR                                    |
+| File                       | Trigger                                                       | What it does                                                                                                   |
+| -------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `automerge.yml`            | PR opened, reopened or marked ready                           | Turns on auto-merge for every non-draft PR                                                                     |
+| `auto-update.yml`          | push to `main`; every 10 minutes; manual                      | Brings the oldest auto-merge PR that fell behind up to date, one at a time (`scripts/next-update.ts`)          |
+| `dependabot-automerge.yml` | PR to `main`                                                  | Auto-merges Dependabot's grouped npm minor and patch PR; majors and the Actions group wait for a human         |
+| `autofix.yml`              | PR to `main`                                                  | Formats and applies safe ESLint, markdownlint and Ruff fixes through the autofix.ci app, which pushes a commit |
+| `pr-title.yml`             | PR opened, edited, synchronized                               | Fails a PR whose title is not a Conventional Commit; not required                                              |
+| `pr-labels.yml`            | PR opened or edited; issue labeled or unlabeled               | Copies routing labels from linked issues onto the PR                                                           |
+| `auto-assign.yml`          | issue or PR opened                                            | Assigns the owner when nothing is assigned                                                                     |
+| `issue-status.yml`         | issue opened, reopened or closed; PR opened, edited or closed | Marks issues `status: to do` or `status: in progress` (from linked PRs); clears it when the issue closes       |
+| `claude.yml`               | `@claude` comments, reviews, new issues                       | Runs Claude Code for the owner's requests; leaves a branch rather than a PR                                    |
 
 ### Screenshots, recordings and profiles
 

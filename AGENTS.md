@@ -270,10 +270,14 @@ request. Use the `gh` CLI.
   decision or a visual sign-off) and `flaky test`. `gh label list` describes
   each. Assign it to the owner (`--assignee dpologdvinity`). Never put
   secrets in an issue.
-- **Pick work you can finish**: skip `tracking`, `blocked` and `needs owner`
-  issues, and prefer more `priority` stars.
-- **Work from an issue when one exists**: comment when you start, and
-  reference it in the PR description with `Closes #n` (or `Refs #n` if it
+- **Pick work you can finish**: skip `tracking`, `blocked`, `needs owner` and
+  `status: in progress` issues, and prefer more `priority` stars.
+- **Work from an issue when one exists**: comment when you start and mark it
+  `gh issue edit <n> --add-label "status: in progress" --remove-label "status: to do"`
+  (if you stop without a PR, swap it back). `issue-status.yml` also sets it
+  while an open PR links the issue, returns it to `status: to do` when the last
+  such PR closes with the issue still open, and drops it when the issue
+  closes. Reference it in the PR description with `Closes #n` (or `Refs #n` if it
   stays open), and in the commit body if you like. The PR then gets the
   issue's labels automatically
   (`pr-labels.yml`), and keeps them in step if the issue's labels change.
