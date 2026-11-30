@@ -284,7 +284,7 @@ function ownProgression(
   state: ProgressState,
   save: { progression: Progression },
 ): Progression {
-  return progressionOf(state, save.progression.events);
+  return progressionOf(state, save.progression);
 }
 
 /** What the client needs of a state: totals, title and today's headroom. */
