@@ -11,6 +11,8 @@ on:
     tags: ["v*"]
   pull_request:
     branches: [main]
+  # main-runs.yml dispatches it for merges GitHub starts no push run for
+  workflow_dispatch:
 
 # a newer push to the same branch or PR cancels the run in progress; runs on main
 # finish, or the status badge reads the latest cancelled run as failing

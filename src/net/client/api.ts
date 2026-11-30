@@ -275,6 +275,14 @@ export function createApi({
         JSON.stringify({ kind, slot }),
         (text) => parseVisitOutcome(parseJson(text)),
       ),
+    /** Being at a club on one of its nights: its Fame XP, once per night. */
+    joinEventNight: (roomId: RoomId) =>
+      call(
+        "POST",
+        "/api/progress/event-night",
+        JSON.stringify({ roomId }),
+        (text) => parseVisitOutcome(parseJson(text)),
+      ),
     /** Shows an earned title ("<ladder>:<rank>") on the name tag; null clears. */
     setTitle: (title: string | null) =>
       call("POST", "/api/progress/title", JSON.stringify({ title }), (text) =>
