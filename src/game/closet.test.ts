@@ -204,6 +204,7 @@ test("colorFamilyOf splits browns and oranges out of red, pink and gold", () => 
       "#804000", // dark saturated brown
       "#663300", // dark chestnut lipstick
       "#7a3b00", // dark saturated cinnamon lipstick
+      "#4c2600", // darkest saturated brown, under the black cutoff
     ],
     orange: [
       "#f2a07b", // Peach fizz
@@ -216,6 +217,7 @@ test("colorFamilyOf splits browns and oranges out of red, pink and gold", () => 
     pink: ["#f0a6b8", "#e8338a", "#ff5c7a", "#d38f8a"],
     gold: ["#c9a24a", "#ffb02e", "#f7e2b5"],
     purple: ["#4a1030"], // Plum noir
+    black: ["#000000", "#1a0d00", "#120a06", "#1c1c1c"],
   };
   for (const [family, hexes] of Object.entries(expected)) {
     for (const hex of hexes) assert.equal(colorFamilyOf(hex), family, hex);

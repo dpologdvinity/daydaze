@@ -188,15 +188,19 @@ export function colorFamilyOf(hex: string): ColorFamily {
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;
   const d = max - min;
-  if (l < 0.16) return "black";
+  let h = 0;
+  if (d > 0) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+  }
+  // very dark but vividly warm (#4c2600) is a deep brown, not black
+  const deepBrown = l >= 0.1 && d >= 0.25 && h >= 5 && h < 35;
+  if (l < 0.16 && !deepBrown) return "black";
   if (l > 0.88 && d < 0.12) return "white";
   if (d < 0.14) return l > 0.62 ? "silver" : "neutral";
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
   if (s < 0.2) return "neutral";
-  let h: number;
-  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-  else if (max === g) h = ((b - r) / d + 2) * 60;
-  else h = ((r - g) / d + 4) * 60;
   // warm hues: dark (any saturation) or muted ones are brown (browns, nudes,
   // terracotta), vivid light ones are orange (peach, coral, tangerine); the
   // rest of the warm band falls through to red, pink and gold below
