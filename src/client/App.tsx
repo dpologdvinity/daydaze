@@ -55,7 +55,7 @@ import {
 import type { HomeSave } from "../game/home/home.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
 import { mayEnter } from "../game/age.ts";
-import { buyCar } from "../game/garage.ts";
+import { buyCar, repairPrice } from "../game/garage.ts";
 import { buyRecord } from "../game/records.ts";
 import { ADULT_NOTICE, ADULT_OK } from "./adult.ts";
 import { arrive } from "../game/portals.ts";
@@ -88,6 +88,7 @@ import {
   finishShift,
   scorePrize,
   rewardSteal,
+  rewardCityEvent,
   rewardVisit,
   rewardLegacy,
 } from "../game/progression/activities.ts";
@@ -102,7 +103,6 @@ import { PrizeCard } from "./ui/PrizeCard.tsx";
 import { UpdatePrompt } from "./ui/UpdatePrompt.tsx";
 import { Collections } from "./ui/Collections.tsx";
 import { ALBUM_PLACES, claimSet } from "../game/collections.ts";
-import { Onboarding } from "./ui/Onboarding.tsx";
 import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
@@ -205,6 +205,18 @@ const DevPanel = import.meta.env.DEV
       import("./world/DevTools.tsx").then((m) => ({ default: m.DevPanel })),
     )
   : null;
+
+/** The heist and chase popup, loaded the first time the city is open. */
+const CityEventPopup = lazy(() =>
+  import("./ui/CityEventPopup.tsx").then((m) => ({
+    default: m.CityEventPopup,
+  })),
+);
+
+/** The first-visit walkthrough and its starter looks: first visits only. */
+const Onboarding = lazy(() =>
+  import("./ui/Onboarding.tsx").then((m) => ({ default: m.Onboarding })),
+);
 
 /** The streak calendar and celebration, loaded on first use. */
 const StreakPanel = lazy(() =>
@@ -513,7 +525,20 @@ export function App() {
     [],
   );
   const setHome = (home: HomeSave) => setSave((s) => ({ ...s, home }));
-  const setCar = (car: ParkedCar) => setSave((s) => ({ ...s, car }));
+  const setCar = (car: ParkedCar) =>
+    setSave((s) => {
+      const garageDamage = { ...s.garageDamage };
+      const previous = s.car;
+      if (previous && previous.id !== car.id) {
+        if (previous.damage) garageDamage[previous.id] = previous.damage;
+        return {
+          ...s,
+          garageDamage,
+          car: { ...car, damage: garageDamage[car.id] ?? 0 },
+        };
+      }
+      return { ...s, car };
+    });
   const setJail = (jail: SaveV1["jail"]) => setSave((s) => ({ ...s, jail }));
   // The practice shelf opens the shoplift panel; a caught attempt runs the arrest first.
   const [shopping, setShopping] = useState(false);
@@ -709,15 +734,17 @@ export function App() {
           }
         />
         {!save.onboarded && (
-          <Onboarding
-            name={save.name}
-            look={save.look}
-            inCity={here.room === "city"}
-            onName={(name) => setSave((s) => ({ ...s, name }))}
-            onLook={setLook}
-            onCustomize={() => setPanelOpen(true)}
-            onDone={() => setSave((s) => ({ ...s, onboarded: true }))}
-          />
+          <LazyPanel>
+            <Onboarding
+              name={save.name}
+              look={save.look}
+              inCity={here.room === "city"}
+              onName={(name) => setSave((s) => ({ ...s, name }))}
+              onLook={setLook}
+              onCustomize={() => setPanelOpen(true)}
+              onDone={() => setSave((s) => ({ ...s, onboarded: true }))}
+            />
+          </LazyPanel>
         )}
         <RoomAudio room={here.room} muted={save.settings.muted} />
         <World
@@ -808,6 +835,15 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
+        {here.room === "city" && (
+          <LazyPanel>
+            <CityEventPopup
+              inCity
+              claimed={save.progression.city}
+              onJoin={(event) => setSave((s) => rewardCityEvent(s, event))}
+            />
+          </LazyPanel>
+        )}
         <Overlay
           room={here.room}
           roomName={
@@ -885,6 +921,20 @@ export function App() {
             if (r.ok)
               setSave((s) => ({ ...s, coins: r.coins, records: r.records }));
           }}
+          onRepairCar={() =>
+            setSave((s) => {
+              const car = s.car;
+              if (!car) return s;
+              const price = repairPrice(car.damage ?? 0);
+              if (price === 0) return s;
+              const coins = spend(s.coins, price);
+              const garageDamage = { ...s.garageDamage };
+              delete garageDamage[car.id];
+              return coins === null
+                ? s
+                : { ...s, coins, garageDamage, car: { ...car, damage: 0 } };
+            })
+          }
           garage={save.garage}
           onBuyCar={(id) => {
             const r = buyCar(save.coins, save.garage, id);
@@ -894,6 +944,9 @@ export function App() {
               ...s,
               coins: r.coins,
               garage: r.garage,
+              ...(s.car?.damage && {
+                garageDamage: { ...s.garageDamage, [s.car.id]: s.car.damage },
+              }),
               car: {
                 ...parkedOrHome(null),
                 id,
