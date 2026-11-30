@@ -94,7 +94,8 @@ export function reconcileTraffic(
       if (
         car.lane.edge === twin.lane.edge &&
         car.lane.way === twin.lane.way &&
-        Math.abs(car.s - twin.s) < IN_STEP
+        Math.abs(car.s - twin.s) < IN_STEP &&
+        !car.crash?.damage
       )
         continue;
       carPose(car, here);
@@ -113,6 +114,12 @@ export function reconcileTraffic(
     car.turns = twin.turns;
     car.seen = 0;
     car.halt = 0;
+    const crash = car.crash;
+    if (crash) {
+      crash.dx = crash.dz = crash.vx = crash.vz = 0;
+      crash.hold = crash.damage = crash.bypass = 0;
+      crash.fault = false;
+    }
     copied++;
   }
   return copied;
