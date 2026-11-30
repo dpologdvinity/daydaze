@@ -1427,11 +1427,13 @@ const SHOTS: {
       // capture's settle wait; every answer is still ours to click
       await page.evaluate(() => {
         const real = window.setInterval.bind(window);
-        window.setInterval = (
-          fn: TimerHandler,
-          ms?: number,
-          ...a: unknown[]
-        ) => (ms === 250 ? 0 : real(fn, ms, ...a));
+        // Reflect.set: the DOM's overloaded setInterval type can't be assigned
+        Reflect.set(
+          window,
+          "setInterval",
+          (fn: TimerHandler, ms?: number, ...a: unknown[]) =>
+            ms === 250 ? 0 : real(fn, ms, ...a),
+        );
       });
       await dialog.getByRole("button", { name: "Play" }).click();
       // nine quick picks (the first answer each time), up to the final
