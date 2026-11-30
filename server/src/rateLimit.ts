@@ -125,6 +125,9 @@ export function createRateLimiter(
   };
 }
 
+/** Street notes per player (a car hitting walkers, a car stopping): a burst
+ * of 6, then one a second. */
+export const STREET_LIMIT: RateLimit = { capacity: 6, refillPerSecond: 1 };
 /** Moves in a game between two players: a card game's pace, with room for a
  * burst of invites and answers. */
 export const GAME_LIMIT: RateLimit = { capacity: 10, refillPerSecond: 2 };
