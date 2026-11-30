@@ -25,8 +25,8 @@ import {
 } from "./layout.ts";
 import type { Instance, Kind } from "./instanceTypes.ts";
 import { hash, pick } from "./hash.ts";
-import { CAR_COLORS } from "./traffic.ts";
 import {
+  CAR_COLORS,
   FIXED_PAINT,
   TRAFFIC_MIX,
   pickBody,
