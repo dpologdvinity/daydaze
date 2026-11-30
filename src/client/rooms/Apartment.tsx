@@ -269,11 +269,13 @@ const GLOW_MATERIALS = {
   lamp: new THREE.MeshBasicMaterial({ color: "#ffd9a0", toneMapped: false }),
   fire: new THREE.MeshBasicMaterial({ color: "#ff8a3d", toneMapped: false }),
 };
-/** Where and how big each glow is: height as a share of the piece, radius (m). */
+/** Where and how big each glow is: height as a share of the piece, its size
+ * (m) along x, y and z, and how far it sits toward the piece's front (m). */
 const GLOWS = {
-  lamp: { at: 0.92, radius: 0.16, look: "lamp" },
-  "lamp-desk": { at: 0.9, radius: 0.07, look: "lamp" },
-  fireplace: { at: 0.15, radius: 0.22, look: "fire" },
+  lamp: { at: 0.92, size: [0.16, 0.16, 0.16], front: 0, look: "lamp" },
+  "lamp-desk": { at: 0.9, size: [0.07, 0.07, 0.07], front: 0, look: "lamp" },
+  // a wide, low glow in the hearth's opening
+  fireplace: { at: 0.19, size: [0.4, 0.22, 0.12], front: 0.12, look: "fire" },
 } as const;
 
 function Piece({ item, lit }: { item: Furniture; lit: boolean }) {
@@ -297,12 +299,14 @@ function Piece({ item, lit }: { item: Furniture; lit: boolean }) {
   return (
     <Suspense fallback={box}>
       {glow && lit && (
-        <mesh
-          geometry={GLOW}
-          material={GLOW_MATERIALS[glow.look]}
-          position={[x, height * glow.at, z]}
-          scale={glow.radius}
-        />
+        <group position={[x, 0, z]} rotation-y={(item.rotation * Math.PI) / 2}>
+          <mesh
+            geometry={GLOW}
+            material={GLOW_MATERIALS[glow.look]}
+            position={[0, height * glow.at, glow.front]}
+            scale={glow.size}
+          />
+        </group>
       )}
       <Prop
         model={item.id}
