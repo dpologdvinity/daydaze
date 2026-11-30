@@ -154,6 +154,8 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
   const raceCars = useRef<(Group | null)[]>([]);
   const pinkCars = useRef<(Group | null)[]>([]);
   const pinkSession = useRef<Session | null>(null);
+  const pendingPink = useRef<Session | null>(null);
+  const clearPink = useRef(false);
   const stockCars = useRef<(Group | null)[]>([]);
   const bumperCars = useRef<(Group | null)[]>([]);
   const player = useRef<Group | null>(null);
@@ -168,7 +170,22 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
   useEffect(() => {
     live.current = true;
     // Mirrors the drive for the browser tests, outside the frame loop.
+    const settlePending = () => {
+      const session = pendingPink.current;
+      if (!session) return;
+      pendingPink.current = null;
+      pinkSlipDesk
+        .get()
+        .finish(
+          session.kind === "race" &&
+            session.race.phase === "finished" &&
+            hudOf(session).place === 1,
+        );
+      if (clearPink.current) pinkSlipDesk.set({ entry: null });
+      clearPink.current = false;
+    };
     const id = window.setInterval(() => {
+      settlePending();
       const s = driving.session;
       canvas.dataset.racePhase =
         s === null ? "walk" : s.kind === "race" ? s.race.phase : "bumpers";
@@ -180,6 +197,7 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
       window.clearInterval(id);
       live.current = false;
       cashBumpers();
+      settlePending();
       if (pinkSession.current) {
         const session = pinkSession.current;
         pinkSession.current = null;
@@ -212,18 +230,9 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
       releaseControls();
       cashBumpers();
       if (request !== "race-pink-slip" && pinkSession.current) {
-        const session = pinkSession.current;
+        pendingPink.current = pinkSession.current;
+        clearPink.current = true;
         pinkSession.current = null;
-        queueMicrotask(() => {
-          pinkSlipDesk
-            .get()
-            .finish(
-              session.kind === "race" &&
-                session.race.phase === "finished" &&
-                hudOf(session).place === 1,
-            );
-          pinkSlipDesk.set({ entry: null });
-        });
       }
       if (request === "leave") {
         driving.session = null;
@@ -259,9 +268,7 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
       // a friend race has no bots to beat: its result is your time against
       // theirs, not a place for the prize desk
       if (pinkSession.current === session) {
-        queueMicrotask(() =>
-          pinkSlipDesk.get().finish(hudOf(session).place === 1),
-        );
+        pendingPink.current = session;
       } else if (driving.friendRace) {
         const you = session.race.cars[0];
         finishedFriendRace(you.lap.lapTimesMs.reduce((a, b) => a + b, 0));

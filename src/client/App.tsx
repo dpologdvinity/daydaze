@@ -240,7 +240,11 @@ export function App() {
     pinkSlipDesk.set({ garage: save.garage });
   }, [save.garage]);
   useEffect(() => {
-    let active: ReturnType<typeof beginPinkSlip> = null;
+    let active: {
+      race: NonNullable<ReturnType<typeof beginPinkSlip>>;
+      parked: ParkedCar | null;
+      won: boolean;
+    } | null = null;
     pinkSlipDesk.set({
       begin: (stake, prize) => {
         if (active) return false;
@@ -259,28 +263,55 @@ export function App() {
           });
           return false;
         }
-        active = race;
+        active = {
+          race,
+          parked: current.car?.id === stake ? current.car : null,
+          won: false,
+        };
         latest.current = next;
         setSave(next);
         pinkSlipDesk.set({
           garage: next.garage,
           entry: { stake, prize },
           message: "",
+          retryWin: false,
         });
         return true;
       },
       finish: (won) => {
         if (!active) return;
+        active.won ||= won;
         const race = active;
-        active = null;
-        const next = { ...latest.current, garage: settlePinkSlip(race, won) };
-        latest.current = next;
-        writeStorage(next);
-        setSave(next);
-        pinkSlipDesk.set({
-          garage: next.garage,
-          message: won ? "You won both cars!" : "You lost your staked car.",
-        });
+        if (race.won) {
+          const current = latest.current;
+          const next = {
+            ...current,
+            garage: settlePinkSlip(race.race, true),
+            car: current.car ?? race.parked,
+          };
+          if (!writeStorage(next)) {
+            pinkSlipDesk.set({
+              retryWin: true,
+              message:
+                "Could not save your win. Restore browser storage and retry before leaving.",
+            });
+            return;
+          }
+          latest.current = next;
+          setSave(next);
+          active = null;
+          pinkSlipDesk.set({
+            garage: next.garage,
+            retryWin: false,
+            message: "You won both cars!",
+          });
+        } else {
+          active = null;
+          pinkSlipDesk.set({
+            retryWin: false,
+            message: "You lost your staked car.",
+          });
+        }
       },
     });
     return () => {

@@ -39,7 +39,7 @@ const STATUS: Partial<Record<string, string>> = {
 /** The race or bumper car readout, in the top corner while driving. */
 export function RaceHud(): JSX.Element | null {
   const hud = useHud();
-  const { message, entry } = pinkSlipDesk.use();
+  const { message, entry, retryWin, finish } = pinkSlipDesk.use();
   if (!hud) return null;
   if (hud.phase === "bumpers") {
     return (
@@ -61,6 +61,11 @@ export function RaceHud(): JSX.Element | null {
       </p>
       <p>Best {hud.bestMs === null ? "--" : formatLap(hud.bestMs)}</p>
       {entry && message && <p role="status">{message}</p>}
+      {entry && retryWin && (
+        <button type="button" onClick={() => finish(true)}>
+          Retry saving win
+        </button>
+      )}
       <p role="status">
         {STATUS[hud.phase] ??
           (hud.inPit
@@ -101,6 +106,11 @@ export function SpeedwayMenu(): JSX.Element | null {
   return (
     <section className="speedway-menu" aria-label="Speedway activities">
       <p role="status">{desk.message}</p>
+      {desk.retryWin && (
+        <button type="button" onClick={() => desk.finish(true)}>
+          Retry saving win
+        </button>
+      )}
       <details className="pink-slip-menu">
         <summary>Night pink-slip race</summary>
         <p>Win both cars. Lose or leave early and your staked car is gone.</p>
