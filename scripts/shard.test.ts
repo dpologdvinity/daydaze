@@ -125,7 +125,10 @@ test("Playwright test discovery verifies each shard selects its tests and all te
       }
     }
     assert.ok(matched > 0, `Shard ${shard} should select its assigned tests`);
-    assert.equal(matched, allTitles.length / totalShards);
+    const expectedCount =
+      Math.floor(allTitles.length / totalShards) +
+      (shard <= allTitles.length % totalShards ? 1 : 0);
+    assert.equal(matched, expectedCount);
   }
 
   for (const pwTest of pwTests) {
