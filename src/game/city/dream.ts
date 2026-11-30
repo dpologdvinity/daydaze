@@ -151,6 +151,10 @@ const ASSIGNED = (() => {
   return assigned;
 })();
 
+/** The family a building's sculpted body is drawn from. */
+export const dreamKindOf = (b: Building): DreamKind =>
+  ASSIGNED.get(b.id) ?? FAMILIES[b.neighborhood][0] ?? "conservatory";
+
 /** Split a long frontage, centering the main module on its playable entry. */
 function modules(
   width: number,
@@ -194,8 +198,7 @@ export function dreamBuilding(
   const entry = b.door
     ? (b.door.position[0] - f.cx) * cos - (b.door.position[1] - f.cz) * sin
     : 0;
-  const kind =
-    ASSIGNED.get(b.id) ?? FAMILIES[b.neighborhood][0] ?? "conservatory";
+  const kind = dreamKindOf(b);
   return modules(f.w, entry).map((m, i) => {
     const offset = (m.lo + m.hi) / 2;
     const x = f.cx + offset * cos,
