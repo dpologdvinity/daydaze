@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { MARKER, commentBody, missingLabels } from "./issue-labels.ts";
+import {
+  MARKER,
+  commentBody,
+  missingLabels,
+  staleLabels,
+} from "./issue-labels.ts";
 
 const complete = [
   "bug",
@@ -12,6 +17,7 @@ const complete = [
   "effort: medium",
   "priority: ★★",
   "size: S",
+  "status: to do",
 ];
 
 test("an issue with every required label passes", () => {
@@ -26,7 +32,7 @@ test("optional labels and a second area are fine", () => {
 });
 
 test("an unlabeled issue lists every required group", () => {
-  assert.equal(missingLabels([]).length, 6);
+  assert.equal(missingLabels([]).length, 7);
 });
 
 test("a missing priority and size are named", () => {
@@ -91,4 +97,50 @@ test("the script fails on malformed input instead of printing nothing", () => {
     assert.notEqual(status, 0, bad);
     assert.equal(stdout, "", bad);
   }
+});
+
+test("a status label is required", () => {
+  const missing = missingLabels(
+    complete.filter((l) => !l.startsWith("status: ")),
+  );
+  assert.equal(missing.length, 1);
+  assert.match(missing[0] ?? "", /status/);
+});
+
+test("in a group with two labels, the one added last stays", () => {
+  const names = [...complete, "priority: ★★★"];
+  const events = [
+    { label: "priority: ★★★", at: "2026-11-30T10:00:05Z" },
+    { label: "priority: ★★", at: "2026-11-30T10:00:01Z" },
+  ];
+  assert.deepEqual(staleLabels(names, events), ["priority: ★★"]);
+});
+
+test("a label added again counts from its latest addition", () => {
+  const names = ["status: to do", "status: in progress"];
+  const events = [
+    { label: "status: to do", at: "2026-11-30T09:00:00Z" },
+    { label: "status: in progress", at: "2026-11-30T10:00:00Z" },
+    { label: "status: to do", at: "2026-11-30T11:00:00Z" },
+  ];
+  assert.deepEqual(staleLabels(names, events), ["status: in progress"]);
+});
+
+test("a group with one label, or labels outside the groups, keep everything", () => {
+  const names = [...complete, "area: net", "skill: tdd", "skill: performance"];
+  assert.deepEqual(staleLabels(names, []), []);
+});
+
+test("a group never ends up empty, even with no addition events", () => {
+  const stale = staleLabels(["size: S", "size: M"], []);
+  assert.equal(stale.length, 1);
+});
+
+test("two additions in the same second: the later event id wins", () => {
+  const names = ["priority: ★★", "priority: ★"];
+  const events = [
+    { label: "priority: ★", at: "2026-11-30T10:00:00Z", id: 101 },
+    { label: "priority: ★★", at: "2026-11-30T10:00:00Z", id: 102 },
+  ];
+  assert.deepEqual(staleLabels(names, events), ["priority: ★"]);
 });

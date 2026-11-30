@@ -273,7 +273,9 @@ request. Use the `gh` CLI.
   remove the label once every blocker has landed), `needs owner` (a
   decision or a visual sign-off) and `flaky test`. `gh label list` describes
   each; `issue-labels.yml` comments on an issue missing a required one (issues
-  opened by the owner or a collaborator; outsiders can't label). Assign
+  opened by the owner or a collaborator; outsiders can't label), and since
+  `model`, `effort`, `priority`, `size` and `status` allow one label each,
+  adding one removes the others in its group. Assign
   it to the owner (`--assignee dpologdvinity`). Never put secrets in an issue.
 - **Pick work you can finish**: skip `tracking`, `blocked`, `needs owner` and
   `status: in progress` issues, and prefer more `priority` stars.
