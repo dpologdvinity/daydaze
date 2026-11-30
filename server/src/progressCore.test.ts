@@ -310,3 +310,15 @@ test("a guest import that adds nothing returns the same state", () => {
   const state = freshState();
   assert.equal(importGuestProgress(state, createDefaultSave("Mango")), state);
 });
+
+test("an imported guest's city-event claim isn't paid again, and a newer one stays", () => {
+  const at = heistMs(7, 20);
+  const save = createDefaultSave("Mango");
+  save.progression.xp.street = CITY_EVENT_XP.heist;
+  save.progression.city = { heist: 7, chase: 3 };
+  const account = { ...freshState(), city: { chase: 5 } };
+  const merged = importGuestProgress(account, save);
+  assert.deepEqual(merged.city, { heist: 7, chase: 5 });
+  // the same live occurrence, joined again on the account, pays nothing
+  assert.equal(applyCityEvent(merged, "heist", 7, at).xp, 0);
+});
