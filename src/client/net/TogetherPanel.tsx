@@ -1,19 +1,14 @@
 // The popup for two-player emotes: an incoming invite, the wait for an answer,
-// and the stop button while paired.
-import { useEffect, type JSX } from "react";
+// and the stop button while paired. App listens for invites, so an invite
+// that lands before this lazy chunk loads still shows.
+import type { JSX } from "react";
 import { together } from "../../game/dance/together.ts";
-import {
-  answerTogether,
-  listenForPairs,
-  pairUp,
-  stopTogether,
-} from "./together.ts";
+import { answerTogether, pairUp, stopTogether } from "./together.ts";
 
 /** An emote with another player: their invite, your waiting, and the stop
  * button while you're in it. */
 export function TogetherPanel(): JSX.Element | null {
   const s = pairUp.use();
-  useEffect(() => listenForPairs(), []);
   if (s.invite)
     return (
       <section className="game-panel" aria-label="Emote invite">

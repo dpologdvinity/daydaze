@@ -29,9 +29,13 @@ import type { Graphics } from "../game/graphics.ts";
 import { getBuzz } from "./effects/drunk.ts";
 import { LazyPanel } from "./ui/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
-import { leaveParty } from "./net/party.ts";
+import { leaveParty, listenForParty } from "./net/party.ts";
 import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
+import { listenForPairs } from "./net/together.ts";
+import { listenForCookOffs } from "./net/cookOff.ts";
+import { listenForRides } from "./net/ride.ts";
+import { listenForRaces } from "./net/raceFriend.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
 import { account } from "./net/account.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
@@ -256,8 +260,12 @@ export function App() {
   // visiting a friend's place: theirs is the home you see, read-only
   const visiting = homeVisit.use();
   useEffect(() => (ONLINE ? listenForHomes() : undefined), []);
-  // card invites from the first frame, not once the lazy DuelPanel loads
+  // card, emote, cook-off, ride and race invites from the first frame, not once lazy panels load
   useEffect(() => (ONLINE ? listenForDuels() : undefined), []);
+  useEffect(() => (ONLINE ? listenForPairs() : undefined), []);
+  useEffect(() => (ONLINE ? listenForCookOffs() : undefined), []);
+  useEffect(() => (ONLINE ? listenForRides() : undefined), []);
+  useEffect(() => (ONLINE ? listenForRaces() : undefined), []);
   // an account's progress is the server's: its replies replace the local XP
   const adoptProgress = useCallback(
     (server: Parameters<typeof adoptServerProgress>[1]) =>
@@ -332,6 +340,16 @@ export function App() {
       else travel(room, ROOMS[room].spawn);
     },
     [travel, here.room],
+  );
+  // party follow: latest travel callback without re-subscribing on room change
+  const goWithPartyRef = useRef(goWithParty);
+  goWithPartyRef.current = goWithParty;
+  useEffect(
+    () =>
+      ONLINE
+        ? listenForParty((room) => goWithPartyRef.current(room))
+        : undefined,
+    [],
   );
 
   // the session's sea state is set in one place on every arrival, however
@@ -767,7 +785,7 @@ export function App() {
               <CookOffInvite />
             </LazyPanel>
             <LazyPanel>
-              <PartyPanel onGo={goWithParty} />
+              <PartyPanel />
             </LazyPanel>
             <LazyPanel>
               <RidePanel />

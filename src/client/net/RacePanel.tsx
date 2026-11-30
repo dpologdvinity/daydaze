@@ -1,22 +1,17 @@
 // Races with a friend on screen: their ask to answer, your wait, and the
 // result once you've both crossed the line. Asks go out from a friend's card
-// (PeerCard) in the Speedway. Listens to the relay while mounted.
+// (PeerCard) in the Speedway. App listens for asks, so one that lands
+// before this lazy chunk loads still shows.
 
-import { useEffect, type JSX } from "react";
+import type { JSX } from "react";
 import { TRACKS } from "../../game/speedway/track.ts";
-import {
-  answerRace,
-  listenForRaces,
-  raceFriend,
-  raceResult,
-} from "./raceFriend.ts";
+import { answerRace, raceFriend, raceResult } from "./raceFriend.ts";
 
 const trackName = (id: string) =>
   TRACKS.find((t) => t.id === id)?.name ?? "the track";
 
 export function RacePanel(): JSX.Element | null {
   const s = raceFriend.use();
-  useEffect(() => listenForRaces(), []);
   if (s.ask)
     return (
       <section className="game-panel" aria-label="Race invite">

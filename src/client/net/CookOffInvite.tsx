@@ -1,18 +1,13 @@
 // The popup for a cook-off challenge from another player; accepting sends you
-// to the match at Kamayan Hall.
-import { useEffect, type JSX } from "react";
-import {
-  answerCook,
-  cookOff,
-  endCookOff,
-  listenForCookOffs,
-} from "./cookOff.ts";
+// to the match at Kamayan Hall. App listens for invites, so an invite that
+// lands before this lazy chunk loads still shows.
+import type { JSX } from "react";
+import { answerCook, cookOff, endCookOff } from "./cookOff.ts";
 
 /** A cook-off invite, wherever you are; the match itself is cooked at
  * Kamayan Hall (rooms/food/CookOffPanel.tsx). */
 export function CookOffInvite(): JSX.Element | null {
   const s = cookOff.use();
-  useEffect(() => listenForCookOffs(), []);
   if (s.invite)
     return (
       <section className="game-panel" aria-label="Cook-off invite">

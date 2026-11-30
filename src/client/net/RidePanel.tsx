@@ -1,14 +1,13 @@
 // Rides on screen: a friend's offer to answer, who you're riding with (and
 // the way out), who rides with you while you drive. Offers go out from a
-// friend's card (PeerCard) while you're behind the wheel. Listens to the
-// relay while mounted.
+// friend's card (PeerCard) while you're behind the wheel. App listens for
+// offers, so one that lands before this lazy chunk loads still shows.
 
-import { useEffect, type JSX } from "react";
-import { answerRide, endRide, listenForRides, ride } from "./ride.ts";
+import type { JSX } from "react";
+import { answerRide, endRide, ride } from "./ride.ts";
 
 export function RidePanel(): JSX.Element | null {
   const s = ride.use();
-  useEffect(() => listenForRides(), []);
   if (s.offer)
     return (
       <section className="game-panel" aria-label="Ride offer">

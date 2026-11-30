@@ -1,20 +1,12 @@
 // The party on screen: a friend's invite to answer, who's in your party (you
 // follow the leader through doors), and a way out. Invites go out from a
-// friend's card (PeerCard). Listens to the relay while mounted.
+// friend's card (PeerCard); App listens to the relay so early invites show.
 
-import { useEffect, type JSX } from "react";
-import type { RoomId } from "../../game/rooms.ts";
-import { answerParty, leaveParty, listenForParty, party } from "./party.ts";
+import type { JSX } from "react";
+import { answerParty, leaveParty, party } from "./party.ts";
 
-export function PartyPanel({
-  onGo,
-}: {
-  /** Takes the player to a room, as a door would (App's travel). */
-  onGo: (room: RoomId) => void;
-}): JSX.Element | null {
+export function PartyPanel(): JSX.Element | null {
   const s = party.use();
-  // the latest onGo without re-subscribing every render
-  useEffect(() => listenForParty((room) => onGo(room)), [onGo]);
   if (s.invite)
     return (
       <section className="game-panel" aria-label="Party invite">
