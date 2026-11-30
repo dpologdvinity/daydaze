@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Pins MakeHuman community clothes into a sources file for fetch_footwear.py.
+
+    python3 art/doll/blender/pin_community.py src/garments-community.json \
+        turtleneck=1104 bolero=1658 ...
+
+Each argument is <folder>=<nid>: the asset's node id in the MakeHuman asset
+index (https://files.makehumancommunity.org/sites/default/files/assets.json).
+The asset's .mhclo, .obj, .mhmat and the diffuse texture its .mhmat names are
+downloaded into .cache/mhassets/clothes/<folder>/ under the names the proxy
+files use for each other, hashed, and written to the sources file as
+{folder: {name: [url, sha256]}}, the format footwear-community.json uses.
+The license and author in the index and in the .mhclo header are printed,
+for docs/assets.md. Some headers say "AGPL3 ... author Unknown": MakeClothes'
+default text, left in by uploaders who chose CC0 or CC-BY on the site; the
+site's license is the one the closet credits (as for the newsboy cap and
+the pantyhose before). Dev-only; nothing at build time runs it.
+"""
+
+import json
+import sys
+from hashlib import sha256
+from pathlib import Path
+from urllib.parse import quote, urlsplit, urlunsplit
+from urllib.request import urlopen
+
+HERE = Path(__file__).resolve().parent
+INDEX = "https://files.makehumancommunity.org/sites/default/files/assets.json"
+DEST = HERE / ".cache" / "mhassets" / "clothes"
+
+
+def https(url):
+    """The index lists http:// URLs with raw spaces; fetch them over https."""
+    parts = urlsplit(url.replace("http://", "https://", 1))
+    return str(urlunsplit((parts.scheme, parts.netloc, quote(parts.path), parts.query, parts.fragment)))
+
+
+def get(url):
+    with urlopen(https(url), timeout=90) as response:
+        return response.read()
+
+
+def header(text, key):
+    """A `# key value` or `key value` line's value in a proxy file, if any."""
+    for line in text.splitlines():
+        words = line.lstrip("# ").split(maxsplit=1)
+        if len(words) == 2 and words[0].lower() == key:
+            return words[1].strip()
+    return None
+
+
+def pin(asset, folder):
+    """Downloads one asset's proxy files; returns {local name: [url, sha]}."""
+    files = asset["files"]
+    clo = get(files["mhclo"]).decode("utf-8", "replace")
+    mat = get(files["mhmat"]).decode("utf-8", "replace")
+    names = {
+        "mhclo": Path(urlsplit(files["mhclo"]).path).name,
+        "obj": header(clo, "obj_file") or Path(urlsplit(files["obj"]).path).name,
+        "mhmat": header(clo, "material") or Path(urlsplit(files["mhmat"]).path).name,
+    }
+    texture = header(mat, "diffusetexture")
+    if texture and "diffuse" in files:
+        names["diffuse"] = Path(texture).name
+    print(f"{folder}: index {asset['license']} by {asset['username']}; "
+          f"file license {header(clo, 'license')!r}, author {header(clo, 'author')!r}")
+    pinned = {}
+    target = DEST / folder
+    target.mkdir(parents=True, exist_ok=True)
+    for kind, name in names.items():
+        data = get(files[kind])
+        (target / name).write_bytes(data)
+        pinned[name] = [https(files[kind]), sha256(data).hexdigest()]
+    return pinned
+
+
+def main():
+    out = Path(sys.argv[1])
+    sources = json.loads(out.read_text()) if out.is_file() else {}
+    index = {str(a["nid"]): a for a in json.loads(get(INDEX)).values()}
+    for arg in sys.argv[2:]:
+        folder, nid = arg.split("=")
+        sources[folder] = pin(index[nid], folder)
+    out.write_text(json.dumps(sources, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -5,13 +5,16 @@
 Arm holes and hems are cut where a field crosses a limit (clip), so they are
 smooth curves and flat lines instead of rows of teeth; the leg skin that
 garments draw in to the leg's axis (LEG_SHARE) must never be drawn past it
-by the garments worn together.
+by the garments worn together. Under a jacket every top is pressed in to
+UNDER and every jacket stands OVER off the skin (layer), and the
+Filipiniana's butterfly sleeves stand up off the shoulders, mirrored.
 """
 
 import importlib
 import os
 import sys
 
+import bpy
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -55,4 +58,50 @@ share = outfits.LEG_SHARE
 for stack in (("Bottom", "Legwear", "Shoes"), ("Bottom", "Legwear", "Top", "Outer"), ("Dress", "Legwear", "Shoes")):
     total = sum(share[k] for k in stack)
     assert total < 1, f"{stack} draws the skin {total} of the way in: past the axis it shows through"
+
+
+def ball(name, radius, keys=True):
+    """A sphere standing in for the body or a garment, centred at 1.2 m."""
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=(0, 0, 1.2))
+    ob = bpy.context.active_object
+    bpy.ops.object.transform_apply(location=True)
+    ob.name = name
+    if keys:
+        ob.shape_key_add(name="Basis")
+        ob.shape_key_add(name="plus", from_mix=False)
+    return ob
+
+
+def off_skin(ob, key=None):
+    """How far each of the cloth's vertices sits off the 0.15 m body ball."""
+    data = ob.data.shape_keys.key_blocks[key].data if key else ob.data.vertices
+    co = np.array([d.co[:] for d in data])
+    return np.linalg.norm(co - (0, 0, 1.2), axis=1) - 0.15
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+body = ball("Body", 0.15, keys=False)
+top = ball("Top_roomy", 0.18)  # 3 cm off the skin: past UNDER
+coat = ball("Outer_tight", 0.16)  # 1 cm off: inside OVER
+outfits.layer(body, [top, coat], hip=0.0)
+pressed = off_skin(top, "under_outer")
+assert pressed.max() < outfits.UNDER + 0.002, f"under_outer leaves the top {pressed.max():.3f} m out"
+assert np.allclose(off_skin(top), 0.03, atol=0.002), "the top's own shape moved"
+stood = off_skin(coat)
+assert stood.min() > outfits.OVER - 0.002, f"the coat sits {stood.min():.3f} m off the skin, inside the pressed top"
+assert pressed.max() < stood.min(), "a pressed top still reaches the coat"
+
+blouse = ball("Top_blouse", 0.16)
+blouse.data.uv_layers.new(name="UVMap")
+blouse.vertex_groups.new(name="spine").add(list(range(len(blouse.data.vertices))), 1.0, "REPLACE")
+blouse.data.materials.append(bpy.data.materials.new("cloth"))
+before = len(blouse.data.vertices)
+crown = max(v.co.z for v in blouse.data.vertices)
+outfits.butterfly_sleeves(blouse, np.array([0.12, 0.0, 1.3]))
+wings = np.array([v.co[:] for v in blouse.data.vertices])[before:]
+assert len(wings), "no butterfly sleeves were added"
+assert wings[:, 2].max() > crown + 0.04, "the butterfly sleeves don't stand above the shoulders"
+half = len(wings) // 2
+assert np.allclose(wings[:half] * (-1, 1, 1), wings[half:], atol=1e-6), "the two sleeves don't mirror"
+assert all(g.name == "spine" for g in blouse.vertex_groups), "the sleeves brought in bone groups of their own"
 print("test_outfits: ok")

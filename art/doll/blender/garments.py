@@ -1,0 +1,84 @@
+"""Downloaded tops and outerwear, fitted to the doll (src/garments.json).
+
+Each entry names a MakeHuman community proxy (pinned with its checksums in
+src/garments-community.json, fetched by fetch_footwear.py) and how to wear
+it:
+
+- "slot": "Top" or "Outer", the object name's prefix (<Slot>_<id>, GARMENTS
+  in src/game/wardrobe.ts).
+- "ratio": decimate a proxy denser than a worn garment needs (1 keeps all).
+- "split": the proxy is a whole suit; keep only its top (doll_outfits.split).
+- "material": the Blender material's name before its "_<id>": the client
+  gives "satin", "sequin", "knit" and "leather" their sheen (FEEL in
+  HumanDoll.tsx); anything else is plain "cloth".
+- "texture": a texture of our own (under src/) instead of the proxy's: the
+  pieces no free download has (a barong, a varsity jacket...) are a free
+  proxy repainted by Meshy's retexture on the proxy's own UVs.
+- "fit": the garment whose body tuck key this one shares: a repainted proxy
+  has the very same cloth, so a second key would only repeat the first
+  (garmentAsset in src/game/wardrobe.ts maps it on the client).
+
+The proxy's own texture becomes a grey detail map the chosen color tints;
+the few community proxies that ship without one are plain cloth.
+doll_outfits.build does the layering (snug weights, outerwear clearance and
+the body's tuck keys) the same way for these as for its own garments.
+"""
+
+import json
+import os
+import re
+from pathlib import Path
+
+import bpy
+
+import proxies
+
+SOURCES = Path(__file__).parent / "src" / "garments.json"
+SNUG = 0.03  # metres: cloth this near the skin takes the skin's bone weights (doll_outfits.SNUG)
+
+
+def spec():
+    """The garments, in catalog order."""
+    return json.loads(SOURCES.read_text())
+
+
+def texture_of(folder):
+    """The diffuse texture a proxy's .mhmat names, if it was downloaded."""
+    (material,) = folder.glob("*.mhmat")
+    for line in material.read_text(errors="replace").splitlines():
+        words = line.split(maxsplit=1)
+        if len(words) == 2 and words[0] == "diffuseTexture":
+            path = folder / Path(words[1].strip()).name
+            return path if path.is_file() else None
+    return None
+
+
+def build(ctx):
+    """Yields (object, entry) for every garment in src/garments.json."""
+    # OUTFIT_PARTS (doll_outfits.build's dev shortcut) skips the rest here
+    # already: fitting fifty proxies only to drop them takes minutes
+    only = os.environ.get("OUTFIT_PARTS")
+    for name, entry in spec().items():
+        if only and not re.search(only, f"{entry['slot']}_{name}"):
+            continue
+        folder = Path(proxies.ASSETS) / "clothes" / entry["source"]
+        (definition,) = folder.glob("*.mhclo")
+        kind = entry.get("material", "cloth")
+        texture = SOURCES.parent / entry["texture"] if "texture" in entry else texture_of(folder)
+        if texture is None:
+            mat = bpy.data.materials.new(f"{kind}_{name}")
+        else:
+            # an absolute path: os.path.join in detail_texture keeps it as is
+            img = proxies.detail_texture(str(texture), 1024, contrast=0.35)
+            mat = proxies.textured(f"{kind}_{name}", img)
+        ob = proxies.build(
+            ctx,
+            f"{entry['slot']}_{name}",
+            str(definition.relative_to(proxies.ASSETS)),
+            mat,
+            snug=SNUG,
+            ratio=entry.get("ratio", 1.0),
+        )
+        if "fit" in entry:
+            ob["fit"] = entry["fit"]
+        yield ob, entry
