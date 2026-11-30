@@ -1401,6 +1401,8 @@ const SHOTS: {
     name: "trivia-night-round",
     query: "room=skate-diner&night=trivia-night&quality=low&time=23:30",
     act: async (page: Page) => {
+      // the doll loads on demand now: let the scene settle before clicking
+      await avatarReady(page);
       await page
         .getByRole("button", { name: "Play Trivia Night with the host" })
         .click();
@@ -1418,6 +1420,8 @@ const SHOTS: {
     name: `trivia-night-${stage}`,
     query: "room=skate-diner&night=trivia-night&quality=low&time=23:30",
     act: async (page: Page) => {
+      // the doll loads on demand now: let the scene settle before clicking
+      await avatarReady(page);
       await page
         .getByRole("button", { name: "Play Trivia Night with the host" })
         .click();
