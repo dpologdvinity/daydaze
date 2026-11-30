@@ -3672,6 +3672,23 @@ const SHOTS: {
   lineupShot("doll-face-men", "men=1", "face"),
   lineupShot("doll-eyes", "", "eyetile"),
   lineupShot("doll-lips", "", "lips"),
+  // #304 re-check: jaw, lips, neck, thumbs, forearms and hips up close on the
+  // six-doll lineup (porcelain to deep skin; waves, ponytail, buns, bob, braids,
+  // afro; flares, mini and fur) and the three men, two dolls per frame
+  ...[-1.9, 0, 1.9].flatMap((x, i) => [
+    lineupShot(
+      `doll-closeup-face-${i + 1}`,
+      `cam=${x},1.52,1.6&target=${x},1.45,0`,
+      "lineup",
+    ),
+    lineupShot(
+      `doll-closeup-body-${i + 1}`,
+      `cam=${x},1.05,2.2&target=${x},1.05,0`,
+      "lineup",
+    ),
+  ]),
+  lineupShot("doll-closeup-face-men", "cam=0,1.5,3.4&target=0,1.45,0", "men"),
+  lineupShot("doll-closeup-body-men", "cam=0,1.0,3.4&target=0,1.0,0", "men"),
   lineupShot("doll-suit-women", "outfits=blouse,shorts,jeans", "body"),
   // mix and match (wardrobe.ts): separates across old outfits, outerwear
   // over a top, legwear under a skirt; body, then in motion
