@@ -75,6 +75,8 @@ export type FurnitureSpot = {
   scale: number;
   /** Height of the ground it stands on, when it is not the street (the park's lawn). */
   y?: number;
+  /** Drawn on the high tier only (the street's extra greenery, vegetation.ts). */
+  detail?: true;
 };
 
 /** Lamps are drawn, with their glow, out to this distance on every tier. */
