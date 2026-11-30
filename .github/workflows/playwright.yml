@@ -70,14 +70,21 @@ jobs:
             else
               gh pr diff "$PR" --name-only > /tmp/changed.txt
               map_run=$(gh run list --workflow Tests --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
-              [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D test-map || echo "No test map from main yet."
-              pick=$(node --experimental-strip-types scripts/select-tests.ts test-map < /tmp/changed.txt)
+              [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
+              pick=$(node --experimental-strip-types scripts/select-tests.ts /tmp/test-map < /tmp/changed.txt)
               case "$pick" in
                 none) run=false; echo "No browser test loads the changed files." ;;
                 all) ;;
                 *) { echo 'PW_GREP<<PW_GREP_END'; echo "$pick"; echo 'PW_GREP_END'; } >> "$GITHUB_ENV" ;;
               esac
             fi
+          fi
+          if [ "$run" = true ]; then
+            if [ ! -d /tmp/test-map ]; then
+              map_run=$(gh run list --workflow Tests --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
+              [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
+            fi
+            echo "TEST_MAP_DIR=/tmp/test-map" >> "$GITHUB_ENV"
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - if: steps.scope.outputs.run == 'true'
