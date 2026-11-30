@@ -3592,6 +3592,8 @@ const SHOTS: {
   lineupShot("together-cheek-kiss", "emote=cheek-kiss", "together"),
   lineupShot("together-hug", "emote=hug", "together"),
   lineupShot("together-forehead-kiss", "emote=forehead-kiss", "together"),
+  // 18+: passing the joint, mid-handoff (4 s into the 8 s loop)
+  lineupShot("together-pass-joint", "emote=pass-joint&at=3.6", "together"),
   // hair style rows (women, then men), from the front and from behind
   lineupShot(
     "hair-women-1",

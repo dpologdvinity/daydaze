@@ -212,7 +212,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
   "laser-tag":
     "Photon Zone. Suit up for a 60-second round: tag rivals when they pop out of cover, and keep cover between you when they fire.",
   "green-haze":
-    "Green Haze, 18+. Light up, try an edible or sip shroom tea at the counter, then sink into a couch.",
+    "Green Haze, 18+. Light up, try an edible or sip shroom tea at the counter, then sink into a couch. Tap a friend to pass the joint.",
   piercing:
     "Ink & Needle. Pick a spot and a piece of fine jewelry at the counter; Vix does the rest.",
   museum:

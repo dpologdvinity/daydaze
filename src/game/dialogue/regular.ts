@@ -159,6 +159,56 @@ export const regularBank: RoleBank = {
       weight: 8,
       when: { venue: "green-haze", tier: "adult" },
     },
+    {
+      text: "Pass it left, that's the rule. Nobody's holding on to it for the whole song.",
+      weight: 8,
+      when: { venue: "green-haze", tier: "adult" },
+    },
+    {
+      text: "Two puffs, then pass. That's couch manners, and I don't make the rules.",
+      weight: 8,
+      when: { venue: "green-haze", tier: "adult" },
+    },
+    {
+      text: "You can sit right there by me. I'll pass it over and we'll just not talk for a minute.",
+      weight: 8,
+      when: { venue: "green-haze", tier: "adult" },
+    },
+    {
+      text: "Sit on a couch with a friend, pass something, say nothing. Best therapy there is.",
+      weight: 8,
+      when: { venue: "green-haze", tier: "adult" },
+    },
+    {
+      text: "Take your time with it, there's no clock in here. That's what the plants are for.",
+      weight: 8,
+      when: { venue: "green-haze", tier: "adult" },
+    },
+    {
+      text: "I've watched this room pass a joint around for three hours and nobody once got loud.",
+      weight: 8,
+      when: { venue: "green-haze", tier: "adult" },
+    },
+    {
+      text: "Pull a friend over, tap their card and pass the joint. It's way better with company.",
+      weight: 8,
+      when: { venue: "green-haze", tier: "adult" },
+    },
+    {
+      text: "The velvet's soft, the lights are low, and somebody's always passing. I live here now.",
+      weight: 8,
+      when: { venue: "green-haze", tier: "adult" },
+    },
+    {
+      text: "Go on, you first. I'll catch the next one when it comes around.",
+      weight: 8,
+      when: { venue: "green-haze", tier: "adult" },
+    },
+    {
+      text: "If you're feeling it already, just pass it along. Nobody keeps score in here.",
+      weight: 8,
+      when: { venue: "green-haze", tier: "adult" },
+    },
     // The Violet Hour: the sapphic bar on Nightlife Row
     {
       text: "Hey! Pull up a stool, the regulars' corner has room for one more witty person.",
