@@ -324,6 +324,23 @@ export const GAITS = [
     clip: "jog",
   },
   {
+    // both hands full: worn while carrying apartment furniture (#576), not
+    // a walk style to pick
+    id: "carrying",
+    label: "Carrying",
+    stride: 0.3,
+    knee: 0.5,
+    armSwing: 0.05,
+    elbow: 0.9,
+    hipSway: 0.02,
+    cross: 0.1,
+    twist: 0.03,
+    bounce: 0.007,
+    cadence: 0.9,
+    chin: 0,
+    clip: "carry-walk",
+  },
+  {
     id: "wheelchair",
     label: "Wheelchair",
     stride: 0,
