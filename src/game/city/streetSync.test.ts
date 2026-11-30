@@ -16,6 +16,7 @@ import {
   knock,
   newStreet,
   streetPose,
+  watch,
   type StreetPose,
 } from "./streetKnocks.ts";
 
@@ -26,6 +27,11 @@ const out = (): StreetPose => ({
   yaw: 0,
   held: false,
   reaction: null,
+});
+
+test("the speed of a hit survives the wire exactly, so peers pick the same reaction", () => {
+  const edge = { ...walker, speed: 2.999 };
+  assert.equal(parseStreet(encodeStreet(edge))?.speed, 2.999);
 });
 
 test("a street note survives encode and parse", () => {
@@ -113,6 +119,15 @@ test("replay refuses car notes, stale notes and a walker already hit later", () 
   knock(later, walker.t + 1, 9, 1, 0);
   assert.equal(replayWalker(later, walker, walker.t + 1.2), false);
   assert.equal(later.ev?.at, walker.t + 1);
+});
+
+test("a local stare after the hit does not stop the fall from playing", () => {
+  const p = PEDESTRIANS[walker.i];
+  const s = newStreet();
+  watch(s, p, walker.t + 0.5, [0, 0]);
+  assert.ok(replayWalker(s, walker, walker.t + 0.8));
+  assert.equal(s.ev?.kind, "knock");
+  assert.ok(streetPose(p, s, walker.t + 1, out()).held);
 });
 
 test("a note too slow to hurt does nothing", () => {

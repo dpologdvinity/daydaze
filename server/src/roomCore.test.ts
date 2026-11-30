@@ -634,6 +634,13 @@ test("a street note that is not one is never relayed, and the limit holds", () =
   assert.equal(ofType(b.received, "street").length, sent + 1);
 });
 
+test("street notes that are not notes count as invalid frames, until the socket is closed", () => {
+  const { room, join } = setup();
+  const a = join("a");
+  for (let i = 0; i < 10; i++) room.handle("a", street("{}"));
+  assert.deepEqual(a.closed, ["invalid-messages"]);
+});
+
 test("a well-buzzed player's chat goes out slurred; a sober one's untouched", () => {
   const { room, join } = setup();
   const a = join("a");

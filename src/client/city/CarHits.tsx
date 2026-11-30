@@ -192,11 +192,19 @@ export function CarHits({ player }: { player: Player }) {
   /** A traffic car hit the player on foot. */
   const struck = (hit: TrafficHit, now: number) => {
     if (driving.session || driving.passenger !== null || player.seat) return;
-    const outcome = hitOutcome(hit.speed);
-    if (!outcome || !react(hitReaction(outcome))) return;
     // traffic's yaw: 0 faces +x, positive turns toward -z
     const fx = Math.cos(hit.yaw);
     const fz = -Math.sin(hit.yaw);
+    // the other players see that car stop too, even if her own reaction does not start
+    tell({
+      k: "car",
+      i: hit.car.id,
+      t: wallSeconds(),
+      speed: hit.speed,
+      dir: Math.atan2(fx, fz),
+    });
+    const outcome = hitOutcome(hit.speed);
+    if (!outcome || !react(hitReaction(outcome))) return;
     const far = knockback(hit.speed);
     const x0 = player.pos.x;
     const z0 = player.pos.z;
@@ -205,14 +213,6 @@ export function CarHits({ player }: { player: Player }) {
     slide.current = { on: true, t: 0, x0, z0, x1, z1 };
     playThump(outcome === "bump" ? 0.5 : 1);
     setData(canvas.dataset, "carHit", outcome);
-    // the other players see that car stop too
-    tell({
-      k: "car",
-      i: hit.car.id,
-      t: wallSeconds(),
-      speed: hit.speed,
-      dir: Math.atan2(fx, fz),
-    });
     say("motorist", "action-hit-walker", hit.x, hit.z, 0.8);
     bystanders(x0, z0, now, -1);
   };

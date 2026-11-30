@@ -39,7 +39,8 @@ export const encodeStreet = (note: StreetNote): string =>
     i: note.i,
     // thousandths of a second and of a radian: plenty, and short
     t: Math.round(note.t * 1000) / 1000,
-    speed: Math.round(note.speed * 100) / 100,
+    // exact: a rounded speed could cross a hit threshold (carHits.ts)
+    speed: note.speed,
     dir: Math.round(note.dir * 1000) / 1000,
   });
 

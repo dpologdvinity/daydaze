@@ -92,7 +92,7 @@ reaches peers through the `react` field of her action.
   walker at `t`, so the fall, throw and get-up match the sender's to the frame
   whatever the delay; `haltCar` (`traffic.ts`) stops the car for what is left
   of its four-second halt. A note is played only from 2 s ahead to 6 s behind
-  its time; a walker with a later event keeps it; a car halts only within 12 m
+  its time; a walker already knocked down since keeps that fall (a later stare or dodge gives way); a car halts only within 12 m
   of the sender, since the cars are the same fleet but not to the meter.
 - Sound, the police heat, the speech bubbles and the bystanders' stare stay
   with the sender: only the world's state is shared.

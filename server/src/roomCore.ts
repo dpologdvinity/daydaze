@@ -243,8 +243,7 @@ export class RoomCore {
     if (!occupant) return;
     const message = decodeClientMessage(raw);
     if (!message || (message.type === "join" && !validateLook(message.look))) {
-      if (++occupant.invalid >= MAX_INVALID_MESSAGES)
-        this.disconnect(occupant, "invalid-messages");
+      this.refuse(occupant);
       return;
     }
     const now = this.now();
@@ -335,7 +334,11 @@ export class RoomCore {
         // a hit on the street, for everyone who sees this player: only a real
         // note, passed on as the server reads it (nothing extra rides along)
         const note = parseStreet(message.data);
-        if (!note || !this.streets.take(id, now)) return;
+        if (!note) {
+          this.refuse(occupant);
+          return;
+        }
+        if (!this.streets.take(id, now)) return;
         this.broadcast(occupant, {
           type: "street",
           roomId: this.roomId,
@@ -360,6 +363,12 @@ export class RoomCore {
       case "leave":
         this.disconnect(occupant, "left");
     }
+  }
+
+  /** Counts a malformed message; too many close the socket. */
+  private refuse(occupant: Occupant): void {
+    if (++occupant.invalid >= MAX_INVALID_MESSAGES)
+      this.disconnect(occupant, "invalid-messages");
   }
 
   /** Sends everyone but the owner out of the apartment. */
