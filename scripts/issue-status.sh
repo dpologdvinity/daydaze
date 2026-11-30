@@ -15,8 +15,10 @@ current=$(gh api "repos/$REPO/issues/$ISSUE" --jq '.labels[].name')
 if [ "$state" = closed ]; then
   want="status: closed"
 else
-  linked=$(gh pr list -R "$REPO" --state open --limit 200 --json body,isCrossRepository \
-    -q "[.[] | select(.isCrossRepository | not) | select(.body | test(\"(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?\\\\s+#$ISSUE\\\\b\"))] | length")
+  # every open PR, page by page: --limit alone could miss the one that links it
+  linked=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
+    --jq ".[] | select((.head.repo.full_name // \"\") == \"$REPO\") | select((.body // \"\") | test(\"(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?\\\\s+#$ISSUE\\\\b\")) | .number" |
+    wc -l)
   if [ "$linked" -gt 0 ]; then
     want="status: in progress"
   elif [ "$KEEP_MANUAL" = true ] && grep -qxF "status: in progress" <<<"$current"; then

@@ -35,10 +35,11 @@ jobs:
         env:
           BODY: ${{ github.event.pull_request.body }}
           OLD_BODY: ${{ github.event.changes.body.from }}
+        # the same rule as scripts/issue-status.sh: \s also spans a line
+        # break, and no match is an empty list, not a failure
         run: |
-          printf '%s\n%s\n' "$BODY" "$OLD_BODY" |
-            grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?[[:space:]]+#[0-9]+' |
-            grep -oE '[0-9]+$' | sort -un | jq -Rsc 'split("\n") | map(select(length > 0) | tonumber)' |
+          jq -nc --arg new "$BODY" --arg old "$OLD_BODY" \
+            '[$new, $old | scan("(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?):?\\s+#([0-9]+)\\b") | .[0] | tonumber] | unique' |
             sed 's/^/issues=/' >> "$GITHUB_OUTPUT"
   from-pull-request:
     needs: linked

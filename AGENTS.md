@@ -277,7 +277,7 @@ request. Use the `gh` CLI.
   `status: in progress` issues, and prefer more `priority` stars.
 - **Work from an issue when one exists**: comment when you start and mark it
   `gh issue edit <n> --add-label "status: in progress" --remove-label "status: to do"`
-  (if you stop without a PR, swap it back). `issue-status.yml` keeps every
+  (if you stop and no other open PR links it, swap it back). `issue-status.yml` keeps every
   issue's status current: `status: in progress` while an open PR links it,
   `status: to do` once none does, and `status: closed` when it closes.
   Reference it in the PR description with `Closes #n` (or `Refs #n` if it
