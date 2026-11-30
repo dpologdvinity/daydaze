@@ -96,8 +96,10 @@ import {
 import {
   outfitPrice,
   outfitShopItem,
+  ownsJewel,
   ownsOutfit,
   shopName,
+  startFinish,
   wearable,
 } from "../../game/shop.ts";
 import { openShop } from "./shopRequest.ts";
@@ -561,7 +563,12 @@ export function Mirror({
             label={`${jewelGroupInfo?.label ?? "Jewelry"} piece`}
             options={find(
               "jewelry",
-              [{ id: "none", label: "None" }, ...piecesFor(jewelGroup)],
+              [
+                { id: "none", label: "None" },
+                ...piecesFor(jewelGroup).filter((p) =>
+                  ownsJewel("piece", p.id, wardrobe),
+                ),
+              ],
               worn?.piece ?? "none",
             )}
             value={worn?.piece ?? "none"}
@@ -569,17 +576,7 @@ export function Mirror({
               const next = JEWELRY.find((p) => p.id === piece);
               wear(
                 next
-                  ? {
-                      piece,
-                      metal: worn?.metal ?? "gold",
-                      // a stone piece starts with a diamond, a plain one with none
-                      stone:
-                        worn && worn.stone !== "none"
-                          ? worn.stone
-                          : next.stone
-                            ? "diamond"
-                            : "none",
-                    }
+                  ? { piece, ...startFinish(wardrobe, worn, next.stone) }
                   : null,
               );
             }}
@@ -589,7 +586,9 @@ export function Mirror({
               <p className="tiles-label">Metal</p>
               <Swatches
                 label="Metal"
-                options={METALS.map((m) => ({
+                options={METALS.filter((m) =>
+                  ownsJewel("metal", m.id, wardrobe),
+                ).map((m) => ({
                   ...m,
                   swatch: METAL_COLORS[m.id],
                 }))}
@@ -601,7 +600,9 @@ export function Mirror({
                   <p className="tiles-label">Stone</p>
                   <Swatches
                     label="Stone"
-                    options={STONES.map((st) => ({
+                    options={STONES.filter((st) =>
+                      ownsJewel("stone", st.id, wardrobe),
+                    ).map((st) => ({
                       ...st,
                       swatch:
                         st.id === "none"

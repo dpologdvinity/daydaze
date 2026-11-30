@@ -3594,6 +3594,23 @@ test("Ink & Needle: buy a rose gold stud for the belly button", async ({
   expect(errors).toEqual([]);
 });
 
+test("Ink & Needle: buy a statement hoop from the jewelry case", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto(`${STILL}&room=piercing`);
+  await expect(roomTitle(page)).toHaveText("Ink & Needle");
+  await page.getByRole("radio", { name: "Jewelry case", exact: true }).click();
+  const counter = page.getByRole("region", { name: "Jewelry case" });
+  await counter.getByRole("button", { name: /Statement hoop/ }).click();
+  await expect(counter.getByRole("status")).toHaveText("Statement hoop on.");
+  await expect(page.getByLabel(/coins$/).first()).toHaveText("60 coins");
+  await expect(
+    counter.getByRole("button", { name: /Statement hoop/ }),
+  ).toContainText("Wearing");
+  expect(errors).toEqual([]);
+});
+
 test("Seaside Swim: rent gear, dive to the reef, spot a fish and surface with a prize", async ({
   page,
 }) => {
