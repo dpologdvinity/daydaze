@@ -1,0 +1,37 @@
+// The doll's skin and lash shader patches find their anchors in three's own
+// shaders, so a three upgrade that moves them fails here, not silently in game.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as THREE from "three";
+import { addLashCoverage, addSkinScatter } from "./skinShading.ts";
+
+const standard = THREE.ShaderLib.standard.fragmentShader;
+
+test("skin scatter wraps three's physical direct light", () => {
+  const out = addSkinScatter(standard);
+  assert.notEqual(out, standard);
+  assert.match(out, /#define RE_Direct RE_Direct_Skin/);
+  // the wrapper calls three's function with three's own signature
+  assert.ok(
+    THREE.ShaderChunk.lights_physical_pars_fragment.includes(
+      "void RE_Direct_Physical( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight )",
+    ),
+  );
+  assert.ok(
+    THREE.ShaderChunk.lights_physical_pars_fragment.includes(
+      "#define RE_Direct\t\t\t\tRE_Direct_Physical",
+    ),
+  );
+});
+
+test("lash coverage scales alpha before the alpha test", () => {
+  const out = addLashCoverage(standard);
+  const scale = out.indexOf("lashMip");
+  assert.ok(scale > 0);
+  assert.ok(scale < out.indexOf("#include <alphatest_fragment>"));
+});
+
+test("a shader without the anchor is refused, not passed through", () => {
+  assert.throws(() => addSkinScatter("void main() {}"));
+  assert.throws(() => addLashCoverage("void main() {}"));
+});
