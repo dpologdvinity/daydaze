@@ -70,6 +70,9 @@ PROXY |= {style: f"hair/{name}/{name}.mhclo" for style, name in COMMUNITY.items(
 RATIO = {"cornrows": 0.25, "top-knot": 0.4, "layered-long": 0.6, "slick-back": 0.65}
 # texture contrast caps (proxy_hair) below the community default
 CONTRAST = {"pigtails": 0.12, "fishtail": 0.12}
+# textures with a highlight band painted across them (flatten_rows): where the
+# crown's cards map onto it, it shows as a pale patch in light colours (#371)
+FLAT_ROWS = {"mid-straight"}
 
 
 def diffuse(path):
@@ -483,7 +486,7 @@ def proxy_hair(ctx, style):
     # contrast so a tint doesn't break into dark and bright patches (the
     # braids' crowns are painted in broad highlight bands: flatter still)
     contrast = CONTRAST.get(style, 0.35 if style in COMMUNITY or style not in PROXY else None)
-    img = proxies.detail_texture(diffuse(path), 1024, contrast=contrast)
+    img = proxies.detail_texture(diffuse(path), 1024, contrast=contrast, flat_rows=style in FLAT_ROWS)
     mat = proxies.textured(f"hair_{style}", img, alpha=True)
     return proxies.build(ctx, f"Hair_{style}", path, mat, ratio=RATIO.get(style, 1.0))
 

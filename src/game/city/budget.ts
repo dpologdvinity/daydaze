@@ -10,7 +10,9 @@ import { FOOD_CARTS, FOOD_DRAW_RANGE, VENDOR_RANGE } from "./vendors.ts";
 import { cellsWithin } from "./cells.ts";
 import {
   FURNITURE_KINDS,
+  FURNITURE_RANGE,
   MODEL_DIR,
+  OVERVIEW_RANGE_SCALE,
   furnitureVisible,
   type FurnitureKind,
 } from "./furniture.ts";
@@ -138,6 +140,13 @@ export const MODEL_COST: Readonly<
   "street/busstop": { tris: 300, parts: 2 },
   "street/sign-stop": { tris: 300, parts: 3 },
   "street/sign-noparking": { tris: 244, parts: 4 },
+  "street/utilitypole": { tris: 100, parts: 1 },
+  "street/trashbags": { tris: 300, parts: 1 },
+  "street/bicycle": { tris: 1000, parts: 1 },
+  "street/acunit": { tris: 249, parts: 4 },
+  "street/acunit-2": { tris: 136, parts: 1 },
+  "street/fireescape": { tris: 1500, parts: 1 },
+  "street/fireescape-r": { tris: 1500, parts: 1 },
   "park/fountain": { tris: 899, parts: 1 },
   "park/gazebo": { tris: 358, parts: 1 },
   "park/rowboat": { tris: 350, parts: 1 },
@@ -586,6 +595,9 @@ export function planView(
     // there, is what sets how far on the low tier)
     bays ? INFILL_RANGE[tier] : OVERVIEW_INFILL_RANGE[tier],
     bays ? GROUND_RANGE[tier] : OVERVIEW_GROUND_RANGE[tier],
+    // the same range CityFurniture draws the poles to (furnitureVisible)
+    FURNITURE_RANGE.utilitypole[tier === "low" ? 0 : 1] *
+      (bays ? 1 : OVERVIEW_RANGE_SCALE),
   );
 }
 
