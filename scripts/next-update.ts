@@ -34,6 +34,13 @@ const FAILED = new Set([
   "ERROR",
 ]);
 
+// A capture still counts as work in progress. The two jobs waiting on a
+// reviewer can stay pending for days, so that wait cannot hold other PRs.
+function isScreenshotReview(check: object): boolean {
+  const name: unknown = Reflect.get(check, "name");
+  return name === "review screenshots" || name === "screenshot-review";
+}
+
 /** A check run's conclusion, or a status context's state. */
 function outcome(check: object): { done: boolean; failed: boolean } {
   const status: unknown = Reflect.get(check, "status");
@@ -112,7 +119,9 @@ export function nextUpdate(
     (p) =>
       p.mergeStateStatus === "CLEAN" ||
       (p.mergeStateStatus !== "UNKNOWN" &&
-        p.statusCheckRollup.some((c) => !outcome(c).done)),
+        p.statusCheckRollup.some(
+          (c) => !isScreenshotReview(c) && !outcome(c).done,
+        )),
   );
   if (inFlight) return null;
   return resolved.find((p) => p.mergeStateStatus === "BEHIND")?.number ?? null;

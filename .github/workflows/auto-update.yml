@@ -3,7 +3,8 @@ name: auto-update
 # and green, and nothing updates a PR by itself on a personal repo, so this
 # brings the oldest auto-merge PR that fell behind up to date (scripts/
 # next-update.ts picks it), one at a time so CI isn't flooded; GitHub's
-# auto-merge then merges it once its checks pass.
+# auto-merge then merges it once its checks pass. A branch update needs a
+# new screenshot-review result. A pending approval does not hold other PRs.
 # The update must be pushed with the owner's token (LANDER_TOKEN, a
 # fine-grained PAT with Contents and Pull requests read/write on this repo):
 # GitHub runs no workflows for pushes made with the job's own GITHUB_TOKEN,
