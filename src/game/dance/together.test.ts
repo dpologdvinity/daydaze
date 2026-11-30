@@ -2,6 +2,7 @@
 // roles play their own moves, and the follower faces the leader.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setActiveTier } from "../age.ts";
 import { decodeAction, encodeAction } from "../peerAction.ts";
 import { danceMove, eyesShut, PICKER_DANCE_MOVES } from "./moves.ts";
 import {
@@ -99,6 +100,8 @@ test("pair messages over the game relay are validated", () => {
 });
 
 test("an emote together rides the action code, buzz and all", () => {
+  // the adult tier, so the 18+ joint pass decodes too
+  setActiveTier("adult");
   for (const e of TOGETHER)
     for (const role of ["lead", "follow"] as const) {
       const code = encodeAction("dance", "groove", undefined, undefined, 3, {
@@ -114,6 +117,7 @@ test("an emote together rides the action code, buzz and all", () => {
       assert.equal(got.buzz, 3);
     }
   assert.equal(decodeAction("pair:tango:l").pair, undefined);
+  setActiveTier("teen");
 });
 
 test("the kisses face each other unmirrored, so heads tilt opposite ways", () => {
@@ -181,9 +185,19 @@ test("the joint goes from the lead's right hand to the follow's left, side by si
   assert.ok(a[1] <= b[0]);
   assert.equal(eyesShut(pass, (a[0] + a[1]) / 2), true);
   assert.equal(eyesShut(take, (b[0] + b[1]) / 2), true);
-  assert.equal(decodeAction("pair:pass-joint:f").dance, "take-joint");
-  assert.deepEqual(decodeAction("pair:pass-joint:l").pair, {
-    emote: "pass-joint",
-    role: "lead",
-  });
+  setActiveTier("adult");
+  try {
+    assert.equal(decodeAction("pair:pass-joint:f").dance, "take-joint");
+    assert.deepEqual(decodeAction("pair:pass-joint:l").pair, {
+      emote: "pass-joint",
+      role: "lead",
+    });
+  } finally {
+    setActiveTier("teen");
+  }
+});
+
+test("a peer's pass-the-joint action plays nothing at 13+", () => {
+  assert.deepEqual(decodeAction("pair:pass-joint:f"), { mood: "idle" });
+  assert.equal(decodeAction("pair:hug:f").dance, "hug");
 });

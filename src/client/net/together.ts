@@ -59,11 +59,13 @@ export function listenForPairs(): () => void {
       if (!m) return;
       const s = pairUp.get();
       if (m.k === "pair-invite") {
-        // a muted player's invites never show; someone already with you says
-        // busy; an 18+ emote is never accepted at 13+
+        // a muted player's invites never show; someone already with you, or
+        // waiting on your own ask, says busy (crossed invites would pair them
+        // twice); an 18+ emote is never accepted at 13+
         if (
           peerCard.get().mutes.includes(from) ||
           s.pair ||
+          s.asked ||
           !togetherAllowed(m.e, activeTier())
         ) {
           send(from, { k: "pair-stop" });
