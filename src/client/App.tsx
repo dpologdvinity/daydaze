@@ -738,7 +738,7 @@ export function App() {
           }
         />
         {!save.onboarded && (
-          <Suspense fallback={null}>
+          <LazyPanel>
             <Onboarding
               name={save.name}
               look={save.look}
@@ -748,7 +748,7 @@ export function App() {
               onCustomize={() => setPanelOpen(true)}
               onDone={() => setSave((s) => ({ ...s, onboarded: true }))}
             />
-          </Suspense>
+          </LazyPanel>
         )}
         <RoomAudio room={here.room} muted={save.settings.muted} />
         <World

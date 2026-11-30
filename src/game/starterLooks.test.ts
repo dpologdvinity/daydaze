@@ -18,6 +18,7 @@ import {
   STARTER_LOOKS,
   starterGroup,
   wearStarter,
+  wearsStarter,
 } from "./starterLooks.ts";
 import { wearOf } from "./wardrobe.ts";
 
@@ -108,16 +109,37 @@ test("picking a starter replaces the style but keeps pronouns, walk and limbs", 
     beard: "full" as const,
     face: "stale",
     pronouns: "they/them",
-    gait: "stride",
+    gait: "swagger",
     limbs: "10",
   };
-  const starter = STARTER_LOOKS[0]?.look;
+  const starter = STARTER_LOOKS.find((s) => s.look.gait === "stride")?.look;
   assert.ok(starter);
   const next = wearStarter(current, starter);
-  assert.equal(next.beard, undefined);
+  assert.equal(next.beard, starter.beard);
   assert.equal(next.face, starter.face);
   assert.equal(next.pronouns, "they/them");
-  assert.equal(next.gait, "stride");
+  assert.equal(next.gait, "swagger");
   assert.equal(next.limbs, "10");
   assert.ok(validateLook(next));
+  // a starter's own walk fills in when the player has none
+  assert.equal(wearStarter(DEFAULT_LOOK, starter).gait, "stride");
+  // and a starter without a beard clears the closet's
+  const plain = STARTER_LOOKS[0]?.look;
+  assert.ok(plain);
+  assert.equal(wearStarter(current, plain).beard, undefined);
+});
+
+test("a look matches its starter until the closet changes its style", () => {
+  const starter = STARTER_LOOKS[4]?.look;
+  assert.ok(starter);
+  const worn = wearStarter({ ...DEFAULT_LOOK, gait: "swagger" }, starter);
+  assert.ok(wearsStarter(worn, starter));
+  assert.equal(wearsStarter({ ...worn, hairColor: "#7b4dff" }, starter), false);
+  assert.equal(wearsStarter(DEFAULT_LOOK, starter), false);
+  for (const other of STARTER_LOOKS)
+    assert.equal(
+      wearsStarter(starter, other.look),
+      other.look === starter,
+      other.label,
+    );
 });
