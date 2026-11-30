@@ -133,20 +133,11 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   PR, checks, review, merge and cleanup; report a real blocker if one stops you.
   - If a check fails, fix it.
   - If CodeRabbit comments, consider each suggestion: fix it, or reply why not.
-  - If the PR produced screenshots (the `pr-screenshots.yml` comment, or runs
-    you dispatched), look at every one and judge whether it looks good enough.
-    Fix what doesn't before you mark the PR ready (auto-merge then merges it)
-    or merge it yourself. Inspect screenshots for the current head, including
-    any new run after a branch update. Keep the PR draft while a screenshot
-    run is pending or not yet reviewed: the ready-for-review workflow enables
-    auto-merge and screenshots are not necessarily a required check. Before
-    updating a ready PR when that update can produce screenshots, or manually
-    dispatching screenshots for it, convert it to draft and verify auto-merge
-    is disabled first. Inspect the resulting shots before marking it ready again.
-    Automated updates can race auto-merge before an agent can return a PR to
-    draft; these instructions do not enforce the gate (see issue #528). If a
-    new screenshot run starts on a ready PR, immediately return it to draft
-    and verify auto-merge is disabled.
+  - Inspect every screenshot for the current head. For automatic PR shots,
+    approve the `screenshot-review` environment on that run only after reviewing
+    the artifact. GitHub requires that check again after each branch update.
+    If a visual decision needs extra shots, keep the PR draft while you
+    capture and review them. See [screenshot review](docs/agents/README.md#screenshot-review).
   - Bypass-merge (`gh pr merge <n> --admin --merge`) only when all of these
     hold; otherwise leave it to auto-merge:
     - every check is green;
@@ -206,18 +197,19 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
   draft (when it opens or is marked ready), once CodeRabbit has finished its
-  first review (or after 30 minutes, with a warning, if it hasn't). Do not mark a PR ready while any
-  screenshots for its current head are pending or not yet reviewed. To do it by hand,
+  first review (or after 30 minutes, with a warning, if it hasn't). GitHub
+  holds the merge for the current head's required `screenshot-review` check.
+  To turn on auto-merge by hand,
   first wait for CodeRabbit's check on the head to complete, then
   `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`, or
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,
   opens the PR, waits the same way for CodeRabbit, turns auto-merge on, waits for the merge and removes the
-  worktree and branch. Do not use `land.sh` for a PR that produces screenshots:
-  it does not wait for screenshot review (issue #528). The `auto-update` workflow brings the oldest
-  auto-merge PR up to date whenever `main` moves, one at a time; a PR with a
-  failing check or a conflict is skipped until it's fixed. A commit that only
-  merges `main` into a PR whose browser suites already passed re-runs just the
-  fast checks (`scripts/main-merged-only.sh`), so catching up costs minutes.
+  worktree and branch. Review automatic PR screenshots while it waits.
+  The `auto-update` workflow brings the oldest eligible auto-merge PR up to
+  date whenever `main` moves, one at a time. It skips failing checks and
+  conflicts. A branch waiting for screenshot approval does not hold other PRs.
+  A main-only update can reuse passing browser results
+  (`scripts/main-merged-only.sh`), while screenshot review starts fresh.
   Pull your branch (`git pull --no-rebase`) before pushing: the workflow adds
   merge commits.
 - Playwright: no `waitForTimeout`; wait on `data-*` attributes on the canvas
