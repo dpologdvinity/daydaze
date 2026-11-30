@@ -77,9 +77,11 @@ import { Traffic } from "./Traffic.tsx";
 import { PlayerCar } from "./PlayerCar.tsx";
 import { AvenueWear } from "./AvenueWear.tsx";
 import { GasStations } from "./GasStations.tsx";
+import { AssetBoundary } from "../rooms/shared/AssetBoundary.tsx";
 import type { ParkedCar } from "../../game/city/drive.ts";
 
 const CityHdri = lazy(() => import("./CityHdri.tsx"));
+const CityMaterialDetail = lazy(() => import("./CityMaterialDetail.tsx"));
 
 /** `?bays=0` selects the skyline level of architectural detail. */
 const NO_BAYS = new URLSearchParams(location.search).get("bays") === "0";
@@ -125,7 +127,8 @@ export function CityScene({
     };
   }, [canvas, dressingNames]);
   const tier = useDetail();
-  const { distance, shadows } = useGraphics();
+  const { tier: quality, distance, reflections, shadows } = useGraphics();
+  const realistic = quality === "ultra";
   const far = DRAW_FAR[distance];
   const reduced = useReducedMotion();
   // the key light is the World's; these are the city's real lights
@@ -164,6 +167,7 @@ export function CityScene({
   // day and night (daylight.ts): sky, fog, sun and hemisphere follow the
   // hour; neon, signs, lit windows and the walls' night glow dim by day
   const day = useDaylight();
+  const afterDark = day.neon > 0.5;
   const { rain, quiet } = useCityWeather();
   useEffect(() => setWetWeather(rain, day.neon), [rain, day.neon]);
   const background = useMemo(() => new THREE.Color(), []);
@@ -307,10 +311,20 @@ export function CityScene({
         color="#fff2dc"
         intensity={0}
       />
-      {/* high tier at night: a real night street lights skin, cars and glass */}
-      {tier !== "low" && day.neon > 0.5 && (
+      {/* A failed panorama leaves the city with its regular lights and glass. */}
+      {((tier !== "low" && afterDark) || (realistic && reflections)) && (
+        <AssetBoundary key={afterDark ? "night" : "day"}>
+          <Suspense fallback={null}>
+            <CityHdri
+              night={afterDark}
+              glass={realistic && reflections ? meshes : undefined}
+            />
+          </Suspense>
+        </AssetBoundary>
+      )}
+      {realistic && (
         <Suspense fallback={null}>
-          <CityHdri />
+          <CityMaterialDetail meshes={meshes} ground={groundMaterial} />
         </Suspense>
       )}
       <CitySky night={day.neon} />
