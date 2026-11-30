@@ -1031,15 +1031,16 @@ function paintLashes() {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  // real lashes: dense at the root, tapering to fine tips, short at the
-  // inner corner and longest past the middle (x grows to the outer corner),
-  // gathered into little clumps rather than combed evenly
+  // real lashes: dense at the root, tapering to fine tips, gathered into
+  // little clumps rather than combed evenly. The card itself (build_doll.py's
+  // add_lashes) is short at the inner corner and long at the outer, so the
+  // strands only vary a little around most of the card's length; two cards,
+  // offset half a strand, fill each other's gaps (x grows to the outer corner)
   const count = 120;
   for (let i = 0; i < count; i++) {
     const u = (i + rand() * 0.8) / count;
     const x = u * W;
-    const len =
-      H * (0.25 + 0.45 * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.85));
+    const len = H * (0.62 + 0.33 * rand());
     const clump = Math.floor(i / 4) * 4 + 1.5;
     const tipX = x + (clump * (W / count) - x) * 0.6 + (u - 0.25) * 26;
     const tipY = H - len * (0.85 + rand() * 0.15);

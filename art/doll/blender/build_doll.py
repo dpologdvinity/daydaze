@@ -646,18 +646,37 @@ def lid_line(group, upper, bins=12):
     return np.array(line)
 
 
-LASH_LEN = 0.007
+LASH_LEN = 0.0085
 LIDS = {}
 LASH_BASE = 10**9
+# each lash card is a strip of ROWS quads from root to tip, bending from
+# LASH_CURL[0] above the horizon at the root to LASH_CURL[1] at the tip
+LASH_ROWS = 3
+LASH_CURL = (math.radians(12), math.radians(72))
+# a second, shorter card just behind the first, its strands offset half a
+# strand so they fill the gaps: a full lash line from the front
+LASH_LAYERS = ((0.0, 1.0, 0.0), (0.00035, 0.8, 0.5 / 120))
+
+
+def smooth_lid(line, n=20):
+    """A lid polyline refit as a smooth arch: per-bin means zigzag, and the
+    zigzag folded the lash card. Quartic in the outward x, n points."""
+    xs = line[:, 0]
+    x = np.linspace(xs[0], xs[-1], n)
+    fit = [np.polyval(np.polyfit(xs, line[:, i], 4), x) for i in (1, 2)]
+    return np.stack([x, fit[0], fit[1]], axis=1)
 
 
 def add_lashes(ob, src):
-    """Upper-lid lash cards along each eye opening, outer lashes longer."""
+    """Upper-lid lash cards along each eye opening: two staggered layers of
+    strips that leave the lid nearly level and curl up, the outer lashes
+    longer and flicked out, so the strands read from the front and the side."""
     global LASH_BASE
     me = ob.data
     co = np.array([v.co[:] for v in me.vertices])
     new_v, new_f, new_src, uvs = [], [], [], []
     n0 = LASH_BASE = len(co)
+    up = np.array([0.0, 0.0, 1.0])
     for eye in ("lEye", "rEye"):
         c = JB[eye]
         side = "l" if eye == "lEye" else "r"
@@ -665,26 +684,38 @@ def add_lashes(ob, src):
         lower = lid_line(f"helper-{side}-eyelashes-1", False)
         outward = 1 if c[0] > 0 else -1
         LIDS[eye] = (upper, lower)
-        seg = np.linalg.norm(np.diff(upper, axis=0), axis=1)
+        lid = smooth_lid(upper)
+        seg = np.linalg.norm(np.diff(lid, axis=0), axis=1)
         along = np.concatenate([[0], np.cumsum(seg)]) / seg.sum()
-        base = len(new_v) + n0
-        for k, p in enumerate(upper):
-            t = along[k]
-            radial = p - c
-            radial[1] = min(radial[1], 0)
-            radial /= np.linalg.norm(radial)
-            # sweep up, out and forward; flick at the outer corner
-            d = radial * 0.6 + np.array([outward * 0.35 * t, -0.45, 0.55])
-            d /= np.linalg.norm(d)
-            length = LASH_LEN * (0.55 + 0.75 * t**1.4)
-            new_v += [p - radial * 0.0004, p + d * length]
-            # lash verts ride their nearest skin vert's weights and keys
-            mi = src[np.linalg.norm(co - p, axis=1).argmin()]
-            new_src += [mi, mi]
-            uvs += [(t, 0.0), (t, 1.0)]
-        for k in range(len(upper) - 1):
-            a = base + 2 * k
-            new_f.append((a, a + 2, a + 3, a + 1))
+        for back, scale, du in LASH_LAYERS:
+            base = len(new_v) + n0
+            for k, p in enumerate(lid):
+                t = along[k]
+                # level "forward": away from the eyeball's center, flattened
+                radial = p - c
+                radial /= np.linalg.norm(radial)
+                fwd = radial * np.array([1, 1, 0])
+                fwd /= np.linalg.norm(fwd)
+                root = p - radial * 0.0004 - radial * back + up * back
+                length = LASH_LEN * scale * (0.55 + 0.65 * t**1.2) / LASH_ROWS
+                # lash verts ride their nearest skin vert's weights and keys
+                mi = src[np.linalg.norm(co - p, axis=1).argmin()]
+                q = root
+                for r in range(LASH_ROWS + 1):
+                    if r:
+                        a = LASH_CURL[0] + (LASH_CURL[1] - LASH_CURL[0]) * (r - 0.5) / LASH_ROWS
+                        # the outer third flicks out toward the temple
+                        d = fwd * math.cos(a) + up * math.sin(a)
+                        d = d + np.array([outward * 0.45 * t**2, 0, 0])
+                        q = q + d / np.linalg.norm(d) * length
+                    new_v.append(q.copy())
+                    new_src.append(mi)
+                    uvs.append((min(1.0, t + du), r / LASH_ROWS))
+            row = LASH_ROWS + 1
+            for k in range(len(lid) - 1):
+                for r in range(LASH_ROWS):
+                    a = base + row * k + r
+                    new_f.append((a, a + row, a + row + 1, a + 1))
     bm = bmesh.new()
     bm.from_mesh(me)
     bverts = [bm.verts.new(v) for v in new_v]
