@@ -22,6 +22,8 @@ function resolveGrep(): RegExp | undefined {
   return process.env.PW_GREP ? new RegExp(process.env.PW_GREP) : undefined;
 }
 
+const grep = resolveGrep();
+
 // Headless WebGL is SwiftShader on the CPU: a frame can take seconds, so
 // timeouts are generous and only two browsers run at once.
 export default defineConfig({
@@ -29,7 +31,7 @@ export default defineConfig({
   testMatch: ["client.spec.ts", "dream-city.spec.ts"],
   // a pull request runs only the tests its changes reach (scripts/select-tests.ts)
   // or distributes tests modulo runner shard in CI
-  ...(resolveGrep() ? { grep: resolveGrep() } : {}),
+  ...(grep ? { grep } : {}),
   // tests are independent pages, so CI's shards can split the one file
   fullyParallel: true,
   workers: 2,
