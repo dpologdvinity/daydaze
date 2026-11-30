@@ -330,7 +330,7 @@ const BODY_MAX = 40;
  * piece hung there would float; they get none. Above the base the body steps
  * back. The scale below is the body's, `sy` in dream.ts, less a margin for
  * the shorter wings. */
-const FLAT_FACE: Partial<Record<DreamKind, number>> = {
+export const FLAT_FACE: Partial<Record<DreamKind, number>> = {
   palazzo: 12,
   theater: 10.3,
   heritage: 12,
