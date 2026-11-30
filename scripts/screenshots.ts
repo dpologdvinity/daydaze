@@ -1451,7 +1451,7 @@ const SHOTS: {
       if (stage === "final") return;
       await dialog.locator(".tt-answer").first().click();
       await expect(
-        dialog.getByText(/points for your team tonight/),
+        dialog.getByText(/points? for your team tonight/),
       ).toBeVisible({ timeout: 10_000 });
     },
   })),
