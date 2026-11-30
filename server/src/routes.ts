@@ -33,6 +33,7 @@ export type Route =
         | "progress-visit"
         | "progress-city-event"
         | "progress-shift"
+        | "progress-lift"
         | "progress-event-night"
         | "progress-title"
         | "admin-ban"
@@ -65,6 +66,7 @@ const FIXED = new Map<string, Route>([
   ["POST /api/progress/visit", { kind: "progress-visit" }],
   ["POST /api/progress/city-event", { kind: "progress-city-event" }],
   ["POST /api/progress/shift", { kind: "progress-shift" }],
+  ["POST /api/progress/lift", { kind: "progress-lift" }],
   ["POST /api/progress/event-night", { kind: "progress-event-night" }],
   ["POST /api/progress/title", { kind: "progress-title" }],
   ["POST /api/admin/ban", { kind: "admin-ban" }],

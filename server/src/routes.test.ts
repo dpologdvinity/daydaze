@@ -105,6 +105,9 @@ test("progress and leaderboard routes match by method and path", () => {
   assert.deepEqual(matchRoute("POST", "/api/progress/shift"), {
     kind: "progress-shift",
   });
+  assert.deepEqual(matchRoute("POST", "/api/progress/lift"), {
+    kind: "progress-lift",
+  });
   assert.deepEqual(matchRoute("POST", "/api/progress/title"), {
     kind: "progress-title",
   });

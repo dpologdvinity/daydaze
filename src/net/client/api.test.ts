@@ -196,6 +196,7 @@ test("progress routes use the right method, path and body, and validate replies"
   assert.equal(visit.ok, false, "a visit reply without its ladder is refused");
   assert.equal((await api.joinEventNight("pulse")).ok, false);
   assert.equal((await api.finishShift("boba", 8, 12)).ok, false);
+  assert.equal((await api.lift("boots", "mall")).ok, false);
   assert.equal((await api.setTitle(null)).ok, true);
   assert.equal((await api.scoreBoard("bowling")).ok, true);
   assert.equal((await api.ladderBoard("fame")).ok, true);
@@ -206,6 +207,7 @@ test("progress routes use the right method, path and body, and validate replies"
       ["POST", "/api/progress/visit", '{"roomId":"plaza"}'],
       ["POST", "/api/progress/event-night", '{"roomId":"pulse"}'],
       ["POST", "/api/progress/shift", '{"job":"boba","right":8,"tips":12}'],
+      ["POST", "/api/progress/lift", '{"item":"boots","store":"mall"}'],
       ["POST", "/api/progress/title", '{"title":null}'],
       ["GET", "/api/leaderboard/score/bowling", undefined],
       ["GET", "/api/leaderboard/ladder/fame", undefined],
@@ -213,5 +215,5 @@ test("progress routes use the right method, path and body, and validate replies"
   );
   const score = await api.submitScore("bowling", 150);
   assert.equal(score.ok, false, "a score reply without its grade is refused");
-  assert.equal(calls[7]?.init.body, '{"game":"bowling","score":150}');
+  assert.equal(calls[8]?.init.body, '{"game":"bowling","score":150}');
 });
