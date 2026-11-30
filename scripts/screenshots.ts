@@ -3518,7 +3518,7 @@ const SHOTS: {
       await page.getByRole("status").waitFor();
     },
   },
-  // the Makeup tab's search and filters (MirrorPanel.tsx): the Pink color
+  // the Makeup tab's search and filters (MirrorPanel.tsx): the Brown color
   // narrows the lipstick and eyeshadow swatches
   {
     name: "closet-makeup-find",
@@ -3539,7 +3539,7 @@ const SHOTS: {
       });
       await find
         .getByRole("radiogroup", { name: "Color", exact: true })
-        .getByRole("radio", { name: "Pink", exact: true })
+        .getByRole("radio", { name: "Brown", exact: true })
         .click();
       await find.scrollIntoViewIfNeeded();
     },
