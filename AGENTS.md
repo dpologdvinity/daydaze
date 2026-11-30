@@ -140,8 +140,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     any new run after a branch update. Keep the PR draft while a screenshot
     run is pending or not yet reviewed: the ready-for-review workflow enables
     auto-merge and screenshots are not necessarily a required check. Before
-    updating a ready PR when that update can produce screenshots, convert it
-    to draft first; inspect the resulting shots before marking it ready again.
+    updating a ready PR when that update can produce screenshots, or manually
+    dispatching screenshots for it, convert it to draft and verify auto-merge
+    is disabled first. Inspect the resulting shots before marking it ready again.
     Automated updates can race auto-merge before an agent can return a PR to
     draft; these instructions do not enforce the gate (see issue #528). If a
     new screenshot run starts on a ready PR, immediately return it to draft
