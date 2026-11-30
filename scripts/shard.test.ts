@@ -89,7 +89,7 @@ function collectSpecIds(suite: unknown, out: string[]): void {
   for (const child of suites) collectSpecIds(child, out);
 }
 
-/** Lists the spec ids one shard selects, through the real config and Playwright's public CLI. */
+/** Lists the spec ids one shard selects (every test when `shard` is 0), through the real config and Playwright's public CLI. */
 async function listShard(shard: number, total: number): Promise<string[]> {
   const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
   const { stdout } = await promisify(execFile)(
@@ -101,7 +101,7 @@ async function listShard(shard: number, total: number): Promise<string[]> {
       // Keep the child's spec imports out of this run's coverage report.
       env: {
         ...process.env,
-        SHARD: String(shard),
+        SHARD: shard === 0 ? "" : String(shard),
         TOTAL_SHARDS: String(total),
         PW_GREP: "",
         NODE_V8_COVERAGE: "",
@@ -120,9 +120,11 @@ test("every Playwright test is selected by exactly one shard", async () => {
     ...extractTestTitles("tests/client.spec.ts"),
     ...extractTestTitles("tests/dream-city.spec.ts"),
   ];
-  const shards = await Promise.all(
-    Array.from({ length: total }, (_, i) => listShard(i + 1, total)),
+  // Shard 0 is the unfiltered listing: the extractor-independent truth.
+  const [everyTest = [], ...shards] = await Promise.all(
+    Array.from({ length: total + 1 }, (_, i) => listShard(i, total)),
   );
+  assert.equal(everyTest.length, titles.length, "extractor missed a test");
 
   shards.forEach((ids, i) => {
     const expected =
@@ -131,5 +133,5 @@ test("every Playwright test is selected by exactly one shard", async () => {
   });
   const all = shards.flat();
   assert.equal(new Set(all).size, all.length, "a test ran in two shards");
-  assert.equal(all.length, titles.length, "a test ran in no shard");
+  assert.deepEqual(all.sort(), everyTest.sort(), "a test ran in no shard");
 });
