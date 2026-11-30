@@ -58,11 +58,9 @@ Alternates if one of the 15 fails a check: Love Is My Road Back to You, Admiral 
 
 Each batch follows the pipeline recorded in #606: `scripts/karaoke-transcribe.py` (vocal stem, line starts, pYIN melody), `scripts/build-karaoke-songs.sh` (trim and Opus encode), listen and fix the line mapping by ear, re-read the license on the track page, and add rows to `docs/assets.md` and `src/game/credits.ts`.
 
-- **Batch 1 (ranks 1-5):** the five songs with stems or an instrumental, the cleanest vocal subtraction.
-- **Batch 2 (ranks 6-10):** the vocal-led mixes without an instrumental (CC0 and CC BY from FMA and ccMixter), which test the pipeline's mix-only path.
-- **Batch 3 (ranks 11-15):** remaining genre slots (ballad, R&B, indie) including the one CC BY-SA song.
-
-The issue numbers are listed in the pull request description once they are filed.
+- **Batch 1 (ranks 1-5), #626:** the five songs with stems or an instrumental, the cleanest vocal subtraction.
+- **Batch 2 (ranks 6-10), #627:** the vocal-led mixes without an instrumental (CC0 and CC BY from FMA and ccMixter), which test the pipeline's mix-only path.
+- **Batch 3 (ranks 11-15), #628:** remaining genre slots (ballad, R&B, indie) including the one CC BY-SA song.
 
 ## All candidates
 
