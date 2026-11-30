@@ -3473,6 +3473,32 @@ const SHOTS: {
       await page.getByRole("status").waitFor();
     },
   },
+  // the Makeup tab's search and filters (MirrorPanel.tsx): the Pink color
+  // narrows the lipstick and eyeshadow swatches
+  {
+    name: "closet-makeup-find",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Makeup", exact: true }).click();
+      const find = page.getByRole("region", {
+        name: "Find makeup and accessories",
+      });
+      await find
+        .getByRole("radiogroup", { name: "Color", exact: true })
+        .getByRole("radio", { name: "Pink", exact: true })
+        .click();
+      await find.scrollIntoViewIfNeeded();
+    },
+  },
   {
     name: "zoom-room",
     query: "room=salon",
@@ -3619,6 +3645,8 @@ const SHOTS: {
   lineupShot("together-cheek-kiss", "emote=cheek-kiss", "together"),
   lineupShot("together-hug", "emote=hug", "together"),
   lineupShot("together-forehead-kiss", "emote=forehead-kiss", "together"),
+  // 18+: passing the joint, mid-handoff (4 s into the 8 s loop)
+  lineupShot("together-pass-joint", "emote=pass-joint&at=3.6", "together"),
   // hair style rows (women, then men), from the front and from behind
   lineupShot(
     "hair-women-1",

@@ -17,7 +17,7 @@ Pure, framework-free server logic: request routing and validation, rate limits, 
 | `chatFilter.ts` (+ `chatFilter.test.ts`)            | Slur filter for chat and usernames; general swearing stays allowed                                                                                                                |
 | `roomCore.ts` (+ `roomCore.test.ts`)                | Rules of one room copy: joining and capacity, area-of-interest visibility, position clamping, chat, emotes, game relays, blocks, kicks, bans and recent chat for reports          |
 | `directoryCore.ts` (+ `directoryCore.test.ts`)      | Which room copies to list from their head counts, and which to join                                                                                                               |
-| `progressCore.ts` (+ `progressCore.test.ts`)        | Grades client-reported scores and visits with the game's own rules, caps daily XP, and feeds the weekly boards                                                                    |
+| `progressCore.ts` (+ `progressCore.test.ts`)        | Grades client-reported scores, visits and city-event joins with the game's own rules, caps daily XP, and feeds the weekly boards                                                  |
 | `progressStore.ts` (+ `progressStore.test.ts`)      | The D1 side of progress: load and seed rows, write graded results with weekly rows, read boards; tested on in-memory SQLite                                                       |
 
 ## Subfolders

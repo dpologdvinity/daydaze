@@ -2,15 +2,18 @@
 // roles play their own moves, and the follower faces the leader.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setActiveTier } from "../age.ts";
 import { decodeAction, encodeAction } from "../peerAction.ts";
 import { danceMove, eyesShut, PICKER_DANCE_MOVES } from "./moves.ts";
 import {
+  availableTogether,
   followSpot,
   liftOf,
   mirrored,
   parsePairMessage,
   roleMove,
   TOGETHER,
+  togetherAllowed,
 } from "./together.ts";
 import { must } from "../typed.ts";
 
@@ -97,6 +100,8 @@ test("pair messages over the game relay are validated", () => {
 });
 
 test("an emote together rides the action code, buzz and all", () => {
+  // the adult tier, so the 18+ joint pass decodes too
+  setActiveTier("adult");
   for (const e of TOGETHER)
     for (const role of ["lead", "follow"] as const) {
       const code = encodeAction("dance", "groove", undefined, undefined, 3, {
@@ -112,6 +117,7 @@ test("an emote together rides the action code, buzz and all", () => {
       assert.equal(got.buzz, 3);
     }
   assert.equal(decodeAction("pair:tango:l").pair, undefined);
+  setActiveTier("teen");
 });
 
 test("the kisses face each other unmirrored, so heads tilt opposite ways", () => {
@@ -144,4 +150,58 @@ test("a kiss runs on the pair clock, eyes closed while the lips meet", () => {
   const kiss = must(danceMove("kiss").shut);
   assert.ok(kiss[1] - kiss[0] >= 1.4 && kiss[1] - kiss[0] <= 1.8);
   assert.equal(eyesShut(danceMove("hug"), 1), false);
+});
+
+test("pass the joint is 18+ and Green Haze only", () => {
+  const ids = (tier: "teen" | "adult", room: "green-haze" | "city") =>
+    availableTogether(tier, room).map((e) => e.id);
+  assert.ok(ids("adult", "green-haze").includes("pass-joint"));
+  assert.ok(!ids("teen", "green-haze").includes("pass-joint"));
+  assert.ok(!ids("adult", "city").includes("pass-joint"));
+  // the hugs and kisses stay everywhere
+  assert.ok(ids("teen", "city").includes("hug"));
+  // an invite to it is refused at 13+, wherever it came from
+  assert.equal(togetherAllowed("pass-joint", "teen"), false);
+  assert.equal(togetherAllowed("pass-joint", "adult"), true);
+  assert.equal(togetherAllowed("hug", "teen"), true);
+  assert.ok(parsePairMessage('{"k":"pair-invite","e":"pass-joint"}'));
+});
+
+test("the joint goes from the lead's right hand to the follow's left, side by side", () => {
+  assert.equal(roleMove("pass-joint", "lead"), "pass-joint");
+  assert.equal(roleMove("pass-joint", "follow"), "take-joint");
+  assert.equal(mirrored("pass-joint"), false);
+  // yaw 0 faces +z: the follow stands on the lead's right (-x), facing the same way
+  const spot = followSpot("pass-joint", [0, 0], 0);
+  assert.ok(spot.at[0] < -0.5 && close(spot.at[1], 0) && close(spot.yaw, 0));
+  const pass = danceMove("pass-joint");
+  const take = danceMove("take-joint");
+  // one clock, one length: the take lands as the hand comes out
+  assert.equal(pass.synced, true);
+  assert.equal(take.synced, true);
+  assert.equal(pass.period, take.period);
+  // each draws on it eyes closed, one after the other
+  const [a, b] = [must(pass.shut), must(take.shut)];
+  assert.ok(a[1] <= b[0]);
+  assert.equal(eyesShut(pass, (a[0] + a[1]) / 2), true);
+  assert.equal(eyesShut(take, (b[0] + b[1]) / 2), true);
+  setActiveTier("adult");
+  try {
+    assert.equal(decodeAction("pair:pass-joint:f").dance, "take-joint");
+    assert.deepEqual(decodeAction("pair:pass-joint:l").pair, {
+      emote: "pass-joint",
+      role: "lead",
+    });
+  } finally {
+    setActiveTier("teen");
+  }
+});
+
+test("a peer's pass-the-joint action plays nothing at 13+", () => {
+  assert.deepEqual(decodeAction("pair:pass-joint:f"), { mood: "idle" });
+  // nor by naming its moves as a plain dance
+  for (const move of ["pass-joint", "take-joint"])
+    assert.deepEqual(decodeAction(`dance:${move}`), { mood: "dance" });
+  assert.equal(decodeAction("dance:hug").dance, "hug");
+  assert.equal(decodeAction("pair:hug:f").dance, "hug");
 });
