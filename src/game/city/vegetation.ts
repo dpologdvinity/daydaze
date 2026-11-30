@@ -288,6 +288,12 @@ const CURB_ODDS = 0.65;
 const DOOR_ODDS = 0.8;
 /** The crossings' margin: pieces keep clear of it (dressing's own is 7). */
 const CROSSING_MARGIN = 7.5;
+/** Grass in a crack is a small tuft, not the park's knee-high blades. */
+const TUFT_KINDS: ReadonlySet<PlantKind> = new Set<PlantKind>([
+  "grass",
+  "wispy",
+]);
+const TUFT_SCALE = 0.6;
 /** Solid pieces keep this far from existing furniture; tufts may crowd closer. */
 const SOLID_CLEARANCE = 0.9;
 const TUFT_CLEARANCE = 0.35;
@@ -382,7 +388,10 @@ function lay(
       x,
       z,
       yaw: yawOf(piece.kind, out, x, z),
-      scale: (piece.scale ?? 1) * (0.85 + hash(x, z, 5) * 0.3),
+      scale:
+        (piece.scale ?? 1) *
+        (TUFT_KINDS.has(piece.kind) ? TUFT_SCALE : 1) *
+        (0.85 + hash(x, z, 5) * 0.3),
     });
   }
 }
