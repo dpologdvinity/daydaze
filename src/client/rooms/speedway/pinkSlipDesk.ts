@@ -1,0 +1,17 @@
+// Bridge between the Speedway panels, scene, and the App-owned garage.
+import { createStore } from "../shared/store.ts";
+
+export type PinkSlipEntry = { stake: string; prize: string };
+export const pinkSlipDesk = createStore<{
+  garage: readonly string[];
+  entry: PinkSlipEntry | null;
+  message: string;
+  begin: (stake: string, prize: string) => boolean;
+  finish: (won: boolean) => void;
+}>({
+  garage: [],
+  entry: null,
+  message: "",
+  begin: () => false,
+  finish: () => {},
+});

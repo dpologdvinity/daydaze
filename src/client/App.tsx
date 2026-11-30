@@ -119,6 +119,9 @@ import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
 import { World } from "./world/World.tsx";
 import type { ClosetSave } from "../game/closet.ts";
 
+import { beginPinkSlip, settlePinkSlip } from "../game/speedway/pinkSlips.ts";
+import { pinkSlipDesk } from "./rooms/speedway/pinkSlipDesk.ts";
+
 const FADE_MS = 300;
 const BUBBLE_MS = 6000;
 
@@ -131,11 +134,13 @@ function readStorage() {
   }
 }
 
-function writeStorage(save: SaveV1) {
+function writeStorage(save: SaveV1): boolean {
   try {
     localStorage.setItem(SAVE_KEY, serializeSave(save));
+    return true;
   } catch {
     // storage full or blocked; the session still works, it just won't persist
+    return false;
   }
 }
 
@@ -231,6 +236,57 @@ export function App() {
     latest.current = save;
     writeStorage(save);
   }, [save]);
+  useEffect(() => {
+    pinkSlipDesk.set({ garage: save.garage });
+  }, [save.garage]);
+  useEffect(() => {
+    let active: ReturnType<typeof beginPinkSlip> = null;
+    pinkSlipDesk.set({
+      begin: (stake, prize) => {
+        if (active) return false;
+        const race = beginPinkSlip(latest.current.garage, stake, prize);
+        if (!race) return false;
+        const current = latest.current;
+        const next = {
+          ...current,
+          garage: race.garage,
+          car: current.car?.id === stake ? null : current.car,
+        };
+        if (!writeStorage(next)) {
+          pinkSlipDesk.set({
+            message:
+              "Could not save your stake. Check browser storage and try again.",
+          });
+          return false;
+        }
+        active = race;
+        latest.current = next;
+        setSave(next);
+        pinkSlipDesk.set({
+          garage: next.garage,
+          entry: { stake, prize },
+          message: "",
+        });
+        return true;
+      },
+      finish: (won) => {
+        if (!active) return;
+        const race = active;
+        active = null;
+        const next = { ...latest.current, garage: settlePinkSlip(race, won) };
+        latest.current = next;
+        writeStorage(next);
+        setSave(next);
+        pinkSlipDesk.set({
+          garage: next.garage,
+          message: won ? "You won both cars!" : "You lost your staked car.",
+        });
+      },
+    });
+    return () => {
+      pinkSlipDesk.set({ begin: () => false, finish: () => {} });
+    };
+  }, []);
   const previousCoins = useRef(save.coins);
   useEffect(() => {
     if (save.coins > previousCoins.current) void playSoundFile("coin");
