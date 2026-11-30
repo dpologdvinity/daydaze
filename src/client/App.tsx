@@ -89,6 +89,7 @@ import {
   finishShift,
   scorePrize,
   rewardSteal,
+  rewardCityEvent,
   rewardVisit,
   rewardLegacy,
 } from "../game/progression/activities.ts";
@@ -210,6 +211,13 @@ const DevPanel = import.meta.env.DEV
       import("./world/DevTools.tsx").then((m) => ({ default: m.DevPanel })),
     )
   : null;
+
+/** The heist and chase popup, loaded the first time the city is open. */
+const CityEventPopup = lazy(() =>
+  import("./ui/CityEventPopup.tsx").then((m) => ({
+    default: m.CityEventPopup,
+  })),
+);
 
 /** The first-visit walkthrough and its starter looks: first visits only. */
 const Onboarding = lazy(() =>
@@ -831,6 +839,15 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
+        {here.room === "city" && (
+          <LazyPanel>
+            <CityEventPopup
+              inCity
+              claimed={save.progression.city}
+              onJoin={(event) => setSave((s) => rewardCityEvent(s, event))}
+            />
+          </LazyPanel>
+        )}
         <Overlay
           room={here.room}
           roomName={
