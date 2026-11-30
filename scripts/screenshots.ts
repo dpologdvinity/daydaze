@@ -3708,7 +3708,7 @@ const SHOTS: {
   lineupShot("doll-eyes", "", "eyetile"),
   lineupShot("doll-lips", "", "lips"),
   // #304 re-check: jaw, lips, neck, thumbs, forearms and hips up close, one
-  // doll per frame on the six-doll lineup (porcelain to deep skin; waves,
+  // doll centered per frame on the six-doll lineup (porcelain to deep skin; waves,
   // ponytail, buns, bob, braids, afro; flares, mini and fur) and the three men
   ...[0, 1, 2, 3, 4, 5].flatMap((i) => {
     const x = (i - 2.5) * 0.95;
