@@ -238,3 +238,39 @@ test("game clips resolve, carry real keys and stay out of the Dance picker", () 
     assert.ok(furthest > 0.3, `${id} barely moves (${furthest})`);
   }
 });
+
+test("hug wraps both arms forward and inward around the partner without overreaching", () => {
+  const hug = danceMove("hug");
+  for (const t of [0, hug.period * 0.25, hug.period * 0.5, hug.period * 0.75]) {
+    const p = poseAt(hug, t);
+    // Upper arms swing forward (negative X) to clear the partner's torso
+    assert.ok(p.joints.lArm[0] <= -0.8, `lArm X at ${t}: ${p.joints.lArm[0]}`);
+    assert.ok(p.joints.rArm[0] <= -0.8, `rArm X at ${t}: ${p.joints.rArm[0]}`);
+    // Forearms bend inward (positive Z left, negative Z right) to wrap around the back
+    assert.ok(
+      p.joints.lFore[2] >= 0.8,
+      `lFore Z at ${t}: ${p.joints.lFore[2]}`,
+    );
+    assert.ok(
+      p.joints.rFore[2] <= -0.8,
+      `rFore Z at ${t}: ${p.joints.rFore[2]}`,
+    );
+    // Neither arm overreaches past the partner's back
+    assert.ok(
+      p.joints.lArm[0] >= -1.2,
+      `lArm X overreach at ${t}: ${p.joints.lArm[0]}`,
+    );
+    assert.ok(
+      p.joints.rArm[0] >= -1.2,
+      `rArm X overreach at ${t}: ${p.joints.rArm[0]}`,
+    );
+    assert.ok(
+      p.joints.lFore[2] <= 1.15,
+      `lFore Z overreach at ${t}: ${p.joints.lFore[2]}`,
+    );
+    assert.ok(
+      p.joints.rFore[2] >= -1.15,
+      `rFore Z overreach at ${t}: ${p.joints.rFore[2]}`,
+    );
+  }
+});
