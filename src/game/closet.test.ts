@@ -9,6 +9,7 @@ import {
   NO_CLOSET,
   STYLES,
   cleanCloset,
+  colorFamilyOf,
   deleteOutfit,
   favoriteKey,
   filterClosetItems,
@@ -184,4 +185,43 @@ test("the color filter reads eyeshadow hex ids and skips colorless catalogs", ()
     filterClosetItems("shoe", SHOES, { color: "blue" }, []).length,
     SHOES.length,
   );
+});
+
+test("colorFamilyOf splits browns and oranges out of red, pink and gold", () => {
+  const expected: Record<string, readonly string[]> = {
+    brown: [
+      "#4a261c", // Chocolate
+      "#4e2a24", // Espresso nude
+      "#6e3d32", // Cocoa
+      "#8a5a48", // Mocha
+      "#8e5442", // Cinnamon
+      "#a8705a", // Toffee
+      "#b06a4a", // 90s caramel
+      "#b5543a", // Terracotta
+      "#9c3b2a", // Brick matte
+      "#c98a7e", // Rosy beige
+      "#8a5a3c", // Bronze shadow
+      "#804000", // dark saturated brown
+      "#663300", // dark chestnut lipstick
+      "#7a3b00", // dark saturated cinnamon lipstick
+      "#4c2600", // darkest saturated brown, under the black cutoff
+    ],
+    orange: [
+      "#f2a07b", // Peach fizz
+      "#ff8a63", // Papaya
+      "#ff6f61", // Coral pop
+      "#ff7a2f", // Tangerine
+      "#ff6a00", // Neon orange
+    ],
+    red: ["#b5121b", "#c8102e", "#5c0a1e", "#e33b1f"],
+    pink: ["#f0a6b8", "#e8338a", "#ff5c7a", "#d38f8a"],
+    gold: ["#c9a24a", "#ffb02e", "#f7e2b5"],
+    purple: ["#4a1030"], // Plum noir
+    black: ["#000000", "#1a0d00", "#120a06", "#1c1c1c"],
+  };
+  for (const [family, hexes] of Object.entries(expected)) {
+    for (const hex of hexes) assert.equal(colorFamilyOf(hex), family, hex);
+  }
+  assert.ok(COLOR_FAMILIES.includes("brown"));
+  assert.ok(COLOR_FAMILIES.includes("orange"));
 });
