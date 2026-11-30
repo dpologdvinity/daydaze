@@ -36,6 +36,7 @@ PREVIEW = os.environ.get("PREVIEW")  # path of a PNG to render the lineup to
 
 STOREY = 3.4
 KIT_STOREY = 3.0
+CORNICE_TOP = 1.0  # facade.ts CORNICE_HEIGHT: a cornice's top is flush with the wall's
 
 # kit material -> grey level of the frame, "glass", or None to drop the faces
 FRAME = {
@@ -299,6 +300,13 @@ def build(name, modules, collapse, mats):
     if name[0] in "ws":
         obj.scale = (1, 1, STOREY / KIT_STOREY)
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if name[0] == "c":
+        # facade.ts hangs every cornice CORNICE_HEIGHT (1 m) under the wall's cap,
+        # so a stack (guard, frieze, double band) must top out at exactly 1 m and
+        # hang its extra courses below the origin instead
+        top = max(v.co.z for v in obj.data.vertices)
+        for v in obj.data.vertices:
+            v.co.z += CORNICE_TOP - top
     thin(obj, collapse)
     # push out so the deepest glass sits just proud of the wall (y is depth,
     # positive going in)

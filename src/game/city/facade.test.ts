@@ -194,7 +194,12 @@ test("the worst place in the city stays inside each variant's instance capacity"
 });
 
 type Gltf = {
-  nodes: { name: string; mesh?: number }[];
+  nodes: {
+    name: string;
+    mesh?: number;
+    translation?: number[];
+    scale?: number[];
+  }[];
   meshes: {
     primitives: {
       material?: number;
@@ -203,7 +208,7 @@ type Gltf = {
     }[];
   }[];
   materials: { name: string }[];
-  accessors: { count: number }[];
+  accessors: { count: number; max?: number[] }[];
 };
 const isGltf = (v: unknown): v is Gltf =>
   typeof v === "object" &&
@@ -264,4 +269,23 @@ test("the busiest place in the city draws under 30k bay triangles on the higher 
     worst = Math.max(worst, tris);
   }
   assert.ok(worst > 0 && worst < 30_000, `${worst} triangles`);
+});
+
+test("every cornice tops out at the wall cap, one cornice height above its origin", () => {
+  const json = glbJson();
+  const cornices = json.nodes.filter((n) => n.name.startsWith("c-"));
+  assert.equal(cornices.length, BAY_FAMILIES.cornice.length);
+  for (const n of cornices) {
+    const prims = json.meshes[n.mesh ?? -1]?.primitives ?? [];
+    // meshopt quantizes positions to normalized int16 under the node's
+    // translation and scale: world top = translation + scale * max / 32767
+    const max = Math.max(
+      ...prims.map(
+        (p) => json.accessors[p.attributes.POSITION]?.max?.[1] ?? NaN,
+      ),
+    );
+    const top = (n.translation?.[1] ?? 0) + ((n.scale?.[1] ?? 1) * max) / 32767;
+    // facade.ts places a cornice CORNICE_HEIGHT (1 m) under the wall's cap
+    assert.ok(Math.abs(top - 1) < 0.01, `${n.name} tops out at ${top} m`);
+  }
 });
