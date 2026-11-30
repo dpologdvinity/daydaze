@@ -31,7 +31,11 @@ import {
   type JewelryKind,
   type JewelrySide,
 } from "../../game/jewelry.ts";
-import { METAL_COLORS, STONE_COLORS } from "../avatar/human/jewelryParts.ts";
+import {
+  FABRIC_NONE,
+  METAL_COLORS,
+  STONE_COLORS,
+} from "../avatar/human/jewelryParts.ts";
 import { Fragment, useState, type ReactNode } from "react";
 import {
   FIGURES,
@@ -234,6 +238,8 @@ export function Mirror({
   const jewelGroupInfo = JEWELRY_GROUPS.find((g) => g.id === jewelGroup);
   const worn = jewelSlots[0] ? jewelry[jewelSlots[0]] : null;
   const wornPiece = JEWELRY.find((p) => p.id === worn?.piece);
+  // fabric hair pieces take the stone choice as their color
+  const stoneLabel = wornPiece?.stone === "color" ? "Color" : "Stone";
   const wear = (next: { piece: string; metal: string; stone: string } | null) =>
     setLook({
       ...look,
@@ -572,11 +578,11 @@ export function Mirror({
                   ? {
                       piece,
                       metal: worn?.metal ?? "gold",
-                      // a stone piece starts with a diamond, a plain one with none
+                      // a stone piece starts with a diamond; a plain or fabric one with none
                       stone:
                         worn && worn.stone !== "none"
                           ? worn.stone
-                          : next.stone
+                          : next.stone === true
                             ? "diamond"
                             : "none",
                     }
@@ -598,15 +604,17 @@ export function Mirror({
               />
               {wornPiece?.stone && (
                 <>
-                  <p className="tiles-label">Stone</p>
+                  <p className="tiles-label">{stoneLabel}</p>
                   <Swatches
-                    label="Stone"
+                    label={stoneLabel}
                     options={STONES.map((st) => ({
                       ...st,
                       swatch:
-                        st.id === "none"
-                          ? METAL_COLORS[worn.metal]
-                          : STONE_COLORS[st.id],
+                        st.id !== "none"
+                          ? STONE_COLORS[st.id]
+                          : wornPiece.stone === "color"
+                            ? FABRIC_NONE
+                            : METAL_COLORS[worn.metal],
                     }))}
                     value={worn.stone}
                     onPick={(stone) => finish({ stone })}

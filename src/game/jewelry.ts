@@ -1,6 +1,7 @@
-// Jewelry beyond piercings: earrings, necklaces, rings, bracelets, watches
-// and anklets. Each slot on the doll holds at most one piece, worked in a
-// metal and set with a stone. Metals and stones are material choices, not
+// Jewelry beyond piercings: earrings, necklaces, rings, bracelets, watches,
+// anklets and hair pieces (headbands, tiaras, clips, bows, scrunchies). Each
+// slot on the doll holds at most one piece, worked in a metal and set with a
+// stone. Metals and stones are material choices, not
 // separate pieces, so one catalog row covers every finish.
 //
 // A look carries its jewelry as one short code: two base-36 digits per slot,
@@ -12,7 +13,16 @@
 
 /** Where a piece is worn; each slot takes pieces of one kind. */
 export type JewelryKind =
-  "lobe" | "upper" | "collar" | "necklace" | "wrist" | "hand" | "ankle";
+  | "lobe"
+  | "upper"
+  | "collar"
+  | "necklace"
+  | "wrist"
+  | "hand"
+  | "ankle"
+  | "crown"
+  | "hairBack"
+  | "hairSide";
 
 /** The slots on the doll, in code order (append only). */
 export const JEWELRY_SLOTS = [
@@ -28,6 +38,10 @@ export const JEWELRY_SLOTS = [
   { id: "handR", kind: "hand", label: "Right hand rings" },
   { id: "ankleL", kind: "ankle", label: "Left ankle" },
   { id: "ankleR", kind: "ankle", label: "Right ankle" },
+  // hair pieces, on the hair's surface (or the scalp, bald)
+  { id: "crown", kind: "crown", label: "Headband or tiara" },
+  { id: "hairBack", kind: "hairBack", label: "Back of the hair" },
+  { id: "hairSide", kind: "hairSide", label: "Side of the hair" },
 ] as const satisfies readonly {
   id: string;
   kind: JewelryKind;
@@ -155,11 +169,82 @@ export const JEWELRY = [
   { id: "bell-anklet", kind: "ankle", label: "Bell anklet", stone: false },
   { id: "tennis-anklet", kind: "ankle", label: "Tennis anklet", stone: true },
   { id: "cuban-anklet", kind: "ankle", label: "Cuban anklet", stone: false },
+  // hair pieces; fabric ones take the stone choice
+  // as their color (`stone: "color"`; none is near-black)
+  { id: "thin-headband", kind: "crown", label: "Thin headband", stone: false },
+  {
+    id: "wide-headband",
+    kind: "crown",
+    label: "Wide headband",
+    stone: "color",
+  },
+  {
+    id: "padded-headband",
+    kind: "crown",
+    label: "Padded headband",
+    stone: "color",
+  },
+  {
+    id: "knot-headband",
+    kind: "crown",
+    label: "Knotted headband",
+    stone: "color",
+  },
+  {
+    id: "pearl-headband",
+    kind: "crown",
+    label: "Pearl headband",
+    stone: false,
+  },
+  { id: "tiara", kind: "crown", label: "Tiara", stone: true },
+  { id: "flower-crown", kind: "crown", label: "Flower crown", stone: "color" },
+  {
+    id: "braid-headband",
+    kind: "crown",
+    label: "Braided headband",
+    stone: "color",
+  },
+  { id: "claw-clip", kind: "hairBack", label: "Claw clip", stone: "color" },
+  { id: "big-claw", kind: "hairBack", label: "Big claw clip", stone: "color" },
+  { id: "big-bow", kind: "hairBack", label: "Big bow", stone: "color" },
+  { id: "small-bow", kind: "hairBack", label: "Small bow", stone: "color" },
+  { id: "scrunchie", kind: "hairBack", label: "Scrunchie", stone: "color" },
+  { id: "back-barrette", kind: "hairBack", label: "Barrette", stone: true },
+  {
+    id: "scarf-bow",
+    kind: "hairBack",
+    label: "Silk scarf bow",
+    stone: "color",
+  },
+  { id: "hair-sticks", kind: "hairBack", label: "Hair sticks", stone: false },
+  {
+    id: "barrette-pair",
+    kind: "hairSide",
+    label: "Barrette pair",
+    stone: true,
+  },
+  {
+    id: "butterfly-clips",
+    kind: "hairSide",
+    label: "Butterfly clips",
+    stone: "color",
+  },
+  { id: "flower-clip", kind: "hairSide", label: "Flower clip", stone: "color" },
+  { id: "bobby-pins", kind: "hairSide", label: "Crossed pins", stone: false },
+  { id: "star-clips", kind: "hairSide", label: "Star clips", stone: false },
+  { id: "pearl-pins", kind: "hairSide", label: "Pearl pins", stone: false },
+  { id: "snap-clips", kind: "hairSide", label: "Snap clips", stone: "color" },
+  {
+    id: "rhinestone-slide",
+    kind: "hairSide",
+    label: "Rhinestone slide",
+    stone: true,
+  },
 ] as const satisfies readonly {
   id: string;
   kind: JewelryKind;
   label: string;
-  stone: boolean;
+  stone: boolean | "color";
 }[];
 
 /** One of JEWELRY_SLOTS' ids. */
@@ -190,6 +275,9 @@ export const NO_JEWELRY: Jewelry = {
   handR: null,
   ankleL: null,
   ankleR: null,
+  crown: null,
+  hairBack: null,
+  hairSide: null,
 };
 
 /** The pieces a kind of slot takes, in code order. */
@@ -283,6 +371,9 @@ export const JEWELRY_GROUPS = [
   { id: "wrist", label: "Wrists", slots: ["wristL", "wristR"] },
   { id: "hand", label: "Rings", slots: ["handL", "handR"] },
   { id: "ankle", label: "Ankles", slots: ["ankleL", "ankleR"] },
+  { id: "crown", label: "Headband", slots: ["crown"] },
+  { id: "hairBack", label: "Hair back", slots: ["hairBack"] },
+  { id: "hairSide", label: "Hair sides", slots: ["hairSide"] },
 ] as const satisfies readonly {
   id: JewelryKind;
   label: string;

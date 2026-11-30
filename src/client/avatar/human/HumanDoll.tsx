@@ -112,6 +112,7 @@ import {
 import { addLashCoverage, addSkinScatter } from "./skinShading.ts";
 import { Jewelry, readAnchors } from "./Jewelry.tsx";
 import { WornJewelry } from "./WornJewelry.tsx";
+import { hairAnchorKey } from "./hairPieces.ts";
 import { jewelryOf } from "../../../game/jewelry.ts";
 import { Glasses } from "./Glasses.tsx";
 import { HearingAids } from "./HearingAids.tsx";
@@ -1894,6 +1895,12 @@ export function HumanDoll({
             jewelry={jewelry}
             suffix={modelSuffix(look)}
             bones={body.bones}
+            restInverse={body.restInverse}
+            hairKey={hairAnchorKey(
+              look.hairStyle,
+              parts.hair,
+              modelSuffix(look),
+            )}
             far={farParts}
             onMeshes={track("jewelry")}
           />

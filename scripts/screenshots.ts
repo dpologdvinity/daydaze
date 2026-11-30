@@ -3845,6 +3845,12 @@ const SHOTS: {
   lineupShot("jewelry-necks", "", "jewel-necks"),
   lineupShot("jewelry-hands", "", "jewel-hands"),
   lineupShot("jewelry-ankles", "", "jewel-ankles"),
+  lineupShot("hair-pieces-1", "", "hair-pieces-1"),
+  lineupShot("hair-pieces-1-back", "", "hair-pieces-1-back"),
+  lineupShot("hair-pieces-2", "", "hair-pieces-2"),
+  lineupShot("hair-pieces-2-back", "", "hair-pieces-2-back"),
+  lineupShot("hair-pieces-men", "men=1", "hair-pieces-1"),
+  lineupShot("hair-pieces-men-back", "men=1", "hair-pieces-2-back"),
   lineupShot("doll-face", "", "face"),
   // skin and eye shading on deep skin, the masculine face and the eyes up close
   lineupShot("doll-face-deep", "skin=18", "face"),

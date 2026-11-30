@@ -1,9 +1,11 @@
 // The jewelry a doll wears beyond piercings: earrings, necklaces, rings,
-// bracelets, watches and anklets (src/game/jewelry.ts). Each worn piece is a
+// bracelets, watches, anklets and hair pieces (src/game/jewelry.ts). Each worn piece is a
 // small skinned model fitted to her body (art/doll/blender/jewelry.py), so it
 // bends with every pose and body slider. Its parts are recolored for the
 // slot's metal and stone and merged with every other piece's into one mesh
 // per bucket (jewelryParts.ts), so a whole set costs at most four draw calls.
+// Hair pieces are built on her hairstyle's surface instead (hairPieces.ts),
+// skinned to the head or pony bone, and join the same buckets.
 // Jewelry is a pixel or two past the LOD distance, so far dolls hide it.
 import { useFrame } from "@react-three/fiber";
 import { use, useEffect, useMemo } from "react";
@@ -13,11 +15,19 @@ import type { Jewelry } from "../../../game/jewelry.ts";
 import { isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { useGraphics, useQuality } from "../../world/quality.ts";
 import {
+  hairWorn,
   jewelryFiles,
   partTint,
   type JewelryBucket,
   type WornFile,
 } from "./jewelryParts.ts";
+import {
+  hairPieceParts,
+  isHairAnchorFile,
+  readLibrary,
+  type HairAnchorFile,
+  type HairLibrary,
+} from "./hairPieces.ts";
 import { mergeGarments, type Piece } from "./mergeGarments.ts";
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
@@ -44,6 +54,30 @@ function loadModel(url: string): Promise<THREE.Object3D> {
     models.set(url, model);
   }
   return model;
+}
+
+/** The hair pieces' shapes and every hairstyle's anchors, loaded once when
+ * a doll first wears a hair piece; null if either fails (no hair pieces show). */
+type HairKit = { lib: HairLibrary; anchors: HairAnchorFile };
+let hairKit: Promise<HairKit | null> | null = null;
+const NO_KIT: Promise<null> = Promise.resolve(null);
+function loadHairKit(): Promise<HairKit | null> {
+  hairKit ??= Promise.all([
+    loadModel("/models/doll/hair-pieces.glb"),
+    fetch("/models/doll/hair-anchors.json").then(
+      (r): Promise<unknown> | null => (r.ok ? r.json() : null),
+    ),
+  ])
+    .then(([scene, anchors]) => {
+      if (!isHairAnchorFile(anchors)) throw new Error("bad hair anchors");
+      return { lib: readLibrary(scene), anchors };
+    })
+    .catch((err: unknown) => {
+      console.warn("hair pieces failed to load", err);
+      hairKit = null;
+      return null;
+    });
+  return hairKit;
 }
 
 /** Every model of a set, in order. */
@@ -125,6 +159,57 @@ function rebound(
   return out;
 }
 
+/** What the hair pieces are built from: the worn pieces, the hairstyle's
+ * anchors key, the doll's model suffix, the shapes and anchors, and the
+ * bones' rest inverses. */
+type HairBuild = {
+  worn: ReturnType<typeof hairWorn>;
+  key: string;
+  suffix: string;
+  kit: HairKit;
+  restInverse: Map<string, THREE.Matrix4>;
+};
+
+const HEAD = "mixamorigHead";
+const PONY = "pony";
+
+/** Each worn hair piece's parts as meshes skinned wholly to the head (or
+ * pony) bone, tinted for their bucket. */
+function hairMeshes(
+  { worn, key, suffix, kit, restInverse }: HairBuild,
+  bones: Map<string, THREE.Bone>,
+) {
+  const anchors = kit.anchors.sets[key];
+  const center = kit.anchors.center[suffix];
+  if (!anchors || !center) return [];
+  return worn.flatMap(({ piece, metal, stone }) =>
+    hairPieceParts(piece, anchors, center, kit.lib).flatMap((part) => {
+      const tint = partTint(part.role, metal, stone);
+      const name = part.bone === "pony" && bones.has(PONY) ? PONY : HEAD;
+      const bone = bones.get(name);
+      const inverse = restInverse.get(name);
+      if (!tint || !bone || !inverse) return [];
+      const g = part.geometry;
+      const count = g.getAttribute("position").count;
+      g.setAttribute(
+        "skinIndex",
+        new THREE.Uint16BufferAttribute(new Uint16Array(count * 4), 4),
+      );
+      const weights = new Float32Array(count * 4);
+      for (let i = 0; i < count; i++) weights[i * 4] = 1;
+      g.setAttribute("skinWeight", new THREE.BufferAttribute(weights, 4));
+      const mesh = new THREE.SkinnedMesh(g);
+      // built for this doll: disposed with her jewelry if it isn't merged
+      mesh.userData.ownGeometry = true;
+      mesh.bind(
+        new THREE.Skeleton([bone], [inverse.clone()]),
+        new THREE.Matrix4(),
+      );
+      return [{ mesh, color: tint.color, bucket: tint.bucket }];
+    }),
+  );
+}
+
 /** The merged meshes for the worn files: one per bucket in use (or one per
  * part, should a merge fail). */
 function buildJewelry(
@@ -132,8 +217,14 @@ function buildJewelry(
   scenes: readonly THREE.Object3D[],
   bones: Map<string, THREE.Bone>,
   rich: boolean,
+  hair: HairBuild | null,
 ): THREE.Group {
   const buckets = new Map<JewelryBucket, Piece[]>();
+  for (const { mesh, color, bucket } of hair ? hairMeshes(hair, bones) : []) {
+    const list = buckets.get(bucket) ?? [];
+    list.push({ mesh, color });
+    buckets.set(bucket, list);
+  }
   files.forEach((file, i) => {
     const scene = scenes[i];
     if (!scene) return;
@@ -187,22 +278,38 @@ export function WornJewelry({
   jewelry,
   suffix,
   bones,
+  restInverse,
+  hairKey,
   far,
   onMeshes,
 }: {
   jewelry: Jewelry;
   suffix: string;
   bones: Map<string, THREE.Bone>;
+  /** Each bone's inverse world matrix at rest, for the hair pieces. */
+  restInverse: Map<string, THREE.Matrix4>;
+  /** Her hairstyle's anchors (hairAnchorKey), or null to wear no hair pieces
+   * (under a hat or a head covering). */
+  hairKey: string | null;
   far: { current: boolean };
   onMeshes: (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
   const files = useMemo(() => jewelryFiles(jewelry, suffix), [jewelry, suffix]);
   const scenes = use(loadSet(files.map((f) => f.url)));
+  const worn = useMemo(() => hairWorn(jewelry), [jewelry]);
+  const kit = use(worn.length && hairKey ? loadHairKit() : NO_KIT);
+  const hair = useMemo(
+    () =>
+      kit && hairKey && worn.length
+        ? { worn, key: hairKey, suffix, kit, restInverse }
+        : null,
+    [kit, hairKey, worn, suffix, restInverse],
+  );
   const rich = useQuality() !== "low";
   const { shadows } = useGraphics();
   const group = useMemo(
-    () => buildJewelry(files, scenes, bones, rich),
-    [files, scenes, bones, rich],
+    () => buildJewelry(files, scenes, bones, rich, hair),
+    [files, scenes, bones, rich, hair],
   );
   useEffect(() => {
     group.traverse((o) => {
