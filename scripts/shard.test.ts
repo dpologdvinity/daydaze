@@ -1,7 +1,12 @@
 // Tests for round-robin Playwright browser test sharding (scripts/shard.ts).
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { promisify } from "node:util";
 import { computeShardGrep, extractTestTitles } from "./shard.ts";
 
 test("extractTestTitles reads test titles in definition order", () => {
@@ -11,6 +16,17 @@ test("extractTestTitles reads test titles in definition order", () => {
     "dream city: Realistic loads scanned occlusion and daytime glass reflections",
     "dream city: renders when the daytime reflection asset fails",
   ]);
+});
+
+test("extractTestTitles reads backtick titles without substitutions", () => {
+  const dir = mkdtempSync(join(tmpdir(), "shard-"));
+  const file = join(dir, "plain.spec.ts");
+  writeFileSync(file, "test(`plain backtick`, () => {});\n");
+  try {
+    assert.deepEqual(extractTestTitles(file), ["plain backtick"]);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 
 test("computeShardGrep distributes tests modulo shard index", () => {
@@ -58,84 +74,62 @@ test("computeShardGrep escapes special regex characters in titles", () => {
   assert.equal(r1.test("chromium client.spec.ts door open 100%"), false);
 });
 
-interface DiscoveredPWTest {
-  title: string;
-  grepTitle: string;
-}
-
-function isDiscoveredPWTest(v: unknown): v is DiscoveredPWTest {
-  return (
-    typeof v === "object" &&
-    v !== null &&
-    "title" in v &&
-    typeof v.title === "string" &&
-    "grepTitle" in v &&
-    typeof v.grepTitle === "string"
-  );
-}
-
-test("Playwright test discovery verifies each shard selects its tests and all tests run once", () => {
-  // Discovers tests in a child process so spec execution imports do not leak into unit test coverage.
-  const discoveryScript = `
-    const subpath = ["playwright", "lib", "common"].join("/");
-    const { configLoader, testLoader } = require(subpath);
-    async function run() {
-      const config = await configLoader.loadConfigFromFile("playwright.config.ts");
-      const s1 = await testLoader.loadTestFile("tests/client.spec.ts", config);
-      const s2 = await testLoader.loadTestFile("tests/dream-city.spec.ts", config);
-      const tests = [...s1.allTests(), ...s2.allTests()];
-      const discovered = tests.map(t => ({
-        title: t.title,
-        grepTitle: "chromium " + t._grepTitleWithTags()
-      }));
-      process.stdout.write(JSON.stringify(discovered));
+/** Recursively collects spec ids from a `playwright test --list --reporter=json` suite tree. */
+function collectSpecIds(suite: unknown, out: string[]): void {
+  if (typeof suite !== "object" || suite === null) return;
+  const specs: unknown[] =
+    "specs" in suite && Array.isArray(suite.specs) ? suite.specs : [];
+  for (const spec of specs) {
+    if (typeof spec === "object" && spec !== null && "id" in spec) {
+      out.push(String(spec.id));
     }
-    run();
-  `;
+  }
+  const suites: unknown[] =
+    "suites" in suite && Array.isArray(suite.suites) ? suite.suites : [];
+  for (const child of suites) collectSpecIds(child, out);
+}
 
-  const output = execFileSync(process.execPath, ["-e", discoveryScript], {
-    encoding: "utf8",
-    env: { ...process.env, NODE_V8_COVERAGE: "" },
-  });
-  const parsed: unknown = JSON.parse(output);
-  assert.ok(Array.isArray(parsed));
-  const pwTests = parsed.filter(isDiscoveredPWTest);
-  assert.equal(pwTests.length, parsed.length);
+/** Lists the spec ids one shard selects, through the real config and Playwright's public CLI. */
+async function listShard(shard: number, total: number): Promise<string[]> {
+  const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    [cli, "test", "--list", "--reporter=json"],
+    {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      // Keep the child's spec imports out of this run's coverage report.
+      env: {
+        ...process.env,
+        SHARD: String(shard),
+        TOTAL_SHARDS: String(total),
+        PW_GREP: "",
+        NODE_V8_COVERAGE: "",
+      },
+    },
+  );
+  const report: unknown = JSON.parse(stdout);
+  const ids: string[] = [];
+  collectSpecIds(report, ids);
+  return ids;
+}
 
-  const allTitles = [
+test("every Playwright test is selected by exactly one shard", async () => {
+  const total = 4;
+  const titles = [
     ...extractTestTitles("tests/client.spec.ts"),
     ...extractTestTitles("tests/dream-city.spec.ts"),
   ];
+  const shards = await Promise.all(
+    Array.from({ length: total }, (_, i) => listShard(i + 1, total)),
+  );
 
-  assert.equal(pwTests.length, allTitles.length);
-
-  const testMatchCount = new Map<string, number>();
-  const totalShards = 4;
-
-  for (let shard = 1; shard <= totalShards; shard++) {
-    const grep = computeShardGrep(allTitles, shard, totalShards);
-    let matched = 0;
-    for (const pwTest of pwTests) {
-      if (grep.test(pwTest.grepTitle)) {
-        matched++;
-        testMatchCount.set(
-          pwTest.title,
-          (testMatchCount.get(pwTest.title) ?? 0) + 1,
-        );
-      }
-    }
-    assert.ok(matched > 0, `Shard ${shard} should select its assigned tests`);
-    const expectedCount =
-      Math.floor(allTitles.length / totalShards) +
-      (shard <= allTitles.length % totalShards ? 1 : 0);
-    assert.equal(matched, expectedCount);
-  }
-
-  for (const pwTest of pwTests) {
-    assert.equal(
-      testMatchCount.get(pwTest.title),
-      1,
-      `Test "${pwTest.title}" must be selected exactly once across shards`,
-    );
-  }
+  shards.forEach((ids, i) => {
+    const expected =
+      Math.floor(titles.length / total) + (i < titles.length % total ? 1 : 0);
+    assert.equal(ids.length, expected, `shard ${i + 1} test count`);
+  });
+  const all = shards.flat();
+  assert.equal(new Set(all).size, all.length, "a test ran in two shards");
+  assert.equal(all.length, titles.length, "a test ran in no shard");
 });
