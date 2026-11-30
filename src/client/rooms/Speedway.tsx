@@ -1,7 +1,7 @@
 // The Speedway room: race tracks and the bumper-car arena, driving the car
 // with the fixed-step physics in `game/driving/` against bots or a friend.
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import type { Group } from "three";
 import { advance } from "../../game/driving/fixedStep.ts";
 import type { CarState } from "../../game/driving/car.ts";
@@ -375,26 +375,28 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
         origin={RACES["race-boardwalk"].origin}
       />
       <BumperArena />
-      {pinkPlayer && (
-        <CarMesh
-          spec={pinkPlayer}
-          color="#ff4fb3"
-          beams
-          ref={(g: Group | null) => {
-            pinkCars.current[0] = g;
-          }}
-        />
-      )}
-      {pinkRival && (
-        <CarMesh
-          spec={pinkRival}
-          color="#4fe3ff"
-          beams
-          ref={(g: Group | null) => {
-            pinkCars.current[1] = g;
-          }}
-        />
-      )}
+      <Suspense fallback={null}>
+        {pinkPlayer && (
+          <CarMesh
+            spec={pinkPlayer}
+            color="#ff4fb3"
+            beams
+            ref={(g: Group | null) => {
+              pinkCars.current[0] = g;
+            }}
+          />
+        )}
+        {pinkRival && (
+          <CarMesh
+            spec={pinkRival}
+            color="#4fe3ff"
+            beams
+            ref={(g: Group | null) => {
+              pinkCars.current[1] = g;
+            }}
+          />
+        )}
+      </Suspense>
       {STOCK_LIVERIES.map((livery, i) => (
         <StockCarMesh
           key={`stock-car-${i}`}
