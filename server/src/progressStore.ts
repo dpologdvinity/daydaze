@@ -74,8 +74,9 @@ export async function loadProgress(
     .prepare(
       `INSERT OR IGNORE INTO progress
        (user_id, street_xp, fame_xp, hustle_xp, title, visited, bests,
-        city, events, challenges, day, day_xp, rev, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)`,
+        city, events, challenges, shifts, shift_at, day, day_xp, rev,
+        updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)`,
     )
     .bind(
       userId,
@@ -88,6 +89,8 @@ export async function loadProgress(
       JSON.stringify(seed.city),
       JSON.stringify(seed.events),
       JSON.stringify(seed.challenges),
+      JSON.stringify(seed.shifts),
+      seed.shiftAt,
       Date.now(),
     )
     .run();
@@ -190,7 +193,7 @@ async function write(
         `UPDATE progress
           SET street_xp = ?, fame_xp = ?, hustle_xp = ?, title = ?,
               visited = ?, bests = ?, city = ?, events = ?, challenges = ?,
-              day = ?, day_xp = ?,
+              shifts = ?, shift_at = ?, day = ?, day_xp = ?,
               rev = rev + 1, updated_at = ?
         WHERE user_id = ? AND rev = ?`,
       )
@@ -204,6 +207,8 @@ async function write(
         JSON.stringify(next.city),
         JSON.stringify(next.events),
         JSON.stringify(next.challenges),
+        JSON.stringify(next.shifts),
+        next.shiftAt,
         next.day,
         next.dayXp,
         now,

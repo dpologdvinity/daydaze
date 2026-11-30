@@ -32,6 +32,7 @@ Build, CI and asset tooling for the repo. TypeScript scripts run with `node --ex
 | `pr-shots.ts` (+ `pr-shots.test.ts`)               | Picks which shots a PR attaches from its changed files; used by `pr-screenshots.yml`                                                              |
 | `wait-for-frames.ts` (+ `wait-for-frames.test.ts`) | How long a screencast frame strip keeps recording, so slow rooms still deliver frames                                                             |
 | `record.ts` (+ `record.test.ts`)                   | Records an MP4 of a scene or minigame from the dev server; used by `record.yml`                                                                   |
+| `threejs-bridge.ts`                                | Opens the threejs-devtools MCP proxy page in full Chromium so the MCP can connect (`docs/dev-tools.md`)                                           |
 | `lineup-shot.ts`                                   | Screenshots one shot of the doll lineup page into `docs/screenshots/`                                                                             |
 | `face-previews.ts`                                 | Renders the closet's eye and lip previews from the runtime's facial morphs                                                                        |
 | `perf-profile.ts`                                  | Per-area frame-time and CPU profile against `npm run preview`; used by `profile.yml`                                                              |
