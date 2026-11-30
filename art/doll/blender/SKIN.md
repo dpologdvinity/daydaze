@@ -51,7 +51,8 @@ add `m` after the folder, `-- /tmp/jewelry m`, for the man's doll after a
 
 Hair pieces (headbands, clips, bows, a scrunchie, a tiara) are not fitted
 here: hairstyles differ too much. `hair_pieces.py` builds their shapes into
-`hair-pieces.glb` (its docstring has the commands), and after any hair change
+`hair-pieces.glb` (its docstring has the commands), and after publishing a
+changed body or hair GLB (the body-only build above included)
 `node --experimental-strip-types scripts/hairAnchors.ts` rewrites
 `hair-anchors.json`, where each hairstyle's surface is over the head, at the
 back, above the ears and around a ponytail. The client sets the shapes there.

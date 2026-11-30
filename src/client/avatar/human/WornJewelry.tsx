@@ -69,7 +69,10 @@ function loadHairKit(): Promise<HairKit | null> {
   ])
     .then(([scene, anchors]) => {
       if (!isHairAnchorFile(anchors)) throw new Error("bad hair anchors");
-      return { lib: readLibrary(scene), anchors };
+      // a model that failed to load is an empty group: try again next time
+      const lib = readLibrary(scene);
+      if (!lib.size) throw new Error("no hair pieces");
+      return { lib, anchors };
     })
     .catch((err: unknown) => {
       console.warn("hair pieces failed to load", err);
@@ -243,9 +246,11 @@ export function WornJewelry({
   onMeshes: (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
   const files = useMemo(() => jewelryFiles(jewelry, suffix), [jewelry, suffix]);
-  const scenes = use(loadSet(files.map((f) => f.url)));
   const worn = useMemo(() => hairWorn(jewelry), [jewelry]);
-  const kit = use(worn.length && hairKey ? loadHairKit() : NO_KIT);
+  // both loads start at once, so hair pieces add no wait after the rest
+  const kitLoad = worn.length && hairKey ? loadHairKit() : NO_KIT;
+  const scenes = use(loadSet(files.map((f) => f.url)));
+  const kit = use(kitLoad);
   const hair = useMemo(
     () =>
       kit && hairKey && worn.length

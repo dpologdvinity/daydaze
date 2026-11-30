@@ -1364,8 +1364,8 @@ export function HumanDoll({
     [piercingCode],
   );
   const jewelryCode = look.jewelry;
-  // whether her jewelry has shown once (see the readiness check)
-  const jewelrySeen = useRef(false);
+  // whether she has shown yet (see the readiness check)
+  const shown = useRef(false);
   const jewelry = useMemo(
     () => jewelryOf({ jewelry: jewelryCode }),
     [jewelryCode],
@@ -1497,13 +1497,14 @@ export function HumanDoll({
     const dt = rawDt * TIME_SCALE;
     // never show the body before its outfit (or swimsuit), hair, shoes and
     // jewelry have loaded: a doll stays hidden while they're still downloading
-    // (jewelry only at first, so a new pick in the mirror never blinks her)
-    if (worn.current.has("jewelry")) jewelrySeen.current = true;
+    // (jewelry only before she first shows, so a pick in the mirror never
+    // hides her)
     const ready = isDollReady(
       worn.current,
       parts,
-      jewelrySeen.current ? undefined : jewelryCode,
+      shown.current ? undefined : jewelryCode,
     );
+    if (ready) shown.current = true;
     if (root.current) root.current.visible = ready;
     if (own)
       setData(
@@ -1908,6 +1909,7 @@ export function HumanDoll({
               look.hairStyle,
               parts.hair,
               modelSuffix(look),
+              !swim && Boolean(wearOf(look).hat),
             )}
             far={farParts}
             onMeshes={track("jewelry")}

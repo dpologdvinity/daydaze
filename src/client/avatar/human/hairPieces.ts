@@ -48,6 +48,8 @@ function isAnchors(v: unknown): v is HairAnchors {
     isRecord(pony) &&
     isPoint(pony.at) &&
     isPoint(pony.axis) &&
+    // a direction: a zero axis would collapse the scrunchie's frame
+    Math.hypot(...pony.axis) > 0.5 &&
     typeof pony.radius === "number" &&
     pony.radius > 0 &&
     pony.radius < 0.2
@@ -74,8 +76,9 @@ export function hairAnchorKey(
   hairStyle: string,
   hairUrl: string | null,
   suffix: string,
+  hat: boolean,
 ): string | null {
-  if (COVERINGS.has(hairStyle)) return null;
+  if (hat || COVERINGS.has(hairStyle)) return null;
   if (hairUrl) {
     const m = /\/hair-([a-z0-9-]+)\.glb$/.exec(hairUrl);
     return m?.[1] ?? null;
@@ -251,7 +254,8 @@ function bandAlong(
     for (let c = 0; c < 4; c++) {
       const a = i * 4 + c;
       const b = i * 4 + ((c + 1) % 4);
-      index.push(a, a + 4, b, b, a + 4, b + 4);
+      // wound so each face looks out of the band
+      index.push(a, b, a + 4, b, b + 4, a + 4);
     }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));

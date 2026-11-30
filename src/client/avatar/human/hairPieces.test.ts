@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { Box3, Matrix4, Vector3, type Bone } from "three";
+import { Box3, Matrix4, Sphere, Vector3, type Bone } from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
 import { piecesFor } from "../../../game/jewelry.ts";
 import { HAIR_STYLES } from "../../../game/look.ts";
@@ -43,16 +43,28 @@ test("the anchors file is valid and covers every hairstyle on both bodies", () =
     false,
   );
   assert.equal(isHairAnchorFile(null), false);
+  // a ponytail with no direction is rejected
+  const set = anchors.sets.ponytail;
+  assert.ok(set?.pony);
+  const flat = { ...set, pony: { ...set.pony, axis: [0, 0, 0] } };
+  assert.equal(
+    isHairAnchorFile({ center: anchors.center, sets: { ponytail: flat } }),
+    false,
+  );
 });
 
 test("a look's hair picks its anchors; hats and head coverings take none", () => {
   assert.equal(
-    hairAnchorKey("waves", "/models/doll/hair-waves-m.glb", "-m"),
+    hairAnchorKey("waves", "/models/doll/hair-waves-m.glb", "-m", false),
     "waves-m",
   );
-  assert.equal(hairAnchorKey("bald", null, ""), "bald");
-  assert.equal(hairAnchorKey("waves", null, ""), null); // under a hat
-  assert.equal(hairAnchorKey("hijab", "/models/doll/hair-hijab.glb", ""), null);
+  assert.equal(hairAnchorKey("bald", null, "", false), "bald");
+  assert.equal(hairAnchorKey("bald", null, "", true), null); // in a hat
+  assert.equal(hairAnchorKey("waves", null, "", true), null);
+  assert.equal(
+    hairAnchorKey("hijab", "/models/doll/hair-hijab.glb", "", false),
+    null,
+  );
 });
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
@@ -129,12 +141,35 @@ test("every hair piece builds geometry on the head of a short and a long style",
           if (p.geometry.boundingBox) box.union(p.geometry.boundingBox);
           assert.ok(p.geometry.getAttribute("normal"), `${id}: normals`);
         }
-        // on the head, not lost at the origin or floating off it
-        const far = Math.max(
-          box.min.distanceTo(head),
-          box.max.distanceTo(head),
-        );
-        assert.ok(far < 0.3, `${id} on ${style} reaches ${far.toFixed(2)} m`);
+        // on the head, not lost at the origin or floating off it: every
+        // corner of the box within reach (an afro reaches 0.2 m out)
+        const sphere = box.getBoundingSphere(new Sphere());
+        const far = sphere.center.distanceTo(head) + sphere.radius;
+        assert.ok(far < 0.35, `${id} on ${style} reaches ${far.toFixed(2)} m`);
       }
+  }
+});
+
+test("the wide headband faces out of the hair, so its outer side is drawn", async () => {
+  assert.ok(isHairAnchorFile(anchors));
+  const lib = readLibrary((await load("hair-pieces.glb")).scene);
+  const center = anchors.center[""] ?? [];
+  const head = new Vector3(...center);
+  const set = anchors.sets.bald;
+  assert.ok(set);
+  // built face by face here (the tubes are three's own)
+  for (const id of ["wide-headband"] as const) {
+    let out = 0;
+    for (const { geometry } of hairPieceParts(id, set, center, lib)) {
+      const pos = geometry.getAttribute("position");
+      const nrm = geometry.getAttribute("normal");
+      const p = new Vector3();
+      const n = new Vector3();
+      for (let i = 0; i < pos.count; i++)
+        out += n
+          .fromBufferAttribute(nrm, i)
+          .dot(p.fromBufferAttribute(pos, i).sub(head).normalize());
+    }
+    assert.ok(out > 0, `${id} faces into the head`);
   }
 });
