@@ -77,8 +77,3 @@ export function damageStage(damage: number): 0 | 1 | 2 | 3 {
   if (damage >= 0.25) return 2;
   return damage >= 0.05 ? 1 : 0;
 }
-
-/** Repair the active car at the dealership. Cost increases with accumulated damage. */
-export function repairPrice(damage: number): number {
-  return Math.ceil(damage * 200);
-}

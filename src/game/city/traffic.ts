@@ -17,6 +17,7 @@ import {
 import {
   BODY_LENGTH,
   BODY_MASS,
+  CAR_COLORS,
   HEAVY_MIX,
   TRAFFIC_MIX,
   pickBody,
@@ -230,22 +231,6 @@ export type TrafficHit = {
   z: number;
   yaw: number;
 };
-
-/** Car paint: mostly real-world colors with a few of the city's neons. */
-export const CAR_COLORS = [
-  "#c8cbd4",
-  "#9ea3b0",
-  "#23252e",
-  "#8f1d2c",
-  "#25467a",
-  "#2f6b4f",
-  "#ff6b3d",
-  "#3fe0d0",
-  "#ff2f9a",
-  "#9b5cff",
-  "#ffb02e",
-  "#d6d1e6",
-] as const;
 
 /** Bright jeepney paint: the stripes are drawn in a second color. */
 export const JEEPNEY_COLORS = [

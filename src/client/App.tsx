@@ -53,10 +53,9 @@ import {
   type SwimLook,
 } from "../game/look.ts";
 import type { HomeSave } from "../game/home/home.ts";
-import { repairPrice } from "../game/driving/crash.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
 import { mayEnter } from "../game/age.ts";
-import { buyCar } from "../game/garage.ts";
+import { buyCar, repairPrice } from "../game/garage.ts";
 import { buyRecord } from "../game/records.ts";
 import { ADULT_NOTICE, ADULT_OK } from "./adult.ts";
 import { arrive } from "../game/portals.ts";
@@ -901,9 +900,9 @@ export function App() {
               ...s,
               coins: r.coins,
               garage: r.garage,
-              garageDamage: s.car?.damage
-                ? { ...s.garageDamage, [s.car.id]: s.car.damage }
-                : s.garageDamage,
+              ...(s.car?.damage && {
+                garageDamage: { ...s.garageDamage, [s.car.id]: s.car.damage },
+              }),
               car: {
                 ...parkedOrHome(null),
                 id,

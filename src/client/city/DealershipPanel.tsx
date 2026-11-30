@@ -3,8 +3,7 @@
 import type { JSX } from "react";
 import { DISPLAY } from "../../game/dealership.ts";
 import { carById } from "../../game/driving/roster.ts";
-import { repairPrice } from "../../game/driving/crash.ts";
-import { priceOf } from "../../game/garage.ts";
+import { priceOf, repairPrice } from "../../game/garage.ts";
 
 /** The showroom's price list: buy a car, and it's yours to drive. */
 export function DealershipPanel({
