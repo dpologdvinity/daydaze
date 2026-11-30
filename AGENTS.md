@@ -268,8 +268,8 @@ request. Use the `gh` CLI.
   `18+` (touches alcohol, drugs or 18+ venues), `tracking` (a parent whose
   work lives in child issues), `blocked` (say on what), `needs owner` (a
   decision or a visual sign-off) and `flaky test`. `gh label list` describes
-  each. Assign it to the owner (`--assignee dpologdvinity`). Never put
-  secrets in an issue.
+  each; `issue-labels.yml` comments on any issue missing a required one. Assign
+  it to the owner (`--assignee dpologdvinity`). Never put secrets in an issue.
 - **Pick work you can finish**: skip `tracking`, `blocked` and `needs owner`
   issues, and prefer more `priority` stars.
 - **Work from an issue when one exists**: comment when you start, and
