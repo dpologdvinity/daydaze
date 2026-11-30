@@ -2193,11 +2193,86 @@ button:focus-visible {
   opacity: 0.8;
 }
 
-.onboarding-looks {
+.onboarding-filters {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
   margin-bottom: 8px;
+}
+
+.onboarding-filters label {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.onboarding-filters select {
+  padding: 4px 6px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.3);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* a scrolling grid of portraits; each look is a label around a real radio, so
+   arrow keys move through the group and Tab leaves it in one stop */
+.onboarding-looks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-height: 232px;
+  margin-bottom: 8px;
+  padding: 2px;
+  overflow-y: auto;
+}
+
+@media (pointer: coarse) {
+  .onboarding-looks {
+    max-height: 150px;
+  }
+}
+
+.onboarding-look {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 2px 4px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.onboarding-look input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.onboarding-look:has(input:checked) {
+  border-color: transparent;
+  /* the darker house gradient: white on plain fuchsia is too faint */
+  background: var(--glow-button);
+  color: #fff;
+}
+
+.onboarding-look:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.look-chip {
+  width: 44px;
+  height: 52px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.12);
 }
 
 .onboarding button {
@@ -2211,7 +2286,6 @@ button:focus-visible {
   cursor: pointer;
 }
 
-.onboarding-looks [aria-checked="true"],
 .onboarding .onboarding-next {
   border-color: transparent;
   /* the darker house gradient: white on plain fuchsia is too faint */

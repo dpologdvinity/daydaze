@@ -64,9 +64,19 @@ export function commitCrime(
   kind: CrimeKind,
 ): { state: WantedState; xp: number } {
   const { heat, xp } = CRIMES[kind];
-  const next = Math.min(MAX_HEAT, state.heat + heat);
-  const peak = starsOf({ ...state, heat: next });
-  return { state: { heat: next, unseenMs: 0, hidingMs: 0, peak }, xp };
+  return { state: addHeat(state, heat), xp };
+}
+
+/** Add heat and restart the police search clock. */
+export function addHeat(state: WantedState, heat: number): WantedState {
+  const next: WantedState = {
+    heat: Math.min(MAX_HEAT, state.heat + heat),
+    unseenMs: 0,
+    hidingMs: 0,
+    peak: 0,
+  };
+  next.peak = starsOf(next);
+  return next;
 }
 
 /** Out of sight this long before the heat starts to drop. */
