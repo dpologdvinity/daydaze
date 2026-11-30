@@ -18,7 +18,11 @@ permissions:
   issues: write
 jobs:
   check:
-    if: github.event.issue.state == 'open'
+    # only issues the owner or a collaborator opened: outsiders cannot label,
+    # and this keeps strangers' issues from holding runners through the wait
+    if: >-
+      github.event.issue.state == 'open' &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
