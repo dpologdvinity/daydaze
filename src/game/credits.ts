@@ -135,6 +135,30 @@ export const CREDITS: readonly {
         url: "https://freesound.org/people/gis_sweden/sounds/425141/",
         usedFor: "Forest Trail creek loop (mono, recompressed).",
       },
+      {
+        title: "History Repeats",
+        author: "Josh Woodward",
+        license: "CC BY 4.0",
+        url: "https://www.joshwoodward.com/mod/song/view_song.php?song_id=134",
+        usedFor:
+          "Karaoke Loft: the instrumental, trimmed and re-encoded to Ogg Opus, with the artist's lyrics timed and a melody transcription for the scoring lanes.",
+      },
+      {
+        title: "Already There",
+        author: "Josh Woodward",
+        license: "CC BY 4.0",
+        url: "https://www.joshwoodward.com/mod/song/view_song.php?song_id=158",
+        usedFor:
+          "Karaoke Loft: the instrumental, trimmed and re-encoded to Ogg Opus, with the artist's lyrics timed and a melody transcription for the scoring lanes.",
+      },
+      {
+        title: "Morning Blue",
+        author: "Josh Woodward",
+        license: "CC BY 4.0",
+        url: "https://www.joshwoodward.com/mod/song/view_song.php?song_id=11",
+        usedFor:
+          "Karaoke Loft: the instrumental, trimmed and re-encoded to Ogg Opus, with the artist's lyrics timed and a melody transcription for the scoring lanes.",
+      },
     ],
   },
   {

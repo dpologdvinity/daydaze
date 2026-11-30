@@ -81,6 +81,7 @@ Each `import-*.sh` wraps a Blender script under `art/` (where there is one) and 
 | `gen-sounds.mjs`                                | Generates sound effects and music beds with ElevenLabs into `public/audio/` (costs credits; run through `with-env.sh`)               |
 | `freesound.mjs`                                 | Searches and downloads Freesound previews (CC0 and CC-BY)                                                                            |
 | `build-recordings.sh`                           | Builds recorded sounds in `public/audio/` from Freesound previews                                                                    |
+| `build-karaoke-songs.sh`                        | Cuts and encodes the Creative Commons karaoke recordings in `public/audio/` from the artists' free instrumental MP3s                 |
 | `tripo.sh`                                      | Runs the Tripo 3D CLI scoped to this repo (key in git-ignored `.tripo-home/`); costs credits, ask first                              |
 
 ### Environment

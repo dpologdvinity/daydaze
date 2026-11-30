@@ -2,6 +2,7 @@
 // 15+ genres with unique ids, and each song sings on the band.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { CREDITS } from "./credits.ts";
 import { LANES, LEAD_IN } from "./karaokeGame.ts";
 import {
   GENRES,
@@ -37,18 +38,20 @@ test("every song parses, has a unique id, and is singable", () => {
   }
 });
 
-test("the songbook is big and wide: 80+ songs in 15+ genres, each in the public domain", () => {
+test("the songbook is big and wide: 80+ songs in 15+ genres, each public domain or Creative Commons", () => {
   assert.ok(SONGS.length >= 80, `${SONGS.length} songs`);
   assert.ok(new Set(SONGS.map((s) => s.genre)).size >= 15);
   for (const song of SONGS) {
-    // published in 1929 or earlier: the US public domain, melody and words
+    // published in 1929 or earlier: the US public domain, melody and words;
+    // a later song must be a licensed recording (tested below)
     assert.ok(Number.isInteger(song.year), `${song.id}: no year`);
-    assert.ok(song.year <= 1929, `${song.id}: ${song.year} is too recent`);
+    if (!song.recording)
+      assert.ok(song.year <= 1929, `${song.id}: ${song.year} is too recent`);
     assert.ok(song.composer.trim().length > 1, `${song.id}: no composer`);
     assert.ok(song.credit.trim().length > 1, `${song.id}: no credit`);
     // the picker's credit line gives a known author's year (when the tune was
     // written, which may be before it was first published)
-    if (!song.composer.startsWith("Traditional"))
+    if (!song.composer.startsWith("Traditional") && !song.recording)
       assert.match(song.credit, /\b1[5-9]\d\d\b/, `${song.id}: credit`);
     assert.ok(song.title.trim().length > 1, song.id);
   }
@@ -148,4 +151,50 @@ test("songs whose tune ends off the home note are banded in their real key", () 
   assert.deepEqual(key("the-entertainer"), [0, false]); // C major
   assert.deepEqual(key("daisy-bell"), [0, false]); // C major
   assert.deepEqual(key("sakura"), [9, true]); // A, minor-ish
+});
+
+test("a recorded song's chart starts its melody at the file's offset after the count-in", () => {
+  const song = songById("history-repeats");
+  assert.ok(song?.recording);
+  const span = 60 / song.bpm;
+  const notes = songChart(song, song.bpm, 10);
+  const first = parseMelody(song.melody)[0];
+  assert.ok(first);
+  assert.ok(
+    Math.abs(
+      (notes[0]?.at ?? 0) -
+        (10 + LEAD_IN * span + song.recording.offset + first.beat * span),
+    ) < 1e-9,
+  );
+});
+
+test("every Creative Commons song is licensed, credited and has timed lyrics", () => {
+  const recorded = SONGS.filter((s) => s.recording);
+  assert.ok(recorded.length >= 3, `${recorded.length} recorded songs`);
+  const credits = CREDITS.flatMap((g) => g.entries);
+  for (const song of recorded) {
+    const r = song.recording;
+    assert.ok(r);
+    // CC0, CC BY or CC BY-SA only: never NC or ND
+    assert.match(r.license, /^CC (0 1\.0|BY(-SA)? [1-4]\.\d)$/, song.id);
+    assert.match(r.url, /^https:\/\//, song.id);
+    assert.ok(r.artist.trim(), `${song.id}: no artist`);
+    assert.match(r.file, /^[a-z0-9-]+$/, song.id);
+    assert.ok(r.offset >= 0, song.id);
+    // the on-screen credit is the credits-screen entry, license and all
+    const entry = credits.find((c) => c.url === r.url);
+    assert.ok(entry, `${song.id}: not in src/game/credits.ts`);
+    assert.equal(entry.author, r.artist, song.id);
+    assert.equal(entry.license, r.license, song.id);
+    assert.ok(entry.title.includes(song.title), song.id);
+    // timed lyrics: in order, one line each, and nothing blank
+    assert.ok(r.lyrics.length >= 8, `${song.id}: ${r.lyrics.length} lines`);
+    r.lyrics.forEach((line, i) => {
+      assert.ok(line.text.trim(), `${song.id}: blank line ${i}`);
+      assert.ok(
+        i === 0 || line.at > (r.lyrics[i - 1]?.at ?? 0),
+        `${song.id}: line ${i} out of order`,
+      );
+    });
+  }
 });
