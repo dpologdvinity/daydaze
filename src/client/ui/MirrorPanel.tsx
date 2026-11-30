@@ -585,8 +585,7 @@ export function Mirror({
                 next
                   ? {
                       piece,
-                      // a fabric piece starts with no color (near-black)
-                      ...startFinish(wardrobe, worn, next.stone === true),
+                      ...startFinish(wardrobe, worn, next.stone),
                     }
                   : null,
               );

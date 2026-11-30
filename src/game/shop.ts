@@ -417,12 +417,13 @@ function unlockedJewelry(look: Look, wardrobe: readonly string[]): string {
 /**
  * The metal and stone a newly picked piece starts in: the ones already worn
  * (or gold and a diamond, the closet's starting finish) when the wardrobe owns
- * them, else silver and no stone. A piece without a stone takes none.
+ * them, else silver and no stone. A piece without a stone takes none, and so
+ * does a fabric one (`"color"`: it starts near-black).
  */
 export function startFinish(
   wardrobe: readonly string[],
   worn: { metal: string; stone: string } | null,
-  takesStone: boolean,
+  takesStone: boolean | "color",
 ): { metal: Metal; stone: Stone } {
   const metalId = worn?.metal ?? "gold";
   const stoneId = worn && worn.stone !== "none" ? worn.stone : "diamond";
@@ -434,7 +435,7 @@ export function startFinish(
   );
   return {
     metal: metal?.id ?? "silver",
-    stone: takesStone && stone ? stone.id : "none",
+    stone: takesStone === true && stone ? stone.id : "none",
   };
 }
 

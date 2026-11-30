@@ -422,6 +422,7 @@ test("a new piece starts in a finish the wardrobe owns", () => {
     stone: "diamond",
   });
   assert.equal(startFinish(["stone-diamond"], null, false).stone, "none");
+  assert.equal(startFinish(["stone-diamond"], null, "color").stone, "none");
   assert.equal(
     startFinish([], { metal: "black", stone: "onyx" }, true).metal,
     "black",
