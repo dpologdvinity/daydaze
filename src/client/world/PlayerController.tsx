@@ -7,7 +7,7 @@ import { faceHeight } from "../../game/dance/reach.ts";
 import { onlineSession } from "../net/session.ts";
 import { pairUp } from "../net/together.ts";
 import { gameClip } from "../rooms/shared/game3d/gameClip.ts";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { lazy, useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { clampToArea, type WalkArea } from "../../game/area.ts";
 import { DEFAULT_BODY, type BodyShape } from "../../game/body.ts";
@@ -62,7 +62,7 @@ import { paceIn, waterState, type WaterState } from "../../game/openWater.ts";
 import { afloat } from "../avatar/human/afloat.ts";
 import type { Water } from "./water.ts";
 import { useReducedMotion } from "../motion.ts";
-import { Doll, type WalkState } from "../avatar/Doll.tsx";
+import type { WalkState } from "../avatar/Doll.tsx";
 import { hdr } from "../rooms/shared/materials.ts";
 import { driving } from "./driving.ts";
 import { ignoresKeys } from "./keyTargets.ts";
@@ -79,6 +79,12 @@ import { getMeters } from "../effects/high.ts";
 import { needPace } from "../../game/food/needs.ts";
 import { getFoodState } from "../food/store.ts";
 import { paceBoost } from "../../game/effects/substances.ts";
+
+// The doll (and the glTF loader behind it) loads as its own chunk, not with the
+// entry chunks; the room's Suspense boundary in World already waits.
+const Doll = lazy(() =>
+  import("../avatar/Doll.tsx").then((m) => ({ default: m.Doll })),
+);
 
 /** Frame time the simulation may catch up on; longer gaps (a hidden tab) are dropped. */
 const MAX_CATCH_UP = 0.25;

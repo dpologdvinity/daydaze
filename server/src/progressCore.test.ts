@@ -150,8 +150,12 @@ test("a title is accepted only once its rank is earned", () => {
 
 test("progressionOf is a valid Progression carrying the client's events", () => {
   const state = { ...freshState(), xp: { street: 5, fame: 6, hustle: 7 } };
-  const p = progressionOf(state, { "y2k-night": 99 });
+  const p = progressionOf(state, {
+    events: { "y2k-night": 99 },
+    city: { heist: 7 },
+  });
   assert.deepEqual(p.xp, state.xp);
+  assert.deepEqual(p.city, { heist: 7 });
   assert.equal(p.version, 1);
 });
 

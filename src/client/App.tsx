@@ -80,7 +80,6 @@ import { GameOverlay } from "./ui/Minigames.tsx";
 import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
 import { LoadingVeil } from "./ui/LoadingVeil.tsx";
-import { preloadLook } from "./avatar/human/HumanDoll.tsx";
 import { RoomAudio } from "./RoomAudio.tsx";
 import { playSoundFile } from "../audio/soundFiles.ts";
 import { playFanfare } from "../audio/worldSounds.ts";
@@ -89,6 +88,7 @@ import {
   finishShift,
   scorePrize,
   rewardSteal,
+  rewardCityEvent,
   rewardVisit,
   rewardLegacy,
 } from "../game/progression/activities.ts";
@@ -206,6 +206,13 @@ const DevPanel = import.meta.env.DEV
     )
   : null;
 
+/** The heist and chase popup, loaded the first time the city is open. */
+const CityEventPopup = lazy(() =>
+  import("./ui/CityEventPopup.tsx").then((m) => ({
+    default: m.CityEventPopup,
+  })),
+);
+
 /** The first-visit walkthrough and its starter looks: first visits only. */
 const Onboarding = lazy(() =>
   import("./ui/Onboarding.tsx").then((m) => ({ default: m.Onboarding })),
@@ -231,7 +238,9 @@ export function App() {
     const loaded = loadSave(readStorage(), generateGuestName(Math.random));
     // the player's own doll parts start downloading with the page (a cached
     // fetch, so StrictMode's second call costs nothing)
-    preloadLook(loaded.look);
+    void import("./avatar/human/HumanDoll.tsx").then((m) =>
+      m.preloadLook(loaded.look),
+    );
     return loaded;
   });
   const latest = useRef(save);
@@ -725,7 +734,7 @@ export function App() {
           }
         />
         {!save.onboarded && (
-          <Suspense fallback={null}>
+          <LazyPanel>
             <Onboarding
               name={save.name}
               look={save.look}
@@ -735,7 +744,7 @@ export function App() {
               onCustomize={() => setPanelOpen(true)}
               onDone={() => setSave((s) => ({ ...s, onboarded: true }))}
             />
-          </Suspense>
+          </LazyPanel>
         )}
         <RoomAudio room={here.room} muted={save.settings.muted} />
         <World
@@ -826,6 +835,15 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
+        {here.room === "city" && (
+          <LazyPanel>
+            <CityEventPopup
+              inCity
+              claimed={save.progression.city}
+              onJoin={(event) => setSave((s) => rewardCityEvent(s, event))}
+            />
+          </LazyPanel>
+        )}
         <Overlay
           room={here.room}
           roomName={
