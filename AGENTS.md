@@ -261,8 +261,17 @@ request. Use the `gh` CLI.
   `security`, `performance`, and one `area: *`), plus exactly one
   `model: *` and one `effort: *` label saying which agent should work it
   (`gh label list --search model:` describes each), and any `mcp: *` or
-  `skill: *` it needs. Assign it to the owner
-  (`--assignee dpologdvinity`). Never put secrets in an issue.
+  `skill: *` it needs. Add exactly one `priority: *` (more stars is more
+  urgent) and one `size: *` (`XS` to `XL`: how much work, unlike `effort`,
+  which is only the model's reasoning setting). Add when they apply:
+  `defer: after launch` (can wait until other people can play online),
+  `18+` (touches alcohol, drugs or 18+ venues), `tracking` (a parent whose
+  work lives in child issues), `blocked` (say on what), `needs owner` (a
+  decision or a visual sign-off) and `flaky test`. `gh label list` describes
+  each. Assign it to the owner (`--assignee dpologdvinity`). Never put
+  secrets in an issue.
+- **Pick work you can finish**: skip `tracking`, `blocked` and `needs owner`
+  issues, and prefer more `priority` stars.
 - **Work from an issue when one exists**: comment when you start, and
   reference it in the PR description with `Closes #n` (or `Refs #n` if it
   stays open), and in the commit body if you like. The PR then gets the
