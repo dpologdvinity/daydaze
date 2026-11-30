@@ -9,7 +9,7 @@ import type { CoupleRole } from "../../game/dance/couple.ts";
 import {
   encodePair,
   parsePairMessage,
-  togetherAllowed,
+  availableTogether,
   type PairMessage,
   type TogetherId,
 } from "../../game/dance/together.ts";
@@ -43,6 +43,14 @@ const send = (to: string, m: PairMessage) =>
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 
+/** Whether emote `e` is on offer here: at this tier and in this room (the 18+
+ * joint pass only in Green Haze). */
+const offered = (e: TogetherId) =>
+  availableTogether(
+    activeTier(),
+    onlineSession()?.room()?.roomId ?? "city",
+  ).some((x) => x.id === e);
+
 /** Passing the joint: each of the two takes a puff when it starts (`take` does
  * nothing at 13+, and the smoke is theirs alone). */
 function puff(e: TogetherId) {
@@ -61,12 +69,12 @@ export function listenForPairs(): () => void {
       if (m.k === "pair-invite") {
         // a muted player's invites never show; someone already with you, or
         // waiting on your own ask, says busy (crossed invites would pair them
-        // twice); an 18+ emote is never accepted at 13+
+        // twice); an 18+ emote is never accepted at 13+ or outside its room
         if (
           peerCard.get().mutes.includes(from) ||
           s.pair ||
           s.asked ||
-          !togetherAllowed(m.e, activeTier())
+          !offered(m.e)
         ) {
           send(from, { k: "pair-stop" });
           return;
@@ -115,7 +123,8 @@ export function askTogether(id: string, name: string, e: TogetherId) {
 export function answerTogether(yes: boolean) {
   const { invite } = pairUp.get();
   if (!invite) return;
-  if (!yes) {
+  // an invite held while you left the room (or the tier) can't be taken
+  if (!yes || !offered(invite.e)) {
     send(invite.id, { k: "pair-stop" });
     pairUp.set({ invite: null });
     return;

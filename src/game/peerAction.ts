@@ -20,6 +20,7 @@ import { carById } from "./driving/roster.ts";
 import { MOODS, type Mood } from "./look.ts";
 import { SUBSTANCES, type Substance } from "./effects/substances.ts";
 import {
+  isAdultMove,
   isTogetherId,
   roleMove,
   togetherAllowed,
@@ -222,7 +223,9 @@ function decodeBody(action: string): Doing {
   }
   if (action.startsWith("dance:")) {
     const move = action.slice(6);
-    return isDanceMoveId(move)
+    // the moves of an 18+ emote play nothing at 13+, named or not
+    return isDanceMoveId(move) &&
+      (!isAdultMove(move) || allows(activeTier(), "drugs"))
       ? { mood: "dance", dance: move }
       : { mood: "dance" };
   }

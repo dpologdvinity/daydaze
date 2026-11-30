@@ -121,6 +121,10 @@ export function togetherAllowed(id: TogetherId, tier: ContentTier): boolean {
   return !("adult" in together(id)) || allows(tier, "drugs");
 }
 
+/** Whether `id` is a move of an 18+ emote (a peer's `dance:` action may name it). */
+export const isAdultMove = (id: DanceMoveId): boolean =>
+  TOGETHER.some((e) => "adult" in e && (e.move === id || e.follow === id));
+
 /** The emotes the menu offers in `room` at `tier`: the 18+ ones only in the
  * lounge they belong to. */
 export function availableTogether(tier: ContentTier, room: RoomId) {

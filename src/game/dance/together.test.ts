@@ -199,5 +199,9 @@ test("the joint goes from the lead's right hand to the follow's left, side by si
 
 test("a peer's pass-the-joint action plays nothing at 13+", () => {
   assert.deepEqual(decodeAction("pair:pass-joint:f"), { mood: "idle" });
+  // nor by naming its moves as a plain dance
+  for (const move of ["pass-joint", "take-joint"])
+    assert.deepEqual(decodeAction(`dance:${move}`), { mood: "dance" });
+  assert.equal(decodeAction("dance:hug").dance, "hug");
   assert.equal(decodeAction("pair:hug:f").dance, "hug");
 });
