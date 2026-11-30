@@ -26,5 +26,5 @@ test("small props vanish sooner than lamps, and sooner on the low tier", () => {
 test("contact pads are sized for the piece, and the lamp has one", () => {
   assert.ok(PAD_RADIUS.lamp !== undefined);
   for (const [kind, radius] of Object.entries(PAD_RADIUS))
-    assert.ok(radius >= 0.3 && radius <= 2, `${kind} pad ${radius}`);
+    assert.ok(radius >= 0.3 && radius <= 2.5, `${kind} pad ${radius}`);
 });

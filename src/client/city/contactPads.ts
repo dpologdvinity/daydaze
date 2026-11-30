@@ -20,7 +20,7 @@ export function contactPads(capacity: number) {
   // a soft-edged rounded box, darkest in the middle, fading to clear
   const fade = g.createRadialGradient(32, 32, 6, 32, 32, 32);
   fade.addColorStop(0, "rgba(0,0,0,1)");
-  fade.addColorStop(0.55, "rgba(0,0,0,0.55)");
+  fade.addColorStop(0.45, "rgba(0,0,0,0.75)");
   fade.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = fade;
   g.fillRect(0, 0, 64, 64);
@@ -28,7 +28,7 @@ export function contactPads(capacity: number) {
   const material = new THREE.MeshBasicMaterial({
     map,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.7,
     depthWrite: false,
     // over the ground (instances sit a hair above it) without z-fighting
     polygonOffset: true,
