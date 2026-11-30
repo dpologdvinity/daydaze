@@ -14,6 +14,11 @@ import {
   type Bests,
   type PrizeGame,
 } from "../../src/game/prizes.ts";
+import {
+  CITY_EVENT_XP,
+  type CityEventKind,
+} from "../../src/game/city/cityEventKinds.ts";
+import { cityEventAt } from "../../src/game/city/cityEvents.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
 import {
   GAME_LADDERS,
@@ -21,6 +26,7 @@ import {
 } from "../../src/game/progression/activities.ts";
 import {
   addXp,
+  cleanCityClaims,
   cleanProgression,
   selectTitle,
   type Ladder,
@@ -36,6 +42,12 @@ import type { PayGrade } from "../../src/game/wallet.ts";
 export const DAILY_XP_CAP = 5000;
 /** Street XP for the first visit to a place; matches the client's reward. */
 export const VISIT_XP = 30;
+/**
+ * Seconds after a city event ends that a join still counts: the request
+ * crosses the network and may be retried, so the server's clock can be past
+ * the end by the time it lands.
+ */
+export const CITY_JOIN_GRACE = 30;
 const DAY_MS = 86_400_000;
 /** A score past this many times the S bar is a forgery, not a good run. */
 const PLAUSIBLE_FACTOR = 10;
@@ -46,6 +58,8 @@ export type ProgressState = {
   /** "<ladder>:<rank>", or null for none. */
   title: string | null;
   visited: RoomId[];
+  /** The last city event of each kind joined (its slot), one claim per kind. */
+  city: Progression["city"];
   /** All-time bests, which decide the personal-best bonus. */
   bests: Bests;
   /** The UTC day (challenges.ts `dayOf`) that `dayXp` counts. */
@@ -59,6 +73,7 @@ export function freshState(): ProgressState {
     xp: { street: 0, fame: 0, hustle: 0 },
     title: null,
     visited: [],
+    city: {},
     bests: {},
     day: 0,
     dayXp: 0,
@@ -158,6 +173,33 @@ export function applyVisit(
   return { ...paid, ladder: "street" };
 }
 
+/**
+ * Joining a city event pays its Street XP once per occurrence, and only while
+ * that occurrence is live on the shared clock (or just ended, see
+ * CITY_JOIN_GRACE). Anything else, including a slot at or below the last one
+ * claimed, pays nothing and returns the state unchanged. shortcut: the
+ * server doesn't know where the player stands, so distance is not checked.
+ */
+export function applyCityEvent(
+  state: ProgressState,
+  kind: CityEventKind,
+  slot: number,
+  now: number,
+): { state: ProgressState; ladder: Ladder; xp: number } {
+  const seconds = now / 1000;
+  const live = [0, CITY_JOIN_GRACE].some(
+    (back) => cityEventAt(kind, seconds - back)?.slot === slot,
+  );
+  if (!live || (state.city[kind] ?? -1) >= slot)
+    return { state, ladder: "street", xp: 0 };
+  const paid = withXp(
+    { ...state, city: { ...state.city, [kind]: slot } },
+    "street",
+    CITY_EVENT_XP[kind],
+  );
+  return { ...paid, ladder: "street" };
+}
+
 /** The state with a new title, or null when that title isn't earned. */
 export function applyTitle(
   state: ProgressState,
@@ -174,19 +216,20 @@ export function applyTitle(
 }
 
 /**
- * The client-facing Progression: the server's XP and title, with the
- * client-owned event claims (which pay local XP only) passed through.
+ * The client-facing Progression: the server's XP, title and city-event
+ * claims, with the client-owned club-night claims (which pay local XP only)
+ * passed through.
  */
 export function progressionOf(
   state: ProgressState,
-  claims: Pick<Progression, "events" | "city">,
+  claims: Pick<Progression, "events">,
 ): Progression {
   return {
     version: 1,
     xp: { ...state.xp },
     title: state.title,
     events: claims.events,
-    city: claims.city,
+    city: { ...state.city },
   };
 }
 
@@ -202,6 +245,7 @@ export function seedState(save: SaveV1 | null): ProgressState {
     xp: { ...save.progression.xp },
     title: save.progression.title,
     visited: [...save.visited],
+    city: { ...save.progression.city },
     bests: { ...save.bests },
   };
 }
@@ -249,6 +293,7 @@ export function parseProgressRow(
     ...freshState(),
     xp: { street, fame, hustle },
     visited: Array.isArray(visited) ? visited.filter(isRoomId) : [],
+    city: cleanCityClaims(parseJson(f.get("city"))),
     bests: cleanBests(parseJson(f.get("bests"))),
     day,
     dayXp,
