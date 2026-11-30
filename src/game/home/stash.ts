@@ -1,14 +1,24 @@
 // The furniture stash: how many of each piece you own and loading it from a
 // save. Pure rules; placing is placement.ts and buying is furnitureShop.ts.
 
-import { FURNITURE_IDS, type Furniture, type FurnitureId } from "./decor.ts";
+import {
+  FURNITURE_IDS,
+  HOME_GRID,
+  type Furniture,
+  type FurnitureId,
+} from "./decor.ts";
 import { isRecord } from "../typed.ts";
 
 /** How many of each piece the player owns; a missing id means none. */
 export type Stash = Partial<Record<FurnitureId, number>>;
 
-/** Most of one piece a player may own, so a save stays small. */
+/** Most of one piece a player may buy. */
 export const MAX_OWNED = 20;
+
+/** Most of one piece a save may hold: more than the grid has cells could never
+ * be placed. Homes decorated before the cap may own above MAX_OWNED; only
+ * buying is held to it. */
+const MAX_LOADED = HOME_GRID.columns * HOME_GRID.rows;
 
 /** The original eight pieces, one each: a new player can live in the flat. */
 export const STARTER_STASH: Readonly<Stash> = {
@@ -23,7 +33,7 @@ export const STARTER_STASH: Readonly<Stash> = {
 };
 
 /**
- * A stash from a save: known pieces with whole counts, capped at MAX_OWNED,
+ * A stash from a save: known pieces with whole counts, capped at MAX_LOADED,
  * then raised to what is already placed so no saved home loses a piece. A save
  * with no stash gets the starter set.
  */
@@ -38,7 +48,7 @@ export function validateStash(
   for (const id of FURNITURE_IDS) {
     const saved = source[id];
     const count = Math.min(
-      MAX_OWNED,
+      MAX_LOADED,
       Math.max(
         typeof saved === "number" && Number.isInteger(saved) ? saved : 0,
         placed.filter((f) => f.id === id).length,
