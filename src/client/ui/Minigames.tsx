@@ -4,6 +4,7 @@ import { lazy, Suspense, useState } from "react";
 import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import { hostedTrivia } from "../../game/triviaNight.ts";
+import { themeOfWeek } from "../../minigames/trivia/themes.ts";
 import type { PayGrade } from "../../game/wallet.ts";
 import type { PrizeGame } from "../../game/prizes.ts";
 import type { BoothId } from "../../minigames/midway/engine.ts";
@@ -94,6 +95,8 @@ export function GameOverlay({
   const reducedMotion = useReducedMotion();
   // fixed as the game opens, so a night ending mid-round doesn't change it
   const [hosted] = useState(() => hostedTrivia(room, nightClock()));
+  // the night's theme, fixed with it (a Tuesday keeps one through midnight UTC)
+  const [theme] = useState(() => themeOfWeek(nightClock()).id);
   const done = (
     result: { grade: PayGrade; score?: number; booth?: BoothId } | null,
   ) => {
@@ -114,7 +117,12 @@ export function GameOverlay({
       ) : game === "gem-glam" ? (
         <GemGlam onClose={done} reducedMotion={reducedMotion} />
       ) : game === "trivia" ? (
-        <Trivia onClose={done} reducedMotion={reducedMotion} hosted={hosted} />
+        <Trivia
+          onClose={done}
+          reducedMotion={reducedMotion}
+          hosted={hosted}
+          theme={theme}
+        />
       ) : game === "star-siege" ? (
         <StarSiege onClose={done} reducedMotion={reducedMotion} />
       ) : (

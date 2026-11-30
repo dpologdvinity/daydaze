@@ -67,6 +67,10 @@ const walksInPlace = ["walk", "limbswalk", "trackwalk"].includes(shot);
 const still = new URLSearchParams(location.search).get("still") === "1";
 // Neutral studio lighting for comparing anatomy and materials with references.
 const studio = new URLSearchParams(location.search).get("studio") === "1";
+// The neon pink and cyan rim lights tint a close-up face (the left of the nose
+// bridge read as an irritated patch, #497), so the face shots judge skin in
+// white light.
+const whiteLight = studio || ["face", "eyetile", "lipTile"].includes(shot);
 const bodyParams = cleanBody(
   Object.fromEntries(
     BODY_TRAITS.map((trait) => {
@@ -1054,13 +1058,13 @@ function Lab() {
           <Lightformer intensity={2} position={[0, 3, 4]} scale={[6, 3, 1]} />
           <Lightformer
             intensity={1.2}
-            color={studio ? "#ffffff" : "#ff74d4"}
+            color={whiteLight ? "#ffffff" : "#ff74d4"}
             position={[-4, 1, -2]}
             scale={[3, 3, 1]}
           />
           <Lightformer
             intensity={1}
-            color={studio ? "#ffffff" : "#7bdcff"}
+            color={whiteLight ? "#ffffff" : "#7bdcff"}
             position={[4, 1, -1]}
             scale={[3, 3, 1]}
           />
@@ -1071,7 +1075,7 @@ function Lab() {
       <directionalLight
         position={[-2, 1, -2]}
         intensity={0.5}
-        color={studio ? "#ffffff" : "#ff74d4"}
+        color={whiteLight ? "#ffffff" : "#ff74d4"}
       />
       {looks.map((look, i) => (
         <group
