@@ -8,7 +8,9 @@ import { mayEnter } from "../../src/game/age.ts";
 import { dayOf } from "../../src/game/challenges.ts";
 import { visit } from "../../src/game/collections.ts";
 import {
+  beats,
   cleanBests,
+  isPrizeGame,
   PRIZE_TABLES,
   prizeFor,
   type Bests,
@@ -22,6 +24,7 @@ import {
 import {
   addXp,
   cleanProgression,
+  LADDERS,
   selectTitle,
   type Ladder,
   type Progression,
@@ -204,6 +207,55 @@ export function seedState(save: SaveV1 | null): ProgressState {
     visited: [...save.visited],
     bests: { ...save.bests },
   };
+}
+
+/**
+ * Most XP one ladder takes from a guest's save at signup. A guest's XP is the
+ * client's own word, so this bounds what a forged save can start an account
+ * with; real guest play rarely gets near it.
+ */
+export const IMPORT_XP_CAP = 10_000;
+
+/**
+ * The account's state with a guest's local progress folded in, at signup:
+ * the larger of each ladder's XP (capped, never summed, so a place already
+ * paid for isn't paid twice and a newer server total is never lowered), the
+ * union of visited places, the better of each best, and the guest's title if
+ * the account has none and the merged XP earns it. Days and the daily cap are
+ * untouched, and the weekly boards never see an import. Returns `state`
+ * itself when nothing changes.
+ */
+export function importGuestProgress(
+  state: ProgressState,
+  save: SaveV1,
+): ProgressState {
+  const xp = { ...state.xp };
+  for (const ladder of LADDERS)
+    xp[ladder] = Math.max(
+      xp[ladder],
+      Math.min(IMPORT_XP_CAP, save.progression.xp[ladder]),
+    );
+  const visited = [...state.visited];
+  for (const room of save.visited)
+    if (mayEnter(room, false) && !visited.includes(room)) visited.push(room);
+  const bests: Bests = { ...state.bests };
+  for (const [game, score] of Object.entries(cleanBests(save.bests)))
+    if (
+      isPrizeGame(game) &&
+      isPlausibleScore(game, score) &&
+      beats(game, score, bests[game])
+    )
+      bests[game] = score;
+  const merged: ProgressState = { ...state, xp, visited, bests };
+  const titled =
+    merged.title === null ? applyTitle(merged, save.progression.title) : null;
+  const next = titled ?? merged;
+  const same =
+    next.title === state.title &&
+    next.visited.length === state.visited.length &&
+    JSON.stringify(next.xp) === JSON.stringify(state.xp) &&
+    JSON.stringify(next.bests) === JSON.stringify(state.bests);
+  return same ? state : next;
 }
 
 function wholeNumber(value: unknown): value is number {

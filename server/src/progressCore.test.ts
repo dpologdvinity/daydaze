@@ -11,6 +11,8 @@ import {
   applyVisit,
   DAILY_XP_CAP,
   freshState,
+  importGuestProgress,
+  IMPORT_XP_CAP,
   isPlausibleScore,
   parseProgressRow,
   progressionOf,
@@ -203,4 +205,49 @@ test("a stored row parses; a damaged one is rejected", () => {
     parseProgressRow({ ...row, visited: "{", bests: "7" })?.state.visited,
     [],
   );
+});
+
+test("a guest's progress merges into an account, never below what it has", () => {
+  const save = createDefaultSave("Mango");
+  save.progression.xp = { street: 400, fame: 300, hustle: 0 };
+  save.progression.title = "street:1";
+  save.visited = ["plaza"];
+  save.bests = { bowling: 150, "mini-golf": 3 };
+  const account = {
+    ...freshState(),
+    xp: { street: 1000, fame: 0, hustle: 0 },
+    visited: ["speedway" as const],
+    bests: { bowling: 100, "mini-golf": 5 },
+    day: 7,
+    dayXp: 90,
+  };
+  const merged = importGuestProgress(account, save);
+  // the larger of each ladder, not the sum: nothing is granted twice
+  assert.deepEqual(merged.xp, { street: 1000, fame: 300, hustle: 0 });
+  assert.deepEqual([...merged.visited].sort(), ["plaza", "speedway"]);
+  // higher is better for bowling, lower for mini golf
+  assert.deepEqual(merged.bests, { bowling: 150, "mini-golf": 3 });
+  assert.equal(merged.title, "street:1");
+  // the daily cap is untouched
+  assert.equal(merged.day, 7);
+  assert.equal(merged.dayXp, 90);
+});
+
+test("a guest import is capped per ladder and drops what isn't earned", () => {
+  const save = createDefaultSave("Mango");
+  save.progression.xp = { street: 5_000_000, fame: 0, hustle: 0 };
+  save.progression.title = "fame:4";
+  save.visited = ["plaza", "city"];
+  save.bests = { bowling: 1e6 };
+  const merged = importGuestProgress(freshState(), save);
+  assert.equal(merged.xp.street, IMPORT_XP_CAP);
+  // a title for a rank the capped XP didn't reach is dropped
+  assert.equal(merged.title, null);
+  // implausible bests are ignored
+  assert.deepEqual(merged.bests, {});
+});
+
+test("a guest import that adds nothing returns the same state", () => {
+  const state = freshState();
+  assert.equal(importGuestProgress(state, createDefaultSave("Mango")), state);
 });
