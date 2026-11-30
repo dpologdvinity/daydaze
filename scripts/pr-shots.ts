@@ -47,6 +47,7 @@ const ROOM_SHOT_ALIASES: Readonly<Record<string, string>> = {
 export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ApartmentPanel.tsx": ["apartment"],
   "CardTable.tsx": ["card-table"],
+  "CityEventPopup.tsx": ["city-heist-run"],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
   "Collections.tsx": ["collections"],

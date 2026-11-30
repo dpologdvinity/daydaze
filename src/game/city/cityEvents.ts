@@ -6,6 +6,7 @@
 // every player sees, and is offered, the same one. Pure.
 
 import type { Vec2 } from "../walk.ts";
+import type { CityEventKind } from "./cityEventKinds.ts";
 import {
   blankChase,
   CHASE_LENGTH,
@@ -14,11 +15,6 @@ import {
   chaseInto,
 } from "./chase.ts";
 import { BANK_DOOR, HEIST_LENGTH, HEIST_SLOT, heistInto } from "./heist.ts";
-
-/** The kinds of event that can be joined. Add a kind here, in `CITY_EVENTS`
- * and in `cityEventAt`; a save's claims are keyed by it (progression.ts). */
-export const CITY_EVENT_KINDS = ["heist", "chase"] as const;
-export type CityEventKind = (typeof CITY_EVENT_KINDS)[number];
 
 /** How close, in meters, you must be to the action to join it. */
 export const JOIN_RADIUS = 30;

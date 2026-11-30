@@ -114,7 +114,6 @@ import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
-import { CityEventPopup } from "./ui/CityEventPopup.tsx";
 import { WantedHud } from "./ui/WantedHud.tsx";
 import { driving, releaseControls } from "./world/driving.ts";
 import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
@@ -204,6 +203,13 @@ const DevPanel = import.meta.env.DEV
       import("./world/DevTools.tsx").then((m) => ({ default: m.DevPanel })),
     )
   : null;
+
+/** The heist and chase popup, loaded the first time the city is open. */
+const CityEventPopup = lazy(() =>
+  import("./ui/CityEventPopup.tsx").then((m) => ({
+    default: m.CityEventPopup,
+  })),
+);
 
 /** The streak calendar and celebration, loaded on first use. */
 const StreakPanel = lazy(() =>
@@ -789,11 +795,15 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
-        <CityEventPopup
-          inCity={here.room === "city"}
-          claimed={save.progression.city}
-          onJoin={(event) => setSave((s) => rewardCityEvent(s, event))}
-        />
+        {here.room === "city" && (
+          <LazyPanel>
+            <CityEventPopup
+              inCity
+              claimed={save.progression.city}
+              onJoin={(event) => setSave((s) => rewardCityEvent(s, event))}
+            />
+          </LazyPanel>
+        )}
         <Overlay
           room={here.room}
           roomName={

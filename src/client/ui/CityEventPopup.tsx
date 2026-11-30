@@ -4,9 +4,9 @@
 // occurrence (rewardCityEvent). Polled twice a second; only the city shows it.
 
 import { useEffect, useState } from "react";
+import { CITY_EVENT_KINDS } from "../../game/city/cityEventKinds.ts";
 import {
   CITY_EVENTS,
-  CITY_EVENT_KINDS,
   canJoin,
   cityEventAt,
   distanceTo,

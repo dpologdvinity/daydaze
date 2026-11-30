@@ -1,0 +1,7 @@
+// The kinds of city event that can be joined, kept apart from the scheduler
+// (cityEvents.ts, which pulls in the heist and chase) so the save's claim
+// cleaning in progression.ts stays light. Add a kind here, in `CITY_EVENTS`
+// and in `cityEventAt`; a save's claims are keyed by it.
+
+export const CITY_EVENT_KINDS = ["heist", "chase"] as const;
+export type CityEventKind = (typeof CITY_EVENT_KINDS)[number];

@@ -1,7 +1,10 @@
 // Local progression: gentle levels, three permanent ladders, rank coins and
 // earned titles. Stored XP is validated independently of the outer save.
 
-import { CITY_EVENT_KINDS, type CityEventKind } from "../city/cityEvents.ts";
+import {
+  CITY_EVENT_KINDS,
+  type CityEventKind,
+} from "../city/cityEventKinds.ts";
 import { CLUB_NIGHTS, type ClubNight } from "../events.ts";
 
 export const LADDERS = ["street", "fame", "hustle"] as const;
