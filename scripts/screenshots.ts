@@ -1354,6 +1354,22 @@ const SHOTS: {
       await page.getByLabel("Song").selectOption("careless-love");
     },
   },
+  {
+    // a tango from the songbook's Tango group (src/game/karaokeBook/tango.ts),
+    // picked in the Loft's song select: the frame shows the picked song and its
+    // credit, not the group name (a closed native select can't show its groups)
+    name: "karaoke-songbook-genres",
+    query: "room=karaoke&quality=low&time=23:30",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page.getByLabel("Song").selectOption("la-cumparsita");
+    },
+  },
   // a weekly night on in its venue (`?night=` sets the clock an hour into it):
   // the light takes the night's color and its decor fills the air
   ...(
