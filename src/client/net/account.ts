@@ -80,14 +80,16 @@ export async function signIn(
   const up = await session.storeSave({ ...save, name: me.name });
   if (up.ok) {
     const { name, progression } = up.value;
+    // XP that moved while the upload was in flight already carries a newer
+    // server reply (a visit or score), so only an untouched total is replaced
+    const untouched = (s: SaveV1) =>
+      LADDERS.every((l) => s.progression.xp[l] === save.progression.xp[l]);
     onSave((s) => ({
       ...s,
       name,
-      progression: {
-        ...s.progression,
-        xp: progression.xp,
-        title: progression.title,
-      },
+      progression: untouched(s)
+        ? { ...s.progression, xp: progression.xp, title: progression.title }
+        : s.progression,
     }));
   }
   const trimmed =
