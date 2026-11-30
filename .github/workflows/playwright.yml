@@ -87,6 +87,7 @@ jobs:
           if-no-files-found: error
   browser:
     needs: plan
+    if: ${{ !cancelled() }}
     timeout-minutes: 45
     runs-on: ubuntu-24.04
     permissions:
@@ -102,6 +103,8 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
+      - if: needs.plan.result != 'success'
+        run: exit 1
       - uses: actions/checkout@v7
         if: needs.plan.outputs.run == 'true'
       - uses: actions/setup-node@v7
