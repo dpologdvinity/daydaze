@@ -3686,6 +3686,18 @@ const SHOTS: {
       `styles=${styles}&colors=${HAIR_COLORS}&${BEHIND}`,
     ),
   ]),
+  // Shoulder-length hair's crown in light and dark colors, from the front and
+  // from above (#371): the crown must stay covered, never pale
+  lineupShot(
+    "hair-crown",
+    "styles=mid-straight,mid-straight,mid-straight,mid-straight,mid-straight,mid-straight&colors=f1d78f,e8c27a,b77a3e,4a2a1c,1b1014,c0c0c8",
+  ),
+  ...["f1d78f", "e8c27a", "c0c0c8", "ffffff"].map((c) =>
+    lineupShot(
+      `hair-crown-close-${c}`,
+      `styles=mid-straight&colors=${c}&cam=0,1.95,0.9&target=0,1.62,0`,
+    ),
+  ),
   // the styles refitted from Sketchfab hair (refit_hair.py STYLES), front and back
   ...[
     "twin-tails,buns,bantu-knots,hijab,turban",
@@ -3735,6 +3747,8 @@ const SHOTS: {
   lineupShot("doll-face-men", "men=1", "face"),
   lineupShot("doll-eyes", "", "eyetile"),
   lineupShot("doll-eyes-deep", "skin=18", "eyetile"),
+  // the lashes' curl from three-quarters, where a flat card shows
+  lineupShot("doll-face-3q", "cam=0.85,1.6,0.3", "face"),
   lineupShot("doll-lips", "", "lips"),
   // #304 re-check: jaw, lips, neck, thumbs, forearms and hips up close, one
   // doll centered per frame on the six-doll lineup (porcelain to deep skin; waves,
