@@ -1,7 +1,7 @@
 // The heist at City Trust, as seen on the street: the robbers running for the
-// getaway car (or standing caught), the squad cars' flashing light bars, a red
-// strobe over the bank door, and the alarm bell and sirens, louder the nearer
-// the camera is. The cars themselves are drawn with the traffic (Traffic.tsx);
+// getaway car (or standing caught, hands up), the squad cars' flashing light
+// bars, a red strobe over the bank door, and the alarm bell and sirens, louder
+// the nearer the camera is. The cars themselves are drawn with the traffic (Traffic.tsx);
 // everything moves on the shared heist clock (game/city/heist.ts).
 
 import { useFrame, useThree } from "@react-three/fiber";
@@ -20,6 +20,7 @@ import {
   heistInto,
   ROBBERS,
   type HeistActor,
+  type HeistFrame,
 } from "../../game/city/heist.ts";
 import type { Look } from "../../game/look.ts";
 import { Doll } from "../avatar/Doll.tsx";
@@ -67,15 +68,20 @@ const ROBBER_LOOKS: readonly Look[] = (
 function Robber({
   look,
   actor,
+  frame,
   seed,
 }: {
   look: Look;
   actor: HeistActor;
+  frame: HeistFrame;
   seed: number;
 }) {
   const g = useRef<THREE.Group>(null);
   const walking = useMemo(() => ({ current: { speed: 0 } }), []);
+  // a bust: hands up (state, so the doll re-renders once)
+  const [handsUp, setHandsUp] = useState(false);
   useFrame(() => {
+    if (frame.caught !== handsUp) setHandsUp(frame.caught);
     const at = g.current;
     if (!at) return;
     at.visible = actor.visible;
@@ -85,7 +91,13 @@ function Robber({
   });
   return (
     <group ref={g} visible={false}>
-      <Doll look={look} mood="idle" walk={walking} seed={seed} />
+      <Doll
+        look={look}
+        mood={handsUp ? "dance" : "idle"}
+        dance="hands-up"
+        walk={walking}
+        seed={seed}
+      />
     </group>
   );
 }
@@ -221,6 +233,7 @@ export function Heist() {
               key={k}
               look={ROBBER_LOOKS[k]}
               actor={frame.robbers[k]}
+              frame={frame}
               seed={700 + k}
             />
           ))}
