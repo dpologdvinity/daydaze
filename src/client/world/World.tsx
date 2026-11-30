@@ -40,6 +40,7 @@ import type { PickHandler } from "../rooms/shared/Floor.tsx";
 import { CameraRig, type View } from "./CameraRig.tsx";
 import { useFreeCam } from "./dev/store.ts";
 import { NeonClamp } from "./NeonClamp.tsx";
+import { driving } from "./driving.ts";
 import { WATER } from "./water.ts";
 import {
   createPlayer,
@@ -67,10 +68,15 @@ import { CompileGate } from "./compileGate.ts";
 import { Photo } from "./Photo.tsx";
 import { Confetti } from "./Confetti.tsx";
 import { CreatorFrame } from "./CreatorFrame.tsx";
-import { DressingStudio } from "../avatar/DressingStudio.tsx";
 import { PetFollower } from "../creatures/PetFollower.tsx";
 import type { PetSave } from "../../game/pet.ts";
 
+// The dressing studio opens on demand and brings the whole human doll with it.
+const DressingStudio = lazy(() =>
+  import("../avatar/DressingStudio.tsx").then((m) => ({
+    default: m.DressingStudio,
+  })),
+);
 // The city is the heaviest scene, so it loads on first visit only.
 const VelvetRoom = lazy(() =>
   import("../rooms/VelvetRoom.tsx").then((m) => ({ default: m.VelvetRoom })),
@@ -955,6 +961,7 @@ export function World({
               tag={tag}
               water={WATER[room] ?? null}
               onPortal={(portal) => {
+                if (driving.approaching) return;
                 // Step back from a closed door so another approach can try it.
                 if (!onPortal(portal)) {
                   const back = 1.6;
@@ -984,16 +991,17 @@ export function World({
             {!dressing && <CreatorFrame />}
             <Confetti />
             {!dressing &&
-              (active.post || active.ao ? (
+              (active.post || active.ao || active.natural ? (
                 // its own boundary: the first live switch to it loads a chunk,
                 // and the world must not blink out while that arrives
                 <Suspense fallback={null}>
                   <Effects
-                    key={`fx-${active.post}-${active.ao}`}
+                    key={`fx-${active.post}-${active.ao}-${active.natural}`}
                     room={room}
                     post={active.post}
                     ao={active.ao}
                     bloom={active.bloom}
+                    natural={active.natural}
                   />
                 </Suspense>
               ) : (
@@ -1003,12 +1011,14 @@ export function World({
             <LateWarmup key={`late-${room}`} />
           </Suspense>
           {dressing && (
-            <DressingStudio
-              look={look}
-              body={body}
-              swim={swimFor(def, swim)}
-              view={view}
-            />
+            <Suspense fallback={null}>
+              <DressingStudio
+                look={look}
+                body={body}
+                swim={swimFor(def, swim)}
+                view={view}
+              />
+            </Suspense>
           )}
         </GraphicsContext.Provider>
       </QualityContext.Provider>

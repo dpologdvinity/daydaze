@@ -351,7 +351,7 @@ export const BODY: Record<Substance, Record<Phase, Body>> = {
     // tingles, nausea, nervous energy
     comeup: {
       loops: ["idle-shoulders", "idle-weight-shift"],
-      tics: ["head-sway", "happy", "sigh"],
+      tics: ["head-sway", "happy", "sigh", "rub-arm"],
       rate: 1,
     },
     // the urge to dance: swaying, restless energy, smiling, wiping sweat
@@ -383,6 +383,7 @@ export const BODY: Record<Substance, Record<Phase, Body>> = {
         "idle-phone",
       ],
       tics: [
+        "nose-wipe",
         "talk-two-hands",
         "arm-gesture",
         "excited",

@@ -308,15 +308,16 @@ export function trafficCost(at: Vec2): {
       ? Math.min(drawn.length, BODY_KEYS.length) +
         JEEPNEY_DRAWS +
         1 +
-        GLOW_DRAWS
+        GLOW_DRAWS +
+        3 // instanced scuffs/bumpers, hazards and smoke
       : 0;
   let triangles =
-    drawn.reduce((n, t) => n + t, 0) + drawn.length * GLOW_TRIS_PER_CAR;
+    drawn.reduce((n, t) => n + t, 0) + drawn.length * (GLOW_TRIS_PER_CAR + 164); // 7 boxes and 4 smoke puffs per damaged car
   if (laneMetersWithin(at, AT_THE_WHEEL) > 0) {
     const own = Object.values(ROSTER_BODY).map((k) => costOf(`cars/${k}`));
     const dearest = own.reduce((a, b) => (b.tris > a.tris ? b : a));
-    drawCalls += dearest.parts + OWN_CAR_EXTRAS;
-    triangles += dearest.tris + EXTRA_WHEELS * WHEEL_TRIS.near;
+    drawCalls += dearest.parts + OWN_CAR_EXTRAS + 2; // player damage and smoke
+    triangles += dearest.tris + EXTRA_WHEELS * WHEEL_TRIS.near + 116;
   }
   return { drawCalls, triangles };
 }

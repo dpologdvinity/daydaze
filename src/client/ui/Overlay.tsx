@@ -212,7 +212,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
   "laser-tag":
     "Photon Zone. Suit up for a 60-second round: tag rivals when they pop out of cover, and keep cover between you when they fire.",
   "green-haze":
-    "Green Haze, 18+. Light up, try an edible or sip shroom tea at the counter, then sink into a couch.",
+    "Green Haze, 18+. Light up, try an edible or sip shroom tea at the counter, then sink into a couch. Tap a friend to pass the joint.",
   piercing:
     "Ink & Needle. Pick a spot and a piece of fine jewelry at the counter; Vix does the rest.",
   museum:
@@ -334,6 +334,7 @@ export function Overlay({
   setCar,
   onSpend,
   garage,
+  onRepairCar,
   onBuyCar,
   records,
   onBuyRecord,
@@ -387,6 +388,7 @@ export function Overlay({
   onSpend: (price: number) => boolean;
   /** The road cars you own, and buying one at the dealership. */
   garage: readonly string[];
+  onRepairCar: () => void;
   onBuyCar: (id: string) => void;
   /** Records you own, and buying one at Vinyl Vault. */
   records: readonly string[];
@@ -527,7 +529,13 @@ export function Overlay({
           <RecordsPanel coins={coins} records={records} onBuy={onBuyRecord} />
         )}
         {room === "dealership" && (
-          <DealershipPanel coins={coins} garage={garage} onBuy={onBuyCar} />
+          <DealershipPanel
+            coins={coins}
+            garage={garage}
+            onBuy={onBuyCar}
+            damage={car.damage ?? 0}
+            onRepair={onRepairCar}
+          />
         )}
         {room === "piercing" && (
           <PiercingPanel

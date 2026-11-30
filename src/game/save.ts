@@ -17,6 +17,7 @@ import {
   type CrimeSave,
 } from "./crime/record.ts";
 import { DEFAULT_HOME, validateHome, type HomeSave } from "./home/home.ts";
+import { STARTER_STASH, validateStash, type Stash } from "./home/stash.ts";
 import { DEFAULT_JAIL, validateJail, type JailSave } from "./jail/jail.ts";
 import {
   DEFAULT_LOOK,
@@ -37,7 +38,11 @@ import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
-import { cleanParkedCar, type ParkedCar } from "./city/drive.ts";
+import {
+  cleanGarageDamage,
+  cleanParkedCar,
+  type ParkedCar,
+} from "./city/drive.ts";
 import { cleanGarage, STARTER } from "./garage.ts";
 import { cleanGraphics, defaultGraphics, type Graphics } from "./graphics.ts";
 import { cleanRecords, type RecordId } from "./records.ts";
@@ -76,6 +81,8 @@ export type SaveV1 = {
   };
   // Added after v1 shipped: older saves load with these defaults.
   home: HomeSave;
+  /** Furniture owned, placed or not (stash.ts); older saves get the starter set. */
+  stash: Stash;
   jail: JailSave;
   crime: CrimeSave;
   /** Each game's personal best. */
@@ -87,6 +94,8 @@ export type SaveV1 = {
   car: ParkedCar | null;
   /** The road cars you own; the starter always. */
   garage: string[];
+  /** Damage retained when changing which garage car is parked outside. */
+  garageDamage?: Record<string, number>;
   /** Records bought at Vinyl Vault, for the record player at home. */
   records: RecordId[];
   /** Whether the first-visit walkthrough has been finished or skipped. */
@@ -142,6 +151,7 @@ export function createDefaultSave(name: string): SaveV1 {
       highAudio: true,
     },
     home: { ...DEFAULT_HOME, furniture: [] },
+    stash: { ...STARTER_STASH },
     jail: { ...DEFAULT_JAIL },
     crime: { ...DEFAULT_CRIME, bans: {}, stolen: {} },
     bests: {},
@@ -194,6 +204,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const bouquet = save.get("bouquet");
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
+  const home = validateHome(save.get("home"));
   // saves from before the Graphics menu hold a plain auto/high/low `quality`
   const graphics = cleanGraphics(
     settings.get("graphics"),
@@ -207,6 +218,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const defaults = createDefaultSave(
     isValidDisplayName(name) ? name : fallbackName,
   );
+  const garageDamage = cleanGarageDamage(save.get("garageDamage"), garage);
   return {
     ...defaults,
     look: validateLook(look) ? unlockedLook(look, wardrobe) : defaults.look,
@@ -236,7 +248,8 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
           ? highAudio
           : defaults.settings.highAudio,
     },
-    home: validateHome(save.get("home")),
+    home,
+    stash: validateStash(save.get("stash"), home.furniture),
     jail: validateJail(save.get("jail")),
     crime: validateCrime(save.get("crime")),
     bests: cleanBests(save.get("bests")),
@@ -244,6 +257,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     progression: cleanProgression(save.get("progression")),
     car: cleanParkedCar(save.get("car"), (id) => garage.includes(id)),
     garage,
+    ...(Object.keys(garageDamage).length > 0 ? { garageDamage } : {}),
     records: cleanRecords(save.get("records")),
     // a save from before onboarding belongs to someone who already knows
     // their way around; only a brand-new player gets the walkthrough

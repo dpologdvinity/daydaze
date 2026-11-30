@@ -5,11 +5,18 @@
 // and data-car-z on the canvas for tests.
 
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useCrashVisuals } from "./crashVisuals.ts";
 import { carExtras } from "./carExtras.ts";
-import { cancelCarApproach, ownsCarApproach } from "./carApproach.ts";
+import {
+  advanceCarApproach,
+  approachStillOwned,
+  cancelCarApproach,
+  startCarApproach,
+  stopCarApproach,
+  type CarApproach,
+} from "./carApproach.ts";
 import { useEffect, useRef } from "react";
 import type { Group } from "three";
-import type { Vec2 } from "../../game/walk.ts";
 import { clampToArea } from "../../game/area.ts";
 import {
   exitPoint,
@@ -18,11 +25,13 @@ import {
   type ParkedCar,
 } from "../../game/city/drive.ts";
 import { CITY_AREA } from "../../game/city/layout.ts";
+import type { Vec2 } from "../../game/walk.ts";
 import { advance } from "../../game/driving/fixedStep.ts";
 import { carById, ROAD_CARS } from "../../game/driving/roster.ts";
 import {
   startCity,
   stepSession,
+  stepCrashScene,
   type CitySession,
 } from "../../game/speedway/session.ts";
 import { fishing, leave as leaveFishing } from "../rooms/marina/session.ts";
@@ -34,10 +43,29 @@ import {
   walkTo,
   type Player,
 } from "../world/PlayerController.tsx";
+import { crashHeat } from "../world/heat.ts";
 import { setData } from "../world/dataset.ts";
 import { reactingNow } from "../world/reaction.ts";
 
 const FALLBACK = ROAD_CARS[0];
+
+function parkedSession(s: CitySession): ParkedCar {
+  return {
+    ...s.mods,
+    id: s.spec.id,
+    color: s.color,
+    at: [s.car.position[0], s.car.position[1]],
+    yaw: s.car.yaw,
+    fuel: s.fuel,
+    damage: s.damage,
+  };
+}
+
+function publishCrashHeat(s: CitySession): void {
+  if (s.crashHeat <= 0) return;
+  crashHeat(s.crashHeat);
+  s.crashHeat = 0;
+}
 
 /**
  * Your own car on the city streets: parked where you left it until the
@@ -54,14 +82,16 @@ export function PlayerCar({
   parked: ParkedCar;
   onPark: (car: ParkedCar) => void;
 }) {
+  const crashVisuals = useCrashVisuals(1);
   const { lights } = carExtras.use();
   const canvas = useThree((s) => s.gl.domElement);
   const group = useRef<Group>(null);
   const spec = carById(parked.id) ?? FALLBACK;
   // walking over to the car, to get in on arrival
-  const heading = useRef<Vec2 | null>(null);
+  const approach = useRef<CarApproach | null>(null);
   const session = useRef<CitySession | null>(null);
   const live = useRef(false);
+  const onFootIncident = useRef<CitySession | null>(null);
   const onParkRef = useRef(onPark);
   onParkRef.current = onPark;
 
@@ -69,6 +99,10 @@ export function PlayerCar({
     live.current = true;
     return () => {
       live.current = false;
+      stopCarApproach();
+      approach.current = null;
+      const s = session.current;
+      if (s) onParkRef.current(parkedSession(s));
       if (driving.session?.kind === "city") driving.session = null;
       // a request kept for a knock-down must not outlive the city
       if (driving.request === "city-drive") driving.request = null;
@@ -76,6 +110,9 @@ export function PlayerCar({
       releaseControls();
     };
   }, []);
+
+  // made once per render so the frame loop allocates no callback
+  const walkToCar = (pt: Vec2) => walkTo(player, CITY_AREA, pt);
 
   const getIn = () => {
     if (!spec || (player.seat && !player.sitting)) return;
@@ -88,10 +125,18 @@ export function PlayerCar({
       parked.yaw,
       parked.fuel,
       modsOf(parked),
+      parked.damage,
     );
+    const stopped = onFootIncident.current;
+    if (stopped?.incident) {
+      Object.assign(s.incidentBuffer, stopped.incident);
+      s.incident = s.incidentBuffer;
+    }
+    onFootIncident.current = null;
     session.current = s;
     driving.session = s;
-    heading.current = null;
+    stopCarApproach();
+    approach.current = null;
     releaseControls();
   };
 
@@ -101,18 +146,46 @@ export function PlayerCar({
     releaseControls();
     const [x, z] = clampToArea(CITY_AREA, exitPoint(s.car));
     placePlayer(player, x, z);
-    onParkRef.current({
-      ...s.mods,
-      id: s.spec.id,
-      color: s.color,
-      at: s.car.position,
-      yaw: s.car.yaw,
-      fuel: s.fuel,
-    });
+    if (s.incident) onFootIncident.current = s;
+    onParkRef.current(parkedSession(s));
   };
 
-  useFrame((_, dt) => {
+  function drawDamage(
+    x: number,
+    z: number,
+    yaw: number,
+    damage: number,
+    time: number,
+  ): void {
+    crashVisuals.reset();
+    crashVisuals.put(
+      x,
+      z,
+      yaw,
+      spec.length / 2,
+      spec.width / 2,
+      damage,
+      false,
+      time,
+    );
+    crashVisuals.flush();
+  }
+
+  useFrame(({ clock }, dt) => {
     if (!live.current) return;
+    const stopped = onFootIncident.current;
+    if (stopped) {
+      advance(stopped.clock, dt, () =>
+        stepCrashScene(
+          stopped,
+          player.pos.x,
+          player.pos.z,
+          player.walk.target === null,
+        ),
+      );
+      publishCrashHeat(stopped);
+      if (!stopped.incident) onFootIncident.current = null;
+    }
     const g = group.current;
     const near =
       Math.hypot(
@@ -121,8 +194,10 @@ export function PlayerCar({
       ) <= REACH;
     const request = driving.request;
     if (fishing.get().phase !== "off") {
-      cancelCarApproach(player.walk, heading.current);
-      heading.current = null;
+      cancelCarApproach(player.walk, approach.current?.target ?? null);
+      // the walk target may already be gone, so drop the door guard too
+      if (approach.current) stopCarApproach();
+      approach.current = null;
       if (request === "city-drive") {
         leaveFishing();
         return;
@@ -139,20 +214,27 @@ export function PlayerCar({
           driving.request = request;
         } else if (near) getIn();
         else {
-          walkTo(
-            player,
-            CITY_AREA,
+          approach.current = startCarApproach(
+            player.walk,
             exitPoint({ position: parked.at, yaw: parked.yaw, speed: 0 }),
+            walkToCar,
           );
-          heading.current = player.walk.target;
         }
       }
     }
-    // a new tap or key took the player elsewhere: forget the car
-    if (heading.current && !session.current) {
-      if (!ownsCarApproach(player.walk, heading.current))
-        heading.current = null;
-      else if (near) getIn();
+    // follow planned street waypoints to the car
+    if (approach.current && !session.current) {
+      // a click near the car replaces the approach instead of boarding
+      if (near && approachStillOwned(player.walk, approach.current.target)) {
+        approach.current = null;
+        // getIn can decline (a bus or taxi seat), so drop the door guard here
+        stopCarApproach();
+        getIn();
+      } else if (
+        !advanceCarApproach(player.walk, approach.current, walkToCar)
+      ) {
+        approach.current = null;
+      }
     }
     setData(canvas.dataset, "cityCar", session.current ? "driving" : "parked");
     const s = session.current;
@@ -161,9 +243,23 @@ export function PlayerCar({
       g.visible = true;
       g.position.set(parked.at[0], 0, parked.at[1]);
       g.rotation.y = parked.yaw;
+      drawDamage(
+        parked.at[0],
+        parked.at[1],
+        parked.yaw,
+        parked.damage ?? 0,
+        clock.elapsedTime,
+      );
       return;
     }
-    const alpha = advance(s.clock, dt, () => stepSession(s, driving.input));
+    let alpha = s.trafficAlpha;
+    s.trafficAlpha = null;
+    // Traffic can still be suspended while its models load.
+    if (alpha === null) {
+      s.fleet = null;
+      alpha = advance(s.clock, dt, () => stepSession(s, driving.input));
+    }
+    publishCrashHeat(s);
     const a = s.prev;
     const b = s.car;
     const x = a.position[0] + (b.position[0] - a.position[0]) * alpha;
@@ -172,6 +268,7 @@ export function PlayerCar({
     g.visible = true;
     g.position.set(x, 0, z);
     g.rotation.y = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
+    drawDamage(x, z, g.rotation.y, s.damage, clock.elapsedTime);
     // the city streams around (and traffic yields to) wherever the car is
     placePlayer(player, x, z);
     canvas.dataset.carX = x.toFixed(1);
@@ -196,6 +293,9 @@ export function PlayerCar({
           ref={group}
         />
       )}
+      {crashVisuals.meshes.map((mesh) => (
+        <primitive key={mesh.uuid} object={mesh} />
+      ))}
       <ChaseCamera target={group} />
     </group>
   );

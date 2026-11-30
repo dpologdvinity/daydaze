@@ -1,0 +1,37 @@
+// Oriented contacts, mass-weighted momentum, and collision damage.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { damageStage, impactDamage, resolveCrash } from "./crash.ts";
+
+function car(x: number, z: number, vx = 0, mass = 1000, yaw = 0) {
+  return { x, z, vx, vz: 0, mass, yaw, halfWidth: 1, halfLength: 2 };
+}
+
+test("parallel cars in adjacent lanes do not collide", () => {
+  assert.equal(resolveCrash(car(0, 0), car(2.1, 0)), 0);
+});
+
+test("a side impact conserves momentum and pushes a bus less than a compact", () => {
+  const a = car(0, 0, 12);
+  const b = car(1.9, 0, 0, 9000);
+  const energy = resolveCrash(a, b);
+  assert.ok(energy > 0);
+  assert.ok(Math.abs(a.vx * a.mass + b.vx * b.mass - 12000) < 1e-8);
+  assert.ok(b.vx > 0 && b.vx < 2);
+  assert.equal(resolveCrash(a, b), 0);
+});
+
+test("a rotated car rear-ends along the long axis", () => {
+  const a = car(0, 0, 10, 1000, Math.PI / 2);
+  const b = car(3.9, 0, 0, 1000, Math.PI / 2);
+  assert.ok(resolveCrash(a, b) > 0);
+  assert.ok(b.vx > a.vx);
+});
+
+test("damage is cumulative, capped, and advances through the visual stages", () => {
+  assert.equal(damageStage(0), 0);
+  assert.equal(damageStage(impactDamage(0, 6000)), 1);
+  assert.equal(damageStage(impactDamage(0.1, 24000)), 2);
+  assert.equal(damageStage(impactDamage(0.5, 30000)), 3);
+  assert.equal(impactDamage(0.9, 100000), 1);
+});

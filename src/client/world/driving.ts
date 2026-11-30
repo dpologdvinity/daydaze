@@ -6,6 +6,7 @@ import type { FriendTrack } from "../../game/speedway/friendRace.ts";
 
 /** A Speedway control's request for the scene to take on its next frame. */
 export type DriveRequest =
+  | "race-pink-slip"
   | "race-oval"
   | "race-boardwalk"
   | "bumper-cars"
@@ -34,6 +35,8 @@ export const driving: {
   passenger: string | null;
   /** The friend race to start on "race-friend": which track, green at when. */
   friendRace: { track: FriendTrack; startAt: number } | null;
+  /** Walking across the city to a requested parked car; suppresses venue doors. */
+  approaching: boolean;
 } = {
   session: null,
   request: null,
@@ -41,6 +44,7 @@ export const driving: {
   sideView: false,
   passenger: null,
   friendRace: null,
+  approaching: false,
 };
 
 const held = new Set<Control>();

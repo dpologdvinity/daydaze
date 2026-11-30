@@ -3063,9 +3063,36 @@ const SHOTS: {
         );
       });
       await page.reload();
-      await expect(page.getByRole("region", { name: "Welcome" })).toBeVisible({
-        timeout: 120_000,
+      await expect(
+        page.getByRole("dialog", { name: "Welcome to Daydaze" }),
+      ).toBeVisible({ timeout: 120_000 });
+    },
+  },
+  {
+    // the walkthrough's look step: the starter grid
+    name: "onboarding-looks",
+    query: "room=city",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({ ...save, onboarded: false }),
+        );
       });
+      await page.reload();
+      const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
+      await welcome
+        .getByRole("button", { name: "Next" })
+        .click({ timeout: 120_000 });
+      await expect(
+        welcome.getByRole("radiogroup", { name: "Starter looks" }),
+      ).toBeVisible();
     },
   },
   {
@@ -3446,6 +3473,32 @@ const SHOTS: {
       await page.getByRole("status").waitFor();
     },
   },
+  // the Makeup tab's search and filters (MirrorPanel.tsx): the Pink color
+  // narrows the lipstick and eyeshadow swatches
+  {
+    name: "closet-makeup-find",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Makeup", exact: true }).click();
+      const find = page.getByRole("region", {
+        name: "Find makeup and accessories",
+      });
+      await find
+        .getByRole("radiogroup", { name: "Color", exact: true })
+        .getByRole("radio", { name: "Pink", exact: true })
+        .click();
+      await find.scrollIntoViewIfNeeded();
+    },
+  },
   {
     name: "zoom-room",
     query: "room=salon",
@@ -3592,6 +3645,8 @@ const SHOTS: {
   lineupShot("together-cheek-kiss", "emote=cheek-kiss", "together"),
   lineupShot("together-hug", "emote=hug", "together"),
   lineupShot("together-forehead-kiss", "emote=forehead-kiss", "together"),
+  // 18+: passing the joint, mid-handoff (4 s into the 8 s loop)
+  lineupShot("together-pass-joint", "emote=pass-joint&at=3.6", "together"),
   // hair style rows (women, then men), from the front and from behind
   lineupShot(
     "hair-women-1",
@@ -3657,6 +3712,14 @@ const SHOTS: {
     "men=1&styles=quiff,quiff,quiff,quiff&colors=1b1014,4a2a1c,b77a3e,c0c0c8&cam=0,1.62,1.3",
   ),
   // a man in the suit, up close and in motion: skin must not show through
+  // the first-visit starter looks, four to a shot (src/game/starterLooks.ts)
+  ...[0, 4, 8, 12, 16, 20].map((from) =>
+    lineupShot(
+      `starter-looks-${from / 4 + 1}`,
+      `from=${from}&count=4`,
+      "starters",
+    ),
+  ),
   lineupShot("doll-suit-chest", "men=1&styles=crew&cam=0,1.3,1.8"),
   lineupShot("doll-suit-men", "cam=0,1.1,4.2", "men"),
   lineupShot("doll-suit-pose", "men=1&outfit=suit", "pose"),
@@ -3674,6 +3737,39 @@ const SHOTS: {
   // the lashes' curl from three-quarters, where a flat card shows
   lineupShot("doll-face-3q", "cam=0.85,1.6,0.3", "face"),
   lineupShot("doll-lips", "", "lips"),
+  // #304 re-check: jaw, lips, neck, thumbs, forearms and hips up close, one
+  // doll centered per frame on the six-doll lineup (porcelain to deep skin; waves,
+  // ponytail, buns, bob, braids, afro; flares, mini and fur) and the three men
+  ...[0, 1, 2, 3, 4, 5].flatMap((i) => {
+    const x = (i - 2.5) * 0.95;
+    return [
+      lineupShot(
+        `doll-closeup-face-${i + 1}`,
+        `cam=${x},1.5,1&target=${x},1.45,0`,
+        "lineup",
+      ),
+      lineupShot(
+        `doll-closeup-body-${i + 1}`,
+        `cam=${x},0.95,1.9&target=${x},0.95,0`,
+        "lineup",
+      ),
+    ];
+  }),
+  ...[0, 1, 2].flatMap((i) => {
+    const x = (i - 1) * 1.4;
+    return [
+      lineupShot(
+        `doll-closeup-face-men-${i + 1}`,
+        `cam=${x},1.5,1.2&target=${x},1.45,0`,
+        "men",
+      ),
+      lineupShot(
+        `doll-closeup-body-men-${i + 1}`,
+        `cam=${x},1.0,2.2&target=${x},1.0,0`,
+        "men",
+      ),
+    ];
+  }),
   lineupShot("doll-suit-women", "outfits=blouse,shorts,jeans", "body"),
   // mix and match (wardrobe.ts): separates across old outfits, outerwear
   // over a top, legwear under a skirt; body, then in motion
@@ -3750,6 +3846,17 @@ const SHOTS: {
   lineupShot(
     "doll-footwear-dance",
     "shoes=running-shoes,slingback-heels,biker-boots,gladiator-sandals,flip-flops&cam=0,0.6,5.5&target=0,0.48,0",
+    "dance",
+  ),
+  // the rub-arm emote (Molly's come-up tic) on the feminine and masculine bodies
+  lineupShot(
+    "doll-rub-arm",
+    "moves=rub-arm&cam=0,1.1,3.2&target=0,1,0",
+    "dance",
+  ),
+  lineupShot(
+    "doll-rub-arm-men",
+    "men=1&moves=rub-arm&cam=0,1.1,3.2&target=0,1,0",
     "dance",
   ),
   lineupShot(

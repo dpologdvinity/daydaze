@@ -13,6 +13,7 @@ import {
   parseLookParam,
   parseScoreSubmission,
   parseTitleChoice,
+  parseCityEvent,
   parseVisit,
   parseReport,
   parseSave,
@@ -101,6 +102,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     crime: save.crime,
     jail: save.jail,
     home: save.home,
+    stash: save.stash,
     swim: { color: save.swim.color, style: save.swim.style },
     look: save.look,
     name: "Kai",
@@ -262,6 +264,24 @@ test("a visit names a known room", () => {
   assert.deepEqual(parseVisit({ roomId: "plaza" }), { roomId: "plaza" });
   for (const bad of [null, {}, { roomId: "nowhere" }, { roomId: 3 }])
     assert.equal(parseVisit(bad), null);
+});
+
+test("a city event join names a kind and a whole slot", () => {
+  assert.deepEqual(parseCityEvent({ kind: "heist", slot: 7 }), {
+    kind: "heist",
+    slot: 7,
+  });
+  for (const bad of [
+    null,
+    {},
+    { kind: "heist" },
+    { kind: "parade", slot: 7 },
+    { kind: "heist", slot: -1 },
+    { kind: "heist", slot: 1.5 },
+    { kind: "heist", slot: "7" },
+    { kind: "chase", slot: 2 ** 60 },
+  ])
+    assert.equal(parseCityEvent(bad), null, JSON.stringify(bad));
 });
 
 test("a title choice is a ladder rank or null to clear", () => {
