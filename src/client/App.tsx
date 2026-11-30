@@ -70,6 +70,7 @@ import {
   type SaveV1,
 } from "../game/save.ts";
 import { spend, type PayGrade } from "../game/wallet.ts";
+import { buyFurniture } from "../game/home/stash.ts";
 import { buyItem } from "../game/shop.ts";
 import { CityJoystick } from "./city/CityJoystick.tsx";
 import { readFlags } from "./flags.ts";
@@ -828,6 +829,13 @@ export function App() {
               }));
             return r;
           }}
+          stash={save.stash}
+          onBuyFurniture={(id) => {
+            const r = buyFurniture(save.coins, save.stash, id);
+            if (r.ok)
+              setSave((s) => ({ ...s, coins: r.coins, stash: r.stash }));
+            return r;
+          }}
           crime={save.crime}
           onSteal={(id, storeId) => {
             crime("shoplift");
@@ -898,6 +906,7 @@ export function App() {
           <LazyPanel>
             <ApartmentPanel
               home={save.home}
+              stash={save.stash}
               onChange={setHome}
               onShelf={() => setShopping(true)}
             />

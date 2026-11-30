@@ -15,6 +15,14 @@ import {
   type ShopItem,
 } from "../../game/shop.ts";
 import { dayOf } from "../../game/challenges.ts";
+import { FURNITURE_CATALOG, type FurnitureId } from "../../game/home/decor.ts";
+import {
+  FURNITURE_PRICES,
+  THRIFT_FURNITURE,
+  ownedCount,
+  type FurnitureBuy,
+  type Stash,
+} from "../../game/home/stash.ts";
 import { liftStore, recognized, startLift } from "../../game/crime/lift.ts";
 import { isBanned, type CrimeSave } from "../../game/crime/record.ts";
 import {
@@ -48,6 +56,8 @@ export function ShopPanel({
   look,
   setLook,
   onBuy,
+  stash,
+  onBuyFurniture,
   crime,
   onSteal,
   onCaught,
@@ -57,6 +67,8 @@ export function ShopPanel({
   look: Look;
   setLook: (look: Look) => void;
   onBuy: (id: string, store: ShopId, day: number) => PurchaseResult;
+  stash: Stash;
+  onBuyFurniture: (id: FurnitureId) => FurnitureBuy;
   crime: CrimeSave;
   onSteal: (id: string, storeId: string) => void;
   onCaught: (caught: Caught) => void;
@@ -123,6 +135,17 @@ export function ShopPanel({
         r.reason === "broke"
           ? `${itemLabel(item)} is ${item.price} coins: you have ${coins}.`
           : "You already own that.",
+      );
+  };
+  const buyFurniture = (id: FurnitureId) => {
+    const { name: label } = FURNITURE_CATALOG[id];
+    const r = onBuyFurniture(id);
+    if (r.ok) setNote(`${label} is yours. Place it from your apartment.`);
+    else
+      setNote(
+        r.reason === "broke"
+          ? `${label} is ${FURNITURE_PRICES[id]} coins: you have ${coins}.`
+          : "You can't carry any more of those.",
       );
   };
   return (
@@ -246,6 +269,29 @@ export function ShopPanel({
                 </li>
               );
             })}
+          </ul>
+        )}
+        {!lift && open === "thrift" && (
+          <ul className="shop-items" aria-label="Furniture">
+            {THRIFT_FURNITURE.map((id) => (
+              <li key={id}>
+                <span className="shop-name">{FURNITURE_CATALOG[id].name}</span>
+                <span className="shop-price">
+                  {FURNITURE_PRICES[id]} coins
+                  {ownedCount(stash, id) > 0
+                    ? ` (own ${ownedCount(stash, id)})`
+                    : ""}
+                </span>
+                <button
+                  type="button"
+                  disabled={banned}
+                  aria-label={`Buy ${FURNITURE_CATALOG[id].name}`}
+                  onClick={() => buyFurniture(id)}
+                >
+                  Buy
+                </button>
+              </li>
+            ))}
           </ul>
         )}
         <p className="shop-note" role="status">

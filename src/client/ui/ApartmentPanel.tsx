@@ -14,7 +14,6 @@ import {
   HOME_GRID,
   moveFurniture,
   pieceAt,
-  placeFurniture,
   removeFurniture,
   rotateFurniture,
   setVariant,
@@ -23,17 +22,26 @@ import {
   type FurnitureId,
 } from "../../game/home/decor.ts";
 import { toggleLock, type HomeSave } from "../../game/home/home.ts";
+import {
+  ownedCount,
+  placeOwned,
+  spare,
+  type Stash,
+} from "../../game/home/stash.ts";
 
 type Change = (items: Furniture[] | null) => void;
 
 // Decorating panel for the apartment. Pick a piece, then tap a grid cell to
 // place it; tap a placed piece to select it, then rotate, move or remove it.
+// Only pieces in the stash can be placed; buy more at the Thrift Temple.
 export function ApartmentPanel({
   home,
+  stash,
   onChange,
   onShelf,
 }: {
   home: HomeSave;
+  stash: Stash;
   onChange: (home: HomeSave) => void;
   onShelf: () => void;
 }) {
@@ -45,7 +53,7 @@ export function ApartmentPanel({
 
   const apply = (next: Furniture[] | null, done: string) => {
     if (next === null) {
-      setNote("No room there.");
+      setNote("No room there, or none left.");
       return;
     }
     onChange({ ...home, furniture: next });
@@ -69,7 +77,7 @@ export function ApartmentPanel({
         return;
       }
       apply(
-        placeFurniture(home.furniture, choice, [column, 0], 0, variant),
+        placeOwned(stash, home.furniture, choice, [column, 0], 0, variant),
         `Hung ${FURNITURE_CATALOG[choice].name}.`,
       );
       setChoice(null);
@@ -96,7 +104,7 @@ export function ApartmentPanel({
     }
     if (choice !== null) {
       apply(
-        placeFurniture(home.furniture, choice, [column, row], 0, variant),
+        placeOwned(stash, home.furniture, choice, [column, row], 0, variant),
         `Placed ${FURNITURE_CATALOG[choice].name}.`,
       );
       setChoice(null);
@@ -128,11 +136,14 @@ export function ApartmentPanel({
       </button>
       <fieldset>
         <legend>Furniture</legend>
+        <p>Buy more at the Thrift Temple.</p>
         {FURNITURE_GROUPS.map((group) => (
           <details key={group} open>
             <summary>{group}</summary>
             {FURNITURE_IDS.filter(
-              (id) => FURNITURE_CATALOG[id].group === group,
+              (id) =>
+                FURNITURE_CATALOG[id].group === group &&
+                ownedCount(stash, id) > 0,
             ).map((id) => (
               <button
                 key={id}
@@ -148,7 +159,8 @@ export function ApartmentPanel({
                   );
                 }}
               >
-                {FURNITURE_CATALOG[id].name}
+                {FURNITURE_CATALOG[id].name} ({spare(stash, home.furniture, id)}{" "}
+                left)
               </button>
             ))}
           </details>
