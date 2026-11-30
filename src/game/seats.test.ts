@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isRoomId, ROOMS } from "./rooms.ts";
 import { clipOf } from "./dance/clips.ts";
-import { SEATS, homeSeats, seatsIn } from "./seats.ts";
+import { HOME_ORIGIN, SEATS, homeSeats, seatsIn } from "./seats.ts";
 import { pointInPolygon } from "./walk.ts";
 import { DINER_SEATS as KAMAYAN_DINERS } from "./kamayanHall.ts";
 import { DINER_SEATS as GALLERIA_DINERS } from "./galleria.ts";
@@ -137,10 +137,49 @@ test("no seat is walked up to from behind it, or from inside another seat", () =
   );
 });
 
+test("an armchair, a stool and a loveseat each give a seat to sit on", () => {
+  const [chair] = homeSeats([{ id: "armchair", cell: [2, 2], rotation: 0 }]);
+  assert.ok(chair);
+  assert.equal(chair.id, "home-armchair-0");
+  // facing +z, approached from the front
+  assert.ok(chair.approach[1] > chair.at[1]);
+  assert.equal(
+    homeSeats([{ id: "stool", cell: [2, 2], rotation: 0 }]).length,
+    1,
+  );
+  const love = homeSeats([{ id: "sofa-small", cell: [2, 2], rotation: 0 }]);
+  assert.equal(love.length, 2);
+  assert.equal(new Set(love.map((s) => s.id)).size, 2);
+});
+
+test("a single bed is one spot to lie on, like the big bed", () => {
+  const [bed] = homeSeats([{ id: "bed-single", cell: [3, 1], rotation: 0 }]);
+  assert.ok(bed?.lie);
+  assert.equal(bed.id, "home-bed-0");
+  assert.ok(pointInPolygon(ROOMS.apartment.walkable, bed.approach));
+});
+
 test("Green Haze's couches seat the player, except where Sage lounges", () => {
   const seats = seatsIn("green-haze");
   assert.equal(seats.length, 7);
   assert.ok(!seats.some((s) => s.id === "green-haze-nook0-back-b"));
   // every one faces in toward its table, reclined
   for (const s of seats) assert.equal(s.hold, "sit-reclined");
+});
+
+test("a bed is walked up to from a side that no other piece crowds", () => {
+  // a single bed at [3, 1] is approached from its right; the stool at [4, 1]
+  // touches it there, so she comes from the left instead
+  const [bed] = homeSeats([
+    { id: "bed-single", cell: [3, 1], rotation: 0 },
+    { id: "stool", cell: [4, 1], rotation: 0 },
+  ]);
+  assert.ok(bed?.lie);
+  const stool = [HOME_ORIGIN[0] + 4.5, HOME_ORIGIN[1] + 1.5] as const;
+  assert.ok(
+    Math.abs(bed.approach[0] - stool[0]) > 0.8 ||
+      Math.abs(bed.approach[1] - stool[1]) > 0.8,
+    "the approach is inside the stool's clearance",
+  );
+  assert.ok(pointInPolygon(ROOMS.apartment.walkable, bed.approach));
 });

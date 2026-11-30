@@ -1292,6 +1292,14 @@ const SHOTS: {
   ...catalogPages().map((page, i) =>
     homeShot(`apartment-catalog-${i + 1}`, page, "0,7.5,6,0,0.4,0.5"),
   ),
+  // lamps, a fire and a neon sign all lit: they glow while switched on
+  homeShot("apartment-lit", [
+    at("fireplace", 3, 0),
+    at("lamp", 7, 1),
+    at("lamp-desk", 6, 3),
+    at("tv", 0, 2),
+    at("wall-neon", 6, 0),
+  ]),
   homeShot(
     "apartment-tv",
     [at("tv", 3, 2), at("tv-flat", 3, 4)],
