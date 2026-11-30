@@ -667,7 +667,7 @@ export function Mirror({
           <h3>Walk</h3>
           <Chips
             label="Walk style"
-            options={GAITS}
+            options={GAITS.filter((g) => g.id !== "carrying")}
             value={gaitOf(look.gait).id}
             onPick={(gait) => setLook({ ...look, gait })}
           />

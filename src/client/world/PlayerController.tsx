@@ -7,7 +7,15 @@ import { faceHeight } from "../../game/dance/reach.ts";
 import { onlineSession } from "../net/session.ts";
 import { pairUp } from "../net/together.ts";
 import { gameClip } from "../rooms/shared/game3d/gameClip.ts";
-import { lazy, useEffect, useRef, useState, type RefObject } from "react";
+import { carrying } from "../rooms/homeUses.ts";
+import {
+  lazy,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import * as THREE from "three";
 import { clampToArea, type WalkArea } from "../../game/area.ts";
 import { DEFAULT_BODY, type BodyShape } from "../../game/body.ts";
@@ -356,8 +364,14 @@ export function PlayerController({
   const g = useRef<THREE.Group>(null);
   const gait = useRef<WalkState>({ speed: 0 });
   // her walking speed, m/s: a stroll at her style's pace, a hurry on long trips
+  // carrying apartment furniture: both hands full, so the carry walk
+  const { key: carried } = carrying.use();
+  const worn = useMemo(
+    () => (carried ? { ...look, gait: "carrying" } : look),
+    [look, carried],
+  );
   const clipSpeed = naturalPace(
-    gaitOf(look.gait).clip,
+    gaitOf(worn.gait).clip,
     modelSuffix(look) === "-m",
   );
   const pace = useRef(createPace(clipSpeed));
@@ -672,7 +686,7 @@ export function PlayerController({
       <group ref={g}>
         <Doll
           own
-          look={look}
+          look={worn}
           swim={swim}
           body={body}
           mood={riding === "lay" ? "sit" : (riding ?? mood)}
