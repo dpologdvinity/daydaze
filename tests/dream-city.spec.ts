@@ -1,23 +1,14 @@
 // The architectural replacement must actually load and render in every
 // region, without shader errors or losing the existing venue entrances.
 // cspell:words requestfinished
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { recordTestMap } from "./test-map.ts";
 
 // on main, record which files each test loads (scripts/select-tests.ts)
 recordTestMap(test);
 
-test("dream city: architecture loads across distinct streets and keeps venue doors", async ({
-  page,
-}) => {
-  test.setTimeout(360_000);
+async function prepareCityPage(page: Page): Promise<string[]> {
   const errors: string[] = [];
-  const copperMaps = new Set<string>();
-  page.on("response", (response) => {
-    const path = new URL(response.url()).pathname;
-    if (path.startsWith("/textures/city_copper/") && response.ok())
-      copperMaps.add(path.split("/").at(-1) ?? "");
-  });
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     if (
@@ -31,6 +22,20 @@ test("dream city: architecture loads across distinct streets and keeps venue doo
       "daydaze-save-v1",
       JSON.stringify({ onboarded: true }),
     );
+  });
+  return errors;
+}
+
+test("dream city: architecture loads across distinct streets", async ({
+  page,
+}) => {
+  test.setTimeout(360_000);
+  const errors = await prepareCityPage(page);
+  const copperMaps = new Set<string>();
+  page.on("response", (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith("/textures/city_copper/") && response.ok())
+      copperMaps.add(path.split("/").at(-1) ?? "");
   });
   const canvas = page.getByRole("img", { name: "3D room view" });
   const views = [
@@ -79,13 +84,27 @@ test("dream city: architecture loads across distinct streets and keeps venue doo
     "nor.webp",
     "surface.webp",
   ]);
-  // The new facade still leads into the existing playable club.
+  expect(errors).toEqual([]);
+});
+
+test("dream city: walking through the Pulse door enters the club", async ({
+  page,
+}) => {
+  const errors = await prepareCityPage(page);
+  const canvas = page.getByRole("img", { name: "3D room view" });
+  const heading = page.getByRole("heading", { level: 1 });
   await page.goto("/?room=city&view=full&quality=low&at=113,9&time=12:00");
   await expect(canvas).toHaveAttribute("data-architecture", "ready");
-  // Walking into the doorway triggers its portal; it is not a dock action.
+  await expect(canvas).toHaveAttribute("data-frames", "10");
+  await expect(heading).toHaveText("Nightlife Row");
+
+  // Walk through the facade so the city portal handles the transition.
   await page.keyboard.down("KeyS");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pulse");
-  await page.keyboard.up("KeyS");
+  try {
+    await expect(heading).toHaveText("Pulse");
+  } finally {
+    await page.keyboard.up("KeyS");
+  }
   expect(errors).toEqual([]);
 });
 
