@@ -24,8 +24,8 @@ export type ScoreOutcome = ServerProgress & {
   /** The daily cap cut the award short (possibly to nothing). */
   capped: boolean;
 };
-/** A first visit to a place, or a joined city event: Street XP once, then
- * nothing. */
+/** A first visit to a place, a joined city event or a club night: XP once,
+ * then nothing. */
 export type VisitOutcome = ServerProgress & { ladder: Ladder; gained: number };
 /** One line of a weekly board; `value` is a score or an XP total. */
 export type BoardEntry = { rank: number; name: string; value: number };
@@ -95,7 +95,7 @@ export function parseScoreOutcome(value: unknown): ScoreOutcome | null {
     : null;
 }
 
-/** `POST /api/progress/visit` and `/city-event`. */
+/** `POST /api/progress/visit`, `/city-event` and `/event-night`. */
 export function parseVisitOutcome(value: unknown): VisitOutcome | null {
   const progress = parseProgress(value);
   const f = fields(value);
