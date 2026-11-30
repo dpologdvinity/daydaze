@@ -5,6 +5,7 @@
 // and data-car-z on the canvas for tests.
 
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useCrashVisuals } from "./crashVisuals.ts";
 import { carExtras } from "./carExtras.ts";
 import { cancelCarApproach, ownsCarApproach } from "./carApproach.ts";
 import { useEffect, useRef } from "react";
@@ -23,6 +24,7 @@ import { carById, ROAD_CARS } from "../../game/driving/roster.ts";
 import {
   startCity,
   stepSession,
+  stepCrashScene,
   type CitySession,
 } from "../../game/speedway/session.ts";
 import { fishing, leave as leaveFishing } from "../rooms/marina/session.ts";
@@ -34,10 +36,29 @@ import {
   walkTo,
   type Player,
 } from "../world/PlayerController.tsx";
+import { crashHeat } from "../world/heat.ts";
 import { setData } from "../world/dataset.ts";
 import { reactingNow } from "../world/reaction.ts";
 
 const FALLBACK = ROAD_CARS[0];
+
+function parkedSession(s: CitySession): ParkedCar {
+  return {
+    ...s.mods,
+    id: s.spec.id,
+    color: s.color,
+    at: [s.car.position[0], s.car.position[1]],
+    yaw: s.car.yaw,
+    fuel: s.fuel,
+    damage: s.damage,
+  };
+}
+
+function publishCrashHeat(s: CitySession): void {
+  if (s.crashHeat <= 0) return;
+  crashHeat(s.crashHeat);
+  s.crashHeat = 0;
+}
 
 /**
  * Your own car on the city streets: parked where you left it until the
@@ -54,6 +75,7 @@ export function PlayerCar({
   parked: ParkedCar;
   onPark: (car: ParkedCar) => void;
 }) {
+  const crashVisuals = useCrashVisuals(1);
   const { lights } = carExtras.use();
   const canvas = useThree((s) => s.gl.domElement);
   const group = useRef<Group>(null);
@@ -62,6 +84,7 @@ export function PlayerCar({
   const heading = useRef<Vec2 | null>(null);
   const session = useRef<CitySession | null>(null);
   const live = useRef(false);
+  const onFootIncident = useRef<CitySession | null>(null);
   const onParkRef = useRef(onPark);
   onParkRef.current = onPark;
 
@@ -69,6 +92,8 @@ export function PlayerCar({
     live.current = true;
     return () => {
       live.current = false;
+      const s = session.current;
+      if (s) onParkRef.current(parkedSession(s));
       if (driving.session?.kind === "city") driving.session = null;
       // a request kept for a knock-down must not outlive the city
       if (driving.request === "city-drive") driving.request = null;
@@ -88,7 +113,14 @@ export function PlayerCar({
       parked.yaw,
       parked.fuel,
       modsOf(parked),
+      parked.damage,
     );
+    const stopped = onFootIncident.current;
+    if (stopped?.incident) {
+      Object.assign(s.incidentBuffer, stopped.incident);
+      s.incident = s.incidentBuffer;
+    }
+    onFootIncident.current = null;
     session.current = s;
     driving.session = s;
     heading.current = null;
@@ -101,18 +133,46 @@ export function PlayerCar({
     releaseControls();
     const [x, z] = clampToArea(CITY_AREA, exitPoint(s.car));
     placePlayer(player, x, z);
-    onParkRef.current({
-      ...s.mods,
-      id: s.spec.id,
-      color: s.color,
-      at: s.car.position,
-      yaw: s.car.yaw,
-      fuel: s.fuel,
-    });
+    if (s.incident) onFootIncident.current = s;
+    onParkRef.current(parkedSession(s));
   };
 
-  useFrame((_, dt) => {
+  function drawDamage(
+    x: number,
+    z: number,
+    yaw: number,
+    damage: number,
+    time: number,
+  ): void {
+    crashVisuals.reset();
+    crashVisuals.put(
+      x,
+      z,
+      yaw,
+      spec.length / 2,
+      spec.width / 2,
+      damage,
+      false,
+      time,
+    );
+    crashVisuals.flush();
+  }
+
+  useFrame(({ clock }, dt) => {
     if (!live.current) return;
+    const stopped = onFootIncident.current;
+    if (stopped) {
+      advance(stopped.clock, dt, () =>
+        stepCrashScene(
+          stopped,
+          player.pos.x,
+          player.pos.z,
+          player.walk.target === null,
+        ),
+      );
+      publishCrashHeat(stopped);
+      if (!stopped.incident) onFootIncident.current = null;
+    }
     const g = group.current;
     const near =
       Math.hypot(
@@ -161,9 +221,23 @@ export function PlayerCar({
       g.visible = true;
       g.position.set(parked.at[0], 0, parked.at[1]);
       g.rotation.y = parked.yaw;
+      drawDamage(
+        parked.at[0],
+        parked.at[1],
+        parked.yaw,
+        parked.damage ?? 0,
+        clock.elapsedTime,
+      );
       return;
     }
-    const alpha = advance(s.clock, dt, () => stepSession(s, driving.input));
+    let alpha = s.trafficAlpha;
+    s.trafficAlpha = null;
+    // Traffic can still be suspended while its models load.
+    if (alpha === null) {
+      s.fleet = null;
+      alpha = advance(s.clock, dt, () => stepSession(s, driving.input));
+    }
+    publishCrashHeat(s);
     const a = s.prev;
     const b = s.car;
     const x = a.position[0] + (b.position[0] - a.position[0]) * alpha;
@@ -172,6 +246,7 @@ export function PlayerCar({
     g.visible = true;
     g.position.set(x, 0, z);
     g.rotation.y = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
+    drawDamage(x, z, g.rotation.y, s.damage, clock.elapsedTime);
     // the city streams around (and traffic yields to) wherever the car is
     placePlayer(player, x, z);
     canvas.dataset.carX = x.toFixed(1);
@@ -196,6 +271,9 @@ export function PlayerCar({
           ref={group}
         />
       )}
+      {crashVisuals.meshes.map((mesh) => (
+        <primitive key={mesh.uuid} object={mesh} />
+      ))}
       <ChaseCamera target={group} />
     </group>
   );

@@ -5678,3 +5678,26 @@ test("Speedway pink-slip victory keeps the stake and awards the rival car once",
     "trail-mate",
   ]);
 });
+
+test("the dealership repairs crash damage for coins", async ({ page }) => {
+  await seedSave(page, {
+    coins: 200,
+    car: {
+      id: "quill-lite",
+      at: [14, 5.4],
+      yaw: 0,
+      color: "#ffffff",
+      fuel: 1,
+      damage: 0.75,
+    },
+  });
+  await page.goto(`${STILL}&room=dealership`);
+  const repair = page.getByRole("button", {
+    name: "Repair your car for 150 coins",
+  });
+  await repair.click({ timeout: 150_000 });
+  await expect(repair).toHaveCount(0);
+  await expect
+    .poll(() => readSave(page))
+    .toMatchObject({ coins: 50, car: { id: "quill-lite", damage: 0 } });
+});

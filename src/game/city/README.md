@@ -96,3 +96,15 @@ The open city as pure data and rules: the road graph and buildings, the shared c
 - `dealer.ts` and `smokingSpots.ts` are adult-tier: reach them only behind `ADULT_OK` (`src/client/adult.ts`, rules in [`../age.ts`](../age.ts)).
 - Everything shared across players (traffic, the El, fireworks, the parade, pedestrians) is a pure function of the shared clock, so nothing needs to be stored or synced beyond the time.
 - Generated files (`*.generated.ts`) are rewritten by scripts; edit their source instead.
+
+## Car crashes
+
+Ambient traffic and the player's city car resolve oriented-box contacts at 50 Hz.
+Damage to owned cars persists, and Daydaze Motors repairs the selected car for
+coins. Ambient drivers honk after a crash. Other drivers within 25 meters
+increase police heat when the player is at fault.
+
+Crash outcomes are local to each client in online play. The shared reference
+fleet continues to follow the timetable, so traffic reconciled out of sight
+returns to its reference state. The bus and food truck on fixed service routes
+and scripted event vehicles retain their route and existing obstacle behavior.

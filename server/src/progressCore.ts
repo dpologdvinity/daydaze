@@ -179,9 +179,15 @@ export function applyTitle(
  */
 export function progressionOf(
   state: ProgressState,
-  events: Progression["events"],
+  claims: Pick<Progression, "events" | "city">,
 ): Progression {
-  return { version: 1, xp: { ...state.xp }, title: state.title, events };
+  return {
+    version: 1,
+    xp: { ...state.xp },
+    title: state.title,
+    events: claims.events,
+    city: claims.city,
+  };
 }
 
 /**
