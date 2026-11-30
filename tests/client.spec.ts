@@ -3378,12 +3378,13 @@ test("city fishing and driving do not take the player at the same time", async (
       timeout: 120_000,
     })
     .toBeGreaterThan(300);
-  // The player starts toward the car; the full route is tracked separately (#356).
+  // The player walks toward the car without entering Coconut Grove (#356).
   await expect
     .poll(async () => Number(await canvas.getAttribute("data-player-z")), {
       timeout: 120_000,
     })
     .toBeLessThan(375);
+  await expect(roomTitle(page)).not.toHaveText("The Coconut Grove");
 });
 
 test("Starlight yacht: board at the marina, cruise, dance and return", async ({

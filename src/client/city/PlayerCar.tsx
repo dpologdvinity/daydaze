@@ -6,10 +6,15 @@
 
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { carExtras } from "./carExtras.ts";
-import { cancelCarApproach, ownsCarApproach } from "./carApproach.ts";
+import {
+  advanceCarApproach,
+  cancelCarApproach,
+  startCarApproach,
+  stopCarApproach,
+  type CarApproach,
+} from "./carApproach.ts";
 import { useEffect, useRef } from "react";
 import type { Group } from "three";
-import type { Vec2 } from "../../game/walk.ts";
 import { clampToArea } from "../../game/area.ts";
 import {
   exitPoint,
@@ -59,7 +64,7 @@ export function PlayerCar({
   const group = useRef<Group>(null);
   const spec = carById(parked.id) ?? FALLBACK;
   // walking over to the car, to get in on arrival
-  const heading = useRef<Vec2 | null>(null);
+  const approach = useRef<CarApproach | null>(null);
   const session = useRef<CitySession | null>(null);
   const live = useRef(false);
   const onParkRef = useRef(onPark);
@@ -69,6 +74,8 @@ export function PlayerCar({
     live.current = true;
     return () => {
       live.current = false;
+      stopCarApproach();
+      approach.current = null;
       if (driving.session?.kind === "city") driving.session = null;
       // a request kept for a knock-down must not outlive the city
       if (driving.request === "city-drive") driving.request = null;
@@ -91,7 +98,8 @@ export function PlayerCar({
     );
     session.current = s;
     driving.session = s;
-    heading.current = null;
+    stopCarApproach();
+    approach.current = null;
     releaseControls();
   };
 
@@ -121,8 +129,8 @@ export function PlayerCar({
       ) <= REACH;
     const request = driving.request;
     if (fishing.get().phase !== "off") {
-      cancelCarApproach(player.walk, heading.current);
-      heading.current = null;
+      cancelCarApproach(player.walk, approach.current?.target ?? null);
+      approach.current = null;
       if (request === "city-drive") {
         leaveFishing();
         return;
@@ -139,20 +147,26 @@ export function PlayerCar({
           driving.request = request;
         } else if (near) getIn();
         else {
-          walkTo(
-            player,
-            CITY_AREA,
+          approach.current = startCarApproach(
+            player.walk,
             exitPoint({ position: parked.at, yaw: parked.yaw, speed: 0 }),
+            (pt) => walkTo(player, CITY_AREA, pt),
           );
-          heading.current = player.walk.target;
         }
       }
     }
-    // a new tap or key took the player elsewhere: forget the car
-    if (heading.current && !session.current) {
-      if (!ownsCarApproach(player.walk, heading.current))
-        heading.current = null;
-      else if (near) getIn();
+    // follow planned street waypoints to the car
+    if (approach.current && !session.current) {
+      if (
+        !advanceCarApproach(player.walk, approach.current, (pt) =>
+          walkTo(player, CITY_AREA, pt),
+        )
+      ) {
+        approach.current = null;
+      } else if (near) {
+        approach.current = null;
+        getIn();
+      }
     }
     setData(canvas.dataset, "cityCar", session.current ? "driving" : "parked");
     const s = session.current;
