@@ -16,37 +16,24 @@ permissions:
   contents: read
   pull-requests: read
 jobs:
-  browser:
-    timeout-minutes: 45
+  # Computes one test selection and duration-map snapshot for all shards so
+  # every shard uses the exact same assignment plan.
+  plan:
+    timeout-minutes: 5
     runs-on: ubuntu-24.04
-    # gh pr diff (the PR's files) and gh run download (main's test map)
     permissions:
       contents: read
       pull-requests: read
       actions: read
-    # main's full runs record which files each test loads (tests/test-map.ts)
-    env:
-      RECORD_TEST_MAP: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && '1' || '' }}
-      SHARD: ${{ matrix.shard }}
-      TOTAL_SHARDS: 4
-    strategy:
-      fail-fast: false
-      # the client suite is long on SwiftShader: four runners share it
-      matrix:
-        shard: [1, 2, 3, 4]
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+      pw_grep: ${{ steps.scope.outputs.pw_grep }}
+      has_map: ${{ steps.scope.outputs.has_map }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
-      # A change that only touches docs or editor/lint config cannot break a
-      # browser test: report green without the slow steps. The job still runs,
-      # so the required check names (browser (1..4), minigames) always report.
-      # A pull request runs only the browser tests its changes reach: the
-      # files each test loaded on main's last full run (scripts/select-tests.ts)
-      # say which. Docs-only changes and changes no test loads run none;
-      # anything the map can't vouch for runs the full suite.
       - id: scope
         name: Which browser tests?
         env:
@@ -57,6 +44,7 @@ jobs:
           PR_USER: ${{ github.event.pull_request.user.login }}
         run: |
           run=true
+          has_map=false
           if [ -n "$PR" ]; then
             if [ "$PR_USER" = "dependabot[bot]" ] || [ "${{ github.actor }}" = "dependabot[bot]" ]; then
               run=false
@@ -75,7 +63,7 @@ jobs:
               case "$pick" in
                 none) run=false; echo "No browser test loads the changed files." ;;
                 all) ;;
-                *) { echo 'PW_GREP<<PW_GREP_END'; echo "$pick"; echo 'PW_GREP_END'; } >> "$GITHUB_ENV" ;;
+                *) { echo 'pw_grep<<PW_GREP_END'; echo "$pick"; echo 'PW_GREP_END'; } >> "$GITHUB_OUTPUT" ;;
               esac
             fi
           fi
@@ -84,23 +72,65 @@ jobs:
               map_run=$(gh run list --workflow Tests --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
             fi
-            echo "TEST_MAP_DIR=/tmp/test-map" >> "$GITHUB_ENV"
+            if [ -n "$(find /tmp/test-map -name '*.jsonl' -print -quit 2>/dev/null)" ]; then
+              has_map=true
+            fi
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
-      - if: steps.scope.outputs.run == 'true'
+          echo "has_map=$has_map" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.scope.outputs.run == 'true' && steps.scope.outputs.has_map == 'true'
+        with:
+          name: shard-test-map
+          path: /tmp/test-map
+          retention-days: 1
+          if-no-files-found: error
+  browser:
+    needs: plan
+    timeout-minutes: 45
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    # main's full runs record which files each test loads (tests/test-map.ts)
+    env:
+      RECORD_TEST_MAP: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && '1' || '' }}
+      SHARD: ${{ matrix.shard }}
+      TOTAL_SHARDS: 4
+    strategy:
+      fail-fast: false
+      # the client suite is long on SwiftShader: four runners share it
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        if: needs.plan.outputs.run == 'true'
+      - uses: actions/setup-node@v7
+        if: needs.plan.outputs.run == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/download-artifact@v8
+        if: needs.plan.outputs.run == 'true' && needs.plan.outputs.has_map == 'true'
+        with:
+          name: shard-test-map
+          path: /tmp/test-map
+      - if: needs.plan.outputs.run == 'true'
         run: npm ci
       - uses: actions/cache@v6
-        if: steps.scope.outputs.run == 'true'
+        if: needs.plan.outputs.run == 'true'
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - if: steps.scope.outputs.run == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+      - if: needs.plan.outputs.run == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 5
         run: npx playwright install chromium
       # Headless WebGL runs on SwiftShader, so these are slow but real. With a
       # selection, a shard can be left with no tests; that's a pass.
-      - if: steps.scope.outputs.run == 'true'
+      - if: needs.plan.outputs.run == 'true'
+        env:
+          PW_GREP: ${{ needs.plan.outputs.pw_grep }}
+          TEST_MAP_DIR: ${{ needs.plan.outputs.has_map == 'true' && '/tmp/test-map' || '' }}
         run: npm run test:e2e:client -- --pass-with-no-tests
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
