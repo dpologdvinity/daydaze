@@ -13,7 +13,7 @@ export function TeamBoard() {
   return (
     <section className="tt-board" aria-label="Team scoreboard">
       <h3>Team scoreboard</h3>
-      <p className="tt-youare">
+      <p className="tt-you-are">
         You are on{" "}
         <strong style={{ color: mine.color }}>
           {TEAMS.find((t) => t.id === mine.id)?.name}

@@ -36,6 +36,15 @@ export function record(board: Board, entry: Entry): Board {
   return new Map(board).set(entry.id, entry);
 }
 
+/** The board without a player who left the room, so everyone's board matches
+ * what a newcomer rebuilds from the players still there. */
+export function drop(board: Board, id: string): Board {
+  if (!board.has(id)) return board;
+  const next = new Map(board);
+  next.delete(id);
+  return next;
+}
+
 export type Standing = {
   team: (typeof TEAMS)[number];
   total: number;

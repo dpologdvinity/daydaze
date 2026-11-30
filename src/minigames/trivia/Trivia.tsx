@@ -58,6 +58,10 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
   const seed = useRef(0);
   const best = useRef<Result | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
+  /** The pending answer reveal, cleared on close so a round can't report to a
+   * room the player has left. */
+  const reveal = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(reveal.current), []);
 
   useEffect(() => {
     if (!game) startRef.current?.focus();
@@ -90,7 +94,7 @@ export function Trivia({ onClose, hosted = false, theme }: Props) {
           game.picks.length,
         ),
       );
-    window.setTimeout(() => {
+    reveal.current = window.setTimeout(() => {
       const next = answer(game, choice);
       setShown(null);
       setGame(next);

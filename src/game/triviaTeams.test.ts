@@ -5,6 +5,7 @@ import test from "node:test";
 import {
   MAX_POINTS,
   TEAMS,
+  drop,
   encodeTrivia,
   parseTrivia,
   record,
@@ -33,6 +34,22 @@ test("record never changes the board it was given", () => {
   const b: Board = new Map();
   record(b, { id: "a", name: "Ann", points: 3 });
   assert.equal(b.size, 0);
+});
+
+test("a player who leaves drops off the board, so late joiners see the same one", () => {
+  const board = record(record(new Map(), { id: "a", name: "Ana", points: 4 }), {
+    id: "b",
+    name: "Bo",
+    points: 6,
+  });
+  const after = drop(board, "a");
+  assert.deepEqual([...after.keys()], ["b"]);
+  assert.equal(board.size, 2, "the given board is unchanged");
+  assert.equal(
+    drop(after, "nobody"),
+    after,
+    "an unknown id returns the same board",
+  );
 });
 
 test("team standings add up players' bests, best team first", () => {

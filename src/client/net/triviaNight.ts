@@ -6,6 +6,7 @@
 // offline there is just you.
 
 import {
+  drop,
   encodeTrivia,
   parseTrivia,
   record,
@@ -46,6 +47,10 @@ export function listenForTrivia(): () => void {
   hello();
   const offs = [
     session.on("snapshot", hello),
+    // a player who left drops off, so a newcomer's rebuilt board matches ours
+    session.on("leave", (id) =>
+      triviaBoard.set({ board: drop(triviaBoard.get().board, id) }),
+    ),
     session.on("game", ({ from, data }) => {
       const m = parseTrivia(data);
       if (!m || peerCard.get().mutes.includes(from)) return;

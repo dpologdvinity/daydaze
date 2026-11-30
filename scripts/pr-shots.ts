@@ -182,6 +182,16 @@ export function knownShots(source: string): string[] {
     }
   }
 
+  // A list mapped into a templated name: (["a", "b"] as const).map((x) => ({ name: `pre-${x}` ...
+  const templatePattern =
+    /\(\s*\[((?:\s*"[a-z0-9-]+"\s*,?)+)\s*\](?:\s*as\s+const)?\s*\)\.map\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\(\{\s*name:\s*`([a-z0-9-]*)\$\{(\w+)\}([a-z0-9-]*)`/g;
+  for (const m of source.matchAll(templatePattern)) {
+    if (m[2] !== m[4]) continue;
+    for (const item of (m[1] ?? "").matchAll(/"([a-z0-9-]+)"/g)) {
+      shots.add(`${m[3] ?? ""}${item[1] ?? ""}${m[5] ?? ""}`);
+    }
+  }
+
   // Emote actionStrip mapped template: emote-${... ? "whisper" : "laugh"}
   if (source.includes('`emote-${emote === "Whisper" ? "whisper" : "laugh"}`')) {
     shots.add("emote-whisper");
