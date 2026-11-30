@@ -14,7 +14,6 @@ import {
   HOME_GRID,
   moveFurniture,
   pieceAt,
-  placeFurniture,
   removeFurniture,
   rotateFurniture,
   setVariant,
@@ -23,17 +22,22 @@ import {
   type FurnitureId,
 } from "../../game/home/decor.ts";
 import { toggleLock, type HomeSave } from "../../game/home/home.ts";
+import { ownedCount, placeOwned, spare } from "../../game/home/placement.ts";
+import type { Stash } from "../../game/home/stash.ts";
 
 type Change = (items: Furniture[] | null) => void;
 
 // Decorating panel for the apartment. Pick a piece, then tap a grid cell to
 // place it; tap a placed piece to select it, then rotate, move or remove it.
+// Only pieces in the stash can be placed; buy more at the Thrift Temple.
 export function ApartmentPanel({
   home,
+  stash,
   onChange,
   onShelf,
 }: {
   home: HomeSave;
+  stash: Stash;
   onChange: (home: HomeSave) => void;
   onShelf: () => void;
 }) {
@@ -45,7 +49,7 @@ export function ApartmentPanel({
 
   const apply = (next: Furniture[] | null, done: string) => {
     if (next === null) {
-      setNote("No room there.");
+      setNote("No room there, or none left.");
       return;
     }
     onChange({ ...home, furniture: next });
@@ -69,7 +73,7 @@ export function ApartmentPanel({
         return;
       }
       apply(
-        placeFurniture(home.furniture, choice, [column, 0], 0, variant),
+        placeOwned(stash, home.furniture, choice, [column, 0], 0, variant),
         `Hung ${FURNITURE_CATALOG[choice].name}.`,
       );
       setChoice(null);
@@ -96,7 +100,7 @@ export function ApartmentPanel({
     }
     if (choice !== null) {
       apply(
-        placeFurniture(home.furniture, choice, [column, row], 0, variant),
+        placeOwned(stash, home.furniture, choice, [column, row], 0, variant),
         `Placed ${FURNITURE_CATALOG[choice].name}.`,
       );
       setChoice(null);
@@ -113,6 +117,8 @@ export function ApartmentPanel({
   const looks = lookId === null ? [] : FURNITURE_CATALOG[lookId].variants;
   const shownLook = choice !== null ? variant : (selected?.variant ?? 0);
   const change: Change = (items) => apply(items, "Done.");
+  // a group with nothing in the stash is left off the list
+  const ownedIds = FURNITURE_IDS.filter((id) => ownedCount(stash, id) > 0);
 
   return (
     <section className="home-panel" aria-label="Decorate your apartment">
@@ -128,29 +134,33 @@ export function ApartmentPanel({
       </button>
       <fieldset>
         <legend>Furniture</legend>
-        {FURNITURE_GROUPS.map((group) => (
+        <p>Buy more at the Thrift Temple.</p>
+        {FURNITURE_GROUPS.filter((group) =>
+          ownedIds.some((id) => FURNITURE_CATALOG[id].group === group),
+        ).map((group) => (
           <details key={group} open>
             <summary>{group}</summary>
-            {FURNITURE_IDS.filter(
-              (id) => FURNITURE_CATALOG[id].group === group,
-            ).map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={choice === id}
-                onClick={() => {
-                  setChoice(choice === id ? null : id);
-                  setVariant_(defaultVariant(id));
-                  setPicked(null);
-                  setMoving(false);
-                  setNote(
-                    `Tap a cell to place the ${FURNITURE_CATALOG[id].name}.`,
-                  );
-                }}
-              >
-                {FURNITURE_CATALOG[id].name}
-              </button>
-            ))}
+            {ownedIds
+              .filter((id) => FURNITURE_CATALOG[id].group === group)
+              .map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={choice === id}
+                  onClick={() => {
+                    setChoice(choice === id ? null : id);
+                    setVariant_(defaultVariant(id));
+                    setPicked(null);
+                    setMoving(false);
+                    setNote(
+                      `Tap a cell to place the ${FURNITURE_CATALOG[id].name}.`,
+                    );
+                  }}
+                >
+                  {FURNITURE_CATALOG[id].name} (
+                  {spare(stash, home.furniture, id)} left)
+                </button>
+              ))}
           </details>
         ))}
       </fieldset>
