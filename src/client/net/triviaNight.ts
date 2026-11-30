@@ -44,10 +44,15 @@ export function listenForTrivia(): () => void {
   const session = onlineSession();
   const clear = () => triviaBoard.set({ board: new Map(), mine: null });
   if (!session) return clear;
-  const hello = () => tellAll({ k: "tv-hi" });
+  // ask for everyone's scores and re-announce ours (peers dropped it if we left)
+  const hello = () => {
+    tellAll({ k: "tv-hi" });
+    const { mine } = triviaBoard.get();
+    if (mine !== null) tellAll({ k: "tv-score", points: mine });
+  };
   hello();
   const offs = [
-    // a (re)joined room: drop anyone no longer in it, then ask for scores
+    // a (re)joined room: drop anyone no longer in it, then trade scores
     session.on("snapshot", () => {
       const you = me().id;
       triviaBoard.set({
