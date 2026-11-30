@@ -4116,7 +4116,8 @@ test("apartment: pick a sofa's look, hang a print on the back wall, and both per
     page.getByRole("button", { name: "Pink velvet" }),
   ).toHaveAttribute("aria-pressed", "true");
   // wall pieces hang from the strip, not the floor grid
-  await page.getByRole("button", { name: "Framed print", exact: true }).click();
+  // the shelf button carries the count left: "Framed print (1 left)"
+  await page.getByRole("button", { name: /^Framed print \(/ }).click();
   await page.getByRole("button", { name: "Empty cell 3, 3" }).click();
   await expect(page.getByRole("status").last()).toHaveText(
     "Tap the back wall strip to hang it.",
