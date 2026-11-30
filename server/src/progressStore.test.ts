@@ -730,6 +730,29 @@ test("a first upload imports the guest's progress, once", async () => {
   assert.equal((await loadProgress(db, "u_a", "Ana")).state.xp.fame, 300);
 });
 
+test("a first upload's stolen items can't be lifted again for XP", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const save = createDefaultSave("Ana");
+  save.progression.xp.street = 75;
+  save.crime.stolen = { boots: "mall" };
+  await importFirstUpload(db, "u_a", "Ana", save, NOW);
+  const claim = await updateProgress(db, "u_a", "Ana", NOW, (state) => {
+    const r = applyLift(state, "boots", "mall", NOW);
+    return (
+      r && {
+        state: r.state,
+        effects: { xp: { ladder: r.ladder, amount: r.xp } },
+        result: { gained: r.xp },
+      }
+    );
+  });
+  assert.ok(claim && claim !== "busy" && claim.result.gained === 0);
+  const { state } = await loadProgress(db, "u_a", "Ana");
+  assert.equal(state.xp.street, 75);
+  assert.deepEqual(state.lifted, ["boots"]);
+});
+
 test("an import after an early visit keeps both and pays nothing twice", async () => {
   const { sqlite, db } = database();
   addUser(sqlite, "u_a", "Ana");
