@@ -3063,9 +3063,9 @@ const SHOTS: {
         );
       });
       await page.reload();
-      await expect(page.getByRole("region", { name: "Welcome" })).toBeVisible({
-        timeout: 120_000,
-      });
+      await expect(
+        page.getByRole("dialog", { name: "Welcome to Daydaze" }),
+      ).toBeVisible({ timeout: 120_000 });
     },
   },
   {
