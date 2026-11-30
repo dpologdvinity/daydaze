@@ -132,6 +132,18 @@ function fields(value: unknown): Map<string, unknown> {
   );
 }
 
+/** The city-event claims a value holds, keeping only whole slots of known kinds. */
+export function cleanCityClaims(value: unknown): Progression["city"] {
+  const city = fields(value);
+  const claims: Progression["city"] = {};
+  for (const kind of CITY_EVENT_KINDS) {
+    const slot = city.get(kind);
+    if (typeof slot === "number" && Number.isSafeInteger(slot) && slot >= 0)
+      claims[kind] = slot;
+  }
+  return claims;
+}
+
 export function cleanProgression(value: unknown): Progression {
   const data = fields(value);
   const p = freshProgression();
@@ -149,11 +161,6 @@ export function cleanProgression(value: unknown): Progression {
     if (typeof end === "number" && Number.isSafeInteger(end) && end > 0)
       p.events[night.id] = end;
   }
-  const city = fields(data.get("city"));
-  for (const kind of CITY_EVENT_KINDS) {
-    const slot = city.get(kind);
-    if (typeof slot === "number" && Number.isSafeInteger(slot) && slot >= 0)
-      p.city[kind] = slot;
-  }
+  p.city = cleanCityClaims(data.get("city"));
   return typeof title === "string" ? selectTitle(p, title) : p;
 }
