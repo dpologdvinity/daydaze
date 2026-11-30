@@ -31,6 +31,7 @@ import { LazyPanel } from "./ui/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
 import { leaveParty } from "./net/party.ts";
 import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
+import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
 import { account } from "./net/account.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
@@ -255,6 +256,8 @@ export function App() {
   // visiting a friend's place: theirs is the home you see, read-only
   const visiting = homeVisit.use();
   useEffect(() => (ONLINE ? listenForHomes() : undefined), []);
+  // card invites from the first frame, not once the lazy DuelPanel loads
+  useEffect(() => (ONLINE ? listenForDuels() : undefined), []);
   // an account's progress is the server's: its replies replace the local XP
   const adoptProgress = useCallback(
     (server: Parameters<typeof adoptServerProgress>[1]) =>
