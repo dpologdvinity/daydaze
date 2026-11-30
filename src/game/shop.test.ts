@@ -24,6 +24,9 @@ import {
   cleanWardrobe,
   itemLabel,
   itemsIn,
+  jewelId,
+  ownsJewel,
+  startFinish,
   shopItem,
   thriftFind,
   unlockedLook,
@@ -39,6 +42,15 @@ import {
   shopName,
 } from "./shop.ts";
 import { encodeWear, garment } from "./wardrobe.ts";
+import {
+  encodeJewelry,
+  jewelryOf,
+  JEWELRY,
+  METALS,
+  NO_JEWELRY,
+  STONES,
+  wearPiece,
+} from "./jewelry.ts";
 
 const catalogs = {
   outfit: OUTFITS,
@@ -49,6 +61,9 @@ const catalogs = {
   shadow: EYESHADOWS,
   piercing: PIERCING_STYLES,
   shoes: SHOES,
+  jewelryPiece: JEWELRY.map((o) => ({ id: jewelId("piece", o.id) })),
+  jewelryMetal: METALS.map((o) => ({ id: jewelId("metal", o.id) })),
+  jewelryStone: STONES.map((o) => ({ id: jewelId("stone", o.id) })),
 } as const;
 
 test("every shop item is a real catalog option in its slot", () => {
@@ -320,4 +335,77 @@ test("ownsOutfit, outfitPrice and outfitShopItem reflect shop outfits", () => {
   assert.equal(outfitShopItem("tracksuit-y2k")?.id, "tracksuit-y2k");
   assert.equal(outfitShopItem("tracksuit-y2k")?.store, "boutique");
   assert.equal(outfitShopItem("flares"), undefined);
+});
+
+test("the jewelry case sells precious metals, stones, watches and statement pieces", () => {
+  const sold = (part: "piece" | "metal" | "stone", id: string) =>
+    shopItem(jewelId(part, id))?.store;
+  assert.equal(sold("metal", "gold"), "piercing");
+  assert.equal(sold("metal", "rose-gold"), "piercing");
+  assert.equal(sold("stone", "diamond"), "piercing");
+  assert.equal(sold("stone", "emerald"), "piercing");
+  assert.equal(sold("piece", "watch-dress"), "piercing");
+  assert.equal(sold("piece", "hoop-huge"), "piercing");
+  // silver, plain stones and everyday pieces stay free
+  assert.equal(sold("metal", "silver"), undefined);
+  assert.equal(sold("stone", "none"), undefined);
+  assert.equal(sold("piece", "stud"), undefined);
+  const label = (id: string) => {
+    const item = shopItem(id);
+    assert.ok(item, id);
+    return itemLabel(item);
+  };
+  assert.equal(label("stone-emerald"), "Emerald");
+  assert.equal(label("piece-watch-dress"), "Dress watch");
+  assert.equal(cleanWardrobe(["metal-gold", "metal-bronze"]).length, 1);
+});
+
+test("unowned jewelry comes off: a piece, then a metal, then a stone", () => {
+  const worn = wearPiece(NO_JEWELRY, "wristL", {
+    piece: "watch-dress",
+    metal: "gold",
+    stone: "emerald",
+  });
+  const both = wearPiece(worn, "lobeL", {
+    piece: "stud",
+    metal: "rose-gold",
+    stone: "diamond",
+  });
+  const look: Look = { ...DEFAULT_LOOK, jewelry: encodeJewelry(both) };
+  const bare = jewelryOf(unlockedLook(look, []));
+  assert.equal(bare.wristL, null);
+  // the free stud stays, in silver with no stone
+  assert.deepEqual(bare.lobeL, {
+    piece: "stud",
+    metal: "silver",
+    stone: "none",
+  });
+  const owned = jewelryOf(
+    unlockedLook(look, ["piece-watch-dress", "metal-gold", "stone-emerald"]),
+  );
+  assert.deepEqual(owned.wristL, {
+    piece: "watch-dress",
+    metal: "gold",
+    stone: "emerald",
+  });
+  // a look with no jewelry stays without a code
+  assert.equal(unlockedLook(DEFAULT_LOOK, []).jewelry, undefined);
+});
+
+test("a new piece starts in a finish the wardrobe owns", () => {
+  assert.deepEqual(startFinish([], null, true), {
+    metal: "silver",
+    stone: "none",
+  });
+  assert.deepEqual(startFinish(["metal-gold", "stone-diamond"], null, true), {
+    metal: "gold",
+    stone: "diamond",
+  });
+  assert.equal(startFinish(["stone-diamond"], null, false).stone, "none");
+  assert.equal(
+    startFinish([], { metal: "black", stone: "onyx" }, true).metal,
+    "black",
+  );
+  assert.equal(ownsJewel("metal", "gold", []), false);
+  assert.equal(ownsJewel("metal", "black", []), true);
 });

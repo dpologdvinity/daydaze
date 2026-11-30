@@ -315,3 +315,59 @@ export function wearIn(
 ): Jewelry {
   return slots.reduce((acc, slot) => wearPiece(acc, slot, worn), j);
 }
+
+// What strangers can wear, indexed by a roll: a few studs and hoops, a chain
+// and a watch; null rolls leave the spot bare so most strangers wear little.
+const SEEDED_EARS: readonly (JewelryPiece | null)[] = [
+  null,
+  null,
+  "stud",
+  "huggie",
+  "hoop-small",
+  "hoop-medium",
+];
+const SEEDED_CHAINS: readonly (JewelryPiece | null)[] = [
+  null,
+  null,
+  null,
+  "box-chain",
+  "solitaire",
+  "heart",
+];
+const SEEDED_WATCHES: readonly (JewelryPiece | null)[] = [
+  null,
+  null,
+  null,
+  null,
+  "watch-classic",
+  "watch-sport",
+  "watch-digital",
+];
+
+/**
+ * A stranger's jewelry, varied by their seed: at most a pair of earrings, a
+ * chain and a watch (four pieces, the doll's draw-call cap). Same seed, same
+ * jewelry. Strangers wear any finish; only the player's wardrobe is gated.
+ */
+export function seededJewelry(seed: number): Jewelry {
+  // the same integer hash seededMakeup uses, so small seeds spread evenly
+  let t = (Math.floor(seed) + 0x9e3779b9) >>> 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  const n = (t ^ (t >>> 14)) >>> 0;
+  // silver, gold or rose gold; black steel stays a closet pick
+  const metal = METALS[n % 3].id;
+  const finish = (piece: JewelryPiece) => ({
+    piece,
+    metal,
+    stone: JEWELRY.find((p) => p.id === piece)?.stone ? "diamond" : "none",
+  });
+  const ear = SEEDED_EARS[(n >>> 2) % SEEDED_EARS.length];
+  const chain = SEEDED_CHAINS[(n >>> 5) % SEEDED_CHAINS.length];
+  const watch = SEEDED_WATCHES[(n >>> 8) % SEEDED_WATCHES.length];
+  let j = NO_JEWELRY;
+  if (ear) j = wearIn(j, slotsFor("lobe", "both"), finish(ear));
+  if (chain) j = wearPiece(j, "chest", finish(chain));
+  if (watch) j = wearPiece(j, "wristL", finish(watch));
+  return j;
+}

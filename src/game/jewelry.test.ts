@@ -13,6 +13,7 @@ import {
   encodeJewelry,
   jewelryOf,
   piecesFor,
+  seededJewelry,
   slotsFor,
   wearIn,
   wearPiece,
@@ -144,4 +145,25 @@ test("a pick goes to both of a pair, or one side, or the one neck slot", () => {
   assert.equal(pair.lobeL?.piece, "hoop-small");
   assert.equal(pair.lobeR?.piece, "hoop-small");
   assert.equal(wearIn(pair, slotsFor("lobe", "right"), null).lobeR, null);
+});
+
+test("seeded stranger jewelry is stable, valid, sparse and varied", () => {
+  assert.deepEqual(seededJewelry(7), seededJewelry(7));
+  const codes = new Set<string>();
+  const kinds = new Set<string>();
+  let bare = 0;
+  for (let seed = 1; seed <= 500; seed++) {
+    const j = seededJewelry(seed);
+    const code = encodeJewelry(j);
+    assert.deepEqual(decodeJewelry(code), j);
+    const worn = JEWELRY_SLOTS.filter((s) => j[s.id]);
+    assert.ok(worn.length <= 4, `seed ${seed} wears ${worn.length} pieces`);
+    if (worn.length === 0) bare++;
+    for (const s of worn) kinds.add(s.kind);
+    codes.add(code);
+  }
+  // some strangers wear none, and the rest vary: ears, a chain and a watch
+  assert.ok(bare > 20 && bare < 300, `${bare} of 500 are bare`);
+  assert.ok(codes.size > 40);
+  assert.deepEqual([...kinds].sort(), ["lobe", "necklace", "wrist"]);
 });
