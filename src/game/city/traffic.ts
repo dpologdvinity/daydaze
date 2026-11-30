@@ -774,6 +774,20 @@ function contact(
   return { car, speed, x: pose.x, z: pose.z, yaw: pose.yaw };
 }
 
+/**
+ * A hit this car made on another player's screen, `age` seconds ago, at
+ * `speed` m/s: it stops as the car that hit her did, for what is left of its
+ * halt. Says whether it did (not when the halt is already over).
+ */
+export function haltCar(car: TrafficCar, speed: number, age: number): boolean {
+  const left = HALT_AFTER_HIT - Math.max(0, age);
+  if (!(left > 0)) return false;
+  car.seen = Math.max(car.seen, DRIVER_REACTION);
+  car.halt = Math.max(car.halt, left);
+  car.speed = Math.min(car.speed, carSpeedAfterHit(speed));
+  return true;
+}
+
 const NO_WALKERS: readonly Vec2[] = [];
 
 /**
