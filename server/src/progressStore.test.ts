@@ -15,7 +15,13 @@ import {
   type Db,
   type Statement,
 } from "./progressStore.ts";
-import { applyScore, applyVisit } from "./progressCore.ts";
+import { heistStart } from "../../src/game/city/heist.ts";
+import {
+  applyCityEvent,
+  applyScore,
+  applyVisit,
+  parseProgressRow,
+} from "./progressCore.ts";
 
 const NOW = Date.UTC(2026, 10, 18, 12);
 const MIGRATIONS = new URL("../migrations/", import.meta.url);
@@ -248,6 +254,65 @@ test("refusing, or changing nothing, writes nothing", async () => {
   const before = (await loadProgress(db, "u_a", "Ana")).rev;
   await updateProgress(db, "u_a", "Ana", NOW, visit);
   assert.equal((await loadProgress(db, "u_a", "Ana")).rev, before);
+});
+
+test("a city event claim is stored with its XP, and pays once", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const at = (heistStart(7) + 20) * 1000;
+  const join = (state: Parameters<typeof applyCityEvent>[0]) => {
+    const r = applyCityEvent(state, "heist", 7, at);
+    return {
+      state: r.state,
+      effects: { xp: { ladder: r.ladder, amount: r.xp } },
+      result: { gained: r.xp },
+    };
+  };
+  const first = await updateProgress(db, "u_a", "Ana", at, join);
+  assert.ok(first && first !== "busy" && first.result.gained === 60);
+  const again = await updateProgress(db, "u_a", "Ana", at, join);
+  assert.ok(again && again !== "busy" && again.result.gained === 0);
+  const { state } = await loadProgress(db, "u_a", "Ana");
+  assert.deepEqual(state.city, { heist: 7 });
+  assert.equal(state.xp.street, 60);
+  // the weekly Street board got the 60 once
+  assert.equal(sqlite.prepare("SELECT xp FROM weekly_xp").get()?.xp, 60);
+});
+
+test("migration 0004 backfills city claims from each stored save", () => {
+  const sqlite = new DatabaseSync(":memory:");
+  const files = readdirSync(MIGRATIONS)
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  const apply = (file: string | undefined) =>
+    sqlite.exec(readFileSync(new URL(file ?? "", MIGRATIONS), "utf8"));
+  for (const file of files.slice(0, 3)) apply(file);
+  const save = createDefaultSave("Ana");
+  save.progression.city = { heist: 7 };
+  for (const [id, data] of [
+    ["u_a", serializeSave(save)],
+    ["u_b", "{ not json"],
+    ["u_c", null],
+  ] as const) {
+    addUser(sqlite, id, id);
+    if (data !== null)
+      sqlite
+        .prepare(
+          "INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, 0)",
+        )
+        .run(id, data);
+    sqlite
+      .prepare("INSERT INTO progress (user_id, updated_at) VALUES (?, 0)")
+      .run(id);
+  }
+  apply(files[3]);
+  const claims = (id: string) =>
+    parseProgressRow(
+      sqlite.prepare("SELECT * FROM progress WHERE user_id = ?").get(id),
+    )?.state.city;
+  assert.deepEqual(claims("u_a"), { heist: 7 });
+  assert.deepEqual(claims("u_b"), {});
+  assert.deepEqual(claims("u_c"), {});
 });
 
 test("old weeks are pruned on write", async () => {

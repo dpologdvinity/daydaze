@@ -266,14 +266,22 @@ request. Use the `gh` CLI.
   which is only the model's reasoning setting). Add when they apply:
   `defer: after launch` (can wait until other people can play online),
   `18+` (touches alcohol, drugs or 18+ venues), `tracking` (a parent whose
-  work lives in child issues), `blocked` (say on what), `needs owner` (a
+  work lives in child issues), `blocked` (also add a "Blocked by" link to
+  the blocking issue: `gh api -X POST repos/dpologdvinity/daydaze/issues/<n>/dependencies/blocked_by -F issue_id=<its id from gh api .../issues/<m> --jq .id>`;
+  remove the label once every blocker has landed), `needs owner` (a
   decision or a visual sign-off) and `flaky test`. `gh label list` describes
-  each. Assign it to the owner (`--assignee dpologdvinity`). Never put
-  secrets in an issue.
-- **Pick work you can finish**: skip `tracking`, `blocked` and `needs owner`
-  issues, and prefer more `priority` stars.
-- **Work from an issue when one exists**: comment when you start, and
-  reference it in the PR description with `Closes #n` (or `Refs #n` if it
+  each; `issue-labels.yml` comments on an issue missing a required one (issues
+  opened by the owner or a collaborator; outsiders can't label). Assign
+  it to the owner (`--assignee dpologdvinity`). Never put secrets in an issue.
+- **Pick work you can finish**: skip `tracking`, `blocked`, `needs owner` and
+  `status: in progress` issues, and prefer more `priority` stars.
+- **Work from an issue when one exists**: comment when you start and mark it
+  `gh issue edit <n> --add-label "status: in progress" --remove-label "status: to do"`
+  (if you stop and no other open PR links it, swap it back). `issue-status.yml` keeps every
+  issue's status current: `status: in progress` while an open PR from this
+  repository links it (a fork's PR doesn't count: set the label by hand),
+  `status: to do` once none does, and `status: closed` when it closes.
+  Reference it in the PR description with `Closes #n` (or `Refs #n` if it
   stays open), and in the commit body if you like. The PR then gets the
   issue's labels automatically
   (`pr-labels.yml`), and keeps them in step if the issue's labels change.
