@@ -1046,18 +1046,18 @@ function paintLashes() {
     const tipY = H - len * (0.85 + rand() * 0.15);
     // far wider than a real lash: on screen the card shrinks about 2x, and a
     // strand under a texel wide averages away below the alpha test
-    const root = 2.6 + rand() * 1.2;
+    const root = 2.0 + rand() * 1.0;
     // a tapered curve: the root's width narrowing to a point at the tip
     ctx.beginPath();
     ctx.moveTo(x - root, H);
     ctx.quadraticCurveTo(
-      x - root * 0.6 + (tipX - x) * 0.2,
+      x - root * 0.8 + (tipX - x) * 0.2,
       H - len * 0.55,
       tipX,
       tipY,
     );
     ctx.quadraticCurveTo(
-      x + root * 0.6 + (tipX - x) * 0.25,
+      x + root * 0.8 + (tipX - x) * 0.25,
       H - len * 0.5,
       x + root,
       H,

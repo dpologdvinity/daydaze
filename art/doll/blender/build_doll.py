@@ -646,13 +646,13 @@ def lid_line(group, upper, bins=12):
     return np.array(line)
 
 
-LASH_LEN = 0.0085
+LASH_LEN = 0.0105
 LIDS = {}
 LASH_BASE = 10**9
 # each lash card is a strip of ROWS quads from root to tip, bending from
 # LASH_CURL[0] above the horizon at the root to LASH_CURL[1] at the tip
 LASH_ROWS = 3
-LASH_CURL = (math.radians(12), math.radians(72))
+LASH_CURL = (math.radians(20), math.radians(76))
 # a second, shorter card just behind the first, its strands offset half a
 # strand so they fill the gaps: a full lash line from the front
 LASH_LAYERS = ((0.0, 1.0, 0.0), (0.00035, 0.8, 0.5 / 120))
@@ -696,7 +696,9 @@ def add_lashes(ob, src):
                 radial /= np.linalg.norm(radial)
                 fwd = radial * np.array([1, 1, 0])
                 fwd /= np.linalg.norm(fwd)
-                root = p - radial * 0.0004 - radial * back + up * back
+                # the helper strip rides the top of the lid's edge: drop the
+                # roots onto the opening, or skin shows between lash and lid
+                root = p - radial * (0.0004 + back) + up * (back - 0.0006)
                 # the inner corner's lashes fade to nothing, or the corner's
                 # first strands float clear of the lid
                 taper = min(1.0, t / 0.12) ** 0.7
