@@ -40,6 +40,9 @@ SKIRT_SNUG = 0.06  # metres: a skirt this near the skin takes the skin's bone we
 SKIRTS = ("Bottom_satin-mini", "Bottom_pleated-mini", "Dress_sequin-gown", "Outer_fur-wrap", "Bottom_maxi-skirt", "Dress_sundress")  # the garments with a helper skirt: ease_skirt
 SKIRT_HANG = 0.4  # share of a loose hem's thigh weight handed to the hips, so it hangs below a raised thigh instead of riding up with it (see ease_skirt)
 SKIRT_SWING = 0.2  # metres either side of the midline over which a loose skirt hands its leg weights from one thigh to the other (see swing_weights)
+SKIRT_REACH = 0.3  # metres a raised thigh carries the cloth that follows it (see ease_skirt)
+SKIRT_CLEAR = 0.005  # metres of cloth kept off the skin under any such weight drift
+SKIRT_BLEND = 8  # passes spreading a loose hem weights over the neighboring cloth (see blend_loose)
 SHARE = 0.03  # metres: hidden skin this near both pieces of a split suit goes with both
 INTO = 0.02  # metres: a garment whose cloth sits (in the median) this far outside a shoe or less tucks into it...
 INTO_FADE = 0.02  # ...each vertex fading out over this much further, so a stray flap isn't dragged in
@@ -110,6 +113,32 @@ def snug_share(dists, ends):
     return np.where(first >= 1, 1.0, share)
 
 
+def blend_loose(fractions, pinned, ends, passes):
+    """`fractions` (one row per vertex) averaged with the neighboring
+    vertices' `passes` times over the mesh's edges (`ends`, an N x 2 array of
+    vertex indices), leaving the `pinned` vertices as they are. Each row stays
+    a set of shares of one whole, since an average of such rows is one too."""
+    degree = np.bincount(ends.ravel(), minlength=len(fractions)) + 1
+    for _ in range(passes):
+        total = fractions.copy()
+        np.add.at(total, ends[:, 0], fractions[ends[:, 1]])
+        np.add.at(total, ends[:, 1], fractions[ends[:, 0]])
+        fractions = np.where(pinned[:, None], fractions, total / degree[:, None])
+    return fractions
+
+
+def limit_drift(weights, base, room):
+    """`weights` (one row per vertex) pulled back toward `base` until the rows'
+    changes, summed over the columns, are within `room` (per vertex): a shift
+    from one thigh to the other moves both columns, so a limit on each alone
+    would let the cloth move twice as far. Every column's change shrinks by
+    the same factor, so the shift keeps its direction."""
+    delta = weights - base
+    over = np.abs(delta).sum(axis=1)
+    scale = np.where(over > room, room / np.maximum(over, 1e-12), 1.0)
+    return base + delta * scale[:, None]
+
+
 def ease_skirt(ob, skin, hip):
     """Applies swing_legs to a finished skirt (the hem's shape is final, so
     its distance from `skin`, a BVH of the body, tells what is loose). Cloth
@@ -125,18 +154,43 @@ def ease_skirt(ob, skin, hip):
         return next((g.weight for g in v.groups if g.group == group.index), 0.0)
 
     near = [skin.find_nearest(v.co)[3] for v in ob.data.vertices]
-    share = snug_share(near, np.array([e.vertices for e in ob.data.edges]))
+    ends = np.array([e.vertices for e in ob.data.edges])
+    share = snug_share(near, ends)
+    count = len(ob.data.vertices)
+    base = np.zeros((count, 3))  # each vertex's left, right and hip weights before
+    final = np.zeros((count, 3))  # ...and after the swing and the hang
     for v in ob.data.vertices:
         wl, wr = weight(left, v), weight(right, v)
+        base[v.index] = wl, wr, weight(hips, v)
         if wl + wr < 1e-4:
+            final[v.index] = base[v.index]
             continue
         t = float(share[v.index])
         sl, sr = swing_legs(v.co.x, wl, wr)
         # the share of the thigh weight that stays on the thighs
         keep = 1 - SKIRT_HANG * float(np.clip((hip - v.co.z - 0.05) / 0.1, 0, 1)) * (1 - t)
-        left.add([v.index], keep * (t * wl + (1 - t) * sl), "REPLACE")
-        right.add([v.index], keep * (t * wr + (1 - t) * sr), "REPLACE")
-        hips.add([v.index], weight(hips, v) + (1 - keep) * (wl + wr), "REPLACE")
+        final[v.index] = keep * (t * wl + (1 - t) * sl), keep * (t * wr + (1 - t) * sr), base[v.index, 2] + (1 - keep) * (wl + wr)
+    # the loose hem hands over from the skin's weights to the swung ones in
+    # a few centimeters, which stretches the cloth into a notch with a thin
+    # strip hanging beside it: spread the hand-over along the cloth's rows
+    # (down its height the hip's share is meant to grow, and the thigh is
+    # near the upper cloth: blending those rows would let it poke through)
+    total = base.sum(axis=1)
+    loose = (share < 1) & (base[:, :2].sum(axis=1) >= 1e-4)
+    rest = np.array([v.co[:] for v in ob.data.vertices])
+    step = rest[ends[:, 0]] - rest[ends[:, 1]]
+    along = ends[np.abs(step[:, 2]) < 0.5 * np.hypot(step[:, 0], step[:, 1])]
+    mixed = blend_loose(final / np.maximum(total, 1e-6)[:, None], ~loose, along, SKIRT_BLEND) * total[:, None]
+    # cloth near the skin may drift from the skin's weights only so far that a
+    # thigh turned SKIRT_REACH metres about the hip still stays under it
+    room = np.array([1.0 if d is None else max(d - SKIRT_CLEAR, 0) / SKIRT_REACH for d in near])
+    legs = limit_drift(mixed[:, :2], base[:, :2], room)
+    mixed = np.column_stack([legs, np.maximum(total - legs.sum(axis=1), 0)])
+    for v in ob.data.vertices:
+        l, r, h = mixed[v.index]
+        left.add([v.index], l, "REPLACE")
+        right.add([v.index], r, "REPLACE")
+        hips.add([v.index], h, "REPLACE")
 
 
 def shell(ctx, name, groups, bands, push, mat, arms=0.3):
