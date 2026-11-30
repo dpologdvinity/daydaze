@@ -536,7 +536,8 @@ function seatStrip(
     name,
     // low quality and a small window: SwiftShader renders every few seconds, so
     // game time runs at 3% for a frame to span a few hundredths of a second
-    `room=${room}&quality=low&timescale=0.03&cam=${cam}&at=${seat.approach[0]},${seat.approach[1]}&yaw=${yaw}`,
+    // green-haze is 18+: the adult preview flag (src/client/adult.ts) opens it
+    `room=${room}${room === "green-haze" ? "&adult=1" : ""}&quality=low&timescale=0.03&cam=${cam}&at=${seat.approach[0]},${seat.approach[1]}&yaw=${yaw}`,
     async (page) => {
       // the emote panel covers a small window's doll: a wide one clears it
       await page.setViewportSize(
@@ -1043,6 +1044,8 @@ const SHOTS: {
     dist: 3.2,
     height: 1.4,
   }),
+  // a doll sitting down on a Green Haze nook couch (game/greenHaze.ts)
+  seatStrip("green-haze-couch-sit", "green-haze-nook0-back-a", "sit", 1),
   // a pair talking on the sidewalk (game/city/chatGroups.ts), a few turns' worth
   // of frames from the street side, her out of the way across the road
   actionStrip(
