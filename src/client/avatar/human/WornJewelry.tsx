@@ -35,9 +35,13 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
 // files resolves once, so a re-render never starts a new load
 const models = new Map<string, Promise<THREE.Object3D>>();
 const sets = new Map<string, Promise<THREE.Object3D[]>>();
+// a failed load stays cached as nothing for this long before it's tried
+// again: dropping it at once would have every re-render start a new load
+// and suspend again, and a doll waits for her jewelry before she first shows
+const RETRY_MS = 30_000;
 
 /** One model's scene; a file that fails to load shows nothing, and is tried
- * again the next time a set wants it. */
+ * again a while later. */
 function loadModel(url: string): Promise<THREE.Object3D> {
   let model = models.get(url);
   if (!model) {
@@ -45,9 +49,11 @@ function loadModel(url: string): Promise<THREE.Object3D> {
       (gltf) => gltf.scene,
       (err: unknown) => {
         console.warn("jewelry model failed to load", url, err);
-        models.delete(url);
-        for (const key of sets.keys())
-          if (key.split("|").includes(url)) sets.delete(key);
+        setTimeout(() => {
+          models.delete(url);
+          for (const key of sets.keys())
+            if (key.split("|").includes(url)) sets.delete(key);
+        }, RETRY_MS);
         return new THREE.Group();
       },
     );
@@ -69,14 +75,16 @@ function loadHairKit(): Promise<HairKit | null> {
   ])
     .then(([scene, anchors]) => {
       if (!isHairAnchorFile(anchors)) throw new Error("bad hair anchors");
-      // a model that failed to load is an empty group: try again next time
+      // a model that failed to load is an empty group: retried later too
       const lib = readLibrary(scene);
       if (!lib.size) throw new Error("no hair pieces");
       return { lib, anchors };
     })
     .catch((err: unknown) => {
       console.warn("hair pieces failed to load", err);
-      hairKit = null;
+      setTimeout(() => {
+        hairKit = null;
+      }, RETRY_MS);
       return null;
     });
   return hairKit;
