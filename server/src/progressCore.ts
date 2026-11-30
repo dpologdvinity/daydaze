@@ -54,11 +54,9 @@ export const VISIT_XP = 30;
 /**
  * Seconds after a city event ends that a join still counts: the request
  * crosses the network and may be retried, so the server's clock can be past
- * the end by the time it lands.
+ * the end by the time it lands. Club-night check-ins get the same allowance.
  */
 export const CITY_JOIN_GRACE = 30;
-/** The same allowance for a club check-in that lands after its night ends. */
-export const EVENT_NIGHT_GRACE = CITY_JOIN_GRACE;
 const DAY_MS = 86_400_000;
 /** A score past this many times the S bar is a forgery, not a good run. */
 const PLAUSIBLE_FACTOR = 10;
@@ -237,9 +235,9 @@ export function applyEventNight(
   let next = state;
   let xp = 0;
   if (mayEnter(room, false)) {
-    // a night that ended a moment ago still counts (see EVENT_NIGHT_GRACE)
+    // a night that ended a moment ago still counts (see CITY_JOIN_GRACE)
     const ends = new Map<ClubNight["id"], number>();
-    for (const at of [now - EVENT_NIGHT_GRACE * 1000, now])
+    for (const at of [now - CITY_JOIN_GRACE * 1000, now])
       for (const night of schedule(at))
         if (night.on && night.clubs.includes(room))
           ends.set(night.id, at + night.leftMs);

@@ -17,7 +17,6 @@ import { createDefaultSave } from "../../src/game/save.ts";
 import {
   applyCityEvent,
   applyEventNight,
-  EVENT_NIGHT_GRACE,
   applyScore,
   applyTitle,
   applyVisit,
@@ -242,7 +241,7 @@ test("a club night pays nothing at another room or off hours", () => {
 test("a check-in just after the night ends still counts, a later one does not", () => {
   const { night, ms } = nightAt("sugar-rush");
   const end = ms + night.leftMs;
-  const grace = EVENT_NIGHT_GRACE * 1000;
+  const grace = CITY_JOIN_GRACE * 1000;
   assert.equal(
     applyEventNight(freshState(), "sugar-rush", end + grace - 1000).xp > 0,
     true,
