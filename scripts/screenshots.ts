@@ -3788,6 +3788,7 @@ const SHOTS: {
   lineupShot("doll-face-deep", "skin=18", "face"),
   lineupShot("doll-face-men", "men=1", "face"),
   lineupShot("doll-eyes", "", "eyetile"),
+  lineupShot("doll-eyes-deep", "skin=18", "eyetile"),
   // the lashes' curl from three-quarters, where a flat card shows
   lineupShot("doll-face-3q", "cam=0.85,1.6,0.3", "face"),
   lineupShot("doll-lips", "", "lips"),
