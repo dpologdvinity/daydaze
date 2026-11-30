@@ -40,8 +40,8 @@ armed while the check is pending. A new head, including a merge from
 
 1. Open the current PR screenshot run via the PR comment or the Checks tab
    and confirm its head commit matches the PR. Download that run's
-   `screenshots` artifact and inspect every PNG. For a failed or expired
-   capture, push a new commit to recapture.
+   `screenshots` artifact or its linked permanent copy and inspect every PNG.
+   If the capture failed or both copies are unavailable, push a new commit.
 2. On the run page, select **Review deployments**, then **screenshot-review**.
    Approve only after the images pass review. The environment records the
    approval and has no deployment steps. The required check then reports

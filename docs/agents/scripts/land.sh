@@ -51,11 +51,18 @@ for _ in $(seq 1 240); do
     *DIRTY*) echo "$w CONFLICT with main on PR #$pr: merge main into $b, push, rerun"; exit 1 ;;
     *false) echo "$w AUTO-MERGE-OFF on PR #$pr (someone turned it off)"; exit 1 ;;
   esac
-  checks=$(gh pr checks "$pr" --json name,bucket,link 2>/dev/null)
+  checks=$(gh pr checks "$pr" --json name,bucket,state,link 2>/dev/null)
   if [ -n "$checks" ]; then
-    failed=$(jq -r '[.[] | select(.bucket == "fail") | .name] | join(", ")' <<< "$checks")
-    [ -z "$failed" ] || { echo "$w CHECK-FAIL on PR #$pr: $failed (fix, push and rerun)"; exit 1; }
-    pending_review=$(jq -r '.[] | select(.bucket == "pending" and .name == "review screenshots") | .link' <<< "$checks")
+    failed=$(jq -r '[.[] | select(.bucket == "fail" or
+      (.name == "screenshot-review" and .bucket == "cancel")) | .name] | join(", ")' <<< "$checks")
+    if [ -n "$failed" ]; then
+      echo "$w CHECK-FAIL on PR #$pr: $failed"
+      if [[ $failed == *screenshot-review* ]]; then
+        echo "Push a new head to restart screenshot review."
+      fi
+      exit 1
+    fi
+    pending_review=$(jq -r '.[] | select(.state == "WAITING" and .name == "review screenshots") | .link' <<< "$checks")
     if [ -n "$pending_review" ] && [ "$pending_review" != "$review_link" ]; then
       echo "$w SCREENSHOT REVIEW on PR #$pr: $pending_review"
       review_link=$pending_review
