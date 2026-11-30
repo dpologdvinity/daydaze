@@ -231,6 +231,36 @@ test("a hard stop for someone in the road counts as an alarm (screech and horn)"
   assert.equal(t.alarms, before + 1);
 });
 
+test("a driver brakes for a remote player on foot, and never hits her", () => {
+  const { t, car, person } = cruising(40);
+  for (let i = 0; i < 10 / DT; i++)
+    assert.equal(
+      stepTraffic(t, DT, null, null, null, false, false, null, [person]),
+      null,
+    );
+  assert.equal(car.speed, 0);
+  carPose(car, pose);
+  const gap = Math.hypot(person[0] - pose.x, person[1] - pose.z);
+  assert.ok(gap > VEHICLE_LENGTH.car / 2 + 0.5, `stopped ${gap.toFixed(1)} m`);
+});
+
+test("a remote player in the road is no hit even when the car cannot stop", () => {
+  const { t, person } = cruising(5);
+  for (let i = 0; i < 3 / DT; i++)
+    assert.equal(
+      stepTraffic(t, DT, null, null, null, false, false, null, [person]),
+      null,
+    );
+});
+
+test("a remote player behind the car changes nothing", () => {
+  const { t, car, person } = cruising(-30);
+  const limit = car.speed;
+  for (let i = 0; i < 2 / DT; i++)
+    stepTraffic(t, DT, null, null, null, false, false, null, [person]);
+  assert.ok(car.speed >= limit - 0.2, `slowed to ${car.speed.toFixed(1)} m/s`);
+});
+
 test("traffic yields to the player's own car as before, and never knocks it down", () => {
   const { t, car, person } = cruising(40);
   for (let i = 0; i < 10 / DT; i++)
