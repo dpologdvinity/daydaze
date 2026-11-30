@@ -21,6 +21,18 @@ import {
   isShoe,
   SHOES,
 } from "./look.ts";
+import {
+  encodeJewelry,
+  JEWELRY,
+  JEWELRY_SLOTS,
+  jewelryOf,
+  METALS,
+  STONES,
+  type Jewelry,
+  type JewelryPiece,
+  type Metal,
+  type Stone,
+} from "./jewelry.ts";
 import { spend } from "./wallet.ts";
 import { GARMENTS, wearOf, type Garment } from "./wardrobe.ts";
 
@@ -51,7 +63,10 @@ export type ShopSlot =
   | "lips"
   | "shadow"
   | "piercing"
-  | "shoes";
+  | "shoes"
+  | "jewelryPiece"
+  | "jewelryMetal"
+  | "jewelryStone";
 
 /**
  * An item for sale: its look option id, the slot it fills, the store and the
@@ -64,7 +79,71 @@ export type ShopItem = {
   price: number;
 };
 
-// Original names only. Each id is a catalog option in look.ts.
+/** What the jewelry case sells: a part of a piece of jewelry. */
+type JewelryPart = "piece" | "metal" | "stone";
+
+/** A jewelry part's wardrobe id, prefixed so it never meets another catalog's. */
+export function jewelId(part: JewelryPart, id: string): string {
+  return `${part}-${id}`;
+}
+
+// Silver and black steel, the plain stones and every other piece are free in
+// the closet; these are the precious ones, priced in coins.
+const PRECIOUS_METALS: Partial<Record<Metal, number>> = {
+  gold: 45,
+  "rose-gold": 45,
+};
+const PRECIOUS_STONES: Partial<Record<Stone, number>> = {
+  diamond: 75,
+  emerald: 60,
+  ruby: 60,
+  sapphire: 60,
+  opal: 45,
+};
+// the watches, the tennis (diamond line) pieces and the statement pieces
+const FINE_PIECES: Partial<Record<JewelryPiece, number>> = {
+  "watch-classic": 50,
+  "watch-dress": 80,
+  "watch-sport": 50,
+  "watch-digital": 35,
+  smartwatch: 60,
+  "hoop-huge": 40,
+  chandelier: 55,
+  "tennis-choker": 90,
+  "tennis-bracelet": 90,
+  "tennis-anklet": 70,
+  eternity: 85,
+  cocktail: 70,
+  layered: 60,
+  cuban: 65,
+};
+
+/** The jewelry case's items for one part, from an id-to-price table. */
+function jewelryItems(
+  part: JewelryPart,
+  prices: Partial<Record<string, number>>,
+): ShopItem[] {
+  const slot = {
+    piece: "jewelryPiece",
+    metal: "jewelryMetal",
+    stone: "jewelryStone",
+  } as const;
+  return Object.entries(prices).flatMap(([id, price]) =>
+    price === undefined
+      ? []
+      : [
+          {
+            id: jewelId(part, id),
+            slot: slot[part],
+            store: "piercing" as const,
+            price,
+          },
+        ],
+  );
+}
+
+// Original names only. Each id is a catalog option in look.ts (the jewelry
+// ones, jewelId of a jewelry.ts option).
 export const SHOP_ITEMS: readonly ShopItem[] = [
   // Platform Palace: shoes (sneakers are everyone's)
   { id: "platforms", slot: "shoes", store: "shoes", price: 40 },
@@ -109,6 +188,10 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   { id: "rose-gold-ring", slot: "piercing", store: "piercing", price: 30 },
   { id: "diamond-stud", slot: "piercing", store: "piercing", price: 45 },
   { id: "opal-stud", slot: "piercing", store: "piercing", price: 40 },
+  // Ink and Needle's glass case: precious metals, stones and statement pieces
+  ...jewelryItems("metal", PRECIOUS_METALS),
+  ...jewelryItems("stone", PRECIOUS_STONES),
+  ...jewelryItems("piece", FINE_PIECES),
   // Thrift Temple: vintage dyes for any outfit
   { id: "#c9a227", slot: "outfitColor", store: "thrift", price: 15 },
   { id: "#6b7a2a", slot: "outfitColor", store: "thrift", price: 15 },
@@ -143,6 +226,9 @@ const CATALOGUES: Record<ShopSlot, readonly { id: string; label: string }[]> = {
   shadow: EYESHADOWS,
   piercing: PIERCING_STYLES,
   shoes: SHOES,
+  jewelryPiece: JEWELRY.map((o) => ({ ...o, id: jewelId("piece", o.id) })),
+  jewelryMetal: METALS.map((o) => ({ ...o, id: jewelId("metal", o.id) })),
+  jewelryStone: STONES.map((o) => ({ ...o, id: jewelId("stone", o.id) })),
 };
 
 /** An item's name on the shelf, from its catalog. */
@@ -184,6 +270,11 @@ export function wearItem(look: Look, item: ShopItem): Look {
       return pierce(look, "nose", item.id);
     case "shoes":
       return isShoe(item.id) ? { ...look, shoes: item.id } : look;
+    // a part of a piece is worn through the jewelry counter, not on its own
+    case "jewelryPiece":
+    case "jewelryMetal":
+    case "jewelryStone":
+      return look;
   }
 }
 
@@ -267,6 +358,83 @@ export function unlockedLook(look: Look, wardrobe: readonly string[]): Look {
     ...(look.piercings === undefined
       ? {}
       : { piercings: unlockedPiercings(look, wardrobe) }),
+    ...(look.jewelry === undefined
+      ? {}
+      : { jewelry: unlockedJewelry(look, wardrobe) }),
+  };
+}
+
+/** Whether the wardrobe owns a jewelry part (free ones are always owned). */
+export function ownsJewel(
+  part: JewelryPart,
+  id: string,
+  wardrobe: readonly string[],
+): boolean {
+  return !locked(jewelId(part, id), wardrobe);
+}
+
+/**
+ * Whether a piece can wear a stone choice: a fabric hair piece takes it as a
+ * free color; anything else needs the stone owned.
+ */
+export function ownsFinish(
+  piece: string,
+  stone: string,
+  wardrobe: readonly string[],
+): boolean {
+  return (
+    JEWELRY.find((p) => p.id === piece)?.stone === "color" ||
+    ownsJewel("stone", stone, wardrobe)
+  );
+}
+
+/**
+ * The look's jewelry with what the wardrobe lacks taken off: an unowned piece
+ * comes off, an unowned metal falls back to silver and an unowned stone to
+ * none (a fabric piece's color stays: see ownsFinish).
+ */
+function unlockedJewelry(look: Look, wardrobe: readonly string[]): string {
+  const j = jewelryOf(look);
+  const out: Jewelry = { ...j };
+  for (const { id } of JEWELRY_SLOTS) {
+    const worn = j[id];
+    if (!worn) continue;
+    out[id] = !ownsJewel("piece", worn.piece, wardrobe)
+      ? null
+      : {
+          ...worn,
+          metal: ownsJewel("metal", worn.metal, wardrobe)
+            ? worn.metal
+            : "silver",
+          stone: ownsFinish(worn.piece, worn.stone, wardrobe)
+            ? worn.stone
+            : "none",
+        };
+  }
+  return encodeJewelry(out);
+}
+
+/**
+ * The metal and stone a newly picked piece starts in: the ones already worn
+ * (or gold and a diamond, the closet's starting finish) when the wardrobe owns
+ * them, else silver and no stone. A piece without a stone takes none.
+ */
+export function startFinish(
+  wardrobe: readonly string[],
+  worn: { metal: string; stone: string } | null,
+  takesStone: boolean,
+): { metal: Metal; stone: Stone } {
+  const metalId = worn?.metal ?? "gold";
+  const stoneId = worn && worn.stone !== "none" ? worn.stone : "diamond";
+  const metal = METALS.find(
+    (m) => m.id === metalId && ownsJewel("metal", m.id, wardrobe),
+  );
+  const stone = STONES.find(
+    (s) => s.id === stoneId && ownsJewel("stone", s.id, wardrobe),
+  );
+  return {
+    metal: metal?.id ?? "silver",
+    stone: takesStone && stone ? stone.id : "none",
   };
 }
 

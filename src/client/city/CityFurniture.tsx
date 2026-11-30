@@ -170,7 +170,7 @@ function place(
 ) {
   const counts = new Map<THREE.InstancedMesh, number>();
   for (const f of spots) {
-    if (!inSeason(f.kind, summer)) continue;
+    if (!inSeason(f.kind, summer) || (low && f.detail)) continue;
     if (
       !furnitureVisible(
         f.kind,

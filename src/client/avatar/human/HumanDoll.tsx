@@ -113,7 +113,11 @@ import { addLashCoverage, addSkinScatter } from "./skinShading.ts";
 import { Jewelry, readAnchors } from "./Jewelry.tsx";
 import { WornJewelry } from "./WornJewelry.tsx";
 import { hairAnchorKey } from "./hairPieces.ts";
-import { jewelryOf } from "../../../game/jewelry.ts";
+import {
+  encodeJewelry,
+  jewelryOf,
+  seededJewelry,
+} from "../../../game/jewelry.ts";
 import { Glasses } from "./Glasses.tsx";
 import { HearingAids } from "./HearingAids.tsx";
 import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
@@ -1363,7 +1367,11 @@ export function HumanDoll({
     () => piercingsOf({ piercings: piercingCode }),
     [piercingCode],
   );
-  const jewelryCode = look.jewelry;
+  // strangers (seeded dolls) come with a few pieces, as with their makeup;
+  // each worn doll costs up to four draw calls, so low-tier strangers go bare
+  const jewelryCode =
+    look.jewelry ??
+    (seed && !lowTierNpc ? encodeJewelry(seededJewelry(seed)) : undefined);
   // whether she has shown yet (see the readiness check)
   const shown = useRef(false);
   const jewelry = useMemo(

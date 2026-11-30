@@ -45,6 +45,7 @@ The open city as pure data and rules: the road graph and buildings, the shared c
 | `furniture.ts` (+ `furniture.test.ts`)                   | Street furniture drawn instanced by `src/client/city/CityFurniture.tsx`: per-kind draw rules and spots.                                     |
 | `streetPieces.ts` (+ `streetPieces.test.ts`)             | Where the Downtown City MegaKit's street pieces go.                                                                                         |
 | `clutter.ts` (+ `clutter.test.ts`)                       | Sidewalk clutter clusters (bags, bikes, boxes), utility poles with their lines, and wall-mounted AC units and fire escapes.                 |
+| `vegetation.ts` (+ `vegetation.test.ts`)                 | Street greenery families: door pots, hedge runs, planter strips, wall creeper, curb grass.                                                  |
 | `facade.ts` (+ `facade.test.ts`)                         | Doors, window frames, shop fronts and cornices hung on the flat street faces of the dream bodies, in the gaps their authored windows leave. |
 | `streetLoop.ts`                                          | Shared arc-length street loops: rounded corners, dwell and pooled poses.                                                                    |
 | `queues.ts` (+ `queues.test.ts`)                         | The people waiting outside the clubs and the bouncers.                                                                                      |

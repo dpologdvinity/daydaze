@@ -12,8 +12,10 @@ import {
   decodeJewelry,
   encodeJewelry,
   jewelryOf,
+  stoneWorn,
   piecesFor,
   refinish,
+  seededJewelry,
   slotsFor,
   wearIn,
   wearPiece,
@@ -147,6 +149,27 @@ test("a pick goes to both of a pair, or one side, or the one neck slot", () => {
   assert.equal(wearIn(pair, slotsFor("lobe", "right"), null).lobeR, null);
 });
 
+test("seeded stranger jewelry is stable, valid, sparse and varied", () => {
+  assert.deepEqual(seededJewelry(7), seededJewelry(7));
+  const codes = new Set<string>();
+  const kinds = new Set<string>();
+  let bare = 0;
+  for (let seed = 1; seed <= 500; seed++) {
+    const j = seededJewelry(seed);
+    const code = encodeJewelry(j);
+    assert.deepEqual(decodeJewelry(code), j);
+    const worn = JEWELRY_SLOTS.filter((s) => j[s.id]);
+    assert.ok(worn.length <= 4, `seed ${seed} wears ${worn.length} pieces`);
+    if (worn.length === 0) bare++;
+    for (const s of worn) kinds.add(s.kind);
+    codes.add(code);
+  }
+  // some strangers wear none, and the rest vary: ears, a chain and a watch
+  assert.ok(bare > 20 && bare < 300, `${bare} of 500 are bare`);
+  assert.ok(codes.size > 40);
+  assert.deepEqual([...kinds].sort(), ["lobe", "necklace", "wrist"]);
+});
+
 test("a finish change keeps each side's own piece and skips empty slots", () => {
   let j = wearPiece(NO_JEWELRY, "lobeL", {
     piece: "pearl-drop",
@@ -196,4 +219,17 @@ test("hair pieces ride in three slots after the jewelry, so old codes still deco
   });
   assert.deepEqual(decodeJewelry(encodeJewelry(crowned)), crowned);
   assert.deepEqual(slotsFor("crown", "left"), ["crown"]);
+});
+
+test("the stone controls show for any selected piece that takes a stone", () => {
+  const hoop = { piece: "hoop-small", metal: "gold", stone: "none" };
+  const stud = { piece: "stud", metal: "gold", stone: "ruby" };
+  let j = wearPiece(NO_JEWELRY, "lobeL", hoop);
+  const both = slotsFor("lobe", "both");
+  assert.equal(stoneWorn(j, both), null);
+  j = wearPiece(j, "lobeR", stud);
+  // a stoneless hoop on the left must not hide the stud's stone on the right
+  assert.deepEqual(stoneWorn(j, both), stud);
+  assert.equal(stoneWorn(j, slotsFor("lobe", "left")), null);
+  assert.deepEqual(stoneWorn(j, slotsFor("lobe", "right")), stud);
 });

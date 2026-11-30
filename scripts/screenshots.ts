@@ -1814,6 +1814,22 @@ const SHOTS: {
   { name: "video-store", query: "room=video-store" },
   { name: "green-haze", query: "room=green-haze&adult=1" },
   { name: "piercing", query: "room=piercing" },
+  // the jewelry case tab: a spot picked, the Earlobes' pieces with prices
+  {
+    name: "jewelry-counter",
+    query: "room=piercing",
+    live: true,
+    act: async (page: Page) => {
+      await page
+        .getByRole("radiogroup", { name: "Counter", exact: true })
+        .getByRole("radio", { name: "Jewelry case", exact: true })
+        .click();
+      await page.getByRole("button", { name: /Statement hoop/ }).click();
+      await page
+        .getByRole("list", { name: "Metal", exact: true })
+        .scrollIntoViewIfNeeded();
+    },
+  },
   { name: "halo-halo-cafe", query: "room=halo-halo-cafe" },
   { name: "ramen-shop", query: "room=ramen-shop" },
   { name: "sushi-bar", query: "room=sushi-bar" },
@@ -3579,6 +3595,18 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
+      // rose gold is a shop metal: own it so the mirror offers it
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            name: "Dana",
+            onboarded: true,
+            wardrobe: ["metal-rose-gold"],
+          }),
+        );
+      });
+      await page.reload();
       await page.waitForFunction(
         () => document.querySelector("canvas")?.dataset.frames === "10",
         null,
@@ -3877,6 +3905,9 @@ const SHOTS: {
   lineupShot("doll-suit-track-side", "cam=0.6,0.6,3.2", "trackwalk"),
   lineupShot("doll-suit-track-back", "cam=-2.2,0.6,2.2", "trackwalk"),
   // the face shot's doll up close
+  // strangers (seeded dolls, no jewelry of their own) wear a few pieces
+  lineupShot("strangers-jewelry", "", "starters"),
+  lineupShot("strangers-jewelry-men", "", "men"),
   lineupShot("jewelry-sets", "", "jewelry"),
   lineupShot("jewelry-sets-men", "men=1", "jewelry"),
   lineupShot("jewelry-ears", "", "jewel-ears"),
