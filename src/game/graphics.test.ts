@@ -37,6 +37,21 @@ test("changing one advanced setting switches to Custom and keeps the rest", () =
   assert.equal(next.shadows, true);
 });
 
+test("only Realistic is natural color, with a low bloom", () => {
+  assert.equal(presetGraphics("realistic").natural, true);
+  assert.ok(
+    presetGraphics("realistic").bloom < presetGraphics("balanced").bloom,
+  );
+  for (const p of ["auto", "performance", "balanced"] as const)
+    assert.equal(presetGraphics(p).natural, false);
+});
+
+test("cleanGraphics keeps a custom natural flag and repairs a bad one", () => {
+  const custom = changeAdvanced(presetGraphics("balanced"), { natural: true });
+  assert.equal(cleanGraphics(JSON.parse(JSON.stringify(custom))).natural, true);
+  assert.equal(cleanGraphics({ ...custom, natural: "yes" }).natural, false);
+});
+
 test("auto steps down: resolution first, then the Performance tier", () => {
   assert.equal(autoGraphics(0).scale, 1.5);
   assert.equal(autoGraphics(1).scale, 1);
