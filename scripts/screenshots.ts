@@ -3671,6 +3671,8 @@ const SHOTS: {
   lineupShot("doll-face-deep", "skin=18", "face"),
   lineupShot("doll-face-men", "men=1", "face"),
   lineupShot("doll-eyes", "", "eyetile"),
+  // the lashes' curl from three-quarters, where a flat card shows
+  lineupShot("doll-face-3q", "cam=0.42,1.6,0.48", "face"),
   lineupShot("doll-lips", "", "lips"),
   lineupShot("doll-suit-women", "outfits=blouse,shorts,jeans", "body"),
   // mix and match (wardrobe.ts): separates across old outfits, outerwear
