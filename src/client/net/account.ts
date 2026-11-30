@@ -3,6 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Identity } from "../../net/identity.ts";
+import { LADDERS } from "../../game/progression/progression.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { stillReady } from "../../net/client/saveSync.ts";
 import { onlineSession } from "./session.ts";
@@ -74,14 +75,33 @@ export async function signIn(
   }
   // a brand-new account has nothing to lose: the guest's progress goes up
   refreshAccount(true);
-  // local is the truth: only the account's name comes back into it
+  // local is the truth, but the server owns XP and the title: it imports the
+  // guest's (capped) and replies with what the account now has
   const up = await session.storeSave({ ...save, name: me.name });
-  if (up.ok) onSave((s) => ({ ...s, name: up.value.name }));
+  if (up.ok) {
+    const { name, progression } = up.value;
+    // XP that moved while the upload was in flight already carries a newer
+    // server reply (a visit or score), so only an untouched total is replaced
+    const untouched = (s: SaveV1) =>
+      LADDERS.every((l) => s.progression.xp[l] === save.progression.xp[l]);
+    onSave((s) => ({
+      ...s,
+      name,
+      progression: untouched(s)
+        ? { ...s.progression, xp: progression.xp, title: progression.title }
+        : s.progression,
+    }));
+  }
+  const trimmed =
+    up.ok &&
+    LADDERS.some((l) => save.progression.xp[l] > up.value.progression.xp[l]);
   account.set({
     busy: false,
-    note: up.ok
-      ? `Welcome, ${me.name}! Your progress is saved to your account.`
-      : `Welcome, ${me.name}! Your progress will save on your next change.`,
+    note: !up.ok
+      ? `Welcome, ${me.name}! Your progress will save on your next change.`
+      : trimmed
+        ? `Welcome, ${me.name}! Your progress is saved to your account; very high XP was trimmed to the starting limit.`
+        : `Welcome, ${me.name}! Your progress is saved to your account.`,
   });
 }
 
