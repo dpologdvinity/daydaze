@@ -3,6 +3,8 @@
 import { mayEnter } from "../age.ts";
 import { completeChallenge, dayOf } from "../challenges.ts";
 import { careerOf, careerRank, promotionFor, raised } from "../careers.ts";
+import { CITY_EVENT_XP } from "../city/cityEventKinds.ts";
+import type { CityEvent } from "../city/cityEvents.ts";
 import { visit } from "../collections.ts";
 import { tagStolen } from "../crime/lift.ts";
 import { schedule } from "../events.ts";
@@ -193,6 +195,23 @@ export function rewardVisit(
     );
   }
   return next;
+}
+
+/** Joining a live city event (cityEvents.ts): Street XP once per occurrence.
+ * The claim lands in the save with the XP, so a reload cannot repay it. */
+export function rewardCityEvent(s: SaveV1, event: CityEvent): SaveV1 {
+  if ((s.progression.city[event.kind] ?? -1) >= event.slot) return s;
+  return rewardXp(
+    {
+      ...s,
+      progression: {
+        ...s.progression,
+        city: { ...s.progression.city, [event.kind]: event.slot },
+      },
+    },
+    "street",
+    CITY_EVENT_XP[event.kind],
+  );
 }
 
 /** A lift that got out the door: the item is yours and tagged stolen. Street
