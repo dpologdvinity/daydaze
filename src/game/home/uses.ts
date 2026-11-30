@@ -19,7 +19,7 @@ import { PIECE_USES, pieceKey, type UseKind } from "./pieceUses.ts";
 // the use table and piece keys live in pieceUses.ts (light enough for the
 // server); re-exported here for the apartment's client code
 export { PIECE_USES, pieceKey, toggled } from "./pieceUses.ts";
-export type { PieceUse, UseKind } from "./pieceUses.ts";
+export type { UseKind } from "./pieceUses.ts";
 
 /** A placed piece's use: where it is tapped and where she stands to use it. */
 export type HomeUse = {
