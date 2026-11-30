@@ -3,7 +3,8 @@
 // shop panel, not in the first download.
 
 import { FURNITURE_CATALOG, FURNITURE_IDS, type FurnitureId } from "./decor.ts";
-import { MAX_OWNED, ownedCount, type Stash } from "./stash.ts";
+import { ownedCount } from "./placement.ts";
+import { MAX_OWNED, type Stash } from "./stash.ts";
 import { spend } from "../wallet.ts";
 
 /** Price in coins of one of each piece, secondhand. */

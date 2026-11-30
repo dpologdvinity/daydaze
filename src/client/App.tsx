@@ -180,6 +180,11 @@ const FriendsPanel = lazy(() =>
 const PeerCard = lazy(() =>
   import("./net/PeerCard.tsx").then((m) => ({ default: m.PeerCard })),
 );
+const FurnitureShelf = lazy(() =>
+  import("./ui/FurnitureShelf.tsx").then((m) => ({
+    default: m.FurnitureShelf,
+  })),
+);
 const ApartmentPanel = lazy(() =>
   import("./ui/ApartmentPanel.tsx").then((m) => ({
     default: m.ApartmentPanel,
@@ -848,10 +853,6 @@ export function App() {
               }));
             return r;
           }}
-          stash={save.stash}
-          onFurniture={(coins, stash) =>
-            setSave((s) => ({ ...s, coins, stash }))
-          }
           crime={save.crime}
           onSteal={(id, storeId) => {
             crime("shoplift");
@@ -918,6 +919,17 @@ export function App() {
         )}
         {/* a panel that fails to load shows the Reload card for itself only,
             and an arrest still ends with its penalty saved */}
+        {here.room === "thrift-temple" && (
+          <LazyPanel>
+            <FurnitureShelf
+              coins={save.coins}
+              stash={save.stash}
+              onBought={(coins, stash) =>
+                setSave((s) => ({ ...s, coins, stash }))
+              }
+            />
+          </LazyPanel>
+        )}
         {here.room === "apartment" && !visiting.owner && (
           <LazyPanel>
             <ApartmentPanel

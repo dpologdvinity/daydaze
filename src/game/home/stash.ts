@@ -1,14 +1,7 @@
-// The furniture stash: how many of each piece you own, what is spare to place,
-// and buying more at the Thrift Temple. Pure rules; the save holds the stash
-// and the apartment panel and shop only call these.
+// The furniture stash: how many of each piece you own and loading it from a
+// save. Pure rules; placing is placement.ts and buying is furnitureShop.ts.
 
-import {
-  FURNITURE_IDS,
-  placeFurniture,
-  type Furniture,
-  type FurnitureId,
-  type Rotation,
-} from "./decor.ts";
+import { FURNITURE_IDS, type Furniture, type FurnitureId } from "./decor.ts";
 import { isRecord } from "../typed.ts";
 
 /** How many of each piece the player owns; a missing id means none. */
@@ -29,34 +22,8 @@ export const STARTER_STASH: Readonly<Stash> = {
   tv: 1,
 };
 
-/** How many of `id` the player owns. */
-export const ownedCount = (stash: Stash, id: FurnitureId): number =>
-  stash[id] ?? 0;
-
-/** How many of `id` are owned but not placed in the apartment. */
-export function spare(
-  stash: Stash,
-  placed: readonly Furniture[],
-  id: FurnitureId,
-): number {
-  return ownedCount(stash, id) - placed.filter((f) => f.id === id).length;
-}
-
-/** `placeFurniture`, but only for a piece that is spare in the stash. */
-export function placeOwned(
-  stash: Stash,
-  placed: readonly Furniture[],
-  id: FurnitureId,
-  cell: readonly [number, number],
-  rotation: Rotation,
-  variant = 0,
-): Furniture[] | null {
-  if (spare(stash, placed, id) <= 0) return null;
-  return placeFurniture(placed, id, cell, rotation, variant);
-}
-
 /**
- * A stash from a save: known pieces with whole counts from 1 to MAX_OWNED,
+ * A stash from a save: known pieces with whole counts, capped at MAX_OWNED,
  * then raised to what is already placed so no saved home loses a piece. A save
  * with no stash gets the starter set.
  */
@@ -64,25 +31,20 @@ export function validateStash(
   value: unknown,
   placed: readonly Furniture[],
 ): Stash {
+  const source: Record<string, unknown> = isRecord(value)
+    ? value
+    : STARTER_STASH;
   const stash: Stash = {};
-  if (isRecord(value)) {
-    for (const id of FURNITURE_IDS) {
-      const count = value[id];
-      if (
-        typeof count === "number" &&
-        Number.isInteger(count) &&
-        count > 0 &&
-        count <= MAX_OWNED
-      ) {
-        stash[id] = count;
-      }
-    }
-  } else {
-    Object.assign(stash, STARTER_STASH);
-  }
   for (const id of FURNITURE_IDS) {
-    const count = placed.filter((f) => f.id === id).length;
-    if (count > ownedCount(stash, id)) stash[id] = Math.min(count, MAX_OWNED);
+    const saved = source[id];
+    const count = Math.min(
+      MAX_OWNED,
+      Math.max(
+        typeof saved === "number" && Number.isInteger(saved) ? saved : 0,
+        placed.filter((f) => f.id === id).length,
+      ),
+    );
+    if (count > 0) stash[id] = count;
   }
   return stash;
 }

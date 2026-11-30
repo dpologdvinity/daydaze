@@ -4,7 +4,6 @@
 // switched on by room id here. Opening the closet reframes the camera and
 // restores the old view on close.
 
-import type { Stash } from "../../game/home/stash.ts";
 import { byTier } from "../../game/age.ts";
 import type { ClosetSave } from "../../game/closet.ts";
 import type { ShiftsSave } from "../../game/shifts.ts";
@@ -302,8 +301,6 @@ export function Overlay({
   onTitle,
   wardrobe,
   onBuy,
-  stash,
-  onFurniture,
   crime,
   onSteal,
   onCaught,
@@ -353,8 +350,6 @@ export function Overlay({
   onTitle: (title: string | null) => void;
   wardrobe: readonly string[];
   onBuy: (id: string, store?: ShopId, day?: number) => PurchaseResult;
-  stash: Stash;
-  onFurniture: (coins: number, stash: Stash) => void;
   crime: CrimeSave;
   onSteal: (id: string, storeId: string) => void;
   onCaught: (caught: Caught) => void;
@@ -495,8 +490,6 @@ export function Overlay({
         look={look}
         setLook={setLook}
         onBuy={onBuy}
-        stash={stash}
-        onFurniture={onFurniture}
         crime={crime}
         onSteal={onSteal}
         onCaught={onCaught}

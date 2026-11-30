@@ -22,12 +22,8 @@ import {
   type FurnitureId,
 } from "../../game/home/decor.ts";
 import { toggleLock, type HomeSave } from "../../game/home/home.ts";
-import {
-  ownedCount,
-  placeOwned,
-  spare,
-  type Stash,
-} from "../../game/home/stash.ts";
+import { ownedCount, placeOwned, spare } from "../../game/home/placement.ts";
+import type { Stash } from "../../game/home/stash.ts";
 
 type Change = (items: Furniture[] | null) => void;
 

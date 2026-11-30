@@ -4,7 +4,7 @@
 // src/game/crime/; this panel steps them and reports escapes and arrests to the
 // caller.
 
-import { lazy, useEffect, useRef, useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 import type { Look } from "../../game/look.ts";
 import {
   itemLabel,
@@ -15,7 +15,6 @@ import {
   type ShopItem,
 } from "../../game/shop.ts";
 import { dayOf } from "../../game/challenges.ts";
-import type { Stash } from "../../game/home/stash.ts";
 import { liftStore, recognized, startLift } from "../../game/crime/lift.ts";
 import { isBanned, type CrimeSave } from "../../game/crime/record.ts";
 import {
@@ -27,12 +26,7 @@ import {
   type Stealth,
 } from "../../game/crime/shoplift.ts";
 import type { Caught } from "./ShopliftPanel.tsx";
-import { LazyPanel } from "./ReloadBoundary.tsx";
 import { closeShop, shopRequest } from "./shopRequest.ts";
-
-const FurnitureShelf = lazy(() =>
-  import("./FurnitureShelf.tsx").then((m) => ({ default: m.FurnitureShelf })),
-);
 
 const MOVES: readonly { action: Action; label: string }[] = [
   { action: "browse", label: "Browse a moment" },
@@ -54,8 +48,6 @@ export function ShopPanel({
   look,
   setLook,
   onBuy,
-  stash,
-  onFurniture,
   crime,
   onSteal,
   onCaught,
@@ -65,9 +57,6 @@ export function ShopPanel({
   look: Look;
   setLook: (look: Look) => void;
   onBuy: (id: string, store: ShopId, day: number) => PurchaseResult;
-  stash: Stash;
-  /** Furniture bought: the save takes the new coins and stash. */
-  onFurniture: (coins: number, stash: Stash) => void;
   crime: CrimeSave;
   onSteal: (id: string, storeId: string) => void;
   onCaught: (caught: Caught) => void;
@@ -258,17 +247,6 @@ export function ShopPanel({
               );
             })}
           </ul>
-        )}
-        {!lift && open === "thrift" && (
-          <LazyPanel>
-            <FurnitureShelf
-              coins={coins}
-              stash={stash}
-              disabled={banned}
-              onBought={onFurniture}
-              onNote={setNote}
-            />
-          </LazyPanel>
         )}
         <p className="shop-note" role="status">
           {note}
