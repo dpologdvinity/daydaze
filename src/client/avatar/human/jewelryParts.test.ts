@@ -1,0 +1,53 @@
+// Jewelry parts: each worn piece maps to its side's model for the doll, and
+// every part role gets a bucket and color (a stoneless stone part is metal).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { NO_JEWELRY, wearPiece } from "../../../game/jewelry.ts";
+import {
+  METAL_COLORS,
+  STONE_COLORS,
+  jewelryFiles,
+  partTint,
+} from "./jewelryParts.ts";
+
+test("each worn slot loads its piece's model for that side and doll", () => {
+  let j = wearPiece(NO_JEWELRY, "lobeR", {
+    piece: "hoop-large",
+    metal: "gold",
+    stone: "none",
+  });
+  j = wearPiece(j, "chest", {
+    piece: "locket",
+    metal: "silver",
+    stone: "none",
+  });
+  assert.deepEqual(
+    jewelryFiles(j, "-m").map((f) => f.url),
+    [
+      "/models/doll/jewelry-hoop-large-r-m.glb",
+      "/models/doll/jewelry-locket-m.glb",
+    ],
+  );
+  assert.deepEqual(jewelryFiles(NO_JEWELRY, ""), []);
+});
+
+test("parts take the slot's metal and stone, or a fixed color", () => {
+  assert.deepEqual(partTint("metal", "rose-gold", "ruby"), {
+    bucket: "shine",
+    color: METAL_COLORS["rose-gold"],
+  });
+  assert.deepEqual(partTint("stone", "gold", "emerald"), {
+    bucket: "gem",
+    color: STONE_COLORS.emerald,
+  });
+  // no stone chosen: the setting's stone is a plain metal bead
+  assert.deepEqual(partTint("stone", "gold", "none"), {
+    bucket: "shine",
+    color: METAL_COLORS.gold,
+  });
+  assert.equal(partTint("velvet", "gold", "none")?.bucket, "matte");
+  assert.equal(partTint("pearl", "silver", "ruby")?.bucket, "pearl");
+  assert.equal(partTint("stone", "silver", "pearl")?.bucket, "pearl");
+  assert.equal(partTint("skin", "gold", "none"), null);
+  assert.equal(partTint("toString", "gold", "none"), null);
+});

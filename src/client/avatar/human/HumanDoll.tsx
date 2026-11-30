@@ -111,6 +111,8 @@ import {
 } from "./faceCanvas.ts";
 import { addLashCoverage, addSkinScatter } from "./skinShading.ts";
 import { Jewelry, readAnchors } from "./Jewelry.tsx";
+import { WornJewelry } from "./WornJewelry.tsx";
+import { jewelryOf } from "../../../game/jewelry.ts";
 import { Glasses } from "./Glasses.tsx";
 import { HearingAids } from "./HearingAids.tsx";
 import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
@@ -1357,6 +1359,11 @@ export function HumanDoll({
     () => piercingsOf({ piercings: piercingCode }),
     [piercingCode],
   );
+  const jewelryCode = look.jewelry;
+  const jewelry = useMemo(
+    () => jewelryOf({ jewelry: jewelryCode }),
+    [jewelryCode],
+  );
   // stable while the look is, so the garments effect runs only on a change
   const parts = useMemo(() => partsFor(look, swim), [look, swim]);
   const tuckKey = parts.tucks.join(",");
@@ -1877,6 +1884,18 @@ export function HumanDoll({
         bones={body.bones}
         restInverse={body.restInverse}
       />
+      {jewelryCode && (
+        <Suspense fallback={null}>
+          <WornJewelry
+            key={jewelryCode}
+            jewelry={jewelry}
+            suffix={modelSuffix(look)}
+            bones={body.bones}
+            far={farParts}
+            onMeshes={track("jewelry")}
+          />
+        </Suspense>
+      )}
       <ScubaGear
         on={own && gearOn}
         anchors={body.anchors}
