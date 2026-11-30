@@ -19,7 +19,7 @@ GitHub Actions for the repo: the merge gate (CI and browser suites), the auto-me
 
 | File                       | Trigger                                                       | What it does                                                                                                   |
 | -------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `automerge.yml`            | PR opened, reopened or marked ready                           | Turns on auto-merge for every non-draft PR                                                                     |
+| `automerge.yml`            | PR opened, reopened or marked ready                           | Turns on auto-merge for every non-draft PR once CodeRabbit has finished its first review (or after 30 minutes) |
 | `auto-update.yml`          | push to `main`; every 10 minutes; manual                      | Brings the oldest auto-merge PR that fell behind up to date, one at a time (`scripts/next-update.ts`)          |
 | `dependabot-automerge.yml` | PR to `main`                                                  | Auto-merges Dependabot's grouped npm minor and patch PR; majors and the Actions group wait for a human         |
 | `autofix.yml`              | PR to `main`                                                  | Formats and applies safe ESLint, markdownlint and Ruff fixes through the autofix.ci app, which pushes a commit |
