@@ -514,6 +514,9 @@ export function PlayerController({
       // cocaine quickens her, legs and all (1 when sober); an empty stomach
       // or a dry mouth trims it a little (1 when fed)
       quick = paceBoost(getMeters()) * needPace(getFoodState().needs);
+      // hands full: no cocaine rush past the carry walk's pace, or the run
+      // clip would replace it (stride.ts needsRun)
+      if (carried) quick = Math.min(quick, 1);
       // short trips stroll in her walk style; long ones ramp up to the jog
       const target = player.walk.target;
       stepPace(

@@ -7,7 +7,13 @@
 // gets no chips and their floor taps just walk.
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useRef, type ReactNode } from "react";
+import {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import type * as THREE from "three";
 import { areaOf } from "../../game/area.ts";
 import { FURNITURE_CATALOG, type Furniture } from "../../game/home/decor.ts";
@@ -87,7 +93,10 @@ export function useCarry(
   const { gl } = useThree();
   const errand = useRef<Errand | null>(null);
   const latest = useRef({ home, onHome });
-  latest.current = { home, onHome };
+  // after commit, so a discarded render never leaves its props for the frame loop
+  useLayoutEffect(() => {
+    latest.current = { home, onHome };
+  });
 
   const owner = onHome !== undefined;
   // the piece she holds went away (removed from the panel, or a visit began):
