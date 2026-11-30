@@ -4091,3 +4091,26 @@ button:focus-visible {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* a heist or chase downtown, with a Join button once you are close */
+.city-event {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  z-index: 5;
+  display: grid;
+  gap: 4px;
+  max-width: 340px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  translate: -50% 0;
+  background: rgb(20 10 40 / 0.9);
+  color: var(--champagne);
+  box-shadow: 0 0 0 1px rgb(255 90 120 / 0.6);
+  font-size: 13px;
+}
+
+.city-event-actions {
+  display: flex;
+  gap: 8px;
+}

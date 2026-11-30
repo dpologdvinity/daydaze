@@ -1,0 +1,52 @@
+// Tests for the city events that come to you: which one is live, where it is,
+// and who is close enough to join.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { BANK_DOOR, HEIST_LENGTH, heistStart } from "./heist.ts";
+import { CHASE_LENGTH, chaseStart } from "./chase.ts";
+import {
+  CITY_EVENTS,
+  JOIN_RADIUS,
+  canJoin,
+  cityEventAt,
+  distanceTo,
+} from "./cityEvents.ts";
+
+test("nothing is live before a heist and the one in progress is found", () => {
+  const slot = 1000;
+  const start = heistStart(slot);
+  assert.equal(cityEventAt("heist", start - 1), null);
+  const live = cityEventAt("heist", start + 10);
+  assert.ok(live);
+  assert.equal(live.kind, "heist");
+  assert.equal(live.slot, slot);
+  assert.deepEqual(live.where, BANK_DOOR);
+  assert.equal(Math.round(live.left), HEIST_LENGTH - 10);
+  assert.equal(cityEventAt("heist", start + HEIST_LENGTH), null);
+});
+
+test("a chase's place follows the fleeing car", () => {
+  const start = chaseStart(1000);
+  const early = cityEventAt("chase", start + 1);
+  const later = cityEventAt("chase", start + 8);
+  assert.ok(early && later);
+  assert.equal(early.slot, 1000);
+  assert.notDeepEqual(early.where, later.where);
+  assert.equal(cityEventAt("chase", start + CHASE_LENGTH), null);
+});
+
+test("only someone within the join radius can join", () => {
+  const live = cityEventAt("heist", heistStart(1000) + 5);
+  assert.ok(live);
+  const [x, z] = BANK_DOOR;
+  assert.ok(canJoin(live, [x + JOIN_RADIUS - 1, z]));
+  assert.ok(!canJoin(live, [x + JOIN_RADIUS + 1, z]));
+  assert.equal(distanceTo(live, [x + 3, z + 4]), 5);
+});
+
+test("every kind pays Street XP and has a title", () => {
+  for (const def of Object.values(CITY_EVENTS)) {
+    assert.ok(def.xp > 0);
+    assert.ok(def.title.length > 0);
+  }
+});

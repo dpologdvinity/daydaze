@@ -89,6 +89,7 @@ import {
   finishShift,
   scorePrize,
   rewardSteal,
+  rewardCityEvent,
   rewardVisit,
   rewardLegacy,
 } from "../game/progression/activities.ts";
@@ -113,6 +114,7 @@ import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
+import { CityEventPopup } from "./ui/CityEventPopup.tsx";
 import { WantedHud } from "./ui/WantedHud.tsx";
 import { driving, releaseControls } from "./world/driving.ts";
 import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
@@ -787,6 +789,11 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
+        <CityEventPopup
+          inCity={here.room === "city"}
+          claimed={save.progression.city}
+          onJoin={(event) => setSave((s) => rewardCityEvent(s, event))}
+        />
         <Overlay
           room={here.room}
           roomName={

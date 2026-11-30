@@ -1,0 +1,110 @@
+// The popup for a city event that comes to you (src/game/city/cityEvents.ts):
+// a heist or a police chase under way downtown, how far away it is, and a
+// Join button once you are close enough. Joining pays Street XP once per
+// occurrence (rewardCityEvent). Polled twice a second; only the city shows it.
+
+import { useEffect, useState } from "react";
+import {
+  CITY_EVENTS,
+  CITY_EVENT_KINDS,
+  canJoin,
+  cityEventAt,
+  distanceTo,
+  type CityEvent,
+} from "../../game/city/cityEvents.ts";
+import type { Progression } from "../../game/progression/progression.ts";
+import { chaseClock, heistClock } from "../city/eventClocks.ts";
+import { playerSpot } from "../world/playerSpot.ts";
+
+const CLOCKS = { heist: heistClock, chase: chaseClock };
+
+/** What the popup shows: the event and how far it is, in whole 5 m steps so
+ * the text re-renders only when it changes. */
+type Offer = { event: CityEvent; meters: number; near: boolean };
+
+function currentOffer(
+  claimed: Progression["city"],
+  dismissed: ReadonlySet<string>,
+): Offer | null {
+  for (const kind of CITY_EVENT_KINDS) {
+    const event = cityEventAt(kind, CLOCKS[kind]());
+    if (
+      !event ||
+      (claimed[kind] ?? -1) >= event.slot ||
+      dismissed.has(`${kind}:${event.slot}`)
+    )
+      continue;
+    const at: [number, number] = [playerSpot.x, playerSpot.z];
+    return {
+      event,
+      meters: Math.round(distanceTo(event, at) / 5) * 5,
+      near: canJoin(event, at),
+    };
+  }
+  return null;
+}
+
+export function CityEventPopup({
+  inCity,
+  claimed,
+  onJoin,
+}: {
+  inCity: boolean;
+  claimed: Progression["city"];
+  onJoin: (event: CityEvent) => void;
+}) {
+  const [offer, setOffer] = useState<Offer | null>(null);
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!inCity) {
+      setOffer(null);
+      return undefined;
+    }
+    const poll = () =>
+      setOffer((was) => {
+        const next = currentOffer(claimed, dismissed);
+        return was &&
+          next &&
+          was.event.kind === next.event.kind &&
+          was.event.slot === next.event.slot &&
+          was.meters === next.meters &&
+          was.near === next.near
+          ? was
+          : next;
+      });
+    poll();
+    const timer = window.setInterval(poll, 500);
+    return () => window.clearInterval(timer);
+  }, [inCity, claimed, dismissed]);
+  if (!offer) return null;
+  const { event, meters, near } = offer;
+  const def = CITY_EVENTS[event.kind];
+  return (
+    <section
+      className="city-event"
+      role="status"
+      aria-label={def.title}
+      data-kind={event.kind}
+    >
+      <strong>{def.title}</strong>
+      <span>{def.blurb}</span>
+      <span>
+        {near ? "You're right there." : `${meters} m away.`} Join for {def.xp}{" "}
+        Street XP.
+      </span>
+      <span className="city-event-actions">
+        <button type="button" disabled={!near} onClick={() => onJoin(event)}>
+          Join
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            setDismissed((d) => new Set(d).add(`${event.kind}:${event.slot}`))
+          }
+        >
+          Not now
+        </button>
+      </span>
+    </section>
+  );
+}
