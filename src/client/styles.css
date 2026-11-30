@@ -4114,3 +4114,24 @@ button:focus-visible {
   display: flex;
   gap: 8px;
 }
+
+.city-event button {
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--amber);
+  color: #2a1030;
+  font-weight: 700;
+}
+
+.city-event button:not(:first-child) {
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(255 207 106 / 0.5);
+  color: var(--champagne);
+  font-weight: 400;
+}
+
+.city-event button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
