@@ -68,10 +68,12 @@ function Cars({
   url,
   indexes,
   tints,
+  emissive,
 }: {
   url: string;
   indexes: readonly number[];
   tints?: readonly string[];
+  emissive?: number;
 }) {
   const calm = useReducedMotion();
   const update = (place: PlaceCopy, elapsed: number) => {
@@ -98,6 +100,7 @@ function Cars({
       count={indexes.length}
       update={update}
       tints={tints}
+      emissive={emissive}
     />
   );
 }
@@ -216,7 +219,11 @@ export function KiddieLand() {
         position={[platformX - 1.16, 2.75, KIDDIE.cz]}
         rotation-y={-Math.PI / 2}
       />
-      <Cars url="/models/fair/kiddie-engine.glb" indexes={[0]} />
+      <Cars
+        url="/models/fair/kiddie-engine.glb"
+        indexes={[0]}
+        emissive={0.28}
+      />
       <Cars url="/models/fair/kiddie-tender.glb" indexes={[1]} />
       <Cars
         url="/models/fair/kiddie-wagon.glb"
