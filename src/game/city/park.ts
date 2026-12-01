@@ -272,6 +272,8 @@ export type Growth = {
   z: number;
   yaw: number;
   scale: number;
+  /** Drawn on the high tier only (the street's extra greenery, vegetation.ts). */
+  detail?: true;
 };
 
 /**

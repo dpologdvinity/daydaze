@@ -11,6 +11,8 @@ import {
   DEFAULT_FACE,
   SKINS,
   decodeMakeup,
+  DEFAULT_MAKEUP,
+  encodeMakeup,
   DEFAULT_LOOK,
   HAIR_COLORS,
   HAIR_STYLES,
@@ -416,6 +418,111 @@ const JEWEL_LOOKS: Look[] = JEWEL_SETS.map((jewelry, i): Look => ({
 }));
 
 /**
+ * Every hair piece once: eight hairstyles (a ponytail for the scrunchie, a
+ * top knot for the sticks), each in one headband, one back piece and one
+ * side piece across the metals and colors.
+ */
+const HAIR_PIECE_LOOKS: Look[] = (
+  [
+    [
+      "long-straight",
+      "thin-headband",
+      "claw-clip",
+      "barrette-pair",
+      "gold",
+      "diamond",
+    ],
+    [
+      "waves",
+      "wide-headband",
+      "big-claw",
+      "butterfly-clips",
+      "silver",
+      "sapphire",
+    ],
+    [
+      "mid-curly",
+      "padded-headband",
+      "big-bow",
+      "flower-clip",
+      "rose-gold",
+      "ruby",
+    ],
+    ["bob", "knot-headband", "small-bow", "bobby-pins", "gold", "emerald"],
+    ["ponytail", "pearl-headband", "scrunchie", "star-clips", "gold", "opal"],
+    ["afro", "tiara", "back-barrette", "pearl-pins", "silver", "diamond"],
+    [
+      "long-curly",
+      "flower-crown",
+      "scarf-bow",
+      "snap-clips",
+      "rose-gold",
+      "turquoise",
+    ],
+    [
+      "top-knot",
+      "braid-headband",
+      "hair-sticks",
+      "rhinestone-slide",
+      "black",
+      "none",
+    ],
+  ] as const
+).map(([hairStyle, crown, back, side, metal, stone], i): Look => ({
+  ...(LINEUP[i % LINEUP.length] ?? DEFAULT_LOOK),
+  hairStyle,
+  jewelry: jewels([
+    ["crown", crown, metal, stone],
+    ["hairBack", back, metal, stone],
+    ["hairSide", side, metal, stone],
+  ]),
+}));
+
+/** Four of HAIR_PIECE_LOOKS' heads, from the front-left or from behind. */
+const hairPieces = (half: 0 | 1, back: boolean) => ({
+  looks: HAIR_PIECE_LOOKS.slice(half * 4, half * 4 + 4).map(jewelMen),
+  x: (i: number) => (i - 1.5) * 0.45,
+  cam: back ? ([0.4, 1.68, -1.55] as const) : ([0.7, 1.64, 1.5] as const),
+  target: [0, 1.55, 0] as const,
+  fov: 34,
+});
+
+/**
+ * Every glasses frame once, each in its own frame color and lens: clear
+ * glasses, tints, a fade and mirrors. Hair up, so the temples show.
+ */
+const GLASSES_LOOKS: Look[] = (
+  [
+    ["round", "gold", "clear"],
+    ["cat-eye", "red", "smoke"],
+    ["square", "black", "clear"],
+    ["wayfarer", "tortoise", "green"],
+    ["aviator", "gold", "gradient-brown"],
+    ["panto", "clear", "clear"],
+    ["oval", "rose-gold", "rose"],
+    ["sport", "white", "silver-mirror"],
+    ["shield", "pink", "gold-mirror"],
+  ] as const
+).map(([glasses, frameColor, lens], i): Look => ({
+  ...(LINEUP[i % LINEUP.length] ?? DEFAULT_LOOK),
+  hairStyle: i % 2 ? "buns" : "ponytail",
+  makeup: encodeMakeup({ ...DEFAULT_MAKEUP, glasses, frameColor, lens }),
+}));
+
+/** Five (or four) of GLASSES_LOOKS' heads, from ahead and a little to her
+ * left so the frames' depth and temples show. */
+const glassesScene = (half: 0 | 1) => {
+  const looks = GLASSES_LOOKS.slice(half * 5, half * 5 + 5).map(jewelMen);
+  return {
+    looks,
+    x: (i: number) => (i - (looks.length - 1) / 2) * 0.36,
+    cam: [0.45, 1.62, 1.85] as const,
+    target: [0, 1.56, 0] as const,
+    fov: 34,
+  };
+};
+
+/**
  * `?men=1&outfit=<id>` dresses the pose, sit and dance shots' dolls as men in
  * one outfit (a suit by default), to check how cloth sits over the skin in
  * motion.
@@ -489,8 +596,9 @@ const SHOTS = {
     target: [0, 1.4, 0] as const,
     fov: 40,
   },
+  // `?wears=` dresses them like the body shot's dolls
   men: {
-    looks: MEN,
+    looks: MEN.map(worn),
     x: (i: number) => (i - 1) * 1.4,
     cam: [0, 0.95, 6.2] as const,
     target: [0, 0.85, 0] as const,
@@ -730,6 +838,16 @@ const SHOTS = {
     target: [0, 0.14, 0] as const,
     fov: 30,
   },
+  // hair pieces, four heads at a time: from the front and her left (the
+  // side pieces sit there), then from behind (`?men=1` on the men)
+  "hair-pieces-1": hairPieces(0, false),
+  "hair-pieces-1-back": hairPieces(0, true),
+  "hair-pieces-2": hairPieces(1, false),
+  "hair-pieces-2-back": hairPieces(1, true),
+  // every glasses frame, in a spread of frame colors and lenses
+  // (`?men=1` on the men)
+  "glasses-1": glassesScene(0),
+  "glasses-2": glassesScene(1),
   // three makeup looks, close up
   makeup: {
     looks: [

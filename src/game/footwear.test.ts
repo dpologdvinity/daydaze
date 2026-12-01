@@ -82,3 +82,13 @@ test("a hat and legwear round-trip together and can be removed independently", (
     ),
   );
 });
+
+test("a bag goes on in any color, comes off, and fits both dolls", () => {
+  const wear = putOn(wearOf(DEFAULT_LOOK), "shoulder-bag", "#7a3b2e");
+  assert.equal(wear.bag?.id, "shoulder-bag");
+  assert.deepEqual(decodeWear(encodeWear(wear)), wear);
+  // a bag is an accessory: the outfit stays as it was
+  assert.deepEqual(takeOff(wear, "bag"), wearOf(DEFAULT_LOOK));
+  for (const model of ["bag-shoulder-bag", "bag-handbag", "bag-shopping-bag"])
+    assertFits(model);
+});

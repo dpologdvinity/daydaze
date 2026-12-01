@@ -645,10 +645,22 @@ test("the city screen keeps only the essentials; the rest is in the menu", async
   page,
 }) => {
   test.setTimeout(330_000);
-  await page.goto(`${STILL}&room=city`);
+  await page.goto(`${STILL}&room=city&time=12:00`);
   await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
-  // Dressing room, Drive your car, More actions (Take a seat), Say, Menu
-  await expect(page.getByRole("button")).toHaveCount(5);
+  // The city's Driving / Fishing game tabs are a row of their own, so they
+  // are not counted. What's left: Dressing room, one contextual pill (Drive
+  // your car, or Hail a taxi on a sidewalk), More actions, Say and Menu.
+  for (const name of ["Dressing room", "More actions", "Say", "Menu"])
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  const tabs = page.getByRole("group", { name: "Games here" });
+  await expect(tabs.getByRole("button")).toHaveCount(2);
+  await expect
+    .poll(
+      async () =>
+        (await page.getByRole("button").count()) -
+        (await tabs.getByRole("button").count()),
+    )
+    .toBe(5);
   const menu = page.getByRole("dialog", { name: "Menu" });
   await (await fromMenu(page, "Sound on")).click();
   await expect(menu.getByRole("button", { name: "Sound off" })).toBeVisible();
@@ -4138,6 +4150,49 @@ test("apartment: pick a sofa's look, hang a print on the back wall, and both per
   await expect(
     page.getByRole("button", { name: "Pink velvet" }),
   ).toHaveAttribute("aria-pressed", "true");
+  expect(errors).toEqual([]);
+});
+
+test("apartment: pick up a vase, carry it, and set it down on another cell", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await seedSave(page, {
+    home: {
+      locked: true,
+      furniture: [{ id: "vase", cell: [1, 1], rotation: 0 }],
+    },
+  });
+  await page.goto(`${LOW}&room=apartment`);
+  const canvas = canvasOf(page);
+  await page.getByRole("button", { name: "Pick up vase" }).click({
+    timeout: 150_000,
+  });
+  await expect(canvas).toHaveAttribute("data-carrying", "vase@1,1", {
+    timeout: 150_000,
+  });
+  // hands are full: no chip until it is down
+  await expect(page.getByRole("button", { name: "Pick up vase" })).toHaveCount(
+    0,
+  );
+  // a tap on the open floor walks there and sets it down on that cell
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error("no canvas");
+  await page.mouse.click(box.x + box.width * 0.53, box.y + box.height * 0.86);
+  await expect(canvas).not.toHaveAttribute("data-carrying", /.+/, {
+    timeout: 150_000,
+  });
+  await expect(
+    page.getByRole("button", { name: "Pick up vase" }),
+  ).toBeVisible();
+  const cell = await page.evaluate((key) => {
+    const raw: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+    return JSON.stringify(
+      raw && typeof raw === "object" && "home" in raw ? raw.home : null,
+    );
+  }, SAVE);
+  expect(cell).toContain('"id":"vase"');
+  expect(cell).not.toContain('"cell":[1,1]');
   expect(errors).toEqual([]);
 });
 

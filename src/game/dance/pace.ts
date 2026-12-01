@@ -63,6 +63,8 @@ export type PaceInput = {
   remaining: number | null;
   /** Move keys or stick held. */
   held: boolean;
+  /** Hands full (carrying furniture): never a hurry, so the carry walk shows. */
+  handsFull?: boolean;
 };
 
 /** Advances `s` by `dt` seconds and returns it. */
@@ -74,7 +76,8 @@ export function stepPace(
   const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
   s.heldFor = input.held ? s.heldFor + step : 0;
   const { remaining } = input;
-  if (input.held) s.hurry = s.heldFor >= HURRY_AFTER;
+  if (input.handsFull) s.hurry = false;
+  else if (input.held) s.hurry = s.heldFor >= HURRY_AFTER;
   else if (remaining !== null && Number.isFinite(remaining))
     s.hurry =
       remaining >
@@ -86,4 +89,16 @@ export function stepPace(
   const move = PACE_RAMP * step;
   s.pace += Math.max(-move, Math.min(move, want - s.pace));
   return s;
+}
+
+/** Ground speed, m/s: her pace times the substance and need `quick` factor.
+ * With hands full the factor is capped at 1 (a rush adds nothing), or the
+ * boosted speed passes the carry clip's tempo limit and the run clip would
+ * replace the carry walk (stride.ts needsRun). */
+export function groundSpeed(
+  pace: number,
+  quick: number,
+  handsFull: boolean,
+): number {
+  return pace * (handsFull ? Math.min(quick, 1) : quick);
 }

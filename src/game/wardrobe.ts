@@ -43,6 +43,7 @@ export const SLOTS = [
   "dress",
   "outer",
   "hat",
+  "bag",
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 
@@ -153,6 +154,10 @@ export const GARMENTS = [
   { id: "beret", slot: "hat", label: "Beret", from: null },
   { id: "sun-hat", slot: "hat", label: "Sun hat", from: null },
   { id: "cowboy-hat", slot: "hat", label: "Cowboy hat", from: null },
+  // bags (MakeHuman's equipment03 pack, fitted by footwear.py)
+  { id: "shoulder-bag", slot: "bag", label: "Shoulder bag", from: null },
+  { id: "handbag", slot: "bag", label: "Handbag", from: null },
+  { id: "shopping-bag", slot: "bag", label: "Shopping bag", from: null },
   { id: "hijab-wrap", slot: "hat", label: "Hijab", from: null },
 ] as const satisfies readonly {
   id: string;
@@ -165,12 +170,15 @@ export type Garment = (typeof GARMENTS)[number];
 export type GarmentId = Garment["id"];
 
 /** The fitted mesh and body tuck for a wardrobe entry. Fishnet and sheer
- * tights share their fit, and hats sit over a bare scalp. */
+ * tights share their fit, and hats and bags press into nothing. */
 export function garmentAsset(slot: Slot, id: GarmentId) {
   const fit = id === "fishnet-tights" ? "sheer-tights" : id;
   return {
     model: id === "hijab-wrap" ? "hair-hijab" : `${slot}-${fit}`,
-    tuck: slot === "hat" || fit === "sheer-tights" ? null : `tuck_${fit}`,
+    tuck:
+      slot === "hat" || slot === "bag" || fit === "sheer-tights"
+        ? null
+        : `tuck_${fit}`,
   };
 }
 
@@ -289,10 +297,11 @@ export function putOn(wear: Wear, id: string, color: string): Wear {
   return next;
 }
 
-/** Wear with a layer (outerwear, legwear) taken off. Tops, bottoms and
- * one-pieces are only ever swapped, never left bare. */
+/** Wear with a layer (outerwear, legwear) or an accessory (a hat, a bag)
+ * taken off. Tops, bottoms and one-pieces are only ever swapped, never left
+ * bare. */
 export function takeOff(wear: Wear, slot: Slot): Wear {
-  if (slot !== "outer" && slot !== "legwear" && slot !== "hat") return wear;
+  if (!["outer", "legwear", "hat", "bag"].includes(slot)) return wear;
   const next = { ...wear };
   delete next[slot];
   return next;

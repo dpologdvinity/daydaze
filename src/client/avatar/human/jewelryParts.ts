@@ -1,6 +1,7 @@
 // Which jewelry models a doll loads, and how each part of them is colored.
 // Every piece is one model per side (art/doll/blender/jewelry.py), and each
-// model's parts are named by role: metal, stone, pearl, velvet, dial, dark.
+// model's parts are named by role: metal, stone, pearl, velvet, dial, dark,
+// fabric. Hair pieces are built on the hairstyle instead (hairPieces.ts).
 // The slot's metal and stone pick their colors, and the roles fall into four
 // buckets (shine, gem, pearl, matte) that WornJewelry merges into one mesh
 // each, so a doll's whole set costs at most four draw calls.
@@ -11,6 +12,7 @@ import {
   type JewelrySlot,
   type Metal,
   type Stone,
+  type Worn,
 } from "../../../game/jewelry.ts";
 
 /** The merged meshes: polished metal, faceted stones, pearls' soft luster,
@@ -26,6 +28,9 @@ export const METAL_COLORS: Record<Metal, string> = {
 };
 
 /** Stone colors (sRGB); "none" is never drawn as a stone (see partTint). */
+/** A fabric hair piece with no color picked. */
+export const FABRIC_NONE = "#1b1a1f";
+
 export const STONE_COLORS: Record<Stone, string> = {
   none: "#ffffff",
   diamond: "#f4f9ff",
@@ -73,13 +78,29 @@ export function jewelryUrl(
   return `/models/doll/jewelry-${piece}${side ? `-${side}` : ""}${suffix}.glb`;
 }
 
-/** Every worn piece, in slot order. */
+/** The kinds worn in the hair: built on each hairstyle (hairPieces.ts), not
+ * loaded as fitted models. */
+export const HAIR_KINDS: ReadonlySet<string> = new Set([
+  "crown",
+  "hairBack",
+  "hairSide",
+]);
+
+/** Every worn piece with a fitted model, in slot order. */
 export function jewelryFiles(j: Jewelry, suffix: string): WornFile[] {
-  return JEWELRY_SLOTS.flatMap(({ id }) => {
+  return JEWELRY_SLOTS.flatMap(({ id, kind }) => {
     const worn = j[id];
-    return worn
+    return worn && !HAIR_KINDS.has(kind)
       ? [{ slot: id, ...worn, url: jewelryUrl(worn.piece, id, suffix) }]
       : [];
+  });
+}
+
+/** Every worn hair piece, in slot order. */
+export function hairWorn(j: Jewelry): (Worn & { slot: JewelrySlot })[] {
+  return JEWELRY_SLOTS.flatMap(({ id, kind }) => {
+    const worn = j[id];
+    return worn && HAIR_KINDS.has(kind) ? [{ slot: id, ...worn }] : [];
   });
 }
 
@@ -95,6 +116,12 @@ export function partTint(
 ): { bucket: JewelryBucket; color: string } | null {
   if (role === "metal" || (role === "stone" && stone === "none"))
     return { bucket: "shine", color: METAL_COLORS[metal] };
+  // bows, scrunchies and clips in the chosen color (black with none)
+  if (role === "fabric")
+    return {
+      bucket: "matte",
+      color: stone === "none" ? FABRIC_NONE : STONE_COLORS[stone],
+    };
   if (role === "stone")
     return {
       bucket: stone === "pearl" ? "pearl" : "gem",

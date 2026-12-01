@@ -227,3 +227,23 @@ test("the merged far geometry carries only the tuck for the shoe worn", () => {
     "in_ankle-boots",
   ]);
 });
+
+test("pieces without morph targets merge into a mesh without any", () => {
+  const { root, arm, inverses } = rig();
+  const plain = () => {
+    const mesh = piece([root, arm], inverses, new THREE.Matrix4(), "plus");
+    mesh.geometry.morphAttributes = {};
+    mesh.morphTargetDictionary = undefined;
+    mesh.morphTargetInfluences = undefined;
+    return mesh;
+  };
+  const merged = mergeGarments([
+    { mesh: plain(), color: "#fff" },
+    { mesh: plain(), color: "#fff" },
+  ]);
+  assert.ok(merged);
+  // an empty morph list still turns three's morph shader on, with no
+  // targets to size it: the material fails to compile and draws nothing
+  assert.deepEqual(Object.keys(merged.geometry.morphAttributes), []);
+  assert.equal(merged.morphTargetInfluences, undefined);
+});

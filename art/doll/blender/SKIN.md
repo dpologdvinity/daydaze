@@ -49,5 +49,18 @@ close-up of each in under a minute (`JEWELRY_PIECES=stud,cuban` for just some;
 add `m` after the folder, `-- /tmp/jewelry m`, for the man's doll after a
 `DOLL_SEX=male` build).
 
+The same `JEWELRY_ONLY=1` build fits the glasses (`eyewear.py`): MakeHuman's
+glasses proxies, listed in `src/eyewear.json` and fetched by
+`fetch_footwear.py`, each split into frame and lens for tinting; ship them
+with `ONLY='glasses-' bash scripts/optimize-doll.sh`.
+
+Hair pieces (headbands, clips, bows, a scrunchie, a tiara) are not fitted
+here: hairstyles differ too much. `hair_pieces.py` builds their shapes into
+`hair-pieces.glb` (its docstring has the commands), and after publishing a
+changed body or hair GLB (the body-only build above included)
+`node --experimental-strip-types scripts/hairAnchors.ts` rewrites
+`hair-anchors.json`, where each hairstyle's surface is over the head, at the
+back, above the ears and around a ponytail. The client sets the shapes there.
+
 Sources and license: https://static.makehumancommunity.org/assets/assetpacks/skins01.html
 (CC0 1.0). Credits are mirrored in `docs/assets.md` and `src/game/credits.ts`.

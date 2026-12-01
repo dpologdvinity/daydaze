@@ -7,7 +7,15 @@ import { faceHeight } from "../../game/dance/reach.ts";
 import { onlineSession } from "../net/session.ts";
 import { pairUp } from "../net/together.ts";
 import { gameClip } from "../rooms/shared/game3d/gameClip.ts";
-import { lazy, useEffect, useRef, useState, type RefObject } from "react";
+import { carrying } from "../rooms/homeUses.ts";
+import {
+  lazy,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import * as THREE from "three";
 import { clampToArea, type WalkArea } from "../../game/area.ts";
 import { DEFAULT_BODY, type BodyShape } from "../../game/body.ts";
@@ -56,7 +64,7 @@ import { seatedHold } from "../../game/dance/seatActions.ts";
 import { endJump, jumping, startJump } from "./jump.ts";
 import { TIME_SCALE } from "../timeScale.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
-import { createPace, stepPace } from "../../game/dance/pace.ts";
+import { createPace, groundSpeed, stepPace } from "../../game/dance/pace.ts";
 import { gaitOf } from "../../game/gaits.ts";
 import { paceIn, waterState, type WaterState } from "../../game/openWater.ts";
 import { afloat } from "../avatar/human/afloat.ts";
@@ -356,8 +364,14 @@ export function PlayerController({
   const g = useRef<THREE.Group>(null);
   const gait = useRef<WalkState>({ speed: 0 });
   // her walking speed, m/s: a stroll at her style's pace, a hurry on long trips
+  // carrying apartment furniture: both hands full, so the carry walk
+  const { key: carried } = carrying.use();
+  const worn = useMemo(
+    () => (carried ? { ...look, gait: "carrying" } : look),
+    [look, carried],
+  );
   const clipSpeed = naturalPace(
-    gaitOf(look.gait).clip,
+    gaitOf(worn.gait).clip,
     modelSuffix(look) === "-m",
   );
   const pace = useRef(createPace(clipSpeed));
@@ -513,6 +527,7 @@ export function PlayerController({
               )
             : null,
           held: !!intent,
+          handsFull: !!carried,
         },
         dt,
       );
@@ -537,7 +552,7 @@ export function PlayerController({
           SIM_STEP,
           (skates.get().on
             ? SKATE_SPEED
-            : (pace.current.pace * quick) / WALK_SPEED) *
+            : groundSpeed(pace.current.pace, quick, !!carried) / WALK_SPEED) *
             paceIn(stateIn(water, player.walk.pos)),
         );
         moving = moving || step.moved;
@@ -603,7 +618,7 @@ export function PlayerController({
       moving || player.seat?.stride
         ? skates.get().on
           ? WALK_SPEED * 0.3
-          : pace.current.pace * quick
+          : groundSpeed(pace.current.pace, quick, !!carried)
         : 0,
       18,
       dt,
@@ -672,7 +687,7 @@ export function PlayerController({
       <group ref={g}>
         <Doll
           own
-          look={look}
+          look={worn}
           swim={swim}
           body={body}
           mood={riding === "lay" ? "sit" : (riding ?? mood)}

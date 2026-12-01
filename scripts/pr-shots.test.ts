@@ -1,11 +1,27 @@
 // Tests for choosing which screenshot shots a pull request attaches.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { UI_ALLOWLIST, knownShots, pickShots } from "./pr-shots.ts";
 
 const KNOWN = ["aquarium", "club-pulse", "city-day", "plaza", "hud-city"];
+
+test("the picker reads both NUL-delimited and newline-delimited paths on stdin", () => {
+  for (const delimiter of ["\0", "\n"]) {
+    const shots = execFileSync(
+      process.execPath,
+      ["--experimental-strip-types", "scripts/pr-shots.ts"],
+      {
+        cwd: new URL("../", import.meta.url),
+        encoding: "utf8",
+        input: ["README.md", "src/client/ui/CityMap.tsx", ""].join(delimiter),
+      },
+    );
+    assert.equal(shots.trim(), "city-map", JSON.stringify(delimiter));
+  }
+});
 
 test("a room folder maps to its shot, by name or by alias", () => {
   assert.deepEqual(pickShots(["src/client/rooms/aquarium/Tank.tsx"], KNOWN), [

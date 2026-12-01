@@ -1,147 +1,146 @@
-// Procedural glasses (round, cat-eye or square) for the 3D doll, built at the
-// nose anchor and parented to the head bone. Frame and lens materials are
-// shared module-wide and never disposed; geometry is disposed on unmount.
+// A doll's glasses: one of the frames fitted to her face in Blender
+// (art/doll/blender/eyewear.py, glasses-<style>[-m].glb), re-bound to her
+// head and tinted for the look's frame color and lens tint, so any frame is
+// clear glasses or sunglasses. The frame keeps the face's shape keys, so it
+// widens with her face sliders (the doll drives them through onMeshes).
+// Glasses are a few pixels past the LOD distance, so far dolls hide them.
 
+import { useGLTF } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { BONE } from "./anims.ts";
-import type { Makeup } from "../../../game/look.ts";
-import type { Anchors } from "./Jewelry.tsx";
-import { isMesh } from "../../world/guards.ts";
+import { FRAME_COLORS, LENSES, type Makeup } from "../../../game/look.ts";
+import { isSkinnedMesh } from "../../world/guards.ts";
+import { glassesUrl } from "./glassesUrl.ts";
 
 type Style = Exclude<Makeup["glasses"], "none">;
 
-const FRAME: Record<Style, THREE.MeshStandardMaterial> = {
-  round: new THREE.MeshStandardMaterial({
-    color: "#c8a050",
-    metalness: 0.8,
-    roughness: 0.3,
-  }),
-  "cat-eye": new THREE.MeshStandardMaterial({
-    color: "#ff4fb3",
-    roughness: 0.25,
-  }),
-  square: new THREE.MeshStandardMaterial({ color: "#141018", roughness: 0.3 }),
-};
-const LENS = new THREE.MeshStandardMaterial({
-  color: "#dff0ff",
-  transparent: true,
-  opacity: 0.18,
-  roughness: 0.05,
-  depthWrite: false,
-});
+const METAL_FRAMES = new Set<Makeup["frameColor"]>([
+  "gold",
+  "silver",
+  "rose-gold",
+]);
 
-/** Where the lenses sit, from the nostril anchor: up to the eyes, back to
- * the bridge, and half the gap between the pupils either side. */
-const UP = 0.029;
-const BACK = 0.012;
-const HALF = 0.031;
-const TEMPLE = 0.085;
+/** The frame: polished metal, or acetate (a clear one shows through). */
+function frameMaterial(color: Makeup["frameColor"]): THREE.Material {
+  const swatch = FRAME_COLORS.find((c) => c.id === color)?.swatch ?? "#141414";
+  const metal = METAL_FRAMES.has(color);
+  return new THREE.MeshStandardMaterial({
+    name: "frame",
+    color: swatch,
+    metalness: metal ? 0.9 : 0,
+    roughness: metal ? 0.22 : 0.32,
+    transparent: color === "clear",
+    opacity: color === "clear" ? 0.55 : 1,
+  });
+}
 
-/** One rim in the frame's own space (x across, y up, z forward). */
-function rim(style: Style, side: -1 | 1): THREE.BufferGeometry[] {
-  const out: THREE.BufferGeometry[] = [];
-  if (style === "square") {
-    const w = 0.034;
-    const h = 0.024;
-    const t = 0.0024;
-    for (const [sx, sy, px, py] of [
-      [w, t, 0, h / 2],
-      [w, t, 0, -h / 2],
-      [t, h, w / 2, 0],
-      [t, h, -w / 2, 0],
-    ] as const)
-      out.push(
-        new THREE.BoxGeometry(sx, sy, t).translate(side * HALF + px, py, 0),
-      );
-    return out;
+/** How see-through each lens is: clear glass, tinted, or mirrored. */
+function lensMaterial(lens: Makeup["lens"]): THREE.Material {
+  const swatch = LENSES.find((l) => l.id === lens)?.swatch ?? "#e8eef2";
+  const mirror = lens === "gold-mirror" || lens === "silver-mirror";
+  return new THREE.MeshStandardMaterial({
+    name: "lens",
+    color: swatch,
+    // part metal: a full mirror shows only its reflections, black in a room
+    // with no environment map
+    metalness: mirror ? 0.55 : 0.1,
+    roughness: mirror ? 0.12 : 0.06,
+    transparent: true,
+    opacity: lens === "clear" ? 0.16 : mirror ? 0.94 : 0.78,
+    // a fade lens is darker at the top (vertex alpha, set per vertex below)
+    vertexColors: lens === "gradient-brown",
+    depthWrite: false,
+  });
+}
+
+/** Per-vertex alpha for a fade lens: full at the brow, light at the cheek. */
+function fade(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = geometry.clone();
+  const pos = out.getAttribute("position");
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    lo = Math.min(lo, pos.getY(i));
+    hi = Math.max(hi, pos.getY(i));
   }
-  const ring = new THREE.TorusGeometry(0.0165, 0.0013, 6, 28);
-  if (style === "cat-eye") {
-    // wider than tall, the outer corner swept up into a point
-    ring.scale(1.12, 0.78, 1);
-    ring.rotateZ(side * 0.18);
-    out.push(
-      new THREE.ConeGeometry(0.004, 0.012, 6)
-        .rotateZ(-side * 1.1)
-        .translate(side * (HALF + 0.018), 0.009, 0),
-    );
+  const rgba = new Float32Array(pos.count * 4);
+  for (let i = 0; i < pos.count; i++) {
+    const t = (pos.getY(i) - lo) / Math.max(hi - lo, 1e-6);
+    rgba.set([1, 1, 1, 0.3 + 0.7 * t], i * 4);
   }
-  out.push(ring.translate(side * HALF, 0, 0));
+  out.setAttribute("color", new THREE.BufferAttribute(rgba, 4));
   return out;
 }
 
-/** The whole pair: rims, bridge and the temples back to her ears. */
-function frameGeometry(style: Style) {
-  const parts = [...rim(style, -1), ...rim(style, 1)];
-  parts.push(
-    new THREE.CylinderGeometry(0.0012, 0.0012, 0.03, 6)
-      .rotateZ(Math.PI / 2)
-      .translate(0, 0.004, 0),
-  );
-  for (const side of [-1, 1])
-    parts.push(
-      new THREE.BoxGeometry(0.0018, 0.0022, TEMPLE).translate(
-        side * (HALF + 0.019),
-        0.004,
-        -TEMPLE / 2,
-      ),
-    );
-  return parts;
-}
-
 /**
- * Her glasses, built at the nose anchor and parented to the head bone so
- * they move with her. Nothing shows without the anchor (an old model).
+ * Her glasses: `style` fitted for her body (`suffix`), re-bound to `bones`,
+ * in `frameColor` with `lens`. `far` hides them past the LOD distance, and
+ * `onMeshes` hands the meshes to the doll so her face sliders reach them.
  */
 export function Glasses({
   style,
-  anchors,
+  frameColor,
+  lens,
+  suffix,
   bones,
-  restInverse,
+  far,
+  onMeshes,
 }: {
-  style: Makeup["glasses"];
-  anchors: Anchors;
+  style: Style;
+  frameColor: Makeup["frameColor"];
+  lens: Makeup["lens"];
+  suffix: string;
   bones: Map<string, THREE.Bone>;
-  restInverse: Map<string, THREE.Matrix4>;
+  far: { current: boolean };
+  onMeshes: (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
+  const { scene } = useGLTF(glassesUrl(style, suffix));
   const built = useMemo(() => {
-    const nose = anchors.nose;
-    const bone = bones.get(BONE.head);
-    const inv = restInverse.get(BONE.head);
-    if (style === "none" || !nose || !bone || !inv) return null;
     const group = new THREE.Group();
-    for (const g of frameGeometry(style))
-      group.add(new THREE.Mesh(g, FRAME[style]));
-    for (const side of [-1, 1]) {
-      const lens = new THREE.Mesh(
-        style === "square"
-          ? new THREE.PlaneGeometry(0.032, 0.022)
-          : new THREE.CircleGeometry(0.0158, 24),
-        LENS,
+    const frame = frameMaterial(frameColor);
+    const glass = lensMaterial(lens);
+    const meshes: THREE.SkinnedMesh[] = [];
+    const own: THREE.BufferGeometry[] = [];
+    scene.traverse((o) => {
+      if (!isSkinnedMesh(o)) return;
+      const mesh = o.clone();
+      mesh.bind(
+        new THREE.Skeleton(
+          o.skeleton.bones.map((b) => bones.get(b.name) ?? b),
+          o.skeleton.boneInverses,
+        ),
+        o.bindMatrix,
       );
-      if (style === "cat-eye") lens.scale.set(1.12, 0.78, 1);
-      lens.position.set(side * HALF, 0, -0.001);
-      group.add(lens);
-    }
-    // the nose anchor is the nostril piercing's spot, off to one side: take
-    // its height and depth, but sit on the face's midline, facing straight
-    // ahead (+z in the model)
-    group.position.set(0, nose.p.y + UP, nose.p.z - BACK);
-    group.updateMatrix();
-    group.applyMatrix4(inv);
-    return { group, bone };
-  }, [style, anchors, bones, restInverse]);
-
+      if (lens === "gradient-brown") {
+        mesh.geometry = fade(o.geometry);
+        own.push(mesh.geometry);
+      }
+      // the frame and lens parts come as their own materials, by name
+      const old = Array.isArray(o.material) ? o.material : [o.material];
+      const next = old.map((m) => (m.name.startsWith("lens") ? glass : frame));
+      mesh.material = next.length === 1 && next[0] ? next[0] : next;
+      mesh.morphTargetInfluences?.fill(0);
+      mesh.frustumCulled = false;
+      // after the face, so the lenses draw over the eyes behind them
+      mesh.renderOrder = 1;
+      group.add(mesh);
+      meshes.push(mesh);
+    });
+    return { group, meshes, materials: [frame, glass], own };
+  }, [scene, bones, frameColor, lens]);
   useEffect(() => {
-    if (!built) return;
-    built.bone.add(built.group);
+    onMeshes(built.meshes, 0);
     return () => {
-      built.bone.remove(built.group);
-      built.group.traverse((o) => {
-        if (isMesh(o)) o.geometry.dispose();
-      });
+      onMeshes(null, 0);
+      for (const m of built.materials) m.dispose();
+      for (const g of built.own) g.dispose();
+      for (const mesh of built.meshes) mesh.skeleton.dispose();
     };
-  }, [built]);
-  return null;
+  }, [built, onMeshes]);
+  useFrame(() => {
+    const show = !far.current;
+    if (built.group.visible !== show) built.group.visible = show;
+  });
+  return <primitive object={built.group} />;
 }
