@@ -6,7 +6,12 @@
 import { useEffect, useState } from "react";
 import * as THREE from "three";
 import { cityTime } from "../../game/city/cityClock.ts";
-import { parseWeatherFlag, quietAt, rainAt } from "../../game/city/weather.ts";
+import {
+  parseWeatherFlag,
+  quietAt,
+  rainAt,
+  weatherKindFor,
+} from "../../game/city/weather.ts";
 import { wallSeconds } from "../../game/clock.ts";
 import {
   daylightAt,
@@ -46,6 +51,7 @@ function readWeather() {
   const hour = cityHour(date);
   return {
     rain: parseWeatherFlag(locationSearch()) ?? rainAt(cityTime(date), hour),
+    kind: weatherKindFor(locationSearch(), cityTime(date)),
     quiet: quietAt(hour),
   };
 }

@@ -40,7 +40,8 @@ No code under `src/` loads the 2D folders; they feed `compositor.html` and the [
 | --- | --- |
 | `build_doll.py` | Main build: body, rig, face UV projection, shape keys. |
 | `proxies.py` | Fits MakeHuman `.mhclo` hair and clothes to the shaped body. |
-| `doll_outfits.py` | Garments, swimsuits and shoes, with tuck shape keys. |
+| `doll_outfits.py` | Garments, swimsuits and shoes, with tuck shape keys; layers every top under every jacket (`under_outer`). |
+| `garments.py`, `pin_community.py` | The downloaded tops and outerwear (`src/garments.json`); pins a MakeHuman community item's files and checksums. |
 | `doll_hair.py`, `strands.py`, `pack_hair.py` | Hair styles: MakeHuman community hair, strand cards, sculpted styles, and refits from downloaded hair packs. |
 | `refit_hair.py`, `fetch_hair.sh` | Downloaded Sketchfab hair (CC-BY), fetched and refitted to the doll's head. |
 | `hair_sheet.py` | Dev-only contact sheets of hair styles on both heads and three skin tones. |
@@ -49,8 +50,8 @@ No code under `src/` loads the 2D folders; they feed `compositor.html` and the [
 | `mocap.py`, `mocap_clips.py` | Bake clips onto the rig; `mocap_clips.py` is the clip tables. |
 | `thumbs.py` | Renders the character creator's picture tiles into `public/closet/`. |
 | `preview.py`, `anim_strip.py`, `source_strip.py`, `walk_strip.py`, `walk_check.py` | Dev-only renders and gait checks. |
-| `skin_check.py`, `test_outfits.py`, `test_skin_detail.py` | Dev-only self-checks, run in Blender. |
-| `src/` | Rendered braid, twist and curl strips the built hair styles share. |
+| `skin_check.py`, `test_outfits.py`, `test_skin_detail.py`, `test_pin_community.py` | Dev-only self-checks, run in Blender (`test_pin_community.py` in plain Python). |
+| `src/` | Rendered braid, twist and curl strips the built hair styles share; the footwear and garment source lists and Meshy-painted garment textures (`src/README.md`). |
 
 ## Subfolders
 

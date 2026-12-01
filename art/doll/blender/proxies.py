@@ -20,7 +20,9 @@ def read_mhclo(path):
     refs, weights, offsets, scales, deleted = [], [], [], {}, set()
     obj_file = None
     mode = None
-    with open(path) as f:
+    # community files may carry Latin-1 in their comment lines (an author's
+    # name); the data itself is ASCII
+    with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             p = line.split()
             if not p or p[0].startswith("#"):
@@ -66,7 +68,7 @@ def read_mhclo(path):
 def read_obj(path):
     """UVs and faces (vertex and uv indices) of a proxy's own mesh."""
     uvs, faces = [], []
-    with open(path) as f:
+    with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             p = line.split()
             if not p:
