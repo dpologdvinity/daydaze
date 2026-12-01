@@ -63,9 +63,6 @@ export const ghAs =
     return stdout;
   };
 
-/** The `gh` that production uses. */
-export const ghCli: Gh = ghAs();
-
 // ---- validation helpers: each narrows an untrusted value or throws ----
 
 function bad(what: string): never {
@@ -171,7 +168,12 @@ function latestByName(contexts: Context[]): Map<string, Context> {
   for (const c of contexts) {
     const old = latest.get(c.name);
     const running = (x: Context): boolean => x.result === "PENDING";
-    if (old === undefined || (running(c) && !running(old)) || c.at >= old.at)
+    // one rule whatever the response order: running beats finished, and the
+    // clock only decides between two of the same kind
+    if (
+      old === undefined ||
+      (running(c) !== running(old) ? running(c) : c.at >= old.at)
+    )
       latest.set(c.name, c);
   }
   return latest;
@@ -311,17 +313,59 @@ export async function trainHolders(
       rollup === undefined
     )
       continue;
-    // shortcut: a rollup of more than 100 contexts may hide the train's check; page the contexts if that ever happens
-    const train = latestByName(
-      list(field(rollup, "contexts", "rollup"), "nodes", "contexts").map(
-        parseContext,
-      ),
-    ).get(TRAIN_CHECK);
+    const contexts = field(rollup, "contexts", "rollup");
+    // a rollup of more than 100 contexts may hide the train's check: ask for
+    // that check run alone rather than conclude there is none
+    const complete =
+      field(
+        field(contexts, "pageInfo", "contexts"),
+        "hasNextPage",
+        "pageInfo",
+      ) === false;
+    const train = complete
+      ? latestByName(list(contexts, "nodes", "contexts").map(parseContext)).get(
+          TRAIN_CHECK,
+        )
+      : await latestTrainRun(gh, headSha);
     const meta =
       train?.result === "SUCCESS" ? parseMeta(train.text) : undefined;
-    if (train && meta) holders.push({ number, headSha, meta, at: train.at });
+    // the check run belongs to a commit, which several PRs can share: it
+    // counts for this PR only if the checked group named it
+    if (train && meta?.group.includes(number))
+      holders.push({ number, headSha, meta, at: train.at });
   }
   return holders;
+}
+
+/** The newest `merge-train` check run on a commit, read straight from the
+ * checks API (for a head whose status rollup is longer than one page). */
+async function latestTrainRun(
+  gh: Gh,
+  headSha: string,
+): Promise<Context | undefined> {
+  const what = "check runs";
+  const body = parse(
+    await gh([
+      "api",
+      `repos/${repoName()}/commits/${sha(headSha, "headSha")}/check-runs?check_name=${TRAIN_CHECK}&filter=latest`,
+    ]),
+    what,
+  );
+  const run = list(body, "check_runs", what)[0];
+  if (run === undefined) return undefined;
+  const done = str(run, "status", what) === "completed";
+  const output = field(run, "output", what);
+  return {
+    name: TRAIN_CHECK,
+    result: done
+      ? (optStr(run, "conclusion", what) ?? "pending").toUpperCase()
+      : "PENDING",
+    at:
+      optStr(run, "completed_at", what) ??
+      optStr(run, "started_at", what) ??
+      "",
+    text: output === null ? undefined : optStr(output, "text", what),
+  };
 }
 
 /** True for a pull request from a fork. The train admits only same-repository
@@ -420,7 +464,9 @@ function readyPr(
     headSha,
     headRef,
     readyAt,
-    ...(meta && conclusion && { trainCheck: { ...meta, conclusion } }),
+    // the check run belongs to the commit: trust its meta only if its group named this PR
+    ...(meta?.group.includes(number) &&
+      conclusion && { trainCheck: { ...meta, conclusion } }),
   };
 }
 
@@ -512,11 +558,16 @@ export async function changedFiles(
   base: string,
   head: string,
 ): Promise<string[] | "everything"> {
-  const compare = await pages(
-    gh,
-    `repos/${repoName()}/compare/${sha(base, "base")}...${sha(head, "head")}`,
+  // GitHub lists `files` on the first page of a compare only (later pages
+  // omit it), so read exactly that page
+  const compare = parse(
+    await gh([
+      "api",
+      `repos/${repoName()}/compare/${sha(base, "base")}...${sha(head, "head")}`,
+    ]),
+    "compare",
   );
-  const files = compare.flatMap((p) => list(p, "files", "compare"));
+  const files = list(compare, "files", "compare");
   if (files.length >= COMPARE_CAP) return "everything";
   return fileNames(files);
 }

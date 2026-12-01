@@ -749,7 +749,7 @@
                             "conclusion": null,
                             "startedAt": "2026-12-01T09:50:00Z",
                             "completedAt": null,
-                            "text": "{\"checkedMain\": \"0000000000000000000000000000000000002328\", \"group\": [106, 110]}"
+                            "text": "{\"checkedMain\": \"0000000000000000000000000000000000002328\", \"group\": [108, 110]}"
                           },
                           {
                             "__typename": "CheckRun",

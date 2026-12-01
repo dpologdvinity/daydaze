@@ -55,7 +55,11 @@ const REQUIRED = ["setup", "lint", "browser (1)", "screenshot-review"];
 const graphql = (body: string): Array<[RegExp, string]> => [
   [/api graphql/, body],
 ];
-const readyRoutes = graphql(fixture("ready-prs.json"));
+const readyRoutes: Array<[RegExp, string]> = [
+  // PR 112's rollup is cut off, so trainHolders asks the checks API; none there
+  [/check-runs\?check_name=merge-train/, '{"check_runs":[]}'],
+  ...graphql(fixture("ready-prs.json")),
+];
 
 describe("readyPrs", () => {
   test("readyPrs: filters drafts, conflicts, open threads and red checks", async () => {
@@ -129,7 +133,24 @@ describe("readyPrs", () => {
     );
     const { gh } = fake([[/api graphql/, text]]);
     const ready = await readyPrs(gh, REQUIRED);
+    // still ready: only its train metadata is dropped
+    assert.ok(ready.some((p) => p.number === 106));
     assert.equal(ready.find((p) => p.number === 106)?.trainCheck, undefined);
+  });
+
+  test("a train check whose group does not name the PR is not its own (a shared head)", async () => {
+    // GitHub attaches a check run to a commit, so PR 106 can read the success
+    // that was posted for another PR's group
+    const text = fixture("ready-prs.json").replace(
+      '\\"group\\": [106, 110]',
+      '\\"group\\": [41, 42]',
+    );
+    assert.notEqual(text, fixture("ready-prs.json"));
+    const { gh } = fake([...readyRoutes.slice(0, 1), ...graphql(text)]);
+    const ready = await readyPrs(gh, REQUIRED);
+    assert.ok(ready.some((p) => p.number === 106));
+    assert.equal(ready.find((p) => p.number === 106)?.trainCheck, undefined);
+    assert.ok(!(await trainHolders(gh)).some((h) => h.number === 106));
   });
 
   test("readyPrs: a fork PR with everything green is not ready, and holds nothing", async () => {
@@ -241,7 +262,8 @@ describe("readyPrs", () => {
     const done = run("COMPLETED", "SUCCESS", "2026-12-01T10:00:00Z");
     const running = run("IN_PROGRESS", null, "2026-12-01T09:30:00Z");
     assert.equal(await ready([done, running]), 0);
-    assert.equal(await ready([running, done]), 1); // a later finish ends the run
+    // the same answer in either order of the response
+    assert.equal(await ready([running, done]), 0);
     assert.equal(await ready([done]), 1);
   });
 
@@ -268,15 +290,20 @@ describe("readyPrs", () => {
 
 describe("changedFiles", () => {
   const files = (n: number) =>
-    JSON.stringify([
-      {
-        files: Array.from({ length: n }, (_, i) => ({ filename: `f${i}.ts` })),
-      },
-    ]);
+    JSON.stringify({
+      files: Array.from({ length: n }, (_, i) => ({ filename: `f${i}.ts` })),
+    });
 
   test("changedFiles: a truncated compare means everything", async () => {
     const { gh } = fake([[/compare/, files(300)]]);
     assert.equal(await changedFiles(gh, sha(1), sha(2)), "everything");
+  });
+
+  test("changedFiles: reads the first compare page only, where GitHub lists the files", async () => {
+    const { gh, calls } = fake([[/compare/, files(2)]]);
+    await changedFiles(gh, sha(1), sha(2));
+    assert.equal(calls.length, 1);
+    assert.ok(!calls[0]?.includes("--paginate"));
   });
 
   test("changedFiles: lists the files under the cap", async () => {
@@ -292,11 +319,11 @@ describe("changedFiles", () => {
 
   test("changedFiles: rejects a malformed response and a bad sha", async () => {
     await assert.rejects(
-      changedFiles(fake([[/compare/, '{"files":[]}']]).gh, sha(1), sha(2)),
+      changedFiles(fake([[/compare/, '[{"files":[]}]']]).gh, sha(1), sha(2)),
       /github:/,
     );
     await assert.rejects(
-      changedFiles(fake([[/compare/, '[{"files":[{}]}]']]).gh, sha(1), sha(2)),
+      changedFiles(fake([[/compare/, '{"files":[{}]}']]).gh, sha(1), sha(2)),
       /github:/,
     );
     await assert.rejects(
@@ -570,7 +597,11 @@ describe("writes", () => {
       "$1false",
     );
     assert.deepEqual(
-      (await trainHolders(fake(graphql(open)).gh)).map((h) => h.number),
+      (
+        await trainHolders(
+          fake([...readyRoutes.slice(0, 1), ...graphql(open)]).gh,
+        )
+      ).map((h) => h.number),
       [106],
     );
     assert.ok(
@@ -585,7 +616,11 @@ describe("writes", () => {
     const nodes = await openPrNodes(gh);
     const ready = await readyPrs(gh, REQUIRED, nodes);
     const holders = await trainHolders(gh, nodes);
-    assert.equal(calls.length, 1, "one graphql page for both");
+    assert.equal(
+      calls.filter((c) => c.includes("graphql")).length,
+      1,
+      "one graphql page for both",
+    );
     assert.deepEqual(
       ready.map((p) => p.number),
       (await readyPrs(fake(readyRoutes).gh, REQUIRED)).map((p) => p.number),
@@ -594,6 +629,44 @@ describe("writes", () => {
       holders.map((h) => h.number),
       [106],
     );
+  });
+
+  test("trainHolders: a rollup cut off at 100 contexts is completed from the checks API", async () => {
+    // PR 112's rollup has more contexts than were fetched
+    const run = (text: string | null, conclusion = "success") =>
+      JSON.stringify({
+        check_runs: [
+          {
+            status: "completed",
+            conclusion,
+            started_at: "2026-12-01T10:00:00Z",
+            completed_at: "2026-12-01T10:05:00Z",
+            output: { text },
+          },
+        ],
+      });
+    const meta = JSON.stringify({ checkedMain: sha(0x2328), group: [112] });
+    const holders = async (answer: string) => {
+      const { gh, calls } = fake([
+        [/check-runs\?check_name=merge-train&filter=latest/, answer],
+        ...readyRoutes,
+      ]);
+      const got = await trainHolders(gh);
+      const asked = calls.filter((c) => c.join(" ").includes("check-runs"));
+      assert.equal(asked.length, 1, "only the cut-off rollup is re-read");
+      assert.ok(asked[0]?.join(" ").includes(`commits/${sha(112)}/`));
+      return got.find((h) => h.number === 112);
+    };
+    assert.deepEqual(await holders(run(meta)), {
+      number: 112,
+      headSha: sha(112),
+      meta: { checkedMain: sha(0x2328), group: [112] },
+      at: "2026-12-01T10:05:00Z",
+    });
+    assert.equal(await holders(run(meta, "failure")), undefined);
+    assert.equal(await holders(run(null)), undefined);
+    assert.equal(await holders('{"check_runs":[]}'), undefined);
+    await assert.rejects(holders("{nope"), /github:/);
   });
 
   test("trainHolders: rejects malformed JSON", async () => {

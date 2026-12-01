@@ -173,13 +173,11 @@ function fakeGh(world: World) {
       ]);
     }
     if (m)
-      return JSON.stringify([
-        {
-          files: (world.delta[m[1] ?? ""] ?? []).map((filename) => ({
-            filename,
-          })),
-        },
-      ]);
+      return JSON.stringify({
+        files: (world.delta[m[1] ?? ""] ?? []).map((filename) => ({
+          filename,
+        })),
+      });
     m = /pulls\/(\d+)\/files$/.exec(line);
     if (m) {
       const pr = world.prs.find((p) => p.number === Number(m?.[1]));
@@ -420,6 +418,24 @@ describe("runTick", () => {
     );
   });
 
+  test("tick: an untested PR that already holds main says what starts new tests", async () => {
+    const world: World = {
+      main: MAIN,
+      prs: [pr(1, ["docs/a.md"], { base: undefined })],
+      delta: {},
+      since: {},
+    };
+    const t = setup(world);
+    t.deps.lander = async () => {
+      throw new Error(
+        "gh: There are no new commits on the base branch. (HTTP 422)",
+      );
+    };
+    await runTick(t.deps);
+    const warning = t.logs.find((l) => l.startsWith("::warning::"));
+    assert.match(warning ?? "", /#1.*no tested base.*Push a commit/);
+  });
+
   test("tick: does not update while a group is in flight", async () => {
     const world: World = {
       main: MAIN,
@@ -536,9 +552,12 @@ describe("runTick", () => {
       delta: {},
       since: {},
     };
-    const t = setup(world, async () => false);
+    const t = setup(world, async (_m, heads) => heads.length === 0);
     await runTick(t.deps);
-    assert.deepEqual(t.checks, [[MAIN, [sha(1)]]]); // retried alone
+    assert.deepEqual(t.checks, [
+      [MAIN, [sha(1)]], // retried alone
+      [MAIN, []], // and main is checked before the PR is blamed
+    ]);
     assert.equal(t.writes.length, 1);
     assert.equal(form(t.writes[0] ?? [], "conclusion"), "failure");
     assert.deepEqual(
@@ -553,9 +572,9 @@ describe("runTick", () => {
     const legacy = structuredClone(world);
     const train = legacy.prs[0]?.train;
     if (train) delete train.attempt;
-    const l = setup(legacy, async () => false);
+    const l = setup(legacy, async (_m, heads) => heads.length === 0);
     await runTick(l.deps);
-    assert.equal(l.checks.length, 1);
+    assert.equal(l.checks.length, 2);
   });
 
   test("tick: a failure on an older main restarts the count at 1", async () => {
@@ -574,7 +593,7 @@ describe("runTick", () => {
       delta: {},
       since: {},
     };
-    const t = setup(world, async () => false);
+    const t = setup(world, async (_m, heads) => heads.length === 0);
     await runTick(t.deps);
     assert.deepEqual(
       JSON.parse(form(t.writes[0] ?? [], "output[text]") ?? ""),
@@ -733,12 +752,33 @@ describe("a red group", () => {
     ]);
   });
 
-  test("tick: a lone PR that fails is not blamed on main", async () => {
+  test("tick: a lone PR that fails is blamed only after main alone passes", async () => {
+    const world = threePrs();
+    world.prs = [pr(1, ["docs/a.md"])];
+    const t = setup(world, async (_m, heads) => heads.length === 0);
+    await runTick(t.deps);
+    assert.deepEqual(t.checks, [
+      [MAIN, [sha(1)]],
+      [MAIN, []],
+    ]);
+    const post = t.writes.find((w) => form(w, "head_sha") === sha(1));
+    assert.equal(form(post ?? [], "conclusion"), "failure");
+  });
+
+  test("tick: a lone PR that fails on a red main is not blamed and its retry is kept", async () => {
     const world = threePrs();
     world.prs = [pr(1, ["docs/a.md"])];
     const t = setup(world, async () => false);
-    await runTick(t.deps);
-    assert.deepEqual(t.checks, [[MAIN, [sha(1)]]]);
+    const plan = await planPhase(t.deps);
+    const result = await checkPhase(plan, t.deps.check);
+    assert.deepEqual(result, {
+      mainHead: MAIN,
+      land: [],
+      fail: [],
+      mainRed: true,
+    });
+    await assert.rejects(postPhase(t.deps, plan, result), /main is red/);
+    assert.deepEqual(t.writes, []);
   });
 
   test("tick: when main alone is red nothing is blamed, landed or posted, and post fails", async () => {
@@ -852,6 +892,100 @@ describe("phases", () => {
     if (p) p.head = sha(0x102);
     await postPhase(t.deps, plan, { mainHead: MAIN, land: [1, 2], fail: [] });
     assert.deepEqual(t.writes, []); // 2 moved: nothing for the set
+  });
+});
+
+describe("releasing a group", () => {
+  const two = (): World => ({
+    main: MAIN,
+    prs: [pr(1, ["docs/a.md"]), pr(2, ["docs/b.md"])],
+    delta: {},
+    since: {},
+  });
+  const heads = (): Plan => ({
+    mainHead: MAIN,
+    group: [
+      { number: 1, headSha: sha(1) },
+      { number: 2, headSha: sha(2) },
+    ],
+  });
+
+  test("tick: a PR that stops being ready while failures post gets no success", async () => {
+    const world = two();
+    const t = setup(world);
+    const inner = t.deps.gh;
+    t.deps.gh = async (args) => {
+      const out = await inner(args);
+      // PR 2 loses readiness while PR 1's failure is being posted
+      if (args.includes("POST") && args.includes(`head_sha=${sha(1)}`)) {
+        const second = world.prs[1];
+        if (second) second.ready = false;
+      }
+      return out;
+    };
+    await postPhase(t.deps, heads(), {
+      mainHead: MAIN,
+      land: [2],
+      fail: [1],
+    });
+    assert.deepEqual(
+      t.writes.map((w) => [form(w, "head_sha"), form(w, "conclusion")]),
+      [[sha(1), "failure"]],
+    );
+  });
+
+  test("tick: a success that cannot be posted for every PR is taken back from the others", async () => {
+    const world = two();
+    const t = setup(world);
+    const inner = t.deps.gh;
+    t.deps.gh = async (args) => {
+      if (args.includes("POST") && args.includes(`head_sha=${sha(2)}`))
+        throw new Error("boom");
+      return inner(args);
+    };
+    await assert.rejects(
+      postPhase(t.deps, heads(), { mainHead: MAIN, land: [1, 2], fail: [] }),
+      /boom/,
+    );
+    // PR 1 had its success; with PR 2's missing it goes back to pending
+    assert.deepEqual(
+      t.writes.map((w) => [form(w, "head_sha"), form(w, "status")]),
+      [
+        [sha(1), "completed"],
+        [sha(1), "in_progress"],
+      ],
+    );
+  });
+
+  test("tick: a success whose group was only partly released is reset", async () => {
+    const world = two();
+    const meta = {
+      result: "SUCCESS",
+      checkedMain: MAIN,
+      group: [1, 2],
+    } as const;
+    // PR 1 holds the success for [1, 2]; PR 2 never got its own
+    world.prs[0] = pr(1, ["docs/a.md"], { train: meta });
+    world.since[MAIN] = [];
+    const t = setup(world);
+    await runTick(t.deps);
+    const reset = t.writes.find((w) => form(w, "head_sha") === sha(1));
+    assert.equal(form(reset ?? [], "status"), "in_progress");
+    assert.ok(!t.logs.some((l) => l.includes("waiting for")));
+  });
+
+  test("tick: a released group still waits when its other member already merged", async () => {
+    const world = two();
+    world.prs = [
+      pr(1, ["docs/a.md"], {
+        train: { result: "SUCCESS", checkedMain: MAIN, group: [1, 9] },
+      }),
+    ];
+    world.since[MAIN] = [];
+    const t = setup(world);
+    await runTick(t.deps);
+    assert.ok(t.logs.some((l) => l.includes("waiting for #1")));
+    assert.deepEqual(t.writes, []);
   });
 });
 

@@ -121,6 +121,14 @@ function runLink(): string {
     : "";
 }
 
+/** The number of a raw pull request node (github.ts has validated it already). */
+const prNumber = (node: unknown): number => {
+  const n: unknown = Reflect.get(Object(node), "number");
+  if (typeof n !== "number")
+    throw new Error("tick: pull request has no number");
+  return n;
+};
+
 const short = (sha: string): string => sha.slice(0, 7);
 const prs = (nums: readonly number[]): string =>
   nums.map((n) => `#${n}`).join(", ");
@@ -180,12 +188,28 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
       (checkedMain) => since.get(checkedMain) ?? [],
     ),
   );
+  // A group is released whole or not at all. A success whose group has a
+  // member that is still open but holds no success of that group (a post
+  // failed half way, or the member's head moved) would merge on its own.
+  const open = new Set(nodes.map(prNumber));
+  for (const h of live)
+    if (
+      h.meta.group.some(
+        (n) =>
+          n !== h.number &&
+          open.has(n) &&
+          !holders.some(
+            (o) => o.number === n && o.meta.checkedMain === h.meta.checkedMain,
+          ),
+      )
+    )
+      stale.add(h.number);
   for (const h of holders)
     if (stale.has(h.number) || !readyNumbers.has(h.number))
       await post(
         h,
         "pending",
-        "This was checked against an older main or cannot merge now, so it will be checked again.",
+        "This was checked against an older main, cannot merge now or its group was not released whole, so it will be checked again.",
         h.meta,
       );
   // A success that has not merged 15 minutes on means GitHub is not merging what the train released (the
@@ -263,8 +287,14 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
     else if (dryRun) log(`would update #${n}`);
     else {
       log(`update #${n}`);
-      if ((await updateBranch(lander, n, head(n))) === "up-to-date")
+      if ((await updateBranch(lander, n, head(n))) === "up-to-date") {
         log(`#${n}: already up to date with main; it waits for main to move`);
+        // Nothing will test it: an update would have, but there is none to make.
+        if (candidates.find((c) => c.number === n)?.untested)
+          log(
+            `::warning::#${n} has no tested base and already holds main, so nothing starts new tests for it. Push a commit to its branch (or close and reopen the PR) to run them.`,
+          );
+      }
     }
   }
   return {
@@ -296,9 +326,9 @@ export async function checkPhase(
     return verdict;
   };
   const all = plan.group.map((g) => g.number);
-  // A red group of several may be red because `main` is: look before bisecting
-  // (a lone PR is red on its own account, and the check of it is the answer).
-  if (all.length > 1 && !(await run(all)) && !(await run([])))
+  // A red group may be red because `main` is, a lone PR included (a docs-only
+  // PR fails on a red build too): look before bisecting or blaming it.
+  if (!(await run(all)) && !(await run([])))
     return { mainHead: plan.mainHead, land: [], fail: [], mainRed: true };
   const { land, fail } = await resolveGroup(all, run);
   return { mainHead: plan.mainHead, land, fail };
@@ -321,16 +351,16 @@ export async function postPhase(
     throw new Error(
       `merge train: main is red (${short(plan.mainHead)}): a group of ${prs(plan.group.map((g) => g.number))} failed and so did main alone. Posting nothing.`,
     );
-  const readyNow = await readyPrs(gh, deps.requiredChecks);
-  const now = new Map(readyNow.map((p) => [p.number, p.headSha]));
-  const mainNow = await mainHead(gh);
   const main = plan.mainHead;
   const head = (n: number): string => {
     const g = plan.group.find((x) => x.number === n);
     if (g === undefined) throw new Error(`tick: #${n} is not in the plan`);
     return g.headSha;
   };
-  const same = (n: number): boolean => now.get(n) === head(n);
+  const readyNow = await readyPrs(gh, deps.requiredChecks);
+  const sameIn = (ready: typeof readyNow) => (n: number) =>
+    ready.find((p) => p.number === n)?.headSha === head(n);
+  const same = sameIn(readyNow);
   for (const n of result.fail) {
     if (!same(n)) log(`#${n}: head moved, posting nothing`);
     else {
@@ -349,20 +379,47 @@ export async function postPhase(
     }
   }
   // One PR dropping out makes the checked set untrue: post nothing for it
-  // and let the next tick plan again.
+  // and let the next tick plan again. Look again now: the failure posts above
+  // took time, and the decision must rest on the state just before posting.
   const { land } = result;
-  if (!land.every(same))
-    log(`${prs(land.filter((n) => !same(n)))} changed, posting no success`);
-  else if (mainNow !== main && land.length > 0)
+  if (land.length === 0) return;
+  const readyLater = await readyPrs(gh, deps.requiredChecks);
+  const sameLater = sameIn(readyLater);
+  const mainNow = await mainHead(gh);
+  if (!land.every(sameLater)) {
+    log(
+      `${prs(land.filter((n) => !sameLater(n)))} changed, posting no success`,
+    );
+    return;
+  }
+  if (mainNow !== main) {
     log(`main moved to ${short(mainNow)} while checking, posting nothing`);
-  else
-    for (const n of land)
+    return;
+  }
+  // A group is released whole. If a post fails part way, take back the
+  // successes already posted (best effort; the next tick resets any it
+  // misses) so a PR cannot merge alone on a check that covered its group.
+  const posted: number[] = [];
+  try {
+    for (const n of land) {
       await post(
         { number: n, headSha: head(n) },
         "success",
         `Checked with main ${short(main)} together with ${prs(land)}: everything passed.`,
         { checkedMain: main, group: land },
       );
+      posted.push(n);
+    }
+  } catch (error) {
+    for (const n of posted)
+      await post(
+        { number: n, headSha: head(n) },
+        "pending",
+        "The group this was checked with could not be released whole, so it will be checked again.",
+        { checkedMain: main, group: land },
+      ).catch((e: unknown) => log(`#${n}: reset failed: ${String(e)}`));
+    throw error;
+  }
 }
 
 /** The three phases in one process (tests; the workflow runs them as jobs). */
