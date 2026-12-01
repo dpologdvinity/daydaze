@@ -1339,14 +1339,14 @@ const SHOTS: {
         await page.waitForFunction(
           () => document.querySelector("canvas")?.dataset.carryWalk,
         );
-        // the third frame of the walk, once the carry clip has blended in (the
+        // the ninth frame of the walk, once the carry clip has blended in (the
         // latest if she stops short)
         const start = frames.length;
         const walking = () =>
           page.evaluate(
             () => !!document.querySelector("canvas")?.dataset.carryWalk,
           );
-        for (let n = 0; n < 120 && frames.length < start + 3; n++) {
+        for (let n = 0; n < 120 && frames.length < start + 9; n++) {
           if (!(await walking())) break;
           await page.waitForTimeout(250);
         }
@@ -1354,7 +1354,7 @@ const SHOTS: {
         console.log(
           `apartment-carry: ${frames.length} frames, walk at ${start}`,
         );
-        const shot = frames[Math.min(start + 2, frames.length - 1)];
+        const shot = frames[Math.min(start + 8, frames.length - 1)];
         if (shot)
           writeFileSync("docs/screenshots/apartment-carry-walk.png", shot);
         // let the walk end and the vase go down for the final frame
