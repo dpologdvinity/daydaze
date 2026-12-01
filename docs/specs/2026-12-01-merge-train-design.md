@@ -170,8 +170,10 @@ concurrency group (`merge-train`) and never cancels. Each tick:
   is a main-only merge and the PR's own diff has the same `git patch-id` as a
   head whose `screenshot-review` passed, **and** the files the catch-up
   brought in map to none of the PR's shots (`scripts/pr-shots.ts` on both
-  sides) and change no capture input (`scripts/screenshots.ts`, the capture
-  workflow, `package-lock.json`, the Vite config; docs-only changes are
+  sides) and change no capture input (the `CAPTURE_INPUTS` list in
+  `scripts/shot-carry-over.ts`: `scripts/{screenshots,shot-plan,lineup-shot,
+pr-shots}.ts`, `.github/workflows/pr-screenshots.yml`, `package.json`,
+  `package-lock.json`, `vite.config.ts`, `index.html`; docs-only changes are
   fine), pass the gate without a new capture or approval, and link the
   earlier approval. If the catch-up touches what a shot shows, capture and
   approve again: that's the one human visual check, kept where the picture can

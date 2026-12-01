@@ -282,18 +282,23 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 
 - Consumes: everything from Tasks 1, 5 and 6.
 - Produces:
-  - `runTick(deps: { gh: Gh; check: (main: string, heads: readonly string[]) => Promise<boolean>; map: readonly TestMapEntry[]; specImports: ReadonlySet<string>; dryRun: boolean; log: (line: string) => void }): Promise<void>`. One tick does this:
-    1. Read `main`'s head.
-    2. Call `readyPrs`.
-    3. Reset `staleSuccesses` to pending.
-    4. Build `Candidate`s, skipping a PR with no tested base or with a `merge-train` failure recorded against the current `main` and head.
-    5. Call `planTick`.
-    6. `resolveGroup`, with `check` over the group's heads.
-    7. Re-read every head. If any member of the landing set moved, post nothing for the set: it was checked as a whole, and a subset was not. A failed PR whose head moved gets nothing posted either. The next tick plans again.
-    8. Post success, with `checkedMain` and `group`, on the landed PRs, and failure on the failed ones.
-    9. Call `updateBranch` for each update.
-
-    In dry-run mode it does steps 1 to 6 and logs the rest.
+  - Three CLI subcommands in `scripts/merge-train/tick.ts`, one per job.
+    Each reads and writes JSON files. `tick.ts` always runs from the `main`
+    checkout, never from a PR.
+    - `plan [--dry-run] <map-dir> <plan.json>` (holds the tokens):
+      1. Read `main`'s head.
+      2. Call `readyPrs`.
+      3. Reset `staleSuccesses` to pending.
+      4. Build `Candidate`s, skipping a PR with no tested base or with a `merge-train` failure recorded against the current `main` and head.
+      5. Call `planTick`. Write `{ mainHead, group: [{ number, headSha }] }`. The group is empty while a group is in flight.
+      6. With no group, call `updateBranch` for each update.
+    - `check <plan.json> <result.json>` (no secrets): runs `resolveGroup`, with `check` running `check-group.sh` over each set's heads. Write `{ mainHead, land, fail }`. It runs only when the plan's group is non-empty.
+    - `post [--dry-run] <plan.json> <result.json>` (`GH_TOKEN` only):
+      1. Validate both files with type guards. `land` and `fail` must be subsets of the plan's group.
+      2. Re-read `main`, every group head and their readiness.
+      3. If any member of the landing set moved or stopped being ready, post nothing for the set: it was checked as a whole, and a subset was not. A failed PR whose head moved gets nothing posted either. The next tick plans again.
+      4. Post success, with `checkedMain` and `group`, on the landed PRs, and failure on the failed ones. In dry-run mode, `plan` and `post` log every decision and post nothing.
+  - `runTick(deps: { gh; check; map; specImports; dryRun; log })` composes `plan`, `resolveGroup` with `check`, and `post` in one process, for tests.
 
   - CLI: `node --experimental-strip-types scripts/merge-train/tick.ts [--dry-run] <map-dir>`.
   - `check-group.sh <main-sha> <head-sha>...` runs these steps and exits 0 only if all succeed:
@@ -325,20 +330,14 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 
 **Workflow:**
 
-- Triggers: `schedule: */5 * * * *`; `workflow_run` on `[ci, Tests, pr-screenshots]` with `types: [completed]`; `workflow_dispatch` with input `dry_run` (boolean, default `true` until rollout step 3).
-- `concurrency: { group: merge-train, cancel-in-progress: false }`.
-- Permissions: `checks: write`, `contents: read`, `pull-requests: read`, `actions: read`.
-- Steps:
-  1. Check out `main` with `fetch-depth: 0`.
-  2. `npm ci` is not needed for the tick itself, but `check-group.sh` does its own install.
-  3. Download the test map the same way `plan` does in `playwright.yml`.
-  4. Run `tick.ts`.
-- The environment is `GH_TOKEN: github.token`, with `LANDER_TOKEN` passed separately and used by `updateBranch` only.
-- **Trust rule: PR code never runs with a token.** `check-group.sh` runs `npm ci` and `npm run verify` on a tree holding the ready PRs' changes, and npm lifecycle scripts inherit the environment, so a step that holds `checks: write` (or `LANDER_TOKEN`) must not run it. A PR could otherwise post `merge-train` = success for code the group run never tested. Same rule as `automerge.yml` and `dependabot-automerge.yml`, which hold a token and never run PR code. So the workflow has three jobs:
-  1. `plan`: holds the tokens, reads GitHub, runs no PR code; writes the group and `main`'s SHA to an artifact.
-  2. `check`: `permissions: contents: read` only, no `GH_TOKEN` or `LANDER_TOKEN` in its environment, `persist-credentials: false` on checkout; runs `check-group.sh` (through the pure halving in `resolveGroup`) over the group and writes the verdict (`land` and `fail`) to an artifact. The repository is public, so fetching PR heads needs no token.
-  3. `post`: holds `checks: write`, runs no PR code; re-reads the heads and `main`, and posts (step 7 and 8 above) or updates branches.
-- Timeout: 60 minutes.
+- Triggers: `schedule: */5 * * * *`; `workflow_run` on `[ci, Tests, pr-screenshots]` with `types: [completed]`; `workflow_dispatch` with inputs `dry_run` (boolean, default `true` until rollout step 3) and `run_check` (boolean, default `false`).
+- `concurrency: { group: merge-train, cancel-in-progress: false }`. Timeout: 60 minutes per job.
+- **Trust rule: PR code never runs in a job that holds a token.** `check-group.sh` runs `npm ci` and `npm run verify` on a tree holding the ready PRs' changes, and npm lifecycle scripts inherit the environment. So the job that runs it holds no `GH_TOKEN` and no `LANDER_TOKEN`, and the same holds for `automerge.yml` and `dependabot-automerge.yml`. The repository is public, so fetching PR heads needs no token. The check job's verdict is written by a job that ran PR code, so a PR can forge it, the same as a PR can edit its own `verify` script in normal PR CI; the split protects the tokens, not the verdict, and the gate stays human review plus auto-merge armed only for same-repo PRs.
+- Jobs:
+  1. `plan`: `permissions: { checks: write, contents: read, pull-requests: read, actions: read }`; `GH_TOKEN: github.token` and `LANDER_TOKEN: secrets.LANDER_TOKEN` (used by `updateBranch` only). Checks out `main` with `fetch-depth: 0` and `persist-credentials: false`, downloads the test map the same way `plan` does in `playwright.yml`, runs `tick.ts plan`, and uploads `plan.json`. Outputs `group_size` and `live`.
+  2. `check` (`needs: plan`): `if: needs.plan.outputs.group_size != '0' && (needs.plan.outputs.live == 'true' || inputs.run_check)`. `permissions: { contents: read }`, no secrets in its environment. Checks out `main` with `fetch-depth: 0` and `persist-credentials: false`, downloads `plan.json`, runs `tick.ts check` (which runs `check-group.sh` through `resolveGroup`), and uploads `result.json`.
+  3. `post` (`needs: [plan, check]`): `if: needs.plan.outputs.group_size != '0' && needs.plan.outputs.live == 'true' && needs.check.result == 'success'`. `permissions: { checks: write, contents: read, pull-requests: read }`; `GH_TOKEN: github.token` only. Checks out `main` with `persist-credentials: false`, downloads both JSON files, runs `tick.ts post`.
+- `live` is `true` when the run is not a dry run: the `dry_run` input is false, or the schedule default has been turned off (rollout step 2).
 
 - [ ] **Step 1:** Write the workflow with scheduled runs in dry-run mode. Run `npx actionlint .github/workflows/merge-train.yml`. Expected: no output.
 - [ ] **Step 2:** Update the docs:
