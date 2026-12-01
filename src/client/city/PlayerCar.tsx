@@ -46,6 +46,7 @@ import {
 import { crashHeat } from "../world/heat.ts";
 import { setData } from "../world/dataset.ts";
 import { reactingNow } from "../world/reaction.ts";
+import { useCityWeather } from "./daylight.ts";
 
 const FALLBACK = ROAD_CARS[0];
 
@@ -83,6 +84,7 @@ export function PlayerCar({
   onPark: (car: ParkedCar) => void;
 }) {
   const crashVisuals = useCrashVisuals(1);
+  const { rain } = useCityWeather();
   const { lights } = carExtras.use();
   const canvas = useThree((s) => s.gl.domElement);
   const group = useRef<Group>(null);
@@ -238,6 +240,7 @@ export function PlayerCar({
     }
     setData(canvas.dataset, "cityCar", session.current ? "driving" : "parked");
     const s = session.current;
+    if (s) s.wetness = rain;
     if (!g) return;
     if (!s) {
       g.visible = true;

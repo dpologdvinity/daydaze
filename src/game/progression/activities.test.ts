@@ -175,7 +175,7 @@ test("a finished shift pays the wage and Hustle XP into the save at once", () =>
     start,
     "barista",
     { right: 8, tips: 6 },
-    Date.UTC(2026, 10, 20),
+    Date.UTC(2026, 10, 20, 17),
   );
   assert.equal(r.coins, 8 * WAGE_PER_ORDER + 6 + CLEAN_BONUS);
   assert.equal(r.save.coins, start.coins + r.coins);
@@ -192,7 +192,7 @@ test("a result no station can produce changes nothing", () => {
 });
 
 test("a shift at a higher rank pays the raise, and the promoting shift pays the bonus", () => {
-  const now = Date.UTC(2026, 10, 20);
+  const now = Date.UTC(2026, 10, 20, 17);
   const result = { right: 8, tips: 6 };
   const base = 8 * WAGE_PER_ORDER + 6 + CLEAN_BONUS;
   const seed = (n: number) => {
@@ -214,7 +214,7 @@ test("a shift at a higher rank pays the raise, and the promoting shift pays the 
 });
 
 test("a shift with fewer than PASSING_ORDERS does not trigger a promotion or bonus", () => {
-  const now = Date.UTC(2026, 10, 20);
+  const now = Date.UTC(2026, 10, 20, 17);
   const start = {
     ...createDefaultSave("Mango"),
     shifts: { day: 0, today: 0, worked: { barista: RANK_SHIFTS[1] - 1 } },
@@ -242,4 +242,18 @@ test("joining a city event pays Street XP once per occurrence, across reloads", 
   const next = cityEventAt("heist", heistStart(1001) + 5);
   assert.ok(next);
   assert.equal(rewardCityEvent(reloaded, next).progression.xp.street, 120);
+});
+
+test("night shifts pay a higher wage on the city clock without changing XP", () => {
+  const start = createDefaultSave("Mango");
+  const result = { right: 8, tips: 6 };
+  const day = finishShift(start, "barista", result, Date.UTC(2026, 10, 20, 17));
+  const night = finishShift(
+    start,
+    "barista",
+    result,
+    Date.UTC(2026, 10, 21, 4),
+  );
+  assert.equal(night.coins, Math.floor(day.coins * 1.25));
+  assert.equal(night.xp, day.xp);
 });
