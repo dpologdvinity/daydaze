@@ -57,3 +57,27 @@ export function addSkinScatter(fragmentShader: string): string {
 export function addLashCoverage(fragmentShader: string): string {
   return insert(fragmentShader, "#include <alphatest_fragment>", COVERAGE);
 }
+
+/** The worn garments' tucks (tucks.ts `TuckField`): one texel per vertex,
+ * the body shown starting at texel `uTuckBase`, added before morphs and
+ * skinning as the tuck morph targets were. */
+const TUCK_PARS = `uniform highp sampler2D uTuck;
+uniform int uTuckBase;
+`;
+const TUCK = `
+{
+  int tuckTexel = gl_VertexID + uTuckBase;
+  int tuckWidth = textureSize( uTuck, 0 ).x;
+  transformed += texelFetch( uTuck, ivec2( tuckTexel % tuckWidth, tuckTexel / tuckWidth ), 0 ).xyz;
+}
+`;
+
+/** Adds the worn tucks to a standard material's vertex shader. */
+export function addTuck(vertexShader: string): string {
+  return insert(
+    insert(vertexShader, "#include <common>", TUCK_PARS),
+    "#include <begin_vertex>",
+    "",
+    TUCK,
+  );
+}

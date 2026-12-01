@@ -1,0 +1,72 @@
+// The garment tucks leave the body's morph targets for a per-doll texture:
+// the kept keys keep their names and values, and the worn tucks sum per vertex.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as THREE from "three";
+import { takeTucks, TuckField } from "./tucks.ts";
+
+/** A 3-vertex mesh with a face key and two tucks, as GLTFLoader makes them. */
+function body() {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(new Array(9).fill(0), 3),
+  );
+  const target = (...xyz: number[]) => new THREE.Float32BufferAttribute(xyz, 3);
+  geometry.morphAttributes.position = [
+    target(0, 0, 0, 0, 0, 0, 0, 0, 0.1), // smile
+    target(-0.01, 0, 0, -0.02, 0, 0, 0, 0, 0), // tuck_tee
+    target(0, 0, 0, -0.03, 0, 0, 0, -0.04, 0), // tuck_jacket
+  ];
+  // GLTFLoader gives a target without normals the base normal attribute
+  const normal = new THREE.Float32BufferAttribute(
+    new Float32Array(9).fill(1),
+    3,
+  );
+  geometry.morphAttributes.normal = [normal, normal, normal];
+  geometry.morphTargetsRelative = true;
+  const mesh = new THREE.Mesh(geometry);
+  mesh.morphTargetDictionary = { smile: 0, tuck_tee: 1, tuck_jacket: 2 };
+  mesh.morphTargetInfluences = [0.5, 0, 1];
+  return mesh;
+}
+
+test("takeTucks moves the tucks off the morph targets", () => {
+  const mesh = body();
+  const tucks = takeTucks(mesh);
+  assert.deepEqual([...tucks.keys()], ["tuck_tee", "tuck_jacket"]);
+  assert.equal(mesh.geometry.morphAttributes.position?.length, 1);
+  assert.equal(mesh.geometry.morphAttributes.normal?.length, 1);
+  assert.deepEqual(mesh.morphTargetDictionary, { smile: 0 });
+  assert.deepEqual(mesh.morphTargetInfluences, [0.5]);
+  // only the vertices a tuck moves are kept
+  assert.deepEqual([...(tucks.get("tuck_jacket")?.index ?? [])], [1, 2]);
+});
+
+test("takeTucks runs once per geometry: a second call returns the same tucks", () => {
+  const mesh = body();
+  const first = takeTucks(mesh);
+  const clone = mesh.clone();
+  assert.equal(takeTucks(clone), first);
+  assert.equal(takeTucks(mesh), first);
+  assert.deepEqual(clone.morphTargetDictionary, { smile: 0 });
+});
+
+test("the field sums the worn tucks, the far body's after the near body's", () => {
+  const near = takeTucks(body());
+  const far = takeTucks(body());
+  const field = new TuckField(near, 3, far, 3);
+  field.wear(["tuck_tee", "tuck_jacket", "tuck_hat"]);
+  const data = field.texture.image.data;
+  assert.ok(data instanceof Float32Array);
+  const at = (vertex: number) => [...data.slice(vertex * 4, vertex * 4 + 3)];
+  const close = (got: number[], want: number[]) =>
+    got.forEach((v, i) => assert.ok(Math.abs(v - (want[i] ?? 0)) < 1e-6));
+  close(at(0), [-0.01, 0, 0]);
+  close(at(1), [-0.05, 0, 0]);
+  close(at(2), [0, -0.04, 0]);
+  close(at(3 + 1), [-0.05, 0, 0]);
+  assert.equal(field.farBase, 3);
+  field.wear([]);
+  assert.ok(data.every((v) => v === 0));
+});

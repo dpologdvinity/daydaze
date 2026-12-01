@@ -3,9 +3,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { addLashCoverage, addSkinScatter } from "./skinShading.ts";
+import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
 
 const standard = THREE.ShaderLib.standard.fragmentShader;
+const standardVertex = THREE.ShaderLib.standard.vertexShader;
 
 test("skin scatter wraps three's physical direct light", () => {
   const out = addSkinScatter(standard);
@@ -31,7 +32,45 @@ test("lash coverage scales alpha before the alpha test", () => {
   assert.ok(scale < out.indexOf("#include <alphatest_fragment>"));
 });
 
+/** Asserts every snippet is in the shader, in this order. */
+function inOrder(shader: string, ...snippets: string[]) {
+  let last = -1;
+  for (const snippet of snippets) {
+    const at = shader.indexOf(snippet, last + 1);
+    assert.ok(at > last, `${snippet} missing or out of order`);
+    last = at;
+  }
+}
+
+const TUCK_LINE = "transformed += texelFetch( uTuck";
+
+test("the tuck is added after begin_vertex, before morphs and skinning", () => {
+  inOrder(
+    addTuck(standardVertex),
+    "uniform highp sampler2D uTuck;",
+    "uniform int uTuckBase;",
+    "void main()",
+    "#include <begin_vertex>",
+    TUCK_LINE,
+    "#include <morphtarget_vertex>",
+    "#include <skinning_vertex>",
+  );
+});
+
+test("the shadow passes' depth and distance shaders take the tuck too", () => {
+  for (const lib of [THREE.ShaderLib.depth, THREE.ShaderLib.distance])
+    inOrder(
+      addTuck(lib.vertexShader),
+      "uniform highp sampler2D uTuck;",
+      "void main()",
+      "#include <begin_vertex>",
+      TUCK_LINE,
+      "#include <morphtarget_vertex>",
+    );
+});
+
 test("a shader without the anchor is refused, not passed through", () => {
   assert.throws(() => addSkinScatter("void main() {}"));
   assert.throws(() => addLashCoverage("void main() {}"));
+  assert.throws(() => addTuck("void main() {}"));
 });
