@@ -4,6 +4,15 @@ import { hash } from "./hash.ts";
 
 type CityDate = Pick<CityTime, "year" | "month" | "day">;
 
+export type WeatherKind = "rain" | "storm" | "snow";
+
+/** The kind of precipitation on a city date; its intensity still follows rainAt. */
+export function weatherKind({ year, month, day }: CityDate): WeatherKind {
+  const pick = hash(year * 10000 + month * 100 + day, 220);
+  if ((month === 12 || month <= 2) && pick < 0.5) return "snow";
+  return pick < 0.25 ? "storm" : "rain";
+}
+
 const smooth = (value: number): number => {
   const t = Math.max(0, Math.min(1, value));
   return t * t * (3 - 2 * t);
@@ -26,5 +35,17 @@ export const quietAt = (hour: number): number =>
 /** A repeatable visual preview at any city hour. */
 export function parseWeatherFlag(search: string): number | null {
   const weather = new URLSearchParams(search).get("weather");
-  return weather === "rain" ? 1 : weather === "clear" ? 0 : null;
+  return weather === "rain" || weather === "storm" || weather === "snow"
+    ? 1
+    : weather === "clear"
+      ? 0
+      : null;
+}
+
+/** Explicit precipitation preview, or the date's shared weather. */
+export function weatherKindFor(search: string, date: CityDate): WeatherKind {
+  const value = new URLSearchParams(search).get("weather");
+  return value === "rain" || value === "storm" || value === "snow"
+    ? value
+    : weatherKind(date);
 }
