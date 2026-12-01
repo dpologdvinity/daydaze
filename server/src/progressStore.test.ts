@@ -685,6 +685,46 @@ test("a caller's rank leaves out banned players, like the list does", async () =
   assert.equal((await ladderBoard(db, "fame", "u_a", NOW)).you?.rank, 1);
 });
 
+test("scoreBoard and ladderBoard hide blocked players in either direction and keep caller rank consistent", async () => {
+  const { sqlite, db } = database();
+  for (const [id, name] of [
+    ["u_a", "Ana"],
+    ["u_b", "Bea"],
+    ["u_c", "Cam"],
+    ["u_d", "Dee"],
+  ] as const)
+    addUser(sqlite, id, name);
+  // Higher score/XP for u_b and u_c so they would rank ahead of u_a if not blocked.
+  await play(db, "u_b", "bowling", 200);
+  await play(db, "u_c", "bowling", 180);
+  await play(db, "u_a", "bowling", 150);
+  await play(db, "u_d", "bowling", 100);
+
+  // u_a blocks u_b; u_c blocks u_a.
+  sqlite
+    .prepare(
+      "INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ('u_a', 'u_b', 0), ('u_c', 'u_a', 0)",
+    )
+    .run();
+
+  for (const board of [
+    await scoreBoard(db, "bowling", "u_a", NOW),
+    await ladderBoard(db, "fame", "u_a", NOW),
+  ]) {
+    assert.deepEqual(
+      board.entries.map((e) => e.name),
+      ["Ana", "Dee"],
+    );
+    assert.equal(board.you?.rank, 1);
+  }
+
+  // u_d has no blocks, so u_d still sees everyone.
+  assert.deepEqual(
+    (await scoreBoard(db, "bowling", "u_d", NOW)).entries.map((e) => e.name),
+    ["Bea", "Cam", "Ana", "Dee"],
+  );
+});
+
 test("players tied on value and time still get distinct ranks, matching the list", async () => {
   const { sqlite, db } = database();
   addUser(sqlite, "u_a", "Ana");
