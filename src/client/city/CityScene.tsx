@@ -336,7 +336,7 @@ export function CityScene({
           <CityMaterialDetail meshes={meshes} ground={groundMaterial} />
         </Suspense>
       )}
-      <CitySky night={day.neon} />
+      <CitySky night={day.neon} storm={kind === "storm" ? rain : 0} />
       {rain > 0 && !reduced && (
         <Rain
           amount={rain}

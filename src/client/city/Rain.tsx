@@ -20,7 +20,7 @@ const vertexShader = /* glsl */ `
     vFade = smoothstep(1.5, 4.0, -view.z)
       * (1.0 - smoothstep(12.0, 19.0, max(abs(offset.x), abs(offset.y))))
       * (1.0 - smoothstep(17.0, 21.0, y)) * smoothstep(0.0, 1.0, y);
-    p += mix(vec3(0.065, 0.53, -0.026), vec3(0.06, 0.06, 0.0), uSnow) * tip;
+    p += mix(vec3(0.065, 0.53, -0.026), vec3(0.12, 0.12, 0.0), uSnow) * tip;
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   }
 `;
@@ -50,7 +50,7 @@ export function Rain({
   snow: boolean;
 }) {
   const positions = useMemo(() => {
-    const count = low ? 760 : 1500;
+    const count = snow ? (low ? 1520 : 3000) : low ? 760 : 1500;
     const data = new Float32Array(count * 6);
     for (let i = 0; i < count; i++) {
       const x = hash(i, 1) * 38;
@@ -59,7 +59,7 @@ export function Rain({
       data.set([x, y, z, x, y, z], i * 6);
     }
     return data;
-  }, [low]);
+  }, [low, snow]);
   const material = useRef<ShaderMaterial>(null);
   const uniforms = useMemo(
     () => ({
