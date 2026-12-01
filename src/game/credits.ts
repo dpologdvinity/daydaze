@@ -549,6 +549,22 @@ export const CREDITS: readonly {
           "Newsboy cap, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Leather 037",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Leather037",
+        usedFor:
+          "The belts' leather grain, as a grey detail map tinted in the closet.",
+      },
+      {
+        title: "Fabric 036",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric036",
+        usedFor:
+          "The silk scarves' and sash's fine weave, as a grey detail map tinted in the closet.",
+      },
+      {
         title: "Sling purse",
         author: "Elvaerwyn",
         license: "CC-BY 4.0",

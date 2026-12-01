@@ -222,6 +222,19 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
   "shoulder-bag": ["casual", "street", "glam"],
   handbag: ["casual", "formal", "glam"],
   "shopping-bag": ["casual", "street"],
+  classic: ["casual", "formal"],
+  skinny: ["formal", "glam"],
+  western: ["casual", "street"],
+  studded: ["street"],
+  "o-ring": ["casual", "street"],
+  braided: ["casual", "summer"],
+  chain: ["glam", "festive"],
+  sash: ["formal", "glam"],
+  "knit-scarf": ["winter", "casual"],
+  "infinity-scarf": ["winter", "street"],
+  neckerchief: ["glam", "summer"],
+  "skinny-scarf": ["glam", "street"],
+  "wrap-scarf": ["formal", "winter"],
 };
 
 /** The most outfits one closet keeps, and the longest name. */

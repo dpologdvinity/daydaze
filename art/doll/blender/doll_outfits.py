@@ -859,7 +859,7 @@ def build(ctx, body, body_src, male):
         elif ob.name.startswith(("Bottom", "Dress")):
             into_shoes(ctx, ob, shoes)
     for ob in out:
-        if ob.name.startswith(("Hat", "Bag")) or ob.name == "Legwear_sheer-tights":
+        if ob.name.startswith(("Hat", "Bag", "Belt", "Scarf")) or ob.name == "Legwear_sheer-tights":
             continue
         pose = poses.get(ob.name)
         tuck(ctx, body, body_src, ob, ob.name.split("_", 1)[1],

@@ -826,9 +826,23 @@ type Tint = {
 /** How a cloth catches light, by the Blender material it was cut from. */
 const FEEL: Record<string, { roughness: number; metalness?: number }> = {
   satin: { roughness: 0.32 },
+  // belts and scarves (accessories.py)
+  leather: { roughness: 0.48 },
+  silk: { roughness: 0.3 },
+  knit: { roughness: 0.95 },
   sequin: { roughness: 0.25, metalness: 0.8 },
   velour: { roughness: 0.95 },
   fur: { roughness: 0.95 },
+};
+
+/** Metal parts of a dyed garment (accessories.py's buckles and chains),
+ * by material name: they keep their own finish. */
+const HARDWARE: Record<
+  string,
+  { color: string; metalness: number; roughness: number }
+> = {
+  "hardware-gold": { color: "#c9a24a", metalness: 1, roughness: 0.25 },
+  "hardware-silver": { color: "#c4c8ce", metalness: 1, roughness: 0.22 },
 };
 
 /** A part's low-poly twin, worn while the doll is far off (optimize-doll.sh
@@ -1270,6 +1284,8 @@ function buildPart(
         g.setAttribute("hairTangent", t);
         g.deleteAttribute("tangent");
       }
+      // a belt's buckle, rings and studs keep their metal, whatever the dye
+      const hardware = HARDWARE[old?.name ?? ""];
       const mat =
         tint.kind === "hair"
           ? hairMaterial(
@@ -1280,22 +1296,24 @@ function buildPart(
               cutout,
               strands,
             )
-          : new THREE.MeshStandardMaterial({
-              map: old?.map ?? null,
-              color: tint.kind === "keep" ? "#ffffff" : tint.color,
-              roughness: tint.kind === "gloss" ? 0.22 : 0.7,
-              ...(tint.kind === "cloth" ? FEEL[old?.name ?? ""] : undefined),
-              ...(tint.kind === "sheer"
-                ? { transparent: true, opacity: 0.4, depthWrite: false }
-                : undefined),
-              ...(tint.kind === "fishnet"
-                ? {
-                    alphaMap: tint.alphaMap ?? null,
-                    alphaTest: 0.35,
-                    alphaToCoverage: true,
-                  }
-                : undefined),
-            });
+          : hardware
+            ? new THREE.MeshStandardMaterial(hardware)
+            : new THREE.MeshStandardMaterial({
+                map: old?.map ?? null,
+                color: tint.kind === "keep" ? "#ffffff" : tint.color,
+                roughness: tint.kind === "gloss" ? 0.22 : 0.7,
+                ...(tint.kind === "cloth" ? FEEL[old?.name ?? ""] : undefined),
+                ...(tint.kind === "sheer"
+                  ? { transparent: true, opacity: 0.4, depthWrite: false }
+                  : undefined),
+                ...(tint.kind === "fishnet"
+                  ? {
+                      alphaMap: tint.alphaMap ?? null,
+                      alphaTest: 0.35,
+                      alphaToCoverage: true,
+                    }
+                  : undefined),
+              });
       materials.push(mat);
       mesh.material = mat;
       group.add(mesh);
