@@ -10,7 +10,10 @@ const MAP: TestMapEntry[] = [
     title: "Ramen Rush: a shift",
     files: ["src/client/App.tsx", "src/game/ramen.ts"],
   },
-  { title: "the zoo's gate", files: ["src/client/App.tsx", "src/game/zoo.ts"] },
+  {
+    title: "the zoo's gate",
+    files: ["src/client/App.tsx", "src/game/zoo.ts", "src/game/zoo2.ts"],
+  },
   {
     title: "Lune: take a chair",
     files: ["src/client/App.tsx", "src/game/lune.ts"],
@@ -32,6 +35,17 @@ test("interacts: a file every test loads interacts with any game change", () => 
     interacts(fp("src/client/App.tsx"), fp("src/game/zoo.ts")),
     true,
   );
+});
+
+test("interacts: different files that share a test interact", () => {
+  assert.equal(interacts(fp("src/game/zoo.ts"), fp("src/game/zoo2.ts")), true);
+});
+
+test("interacts: two PRs that each need every test interact", () => {
+  const [a, b] = [fp("package.json"), fp("tests/test-map.ts")];
+  assert.equal(a.tests, "all");
+  assert.equal(b.tests, "all");
+  assert.equal(interacts(a, b), true);
 });
 
 test("interacts: docs-only PRs group unless they share a file", () => {
