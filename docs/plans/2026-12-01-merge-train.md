@@ -1,0 +1,347 @@
+# Merge train implementation plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Land green PRs in the largest groups that can't affect each other,
+checking each group's combination once, and re-test a PR only where what
+landed could change its result.
+
+**Architecture:** Pure TypeScript modules in `scripts/merge-train/` decide
+everything (footprints, interaction, grouping, bisecting, resets) and are
+unit-tested with `node --test`. A thin GitHub adapter and a shell group-check
+feed them. `.github/workflows/merge-train.yml` runs a tick every 5 minutes and
+releases a group by posting the required `merge-train` check run; GitHub's
+auto-merge does the merging. Two existing workflows get cheaper catch-up runs.
+
+**Tech Stack:** Node 26 `--experimental-strip-types`, `node:test`, GitHub
+Actions, the `gh` CLI (REST and GraphQL), bash.
+
+**Spec:** `docs/specs/2026-12-01-merge-train-design.md`
+
+## Global Constraints
+
+- Files start with a header comment like their neighbors (`npm run lint:headers`). American spelling.
+- TypeScript strict: no `any`, no `as` where a type guard works, no `!`. Validate every JSON value from `gh` with a type guard (see `isEntry` in `scripts/select-tests.ts`).
+- Scripts run as `node --experimental-strip-types scripts/...`; tests are `scripts/**/*.test.ts` (picked up by `npm test`).
+- Reuse `selectTests`, `specImportClosure`, `readMap` (export it) from `scripts/select-tests.ts`, `isDocsOnly` from `scripts/docs-only.ts`, and `pickShots`/`knownShots` from `scripts/pr-shots.ts`. Don't copy their rules.
+- The required check posted by the train is named exactly `merge-train`, created as a **check run** with the workflow's `GITHUB_TOKEN` (`checks: write`).
+- `update-branch` uses `secrets.LANDER_TOKEN` (pushes by `GITHUB_TOKEN` start no CI). Nothing else uses it.
+- Exact independent-set search up to **20** candidates; greedy above.
+- The group check runs `npm ci`, `npm run verify` and `pipx run ruff==0.17.2 check .` (the commands of the required `ci` jobs; `verify` is the shared script).
+- A tick that hits a GitHub API error posts nothing and exits non-zero.
+- The workflow has a `dry_run` input. In dry-run mode it logs every decision and posts nothing.
+- Commits are Conventional Commits. Each PR updates `scripts/README.md` and `.github/workflows/README.md` rows for what it adds.
+
+## Review Focus
+
+- **Map gaps.** A PR touching `src/client/App.tsx`, which every test loads, must interact with every non-docs PR. Test: `interacts: a file every test loads interacts with any game change` (Task 1).
+- **Docs-only PRs.** Two docs-only PRs that edit different files group together. Two that edit the same file don't. Test: `interacts: docs-only PRs group unless they share a file` (Task 1).
+- **Over 300 changed files.** The compare API truncates its file list at 300. Treat a truncated list as touching everything. Test: `deltaFiles: a truncated compare means everything` (Task 6).
+- **A PR pushed mid-tick.** If the head SHA changed between gathering and posting, post nothing for it. Test: `tick: skips a PR whose head moved` (Task 7).
+- **A group member that stopped being mergeable after its success** (thread reopened, conflict). The next tick resets it to pending. Test: `staleSuccesses: resets a success whose main moved on` (Task 5).
+
+---
+
+## PR 1: cheaper catch-up runs
+
+### Task 1: Footprints and interaction
+
+**Files:**
+
+- Create: `scripts/merge-train/interact.ts`
+- Create: `scripts/merge-train/interact.test.ts`
+- Modify: `scripts/select-tests.ts` (export `readMap`)
+
+**Interfaces:**
+
+- Consumes: `selectTests`, `TestMapEntry` and `readMap` from `scripts/select-tests.ts`; `isDocsOnly` from `scripts/docs-only.ts`.
+- Produces:
+  - `interface Footprint { files: ReadonlySet<string>; game: boolean; tests: ReadonlySet<string> | "all" }`
+  - `footprint(changed: readonly string[], added: ReadonlySet<string>, map: readonly TestMapEntry[], specImports: ReadonlySet<string>): Footprint`
+  - `interacts(a: Footprint, b: Footprint): boolean`
+
+`footprint` rules:
+
+- `files` is every changed file.
+- The map lookup skips four kinds of file: docs-only files, `*.test.ts(x)`, `tests/*.spec.ts`, and added files.
+- `game` is true when any file is left after those skips.
+- `tests` is `selectTests` over the files left: `all` becomes `"all"`, `none` becomes an empty set, and `some` becomes its titles.
+- The `tests/*.spec.ts` exemption covers spec files only. Helpers like `tests/test-map.ts` still give `all`.
+
+`interacts` is true in four cases:
+
+- the two `files` sets overlap;
+- `a.tests` is `"all"` and `b.game` is true;
+- `b.tests` is `"all"` and `a.game` is true;
+- the two `tests` sets share a title.
+
+- [ ] **Step 1: Write the failing tests.** Use a `MAP` fixture like `select-tests.test.ts` (App.tsx loaded by every test). Name the tests and pin their assertions:
+  - `interacts: disjoint game files with no shared test don't interact`: `zoo.ts` vs `lune.ts` gives `false`.
+  - `interacts: a file every test loads interacts with any game change`: `App.tsx` vs `zoo.ts` gives `true`.
+  - `interacts: docs-only PRs group unless they share a file`: `docs/a.md` vs `docs/b.md` gives `false`; `docs/a.md` vs `docs/a.md` gives `true`.
+  - `interacts: docs-only never interacts with game code`: `README.md` vs `App.tsx` gives `false`.
+  - `interacts: package.json interacts with every game change`: it gives `true` against `zoo.ts` and `false` against `docs/a.md`.
+  - `footprint: added files don't force the full suite`: changed `[src/game/new.ts, src/game/zoo.ts]` with `new.ts` added gives `tests` equal to `{"the zoo's gate"}`.
+  - `footprint: spec edits alone are not game code`: `[tests/client.spec.ts]` gives `game === false`.
+  - `footprint: a spec helper still means all`: `[tests/test-map.ts]` gives `tests === "all"`.
+- [ ] **Step 2:** Run `node --experimental-strip-types --test scripts/merge-train/interact.test.ts`. Expected: FAIL (module missing).
+- [ ] **Step 3:** Implement `footprint` and `interacts` in `scripts/merge-train/interact.ts` and export `readMap` from `select-tests.ts`.
+- [ ] **Step 4:** Run the same command. Expected: PASS. Then run `node --experimental-strip-types --test scripts/select-tests.test.ts`. Expected: PASS.
+- [ ] **Step 5:** Commit `feat(ci): footprints and interaction for the merge train`.
+
+### Task 2: Catch-up browser selection
+
+**Files:**
+
+- Create: `scripts/catch-up-tests.ts`
+- Create: `scripts/catch-up-tests.test.ts`
+- Modify: `.github/workflows/playwright.yml` (the `plan` step's `main-merged-only` branch)
+- Modify: `scripts/main-merged-only.sh` (comment only)
+
+**Interfaces:**
+
+- Consumes: `footprint` from Task 1; `selectTests`, `grepFor`, `readMap` and `specImportClosure` from `select-tests.ts`.
+- Produces: `catchUpTests(pr: Footprint, delta: Footprint, own: Selection): Selection`.
+  - If either footprint's `tests` is `"all"`, return `own` (the PR's normal selection).
+  - Otherwise return the intersection of the two `tests` sets: `none` if it is empty, else `some` with the titles sorted.
+- CLI: `node --experimental-strip-types scripts/catch-up-tests.ts <map-dir> <pr-files.txt> <delta-files.txt> <pr-added.txt>` prints `all`, `none` or a grep, like `select-tests.ts`.
+
+**Workflow change:** where `main-merged-only.sh` is `true`, stop skipping and compute a selection instead:
+
+- `p1` and `p2` are the head's parents.
+- The PR's files come from `/tmp/changed.txt`.
+- The delta files come from `gh api repos/$GH_REPO/compare/$(gh api repos/$GH_REPO/compare/$p2...$p1 -q .merge_base_commit.sha)...$p2 --paginate -q '.files[].filename'`. If that call returns 300 or more files, print `all` instead.
+- The PR's added files come from the pulls files API, entries with status `added`. Extend `scripts/pr-files.sh` with an `--added` flag.
+- Feed the output into the existing `case "$pick"`.
+- `minigames` keeps running in full on a catch-up. Delete its `main-merged-only` skip, which is the second block in the file (around line 185).
+
+- [ ] **Step 1: Write the failing tests:**
+  - `catchUpTests: no shared test means none`;
+  - `catchUpTests: shared titles only`: PR `{a, b}` and delta `{b, c}` give `some ["b"]`;
+  - `catchUpTests: all on either side falls back to the PR's own selection`.
+- [ ] **Step 2:** Run `node --experimental-strip-types --test scripts/catch-up-tests.test.ts`. Expected: FAIL.
+- [ ] **Step 3:** Implement `catchUpTests` and the CLI, then edit `playwright.yml` and `pr-files.sh`.
+- [ ] **Step 4:** Run the test (expected PASS), then `npx actionlint .github/workflows/playwright.yml` (expected no output).
+- [ ] **Step 5:** Commit `feat(ci): catch-up merges re-run only the browser tests both sides reach`.
+
+### Task 3: Record each Tests run's tested base
+
+**Files:**
+
+- Modify: `.github/workflows/playwright.yml` (`plan` job)
+
+**Interfaces:**
+
+- Produces: every pull_request `Tests` run uploads an artifact named `tested-base` (retention 30 days) holding one JSON line, `{"pr":N,"head":"<pr head sha>","base":"<main sha>"}`.
+  - `base` is `gh api repos/$GH_REPO/commits/$GITHUB_SHA -q '.parents[0].sha'`, the first parent of the test-merge commit.
+  - The same line goes into `$GITHUB_STEP_SUMMARY`.
+  - Task 6 reads it.
+
+- [ ] **Step 1:** Add the step after `scope` in `plan`, only when `github.event_name == 'pull_request'`, then add the `upload-artifact` step.
+- [ ] **Step 2:** Run `npx actionlint .github/workflows/playwright.yml`. Expected: no output.
+- [ ] **Step 3:** Commit `ci(tests): record the main each PR run tested against`.
+
+### Task 4: Screenshot approval carries over
+
+**Files:**
+
+- Create: `scripts/shot-carry-over.ts`
+- Create: `scripts/shot-carry-over.test.ts`
+- Modify: `.github/workflows/pr-screenshots.yml` (`pick` and `gate` jobs, plus a new upload step)
+
+**Interfaces:**
+
+- Consumes: `pickShots` and `knownShots` from `scripts/pr-shots.ts`.
+- Produces:
+  - `canCarryOver(input: { patchId: string; approved: ReadonlyArray<{ patchId: string; runId: number }>; prShots: readonly string[]; deltaShots: readonly string[] }): number | undefined`. It returns the run id of the approved run with the same `patchId`, or `undefined` if there is none or if `prShots` and `deltaShots` share a shot.
+  - The artifact `shot-approval`, holding JSON `{"patchId":"…","shots":["…"]}`, uploaded by every `pr-screenshots` run whose `gate` passed with non-empty shots.
+
+**Workflow change in `pick`:**
+
+- When the head is a merge commit whose second parent is on `main` (the same test as `main-merged-only.sh`):
+  - compute the PR's own patch id with `gh api -H 'Accept: application/vnd.github.diff' repos/$GH_REPO/compare/<merge-base>...<p1> | git patch-id --stable`, where `p1` is the head's first parent;
+  - compute the delta shots by piping the files the merge brought in through `pickShots`;
+  - list earlier successful `pr-screenshots` runs on the PR branch (`gh run list --workflow pr-screenshots.yml --branch <head ref> --status success`) and download their `shot-approval` artifacts.
+- If `canCarryOver` returns a run id, output `carried=<id>`. `shots` and `review` are then skipped.
+- `gate` passes when `carried` is set and prints `Approval carried over from run <id>`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `canCarryOver: same patch, delta shows none of the PR's shots`: returns the run id;
+  - `canCarryOver: delta touches a PR shot`: returns `undefined`;
+  - `canCarryOver: the PR's own diff changed`: returns `undefined`;
+  - `canCarryOver: no approved runs`: returns `undefined`.
+- [ ] **Step 2:** Run `node --experimental-strip-types --test scripts/shot-carry-over.test.ts`. Expected: FAIL.
+- [ ] **Step 3:** Implement `canCarryOver` with a CLI that reads a JSON input file and prints the run id or nothing. Then edit the workflow.
+- [ ] **Step 4:** Run the test (expected PASS), then `npx actionlint .github/workflows/pr-screenshots.yml` (expected no output).
+- [ ] **Step 5:** Commit `feat(ci): keep screenshot approval across catch-up merges that can't change the shots`.
+- [ ] **Step 6: Land PR 1.**
+  - Docs to update: `docs/agents/README.md` (screenshot review), the AGENTS.md line on main-only merges, and both README rows.
+  - Open PR `feat(ci): cheaper catch-up runs for the merge train`, with `Refs #686`.
+  - Verify on the PR itself: push a `git merge origin/main` commit. Its `plan` log must show a catch-up selection, and the `pick` log must show the carry-over decision.
+
+## PR 2: the train
+
+### Task 5: Grouping, bisecting and resets (pure)
+
+**Files:**
+
+- Create: `scripts/merge-train/plan.ts`
+- Create: `scripts/merge-train/plan.test.ts`
+
+**Interfaces:**
+
+- Consumes: `Footprint` and `interacts` from Task 1.
+- Produces:
+  - `interface Candidate { number: number; headSha: string; readyAt: string; own: Footprint; delta: Footprint }`.
+    - `delta` is the footprint of the files `main` gained since the PR's tested base.
+    - `readyAt` is an ISO time; older is earlier.
+  - `maxIndependentSet<T>(items: readonly T[], conflict: (a: T, b: T) => boolean): T[]`. `items` is sorted oldest first.
+    - Up to 20 items it maximizes the size, then prefers the set whose oldest member is oldest, then the next, and so on (lexicographic by index).
+    - Above 20 it is greedy: fewest conflicts first, then oldest.
+  - `planTick(cands: readonly Candidate[], inFlight: boolean): { group: number[]; updates: number[] }`.
+    - Fresh candidates are those where `!interacts(own, delta)`. `group` is the maximum independent set of the fresh ones under `interacts(own, own)`.
+    - `updates` is filled only when `group` is empty and `!inFlight`. It is the maximum independent set of the stale ones under `interacts(own, own)`.
+  - `resolveGroup(group: readonly number[], check: (prs: readonly number[]) => Promise<boolean>): Promise<{ land: number[]; fail: number[] }>`. The algorithm:
+
+    ```text
+    resolve(S): if check(S) → land S
+                if |S| = 1 → fail S
+                L = older ceil(|S|/2), R = rest
+                rL = resolve(L); if rL.land ≠ ∅ → { land: rL.land, fail: rL.fail }   (R waits)
+                rR = resolve(R); → { land: rR.land, fail: rL.fail ∪ rR.fail }
+    ```
+
+    Only one checked set ever lands, so the combination that lands is always exactly what was checked.
+
+  - `staleSuccesses(successes: ReadonlyArray<{ number: number; checkedMain: string; group: number[] }>, mainSince: (sha: string) => number[]): number[]`.
+    - `mainSince` returns the PR numbers merged into `main` after `sha`, with `-1` for a commit that isn't a PR merge.
+    - The function returns every unmerged success that has a merge after its `checkedMain` that isn't from its own group.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `maxIndependentSet: picks the largest set`: a path graph `1-2-3` gives `[1,3]`;
+  - `maxIndependentSet: prefers older on a tie`: `1-2` gives `[1]`;
+  - `maxIndependentSet: greedy past 20 stays independent`;
+  - `planTick: the spec example`: candidates A to F where E interacts with A and F, and E and F share HUD tests, give `group` `[A,B,C,D,F]` and `updates` `[]`;
+  - `planTick: stale PRs update only when nothing is in flight`;
+  - `planTick: empty`;
+  - `resolveGroup: green lands all`;
+  - `resolveGroup: one bad PR in 4 fails it and lands the older green half`;
+  - `resolveGroup: halves pass alone but not together lands only the older half`;
+  - `staleSuccesses: resets a success whose main moved on`;
+  - `staleSuccesses: keeps it while only its own group merged`.
+- [ ] **Step 2:** Run `node --experimental-strip-types --test scripts/merge-train/plan.test.ts`. Expected: FAIL.
+- [ ] **Step 3:** Implement. For the exact search, do branch and bound over items in index order, pruning when the current size plus the items left can't beat the best.
+- [ ] **Step 4:** Run the same command. Expected: PASS.
+- [ ] **Step 5:** Commit `feat(ci): merge train grouping and bisect`.
+
+### Task 6: GitHub adapter
+
+**Files:**
+
+- Create: `scripts/merge-train/github.ts`
+- Create: `scripts/merge-train/github.test.ts`
+- Create: `scripts/merge-train/fixtures/` (recorded `gh` JSON)
+
+**Interfaces:**
+
+- Consumes: a runner, `type Gh = (args: readonly string[]) => Promise<string>`. Production uses `execFile("gh", …)`, and tests use fixtures.
+- Produces:
+  - `readyPrs(gh: Gh): Promise<ReadyPr[]>`, where `ReadyPr` is `{ number; headSha; headRef; readyAt; trainCheck?: { conclusion: "success" | "failure" | "pending"; checkedMain: string; group: number[] } }`.
+    - It makes one GraphQL query for the open PRs to `main`: `isDraft`, `autoMergeRequest`, `mergeable`, `reviewThreads(isResolved)`, and the head's `statusCheckRollup` contexts.
+    - A PR is ready when it is not a draft, auto-merge is requested, it is `MERGEABLE`, no thread is unresolved, and every required context except `merge-train` is `SUCCESS`.
+    - It reads the required context names from `repos/{repo}/branches/main/protection/required_status_checks`.
+    - `readyAt` is the latest `completedAt` among those contexts.
+    - `checkedMain` and `group` come from the `merge-train` check run's `output.text`, stored as a JSON line.
+  - `testedBase(gh: Gh, pr: number, headSha: string): Promise<string | undefined>` reads the newest `tested-base` artifact from Task 3 whose `head` matches.
+  - `changedFiles(gh: Gh, base: string, head: string): Promise<string[] | "everything">` uses the compare API and returns `"everything"` at 300 or more files.
+  - `prFiles(gh: Gh, pr: number): Promise<{ files: string[]; added: Set<string> }>`.
+  - `postTrainCheck(gh: Gh, headSha: string, conclusion: "success" | "failure" | "neutral", summary: string, meta: { checkedMain: string; group: number[] }): Promise<void>`. Pending is a check run with `status: in_progress`.
+  - `mainSince(gh: Gh, sha: string): Promise<number[]>`.
+  - `updateBranch(gh: Gh, pr: number, expectedHead: string): Promise<void>` runs `gh api -X PUT repos/{repo}/pulls/N/update-branch -f expected_head_sha=…`.
+
+- [ ] **Step 1: Write the failing tests against fixtures:**
+  - `readyPrs: filters drafts, conflicts, open threads and red checks`;
+  - `readyPrs: rejects malformed JSON` (it throws);
+  - `deltaFiles: a truncated compare means everything`;
+  - `testedBase: picks the artifact for the current head`.
+- [ ] **Step 2:** Run `node --experimental-strip-types --test scripts/merge-train/github.test.ts`. Expected: FAIL.
+- [ ] **Step 3:** Implement, with type guards for every response.
+- [ ] **Step 4:** Run the same command. Expected: PASS.
+- [ ] **Step 5:** Commit `feat(ci): merge train GitHub adapter`.
+
+### Task 7: The tick and the group check
+
+**Files:**
+
+- Create: `scripts/merge-train/tick.ts`
+- Create: `scripts/merge-train/tick.test.ts`
+- Create: `scripts/merge-train/check-group.sh`
+
+**Interfaces:**
+
+- Consumes: everything from Tasks 1, 5 and 6.
+- Produces:
+  - `runTick(deps: { gh: Gh; check: (main: string, heads: readonly string[]) => Promise<boolean>; map: readonly TestMapEntry[]; specImports: ReadonlySet<string>; dryRun: boolean; log: (line: string) => void }): Promise<void>`. One tick does this:
+    1. Read `main`'s head.
+    2. Call `readyPrs`.
+    3. Reset `staleSuccesses` to pending.
+    4. Build `Candidate`s, skipping a PR with no tested base or with a `merge-train` failure recorded against the current `main` and head.
+    5. Call `planTick`.
+    6. `resolveGroup`, with `check` over the group's heads.
+    7. Re-read every head. A PR whose head moved gets nothing posted.
+    8. Post success, with `checkedMain` and `group`, on the landed PRs, and failure on the failed ones.
+    9. Call `updateBranch` for each update.
+
+    In dry-run mode it does steps 1 to 6 and logs the rest.
+
+  - CLI: `node --experimental-strip-types scripts/merge-train/tick.ts [--dry-run] <map-dir>`.
+  - `check-group.sh <main-sha> <head-sha>...` runs these steps and exits 0 only if all succeed:
+    1. `git worktree add` a temporary directory at `main-sha`;
+    2. `git merge --no-ff --no-edit` each head, in order;
+    3. `npm ci`;
+    4. `npm run verify`;
+    5. `pipx run ruff==0.17.2 check .`.
+
+    It removes the worktree on exit (`trap`).
+
+- [ ] **Step 1: Write the failing tests with a fake `gh` and `check`:**
+  - `tick: lands a green group`;
+  - `tick: skips a PR whose head moved`;
+  - `tick: dry run posts nothing`;
+  - `tick: an API error posts nothing and throws`;
+  - `tick: updates stale PRs with LANDER-only calls when nothing is in flight`.
+- [ ] **Step 2:** Run `node --experimental-strip-types --test scripts/merge-train/tick.test.ts`. Expected: FAIL.
+- [ ] **Step 3:** Implement `runTick`, the CLI and `check-group.sh`.
+- [ ] **Step 4:** Run the same command (expected PASS), then `bash -n scripts/merge-train/check-group.sh`.
+- [ ] **Step 5:** Commit `feat(ci): merge train tick`.
+
+### Task 8: Workflow, protection and docs
+
+**Files:**
+
+- Create: `.github/workflows/merge-train.yml`
+- Modify: `AGENTS.md` (merge gate), `CONTRIBUTING.md` (Checks), `docs/agents/README.md`, `.github/workflows/README.md`, `scripts/README.md`
+
+**Workflow:**
+
+- Triggers: `schedule: */5 * * * *`; `workflow_run` on `[ci, Tests, pr-screenshots]` with `types: [completed]`; `workflow_dispatch` with input `dry_run` (boolean, default `true` until rollout step 3).
+- `concurrency: { group: merge-train, cancel-in-progress: false }`.
+- Permissions: `checks: write`, `contents: read`, `pull-requests: read`, `actions: read`.
+- Steps:
+  1. Check out `main` with `fetch-depth: 0`.
+  2. `npm ci` is not needed for the tick itself, but `check-group.sh` does its own install.
+  3. Download the test map the same way `plan` does in `playwright.yml`.
+  4. Run `tick.ts`.
+- The environment is `GH_TOKEN: github.token`, with `LANDER_TOKEN` passed separately and used by `updateBranch` only.
+- Timeout: 60 minutes.
+
+- [ ] **Step 1:** Write the workflow with scheduled runs in dry-run mode. Run `npx actionlint .github/workflows/merge-train.yml`. Expected: no output.
+- [ ] **Step 2:** Update the docs:
+  - AGENTS.md merge gate: the train releases auto-merged PRs in groups through the required `merge-train` check; agents arm auto-merge as before; never post `merge-train` by hand.
+  - The README rows.
+- [ ] **Step 3: Land PR 2** as `feat(ci): merge train lands green PRs in parallel groups`, with `Closes #686` (reopen #686 first).
+- [ ] **Step 4: Rollout.**
+  1. Watch about a day of dry-run logs against what actually merges.
+  2. Turn posting on: set the schedule default to `false`.
+  3. Make the check required: `gh api -X POST repos/dpologdvinity/daydaze/branches/main/protection/required_status_checks/contexts -f 'contexts[]=merge-train'`.
+  4. Confirm that the next group lands.
