@@ -38,6 +38,9 @@ import {
   HAIR_COLORS,
   HAIR_STYLES,
   LIPS,
+  GLASSES,
+  FRAME_COLORS,
+  LENSES,
   MOODS,
   NPC_LOOKS,
   OUTFIT_COLORS,
@@ -349,7 +352,7 @@ test("freckles and glasses ride in the makeup code; 6-digit codes still decode",
     glasses: "cat-eye" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 14);
+  assert.equal(code.length, 16);
   assert.deepEqual(decodeMakeup(code), m);
   // a code from before freckles and glasses: the same makeup, none of either
   const old = code.slice(0, 6);
@@ -405,6 +408,37 @@ test("a bindi and hearing aids ride at the end of the makeup code; 10-digit code
   assert.equal(decodeMakeup(code.slice(0, 10) + "9"), null);
 });
 
+test("sunglasses: a frame, its color and a lens tint ride at the end of the makeup code", () => {
+  // one digit each, so every catalog holds ten at most
+  for (const list of [GLASSES, FRAME_COLORS, LENSES])
+    assert.ok(list.length <= 10, `${list.length} options`);
+  // the frames from before stay where they were, so old codes keep them
+  assert.deepEqual(
+    GLASSES.slice(0, 4).map((g) => g.id),
+    ["none", "round", "cat-eye", "square"],
+  );
+  assert.equal(DEFAULT_MAKEUP.lens, "clear");
+  assert.equal(DEFAULT_MAKEUP.frameColor, "black");
+  const m = {
+    ...DEFAULT_MAKEUP,
+    glasses: "aviator" as const,
+    frameColor: "gold" as const,
+    lens: "gradient-brown" as const,
+  };
+  const code = encodeMakeup(m);
+  assert.deepEqual(decodeMakeup(code), m);
+  // a 14-digit code from before frame colors and lenses: clear, in black
+  assert.deepEqual(decodeMakeup(code.slice(0, 14)), {
+    ...m,
+    frameColor: "black",
+    lens: "clear",
+  });
+  assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
+  // every lens and frame color has a swatch the mirror can show
+  for (const o of [...LENSES, ...FRAME_COLORS])
+    assert.ok(isColor(o.swatch), o.id);
+});
+
 test("the lipstick case holds 40+ shades from nude to bold", () => {
   assert.ok(LIPS.length >= 40, `${LIPS.length} lipsticks`);
   for (const lip of LIPS) assert.ok(isColor(lip.swatch), lip.id);
@@ -436,7 +470,7 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
     lipStyle: "ombre" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 14);
+  assert.equal(code.length, 16);
   assert.deepEqual(decodeMakeup(code), m);
   assert.deepEqual(decodeMakeup(code.slice(0, 12)), {
     ...m,

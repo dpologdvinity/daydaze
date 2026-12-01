@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Download the MakeHuman proxy sources selected for the Daydaze closet."""
+"""Download the MakeHuman proxy sources selected for the Daydaze closet: the
+shoes and hats in src/footwear.json and the glasses in src/eyewear.json."""
 
 from hashlib import file_digest
 import json
@@ -12,6 +13,8 @@ from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent
 DESTINATION = HERE / ".cache" / "mhassets"
 CHECKSUMS = {
+    "glasses01_cc0": "f215c58e09e31b7ee568c814067cb47704cee6da1f6fc01cffb8e9fca37bafdd",
+    "glasses02_ccby": "0db9680c53ba604f8f37915e678377bb30b6d6839f168d3d8a9a0539715ebb7a",
     "hats01_cc0": "97b70d7bd90e74ee87a49faeb7c4a1b2762b311902974db575851daaae05b50e",
     "hats03_cc-by": "2702d58fa04e57235881551c45adcda36a6eafde8043c2695375bc0b4b79f550",
     "shoes01_cc0": "ded3f70428505eabbf1f6d7b5f61196a7366ef20757103d276ad0ed336c35ada",
@@ -81,7 +84,11 @@ def fetch_fitted_hats():
 def main():
     fetch_community()
     fetch_fitted_hats()
-    packs = json.loads((HERE / "src" / "footwear.json").read_text())
+    packs = {
+        archive: styles
+        for spec in ("footwear.json", "eyewear.json")
+        for archive, styles in json.loads((HERE / "src" / spec).read_text()).items()
+    }
     for archive, styles in packs.items():
         if archive.endswith("-community"):
             continue
