@@ -1328,6 +1328,7 @@ export const GAME_CLIP_IDS = [
   "fishing-cast",
   "fishing-idle",
   "interact",
+  "pick-up",
 ] as const satisfies readonly DanceMoveId[];
 
 /** One of the game clips. */

@@ -49,8 +49,10 @@ read by one generic client hook; no per-piece components.
   bathtub use the seat path.
 - **Pick up and put down** (small pieces: vase, desk lamp, trash can, stool;
   the "pick-up" clip, then the Carrying walk; set down on any free cell with
-  `moveFurniture`) is a follow-up: the Carrying walk is not wired to the
-  player yet (Not built).
+  `moveFurniture`) is built (#576): a "Pick up" chip over each such piece,
+  owner only; rules in `src/game/home/carry.ts`. A carried piece stays in the
+  saved layout and is only hidden, so nothing new is saved. Its old tap target
+  is dropped while it is in her hands.
 - Clips: the oven plays the existing "stir" game clip; every other use plays
   "interact" (the mocap reach, added to the game clips). Nothing new is built.
 - Piece state (on or off, open, carried) lives in room memory, not the save.
@@ -88,5 +90,4 @@ read by one generic client hook; no per-piece components.
 - Hardware-store room for Kitchen and Bath pieces.
 - Gifting furniture, trading, visitors leaving notes.
 - Persisting piece state (a lamp left on) across sessions.
-- Carrying and moving small pieces from the apartment floor.
 - Cooking clips and a recipe system beyond one meal per oven use.

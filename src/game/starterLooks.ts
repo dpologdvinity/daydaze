@@ -181,7 +181,7 @@ export const STARTER_LOOKS: readonly StarterLook[] = [
     brows: "brows-natural-straight",
     outfit: "blouse",
     face: face({ eyeColor: "#3f7a4a" }),
-    makeup: makeup({ glasses: "round" }),
+    makeup: makeup({ glasses: "round", frameColor: "gold" }),
   }),
   row("Boho", "wavy", {
     skin: "#e7bfb0",
@@ -231,7 +231,7 @@ export const STARTER_LOOKS: readonly StarterLook[] = [
     brows: "brows-high-arch",
     outfit: "suit",
     outfitColor: "#141018",
-    makeup: makeup({ glasses: "cat-eye" }),
+    makeup: makeup({ glasses: "cat-eye", frameColor: "pink" }),
   }),
   row("Modest and chic", "covered", {
     skin: "#c99b84",
@@ -291,7 +291,7 @@ export const STARTER_LOOKS: readonly StarterLook[] = [
     outfitColor: "#ffb02e",
     shadow: "#ffb02e",
     face: face({ figure: "plus", eyeColor: "#3a2216" }),
-    makeup: makeup({ glasses: "cat-eye" }),
+    makeup: makeup({ glasses: "cat-eye", frameColor: "pink" }),
   }),
   row("Afro glam", "coily", {
     skin: "#523b31",

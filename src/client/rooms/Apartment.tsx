@@ -34,6 +34,7 @@ import { pieceKey } from "../../game/home/uses.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { HomeUses } from "./HomeUses.tsx";
 import { onlineSession } from "../net/session.ts";
+import { useCarry } from "./useCarry.tsx";
 import { homeUse, resetHome, useHomeClip } from "./homeUses.ts";
 
 // Grid origin: the floor runs x -4..4 and z -3..3, one cell per meter.
@@ -46,13 +47,25 @@ export function Apartment({
   home,
   player,
   onShelf,
+  onHome,
 }: {
   onPick: PickHandler;
   home: HomeSave;
   player: Player;
   onShelf: () => void;
+  /** Changes the layout; absent for a guest, who can't carry furniture. */
+  onHome?: ((home: HomeSave) => void) | undefined;
 }) {
   const { off } = homeUse.use();
+  const carry = useCarry(player, home, onHome, onPick);
+  // the piece in her hands is neither drawn on the floor nor tappable
+  const standing = useMemo(
+    () => ({
+      ...home,
+      furniture: home.furniture.filter((f) => pieceKey(f) !== carry.hidden),
+    }),
+    [home, carry.hidden],
+  );
   useHomeClip("apartment");
   // online, the lights and screens switched off are the room's, shared by
   // everyone inside; the room remembers them for those who arrive later
@@ -85,21 +98,22 @@ export function Apartment({
         texture={{ id: "herringbone_parquet", scale: 0.5 }}
         mirror={0.3}
         low={{ metalness: 0, roughness: 0.9 }}
-        onPick={onPick}
+        onPick={carry.onPick}
       />
       <PortalPads room={ROOMS.apartment} color="#ffd166" />
       <Walls />
       <HungPainting />
       <PotteryShelf />
       <BouquetVase />
-      {home.furniture.map((item, index) => (
+      {standing.furniture.map((item, index) => (
         <Piece
           key={`${item.id}-${index}`}
           item={item}
           lit={!off.includes(pieceKey(item))}
         />
       ))}
-      <HomeUses player={player} home={home} />
+      <HomeUses player={player} home={standing} />
+      {carry.scene}
       {/* a window on the back wall, showing the sky at the city hour */}
       <mesh position={[-1.5, 1.7, -2.93]}>
         <boxGeometry args={[2, 1.2, 0.05]} />

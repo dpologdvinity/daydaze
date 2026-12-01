@@ -1,7 +1,7 @@
 // What apartment furniture does when you use it: the use table (switches, the
 // fridge, the oven, the sinks), the spots you walk up to, free snacks and
 // meals, and which pieces are switched off. Pure; the room draws the glow and
-// plays the clips. Carrying pieces around is not built yet.
+// plays the clips. Carrying small pieces is in carry.ts.
 
 import type { MenuItem } from "../food/venues.ts";
 import { ROOMS } from "../rooms.ts";

@@ -58,6 +58,8 @@ import {
   VITILIGO,
   BIRTHMARKS,
   GLASSES,
+  FRAME_COLORS,
+  LENSES,
   BINDIS,
   HEARING_AIDS,
   LINERS,
@@ -497,6 +499,24 @@ export function Mirror({
             value={makeup.glasses}
             onPick={(glasses) => setMakeup({ ...makeup, glasses })}
           />
+          {makeup.glasses !== "none" && (
+            <>
+              <p className="tiles-label">Frame</p>
+              <Swatches
+                label="Frame color"
+                options={FRAME_COLORS}
+                value={makeup.frameColor}
+                onPick={(frameColor) => setMakeup({ ...makeup, frameColor })}
+              />
+              <p className="tiles-label">Lenses</p>
+              <Swatches
+                label="Lenses"
+                options={LENSES}
+                value={makeup.lens}
+                onPick={(lens) => setMakeup({ ...makeup, lens })}
+              />
+            </>
+          )}
           {favBtn("glasses", makeup.glasses, "glasses")}
         </section>
         <section>
@@ -684,7 +704,7 @@ export function Mirror({
           <h3>Walk</h3>
           <Chips
             label="Walk style"
-            options={GAITS}
+            options={GAITS.filter((g) => g.id !== "carrying")}
             value={gaitOf(look.gait).id}
             onPick={(gait) => setLook({ ...look, gait })}
           />
