@@ -335,7 +335,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
   1. `plan`: `permissions: { checks: write, contents: read, pull-requests: read, actions: read }`; `GH_TOKEN: github.token` and `LANDER_TOKEN: secrets.LANDER_TOKEN` (used by `updateBranch` only). Checks out `main` with `fetch-depth: 0` and `persist-credentials: false`, downloads the test map the same way `plan` does in `playwright.yml`, runs `tick.ts plan`, and uploads `plan.json`. Outputs `group_size` and `live`.
   2. `check` (`needs: plan`): `if: needs.plan.outputs.group_size != '0' && (needs.plan.outputs.live == 'true' || inputs.run_check)`. `permissions: { contents: read }`, no secrets in its environment. Checks out `main` with `fetch-depth: 0` and `persist-credentials: false`, downloads `plan.json`, runs `tick.ts check` (which runs `check-group.sh` through `resolveGroup`), and uploads `result.json`.
   3. `post` (`needs: [plan, check]`): `if: needs.plan.outputs.group_size != '0' && needs.plan.outputs.live == 'true' && needs.check.result == 'success'`. `permissions: { checks: write, contents: read, pull-requests: read }`; `GH_TOKEN: github.token` only. Checks out `main` with `persist-credentials: false`, downloads both JSON files, runs `tick.ts post`.
-- `live` is `true` when the run is not a dry run: the `dry_run` input is false, or the schedule default has been turned off (rollout step 2).
+- `live` is `true` when the run is not a dry run: the `dry_run` input is false, or the repository variable `MERGE_TRAIN_LIVE` is `true` for scheduled and triggered runs (rollout step 2).
 
 - [ ] **Step 1:** Write the workflow with scheduled runs in dry-run mode. Run `npx actionlint .github/workflows/merge-train.yml`. Expected: no output.
 - [ ] **Step 2:** Update the docs:
@@ -344,10 +344,10 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 - [ ] **Step 3: Land PR 2** as `feat(ci): merge train lands green PRs in parallel groups`, with `Closes #686` (reopen #686 first).
 - [ ] **Step 4: Rollout.**
   1. Watch about a day of dry-run logs against what actually merges.
-  2. Turn posting on: set the schedule default to `false`.
+  2. Turn posting on: set the repository variable (`gh variable set MERGE_TRAIN_LIVE --body true`); scheduled and triggered runs read it, not a dispatch default. Wait for an automatic run and confirm its log says `dry_run=false` (`MERGE_TRAIN_LIVE is true`) before step 3.
   3. Make the check required: `gh api -X POST repos/dpologdvinity/daydaze/branches/main/protection/required_status_checks/contexts -f 'contexts[]=merge-train'`.
   4. Confirm that the next group lands.
 
   Before going live (before step 2):
-  - On a scratch PR, post `merge-train` success, then pending, then confirm GitHub refuses the merge (the reset must win).
+  - On a scratch repository whose `main` has the same protection (`merge-train` required, every other required check green on the PR), post through the production path (`tick.ts post`, or a dispatched run with `dry_run=false`): success, then pending. Read the PR's merge eligibility without merging it (`gh pr view <n> --json mergeStateStatus`): it must be `CLEAN` after the success and `BLOCKED` after the pending one (the reset must win). A refusal on the real `main` proves nothing here, since `merge-train` is not required there yet.
   - No bypass-merge while live.

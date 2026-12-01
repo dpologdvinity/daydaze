@@ -87,7 +87,7 @@ when the repository variable `MERGE_TRAIN_LIVE` is `true` and `merge-train` is
 added to main's required checks. Once live, it checks each group's combination
 once and posts the required `merge-train` check on every PR in the group, so
 green PRs merge in parallel without breaking `main`. Do not bypass-merge
-(`--admin`) while it is live.
+(`--admin`) once it is on, until it is rolled back (see "Pause or roll back").
 
 - **Three jobs, so PR code never sees a token.** `plan` reads GitHub, resets
   stale successes, picks the group and (with `LANDER_TOKEN`) asks stale PRs to
@@ -101,7 +101,7 @@ green PRs merge in parallel without breaking `main`. Do not bypass-merge
   Fork PRs never enter the train: PR code in `check` can reach the runner's
   cache token, which only authors who already run workflows in this
   repository may have.
-- **When things go wrong.** A red group of several PRs first checks `main`
+- **When things go wrong.** A red group (even a single PR) first checks `main`
   alone: if `main` is red too nobody is blamed or landed and the `post` job
   fails the run, so fix `main`. Otherwise the group is bisected (older half
   first) and a PR that fails alone gets `merge-train` = failure; its first
@@ -112,7 +112,21 @@ green PRs merge in parallel without breaking `main`. Do not bypass-merge
   rule such as a review blocks it).
 - **Live switch.** Scheduled and triggered runs only post when the repository
   variable `MERGE_TRAIN_LIVE` is `true`; otherwise they are dry runs that log
-  every decision and post nothing. Set it to `false` or delete it to stop.
+  every decision and post nothing. A manual run follows its `dry_run` input
+  instead (default `true`), so `-f dry_run=false` posts even with the variable
+  unset.
+- **Pause or roll back.** Setting `MERGE_TRAIN_LIVE` to `false` (or deleting
+  it) only pauses: new automatic runs post nothing, but a run already going
+  and any manual `dry_run=false` run still post, successes already posted keep
+  merging, and once `merge-train` is a required check, PRs with no check on
+  their head wait for it, so merges stop. That is the way to hold merges on
+  purpose. To roll back for good: set the variable to `false`, wait for any
+  running `merge-train` workflow run to finish (or cancel it) and do not
+  dispatch `dry_run=false`; wait until every PR holding a `merge-train`
+  success has merged (within 15 minutes) or been closed; then remove the check
+  from main's required checks
+  (`gh api -X DELETE repos/dpologdvinity/daydaze/branches/main/protection/required_status_checks/contexts -f 'contexts[]=merge-train'`).
+  Only then are bypass-merges allowed again.
 - **Dry-run dispatch.** `gh workflow run merge-train.yml --ref main -f dry_run=true`
   (the default) shows what a tick would do; `-f dry_run=false` posts for real.
 - **Checking in a dry run.** A dry run logs the group but does not check it,

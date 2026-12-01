@@ -29,7 +29,7 @@ name: merge-train
 # credentials (`persist-credentials: false`). check-group.sh fetches PR heads
 # anonymously (the repository is public).
 #
-# A group holds at most 8 PRs. When a group of several is red the check job
+# A group holds at most 8 PRs. When a group is red (a single PR too) the check job
 # looks at main alone first; if main is red too the `post` job fails the run
 # (posting nothing) so a person fixes main. A PR whose success is still
 # unmerged 15 minutes later fails the `plan` job (and gets merge-train =

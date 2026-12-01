@@ -47,7 +47,11 @@ a required check. Once live, it holds auto-merged PRs behind the required
 affect each other; never post that check by hand. The latest merge-train run
 log and the check's summary say why a PR waits. Pull requests from forks
 cannot enter the train (their code never runs where the train's checks do), so
-a maintainer has to land them.
+they never get the required `merge-train` check, and a maintainer must not
+bypass-merge them while the train is on. To land a reviewed fork PR, read the
+whole diff, push its commits to a branch of this repository, open a new PR
+from that branch and arm auto-merge: the train and the normal checks then run
+as for any other PR.
 
 | Command                 | What it checks                                                                                                                                                                      |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

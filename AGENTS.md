@@ -149,9 +149,13 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     - the branch has no conflicts with `main` (if you fixed any, wait for the
       checks to pass again).
 
-    Never bypass-merge while the merge train is live (`MERGE_TRAIN_LIVE` is
-    `true`): an admin merge lands an unchecked combination and moves main
-    under a group the train just released.
+    Never bypass-merge once the merge train has been switched on, and until
+    it is wound down: while `MERGE_TRAIN_LIVE` is `true`, a run dispatched
+    with `dry_run=false` may still be going (it posts with the variable
+    unset), or a `merge-train` success is still waiting to merge. Turning the
+    variable off is not enough; finish the rollback in `docs/agents/README.md`
+    first. An admin merge lands an unchecked combination and moves main under
+    a group the train just released.
 
   - You are not done until the PR is merged. Then delete your worktree and
     branch.
