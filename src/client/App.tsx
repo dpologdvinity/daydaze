@@ -40,6 +40,7 @@ import { chatPrefs } from "./net/chatPrefs.ts";
 import { account } from "./net/account.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
 import {
+  flushScores,
   flushVisits,
   queueVisit,
   reportCityEvent,
@@ -51,6 +52,9 @@ import {
 } from "./net/progress.ts";
 import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
+import { InjuryHud } from "./ui/InjuryHud.tsx";
+import { injure, treatInjury } from "../game/injury.ts";
+import { injuryDesk } from "./world/injury.ts";
 import { isJailed, jailAllowsTravel } from "../game/jail/jail.ts";
 import { loadDialogue, pickLine } from "../game/dialogue/pick.ts";
 import { jailAfterArrest } from "../game/police/arrest.ts";
@@ -277,6 +281,16 @@ export function App() {
       dispose?.();
     };
   }, []);
+  useEffect(() => {
+    injuryDesk.injury = save.injury;
+  }, [save.injury]);
+  useEffect(() => {
+    injuryDesk.onImpact = () =>
+      setSave((s) => ({ ...s, injury: injure(s.injury, Date.now()) }));
+    return () => {
+      injuryDesk.onImpact = null;
+    };
+  }, []);
   const previousCoins = useRef(save.coins);
   useEffect(() => {
     if (save.coins > previousCoins.current) void playSoundFile("coin");
@@ -317,6 +331,7 @@ export function App() {
       const now = Date.now();
       setSave((s) => rewardVisit(s, here.room, now, ADULT_OK));
       void reportEventNights(here.room, now, adoptProgress);
+      void flushScores(adoptProgress);
     };
     // a place new to the album is also reported, once the account is ready
     if (
@@ -327,8 +342,16 @@ export function App() {
       queueVisit(here.room);
     void flushVisits(adoptProgress);
     check();
+    const onOnline = () => {
+      void flushVisits(adoptProgress);
+      void flushScores(adoptProgress);
+    };
+    window.addEventListener("online", onOnline);
     const timer = window.setInterval(check, 30_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.clearInterval(timer);
+    };
   }, [here.room, me, cloudReady, adoptProgress]);
   const [fading, setFading] = useState(false);
   const traveling = useRef(false);
@@ -426,7 +449,7 @@ export function App() {
   }, [visiting.bounced, visiting.note, here.room, travel]);
   const shownHome =
     visiting.owner && here.room === "apartment"
-      ? (visiting.home ?? { locked: false, furniture: [] })
+      ? (visiting.home ?? { locked: false, guests: "look", furniture: [] })
       : save.home;
 
   const tag = useRef<HTMLDivElement>(null);
@@ -869,6 +892,19 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
+        <InjuryHud
+          injury={save.injury}
+          hospital={here.room === "hospital"}
+          coins={save.coins}
+          onTreat={() => {
+            setSave((s) => {
+              const result = treatInjury(s.injury, Date.now(), s.coins);
+              return result
+                ? { ...s, injury: result.injury, coins: result.coins }
+                : s;
+            });
+          }}
+        />
         {here.room === "city" && (
           <LazyPanel>
             <CityEventPopup

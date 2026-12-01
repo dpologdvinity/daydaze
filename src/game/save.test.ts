@@ -50,9 +50,10 @@ test("createDefaultSave uses the default look and auto quality", () => {
       strictChat: false,
       highAudio: true,
     },
-    home: { locked: true, furniture: [] },
+    home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
+    injury: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -108,10 +109,12 @@ test("a save round-trips through serializeSave and loadSave", () => {
     },
     home: {
       locked: false,
+      guests: "look",
       furniture: [{ id: "sofa", cell: [0, 0], rotation: 1 }],
     },
     stash: { sofa: 2, lamp: 3 },
     jail: { endsAt: 1_900_000_000_000 },
+    injury: { endsAt: 1_900_000_001_000 },
     crime: { offences: 3, bans: { bodega: 1_900_000_000_000 }, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -159,7 +162,11 @@ test("a save from before the apartment, jail and crime fields still loads", () =
   const loaded = loadSave(old, "Fallback");
   // the strict chat filter starts off
   assert.equal(loaded.settings.strictChat, false);
-  assert.deepEqual(loaded.home, { locked: true, furniture: [] });
+  assert.deepEqual(loaded.home, {
+    locked: true,
+    guests: "use",
+    furniture: [],
+  });
   assert.deepEqual(loaded.jail, { endsAt: null });
   assert.deepEqual(loaded.crime, { offences: 0, bans: {}, stolen: {} });
 });
@@ -174,7 +181,11 @@ test("a damaged home, jail or crime field falls back without losing the rest", (
   });
   const loaded = loadSave(raw, "Fallback");
   assert.equal(loaded.name, "Kept Name");
-  assert.deepEqual(loaded.home, { locked: true, furniture: [] });
+  assert.deepEqual(loaded.home, {
+    locked: true,
+    guests: "use",
+    furniture: [],
+  });
   assert.deepEqual(loaded.jail, { endsAt: null });
   assert.deepEqual(loaded.crime, { offences: 0, bans: {}, stolen: {} });
 });
@@ -217,9 +228,10 @@ test("a save from before the swimsuit slot still loads", () => {
       strictChat: false,
       highAudio: true,
     },
-    home: { locked: true, furniture: [] },
+    home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
+    injury: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -300,9 +312,10 @@ test("loadSave keeps a valid name when the look is bad", () => {
       strictChat: false,
       highAudio: true,
     },
-    home: { locked: true, furniture: [] },
+    home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
+    injury: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -356,9 +369,10 @@ test("loadSave keeps a valid look when the name is bad", () => {
       strictChat: false,
       highAudio: true,
     },
-    home: { locked: true, furniture: [] },
+    home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
+    injury: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -909,5 +923,13 @@ test("the closet's favorites and outfits round-trip; older or bad ones start emp
   assert.deepEqual(loadSave(JSON.stringify({ closet: 7 }), "x").closet, {
     favorites: [],
     outfits: [],
+  });
+});
+
+test("injury survives reload and invalid injury is discarded", () => {
+  const save = { ...createDefaultSave("Guest"), injury: { endsAt: 12345 } };
+  assert.deepEqual(loadSave(serializeSave(save), "Guest").injury, save.injury);
+  assert.deepEqual(loadSave('{"injury":{"endsAt":"bad"}}', "Guest").injury, {
+    endsAt: null,
   });
 });

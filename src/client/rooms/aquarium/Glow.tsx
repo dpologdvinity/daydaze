@@ -168,8 +168,11 @@ export function HallLight({ zc, depth }: { zc: number; depth: number }) {
   const rim = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: hdr("#58e6ff", 1.7),
-        toneMapped: false,
+        color: hdr("#48c6e8", 0.95),
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
       }),
     [],
   );

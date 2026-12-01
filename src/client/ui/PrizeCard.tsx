@@ -4,7 +4,9 @@
 
 import { useEffect } from "react";
 import { PRIZE_TABLES } from "../../game/prizes.ts";
+import { ONLINE } from "../net/online.ts";
 import { dismissPrize, prizeDesk } from "./prizeDesk.ts";
+import { openWeeklyBoard } from "./weeklyBoardStore.ts";
 
 const SHOW_MS = 5000;
 // `?prizehold=1` keeps the card up until dismissed, for tests: a slow runner
@@ -43,6 +45,18 @@ export function PrizeCard() {
         {shown.best && <p className="prize-best">New personal best!</p>}
         {challenge > 0 && (
           <p className="prize-best">Daily challenge done! +{challenge}</p>
+        )}
+        {ONLINE && (
+          <button
+            type="button"
+            className="prize-board-btn"
+            onClick={() => {
+              openWeeklyBoard(shown.game);
+              dismissPrize();
+            }}
+          >
+            Weekly board
+          </button>
         )}
       </div>
       <button type="button" onClick={dismissPrize} aria-label="Close prize">

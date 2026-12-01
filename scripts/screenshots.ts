@@ -107,6 +107,14 @@ const cityReady = async (page: Page) => {
     { timeout: 300_000 },
   );
 };
+/** Waits for the parked cars' bodies to download and draw (ParkedCars sets data-parked-cars). */
+const parkedCarsReady = async (page: Page) => {
+  await page.waitForFunction(
+    () => document.querySelector("canvas")?.dataset.parkedCars === "ready",
+    null,
+    { timeout: 300_000 },
+  );
+};
 /** Waits for the street pieces: crosswalks, corners, manholes (StreetPieces sets data-street). */
 const streetReady = async (page: Page) => {
   await page.waitForFunction(
@@ -1397,6 +1405,22 @@ const SHOTS: {
       await expect(page.getByRole("timer")).toContainText("Time left");
     },
   },
+  {
+    name: "hospital",
+    query: "room=hospital",
+    act: async (page) => {
+      await page.evaluate(() =>
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({ injury: { endsAt: Date.now() + 86_400_000 } }),
+        ),
+      );
+      await page.reload();
+      await expect(
+        page.getByRole("button", { name: /Treatment/ }),
+      ).toBeVisible();
+    },
+  },
   { name: "jail-cells", query: "room=jail&cam=0,2.2,2.4,0,0.9,-3.2" },
   {
     name: "club-pulse-mobile",
@@ -2108,6 +2132,24 @@ const SHOTS: {
     query: `room=city&quality=low&time=${time}&at=${at}&cam=${cam}`,
     act: cityReady,
   })),
+  // Ambient occlusion by tier (src/client/city/contactPads.ts, Effects.tsx): a
+  // kerb of parked cars, a lamp post and a wall base, day and night. Compare the
+  // wall and sidewalk where things meet, and the ground under the cars and lamp.
+  ...(["low", "high", "ultra"] as const).flatMap((quality) =>
+    (
+      [
+        ["day", "15:00"],
+        ["night", "22:00"],
+      ] as const
+    ).map(([when, time]) => ({
+      name: `ao-street-${quality}-${when}`,
+      query: `room=city&quality=${quality}&time=${time}&at=14,2&cam=14,3,0,24,0.8,5.2`,
+      act: async (page: Page) => {
+        await cityReady(page);
+        await parkedCarsReady(page);
+      },
+    })),
+  ),
   {
     name: "transit-city-street-before",
     query: "room=city&view=full&time=12:00&at=45,11",

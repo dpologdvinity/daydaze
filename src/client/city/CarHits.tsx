@@ -3,8 +3,8 @@
 // down by its speed and its driver shouts; the player's own car knocks
 // walkers down, slows, raises police heat and, driven off, makes it a
 // hit-and-run; walkers dodge or freeze before a car and bystanders stop to
-// look and gasp. Tires screech and horns blow on a hard stop. Nobody is ever
-// hurt for real: every fall ends in a get-up (the game is 13+).
+// look and gasp. Tires screech and horns blow on a hard stop. Serious hits
+// leave the player with a temporary, non-graphic injury.
 
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -57,6 +57,7 @@ import { driving } from "../world/driving.ts";
 import { crime } from "../world/heat.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";
 import { react } from "../world/reaction.ts";
+import { injuryDesk } from "../world/injury.ts";
 import { TIME_SCALE } from "../timeScale.ts";
 import { wallSeconds } from "../../game/clock.ts";
 import { onlineSession } from "../net/session.ts";
@@ -205,6 +206,7 @@ export function CarHits({ player }: { player: Player }) {
     });
     const outcome = hitOutcome(hit.speed);
     if (!outcome || !react(hitReaction(outcome))) return;
+    if (outcome === "hard-fall") injuryDesk.onImpact?.();
     const far = knockback(hit.speed);
     const x0 = player.pos.x;
     const z0 = player.pos.z;
