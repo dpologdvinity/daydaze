@@ -292,11 +292,18 @@ def bag(ctx, bag_id):
 
 
 def build(ctx):
-    """Every carried bag; yields Bag_<id>. CARRIED_BAGS="tote,clutch" builds some."""
+    """Every carried bag; yields Bag_<id>. CARRIED_BAGS="tote,clutch" builds some.
+    A bag not downloaded yet (fetch_hair.sh) is skipped with a warning, so the
+    jewelry, glasses, belts and scarves of the same build still export; the
+    shipped files stay as they were (footwear.test.ts checks every one)."""
     only = os.environ.get("CARRIED_BAGS")
     for bag_id in BAGS:
-        if not only or bag_id in only.split(","):
-            yield bag(ctx, bag_id)
+        if only and bag_id not in only.split(","):
+            continue
+        if not (DOWNLOADS / BAGS[bag_id]["folder"] / "extracted" / "scene.gltf").is_file():
+            print(f"carried {bag_id}: SKIPPED, not downloaded (run fetch_hair.sh)", flush=True)
+            continue
+        yield bag(ctx, bag_id)
 
 
 def render(made, out):
