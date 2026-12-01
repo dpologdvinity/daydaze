@@ -1322,23 +1322,10 @@ const SHOTS: {
         // a CDP screencast delivers the frames the browser renders (a plain
         // screenshot takes seconds on SwiftShader, longer than the walk)
         const cdp = await page.context().newCDPSession(page);
-        const walk: { png: Buffer | null } = { png: null };
-        let framesSinceWalk = 0;
+        const frames: Buffer[] = [];
         cdp.on("Page.screencastFrame", (f) => {
-          void (async () => {
-            const walking = await page
-              .evaluate(
-                () => !!document.querySelector("canvas")?.dataset.carryWalk,
-              )
-              .catch(() => false);
-            // the third frame of the walk, once the carry clip has blended in
-            // (the latest before that if she stops short)
-            if (walking && ++framesSinceWalk <= 3)
-              walk.png = Buffer.from(f.data, "base64");
-            await cdp.send("Page.screencastFrameAck", {
-              sessionId: f.sessionId,
-            });
-          })();
+          frames.push(Buffer.from(f.data, "base64"));
+          void cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId });
         });
         await cdp.send("Page.startScreencast", { format: "png" });
         const size = page.viewportSize();
@@ -1349,10 +1336,21 @@ const SHOTS: {
         await page.waitForFunction(
           () => document.querySelector("canvas")?.dataset.carryWalk,
         );
-        await expect.poll(() => walk.png, { timeout: 60_000 }).not.toBeNull();
+        // the third frame of the walk, once the carry clip has blended in (the
+        // latest if she stops short)
+        const start = frames.length;
+        const walking = () =>
+          page.evaluate(
+            () => !!document.querySelector("canvas")?.dataset.carryWalk,
+          );
+        for (let n = 0; n < 120 && frames.length < start + 3; n++) {
+          if (!(await walking())) break;
+          await page.waitForTimeout(250);
+        }
         await cdp.send("Page.stopScreencast");
-        if (walk.png)
-          writeFileSync("docs/screenshots/apartment-carry-walk.png", walk.png);
+        const shot = frames[Math.min(start + 2, frames.length - 1)];
+        if (shot)
+          writeFileSync("docs/screenshots/apartment-carry-walk.png", shot);
         // let the walk end and the vase go down for the final frame
         await page.waitForFunction(
           () => !document.querySelector("canvas")?.dataset.carryWalk,
