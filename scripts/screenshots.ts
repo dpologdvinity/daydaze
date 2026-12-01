@@ -1346,16 +1346,21 @@ const SHOTS: {
           page.evaluate(
             () => !!document.querySelector("canvas")?.dataset.carryWalk,
           );
+        // only frames counted before a check that found the flag set precede
+        // the walk's end
+        let walkEnd = start;
         for (let n = 0; n < 120 && frames.length < start + 9; n++) {
-          if (!(await walking())) break;
           await page.waitForTimeout(250);
+          const seen = frames.length;
+          if (!(await walking())) break;
+          walkEnd = seen;
         }
         await cdp.send("Page.stopScreencast");
         console.log(
           `apartment-carry: ${frames.length} frames, walk at ${start}`,
         );
-        const shot = frames[Math.min(start + 8, frames.length - 1)];
-        if (shot)
+        const shot = frames[Math.min(start + 8, walkEnd - 1)];
+        if (shot && walkEnd > start)
           writeFileSync("docs/screenshots/apartment-carry-walk.png", shot);
         // let the walk end and the vase go down for the final frame
         await page.waitForFunction(
