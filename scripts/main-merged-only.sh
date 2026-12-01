@@ -2,7 +2,7 @@
 # main-merged-only.sh <head-sha>: prints "true" when a pull request's head
 # commit only merges main into a commit whose Tests workflow (the browser
 # suites) already succeeded, "false" otherwise. Updating a PR with main
-# ("Update branch", or the auto-update workflow) then re-runs only the fast
+# ("Update branch", or `git merge origin/main`) then re-runs only the fast
 # checks: the PR's own changes were already browser-tested, and main's full
 # browser run after the merge catches anything the combination breaks.
 # Needs GH_TOKEN and GH_REPO (owner/name).
