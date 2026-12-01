@@ -4140,8 +4140,8 @@ const SHOTS: {
   ),
   lineupShot(
     "doll-bags-men",
-    "men=1&wears=tee~eea8be.denim-shorts~202538.shoulder-bag~6b2e22,tee~dde2ec.denim-shorts~253653.handbag~1c1c24,tee~f3ccd8.denim-shorts~202538.shopping-bag~c8324a&cam=0,1.15,3.8&target=0,1.05,0",
-    "body",
+    "wears=tee~eea8be.cargos~202538.shoulder-bag~6b2e22,tee~dde2ec.cargos~253653.handbag~1c1c24,tee~f3ccd8.cargos~202538.shopping-bag~c8324a&cam=0,1.15,4.6&target=0,1.05,0",
+    "men",
   ),
   lineupShot(
     "doll-tights",
