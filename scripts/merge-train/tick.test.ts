@@ -8,7 +8,17 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import type { Gh } from "./github.ts";
-import { runTick, verdictFor, type TickDeps } from "./tick.ts";
+import {
+  checkPhase,
+  parsePlan,
+  parseResult,
+  planPhase,
+  postPhase,
+  runTick,
+  verdictFor,
+  type Plan,
+  type TickDeps,
+} from "./tick.ts";
 
 const REPO = "dpologdvinity/daydaze";
 const sha = (n: number): string => n.toString(16).padStart(40, "0");
@@ -486,5 +496,154 @@ describe("verdictFor", () => {
     assert.equal(verdictFor(1), false);
     for (const code of [2, 3, 127, null])
       assert.throws(() => verdictFor(code), /did not finish/);
+  });
+});
+
+describe("phases", () => {
+  const twoPrs = (): World => ({
+    main: MAIN,
+    prs: [pr(1, ["docs/a.md"]), pr(2, ["docs/b.md"])],
+    delta: {},
+    since: {},
+  });
+
+  test("phase split: plan writes nothing, check needs no GitHub, post lands what the result says", async () => {
+    const world = twoPrs();
+    const t = setup(world);
+    const plan = parsePlan(JSON.stringify(await planPhase(t.deps)));
+    assert.deepEqual(plan, {
+      mainHead: MAIN,
+      group: [
+        { number: 1, headSha: sha(1) },
+        { number: 2, headSha: sha(2) },
+      ],
+    });
+    assert.deepEqual(t.writes, []);
+    assert.deepEqual(t.landerWrites, []);
+    // the check phase takes no gh at all: only the plan and a checker
+    const result = parseResult(
+      JSON.stringify(await checkPhase(plan, t.deps.check)),
+      plan,
+    );
+    assert.deepEqual(result, { mainHead: MAIN, land: [1, 2], fail: [] });
+    await postPhase(t.deps, plan, result);
+    assert.deepEqual(
+      t.writes.map((w) => form(w, "conclusion")),
+      ["success", "success"],
+    );
+  });
+
+  test("phase split: an empty plan checks nothing and posting it posts nothing", async () => {
+    const world = twoPrs();
+    world.prs = [];
+    const t = setup(world);
+    const plan = await planPhase(t.deps);
+    assert.deepEqual(plan, { mainHead: MAIN, group: [] });
+    const result = await checkPhase(plan, t.deps.check);
+    assert.deepEqual(result, { mainHead: MAIN, land: [], fail: [] });
+    assert.deepEqual(t.checks, []);
+    await postPhase(t.deps, plan, result);
+    assert.deepEqual(t.writes, []);
+  });
+
+  test("phase split: the plan phase holds the updates, a dry run does none", async () => {
+    const world: World = {
+      main: MAIN,
+      prs: [pr(1, ["docs/a.md"], { base: sha(0x901) })],
+      delta: { [sha(0x901)]: ["docs/a.md"] },
+      since: {},
+    };
+    const live = setup(world);
+    assert.deepEqual((await planPhase(live.deps)).group, []);
+    assert.equal(live.landerWrites.length, 1);
+    const dry = setup(world);
+    dry.deps.dryRun = true;
+    await planPhase(dry.deps);
+    assert.deepEqual(dry.landerWrites, []);
+    assert.deepEqual(dry.writes, []);
+  });
+
+  test("phase split: a dry run post posts nothing", async () => {
+    const t = setup(twoPrs());
+    const plan = await planPhase(t.deps);
+    t.deps.dryRun = true;
+    await postPhase(t.deps, plan, await checkPhase(plan, async () => true));
+    assert.deepEqual(t.writes, []);
+    assert.ok(t.logs.some((l) => l.startsWith("would post success on #1")));
+  });
+
+  test("phase split: post checks the heads against the plan, not the result", async () => {
+    const world = twoPrs();
+    const t = setup(world);
+    const plan = await planPhase(t.deps);
+    const p = world.prs[1];
+    if (p) p.head = sha(0x102);
+    await postPhase(t.deps, plan, { mainHead: MAIN, land: [1, 2], fail: [] });
+    assert.deepEqual(t.writes, []); // 2 moved: nothing for the set
+  });
+});
+
+describe("plan and result guards", () => {
+  const plan: Plan = {
+    mainHead: MAIN,
+    group: [
+      { number: 1, headSha: sha(1) },
+      { number: 2, headSha: sha(2) },
+    ],
+  };
+  const result = (over: object) =>
+    JSON.stringify({ mainHead: MAIN, land: [], fail: [], ...over });
+
+  test("parsePlan: accepts what planPhase writes, rejects anything malformed", () => {
+    assert.deepEqual(parsePlan(JSON.stringify(plan)), plan);
+    for (const bad of [
+      "{nope",
+      "null",
+      "[]",
+      JSON.stringify({ ...plan, mainHead: "main" }),
+      JSON.stringify({ ...plan, group: "x" }),
+      JSON.stringify({ ...plan, group: [{ number: 1.5, headSha: sha(1) }] }),
+      JSON.stringify({ ...plan, group: [{ number: 1, headSha: "abc" }] }),
+      JSON.stringify({
+        ...plan,
+        group: [plan.group[0], plan.group[0]],
+      }),
+    ])
+      assert.throws(() => parsePlan(bad), /tick:/, bad);
+  });
+
+  test("parseResult: accepts subsets of the plan's group", () => {
+    assert.deepEqual(parseResult(result({ land: [2], fail: [1] }), plan), {
+      mainHead: MAIN,
+      land: [2],
+      fail: [1],
+    });
+    assert.deepEqual(parseResult(result({}), plan).land, []);
+  });
+
+  test("parseResult: a result naming a PR not in the plan is rejected", () => {
+    assert.throws(
+      () => parseResult(result({ land: [1, 99] }), plan),
+      /not in the plan/,
+    );
+    assert.throws(
+      () => parseResult(result({ fail: [99] }), plan),
+      /not in the plan/,
+    );
+  });
+
+  test("parseResult: rejects another main, duplicates and malformed values", () => {
+    for (const text of [
+      "{nope",
+      "null",
+      result({ mainHead: sha(0x2000) }),
+      result({ land: [1, 1] }),
+      result({ land: [1], fail: [1] }),
+      result({ land: ["1"] }),
+      result({ land: "1" }),
+      result({ fail: [0] }),
+      JSON.stringify({ mainHead: MAIN, land: [] }),
+    ])
+      assert.throws(() => parseResult(text, plan), /tick:/, text);
   });
 });

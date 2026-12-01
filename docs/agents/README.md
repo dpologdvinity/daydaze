@@ -83,11 +83,23 @@ check on every PR in the group, so green PRs merge in parallel without
 breaking `main`. It runs every 5 minutes and when `ci`, `Tests` or
 `PR screenshots` finishes.
 
+- **Three jobs, so PR code never sees a token.** `plan` reads GitHub, resets
+  stale successes, picks the group and (with `LANDER_TOKEN`) asks stale PRs to
+  update. `check` is the only job that runs PR code (`npm ci`, `verify`,
+  ruff): it has no secrets and read-only permissions. `post` re-reads GitHub
+  and posts `merge-train` with `GITHUB_TOKEN` only. The plan and the result
+  pass between jobs as JSON; `post` rejects a result that names a PR the plan
+  did not. A PR can still make its own checks pass, as in any PR CI, so the
+  gate remains review plus auto-merge being armed only for same-repo PRs.
 - **Live switch.** Scheduled and triggered runs only post when the repository
   variable `MERGE_TRAIN_LIVE` is `true`; otherwise they are dry runs that log
   every decision and post nothing. Set it to `false` or delete it to stop.
 - **Dry-run dispatch.** `gh workflow run merge-train.yml --ref main -f dry_run=true`
   (the default) shows what a tick would do; `-f dry_run=false` posts for real.
+- **Checking in a dry run.** A dry run logs the group but does not check it,
+  so a scheduled dry run never runs `npm ci` and `verify`. To check anyway:
+  `gh workflow run merge-train.yml --ref main -f dry_run=true -f run_check=true`
+  (it still posts nothing).
 - **Required checks.** `REQUIRED_CHECKS` in the workflow must match the
   required checks in main's branch protection, except `merge-train` itself.
   Change one, change the other.

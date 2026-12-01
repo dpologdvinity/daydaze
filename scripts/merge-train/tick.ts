@@ -1,17 +1,31 @@
-// One tick of the merge train: read the ready pull requests, reset successes
-// that `main` has made stale, pick the largest group that cannot affect each
-// other, check its combination once (bisecting a red one), and post the
-// required `merge-train` check on exactly what was checked. Only when nothing
-// is in flight does it ask stale PRs to merge `main`. The decisions are in
-// ./plan.ts and ./interact.ts; the GitHub calls in ./github.ts. A GitHub API
-// error propagates, so a failed tick posts nothing further (each post is
-// idempotent per sha, so the writes made before it are harmless).
+// One tick of the merge train, in three phases that run as three workflow
+// jobs (see .github/workflows/merge-train.yml) so the code of a pull request
+// never runs where a token is:
+//
+//   plan   reads GitHub, resets stale successes, picks the largest group that
+//          cannot affect each other, and asks stale PRs to update when there
+//          is no group. Holds the write tokens. Writes a plan.
+//   check  merges the group onto main and runs the checks (check-group.sh),
+//          bisecting a red group, with no token at all. Writes a result.
+//   post   re-reads GitHub and posts the required `merge-train` check on
+//          exactly what was checked. Holds the check-writing token only.
+//
+// The plan and result cross job boundaries as JSON; the result comes from a
+// job that ran PR code, so `parseResult` trusts nothing in it that the plan
+// does not already name. The decisions are in ./plan.ts and ./interact.ts;
+// the GitHub calls in ./github.ts. A GitHub API error propagates, so a failed
+// phase posts nothing further (each post is idempotent per sha, so the writes
+// made before it are harmless). `runTick` composes the three phases in one
+// process, for tests.
 //
 //   REQUIRED_CHECKS=a,b LANDER_TOKEN=... GH_REPO=owner/repo \
-//     node --experimental-strip-types scripts/merge-train/tick.ts [--dry-run] <map-dir>
+//     node --experimental-strip-types scripts/merge-train/tick.ts plan [--dry-run] --out=plan.json <map-dir>
+//   PLAN=<plan json> node --experimental-strip-types scripts/merge-train/tick.ts check --out=result.json
+//   PLAN=<plan json> RESULT=<result json> REQUIRED_CHECKS=a,b GH_REPO=owner/repo \
+//     node --experimental-strip-types scripts/merge-train/tick.ts post [--dry-run]
 
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   readMap,
   specImportClosure,
@@ -38,21 +52,45 @@ import {
   type Candidate,
 } from "./plan.ts";
 
-/** What a tick needs from the outside world. */
-export interface TickDeps {
-  /** Reads and posts checks (the workflow's `GITHUB_TOKEN`). */
+/** What the plan phase needs. */
+export interface PlanDeps {
+  /** Reads, and posts the pending resets (the workflow's `GITHUB_TOKEN`). */
   gh: Gh;
   /** Only for `update-branch`, so CI runs on the push; undefined skips updates. */
   lander: Gh | undefined;
   /** The required check names, from the workflow's config. */
   requiredChecks: readonly string[];
-  /** True when `main` plus these heads, merged in order, passes everything. */
-  check: (main: string, heads: readonly string[]) => Promise<boolean>;
   map: readonly TestMapEntry[];
   specImports: ReadonlySet<string>;
-  /** Decide and log, post nothing (the group check still runs). */
+  /** Decide and log, post and update nothing. */
   dryRun: boolean;
   log: (line: string) => void;
+}
+
+/** What the post phase needs: no lander, no map. */
+export type PostDeps = Pick<
+  PlanDeps,
+  "gh" | "requiredChecks" | "dryRun" | "log"
+>;
+
+/** What a whole tick needs, for `runTick`. */
+export interface TickDeps extends PlanDeps {
+  /** True when `main` plus these heads, merged in order, passes everything. */
+  check: (main: string, heads: readonly string[]) => Promise<boolean>;
+}
+
+/** The plan phase's output: the group to check, on this `main`. */
+export interface Plan {
+  mainHead: string;
+  /** Oldest first; empty when there is nothing to check. */
+  group: Array<{ number: number; headSha: string }>;
+}
+
+/** The check phase's output: which PRs of the plan's group landed or failed. */
+export interface Result {
+  mainHead: string;
+  land: number[];
+  fail: number[];
 }
 
 /** A footprint that interacts with every game change: the delta was too big to list. */
@@ -74,26 +112,36 @@ const short = (sha: string): string => sha.slice(0, 7);
 const prs = (nums: readonly number[]): string =>
   nums.map((n) => `#${n}`).join(", ");
 
-export async function runTick(deps: TickDeps): Promise<void> {
-  const { gh, lander, dryRun, log } = deps;
-  const post = async (
+/** Posts (or, in a dry run, logs) a `merge-train` check run. */
+function poster(deps: PostDeps) {
+  return async (
     pr: { number: number; headSha: string },
     conclusion: "success" | "failure" | "pending",
     summary: string,
     meta: { checkedMain: string; group: number[] },
   ): Promise<void> => {
-    log(
-      `${dryRun ? "would post" : "post"} ${conclusion} on #${pr.number}: ${summary}`,
+    deps.log(
+      `${deps.dryRun ? "would post" : "post"} ${conclusion} on #${pr.number}: ${summary}`,
     );
-    if (!dryRun)
+    if (!deps.dryRun)
       await postTrainCheck(
-        gh,
+        deps.gh,
         pr.headSha,
         conclusion,
         summary + runLink(),
         meta,
       );
   };
+}
+
+/**
+ * Phase 1. Reads GitHub, resets successes that cannot merge, and picks the
+ * group. An empty group means nothing to check: either nothing is ready, a
+ * success is waiting to merge, or the stale PRs were just asked to update.
+ */
+export async function planPhase(deps: PlanDeps): Promise<Plan> {
+  const { gh, lander, dryRun, log } = deps;
+  const post = poster(deps);
 
   const main = await mainHead(gh);
   const ready = await readyPrs(gh, deps.requiredChecks);
@@ -131,7 +179,7 @@ export async function runTick(deps: TickDeps): Promise<void> {
   const inFlight = live.filter((h) => !stale.has(h.number));
   if (inFlight.length > 0) {
     log(`waiting for ${prs(inFlight.map((h) => h.number))} to merge`);
-    return;
+    return { mainHead: main, group: [] };
   }
 
   const candidates: Candidate[] = [];
@@ -170,46 +218,7 @@ export async function runTick(deps: TickDeps): Promise<void> {
     return c.headSha;
   };
 
-  if (plan.group.length > 0) {
-    const { land, fail } = await resolveGroup(plan.group, (nums) =>
-      deps.check(main, nums.map(head)),
-    );
-    // A PR whose head moved while checking is no longer what was checked, and
-    // a success is only true on the main it was checked on.
-    const now = new Map(
-      (await readyPrs(gh, deps.requiredChecks)).map((p) => [
-        p.number,
-        p.headSha,
-      ]),
-    );
-    const mainNow = await mainHead(gh);
-    const same = (n: number): boolean => now.get(n) === head(n);
-    for (const n of fail) {
-      if (!same(n)) log(`#${n}: head moved, posting nothing`);
-      else
-        await post(
-          { number: n, headSha: head(n) },
-          "failure",
-          "Fails when combined with main: merge main and fix it.",
-          { checkedMain: main, group: [n] },
-        );
-    }
-    // One PR dropping out makes the checked set untrue: post nothing for it
-    // and let the next tick plan again.
-    if (!land.every(same))
-      log(`${prs(land.filter((n) => !same(n)))} changed, posting no success`);
-    else if (mainNow !== main && land.length > 0)
-      log(`main moved to ${short(mainNow)} while checking, posting nothing`);
-    else
-      for (const n of land)
-        await post(
-          { number: n, headSha: head(n) },
-          "success",
-          `Checked with main ${short(main)} together with ${prs(land)}: everything passed.`,
-          { checkedMain: main, group: land },
-        );
-  }
-
+  // planTick offers updates only when there is no group
   for (const n of plan.updates) {
     if (lander === undefined) log(`#${n}: update skipped, no LANDER_TOKEN`);
     else if (dryRun) log(`would update #${n}`);
@@ -218,6 +227,154 @@ export async function runTick(deps: TickDeps): Promise<void> {
       await updateBranch(lander, n, head(n));
     }
   }
+  return {
+    mainHead: main,
+    group: plan.group.map((number) => ({ number, headSha: head(number) })),
+  };
+}
+
+/** Phase 2. Checks the plan's group, bisecting a red one. Needs no token. */
+export async function checkPhase(
+  plan: Plan,
+  check: TickDeps["check"],
+): Promise<Result> {
+  const head = (n: number): string => {
+    const g = plan.group.find((x) => x.number === n);
+    if (g === undefined) throw new Error(`tick: #${n} is not in the plan`);
+    return g.headSha;
+  };
+  if (plan.group.length === 0)
+    return { mainHead: plan.mainHead, land: [], fail: [] };
+  const { land, fail } = await resolveGroup(
+    plan.group.map((g) => g.number),
+    (nums) => check(plan.mainHead, nums.map(head)),
+  );
+  return { mainHead: plan.mainHead, land, fail };
+}
+
+/**
+ * Phase 3. Posts what the check found, if it is still true. A PR whose head
+ * moved, or that is no longer ready, is no longer what was checked; a success
+ * is only true on the main it was checked on.
+ */
+export async function postPhase(
+  deps: PostDeps,
+  plan: Plan,
+  result: Result,
+): Promise<void> {
+  const { gh, log } = deps;
+  const post = poster(deps);
+  const now = new Map(
+    (await readyPrs(gh, deps.requiredChecks)).map((p) => [p.number, p.headSha]),
+  );
+  const mainNow = await mainHead(gh);
+  const main = plan.mainHead;
+  const head = (n: number): string => {
+    const g = plan.group.find((x) => x.number === n);
+    if (g === undefined) throw new Error(`tick: #${n} is not in the plan`);
+    return g.headSha;
+  };
+  const same = (n: number): boolean => now.get(n) === head(n);
+  for (const n of result.fail) {
+    if (!same(n)) log(`#${n}: head moved, posting nothing`);
+    else
+      await post(
+        { number: n, headSha: head(n) },
+        "failure",
+        "Fails when combined with main: merge main and fix it.",
+        { checkedMain: main, group: [n] },
+      );
+  }
+  // One PR dropping out makes the checked set untrue: post nothing for it
+  // and let the next tick plan again.
+  const { land } = result;
+  if (!land.every(same))
+    log(`${prs(land.filter((n) => !same(n)))} changed, posting no success`);
+  else if (mainNow !== main && land.length > 0)
+    log(`main moved to ${short(mainNow)} while checking, posting nothing`);
+  else
+    for (const n of land)
+      await post(
+        { number: n, headSha: head(n) },
+        "success",
+        `Checked with main ${short(main)} together with ${prs(land)}: everything passed.`,
+        { checkedMain: main, group: land },
+      );
+}
+
+/** The three phases in one process (tests; the workflow runs them as jobs). */
+export async function runTick(deps: TickDeps): Promise<void> {
+  const plan = await planPhase(deps);
+  if (plan.group.length === 0) return;
+  await postPhase(deps, plan, await checkPhase(plan, deps.check));
+}
+
+// ---- the JSON that crosses job boundaries ----
+
+const SHA = /^[0-9a-f]{40}$/;
+
+function parseJson(text: string, what: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`tick: ${what} is not JSON`);
+  }
+}
+
+const isSha = (v: unknown): v is string => typeof v === "string" && SHA.test(v);
+
+/** A PR number: a positive integer. */
+const isNumber = (v: unknown): v is number =>
+  typeof v === "number" && Number.isSafeInteger(v) && v > 0;
+
+/** An array of distinct PR numbers, or undefined. */
+function numbers(v: unknown): number[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const items: unknown[] = v;
+  const nums = items.filter(isNumber);
+  return nums.length === items.length && new Set(nums).size === nums.length
+    ? nums
+    : undefined;
+}
+
+/** The plan, or throws. */
+export function parsePlan(text: string): Plan {
+  const v = parseJson(text, "plan");
+  const mainHead: unknown = Reflect.get(Object(v), "mainHead");
+  const group: unknown = Reflect.get(Object(v), "group");
+  if (!isSha(mainHead) || !Array.isArray(group))
+    throw new Error("tick: malformed plan");
+  const entries: unknown[] = group;
+  const parsed = entries.map((g) => {
+    const number: unknown = Reflect.get(Object(g), "number");
+    const headSha: unknown = Reflect.get(Object(g), "headSha");
+    if (!isNumber(number) || !isSha(headSha))
+      throw new Error("tick: malformed plan entry");
+    return { number, headSha };
+  });
+  if (new Set(parsed.map((g) => g.number)).size !== parsed.length)
+    throw new Error("tick: plan names a PR twice");
+  return { mainHead, group: parsed };
+}
+
+/**
+ * The result, or throws. It comes from the job that ran PR code, so it must
+ * be for this plan's main and name only PRs of the plan's group, each once.
+ */
+export function parseResult(text: string, plan: Plan): Result {
+  const v = parseJson(text, "result");
+  const mainHead: unknown = Reflect.get(Object(v), "mainHead");
+  const land = numbers(Reflect.get(Object(v), "land"));
+  const fail = numbers(Reflect.get(Object(v), "fail"));
+  if (mainHead !== plan.mainHead || land === undefined || fail === undefined)
+    throw new Error("tick: malformed result");
+  const inPlan = new Set(plan.group.map((g) => g.number));
+  const all = [...land, ...fail];
+  if (all.some((n) => !inPlan.has(n)))
+    throw new Error("tick: result names a PR that is not in the plan");
+  if (new Set(all).size !== all.length)
+    throw new Error("tick: result lists a PR twice");
+  return { mainHead, land, fail };
 }
 
 /**
@@ -251,29 +408,59 @@ function checkGroup(main: string, heads: readonly string[]): Promise<boolean> {
   });
 }
 
+/** The text of a required environment variable. */
+function envText(name: string): string {
+  const v = process.env[name];
+  if (v === undefined || v === "") throw new Error(`tick: ${name} is not set`);
+  return v;
+}
+
 if (import.meta.main) {
-  const args = process.argv.slice(2);
+  const [command, ...args] = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
+  const out = args.find((a) => a.startsWith("--out="))?.slice("--out=".length);
   const mapDir = args.find((a) => !a.startsWith("--")) ?? "test-map";
-  const token = process.env.LANDER_TOKEN;
-  const read = (p: string): string | undefined =>
-    existsSync(p) ? readFileSync(p, "utf8") : undefined;
-  const specs = readdirSync("tests")
-    .filter((f) => f.endsWith(".spec.ts"))
-    .map((f) => `tests/${f}`);
-  runTick({
-    gh: ghAs(),
-    lander: token ? ghAs(token) : undefined,
-    requiredChecks: (process.env.REQUIRED_CHECKS ?? "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
-    check: checkGroup,
-    map: readMap(mapDir),
-    specImports: specImportClosure(specs, read),
-    dryRun,
-    log: (line) => console.log(line),
-  }).catch((error: unknown) => {
+  const log = (line: string): void => console.log(line);
+  const requiredChecks = (process.env.REQUIRED_CHECKS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const run = async (): Promise<void> => {
+    if (command === "plan") {
+      const token = process.env.LANDER_TOKEN;
+      const read = (p: string): string | undefined =>
+        existsSync(p) ? readFileSync(p, "utf8") : undefined;
+      const specs = readdirSync("tests")
+        .filter((f) => f.endsWith(".spec.ts"))
+        .map((f) => `tests/${f}`);
+      const plan = await planPhase({
+        gh: ghAs(),
+        lander: token ? ghAs(token) : undefined,
+        requiredChecks,
+        map: readMap(mapDir),
+        specImports: specImportClosure(specs, read),
+        dryRun,
+        log,
+      });
+      if (out) writeFileSync(out, JSON.stringify(plan));
+    } else if (command === "check") {
+      const result = await checkPhase(parsePlan(envText("PLAN")), checkGroup);
+      if (out) writeFileSync(out, JSON.stringify(result));
+    } else if (command === "post") {
+      const plan = parsePlan(envText("PLAN"));
+      const result = parseResult(envText("RESULT"), plan);
+      await postPhase(
+        { gh: ghAs(), requiredChecks, dryRun, log },
+        plan,
+        result,
+      );
+    } else {
+      throw new Error(
+        "usage: tick.ts plan|check|post [--dry-run] [--out=<file>] [<map-dir>]",
+      );
+    }
+  };
+  run().catch((error: unknown) => {
     console.error(error);
     process.exitCode = 1;
   });

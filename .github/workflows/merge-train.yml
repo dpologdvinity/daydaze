@@ -11,9 +11,23 @@ name: merge-train
 # owner can switch the train on or off without a PR. A dry run logs every
 # decision and posts nothing.
 #
-# It always checks out main, never the triggering ref, so only reviewed code
-# runs with these write tokens. The tick needs only Node; check-group.sh makes
-# its own worktree and runs `npm ci` there.
+# Trust model. Three jobs, so the code of a pull request never runs where a
+# token is. `plan` (reads GitHub, asks stale PRs to update with LANDER_TOKEN)
+# and `post` (posts the `merge-train` check with GITHUB_TOKEN) run only code
+# from main, and `post` has no LANDER_TOKEN. `check` is the only job that runs
+# PR code (npm ci scripts, verify): it has no secrets, a read-only token
+# that checkout does not persist, and no way to reach GitHub as the repo. Its
+# result is treated as untrusted: `post` accepts only PRs the plan named, and
+# re-reads GitHub itself. A PR can still make its own checks pass, as in normal
+# PR CI, so the gate remains human review plus auto-merge being armed only for
+# same-repo PRs.
+#
+# Every job checks out main, never the triggering ref, and drops the checkout
+# credentials (`persist-credentials: false`). check-group.sh fetches PR heads
+# anonymously (the repository is public).
+#
+# A dry run logs the group but does not check it (npm ci and verify every 5
+# minutes would be waste); dispatch with `run_check` to check it anyway.
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -26,28 +40,39 @@ on:
         description: Log decisions and post nothing
         type: boolean
         default: true
+      run_check:
+        description: In a dry run, still check the group (npm ci and verify)
+        type: boolean
+        default: false
 concurrency:
   group: merge-train
   cancel-in-progress: false
 permissions:
-  checks: write
   contents: read
-  pull-requests: read
-  actions: read
+env:
+  # The required checks a PR needs before it is ready for the train. Must
+  # match the required status checks in main's branch protection, except
+  # `merge-train` itself (the tick posts that one).
+  REQUIRED_CHECKS: setup,lint,test,build,browser (1),browser (2),browser (3),browser (4),minigames,screenshot-review
 jobs:
-  tick:
+  plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    env:
-      # The required checks a PR needs before it is ready for the train. Must
-      # match the required status checks in main's branch protection, except
-      # `merge-train` itself (the tick posts that one).
-      REQUIRED_CHECKS: setup,lint,test,build,browser (1),browser (2),browser (3),browser (4),minigames,screenshot-review
+    timeout-minutes: 15
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      has_group: ${{ steps.plan.outputs.has_group }}
+      dry_run: ${{ steps.mode.outputs.dry_run }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -77,7 +102,8 @@ jobs:
         run: |
           map_run=$(gh run list --workflow Tests --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
           [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
-      - name: Tick
+      - id: plan
+        name: Plan the tick
         env:
           GH_TOKEN: ${{ github.token }}
           LANDER_TOKEN: ${{ secrets.LANDER_TOKEN }}
@@ -86,4 +112,65 @@ jobs:
         run: |
           flags=()
           [ "$DRY_RUN" = true ] && flags+=(--dry-run)
-          node --experimental-strip-types scripts/merge-train/tick.ts "${flags[@]}" /tmp/test-map
+          node --experimental-strip-types scripts/merge-train/tick.ts plan "${flags[@]}" --out=/tmp/plan.json /tmp/test-map
+          echo "plan=$(cat /tmp/plan.json)" >> "$GITHUB_OUTPUT"
+          if [ "$(node -p 'JSON.parse(require("fs").readFileSync("/tmp/plan.json", "utf8")).group.length')" = 0 ]; then
+            echo "has_group=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_group=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The only job that runs PR code: no secrets, nothing but read access.
+  check:
+    needs: plan
+    if: needs.plan.outputs.has_group == 'true' && (needs.plan.outputs.dry_run != 'true' || inputs.run_check == true)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      result: ${{ steps.check.outputs.result }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: check
+        name: Check the group
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: |
+          node --experimental-strip-types scripts/merge-train/tick.ts check --out=/tmp/result.json
+          echo "result=$(cat /tmp/result.json)" >> "$GITHUB_OUTPUT"
+
+  post:
+    needs: [plan, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Post the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PLAN: ${{ needs.plan.outputs.plan }}
+          RESULT: ${{ needs.check.outputs.result }}
+          DRY_RUN: ${{ needs.plan.outputs.dry_run }}
+        run: |
+          flags=()
+          [ "$DRY_RUN" = true ] && flags+=(--dry-run)
+          node --experimental-strip-types scripts/merge-train/tick.ts post "${flags[@]}"
