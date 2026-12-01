@@ -1,7 +1,7 @@
 name: Dependabot auto-merge
 # Turns on auto-merge for Dependabot's grouped npm minor-and-patch PR. GitHub
 # then merges it once the required checks pass (browser (1..4) and minigames
-# included); auto-update.yml keeps it up to date. A red check keeps it open.
+# included). A red check keeps it open.
 # Major bumps and the GitHub Actions group are left for a human (an action
 # major, like gitleaks 2 -> 3, can change behavior).
 # pull_request_target gives Dependabot's PR a token that can enable auto-merge;

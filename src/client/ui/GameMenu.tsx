@@ -29,6 +29,9 @@ const CreditsPanel = lazy(() =>
 
 export const gameMenu = createStore({ open: false });
 
+/** Opens the menu: for shortcuts such as a prize card's weekly board link. */
+export const openMenu = () => gameMenu.set({ open: true });
+
 /** Closes the menu: for items that open a panel of their own. */
 export const closeMenu = () => gameMenu.set({ open: false });
 
