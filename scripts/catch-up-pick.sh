@@ -3,8 +3,8 @@
 # into an already browser-tested commit (main-merged-only.sh), prints "all",
 # "none" or a Playwright grep: the browser tests both the PR's own changes
 # (/tmp/changed.txt, from pr-files.sh) and the main commits just merged in
-# reach. The selection logic is scripts/catch-up-tests.ts; this only gathers
-# its inputs. Needs GH_TOKEN, GH_REPO and PR.
+# reach. All decisions (which base, the 300-file cap, the selection) are in
+# scripts/catch-up-tests.ts; this only gathers its inputs. Needs GH_TOKEN, GH_REPO and PR.
 #
 # The merged-in commits are p2 minus the main the PR was last tested against:
 # the base recorded by that run's `tested-base` artifact (playwright.yml), else
@@ -14,19 +14,17 @@ head=${1:?head sha}
 map=${2:?test map dir}
 read -r p1 p2 < <(gh api "repos/$GH_REPO/commits/$head" -q '[.parents[].sha] | join(" ")')
 
-base=""
-for id in $(gh run list -R "$GH_REPO" --workflow Tests --commit "$p1" --status success --json databaseId -q '.[].databaseId'); do
-  rm -rf /tmp/tested-base
-  if gh run download "$id" -R "$GH_REPO" -n tested-base -D /tmp/tested-base 2>/dev/null; then
-    base=$(jq -r '.base // empty' /tmp/tested-base/tested-base.json)
-    [[ "$base" =~ ^[0-9a-f]{40}$ ]] && break
-    base=""
-  fi
+# newest first, numbered so the glob below keeps that order; the TS picks the
+# first usable artifact (a run without one, or a malformed one, is skipped)
+rm -rf /tmp/tested-base
+n=0
+for id in $(gh run list -R "$GH_REPO" --workflow Tests --commit "$p1" --status success -L 5 --json databaseId -q '.[].databaseId'); do
+  n=$((n + 1))
+  gh run download "$id" -R "$GH_REPO" -n tested-base -D "$(printf '/tmp/tested-base/%02d' "$n")" > /dev/null 2>&1 || true
 done
-[ -n "$base" ] || base=$(gh api "repos/$GH_REPO/compare/$p2...$p1" -q .merge_base_commit.sha)
+merge_base=$(gh api "repos/$GH_REPO/compare/$p2...$p1" -q .merge_base_commit.sha)
+base=$(node --experimental-strip-types scripts/catch-up-tests.ts base "$merge_base" /tmp/tested-base/*/tested-base.json)
 
 gh api --paginate "repos/$GH_REPO/compare/$base...$p2" -q '.files[].filename' > /tmp/delta.txt
-# the compare API lists at most 300 files: a longer delta can't be vouched for
-if [ "$(wc -l < /tmp/delta.txt)" -ge 300 ]; then echo all; exit 0; fi
 bash scripts/pr-files.sh --added "$PR" > /tmp/added.txt
 node --experimental-strip-types scripts/catch-up-tests.ts "$map" /tmp/changed.txt /tmp/delta.txt /tmp/added.txt

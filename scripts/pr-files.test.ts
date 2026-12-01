@@ -68,7 +68,17 @@ test("a failed page fails the script and prints no partial list", () => {
   assert.deepEqual(lines, []);
 });
 
-test("--added asks the API for only the files with status added", () => {
-  const { lines } = run('echo "$*"', "--added");
-  assert.match(lines[0] ?? "", /pulls\/7\/files --jq .*status == "added"/);
+test("--added lists only the files the PR adds", () => {
+  // a stub gh that applies the --jq filter it is given, like the real one
+  const pulls = JSON.stringify([
+    { filename: "src/new.ts", status: "added" },
+    { filename: "src/old.ts", status: "modified" },
+    { filename: "src/gone.ts", status: "removed" },
+    { filename: "src/new2.ts", status: "added" },
+  ]);
+  const gh = `while [ $# -gt 0 ]; do [ "$1" = --jq ] && f=$2; shift; done
+echo '${pulls}' | jq -r "$f"`;
+  const { status, lines } = run(gh, "--added");
+  assert.equal(status, 0);
+  assert.deepEqual(lines, ["src/new.ts", "src/new2.ts"]);
 });
