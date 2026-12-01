@@ -1329,6 +1329,33 @@ const SHOTS: {
     at("tv", 0, 2),
     at("wall-neon", 6, 0),
   ]),
+  // a vase picked up, carried and set down: the "Pick up" chips, and the bend of
+  // the set-down (the capture waits for the walk to end, so no mid-carry frame)
+  (() => {
+    const base = homeShot("apartment-carry", [
+      at("vase", 1, 1),
+      at("stool", 5, 4),
+      at("lamp-desk", 6, 1),
+    ]);
+    return {
+      ...base,
+      // keep rendering: still mode draws four frames, then the walk freezes
+      live: true,
+      act: async (page: Page) => {
+        await base.act(page);
+        await page.getByRole("button", { name: "Pick up vase" }).click();
+        await page.waitForFunction(
+          () => document.querySelector("canvas")?.dataset.carrying,
+        );
+        const size = page.viewportSize();
+        await page.mouse.click(
+          (size?.width ?? 1280) * 0.53,
+          (size?.height ?? 720) * 0.86,
+        );
+        await page.waitForTimeout(2500);
+      },
+    };
+  })(),
   homeShot(
     "apartment-tv",
     [at("tv", 3, 2), at("tv-flat", 3, 4)],
