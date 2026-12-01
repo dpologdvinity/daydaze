@@ -109,7 +109,8 @@ import {
   releaseIris,
   sharedLashes,
 } from "./faceCanvas.ts";
-import { addLashCoverage, addSkinScatter } from "./skinShading.ts";
+import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
+import { takeTucks, TuckField, type Tucks } from "./tucks.ts";
 import { Jewelry, readAnchors } from "./Jewelry.tsx";
 import { WornJewelry } from "./WornJewelry.tsx";
 import { hairAnchorKey } from "./hairPieces.ts";
@@ -415,6 +416,37 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
   );
   const invalidate = useThree((s) => s.invalidate);
   const body = useMemo(() => {
+    // the garment tucks leave the bodies' morph targets (once per cached
+    // geometry, before cloning) for this doll's tuck texture (tucks.ts)
+    const tucksOf = (
+      root: THREE.Object3D,
+      isBody: (o: THREE.Mesh) => boolean,
+    ) => {
+      const found: { tucks: Tucks; count: number }[] = [];
+      root.traverse((o) => {
+        if (!isMesh(o)) return;
+        const tucks = takeTucks(o);
+        if (isBody(o))
+          found.push({
+            tucks,
+            count: o.geometry.attributes.position?.count ?? 0,
+          });
+      });
+      return found[0] ?? null;
+    };
+    const nearTucks = tucksOf(
+      gltf.scene,
+      (o) => o.material instanceof THREE.Material && o.material.name === "skin",
+    );
+    const farTucks = tucksOf(loGltf.scene, isSkinnedMesh);
+    const tuck = new TuckField(
+      nearTucks?.tucks ?? new Map(),
+      nearTucks?.count ?? 0,
+      farTucks?.tucks ?? null,
+      farTucks?.count ?? 0,
+    );
+    // the texel the shown body starts at: the near body's, or the far LOD's
+    const tuckBase: THREE.IUniform<number> = { value: 0 };
     const scene = cloneSkinned(gltf.scene);
     const bones = new Map<string, THREE.Bone>();
     scene.traverse((o) => {
@@ -459,7 +491,9 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     };
     skin.onBeforeCompile = (shader) => {
       shader.uniforms.uHideShin = shinHide;
-      shader.vertexShader = shader.vertexShader.replace(
+      shader.uniforms.uTuck = { value: tuck.texture };
+      shader.uniforms.uTuckBase = tuckBase;
+      shader.vertexShader = addTuck(shader.vertexShader).replace(
         "void main() {",
         "attribute vec2 aShin;\nvarying vec2 vShin;\nvoid main() {\nvShin = aShin;",
       );
@@ -470,7 +504,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         ),
       );
     };
-    skin.customProgramCacheKey = () => "doll-skin-shin-scatter";
+    skin.customProgramCacheKey = () => "doll-skin-shin-scatter-tuck";
     const lashes = new THREE.MeshStandardMaterial({
       color: "#0d0609",
       map: sharedLashes(),
@@ -585,6 +619,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       near,
       eyeballs,
       shinHide,
+      tuck,
+      tuckBase,
       far: lods[0] ?? null,
       bones,
       /** Names this skeleton for clipsFor: one per body file. */
@@ -610,6 +646,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     () => () => {
       // the textures belong to the face and iris caches (faceCanvas.ts)
       for (const m of body.materials) m.dispose();
+      body.tuck.dispose();
     },
     [body],
   );
@@ -1493,13 +1530,9 @@ export function HumanDoll({
 
   useEffect(() => {
     wornList.current = [...bodyMeshes, ...[...worn.current.values()].flat()];
-    for (const m of bodyMeshes) {
-      const dict = m.morphTargetDictionary ?? {};
-      for (const name of Object.keys(dict))
-        if (name.startsWith("tuck_"))
-          setMorph([m], name, tucks.includes(name) ? 1 : 0);
-    }
-  }, [bodyMeshes, tucks]);
+    body.tuck.wear(tucks);
+    invalidate();
+  }, [body, bodyMeshes, tucks, invalidate]);
 
   useFrame((state, rawDt) => {
     const dt = rawDt * TIME_SCALE;
@@ -1529,6 +1562,7 @@ export function HumanDoll({
       const isFar = d > (body.far.visible ? lodNear : lodFar);
       if (isFar !== body.far.visible) {
         body.far.visible = isFar;
+        body.tuckBase.value = isFar ? body.tuck.farBase : 0;
         for (const m of body.near) m.visible = !isFar;
         for (const m of body.eyeballs) m.visible = !isFar;
       }

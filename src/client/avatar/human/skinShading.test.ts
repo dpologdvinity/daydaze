@@ -3,9 +3,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { addLashCoverage, addSkinScatter } from "./skinShading.ts";
+import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
 
 const standard = THREE.ShaderLib.standard.fragmentShader;
+const standardVertex = THREE.ShaderLib.standard.vertexShader;
 
 test("skin scatter wraps three's physical direct light", () => {
   const out = addSkinScatter(standard);
@@ -31,7 +32,19 @@ test("lash coverage scales alpha before the alpha test", () => {
   assert.ok(scale < out.indexOf("#include <alphatest_fragment>"));
 });
 
+test("the tuck is added after begin_vertex, before morphs and skinning", () => {
+  const out = addTuck(standardVertex);
+  const tuck = out.indexOf("transformed += texelFetch( uTuck");
+  assert.ok(
+    out.indexOf("uniform highp sampler2D uTuck;") < out.indexOf("void main()"),
+  );
+  assert.ok(tuck > out.indexOf("#include <begin_vertex>"));
+  assert.ok(tuck < out.indexOf("#include <morphtarget_vertex>"));
+  assert.ok(tuck < out.indexOf("#include <skinning_vertex>"));
+});
+
 test("a shader without the anchor is refused, not passed through", () => {
   assert.throws(() => addSkinScatter("void main() {}"));
   assert.throws(() => addLashCoverage("void main() {}"));
+  assert.throws(() => addTuck("void main() {}"));
 });
