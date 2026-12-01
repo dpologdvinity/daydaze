@@ -157,3 +157,14 @@ test("every closet garment has a rendered thumbnail", () => {
   ).map(({ id }) => id);
   assert.deepEqual(missing, []);
 });
+
+test("every outfit without thumbnail: false has a rendered thumbnail", () => {
+  const missing = OUTFITS.filter(
+    (o) =>
+      !("thumbnail" in o && o.thumbnail === false) &&
+      !existsSync(
+        new URL(`../../public/closet/outfit-${o.id}.webp`, import.meta.url),
+      ),
+  ).map(({ id }) => id);
+  assert.deepEqual(missing, []);
+});

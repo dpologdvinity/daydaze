@@ -784,6 +784,9 @@ export function Mirror({
                 price,
                 store,
                 ...(item ? { onShop: () => openShop(item.store, store) } : {}),
+                ...("thumbnail" in o && o.thumbnail === false
+                  ? { thumbnail: false as const }
+                  : {}),
               };
             })}
             value={look.outfit}
