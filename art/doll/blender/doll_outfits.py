@@ -889,7 +889,7 @@ def build(ctx, body, body_src, male):
     layer(body, out, h["hip"], waist, belts)
     for ob in out:
         # a repainted garment wears its source's tuck (garments.py "fit")
-        if ob.name.startswith(("Hat", "Bag")) or ob.name == "Legwear_sheer-tights" or "fit" in ob:
+        if ob.name.startswith(("Hat", "Bag", "Belt", "Scarf")) or ob.name == "Legwear_sheer-tights" or "fit" in ob:
             continue
         pose = poses.get(ob.name)
         tuck(ctx, body, body_src, ob, ob.name.split("_", 1)[1],

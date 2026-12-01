@@ -16,26 +16,32 @@ Build, CI and asset tooling for the repo. TypeScript scripts run with `node --ex
 
 ### CI selection and merge line
 
-| File                                         | What it does                                                                                                                                                                           |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `select-tests.ts` (+ `select-tests.test.ts`) | Picks which browser tests a PR runs from its changed files and the test map recorded by `tests/test-map.ts`; used by `playwright.yml` (see [`../tests/README.md`](../tests/README.md)) |
-| `docs-only.ts` (+ `docs-only.test.ts`)       | Prints `true` when a change touches only files the browser suites cannot notice, so they are skipped                                                                                   |
-| `main-merged-only.sh`                        | Prints `true` when a PR head only merges `main` into a commit whose browser suites already passed, so only the fast checks re-run                                                      |
+| File                                         | What it does                                                                                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `select-tests.ts` (+ `select-tests.test.ts`) | Picks which browser tests a PR runs from its changed files and the test map recorded by `tests/test-map.ts`; used by `playwright.yml` (see [`../tests/README.md`](../tests/README.md))                  |
+| `docs-only.ts` (+ `docs-only.test.ts`)       | Prints `true` when a change touches only files the browser suites cannot notice, so they are skipped                                                                                                    |
+| `merge-train/interact.ts` (+ test)           | Footprint of a PR (files, game code, browser tests) and whether two PRs interact; the pure core the merge train groups PRs with                                                                         |
+| `main-merged-only.sh`                        | Prints `true` when a PR head only merges `main` into a commit whose browser suites already passed, so only the fast checks and the catch-up browser tests re-run                                        |
+| `catch-up-tests.ts` (+ test)                 | Picks the browser tests a catch-up merge of `main` re-runs: those both the PR's changes and the merged-in `main` files reach (falls back to the PR's own selection); CLI prints `all`, `none` or a grep |
+| `catch-up-pick.sh` (+ test)                  | Gathers the catch-up inputs (tested base, delta files, PR's added files) and runs `catch-up-tests.ts`; used by `playwright.yml`                                                                         |
+| `pr-files.sh`                                | Lists a PR's changed files for the CI checks (`--added`: only the files it adds)                                                                                                                        |
 
 ### Screenshots, recording and profiling
 
-| File                                               | What it does                                                                                                                                      |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `screenshots.ts`                                   | Captures review screenshots of rooms, spots and raw scenes into `docs/screenshots/`; the `screenshots.yml` workflow shards it. Needs a dev server |
-| `shot-plan.ts` (+ `shot-plan.test.ts`)             | The screenshot token language: names, raw URL-flag queries and the `all-rooms`, `all-spots` and `tour` presets                                    |
-| `pr-shots.ts` (+ `pr-shots.test.ts`)               | Picks which shots a PR attaches from its changed files; used by `pr-screenshots.yml`                                                              |
-| `wait-for-frames.ts` (+ `wait-for-frames.test.ts`) | How long a screencast frame strip keeps recording, so slow rooms still deliver frames                                                             |
-| `record.ts` (+ `record.test.ts`)                   | Records an MP4 of a scene or minigame from the dev server; used by `record.yml`                                                                   |
-| `threejs-bridge.ts`                                | Opens the threejs-devtools MCP proxy page in full Chromium so the MCP can connect (`docs/dev-tools.md`)                                           |
-| `lineup-shot.ts`                                   | Screenshots one shot of the doll lineup page into `docs/screenshots/`                                                                             |
-| `face-previews.ts`                                 | Renders the closet's eye and lip previews from the runtime's facial morphs                                                                        |
-| `perf-profile.ts`                                  | Per-area frame-time and CPU profile against `npm run preview`; used by `profile.yml`                                                              |
-| `cpuprofile-top.ts`                                | Summarizes a V8 `.cpuprofile`: top functions by self time                                                                                         |
+| File                                               | What it does                                                                                                                                                                        |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `screenshots.ts`                                   | Captures review screenshots of rooms, spots and raw scenes into `docs/screenshots/`; the `screenshots.yml` workflow shards it. Needs a dev server                                   |
+| `shot-plan.ts` (+ `shot-plan.test.ts`)             | The screenshot token language: names, raw URL-flag queries and the `all-rooms`, `all-spots` and `tour` presets                                                                      |
+| `pr-shots.ts` (+ `pr-shots.test.ts`)               | Picks which shots a PR attaches from its changed files; used by `pr-screenshots.yml`                                                                                                |
+| `shot-carry-over.ts` (+ test)                      | Decides if a PR's screenshot approval carries over a catch-up merge of `main` (same PR patch id, no shot shared with the files `main` brought in); CLI prints the run id or nothing |
+| `shot-carry-over.sh`                               | Gathers its inputs (patch id of the PR's own diff, the merge delta, earlier `shot-approval` artifacts) and prints `patch-id=` and `carried=` lines; used by `pr-screenshots.yml`    |
+| `wait-for-frames.ts` (+ `wait-for-frames.test.ts`) | How long a screencast frame strip keeps recording, so slow rooms still deliver frames                                                                                               |
+| `record.ts` (+ `record.test.ts`)                   | Records an MP4 of a scene or minigame from the dev server; used by `record.yml`                                                                                                     |
+| `threejs-bridge.ts`                                | Opens the threejs-devtools MCP proxy page in full Chromium so the MCP can connect (`docs/dev-tools.md`)                                                                             |
+| `lineup-shot.ts`                                   | Screenshots one shot of the doll lineup page into `docs/screenshots/`                                                                                                               |
+| `face-previews.ts`                                 | Renders the closet's eye and lip previews from the runtime's facial morphs                                                                                                          |
+| `perf-profile.ts`                                  | Per-area frame-time and CPU profile against `npm run preview`; used by `profile.yml`                                                                                                |
+| `cpuprofile-top.ts`                                | Summarizes a V8 `.cpuprofile`: top functions by self time                                                                                                                           |
 
 ### Archive
 
