@@ -2080,7 +2080,14 @@ export const BASE_BUILDINGS: readonly Building[] = [
     footprint: rect(-46, -60, -14, -16),
     height: 12,
     style: "storefront",
-    sign: { text: "BUS 9", color: "#ffd84f" },
+    sign: { text: "HOSPITAL", color: "#66e7df" },
+    door: {
+      position: [-30, -14],
+      radius: 2,
+      label: "Into the hospital",
+      target: "hospital",
+      targetSpawn: { position: [0, 2.6], yaw: Math.PI },
+    },
   },
   {
     id: "mural-wall",
