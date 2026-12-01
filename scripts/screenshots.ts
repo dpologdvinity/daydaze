@@ -3656,6 +3656,38 @@ const SHOTS: {
       await metal.scrollIntoViewIfNeeded();
     },
   },
+  // the closet's hair pieces: a padded headband in sapphire, so the mirror
+  // shows it on the doll and the fabric piece's Color swatches
+  {
+    name: "closet-hair-pieces",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Makeup", exact: true }).click();
+      await page
+        .getByRole("radiogroup", { name: "Jewelry spot", exact: true })
+        .getByRole("radio", { name: "Headband", exact: true })
+        .click();
+      await page
+        .getByRole("radiogroup", { name: "Headband piece", exact: true })
+        .getByRole("radio", { name: "Padded headband", exact: true })
+        .click();
+      const color = page.getByRole("radiogroup", {
+        name: "Headband color",
+        exact: true,
+      });
+      await color.getByRole("radio", { name: "Sapphire", exact: true }).click();
+      await color.scrollIntoViewIfNeeded();
+    },
+  },
   {
     name: "zoom-room",
     query: "room=salon",
@@ -3910,6 +3942,12 @@ const SHOTS: {
   lineupShot("jewelry-necks", "", "jewel-necks"),
   lineupShot("jewelry-hands", "", "jewel-hands"),
   lineupShot("jewelry-ankles", "", "jewel-ankles"),
+  lineupShot("hair-pieces-1", "", "hair-pieces-1"),
+  lineupShot("hair-pieces-1-back", "", "hair-pieces-1-back"),
+  lineupShot("hair-pieces-2", "", "hair-pieces-2"),
+  lineupShot("hair-pieces-2-back", "", "hair-pieces-2-back"),
+  lineupShot("hair-pieces-men", "men=1", "hair-pieces-1"),
+  lineupShot("hair-pieces-men-back", "men=1", "hair-pieces-2-back"),
   lineupShot("doll-face", "", "face"),
   // skin and eye shading on deep skin, the masculine face and the eyes up close
   lineupShot("doll-face-deep", "skin=18", "face"),
