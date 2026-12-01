@@ -630,4 +630,6 @@ test("hospital has a city entrance and return", () => {
     isBlocked(areaOf(ROOMS.hospital), ROOMS.hospital.spawn.position),
     false,
   );
+  assert.equal(isBlocked(areaOf(ROOMS.hospital), [-3, -2]), true);
+  assert.equal(isBlocked(areaOf(ROOMS.hospital), [3, -2.7]), true);
 });

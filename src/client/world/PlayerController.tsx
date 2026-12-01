@@ -1,6 +1,6 @@
 // Moves the player's doll: taps and keys feed a fixed-step walker (see
 // `src/game/walker.ts`) and the drawn pose is interpolated between steps.
-import { isInjured } from "../../game/injury.ts";
+import { isInjured, limpAngle } from "../../game/injury.ts";
 import { injuryDesk } from "./injury.ts";
 import { useFrame } from "@react-three/fiber";
 import { playerSpot } from "./playerSpot.ts";
@@ -644,10 +644,13 @@ export function PlayerController({
       g.current.position.copy(drawnPos);
       g.current.position.y += lift;
       // turn, then tumble about her own side axis, pivoting at the hips
-      const limp =
-        moving && !player.seat && isInjured(injuryDesk.injury, Date.now())
-          ? 0.08 * Math.sin(state.clock.elapsedTime * 5)
-          : 0;
+      const limp = limpAngle(
+        injuryDesk.injury,
+        Date.now(),
+        moving && !player.seat,
+        calm,
+        state.clock.elapsedTime,
+      );
       g.current.rotation.set(flip, yaw, limp, "YXZ");
       if (flip !== 0) {
         g.current.position.y += HIP * (1 - Math.cos(flip));

@@ -12,6 +12,19 @@ export function isInjured(injury: Injury, now: number): boolean {
   return injury.endsAt !== null && injury.endsAt > now;
 }
 
+/** Gentle side-to-side motion is disabled for reduced motion. */
+export function limpAngle(
+  injury: Injury,
+  now: number,
+  moving: boolean,
+  calm: boolean,
+  seconds: number,
+): number {
+  return moving && !calm && isInjured(injury, now)
+    ? 0.08 * Math.sin(seconds * 5)
+    : 0;
+}
+
 export function injure(injury: Injury, now: number): Injury {
   return {
     endsAt: Math.min(

@@ -146,6 +146,7 @@ export function PlayerCar({
   };
 
   const getOut = (s: CitySession) => {
+    publishCrashHeat(s);
     driving.session = null;
     session.current = null;
     releaseControls();

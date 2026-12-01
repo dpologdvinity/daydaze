@@ -1,7 +1,13 @@
 // Injury deadlines, treatment and untrusted saved data.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { injure, isInjured, treatInjury, validateInjury } from "./injury.ts";
+import {
+  injure,
+  isInjured,
+  limpAngle,
+  treatInjury,
+  validateInjury,
+} from "./injury.ts";
 
 test("serious injury expires and another impact extends recovery", () => {
   const first = injure({ endsAt: null }, 1000);
@@ -29,4 +35,12 @@ test("invalid saved injury is discarded", () => {
   for (const value of [null, {}, { endsAt: Infinity }, { endsAt: "10" }])
     assert.deepEqual(validateInjury(value), { endsAt: null });
   assert.deepEqual(validateInjury({ endsAt: 100 }), { endsAt: 100 });
+});
+
+test("limp is visible only while walking and respects reduced motion", () => {
+  const injury = injure({ endsAt: null }, 1000);
+  assert.notEqual(limpAngle(injury, 1000, true, false, Math.PI / 10), 0);
+  assert.equal(limpAngle(injury, 1000, true, true, Math.PI / 10), 0);
+  assert.equal(limpAngle(injury, 1000, false, false, Math.PI / 10), 0);
+  assert.equal(limpAngle(injury, 999999, true, false, Math.PI / 10), 0);
 });
