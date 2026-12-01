@@ -16,6 +16,10 @@ export interface Candidate {
   delta: Footprint;
 }
 
+/** Most PRs one group check may hold, so bisecting a red group takes a bounded
+ * number of checks (at most 2n - 1 for n PRs). */
+export const MAX_GROUP = 8;
+
 /** Largest exact search; above this the 2^n worst case is too slow. */
 const EXACT_LIMIT = 20;
 
@@ -79,7 +83,10 @@ export function planTick(
   const apart = (a: Candidate, b: Candidate): boolean =>
     interacts(a.own, b.own);
   const fresh = sorted.filter((c) => !interacts(c.own, c.delta));
-  const group = maxIndependentSet(fresh, apart).map((c) => c.number);
+  // the largest independent set, then its oldest MAX_GROUP; the rest wait
+  const group = maxIndependentSet(fresh, apart)
+    .slice(0, MAX_GROUP)
+    .map((c) => c.number);
   if (group.length > 0 || inFlight) return { group, updates: [] };
   const stale = sorted.filter((c) => interacts(c.own, c.delta));
   return {

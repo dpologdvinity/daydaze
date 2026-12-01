@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Footprint } from "./interact.ts";
 import {
+  MAX_GROUP,
   maxIndependentSet,
   planTick,
   resolveGroup,
@@ -62,7 +63,7 @@ const candidate = (
 ): Candidate => ({
   number,
   headSha: `sha${number}`,
-  readyAt: `2026-12-01T00:0${number % 10}:00Z`,
+  readyAt: `2026-12-01T00:${String(number).padStart(2, "0")}:00Z`,
   own,
   delta,
 });
@@ -94,6 +95,28 @@ test("planTick: stale PRs update only when nothing is in flight", () => {
   // A fresh group suppresses updates.
   const mixed = [...stale, candidate(4, fp(["z"]))];
   assert.deepEqual(planTick(mixed, false), { group: [4], updates: [] });
+});
+
+test("planTick: a group is capped at MAX_GROUP, oldest first", () => {
+  assert.equal(MAX_GROUP, 8);
+  // 12 disjoint PRs: the oldest 8 form the group, in age order
+  const many = Array.from({ length: 12 }, (_, i) =>
+    candidate(i + 1, fp([`f${i}`], [`t${i}`])),
+  );
+  assert.deepEqual(planTick(many, false).group, [1, 2, 3, 4, 5, 6, 7, 8]);
+  // the cap truncates the max independent set; it does not pick a smaller one
+  const conflicting = [
+    candidate(1, fp(["x"], ["tx"])),
+    candidate(2, fp(["x"], ["tx"])),
+    ...Array.from({ length: 9 }, (_, i) =>
+      candidate(i + 3, fp([`g${i}`], [`u${i}`])),
+    ),
+  ];
+  // 1 and 2 conflict: the set is 1 plus the nine others, cut to the oldest 8
+  assert.deepEqual(
+    planTick(conflicting, false).group,
+    [1, 3, 4, 5, 6, 7, 8, 9],
+  );
 });
 
 test("planTick: empty", () => {
