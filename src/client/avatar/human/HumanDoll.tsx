@@ -49,7 +49,8 @@ import {
   type Mood,
   type SwimLook,
 } from "../../../game/look.ts";
-import { garmentAsset, SLOTS, wearOf } from "../../../game/wardrobe.ts";
+import { garmentAsset, gripOf, SLOTS, wearOf } from "../../../game/wardrobe.ts";
+import { HandGrip } from "./grip.ts";
 import { getBuzz, getHangover, liveDrunk } from "../../effects/drunk.ts";
 import { getMeters } from "../../effects/high.ts";
 import { ADULT_OK } from "../../adult.ts";
@@ -462,6 +463,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     const restInverse = new Map<string, THREE.Matrix4>();
     for (const [name, bone] of bones)
       restInverse.set(name, bone.matrixWorld.clone().invert());
+    // the fingers' bend round a carried bag, read from the same rest pose
+    const grip = new HandGrip(bones);
     // where her head points, in the head bone's own frame: at rest she
     // faces +z (each skeleton's bones rest on different axes)
     const headFront = new THREE.Vector3(0, 0, 1);
@@ -658,6 +661,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       ponyRest: pony?.quaternion.clone() ?? new THREE.Quaternion(),
       head,
       headFront,
+      grip,
       marks: readMarks(meta),
       anchors: readAnchors(meta),
       restInverse,
@@ -894,6 +898,9 @@ const FEEL: Record<string, { roughness: number; metalness?: number }> = {
   satin: { roughness: 0.32 },
   // the silk scarves (accessories.py; its belts are leather, its knits knit)
   silk: { roughness: 0.3 },
+  // the carried bags' weaves and canvas (carried.py)
+  straw: { roughness: 0.85 },
+  canvas: { roughness: 0.9 },
   sequin: { roughness: 0.25, metalness: 0.8 },
   velour: { roughness: 0.95 },
   fur: { roughness: 0.95 },
@@ -1468,6 +1475,11 @@ export function HumanDoll({
   );
   // stable while the look is, so the garments effect runs only on a change
   const parts = useMemo(() => partsFor(look, swim), [look, swim]);
+  // how her right hand holds a carried bag, if she carries one
+  const held = useMemo(
+    () => (swim ? null : gripOf(wearOf(look).bag?.id)),
+    [look, swim],
+  );
   const tuckKey = parts.tucks.join(",");
   // the garments remount when what she wears changes, not when it's dyed
   // Transparent tights keep their own draw call so the far atlas can stay opaque.
@@ -1769,6 +1781,7 @@ export function HumanDoll({
           seed,
           afloat: afloatNow,
           seated: gait.seated,
+          carrying: held !== null,
           // the player's own drinks and doses are known live; a peer's
           // substance comes in their move action (their drinks don't)
           body: own
@@ -1822,6 +1835,7 @@ export function HumanDoll({
       if (gaze.on && body.head) body.head.quaternion.copy(gaze.kept);
       gaze.on = false;
       body.built.restore();
+      body.grip.release();
       if (a.action) a.mixer.update(animDt);
       kiss.current.on = false;
       kiss.current.shut = false;
@@ -1850,6 +1864,8 @@ export function HumanDoll({
         );
         body.built.apply(proxy, a.built);
       }
+      // a carried bag closes her hand over the clip's (or the built) pose
+      if (held) body.grip.hold(held);
       // a ponytail sways with the step, or idly; the clips leave it be
       if (body.pony && a.built < 0.5) {
         const ph =

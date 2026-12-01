@@ -44,6 +44,7 @@ No code under `src/` loads the 2D folders; they feed `compositor.html` and the [
 | `garments.py`, `pin_community.py` | The downloaded tops and outerwear (`src/garments.json`); pins a MakeHuman community item's files and checksums. |
 | `doll_hair.py`, `strands.py`, `pack_hair.py` | Hair styles: MakeHuman community hair, strand cards, sculpted styles, and refits from downloaded hair packs. |
 | `refit_hair.py`, `fetch_hair.sh` | Downloaded Sketchfab hair (CC-BY), fetched and refitted to the doll's head. |
+| `carried.py` | The hand-carried bags (CC-BY Sketchfab models, fetched by `fetch_hair.sh`), bound rigidly to the right hand. |
 | `hair_sheet.py` | Dev-only contact sheets of hair styles on both heads and three skin tones. |
 | `skin_detail.py`, `fetch_skin.py` | Bake CC0 skin detail into the face atlas. |
 | `prosthesis.py`, `wheelchair.py` | Fit the downloaded prosthetic leg and wheelchair to the doll. |

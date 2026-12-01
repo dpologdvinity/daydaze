@@ -259,6 +259,16 @@ export const GARMENTS = [
   { id: "shoulder-bag", slot: "bag", label: "Shoulder bag", from: null },
   { id: "handbag", slot: "bag", label: "Handbag", from: null },
   { id: "shopping-bag", slot: "bag", label: "Shopping bag", from: null },
+  // carried in the right hand (art/doll/blender/carried.py; GRIPS below)
+  { id: "clutch", slot: "bag", label: "Woven clutch", from: null },
+  { id: "tote", slot: "bag", label: "Tote", from: null },
+  { id: "top-handle", slot: "bag", label: "Top-handle bag", from: null },
+  { id: "bowl-bag", slot: "bag", label: "Bowl bag", from: null },
+  { id: "hobo", slot: "bag", label: "Hobo bag", from: null },
+  { id: "box-bag", slot: "bag", label: "Rattan box bag", from: null },
+  { id: "basket-bag", slot: "bag", label: "Straw basket bag", from: null },
+  { id: "briefcase", slot: "bag", label: "Briefcase", from: null },
+  { id: "duffel", slot: "bag", label: "Gym duffel", from: null },
   // belts and scarves, built on the body (art/doll/blender/accessories.py)
   { id: "classic", slot: "belt", label: "Classic belt", from: null },
   { id: "skinny", slot: "belt", label: "Skinny belt", from: null },
@@ -293,6 +303,25 @@ const SHARED_TUCK: Partial<Record<GarmentId, GarmentId>> = {
   bomber: "moto-jacket",
   "varsity-jacket": "denim-jacket",
 };
+
+/** How the right hand holds a carried bag: closed round its handle, or
+ * flat against a clutch (the client curls the fingers to match). */
+export type Grip = "handle" | "clutch";
+const GRIPS: Partial<Record<GarmentId, Grip>> = {
+  clutch: "clutch",
+  tote: "handle",
+  "top-handle": "handle",
+  "bowl-bag": "handle",
+  hobo: "handle",
+  "box-bag": "handle",
+  "basket-bag": "handle",
+  briefcase: "handle",
+  duffel: "handle",
+};
+
+/** The grip a worn bag needs, or null when the hand stays open. */
+export const gripOf = (id: GarmentId | undefined): Grip | null =>
+  (id && GRIPS[id]) ?? null;
 
 /** The fitted mesh and body tuck for a wardrobe entry. Fishnet and sheer
  * tights share their fit, repainted garments their source's tuck, and

@@ -58,6 +58,18 @@ and scarves (`accessories.py`, on the hips' and neck's own sections; ship with
 art/doll/blender/accessories.py -- /tmp/acc [m]` rebuilds and renders them on
 the saved body in about three minutes.
 
+The carried bags (`carried.py`) come with it too: nine CC-BY Sketchfab bags
+(download them first with
+`bash scripts/with-env.sh bash art/doll/blender/fetch_hair.sh`; a bag not
+downloaded is skipped with a warning), each scaled, decimated, dyed by a detail map and bound whole to the
+right hand bone, hanging along the fingers so it falls straight when the arm
+hangs. Ship with
+`ONLY='bag-(clutch|tote|top-handle|bowl-bag|hobo|box-bag|basket-bag|briefcase|duffel)(-m)?$' bash scripts/optimize-doll.sh`;
+`blender --background
+--factory-startup --python art/doll/blender/carried.py -- /tmp/carried [m]`
+renders them in the saved body's hand. The client closes the fingers round
+the handle (`src/client/avatar/human/grip.ts`).
+
 Hair pieces (headbands, clips, bows, a scrunchie, a tiara) are not fitted
 here: hairstyles differ too much. `hair_pieces.py` builds their shapes into
 `hair-pieces.glb` (its docstring has the commands), and after publishing a

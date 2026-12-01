@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Downloads the Sketchfab hair refit_hair.py refits (every one CC-BY 4.0,
-# credited in docs/assets.md) into the git-ignored local-assets/downloads/,
-# one folder per model as refit_hair.py's STYLES name them. Needs the
+# Downloads the Sketchfab hair refit_hair.py refits and the hand-carried bags
+# carried.py fits to the hand (every one CC-BY 4.0, credited in
+# docs/assets.md) into the git-ignored local-assets/downloads/, one folder
+# per model as refit_hair.py's STYLES and carried.py's BAGS name them. Needs the
 # Sketchfab token, so run it through the env wrapper:
 #   bash scripts/with-env.sh bash art/doll/blender/fetch_hair.sh
 # Models already on disk are skipped.
@@ -19,6 +20,15 @@ MODELS=(
   "hair-sketchfab-alexm777-female-hair-ponytail-bb4d9 bb4d9bb056d34391b5a9aec8210c38c7"
   "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2 89ed2c07a0d9418d9d6b231bedf2772a"
   "hair-sketchfab-pocolov-pocolov-hair-17-605ea 605ea5ffc77845cd8b5ffd32b6ef9e77"
+  "bag-sketchfab-eeelabvisual-classic-clutch-88b83 88b8350508204b8f844c224ac5d89c37"
+  "bag-sketchfab-eeelabvisual-tote-bag-fbbb4 fbbb42068b4649139099e213db039531"
+  "bag-sketchfab-jogetsu-purse-1e2b4 1e2b45735eb340588a4adecbb4bf5ef0"
+  "bag-sketchfab-eeelabvisual-woven-handbag-3c047 3c047b3262eb46c8bb07e80fe7a11698"
+  "bag-sketchfab-davidtest123-grey-purse-5ef7e 5ef7ef0ccbcb4fbc9f039be050d84bc3"
+  "bag-sketchfab-eeelabvisual-pine-lotus-handbag-6bc70 6bc7060fb3bb49acb77720f7ad76a4d6"
+  "bag-sketchfab-shushilda-woven-straw-basket-bag-cf911 cf911381863b4cbf951a33abf1d96305"
+  "bag-sketchfab-bryansanchinolo-briefcase-2b576 2b576e4feafc42cb9064d0e8724dc54e"
+  "bag-sketchfab-zeps3d-sports-bag-4f3da 4f3da061584a4c51be8cb4a54b7586a2"
 )
 for entry in "${MODELS[@]}"; do
   read -r folder uid <<<"$entry"

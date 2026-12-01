@@ -220,3 +220,13 @@ test("under a substance: a tic once at a slot's start, then its loops", () => {
   assert.ok(body.loops.includes(doll(body)?.id ?? ""));
   assert.equal(doll(null)?.rate, 1);
 });
+
+test("a doll carrying a bag in her hand only stands calmly, arms down", () => {
+  // a yawn or a two-handed gesture would lift the bag over her head
+  for (const own of [true, false])
+    for (let seed = 0; seed < 40; seed++)
+      for (let slot = 0; slot < 30; slot++) {
+        const id = idlePlan(seed, slot, own, true, 0, GESTURE_SECONDS, true);
+        assert.ok(CALM_IDLES.includes(id), `${seed}/${slot}: ${id}`);
+      }
+});
