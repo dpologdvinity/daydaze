@@ -90,3 +90,15 @@ export function stepPace(
   s.pace += Math.max(-move, Math.min(move, want - s.pace));
   return s;
 }
+
+/** Ground speed, m/s: her pace times the substance and need `quick` factor.
+ * With hands full the factor is capped at 1 (a rush adds nothing), or the
+ * boosted speed passes the carry clip's tempo limit and the run clip would
+ * replace the carry walk (stride.ts needsRun). */
+export function groundSpeed(
+  pace: number,
+  quick: number,
+  handsFull: boolean,
+): number {
+  return pace * (handsFull ? Math.min(quick, 1) : quick);
+}
