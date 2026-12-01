@@ -63,7 +63,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 `footprint` rules:
 
 - `files` is every changed file.
-- The map lookup skips four kinds of file: docs-only files, `*.test.ts(x)`, `tests/*.spec.ts`, and added files.
+- The map lookup skips four kinds of file: docs-only files, `*.test.ts(x)`, `tests/*.spec.ts`, and added files under `src/` or `public/` that no spec imports. Any other added file (a config such as `postcss.config.js`, which Vite loads without an import) stays in the lookup and gives `all`.
 - `game` is true when any file is left after those skips.
 - `tests` is `selectTests` over the files left: `all` becomes `"all"`, `none` becomes an empty set, and `some` becomes its titles.
 - The `tests/*.spec.ts` exemption covers spec files only. Helpers like `tests/test-map.ts` still give `all`.
@@ -102,7 +102,8 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 
 - Consumes: `footprint` from Task 1; `selectTests`, `grepFor`, `readMap` and `specImportClosure` from `select-tests.ts`.
 - Produces: `catchUpTests(pr: Footprint, delta: Footprint, own: Selection): Selection`.
-  - If either footprint's `tests` is `"all"`, return `own` (the PR's normal selection).
+  - If either footprint's `tests` is `"all"`, or the PR edits a `tests/*.spec.ts`, return `own` (the PR's normal selection).
+  - If the delta changes a `tests/*.spec.ts` (an edited assertion no recorded file list shows), return every test the PR reaches. A title new in that spec isn't in the map; `main`'s full run covers it.
   - Otherwise return the intersection of the two `tests` sets: `none` if it is empty, else `some` with the titles sorted.
 - CLI: `node --experimental-strip-types scripts/catch-up-tests.ts <map-dir> <pr-files.txt> <delta-files.txt> <pr-added.txt>` prints `all`, `none` or a grep, like `select-tests.ts`.
 
@@ -110,7 +111,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 
 - `p1` and `p2` are the head's parents.
 - The PR's files come from `/tmp/changed.txt`.
-- The delta files come from `gh api repos/$GH_REPO/compare/$(gh api repos/$GH_REPO/compare/$p2...$p1 -q .merge_base_commit.sha)...$p2 --paginate -q '.files[].filename'`. If that call returns 300 or more files, print `all` instead.
+- The delta runs from the main the PR was last tested against to the main this run tests against. The last tested main is the `base` of the newest `tested-base` artifact (Task 3) of a successful `Tests` run on `p1`, else the merge base of `p1` and `p2`. This run's main is the first parent of the test-merge commit (`$GITHUB_SHA`), which holds `p2` and may be newer. So a second catch-up that lands before the first one's run finishes is covered: only a head whose `p1` already has a successful `Tests` run takes this path. The files come from `gh api repos/$GH_REPO/compare/<base>...<tested main> --paginate`, listing each file's `filename` and its `previous_filename` for a rename. If that call returns 300 or more files, print `all` instead. `scripts/catch-up-pick.sh` gathers this and `catch-up-tests.ts` decides.
 - The PR's added files come from the pulls files API, entries with status `added`. Extend `scripts/pr-files.sh` with an `--added` flag.
 - Feed the output into the existing `case "$pick"`.
 - `minigames` keeps running in full on a catch-up. Delete its `main-merged-only` skip, which is the second block in the file (around line 185).
@@ -133,7 +134,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 **Interfaces:**
 
 - Produces: every pull_request `Tests` run uploads an artifact named `tested-base` (retention 30 days) holding one JSON line, `{"pr":N,"head":"<pr head sha>","base":"<main sha>"}`.
-  - `base` is `gh api repos/$GH_REPO/commits/$GITHUB_SHA -q '.parents[0].sha'`, the first parent of the test-merge commit.
+  - `base` is `gh api repos/$GH_REPO/commits/$GITHUB_SHA -q '.parents[0].sha'`, the first parent of the test-merge commit: the main this run's tests ran against, and the main a later catch-up delta starts from. A run that skipped the browser suites still records it. That is safe: the PR then reaches no recorded test (docs-only, or none loads its files) or needs all of them (Dependabot, a config), and a PR reaching no test has an empty catch-up selection whatever the base.
   - The same line goes into `$GITHUB_STEP_SUMMARY`.
   - Task 6 reads it.
 
@@ -288,7 +289,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
     4. Build `Candidate`s, skipping a PR with no tested base or with a `merge-train` failure recorded against the current `main` and head.
     5. Call `planTick`.
     6. `resolveGroup`, with `check` over the group's heads.
-    7. Re-read every head. A PR whose head moved gets nothing posted.
+    7. Re-read every head. If any member of the landing set moved, post nothing for the set: it was checked as a whole, and a subset was not. A failed PR whose head moved gets nothing posted either. The next tick plans again.
     8. Post success, with `checkedMain` and `group`, on the landed PRs, and failure on the failed ones.
     9. Call `updateBranch` for each update.
 
@@ -333,6 +334,10 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
   3. Download the test map the same way `plan` does in `playwright.yml`.
   4. Run `tick.ts`.
 - The environment is `GH_TOKEN: github.token`, with `LANDER_TOKEN` passed separately and used by `updateBranch` only.
+- **Trust rule: PR code never runs with a token.** `check-group.sh` runs `npm ci` and `npm run verify` on a tree holding the ready PRs' changes, and npm lifecycle scripts inherit the environment, so a step that holds `checks: write` (or `LANDER_TOKEN`) must not run it. A PR could otherwise post `merge-train` = success for code the group run never tested. Same rule as `automerge.yml` and `dependabot-automerge.yml`, which hold a token and never run PR code. So the workflow has three jobs:
+  1. `plan`: holds the tokens, reads GitHub, runs no PR code; writes the group and `main`'s SHA to an artifact.
+  2. `check`: `permissions: contents: read` only, no `GH_TOKEN` or `LANDER_TOKEN` in its environment, `persist-credentials: false` on checkout; runs `check-group.sh` (through the pure halving in `resolveGroup`) over the group and writes the verdict (`land` and `fail`) to an artifact. The repository is public, so fetching PR heads needs no token.
+  3. `post`: holds `checks: write`, runs no PR code; re-reads the heads and `main`, and posts (step 7 and 8 above) or updates branches.
 - Timeout: 60 minutes.
 
 - [ ] **Step 1:** Write the workflow with scheduled runs in dry-run mode. Run `npx actionlint .github/workflows/merge-train.yml`. Expected: no output.
