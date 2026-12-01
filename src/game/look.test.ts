@@ -403,6 +403,8 @@ test("a bindi and hearing aids ride at the end of the makeup code; 10-digit code
     ...m,
     bindi: "none",
     hearing: "none",
+    // an old round frame keeps its gold
+    frameColor: "gold",
   });
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
   assert.equal(decodeMakeup(code.slice(0, 10) + "9"), null);
@@ -433,6 +435,18 @@ test("sunglasses: a frame, its color and a lens tint ride at the end of the make
     frameColor: "black",
     lens: "clear",
   });
+  // the old frames keep the colors they were made in: gold rounds and pink
+  // cat-eyes
+  for (const [glasses, frameColor] of [
+    ["round", "gold"],
+    ["cat-eye", "pink"],
+    ["square", "black"],
+  ] as const)
+    assert.equal(
+      decodeMakeup(encodeMakeup({ ...DEFAULT_MAKEUP, glasses }).slice(0, 14))
+        ?.frameColor,
+      frameColor,
+    );
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
   // every lens and frame color has a swatch the mirror can show
   for (const o of [...LENSES, ...FRAME_COLORS])

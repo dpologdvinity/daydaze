@@ -898,6 +898,12 @@ const MAKEUP_PARTS = [
   ["frameColor", FRAME_COLORS],
   ["lens", LENSES],
 ] as const;
+/** Where the frame color sits in the code, and the colors the frames came in
+ * before it did. */
+const FRAME_COLOR_AT = MAKEUP_PARTS.findIndex(([key]) => key === "frameColor");
+const OLD_FRAME_COLORS: Partial<
+  Record<Makeup["glasses"], Makeup["frameColor"]>
+> = { round: "gold", "cat-eye": "pink" };
 /** The code's length before freckles, glasses, bindis and hearing aids. */
 const MAKEUP_V1 = 6;
 
@@ -945,6 +951,10 @@ export function decodeMakeup(value: unknown): Makeup | null {
   }
   if (colors[0]) out.blush = colors[0];
   if (colors[1]) out.highlight = colors[1];
+  // codes from before frame colors: the old frames keep the color they were
+  // made in (gold rounds, pink cat-eyes)
+  if (code.length <= FRAME_COLOR_AT)
+    out.frameColor = OLD_FRAME_COLORS[out.glasses] ?? "black";
   return out;
 }
 

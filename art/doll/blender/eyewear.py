@@ -142,8 +142,10 @@ def fill_lenses(ob, cell=0.001):
     grown[:, :-1] |= hole[:, 1:]
     if not hole.any():
         return 0
-    # the lens plane: behind the rim's front, at the frame's depth there
-    depth = np.percentile(co[:, 1], 70)
+    # the lens plane: just behind the rim's front (the temples, reaching back
+    # to the ears, are left out)
+    rim = co[co[:, 1] < co[:, 1].min() + 0.012, 1]
+    depth = float(np.median(rim)) + 0.001
     # each opening's outline, as its convex hull pushed out under the rim, so
     # the lens edge is smooth rather than the grid's steps
     bm = bmesh.new()
@@ -207,9 +209,12 @@ def hull(pts):
 
 
 def material(name):
-    """A plain material: the client replaces it, matching on the name."""
+    """A plain material: the client replaces it, matching on the name. The two
+    differ in color, or the glTF optimizer's dedup merges them into one."""
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     mat.use_nodes = True
+    shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    shader.inputs["Base Color"].default_value = (0.02, 0.02, 0.02, 1) if name == "frame" else (0.8, 0.9, 1.0, 1)
     return mat
 
 

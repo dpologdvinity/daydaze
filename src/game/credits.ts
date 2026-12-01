@@ -549,6 +549,62 @@ export const CREDITS: readonly {
           "Newsboy cap, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Round Glasses (leopard)",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Round glasses frames, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Optical glasses",
+        author: "kwnet_at",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Square glasses frames, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Sagerfrog's Glasses 01 and TBM Glasses Frames 01",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Cat-eye and wayfarer frames, fitted to both doll rigs, split into frame and lens (the wayfarer given lenses) for tinting.",
+      },
+      {
+        title: "Glasses Library Male",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Oval glasses frames, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "3D glasses",
+        author: "EWS",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "The shield frame, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Ladies sunglasses",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses02.html",
+        usedFor:
+          "Aviator frames, fitted and simplified for both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Glasses modern form and Sport Sunglasses",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses02.html",
+        usedFor:
+          "Panto and sport wrap frames, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
         title: "Slouchy Beanie and Charity Veil",
         author: "Elvaerwyn",
         license: "CC-BY 4.0",
