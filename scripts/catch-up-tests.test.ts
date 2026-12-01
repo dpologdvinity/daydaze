@@ -46,6 +46,14 @@ test("catchUpTests: a PR that edits a spec falls back to its own selection", () 
   assert.equal(catchUpTests(pr, fp(new Set(["b"])), own), own);
 });
 
+test("catchUpTests: a spec main changed re-runs every test the PR reaches", () => {
+  // main edited an assertion; the PR's code is not in that spec's footprint
+  const delta = fp(new Set(), ["tests/client.spec.ts"]);
+  const got = catchUpTests(fp(new Set(["a", "b"])), delta, own);
+  assert.deepEqual(got, { kind: "some", titles: ["a", "b"] });
+  assert.deepEqual(catchUpTests(fp(new Set()), delta, own), { kind: "none" });
+});
+
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
 const MERGE_BASE = "c".repeat(40);
@@ -85,4 +93,21 @@ test("catchUpPick: tests both sides load, from the raw file lists", () => {
     new Set(),
   );
   assert.deepEqual(got, { kind: "some", titles: ["t1"] });
+});
+
+test("catchUpPick: main editing a spec re-runs the tests the PR's code reaches", () => {
+  const map = [
+    { title: "the zoo's gate", files: ["src/game/zoo.ts"] },
+    { title: "t2", files: ["src/game/other.ts"] },
+    { title: "t3", files: ["src/game/third.ts"] },
+    { title: "t4", files: ["src/game/fourth.ts"] },
+  ];
+  const got = catchUpPick(
+    ["src/game/zoo.ts"],
+    new Set(),
+    ["tests/client.spec.ts"],
+    map,
+    new Set(),
+  );
+  assert.deepEqual(got, { kind: "some", titles: ["the zoo's gate"] });
 });
