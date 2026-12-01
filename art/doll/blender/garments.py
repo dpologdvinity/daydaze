@@ -1,11 +1,14 @@
-"""Downloaded tops and outerwear, fitted to the doll (src/garments.json).
+"""Downloaded tops, bottoms, dresses and outerwear, fitted to the doll
+(src/garments.json).
 
 Each entry names a MakeHuman community proxy (pinned with its checksums in
 src/garments-community.json, fetched by fetch_footwear.py) and how to wear
 it:
 
-- "slot": "Top" or "Outer", the object name's prefix (<Slot>_<id>, GARMENTS
-  in src/game/wardrobe.ts).
+- "slot": "Top", "Bottom", "Dress" (a dress or a one-piece) or "Outer", the
+  object name's prefix (<Slot>_<id>, GARMENTS in src/game/wardrobe.ts).
+- "skirt": the garment hangs loose below the hips (a skirt, a dress): its
+  hem swings between the thighs (doll_outfits.ease_skirt).
 - "ratio": decimate a proxy denser than a worn garment needs (1 keeps all).
 - "split": the proxy is a whole suit; keep only its top (doll_outfits.split).
 - "material": the Blender material's name before its "_<id>": the client
@@ -42,7 +45,9 @@ SOURCES = Path(__file__).parent / "src" / "garments.json"
 # folds on the proxy's own weights; pressed under a jacket (layer), they then
 # swing out through its sleeves in a pose. Tops follow the skin out to 8 cm,
 # jackets to 6 cm (a coat's tails, further out, keep their own swing).
-SNUG = {"Top": 0.08, "Outer": 0.06}
+# Trousers and dresses follow it to 6 cm: a wide leg further out keeps its
+# own leg's weights, and ease_skirt then takes over a skirt's loose hem.
+SNUG = {"Top": 0.08, "Bottom": 0.06, "Dress": 0.06, "Outer": 0.06}
 # pixels: knit, lace and sequin detail maps barely compress, and each garment
 # (and its far-LOD twin) carries its own: at 1024 a long cardigan was 800 KB
 DETAIL = 512

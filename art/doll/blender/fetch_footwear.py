@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Download the MakeHuman proxy sources selected for the Daydaze closet: the
 shoes, legwear, hats and bags in src/footwear.json, the glasses in
-src/eyewear.json and the pinned community tops and outerwear
+src/eyewear.json and the pinned community garments
 (garments-community.json)."""
 
 from hashlib import file_digest
@@ -42,7 +42,7 @@ def download_verified(url, path, checksum):
 def fetch_community():
     sources = {}
     # footwear-community.json for shoes and hats, garments-community.json
-    # for tops and outerwear (garments.py)
+    # for the downloaded garments (garments.py)
     for pinned in ("footwear-community.json", "garments-community.json"):
         sources |= json.loads((HERE / "src" / pinned).read_text())
     for folder, files in sources.items():

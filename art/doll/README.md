@@ -41,7 +41,7 @@ No code under `src/` loads the 2D folders; they feed `compositor.html` and the [
 | `build_doll.py` | Main build: body, rig, face UV projection, shape keys. |
 | `proxies.py` | Fits MakeHuman `.mhclo` hair and clothes to the shaped body. |
 | `doll_outfits.py` | Garments, swimsuits and shoes, with tuck shape keys; layers every top under every jacket (`under_outer`). |
-| `garments.py`, `pin_community.py` | The downloaded tops and outerwear (`src/garments.json`); pins a MakeHuman community item's files and checksums. |
+| `garments.py`, `pin_community.py` | The downloaded tops, bottoms, dresses and outerwear (`src/garments.json`); pins a MakeHuman community item's files and checksums. |
 | `doll_hair.py`, `strands.py`, `pack_hair.py` | Hair styles: MakeHuman community hair, strand cards, sculpted styles, and refits from downloaded hair packs. |
 | `refit_hair.py`, `fetch_hair.sh` | Downloaded Sketchfab hair (CC-BY), fetched and refitted to the doll's head. |
 | `carried.py` | The hand-carried bags (CC-BY Sketchfab models, fetched by `fetch_hair.sh`), bound rigidly to the right hand. |
