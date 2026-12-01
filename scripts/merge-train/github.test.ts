@@ -10,6 +10,7 @@ import {
   changedFiles,
   mainHead,
   mainSince,
+  openPrNodes,
   postTrainCheck,
   prFiles,
   readyPrs,
@@ -95,6 +96,30 @@ describe("readyPrs", () => {
       ready.find((p) => p.number === 108)?.trainCheck?.conclusion,
       "pending",
     );
+  });
+
+  test("readyPrs: reads the retry count of a failure back, and only 1 or 2", async () => {
+    const withAttempt = (attempt: string): string =>
+      fixture("ready-prs.json").replace(
+        '\\"group\\": [106, 110]}"',
+        `\\"group\\": [106, 110], \\"attempt\\": ${attempt}}"`,
+      );
+    for (const [text, want] of [
+      ["2", 2],
+      ["1", 1],
+      ["7", undefined],
+      ['\\"x\\"', undefined],
+    ] as const) {
+      const ready = await readyPrs(
+        fake(graphql(withAttempt(text))).gh,
+        REQUIRED,
+      );
+      assert.equal(
+        ready.find((p) => p.number === 106)?.trainCheck?.attempt,
+        want,
+        text,
+      );
+    }
   });
 
   test("readyPrs: an unreadable merge-train meta means no train check", async () => {
@@ -455,6 +480,20 @@ describe("writes", () => {
     );
   });
 
+  test("postTrainCheck: a retry count rides in the meta, and is left out when unset", async () => {
+    const { gh, calls } = fake([[/check-runs/, "{}"]]);
+    await postTrainCheck(gh, sha(7), "failure", "bad", {
+      checkedMain: sha(9),
+      group: [7],
+      attempt: 2,
+    });
+    assert.ok(
+      (calls[0] ?? []).includes(
+        `output[text]={"checkedMain":"${sha(9)}","group":[7],"attempt":2}`,
+      ),
+    );
+  });
+
   test("postTrainCheck: pending is in progress with no conclusion", async () => {
     const { gh, calls } = fake([[/check-runs/, "{}"]]);
     await postTrainCheck(gh, sha(7), "pending", "checking", {
@@ -497,6 +536,8 @@ describe("writes", () => {
         number: 106,
         headSha: sha(106),
         meta: { checkedMain: sha(0x2328), group: [106, 110] },
+        // when the success was posted: the stall rule counts from here
+        at: "2026-12-01T10:00:00Z",
       },
     ]);
     // a reopened thread makes it not ready, but it still holds the success
@@ -512,6 +553,22 @@ describe("writes", () => {
       !(await readyPrs(fake(graphql(open)).gh, REQUIRED)).some(
         (p) => p.number === 106,
       ),
+    );
+  });
+
+  test("readyPrs and trainHolders: share one read of the open PR list", async () => {
+    const { gh, calls } = fake(readyRoutes);
+    const nodes = await openPrNodes(gh);
+    const ready = await readyPrs(gh, REQUIRED, nodes);
+    const holders = await trainHolders(gh, nodes);
+    assert.equal(calls.length, 1, "one graphql page for both");
+    assert.deepEqual(
+      ready.map((p) => p.number),
+      (await readyPrs(fake(readyRoutes).gh, REQUIRED)).map((p) => p.number),
+    );
+    assert.deepEqual(
+      holders.map((h) => h.number),
+      [106],
     );
   });
 

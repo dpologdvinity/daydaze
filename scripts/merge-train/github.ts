@@ -22,6 +22,10 @@ export interface TrainMeta {
   checkedMain: string;
   /** The PR numbers checked together. */
   group: number[];
+  /** On a failure: 1 for the first, 2 once it was re-checked and failed again
+   * (or stalled); only a 2 keeps the PR out of the next tick. Absent counts as
+   * not yet retried. */
+  attempt?: 1 | 2;
 }
 
 /** A pull request that may be landed. */
@@ -183,7 +187,12 @@ function parseMeta(text: string | undefined): TrainMeta | undefined {
     if (!SHA.test(checkedMain)) return undefined;
     const numbers = group.filter((n) => typeof n === "number");
     if (numbers.length !== group.length) return undefined;
-    return { checkedMain, group: numbers };
+    const attempt: unknown = Reflect.get(rec(parsed, "meta"), "attempt");
+    return {
+      checkedMain,
+      group: numbers,
+      ...((attempt === 1 || attempt === 2) && { attempt }),
+    };
   } catch {
     return undefined;
   }
@@ -213,7 +222,7 @@ const QUERY = `query($owner: String!, $name: String!, $after: String) {
 }`;
 
 /** Every open pull request to `main` as a raw GraphQL node, all pages. */
-async function openPrNodes(gh: Gh): Promise<unknown[]> {
+export async function openPrNodes(gh: Gh): Promise<unknown[]> {
   const [owner = "", name = ""] = repoName().split("/");
   const nodes: unknown[] = [];
   let after: string | undefined;
@@ -253,27 +262,38 @@ async function openPrNodes(gh: Gh): Promise<unknown[]> {
 export async function readyPrs(
   gh: Gh,
   requiredChecks: readonly string[],
+  nodes?: readonly unknown[],
 ): Promise<ReadyPr[]> {
   const required = requiredChecks.filter((n) => n !== TRAIN_CHECK);
   if (required.length === 0) bad("no required checks, so nothing can be ready");
   const ready: ReadyPr[] = [];
-  for (const node of await openPrNodes(gh)) {
+  for (const node of nodes ?? (await openPrNodes(gh))) {
     const pr = readyPr(node, required);
     if (pr !== undefined) ready.push(pr);
   }
   return ready;
 }
 
+/** An open PR holding a `merge-train` success on its head. */
+export interface Holder {
+  number: number;
+  headSha: string;
+  meta: TrainMeta;
+  /** When the success was posted (ISO 8601). */
+  at: string;
+}
+
 /** Every open PR holding a `merge-train` success on its head, ready or not
  * (a thread reopened after the success makes it not ready, and it would
- * auto-merge the moment it is ready again unless the tick resets it). */
+ * auto-merge the moment it is ready again unless the tick resets it). Pass
+ * `nodes` (from `openPrNodes`) to share one read with `readyPrs`. */
 export async function trainHolders(
   gh: Gh,
-): Promise<Array<{ number: number; headSha: string; meta: TrainMeta }>> {
+  nodes?: readonly unknown[],
+): Promise<Holder[]> {
   const what = "pull request";
-  const holders: Array<{ number: number; headSha: string; meta: TrainMeta }> =
-    [];
-  for (const node of await openPrNodes(gh)) {
+  const holders: Holder[] = [];
+  for (const node of nodes ?? (await openPrNodes(gh))) {
     const number = field(node, "number", what);
     if (typeof number !== "number") return bad("pull request.number");
     if (fromFork(node)) continue;
@@ -299,7 +319,7 @@ export async function trainHolders(
     ).get(TRAIN_CHECK);
     const meta =
       train?.result === "SUCCESS" ? parseMeta(train.text) : undefined;
-    if (meta) holders.push({ number, headSha, meta });
+    if (train && meta) holders.push({ number, headSha, meta, at: train.at });
   }
   return holders;
 }
@@ -607,7 +627,7 @@ export async function postTrainCheck(
     "-f",
     `output[summary]=${summary}`,
     "-f",
-    `output[text]=${JSON.stringify({ checkedMain: meta.checkedMain, group: meta.group })}`,
+    `output[text]=${JSON.stringify({ checkedMain: meta.checkedMain, group: meta.group, attempt: meta.attempt })}`,
   ]);
 }
 
