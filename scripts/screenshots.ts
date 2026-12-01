@@ -14,6 +14,7 @@ import { appendFileSync, writeFileSync } from "node:fs";
 import { chromium, expect, type Page } from "@playwright/test";
 import { completeBaristaShift } from "../tests/barista.ts";
 import { DEFAULT_LOOK } from "../src/game/look.ts";
+import { GARMENTS } from "../src/game/wardrobe.ts";
 import { createDefaultSave, serializeSave } from "../src/game/save.ts";
 import { dockAction } from "../tests/dock.ts";
 import { SEATS, homeSeats } from "../src/game/seats.ts";
@@ -864,6 +865,44 @@ const WEAR_MIX = [
   "baby-tee~ff2f9a.pleated-mini~9b5cff.tights~141018",
   "blouse~f2e6c8.skinny-jeans~3a5a8a.fur-jacket~ffb02e",
 ].join(",");
+/** The downloaded tops and outerwear (art/doll/blender/src/garments.json),
+ * three dolls a shot: each top over straight jeans, then each jacket over a
+ * roomy top, which its under_outer key presses in (doll_outfits.py layer). */
+const REVIEW_COLORS = ["ff2f9a", "e8e2ff", "3a5a8a"];
+const UNDER_JACKETS = ["peasant-blouse", "zip-hoodie", "lace-up-blouse"];
+const inThrees = <T>(list: readonly T[]): T[][] =>
+  Array.from({ length: Math.ceil(list.length / 3) }, (_, i) =>
+    list.slice(i * 3, i * 3 + 3),
+  );
+const TOP_WEARS = inThrees(
+  GARMENTS.filter((g) => g.slot === "top" && g.from === null),
+).map((group) =>
+  group
+    .map((g, k) => `${g.id}~${REVIEW_COLORS[k]}.straight-jeans~141018`)
+    .join(","),
+);
+const OUTER_WEARS = inThrees(
+  GARMENTS.filter((g) => g.slot === "outer" && g.from === null),
+).map((group) =>
+  group
+    .map(
+      (g, k) =>
+        `${UNDER_JACKETS[k]}~f2e6c8.straight-jeans~141018.${g.id}~${REVIEW_COLORS[k]}`,
+    )
+    .join(","),
+);
+/** The downloaded bottoms (under a fitted tee) and dresses and one-pieces,
+ * three dolls a shot, full length. */
+const BOTTOM_WEARS = inThrees(
+  GARMENTS.filter((g) => g.slot === "bottom" && g.from === null),
+).map((group) =>
+  group.map((g, k) => `tee~f2e6c8.${g.id}~${REVIEW_COLORS[k]}`).join(","),
+);
+const DRESS_WEARS = inThrees(
+  GARMENTS.filter((g) => g.slot === "dress" && g.from === null),
+).map((group) => group.map((g, k) => `${g.id}~${REVIEW_COLORS[k]}`).join(","));
+/** Upper bodies of the three dolls. */
+const TORSOS = "cam=0,1.15,4.8&target=0,1.1,0";
 /** Exposed ankles and legwear for the footwear reviews. */
 const WEAR_FEET = [
   "tee~e8e2ff.denim-shorts~3a5a8a.leg-warmers~f2e6c8",
@@ -1403,6 +1442,22 @@ const SHOTS: {
       });
       await page.reload();
       await expect(page.getByRole("timer")).toContainText("Time left");
+    },
+  },
+  {
+    name: "hospital",
+    query: "room=hospital",
+    act: async (page) => {
+      await page.evaluate(() =>
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({ injury: { endsAt: Date.now() + 86_400_000 } }),
+        ),
+      );
+      await page.reload();
+      await expect(
+        page.getByRole("button", { name: /Treatment/ }),
+      ).toBeVisible();
     },
   },
   { name: "jail-cells", query: "room=jail&cam=0,2.2,2.4,0,0.9,-3.2" },
@@ -3280,6 +3335,51 @@ const SHOTS: {
     },
   },
   {
+    // The city ticker on a phone, with a real-shaped weekly board response.
+    name: "city-news-mobile",
+    query: "room=city&view=full&online=1",
+    viewport: { width: 390, height: 844 },
+    touch: true,
+    before: async (page) => {
+      let started = false;
+      await page.route("**/api/**", (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === "/api/guest") {
+          started = true;
+          return route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({
+              id: "u_" + "a".repeat(20),
+              name: "Mochi",
+              isGuest: true,
+              isAdmin: false,
+            }),
+          });
+        }
+        if (path.startsWith("/api/leaderboard/")) {
+          if (!started) return route.fulfill({ status: 401, body: "{}" });
+          const week = 7 * 24 * 3_600_000;
+          const startsAt = Math.floor(Date.now() / week) * week;
+          return route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({
+              week: 1,
+              startsAt,
+              endsAt: startsAt + week,
+              entries: [{ name: "Mochi", rank: 1, value: 100 }],
+              you: null,
+            }),
+          });
+        }
+        return route.fulfill({ status: 404, body: "{}" });
+      });
+    },
+    act: async (page) => {
+      await cityReady(page);
+      await expect(page.getByRole("note", { name: "City news" })).toBeVisible();
+    },
+  },
+  {
     // an account's game menu, with a weekly board from a stand-in server
     name: "weekly-board",
     query: "room=city&view=full&online=1",
@@ -3576,7 +3676,85 @@ const SHOTS: {
       );
     },
   },
-  // the closet's mix-and-match pickers (WardrobePicker.tsx): a striped
+  // the closet's belt and scarf rows: a western belt and a knit scarf put
+  // on, the scarf row in view beside the doll wearing both
+  {
+    name: "closet-belts-scarves",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Outfit", exact: true }).click();
+      await page
+        .getByRole("radiogroup", { name: "Belt", exact: true })
+        .getByRole("radio", { name: "Western belt", exact: true })
+        .click();
+      const scarves = page.getByRole("radiogroup", {
+        name: "Scarf",
+        exact: true,
+      });
+      await scarves
+        .getByRole("radio", { name: "Knit scarf", exact: true })
+        .click();
+      await scarves.scrollIntoViewIfNeeded();
+      // two frames on, the render loop has the new parts, so the marker
+      // reads "loading" until they have drawn
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done())),
+          ),
+      );
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.avatar === "ready",
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
+  // the closet's bag row with the carried bags: a straw basket bag put on,
+  // hanging in the doll's closed right hand beside the row
+  {
+    name: "closet-carried-bags",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Outfit", exact: true }).click();
+      const bags = page.getByRole("radiogroup", { name: "Bag", exact: true });
+      await bags
+        .getByRole("radio", { name: "Straw basket bag", exact: true })
+        .click();
+      await bags.scrollIntoViewIfNeeded();
+      // two frames on, the render loop has the new parts, so the marker
+      // reads "loading" until they have drawn
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done())),
+          ),
+      );
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.avatar === "ready",
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
   // the closet's bag row: a shoulder bag put on and dyed, so the doll
   // carries it beside the row's tiles and colors
   {
@@ -4140,6 +4318,32 @@ const SHOTS: {
   lineupShot("doll-wear-sit", `wears=${WEAR_MIX}`, "sit"),
   lineupShot("doll-wear-dance", `wears=${WEAR_MIX}`, "dance"),
   lineupShot("doll-wear-men", `men=1&wears=${WEAR_MIX}`, "pose"),
+  // the downloaded tops and outerwear (#235): every one, then jackets over
+  // roomy tops in motion and on the masculine body
+  ...TOP_WEARS.map((wears, i) =>
+    lineupShot(`doll-tops-${i + 1}`, `wears=${wears}&${TORSOS}`, "body"),
+  ),
+  ...OUTER_WEARS.map((wears, i) =>
+    lineupShot(`doll-outer-${i + 1}`, `wears=${wears}&${TORSOS}`, "body"),
+  ),
+  lineupShot("doll-outer-dance", `wears=${OUTER_WEARS[0] ?? ""}`, "dance"),
+  lineupShot("doll-outer-sit", `wears=${OUTER_WEARS[1] ?? ""}`, "sit"),
+  lineupShot("doll-outer-men", `men=1&wears=${OUTER_WEARS[2] ?? ""}`, "pose"),
+  lineupShot("doll-tops-men", `men=1&wears=${TOP_WEARS[1] ?? ""}`, "pose"),
+  ...BOTTOM_WEARS.map((wears, i) =>
+    lineupShot(`doll-bottoms-${i + 1}`, `wears=${wears}`, "body"),
+  ),
+  ...DRESS_WEARS.map((wears, i) =>
+    lineupShot(`doll-dresses-${i + 1}`, `wears=${wears}`, "body"),
+  ),
+  lineupShot("doll-dresses-pose", `wears=${DRESS_WEARS[0] ?? ""}`, "pose"),
+  lineupShot("doll-dresses-sit", `wears=${DRESS_WEARS[3] ?? ""}`, "sit"),
+  lineupShot("doll-skirts-dance", `wears=${BOTTOM_WEARS[6] ?? ""}`, "dance"),
+  lineupShot(
+    "doll-bottoms-men",
+    `men=1&wears=${BOTTOM_WEARS[0] ?? ""}`,
+    "pose",
+  ),
   // hems, necklines and arm holes up close: the jacket, the halter top over a
   // mini skirt, white boots in jeans (body scene, one doll each), then the
   // pose lineup's middle and one side (#395)
@@ -4230,6 +4434,49 @@ const SHOTS: {
     "doll-brimmed-hats",
     "wears=tee~eea8be.denim-shorts~202538.beret~81264c,tee~dde2ec.denim-shorts~253653.sun-hat~d3ac68,tee~f3ccd8.denim-shorts~202538.cowboy-hat~573880&cam=0,1.48,3.8&target=0,1.47,0",
     "body",
+  ),
+  // belts over shorts and scarves over a tee, every one in its own color
+  lineupShot(
+    "doll-belts-1",
+    "wears=tee~f3ccd8.denim-shorts~202538.classic~5a3018,tee~f3ccd8.denim-shorts~202538.western~3a2416,tee~f3ccd8.denim-shorts~202538.studded~141414,tee~f3ccd8.denim-shorts~202538.o-ring~7a4a2a&cam=0,0.95,4.2&target=0,0.95,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-belts-2",
+    "wears=tee~f3ccd8.denim-shorts~202538.braided~9a6a3a,tee~f3ccd8.denim-shorts~202538.chain~d4af37,tee~f3ccd8.denim-shorts~202538.sash~b02a4a,tee~f3ccd8.denim-shorts~202538.skinny~e8e0d8&cam=0,0.95,4.2&target=0,0.95,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-scarves",
+    "wears=tee~f3ccd8.denim-shorts~202538.knit-scarf~c83a3a,tee~f3ccd8.denim-shorts~202538.infinity-scarf~3a5a8a,tee~f3ccd8.denim-shorts~202538.neckerchief~e0a020,tee~f3ccd8.denim-shorts~202538.skinny-scarf~5a2a6a,tee~f3ccd8.denim-shorts~202538.wrap-scarf~c8b8a0&cam=0,1.3,4.6&target=0,1.25,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-belts-scarves-men",
+    "wears=tee~f3ccd8.denim-shorts~202538.classic~5a3018,tee~f3ccd8.denim-shorts~202538.knit-scarf~c83a3a,tee~f3ccd8.denim-shorts~202538.studded~141414&cam=0,1.15,4.6&target=0,1.05,0",
+    "men",
+  ),
+  // the carried bags (carried.py) from her right, where each hangs in the
+  // closed hand, three to a shot so none hides another
+  lineupShot(
+    "doll-carried-1",
+    "wears=tee~f3ccd8.denim-shorts~202538.clutch~c8a878,tee~f3ccd8.denim-shorts~202538.tote~2a4a7a,tee~f3ccd8.denim-shorts~202538.top-handle~141414&cam=-3.4,1.0,2.6&target=-0.3,0.8,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-carried-2",
+    "wears=tee~f3ccd8.denim-shorts~202538.bowl-bag~b03050,tee~f3ccd8.denim-shorts~202538.hobo~7a4a2a,tee~f3ccd8.denim-shorts~202538.box-bag~d8c090&cam=-3.4,1.0,2.6&target=-0.3,0.8,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-carried-3",
+    "wears=tee~f3ccd8.denim-shorts~202538.basket-bag~e0c890,tee~f3ccd8.denim-shorts~202538.briefcase~3a2416,tee~f3ccd8.denim-shorts~202538.duffel~4a5a3a&cam=-3.4,1.0,2.6&target=-0.3,0.8,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-carried-men",
+    "wears=tee~f3ccd8.denim-shorts~202538.briefcase~141414,tee~f3ccd8.denim-shorts~202538.duffel~2a3a5a,tee~f3ccd8.denim-shorts~202538.tote~c8b8a0&cam=-3.6,1.15,2.8&target=-0.3,0.9,0",
+    "men",
   ),
   // the bags, front and back, so the straps show over each shoulder
   lineupShot(

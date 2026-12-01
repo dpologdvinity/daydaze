@@ -26,6 +26,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import doll_hair  # noqa: E402
 import doll_outfits  # noqa: E402
+import accessories  # noqa: E402
+import carried  # noqa: E402
 import eyewear  # noqa: E402
 import fitted_hats  # noqa: E402
 import jewelry  # noqa: E402
@@ -45,9 +47,10 @@ if SEX not in ("female", "male"):
     raise SystemExit(f"DOLL_SEX must be female or male, not {SEX}")
 SUFFIX = "-m" if SEX == "male" else ""
 RIG_BLEND = os.path.join(HERE, ".cache", f"rig{SUFFIX}.blend")
-# JEWELRY_ONLY=1 builds the body only to fit jewelry and glasses to it, and
-# writes nothing else: no body, garments, hair, skin detail or rig (jewelry.py,
-# eyewear.py)
+# JEWELRY_ONLY=1 builds the body only to fit jewelry, glasses, belts,
+# scarves and carried bags to it, and writes nothing else: no body, garments,
+# hair, skin detail or rig (jewelry.py, eyewear.py, accessories.py,
+# carried.py)
 JEWELRY_ONLY = bool(os.environ.get("JEWELRY_ONLY"))
 
 # ------------------------------------------------------------------ MakeHuman
@@ -1101,6 +1104,10 @@ def main():
         for ob in eyewear.build(ctx):
             bind(ob, rig)
             export(rig, [ob], f"glasses-{ob.name.split('_', 1)[1]}{SUFFIX}")
+        for ob in [*accessories.build(ctx), *carried.build(ctx)]:
+            bind(ob, rig)
+            kind, name = ob.name.split("_", 1)
+            export(rig, [ob], f"{kind.lower()}-{name}{SUFFIX}")
         return
     hair_only = bool(os.environ.get("HAIR_ONLY"))
     # OUTFIT_ONLY=1 rebuilds the body and outfits without the (slow) hair
@@ -1111,6 +1118,8 @@ def main():
     if not hair_only:
         parts.extend(fitted_hats.build(ctx))
         parts.extend(eyewear.build(ctx))
+        parts.extend(accessories.build(ctx))
+        parts.extend(carried.build(ctx))
         parts.extend(jewelry.build(ctx, body, BODY_SRC))
     for ob in parts:
         bind(ob, rig)
@@ -1138,7 +1147,7 @@ def main():
         # same tuck keys, in the same order as the full body's
         no_src = np.full(len(lo.data.vertices), -1)
         for part in parts:
-            if part.name.startswith(doll_outfits.WORN) and part.name != "Legwear_sheer-tights":
+            if part.name.startswith(doll_outfits.WORN) and part.name != "Legwear_sheer-tights" and "fit" not in part:
                 pose = proxies.mix(definition, poses[part.name]) if part.name in poses else None
                 doll_outfits.tuck(ctx, lo, no_src, part, part.name.split("_", 1)[1], pose)
         bind(lo, rig)
@@ -1147,6 +1156,9 @@ def main():
                 del lo[key]
         export(rig, [lo], f"body{SUFFIX}-lo")
     for ob in parts:
+        # build-time only, like "deleted": the far body's tucks are made
+        if "fit" in ob:
+            del ob["fit"]
         kind, name = ob.name.split("_", 1)
         # "<name>@lo" is a hand-made far model: hair-<name>-m-lo.glb, which
         # optimize-doll.sh then uses instead of simplifying the near one

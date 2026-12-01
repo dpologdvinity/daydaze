@@ -3,11 +3,12 @@
 // map onto their garments.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { DEFAULT_LOOK, OUTFITS, validateLook } from "./look.ts";
 import {
   GARMENTS,
   OUTFIT_WEAR,
+  garmentAsset,
   SLOTS,
   decodeWear,
   encodeWear,
@@ -153,6 +154,40 @@ test("every closet garment has a rendered thumbnail", () => {
     ({ id }) =>
       !existsSync(
         new URL(`../../public/closet/garment-${id}.webp`, import.meta.url),
+      ),
+  ).map(({ id }) => id);
+  assert.deepEqual(missing, []);
+});
+
+// art/doll/blender/src/garments.json builds the downloaded tops and
+// outerwear; the catalog must list each in the same slot, and a repainted one
+// ("fit") must wear its source's body tuck, the only tuck its build makes.
+test("the downloaded garments match the catalog and share their source's tuck", () => {
+  const raw: unknown = JSON.parse(
+    readFileSync(
+      new URL("../../art/doll/blender/src/garments.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.ok(raw && typeof raw === "object");
+  const entries: [string, unknown][] = Object.entries(raw);
+  for (const [id, entry] of entries) {
+    assert.ok(entry && typeof entry === "object", id);
+    const slot = "slot" in entry ? String(entry.slot).toLowerCase() : "";
+    const g = GARMENTS.find((x) => x.id === id);
+    assert.ok(g, `${id} is in GARMENTS`);
+    assert.equal(g.slot, slot, `${id} slot`);
+    const fit = "fit" in entry ? String(entry.fit) : id;
+    assert.equal(garmentAsset(g.slot, g.id).tuck, `tuck_${fit}`, `${id} tuck`);
+  }
+});
+
+test("every outfit without thumbnail: false has a rendered thumbnail", () => {
+  const missing = OUTFITS.filter(
+    (o) =>
+      !("thumbnail" in o && o.thumbnail === false) &&
+      !existsSync(
+        new URL(`../../public/closet/outfit-${o.id}.webp`, import.meta.url),
       ),
   ).map(({ id }) => id);
   assert.deepEqual(missing, []);

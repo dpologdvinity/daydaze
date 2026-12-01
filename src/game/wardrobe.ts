@@ -23,12 +23,12 @@ export const OUTFITS = [
   { id: "sundress", label: "Sundress" },
   { id: "hoodie-bikers", label: "Cropped hoodie and bikers" },
   // menswear, worn by anyone
-  { id: "denim-shirt", label: "Denim shirt and jeans" },
-  { id: "striped-shirt", label: "Striped shirt and jeans" },
-  { id: "puffer", label: "Puffer jacket and jeans" },
-  { id: "white-tee", label: "White tee and jeans" },
-  { id: "suit", label: "Suit and tie" },
-  { id: "overalls", label: "Overalls" },
+  { id: "denim-shirt", label: "Denim shirt and jeans", thumbnail: false },
+  { id: "striped-shirt", label: "Striped shirt and jeans", thumbnail: false },
+  { id: "puffer", label: "Puffer jacket and jeans", thumbnail: false },
+  { id: "white-tee", label: "White tee and jeans", thumbnail: false },
+  { id: "suit", label: "Suit and tie", thumbnail: false },
+  { id: "overalls", label: "Overalls", thumbnail: false },
 ] as const;
 
 /** One of OUTFITS' ids. */
@@ -44,6 +44,8 @@ export const SLOTS = [
   "outer",
   "hat",
   "bag",
+  "belt",
+  "scarf",
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 
@@ -79,6 +81,78 @@ export const GARMENTS = [
   },
   { id: "white-tee", slot: "top", label: "Crew tee", from: "white-tee" },
   { id: "suit-jacket", slot: "top", label: "Suit jacket", from: "suit" },
+  // downloaded tops (art/doll/blender/src/garments.json), free to everyone
+  { id: "classic-tee", slot: "top", label: "Classic tee", from: null },
+  { id: "lace-tee", slot: "top", label: "Lace tee", from: null },
+  { id: "boat-neck-tee", slot: "top", label: "Boat-neck tee", from: null },
+  { id: "crop-tee", slot: "top", label: "Cropped tee", from: null },
+  { id: "team-tee", slot: "top", label: "Team tee", from: null },
+  { id: "football-jersey", slot: "top", label: "Football jersey", from: null },
+  { id: "racer-tank", slot: "top", label: "Racerback tank", from: null },
+  { id: "giraffe-tank", slot: "top", label: "Giraffe-print tank", from: null },
+  {
+    id: "spaghetti-tank",
+    slot: "top",
+    label: "Spaghetti-strap tank",
+    from: null,
+  },
+  { id: "camisole", slot: "top", label: "Camisole", from: null },
+  { id: "tie-front-shirt", slot: "top", label: "Tie-front shirt", from: null },
+  { id: "puff-sleeve-top", slot: "top", label: "Puff-sleeve top", from: null },
+  { id: "polo", slot: "top", label: "Polo shirt", from: null },
+  { id: "button-up", slot: "top", label: "Button-up shirt", from: null },
+  { id: "barong", slot: "top", label: "Barong tagalog", from: null },
+  { id: "gingham-blouse", slot: "top", label: "Gingham blouse", from: null },
+  { id: "peasant-blouse", slot: "top", label: "Peasant blouse", from: null },
+  { id: "lace-up-blouse", slot: "top", label: "Lace-up blouse", from: null },
+  {
+    id: "cold-shoulder-top",
+    slot: "top",
+    label: "Cold-shoulder top",
+    from: null,
+  },
+  { id: "kimona", slot: "top", label: "Kimona blouse", from: null },
+  { id: "filipiniana", slot: "top", label: "Filipiniana top", from: null },
+  {
+    id: "fisherman-sweater",
+    slot: "top",
+    label: "Fisherman sweater",
+    from: null,
+  },
+  { id: "knit-sweater", slot: "top", label: "Knit sweater", from: null },
+  { id: "cable-sweater", slot: "top", label: "Cable-knit sweater", from: null },
+  {
+    id: "slouchy-sweatshirt",
+    slot: "top",
+    label: "Slouchy sweatshirt",
+    from: null,
+  },
+  { id: "zip-hoodie", slot: "top", label: "Zip hoodie", from: null },
+  { id: "turtleneck", slot: "top", label: "Turtleneck", from: null },
+  { id: "bustier", slot: "top", label: "Bustier", from: null },
+  { id: "halter-neck-top", slot: "top", label: "Halter-neck top", from: null },
+  {
+    id: "butterfly-halter",
+    slot: "top",
+    label: "Butterfly halter",
+    from: null,
+  },
+  {
+    id: "handkerchief-top",
+    slot: "top",
+    label: "Handkerchief top",
+    from: null,
+  },
+  {
+    id: "sequin-butterfly-top",
+    slot: "top",
+    label: "Sequin butterfly top",
+    from: null,
+  },
+  { id: "sequin-halter", slot: "top", label: "Sequin halter", from: null },
+  { id: "satin-halter", slot: "top", label: "Satin halter", from: null },
+  { id: "sports-bra", slot: "top", label: "Sports bra", from: null },
+  { id: "mock-neck-top", slot: "top", label: "Mock-neck top", from: null },
   { id: "flares", slot: "bottom", label: "Flares", from: "flares" },
   { id: "satin-mini", slot: "bottom", label: "Satin mini", from: "mini" },
   { id: "skinny-jeans", slot: "bottom", label: "Skinny jeans", from: "jeans" },
@@ -116,6 +190,56 @@ export const GARMENTS = [
     from: "white-tee",
   },
   { id: "suit-trousers", slot: "bottom", label: "Suit trousers", from: "suit" },
+  // downloaded bottoms and skirts (garments.json), free to everyone
+  { id: "bootcut-jeans", slot: "bottom", label: "Bootcut jeans", from: null },
+  { id: "cargo-pants", slot: "bottom", label: "Cargo pants", from: null },
+  { id: "floral-pants", slot: "bottom", label: "Floral pants", from: null },
+  { id: "wide-leg-pants", slot: "bottom", label: "Wide-leg pants", from: null },
+  { id: "slacks", slot: "bottom", label: "Slacks", from: null },
+  { id: "harem-pants", slot: "bottom", label: "Harem pants", from: null },
+  { id: "joggers", slot: "bottom", label: "Joggers", from: null },
+  { id: "jean-shorts", slot: "bottom", label: "Jean shorts", from: null },
+  { id: "leather-pants", slot: "bottom", label: "Leather pants", from: null },
+  { id: "wool-pants", slot: "bottom", label: "Wool pants", from: null },
+  { id: "mom-jeans", slot: "bottom", label: "Mom jeans", from: null },
+  { id: "cutoff-shorts", slot: "bottom", label: "Cutoff shorts", from: null },
+  { id: "leggings", slot: "bottom", label: "Leggings", from: null },
+  { id: "retro-shorts", slot: "bottom", label: "Retro shorts", from: null },
+  { id: "pajama-pants", slot: "bottom", label: "Pajama pants", from: null },
+  { id: "boho-skirt", slot: "bottom", label: "Boho skirt", from: null },
+  { id: "black-mini", slot: "bottom", label: "Mini skirt", from: null },
+  { id: "midi-skirt", slot: "bottom", label: "Midi skirt", from: null },
+  { id: "ruffle-skirt", slot: "bottom", label: "Ruffle skirt", from: null },
+  {
+    id: "fitted-pencil-skirt",
+    slot: "bottom",
+    label: "Fitted pencil skirt",
+    from: null,
+  },
+  { id: "tennis-skirt", slot: "bottom", label: "Tennis skirt", from: null },
+  { id: "denim-skirt", slot: "bottom", label: "Denim skirt", from: null },
+  {
+    id: "full-maxi-skirt",
+    slot: "bottom",
+    label: "Full maxi skirt",
+    from: null,
+  },
+  { id: "pleated-skirt", slot: "bottom", label: "Pleated skirt", from: null },
+  {
+    id: "polka-dot-skirt",
+    slot: "bottom",
+    label: "Polka-dot skirt",
+    from: null,
+  },
+  { id: "tiered-skirt", slot: "bottom", label: "Tiered skirt", from: null },
+  { id: "tiered-mini", slot: "bottom", label: "Tiered mini", from: null },
+  {
+    id: "lace-ruffle-skirt",
+    slot: "bottom",
+    label: "Lace ruffle skirt",
+    from: null,
+  },
+  { id: "sailor-skirt", slot: "bottom", label: "Sailor skirt", from: null },
   {
     id: "sequin-gown",
     slot: "dress",
@@ -124,6 +248,61 @@ export const GARMENTS = [
   },
   { id: "sundress", slot: "dress", label: "Sundress", from: "sundress" },
   { id: "overalls", slot: "dress", label: "Overalls", from: "overalls" },
+  // downloaded dresses and one-pieces (garments.json), free to everyone
+  {
+    id: "ruffle-sundress",
+    slot: "dress",
+    label: "Ruffle sundress",
+    from: null,
+  },
+  { id: "skater-dress", slot: "dress", label: "Skater dress", from: null },
+  { id: "cut-out-dress", slot: "dress", label: "Cut-out dress", from: null },
+  { id: "tiered-dress", slot: "dress", label: "Tiered dress", from: null },
+  { id: "sequin-bodycon", slot: "dress", label: "Sequin bodycon", from: null },
+  { id: "shift-dress", slot: "dress", label: "Shift dress", from: null },
+  {
+    id: "strapless-ruffle-dress",
+    slot: "dress",
+    label: "Strapless ruffle dress",
+    from: null,
+  },
+  { id: "halter-gown", slot: "dress", label: "Halter gown", from: null },
+  { id: "keyhole-dress", slot: "dress", label: "Keyhole dress", from: null },
+  { id: "halter-dress", slot: "dress", label: "Halter dress", from: null },
+  {
+    id: "midi-halter-dress",
+    slot: "dress",
+    label: "Midi halter dress",
+    from: null,
+  },
+  { id: "ballgown", slot: "dress", label: "Ballgown", from: null },
+  { id: "flapper-dress", slot: "dress", label: "Flapper dress", from: null },
+  { id: "sixties-dress", slot: "dress", label: "Sixties dress", from: null },
+  {
+    id: "high-neck-dress",
+    slot: "dress",
+    label: "High-neck dress",
+    from: null,
+  },
+  { id: "evening-gown", slot: "dress", label: "Evening gown", from: null },
+  { id: "cocktail-dress", slot: "dress", label: "Cocktail dress", from: null },
+  { id: "tube-dress", slot: "dress", label: "Tube dress", from: null },
+  {
+    id: "puff-sleeve-maxi",
+    slot: "dress",
+    label: "Puff-sleeve maxi",
+    from: null,
+  },
+  { id: "babydoll-dress", slot: "dress", label: "Babydoll dress", from: null },
+  { id: "hoodie-dress", slot: "dress", label: "Hoodie dress", from: null },
+  { id: "romper", slot: "dress", label: "Romper", from: null },
+  {
+    id: "halter-jumpsuit",
+    slot: "dress",
+    label: "Halter jumpsuit",
+    from: null,
+  },
+  { id: "harem-jumpsuit", slot: "dress", label: "Harem jumpsuit", from: null },
   { id: "fur-jacket", slot: "outer", label: "Faux-fur jacket", from: "fur" },
   {
     id: "fur-wrap",
@@ -132,6 +311,33 @@ export const GARMENTS = [
     from: "glam-faux-fur",
   },
   { id: "puffer", slot: "outer", label: "Puffer jacket", from: "puffer" },
+  // downloaded outerwear (garments.json), free to everyone
+  { id: "denim-jacket", slot: "outer", label: "Denim jacket", from: null },
+  { id: "varsity-jacket", slot: "outer", label: "Varsity jacket", from: null },
+  { id: "moto-jacket", slot: "outer", label: "Moto jacket", from: null },
+  { id: "track-jacket", slot: "outer", label: "Track jacket", from: null },
+  { id: "bomber", slot: "outer", label: "Bomber jacket", from: null },
+  { id: "windbreaker", slot: "outer", label: "Windbreaker", from: null },
+  { id: "blazer", slot: "outer", label: "Blazer", from: null },
+  {
+    id: "double-breasted-blazer",
+    slot: "outer",
+    label: "Double-breasted blazer",
+    from: null,
+  },
+  { id: "trench-coat", slot: "outer", label: "Trench coat", from: null },
+  { id: "quilted-puffer", slot: "outer", label: "Quilted puffer", from: null },
+  { id: "duffle-coat", slot: "outer", label: "Duffle coat", from: null },
+  { id: "shearling-coat", slot: "outer", label: "Shearling coat", from: null },
+  { id: "bolero", slot: "outer", label: "Bolero", from: null },
+  { id: "long-cardigan", slot: "outer", label: "Long cardigan", from: null },
+  {
+    id: "nordic-cardigan",
+    slot: "outer",
+    label: "Nordic cardigan",
+    from: null,
+  },
+  { id: "kimono", slot: "outer", label: "Kimono", from: null },
   { id: "tights", slot: "legwear", label: "Opaque tights", from: null },
   { id: "sheer-tights", slot: "legwear", label: "Sheer tights", from: null },
   {
@@ -158,6 +364,30 @@ export const GARMENTS = [
   { id: "shoulder-bag", slot: "bag", label: "Shoulder bag", from: null },
   { id: "handbag", slot: "bag", label: "Handbag", from: null },
   { id: "shopping-bag", slot: "bag", label: "Shopping bag", from: null },
+  // carried in the right hand (art/doll/blender/carried.py; GRIPS below)
+  { id: "clutch", slot: "bag", label: "Woven clutch", from: null },
+  { id: "tote", slot: "bag", label: "Tote", from: null },
+  { id: "top-handle", slot: "bag", label: "Top-handle bag", from: null },
+  { id: "bowl-bag", slot: "bag", label: "Bowl bag", from: null },
+  { id: "hobo", slot: "bag", label: "Hobo bag", from: null },
+  { id: "box-bag", slot: "bag", label: "Rattan box bag", from: null },
+  { id: "basket-bag", slot: "bag", label: "Straw basket bag", from: null },
+  { id: "briefcase", slot: "bag", label: "Briefcase", from: null },
+  { id: "duffel", slot: "bag", label: "Gym duffel", from: null },
+  // belts and scarves, built on the body (art/doll/blender/accessories.py)
+  { id: "classic", slot: "belt", label: "Classic belt", from: null },
+  { id: "skinny", slot: "belt", label: "Skinny belt", from: null },
+  { id: "western", slot: "belt", label: "Western belt", from: null },
+  { id: "studded", slot: "belt", label: "Studded belt", from: null },
+  { id: "o-ring", slot: "belt", label: "O-ring belt", from: null },
+  { id: "braided", slot: "belt", label: "Braided belt", from: null },
+  { id: "chain", slot: "belt", label: "Chain belt", from: null },
+  { id: "sash", slot: "belt", label: "Bow sash", from: null },
+  { id: "knit-scarf", slot: "scarf", label: "Knit scarf", from: null },
+  { id: "infinity-scarf", slot: "scarf", label: "Infinity scarf", from: null },
+  { id: "neckerchief", slot: "scarf", label: "Silk neckerchief", from: null },
+  { id: "skinny-scarf", slot: "scarf", label: "Skinny scarf", from: null },
+  { id: "wrap-scarf", slot: "scarf", label: "Wrap scarf", from: null },
   { id: "hijab-wrap", slot: "hat", label: "Hijab", from: null },
 ] as const satisfies readonly {
   id: string;
@@ -169,16 +399,46 @@ export const GARMENTS = [
 export type Garment = (typeof GARMENTS)[number];
 export type GarmentId = Garment["id"];
 
+/** Garments repainted onto another's cloth (garments.json "fit"): the same
+ * shape under a new texture, so they share its body tuck. */
+const SHARED_TUCK: Partial<Record<GarmentId, GarmentId>> = {
+  barong: "button-up",
+  "football-jersey": "boat-neck-tee",
+  "track-jacket": "moto-jacket",
+  bomber: "moto-jacket",
+  "varsity-jacket": "denim-jacket",
+};
+
+/** How the right hand holds a carried bag: closed round its handle, or
+ * flat against a clutch (the client curls the fingers to match). */
+export type Grip = "handle" | "clutch";
+const GRIPS: Partial<Record<GarmentId, Grip>> = {
+  clutch: "clutch",
+  tote: "handle",
+  "top-handle": "handle",
+  "bowl-bag": "handle",
+  hobo: "handle",
+  "box-bag": "handle",
+  "basket-bag": "handle",
+  briefcase: "handle",
+  duffel: "handle",
+};
+
+/** The grip a worn bag needs, or null when the hand stays open. */
+export const gripOf = (id: GarmentId | undefined): Grip | null =>
+  (id && GRIPS[id]) ?? null;
+
 /** The fitted mesh and body tuck for a wardrobe entry. Fishnet and sheer
- * tights share their fit, and hats and bags press into nothing. */
+ * tights share their fit, repainted garments their source's tuck, and
+ * accessories (hats, bags, belts, scarves) press into nothing. */
 export function garmentAsset(slot: Slot, id: GarmentId) {
   const fit = id === "fishnet-tights" ? "sheer-tights" : id;
   return {
     model: id === "hijab-wrap" ? "hair-hijab" : `${slot}-${fit}`,
     tuck:
-      slot === "hat" || slot === "bag" || fit === "sheer-tights"
+      ["hat", "bag", "belt", "scarf"].includes(slot) || fit === "sheer-tights"
         ? null
-        : `tuck_${fit}`,
+        : `tuck_${SHARED_TUCK[id] ?? fit}`,
   };
 }
 
@@ -297,11 +557,13 @@ export function putOn(wear: Wear, id: string, color: string): Wear {
   return next;
 }
 
-/** Wear with a layer (outerwear, legwear) or an accessory (a hat, a bag)
+/** Wear with a layer (outerwear, legwear) or an accessory (a hat, a bag, a
+ * belt, a scarf)
  * taken off. Tops, bottoms and one-pieces are only ever swapped, never left
  * bare. */
 export function takeOff(wear: Wear, slot: Slot): Wear {
-  if (!["outer", "legwear", "hat", "bag"].includes(slot)) return wear;
+  if (!["outer", "legwear", "hat", "bag", "belt", "scarf"].includes(slot))
+    return wear;
   const next = { ...wear };
   delete next[slot];
   return next;

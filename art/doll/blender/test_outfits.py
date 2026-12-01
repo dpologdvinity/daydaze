@@ -5,14 +5,20 @@
 Arm holes and hems are cut where a field crosses a limit (clip), so they are
 smooth curves and flat lines instead of rows of teeth; the leg skin that
 garments draw in to the leg's axis (LEG_SHARE) must never be drawn past it
-by the garments worn together.
+by the garments worn together. Under a jacket every top is pressed in to
+UNDER and every jacket stands OVER off the skin (layer), a downloaded
+bottom's waistband sits within BELT of the skin in every body shape, cloth
+staying over a shoe clears it by OVER_SHOE (over_shoe), and the
+Filipiniana's butterfly sleeves stand up off the shoulders, mirrored.
 """
 
 import importlib
 import os
 import sys
 
+import bpy
 import numpy as np
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 outfits = importlib.import_module("doll_outfits")
@@ -87,4 +93,116 @@ assert np.allclose(held[0], base[0]), f"a vertex with no room moved: {held[0]}"
 assert np.allclose(held[1], [0.55, 0.45]), f"a left-to-right shift moved past its room: {held[1]}"
 assert np.allclose(held[2], [0.7, 0.3]), f"a change inside its room was cut: {held[2]}"
 assert (np.abs(held - base).sum(axis=1) <= [0.0, 0.1 + 1e-9, 1.0]).all(), f"combined drift over the room: {held}"
+
+
+def ball(name, radius, keys=True):
+    """A sphere standing in for the body or a garment, centred at 1.2 m."""
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=(0, 0, 1.2))
+    ob = bpy.context.active_object
+    bpy.ops.object.transform_apply(location=True)
+    ob.name = name
+    if keys:
+        ob.shape_key_add(name="Basis")
+        ob.shape_key_add(name="plus", from_mix=False)
+    return ob
+
+
+def off_skin(ob, key=None):
+    """How far each of the cloth's vertices sits off the 0.15 m body ball."""
+    data = ob.data.shape_keys.key_blocks[key].data if key else ob.data.vertices
+    co = np.array([d.co[:] for d in data])
+    return np.linalg.norm(co - (0, 0, 1.2), axis=1) - 0.15
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+body = ball("Body", 0.15, keys=False)
+top = ball("Top_roomy", 0.18)  # 3 cm off the skin: past UNDER
+coat = ball("Outer_tight", 0.16)  # 1 cm off: inside OVER
+outfits.layer(body, [top, coat], hip=0.0, waist=0.0)  # all of it above the waist
+pressed = off_skin(top, "under_outer")
+assert pressed.max() < outfits.UNDER + 0.002, f"under_outer leaves the top {pressed.max():.3f} m out"
+assert np.allclose(off_skin(top), 0.03, atol=0.002), "the top's own shape moved"
+stood = off_skin(coat)
+assert stood.min() > outfits.OVER - 0.002, f"the coat sits {stood.min():.3f} m off the skin, inside the pressed top"
+assert pressed.max() < stood.min(), "a pressed top still reaches the coat"
+# below the waist a top keeps its own shape (its hem lies over the
+# trousers), and the coat stands further out to clear it
+low_top = ball("Top_low", 0.18)
+low_coat = ball("Outer_low", 0.16)
+outfits.layer(body, [low_top, low_coat], hip=0.0, waist=2.0)  # all of it below
+assert np.allclose(off_skin(low_top, "under_outer"), 0.03, atol=0.002), "a hem below the waist was pressed into the trousers"
+assert off_skin(low_coat).min() > outfits.OVER_HIPS - 0.002, "a coat's skirts sit inside a hem"
+
+# a downloaded bottom's waistband is pressed in under any top, in every
+# body shape (the plus doll's waistband against the plus body), and the
+# trouser legs below the hips keep their shape
+shaped = ball("Body_shaped", 0.15)
+plus = shaped.data.shape_keys.key_blocks["plus"]
+plus.data.foreach_set("co", (np.array([v.co[:] for v in shaped.data.vertices]) - (0, 0, 1.2)).ravel() * (0.17 / 0.15) + np.tile((0, 0, 1.2), len(shaped.data.vertices)))
+belt = ball("Bottom_belt", 0.18)
+belt_plus = belt.data.shape_keys.key_blocks["plus"]
+belt_plus.data.foreach_set("co", (np.array([v.co[:] for v in belt.data.vertices]) - (0, 0, 1.2)).ravel() * (0.21 / 0.18) + np.tile((0, 0, 1.2), len(belt.data.vertices)))
+legs = ball("Bottom_legs", 0.18)
+outfits.layer(shaped, [belt], hip=0.0, waist=0.0, belts={"Bottom_belt": "trousers"})  # all of it above the waist
+assert off_skin(belt).max() < outfits.BELT + 0.002, f"the waistband sits {off_skin(belt).max():.3f} m out, past any top"
+held = np.linalg.norm(np.array([d.co[:] for d in belt_plus.data]) - (0, 0, 1.2), axis=1) - 0.17
+assert held.max() < outfits.BELT + 0.002, f"on the plus body the waistband sits {held.max():.3f} m out"
+outfits.layer(shaped, [legs], hip=2.0, waist=2.1, belts={"Bottom_legs": "trousers"})  # all of it below the hips
+assert np.allclose(off_skin(legs), 0.03, atol=0.002), "trouser legs below the hips were pressed"
+# a skirt is pressed at its waistband only: below the waist its ruffles keep
+# their shape where trousers would be pressed to the hips
+frill = ball("Bottom_frill", 0.18)
+outfits.layer(shaped, [frill], hip=0.0, waist=2.0, belts={"Bottom_frill": "skirt"})  # below the waist, above the hips
+assert np.allclose(off_skin(frill), 0.03, atol=0.002), "a skirt was pressed below its waistband"
+
+# cloth that stays over a shoe is moved out to stand OVER_SHOE off the shoe's
+# outer surface (over_shoe): a leg 2 mm outside a boot needs the rest (4 mm,
+# well past the spheres' faceting), a leg already 2 cm out needs nothing
+
+boot = ball("Shoes_boot", 0.10, keys=False)
+boot_bvh = BVHTree.FromObject(boot, bpy.context.evaluated_depsgraph_get())
+for radius, need in ((0.102, outfits.OVER_SHOE - 0.002), (0.12, 0.0)):
+    leg = ball("Bottom_leg", radius, keys=False)
+    co = np.array([v.co[:] for v in leg.data.vertices])
+    radial = co - (0, 0, 1.2)
+    radii = np.linalg.norm(radial, axis=1)
+    deficit = outfits.over_shoe(co, np.tile((0, 0, 1.2), (len(co), 1)), radial / radii[:, None], radii, boot_bvh, 10.0)
+    assert np.allclose(deficit, need, atol=0.001), f"a leg {radius - 0.1:.3f} m outside the boot moves {deficit.min():.4f}..{deficit.max():.4f} m"
+    if need:
+        assert (deficit > need / 2).all(), "cloth too near the boot was left where it was"
+    bpy.data.objects.remove(leg)
+
+# the other leg's boot, across the midline, never pushes this leg's cloth
+bpy.ops.mesh.primitive_uv_sphere_add(radius=0.08, location=(-0.1, 0, 1.2))  # the inward cast starts inside it
+other = bpy.context.active_object
+bpy.ops.object.transform_apply(location=True)
+other_bvh = BVHTree.FromObject(other, bpy.context.evaluated_depsgraph_get())
+bpy.ops.mesh.primitive_uv_sphere_add(radius=0.12, location=(0.2, 0, 1.2))
+leg = bpy.context.active_object
+bpy.ops.object.transform_apply(location=True)
+co = np.array([v.co[:] for v in leg.data.vertices])
+radial = co - (0.2, 0, 1.2)
+radii = np.linalg.norm(radial, axis=1)
+deficit = outfits.over_shoe(co, np.tile((0.2, 0, 1.2), (len(co), 1)), radial / radii[:, None], radii, other_bvh, 10.0)
+assert deficit.max() == 0.0, f"the other leg's boot pushed this leg {deficit.max():.3f} m"
+bpy.data.objects.remove(other)
+bpy.data.objects.remove(leg)
+# a garment tucks into a shoe only if most of it tucks in whole (tucks_in)
+assert outfits.tucks_in(np.array([-0.01, 0.0, 0.005, 0.01]))
+assert not outfits.tucks_in(np.array([0.005, 0.01, 0.012, 0.03, 0.05])), "a half-tucked leg crosses the boot"
+assert not outfits.tucks_in(np.array([0.03, 0.04, 0.05])), "a wide leg was tucked"
+
+blouse = ball("Top_blouse", 0.16)
+blouse.data.uv_layers.new(name="UVMap")
+blouse.vertex_groups.new(name="spine").add(list(range(len(blouse.data.vertices))), 1.0, "REPLACE")
+blouse.data.materials.append(bpy.data.materials.new("cloth"))
+before = len(blouse.data.vertices)
+crown = max(v.co.z for v in blouse.data.vertices)
+outfits.butterfly_sleeves(blouse, np.array([0.12, 0.0, 1.3]))
+wings = np.array([v.co[:] for v in blouse.data.vertices])[before:]
+assert len(wings), "no butterfly sleeves were added"
+assert wings[:, 2].max() > crown + 0.04, "the butterfly sleeves don't stand above the shoulders"
+half = len(wings) // 2
+assert np.allclose(wings[:half] * (-1, 1, 1), wings[half:], atol=1e-6), "the two sleeves don't mirror"
+assert all(g.name == "spine" for g in blouse.vertex_groups), "the sleeves brought in bone groups of their own"
 print("test_outfits: ok")

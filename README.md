@@ -30,7 +30,8 @@ Not intended for children.
   watches and anklets in four metals and nine stones; headbands, tiaras,
   claw clips, bows, scrunchies and clips on every hairstyle; nine glasses
   frames in ten colors with clear, tinted, fade or mirrored lenses), bags
-  in any color, makeup,
+  on the shoulder or carried in a closed hand (a clutch, a tote, a briefcase,
+  a duffel and more), eight belts and five scarves in any color, makeup,
   walk styles,
   dances and pronouns.
 - **Online** (guests and accounts with cloud saves, shared rooms, chat with

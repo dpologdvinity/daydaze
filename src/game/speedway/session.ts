@@ -60,12 +60,15 @@ export type CitySession = {
   trafficAlpha: number | null;
   damage: number;
   roadSpec: CarSpec;
+  /** Road wetness, 0..1, updated with the city's weather. */
+  wetness: number;
   pedals: CarInput;
   contact: CrashBody;
   report: CrashReport;
   slideX: number;
   slideZ: number;
   crashHeat: number;
+  injuryImpact: boolean;
   incident: {
     x: number;
     z: number;
@@ -114,6 +117,7 @@ export function startCity(
     trafficAlpha: null,
     damage,
     roadSpec: { ...spec },
+    wetness: 0,
     pedals: { throttle: 0, brake: 0, steer: 0 },
     contact: {
       x: at[0],
@@ -129,6 +133,7 @@ export function startCity(
     slideX: 0,
     slideZ: 0,
     crashHeat: 0,
+    injuryImpact: false,
     incident: null,
     incidentBuffer: { x: 0, z: 0, safeTicks: 0, witnesses: 0 },
     positions: [
@@ -190,6 +195,11 @@ export function startBumpers(): BumperSession {
 function stepCityCollision(s: CitySession, input: CarInput): void {
   const heavy = s.damage >= 0.65 ? s.damage : 0;
   s.roadSpec.topSpeed = s.spec.topSpeed * (1 - 0.42 * heavy);
+  const wetness = Number.isFinite(s.wetness)
+    ? Math.max(0, Math.min(1, s.wetness))
+    : 0;
+  s.roadSpec.brake = s.spec.brake * (1 - 0.35 * wetness);
+  s.roadSpec.grip = s.spec.grip * (1 - 0.3 * wetness);
   s.pedals.throttle = s.fuel > 0 ? input.throttle : 0;
   s.pedals.brake = input.brake;
   s.pedals.steer = input.steer + 0.14 * heavy;
@@ -226,6 +236,7 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
     s.slideZ = (body.vz - car.speed * fz) * 0.94;
     const { energy, faultEnergy, witnesses } = s.report;
     s.damage = impactDamage(s.damage, energy);
+    if (energy >= 4500) s.injuryImpact = true;
     if (faultEnergy >= 4500) {
       const incident = s.incidentBuffer;
       incident.x = body.x;

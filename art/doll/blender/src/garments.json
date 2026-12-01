@@ -1,0 +1,511 @@
+{
+  "classic-tee": {
+    "slot": "Top",
+    "source": "toigo-tucked-tee"
+  },
+  "lace-tee": {
+    "slot": "Top",
+    "source": "reizi-loose-tee"
+  },
+  "boat-neck-tee": {
+    "slot": "Top",
+    "source": "mayhem-tie-dye-tee"
+  },
+  "crop-tee": {
+    "slot": "Top",
+    "source": "wojack-crop-top"
+  },
+  "team-tee": {
+    "slot": "Top",
+    "source": "mobbarley-gym-uniform",
+    "split": true
+  },
+  "football-jersey": {
+    "slot": "Top",
+    "source": "mayhem-tie-dye-tee",
+    "texture": "meshy/football-jersey.jpg",
+    "fit": "boat-neck-tee"
+  },
+  "racer-tank": {
+    "slot": "Top",
+    "source": "mindfront-tank"
+  },
+  "giraffe-tank": {
+    "slot": "Top",
+    "source": "toigo-keyhole-tank"
+  },
+  "spaghetti-tank": {
+    "slot": "Top",
+    "source": "punkduck-spaghetti-tank"
+  },
+  "camisole": {
+    "slot": "Top",
+    "source": "toigo-camisole",
+    "ratio": 0.6
+  },
+  "tie-front-shirt": {
+    "slot": "Top",
+    "source": "punkduck-sleeveless-shirt"
+  },
+  "puff-sleeve-top": {
+    "slot": "Top",
+    "source": "punkduck-retro-top"
+  },
+  "polo": {
+    "slot": "Top",
+    "source": "namuhekam-polo"
+  },
+  "button-up": {
+    "slot": "Top",
+    "source": "elvs-shirt-untucked",
+    "ratio": 0.6
+  },
+  "barong": {
+    "slot": "Top",
+    "source": "elvs-shirt-untucked",
+    "ratio": 0.6,
+    "texture": "meshy/barong.jpg",
+    "fit": "button-up",
+    "contrast": 0.9
+  },
+  "gingham-blouse": {
+    "slot": "Top",
+    "source": "reizi-preppy-blouse"
+  },
+  "peasant-blouse": {
+    "slot": "Top",
+    "source": "elvs-peasant-blouse"
+  },
+  "lace-up-blouse": {
+    "slot": "Top",
+    "source": "punkduck-lace-up-blouse"
+  },
+  "cold-shoulder-top": {
+    "slot": "Top",
+    "source": "punkduck-off-shoulder"
+  },
+  "kimona": {
+    "slot": "Top",
+    "source": "reizi-kimona"
+  },
+  "filipiniana": {
+    "slot": "Top",
+    "source": "reizi-kimona",
+    "sleeves": "butterfly",
+    "texture": "meshy/filipiniana.jpg"
+  },
+  "fisherman-sweater": {
+    "slot": "Top",
+    "source": "toigo-fisherman-sweater",
+    "material": "knit"
+  },
+  "knit-sweater": {
+    "slot": "Top",
+    "source": "mindfront-sweater-01",
+    "material": "knit"
+  },
+  "cable-sweater": {
+    "slot": "Top",
+    "source": "mindfront-sweater-02",
+    "material": "knit"
+  },
+  "slouchy-sweatshirt": {
+    "slot": "Top",
+    "source": "janexx-old-sweater",
+    "material": "knit"
+  },
+  "zip-hoodie": {
+    "slot": "Top",
+    "source": "elvs-sweat-jacket",
+    "ratio": 0.45
+  },
+  "turtleneck": {
+    "slot": "Top",
+    "source": "toigo-turtleneck",
+    "ratio": 0.35,
+    "material": "knit"
+  },
+  "bustier": {
+    "slot": "Top",
+    "source": "toigo-bodice-top",
+    "material": "satin"
+  },
+  "halter-neck-top": {
+    "slot": "Top",
+    "source": "toigo-turtleneck-halter"
+  },
+  "butterfly-halter": {
+    "slot": "Top",
+    "source": "cortu-butterfly-halter"
+  },
+  "handkerchief-top": {
+    "slot": "Top",
+    "source": "elvs-handkerchief-top",
+    "material": "satin"
+  },
+  "sequin-butterfly-top": {
+    "slot": "Top",
+    "source": "elvs-disco-top-1",
+    "material": "sequin"
+  },
+  "sequin-halter": {
+    "slot": "Top",
+    "source": "elvs-disco-top-2",
+    "material": "sequin"
+  },
+  "satin-halter": {
+    "slot": "Top",
+    "source": "elvs-scarf-shirt-2",
+    "material": "satin",
+    "ratio": 0.6
+  },
+  "sports-bra": {
+    "slot": "Top",
+    "source": "slayer-sports-bra",
+    "ratio": 0.06
+  },
+  "mock-neck-top": {
+    "slot": "Top",
+    "source": "jwoodwor-football-top"
+  },
+  "denim-jacket": {
+    "slot": "Outer",
+    "source": "punkduck-denim-jacket"
+  },
+  "varsity-jacket": {
+    "slot": "Outer",
+    "source": "punkduck-denim-jacket",
+    "texture": "meshy/varsity-jacket.jpg",
+    "fit": "denim-jacket"
+  },
+  "moto-jacket": {
+    "slot": "Outer",
+    "source": "punkduck-motorcycle-jacket",
+    "material": "leather"
+  },
+  "track-jacket": {
+    "slot": "Outer",
+    "source": "punkduck-motorcycle-jacket",
+    "texture": "meshy/track-jacket.jpg",
+    "fit": "moto-jacket"
+  },
+  "bomber": {
+    "slot": "Outer",
+    "source": "punkduck-motorcycle-jacket",
+    "texture": "meshy/bomber.jpg",
+    "fit": "moto-jacket"
+  },
+  "windbreaker": {
+    "slot": "Outer",
+    "source": "elvs-emt-jacket-ladies",
+    "ratio": 0.6
+  },
+  "blazer": {
+    "slot": "Outer",
+    "source": "toigo-female-suit",
+    "ratio": 0.35,
+    "split": true,
+    "islands": 1
+  },
+  "double-breasted-blazer": {
+    "slot": "Outer",
+    "source": "toigo-double-breasted",
+    "split": true,
+    "islands": 1
+  },
+  "trench-coat": {
+    "slot": "Outer",
+    "source": "elvs-trench",
+    "ratio": 0.7
+  },
+  "quilted-puffer": {
+    "slot": "Outer",
+    "source": "elvs-puffer",
+    "ratio": 0.55
+  },
+  "duffle-coat": {
+    "slot": "Outer",
+    "source": "mindfront-duffle",
+    "hood": "cut"
+  },
+  "shearling-coat": {
+    "slot": "Outer",
+    "source": "punkduck-winter-coat"
+  },
+  "bolero": {
+    "slot": "Outer",
+    "source": "toigo-bolero",
+    "ratio": 0.6,
+    "material": "knit"
+  },
+  "long-cardigan": {
+    "slot": "Outer",
+    "source": "mindfront-long-cardigan",
+    "material": "knit"
+  },
+  "nordic-cardigan": {
+    "slot": "Outer",
+    "source": "mindfront-lusekofta",
+    "material": "knit"
+  },
+  "kimono": {
+    "slot": "Outer",
+    "source": "mindfront-kimono",
+    "material": "satin"
+  },
+  "ruffle-sundress": {
+    "slot": "Dress",
+    "source": "toigo-bodice-ruffle-dress",
+    "skirt": true
+  },
+  "skater-dress": {
+    "slot": "Dress",
+    "source": "toigo-camisole-full-skirt",
+    "skirt": true
+  },
+  "cut-out-dress": {
+    "slot": "Dress",
+    "source": "toigo-cut-outs-dress",
+    "skirt": true
+  },
+  "tiered-dress": {
+    "slot": "Dress",
+    "source": "toigo-tiered-dress",
+    "skirt": true
+  },
+  "sequin-bodycon": {
+    "slot": "Dress",
+    "source": "cortu-sequin-bodycon",
+    "material": "sequin",
+    "skirt": true
+  },
+  "shift-dress": {
+    "slot": "Dress",
+    "source": "toigo-shift-dress",
+    "skirt": true
+  },
+  "strapless-ruffle-dress": {
+    "slot": "Dress",
+    "source": "toigo-strapless-ruffle-dress",
+    "skirt": true
+  },
+  "halter-gown": {
+    "slot": "Dress",
+    "source": "toigo-halter-fluted-gown",
+    "material": "satin",
+    "skirt": true
+  },
+  "keyhole-dress": {
+    "slot": "Dress",
+    "source": "toigo-keyhole-dress",
+    "skirt": true
+  },
+  "halter-dress": {
+    "slot": "Dress",
+    "source": "toigo-knee-halter-dress",
+    "skirt": true
+  },
+  "midi-halter-dress": {
+    "slot": "Dress",
+    "source": "toigo-midi-halter-dress",
+    "skirt": true
+  },
+  "ballgown": {
+    "slot": "Dress",
+    "source": "reizi-princess-gown",
+    "material": "satin",
+    "skirt": true
+  },
+  "flapper-dress": {
+    "slot": "Dress",
+    "source": "aethelraed-flapper-dress",
+    "material": "sequin",
+    "skirt": true
+  },
+  "sixties-dress": {
+    "slot": "Dress",
+    "source": "elvs-60s-dress",
+    "skirt": true
+  },
+  "high-neck-dress": {
+    "slot": "Dress",
+    "source": "elvs-fashion-dress-2",
+    "skirt": true
+  },
+  "evening-gown": {
+    "slot": "Dress",
+    "source": "punkduck-evening-gown",
+    "material": "satin",
+    "skirt": true
+  },
+  "cocktail-dress": {
+    "slot": "Dress",
+    "source": "punkduck-cocktail-dress",
+    "skirt": true
+  },
+  "tube-dress": {
+    "slot": "Dress",
+    "source": "punkduck-tube-dress",
+    "skirt": true
+  },
+  "puff-sleeve-maxi": {
+    "slot": "Dress",
+    "source": "saeko-puff-dress",
+    "skirt": true
+  },
+  "babydoll-dress": {
+    "slot": "Dress",
+    "source": "elvs-crochet-babydoll",
+    "skirt": true
+  },
+  "hoodie-dress": {
+    "slot": "Dress",
+    "source": "elvs-hoodie-dress",
+    "material": "knit",
+    "skirt": true
+  },
+  "romper": {
+    "slot": "Dress",
+    "source": "punkduck-romper"
+  },
+  "halter-jumpsuit": {
+    "slot": "Dress",
+    "source": "elvs-halter-pantsuit"
+  },
+  "harem-jumpsuit": {
+    "slot": "Dress",
+    "source": "toigo-harem-pantsuit"
+  },
+  "bootcut-jeans": {
+    "slot": "Bottom",
+    "source": "vitalemarco-bootcut-jeans"
+  },
+  "cargo-pants": {
+    "slot": "Bottom",
+    "source": "cortu-cargo-pants"
+  },
+  "floral-pants": {
+    "slot": "Bottom",
+    "source": "greentomato-casual-pants"
+  },
+  "wide-leg-pants": {
+    "slot": "Bottom",
+    "source": "elvs-elephant-pants"
+  },
+  "slacks": {
+    "slot": "Bottom",
+    "source": "mindfront-trousers"
+  },
+  "harem-pants": {
+    "slot": "Bottom",
+    "source": "toigo-harem-pants"
+  },
+  "joggers": {
+    "slot": "Bottom",
+    "source": "joachip-jogging-pants"
+  },
+  "jean-shorts": {
+    "slot": "Bottom",
+    "source": "cortu-jean-shorts"
+  },
+  "leather-pants": {
+    "slot": "Bottom",
+    "source": "maciekg-leather-pants",
+    "material": "leather"
+  },
+  "wool-pants": {
+    "slot": "Bottom",
+    "source": "toigo-wool-pants",
+    "material": "knit"
+  },
+  "mom-jeans": {
+    "slot": "Bottom",
+    "source": "punkduck-tight-jeans"
+  },
+  "cutoff-shorts": {
+    "slot": "Bottom",
+    "source": "punkduck-short-jeans"
+  },
+  "leggings": {
+    "slot": "Bottom",
+    "source": "greentomato-sports-tights"
+  },
+  "retro-shorts": {
+    "slot": "Bottom",
+    "source": "elvs-retro-shorts"
+  },
+  "pajama-pants": {
+    "slot": "Bottom",
+    "source": "jp-crude-loose-pants"
+  },
+  "boho-skirt": {
+    "slot": "Bottom",
+    "source": "elvs-hippy-skirt",
+    "skirt": true
+  },
+  "black-mini": {
+    "slot": "Bottom",
+    "source": "punkduck-black-mini",
+    "skirt": true
+  },
+  "midi-skirt": {
+    "slot": "Bottom",
+    "source": "elvs-gored-midi",
+    "skirt": true
+  },
+  "ruffle-skirt": {
+    "slot": "Bottom",
+    "source": "elvs-ruffle-skirt",
+    "skirt": true
+  },
+  "fitted-pencil-skirt": {
+    "slot": "Bottom",
+    "source": "elvs-pencil-skirt",
+    "skirt": true
+  },
+  "tennis-skirt": {
+    "slot": "Bottom",
+    "source": "elvs-plaid-mini",
+    "skirt": true
+  },
+  "denim-skirt": {
+    "slot": "Bottom",
+    "source": "punkduck-jeans-skirt",
+    "skirt": true
+  },
+  "full-maxi-skirt": {
+    "slot": "Bottom",
+    "source": "toigo-long-full-skirt",
+    "skirt": true
+  },
+  "pleated-skirt": {
+    "slot": "Bottom",
+    "source": "mtknife-pleated-mini",
+    "skirt": true
+  },
+  "polka-dot-skirt": {
+    "slot": "Bottom",
+    "source": "punkduck-polka-skirt",
+    "skirt": true
+  },
+  "tiered-skirt": {
+    "slot": "Bottom",
+    "source": "toigo-tiered-skirt",
+    "skirt": true
+  },
+  "tiered-mini": {
+    "slot": "Bottom",
+    "source": "toigo-tiered-mini",
+    "skirt": true
+  },
+  "lace-ruffle-skirt": {
+    "slot": "Bottom",
+    "source": "toigo-lace-ruffle-skirt",
+    "skirt": true
+  },
+  "sailor-skirt": {
+    "slot": "Bottom",
+    "source": "lmsk-sailor-skirt",
+    "skirt": true
+  }
+}

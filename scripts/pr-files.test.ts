@@ -7,18 +7,19 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
-const SCRIPT = new URL("./pr-files.sh", import.meta.url).pathname;
+const SCRIPT = fileURLToPath(new URL("./pr-files.sh", import.meta.url));
 
 /** Runs pr-files.sh for PR 7 with a `gh` that runs `body` (bash). */
-function run(body: string) {
+function run(body: string, ...flags: string[]) {
   const dir = mkdtempSync(join(tmpdir(), "pr-files-"));
   try {
     const gh = join(dir, "gh");
     writeFileSync(gh, `#!/usr/bin/env bash\n${body}\n`);
     chmodSync(gh, 0o755);
-    const result = spawnSync("bash", [SCRIPT, "7"], {
+    const result = spawnSync("bash", [SCRIPT, ...flags, "7"], {
       encoding: "utf8",
       env: {
         ...process.env,
@@ -66,4 +67,19 @@ test("a failed page fails the script and prints no partial list", () => {
   const { status, lines } = run(`${files(120)}\necho "HTTP 502" >&2\nexit 1`);
   assert.notEqual(status, 0);
   assert.deepEqual(lines, []);
+});
+
+test("--added lists only the files the PR adds", () => {
+  // a stub gh that applies the --jq filter it is given, like the real one
+  const pulls = JSON.stringify([
+    { filename: "src/new.ts", status: "added" },
+    { filename: "src/old.ts", status: "modified" },
+    { filename: "src/gone.ts", status: "removed" },
+    { filename: "src/new2.ts", status: "added" },
+  ]);
+  const gh = `while [ $# -gt 0 ]; do [ "$1" = --jq ] && f=$2; shift; done
+echo '${pulls}' | jq -r "$f"`;
+  const { status, lines } = run(gh, "--added");
+  assert.equal(status, 0);
+  assert.deepEqual(lines, ["src/new.ts", "src/new2.ts"]);
 });

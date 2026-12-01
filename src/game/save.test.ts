@@ -53,6 +53,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
     home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
+    injury: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -113,6 +114,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
     },
     stash: { sofa: 2, lamp: 3 },
     jail: { endsAt: 1_900_000_000_000 },
+    injury: { endsAt: 1_900_000_001_000 },
     crime: { offences: 3, bans: { bodega: 1_900_000_000_000 }, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -229,6 +231,7 @@ test("a save from before the swimsuit slot still loads", () => {
     home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
+    injury: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -312,6 +315,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
     home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
+    injury: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -368,6 +372,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
     home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
+    injury: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -918,5 +923,13 @@ test("the closet's favorites and outfits round-trip; older or bad ones start emp
   assert.deepEqual(loadSave(JSON.stringify({ closet: 7 }), "x").closet, {
     favorites: [],
     outfits: [],
+  });
+});
+
+test("injury survives reload and invalid injury is discarded", () => {
+  const save = { ...createDefaultSave("Guest"), injury: { endsAt: 12345 } };
+  assert.deepEqual(loadSave(serializeSave(save), "Guest").injury, save.injury);
+  assert.deepEqual(loadSave('{"injury":{"endsAt":"bad"}}', "Guest").injury, {
+    endsAt: null,
   });
 });

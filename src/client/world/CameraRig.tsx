@@ -76,6 +76,10 @@ const ROOM_SHOTS: Record<RoomId, { eye: THREE.Vector3; look: THREE.Vector3 }> =
       eye: new THREE.Vector3(5.2, 5.2, 8.4),
       look: new THREE.Vector3(-0.4, 0.8, -1.2),
     },
+    hospital: {
+      eye: new THREE.Vector3(6.4, 6.2, 11),
+      look: new THREE.Vector3(0, 1, -2.2),
+    },
     jail: {
       eye: new THREE.Vector3(6.4, 6.2, 11),
       look: new THREE.Vector3(0, 1.0, -2.2),
@@ -444,6 +448,7 @@ const MAX_DISTANCE: Record<RoomId, number> = {
   "water-park": 18,
   apartment: 18,
   jail: 18,
+  hospital: 18,
   aquarium: 18,
   "ice-rink": 22,
   "rooftop-bar": 20,

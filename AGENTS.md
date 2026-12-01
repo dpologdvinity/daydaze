@@ -148,6 +148,15 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     - every review comment is answered and its thread resolved;
     - the branch has no conflicts with `main` (if you fixed any, wait for the
       checks to pass again).
+
+    Never bypass-merge once the merge train has been switched on, and until
+    it is wound down: while `MERGE_TRAIN_LIVE` is `true`, a run dispatched
+    with `dry_run=false` may still be going (it posts with the variable
+    unset), or a `merge-train` success is still waiting to merge. Turning the
+    variable off is not enough; finish the rollback in `docs/agents/README.md`
+    first. An admin merge lands an unchecked combination and moves main under
+    a group the train just released.
+
   - You are not done until the PR is merged. Then delete your worktree and
     branch.
 - Parallel agents each work in a git worktree, `.worktrees/<name>` on
@@ -206,12 +215,23 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   worktree and branch. Review automatic PR screenshots while it waits.
   PRs do not have to be up to date with `main` to merge, so green PRs that
   don't conflict merge in parallel instead of re-running CI one after another.
+  The merge train (`merge-train.yml`) runs in dry run until the owner turns
+  it on (repository variable `MERGE_TRAIN_LIVE=true`, and `merge-train` added
+  to main's required checks): it logs what it would do, posts nothing and is
+  not a required check, so merging works as above. Once live, it releases
+  auto-merged PRs in groups of up to 8: it posts the required `merge-train`
+  check on a group of PRs that cannot affect each other, after checking their
+  combination once. Arm auto-merge as before, and never post `merge-train` by
+  hand. To see why a PR waits, read the latest merge-train run log or the
+  check's summary on the PR.
   Each PR's checks run on its merge with `main` as of the run, and `main`
   runs the full suite after every merge: if two PRs that are green alone
-  break `main` together, fix it first. A main-only merge you push can reuse
-  passing browser results (`scripts/main-merged-only.sh`), while screenshot
-  review starts fresh. Pull your branch (`git pull --no-rebase`) before
-  pushing: bots add commits.
+  break `main` together, fix it first. A main-only merge you push re-runs the
+  fast checks plus the browser tests both sides reach
+  (`scripts/main-merged-only.sh`, `scripts/catch-up-tests.ts`), and keeps its
+  screenshot approval when main brought in nothing that changes the PR's shots
+  (`scripts/shot-carry-over.ts`). Pull your branch (`git pull --no-rebase`)
+  before pushing: bots add commits.
 - Playwright: no `waitForTimeout`; wait on `data-*` attributes on the canvas
   (`data-frames` reaches `10`). Use role locators and the `?debug=1` room
   buttons. Headless WebGL is CPU SwiftShader, so run only the tests you need; a

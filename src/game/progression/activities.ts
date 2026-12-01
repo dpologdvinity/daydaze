@@ -4,6 +4,7 @@ import { mayEnter } from "../age.ts";
 import { completeChallenge, dayOf } from "../challenges.ts";
 import { careerOf, careerRank, promotionFor, raised } from "../careers.ts";
 import { CITY_EVENT_XP } from "../city/cityEventKinds.ts";
+import { cityHourOf } from "../city/cityClock.ts";
 import type { CityEvent } from "../city/cityEvents.ts";
 import { visit } from "../collections.ts";
 import { tagStolen } from "../crime/lift.ts";
@@ -162,12 +163,23 @@ export function finishShift(
   now: number,
 ) {
   const w = settleShift(s.shifts, job, result, dayOf(now));
-  if (w.shifts === s.shifts) return { ...w, promotion: null, save: s };
-  const wage = raised(w.coins, careerRank(s.shifts.worked, careerOf(job)));
+  if (w.shifts === s.shifts)
+    return { ...w, night: false, promotion: null, save: s };
+  const date = new Date(now);
+  const hour = Number.isFinite(date.getTime()) ? cityHourOf(date) : 12;
+  const night = hour >= 22 || hour < 6;
+  const nightWage = night ? Math.floor(w.coins * 1.25) : w.coins;
+  const wage = raised(nightWage, careerRank(s.shifts.worked, careerOf(job)));
   const promotion = promotionFor(s.shifts.worked, w.shifts.worked, job);
   const coins = wage + (promotion?.bonus ?? 0);
   const paid = { ...s, coins: earn(s.coins, coins), shifts: w.shifts };
-  return { ...w, coins, promotion, save: rewardXp(paid, "hustle", w.xp) };
+  return {
+    ...w,
+    coins,
+    night: nightWage > w.coins,
+    promotion,
+    save: rewardXp(paid, "hustle", w.xp),
+  };
 }
 
 export function rewardVisit(

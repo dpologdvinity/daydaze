@@ -208,7 +208,7 @@ function isEntry(v: unknown): v is TestMapEntry {
 }
 
 /** Reads every *.jsonl under dir; the same title from two shards merges. */
-function readMap(dir: string): TestMapEntry[] {
+export function readMap(dir: string): TestMapEntry[] {
   if (!existsSync(dir)) return [];
   const byTitle = new Map<string, Set<string>>();
   for (const name of readdirSync(dir, { recursive: true, encoding: "utf8" })) {

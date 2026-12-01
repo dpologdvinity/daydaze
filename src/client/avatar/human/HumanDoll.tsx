@@ -49,7 +49,8 @@ import {
   type Mood,
   type SwimLook,
 } from "../../../game/look.ts";
-import { garmentAsset, SLOTS, wearOf } from "../../../game/wardrobe.ts";
+import { garmentAsset, gripOf, SLOTS, wearOf } from "../../../game/wardrobe.ts";
+import { HandGrip } from "./grip.ts";
 import { getBuzz, getHangover, liveDrunk } from "../../effects/drunk.ts";
 import { getMeters } from "../../effects/high.ts";
 import { ADULT_OK } from "../../adult.ts";
@@ -109,7 +110,8 @@ import {
   releaseIris,
   sharedLashes,
 } from "./faceCanvas.ts";
-import { addLashCoverage, addSkinScatter } from "./skinShading.ts";
+import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
+import { takeTucks, TuckField, type Tucks } from "./tucks.ts";
 import { Jewelry, readAnchors } from "./Jewelry.tsx";
 import { WornJewelry } from "./WornJewelry.tsx";
 import { hairAnchorKey } from "./hairPieces.ts";
@@ -415,6 +417,37 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
   );
   const invalidate = useThree((s) => s.invalidate);
   const body = useMemo(() => {
+    // the garment tucks leave the bodies' morph targets (once per cached
+    // geometry, before cloning) for this doll's tuck texture (tucks.ts)
+    const tucksOf = (
+      root: THREE.Object3D,
+      isBody: (o: THREE.Mesh) => boolean,
+    ) => {
+      const found: { tucks: Tucks; count: number }[] = [];
+      root.traverse((o) => {
+        if (!isMesh(o)) return;
+        const tucks = takeTucks(o);
+        if (isBody(o))
+          found.push({
+            tucks,
+            count: o.geometry.attributes.position?.count ?? 0,
+          });
+      });
+      return found[0] ?? null;
+    };
+    const nearTucks = tucksOf(
+      gltf.scene,
+      (o) => o.material instanceof THREE.Material && o.material.name === "skin",
+    );
+    const farTucks = tucksOf(loGltf.scene, isSkinnedMesh);
+    const tuck = new TuckField(
+      nearTucks?.tucks ?? new Map(),
+      nearTucks?.count ?? 0,
+      farTucks?.tucks ?? null,
+      farTucks?.count ?? 0,
+    );
+    // the texel the shown body starts at: the near body's, or the far LOD's
+    const tuckBase: THREE.IUniform<number> = { value: 0 };
     const scene = cloneSkinned(gltf.scene);
     const bones = new Map<string, THREE.Bone>();
     scene.traverse((o) => {
@@ -430,6 +463,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     const restInverse = new Map<string, THREE.Matrix4>();
     for (const [name, bone] of bones)
       restInverse.set(name, bone.matrixWorld.clone().invert());
+    // the fingers' bend round a carried bag, read from the same rest pose
+    const grip = new HandGrip(bones);
     // where her head points, in the head bone's own frame: at rest she
     // faces +z (each skeleton's bones rest on different axes)
     const headFront = new THREE.Vector3(0, 0, 1);
@@ -459,7 +494,9 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     };
     skin.onBeforeCompile = (shader) => {
       shader.uniforms.uHideShin = shinHide;
-      shader.vertexShader = shader.vertexShader.replace(
+      shader.uniforms.uTuck = { value: tuck.texture };
+      shader.uniforms.uTuckBase = tuckBase;
+      shader.vertexShader = addTuck(shader.vertexShader).replace(
         "void main() {",
         "attribute vec2 aShin;\nvarying vec2 vShin;\nvoid main() {\nvShin = aShin;",
       );
@@ -470,7 +507,27 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         ),
       );
     };
-    skin.customProgramCacheKey = () => "doll-skin-shin-scatter";
+    skin.customProgramCacheKey = () => "doll-skin-shin-scatter-tuck";
+    // shadow maps draw with depth (and point-light distance) materials, which
+    // don't share the skin's patch: give them the tuck too, or untucked skin
+    // poking past the cloth would shade the clothes over it
+    const tucked = <M extends THREE.Material>(material: M, key: string): M => {
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uTuck = { value: tuck.texture };
+        shader.uniforms.uTuckBase = tuckBase;
+        shader.vertexShader = addTuck(shader.vertexShader);
+      };
+      material.customProgramCacheKey = () => key;
+      return material;
+    };
+    const skinDepth = tucked(
+      new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }),
+      "doll-skin-depth-tuck",
+    );
+    const skinDistance = tucked(
+      new THREE.MeshDistanceMaterial(),
+      "doll-skin-distance-tuck",
+    );
     const lashes = new THREE.MeshStandardMaterial({
       color: "#0d0609",
       map: sharedLashes(),
@@ -552,6 +609,10 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
             : name === "cornea"
               ? cornea
               : skin;
+      if (o.material === skin) {
+        o.customDepthMaterial = skinDepth;
+        o.customDistanceMaterial = skinDistance;
+      }
     });
     // the far LOD body: MakeHuman's 1.6k-vertex proxy on the same bones,
     // shown instead of the full skin (and lashes) when the camera is far
@@ -573,6 +634,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       );
       mesh.morphTargetInfluences?.fill(0);
       mesh.material = skin;
+      mesh.customDepthMaterial = skinDepth;
+      mesh.customDistanceMaterial = skinDistance;
       mesh.frustumCulled = false;
       mesh.visible = false;
       addShinWeights(mesh);
@@ -585,6 +648,9 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       near,
       eyeballs,
       shinHide,
+      tuck,
+      tuckBase,
+      skinShadows: [skinDepth, skinDistance],
       far: lods[0] ?? null,
       bones,
       /** Names this skeleton for clipsFor: one per body file. */
@@ -595,6 +661,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       ponyRest: pony?.quaternion.clone() ?? new THREE.Quaternion(),
       head,
       headFront,
+      grip,
       marks: readMarks(meta),
       anchors: readAnchors(meta),
       restInverse,
@@ -610,6 +677,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     () => () => {
       // the textures belong to the face and iris caches (faceCanvas.ts)
       for (const m of body.materials) m.dispose();
+      body.skinShadows.forEach((m) => m.dispose());
+      body.tuck.dispose();
     },
     [body],
   );
@@ -823,12 +892,32 @@ type Tint = {
   alphaMap?: THREE.Texture | undefined;
 };
 
-/** How a cloth catches light, by the Blender material it was cut from. */
+/** How a cloth catches light, by the Blender material it was cut from: its
+ * name up to any "_<garment>" (garments.py names them "satin_kimono"). */
 const FEEL: Record<string, { roughness: number; metalness?: number }> = {
   satin: { roughness: 0.32 },
+  // the silk scarves (accessories.py; its belts are leather, its knits knit)
+  silk: { roughness: 0.3 },
+  // the carried bags' weaves and canvas (carried.py)
+  straw: { roughness: 0.85 },
+  canvas: { roughness: 0.9 },
   sequin: { roughness: 0.25, metalness: 0.8 },
   velour: { roughness: 0.95 },
   fur: { roughness: 0.95 },
+  knit: { roughness: 0.95 },
+  leather: { roughness: 0.42 },
+};
+const feelOf = (material: string | undefined) =>
+  FEEL[(material ?? "").split("_")[0] ?? ""];
+
+/** Metal parts of a dyed garment (accessories.py's buckles and chains),
+ * by material name: they keep their own finish. */
+const HARDWARE: Record<
+  string,
+  { color: string; metalness: number; roughness: number }
+> = {
+  "hardware-gold": { color: "#c9a24a", metalness: 1, roughness: 0.25 },
+  "hardware-silver": { color: "#c4c8ce", metalness: 1, roughness: 0.22 },
 };
 
 /** A part's low-poly twin, worn while the doll is far off (optimize-doll.sh
@@ -1270,6 +1359,8 @@ function buildPart(
         g.setAttribute("hairTangent", t);
         g.deleteAttribute("tangent");
       }
+      // a belt's buckle, rings and studs keep their metal, whatever the dye
+      const hardware = HARDWARE[old?.name ?? ""];
       const mat =
         tint.kind === "hair"
           ? hairMaterial(
@@ -1280,22 +1371,24 @@ function buildPart(
               cutout,
               strands,
             )
-          : new THREE.MeshStandardMaterial({
-              map: old?.map ?? null,
-              color: tint.kind === "keep" ? "#ffffff" : tint.color,
-              roughness: tint.kind === "gloss" ? 0.22 : 0.7,
-              ...(tint.kind === "cloth" ? FEEL[old?.name ?? ""] : undefined),
-              ...(tint.kind === "sheer"
-                ? { transparent: true, opacity: 0.4, depthWrite: false }
-                : undefined),
-              ...(tint.kind === "fishnet"
-                ? {
-                    alphaMap: tint.alphaMap ?? null,
-                    alphaTest: 0.35,
-                    alphaToCoverage: true,
-                  }
-                : undefined),
-            });
+          : hardware
+            ? new THREE.MeshStandardMaterial(hardware)
+            : new THREE.MeshStandardMaterial({
+                map: old?.map ?? null,
+                color: tint.kind === "keep" ? "#ffffff" : tint.color,
+                roughness: tint.kind === "gloss" ? 0.22 : 0.7,
+                ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
+                ...(tint.kind === "sheer"
+                  ? { transparent: true, opacity: 0.4, depthWrite: false }
+                  : undefined),
+                ...(tint.kind === "fishnet"
+                  ? {
+                      alphaMap: tint.alphaMap ?? null,
+                      alphaTest: 0.35,
+                      alphaToCoverage: true,
+                    }
+                  : undefined),
+              });
       materials.push(mat);
       mesh.material = mat;
       group.add(mesh);
@@ -1382,6 +1475,11 @@ export function HumanDoll({
   );
   // stable while the look is, so the garments effect runs only on a change
   const parts = useMemo(() => partsFor(look, swim), [look, swim]);
+  // how her right hand holds a carried bag, if she carries one
+  const held = useMemo(
+    () => (swim ? null : gripOf(wearOf(look).bag?.id)),
+    [look, swim],
+  );
   const tuckKey = parts.tucks.join(",");
   // the garments remount when what she wears changes, not when it's dyed
   // Transparent tights keep their own draw call so the far atlas can stay opaque.
@@ -1433,17 +1531,20 @@ export function HumanDoll({
   const wornList = useRef<THREE.Mesh[]>([]);
   // every face and body key with its value (dollShapeKeys)
   // and the trouser legs and legwear tucked into the shoes worn (the
-  // garments' in_<shoe> keys, doll_outfits.py into_shoes)
+  // garments' in_<shoe> keys, doll_outfits.py into_shoes); under a jacket
+  // the top is pressed in to clear it (under_outer, doll_outfits.py layer)
   const shoe = shoesOf(look);
   const shod = swim ? null : shoe;
   const hasLegwear = !swim && Boolean(wearOf(look).legwear);
+  const hasOuter = !swim && Boolean(wearOf(look).outer);
   const shapeKeys = useMemo(
     () => [
       ...dollShapeKeys(face, shape),
       ...SHOES.map(({ id }) => [`in_${id}`, id === shod ? 1 : 0] as const),
       ["no_socks", hasLegwear ? 1 : 0] as const,
+      ["under_outer", hasOuter ? 1 : 0] as const,
     ],
-    [face, shape, shod, hasLegwear],
+    [face, shape, shod, hasLegwear, hasOuter],
   );
   const shapedFor = useRef<THREE.Mesh[] | null>(null);
   const shapedWith = useRef<typeof shapeKeys | null>(null);
@@ -1495,13 +1596,9 @@ export function HumanDoll({
 
   useEffect(() => {
     wornList.current = [...bodyMeshes, ...[...worn.current.values()].flat()];
-    for (const m of bodyMeshes) {
-      const dict = m.morphTargetDictionary ?? {};
-      for (const name of Object.keys(dict))
-        if (name.startsWith("tuck_"))
-          setMorph([m], name, tucks.includes(name) ? 1 : 0);
-    }
-  }, [bodyMeshes, tucks]);
+    body.tuck.wear(tucks);
+    invalidate();
+  }, [body, bodyMeshes, tucks, invalidate]);
 
   useFrame((state, rawDt) => {
     const dt = rawDt * TIME_SCALE;
@@ -1531,6 +1628,7 @@ export function HumanDoll({
       const isFar = d > (body.far.visible ? lodNear : lodFar);
       if (isFar !== body.far.visible) {
         body.far.visible = isFar;
+        body.tuckBase.value = isFar ? body.tuck.farBase : 0;
         for (const m of body.near) m.visible = !isFar;
         for (const m of body.eyeballs) m.visible = !isFar;
       }
@@ -1683,6 +1781,7 @@ export function HumanDoll({
           seed,
           afloat: afloatNow,
           seated: gait.seated,
+          carrying: held !== null,
           // the player's own drinks and doses are known live; a peer's
           // substance comes in their move action (their drinks don't)
           body: own
@@ -1736,6 +1835,7 @@ export function HumanDoll({
       if (gaze.on && body.head) body.head.quaternion.copy(gaze.kept);
       gaze.on = false;
       body.built.restore();
+      body.grip.release();
       if (a.action) a.mixer.update(animDt);
       kiss.current.on = false;
       kiss.current.shut = false;
@@ -1764,6 +1864,8 @@ export function HumanDoll({
         );
         body.built.apply(proxy, a.built);
       }
+      // a carried bag closes her hand over the clip's (or the built) pose
+      if (held) body.grip.hold(held);
       // a ponytail sways with the step, or idly; the clips leave it be
       if (body.pony && a.built < 0.5) {
         const ph =
