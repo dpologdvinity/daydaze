@@ -38,7 +38,7 @@ test("every garment has at least one style", () => {
 });
 
 test("the cultural filter finds the Filipino and Japanese garments", () => {
-  const ids = filterGarments(GARMENTS, { style: "cultural" }, []).map(
+  const ids: string[] = filterGarments(GARMENTS, { style: "cultural" }, []).map(
     (g) => g.id,
   );
   for (const id of ["barong", "kimona", "filipiniana", "kimono"])
