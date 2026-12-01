@@ -549,6 +549,30 @@ export const CREDITS: readonly {
           "Newsboy cap, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Sling purse",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/equipment03.html",
+        usedFor:
+          "The shoulder bag: a slouchy purse on a long strap, fitted and simplified for both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Handbag",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/equipment03.html",
+        usedFor:
+          "The handbag: a structured bag on a shoulder strap, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Shopping bag",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/equipment03.html",
+        usedFor:
+          "The shopping bag, carried at her side, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
         title: "Round Glasses (leopard)",
         author: "MargaretToigo",
         license: "CC0 1.0",
