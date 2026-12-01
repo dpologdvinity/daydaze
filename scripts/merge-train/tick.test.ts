@@ -8,7 +8,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import type { Gh } from "./github.ts";
-import { runTick, type TickDeps } from "./tick.ts";
+import { runTick, verdictFor, type TickDeps } from "./tick.ts";
 
 const REPO = "dpologdvinity/daydaze";
 const sha = (n: number): string => n.toString(16).padStart(40, "0");
@@ -273,7 +273,7 @@ describe("runTick", () => {
     });
   });
 
-  test("tick: skips a PR whose head moved", async () => {
+  test("tick: a head that moved leaves the whole checked set unposted", async () => {
     const world: World = {
       main: MAIN,
       prs: [pr(1, ["docs/a.md"]), pr(2, ["docs/b.md"])],
@@ -287,10 +287,7 @@ describe("runTick", () => {
       return true;
     });
     await runTick(t.deps);
-    assert.deepEqual(
-      t.writes.map((w) => form(w, "head_sha")),
-      [sha(2)],
-    );
+    assert.deepEqual(t.writes, []);
     assert.ok(t.logs.some((l) => l.includes("#1")));
   });
 
@@ -434,5 +431,60 @@ describe("runTick", () => {
     t.deps.lander = undefined;
     await runTick(t.deps);
     assert.ok(t.logs.some((l) => l.includes("no LANDER_TOKEN")));
+  });
+  test("tick: a holder waiting to merge blocks any new group", async () => {
+    const world: World = {
+      main: MAIN,
+      prs: [
+        pr(1, ["docs/a.md"], {
+          train: { result: "SUCCESS", checkedMain: MAIN, group: [1] },
+        }),
+        pr(2, ["docs/b.md"]),
+      ],
+      delta: {},
+      since: { [MAIN]: [] },
+    };
+    const t = setup(world);
+    await runTick(t.deps);
+    assert.deepEqual(t.checks, []);
+    assert.deepEqual(t.writes, []);
+    assert.ok(t.logs.some((l) => l.includes("waiting for #1")));
+  });
+
+  test("tick: a holder that is not ready is reset even if main did not move", async () => {
+    const world: World = {
+      main: MAIN,
+      prs: [
+        pr(1, ["docs/a.md"], {
+          ready: false,
+          train: { result: "SUCCESS", checkedMain: MAIN, group: [1] },
+        }),
+        pr(2, ["docs/b.md"]),
+      ],
+      delta: {},
+      since: { [MAIN]: [] },
+    };
+    const t = setup(world);
+    await runTick(t.deps);
+    const reset = t.writes.find((w) => form(w, "head_sha") === sha(1));
+    assert.equal(form(reset ?? [], "status"), "in_progress");
+    // the reset holder no longer blocks: PR 2 is checked and lands
+    assert.deepEqual(t.checks, [[MAIN, [sha(2)]]]);
+    assert.equal(
+      form(
+        t.writes.find((w) => form(w, "head_sha") === sha(2)) ?? [],
+        "conclusion",
+      ),
+      "success",
+    );
+  });
+});
+
+describe("verdictFor", () => {
+  test("verdictFor: 0 is green, 1 is red, anything else throws", () => {
+    assert.equal(verdictFor(0), true);
+    assert.equal(verdictFor(1), false);
+    for (const code of [2, 3, 127, null])
+      assert.throws(() => verdictFor(code), /did not finish/);
   });
 });

@@ -102,34 +102,40 @@ export async function runTick(deps: TickDeps): Promise<void> {
     `main ${short(main)}: ${ready.length} ready, ${holders.length} holding a success`,
   );
 
-  // Housekeeping: a success that `main` has outrun (a merge that is not its own
-  // group's) must not merge, so it goes back to pending.
+  // Housekeeping: a success must go back to pending when it cannot merge now
+  // (the PR is not ready: a thread was reopened, say) or when `main` has outrun
+  // it (a merge that is not its own group's). Otherwise it would auto-merge
+  // unchecked the moment it is ready again.
+  const readyNumbers = new Set(ready.map((p) => p.number));
+  const live = holders.filter((h) => readyNumbers.has(h.number));
   const since = new Map<string, number[]>();
-  for (const h of holders)
+  for (const h of live)
     if (!since.has(h.meta.checkedMain))
       since.set(h.meta.checkedMain, await mainSince(gh, h.meta.checkedMain));
   const stale = new Set(
     staleSuccesses(
-      holders.map((h) => ({ number: h.number, ...h.meta })),
+      live.map((h) => ({ number: h.number, ...h.meta })),
       (checkedMain) => since.get(checkedMain) ?? [],
     ),
   );
   for (const h of holders)
-    if (stale.has(h.number))
+    if (stale.has(h.number) || !readyNumbers.has(h.number))
       await post(
         h,
         "pending",
-        "Main moved since this was checked, so it will be checked again.",
+        "This was checked against an older main or cannot merge now, so it will be checked again.",
         h.meta,
       );
-  const inFlight = holders.some((h) => !stale.has(h.number));
-  const waiting = new Set(
-    holders.filter((h) => !stale.has(h.number)).map((h) => h.number),
-  );
+  // A ready, current success merges within seconds. A group checked now would
+  // land together with it, a combination nobody checked, so wait for it.
+  const inFlight = live.filter((h) => !stale.has(h.number));
+  if (inFlight.length > 0) {
+    log(`waiting for ${prs(inFlight.map((h) => h.number))} to merge`);
+    return;
+  }
 
   const cands: Candidate[] = [];
   for (const pr of ready) {
-    if (waiting.has(pr.number)) continue; // already checked, waiting to merge
     if (
       pr.trainCheck?.conclusion === "failure" &&
       pr.trainCheck.checkedMain === main
@@ -156,10 +162,8 @@ export async function runTick(deps: TickDeps): Promise<void> {
     });
   }
 
-  const plan = planTick(cands, inFlight);
-  log(
-    `group: ${prs(plan.group)}; updates: ${prs(plan.updates)}; in flight: ${inFlight}`,
-  );
+  const plan = planTick(cands, false);
+  log(`group: ${prs(plan.group)}; updates: ${prs(plan.updates)}`);
   const head = (n: number): string => {
     const c = cands.find((x) => x.number === n);
     if (c === undefined) throw new Error(`tick: #${n} is not a candidate`);
@@ -190,20 +194,19 @@ export async function runTick(deps: TickDeps): Promise<void> {
           { checkedMain: main, group: [n] },
         );
     }
-    const landed = land.filter(same);
-    if (landed.length < land.length)
-      log(
-        `head moved for ${prs(land.filter((n) => !same(n)))}, posting nothing for them`,
-      );
-    if (mainNow !== main && landed.length > 0)
+    // One PR dropping out makes the checked set untrue: post nothing for it
+    // and let the next tick plan again.
+    if (!land.every(same))
+      log(`${prs(land.filter((n) => !same(n)))} changed, posting no success`);
+    else if (mainNow !== main && land.length > 0)
       log(`main moved to ${short(mainNow)} while checking, posting nothing`);
     else
-      for (const n of landed)
+      for (const n of land)
         await post(
           { number: n, headSha: head(n) },
           "success",
-          `Checked with main ${short(main)} together with ${prs(landed)}: everything passed.`,
-          { checkedMain: main, group: landed },
+          `Checked with main ${short(main)} together with ${prs(land)}: everything passed.`,
+          { checkedMain: main, group: land },
         );
   }
 
@@ -217,7 +220,19 @@ export async function runTick(deps: TickDeps): Promise<void> {
   }
 }
 
-/** Runs check-group.sh for a group; true when it exits 0. */
+/**
+ * What check-group.sh's exit status means: 0 green, 1 red (a merge conflict,
+ * `npm run verify` or ruff failed). Anything else (3 setup failed, 2 bad
+ * arguments, null killed by a signal) is not a verdict on the PRs, so it
+ * throws and the tick posts nothing.
+ */
+export function verdictFor(code: number | null): boolean {
+  if (code === 0) return true;
+  if (code === 1) return false;
+  throw new Error(`check-group.sh did not finish its checks (exit ${code})`);
+}
+
+/** Runs check-group.sh for a group and reads its verdict. */
 function checkGroup(main: string, heads: readonly string[]): Promise<boolean> {
   return new Promise((resolve, reject) => {
     const child = spawn(
@@ -226,7 +241,13 @@ function checkGroup(main: string, heads: readonly string[]): Promise<boolean> {
       { stdio: "inherit" },
     );
     child.on("error", reject);
-    child.on("close", (code) => resolve(code === 0));
+    child.on("close", (code) => {
+      try {
+        resolve(verdictFor(code));
+      } catch (error) {
+        reject(error);
+      }
+    });
   });
 }
 
