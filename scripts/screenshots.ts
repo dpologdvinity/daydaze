@@ -1311,6 +1311,9 @@ const SHOTS: {
     ]);
     return {
       ...base,
+      // a tenth of real time, so the short walk spans enough rendered frames
+      // for the screencast to catch the carry clip
+      query: `${base.query}&timescale=0.1`,
       // keep rendering: still mode draws four frames, then the walk freezes
       live: true,
       act: async (page: Page) => {
@@ -1348,6 +1351,9 @@ const SHOTS: {
           await page.waitForTimeout(250);
         }
         await cdp.send("Page.stopScreencast");
+        console.log(
+          `apartment-carry: ${frames.length} frames, walk at ${start}`,
+        );
         const shot = frames[Math.min(start + 2, frames.length - 1)];
         if (shot)
           writeFileSync("docs/screenshots/apartment-carry-walk.png", shot);
