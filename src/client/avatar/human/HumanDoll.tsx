@@ -1781,6 +1781,7 @@ export function HumanDoll({
           seed,
           afloat: afloatNow,
           seated: gait.seated,
+          carrying: held !== null,
           // the player's own drinks and doses are known live; a peer's
           // substance comes in their move action (their drinks don't)
           body: own

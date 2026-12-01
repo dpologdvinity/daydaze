@@ -114,7 +114,9 @@ export function packOfIdle(id: string): MocapPack {
  * temperament. `gestures` says whether the social pack has loaded: until it
  * has, a chatty NPC fidgets instead. A gesture (a yawn, a shrug) is one
  * beat, so it plays once, `into` seconds from the slot's start, and then she
- * settles into a calm idle; `ready(id)` gives a clip's length in seconds. */
+ * settles into a calm idle; `ready(id)` gives a clip's length in seconds.
+ * `carrying`: a bag hangs in her hand (wardrobe.ts gripOf), so she only
+ * stands calmly: a yawn, a phone or folded arms would lift it with the hand. */
 export function idlePlan(
   seed: number,
   slot: number,
@@ -122,8 +124,11 @@ export function idlePlan(
   gestures: boolean,
   into: number,
   ready: (id: string) => number,
+  carrying = false,
 ): string {
   const h = mix(seed, slot);
+  if (carrying)
+    return own && slot <= 0 ? "idle-breathing" : pickFrom(CALM_IDLES, h);
   if (own) {
     if (slot <= 0) return "idle-breathing";
     return h % 100 < 80 ? pickFrom(CALM_IDLES, h) : pickFrom(FIDGET_IDLES, h);
