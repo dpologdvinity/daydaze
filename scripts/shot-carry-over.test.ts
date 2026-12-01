@@ -94,6 +94,13 @@ test("carryDecision: a delta cut off at the compare cap shows every shot", () =>
   );
 });
 
+test("carryDecision: a PR as big as the compare cap can't vouch for its patch id", () => {
+  const go = (n: number) =>
+    carryDecision("abc", ["plaza"], [], approved, known, n);
+  assert.equal(go(COMPARE_CAP - 1), 42);
+  assert.equal(go(COMPARE_CAP), undefined);
+});
+
 test("carryDecision: a delta whose shots were capped can't vouch", () => {
   const files = Array.from(
     { length: MAX_SHOTS + 1 },
@@ -178,10 +185,12 @@ const DIFF = `diff --git a/src/client/avatar/Doll.tsx b/src/client/avatar/Doll.t
 `;
 
 /** Runs the script with a `gh` made from `body` (bash); returns stdout lines. */
-function run(body: string) {
+function run(body: string, extra: Record<string, string> = {}) {
   const dir = mkdtempSync(join(tmpdir(), "carry-"));
   try {
     writeFileSync(join(dir, "diff.txt"), DIFF);
+    for (const [name, text] of Object.entries(extra))
+      writeFileSync(join(dir, name), text);
     const gh = join(dir, "gh");
     writeFileSync(gh, `#!/usr/bin/env bash\nD=${dir}\n${body}\n`);
     chmodSync(gh, 0o755);
@@ -222,11 +231,16 @@ const mergeHead = (opts: {
   delta: string;
   approvalPatch: string;
   runs?: string;
+  /** How many files the PR itself changes (default 3). */
+  prFiles?: number;
+  /** File in the stub dir served as the diff p2...head (default DIFF). */
+  headDiff?: string;
 }) => `
 case "$*" in
   *"commits/headsha"*) echo "p1 p2" ;;
   *"compare/p2...main"*) echo ahead ;;
-  *"Accept: application/vnd.github.diff"*) cat $D/diff.txt ;;
+  *"Accept: application/vnd.github.diff"*"compare/p2...headsha"*) cat $D/${opts.headDiff ?? "diff.txt"} ;;
+  *"pulls/7/files"*) seq 1 ${opts.prFiles ?? 3} | sed 's|^|src/f|' ;;
   *"compare/p1...p2"*) printf '%s\\n' ${opts.delta} ;;
   *"actions/runs?"*) echo '${opts.runs ?? runsJson(apiRun())}' ;;
   "run download 42"*)
@@ -252,6 +266,42 @@ test("sh: a merge head with an unchanged diff and no shared shot carries over", 
   );
   assert.equal(got.status, 0);
   assert.deepEqual(got.lines, [`patch-id=${patchId}`, "carried=42"]);
+});
+
+test("sh: an edit made inside the merge commit captures fresh", () => {
+  const edited = `${DIFF}diff --git a/src/client/avatar/Hair.tsx b/src/client/avatar/Hair.tsx
+--- a/src/client/avatar/Hair.tsx
++++ b/src/client/avatar/Hair.tsx
+@@ -1,1 +1,1 @@
+-a
++b
+`;
+  const editedId =
+    spawnSync("git", ["patch-id", "--stable"], {
+      input: edited,
+      encoding: "utf8",
+    }).stdout.split(" ")[0] ?? "";
+  const got = run(
+    mergeHead({
+      delta: "src/client/city/Foo.tsx",
+      approvalPatch: patchId,
+      headDiff: "edited.txt",
+    }),
+    { "edited.txt": edited },
+  );
+  assert.notEqual(editedId, patchId);
+  assert.deepEqual(got.lines, [`patch-id=${editedId}`]);
+});
+
+test("sh: a PR as big as the compare cap captures fresh", () => {
+  const got = run(
+    mergeHead({
+      delta: "src/client/city/Foo.tsx",
+      approvalPatch: patchId,
+      prFiles: COMPARE_CAP,
+    }),
+  );
+  assert.deepEqual(got.lines, [`patch-id=${patchId}`]);
 });
 
 test("sh: a delta that touches a PR shot captures fresh", () => {

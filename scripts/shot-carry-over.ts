@@ -5,7 +5,7 @@
 // still vouches for the PR and no new capture or approval is needed.
 //
 //   node --experimental-strip-types scripts/shot-carry-over.ts \
-//     <patch-id> "<pr shots>" <delta-files.txt> <approvals-dir>
+//     <patch-id> "<pr shots>" <delta-files.txt> <approvals-dir> [<pr-file-count>]
 //   node --experimental-strip-types scripts/shot-carry-over.ts \
 //     runs <runs.json> <owner/repo> <p1-sha> <pr-number>
 //
@@ -43,15 +43,18 @@ export function canCarryOver(input: {
 
 /** `canCarryOver` from the raw files main brought in. A delta the compare API
  * may have cut off, or one with more shots than pickShots lists, can't vouch
- * that it misses the PR's shots, so it counts as touching all of them. */
+ * that it misses the PR's shots, so it counts as touching all of them. A PR
+ * with `prFileCount` files at the cap has a diff the patch id may not cover. */
 export function carryDecision(
   patchId: string,
   prShots: readonly string[],
   deltaFiles: readonly string[],
   approved: ReadonlyArray<Approved>,
   known: readonly string[],
+  prFileCount = 0,
 ): number | undefined {
-  if (deltaFiles.length >= COMPARE_CAP) return undefined;
+  if (deltaFiles.length >= COMPARE_CAP || prFileCount >= COMPARE_CAP)
+    return undefined;
   const deltaShots = pickShots(deltaFiles, known);
   if (deltaShots.length >= MAX_SHOTS) return undefined;
   return canCarryOver({ patchId, approved, prShots, deltaShots });
@@ -147,7 +150,7 @@ if (import.meta.main && process.argv[2] === "runs") {
     trustedRuns(readFileSync(file, "utf8"), repo, p1, Number(pr)).join("\n"),
   );
 } else if (import.meta.main) {
-  const [patchId, shots, deltaFile, dir] = process.argv.slice(2);
+  const [patchId, shots, deltaFile, dir, count] = process.argv.slice(2);
   if (patchId === undefined || shots === undefined || !deltaFile || !dir)
     throw new Error(
       'usage: shot-carry-over.ts <patch-id> "<pr shots>" <delta-files> <approvals-dir>',
@@ -162,6 +165,7 @@ if (import.meta.main && process.argv[2] === "runs") {
     deltaFiles,
     readApproved(dir, prShots),
     knownShots(readFileSync("scripts/screenshots.ts", "utf8")),
+    Number(count ?? 0),
   );
   console.error(
     run === undefined

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # shot-carry-over.sh <head-sha> "<pr shots>": prints GITHUB_OUTPUT lines for a
-# PR head: `patch-id=<id>` (the patch id of the PR's own diff, which the gate
+# PR head: `patch-id=<id>` (the patch id of the PR's own diff on top of the
+# main it last merged, edits inside a merge commit included, which the gate
 # records with the shots it approved) and, when the head only merges main into
 # the PR and an earlier approved run covers it, `carried=<run id>`. The
 # decision is in shot-carry-over.ts; this gathers its inputs. Any failure
@@ -32,12 +33,13 @@ download_approvals() {
 }
 
 lookup() {
-  local p1 p2 id delta
+  local p1 p2 id delta pr_files
   read -r p1 p2 < <(gh api "repos/$GH_REPO/commits/$head" -q '[.parents[].sha] | join(" ")') || return 1
   [ -n "$p1" ] || return 1
   # a catch-up head: a merge whose second parent is already on main
   if [ -n "${p2:-}" ] && case $(gh api "repos/$GH_REPO/compare/$p2...main" -q .status 2> /dev/null) in ahead | identical) true ;; *) false ;; esac; then
-    id=$(patch_id "$p2" "$p1") || return 1
+    # head, not p1: an edit made inside the merge commit changes the PR's diff
+    id=$(patch_id "$p2" "$head") || return 1
   else
     id=$(patch_id main "$head") || return 1
     echo "patch-id=$id"
@@ -49,7 +51,9 @@ lookup() {
   # the files main brought in since the PR last merged it
   gh api --paginate "repos/$GH_REPO/compare/$p1...$p2" -q '.files[].filename' > "$delta" || return 0
   download_approvals "$p1"
-  run=$(node --experimental-strip-types scripts/shot-carry-over.ts "$id" "$shots" "$delta" "$approvals") || return 0
+  # the PR's file count: past the compare cap its diff may be cut off (shot-carry-over.ts)
+  pr_files=$(bash scripts/pr-files.sh "${PR:?}" | wc -l) || return 0
+  run=$(node --experimental-strip-types scripts/shot-carry-over.ts "$id" "$shots" "$delta" "$approvals" "$pr_files") || return 0
   [ -n "$run" ] && echo "carried=$run"
   return 0
 }
