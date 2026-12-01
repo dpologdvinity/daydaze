@@ -99,3 +99,14 @@ test("changing style retargets the stroll; bad input is harmless", () => {
   stepPace(s, { ...idle, remaining: Number.NaN, held: false }, Number.NaN);
   assert.ok(Number.isFinite(s.pace));
 });
+
+test("with her hands full she never hurries, so the carry walk always shows", () => {
+  const s = createPace(0.643);
+  const full = { clipSpeed: 0.643, remaining: 20, held: true, handsFull: true };
+  for (let i = 0; i < 90; i++) stepPace(s, full, 1 / 30);
+  assert.equal(s.hurry, false);
+  assert.ok(s.pace <= strollPace(0.643) + 1e-9);
+  // a long click trip does not hurry her either
+  stepPace(s, { ...full, held: false }, 1 / 30);
+  assert.equal(s.hurry, false);
+});
