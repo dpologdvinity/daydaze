@@ -222,6 +222,7 @@ test("game clips resolve, carry real keys and stay out of the Dance picker", () 
     "fishing-cast",
     "fishing-idle",
     "interact",
+    "pick-up",
   ];
   assert.deepEqual([...GAME_CLIP_IDS].sort(), [...want].sort());
   const picker = new Set(PICKER_DANCE_MOVES.map((m) => m.id));
