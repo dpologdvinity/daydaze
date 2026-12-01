@@ -57,7 +57,7 @@ jobs:
               run=false
               echo "Docs-only change: skipping the browser tests."
             else
-              map_run=$(gh run list --workflow Tests --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
+              map_run=$(gh run list --workflow Tests --branch main --status success -L 20 --json databaseId,event -q '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].databaseId // empty')
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
               if [ "$(bash scripts/main-merged-only.sh "$HEAD_SHA")" = true ]; then
                 # only main merged in: re-run just the tests the PR and the merged-in main both reach
@@ -75,7 +75,7 @@ jobs:
           fi
           if [ "$run" = true ]; then
             if [ ! -d /tmp/test-map ]; then
-              map_run=$(gh run list --workflow Tests --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
+              map_run=$(gh run list --workflow Tests --branch main --status success -L 20 --json databaseId,event -q '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].databaseId // empty')
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
             fi
             if [ -n "$(find /tmp/test-map -name '*.jsonl' -print -quit 2>/dev/null)" ]; then

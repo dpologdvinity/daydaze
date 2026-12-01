@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestMapEntry } from "../select-tests.ts";
-import { footprint, interacts } from "./interact.ts";
+import { footprint, interacts, type Footprint } from "./interact.ts";
 
 const MAP: TestMapEntry[] = [
   {
@@ -111,4 +111,20 @@ test("footprint: an added file a spec imports is not exempt either", () => {
     new Set(["src/game/new.ts"]),
   );
   assert.equal(f.tests, "all");
+});
+
+test("footprint: a truncated file list is marked unknown", () => {
+  assert.equal(fp("docs/a.md", "*").unknown, true);
+  assert.equal(fp("docs/a.md").unknown, undefined);
+});
+
+test("interacts: an unknown footprint may share any file, so it meets any nonempty one", () => {
+  const unknown: Footprint = { ...fp("docs/b.md"), unknown: true };
+  assert.equal(interacts(unknown, fp("docs/a.md")), true);
+  assert.equal(interacts(fp("docs/a.md"), unknown), true);
+  assert.equal(interacts(unknown, unknown), true);
+  // nothing changed on the other side: nothing to share
+  assert.equal(interacts(unknown, fp()), false);
+  // complete lists still match by path
+  assert.equal(interacts(fp("docs/b.md"), fp("docs/a.md")), false);
 });

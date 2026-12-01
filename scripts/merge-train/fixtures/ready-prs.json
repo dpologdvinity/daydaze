@@ -1,0 +1,1611 @@
+{
+  "data": {
+    "repository": {
+      "pullRequests": {
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOnYyOm5leHQgcGFnZQ=="
+        },
+        "nodes": [
+          {
+            "number": 101,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "0000000000000000000000000000000000000065",
+            "headRefName": "feat/pr-101",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "0000000000000000000000000000000000000065"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 102,
+            "isDraft": true,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "0000000000000000000000000000000000000066",
+            "headRefName": "feat/pr-102",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "0000000000000000000000000000000000000066"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 103,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "CONFLICTING",
+            "headRefOid": "0000000000000000000000000000000000000067",
+            "headRefName": "feat/pr-103",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "0000000000000000000000000000000000000067"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 104,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "0000000000000000000000000000000000000068",
+            "headRefName": "feat/pr-104",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                },
+                {
+                  "isResolved": false
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "0000000000000000000000000000000000000068"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 105,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "0000000000000000000000000000000000000069",
+            "headRefName": "feat/pr-105",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "0000000000000000000000000000000000000069"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 106,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "000000000000000000000000000000000000006a",
+            "headRefName": "feat/pr-106",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "merge-train",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": "{\"checkedMain\": \"0000000000000000000000000000000000002328\", \"group\": [106, 110]}"
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "000000000000000000000000000000000000006a"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 107,
+            "isDraft": false,
+            "autoMergeRequest": null,
+            "mergeable": "MERGEABLE",
+            "headRefOid": "000000000000000000000000000000000000006b",
+            "headRefName": "feat/pr-107",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "000000000000000000000000000000000000006b"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 108,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "000000000000000000000000000000000000006c",
+            "headRefName": "feat/pr-108",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "merge-train",
+                            "status": "IN_PROGRESS",
+                            "conclusion": null,
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": null,
+                            "text": "{\"checkedMain\": \"0000000000000000000000000000000000002328\", \"group\": [108, 110]}"
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "000000000000000000000000000000000000006c"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 109,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "000000000000000000000000000000000000006d",
+            "headRefName": "feat/pr-109",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "000000000000000000000000000000000000006d"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 110,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "000000000000000000000000000000000000006e",
+            "headRefName": "feat/pr-110",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:30:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "StatusContext",
+                            "context": "screenshot-review",
+                            "state": "SUCCESS",
+                            "createdAt": "2026-12-01T10:45:00Z"
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "000000000000000000000000000000000000006e"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 111,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "000000000000000000000000000000000000006f",
+            "headRefName": "feat/pr-111",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": true
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "000000000000000000000000000000000000006f"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 112,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "0000000000000000000000000000000000000070",
+            "headRefName": "feat/pr-112",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": true
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "0000000000000000000000000000000000000070"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 113,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "0000000000000000000000000000000000000071",
+            "headRefName": "feat/pr-113",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "IN_PROGRESS",
+                            "conclusion": null,
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "0000000000000000000000000000000000000071"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 114,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "0000000000000000000000000000000000000072",
+            "headRefName": "feat/pr-114",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SKIPPED",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "0000000000000000000000000000000000000072"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 115,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "0000000000000000000000000000000000000073",
+            "headRefName": "feat/pr-115",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "NEUTRAL",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "0000000000000000000000000000000000000073"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 116,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "0000000000000000000000000000000000000074",
+            "headRefName": "feat/pr-116",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "00000000000000000000000000000000000003e7"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 117,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "0000000000000000000000000000000000000075",
+            "headRefName": "fork/pr-117",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "merge-train",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": "{\"checkedMain\": \"0000000000000000000000000000000000002328\", \"group\": [106, 110, 117]}"
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "0000000000000000000000000000000000000075"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": true
+          }
+        ]
+      }
+    }
+  }
+}
