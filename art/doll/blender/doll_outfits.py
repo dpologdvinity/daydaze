@@ -750,9 +750,12 @@ def build(ctx, body, body_src, male):
     # tie modeled inside it), and a hood modeled up (it would swallow the
     # hair) is cut off at the collar
     skirts = set(SKIRTS)  # ...and the downloaded skirts and dresses
+    belts = {}  # the downloaded bottoms, which layer presses in under any top
     for ob, entry in garments.build(ctx):
         if entry.get("skirt"):
             skirts.add(ob.name)
+        if entry["slot"] == "Bottom":
+            belts[ob.name] = "skirt" if entry.get("skirt") else "trousers"
         if entry.get("split"):
             split(ctx, ob, None)
             # the dropped trousers' hidden skin nearest the jacket stayed
@@ -883,7 +886,7 @@ def build(ctx, body, body_src, male):
             into_shoes(ctx, ob, [without_socks if shoe[0] == "sneakers" else shoe for shoe in shoes])
         elif ob.name.startswith(("Bottom", "Dress")):
             into_shoes(ctx, ob, shoes)
-    layer(body, out, h["hip"], waist)
+    layer(body, out, h["hip"], waist, belts)
     for ob in out:
         # a repainted garment wears its source's tuck (garments.py "fit")
         if ob.name.startswith(("Hat", "Bag")) or ob.name == "Legwear_sheer-tights" or "fit" in ob:
@@ -904,6 +907,22 @@ OVER = 0.026  # ...and outerwear stays at least this far off it, so any jacket c
 # HEM_FREE above the waist down (easing in over HEM_EASE above that), and
 # outerwear stands OVER_HIPS off the skin to clear the hems.
 HEM_FREE = 0.02
+# metres: a downloaded bottom's trouser hips (from BELT_HIPS below the hip
+# joint up) or skirt waistband (from BELT_SKIRT below the waist up), easing in
+# over BELT_EASE, lie at most BELT off the skin in every body shape, so any
+# top's hem covers them: the community trousers ride higher and looser at the
+# waist than doll_outfits' own, and a top's hem hangs to the hips. A fitted
+# tee sits up to ~4 mm inside the skin there (its tuck sinks the skin
+# further), so BELT is deeper still; the bottom's own tuck sinks the skin a
+# further CLEAR behind it. Below, trouser legs and skirts keep their own shape
+# (a pressed ruffle crumples)
+BELT = -0.006
+BELT_HIPS = 0.02
+BELT_SKIRT = 0.04
+BELT_EASE = 0.03
+# the body's shape keys a waistband follows (build_doll's KEYS; the face keys
+# don't reach the waist)
+BODY_SHAPES = ("curvy", "slim", "athletic", "plus", "bust", "hips", "waist")
 HEM_EASE = 0.04
 OVER_HIPS = 0.045
 
@@ -921,7 +940,47 @@ def skin_offsets(skin, co):
     return normals, offsets
 
 
-def layer(body, out, hip, waist):
+def press_belt(ob, body, low):
+    """Presses a bottom from height `low` up (see BELT) in toward the skin: in the
+    basis against the body as built, and in each of BODY_SHAPES against the
+    body in that shape, since a fuller body moves the skin and the cloth by
+    different amounts. Every other key keeps its offset from the basis."""
+    keys = ob.data.shape_keys.key_blocks
+    count = len(ob.data.vertices)
+    polys = [tuple(p.vertices) for p in body.data.polygons]
+    body_keys = body.data.shape_keys.key_blocks if body.data.shape_keys else {}
+
+    def pressed(co, skin_co):
+        skin = BVHTree.FromPolygons([tuple(v) for v in skin_co], polys)
+        normals, offsets = skin_offsets(skin, co)
+        # 1 from `low` up, by the basis's heights
+        band = np.clip((basis[:, 2] - (low - BELT_EASE)) / BELT_EASE, 0, 1)
+        return co - normals * (np.maximum(offsets - BELT, 0) * band)[:, None]
+
+    body_basis = np.array([v.co[:] for v in body.data.vertices])
+    basis = read_key(keys["Basis"], count)
+    new_basis = pressed(basis, body_basis)
+    for k in keys:
+        if k.name == "Basis":
+            continue
+        co = read_key(k, count)
+        if k.name in BODY_SHAPES and k.name in body_keys:
+            new = pressed(co, read_key(body_keys[k.name], len(body_basis)))
+        else:
+            new = co - basis + new_basis
+        k.data.foreach_set("co", new.ravel())
+    keys["Basis"].data.foreach_set("co", new_basis.ravel())
+    ob.data.vertices.foreach_set("co", new_basis.ravel())
+
+
+def read_key(block, count):
+    """A shape key's vertex positions as an N x 3 array."""
+    c = np.empty(count * 3)
+    block.data.foreach_get("co", c)
+    return c.reshape(-1, 3)
+
+
+def layer(body, out, hip, waist, belts=None):
     """Makes every jacket fit over every top. Tops differ a lot in how far
     they stand off the body (a ruffled peasant blouse, a hoodie's hood), and
     sizing each jacket for the bulkiest would balloon them all. Instead:
@@ -934,10 +993,15 @@ def layer(body, out, hip, waist):
     - each piece of outerwear is moved out to at least OVER off the skin
       (OVER_HIPS around and below the waistband, over the free hems).
 
-    Bottoms keep their shape: the coats that reach over them are cut roomy
-    (doll_outfits' own) or stand off the hips well past OVER (the downloads)."""
+    Bottoms keep their shape, but for the downloaded ones (`belts`: object
+    name to "skirt" or "trousers") pressed in under any top (press_belt):
+    the coats that reach over them are cut roomy (doll_outfits' own) or
+    stand off the hips well past OVER (the downloads)."""
     skin = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
     for ob in out:
+        if ob.name in (belts or {}):
+            press_belt(ob, body, waist - BELT_SKIRT if belts[ob.name] == "skirt" else hip - BELT_HIPS)
+            continue
         kind = ob.name.split("_", 1)[0]
         if kind not in ("Top", "Dress", "Outer"):
             continue

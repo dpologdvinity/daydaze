@@ -6,7 +6,8 @@ Arm holes and hems are cut where a field crosses a limit (clip), so they are
 smooth curves and flat lines instead of rows of teeth; the leg skin that
 garments draw in to the leg's axis (LEG_SHARE) must never be drawn past it
 by the garments worn together. Under a jacket every top is pressed in to
-UNDER and every jacket stands OVER off the skin (layer), and the
+UNDER and every jacket stands OVER off the skin (layer), a downloaded
+bottom's waistband sits within BELT of the skin in every body shape, and the
 Filipiniana's butterfly sleeves stand up off the shoulders, mirrored.
 """
 
@@ -129,6 +130,28 @@ low_coat = ball("Outer_low", 0.16)
 outfits.layer(body, [low_top, low_coat], hip=0.0, waist=2.0)  # all of it below
 assert np.allclose(off_skin(low_top, "under_outer"), 0.03, atol=0.002), "a hem below the waist was pressed into the trousers"
 assert off_skin(low_coat).min() > outfits.OVER_HIPS - 0.002, "a coat's skirts sit inside a hem"
+
+# a downloaded bottom's waistband is pressed in under any top, in every
+# body shape (the plus doll's waistband against the plus body), and the
+# trouser legs below the hips keep their shape
+shaped = ball("Body_shaped", 0.15)
+plus = shaped.data.shape_keys.key_blocks["plus"]
+plus.data.foreach_set("co", (np.array([v.co[:] for v in shaped.data.vertices]) - (0, 0, 1.2)).ravel() * (0.17 / 0.15) + np.tile((0, 0, 1.2), len(shaped.data.vertices)))
+belt = ball("Bottom_belt", 0.18)
+belt_plus = belt.data.shape_keys.key_blocks["plus"]
+belt_plus.data.foreach_set("co", (np.array([v.co[:] for v in belt.data.vertices]) - (0, 0, 1.2)).ravel() * (0.21 / 0.18) + np.tile((0, 0, 1.2), len(belt.data.vertices)))
+legs = ball("Bottom_legs", 0.18)
+outfits.layer(shaped, [belt], hip=0.0, waist=0.0, belts={"Bottom_belt": "trousers"})  # all of it above the waist
+assert off_skin(belt).max() < outfits.BELT + 0.002, f"the waistband sits {off_skin(belt).max():.3f} m out, past any top"
+held = np.linalg.norm(np.array([d.co[:] for d in belt_plus.data]) - (0, 0, 1.2), axis=1) - 0.17
+assert held.max() < outfits.BELT + 0.002, f"on the plus body the waistband sits {held.max():.3f} m out"
+outfits.layer(shaped, [legs], hip=2.0, waist=2.1, belts={"Bottom_legs": "trousers"})  # all of it below the hips
+assert np.allclose(off_skin(legs), 0.03, atol=0.002), "trouser legs below the hips were pressed"
+# a skirt is pressed at its waistband only: below the waist its ruffles keep
+# their shape where trousers would be pressed to the hips
+frill = ball("Bottom_frill", 0.18)
+outfits.layer(shaped, [frill], hip=0.0, waist=2.0, belts={"Bottom_frill": "skirt"})  # below the waist, above the hips
+assert np.allclose(off_skin(frill), 0.03, atol=0.002), "a skirt was pressed below its waistband"
 
 blouse = ball("Top_blouse", 0.16)
 blouse.data.uv_layers.new(name="UVMap")
