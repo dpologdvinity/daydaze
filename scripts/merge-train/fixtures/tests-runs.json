@@ -1,0 +1,73 @@
+{
+  "total_count": 4,
+  "workflow_runs": [
+    {
+      "id": 4004,
+      "name": "Tests",
+      "path": ".github/workflows/playwright.yml",
+      "head_sha": "0000000000000000000000000000000000000007",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "pull_requests": [
+        {
+          "number": 7
+        }
+      ],
+      "head_repository": {
+        "full_name": "fork/daydaze"
+      }
+    },
+    {
+      "id": 4003,
+      "name": "Tests",
+      "path": ".github/workflows/playwright.yml",
+      "head_sha": "0000000000000000000000000000000000000007",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "pull_requests": [
+        {
+          "number": 7
+        }
+      ],
+      "head_repository": {
+        "full_name": "dpologdvinity/daydaze"
+      }
+    },
+    {
+      "id": 4002,
+      "name": "Tests",
+      "path": ".github/workflows/playwright.yml",
+      "head_sha": "0000000000000000000000000000000000000007",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "pull_requests": [
+        {
+          "number": 7
+        }
+      ],
+      "head_repository": {
+        "full_name": "dpologdvinity/daydaze"
+      }
+    },
+    {
+      "id": 4001,
+      "name": "Tests",
+      "path": ".github/workflows/playwright.yml",
+      "head_sha": "0000000000000000000000000000000000000007",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "pull_requests": [
+        {
+          "number": 7
+        }
+      ],
+      "head_repository": {
+        "full_name": "dpologdvinity/daydaze"
+      }
+    }
+  ]
+}

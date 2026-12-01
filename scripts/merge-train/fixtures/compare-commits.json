@@ -1,0 +1,30 @@
+[
+  {
+    "total_commits": 3,
+    "commits": [
+      {
+        "sha": "0000000000000000000000000000000000000001",
+        "commit": {
+          "message": "Merge pull request #41 from x/feat/a\n\nfeat: a"
+        }
+      },
+      {
+        "sha": "0000000000000000000000000000000000000002",
+        "commit": {
+          "message": "feat: direct push"
+        }
+      }
+    ]
+  },
+  {
+    "total_commits": 3,
+    "commits": [
+      {
+        "sha": "0000000000000000000000000000000000000003",
+        "commit": {
+          "message": "Merge pull request #42 from x/feat/b"
+        }
+      }
+    ]
+  }
+]

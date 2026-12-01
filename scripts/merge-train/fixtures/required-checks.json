@@ -1,0 +1,33 @@
+{
+  "url": "https://api.github.com/repos/dpologdvinity/daydaze/branches/main/protection/required_status_checks",
+  "strict": false,
+  "contexts": [
+    "setup",
+    "lint",
+    "browser (1)",
+    "screenshot-review",
+    "merge-train"
+  ],
+  "checks": [
+    {
+      "context": "setup",
+      "app_id": 15368
+    },
+    {
+      "context": "lint",
+      "app_id": 15368
+    },
+    {
+      "context": "browser (1)",
+      "app_id": 15368
+    },
+    {
+      "context": "screenshot-review",
+      "app_id": 15368
+    },
+    {
+      "context": "merge-train",
+      "app_id": 15368
+    }
+  ]
+}

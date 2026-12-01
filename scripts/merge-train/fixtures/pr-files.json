@@ -1,0 +1,17 @@
+[
+  [
+    {
+      "filename": "src/a.ts",
+      "status": "modified"
+    },
+    {
+      "filename": "src/new.ts",
+      "status": "added"
+    },
+    {
+      "filename": "src/b.ts",
+      "previous_filename": "src/old.ts",
+      "status": "renamed"
+    }
+  ]
+]

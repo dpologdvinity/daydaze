@@ -68,12 +68,14 @@ const WORKFLOW_PATH = ".github/workflows/pr-screenshots.yml";
  * this repository (a fork's same-named branch could forge the artifact), at
  * exactly `p1`, the PR head before the catch-up merge (an approval of an older
  * head never saw the main commits merged since), and for this PR when the run
- * names its PRs. Newest first as GitHub lists them. */
+ * names its PRs. Newest first as GitHub lists them. `workflow` picks another
+ * workflow file (the merge train asks about the `Tests` runs). */
 export function trustedRuns(
   json: string,
   repo: string,
   p1: string,
   pr: number,
+  workflow: string = WORKFLOW_PATH,
 ): number[] {
   let runs: unknown;
   try {
@@ -90,8 +92,7 @@ export function trustedRuns(
     const path = get(run, "path");
     const prs = get(run, "pull_requests");
     if (typeof id !== "number" || typeof path !== "string") continue;
-    if (path !== WORKFLOW_PATH && !path.startsWith(`${WORKFLOW_PATH}@`))
-      continue;
+    if (path !== workflow && !path.startsWith(`${workflow}@`)) continue;
     if (get(run, "head_sha") !== p1) continue;
     if (get(get(run, "head_repository"), "full_name") !== repo) continue;
     if (

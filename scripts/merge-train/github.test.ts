@@ -1,0 +1,359 @@
+// Tests for the merge train's GitHub adapter (github.ts), run against JSON
+// fixtures shaped like the real GraphQL and REST responses (./fixtures). The
+// fake `gh` answers by endpoint and records every call.
+
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, test } from "node:test";
+import {
+  changedFiles,
+  mainSince,
+  postTrainCheck,
+  prFiles,
+  readyPrs,
+  testedBase,
+  updateBranch,
+  type Gh,
+} from "./github.ts";
+
+const REPO = "dpologdvinity/daydaze";
+const fixture = (name: string): string =>
+  readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
+const sha = (n: number): string => n.toString(16).padStart(40, "0");
+
+let saved: string | undefined;
+beforeEach(() => {
+  saved = process.env.GH_REPO;
+  process.env.GH_REPO = REPO;
+});
+afterEach(() => {
+  if (saved === undefined) delete process.env.GH_REPO;
+  else process.env.GH_REPO = saved;
+});
+
+/** A fake gh: the first route whose pattern matches the joined args answers. */
+function fake(routes: Array<[RegExp, string | (() => string)]>) {
+  const calls: string[][] = [];
+  const gh: Gh = async (args) => {
+    calls.push([...args]);
+    const line = args.join(" ");
+    for (const [pattern, answer] of routes)
+      if (pattern.test(line))
+        return typeof answer === "string" ? answer : answer();
+    throw new Error(`unexpected gh call: ${line}`);
+  };
+  return { gh, calls };
+}
+
+const readyRoutes: Array<[RegExp, string]> = [
+  [/required_status_checks/, fixture("required-checks.json")],
+  [/api graphql/, fixture("ready-prs.json")],
+];
+
+describe("readyPrs", () => {
+  test("readyPrs: filters drafts, conflicts, open threads and red checks", async () => {
+    const { gh } = fake(readyRoutes);
+    const ready = await readyPrs(gh);
+    // 102 draft, 103 conflict, 104 open thread, 105 red browser, 107 no
+    // auto-merge, 109 missing required "setup": all out
+    assert.deepEqual(
+      ready.map((p) => p.number),
+      [101, 106, 108, 110],
+    );
+    const first = ready[0];
+    assert.equal(first?.headSha, sha(101));
+    assert.equal(first?.headRef, "feat/pr-101");
+    // a newer green lint run replaced the older red one; the latest finish wins
+    assert.equal(first?.readyAt, "2026-12-01T10:00:00Z");
+    assert.equal(first?.trainCheck, undefined);
+  });
+
+  test("readyPrs: readyAt counts commit statuses too", async () => {
+    const { gh } = fake(readyRoutes);
+    const pr = (await readyPrs(gh)).find((p) => p.number === 110);
+    assert.equal(pr?.readyAt, "2026-12-01T10:45:00Z");
+  });
+
+  test("readyPrs: reads the merge-train check back from output.text", async () => {
+    const { gh } = fake(readyRoutes);
+    const ready = await readyPrs(gh);
+    assert.deepEqual(ready.find((p) => p.number === 106)?.trainCheck, {
+      conclusion: "success",
+      checkedMain: sha(9000),
+      group: [106, 110],
+    });
+    assert.equal(
+      ready.find((p) => p.number === 108)?.trainCheck?.conclusion,
+      "pending",
+    );
+  });
+
+  test("readyPrs: an unreadable merge-train meta means no train check", async () => {
+    const text = fixture("ready-prs.json").replaceAll(
+      "checkedMain",
+      "checkedMainX",
+    );
+    const { gh } = fake([
+      [/required_status_checks/, fixture("required-checks.json")],
+      [/api graphql/, text],
+    ]);
+    const ready = await readyPrs(gh);
+    assert.equal(ready.find((p) => p.number === 106)?.trainCheck, undefined);
+  });
+
+  test("readyPrs: rejects malformed JSON", async () => {
+    for (const body of [
+      "{not json",
+      "[]",
+      '{"data":{"repository":null}}',
+      '{"errors":[{}]}',
+    ]) {
+      const { gh } = fake([
+        [/required_status_checks/, fixture("required-checks.json")],
+        [/api graphql/, body],
+      ]);
+      await assert.rejects(readyPrs(gh), /github:/, body);
+    }
+    const { gh } = fake([
+      [/required_status_checks/, '{"checks":[{"context":7}]}'],
+      [/api graphql/, fixture("ready-prs.json")],
+    ]);
+    await assert.rejects(readyPrs(gh), /github:/);
+  });
+
+  test("readyPrs: a node with a bad field throws, even a draft", async () => {
+    const data: unknown = JSON.parse(fixture("ready-prs.json"));
+    const nodes: unknown = Reflect.get(
+      Object(
+        Reflect.get(
+          Object(
+            Reflect.get(
+              Object(Reflect.get(Object(data), "data")),
+              "repository",
+            ),
+          ),
+          "pullRequests",
+        ),
+      ),
+      "nodes",
+    );
+    assert.ok(Array.isArray(nodes));
+    Reflect.set(Object(nodes[1]), "headRefOid", "nope");
+    const { gh } = fake([
+      [/required_status_checks/, fixture("required-checks.json")],
+      [/api graphql/, JSON.stringify(data)],
+    ]);
+    await assert.rejects(readyPrs(gh), /commit sha/);
+  });
+
+  test("readyPrs: follows the cursor to the next page", async () => {
+    const cursor = "Y3Vyc29yOnYyOpHPAAAAAUyd18E=";
+    const first = fixture("ready-prs.json").replace(
+      /("hasNextPage": )false(,\s*"endCursor")/,
+      "$1true$2",
+    );
+    let n = 0;
+    const { gh, calls } = fake([
+      [/required_status_checks/, fixture("required-checks.json")],
+      [/api graphql/, () => (n++ === 0 ? first : fixture("ready-prs.json"))],
+    ]);
+    const ready = await readyPrs(gh);
+    assert.equal(ready.length, 8);
+    assert.ok(calls.at(-1)?.includes(`after=${cursor}`));
+  });
+
+  test("readyPrs: needs GH_REPO", async () => {
+    delete process.env.GH_REPO;
+    await assert.rejects(readyPrs(fake(readyRoutes).gh), /GH_REPO/);
+  });
+});
+
+describe("changedFiles", () => {
+  const files = (n: number) =>
+    JSON.stringify([
+      {
+        files: Array.from({ length: n }, (_, i) => ({ filename: `f${i}.ts` })),
+      },
+    ]);
+
+  test("changedFiles: a truncated compare means everything", async () => {
+    const { gh } = fake([[/compare/, files(300)]]);
+    assert.equal(await changedFiles(gh, sha(1), sha(2)), "everything");
+  });
+
+  test("changedFiles: lists the files under the cap", async () => {
+    const { gh, calls } = fake([[/compare/, files(2)]]);
+    assert.deepEqual(await changedFiles(gh, sha(1), sha(2)), [
+      "f0.ts",
+      "f1.ts",
+    ]);
+    assert.ok(
+      calls[0]?.includes(`repos/${REPO}/compare/${sha(1)}...${sha(2)}`),
+    );
+  });
+
+  test("changedFiles: rejects a malformed response and a bad sha", async () => {
+    await assert.rejects(
+      changedFiles(fake([[/compare/, '{"files":[]}']]).gh, sha(1), sha(2)),
+      /github:/,
+    );
+    await assert.rejects(
+      changedFiles(fake([[/compare/, '[{"files":[{}]}]']]).gh, sha(1), sha(2)),
+      /github:/,
+    );
+    await assert.rejects(
+      changedFiles(fake([]).gh, "main", sha(2)),
+      /not a commit sha/,
+    );
+  });
+});
+
+describe("prFiles", () => {
+  test("prFiles: lists files, renames both ways, and the added set", async () => {
+    const { gh } = fake([[/pulls\/7\/files/, fixture("pr-files.json")]]);
+    const { files, added } = await prFiles(gh, 7);
+    assert.deepEqual(files, [
+      "src/a.ts",
+      "src/new.ts",
+      "src/b.ts",
+      "src/old.ts",
+    ]);
+    assert.deepEqual([...added], ["src/new.ts"]);
+  });
+
+  test("prFiles: marks the 3,000-file cap with a last *", async () => {
+    const page = Array.from({ length: 3000 }, (_, i) => ({
+      filename: `f${i}`,
+      status: "modified",
+    }));
+    const { gh } = fake([[/pulls\/7\/files/, JSON.stringify([page])]]);
+    assert.equal((await prFiles(gh, 7)).files.at(-1), "*");
+  });
+});
+
+describe("mainSince", () => {
+  test("mainSince: PR numbers of the merge commits, oldest first", async () => {
+    const { gh, calls } = fake([[/compare/, fixture("compare-commits.json")]]);
+    assert.deepEqual(await mainSince(gh, sha(5)), [41, 42]);
+    assert.ok(calls[0]?.includes(`repos/${REPO}/compare/${sha(5)}...main`));
+  });
+
+  test("mainSince: a cut-off commit list throws", async () => {
+    const cut = JSON.stringify([{ total_commits: 400, commits: [] }]);
+    await assert.rejects(
+      mainSince(fake([[/compare/, cut]]).gh, sha(5)),
+      /cut off/,
+    );
+  });
+});
+
+describe("testedBase", () => {
+  /** Serves the runs list; `run download` writes that run's artifact. */
+  const download = (byRun: Record<string, string>, runs: string): Gh => {
+    const { gh } = fake([[/workflows\/playwright\.yml\/runs/, runs]]);
+    return async (args) => {
+      if (args[0] !== "run") return gh(args);
+      const [, , id = "", , , , , , dir = ""] = args;
+      const body = byRun[id];
+      if (body === undefined) throw new Error("no artifact");
+      writeFileSync(join(dir, "tested-base.json"), body);
+      return "";
+    };
+  };
+
+  test("testedBase: picks the artifact for the current head", async () => {
+    // 4004 is a fork's run (untrusted); 4003 is the newest trusted run
+    const gh = download(
+      {
+        "4004": JSON.stringify({ pr: 7, head: sha(7), base: "f".repeat(40) }),
+        "4003": fixture("tested-base-4003.json"),
+        "4002": fixture("tested-base-4002.json"),
+        "4001": fixture("tested-base-4001.json"),
+      },
+      fixture("tests-runs.json"),
+    );
+    assert.equal(await testedBase(gh, 7, sha(7)), sha(5000));
+  });
+
+  test("testedBase: skips an artifact for another head or another PR, or a bad base", async () => {
+    const gh = download(
+      {
+        "4003": fixture("tested-base-4002.json"), // head sha(6)
+        "4002": JSON.stringify({ pr: 8, head: sha(7), base: sha(1) }),
+        "4001": fixture("tested-base-4001.json"),
+      },
+      fixture("tests-runs.json"),
+    );
+    assert.equal(await testedBase(gh, 7, sha(7)), sha(4500));
+    const badBase = download(
+      { "4003": JSON.stringify({ pr: 7, head: sha(7), base: "main" }) },
+      fixture("tests-runs.json"),
+    );
+    assert.equal(await testedBase(badBase, 7, sha(7)), undefined);
+  });
+
+  test("testedBase: no trusted run means undefined", async () => {
+    const none = JSON.stringify({ total_count: 0, workflow_runs: [] });
+    assert.equal(await testedBase(download({}, none), 7, sha(7)), undefined);
+  });
+});
+
+describe("writes", () => {
+  test("postTrainCheck: completed run carries the meta as one JSON line", async () => {
+    const { gh, calls } = fake([[/check-runs/, "{}"]]);
+    await postTrainCheck(gh, sha(7), "success", "landing", {
+      checkedMain: sha(9),
+      group: [7, 8],
+    });
+    const args = calls[0] ?? [];
+    assert.deepEqual(args.slice(0, 4), [
+      "api",
+      "-X",
+      "POST",
+      `repos/${REPO}/check-runs`,
+    ]);
+    assert.ok(args.includes("name=merge-train"));
+    assert.ok(args.includes(`head_sha=${sha(7)}`));
+    assert.ok(args.includes("status=completed"));
+    assert.ok(args.includes("conclusion=success"));
+    assert.ok(args.includes("output[summary]=landing"));
+    assert.ok(
+      args.includes(`output[text]={"checkedMain":"${sha(9)}","group":[7,8]}`),
+    );
+  });
+
+  test("postTrainCheck: pending is in progress with no conclusion", async () => {
+    const { gh, calls } = fake([[/check-runs/, "{}"]]);
+    await postTrainCheck(gh, sha(7), "pending", "checking", {
+      checkedMain: sha(9),
+      group: [7],
+    });
+    const line = (calls[0] ?? []).join(" ");
+    assert.match(line, /status=in_progress/);
+    assert.doesNotMatch(line, /conclusion=/);
+  });
+
+  test("postTrainCheck: refuses a non-sha head", async () => {
+    await assert.rejects(
+      postTrainCheck(fake([]).gh, "main", "success", "x", {
+        checkedMain: sha(9),
+        group: [],
+      }),
+      /commit sha/,
+    );
+  });
+
+  test("updateBranch: puts the expected head", async () => {
+    const { gh, calls } = fake([[/update-branch/, "{}"]]);
+    await updateBranch(gh, 7, sha(7));
+    assert.deepEqual(calls[0], [
+      "api",
+      "-X",
+      "PUT",
+      `repos/${REPO}/pulls/7/update-branch`,
+      "-f",
+      `expected_head_sha=${sha(7)}`,
+    ]);
+  });
+});
