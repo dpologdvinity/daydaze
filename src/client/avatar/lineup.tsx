@@ -596,8 +596,9 @@ const SHOTS = {
     target: [0, 1.4, 0] as const,
     fov: 40,
   },
+  // `?wears=` dresses them like the body shot's dolls
   men: {
-    looks: MEN,
+    looks: MEN.map(worn),
     x: (i: number) => (i - 1) * 1.4,
     cam: [0, 0.95, 6.2] as const,
     target: [0, 0.85, 0] as const,

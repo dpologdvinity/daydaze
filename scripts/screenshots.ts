@@ -3509,6 +3509,42 @@ const SHOTS: {
     },
   },
   // the closet's mix-and-match pickers (WardrobePicker.tsx): a striped
+  // the closet's bag row: a shoulder bag put on and dyed, so the doll
+  // carries it beside the row's tiles and colors
+  {
+    name: "closet-bags",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Outfit", exact: true }).click();
+      const bags = page.getByRole("radiogroup", { name: "Bag", exact: true });
+      await bags
+        .getByRole("radio", { name: "Shoulder bag", exact: true })
+        .click();
+      await bags.scrollIntoViewIfNeeded();
+      // two frames on, the render loop has seen the bag, so the avatar marker
+      // reads "loading" until it has drawn (not the "ready" from before)
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done())),
+          ),
+      );
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.avatar === "ready",
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
   // shirt, pencil skirt, puffer and tights put on one slot at a time
   {
     name: "closet-wardrobe",
@@ -4126,6 +4162,22 @@ const SHOTS: {
     "doll-brimmed-hats",
     "wears=tee~eea8be.denim-shorts~202538.beret~81264c,tee~dde2ec.denim-shorts~253653.sun-hat~d3ac68,tee~f3ccd8.denim-shorts~202538.cowboy-hat~573880&cam=0,1.48,3.8&target=0,1.47,0",
     "body",
+  ),
+  // the bags, front and back, so the straps show over each shoulder
+  lineupShot(
+    "doll-bags",
+    "wears=tee~eea8be.denim-shorts~202538.shoulder-bag~6b2e22,tee~dde2ec.denim-shorts~253653.handbag~1c1c24,tee~f3ccd8.denim-shorts~202538.shopping-bag~c8324a&cam=0,1.1,3.6&target=0,1.0,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-bags-back",
+    "wears=tee~eea8be.denim-shorts~202538.shoulder-bag~6b2e22,tee~dde2ec.denim-shorts~253653.handbag~1c1c24,tee~f3ccd8.denim-shorts~202538.shopping-bag~c8324a&cam=0,1.1,-3.6&target=0,1.0,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-bags-men",
+    "wears=tee~eea8be.cargos~202538.shoulder-bag~6b2e22,tee~dde2ec.cargos~253653.handbag~1c1c24,tee~f3ccd8.cargos~202538.shopping-bag~c8324a&cam=0,1.15,4.6&target=0,1.05,0",
+    "men",
   ),
   lineupShot(
     "doll-tights",
