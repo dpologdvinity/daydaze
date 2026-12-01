@@ -1434,6 +1434,22 @@ const SHOTS: {
       await expect(page.getByRole("timer")).toContainText("Time left");
     },
   },
+  {
+    name: "hospital",
+    query: "room=hospital",
+    act: async (page) => {
+      await page.evaluate(() =>
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({ injury: { endsAt: Date.now() + 86_400_000 } }),
+        ),
+      );
+      await page.reload();
+      await expect(
+        page.getByRole("button", { name: /Treatment/ }),
+      ).toBeVisible();
+    },
+  },
   { name: "jail-cells", query: "room=jail&cam=0,2.2,2.4,0,0.9,-3.2" },
   {
     name: "club-pulse-mobile",

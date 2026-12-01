@@ -61,6 +61,7 @@ test("every room is registered under its own id", () => {
     "gym",
     "halo-halo-cafe",
     "haunted-house",
+    "hospital",
     "hotel-rooftop",
     "ice-rink",
     "jail",
@@ -618,4 +619,17 @@ test("homes and the jail stay solo online, until per-player copies exist", () =>
   assert.ok(SOLO_ROOMS.has("apartment"));
   assert.ok(SOLO_ROOMS.has("jail"));
   assert.ok(!SOLO_ROOMS.has("plaza"));
+});
+
+test("hospital has a city entrance and return", () => {
+  assert.ok(ROOMS.city.portals.some((p) => p.target === "hospital"));
+  assert.ok(ROOMS.hospital.portals.some((p) => p.target === "city"));
+  const exit = ROOMS.hospital.portals[0];
+  assert.equal(isBlocked(areaOf(ROOMS.city), exit.targetSpawn.position), false);
+  assert.equal(
+    isBlocked(areaOf(ROOMS.hospital), ROOMS.hospital.spawn.position),
+    false,
+  );
+  assert.equal(isBlocked(areaOf(ROOMS.hospital), [-3, -2]), true);
+  assert.equal(isBlocked(areaOf(ROOMS.hospital), [3, -2.7]), true);
 });

@@ -1216,6 +1216,14 @@ button:focus-visible {
   color: #fbeaff;
 }
 
+/* Recovery stays above the controls and away from other room panels. */
+.home-panel.injury-hud {
+  left: auto;
+  right: 16px;
+  bottom: 88px;
+  width: min(300px, calc(100vw - 32px));
+}
+
 /* the Thrift Temple's furniture list rides above the dock and the chat bar */
 .home-panel.furniture-shelf {
   bottom: 88px;
