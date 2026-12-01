@@ -163,16 +163,23 @@ export function finishShift(
   now: number,
 ) {
   const w = settleShift(s.shifts, job, result, dayOf(now));
-  if (w.shifts === s.shifts) return { ...w, promotion: null, save: s };
+  if (w.shifts === s.shifts)
+    return { ...w, night: false, promotion: null, save: s };
   const date = new Date(now);
   const hour = Number.isFinite(date.getTime()) ? cityHourOf(date) : 12;
-  const nightWage =
-    hour >= 22 || hour < 6 ? Math.floor(w.coins * 1.25) : w.coins;
+  const night = hour >= 22 || hour < 6;
+  const nightWage = night ? Math.floor(w.coins * 1.25) : w.coins;
   const wage = raised(nightWage, careerRank(s.shifts.worked, careerOf(job)));
   const promotion = promotionFor(s.shifts.worked, w.shifts.worked, job);
   const coins = wage + (promotion?.bonus ?? 0);
   const paid = { ...s, coins: earn(s.coins, coins), shifts: w.shifts };
-  return { ...w, coins, promotion, save: rewardXp(paid, "hustle", w.xp) };
+  return {
+    ...w,
+    coins,
+    night,
+    promotion,
+    save: rewardXp(paid, "hustle", w.xp),
+  };
 }
 
 export function rewardVisit(

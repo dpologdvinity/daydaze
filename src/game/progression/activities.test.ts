@@ -256,4 +256,6 @@ test("night shifts pay a higher wage on the city clock without changing XP", () 
   );
   assert.equal(night.coins, Math.floor(day.coins * 1.25));
   assert.equal(night.xp, day.xp);
+  assert.equal(night.night, true);
+  assert.equal(day.night, false);
 });

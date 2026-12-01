@@ -698,6 +698,7 @@ export function App() {
         xp: r.xp,
         clean: r.clean,
         slow: r.slow,
+        night: r.night,
         promotion: r.promotion
           ? `${CAREER_DEFS[r.promotion.career].label} · ${r.promotion.name}`
           : null,
