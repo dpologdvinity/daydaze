@@ -1,0 +1,89 @@
+name: merge-train
+# The merge train (docs/specs/2026-12-01-merge-train-design.md): releases
+# auto-merged PRs in the largest groups that cannot affect each other, checking
+# each group's combination once, by posting the required `merge-train` check
+# (scripts/merge-train/tick.ts). One tick runs every 5 minutes and whenever
+# ci, Tests or PR screenshots finishes.
+#
+# Dry run unless explicitly live: a manual run follows its `dry_run` input
+# (default true); schedule and workflow_run runs are live only when the
+# repository variable MERGE_TRAIN_LIVE is 'true' (Settings > Variables), so the
+# owner can switch the train on or off without a PR. A dry run logs every
+# decision and posts nothing.
+#
+# It always checks out main, never the triggering ref, so only reviewed code
+# runs with these write tokens. The tick needs only Node; check-group.sh makes
+# its own worktree and runs `npm ci` there.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_run:
+    workflows: [ci, Tests, PR screenshots]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Log decisions and post nothing
+        type: boolean
+        default: true
+concurrency:
+  group: merge-train
+  cancel-in-progress: false
+permissions:
+  checks: write
+  contents: read
+  pull-requests: read
+  actions: read
+jobs:
+  tick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # The required checks a PR needs before it is ready for the train. Must
+      # match the required status checks in main's branch protection, except
+      # `merge-train` itself (the tick posts that one).
+      REQUIRED_CHECKS: setup,lint,test,build,browser (1),browser (2),browser (3),browser (4),minigames,screenshot-review
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: mode
+        name: Live or dry run?
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          LIVE: ${{ vars.MERGE_TRAIN_LIVE }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            dry=$INPUT_DRY_RUN
+            why="manual run, dry_run input is $INPUT_DRY_RUN"
+          elif [ "$LIVE" = true ]; then
+            dry=false
+            why="$EVENT run, MERGE_TRAIN_LIVE is true"
+          else
+            dry=true
+            why="$EVENT run, MERGE_TRAIN_LIVE is not 'true'"
+          fi
+          echo "Merge train mode: dry_run=$dry ($why)"
+          echo "dry_run=$dry" >> "$GITHUB_OUTPUT"
+      - name: Download main's test map
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          map_run=$(gh run list --workflow Tests --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
+          [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
+      - name: Tick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LANDER_TOKEN: ${{ secrets.LANDER_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ steps.mode.outputs.dry_run }}
+        run: |
+          flags=()
+          [ "$DRY_RUN" = true ] && flags+=(--dry-run)
+          node --experimental-strip-types scripts/merge-train/tick.ts "${flags[@]}" /tmp/test-map

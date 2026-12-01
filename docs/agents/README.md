@@ -74,6 +74,24 @@ deployment steps. When restoring the settings, configure the environment
 first, then add the required check after GitHub has reported it on a PR.
 An open PR without the check needs a new run before it can merge.
 
+## Merge train
+
+`merge-train.yml` (design: [`../specs/2026-12-01-merge-train-design.md`](../specs/2026-12-01-merge-train-design.md))
+releases auto-merged PRs in the largest groups that cannot affect each other.
+It checks each group's combination once and posts the required `merge-train`
+check on every PR in the group, so green PRs merge in parallel without
+breaking `main`. It runs every 5 minutes and when `ci`, `Tests` or
+`PR screenshots` finishes.
+
+- **Live switch.** Scheduled and triggered runs only post when the repository
+  variable `MERGE_TRAIN_LIVE` is `true`; otherwise they are dry runs that log
+  every decision and post nothing. Set it to `false` or delete it to stop.
+- **Dry-run dispatch.** `gh workflow run merge-train.yml --ref main -f dry_run=true`
+  (the default) shows what a tick would do; `-f dry_run=false` posts for real.
+- **Required checks.** `REQUIRED_CHECKS` in the workflow must match the
+  required checks in main's branch protection, except `merge-train` itself.
+  Change one, change the other.
+
 ## What is here
 
 | Path | What it is |

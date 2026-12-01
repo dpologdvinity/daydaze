@@ -206,6 +206,11 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   worktree and branch. Review automatic PR screenshots while it waits.
   PRs do not have to be up to date with `main` to merge, so green PRs that
   don't conflict merge in parallel instead of re-running CI one after another.
+  The merge train (`merge-train.yml`) releases auto-merged PRs in groups: it
+  posts the required `merge-train` check on a group of PRs that cannot affect
+  each other, after checking their combination once. Arm auto-merge as
+  before, and never post `merge-train` by hand. To see why a PR waits, read
+  the latest merge-train run log or the check's summary on the PR.
   Each PR's checks run on its merge with `main` as of the run, and `main`
   runs the full suite after every merge: if two PRs that are green alone
   break `main` together, fix it first. A main-only merge you push re-runs the

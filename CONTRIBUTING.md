@@ -39,7 +39,10 @@ draft, once CodeRabbit has finished its first review or after 30 minutes if it
 hasn't; by hand, wait for CodeRabbit's check to complete, then
 `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`). It does not
 have to be up to date with `main`, so green PRs merge in parallel; `main` runs
-the full suite after every merge.
+the full suite after every merge. The merge train (`merge-train.yml`) holds
+auto-merged PRs behind the required `merge-train` check and releases them in
+groups that cannot affect each other; never post that check by hand. The
+latest merge-train run log and the check's summary say why a PR waits.
 
 | Command                 | What it checks                                                                                                                                                                      |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
