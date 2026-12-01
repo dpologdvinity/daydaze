@@ -2,7 +2,7 @@
 // city's sidewalks, her foot catches (game/reactions.ts decides when and
 // which: a stumble when jogging, a trip, now and then a fall and get-up).
 // Never while driving, skating, swimming, seated, in a game, mid-reaction or
-// with a dialog open; a hard fall can leave a temporary injury.
+// with a dialog open; cosmetic only, she is held a moment and carries on.
 
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
@@ -13,7 +13,6 @@ import { gameClip } from "../rooms/shared/game3d/gameClip.ts";
 import { driving } from "../world/driving.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { react, reactingNow } from "../world/reaction.ts";
-import { injuryDesk } from "../world/injury.ts";
 import { skates } from "../world/skates.ts";
 
 /** Faster than this (m/s) is a jog, and a trip then is a stumble. */
@@ -65,7 +64,7 @@ export function SidewalkTrips({ player }: { player: Player }) {
       r.trip &&
       !state.gl.domElement.ownerDocument.querySelector('[role="dialog"]')
     )
-      if (react(r.trip) && r.trip === "trip-fall") injuryDesk.onImpact?.();
+      react(r.trip);
   });
   return null;
 }

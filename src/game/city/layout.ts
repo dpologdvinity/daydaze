@@ -2075,7 +2075,7 @@ export const BASE_BUILDINGS: readonly Building[] = [
   },
   // Downtown, north of the avenue
   {
-    id: "hospital",
+    id: "bus-shelter-block",
     neighborhood: "downtown",
     footprint: rect(-46, -60, -14, -16),
     height: 12,

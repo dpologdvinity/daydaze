@@ -14,7 +14,9 @@ A hospital room needs the complete room registration and an exit to the city.
 The alternatives were automatic hospital transport and voluntary treatment.
 Voluntary treatment preserves the open-city flow and avoids trapping a player
 without coins. Collision thresholds should use the existing severity reports;
-falls and fights should only cause injury when their existing events identify a
-serious impact, not on every cosmetic animation. Tests cover thresholds, save
+Hard falls from traffic impacts can cause injury. Ordinary sidewalk trips and
+skatepark bails stay cosmetic because their existing events carry no severity.
+There is no fight mechanic yet; a future serious fight can use the same injury
+entry point. Tests cover thresholds, save
 validation, repeated injury, treatment, insufficient funds and expiry. Browser
 checks cover reaching the hospital, paying, movement and recovery after reload.

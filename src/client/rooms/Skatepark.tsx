@@ -21,7 +21,6 @@ import { cameraHold } from "../world/cameraHold.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { bail, runTime, skate, tick } from "./skatepark/session.ts";
 import { react } from "../world/reaction.ts";
-import { injuryDesk } from "../world/injury.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
@@ -355,8 +354,7 @@ function Ride({ player }: { player: Player }) {
     // a bailed trick: she lands hard on the board
     if (s.run.last !== lastTrick.current) {
       lastTrick.current = s.run.last;
-      if (s.run.last?.grade === "bail" && react("hard-landing"))
-        injuryDesk.onImpact?.();
+      if (s.run.last?.grade === "bail") react("hard-landing");
     }
     cameraHold.by = s.phase !== "off" ? "skatepark" : null;
     const b = board.current;

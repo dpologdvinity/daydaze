@@ -621,7 +621,8 @@ export function PlayerController({
       moving || player.seat?.stride
         ? skates.get().on
           ? WALK_SPEED * 0.3
-          : groundSpeed(pace.current.pace, quick, !!carried)
+          : groundSpeed(pace.current.pace, quick, !!carried) *
+            (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1)
         : 0,
       18,
       dt,

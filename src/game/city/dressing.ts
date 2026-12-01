@@ -84,7 +84,7 @@ export const BLADE_SIGNS: Partial<
   "noodle-lane": { text: "RAMEN COUNTER", color: "#ff8a3d" },
   "pixel-arcade": { text: "BOBA BAR", color: "#ff4fb3" },
   "thrift-house": { text: "NAIL SALON", color: "#b06bff" },
-  "bus-shelter-block": { text: "24H DINER", color: "#ffd84f" },
+  "bus-shelter-block": { text: "HOSPITAL", color: "#66e7df" },
   "arcade-square": { text: "UBE BAKERY", color: "#b06bff" },
   "karaoke-loft": { text: "KARAOKE BAR", color: "#4fe3ff" },
 };

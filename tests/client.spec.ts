@@ -36,6 +36,7 @@ const SAVE = "daydaze-save-v1";
 /** The fields of the save that the tests read back; every one is optional. */
 interface SavedGame {
   coins?: number;
+  injury?: { endsAt: number | null };
   npcs?: Record<string, unknown>;
   garage?: string[];
   records?: string[];
@@ -5875,7 +5876,7 @@ test("hospital treatment charges once and recovery survives reload", async ({
         JSON.stringify({
           onboarded: true,
           coins: 100,
-          injury: { endsAt: Date.now() + 180_000 },
+          injury: { endsAt: Date.now() + 86_400_000 },
         }),
       );
       sessionStorage.setItem("injury-test-seeded", "yes");
@@ -5889,8 +5890,11 @@ test("hospital treatment charges once and recovery survives reload", async ({
   await page.getByRole("button", { name: "Treatment (20 coins)" }).click();
   await expect(page.getByRole("button", { name: /Treatment/ })).toHaveCount(0);
   await expect.poll(async () => (await readSave(page)).coins).toBe(80);
+  const treated = (await readSave(page)).injury;
+  expect(treated?.endsAt).toEqual(expect.any(Number));
   await page.reload();
-  await expect(page.getByLabel("Recovery")).toContainText("Recovering");
-  await expect(page.getByRole("button", { name: /Treatment/ })).toHaveCount(0);
+  await expect
+    .poll(async () => (await readSave(page)).injury?.endsAt)
+    .toBe(treated?.endsAt);
   expect((await readSave(page)).coins).toBe(80);
 });

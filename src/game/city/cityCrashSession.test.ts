@@ -41,6 +41,32 @@ test("a crash adds heat and leaving the scene adds more", () => {
   assert.equal(session.crashHeat, 53);
 });
 
+test("a low speed collision does not injure the driver", () => {
+  const traffic = createTraffic(1);
+  const index = EDGES.findIndex(
+    (edge) => edge.from[1] === 0 && edge.to[1] === 0,
+  );
+  const npc = traffic.cars[0];
+  npc.lane = { edge: index, way: 1 };
+  npc.s = 40;
+  npc.speed = 0;
+  const pose = { x: 0, z: 0, yaw: 0 };
+  carPose(npc, pose);
+  const fx = Math.cos(pose.yaw);
+  const fz = -Math.sin(pose.yaw);
+  const session = startCity(
+    ROAD_CARS[0],
+    "#ffffff",
+    [pose.x - 4 * fx, pose.z - 4 * fz],
+    pose.yaw + Math.PI / 2,
+  );
+  session.car.speed = 2;
+  session.fleet = traffic;
+  stepSession(session, gas);
+  assert.ok(session.damage > 0);
+  assert.equal(session.injuryImpact, false);
+});
+
 test("leaving on foot only adds heat before the driver stays at the scene", () => {
   const session = startCity(ROAD_CARS[0], "#ffffff", [14, 5.4], 0);
   session.incident = { x: 14, z: 5.4, safeTicks: 0, witnesses: 2 };

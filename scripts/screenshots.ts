@@ -1404,7 +1404,7 @@ const SHOTS: {
       await page.evaluate(() =>
         localStorage.setItem(
           "daydaze-save-v1",
-          JSON.stringify({ injury: { endsAt: Date.now() + 180_000 } }),
+          JSON.stringify({ injury: { endsAt: Date.now() + 86_400_000 } }),
         ),
       );
       await page.reload();

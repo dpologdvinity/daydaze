@@ -27,7 +27,7 @@ export function InjuryHud({
   if (!hospital && !isInjured(injury, now)) return null;
   return (
     <section className="home-panel injury-hud" aria-label="Recovery">
-      <p role="status">
+      <p role="timer" aria-live="off">
         {left > 0
           ? `Recovering: ${Math.ceil(left / 1000)} seconds remaining. Movement is slower.`
           : "You are feeling well."}

@@ -61,20 +61,20 @@ The open city as pure data and rules: the road graph and buildings, the shared c
 
 ### People, traffic and transit
 
-| File                                                        | What it does                                                                                         |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `pedestrians.ts` (+ `pedestrians.test.ts`)                  | People walking the sidewalks, as a pure function of time so every client agrees.                     |
-| `chatGroups.ts` (+ `chatGroups.test.ts`)                    | Standing conversations on the sidewalks.                                                             |
-| `traffic.ts` (+ `traffic.test.ts`)                          | City traffic: cars follow lanes, brake for cars, lights and people, and turn at junctions.           |
-| `trafficSync.ts` (+ `trafficSync.test.ts`)                  | Shared traffic: a reference fleet every client steps on the shared clock.                            |
-| `drive.ts` (+ `drive.test.ts`)                              | Driving your own car on the streets: curbs and traffic are solid.                                    |
-| `carHits.ts` (+ `carHits.test.ts`)                          | Braking distance and what a car does to a person at a given speed; always a get-up, never an injury. |
-| `streetKnocks.ts` (+ `streetKnocks.test.ts`)                | What a car does to people on the street: a knocked walker falls, gets up and walks on.               |
-| `taxi.ts` (+ `taxi.test.ts`)                                | Taxi fares and routes over the road graph.                                                           |
-| `gasStations.ts` (+ `gasStations.test.ts`)                  | Gas stations: pump layout, tank range and fill-up prices.                                            |
-| `el.ts` (+ `el.test.ts`)                                    | The El: an elevated train on a fixed timetable that depends only on the clock.                       |
-| `transit.ts` (+ `transit.test.ts`, `transitAssets.test.ts`) | Line 1, a deterministic street loop with timetable and poses on one arc-length path.                 |
-| `vendors.ts` (+ `vendors.test.ts`)                          | Street-food stops, menus and walk-up rules.                                                          |
+| File                                                        | What it does                                                                                       |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `pedestrians.ts` (+ `pedestrians.test.ts`)                  | People walking the sidewalks, as a pure function of time so every client agrees.                   |
+| `chatGroups.ts` (+ `chatGroups.test.ts`)                    | Standing conversations on the sidewalks.                                                           |
+| `traffic.ts` (+ `traffic.test.ts`)                          | City traffic: cars follow lanes, brake for cars, lights and people, and turn at junctions.         |
+| `trafficSync.ts` (+ `trafficSync.test.ts`)                  | Shared traffic: a reference fleet every client steps on the shared clock.                          |
+| `drive.ts` (+ `drive.test.ts`)                              | Driving your own car on the streets: curbs and traffic are solid.                                  |
+| `carHits.ts` (+ `carHits.test.ts`)                          | Braking distance and what a car does to a person at a given speed; each reaction ends in a get-up. |
+| `streetKnocks.ts` (+ `streetKnocks.test.ts`)                | What a car does to people on the street: a knocked walker falls, gets up and walks on.             |
+| `taxi.ts` (+ `taxi.test.ts`)                                | Taxi fares and routes over the road graph.                                                         |
+| `gasStations.ts` (+ `gasStations.test.ts`)                  | Gas stations: pump layout, tank range and fill-up prices.                                          |
+| `el.ts` (+ `el.test.ts`)                                    | The El: an elevated train on a fixed timetable that depends only on the clock.                     |
+| `transit.ts` (+ `transit.test.ts`, `transitAssets.test.ts`) | Line 1, a deterministic street loop with timetable and poses on one arc-length path.               |
+| `vendors.ts` (+ `vendors.test.ts`)                          | Street-food stops, menus and walk-up rules.                                                        |
 
 ### Places and scheduled events
 
