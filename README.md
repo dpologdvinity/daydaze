@@ -27,7 +27,8 @@ Not intended for children.
   pool volleyball, a haunted house escape, the Midway and arcade cabinets.
 - **A semi-realistic 3D doll** built in Blender, with a face and body closet,
   outfits, shoes, piercings, jewelry (earrings, necklaces, rings, bracelets,
-  watches and anklets in four metals and nine stones), makeup, walk styles,
+  watches and anklets in four metals and nine stones; headbands, tiaras,
+  claw clips, bows, scrunchies and clips on every hairstyle), makeup, walk styles,
   dances and pronouns.
 - **Online** (guests and accounts with cloud saves, shared rooms, chat with
   a strict filter option, friends, block, mute and report, Crazy Eights,

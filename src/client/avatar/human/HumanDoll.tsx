@@ -112,6 +112,7 @@ import {
 import { addLashCoverage, addSkinScatter } from "./skinShading.ts";
 import { Jewelry, readAnchors } from "./Jewelry.tsx";
 import { WornJewelry } from "./WornJewelry.tsx";
+import { hairAnchorKey } from "./hairPieces.ts";
 import {
   encodeJewelry,
   jewelryOf,
@@ -1371,6 +1372,8 @@ export function HumanDoll({
   const jewelryCode =
     look.jewelry ??
     (seed && !lowTierNpc ? encodeJewelry(seededJewelry(seed)) : undefined);
+  // whether she has shown yet (see the readiness check)
+  const shown = useRef(false);
   const jewelry = useMemo(
     () => jewelryOf({ jewelry: jewelryCode }),
     [jewelryCode],
@@ -1500,9 +1503,16 @@ export function HumanDoll({
 
   useFrame((state, rawDt) => {
     const dt = rawDt * TIME_SCALE;
-    // never show the body before its outfit (or swimsuit), hair and shoes have
-    // loaded: a doll stays hidden while they're still downloading
-    const ready = isDollReady(worn.current, parts);
+    // never show the body before its outfit (or swimsuit), hair, shoes and
+    // jewelry have loaded: a doll stays hidden while they're still downloading
+    // (jewelry only before she first shows, so a pick in the mirror never
+    // hides her)
+    const ready = isDollReady(
+      worn.current,
+      parts,
+      shown.current ? undefined : jewelryCode,
+    );
+    if (ready) shown.current = true;
     if (root.current) root.current.visible = ready;
     if (own)
       setData(
@@ -1902,6 +1912,13 @@ export function HumanDoll({
             jewelry={jewelry}
             suffix={modelSuffix(look)}
             bones={body.bones}
+            restInverse={body.restInverse}
+            hairKey={hairAnchorKey(
+              look.hairStyle,
+              parts.hair,
+              modelSuffix(look),
+              !swim && Boolean(wearOf(look).hat),
+            )}
             far={farParts}
             onMeshes={track("jewelry")}
           />

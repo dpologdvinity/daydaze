@@ -84,3 +84,13 @@ test("isDollReady waits for every garment of a mixed look", () => {
   assert.equal(isDollReady(new Set(["top", "bottom"]), parts), false);
   assert.equal(isDollReady(new Set(["top", "bottom", "outer"]), parts), true);
 });
+
+test("isDollReady waits for worn jewelry, and only when some is worn", () => {
+  const parts = { garments: [{ key: "outfit" }], hair: null, shoes: null };
+  assert.equal(isDollReady(new Set(["outfit"]), parts, "0a1b"), false);
+  assert.equal(
+    isDollReady(new Set(["outfit", "jewelry"]), parts, "0a1b"),
+    true,
+  );
+  assert.equal(isDollReady(new Set(["outfit"]), parts, undefined), true);
+});
