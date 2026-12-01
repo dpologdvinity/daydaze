@@ -247,7 +247,7 @@ export const CREDITS: readonly {
         license: "Per Meshy terms for paid plans",
         url: "https://www.meshy.ai/terms-of-use",
         usedFor:
-          "Generated for Daydaze: Filipino food, museum pieces, mangos, festival props, merch, paintings and posters.",
+          "Generated for Daydaze: Filipino food, museum pieces, mangos, festival props, merch, paintings and posters; the textures of the barong, Filipiniana top, football jersey, track, bomber and varsity jackets, painted onto free closet garments (art/doll/blender/src/meshy/).",
       },
       {
         title: "Animated Flying Fluttering Butterfly Loop",
@@ -666,6 +666,374 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/835643529/slingtex1.png",
         usedFor: "Slingback heels, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "T-shirt Basic Tucked",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1325045904/t_shirt_basic_tucked.mhclo",
+        usedFor:
+          "Classic tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Loosed T-shirt",
+        author: "reizibarrientos",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1601/1545387284/laced.mhclo",
+        usedFor:
+          "Lace tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tie dye shirt for females",
+        author: "Mayhem281",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2961/798660404/tie_dye_shirt_female.mhclo",
+        usedFor:
+          "Boat-neck tee, fitted to both doll rigs with a grayscale detail map for tinting; the same cloth repainted by Meshy as the football jersey.",
+      },
+      {
+        title: "Crop Top",
+        author: "WojackOWL",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/8124/486007862/Crop_Top.mhclo",
+        usedFor:
+          "Cropped tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "U.A. gym uniform",
+        author: "mobbarley",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6665/215313982/gymuniform.mhclo",
+        usedFor:
+          "Team tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tank Top 01",
+        author: "Mindfront",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1006410394/tank_top_01.mhclo",
+        usedFor:
+          "Racerback tank, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Keyhole Tank Top",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1592163542/tank_keyhole_neck.mhclo",
+        usedFor:
+          "Giraffe-print tank, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "spaghetti strap tank top",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/827834936/spaghetti_top.mhclo",
+        usedFor:
+          "Spaghetti-strap tank, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Camisole Top",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/866348581/camisole_top.mhclo",
+        usedFor:
+          "Camisole, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sleeveless Shirt",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1858632351/sleeveless.mhclo",
+        usedFor:
+          "Tie-front shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Retro top",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1129221437/vintagetop.mhclo",
+        usedFor:
+          "Puff-sleeve top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male Polo Shirt",
+        author: "namuhekam",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4402/706596724/Polo_t-shirt.mhclo",
+        usedFor:
+          "Polo shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Male shirt untucked bd1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1214712272/mens_shirt_untuck_elvbhp1f.mhclo",
+        usedFor:
+          "Button-up shirt, fitted to both doll rigs with a grayscale detail map for tinting; the same cloth repainted by Meshy as the barong tagalog.",
+      },
+      {
+        title: "Preppy blouse",
+        author: "reizibarrientos",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1601/2039487116/preppyblouse.mhclo",
+        usedFor:
+          "Gingham blouse, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Ruffle Sleeve Peasant Blouse 1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/55523362/ruffle_sleeve_peasantblouse.mhclo",
+        usedFor:
+          "Peasant blouse, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "lace up blouse",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1564396968/lace_up_blouse.mhclo",
+        usedFor:
+          "Lace-up blouse, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "off-shoulder long-sleeve top",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1844000368/offshoulder_top.mhclo",
+        usedFor:
+          "Cold-shoulder top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Kimona(Country Costume)",
+        author: "reizibarrientos",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1601/1781088880/kimona.mhclo",
+        usedFor:
+          "Kimona blouse, fitted to both doll rigs with a grayscale detail map for tinting; with butterfly sleeves added (art/doll/blender/doll_outfits.py) and repainted by Meshy, the Filipiniana top.",
+      },
+      {
+        title: "Fisherman Sweater",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1275520825/sweater_fisherman.mhclo",
+        usedFor:
+          "Fisherman sweater, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Knitted Sweater 01",
+        author: "Mindfront",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1883267030/knitted_sweater_01.mhclo",
+        usedFor:
+          "Knit sweater, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Knitted Sweater 02",
+        author: "Mindfront",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1208959878/knitted_sweater_02.mhclo",
+        usedFor:
+          "Cable-knit sweater, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Old female sweater",
+        author: "janexx",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6080/1167749150/Worn_out_sweater.mhclo",
+        usedFor:
+          "Slouchy sweatshirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Hooded Sweat Jacket1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1008277835/ladieshoodiedown1.mhclo",
+        usedFor:
+          "Zip hoodie, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Turtle Neck",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/876388974/turtle_neck.mhclo",
+        usedFor:
+          "Turtleneck, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bodice-style Top",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1648368996/bodice_style_top.mhclo",
+        usedFor:
+          "Bustier, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Turtleneck Halter Top",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/2002867793/turtleneck_halter.mhclo",
+        usedFor:
+          "Halter-neck top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Butterfly Halter",
+        author: "Cortu",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1219161569/butterfly_halter.mhclo",
+        usedFor:
+          "Butterfly halter, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Handkerchief Top1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/112539469/hankerchieftop_elv1.mhclo",
+        usedFor:
+          "Handkerchief top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Disco Top 1 Butterfly",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/498641844/elvs_butterflydiscotop1.mhclo",
+        usedFor:
+          "Sequin butterfly top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Disco Top2",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1848225803/elvs_discotop2.mhclo",
+        usedFor:
+          "Sequin halter, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Silken Scarf Shirt 2",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1715661073/rhodatop.mhclo",
+        usedFor:
+          "Satin halter, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sports Bra",
+        author: "Slayer227",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/7088/1235536589/Light_Sports_Bra.mhclo",
+        usedFor:
+          "Sports bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "BTH UGA Football Player Top",
+        author: "jwoodwor",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/7277/1528351286/UGA_Player_Top.mhclo",
+        usedFor:
+          "Mock-neck top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Denim Jacket",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1268182651/denim_jacket.mhclo",
+        usedFor:
+          "Denim jacket, fitted to both doll rigs with a grayscale detail map for tinting; the same cloth repainted by Meshy as the varsity jacket.",
+      },
+      {
+        title: "Motorcycle Jacket",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/373576589/motorcyclejacket.mhclo",
+        usedFor:
+          "Moto jacket, fitted to both doll rigs with a grayscale detail map for tinting; the same cloth repainted by Meshy as the track jacket and bomber jacket.",
+      },
+      {
+        title: "EMT Uniform Jacket~Ladies",
+        author: "Elvaerwyn and punkduck",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1882689301/rescueteam_jacket_female.mhclo",
+        usedFor:
+          "Windbreaker, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Female Suit",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/93080615/fem_suit.mhclo",
+        usedFor:
+          "Blazer, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Double-breasted Female Suit",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1968763531/fem_suit_double_breasted.mhclo",
+        usedFor:
+          "Double-breasted blazer, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Male Trench Coat1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1210216429/mens_trench_coat_elv1.mhclo",
+        usedFor:
+          "Trench coat, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs winter puffer jacket ladies1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1638901340/elvs_puffer_jacket_2.mhclo",
+        usedFor:
+          "Quilted puffer, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F Coat Duffle",
+        author: "Mindfront",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1400016613/f_coat_duffle.mhclo",
+        usedFor:
+          "Duffle coat, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Winter coat",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1679758305/coat.mhclo",
+        usedFor:
+          "Shearling coat, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bolero Jacket",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/257123954/bolerojacket.mhclo",
+        usedFor:
+          "Bolero, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F Cardigan Long Open Front",
+        author: "Mindfront",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1422/644259243/f_cardigan_long_open_front.mhclo",
+        usedFor:
+          "Long cardigan, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F Lusekofta",
+        author: "Mindfront",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1422/183051602/f_lusekofta.mhclo",
+        usedFor:
+          "Nordic cardigan, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F Kimono",
+        author: "Mindfront",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1838098717/f_kimono.mhclo",
+        usedFor:
+          "Kimono, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
         title: "High Heels Footpose",

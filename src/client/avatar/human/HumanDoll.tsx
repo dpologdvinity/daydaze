@@ -888,13 +888,18 @@ type Tint = {
   alphaMap?: THREE.Texture | undefined;
 };
 
-/** How a cloth catches light, by the Blender material it was cut from. */
+/** How a cloth catches light, by the Blender material it was cut from: its
+ * name up to any "_<garment>" (garments.py names them "satin_kimono"). */
 const FEEL: Record<string, { roughness: number; metalness?: number }> = {
   satin: { roughness: 0.32 },
   sequin: { roughness: 0.25, metalness: 0.8 },
   velour: { roughness: 0.95 },
   fur: { roughness: 0.95 },
+  knit: { roughness: 0.95 },
+  leather: { roughness: 0.42 },
 };
+const feelOf = (material: string | undefined) =>
+  FEEL[(material ?? "").split("_")[0] ?? ""];
 
 /** A part's low-poly twin, worn while the doll is far off (optimize-doll.sh
  * simplifies every hair, outfit and shoe file into one). */
@@ -1349,7 +1354,7 @@ function buildPart(
               map: old?.map ?? null,
               color: tint.kind === "keep" ? "#ffffff" : tint.color,
               roughness: tint.kind === "gloss" ? 0.22 : 0.7,
-              ...(tint.kind === "cloth" ? FEEL[old?.name ?? ""] : undefined),
+              ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
               ...(tint.kind === "sheer"
                 ? { transparent: true, opacity: 0.4, depthWrite: false }
                 : undefined),
@@ -1498,17 +1503,20 @@ export function HumanDoll({
   const wornList = useRef<THREE.Mesh[]>([]);
   // every face and body key with its value (dollShapeKeys)
   // and the trouser legs and legwear tucked into the shoes worn (the
-  // garments' in_<shoe> keys, doll_outfits.py into_shoes)
+  // garments' in_<shoe> keys, doll_outfits.py into_shoes); under a jacket
+  // the top is pressed in to clear it (under_outer, doll_outfits.py layer)
   const shoe = shoesOf(look);
   const shod = swim ? null : shoe;
   const hasLegwear = !swim && Boolean(wearOf(look).legwear);
+  const hasOuter = !swim && Boolean(wearOf(look).outer);
   const shapeKeys = useMemo(
     () => [
       ...dollShapeKeys(face, shape),
       ...SHOES.map(({ id }) => [`in_${id}`, id === shod ? 1 : 0] as const),
       ["no_socks", hasLegwear ? 1 : 0] as const,
+      ["under_outer", hasOuter ? 1 : 0] as const,
     ],
-    [face, shape, shod, hasLegwear],
+    [face, shape, shod, hasLegwear, hasOuter],
   );
   const shapedFor = useRef<THREE.Mesh[] | null>(null);
   const shapedWith = useRef<typeof shapeKeys | null>(null);

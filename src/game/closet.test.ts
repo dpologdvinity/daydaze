@@ -37,11 +37,20 @@ test("every garment has at least one style", () => {
     assert.ok(GARMENT_STYLES[g.id].length > 0, `${g.id} has no style`);
 });
 
+test("the cultural filter finds the Filipino and Japanese garments", () => {
+  const ids: string[] = filterGarments(GARMENTS, { style: "cultural" }, []).map(
+    (g) => g.id,
+  );
+  for (const id of ["barong", "kimona", "filipiniana", "kimono"])
+    assert.ok(ids.includes(id), `${id} is not cultural`);
+});
+
 test("filterGarments searches names, case-insensitively and by word", () => {
   const found = filterGarments(GARMENTS, { query: "  HOODIE " }, []);
   assert.deepEqual(found.map((g) => g.id).sort(), [
     "cropped-hoodie",
     "velour-hoodie",
+    "zip-hoodie",
   ]);
   assert.equal(filterGarments(GARMENTS, { query: "zzzz" }, []).length, 0);
   assert.equal(

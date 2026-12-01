@@ -14,6 +14,7 @@ import { appendFileSync, writeFileSync } from "node:fs";
 import { chromium, expect, type Page } from "@playwright/test";
 import { completeBaristaShift } from "../tests/barista.ts";
 import { DEFAULT_LOOK } from "../src/game/look.ts";
+import { GARMENTS } from "../src/game/wardrobe.ts";
 import { createDefaultSave, serializeSave } from "../src/game/save.ts";
 import { dockAction } from "../tests/dock.ts";
 import { SEATS, homeSeats } from "../src/game/seats.ts";
@@ -864,6 +865,34 @@ const WEAR_MIX = [
   "baby-tee~ff2f9a.pleated-mini~9b5cff.tights~141018",
   "blouse~f2e6c8.skinny-jeans~3a5a8a.fur-jacket~ffb02e",
 ].join(",");
+/** The downloaded tops and outerwear (art/doll/blender/src/garments.json),
+ * three dolls a shot: each top over straight jeans, then each jacket over a
+ * roomy top, which its under_outer key presses in (doll_outfits.py layer). */
+const REVIEW_COLORS = ["ff2f9a", "e8e2ff", "3a5a8a"];
+const UNDER_JACKETS = ["peasant-blouse", "zip-hoodie", "lace-up-blouse"];
+const inThrees = <T>(list: readonly T[]): T[][] =>
+  Array.from({ length: Math.ceil(list.length / 3) }, (_, i) =>
+    list.slice(i * 3, i * 3 + 3),
+  );
+const TOP_WEARS = inThrees(
+  GARMENTS.filter((g) => g.slot === "top" && g.from === null),
+).map((group) =>
+  group
+    .map((g, k) => `${g.id}~${REVIEW_COLORS[k]}.straight-jeans~141018`)
+    .join(","),
+);
+const OUTER_WEARS = inThrees(
+  GARMENTS.filter((g) => g.slot === "outer" && g.from === null),
+).map((group) =>
+  group
+    .map(
+      (g, k) =>
+        `${UNDER_JACKETS[k]}~f2e6c8.straight-jeans~141018.${g.id}~${REVIEW_COLORS[k]}`,
+    )
+    .join(","),
+);
+/** Upper bodies of the three dolls. */
+const TORSOS = "cam=0,1.15,4.8&target=0,1.1,0";
 /** Exposed ankles and legwear for the footwear reviews. */
 const WEAR_FEET = [
   "tee~e8e2ff.denim-shorts~3a5a8a.leg-warmers~f2e6c8",
@@ -4201,6 +4230,18 @@ const SHOTS: {
   lineupShot("doll-wear-sit", `wears=${WEAR_MIX}`, "sit"),
   lineupShot("doll-wear-dance", `wears=${WEAR_MIX}`, "dance"),
   lineupShot("doll-wear-men", `men=1&wears=${WEAR_MIX}`, "pose"),
+  // the downloaded tops and outerwear (#235): every one, then jackets over
+  // roomy tops in motion and on the masculine body
+  ...TOP_WEARS.map((wears, i) =>
+    lineupShot(`doll-tops-${i + 1}`, `wears=${wears}&${TORSOS}`, "body"),
+  ),
+  ...OUTER_WEARS.map((wears, i) =>
+    lineupShot(`doll-outer-${i + 1}`, `wears=${wears}&${TORSOS}`, "body"),
+  ),
+  lineupShot("doll-outer-dance", `wears=${OUTER_WEARS[0] ?? ""}`, "dance"),
+  lineupShot("doll-outer-sit", `wears=${OUTER_WEARS[1] ?? ""}`, "sit"),
+  lineupShot("doll-outer-men", `men=1&wears=${OUTER_WEARS[2] ?? ""}`, "pose"),
+  lineupShot("doll-tops-men", `men=1&wears=${TOP_WEARS[1] ?? ""}`, "pose"),
   // hems, necklines and arm holes up close: the jacket, the halter top over a
   // mini skirt, white boots in jeans (body scene, one doll each), then the
   // pose lineup's middle and one side (#395)
