@@ -3302,9 +3302,23 @@ const SHOTS: {
     viewport: { width: 390, height: 844 },
     touch: true,
     before: async (page) => {
+      let started = false;
       await page.route("**/api/**", (route) => {
         const path = new URL(route.request().url()).pathname;
+        if (path === "/api/guest") {
+          started = true;
+          return route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({
+              id: "u_" + "a".repeat(20),
+              name: "Mochi",
+              isGuest: true,
+              isAdmin: false,
+            }),
+          });
+        }
         if (path.startsWith("/api/leaderboard/")) {
+          if (!started) return route.fulfill({ status: 401, body: "{}" });
           const week = 7 * 24 * 3_600_000;
           const startsAt = Math.floor(Date.now() / week) * week;
           return route.fulfill({
