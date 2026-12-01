@@ -303,15 +303,25 @@ export async function scoreBoard(
        FROM weekly_scores w JOIN users u ON u.id = w.user_id
       WHERE w.week = ? AND w.game = ?
         AND NOT EXISTS (SELECT 1 FROM bans b WHERE b.player_id = w.user_id)
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks k
+           WHERE (k.blocker_id = ? AND k.blocked_id = w.user_id)
+              OR (k.blocker_id = w.user_id AND k.blocked_id = ?)
+        )
       ORDER BY w.score ${order}, w.at ASC, w.user_id ASC LIMIT ${BOARD_SIZE}`,
     )
-    .bind(week, game);
+    .bind(week, game, userId, userId);
   const own = db
     .prepare(
       `SELECT m.score AS value,
             1 + (SELECT COUNT(*) FROM weekly_scores o
                   WHERE o.week = m.week AND o.game = m.game
                     AND NOT EXISTS (SELECT 1 FROM bans b WHERE b.player_id = o.user_id)
+                    AND NOT EXISTS (
+                      SELECT 1 FROM blocks k
+                       WHERE (k.blocker_id = m.user_id AND k.blocked_id = o.user_id)
+                          OR (k.blocker_id = o.user_id AND k.blocked_id = m.user_id)
+                    )
                     AND (o.score ${better} m.score
                          OR (o.score = m.score AND (o.at < m.at
                               OR (o.at = m.at AND o.user_id < m.user_id))))) AS rank
@@ -343,15 +353,25 @@ export async function ladderBoard(
        FROM weekly_xp w JOIN users u ON u.id = w.user_id
       WHERE w.week = ? AND w.ladder = ?
         AND NOT EXISTS (SELECT 1 FROM bans b WHERE b.player_id = w.user_id)
+        AND NOT EXISTS (
+          SELECT 1 FROM blocks k
+           WHERE (k.blocker_id = ? AND k.blocked_id = w.user_id)
+              OR (k.blocker_id = w.user_id AND k.blocked_id = ?)
+        )
       ORDER BY w.xp DESC, w.at ASC, w.user_id ASC LIMIT ${BOARD_SIZE}`,
     )
-    .bind(week, ladder);
+    .bind(week, ladder, userId, userId);
   const own = db
     .prepare(
       `SELECT m.xp AS value,
             1 + (SELECT COUNT(*) FROM weekly_xp o
                   WHERE o.week = m.week AND o.ladder = m.ladder
                     AND NOT EXISTS (SELECT 1 FROM bans b WHERE b.player_id = o.user_id)
+                    AND NOT EXISTS (
+                      SELECT 1 FROM blocks k
+                       WHERE (k.blocker_id = m.user_id AND k.blocked_id = o.user_id)
+                          OR (k.blocker_id = o.user_id AND k.blocked_id = m.user_id)
+                    )
                     AND (o.xp > m.xp
                          OR (o.xp = m.xp AND (o.at < m.at
                               OR (o.at = m.at AND o.user_id < m.user_id))))) AS rank
