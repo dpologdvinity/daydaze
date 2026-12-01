@@ -11,6 +11,7 @@ import type { Job, ShiftResult } from "../../game/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import {
+  dequeueScore,
   enqueueScore,
   isTransient,
   retryBusy,
@@ -126,7 +127,7 @@ export async function flushScores(adopt: Adopt): Promise<void> {
     while (pendingScores.length > 0) {
       const next = pendingScores[0];
       if (next.accountId !== id) {
-        pendingScores = pendingScores.slice(1);
+        pendingScores = dequeueScore(pendingScores, next);
         continue;
       }
       const adoptNow = inOrder(adopt);
@@ -140,7 +141,7 @@ export async function flushScores(adopt: Adopt): Promise<void> {
       } else if (isTransient(result)) {
         return;
       }
-      pendingScores = pendingScores.slice(1);
+      pendingScores = dequeueScore(pendingScores, next);
     }
   } finally {
     flushingScores = false;

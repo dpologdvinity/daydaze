@@ -10,6 +10,7 @@ import {
   adoptServerProgress,
   boardChoice,
   boardValue,
+  dequeueScore,
   enqueueScore,
   isTransient,
   MAX_PENDING_SCORES,
@@ -190,4 +191,27 @@ test("queued scores are bounded and drop the oldest entry when full", () => {
     enqueueScore(queue, { accountId: "acc-1", game: "bowling", score: 1 }, 0),
     [],
   );
+});
+
+test("dequeueScore removes by identity so concurrent eviction does not drop another score", () => {
+  let queue: PendingScore[] = [];
+  for (let i = 0; i < MAX_PENDING_SCORES; i++) {
+    queue = enqueueScore(queue, {
+      accountId: "acc-1",
+      game: "bowling",
+      score: i,
+    });
+  }
+  const first = queue[0];
+  assert.ok(first);
+  // Concurrent enqueue evicts `first` while it is in flight.
+  queue = enqueueScore(queue, {
+    accountId: "acc-1",
+    game: "bowling",
+    score: 999,
+  });
+  const after = dequeueScore(queue, first);
+  assert.equal(after.length, MAX_PENDING_SCORES);
+  assert.equal(after[0]?.score, 1);
+  assert.equal(after[after.length - 1]?.score, 999);
 });

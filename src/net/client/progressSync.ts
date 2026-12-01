@@ -90,6 +90,15 @@ export function enqueueScore(
   return next;
 }
 
+/** Removes a specific entry by identity so concurrent eviction cannot drop a
+ * different queued score. */
+export function dequeueScore(
+  queue: readonly PendingScore[],
+  entry: PendingScore,
+): PendingScore[] {
+  return queue.filter((item) => item !== entry);
+}
+
 /** The line under a prize about what the server did with the score. The local
  * result always stands; this only says whether it reached the account. */
 export function scoreNote(result: ApiResult<ScoreOutcome>): string {
