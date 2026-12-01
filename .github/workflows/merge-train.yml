@@ -133,8 +133,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.has_group == 'true' && (needs.plan.outputs.dry_run != 'true' || inputs.run_check == true)
     runs-on: ubuntu-24.04
-    # a red group of 8 bisects in up to 16 checks of ~9 min, plus main alone
-    timeout-minutes: 150
+    # worst case: 16 serial checks of a red group of 8 (lint, coverage,
+    # typecheck, build), plus main alone; 360 is GitHub-hosted runners' maximum
+    timeout-minutes: 360
     permissions:
       contents: read
     outputs:

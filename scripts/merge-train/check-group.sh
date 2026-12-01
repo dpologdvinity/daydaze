@@ -9,11 +9,12 @@
 # here) and removes the worktree on exit.
 #
 # Exit status: 0 green; 1 red (a head does not merge cleanly, or a check exits
-# 1); 2 bad arguments; 3 infrastructure: the check could not be set up (a head
-# could not be fetched, no temporary directory or worktree, `npm ci` failed) or
-# a check died without a verdict (command missing, 126 and above, a signal, any
-# status but 1). Only 0 and 1 are a verdict on the pull requests; tick.ts
-# treats anything else as an error.
+# 1 to 125: tsc exits 2 on type errors, depcruise with its violation count); 2
+# bad arguments; 3 infrastructure: the check could not be set up (a head could
+# not be fetched, no temporary directory or worktree, `npm ci` failed) or a
+# check died without a verdict (126 not executable, 127 not found, 128 and
+# above killed by a signal). Only 0 and 1 are a verdict on the pull requests;
+# tick.ts treats anything else as an error.
 set -euo pipefail
 [ "$#" -ge 1 ] || { echo "usage: check-group.sh <main-sha> [<head-sha>...]" >&2; exit 2; }
 main=$1
@@ -28,16 +29,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# step <command...>: runs a check; its exit status 1 is the verdict "red",
-# anything else non-zero is not a verdict, so it is infrastructure (3)
+# step <command...>: runs a check; an exit status of 1 to 125 is the verdict
+# "red" (tools differ: eslint 1, tsc 2, depcruise the violation count), while
+# 126, 127 and 128 or more (not executable, not found, a signal) are not a
+# verdict, so they are infrastructure (3)
 step() {
   echo "check-group: $*"
   local code=0
   "$@" || code=$?
   case $code in
     0) ;;
-    1) exit 1 ;;
-    *) echo "check-group: '$*' exited $code without a verdict" >&2; exit 3 ;;
+    126 | 127 | 12[89] | 1[3-9][0-9] | [2-9][0-9][0-9]) echo "check-group: '$*' exited $code without a verdict" >&2; exit 3 ;;
+    *) exit 1 ;;
   esac
 }
 

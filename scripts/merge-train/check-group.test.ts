@@ -113,7 +113,7 @@ before(() => {
   );
   stub(
     "pipx",
-    'echo "pipx $*" >> "${STUB_LOG:-/dev/null}"\n[ -z "${STUB_FAIL_RUFF:-}" ] || exit "${STUB_EXIT:-1}"',
+    'echo "pipx $*" >> "${STUB_LOG:-/dev/null}"\n[ -z "${STUB_FAIL_RUFF:-}" ] || {\n  if [ "${STUB_EXIT:-1}" = kill ]; then kill -9 $$; fi\n  exit "${STUB_EXIT:-1}"\n}',
   );
 });
 
@@ -169,10 +169,24 @@ describe("check-group.sh", () => {
     }
   });
 
+  test("check-group: any exit from 1 to 125 is red (tsc exits 2, depcruise counts)", () => {
+    for (const code of ["2", "5", "125"]) {
+      for (const env of [
+        { STUB_FAIL_SCRIPT: "typecheck" },
+        { STUB_FAIL_SCRIPT: "lint:deps" },
+        { STUB_FAIL_RUFF: "1" },
+      ]) {
+        const r = run([main, clean], { ...env, STUB_EXIT: code });
+        assert.equal(r.status, 1, `${JSON.stringify(env)} exit ${code}`);
+        assert.equal(r.worktrees.length, 1);
+      }
+    }
+  });
+
   test("check-group: a check that cannot run is infrastructure, not red", () => {
-    // 127 command missing, 126 not executable, 2 the tool's own usage error,
-    // kill the check killed by a signal (the stub kills itself with SIGKILL)
-    for (const code of ["127", "126", "2", "137", "kill"]) {
+    // 127 command missing, 126 not executable, 137 reported killed, kill the
+    // check really killed by a signal (the stub kills itself with SIGKILL)
+    for (const code of ["127", "126", "137", "kill"]) {
       for (const env of [
         { STUB_FAIL_SCRIPT: "test:coverage" },
         { STUB_FAIL_SCRIPT: "lint" },
