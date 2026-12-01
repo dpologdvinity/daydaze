@@ -3592,7 +3592,6 @@ const SHOTS: {
       );
     },
   },
-  // the closet's mix-and-match pickers (WardrobePicker.tsx): a striped
   // the closet's belt and scarf rows: a western belt and a knit scarf put
   // on, the scarf row in view beside the doll wearing both
   {
@@ -3621,6 +3620,42 @@ const SHOTS: {
         .getByRole("radio", { name: "Knit scarf", exact: true })
         .click();
       await scarves.scrollIntoViewIfNeeded();
+      // two frames on, the render loop has the new parts, so the marker
+      // reads "loading" until they have drawn
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done())),
+          ),
+      );
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.avatar === "ready",
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
+  // the closet's bag row with the carried bags: a straw basket bag put on,
+  // hanging in the doll's closed right hand beside the row
+  {
+    name: "closet-carried-bags",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Outfit", exact: true }).click();
+      const bags = page.getByRole("radiogroup", { name: "Bag", exact: true });
+      await bags
+        .getByRole("radio", { name: "Straw basket bag", exact: true })
+        .click();
+      await bags.scrollIntoViewIfNeeded();
       // two frames on, the render loop has the new parts, so the marker
       // reads "loading" until they have drawn
       await page.evaluate(
@@ -4309,6 +4344,28 @@ const SHOTS: {
   lineupShot(
     "doll-belts-scarves-men",
     "wears=tee~f3ccd8.denim-shorts~202538.classic~5a3018,tee~f3ccd8.denim-shorts~202538.knit-scarf~c83a3a,tee~f3ccd8.denim-shorts~202538.studded~141414&cam=0,1.15,4.6&target=0,1.05,0",
+    "men",
+  ),
+  // the carried bags (carried.py) from her right, where each hangs in the
+  // closed hand, three to a shot so none hides another
+  lineupShot(
+    "doll-carried-1",
+    "wears=tee~f3ccd8.denim-shorts~202538.clutch~c8a878,tee~f3ccd8.denim-shorts~202538.tote~2a4a7a,tee~f3ccd8.denim-shorts~202538.top-handle~141414&cam=-3.4,1.0,2.6&target=-0.3,0.8,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-carried-2",
+    "wears=tee~f3ccd8.denim-shorts~202538.bowl-bag~b03050,tee~f3ccd8.denim-shorts~202538.hobo~7a4a2a,tee~f3ccd8.denim-shorts~202538.box-bag~d8c090&cam=-3.4,1.0,2.6&target=-0.3,0.8,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-carried-3",
+    "wears=tee~f3ccd8.denim-shorts~202538.basket-bag~e0c890,tee~f3ccd8.denim-shorts~202538.briefcase~3a2416,tee~f3ccd8.denim-shorts~202538.duffel~4a5a3a&cam=-3.4,1.0,2.6&target=-0.3,0.8,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-carried-men",
+    "wears=tee~f3ccd8.denim-shorts~202538.briefcase~141414,tee~f3ccd8.denim-shorts~202538.duffel~2a3a5a,tee~f3ccd8.denim-shorts~202538.tote~c8b8a0&cam=-3.6,1.15,2.8&target=-0.3,0.9,0",
     "men",
   ),
   // the bags, front and back, so the straps show over each shoulder

@@ -9,6 +9,7 @@ import {
   decodeWear,
   encodeWear,
   GARMENTS,
+  gripOf,
   putOn,
   takeOff,
   wearOf,
@@ -120,4 +121,19 @@ test("belts and scarves go on in any color over any outfit, come off, and fit bo
   assert.ok(belts.length >= 8, `${belts.length} belts`);
   assert.ok(scarves.length >= 5, `${scarves.length} scarves`);
   for (const g of [...belts, ...scarves]) assertFits(`${g.slot}-${g.id}`);
+});
+
+test("carried bags hang in the hand with a grip, and fit both dolls", () => {
+  const carried = GARMENTS.filter((g) => g.slot === "bag" && gripOf(g.id));
+  assert.ok(carried.length >= 8, `${carried.length} carried bags`);
+  for (const g of carried) assertFits(`bag-${g.id}`);
+  // a clutch lies flat in the hand, a tote hangs from a closed fist
+  assert.equal(gripOf("clutch"), "clutch");
+  assert.equal(gripOf("tote"), "handle");
+  // shoulder bags and everything else leave the hand open
+  assert.equal(gripOf("shoulder-bag"), null);
+  assert.equal(gripOf("western"), null);
+  assert.equal(gripOf(undefined), null);
+  const wear = putOn(wearOf(DEFAULT_LOOK), "briefcase", "#2a2a2a");
+  assert.deepEqual(decodeWear(encodeWear(wear)), wear);
 });

@@ -87,6 +87,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
     "closet-wardrobe",
     "closet-bags",
     "closet-belts-scarves",
+    "closet-carried-bags",
   ],
   "WeeklyBoards.tsx": ["weekly-board"],
   "npcDesk.ts": ["npc-returning"],

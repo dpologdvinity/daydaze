@@ -14,12 +14,15 @@ with Blender 5.3 or newer and writes the final 192 px WebPs directly.
 
 import math
 import os
+import sys
 from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from carried import BAGS as CARRIED  # noqa: E402
 OUT = os.path.join(HERE, ".cache", "out")
 DEST = os.path.join(HERE, "..", "..", "..", "public", "closet")
 
@@ -247,7 +250,8 @@ def garment_tiles():
         garment_tile_finish(garment_id)
         scene = bpy.context.scene
         # Fit the projected mesh with an even margin on all four sides.
-        camera((0.32, -1, 0.12), (0, 0, 0), 30)
+        # a carried bag hangs side-on in her right hand (carried.py): face it
+        camera((-1, -0.32, 0.12) if garment_id in CARRIED else (0.32, -1, 0.12), (0, 0, 0), 30)
         cam = scene.camera
         rotation = cam.rotation_euler.to_quaternion()
         inverse = rotation.inverted()
