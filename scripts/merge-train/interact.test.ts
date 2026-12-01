@@ -91,3 +91,24 @@ test("footprint: spec edits alone are not game code", () => {
 test("footprint: a spec helper still means all", () => {
   assert.equal(fp("tests/test-map.ts").tests, "all");
 });
+
+test("footprint: an added config file is not exempt from the lookup", () => {
+  // Vite loads postcss.config.js on its own: no modified file imports it
+  const f = footprint(
+    ["postcss.config.js"],
+    new Set(["postcss.config.js"]),
+    MAP,
+    none,
+  );
+  assert.equal(f.tests, "all");
+});
+
+test("footprint: an added file a spec imports is not exempt either", () => {
+  const f = footprint(
+    ["src/game/new.ts"],
+    new Set(["src/game/new.ts"]),
+    MAP,
+    new Set(["src/game/new.ts"]),
+  );
+  assert.equal(f.tests, "all");
+});

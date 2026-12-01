@@ -83,7 +83,11 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ShopliftPanel.tsx": ["shoplift-panel"],
   "Streak.tsx": ["streak-panel"],
   "StreakPanel.tsx": ["streak-panel"],
-  "WardrobePicker.tsx": ["closet-wardrobe", "closet-bags"],
+  "WardrobePicker.tsx": [
+    "closet-wardrobe",
+    "closet-bags",
+    "closet-belts-scarves",
+  ],
   "WeeklyBoards.tsx": ["weekly-board"],
   "npcDesk.ts": ["npc-returning"],
   "shiftDesk.ts": ["barista-pay-slip"],

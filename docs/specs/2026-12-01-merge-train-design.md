@@ -77,8 +77,10 @@ Details (builder calls, settled in review):
 
 - "Would answer `all`" is judged on the PR as a whole: a PR whose own
   selection is `all` (including the 70% rule) interacts with everything.
-- Files the PR **adds** don't count against the map: a new file is loaded only
-  through a modified file, which is already in the set.
+- Files the PR **adds** under `src/` or `public/` don't count against the map:
+  a new file there is loaded only through a modified file, which is already in
+  the set (unless a spec imports it). Any other added file, such as a config
+  Vite loads on its own, counts as `all`.
 - Changes to `tests/*.spec.ts` alone don't make PRs interact: each PR's own
   tests passed with its change, and `main`'s full run backstops a new test
   that loads another PR's files. Spec helpers and configs (`tests/*.ts` that
@@ -102,12 +104,12 @@ concurrency group (`merge-train`) and never cancels. Each tick:
    parent of the merge commit its latest `Tests` run checked out
    (`refs/pull/N/merge`). Nothing records that today and the ref is rewritten
    when `main` moves, so the `plan` job writes it (`git rev-parse HEAD^1`) to a
-   small `tested-base` artifact. The base is always
-   recorded, including by a run that skipped the browser suites (docs-only,
-   Dependabot, main-merged-only), so nothing is carried forward from an older
-   run: the train reads the base of the newest passing run for the PR's
-   current head. Δ(PR) is the set of files changed on
-   `main` from that base to the current head.
+   small `tested-base` artifact. The base is always recorded, including by a
+   run that skipped the browser suites (docs-only, Dependabot, no test reaches
+   the PR): such a PR reaches no recorded test, or needs all of them, so the
+   base cannot hide a test it missed. The train reads the base of the newest
+   passing run for the PR's current head. Δ(PR) is the set of files changed
+   on `main` from that base to the current head.
 3. **Fresh or stale.** A PR is fresh when `interacts(PR, Δ(PR))` is false,
    and stale otherwise. A PR with no tested base (the artifact expired after
    30 days, or its `Tests` run predates it) is always stale, so the turn in
@@ -126,7 +128,13 @@ concurrency group (`merge-train`) and never cancels. Each tick:
    `npm run perf:budget`, which are the commands of the required `ci` jobs
    (including the coverage thresholds). `check-group.sh` lists them, and a
    unit test reads `ci.yml` and fails when the two drift.
+   This runs the PRs' code (npm lifecycle scripts, tests), so it runs in a
+   job with no write token and no `LANDER_TOKEN`, and the job that posts
+   `merge-train` (`checks: write`) never runs PR code. Otherwise a PR could
+   post the check for itself.
 6. **Land.**
+   - **A group lands whole or not at all.** If any member's head moved while
+     it was checked, post nothing for the group; the next tick plans again.
    - **Green:** post a commit status `merge-train` = success on every group
      PR's head, as a **check run** (Checks API, `checks: write`) so it comes
      from the GitHub Actions app like the other required checks.
@@ -172,17 +180,31 @@ concurrency group (`merge-train`) and never cancels. Each tick:
   test. Change it so it runs the tests that load a file from the PR **and** a
   file from what the catch-up brought in (the intersection, computed from the
   same map). That is usually none. Fall back to the PR's own selection when
-  the map can't vouch for a file. `minigames` isn't in the map and takes about
+  the map can't vouch for a file, or when the PR edits a browser spec. The
+  catch-up is everything from the main the PR was last tested against (the
+  newest successful run's `tested-base`, else the merge base) to the main the
+  run tests against. A browser spec that main changed is in no test's file
+  list, so every test the PR's code reaches re-runs; a title new in it waits
+  for main's full run. `minigames` isn't in the map and takes about
   80 s, so a catch-up always runs it.
 - **Screenshot approval carries over.** In `pr-screenshots.yml`, when the head
   is a main-only merge and the PR's own diff has the same `git patch-id` as a
   head whose `screenshot-review` passed, **and** the files the catch-up
   brought in map to none of the PR's shots (`scripts/pr-shots.ts` on both
-  sides), pass the gate without a new capture or approval, and link the
+  sides) and change no capture input (the `CAPTURE_INPUTS` list in
+  `scripts/shot-carry-over.ts`: `scripts/{screenshots,shot-plan,lineup-shot,
+pr-shots}.ts`, `.github/workflows/pr-screenshots.yml`, `package.json`,
+  `package-lock.json`, `vite.config.ts`, `index.html`; docs-only changes are
+  fine), pass the gate without a new capture or approval, and link the
   earlier approval. If the catch-up touches what a shot shows, capture and
   approve again: that's the one human visual check, kept where the picture can
   differ. Any change to the PR's own diff
-  needs a fresh capture as today.
+  needs a fresh capture as today. The approval must be of the head just
+  before this merge (a run at exactly `p1`), so the catch-up compared is the
+  only main change since the approval; an earlier catch-up that changed a shot
+  was captured and approved at its own head, and the later approval chains
+  from that one. An edit made inside the merge commit changes the patch id
+  (computed over `p2...head`), so it captures fresh.
 
 ### Configuration
 

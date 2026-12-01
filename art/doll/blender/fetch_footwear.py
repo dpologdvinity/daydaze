@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Download the MakeHuman proxy sources selected for the Daydaze closet: the
-shoes, hats and bags in src/footwear.json and the glasses in src/eyewear.json."""
+shoes, legwear, hats and bags in src/footwear.json, the glasses in
+src/eyewear.json and the pinned community tops and outerwear
+(garments-community.json)."""
 
 from hashlib import file_digest
 import json
@@ -38,7 +40,11 @@ def download_verified(url, path, checksum):
 
 
 def fetch_community():
-    sources = json.loads((HERE / "src" / "footwear-community.json").read_text())
+    sources = {}
+    # footwear-community.json for shoes and hats, garments-community.json
+    # for tops and outerwear (garments.py)
+    for pinned in ("footwear-community.json", "garments-community.json"):
+        sources |= json.loads((HERE / "src" / pinned).read_text())
     for folder, files in sources.items():
         target = DESTINATION / "clothes" / folder
         target.mkdir(parents=True, exist_ok=True)
@@ -102,9 +108,34 @@ assert source_folders({"sport": ["punkduck_sport-sunglasses", "faces"], "aviator
 assert source_folders({"boots": ["toigo_female", "toigo_male"]}) == {"toigo_female", "toigo_male"}
 
 
+# ambientCG's CC0 textures for the belts and scarves (accessories.py): which
+# map of which zip becomes which detail texture
+TEXTURES = {
+    "leather.jpg": ("Leather037", "Displacement", "a06c291bcbf46fc0167fac74345dfe6af5e3ed3d3595644fa1067d191b5595ec"),
+    "silk.jpg": ("Fabric036", "Color", "7ec86a1e5e4a1a8ddf1db9bf999dd3f495eaa109b72406d7ff2eb65f1b6775fc"),
+}
+
+
+def fetch_textures():
+    target = DESTINATION / "wardrobe-props"
+    target.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory() as temp:
+        for name, (asset, kind, checksum) in TEXTURES.items():
+            if (target / name).is_file():
+                continue
+            archive = Path(temp) / f"{asset}.zip"
+            download_verified(f"https://ambientcg.com/get?file={asset}_1K-JPG.zip", archive, checksum)
+            # write beside the target, then rename, so a failed write leaves no file to skip
+            partial = target / f"{name}.part"
+            with ZipFile(archive) as pack:
+                partial.write_bytes(pack.read(f"{asset}_1K-JPG_{kind}.jpg"))
+            partial.replace(target / name)
+
+
 def main():
     fetch_community()
     fetch_fitted_hats()
+    fetch_textures()
     packs = {
         archive: styles
         for spec in ("footwear.json", "eyewear.json")

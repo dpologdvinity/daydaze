@@ -29,6 +29,7 @@ merge_base=$(gh api "repos/$GH_REPO/compare/$p2...$p1" -q .merge_base_commit.sha
 base=$(node --experimental-strip-types scripts/catch-up-tests.ts base "$merge_base" "$tmp"/tested-base/*/tested-base.json)
 
 tested_main=$(gh api "repos/$GH_REPO/commits/$test_merge" -q '.parents[0].sha')
-gh api --paginate "repos/$GH_REPO/compare/$base...$tested_main" -q '.files[].filename' > "$tmp/delta.txt"
+# a rename lists the old path too: the tests that loaded it are affected
+gh api --paginate "repos/$GH_REPO/compare/$base...$tested_main" -q '.files[] | .filename, (.previous_filename // empty)' > "$tmp/delta.txt"
 bash scripts/pr-files.sh --added "$PR" > "$tmp/added.txt"
 node --experimental-strip-types scripts/catch-up-tests.ts "$map" "$tmp/changed.txt" "$tmp/delta.txt" "$tmp/added.txt"

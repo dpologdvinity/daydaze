@@ -17,8 +17,11 @@ export interface Footprint {
   tests: ReadonlySet<string> | "all";
 }
 
-/** Footprint of a change. `added` files are new on the PR: no test loaded
- * them yet, so they skip the map lookup (selectTests would say "all"). */
+/** Footprint of a change. `added` files under src/ or public/ are new on the
+ * PR: no test loaded them yet, and they only run through a modified file, so
+ * they skip the map lookup (selectTests would say "all"). Any other added file
+ * stays in it: a config the tooling finds on its own (postcss.config.js) or a
+ * file a spec imports changes every test without anything importing it. */
 export function footprint(
   changed: readonly string[],
   added: ReadonlySet<string>,
@@ -33,7 +36,9 @@ export function footprint(
       !/\.test\.tsx?$/.test(f) &&
       !/^tests\/[^/]+\.spec\.ts$/.test(f),
   );
-  const lookup = code.filter((f) => !added.has(f));
+  const viaImport = (f: string) =>
+    (f.startsWith("src/") || f.startsWith("public/")) && !specImports.has(f);
+  const lookup = code.filter((f) => !(added.has(f) && viaImport(f)));
   const pick = lookup.length > 0 ? selectTests(lookup, map, specImports) : null;
   return {
     files: new Set(files),

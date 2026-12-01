@@ -225,7 +225,7 @@ def garment_tiles():
     models = Path(DEST).parent / "models" / "doll"
     sources = {
         path.stem.split("-", 1)[1]: path
-        for slot in ("top", "bottom", "dress", "outer", "legwear", "hat", "bag")
+        for slot in ("top", "bottom", "dress", "outer", "legwear", "hat", "bag", "belt", "scarf")
         for path in models.glob(f"{slot}-*.glb")
         if not path.stem.endswith(("-m", "-lo"))
     }

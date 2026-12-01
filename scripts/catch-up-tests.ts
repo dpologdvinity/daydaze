@@ -30,7 +30,10 @@ export const COMPARE_CAP = 300;
 const SPEC = /^tests\/[^/]+\.spec\.ts$/;
 
 /** The catch-up selection; `own` is the PR's normal selection, used whenever
- * either side's tests can't be narrowed or the PR edits a spec itself. */
+ * either side's tests can't be narrowed or the PR edits a spec itself.
+ * A spec main changed (an assertion edited) is in no test's recorded files, so
+ * the map can't say which tests it affects: every test the PR reaches re-runs.
+ * A title new in that spec isn't in the map yet; main's full run covers it. */
 export function catchUpTests(
   pr: Footprint,
   delta: Footprint,
@@ -39,7 +42,8 @@ export function catchUpTests(
   const [a, b] = [pr.tests, delta.tests];
   if (a === "all" || b === "all" || [...pr.files].some((f) => SPEC.test(f)))
     return own;
-  const shared = [...a].filter((t) => b.has(t)).sort();
+  const specChanged = [...delta.files].some((f) => SPEC.test(f));
+  const shared = [...a].filter((t) => specChanged || b.has(t)).sort();
   return shared.length === 0
     ? { kind: "none" }
     : { kind: "some", titles: shared };

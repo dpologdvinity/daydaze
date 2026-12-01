@@ -28,6 +28,12 @@ export interface Approved {
   runId: number;
 }
 
+/** Files that decide how any shot is captured or drawn (the shot list and
+ * its queries, the capture workflow, the renderer's dependencies and build).
+ * pickShots maps none of them, yet a change to one can alter every shot. */
+const CAPTURE_INPUTS =
+  /^(scripts\/(screenshots|shot-plan|lineup-shot|pr-shots)\.ts|\.github\/workflows\/pr-screenshots\.yml|package(-lock)?\.json|vite\.config\.ts|index\.html)$/;
+
 /** The run id of the approved run with the PR's patch id, unless the files
  * main brought in touch one of the PR's shots (or there is no such run). */
 export function canCarryOver(input: {
@@ -43,7 +49,8 @@ export function canCarryOver(input: {
 
 /** `canCarryOver` from the raw files main brought in. A delta the compare API
  * may have cut off, or one with more shots than pickShots lists, can't vouch
- * that it misses the PR's shots, so it counts as touching all of them. A PR
+ * that it misses the PR's shots, so it counts as touching all of them, as does
+ * one that changes how shots are captured (CAPTURE_INPUTS). A PR
  * with `prFileCount` files at the cap has a diff the patch id may not cover. */
 export function carryDecision(
   patchId: string,
@@ -55,6 +62,7 @@ export function carryDecision(
 ): number | undefined {
   if (deltaFiles.length >= COMPARE_CAP || prFileCount >= COMPARE_CAP)
     return undefined;
+  if (deltaFiles.some((f) => CAPTURE_INPUTS.test(f))) return undefined;
   const deltaShots = pickShots(deltaFiles, known);
   if (deltaShots.length >= MAX_SHOTS) return undefined;
   return canCarryOver({ patchId, approved, prShots, deltaShots });
