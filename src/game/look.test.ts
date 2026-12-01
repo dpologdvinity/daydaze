@@ -38,6 +38,9 @@ import {
   HAIR_COLORS,
   HAIR_STYLES,
   LIPS,
+  GLASSES,
+  FRAME_COLORS,
+  LENSES,
   MOODS,
   NPC_LOOKS,
   OUTFIT_COLORS,
@@ -349,7 +352,7 @@ test("freckles and glasses ride in the makeup code; 6-digit codes still decode",
     glasses: "cat-eye" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 14);
+  assert.equal(code.length, 16);
   assert.deepEqual(decodeMakeup(code), m);
   // a code from before freckles and glasses: the same makeup, none of either
   const old = code.slice(0, 6);
@@ -400,9 +403,54 @@ test("a bindi and hearing aids ride at the end of the makeup code; 10-digit code
     ...m,
     bindi: "none",
     hearing: "none",
+    // an old round frame keeps its gold
+    frameColor: "gold",
   });
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
   assert.equal(decodeMakeup(code.slice(0, 10) + "9"), null);
+});
+
+test("sunglasses: a frame, its color and a lens tint ride at the end of the makeup code", () => {
+  // one digit each, so every catalog holds ten at most
+  for (const list of [GLASSES, FRAME_COLORS, LENSES])
+    assert.ok(list.length <= 10, `${list.length} options`);
+  // the frames from before stay where they were, so old codes keep them
+  assert.deepEqual(
+    GLASSES.slice(0, 4).map((g) => g.id),
+    ["none", "round", "cat-eye", "square"],
+  );
+  assert.equal(DEFAULT_MAKEUP.lens, "clear");
+  assert.equal(DEFAULT_MAKEUP.frameColor, "black");
+  const m = {
+    ...DEFAULT_MAKEUP,
+    glasses: "aviator" as const,
+    frameColor: "gold" as const,
+    lens: "gradient-brown" as const,
+  };
+  const code = encodeMakeup(m);
+  assert.deepEqual(decodeMakeup(code), m);
+  // a 14-digit code from before frame colors and lenses: clear, in black
+  assert.deepEqual(decodeMakeup(code.slice(0, 14)), {
+    ...m,
+    frameColor: "black",
+    lens: "clear",
+  });
+  // the old frames keep the colors they were made in: gold rounds and pink
+  // cat-eyes
+  for (const [glasses, frameColor] of [
+    ["round", "gold"],
+    ["cat-eye", "pink"],
+    ["square", "black"],
+  ] as const)
+    assert.equal(
+      decodeMakeup(encodeMakeup({ ...DEFAULT_MAKEUP, glasses }).slice(0, 14))
+        ?.frameColor,
+      frameColor,
+    );
+  assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
+  // every lens and frame color has a swatch the mirror can show
+  for (const o of [...LENSES, ...FRAME_COLORS])
+    assert.ok(isColor(o.swatch), o.id);
 });
 
 test("the lipstick case holds 40+ shades from nude to bold", () => {
@@ -436,7 +484,7 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
     lipStyle: "ombre" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 14);
+  assert.equal(code.length, 16);
   assert.deepEqual(decodeMakeup(code), m);
   assert.deepEqual(decodeMakeup(code.slice(0, 12)), {
     ...m,
@@ -681,4 +729,20 @@ test("validateLook validates optional browColor field", () => {
     false,
   );
   assert.equal(validateLook({ ...DEFAULT_LOOK, browColor: "123456" }), false);
+});
+
+test("strangers wear a spread of glasses: frames, colors and sunglasses", () => {
+  const frames = new Set<string>();
+  const colors = new Set<string>();
+  let shades = 0;
+  for (let seed = 1; seed <= 500; seed++) {
+    const m = seededMakeup(seed);
+    if (m.glasses === "none") continue;
+    frames.add(m.glasses);
+    colors.add(m.frameColor);
+    if (m.lens !== "clear") shades++;
+  }
+  assert.ok(frames.size >= 6, `${frames.size} frames`);
+  assert.ok(colors.size >= 6, `${colors.size} frame colors`);
+  assert.ok(shades >= 20, `${shades} strangers in sunglasses`);
 });

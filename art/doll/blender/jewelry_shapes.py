@@ -12,7 +12,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 
-ROLES = ("metal", "stone", "pearl", "velvet", "dial", "dark")
+ROLES = ("metal", "stone", "pearl", "velvet", "dial", "dark", "fabric")
 # look colors for the previews and other glTF viewers; the client swaps them
 ROLE_COLORS = {
     "metal": (0.95, 0.78, 0.4, 1),
@@ -21,6 +21,8 @@ ROLE_COLORS = {
     "velvet": (0.05, 0.03, 0.05, 1),
     "dial": (0.97, 0.96, 0.93, 1),
     "dark": (0.06, 0.06, 0.07, 1),
+    # bows, scrunchies, padded headbands and plastic clips, in the chosen color
+    "fabric": (0.75, 0.2, 0.35, 1),
 }
 
 

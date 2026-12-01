@@ -1,11 +1,11 @@
-// Distributes Playwright browser tests round-robin across CI runners.
+// Distributes Playwright browser tests across CI runners.
 //
 // When SHARD (1-based index) and TOTAL_SHARDS are set, browser tests are
-// distributed modulo the shard index instead of contiguous slicing. This
-// balances heavy interactive minigames at the bottom of client.spec.ts evenly
-// across all runners, flattening wall-clock runtime.
+// bin-packed across shards using recorded per-test durations from the test map
+// (greedy LPT), falling back to round-robin when no duration data is present.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import * as ts from "typescript";
 
 /** Every name a binding declares, through nested `[a, [b]]` and `{ a, b: c }` patterns. */
@@ -155,6 +155,80 @@ export function extractTestTitles(filePath: string): string[] {
   return titles;
 }
 
+/** Reads recorded per-test durations (in ms) from a test-map directory. */
+export function readTestDurations(dir: string): Map<string, number> {
+  const durations = new Map<string, number>();
+  if (!dir || !existsSync(dir)) return durations;
+  for (const name of readdirSync(dir, { recursive: true, encoding: "utf8" })) {
+    if (!name.endsWith(".jsonl")) continue;
+    for (const line of readFileSync(join(dir, name), "utf8").split("\n")) {
+      if (!line.trim()) continue;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (typeof parsed !== "object" || parsed === null) continue;
+      const title: unknown = Reflect.get(parsed, "title");
+      const durationMs: unknown = Reflect.get(parsed, "durationMs");
+      if (
+        typeof title === "string" &&
+        typeof durationMs === "number" &&
+        Number.isFinite(durationMs) &&
+        durationMs > 0
+      ) {
+        durations.set(title, Math.max(durations.get(title) ?? 0, durationMs));
+      }
+    }
+  }
+  return durations;
+}
+
+/** Assigns tests to shards using greedy LPT bin-packing when durations are
+ * available, falling back to round-robin otherwise. */
+function selectShardTitles(
+  filtered: readonly string[],
+  shard: number,
+  totalShards: number,
+  durations?: ReadonlyMap<string, number>,
+): string[] {
+  if (durations && durations.size > 0) {
+    const known = filtered
+      .map((t) => durations.get(t))
+      .filter(
+        (d): d is number => d !== undefined && Number.isFinite(d) && d > 0,
+      )
+      .sort((a, b) => a - b);
+    if (known.length > 0) {
+      const fallback = known[Math.floor(known.length / 2)] ?? 1;
+      const items = filtered
+        .map((title, index) => {
+          const d = durations.get(title);
+          return {
+            title,
+            index,
+            duration:
+              d !== undefined && Number.isFinite(d) && d > 0 ? d : fallback,
+          };
+        })
+        .sort((a, b) => b.duration - a.duration || a.index - b.index);
+      const loads = Array.from({ length: totalShards }, () => 0);
+      const bins: string[][] = Array.from({ length: totalShards }, () => []);
+      for (const item of items) {
+        let minBin = 0;
+        for (let b = 1; b < totalShards; b++) {
+          if ((loads[b] ?? 0) < (loads[minBin] ?? 0)) minBin = b;
+        }
+        bins[minBin]?.push(item.title);
+        loads[minBin] = (loads[minBin] ?? 0) + item.duration;
+      }
+      return bins[shard - 1] ?? [];
+    }
+  }
+  return filtered.filter((_, i) => i % totalShards === shard - 1);
+}
+
 /** Given a list of titles, a shard (1-based), total shards, and an optional grep regex string,
  * returns the grep RegExp matching only the tests for this shard. */
 export function computeShardGrep(
@@ -162,6 +236,7 @@ export function computeShardGrep(
   shard: number,
   totalShards: number,
   baseGrep?: string,
+  durations?: ReadonlyMap<string, number>,
 ): RegExp {
   // Shards grep the end of the title path, so a title must not repeat or end another one.
   allTitles.forEach((title, i) => {
@@ -174,7 +249,7 @@ export function computeShardGrep(
   });
   const filter = baseGrep ? new RegExp(baseGrep) : null;
   const filtered = filter ? allTitles.filter((t) => filter.test(t)) : allTitles;
-  const selected = filtered.filter((_, i) => i % totalShards === shard - 1);
+  const selected = selectShardTitles(filtered, shard, totalShards, durations);
   if (selected.length === 0) {
     return /$^/;
   }

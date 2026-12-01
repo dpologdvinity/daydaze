@@ -23,3 +23,7 @@ test("a look's walk style is optional and validated", () => {
   assert.equal(validateLook({ ...DEFAULT_LOOK, gait: "runway" }), true);
   assert.equal(validateLook({ ...DEFAULT_LOOK, gait: "moonwalk" }), false);
 });
+
+test("carrying a piece of furniture walks with the carry clip", () => {
+  assert.equal(gaitOf("carrying").clip, "carry-walk");
+});

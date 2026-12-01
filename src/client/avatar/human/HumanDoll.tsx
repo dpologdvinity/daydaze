@@ -112,6 +112,7 @@ import {
 import { addLashCoverage, addSkinScatter } from "./skinShading.ts";
 import { Jewelry, readAnchors } from "./Jewelry.tsx";
 import { WornJewelry } from "./WornJewelry.tsx";
+import { hairAnchorKey } from "./hairPieces.ts";
 import {
   encodeJewelry,
   jewelryOf,
@@ -1366,11 +1367,15 @@ export function HumanDoll({
     () => piercingsOf({ piercings: piercingCode }),
     [piercingCode],
   );
+  // the seeded look's, so strangers wear their glasses too
+  const glasses = makeupOf(painted);
   // strangers (seeded dolls) come with a few pieces, as with their makeup;
   // each worn doll costs up to four draw calls, so low-tier strangers go bare
   const jewelryCode =
     look.jewelry ??
     (seed && !lowTierNpc ? encodeJewelry(seededJewelry(seed)) : undefined);
+  // whether she has shown yet (see the readiness check)
+  const shown = useRef(false);
   const jewelry = useMemo(
     () => jewelryOf({ jewelry: jewelryCode }),
     [jewelryCode],
@@ -1500,9 +1505,16 @@ export function HumanDoll({
 
   useFrame((state, rawDt) => {
     const dt = rawDt * TIME_SCALE;
-    // never show the body before its outfit (or swimsuit), hair and shoes have
-    // loaded: a doll stays hidden while they're still downloading
-    const ready = isDollReady(worn.current, parts);
+    // never show the body before its outfit (or swimsuit), hair, shoes and
+    // jewelry have loaded: a doll stays hidden while they're still downloading
+    // (jewelry only before she first shows, so a pick in the mirror never
+    // hides her)
+    const ready = isDollReady(
+      worn.current,
+      parts,
+      shown.current ? undefined : jewelryCode,
+    );
+    if (ready) shown.current = true;
     if (root.current) root.current.visible = ready;
     if (own)
       setData(
@@ -1902,6 +1914,13 @@ export function HumanDoll({
             jewelry={jewelry}
             suffix={modelSuffix(look)}
             bones={body.bones}
+            restInverse={body.restInverse}
+            hairKey={hairAnchorKey(
+              look.hairStyle,
+              parts.hair,
+              modelSuffix(look),
+              !swim && Boolean(wearOf(look).hat),
+            )}
             far={farParts}
             onMeshes={track("jewelry")}
           />
@@ -1929,12 +1948,19 @@ export function HumanDoll({
           <Wheelchair walk={walk} />
         </Suspense>
       )}
-      <Glasses
-        style={makeupOf(look).glasses}
-        anchors={body.anchors}
-        bones={body.bones}
-        restInverse={body.restInverse}
-      />
+      {glasses.glasses !== "none" && (
+        <Suspense fallback={null}>
+          <Glasses
+            style={glasses.glasses}
+            frameColor={glasses.frameColor}
+            lens={glasses.lens}
+            suffix={modelSuffix(look)}
+            bones={body.bones}
+            far={farParts}
+            onMeshes={track("glasses")}
+          />
+        </Suspense>
+      )}
       <HearingAids
         shell={makeupOf(look).hearing}
         anchors={body.anchors}

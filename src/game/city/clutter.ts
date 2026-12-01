@@ -124,14 +124,14 @@ const CLEARANCE = 1.2;
 /** The crossings' margin: clear of the signals, stop signs and corner blocks. */
 const CROSSING_MARGIN = 9;
 
-type Side = { center: number; half: number; side: 1 | -1 };
-const SIDES: readonly Side[] = AVENUES.flatMap(({ center, half }) => [
+export type Side = { center: number; half: number; side: 1 | -1 };
+export const SIDES: readonly Side[] = AVENUES.flatMap(({ center, half }) => [
   { center, half, side: 1 as const },
   { center, half, side: -1 as const },
 ]);
 
 /** The lamp posts' x along one side of an avenue, west to east. */
-function lampsOf({ center, half, side }: Side): number[] {
+export function lampsOf({ center, half, side }: Side): number[] {
   return PROPS.filter(
     (p) =>
       p.kind === "lamp" &&

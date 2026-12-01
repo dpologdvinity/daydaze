@@ -591,6 +591,7 @@ export function seededMakeup(seed: number): Makeup {
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   const n = (t ^ (t >>> 14)) >>> 0;
+  const more = Math.imul(n ^ (n >>> 16), 0x45d9f3b) >>> 0;
   return {
     liner: (["none", "thin", "thin", "winged"] as const)[n % 4],
     gloss: (["matte", "satin", "satin", "glossy"] as const)[(n >>> 2) % 4],
@@ -605,8 +606,22 @@ export function seededMakeup(seed: number): Makeup {
       (n >>> 10) % 5
     ],
     glasses: (
-      ["none", "none", "none", "none", "round", "cat-eye", "square"] as const
-    )[(n >>> 13) % 7],
+      [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "round",
+        "cat-eye",
+        "square",
+        "wayfarer",
+        "aviator",
+        "panto",
+        "oval",
+      ] as const
+    )[(n >>> 13) % 13],
     // strangers come with marks too, now and then
     vitiligo: (
       ["none", "none", "none", "none", "none", "light", "patchy"] as const
@@ -634,6 +649,32 @@ export function seededMakeup(seed: number): Makeup {
     lipStyle: (["full", "full", "full", "ombre", "blurred"] as const)[
       (n >>> 28) % 5
     ],
+    // their frames come in a few colors, and some are sunglasses (the bits
+    // above are spent, so these take a second mix of the seed)
+    frameColor: (
+      [
+        "black",
+        "black",
+        "tortoise",
+        "gold",
+        "silver",
+        "clear",
+        "white",
+        "red",
+      ] as const
+    )[more % 8],
+    lens: (
+      [
+        "clear",
+        "clear",
+        "clear",
+        "smoke",
+        "brown",
+        "gradient-brown",
+        "rose",
+        "gold-mirror",
+      ] as const
+    )[(more >>> 3) % 8],
   };
 }
 
@@ -736,12 +777,47 @@ export const BIRTHMARKS = [
   { id: "moles", label: "Beauty marks" },
 ] as const;
 
-/** Glasses frames. */
+/** Glasses frames (art/doll/blender/eyewear.py fits each to the doll; one
+ * code digit, so ten at most, and new ones go on the end). */
 export const GLASSES = [
   { id: "none", label: "No glasses" },
   { id: "round", label: "Round" },
   { id: "cat-eye", label: "Cat-eye" },
   { id: "square", label: "Square" },
+  { id: "wayfarer", label: "Wayfarer" },
+  { id: "aviator", label: "Aviator" },
+  { id: "panto", label: "Panto" },
+  { id: "oval", label: "Oval" },
+  { id: "sport", label: "Sport wrap" },
+  { id: "shield", label: "Shield" },
+] as const;
+
+/** What a frame is made in. */
+export const FRAME_COLORS = [
+  { id: "black", label: "Black", swatch: "#141414" },
+  { id: "tortoise", label: "Tortoiseshell", swatch: "#5b3418" },
+  { id: "gold", label: "Gold", swatch: "#c9a24a" },
+  { id: "silver", label: "Silver", swatch: "#b8bcc2" },
+  { id: "rose-gold", label: "Rose gold", swatch: "#c98f7a" },
+  { id: "clear", label: "Clear", swatch: "#d9dde0" },
+  { id: "white", label: "White", swatch: "#f2f0ec" },
+  { id: "red", label: "Red", swatch: "#a3162c" },
+  { id: "pink", label: "Pink", swatch: "#e58fb0" },
+  { id: "navy", label: "Navy", swatch: "#1d2a4a" },
+] as const;
+
+/** Lens tints: clear for glasses, the rest make any frame sunglasses. */
+export const LENSES = [
+  { id: "clear", label: "Clear", swatch: "#e8eef2" },
+  { id: "smoke", label: "Smoke", swatch: "#2b2d31" },
+  { id: "brown", label: "Brown", swatch: "#5a3a22" },
+  { id: "gradient-brown", label: "Brown fade", swatch: "#8a6040" },
+  { id: "rose", label: "Rose", swatch: "#d98a9a" },
+  { id: "blue", label: "Blue", swatch: "#3d6fb0" },
+  { id: "green", label: "Green", swatch: "#3f6b46" },
+  { id: "yellow", label: "Yellow", swatch: "#e6c84a" },
+  { id: "gold-mirror", label: "Gold mirror", swatch: "#d4af37" },
+  { id: "silver-mirror", label: "Silver mirror", swatch: "#c0c6cc" },
 ] as const;
 
 /** Bindis: a dot between the brows (swatch colors live in faceCanvas.ts). */
@@ -777,6 +853,8 @@ export type Makeup = {
   hearing: IdOf<typeof HEARING_AIDS>;
   lipLiner: IdOf<typeof LIP_LINERS>;
   lipStyle: IdOf<typeof LIP_STYLES>;
+  frameColor: IdOf<typeof FRAME_COLORS>;
+  lens: IdOf<typeof LENSES>;
 };
 
 /** Makeup for looks without a makeup code. */
@@ -795,6 +873,8 @@ export const DEFAULT_MAKEUP: Makeup = {
   hearing: "none",
   lipLiner: "soft",
   lipStyle: "full",
+  frameColor: "black",
+  lens: "clear",
 };
 
 // Makeup travels as one short code, like the face: one digit per choice,
@@ -815,7 +895,15 @@ const MAKEUP_PARTS = [
   ["hearing", HEARING_AIDS],
   ["lipLiner", LIP_LINERS],
   ["lipStyle", LIP_STYLES],
+  ["frameColor", FRAME_COLORS],
+  ["lens", LENSES],
 ] as const;
+/** Where the frame color sits in the code, and the colors the frames came in
+ * before it did. */
+const FRAME_COLOR_AT = MAKEUP_PARTS.findIndex(([key]) => key === "frameColor");
+const OLD_FRAME_COLORS: Partial<
+  Record<Makeup["glasses"], Makeup["frameColor"]>
+> = { round: "gold", "cat-eye": "pink" };
 /** The code's length before freckles, glasses, bindis and hearing aids. */
 const MAKEUP_V1 = 6;
 
@@ -863,6 +951,10 @@ export function decodeMakeup(value: unknown): Makeup | null {
   }
   if (colors[0]) out.blush = colors[0];
   if (colors[1]) out.highlight = colors[1];
+  // codes from before frame colors: the old frames keep the color they were
+  // made in (gold rounds, pink cat-eyes)
+  if (code.length <= FRAME_COLOR_AT)
+    out.frameColor = OLD_FRAME_COLORS[out.glasses] ?? "black";
   return out;
 }
 

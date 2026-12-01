@@ -156,5 +156,17 @@
     "sheer-tights": [
       "kwnet-pantyhose"
     ]
+  },
+  "equipment03_cc-by": {
+    "shoulder-bag": [
+      "elvs_sling_purse1",
+      0.12
+    ],
+    "handbag": [
+      "punkduck_handbag01"
+    ],
+    "shopping-bag": [
+      "punkduck_shopping_bag01"
+    ]
   }
 }

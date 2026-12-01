@@ -7,7 +7,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
-import { computeShardGrep, extractTestTitles } from "./shard.ts";
+import {
+  computeShardGrep,
+  extractTestTitles,
+  readTestDurations,
+} from "./shard.ts";
 
 test("extractTestTitles reads test titles in definition order", () => {
   const titles = extractTestTitles("tests/dream-city.spec.ts");
@@ -202,7 +206,11 @@ function collectSpecIds(suite: unknown, out: string[]): void {
 }
 
 /** Lists the spec ids one shard selects (every test when `shard` is 0), through the real config and Playwright's public CLI. */
-async function listShard(shard: number, total: number): Promise<string[]> {
+async function listShard(
+  shard: number,
+  total: number,
+  testMapDir = "",
+): Promise<string[]> {
   const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
   const { stdout } = await promisify(execFile)(
     process.execPath,
@@ -216,6 +224,7 @@ async function listShard(shard: number, total: number): Promise<string[]> {
         SHARD: shard === 0 ? "" : String(shard),
         TOTAL_SHARDS: String(total),
         PW_GREP: "",
+        TEST_MAP_DIR: testMapDir,
         NODE_V8_COVERAGE: "",
       },
     },
@@ -246,4 +255,92 @@ test("every Playwright test is selected by exactly one shard", async () => {
   const all = shards.flat();
   assert.equal(new Set(all).size, all.length, "a test ran in two shards");
   assert.deepEqual(all.sort(), everyTest.sort(), "a test ran in no shard");
+});
+
+test("readTestDurations reads max positive durationMs per title", () => {
+  const dir = mkdtempSync(join(tmpdir(), "shard-map-"));
+  try {
+    writeFileSync(
+      join(dir, "1-0.jsonl"),
+      [
+        JSON.stringify({ title: "alpha", files: [], durationMs: 1200 }),
+        JSON.stringify({ title: "alpha", files: [], durationMs: 3500 }),
+        JSON.stringify({ title: "beta", files: [] }),
+        JSON.stringify({ title: "gamma", files: [], durationMs: 0 }),
+        JSON.stringify({ title: "delta", files: [], durationMs: -5 }),
+        "not json",
+      ].join("\n"),
+    );
+    const durations = readTestDurations(dir);
+    assert.equal(durations.get("alpha"), 3500);
+    assert.equal(durations.has("beta"), false);
+    assert.equal(durations.has("gamma"), false);
+    assert.equal(durations.has("delta"), false);
+    assert.equal(readTestDurations(join(dir, "missing")).size, 0);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("computeShardGrep bin-packs heavy tests across shards when durations are given", () => {
+  // Round-robin would put both 100s tests ("heavy 1", "heavy 2") on shard 1.
+  const titles = ["heavy 1", "light 1", "heavy 2", "light 2"];
+  const durations = new Map([
+    ["heavy 1", 100_000],
+    ["light 1", 10_000],
+    ["heavy 2", 100_000],
+    ["light 2", 10_000],
+  ]);
+  const r1 = computeShardGrep(titles, 1, 2, undefined, durations);
+  const r2 = computeShardGrep(titles, 2, 2, undefined, durations);
+
+  assert.equal(r1.test("chromium client.spec.ts heavy 1"), true);
+  assert.equal(r1.test("chromium client.spec.ts heavy 2"), false);
+  assert.equal(r2.test("chromium client.spec.ts heavy 2"), true);
+  assert.equal(r2.test("chromium client.spec.ts heavy 1"), false);
+});
+
+test("computeShardGrep spreads unknown tests using median duration", () => {
+  const titles = ["known 1", "known 2", "known 3", "new 1", "new 2"];
+  const durations = new Map([
+    ["known 1", 20_000],
+    ["known 2", 20_000],
+    ["known 3", 20_000],
+  ]);
+  const r1 = computeShardGrep(titles, 1, 2, undefined, durations);
+  const r2 = computeShardGrep(titles, 2, 2, undefined, durations);
+  const shard1 = titles.filter((t) => r1.test(`chromium client.spec.ts ${t}`));
+  const shard2 = titles.filter((t) => r2.test(`chromium client.spec.ts ${t}`));
+  assert.equal(
+    shard1.some((t) => t.startsWith("new")),
+    true,
+  );
+  assert.equal(
+    shard2.some((t) => t.startsWith("new")),
+    true,
+  );
+});
+
+test("every Playwright test is selected by exactly one shard with TEST_MAP_DIR", async () => {
+  const total = 4;
+  const titles = [
+    ...extractTestTitles("tests/client.spec.ts"),
+    ...extractTestTitles("tests/dream-city.spec.ts"),
+  ];
+  const dir = mkdtempSync(join(tmpdir(), "shard-pw-map-"));
+  try {
+    const lines = titles.map((title, i) =>
+      JSON.stringify({ title, files: [], durationMs: ((i % 7) + 1) * 10_000 }),
+    );
+    writeFileSync(join(dir, "1-0.jsonl"), `${lines.join("\n")}\n`);
+    const [everyTest = [], ...shards] = await Promise.all([
+      listShard(0, total, dir),
+      ...Array.from({ length: total }, (_, i) => listShard(i + 1, total, dir)),
+    ]);
+    const all = shards.flat();
+    assert.equal(new Set(all).size, all.length, "a test ran in two shards");
+    assert.deepEqual(all.sort(), everyTest.sort(), "a test ran in no shard");
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });

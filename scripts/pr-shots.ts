@@ -2,7 +2,7 @@
 // attach, from the files it changed. The PR screenshots workflow reads the
 // changed files from stdin and gets a space-separated list of shot names:
 //
-//   gh pr diff 12 --name-only | node --experimental-strip-types scripts/pr-shots.ts
+//   GH_REPO=owner/repo bash scripts/pr-files.sh 12 | node --experimental-strip-types scripts/pr-shots.ts
 //
 // A change to a room's folder shows that room; city, avatar and HUD code
 // each show one representative shot. On-demand UI panels, menus and cards
@@ -62,7 +62,13 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "GraphicsPanel.tsx": ["graphics-menu"],
   "JailHud.tsx": ["jail"],
   "Minigames.tsx": ["minigame-from-world"],
-  "MirrorPanel.tsx": ["closet-mirror", "closet-makeup-find", "closet-jewelry"],
+  "MirrorPanel.tsx": [
+    "closet-mirror",
+    "closet-makeup-find",
+    "closet-jewelry",
+    "closet-hair-pieces",
+    "closet-glasses",
+  ],
   "BrowPicker.tsx": ["closet-mirror"],
   "Onboarding.tsx": ["onboarding", "onboarding-looks"],
   "LookChip.tsx": ["onboarding-looks"],
@@ -76,7 +82,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ShopliftPanel.tsx": ["shoplift-panel"],
   "Streak.tsx": ["streak-panel"],
   "StreakPanel.tsx": ["streak-panel"],
-  "WardrobePicker.tsx": ["closet-wardrobe"],
+  "WardrobePicker.tsx": ["closet-wardrobe", "closet-bags"],
   "WeeklyBoards.tsx": ["weekly-board"],
   "npcDesk.ts": ["npc-returning"],
   "shiftDesk.ts": ["barista-pay-slip"],
@@ -244,7 +250,8 @@ export function pickShots(
 }
 
 if (import.meta.main) {
-  const files = readFileSync(0, "utf8").split("\n");
+  const input = readFileSync(0, "utf8");
+  const files = input.split(input.includes("\0") ? "\0" : "\n");
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   console.log(pickShots(files, known).join(" "));
 }

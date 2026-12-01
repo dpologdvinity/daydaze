@@ -1300,6 +1300,33 @@ const SHOTS: {
     at("tv", 0, 2),
     at("wall-neon", 6, 0),
   ]),
+  // a vase picked up, carried and set down: the "Pick up" chips, and the bend of
+  // the set-down (the capture waits for the walk to end, so no mid-carry frame)
+  (() => {
+    const base = homeShot("apartment-carry", [
+      at("vase", 1, 1),
+      at("stool", 5, 4),
+      at("lamp-desk", 6, 1),
+    ]);
+    return {
+      ...base,
+      // keep rendering: still mode draws four frames, then the walk freezes
+      live: true,
+      act: async (page: Page) => {
+        await base.act(page);
+        await page.getByRole("button", { name: "Pick up vase" }).click();
+        await page.waitForFunction(
+          () => document.querySelector("canvas")?.dataset.carrying,
+        );
+        const size = page.viewportSize();
+        await page.mouse.click(
+          (size?.width ?? 1280) * 0.53,
+          (size?.height ?? 720) * 0.86,
+        );
+        await page.waitForTimeout(2500);
+      },
+    };
+  })(),
   homeShot(
     "apartment-tv",
     [at("tv", 3, 2), at("tv-flat", 3, 4)],
@@ -3482,6 +3509,42 @@ const SHOTS: {
     },
   },
   // the closet's mix-and-match pickers (WardrobePicker.tsx): a striped
+  // the closet's bag row: a shoulder bag put on and dyed, so the doll
+  // carries it beside the row's tiles and colors
+  {
+    name: "closet-bags",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Outfit", exact: true }).click();
+      const bags = page.getByRole("radiogroup", { name: "Bag", exact: true });
+      await bags
+        .getByRole("radio", { name: "Shoulder bag", exact: true })
+        .click();
+      await bags.scrollIntoViewIfNeeded();
+      // two frames on, the render loop has seen the bag, so the avatar marker
+      // reads "loading" until it has drawn (not the "ready" from before)
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done())),
+          ),
+      );
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.avatar === "ready",
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
   // shirt, pencil skirt, puffer and tights put on one slot at a time
   {
     name: "closet-wardrobe",
@@ -3628,6 +3691,72 @@ const SHOTS: {
         .getByRole("radio", { name: "Rose gold", exact: true })
         .click();
       await metal.scrollIntoViewIfNeeded();
+    },
+  },
+  // the closet's hair pieces: a padded headband in sapphire, so the mirror
+  // shows it on the doll and the fabric piece's Color swatches
+  {
+    name: "closet-hair-pieces",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Makeup", exact: true }).click();
+      await page
+        .getByRole("radiogroup", { name: "Jewelry spot", exact: true })
+        .getByRole("radio", { name: "Headband", exact: true })
+        .click();
+      await page
+        .getByRole("radiogroup", { name: "Headband piece", exact: true })
+        .getByRole("radio", { name: "Padded headband", exact: true })
+        .click();
+      const color = page.getByRole("radiogroup", {
+        name: "Headband color",
+        exact: true,
+      });
+      await color.getByRole("radio", { name: "Sapphire", exact: true }).click();
+      await color.scrollIntoViewIfNeeded();
+    },
+  },
+  // the closet's glasses: aviators in gold with gold mirror lenses, so the
+  // mirror shows them on the doll beside the frame and lens swatches
+  {
+    name: "closet-glasses",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Makeup", exact: true }).click();
+      await page
+        .getByRole("radiogroup", { name: "Glasses", exact: true })
+        .getByRole("radio", { name: "Aviator", exact: true })
+        .click();
+      await page
+        .getByRole("radiogroup", { name: "Frame color", exact: true })
+        .getByRole("radio", { name: "Gold", exact: true })
+        .click();
+      const lenses = page.getByRole("radiogroup", {
+        name: "Lenses",
+        exact: true,
+      });
+      await lenses
+        .getByRole("radio", { name: "Gold mirror", exact: true })
+        .click();
+      await lenses.scrollIntoViewIfNeeded();
     },
   },
   {
@@ -3884,6 +4013,15 @@ const SHOTS: {
   lineupShot("jewelry-necks", "", "jewel-necks"),
   lineupShot("jewelry-hands", "", "jewel-hands"),
   lineupShot("jewelry-ankles", "", "jewel-ankles"),
+  lineupShot("glasses-1", "", "glasses-1"),
+  lineupShot("glasses-2", "", "glasses-2"),
+  lineupShot("glasses-men", "men=1", "glasses-1"),
+  lineupShot("hair-pieces-1", "", "hair-pieces-1"),
+  lineupShot("hair-pieces-1-back", "", "hair-pieces-1-back"),
+  lineupShot("hair-pieces-2", "", "hair-pieces-2"),
+  lineupShot("hair-pieces-2-back", "", "hair-pieces-2-back"),
+  lineupShot("hair-pieces-men", "men=1", "hair-pieces-1"),
+  lineupShot("hair-pieces-men-back", "men=1", "hair-pieces-2-back"),
   lineupShot("doll-face", "", "face"),
   // skin and eye shading on deep skin, the masculine face and the eyes up close
   lineupShot("doll-face-deep", "skin=18", "face"),
@@ -4024,6 +4162,22 @@ const SHOTS: {
     "doll-brimmed-hats",
     "wears=tee~eea8be.denim-shorts~202538.beret~81264c,tee~dde2ec.denim-shorts~253653.sun-hat~d3ac68,tee~f3ccd8.denim-shorts~202538.cowboy-hat~573880&cam=0,1.48,3.8&target=0,1.47,0",
     "body",
+  ),
+  // the bags, front and back, so the straps show over each shoulder
+  lineupShot(
+    "doll-bags",
+    "wears=tee~eea8be.denim-shorts~202538.shoulder-bag~6b2e22,tee~dde2ec.denim-shorts~253653.handbag~1c1c24,tee~f3ccd8.denim-shorts~202538.shopping-bag~c8324a&cam=0,1.1,3.6&target=0,1.0,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-bags-back",
+    "wears=tee~eea8be.denim-shorts~202538.shoulder-bag~6b2e22,tee~dde2ec.denim-shorts~253653.handbag~1c1c24,tee~f3ccd8.denim-shorts~202538.shopping-bag~c8324a&cam=0,1.1,-3.6&target=0,1.0,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-bags-men",
+    "wears=tee~eea8be.cargos~202538.shoulder-bag~6b2e22,tee~dde2ec.cargos~253653.handbag~1c1c24,tee~f3ccd8.cargos~202538.shopping-bag~c8324a&cam=0,1.15,4.6&target=0,1.05,0",
+    "men",
   ),
   lineupShot(
     "doll-tights",
