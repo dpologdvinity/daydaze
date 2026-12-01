@@ -1,5 +1,5 @@
-// What is switched off in the apartment and the doll's clip while she uses a
-// piece. Lives in memory, not the save: every light is back on next visit.
+// What is switched off in the apartment, what she carries and the doll's clip
+// while she uses a piece. Lives in memory, not the save: every light is back on next visit.
 // Same shape as the work clips (shared/game3d/workClip.ts): a store, a timer
 // that hands the doll back, and a hook the room calls once.
 
@@ -16,6 +16,10 @@ export const homeUse = createStore<{
   /** How many times each use has run, to take items in turn. */
   counts: { snack: number; meal: number; wash: number };
 }>({ off: [], clip: null, counts: { snack: 0, meal: 0, wash: 0 } });
+
+/** The piece she carries, by `pieceKey`, or null. Its own store so the player
+ * controller re-renders on a pick-up, not on every switch. Memory only. */
+export const carrying = createStore<{ key: string | null }>({ key: null });
 
 /** Flips a piece on or off. */
 export function flip(key: string): void {
@@ -39,6 +43,7 @@ export function playClip(clip: GameClipId, seconds: number): void {
 export function resetHome(): void {
   clipTicket++;
   homeUse.set({ off: [], clip: null });
+  carrying.set({ key: null });
 }
 
 /** The next count for a use, counting from zero. */

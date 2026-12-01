@@ -4153,6 +4153,49 @@ test("apartment: pick a sofa's look, hang a print on the back wall, and both per
   expect(errors).toEqual([]);
 });
 
+test("apartment: pick up a vase, carry it, and set it down on another cell", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await seedSave(page, {
+    home: {
+      locked: true,
+      furniture: [{ id: "vase", cell: [1, 1], rotation: 0 }],
+    },
+  });
+  await page.goto(`${LOW}&room=apartment`);
+  const canvas = canvasOf(page);
+  await page.getByRole("button", { name: "Pick up vase" }).click({
+    timeout: 150_000,
+  });
+  await expect(canvas).toHaveAttribute("data-carrying", "vase@1,1", {
+    timeout: 150_000,
+  });
+  // hands are full: no chip until it is down
+  await expect(page.getByRole("button", { name: "Pick up vase" })).toHaveCount(
+    0,
+  );
+  // a tap on the open floor walks there and sets it down on that cell
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error("no canvas");
+  await page.mouse.click(box.x + box.width * 0.53, box.y + box.height * 0.86);
+  await expect(canvas).not.toHaveAttribute("data-carrying", /.+/, {
+    timeout: 150_000,
+  });
+  await expect(
+    page.getByRole("button", { name: "Pick up vase" }),
+  ).toBeVisible();
+  const cell = await page.evaluate((key) => {
+    const raw: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+    return JSON.stringify(
+      raw && typeof raw === "object" && "home" in raw ? raw.home : null,
+    );
+  }, SAVE);
+  expect(cell).toContain('"id":"vase"');
+  expect(cell).not.toContain('"cell":[1,1]');
+  expect(errors).toEqual([]);
+});
+
 /** Taps a home-use hit box in the apartment (dev build: `__dd`): finds the
  * mesh by name, projects its middle onto the canvas and clicks there, so the
  * real pointer path (raycast, then the walk) runs. */

@@ -640,6 +640,7 @@ type SceneProps = {
   player: Player;
   home: HomeSave;
   onShelf: () => void;
+  onHome?: ((home: HomeSave) => void) | undefined;
 };
 
 const Pottery = lazy(() =>
@@ -758,6 +759,9 @@ export type WorldProps = {
   home: HomeSave;
   /** The practice shelf in the apartment opens the shoplifting practice. */
   onShelf: () => void;
+  /** The owner's way to rearrange the apartment (carrying furniture); absent
+   * while visiting a friend's. */
+  onHome?: ((home: HomeSave) => void) | undefined;
   /** Your car, parked in the city, and where to save it when you park. */
   car: ParkedCar;
   onPark: (car: ParkedCar) => void;
@@ -794,6 +798,7 @@ export function World({
   onPortal,
   home,
   onShelf,
+  onHome,
   car,
   onPark,
   pet,
@@ -927,6 +932,7 @@ export function World({
                 player={player}
                 home={home}
                 onShelf={onShelf}
+                onHome={onHome}
               />
             ) : null}
             {/* a pet waits on the shore: it can't swim out or dive with you */}
