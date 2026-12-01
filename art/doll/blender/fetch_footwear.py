@@ -119,8 +119,11 @@ def fetch_textures():
                 continue
             archive = Path(temp) / f"{asset}.zip"
             download_verified(f"https://ambientcg.com/get?file={asset}_1K-JPG.zip", archive, checksum)
+            # write beside the target, then rename, so a failed write leaves no file to skip
+            partial = target / f"{name}.part"
             with ZipFile(archive) as pack:
-                (target / name).write_bytes(pack.read(f"{asset}_1K-JPG_{kind}.jpg"))
+                partial.write_bytes(pack.read(f"{asset}_1K-JPG_{kind}.jpg"))
+            partial.replace(target / name)
 
 
 def main():
