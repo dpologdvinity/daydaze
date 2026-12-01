@@ -14,6 +14,7 @@ import {
 } from "../../net/client/progressSync.ts";
 import { account } from "../net/account.ts";
 import { ONLINE, onlineSession } from "../net/online.ts";
+import { weeklyBoard } from "./weeklyBoardStore.ts";
 
 const LADDER_NAMES = { street: "Street", fame: "Fame", hustle: "Hustle" };
 const GAMES = [...PRIZE_GAMES].sort((a, b) =>
@@ -35,7 +36,7 @@ type Shown = { key: string; me: string; board: Board | null };
 
 /** The weekly boards, or nothing when the game is offline. */
 export function WeeklyBoards() {
-  const [key, setKey] = useState("ladder:street");
+  const { key, version } = weeklyBoard.use();
   // the board last loaded and the key it answers; null board: it failed
   const [shown, setShown] = useState<Shown | null>(null);
   const { me } = account.use();
@@ -58,7 +59,7 @@ export function WeeklyBoards() {
     return () => {
       live = false;
     };
-  }, [key, meId, week]);
+  }, [key, meId, week, version]);
   const endsAt = shown?.board?.endsAt;
   useEffect(() => {
     if (endsAt === undefined) return;
@@ -73,7 +74,10 @@ export function WeeklyBoards() {
       <h3>Weekly boards</h3>
       <label className="title-picker">
         Board
-        <select value={key} onChange={(e) => setKey(e.target.value)}>
+        <select
+          value={key}
+          onChange={(e) => weeklyBoard.set({ key: e.target.value })}
+        >
           <optgroup label="Ladders">
             {LADDERS.map((ladder) => (
               <option key={ladder} value={`ladder:${ladder}`}>
