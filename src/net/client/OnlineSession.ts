@@ -67,6 +67,8 @@ export type SessionEvents = {
   street: { id: string; data: string };
   /** In an apartment: its owner's layout (validated by the game layer). */
   home: HomeShape;
+  /** In an apartment: the piece keys of the lights and screens switched off. */
+  pieces: readonly string[];
   occupancy: number;
   closeCode: number;
 };
@@ -95,6 +97,7 @@ export class OnlineSession {
   /** Everyone else in the room copy, by player id. */
   readonly remotePlayers: ReadonlyMap<string, RemotePlayer>;
   private readonly players = new Map<string, RemotePlayer>();
+  private off: readonly string[] = [];
   private readonly api: Api;
   private readonly wsBaseUrl: string;
   private readonly openTransport: (url: string) => RoomTransport;
@@ -111,6 +114,7 @@ export class OnlineSession {
     game: new Set(),
     street: new Set(),
     home: new Set(),
+    pieces: new Set(),
     occupancy: new Set(),
     closeCode: new Set(),
   };
@@ -308,6 +312,19 @@ export class OnlineSession {
     return this.send({ type: "home", home });
   }
 
+  /** The lights and screens switched off in the apartment you are in, by
+   * piece key; empty (all on) elsewhere. Read it on arrival: the change
+   * event may have fired before the room was drawn. */
+  get piecesOff(): readonly string[] {
+    return this.off;
+  }
+
+  /** Flips a light or screen in the apartment you are in, by piece key. The
+   * server checks it and tells everyone inside. */
+  sendUse(key: string): boolean {
+    return this.send({ type: "use", key });
+  }
+
   private async enter(
     roomId: RoomId,
     look: Look,
@@ -342,6 +359,7 @@ export class OnlineSession {
     this.cancelMove?.();
     this.cancelMove = null;
     this.players.clear();
+    this.off = [];
     transport?.close();
     if (this.self) this.setStatus("ready");
   }
@@ -540,6 +558,10 @@ export class OnlineSession {
         return true;
       case "home":
         this.emit("home", message.home);
+        return false;
+      case "pieces":
+        this.off = message.off;
+        this.emit("pieces", message.off);
         return false;
       case "profile": {
         if (message.id === selfId) return false;

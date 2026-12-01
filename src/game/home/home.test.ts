@@ -12,6 +12,7 @@ test("a new apartment door starts locked", () => {
 test("toggling the lock flips it without touching the furniture", () => {
   const home = {
     locked: true,
+    guests: "use" as const,
     furniture: [
       { id: "lamp" as const, cell: [0, 0] as const, rotation: 0 as const },
     ],
@@ -39,4 +40,18 @@ test("saved furniture passes through validation", () => {
     furniture: [{ id: "rug", cell: [1, 2], rotation: 0 }, { id: "nope" }],
   });
   assert.deepEqual(home.furniture, [{ id: "rug", cell: [1, 2], rotation: 0 }]);
+});
+
+test("guests may use things by default; a saved look-only setting survives and a bad one repairs", () => {
+  assert.equal(validateHome({ locked: false, furniture: [] }).guests, "use");
+  assert.equal(
+    validateHome({ locked: false, guests: "look", furniture: [] }).guests,
+    "look",
+  );
+  assert.equal(
+    validateHome({ locked: false, guests: "admin", furniture: [] }).guests,
+    "use",
+  );
+  assert.equal(validateHome({ locked: false, guests: 3 }).guests, "use");
+  assert.equal(validateHome("home").guests, "use");
 });
