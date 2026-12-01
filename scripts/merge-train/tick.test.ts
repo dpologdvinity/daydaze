@@ -35,6 +35,7 @@ interface World {
       result: "SUCCESS" | "FAILURE";
       checkedMain: string;
       group: number[];
+      attempt?: 1 | 2;
     };
     ready?: boolean;
   }>;
@@ -49,6 +50,7 @@ interface World {
 /** A fake gh answering the calls the tick makes from `world`. */
 function fakeGh(world: World) {
   const writes: string[][] = [];
+  const graphqlReads: string[][] = [];
   const gh: Gh = async (args) => {
     const line = args.join(" ");
     if (world.breakOn !== undefined && line.includes(world.breakOn))
@@ -60,6 +62,7 @@ function fakeGh(world: World) {
     if (/repos\/[^/]+\/[^/]+\/commits\/main$/.test(line))
       return JSON.stringify({ sha: world.main });
     if (args[1] === "graphql") {
+      graphqlReads.push([...args]);
       const nodes = world.prs.map((p) => {
         const done = (
           name: string,
@@ -85,6 +88,7 @@ function fakeGh(world: World) {
               JSON.stringify({
                 checkedMain: p.train.checkedMain,
                 group: p.train.group,
+                ...(p.train.attempt && { attempt: p.train.attempt }),
               }),
             ),
           );
@@ -185,7 +189,7 @@ function fakeGh(world: World) {
     }
     throw new Error(`unexpected gh call: ${line}`);
   };
-  return { gh, writes };
+  return { gh, writes, graphqlReads };
 }
 
 let saved: string | undefined;
@@ -215,7 +219,7 @@ const form = (call: string[], key: string): string | undefined =>
   call.find((a) => a.startsWith(`${key}=`))?.slice(key.length + 1);
 
 function setup(world: World, check: TickDeps["check"] = async () => true) {
-  const { gh, writes } = fakeGh(world);
+  const { gh, writes, graphqlReads } = fakeGh(world);
   const lander = fakeGh(world);
   const logs: string[] = [];
   const checks: Array<[string, readonly string[]]> = [];
@@ -227,12 +231,21 @@ function setup(world: World, check: TickDeps["check"] = async () => true) {
       checks.push([main, heads]);
       return check(main, heads);
     },
+    // four minutes after PR 1's train check completed (10:01): not yet stalled
+    now: () => new Date("2026-12-01T10:05:00Z"),
     map: [],
     specImports: new Set(),
     dryRun: false,
     log: (l) => logs.push(l),
   };
-  return { deps, writes, landerWrites: lander.writes, logs, checks };
+  return {
+    deps,
+    writes,
+    graphqlReads,
+    landerWrites: lander.writes,
+    logs,
+    checks,
+  };
 }
 
 describe("runTick", () => {
@@ -276,6 +289,7 @@ describe("runTick", () => {
     assert.deepEqual(JSON.parse(form(by(1) ?? [], "output[text]") ?? ""), {
       checkedMain: MAIN,
       group: [1],
+      attempt: 1, // the first failure: the next tick checks it once more
     });
     assert.equal(form(by(2) ?? [], "conclusion"), "success");
     assert.deepEqual(JSON.parse(form(by(2) ?? [], "output[text]") ?? ""), {
@@ -418,7 +432,12 @@ describe("runTick", () => {
       main: MAIN,
       prs: [
         pr(1, ["docs/a.md"], {
-          train: { result: "FAILURE", checkedMain: MAIN, group: [1] },
+          train: {
+            result: "FAILURE",
+            checkedMain: MAIN,
+            group: [1],
+            attempt: 2,
+          },
         }),
         pr(2, ["docs/b.md"], { base: undefined }),
       ],
@@ -429,6 +448,139 @@ describe("runTick", () => {
     await runTick(t.deps);
     assert.deepEqual(t.checks, []);
     assert.deepEqual(t.writes, []);
+  });
+
+  test("tick: a first failure is checked once more; a second one is final", async () => {
+    const world: World = {
+      main: MAIN,
+      prs: [
+        pr(1, ["docs/a.md"], {
+          train: {
+            result: "FAILURE",
+            checkedMain: MAIN,
+            group: [1],
+            attempt: 1,
+          },
+        }),
+      ],
+      delta: {},
+      since: {},
+    };
+    const t = setup(world, async () => false);
+    await runTick(t.deps);
+    assert.deepEqual(t.checks, [[MAIN, [sha(1)]]]); // retried alone
+    assert.equal(t.writes.length, 1);
+    assert.equal(form(t.writes[0] ?? [], "conclusion"), "failure");
+    assert.deepEqual(
+      JSON.parse(form(t.writes[0] ?? [], "output[text]") ?? ""),
+      {
+        checkedMain: MAIN,
+        group: [1],
+        attempt: 2,
+      },
+    );
+    // a failure with no count (an older tick's) counts as not retried yet
+    const legacy = structuredClone(world);
+    const train = legacy.prs[0]?.train;
+    if (train) delete train.attempt;
+    const l = setup(legacy, async () => false);
+    await runTick(l.deps);
+    assert.equal(l.checks.length, 1);
+  });
+
+  test("tick: a failure on an older main restarts the count at 1", async () => {
+    const world: World = {
+      main: MAIN,
+      prs: [
+        pr(1, ["docs/a.md"], {
+          train: {
+            result: "FAILURE",
+            checkedMain: sha(0x999),
+            group: [1],
+            attempt: 2,
+          },
+        }),
+      ],
+      delta: {},
+      since: {},
+    };
+    const t = setup(world, async () => false);
+    await runTick(t.deps);
+    assert.deepEqual(
+      JSON.parse(form(t.writes[0] ?? [], "output[text]") ?? ""),
+      {
+        checkedMain: MAIN,
+        group: [1],
+        attempt: 1,
+      },
+    );
+  });
+
+  test("tick: a holder not merged 15 minutes after its success fails loudly", async () => {
+    const world: World = {
+      main: MAIN,
+      prs: [
+        pr(1, ["docs/a.md"], {
+          train: { result: "SUCCESS", checkedMain: MAIN, group: [1] },
+        }),
+        pr(2, ["docs/b.md"]),
+      ],
+      delta: {},
+      since: { [MAIN]: [] },
+    };
+    // the success was posted at 10:01; 15 minutes exactly is still waiting
+    const early = setup(world);
+    early.deps.now = () => new Date("2026-12-01T10:16:00Z");
+    await planPhase(early.deps);
+    assert.deepEqual(early.writes, []);
+    // a minute later it has stalled
+    const late = setup(world);
+    late.deps.now = () => new Date("2026-12-01T10:16:01Z");
+    await assert.rejects(planPhase(late.deps), /#1/);
+    assert.equal(late.writes.length, 1);
+    const w = late.writes[0] ?? [];
+    assert.equal(form(w, "head_sha"), sha(1));
+    assert.equal(form(w, "conclusion"), "failure");
+    assert.match(
+      form(w, "output[summary]") ?? "",
+      /^GitHub did not merge this within 15 minutes of merge-train passing\. Check that REQUIRED_CHECKS in merge-train\.yml matches branch protection and that no other rule \(reviews\) blocks it\./,
+    );
+    // final: a stall is not retried on the same main
+    assert.deepEqual(JSON.parse(form(w, "output[text]") ?? ""), {
+      checkedMain: MAIN,
+      group: [1],
+      attempt: 2,
+    });
+  });
+
+  test("tick: a dry run logs the stall and posts nothing, but still fails", async () => {
+    const world: World = {
+      main: MAIN,
+      prs: [
+        pr(1, ["docs/a.md"], {
+          train: { result: "SUCCESS", checkedMain: MAIN, group: [1] },
+        }),
+      ],
+      delta: {},
+      since: { [MAIN]: [] },
+    };
+    const t = setup(world);
+    t.deps.dryRun = true;
+    t.deps.now = () => new Date("2026-12-01T11:00:00Z");
+    await assert.rejects(planPhase(t.deps), /#1/);
+    assert.deepEqual(t.writes, []);
+    assert.ok(t.logs.some((l) => l.startsWith("would post failure on #1")));
+  });
+
+  test("tick: the plan phase reads the open PR list once", async () => {
+    const t = setup({
+      main: MAIN,
+      prs: [pr(1, ["docs/a.md"]), pr(2, ["docs/b.md"])],
+      delta: {},
+      since: {},
+    });
+    await planPhase(t.deps);
+    assert.equal(t.graphqlReads.length, 1);
   });
 
   test("tick: without a lander token it logs and skips updates", async () => {
@@ -488,6 +640,55 @@ describe("runTick", () => {
       ),
       "success",
     );
+  });
+});
+
+describe("a red group", () => {
+  const threePrs = (): World => ({
+    main: MAIN,
+    prs: [pr(1, ["docs/a.md"]), pr(2, ["docs/b.md"]), pr(3, ["docs/c.md"])],
+    delta: {},
+    since: {},
+  });
+
+  test("tick: a red group checks main alone before bisecting", async () => {
+    const t = setup(threePrs(), async (_m, heads) => !heads.includes(sha(2)));
+    await runTick(t.deps);
+    // all three (red), main alone (green), then the bisect without repeating the group
+    assert.deepEqual(t.checks, [
+      [MAIN, [sha(1), sha(2), sha(3)]],
+      [MAIN, []],
+      [MAIN, [sha(1), sha(2)]],
+      [MAIN, [sha(1)]], // the older green half lands; PR 2 is found next tick
+    ]);
+  });
+
+  test("tick: a lone PR that fails is not blamed on main", async () => {
+    const world = threePrs();
+    world.prs = [pr(1, ["docs/a.md"])];
+    const t = setup(world, async () => false);
+    await runTick(t.deps);
+    assert.deepEqual(t.checks, [[MAIN, [sha(1)]]]);
+  });
+
+  test("tick: when main alone is red nothing is blamed, landed or posted, and post fails", async () => {
+    const t = setup(threePrs(), async () => false);
+    const plan = await planPhase(t.deps);
+    const result = await checkPhase(plan, t.deps.check);
+    assert.deepEqual(result, {
+      mainHead: MAIN,
+      land: [],
+      fail: [],
+      mainRed: true,
+    });
+    assert.equal(t.checks.length, 2); // the group, then main alone
+    // the result survives the trip through JSON
+    const parsed = parseResult(JSON.stringify(result), plan);
+    assert.equal(parsed.mainRed, true);
+    await assert.rejects(postPhase(t.deps, plan, parsed), /main is red/);
+    assert.deepEqual(t.writes, []);
+    t.deps.dryRun = true;
+    await assert.rejects(postPhase(t.deps, plan, parsed), /main is red/);
   });
 });
 
@@ -631,6 +832,17 @@ describe("plan and result guards", () => {
       () => parseResult(result({ fail: [99] }), plan),
       /not in the plan/,
     );
+  });
+
+  test("parseResult: mainRed must be true, with nothing landed or failed", () => {
+    assert.equal(parseResult(result({ mainRed: true }), plan).mainRed, true);
+    assert.equal(parseResult(result({}), plan).mainRed, undefined);
+    for (const over of [
+      { mainRed: "yes" },
+      { mainRed: true, land: [1] },
+      { mainRed: true, fail: [1] },
+    ])
+      assert.throws(() => parseResult(result(over), plan), /tick:/);
   });
 
   test("parseResult: rejects another main, duplicates and malformed values", () => {

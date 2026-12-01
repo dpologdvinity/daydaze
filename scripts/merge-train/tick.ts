@@ -36,6 +36,7 @@ import {
   ghAs,
   mainHead,
   mainSince,
+  openPrNodes,
   postTrainCheck,
   prFiles,
   readyPrs,
@@ -43,6 +44,7 @@ import {
   trainHolders,
   updateBranch,
   type Gh,
+  type TrainMeta,
 } from "./github.ts";
 import { footprint, type Footprint } from "./interact.ts";
 import {
@@ -64,6 +66,8 @@ export interface PlanDeps {
   specImports: ReadonlySet<string>;
   /** Decide and log, post and update nothing. */
   dryRun: boolean;
+  /** The clock, for the holder stall rule. */
+  now: () => Date;
   log: (line: string) => void;
 }
 
@@ -91,7 +95,16 @@ export interface Result {
   mainHead: string;
   land: number[];
   fail: number[];
+  /** Set when a red group's check of `main` alone was red too: nobody is
+   * blamed or landed, and the post phase fails the run. */
+  mainRed?: true;
 }
+
+/** How long GitHub gets to merge a PR after `merge-train` passed on it. */
+const STALL_MS = 15 * 60 * 1000;
+
+const STALL_SUMMARY =
+  "GitHub did not merge this within 15 minutes of merge-train passing. Check that REQUIRED_CHECKS in merge-train.yml matches branch protection and that no other rule (reviews) blocks it.";
 
 /** A footprint that interacts with every game change: the delta was too big to list. */
 const EVERYTHING: Footprint = {
@@ -118,7 +131,7 @@ function poster(deps: PostDeps) {
     pr: { number: number; headSha: string },
     conclusion: "success" | "failure" | "pending",
     summary: string,
-    meta: { checkedMain: string; group: number[] },
+    meta: TrainMeta,
   ): Promise<void> => {
     deps.log(
       `${deps.dryRun ? "would post" : "post"} ${conclusion} on #${pr.number}: ${summary}`,
@@ -144,8 +157,9 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
   const post = poster(deps);
 
   const main = await mainHead(gh);
-  const ready = await readyPrs(gh, deps.requiredChecks);
-  const holders = await trainHolders(gh);
+  const nodes = await openPrNodes(gh);
+  const ready = await readyPrs(gh, deps.requiredChecks, nodes);
+  const holders = await trainHolders(gh, nodes);
   log(
     `main ${short(main)}: ${ready.length} ready, ${holders.length} holding a success`,
   );
@@ -174,6 +188,25 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
         "This was checked against an older main or cannot merge now, so it will be checked again.",
         h.meta,
       );
+  // A success that has not merged 15 minutes on means GitHub is not merging what the train released (the
+  // required checks drifted from branch protection, a review rule): fail it
+  // for good (attempt 2) and the run, so somebody looks, rather than wait on
+  // it for ever.
+  const stalled = live.filter(
+    (h) =>
+      !stale.has(h.number) &&
+      deps.now().getTime() - Date.parse(h.at) > STALL_MS,
+  );
+  for (const h of stalled)
+    await post(h, "failure", STALL_SUMMARY, {
+      checkedMain: h.meta.checkedMain,
+      group: [h.number],
+      attempt: 2,
+    });
+  if (stalled.length > 0)
+    throw new Error(
+      `merge train: ${prs(stalled.map((h) => h.number))} not merged within 15 minutes of passing: ${STALL_SUMMARY}`,
+    );
   // A ready, current success merges within seconds. A group checked now would
   // land together with it, a combination nobody checked, so wait for it.
   const inFlight = live.filter((h) => !stale.has(h.number));
@@ -184,11 +217,13 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
 
   const candidates: Candidate[] = [];
   for (const pr of ready) {
+    // a first failure is checked once more (it may have been a flake)
     if (
       pr.trainCheck?.conclusion === "failure" &&
-      pr.trainCheck.checkedMain === main
+      pr.trainCheck.checkedMain === main &&
+      pr.trainCheck.attempt === 2
     ) {
-      log(`#${pr.number}: skipped, failed against this main and head`);
+      log(`#${pr.number}: skipped, failed twice against this main and head`);
       continue;
     }
     const base = await testedBase(gh, pr.number, pr.headSha);
@@ -245,10 +280,22 @@ export async function checkPhase(
   };
   if (plan.group.length === 0)
     return { mainHead: plan.mainHead, land: [], fail: [] };
-  const { land, fail } = await resolveGroup(
-    plan.group.map((g) => g.number),
-    (nums) => check(plan.mainHead, nums.map(head)),
-  );
+  // each distinct set is checked once, so the red whole group is not redone
+  const memo = new Map<string, boolean>();
+  const run = async (nums: readonly number[]): Promise<boolean> => {
+    const key = nums.join(",");
+    const known = memo.get(key);
+    if (known !== undefined) return known;
+    const verdict = await check(plan.mainHead, nums.map(head));
+    memo.set(key, verdict);
+    return verdict;
+  };
+  const all = plan.group.map((g) => g.number);
+  // A red group of several may be red because `main` is: look before bisecting
+  // (a lone PR is red on its own account, and the check of it is the answer).
+  if (all.length > 1 && !(await run(all)) && !(await run([])))
+    return { mainHead: plan.mainHead, land: [], fail: [], mainRed: true };
+  const { land, fail } = await resolveGroup(all, run);
   return { mainHead: plan.mainHead, land, fail };
 }
 
@@ -264,9 +311,13 @@ export async function postPhase(
 ): Promise<void> {
   const { gh, log } = deps;
   const post = poster(deps);
-  const now = new Map(
-    (await readyPrs(gh, deps.requiredChecks)).map((p) => [p.number, p.headSha]),
-  );
+  // fail loudly: a red `main` is for people to fix, and PRs are not to blame
+  if (result.mainRed)
+    throw new Error(
+      `merge train: main is red (${short(plan.mainHead)}): a group of ${prs(plan.group.map((g) => g.number))} failed and so did main alone. Posting nothing.`,
+    );
+  const readyNow = await readyPrs(gh, deps.requiredChecks);
+  const now = new Map(readyNow.map((p) => [p.number, p.headSha]));
   const mainNow = await mainHead(gh);
   const main = plan.mainHead;
   const head = (n: number): string => {
@@ -277,13 +328,20 @@ export async function postPhase(
   const same = (n: number): boolean => now.get(n) === head(n);
   for (const n of result.fail) {
     if (!same(n)) log(`#${n}: head moved, posting nothing`);
-    else
+    else {
+      // the first failure on this main is retried once; the second is final
+      const before = readyNow.find((p) => p.number === n)?.trainCheck;
+      const retried =
+        before?.conclusion === "failure" &&
+        before.checkedMain === main &&
+        before.attempt === 1;
       await post(
         { number: n, headSha: head(n) },
         "failure",
         "Fails when combined with main: merge main and fix it.",
-        { checkedMain: main, group: [n] },
+        { checkedMain: main, group: [n], attempt: retried ? 2 : 1 },
       );
+    }
   }
   // One PR dropping out makes the checked set untrue: post nothing for it
   // and let the next tick plan again.
@@ -366,15 +424,20 @@ export function parseResult(text: string, plan: Plan): Result {
   const mainHead: unknown = Reflect.get(Object(v), "mainHead");
   const land = numbers(Reflect.get(Object(v), "land"));
   const fail = numbers(Reflect.get(Object(v), "fail"));
+  const mainRed: unknown = Reflect.get(Object(v), "mainRed");
   if (mainHead !== plan.mainHead || land === undefined || fail === undefined)
     throw new Error("tick: malformed result");
+  if (mainRed !== undefined && mainRed !== true)
+    throw new Error("tick: malformed result");
+  if (mainRed && (land.length > 0 || fail.length > 0))
+    throw new Error("tick: a red main lands and blames nobody");
   const inPlan = new Set(plan.group.map((g) => g.number));
   const all = [...land, ...fail];
   if (all.some((n) => !inPlan.has(n)))
     throw new Error("tick: result names a PR that is not in the plan");
   if (new Set(all).size !== all.length)
     throw new Error("tick: result lists a PR twice");
-  return { mainHead, land, fail };
+  return { mainHead, land, fail, ...(mainRed === true && { mainRed }) };
 }
 
 /**
@@ -440,6 +503,7 @@ if (import.meta.main) {
         map: readMap(mapDir),
         specImports: specImportClosure(specs, read),
         dryRun,
+        now: () => new Date(),
         log,
       });
       if (out) writeFileSync(out, JSON.stringify(plan));
