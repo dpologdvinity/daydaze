@@ -41,7 +41,8 @@ case "$*" in
   *"commits/test-merge"*) echo "${testedMain}" ;;
   "run list"*) ;;
   *"compare/${p2}...${p1}"*) echo "${mergeBase}" ;;
-  *"compare/${mergeBase}...${testedMain}"*) echo '{"files":[{"filename":"src/game/zoo.ts","previous_filename":"src/game/old.ts"}]}' | jq -r "$Q" ;;
+  *"compare/${mergeBase}...${testedMain}"*) # --paginate runs the filter per page: only the first page has files
+    for page in '{"files":[{"filename":"src/game/zoo.ts","previous_filename":"src/game/old.ts"}]}' '{"files":null}'; do echo "$page" | jq -r "$Q"; done ;;
   *"pulls/7/files"*) echo src/game/zoo.ts ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
