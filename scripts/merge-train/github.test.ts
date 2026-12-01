@@ -267,6 +267,96 @@ describe("readyPrs", () => {
     assert.equal(await ready([done]), 1);
   });
 
+  test("the merge-train check is the newest run, running or not, in either response order", async () => {
+    const meta = JSON.stringify({ checkedMain: sha(9), group: [1] });
+    const train = (status: string, conclusion: string | null, at: string) => ({
+      __typename: "CheckRun",
+      name: "merge-train",
+      status,
+      conclusion,
+      startedAt: at,
+      completedAt: status === "COMPLETED" ? at : null,
+      text: meta,
+    });
+    const lint = {
+      __typename: "CheckRun",
+      name: "lint",
+      status: "COMPLETED",
+      conclusion: "SUCCESS",
+      startedAt: "2026-12-01T09:00:00Z",
+      completedAt: "2026-12-01T09:01:00Z",
+      text: null,
+    };
+    const body = (nodes: object[]) =>
+      JSON.stringify({
+        data: {
+          repository: {
+            pullRequests: {
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [
+                {
+                  number: 1,
+                  isDraft: false,
+                  isCrossRepository: false,
+                  autoMergeRequest: { enabledAt: "2026-12-01T09:00:00Z" },
+                  mergeable: "MERGEABLE",
+                  headRefOid: sha(1),
+                  headRefName: "feat/one",
+                  reviewThreads: {
+                    pageInfo: { hasNextPage: false },
+                    nodes: [],
+                  },
+                  commits: {
+                    nodes: [
+                      {
+                        commit: {
+                          oid: sha(1),
+                          statusCheckRollup: {
+                            contexts: {
+                              pageInfo: { hasNextPage: false },
+                              nodes: [lint, ...nodes],
+                            },
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        },
+      });
+    const pending = train("IN_PROGRESS", null, "2026-12-01T10:00:00Z");
+    const success = train("COMPLETED", "SUCCESS", "2026-12-01T10:05:00Z");
+    const olderSuccess = train("COMPLETED", "SUCCESS", "2026-12-01T09:50:00Z");
+    const read = async (nodes: object[]) => {
+      const gh = fake(graphql(body(nodes))).gh;
+      return {
+        holders: (await trainHolders(gh)).map((h) => h.number),
+        conclusion: (await readyPrs(gh, ["lint"]))[0]?.trainCheck?.conclusion,
+      };
+    };
+    // a reset (pending) and then a success: the success is the check
+    for (const order of [
+      [pending, success],
+      [success, pending],
+    ])
+      assert.deepEqual(await read(order), {
+        holders: [1],
+        conclusion: "success",
+      });
+    // a success and then a reset: the pending one is the check
+    for (const order of [
+      [olderSuccess, pending],
+      [pending, olderSuccess],
+    ])
+      assert.deepEqual(await read(order), {
+        holders: [],
+        conclusion: "pending",
+      });
+  });
+
   test("readyPrs: follows the cursor to the next page", async () => {
     const cursor = "Y3Vyc29yOnYyOm5leHQgcGFnZQ==";
     const first = fixture("ready-prs.json").replace(

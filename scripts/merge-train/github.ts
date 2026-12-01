@@ -161,19 +161,23 @@ function parseContext(node: unknown): Context {
 }
 
 /** The newest run of each check name (a rerun replaces the earlier result).
- * A run still in progress always replaces a finished one, whatever the
- * timestamps say; a finished run replaces it only when it ended later. */
+ * For a required check, a run still in progress always replaces a finished
+ * one, whatever the timestamps say, and a finished run replaces it only when
+ * it ended later; the `merge-train` check is the newest run, running or not. */
 function latestByName(contexts: Context[]): Map<string, Context> {
   const latest = new Map<string, Context>();
   for (const c of contexts) {
     const old = latest.get(c.name);
     const running = (x: Context): boolean => x.result === "PENDING";
-    // one rule whatever the response order: running beats finished, and the
-    // clock only decides between two of the same kind
-    if (
+    // One rule whatever the response order: running beats finished and the
+    // clock decides between two of the same kind. The train's own check is
+    // the exception: its pending is a run that is never completed, and GitHub
+    // counts the newest run, so there the newest wins, running or not.
+    const byClock =
       old === undefined ||
-      (running(c) !== running(old) ? running(c) : c.at >= old.at)
-    )
+      c.name === TRAIN_CHECK ||
+      running(c) === running(old);
+    if (old === undefined || (byClock ? c.at >= old.at : running(c)))
       latest.set(c.name, c);
   }
   return latest;
