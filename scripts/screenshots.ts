@@ -3254,6 +3254,37 @@ const SHOTS: {
     },
   },
   {
+    // The city ticker on a phone, with a real-shaped weekly board response.
+    name: "city-news-mobile",
+    query: "room=city&view=full&online=1",
+    viewport: { width: 390, height: 844 },
+    touch: true,
+    before: async (page) => {
+      await page.route("**/api/**", (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.startsWith("/api/leaderboard/")) {
+          const week = 7 * 24 * 3_600_000;
+          const startsAt = Math.floor(Date.now() / week) * week;
+          return route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({
+              week: 1,
+              startsAt,
+              endsAt: startsAt + week,
+              entries: [{ name: "Mochi", rank: 1, value: 100 }],
+              you: null,
+            }),
+          });
+        }
+        return route.fulfill({ status: 404, body: "{}" });
+      });
+    },
+    act: async (page) => {
+      await cityReady(page);
+      await expect(page.getByRole("note", { name: "City news" })).toBeVisible();
+    },
+  },
+  {
     // an account's game menu, with a weekly board from a stand-in server
     name: "weekly-board",
     query: "room=city&view=full&online=1",
