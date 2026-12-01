@@ -38,7 +38,7 @@ export function CityNews() {
   }, []);
   const headline = headlines[index % headlines.length];
   return headline ? (
-    <div className="city-news" aria-label="City news">
+    <div className="city-news" role="note" aria-label="City news">
       {headline}
     </div>
   ) : null;

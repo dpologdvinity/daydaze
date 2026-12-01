@@ -170,7 +170,10 @@ export function CityScene({
   const day = useDaylight();
   const afterDark = day.neon > 0.5;
   const { rain, quiet, kind } = useCityWeather();
-  useEffect(() => setWetWeather(rain, day.neon), [rain, day.neon]);
+  useEffect(
+    () => setWetWeather(kind === "snow" ? 0 : rain, day.neon),
+    [rain, kind, day.neon],
+  );
   const background = useMemo(() => new THREE.Color(), []);
   const fog = useRef<THREE.Fog>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
@@ -182,11 +185,15 @@ export function CityScene({
     if (fog.current) {
       fog.current.color.setRGB(...day.fog);
       // clear days see far; night closes in
-      fog.current.near = 120 + 120 * day.sun;
+      fog.current.near =
+        (120 + 120 * day.sun) * (1 - (kind === "storm" ? 0.5 * rain : 0));
       // the fog is thick by the camera's far plane (600 at the Medium render
       // distance, see World.tsx), so the city's edge dissolves into the
       // horizon instead of ending in a cut
-      fog.current.far = Math.min(420 + 320 * day.sun, 590) * (far / 600);
+      fog.current.far =
+        Math.min(420 + 320 * day.sun, 590) *
+        (far / 600) *
+        (1 - (kind === "storm" ? 0.35 * rain : 0));
     }
     if (sun.current) {
       // celestial directional light: sun by day, reused as cool moonlight at
