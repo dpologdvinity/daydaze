@@ -3530,6 +3530,14 @@ const SHOTS: {
         .getByRole("radio", { name: "Shoulder bag", exact: true })
         .click();
       await bags.scrollIntoViewIfNeeded();
+      // two frames on, the render loop has seen the bag, so the avatar marker
+      // reads "loading" until it has drawn (not the "ready" from before)
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done())),
+          ),
+      );
       await page.waitForFunction(
         () => document.querySelector("canvas")?.dataset.avatar === "ready",
         null,
