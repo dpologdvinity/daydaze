@@ -77,16 +77,23 @@ An open PR without the check needs a new run before it can merge.
 ## Merge train
 
 `merge-train.yml` (design: [`../specs/2026-12-01-merge-train-design.md`](../specs/2026-12-01-merge-train-design.md))
-releases auto-merged PRs in the largest groups that cannot affect each other.
-It checks each group's combination once and posts the required `merge-train`
-check on every PR in the group, so green PRs merge in parallel without
-breaking `main`. It runs every 5 minutes and when `ci`, `Tests` or
+releases auto-merged PRs in the largest groups (up to 8) that cannot affect
+each other. It runs every 5 minutes and when `ci`, `Tests` or
 `PR screenshots` finishes.
+
+**It runs in dry run until the owner turns it on**: it logs every decision,
+posts nothing, and `merge-train` is not yet a required check. It goes live
+when the repository variable `MERGE_TRAIN_LIVE` is `true` and `merge-train` is
+added to main's required checks. Once live, it checks each group's combination
+once and posts the required `merge-train` check on every PR in the group, so
+green PRs merge in parallel without breaking `main`. Do not bypass-merge
+(`--admin`) while it is live.
 
 - **Three jobs, so PR code never sees a token.** `plan` reads GitHub, resets
   stale successes, picks the group and (with `LANDER_TOKEN`) asks stale PRs to
-  update. `check` is the only job that runs PR code (`npm ci`, `verify`,
-  ruff): it has no secrets and read-only permissions. `post` re-reads GitHub
+  update. `check` is the only job that runs PR code (`npm ci` and the commands
+  of the `ci` lint, test and build jobs, coverage thresholds included): it
+  has no secrets and read-only permissions. `post` re-reads GitHub
   and posts `merge-train` with `GITHUB_TOKEN` only. The plan and the result
   pass between jobs as JSON; `post` rejects a result that names a PR the plan
   did not. A PR can still make its own checks pass, as in any PR CI, so the
@@ -94,6 +101,15 @@ breaking `main`. It runs every 5 minutes and when `ci`, `Tests` or
   Fork PRs never enter the train: PR code in `check` can reach the runner's
   cache token, which only authors who already run workflows in this
   repository may have.
+- **When things go wrong.** A red group of several PRs first checks `main`
+  alone: if `main` is red too nobody is blamed or landed and the `post` job
+  fails the run, so fix `main`. Otherwise the group is bisected (older half
+  first) and a PR that fails alone gets `merge-train` = failure; its first
+  failure is retried once on the next tick, the second sticks until `main`
+  moves or the head changes. A PR still unmerged 15 minutes after
+  `merge-train` passed on it fails the run and its check: GitHub is not
+  merging it (`REQUIRED_CHECKS` drifted from branch protection, or another
+  rule such as a review blocks it).
 - **Live switch.** Scheduled and triggered runs only post when the repository
   variable `MERGE_TRAIN_LIVE` is `true`; otherwise they are dry runs that log
   every decision and post nothing. Set it to `false` or delete it to stop.

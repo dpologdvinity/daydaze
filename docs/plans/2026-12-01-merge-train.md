@@ -345,3 +345,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
   2. Turn posting on: set the schedule default to `false`.
   3. Make the check required: `gh api -X POST repos/dpologdvinity/daydaze/branches/main/protection/required_status_checks/contexts -f 'contexts[]=merge-train'`.
   4. Confirm that the next group lands.
+
+  Before going live (before step 2):
+  - On a scratch PR, post `merge-train` success, then pending, then confirm GitHub refuses the merge (the reset must win).
+  - No bypass-merge while live.

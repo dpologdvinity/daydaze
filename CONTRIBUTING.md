@@ -39,10 +39,15 @@ draft, once CodeRabbit has finished its first review or after 30 minutes if it
 hasn't; by hand, wait for CodeRabbit's check to complete, then
 `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`). It does not
 have to be up to date with `main`, so green PRs merge in parallel; `main` runs
-the full suite after every merge. The merge train (`merge-train.yml`) holds
-auto-merged PRs behind the required `merge-train` check and releases them in
-groups that cannot affect each other; never post that check by hand. The
-latest merge-train run log and the check's summary say why a PR waits.
+the full suite after every merge. The merge train (`merge-train.yml`) runs in
+dry run until the owner turns it on (`MERGE_TRAIN_LIVE=true` and `merge-train`
+added to the required checks): it logs its decisions, posts nothing and is not
+a required check. Once live, it holds auto-merged PRs behind the required
+`merge-train` check and releases them in groups (of up to 8) that cannot
+affect each other; never post that check by hand. The latest merge-train run
+log and the check's summary say why a PR waits. Pull requests from forks
+cannot enter the train (their code never runs where the train's checks do), so
+a maintainer has to land them.
 
 | Command                 | What it checks                                                                                                                                                                      |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

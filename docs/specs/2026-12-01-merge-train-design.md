@@ -102,23 +102,28 @@ concurrency group (`merge-train`) and never cancels. Each tick:
    parent of the merge commit its latest `Tests` run checked out
    (`refs/pull/N/merge`). Nothing records that today and the ref is rewritten
    when `main` moves, so the `plan` job writes it (`git rev-parse HEAD^1`) to a
-   small `tested-base` artifact. A run that skipped the browser suites
-   (docs-only, Dependabot, main-merged-only) carries forward the base of the
-   last run that actually ran them. Δ(PR) is the set of files changed on `main` from that
-   base to the current head.
+   small `tested-base` artifact. The base is always
+   recorded, including by a run that skipped the browser suites (docs-only,
+   Dependabot, main-merged-only), so nothing is carried forward from an older
+   run: the train reads the base of the newest passing run for the PR's
+   current head. Δ(PR) is the set of files changed on
+   `main` from that base to the current head.
 3. **Fresh or stale.** A PR is fresh when `interacts(PR, Δ(PR))` is false,
    and stale otherwise.
 4. **Pick the group.** Over the fresh PRs, build the graph whose edges are
    `interacts(p, q)`. Take a maximum independent set: the most PRs that touch
    nothing in common. Break ties by oldest ready time. Use an exact bitmask
    search up to 20 candidates and greedy (fewest edges first, then oldest)
-   above that. File-disjoint PRs merge to the same tree in any order, so the
-   tree checked is the tree that lands.
+   above that. A group holds at most 8 PRs: the oldest 8 of the maximum set
+   (the choice of set stays the maximum; the rest wait for a later tick).
+   File-disjoint PRs merge to the same tree in any order, so the tree checked
+   is the tree that lands.
 5. **Check the group once.** Check out `main`, `git merge --no-ff` each PR
    head in order, and drop any PR that conflicts. Then run `npm ci`, the
    `lint` job's commands, `npm run test:coverage`, `npm run build` and
-   `npm run perf:budget`, which are the commands of the required `ci` jobs.
-   Run them through shared npm scripts so the two can't drift.
+   `npm run perf:budget`, which are the commands of the required `ci` jobs
+   (including the coverage thresholds). `check-group.sh` lists them, and a
+   unit test reads `ci.yml` and fails when the two drift.
 6. **Land.**
    - **Green:** post a commit status `merge-train` = success on every group
      PR's head, as a **check run** (Checks API, `checks: write`) so it comes
@@ -127,12 +132,21 @@ concurrency group (`merge-train`) and never cancels. Each tick:
      (already armed by `automerge.yml`) merges them all within seconds.
    - **Red with one PR:** post `merge-train` = failure with the log link and
      "fails combined with main: merge main and fix".
-   - **Red with more than one PR:** split the group in halves and check both
-     in parallel matrix jobs in the same run. Recurse until the failing PRs
-     are isolated. A failing single PR is marked as above. If both halves pass
-     but the whole failed (the halves break each other, or a flake), only the
-     larger half lands (older on a tie). The rest waits and turns stale
-     against it next tick, so the combination is never landed unchecked.
+   - **Red with more than one PR:** first check `main` alone. If `main` is
+     red too, nobody is blamed or landed: the `post` job posts nothing and
+     fails the run, loudly, so a person fixes `main`. Otherwise bisect
+     sequentially inside the one secret-free `check` job (no matrix jobs):
+     check the older half; if it is red, recurse into it, else (green) it
+     lands and the newer half waits for a later tick. A failing single PR is
+     marked as above. If both halves pass but the whole failed (the halves
+     break each other, or a flake), only the older half lands. The rest
+     waits and turns stale against it next tick, so the combination is never
+     landed unchecked. The `check` job's timeout covers the worst case (a
+     group of 8 takes at most 16 checks, plus main alone).
+   - **One retry.** A PR's first failure on a given `main` and head is
+     recorded as `attempt: 1`, and the next tick checks it again; only a
+     second failure (`attempt: 2`) keeps it out until `main` or its head
+     moves, so a flake costs one tick, not the PR.
 7. **Turn for stale PRs.** Only on a tick with no group in flight (no PR
    holding a `merge-train` success that hasn't merged yet), so updates take the
    `main` the group landed on. Pick a maximum independent set over the stale
@@ -142,7 +156,13 @@ concurrency group (`merge-train`) and never cancels. Each tick:
 8. **Housekeeping.** Each success records the `main` SHA its group was
    checked on. A PR still unmerged after `main` moves past that SHA plus its
    group's own merges (a thread reopened, for example) gets `merge-train` =
-   pending again and re-enters the ready set.
+   pending again and re-enters the ready set. A PR that holds a current
+   success and is still unmerged 15 minutes after that success was posted
+   gets `merge-train` = failure ("GitHub did not merge this within 15 minutes
+   of merge-train passing...", `attempt: 2`) and the `plan` job fails: GitHub
+   is not merging what the train released (`REQUIRED_CHECKS` drifted from
+   branch protection, or another rule, such as a review, blocks it), and a
+   person must look rather than the train waiting forever.
 
 ### Cheaper catch-up runs (changes to existing CI)
 
