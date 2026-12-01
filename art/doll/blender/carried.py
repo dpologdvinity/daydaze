@@ -258,8 +258,10 @@ def hand_frame(ctx, grip, thick):
     rot = Matrix((width, palm, up)).transposed().to_4x4()
     length = (knuckles - wrist).length
     if grip == "handle":
-        # the handle lies in the curled fingers, just past the knuckles
-        spot = knuckles + down * 0.25 * length + palm * 0.022
+        # the handle runs through the fist: a closed hand folds its fingers
+        # back past the knuckle line, so the strap sits just above it, a
+        # finger's depth off the palm bones
+        spot = knuckles - down * 0.07 * length + palm * 0.016
     else:
         # the clutch's top edge rests in the palm, its face on the fingers
         spot = wrist + down * 0.35 * length + palm * (thick / 2 + 0.012)

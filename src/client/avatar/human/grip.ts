@@ -19,7 +19,7 @@ const FINGERS = ["Index", "Middle", "Ring", "Pinky"] as const;
 /** Degrees each joint (knuckle to tip) bends for each grip. */
 const BEND: Record<Grip, { fingers: number[]; thumb: number[] }> = {
   // a closed fist round a strap
-  handle: { fingers: [70, 85, 50], thumb: [15, 30, 25] },
+  handle: { fingers: [60, 75, 45], thumb: [15, 30, 25] },
   // fingers along the clutch's face, the tips just hooked over
   clutch: { fingers: [12, 15, 10], thumb: [5, 20, 15] },
 };
