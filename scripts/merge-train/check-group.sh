@@ -9,7 +9,7 @@
 # here) and removes the worktree on exit.
 #
 # Exit status: 0 green; 1 red (a head does not merge cleanly, or a check exits
-# 1 to 125: tsc exits 2 on type errors, depcruise with its violation count); 2
+# 1 to 125: tsc exits 2 on type errors, the dependency check with its violation count); 2
 # bad arguments; 3 infrastructure: the check could not be set up (a head could
 # not be fetched, no temporary directory or worktree, `npm ci` failed) or a
 # check died without a verdict (126 not executable, 127 not found, 128 and
@@ -30,7 +30,7 @@ cleanup() {
 trap cleanup EXIT
 
 # step <command...>: runs a check; an exit status of 1 to 125 is the verdict
-# "red" (tools differ: eslint 1, tsc 2, depcruise the violation count), while
+# "red" (tools differ: eslint 1, tsc 2, the dependency check the violation count), while
 # 126, 127 and 128 or more (not executable, not found, a signal) are not a
 # verdict, so they are infrastructure (3)
 step() {

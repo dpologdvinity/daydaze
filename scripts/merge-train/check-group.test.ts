@@ -169,7 +169,7 @@ describe("check-group.sh", () => {
     }
   });
 
-  test("check-group: any exit from 1 to 125 is red (tsc exits 2, depcruise counts)", () => {
+  test("check-group: any exit from 1 to 125 is red (tsc exits 2, the dependency check counts)", () => {
     for (const code of ["2", "5", "125"]) {
       for (const env of [
         { STUB_FAIL_SCRIPT: "typecheck" },
