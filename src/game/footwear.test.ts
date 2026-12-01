@@ -5,7 +5,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buyItem, itemsIn, unlockedLook, wearItem } from "./shop.ts";
 import { DEFAULT_LOOK, SHOES, shoesOf, validateLook } from "./look.ts";
-import { decodeWear, encodeWear, putOn, takeOff, wearOf } from "./wardrobe.ts";
+import {
+  decodeWear,
+  encodeWear,
+  GARMENTS,
+  putOn,
+  takeOff,
+  wearOf,
+} from "./wardrobe.ts";
 
 function assertFits(model: string) {
   for (const suffix of ["", "-m", "-lo", "-m-lo"]) {
@@ -91,4 +98,26 @@ test("a bag goes on in any color, comes off, and fits both dolls", () => {
   assert.deepEqual(takeOff(wear, "bag"), wearOf(DEFAULT_LOOK));
   for (const model of ["bag-shoulder-bag", "bag-handbag", "bag-shopping-bag"])
     assertFits(model);
+});
+
+test("belts and scarves go on in any color over any outfit, come off, and fit both dolls", () => {
+  const base = wearOf(DEFAULT_LOOK);
+  const wear = putOn(
+    putOn(putOn(base, "western", "#4a2a18"), "knit-scarf", "#b03050"),
+    "shoulder-bag",
+    "#222222",
+  );
+  assert.equal(wear.belt?.id, "western");
+  assert.equal(wear.scarf?.id, "knit-scarf");
+  assert.deepEqual(decodeWear(encodeWear(wear)), wear);
+  // each comes off alone, leaving the rest as it was
+  assert.deepEqual(
+    takeOff(takeOff(takeOff(wear, "belt"), "scarf"), "bag"),
+    base,
+  );
+  const belts = GARMENTS.filter((g) => g.slot === "belt");
+  const scarves = GARMENTS.filter((g) => g.slot === "scarf");
+  assert.ok(belts.length >= 8, `${belts.length} belts`);
+  assert.ok(scarves.length >= 5, `${scarves.length} scarves`);
+  for (const g of [...belts, ...scarves]) assertFits(`${g.slot}-${g.id}`);
 });

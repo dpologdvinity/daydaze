@@ -258,14 +258,20 @@ const worn = (look: Look, i: number): Look => {
   const wear = WEAR_PICK?.[i % WEAR_PICK.length];
   return wear ? { ...look, wear } : look;
 };
-const BODY = (["flares", "mini", "fur"] as const).map((fallback, i) =>
-  worn(
-    {
-      ...LINEUP[i],
-      outfit: OUTFITS.find((o) => o.id === OUTFIT_PICK?.[i])?.id ?? fallback,
-    },
-    i,
-  ),
+// three dolls, or one per `wears=` code when there are more (up to five)
+const BODY = Array.from(
+  { length: Math.min(5, Math.max(3, WEAR_PICK?.length ?? 0)) },
+  (_, i): Look =>
+    worn(
+      {
+        ...(LINEUP[i] ?? DEFAULT_LOOK),
+        outfit:
+          OUTFITS.find((o) => o.id === OUTFIT_PICK?.[i])?.id ??
+          (["flares", "mini", "fur"] as const)[i % 3] ??
+          "mini",
+      },
+      i,
+    ),
 );
 
 // `?shot=men`: three masculine dolls, in menswear with short cuts and beards
@@ -613,7 +619,9 @@ const SHOTS = {
   },
   body: {
     looks: BODY,
-    x: (i: number) => (i - 1) * 1.4,
+    // three across at 1.4 m; four or five closer, so they fit the frame
+    x: (i: number) =>
+      (i - (BODY.length - 1) / 2) * (BODY.length > 3 ? 0.8 : 1.4),
     cam: [0, 0.95, 6.2] as const,
     target: [0, 0.85, 0] as const,
     fov: 32,
