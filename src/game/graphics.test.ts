@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  aoLook,
   autoGraphics,
   changeAdvanced,
   cleanGraphics,
@@ -56,6 +57,9 @@ test("auto steps down: resolution first, then the Performance tier", () => {
   assert.equal(autoGraphics(0).scale, 1.5);
   assert.equal(autoGraphics(1).scale, 1);
   assert.equal(autoGraphics(1).tier, "high");
+  // ambient occlusion is the next cost to go, with the resolution
+  assert.equal(autoGraphics(0).ao, true);
+  assert.equal(autoGraphics(1).ao, false);
   assert.equal(autoGraphics(2).tier, "low");
   assert.equal(autoGraphics(9).tier, "low");
 });
@@ -123,4 +127,22 @@ test("two-entry tables use high's numbers for Balanced and Realistic", () => {
   assert.equal(detailOf("low"), "low");
   assert.equal(detailOf("high"), "high");
   assert.equal(detailOf("ultra"), "high");
+});
+
+test("Balanced and Realistic have ambient occlusion, Performance bakes it", () => {
+  assert.equal(presetGraphics("balanced").ao, true);
+  assert.equal(presetGraphics("realistic").ao, true);
+  assert.equal(presetGraphics("performance").ao, false);
+});
+
+test("Realistic occlusion is finer than Balanced's, both reach city scale", () => {
+  const balanced = aoLook("high");
+  const realistic = aoLook("ultra");
+  assert.equal(balanced.quality, "performance");
+  assert.notEqual(realistic.quality, "performance");
+  // wall bases and car undersides are meters across, not centimeters or tens of meters
+  for (const look of [balanced, realistic]) {
+    assert.ok(look.radius >= 1 && look.radius <= 4);
+    assert.ok(look.falloff > 0 && look.falloff <= 1);
+  }
 });
