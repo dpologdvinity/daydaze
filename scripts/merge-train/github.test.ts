@@ -346,6 +346,16 @@ describe("readyPrs", () => {
         holders: [1],
         conclusion: "success",
       });
+    // the same second: the reset wins, whatever the order of the response
+    const sameSecond = train("IN_PROGRESS", null, "2026-12-01T10:05:00Z");
+    for (const order of [
+      [success, sameSecond],
+      [sameSecond, success],
+    ])
+      assert.deepEqual(await read(order), {
+        holders: [],
+        conclusion: "pending",
+      });
     // a success and then a reset: the pending one is the check
     for (const order of [
       [olderSuccess, pending],
@@ -355,6 +365,17 @@ describe("readyPrs", () => {
         holders: [],
         conclusion: "pending",
       });
+  });
+
+  test("openPrNodes: a missing or non-boolean hasNextPage is rejected, not the last page", async () => {
+    for (const flag of ['"hasNextPage": "no",', ""]) {
+      const text = fixture("ready-prs.json").replace(
+        /"hasNextPage": false,/,
+        flag,
+      );
+      assert.notEqual(text, fixture("ready-prs.json"));
+      await assert.rejects(trainHolders(fake(graphql(text)).gh), /github:/);
+    }
   });
 
   test("readyPrs: follows the cursor to the next page", async () => {

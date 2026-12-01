@@ -26,6 +26,7 @@
 
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   readMap,
   specImportClosure,
@@ -111,6 +112,7 @@ const EVERYTHING: Footprint = {
   files: new Set(),
   game: true,
   tests: "all",
+  unknown: true,
 };
 
 /** " Run: <url>" when running inside a workflow, else "". */
@@ -191,19 +193,25 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
   // A group is released whole or not at all. A success whose group has a
   // member that is still open but holds no success of that group (a post
   // failed half way, or the member's head moved) would merge on its own.
+  // Each other member must be a ready holder of the same check, or have
+  // merged since (a member that is gone without a merge counts against it).
   const open = new Set(nodes.map(prNumber));
-  for (const h of live)
+  for (const h of live) {
+    const merged = since.get(h.meta.checkedMain) ?? [];
     if (
       h.meta.group.some(
         (n) =>
           n !== h.number &&
-          open.has(n) &&
-          !holders.some(
-            (o) => o.number === n && o.meta.checkedMain === h.meta.checkedMain,
-          ),
+          (open.has(n)
+            ? !live.some(
+                (o) =>
+                  o.number === n && o.meta.checkedMain === h.meta.checkedMain,
+              )
+            : !merged.includes(n)),
       )
     )
       stale.add(h.number);
+  }
   for (const h of holders)
     if (stale.has(h.number) || !readyNumbers.has(h.number))
       await post(
@@ -281,21 +289,39 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
     return c.headSha;
   };
 
-  // planTick offers updates only when there is no group
-  for (const n of plan.updates) {
-    if (lander === undefined) log(`#${n}: update skipped, no LANDER_TOKEN`);
-    else if (dryRun) log(`would update #${n}`);
-    else {
-      log(`update #${n}`);
-      if ((await updateBranch(lander, n, head(n))) === "up-to-date") {
-        log(`#${n}: already up to date with main; it waits for main to move`);
-        // Nothing will test it: an update would have, but there is none to make.
-        if (candidates.find((c) => c.number === n)?.untested)
-          log(
-            `::warning::#${n} has no tested base and already holds main, so nothing starts new tests for it. Push a commit to its branch (or close and reopen the PR) to run them.`,
-          );
+  // planTick offers updates only when there is no group. An update that is a
+  // no-op (the PR already holds main) must not hold back the PR it conflicts
+  // with: when no update started, plan again without the no-op ones. Once one
+  // really started, the conflict rule keeps the rest for the next tick.
+  const noop = new Set<number>();
+  let updates = plan.updates;
+  while (updates.length > 0) {
+    let started = false;
+    for (const n of updates) {
+      if (lander === undefined) log(`#${n}: update skipped, no LANDER_TOKEN`);
+      else if (dryRun) log(`would update #${n}`);
+      else {
+        log(`update #${n}`);
+        if ((await updateBranch(lander, n, head(n))) === "updated")
+          started = true;
+        else {
+          noop.add(n);
+          log(`#${n}: already up to date with main; it waits for main to move`);
+          // Nothing will test it: an update would have, but there is none to make.
+          if (candidates.find((c) => c.number === n)?.untested)
+            log(
+              `::warning::#${n} has no tested base and already holds main, so nothing starts new tests for it. Push a commit to its branch (or close and reopen the PR) to run them.`,
+            );
+        }
       }
     }
+    if (started || noop.size === 0) break;
+    const next = planTick(
+      candidates.filter((c) => !noop.has(c.number)),
+      false,
+    ).updates.filter((n) => !noop.has(n));
+    if (next.length === 0) break;
+    updates = next;
   }
   return {
     mainHead: main,
@@ -519,7 +545,11 @@ function checkGroup(main: string, heads: readonly string[]): Promise<boolean> {
   return new Promise((resolve, reject) => {
     const child = spawn(
       "bash",
-      [new URL("./check-group.sh", import.meta.url).pathname, main, ...heads],
+      [
+        fileURLToPath(new URL("./check-group.sh", import.meta.url)),
+        main,
+        ...heads,
+      ],
       { stdio: "inherit" },
     );
     child.on("error", reject);

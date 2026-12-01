@@ -160,6 +160,11 @@ function parseContext(node: unknown): Context {
   };
 }
 
+/** How little a result lets through: pending, then a failure, then a pass. */
+function strictness(c: Context): number {
+  return c.result === "PENDING" ? 2 : PASSING.has(c.result) ? 0 : 1;
+}
+
 /** The newest run of each check name (a rerun replaces the earlier result).
  * For a required check, a run still in progress always replaces a finished
  * one, whatever the timestamps say, and a finished run replaces it only when
@@ -177,7 +182,16 @@ function latestByName(contexts: Context[]): Map<string, Context> {
       old === undefined ||
       c.name === TRAIN_CHECK ||
       running(c) === running(old);
-    if (old === undefined || (byClock ? c.at >= old.at : running(c)))
+    // Equal times: the less permissive result wins (pending, then a failure,
+    // then a pass), then the larger text, so the answer never depends on the
+    // order of the response.
+    const newer = (o: Context): boolean =>
+      c.at !== o.at
+        ? c.at > o.at
+        : strictness(c) !== strictness(o)
+          ? strictness(c) > strictness(o)
+          : (c.text ?? "") >= (o.text ?? "");
+    if (old === undefined || (byClock ? newer(old) : running(c)))
       latest.set(c.name, c);
   }
   return latest;
@@ -254,7 +268,10 @@ export async function openPrNodes(gh: Gh): Promise<unknown[]> {
     );
     nodes.push(...list(prs, "nodes", "pullRequests"));
     const info = field(prs, "pageInfo", "pullRequests");
-    if (field(info, "hasNextPage", "pageInfo") !== true) return nodes;
+    const more = field(info, "hasNextPage", "pageInfo");
+    if (more === false) return nodes;
+    // only a literal true continues; a missing or odd flag is not the last page
+    if (more !== true) bad("pageInfo.hasNextPage");
     after = str(info, "endCursor", "pageInfo");
   }
   return bad("more than 2,000 open pull requests");

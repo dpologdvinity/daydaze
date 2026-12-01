@@ -15,6 +15,9 @@ export interface Footprint {
   game: boolean;
   /** The browser tests it needs, or "all" when the map can't narrow them. */
   tests: ReadonlySet<string> | "all";
+  /** The file list was cut off (a "*" entry, or a compare too long to list):
+   * the footprint may include any file, so it can't prove two PRs apart. */
+  unknown?: true;
 }
 
 /** Footprint of a change. `added` files under src/ or public/ are new on the
@@ -49,11 +52,15 @@ export function footprint(
         : pick.kind === "all"
           ? "all"
           : new Set(pick.titles),
+    ...(files.includes("*") && { unknown: true as const }),
   };
 }
 
 /** True when the two PRs could affect each other, so they must not share a group. */
 export function interacts(a: Footprint, b: Footprint): boolean {
+  // an unknown footprint may share any file with anything that changed
+  const changed = (f: Footprint): boolean => f.files.size > 0 || !!f.unknown;
+  if ((a.unknown && changed(b)) || (b.unknown && changed(a))) return true;
   if ([...a.files].some((f) => b.files.has(f))) return true;
   if (a.tests === "all" && b.game) return true;
   if (b.tests === "all" && a.game) return true;

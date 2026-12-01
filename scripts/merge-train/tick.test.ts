@@ -436,6 +436,34 @@ describe("runTick", () => {
     assert.match(warning ?? "", /#1.*no tested base.*Push a commit/);
   });
 
+  test("tick: an update that is a no-op does not hold back the PR it blocked", async () => {
+    const world: World = {
+      main: MAIN,
+      prs: [
+        // older, untested, already holds main: its update is a no-op
+        pr(1, ["docs/a.md"], { base: undefined }),
+        // younger, stale, edits the same file so it conflicts with PR 1
+        pr(2, ["docs/a.md"], { base: sha(0x901) }),
+      ],
+      delta: { [sha(0x901)]: ["docs/a.md"] },
+      since: {},
+    };
+    const t = setup(world);
+    const real = t.deps.lander;
+    const calls: string[] = [];
+    t.deps.lander = async (args) => {
+      calls.push(args.join(" "));
+      if (/pulls\/1\//.test(args.join(" ")))
+        throw new Error(
+          "gh: There are no new commits on the base branch. (HTTP 422)",
+        );
+      return real === undefined ? "{}" : real(args);
+    };
+    await runTick(t.deps);
+    assert.equal(calls.length, 2);
+    assert.match(calls[1] ?? "", /pulls\/2\/update-branch/);
+  });
+
   test("tick: does not update while a group is in flight", async () => {
     const world: World = {
       main: MAIN,
@@ -959,11 +987,11 @@ describe("releasing a group", () => {
 
   test("tick: a success whose group was only partly released is reset", async () => {
     const world = two();
-    const meta = {
+    const meta: NonNullable<World["prs"][number]["train"]> = {
       result: "SUCCESS",
       checkedMain: MAIN,
       group: [1, 2],
-    } as const;
+    };
     // PR 1 holds the success for [1, 2]; PR 2 never got its own
     world.prs[0] = pr(1, ["docs/a.md"], { train: meta });
     world.since[MAIN] = [];
@@ -974,6 +1002,45 @@ describe("releasing a group", () => {
     assert.ok(!t.logs.some((l) => l.includes("waiting for")));
   });
 
+  test("tick: a success is reset when its other member closed without merging", async () => {
+    const world = two();
+    world.prs = [
+      pr(1, ["docs/a.md"], {
+        train: { result: "SUCCESS", checkedMain: MAIN, group: [1, 9] },
+      }),
+    ];
+    world.since[MAIN] = []; // PR 9 is gone, but main shows no merge of it
+    const t = setup(world);
+    await runTick(t.deps);
+    const reset = t.writes.find((w) => form(w, "head_sha") === sha(1));
+    assert.equal(form(reset ?? [], "status"), "in_progress");
+  });
+
+  test("tick: a success is reset with its group member that is no longer ready", async () => {
+    const world = two();
+    const group = {
+      result: "SUCCESS",
+      checkedMain: MAIN,
+      group: [1, 2],
+    } as const;
+    world.prs = [
+      pr(1, ["docs/a.md"], { train: { ...group, group: [1, 2] } }),
+      pr(2, ["docs/b.md"], {
+        ready: false,
+        train: { ...group, group: [1, 2] },
+      }),
+    ];
+    world.since[MAIN] = [];
+    const t = setup(world);
+    await runTick(t.deps);
+    const reset = (n: number) =>
+      t.writes.some(
+        (w) =>
+          form(w, "head_sha") === sha(n) && form(w, "status") === "in_progress",
+      );
+    assert.ok(reset(1) && reset(2));
+  });
+
   test("tick: a released group still waits when its other member already merged", async () => {
     const world = two();
     world.prs = [
@@ -981,7 +1048,7 @@ describe("releasing a group", () => {
         train: { result: "SUCCESS", checkedMain: MAIN, group: [1, 9] },
       }),
     ];
-    world.since[MAIN] = [];
+    world.since[MAIN] = [9];
     const t = setup(world);
     await runTick(t.deps);
     assert.ok(t.logs.some((l) => l.includes("waiting for #1")));
