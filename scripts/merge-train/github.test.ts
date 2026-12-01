@@ -107,6 +107,23 @@ describe("readyPrs", () => {
     assert.equal(ready.find((p) => p.number === 106)?.trainCheck, undefined);
   });
 
+  test("readyPrs: a fork PR with everything green is not ready, and holds nothing", async () => {
+    // 117 is a copy of 106 (green, holds a merge-train success) from a fork
+    const { gh } = fake(readyRoutes);
+    assert.ok(!(await readyPrs(gh, REQUIRED)).some((p) => p.number === 117));
+    assert.ok(!(await trainHolders(gh)).some((h) => h.number === 117));
+  });
+
+  test("readyPrs and trainHolders: a missing isCrossRepository throws", async () => {
+    const text = fixture("ready-prs.json").replace(
+      /,\s*"isCrossRepository": false/,
+      "",
+    );
+    const { gh } = fake(graphql(text));
+    await assert.rejects(readyPrs(gh, REQUIRED), /isCrossRepository/);
+    await assert.rejects(trainHolders(gh), /isCrossRepository/);
+  });
+
   test("readyPrs: rejects malformed JSON", async () => {
     for (const body of [
       "{not json",
@@ -164,6 +181,7 @@ describe("readyPrs", () => {
                 {
                   number: 1,
                   isDraft: false,
+                  isCrossRepository: false,
                   autoMergeRequest: { enabledAt: "2026-12-01T09:00:00Z" },
                   mergeable: "MERGEABLE",
                   headRefOid: sha(1),

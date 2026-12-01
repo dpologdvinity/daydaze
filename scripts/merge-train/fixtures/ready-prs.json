@@ -97,7 +97,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 102,
@@ -189,7 +190,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 103,
@@ -281,7 +283,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 104,
@@ -376,7 +379,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 105,
@@ -468,7 +472,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 106,
@@ -569,7 +574,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 107,
@@ -659,7 +665,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 108,
@@ -760,7 +767,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 109,
@@ -843,7 +851,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 110,
@@ -932,7 +941,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 111,
@@ -1024,7 +1034,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 112,
@@ -1116,7 +1127,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 113,
@@ -1208,7 +1220,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 114,
@@ -1300,7 +1313,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 115,
@@ -1392,7 +1406,8 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
           },
           {
             "number": 116,
@@ -1484,7 +1499,110 @@
                   }
                 }
               ]
-            }
+            },
+            "isCrossRepository": false
+          },
+          {
+            "number": 117,
+            "isDraft": false,
+            "autoMergeRequest": {
+              "enabledAt": "2026-12-01T09:00:00Z"
+            },
+            "mergeable": "MERGEABLE",
+            "headRefOid": "0000000000000000000000000000000000000075",
+            "headRefName": "fork/pr-117",
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false
+              },
+              "nodes": [
+                {
+                  "isResolved": true
+                }
+              ]
+            },
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "contexts": {
+                        "pageInfo": {
+                          "hasNextPage": false
+                        },
+                        "nodes": [
+                          {
+                            "__typename": "CheckRun",
+                            "name": "setup",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:55:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "browser (1)",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:58:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "title",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "lint",
+                            "status": "COMPLETED",
+                            "conclusion": "FAILURE",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:40:00Z",
+                            "text": null
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "merge-train",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T10:00:00Z",
+                            "text": "{\"checkedMain\": \"0000000000000000000000000000000000002328\", \"group\": [106, 110]}"
+                          },
+                          {
+                            "__typename": "CheckRun",
+                            "name": "screenshot-review",
+                            "status": "COMPLETED",
+                            "conclusion": "SUCCESS",
+                            "startedAt": "2026-12-01T09:50:00Z",
+                            "completedAt": "2026-12-01T09:59:00Z",
+                            "text": null
+                          }
+                        ]
+                      }
+                    },
+                    "oid": "0000000000000000000000000000000000000075"
+                  }
+                }
+              ]
+            },
+            "isCrossRepository": true
           }
         ]
       }

@@ -194,7 +194,7 @@ const QUERY = `query($owner: String!, $name: String!, $after: String) {
     pullRequests(states: OPEN, baseRefName: "main", first: 50, after: $after) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        number isDraft mergeable headRefOid headRefName
+        number isDraft isCrossRepository mergeable headRefOid headRefName
         autoMergeRequest { enabledAt }
         reviewThreads(first: 100) { pageInfo { hasNextPage } nodes { isResolved } }
         commits(last: 1) { nodes { commit { oid statusCheckRollup {
@@ -276,6 +276,7 @@ export async function trainHolders(
   for (const node of await openPrNodes(gh)) {
     const number = field(node, "number", what);
     if (typeof number !== "number") return bad("pull request.number");
+    if (fromFork(node)) continue;
     const headSha = sha(str(node, "headRefOid", what), "headRefOid");
     const commit = field(
       list(field(node, "commits", what), "nodes", "commits")[0],
@@ -301,6 +302,15 @@ export async function trainHolders(
     if (meta) holders.push({ number, headSha, meta });
   }
   return holders;
+}
+
+/** True for a pull request from a fork. The train admits only same-repository
+ * PRs (their authors already run code with the repository's access in their
+ * own PR workflows); a missing or non-boolean field throws, never counts as
+ * same-repository. */
+function fromFork(node: unknown): boolean {
+  const cross = field(node, "isCrossRepository", "pull request");
+  return typeof cross === "boolean" ? cross : bad("isCrossRepository");
 }
 
 /** The sha `main` points at. */
@@ -358,6 +368,7 @@ function readyPr(
       : list(contexts, "nodes", "contexts").map(parseContext),
   );
 
+  if (fromFork(node)) return undefined;
   if (field(node, "isDraft", what) !== false) return undefined;
   // null means no auto-merge; anything but null or an object is a bad response
   const autoMerge = field(node, "autoMergeRequest", what);

@@ -91,6 +91,9 @@ breaking `main`. It runs every 5 minutes and when `ci`, `Tests` or
   pass between jobs as JSON; `post` rejects a result that names a PR the plan
   did not. A PR can still make its own checks pass, as in any PR CI, so the
   gate remains review plus auto-merge being armed only for same-repo PRs.
+  Fork PRs never enter the train: PR code in `check` can reach the runner's
+  cache token, which only authors who already run workflows in this
+  repository may have.
 - **Live switch.** Scheduled and triggered runs only post when the repository
   variable `MERGE_TRAIN_LIVE` is `true`; otherwise they are dry runs that log
   every decision and post nothing. Set it to `false` or delete it to stop.

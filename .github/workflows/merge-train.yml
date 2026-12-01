@@ -15,12 +15,15 @@ name: merge-train
 # token is. `plan` (reads GitHub, asks stale PRs to update with LANDER_TOKEN)
 # and `post` (posts the `merge-train` check with GITHUB_TOKEN) run only code
 # from main, and `post` has no LANDER_TOKEN. `check` is the only job that runs
-# PR code (npm ci scripts, verify): it has no secrets, a read-only token
-# that checkout does not persist, and no way to reach GitHub as the repo. Its
-# result is treated as untrusted: `post` accepts only PRs the plan named, and
-# re-reads GitHub itself. A PR can still make its own checks pass, as in normal
-# PR CI, so the gate remains human review plus auto-merge being armed only for
-# same-repo PRs.
+# PR code (npm ci scripts, verify): it has no secrets and no write token (a
+# read-only token that checkout does not persist). That code can still forge
+# its own verdict and that of the PRs grouped with it (`post` accepts only
+# PRs the plan named, and re-reads GitHub itself), and it can reach the
+# runner's cache token, so it could poison caches that other workflows
+# restore. That is acceptable only because the train admits same-repository
+# PRs only (`readyPrs` ignores fork PRs): their authors already have that
+# access through their own pull_request workflows, and review plus auto-merge
+# being armed only for them remains the gate. Fork PRs never enter the train.
 #
 # Every job checks out main, never the triggering ref, and drops the checkout
 # credentials (`persist-credentials: false`). check-group.sh fetches PR heads

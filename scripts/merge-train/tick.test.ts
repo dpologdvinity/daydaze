@@ -91,6 +91,7 @@ function fakeGh(world: World) {
         return {
           number: p.number,
           isDraft: false,
+          isCrossRepository: false,
           mergeable: "MERGEABLE",
           headRefOid: p.head,
           headRefName: `feat/${p.number}`,
