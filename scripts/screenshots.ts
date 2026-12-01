@@ -1301,7 +1301,8 @@ const SHOTS: {
     at("wall-neon", 6, 0),
   ]),
   // a vase picked up, carried and set down: the "Pick up" chips, and the bend of
-  // the set-down (the capture waits for the walk to end, so no mid-carry frame)
+  // the set-down (the capture waits for the walk to end, so the final frame is
+  // the vase set down; the doll mid-carry is the apartment-carry-walk frame)
   (() => {
     const base = homeShot("apartment-carry", [
       at("vase", 1, 1),
@@ -1318,12 +1319,44 @@ const SHOTS: {
         await page.waitForFunction(
           () => document.querySelector("canvas")?.dataset.carrying,
         );
+        // a CDP screencast delivers the frames the browser renders (a plain
+        // screenshot takes seconds on SwiftShader, longer than the walk)
+        const cdp = await page.context().newCDPSession(page);
+        const walk: { png: Buffer | null } = { png: null };
+        let framesSinceWalk = 0;
+        cdp.on("Page.screencastFrame", (f) => {
+          void (async () => {
+            const walking = await page
+              .evaluate(
+                () => !!document.querySelector("canvas")?.dataset.carryWalk,
+              )
+              .catch(() => false);
+            // the third frame of the walk, once the carry clip has blended in
+            // (the latest before that if she stops short)
+            if (walking && ++framesSinceWalk <= 3)
+              walk.png = Buffer.from(f.data, "base64");
+            await cdp.send("Page.screencastFrameAck", {
+              sessionId: f.sessionId,
+            });
+          })();
+        });
+        await cdp.send("Page.startScreencast", { format: "png" });
         const size = page.viewportSize();
         await page.mouse.click(
           (size?.width ?? 1280) * 0.53,
           (size?.height ?? 720) * 0.86,
         );
-        await page.waitForTimeout(2500);
+        await page.waitForFunction(
+          () => document.querySelector("canvas")?.dataset.carryWalk,
+        );
+        await expect.poll(() => walk.png, { timeout: 60_000 }).not.toBeNull();
+        await cdp.send("Page.stopScreencast");
+        if (walk.png)
+          writeFileSync("docs/screenshots/apartment-carry-walk.png", walk.png);
+        // let the walk end and the vase go down for the final frame
+        await page.waitForFunction(
+          () => !document.querySelector("canvas")?.dataset.carryWalk,
+        );
       },
     };
   })(),
