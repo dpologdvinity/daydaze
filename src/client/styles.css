@@ -4249,3 +4249,9 @@ button:focus-visible {
   text-align: center;
   pointer-events: none;
 }
+
+@media (max-width: 720px) {
+  .city-news {
+    bottom: 330px;
+  }
+}
