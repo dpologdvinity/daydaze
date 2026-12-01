@@ -20,6 +20,7 @@ Build, CI and asset tooling for the repo. TypeScript scripts run with `node --ex
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `select-tests.ts` (+ `select-tests.test.ts`) | Picks which browser tests a PR runs from its changed files and the test map recorded by `tests/test-map.ts`; used by `playwright.yml` (see [`../tests/README.md`](../tests/README.md)) |
 | `docs-only.ts` (+ `docs-only.test.ts`)       | Prints `true` when a change touches only files the browser suites cannot notice, so they are skipped                                                                                   |
+| `merge-train/interact.ts` (+ test)           | Footprint of a PR (files, game code, browser tests) and whether two PRs interact; the pure core the merge train groups PRs with                                                        |
 | `main-merged-only.sh`                        | Prints `true` when a PR head only merges `main` into a commit whose browser suites already passed, so only the fast checks re-run                                                      |
 
 ### Screenshots, recording and profiling

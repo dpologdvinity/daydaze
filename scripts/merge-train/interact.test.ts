@@ -1,0 +1,79 @@
+// Tests for the merge train's footprints and the interaction rule that decides
+// which pull requests may land as one group (scripts/merge-train/interact.ts).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { TestMapEntry } from "../select-tests.ts";
+import { footprint, interacts } from "./interact.ts";
+
+const MAP: TestMapEntry[] = [
+  {
+    title: "Ramen Rush: a shift",
+    files: ["src/client/App.tsx", "src/game/ramen.ts"],
+  },
+  { title: "the zoo's gate", files: ["src/client/App.tsx", "src/game/zoo.ts"] },
+  {
+    title: "Lune: take a chair",
+    files: ["src/client/App.tsx", "src/game/lune.ts"],
+  },
+  {
+    title: "Vinyl Vault sells a record",
+    files: ["src/client/App.tsx", "src/game/vinyl.ts"],
+  },
+];
+const none = new Set<string>();
+const fp = (...files: string[]) => footprint(files, none, MAP, none);
+
+test("interacts: disjoint game files with no shared test don't interact", () => {
+  assert.equal(interacts(fp("src/game/zoo.ts"), fp("src/game/lune.ts")), false);
+});
+
+test("interacts: a file every test loads interacts with any game change", () => {
+  assert.equal(
+    interacts(fp("src/client/App.tsx"), fp("src/game/zoo.ts")),
+    true,
+  );
+});
+
+test("interacts: docs-only PRs group unless they share a file", () => {
+  assert.equal(interacts(fp("docs/a.md"), fp("docs/b.md")), false);
+  assert.equal(interacts(fp("docs/a.md"), fp("docs/a.md")), true);
+});
+
+test("interacts: docs-only never interacts with game code", () => {
+  assert.equal(interacts(fp("README.md"), fp("src/client/App.tsx")), false);
+});
+
+test("interacts: package.json interacts with every game change", () => {
+  assert.equal(interacts(fp("package.json"), fp("src/game/zoo.ts")), true);
+  assert.equal(interacts(fp("package.json"), fp("docs/a.md")), false);
+});
+
+test("footprint: added files don't force the full suite", () => {
+  const f = footprint(
+    ["src/game/new.ts", "src/game/zoo.ts"],
+    new Set(["src/game/new.ts"]),
+    MAP,
+    none,
+  );
+  assert.deepEqual(f.tests, new Set(["the zoo's gate"]));
+  assert.ok(f.files.has("src/game/new.ts"));
+});
+
+test("footprint: only added files is game code with no tests", () => {
+  const f = footprint(
+    ["src/game/new.ts"],
+    new Set(["src/game/new.ts"]),
+    MAP,
+    none,
+  );
+  assert.equal(f.game, true);
+  assert.deepEqual(f.tests, new Set());
+});
+
+test("footprint: spec edits alone are not game code", () => {
+  assert.equal(fp("tests/client.spec.ts").game, false);
+});
+
+test("footprint: a spec helper still means all", () => {
+  assert.equal(fp("tests/test-map.ts").tests, "all");
+});
