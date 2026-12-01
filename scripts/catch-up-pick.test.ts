@@ -14,10 +14,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
-const SCRIPT = new URL("./catch-up-pick.sh", import.meta.url).pathname;
-const REPO_ROOT = new URL("..", import.meta.url).pathname;
+const SCRIPT = fileURLToPath(new URL("./catch-up-pick.sh", import.meta.url));
+const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const sha = (c: string) => c.repeat(40);
 
 test("catch-up-pick.sh: the delta ends at the test merge's first parent", () => {
@@ -34,12 +35,13 @@ test("catch-up-pick.sh: the delta ends at the test merge's first parent", () => 
       gh,
       `#!/usr/bin/env bash
 echo "$*" >> ${dir}/gh.log
+Q=; prev=; for a in "$@"; do [ "$prev" = -q ] && Q=$a; prev=$a; done
 case "$*" in
   *"commits/head-sha"*) echo "${p1} ${p2}" ;;
   *"commits/test-merge"*) echo "${testedMain}" ;;
   "run list"*) ;;
   *"compare/${p2}...${p1}"*) echo "${mergeBase}" ;;
-  *"compare/${mergeBase}...${testedMain}"*) echo src/game/zoo.ts ;;
+  *"compare/${mergeBase}...${testedMain}"*) echo '{"files":[{"filename":"src/game/zoo.ts","previous_filename":"src/game/old.ts"}]}' | jq -r "$Q" ;;
   *"pulls/7/files"*) echo src/game/zoo.ts ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
@@ -70,7 +72,7 @@ esac
     assert.doesNotMatch(log, new RegExp(`\\.\\.\\.${p2}$`, "m"));
     assert.equal(
       readFileSync(join(dir, "delta.txt"), "utf8"),
-      "src/game/zoo.ts\n",
+      "src/game/zoo.ts\nsrc/game/old.ts\n",
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });

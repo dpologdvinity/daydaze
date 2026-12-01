@@ -14,6 +14,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { COMPARE_CAP } from "./catch-up-tests.ts";
 import { MAX_SHOTS } from "./pr-shots.ts";
@@ -84,6 +85,23 @@ test("carryDecision: maps the files main brought in to shots", () => {
   assert.equal(go(["src/client/city/Foo.tsx"]), 42);
   assert.equal(go(["src/client/avatar/Doll.tsx"]), undefined);
   assert.equal(go(["README.md"]), 42);
+});
+
+test("carryDecision: a delta that changes how shots are captured can't vouch", () => {
+  const go = (file: string) =>
+    carryDecision("abc", ["plaza"], [file], approved, known);
+  for (const file of [
+    "scripts/screenshots.ts",
+    "scripts/shot-plan.ts",
+    "scripts/pr-shots.ts",
+    ".github/workflows/pr-screenshots.yml",
+    "package-lock.json",
+    "vite.config.ts",
+  ])
+    assert.equal(go(file), undefined, file);
+  // other scripts and docs leave the capture alone
+  assert.equal(go("scripts/record.ts"), 42);
+  assert.equal(go("docs/dev-tools.md"), 42);
 });
 
 test("carryDecision: a delta cut off at the compare cap shows every shot", () => {
@@ -173,8 +191,8 @@ test("trustedRuns: only this repo's pr-screenshots runs at p1 for this PR", () =
 
 // ---- shot-carry-over.sh with a stub gh ----
 
-const SCRIPT = new URL("./shot-carry-over.sh", import.meta.url).pathname;
-const REPO_ROOT = new URL("..", import.meta.url).pathname;
+const SCRIPT = fileURLToPath(new URL("./shot-carry-over.sh", import.meta.url));
+const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The diff of the PR's own changes, whose patch id the stub serves. */
 const DIFF = `diff --git a/src/client/avatar/Doll.tsx b/src/client/avatar/Doll.tsx
 --- a/src/client/avatar/Doll.tsx
@@ -227,8 +245,20 @@ const apiRun = (over: Record<string, unknown> = {}) => ({
 const runsJson = (...runs: object[]) => JSON.stringify({ workflow_runs: runs });
 
 /** A gh for a merge head (parents p1, p2) with one earlier approved run. */
+const compareJson = (opts: { delta: string; renamedFrom?: string }) =>
+  JSON.stringify({
+    files: opts.delta.split(" ").map((filename, i) => ({
+      filename,
+      ...(i === 0 && opts.renamedFrom
+        ? { previous_filename: opts.renamedFrom }
+        : {}),
+    })),
+  });
+
 const mergeHead = (opts: {
   delta: string;
+  /** Old path of a file main renamed to the first `delta` entry. */
+  renamedFrom?: string;
   approvalPatch: string;
   runs?: string;
   /** How many files the PR itself changes (default 3). */
@@ -236,12 +266,13 @@ const mergeHead = (opts: {
   /** File in the stub dir served as the diff p2...head (default DIFF). */
   headDiff?: string;
 }) => `
+Q=; prev=; for a in "$@"; do [ "$prev" = -q ] && Q=$a; prev=$a; done
 case "$*" in
   *"commits/head-sha"*) echo "p1 p2" ;;
   *"compare/p2...main"*) echo ahead ;;
   *"Accept: application/vnd.github.diff"*"compare/p2...head-sha"*) cat $D/${opts.headDiff ?? "diff.txt"} ;;
   *"pulls/7/files"*) seq 1 ${opts.prFiles ?? 3} | sed 's|^|src/f|' ;;
-  *"compare/p1...p2"*) printf '%s\\n' ${opts.delta} ;;
+  *"compare/p1...p2"*) printf '%s' '${compareJson(opts)}' | jq -r "$Q" ;;
   *"actions/runs?"*) echo '${opts.runs ?? runsJson(apiRun())}' ;;
   "run download 42"*)
     args="$*"
@@ -266,6 +297,17 @@ test("sh: a merge head with an unchanged diff and no shared shot carries over", 
   );
   assert.equal(got.status, 0);
   assert.deepEqual(got.lines, [`patch-id=${patchId}`, "carried=42"]);
+});
+
+test("sh: a file main renamed away from a PR shot's room captures fresh", () => {
+  const got = run(
+    mergeHead({
+      delta: "src/client/city/Foo.tsx",
+      renamedFrom: "src/client/avatar/Doll.tsx",
+      approvalPatch: patchId,
+    }),
+  );
+  assert.deepEqual(got.lines, [`patch-id=${patchId}`]);
 });
 
 test("sh: an edit made inside the merge commit captures fresh", () => {

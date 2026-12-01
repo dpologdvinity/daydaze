@@ -48,8 +48,9 @@ lookup() {
   echo "patch-id=$id"
   [ -n "$shots" ] || return 0
   delta=$(mktemp)
-  # the files main brought in since the PR last merged it
-  gh api --paginate "repos/$GH_REPO/compare/$p1...$p2" -q '.files[].filename' > "$delta" || return 0
+  # the files main brought in since the PR last merged it; a rename lists the old
+  # path too, so the room that lost the file counts as changed
+  gh api --paginate "repos/$GH_REPO/compare/$p1...$p2" -q '.files[] | .filename, (.previous_filename // empty)' > "$delta" || return 0
   download_approvals "$p1"
   # the PR's file count: past the compare cap its diff may be cut off (shot-carry-over.ts)
   pr_files=$(bash scripts/pr-files.sh "${PR:?}" | wc -l) || return 0
