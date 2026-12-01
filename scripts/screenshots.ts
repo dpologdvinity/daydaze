@@ -3509,6 +3509,34 @@ const SHOTS: {
     },
   },
   // the closet's mix-and-match pickers (WardrobePicker.tsx): a striped
+  // the closet's bag row: a shoulder bag put on and dyed, so the doll
+  // carries it beside the row's tiles and colors
+  {
+    name: "closet-bags",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Outfit", exact: true }).click();
+      const bags = page.getByRole("radiogroup", { name: "Bag", exact: true });
+      await bags
+        .getByRole("radio", { name: "Shoulder bag", exact: true })
+        .click();
+      await bags.scrollIntoViewIfNeeded();
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.avatar === "ready",
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
   // shirt, pencil skirt, puffer and tights put on one slot at a time
   {
     name: "closet-wardrobe",
