@@ -97,6 +97,16 @@ test("planTick: stale PRs update only when nothing is in flight", () => {
   assert.deepEqual(planTick(mixed, false), { group: [4], updates: [] });
 });
 
+test("planTick: a PR with no tested base is stale even with an empty delta", () => {
+  const untested: Candidate = { ...candidate(1, fp(["a"])), untested: true };
+  assert.deepEqual(planTick([untested], false), { group: [], updates: [1] });
+  // fresh PRs still go first
+  assert.deepEqual(planTick([untested, candidate(2, fp(["b"]))], false), {
+    group: [2],
+    updates: [],
+  });
+});
+
 test("planTick: a group is capped at MAX_GROUP, oldest first", () => {
   assert.equal(MAX_GROUP, 8);
   // 12 disjoint PRs: the oldest 8 form the group, in age order

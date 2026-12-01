@@ -227,19 +227,23 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
       continue;
     }
     const base = await testedBase(gh, pr.number, pr.headSha);
-    if (base === undefined) {
-      log(`#${pr.number}: skipped, no tested base`);
-      continue;
-    }
-    const delta = base === main ? [] : await changedFiles(gh, base, main);
+    // No tested base (the artifact expired, or its Tests run predates it): the PR
+    // is stale, so it is updated and that CI run records a fresh base.
+    if (base === undefined)
+      log(`#${pr.number}: no tested base, treated as stale (to be updated)`);
+    const delta =
+      base === undefined || base === main
+        ? []
+        : await changedFiles(gh, base, main);
     const mine = await prFiles(gh, pr.number);
     candidates.push({
       number: pr.number,
       headSha: pr.headSha,
       readyAt: pr.readyAt,
       own: footprint(mine.files, mine.added, deps.map, deps.specImports),
+      ...(base === undefined && { untested: true as const }),
       delta:
-        delta === "everything"
+        base === undefined || delta === "everything"
           ? EVERYTHING
           : footprint(delta, new Set(), deps.map, deps.specImports),
     });

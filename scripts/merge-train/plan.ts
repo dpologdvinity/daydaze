@@ -14,6 +14,8 @@ export interface Candidate {
   own: Footprint;
   /** Footprint of the files `main` gained since the PR's tested base. */
   delta: Footprint;
+  /** No tested base is known: never fresh, so it is asked to update (its new CI run records one). */
+  untested?: true;
 }
 
 /** Most PRs one group check may hold, so bisecting a red group takes a bounded
@@ -82,13 +84,15 @@ export function planTick(
   );
   const apart = (a: Candidate, b: Candidate): boolean =>
     interacts(a.own, b.own);
-  const fresh = sorted.filter((c) => !interacts(c.own, c.delta));
+  const isStale = (c: Candidate): boolean =>
+    c.untested === true || interacts(c.own, c.delta);
+  const fresh = sorted.filter((c) => !isStale(c));
   // the largest independent set, then its oldest MAX_GROUP; the rest wait
   const group = maxIndependentSet(fresh, apart)
     .slice(0, MAX_GROUP)
     .map((c) => c.number);
   if (group.length > 0 || inFlight) return { group, updates: [] };
-  const stale = sorted.filter((c) => interacts(c.own, c.delta));
+  const stale = sorted.filter(isStale);
   return {
     group,
     updates: maxIndependentSet(stale, apart).map((c) => c.number),

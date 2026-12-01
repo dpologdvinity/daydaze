@@ -109,7 +109,9 @@ concurrency group (`merge-train`) and never cancels. Each tick:
    current head. Δ(PR) is the set of files changed on
    `main` from that base to the current head.
 3. **Fresh or stale.** A PR is fresh when `interacts(PR, Δ(PR))` is false,
-   and stale otherwise.
+   and stale otherwise. A PR with no tested base (the artifact expired after
+   30 days, or its `Tests` run predates it) is always stale, so the turn in
+   step 7 updates it and its new CI run records a fresh base.
 4. **Pick the group.** Over the fresh PRs, build the graph whose edges are
    `interacts(p, q)`. Take a maximum independent set: the most PRs that touch
    nothing in common. Break ties by oldest ready time. Use an exact bitmask

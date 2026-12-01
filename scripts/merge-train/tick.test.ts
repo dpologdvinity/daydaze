@@ -427,7 +427,7 @@ describe("runTick", () => {
     assert.equal(form(t.writes[0] ?? [], "conclusion"), undefined);
   });
 
-  test("tick: skips a PR that failed against this main, and one with no tested base", async () => {
+  test("tick: skips a PR that failed against this main", async () => {
     const world: World = {
       main: MAIN,
       prs: [
@@ -439,7 +439,6 @@ describe("runTick", () => {
             attempt: 2,
           },
         }),
-        pr(2, ["docs/b.md"], { base: undefined }),
       ],
       delta: {},
       since: {},
@@ -448,6 +447,46 @@ describe("runTick", () => {
     await runTick(t.deps);
     assert.deepEqual(t.checks, []);
     assert.deepEqual(t.writes, []);
+    assert.deepEqual(t.landerWrites, []);
+  });
+
+  test("tick: a ready PR with no tested base is updated, never grouped", async () => {
+    const world: World = {
+      main: MAIN,
+      // docs-only, so even an everything-delta would not make it interact
+      prs: [pr(1, ["docs/a.md"], { base: undefined })],
+      delta: {},
+      since: {},
+    };
+    const t = setup(world);
+    await runTick(t.deps);
+    assert.deepEqual(t.checks, []);
+    assert.deepEqual(t.writes, []);
+    assert.deepEqual(
+      t.landerWrites.map((w) => [
+        w.join(" ").match(/pulls\/(\d+)/)?.[1],
+        form(w, "expected_head_sha"),
+      ]),
+      [["1", sha(1)]],
+    );
+    assert.ok(t.logs.some((l) => l.includes("#1: no tested base")));
+  });
+
+  test("tick: a PR with no tested base waits while a group is in flight", async () => {
+    const world: World = {
+      main: MAIN,
+      prs: [
+        pr(1, ["docs/a.md"], {
+          train: { result: "SUCCESS", checkedMain: MAIN, group: [1] },
+        }),
+        pr(2, ["docs/b.md"], { base: undefined }),
+      ],
+      delta: {},
+      since: { [MAIN]: [] },
+    };
+    const t = setup(world);
+    await runTick(t.deps);
+    assert.deepEqual(t.landerWrites, []);
   });
 
   test("tick: a first failure is checked once more; a second one is final", async () => {

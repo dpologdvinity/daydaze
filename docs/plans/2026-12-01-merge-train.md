@@ -27,7 +27,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 - The required check posted by the train is named exactly `merge-train`, created as a **check run** with the workflow's `GITHUB_TOKEN` (`checks: write`).
 - `update-branch` uses `secrets.LANDER_TOKEN` (pushes by `GITHUB_TOKEN` start no CI). Nothing else uses it.
 - Exact independent-set search up to **20** candidates; greedy above.
-- The group check runs `npm ci`, `npm run verify` and `pipx run ruff==0.17.2 check .` (the commands of the required `ci` jobs; `verify` is the shared script).
+- The group check runs the commands of the required `ci` jobs: `npm ci`, the `lint` job's steps, `npm run test:coverage`, `npm run build` and `npm run perf:budget` (not `npm run verify`). `check-group.sh` lists them and a test reads `ci.yml` to catch drift.
 - A tick that hits a GitHub API error posts nothing and exits non-zero.
 - The workflow has a `dry_run` input. In dry-run mode it logs every decision and posts nothing.
 - Commits are Conventional Commits. Each PR updates `scripts/README.md` and `.github/workflows/README.md` rows for what it adds.
@@ -285,10 +285,10 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
     1. Read `main`'s head.
     2. Call `readyPrs`.
     3. Reset `staleSuccesses` to pending.
-    4. Build `Candidate`s, skipping a PR with no tested base or with a `merge-train` failure recorded against the current `main` and head.
+    4. Build `Candidate`s, skipping a PR with a `merge-train` failure recorded against the current `main` and head. A PR with no tested base is a stale candidate (`untested`, with an everything-delta): it is never grouped, only updated, and the reason is logged.
     5. Call `planTick`.
     6. `resolveGroup`, with `check` over the group's heads.
-    7. Re-read every head. A PR whose head moved gets nothing posted.
+    7. Re-read every head and `main`. A PR whose head moved gets nothing posted, and if `main` moved after the check, no success is posted.
     8. Post success, with `checkedMain` and `group`, on the landed PRs, and failure on the failed ones.
     9. Call `updateBranch` for each update.
 
@@ -299,8 +299,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
     1. `git worktree add` a temporary directory at `main-sha`;
     2. `git merge --no-ff --no-edit` each head, in order;
     3. `npm ci`;
-    4. `npm run verify`;
-    5. `pipx run ruff==0.17.2 check .`.
+    4. the `lint`, `test` (`npm run test:coverage`) and `build` jobs' commands from `ci.yml`, plus `pipx run ruff==0.17.2 check .`.
 
     It removes the worktree on exit (`trap`).
 
