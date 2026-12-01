@@ -103,6 +103,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     npcs: save.npcs,
     crime: save.crime,
     jail: save.jail,
+    injury: save.injury,
     home: save.home,
     stash: save.stash,
     swim: { color: save.swim.color, style: save.swim.style },
@@ -124,6 +125,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     JSON.stringify({ ...save, name: "x" }),
     JSON.stringify({ ...save, version: 2 }),
     JSON.stringify({ ...save, coins: -5 }),
+    JSON.stringify({ ...save, injury: { endsAt: "later" } }),
     JSON.stringify({ ...save, settings: { quality: "ultra", muted: true } }),
     JSON.stringify({
       ...save,
