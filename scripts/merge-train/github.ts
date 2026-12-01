@@ -46,13 +46,21 @@ const SHA = /^[0-9a-f]{40}$/;
 /** Results that satisfy a required check (a skipped or neutral one counts). */
 const PASSING: ReadonlySet<string> = new Set(["SUCCESS", "SKIPPED", "NEUTRAL"]);
 
+/** A `gh` that authenticates as the owner of `token` (else as the ambient
+ * `GH_TOKEN`); the train uses a second one for `update-branch` only. */
+export const ghAs =
+  (token?: string): Gh =>
+  async (args) => {
+    const { stdout } = await promisify(execFile)("gh", [...args], {
+      maxBuffer: 256 * 1024 * 1024,
+      env:
+        token === undefined ? process.env : { ...process.env, GH_TOKEN: token },
+    });
+    return stdout;
+  };
+
 /** The `gh` that production uses. */
-export const ghCli: Gh = async (args) => {
-  const { stdout } = await promisify(execFile)("gh", [...args], {
-    maxBuffer: 256 * 1024 * 1024,
-  });
-  return stdout;
-};
+export const ghCli: Gh = ghAs();
 
 // ---- validation helpers: each narrows an untrusted value or throws ----
 
@@ -204,21 +212,10 @@ const QUERY = `query($owner: String!, $name: String!, $after: String) {
   }
 }`;
 
-/** The open pull requests to `main` that may be landed: not a draft,
- * auto-merge requested, mergeable, no unresolved review thread and every
- * required check (`requiredChecks`, which the caller reads from its config
- * since the token can't read branch protection; `merge-train` is ignored)
- * passing on the head: SUCCESS, SKIPPED or NEUTRAL, as branch protection counts. */
-export async function readyPrs(
-  gh: Gh,
-  requiredChecks: readonly string[],
-): Promise<ReadyPr[]> {
-  const repo = repoName();
-  const [owner = "", name = ""] = repo.split("/");
-  const required = requiredChecks.filter((n) => n !== TRAIN_CHECK);
-  if (required.length === 0) bad("no required checks, so nothing can be ready");
-
-  const ready: ReadyPr[] = [];
+/** Every open pull request to `main` as a raw GraphQL node, all pages. */
+async function openPrNodes(gh: Gh): Promise<unknown[]> {
+  const [owner = "", name = ""] = repoName().split("/");
+  const nodes: unknown[] = [];
   let after: string | undefined;
   for (let page = 0; page < 40; page++) {
     const args = [
@@ -240,15 +237,79 @@ export async function readyPrs(
       "pullRequests",
       "repository",
     );
-    for (const node of list(prs, "nodes", "pullRequests")) {
-      const pr = readyPr(node, required);
-      if (pr !== undefined) ready.push(pr);
-    }
+    nodes.push(...list(prs, "nodes", "pullRequests"));
     const info = field(prs, "pageInfo", "pullRequests");
-    if (field(info, "hasNextPage", "pageInfo") !== true) return ready;
+    if (field(info, "hasNextPage", "pageInfo") !== true) return nodes;
     after = str(info, "endCursor", "pageInfo");
   }
   return bad("more than 2,000 open pull requests");
+}
+
+/** The open pull requests to `main` that may be landed: not a draft,
+ * auto-merge requested, mergeable, no unresolved review thread and every
+ * required check (`requiredChecks`, which the caller reads from its config
+ * since the token can't read branch protection; `merge-train` is ignored)
+ * passing on the head: SUCCESS, SKIPPED or NEUTRAL, as branch protection counts. */
+export async function readyPrs(
+  gh: Gh,
+  requiredChecks: readonly string[],
+): Promise<ReadyPr[]> {
+  const required = requiredChecks.filter((n) => n !== TRAIN_CHECK);
+  if (required.length === 0) bad("no required checks, so nothing can be ready");
+  const ready: ReadyPr[] = [];
+  for (const node of await openPrNodes(gh)) {
+    const pr = readyPr(node, required);
+    if (pr !== undefined) ready.push(pr);
+  }
+  return ready;
+}
+
+/** Every open PR holding a `merge-train` success on its head, ready or not
+ * (a thread reopened after the success makes it not ready, and it would
+ * auto-merge the moment it is ready again unless the tick resets it). */
+export async function trainHolders(
+  gh: Gh,
+): Promise<Array<{ number: number; headSha: string; meta: TrainMeta }>> {
+  const what = "pull request";
+  const holders: Array<{ number: number; headSha: string; meta: TrainMeta }> =
+    [];
+  for (const node of await openPrNodes(gh)) {
+    const number = field(node, "number", what);
+    if (typeof number !== "number") return bad("pull request.number");
+    const headSha = sha(str(node, "headRefOid", what), "headRefOid");
+    const commit = field(
+      list(field(node, "commits", what), "nodes", "commits")[0],
+      "commit",
+      "commit",
+    );
+    const rollup = field(commit, "statusCheckRollup", "commit");
+    // the rollup is for the newest commit; if that is not the head, don't trust it
+    if (
+      str(commit, "oid", "commit") !== headSha ||
+      rollup === null ||
+      rollup === undefined
+    )
+      continue;
+    // shortcut: a rollup of more than 100 contexts may hide the train's check; page the contexts if that ever happens
+    const train = latestByName(
+      list(field(rollup, "contexts", "rollup"), "nodes", "contexts").map(
+        parseContext,
+      ),
+    ).get(TRAIN_CHECK);
+    const meta =
+      train?.result === "SUCCESS" ? parseMeta(train.text) : undefined;
+    if (meta) holders.push({ number, headSha, meta });
+  }
+  return holders;
+}
+
+/** The sha `main` points at. */
+export async function mainHead(gh: Gh): Promise<string> {
+  const body = parse(
+    await gh(["api", `repos/${repoName()}/commits/main`]),
+    "main",
+  );
+  return sha(str(body, "sha", "main"), "main head");
 }
 
 /** The ready PR for one GraphQL node, or undefined when it is not ready. */

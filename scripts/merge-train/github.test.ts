@@ -8,11 +8,13 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import {
   changedFiles,
+  mainHead,
   mainSince,
   postTrainCheck,
   prFiles,
   readyPrs,
   testedBase,
+  trainHolders,
   updateBranch,
   type Gh,
 } from "./github.ts";
@@ -467,5 +469,42 @@ describe("writes", () => {
       "-f",
       `expected_head_sha=${sha(7)}`,
     ]);
+  });
+
+  test("trainHolders: lists every open PR with a merge-train success, ready or not", async () => {
+    const holders = await trainHolders(fake(readyRoutes).gh);
+    // only 106 has a success; 108's run is still in progress
+    assert.deepEqual(holders, [
+      {
+        number: 106,
+        headSha: sha(106),
+        meta: { checkedMain: sha(0x2328), group: [106, 110] },
+      },
+    ]);
+    // a reopened thread makes it not ready, but it still holds the success
+    const open = fixture("ready-prs.json").replace(
+      /("number": 106,[\s\S]*?"isResolved": )true/,
+      "$1false",
+    );
+    assert.deepEqual(
+      (await trainHolders(fake(graphql(open)).gh)).map((h) => h.number),
+      [106],
+    );
+    assert.ok(
+      !(await readyPrs(fake(graphql(open)).gh, REQUIRED)).some(
+        (p) => p.number === 106,
+      ),
+    );
+  });
+
+  test("trainHolders: rejects malformed JSON", async () => {
+    await assert.rejects(trainHolders(fake(graphql("{nope")).gh), /github:/);
+  });
+
+  test("mainHead: reads main's sha and refuses anything else", async () => {
+    const ok = fake([[/commits\/main/, JSON.stringify({ sha: sha(5) })]]);
+    assert.equal(await mainHead(ok.gh), sha(5));
+    const bad = fake([[/commits\/main/, JSON.stringify({ sha: "main" })]]);
+    await assert.rejects(mainHead(bad.gh), /github:/);
   });
 });
