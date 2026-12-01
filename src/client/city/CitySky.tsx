@@ -40,6 +40,7 @@ uniform vec3 uZenith;
 uniform vec3 uHorizon;
 uniform vec3 uGlow;
 uniform float uNeon;
+uniform float uStorm;
 uniform float uTime;
 uniform float uMotion;
 uniform float uCamZ;
@@ -126,6 +127,7 @@ void main() {
 
   // below the horizon: the horizon's own color, so the sea can fade into it
   if (up < 0.0) col = horizonColor(uHorizon, uGlow, vDir.z / max(length(vDir.xz), 0.0001));
+  col = mix(col, vec3(0.17, 0.20, 0.25), uStorm * 0.72 * smoothstep(0.0, 0.25, up));
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -152,8 +154,18 @@ void main() {
  * A dome of dusk over the city, with stars and the glow of the streets along
  * the horizon. It follows the camera, so it never runs out at the edge of view.
  */
-export function CitySky({ night }: { night: number }) {
+export function CitySky({
+  night,
+  storm = 0,
+}: {
+  night: number;
+  storm?: number;
+}) {
   const uCamZ = useMemo(() => ({ value: 0 }), []);
+  const uStorm = useMemo(() => ({ value: 0 }), []);
+  useEffect(() => {
+    uStorm.value = storm;
+  }, [uStorm, storm]);
   const root = useMemo(() => {
     const dome = new THREE.Mesh(
       new THREE.SphereGeometry(RADIUS, 24, 16),
@@ -166,6 +178,7 @@ export function CitySky({ night }: { night: number }) {
           uTime: CITY_CLOCK.uTime,
           uMotion: CITY_CLOCK.uMotion,
           uCamZ,
+          uStorm,
           uShoreZ: { value: SHORE_Z },
         },
         side: THREE.BackSide,
@@ -216,7 +229,7 @@ export function CitySky({ night }: { night: number }) {
     const group = new THREE.Group();
     group.add(dome, stars);
     return group;
-  }, [uCamZ]);
+  }, [uCamZ, uStorm]);
 
   useFrame(({ camera }) => {
     root.position.copy(camera.position);

@@ -10,6 +10,7 @@ export type PaySlip = {
   xp: number;
   clean: boolean;
   slow: boolean;
+  night: boolean;
   /** "Kitchen · Sous chef" when this shift earned a promotion, else null. */
   promotion: string | null;
   /** The promotion's bonus coins, already inside `coins`. */

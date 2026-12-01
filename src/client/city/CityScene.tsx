@@ -169,8 +169,11 @@ export function CityScene({
   // hour; neon, signs, lit windows and the walls' night glow dim by day
   const day = useDaylight();
   const afterDark = day.neon > 0.5;
-  const { rain, quiet } = useCityWeather();
-  useEffect(() => setWetWeather(rain, day.neon), [rain, day.neon]);
+  const { rain, quiet, kind } = useCityWeather();
+  useEffect(
+    () => setWetWeather(kind === "snow" ? 0 : rain, day.neon),
+    [rain, kind, day.neon],
+  );
   const background = useMemo(() => new THREE.Color(), []);
   const fog = useRef<THREE.Fog>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
@@ -182,11 +185,15 @@ export function CityScene({
     if (fog.current) {
       fog.current.color.setRGB(...day.fog);
       // clear days see far; night closes in
-      fog.current.near = 120 + 120 * day.sun;
+      fog.current.near =
+        (120 + 120 * day.sun) * (1 - (kind === "storm" ? 0.5 * rain : 0));
       // the fog is thick by the camera's far plane (600 at the Medium render
       // distance, see World.tsx), so the city's edge dissolves into the
       // horizon instead of ending in a cut
-      fog.current.far = Math.min(420 + 320 * day.sun, 590) * (far / 600);
+      fog.current.far =
+        Math.min(420 + 320 * day.sun, 590) *
+        (far / 600) *
+        (1 - (kind === "storm" ? 0.35 * rain : 0));
     }
     if (sun.current) {
       // celestial directional light: sun by day, reused as cool moonlight at
@@ -223,7 +230,8 @@ export function CityScene({
           sunG * sW + moonG * mW,
           sunB * sW + moonB * mW,
         );
-        sun.current.intensity = total - 0.48 * rain * wSun;
+        sun.current.intensity =
+          total - (kind === "storm" ? 0.7 : 0.48) * rain * wSun;
       }
     }
     if (hemi.current) {
@@ -232,7 +240,7 @@ export function CityScene({
       hemi.current.intensity = day.hemi * (1 - 0.18 * rain);
     }
     dimForDay(meshes, day.neon);
-  }, [day, rain, background, meshes, far]);
+  }, [day, rain, kind, background, meshes, far]);
 
   useFrame(({ gl, clock, camera }) => {
     CITY_CLOCK.uTime.value = clock.elapsedTime;
@@ -328,9 +336,14 @@ export function CityScene({
           <CityMaterialDetail meshes={meshes} ground={groundMaterial} />
         </Suspense>
       )}
-      <CitySky night={day.neon} />
+      <CitySky night={day.neon} storm={kind === "storm" ? rain : 0} />
       {rain > 0 && !reduced && (
-        <Rain amount={rain} low={tier === "low"} night={day.neon} />
+        <Rain
+          amount={rain}
+          low={tier === "low"}
+          night={day.neon}
+          snow={kind === "snow"}
+        />
       )}
       <hemisphereLight ref={hemi} args={["#8fa6ff", "#2a1038", 1.6]} />
       {Array.from({ length: lightCount }, (_, i) => (

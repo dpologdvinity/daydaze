@@ -4257,3 +4257,25 @@ button:focus-visible {
   opacity: 0.45;
   cursor: default;
 }
+
+/* A quiet headline from the city's weekly standings. */
+.city-news {
+  position: absolute;
+  bottom: 5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(28rem, 85vw);
+  padding: 0.35rem 0.8rem;
+  border-radius: 1rem;
+  background: rgb(20 12 31 / 85%);
+  color: white;
+  font-size: 0.8rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .city-news {
+    bottom: 330px;
+  }
+}
