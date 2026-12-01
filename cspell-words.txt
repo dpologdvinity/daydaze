@@ -16,6 +16,7 @@ PLOS
 Packt
 Palmius
 Paramore
+Sagerfrog
 Schulman
 Ternal
 Warriorcats
@@ -389,6 +390,7 @@ esac
 estong
 ethusiastic
 eyetile
+eyewear
 fagg
 fantage
 farnesene
@@ -418,6 +420,7 @@ forno
 fortnite
 fract
 frameloop
+frankyaye
 freesound
 freestyling
 freja
@@ -1094,6 +1097,7 @@ soju
 somm
 sonntag
 sorbetes
+spamrakuen
 sparkliest
 spector
 spheniscus
