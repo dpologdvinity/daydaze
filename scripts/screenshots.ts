@@ -4127,6 +4127,22 @@ const SHOTS: {
     "wears=tee~eea8be.denim-shorts~202538.beret~81264c,tee~dde2ec.denim-shorts~253653.sun-hat~d3ac68,tee~f3ccd8.denim-shorts~202538.cowboy-hat~573880&cam=0,1.48,3.8&target=0,1.47,0",
     "body",
   ),
+  // the bags, front and back, so the straps show over each shoulder
+  lineupShot(
+    "doll-bags",
+    "wears=tee~eea8be.denim-shorts~202538.shoulder-bag~6b2e22,tee~dde2ec.denim-shorts~253653.handbag~1c1c24,tee~f3ccd8.denim-shorts~202538.shopping-bag~c8324a&cam=0,1.1,3.6&target=0,1.0,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-bags-back",
+    "wears=tee~eea8be.denim-shorts~202538.shoulder-bag~6b2e22,tee~dde2ec.denim-shorts~253653.handbag~1c1c24,tee~f3ccd8.denim-shorts~202538.shopping-bag~c8324a&cam=0,1.1,-3.6&target=0,1.0,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-bags-men",
+    "men=1&wears=tee~eea8be.denim-shorts~202538.shoulder-bag~6b2e22,tee~dde2ec.denim-shorts~253653.handbag~1c1c24,tee~f3ccd8.denim-shorts~202538.shopping-bag~c8324a&cam=0,1.15,3.8&target=0,1.05,0",
+    "body",
+  ),
   lineupShot(
     "doll-tights",
     "shoes=ballet-flats,mary-janes,loafers&wears=tee~eea8be.denim-shorts~202538.tights~33283b,tee~dde2ec.denim-shorts~253653.sheer-tights~33283b,tee~f3ccd8.denim-shorts~202538.fishnet-tights~33283b&cam=0,0.55,3.7&target=0,0.5,0",
