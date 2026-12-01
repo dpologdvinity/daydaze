@@ -28,7 +28,9 @@ Not intended for children.
 - **A semi-realistic 3D doll** built in Blender, with a face and body closet,
   outfits, shoes, piercings, jewelry (earrings, necklaces, rings, bracelets,
   watches and anklets in four metals and nine stones; headbands, tiaras,
-  claw clips, bows, scrunchies and clips on every hairstyle), makeup, walk styles,
+  claw clips, bows, scrunchies and clips on every hairstyle; nine glasses
+  frames in ten colors with clear, tinted, fade or mirrored lenses), makeup,
+  walk styles,
   dances and pronouns.
 - **Online** (guests and accounts with cloud saves, shared rooms, chat with
   a strict filter option, friends, block, mute and report, Crazy Eights,

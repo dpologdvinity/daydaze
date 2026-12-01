@@ -1,0 +1,15 @@
+{
+  "glasses01_cc0": {
+    "round": ["toigo_round_glasses_leopard", 0.5],
+    "square": ["kwnet_at_optical_glasses", 0.45],
+    "cat-eye": ["spamrakuen_sagerfrogs_glasses_01"],
+    "wayfarer": ["spamrakuen_tbm_glasses_frames_01"],
+    "oval": ["frankyaye_glasses_library_male"],
+    "shield": ["ews_3d_glasses"]
+  },
+  "glasses02_ccby": {
+    "aviator": ["elvs_ladies_sunglass1", 0.12],
+    "panto": ["punkduck_glasses_modern_form", 0.6],
+    "sport": ["punkduck_sport-sunglasses", "faces"]
+  }
+}
