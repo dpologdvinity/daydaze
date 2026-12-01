@@ -589,6 +589,78 @@ export const CREDITS: readonly {
           "The shopping bag, carried at her side, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Classic Clutch",
+        author: "eeelabvisual",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/classic-clutch-88b8350508204b8f844c224ac5d89c37",
+        usedFor:
+          "The woven clutch, held flat in her right hand: rescaled, its texture made a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tote Bag",
+        author: "eeelabvisual",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/tote-bag-fbbb42068b4649139099e213db039531",
+        usedFor:
+          "The tote, carried by its handles in her right hand: rescaled, handles drawn together, tinted by a grayscale detail map.",
+      },
+      {
+        title: "Purse",
+        author: "Jogetsu",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/purse-1e2b45735eb340588a4adecbb4bf5ef0",
+        usedFor:
+          "The top-handle bag, carried in her right hand: rescaled, its buckles gold, the leather tinted by a grayscale detail map.",
+      },
+      {
+        title: "Woven Handbag",
+        author: "eeelabvisual",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/woven-handbag-3c047b3262eb46c8bb07e80fe7a11698",
+        usedFor:
+          "The bowl bag, carried in her right hand: rescaled, tinted by a grayscale detail map.",
+      },
+      {
+        title: "Grey Purse",
+        author: "davidtest123",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/grey-purse-5ef7ef0ccbcb4fbc9f039be050d84bc3",
+        usedFor:
+          "The hobo bag, carried in her right hand: rescaled and decimated, tinted by a grayscale detail map.",
+      },
+      {
+        title: "Pine- Lotus Handbag (EMP (JHR) 18G)",
+        author: "eeelabvisual",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/pine-lotus-handbag-emp-jhr-18g-6bc7060fb3bb49acb77720f7ad76a4d6",
+        usedFor:
+          "The rattan box bag, carried in her right hand: its crossbody strap removed, tinted by a grayscale detail map.",
+      },
+      {
+        title: "Woven straw basket bag",
+        author: "shushilda",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/woven-straw-basket-bag-cf911381863b4cbf951a33abf1d96305",
+        usedFor:
+          "The straw basket bag, carried in her right hand: decimated, its weave kept in a grayscale detail map for tinting.",
+      },
+      {
+        title: "Briefcase",
+        author: "BryanSanchinolo",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/briefcase-2b576e4feafc42cb9064d0e8724dc54e",
+        usedFor:
+          "The briefcase, carried in the right hand: rescaled, its locks gold, tinted by a grayscale detail map.",
+      },
+      {
+        title: "Sports Bag",
+        author: "Zeps3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/sports-bag-4f3da061584a4c51be8cb4a54b7586a2",
+        usedFor:
+          "The gym duffel, carried by its handles in the right hand: decimated, tinted by a grayscale detail map.",
+      },
+      {
         title: "Round Glasses (leopard)",
         author: "MargaretToigo",
         license: "CC0 1.0",

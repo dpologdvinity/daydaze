@@ -92,6 +92,8 @@ export type DollState = {
   afloat?: boolean | undefined;
   /** She rides a wheelchair: she sits whether she rolls or waits. */
   seated?: boolean | undefined;
+  /** A bag hangs in her hand: she stands calmly, arms down (idlePlan). */
+  carrying?: boolean | undefined;
 };
 
 /** A clip to play: `rate` scales its speed; `offset` (seconds) shifts its
@@ -194,6 +196,7 @@ export function pickClip(s: DollState): Play | null {
           !!s.packs?.has("social"),
           s.into ?? 0,
           ready,
+          s.carrying === true,
         ),
         1,
         0,
