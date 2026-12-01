@@ -7,9 +7,10 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
-const SCRIPT = new URL("./pr-files.sh", import.meta.url).pathname;
+const SCRIPT = fileURLToPath(new URL("./pr-files.sh", import.meta.url));
 
 /** Runs pr-files.sh for PR 7 with a `gh` that runs `body` (bash). */
 function run(body: string, ...flags: string[]) {
