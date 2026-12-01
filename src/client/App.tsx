@@ -805,6 +805,7 @@ export function App() {
           onPortal={(portal) => travel(portal.target, portal.targetSpawn)}
           home={shownHome}
           onShelf={() => setShopping(true)}
+          onHome={visiting.owner ? undefined : setHome}
           car={parkedOrHome(save.car)}
           onPark={setCar}
           pet={save.pet}
