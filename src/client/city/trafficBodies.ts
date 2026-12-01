@@ -6,7 +6,7 @@
 // car, near and distance twin each, sized to the car's tyre and turned by the
 // distance it has rolled and, at the front, its steering.
 import { useGLTF } from "@react-three/drei";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { lampGain } from "../../game/city/daylight.ts";
 import { BODY_KEYS, bodyUrl, type BodyKey } from "../../game/driving/bodies.ts";
@@ -15,6 +15,8 @@ import { createCarGlow } from "./carGlow.ts";
 import { setCarLampGlow } from "./carLamps.ts";
 import { bodyGeometry, mergedBody } from "./carBodies.ts";
 import { useDaylight } from "./daylight.ts";
+import { PAD_LIFT, contactPads } from "./contactPads.ts";
+import { useGraphics } from "../world/quality.ts";
 import { WHEELS_PER_CAR, wheelMatrix } from "./wheelPlacement.ts";
 
 const URLS = BODY_KEYS.flatMap((key) =>
@@ -66,6 +68,15 @@ function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
   return m;
 }
 
+/** The road's surface height (plan.ts: center 0.02, 0.04 thick). */
+const ROAD_TOP = 0.04;
+/** A pad reaches this far (meters) past a body's wheels, front and back. */
+const PAD_LENGTH = 2.4;
+/** And this far past the tyres, either side. */
+const PAD_WIDTH = 1;
+const pad = new THREE.Matrix4();
+const padSize = new THREE.Vector3();
+
 /** The body whose wheel every car borrows. */
 const WHEEL_BODY: BodyKey = "sedan";
 
@@ -109,6 +120,9 @@ export type TrafficBodies = {
 export function useTrafficBodies(capacity: number): TrafficBodies {
   const gltfs = useGLTF(URLS);
   const day = useDaylight();
+  // the pads show where the occlusion pass is off; flush reads it each frame
+  const padded = useRef(true);
+  const { ao } = useGraphics();
   const lamp = useMemo(() => ({ value: 0.5 }), []);
   const built = useMemo(() => {
     const material = trafficMaterial(lamp);
@@ -149,14 +163,30 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
       mesh.visible = false;
       return mesh;
     });
-    return { material, meshes, wheels, glow: createCarGlow(capacity) };
+    const { mesh: pads, material: padMaterial } = contactPads(capacity);
+    return {
+      material,
+      meshes,
+      wheels,
+      pads,
+      padMaterial,
+      glow: createCarGlow(capacity),
+    };
   }, [gltfs, capacity, lamp]);
   // the meshes with a body's own material: counted, flushed and hidden together
   const solid = useMemo(
     () => [...built.meshes.values(), ...built.wheels],
     [built],
   );
-  const all = useMemo(() => [...solid, ...built.glow.meshes], [solid, built]);
+  const all = useMemo(
+    () => [...solid, built.pads, ...built.glow.meshes],
+    [solid, built],
+  );
+  useEffect(() => {
+    // also here, as parked cars flush only when she moves: a menu switch shows at once
+    padded.current = !ao;
+    built.pads.visible = !ao && built.pads.count > 0;
+  }, [ao, built]);
   useEffect(() => {
     lamp.value = lampGain(day.neon);
     setCarLampGlow(day.neon);
@@ -169,6 +199,8 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
         mesh.dispose();
       }
       built.material.dispose();
+      built.padMaterial.map?.dispose();
+      built.padMaterial.dispose();
       for (const mesh of built.glow.meshes)
         [mesh.material].flat().forEach((m) => m.dispose());
     },
@@ -179,6 +211,7 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
       all,
       reset() {
         for (const mesh of solid) mesh.count = 0;
+        built.pads.count = 0;
         built.glow.reset();
       },
       put(body, color, x, z, yaw, far, travel = 0, steer = 0, lit = false) {
@@ -198,8 +231,21 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
         mesh.setMatrixAt(mesh.count, matrix);
         mesh.setColorAt(mesh.count, color);
         mesh.count++;
-        // the wheels, sized from the shared wheel to this body's tyre
         const layout = BODY_WHEELS[body];
+        if (built.pads.count < capacity)
+          built.pads.setMatrixAt(
+            built.pads.count++,
+            pad.compose(
+              place.set(x, ROAD_TOP + PAD_LIFT, z),
+              turn,
+              padSize.set(
+                2 * Math.max(layout.frontX, layout.rearX) + PAD_WIDTH,
+                1,
+                layout.frontZ - layout.rearZ + PAD_LENGTH,
+              ),
+            ),
+          );
+        // the wheels, sized from the shared wheel to this body's tyre
         const size = layout.radius / BODY_WHEELS[WHEEL_BODY].radius;
         for (let i = 0; i < WHEELS_PER_CAR; i++) {
           wheelMatrix(wheel, layout, i, travel, steer, size);
@@ -210,6 +256,8 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
       },
       flush() {
         built.glow.flush();
+        built.pads.visible = padded.current && built.pads.count > 0;
+        built.pads.instanceMatrix.needsUpdate = true;
         for (const mesh of solid) {
           mesh.visible = mesh.count > 0;
           mesh.instanceMatrix.needsUpdate = true;

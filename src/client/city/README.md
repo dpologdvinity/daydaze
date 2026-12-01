@@ -31,6 +31,7 @@ The open city: `CityScene.tsx` streams the ground, life and authored architectur
 | `labelAtlas.ts`                                 | Draws every sign and ad name into one atlas texture                                |
 | `shaders.ts`                                    | Shader patches that animate instanced materials (blink, flicker, steam, sway, bob) |
 | `bake.ts` (+ `bake.test.ts`)                    | Merges many copies of one small shape into a single geometry                       |
+| `contactPads.ts`                                | Baked ambient occlusion on Performance: soft dark pads under cars and furniture    |
 | `instancedProps.ts`                             | Places a downloaded model at a few spots as instanced meshes                       |
 | `dispose.ts`                                    | Teardown for instanced layers drawn from downloaded models                         |
 | `DreamBuildings.tsx`                            | The authored architecture, including distant silhouettes                           |
