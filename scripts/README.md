@@ -16,12 +16,12 @@ Build, CI and asset tooling for the repo. TypeScript scripts run with `node --ex
 
 ### CI selection and merge line
 
-| File                                         | What it does                                                                                                                                                                           |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `select-tests.ts` (+ `select-tests.test.ts`) | Picks which browser tests a PR runs from its changed files and the test map recorded by `tests/test-map.ts`; used by `playwright.yml` (see [`../tests/README.md`](../tests/README.md)) |
-| `docs-only.ts` (+ `docs-only.test.ts`)       | Prints `true` when a change touches only files the browser suites cannot notice, so they are skipped                                                                                   |
-| `main-merged-only.sh`                        | Prints `true` when a PR head only merges `main` into a commit whose browser suites already passed, so only the fast checks re-run                                                      |
-| `next-update.ts` (+ `next-update.test.ts`)   | Picks the one auto-merge PR to bring up to date next; used by `auto-update.yml`                                                                                                        |
+| File                                         | What it does                                                                                                                                                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `select-tests.ts` (+ `select-tests.test.ts`) | Picks which browser tests a PR runs from its changed files and the test map recorded by `tests/test-map.ts` (and skips dependency-only and unmapped `server/` changes); used by `playwright.yml` (see [`../tests/README.md`](../tests/README.md)) |
+| `docs-only.ts` (+ `docs-only.test.ts`)       | Prints `true` when a change touches only files the browser suites cannot notice, so they are skipped                                                                                                                                              |
+| `main-merged-only.sh`                        | Prints `true` when a PR head only merges `main` into a commit whose browser suites already passed, so only the fast checks re-run                                                                                                                 |
+| `next-update.ts` (+ `next-update.test.ts`)   | Picks the one auto-merge PR to bring up to date next; used by `auto-update.yml`                                                                                                                                                                   |
 
 ### Screenshots, recording and profiling
 

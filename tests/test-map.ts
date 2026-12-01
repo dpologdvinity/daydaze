@@ -18,7 +18,9 @@ export function repoPath(url: string): string | null {
   }
   if (u.hostname !== "localhost" && u.hostname !== "127.0.0.1") return null;
   const path = decodeURIComponent(u.pathname);
-  if (path.startsWith("/src/")) return path.slice(1);
+  // server/ modules the client imports (chatFilter.ts) are served from the root too
+  if (path.startsWith("/src/") || path.startsWith("/server/"))
+    return path.slice(1);
   // Vite internals and pre-bundled dependencies (package.json covers those)
   if (/^\/(@|node_modules\/|__)/.test(path)) return null;
   // anything else with a file extension is served from public/

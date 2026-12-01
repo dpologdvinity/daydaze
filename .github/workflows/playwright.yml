@@ -32,7 +32,11 @@ jobs:
       pw_grep: ${{ steps.scope.outputs.pw_grep }}
       has_map: ${{ steps.scope.outputs.has_map }}
     steps:
+      # depth 2: a PR's merge commit and its first parent (main), so
+      # select-tests.ts can tell whether Playwright or Vite moved
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -62,7 +66,7 @@ jobs:
             else
               map_run=$(gh run list --workflow Tests --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
-              pick=$(node --experimental-strip-types scripts/select-tests.ts /tmp/test-map < /tmp/changed.txt)
+              pick=$(BASE_REV=HEAD^1 node --experimental-strip-types scripts/select-tests.ts /tmp/test-map < /tmp/changed.txt)
               case "$pick" in
                 none) run=false; echo "No browser test loads the changed files." ;;
                 all) ;;
@@ -160,13 +164,15 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      # A change that only touches docs or editor/lint config cannot break a
-      # browser test: report green without the slow steps. The job still runs,
-      # so the required check names (browser (1..4), minigames) always report.
+      # A change that only touches docs, editor/lint config or dependencies
+      # (not Playwright or Vite) cannot break a browser test: report green
+      # without the slow steps. The job still runs, so the required check names (browser (1..4), minigames) always report.
       - id: scope
         name: Docs-only change, or only main merged in?
         env:
@@ -188,6 +194,9 @@ jobs:
           elif [ -n "$PR" ] && [ "$(node --experimental-strip-types scripts/docs-only.ts < /tmp/changed.txt)" = true ]; then
             run=false
             echo "Docs-only change: skipping the browser tests."
+          elif [ -n "$PR" ] && [ "$(BASE_REV=HEAD^1 node --experimental-strip-types scripts/select-tests.ts --deps-only < /tmp/changed.txt)" = true ]; then
+            run=false
+            echo "Dependency-only change: skipping the browser tests; main's full run covers it."
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - if: steps.scope.outputs.run == 'true'

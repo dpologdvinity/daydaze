@@ -4,8 +4,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   grepFor,
+  isDependencyOnly,
   selectTests,
   specImportClosure,
+  toolchainChanged,
   type TestMapEntry,
 } from "./select-tests.ts";
 
@@ -21,7 +23,7 @@ const MAP: TestMapEntry[] = [
   { title: "the zoo's gate", files: ["src/client/App.tsx", "src/game/zoo.ts"] },
   {
     title: "Lune: take a chair",
-    files: ["src/client/App.tsx", "src/game/lune.ts"],
+    files: ["src/client/App.tsx", "src/game/lune.ts", "server/src/chat.ts"],
   },
   {
     title: "Vinyl Vault sells a record",
@@ -31,12 +33,17 @@ const MAP: TestMapEntry[] = [
 const none = new Set<string>();
 
 test("a change to files only some tests load runs just those tests", () => {
-  assert.deepEqual(selectTests(["src/game/ramen.ts"], MAP, none), {
+  assert.deepEqual(selectTests(["src/game/ramen.ts"], MAP, none, false), {
     kind: "some",
     titles: ["Ramen Rush: a shift"],
   });
   assert.deepEqual(
-    selectTests(["src/game/zoo.ts", "public/models/bowl.glb"], MAP, none),
+    selectTests(
+      ["src/game/zoo.ts", "public/models/bowl.glb"],
+      MAP,
+      none,
+      false,
+    ),
     {
       kind: "some",
       titles: ["Ramen Rush: a shift", "the zoo's gate"],
@@ -46,14 +53,19 @@ test("a change to files only some tests load runs just those tests", () => {
 
 test("docs and unit tests alone run no browser tests", () => {
   assert.deepEqual(
-    selectTests(["README.md", "src/game/ramen.test.ts"], MAP, none),
+    selectTests(["README.md", "src/game/ramen.test.ts"], MAP, none, false),
     {
       kind: "none",
     },
   );
   // the unit test is ignored, the module it tests still selects
   assert.deepEqual(
-    selectTests(["src/game/ramen.test.ts", "src/game/ramen.ts"], MAP, none),
+    selectTests(
+      ["src/game/ramen.test.ts", "src/game/ramen.ts"],
+      MAP,
+      none,
+      false,
+    ),
     {
       kind: "some",
       titles: ["Ramen Rush: a shift"],
@@ -63,12 +75,9 @@ test("docs and unit tests alone run no browser tests", () => {
 
 test("anything the map cannot vouch for runs the full suite", () => {
   const all = (changed: string[], specImports = none) =>
-    selectTests(changed, MAP, specImports).kind;
-  assert.equal(selectTests(["src/game/ramen.ts"], [], none).kind, "all"); // no map yet
+    selectTests(changed, MAP, specImports, false).kind;
+  assert.equal(selectTests(["src/game/ramen.ts"], [], none, false).kind, "all"); // no map yet
   assert.equal(all(["src/game/new-thing.ts"]), "all"); // no recorded test loaded it
-  assert.equal(all(["package.json"]), "all"); // dependencies
-  assert.equal(all(["tests/client.spec.ts"]), "all"); // the tests themselves
-  assert.equal(all(["playwright.config.ts"]), "all");
   assert.equal(all(["index.html"]), "all");
   assert.equal(all(["src/game/ramen.ts", "vite.config.ts"]), "all");
   // a spec imports it directly, so its expectations can change with it
@@ -78,8 +87,75 @@ test("anything the map cannot vouch for runs the full suite", () => {
   );
 });
 
+test("a dependency-only change runs no browser tests, like Dependabot", () => {
+  const pick = (changed: string[], toolchainMoved = false) =>
+    selectTests(changed, MAP, none, toolchainMoved);
+  assert.deepEqual(pick(["package-lock.json"]), { kind: "none" });
+  assert.deepEqual(pick(["package.json", "package-lock.json"]), {
+    kind: "none",
+  });
+  // no map yet still skips: the bump needs no map to vouch for it
+  assert.deepEqual(selectTests(["package-lock.json"], [], none, false), {
+    kind: "none",
+  });
+  // mixed with game code, only the game code selects
+  assert.deepEqual(pick(["package-lock.json", "src/game/zoo.ts"]), {
+    kind: "some",
+    titles: ["the zoo's gate"],
+  });
+  // a Playwright or Vite bump changes how the tests run
+  assert.equal(pick(["package-lock.json"], true).kind, "all");
+  assert.equal(pick(["package.json", "src/game/zoo.ts"], true).kind, "all");
+});
+
+test("server files select by the test map, not a hand-written list", () => {
+  const pick = (changed: string[], specImports = none) =>
+    selectTests(changed, MAP, specImports, false);
+  // no test loaded it: the Worker cannot change a browser test
+  assert.deepEqual(pick(["server/src/worker/index.ts"]), { kind: "none" });
+  assert.deepEqual(
+    pick(["server/migrations/0001.sql", "server/wrangler.jsonc"]),
+    {
+      kind: "none",
+    },
+  );
+  // the client imports it: the tests that load it run
+  assert.deepEqual(pick(["server/src/chat.ts"]), {
+    kind: "some",
+    titles: ["Lune: take a chair"],
+  });
+  // a spec importing it directly still runs everything
+  assert.equal(
+    pick(
+      ["server/src/worker/index.ts"],
+      new Set(["server/src/worker/index.ts"]),
+    ).kind,
+    "all",
+  );
+  // with no map nothing can be vouched for
+  assert.equal(
+    selectTests(["server/src/worker/index.ts"], [], none, false).kind,
+    "all",
+  );
+});
+
+test("test infrastructure always runs the full suite", () => {
+  for (const f of [
+    "tests/client.spec.ts",
+    "tests/test-map.ts",
+    "tests/fixtures/data.json",
+    "playwright.config.ts",
+    "playwright.online.config.ts",
+    ".github/workflows/playwright.yml",
+  ])
+    assert.equal(selectTests([f], MAP, none, false).kind, "all", f);
+});
+
 test("a change most tests load runs the full suite instead of a long list", () => {
-  assert.equal(selectTests(["src/client/App.tsx"], MAP, none).kind, "all");
+  assert.equal(
+    selectTests(["src/client/App.tsx"], MAP, none, false).kind,
+    "all",
+  );
 });
 
 test("grepFor matches each selected title literally", () => {
@@ -113,4 +189,100 @@ test("specImportClosure follows relative imports transitively", () => {
       "tests/dock.ts",
     ],
   );
+});
+
+const lock = (versions: Record<string, string>) => ({
+  packages: {
+    "": { devDependencies: { vite: "^8.0.0" } },
+    ...Object.fromEntries(
+      Object.entries(versions).map(([name, version]) => [
+        `node_modules/${name}`,
+        { version },
+      ]),
+    ),
+  },
+});
+const pkg = {
+  devDependencies: { vite: "^8.0.0", "@playwright/test": "^1.60.0" },
+};
+
+test("toolchainChanged sees Playwright and Vite moving, not other packages", () => {
+  const base = {
+    pkg,
+    lock: lock({
+      vite: "8.0.1",
+      "cross-spawn": "7.0.6",
+      "@playwright/test": "1.60.0",
+    }),
+  };
+  const withLock = (versions: Record<string, string>) => ({
+    pkg,
+    lock: lock({ vite: "8.0.1", "@playwright/test": "1.60.0", ...versions }),
+  });
+  assert.equal(
+    toolchainChanged(base, withLock({ "cross-spawn": "7.1.2" })),
+    false,
+  );
+  assert.equal(
+    toolchainChanged(base, withLock({ "cross-spawn": "7.0.6", vite: "8.0.2" })),
+    true,
+  );
+  assert.equal(
+    toolchainChanged(
+      base,
+      withLock({ "cross-spawn": "7.0.6", "@playwright/test": "1.61.0" }),
+    ),
+    true,
+  );
+  assert.equal(
+    toolchainChanged(
+      base,
+      withLock({ "cross-spawn": "7.0.6", "@vitejs/plugin-react": "5.0.0" }),
+    ),
+    true,
+  );
+  assert.equal(
+    toolchainChanged(
+      base,
+      withLock({ "cross-spawn": "7.0.6", "playwright-core": "1.61.0" }),
+    ),
+    true,
+  );
+  // a nested copy counts too
+  assert.equal(
+    toolchainChanged(
+      base,
+      withLock({ "cross-spawn": "7.0.6", "x/node_modules/vite": "7.0.0" }),
+    ),
+    true,
+  );
+  // a changed declared range counts even if the lockfile did not move
+  assert.equal(
+    toolchainChanged(base, {
+      pkg: {
+        devDependencies: { vite: "^8.1.0", "@playwright/test": "^1.60.0" },
+      },
+      lock: base.lock,
+    }),
+    true,
+  );
+  // unreadable shapes compare equal to themselves, not to a real lockfile
+  assert.equal(
+    toolchainChanged({ pkg: null, lock: null }, { pkg: null, lock: null }),
+    false,
+  );
+});
+
+test("isDependencyOnly is true for a lockfile bump alone", () => {
+  assert.equal(isDependencyOnly(["package-lock.json"], false), true);
+  assert.equal(
+    isDependencyOnly(["package-lock.json", "docs/x.md"], false),
+    true,
+  );
+  assert.equal(isDependencyOnly(["package-lock.json"], true), false);
+  assert.equal(
+    isDependencyOnly(["package-lock.json", "src/game/zoo.ts"], false),
+    false,
+  );
+  assert.equal(isDependencyOnly(["docs/x.md"], false), false);
 });
