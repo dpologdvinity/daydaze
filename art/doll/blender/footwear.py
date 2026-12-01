@@ -37,7 +37,12 @@ def build(ctx, male, skin):
     """Keep source colors and record the depth of each sole below the floor."""
     packs = json.loads(SOURCES.read_text())
     for pack, styles in packs.items():
-        kind = "Hat" if pack.startswith("hats") else "Legwear" if pack.startswith("underwear") else "Shoes"
+        kind = (
+            "Hat" if pack.startswith("hats")
+            else "Legwear" if pack.startswith("underwear")
+            else "Bag" if pack.startswith("equipment")
+            else "Shoes"
+        )
         for name, spec in styles.items():
             sources = [entry for entry in spec if isinstance(entry, str)]
             ratio = next((entry for entry in spec if isinstance(entry, float)), 1.0)

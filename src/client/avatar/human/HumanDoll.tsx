@@ -1367,6 +1367,8 @@ export function HumanDoll({
     () => piercingsOf({ piercings: piercingCode }),
     [piercingCode],
   );
+  // the seeded look's, so strangers wear their glasses too
+  const glasses = makeupOf(painted);
   // strangers (seeded dolls) come with a few pieces, as with their makeup;
   // each worn doll costs up to four draw calls, so low-tier strangers go bare
   const jewelryCode =
@@ -1946,12 +1948,19 @@ export function HumanDoll({
           <Wheelchair walk={walk} />
         </Suspense>
       )}
-      <Glasses
-        style={makeupOf(look).glasses}
-        anchors={body.anchors}
-        bones={body.bones}
-        restInverse={body.restInverse}
-      />
+      {glasses.glasses !== "none" && (
+        <Suspense fallback={null}>
+          <Glasses
+            style={glasses.glasses}
+            frameColor={glasses.frameColor}
+            lens={glasses.lens}
+            suffix={modelSuffix(look)}
+            bones={body.bones}
+            far={farParts}
+            onMeshes={track("glasses")}
+          />
+        </Suspense>
+      )}
       <HearingAids
         shell={makeupOf(look).hearing}
         anchors={body.anchors}
