@@ -1,29 +1,77 @@
 [
   {
-    "total_commits": 3,
+    "status": "ahead",
+    "total_commits": 5,
     "commits": [
+      {
+        "sha": "0000000000000000000000000000000000000014",
+        "commit": {
+          "message": "Merge pull request #99 from spoof/branch\n\nbranch commit pretending"
+        },
+        "parents": [
+          {
+            "sha": "0000000000000000000000000000000000000005"
+          }
+        ]
+      },
       {
         "sha": "0000000000000000000000000000000000000001",
         "commit": {
           "message": "Merge pull request #41 from x/feat/a\n\nfeat: a"
-        }
+        },
+        "parents": [
+          {
+            "sha": "0000000000000000000000000000000000000005"
+          },
+          {
+            "sha": "0000000000000000000000000000000000000014"
+          }
+        ]
       },
       {
         "sha": "0000000000000000000000000000000000000002",
         "commit": {
-          "message": "feat: direct push"
-        }
+          "message": "feat: squash merged a PR (#43)"
+        },
+        "parents": [
+          {
+            "sha": "0000000000000000000000000000000000000001"
+          }
+        ]
       }
     ]
   },
   {
-    "total_commits": 3,
+    "status": "ahead",
+    "total_commits": 5,
     "commits": [
+      {
+        "sha": "0000000000000000000000000000000000000015",
+        "commit": {
+          "message": "Merge pull request #98 from spoof/other\n\nbranch merge commit pretending"
+        },
+        "parents": [
+          {
+            "sha": "0000000000000000000000000000000000000002"
+          },
+          {
+            "sha": "0000000000000000000000000000000000000014"
+          }
+        ]
+      },
       {
         "sha": "0000000000000000000000000000000000000003",
         "commit": {
-          "message": "Merge pull request #42 from x/feat/b"
-        }
+          "message": "Merge pull request #42 from x/feat/b\n\nfeat: b"
+        },
+        "parents": [
+          {
+            "sha": "0000000000000000000000000000000000000002"
+          },
+          {
+            "sha": "0000000000000000000000000000000000000015"
+          }
+        ]
       }
     ]
   }

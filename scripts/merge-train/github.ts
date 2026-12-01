@@ -6,7 +6,7 @@
 // recorded responses (./fixtures). The repository comes from `GH_REPO`.
 
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -42,6 +42,9 @@ export const TRAIN_CHECK = "merge-train";
 const PR_FILES_CAP = 3000;
 
 const SHA = /^[0-9a-f]{40}$/;
+
+/** Results that satisfy a required check (a skipped or neutral one counts). */
+const PASSING: ReadonlySet<string> = new Set(["SUCCESS", "SKIPPED", "NEUTRAL"]);
 
 /** The `gh` that production uses. */
 export const ghCli: Gh = async (args) => {
@@ -148,12 +151,16 @@ function parseContext(node: unknown): Context {
   };
 }
 
-/** The newest run of each check name (a rerun replaces the earlier result). */
+/** The newest run of each check name (a rerun replaces the earlier result).
+ * A run still in progress always replaces a finished one, whatever the
+ * timestamps say; a finished run replaces it only when it ended later. */
 function latestByName(contexts: Context[]): Map<string, Context> {
   const latest = new Map<string, Context>();
   for (const c of contexts) {
     const old = latest.get(c.name);
-    if (old === undefined || c.at >= old.at) latest.set(c.name, c);
+    const running = (x: Context): boolean => x.result === "PENDING";
+    if (old === undefined || (running(c) && !running(old)) || c.at >= old.at)
+      latest.set(c.name, c);
   }
   return latest;
 }
@@ -174,20 +181,6 @@ function parseMeta(text: string | undefined): TrainMeta | undefined {
   }
 }
 
-/** The required check names from the branch protection response. */
-function requiredNames(json: string): string[] {
-  const what = "required_status_checks";
-  const body = parse(json, what);
-  const checks = list(body, "checks", what).map((c) => str(c, "context", what));
-  const names =
-    checks.length > 0
-      ? checks
-      : list(body, "contexts", what).map((c) =>
-          typeof c === "string" ? c : bad(`${what}.contexts`),
-        );
-  return names.filter((n) => n !== TRAIN_CHECK);
-}
-
 const QUERY = `query($owner: String!, $name: String!, $after: String) {
   repository(owner: $owner, name: $name) {
     pullRequests(states: OPEN, baseRefName: "main", first: 50, after: $after) {
@@ -196,7 +189,7 @@ const QUERY = `query($owner: String!, $name: String!, $after: String) {
         number isDraft mergeable headRefOid headRefName
         autoMergeRequest { enabledAt }
         reviewThreads(first: 100) { pageInfo { hasNextPage } nodes { isResolved } }
-        commits(last: 1) { nodes { commit { statusCheckRollup {
+        commits(last: 1) { nodes { commit { oid statusCheckRollup {
           contexts(first: 100) {
             pageInfo { hasNextPage }
             nodes {
@@ -213,16 +206,16 @@ const QUERY = `query($owner: String!, $name: String!, $after: String) {
 
 /** The open pull requests to `main` that may be landed: not a draft,
  * auto-merge requested, mergeable, no unresolved review thread and every
- * required check but `merge-train` green on the head. */
-export async function readyPrs(gh: Gh): Promise<ReadyPr[]> {
+ * required check (`requiredChecks`, which the caller reads from its config
+ * since the token can't read branch protection; `merge-train` is ignored)
+ * passing on the head: SUCCESS, SKIPPED or NEUTRAL, as branch protection counts. */
+export async function readyPrs(
+  gh: Gh,
+  requiredChecks: readonly string[],
+): Promise<ReadyPr[]> {
   const repo = repoName();
   const [owner = "", name = ""] = repo.split("/");
-  const required = requiredNames(
-    await gh([
-      "api",
-      `repos/${repo}/branches/main/protection/required_status_checks`,
-    ]),
-  );
+  const required = requiredChecks.filter((n) => n !== TRAIN_CHECK);
   if (required.length === 0) bad("no required checks, so nothing can be ready");
 
   const ready: ReadyPr[] = [];
@@ -279,12 +272,14 @@ function readyPr(
     list(threads, "nodes", "reviewThreads").some(
       (t) => field(t, "isResolved", "reviewThread") !== true,
     );
-  const commit = list(field(node, "commits", what), "nodes", "commits")[0];
-  const rollup = field(
-    field(commit, "commit", "commit"),
-    "statusCheckRollup",
+  const commit = field(
+    list(field(node, "commits", what), "nodes", "commits")[0],
+    "commit",
     "commit",
   );
+  // the rollup is for the newest commit; if that is not the head, don't trust it
+  const rollupIsHead = str(commit, "oid", "commit") === headSha;
+  const rollup = field(commit, "statusCheckRollup", "commit");
   const contexts =
     rollup === null || rollup === undefined
       ? undefined
@@ -303,11 +298,16 @@ function readyPr(
   );
 
   if (field(node, "isDraft", what) !== false) return undefined;
-  if (field(node, "autoMergeRequest", what) === null) return undefined;
+  // null means no auto-merge; anything but null or an object is a bad response
+  const autoMerge = field(node, "autoMergeRequest", what);
+  if (autoMerge === null) return undefined;
+  rec(autoMerge, "pull request.autoMergeRequest");
   if (field(node, "mergeable", what) !== "MERGEABLE" || open || !complete)
     return undefined;
+  if (!rollupIsHead) return undefined;
   const checks = required.map((n) => latest.get(n));
-  if (checks.some((c) => c?.result !== "SUCCESS")) return undefined;
+  if (!checks.every((c) => c !== undefined && PASSING.has(c.result)))
+    return undefined;
   const readyAt = checks.reduce(
     (max, c) => (c !== undefined && c.at > max ? c.at : max),
     "",
@@ -334,6 +334,39 @@ function readyPr(
 
 // ---- what a PR was tested against, and what changed ----
 
+/** The text of a run's `tested-base` artifact, or undefined when the run has
+ * none (expired or never uploaded). Any other failure (network, rate limit)
+ * propagates, so a tick never mistakes an outage for "no artifact". */
+async function downloadTestedBase(
+  gh: Gh,
+  repo: string,
+  id: number,
+): Promise<string | undefined> {
+  const dir = mkdtempSync(join(tmpdir(), "tested-base-"));
+  try {
+    await gh([
+      "run",
+      "download",
+      String(id),
+      "-R",
+      repo,
+      "-n",
+      "tested-base",
+      "-D",
+      dir,
+    ]);
+    const file = join(dir, "tested-base.json");
+    return existsSync(file) ? readFileSync(file, "utf8") : undefined;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (/no valid artifacts found|artifact .*not found/i.test(message))
+      return undefined;
+    throw error;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** The `main` the PR's newest passing `Tests` run for exactly `headSha` was
  * tested against (its `tested-base` artifact), or undefined when no trusted
  * run has one. Only runs of this repository's workflow at `headSha` count
@@ -357,33 +390,21 @@ export async function testedBase(
     ".github/workflows/playwright.yml",
   );
   for (const id of ids.slice(0, 5)) {
-    const dir = mkdtempSync(join(tmpdir(), "tested-base-"));
+    const text = await downloadTestedBase(gh, repo, id);
+    if (text === undefined) continue;
+    let mine: unknown;
     try {
-      await gh([
-        "run",
-        "download",
-        String(id),
-        "-R",
-        repo,
-        "-n",
-        "tested-base",
-        "-D",
-        dir,
-      ]);
-      const text = readFileSync(join(dir, "tested-base.json"), "utf8");
-      const mine = parse(text, "tested-base");
+      mine = parse(text, "tested-base");
       if (
         field(mine, "head", "tested-base") !== headSha ||
         field(mine, "pr", "tested-base") !== pr
       )
         continue;
-      const base = chooseBase([text], "");
-      if (base !== "") return base;
     } catch {
-      // this run has no readable artifact: try the next one
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
+      continue; // a malformed artifact: try the next run
     }
+    const base = chooseBase([text], "");
+    if (base !== "") return base;
   }
   return undefined;
 }
@@ -435,23 +456,49 @@ export async function prFiles(
   return { files, added };
 }
 
-/** The numbers of the PRs merged into `main` after `sha`, oldest first. */
+/** What landed on `main` after `sha`, oldest first, one entry per commit on
+ * main's first-parent chain: the PR number of a "Merge pull request #N"
+ * merge commit, or -1 for anything else (a squash, a direct push, a revert).
+ * Commits inside a merged PR are not on that chain, so their messages cannot
+ * pass for a merge. Throws when the chain can't be followed back to `sha`
+ * within what the compare API returned (it stops at 250 commits). */
 export async function mainSince(gh: Gh, sha0: string): Promise<number[]> {
   const compare = await pages(
     gh,
     `repos/${repoName()}/compare/${sha(sha0, "sha")}...main`,
   );
   const commits = compare.flatMap((p) => list(p, "commits", "compare"));
-  const total = compare.map((p) => field(p, "total_commits", "compare"));
-  if (total.some((t) => typeof t !== "number" || t !== commits.length))
-    bad("compare commits cut off");
-  const merged: number[] = [];
-  for (const c of commits) {
-    const message = str(field(c, "commit", "commit"), "message", "commit");
-    const m = /^Merge pull request #(\d+) /.exec(message);
-    if (m?.[1] !== undefined) merged.push(Number(m[1]));
+  for (const p of compare) {
+    const total = field(p, "total_commits", "compare");
+    if (typeof total !== "number" || total !== commits.length)
+      bad("compare commits cut off");
   }
-  return merged;
+  if (commits.length === 0) {
+    // nothing after sha, but only if sha really is main's head
+    return compare.every((p) => str(p, "status", "compare") === "identical")
+      ? []
+      : bad("compare is empty but main is not at sha");
+  }
+  const bySha = new Map<string, { message: string; parents: string[] }>();
+  for (const c of commits) {
+    bySha.set(str(c, "sha", "commit"), {
+      message: str(field(c, "commit", "commit"), "message", "commit"),
+      parents: list(c, "parents", "commit").map((x) => str(x, "sha", "parent")),
+    });
+  }
+  const landed: number[] = [];
+  // main's head is the newest commit the compare lists
+  let at = str(commits[commits.length - 1], "sha", "commit");
+  for (let step = 0; at !== sha0; step++) {
+    const commit = bySha.get(at);
+    const next = commit?.parents[0];
+    if (commit === undefined || next === undefined || step > commits.length)
+      return bad("main's first-parent chain does not lead back to sha");
+    const m = /^Merge pull request #(\d+) /.exec(commit.message);
+    landed.push(commit.parents.length >= 2 && m?.[1] ? Number(m[1]) : -1);
+    at = next;
+  }
+  return landed.reverse();
 }
 
 // ---- writes ----
