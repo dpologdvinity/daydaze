@@ -62,7 +62,8 @@ export function catchUpPick(
   return catchUpTests(
     footprint(prFiles, added, map, specImports),
     footprint(deltaFiles, new Set(), map, specImports),
-    selectTests(prFiles, map, specImports),
+    // toolchain assumed moved: the catch-up never skips a dependency change
+    selectTests(prFiles, map, specImports, true),
   );
 }
 

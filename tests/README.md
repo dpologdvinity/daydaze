@@ -17,7 +17,7 @@ Playwright browser tests, run against the Vite dev server (or a build, or a loca
 
 ## Test-map selection
 
-PRs run only the browser tests their changes can reach. On `main`, the Tests workflow (`.github/workflows/playwright.yml`) sets `RECORD_TEST_MAP=1`, and `recordTestMap` writes each test's loaded files to `test-map/<shard>-<worker>.jsonl`, which is uploaded as an artifact. On a PR, `scripts/select-tests.ts` reads the latest map and the PR's changed files and prints `all`, `none` or a grep pattern (`PW_GREP` in `playwright.config.ts`). It falls back to `all` when the map cannot vouch for a change. `main` always runs the full suite.
+PRs run only the browser tests their changes can reach. On `main`, the Tests workflow (`.github/workflows/playwright.yml`) sets `RECORD_TEST_MAP=1`, and `recordTestMap` writes each test's loaded files to `test-map/<shard>-<worker>.jsonl`, which is uploaded as an artifact. On a PR, `scripts/select-tests.ts` reads the latest map and the PR's changed files and prints `all`, `none` or a grep pattern (`PW_GREP` in `playwright.config.ts`). It falls back to `all` when the map cannot vouch for a change. Three cases are decided without the map's say-so: a change to only `package.json` and `package-lock.json` runs nothing, as for Dependabot PRs, unless Playwright, Vite or a `@vitejs/*` plugin changes version, or the `dev`, `build` or `preview` script changes (the plan job passes the PR's base commit as `BASE_REV` so the script can compare); a `server/` file no test loaded runs nothing; and `tests/`, `playwright*.config.ts` and `playwright.yml` always run the full suite. A dependency bump that breaks the browser shows up on `main` after the merge. `main` always runs the full suite.
 
 ## Notes
 

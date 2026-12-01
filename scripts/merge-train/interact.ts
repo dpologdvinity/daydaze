@@ -42,7 +42,9 @@ export function footprint(
   const viaImport = (f: string) =>
     (f.startsWith("src/") || f.startsWith("public/")) && !specImports.has(f);
   const lookup = code.filter((f) => !(added.has(f) && viaImport(f)));
-  const pick = lookup.length > 0 ? selectTests(lookup, map, specImports) : null;
+  // toolchain assumed moved: the train never treats a dependency change as inert
+  const pick =
+    lookup.length > 0 ? selectTests(lookup, map, specImports, true) : null;
   return {
     files: new Set(files),
     game: code.length > 0,
