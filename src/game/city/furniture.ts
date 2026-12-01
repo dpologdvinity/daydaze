@@ -215,3 +215,29 @@ export const MODEL_DIR: Partial<Record<FurnitureKind, string>> = {
   towel: "beach",
   sandcastle: "beach",
 };
+
+/**
+ * The radius (meters, at scale 1) of the contact pad under a kind: the
+ * Performance tier's baked occlusion, so the ground darkens where each piece
+ * stands. Kinds left out (hanging, flat or lying pieces, the beach's) get none.
+ */
+export const PAD_RADIUS: Partial<Record<FurnitureKind, number>> = {
+  lamp: 0.75,
+  hydrant: 0.7,
+  trashcan: 0.85,
+  bench: 1.55,
+  boardbench: 1.55,
+  mailbox: 0.9,
+  newsbox: 0.75,
+  vending: 1.25,
+  meter: 0.5,
+  bikerack: 1.1,
+  planter: 1.1,
+  trafficlight: 0.85,
+  "picnic-table": 1.95,
+  busstop: 2.25,
+  dumpster: 2.25,
+  utilitypole: 0.85,
+  trashbags: 0.85,
+  bicycle: 1.1,
+};

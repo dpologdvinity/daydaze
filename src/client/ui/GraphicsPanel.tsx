@@ -31,7 +31,8 @@ const PRESET_LABELS: Record<GraphicsPreset, string> = {
 const PRESET_HINTS: Record<GraphicsPreset, string> = {
   auto: "Starts at Balanced and steps down if your frame rate drops.",
   performance: "The lightest look: the best frame rate on any device.",
-  balanced: "Reflective floors, glow and sharper pixels.",
+  balanced:
+    "Reflective floors, glow, soft ambient occlusion and sharper pixels.",
   realistic:
     "Natural color, shadows and ambient occlusion. Wants a strong graphics card.",
   custom: "Your own mix of the switches below.",

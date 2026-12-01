@@ -36,7 +36,7 @@ The required `screenshot-review` check runs on every PR to `main`. A PR with
 no mapped shots passes after selection. A visual PR waits for its own
 successful capture and a reviewer approval. Auto-merge and `land.sh` can be
 armed while the check is pending. A new head, including a merge from
-`auto-update`, needs a new capture and approval.
+`main`, needs a new capture and approval.
 
 1. Open the current PR screenshot run via the PR comment or the Checks tab
    and confirm its head commit matches the PR. Download that run's
@@ -58,7 +58,8 @@ with the run ID and the `screenshot-review` environment ID from that run's
 ### Repository settings
 
 Keep `screenshot-review` required on `main` with **GitHub Actions** as its
-source, alongside the existing checks and strict up-to-date requirement.
+source, alongside the existing checks. Leave **Require branches to be up to date**
+off so green PRs merge in parallel.
 In **Settings → Environments → screenshot-review**, configure the authorized
 reviewers and disable administrator bypass for the environment. Allow
 self-review so the reviewer can approve after inspecting a run they started

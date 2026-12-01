@@ -1,8 +1,8 @@
 name: automerge
 # Turns on auto-merge for every ready pull request, so nobody has to remember
 # `gh pr merge --auto --merge`. GitHub then merges the PR once every required
-# check is green; auto-update.yml keeps it up to date with main in the
-# meantime, and a catch-up merge re-runs only the fast checks
+# check is green (it need not be up to date with main, so green PRs merge in
+# parallel); a catch-up merge pushed by hand re-runs only the fast checks
 # (scripts/main-merged-only.sh). Drafts wait until they are marked ready.
 # The required screenshot-review check applies on every head, even if
 # auto-merge is already enabled or CodeRabbit times out.
@@ -10,7 +10,7 @@ name: automerge
 # minutes, then it goes ahead with a warning): CodeRabbit isn't a required
 # check, so a PR whose checks finish first could otherwise merge unreviewed
 # (#554). Only this first enable waits; later catch-up merges don't, which a
-# required check would force on every auto-update push.
+# required check would force on every catch-up push.
 # Dependabot has its own, stricter rule (dependabot-automerge.yml), and forks
 # are skipped. Auto-merge never bypasses branch protection.
 # pull_request_target gives the job a token that can enable auto-merge; it
