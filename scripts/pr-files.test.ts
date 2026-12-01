@@ -12,13 +12,13 @@ import { test } from "node:test";
 const SCRIPT = new URL("./pr-files.sh", import.meta.url).pathname;
 
 /** Runs pr-files.sh for PR 7 with a `gh` that runs `body` (bash). */
-function run(body: string) {
+function run(body: string, ...flags: string[]) {
   const dir = mkdtempSync(join(tmpdir(), "pr-files-"));
   try {
     const gh = join(dir, "gh");
     writeFileSync(gh, `#!/usr/bin/env bash\n${body}\n`);
     chmodSync(gh, 0o755);
-    const result = spawnSync("bash", [SCRIPT, "7"], {
+    const result = spawnSync("bash", [SCRIPT, ...flags, "7"], {
       encoding: "utf8",
       env: {
         ...process.env,
@@ -66,4 +66,9 @@ test("a failed page fails the script and prints no partial list", () => {
   const { status, lines } = run(`${files(120)}\necho "HTTP 502" >&2\nexit 1`);
   assert.notEqual(status, 0);
   assert.deepEqual(lines, []);
+});
+
+test("--added asks the API for only the files with status added", () => {
+  const { lines } = run('echo "$*"', "--added");
+  assert.match(lines[0] ?? "", /pulls\/7\/files --jq .*status == "added"/);
 });
