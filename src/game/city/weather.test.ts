@@ -1,7 +1,13 @@
 // Rain follows a repeatable city date, and quiet streets follow the hour.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseWeatherFlag, quietAt, rainAt } from "./weather.ts";
+import {
+  parseWeatherFlag,
+  quietAt,
+  rainAt,
+  weatherKind,
+  weatherKindFor,
+} from "./weather.ts";
 
 test("a city date gives a repeatable shower with dry hours and gentle edges", () => {
   const date = { year: 2026, month: 11, day: 1 };
@@ -25,7 +31,17 @@ test("a city date gives a repeatable shower with dry hours and gentle edges", ()
 test("the rain preview validates explicit clear and rain values", () => {
   assert.equal(parseWeatherFlag("?time=04:00&weather=clear"), 0);
   assert.equal(parseWeatherFlag("?weather=rain"), 1);
-  assert.equal(parseWeatherFlag("?weather=storm"), null);
+  assert.equal(parseWeatherFlag("?weather=storm"), 1);
+  assert.equal(parseWeatherFlag("?weather=snow"), 1);
+  assert.equal(parseWeatherFlag("?weather=unknown"), null);
+  assert.equal(
+    weatherKindFor("?weather=snow", { year: 2026, month: 7, day: 1 }),
+    "snow",
+  );
+  assert.equal(
+    weatherKindFor("?weather=storm", { year: 2026, month: 1, day: 1 }),
+    "storm",
+  );
 });
 
 test("ordinary street activity is quietest at 4 a.m. and normal by day", () => {
@@ -34,4 +50,35 @@ test("ordinary street activity is quietest at 4 a.m. and normal by day", () => {
   assert.equal(quietAt(0), 0);
   assert.ok(quietAt(3) > 0 && quietAt(3) < quietAt(4));
   assert.ok(quietAt(5) > 0 && quietAt(5) < quietAt(4));
+});
+
+test("precipitation is deterministic, with winter snow and storms outside winter", () => {
+  const winter = Array.from({ length: 31 }, (_, i) =>
+    weatherKind({ year: 2026, month: 1, day: i + 1 }),
+  );
+  const summer = Array.from({ length: 31 }, (_, i) =>
+    weatherKind({ year: 2026, month: 7, day: i + 1 }),
+  );
+  assert.ok(winter.includes("snow"));
+  assert.ok(summer.includes("storm"));
+  assert.ok(
+    winter.some(
+      (kind, i) =>
+        kind === "snow" &&
+        Array.from({ length: 24 }, (_, hour) =>
+          rainAt({ year: 2026, month: 1, day: i + 1 }, hour),
+        ).some((amount) => amount > 0),
+    ),
+  );
+  assert.ok(
+    summer.some(
+      (kind, i) =>
+        kind === "storm" &&
+        Array.from({ length: 24 }, (_, hour) =>
+          rainAt({ year: 2026, month: 7, day: i + 1 }, hour),
+        ).some((amount) => amount > 0),
+    ),
+  );
+  assert.ok(!summer.includes("snow"));
+  assert.equal(weatherKind({ year: 2026, month: 1, day: 1 }), winter[0]);
 });

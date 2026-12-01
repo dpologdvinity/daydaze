@@ -80,6 +80,7 @@ import {
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
 import { CityJoystick } from "./city/CityJoystick.tsx";
+import { CityNews } from "./city/CityNews.tsx";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
@@ -869,6 +870,7 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
+        {here.room === "city" && <CityNews />}
         {here.room === "city" && (
           <LazyPanel>
             <CityEventPopup

@@ -187,3 +187,15 @@ test("rain makes the car take longer to brake than on a dry road", () => {
   stepSession(wet, brake);
   assert.ok(wet.car.speed > dry.car.speed);
 });
+
+test("rain reduces steering authority at speed", () => {
+  const dry = startCity(spec, "#ffffff", [30, 0], Math.PI / 2);
+  const wet = startCity(spec, "#ffffff", [30, 0], Math.PI / 2);
+  dry.car = { ...dry.car, speed: 12 };
+  wet.car = { ...wet.car, speed: 12 };
+  wet.wetness = 1;
+  const turn = { throttle: 0, brake: 0, steer: 1 };
+  stepSession(dry, turn);
+  stepSession(wet, turn);
+  assert.ok(wet.car.yaw < dry.car.yaw);
+});

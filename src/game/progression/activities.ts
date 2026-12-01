@@ -164,7 +164,8 @@ export function finishShift(
 ) {
   const w = settleShift(s.shifts, job, result, dayOf(now));
   if (w.shifts === s.shifts) return { ...w, promotion: null, save: s };
-  const hour = Number.isFinite(now) ? cityHourOf(new Date(now)) : 12;
+  const date = new Date(now);
+  const hour = Number.isFinite(date.getTime()) ? cityHourOf(date) : 12;
   const nightWage =
     hour >= 22 || hour < 6 ? Math.floor(w.coins * 1.25) : w.coins;
   const wage = raised(nightWage, careerRank(s.shifts.worked, careerOf(job)));
