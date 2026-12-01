@@ -7,7 +7,8 @@ smooth curves and flat lines instead of rows of teeth; the leg skin that
 garments draw in to the leg's axis (LEG_SHARE) must never be drawn past it
 by the garments worn together. Under a jacket every top is pressed in to
 UNDER and every jacket stands OVER off the skin (layer), a downloaded
-bottom's waistband sits within BELT of the skin in every body shape, and the
+bottom's waistband sits within BELT of the skin in every body shape, cloth
+staying over a shoe clears it by OVER_SHOE (over_shoe), and the
 Filipiniana's butterfly sleeves stand up off the shoulders, mirrored.
 """
 
@@ -17,6 +18,7 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 outfits = importlib.import_module("doll_outfits")
@@ -152,6 +154,41 @@ assert np.allclose(off_skin(legs), 0.03, atol=0.002), "trouser legs below the hi
 frill = ball("Bottom_frill", 0.18)
 outfits.layer(shaped, [frill], hip=0.0, waist=2.0, belts={"Bottom_frill": "skirt"})  # below the waist, above the hips
 assert np.allclose(off_skin(frill), 0.03, atol=0.002), "a skirt was pressed below its waistband"
+
+# cloth that stays over a shoe is moved out to stand OVER_SHOE off the shoe's
+# outer surface (over_shoe): a leg 5 mm outside a boot needs the rest, a
+# leg already 2 cm out needs nothing
+
+boot = ball("Shoes_boot", 0.10, keys=False)
+boot_bvh = BVHTree.FromObject(boot, bpy.context.evaluated_depsgraph_get())
+for radius, need in ((0.105, outfits.OVER_SHOE - 0.005), (0.12, 0.0)):
+    leg = ball("Bottom_leg", radius, keys=False)
+    co = np.array([v.co[:] for v in leg.data.vertices])
+    radial = co - (0, 0, 1.2)
+    radii = np.linalg.norm(radial, axis=1)
+    deficit = outfits.over_shoe(co, np.tile((0, 0, 1.2), (len(co), 1)), radial / radii[:, None], radii, boot_bvh, 10.0)
+    assert np.allclose(deficit, need, atol=0.002), f"a leg {radius - 0.1:.3f} m outside the boot moves {deficit.min():.4f}..{deficit.max():.4f} m"
+    bpy.data.objects.remove(leg)
+
+# the other leg's boot, across the midline, never pushes this leg's cloth
+bpy.ops.mesh.primitive_uv_sphere_add(radius=0.08, location=(-0.1, 0, 1.2))  # the inward cast starts inside it
+other = bpy.context.active_object
+bpy.ops.object.transform_apply(location=True)
+other_bvh = BVHTree.FromObject(other, bpy.context.evaluated_depsgraph_get())
+bpy.ops.mesh.primitive_uv_sphere_add(radius=0.12, location=(0.2, 0, 1.2))
+leg = bpy.context.active_object
+bpy.ops.object.transform_apply(location=True)
+co = np.array([v.co[:] for v in leg.data.vertices])
+radial = co - (0.2, 0, 1.2)
+radii = np.linalg.norm(radial, axis=1)
+deficit = outfits.over_shoe(co, np.tile((0.2, 0, 1.2), (len(co), 1)), radial / radii[:, None], radii, other_bvh, 10.0)
+assert deficit.max() == 0.0, f"the other leg's boot pushed this leg {deficit.max():.3f} m"
+bpy.data.objects.remove(other)
+bpy.data.objects.remove(leg)
+# a garment tucks into a shoe only if most of it tucks in whole (tucks_in)
+assert outfits.tucks_in(np.array([-0.01, 0.0, 0.005, 0.01]))
+assert not outfits.tucks_in(np.array([0.005, 0.01, 0.012, 0.03, 0.05])), "a half-tucked leg crosses the boot"
+assert not outfits.tucks_in(np.array([0.03, 0.04, 0.05])), "a wide leg was tucked"
 
 blouse = ball("Top_blouse", 0.16)
 blouse.data.uv_layers.new(name="UVMap")

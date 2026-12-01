@@ -49,6 +49,9 @@ SKIRT_BLEND = 8  # passes spreading a loose hem weights over the neighboring clo
 SHARE = 0.03  # metres: hidden skin this near both pieces of a split suit goes with both
 INTO = 0.02  # metres: a garment whose cloth sits (in the median) this far outside a shoe or less tucks into it...
 INTO_FADE = 0.02  # ...each vertex fading out over this much further, so a stray flap isn't dragged in
+OVER_SHOE = 0.006  # metres: cloth that stays over a shoe (wide legs, gowns) stands at least this far outside its outer surface...
+SHOE_SHAPES = ("plus", "curvy", "athletic")
+TUCK_SHARE = 0.8  # a downloaded garment tucks into a shoe only if this share of its cloth below the shoe's top tucks in whole: a half-tucked leg crosses the shaft (tucks_in)  # ...in the basis and in each of the body shapes that widen the leg (a fuller figure widens a boot's shaft more than loose cloth)
 INSIDE = 0.015  # metres behind the shoe's surface tucked cloth goes: deep enough to stay in under any figure and pose (the leg skin there is drawn in further)
 
 
@@ -751,7 +754,9 @@ def build(ctx, body, body_src, male):
     # hair) is cut off at the collar
     skirts = set(SKIRTS)  # ...and the downloaded skirts and dresses
     belts = {}  # the downloaded bottoms, which layer presses in under any top
+    downloaded = set()  # ...and every downloaded garment, which clears the shoes it stays over (into_shoes)
     for ob, entry in garments.build(ctx):
+        downloaded.add(ob.name)
         if entry.get("skirt"):
             skirts.add(ob.name)
         if entry["slot"] == "Bottom":
@@ -867,7 +872,8 @@ def build(ctx, body, body_src, male):
     shoes = [
         (shoe.name.split("_", 1)[1], max(v.co.z for v in shoe.data.vertices),
          BVHTree.FromObject(shoe, depsgraph),
-         footwear.garment_pose(ctx, poses[shoe.name]) if shoe.name in poses else None)
+         footwear.garment_pose(ctx, poses[shoe.name]) if shoe.name in poses else None,
+         shaped_bvhs(shoe))
         for shoe in out if shoe.name.startswith("Shoes")
     ]
     # Use the sneaker shell without its built-in socks when fitting legwear.
@@ -877,7 +883,7 @@ def build(ctx, body, body_src, male):
     sneaker_shell = sneakers.evaluated_get(depsgraph)
     without_socks = (
         "sneakers", max(v.co.z for v in sneaker_shell.data.vertices),
-        BVHTree.FromObject(sneakers, depsgraph), None,
+        BVHTree.FromObject(sneakers, depsgraph), None, {},
     )
     socks.value = 0.0
     bpy.context.view_layer.update()
@@ -885,7 +891,7 @@ def build(ctx, body, body_src, male):
         if ob.name.startswith("Legwear"):
             into_shoes(ctx, ob, [without_socks if shoe[0] == "sneakers" else shoe for shoe in shoes])
         elif ob.name.startswith(("Bottom", "Dress")):
-            into_shoes(ctx, ob, shoes)
+            into_shoes(ctx, ob, shoes, clear=ob.name in downloaded)
     layer(body, out, h["hip"], waist, belts)
     for ob in out:
         # a repainted garment wears its source's tuck (garments.py "fit")
@@ -1152,7 +1158,58 @@ def add_no_socks(ob):
     sk.data.foreach_set("co", co.ravel())
 
 
-def into_shoes(ctx, garment, shoes):
+def over_shoe(co, origins, rays, radii, bvh, top):
+    """How far each cloth vertex (`co`, below the shoe's `top`) must move out
+    along its ray from the leg's axis (`origins`, `rays`, `radii`) to stand
+    OVER_SHOE outside the shoe's outer surface (`bvh`): the furthest of the
+    shoe's surfaces along the ray (its shell, not the lining into_shoes tucks
+    into), counting only this leg's shoe (on the axis's side of the
+    midline: an inner leg's ray runs on into the other boot). 0 where the
+    ray misses the shoe or the cloth already clears it."""
+    deficit = np.zeros(len(co))
+    for i in np.flatnonzero((co[:, 2] <= top) & (radii >= 1e-6)):
+        ray = Vector(rays[i])
+        start, travelled, outer = Vector(origins[i]), 0.0, None
+        limit = radii[i] + 0.15
+        while travelled < limit:
+            hit, _n, _f, dist = bvh.ray_cast(start, ray, limit - travelled)
+            if hit is None:
+                break
+            travelled += dist
+            if hit.x * origins[i][0] >= 0:
+                outer = travelled
+            start = hit + ray * 1e-4
+            travelled += 1e-4
+        if outer is not None:
+            deficit[i] = max(OVER_SHOE - (radii[i] - outer), 0.0)
+    return deficit
+
+
+def tucks_in(outside):
+    """Whether cloth whose vertices sit `outside` (metres past a shoe's inner
+    wall) tucks into the shoe: its median within INTO, and at least
+    TUCK_SHARE of it close enough to go in whole (not faded)."""
+    if len(outside) == 0 or np.median(outside) > INTO:
+        return False
+    return np.mean(outside <= INTO) >= TUCK_SHARE
+
+
+def shaped_bvhs(ob):
+    """BVHs of `ob` in each of SHOE_SHAPES it has, by name."""
+    keys = ob.data.shape_keys.key_blocks if ob.data.shape_keys else {}
+    out = {}
+    for name in SHOE_SHAPES:
+        if name not in keys:
+            continue
+        keys[name].value = 1.0
+        bpy.context.view_layer.update()
+        out[name] = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
+        keys[name].value = 0.0
+    bpy.context.view_layer.update()
+    return out
+
+
+def into_shoes(ctx, garment, shoes, clear=False):
     """An "in_<shoe>" shape key per pair of shoes that tucks a garment's legs
     into them. A ray from the leg's axis out through each cloth vertex below
     the shoe's top finds the shoe's innermost surface that way (a sneaker's
@@ -1162,8 +1219,13 @@ def into_shoes(ctx, garment, shoes):
     weights and figure keys differ a little, so a shallow tuck shows through
     in a pose). Face normals can't tell in from
     out here: the sneakers' lining faces inward. Cloth further out than INTO
-    fades back to its own place, so flares and gowns stay over the shoe.
-    The client sets the key of the shoes worn."""
+    fades back to its own place, so flares and gowns stay over the shoe;
+    those move out instead, just far enough to stand OVER_SHOE off the
+    shoe's outer surface in the basis and in every one of SHOE_SHAPES
+    (over_shoe), spread a little over the cloth so it bulges smoothly. That
+    clearance, and tucking only cloth that tucks in nearly whole (tucks_in),
+    apply to the downloaded garments (`clear`); doll_outfits' own keep their
+    tuck as built. The client sets the key of the shoes worn."""
     base = np.array([v.co[:] for v in garment.data.vertices])
 
     def leg_rays(co):
@@ -1184,7 +1246,10 @@ def into_shoes(ctx, garment, shoes):
         return origins, radii, rays
 
     default_rays = leg_rays(base)
-    for shoe, top, bvh, pose in shoes:
+    keys = garment.data.shape_keys.key_blocks if garment.data.shape_keys else {}
+    ends = np.array([e.vertices for e in garment.data.edges]).reshape(-1, 2)
+    degree = np.bincount(ends.ravel(), minlength=len(base)) + 1
+    for shoe, top, bvh, pose, shaped in shoes:
         co = base if pose is None else pose(base)
         origins, radii, rays = default_rays if pose is None else leg_rays(co)
         move = np.zeros_like(co)
@@ -1197,8 +1262,24 @@ def into_shoes(ctx, garment, shoes):
         # one call per garment and shoe, so a hem never half-tucks into a
         # ragged edge: wide legs (cargos, flares, gowns) stay over the shoe
         # whole, and fitted ones (jeans, tights) go into it whole
-        if not seen or np.median([o for *_x, o in seen]) > INTO:
+        outsides = np.array([o for *_x, o in seen])
+        tucked = tucks_in(outsides) if clear else bool(seen) and np.median(outsides) <= INTO
+        if not tucked:
             seen = []
+            if clear:
+                push = over_shoe(co, origins, rays, radii, bvh, top)
+                for name, shape_bvh in shaped.items():
+                    if name in keys:
+                        shape_co = np.array([d.co[:] for d in keys[name].data])
+                        shape_co = shape_co if pose is None else pose(shape_co)
+                        o, r, ray = leg_rays(shape_co)
+                        push = np.maximum(push, over_shoe(shape_co, o, ray, r, shape_bvh, top))
+                for _ in range(3):
+                    total = push.copy()
+                    np.add.at(total, ends[:, 0], push[ends[:, 1]])
+                    np.add.at(total, ends[:, 1], push[ends[:, 0]])
+                    push = np.maximum(push, total / degree)
+                move = rays * push[:, None]
         for i, ray, r, outside in seen:
             if outside < -INSIDE:
                 continue
