@@ -2566,13 +2566,29 @@ button:focus-visible {
   font-weight: 700;
 }
 
-.prize-card button {
+.prize-card > button {
   align-self: flex-start;
   border: 0;
   background: none;
   color: var(--lilac);
   font-size: 20px;
   cursor: pointer;
+}
+
+.prize-board-btn {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--lilac);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.prize-board-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 @keyframes prize-in {

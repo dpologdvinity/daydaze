@@ -67,6 +67,38 @@ export function isTransient(failure: ApiFailure): boolean {
   );
 }
 
+/** A score waiting to reach the server after a transient failure. */
+export type PendingScore = {
+  accountId: string;
+  game: PrizeGame;
+  score: number;
+};
+
+/** Maximum failed scores kept in memory for retry; oldest are dropped first. */
+export const MAX_PENDING_SCORES = 20;
+
+/** Appends a score to the bounded retry queue, dropping the oldest if full. */
+export function enqueueScore(
+  queue: readonly PendingScore[],
+  entry: PendingScore,
+  max = MAX_PENDING_SCORES,
+): PendingScore[] {
+  if (max <= 0) return [];
+  const next =
+    queue.length >= max ? queue.slice(queue.length - max + 1) : [...queue];
+  next.push(entry);
+  return next;
+}
+
+/** Removes a specific entry by identity so concurrent eviction cannot drop a
+ * different queued score. */
+export function dequeueScore(
+  queue: readonly PendingScore[],
+  entry: PendingScore,
+): PendingScore[] {
+  return queue.filter((item) => item !== entry);
+}
+
 /** The line under a prize about what the server did with the score. The local
  * result always stands; this only says whether it reached the account. */
 export function scoreNote(result: ApiResult<ScoreOutcome>): string {

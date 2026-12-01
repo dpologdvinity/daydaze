@@ -1,10 +1,8 @@
 #!/bin/bash
 # land.sh <branch> <worktree-name> <message>: push the branch, open its PR (reusing one
-# that exists) and, once CodeRabbit has reviewed it, turn on GitHub's auto-merge. main merges a PR only when it is up to
-# date with main and every required check passes (browser suites included), so two PRs
-# that are green alone can never merge into a red main. The auto-update workflow brings
-# the oldest auto-merge PR up to date whenever main moves, one at a time, and GitHub merges
-# it once its checks pass. This waits for that merge, then removes the worktree and the
+# that exists) and, once CodeRabbit has reviewed it, turn on GitHub's auto-merge. main merges a PR once it has no
+# conflicts with main and every required check passes (browser suites included); it need
+# not be up to date, so green PRs merge in parallel. This waits for that merge, then removes the worktree and the
 # local and remote branch. No local verify: the owner's machine stays free.
 b=$1; w=$2; msg=$3; M=${DAYDAZE_MAIN:-$HOME/git/daydaze}; d=$M/.worktrees/$w
 # gh finds the repo from the cwd, which another landing of the same PR can delete
@@ -16,7 +14,7 @@ export GH_REPO=${GH_REPO:-$(git -C "$M" remote get-url origin | sed -E 's#^.*git
 [ -e "$M/.cache" ] && { [ -e "$d/.cache" ] || ln -s "$M/.cache" "$d/.cache"; }
 cd "$d" || exit 1
 [ -z "$(git status --porcelain)" ] || { echo "$w DIRTY: $(git status --porcelain | head -3 | tr '\n' ' ')"; exit 1; }
-# bots and the auto-update workflow add commits to PR branches: take them first
+# bots add commits to PR branches: take them first
 git pull -q --no-rebase --no-edit origin "$b" 2>/dev/null
 git fetch origin main && git merge --no-edit origin/main || exit 1
 git push -q origin "HEAD:refs/heads/$b" || exit 1

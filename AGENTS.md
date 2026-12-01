@@ -146,9 +146,8 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     - the work is finished: every item in the issue and the PR's checklist is
       done, and the PR is not a draft;
     - every review comment is answered and its thread resolved;
-    - the branch is up to date with `main`;
-    - updating from `main` merged cleanly, with no conflicts to fix (if you
-      fixed any, wait for the checks to pass again).
+    - the branch has no conflicts with `main` (if you fixed any, wait for the
+      checks to pass again).
   - You are not done until the PR is merged. Then delete your worktree and
     branch.
 - Parallel agents each work in a git worktree, `.worktrees/<name>` on
@@ -190,9 +189,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     `scripts/select-tests.ts` picks the tests from that map, falling back to
     the full suite for anything it can't vouch for. main always runs the full
     suite. A new spec file must call `recordTestMap(test)` like the others.
-- Merge gate: nobody pushes to `main`. GitHub merges a PR only when it is up
-  to date with `main` and every required check passes (the browser suites
-  included), so two PRs that are green alone cannot merge into a red `main`.
+- Merge gate: nobody pushes to `main`. GitHub merges a PR only when it has no
+  conflicts with `main` and every required check passes (the browser suites
+  included).
   The one exception is the bypass-merge above: a PR that meets all of its
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
@@ -205,13 +204,14 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,
   opens the PR, waits the same way for CodeRabbit, turns auto-merge on, waits for the merge and removes the
   worktree and branch. Review automatic PR screenshots while it waits.
-  The `auto-update` workflow brings the oldest eligible auto-merge PR up to
-  date whenever `main` moves, one at a time. It skips failing checks and
-  conflicts. A branch waiting for screenshot approval does not hold other PRs.
-  A main-only update can reuse passing browser results
-  (`scripts/main-merged-only.sh`), while screenshot review starts fresh.
-  Pull your branch (`git pull --no-rebase`) before pushing: the workflow adds
-  merge commits.
+  PRs do not have to be up to date with `main` to merge, so green PRs that
+  don't conflict merge in parallel instead of re-running CI one after another.
+  Each PR's checks run on its merge with `main` as of the run, and `main`
+  runs the full suite after every merge: if two PRs that are green alone
+  break `main` together, fix it first. A main-only merge you push can reuse
+  passing browser results (`scripts/main-merged-only.sh`), while screenshot
+  review starts fresh. Pull your branch (`git pull --no-rebase`) before
+  pushing: bots add commits.
 - Playwright: no `waitForTimeout`; wait on `data-*` attributes on the canvas
   (`data-frames` reaches `10`). Use role locators and the `?debug=1` room
   buttons. Headless WebGL is CPU SwiftShader, so run only the tests you need; a

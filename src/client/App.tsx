@@ -40,6 +40,7 @@ import { chatPrefs } from "./net/chatPrefs.ts";
 import { account } from "./net/account.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
 import {
+  flushScores,
   flushVisits,
   queueVisit,
   reportCityEvent,
@@ -330,6 +331,7 @@ export function App() {
       const now = Date.now();
       setSave((s) => rewardVisit(s, here.room, now, ADULT_OK));
       void reportEventNights(here.room, now, adoptProgress);
+      void flushScores(adoptProgress);
     };
     // a place new to the album is also reported, once the account is ready
     if (
@@ -340,8 +342,16 @@ export function App() {
       queueVisit(here.room);
     void flushVisits(adoptProgress);
     check();
+    const onOnline = () => {
+      void flushVisits(adoptProgress);
+      void flushScores(adoptProgress);
+    };
+    window.addEventListener("online", onOnline);
     const timer = window.setInterval(check, 30_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.clearInterval(timer);
+    };
   }, [here.room, me, cloudReady, adoptProgress]);
   const [fading, setFading] = useState(false);
   const traveling = useRef(false);
