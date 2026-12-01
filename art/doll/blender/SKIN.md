@@ -62,7 +62,9 @@ The carried bags (`carried.py`) come with it too: nine CC-BY Sketchfab bags
 (`bash scripts/with-env.sh bash art/doll/blender/fetch_hair.sh` downloads
 them), each scaled, decimated, dyed by a detail map and bound whole to the
 right hand bone, hanging along the fingers so it falls straight when the arm
-hangs. Ship with `ONLY='bag-(clutch|tote|...)(-m)?$'`; `blender --background
+hangs. Ship with
+`ONLY='bag-(clutch|tote|top-handle|bowl-bag|hobo|box-bag|basket-bag|briefcase|duffel)(-m)?$'`;
+`blender --background
 --factory-startup --python art/doll/blender/carried.py -- /tmp/carried [m]`
 renders them in the saved body's hand. The client closes the fingers round
 the handle (`src/client/avatar/human/grip.ts`).

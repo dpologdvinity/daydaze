@@ -7,7 +7,8 @@ import * as THREE from "three";
 import { HandGrip } from "./grip.ts";
 
 /** A right hand at rest: fingers along -y from the wrist, spread along x,
- * and the thumb set forward (+z), so the palm faces +z. */
+ * and the thumb set forward (+z), so the palm faces +z. Like the doll's
+ * rig, each finger has three bones and no fingertip bone. */
 function hand() {
   const bones = new Map<string, THREE.Bone>();
   const add = (name: string, parent: THREE.Object3D, at: THREE.Vector3) => {
@@ -27,7 +28,7 @@ function hand() {
       wrist,
       new THREE.Vector3(x, -0.09, 0),
     );
-    for (const j of [2, 3, 4])
+    for (const j of [2, 3])
       parent = add(
         `mixamorigRightHand${finger}${j}`,
         parent,
@@ -39,7 +40,7 @@ function hand() {
     wrist,
     new THREE.Vector3(-0.03, -0.02, 0.02),
   );
-  for (const j of [2, 3, 4])
+  for (const j of [2, 3])
     thumb = add(
       `mixamorigRightHandThumb${j}`,
       thumb,
@@ -49,11 +50,12 @@ function hand() {
   return { root, bones };
 }
 
+/** The fingertip: the end of the last bone, a segment past its head. */
 const tip = (bones: Map<string, THREE.Bone>, finger: string) => {
-  const bone = bones.get(`mixamorigRightHand${finger}4`);
+  const bone = bones.get(`mixamorigRightHand${finger}3`);
   assert.ok(bone);
-  bone.parent?.updateMatrixWorld(true);
-  return bone.getWorldPosition(new THREE.Vector3());
+  bone.updateWorldMatrix(true, false);
+  return bone.localToWorld(new THREE.Vector3(0, -0.03, 0));
 };
 
 test("a handle grip curls each fingertip toward the palm", () => {
@@ -105,4 +107,17 @@ test("a skeleton without fingers is left alone", () => {
   const grip = new HandGrip(bones);
   grip.hold("handle");
   grip.release();
+});
+
+test("the last joint bends too, though the rig has no fingertip bone", () => {
+  const { bones } = hand();
+  const grip = new HandGrip(bones);
+  for (const name of ["Middle3", "Thumb3"]) {
+    const bone = bones.get(`mixamorigRightHand${name}`);
+    assert.ok(bone);
+    const rest = bone.quaternion.clone();
+    grip.hold("handle");
+    assert.ok(bone.quaternion.angleTo(rest) > 0.2, name);
+    grip.release();
+  }
 });

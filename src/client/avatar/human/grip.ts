@@ -59,9 +59,13 @@ export class HandGrip {
       for (const j of [1, 2, 3]) {
         const bone = bones.get(`${HAND}${name}${j}`);
         const from = at(`${name}${j}`);
+        // the rig has no fingertip bone: the last joint runs on the way the
+        // one before it points
         const to = at(`${name}${j + 1}`);
-        if (!bone || !from || !to) continue;
-        const axis = to.sub(from).cross(palm).normalize();
+        const back = to ? null : at(`${name}${j - 1}`);
+        if (!bone || !from || (!to && !back)) continue;
+        const along = to ? to.sub(from) : from.clone().sub(back ?? from);
+        const axis = along.cross(palm).normalize();
         // into the bone's own frame: its rest rotation is turned after
         axis.applyQuaternion(
           bone.getWorldQuaternion(new THREE.Quaternion()).invert(),
