@@ -83,6 +83,7 @@ ayoubboulehmi
 ayran
 ayyy
 babbino
+babydoll
 babys
 bachata
 bachata's
@@ -166,6 +167,8 @@ bmilani
 boardbench
 bobcut
 bobhair
+bodikon
+bodycon
 bodyparts
 boehme
 bohdan
@@ -175,6 +178,7 @@ bomnal
 boni
 bonneters
 boogaloo
+bootcut
 boricua
 bornemann
 botica
@@ -434,6 +438,7 @@ frontside
 frstnoel
 frère
 fuckin
+fuku
 funbox
 furby
 furtado
@@ -582,6 +587,7 @@ jeepneys
 jenelle
 jheri
 jhnmarch
+joachip
 jollibee
 jollof
 josegp
@@ -687,6 +693,7 @@ lightformers
 limbswalk
 lindo
 littleright
+lmsk
 lods
 lofi
 loic
@@ -714,6 +721,7 @@ macaron
 macaron's
 macarons
 maceo
+maciek
 maga
 maganda
 mais
@@ -1025,6 +1033,7 @@ rwmahr
 ryoce
 rÉserve
 sadge
+saeko
 safayan
 safd
 sakae
@@ -1057,6 +1066,7 @@ sebastián
 segs
 seibert
 sephora
+sequind
 sergej
 serotonergic
 sfco
@@ -1283,6 +1293,7 @@ vinhne
 violethour
 violette
 visayas
+vitalemarco
 voguing
 vous
 vuelta

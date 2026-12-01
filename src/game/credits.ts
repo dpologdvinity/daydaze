@@ -932,6 +932,430 @@ export const CREDITS: readonly {
           "Mock-neck top, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Bodice Dress with Lace Ruffle Skirt",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/488650181/dress_bodice_ruffle_skirt.mhclo",
+        usedFor:
+          "Ruffle sundress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Camisole Dress with Full Skirt",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/754988546/dress_camisole_full_skirt.mhclo",
+        usedFor:
+          "Skater dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Cut Outs Dress",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/356717782/dress_cut_outs.mhclo",
+        usedFor:
+          "Cut-out dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Dress with Tiered Skirt",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1866133041/dresstierskirt.mhclo",
+        usedFor:
+          "Tiered dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sequind Bodikon Dress",
+        author: "Cortu",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1789021706/sequend_bodikon.mhclo",
+        usedFor:
+          "Sequin bodycon, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Shift Dress",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1198588559/dress_shift.mhclo",
+        usedFor:
+          "Shift dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Strapless Ruffle Top Dress",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1998537584/dress_strapless_ruffle_top.mhclo",
+        usedFor:
+          "Strapless ruffle dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Halter Dress with Fluted Skirt",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1355097364/dress_long_fluted_skirt.mhclo",
+        usedFor:
+          "Halter gown, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Keyhole Neck Dress",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/700741083/dress_keyhole_neck.mhclo",
+        usedFor:
+          "Keyhole dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Knee-length Halter Dress",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1857475569/dress_knee_halter.mhclo",
+        usedFor:
+          "Halter dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Midi Halter Dress",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/661335185/dress_midi_halter.mhclo",
+        usedFor:
+          "Midi halter dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Princess Diaries Gown1",
+        author: "reizibarrientos",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1601/1922883067/princessgown.mhclo",
+        usedFor:
+          "Ballgown, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Flapper Dress 1",
+        author: "Aethelraed_Unraed",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/995/207027916/flapper_dress_1.mhclo",
+        usedFor:
+          "Flapper dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs simple 60s Dress1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/2049069776/elvs_hippydress1.mhclo",
+        usedFor:
+          "Sixties dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs simple fashion dress2",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1120357738/elv_simple_fashiondressd.mhclo",
+        usedFor:
+          "High-neck dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Evening gown",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1109998105/eveninggown.mhclo",
+        usedFor:
+          "Evening gown, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "black cocktail dress",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1608942533/cocktaildress.mhclo",
+        usedFor:
+          "Cocktail dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tube dress",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1917775270/tubedress.mhclo",
+        usedFor:
+          "Tube dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Puff Shoulder Dress",
+        author: "MistressSaeko",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1092/1173703347/puffdress.mhclo",
+        usedFor:
+          "Puff-sleeve maxi, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Crochet Baby Doll1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/461127179/babydoll_elvruff1a.mhclo",
+        usedFor:
+          "Babydoll dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Sporty Tracksuit hoodie dress1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1247765097/elvs_hoodie_dress_sw1.mhclo",
+        usedFor:
+          "Hoodie dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "halterneck romper",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1909811956/romper.mhclo",
+        usedFor:
+          "Romper, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Halter style pantsuit1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1376219937/halterpantsuit4.mhclo",
+        usedFor:
+          "Halter jumpsuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Harem Pantsuit",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1224462689/harem_pantsuit.mhclo",
+        usedFor:
+          "Harem jumpsuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bootcut Jeans",
+        author: "vitalemarco",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1894/2114107974/jeans.mhclo",
+        usedFor:
+          "Bootcut jeans, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Cargo Pants",
+        author: "Cortu",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4298/355634570/cargo_pants.mhclo",
+        usedFor:
+          "Cargo pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Casual Pants",
+        author: "green_tomato",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/7571/2066641808/Casual_Pants.mhclo",
+        usedFor:
+          "Floral pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Gored Elephant Pants1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/842828716/elvs_gored_elephantpant1.mhclo",
+        usedFor:
+          "Wide-leg pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F Trousers 01",
+        author: "Mindfront",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1037745866/f_trousers_01.mhclo",
+        usedFor:
+          "Slacks, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Harem Pants",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/41028514/pants_harem.mhclo",
+        usedFor:
+          "Harem pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Jogging_Pants_2",
+        author: "joachip",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/7237/1152725483/Jogging_Pants_2.mhclo",
+        usedFor:
+          "Joggers, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Jean Shorts",
+        author: "Cortu",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1882157200/jean_shorts.mhclo",
+        usedFor:
+          "Jean shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Leather Pants",
+        author: "MaciekG",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/3269/67950183/leather_pants.mhclo",
+        usedFor:
+          "Leather pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Wool Pants",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/286296307/pants_wool.mhclo",
+        usedFor:
+          "Wool pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tight jeans (female)",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/2097948445/tightjeans.mhclo",
+        usedFor:
+          "Mom jeans, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Short jeans (female)",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/147489842/shortjeans.mhclo",
+        usedFor:
+          "Cutoff shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sports Tights 1",
+        author: "green_tomato",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/7571/1863076601/Sports_Tights_1.mhclo",
+        usedFor:
+          "Leggings, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Retro girly shorts1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/347647533/retro_girlyshort1.mhclo",
+        usedFor:
+          "Retro shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Crude Loose Pants",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1/crudeloosepants.mhclo",
+        usedFor:
+          "Pajama pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Basic Hippy Skirt V1",
+        author: "Elvaerwyn",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/274702224/hippy_skirt3.mhclo",
+        usedFor:
+          "Boho skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Black Mini Skirt",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1551069113/blackminiskirt.mhclo",
+        usedFor:
+          "Mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Gored Midi Skirt",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/2032785433/elvs_gored_midiskirt1.mhclo",
+        usedFor:
+          "Midi skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Lil Ruffle Skirt1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/767181557/elvs_lil_ruffskirt1.mhclo",
+        usedFor:
+          "Ruffle skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Pencil Skirt 1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1117649560/elvs_disco_pencilskirt1.mhclo",
+        usedFor:
+          "Fitted pencil skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Pleated Plaid Miniskirt1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1573272937/pleated_skirtelv1.mhclo",
+        usedFor:
+          "Tennis skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Jeans skirt",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1019099904/jeansskirt.mhclo",
+        usedFor:
+          "Denim skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Long Full Skirt",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/822388727/skirt_full_long.mhclo",
+        usedFor:
+          "Full maxi skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Pleated miniskirt",
+        author: "MTKnife",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/486/857882111/pleated_miniskirt.mhclo",
+        usedFor:
+          "Pleated skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Retro polka dot skirt",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/572365163/polkadotskirt.mhclo",
+        usedFor:
+          "Polka-dot skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tiered Skirt",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1195803132/tier_skirt.mhclo",
+        usedFor:
+          "Tiered skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tiered Skirt Mini",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/580368082/tier_skirt_mini.mhclo",
+        usedFor:
+          "Tiered mini, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Skirt with Lace Ruffle",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1419595555/skirt_full_lace_ruffle.mhclo",
+        usedFor:
+          "Lace ruffle skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sailor-fuku skirt",
+        author: "lmsk",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/3941/38322928/sailorskirt.mhclo",
+        usedFor:
+          "Sailor skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
         title: "Denim Jacket",
         author: "punkduck",
         license: "CC-BY 3.0",

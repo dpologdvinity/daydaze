@@ -3,7 +3,7 @@
 Names: <Slot>_<id> for garments (Top_, Bottom_, Dress_, Outer_, Legwear_;
 GARMENTS in src/game/wardrobe.ts), Swim_<id> (SWIMSUITS in
 src/game/look.ts) and Shoes_<id>. Garments come from MakeHuman CC0 proxies,
-the downloaded community tops and outerwear (garments.py), or are cut from
+the downloaded community garments (garments.py), or are cut from
 the base mesh's tights and skirt helpers, so all of them follow the body
 sliders. Each garment also adds a "tuck_<name>" shape key to the body that
 pulls the skin under it inwards, so skin never pokes through cloth, in a
@@ -745,11 +745,14 @@ def build(ctx, body, body_src, male):
     )
     out.append(shell(ctx, "Bottom_bike-shorts", ["helper-tights"], [(midthigh, waist - 0.01)], 0.003, satin))
 
-    # downloaded tops and outerwear (garments.py, src/garments.json): a suit
+    # downloaded garments (garments.py, src/garments.json): a suit
     # keeps only its jacket, a jacket only its own shell (not the shirt and
     # tie modeled inside it), and a hood modeled up (it would swallow the
     # hair) is cut off at the collar
+    skirts = set(SKIRTS)  # ...and the downloaded skirts and dresses
     for ob, entry in garments.build(ctx):
+        if entry.get("skirt"):
+            skirts.add(ob.name)
         if entry.get("split"):
             split(ctx, ob, None)
             # the dropped trousers' hidden skin nearest the jacket stayed
@@ -841,7 +844,7 @@ def build(ctx, body, body_src, male):
     poses = {}
     skin = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
     for ob in out:
-        if ob.name in SKIRTS:
+        if ob.name in skirts:
             ease_skirt(ob, skin, h["hip"])
     for ob, pose in footwear.build(ctx, male, skin):
         out.append(ob)

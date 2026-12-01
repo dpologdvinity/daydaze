@@ -891,6 +891,16 @@ const OUTER_WEARS = inThrees(
     )
     .join(","),
 );
+/** The downloaded bottoms (under a fitted tee) and dresses and one-pieces,
+ * three dolls a shot, full length. */
+const BOTTOM_WEARS = inThrees(
+  GARMENTS.filter((g) => g.slot === "bottom" && g.from === null),
+).map((group) =>
+  group.map((g, k) => `tee~f2e6c8.${g.id}~${REVIEW_COLORS[k]}`).join(","),
+);
+const DRESS_WEARS = inThrees(
+  GARMENTS.filter((g) => g.slot === "dress" && g.from === null),
+).map((group) => group.map((g, k) => `${g.id}~${REVIEW_COLORS[k]}`).join(","));
 /** Upper bodies of the three dolls. */
 const TORSOS = "cam=0,1.15,4.8&target=0,1.1,0";
 /** Exposed ankles and legwear for the footwear reviews. */
@@ -4242,6 +4252,20 @@ const SHOTS: {
   lineupShot("doll-outer-sit", `wears=${OUTER_WEARS[1] ?? ""}`, "sit"),
   lineupShot("doll-outer-men", `men=1&wears=${OUTER_WEARS[2] ?? ""}`, "pose"),
   lineupShot("doll-tops-men", `men=1&wears=${TOP_WEARS[1] ?? ""}`, "pose"),
+  ...BOTTOM_WEARS.map((wears, i) =>
+    lineupShot(`doll-bottoms-${i + 1}`, `wears=${wears}`, "body"),
+  ),
+  ...DRESS_WEARS.map((wears, i) =>
+    lineupShot(`doll-dresses-${i + 1}`, `wears=${wears}`, "body"),
+  ),
+  lineupShot("doll-dresses-pose", `wears=${DRESS_WEARS[0] ?? ""}`, "pose"),
+  lineupShot("doll-dresses-sit", `wears=${DRESS_WEARS[3] ?? ""}`, "sit"),
+  lineupShot("doll-skirts-dance", `wears=${BOTTOM_WEARS[6] ?? ""}`, "dance"),
+  lineupShot(
+    "doll-bottoms-men",
+    `men=1&wears=${BOTTOM_WEARS[0] ?? ""}`,
+    "pose",
+  ),
   // hems, necklines and arm holes up close: the jacket, the halter top over a
   // mini skirt, white boots in jeans (body scene, one doll each), then the
   // pose lineup's middle and one side (#395)

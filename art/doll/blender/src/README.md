@@ -12,7 +12,7 @@ with separate masculine source meshes and simplification ratios where needed.
 `../fetch_makehuman.sh` downloads the source files and checks their hashes.
 `uv run --script art/doll/blender/pack_fishnet.py` rebuilds the tights mask.
 
-`garments.json` lists the downloaded tops and outerwear (`../garments.py`
+`garments.json` lists the downloaded tops, bottoms, dresses and outerwear (`../garments.py`
 explains each field), and `garments-community.json` pins their MakeHuman
 community files with checksums. To add one, find its node id in the asset
 index and run `python3 art/doll/blender/pin_community.py

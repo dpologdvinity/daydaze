@@ -814,5 +814,1157 @@
       "https://files.makehumancommunity.org/sites/default/files/clothes/7277/1923452198/UGA_Player_Top.mhmat",
       "2769aebdb9ab342bd3c95844a1c35994d0ddc8a4e3a45f70ff2cba4bc66eeb6c"
     ]
+  },
+  "toigo-bodice-ruffle-dress": {
+    "dress_bodice_ruffle_skirt.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/488650181/dress_bodice_ruffle_skirt.mhclo",
+      "f49359f662fb69891ba19280ad5d59724b914b755f7c772fcb1f1ab6401cfcef"
+    ],
+    "dress_bodice_ruffle_skirt.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/320874079/dress_bodice_ruffle_skirt.obj",
+      "e625b6e1117866b1d16765180c1a9d9eb60b2cd44622185df8d0cefd989cf9cb"
+    ],
+    "dress_bodice_ruffle_skirt.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/408994502/dress_bodice_ruffle_skirt.mhmat",
+      "6f3b8563cb26542b2a7742b41f3af33603e5197ee60033cf67fc1e39a891740d"
+    ],
+    "SkirtLaceRuffle.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/512638836/SkirtLaceRuffle.png",
+      "6747b01cdac38ab49accac3ed3e0271cfea8d08f690b7bb2766beed4946bfe09"
+    ]
+  },
+  "toigo-camisole-full-skirt": {
+    "dress_camisole_full_skirt.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/754988546/dress_camisole_full_skirt.mhclo",
+      "be6932ff7c09e7b5ef74c6b3575485265b20996f791729c363df089979aade2f"
+    ],
+    "dress_camisole_full_skirt.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1276044616/dress_camisole_full_skirt.obj",
+      "bcfc40134106228563e7dc85385b4b06585d21a5103ff249658fba9526cc8d7a"
+    ],
+    "dress_camisole_full_skirt.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1048033617/dress_camisole_full_skirt.mhmat",
+      "251afe9de54c4d59b8ce7ff95ab474e2e4cc8661ba24991bf188b1065a772df0"
+    ],
+    "CamisoleDressUV.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/2008325146/CamisoleDressUV.png",
+      "564bac9a17874ec4785b62a37a7646bfb6e4b427ac7748bd8303d1d864dad5a3"
+    ]
+  },
+  "toigo-cut-outs-dress": {
+    "dress_cut_outs.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/356717782/dress_cut_outs.mhclo",
+      "71cedf6a1e0dc49125951d62584b4cf47e09182a21fc3908ef847e82447e7841"
+    ],
+    "dress_cut_outs.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1777153422/dress_cut_outs.obj",
+      "b9a01ed51ef9cb06efbe8c549c6c211b5a2b02769a4ca8f382261c0ded01d21d"
+    ],
+    "dress_cut_outs.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/2019569863/dress_cut_outs.mhmat",
+      "461e55b205637cc771ee57e81472b9b5f9e50b5cdd3b374974157a96ba740958"
+    ],
+    "cutOutDress.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/23070414/cutOutDress.png",
+      "bd40ac98ce72e49ebb39a8b5eac60216f0d9c1becfd1960a8d114a766ed66785"
+    ]
+  },
+  "toigo-tiered-dress": {
+    "dresstierskirt.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1866133041/dresstierskirt.mhclo",
+      "cfe1e93603f745d3afa96d6571c62f6188388a72b4c965c5dfff4d59584e5d17"
+    ],
+    "dresstierskirt.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/249701592/dresstierskirt.obj",
+      "6ca771439191fedd2d6dad2b8cb9df2c497b33ea91e4043e2b259dae8e4e9187"
+    ],
+    "dresstierskirt.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1039206031/dresstierskirt.mhmat",
+      "3a53c7e499e4b325d06a0f1804ebb0185ba9d98d7d821d3a6683d6a53d674f17"
+    ],
+    "DressTierSkirt.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/603448999/DressTierSkirt.png",
+      "7dc22616ee48d4c24044be1897dbaf006ce1484ce873adb12a7031e6444ab96f"
+    ]
+  },
+  "cortu-sequin-bodycon": {
+    "sequend_bodikon.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1789021706/sequend_bodikon.mhclo",
+      "fe5a0b7af94c002ed0c21ce6796b7eeea29a9dd98728fc34c66f173c3574c71e"
+    ],
+    "sequend_bodikon.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1779803200/sequend_bodikon.obj",
+      "272960127842934525887393c22e07ef0a23ad1cde176de6505b4f6d353bdf1c"
+    ],
+    "sequend_bodikon.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/2122242014/sequend_bodikon.mhmat",
+      "2ef4dbcff16b00cde4a72c9ab62a151ac9b3d08e11642c361562fe37f6043e4e"
+    ],
+    "sequend_bodikon_mask.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1204810531/sequend_bodikon_mask.png",
+      "b8c9e5ee5845007c966fccfeb3f10ddd05c2fd6a1bcc7a57c4ce75d2c063885a"
+    ]
+  },
+  "toigo-shift-dress": {
+    "dress_shift.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1198588559/dress_shift.mhclo",
+      "fb6587b7775b6fc11251772117c6e16f4f78c43b5987d69d560df32d648d8bff"
+    ],
+    "dress_shift.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/2143449513/dress_shift.obj",
+      "b7607930f54a7444bee1077f0d97a9d835131d206e777a1d132fac924a23ad50"
+    ],
+    "dress_shift.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1207579778/dress_shift.mhmat",
+      "9abee1654f3f7cf3b2ead5d15e1a72497a137a2d426a10fbb495af5eae70ef82"
+    ],
+    "ShiftDress.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/909870949/ShiftDress.png",
+      "ea7f1d0a2009702745a8cf99190bbdb9dee523486f9c7a53be2ddeb4c01d9fc8"
+    ]
+  },
+  "toigo-strapless-ruffle-dress": {
+    "dress_strapless_ruffle_top.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1998537584/dress_strapless_ruffle_top.mhclo",
+      "5afaef4141fd2272e09003d1d3718893471cb88de91772e6e215eaed41adb112"
+    ],
+    "dress_strapless_ruffle_top.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1699084702/dress_strapless_ruffle_top.obj",
+      "97d2906bc2064a4de1be890faadc7fb882011080a34b8de47e462d0b87575b66"
+    ],
+    "dress_strapless_ruffle_top.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1184544494/dress_strapless_ruffle_top.mhmat",
+      "061e4afb3a2ca334685d6c1b9424de9d7f866d9d7a0f149eebf96ca84aa06a91"
+    ],
+    "SkirtRuffleTop.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/773568236/SkirtRuffleTop.png",
+      "35be488906286f6f73869a717e57ea3470a4679e867bde6d270b886aca022895"
+    ]
+  },
+  "toigo-halter-fluted-gown": {
+    "dress_long_fluted_skirt.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1355097364/dress_long_fluted_skirt.mhclo",
+      "3325e36d35ff7e6413c772eddbd23923277963bcab4a9c123dcb42398ef12b62"
+    ],
+    "dress_long_fluted_skirt.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1580237591/dress_long_fluted_skirt.obj",
+      "57f2c71a5ceacea90847450d209ad10ede175cbb2fa2a8590e49f84f56c91157"
+    ],
+    "dress_long_fluted_skirt.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1883299519/dress_long_fluted_skirt.mhmat",
+      "3c3ff62a82b807b4dbf03b8972b98a7ea872f9b0df2ad1c3f73ad6e035a3c433"
+    ],
+    "DressCloth2UV.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/235464805/DressCloth2UV.png",
+      "e770a2ced07bee2b94fe72fad480a3ebd3d036cd125acb1bf5e2ccb08048a496"
+    ]
+  },
+  "toigo-keyhole-dress": {
+    "dress_keyhole_neck.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/700741083/dress_keyhole_neck.mhclo",
+      "c167b8e68fd4d837f2e6b94b803a08111d6ee6866809adc2ac703e5b7bc87d18"
+    ],
+    "dress_keyhole_neck.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/43572611/dress_keyhole_neck.obj",
+      "01a4158a5b5ab1a70f8d78e015084ccbdc1af84d29f5c949a19113beaa18bd05"
+    ],
+    "dress_keyhole_neck.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1542918966/dress_keyhole_neck.mhmat",
+      "203eb64f476f13dcaa0b22a0825f2e603a2d51fa1d951bb1ccb7211b2974726a"
+    ],
+    "ZebraD.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/9632860/ZebraD.png",
+      "8bb1750470c8d3bad3bffc3330eae9504e3cddf9c481bb22cb4bafe56f090a69"
+    ]
+  },
+  "toigo-knee-halter-dress": {
+    "dress_knee_halter.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1857475569/dress_knee_halter.mhclo",
+      "043447253bdb06272eb2565cc7fb484f5cf1c010d0e251314135b72287a5c374"
+    ],
+    "dress_knee_halter.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1437140189/dress_knee_halter.obj",
+      "b7edb42f6a8087c46ea79c011669f2207c5f5656a6c17ff1d9435c8a05dfa4f6"
+    ],
+    "dress_knee_halter.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1032224866/dress_knee_halter.mhmat",
+      "ccdb35f08daf4b4896e6f7a655c89eee39170793fe3d095482ab326056dfa64b"
+    ],
+    "DressCloth3UV.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1110709726/DressCloth3UV.png",
+      "45ec64abbb9346751de8059f7c77bc719c9a7d5186c895168f1a8432ea0ec26a"
+    ]
+  },
+  "toigo-midi-halter-dress": {
+    "dress_midi_halter.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/661335185/dress_midi_halter.mhclo",
+      "1ab5986d058dd9a0dc6872f24ef8a47aa171835db8a0dab67c4d8ba97e9da0df"
+    ],
+    "dress_midi_halter.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1771346703/dress_midi_halter.obj",
+      "6091ab3ef6352f997ef1207150b07918b776089461853baded57680d4c8b4918"
+    ],
+    "dress_midi_halter.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/2070017864/dress_midi_halter.mhmat",
+      "62c5ae6c3860951cff71fe14ce41849f1baa8de480dc8c7bc9b2e8ef170896e3"
+    ],
+    "DressClothUV.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/858496719/DressClothUV.png",
+      "e426a20f1f1f47b08910263945e8312e4f2087bd68d278845e0e13dc4230f5f1"
+    ]
+  },
+  "reizi-princess-gown": {
+    "princessgown.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1601/1922883067/princessgown.mhclo",
+      "fde13bc09b023957c825b440c7e27e60cfcb83bb45020e602f918b712826d6e9"
+    ],
+    "princessgown.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1601/1036792302/princessgown.obj",
+      "aaa40ae4701b3631e33062a60f159cc6e9a14b704aa0d200257e18640304eba7"
+    ],
+    "princessgown.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1601/372915993/princessgown.mhmat",
+      "ad4ba1baceb990118319535a776420edab9b7f5f9547a376884fc766e83026c1"
+    ],
+    "PrincessGown_Diffuse_Color.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1601/200775261/PrincessGown%20Diffuse%20Color.png",
+      "fe950c92be35750f754c373480578be70eb1fd31405f3accde5a0fa9dc44c0f0"
+    ]
+  },
+  "aethelraed-flapper-dress": {
+    "flapper_dress_1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/995/207027916/flapper_dress_1.mhclo",
+      "39147be04b4e70ef401c2c24db99956530dac5a697c78112818b8ed97b2e1b6e"
+    ],
+    "flapper_dress_1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/995/1413271048/flapper_dress_1.obj",
+      "b85166d2eaa99d8f7d492068b7c26cb1c30e05b1ef492bbda6e0ae0583b9d1a5"
+    ],
+    "green.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/995/1531747198/green.mhmat",
+      "1fbccc3aaa7afdf43e91884601c235b03156bc023ce34f5f5e52b7cb9e8a07ab"
+    ],
+    "flapper_dress_green.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/995/1066039569/flapper_dress_green.png",
+      "dfc2c638617608bbb0d3066384d5581fb7a0e8d88a70e0ce436c13a309f13a30"
+    ]
+  },
+  "elvs-60s-dress": {
+    "elvs_hippydress1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/2049069776/elvs_hippydress1.mhclo",
+      "1aee3aca591f07a1667a39d9ea9970d9ff365cb0d624a2266f05337190ad9c60"
+    ],
+    "elvs_hippydress1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/444970772/elvs_hippydress1.obj",
+      "f2799329aac57ea9b44df62a9808a90a942cce622ae8974bfdd26ca5be777203"
+    ],
+    "elvs_hippydress1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/370778555/elvs_hippydress1.mhmat",
+      "fe2d0244cb12fb14428a07f81249264971ea266d64cad303d8ce9528245c8096"
+    ],
+    "hippydresstex4.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/389927012/hippydresstex4.png",
+      "80e204a0b2286a7fbad51705e0846f06f3d1b724e9a322df316d6fd879f57888"
+    ]
+  },
+  "elvs-fashion-dress-2": {
+    "elv_simple_fashiondressd.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1120357738/elv_simple_fashiondressd.mhclo",
+      "a4c5476c9d877147d33617b7c175062548943fe3fd7e7c40f1172e9572f120e0"
+    ],
+    "elv_simple_fashiondressd.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/315190499/elv_simple_fashiondressd.obj",
+      "979e7eea4fd847e6248e40791d52956244d97b6d133df4f40695fd520b8311a4"
+    ],
+    "elv_simple_fashiondressd.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1925607434/elv_simple_fashiondressd.mhmat",
+      "d87db37fc80d0c3b327dc69eb24bad5cda31abff09b7b2369f772760224a3fa6"
+    ],
+    "dresstex3.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/938629997/dresstex3.png",
+      "e545534d13211e315e6b00cd36d5bdca46ad7517f793590eecc6e36633f1b0c6"
+    ]
+  },
+  "punkduck-evening-gown": {
+    "eveninggown.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1109998105/eveninggown.mhclo",
+      "c831033bcc368b438c603951b15da358db797829c9cea600e44b21963d8da01a"
+    ],
+    "eveninggown.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/836462288/eveninggown.obj",
+      "da7a1f156ab1c2bdbc676147da6799e14fb065cc8586b09b79ef282bad37c4b7"
+    ],
+    "eveninggown.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1389792520/eveninggown.mhmat",
+      "4beb6272e6cb9e6ee19955ec04c33ad20139237cbabedb65c6ea7bb72749c70f"
+    ],
+    "eveninggown.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/697201048/eveninggown.png",
+      "843683cad2f3a8617e0a0d1f34168e4dc94341ae9cce7f39485deacb2ba69a91"
+    ]
+  },
+  "punkduck-cocktail-dress": {
+    "cocktaildress.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1608942533/cocktaildress.mhclo",
+      "64bc159926dcbf213430efc0fefc5d7701363a03d37a666f0aabef93aa5321c5"
+    ],
+    "cocktaildress.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/661553301/cocktaildress.obj",
+      "fd5235179cc211a4f65dc69501d966df57c2be19d6ce3a1047408c516d00cc62"
+    ],
+    "cocktaildress.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/2114900439/cocktaildress.mhmat",
+      "c081e9bfca178503f7ecc05bc40d4f7d2c5ae51d226e0f88b733c7c76eb37184"
+    ],
+    "cocktaildress.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1803041487/cocktaildress.png",
+      "46754a4ef47caac213630c99dd32866f98a1526e60918a3e81d7a69cbc99be52"
+    ]
+  },
+  "punkduck-tube-dress": {
+    "tubedress.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1917775270/tubedress.mhclo",
+      "908c59883e6160f9f00b2ed59ab89ea350d7d502b4161126d5aea32541b4114d"
+    ],
+    "tubedress.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1924852734/tubedress.obj",
+      "73c95ee7e9290753eecccb80279eca6e4882fcf98950ac9381dcaedfb8ac2030"
+    ],
+    "tubedress.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/57177697/tubedress.mhmat",
+      "a6893b68a25f9bd9031772782a951752dc2c465e279a6405dd23664fe368e2db"
+    ],
+    "tubedress.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/911625403/tubedress.png",
+      "0e6fe51715c628a26af83d709275b52646753e8b02b86b38cda8ae57a14a5c30"
+    ]
+  },
+  "saeko-puff-dress": {
+    "puffdress.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1092/1173703347/puffdress.mhclo",
+      "8710b2b62ac17bbcec24580e289921d851ed3dfb11ae8c8238be5e05545c55ca"
+    ],
+    "puffdress.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1092/1009169094/puffdress.obj",
+      "21bc9863b9da352de5590a25f3e2cdc2a35e62859befbc1ee603e4ba63b53b90"
+    ],
+    "puffdress.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1092/249632407/puffdress.mhmat",
+      "eb991f98b34ccfce22b1603fd37e8620cf43cb396f7500379b3c57c37e114717"
+    ],
+    "PuffDressDF.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1092/2016907430/PuffDressDF.png",
+      "ef4c4705707344836a3fd74b994a552242c024edc3a593bfca5362c81cb53a6f"
+    ]
+  },
+  "elvs-crochet-babydoll": {
+    "babydoll_elvruff1a.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/461127179/babydoll_elvruff1a.mhclo",
+      "7f834e2e1d6e3c93dda199370a1767ea17061b51035b880df145925ea2a63d9d"
+    ],
+    "babydoll_elvruff1a.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1581410718/babydoll_elvruff1a.obj",
+      "dfb6a72523be6344c322ec3488690856834267b94ced17f08fbd8547485a91aa"
+    ],
+    "babydoll_elvruff1a.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/2032383906/babydoll_elvruff1a.mhmat",
+      "839eab4e1c7e7b64b09c85b43b30ec41fd8aadae6a1b111d02d46bef77face9d"
+    ],
+    "ruffbabydolltex7b.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1595014576/ruffbabydolltex7b.png",
+      "24eb09153c46acdf49bab0ac6a7237e2f51ec6a224224016505978e06ab876f6"
+    ]
+  },
+  "elvs-hoodie-dress": {
+    "elvs_hoodie_dress_sw1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1247765097/elvs_hoodie_dress_sw1.mhclo",
+      "a6b00908ab4aa2bdad33df5d192a62bdfe47ccf55af2da1f5953ba4cfed9adb6"
+    ],
+    "elvs_hoodie_dress_sw1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/2116822785/elvs_hoodie_dress_sw1.obj",
+      "6f6b7a8558e47cc55beae6e89e41525dfb13efa301b493c0846e13b33e1709a0"
+    ],
+    "elvs_hoodie_dress_sw1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1524390213/elvs_hoodie_dress_sw1.mhmat",
+      "4682c851928be04e8e17cf57b306484f234def50474ab1f3f3aad0ab81802a7a"
+    ],
+    "hoodietexture1.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1028707747/hoodietexture1.png",
+      "4befe3b632406587166e4b62f42b2193f6335014d025df1173b45e54bcd688be"
+    ]
+  },
+  "elvs-clubdress-2": {
+    "elvs_clubdress2.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1303749839/elvs_clubdress2.mhclo",
+      "7beb5ae341cbc1a307a97ab203ac56d533e28873ce9035019b5003390d9bf0a6"
+    ],
+    "elvs_clubdress2.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1916832347/elvs_clubdress2.obj",
+      "1aac2e6bd2fc4cde873afa413151803305e7e3cf46f6b8053cf48e44d3fa80b5"
+    ],
+    "elvs_clubdress2.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/505012864/elvs_clubdress2.mhmat",
+      "556981757692f55f6a1cbd66a56017efa6e89281c9eb8d27390750f99aee9645"
+    ],
+    "pewter2.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1521469729/pewter2.png",
+      "88aaccfa0be662f40f13211d1443a1716494a2a12eefa22cc37c5cb456ead503"
+    ]
+  },
+  "punkduck-romper": {
+    "romper.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1909811956/romper.mhclo",
+      "b1be62f8b6c6dd868703b9f52b50bf38413530b540c51331c58884f860a1480a"
+    ],
+    "romper.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/280610527/romper.obj",
+      "8b757f68b83eeacbfd6d9cb9190922ef68769023883ac8a5496321753db8670f"
+    ],
+    "romper.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1031356379/romper.mhmat",
+      "4127fd91ea55ed1d81566397941d4d2dc39593eab70aefd0b52164af07c3e6c3"
+    ],
+    "romper.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/109792579/romper.png",
+      "362c1712fe2b0797cc7b77d6cd013c7fe10d275bb1d19aa9eb55cd8aa097f1f5"
+    ]
+  },
+  "elvs-halter-pantsuit": {
+    "halterpantsuit4.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1376219937/halterpantsuit4.mhclo",
+      "e44f8e870d0eb49b48a968123aaf73364c3a499c7fabab97693f705caac95c50"
+    ],
+    "halterpantsuit4.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/556431669/halterpantsuit4.obj",
+      "3aea007dfeda4297a86adc258cb621b3804fa2cf31ae70022457e43689446bef"
+    ],
+    "halterpantsuit4.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1336952801/halterpantsuit4.mhmat",
+      "d1587692710e08a1485fe16beb271e58ed5ee85b05c708e96f2be4f7d261c621"
+    ],
+    "halterpantstex1.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/957623674/halterpantstex1.png",
+      "0871abd715b4dd038ecfb734519f317d172232596f96b845708b6fb0638e0f57"
+    ]
+  },
+  "toigo-harem-pantsuit": {
+    "harem_pantsuit.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1224462689/harem_pantsuit.mhclo",
+      "0dd8fc13bb7bbd60ea544295eff97dc8fa4c0d506280e6dc2f45a10efe2d551f"
+    ],
+    "harem_pantsuit.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/2007845183/harem_pantsuit.obj",
+      "98089e4349ee0b25e372d50772235c6004559d1251e27aee754b8203dff07ab4"
+    ],
+    "harem_pantsuit.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1576802773/harem_pantsuit.mhmat",
+      "22c1ad93ddc283f8d76140a9289220c749f45660a15b51530e103f0364150893"
+    ],
+    "HaremPantSuit.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1193141643/HaremPantSuit.png",
+      "c7fe58664899beea6a4bee27a5422621a3579901987a417392eedd4ee7869d74"
+    ]
+  },
+  "elvs-overalls": {
+    "overalls_ladies2a.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1218887861/overalls_ladies2a.mhclo",
+      "50a3500088726ebd4c81c477f34ef929c5547049dab13870fc3ae0ff078bbf06"
+    ],
+    "overalls_ladies2a.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/959088667/overalls_ladies2a.obj",
+      "59c5b49ab53b163121a66e1357ec274960edd7f6160a5a48ac89d00a2262f528"
+    ],
+    "overalls_ladies2a.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/498395053/overalls_ladies2a.mhmat",
+      "bc8eb80fe71d00dfbccaaedb39f89ac531963bbdf8fe8272fece47a312c86cf5"
+    ],
+    "overallstexture2.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/2044490329/overallstexture2.png",
+      "08778ad06a042c1b51b2ad22b131dd615694062603f0f2181547d5155a76cb9c"
+    ]
+  },
+  "vitalemarco-bootcut-jeans": {
+    "jeans.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1894/2114107974/jeans.mhclo",
+      "403227a58eccf842d85fc1a9435a6c24a9173b7a23eb525b7b7d81a1c618b1be"
+    ],
+    "jeans.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1894/733447824/jeans.obj",
+      "97801b79a85001f8a87074e8232693fb9f108614cd8f3f93be081b7c0585fee5"
+    ],
+    "jeans.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1894/354091200/jeans.mhmat",
+      "5944f62dda87bf9176b645a4f5d7d1c31e6b61e20b40c42f9b7585f85bfda695"
+    ],
+    "Jeans_diffuse.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1894/1182291684/Jeans_diffuse.png",
+      "d171faa0f8bace96fd7d65eb3967d1d4cbb526d5ea08ab591a0bcb18fe31110c"
+    ]
+  },
+  "cortu-cargo-pants": {
+    "cargo_pants.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/355634570/cargo_pants.mhclo",
+      "5bc0c7282a5a2694d55b6df2ed5642a382d89d0b77bd98703dac7e110e51fada"
+    ],
+    "cargo_pants.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/613080488/cargo_pants.obj",
+      "705467843e1136ca9bc91736efe9601a9cd7243abdeaa9752d69ea53f0974089"
+    ],
+    "cargo_pants.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/2121884150/cargo_pants.mhmat",
+      "f0718c17a792c56d947525d0fb49ad3b7f9bb33b27acb8353dd94827096f497e"
+    ],
+    "cargo_pants_diff.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/370141969/cargo_pants_diff.png",
+      "b091229d558aed8ad41f31235265e98164a2f709158f4113d0ce0e072f680197"
+    ]
+  },
+  "greentomato-casual-pants": {
+    "Casual_Pants.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7571/2066641808/Casual_Pants.mhclo",
+      "d935b9613060f665a92965d9e358d6d2e190c9958cada4c3ea860347235eb813"
+    ],
+    "Casual_Pants.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7571/677421582/Casual_Pants.obj",
+      "45a2c2a77a23c652e5a6bb1188964f39fb82960f934a10e7e56b9de972bfacb7"
+    ],
+    "Casual_Pants_flowers.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7571/63514880/Casual_Pants_flowers.mhmat",
+      "e72f5379dda4b547d341763840dffe04d32a35edadd6f80ebc24ea4108ed47c1"
+    ],
+    "Casual_Pants_flowers_diffuse.jpg": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7571/445556252/Casual_Pants_flowers_diffuse.jpg",
+      "35bd847eb39d5480e5c484f4ff263546996e9da382fc2f2f1bc986d82fc527c5"
+    ]
+  },
+  "elvs-elephant-pants": {
+    "elvs_gored_elephantpant1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/842828716/elvs_gored_elephantpant1.mhclo",
+      "65ff27ae5afb3af6ecd2889fc3f818eafeda5e839700ffa9fb0288d477000758"
+    ],
+    "elvs_gored_elephantpant1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1214659439/elvs_gored_elephantpant1.obj",
+      "156a42ee45911eae42ae83e0e834779e5659bd3885cf13bde722120fb13671d8"
+    ],
+    "elvs_gored_elephantpant1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1706652833/elvs_gored_elephantpant1.mhmat",
+      "706ed659363d28d592f9cee09b47a5a16743c3abf9fd1fa7c53a0cf71bf3efd6"
+    ],
+    "gelephanttex2.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/311757546/gelephanttex2.png",
+      "673cdcfdaa337440119ad93a7e619dc3a37fce00fbc2ad44bc4eeca7e77638d3"
+    ]
+  },
+  "mindfront-trousers": {
+    "f_trousers_01.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1037745866/f_trousers_01.mhclo",
+      "3c1de679e09e207f67f8fb0a76b6bca3cf71ad9d7f4f5f00e119ff9b6f38f740"
+    ],
+    "f_trousers_01.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1615144363/f_trousers_01.obj",
+      "643cedbfab782d7bb34a453812610cc1c9a853c36df4a4b179bbf93a46455ca3"
+    ],
+    "f_trousers_01.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1706258705/f_trousers_01.mhmat",
+      "7d7764cffa77e6d6d4f7aa347e727fd649519c3caba6c2732ce1e9b50dccf244"
+    ],
+    "F_Trousers_01.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1081707758/F_Trousers_01.png",
+      "0a50571826e2aa15533b3e93a3606a17ccb7bd3ea3bdd65400d7579d76d55322"
+    ]
+  },
+  "toigo-harem-pants": {
+    "pants_harem.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/41028514/pants_harem.mhclo",
+      "9cdfb91852c9d3952ef621d58aeb0b73f1be98b5448c84bb621dc45f3b828287"
+    ],
+    "pants_harem.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1343800115/pants_harem.obj",
+      "5b3ae43d2a2e52c9bf825e4c56f4aed69ef8221cfa3fa0d1c86e721cc6c7e57d"
+    ],
+    "pants_harem.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/395264025/pants_harem.mhmat",
+      "bda009f2d77cd3d0c3af6268026d08f1e294f0c0806b1679b4bdd3dc0c96de9c"
+    ],
+    "HaremPants.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1399503142/HaremPants.png",
+      "75067b13c0d28293e99fda8b5156e80496622bf42c5abd32491a5456da4dd04c"
+    ]
+  },
+  "joachip-jogging-pants": {
+    "Jogging_Pants_2.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7237/1152725483/Jogging_Pants_2.mhclo",
+      "74cf4a7f402f923d8481a0ebd322f3c3b709f6f741ad4b17b504bdbea57dd171"
+    ],
+    "Jogging_Pants_2.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7237/136058435/Jogging_Pants_2.obj",
+      "1b5530d340ff205390d87c80d26e40af58ae355118d899ec8105b23e25e049dd"
+    ],
+    "Jogging_Pants_2.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7237/1775546287/Jogging_Pants_2.mhmat",
+      "3b9f6aa85798179b2df8c05c20ede2e8969aa6b31a7b62867df041a56531a5bc"
+    ],
+    "Jogging_Pants_2_diffuse.jpg": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7237/351569933/Jogging_Pants_2_diffuse.jpg",
+      "8bd01f7aa106a8f787d9ce1a3db6e094c9d7e2e32f1966c8577905d170279a70"
+    ]
+  },
+  "cortu-jean-shorts": {
+    "jean_shorts.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1882157200/jean_shorts.mhclo",
+      "f26d763703d6730789df5b9818e4871665928d502b4f68762c8aa96fd3779fab"
+    ],
+    "jean_shorts.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/2040908959/jean_shorts.obj",
+      "b541561dbe3eef586b643a1e38e15c5bbabce0f46ed7d1f75326b9cfcfd467a1"
+    ],
+    "jean_shorts.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1380090262/jean_shorts.mhmat",
+      "91234aad335549161f166b4c9fae8322d6896469efcbf8c64d84ffd56747675c"
+    ],
+    "jean_shorts_diff.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/389029978/jean_shorts_diff.png",
+      "36c3c78d65b2b044975bce458fdd93d203e5aaf8a48b890370c02ae8321051c7"
+    ]
+  },
+  "maciekg-leather-pants": {
+    "leather_pants.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/3269/67950183/leather_pants.mhclo",
+      "825a12a34d06e3b582d4e03c9d25a5377befb407cad0afe97b01d8f6d6f2a2dc"
+    ],
+    "leather_pants.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/3269/1383231155/leather_pants.obj",
+      "7ba11150d3fc0a31cb7575fda2cfce741b5ec42fd89f2c0da8ff42bd16170f18"
+    ],
+    "leather_pants.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/3269/639084252/leather_pants.mhmat",
+      "4e16873ae6a1d24d0c5a39e9251b34497a881fc375524049c729c30ada81f233"
+    ],
+    "leather_pants_diffuse.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/3269/1368062236/leather_pants_diffuse.png",
+      "4a48cf36ca545422d625f5b6f789006b73640592e56cd96378c6da9b901c7126"
+    ]
+  },
+  "toigo-wool-pants": {
+    "pants_wool.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/286296307/pants_wool.mhclo",
+      "ac1a57a817976d80ece8a88698873d54de7f252d01ba3dca5e361693621fcf22"
+    ],
+    "pants_wool.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/545215798/pants_wool.obj",
+      "e02cd1e417ca3365e4dafc033f415c5186739df535d98810075cface0ce59c96"
+    ],
+    "pants_wool.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1471644656/pants_wool.mhmat",
+      "fedf31e98ea92b57c8f45e10ec167d420f5eb11b9410feb075c321c3798fdb53"
+    ],
+    "Pants_wool.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1155215400/Pants_wool.png",
+      "a820b0dc4f9f881956a068f26889ca677b696dbdccfdbf2a168e7b327b390ab6"
+    ]
+  },
+  "punkduck-tight-jeans": {
+    "tightjeans.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/2097948445/tightjeans.mhclo",
+      "2e3ef3b712d5058403b8831871e0a47b91c0fce620f1e649cd511cd40b08e24c"
+    ],
+    "tightjeans.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1946758667/tightjeans.obj",
+      "19f5341595702fbd3e96ced237912c0b78e6ee771812227e6fe09c8d3ef82d21"
+    ],
+    "tightjeans.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1155827636/tightjeans.mhmat",
+      "a212f0904bbab51bbd7a71423458389604b937a5e6b64786e2b45645b9bba42f"
+    ],
+    "tightjeans.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/658697472/tightjeans.png",
+      "acc013ef052e8b89d5afbce1818f50b0a77382a926fcacc0dad680a5939f6093"
+    ]
+  },
+  "punkduck-short-jeans": {
+    "shortjeans.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/147489842/shortjeans.mhclo",
+      "6afa0d2ebae71ebf9192f42daa3b05a0e028bdf2c8ce37374e83981375d533d2"
+    ],
+    "shortjeans.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1644928139/shortjeans.obj",
+      "413bae6f903f921890a2f2146875fa742136755dfa34cde3568986db2c68ad63"
+    ],
+    "shortjeans.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/845041274/shortjeans.mhmat",
+      "808fda20ac69c7f68d49701ebd5b7310969ddc663021fb06e2423caf624ff508"
+    ],
+    "shortjeans.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1779800900/shortjeans.png",
+      "acc013ef052e8b89d5afbce1818f50b0a77382a926fcacc0dad680a5939f6093"
+    ]
+  },
+  "greentomato-sports-tights": {
+    "Sports_Tights_1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7571/1863076601/Sports_Tights_1.mhclo",
+      "e8919cc9e21c3da9e85b90ffb5a1c371c79e38f6dceecd1073a2705179630a34"
+    ],
+    "Sports_Tights_1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7571/1147804709/Sports_Tights_1.obj",
+      "22331740cacf827489a9c4ed04f32946fb0dd2e2cc302daba4e9ee3d145c3eee"
+    ],
+    "Sports_Tights_1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7571/661590269/Sports_Tights_1.mhmat",
+      "9d99bd97f6e7869ca4f37848182c4a9d11fbfda6ba76d0547c7c3177a738cb81"
+    ],
+    "Sports_Tights_1_diffuse.jpg": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/7571/318479188/Sports_Tights_1_diffuse.jpg",
+      "26636057ca61daa1454f50f0952f849d3a2a19128ea727c9fc7ecc990ffdb501"
+    ]
+  },
+  "elvs-retro-shorts": {
+    "retro_girlyshort1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/347647533/retro_girlyshort1.mhclo",
+      "47166dab197625a8ca7d0806f87a7e98b16093402b09ed0ec06c10833c702250"
+    ],
+    "retro_girlyshort1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/2118213163/retro_girlyshort1.obj",
+      "6f05848f0751e9e5ea0fe81c3abe3998c13b9b68332df0df3fb2810f59f85835"
+    ],
+    "retro_girlyshort1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/689403048/retro_girlyshort1.mhmat",
+      "ce90afe484f57a4da22e30b4a663e76542b49768e04f45548d524d592718fb4b"
+    ],
+    "girlyshortex5.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/246917228/girlyshortex5.png",
+      "bade67420fb7799aeee22029633d7390169a36e5b7972f36d82f5d9b47ab383f"
+    ]
+  },
+  "jp-crude-loose-pants": {
+    "crudeloosepants.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1/crudeloosepants.mhclo",
+      "a67bdac22aaeccf8743583c5103096e3b7f55d829d27fa817268627cfeb25548"
+    ],
+    "crudeloosepants.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1/crudeloosepants.obj",
+      "94dd4143554ebd9408493923c51929ecf99b8198edb8d03752c907dad72198ab"
+    ],
+    "crudeloosepants.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1/crudeloosepants.mhmat",
+      "966a7cb8c921e303b900dd6081a9648612385f874754ba827359336d689459e3"
+    ],
+    "CrudeLoosePantsDiffuse.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1/CrudeLoosePantsDiffuse.png",
+      "f23f0ddc3d5fd442d5c72e2536bd5b7fa403b9513e5bbcde5de8483bfc46544b"
+    ]
+  },
+  "elvs-hippy-skirt": {
+    "hippy_skirt3.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/274702224/hippy_skirt3.mhclo",
+      "cd8fc8b0b721d06e0cf78d11cca4368837de5f310445d292620f8b1748e3788d"
+    ],
+    "hippy_skirt3.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1054331957/hippy_skirt3.obj",
+      "f7c9cec7545ea05a9ac5c1f73d37e7f6aa20e99051970ac7eaecf22a5d559591"
+    ],
+    "hippy_skirt3.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1060109705/hippy_skirt3.mhmat",
+      "010b6ebbd9df608c875f2a1a7b51f6b18b7970469f64754bd0605553dba7f4e4"
+    ],
+    "hippyskirt1tex1.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1958609702/hippyskirt1tex1.png",
+      "4b8ad0f46ada92ff852a0b582e178f1d743e5041b19e445b576060d2518048cb"
+    ]
+  },
+  "punkduck-black-mini": {
+    "blackminiskirt.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1551069113/blackminiskirt.mhclo",
+      "04238a6e119b593fdfc7d2936c94b935c62e54c5634d8a7b9bdc6c142b3437b1"
+    ],
+    "blackminiskirt.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/102676290/blackminiskirt.obj",
+      "f43d2d4fbf084b85432206e5248cb9a92e0e489c1c155091a7f7e447e4714a79"
+    ],
+    "blackminiskirt.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1285399416/blackminiskirt.mhmat",
+      "5622ed6cdaea52301ec7722bf4f39a650dd8c794d6923ed717ce1901b45da6fb"
+    ],
+    "blackminiskirt.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/418179334/blackminiskirt.png",
+      "5a659b8a48dd1471ae74a5b5b0fb939d4b3b56b5e27193ded1b08d3d65ac0422"
+    ]
+  },
+  "elvs-gored-midi": {
+    "elvs_gored_midiskirt1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/2032785433/elvs_gored_midiskirt1.mhclo",
+      "d8da20dfc7e7d87c493d7305f79e18c53209b56b0ca8f8799dca58874631f10e"
+    ],
+    "elvs_gored_midiskirt1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/279523971/elvs_gored_midiskirt1.obj",
+      "aa333bfc4400b928eee7bb037aa40787d7cce8c60dd4d598b53a6359d22a4a43"
+    ],
+    "elvs_gored_midiskirt1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/203598063/elvs_gored_midiskirt1.mhmat",
+      "6971aea3aed7c37d163c57f7ac8cb8059834f539435cf24f079af26df08aaa8f"
+    ],
+    "goredskirttex1.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/936707996/goredskirttex1.png",
+      "7e6aee4fdc44c9a147c4d87dbcce444c07b98cfa0843176789d0af7f359df1c5"
+    ]
+  },
+  "elvs-ruffle-skirt": {
+    "elvs_lil_ruffskirt1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/767181557/elvs_lil_ruffskirt1.mhclo",
+      "528401d3676f6f666e73f6b61f2c3edee8f811e5c7357225c9362aaef9fecc8e"
+    ],
+    "elvs_lil_ruffskirt1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/752990038/elvs_lil_ruffskirt1.obj",
+      "9a1823b998ad45de45c572a4a76d9e4e7bd3d35d677eb608d76164b2c0ccd225"
+    ],
+    "elvs_lil_ruffskirt1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/745431853/elvs_lil_ruffskirt1.mhmat",
+      "e646cb4ad534870435c207d86dfeb436223c9ccfbcf8a42ffb5360e71e4b4d17"
+    ],
+    "ruffleskirt_tex1.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/9859534/ruffleskirt_tex1.png",
+      "e7e4197ab3ce728f394439b9c09b7c4d8663f7abd0ed9c8f5e12a88b1e276d87"
+    ]
+  },
+  "elvs-pencil-skirt": {
+    "elvs_disco_pencilskirt1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1117649560/elvs_disco_pencilskirt1.mhclo",
+      "69279a22cf7e98a47b5356e6dc2231256552294c1eb69f28014e77201fae4365"
+    ],
+    "elvs_disco_pencilskirt1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/478239756/elvs_disco_pencilskirt1.obj",
+      "796037d771caf7d6a1cb323373c3b98f8588e8774793a8dd42fa984c28bba7e1"
+    ],
+    "elvs_disco_pencilskirt1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/478376288/elvs_disco_pencilskirt1.mhmat",
+      "668d89b15e30a9bfe2b65e07e9f49deba29902bb7cb45273f20a8225e8bce42d"
+    ],
+    "clothtexturevintagelv.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/402665785/clothtexturevintagelv.png",
+      "8841dd84c0aa24e35b783a6a9d96d223abcae534f72b106543ddd6b0d25d7c13"
+    ]
+  },
+  "elvs-plaid-mini": {
+    "pleated_skirtelv1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1573272937/pleated_skirtelv1.mhclo",
+      "74ede918f24244ca8052cb3c62b8bc8f4443e85953bdf6c1d5b8a7b35d463886"
+    ],
+    "pleated_skirtelv1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1046165232/pleated_skirtelv1.obj",
+      "95e7dde409267b88384cfaaa6a457fc9e71137b0d6a10a6844316d66d493d93b"
+    ],
+    "pleated_skirtelv1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1690208096/pleated_skirtelv1.mhmat",
+      "e153dadd7d7a74ac42acf0b3acaa2a265d7c85fe043b09ce0efbfa7a09aae1b7"
+    ],
+    "ruffskirttex1.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/2063620373/ruffskirttex1.png",
+      "c695a3512409312ab96e7b84e12faf17e255fe3343dd2bd5c29beb5c98767049"
+    ]
+  },
+  "punkduck-jeans-skirt": {
+    "jeansskirt.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1019099904/jeansskirt.mhclo",
+      "3b2abe372d289665a14dcfd84eeca04ae72b54f7a219fdf2ea8968d563f99171"
+    ],
+    "jeansskirt.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/705856985/jeansskirt.obj",
+      "7ef795e70115fff361166e9032cc79a290dd503cda4863d956367914bd472658"
+    ],
+    "jeansskirt.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/843526210/jeansskirt.mhmat",
+      "3d7dc1eeb44fa0a8a285d672357533e889c2e2ec691117170bd97fe5efeb25e0"
+    ],
+    "jeansskirt.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1372660432/jeansskirt.png",
+      "0e5d02b208e847fe8cef87896232caf098dc501a8d63d8f6c8aa39e8c4f4653b"
+    ]
+  },
+  "toigo-long-full-skirt": {
+    "skirt_full_long.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/822388727/skirt_full_long.mhclo",
+      "29ee266a19f81b4d5159782ed652b5df5574d0ace240112d1fea63b643a28dd4"
+    ],
+    "skirt_full_long.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1262602720/skirt_full_long.obj",
+      "876bbae3c54414fdb93d38b581629fdc80ffe58dd4504731d47ed0c668a08561"
+    ],
+    "skirt_full_long.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/431952758/skirt_full_long.mhmat",
+      "98ad203aa9fcb4a7d160101caedb183594f35b4c7389ef12ba5681fd51061720"
+    ],
+    "skirtFullLong.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1030216481/skirtFullLong.png",
+      "a4475e2bf9a3906a2e6c39df90f3c8aefadfc5e2b16a76a3445390a7f48296db"
+    ]
+  },
+  "mtknife-pleated-mini": {
+    "pleated_miniskirt.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/486/857882111/pleated_miniskirt.mhclo",
+      "3437f759cddc7d6688d40fdc117bd59dd740039b83cc25a69673c96cbd75b924"
+    ],
+    "pleated_miniskirt.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/486/1521364434/pleated_miniskirt.obj",
+      "1f91efc0e5b08248bb12a25bc4c60106a25ae09051ef1f7c0118db0a8ed4c7fa"
+    ],
+    "pleated_miniskirt.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/486/2101476831/pleated_miniskirt.mhmat",
+      "6f82ebc250979985c45232bae2d607ac95b80576593394990da372d7e725e08c"
+    ],
+    "pleated_miniskirt.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/486/444907500/pleated_miniskirt.png",
+      "3d736fbdcf540f3ca366d472b11c512065d180abe3d578dac6ed5b6158198c66"
+    ]
+  },
+  "punkduck-polka-skirt": {
+    "polkadotskirt.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/572365163/polkadotskirt.mhclo",
+      "641a5b4dd17f5510c5857a2a5afaad5d85129b28495fcc3ad0a7994e40c59720"
+    ],
+    "polkadotskirt.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1159653612/polkadotskirt.obj",
+      "42261d2772aa900e7a4913ed3d5e6457dbdb9b1f09d3020fd300ab055c86cd6f"
+    ],
+    "polkadotskirt.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/365070941/polkadotskirt.mhmat",
+      "f60ae68cf9b081230752d24e1ea1d0631e5c8c987b3237384cacab51f260ee8c"
+    ],
+    "polkadotskirt.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1665/94133819/polkadotskirt.png",
+      "daa15b4978008746943c8fc997abe531f8731d81b2b2a22f4638b534519d320c"
+    ]
+  },
+  "toigo-tiered-skirt": {
+    "tier_skirt.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1195803132/tier_skirt.mhclo",
+      "cab11bb05f906156ad571f8cccc03f73ea78212a0376e1b6e8f369e4a909245b"
+    ],
+    "tier_skirt.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/83767338/tier_skirt.obj",
+      "1d1032708077c4863ffcfb6deee3c27261a3a582c97dce8e9603e94d7c097cae"
+    ],
+    "tier_skirt.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1345972452/tier_skirt.mhmat",
+      "faaf69214ad10fd23fe2ebbb07a886999f86a8fc6775ae00629ba5605307987c"
+    ],
+    "ShadesTex-PINK.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1134220730/ShadesTex-PINK.png",
+      "cd981ab28ff1916e168f64c7933a82a022fae670b6b301f0c307a1807f4a7b3a"
+    ]
+  },
+  "toigo-tiered-mini": {
+    "tier_skirt_mini.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/580368082/tier_skirt_mini.mhclo",
+      "48fdcaedcbbfdf49c023818bc765ae2fb1054bc3db45bb15c88e965e4c6204bd"
+    ],
+    "tier_skirt_mini.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1848920525/tier_skirt_mini.obj",
+      "f81fde12201f188ba2390362a00bdec1d297f953b9c599008b719b7751cca615"
+    ],
+    "tier_skirt_mini.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/524359191/tier_skirt_mini.mhmat",
+      "a610f5b1261f5086566db8ad51d6b755fb785baf459460797c171ff52f1f0d7f"
+    ],
+    "SkirtMini-blackLeather.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/106033098/SkirtMini-blackLeather.png",
+      "76f515076ec14b8c77889c0dcbc7b29676e3737909c7f70ec5edb2490c46cf5e"
+    ]
+  },
+  "toigo-lace-ruffle-skirt": {
+    "skirt_full_lace_ruffle.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1419595555/skirt_full_lace_ruffle.mhclo",
+      "d8650bbb06adb94d5c73453fe4c7079a17161b0fdd442c829a739aa0876610ed"
+    ],
+    "skirt_full_lace_ruffle.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1961303576/skirt_full_lace_ruffle.obj",
+      "3c2523c0a7d1a61f4667570598c27922e57f7bc16d2ad95f940fae6808f8cdd7"
+    ],
+    "skirt_full_lace_ruffle.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1288274611/skirt_full_lace_ruffle.mhmat",
+      "efe7fd0920c3db051c6585c355a3c1d7c44219c203de607ee4bfde93045085fe"
+    ],
+    "LaceRuffleSkirt.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1968/1573644761/LaceRuffleSkirt.png",
+      "053f1419244c59d862969fa359eef9e1ae798045bdd8e8e51b221b19866fb5ea"
+    ]
+  },
+  "lmsk-sailor-skirt": {
+    "sailorskirt.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/3941/38322928/sailorskirt.mhclo",
+      "53b115bc4c117f373c30b5c7f947aee08e011c10a1cb12ee5b2bb375172d9569"
+    ],
+    "sailorskirt.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/3941/392477575/sailorskirt.obj",
+      "3b594c9a9a807a3de2a6d7f5ef26aa134f0e91c29fbb0b935228bba8187a9189"
+    ],
+    "sailorskirt.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/3941/1063127203/sailorskirt.mhmat",
+      "8af1726bb02187ee63f0efefc1e085806831dff9ecd8308ba8104d58171c8957"
+    ],
+    "Sailor_Diffuse_Color.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/3941/1691019729/Sailor_Diffuse_Color.png",
+      "e5f39fdba2c4a16a8811e24ba2de98b40af423e2e60d4d30f510c2c809f7ba60"
+    ]
+  },
+  "duarte-swimsuit-2": {
+    "f_one_piece_swimsuit_2.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1111998207/f_one_piece_swimsuit_2.mhclo",
+      "0fb8573d49508e08adef9a9c76b1be666d04f10b541c4402a691cdd9e67f1234"
+    ],
+    "f_one_piece_swimsuit_2.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/158935050/f_one_piece_swimsuit_2.obj",
+      "bcc77da6a677ee834c42f3e153664315c09f86cf020a5c57f11973c7b4120e3b"
+    ],
+    "f_one_piece_swimsuit_2.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1902237807/f_one_piece_swimsuit_2.mhmat",
+      "646fb1b2981312c752d9bf353d266e47299e3dc156eee268c7c56019a624cb07"
+    ],
+    "flowers.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/214936146/flowers.png",
+      "1ce236707370102126344961f86e88ad64dfc7060b3afea57711889378f4854f"
+    ]
+  },
+  "duarte-purple-swimsuit": {
+    "f_swmisuit_3.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1579042768/f_swmisuit_3.mhclo",
+      "456a20b86aa574dcbc127a2a21d081e6d9fdfc70e6bb32b7a59c02a8aec9d777"
+    ],
+    "f_swmisuit_3.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1969495426/f_swmisuit_3.obj",
+      "32717f76c6c28f765e48b5c1e54a4480c0cfc9d5d3c416371f38024278bc55dd"
+    ],
+    "f_swmisuit_3.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/899716138/f_swmisuit_3.mhmat",
+      "c9ef41c46c2307e881bb2efad3b6dd78cb9a9ef9396c3f2d7d0c61d79e829aa3"
+    ],
+    "F_swmisuit_3.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1463496812/F_swmisuit_3.png",
+      "96e98e05b6b6fe9d22be3c1530a7c1a5412f292dddacd16b28cc42bdb242f328"
+    ]
+  },
+  "wolgade-swimsuit-02": {
+    "f_swimsuit_02.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/14/53496654/f_swimsuit_02.mhclo",
+      "4afd7713aeb58446efec9aeb6fa7e5f552cc9f87998fa9b1da6e17d3b0410ff4"
+    ],
+    "f_swimsuit_02.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/14/133655023/f_swimsuit_02.obj",
+      "815b95150a14198e0563f36b4c35668ca598efea4d19bfb7b4e172ea43ccbc4c"
+    ],
+    "f_swimsuit_02.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/14/803992728/f_swimsuit_02.mhmat",
+      "693a92ca74378e9a956f683e54b06e40fbbd457ca965f8b806cb1be059f10df5"
+    ],
+    "f_swimsuit_02_diffuse.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/14/1016795595/f_swimsuit_02_diffuse.png",
+      "696233083ba8671e96aeaad662712d3db5e40d3b9de7a71c3b837ca649970f89"
+    ]
+  },
+  "duarte-high-neck-swimsuit": {
+    "high_neck_swimsuit.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1355615764/high_neck_swimsuit.mhclo",
+      "16fe74efac70e629facd5666beb356f6f72d62b88f93cc9f08d680494e056051"
+    ],
+    "high_neck_swimsuit.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/330726009/high_neck_swimsuit.obj",
+      "0e090fe98891b676f4ffb82110d31424f78ed26c6d57fec9307aa7c1db413e8e"
+    ],
+    "high_neck_swimsuit.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1512834466/high_neck_swimsui_2t.mhmat",
+      "d436e0ffde1cdc771d744623f61a226f09d99d2aaaaeb8c686f38b083f9fd719"
+    ],
+    "high_neck_swimsuit_collor_2.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/192092177/high_neck_swimsuit_collor.png",
+      "937a53791694381b68faaa89f4e595fe5360f575f100556d788a1652309517c5"
+    ]
+  },
+  "duarte-bikini-bra": {
+    "bikini_a1_bra.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1741946989/bikini_a1_bra.mhclo",
+      "2d28cdb4545c03560381f84b5014cdb8bc51193f5a3972b2382c41f254ef12e8"
+    ],
+    "bikini_a1_bra.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1684124314/bikini_a1_bra.obj",
+      "fbcc3a63507522a0342bfb53263e9c5ef3f790f40c1e99d5818047190cee0515"
+    ],
+    "bikini_a1_bra.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/153826353/bikini_a1_bra.mhmat",
+      "fbd3adafdff257dbddafbb47957384da2ffa2f3d44898f9f2c0bc5366ac02886"
+    ],
+    "collor.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1115398433/collor.png",
+      "cdeaadd833fd3a842d1f3fdd1f9e8cbf82102343db019b382730194dd00339c2"
+    ]
+  },
+  "mindfront-trunks-01": {
+    "m_swimming_trunks_01.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1766799519/m_swimming_trunks_01.mhclo",
+      "3272e24505777f30d6ec6b2682ee044de141953d7496c54855c0ededf1b87a17"
+    ],
+    "m_swimming_trunks_01.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/875051232/m_swimming_trunks_01.obj",
+      "6b0a59db288a799a29213f245ab0144fd4493247281960a1f1f697f6c00de503"
+    ],
+    "m_swimming_trunks_01.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/203855265/m_swimming_trunks_01.mhmat",
+      "29437fea17b1e1b7ebef5d15eba072a327bbca20af666785d32bda4952cb96de"
+    ],
+    "M_Swimming_trunks_01.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/177424032/M_Swimming_trunks_01.png",
+      "28363ae076a26a2ed9a085d0762d0bf401c05f2246aa72808e5b51426ce2d424"
+    ]
+  },
+  "mindfront-trunks-02": {
+    "m_swimming_trunks_02.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1936156134/m_swimming_trunks_02.mhclo",
+      "426858c3ba6bbec99e97a0c36fc2d9b2115ceef9c00f696ac5aac399ade745aa"
+    ],
+    "m_swimming_trunks_02.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/116269143/m_swimming_trunks_02.obj",
+      "a0335cbaf7151f745b9e81f4d810ca01d8455ef66f460dfd0ec928a0bd0bf44a"
+    ],
+    "m_swimming_trunks_02.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/1430770158/m_swimming_trunks_02.mhmat",
+      "4fb4491b172abfd2244ec47a1811d930e8435bb862b32603e40609b3d66cc4a5"
+    ],
+    "M_Swimming_trunks_02.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/1422/123469657/M_Swimming_trunks_02.png",
+      "3202f2e20a5ceab91c404ba02f3ffee368aa186f69767c60eec2cde4e599b824"
+    ]
+  },
+  "elvs-swim-shorts": {
+    "elvs_male_shorts1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1655930251/elvs_male_shorts1.mhclo",
+      "84d8b9334eaa1df10610654dedd6031394d6fa083c6e6250e184f97b6ae49e70"
+    ],
+    "elvs_male_shorts1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1308425043/elvs_male_shorts1.obj",
+      "6173fc3f1d6ce3977b56c9c5a764b5445400dfae998d6e568ebbb33d6800f526"
+    ],
+    "elvs_male_shorts1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1264384652/elvs_male_shorts1.mhmat",
+      "12b13386b13ab15b7a9e856c5163b03b984648ad022e46eb9ab41a7a73319321"
+    ],
+    "trunktest7.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/964636046/trunktest7.png",
+      "6b9fd9086eee6c6ebd3a71f3ee5c21c2364893dbbc11f4b91b10b24f5024be4c"
+    ]
+  },
+  "brkurt-bathrobe": {
+    "longrider1_249b.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/34/longrider1_249b.mhclo",
+      "efa6966ca00475731f6eefbf0be50f2443ce0b17175f05034eecbfa5deb58dee"
+    ],
+    "longrider1_249b.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/34/longrider1_249b.obj",
+      "612ab54c125176f065f0bc6546e2dfb54c54a913555be5b5c527c93ab0c28345"
+    ],
+    "longrider1_249b.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/34/longrider1_249b.mhmat",
+      "cd446e83e39c167a7d3da3f79718700051a5d204cd1f6a3a7d813e08041a0c70"
+    ],
+    "pinkfuzzy1.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/34/pinkfuzzy1.png",
+      "939ec48da8e6449fd5af64e7ad999fa1da9265d99a7a21e66ecf60f4093a69f8"
+    ]
   }
 }
