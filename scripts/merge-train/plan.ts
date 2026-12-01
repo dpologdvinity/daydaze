@@ -70,10 +70,10 @@ export function maxIndependentSet<T>(
  * Outputs are PR numbers, oldest first.
  */
 export function planTick(
-  cands: readonly Candidate[],
+  candidates: readonly Candidate[],
   inFlight: boolean,
 ): { group: number[]; updates: number[] } {
-  const sorted = [...cands].sort(
+  const sorted = [...candidates].sort(
     (a, b) => a.readyAt.localeCompare(b.readyAt) || a.number - b.number,
   );
   const apart = (a: Candidate, b: Candidate): boolean =>

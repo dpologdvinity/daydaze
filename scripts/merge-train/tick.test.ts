@@ -273,7 +273,7 @@ describe("runTick", () => {
     });
   });
 
-  test("tick: a head that moved leaves the whole checked set unposted", async () => {
+  test("tick: a head that moved leaves the whole checked set not posted", async () => {
     const world: World = {
       main: MAIN,
       prs: [pr(1, ["docs/a.md"]), pr(2, ["docs/b.md"])],

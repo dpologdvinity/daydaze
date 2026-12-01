@@ -55,7 +55,7 @@ test("maxIndependentSet: greedy past 20 stays independent", () => {
   );
 });
 
-const cand = (
+const candidate = (
   number: number,
   own: Footprint,
   delta: Footprint = EMPTY,
@@ -69,15 +69,15 @@ const cand = (
 
 test("planTick: the spec example", () => {
   // A..D are disjoint; E shares a file with A and tests with F; F is fresh.
-  const cands = [
-    cand(1, fp(["a"], ["ta"])),
-    cand(2, fp(["b"], ["tb"])),
-    cand(3, fp(["c"], ["tc"])),
-    cand(4, fp(["d"], ["td"])),
-    cand(5, fp(["a", "e"], ["hud"])),
-    cand(6, fp(["f"], ["hud"])),
+  const candidates = [
+    candidate(1, fp(["a"], ["ta"])),
+    candidate(2, fp(["b"], ["tb"])),
+    candidate(3, fp(["c"], ["tc"])),
+    candidate(4, fp(["d"], ["td"])),
+    candidate(5, fp(["a", "e"], ["hud"])),
+    candidate(6, fp(["f"], ["hud"])),
   ];
-  assert.deepEqual(planTick(cands, false), {
+  assert.deepEqual(planTick(candidates, false), {
     group: [1, 2, 3, 4, 6],
     updates: [],
   });
@@ -85,14 +85,14 @@ test("planTick: the spec example", () => {
 
 test("planTick: stale PRs update only when nothing is in flight", () => {
   const stale = [
-    cand(1, fp(["a"], ["t"]), fp(["a"])),
-    cand(2, fp(["b"], ["u"]), fp(["b"])),
-    cand(3, fp(["a"], ["t"]), fp(["a"])),
+    candidate(1, fp(["a"], ["t"]), fp(["a"])),
+    candidate(2, fp(["b"], ["u"]), fp(["b"])),
+    candidate(3, fp(["a"], ["t"]), fp(["a"])),
   ];
   assert.deepEqual(planTick(stale, false), { group: [], updates: [1, 2] });
   assert.deepEqual(planTick(stale, true), { group: [], updates: [] });
   // A fresh group suppresses updates.
-  const mixed = [...stale, cand(4, fp(["z"]))];
+  const mixed = [...stale, candidate(4, fp(["z"]))];
   assert.deepEqual(planTick(mixed, false), { group: [4], updates: [] });
 });
 

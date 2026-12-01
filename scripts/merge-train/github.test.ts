@@ -203,7 +203,7 @@ describe("readyPrs", () => {
   });
 
   test("readyPrs: follows the cursor to the next page", async () => {
-    const cursor = "Y3Vyc29yOnYyOpHPAAAAAUyd18E=";
+    const cursor = "Y3Vyc29yOnYyOm5leHQgcGFnZQ==";
     const first = fixture("ready-prs.json").replace(
       /("hasNextPage": )false(,\s*"endCursor")/,
       "$1true$2",

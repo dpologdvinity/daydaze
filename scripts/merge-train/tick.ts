@@ -134,7 +134,7 @@ export async function runTick(deps: TickDeps): Promise<void> {
     return;
   }
 
-  const cands: Candidate[] = [];
+  const candidates: Candidate[] = [];
   for (const pr of ready) {
     if (
       pr.trainCheck?.conclusion === "failure" &&
@@ -150,7 +150,7 @@ export async function runTick(deps: TickDeps): Promise<void> {
     }
     const delta = base === main ? [] : await changedFiles(gh, base, main);
     const mine = await prFiles(gh, pr.number);
-    cands.push({
+    candidates.push({
       number: pr.number,
       headSha: pr.headSha,
       readyAt: pr.readyAt,
@@ -162,10 +162,10 @@ export async function runTick(deps: TickDeps): Promise<void> {
     });
   }
 
-  const plan = planTick(cands, false);
+  const plan = planTick(candidates, false);
   log(`group: ${prs(plan.group)}; updates: ${prs(plan.updates)}`);
   const head = (n: number): string => {
-    const c = cands.find((x) => x.number === n);
+    const c = candidates.find((x) => x.number === n);
     if (c === undefined) throw new Error(`tick: #${n} is not a candidate`);
     return c.headSha;
   };
