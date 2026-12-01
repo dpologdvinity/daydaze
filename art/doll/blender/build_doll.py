@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import doll_hair  # noqa: E402
 import doll_outfits  # noqa: E402
+import eyewear  # noqa: E402
 import fitted_hats  # noqa: E402
 import jewelry  # noqa: E402
 import proxies  # noqa: E402
@@ -44,8 +45,9 @@ if SEX not in ("female", "male"):
     raise SystemExit(f"DOLL_SEX must be female or male, not {SEX}")
 SUFFIX = "-m" if SEX == "male" else ""
 RIG_BLEND = os.path.join(HERE, ".cache", f"rig{SUFFIX}.blend")
-# JEWELRY_ONLY=1 builds the body only to fit jewelry to it, and writes nothing
-# else: no body, garments, hair, skin detail or rig (jewelry.py)
+# JEWELRY_ONLY=1 builds the body only to fit jewelry and glasses to it, and
+# writes nothing else: no body, garments, hair, skin detail or rig (jewelry.py,
+# eyewear.py)
 JEWELRY_ONLY = bool(os.environ.get("JEWELRY_ONLY"))
 
 # ------------------------------------------------------------------ MakeHuman
@@ -1096,6 +1098,9 @@ def main():
         for ob in jewelry.build(ctx, body, BODY_SRC):
             bind(ob, rig)
             export(rig, [ob], f"jewelry-{ob.name.split('_', 1)[1]}{SUFFIX}")
+        for ob in eyewear.build(ctx):
+            bind(ob, rig)
+            export(rig, [ob], f"glasses-{ob.name.split('_', 1)[1]}{SUFFIX}")
         return
     hair_only = bool(os.environ.get("HAIR_ONLY"))
     # OUTFIT_ONLY=1 rebuilds the body and outfits without the (slow) hair
@@ -1105,6 +1110,7 @@ def main():
     parts = ([] if outfit_only else doll_hair.build(ctx)) + outfits
     if not hair_only:
         parts.extend(fitted_hats.build(ctx))
+        parts.extend(eyewear.build(ctx))
         parts.extend(jewelry.build(ctx, body, BODY_SRC))
     for ob in parts:
         bind(ob, rig)

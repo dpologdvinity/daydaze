@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Download the MakeHuman proxy sources selected for the Daydaze closet:
-shoes, legwear and hats (footwear.json) and the pinned community tops and
-outerwear (garments-community.json)."""
+"""Download the MakeHuman proxy sources selected for the Daydaze closet: the
+shoes, legwear and hats in src/footwear.json, the glasses in src/eyewear.json
+and the pinned community tops and outerwear (garments-community.json)."""
 
 from hashlib import file_digest
 import json
@@ -14,6 +14,8 @@ from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent
 DESTINATION = HERE / ".cache" / "mhassets"
 CHECKSUMS = {
+    "glasses01_cc0": "f215c58e09e31b7ee568c814067cb47704cee6da1f6fc01cffb8e9fca37bafdd",
+    "glasses02_ccby": "0db9680c53ba604f8f37915e678377bb30b6d6839f168d3d8a9a0539715ebb7a",
     "hats01_cc0": "97b70d7bd90e74ee87a49faeb7c4a1b2762b311902974db575851daaae05b50e",
     "hats03_cc-by": "2702d58fa04e57235881551c45adcda36a6eafde8043c2695375bc0b4b79f550",
     "shoes01_cc0": "ded3f70428505eabbf1f6d7b5f61196a7366ef20757103d276ad0ed336c35ada",
@@ -84,15 +86,39 @@ def fetch_fitted_hats():
         temporary.replace(cowboy_hat)
 
 
+def source_folders(styles):
+    """The proxy folders a pack's styles name. A footwear style lists its
+    female and male folders; an eyewear style lists one folder, then options
+    (a decimate ratio, the lens mode "faces") that name no folder."""
+    folders = set()
+    for spec in styles.values():
+        names = [entry for entry in spec if isinstance(entry, str)]
+        folders.update(name for name in names if name not in LENS_MODES)
+    return folders
+
+
+# eyewear.py's lens modes, which ride in an eyewear style's list
+LENS_MODES = {"faces"}
+assert source_folders({"sport": ["punkduck_sport-sunglasses", "faces"], "aviator": ["elvs", 0.12]}) == {
+    "punkduck_sport-sunglasses",
+    "elvs",
+}
+assert source_folders({"boots": ["toigo_female", "toigo_male"]}) == {"toigo_female", "toigo_male"}
+
+
 def main():
     fetch_community()
     fetch_fitted_hats()
-    packs = json.loads((HERE / "src" / "footwear.json").read_text())
+    packs = {
+        archive: styles
+        for spec in ("footwear.json", "eyewear.json")
+        for archive, styles in json.loads((HERE / "src" / spec).read_text()).items()
+    }
     for archive, styles in packs.items():
         if archive.endswith("-community"):
             continue
         pack, _license = archive.split("_", 1)
-        folders = {entry for spec in styles.values() for entry in spec if isinstance(entry, str)}
+        folders = source_folders(styles)
         marker = DESTINATION / f".{archive}-wardrobe"
         names = "\n".join([CHECKSUMS[archive], *sorted(folders)])
         if marker.is_file() and marker.read_text() == names:
