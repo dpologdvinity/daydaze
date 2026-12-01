@@ -9,6 +9,7 @@ import {
   Vignette,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
+import { aoLook, type QualityTier } from "../../game/graphics.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import { DrunkPost } from "../effects/DrunkPost.tsx";
 
@@ -21,12 +22,15 @@ export default function Effects({
   room,
   post,
   ao,
+  tier,
   bloom,
   natural,
 }: {
   room: RoomId;
   post: boolean;
   ao: boolean;
+  /** Sets how fine the occlusion is (aoLook). */
+  tier: QualityTier;
   /** Bloom intensity (the Graphics menu's strength). */
   bloom: number;
   /** Neutral tone mapping and no vignette, instead of the stylized look. */
@@ -36,10 +40,16 @@ export default function Effects({
   // occlusion pass reads the depth buffer, which MSAA cannot resolve, so with
   // it the edges are smoothed by SMAA instead. No halfRes: n8ao's half-size
   // target is a shim that three 0.187 rejects (it threw on every frame).
+  const look = aoLook(tier);
   return (
     <EffectComposer multisampling={ao ? 0 : 2}>
       {ao && (
-        <N8AO aoRadius={1.2} distanceFalloff={1} intensity={2} quality="low" />
+        <N8AO
+          aoRadius={look.radius}
+          distanceFalloff={look.falloff}
+          intensity={look.intensity}
+          quality={look.quality}
+        />
       )}
       {post && (
         <Bloom
