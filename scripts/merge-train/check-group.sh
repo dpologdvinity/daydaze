@@ -1,27 +1,45 @@
 #!/usr/bin/env bash
-# check-group.sh <main-sha> <head-sha>...: checks the combination the merge
+# check-group.sh <main-sha> [<head-sha>...]: checks the combination the merge
 # train would land. In a temporary worktree at <main-sha> it merges each head
-# in order, then runs what the required `ci` jobs run: `npm ci`,
-# `npm run verify` and ruff. Exits 0 only when every step passes. It runs on a
-# clean CI checkout (so `npm ci` belongs here) and removes the worktree on exit.
+# in order (none: main alone), then runs the commands of the required `ci`
+# jobs (lint, test, build in .github/workflows/ci.yml; a unit test keeps the
+# two lists equal): `npm ci`, the lint steps, `npm run test:coverage` (with its
+# coverage thresholds), `npm run build` and `npm run perf:budget`. Exits 0 only
+# when every step passes. It runs on a clean CI checkout (so `npm ci` belongs
+# here) and removes the worktree on exit.
 #
-# Exit status: 0 green; 1 red (a head does not merge cleanly, or verify or ruff
-# fails); 2 bad arguments; 3 the check could not be set up (a head could not be
-# fetched, the worktree could not be made, `npm ci` failed). Only 0 and 1 are
-# a verdict on the pull requests; tick.ts treats anything else as an error.
+# Exit status: 0 green; 1 red (a head does not merge cleanly, or a check exits
+# 1); 2 bad arguments; 3 infrastructure: the check could not be set up (a head
+# could not be fetched, no temporary directory or worktree, `npm ci` failed) or
+# a check died without a verdict (command missing, 126 and above, a signal, any
+# status but 1). Only 0 and 1 are a verdict on the pull requests; tick.ts
+# treats anything else as an error.
 set -euo pipefail
-[ "$#" -ge 2 ] || { echo "usage: check-group.sh <main-sha> <head-sha>..." >&2; exit 2; }
+[ "$#" -ge 1 ] || { echo "usage: check-group.sh <main-sha> [<head-sha>...]" >&2; exit 2; }
 main=$1
 shift
 
-dir=$(mktemp -d "${TMPDIR:-/tmp}/merge-train-group.XXXXXX")
-repo=$(git rev-parse --show-toplevel)
+dir=$(mktemp -d "${TMPDIR:-/tmp}/merge-train-group.XXXXXX") || exit 3
+repo=$(git rev-parse --show-toplevel) || exit 3
 # the trap must run git from the repository, whatever directory a step left us in
 cleanup() {
   git -C "$repo" worktree remove --force "$dir" 2> /dev/null || true
   rm -rf "$dir"
 }
 trap cleanup EXIT
+
+# step <command...>: runs a check; its exit status 1 is the verdict "red",
+# anything else non-zero is not a verdict, so it is infrastructure (3)
+step() {
+  echo "check-group: $*"
+  local code=0
+  "$@" || code=$?
+  case $code in
+    0) ;;
+    1) exit 1 ;;
+    *) echo "check-group: '$*' exited $code without a verdict" >&2; exit 3 ;;
+  esac
+}
 
 # the PR heads are not local objects on a fresh CI checkout
 for sha in "$main" "$@"; do
@@ -30,16 +48,33 @@ done
 
 echo "check-group: worktree at main ${main:0:7}"
 git worktree add --detach "$dir" "$main" || exit 3
-cd "$dir"
+cd "$dir" || exit 3
 for head in "$@"; do
   echo "check-group: merging ${head:0:7}"
+  code=0
   git -c user.name=merge-train -c user.email=merge-train@users.noreply.github.com \
-    merge --no-ff --no-edit "$head" || { echo "check-group: ${head:0:7} does not merge cleanly" >&2; exit 1; }
+    merge --no-ff --no-edit "$head" || code=$?
+  case $code in
+    0) ;;
+    1) echo "check-group: ${head:0:7} does not merge cleanly" >&2; exit 1 ;;
+    *) echo "check-group: merging ${head:0:7} failed ($code)" >&2; exit 3 ;;
+  esac
 done
 echo "check-group: npm ci"
 npm ci || exit 3
-echo "check-group: npm run verify"
-npm run verify || exit 1
-echo "check-group: ruff"
-pipx run ruff==0.17.2 check . || exit 1
+# the lint job
+step npm run lint
+step pipx run ruff==0.17.2 check .
+step npm run lint:md
+step npm run lint:dead
+step npm run lint:headers
+step npm run lint:deps
+step npm run lint:spelling
+step npm run format:check
+step npm run typecheck
+# the test job
+step npm run test:coverage
+# the build job
+step npm run build
+step npm run perf:budget
 echo "check-group: all steps passed"

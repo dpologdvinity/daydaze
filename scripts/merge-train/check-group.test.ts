@@ -1,8 +1,10 @@
 // Tests for check-group.sh against a scratch git repository (a base commit,
 // a clean branch and a conflicting branch) with stub `npm` and `pipx` first
-// on PATH, so no install or verify really runs. The stubs fail on demand via
+// on PATH, so no install or check really runs. The stubs fail on demand via
 // environment variables. Checks the exit status the tick relies on (0 green,
-// 1 red, 3 setup failed) and that the temporary worktree is always removed.
+// 1 red, 3 infrastructure: setup failed or a check could not run), that the
+// temporary worktree is always removed, and that the script runs every
+// command the required `ci` jobs run (a drift guard on ci.yml).
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -10,12 +12,44 @@ import {
   chmodSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
+
+/** The npm scripts the group check runs one by one, for the stubs to fail. */
+const SCRIPTS = [
+  "lint",
+  "lint:md",
+  "lint:dead",
+  "lint:headers",
+  "lint:deps",
+  "lint:spelling",
+  "format:check",
+  "typecheck",
+  "test:coverage",
+  "build",
+  "perf:budget",
+];
+
+/** Every `run: npm ...` / `run: pipx ...` command of ci.yml's lint, test and
+ * build jobs, except the `npm ci` install (the script does that itself). */
+function ciCommands(): string[] {
+  const out: string[] = [];
+  let job = "";
+  const yml = new URL("../../.github/workflows/ci.yml", import.meta.url);
+  for (const line of readFileSync(yml, "utf8").split("\n")) {
+    const j = /^ {2}(\w+):\s*$/.exec(line);
+    if (j?.[1]) job = j[1];
+    const c = /^\s+(?:- )?run: ((?:npm|pipx) .*\S)\s*$/.exec(line);
+    if (c?.[1] && ["lint", "test", "build"].includes(job) && c[1] !== "npm ci")
+      out.push(c[1]);
+  }
+  return out;
+}
 
 const script = new URL("./check-group.sh", import.meta.url).pathname;
 let root = "";
@@ -63,8 +97,10 @@ before(() => {
   other = branch("other", "b", "b\n");
   conflict = branch("conflict", "f", "changed\n");
   git("checkout", "-q", "main");
-  // stubs: `npm ci` fails when STUB_FAIL_CI is set, `npm run verify` when
-  // STUB_FAIL_VERIFY is set, pipx (ruff) when STUB_FAIL_RUFF is set
+  // stubs: `npm ci` fails when STUB_FAIL_CI is set, `npm run <script>` when
+  // STUB_FAIL_SCRIPT names the script, pipx (ruff) when STUB_FAIL_RUFF is
+  // set; STUB_EXIT is the status they fail with (default 1) and every call is
+  // logged to STUB_LOG
   const bin = join(root, "bin");
   mkdirSync(bin);
   const stub = (name: string, body: string): void => {
@@ -73,9 +109,12 @@ before(() => {
   };
   stub(
     "npm",
-    'if [ "$1" = ci ] && [ -n "${STUB_FAIL_CI:-}" ]; then exit 1; fi\nif [ "$1" = run ] && [ -n "${STUB_FAIL_VERIFY:-}" ]; then exit 1; fi',
+    'echo "npm $*" >> "${STUB_LOG:-/dev/null}"\nif [ "$1" = ci ] && [ -n "${STUB_FAIL_CI:-}" ]; then exit "${STUB_EXIT:-1}"; fi\nif [ "$1" = run ] && [ "$2" = "${STUB_FAIL_SCRIPT:-}" ]; then\n  if [ "${STUB_EXIT:-1}" = kill ]; then kill -9 $$; fi\n  exit "${STUB_EXIT:-1}"\nfi',
   );
-  stub("pipx", '[ -z "${STUB_FAIL_RUFF:-}" ]');
+  stub(
+    "pipx",
+    'echo "pipx $*" >> "${STUB_LOG:-/dev/null}"\n[ -z "${STUB_FAIL_RUFF:-}" ] || exit "${STUB_EXIT:-1}"',
+  );
 });
 
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -119,12 +158,61 @@ describe("check-group.sh", () => {
     assert.equal(r.worktrees.length, 1);
   });
 
-  test("check-group: a failing verify or ruff is red", () => {
-    for (const env of [{ STUB_FAIL_VERIFY: "1" }, { STUB_FAIL_RUFF: "1" }]) {
+  test("check-group: any failing check, exit 1, is red", () => {
+    for (const env of [
+      ...SCRIPTS.map((s) => ({ STUB_FAIL_SCRIPT: s })),
+      { STUB_FAIL_RUFF: "1" },
+    ]) {
       const r = run([main, clean], env);
       assert.equal(r.status, 1, JSON.stringify(env));
       assert.equal(r.worktrees.length, 1);
     }
+  });
+
+  test("check-group: a check that cannot run is infrastructure, not red", () => {
+    // 127 command missing, 126 not executable, 2 the tool's own usage error,
+    // kill the check killed by a signal (the stub kills itself with SIGKILL)
+    for (const code of ["127", "126", "2", "137", "kill"]) {
+      for (const env of [
+        { STUB_FAIL_SCRIPT: "test:coverage" },
+        { STUB_FAIL_SCRIPT: "lint" },
+        { STUB_FAIL_RUFF: "1" },
+      ]) {
+        const r = run([main, clean], { ...env, STUB_EXIT: code });
+        assert.equal(r.status, 3, `${JSON.stringify(env)} exit ${code}`);
+        assert.equal(r.worktrees.length, 1);
+      }
+    }
+  });
+
+  test("check-group: runs main alone when no head is given", () => {
+    const log = join(root, "main-alone.log");
+    assert.equal(run([main], { STUB_LOG: log }).status, 0);
+    assert.match(readFileSync(log, "utf8"), /npm run test:coverage/);
+    assert.equal(run([main], { STUB_FAIL_SCRIPT: "build" }).status, 1);
+  });
+
+  test("check-group: a temporary directory that cannot be made is a setup failure", () => {
+    const r = run([main, clean], { TMPDIR: join(root, "no-such-dir") });
+    assert.equal(r.status, 3);
+  });
+
+  test("check-group: runs what the required ci jobs run", () => {
+    const wanted = ciCommands();
+    // the three jobs the train stands in for, minus setup steps (`npm ci`)
+    assert.ok(wanted.includes("npm run lint"), "found the lint job");
+    assert.ok(wanted.includes("npm run test:coverage"), "found the test job");
+    assert.ok(wanted.includes("npm run perf:budget"), "found the build job");
+    const steps = readFileSync(script, "utf8")
+      .split("\n")
+      .filter((l) => l.startsWith("step "))
+      .map((l) => l.slice("step ".length));
+    for (const cmd of wanted) assert.ok(steps.includes(cmd), `missing: ${cmd}`);
+    const log = join(root, "ran.log");
+    assert.equal(run([main, clean], { STUB_LOG: log }).status, 0);
+    const ran = readFileSync(log, "utf8");
+    for (const cmd of wanted) assert.ok(ran.includes(cmd), `not run: ${cmd}`);
+    assert.doesNotMatch(ran, /run verify/);
   });
 
   test("check-group: a failing npm ci is a setup failure, not red", () => {
@@ -140,6 +228,6 @@ describe("check-group.sh", () => {
   });
 
   test("check-group: bad arguments exit 2", () => {
-    assert.equal(run([main]).status, 2);
+    assert.equal(run([]).status, 2);
   });
 });
