@@ -51,6 +51,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR: ${{ github.event.pull_request.number }}
           SHOTS: ${{ steps.pick.outputs.shots }}
         run: bash scripts/shot-carry-over.sh "$HEAD_SHA" "$SHOTS" | tee -a "$GITHUB_OUTPUT"
   shots:
@@ -176,5 +177,6 @@ jobs:
         if: needs.pick.outputs.shots != '' && needs.pick.outputs.patch-id != ''
         with:
           name: shot-approval
+          overwrite: true
           path: shot-approval.json
           retention-days: 30

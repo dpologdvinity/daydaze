@@ -6,6 +6,11 @@
 //
 //   node --experimental-strip-types scripts/shot-carry-over.ts \
 //     <patch-id> "<pr shots>" <delta-files.txt> <approvals-dir>
+//   node --experimental-strip-types scripts/shot-carry-over.ts \
+//     runs <runs.json> <owner/repo> <p1-sha> <pr-number>
+//
+// The second form prints the ids of the earlier runs whose approval may be
+// trusted (see trustedRuns).
 //
 // <approvals-dir> holds one folder per earlier run (named by run id) with its
 // `shot-approval` artifact, {"patchId":"...","shots":["..."]}. Prints the run
@@ -52,6 +57,51 @@ export function carryDecision(
   return canCarryOver({ patchId, approved, prShots, deltaShots });
 }
 
+/** The workflow whose runs may vouch for a PR. */
+const WORKFLOW_PATH = ".github/workflows/pr-screenshots.yml";
+
+/** The ids of the runs in a `repos/.../actions/runs` response whose
+ * `shot-approval` artifact can be trusted for a PR: a pr-screenshots run of
+ * this repository (a fork's same-named branch could forge the artifact), at
+ * exactly `p1`, the PR head before the catch-up merge (an approval of an older
+ * head never saw the main commits merged since), and for this PR when the run
+ * names its PRs. Newest first as GitHub lists them. */
+export function trustedRuns(
+  json: string,
+  repo: string,
+  p1: string,
+  pr: number,
+): number[] {
+  let runs: unknown;
+  try {
+    runs = Reflect.get(Object(JSON.parse(json)), "workflow_runs");
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(runs)) return [];
+  const ids: number[] = [];
+  const list: unknown[] = runs;
+  for (const run of list) {
+    const get = (o: unknown, k: string): unknown => Reflect.get(Object(o), k);
+    const id = get(run, "id");
+    const path = get(run, "path");
+    const prs = get(run, "pull_requests");
+    if (typeof id !== "number" || typeof path !== "string") continue;
+    if (path !== WORKFLOW_PATH && !path.startsWith(`${WORKFLOW_PATH}@`))
+      continue;
+    if (get(run, "head_sha") !== p1) continue;
+    if (get(get(run, "head_repository"), "full_name") !== repo) continue;
+    if (
+      Array.isArray(prs) &&
+      prs.length > 0 &&
+      !prs.some((x: unknown) => get(x, "number") === pr)
+    )
+      continue;
+    ids.push(id);
+  }
+  return ids;
+}
+
 /** A `shot-approval` artifact, or undefined when it isn't one. */
 export function parseApproval(
   text: string,
@@ -87,7 +137,16 @@ export function readApproved(
   return found.sort((a, b) => b.runId - a.runId);
 }
 
-if (import.meta.main) {
+if (import.meta.main && process.argv[2] === "runs") {
+  const [, , , file, repo, p1, pr] = process.argv;
+  if (!file || !repo || !p1 || !pr || !/^\d+$/.test(pr))
+    throw new Error(
+      "usage: shot-carry-over.ts runs <runs.json> <repo> <p1> <pr>",
+    );
+  console.log(
+    trustedRuns(readFileSync(file, "utf8"), repo, p1, Number(pr)).join("\n"),
+  );
+} else if (import.meta.main) {
   const [patchId, shots, deltaFile, dir] = process.argv.slice(2);
   if (patchId === undefined || shots === undefined || !deltaFile || !dir)
     throw new Error(

@@ -22,6 +22,7 @@ import {
   carryDecision,
   parseApproval,
   readApproved,
+  trustedRuns,
 } from "./shot-carry-over.ts";
 
 const approved = [{ patchId: "abc", runId: 42 }];
@@ -147,6 +148,22 @@ test("readApproved: reads run folders newest first, skips bad or short ones", ()
   }
 });
 
+test("trustedRuns: only this repo's pr-screenshots runs at p1 for this PR", () => {
+  const json = runsJson(
+    apiRun({ id: 1 }),
+    apiRun({ id: 2, head_sha: "older" }),
+    apiRun({ id: 3, head_repository: { full_name: "evil/repo" } }),
+    apiRun({ id: 4, path: ".github/workflows/other.yml" }),
+    apiRun({ id: 5, pull_requests: [{ number: 8 }] }),
+    apiRun({ id: 6, pull_requests: [] }),
+    apiRun({ id: 7, head_repository: null }),
+    { id: "8" },
+  );
+  assert.deepEqual(trustedRuns(json, "owner/repo", "p1", 7), [1, 6]);
+  assert.deepEqual(trustedRuns("garbage", "owner/repo", "p1", 7), []);
+  assert.deepEqual(trustedRuns("{}", "owner/repo", "p1", 7), []);
+});
+
 // ---- shot-carry-over.sh with a stub gh ----
 
 const SCRIPT = new URL("./shot-carry-over.sh", import.meta.url).pathname;
@@ -176,6 +193,7 @@ function run(body: string) {
         PATH: `${dir}:${process.env.PATH ?? ""}`,
         GH_REPO: "owner/repo",
         HEAD_REF: "feat/x",
+        PR: "7",
         APPROVALS: join(dir, "approvals"),
       },
     });
@@ -188,14 +206,29 @@ function run(body: string) {
   }
 }
 
+/** One workflow_runs entry as the API returns it. */
+const apiRun = (over: Record<string, unknown> = {}) => ({
+  id: 42,
+  path: ".github/workflows/pr-screenshots.yml",
+  head_sha: "p1",
+  head_repository: { full_name: "owner/repo" },
+  pull_requests: [{ number: 7 }],
+  ...over,
+});
+const runsJson = (...runs: object[]) => JSON.stringify({ workflow_runs: runs });
+
 /** A gh for a merge head (parents p1, p2) with one earlier approved run. */
-const mergeHead = (opts: { delta: string; approvalPatch: string }) => `
+const mergeHead = (opts: {
+  delta: string;
+  approvalPatch: string;
+  runs?: string;
+}) => `
 case "$*" in
   *"commits/headsha"*) echo "p1 p2" ;;
   *"compare/p2...main"*) echo ahead ;;
   *"Accept: application/vnd.github.diff"*) cat $D/diff.txt ;;
   *"compare/p1...p2"*) printf '%s\\n' ${opts.delta} ;;
-  "run list"*) echo 42 ;;
+  *"actions/runs?"*) echo '${opts.runs ?? runsJson(apiRun())}' ;;
   "run download 42"*)
     args="$*"
     d=\${args##*-D }
@@ -231,6 +264,28 @@ test("sh: a delta that touches a PR shot captures fresh", () => {
 test("sh: a changed PR diff captures fresh", () => {
   const got = run(
     mergeHead({ delta: "src/client/city/Foo.tsx", approvalPatch: "other" }),
+  );
+  assert.deepEqual(got.lines, [`patch-id=${patchId}`]);
+});
+
+test("sh: an approval of an older head than p1 captures fresh", () => {
+  const got = run(
+    mergeHead({
+      delta: "src/client/city/Foo.tsx",
+      approvalPatch: patchId,
+      runs: runsJson(apiRun({ head_sha: "older" })),
+    }),
+  );
+  assert.deepEqual(got.lines, [`patch-id=${patchId}`]);
+});
+
+test("sh: a fork's run on a same-named branch captures fresh", () => {
+  const got = run(
+    mergeHead({
+      delta: "src/client/city/Foo.tsx",
+      approvalPatch: patchId,
+      runs: runsJson(apiRun({ head_repository: { full_name: "evil/repo" } })),
+    }),
   );
   assert.deepEqual(got.lines, [`patch-id=${patchId}`]);
 });
