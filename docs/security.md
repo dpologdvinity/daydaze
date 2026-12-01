@@ -59,6 +59,15 @@ Out of scope for now: anything that only hurts the cheater (client-owned coins),
 - Room copies get the player's id, name, guest flag and admin flag only from the gateway, which overwrites any client-supplied identity header.
 - No client message can kick or ban. `RoomCore.kick` and `RoomCore.ban` require an admin who is present in that copy. Both are covered by unit tests, and the smoke test checks that a forged identity header is ignored.
 
+**Apartments**
+
+- Only the owner's friends can open `/ws/home/:ownerId`, and the room lets a visitor in only while the owner is home and the door is unlocked. Locking up or leaving sends visitors out (close code 4006).
+- Only the owner can set the layout. A `home` message from anyone else is ignored, and the owner's must survive `validateHome` unchanged or it is dropped. No guest can place, move, rotate, recolor or remove furniture, and a visitor never sees the owner's save or stash.
+- The owner's `guests` setting is `look` or `use` (default `use`), part of the layout the server already validates. With `look`, a guest's `use` message is ignored.
+- A `use` message names a piece by its key (a catalog id and a cell, 64 characters at most). The server flips it only if that key is a light or screen in the owner's current layout, so the fridge, oven and sinks (personal, never shared) and made-up keys do nothing. Switched-off state is room memory: it resets when the owner leaves, and a removed or moved piece goes back on.
+- `use` is rate limited per player (8 in a burst, then 2 a second), so nobody can strobe a room, and the switched-off list is capped at the layout limit.
+- A save upload now has to carry the `guests` setting: a stale cached tab that doesn't is rejected until it reloads.
+
 **Untrusted input**
 
 - Every WebSocket frame and every request body is decoded and validated before use.
