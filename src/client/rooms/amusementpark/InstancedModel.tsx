@@ -25,7 +25,7 @@ export function InstancedModel({
   update: (place: PlaceCopy, elapsed: number) => void;
   /** Colors that tint the copies in turn (the model's own colors times these). */
   tints?: readonly string[] | undefined;
-  /** Optional self-illumination factor (copies diffuse color into emissive) so dark assets stay readable at night. */
+  /** Optional self-illumination factor (multiplies final diffuse color, including vertex colors) so dark assets stay readable at night. */
   emissive?: number | undefined;
 }): JSX.Element {
   const gltf = useGLTF(url);
@@ -50,13 +50,27 @@ export function InstancedModel({
       }
       if (
         emissive !== undefined &&
+        emissive > 0 &&
         material instanceof THREE.MeshStandardMaterial
       ) {
-        material.emissive.copy(material.color);
-        material.emissiveIntensity = Math.max(
-          material.emissiveIntensity,
-          emissive,
-        );
+        // Inject after color_fragment so vertex colors and instance tints modulate the glow too.
+        const before = material.onBeforeCompile;
+        const key = material.customProgramCacheKey();
+        const hook = "#include <emissivemap_fragment>";
+        const uSelfGlow = { value: emissive };
+        material.onBeforeCompile = (shader, renderer) => {
+          before.call(material, shader, renderer);
+          if (!shader.fragmentShader.includes(hook)) return;
+          shader.uniforms.uSelfGlow = uSelfGlow;
+          shader.fragmentShader = shader.fragmentShader
+            .replace("void main() {", "uniform float uSelfGlow;\nvoid main() {")
+            .replace(
+              hook,
+              `${hook}\ntotalEmissiveRadiance += diffuseColor.rgb * uSelfGlow;`,
+            );
+        };
+        material.customProgramCacheKey = () => `${key}|selfGlow`;
+        material.needsUpdate = true;
       }
       const inst = new THREE.InstancedMesh(geometry, material, count);
       // the copies move far from the origin: skip the culling test
