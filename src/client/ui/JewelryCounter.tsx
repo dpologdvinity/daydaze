@@ -21,6 +21,7 @@ import {
   type JewelrySide,
 } from "../../game/jewelry.ts";
 import type { Look } from "../../game/look.ts";
+import { HAIR_KINDS } from "../avatar/human/jewelryParts.ts";
 import { Chips } from "./controls.tsx";
 import {
   jewelId,
@@ -46,6 +47,9 @@ function tag(part: Part, id: string, wardrobe: readonly string[]): string {
   return ownsJewel(part, id, wardrobe) ? "Owned" : `${price} coins`;
 }
 
+// the fine jewelry case: hair pieces are free in the mirror, not sold here
+const CASE_GROUPS = JEWELRY_GROUPS.filter((g) => !HAIR_KINDS.has(g.id));
+
 /**
  * The jewelry case: pick where it goes, then a piece, metal and stone.
  * Unowned parts are bought as they go on; owned ones are free to wear again,
@@ -65,7 +69,7 @@ export function JewelryCounter({
   const [group, setGroup] = useState<JewelryKind>("lobe");
   const [side, setSide] = useState<JewelrySide>("both");
   const [note, setNote] = useState("");
-  const groupInfo = JEWELRY_GROUPS.find((g) => g.id === group);
+  const groupInfo = CASE_GROUPS.find((g) => g.id === group);
   const jewelry = jewelryOf(look);
   const slots = slotsFor(group, side);
   // the first piece on a selected slot stands for the finish controls; they
@@ -96,7 +100,7 @@ export function JewelryCounter({
       <p className="game-call">Pick a spot, then a piece.</p>
       <Chips
         label="Jewelry spot"
-        options={JEWELRY_GROUPS}
+        options={CASE_GROUPS}
         value={group}
         onPick={setGroup}
       />

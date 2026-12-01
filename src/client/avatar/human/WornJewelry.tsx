@@ -1,9 +1,11 @@
 // The jewelry a doll wears beyond piercings: earrings, necklaces, rings,
-// bracelets, watches and anklets (src/game/jewelry.ts). Each worn piece is a
+// bracelets, watches, anklets and hair pieces (src/game/jewelry.ts). Each worn piece is a
 // small skinned model fitted to her body (art/doll/blender/jewelry.py), so it
 // bends with every pose and body slider. Its parts are recolored for the
 // slot's metal and stone and merged with every other piece's into one mesh
 // per bucket (jewelryParts.ts), so a whole set costs at most four draw calls.
+// Hair pieces are built on her hairstyle's surface instead (hairPieces.ts),
+// skinned to the head or pony bone, and join the same buckets.
 // Jewelry is a pixel or two past the LOD distance, so far dolls hide it.
 import { useFrame } from "@react-three/fiber";
 import { use, useEffect, useMemo } from "react";
@@ -13,11 +15,19 @@ import type { Jewelry } from "../../../game/jewelry.ts";
 import { isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { useGraphics, useQuality } from "../../world/quality.ts";
 import {
+  hairWorn,
   jewelryFiles,
   partTint,
   type JewelryBucket,
   type WornFile,
 } from "./jewelryParts.ts";
+import {
+  hairMeshes,
+  isHairAnchorFile,
+  readLibrary,
+  type HairBuild,
+  type HairKit,
+} from "./hairPieces.ts";
 import { mergeGarments, type Piece } from "./mergeGarments.ts";
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
@@ -25,9 +35,13 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
 // files resolves once, so a re-render never starts a new load
 const models = new Map<string, Promise<THREE.Object3D>>();
 const sets = new Map<string, Promise<THREE.Object3D[]>>();
+// a failed load stays cached as nothing for this long before it's tried
+// again: dropping it at once would have every re-render start a new load
+// and suspend again, and a doll waits for her jewelry before she first shows
+const RETRY_MS = 30_000;
 
 /** One model's scene; a file that fails to load shows nothing, and is tried
- * again the next time a set wants it. */
+ * again a while later. */
 function loadModel(url: string): Promise<THREE.Object3D> {
   let model = models.get(url);
   if (!model) {
@@ -35,15 +49,45 @@ function loadModel(url: string): Promise<THREE.Object3D> {
       (gltf) => gltf.scene,
       (err: unknown) => {
         console.warn("jewelry model failed to load", url, err);
-        models.delete(url);
-        for (const key of sets.keys())
-          if (key.split("|").includes(url)) sets.delete(key);
+        setTimeout(() => {
+          models.delete(url);
+          for (const key of sets.keys())
+            if (key.split("|").includes(url)) sets.delete(key);
+        }, RETRY_MS);
         return new THREE.Group();
       },
     );
     models.set(url, model);
   }
   return model;
+}
+
+// the hair pieces' shapes and every hairstyle's anchors, loaded once when a
+// doll first wears a hair piece; null if either fails (no hair pieces show)
+let hairKit: Promise<HairKit | null> | null = null;
+const NO_KIT: Promise<null> = Promise.resolve(null);
+function loadHairKit(): Promise<HairKit | null> {
+  hairKit ??= Promise.all([
+    loadModel("/models/doll/hair-pieces.glb"),
+    fetch("/models/doll/hair-anchors.json").then(
+      (r): Promise<unknown> | null => (r.ok ? r.json() : null),
+    ),
+  ])
+    .then(([scene, anchors]) => {
+      if (!isHairAnchorFile(anchors)) throw new Error("bad hair anchors");
+      // a model that failed to load is an empty group: retried later too
+      const lib = readLibrary(scene);
+      if (!lib.size) throw new Error("no hair pieces");
+      return { lib, anchors };
+    })
+    .catch((err: unknown) => {
+      console.warn("hair pieces failed to load", err);
+      setTimeout(() => {
+        hairKit = null;
+      }, RETRY_MS);
+      return null;
+    });
+  return hairKit;
 }
 
 /** Every model of a set, in order. */
@@ -132,8 +176,14 @@ function buildJewelry(
   scenes: readonly THREE.Object3D[],
   bones: Map<string, THREE.Bone>,
   rich: boolean,
+  hair: HairBuild | null,
 ): THREE.Group {
   const buckets = new Map<JewelryBucket, Piece[]>();
+  for (const { mesh, color, bucket } of hair ? hairMeshes(hair, bones) : []) {
+    const list = buckets.get(bucket) ?? [];
+    list.push({ mesh, color });
+    buckets.set(bucket, list);
+  }
   files.forEach((file, i) => {
     const scene = scenes[i];
     if (!scene) return;
@@ -187,22 +237,40 @@ export function WornJewelry({
   jewelry,
   suffix,
   bones,
+  restInverse,
+  hairKey,
   far,
   onMeshes,
 }: {
   jewelry: Jewelry;
   suffix: string;
   bones: Map<string, THREE.Bone>;
+  /** Each bone's inverse world matrix at rest, for the hair pieces. */
+  restInverse: Map<string, THREE.Matrix4>;
+  /** Her hairstyle's anchors (hairAnchorKey), or null to wear no hair pieces
+   * (under a hat or a head covering). */
+  hairKey: string | null;
   far: { current: boolean };
   onMeshes: (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
   const files = useMemo(() => jewelryFiles(jewelry, suffix), [jewelry, suffix]);
+  const worn = useMemo(() => hairWorn(jewelry), [jewelry]);
+  // both loads start at once, so hair pieces add no wait after the rest
+  const kitLoad = worn.length && hairKey ? loadHairKit() : NO_KIT;
   const scenes = use(loadSet(files.map((f) => f.url)));
+  const kit = use(kitLoad);
+  const hair = useMemo(
+    () =>
+      kit && hairKey && worn.length
+        ? { worn, key: hairKey, suffix, kit, restInverse }
+        : null,
+    [kit, hairKey, worn, suffix, restInverse],
+  );
   const rich = useQuality() !== "low";
   const { shadows } = useGraphics();
   const group = useMemo(
-    () => buildJewelry(files, scenes, bones, rich),
-    [files, scenes, bones, rich],
+    () => buildJewelry(files, scenes, bones, rich, hair),
+    [files, scenes, bones, rich, hair],
   );
   useEffect(() => {
     group.traverse((o) => {
