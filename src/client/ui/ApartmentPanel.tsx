@@ -21,7 +21,11 @@ import {
   type Furniture,
   type FurnitureId,
 } from "../../game/home/decor.ts";
-import { toggleLock, type HomeSave } from "../../game/home/home.ts";
+import {
+  toggleGuests,
+  toggleLock,
+  type HomeSave,
+} from "../../game/home/home.ts";
 import { ownedCount, placeOwned, spare } from "../../game/home/placement.ts";
 import type { Stash } from "../../game/home/stash.ts";
 
@@ -128,6 +132,13 @@ export function ApartmentPanel({
         onClick={() => onChange(toggleLock(home))}
       >
         Door: {home.locked ? "locked" : "unlocked"}
+      </button>
+      <button
+        type="button"
+        aria-pressed={home.guests === "use"}
+        onClick={() => onChange(toggleGuests(home))}
+      >
+        Guests: {home.guests === "use" ? "can use things" : "look only"}
       </button>
       <button type="button" onClick={onShelf}>
         Practice at the shelf
