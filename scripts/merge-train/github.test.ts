@@ -528,6 +528,30 @@ describe("writes", () => {
     ]);
   });
 
+  test("updateBranch: a 422 with no new commits is up-to-date", async () => {
+    const gh: Gh = async () => {
+      throw new Error(
+        "Command failed: gh api\ngh: There are no new commits on the base branch. (HTTP 422)",
+      );
+    };
+    assert.equal(await updateBranch(gh, 7, sha(7)), "up-to-date");
+    assert.equal(
+      await updateBranch(fake([[/update-branch/, "{}"]]).gh, 7, sha(7)),
+      "updated",
+    );
+  });
+
+  test("updateBranch: any other error still throws", async () => {
+    const other: Gh = async () => {
+      throw new Error("gh: expected head sha didn't match (HTTP 422)");
+    };
+    await assert.rejects(updateBranch(other, 7, sha(7)), /didn't match/);
+    const server: Gh = async () => {
+      throw new Error("gh: no new commits (HTTP 502)");
+    };
+    await assert.rejects(updateBranch(server, 7, sha(7)), /502/);
+  });
+
   test("trainHolders: lists every open PR with a merge-train success, ready or not", async () => {
     const holders = await trainHolders(fake(readyRoutes).gh);
     // only 106 has a success; 108's run is still in progress

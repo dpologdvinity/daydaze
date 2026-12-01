@@ -631,19 +631,31 @@ export async function postTrainCheck(
   ]);
 }
 
-/** Merges `main` into the PR's branch, if its head is still `expectedHead`. */
+/** Merges `main` into the PR's branch, if its head is still `expectedHead`.
+ * GitHub answers 422 "no new commits on the base branch" when the branch
+ * already holds `main`: that is "up-to-date", not a failure. Any other error
+ * (a moved head, auth, 5xx) still throws. */
 export async function updateBranch(
   gh: Gh,
   pr: number,
   expectedHead: string,
-): Promise<void> {
+): Promise<"updated" | "up-to-date"> {
   if (!Number.isInteger(pr)) bad("pull request number");
-  await gh([
-    "api",
-    "-X",
-    "PUT",
-    `repos/${repoName()}/pulls/${pr}/update-branch`,
-    "-f",
-    `expected_head_sha=${sha(expectedHead, "expectedHead")}`,
-  ]);
+  try {
+    await gh([
+      "api",
+      "-X",
+      "PUT",
+      `repos/${repoName()}/pulls/${pr}/update-branch`,
+      "-f",
+      `expected_head_sha=${sha(expectedHead, "expectedHead")}`,
+    ]);
+  } catch (e) {
+    // execFile's message carries gh's stderr: "gh: <message> (HTTP 422)"
+    const text = e instanceof Error ? e.message : "";
+    if (/HTTP 422/.test(text) && /no new commits/i.test(text))
+      return "up-to-date";
+    throw e;
+  }
+  return "updated";
 }

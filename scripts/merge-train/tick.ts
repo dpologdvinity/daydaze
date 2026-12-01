@@ -263,7 +263,8 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
     else if (dryRun) log(`would update #${n}`);
     else {
       log(`update #${n}`);
-      await updateBranch(lander, n, head(n));
+      if ((await updateBranch(lander, n, head(n))) === "up-to-date")
+        log(`#${n}: already up to date with main; it waits for main to move`);
     }
   }
   return {

@@ -389,6 +389,37 @@ describe("runTick", () => {
     );
   });
 
+  test("tick: an up-to-date PR is logged and the next update still runs", async () => {
+    const world: World = {
+      main: MAIN,
+      prs: [
+        pr(1, ["docs/a.md"], { base: sha(0x901) }),
+        pr(3, ["docs/c.md"], { base: sha(0x901) }),
+      ],
+      delta: { [sha(0x901)]: ["docs/a.md", "docs/c.md"] },
+      since: {},
+    };
+    const t = setup(world);
+    const real = t.deps.lander;
+    const calls: string[] = [];
+    t.deps.lander = async (args) => {
+      calls.push(args.join(" "));
+      if (calls.length === 1)
+        throw new Error(
+          "Command failed: gh api\ngh: There are no new commits on the base branch. (HTTP 422)",
+        );
+      return real === undefined ? "{}" : real(args);
+    };
+    await runTick(t.deps);
+    assert.equal(calls.length, 2);
+    assert.match(calls[1] ?? "", /pulls\/3\/update-branch/);
+    assert.ok(
+      t.logs.includes(
+        "#1: already up to date with main; it waits for main to move",
+      ),
+    );
+  });
+
   test("tick: does not update while a group is in flight", async () => {
     const world: World = {
       main: MAIN,
