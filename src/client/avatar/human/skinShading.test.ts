@@ -32,25 +32,41 @@ test("lash coverage scales alpha before the alpha test", () => {
   assert.ok(scale < out.indexOf("#include <alphatest_fragment>"));
 });
 
+/** Asserts every snippet is in the shader, in this order. */
+function inOrder(shader: string, ...snippets: string[]) {
+  let last = -1;
+  for (const snippet of snippets) {
+    const at = shader.indexOf(snippet, last + 1);
+    assert.ok(at > last, `${snippet} missing or out of order`);
+    last = at;
+  }
+}
+
+const TUCK_LINE = "transformed += texelFetch( uTuck";
+
 test("the tuck is added after begin_vertex, before morphs and skinning", () => {
-  const out = addTuck(standardVertex);
-  const tuck = out.indexOf("transformed += texelFetch( uTuck");
-  assert.ok(
-    out.indexOf("uniform highp sampler2D uTuck;") < out.indexOf("void main()"),
+  inOrder(
+    addTuck(standardVertex),
+    "uniform highp sampler2D uTuck;",
+    "uniform int uTuckBase;",
+    "void main()",
+    "#include <begin_vertex>",
+    TUCK_LINE,
+    "#include <morphtarget_vertex>",
+    "#include <skinning_vertex>",
   );
-  assert.ok(tuck > out.indexOf("#include <begin_vertex>"));
-  assert.ok(tuck < out.indexOf("#include <morphtarget_vertex>"));
-  assert.ok(tuck < out.indexOf("#include <skinning_vertex>"));
 });
 
 test("the shadow passes' depth and distance shaders take the tuck too", () => {
-  for (const lib of [THREE.ShaderLib.depth, THREE.ShaderLib.distance]) {
-    const out = addTuck(lib.vertexShader);
-    assert.ok(
-      out.indexOf("transformed += texelFetch( uTuck") <
-        out.indexOf("#include <morphtarget_vertex>"),
+  for (const lib of [THREE.ShaderLib.depth, THREE.ShaderLib.distance])
+    inOrder(
+      addTuck(lib.vertexShader),
+      "uniform highp sampler2D uTuck;",
+      "void main()",
+      "#include <begin_vertex>",
+      TUCK_LINE,
+      "#include <morphtarget_vertex>",
     );
-  }
 });
 
 test("a shader without the anchor is refused, not passed through", () => {
