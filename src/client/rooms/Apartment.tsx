@@ -33,6 +33,7 @@ import { floristDesk } from "./florist/session.ts";
 import { pieceKey } from "../../game/home/uses.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { HomeUses } from "./HomeUses.tsx";
+import { onlineSession } from "../net/session.ts";
 import { useCarry } from "./useCarry.tsx";
 import { homeUse, resetHome, useHomeClip } from "./homeUses.ts";
 
@@ -66,6 +67,14 @@ export function Apartment({
     [home, carry.hidden],
   );
   useHomeClip("apartment");
+  // online, the lights and screens switched off are the room's, shared by
+  // everyone inside; the room remembers them for those who arrive later
+  useEffect(() => {
+    const session = onlineSession();
+    if (!session) return;
+    homeUse.set({ off: session.piecesOff });
+    return session.on("pieces", (off) => homeUse.set({ off }));
+  }, []);
   // leaving the flat turns everything back on
   useEffect(() => resetHome, []);
   // the window shows the real sky; the room's own lighting stays as designed

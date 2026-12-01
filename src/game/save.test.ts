@@ -50,7 +50,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
       strictChat: false,
       highAudio: true,
     },
-    home: { locked: true, furniture: [] },
+    home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
@@ -108,6 +108,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
     },
     home: {
       locked: false,
+      guests: "look",
       furniture: [{ id: "sofa", cell: [0, 0], rotation: 1 }],
     },
     stash: { sofa: 2, lamp: 3 },
@@ -159,7 +160,11 @@ test("a save from before the apartment, jail and crime fields still loads", () =
   const loaded = loadSave(old, "Fallback");
   // the strict chat filter starts off
   assert.equal(loaded.settings.strictChat, false);
-  assert.deepEqual(loaded.home, { locked: true, furniture: [] });
+  assert.deepEqual(loaded.home, {
+    locked: true,
+    guests: "use",
+    furniture: [],
+  });
   assert.deepEqual(loaded.jail, { endsAt: null });
   assert.deepEqual(loaded.crime, { offences: 0, bans: {}, stolen: {} });
 });
@@ -174,7 +179,11 @@ test("a damaged home, jail or crime field falls back without losing the rest", (
   });
   const loaded = loadSave(raw, "Fallback");
   assert.equal(loaded.name, "Kept Name");
-  assert.deepEqual(loaded.home, { locked: true, furniture: [] });
+  assert.deepEqual(loaded.home, {
+    locked: true,
+    guests: "use",
+    furniture: [],
+  });
   assert.deepEqual(loaded.jail, { endsAt: null });
   assert.deepEqual(loaded.crime, { offences: 0, bans: {}, stolen: {} });
 });
@@ -217,7 +226,7 @@ test("a save from before the swimsuit slot still loads", () => {
       strictChat: false,
       highAudio: true,
     },
-    home: { locked: true, furniture: [] },
+    home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
@@ -300,7 +309,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
       strictChat: false,
       highAudio: true,
     },
-    home: { locked: true, furniture: [] },
+    home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },
@@ -356,7 +365,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
       strictChat: false,
       highAudio: true,
     },
-    home: { locked: true, furniture: [] },
+    home: { locked: true, guests: "use", furniture: [] },
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     crime: { offences: 0, bans: {}, stolen: {} },

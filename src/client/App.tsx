@@ -426,7 +426,7 @@ export function App() {
   }, [visiting.bounced, visiting.note, here.room, travel]);
   const shownHome =
     visiting.owner && here.room === "apartment"
-      ? (visiting.home ?? { locked: false, furniture: [] })
+      ? (visiting.home ?? { locked: false, guests: "look", furniture: [] })
       : save.home;
 
   const tag = useRef<HTMLDivElement>(null);

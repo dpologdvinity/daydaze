@@ -546,7 +546,10 @@ test("going home joins your own apartment copy and sends its layout", async () =
   socket.open();
   serve(socket, snapshot());
   assert.deepEqual(await enter, { ok: true, copy: 1 });
-  assert.equal(session.sendHome({ locked: false, furniture: [] }), true);
+  assert.equal(
+    session.sendHome({ locked: false, guests: "use", furniture: [] }),
+    true,
+  );
   assert.ok(
     sentBy(socket).some((m) => m.type === "home" && m.home.locked === false),
   );
@@ -578,10 +581,36 @@ test("a visitor hears the owner's layout", async () => {
     roomId: "apartment",
     home: {
       locked: false,
+      guests: "use",
       furniture: [{ id: "bed", cell: [1, 1], rotation: 0 }],
     },
   });
   assert.equal(homes.length, 1);
+});
+
+test("using a light sends its key, and the room's switched-off lights are heard and remembered", async () => {
+  const { session } = setup();
+  await session.start();
+  const heard: (readonly string[])[] = [];
+  session.on("pieces", (off) => heard.push(off));
+  const enter = session.enterHome("u_friend", DEFAULT_LOOK);
+  await flush();
+  const socket = FakeSocket.latest();
+  socket.open();
+  serve(socket, snapshot());
+  await enter;
+  assert.deepEqual(session.piecesOff, []);
+  assert.equal(session.sendUse("lamp@5,3"), true);
+  assert.ok(
+    sentBy(socket).some((m) => m.type === "use" && m.key === "lamp@5,3"),
+  );
+  serve(socket, { type: "pieces", roomId: "apartment", off: ["lamp@5,3"] });
+  assert.deepEqual(heard, [["lamp@5,3"]]);
+  // a late listener reads the latest without waiting for the next change
+  assert.deepEqual(session.piecesOff, ["lamp@5,3"]);
+  // leaving the apartment turns everything back on
+  session.leaveRoom();
+  assert.deepEqual(session.piecesOff, []);
 });
 
 test("a block in an apartment names its owner, so it reaches that home", async () => {
