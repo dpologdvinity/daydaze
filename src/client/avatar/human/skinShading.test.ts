@@ -43,6 +43,16 @@ test("the tuck is added after begin_vertex, before morphs and skinning", () => {
   assert.ok(tuck < out.indexOf("#include <skinning_vertex>"));
 });
 
+test("the shadow passes' depth and distance shaders take the tuck too", () => {
+  for (const lib of [THREE.ShaderLib.depth, THREE.ShaderLib.distance]) {
+    const out = addTuck(lib.vertexShader);
+    assert.ok(
+      out.indexOf("transformed += texelFetch( uTuck") <
+        out.indexOf("#include <morphtarget_vertex>"),
+    );
+  }
+});
+
 test("a shader without the anchor is refused, not passed through", () => {
   assert.throws(() => addSkinScatter("void main() {}"));
   assert.throws(() => addLashCoverage("void main() {}"));

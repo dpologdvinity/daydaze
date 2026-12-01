@@ -505,6 +505,26 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       );
     };
     skin.customProgramCacheKey = () => "doll-skin-shin-scatter-tuck";
+    // shadow maps draw with depth (and point-light distance) materials, which
+    // don't share the skin's patch: give them the tuck too, or untucked skin
+    // poking past the cloth would shade the clothes over it
+    const tucked = <M extends THREE.Material>(material: M, key: string): M => {
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uTuck = { value: tuck.texture };
+        shader.uniforms.uTuckBase = tuckBase;
+        shader.vertexShader = addTuck(shader.vertexShader);
+      };
+      material.customProgramCacheKey = () => key;
+      return material;
+    };
+    const skinDepth = tucked(
+      new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }),
+      "doll-skin-depth-tuck",
+    );
+    const skinDistance = tucked(
+      new THREE.MeshDistanceMaterial(),
+      "doll-skin-distance-tuck",
+    );
     const lashes = new THREE.MeshStandardMaterial({
       color: "#0d0609",
       map: sharedLashes(),
@@ -586,6 +606,10 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
             : name === "cornea"
               ? cornea
               : skin;
+      if (o.material === skin) {
+        o.customDepthMaterial = skinDepth;
+        o.customDistanceMaterial = skinDistance;
+      }
     });
     // the far LOD body: MakeHuman's 1.6k-vertex proxy on the same bones,
     // shown instead of the full skin (and lashes) when the camera is far
@@ -607,6 +631,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       );
       mesh.morphTargetInfluences?.fill(0);
       mesh.material = skin;
+      mesh.customDepthMaterial = skinDepth;
+      mesh.customDistanceMaterial = skinDistance;
       mesh.frustumCulled = false;
       mesh.visible = false;
       addShinWeights(mesh);
@@ -621,6 +647,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       shinHide,
       tuck,
       tuckBase,
+      skinShadows: [skinDepth, skinDistance],
       far: lods[0] ?? null,
       bones,
       /** Names this skeleton for clipsFor: one per body file. */
@@ -646,6 +673,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     () => () => {
       // the textures belong to the face and iris caches (faceCanvas.ts)
       for (const m of body.materials) m.dispose();
+      body.skinShadows.forEach((m) => m.dispose());
       body.tuck.dispose();
     },
     [body],
