@@ -51,6 +51,9 @@ import {
 } from "./net/progress.ts";
 import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
+import { InjuryHud } from "./ui/InjuryHud.tsx";
+import { injure, treatInjury } from "../game/injury.ts";
+import { injuryDesk } from "./world/injury.ts";
 import { isJailed, jailAllowsTravel } from "../game/jail/jail.ts";
 import { loadDialogue, pickLine } from "../game/dialogue/pick.ts";
 import { jailAfterArrest } from "../game/police/arrest.ts";
@@ -275,6 +278,16 @@ export function App() {
     return () => {
       live = false;
       dispose?.();
+    };
+  }, []);
+  useEffect(() => {
+    injuryDesk.injury = save.injury;
+  }, [save.injury]);
+  useEffect(() => {
+    injuryDesk.onImpact = () =>
+      setSave((s) => ({ ...s, injury: injure(s.injury, Date.now()) }));
+    return () => {
+      injuryDesk.onImpact = null;
     };
   }, []);
   const previousCoins = useRef(save.coins);
@@ -869,6 +882,19 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
+        <InjuryHud
+          injury={save.injury}
+          hospital={here.room === "hospital"}
+          coins={save.coins}
+          onTreat={() => {
+            setSave((s) => {
+              const result = treatInjury(s.injury, Date.now(), s.coins);
+              return result
+                ? { ...s, injury: result.injury, coins: result.coins }
+                : s;
+            });
+          }}
+        />
         {here.room === "city" && (
           <LazyPanel>
             <CityEventPopup

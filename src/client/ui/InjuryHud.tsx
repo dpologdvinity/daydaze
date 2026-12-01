@@ -1,0 +1,49 @@
+// Recovery status and hospital treatment.
+import { useEffect, useState } from "react";
+import {
+  isInjured,
+  TREATMENT_COST,
+  TREATMENT_MS,
+  type Injury,
+} from "../../game/injury.ts";
+
+export function InjuryHud({
+  injury,
+  hospital,
+  coins,
+  onTreat,
+}: {
+  injury: Injury;
+  hospital: boolean;
+  coins: number;
+  onTreat: () => void;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const left = Math.max(0, (injury.endsAt ?? 0) - now);
+  if (!hospital && !isInjured(injury, now)) return null;
+  return (
+    <section className="home-panel injury-hud" aria-label="Recovery">
+      <p role="status">
+        {left > 0
+          ? `Recovering: ${Math.ceil(left / 1000)} seconds remaining. Movement is slower.`
+          : "You are feeling well."}
+      </p>
+      {hospital && left > TREATMENT_MS && (
+        <button
+          type="button"
+          disabled={coins < TREATMENT_COST}
+          onClick={onTreat}
+        >
+          Treatment ({TREATMENT_COST} coins)
+        </button>
+      )}
+      {hospital && left > TREATMENT_MS && coins < TREATMENT_COST && (
+        <p>Recovery continues over time without treatment.</p>
+      )}
+    </section>
+  );
+}

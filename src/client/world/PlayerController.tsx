@@ -1,5 +1,7 @@
 // Moves the player's doll: taps and keys feed a fixed-step walker (see
 // `src/game/walker.ts`) and the drawn pose is interpolated between steps.
+import { isInjured } from "../../game/injury.ts";
+import { injuryDesk } from "./injury.ts";
 import { useFrame } from "@react-three/fiber";
 import { playerSpot } from "./playerSpot.ts";
 import { liftOf, mirrored, roleMove } from "../../game/dance/together.ts";
@@ -553,7 +555,8 @@ export function PlayerController({
           (skates.get().on
             ? SKATE_SPEED
             : groundSpeed(pace.current.pace, quick, !!carried) / WALK_SPEED) *
-            paceIn(stateIn(water, player.walk.pos)),
+            paceIn(stateIn(water, player.walk.pos)) *
+            (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1),
         );
         moving = moving || step.moved;
         if (step.portal) {
@@ -640,7 +643,11 @@ export function PlayerController({
       g.current.position.copy(drawnPos);
       g.current.position.y += lift;
       // turn, then tumble about her own side axis, pivoting at the hips
-      g.current.rotation.set(flip, yaw, 0, "YXZ");
+      const limp =
+        moving && !player.seat && isInjured(injuryDesk.injury, Date.now())
+          ? 0.08 * Math.sin(state.clock.elapsedTime * 5)
+          : 0;
+      g.current.rotation.set(flip, yaw, limp, "YXZ");
       if (flip !== 0) {
         g.current.position.y += HIP * (1 - Math.cos(flip));
         g.current.position.x -= HIP * Math.sin(flip) * Math.sin(yaw);

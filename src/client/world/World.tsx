@@ -140,6 +140,9 @@ const VioletHour = lazy(() =>
 const Apartment = lazy(() =>
   import("../rooms/Apartment.tsx").then((m) => ({ default: m.Apartment })),
 );
+const Hospital = lazy(() =>
+  import("../rooms/Hospital.tsx").then((m) => ({ default: m.Hospital })),
+);
 const Jail = lazy(() =>
   import("../rooms/Jail.tsx").then((m) => ({ default: m.Jail })),
 );
@@ -656,6 +659,7 @@ const SCENES: Record<Exclude<RoomId, "city">, ComponentType<SceneProps>> = {
   "amusement-park": AmusementPark,
   speedway: Speedway,
   apartment: Apartment,
+  hospital: Hospital,
   jail: Jail,
   aquarium: Aquarium,
   "ice-rink": IceRink,

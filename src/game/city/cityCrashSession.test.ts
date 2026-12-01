@@ -33,6 +33,7 @@ test("a crash adds heat and leaving the scene adds more", () => {
   session.fleet = traffic;
   stepSession(session, gas);
   assert.ok(session.damage > 0);
+  assert.equal(session.injuryImpact, true);
   assert.equal(session.crashHeat, 15);
   session.fleet = null;
   for (let i = 0; i < 300 && session.incident; i++) stepSession(session, gas);
