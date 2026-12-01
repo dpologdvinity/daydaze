@@ -44,6 +44,8 @@ export const SLOTS = [
   "outer",
   "hat",
   "bag",
+  "belt",
+  "scarf",
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 
@@ -257,6 +259,20 @@ export const GARMENTS = [
   { id: "shoulder-bag", slot: "bag", label: "Shoulder bag", from: null },
   { id: "handbag", slot: "bag", label: "Handbag", from: null },
   { id: "shopping-bag", slot: "bag", label: "Shopping bag", from: null },
+  // belts and scarves, built on the body (art/doll/blender/accessories.py)
+  { id: "classic", slot: "belt", label: "Classic belt", from: null },
+  { id: "skinny", slot: "belt", label: "Skinny belt", from: null },
+  { id: "western", slot: "belt", label: "Western belt", from: null },
+  { id: "studded", slot: "belt", label: "Studded belt", from: null },
+  { id: "o-ring", slot: "belt", label: "O-ring belt", from: null },
+  { id: "braided", slot: "belt", label: "Braided belt", from: null },
+  { id: "chain", slot: "belt", label: "Chain belt", from: null },
+  { id: "sash", slot: "belt", label: "Bow sash", from: null },
+  { id: "knit-scarf", slot: "scarf", label: "Knit scarf", from: null },
+  { id: "infinity-scarf", slot: "scarf", label: "Infinity scarf", from: null },
+  { id: "neckerchief", slot: "scarf", label: "Silk neckerchief", from: null },
+  { id: "skinny-scarf", slot: "scarf", label: "Skinny scarf", from: null },
+  { id: "wrap-scarf", slot: "scarf", label: "Wrap scarf", from: null },
   { id: "hijab-wrap", slot: "hat", label: "Hijab", from: null },
 ] as const satisfies readonly {
   id: string;
@@ -279,14 +295,14 @@ const SHARED_TUCK: Partial<Record<GarmentId, GarmentId>> = {
 };
 
 /** The fitted mesh and body tuck for a wardrobe entry. Fishnet and sheer
- * tights share their fit, repainted garments their source's tuck, and hats
- * and bags press into nothing. */
+ * tights share their fit, repainted garments their source's tuck, and
+ * accessories (hats, bags, belts, scarves) press into nothing. */
 export function garmentAsset(slot: Slot, id: GarmentId) {
   const fit = id === "fishnet-tights" ? "sheer-tights" : id;
   return {
     model: id === "hijab-wrap" ? "hair-hijab" : `${slot}-${fit}`,
     tuck:
-      slot === "hat" || slot === "bag" || fit === "sheer-tights"
+      ["hat", "bag", "belt", "scarf"].includes(slot) || fit === "sheer-tights"
         ? null
         : `tuck_${SHARED_TUCK[id] ?? fit}`,
   };
@@ -407,11 +423,13 @@ export function putOn(wear: Wear, id: string, color: string): Wear {
   return next;
 }
 
-/** Wear with a layer (outerwear, legwear) or an accessory (a hat, a bag)
+/** Wear with a layer (outerwear, legwear) or an accessory (a hat, a bag, a
+ * belt, a scarf)
  * taken off. Tops, bottoms and one-pieces are only ever swapped, never left
  * bare. */
 export function takeOff(wear: Wear, slot: Slot): Wear {
-  if (!["outer", "legwear", "hat", "bag"].includes(slot)) return wear;
+  if (!["outer", "legwear", "hat", "bag", "belt", "scarf"].includes(slot))
+    return wear;
   const next = { ...wear };
   delete next[slot];
   return next;

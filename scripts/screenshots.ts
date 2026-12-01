@@ -3667,6 +3667,49 @@ const SHOTS: {
     },
   },
   // the closet's mix-and-match pickers (WardrobePicker.tsx): a striped
+  // the closet's belt and scarf rows: a western belt and a knit scarf put
+  // on, the scarf row in view beside the doll wearing both
+  {
+    name: "closet-belts-scarves",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Outfit", exact: true }).click();
+      await page
+        .getByRole("radiogroup", { name: "Belt", exact: true })
+        .getByRole("radio", { name: "Western belt", exact: true })
+        .click();
+      const scarves = page.getByRole("radiogroup", {
+        name: "Scarf",
+        exact: true,
+      });
+      await scarves
+        .getByRole("radio", { name: "Knit scarf", exact: true })
+        .click();
+      await scarves.scrollIntoViewIfNeeded();
+      // two frames on, the render loop has the new parts, so the marker
+      // reads "loading" until they have drawn
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done())),
+          ),
+      );
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.avatar === "ready",
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
   // the closet's bag row: a shoulder bag put on and dyed, so the doll
   // carries it beside the row's tiles and colors
   {
@@ -4332,6 +4375,27 @@ const SHOTS: {
     "doll-brimmed-hats",
     "wears=tee~eea8be.denim-shorts~202538.beret~81264c,tee~dde2ec.denim-shorts~253653.sun-hat~d3ac68,tee~f3ccd8.denim-shorts~202538.cowboy-hat~573880&cam=0,1.48,3.8&target=0,1.47,0",
     "body",
+  ),
+  // belts over shorts and scarves over a tee, every one in its own color
+  lineupShot(
+    "doll-belts-1",
+    "wears=tee~f3ccd8.denim-shorts~202538.classic~5a3018,tee~f3ccd8.denim-shorts~202538.western~3a2416,tee~f3ccd8.denim-shorts~202538.studded~141414,tee~f3ccd8.denim-shorts~202538.o-ring~7a4a2a&cam=0,0.95,4.2&target=0,0.95,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-belts-2",
+    "wears=tee~f3ccd8.denim-shorts~202538.braided~9a6a3a,tee~f3ccd8.denim-shorts~202538.chain~d4af37,tee~f3ccd8.denim-shorts~202538.sash~b02a4a,tee~f3ccd8.denim-shorts~202538.skinny~e8e0d8&cam=0,0.95,4.2&target=0,0.95,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-scarves",
+    "wears=tee~f3ccd8.denim-shorts~202538.knit-scarf~c83a3a,tee~f3ccd8.denim-shorts~202538.infinity-scarf~3a5a8a,tee~f3ccd8.denim-shorts~202538.neckerchief~e0a020,tee~f3ccd8.denim-shorts~202538.skinny-scarf~5a2a6a,tee~f3ccd8.denim-shorts~202538.wrap-scarf~c8b8a0&cam=0,1.3,4.6&target=0,1.25,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-belts-scarves-men",
+    "wears=tee~f3ccd8.denim-shorts~202538.classic~5a3018,tee~f3ccd8.denim-shorts~202538.knit-scarf~c83a3a,tee~f3ccd8.denim-shorts~202538.studded~141414&cam=0,1.15,4.6&target=0,1.05,0",
+    "men",
   ),
   // the bags, front and back, so the straps show over each shoulder
   lineupShot(
