@@ -3,8 +3,10 @@
 # commit only merges main into a commit whose Tests workflow (the browser
 # suites) already succeeded, "false" otherwise. Updating a PR with main
 # ("Update branch", or `git merge origin/main`) then re-runs only the fast
-# checks: the PR's own changes were already browser-tested, and main's full
-# browser run after the merge catches anything the combination breaks.
+# checks plus the browser tests both the PR and the merged-in main reach
+# (catch-up-pick.sh): the PR's own changes were already browser-tested, and
+# main's full browser run after the merge catches anything the combination
+# breaks.
 # Needs GH_TOKEN and GH_REPO (owner/name).
 head=$1
 read -r p1 p2 < <(gh api "repos/$GH_REPO/commits/$head" -q '[.parents[].sha] | join(" ")')
