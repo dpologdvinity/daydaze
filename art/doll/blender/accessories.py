@@ -393,7 +393,8 @@ def belt(body, ctx, piece):
         m.add(fr.place(v + [0, -0.058, 0.002]), f, "metal", pin=path[i])
         return finish(body, m, f"Belt_{piece}", "silk", "gold")
     if piece == "sash":
-        m, frame, path, i = belt_band(body, 1.25, 0.07, 0.004, extra=OVER_HIPS + 0.002)
+        # at the natural waist, over a loose top: further off the skin
+        m, frame, path, i = belt_band(body, 1.25, 0.07, 0.004, extra=OVER_HIPS + 0.022)
         # tied at her left front
         n = len(path)
         side = max(range(n), key=lambda k: (path[k] - frame.o) @ (frame.m[:, 0] + frame.m[:, 1] * 0.8))
@@ -484,13 +485,13 @@ def scarf(body, ctx, piece):
     if piece == "wrap-scarf":
         # a wide wrap lying over the back of the neck and the shoulders, its
         # ends hanging down either side of the front
-        frame, loop = neck_loop(body, -0.08, 0.03)
+        frame, loop = neck_loop(body, -0.04, 0.026)
         n = len(loop)
         i = front(frame, loop)
-        back = np.roll(loop, -(i + n // 8), 0)[: n - n // 4]
-        strip(m, back, lying(frame, back, 1.25), 0.13, 0.008, closed=False, facing=jewelry.radial(frame, back) + frame.m[:, 2])
+        back = np.roll(loop, -(i + n // 7), 0)[: n - 2 * (n // 7)]
+        strip(m, back, lying(frame, back, 1.15), 0.09, 0.007, closed=False, facing=jewelry.radial(frame, back) + frame.m[:, 2])
         for end in (back[0], back[-1]):
-            tail(m, body, end + [0, -0.01, -0.03], 0.42, 0.14, 0.008)
+            tail(m, body, end + [0, -0.006, -0.02], 0.46, 0.1, 0.007, fringe=True)
         return finish(body, m, f"Scarf_{piece}", "silk")
     raise KeyError(piece)
 
