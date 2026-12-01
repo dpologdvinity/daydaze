@@ -320,6 +320,7 @@ test("packet size limits count UTF-8 bytes rather than JavaScript code units", (
 test("a home layout travels as a shape: a lock flag and a bounded furniture list", () => {
   const home = {
     locked: false,
+    guests: "use",
     furniture: [{ id: "bed", cell: [1, 2], rotation: 0 }],
   };
   const sent = decodeClientMessage(JSON.stringify({ type: "home", home }));
@@ -329,16 +330,67 @@ test("a home layout travels as a shape: a lock flag and a bounded furniture list
   );
   assert.deepEqual(back, { type: "home", roomId: "apartment", home });
   for (const bad of [
-    { locked: "no", furniture: [] },
-    { locked: false, furniture: "bed" },
-    { locked: false, furniture: [1] },
-    { locked: false, furniture: Array.from({ length: 300 }, () => ({})) },
+    { locked: "no", guests: "use", furniture: [] },
+    { locked: false, guests: "use", furniture: "bed" },
+    { locked: false, guests: "use", furniture: [1] },
+    {
+      locked: false,
+      guests: "use",
+      furniture: Array.from({ length: 300 }, () => ({})),
+    },
+    // what guests may do is one of two words, and always present
+    { locked: false, guests: "admin", furniture: [] },
+    { locked: false, guests: true, furniture: [] },
+    { locked: false, furniture: [] },
     null,
   ])
     assert.equal(
       decodeClientMessage(JSON.stringify({ type: "home", home: bad })),
       null,
     );
+});
+
+test("a use names one piece by its key; the server answers with which are switched off", () => {
+  assert.deepEqual(
+    decodeClientMessage(JSON.stringify({ type: "use", key: "lamp@5,3" })),
+    { type: "use", key: "lamp@5,3" },
+  );
+  for (const bad of ["", "x".repeat(65), 7, null, ["lamp@5,3"], "   "])
+    assert.equal(
+      decodeClientMessage(JSON.stringify({ type: "use", key: bad })),
+      null,
+    );
+  const pieces = { type: "pieces", roomId: "apartment", off: ["lamp@5,3"] };
+  assert.deepEqual(decodeServerMessage(JSON.stringify(pieces)), pieces);
+  assert.deepEqual(
+    decodeServerMessage(JSON.stringify({ ...pieces, off: [] })),
+    { ...pieces, off: [] },
+  );
+  for (const off of [
+    "lamp@5,3",
+    [7],
+    [""],
+    ["x".repeat(65)],
+    Array.from({ length: 201 }, (_, i) => `lamp@${i},0`),
+    null,
+  ])
+    assert.equal(decodeServerMessage(JSON.stringify({ ...pieces, off })), null);
+});
+
+test("a decoded switched-off list is detached from the object it came from", () => {
+  const off = ["lamp@5,3"];
+  const message = decodeServerMessage({
+    type: "pieces",
+    roomId: "apartment",
+    off,
+  });
+  off.push("tv@1,1");
+  off[0] = "x";
+  assert.deepEqual(message, {
+    type: "pieces",
+    roomId: "apartment",
+    off: ["lamp@5,3"],
+  });
 });
 
 test("a closed home has its own final close code", () => {

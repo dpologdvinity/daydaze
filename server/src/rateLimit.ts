@@ -131,3 +131,6 @@ export const STREET_LIMIT: RateLimit = { capacity: 6, refillPerSecond: 1 };
 /** Moves in a game between two players: a card game's pace, with room for a
  * burst of invites and answers. */
 export const GAME_LIMIT: RateLimit = { capacity: 10, refillPerSecond: 2 };
+/** Flipping lights and screens in an apartment: a few quick taps, then a
+ * steady couple a second, so nobody can strobe the room. */
+export const USE_LIMIT: RateLimit = { capacity: 8, refillPerSecond: 2 };
