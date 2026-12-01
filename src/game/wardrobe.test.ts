@@ -181,3 +181,14 @@ test("the downloaded garments match the catalog and share their source's tuck", 
     assert.equal(garmentAsset(g.slot, g.id).tuck, `tuck_${fit}`, `${id} tuck`);
   }
 });
+
+test("every outfit without thumbnail: false has a rendered thumbnail", () => {
+  const missing = OUTFITS.filter(
+    (o) =>
+      !("thumbnail" in o && o.thumbnail === false) &&
+      !existsSync(
+        new URL(`../../public/closet/outfit-${o.id}.webp`, import.meta.url),
+      ),
+  ).map(({ id }) => id);
+  assert.deepEqual(missing, []);
+});
