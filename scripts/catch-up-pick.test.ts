@@ -35,8 +35,8 @@ test("catch-up-pick.sh: the delta ends at the test merge's first parent", () => 
       `#!/usr/bin/env bash
 echo "$*" >> ${dir}/gh.log
 case "$*" in
-  *"commits/headsha"*) echo "${p1} ${p2}" ;;
-  *"commits/testmerge"*) echo "${testedMain}" ;;
+  *"commits/head-sha"*) echo "${p1} ${p2}" ;;
+  *"commits/test-merge"*) echo "${testedMain}" ;;
   "run list"*) ;;
   *"compare/${p2}...${p1}"*) echo "${mergeBase}" ;;
   *"compare/${mergeBase}...${testedMain}"*) echo src/game/zoo.ts ;;
@@ -49,7 +49,7 @@ esac
     writeFileSync(join(dir, "changed.txt"), "src/game/zoo.ts\n");
     const result = spawnSync(
       "bash",
-      [SCRIPT, "headsha", join(dir, "no-map"), "testmerge"],
+      [SCRIPT, "head-sha", join(dir, "no-map"), "test-merge"],
       {
         encoding: "utf8",
         cwd: REPO_ROOT,

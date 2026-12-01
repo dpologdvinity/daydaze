@@ -194,7 +194,7 @@ function run(body: string, extra: Record<string, string> = {}) {
     const gh = join(dir, "gh");
     writeFileSync(gh, `#!/usr/bin/env bash\nD=${dir}\n${body}\n`);
     chmodSync(gh, 0o755);
-    const result = spawnSync("bash", [SCRIPT, "headsha", "plaza"], {
+    const result = spawnSync("bash", [SCRIPT, "head-sha", "plaza"], {
       encoding: "utf8",
       cwd: REPO_ROOT,
       env: {
@@ -237,9 +237,9 @@ const mergeHead = (opts: {
   headDiff?: string;
 }) => `
 case "$*" in
-  *"commits/headsha"*) echo "p1 p2" ;;
+  *"commits/head-sha"*) echo "p1 p2" ;;
   *"compare/p2...main"*) echo ahead ;;
-  *"Accept: application/vnd.github.diff"*"compare/p2...headsha"*) cat $D/${opts.headDiff ?? "diff.txt"} ;;
+  *"Accept: application/vnd.github.diff"*"compare/p2...head-sha"*) cat $D/${opts.headDiff ?? "diff.txt"} ;;
   *"pulls/7/files"*) seq 1 ${opts.prFiles ?? 3} | sed 's|^|src/f|' ;;
   *"compare/p1...p2"*) printf '%s\\n' ${opts.delta} ;;
   *"actions/runs?"*) echo '${opts.runs ?? runsJson(apiRun())}' ;;
@@ -343,7 +343,7 @@ test("sh: a fork's run on a same-named branch captures fresh", () => {
 test("sh: a plain head reports only its patch id", () => {
   const got = run(`
 case "$*" in
-  *"commits/headsha"*) echo "p1" ;;
+  *"commits/head-sha"*) echo "p1" ;;
   *"Accept: application/vnd.github.diff"*) cat $D/diff.txt ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac`);
@@ -360,7 +360,7 @@ test("sh: a failing GitHub API prints nothing and never passes", () => {
 test("sh: a failing run lookup still reports the patch id, never carried", () => {
   const got = run(`
 case "$*" in
-  *"commits/headsha"*) echo "p1 p2" ;;
+  *"commits/head-sha"*) echo "p1 p2" ;;
   *"compare/p2...main"*) echo ahead ;;
   *"Accept: application/vnd.github.diff"*) cat $D/diff.txt ;;
   *) echo boom >&2; exit 1 ;;
