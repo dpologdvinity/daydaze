@@ -156,18 +156,20 @@ outfits.layer(shaped, [frill], hip=0.0, waist=2.0, belts={"Bottom_frill": "skirt
 assert np.allclose(off_skin(frill), 0.03, atol=0.002), "a skirt was pressed below its waistband"
 
 # cloth that stays over a shoe is moved out to stand OVER_SHOE off the shoe's
-# outer surface (over_shoe): a leg 5 mm outside a boot needs the rest, a
-# leg already 2 cm out needs nothing
+# outer surface (over_shoe): a leg 2 mm outside a boot needs the rest (4 mm,
+# well past the spheres' faceting), a leg already 2 cm out needs nothing
 
 boot = ball("Shoes_boot", 0.10, keys=False)
 boot_bvh = BVHTree.FromObject(boot, bpy.context.evaluated_depsgraph_get())
-for radius, need in ((0.105, outfits.OVER_SHOE - 0.005), (0.12, 0.0)):
+for radius, need in ((0.102, outfits.OVER_SHOE - 0.002), (0.12, 0.0)):
     leg = ball("Bottom_leg", radius, keys=False)
     co = np.array([v.co[:] for v in leg.data.vertices])
     radial = co - (0, 0, 1.2)
     radii = np.linalg.norm(radial, axis=1)
     deficit = outfits.over_shoe(co, np.tile((0, 0, 1.2), (len(co), 1)), radial / radii[:, None], radii, boot_bvh, 10.0)
-    assert np.allclose(deficit, need, atol=0.002), f"a leg {radius - 0.1:.3f} m outside the boot moves {deficit.min():.4f}..{deficit.max():.4f} m"
+    assert np.allclose(deficit, need, atol=0.001), f"a leg {radius - 0.1:.3f} m outside the boot moves {deficit.min():.4f}..{deficit.max():.4f} m"
+    if need:
+        assert (deficit > need / 2).all(), "cloth too near the boot was left where it was"
     bpy.data.objects.remove(leg)
 
 # the other leg's boot, across the midline, never pushes this leg's cloth
