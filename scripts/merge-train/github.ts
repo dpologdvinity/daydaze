@@ -359,7 +359,11 @@ async function downloadTestedBase(
     return existsSync(file) ? readFileSync(file, "utf8") : undefined;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (/no valid artifacts found|artifact .*not found/i.test(message))
+    if (
+      /no valid artifacts found|no artifact matches|artifact .*not found/i.test(
+        message,
+      )
+    )
       return undefined;
     throw error;
   } finally {

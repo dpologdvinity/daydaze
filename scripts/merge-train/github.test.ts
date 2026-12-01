@@ -384,6 +384,27 @@ describe("testedBase", () => {
     await assert.rejects(testedBase(flaky, 7, sha(7)), /502/);
   });
 
+  test("testedBase: gh's real no-artifact message skips to the next run", async () => {
+    const { gh: base } = fake([
+      [/workflows\/playwright\.yml\/runs/, fixture("tests-runs.json")],
+    ]);
+    // the exact text `gh run download -n <missing>` prints, as the newest run's error
+    const gh: Gh = async (args) => {
+      if (args[0] !== "run") return base(args);
+      const [, , id = "", , , , , , dir = ""] = args;
+      if (id !== "4001")
+        throw new Error(
+          "Command failed: gh run download\nno artifact matches any of the names or patterns provided",
+        );
+      writeFileSync(
+        join(dir, "tested-base.json"),
+        fixture("tested-base-4001.json"),
+      );
+      return "";
+    };
+    assert.equal(await testedBase(gh, 7, sha(7)), sha(4500));
+  });
+
   test("testedBase: no trusted run means undefined", async () => {
     const none = JSON.stringify({ total_count: 0, workflow_runs: [] });
     assert.equal(await testedBase(download({}, none), 7, sha(7)), undefined);
