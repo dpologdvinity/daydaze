@@ -84,6 +84,7 @@ import {
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
 import { CityJoystick } from "./city/CityJoystick.tsx";
+import { CityNews } from "./city/CityNews.tsx";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
@@ -720,6 +721,7 @@ export function App() {
         xp: r.xp,
         clean: r.clean,
         slow: r.slow,
+        night: r.night,
         promotion: r.promotion
           ? `${CAREER_DEFS[r.promotion.career].label} · ${r.promotion.name}`
           : null,
@@ -892,6 +894,7 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
+        {here.room === "city" && <CityNews />}
         <InjuryHud
           injury={save.injury}
           hospital={here.room === "hospital"}

@@ -1147,7 +1147,7 @@ def main():
         # same tuck keys, in the same order as the full body's
         no_src = np.full(len(lo.data.vertices), -1)
         for part in parts:
-            if part.name.startswith(doll_outfits.WORN) and part.name != "Legwear_sheer-tights":
+            if part.name.startswith(doll_outfits.WORN) and part.name != "Legwear_sheer-tights" and "fit" not in part:
                 pose = proxies.mix(definition, poses[part.name]) if part.name in poses else None
                 doll_outfits.tuck(ctx, lo, no_src, part, part.name.split("_", 1)[1], pose)
         bind(lo, rig)
@@ -1156,6 +1156,9 @@ def main():
                 del lo[key]
         export(rig, [lo], f"body{SUFFIX}-lo")
     for ob in parts:
+        # build-time only, like "deleted": the far body's tucks are made
+        if "fit" in ob:
+            del ob["fit"]
         kind, name = ob.name.split("_", 1)
         # "<name>@lo" is a hand-made far model: hair-<name>-m-lo.glb, which
         # optimize-doll.sh then uses instead of simplifying the near one

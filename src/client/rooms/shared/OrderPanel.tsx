@@ -71,6 +71,7 @@ export function OrderPanel({
         <p className="game-call" role="status">
           Paid {slip.coins} coins and {slip.xp} Hustle XP
           {slip.clean ? " (clean shift bonus)" : ""}
+          {slip.night ? " (night shift bonus)" : ""}
           {slip.slow ? ". Slow hours: half pay until tomorrow" : ""}
         </p>
       )}
