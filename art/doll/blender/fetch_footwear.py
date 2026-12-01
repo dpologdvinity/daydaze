@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Download the MakeHuman proxy sources selected for the Daydaze closet: the
-shoes, legwear and hats in src/footwear.json, the glasses in src/eyewear.json
-and the pinned community tops and outerwear (garments-community.json)."""
+shoes, legwear, hats and bags in src/footwear.json, the glasses in
+src/eyewear.json and the pinned community tops and outerwear
+(garments-community.json)."""
 
 from hashlib import file_digest
 import json
@@ -14,6 +15,7 @@ from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent
 DESTINATION = HERE / ".cache" / "mhassets"
 CHECKSUMS = {
+    "equipment03_cc-by": "9513ab6059363778f8f657375dee56f6329b86b0fb3ccad04f8c42dbd658420a",
     "glasses01_cc0": "f215c58e09e31b7ee568c814067cb47704cee6da1f6fc01cffb8e9fca37bafdd",
     "glasses02_ccby": "0db9680c53ba604f8f37915e678377bb30b6d6839f168d3d8a9a0539715ebb7a",
     "hats01_cc0": "97b70d7bd90e74ee87a49faeb7c4a1b2762b311902974db575851daaae05b50e",

@@ -96,7 +96,7 @@ export function useCarry(
   // after commit, so a discarded render never leaves its props for the frame loop
   useLayoutEffect(() => {
     latest.current = { home, onHome };
-  });
+  }, [home, onHome]);
 
   const owner = onHome !== undefined;
   // the piece she holds went away (removed from the panel, or a visit began):
@@ -114,6 +114,12 @@ export function useCarry(
   }, [carried, gl]);
 
   useFrame(() => {
+    // read by the screenshots: she is on her feet with her hands full
+    const walking = carrying.get().key !== null && player.walk.target !== null;
+    if ((gl.domElement.dataset.carryWalk === "1") !== walking) {
+      if (walking) gl.domElement.dataset.carryWalk = "1";
+      else delete gl.domElement.dataset.carryWalk;
+    }
     const e = errand.current;
     if (!e) return;
     const progress = walkProgress(e.goal, player.walk.pos, player.walk.target);

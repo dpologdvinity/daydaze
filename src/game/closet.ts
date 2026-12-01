@@ -273,6 +273,9 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
   beret: ["casual", "formal"],
   "sun-hat": ["casual"],
   "cowboy-hat": ["casual", "street"],
+  "shoulder-bag": ["casual", "street", "glam"],
+  handbag: ["casual", "formal", "glam"],
+  "shopping-bag": ["casual", "street"],
 };
 
 /** The most outfits one closet keeps, and the longest name. */
