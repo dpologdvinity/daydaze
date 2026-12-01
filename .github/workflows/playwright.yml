@@ -81,6 +81,26 @@ jobs:
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "has_map=$has_map" >> "$GITHUB_OUTPUT"
+      # The main this run tested the PR against (the test-merge commit's first
+      # parent): the merge train reads it to know what a later catch-up merge
+      # added on top.
+      - name: Record the tested base
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA" -q '.parents[0].sha')
+          line=$(printf '{"pr":%s,"head":"%s","base":"%s"}' "$PR" "$HEAD_SHA" "$base")
+          echo "$line" | tee tested-base.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request'
+        with:
+          name: tested-base
+          path: tested-base.json
+          retention-days: 30
       - uses: actions/upload-artifact@v7
         if: steps.scope.outputs.run == 'true' && steps.scope.outputs.has_map == 'true'
         with:
