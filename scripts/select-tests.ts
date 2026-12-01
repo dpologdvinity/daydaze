@@ -66,8 +66,10 @@ function isRecord(v: unknown): v is object {
   return typeof v === "object" && v !== null;
 }
 
-/** The toolchain's declared ranges (package.json) and installed versions
- * (package-lock.json), as one comparable string. */
+/** The toolchain's declared ranges and the scripts that start it
+ * (package.json) and its installed versions (package-lock.json), as one
+ * comparable string. Vite's inner engines (rolldown, esbuild) are not listed:
+ * a lockfile-only bump of one is the accepted Dependabot trade-off. */
 function toolchainSignature(pkg: unknown, lock: unknown): string {
   const out: string[] = [];
   for (const field of ["dependencies", "devDependencies"]) {
@@ -89,10 +91,21 @@ function toolchainSignature(pkg: unknown, lock: unknown): string {
       out.push(`${path} ${String(version)}`);
     }
   }
+  // the web servers run `npm run dev`, and the sw suite `vite build`
+  if (isRecord(pkg)) {
+    const scripts: unknown = Reflect.get(pkg, "scripts");
+    for (const name of ["dev", "build", "preview"])
+      out.push(
+        `script ${name} ${isRecord(scripts) ? String(Reflect.get(scripts, name)) : ""}`,
+      );
+    for (const field of ["type", "engines"])
+      out.push(`${field} ${JSON.stringify(Reflect.get(pkg, field))}`);
+  }
   return JSON.stringify(out.sort());
 }
 
-/** True when the PR moves Playwright, Vite or a Vite plugin. */
+/** True when the PR moves Playwright, Vite or a Vite plugin, or changes how
+ * package.json starts them. */
 export function toolchainChanged(
   base: { pkg: unknown; lock: unknown },
   head: { pkg: unknown; lock: unknown },
@@ -221,6 +234,7 @@ function jsonAt(rev: string | undefined, path: string): unknown {
         : execFileSync("git", ["show", `${rev}:${path}`], {
             encoding: "utf8",
             maxBuffer: 1 << 28,
+            stdio: ["ignore", "pipe", "ignore"], // a bad rev is "moved", not noise
           });
     const parsed: unknown = JSON.parse(text);
     return parsed;
@@ -229,15 +243,23 @@ function jsonAt(rev: string | undefined, path: string): unknown {
   }
 }
 
-/** Whether the PR moves the test toolchain; unreadable files count as moved. */
-function cliToolchainMoved(changed: readonly string[]): boolean {
+/** The two manifests at a revision (undefined: the working tree). */
+type Reader = (rev: string | undefined) => { pkg: unknown; lock: unknown };
+
+const readManifests: Reader = (rev) => ({
+  pkg: jsonAt(rev, "package.json"),
+  lock: jsonAt(rev, "package-lock.json"),
+});
+
+/** Whether the PR moves the test toolchain. Anything that can't be compared
+ * (no base revision, an unreadable file) counts as moved: the full suite runs. */
+export function toolchainMovedSince(
+  changed: readonly string[],
+  rev: string | undefined,
+  read: Reader = readManifests,
+): boolean {
   if (!changed.some((f) => isDependencyFile(f.trim()))) return false;
-  const rev = process.env.BASE_REV;
   if (!rev) return true;
-  const read = (r: string | undefined) => ({
-    pkg: jsonAt(r, "package.json"),
-    lock: jsonAt(r, "package-lock.json"),
-  });
   const base = read(rev);
   const head = read(undefined);
   if ([base.pkg, base.lock, head.pkg, head.lock].includes(undefined))
@@ -248,7 +270,14 @@ function cliToolchainMoved(changed: readonly string[]): boolean {
 if (import.meta.main) {
   const changed = readFileSync(0, "utf8").split("\n");
   if (process.argv[2] === "--deps-only") {
-    console.log(String(isDependencyOnly(changed, cliToolchainMoved(changed))));
+    console.log(
+      String(
+        isDependencyOnly(
+          changed,
+          toolchainMovedSince(changed, process.env.BASE_REV),
+        ),
+      ),
+    );
     process.exit(0);
   }
   const specs = readdirSync("tests")
@@ -260,7 +289,7 @@ if (import.meta.main) {
     changed,
     readMap(process.argv[2] ?? "test-map"),
     specImportClosure(specs, read),
-    cliToolchainMoved(changed),
+    toolchainMovedSince(changed, process.env.BASE_REV),
   );
   if (pick.kind === "all")
     console.error(`select-tests: full suite (${pick.reason})`);

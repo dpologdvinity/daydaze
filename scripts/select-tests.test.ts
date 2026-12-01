@@ -8,6 +8,7 @@ import {
   selectTests,
   specImportClosure,
   toolchainChanged,
+  toolchainMovedSince,
   type TestMapEntry,
 } from "./select-tests.ts";
 
@@ -285,4 +286,43 @@ test("isDependencyOnly is true for a lockfile bump alone", () => {
     false,
   );
   assert.equal(isDependencyOnly(["docs/x.md"], false), false);
+});
+
+test("a package.json change to how Vite starts counts as a toolchain move", () => {
+  const withScripts = (dev: string) => ({
+    pkg: { ...pkg, scripts: { dev, build: "vite build" } },
+    lock: lock({ vite: "8.0.1" }),
+  });
+  assert.equal(
+    toolchainChanged(withScripts("vite"), withScripts("vite")),
+    false,
+  );
+  assert.equal(
+    toolchainChanged(withScripts("vite"), withScripts("vite --host")),
+    true,
+  );
+});
+
+test("toolchainMovedSince fails safe when it cannot compare", () => {
+  const same = { pkg, lock: lock({ vite: "8.0.1" }) };
+  const bumped = { pkg, lock: lock({ vite: "8.0.2" }) };
+  const reader = (base: unknown, head: unknown) => (rev: string | undefined) =>
+    rev === undefined ? { pkg, lock: head } : { pkg, lock: base };
+  const dep = ["package-lock.json"];
+  // not a dependency change: nothing to compare
+  assert.equal(toolchainMovedSince(["src/a.ts"], undefined), false);
+  // no base revision, or an unreadable manifest: assume moved
+  assert.equal(toolchainMovedSince(dep, undefined), true);
+  assert.equal(
+    toolchainMovedSince(dep, "HEAD^1", () => ({ pkg, lock: undefined })),
+    true,
+  );
+  assert.equal(
+    toolchainMovedSince(dep, "HEAD^1", reader(same.lock, same.lock)),
+    false,
+  );
+  assert.equal(
+    toolchainMovedSince(dep, "HEAD^1", reader(same.lock, bumped.lock)),
+    true,
+  );
 });

@@ -172,9 +172,10 @@ jobs:
           cache: npm
       # A change that only touches docs, editor/lint config or dependencies
       # (not Playwright or Vite) cannot break a browser test: report green
-      # without the slow steps. The job still runs, so the required check names (browser (1..4), minigames) always report.
+      # without the slow steps. The job still runs, so the required check
+      # names (browser (1..4), minigames) always report.
       - id: scope
-        name: Docs-only change, or only main merged in?
+        name: Docs-only, dependency-only, or only main merged in?
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
