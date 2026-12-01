@@ -1,6 +1,6 @@
 // Cars and people: how far a braking car runs before it stops, what a car
 // does to a person at a given speed (a stumble, a knockdown, a hard fall; the
-// game is 13+, so always a get-up after, never an injury), how much the car
+// reactions always end with a get-up), how much the car
 // slows on contact, and when driving off from a hit is a hit-and-run.
 // Pure; traffic.ts brakes with it, the client plays the outcome.
 

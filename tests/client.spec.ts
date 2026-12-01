@@ -36,6 +36,7 @@ const SAVE = "daydaze-save-v1";
 /** The fields of the save that the tests read back; every one is optional. */
 interface SavedGame {
   coins?: number;
+  injury?: { endsAt: number | null };
   npcs?: Record<string, unknown>;
   garage?: string[];
   records?: string[];
@@ -5862,4 +5863,38 @@ test("the dealership repairs crash damage for coins", async ({ page }) => {
   await expect
     .poll(() => readSave(page))
     .toMatchObject({ coins: 50, car: { id: "quill-lite", damage: 0 } });
+});
+
+test("hospital treatment charges once and recovery survives reload", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("injury-test-seeded")) {
+      localStorage.setItem(
+        "daydaze-save-v1",
+        JSON.stringify({
+          onboarded: true,
+          coins: 100,
+          injury: { endsAt: Date.now() + 86_400_000 },
+        }),
+      );
+      sessionStorage.setItem("injury-test-seeded", "yes");
+    }
+  });
+  await page.goto(`${STILL}&room=hospital`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  await expect(page.getByLabel("Recovery")).toContainText("Recovering");
+  await page.getByRole("button", { name: "Treatment (20 coins)" }).click();
+  await expect(page.getByRole("button", { name: /Treatment/ })).toHaveCount(0);
+  await expect.poll(async () => (await readSave(page)).coins).toBe(80);
+  const treated = (await readSave(page)).injury;
+  expect(treated?.endsAt).toEqual(expect.any(Number));
+  await page.reload();
+  await expect
+    .poll(async () => (await readSave(page)).injury?.endsAt)
+    .toBe(treated?.endsAt);
+  expect((await readSave(page)).coins).toBe(80);
 });

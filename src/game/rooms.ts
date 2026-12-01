@@ -1671,6 +1671,27 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
       },
     ],
   },
+  hospital: {
+    id: "hospital",
+    name: "Daydaze Hospital",
+    walkable: JAIL_FLOOR,
+    blockers: [
+      box(-3.65, -3.1, -2.35, -0.9),
+      box(2, -3.15, 4, -2.25),
+      box(4.4, 0.1, 5.2, 1.9),
+    ],
+    spawn: { position: [0, 2.6], yaw: Math.PI },
+    portals: [
+      {
+        id: "hospital-to-city",
+        position: [0, 3.6],
+        radius: 0.7,
+        label: "Back to the city",
+        target: "city",
+        targetSpawn: { position: [-30, -11.5], yaw: 0 },
+      },
+    ],
+  },
   jail: {
     id: "jail",
     name: "City Jail, Block C",

@@ -68,6 +68,7 @@ export type CitySession = {
   slideX: number;
   slideZ: number;
   crashHeat: number;
+  injuryImpact: boolean;
   incident: {
     x: number;
     z: number;
@@ -132,6 +133,7 @@ export function startCity(
     slideX: 0,
     slideZ: 0,
     crashHeat: 0,
+    injuryImpact: false,
     incident: null,
     incidentBuffer: { x: 0, z: 0, safeTicks: 0, witnesses: 0 },
     positions: [
@@ -234,6 +236,7 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
     s.slideZ = (body.vz - car.speed * fz) * 0.94;
     const { energy, faultEnergy, witnesses } = s.report;
     s.damage = impactDamage(s.damage, energy);
+    if (energy >= 4500) s.injuryImpact = true;
     if (faultEnergy >= 4500) {
       const incident = s.incidentBuffer;
       incident.x = body.x;

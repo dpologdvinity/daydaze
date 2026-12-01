@@ -47,6 +47,7 @@ import { crashHeat } from "../world/heat.ts";
 import { setData } from "../world/dataset.ts";
 import { reactingNow } from "../world/reaction.ts";
 import { useCityWeather } from "./daylight.ts";
+import { injuryDesk } from "../world/injury.ts";
 
 const FALLBACK = ROAD_CARS[0];
 
@@ -63,6 +64,10 @@ function parkedSession(s: CitySession): ParkedCar {
 }
 
 function publishCrashHeat(s: CitySession): void {
+  if (s.injuryImpact) {
+    s.injuryImpact = false;
+    injuryDesk.onImpact?.();
+  }
   if (s.crashHeat <= 0) return;
   crashHeat(s.crashHeat);
   s.crashHeat = 0;
@@ -143,6 +148,7 @@ export function PlayerCar({
   };
 
   const getOut = (s: CitySession) => {
+    publishCrashHeat(s);
     driving.session = null;
     session.current = null;
     releaseControls();
