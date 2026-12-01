@@ -176,7 +176,7 @@ export function finishShift(
   return {
     ...w,
     coins,
-    night,
+    night: nightWage > w.coins,
     promotion,
     save: rewardXp(paid, "hustle", w.xp),
   };

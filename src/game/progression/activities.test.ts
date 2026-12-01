@@ -258,4 +258,11 @@ test("night shifts pay a higher wage on the city clock without changing XP", () 
   assert.equal(night.xp, day.xp);
   assert.equal(night.night, true);
   assert.equal(day.night, false);
+  const empty = finishShift(
+    start,
+    "barista",
+    { right: 0, tips: 0 },
+    Date.UTC(2026, 10, 21, 4),
+  );
+  assert.equal(empty.night, false);
 });
