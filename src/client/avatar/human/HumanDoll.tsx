@@ -1367,7 +1367,8 @@ export function HumanDoll({
     () => piercingsOf({ piercings: piercingCode }),
     [piercingCode],
   );
-  const glasses = makeupOf(look);
+  // the seeded look's, so strangers wear their glasses too
+  const glasses = makeupOf(painted);
   // strangers (seeded dolls) come with a few pieces, as with their makeup;
   // each worn doll costs up to four draw calls, so low-tier strangers go bare
   const jewelryCode =

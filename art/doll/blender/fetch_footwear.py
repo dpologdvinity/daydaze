@@ -81,6 +81,26 @@ def fetch_fitted_hats():
         temporary.replace(cowboy_hat)
 
 
+def source_folders(styles):
+    """The proxy folders a pack's styles name. A footwear style lists its
+    female and male folders; an eyewear style lists one folder, then options
+    (a decimate ratio, the lens mode "faces") that name no folder."""
+    folders = set()
+    for spec in styles.values():
+        names = [entry for entry in spec if isinstance(entry, str)]
+        folders.update(name for name in names if name not in LENS_MODES)
+    return folders
+
+
+# eyewear.py's lens modes, which ride in an eyewear style's list
+LENS_MODES = {"faces"}
+assert source_folders({"sport": ["punkduck_sport-sunglasses", "faces"], "aviator": ["elvs", 0.12]}) == {
+    "punkduck_sport-sunglasses",
+    "elvs",
+}
+assert source_folders({"boots": ["toigo_female", "toigo_male"]}) == {"toigo_female", "toigo_male"}
+
+
 def main():
     fetch_community()
     fetch_fitted_hats()
@@ -93,7 +113,7 @@ def main():
         if archive.endswith("-community"):
             continue
         pack, _license = archive.split("_", 1)
-        folders = {entry for spec in styles.values() for entry in spec if isinstance(entry, str)}
+        folders = source_folders(styles)
         marker = DESTINATION / f".{archive}-wardrobe"
         names = "\n".join([CHECKSUMS[archive], *sorted(folders)])
         if marker.is_file() and marker.read_text() == names:

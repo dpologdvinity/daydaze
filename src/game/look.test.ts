@@ -730,3 +730,19 @@ test("validateLook validates optional browColor field", () => {
   );
   assert.equal(validateLook({ ...DEFAULT_LOOK, browColor: "123456" }), false);
 });
+
+test("strangers wear a spread of glasses: frames, colors and sunglasses", () => {
+  const frames = new Set<string>();
+  const colors = new Set<string>();
+  let shades = 0;
+  for (let seed = 1; seed <= 500; seed++) {
+    const m = seededMakeup(seed);
+    if (m.glasses === "none") continue;
+    frames.add(m.glasses);
+    colors.add(m.frameColor);
+    if (m.lens !== "clear") shades++;
+  }
+  assert.ok(frames.size >= 6, `${frames.size} frames`);
+  assert.ok(colors.size >= 6, `${colors.size} frame colors`);
+  assert.ok(shades >= 20, `${shades} strangers in sunglasses`);
+});
