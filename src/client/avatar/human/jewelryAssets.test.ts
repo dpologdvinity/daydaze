@@ -1,7 +1,8 @@
 // Every jewelry piece has a fitted, skinned model for each side it can be worn
 // on, for both dolls, and every part of it has a role the client can color:
 // a piece that loads nothing, or shows in a stray color, can't ship. A full
-// set's parts also merge into one mesh per bucket, as WornJewelry does.
+// set's parts also merge into one mesh per bucket, as WornJewelry does, and
+// the hair piece library's parts are colorable too.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -9,7 +10,7 @@ import { Skeleton, type Bone } from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
 import { JEWELRY_SLOTS, piecesFor } from "../../../game/jewelry.ts";
 import { isBone, isSkinnedMesh } from "../../world/guards.ts";
-import { jewelryUrl, partTint } from "./jewelryParts.ts";
+import { HAIR_KINDS, jewelryUrl, partTint } from "./jewelryParts.ts";
 import { mergeGarments, type Piece } from "./mergeGarments.ts";
 
 /** A GLB's JSON chunk, as far as this test reads it. */
@@ -32,7 +33,8 @@ function readDoc(path: URL): Doc {
 
 test("every piece has a skinned model per side for both dolls, all parts colorable", () => {
   const seen = new Set<string>();
-  for (const slot of JEWELRY_SLOTS)
+  // hair pieces are built on the hairstyle from hair-pieces.glb instead
+  for (const slot of JEWELRY_SLOTS.filter((s) => !HAIR_KINDS.has(s.kind)))
     for (const piece of piecesFor(slot.kind))
       for (const suffix of ["", "-m"]) {
         const url = jewelryUrl(piece.id, slot.id, suffix);
@@ -59,6 +61,15 @@ test("every piece has a skinned model per side for both dolls, all parts colorab
           }
         }
       }
+});
+
+test("every part of the hair piece library has a role the client colors", () => {
+  const doc = readDoc(
+    new URL("../../../../public/models/doll/hair-pieces.glb", import.meta.url),
+  );
+  assert.ok(doc.materials?.length);
+  for (const { name = "" } of doc.materials)
+    assert.ok(partTint(name, "gold", "ruby"), `part "${name}" has no role`);
 });
 
 test("a full set's parts re-bind to one skeleton and merge per bucket", async () => {

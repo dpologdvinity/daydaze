@@ -6,6 +6,7 @@ import { NO_JEWELRY, wearPiece } from "../../../game/jewelry.ts";
 import {
   METAL_COLORS,
   STONE_COLORS,
+  hairWorn,
   jewelryFiles,
   partTint,
 } from "./jewelryParts.ts";
@@ -50,4 +51,26 @@ test("parts take the slot's metal and stone, or a fixed color", () => {
   assert.equal(partTint("stone", "silver", "pearl")?.bucket, "pearl");
   assert.equal(partTint("skin", "gold", "none"), null);
   assert.equal(partTint("toString", "gold", "none"), null);
+});
+
+test("hair pieces are built, not loaded, and fabric takes the chosen color", () => {
+  let j = wearPiece(NO_JEWELRY, "crown", {
+    piece: "tiara",
+    metal: "gold",
+    stone: "ruby",
+  });
+  j = wearPiece(j, "lobeL", { piece: "stud", metal: "gold", stone: "none" });
+  assert.deepEqual(
+    jewelryFiles(j, "").map((f) => f.slot),
+    ["lobeL"],
+  );
+  assert.deepEqual(
+    hairWorn(j).map((w) => w.piece),
+    ["tiara"],
+  );
+  assert.deepEqual(partTint("fabric", "gold", "sapphire"), {
+    bucket: "matte",
+    color: STONE_COLORS.sapphire,
+  });
+  assert.equal(partTint("fabric", "gold", "none")?.bucket, "matte");
 });
