@@ -108,7 +108,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          map_run=$(gh run list --workflow Tests --branch main --event push --status success -L 1 --json databaseId -q '.[0].databaseId')
+          map_run=$(gh run list --workflow Tests --branch main --status success -L 20 --json databaseId,event -q '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].databaseId // empty')
           [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
       - id: plan
         name: Plan the tick
