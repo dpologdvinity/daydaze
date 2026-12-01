@@ -2,8 +2,10 @@
 // hurry, held keys start a stroll, and the pace ramps without jumping.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { paceBoost, soberMeters } from "../effects/substances.ts";
 import { WALK_SPEED } from "../walk.ts";
-import { MAX_TEMPO } from "./stride.ts";
+import { naturalPace } from "./clips.ts";
+import { MAX_TEMPO, needsRun } from "./stride.ts";
 import {
   HURRY_AFTER,
   HURRY_DISTANCE,
@@ -11,6 +13,7 @@ import {
   hurryDistance,
   slowDistance,
   createPace,
+  groundSpeed,
   stepPace,
   strollPace,
 } from "./pace.ts";
@@ -109,4 +112,41 @@ test("with her hands full she never hurries, so the carry walk always shows", ()
   // a long click trip does not hurry her either
   stepPace(s, { ...full, held: false }, 1 / 30);
   assert.equal(s.hurry, false);
+});
+
+test("carrying never hands the carry walk over to the run clip, for a man or on cocaine", () => {
+  const high = soberMeters();
+  high.cocaine.level = 1;
+  for (const man of [false, true]) {
+    const clipSpeed = naturalPace("carry-walk", man);
+    assert.ok(clipSpeed !== undefined);
+    for (const boost of [1, paceBoost(high)]) {
+      const s = createPace(clipSpeed);
+      for (let i = 0; i < 60; i++)
+        stepPace(
+          s,
+          { clipSpeed, remaining: 50, held: true, handsFull: true },
+          1 / 30,
+        );
+      const speed = groundSpeed(s.pace, boost, true);
+      assert.equal(
+        needsRun(speed, clipSpeed),
+        false,
+        `man ${man} boost ${boost}`,
+      );
+    }
+  }
+});
+
+test("the cocaine boost still quickens a free walk past the carry pace", () => {
+  const boost = paceBoost(
+    Object.assign(soberMeters(), {
+      cocaine: { level: 1, phase: null, strain: "hybrid" },
+    }),
+  );
+  assert.ok(boost > 1);
+  assert.equal(groundSpeed(2, boost, false), 2 * boost);
+  assert.equal(groundSpeed(2, boost, true), 2);
+  // a slowed pace (empty stomach) still slows her while carrying
+  assert.equal(groundSpeed(2, 0.8, true), 1.6);
 });

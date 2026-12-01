@@ -64,7 +64,7 @@ import { seatedHold } from "../../game/dance/seatActions.ts";
 import { endJump, jumping, startJump } from "./jump.ts";
 import { TIME_SCALE } from "../timeScale.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
-import { createPace, stepPace } from "../../game/dance/pace.ts";
+import { createPace, groundSpeed, stepPace } from "../../game/dance/pace.ts";
 import { gaitOf } from "../../game/gaits.ts";
 import { paceIn, waterState, type WaterState } from "../../game/openWater.ts";
 import { afloat } from "../avatar/human/afloat.ts";
@@ -514,9 +514,6 @@ export function PlayerController({
       // cocaine quickens her, legs and all (1 when sober); an empty stomach
       // or a dry mouth trims it a little (1 when fed)
       quick = paceBoost(getMeters()) * needPace(getFoodState().needs);
-      // hands full: no cocaine rush past the carry walk's pace, or the run
-      // clip would replace it (stride.ts needsRun)
-      if (carried) quick = Math.min(quick, 1);
       // short trips stroll in her walk style; long ones ramp up to the jog
       const target = player.walk.target;
       stepPace(
@@ -555,7 +552,7 @@ export function PlayerController({
           SIM_STEP,
           (skates.get().on
             ? SKATE_SPEED
-            : (pace.current.pace * quick) / WALK_SPEED) *
+            : groundSpeed(pace.current.pace, quick, !!carried) / WALK_SPEED) *
             paceIn(stateIn(water, player.walk.pos)),
         );
         moving = moving || step.moved;
@@ -621,7 +618,7 @@ export function PlayerController({
       moving || player.seat?.stride
         ? skates.get().on
           ? WALK_SPEED * 0.3
-          : pace.current.pace * quick
+          : groundSpeed(pace.current.pace, quick, !!carried)
         : 0,
       18,
       dt,
