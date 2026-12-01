@@ -11,6 +11,8 @@ import {
   DEFAULT_FACE,
   SKINS,
   decodeMakeup,
+  DEFAULT_MAKEUP,
+  encodeMakeup,
   DEFAULT_LOOK,
   HAIR_COLORS,
   HAIR_STYLES,
@@ -486,6 +488,41 @@ const hairPieces = (half: 0 | 1, back: boolean) => ({
 });
 
 /**
+ * Every glasses frame once, each in its own frame color and lens: clear
+ * glasses, tints, a fade and mirrors. Hair up, so the temples show.
+ */
+const GLASSES_LOOKS: Look[] = (
+  [
+    ["round", "gold", "clear"],
+    ["cat-eye", "red", "smoke"],
+    ["square", "black", "clear"],
+    ["wayfarer", "tortoise", "green"],
+    ["aviator", "gold", "gradient-brown"],
+    ["panto", "clear", "clear"],
+    ["oval", "rose-gold", "rose"],
+    ["sport", "white", "silver-mirror"],
+    ["shield", "pink", "gold-mirror"],
+  ] as const
+).map(([glasses, frameColor, lens], i): Look => ({
+  ...(LINEUP[i % LINEUP.length] ?? DEFAULT_LOOK),
+  hairStyle: i % 2 ? "buns" : "ponytail",
+  makeup: encodeMakeup({ ...DEFAULT_MAKEUP, glasses, frameColor, lens }),
+}));
+
+/** Five (or four) of GLASSES_LOOKS' heads, from ahead and a little to her
+ * left so the frames' depth and temples show. */
+const glassesScene = (half: 0 | 1) => {
+  const looks = GLASSES_LOOKS.slice(half * 5, half * 5 + 5).map(jewelMen);
+  return {
+    looks,
+    x: (i: number) => (i - (looks.length - 1) / 2) * 0.36,
+    cam: [0.45, 1.62, 1.85] as const,
+    target: [0, 1.56, 0] as const,
+    fov: 34,
+  };
+};
+
+/**
  * `?men=1&outfit=<id>` dresses the pose, sit and dance shots' dolls as men in
  * one outfit (a suit by default), to check how cloth sits over the skin in
  * motion.
@@ -806,6 +843,10 @@ const SHOTS = {
   "hair-pieces-1-back": hairPieces(0, true),
   "hair-pieces-2": hairPieces(1, false),
   "hair-pieces-2-back": hairPieces(1, true),
+  // every glasses frame, in a spread of frame colors and lenses
+  // (`?men=1` on the men)
+  "glasses-1": glassesScene(0),
+  "glasses-2": glassesScene(1),
   // three makeup looks, close up
   makeup: {
     looks: [

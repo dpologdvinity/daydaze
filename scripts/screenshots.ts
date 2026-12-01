@@ -3715,6 +3715,40 @@ const SHOTS: {
       await color.scrollIntoViewIfNeeded();
     },
   },
+  // the closet's glasses: aviators in gold with gold mirror lenses, so the
+  // mirror shows them on the doll beside the frame and lens swatches
+  {
+    name: "closet-glasses",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Makeup", exact: true }).click();
+      await page
+        .getByRole("radiogroup", { name: "Glasses", exact: true })
+        .getByRole("radio", { name: "Aviator", exact: true })
+        .click();
+      await page
+        .getByRole("radiogroup", { name: "Frame color", exact: true })
+        .getByRole("radio", { name: "Gold", exact: true })
+        .click();
+      const lenses = page.getByRole("radiogroup", {
+        name: "Lenses",
+        exact: true,
+      });
+      await lenses
+        .getByRole("radio", { name: "Gold mirror", exact: true })
+        .click();
+      await lenses.scrollIntoViewIfNeeded();
+    },
+  },
   {
     name: "zoom-room",
     query: "room=salon",
@@ -3969,6 +4003,9 @@ const SHOTS: {
   lineupShot("jewelry-necks", "", "jewel-necks"),
   lineupShot("jewelry-hands", "", "jewel-hands"),
   lineupShot("jewelry-ankles", "", "jewel-ankles"),
+  lineupShot("glasses-1", "", "glasses-1"),
+  lineupShot("glasses-2", "", "glasses-2"),
+  lineupShot("glasses-men", "men=1", "glasses-1"),
   lineupShot("hair-pieces-1", "", "hair-pieces-1"),
   lineupShot("hair-pieces-1-back", "", "hair-pieces-1-back"),
   lineupShot("hair-pieces-2", "", "hair-pieces-2"),
