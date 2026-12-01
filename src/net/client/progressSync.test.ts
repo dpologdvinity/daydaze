@@ -10,10 +10,13 @@ import {
   adoptServerProgress,
   boardChoice,
   boardValue,
+  enqueueScore,
   isTransient,
+  MAX_PENDING_SCORES,
   retryBusy,
   scoreNote,
   weekCountdown,
+  type PendingScore,
 } from "./progressSync.ts";
 
 const outcome: ScoreOutcome = {
@@ -169,4 +172,22 @@ test("a dead network, a busy or rate limited server and a server error are worth
       false,
       `${status}`,
     );
+});
+
+test("queued scores are bounded and drop the oldest entry when full", () => {
+  let queue: PendingScore[] = [];
+  for (let i = 0; i < MAX_PENDING_SCORES + 3; i++) {
+    queue = enqueueScore(queue, {
+      accountId: "acc-1",
+      game: "bowling",
+      score: 100 + i,
+    });
+  }
+  assert.equal(queue.length, MAX_PENDING_SCORES);
+  assert.equal(queue[0]?.score, 103);
+  assert.equal(queue[queue.length - 1]?.score, 100 + MAX_PENDING_SCORES + 2);
+  assert.deepEqual(
+    enqueueScore(queue, { accountId: "acc-1", game: "bowling", score: 1 }, 0),
+    [],
+  );
 });

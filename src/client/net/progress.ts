@@ -11,12 +11,15 @@ import type { Job, ShiftResult } from "../../game/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import {
+  enqueueScore,
   isTransient,
   retryBusy,
   scoreNote,
+  type PendingScore,
 } from "../../net/client/progressSync.ts";
 import type { ServerProgress } from "../../net/progress.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";
+import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
 import { account } from "./account.ts";
 import { onlineSession } from "./session.ts";
 
@@ -70,10 +73,16 @@ async function forAccount<T>(
   );
 }
 
+/** Scores that failed with a transient error (offline, 429, 409, 5xx) and are
+ * waiting to be retried once the connection or server recovers. */
+let pendingScores: PendingScore[] = [];
+let flushingScores = false;
+
 /**
  * A finished game: the server grades the score and pays the XP. The prize
  * card that `at` posted shows the server's XP and a note on the daily cap, or
- * on why the score didn't reach the board.
+ * on why the score didn't reach the board. Transient failures are queued for
+ * retry so the score still reaches the account and weekly board later.
  */
 export async function reportScore(
   game: PrizeGame,
@@ -89,7 +98,13 @@ export async function reportScore(
     session.progress.submitScore(game, score),
   );
   if (current() !== id) return;
-  if (result.ok) adoptNow(result.value);
+  if (result.ok) {
+    adoptNow(result.value);
+    notifyScoreLanded();
+    if (pendingScores.length > 0) void flushScores(adopt);
+  } else if (isTransient(result)) {
+    pendingScores = enqueueScore(pendingScores, { accountId: id, game, score });
+  }
   // a newer prize owns the card by now
   if (prizeDesk.get().at !== at) return;
   prizeDesk.set(
@@ -97,6 +112,39 @@ export async function reportScore(
       ? { xp: result.value.gained, note: scoreNote(result) }
       : { note: scoreNote(result) },
   );
+}
+
+/** Sends queued scores that previously failed transiently. Drops entries for
+ * other accounts or final refusals; stops on the next transient failure so
+ * remaining scores stay queued. */
+export async function flushScores(adopt: Adopt): Promise<void> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id || flushingScores || pendingScores.length === 0) return;
+  flushingScores = true;
+  try {
+    while (pendingScores.length > 0) {
+      const next = pendingScores[0];
+      if (next.accountId !== id) {
+        pendingScores = pendingScores.slice(1);
+        continue;
+      }
+      const adoptNow = inOrder(adopt);
+      const result = await forAccount(id, () =>
+        session.progress.submitScore(next.game, next.score),
+      );
+      if (current() !== id) return;
+      if (result.ok) {
+        adoptNow(result.value);
+        notifyScoreLanded();
+      } else if (isTransient(result)) {
+        return;
+      }
+      pendingScores = pendingScores.slice(1);
+    }
+  } finally {
+    flushingScores = false;
+  }
 }
 
 /** Rooms first entered whose first-visit XP the server hasn't heard of yet:
