@@ -209,8 +209,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   Each PR's checks run on its merge with `main` as of the run, and `main`
   runs the full suite after every merge: if two PRs that are green alone
   break `main` together, fix it first. A main-only merge you push can reuse
-  passing browser results (`scripts/main-merged-only.sh`), while screenshot
-  review starts fresh. Pull your branch (`git pull --no-rebase`) before
+  passing browser results (`scripts/main-merged-only.sh`), and keeps its
+  screenshot approval when main brought in nothing that changes the PR's shots
+  (`scripts/shot-carry-over.ts`). Pull your branch (`git pull --no-rebase`) before
   pushing: bots add commits.
 - Playwright: no `waitForTimeout`; wait on `data-*` attributes on the canvas
   (`data-frames` reaches `10`). Use role locators and the `?debug=1` room

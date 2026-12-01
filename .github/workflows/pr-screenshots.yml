@@ -1,6 +1,9 @@
 name: PR screenshots
 # Every PR reports the required screenshot-review check. Mapped changes
-# also need approval of the capture from this run's test merge commit.
+# also need approval of the capture from this run's test merge commit, unless
+# the head only merges main into an already approved PR and what main brought
+# in cannot change its shots (scripts/shot-carry-over.ts): then that earlier
+# approval carries over. A passing run with shots uploads `shot-approval`.
 on:
   pull_request:
     branches: [main]
@@ -13,8 +16,14 @@ jobs:
   pick:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # actions: read lists and downloads earlier runs' shot-approval artifacts
+    permissions:
+      contents: read
+      actions: read
     outputs:
       shots: ${{ steps.pick.outputs.shots }}
+      patch-id: ${{ steps.carry.outputs.patch-id }}
+      carried: ${{ steps.carry.outputs.carried }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,10 +41,24 @@ jobs:
           shots=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node --experimental-strip-types scripts/pr-shots.ts)
           echo "shots=$shots" >> "$GITHUB_OUTPUT"
           echo "Shots: ${shots:-none}"
+      # Any failure in this lookup prints less, never `carried`: the PR then
+      # gets a fresh capture and approval as before.
+      - id: carry
+        if: steps.pick.outputs.shots != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          SHOTS: ${{ steps.pick.outputs.shots }}
+        run: bash scripts/shot-carry-over.sh "$HEAD_SHA" "$SHOTS" | tee -a "$GITHUB_OUTPUT"
   shots:
     needs: pick
     # An attempt can have only one capture. Push a new head to recapture.
-    if: needs.pick.outputs.shots != '' && github.run_attempt == 1
+    if: >-
+      needs.pick.outputs.shots != '' && needs.pick.outputs.carried == '' &&
+      github.run_attempt == 1
     uses: ./.github/workflows/screenshots.yml
     # its gallery job asks for write; it publishes only on push and by hand
     permissions:
@@ -48,7 +71,8 @@ jobs:
     needs: [pick, shots]
     # still comment when a shot failed, so the PR says so
     if: >-
-      !cancelled() && needs.pick.outputs.shots != '' && github.run_attempt == 1 &&
+      !cancelled() && needs.pick.outputs.shots != '' &&
+      needs.pick.outputs.carried == '' && github.run_attempt == 1 &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -122,6 +146,7 @@ jobs:
       - env:
           PICK: ${{ needs.pick.result }}
           SHOTS: ${{ needs.pick.outputs.shots }}
+          CARRIED: ${{ needs.pick.outputs.carried }}
           CAPTURE: ${{ needs.shots.result }}
           REVIEW: ${{ needs.review.result }}
         run: |
@@ -131,7 +156,25 @@ jobs:
           fi
           if [[ -z "$SHOTS" ]]; then
             echo "No mapped screenshots for this change."
+          elif [[ -n "$CARRIED" ]]; then
+            echo "Approval carried over from run $CARRIED"
           elif [[ "$GITHUB_RUN_ATTEMPT" != 1 || "$CAPTURE" != success || "$REVIEW" != success ]]; then
             echo "::error::The current PR head requires a successful capture and approval. Push a new commit to recapture."
             exit 1
           fi
+      # What a later catch-up merge compares against. Only reached when the
+      # verdict above passed: a real capture and approval, or a carried one
+      # (same patch id and shots, so carrying can chain).
+      - name: Record the approved shots
+        if: needs.pick.outputs.shots != '' && needs.pick.outputs.patch-id != ''
+        env:
+          PATCH_ID: ${{ needs.pick.outputs.patch-id }}
+          SHOTS: ${{ needs.pick.outputs.shots }}
+        run: |
+          jq -cn --arg p "$PATCH_ID" --arg s "$SHOTS" '{patchId: $p, shots: ($s | split(" "))}' > shot-approval.json
+      - uses: actions/upload-artifact@v7
+        if: needs.pick.outputs.shots != '' && needs.pick.outputs.patch-id != ''
+        with:
+          name: shot-approval
+          path: shot-approval.json
+          retention-days: 30

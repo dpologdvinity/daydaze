@@ -35,8 +35,14 @@ does the heavy lifting. This folder is the playbook.
 The required `screenshot-review` check runs on every PR to `main`. A PR with
 no mapped shots passes after selection. A visual PR waits for its own
 successful capture and a reviewer approval. Auto-merge and `land.sh` can be
-armed while the check is pending. A new head, including a merge from
-`main`, needs a new capture and approval.
+armed while the check is pending. A new head needs a new capture and
+approval, except a catch-up merge from `main` that leaves the PR's own diff
+unchanged and brings in no file that maps to one of the PR's shots: that head
+passes with "Approval carried over from run N" and posts no new comment
+(`scripts/shot-carry-over.ts`). Every passing run with shots uploads a
+`shot-approval` artifact (the PR's patch id and shots) for the next catch-up
+to compare against. If the lookup fails or anything is unsure, the PR gets a
+fresh capture and approval.
 
 1. Open the current PR screenshot run via the PR comment or the Checks tab
    and confirm its head commit matches the PR. Download that run's

@@ -1,0 +1,113 @@
+// Decides whether a pull request's screenshot approval carries over a catch-up
+// merge of main: the PR's own diff is unchanged (same patch id) and nothing
+// main brought in can change the PR's shots (the shots picked from the files
+// main brought in share none with the PR's). Then the earlier approved run
+// still vouches for the PR and no new capture or approval is needed.
+//
+//   node --experimental-strip-types scripts/shot-carry-over.ts \
+//     <patch-id> "<pr shots>" <delta-files.txt> <approvals-dir>
+//
+// <approvals-dir> holds one folder per earlier run (named by run id) with its
+// `shot-approval` artifact, {"patchId":"...","shots":["..."]}. Prints the run
+// id to carry the approval from, or nothing. shot-carry-over.sh gathers the
+// inputs from GitHub; any failure there means a fresh capture, never a pass.
+
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { COMPARE_CAP } from "./catch-up-tests.ts";
+import { knownShots, MAX_SHOTS, pickShots } from "./pr-shots.ts";
+
+/** An earlier approved run: the PR diff it approved and the run's id. */
+export interface Approved {
+  patchId: string;
+  runId: number;
+}
+
+/** The run id of the approved run with the PR's patch id, unless the files
+ * main brought in touch one of the PR's shots (or there is no such run). */
+export function canCarryOver(input: {
+  patchId: string;
+  approved: ReadonlyArray<Approved>;
+  prShots: readonly string[];
+  deltaShots: readonly string[];
+}): number | undefined {
+  if (input.patchId === "") return undefined;
+  if (input.prShots.some((s) => input.deltaShots.includes(s))) return undefined;
+  return input.approved.find((a) => a.patchId === input.patchId)?.runId;
+}
+
+/** `canCarryOver` from the raw files main brought in. A delta the compare API
+ * may have cut off, or one with more shots than pickShots lists, can't vouch
+ * that it misses the PR's shots, so it counts as touching all of them. */
+export function carryDecision(
+  patchId: string,
+  prShots: readonly string[],
+  deltaFiles: readonly string[],
+  approved: ReadonlyArray<Approved>,
+  known: readonly string[],
+): number | undefined {
+  if (deltaFiles.length >= COMPARE_CAP) return undefined;
+  const deltaShots = pickShots(deltaFiles, known);
+  if (deltaShots.length >= MAX_SHOTS) return undefined;
+  return canCarryOver({ patchId, approved, prShots, deltaShots });
+}
+
+/** A `shot-approval` artifact, or undefined when it isn't one. */
+export function parseApproval(
+  text: string,
+): { patchId: string; shots: string[] } | undefined {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    const patchId: unknown = Reflect.get(Object(parsed), "patchId");
+    const shots: unknown = Reflect.get(Object(parsed), "shots");
+    if (typeof patchId !== "string" || patchId === "") return undefined;
+    if (!Array.isArray(shots) || !shots.every((s) => typeof s === "string"))
+      return undefined;
+    return { patchId, shots };
+  } catch {
+    return undefined;
+  }
+}
+
+/** The earlier approvals in `dir` (newest run first) that approved every one
+ * of the PR's shots; folders without a readable artifact are skipped. */
+export function readApproved(
+  dir: string,
+  prShots: readonly string[],
+): Approved[] {
+  if (!existsSync(dir)) return [];
+  const found: Approved[] = [];
+  for (const name of readdirSync(dir)) {
+    const file = join(dir, name, "shot-approval.json");
+    if (!/^\d+$/.test(name) || !existsSync(file)) continue;
+    const approval = parseApproval(readFileSync(file, "utf8"));
+    if (approval && prShots.every((s) => approval.shots.includes(s)))
+      found.push({ patchId: approval.patchId, runId: Number(name) });
+  }
+  return found.sort((a, b) => b.runId - a.runId);
+}
+
+if (import.meta.main) {
+  const [patchId, shots, deltaFile, dir] = process.argv.slice(2);
+  if (patchId === undefined || shots === undefined || !deltaFile || !dir)
+    throw new Error(
+      'usage: shot-carry-over.ts <patch-id> "<pr shots>" <delta-files> <approvals-dir>',
+    );
+  const prShots = shots.split(/\s+/).filter(Boolean);
+  const deltaFiles = readFileSync(deltaFile, "utf8")
+    .split("\n")
+    .filter((l) => l.trim());
+  const run = carryDecision(
+    patchId,
+    prShots,
+    deltaFiles,
+    readApproved(dir, prShots),
+    knownShots(readFileSync("scripts/screenshots.ts", "utf8")),
+  );
+  console.error(
+    run === undefined
+      ? "shot-carry-over: no carry-over, capture fresh"
+      : `shot-carry-over: approval of run ${run} carries over`,
+  );
+  if (run !== undefined) console.log(run);
+}

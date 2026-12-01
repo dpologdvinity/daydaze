@@ -12,7 +12,7 @@
 import { readFileSync } from "node:fs";
 
 /** Most shots a PR attaches: each one costs minutes on the CPU renderer. */
-const MAX_SHOTS = 6;
+export const MAX_SHOTS = 6;
 
 /** Room folders whose shot has a different name (folder -> shot). */
 const ROOM_SHOT_ALIASES: Readonly<Record<string, string>> = {

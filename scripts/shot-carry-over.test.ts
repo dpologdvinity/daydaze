@@ -1,0 +1,264 @@
+// Tests for scripts/shot-carry-over.ts and shot-carry-over.sh: when a PR's
+// screenshot approval survives a catch-up merge of main (same PR diff, and
+// nothing main brought in can change the PR's shots), and that every failure
+// of the lookup falls back to a fresh capture instead of a pass. A stub `gh`
+// stands in for GitHub.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { COMPARE_CAP } from "./catch-up-tests.ts";
+import { MAX_SHOTS } from "./pr-shots.ts";
+import {
+  canCarryOver,
+  carryDecision,
+  parseApproval,
+  readApproved,
+} from "./shot-carry-over.ts";
+
+const approved = [{ patchId: "abc", runId: 42 }];
+const known = ["plaza", "city-day", "karaoke"];
+
+test("canCarryOver: same patch, delta shows none of the PR's shots", () => {
+  const got = canCarryOver({
+    patchId: "abc",
+    approved,
+    prShots: ["plaza"],
+    deltaShots: ["city-day"],
+  });
+  assert.equal(got, 42);
+});
+
+test("canCarryOver: delta touches a PR shot", () => {
+  const got = canCarryOver({
+    patchId: "abc",
+    approved,
+    prShots: ["plaza", "karaoke"],
+    deltaShots: ["karaoke"],
+  });
+  assert.equal(got, undefined);
+});
+
+test("canCarryOver: the PR's own diff changed", () => {
+  const got = canCarryOver({
+    patchId: "def",
+    approved,
+    prShots: ["plaza"],
+    deltaShots: [],
+  });
+  assert.equal(got, undefined);
+});
+
+test("canCarryOver: no approved runs", () => {
+  const got = canCarryOver({
+    patchId: "abc",
+    approved: [],
+    prShots: ["plaza"],
+    deltaShots: [],
+  });
+  assert.equal(got, undefined);
+});
+
+test("canCarryOver: an empty patch id never matches", () => {
+  const got = canCarryOver({
+    patchId: "",
+    approved: [{ patchId: "", runId: 1 }],
+    prShots: ["plaza"],
+    deltaShots: [],
+  });
+  assert.equal(got, undefined);
+});
+
+test("carryDecision: maps the files main brought in to shots", () => {
+  const go = (delta: string[]) =>
+    carryDecision("abc", ["plaza"], delta, approved, known);
+  assert.equal(go(["src/client/city/Foo.tsx"]), 42);
+  assert.equal(go(["src/client/avatar/Doll.tsx"]), undefined);
+  assert.equal(go(["README.md"]), 42);
+});
+
+test("carryDecision: a delta cut off at the compare cap shows every shot", () => {
+  const files = Array.from({ length: COMPARE_CAP }, (_, i) => `docs/${i}.md`);
+  assert.equal(
+    carryDecision("abc", ["plaza"], files, approved, known),
+    undefined,
+  );
+});
+
+test("carryDecision: a delta whose shots were capped can't vouch", () => {
+  const files = Array.from(
+    { length: MAX_SHOTS + 1 },
+    (_, i) => `src/client/rooms/room${i}/a.tsx`,
+  );
+  const rooms = files.map((_, i) => `room${i}`);
+  assert.equal(
+    carryDecision("abc", ["plaza"], files, approved, [...known, ...rooms]),
+    undefined,
+  );
+});
+
+test("parseApproval: accepts the uploaded JSON, rejects anything else", () => {
+  assert.deepEqual(parseApproval('{"patchId":"abc","shots":["a","b"]}'), {
+    patchId: "abc",
+    shots: ["a", "b"],
+  });
+  for (const bad of [
+    "",
+    "not json",
+    "null",
+    "[]",
+    '{"patchId":"","shots":["a"]}',
+    '{"patchId":"abc"}',
+    '{"patchId":"abc","shots":[1]}',
+  ])
+    assert.equal(parseApproval(bad), undefined, bad);
+});
+
+test("readApproved: reads run folders newest first, skips bad or short ones", () => {
+  const dir = mkdtempSync(join(tmpdir(), "approvals-"));
+  try {
+    const put = (run: string, text: string) => {
+      mkdirSync(join(dir, run));
+      writeFileSync(join(dir, run, "shot-approval.json"), text);
+    };
+    put("5", '{"patchId":"p5","shots":["plaza","karaoke"]}');
+    put("9", '{"patchId":"p9","shots":["plaza"]}');
+    put("7", "garbage");
+    put("8", '{"patchId":"p8","shots":["karaoke"]}');
+    mkdirSync(join(dir, "6"));
+    assert.deepEqual(readApproved(dir, ["plaza", "karaoke"]), [
+      { patchId: "p5", runId: 5 },
+    ]);
+    assert.deepEqual(readApproved(dir, ["plaza"]), [
+      { patchId: "p9", runId: 9 },
+      { patchId: "p5", runId: 5 },
+    ]);
+    assert.deepEqual(readApproved(join(dir, "missing"), ["plaza"]), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- shot-carry-over.sh with a stub gh ----
+
+const SCRIPT = new URL("./shot-carry-over.sh", import.meta.url).pathname;
+const REPO_ROOT = new URL("..", import.meta.url).pathname;
+/** The diff of the PR's own changes, whose patch id the stub serves. */
+const DIFF = `diff --git a/src/client/avatar/Doll.tsx b/src/client/avatar/Doll.tsx
+--- a/src/client/avatar/Doll.tsx
++++ b/src/client/avatar/Doll.tsx
+@@ -1,1 +1,1 @@
+-old
++new
+`;
+
+/** Runs the script with a `gh` made from `body` (bash); returns stdout lines. */
+function run(body: string) {
+  const dir = mkdtempSync(join(tmpdir(), "carry-"));
+  try {
+    writeFileSync(join(dir, "diff.txt"), DIFF);
+    const gh = join(dir, "gh");
+    writeFileSync(gh, `#!/usr/bin/env bash\nD=${dir}\n${body}\n`);
+    chmodSync(gh, 0o755);
+    const result = spawnSync("bash", [SCRIPT, "headsha", "plaza"], {
+      encoding: "utf8",
+      cwd: REPO_ROOT,
+      env: {
+        ...process.env,
+        PATH: `${dir}:${process.env.PATH ?? ""}`,
+        GH_REPO: "owner/repo",
+        HEAD_REF: "feat/x",
+        APPROVALS: join(dir, "approvals"),
+      },
+    });
+    return {
+      status: result.status,
+      lines: result.stdout.split("\n").filter(Boolean),
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** A gh for a merge head (parents p1, p2) with one earlier approved run. */
+const mergeHead = (opts: { delta: string; approvalPatch: string }) => `
+case "$*" in
+  *"commits/headsha"*) echo "p1 p2" ;;
+  *"compare/p2...main"*) echo ahead ;;
+  *"Accept: application/vnd.github.diff"*) cat $D/diff.txt ;;
+  *"compare/p1...p2"*) printf '%s\\n' ${opts.delta} ;;
+  "run list"*) echo 42 ;;
+  "run download 42"*)
+    args="$*"
+    d=\${args##*-D }
+    mkdir -p "$d"
+    echo '{"patchId":"${opts.approvalPatch}","shots":["plaza"]}' > "$d/shot-approval.json" ;;
+  *) echo "unexpected gh $*" >&2; exit 1 ;;
+esac`;
+
+/** The patch id git computes for DIFF, as the script must print it. */
+const patchId = (() => {
+  const r = spawnSync("git", ["patch-id", "--stable"], {
+    input: DIFF,
+    encoding: "utf8",
+  });
+  return r.stdout.split(" ")[0] ?? "";
+})();
+
+test("sh: a merge head with an unchanged diff and no shared shot carries over", () => {
+  const got = run(
+    mergeHead({ delta: "src/client/city/Foo.tsx", approvalPatch: patchId }),
+  );
+  assert.equal(got.status, 0);
+  assert.deepEqual(got.lines, [`patch-id=${patchId}`, "carried=42"]);
+});
+
+test("sh: a delta that touches a PR shot captures fresh", () => {
+  const got = run(
+    mergeHead({ delta: "src/client/avatar/X.tsx", approvalPatch: patchId }),
+  );
+  assert.deepEqual(got.lines, [`patch-id=${patchId}`]);
+});
+
+test("sh: a changed PR diff captures fresh", () => {
+  const got = run(
+    mergeHead({ delta: "src/client/city/Foo.tsx", approvalPatch: "other" }),
+  );
+  assert.deepEqual(got.lines, [`patch-id=${patchId}`]);
+});
+
+test("sh: a plain head reports only its patch id", () => {
+  const got = run(`
+case "$*" in
+  *"commits/headsha"*) echo "p1" ;;
+  *"Accept: application/vnd.github.diff"*) cat $D/diff.txt ;;
+  *) echo "unexpected gh $*" >&2; exit 1 ;;
+esac`);
+  assert.equal(got.status, 0);
+  assert.deepEqual(got.lines, [`patch-id=${patchId}`]);
+});
+
+test("sh: a failing GitHub API prints nothing and never passes", () => {
+  const got = run("echo boom >&2; exit 1");
+  assert.equal(got.status, 0);
+  assert.deepEqual(got.lines, []);
+});
+
+test("sh: a failing run lookup still reports the patch id, never carried", () => {
+  const got = run(`
+case "$*" in
+  *"commits/headsha"*) echo "p1 p2" ;;
+  *"compare/p2...main"*) echo ahead ;;
+  *"Accept: application/vnd.github.diff"*) cat $D/diff.txt ;;
+  *) echo boom >&2; exit 1 ;;
+esac`);
+  assert.deepEqual(got.lines, [`patch-id=${patchId}`]);
+});
