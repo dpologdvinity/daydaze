@@ -709,6 +709,7 @@ longcar
 longsilog
 longtable
 longtask
+lookdev
 loopable
 lotsw
 lousberg
