@@ -67,3 +67,5 @@ ORM = R:AO G:Roughness B:Metallic, the glTF/Unreal standard. Unity uses a differ
 - Images aren't saved automatically: `img.save()` or `save_render`. Packed or internal images disappear on reload.
 - 5.2: the Cycles texture cache (`.tx`) is for render memory and doesn't affect bake results.
 - Run `blender-asset-qa` on low + high first, because flipped normals and floating chunks produce most bake garbage.
+- A hand-rolled `type='DIFFUSE', pass_filter={'COLOR'}` bake of a fully metallic Principled returns near-black (diffuse is weighted by 1 - metallic). Set Metallic to 0 on the source materials before the color bake, and pack the real metallic into ORM yourself [B53, guitar test 2026-12-02]. The `ROUGHNESS`, `AO` and `NORMAL` bake types worked as expected on 5.3.
+- A 2048 px AO bake at 24 samples plus three other passes took about 5 minutes on 6 CPU threads for one joined mesh; plan bake time.
