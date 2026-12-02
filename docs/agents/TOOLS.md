@@ -29,7 +29,10 @@ Browser tests use the repo's Playwright (`npm run test:e2e:*`), not an MCP serve
 
 three-best-practices, r3f-best-practices, threejs-asset-pipeline,
 threejs-shaders, threejs-3d-generator (Tripo), threejs-audio-generator
-(ElevenLabs). Reinstall others from the sources in `skills-lock.json`.
+(ElevenLabs), and 28 `blender-*` skills for headless `bpy` work (start at
+`blender-core`; scenery: `blender-geometry-nodes`, `blender-pbr-materials`,
+`blender-texture-baking`, `blender-lighting-lookdev`, `blender-export-pipelines`,
+`blender-game-optimization`). Reinstall others from the sources in `skills-lock.json`.
 
 ## Other tools
 

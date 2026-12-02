@@ -10,6 +10,7 @@ Claude Code; `skills-lock.json` records the source and hash of each one.
 | threejs-3d-generator, threejs-audio-generator | [majidmanzarpour/threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) | MIT, Copyright (c) 2026 Majid Manzarpour |
 | threejs-asset-pipeline, threejs-shaders | [cloudai-x/threejs-skills](https://github.com/cloudai-x/threejs-skills) | MIT, Copyright (c) 2026 CloudAI-X |
 | performance, web-quality-audit | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) | MIT, Copyright (c) 2026 Addy Osmani |
+| the 28 `blender-*` skills (Blender 5.3 `bpy`: geometry nodes, PBR, baking, lighting, export) | [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) | MIT, Copyright (c) 2026 EL4CTEO |
 
 ## MIT License
 
