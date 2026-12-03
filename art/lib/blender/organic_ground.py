@@ -114,7 +114,7 @@ class _Field:
         rut = np.exp(-(((d - 0.18 * w) / (0.1 * w)) ** 2)) * 0.012  # faint wheel/boot lines
         h -= rut * core
         low = _smooth(-h, -0.02, 0.1)  # hollows collect water
-        wet = np.clip(low * 1.4 + 0.45 * (core * _smooth(und, 0.1, 0.3)), 0, 1) * 0.8
+        wet = np.clip(low * 1.2 + 0.12 * core * _smooth(und, 0.1, 0.3), 0, 1) * 0.7
         k = _KIND[self.kind]
         gnoise = np.array([self._n(x + 21, y + 4, 0.35) for x, y in zip(flat_x, flat_y)]).reshape(xs.shape)
         grass = np.clip(k["grass"] * (1 - core) * (0.55 + 1.6 * gnoise), 0, 1)
@@ -162,7 +162,7 @@ def ground_material(kind: str, seed: int = 0) -> bpy.types.Material:
     nt.links.new(col, bsdf.inputs["Base Color"])
     # Dirt has almost no specular; the default 0.5 washes dark albedo to grey at grazing sun.
     bsdf.inputs["Specular IOR Level"].default_value = 0.04
-    rough = math_node(nt, "SUBTRACT", map_range(nt, micro, 0.3, 0.7, 0.82, 1.0), math_node(nt, "MULTIPLY", map_range(nt, wet, 0.4, 0.8), 0.55))
+    rough = math_node(nt, "SUBTRACT", map_range(nt, micro, 0.3, 0.7, 0.82, 1.0), math_node(nt, "MULTIPLY", map_range(nt, wet, 0.5, 0.9), 0.4))
     nt.links.new(rough, bsdf.inputs["Roughness"])
     height = math_node(nt, "ADD", math_node(nt, "MULTIPLY", micro, 0.4), math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", 1.0, lv.outputs["Distance"]), 0.8))
     height = math_node(nt, "ADD", height, math_node(nt, "MULTIPLY", pebble, 0.25))

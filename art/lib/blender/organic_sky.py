@@ -37,7 +37,7 @@ def sun_color(elev_deg: float) -> tuple[float, float, float]:
 def exposure_for(elev_deg: float) -> float:
     """Filmic exposure in stops: brighter at golden hour, lower at noon (no clipped sky)."""
     s = math.sin(math.radians(max(elev_deg, 0.0))) ** 0.5
-    return 0.1 - 0.9 * s
+    return 0.7 - 1.0 * s
 
 
 def sky_and_light(
@@ -66,7 +66,7 @@ def sky_and_light(
         nt, "ShaderNodeTexSky", sky_type="MULTIPLE_SCATTERING", sun_elevation=math.radians(elev), sun_rotation=az, altitude=0.0, air_density=1.0, aerosol_density=1.0 + haze * 300.0, sun_disc=False
     )
     bg = node(nt, "ShaderNodeBackground")
-    bg.inputs["Strength"].default_value = 0.4  # sky is fill; the sun lamp is the key (a bright sky washes colors blue-grey)
+    bg.inputs["Strength"].default_value = 0.55  # sky is fill; the sun lamp is the key (a bright sky washes colors blue-grey)
     out = node(nt, "ShaderNodeOutputWorld")
     nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
@@ -129,7 +129,7 @@ def sky_and_light(
         wob = math_node(cnt, "MULTIPLY", math_node(cnt, "SUBTRACT", noise_tex(cnt, tc.outputs["Object"], 0.35, 3.0), 0.5), canopy_gap * 1.3)
         d2 = math_node(cnt, "ADD", dist.outputs["Value"], wob)
         # Solid canopy beyond the gap, with scattered dapple holes (noise threshold).
-        dapple = map_range(cnt, noise_tex(cnt, tc.outputs["Object"], 0.22, 4.0), 0.56, 0.62, 1.0, 0.0)
+        dapple = map_range(cnt, noise_tex(cnt, tc.outputs["Object"], 0.22, 4.0), 0.5, 0.57, 1.0, 0.0)
         solid = math_node(cnt, "MAXIMUM", dapple, map_range(cnt, d2, canopy_gap * 0.7, canopy_gap * 1.5))
         solid = math_node(cnt, "MINIMUM", solid, 1.0)
         tr = node(cnt, "ShaderNodeBsdfTransparent")

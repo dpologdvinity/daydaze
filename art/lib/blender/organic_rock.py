@@ -184,13 +184,13 @@ def rock_material(kind: str, seed: int = 0) -> bpy.types.Material:
     sep = node(nt, "ShaderNodeSeparateXYZ")
     nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
     up = math_node(nt, "ADD", sep.outputs["Z"], math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", noise_tex(nt, pv, 6.0, 4.0), 0.5), 0.9))
-    thresh = 1.2 - 1.05 * spec.moss
+    thresh = 0.95 - 1.0 * spec.moss
     patches = map_range(nt, noise_tex(nt, pv, 3.5, 3.0), 0.38, 0.6)  # moss grows in clumps, not a cap
     moss_mask = math_node(nt, "MULTIPLY", map_range(nt, up, thresh, thresh + 0.28), patches)
     if spec.moss > 0.0:
         moss_mask = math_node(nt, "MULTIPLY", moss_mask, map_range(nt, ao.outputs["AO"], 0.05, 0.5, 0.25, 1.0))
         moss_fine = noise_tex(nt, pv, 55.0, 4.0)
-        moss_col = ramp(nt, moss_fine, [(0.0, (0.012, 0.03, 0.006)), (0.5, (0.05, 0.1, 0.014)), (0.8, (0.11, 0.17, 0.02)), (1.0, (0.2, 0.24, 0.04))])
+        moss_col = ramp(nt, moss_fine, [(0.0, (0.02, 0.05, 0.008)), (0.5, (0.08, 0.16, 0.014)), (0.8, (0.16, 0.26, 0.025)), (1.0, (0.28, 0.36, 0.05))])
         col = mix(nt, moss_mask, col, moss_col, "MIX")
     else:
         moss_mask = math_node(nt, "MULTIPLY", moss_mask, 0.0)
@@ -206,7 +206,7 @@ def rock_material(kind: str, seed: int = 0) -> bpy.types.Material:
     # Bump: grain + meso pits + moss fuzz.
     height = math_node(nt, "ADD", math_node(nt, "MULTIPLY", micro, 0.5), math_node(nt, "MULTIPLY", meso, 0.7))
     height = math_node(nt, "ADD", height, math_node(nt, "MULTIPLY", noise_tex(nt, pv, 120.0, 2.0), math_node(nt, "MULTIPLY", moss_mask, 1.2)))
-    bump(nt, height, bsdf, 1.0, 0.012)
+    bump(nt, height, bsdf, 2.2, 0.012)
     return m
 
 
