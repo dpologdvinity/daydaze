@@ -25,12 +25,14 @@ def make_lod_and_instances(
     ratios: Sequence[float] = (1.0, 0.5, 0.2),
     instances: Sequence[tuple[tuple[float, float, float], float]] = (),
 ) -> dict[str, list[Any]]:
-    """Return ``{"lods": [LOD0, LOD1, ...], "instances": [...]}``.
+    """Return ``{"lods": [...], "instances": [...], "root": [empty]}``.
 
     LOD i is a decimated copy (collapse, ratio ``ratios[i]``) of ``obj``'s
     evaluated mesh, named ``<obj.name>_LOD<i>``. ``instances`` are
     ``(location, z_rotation_radians)`` pairs; each becomes a linked duplicate
-    (same mesh data) of LOD0, named ``<obj.name>_inst<i>``. The original
+    (same mesh data) of LOD0, named ``<obj.name>_inst<i>``, parented to an Empty
+    ``<obj.name>_instances`` (returned under "root"; export it with them for
+    ``gpu_instances=True``). The original
     ``obj`` is left untouched.
     """
     col = obj.users_collection[0]
@@ -51,13 +53,17 @@ def make_lod_and_instances(
             dup.modifiers.clear()
         lods.append(dup)
     made: list[Any] = []
+    # EXT_mesh_gpu_instancing is only emitted for linked duplicates that are children of one Empty.
+    root = bpy.data.objects.new(f"{obj.name}_instances", None)
+    col.objects.link(root)
     for i, (loc, rot_z) in enumerate(instances):
         inst = bpy.data.objects.new(f"{obj.name}_inst{i}", lods[0].data)  # shared mesh = linked duplicate
         inst.location = loc
         inst.rotation_euler[2] = rot_z
+        inst.parent = root
         col.objects.link(inst)
         made.append(inst)
-    return {"lods": lods, "instances": made}
+    return {"lods": lods, "instances": made, "root": [root]}
 
 
 def export_glb(

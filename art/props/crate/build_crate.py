@@ -354,7 +354,7 @@ def main() -> None:
     print("EXPORT", info)
     lod = make_lod_and_instances(low, ratios=(1.0, 0.5, 0.2), instances=[((1.0, 0, 0), 0.3), ((0, 1.0, 0), 1.0)])
     print("LODS", [(o.name, tri_count(o)) for o in lod["lods"]], "inst", [o.name for o in lod["instances"]])
-    export_glb([lod["lods"][0], *lod["instances"]], os.path.join(OUT, "crate_instanced.glb"), gpu_instances=True, optimize=False)
+    export_glb([*lod["root"], *lod["instances"]], os.path.join(OUT, "crate_instanced.glb"), gpu_instances=True, optimize=False)
     r = subprocess.run(
         ["node", os.path.join(LIB, "qa_glb.mjs"), info["optimized"], "--max-tris", "8000", "--max-materials", "4"],
         cwd=REPO, capture_output=True, text=True, check=False,

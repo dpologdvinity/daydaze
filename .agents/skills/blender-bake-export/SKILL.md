@@ -22,7 +22,7 @@ Blender modules import each other with `sys.path.insert(0, <art/lib/blender>)`.
 3. **Alpha** (only if needed): `build_low_material(res["material"], res["paths"], alpha="MASK")` (base alpha through a
    Math GREATER_THAN node; the exporter emits `alphaMode: MASK`). Never patch the JSON.
 4. **LOD / instances**: `make_lod_and_instances(low, ratios=(1, .5, .2), instances=[((x,y,z), rot_z)])` gives
-   `<name>_LOD0..2` and linked-duplicate instances (shared mesh).
+   `<name>_LOD0..2` and linked-duplicate instances (shared mesh, parented to an Empty so `gpu_instances=True` emits EXT_mesh_gpu_instancing; export the Empty with them: `export_glb([*r["root"], *r["instances"]], ..., gpu_instances=True)`).
 5. **Export + optimize** (`export_pipeline.py`): `info = export_glb([low], "out/crate.glb", gpu_instances=False)`
    writes `crate.glb`, then `crate.opt.glb` through
    `npx -y @gltf-transform/cli@4.5.1 optimize ... --compress meshopt --texture-compress webp --flatten false --palette false --prune-attributes false`
@@ -79,6 +79,7 @@ Everything is CPU Cycles, 3 threads, fixed seed: deterministic and headless. Sel
   loop in `build_crate.py`), not just Subsurf, or long planks stay coarse.
 - Cage too short: gap bottoms and rivet tops bake flat. Rays start `extrusion` above the low surface and travel
   `max_ray_distance`, so `max_ray_distance` must exceed `extrusion` plus the deepest gap.
+- `export_gpu_instances` silently emits nothing unless the linked duplicates are children of one Empty that is also exported.
 - Hidden geometry (the low body under band strips) still gets baked; harmless but wastes atlas space.
 - Plank-heavy high-poly (200k tris) renders in about 3 minutes per 768 px view at 24 samples on 3 threads: budget the
   renders, use `n=4` on contact sheets while iterating.

@@ -148,13 +148,9 @@ def _tile(images: Sequence[np.ndarray], cols: int) -> np.ndarray:
     return sheet
 
 
-def _write_srgb_png(path: str, linear_or_srgb_rgba: np.ndarray) -> None:
-    # Loaded PNG pixels are already linear floats; re-encode so the sheet looks like the source.
-    from bake_pipeline import _srgb_encode
-
-    px = linear_or_srgb_rgba.copy()
-    px[..., :3] = _srgb_encode(px[..., :3])
-    write_png(path, px, 8)
+def _write_srgb_png(path: str, rgba: np.ndarray) -> None:
+    """Write pixels read from 8-bit sRGB PNGs back out unchanged (Blender returns them undecoded)."""
+    write_png(path, rgba, 8)
 
 
 def turntable_contact_sheet(objs: Sequence[Any], out: str, n: int = 8, res: int = 384, elevation: float = 20.0) -> str:
