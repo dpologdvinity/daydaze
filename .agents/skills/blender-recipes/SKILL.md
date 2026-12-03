@@ -20,6 +20,8 @@ they bake to textures with the usual Cycles bake (see `blender-texture-baking`).
 | Metallic car paint, clear and dirty glass, tumbler | [paint-glass](recipes/paint-glass.md) | `paint_glass.make_car_paint_material`, `make_glass_material`, `build_tumbler` | paint 7, glass 7 (was 4) |
 | Concrete, plaster, brick, ground grime | [masonry](recipes/masonry.md) | `masonry.make_concrete_material`, `make_brick_material`, `add_ground_grime` | brick 7, concrete 5 |
 | Panel lines, screws, hinge, bevels, chipped paint | [hardsurface](recipes/hardsurface.md) | `hardsurface.build_panel`, `make_painted_panel_material` | 7 (was 5) |
+| Molded plastic, perforated mesh back/grille | `plastic.make_plastic_material`, `plastic.make_mesh_fabric` (alpha clip or bump holes) | n/a |
+| Beams, tapered legs, frustums, tubes, rounded boxes, rings, extruded outlines, mirror | `art/lib/blender/parts.py` (`beam`, `tapered_beam`, `frustum`, `cylinder_between`, `bevelled_box`, `torus_ring`, `extrude_polygon`, `mirror_x`; test_parts.py) | n/a |
 | Lights, lens DOF, AgX, glare | [lighting](recipes/lighting.md) | `lighting.setup_lighting`, `setup_camera`, `setup_color` | 7 |
 | Car body blockout | [vehicle](recipes/vehicle.md) | `vehicle.build_car_body` | 5 |
 | Building from a footprint | [architecture](recipes/architecture.md) | `architecture.build_building` | 6 |
@@ -41,6 +43,13 @@ mat = wood.make_wood_material(seed=3, species="walnut", finish="varnished")
 
 Run scripts with `nice -n 19 blender --background --factory-startup --python-exit-code 1 --python x.py`.
 Set Cycles `threads_mode="FIXED"`, `threads=2` on a shared machine.
+
+## Object size (`scale_m`)
+
+Texture frequencies are tuned for a ~1 m object. `make_leather_material`, `make_fabric_material`, `make_metal_material`
+and the plastic recipe take `scale_m` (object size in meters): all Mapping frequencies are multiplied by `1 / scale_m` and
+bump distances shrink with it. A 20 mm strap: `scale_m=0.02`; a 50 mm watch case: `scale_m=0.05`. Grain must still span
+8+ px at the bake resolution, or it vanishes in the bake.
 
 ## Rules that made every recipe better
 

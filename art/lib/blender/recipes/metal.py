@@ -62,7 +62,7 @@ def make_metal_material(seed: int = 1, kind: str = "scratched", base: str = "ste
             tc = c.add(nt, "ShaderNodeTexCoord", -1400, -400 - 250 * i)
             mp.inputs["Location"].default_value = c.seed_offset(seed + 20 + i)
             mp.inputs["Rotation"].default_value = (0, 0, ang)
-            mp.inputs["Scale"].default_value = (1.0, sc, 1.0)
+            mp.inputs["Scale"].default_value = (1.0 / scale_m, sc / scale_m, 1.0 / scale_m)
             c.link(nt, tc.outputs["Object"], mp.inputs["Vector"])
             n = c.add(nt, "ShaderNodeTexNoise", -1000, -400 - 250 * i)
             c.set_in(n, Scale=2.5, Detail=1.0, Roughness=0.5)
