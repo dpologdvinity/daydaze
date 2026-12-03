@@ -54,7 +54,7 @@ def _chain(pts: list[tuple[float, float]]) -> tuple[Array, Array]:
 
 BOTTOM = _chain([(100, 650), (110, 672), (140, 712), (155, 730), (190, 756), (255, 800), (400, 818), (600, 825), (900, 830), (1100, 825), (1300, 815), (1500, 798), (1550, 790), (1650, 793), (1700, 785), (1750, 770), (1785, 745)])
 MID_TOP = _chain([(100, 592), (120, 590), (150, 605), (200, 615), (300, 626), (500, 640), (650, 647), (800, 652), (950, 635), (1100, 612), (1250, 622), (1400, 640), (1600, 632), (1700, 612), (1735, 625), (1785, 650)])
-UPPER_TOP = _chain([(110, 592), (125, 560), (150, 520), (190, 495), (250, 482), (350, 482), (440, 462), (525, 450), (550, 430), (600, 400), (650, 385), (700, 360), (750, 345), (840, 285), (900, 238), (950, 208), (1000, 190), (1050, 180), (1100, 155), (1150, 130), (1190, 127), (1225, 140), (1250, 175), (1270, 215), (1300, 255), (1350, 305), (1390, 350), (1415, 367), (1450, 350), (1480, 300), (1525, 255), (1570, 222), (1600, 220), (1630, 235), (1660, 262), (1685, 300), (1693, 360), (1695, 405), (1705, 450), (1730, 480), (1735, 550), (1730, 600), (1735, 625)])
+UPPER_TOP = _chain([(110, 592), (125, 560), (150, 520), (190, 495), (250, 482), (350, 482), (440, 462), (525, 450), (550, 430), (600, 400), (650, 385), (700, 360), (750, 345), (840, 285), (900, 238), (950, 208), (1000, 190), (1050, 180), (1100, 162), (1150, 143), (1190, 141), (1225, 152), (1250, 180), (1270, 215), (1300, 255), (1350, 305), (1390, 350), (1415, 367), (1450, 350), (1480, 300), (1525, 255), (1570, 222), (1600, 220), (1630, 235), (1660, 262), (1685, 300), (1693, 360), (1695, 405), (1705, 450), (1730, 480), (1735, 550), (1730, 600), (1735, 625)])
 PLAN = (np.array([0, 0.1, 0.2, 0.35, 0.5, 0.62, 0.72, 0.82, 0.9, 1.0]), np.array([33, 36, 36, 34, 38, 47, 53, 54, 50, 38]) * 1e-3)  # half-width (m) vs x/L
 
 X_OPEN = (0.016, 0.093)  # collar opening along x (m)
@@ -231,8 +231,8 @@ def mat_mesh(color: tuple[float, float, float]) -> bpy.types.Material:
     m, nt, b = _mat("mesh_upper", color, 0.72, Sheen_Weight=0.5, Sheen_Roughness=0.5)
     co = _objcoord(nt)
     vor = _node(nt, "ShaderNodeTexVoronoi", feature="F1", distance="EUCLIDEAN")
-    vor.inputs["Scale"].default_value = 520.0
-    vor.inputs["Randomness"].default_value = 0.35
+    vor.inputs["Scale"].default_value = 300.0
+    vor.inputs["Randomness"].default_value = 0.15
     nt.links.new(co, vor.inputs["Vector"])
     dots = _node(nt, "ShaderNodeMapRange")
     dots.inputs["From Min"].default_value, dots.inputs["From Max"].default_value = 0.22, 0.42
@@ -243,17 +243,17 @@ def mat_mesh(color: tuple[float, float, float]) -> bpy.types.Material:
     nz = _node(nt, "ShaderNodeTexNoise")
     nz.inputs["Scale"].default_value = 90.0
     nt.links.new(co, nz.inputs["Vector"])
-    tone = _ramp(nt, nz.outputs["Fac"], [(0.3, tuple(c * 0.86 for c in color)), (0.7, tuple(min(1, c * 1.1) for c in color))])
+    tone = _ramp(nt, nz.outputs["Fac"], [(0.35, tuple(c * 0.94 for c in color)), (0.65, tuple(min(1, c * 1.05) for c in color))])
     hole = _node(nt, "ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY")
-    hole.inputs["Factor"].default_value = 0.9
+    hole.inputs["Factor"].default_value = 0.75
     nt.links.new(tone.outputs["Color"], hole.inputs["A"])
-    dk = _ramp(nt, dots.outputs["Result"], [(0.0, (0.18, 0.17, 0.17)), (1.0, (1, 1, 1))])
+    dk = _ramp(nt, dots.outputs["Result"], [(0.0, (0.10, 0.095, 0.095)), (1.0, (1, 1, 1))])
     nt.links.new(dk.outputs["Color"], hole.inputs["B"])
     nt.links.new(hole.outputs["Result"], b.inputs["Base Color"])
     mix = _node(nt, "ShaderNodeMath", operation="ADD")
     nt.links.new(dots.outputs["Result"], mix.inputs[0])
     wmul = _node(nt, "ShaderNodeMath", operation="MULTIPLY")
-    wmul.inputs[1].default_value = 0.25
+    wmul.inputs[1].default_value = 0.0
     nt.links.new(wv.outputs["Fac"], wmul.inputs[0])
     nt.links.new(wmul.outputs[0], mix.inputs[1])
     _bumped(nt, b, mix.outputs[0], 1.6, 0.0010)
@@ -276,9 +276,9 @@ def mat_dark(color: tuple[float, float, float]) -> bpy.types.Material:
     add = _node(nt, "ShaderNodeMath", operation="MULTIPLY")
     nt.links.new(wv.outputs["Fac"], add.inputs[0])
     nt.links.new(wv2.outputs["Fac"], add.inputs[1])
-    tone = _ramp(nt, add.outputs[0], [(0.0, tuple(c * 0.7 for c in color)), (1.0, tuple(c * 1.4 for c in color))])
+    tone = _ramp(nt, add.outputs[0], [(0.0, tuple(c * 0.5 for c in color)), (1.0, tuple(c * 6.0 for c in color))])
     nt.links.new(tone.outputs["Color"], b.inputs["Base Color"])
-    _bumped(nt, b, add.outputs[0], 0.6, 0.0004)
+    _bumped(nt, b, add.outputs[0], 1.5, 0.0007)
     return m
 
 
@@ -297,7 +297,7 @@ def mat_lining(color: tuple[float, float, float]) -> bpy.types.Material:
 
 def mat_foam(color: tuple[float, float, float]) -> bpy.types.Material:
     """EVA midsole: semi-gloss, fine hex-dimple texture, slight warm tone variation."""
-    m, nt, b = _mat("midsole_foam", color, 0.42, Specular_IOR_Level=0.5, Subsurface_Weight=0.08)
+    m, nt, b = _mat("midsole_foam", color, 0.30, Specular_IOR_Level=0.5, Subsurface_Weight=0.08)
     co = _objcoord(nt)
     vor = _node(nt, "ShaderNodeTexVoronoi")
     vor.inputs["Scale"].default_value = 420.0
@@ -308,7 +308,17 @@ def mat_foam(color: tuple[float, float, float]) -> bpy.types.Material:
     nt.links.new(co, nz.inputs["Vector"])
     tone = _ramp(nt, nz.outputs["Fac"], [(0.35, tuple(c * 0.93 for c in color)), (0.65, color)])
     nt.links.new(tone.outputs["Color"], b.inputs["Base Color"])
-    _bumped(nt, b, vor.outputs["Distance"], 0.35, 0.0005)
+    mp = _node(nt, "ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (30.0, 30.0, 220.0)  # stretched along Z: horizontal foam creases
+    nt.links.new(co, mp.inputs["Vector"])
+    cr = _node(nt, "ShaderNodeTexNoise")
+    cr.inputs["Scale"].default_value, cr.inputs["Detail"].default_value = 1.0, 6.0
+    nt.links.new(mp.outputs["Vector"], cr.inputs["Vector"])
+    tot = _node(nt, "ShaderNodeMath", operation="MULTIPLY_ADD")
+    tot.inputs[1].default_value = 1.2
+    nt.links.new(cr.outputs["Fac"], tot.inputs[0])
+    nt.links.new(vor.outputs["Distance"], tot.inputs[2])
+    _bumped(nt, b, tot.outputs[0], 0.8, 0.0007)
     return m
 
 
@@ -352,7 +362,7 @@ def mat_lace(color: tuple[float, float, float]) -> bpy.types.Material:
     nt.links.new(co, wv.inputs["Vector"])
     tone = _ramp(nt, wv.outputs["Fac"], [(0.0, tuple(c * 0.7 for c in color)), (1.0, tuple(min(1, c * 1.2) for c in color))])
     nt.links.new(tone.outputs["Color"], b.inputs["Base Color"])
-    _bumped(nt, b, wv.outputs["Fac"], 0.8, 0.0003)
+    _bumped(nt, b, wv.outputs["Fac"], 0.15, 0.0003)
     return m
 
 
@@ -363,11 +373,11 @@ def mat_thread(color: tuple[float, float, float]) -> bpy.types.Material:
 
 # ------------------------------------------------------------------ the shoe
 class Palette:
-    mesh = (0.150, 0.128, 0.112)  # linear RGB of the photo's taupe mesh (tuned with appearance.py)
-    dark = (0.006, 0.007, 0.009)
+    mesh = (0.115, 0.098, 0.086)  # linear RGB of the photo's taupe mesh (tuned with appearance.py)
+    dark = (0.003, 0.0035, 0.0045)
     lining = (0.33, 0.35, 0.37)
-    foam = (0.93, 0.92, 0.89)
-    rubber = (0.115, 0.118, 0.118)
+    foam = (0.80, 0.79, 0.76)
+    rubber = (0.10, 0.104, 0.104)
     lace = (0.08, 0.07, 0.065)
     thread = (0.30, 0.29, 0.27)
 
@@ -377,7 +387,7 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
     hi = detail == "high"
     nx = 180 if hi else 40
     nring = 72 if hi else 24
-    nv = 60 if hi else 18  # upper section segments (multiple of 6: the collar cut lands on columns)
+    nv = 120 if hi else 18  # upper section segments (multiple of 6: the collar cut lands on columns)
     m_mesh, m_dark, m_lin = mat_mesh(Palette.mesh), mat_dark(Palette.dark), mat_lining(Palette.lining)
     m_foam, m_rub, m_lace, m_thr = mat_foam(Palette.foam), mat_rubber(Palette.rubber), mat_lace(Palette.lace), mat_thread(Palette.thread)
     out: dict[str, list[bpy.types.Object]] = {"parts": []}
@@ -397,11 +407,12 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
     out["parts"].append(sole)
 
     # ---- upper
-    xu = spacing(nx, 0.0, LENGTH_M)
+    nxu = 330 if hi else nx
+    xu = spacing(nxu, 0.0, LENGTH_M)
     hwu = half_width(xu, -0.001)
     z0 = prof(MID_TOP, xu) - 0.003
     top = prof(UPPER_TOP, xu)
-    tongue_lift = 0.005 * sstep(0.055, 0.075, xu) * (1 - sstep(0.19, 0.205, xu))
+    tongue_lift = 0.009 * sstep(0.055, 0.075, xu) * (1 - sstep(0.19, 0.205, xu))
     H = np.maximum(top - tongue_lift - z0, 0.0008)
     p = 2.6
     # section angles are denser near the sole, where z changes fastest with the angle (material zones stay smooth)
@@ -416,18 +427,19 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
     uz = z0[:, None] + H[:, None] * (np.abs(s) ** (2 / p))[None, :]
     usec = np.stack([np.repeat(xu[:, None], nv + 1, axis=1), uy, uz], axis=2)
     skip: set[tuple[int, int]] = set()
-    for i in range(nx - 1):
+    for i in range(nxu - 1):
         xm = 0.5 * (xu[i] + xu[i + 1])
         if X_OPEN[0] <= xm <= X_OPEN[1]:
             skip |= {(i, j) for j in range(j0, j1)}
-    ufaces, uij = loft_faces(nx, nv + 1, False, skip)
+    ufaces, uij = loft_faces(nxu, nv + 1, False, skip)
     # material zones by photo position (x,z -> photo px)
     umat: list[int] = []
     for i, j in uij:
         x = 0.25 * (usec[i, j, 0] + usec[i + 1, j, 0] + usec[i, j + 1, 0] + usec[i + 1, j + 1, 0])
         z = 0.25 * (usec[i, j, 2] + usec[i + 1, j, 2] + usec[i, j + 1, 2] + usec[i + 1, j + 1, 2])
         px, py = X_HEEL_PX - x / S, Y_FLOOR_PX - z / S
-        dark = (px < 340 + (py - 482) * 0.55) or (px > 1500 and py > 440)
+        ya = 330 + (1690 - px) * 0.40
+        dark = (px < 340 + (py - 482) * 0.55) or (px > 1050 and ya < py < ya + 75) or (px > 1480 and py > 400)
         umat.append(1 if dark else 0)
     upper = mesh_obj("upper", usec.reshape(-1, 3), ufaces, [m_mesh, m_dark, m_lin, m_lin], umat)
     fix_outward(upper, closed=False)
@@ -457,11 +469,11 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
 
     # ---- tongue (padded strip standing 5 mm proud of the throat, rounded ends)
     xt = spacing(36 if hi else 14, *X_TONGUE)
-    tw = 0.0145 * np.sqrt(np.clip(1 - (2 * (xt - sum(X_TONGUE) / 2) / (X_TONGUE[1] - X_TONGUE[0])) ** 8, 0.02, 1))
+    tw = 0.0175 * np.sqrt(np.clip(1 - (2 * (xt - sum(X_TONGUE) / 2) / (X_TONGUE[1] - X_TONGUE[0])) ** 8, 0.02, 1))
     tz = prof(UPPER_TOP, xt)
     th = np.linspace(0, math.pi, 10 if hi else 7)
     ty = tw[:, None] * np.cos(th)[None, :]
-    tzz = (tz - 0.011)[:, None] + 0.011 * np.sin(th)[None, :] ** 0.8
+    tzz = (tz - 0.014)[:, None] + 0.014 * np.sin(th)[None, :] ** 0.6
     tsec = np.stack([np.repeat(xt[:, None], len(th), axis=1), ty, tzz], axis=2)
     tf, _ = loft_faces(len(xt), len(th), False)
     tong = mesh_obj("tongue", tsec.reshape(-1, 3), tf, [m_mesh])
@@ -473,9 +485,9 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
 
     # ---- heel pull tab (flat webbing loop)
     cx_, cz_ = pm(1686, 228)
-    ang = np.radians(np.linspace(205, -30, 22 if hi else 10))
+    ang = np.radians(np.linspace(205, -30, 40 if hi else 20))
     tab = np.array([(cx_ + 38 * S * math.cos(q), 0.0, cz_ + 58 * S * math.sin(q)) for q in ang])
-    tv, tfc = tube(tab, 0.0075, 0.0011, 8 if hi else 6, up=np.array([0.0, 1.0, 0.0]))
+    tv, tfc = tube(tab, 0.0016, 0.0075, 10 if hi else 8, up=np.array([0.0, 1.0, 0.0]))
     tabo = mesh_obj("tab", tv, tfc, [m_lace])
     fix_outward(tabo)
     out["parts"].append(tabo)
@@ -501,7 +513,7 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
         w = float(sstep(0.010, 0.0165, abs(yy)))
         return (1 - w) * (zt_ + 0.0013) + w * edge
 
-    ns = 12 if hi else 7
+    ns = 16 if hi else 9
     lace_parts: list[tuple[Array, list[tuple[int, ...]]]] = []
     for k in range(len(EYELET_X) - 1):
         for sgn in (1, -1):
@@ -510,19 +522,19 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
             xx = xa + (xb - xa) * ss
             yy = sgn * ey_y * np.cos(math.pi * ss)
             pts = np.array([(x_, y_, lace_z(x_, y_)) for x_, y_ in zip(xx, yy)])
-            lace_parts.append(tube(pts, 0.0021, 0.0009, 6 if hi else 5, close=False))
+            lace_parts.append(tube(pts, 0.0021, 0.0009, 8 if hi else 6, close=False))
     # first row: straight across the bottom pair
     bot = np.array([(EYELET_X[0], y_, lace_z(EYELET_X[0], y_)) for y_ in np.linspace(-ey_y, ey_y, 8 if hi else 5)])
-    lace_parts.append(tube(bot, 0.0021, 0.0009, 6 if hi else 5, close=False))
+    lace_parts.append(tube(bot, 0.0021, 0.0009, 8 if hi else 6, close=False))
     # bow at the top pair: two loops + two tails
     xt0 = EYELET_X[-1]
     base = np.array([xt0 + 0.002, 0.0, lace_z(xt0, 0.0) + 0.002])
     for sgn in (-1, 1):
-        q = np.linspace(0, 2 * math.pi, 18 if hi else 10)
-        loop = np.array([base + np.array([0.006 + 0.012 * math.sin(k) * 0.7, sgn * (0.016 - 0.016 * math.cos(k)), 0.004 * math.sin(k) + 0.002]) for k in q])
-        lace_parts.append(tube(loop, 0.0021, 0.0009, 6 if hi else 5, close=False))
+        q = np.linspace(0, 2 * math.pi, 28 if hi else 16)
+        loop = np.array([base + np.array([0.003 + 0.006 * math.sin(k), sgn * (0.011 - 0.011 * math.cos(k)), 0.009 * math.sin(k) + 0.002]) for k in q])
+        lace_parts.append(tube(loop, 0.0021, 0.0009, 8 if hi else 6, close=False))
         tail = np.array([base + np.array([0.003 + 0.020 * u, sgn * (0.002 + 0.012 * u), -0.0015 - 0.016 * u * u]) for u in np.linspace(0, 1, 9 if hi else 5)])
-        lace_parts.append(tube(tail, 0.0024, 0.0009, 6 if hi else 5, close=True))
+        lace_parts.append(tube(tail, 0.0024, 0.0009, 8 if hi else 6, close=True))
     lv, lf = merge(lace_parts)
     laces = mesh_obj("laces", lv, lf, [m_lace])
     fix_outward(laces)
@@ -531,8 +543,8 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
     # ---- high-only micro detail: collar piping, stitching dashes, tread blocks
     if hi:
         # piping along the collar rim: boundary columns j0 and j1 over the opening, joined across the front
-        rimL = np.array([usec[i, j0] for i in range(nx) if X_OPEN[0] <= xu[i] <= X_OPEN[1]])
-        rimR = np.array([usec[i, j1] for i in range(nx) if X_OPEN[0] <= xu[i] <= X_OPEN[1]])
+        rimL = np.array([usec[i, j0] for i in range(nxu) if X_OPEN[0] <= xu[i] <= X_OPEN[1]])
+        rimR = np.array([usec[i, j1] for i in range(nxu) if X_OPEN[0] <= xu[i] <= X_OPEN[1]])
         rim = np.vstack([rimL, rimR[::-1], rimL[:1]])
         rim[:, 2] += 0.0006
         pv, pf = tube(rim, 0.0022, 0.0022, 8, close=False)
@@ -548,13 +560,13 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
                 a_pts = np.array([np.interp([d + q * ln for q in (0, 0.5, 1)], cum, pts[:, k]) for k in range(3)]).T
                 dashes.append(tube(a_pts, 0.00045, 0.00045, 5, close=True))
 
-        for jv in (3, nv - 3):  # lines just above the midsole on both sides
-            line = np.array([usec[i, jv] for i in range(nx)])
+        for jv in (6, nv - 6):  # lines just above the midsole on both sides
+            line = np.array([usec[i, jv] for i in range(nxu)])
             line = line[(line[:, 0] > 0.012) & (line[:, 0] < 0.275)]
             line[:, 1] *= 1.0035
             stitch_line(line)
         for jv in (j0 - 1, j1 + 1):  # beside the collar piping
-            line = np.array([usec[i, jv] for i in range(nx) if X_OPEN[0] - 0.01 <= xu[i] <= X_OPEN[1] + 0.012])
+            line = np.array([usec[i, jv] for i in range(nxu) if X_OPEN[0] - 0.01 <= xu[i] <= X_OPEN[1] + 0.012])
             line[:, 2] += 0.0004
             stitch_line(line)
         for sgn in (-1, 1):  # toe-cap seam on each side
@@ -573,6 +585,19 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
         st = mesh_obj("stitching", sv, sf, [m_thr])
         fix_outward(st)
         out["parts"].append(st)
+        # sidewall lugs (rubber wedges) on both sides
+        lugs: list[tuple[Array, list[tuple[int, ...]]]] = []
+        for xl in (0.035, 0.075, 0.12, 0.17, 0.215, 0.255):
+            hwl = float(half_width(xl, 0.002))
+            zb_, zt_ = float(prof(BOTTOM, xl)), float(prof(MID_TOP, xl))
+            for sg in (-1, 1):
+                zz = np.linspace(zb_ + 0.001, zb_ + 0.62 * (zt_ - zb_) - 0.001, 8)
+                path = np.array([(xl + 0.005 * (k / 7), sg * (hwl + 0.0002 + 0.0003 * (1 - k / 7)), z_) for k, z_ in enumerate(zz)])
+                lugs.append(tube(path, 0.0007, 0.0050, 8, up=np.array([1.0, 0.0, 0.0])))
+        lv_, lf_ = merge(lugs)
+        lug_o = mesh_obj("lugs", lv_, lf_, [m_rub])
+        fix_outward(lug_o)
+        out["parts"].append(lug_o)
         # tread blocks on the outsole bottom
         blocks: list[tuple[Array, list[tuple[int, ...]]]] = []
         for xb in np.arange(0.014, 0.275, 0.018):

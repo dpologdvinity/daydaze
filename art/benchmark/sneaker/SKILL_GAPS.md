@@ -52,3 +52,17 @@ Each entry: what I tried, what the instruction said or lacked, proposed fix.
     blender-reference-matching, good) but not in blender-core; I lost a few minutes trying `python3 -c "import PIL"`.
 14. **lookdev.studio + `render_silhouette` are fine**; no gap except that `fast_preview` 'draft' is only 640 px wide, too
     small to judge stitching (use 'review' for close-ups).
+
+## Round 2 notes
+
+- The new toolkit (adaptive AO, bake-time estimate, 1024 rule, `suggest_tier`) worked: a two-atlas bake (upper + sole)
+  took ~4 minutes and passed QA at 678 KB. I kept my own numpy lofts (they already gave smooth sections); the faceted look
+  was low sample counts (tube points and sides), not the loft.
+- Still missing: a texture-aliasing guide. A regular dot lattice baked into a 1024 px atlas through `smart_project`
+  moire-bands (zebra/camouflage patches). Need a recipe rule "pattern pitch must span >= 8 texels after UV packing" and a
+  UV packer that keeps one texel density and straight rows (smart_project rotates islands).
+- Still missing: antialiased region masks for color-blocking (per-face material zones stair-step; Mix Shader cannot bake).
+  A "paint mask into base color through object-space math" helper would remove the stairs.
+- Contrast (0.62x) and detail (0.55x) targets were not reached; the draft/review lighting is brighter and flatter than the
+  dark studio photo, so a photo-matched lookdev (dark backdrop, hard key) is needed to compare like with like.
+- `fast_preview` review renders still take 2 to 4 minutes per 960 px view when other agents are busy.
