@@ -27,7 +27,7 @@ photo, board width within 1 mm. measured from the photo too (pickguard traced, h
 Usage (headless Blender 5.3):
     nice -n 19 blender --background --factory-startup --python-exit-code 1 \\
       --python art/guitar/build_guitar.py -- --out /tmp/guitar-test \\
-      [--render front,three,bridge,head] [--export]
+      [--render front,three,bridge,head] [--export] [--lookdev product] [--tier review] [--alpha]
 """
 
 from __future__ import annotations
@@ -280,9 +280,10 @@ def body_material(sdf: bpy.types.Image, bbox: tuple[float, float, float, float])
     sdf.colorspace_settings.name = "Non-Color"
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     cr = ramp.color_ramp
-    for pos, col in ((0.0, (0.016, 0.006, 0.005)), (0.16, (0.05, 0.010, 0.007)), (0.30, (0.34, 0.018, 0.010)),
-                     (0.46, (0.62, 0.075, 0.012)), (0.66, (0.75, 0.32, 0.05)), (0.85, (0.80, 0.46, 0.11)),
-                     (1.0, (0.82, 0.50, 0.14))):
+    # tuned against the Strat sienna-burst photo with art/lib/blender/appearance.py (linear RGB):
+    # near-black edge, deep red band, red-brown, copper, amber-brown center
+    for pos, col in ((0.0, (0.010, 0.004, 0.004)), (0.12, (0.07, 0.006, 0.003)), (0.30, (0.26, 0.010, 0.002)),
+                     (0.50, (0.36, 0.022, 0.003)), (0.75, (0.48, 0.070, 0.012)), (1.0, (0.58, 0.130, 0.025))):
         if pos in (0.0, 1.0):
             cr.elements[0 if pos == 0.0 else 1].position = pos
             cr.elements[0 if pos == 0.0 else 1].color = (*col, 1)
@@ -292,7 +293,12 @@ def body_material(sdf: bpy.types.Image, bbox: tuple[float, float, float, float])
     nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
     nt.links.new(mp.outputs["Vector"], tx.inputs["Vector"])
     nt.links.new(tx.outputs["Color"], ramp.inputs["Fac"])
-    grain_color(mat, b, ramp.outputs["Color"], (1, 1, 1), 0.28, (7, 220, 45))
+    nz = grain_color(mat, b, ramp.outputs["Color"], (1, 1, 1), 0.9, (7, 220, 45))
+    bump = nt.nodes.new("ShaderNodeBump")  # grain also relief, so the coat glints break up like real figured ash
+    bump.inputs["Strength"].default_value = 0.25
+    bump.inputs["Distance"].default_value = 0.0008
+    nt.links.new(nz.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
     b.inputs["Roughness"].default_value = 0.4
     b.inputs["Coat Weight"].default_value = 1.0
     b.inputs["Coat Roughness"].default_value = 0.05
@@ -938,12 +944,31 @@ def main() -> None:
     print("hi-res faces:", sum(len(o.data.polygons) for o in objs))
     if views:
         setup_studio()
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib" / "blender"))
+        if "--lookdev" in argv:  # procedural softbox world (chrome reflects bright panels, not black)
+            import lookdev
+            for o in [o for o in bpy.data.objects if o.type == "LIGHT"]:
+                bpy.data.objects.remove(o)
+            lookdev.studio(bpy.context.scene, argv[argv.index("--lookdev") + 1], ambient=0.15)  # dark clear coat: keep the veil low
+        if "--tier" in argv:  # fast_preview tier: draft / review / final
+            import fast_preview
+            fast_preview.apply_fast_preview(bpy.context.scene, argv[argv.index("--tier") + 1])
+        if "--alpha" in argv:  # transparent film: the alpha channel is the object mask for appearance.py
+            bpy.context.scene.render.film_transparent = True
+            for o in bpy.data.objects:  # the backdrop must not count as object: hide it from the camera only
+                if o.type == "MESH" and any(m and m.name == "backdrop" for m in o.data.materials):
+                    o.visible_camera = False
         for v in views:
             if "--quick" in argv:
                 bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 640, 480
                 bpy.context.scene.cycles.samples = 16
             loc, tg, lens, ortho = VIEWS[v]
             render_view(v, loc, tg, lens, out, ortho)
+            if "--alpha" in argv:  # also save the body-finish-only mask (no pickguard, hardware or neck in front of it)
+                import appearance
+                import ref_match
+                ref_match.save_image(out / f"{v}_bodymask.png",
+                                     appearance.visible_mask(bpy.context.scene, [objs[0]]).astype("float32")[..., None].repeat(3, 2))
     if "--save" in argv:
         bpy.ops.wm.save_as_mainfile(filepath=str(out / "guitar_hi.blend"))
 
