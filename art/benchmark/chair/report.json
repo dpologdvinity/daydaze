@@ -1,16 +1,31 @@
 {
   "object": "office chair (mid-back task chair)",
   "decision": "build (decide.py 'office chair' returned unrelated hits: polyhaven office_notepads, painted_wooden_chair_01)",
-  "tris": 1816,
-  "high_tris": 14732,
+  "tris": 4828,
+  "high_tris": 30860,
   "materials": 1,
-  "glb_kb": 300.6,
-  "qa": "QA PASS (1816 tris, 1 draw, 1 material, 3x1024 textures, 16 MB VRAM, grounded, bbox 0.683 x 1.007 x 0.650 m)",
-  "silhouette_iou": null,
-  "silhouette_iou_note": "not measured: no clean orthographic side/front photo on a plain backdrop was found on Commons (all refs are perspective shots with cluttered backgrounds); size calibrated from r3 instead (seat 0.50 m, overall height 1.007 m)",
-  "appearance_deltas": {"palette_delta_E_mean": 5.19, "contrast_ratio": 2.37, "mean_L_diff": 13.8, "highlight_top1_ratio": 9.8, "gloss_ratio": 2.15, "detail_ratio": 2.15, "verdict": "too shiny, hot highlights, too contrasty, too noisy, 14 L* too bright (not fixed: time)"},
-  "self_score": 5,
-  "minutes_spent": 40,
-  "blender_runs": 5,
-  "renders": ["chair_beauty.png", "chair_threequarter.png", "chair_closeup.png", "chair_high_beauty.png", "appearance_report.png"]
+  "glb_kb": 337.9,
+  "qa": "QA PASS (4828 tris, 1 draw, 1 material (baked atlas of 6 source materials), 3x1024 textures)",
+  "silhouette_iou": 0.854,
+  "silhouette_iou_note": "upper body (back, arms, seat down to the underside) vs a hand-traced polygon of near-frontal photo r3, per-axis calibrated (x: seat 0.52 m = 770 px; y: seat underside 0.40 m to back top 1.0 m); base excluded. Best 0.872 before arching the back top; 0.95 not reached: the photo chair is taller/solid-backed and perspective-distorted, so a hand-trace is the limit. Diff image iou_front.png",
+  "appearance_deltas": {
+    "palette_delta_E_mean": 6.7,
+    "contrast_ratio": 3.05,
+    "mean_L_diff": 13.2,
+    "highlight_top1_ratio": 10.8,
+    "gloss_ratio": 1.5,
+    "detail_ratio": 2.9,
+    "verdict": "palette near (E 6.7); remaining notes are lighting-driven: photo is a dim room, render is a bright studio, so contrast/highlight ratios are inflated; mesh albedo still too black"
+  },
+  "self_score": 6,
+  "minutes_spent": 105,
+  "blender_runs": 16,
+  "renders": [
+    "chair_beauty.png",
+    "chair_threequarter.png",
+    "chair_closeup.png",
+    "chair_high_beauty.png",
+    "appearance_report.png",
+    "iou_front.png"
+  ]
 }

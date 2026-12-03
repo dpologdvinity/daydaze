@@ -58,3 +58,31 @@
     mentions the API params. Fix: say to sleep 5-10 s between calls, send a User-Agent, and
     download the 1280px thumbnail via `iiurlwidth`. (Also: an auto-mode guard blocked a User-Agent
     containing an email address; use a plain agent string.)
+
+## Round 2 findings (iteration to raise the score)
+
+11. **`ref_match.Frame` view names are misleading for upright objects.** The module docstring
+    says `front` = X right / Y up seen from +Z, i.e. a TOP view. For a Z-up chair photographed from
+    the front the right view is `side` (X right / Z up seen from -Y). I used `front`, got an empty
+    model mask and `ValueError: zero-size array to reduction operation minimum which has no
+    identity` from `compare_masks` (no hint that the mask was empty). Fix: rename or alias the views
+    (`top`, `front`=XZ from -Y, `side`=YZ), and make `compare_masks` raise
+    "model mask is empty: wrong view or origin_px?".
+12. **Frame origin/row math is easy to get wrong.** `origin_px` is the pixel of world (0,0); a cut at
+    z=0.40 m is row `oy - 0.40/mm_per_px*1000`. I cut at the wrong row on the first try and got an
+    IoU of 0.77 that looked plausible. Fix: add `Frame.row_of(z_m)`/`col_of(x_m)` helpers.
+13. **No tool to compare a hand-traced polygon with a model.** I used `rasterize_outline` + a polygon
+    in photo pixels converted with per-axis scales; the skill should ship `polygon_mask(px_points,
+    frame, sx, sz)` plus the advice that a perspective photo only supports an upper-body/per-axis IoU
+    (0.87 reached here, not 0.95).
+14. **Low-poly bake: sparse low faces vs displaced high.** If the high mesh is deformed after modeling
+    (seat waterfall) the low (few verts) deforms linearly across the whole face, rays miss
+    (> max_ray_distance) and a dark band bakes in. The bake skill says only "same place in space".
+    Fix: add "subdivide the low where you bend it; check the base map for dark bands (misses)", and
+    have `bake_high_to_low` report the fraction of texels that missed.
+15. **Perforated mesh via normal bake works** (Voronoi lattice -> MapRange -> Bump; Randomness 0) but
+    needs >= 4 px per hole: at 1024 atlas the 9 mm pitch on a 0.4 m panel is marginal. A recipe for
+    perforated sheet / mesh with the texel-density math would have saved a trial.
+16. **Time**: 1024 bake ~4 min, three review renders + draft ~10 min under load 8-11. The
+    benchmark's 90 min cap allows ~4 full ship runs; document that and recommend running `iou`
+    (silhouette only, ~40 s) and a draft render before every ship run.

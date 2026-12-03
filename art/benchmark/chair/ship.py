@@ -40,6 +40,8 @@ def unwrap(low: Any) -> None:
 def run(highs: list[Any], low: Any, mats: dict[str, Any], out: str) -> None:
     """Bake, export, QA, render, report."""
     unwrap(low)
+    iou = stages.front_iou(low)
+    print("IOU", json.dumps(iou))
     res = bake_high_to_low(highs, low, BAKE_SIZE, out, name="chair", extrusion=0.012, max_ray_distance=0.04, ao_samples=24)
     print("BAKE_STATS", json.dumps(res["stats"]))
     glb = os.path.join(out, "chair.glb")
@@ -49,12 +51,12 @@ def run(highs: list[Any], low: Any, mats: dict[str, Any], out: str) -> None:
     qa = subprocess.run(["node", os.path.join(REPO, "art/lib/blender/qa_glb.mjs"), opt, "--max-tris", "8000", "--max-materials", "4"], capture_output=True, text=True, check=False)
     print("QA_OUT", qa.stdout[-1500:], qa.stderr[-500:])
     tris = sum(len(p.vertices) - 2 for p in low.data.polygons)
-    data: dict[str, Any] = {"tris": tris, "materials": len(low.data.materials), "glb_kb": info.get("opt_kb"), "raw_kb": info.get("raw_kb"), "qa_exit": qa.returncode, "qa_tail": qa.stdout[-400:]}
+    data: dict[str, Any] = {"iou": iou, "tris": tris, "materials": len(low.data.materials), "glb_kb": info.get("opt_kb"), "raw_kb": info.get("raw_kb"), "qa_exit": qa.returncode, "qa_tail": qa.stdout[-400:]}
 
     # Final renders of the shipped low-poly (baked textures)
     stages.setup_scene()
     stages.set_visible([low], highs)
-    shots = (("beauty", 25, 12, 2.45, (0, 0.05, 0.52), 70.0), ("threequarter", 55, 22, 2.5, (0, 0.05, 0.5), 70.0), ("closeup", 30, 25, 1.15, (0.05, 0.0, 0.55), 85.0))
+    shots = (("beauty", 25, 12, 2.45, (0, 0.05, 0.52), 70.0), ("threequarter", 55, 22, 2.5, (0, 0.05, 0.5), 70.0), ("closeup", 38, 14, 1.35, (0.1, 0.15, 0.8), 85.0))
     for name, az, el, dist, tgt, lens in shots:
         stages.camera(az, el, dist, tgt, lens, res=(960, 1200))
         stages.render(os.path.join(RENDERS, f"chair_{name}.png"), "review")
