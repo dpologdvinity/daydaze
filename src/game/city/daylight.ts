@@ -119,14 +119,23 @@ const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [
   mix(a[2], b[2], t),
 ];
 
+function sampleKeys<T>(
+  hour: number,
+  keys: readonly (readonly [number, T])[],
+): { a: T; b: T; t: number } {
+  const h = ((hour % 24) + 24) % 24;
+  let i = 0;
+  while (i + 2 < keys.length && (keys[i + 1]?.[0] ?? 24) <= h) i++;
+  const [h0, a] = keys[i] ?? keys[0];
+  const [h1, b] = keys[i + 1] ?? keys[keys.length - 1];
+  const t = ease(h1 > h0 ? (h - h0) / (h1 - h0) : 0);
+  return { a, b, t };
+}
+
 /** The light at `hour` (0..24, fractions for minutes). */
 export function daylightAt(hour: number): Daylight {
   const h = ((hour % 24) + 24) % 24;
-  let i = 0;
-  while (i + 2 < KEYS.length && (KEYS[i + 1]?.[0] ?? 24) <= h) i++;
-  const [h0, a] = KEYS[i] ?? KEYS[0];
-  const [h1, b] = KEYS[i + 1] ?? KEYS[KEYS.length - 1];
-  const t = ease(h1 > h0 ? (h - h0) / (h1 - h0) : 0);
+  const { a, b, t } = sampleKeys(h, KEYS);
   // the sun's arc: up in the east at 6, overhead at 12.5, down in the west at 19
   const arc = (Math.PI * (h - 6)) / 13;
   const up = Math.sin(arc);
@@ -208,4 +217,63 @@ export function windowSky(day: Daylight): Rgb {
   const sky = mixRgb(day.horizon, day.zenith, 0.3);
   const dim = mix(1, 0.55, Math.min(1, Math.max(0, day.neon)));
   return [sky[0] * dim, sky[1] * dim, sky[2] * dim];
+}
+
+/** Subtle per-hour color grade for the Realistic (Neutral tone-mapped) look. */
+export type ColorGrade = {
+  /** Multiplier for dark tones. */
+  shadows: Rgb;
+  /** Multiplier for midtones. */
+  midtones: Rgb;
+  /** Multiplier for bright tones. */
+  highlights: Rgb;
+  /** Saturation multiplier (1 = unchanged). */
+  saturation: number;
+};
+
+const GRADE_NIGHT: ColorGrade = {
+  shadows: [0.94, 0.97, 1.06],
+  midtones: [0.96, 0.98, 1.04],
+  highlights: [0.97, 0.99, 1.03],
+  saturation: 0.95,
+};
+const GRADE_DAWN: ColorGrade = {
+  shadows: [0.98, 0.99, 1.03],
+  midtones: [1.01, 1.0, 0.98],
+  highlights: [1.04, 1.01, 0.95],
+  saturation: 1.02,
+};
+const GRADE_DAY: ColorGrade = {
+  shadows: [1, 1, 1],
+  midtones: [1, 1, 1],
+  highlights: [1, 1, 1],
+  saturation: 1,
+};
+const GRADE_DUSK: ColorGrade = {
+  shadows: [0.97, 0.97, 1.02],
+  midtones: [1.02, 0.99, 0.96],
+  highlights: [1.06, 1.0, 0.91],
+  saturation: 1.04,
+};
+
+const GRADE_KEYS: readonly (readonly [number, ColorGrade])[] = [
+  [0, GRADE_NIGHT],
+  [5, GRADE_NIGHT],
+  [6.5, GRADE_DAWN],
+  [9, GRADE_DAY],
+  [17, GRADE_DAY],
+  [19.5, GRADE_DUSK],
+  [21, GRADE_NIGHT],
+  [24, GRADE_NIGHT],
+];
+
+/** The Realistic-look color grade at `hour` (0..24, smooth across key hours). */
+export function colorGradeAt(hour: number): ColorGrade {
+  const { a, b, t } = sampleKeys(hour, GRADE_KEYS);
+  return {
+    shadows: mixRgb(a.shadows, b.shadows, t),
+    midtones: mixRgb(a.midtones, b.midtones, t),
+    highlights: mixRgb(a.highlights, b.highlights, t),
+    saturation: mix(a.saturation, b.saturation, t),
+  };
 }
