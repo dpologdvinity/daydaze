@@ -87,6 +87,19 @@ test("carryDecision: maps the files main brought in to shots", () => {
   assert.equal(go(["README.md"]), 42);
 });
 
+test("carryDecision: an unmapped input alongside a disjoint shot forces a fresh capture", () => {
+  assert.equal(
+    carryDecision(
+      "abc",
+      ["plaza"],
+      ["src/client/city/Foo.tsx", "public/textures/wall.webp"],
+      approved,
+      known,
+    ),
+    undefined,
+  );
+});
+
 test("carryDecision: a delta that changes how shots are captured can't vouch", () => {
   const go = (file: string) =>
     carryDecision("abc", ["plaza"], [file], approved, known);

@@ -1,8 +1,6 @@
-// Decides whether a pull request's screenshot approval carries over a catch-up
-// merge of main: the PR's own diff is unchanged (same patch id) and nothing
-// main brought in can change the PR's shots (the shots picked from the files
-// main brought in share none with the PR's). Then the earlier approved run
-// still vouches for the PR and no new capture or approval is needed.
+// Carries over a PR's screenshot approval after it merges main if the PR
+// diff is unchanged and each file from main is either docs-only or maps to
+// shots outside the PR's set. Changes to the capture tools always recapture.
 //
 //   node --experimental-strip-types scripts/shot-carry-over.ts \
 //     <patch-id> "<pr shots>" <delta-files.txt> <approvals-dir> [<pr-file-count>]
@@ -20,6 +18,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { COMPARE_CAP } from "./catch-up-tests.ts";
+import { isDocsOnly } from "./docs-only.ts";
 import { knownShots, MAX_SHOTS, pickShots } from "./pr-shots.ts";
 
 /** An earlier approved run: the PR diff it approved and the run's id. */
@@ -47,11 +46,9 @@ export function canCarryOver(input: {
   return input.approved.find((a) => a.patchId === input.patchId)?.runId;
 }
 
-/** `canCarryOver` from the raw files main brought in. A delta the compare API
- * may have cut off, or one with more shots than pickShots lists, can't vouch
- * that it misses the PR's shots, so it counts as touching all of them, as does
- * one that changes how shots are captured (CAPTURE_INPUTS). A PR
- * with `prFileCount` files at the cap has a diff the patch id may not cover. */
+/** Decide from the raw files main brought in. An unmapped file might affect any
+ * shot. A capped file or shot list might omit relevant changes, so recapture
+ * when either the PR's diff or main's delta reaches a cap. */
 export function carryDecision(
   patchId: string,
   prShots: readonly string[],
@@ -62,7 +59,11 @@ export function carryDecision(
 ): number | undefined {
   if (deltaFiles.length >= COMPARE_CAP || prFileCount >= COMPARE_CAP)
     return undefined;
-  if (deltaFiles.some((f) => CAPTURE_INPUTS.test(f))) return undefined;
+  for (const file of deltaFiles) {
+    if (CAPTURE_INPUTS.test(file)) return undefined;
+    if (!isDocsOnly([file]) && pickShots([file], known).length === 0)
+      return undefined;
+  }
   const deltaShots = pickShots(deltaFiles, known);
   if (deltaShots.length >= MAX_SHOTS) return undefined;
   return canCarryOver({ patchId, approved, prShots, deltaShots });
