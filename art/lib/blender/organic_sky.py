@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import bmesh
 import bpy
 from mathutils import Vector
-from organic_nodes import map_range, math_node, node, noise_tex
+from organic_nodes import map_range, math_node, mix, node, noise_tex
 
 
 def sun_elevation_deg(hour: float) -> float:
@@ -49,11 +49,12 @@ def sky_and_light(
     box_center: Vector = Vector((0.0, 6.0, 6.0)),
     box_size: Vector = Vector((18.0, 22.0, 9.0)),
     canopy_gap: float = 2.5,
+    sky_clamp: float = 1.4,
 ) -> dict[str, bpy.types.Object]:
     """Light the scene for ``hour`` (0-24). ``canopy_gap`` is the sunbeam radius in m (0 = none).
 
     Example: ``sky_and_light(bpy.context.scene, 17.3, 0.0025, focus=Vector((0, 2, 0)))``.
-    The beam lands on ``focus``. Returns the created objects by name.
+    The beam lands on ``focus``. ``sky_clamp`` caps the sky seen by the camera (not the lighting). Returns the created objects by name.
     """
     elev = sun_elevation_deg(hour)
     az = math.radians(azimuth_deg)
@@ -68,7 +69,16 @@ def sky_and_light(
     bg = node(nt, "ShaderNodeBackground")
     bg.inputs["Strength"].default_value = 0.55  # sky is fill; the sun lamp is the key (a bright sky washes colors blue-grey)
     out = node(nt, "ShaderNodeOutputWorld")
-    nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
+    # Camera rays see the sky clamped (no blown-white gaps between trees); light still uses the full HDR sky.
+    clampv = node(nt, "ShaderNodeVectorMath", operation="MINIMUM")
+    nt.links.new(sky.outputs["Color"], clampv.inputs[0])
+    clampv.inputs[1].default_value = (sky_clamp, sky_clamp, sky_clamp)
+    lp = node(nt, "ShaderNodeLightPath")
+    seen = mix(nt, lp.outputs["Is Camera Ray"], sky.outputs["Color"], clampv.outputs["Vector"])
+    # Neutral-warm ambient: a blue sky alone leaves the shade cold grey-blue; warm it more when the sun is low.
+    w_ = 1.0 - min(max(elev, 0.0) / 40.0, 1.0)
+    warm = mix(nt, 1.0, seen, (1.0, 1.0 - 0.1 * w_ - 0.04, 1.0 - 0.28 * w_ - 0.06), "MULTIPLY")
+    nt.links.new(warm, bg.inputs["Color"])
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
     scene.world = w
     sc = scene.view_settings

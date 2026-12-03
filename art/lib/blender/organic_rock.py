@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import bmesh
 import bpy
 from mathutils import Vector, noise
+from organic_scan import grade, scan_available, scan_inputs
 from organic_nodes import (
     box_uv,
     bm_to_object,
@@ -58,13 +59,16 @@ class RockSpec:
     moss: float  # 0..1 moss coverage on top faces
     base: tuple[float, float, float]  # linear base color
     base2: tuple[float, float, float]  # linear second tone
+    scan: str = ""  # scanned PBR set id (acquire.py), used when downloaded
+    scan_scale: float = 1.0  # tiles per meter
+    tint: tuple[float, float, float] = (0.5, 1.0, 1.0)  # scan grade: hue, saturation, value
 
 
 ROCK_KINDS: dict[str, RockSpec] = {
-    "granite": RockSpec((1.0, 0.8, 0.7), (9, 15), (0.66, 0.9), 0.07, 0.03, 0.016, 0.004, 0, 0.0, 0.1, (0.115, 0.095, 0.078), (0.21, 0.155, 0.1)),
-    "slab": RockSpec((1.0, 0.75, 0.3), (7, 11), (0.72, 0.92), 0.03, 0.02, 0.014, 0.003, 0, 0.006, 0.05, (0.17, 0.13, 0.09), (0.27, 0.19, 0.11)),
-    "cobble": RockSpec((1.0, 0.78, 0.55), (4, 7), (0.8, 0.95), 0.045, 0.012, 0.006, 0.003, 3, 0.0, 0.0, (0.12, 0.105, 0.09), (0.22, 0.17, 0.12)),
-    "mossy": RockSpec((1.0, 0.85, 0.65), (8, 12), (0.7, 0.92), 0.06, 0.025, 0.012, 0.004, 1, 0.0, 0.95, (0.1, 0.09, 0.075), (0.17, 0.13, 0.09)),
+    "granite": RockSpec((1.0, 0.8, 0.7), (9, 15), (0.66, 0.9), 0.05, 0.035, 0.016, 0.0012, 0, 0.0, 0.1, (0.115, 0.095, 0.078), (0.21, 0.155, 0.1), "lichen_rock", 0.7, (0.52, 0.55, 1.5)),
+    "slab": RockSpec((1.0, 0.75, 0.3), (7, 11), (0.72, 0.92), 0.03, 0.02, 0.014, 0.003, 0, 0.006, 0.05, (0.17, 0.13, 0.09), (0.27, 0.19, 0.11), "lichen_rock", 1.0, (0.53, 0.8, 1.9)),
+    "cobble": RockSpec((1.0, 0.78, 0.55), (4, 7), (0.8, 0.95), 0.045, 0.012, 0.006, 0.003, 3, 0.0, 0.0, (0.12, 0.105, 0.09), (0.22, 0.17, 0.12), "lichen_rock", 2.2, (0.52, 0.55, 1.8)),
+    "mossy": RockSpec((1.0, 0.85, 0.65), (8, 12), (0.7, 0.92), 0.06, 0.025, 0.012, 0.004, 1, 0.0, 0.95, (0.1, 0.09, 0.075), (0.17, 0.13, 0.09), "mossy_rock", 0.8, (0.5, 0.85, 1.0)),
 }
 
 
@@ -148,24 +152,34 @@ def rock_material(kind: str, seed: int = 0) -> bpy.types.Material:
     macro = noise_tex(nt, pv, 1.6, 3.0)
     meso = noise_tex(nt, pv, 9.0, 5.0)
     micro = noise_tex(nt, pv, 70.0, 3.0)
-    # Granite-like speckle (feldspar/quartz/biotite grains).
-    grain = voronoi(nt, pv, 160.0, "F1")
-    speckle = map_range(nt, grain, 0.0, 0.5, 1.0, 0.0)
-    col = ramp(nt, map_range(nt, macro, 0.3, 0.7), [(0.0, spec.base), (1.0, spec.base2)])
-    # Water stains and shadowed patches: big dark blotches break up the value.
-    blotch = map_range(nt, noise_tex(nt, pv, 3.2, 4.0), 0.4, 0.62)
-    col = mix(nt, math_node(nt, "MULTIPLY", blotch, 0.65), col, (0.035, 0.03, 0.026), "MIX")
-    col = mix(nt, map_range(nt, meso, 0.35, 0.65, 0.0, 0.5), col, ramp(nt, meso, [(0.0, (0.07, 0.065, 0.06)), (1.0, (0.33, 0.3, 0.27))]), "MIX")
-    col = mix(nt, map_range(nt, micro, 0.4, 0.62, 0.0, 0.35), col, (0.45, 0.43, 0.4), "SOFT_LIGHT")
-    col = mix(nt, math_node(nt, "MULTIPLY", speckle, 0.22), col, (0.04, 0.035, 0.03), "MIX")
-    # Iron-oxide streaks run down the rock (stretched noise, long in Z).
-    streak = noise_tex(nt, scaled(nt, obj, 9.0, 9.0, 1.2), 2.2, 3.0)
-    iron = map_range(nt, math_node(nt, "MULTIPLY", streak, map_range(nt, macro, 0.3, 0.7)), 0.28, 0.5)
-    col = mix(nt, math_node(nt, "MULTIPLY", iron, 0.7), col, (0.2, 0.085, 0.025), "MIX")
-    # Lichen specks: pale crusty disks on top/sides.
-    lich_cells = voronoi(nt, noise_tex_vec(nt, pv, 4.0), 14.0, "F1")
-    lich = math_node(nt, "MULTIPLY", map_range(nt, lich_cells, 0.2, 0.08), map_range(nt, noise_tex(nt, pv, 5.0, 2.0), 0.45, 0.58))
-    col = mix(nt, math_node(nt, "MULTIPLY", lich, 0.6), col, ramp(nt, noise_tex(nt, pv, 9.0, 2.0), [(0.0, (0.42, 0.44, 0.27)), (0.6, (0.5, 0.5, 0.36)), (1.0, (0.55, 0.28, 0.07))]), "MIX")
+    use_scan = scan_available(spec.scan)
+    if use_scan:
+        # Scanned albedo (triplanar, tile-broken) graded warm-neutral; procedural layers below add drift.
+        s_col, s_rough, s_h = scan_inputs(nt, spec.scan, obj, spec.scan_scale)
+        col = grade(nt, s_col, *spec.tint, jitter=0.03)
+        blotch = map_range(nt, noise_tex(nt, pv, 2.4, 4.0), 0.35, 0.65)
+        col = mix(nt, math_node(nt, "MULTIPLY", blotch, 0.35), col, (0.5, 0.4, 0.3), "MULTIPLY")  # macro value drift
+        iron = map_range(nt, math_node(nt, "MULTIPLY", noise_tex(nt, scaled(nt, obj, 9.0, 9.0, 1.2), 2.2, 3.0), map_range(nt, macro, 0.3, 0.7)), 0.3, 0.55)
+        col = mix(nt, math_node(nt, "MULTIPLY", iron, 0.45), col, (0.3, 0.14, 0.05), "SOFT_LIGHT")
+    else:
+        # Granite-like speckle (feldspar/quartz/biotite grains).
+        grain = voronoi(nt, pv, 160.0, "F1")
+        speckle = map_range(nt, grain, 0.0, 0.5, 1.0, 0.0)
+        col = ramp(nt, map_range(nt, macro, 0.3, 0.7), [(0.0, spec.base), (1.0, spec.base2)])
+        # Water stains and shadowed patches: big dark blotches break up the value.
+        blotch = map_range(nt, noise_tex(nt, pv, 3.2, 4.0), 0.4, 0.62)
+        col = mix(nt, math_node(nt, "MULTIPLY", blotch, 0.65), col, (0.035, 0.03, 0.026), "MIX")
+        col = mix(nt, map_range(nt, meso, 0.35, 0.65, 0.0, 0.5), col, ramp(nt, meso, [(0.0, (0.07, 0.065, 0.06)), (1.0, (0.33, 0.3, 0.27))]), "MIX")
+        col = mix(nt, map_range(nt, micro, 0.4, 0.62, 0.0, 0.35), col, (0.45, 0.43, 0.4), "SOFT_LIGHT")
+        col = mix(nt, math_node(nt, "MULTIPLY", speckle, 0.22), col, (0.04, 0.035, 0.03), "MIX")
+        # Iron-oxide streaks run down the rock (stretched noise, long in Z).
+        streak = noise_tex(nt, scaled(nt, obj, 9.0, 9.0, 1.2), 2.2, 3.0)
+        iron = map_range(nt, math_node(nt, "MULTIPLY", streak, map_range(nt, macro, 0.3, 0.7)), 0.28, 0.5)
+        col = mix(nt, math_node(nt, "MULTIPLY", iron, 0.7), col, (0.2, 0.085, 0.025), "MIX")
+        # Lichen specks: pale crusty disks on top/sides.
+        lich_cells = voronoi(nt, noise_tex_vec(nt, pv, 4.0), 14.0, "F1")
+        lich = math_node(nt, "MULTIPLY", map_range(nt, lich_cells, 0.2, 0.08), map_range(nt, noise_tex(nt, pv, 5.0, 2.0), 0.45, 0.58))
+        col = mix(nt, math_node(nt, "MULTIPLY", lich, 0.6), col, ramp(nt, noise_tex(nt, pv, 9.0, 2.0), [(0.0, (0.42, 0.44, 0.27)), (0.6, (0.5, 0.5, 0.36)), (1.0, (0.55, 0.28, 0.07))]), "MIX")
     # Crevice dirt via ambient occlusion.
     ao = node(nt, "ShaderNodeAmbientOcclusion", inside=False)
     ao.inputs["Distance"].default_value = 0.35
@@ -196,7 +210,7 @@ def rock_material(kind: str, seed: int = 0) -> bpy.types.Material:
         moss_mask = math_node(nt, "MULTIPLY", moss_mask, 0.0)
     nt.links.new(col, bsdf.inputs["Base Color"])
     bsdf.inputs["Specular IOR Level"].default_value = 0.12
-    rough = ramp(nt, noise_tex(nt, pv, 14.0, 4.0), [(0.0, (0.62, 0.62, 0.62)), (1.0, (0.95, 0.95, 0.95))])
+    rough = s_rough if use_scan else ramp(nt, noise_tex(nt, pv, 14.0, 4.0), [(0.0, (0.62, 0.62, 0.62)), (1.0, (0.95, 0.95, 0.95))])
     nt.links.new(rough, bsdf.inputs["Roughness"])
     bsdf.inputs["Roughness"].default_value = 0.8
     rough_node = node(nt, "ShaderNodeSeparateColor")
@@ -206,7 +220,13 @@ def rock_material(kind: str, seed: int = 0) -> bpy.types.Material:
     # Bump: grain + meso pits + moss fuzz.
     height = math_node(nt, "ADD", math_node(nt, "MULTIPLY", micro, 0.5), math_node(nt, "MULTIPLY", meso, 0.7))
     height = math_node(nt, "ADD", height, math_node(nt, "MULTIPLY", noise_tex(nt, pv, 120.0, 2.0), math_node(nt, "MULTIPLY", moss_mask, 1.2)))
-    bump(nt, height, bsdf, 2.2, 0.012)
+    if use_scan:
+        sh = node(nt, "ShaderNodeSeparateColor")
+        nt.links.new(s_h, sh.inputs["Color"])
+        height = math_node(nt, "ADD", sh.outputs["Red"], math_node(nt, "MULTIPLY", height, 0.15))
+        bump(nt, height, bsdf, 1.6, 0.02)
+    else:
+        bump(nt, height, bsdf, 2.2, 0.012)
     return m
 
 
@@ -218,11 +238,17 @@ def noise_tex_vec(nt: bpy.types.NodeTree, vec: bpy.types.NodeSocket, scale: floa
     return n.outputs["Color"]
 
 
-def make_rock(seed: int, size_m: float = 1.0, kind: str = "granite") -> bpy.types.Object:
+def make_rock(seed: int, size_m: float = 1.0, kind: str = "granite", source: str = "procedural") -> bpy.types.Object:
     """Build one rock Object (longest dimension about ``size_m``), base at z=0.
 
     Example: ``make_rock(7, 1.4, "granite")``. Kinds: granite, slab, cobble, mossy.
+    ``source='scan:rock_09'`` kitbashes a downloaded Poly Haven rock scan instead
+    (``acquire.py fetch polyhaven:rock_09 /tmp/acquire/rock_09 1k``), normalized to ``size_m``.
     """
+    if source.startswith("scan:"):
+        return _scanned_rock(seed, size_m, source[5:])
+    if source != "procedural":
+        raise ValueError(f"unknown rock source {source!r}; use 'procedural' or 'scan:<id>'")
     if kind not in ROCK_KINDS:
         raise ValueError(f"unknown rock kind {kind!r}; choose from {sorted(ROCK_KINDS)}")
     spec = ROCK_KINDS[kind]
@@ -239,4 +265,34 @@ def make_rock(seed: int, size_m: float = 1.0, kind: str = "granite") -> bpy.type
     box_uv(bm, 1.0)
     ob = bm_to_object(bm, f"rock_{kind}_{seed}", [rock_material(kind, seed)], smooth=True, sharp_deg=75.0)
     ob.rotation_euler = (rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05), rng.uniform(0, math.tau))
+    return ob
+
+
+def _scanned_rock(seed: int, size_m: float, sid: str) -> bpy.types.Object:
+    """Import a scanned rock model, normalize to meters (base at z=0), random heading."""
+    import kitbash  # sibling module; imported lazily because it pulls in glTF import
+
+    from organic_scan import SCAN_ROOT
+
+    files = sorted((SCAN_ROOT / sid).glob("*.gltf")) + sorted((SCAN_ROOT / sid).glob("*.glb"))
+    if not files:
+        raise FileNotFoundError(f"no gltf for scan {sid!r} under {SCAN_ROOT}; run acquire.py fetch polyhaven:{sid}")
+    objs = kitbash.import_asset(files[0])
+    kitbash.normalize(objs, real_size_m=(size_m, size_m, size_m), origin="bottom_center")
+    meshes = [o for o in objs if o.type == "MESH" and o.name in bpy.data.objects]
+    ob = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in meshes:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.join()
+    # kitbash.normalize fits the bbox but not to the requested longest side for these scans: rescale the mesh.
+    zs = [v.co for v in ob.data.vertices]
+    longest = max(max(c[i] for c in zs) - min(c[i] for c in zs) for i in range(3))
+    k = size_m / longest if longest > 1e-9 else 1.0
+    for v in ob.data.vertices:
+        v.co *= k
+    ob.name = f"rock_scan_{sid}_{seed}"
+    ob.rotation_euler = (0.0, 0.0, random.Random(seed).uniform(0, math.tau))
     return ob

@@ -63,6 +63,11 @@ def test_rocks() -> None:
         check(same, f"rock {kind} deterministic per seed")
         check(min(v.co.z for v in a.data.vertices) > -1e-4, f"rock {kind} base at z=0")
     try:
+        make_rock(1, 1.0, "granite", "bogus")
+        check(False, "unknown rock source raises")
+    except ValueError:
+        check(True, "unknown rock source raises")
+    try:
         make_rock(1, 1.0, "nope")
         check(False, "unknown rock kind raises")
     except ValueError:
