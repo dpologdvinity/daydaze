@@ -18,6 +18,13 @@ NOT committed). Wikimedia Commons, downloaded to /tmp/guitar-refs/:
     string fan (the logo and the headstock outline are NOT used; the headstock
     here is an original paddle).
 
+Measured body and neck (art/lib/blender/ref_check.py against the irish10567
+photo, URL: https://commons.wikimedia.org/wiki/File:Fender_Stratocaster_body_(2008-10-13_14.01.14_by_irish10567).jpg,
+CC BY 2.0): the body outline is traced by art/guitar/trace_body.py (BODY_OUTLINE_MM),
+front silhouette IoU 0.73 -> 0.996, body 476.1 x 330.8 mm within 0.5 mm of the
+photo, board width within 1 mm. The pickguard, pickups and controls are still
+the old hand layout, stretched onto the new body by img().
+
 Usage (headless Blender 5.3):
     nice -n 19 blender --background --factory-startup --python-exit-code 1 \\
       --python art/guitar/build_guitar.py -- --out /tmp/guitar-test \\
@@ -74,8 +81,14 @@ def string_z(d: float) -> float:
 
 
 def img(px: float, py: float, ys: float = Y_SCALE) -> tuple[float, float]:
-    """Front-reference photo pixels to meters (fret 17 at x=755 px, center line y=372 px)."""
-    return (px - 755) * 0.0005, (372 - py) * 0.0005 * ys
+    """Layout-sketch pixels (fret 17 at x=755 px, center line y=372 px) to meters.
+
+    The sketch was drawn before the body was traced from the photo; XS and YS
+    stretch it onto the traced body (416.8 mm behind fret 17 instead of 348.5,
+    and ~4% taller). TODO: re-measure guard, pickups and controls from the photo
+    with art/lib/blender/ref_check.py instead of this stretch.
+    """
+    return (px - 755) * 0.0005 * 1.196, (372 - py) * 0.0005 * ys * 1.04
 
 
 # ------------------------------------------------------------------ mesh kit
@@ -357,12 +370,21 @@ def make_materials(sdf: bpy.types.Image, bbox: tuple[float, float, float, float]
 
 
 # --------------------------------------------------------------------- shapes
-BODY_CTRL_PX = [
-    (58, 372), (60, 320), (72, 250), (100, 182), (150, 122), (215, 94), (280, 88), (350, 98), (430, 122),
-    (490, 148), (550, 165), (620, 168), (690, 164), (760, 158), (820, 160), (852, 172), (868, 192), (862, 210),
-    (830, 222), (790, 232), (755, 258), (748, 292), (755, 320), (755, 424), (716, 428), (692, 440), (678, 480),
-    (690, 510), (720, 528), (760, 552), (782, 578), (776, 600), (745, 618), (690, 628), (630, 636), (560, 650),
-    (480, 668), (400, 678), (310, 682), (230, 676), (160, 655), (105, 620), (70, 565), (58, 480),
+# Body outline control points in mm (x toward the neck, y toward the bass side, origin at the
+# fret-17 pocket line on the center line), traced from the front photo by trace_body.py.
+BODY_OUTLINE_MM = [
+    (-328.7, 152.0), (-342.7, 145.5), (-357.1, 135.3), (-374.9, 115.6), (-387.4, 96.3), (-397.0, 77.1),
+    (-404.2, 57.0), (-413.4, 7.0), (-416.8, -0.6), (-415.3, -13.7), (-415.2, -71.2), (-411.4, -93.4),
+    (-403.3, -117.6), (-393.4, -135.0), (-383.4, -146.5), (-368.1, -158.1), (-348.2, -167.3), (-326.8, -171.9),
+    (-302.6, -172.6), (-273.9, -168.5), (-245.6, -160.4), (-175.6, -129.2), (-151.1, -121.8), (-133.6, -121.3),
+    (-120.0, -123.2), (-71.9, -138.8), (-45.0, -143.4), (-17.5, -140.2), (-5.9, -135.3), (1.8, -129.4),
+    (5.5, -124.0), (6.7, -118.0), (5.3, -112.3), (1.4, -107.5), (-5.7, -103.6), (-35.8, -95.5),
+    (-49.4, -84.0), (-56.4, -66.4), (-55.6, -46.0), (-52.2, -36.6), (-46.0, -31.0), (-12.0, -30.3),
+    (-0.8, -27.9), (-0.1, 24.5), (-1.3, 27.8), (-9.3, 35.4), (-11.9, 41.5), (-13.0, 51.8),
+    (-10.6, 64.3), (-5.2, 74.0), (1.9, 80.1), (37.5, 84.7), (49.9, 89.6), (52.5, 95.6),
+    (57.5, 98.4), (58.8, 101.8), (57.4, 108.9), (52.2, 116.0), (41.4, 123.9), (26.5, 129.9),
+    (7.7, 133.0), (-9.1, 133.5), (-51.4, 126.7), (-106.5, 112.9), (-134.0, 112.1), (-160.0, 118.0),
+    (-248.8, 151.3), (-272.7, 156.5), (-298.2, 157.9),
 ]
 GUARD_CTRL_PX = [
     (326, 243), (420, 234), (520, 246), (610, 268), (700, 280), (722, 290), (718, 308), (690, 322), (655, 332),
@@ -427,7 +449,7 @@ def build_guard(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.O
 
 
 def build_neck(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.Object]:
-    d_end = fret_d(21) + 0.012
+    d_end = fret_d(21) + 0.018  # board end measured from the photo (fret 22 + 7 mm)
     ds = [d_end * i / (14 if hi else 5) for i in range(15 if hi else 6)]
     ny = 9 if hi else 5
     # fretboard: radiused top, flat bottom
@@ -636,8 +658,7 @@ def build_string_tree(mt: dict[str, bpy.types.Material], hi: bool) -> bpy.types.
 
 def build_guitar(hi: bool) -> tuple[list[bpy.types.Object], dict[str, bpy.types.Material]]:
     """Create every part; returns the objects and the material table."""
-    outline_px = catmull(BODY_CTRL_PX, 420 if hi else 96)
-    outline = [img(*p) for p in outline_px]
+    outline = catmull([(x * MM, y * MM) for x, y in BODY_OUTLINE_MM], 420 if hi else 96)
     sdf, bbox = sdf_image(outline)
     mt = make_materials(sdf, bbox)
     objs = [build_body(mt, hi, outline), *build_guard(mt, hi), *build_neck(mt, hi), build_frets(mt, hi), build_inlays(mt, hi),
@@ -728,8 +749,8 @@ def render_view(name: str, loc: V3, target: V3, lens: float, out: Path, ortho: f
 
 
 VIEWS = {
-    "front": ((0.125, 0, 1.35), (0.125, 0, 0), 50, 0.0),
-    "three": ((-0.30, -1.05, 0.62), (0.08, 0.0, 0.02), 62, 0.0),
+    "front": ((0.03, 0, 1.55), (0.03, 0, 0), 50, 0.0),
+    "three": ((-0.35, -1.15, 0.70), (0.02, 0.0, 0.02), 62, 0.0),
     "bridge": ((-0.42, -0.30, 0.34), (-0.15, 0.0, 0.03), 80, 0.0),
     "body": ((-0.17, 0.0, 0.62), (-0.17, 0.0, 0.0), 50, 0.0),
     "head": ((0.38, -0.28, 0.36), (0.50, 0.0, 0.03), 80, 0.0),
@@ -868,6 +889,11 @@ def export_game(out: Path, objs: list[bpy.types.Object]) -> None:
     print(f"GAME triangles: {tris}, materials: {len(final)}")
     bpy.ops.export_scene.gltf(filepath=str(out / "guitar.glb"), export_format="GLB", use_selection=True,
                               export_yup=True, export_apply=True, export_image_format="AUTO")
+
+
+def build_for_ref() -> None:
+    """Hook for art/lib/blender/ref_check.py: build the full-detail guitar into the open scene."""
+    build_guitar(hi=True)
 
 
 def main() -> None:

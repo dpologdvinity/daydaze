@@ -10,6 +10,9 @@ Run inside headless Blender 5.3 (arguments after `--`):
 
   --ref           photo (PNG/JPG); a plain backdrop is assumed for the mask
   --scale         "x1,y1,x2,y2=mm": two photo pixels that are `mm` apart in reality
+  --scale-y       "row1,row2=mm": a known VERTICAL length when the photo is not
+                  uniformly scaled; the image is stretched to square pixels first
+                  (all other pixel arguments stay in ORIGINAL photo coordinates)
   --origin        pixel "col,row" where world (0,0,0) lands (default: image center)
   --model-script  Python file executed with run_name "ref_model"; if it defines
                   `build_for_ref()` that is called (return value ignored), the
@@ -19,6 +22,8 @@ Run inside headless Blender 5.3 (arguments after `--`):
   --keep/--erase  "x0,y0,x1,y1" photo-pixel boxes: keep only this box / blank
                   this box in the reference mask (cut off a neck, a stand...);
                   --erase may repeat
+  --stations      "c1,c2,.." photo columns: print the vertical extent (mm) of the
+                  reference and the model there (neck/board width, body depth)
   --thresh        mask threshold 0..1 (default Otsu)
   --save-mask     also write the reference mask PNG (to trace outlines from)
 
@@ -41,9 +46,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ref_match as rm  # noqa: E402
 
 
-def _box(s: str) -> tuple[int, int, int, int]:
-    x0, y0, x1, y1 = (int(float(v)) for v in s.split(","))
-    return x0, y0, x1, y1
+def _box(s: str, ry: float = 1.0) -> tuple[int, int, int, int]:
+    """Parse "x0,y0,x1,y1" (original photo pixels) into resized-image pixels."""
+    x0, y0, x1, y1 = (float(v) for v in s.split(","))
+    return int(x0), int(y0 * ry), int(x1), int(y1 * ry)
 
 
 def _args(argv: list[str]) -> dict[str, list[str]]:
@@ -72,20 +78,27 @@ def main() -> None:
     view = a.get("view", ["front"])[0]
 
     photo = rm.load_image(a["ref"][0])
+    ry = 1.0
+    if "scale-y" in a:  # make pixels square at the x scale; boxes/origin rows are scaled below
+        rows, mm_y = a["scale-y"][0].split("=")
+        r1, r2 = (float(v) for v in rows.split(","))
+        ry = rm.mm_per_px((0, r1), (0, r2), float(mm_y)) / mpp
+        photo = rm.resize_rows(photo, ry)
     h, w = photo.shape[:2]
     thr = float(a["thresh"][0]) if "thresh" in a else None
     ref = rm.silhouette_mask(photo, thresh=thr)
     if "keep" in a:
-        c0, r0, c1, r1 = _box(a["keep"][0])
+        c0, r0, c1, r1 = _box(a["keep"][0], ry)
         keep = np.zeros_like(ref)
         keep[r0:r1, c0:c1] = True
         ref &= keep
     for e in a.get("erase", []):
-        c0, r0, c1, r1 = _box(e)
+        c0, r0, c1, r1 = _box(e, ry)
         ref[r0:r1, c0:c1] = False
     if "save-mask" in a:
         rm.save_image(a["save-mask"][0], np.repeat(ref[..., None].astype(np.float32), 3, axis=2))
-    origin = tuple(float(v) for v in a["origin"][0].split(",")) if "origin" in a else (w / 2, h / 2)
+    ox, oy = (float(v) for v in a["origin"][0].split(",")) if "origin" in a else (w / 2, h / (2 * ry))
+    origin = (ox, oy * ry)
 
     ns = runpy.run_path(a["model-script"][0], run_name="ref_model")
     if "build_for_ref" in ns:
@@ -101,6 +114,11 @@ def main() -> None:
     print(f"mm_per_px = {mpp:.5f}   objects = {len(objs)}")
     for k, v in m.items():
         print(f"{k} = {v:.4f}")
+    for c in a.get("stations", [""])[0].split(","):
+        if c:
+            col = int(c)
+            r_mm, m_mm = ref[:, col].sum() * mpp, mdl[:, col].sum() * mpp
+            print(f"station col {col}: ref {r_mm:.1f} mm  model {m_mm:.1f} mm  diff {m_mm - r_mm:+.1f} mm")
     rm.write_diff_png(out / f"ref_check_{view}.png", ref, mdl, photo)
     print(f"overlay = {out / f'ref_check_{view}.png'}")
     if "min-iou" in a and m["iou"] < float(a["min-iou"][0]):

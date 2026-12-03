@@ -42,6 +42,24 @@ def mm_per_px(p1: Pt, p2: Pt, length_mm: float) -> float:
     return length_mm / d
 
 
+def resize_rows(arr: np.ndarray, factor: float) -> np.ndarray:
+    """Stretch an image/mask vertically by `factor` (linear; bool masks come back as bool).
+
+    Photos are sometimes not uniformly scaled (the Stratocaster reference is
+    ~5% too wide). Calibrate x and y separately (`mm_per_px` on a horizontal
+    and on a vertical known length), then call this with
+    `factor = mm_per_px_y / mm_per_px_x` so pixels become square at the x scale.
+    """
+    h = arr.shape[0]
+    new_h = max(1, int(round(h * factor)))
+    src = np.clip((np.arange(new_h) + 0.5) / factor - 0.5, 0, h - 1)
+    i0 = np.floor(src).astype(int)
+    i1 = np.minimum(i0 + 1, h - 1)
+    t = (src - i0).reshape((-1,) + (1,) * (arr.ndim - 1))
+    out = arr[i0] * (1 - t) + arr[i1] * t
+    return out > 0.5 if arr.dtype == bool else out.astype(arr.dtype)
+
+
 def fit_scale(px: Sequence[float], mm: Sequence[float]) -> tuple[float, float, float]:
     """Least-squares `mm = a * px + b` from many known features (e.g. fret lines).
 

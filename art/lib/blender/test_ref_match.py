@@ -50,6 +50,10 @@ def main() -> None:
     iou = (got & truth).sum() / (got | truth).sum()
     check("silhouette_mask IoU > 0.98", iou > 0.98, f"{iou:.4f}")
 
+    # 2b. anisotropic photo: stretched 1.25x vertically, then squared again with resize_rows(0.8)
+    back = rm.resize_rows(rm.resize_rows(truth, 1.25), 0.8)
+    check("resize_rows round trip", back.shape == truth.shape and (back & truth).sum() / (back | truth).sum() > 0.98)
+
     # 3. outline_from_mask recovers the ellipse (compare as a rasterized polygon)
     frame = rm.Frame(W, H, MPP, (W / 2, H / 2), "front")
     loop = rm.outline_from_mask(got, MPP, simplify_tol_mm=1.0, origin_px=(W / 2, H / 2), n=200)
