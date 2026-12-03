@@ -124,8 +124,7 @@ def studio_render(
     finally:
         for o, h in prev:
             o.hide_render = h
-        _clear_studio()
-        bpy.data.objects.remove(cam, do_unlink=True)
+        _clear_studio()  # also removes the camera (STUDIO_ prefix)
     return paths
 
 
