@@ -1,6 +1,6 @@
 // Shared gradient sky dome for outdoor daytime rooms, replacing flat
 // background colors with a zenith-to-horizon blend that matches room fog.
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 
 const VERTEX = `
