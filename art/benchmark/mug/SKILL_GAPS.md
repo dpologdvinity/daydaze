@@ -90,8 +90,10 @@ Each entry: what I tried, what the instruction said or lacked, the fix I propose
 
 - `bake_high_to_low` + `export_glb` + `qa_glb.mjs`: 2.3k tris, 1 material, 112 KB, QA PASS first run
   (59 s). Notes: the exporter prints `More than one shader node tex image used for a texture`
-  (documented, harmless); the triangle count I compute (2572) differs from qa_glb (2262) because
-  QA counts after meshopt/weld, which the docs do not say.
+  (documented, harmless); the triangle count I compute (2572) differs from qa_glb (2262) (cause not verified,
+  probably the quad-to-tri conversion or the optimize step); the docs do not say which count is authoritative.
+- Found by looking at the game render: a black dot where the handle top meets the wall (bake ray miss at
+  the handle's open-end cap). `qa_glb.mjs` cannot see it; a pre-ship render of the GLB is the only check.
 - Missing: guidance for choosing `extrusion` / `max_ray_distance` on a mm-scale object (I used
   3 mm / 9 mm); the defaults are 1% of the bbox diagonal, which is 1.1 mm here, and would miss
   the 1.3 mm meniscus relief.
