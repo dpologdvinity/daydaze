@@ -12,7 +12,7 @@
 # "*" line follows, a path no check can vouch for, so docs-only.ts answers
 # false and select-tests.ts runs the full suite.
 set -euo pipefail
-filter='.[].filename'
+filter='.[] | .filename, (.previous_filename // empty)'
 if [ "${1:-}" = "--added" ]; then
   filter='.[] | select(.status == "added") | .filename'
   shift
@@ -20,6 +20,6 @@ fi
 files=$(gh api --paginate "repos/${GH_REPO:?set GH_REPO to owner/repo}/pulls/${1:?pull request number}/files" --jq "$filter")
 printf '%s\n' "$files"
 # the 3,000 cap marker is the full list's; --added stays a plain list
-if [ "$filter" = '.[].filename' ] && [ "$(printf '%s\n' "$files" | wc -l)" -ge 3000 ]; then
+if [ "$filter" = '.[] | .filename, (.previous_filename // empty)' ] && [ "$(printf '%s\n' "$files" | wc -l)" -ge 3000 ]; then
   echo "*"
 fi
