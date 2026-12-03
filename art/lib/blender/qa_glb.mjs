@@ -1,7 +1,7 @@
 // Headless QA for an optimized GLB, using the same loader stack as the game
 // (three GLTFLoader + MeshoptDecoder) in plain Node. Usage:
 //   node art/lib/blender/qa_glb.mjs <file.glb> [--max-tris 8000] [--max-materials 4]
-//        [--max-draws 8] [--max-tex 2048] [--max-vram-mb 48] [--json]
+//        [--max-draws 8] [--max-tex 2048] [--max-vram-mb 48] [--no-ground] [--json]
 // Reports triangles, draw calls, textures + VRAM estimate, world bounding box
 // (meters), grounding/orientation, missing UVs, NaN/degenerate triangles,
 // non-power-of-two textures and flat normal maps. Exit code 1 on any failure.
@@ -106,12 +106,12 @@ for (const [tex, role] of textures) {
 const vramMb = vramBytes / 1048576;
 const grounded = Math.abs(box.min.y) < 0.02;
 if (size.z > size.y * 2 && size.z > size.x) warns.push("longest axis is Z, taller than high: possibly exported Z-up");
-if (!grounded) warns.push(`bottom of bbox at y=${box.min.y.toFixed(3)} (not on the ground)`);
+if (!grounded && !args.includes("--no-ground")) warns.push(`bottom of bbox at y=${box.min.y.toFixed(3)} (not on the ground)`);
 if (size.length() < 0.02 || size.length() > 50) fails.push(`bbox diagonal ${size.length().toFixed(3)} m is not a plausible prop size`);
 if (tris > budget.tris) fails.push(`${tris} tris > ${budget.tris}`);
 if (materials.size > budget.materials) fails.push(`${materials.size} materials > ${budget.materials}`);
 if (draws > budget.draws) fails.push(`${draws} draw calls > ${budget.draws}`);
-if (vramMb > budget.vramMb) fails.push(`VRAM ${vramMb.toFixed(1)} MB > ${budget.vramMb}`);
+if (vramMb > budget.vramMb) fails.push(`VRAM ${vramMb.toFixed(1)} MB > ${budget.vramMb} (a 1024 px map is 5.6 MB, 2048 px is 22 MB: use 1024 for base+normal+ORM, 2048 only with at most 2 textures)`);
 if (missingUv) fails.push(`${missingUv} textured mesh(es) without UVs`);
 if (nanCount) fails.push(`${nanCount} NaN vertex/UV values`);
 if (degenerate) fails.push(`${degenerate} degenerate triangles`);

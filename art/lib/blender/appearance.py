@@ -390,15 +390,22 @@ def report(
         "gloss": ratio(b["highlights"]["gloss"], a["highlights"]["gloss"]),
         "detail": ratio(b["detail"]["score"], a["detail"]["score"]),
         "edge": ratio(b["detail"]["edge"], a["detail"]["edge"]),
+        # contrast per unit of mean lightness: stays ~1 when only exposure/light strength differs
+        "rel_contrast": ratio(b["tone"]["contrast"] / max(b["tone"]["mean"], 1.0),
+                              a["tone"]["contrast"] / max(a["tone"]["mean"], 1.0)),
     }
-    return {"palette": pal, "ref": a, "model": b, "ratios": ratios, "paths": [str(ref_png), str(render_png)]}
+    warnings = [f"{name} mask covers {m.mean():.0%} of the frame: a floor or backdrop is probably in it; pass "
+                "mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)"
+                for name, m in (("ref", mr), ("model", mm)) if m.mean() > 0.8]
+    return {"palette": pal, "ref": a, "model": b, "ratios": ratios, "warnings": warnings,
+            "paths": [str(ref_png), str(render_png)]}
 
 
 def verdict(rep: dict[str, object]) -> list[str]:
     """Prioritized, concrete fix hints (most severe first). Empty list means the appearance matches."""
     rt = rep["ratios"]
     pal = rep["palette"]
-    out: list[tuple[float, str]] = []
+    out: list[tuple[float, str]] = [(9.0, f"WARNING: {w}") for w in rep.get("warnings", [])]
     if pal["delta"] > 6:
         sev = pal["delta"] / 6
         out.append((sev + 1, f"COLOR (mean Delta E {pal['delta']:.1f}): {pal['worst']}. Fix the base color / color ramp "
@@ -415,6 +422,10 @@ def verdict(rep: dict[str, object]) -> list[str]:
                     f"{'darker' if dl < 0 else 'lighter'} than the photo: "
                     + ("raise light/world strength or exposure; metals reflect the world, use lookdev.studio('product')"
                        if dl < 0 else "lower exposure or light strength, or darken the albedo")))
+    if abs(dl) > 8 and 0.8 <= rt["rel_contrast"] <= 1.25 and 0.6 <= rt["detail"] <= 1.7:
+        out.append((99.0, "LIGHTING differs, material probably fine (relative contrast "
+                    f"{rt['rel_contrast']:.2f}x, detail {rt['detail']:.2f}x; the palette and highlight hints are skewed by exposure): change exposure / "
+                    "lookdev.studio strength first and ignore the contrast and highlight hints below"))
     c = rt["contrast"]
     if c < 0.8:
         out.append((1 / max(c, 0.05), f"TOO FLAT (contrast {c:.2f}x of photo): add darker shadow/edge tones in the ramp, "

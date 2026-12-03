@@ -18,14 +18,22 @@ Run inside headless Blender 5.3 (arguments after `--`):
                   `build_for_ref()` that is called (return value ignored), the
                   script may also just create objects when run
   --objects       regex of object names to measure (default: every visible mesh)
-  --view          front | side | end (see ref_match.Frame)
+  --view          front | side | end (see ref_match.Frame). `front` is the top-down
+                  plan (X right, Y up the photo); a STANDING (Z-up) object needs `side`
+                  (X right, Z up)
+  --flip          mirror the photo left-right first (toe on the left, model +X on the
+                  right); every other pixel argument then refers to the FLIPPED image
+  --no-fill       keep real holes in the mask (mug handle window, chair back)
+  --polygon       "x,y;x,y;..." hand-traced outline in photo pixels; replaces the
+                  automatic mask (dark object on a dark backdrop, cluttered photo)
+  --bg            "rowwise" for a vertical-gradient backdrop (per-row background)
   --keep/--erase  "x0,y0,x1,y1" photo-pixel boxes: keep only this box / blank
-                  this box in the reference mask (cut off a neck, a stand...);
-                  --erase may repeat
+                  this box before the largest-blob step (cut off a neck, a stand,
+                  pick one object of several); --erase may repeat
   --stations      "c1,c2,.." photo columns: print the vertical extent (mm) of the
                   reference and the model there (neck/board width, body depth)
   --thresh        mask threshold 0..1 (default Otsu)
-  --save-mask     also write the reference mask PNG (to trace outlines from)
+  --save-mask PATH  also write the reference mask PNG (to trace outlines from)
 
 Prints the metrics as `key = value` lines and writes <out>/ref_check_<view>.png
 (left: photo with reference edge in red; right: render, blue = model sticks out,
@@ -56,6 +64,10 @@ def _args(argv: list[str]) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     i = 0
     while i < len(argv):
+        if argv[i] in ("--flip", "--no-fill"):  # boolean flags, no value
+            out[argv[i][2:]] = ["1"]
+            i += 1
+            continue
         if not argv[i].startswith("--") or i + 1 >= len(argv):
             raise SystemExit(f"bad argument near {argv[i]!r}; see the file header")
         out.setdefault(argv[i][2:], []).append(argv[i + 1])
@@ -78,6 +90,8 @@ def main() -> None:
     view = a.get("view", ["front"])[0]
 
     photo = rm.load_image(a["ref"][0])
+    if "flip" in a:
+        photo = photo[:, ::-1].copy()
     ry = 1.0
     if "scale-y" in a:  # make pixels square at the x scale; boxes/origin rows are scaled below
         rows, mm_y = a["scale-y"][0].split("=")
@@ -86,15 +100,16 @@ def main() -> None:
         photo = rm.resize_rows(photo, ry)
     h, w = photo.shape[:2]
     thr = float(a["thresh"][0]) if "thresh" in a else None
-    ref = rm.silhouette_mask(photo, thresh=thr)
-    if "keep" in a:
-        c0, r0, c1, r1 = _box(a["keep"][0], ry)
-        keep = np.zeros_like(ref)
-        keep[r0:r1, c0:c1] = True
-        ref &= keep
-    for e in a.get("erase", []):
-        c0, r0, c1, r1 = _box(e, ry)
-        ref[r0:r1, c0:c1] = False
+    if "polygon" in a:
+        pts = [tuple(float(v) for v in p.split(",")) for p in a["polygon"][0].split(";")]
+        ref = rm.polygon_mask([(x, y * ry) for x, y in pts], photo.shape[:2])
+    else:
+        keep = _box(a["keep"][0], ry) if "keep" in a else None
+        erase = [_box(e, ry) for e in a.get("erase", [])]
+        try:
+            ref = rm.silhouette_mask(photo, thresh=thr, bg=a["bg"][0] if "bg" in a else None, fill="no-fill" not in a, keep=keep, erase=erase)
+        except ValueError as e:
+            raise SystemExit(f"reference mask failed: {e}") from e
     if "save-mask" in a:
         rm.save_image(a["save-mask"][0], np.repeat(ref[..., None].astype(np.float32), 3, axis=2))
     ox, oy = (float(v) for v in a["origin"][0].split(",")) if "origin" in a else (w / 2, h / (2 * ry))
