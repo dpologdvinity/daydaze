@@ -36,15 +36,32 @@ Blender modules import each other with `sys.path.insert(0, <art/lib/blender>)`.
    must look nearly identical. For the in-game look, screenshot the prop in the game and use `compare_sheet`.
 8. Record the asset in `docs/assets.md` and `src/game/credits.ts` if it is third-party; own work needs no entry.
 
+Low mesh without UVs: `bake_high_to_low` calls `bake_pipeline.auto_uv(low)` (smart project, `angle_limit=1.15`,
+`island_margin=0.003`); call it yourself to tune the margin, or author UVs for hero assets. For a bevelled low-poly
+run `bake_pipeline.smooth_by_angle(low, 0.5236)` (30 deg) instead of plain per-polygon smooth, or bevel chamfers
+read as facets. Edit-mode operators (`uv.smart_project`, `mesh.select_all`) fail inside `temp_override` with
+"context is incorrect": set `view_layer.objects.active` and the selection, then plain `mode_set`.
+
+**Bake times (CPU, 2-3 threads, ao_samples 24-48).** Idle machine: 1024 px ~1-2 min, 2048 px ~4-6 min for a 17-object
+high-poly. Under load (shared box, load average ~11) multiply by 4: 1024 px ~3-5 min, 2048 px 16+ min, and
+`timeout 900` kills it silently. Use 1024 and `ao_samples=24` while iterating, bake `maps=("base","normal")` first and
+ORM last, run the bake in its own process so a timeout does not lose the build, and only go to 2k for the final bake.
+
+**Glass, refraction and other unbakeable looks.** Transmission/refraction cannot be baked. Keep the glass out of
+`high_objs` and out of the joined low mesh, give it its own object and material (Principled with `Transmission Weight`
+and `IOR`, exported as `KHR_materials_transmission` / `KHR_materials_ior`) or use alpha blend (`blend_method`, a
+plain alpha < 1), and export it together with the baked low: `export_glb([low, glass], ...)`. Emissive parts that are
+not on the atlas follow the same rule.
+
 Run Blender: `nice -n 19 blender --background --factory-startup --python-exit-code 1 --python <script> -- <args>`.
 Everything is CPU Cycles, 3 threads, fixed seed: deterministic and headless. Self-test:
-`art/lib/blender/test_bake_pipeline.py` (flat-normal check, ORM ranges, MASK alpha, GLB passes QA).
+`art/lib/blender/test_bake_pipeline.py` (and `test_auto_uv.py` for the UV helpers) (flat-normal check, ORM ranges, MASK alpha, GLB passes QA).
 
 ## Budgets (propose per asset class; low tier is under 250 draw calls and 300k triangles for the whole frame)
 
 | Asset | Tris | Materials / draws | Textures |
 | --- | --- | --- | --- |
-| Hero prop | <= 8k | <= 4 / <= 8 | one 1k-2k atlas set (base, normal, ORM), VRAM <= 48 MB |
+| Hero prop | <= 8k | <= 4 / <= 8 | one 1k atlas set (base, normal, ORM = 3 x 5.6 MB = 17 MB). 2k is 22 MB per texture, so it passes the 48 MB VRAM gate in `qa_glb.mjs` only with at most 2 textures (e.g. base + normal on a single material); 2k x 3 = 67 MB FAILS |
 | Common prop | <= 2k | 1 | 512-1k |
 | Distant LOD | <= 25% of LOD0 | 1 | shared |
 

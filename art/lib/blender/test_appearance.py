@@ -179,6 +179,11 @@ def test_appearance() -> None:
     check("white is L 100", abs(lab[0] - 100) < 0.1 and abs(lab[1]) < 0.1 and abs(lab[2]) < 0.1, str(lab.round(2)))
 
 
+def test_suggest_tier() -> None:
+    check("busy machine picks draft", fp.suggest_tier(load=11.0, cpus=8) == "draft")
+    check("idle machine picks review", fp.suggest_tier(load=0.5, cpus=8) == "review")
+
+
 def test_chrome() -> None:
     res = {}
     for label in ("dark", "studio"):
@@ -238,6 +243,7 @@ def bench() -> None:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     test_appearance()
+    test_suggest_tier()
     test_chrome()
     times = test_tiers()
     print("tier seconds:", {k: round(v, 1) for k, v in times.items()})

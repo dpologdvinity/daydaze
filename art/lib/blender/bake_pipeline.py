@@ -300,6 +300,48 @@ def build_low_material(
 
 
 # --------------------------------------------------------------------------
+# UVs and shading helpers for the low-poly
+# --------------------------------------------------------------------------
+def auto_uv(low_obj: Any, angle_limit: float = 1.15, island_margin: float = 0.003) -> None:
+    """Smart-project UV unwrap of ``low_obj`` (non-overlapping islands, one atlas).
+
+    Edit-mode operators fail their poll inside ``temp_override`` ("context is
+    incorrect"), so this sets the active object through the view layer and
+    uses plain ``mode_set``. Always returns to object mode.
+    """
+    view_layer = bpy.context.view_layer
+    for o in view_layer.objects:
+        o.select_set(False)
+    low_obj.select_set(True)
+    view_layer.objects.active = low_obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    try:
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=angle_limit, island_margin=island_margin)
+    finally:
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def smooth_by_angle(obj: Any, angle: float = 0.5236) -> None:
+    """Smooth-shade ``obj`` but keep edges sharper than ``angle`` radians (30 deg) hard.
+
+    Bevelled low-poly with per-polygon smooth shading reads as chamfered
+    facets; this is the data-API form of Blender's "Smooth by Angle".
+    """
+    import bmesh
+
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for f in bm.faces:
+        f.smooth = True
+    for e in bm.edges:
+        e.smooth = not (len(e.link_faces) == 2 and e.calc_face_angle(0.0) > angle)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
+# --------------------------------------------------------------------------
 # Public API
 # --------------------------------------------------------------------------
 def bake_high_to_low(
@@ -318,7 +360,7 @@ def bake_high_to_low(
 ) -> dict[str, Any]:
     """Bake ``high_objs`` onto ``low_obj`` and give it a textured material.
 
-    ``low_obj`` needs non-overlapping UVs; ``high_objs`` need Principled
+    ``low_obj`` needs non-overlapping UVs (smart-projected by ``auto_uv`` if it has none); ``high_objs`` need Principled
     materials. ``maps`` picks from base, normal, orm, emit (emit is skipped
     when no high material emits). Returns ``{"paths": {...}, "stats":
     {"normal_std": float, ...}, "material": Material}``. PNGs are
@@ -326,8 +368,10 @@ def bake_high_to_low(
     """
     if not high_objs:
         raise ValueError("need at least one high-poly object")
-    if low_obj.type != "MESH" or not low_obj.data.uv_layers:
-        raise ValueError(f"{low_obj.name!r} needs a mesh with a UV map")
+    if low_obj.type != "MESH":
+        raise ValueError(f"{low_obj.name!r} must be a mesh")
+    if not low_obj.data.uv_layers:
+        auto_uv(low_obj)  # no UVs yet: smart project (author UVs yourself for hero assets)
     for o in high_objs:
         if not o.material_slots or any(s.material is None for s in o.material_slots):
             raise ValueError(f"high-poly {o.name!r} needs materials in every slot (Principled BSDF)")
