@@ -159,11 +159,13 @@ def _do_bake(
     low.select_set(True)
     vl.objects.active = low
     # temp_override keeps this working when no window/area exists (background).
-    with bpy.context.temp_override(
-        scene=scene, view_layer=vl, active_object=low, selected_objects=list(highs) + [low]
-    ):
-        bpy.ops.object.bake(type=bake_type)
-    node_tree.nodes.remove(node)
+    try:
+        with bpy.context.temp_override(
+            scene=scene, view_layer=vl, active_object=low, selected_objects=list(highs) + [low]
+        ):
+            bpy.ops.object.bake(type=bake_type)
+    finally:
+        node_tree.nodes.remove(node)  # never leave the temp image node behind
 
 
 @contextlib.contextmanager
@@ -200,7 +202,8 @@ def _emission_override(highs: Sequence[Any], input_name: str) -> Iterator[None]:
                     em.inputs["Color"].default_value = tuple(src.default_value)
                 if input_name == "Emission Color":
                     strength = bsdf.inputs["Emission Strength"]
-                    em.inputs["Strength"].default_value = 0.0 if strength.is_linked else strength.default_value
+                    # A linked strength cannot be copied; 1.0 keeps the color visible instead of baking black.
+                    em.inputs["Strength"].default_value = 1.0 if strength.is_linked else strength.default_value
                 nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
                 saved.append((nt, out, orig, em))
         yield

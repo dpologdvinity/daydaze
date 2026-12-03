@@ -1,0 +1,61 @@
+"""Blender self-test for bake_pipeline/export_pipeline edge cases. Run:
+
+  nice -n 19 blender --background --factory-startup --python-exit-code 1 \
+      --python art/lib/blender/test_bake_fixes.py
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+import bpy
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from bake_pipeline import _do_bake, _emission_override
+from export_pipeline import opt_path
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def make_obj(name: str):
+    bpy.ops.mesh.primitive_cube_add()
+    ob = bpy.context.active_object
+    ob.name = name
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    ob.data.materials.append(mat)
+    return ob, mat.node_tree
+
+
+# 1. linked Emission Strength must not bake black.
+hi, nt = make_obj("hi")
+bsdf = nt.nodes["Principled BSDF"]
+bsdf.inputs["Emission Color"].default_value = (1, 0.5, 0.2, 1)
+val = nt.nodes.new("ShaderNodeValue")
+nt.links.new(val.outputs[0], bsdf.inputs["Emission Strength"])
+with _emission_override([hi], "Emission Color"):
+    em = next(n for n in nt.nodes if n.type == "EMISSION")
+    assert em.inputs["Strength"].default_value == 1.0, em.inputs["Strength"].default_value
+assert not any(n.type == "EMISSION" for n in nt.nodes), "emission node not removed"
+
+# 2. a failing bake removes the temp image node.
+lo, lnt = make_obj("lo")
+img = bpy.data.images.new("t", 8, 8)
+before = len(lnt.nodes)
+try:
+    _do_bake(bpy.context.scene, lo, [hi], lnt, img, "NOT_A_BAKE_TYPE", extrusion=0.01, max_ray=0.1, margin=2)
+    raise SystemExit("expected the bake to fail")
+except TypeError:
+    pass
+except RuntimeError:
+    pass
+assert len(lnt.nodes) == before, "temp image node leaked"
+
+# 3. optimized name for non-.glb suffixes.
+assert opt_path("/x/a.glb") == "/x/a.opt.glb"
+assert opt_path("/x/a.gltf") == "/x/a.opt.glb"
+assert opt_path("/x/a") == "/x/a.opt.glb"
+print("ALL PASS")

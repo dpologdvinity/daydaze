@@ -66,6 +66,11 @@ def make_lod_and_instances(
     return {"lods": lods, "instances": made, "root": [root]}
 
 
+def opt_path(path: str) -> str:
+    """``<stem>.opt.glb`` for any input suffix (``a.glb`` and ``a.gltf`` -> ``a.opt.glb``)."""
+    return os.path.splitext(path)[0] + ".opt.glb"
+
+
 def export_glb(
     objs: Sequence[Any],
     path: str,
@@ -100,7 +105,7 @@ def export_glb(
         "raw": path, "optimized": None, "raw_kb": os.path.getsize(path) / 1024, "opt_kb": None,
     }
     if optimize:
-        out = path[: -len(".glb")] + ".opt.glb"
+        out = opt_path(path)
         cmd = [
             "npx", "-y", GLTF_TRANSFORM, "optimize", path, out,
             "--compress", "meshopt", "--texture-compress", "webp",
