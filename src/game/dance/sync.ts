@@ -18,7 +18,13 @@ export function danceBpm(bpm: number): number {
  * no valid tempo is playing.
  */
 export function danceRate(tempo: Tempo | null, period: number): number {
-  if (!tempo || !(tempo.bpm > 0) || !(period > 0)) return 1;
+  if (
+    !tempo ||
+    !Number.isFinite(tempo.bpm) ||
+    !(tempo.bpm > 0) ||
+    !(period > 0)
+  )
+    return 1;
   const bpm = danceBpm(tempo.bpm);
   const beats = Math.max(1, Math.round((period * bpm) / 60));
   const targetPeriod = (beats * 60) / bpm;
@@ -34,7 +40,8 @@ export function danceTime(
   tempo: Tempo | null,
   fallback: number,
 ): number {
-  if (!tempo || !(tempo.bpm > 0)) return fallback;
+  if (!tempo || !Number.isFinite(tempo.bpm) || !(tempo.bpm > 0))
+    return fallback;
   return (now - tempo.startedAt) * (danceBpm(tempo.bpm) / 120);
 }
 
