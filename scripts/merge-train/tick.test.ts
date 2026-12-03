@@ -447,7 +447,7 @@ describe("runTick", () => {
     await runTick(t.deps);
     assert.equal(recovery.length, 1);
     const call = recovery[0] ?? [];
-    assert.match(form(call, "query") ?? "", /createCommitOnBranch/);
+    assert.match(form(call, "query") ?? "", /branchName: \$ref/);
     assert.match(form(call, "query") ?? "", /fileChanges: \{\}/);
     assert.equal(form(call, "repo"), REPO);
     assert.equal(form(call, "ref"), "refs/heads/feat/1");

@@ -736,7 +736,7 @@ const RECOVERY_MESSAGE = "ci: refresh merge train test evidence";
 
 const REFRESH_TESTS = `mutation($repo: String!, $ref: String!, $head: GitObjectID!, $message: String!) {
   createCommitOnBranch(input: {
-    branch: {repositoryNameWithOwner: $repo, refName: $ref}
+    branch: {repositoryNameWithOwner: $repo, branchName: $ref}
     expectedHeadOid: $head
     message: {headline: $message}
     fileChanges: {}
