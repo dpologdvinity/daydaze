@@ -344,6 +344,20 @@ def smooth_by_angle(obj: Any, angle: float = 0.5236) -> None:
 # --------------------------------------------------------------------------
 # Public API
 # --------------------------------------------------------------------------
+def default_ao_samples(high_tris: int, size: int) -> int:
+    """AO samples that keep a bake tractable: 24 for dense highs or 2k maps, up to 64 for small jobs."""
+    if high_tris > 20_000 or size >= 2048:
+        return 24
+    return 32 if high_tris > 5_000 else 64
+
+
+def estimate_minutes(high_tris: int, size: int, ao_samples: int) -> tuple[float, float]:
+    """(idle, loaded) rough wall minutes for a full bake; fitted to measured 1k/2k bakes, within about 2x."""
+    s2 = (size / 1024) ** 2
+    loaded = 2.0 * s2 + 0.35 * s2 * (ao_samples / 24) * (1 + high_tris / 50_000)
+    return loaded / 4, loaded
+
+
 def bake_high_to_low(
     high_objs: Sequence[Any],
     low_obj: Any,
@@ -355,7 +369,7 @@ def bake_high_to_low(
     extrusion: float | None = None,
     max_ray_distance: float | None = None,
     margin: int | None = None,
-    ao_samples: int = 128,
+    ao_samples: int | None = None,
     alpha: str = "OPAQUE",
 ) -> dict[str, Any]:
     """Bake ``high_objs`` onto ``low_obj`` and give it a textured material.
@@ -370,6 +384,8 @@ def bake_high_to_low(
         raise ValueError("need at least one high-poly object")
     if low_obj.type != "MESH":
         raise ValueError(f"{low_obj.name!r} must be a mesh")
+    if size < 64 or size & (size - 1):
+        raise ValueError(f"size {size} must be a power of two (qa_glb rejects others); hero props: 1024 for base+normal+ORM")
     if not low_obj.data.uv_layers:
         auto_uv(low_obj)  # no UVs yet: smart project (author UVs yourself for hero assets)
     for o in high_objs:
@@ -382,6 +398,11 @@ def bake_high_to_low(
     extrusion = extrusion if extrusion is not None else 0.01 * diag
     max_ray = max_ray_distance if max_ray_distance is not None else 2.5 * extrusion
     margin = margin if margin is not None else max(4, size // 64)
+    high_tris = sum(len(p.vertices) - 2 for o in high_objs for p in o.data.polygons)
+    ao_samples = ao_samples if ao_samples is not None else default_ao_samples(high_tris, size)
+    idle, loaded = estimate_minutes(high_tris, size, ao_samples)
+    print(f"[bake] {name}: {high_tris} high tris, {size}px, AO {ao_samples} spp; rough estimate "
+          f"{idle:.0f} min idle, {loaded:.0f} min under load (use 1024 while iterating)", flush=True)
 
     mat = _ensure_material(low_obj, f"MI_{name}")
     nt = mat.node_tree

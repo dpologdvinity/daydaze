@@ -14,7 +14,8 @@ Blender modules import each other with `sys.path.insert(0, <art/lib/blender>)`.
    (the silhouette only, hard edges where the UV splits, **non-overlapping UVs**, meters, sits on z=0, origin sensible).
    High and low must occupy the same place in space.
 2. **Bake** (`bake_pipeline.py`):
-   `res = bake_high_to_low([high], low, 1024, out_dir, maps=("base","normal","orm","emit"), name="crate", extrusion=0.02, max_ray_distance=0.06, ao_samples=48)`
+   `res = bake_high_to_low([high], low, 1024, out_dir, maps=("base","normal","orm","emit"), name="crate", extrusion=0.02, max_ray_distance=0.06, ao_samples=None)`
+   `ao_samples=None` (default) picks 24 for dense highs or 2k maps, 32 above 5k high tris, else 64, and prints a rough time estimate; sizes must be powers of two (others raise).
    Returns `{"paths", "stats", "material"}`; the low object now has one plain Principled material with image textures
    (sRGB base, Non-Color normal/ORM, a `glTF Material Output` group for AO). PNGs: 16-bit normal and ORM, 8-bit base/emit.
    Defaults: extrusion = 1% of the bbox diagonal, max ray 2.5x that. Set them yourself to just over the tallest
@@ -42,6 +43,8 @@ run `bake_pipeline.smooth_by_angle(low, 0.5236)` (30 deg) instead of plain per-p
 read as facets. Edit-mode operators (`uv.smart_project`, `mesh.select_all`) fail inside `temp_override` with
 "context is incorrect": set `view_layer.objects.active` and the selection, then plain `mode_set`.
 
+The old default of 128 AO samples took 13+ minutes on a 44k-poly high at 2048; pass `ao_samples` only to go lower or for a final polish. `.opt.glb` is the file to QA and ship (the raw GLB carries 16-bit normal PNGs, ~30 MB).
+
 **Bake times (CPU, 2-3 threads, ao_samples 24-48).** Idle machine: 1024 px ~1-2 min, 2048 px ~4-6 min for a 17-object
 high-poly. Under load (shared box, load average ~11) multiply by 4: 1024 px ~3-5 min, 2048 px 16+ min, and
 `timeout 900` kills it silently. Use 1024 and `ao_samples=24` while iterating, bake `maps=("base","normal")` first and
@@ -55,7 +58,7 @@ not on the atlas follow the same rule.
 
 Run Blender: `nice -n 19 blender --background --factory-startup --python-exit-code 1 --python <script> -- <args>`.
 Everything is CPU Cycles, 3 threads, fixed seed: deterministic and headless. Self-test:
-`art/lib/blender/test_bake_pipeline.py` (and `test_auto_uv.py` for the UV helpers) (flat-normal check, ORM ranges, MASK alpha, GLB passes QA).
+`art/lib/blender/test_bake_pipeline.py` (and `test_auto_uv.py` for the UV helpers). The high-poly materials must be plain Principled graphs: a Mix Shader cannot be baked, so get color-block boundaries from a ramp on object-coordinate math feeding Base Color, not per-face material slots (they stair-step). (flat-normal check, ORM ranges, MASK alpha, GLB passes QA).
 
 ## Budgets (propose per asset class; low tier is under 250 draw calls and 300k triangles for the whole frame)
 
