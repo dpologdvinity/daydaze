@@ -52,25 +52,30 @@ for (const { name, resolution, shallow, expected } of scenarios) {
       git("init", "-q", "-b", "main");
       git("config", "user.name", "Catch-up Test");
       git("config", "user.email", "catch-up@example.test");
-      git("config", "commit.gpgsign", "false");
       mkdirSync(join(dir, "src/game"), { recursive: true });
       writeFileSync(join(dir, "src/game/edit.ts"), "base\n");
       writeFileSync(join(dir, "src/game/catch-up-old.ts"), "zoo\n");
       git("add", "src/game");
-      git("commit", "-qm", "base");
+      git("commit", "--no-gpg-sign", "-qm", "base");
       const mergeBase = git("rev-parse", "HEAD");
 
       git("switch", "-qc", "pr");
       writeFileSync(join(dir, "src/game/pr.ts"), "PR\n");
       git("add", "src/game/pr.ts");
-      git("commit", "-qm", "PR changes");
+      git("commit", "--no-gpg-sign", "-qm", "PR changes");
       const p1 = git("rev-parse", "HEAD");
 
       git("switch", "-q", "main");
-      git("commit", "--allow-empty", "-qm", "main changes elsewhere");
+      git(
+        "commit",
+        "--no-gpg-sign",
+        "--allow-empty",
+        "-qm",
+        "main changes elsewhere",
+      );
       const p2 = git("rev-parse", "HEAD");
       git("mv", "src/game/catch-up-old.ts", "src/game/catch-up-zoo.ts");
-      git("commit", "-qm", "main renames the zoo file");
+      git("commit", "--no-gpg-sign", "-qm", "main renames the zoo file");
       const testedMain = git("rev-parse", "HEAD");
       git("switch", "-q", "pr");
       git("merge", "--no-ff", "--no-commit", "-q", p2);
@@ -78,7 +83,7 @@ for (const { name, resolution, shallow, expected } of scenarios) {
         writeFileSync(join(dir, "src/game/edit.ts"), "merge-only edit\n");
         git("add", "src/game/edit.ts");
       }
-      git("commit", "-qm", "catch up with main");
+      git("commit", "--no-gpg-sign", "-qm", "catch up with main");
       const head = git("rev-parse", "HEAD");
       if (shallow) writeFileSync(join(dir, ".git/shallow"), `${head}\n`);
 
