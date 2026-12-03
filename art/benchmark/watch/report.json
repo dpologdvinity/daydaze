@@ -1,0 +1,21 @@
+{
+ "decision": "build (decide.py 'wristwatch': nothing suitable; 'watch' returned only polyhaven vintage_pocket_watch, a pocket watch with chain, not a match)",
+ "tris": 3160,
+ "materials": 2,
+ "glb_kb": 225,
+ "qa": "QA PASS (1024 atlas, VRAM 16 MB; the 2048 atlas failed VRAM 64>48)",
+ "silhouette_iou": {
+  "front_vs_spec_mask": 0.984,
+  "note": "spec mask (40mm case, 47mm lug-to-lug), no clean ortho photo found; side not measurable"
+ },
+ "appearance_deltas": {
+  "palette_delta_E": 8.8,
+  "verdict": "not trustworthy: mask included the floor; photo has a dark ceramic dive bezel, model has steel bezel; dial navy in photo reads gray-blue in render",
+  "gloss_ratio": 0.05
+ },
+ "self_score": 5,
+ "minutes_spent": 95,
+ "blender_runs": 16,
+ "renders": "/tmp/benchmark/watch/final/{front,three_quarter,macro}.png",
+ "glb": "/tmp/benchmark/watch/ship1k/watch.opt.glb"
+}
