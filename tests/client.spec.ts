@@ -168,6 +168,39 @@ test("passenger rides close the dressing room and block reopening", async ({
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
 });
 
+test("city event popup hides while full-screen panels are open", async ({
+  page,
+}) => {
+  await page.goto(`${STILL}&room=city&heist=6.5&at=-170,9`);
+  // Check visual visibility even when a native modal hides the HUD from the
+  // accessibility tree. Its backdrop is translucent.
+  const popup = page.getByText("Heist at City Trust", { exact: true });
+  await expect(popup).toBeVisible();
+  await page
+    .getByRole("button", { name: "Dressing room", exact: true })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Get the look" }),
+  ).toBeVisible();
+  await expect(popup).toBeHidden({ timeout: 5_000 });
+  await page.getByRole("button", { name: "Close dressing room" }).click();
+  await expect(popup).toBeVisible();
+
+  await (await fromMenu(page, "City map")).click();
+  const map = page.getByRole("dialog", { name: "City map" });
+  await expect(map).toBeVisible();
+  await expect(popup).toBeHidden({ timeout: 5_000 });
+  await map.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(popup).toBeVisible();
+
+  await (await fromMenu(page, "Plate Rush")).click();
+  const phone = page.getByRole("dialog", { name: "Plate Rush" });
+  await expect(phone).toBeVisible();
+  await expect(popup).toBeHidden({ timeout: 5_000 });
+  await phone.getByRole("button", { name: "Close Plate Rush" }).click();
+  await expect(popup).toBeVisible();
+});
+
 test("dressing room isolates the character and saves unrestricted colors", async ({
   page,
 }) => {

@@ -22,6 +22,7 @@ import { useGardenState } from "./garden/gardenSession.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { useWorkClip } from "./shared/game3d/workClip.ts";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { RoomSky } from "./shared/RoomSky.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { GardenDressing } from "./garden/Dressing.tsx";
 import { Butterflies } from "../world/Butterflies.tsx";
@@ -309,7 +310,8 @@ export function Garden({ onPick }: { onPick: PickHandler }): JSX.Element {
 
   return (
     <>
-      <color attach="background" args={["#87ceeb"]} />
+      <color attach="background" args={["#cde3f7"]} />
+      <RoomSky horizon="#cde3f7" />
       <fog attach="fog" args={["#cde3f7", 32, 100]} />
       <hemisphereLight args={["#fffbe6", "#3d6b1f", 1.8]} />
       <directionalLight

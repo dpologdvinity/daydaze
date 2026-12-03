@@ -41,6 +41,7 @@ import {
   postTrainCheck,
   prFiles,
   readyPrs,
+  refreshPrTests,
   testedBase,
   trainHolders,
   updateBranch,
@@ -59,7 +60,7 @@ import {
 export interface PlanDeps {
   /** Reads, and posts the pending resets (the workflow's `GITHUB_TOKEN`). */
   gh: Gh;
-  /** Only for `update-branch`, so CI runs on the push; undefined skips updates. */
+  /** Writes PR branch updates that trigger CI; undefined skips updates. */
   lander: Gh | undefined;
   /** The required check names, from the workflow's config. */
   requiredChecks: readonly string[];
@@ -247,7 +248,7 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
     return { mainHead: main, group: [] };
   }
 
-  const candidates: Candidate[] = [];
+  const candidates: Array<Candidate & { headRef: string }> = [];
   for (const pr of ready) {
     // a first failure is checked once more (it may have been a flake)
     if (
@@ -271,6 +272,7 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
     candidates.push({
       number: pr.number,
       headSha: pr.headSha,
+      headRef: pr.headRef,
       readyAt: pr.readyAt,
       own: footprint(mine.files, mine.added, deps.map, deps.specImports),
       ...(base === undefined && { untested: true as const }),
@@ -283,16 +285,15 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
 
   const plan = planTick(candidates, false);
   log(`group: ${prs(plan.group)}; updates: ${prs(plan.updates)}`);
-  const head = (n: number): string => {
+  const candidate = (n: number) => {
     const c = candidates.find((x) => x.number === n);
     if (c === undefined) throw new Error(`tick: #${n} is not a candidate`);
-    return c.headSha;
+    return c;
   };
 
-  // planTick offers updates only when there is no group. An update that is a
-  // no-op (the PR already holds main) must not hold back the PR it conflicts
-  // with: when no update started, plan again without the no-op ones. Once one
-  // really started, the conflict rule keeps the rest for the next tick.
+  // planTick offers updates only when there is no group. When no update or
+  // recovery started, plan again without the no-ops so they cannot hold back
+  // conflicting PRs. Once CI starts, leave the conflicts for the next tick.
   const noop = new Set<number>();
   let updates = plan.updates;
   while (updates.length > 0) {
@@ -301,16 +302,27 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
       if (lander === undefined) log(`#${n}: update skipped, no LANDER_TOKEN`);
       else if (dryRun) log(`would update #${n}`);
       else {
+        const pr = candidate(n);
         log(`update #${n}`);
-        if ((await updateBranch(lander, n, head(n))) === "updated")
+        if ((await updateBranch(lander, n, pr.headSha)) === "updated") {
           started = true;
-        else {
+        } else if (
+          pr.untested &&
+          (await refreshPrTests(gh, lander, pr.headRef, pr.headSha))
+        ) {
+          started = true;
+          log(
+            `#${n}: started fresh PR tests with an empty commit to recover the tested base`,
+          );
+        } else {
           noop.add(n);
-          log(`#${n}: already up to date with main; it waits for main to move`);
-          // Nothing will test it: an update would have, but there is none to make.
-          if (candidates.find((c) => c.number === n)?.untested)
+          if (pr.untested)
             log(
-              `::warning::#${n} has no tested base and already holds main, so nothing starts new tests for it. Push a commit to its branch (or close and reopen the PR) to run them.`,
+              `::warning::#${n} still has no tested base after the recovery commit. Check its Tests run for a tested-base artifact.`,
+            );
+          else
+            log(
+              `#${n}: already up to date with main; it waits for main to move`,
             );
         }
       }
@@ -325,7 +337,10 @@ export async function planPhase(deps: PlanDeps): Promise<Plan> {
   }
   return {
     mainHead: main,
-    group: plan.group.map((number) => ({ number, headSha: head(number) })),
+    group: plan.group.map((number) => ({
+      number,
+      headSha: candidate(number).headSha,
+    })),
   };
 }
 

@@ -3,8 +3,9 @@
 # only merges main into an already browser-tested commit (main-merged-only.sh),
 # prints "all", "none" or a Playwright grep: the browser tests both the PR's own
 # changes (changed.txt, from pr-files.sh) and the main commits just merged in
-# reach. Scratch files live in $CATCH_UP_TMP (default /tmp). All decisions (which base, the 300-file cap, the selection) are in
-# scripts/catch-up-tests.ts; this only gathers its inputs. Needs GH_TOKEN, GH_REPO and PR.
+# reach. Edits made during the merge instead use the PR's normal selection.
+# Scratch files live in $CATCH_UP_TMP (default /tmp). The TypeScript pickers
+# decide which tests to run. Needs GH_TOKEN, GH_REPO and PR.
 #
 # The merged-in commits are the main this run tests against (the test-merge
 # commit's first parent, which holds p2 and may be newer) minus the main the PR
@@ -15,6 +16,23 @@ head=${1:?head sha}
 map=${2:?test map dir}
 test_merge=${3:?test-merge sha}
 tmp=${CATCH_UP_TMP:-/tmp}
+
+# A combined diff lists paths whose result differs from both parents.
+# The plan checkout includes the head and both parents. Missing history
+# makes it unsafe to narrow the test selection.
+if ! merge_edits=$(git rev-parse "$head^1" "$head^2" > /dev/null &&
+  git diff-tree -c -r --no-renames --name-only --no-commit-id "$head"); then
+  echo "catch-up-pick: merge history unavailable; running the full suite" >&2
+  echo all
+  exit 0
+fi
+if [ -n "$merge_edits" ]; then
+  echo "catch-up-pick: merge edits found; using normal selection" >&2
+  { cat "$tmp/changed.txt"; printf '\n%s\n' "$merge_edits"; } |
+    BASE_REV= node --experimental-strip-types scripts/select-tests.ts "$map"
+  exit
+fi
+
 read -r p1 p2 < <(gh api "repos/$GH_REPO/commits/$head" -q '[.parents[].sha] | join(" ")')
 
 # newest first, numbered so the glob below keeps that order; the TS picks the

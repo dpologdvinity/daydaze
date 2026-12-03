@@ -30,6 +30,7 @@ interface World {
     head: string;
     base: string | undefined;
     files: string[];
+    message?: string;
     /** The train's check on the head, if any. */
     train?: {
       result: "SUCCESS" | "FAILURE";
@@ -58,6 +59,11 @@ function fakeGh(world: World) {
     if (args.includes("POST") || args.includes("PUT")) {
       writes.push([...args]);
       return "{}";
+    }
+    const gitCommit = /git\/commits\/(\w+)$/.exec(line);
+    if (gitCommit) {
+      const pr = world.prs.find((p) => p.head === gitCommit[1]);
+      return JSON.stringify({ message: pr?.message ?? "feat: change" });
     }
     if (/repos\/[^/]+\/[^/]+\/commits\/main$/.test(line))
       return JSON.stringify({ sha: world.main });
@@ -418,7 +424,7 @@ describe("runTick", () => {
     );
   });
 
-  test("tick: an untested PR that already holds main says what starts new tests", async () => {
+  test("tick: an untested PR that already holds main starts fresh PR checks", async () => {
     const world: World = {
       main: MAIN,
       prs: [pr(1, ["docs/a.md"], { base: undefined })],
@@ -426,14 +432,52 @@ describe("runTick", () => {
       since: {},
     };
     const t = setup(world);
-    t.deps.lander = async () => {
-      throw new Error(
-        "gh: There are no new commits on the base branch. (HTTP 422)",
-      );
+    const recovery: string[][] = [];
+    const refreshed = sha(101);
+    t.deps.lander = async (args) => {
+      if (args.some((arg) => arg.endsWith("/update-branch")))
+        throw new Error(
+          "gh: There are no new commits on the base branch. (HTTP 422)",
+        );
+      recovery.push([...args]);
+      return JSON.stringify({
+        data: { createCommitOnBranch: { commit: { oid: refreshed } } },
+      });
     };
     await runTick(t.deps);
-    const warning = t.logs.find((l) => l.startsWith("::warning::"));
-    assert.match(warning ?? "", /#1.*no tested base.*Push a commit/);
+    assert.equal(recovery.length, 1);
+    const call = recovery[0] ?? [];
+    assert.match(form(call, "query") ?? "", /branchName: \$ref/);
+    assert.match(form(call, "query") ?? "", /fileChanges: \{\}/);
+    assert.equal(form(call, "repo"), REPO);
+    assert.equal(form(call, "ref"), "refs/heads/feat/1");
+    assert.equal(form(call, "head"), sha(1));
+    assert.deepEqual(t.checks, []);
+    assert.deepEqual(t.writes, []);
+
+    // After the new required checks pass with no artifact, the same recovery
+    // commit must not be followed by another one.
+    world.prs[0] = pr(1, ["docs/a.md"], {
+      head: refreshed,
+      base: undefined,
+      message: form(call, "message") ?? "",
+    });
+    await runTick(t.deps);
+    assert.equal(recovery.length, 1);
+    assert.deepEqual(t.checks, []);
+    assert.deepEqual(t.writes, []);
+
+    // The fresh run's artifact is the evidence that allows the normal train.
+    world.prs[0] = pr(1, ["docs/a.md"], {
+      head: refreshed,
+      base: MAIN,
+    });
+    await runTick(t.deps);
+    assert.deepEqual(t.checks, [[MAIN, [refreshed]]]);
+    assert.deepEqual(
+      t.writes.map((w) => form(w, "conclusion")),
+      ["success"],
+    );
   });
 
   test("tick: an update that is a no-op does not hold back the PR it blocked", async () => {
@@ -441,7 +485,10 @@ describe("runTick", () => {
       main: MAIN,
       prs: [
         // older, untested, already holds main: its update is a no-op
-        pr(1, ["docs/a.md"], { base: undefined }),
+        pr(1, ["docs/a.md"], {
+          base: undefined,
+          message: "ci: refresh merge train test evidence",
+        }),
         // younger, stale, edits the same file so it conflicts with PR 1
         pr(2, ["docs/a.md"], { base: sha(0x901) }),
       ],

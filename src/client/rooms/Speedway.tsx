@@ -28,6 +28,7 @@ import {
 } from "../world/driving.ts";
 import { award } from "../ui/prizeDesk.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
+import { RoomSky } from "./shared/RoomSky.tsx";
 import { surface } from "../city/worldTexture.ts";
 
 // the infield's blacktop, all round the pits and the tracks
@@ -334,7 +335,8 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
 
   return (
     <>
-      <color attach="background" args={[pinkEntry ? "#10132d" : "#7db9ff"]} />
+      <color attach="background" args={[pinkEntry ? "#10132d" : "#c4dcff"]} />
+      {!pinkEntry && <RoomSky horizon="#c4dcff" />}
       <fog attach="fog" args={[pinkEntry ? "#1b1b3b" : "#c4dcff", 120, 520]} />
       {/* a race day: sky wash and sun, so the crowd, the pits, the flagstand
           and the numbered cars all read; the neon still glows */}
