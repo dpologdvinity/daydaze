@@ -16,8 +16,9 @@ Tools live in `art/lib/blender/`: `acquire.py` and `decide.py` (stdlib, run with
    head noun (plurals and simple synonyms count); read the hit's name before trusting it.
    Search a second and third phrase (synonyms, the category word) before building.
    Check what the project already owns first (`docs/asset-inventory.md`, `docs/assets.md`).
-   `build` only means "not on Poly Haven / ambientCG" (the only sources `acquire.py` searches); before
-   accepting it for a hero prop do 2-3 manual searches (Poly Pizza, Sketchfab with a CC0/CC-BY filter, Kenney).
+   `build` only means "not on the sources `acquire.py` searches" (Poly Haven, ambientCG, plus Sketchfab and
+   Poly Pizza when run through `bash scripts/with-env.sh`); before accepting it for a hero prop do 2-3
+   manual searches (Kenney, other phrasings).
    Reference photos from Wikimedia Commons: `curl -A "daydaze-bench/1.0 (https://github.com/dpologdvinity/daydaze)"`
    (a plain agent string, NO email address; the default curl agent returns an empty body), `iiurlwidth=1600` for a
    thumbnail, `extmetadata` field `LicenseShortName`; sleep 5-10 s between calls, empty or non-JSON output means the
@@ -64,6 +65,18 @@ Library use inside Blender (`sys.path.insert(0, "art/lib/blender"); import kitba
 Recolor: `retint(bake=True)` writes a tinted copy of the base color image, so it survives
 glTF export. `bake=False` adds a Hue/Saturation node, which the glTF exporter silently drops.
 
+## Key-gated sources (Sketchfab, Poly Pizza)
+
+Run any command that needs them as `bash scripts/with-env.sh python3 -I art/lib/blender/<tool>.py ...`; never
+read or print `.env`. Without a key the source disables itself ("skipped: ... not set") and the keyless sources
+still work. `decide.py` prints which sources were searched or skipped. Keys travel only in headers, are never
+forwarded across a redirect to another host, and are redacted from errors. `fetch` refuses models over 200k
+triangles (`max_tris=` raises it), files over 150 MB, and any host off the allowlist. Sketchfab/Poly Pizza
+models are usually photoscan-heavy (e.g. 29k tris, three 2048 px maps): expect to decimate and downsize
+textures to meet the prop budget in `qa_glb.mjs`. `normalize(real_size_m=(x, y, z))` fits the model's own
+axes without rotating the long axis, so pass the long dimension on the axis the model uses (check `BBOX_RAW`).
+Fetch from an id: `fetch sketchfab:<uid> <new dir>` or `fetch polypizza:<id> <new dir>`.
+
 ## Where to look (verified 2026-12-02)
 
 | Source | Covers | License | Keyless | How |
@@ -73,8 +86,8 @@ glTF export. `bake=False` adds a Hue/Saturation node, which the glTF exporter si
 | Kenney | low-poly kits: furniture, city, cars, nature, characters, space | CC0 | yes, needs cookie plus Referer | pack page `kenney.nl/assets/<slug>`; id is hex of `assets/<slug>`; GET `kenney.nl/download-link/<hex>` with the page's cookie and `Referer` returns a signed zip URL (not wired into acquire.py) |
 | Khronos glTF-Sample-Assets | ~165 test models (camera, lantern, chess), mixed licenses, read each `LICENSE.md` | mixed | yes | GitHub contents API `.../contents/Models/<name>`, raw files at `raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/<name>/glTF-Binary/<name>.glb` |
 | Smithsonian Open Access 3D | museum scans, CC0 | CC0 | `api_key=DEMO_KEY` works (rate limited) | `api.si.edu/openaccess/api/v1.0/search?q=online_media_type:"3D Models"&api_key=DEMO_KEY`; scans are heavy, decimate |
-| Poly Pizza | low-poly props/vehicles/characters, many CC0 | per model | NO (`POLYPIZZA_API_KEY`) | existing key-gated source; check each model |
-| Sketchfab | everything | per model | NO (`SKETCHFAB_API_TOKEN`) | filter downloadable, CC0/CC-BY only |
+| Poly Pizza | low-poly props/vehicles/characters | CC0 or CC-BY (per model) | NO (`POLYPIZZA_API_KEY`) | in `acquire.py` (search and fetch); `api.poly.pizza/v1.1/search/<q>` with header `x-auth-token`; GLB from `static.poly.pizza`; tri counts are real and small |
+| Sketchfab | everything (shoes, cars, furniture, characters) | CC0 and CC-BY only | NO (`SKETCHFAB_API_TOKEN`) | in `acquire.py`; search is public, download needs `Authorization: Token`; `/v3/models/<uid>/download` returns a temporary zip on `sketchfab-prod-media.s3.amazonaws.com`. by-sa, by-nd, by-nc*, standard and editorial are dropped. Relevance order is loose (a "sneaker" query returned a character first): keep only hits whose name or tags say the head noun (`decide.relevance`) |
 | Quaternius | characters, vehicles, plants, buildings | CC0 | no (itch.io/Drive block scripts) | ask the owner to download |
 
 By category: furniture, props, plants, vehicles: Poly Haven then Kenney then Quaternius

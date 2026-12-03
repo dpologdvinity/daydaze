@@ -11,12 +11,15 @@ Exit status is nonzero on any failure.
 
 from __future__ import annotations
 
+import io
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -244,12 +247,178 @@ class Offline(unittest.TestCase):
         self.assertIn("Painted Wooden Chair", decide.recommend([wood], "chair"))
 
 
+def _sf(uid: str, name: str, label: str, faces: int = 1000, tags: tuple[str, ...] = ()) -> dict:
+    return {"uid": uid, "name": name, "isDownloadable": True, "faceCount": faces, "viewerUrl": f"https://sketchfab.com/3d-models/{uid}",
+            "license": {"label": label}, "user": {"displayName": "Ann | Co"}, "tags": [{"name": t} for t in tags],
+            "thumbnails": {"images": [{"url": "https://media.sketchfab.com/a-small.jpg", "width": 64},
+                                      {"url": "https://media.sketchfab.com/a-big.jpg", "width": 640}]}}
+
+
+class KeyedSources(unittest.TestCase):
+    """Sketchfab and Poly Pizza: canned JSON, no network, no real keys."""
+
+    def setUp(self) -> None:
+        self._env = dict(os.environ)
+        for k in (acquire.SF_KEY_ENV, acquire.PP_KEY_ENV):
+            os.environ.pop(k, None)
+
+    def tearDown(self) -> None:
+        os.environ.clear()
+        os.environ.update(self._env)
+
+    def test_sketchfab_parse_filters_licenses(self) -> None:
+        labels = ["CC0 Public Domain", "CC Attribution", "CC Attribution-ShareAlike", "CC Attribution-NoDerivs",
+                  "CC Attribution-NonCommercial", "CC Attribution-NonCommercial-ShareAlike", "Standard", "Editorial"]
+        hits = acquire.parse_sketchfab({"results": [_sf(f"u{i}", "Sneaker", lab) for i, lab in enumerate(labels)]})
+        self.assertEqual([(h.asset_id, h.license) for h in hits], [("u0", "CC0 1.0"), ("u1", "CC-BY 4.0")])
+        h = hits[0]
+        self.assertEqual((h.polycount, h.preview, h.page), (1000, "https://media.sketchfab.com/a-big.jpg", "https://sketchfab.com/3d-models/u0"))
+
+    def test_polypizza_parse_filters_licenses(self) -> None:
+        def r(i: str, lic: str) -> dict:
+            return {"ID": i, "Title": "Trainer", "Download": f"https://static.poly.pizza/{i}.glb", "Tri Count": "474",
+                    "Creator": {"Username": "jeremy"}, "Licence": lic, "Tags": ["shoe"], "Thumbnail": "https://static.poly.pizza/t.webp"}
+        hits = acquire.parse_polypizza({"results": [r("a", "CC-BY 3.0"), r("b", "CC0 1.0"), r("c", "CC-BY-NC 3.0"), r("d", "CC-BY-SA 4.0"), r("e", "")]})
+        self.assertEqual([(h.asset_id, h.polycount, h.authors) for h in hits], [("a", 474, ["jeremy"]), ("b", 474, ["jeremy"])])
+        self.assertEqual(hits[0].url, "https://poly.pizza/m/a")
+
+    def test_relevance_ranking_uses_head_noun(self) -> None:
+        hits = acquire.parse_sketchfab({"results": [_sf("a", "Anime Girl", "CC Attribution", tags=("girl",)),
+                                                    _sf("b", "Nike-like Sneaker", "CC0 Public Domain", tags=("shoe",))]})
+        self.assertTrue(decide.recommend(hits, "sneaker").startswith("download sketchfab:b"))
+        self.assertTrue(decide.recommend(hits[:1], "sneaker").startswith("build"))
+
+    def test_hosts(self) -> None:
+        for ok in ("https://sketchfab-prod-media.s3.amazonaws.com/x.zip", "https://static.poly.pizza/a.glb", "https://api.sketchfab.com/v3/x"):
+            acquire.check_url(ok)
+        for bad in ("http://static.poly.pizza/a.glb", "file:///etc/passwd", "https://evil.s3.amazonaws.com/x.zip",
+                    "https://static.poly.pizza.evil.example/a.glb"):
+            with self.assertRaises(ValueError, msg=bad):
+                acquire.check_url(bad)
+
+    def test_redirect_to_unknown_host_and_key_not_forwarded(self) -> None:
+        import urllib.request as ur
+        h = acquire._CheckedRedirect()
+        req = ur.Request("https://api.sketchfab.com/v3/x", headers={"Authorization": "Token k"})
+        with self.assertRaises(ValueError):
+            h.redirect_request(req, None, 302, "Found", {}, "https://evil.example/x.zip")
+        new = h.redirect_request(req, None, 302, "Found", {}, "https://sketchfab-prod-media.s3.amazonaws.com/x.zip")
+        self.assertIsNotNone(new)
+        self.assertFalse(new.has_header("Authorization"))
+
+    def test_download_api_checks_url_size_and_key(self) -> None:
+        a = acquire.parse_sketchfab({"results": [_sf("u1", "Sneaker", "CC0 Public Domain")]})[0]
+        with self.assertRaises(ValueError):  # no key
+            acquire.sketchfab_gltf_zip(a)
+        os.environ[acquire.SF_KEY_ENV] = "sekrit-token"
+        good = {"gltf": {"url": "https://sketchfab-prod-media.s3.amazonaws.com/m.zip", "size": 100}}
+        with mock.patch.object(acquire, "_json", return_value=good) as j:
+            self.assertEqual(acquire.sketchfab_gltf_zip(a), ("https://sketchfab-prod-media.s3.amazonaws.com/m.zip", 100))
+            self.assertEqual(j.call_args.args[1], {"Authorization": "Token sekrit-token"})
+        for bad in ({"gltf": {"url": "http://sketchfab-prod-media.s3.amazonaws.com/m.zip", "size": 1}},
+                    {"gltf": {"url": "https://evil.example/m.zip", "size": 1}},
+                    {"gltf": {"url": "https://sketchfab-prod-media.s3.amazonaws.com/m.zip", "size": acquire.MAX_FILE_BYTES + 1}},
+                    {"usdz": {}}):
+            with mock.patch.object(acquire, "_json", return_value=bad), self.assertRaises(ValueError, msg=str(bad)):
+                acquire.sketchfab_gltf_zip(a)
+
+    def test_face_count_refusal(self) -> None:
+        a = acquire.parse_sketchfab({"results": [_sf("u1", "Big", "CC0 Public Domain", faces=250_000)]})[0]
+        with tempfile.TemporaryDirectory() as t, self.assertRaises(ValueError):
+            acquire.fetch(a, Path(t) / "x")
+        self.assertFalse((Path(t) / "x").exists())
+        acquire.check_tris(a, 300_000)
+
+    def test_key_redacted_from_errors(self) -> None:
+        os.environ[acquire.PP_KEY_ENV] = "sekrit-key"
+        boom = OSError("HTTP 500 for token sekrit-key")
+        with mock.patch.object(acquire._OPENER, "open", side_effect=boom), self.assertRaises(RuntimeError) as cm:
+            acquire._get("https://api.poly.pizza/v1.1/search/x", headers={"x-auth-token": "sekrit-key"})
+        self.assertNotIn("sekrit-key", str(cm.exception))
+        self.assertNotIn("sekrit-key", acquire.redact("a sekrit-key b"))
+
+    def test_missing_keys_disable_sources(self) -> None:
+        with mock.patch.object(acquire, "_json", side_effect=AssertionError("no network without keys")):
+            hits, notes = acquire.search_keyed("sneaker")
+        self.assertEqual(hits, [])
+        self.assertEqual(len(notes), 2)
+        self.assertTrue(all("skipped" in n and "not set" in n for n in notes))
+
+    def test_search_keyed_with_keys(self) -> None:
+        os.environ[acquire.SF_KEY_ENV] = "k1"
+        os.environ[acquire.PP_KEY_ENV] = "k2"
+        pp = {"results": [{"ID": "z", "Title": "Trainer", "Download": "https://static.poly.pizza/z.glb", "Creator": {"Username": "j"}, "Licence": "CC0 1.0"}]}
+        sf = {"results": [_sf("s", "Sneaker", "CC Attribution")]}
+        with mock.patch.object(acquire, "_json", side_effect=[sf, sf, pp]) as j:
+            hits, notes = acquire.search_keyed("sneaker")
+        self.assertEqual([h.id for h in hits], ["sketchfab:s", "sketchfab:s", "polypizza:z"])
+        self.assertIn("license=cc0", j.call_args_list[0].args[0])
+        self.assertEqual(j.call_args_list[2].args[1], {"x-auth-token": "k2"})
+        self.assertEqual(notes, ["sketchfab searched", "polypizza searched"])
+
+    def test_license_row_keyed(self) -> None:
+        by, cc0 = acquire.parse_sketchfab({"results": [_sf("u1", "Red | Sneaker", "CC Attribution"), _sf("u2", "Shoe", "CC0 Public Domain")]})
+        r = acquire.license_row(by, "Sneaker prop")
+        self.assertEqual(r["markdown"], "| Red / Sneaker | Ann / Co (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/u1 | Sneaker prop |")
+        self.assertIn('author: "Ann / Co (Sketchfab)",', r["credits_ts"])
+        self.assertIn('license: "CC0 1.0",', acquire.license_row(cc0, "x")["credits_ts"])
+        self.assertEqual(acquire.license_row(cc0, "x")["markdown"].count("|"), 6)
+
+    def test_sketchfab_zip_fetch(self) -> None:
+        """End to end with a canned zip: extracts under out_dir, writes SHA256SUMS."""
+        a = acquire.parse_sketchfab({"results": [_sf("u1", "Sneaker", "CC0 Public Domain")]})[0]
+        os.environ[acquire.SF_KEY_ENV] = "k"
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("scene.gltf", "{}")
+        with tempfile.TemporaryDirectory() as t, \
+                mock.patch.object(acquire, "_json", return_value={"gltf": {"url": "https://sketchfab-prod-media.s3.amazonaws.com/m.zip", "size": 1}}), \
+                mock.patch.object(acquire, "_get", return_value=buf.getvalue()):
+            files = acquire.fetch(a, Path(t) / "o")
+            self.assertTrue((Path(t) / "o" / "scene.gltf").exists())
+            self.assertIn("SHA256SUMS", [f.name for f in files])
+
+
 def _online() -> bool:
     try:
         urllib.request.urlopen(urllib.request.Request("https://api.polyhaven.com/", headers={"User-Agent": acquire.UA}), timeout=8)
         return True
     except OSError:
         return False
+
+
+class LiveKeyed(unittest.TestCase):
+    """Needs both keys (run via `bash scripts/with-env.sh python3 -I ...`): sneaker from Sketchfab."""
+
+    def test_sneaker_sketchfab(self) -> None:
+        if not (acquire.sketchfab_key() and _online()):
+            self.skipTest("no SKETCHFAB_API_TOKEN or network down")
+        hits = [h for h in acquire.search_keyed("sneaker")[0] if h.source == "sketchfab"]
+        hits = [h for h in hits if decide.relevance(h, "sneaker") == 2]  # name/tags must say sneaker
+        for h in hits[:5]:
+            print(f"\n  {h.name!r} by {h.authors[0]} {h.license} {h.polycount} tris {h.url}")
+        best = next(h for h in hits if h.polycount and h.polycount <= 60_000)
+        out = Path("/tmp/acquire/sneaker-sf")
+        if out.exists():
+            shutil.rmtree(out)
+        files = acquire.fetch(best, out)
+        gltf = next(f for f in files if f.suffix == ".gltf")
+        png, glb = Path("/tmp/acquire/sneaker-sf.png"), Path("/tmp/acquire/sneaker-sf.glb")
+        png.unlink(missing_ok=True)
+        glb.unlink(missing_ok=True)
+        code = (f"import sys, json, bpy; sys.path.insert(0, {str(HERE)!r}); import kitbash; "
+                f"bpy.ops.wm.read_factory_settings(use_empty=True); o = kitbash.import_asset({str(gltf)!r}); "
+                f"print('BBOX_RAW', [tuple(v) for v in kitbash.world_bbox(o)]); "
+                f"kitbash.normalize(o, real_size_m=(0.29, 0.11, 0.12)); "
+                f"m = [x for x in bpy.data.objects if x.type == 'MESH']; "
+                f"print('KITBASH_REPORT', json.dumps(kitbash.report(m))); "
+                f"bpy.ops.export_scene.gltf(filepath={str(glb)!r}, export_format='GLB'); "
+                f"kitbash.render_preview({str(png)!r}, m, 640, 360)")
+        r = subprocess.run(["nice", "-n", "19", "blender", "--background", "--factory-startup", "--python-exit-code", "1",
+                            "--threads", "2", "--python-expr", code], capture_output=True, text=True, timeout=900)
+        self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-1500:])
+        print("\n" + best.id, next(ln for ln in r.stdout.splitlines() if ln.startswith("KITBASH_REPORT ")))
+        self.assertTrue(png.stat().st_size > 2000)
 
 
 class Live(unittest.TestCase):
@@ -285,6 +454,6 @@ class Live(unittest.TestCase):
 if __name__ == "__main__":
     if "--offline" in sys.argv:
         sys.argv.remove("--offline")
-        suite = unittest.defaultTestLoader.loadTestsFromTestCase(Offline)
+        suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in (Offline, KeyedSources))
         sys.exit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
     unittest.main(verbosity=2)

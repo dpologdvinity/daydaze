@@ -93,7 +93,10 @@ def recommend(hits: list[acquire.Asset], query: str, kind: str = "models") -> st
 
 
 def build_or_download(query: str, kind: str = "models") -> str:
-    return recommend(acquire.search(query, kinds=(kind,)), query, kind)
+    notes: list[str] = []
+    out = recommend(acquire.search(query, kinds=(kind,), notes=notes), query, kind)
+    sources = "sources: polyhaven, ambientcg" + "".join(f"; {n}" for n in notes)
+    return f"{sources}\n{out}"
 
 
 if __name__ == "__main__":
