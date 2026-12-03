@@ -14,6 +14,9 @@ adaptive sampling, low bounce caps (diffuse/glossy/transmission), clamping
 indirect light (kills fireflies so fewer samples suffice), a texture size cap,
 the light tree (many lights) and a lower subdivision level. Tile size does
 not matter on CPU. Threads are pinned (default 2) so shared machines stay usable.
+Timings are for an idle machine. A real full scene (floor, many objects) under
+load takes 3-4x longer, and portrait frames cost more than landscape: check
+`os.getloadavg()[0]` first and pick the tier with `suggest_tier()`.
 Measured numbers per tier: see `test_appearance.py --bench` and the skill.
 """
 
@@ -47,6 +50,19 @@ TIERS: dict[str, Tier] = {
     "review": Tier(960, 64, 0.03, 3, 4, 4, 1, 8.0, "2048", 2),
     "final": Tier(None, 256, 0.01, 4, 6, 8, 2, 20.0, "OFF", 6),
 }
+
+
+def suggest_tier(load: float | None = None, cpus: int | None = None) -> str:
+    """Cheapest sensible tier for the current machine load: `draft` when busy, else `review`.
+
+    Never returns `final`; ask for that explicitly. Under heavy load even `review`
+    of a full scene can take 2-3 minutes per view.
+    """
+    import os
+
+    load = os.getloadavg()[0] if load is None else load
+    cpus = cpus or os.cpu_count() or 1
+    return "draft" if load > cpus * 0.5 else "review"
 
 
 def apply_fast_preview(scene: bpy.types.Scene, quality: str = "draft", threads: int = 2) -> Tier:

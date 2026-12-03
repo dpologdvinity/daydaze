@@ -8,6 +8,7 @@ Previews land in /tmp/blender-recipes/<topic>.png. Exits nonzero on failure.
 
 from __future__ import annotations
 
+import math
 import os
 import sys
 import traceback
@@ -250,6 +251,88 @@ def t_organic() -> None:
     raise AssertionError("expected ValueError")
 
 
+def t_plastic_mesh() -> None:
+    """Plastic and mesh-fabric recipes build, wire alpha/normal, and mesh holes hit the requested open area."""
+    from blender.recipes import plastic
+
+    c.studio(cam_loc=(1.6, -2.4, 1.6), target=(0, 0, 0.3))
+    m = plastic.make_plastic_material("1c1c1e", 0.4)
+    check_material(m, procedural=False)
+    assert m.node_tree.nodes["Principled BSDF"].inputs["Normal"].links, "orange-peel bump not wired"
+    flat = plastic.make_plastic_material("1c1c1e", 0.4, textured=False)
+    assert not flat.node_tree.nodes["Principled BSDF"].inputs["Normal"].links
+    ma = plastic.make_mesh_fabric(mode="alpha")
+    assert ma.node_tree.nodes["Principled BSDF"].inputs["Alpha"].links, "alpha holes not wired"
+    mb = plastic.make_mesh_fabric(mode="bump")
+    assert mb.node_tree.nodes["Principled BSDF"].inputs["Normal"].links, "hole bump not wired"
+    assert abs(sum(abs(math.sin(i * 0.1) * math.sin(j * 0.1)) > plastic._hole_threshold(0.5) for i in range(1, 32) for j in range(1, 32)) / 961 - 0.5) < 0.12
+    for bad in (lambda: plastic.make_plastic_material(roughness=2.0), lambda: plastic.make_mesh_fabric(mode="x"),
+                lambda: plastic.make_mesh_fabric(hole_ratio=1.0)):
+        try:
+            bad()
+        except ValueError:
+            continue
+        raise AssertionError("expected ValueError")
+    for i, mat in enumerate((m, ma, mb)):
+        o = c.sphere((i - 1, 0, 0.5), 0.4)
+        o.data.materials.append(mat)
+    # the Alpha socket must clip in Cycles previews
+    ma.surface_render_method = "DITHERED"
+
+
+def t_ceramic_soft() -> None:
+    """Ceramic, coffee, knit, foam and rubber recipes build valid graphs and honor scale_m."""
+    from blender.recipes import ceramic_liquid as cl
+    from blender.recipes import soft_goods as sg
+
+    c.studio(cam_loc=(2.4, -3.0, 1.6), target=(0, 0, 0.4))
+    mats = [cl.make_ceramic_material(foot_height=0.02, scale_m=0.1), cl.make_coffee_material(scale_m=0.1),
+            sg.make_knit_material(), sg.make_foam_material(scale_m=0.3), sg.make_rubber_material(scale_m=0.3)]
+    for i, m in enumerate(mats):
+        check_material(m, procedural=True)
+        o = c.sphere((i * 0.9 - 1.8, 0, 0.4), 0.4)
+        o.data.materials.append(m)
+
+    def first_mapping(m: bpy.types.Material) -> float:
+        return next(n.inputs["Scale"].default_value[0] for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeMapping")
+
+    assert abs(first_mapping(cl.make_coffee_material(scale_m=0.1)) / first_mapping(cl.make_coffee_material()) - 10) < 1e-3
+    assert abs(first_mapping(sg.make_foam_material(scale_m=0.05)) / first_mapping(sg.make_foam_material()) - 20) < 1e-3
+    for bad in (lambda: cl.make_coffee_material(roast=2), lambda: cl.make_ceramic_material(speckle=-1),
+                lambda: sg.make_knit_material(stitch_m=0), lambda: sg.make_rubber_material(rib_pitch_m=-1)):
+        try:
+            bad()
+        except ValueError:
+            continue
+        raise AssertionError("expected ValueError")
+
+
+def t_scale() -> None:
+    """scale_m multiplies every Mapping frequency by 1/scale_m and shrinks bump distances with the object."""
+    from blender.recipes import leather, metal
+
+    c.studio(cam_loc=(1.6, -2.4, 1.6), target=(0, 0, 0.5))
+
+    def mappings(mat: bpy.types.Material) -> list[float]:
+        return [n.inputs["Scale"].default_value[1] for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeMapping"]
+
+    big, small = leather.make_leather_material(seed=1), leather.make_leather_material(seed=1, scale_m=0.02)
+    assert all(abs(s / b - 50.0) < 1e-3 for b, s in zip(mappings(big), mappings(small), strict=True)), (mappings(big), mappings(small))
+    mb, ms = metal.make_metal_material(1, "scratched"), metal.make_metal_material(1, "scratched", scale_m=0.05)
+    assert all(abs(s / b - 20.0) < 1e-3 for b, s in zip(mappings(mb), mappings(ms), strict=True)), (mappings(mb), mappings(ms))
+    fa, fb = leather.make_fabric_material(1), leather.make_fabric_material(1, scale_m=0.1)
+    assert all(abs(s / b - 10.0) < 1e-3 for b, s in zip(mappings(fa), mappings(fb), strict=True))
+    try:
+        leather.make_leather_material(scale_m=0.0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
+    for i, mat in enumerate((big, small)):
+        o = c.sphere((i - 0.5, 0, 0.5), 0.4)
+        o.data.materials.append(mat)
+
+
 TESTS: dict[str, Callable[[], None]] = {
     "wood": t_wood,
     "metal": t_metal,
@@ -262,6 +345,9 @@ TESTS: dict[str, Callable[[], None]] = {
     "architecture": t_architecture,
     "skin": t_skin,
     "organic": t_organic,
+    "plastic_mesh": t_plastic_mesh,
+    "scale": t_scale,
+    "ceramic_soft": t_ceramic_soft,
 }
 
 
