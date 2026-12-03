@@ -14,18 +14,22 @@ they bake to textures with the usual Cycles bake (see `blender-texture-baking`).
 
 | Need | Recipe | Function | Looks-real (1-10) |
 | --- | --- | --- | --- |
-| Wood: rings, fibers, knots, finish | [wood](recipes/wood.md) | `wood.make_wood_material`, `wood.build_plank` | 6.5 |
+| Wood: rings, fibers, knots, finish | [wood](recipes/wood.md) | `wood.make_wood_material`, `wood.build_plank` | 7 (was 5) |
 | Brushed, scratched, galvanized, rusted metal | [metal](recipes/metal.md) | `metal.make_metal_material` | 6 |
-| Leather and woven cloth | [leather-fabric](recipes/leather-fabric.md) | `leather.make_leather_material`, `make_fabric_material` | 5 |
-| Metallic car paint, clear and dirty glass | [paint-glass](recipes/paint-glass.md) | `paint_glass.make_car_paint_material`, `make_glass_material` | 7 / 6 |
+| Leather and woven cloth (plain, twill) | [leather-fabric](recipes/leather-fabric.md) | `leather.make_leather_material`, `make_fabric_material` | leather 6, cloth 5 (was 4) |
+| Metallic car paint, clear and dirty glass, tumbler | [paint-glass](recipes/paint-glass.md) | `paint_glass.make_car_paint_material`, `make_glass_material`, `build_tumbler` | paint 7, glass 7 (was 4) |
 | Concrete, plaster, brick, ground grime | [masonry](recipes/masonry.md) | `masonry.make_concrete_material`, `make_brick_material`, `add_ground_grime` | brick 7, concrete 5 |
-| Panel lines, screws, hinge, bevels | [hardsurface](recipes/hardsurface.md) | `hardsurface.build_panel` | 5 |
+| Panel lines, screws, hinge, bevels, chipped paint | [hardsurface](recipes/hardsurface.md) | `hardsurface.build_panel`, `make_painted_panel_material` | 7 (was 5) |
 | Lights, lens DOF, AgX, glare | [lighting](recipes/lighting.md) | `lighting.setup_lighting`, `setup_camera`, `setup_color` | 7 |
+| Car body blockout | [vehicle](recipes/vehicle.md) | `vehicle.build_car_body` | 5 |
+| Building from a footprint | [architecture](recipes/architecture.md) | `architecture.build_building` | 6 |
+| Skin and subsurface | [skin](recipes/skin.md) | `skin.make_skin_material` | 5 |
+| Organic form with subdivision | [organic](recipes/organic.md) | `organic.build_gourd` | 6 |
+| Low-poly asset with baked detail | [lowpoly-baking](recipes/lowpoly-baking.md) | links to `bake_pipeline.py` (branch `feat/blender-bake-export`) | n/a |
 
-Not yet written (research or code missing): skin/subsurface, organic
-subdivision/sculpt, vehicle modeling, architecture with geometry nodes,
-low-poly baking workflow. Use `blender-sculpting`, `blender-geometry-nodes`,
-`blender-game-optimization` and `blender-texture-baking` for those.
+Honest-check tool: `compare_refs.py` renders a material flat next to a real CC0
+Poly Haven photo (`/tmp/blender-recipes/refs/<topic>_cmp.png`); every material
+marked "was N" above was fixed by looking at that side-by-side, not by feel.
 
 ## Use
 
@@ -48,6 +52,11 @@ Set Cycles `threads_mode="FIXED"`, `threads=2` on a shared machine.
 
 ## Blender 5.3 API gotchas hit while building these
 
+- `bpy.ops.object.transform_apply` defaults to `location=True`: applying scale after `primitive_*_add(location=...)` bakes the position into the mesh, and a later `obj.location = ...` doubles the offset (objects floated at twice the height). Pass `location=False, rotation=False, scale=True`.
+- Wave texture RINGS multiplies radius by 20 inside the node: ring period = 2 pi / (20 x Scale). Scale 480 aliases to gray.
+- `join` leaves an empty material slot 0 when the first object had none; `materials.append` then shows nothing. Clear slots after joining.
+- Mixing a coordinate vector with a noise color (Voronoi warp) needs a factor of about one cell (1 / scale); the tutorial value 0.02 turns a scale-380 Voronoi into noise.
+- Voronoi on a texture frequency whose cells are sub-pixel at 480 px renders as flat gray; frame the patch so detail spans 8+ px.
 - `Material.use_nodes = True` still works but warns (removal in 6.0). Principled sockets: `Coat Weight`, `Coat Roughness`, `Specular IOR Level`, `Transmission Weight`, `Sheen Weight`, `Diffuse Roughness`; there is no `Subsurface Color` input.
 - Mix node: sockets share names, address them by identifier (`A_Color`, `B_Color`, `Factor_Float`) and read `Result_Color` by identifier; `outputs["Result_Color"]` raises `KeyError: key "Result_Color" not found` (the name is `Result`).
 - Noise texture has no `Normalize` socket; `noise_dimensions` is a property. Wave texture has `wave_type` BANDS/RINGS only plus `rings_direction`.

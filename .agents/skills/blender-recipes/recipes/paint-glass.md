@@ -12,6 +12,8 @@ Paint: Principled metallic 0.85, roughness 0.3, Coat Weight 1, Coat Roughness 0.
 
 Glass: Transmission Weight 1, roughness 0, IOR 1.45 (window glass 1.52), Base Color near white tint. Dirt: Noise scale 5 detail 8 distortion 0.6 -> ramp -> roughness up to 0.3; plus edge mask for grimy borders.
 
+Tumbler: `build_tumbler()` spins a 7-point closed profile (3 mm wall, heavy base, 1.5 mm lip) 48 steps; real thickness is what makes glass read. A clear sphere over a checker backdrop shows correct refraction (about 7). The clear tumbler renders mostly dark on a dark floor at 24 samples (it refracts the floor): backdrop and more samples help. The earlier "milky" glass was my test using dirt 0.8; clear glass is `make_glass_material()` with dirt 0.
+
 ## Common mistakes
 
 - Metallic 1 with no coat: looks like chrome paint. Flake normals on the coat: sparkly plastic.

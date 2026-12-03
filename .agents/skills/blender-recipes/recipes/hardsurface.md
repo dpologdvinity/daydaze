@@ -12,6 +12,10 @@ Slab 0.8 x 0.5 x 0.03 -> one EXACT Boolean difference per groove cutter (width 4
 
 Tutorial's non-destructive alternative: modifiers Edge Split (sharp edges only) -> Solidify (outward) -> Bevel with Clamp Overlap off; mark panel loops sharp in Edit Mode; clear sharp to remove a cut. Good when you later bake the cuts to a normal map. Subdivision-based panels: cut with Knife on the subdivided cage, separate with P, Solidify with rim off.
 
+## Material: `make_painted_panel_material(color, wear, seed)`
+
+v1 rendered flat gray (score 5) because (a) my test appended the material after `join` left an empty slot 0, so the paint never showed; `build_panel` now clears slots; (b) no edge or cavity response. Now: enamel (metallic 0, roughness 0.45, coat 0.3), Bevel-node edge mask (radius 4 mm) broken by Noise 180 and ramp flips to bare steel (metallic 1, gray 0.55, rough 0.33), ambient-occlusion node darkens grooves. Reads as chipped painted steel (about 7).
+
 ## Common mistakes
 
 - Bevel before Boolean: cut edges stay razor sharp.

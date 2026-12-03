@@ -69,3 +69,32 @@ def make_glass_material(tint: str = "e8f4f0", dirt: float = 0.0, seed: int = 1, 
         mix = c.math_node(nt, "MAXIMUM", c.out(r, "Color"), c.math_node(nt, "MULTIPLY", em, 0.5 * dirt, -300, -400).outputs[0], -200, -200)
         c.link(nt, mix.outputs[0], bsdf.inputs["Roughness"])
     return mat
+
+
+def build_tumbler(name: str = "tumbler", height: float = 0.11, radius: float = 0.037) -> bpy.types.Object:
+    """Thick-bottomed drinking glass as a closed spun profile (a solid glass volume).
+
+    Glass only looks like glass when it has real thickness: the refracting wall,
+    the heavy base and the 1.5 mm lip are what read. Spun from a 7-point profile
+    with 48 steps, smooth shaded, origin at the base center."""
+    import math
+
+    import bmesh
+
+    prof = [(0.0, 0.0), (radius - 0.007, 0.0), (radius - 0.003, 0.004), (radius, height), (radius - 0.0025, height), (radius - 0.0045, 0.015), (0.0, 0.011)]
+    bm = bmesh.new()
+    vs = [bm.verts.new((r, 0.0, z)) for r, z in prof]
+    es = [bm.edges.new((vs[i], vs[(i + 1) % len(vs)])) for i in range(len(vs))]
+    bmesh.ops.spin(bm, geom=vs + es, cent=(0, 0, 0), axis=(0, 0, 1), angle=2 * math.pi, steps=48)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum(f.calc_center_median().x * f.normal.x + f.calc_center_median().y * f.normal.y for f in bm.faces if f.calc_center_median().z > height * 0.5) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)  # outward = away from the axis on the upper wall
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    for p in me.polygons:
+        p.use_smooth = True
+    return o

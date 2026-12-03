@@ -13,61 +13,81 @@ import bpy
 
 from . import common as c
 
-# species -> (light hex, dark hex, ring scale, base roughness)
-SPECIES: dict[str, tuple[str, str, float, float]] = {
-    "oak": ("b98d56", "6a4524", 7.0, 0.55),
-    "walnut": ("6b4a33", "2b1a10", 6.0, 0.5),
-    "pine": ("e0b673", "b0763a", 9.0, 0.6),
-    "cherry": ("b4623e", "6e301a", 5.0, 0.5),
-    "ebony": ("3a2c24", "130d0a", 12.0, 0.45),
+# species -> (light hex, dark hex, Wave scale: ring period = 2*pi/(20*scale) m, base roughness, latewood contrast)
+SPECIES: dict[str, tuple[str, str, float, float, float]] = {
+    "oak": ("a8743a", "5a3416", 46.0, 0.55, 0.45),
+    "walnut": ("6a3416", "1c0c04", 28.0, 0.5, 0.75),
+    "pine": ("d09a50", "9a5a24", 26.0, 0.6, 0.55),
+    "cherry": ("b4623e", "6e301a", 52.0, 0.5, 0.5),
+    "ebony": ("3a2c24", "130d0a", 60.0, 0.45, 0.5),
 }
 FINISHES = ("raw", "oiled", "varnished")
 
 
 def make_wood_material(seed: int = 1, species: str = "oak", finish: str = "oiled", knots: bool = True, wear: float = 0.5) -> bpy.types.Material:
-    """Build a wood material. Raises ValueError on an unknown species/finish."""
+    """Build a wood material. Raises ValueError on an unknown species/finish.
+
+    Real boards are cut so growth rings cross the face obliquely: the ring axis
+    drifts in Z along the length (z = a + s*x), which draws the long "cathedral"
+    arches of flat-sawn timber. Ring contrast is low (latewood is only ~25 percent
+    darker); the realism comes from stretch (~1:15) and fine pores, not from bold lines."""
     if species not in SPECIES:
         raise ValueError(f"unknown species {species!r}; choose from {sorted(SPECIES)}")
     if finish not in FINISHES:
         raise ValueError(f"unknown finish {finish!r}; choose from {FINISHES}")
-    light, dark, ring_scale, rough0 = SPECIES[species]
+    light, dark, ring_scale, rough0, contrast = SPECIES[species]
+    rnd = c.random.Random(seed)
     mat = c.new_material(f"wood_{species}_{finish}_{seed}")
     nt = mat.node_tree
     bsdf = c.principled(mat)
 
-    # Rings: coords shifted so the ring center sits outside the plank (flat-sawn arcs).
-    base_v = c.coords(nt, seed, scale=(0.25, 1, 1))
-    # Domain warp: low-frequency noise nudges the coordinates so rings wander
-    # instead of forming ruler-straight stripes (the #1 fake-wood tell).
-    warp = c.add(nt, "ShaderNodeTexNoise", -1100, 500)
-    c.set_in(warp, Scale=1.6, Detail=3.0, Roughness=0.6)
-    c.link(nt, base_v, warp.inputs["Vector"])
-    wadd = c.add(nt, "ShaderNodeVectorMath", -1050, 380, operation="MULTIPLY_ADD")
-    c.link(nt, c.out(warp, "Color"), wadd.inputs[0])
-    wadd.inputs[1].default_value = (0.5, 0.5, 0.5)
-    c.link(nt, base_v, wadd.inputs[2])
-    ring_v = wadd.outputs[0]
-    wave = c.add(nt, "ShaderNodeTexWave", -1000, 300, wave_type="RINGS", rings_direction="X", wave_profile="SAW")
-    c.set_in(wave, Scale=ring_scale * 1.5, Distortion=6.0, Detail=4.0, Detail_Scale=1.5, Detail_Roughness=0.6)
-    c.link(nt, ring_v, wave.inputs["Vector"])
+    # Ring axis geometry: (x, y + y0 + warp, a + s*x + warp) fed to RINGS around X.
+    tc = c.add(nt, "ShaderNodeTexCoord", -1600, 400)
+    sep = c.add(nt, "ShaderNodeSeparateXYZ", -1400, 400)
+    c.link(nt, tc.outputs["Object"], sep.inputs["Vector"])
+    slope = rnd.uniform(0.12, 0.3)
+    tilt = c.math_node(nt, "MULTIPLY_ADD", c.out(sep, "X"), slope, -1250, 300)
+    tilt.inputs[2].default_value = rnd.uniform(0.05, 0.12)  # axis depth below the face (m)
+    ypos = c.math_node(nt, "ADD", c.out(sep, "Y"), rnd.uniform(-0.05, 0.05), -1250, 450)
+    comb = c.add(nt, "ShaderNodeCombineXYZ", -1100, 400)
+    c.link(nt, c.out(sep, "X"), comb.inputs["X"])
+    c.link(nt, ypos.outputs[0], comb.inputs["Y"])
+    c.link(nt, tilt.outputs[0], comb.inputs["Z"])
+    # Low-frequency warp stretched along the grain (ring wobble without zebra stripes).
+    wv = c.coords(nt, seed, scale=(2.0, 25.0, 25.0))
+    warp = c.add(nt, "ShaderNodeTexNoise", -1100, 650)
+    c.set_in(warp, Scale=1.0, Detail=3.0, Roughness=0.55)
+    c.link(nt, wv, warp.inputs["Vector"])
+    sub = c.add(nt, "ShaderNodeVectorMath", -950, 650, operation="SUBTRACT")
+    c.link(nt, c.out(warp, "Color"), sub.inputs[0])
+    sub.inputs[1].default_value = (0.5, 0.5, 0.5)
+    wadd = c.add(nt, "ShaderNodeVectorMath", -800, 500, operation="MULTIPLY_ADD")
+    c.link(nt, sub.outputs[0], wadd.inputs[0])
+    wadd.inputs[1].default_value = (0.0, 0.03, 0.03)
+    c.link(nt, comb.outputs[0], wadd.inputs[2])
+    wave = c.add(nt, "ShaderNodeTexWave", -650, 400, wave_type="RINGS", rings_direction="X", wave_profile="SAW")
+    c.set_in(wave, Scale=ring_scale, Distortion=1.5, Detail=3.0, Detail_Scale=3.0, Detail_Roughness=0.5)
+    c.link(nt, wadd.outputs[0], wave.inputs["Vector"])
 
     # Fibers: extremely stretched noise along the grain.
-    fib_v = c.coords(nt, seed + 7, scale=(0.02, 1.0, 1.0))
+    fib_v = c.coords(nt, seed + 7, scale=(0.03, 1.0, 1.0))
     fib = c.add(nt, "ShaderNodeTexNoise", -1000, 0, noise_dimensions="3D")
-    c.set_in(fib, Scale=140.0, Detail=6.0, Roughness=0.7)
+    c.set_in(fib, Scale=450.0, Detail=4.0, Roughness=0.7)
     c.link(nt, fib_v, fib.inputs["Vector"])
 
     # Low-frequency tone variation between boards/regions.
-    tone_v = c.coords(nt, seed + 13, scale=(0.3, 1, 1))
+    tone_v = c.coords(nt, seed + 13, scale=(0.15, 1, 1))
     tone = c.add(nt, "ShaderNodeTexNoise", -1000, -300)
-    c.set_in(tone, Scale=2.0, Detail=2.0)
+    c.set_in(tone, Scale=6.0, Detail=3.0)
     c.link(nt, tone_v, tone.inputs["Vector"])
 
-    col_ramp = c.ramp(nt, [(0.0, c.hexc(light)), (0.45, c.hexc(light)), (0.85, c.hexc(dark)), (1.0, c.hexc(dark))], -700, 300)
+    lw = c.hexc(light)
+    dk = tuple(lw[i] + (c.hexc(dark)[i] - lw[i]) * contrast for i in range(3)) + (1.0,)
+    col_ramp = c.ramp(nt, [(0.0, lw), (0.62, lw), (0.9, dk), (1.0, dk)], -700, 300)
     c.link(nt, wave.outputs["Fac"], col_ramp.inputs["Fac"])
     # Fibers darken pores a little; tone shifts brightness.
-    fib_col = c.mix_color(nt, col_ramp.outputs["Color"], None, 0.7, "MULTIPLY", -450, 250)
-    fib_dark = c.ramp(nt, [(0.38, c.gray(0.3)), (0.62, c.gray(1.0))], -700, 0)
+    fib_col = c.mix_color(nt, col_ramp.outputs["Color"], None, 0.45, "MULTIPLY", -450, 250)
+    fib_dark = c.ramp(nt, [(0.4, c.gray(0.5)), (0.6, c.gray(1.0))], -700, 0)
     c.link(nt, fib.outputs["Fac"], fib_dark.inputs["Fac"])
     c.link(nt, fib_dark.outputs["Color"], c.inp(fib_col, "B_Color"))
     tone_col = c.mix_color(nt, c.out(fib_col, "Result_Color"), None, 0.4, "OVERLAY", -250, 250)
@@ -78,11 +98,11 @@ def make_wood_material(seed: int = 1, species: str = "oak", finish: str = "oiled
     height = fib.outputs["Fac"]
 
     if knots:
-        kv = c.coords(nt, seed + 3, scale=(0.5, 1.0, 1.0))
+        kv = c.coords(nt, seed + 3, scale=(0.6, 1.0, 1.0))
         vor = c.add(nt, "ShaderNodeTexVoronoi", -1000, -600, feature="F1")
-        c.set_in(vor, Scale=1.1, Randomness=1.0)
+        c.set_in(vor, Scale=3.0, Randomness=1.0)
         c.link(nt, kv, vor.inputs["Vector"])
-        kmask = c.ramp(nt, [(0.0, c.gray(1.0)), (0.07, c.gray(0.9)), (0.16, c.gray(0.0))], -700, -600)
+        kmask = c.ramp(nt, [(0.0, c.gray(1.0)), (0.03, c.gray(0.8)), (0.045, c.gray(0.0))], -700, -600)
         c.link(nt, vor.outputs["Distance"], kmask.inputs["Fac"])
         kdark = c.mix_color(nt, color_out, c.hexc(dark), kmask.outputs["Color"], "MULTIPLY", -50, 250)
         color_out = c.out(kdark, "Result_Color")
@@ -100,7 +120,7 @@ def make_wood_material(seed: int = 1, species: str = "oak", finish: str = "oiled
     c.link(nt, color_out, bsdf.inputs["Base Color"])
     c.link(nt, rough_out, bsdf.inputs["Roughness"])
     c.set_in(bsdf, Coat_Weight=fin[1], Coat_Roughness=fin[2], Specular_IOR_Level=0.4)
-    b = c.bump(nt, height, 0.35 if finish == "raw" else 0.18, 0.01)
+    b = c.bump(nt, height, 0.5 if finish == "raw" else 0.3, 0.0008)
     c.link(nt, b.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 

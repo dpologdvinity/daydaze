@@ -198,7 +198,9 @@ def beveled_box(name: str, size: tuple[float, float, float], bevel: float = 0.01
     o = bpy.context.active_object
     o.name = name
     o.scale = (size[0] / 2, size[1] / 2, size[2] / 2)
-    bpy.ops.object.transform_apply(scale=True)
+    # transform_apply defaults to location=True too, which would bake `loc` into the mesh
+    # and make a later `obj.location = ...` double the offset (hit on 5.3): scale only.
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     m = o.modifiers.new("Bevel", "BEVEL")
     m.width = bevel
     m.segments = 3

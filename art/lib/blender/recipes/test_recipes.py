@@ -76,18 +76,35 @@ def t_leather() -> None:
 def t_paint_glass() -> None:
     from blender.recipes import paint_glass
 
-    c.studio(cam_loc=(0.5, -5.0, 2.2), target=(0, 0, 0.5))
-    mats = (
-        paint_glass.make_car_paint_material(1, "7a0c14", flake_scale=300.0),
-        paint_glass.make_car_paint_material(2, "0b2a5c", flake_scale=300.0, pearl="3fd0c0"),
-        paint_glass.make_glass_material(dirt=0.8),
-    )
-    for i, m in enumerate(mats):
+    c.studio(cam_loc=(0.3, -2.2, 0.8), target=(0, 0, 0.22), key=500.0)
+    # Striped backdrop so refraction and clarity are judgeable.
+    bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 1.6, 0.8), rotation=(1.5708, 0, 0))
+    bd = bpy.context.active_object
+    bm = c.new_material("backdrop")
+    chk = bm.node_tree.nodes.new("ShaderNodeTexChecker")
+    chk.inputs["Scale"].default_value = 14.0
+    bm.node_tree.links.new(chk.outputs["Color"], c.principled(bm).inputs["Base Color"])
+    bd.data.materials.append(bm)
+    paints = (paint_glass.make_car_paint_material(1, "7a0c14", flake_scale=300.0), paint_glass.make_car_paint_material(2, "0b2a5c", flake_scale=300.0, pearl="3fd0c0"))
+    for i, m in enumerate(paints):
         check_material(m, procedural=False)
-        o = c.sphere((-1.2 + i * 1.2, 0, 0.5), 0.5)
+        o = c.sphere((-1.0 + i * 0.6, 0, 0.25), 0.25)
         o.data.materials.append(m)
-    # something behind the glass sphere so refraction is visible
-    bpy.ops.mesh.primitive_cube_add(size=0.3, location=(1.2, 0.9, 0.15))
+    clear = paint_glass.make_glass_material()
+    dirty = paint_glass.make_glass_material(dirt=0.8)
+    for m in (clear, dirty):
+        check_material(m, procedural=False)
+    g1 = paint_glass.build_tumbler("g1")
+    g1.location = (0.15, 0, 0)
+    g1.scale = (2.2, 2.2, 2.2)
+    g1.data.materials.append(clear)
+    g2 = paint_glass.build_tumbler("g2")
+    g2.location = (0.5, 0, 0)
+    g2.scale = (2.2, 2.2, 2.2)
+    g2.data.materials.append(dirty)
+    s3 = c.sphere((0.9, 0, 0.25), 0.25)
+    s3.data.materials.append(clear)
+    assert len(g1.data.polygons) > 100
 
 
 def t_masonry() -> None:
@@ -100,7 +117,7 @@ def t_masonry() -> None:
         (masonry.make_concrete_material(3, "plaster", "d8cfc0"), 2.1),
     )
     for m, x in specs:
-        masonry.add_ground_grime(m, height=0.4)
+        masonry.add_ground_grime(m, height=0.25, z_zero=-0.9)
         check_material(m)
         w = masonry.build_wall(w=1.9, h=1.8, d=0.3)
         w.location = (x, 0, 0.9)
@@ -113,14 +130,15 @@ def t_masonry() -> None:
 
 
 def t_hardsurface() -> None:
-    from blender.recipes import hardsurface, metal
+    from blender.recipes import hardsurface
 
-    c.studio(cam_loc=(0.8, -2.6, 1.0), target=(0, 0, 0.25))
+    c.studio(cam_loc=(0.5, -1.6, 0.9), target=(0, 0, 0.25), key=250.0)
     p = hardsurface.build_panel(cols=2, rows=2)
     st = hardsurface.surface_stats(p)
     assert 500 < st["tris"] < 60000, st
     assert abs(st["x"] - 0.8) < 0.08, st
-    m = metal.make_metal_material(4, "scratched", "steel")
+    m = hardsurface.make_painted_panel_material("3d5a45", wear=0.7)
+    check_material(m)
     p.data.materials.append(m)
     p.location = (0, 0, 0.0)
 
@@ -152,6 +170,86 @@ def t_lighting() -> None:
     raise AssertionError("expected ValueError")
 
 
+def _solid(name: str, rgba: tuple[float, float, float, float], rough: float = 0.5, metallic: float = 0.0) -> bpy.types.Material:
+    m = c.new_material(name)
+    b = c.principled(m)
+    b.inputs["Base Color"].default_value = rgba
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metallic
+    return m
+
+
+def t_vehicle() -> None:
+    from blender.recipes import paint_glass, vehicle
+
+    c.studio(cam_loc=(5.5, -6.5, 2.4), target=(0, 0, 0.7), key=1000.0)
+    parts = vehicle.build_car_body()
+    paint = paint_glass.make_car_paint_material(3, "9a1c1c", flake=0.15, flake_scale=800.0)
+    glass = _solid("cabin_glass", (0.02, 0.03, 0.04, 1), 0.05)
+    tire = _solid("tire", (0.02, 0.02, 0.02, 1), 0.8)
+    lamp = _solid("lamp", (1, 0.9, 0.7, 1), 0.1)
+    parts["body"].data.materials[0] = paint
+    parts["body"].data.materials[1] = glass
+    for k, o in parts.items():
+        if k != "body":
+            o.data.materials.append(tire if k.startswith("wheel") else lamp)
+    assert 500 < len(parts["body"].data.polygons) < 40000
+    assert abs(parts["body"].dimensions.x - 4.2) < 0.2 and abs(parts["body"].dimensions.y - 1.8) < 0.2, parts["body"].dimensions
+    try:
+        vehicle.build_car_body(length=3.0, wheelbase=2.9)
+    except ValueError:
+        return
+    raise AssertionError("expected ValueError")
+
+
+def t_architecture() -> None:
+    from blender.recipes import architecture, masonry
+
+    c.studio(cam_loc=(14.0, -16.0, 7.0), target=(0, 0, 4.0), key=30000.0)
+    for i, (fp, fl, st) in enumerate((([(-9, 0), (-3, 0), (-3, 6), (-9, 6)], 3, "townhouse"), ([(1, 0), (9, 0), (9, 5), (1, 5)], 4, "office"))):
+        o = architecture.build_building(fp, fl, st, f"b{i}")
+        o.data.materials[0] = masonry.make_brick_material(i + 1, scale=0.5) if i == 0 else masonry.make_concrete_material(5, "plaster", "d8cfc0")
+        o.data.materials[1] = _solid("wg", (0.05, 0.1, 0.15, 1), 0.05)
+        o.data.materials[2] = _solid("trim", (0.7, 0.68, 0.64, 1), 0.7)
+        assert len(o.data.polygons) > 100
+        assert abs(o.dimensions.z - (fl * architecture.STYLES[st][0] + (1.6 if st == "townhouse" else 0))) < 0.5, o.dimensions
+    try:
+        architecture.build_building([(0, 0), (1, 0)], 1)
+    except ValueError:
+        return
+    raise AssertionError("expected ValueError")
+
+
+def t_skin() -> None:
+    from blender.recipes import skin
+
+    c.studio(cam_loc=(0.2, -1.9, 0.6), target=(0, 0, 0.45), key=300.0, floor=False)
+    for i, tone in enumerate(("pale", "tan", "deep")):
+        m = skin.make_skin_material(i + 1, tone, height=0.3)
+        check_material(m)
+        o = c.sphere((-0.65 + i * 0.65, 0, 0.45), 0.28, 5)
+        o.scale = (0.8, 0.9, 1.1)
+        o.data.materials.append(m)
+
+
+def t_organic() -> None:
+    from blender.recipes import organic
+
+    c.studio(cam_loc=(1.6, -2.2, 1.1), target=(0, 0, 0.35), key=300.0)
+    for i, ribs in enumerate((8, 12)):
+        g = organic.build_gourd(seed=i + 1, ribs=ribs)
+        g.location = (-0.7 + i * 1.4, 0, 0.42)
+        assert len(g.data.vertices) < 700
+        g.data.materials.append(_solid("pumpkin", (0.8, 0.3, 0.04, 1), 0.45))
+        for ch in g.children:
+            ch.data.materials.append(_solid("stem", (0.16, 0.22, 0.05, 1), 0.7))
+    try:
+        organic.build_gourd(ribs=2)
+    except ValueError:
+        return
+    raise AssertionError("expected ValueError")
+
+
 TESTS: dict[str, Callable[[], None]] = {
     "wood": t_wood,
     "metal": t_metal,
@@ -160,6 +258,10 @@ TESTS: dict[str, Callable[[], None]] = {
     "masonry": t_masonry,
     "hardsurface": t_hardsurface,
     "lighting": t_lighting,
+    "vehicle": t_vehicle,
+    "architecture": t_architecture,
+    "skin": t_skin,
+    "organic": t_organic,
 }
 
 

@@ -16,58 +16,92 @@ import bpy
 from . import common as c
 
 
-def make_concrete_material(seed: int = 1, kind: str = "concrete", tone: str = "8d8b86") -> bpy.types.Material:
-    """Poured concrete (pitted, stained) or plaster (smooth, trowel-mottled)."""
+def make_concrete_material(seed: int = 1, kind: str = "concrete", tone: str = "8a8576", formwork: bool = True, wall: bool = False) -> bpy.types.Material:
+    """Poured concrete (speckled, formwork seams) or plaster (smooth, mottled).
+
+    Compared against a CC0 photo, real concrete is *uniform*: a faint large-scale
+    tone drift (about +-6 percent), thousands of tiny dark air-bubble specks, thin
+    dark formwork seams every ~1 m, and almost no mid-scale blotching. `wall=True`
+    lays the seam grid on the XZ plane (wall facing -Y); otherwise on XY."""
     if kind not in ("concrete", "plaster"):
         raise ValueError("kind must be 'concrete' or 'plaster'")
     mat = c.new_material(f"{kind}_{seed}")
     nt = mat.node_tree
     bsdf = c.principled(mat)
     base = c.hexc(tone)
-    v = c.coords(nt, seed, scale=(1, 1, 1))
 
+    def scaled(k: float) -> tuple[float, float, float, float]:
+        return (base[0] * k, base[1] * k, base[2] * k, 1.0)
+
+    v = c.coords(nt, seed, scale=(1, 1, 1))
     macro = c.add(nt, "ShaderNodeTexNoise", -1000, 400)
-    c.set_in(macro, Scale=1.6, Detail=6.0, Roughness=0.6, Distortion=0.4)
+    c.set_in(macro, Scale=1.4, Detail=5.0, Roughness=0.6)
     c.link(nt, v, macro.inputs["Vector"])
     mid = c.add(nt, "ShaderNodeTexNoise", -1000, 100)
-    c.set_in(mid, Scale=9.0, Detail=8.0, Roughness=0.65)
+    c.set_in(mid, Scale=40.0, Detail=8.0, Roughness=0.7)
     c.link(nt, v, mid.inputs["Vector"])
-    # Rain streaks: stretched in Z, only on the wall's vertical direction
-    sv = c.coords(nt, seed + 8, scale=(6.0, 6.0, 0.6))
-    streak = c.add(nt, "ShaderNodeTexNoise", -1000, -200)
-    c.set_in(streak, Scale=6.0, Detail=4.0, Roughness=0.6)
-    c.link(nt, sv, streak.inputs["Vector"])
-    sr = c.ramp(nt, [(0.45, c.gray(1.0)), (0.7, c.gray(0.72))], -700, -200)
-    c.link(nt, c.out(streak, "Fac"), sr.inputs["Fac"])
-    tone_r = c.ramp(nt, [(0.35, (base[0] * 0.7, base[1] * 0.7, base[2] * 0.7, 1)), (0.65, (base[0] * 1.15, base[1] * 1.15, base[2] * 1.15, 1))], -700, 400)
+    tone_r = c.ramp(nt, [(0.3, scaled(0.92)), (0.7, scaled(1.07))], -700, 400)
     c.link(nt, c.out(macro, "Fac"), tone_r.inputs["Fac"])
-    col = c.mix_color(nt, c.out(tone_r, "Color"), c.out(sr, "Color"), 1.0, "MULTIPLY", -400, 300)
-    mid_r = c.ramp(nt, [(0.4, c.gray(0.82)), (0.6, c.gray(1.05))], -700, 100)
+    mid_r = c.ramp(nt, [(0.35, c.gray(0.93)), (0.65, c.gray(1.04))], -700, 100)
     c.link(nt, c.out(mid, "Fac"), mid_r.inputs["Fac"])
-    col2 = c.mix_color(nt, c.out(col, "Result_Color"), c.out(mid_r, "Color"), 1.0, "MULTIPLY", -200, 300)
-
-    # Pitting (air bubbles) = small Voronoi cells, concrete only.
+    col = c.mix_color(nt, c.out(tone_r, "Color"), c.out(mid_r, "Color"), 1.0, "MULTIPLY", -400, 300)
+    color_sock = c.out(col, "Result_Color")
     height: c.Socket = c.out(mid, "Fac")
+
     if kind == "concrete":
-        pit = c.add(nt, "ShaderNodeTexVoronoi", -1000, -500, feature="F1")
-        c.set_in(pit, Scale=90.0, Randomness=1.0)
+        # Air bubbles: tiny Voronoi pits, sparse via a noise gate.
+        pit = c.add(nt, "ShaderNodeTexVoronoi", -1000, -300, feature="F1")
+        c.set_in(pit, Scale=420.0, Randomness=1.0)
         c.link(nt, v, pit.inputs["Vector"])
-        pr = c.ramp(nt, [(0.0, c.gray(0.0)), (0.12, c.gray(1.0))], -700, -500)
+        pr = c.ramp(nt, [(0.0, c.gray(1.0)), (0.3, c.gray(0.0))], -700, -300)
         c.link(nt, c.out(pit, "Distance"), pr.inputs["Fac"])
-        # a sparse mask so only a few cells are bubbles
-        rnd = c.add(nt, "ShaderNodeTexNoise", -1000, -700)
-        c.set_in(rnd, Scale=25.0, Detail=1.0)
+        rnd = c.add(nt, "ShaderNodeTexNoise", -1000, -550)
+        c.set_in(rnd, Scale=60.0, Detail=3.0)
         c.link(nt, v, rnd.inputs["Vector"])
-        sparse = c.ramp(nt, [(0.55, c.gray(0.0)), (0.6, c.gray(1.0))], -700, -700)
+        sparse = c.ramp(nt, [(0.38, c.gray(0.0)), (0.46, c.gray(1.0))], -700, -550)
         c.link(nt, c.out(rnd, "Fac"), sparse.inputs["Fac"])
-        pits = c.math_node(nt, "MULTIPLY", c.out(pr, "Color"), c.out(sparse, "Color"), -450, -500)
-        col2 = c.mix_color(nt, c.out(col2, "Result_Color"), c.gray(0.25), c.math_node(nt, "MULTIPLY", pits.outputs[0], 0.7, -300, -500).outputs[0], "MIX", 0, 300)
-        height = c.math_node(nt, "SUBTRACT", c.out(mid, "Fac"), pits.outputs[0], -200, -500).outputs[0]
-    c.link(nt, c.out(col2, "Result_Color"), bsdf.inputs["Base Color"])
-    rr = c.ramp(nt, [(0.0, c.gray(0.95)), (1.0, c.gray(0.7))], 0, 100)
+        pits = c.math_node(nt, "MULTIPLY", c.out(pr, "Color"), c.out(sparse, "Color"), -450, -400)
+        color_sock = c.out(c.mix_color(nt, color_sock, scaled(0.3), c.math_node(nt, "MULTIPLY", pits.outputs[0], 0.9, -300, -400).outputs[0], "MIX", -100, 300), "Result_Color")
+        height = c.math_node(nt, "SUBTRACT", c.out(mid, "Fac"), pits.outputs[0], -200, -400).outputs[0]
+        # Subtle rain streaking, vertical on walls.
+        sv = c.coords(nt, seed + 8, scale=(8.0, 8.0, 0.7) if wall is False else (8.0, 0.7, 8.0))
+        st = c.add(nt, "ShaderNodeTexNoise", -1000, -800)
+        c.set_in(st, Scale=5.0, Detail=4.0)
+        c.link(nt, sv, st.inputs["Vector"])
+        sr = c.ramp(nt, [(0.4, c.gray(1.0)), (0.7, c.gray(0.9))], -700, -800)
+        c.link(nt, c.out(st, "Fac"), sr.inputs["Fac"])
+        color_sock = c.out(c.mix_color(nt, color_sock, c.out(sr, "Color"), 1.0, "MULTIPLY", 100, 300), "Result_Color")
+
+    if formwork and kind == "concrete":
+        # Panel seams: a coarse Brick grid with hairline mortar (1.2 x 0.6 m panels).
+        mp = c.add(nt, "ShaderNodeMapping", -1000, -1100)
+        tc = c.add(nt, "ShaderNodeTexCoord", -1200, -1100)
+        if wall:
+            mp.inputs["Rotation"].default_value = (math.pi / 2, 0, 0)
+        c.link(nt, tc.outputs["Object"], mp.inputs["Vector"])
+        br = c.add(nt, "ShaderNodeTexBrick", -800, -1100, offset=0.0)
+        c.set_in(br, Scale=1.0, Mortar_Size=0.0015, Mortar_Smooth=0.6, Brick_Width=1.2, Row_Height=0.6)
+        br.inputs["Color1"].default_value = c.gray(1.0)
+        br.inputs["Color2"].default_value = c.gray(1.0)
+        br.inputs["Mortar"].default_value = c.gray(0.0)
+        c.link(nt, mp.outputs["Vector"], br.inputs["Vector"])
+        bw = c.add(nt, "ShaderNodeRGBToBW", -650, -1100)
+        c.link(nt, c.out(br, "Color"), bw.inputs["Color"])
+        seam = c.math_node(nt, "MULTIPLY_ADD", bw.outputs[0], 0.28, -550, -1100)
+        seam.inputs[2].default_value = 0.72
+        color_sock = c.out(c.mix_color(nt, color_sock, None, 1.0, "MULTIPLY", 300, 300), "Result_Color")
+        mixn = color_sock.node
+        gg = c.add(nt, "ShaderNodeCombineColor", -400, -1100)
+        for ch in ("Red", "Green", "Blue"):
+            c.link(nt, seam.outputs[0], gg.inputs[ch])
+        c.link(nt, gg.outputs[0], c.inp(mixn, "B_Color"))
+        height = c.math_node(nt, "MULTIPLY", height, seam.outputs[0], -200, -700).outputs[0]
+
+    c.link(nt, color_sock, bsdf.inputs["Base Color"])
+    rr = c.ramp(nt, [(0.0, c.gray(0.93)), (1.0, c.gray(0.75))], 0, 100)
     c.link(nt, c.out(mid, "Fac"), rr.inputs["Fac"])
     c.link(nt, c.out(rr, "Color"), bsdf.inputs["Roughness"])
-    bm = c.bump(nt, height, 0.4 if kind == "concrete" else 0.12, 0.01)
+    bm = c.bump(nt, height, 0.5 if kind == "concrete" else 0.12, 0.002)
     c.link(nt, bm.outputs["Normal"], bsdf.inputs["Normal"])
     c.set_in(bsdf, Specular_IOR_Level=0.3)
     return mat
@@ -112,7 +146,7 @@ def make_brick_material(seed: int = 1, brick: str = "9a4a34", mortar: str = "b9b
     return mat
 
 
-def add_ground_grime(mat: bpy.types.Material, height: float = 0.5, seed: int = 3, dirt: str = "2a2218", z_zero: float = 0.0) -> None:  # z_zero = object-local Z of the bottom edge
+def add_ground_grime(mat: bpy.types.Material, height: float = 0.5, seed: int = 3, dirt: str = "3a3025", z_zero: float = 0.0) -> None:  # z_zero = object-local Z of the bottom edge
     """Darken `mat` toward the bottom: world-space Z mask, noise-broken, with rougher dirt.
 
     Rewires whatever feeds Base Color / Roughness through a Mix. Call after the
@@ -154,5 +188,6 @@ def add_ground_grime(mat: bpy.types.Material, height: float = 0.5, seed: int = 3
 
 
 def build_wall(name: str = "wall", w: float = 3.0, h: float = 2.0, d: float = 0.3) -> bpy.types.Object:
-    """Wall slab standing on z=0, front face toward -Y, with a small bevel."""
+    """Wall slab with origin at its center (local Z from -h/2), front face toward -Y, small bevel.
+    Place it with obj.location = (x, y, h/2) and use add_ground_grime(z_zero=-h/2)."""
     return c.beveled_box(name, (w, d, h), 0.01, (0, 0, h / 2))

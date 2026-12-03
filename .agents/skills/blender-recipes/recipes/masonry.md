@@ -8,11 +8,11 @@ Real walls are never one value. Layer a macro cloud, mid stains and fine pits, a
 
 ## Chain
 
-Concrete: Noise 1.6 (macro, ramp 0.7x..1.15x tone), Noise 9 (mid, Multiply 0.82..1.05), vertical rain streaks Noise 6 on mapping scale (6, 6, 0.6) -> ramp 1..0.72, pits Voronoi F1 scale 90 gated by a sparse noise mask (0.55..0.6) -> darken and bump; roughness 0.95..0.7; bump 0.4 (plaster 0.12, no pits).
+Concrete (rewritten after comparing with Poly Haven concrete_wall_008, CC0; v1 scored 4 because it was blotchy and high contrast, real concrete is uniform): Noise 1.4 macro -> ramp 0.92x..1.07x tone only; Noise 40 mid -> 0.93..1.04; pits Voronoi F1 scale 420 gated by a sparse noise (0.38..0.46) darkening 0.9 and bump 0.5 distance 0.002; faint rain streaks; formwork seams: Brick texture 1.2 x 0.6 m panels, mortar 1.5 mm, Color luminance -> multiply 0.72..1.0. Roughness 0.93..0.75. Plaster: no pits/seams, bump 0.12. About 5: pits are sub-pixel at 480 px, shoot closer to see them. Pass `wall=True` for a wall facing -Y.
 
 Brick: Mapping rotated X 90 degrees, Brick texture scale 3, mortar size 0.015, smooth 0.1, offset 0.5, brick width 0.5, row height 0.17, Color1/Color2 two reds; per-brick Noise 18 multiplies 0.65..1.1; bump 0.7 from brick Fac x0.8 + noise x0.2, roughness 0.88.
 
-Grime: mask = noise x 0.9 + (0.9 - (Z - z_bottom) / height); ramp 0.45..0.8; mix base color to dark soil, roughness to 0.95. `z_zero` is the object-local Z of the bottom edge (default 0: origin at the bottom, as `build_wall` gives; pass minus half the height for a centered mesh).
+Grime: mask = noise x 0.9 + (0.9 - (Z - z_bottom) / height); ramp 0.45..0.8; mix base color to dark soil, roughness to 0.95. `z_zero` is the object-local Z of the bottom edge (default 0; `build_wall` is centered, so pass -height/2).
 
 ## Common mistakes
 
@@ -24,3 +24,4 @@ Grime: mask = noise x 0.9 + (0.9 - (Z - z_bottom) / height); ramp 0.45..0.8; mix
 
 - "How to Add Ground Dirt to Your Objects in Blender", Kylsonn Batista - https://www.youtube.com/watch?v=zMaZjx2JC_U (Z-gradient + noise mask, node group)
 - "How to texture REALISTIC buildings in Blender", CG Boost - https://www.youtube.com/watch?v=ilaD-V8R1gI (captions unavailable; consulted by title only)
+- Poly Haven concrete_wall_008 (CC0 reference photo) - https://polyhaven.com/a/concrete_wall_008

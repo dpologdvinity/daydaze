@@ -101,6 +101,8 @@ def build_panel(name: str = "panel", width: float = 0.8, height: float = 0.5, th
     parts.append(_cylinder("bar", 0.008, height * 0.16 + 0.02, (width / 2 - 0.07, front - 0.03, height * 0.5), (0, 0, 0), 16))
     out = _join(parts)
     out.name = name
+    bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)  # origin to world 0 (joined mesh took the slab origin)
+    out.data.materials.clear()  # joining leaves an empty slot 0 that would shadow your material
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
     return out
 
@@ -111,3 +113,37 @@ def surface_stats(obj: bpy.types.Object) -> dict[str, float]:
     me.calc_loop_triangles()
     d = Vector(obj.dimensions)
     return {"tris": float(len(me.loop_triangles)), "x": d.x, "y": d.y, "z": d.z}
+
+
+def make_painted_panel_material(color: str = "3d5a45", wear: float = 0.7, seed: int = 1) -> bpy.types.Material:
+    """Satin enamel over steel: edge chipping to bare metal, grime pooled in grooves.
+
+    Enamel = dielectric (metallic 0, roughness 0.45, coat 0.3). Wear mask = Bevel-node
+    edge mask broken up by fine noise; where it is on, the surface flips to metallic
+    steel (gray, rough 0.35). Ambient-occlusion (Cycles) darkens the cuts so panel
+    lines read even under flat light."""
+    mat = c.new_material(f"painted_panel_{color}")
+    nt = mat.node_tree
+    bsdf = c.principled(mat)
+    paint = c.hexc(color)
+    em = c.edge_mask(nt, 0.004, -900, -600)
+    nz = c.add(nt, "ShaderNodeTexNoise", -900, -950)
+    c.set_in(nz, Scale=180.0, Detail=6.0, Roughness=0.65)
+    c.link(nt, c.coords(nt, seed, scale=(1, 1, 1)), nz.inputs["Vector"])
+    broken = c.add(nt, "ShaderNodeMath", -500, -700, operation="MULTIPLY")
+    c.link(nt, em, broken.inputs[0])
+    nr = c.ramp(nt, [(0.35, c.gray(0.0)), (0.55, c.gray(1.0))], -700, -950)
+    c.link(nt, c.out(nz, "Fac"), nr.inputs["Fac"])
+    c.link(nt, c.out(nr, "Color"), broken.inputs[1])
+    mask = c.math_node(nt, "MULTIPLY", broken.outputs[0], wear * 4.0, -300, -700, clamp=True)
+    ao = c.add(nt, "ShaderNodeAmbientOcclusion", -700, 300)
+    ao.inputs["Distance"].default_value = 0.01
+    paint_dark = c.mix_color(nt, paint, (paint[0] * 0.35, paint[1] * 0.35, paint[2] * 0.35, 1.0), c.math_node(nt, "SUBTRACT", 1.0, ao.outputs["AO"], -500, 300, clamp=True).outputs[0], "MIX", -300, 300)
+    col = c.mix_color(nt, c.out(paint_dark, "Result_Color"), c.gray(0.55), mask.outputs[0], "MIX", 0, 300)
+    c.link(nt, c.out(col, "Result_Color"), bsdf.inputs["Base Color"])
+    c.link(nt, mask.outputs[0], bsdf.inputs["Metallic"])
+    rr = c.math_node(nt, "MULTIPLY_ADD", mask.outputs[0], -0.12, -0, 0)
+    rr.inputs[2].default_value = 0.45
+    c.link(nt, rr.outputs[0], bsdf.inputs["Roughness"])
+    c.set_in(bsdf, Coat_Weight=0.3, Coat_Roughness=0.2)
+    return mat

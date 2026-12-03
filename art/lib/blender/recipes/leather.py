@@ -18,7 +18,7 @@ import bpy
 from . import common as c
 
 
-def make_leather_material(seed: int = 1, color: str = "6b3a1e", grain_scale: float = 28.0, folds: float = 0.5) -> bpy.types.Material:
+def make_leather_material(seed: int = 1, color: str = "6b3a1e", grain_scale: float = 380.0, folds: float = 0.5) -> bpy.types.Material:
     """Pebbled leather; `color` is an sRGB hex, `folds` 0..1 scales the soft wrinkles."""
     mat = c.new_material(f"leather_{color}_{seed}")
     nt = mat.node_tree
@@ -27,21 +27,21 @@ def make_leather_material(seed: int = 1, color: str = "6b3a1e", grain_scale: flo
 
     # Warp the Voronoi lookup with high-frequency noise (tutorial's linear-light trick).
     warp = c.add(nt, "ShaderNodeTexNoise", -1000, 400)
-    c.set_in(warp, Scale=180.0, Detail=2.0)
+    c.set_in(warp, Scale=grain_scale * 2.0, Detail=2.0)
     c.link(nt, base, warp.inputs["Vector"])
     vwarp = c.add(nt, "ShaderNodeMix", -800, 400, data_type="VECTOR", blend_type="MIX")
     c.link(nt, base, c.inp(vwarp, "A_Vector"))
     c.link(nt, c.out(warp, "Color"), c.inp(vwarp, "B_Vector"))
-    c.inp(vwarp, "Factor_Float").default_value = 0.02
+    c.inp(vwarp, "Factor_Float").default_value = 1.0 / grain_scale  # ~ one cell of displacement
     vor = c.add(nt, "ShaderNodeTexVoronoi", -600, 400, feature="DISTANCE_TO_EDGE")
     c.set_in(vor, Scale=grain_scale, Randomness=1.0)
     c.link(nt, c.out(vwarp, "Result_Vector"), vor.inputs["Vector"])
 
     rgb = c.hexc(color)
-    dark = (rgb[0] * 0.35, rgb[1] * 0.35, rgb[2] * 0.35, 1.0)
-    cr = c.ramp(nt, [(0.0, dark), (0.45, rgb)], -350, 400)
+    dark = (rgb[0] * 0.62, rgb[1] * 0.62, rgb[2] * 0.62, 1.0)
+    cr = c.ramp(nt, [(0.0, dark), (0.7, rgb)], -350, 400)
     c.link(nt, c.out(vor, "Distance"), cr.inputs["Fac"])
-    rr = c.ramp(nt, [(0.0, c.gray(0.75)), (0.5, c.gray(0.42))], -350, 150)
+    rr = c.ramp(nt, [(0.0, c.gray(0.62)), (0.5, c.gray(0.48))], -350, 150)
     c.link(nt, c.out(vor, "Distance"), rr.inputs["Fac"])
     c.link(nt, c.out(cr, "Color"), bsdf.inputs["Base Color"])
     c.link(nt, c.out(rr, "Color"), bsdf.inputs["Roughness"])
@@ -49,7 +49,7 @@ def make_leather_material(seed: int = 1, color: str = "6b3a1e", grain_scale: flo
     height = c.out(cr, "Color")
     gv = c.add(nt, "ShaderNodeRGBToBW", -100, 400)
     c.link(nt, height, gv.inputs["Color"])
-    b1 = c.bump(nt, gv.outputs[0], 0.35, 0.004, x=100, y=300)
+    b1 = c.bump(nt, gv.outputs[0], 0.6, 0.0008, x=100, y=300)
     if folds > 0:
         fv = c.coords(nt, seed + 4, scale=(1.0, 0.4, 1.0))
         fn = c.add(nt, "ShaderNodeTexNoise", -600, -100)
@@ -61,12 +61,15 @@ def make_leather_material(seed: int = 1, color: str = "6b3a1e", grain_scale: flo
         c.link(nt, b2.outputs["Normal"], bsdf.inputs["Normal"])
     else:
         c.link(nt, b1.outputs["Normal"], bsdf.inputs["Normal"])
-    c.set_in(bsdf, Specular_IOR_Level=0.5, Sheen_Weight=0.15, Sheen_Roughness=0.5)
+    c.set_in(bsdf, Specular_IOR_Level=0.35)
     return mat
 
 
-def make_fabric_material(seed: int = 1, color: str = "2f4a7a", threads_per_unit: float = 120.0, sheen: float = 0.8) -> bpy.types.Material:
-    """Plain-weave cloth. `threads_per_unit` is threads per Blender unit (meter)."""
+def make_fabric_material(seed: int = 1, color: str = "2f4a7a", threads_per_unit: float = 900.0, sheen: float = 0.8, weave: str = "plain") -> bpy.types.Material:
+    """Plain or twill (denim) cloth. `threads_per_unit` is threads per meter (900 = 1.1 mm pitch;
+    cloth is only legible when the camera is close: pitch must span >= 8 px)."""
+    if weave not in ("plain", "twill"):
+        raise ValueError("weave must be plain or twill")
     mat = c.new_material(f"fabric_{color}_{seed}")
     nt = mat.node_tree
     bsdf = c.principled(mat)
@@ -88,18 +91,30 @@ def make_fabric_material(seed: int = 1, color: str = "2f4a7a", threads_per_unit:
     c.link(nt, wx.outputs[0], c.inp(over, "B_Float"))
     thread = c.math_node(nt, "MULTIPLY_ADD", c.out(over, "Result_Float"), 0.5, x=-400, y=0)
     thread.inputs[2].default_value = 0.5
+    if weave == "twill":
+        # Diagonal ribs: sine of (x + y) blended over the plain lattice.
+        xy = cm(nt, "ADD", c.out(sep, "X"), c.out(sep, "Y"), -950, -250)
+        diag = cm(nt, "SINE", cm(nt, "MULTIPLY", xy.outputs[0], 2 * math.pi * n * 0.7, x=-800, y=-250).outputs[0], x=-650, y=-250)
+        dd = cm(nt, "MULTIPLY_ADD", diag.outputs[0], 0.5, x=-500, y=-250)
+        dd.inputs[2].default_value = 0.5
+        mixt = c.add(nt, "ShaderNodeMix", -300, 0, data_type="FLOAT")
+        c.inp(mixt, "Factor_Float").default_value = 0.75
+        c.link(nt, thread.outputs[0], c.inp(mixt, "A_Float"))
+        c.link(nt, dd.outputs[0], c.inp(mixt, "B_Float"))
+        thread = mixt  # reuse below via its Result_Float
     # Fuzz/irregularity so the weave isn't a perfect lattice
     fz = c.add(nt, "ShaderNodeTexNoise", -950, -650)
     c.set_in(fz, Scale=n * 3, Detail=4.0)
     c.link(nt, uv, fz.inputs["Vector"])
     rgb = c.hexc(color)
     ramp = c.ramp(nt, [(0.0, (rgb[0] * 0.3, rgb[1] * 0.3, rgb[2] * 0.3, 1)), (1.0, rgb)], -200, 100)
-    c.link(nt, thread.outputs[0], ramp.inputs["Fac"])
+    tout = c.out(thread, "Result_Float") if weave == "twill" else thread.outputs[0]
+    c.link(nt, tout, ramp.inputs["Fac"])
     fzr = c.ramp(nt, [(0.35, c.gray(0.0)), (0.65, c.gray(0.5))], -200, -300)
     c.link(nt, c.out(fz, "Fac"), fzr.inputs["Fac"])
     col = c.mix_color(nt, c.out(ramp, "Color"), c.gray(0.6), c.out(fzr, "Color"), "MULTIPLY", 50, 100)
     c.link(nt, c.out(col, "Result_Color"), bsdf.inputs["Base Color"])
-    bm = c.bump(nt, thread.outputs[0], 0.6, 0.002, x=250, y=-100)
+    bm = c.bump(nt, tout, 0.45, 0.0003, x=250, y=-100)
     c.link(nt, bm.outputs["Normal"], bsdf.inputs["Normal"])
     c.set_in(bsdf, Roughness=0.85, Sheen_Weight=sheen, Sheen_Roughness=0.4, Specular_IOR_Level=0.2)
     return mat
