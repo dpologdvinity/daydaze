@@ -20,7 +20,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from bake_pipeline import bake_high_to_low, build_low_material  # noqa: E402
+from bake_pipeline import bake_high_to_low, build_low_material, default_ao_samples, estimate_minutes  # noqa: E402
 from export_pipeline import export_glb  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -63,6 +63,16 @@ low.name = "low"
 bpy.ops.object.shade_smooth()
 tris = sum(len(p.vertices) - 2 for p in low.data.polygons)
 assert 400 <= tris <= 600, tris
+
+assert default_ao_samples(44_000, 2048) == 24 and default_ao_samples(500, 1024) == 64
+idle, loaded = estimate_minutes(44_000, 2048, 128)
+assert 8 < loaded < 30 and idle == loaded / 4, (idle, loaded)  # the 13+ min case from the sneaker bench
+try:
+    bake_high_to_low([high], low, 1536, out_dir)
+except ValueError as e:
+    assert "power of two" in str(e), e
+else:
+    raise AssertionError("1536 must be refused")
 
 res = bake_high_to_low([high], low, 512, out_dir, name="selftest", extrusion=0.15, max_ray_distance=0.4)
 st = res["stats"]

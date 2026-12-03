@@ -18,12 +18,13 @@ import bpy
 from . import common as c
 
 
-def make_leather_material(seed: int = 1, color: str = "6b3a1e", grain_scale: float = 380.0, folds: float = 0.5) -> bpy.types.Material:
-    """Pebbled leather; `color` is an sRGB hex, `folds` 0..1 scales the soft wrinkles."""
+def make_leather_material(seed: int = 1, color: str = "6b3a1e", grain_scale: float = 380.0, folds: float = 0.5, scale_m: float = 1.0) -> bpy.types.Material:
+    """Pebbled leather; `color` is an sRGB hex, `folds` 0..1 scales the soft wrinkles.
+    `scale_m` = object size in meters (default 1.0 tuning); pass 0.02 for a 20 mm strap."""
     mat = c.new_material(f"leather_{color}_{seed}")
     nt = mat.node_tree
     bsdf = c.principled(mat)
-    base = c.coords(nt, seed, scale=(1, 1, 1))
+    base = c.coords(nt, seed, scale=(1, 1, 1), scale_m=scale_m)
 
     # Warp the Voronoi lookup with high-frequency noise (tutorial's linear-light trick).
     warp = c.add(nt, "ShaderNodeTexNoise", -1000, 400)
@@ -49,15 +50,15 @@ def make_leather_material(seed: int = 1, color: str = "6b3a1e", grain_scale: flo
     height = c.out(cr, "Color")
     gv = c.add(nt, "ShaderNodeRGBToBW", -100, 400)
     c.link(nt, height, gv.inputs["Color"])
-    b1 = c.bump(nt, gv.outputs[0], 0.6, 0.0008, x=100, y=300)
+    b1 = c.bump(nt, gv.outputs[0], 0.6, 0.0008 * scale_m, x=100, y=300)
     if folds > 0:
-        fv = c.coords(nt, seed + 4, scale=(1.0, 0.4, 1.0))
+        fv = c.coords(nt, seed + 4, scale=(1.0, 0.4, 1.0), scale_m=scale_m)
         fn = c.add(nt, "ShaderNodeTexNoise", -600, -100)
         c.set_in(fn, Scale=2.2, Detail=3.0, Roughness=0.5)
         c.link(nt, fv, fn.inputs["Vector"])
         fr = c.ramp(nt, [(0.35, c.gray(0.0)), (0.65, c.gray(1.0))], -350, -100)
         c.link(nt, c.out(fn, "Fac"), fr.inputs["Fac"])
-        b2 = c.bump(nt, c.out(fr, "Color"), 0.6 * folds, 0.05, normal=b1.outputs["Normal"], x=300, y=300)
+        b2 = c.bump(nt, c.out(fr, "Color"), 0.6 * folds, 0.05 * scale_m, normal=b1.outputs["Normal"], x=300, y=300)
         c.link(nt, b2.outputs["Normal"], bsdf.inputs["Normal"])
     else:
         c.link(nt, b1.outputs["Normal"], bsdf.inputs["Normal"])
@@ -65,7 +66,7 @@ def make_leather_material(seed: int = 1, color: str = "6b3a1e", grain_scale: flo
     return mat
 
 
-def make_fabric_material(seed: int = 1, color: str = "2f4a7a", threads_per_unit: float = 900.0, sheen: float = 0.8, weave: str = "plain") -> bpy.types.Material:
+def make_fabric_material(seed: int = 1, color: str = "2f4a7a", threads_per_unit: float = 900.0, sheen: float = 0.8, weave: str = "plain", scale_m: float = 1.0) -> bpy.types.Material:
     """Plain or twill (denim) cloth. `threads_per_unit` is threads per meter (900 = 1.1 mm pitch;
     cloth is only legible when the camera is close: pitch must span >= 8 px)."""
     if weave not in ("plain", "twill"):
@@ -74,7 +75,7 @@ def make_fabric_material(seed: int = 1, color: str = "2f4a7a", threads_per_unit:
     nt = mat.node_tree
     bsdf = c.principled(mat)
     n = threads_per_unit
-    uv = c.coords(nt, seed, scale=(1, 1, 1))
+    uv = c.coords(nt, seed, scale=(1, 1, 1), scale_m=scale_m)
     # Warp threads run along X (bands vary in Y); weft the reverse. Sine bands: period 2*pi/scale.
     sep = c.add(nt, "ShaderNodeSeparateXYZ", -1100, 0)
     c.link(nt, uv, sep.inputs["Vector"])
@@ -114,7 +115,7 @@ def make_fabric_material(seed: int = 1, color: str = "2f4a7a", threads_per_unit:
     c.link(nt, c.out(fz, "Fac"), fzr.inputs["Fac"])
     col = c.mix_color(nt, c.out(ramp, "Color"), c.gray(0.6), c.out(fzr, "Color"), "MULTIPLY", 50, 100)
     c.link(nt, c.out(col, "Result_Color"), bsdf.inputs["Base Color"])
-    bm = c.bump(nt, tout, 0.45, 0.0003, x=250, y=-100)
+    bm = c.bump(nt, tout, 0.45, 0.0003 * scale_m, x=250, y=-100)
     c.link(nt, bm.outputs["Normal"], bsdf.inputs["Normal"])
     c.set_in(bsdf, Roughness=0.85, Sheen_Weight=sheen, Sheen_Roughness=0.4, Specular_IOR_Level=0.2)
     return mat

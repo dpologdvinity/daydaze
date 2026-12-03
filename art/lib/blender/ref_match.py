@@ -197,32 +197,80 @@ def morph_open(mask: Mask, r: int) -> Mask:
     return _shift_or(_shift_or(mask, r, "and"), r, "or")
 
 
+Box = tuple[int, int, int, int]  # c0, r0, c1, r1 in pixels
+
+
+def polygon_mask(points_px: Sequence[tuple[float, float]], shape: tuple[int, int]) -> Mask:
+    """Hand-traced polygon (col, row pixel points) rasterized to a (rows, cols) mask (even-odd rule).
+
+    Use it when no automatic mask works (dark object on a dark backdrop, cluttered photo).
+    """
+    if len(points_px) < 3:
+        raise ValueError("a polygon mask needs at least 3 points")
+    rows, cols = shape
+    yy, xx = np.mgrid[0:rows, 0:cols]
+    xx, yy = xx + 0.5, yy + 0.5
+    inside = np.zeros(shape, bool)
+    pts = list(points_px)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1], strict=True):
+        if y0 == y1:
+            continue
+        crosses = (y0 > yy) != (y1 > yy)
+        xcross = x0 + (yy - y0) * (x1 - x0) / (y1 - y0)
+        inside ^= crosses & (xx < xcross)
+    return inside
+
+
 def silhouette_mask(
     rgb: np.ndarray,
     thresh: float | None = None,
-    bg: Sequence[float] | None = None,
+    bg: Sequence[float] | str | None = None,
     close_px: int = 2,
     open_px: int = 0,
+    fill: bool = True,
+    keep: Box | None = None,
+    erase: Sequence[Box] = (),
 ) -> Mask:
     """Object-vs-background mask from a photo with a plain (white, grey or any flat) backdrop.
 
-    Background color = median of the image border (override with `bg`). Pixels
-    whose max channel distance from it exceeds `thresh` (Otsu if None) are
-    object. Then: close small gaps, keep the largest component, fill holes
-    (white pickguards, reflections). `open_px` > 0 also cuts thin protrusions.
+    Background color = median of the image border (override with `bg`; `bg="rowwise"`
+    uses the median of the left and right border pixels of each row, for a vertical
+    gradient backdrop). Pixels whose max channel distance from it exceeds `thresh`
+    (Otsu if None) are object. `keep` (only this box) and `erase` (blank these
+    boxes) apply BEFORE the largest-blob step, so they can cut an object out of a
+    multi-object photo. Then: close small gaps, keep the largest component and, if
+    `fill`, fill holes (white pickguards, reflections). Pass `fill=False` for objects
+    whose holes are real (a mug handle window, a chair back). `open_px` > 0 also cuts
+    thin protrusions. Raises ValueError when nothing is left.
     """
     img = rgb[..., :3].astype(np.float32)
-    if bg is None:
-        border = np.concatenate([img[0], img[-1], img[:, 0], img[:, -1]])
-        bg = np.median(border, axis=0)
-    dist = np.abs(img - np.asarray(bg, np.float32)).max(axis=2)
+    if isinstance(bg, str):
+        if bg != "rowwise":
+            raise ValueError("bg must be a color, None or 'rowwise'")
+        edge = np.concatenate([img[:, :3], img[:, -3:]], axis=1)  # (rows, 6, 3)
+        bgimg = np.median(edge, axis=1)[:, None, :]
+    else:
+        if bg is None:
+            border = np.concatenate([img[0], img[-1], img[:, 0], img[:, -1]])
+            bg = np.median(border, axis=0)
+        bgimg = np.asarray(bg, np.float32)
+    dist = np.abs(img - bgimg).max(axis=2)
     t = _otsu(dist.ravel()) if thresh is None else thresh
     m = dist > t
+    if keep is not None:
+        k = np.zeros_like(m)
+        k[keep[1]:keep[3], keep[0]:keep[2]] = True
+        m &= k
+    for c0, r0, c1, r1 in erase:
+        m[r0:r1, c0:c1] = False
     if close_px:
         m = morph_close(m, close_px)
     if open_px:
         m = morph_open(m, open_px)
-    return fill_holes(_label_largest(m))
+    if not m.any():
+        raise ValueError("silhouette mask is empty: lower thresh, check keep/erase boxes, or use a polygon mask")
+    m = _label_largest(m)
+    return fill_holes(m) if fill else m
 
 
 def edge_pixels(mask: Mask) -> np.ndarray:
@@ -356,6 +404,8 @@ def compare_masks(ref: Mask, mdl: Mask, mm_per_px: float) -> dict[str, float]:
     """
     if ref.shape != mdl.shape:
         raise ValueError(f"mask shapes differ: {ref.shape} vs {mdl.shape}")
+    if not ref.any() or not mdl.any():
+        raise ValueError("reference or model mask is empty")
     inter, union = (ref & mdl).sum(), (ref | mdl).sum()
     er, em = edge_pixels(ref), edge_pixels(mdl)
     d = np.concatenate([_nearest(er, em), _nearest(em, er)]) * mm_per_px

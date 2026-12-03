@@ -161,6 +161,13 @@ def test_appearance() -> None:
     r = ap.report(rough, smooth)
     check("smooth vs grainy: detail ratio < 0.3", r["ratios"]["detail"] < 0.3, f"ratio {r['ratios']['detail']:.2f}")
     check("smooth vs grainy: 'too smooth' hint", any("TOO SMOOTH" in h for h in ap.verdict(r)))
+    rough_base = blob((0.55, 0.30, 0.12), 0.06)
+    r = ap.report(save("a2.png", rough_base), save("dim.png", rough_base * 0.6))
+    check("dimmer copy: rel_contrast ~ 1", 0.8 <= r["ratios"]["rel_contrast"] <= 1.25, f"{r['ratios']['rel_contrast']:.2f}")
+    check("dimmer copy: says lighting differs", any(h.startswith("LIGHTING differs") for h in ap.verdict(r)), str(ap.verdict(r)))
+    full = np.ones((300, 400), bool)
+    r = ap.report(save("a3.png", base), save("b3.png", base), mask_ref=full, mask_model=full)
+    check("full-frame mask: warns", len(r["warnings"]) == 2 and ap.verdict(r)[0].startswith("WARNING"))
     ap.write_report_png(OUT / "report_selftest.png", rough, smooth, r)
     check("report png written", (OUT / "report_selftest.png").exists())
 
@@ -170,6 +177,11 @@ def test_appearance() -> None:
     check("srgb 0.5 is linear 0.214", abs(float(ap.srgb_to_linear(np.array(0.5))) - 0.2140) < 5e-4)
     lab = ap.rgb_to_lab(np.array([1.0, 1.0, 1.0]))
     check("white is L 100", abs(lab[0] - 100) < 0.1 and abs(lab[1]) < 0.1 and abs(lab[2]) < 0.1, str(lab.round(2)))
+
+
+def test_suggest_tier() -> None:
+    check("busy machine picks draft", fp.suggest_tier(load=11.0, cpus=8) == "draft")
+    check("idle machine picks review", fp.suggest_tier(load=0.5, cpus=8) == "review")
 
 
 def test_chrome() -> None:
@@ -231,6 +243,7 @@ def bench() -> None:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     test_appearance()
+    test_suggest_tier()
     test_chrome()
     times = test_tiers()
     print("tier seconds:", {k: round(v, 1) for k, v in times.items()})

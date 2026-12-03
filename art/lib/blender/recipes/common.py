@@ -137,8 +137,16 @@ def seed_offset(seed: int) -> Vector:
     return Vector((r.uniform(0, 100), r.uniform(0, 100), r.uniform(0, 100)))
 
 
-def coords(nt: bpy.types.NodeTree, seed: int, scale: tuple[float, float, float] = (1, 1, 1), space: str = "Object") -> Socket:
-    """Texture coordinate -> Mapping (seed offset, anisotropic scale); returns the vector."""
+def coords(nt: bpy.types.NodeTree, seed: int, scale: tuple[float, float, float] = (1, 1, 1), space: str = "Object", scale_m: float = 1.0) -> Socket:
+    """Texture coordinate -> Mapping (seed offset, anisotropic scale); returns the vector.
+
+    Recipe frequencies are tuned for a ~1 m object. `scale_m` is the object's
+    size in meters: every frequency is multiplied by 1 / scale_m, so a 0.02 m strap
+    gets grain 50x finer and reads the same as the 1 m reference.
+    """
+    if scale_m <= 0:
+        raise ValueError("scale_m must be > 0")
+    scale = (scale[0] / scale_m, scale[1] / scale_m, scale[2] / scale_m)
     tc = add(nt, "ShaderNodeTexCoord", -1400, 0)
     mp = add(nt, "ShaderNodeMapping", -1200, 0)
     mp.inputs["Location"].default_value = seed_offset(seed)
