@@ -18,7 +18,7 @@ KINDS = ("brushed", "scratched", "galvanized", "rusted")
 BASE = {"steel": "c7c9cc", "aluminum": "d4d6d8", "iron": "8f9094", "brass": "d9b36a"}
 
 
-def make_metal_material(seed: int = 1, kind: str = "scratched", base: str = "steel", rust_amount: float = 0.5) -> bpy.types.Material:
+def make_metal_material(seed: int = 1, kind: str = "scratched", base: str = "steel", rust_amount: float = 0.5, scale_m: float = 1.0) -> bpy.types.Material:
     """Build a metal material of the given kind. Raises ValueError on bad input."""
     if kind not in KINDS:
         raise ValueError(f"unknown kind {kind!r}; choose from {KINDS}")
@@ -30,13 +30,13 @@ def make_metal_material(seed: int = 1, kind: str = "scratched", base: str = "ste
     base_col = c.hexc(BASE[base])
 
     # Streaks: coordinates stretched 1:200 along X (long thin features).
-    sv = c.coords(nt, seed, scale=(1.0, 220.0, 1.0))
+    sv = c.coords(nt, seed, scale=(1.0, 220.0, 1.0), scale_m=scale_m)
     streak = c.add(nt, "ShaderNodeTexNoise", -1000, 300)
     c.set_in(streak, Scale=3.0, Detail=4.0, Roughness=0.6)
     c.link(nt, sv, streak.inputs["Vector"])
 
     # Cloudy large-scale variation so reflections never look CG-perfect.
-    cv = c.coords(nt, seed + 5, scale=(1, 1, 1))
+    cv = c.coords(nt, seed + 5, scale=(1, 1, 1), scale_m=scale_m)
     cloud = c.add(nt, "ShaderNodeTexNoise", -1000, 0)
     c.set_in(cloud, Scale=3.0, Detail=6.0, Roughness=0.55)
     c.link(nt, cv, cloud.inputs["Vector"])
@@ -79,7 +79,7 @@ def make_metal_material(seed: int = 1, kind: str = "scratched", base: str = "ste
     metallic: c.Socket | float = 1.0
     if kind == "galvanized":
         # Spangle: big Voronoi cells with random brightness (zinc crystals).
-        vv = c.coords(nt, seed + 9, scale=(1, 1, 1))
+        vv = c.coords(nt, seed + 9, scale=(1, 1, 1), scale_m=scale_m)
         vor = c.add(nt, "ShaderNodeTexVoronoi", -1000, -900, feature="F1")
         c.set_in(vor, Scale=14.0, Randomness=1.0)
         c.link(nt, vv, vor.inputs["Vector"])
@@ -92,7 +92,7 @@ def make_metal_material(seed: int = 1, kind: str = "scratched", base: str = "ste
         bump_strength = 0.05
 
     if kind == "rusted":
-        rv = c.coords(nt, seed + 31, scale=(1, 1, 1))
+        rv = c.coords(nt, seed + 31, scale=(1, 1, 1), scale_m=scale_m)
         rn = c.add(nt, "ShaderNodeTexNoise", -1000, -1200)
         c.set_in(rn, Scale=4.0, Detail=10.0, Roughness=0.65, Distortion=0.3)
         c.link(nt, rv, rn.inputs["Vector"])
@@ -120,6 +120,6 @@ def make_metal_material(seed: int = 1, kind: str = "scratched", base: str = "ste
         bsdf.inputs["Metallic"].default_value = metallic
     else:
         c.link(nt, metallic, bsdf.inputs["Metallic"])
-    b = c.bump(nt, height, bump_strength, 0.01)
+    b = c.bump(nt, height, bump_strength, 0.01 * scale_m)
     c.link(nt, b.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
