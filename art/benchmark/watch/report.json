@@ -1,14 +1,13 @@
 {
  "decision": "build (decide.py 'wristwatch': nothing suitable; 'watch' returned only polyhaven vintage_pocket_watch, a pocket watch with chain, not a match)",
- "tris": 6076,
- "materials": 2,
- "glb_kb": 289,
- "qa": "QA PASS (1024 atlas base/normal/orm/emit, VRAM 21 MB)",
+ "tris": 7700,
+ "materials": 3,
+ "glb_kb": 438,
+ "qa": "QA PASS (body atlas + strap atlas 1024, VRAM 37 MB)",
  "silhouette_iou": {
-  "front_vs_spec_mask": 0.976,
+  "front_vs_spec_mask": 0.975,
   "side_thickness_mm": 10.9,
-  "spec_thickness_mm": 11.0,
-  "x_extent_mm": 44.1
+  "spec_thickness_mm": 11.0
  },
  "appearance_deltas": {
   "scope": "dial disc, 72% of case radius, vs Seiko 5 photo (dark ceramic bezel excluded)",
@@ -18,10 +17,15 @@
   "detail_ratio": 0.57,
   "gloss_ratio": 0.74
  },
- "self_score": 6.5,
+ "self_score": 7.0,
  "minutes_spent": 95,
  "blender_runs": 16,
- "renders": "/tmp/benchmark/watch/f2/{front,three_quarter,macro,side}.png",
- "glb": "/tmp/benchmark/watch/ship2/watch.opt.glb",
- "round": 2
+ "renders": "/tmp/benchmark/watch/f3/{front,three_quarter,macro,side}.png",
+ "glb": "/tmp/benchmark/watch/ship4/watch.opt.glb",
+ "round": 3,
+ "scores": {
+  "front": 6.5,
+  "three_quarter": 7,
+  "macro": 7.5
+ }
 }

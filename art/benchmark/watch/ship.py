@@ -36,27 +36,41 @@ def main() -> None:
     lo = build.build("low")
     for o in lo.body:
         o.name = "lo_" + o.name
-    ctx = {"active_object": lo.body[0], "selected_editable_objects": lo.body, "selected_objects": lo.body}
-    with bpy.context.temp_override(**ctx):
-        bpy.ops.object.join()
-    low = lo.body[0]
-    low.name = "watch"
-    for o in bpy.data.objects:
-        o.select_set(o is low)
-    bpy.context.view_layer.objects.active = low
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.004)
-    bpy.ops.object.mode_set(mode="OBJECT")
-    res = bake_pipeline.bake_high_to_low(
-        [o for o in highs if o is not hi.glass], low, size, str(out), maps=("base", "normal", "orm", "emit"),
-        name="watch", extrusion=0.0008, max_ray_distance=0.003, ao_samples=24)
+
+    def is_strap(o: bpy.types.Object) -> bool:
+        return o.name.split("lo_")[-1].startswith(("strap", "keeper"))
+
+    def join_unwrap(objs: list[bpy.types.Object], name: str) -> bpy.types.Object:
+        with bpy.context.temp_override(active_object=objs[0], selected_editable_objects=objs, selected_objects=objs):
+            bpy.ops.object.join()
+        ob = objs[0]
+        ob.name = name
+        for o in bpy.data.objects:
+            o.select_set(o is ob)
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.004)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        return ob
+
+    body_objs = [o for o in lo.body if not is_strap(o)]
+    strap_objs = [o for o in lo.body if is_strap(o)]
+    low_body = join_unwrap(body_objs, "watch")
+    low_strap = join_unwrap(strap_objs, "strap")
+    hi_body = [o for o in hi.body if not is_strap(o)]
+    hi_strap = [o for o in hi.body if is_strap(o)]
+    res = bake_pipeline.bake_high_to_low(hi_body, low_body, size, str(out), maps=("base", "normal", "orm", "emit"),
+                                         name="watch", extrusion=0.0008, max_ray_distance=0.003, ao_samples=24)
+    res2 = bake_pipeline.bake_high_to_low(hi_strap, low_strap, size, str(out), maps=("base", "normal", "orm"),
+                                          name="strap", extrusion=0.0008, max_ray_distance=0.003, ao_samples=24)
+    res["stats_strap"] = res2["stats"]
     hi_set = set(highs)
     for o in hi_set:
         bpy.data.objects.remove(o)
     lo.glass.name = "crystal"
-    info = export_pipeline.export_glb([low, lo.glass], str(out / "watch.glb"))
-    rep = {"stats": res["stats"], "tris": build.tri_count([low, lo.glass]), "raw_kb": info["raw_kb"], "opt_kb": info["opt_kb"]}
+    info = export_pipeline.export_glb([low_body, low_strap, lo.glass], str(out / "watch.glb"))
+    rep = {"stats": res["stats"], "tris": build.tri_count([low_body, low_strap, lo.glass]), "raw_kb": info["raw_kb"], "opt_kb": info["opt_kb"]}
     (out / "ship.json").write_text(json.dumps(rep, indent=1))
     print("@@SHIP", json.dumps(rep))
     bpy.ops.wm.save_as_mainfile(filepath=str(out / "watch.blend"), copy=True)
