@@ -43,8 +43,8 @@ from mathutils.kdtree import KDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import proxies
-from jewelry_shapes import (
+import proxies  # noqa: E402
+from jewelry_shapes import (  # noqa: E402
     ROLES, ROLE_COLORS, Frame, Mesh, cylinder, ellipse_outline, gem, heart_outline, moon_outline,
     along, band, box, open_tube, role_material, rounded_rect, slab, sphere, star_outline, torus, tube, unit,
 )

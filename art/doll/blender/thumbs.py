@@ -22,7 +22,7 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from carried import BAGS as CARRIED
+from carried import BAGS as CARRIED  # noqa: E402
 OUT = os.path.join(HERE, ".cache", "out")
 DEST = os.path.join(HERE, "..", "..", "..", "public", "closet")
 

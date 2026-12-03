@@ -77,7 +77,7 @@ SEAT_BELOW_HIPS = 0.1
 # looped stroke or tread in the sea: the hips keep the take's own height,
 # nothing is grounded) and trans (a one-shot: sit down, stand up, a jump).
 sys.path.insert(0, HERE)
-import mocap_clips
+import mocap_clips  # noqa: E402
 
 CLIPS = {cid: spec for pack in mocap_clips.PACK_ORDER for cid, spec in mocap_clips.PACKS[pack].items()}
 PACK_OF = {cid: pack for pack in mocap_clips.PACK_ORDER for cid in mocap_clips.PACKS[pack]}

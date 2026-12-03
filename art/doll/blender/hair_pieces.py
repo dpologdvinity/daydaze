@@ -29,7 +29,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from jewelry_shapes import (
+from jewelry_shapes import (  # noqa: E402
     Frame, Mesh, cylinder, ellipse_outline, gem, open_tube, rounded_rect, slab, sphere, star_outline, tube,
 )
 
