@@ -4232,6 +4232,19 @@ button:focus-visible {
   font-size: 13px;
 }
 
+/* Full-screen panels cover the city HUD. Keep the offer mounted so its
+   clock and any dismissal still apply when the panel closes. */
+.app:has(
+    .dressing[data-open="true"],
+    .city-map-backdrop,
+    .shop-backdrop,
+    .streak-celebrate,
+    dialog:modal
+  )
+  .city-event {
+  display: none;
+}
+
 .city-event-actions {
   display: flex;
   gap: 8px;
