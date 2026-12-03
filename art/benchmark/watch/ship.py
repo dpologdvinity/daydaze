@@ -49,8 +49,8 @@ def main() -> None:
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.004)
     bpy.ops.object.mode_set(mode="OBJECT")
     res = bake_pipeline.bake_high_to_low(
-        [o for o in highs if o is not hi.glass], low, size, str(out), maps=("base", "normal", "orm"),
-        name="watch", extrusion=0.0008, max_ray_distance=0.003, ao_samples=48)
+        [o for o in highs if o is not hi.glass], low, size, str(out), maps=("base", "normal", "orm", "emit"),
+        name="watch", extrusion=0.0008, max_ray_distance=0.003, ao_samples=24)
     hi_set = set(highs)
     for o in hi_set:
         bpy.data.objects.remove(o)

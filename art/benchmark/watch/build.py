@@ -17,6 +17,7 @@ Shape and proportions are generic; nothing is copied from those watches.
 from __future__ import annotations
 
 import math
+import random
 import sys
 from dataclasses import dataclass, field
 
@@ -60,20 +61,64 @@ def _mat(name: str, color: tuple[float, float, float], rough: float, metal: floa
     return m
 
 
+def _sunburst_dial() -> bpy.types.Material:
+    """Navy dial with a radial sunburst: noise streaks along the angle, driving value, roughness and a faint coat.
+
+    Everything stays on Principled inputs so it bakes (Base Color, Roughness).
+    """
+    m = _mat("dial", (0.006, 0.02, 0.075), 0.4, 0.2, Coat_Weight=0.2, Coat_Roughness=0.2)
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+    ang = nt.nodes.new("ShaderNodeMath")
+    ang.operation = "ARCTAN2"
+    nt.links.new(sep.outputs["Y"], ang.inputs[0])
+    nt.links.new(sep.outputs["X"], ang.inputs[1])
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.inputs[1].default_value = 55.0  # streak count around the dial
+    nt.links.new(ang.outputs[0], mul.inputs[0])
+    nt.links.new(mul.outputs[0], comb.inputs["X"])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 1.0
+    nz.inputs["Detail"].default_value = 3.0
+    nt.links.new(comb.outputs[0], nz.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.3, 0.7
+    ramp.color_ramp.elements[0].color = (0.012, 0.035, 0.12, 1)
+    ramp.color_ramp.elements[1].color = (0.03, 0.085, 0.26, 1)
+    nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    r2 = nt.nodes.new("ShaderNodeMapRange")
+    r2.inputs["To Min"].default_value, r2.inputs["To Max"].default_value = 0.28, 0.5
+    nt.links.new(nz.outputs["Fac"], r2.inputs["Value"])
+    nt.links.new(r2.outputs["Result"], b.inputs["Roughness"])
+    return m
+
+
 def make_materials() -> dict[str, bpy.types.Material]:
-    """All watch materials. Steel is 18/8-ish: F0 ~0.78 neutral, roughness 0.2 (satin sides, polished by shape)."""
+    """All watch materials. Case sides use the brushed-metal recipe (scale-aware), bezel/hands are polished steel."""
     from importlib import import_module
 
-    leather = import_module("blender.recipes.leather").make_leather_material(seed=4, color="4a2a16", grain_scale=900.0, folds=0.25)
+    rec = import_module("blender.recipes")  # noqa: F841  (package import keeps sys.path honest)
+    leather = import_module("blender.recipes.leather").make_leather_material(seed=4, color="4a2a16", grain_scale=380.0, folds=0.25, scale_m=0.02)
+    brushed = import_module("blender.recipes.metal").make_metal_material(seed=2, kind="brushed", base="steel", scale_m=0.04)
+    glass = _mat("glass", (0.9, 0.97, 0.95), 0.0, 0.0, Transmission_Weight=1.0, IOR=1.52, Specular_IOR_Level=0.35)
     return {
-        "steel": _mat("steel", (0.62, 0.63, 0.65), 0.2, 1.0),
-        "hand": _mat("hand", (0.72, 0.72, 0.74), 0.14, 1.0),
-        "dial": _mat("dial", (0.006, 0.02, 0.075), 0.5, 0.15, Coat_Weight=0.15, Coat_Roughness=0.15),
+        "steel": brushed,
+        "polished": _mat("polished", (0.66, 0.67, 0.69), 0.1, 1.0),
+        "hand": _mat("hand", (0.72, 0.72, 0.74), 0.12, 1.0),
+        "dial": _sunburst_dial(),
         "print": _mat("print", (0.8, 0.8, 0.78), 0.5, 0.0),
+        "lume": _mat("lume", (0.62, 0.8, 0.66), 0.6, 0.0, Emission_Color=(0.45, 0.9, 0.6, 1.0), Emission_Strength=0.6),
         "leather": leather,
         "thread": _mat("thread", (0.62, 0.52, 0.36), 0.7, 0.0),
         "hole": _mat("hole", (0.01, 0.006, 0.004), 0.8, 0.0),
-        "glass": _mat("glass", (1.0, 1.0, 1.0), 0.0, 0.0, Transmission_Weight=1.0, IOR=1.52),
+        "edge": _mat("edge", (0.05, 0.028, 0.014), 0.45, 0.0),
+        "glass": glass,
     }
 
 
@@ -147,6 +192,26 @@ def frame(c: Vector, x: Vector, y: Vector, z: Vector) -> Matrix:
     return m
 
 
+def bevel_all(bm: bmesh.types.BMesh, offset: float, segments: int = 2) -> None:
+    """Bevel every edge of `bm` (mm); gives machined parts their chamfer highlight."""
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=offset, segments=segments, affect="EDGES")
+
+
+def tube(bm: bmesh.types.BMesh, p0: Vector, p1: Vector, r: float, seg: int = 10, r1: float | None = None) -> None:
+    """Capped cylinder (optionally tapered) from p0 to p1."""
+    d = p1 - p0
+    z = d.normalized()
+    x = z.cross(Vector((0, 0, 1)) if abs(z.z) < 0.9 else Vector((1, 0, 0))).normalized()
+    y = z.cross(x)
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r1 is None else r1, depth=d.length,
+                          matrix=frame((p0 + p1) / 2, x, y, z))
+
+
+def ball(bm: bmesh.types.BMesh, c: Vector, r: float) -> None:
+    """UV sphere of radius r at c."""
+    bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=r, matrix=Matrix.Translation(c))
+
+
 def radial_pos(angle_deg: float, r: float) -> Vector:
     """Point at `r` mm from the dial center, `angle_deg` clockwise from 12 o'clock."""
     a = math.radians(angle_deg)
@@ -156,12 +221,12 @@ def radial_pos(angle_deg: float, r: float) -> Vector:
 # ---------------------------------------------------------------- parts
 def case_parts(m: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.Object]:
     """Case mid, caseback, lugs, bezel (knurled), crown."""
-    seg = 96 if hi else 40
+    seg = 128 if hi else 96
     out: list[bpy.types.Object] = []
     mid = [(0, 0), (14.5, 0), (16.2, 0.35), (17.4, 1.2), (19.2, 2.3), (20.0, 3.5), (20.0, 6.0), (17.6, 6.0), (17.6, 5.2), (0, 5.2)]
     out.append(_finish(revolve(mid, seg), "case", m["steel"], 40))
-    bez = [(17.0, 6.0), (20.3, 6.0), (20.5, 6.5), (20.5, 8.3), (19.7, 9.05), (17.9, 9.1), (17.0, 8.6)]
-    out.append(_finish(revolve(bez, 120 if hi else 60, lambda i, r: r + (0.22 if r > 20 and i % 2 == 0 else 0.0)), "bezel", m["steel"], 50))
+    bez = [(17.0, 6.0), (20.2, 6.0), (20.5, 6.3), (20.62, 6.8), (20.62, 8.0), (20.3, 8.6), (19.5, 9.0), (18.2, 9.1), (17.5, 9.0), (17.1, 8.6), (17.0, 8.2)]
+    out.append(_finish(revolve(bez, 120 if hi else 96, (lambda i, r: r + (0.22 if r > 20 and i % 2 == 0 else 0.0)) if hi else None), "bezel", m["polished"], 50))
     bm = bmesh.new()
     lug = [(15.0, 6.2), (19.5, 6.0), (22.4, 5.0), (LUG_Y, 3.7), (23.2, 2.4), (21.0, 1.6), (17.5, 1.0), (15.0, 1.0)]
     for sy in (1, -1):
@@ -195,21 +260,32 @@ def _lug(bm: bmesh.types.BMesh, poly_yz: list[Pt2], x0: float, x1: float, sy: in
 def crystal(m: dict[str, bpy.types.Material], hi: bool) -> bpy.types.Object:
     """Domed sapphire crystal: flat underside at z=8, apex z=10.9."""
     prof = [(0, 10.9), (6, 10.75), (11, 10.25), (14.5, 9.5), (16.4, 8.9), (17.3, 8.5), (17.3, 8.0), (0, 8.0)]
-    return _finish(revolve(prof, 72 if hi else 40), "crystal", m["glass"], 60)
+    return _finish(revolve(prof, 128 if hi else 72), "crystal", m["glass"], 60)
 
 
 def dial_parts(m: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.Object]:
     """Dial disc, 12 applied indices, minute track (high only), hands, center cap."""
     out: list[bpy.types.Object] = []
-    out.append(_finish(revolve([(0, 6.4), (16.9, 6.4), (16.9, 5.8), (0, 5.8)], 72 if hi else 40), "dial", m["dial"], 40))
+    out.append(_finish(revolve([(0, 6.4), (16.9, 6.4), (16.9, 5.8), (0, 5.8)], 96 if hi else 72), "dial", m["dial"], 40))
     bm = bmesh.new()
+    lm = bmesh.new()
     for k in range(12):
         long_ = k % 3 == 0
         ln = 5.6 if long_ else 4.2
+        wd = 1.5 if long_ else 1.2
         c = radial_pos(k * 30, 14.3 - (0.0 if long_ else -0.7))
         c.z = 6.75
-        box(bm, c, (1.5 if long_ else 1.2, ln, 0.7), -k * 30)
-    out.append(_finish(bm, "indices", m["hand"], 20))
+        box(bm, c, (wd, ln, 0.7), -k * 30)
+        cl = Vector(c)
+        cl.z = 7.1
+        box(lm, cl, (wd - 0.5, ln - 0.8, 0.08), -k * 30)
+    if hi:
+        bevel_all(bm, 0.12, 1)
+    out.append(_finish(bm, "indices", m["hand"], 30))
+    if hi:
+        out.append(_finish(lm, "lume", m["lume"], 30))
+    else:
+        lm.free()
     if hi:
         bm = bmesh.new()
         for k in range(60):
@@ -293,6 +369,7 @@ def strap(m: dict[str, bpy.types.Material], side: int, hi: bool) -> list[bpy.typ
         step = 4.0
         # stitch dashes along both edges every 4 mm of arc length
         acc = 0.0
+        rng = random.Random(7 + side)
         for i in range(n - 1):
             p0, n0, _ = st[i]
             p1, _, _ = st[i + 1]
@@ -305,9 +382,12 @@ def strap(m: dict[str, bpy.types.Material], side: int, hi: bool) -> list[bpy.typ
                 t = 3.4 - 1.0 * u
                 tang = (p1 - p0).normalized()
                 for sx in (-1, 1):
-                    ctr = p0 + Vector((sx * (w - 2.0), 0, 0)) + n0 * (t + 0.02)
-                    xf = frame(ctr, tang.cross(n0), tang, n0)
-                    prism([(-0.25, -1.3), (0.25, -1.3), (0.25, 1.3), (-0.25, 1.3)], 0, 0.22, sb, xf)
+                    jx, jl, jr = rng.uniform(-0.12, 0.12), rng.uniform(-0.25, 0.25), rng.uniform(-0.05, 0.05)
+                    ctr = p0 + Vector((sx * (w - 2.0) + jx, 0, 0)) + n0 * (t + 0.02)
+                    ax = (tang + tang.cross(n0) * jr).normalized()
+                    xf = frame(ctr, ax.cross(n0), ax, n0)
+                    ln = 1.3 + jl
+                    prism([(-0.25, -ln), (0.25, -ln), (0.25, ln), (-0.25, ln)], 0, 0.22, sb, xf)
         if side < 0:
             # five buckle holes along the tail, as dark discs on the outer face
             for q in range(5):
@@ -326,33 +406,32 @@ def strap(m: dict[str, bpy.types.Material], side: int, hi: bool) -> list[bpy.typ
 
 
 def buckle(m: dict[str, bpy.types.Material], hi: bool) -> bpy.types.Object:
-    """Pin buckle at the end of the buckle half: frame (4 bars) plus tongue, steel."""
+    """Tang buckle: rounded rectangular tube frame with corner balls, a center bar the strap wraps, and a tapered tang."""
     pos, nrm, _ = strap_path(1, hi)[-1]
     tang = Vector((0, -nrm.z, nrm.y))
     if tang.dot(_loop_point(-76.0) - _loop_point(-70.0)) < 0:
         tang = -tang
     xax = Vector((1, 0, 0))
     bm = bmesh.new()
-    base = pos + nrm * 1.2
+    base = pos + nrm * 1.3
+    half = STRAP_W / 2 * 0.9 + 1.6
+    r = 0.85
+    sg = 10 if hi else 6
+    c00, c10 = base - tang * 0.6 - xax * half, base - tang * 0.6 + xax * half
+    c01, c11 = base + tang * 7.6 - xax * half, base + tang * 7.6 + xax * half
+    for p, q in ((c00, c10), (c01, c11), (c00, c01), (c10, c11)):
+        tube(bm, p, q, r, sg)
+    for c in (c00, c10, c01, c11):
+        ball(bm, c, r)
+    mid = base + tang * 0.6
+    tube(bm, mid - xax * (half - 0.4), mid + xax * (half - 0.4), 0.6, sg)  # strap-wrap bar
+    tip = base + tang * 6.4 + nrm * 0.5
+    tube(bm, base + nrm * 0.45 + tang * 0.2, tip, 0.55, sg, 0.3)  # tang resting on the far bar
+    return _finish(bm, "buckle", m["polished"], 40)
 
-    def bar(c: Vector, along: Vector, ln: float, sec: float) -> None:
-        z = nrm
-        y = along.normalized()
-        x = y.cross(z).normalized()
-        xf = frame(c, x, y, z)
-        prism([(-sec / 2, -ln / 2), (sec / 2, -ln / 2), (sec / 2, ln / 2), (-sec / 2, ln / 2)], -sec / 2, sec / 2, bm, xf)
 
-    half = STRAP_W / 2 * 0.9 + 1.3
-    bar(base - tang * 0.4, xax, 2 * half, 1.5)
-    bar(base + tang * 7.4, xax, 2 * half, 1.5)
-    bar(base + tang * 3.5 + xax * half, tang, 8.2, 1.5)
-    bar(base + tang * 3.5 - xax * half, tang, 8.2, 1.5)
-    bar(base + tang * 3.0, tang, 8.4, 0.9)
-    return _finish(bm, "buckle", m["steel"], 40)
-
-
-def keeper(m: dict[str, bpy.types.Material]) -> bpy.types.Object:
-    """Leather keeper loop wrapped around the strap stack near the buckle."""
+def keeper(m: dict[str, bpy.types.Material], hi: bool) -> bpy.types.Object:
+    """Leather keeper loop wrapped around the strap stack near the buckle, with rounded edges."""
     st = strap_path(1, False)
     pos, nrm, _ = st[-4]
     nxt = st[-3][0]
@@ -362,9 +441,11 @@ def keeper(m: dict[str, bpy.types.Material]) -> bpy.types.Object:
     bm = bmesh.new()
     xf = frame(pos + nrm * 0.1 - z * 3.8, x, y, z)
     w = STRAP_W / 2 * 0.9 + 0.8
-    # a rectangular tube around the stack: walls built from four thin prisms in the (x, z) plane
-    for (cx, cz, sx, sz) in ((0, 8.4, 2 * w, 0.8), (0, 0.4, 2 * w, 0.8), (-w + 0.4, 4.4, 0.8, 8.8), (w - 0.4, 4.4, 0.8, 8.8)):
+    for (cx, cz, sx, sz) in ((0, 8.4, 2 * w, 0.9), (0, 0.4, 2 * w, 0.9), (-w + 0.45, 4.4, 0.9, 8.8), (w - 0.45, 4.4, 0.9, 8.8)):
         prism([(-sx / 2, -1.1), (sx / 2, -1.1), (sx / 2, 1.1), (-sx / 2, 1.1)], -sz / 2, sz / 2, bm, xf @ Matrix.Translation((cx, 0, cz)))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
+    if hi:
+        bevel_all(bm, 0.18, 1)
     return _finish(bm, "keeper", m["leather"], 40)
 
 
@@ -377,7 +458,7 @@ def build(detail: str = "high") -> Parts:
     p.body += case_parts(m, hi)
     p.body += dial_parts(m, hi)
     p.body += strap(m, 1, hi) + strap(m, -1, hi)
-    p.body += [buckle(m, hi), keeper(m)]
+    p.body += [buckle(m, hi), keeper(m, hi)]
     p.glass = crystal(m, hi)
     return p
 

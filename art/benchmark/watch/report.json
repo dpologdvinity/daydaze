@@ -1,21 +1,27 @@
 {
  "decision": "build (decide.py 'wristwatch': nothing suitable; 'watch' returned only polyhaven vintage_pocket_watch, a pocket watch with chain, not a match)",
- "tris": 3160,
+ "tris": 6076,
  "materials": 2,
- "glb_kb": 225,
- "qa": "QA PASS (1024 atlas, VRAM 16 MB; the 2048 atlas failed VRAM 64>48)",
+ "glb_kb": 289,
+ "qa": "QA PASS (1024 atlas base/normal/orm/emit, VRAM 21 MB)",
  "silhouette_iou": {
-  "front_vs_spec_mask": 0.984,
-  "note": "spec mask (40mm case, 47mm lug-to-lug), no clean ortho photo found; side not measurable"
+  "front_vs_spec_mask": 0.976,
+  "side_thickness_mm": 10.9,
+  "spec_thickness_mm": 11.0,
+  "x_extent_mm": 44.1
  },
  "appearance_deltas": {
-  "palette_delta_E": 8.8,
-  "verdict": "not trustworthy: mask included the floor; photo has a dark ceramic dive bezel, model has steel bezel; dial navy in photo reads gray-blue in render",
-  "gloss_ratio": 0.05
+  "scope": "dial disc, 72% of case radius, vs Seiko 5 photo (dark ceramic bezel excluded)",
+  "palette_delta_E": 7.95,
+  "mean_L_diff": 7.2,
+  "contrast_ratio": 0.78,
+  "detail_ratio": 0.57,
+  "gloss_ratio": 0.74
  },
- "self_score": 5,
+ "self_score": 6.5,
  "minutes_spent": 95,
  "blender_runs": 16,
- "renders": "/tmp/benchmark/watch/final/{front,three_quarter,macro}.png",
- "glb": "/tmp/benchmark/watch/ship1k/watch.opt.glb"
+ "renders": "/tmp/benchmark/watch/f2/{front,three_quarter,macro,side}.png",
+ "glb": "/tmp/benchmark/watch/ship2/watch.opt.glb",
+ "round": 2
 }

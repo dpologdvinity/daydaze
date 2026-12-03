@@ -26,6 +26,7 @@ import build  # noqa: E402
 VIEWS = {
     "front": (0, 0, (0, 0, 9), 330, 85),
     "three_quarter": (38, 18, (0, -8, 3), 300, 85),
+    "side": (90, 0, (0, 0, 5), 330, 85),
     "macro": (-18, 22, (-4, 4, 9), 95, 100),
 }
 
@@ -70,6 +71,7 @@ def main() -> None:
     bpy.ops.mesh.primitive_plane_add(size=2.0, location=(0, 0, 0))
     floor = bpy.context.active_object
     floor.data.materials.append(floor_mat)
+    floor.is_shadow_catcher = os.environ.get("WATCH_ALPHA") == "1"  # alpha stays the watch mask
     lookdev.studio(scene, "product", strength=1.0, ambient=0.3)
     scene.view_settings.view_transform = "AgX"
     scene.render.film_transparent = os.environ.get("WATCH_ALPHA") == "1"
