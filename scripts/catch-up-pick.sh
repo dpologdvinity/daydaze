@@ -4,8 +4,8 @@
 # prints "all", "none" or a Playwright grep: the browser tests both the PR's own
 # changes (changed.txt, from pr-files.sh) and the main commits just merged in
 # reach. Edits made during the merge instead use the PR's normal selection.
-# Scratch files live in $CATCH_UP_TMP (default /tmp). All decisions (which base, the 300-file cap, the selection) are in
-# scripts/catch-up-tests.ts; this only gathers its inputs. Needs GH_TOKEN, GH_REPO and PR.
+# Scratch files live in $CATCH_UP_TMP (default /tmp). The TypeScript pickers
+# decide which tests to run. Needs GH_TOKEN, GH_REPO and PR.
 #
 # The merged-in commits are the main this run tests against (the test-merge
 # commit's first parent, which holds p2 and may be newer) minus the main the PR

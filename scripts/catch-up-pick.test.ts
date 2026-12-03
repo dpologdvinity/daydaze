@@ -101,10 +101,9 @@ esac
 `,
       );
       chmodSync(gh, 0o755);
-      writeFileSync(
-        join(dir, "changed.txt"),
-        resolution ? "src/game/pr.ts\nsrc/game/edit.ts\n" : "src/game/pr.ts\n",
-      );
+      // The PR file list can omit a merge edit if main advanced to the same
+      // file contents. The combined diff must supply that path to the picker.
+      writeFileSync(join(dir, "changed.txt"), "src/game/pr.ts\n");
       const map = join(dir, "map");
       mkdirSync(map);
       writeFileSync(
