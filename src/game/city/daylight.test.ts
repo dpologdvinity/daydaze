@@ -118,18 +118,18 @@ test("windowSky: stays in 0..1 at every hour and wraps past midnight", () => {
 test("colorGradeAt: neutral by day, warm at dusk, cool at night", () => {
   const noon = colorGradeAt(12);
   assert.deepEqual(noon.shadows, [1, 1, 1]);
-  assert.deepEqual(noon.midtones, [1, 1, 1]);
+  assert.deepEqual(noon.mids, [1, 1, 1]);
   assert.deepEqual(noon.highlights, [1, 1, 1]);
   assert.equal(noon.saturation, 1);
 
   const dusk = colorGradeAt(19.5);
   assert.ok(dusk.highlights[0] > dusk.highlights[2], "warm dusk highlights");
-  assert.ok(dusk.midtones[0] > dusk.midtones[2], "warm dusk midtones");
+  assert.ok(dusk.mids[0] > dusk.mids[2], "warm dusk mids");
 
   const night = colorGradeAt(0);
   assert.ok(night.shadows[2] > night.shadows[0], "cool night shadows");
-  assert.ok(night.midtones[2] > night.midtones[0], "cool night midtones");
-  assert.ok(night.saturation < 1, "subtle night desaturation");
+  assert.ok(night.mids[2] > night.mids[0], "cool night mids");
+  assert.ok(night.saturation < 1, "subtle night muted color");
 });
 
 test("colorGradeAt: smooth across every minute and wraps at midnight", () => {
@@ -138,7 +138,7 @@ test("colorGradeAt: smooth across every minute and wraps at midnight", () => {
     const g = colorGradeAt(m / 60);
     for (let i = 0; i < 3; i++) {
       assert.ok(Math.abs(g.shadows[i] - last.shadows[i]) < 0.01);
-      assert.ok(Math.abs(g.midtones[i] - last.midtones[i]) < 0.01);
+      assert.ok(Math.abs(g.mids[i] - last.mids[i]) < 0.01);
       assert.ok(Math.abs(g.highlights[i] - last.highlights[i]) < 0.01);
     }
     assert.ok(Math.abs(g.saturation - last.saturation) < 0.01);

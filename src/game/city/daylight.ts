@@ -223,8 +223,8 @@ export function windowSky(day: Daylight): Rgb {
 export type ColorGrade = {
   /** Multiplier for dark tones. */
   shadows: Rgb;
-  /** Multiplier for midtones. */
-  midtones: Rgb;
+  /** Multiplier for mid tones. */
+  mids: Rgb;
   /** Multiplier for bright tones. */
   highlights: Rgb;
   /** Saturation multiplier (1 = unchanged). */
@@ -233,25 +233,25 @@ export type ColorGrade = {
 
 const GRADE_NIGHT: ColorGrade = {
   shadows: [0.94, 0.97, 1.06],
-  midtones: [0.96, 0.98, 1.04],
+  mids: [0.96, 0.98, 1.04],
   highlights: [0.97, 0.99, 1.03],
   saturation: 0.95,
 };
 const GRADE_DAWN: ColorGrade = {
   shadows: [0.98, 0.99, 1.03],
-  midtones: [1.01, 1.0, 0.98],
+  mids: [1.01, 1.0, 0.98],
   highlights: [1.04, 1.01, 0.95],
   saturation: 1.02,
 };
 const GRADE_DAY: ColorGrade = {
   shadows: [1, 1, 1],
-  midtones: [1, 1, 1],
+  mids: [1, 1, 1],
   highlights: [1, 1, 1],
   saturation: 1,
 };
 const GRADE_DUSK: ColorGrade = {
   shadows: [0.97, 0.97, 1.02],
-  midtones: [1.02, 0.99, 0.96],
+  mids: [1.02, 0.99, 0.96],
   highlights: [1.06, 1.0, 0.91],
   saturation: 1.04,
 };
@@ -272,7 +272,7 @@ export function colorGradeAt(hour: number): ColorGrade {
   const { a, b, t } = sampleKeys(hour, GRADE_KEYS);
   return {
     shadows: mixRgb(a.shadows, b.shadows, t),
-    midtones: mixRgb(a.midtones, b.midtones, t),
+    mids: mixRgb(a.mids, b.mids, t),
     highlights: mixRgb(a.highlights, b.highlights, t),
     saturation: mix(a.saturation, b.saturation, t),
   };
