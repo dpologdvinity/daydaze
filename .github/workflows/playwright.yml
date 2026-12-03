@@ -32,11 +32,11 @@ jobs:
       pw_grep: ${{ steps.scope.outputs.pw_grep }}
       has_map: ${{ steps.scope.outputs.has_map }}
     steps:
-      # depth 2: a PR's merge commit and its first parent (main), so
-      # select-tests.ts can tell whether Playwright or Vite moved
+      # Depth 3 includes the test merge, the PR head, and both parents of a
+      # catch-up head so catch-up-pick.sh can detect edits made in the merge.
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -64,8 +64,7 @@ jobs:
               map_run=$(gh run list --workflow Tests --branch main --status success -L 20 --json databaseId,event -q '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].databaseId // empty')
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
               if [ "$(bash scripts/main-merged-only.sh "$HEAD_SHA")" = true ]; then
-                # only main merged in: re-run just the tests the PR and the merged-in main both reach
-                echo "Only main merged in, and the browser tests passed before it: catch-up selection."
+                echo "Browser tests passed before the merge from main: checking catch-up selection."
                 pick=$(bash scripts/catch-up-pick.sh "$HEAD_SHA" /tmp/test-map "$GITHUB_SHA")
               else
                 pick=$(BASE_REV=HEAD^1 node --experimental-strip-types scripts/select-tests.ts /tmp/test-map < /tmp/changed.txt)
