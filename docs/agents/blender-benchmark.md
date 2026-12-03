@@ -10,7 +10,11 @@ skill, then rerun the task. Scores are recorded in
 
 1. Decide first: `art/lib/blender/decide.py` (download or build). A free CC0
    model that scores well beats a model built from scratch (AGENTS.md:
-   "Download, don't build"). Record the choice and why.
+   "Download, don't build"). Record the choice and why. Natural surfaces
+   (rock, bark, soil, foliage, skin) look real only with photo-scanned PBR
+   data: procedural-only versions scored 4 to 5 out of 10 in the first
+   rounds. Use scanned maps or scanned models for the surface and keep
+   procedural noise for variation.
 2. Find 3+ real reference photos (license-checked, never committed).
 3. Build or kitbash in headless Blender 5.3 from a script under
    `art/benchmark/<task>/build.py` (header comment, typed, ruff-clean).
