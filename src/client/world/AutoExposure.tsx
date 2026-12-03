@@ -1,8 +1,8 @@
-// Adaptive eye exposure for the Realistic tier: downsamples scene luminance
+// Adaptive eye exposure for the Realistic tier: averages scene luminance
 // on the GPU, eases a 1x1 adapted luminance over time, and scales linear color
 // before Neutral tone mapping.
 import { Effect } from "postprocessing";
-import { useEffect, useMemo } from "react";
+import { useEffect, useState } from "react";
 import {
   HalfFloatType,
   LinearFilter,
@@ -37,7 +37,7 @@ const LUM_MATERIAL = (texelSize: Uniform<Vector2>) =>
       uniform sampler2D source;
       uniform vec2 texelSize;
       varying vec2 vUv;
-      const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+      const vec3 WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
       void main() {
         vec3 c = (
           texture2D(source, vUv + vec2(-texelSize.x, -texelSize.y)).rgb +
@@ -45,7 +45,7 @@ const LUM_MATERIAL = (texelSize: Uniform<Vector2>) =>
           texture2D(source, vUv + vec2(-texelSize.x,  texelSize.y)).rgb +
           texture2D(source, vUv + vec2( texelSize.x,  texelSize.y)).rgb
         ) * 0.25;
-        float lum = max(dot(c, LUMA), 0.0);
+        float lum = clamp(dot(c, WEIGHTS), 0.0, 1000.0);
         gl_FragColor = vec4(lum, lum, lum, 1.0);
       }`,
     depthTest: false,
@@ -99,6 +99,7 @@ const ADAPT_MATERIAL = () =>
       void main() {
         float cur = texture2D(currentLum, vec2(0.5)).r;
         float prev = texture2D(prevAdapted, vec2(0.5)).r;
+        if (!(cur >= 0.0 && cur <= 1000.0)) cur = prev;
         float speed = cur > prev ? speedUp : speedDown;
         float alpha = snap > 0.5 ? 1.0 : (1.0 - exp(-speed * max(dt, 0.0)));
         float next = mix(prev, cur, alpha);
@@ -138,10 +139,11 @@ class AutoExposureEffect extends Effect {
   private readonly lum16 = makeTarget(16);
   private readonly lum4 = makeTarget(4);
   private readonly lum1 = makeTarget(1);
-  private adapted: [WebGLRenderTarget, WebGLRenderTarget] = [
+  private readonly adapted: readonly [WebGLRenderTarget, WebGLRenderTarget] = [
     makeTarget(1),
     makeTarget(1),
   ];
+  private adaptedIndex: 0 | 1 = 0;
 
   private readonly lumTexel = new Uniform(new Vector2(1 / 64, 1 / 64));
   private readonly downTexel = new Uniform(new Vector2(1 / 64, 1 / 64));
@@ -191,7 +193,9 @@ class AutoExposureEffect extends Effect {
     this.downsample(renderer, this.lum4, this.lum1, 4);
 
     // 3. Ease adapted luminance over time (snap on first frame)
-    const [read, write] = this.adapted;
+    const read = this.adapted[this.adaptedIndex];
+    const nextIndex: 0 | 1 = this.adaptedIndex === 0 ? 1 : 0;
+    const write = this.adapted[nextIndex];
     const u = this.adaptMat.uniforms;
     u.currentLum.value = this.lum1.texture;
     u.prevAdapted.value = read.texture;
@@ -202,7 +206,7 @@ class AutoExposureEffect extends Effect {
 
     renderer.setRenderTarget(was);
     this.stale = false;
-    this.adapted = [write, read];
+    this.adaptedIndex = nextIndex;
     this.adaptedLumUniform.value = write.texture;
   }
 
@@ -237,7 +241,14 @@ class AutoExposureEffect extends Effect {
 
 /** Adaptive exposure pass for the Realistic tier, placed before ToneMapping. */
 export function AutoExposure() {
-  const effect = useMemo(() => new AutoExposureEffect(), []);
-  useEffect(() => () => effect.dispose(), [effect]);
-  return <primitive object={effect} />;
+  const [effect, setEffect] = useState<AutoExposureEffect | null>(null);
+  useEffect(() => {
+    const fx = new AutoExposureEffect();
+    setEffect(fx);
+    return () => {
+      fx.dispose();
+      setEffect(null);
+    };
+  }, []);
+  return effect ? <primitive object={effect} /> : null;
 }
