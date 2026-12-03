@@ -28,7 +28,7 @@ Most Commons photos are perspective, cluttered or lifestyle shots. Do not force 
 ## API (all lengths mm unless named meters)
 - `mm_per_px(p1, p2, length_mm)`; `fit_scale(px, mm) -> (mm_per_px, offset, rms)`; `resize_rows(arr, factor)` square-pixels fix.
 - `load_image(path)` float RGB row 0 on top (via bpy, raw values); `save_image(path, rgb)`.
-- `silhouette_mask(rgb, thresh=None, bg=None, close_px=2, open_px=0)` border-median background, Otsu, largest blob, holes filled.
+- `silhouette_mask(rgb, thresh=None, bg=None|"rowwise", close_px=2, open_px=0, fill=True, keep=None, erase=())` border-median background (`"rowwise"` for a gradient backdrop), Otsu, `keep`/`erase` boxes (before the blob step), largest blob, holes filled unless `fill=False` (mug handle windows, chair backs). Raises `ValueError` when empty. `polygon_mask(points_px, shape)` rasterizes a hand-traced outline (dark object on a dark backdrop, cluttered photo).
 - `Frame(width, height, mm_per_px, origin_px, view)`; `render_silhouette(objs, frame)` ortho Cycles emission render in a throwaway scene (views front/side/end).
 - `compare_masks(ref, mdl, mpp)` -> iou, hausdorff_mm, hd95_mm, mean_edge_mm, bbox_*_mm (model minus reference).
 - `write_diff_png(path, ref, mdl, photo=None)`.
@@ -41,6 +41,9 @@ nice -n 19 blender -b --factory-startup --python-exit-code 1 --python art/lib/bl
   --model-script art/guitar/build_guitar.py --objects "^body$" --view front --thresh 0.10 --erase "985,408,1280,545" --stations 1161
 ```
 The model script may define `build_for_ref()`.
+
+## ref_check.py options worth knowing
+`--view side` for a standing (Z-up) object (`front` is the top-down plan), `--flip` (mirror the photo so the toe/front points to +X; other pixel args then refer to the flipped image), `--no-fill` (keep real holes), `--polygon "x,y;x,y;..."` (hand-traced mask), `--bg rowwise`, `--save-mask PATH`, `--keep`/`--erase` (before the blob step; a multi-object photo needs `--keep` on the one you want).
 
 ## Pitfalls hit
 - Render with view transform `Raw`; `Standard` sRGB-encodes coverage so a 0.5 threshold grows the shape by a pixel.
@@ -56,7 +59,7 @@ The model script may define `build_for_ref()`.
 
 ## Appearance (color, finish, lighting) after the silhouette matches
 Tools in `art/lib/blender/`: `appearance.py` (critic), `fast_preview.py` (render tiers), `lookdev.py` (studio worlds), `test_appearance.py` (self-test + `-- --bench`). Loop: silhouette IoU first (above), then `report` -> `verdict` -> fix the top hint -> re-render at `draft` -> repeat; confirm once at `review`.
-- Render with `scene.render.film_transparent = True`; the alpha is the model mask. To judge one part (finish without pickguard/hardware): `mask = appearance.visible_mask(scene, [body_obj])` (Workbench flat render, 1 s).
+- Render with `scene.render.film_transparent = True` and NO floor or shadow plane in frame (an opaque floor makes the alpha mask the whole frame); the alpha is the model mask. To judge one part (finish without pickguard/hardware): `mask = appearance.visible_mask(scene, [body_obj])` (Workbench flat render, 1 s).
 - `rep = appearance.report(ref_png, render_png, mask_ref=None, mask_model=None)` takes image PATHS (str or Path), never arrays; the masks are optional boolean arrays (H, W) of each image's own size. `appearance.verdict(rep) -> list[str]` (most severe first); `appearance.write_report_png(out_path, ref_png, render_png, rep)` (paths again; side-by-side masked crops + swatches + numbers). `compare_palettes`, `palette`, `tone_stats`, `highlight_stats`, `detail_stats`, `rgb_to_lab` are usable alone (they take arrays). Delta E under ~6 reads as the same finish; 12+ is clearly off. Detail score: real grain 2-4, flat CG under 1.
 - Masks: the auto mask is only valid for a clean backdrop. On a cluttered photo a manual `mask_ref` is REQUIRED (hand polygon via `ref_match.rasterize_outline`, or an ellipse), and a render with a floor needs `mask_model=appearance.visible_mask(scene, objs)`. `report` adds `rep["warnings"]` (and `verdict` leads with `WARNING`) when a mask covers more than 80 percent of the frame.
 - Lighting vs material: `rep["ratios"]["rel_contrast"]` is contrast per unit of mean lightness. If overall L* is off but `rel_contrast` is 0.8-1.25, and detail is 0.6-1.7, `verdict` says `LIGHTING differs, material probably fine`: fix exposure / `lookdev.studio` strength before touching roughness or coat. A photo shot in a dim room against a studio render will always read "too bright, too shiny, too contrasty" until the light matches.

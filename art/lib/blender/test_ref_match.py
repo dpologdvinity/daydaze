@@ -50,6 +50,33 @@ def main() -> None:
     iou = (got & truth).sum() / (got | truth).sum()
     check("silhouette_mask IoU > 0.98", iou > 0.98, f"{iou:.4f}")
 
+    # 2a. fill=False keeps a real hole (mug handle window); keep/erase run before the blob step
+    ring = ellipse(400, 300, 200, 120) & ~ellipse(400, 300, 60, 40)
+    ph = np.full((H, W, 3), 0.55, np.float32)
+    ph[ring] = (0.1, 0.1, 0.1)
+    check("fill=False keeps the hole", not rm.silhouette_mask(ph, fill=False)[300, 400] and rm.silhouette_mask(ph)[300, 400])
+    two = np.full((H, W, 3), 0.55, np.float32)
+    two[ellipse(150, 300, 100, 100)] = 0.1
+    two[ellipse(600, 300, 60, 60)] = 0.1  # smaller blob: only `keep` can select it
+    only = rm.silhouette_mask(two, keep=(480, 0, 800, 600))
+    check("keep selects the smaller object", only[300, 600] and not only[300, 150])
+    gone = rm.silhouette_mask(two, erase=[(0, 0, 400, 600)])
+    check("erase runs before the blob step", gone[300, 600] and not gone[300, 150])
+    for label, fn in (("empty keep raises a clear error", lambda: rm.silhouette_mask(two, keep=(0, 0, 10, 10))),
+                      ("empty mask in compare_masks", lambda: rm.compare_masks(truth, np.zeros_like(truth), MPP))):
+        try:
+            fn()
+            check(label, False)
+        except ValueError as e:
+            check(label, "empty" in str(e), str(e))
+    grad = np.repeat(np.linspace(0.1, 0.9, H, dtype=np.float32)[:, None, None], W, 1).repeat(3, 2)
+    gt = ellipse(400, 300, 150, 100)
+    grad[gt] = np.clip(np.repeat(np.linspace(0.1, 0.9, H, dtype=np.float32)[:, None], W, 1)[gt] + 0.25, 0, 1)[:, None]
+    rw = rm.silhouette_mask(grad, bg="rowwise", thresh=0.1)
+    check("rowwise background handles a gradient", (rw & gt).sum() / (rw | gt).sum() > 0.95)
+    poly = rm.polygon_mask([(100, 100), (300, 100), (300, 200), (100, 200)], (H, W))
+    check("polygon_mask area", abs(int(poly.sum()) - 200 * 100) < 300 and poly[150, 200] and not poly[250, 200])
+
     # 2b. anisotropic photo: stretched 1.25x vertically, then squared again with resize_rows(0.8)
     back = rm.resize_rows(rm.resize_rows(truth, 1.25), 0.8)
     check("resize_rows round trip", back.shape == truth.shape and (back & truth).sum() / (back | truth).sum() > 0.98)
