@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib" / "blender"))
-import ref_match as rm  # noqa: E402
+import ref_match as rm
 
 MPP = 181.8 / 399
 RY = (52.4 / (533 - 412)) / MPP

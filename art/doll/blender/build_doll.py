@@ -24,15 +24,15 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import doll_hair  # noqa: E402
-import doll_outfits  # noqa: E402
-import accessories  # noqa: E402
-import carried  # noqa: E402
-import eyewear  # noqa: E402
-import fitted_hats  # noqa: E402
-import jewelry  # noqa: E402
-import proxies  # noqa: E402
-import skin_detail  # noqa: E402
+import doll_hair
+import doll_outfits
+import accessories
+import carried
+import eyewear
+import fitted_hats
+import jewelry
+import proxies
+import skin_detail
 
 MH = os.path.join(HERE, ".cache", "mh")
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))

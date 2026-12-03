@@ -22,8 +22,8 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import acquire  # noqa: E402
-import decide  # noqa: E402
+import acquire
+import decide
 
 HERE = Path(__file__).resolve().parent
 INDEX = {

@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import acquire  # noqa: E402  (sibling module; path set just above)
+import acquire
 
 PROP_TRI_LIMIT = 20_000  # one prop; the whole low-tier scene gets 300k
 OK_LICENSES = ("CC0", "CC-BY")

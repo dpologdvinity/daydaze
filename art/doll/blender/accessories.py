@@ -34,9 +34,9 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import jewelry  # noqa: E402
-import proxies  # noqa: E402
-from jewelry_shapes import (  # noqa: E402
+import jewelry
+import proxies
+from jewelry_shapes import (
     ROLES, Frame, Mesh, band, ellipse_outline, open_tube, rounded_rect, slab, sphere, torus, tube, unit,
 )
 

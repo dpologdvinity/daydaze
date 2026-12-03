@@ -13,7 +13,7 @@ import bmesh
 import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bake_pipeline import auto_uv, smooth_by_angle  # noqa: E402
+from bake_pipeline import auto_uv, smooth_by_angle
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 mesh = bpy.data.meshes.new("box")

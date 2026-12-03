@@ -15,7 +15,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import parts  # noqa: E402
+import parts
 
 
 def bbox(o: bpy.types.Object) -> tuple[Vector, Vector]:

@@ -15,8 +15,8 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import mocap  # noqa: E402
-import walk_check as wc  # noqa: E402
+import mocap
+import walk_check as wc
 
 OUT = os.path.join(mocap.ROOT, "docs", "screenshots", "doll-walk.png")
 COLS = 8

@@ -109,6 +109,8 @@ def save_image(path: str | Path, rgb: np.ndarray) -> None:
 # ---------------------------------------------------------- mask utilities
 def _otsu(values: np.ndarray, bins: int = 256) -> float:
     """Otsu threshold of a 1-D float array."""
+    if values.size == 0 or float(values.min()) == float(values.max()):
+        raise ValueError("flat image: no foreground/background split")
     hist, edges = np.histogram(values, bins=bins)
     p = hist / hist.sum()
     centers = (edges[:-1] + edges[1:]) / 2
@@ -377,8 +379,17 @@ def render_silhouette(objs: Sequence["object"], frame: Frame, thresh: float = 0.
 
 
 # ------------------------------------------------------------- comparison
-def _nearest(a: np.ndarray, b: np.ndarray, chunk: int = 1500) -> np.ndarray:
+NEAREST_BUDGET_BYTES = 128 * 1024 * 1024
+
+
+def _nearest_chunk(n_b: int, budget: int = NEAREST_BUDGET_BYTES) -> int:
+    """Rows of `a` per step so the (chunk, n_b, 2) float64 diff plus its square fit `budget`."""
+    return max(1, budget // (n_b * 2 * 8 * 2))
+
+
+def _nearest(a: np.ndarray, b: np.ndarray, chunk: int | None = None) -> np.ndarray:
     """Distance from each point of a to its nearest point of b (chunked brute force)."""
+    chunk = chunk or _nearest_chunk(len(b))
     out = np.empty(len(a))
     for i in range(0, len(a), chunk):
         d = a[i : i + chunk, None, :] - b[None, :, :]

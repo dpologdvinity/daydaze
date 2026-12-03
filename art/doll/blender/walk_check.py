@@ -20,7 +20,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import mocap  # noqa: E402  (main() is guarded; only its helpers are used)
+import mocap
 
 def joints(arm, f):
     bpy.context.scene.frame_set(f)

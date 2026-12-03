@@ -18,7 +18,7 @@ import bpy
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
-from blender.recipes import common as c  # noqa: E402  (needs the sys.path tweak above)
+from blender.recipes import common as c
 
 OUT = "/tmp/blender-recipes"
 

@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import ref_match as rm  # noqa: E402
+import ref_match as rm
 
 MPP = 0.5  # mm per pixel of the synthetic photo
 W, H = 800, 600
@@ -97,6 +97,19 @@ def main() -> None:
     m = rm.compare_masks(truth, sh, MPP)
     check("compare detects 5 mm shift", abs(m["bbox_right_mm"] - 5) < 0.6 and abs(m["bbox_width_mm"]) < 0.6
           and 4 < m["hausdorff_mm"] < 6, f"right {m['bbox_right_mm']:.2f} hd {m['hausdorff_mm']:.2f}")
+
+    # 4b. _nearest memory bound and flat-image error
+    chunk = rm._nearest_chunk(100_000)  # ~3000x2000 photo edge count
+    peak = chunk * 100_000 * 2 * 8 * 2
+    check("nearest chunk fits the 128 MB budget", peak <= rm.NEAREST_BUDGET_BYTES and chunk >= 1, f"peak {peak}")
+    ra, rb = np.random.default_rng(0).random((50, 2)), np.random.default_rng(1).random((70, 2))
+    brute = np.sqrt(((ra[:, None] - rb[None]) ** 2).sum(-1).min(1))
+    check("chunked _nearest matches brute force", np.allclose(rm._nearest(ra, rb, chunk=7), brute))
+    try:
+        rm._otsu(np.zeros(100))
+        check("flat image raises ValueError", False)
+    except ValueError as e:
+        check("flat image raises ValueError", "flat image" in str(e), str(e))
 
     # 5. render a real Blender mesh and match it in all three views
     #    ellipsoid-ish prism: ellipse outline 400 x 240 mm in XY, 60 mm thick in Z, offset +50 mm in X

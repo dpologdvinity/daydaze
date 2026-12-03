@@ -20,8 +20,8 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from bake_pipeline import bake_high_to_low, build_low_material, default_ao_samples, estimate_minutes  # noqa: E402
-from export_pipeline import export_glb  # noqa: E402
+from bake_pipeline import bake_high_to_low, build_low_material, default_ao_samples, estimate_minutes
+from export_pipeline import export_glb
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 out_dir = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/tmp/bake-test/selftest"

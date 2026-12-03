@@ -32,9 +32,9 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import accessories  # noqa: E402
-import jewelry  # noqa: E402
-import proxies  # noqa: E402
+import accessories
+import jewelry
+import proxies
 
 DOWNLOADS = Path(
     os.environ.get("HAIR_DOWNLOADS", Path(__file__).resolve().parents[3] / "local-assets" / "downloads")

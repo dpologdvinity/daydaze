@@ -31,9 +31,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(HERE, "..", "..", "lib", "blender")
 sys.path.insert(0, LIB)
 
-from bake_pipeline import bake_high_to_low  # noqa: E402
-from export_pipeline import export_glb, make_lod_and_instances  # noqa: E402
-from render_rig import compare_sheet, studio_render, turntable_contact_sheet  # noqa: E402
+from bake_pipeline import bake_high_to_low
+from export_pipeline import export_glb, make_lod_and_instances
+from render_rig import compare_sheet, studio_render, turntable_contact_sheet
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
