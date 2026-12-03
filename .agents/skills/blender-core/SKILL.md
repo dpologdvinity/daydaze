@@ -59,6 +59,7 @@ Raw form: `blender -b in.blend --factory-startup --python-exit-code 1 -P x.py --
 
 ## Rules
 - **Data API over operators**: use `bpy.data`, `bmesh`, `mesh.attributes`, and `foreach_get/set` with numpy. Operators depend on context and selection, and many need a 3D View, which background mode doesn't have.
+- System `python3` has no numpy or PIL: run every image or array helper inside Blender (`blender --background --python`).
 - If an operator is unavoidable: `with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob], selected_editable_objects=[ob]): bpy.ops...`. Check that the result is `{'FINISHED'}`. Exception: edit-mode operators (`mode_set`, `mesh.select_all`, `uv.smart_project`) fail the poll inside `temp_override`; set `view_layer.objects.active` + `select_set` and call them plainly (see `bake_pipeline.auto_uv`).
 - **Edit mode isolation**: `ob.data` isn't updated while in Edit Mode. Use `bmesh.from_edit_mesh` + `bmesh.update_edit_mesh`, or switch to OBJECT mode before reading.
 - **Nodes**: find them by `type` (`n.type == "BSDF_PRINCIPLED"`), never by `name`, because names are localized. Sockets by English name or `identifier` are fine.

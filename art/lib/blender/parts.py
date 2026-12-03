@@ -12,6 +12,8 @@ Lengths are meters; points are (x, y, z) tuples.
     torus_ring(major, minor)           ring (bezels, o-rings, caster tires)
     extrude_polygon(points, depth, b)  2D outline (XY) extruded along +Z
     mirror_x(obj)                      append the X mirror of the mesh (symmetric parts)
+    superellipse(center, hw, hh)       closed section loop (round to boxy) for loft
+    loft(sections)                     skin between cross-section loops (shoe, bottle, fuselage)
 
 Run inside Blender only. Self-test: art/lib/blender/test_parts.py.
 """
@@ -147,3 +149,43 @@ def mirror_x(obj: bpy.types.Object, merge_dist: float = 1e-5) -> bpy.types.Objec
     bm.free()
     obj.data.update()
     return obj
+
+
+def superellipse(center: Vec3, half_w: float, half_h: float, n: int = 24, power: float = 2.0) -> list[Vec3]:
+    """Closed loop of `n` points in the XZ plane (stations run along Y) around `center`.
+
+    `power` 2 is an ellipse, higher is boxier (4 = soft rectangle, a shoe toe box or bottle shoulder).
+    """
+    if n < 3 or power <= 0:
+        raise ValueError("need n >= 3 and power > 0")
+    pts: list[Vec3] = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        ca, sa = math.cos(a), math.sin(a)
+        x = half_w * math.copysign(abs(ca) ** (2 / power), ca)
+        z = half_h * math.copysign(abs(sa) ** (2 / power), sa)
+        pts.append((center[0] + x, center[1], center[2] + z))
+    return pts
+
+
+def loft(sections: Sequence[Sequence[Vec3]], cap: bool = True, name: str = "loft") -> bpy.types.Object:
+    """Skin quads between consecutive closed cross-section loops (all with the same point count).
+
+    Build the sections from a side-profile table (height and width per station), e.g. with
+    `superellipse`. `cap` closes both ends with an n-gon. Smooth shaded.
+    """
+    if len(sections) < 2:
+        raise ValueError("need at least 2 sections")
+    n = len(sections[0])
+    if n < 3 or any(len(sec) != n for sec in sections):
+        raise ValueError("every section needs the same number of points (>= 3)")
+    bm = bmesh.new()
+    rings = [[bm.verts.new(p) for p in sec] for sec in sections]
+    for r0, r1 in zip(rings, rings[1:], strict=False):
+        for j in range(n):
+            k = (j + 1) % n
+            bm.faces.new((r0[j], r0[k], r1[k], r1[j]))
+    if cap:
+        bm.faces.new(rings[0][::-1])
+        bm.faces.new(rings[-1])
+    return _finish(name, bm, smooth=True)

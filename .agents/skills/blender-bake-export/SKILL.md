@@ -18,7 +18,7 @@ Blender modules import each other with `sys.path.insert(0, <art/lib/blender>)`.
    `ao_samples=None` (default) picks 24 for dense highs or 2k maps, 32 above 5k high tris, else 64, and prints a rough time estimate; sizes must be powers of two (others raise).
    Returns `{"paths", "stats", "material"}`; the low object now has one plain Principled material with image textures
    (sRGB base, Non-Color normal/ORM, a `glTF Material Output` group for AO). PNGs: 16-bit normal and ORM, 8-bit base/emit.
-   Defaults: extrusion = 1% of the bbox diagonal, max ray 2.5x that. Set them yourself to just over the tallest
+   Defaults: extrusion = 1% of the bbox diagonal, max ray 2.5x that (a 110 mm mug: 1.1 mm, which misses a 1.3 mm relief: use ~3 mm / 9 mm on mm-scale objects, and render the GLB once before shipping, because a ray miss at an open cap shows as a black dot that `qa_glb.mjs` cannot see). qa_glb counts triangles after the optimize step, so its number is the authoritative one. Set them yourself to just over the tallest
    high-poly protrusion / deepest gap (rays that miss give flat or black texels).
 3. **Alpha** (only if needed): `build_low_material(res["material"], res["paths"], alpha="MASK")` (base alpha through a
    Math GREATER_THAN node; the exporter emits `alphaMode: MASK`). Never patch the JSON.

@@ -280,6 +280,33 @@ def t_plastic_mesh() -> None:
     ma.surface_render_method = "DITHERED"
 
 
+def t_ceramic_soft() -> None:
+    """Ceramic, coffee, knit, foam and rubber recipes build valid graphs and honor scale_m."""
+    from blender.recipes import ceramic_liquid as cl
+    from blender.recipes import soft_goods as sg
+
+    c.studio(cam_loc=(2.4, -3.0, 1.6), target=(0, 0, 0.4))
+    mats = [cl.make_ceramic_material(foot_height=0.02, scale_m=0.1), cl.make_coffee_material(scale_m=0.1),
+            sg.make_knit_material(), sg.make_foam_material(scale_m=0.3), sg.make_rubber_material(scale_m=0.3)]
+    for i, m in enumerate(mats):
+        check_material(m, procedural=True)
+        o = c.sphere((i * 0.9 - 1.8, 0, 0.4), 0.4)
+        o.data.materials.append(m)
+
+    def first_mapping(m: bpy.types.Material) -> float:
+        return next(n.inputs["Scale"].default_value[0] for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeMapping")
+
+    assert abs(first_mapping(cl.make_coffee_material(scale_m=0.1)) / first_mapping(cl.make_coffee_material()) - 10) < 1e-3
+    assert abs(first_mapping(sg.make_foam_material(scale_m=0.05)) / first_mapping(sg.make_foam_material()) - 20) < 1e-3
+    for bad in (lambda: cl.make_coffee_material(roast=2), lambda: cl.make_ceramic_material(speckle=-1),
+                lambda: sg.make_knit_material(stitch_m=0), lambda: sg.make_rubber_material(rib_pitch_m=-1)):
+        try:
+            bad()
+        except ValueError:
+            continue
+        raise AssertionError("expected ValueError")
+
+
 def t_scale() -> None:
     """scale_m multiplies every Mapping frequency by 1/scale_m and shrinks bump distances with the object."""
     from blender.recipes import leather, metal
@@ -320,6 +347,7 @@ TESTS: dict[str, Callable[[], None]] = {
     "organic": t_organic,
     "plastic_mesh": t_plastic_mesh,
     "scale": t_scale,
+    "ceramic_soft": t_ceramic_soft,
 }
 
 

@@ -16,6 +16,12 @@ Tools live in `art/lib/blender/`: `acquire.py` and `decide.py` (stdlib, run with
    head noun (plurals and simple synonyms count); read the hit's name before trusting it.
    Search a second and third phrase (synonyms, the category word) before building.
    Check what the project already owns first (`docs/asset-inventory.md`, `docs/assets.md`).
+   `build` only means "not on Poly Haven / ambientCG" (the only sources `acquire.py` searches); before
+   accepting it for a hero prop do 2-3 manual searches (Poly Pizza, Sketchfab with a CC0/CC-BY filter, Kenney).
+   Reference photos from Wikimedia Commons: `curl -A "daydaze-bench/1.0 (https://github.com/dpologdvinity/daydaze)"`
+   (a plain agent string, NO email address; the default curl agent returns an empty body), `iiurlwidth=1600` for a
+   thumbnail, `extmetadata` field `LicenseShortName`; sleep 5-10 s between calls, empty or non-JSON output means the
+   rate limit (wait a minute), max ~4 queries then cache.
 2. License: CC0 preferred; CC-BY allowed with credit (author, exact license, source URL);
    anything unclear (no license text, "free for personal use", "royalty free") is rejected.
 3. Budget: low tier is 250 draw calls and 300k triangles for the whole scene.

@@ -134,6 +134,9 @@ class Offline(unittest.TestCase):
         self.assertTrue(decide.recommend([pocket], "watch").startswith("weak match"))
         self.assertTrue(decide.recommend([wood], "wooden chairs").startswith("download polyhaven:painted"))
         self.assertTrue(decide.recommend([a("couch_1", "Couch", [])], "sofas").startswith("download"))  # synonym+plural
+        table = a("coffee_table_round_01", "Coffee Table Round 01", ["table", "coffee"])
+        self.assertTrue(decide.recommend([table], "coffee mug").startswith("build: nothing suitable"))
+        self.assertTrue(decide.recommend([a("ceramic_pot", "Ceramic Pot", ["pot"])], "ceramic mug").startswith("build"))
         self.assertIn("Painted Wooden Chair", decide.recommend([wood], "chair"))
 
 

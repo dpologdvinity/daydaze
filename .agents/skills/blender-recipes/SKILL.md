@@ -21,7 +21,9 @@ they bake to textures with the usual Cycles bake (see `blender-texture-baking`).
 | Concrete, plaster, brick, ground grime | [masonry](recipes/masonry.md) | `masonry.make_concrete_material`, `make_brick_material`, `add_ground_grime` | brick 7, concrete 5 |
 | Panel lines, screws, hinge, bevels, chipped paint | [hardsurface](recipes/hardsurface.md) | `hardsurface.build_panel`, `make_painted_panel_material` | 7 (was 5) |
 | Molded plastic, perforated mesh back/grille | `plastic.make_plastic_material`, `plastic.make_mesh_fabric` (alpha clip or bump holes) | n/a |
-| Beams, tapered legs, frustums, tubes, rounded boxes, rings, extruded outlines, mirror | `art/lib/blender/parts.py` (`beam`, `tapered_beam`, `frustum`, `cylinder_between`, `bevelled_box`, `torus_ring`, `extrude_polygon`, `mirror_x`; test_parts.py) | n/a |
+| Glazed ceramic (speckle, unglazed foot, throwing rings), coffee surface (crema ring, irregular bubbles) | `ceramic_liquid.make_ceramic_material`, `make_coffee_material` (no refraction in glTF: bake surface base/roughness/normal) | n/a |
+| Knit upper, foam midsole, ribbed rubber outsole | `soft_goods.make_knit_material`, `make_foam_material`, `make_rubber_material` | n/a |
+| Beams, tapered legs, frustums, tubes, rounded boxes, rings, extruded outlines, mirror | `art/lib/blender/parts.py` (`beam`, `tapered_beam`, `frustum`, `cylinder_between`, `bevelled_box`, `torus_ring`, `extrude_polygon`, `mirror_x`, `superellipse` + `loft` for shoes/bottles/fuselages; test_parts.py) | n/a |
 | Lights, lens DOF, AgX, glare | [lighting](recipes/lighting.md) | `lighting.setup_lighting`, `setup_camera`, `setup_color` | 7 |
 | Car body blockout | [vehicle](recipes/vehicle.md) | `vehicle.build_car_body` | 5 |
 | Building from a footprint | [architecture](recipes/architecture.md) | `architecture.build_building` | 6 |
