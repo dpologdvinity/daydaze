@@ -12,6 +12,18 @@ import sys; sys.path.insert(0, "art/lib/blender")
 from organic import make_rock, make_ground_patch, make_foliage, sky_and_light, configure_preview, tri_count
 ```
 
+## Workflow: scanned PBR first, procedural for variation (read this first)
+
+Procedural-only rocks and ground plateau at about 4/10 against photos: the fine surface (lichen, grain, cracks, real pebbles, real leaves) must come from scanned data. Rule: **for natural surfaces, download a CC0 scanned PBR set, map it triplanar, and layer procedural macro variation on top.**
+
+1. Download (keyless, CC0): `python3 -I art/lib/blender/acquire.py fetch polyhaven:lichen_rock /tmp/acquire/lichen_rock 2k` (also `mossy_rock`, `forest_floor`, `leaves_forest_ground`, `stony_dirt_path`; scanned models: `polyhaven:rock_09 ... 1k`). Search with `acquire.search(q, kinds=("textures",))`.
+2. The generators auto-detect sets under `/tmp/acquire` (override: `ORGANIC_SCAN_DIR`); without them they fall back to procedural color, so tests never need the network.
+3. `organic_scan.scan_inputs` samples diff/rough/disp with BOX projection (no UV stretch on rocks), two offset samples blended by a noise mask (tile break), and feeds height to a Bump node (tangent normal maps are wrong under box projection). `grade()` does HSV grading with per-object hue/value jitter.
+4. Procedural layers on top: macro value drift, moss on upward normals, crevice AO, edge wear, wet darkening only as smooth low-frequency puddles.
+5. `make_rock(seed, size, kind, source="scan:rock_09")` kitbashes a scanned model (rescaled to `size_m`) instead of the fractured procedural silhouette.
+
+Scan albedo is often very dark or hue-shifted (the lichen rock is reddish-brown, the dirt path nearly black): grade it (`tint`) toward the linear albedo ranges in `blender-scenery` and a neutral-warm look. Judge side by side with a photo.
+
 ## API
 
 | Call | Returns | Notes |
@@ -49,6 +61,8 @@ Ranges that look real: rock `size_m` 0.3-2.5 (cobbles 0.1-0.4), place groups of 
 - Script run `blender ... --python x.py` without `--` then `sys.argv.index("--")` raises `ValueError: '--' is not in list`; always pass a trailing `--`.
 - `bpy.ops` heavy calls are avoided: all geometry is bmesh. `bmesh.ops.bisect_plane(..., clear_outer=True)` leaves an open hole; close it with `bmesh.ops.edgeloop_fill` on `res["geom_cut"]` edges.
 - `ShaderNodeBevel` on a displaced dense mesh is noisy: threshold the dot(bevel normal, normal) low (0.96 to 0.75) or edge wear covers everything and rocks turn pale.
+- `ob.dimensions` is stale after editing `mesh.vertices` until `bpy.context.view_layer.update()`; `kitbash.normalize(real_size_m=...)` did not hit the requested longest side for Poly Haven rock scans, so `make_rock(source='scan:')` rescales the mesh itself.
+- Sky seen by the camera is clamped (`sky_clamp`, Light Path Is Camera Ray) so gaps between trees do not blow out; lighting uses the unclamped sky.
 - A generic `Material.diffuse_color` is ignored by Cycles; use nodes.
 - `Look` enum has only `NONE` until the view transform is AgX; set `look` in a try/except (`TypeError` on unknown names).
 - Cycles on the shared CPU with volumes: a 800x450 24-sample frame takes 3-6 minutes; preview at 480x270, 12-16 samples, `haze=0`.
@@ -56,4 +70,4 @@ Ranges that look real: rock `size_m` 0.3-2.5 (cobbles 0.1-0.4), place groups of 
 
 ## Honest limits
 
-Rocks lack real micro-geometry and lichen shapes; foliage has no alpha-textured card variant (the low-poly variants are silhouette geometry); litter leaves are procedural, not photographed; there are no trees (use `build_realistic_forest.py` or a CC0 download). Judge against a real photo before declaring a scene done.
+Procedural silhouettes still lack real micro-geometry (the scan only fixes the surface); foliage has no alpha-textured card variant (the low-poly variants are silhouette geometry); litter leaves are procedural, not photographed; there are no trees (use `build_realistic_forest.py` or a CC0 download). Judge against a real photo before declaring a scene done.

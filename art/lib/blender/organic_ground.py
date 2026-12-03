@@ -41,13 +41,14 @@ from organic_nodes import (
     voronoi,
 )
 from organic_rock import rock_material
+from organic_scan import grade, scan_available, scan_inputs
 
 GROUND_KINDS = ("forest_floor", "leaf_litter", "grass", "dirt")
 _Z = Vector((0.0, 0.0, 1.0))
 # (litter, grass, wet, base soil) defaults per kind
 _KIND = {
-    "forest_floor": dict(litter=0.75, grass=0.12, leaves_m2=45, pebbles_m2=2.0, twigs_m2=0.8),
-    "leaf_litter": dict(litter=1.0, grass=0.0, leaves_m2=140, pebbles_m2=1.0, twigs_m2=1.0),
+    "forest_floor": dict(litter=0.75, grass=0.12, leaves_m2=18, pebbles_m2=2.0, twigs_m2=0.8),
+    "leaf_litter": dict(litter=1.0, grass=0.0, leaves_m2=60, pebbles_m2=1.0, twigs_m2=1.0),
     "grass": dict(litter=0.1, grass=1.0, leaves_m2=6, pebbles_m2=0.5, twigs_m2=0.2),
     "dirt": dict(litter=0.2, grass=0.0, leaves_m2=8, pebbles_m2=5.0, twigs_m2=0.3),
 }
@@ -126,7 +127,13 @@ class _Field:
 
 
 def ground_material(kind: str, seed: int = 0) -> bpy.types.Material:
-    """Procedural forest-floor material driven by the ``mask`` attribute."""
+    """Forest-floor material driven by the ``mask`` attribute.
+
+    Uses scanned soil, leaf-litter and trail sets when downloaded (see
+    ``organic_scan``); otherwise the procedural fallback below.
+    """
+    if all(scan_available(x) for x in ("stony_dirt_path", "leaves_forest_ground", "forest_floor")):
+        return _scan_ground_material(kind, seed)
     m, nt, bsdf = new_material(f"ground_{kind}_{seed}")
     tc = node(nt, "ShaderNodeTexCoord")
     p = tc.outputs["Object"]
@@ -303,7 +310,8 @@ def _leaf_mat() -> bpy.types.Material:
     mot = noise_tex(nt, uv.outputs["UV"], 25.0, 3.0)
     col = mix(nt, map_range(nt, mot, 0.4, 0.7, 0.0, 0.45), tint.outputs["Color"], (0.03, 0.02, 0.01), "MULTIPLY")
     nt.links.new(col, bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.7
+    bsdf.inputs["Roughness"].default_value = 0.8
+    bsdf.inputs["Specular IOR Level"].default_value = 0.08  # dry leaves are matte; default spec reflects blue sky
     nt.links.new(bump_from(nt, mot), bsdf.inputs["Normal"])
     return m
 
@@ -322,4 +330,43 @@ def _twig_mat() -> bpy.types.Material:
     m, nt, bsdf = new_material("twig")
     bsdf.inputs["Base Color"].default_value = (0.07, 0.05, 0.035, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.9
+    return m
+
+
+def _scan_ground_material(kind: str, seed: int) -> bpy.types.Material:
+    """Scanned soil + leaf litter + ochre trail, blended by the ``mask`` attribute."""
+    m, nt, bsdf = new_material(f"ground_scan_{kind}_{seed}")
+    p = node(nt, "ShaderNodeTexCoord").outputs["Object"]
+    attr = node(nt, "ShaderNodeAttribute", attribute_name="mask", attribute_type="GEOMETRY")
+    sep = node(nt, "ShaderNodeSeparateColor")
+    nt.links.new(attr.outputs["Color"], sep.inputs["Color"])
+    path, wet, grass, litter = sep.outputs["Red"], sep.outputs["Green"], sep.outputs["Blue"], attr.outputs["Alpha"]
+    macro = noise_tex(nt, p, 0.3, 3.0)
+    meso = noise_tex(nt, p, 1.6, 4.0)
+    soil_c, soil_r, soil_h = scan_inputs(nt, "stony_dirt_path", p, 0.55)
+    leaf_c, leaf_r, leaf_h = scan_inputs(nt, "leaves_forest_ground", p, 0.7)
+    trail_c, trail_r, trail_h = scan_inputs(nt, "forest_floor", p, 0.5)
+    soil_c = grade(nt, soil_c, 0.5, 1.05, 1.9)  # scan soil is very dark: lift to loam
+    # Trail: sandy scan multiplied toward brown-ochre (never grey).
+    trail_c = mix(nt, 0.55, grade(nt, trail_c, 0.5, 1.0, 1.0), (0.78, 0.5, 0.28), "MULTIPLY")
+    leaf_w = math_node(nt, "MULTIPLY", litter, map_range(nt, meso, 0.25, 0.55, 0.4, 1.0))
+    col = mix(nt, leaf_w, soil_c, grade(nt, leaf_c, 0.5, 1.0, 0.9))
+    gcol = ramp(nt, noise_tex(nt, p, 18.0, 4.0), [(0.0, (0.03, 0.06, 0.012)), (0.5, (0.07, 0.11, 0.018)), (1.0, (0.15, 0.15, 0.04))])
+    col = mix(nt, math_node(nt, "MULTIPLY", grass, 0.8), col, gcol)
+    path_w = map_range(nt, math_node(nt, "ADD", path, math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", meso, 0.5), 0.35)), 0.25, 0.6)
+    col = mix(nt, path_w, col, trail_c)
+    col = mix(nt, math_node(nt, "MULTIPLY", map_range(nt, macro, 0.3, 0.7), 0.3), col, (0.55, 0.45, 0.35), "MULTIPLY")  # soft macro value drift
+    # Wet: only smooth low-frequency puddles, a gentle 25% darkening.
+    wet_w = map_range(nt, math_node(nt, "ADD", wet, math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", macro, 0.5), 0.5)), 0.4, 0.8)
+    col = mix(nt, math_node(nt, "MULTIPLY", wet_w, 0.6), col, (0.5, 0.42, 0.36), "MULTIPLY")
+    nt.links.new(col, bsdf.inputs["Base Color"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.04
+    rough = mix(nt, path_w, mix(nt, leaf_w, soil_r, leaf_r), trail_r)
+    rsep = node(nt, "ShaderNodeSeparateColor")
+    nt.links.new(rough, rsep.inputs["Color"])
+    nt.links.new(math_node(nt, "SUBTRACT", rsep.outputs["Red"], math_node(nt, "MULTIPLY", wet_w, 0.25), clamp=True), bsdf.inputs["Roughness"])
+    height = mix(nt, path_w, mix(nt, leaf_w, soil_h, leaf_h), trail_h)
+    hsep = node(nt, "ShaderNodeSeparateColor")
+    nt.links.new(height, hsep.inputs["Color"])
+    bump(nt, hsep.outputs["Red"], bsdf, 1.3, 0.05)
     return m
