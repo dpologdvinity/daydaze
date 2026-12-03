@@ -380,8 +380,8 @@ the Ultimate Nature Pack) and compressed by `scripts/import-forest.sh` into
 
 The electric guitar (`art/guitar/build_guitar.py`) is built from scratch in
 Blender with procedural materials and baked textures; it is not wired into the
-game yet. Wikimedia Commons photos (CC BY 2.0 and CC BY-SA 4.0 Stratocaster-type
-guitars) were used only to take proportions and appearance; no geometry,
+game yet. Wikimedia Commons photos of double-cutaway electric guitars (CC BY 2.0 and CC BY-SA 4.0)
+were used only to take proportions and appearance; no geometry,
 texture or logo is copied and none of the photos ships, so no credits row. The
 URLs and licenses are in the script header.
 
