@@ -4,11 +4,12 @@ Sources: Poly Haven (https://api.polyhaven.com, CC0) for models, textures and
 HDRIs; ambientCG (https://ambientcg.com/api/v2, CC0) for textures, HDRIs and a
 few scanned 3D models. Both are polite-by-design: one request at a time with a
 small delay, a User-Agent naming the project, and the Poly Haven index cached
-under /tmp/acquire/cache for a day.
+in a private per-user directory (~/.cache/daydaze-acquire) for a day.
+Every request (and every redirect hop) must be https on an allowlisted host.
 
 Downloaded files are untrusted data: `fetch` writes only inside `out_dir`
 (rejecting absolute or `..` paths, including in zip members), caps sizes, and
-logs an md5 for every file. Nothing downloaded is ever executed.
+logs md5 and sha256 for every file (also written to SHA256SUMS). Nothing downloaded is ever executed.
 
 CLI (run isolated so a planted module cannot be imported):
     python3 -I art/lib/blender/acquire.py search "wooden barrel"
@@ -20,8 +21,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -30,18 +33,27 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 UA = "daydaze-asset-acquire/0.1 (+https://github.com/dpologdvinity/daydaze)"
-CACHE = Path("/tmp/acquire/cache")
 CACHE_TTL_S = 24 * 3600
 PH_API = "https://api.polyhaven.com"
 ACG_API = "https://ambientcg.com/api/v2/full_json"
+# Hosts we will talk to. ambientCG's /get redirects to its download CDN.
+ALLOWED_HOSTS = frozenset({
+    "api.polyhaven.com", "polyhaven.com", "dl.polyhaven.org",
+    "ambientcg.com", "acg-download.struffelproductions.com",
+})
+MAX_ZIP_MEMBERS = 5000
+MAX_TOTAL_S = 15 * 60  # wall-clock cap for one fetch
 MAX_FILE_BYTES = 150 * 1024 * 1024
 MAX_UNZIPPED_BYTES = 400 * 1024 * 1024
 TIMEOUT_S = 60
 REQUEST_GAP_S = 0.25
 _PH_TYPES = {"hdris": 0, "textures": 1, "models": 2}
 _PH_KIND = {v: k for k, v in _PH_TYPES.items()}
+_ACG_KIND = {"Material": "textures", "HDRI": "hdris", "3DModel": "models"}  # API dataType
 
 _last_request = 0.0
+_deadline: float | None = None
+_cache_dir: Path | None = None
 
 
 @dataclass
@@ -91,13 +103,34 @@ def check_size(size: int, limit: int = MAX_FILE_BYTES) -> None:
 # ---------------------------------------------------------------- http
 
 
+def check_url(url: str) -> None:
+    """Allow only https URLs on ALLOWED_HOSTS (API JSON is untrusted)."""
+    u = urllib.parse.urlsplit(url)
+    if u.scheme != "https" or (u.hostname or "") not in ALLOWED_HOSTS:
+        raise ValueError(f"refusing URL {url!r}: need https on one of {sorted(ALLOWED_HOSTS)}")
+
+
+class _CheckedRedirect(urllib.request.HTTPRedirectHandler):
+    """Re-validate scheme and host on every redirect hop."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_CheckedRedirect)
+
+
 def _get(url: str, binary: bool = False, headers: dict[str, str] | None = None) -> bytes:
     global _last_request
+    check_url(url)
+    if _deadline is not None and time.monotonic() > _deadline:
+        raise TimeoutError(f"fetch exceeded {MAX_TOTAL_S}s total")
     wait = REQUEST_GAP_S - (time.monotonic() - _last_request)
     if wait > 0:
         time.sleep(wait)
     req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
+    with _OPENER.open(req, timeout=TIMEOUT_S) as resp:
         data = resp.read(MAX_FILE_BYTES + 1)
     _last_request = time.monotonic()
     check_size(len(data))
@@ -108,12 +141,27 @@ def _json(url: str) -> object:
     return json.loads(_get(url))
 
 
+def cache_dir() -> Path:
+    """Private per-user cache (0700, owned by us); falls back to a fresh mkdtemp."""
+    global _cache_dir
+    if _cache_dir is None:
+        d = Path.home() / ".cache" / "daydaze-acquire"
+        try:
+            os.makedirs(d, mode=0o700, exist_ok=True)
+            st = d.stat()
+            if st.st_uid != os.getuid() or st.st_mode & 0o077:
+                raise PermissionError(f"{d} is not private to this user")
+            _cache_dir = d
+        except OSError:
+            _cache_dir = Path(tempfile.mkdtemp(prefix="daydaze-acquire-"))  # mode 0700
+    return _cache_dir
+
+
 def _cached_json(name: str, url: str) -> object:
-    path = CACHE / name
+    path = cache_dir() / name
     if path.exists() and time.time() - path.stat().st_mtime < CACHE_TTL_S:
         return json.loads(path.read_text())
     data = _json(url)
-    CACHE.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data))
     return data
 
@@ -198,15 +246,18 @@ def search(
 # ---------------------------------------------------------------- fetch
 
 
-def _download(url: str, dest: Path, md5: str | None = None) -> str:
+def _download(url: str, dest: Path, md5: str | None = None) -> tuple[str, str]:
+    """Download `url` to `dest`; returns (md5, sha256). Says so if no md5 was given."""
     data = _get(url)
     digest = hashlib.md5(data).hexdigest()
+    sha = hashlib.sha256(data).hexdigest()
     if md5 and digest != md5:
         raise ValueError(f"md5 mismatch for {url}: {digest} != {md5}")
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(data)
-    print(f"  {dest.name}  {len(data)} bytes  md5={digest}  sha256={hashlib.sha256(data).hexdigest()[:16]}")
-    return digest
+    check = "checksum: verified" if md5 else "checksum: not provided by server"
+    print(f"  {dest.name}  {len(data)} bytes  md5={digest}  sha256={sha}  {check}")
+    return digest, sha
 
 
 def _ph_files(aid: str, res: str, fmt: str, tree: dict) -> list[tuple[str, str, str | None]]:
@@ -237,29 +288,51 @@ def plan_polyhaven(asset: Asset, tree: dict, res: str, fmt: str) -> list[tuple[s
     return plan
 
 
-def _acg_zip_url(asset_id: str, res: str) -> str:
-    q = urllib.parse.urlencode({"id": asset_id, "include": "downloadData"})
-    payload = _json(f"{ACG_API}?{q}")
-    want = f"{res.upper()}-JPG"
-    for a in payload.get("foundAssets", []):  # type: ignore[union-attr]
+def acg_attribute(kind: str, res: str) -> str:
+    """ambientCG download attribute per asset kind (verified against the live API)."""
+    r = res.upper()
+    try:
+        return {"textures": f"{r}-JPG", "hdris": r, "models": f"LQ-{r}-JPG"}[kind]
+    except KeyError:
+        raise ValueError(f"unknown kind {kind!r}") from None
+
+
+def acg_pick_download(payload: dict, kind: str, res: str) -> tuple[str, int]:
+    """(downloadLink, size) of the zip for `kind` at `res` from a full_json payload."""
+    want = acg_attribute(kind, res)
+    for a in payload.get("foundAssets", []):
         for folder in a["downloadFolders"].values():
             for cat in folder["downloadFiletypeCategories"].values():
                 for d in cat["downloads"]:
                     if d["attribute"] == want:
-                        check_size(d["size"])
-                        return d["downloadLink"]
-    raise ValueError(f"{asset_id}: no {want} download")
+                        return d["downloadLink"], d["size"]
+    raise ValueError(f"no {want} download")
+
+
+def _acg_zip_url(asset: Asset, res: str) -> str:
+    q = urllib.parse.urlencode({"id": asset.asset_id, "include": "downloadData"})
+    payload = _json(f"{ACG_API}?{q}")
+    if not isinstance(payload, dict):
+        raise ValueError(f"{asset.asset_id}: unexpected ambientCG response")
+    url, size = acg_pick_download(payload, asset.kind, res)
+    check_size(size)
+    return url
 
 
 def safe_extract(zip_path: Path, out_dir: Path) -> list[str]:
     """Extract a zip refusing traversal, absolute paths and oversized archives."""
     names: list[str] = []
     with zipfile.ZipFile(zip_path) as zf:
-        check_size(sum(i.file_size for i in zf.infolist()), MAX_UNZIPPED_BYTES)
-        for info in zf.infolist():
+        infos = zf.infolist()
+        if len(infos) > MAX_ZIP_MEMBERS:
+            raise ValueError(f"zip has {len(infos)} members > {MAX_ZIP_MEMBERS}")
+        check_size(sum(i.file_size for i in infos), MAX_UNZIPPED_BYTES)
+        for info in infos:
             if info.is_dir():
                 continue
             dest = safe_join(out_dir, info.filename)
+            if dest == zip_path.resolve():
+                raise ValueError(f"zip member overwrites the archive: {info.filename!r}")
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(zf.read(info))
             names.append(info.filename)
@@ -268,27 +341,37 @@ def safe_extract(zip_path: Path, out_dir: Path) -> list[str]:
 
 def fetch(asset: Asset, out_dir: str | Path, resolution: str = "1k", fmt: str = "gltf") -> list[Path]:
     """Download `asset` into the NEW EMPTY directory `out_dir`; returns file paths."""
+    global _deadline
+    if fmt not in ("gltf", "blend", "fbx"):
+        raise ValueError(f"unsupported fmt {fmt!r}")
+    if asset.source not in ("polyhaven", "ambientcg"):
+        raise ValueError(f"unknown source {asset.source}")
     out = Path(out_dir)
     if out.exists() and any(out.iterdir()):
         raise ValueError(f"{out} is not empty; use a new directory per asset")
     out.mkdir(parents=True, exist_ok=True)
-    if fmt not in ("gltf", "blend", "fbx"):
-        raise ValueError(f"unsupported fmt {fmt!r}")
+    _deadline = time.monotonic() + MAX_TOTAL_S
+    sums: list[str] = []
     written: list[Path] = []
-    if asset.source == "polyhaven":
-        tree = _json(f"{PH_API}/files/{asset.asset_id}")
-        assert isinstance(tree, dict)
-        for rel, url, md5 in plan_polyhaven(asset, tree, resolution.lower(), fmt):
-            dest = safe_join(out, rel)
-            _download(url, dest, md5)
-            written.append(dest)
-    elif asset.source == "ambientcg":
-        zpath = out / f"{asset.asset_id}_{resolution.upper()}.zip"
-        _download(_acg_zip_url(asset.asset_id, resolution), zpath)
-        written = [safe_join(out, n) for n in safe_extract(zpath, out)]
-        written.append(zpath)
-    else:
-        raise ValueError(f"unknown source {asset.source}")
+    try:
+        if asset.source == "polyhaven":
+            tree = _json(f"{PH_API}/files/{asset.asset_id}")
+            if not isinstance(tree, dict):
+                raise ValueError(f"{asset.asset_id}: unexpected Poly Haven response")
+            for rel, url, md5 in plan_polyhaven(asset, tree, resolution.lower(), fmt):
+                dest = safe_join(out, rel)
+                sums.append(f"{_download(url, dest, md5)[1]}  {rel}")
+                written.append(dest)
+        else:
+            zpath = out / f"{asset.asset_id}_{resolution.upper()}.zip"
+            sums.append(f"{_download(_acg_zip_url(asset, resolution), zpath)[1]}  {zpath.name}")
+            written = [safe_join(out, n) for n in safe_extract(zpath, out)]
+            written.append(zpath)
+    finally:
+        _deadline = None
+    sha_file = out / "SHA256SUMS"
+    sha_file.write_text("\n".join(sums) + "\n")
+    written.append(sha_file)
     return written
 
 
@@ -297,7 +380,8 @@ def get_asset(spec: str) -> Asset:
     source, _, aid = spec.partition(":")
     if source == "polyhaven":
         e = _json(f"{PH_API}/info/{urllib.parse.quote(aid)}")
-        assert isinstance(e, dict)
+        if not isinstance(e, dict):
+            raise ValueError(f"cannot resolve {spec!r}")
         return Asset(
             "polyhaven", aid, str(e.get("name", aid)), _PH_KIND[int(e["type"])],
             sorted(e.get("authors", {})), polycount=e.get("polycount"),
@@ -305,9 +389,13 @@ def get_asset(spec: str) -> Asset:
         )
     if source == "ambientcg":
         q = urllib.parse.urlencode({"id": aid, "include": "previewData"})
-        hits = parse_ambientcg(_json(f"{ACG_API}?{q}"), "textures")  # type: ignore[arg-type]
-        if hits:
-            return hits[0]
+        payload = _json(f"{ACG_API}?{q}")
+        if isinstance(payload, dict):
+            found = payload.get("foundAssets", [])
+            kind = _ACG_KIND.get(found[0].get("dataType", "") if found else "", "textures")
+            hits = parse_ambientcg(payload, kind)
+            if hits:
+                return hits[0]
     raise ValueError(f"cannot resolve {spec!r}")
 
 
@@ -322,12 +410,15 @@ def license_row(asset: Asset, used_for: str) -> dict[str, str]:
     """
     if "|" in used_for:
         raise ValueError("used_for must not contain a pipe")
-    names = ", ".join(asset.authors)
+    def clean(t: str) -> str:  # a pipe or newline would break the markdown table row
+        return re.sub(r"\s+", " ", t.replace("|", "/")).strip()
+
+    names = clean(", ".join(asset.authors))
     if asset.source == "ambientcg":
         author = "ambientCG (Lennart Demes)"
     else:
         author = f"Poly Haven ({names})" if names else "Poly Haven"
-    cells = [asset.name, author, asset.license, asset.url, used_for]
+    cells = [clean(asset.name), author, asset.license, asset.url, used_for]
     ts = "\n".join(
         [
             "      {",

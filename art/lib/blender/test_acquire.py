@@ -92,6 +92,110 @@ class Offline(unittest.TestCase):
         finally:
             shutil.rmtree(d)
 
+    def test_url_allowlist(self) -> None:
+        for bad in ("file:///etc/passwd", "http://dl.polyhaven.org/x", "ftp://dl.polyhaven.org/x",
+                    "https://evil.example/x", "https://dl.polyhaven.org.evil.example/x"):
+            with self.assertRaises(ValueError, msg=bad):
+                acquire.check_url(bad)
+            with self.assertRaises(ValueError, msg=bad):
+                acquire._get(bad)
+        acquire.check_url("https://dl.polyhaven.org/file/x.gltf")
+        acquire.check_url("https://acg-download.struffelproductions.com/file/x.zip")
+
+    def test_redirect_rechecked(self) -> None:
+        import urllib.request as ur
+        h = acquire._CheckedRedirect()
+        req = ur.Request("https://ambientcg.com/get?file=x")
+        with self.assertRaises(ValueError):
+            h.redirect_request(req, None, 302, "Found", {}, "https://evil.example/x.zip")
+        with self.assertRaises(ValueError):
+            h.redirect_request(req, None, 302, "Found", {}, "file:///etc/passwd")
+        ok = h.redirect_request(req, None, 302, "Found", {}, "https://acg-download.struffelproductions.com/a.zip")
+        self.assertIsNotNone(ok)
+
+    def test_acg_attribute_by_kind(self) -> None:
+        def dl(*attrs: str) -> dict:
+            return {"foundAssets": [{"downloadFolders": {"default": {"downloadFiletypeCategories": {
+                "zip": {"downloads": [{"attribute": a, "size": 5, "downloadLink": f"https://ambientcg.com/{a}"}
+                                      for a in attrs]}}}}}]}
+
+        self.assertEqual(acquire.acg_pick_download(dl("1K-JPG", "1K-PNG"), "textures", "1k")[0], "https://ambientcg.com/1K-JPG")
+        self.assertEqual(acquire.acg_pick_download(dl("1K", "2K"), "hdris", "1k")[0], "https://ambientcg.com/1K")
+        self.assertEqual(acquire.acg_pick_download(dl("LQ-1K-JPG"), "models", "1K")[0], "https://ambientcg.com/LQ-1K-JPG")
+        with self.assertRaises(ValueError):
+            acquire.acg_pick_download(dl("1K"), "textures", "1k")
+
+    def test_private_cache_dir(self) -> None:
+        import os
+        import stat
+        d = acquire.cache_dir()
+        self.assertEqual(d.stat().st_uid, os.getuid())
+        self.assertFalse(stat.S_IMODE(d.stat().st_mode) & 0o077)
+
+    def test_download_reports_checksums(self) -> None:
+        import contextlib
+        import io
+        d = Path(tempfile.mkdtemp())
+        orig = acquire._get
+        acquire._get = lambda url, **k: b"abc"  # type: ignore[assignment]
+        try:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                md5, sha = acquire._download("https://dl.polyhaven.org/a", d / "a")
+            self.assertIn("checksum: not provided by server", buf.getvalue())
+            self.assertEqual(len(sha), 64)
+            with self.assertRaises(ValueError):
+                acquire._download("https://dl.polyhaven.org/a", d / "b", "0" * 32)
+        finally:
+            acquire._get = orig  # type: ignore[assignment]
+            shutil.rmtree(d)
+
+    def test_fetch_validates_fmt_before_mkdir(self) -> None:
+        d = Path(tempfile.mkdtemp()) / "new"
+        with self.assertRaises(ValueError):
+            acquire.fetch(acquire.Asset("polyhaven", "b", "B", "models", []), d, fmt="exe")
+        self.assertFalse(d.exists())
+
+    def test_license_row_escapes(self) -> None:
+        a = acquire.Asset("polyhaven", "b", "Na|me\nx", "models", ["A|B"])
+        row = acquire.license_row(a, "ok")["markdown"]
+        self.assertEqual(row.count("|"), 6, row)
+        self.assertNotIn("\n", row)
+
+    def test_zip_caps(self) -> None:
+        d = Path(tempfile.mkdtemp())
+        try:
+            out = d / "out"
+            out.mkdir()
+            z = d / "many.zip"
+            with zipfile.ZipFile(z, "w") as zf:
+                for i in range(acquire.MAX_ZIP_MEMBERS + 1):
+                    zf.writestr(f"f{i}", "")
+            with self.assertRaises(ValueError):
+                acquire.safe_extract(z, out)
+            big = d / "big.zip"
+            old = acquire.MAX_UNZIPPED_BYTES
+            acquire.MAX_UNZIPPED_BYTES = 10
+            try:
+                with zipfile.ZipFile(big, "w") as zf:
+                    zf.writestr("a", "x" * 100)
+                with self.assertRaises(ValueError):
+                    acquire.safe_extract(big, out)
+            finally:
+                acquire.MAX_UNZIPPED_BYTES = old
+            ab = d / "abs.zip"
+            with zipfile.ZipFile(ab, "w") as zf:
+                zf.writestr("/tmp/evil.txt", "x")
+            with self.assertRaises(ValueError):
+                acquire.safe_extract(ab, out)
+            self_zip = out / "self.zip"
+            with zipfile.ZipFile(self_zip, "w") as zf:
+                zf.writestr("self.zip", "x")
+            with self.assertRaises(ValueError):
+                acquire.safe_extract(self_zip, out)
+        finally:
+            shutil.rmtree(d)
+
     def test_plan_polyhaven_model_includes_textures(self) -> None:
         tree = {"gltf": {"1k": {"gltf": {"url": "https://x/b_1k.gltf", "md5": "m",
                                          "include": {"textures/d.jpg": {"url": "https://x/d.jpg", "md5": "n"}}}}}}
