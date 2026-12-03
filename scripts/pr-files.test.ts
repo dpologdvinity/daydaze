@@ -69,6 +69,22 @@ test("a failed page fails the script and prints no partial list", () => {
   assert.deepEqual(lines, []);
 });
 
+test("lists both paths of a renamed file", () => {
+  const pulls = JSON.stringify([
+    {
+      filename: "src/new.ts",
+      status: "renamed",
+      previous_filename: "src/old.ts",
+    },
+    { filename: "src/other.ts", status: "modified" },
+  ]);
+  const gh = `while [ $# -gt 0 ]; do [ "$1" = --jq ] && f=$2; shift; done
+echo '${pulls}' | jq -r "$f"`;
+  const { status, lines } = run(gh);
+  assert.equal(status, 0);
+  assert.deepEqual(lines, ["src/new.ts", "src/old.ts", "src/other.ts"]);
+});
+
 test("--added lists only the files the PR adds", () => {
   // a stub gh that applies the --jq filter it is given, like the real one
   const pulls = JSON.stringify([
