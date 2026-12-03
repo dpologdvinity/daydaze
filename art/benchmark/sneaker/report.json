@@ -1,0 +1,15 @@
+{
+  "task": "running sneaker",
+  "decision": "build (decide.py: nothing suitable, only Poly Haven/ambientCG searched)",
+  "tris": 6468,
+  "materials": 1,
+  "glb_kb": 868,
+  "qa": "QA PASS (1024 px base/normal/orm; 2048 failed VRAM 64>48 MB, 1536 failed non-power-of-two)",
+  "silhouette_iou": 0.958,
+  "silhouette_hd95_mm": 7.9,
+  "appearance_deltas": {"mean_delta_e": 7.2, "contrast_ratio": 0.59, "detail_ratio": 0.45, "highlight_top1_ratio": 0.55, "note": "measured on the earlier 1536 bake (draft side view); colors were retuned afterwards and not re-measured because side_cut.png was not produced by the review run"},
+  "self_score": {"side": 5, "threequarter": 4.5, "laces_closeup": 4, "overall": 4.5},
+  "minutes_spent": 80,
+  "blender_runs": 27,
+  "renders": "/tmp/benchmark/sneaker/review/{side,threequarter,laces}.png"
+}
