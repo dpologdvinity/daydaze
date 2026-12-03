@@ -9,6 +9,7 @@ Scale: body diameter 80 mm spans crop pixels 23..213 (see prep_ref.py crop origi
 
 from __future__ import annotations
 
+import math
 import runpy
 import sys
 from pathlib import Path
@@ -29,10 +30,19 @@ before = set(bpy.data.objects.keys())
 ns = runpy.run_path(str(HERE / "build.py"), run_name="ref_model")
 ns["build_for_ref"]()
 objs = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in before]
-frame = rm.Frame(ref.shape[1], ref.shape[0], mpp, (118.0, 232.0), "side")
+tilt = float(sys.argv[sys.argv.index("--tilt") + 1]) if "--tilt" in sys.argv else 0.0
+for o in objs:  # the photo camera looks down a few degrees: tilt the model toward it about the base center
+    o.rotation_euler = (math.radians(tilt), 0.0, 0.0)
+bpy.context.view_layer.update()
+frame = rm.Frame(ref.shape[1], ref.shape[0], mpp, (117.5, 232.0), "side")
 mdl = rm.render_silhouette(objs, frame)
 met = rm.compare_masks(ref, mdl, mpp)
 Path(out_dir).mkdir(parents=True, exist_ok=True)
 rm.write_diff_png(str(Path(out_dir) / "measure_side.png"), ref, mdl, np.repeat(ref[..., None].astype(np.float32), 3, axis=2))
 for k in ("iou", "hd95_mm", "mean_edge_mm", "bbox_width_mm", "bbox_height_mm"):
     print(f"{k} = {met[k]:.4f}")
+if "--rows" in sys.argv:  # per-row edge dump for hand-fitting: left edge, and runs per row
+    for r in range(20, 235, 10):
+        def runs(mk: np.ndarray) -> list[int]:
+            return (np.flatnonzero(np.diff(mk[r].astype(int))) + 1).tolist()
+        print("ROW", r, "z_mm", round((232 - r) * mpp, 1), "ref", runs(ref), "mdl", runs(mdl))

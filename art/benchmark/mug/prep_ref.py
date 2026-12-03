@@ -22,7 +22,7 @@ x0, y0, x1, y1, base_row = (int(v) for v in rest[:5])
 thresh = float(rest[5])
 img = rm.load_image(src)[y0:y1, x0:x1]
 bg = (img[:, :6].mean(axis=1) + img[:, -6:].mean(axis=1))[:, None, :] / 2
-m = np.abs(img - bg).max(axis=2) > thresh
+m = img.min(axis=2) > thresh if len(rest) > 7 and rest[7] == "bright" else np.abs(img - bg).max(axis=2) > thresh  # bright: white object on a dark backdrop
 m = rm.morph_close(m, 2)
 body_cols = int(rest[6]) if len(rest) > 6 else m.shape[1]
 m[base_row - y0 :] = True  # seal the bottom so holes touching the floor row still count as enclosed

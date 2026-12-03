@@ -103,3 +103,61 @@ Each entry: what I tried, what the instruction said or lacked, the fix I propose
 - SKILL says draft 6-12 s; under load average 10 a 640 px close-up with DOF took 45-75 s and a
   review render 2-3x that. The table already warns "wall time doubles under load"; real factor
   was 4-6x. Prefer reporting CPU seconds (`timed_render_stats`).
+
+# Round 2 (after merging feat/blender-integration)
+
+## R2-1. `recipes/ceramic_liquid.make_coffee_material` radial crema is broken by the seed offset (high)
+
+- Tried: `make_coffee_material(seed=3, roast=0.55, scale_m=0.1)` on a spun 70 mm coffee disc. The top-down
+  render was a flat milky beige disc, no crema ring, no bubbles (see draft render in this session).
+- Likely cause (read from the code, not bisected): `c.coords` adds `seed_offset(seed)` to Mapping Location,
+  so `sqrt(x^2 + y^2)` is measured from an offset point, not the object's axis; with `scale_m=0.1` the
+  radius is also 10x outside the ramp stops (0.1 / 0.5 / 0.85). The ceramic recipe compensates for the
+  offset in `foot_height`; the coffee recipe does not.
+- Fix: take X/Y from `Texture Coordinate > Object` directly (not the Mapping output) for the radius, and
+  divide by the cup radius (add a `radius_m` argument) so ramp stops are 0..1 across the surface.
+  Add a test that renders the disc and asserts a dark-center / light-rim luminance gradient.
+- I kept my own `coffee_material` in `build.py`: two Voronoi layers whose bubble radius and keep/skip come
+  from each cell's random color, a wobbly crema ring, a dark stain line at the wall, soft film swirls.
+  Worth merging into the recipe; it removed the polka-dot look from round 1.
+
+## R2-2. Low-poly budget trap: `handle(seg_path)` meant samples PER SPAN (low)
+
+- 96 segments on the rim plus `handle(10, 8)` gave 3488 tris (QA FAIL `3488 tris > 3000`); the handle alone
+  was ~1400 tris. Fixed with `handle(3, 8)`. Not a toolkit bug, but `parts.loft` / a tube helper that takes
+  a total ring count would avoid it. Also: drop hidden geometry (underside, inner floor under the liquid)
+  before raising segment counts: 8 profile edges x 96 x 2 = 1536 tris for the whole shell.
+
+## R2-3. Two materials: fine, cheap (positive)
+
+- Ceramic and coffee baked to separate 1024 sets (`bake_high_to_low` twice, one low object each):
+  2640 tris, 2 materials, 199 KB, QA PASS. The coffee disc now shows individual bubbles in the top-down
+  render (the 1024 shared atlas of round 1 did not).
+- The black dot at the handle joint disappeared when the handle ends moved from x=36 mm (deep in the wall)
+  to 38 mm (R=40.4, wall 4.2 mm): hidden low-poly faces inside the handle bake black. Add to
+  blender-bake-export pitfalls: "keep embedded ends shallow; faces inside another part bake black".
+
+## R2-4. Attachment pad experiment (low value)
+
+- The photo mug has a raised vertical plate where the handle meets the wall. Modeling it as a bevelled
+  box moved IoU 0.932 -> 0.936 but read as a bolted-on plate in the render; removed. IoU stays ~0.934.
+
+## R2-5. IoU 0.95 not reached on this photo (medium)
+
+- With the fixes (R 40.4 mm, foot radius 2.5 mm, handle recentered) the silhouette IoU is 0.9335-0.9364,
+  mean edge error 0.9 mm (about 2 px). The reference camera looks down a few degrees, so its top edge is
+  the far rim ellipse and the ragged diagonal-ribbed mug edge limits any mask; model tilt by +-6 degrees made
+  it worse (0.891). A level-camera product photo with a plain backdrop is needed. `measure.py` uses
+  an unfilled mask (equivalent of `fill=False`); I did not rerun `ref_check` with the new flags.
+  Proportions: I matched the photo (height/diameter 1.07), not the task's 95 x 80 typical mug; stated.
+
+## R2-6. `fast_preview.suggest_tier()` returned draft all session (low)
+
+- Load average was 7-8 on 8+ CPUs, so it says `draft`; I rendered `review` anyway for the final images
+  (3.5 min per view). The docstring could say what to do when a final image is wanted under load:
+  render once at review in the background and keep drafts for iteration.
+
+## R2 status at stop
+
+- The last GLB on disk is the ship4 build (2640 tris, 2 materials, 199 KB, QA PASS). The liquid smooth-angle fix (12 degrees, removes radial streaks seen in the game close-up) was edited after it and is NOT baked or rendered; `game_close_review.png` still shows the streaks.
+- Exposure -0.7 was needed for white glaze on top of studio strength 0.22; appearance still reports +16 L* and weak gloss area.

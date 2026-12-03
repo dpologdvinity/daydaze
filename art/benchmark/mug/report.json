@@ -1,17 +1,10 @@
 {
-  "task": "ceramic mug with coffee",
-  "decision": "build: decide.py returned irrelevant downloads (coffee table, plant pot, goblets); acquire.py search mug/teacup found no mug model, so spun profile + swept handle + procedural glaze/coffee",
-  "tris": 2250,
-  "tris_blender_count": 2572,
-  "materials": 1,
-  "glb_kb": 123.3,
-  "textures": "base/normal/orm 1024 (webp via optimize)",
-  "qa": "QA PASS (qa_glb.mjs --max-tris 3000 --max-materials 3)",
-  "silhouette_iou": {"tool_ref_check_filled_handle": 0.878, "true_unfilled_measure_py": 0.9344, "target": 0.95, "pass": false, "note": "ref mask is jagged photo edge, mean edge error 1.0 mm; reference is a different mug (80 mm diameter assumed), handle shape within 1 mm"},
-  "appearance_deltas": {"delta_e": 4.93, "contrast_ratio": 1.18, "gloss_ratio": 0.21, "highlight_area_ratio": 0.19, "detail_ratio": 0.82, "mean_L_diff": 13.8, "hints_left": ["GLOSS TOO WEAK (highlight area 0.19x)", "OVERALL BRIGHT 14 L*"]},
-  "self_score": {"high_poly_beauty": 6, "top_down": 6, "close_up": 6.5, "game_glb_beauty": 6, "game_glb_top": 5, "pass_line_7": false},
-  "known_defects": ["game top-down view: 1024 atlas too coarse for the coffee disc (blurry bubbles, stair-step reflection artifacts) and 32 segments leave a visibly polygonal rim; needs 2048 or a dedicated coffee UV island","game GLB: small black dot where the top of the handle meets the wall (bake ray miss at handle end cap)", "crema bubbles read as regular polka dots from above", "no ribbing/form detail of the reference mug so highlight area stays low"],
-  "minutes_spent": 75,
-  "blender_runs": 42,
-  "renders": "/tmp/benchmark/mug/{high,game}_{beauty,top,close}_review.png, high_side_review.png, app_side.png"
+  "task": "ceramic mug with coffee, round 2",
+  "decision": "build (decide.py gave irrelevant downloads; no mug model exists)",
+  "game_glb": {"tris": 2640, "materials": 2, "glb_kb": 198.7, "qa": "QA PASS (ship4 build, --max-tris 3000 --max-materials 3)", "textures": "ceramic base/normal/orm 1024, coffee base/orm 1024", "rim_segments": 96},
+  "silhouette_iou": {"value": 0.9335, "target": 0.95, "pass": false, "note": "photo camera looks down, ragged mask, 0.9 mm mean edge; proportions matched to the photo (h/d 1.07), unfilled mask via measure.py"},
+  "appearance_deltas": {"delta_e": 4.78, "contrast_ratio": 0.76, "gloss_ratio": 0.26, "highlight_area_ratio": 0.01, "mean_L_diff": 16.3, "hints_left": ["GLOSS TOO WEAK", "OVERALL BRIGHT 16 L*", "TOO FLAT"]},
+  "self_score": {"high_beauty": 6.5, "high_top": 7, "high_close": 7, "game_beauty": 6.5, "game_top": 6.5, "game_close": "not verified: last render showed radial streaks on the flat coffee disc; fix (12 degree smooth angle on the liquid) is in build.py but never rendered or baked", "pass_line_7": "high-poly about 7 at best, game 6 to 6.5"},
+  "unfinished": ["rerun ship + game close-up with the liquid smooth-angle fix", "IoU 0.95 needs a level-camera photo", "gloss highlight area and overall brightness vs photo", "ceramic_liquid recipe coffee broken, own material used"],
+  "images": "/tmp/benchmark/mug/{high,game}_{beauty,top,close}_review.png, high_side_review.png, app_side.png"
 }
