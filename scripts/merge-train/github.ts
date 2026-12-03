@@ -51,7 +51,7 @@ const SHA = /^[0-9a-f]{40}$/;
 const PASSING: ReadonlySet<string> = new Set(["SUCCESS", "SKIPPED", "NEUTRAL"]);
 
 /** A `gh` that authenticates as the owner of `token` (else as the ambient
- * `GH_TOKEN`); the train uses a second one for `update-branch` only. */
+ * `GH_TOKEN`); the train uses a second one for PR branch updates. */
 export const ghAs =
   (token?: string): Gh =>
   async (args) => {
@@ -730,4 +730,63 @@ export async function updateBranch(
     throw e;
   }
   return "updated";
+}
+
+const RECOVERY_MESSAGE = "ci: refresh merge train test evidence";
+
+const REFRESH_TESTS = `mutation($repo: String!, $ref: String!, $head: GitObjectID!, $message: String!) {
+  createCommitOnBranch(input: {
+    branch: {repositoryNameWithOwner: $repo, refName: $ref}
+    expectedHeadOid: $head
+    message: {headline: $message}
+    fileChanges: {}
+  }) { commit { oid } }
+}`;
+
+/** Starts a new pull_request run with an empty commit. GitHub applies it only
+ * if the branch still has the expected head. An earlier recovery commit at
+ * the tip means this head already had a fresh run, so leave it alone. */
+export async function refreshPrTests(
+  gh: Gh,
+  lander: Gh,
+  headRef: string,
+  headSha: string,
+): Promise<boolean> {
+  if (headRef === "main" || headRef.length === 0) bad("PR head branch");
+  const repo = repoName();
+  const head = sha(headSha, "headSha");
+  const commit = parse(
+    await gh(["api", `repos/${repo}/git/commits/${head}`]),
+    "head commit",
+  );
+  if (str(commit, "message", "head commit").trimEnd() === RECOVERY_MESSAGE)
+    return false;
+
+  const response = parse(
+    await lander([
+      "api",
+      "graphql",
+      "-f",
+      `query=${REFRESH_TESTS}`,
+      "-f",
+      `repo=${repo}`,
+      "-f",
+      `ref=refs/heads/${headRef}`,
+      "-f",
+      `head=${head}`,
+      "-f",
+      `message=${RECOVERY_MESSAGE}`,
+    ]),
+    "recovery commit",
+  );
+  const what = "recovery commit";
+  if (field(response, "errors", what) !== undefined) bad("graphql errors");
+  const mutation = field(
+    field(response, "data", what),
+    "createCommitOnBranch",
+    what,
+  );
+  const created = sha(str(field(mutation, "commit", what), "oid", what), what);
+  if (created === head) bad("recovery did not create a new head");
+  return true;
 }

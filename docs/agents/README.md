@@ -101,6 +101,11 @@ green PRs merge in parallel without breaking `main`. Do not bypass-merge
   Fork PRs never enter the train: PR code in `check` can reach the runner's
   cache token, which only authors who already run workflows in this
   repository may have.
+- **Missing test evidence.** If a ready PR has no `tested-base` artifact and
+  already contains `main`, the train appends one empty commit to trigger a fresh
+  `pull_request` run. This requires Contents write on `LANDER_TOKEN`. If the
+  replacement run still has no artifact, the train logs a warning and leaves
+  the PR waiting for valid test evidence.
 - **When things go wrong.** A red group (even a single PR) first checks `main`
   alone: if `main` is red too nobody is blamed or landed and the `post` job
   fails the run, so fix `main`. Otherwise the group is bisected (older half
