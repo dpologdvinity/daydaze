@@ -100,11 +100,12 @@ def main() -> None:
     ox, oy = (float(v) for v in a["origin"][0].split(",")) if "origin" in a else (w / 2, h / (2 * ry))
     origin = (ox, oy * ry)
 
+    before = set(bpy.data.objects.keys())  # the factory startup scene has a 2 m Cube; never measure it
     ns = runpy.run_path(a["model-script"][0], run_name="ref_model")
     if "build_for_ref" in ns:
         ns["build_for_ref"]()
     pat = re.compile(a["objects"][0]) if "objects" in a else None
-    objs = [o for o in bpy.data.objects if o.type == "MESH" and (pat.search(o.name) if pat else not o.hide_render)]
+    objs = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in before and (pat.search(o.name) if pat else not o.hide_render)]
     if not objs:
         raise SystemExit("no mesh objects matched")
 

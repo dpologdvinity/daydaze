@@ -22,8 +22,7 @@ Measured body and neck (art/lib/blender/ref_check.py against the irish10567
 photo, URL: https://commons.wikimedia.org/wiki/File:Fender_Stratocaster_body_(2008-10-13_14.01.14_by_irish10567).jpg,
 CC BY 2.0): the body outline is traced by art/guitar/trace_body.py (BODY_OUTLINE_MM),
 front silhouette IoU 0.73 -> 0.996, body 476.1 x 330.8 mm within 0.5 mm of the
-photo, board width within 1 mm. The pickguard, pickups and controls are still
-the old hand layout, stretched onto the new body by img().
+photo, board width within 1 mm. measured from the photo too (pickguard traced, hardware by pole-piece dots and hand-picked pixels).
 
 Usage (headless Blender 5.3):
     nice -n 19 blender --background --factory-startup --python-exit-code 1 \\
@@ -56,7 +55,6 @@ FRET_H = 0.0013
 X_NUT = SCALE * (1 - 2 ** (-17 / 12))  # fret 17 sits at the neck/body join (x = 0)
 X_SADDLE = X_NUT - SCALE
 RADIUS = 0.241  # 9.5 inch fingerboard radius
-Y_SCALE = 1.07  # photo y to meters for body-sized shapes (see header)
 
 
 def fret_d(n: int) -> float:
@@ -80,15 +78,16 @@ def string_z(d: float) -> float:
     return BOARD_TOP + FRET_H + 0.0008 + 0.0012 * d / 0.324
 
 
-def img(px: float, py: float, ys: float = Y_SCALE) -> tuple[float, float]:
-    """Layout-sketch pixels (fret 17 at x=755 px, center line y=372 px) to meters.
+PHOTO_MPP = 181.8 / 399  # mm per px along x of the 1280 px front photo (fret 10..22 on a 648 mm scale)
+PHOTO_RY = (52.4 / 121) / PHOTO_MPP  # vertical stretch that makes its pixels square (see trace_body.py)
 
-    The sketch was drawn before the body was traced from the photo; XS and YS
-    stretch it onto the traced body (416.8 mm behind fret 17 instead of 348.5,
-    and ~4% taller). TODO: re-measure guard, pickups and controls from the photo
-    with art/lib/blender/ref_check.py instead of this stretch.
+
+def ph(col: float, row: float) -> tuple[float, float]:
+    """Pixel (col, row) of the front photo after stretching rows by PHOTO_RY (square pixels) to meters.
+
+    Origin = fret 17 on the board center line (col 985, row 473.5).
     """
-    return (px - 755) * 0.0005 * 1.196, (372 - py) * 0.0005 * ys * 1.04
+    return (col - 985) * PHOTO_MPP / 1000, (473.5 * PHOTO_RY - row) * PHOTO_MPP / 1000
 
 
 # ------------------------------------------------------------------ mesh kit
@@ -386,11 +385,21 @@ BODY_OUTLINE_MM = [
     (7.7, 133.0), (-9.1, 133.5), (-51.4, 126.7), (-106.5, 112.9), (-134.0, 112.1), (-160.0, 118.0),
     (-248.8, 151.3), (-272.7, 156.5), (-298.2, 157.9),
 ]
-GUARD_CTRL_PX = [
-    (326, 243), (420, 234), (520, 246), (610, 268), (700, 280), (722, 290), (718, 308), (690, 322), (655, 332),
-    (652, 425), (668, 446), (692, 480), (716, 520), (740, 558), (745, 584), (722, 598), (660, 588), (600, 583),
-    (540, 592), (470, 600), (400, 602), (332, 622), (272, 642), (240, 640), (238, 616), (252, 588), (282, 542),
-    (300, 500), (318, 450), (330, 400), (330, 330),
+# Pickguard outline (mm, same frame), traced from the photo's near-white pixels by trace_body.py.
+GUARD_OUTLINE_MM = [
+    (-236.0, 72.9), (-251.2, 64.9), (-258.6, 55.8), (-263.2, 40.0), (-289.1, 38.8), (-292.3, 35.8),
+    (-293.8, 28.7), (-294.9, -40.6), (-290.9, -45.8), (-282.1, -46.4), (-274.5, -44.9), (-267.3, -38.4),
+    (-262.8, -39.5), (-262.9, -61.5), (-268.9, -88.8), (-267.6, -91.3), (-261.4, -93.2), (-260.4, -96.5),
+    (-261.6, -99.2), (-264.5, -99.8), (-268.8, -94.0), (-272.3, -94.1), (-292.8, -118.1), (-295.7, -123.2),
+    (-293.3, -129.6), (-294.2, -134.1), (-297.2, -135.5), (-305.1, -134.7), (-308.8, -139.1), (-309.3, -146.2),
+    (-305.8, -152.2), (-301.3, -155.0), (-294.8, -155.8), (-270.2, -152.6), (-223.9, -136.0), (-174.9, -113.5),
+    (-145.2, -105.8), (-130.0, -105.9), (-116.8, -108.1), (-64.1, -126.5), (-52.0, -128.6), (-28.3, -130.2),
+    (-8.2, -126.4), (-1.9, -129.7), (1.4, -129.0), (1.9, -125.5), (-4.4, -117.8), (-29.1, -112.9),
+    (-46.9, -103.4), (-53.5, -97.2), (-59.4, -88.1), (-65.9, -70.0), (-66.4, -58.4), (-64.6, -49.3),
+    (-62.5, -46.4), (-55.8, -44.0), (-54.1, -37.9), (-62.0, -21.5), (-69.9, -19.3), (-71.9, -16.7),
+    (-74.6, 5.1), (-72.7, 24.0), (-70.8, 26.6), (-64.9, 28.9), (-35.3, 29.9), (-29.9, 41.3),
+    (-30.1, 47.0), (-32.2, 50.8), (-39.1, 52.7), (-72.2, 47.6), (-107.1, 47.9), (-131.1, 53.0),
+    (-189.3, 73.1), (-218.0, 75.9),
 ]
 
 
@@ -439,7 +448,7 @@ def build_body(mt: dict[str, bpy.types.Material], hi: bool, outline: list[tuple[
 
 
 def build_guard(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.Object]:
-    pts = [img(*p) for p in catmull(GUARD_CTRL_PX, 120 if hi else 48)]
+    pts = catmull([(x * MM, y * MM) for x, y in GUARD_OUTLINE_MM], 120 if hi else 48)
     out = []
     for k, (key, z0) in enumerate((("guard_w", 0.0), ("guard_k", 0.001), ("guard_w", 0.002))):
         m = M()
@@ -555,9 +564,9 @@ def build_strings(mt: dict[str, bpy.types.Material], hi: bool, saddle_x: list[fl
 
 
 def build_bridge(mt: dict[str, bpy.types.Material], hi: bool) -> tuple[list[bpy.types.Object], list[float]]:
-    cx = X_SADDLE + 0.005
+    cx = X_SADDLE - 0.0285  # photo: plate 46.5 x 88 mm centered 270.6 mm behind fret 17, y -3.7 mm
     plate = M()
-    plate.box((cx, 0, BODY_TOP + 0.0015), (0.044, 0.072, 0.0030))
+    plate.box((cx, -0.0037, BODY_TOP + 0.0015), (0.0465, 0.088, 0.0030))
     sx = [X_SADDLE - o * MM for o in (3.0, 1.5, 0.5, 4.0, 0.0, 2.5)]
     sad, scr = M(), M()
     sg = 10 if hi else 5
@@ -581,14 +590,17 @@ def build_pickups(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types
     cov, pol, scr = M(), M(), M()
     heights = (0.0323, 0.0326, 0.0329, 0.0326, 0.0323, 0.0321)
     sg = 10 if hi else 6
-    for px in (395, 500, 610):
-        x = img(px, 0)[0]
-        cov.box((x, 0, (GUARD_TOP + 0.0315) / 2), (0.0185, 0.0735, 0.0315 - GUARD_TOP))
+    # centers/tilts from the pole-piece dots in the photo (x mm, tilt deg): dots at -216 (11 deg), -158.5, -99.3
+    for xm, tilt in ((-0.216, -11.0), (-0.1585, -5.0), (-0.0993, 0.0)):
+        x, y0, rz = xm, 0.003, math.radians(tilt)
+        cs, sn = math.cos(rz), math.sin(rz)
+        cov.box((x, y0, (GUARD_TOP + 0.0315) / 2), (0.0185, 0.0735, 0.0315 - GUARD_TOP), rz=rz)
         for i in range(6):
-            y = string_v(i, X_NUT - x)
-            pol.cyl((x, y, 0.0300), (x, y, heights[i]), 0.00235, segs=sg)
-        for y in (-0.0395, 0.0395):
-            scr.cyl((x, y, GUARD_TOP), (x, y, GUARD_TOP + 0.0016), 0.0022, segs=sg)
+            v = string_v(i, X_NUT - x)
+            px_, py_ = x - v * sn, y0 + v * cs
+            pol.cyl((px_, py_, 0.0300), (px_, py_, heights[i]), 0.00235, segs=sg)
+        for t in (-0.0395, 0.0395):
+            scr.cyl((x - t * sn, y0 + t * cs, GUARD_TOP), (x - t * sn, y0 + t * cs, GUARD_TOP + 0.0016), 0.0022, segs=sg)
     return [finish(cov, "pickup_covers", mt["cover"], bevel=0.0030, segs=3, angle=50, hi=hi),
             finish(pol, "pole_pieces", mt["steel"], bevel=0.0002, segs=1, angle=50, hi=hi),
             finish(scr, "pickup_screws", mt["chrome"], hi=hi)]
@@ -598,17 +610,17 @@ def build_controls(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.type
     knobs = M()
     prof = [(0.0108, 0.0), (0.0108, 0.0012), (0.0092, 0.0020), (0.0079, 0.0030), (0.0079, 0.0098), (0.0072, 0.0126),
             (0.0058, 0.0140), (0.0030, 0.0140), (0.0022, 0.0136)]
-    for px, py in ((375, 478), (350, 545), (283, 613)):
-        x, y = img(px, py)
+    for px, py in ((483, 575), (438, 664), (362, 746)):  # volume, tone 1, tone 2 (photo px)
+        x, y = ph(px, py)
         knobs.lathe((x, y, GUARD_TOP), prof, 48 if hi else 16, flutes=24 if hi else 0, depth=0.012)
     parts = [finish(knobs, "knobs", mt["knob"], bevel=0, angle=55, hi=hi)]
-    ang = math.atan2(38 * Y_SCALE, 52)
-    cx, cy = img(421, 559)
+    ang = math.radians(41.6)  # slot direction measured on the photo
+    cx, cy = ph(548, 677)
     sl = M()
     sl.box((cx, cy, GUARD_TOP + 0.0003), (0.0330, 0.0032, 0.0008), rz=ang)
     parts.append(finish(sl, "switch_slot", mt["slot"], hi=hi))
     tip = M()
-    tx, ty = img(407, 571)
+    tx, ty = ph(516, 702)
     tip.box((tx, ty, GUARD_TOP + 0.0050), (0.0040, 0.0090, 0.0100), rz=ang + math.pi / 2)
     parts.append(finish(tip, "switch_tip", mt["nut"], bevel=0.0007, segs=2, angle=50, hi=hi))
     hw = M()
@@ -616,13 +628,13 @@ def build_controls(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.type
         hw.cyl((cx + t * 0.0205 * math.cos(ang), cy + t * 0.0205 * math.sin(ang), GUARD_TOP),
                (cx + t * 0.0205 * math.cos(ang), cy + t * 0.0205 * math.sin(ang), GUARD_TOP + 0.0012), 0.0025, segs=10 if hi else 6)
     # guard screws
-    for px, py in ((428, 243), (527, 271), (612, 297), (712, 290), (665, 452), (700, 540), (735, 580),
-                   (633, 577), (455, 528), (325, 452)):
-        x, y = img(px, py)
+    for px, py in ((428, 334), (548, 296), (671, 336), (905, 347), (423, 549), (581, 641), (585, 688), (813, 703),
+                   (464, 743), (948, 714)):  # guard screws (photo px)
+        x, y = ph(px, py)
         hw.cyl((x, y, GUARD_TOP), (x, y, GUARD_TOP + 0.0011), 0.0023, segs=10 if hi else 6)
     # jack plate (oval) with ferrule and hole, strap buttons
-    ang_j = math.atan2(115 * Y_SCALE, 105)
-    jx, jy = img(213, 548)
+    ang_j = math.radians(44.0)
+    jx, jy = ph(295, 625)
     pts = [(jx + 0.026 * math.cos(t) * math.cos(ang_j) - 0.0115 * math.sin(t) * math.sin(ang_j),
             jy + 0.026 * math.cos(t) * math.sin(ang_j) + 0.0115 * math.sin(t) * math.cos(ang_j))
            for t in [2 * math.pi * k / (48 if hi else 20) for k in range(48 if hi else 20)]]
@@ -635,11 +647,11 @@ def build_controls(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.type
     parts.append(finish(hole, "jack_hole", mt["slot"], hi=hi))
     sb = M()
     sg = 14 if hi else 8
-    bx = img(58, 372)[0]
+    bx = -0.4168
     sb.cyl((bx + 0.0005, 0, 0), (bx - 0.0020, 0, 0), 0.0070, segs=sg)
     sb.cyl((bx, 0, 0), (bx - 0.0060, 0, 0), 0.0032, segs=sg)
     sb.cyl((bx - 0.0060, 0, 0), (bx - 0.0098, 0, 0), 0.0078, 0.0070, segs=sg)
-    hx, hy = img(868, 203)
+    hx, hy = ph(1098, 262 * PHOTO_RY)
     sb.cyl((hx - 0.0005, hy, 0), (hx + 0.0020, hy, 0), 0.0070, segs=sg)
     sb.cyl((hx, hy, 0), (hx + 0.0060, hy, 0), 0.0032, segs=sg)
     sb.cyl((hx + 0.0060, hy, 0), (hx + 0.0098, hy, 0), 0.0078, 0.0070, segs=sg)

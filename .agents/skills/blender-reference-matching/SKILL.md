@@ -41,3 +41,7 @@ The model script may define `build_for_ref()`.
 - Perspective: parts at different heights have slightly different scales; state the error budget (here ~1 mm rms over frets).
 - Hand-sketched layout coordinates from earlier eyeballing do not transfer to a traced body; re-measure every part (pickguard, pickups, controls) the same way. Not done yet for the guitar.
 - System python has no numpy; run everything inside Blender.
+- The factory startup scene contains a 2 m Cube; `ref_check.py` ignores objects that existed before the model script ran. Do the same in your own measuring scripts, or IoU collapses to ~0.5.
+- Parts inside the body (pickguard, plates) can be masked by color inside the body mask (guard: min channel > 0.70, close 7, open 5, fill holes). Strings and screws vanish with the close; then trace it like any outline (`trace_body.py` does body and guard).
+- Hardware: pole-piece dots (dark blobs inside the guard mask) give pickup centers and tilt to ~0.5 mm; hand-picked pixels (knobs, screws, switch) are good to about +-1.5 px (0.7 mm). Convert them with one helper (`ph()` in `build_guitar.py`) so every pick uses the same calibration, and check each part by rendering it alone against its mask (guard IoU 0.99, bridge plate bbox within 1 px).
+- Chrome parts render black in a plain studio; a black box in the render may just be a mirror, check the overlay before moving it.

@@ -12,7 +12,7 @@ Calibration (photo pixels, measured by hand and by fret-line detection):
     Check: the traced body is 330.8 mm tall, a Stratocaster is 13 in (330 mm).
 Origin = fret 17 line (col 985), board center line (row 473.5).
 
-Run (prints BODY_OUTLINE_MM for build_guitar.py):
+Run (prints BODY_OUTLINE_MM and GUARD_OUTLINE_MM for build_guitar.py):
     blender --background --factory-startup --python art/guitar/trace_body.py -- /path/front.png
 """
 
@@ -45,6 +45,16 @@ def main() -> None:
     print("BODY_OUTLINE_MM = [")
     for i in range(0, len(mm), 6):
         print("    " + " ".join(f"({x}, {y})," for x, y in mm[i:i + 6]))
+    print("]")
+    # pickguard: near-white pixels inside the body (strings, screws and pickups close up or fill)
+    g = (photo[..., :3].min(axis=2) > 0.70) & rm.silhouette_mask(photo, thresh=0.10)
+    g[:, 1010:] = False
+    g = rm.fill_holes(rm._label_largest(rm.morph_open(rm.morph_close(g, 7), 5)))
+    gc = rm.outline_from_mask(g, MPP, simplify_tol_mm=1.0, origin_px=ORIGIN, return_ctrl=True)[1]
+    gm = np.round(gc * 1000, 1)
+    print("GUARD_OUTLINE_MM = [")
+    for i in range(0, len(gm), 6):
+        print("    " + " ".join(f"({x}, {y})," for x, y in gm[i:i + 6]))
     print("]")
 
 
