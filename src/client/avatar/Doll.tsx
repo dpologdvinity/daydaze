@@ -7,6 +7,11 @@ import { useFrame, useThree, type ThreeElements } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { couplePoseAt, type CoupleRole } from "../../game/dance/couple.ts";
+import { danceTime, type Tempo } from "../../game/dance/sync.ts";
+import { readDanceClock, type DanceClock } from "./danceClock.ts";
+
+const danceClockBuf: DanceClock = { now: 0, tempo: null };
+const danceTempoBuf: Tempo = { bpm: 0, startedAt: 0 };
 import {
   createPose,
   danceMove,
@@ -307,15 +312,20 @@ export function ToonDoll({
     phase.current += dt * speed * 6.2 * gait.cadence;
     // walking ends the dance, so a move only plays while the doll stands still
     const move = mood === "dance" && !moving ? danceMove(dance) : null;
+    const beatSync = move !== null && !move.synced && move.groove !== false;
+    if (beatSync) readDanceClock(danceClockBuf, danceTempoBuf);
+    const mt = beatSync
+      ? danceTime(danceClockBuf.now, danceClockBuf.tempo, t)
+      : t;
     const danced = !move
       ? null
       : couple
-        ? couplePoseAt(move, couple, t, sampled)
-        : poseAt(move, t, sampled);
+        ? couplePoseAt(move, couple, mt, sampled)
+        : poseAt(move, mt, sampled);
     pose(
       j,
       moving ? "walk" : mood,
-      t,
+      mt,
       phase.current,
       calm,
       danced,
