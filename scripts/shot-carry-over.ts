@@ -1,5 +1,5 @@
 // Carries over a PR's screenshot approval after it merges main if the PR
-// diff is unchanged and each file from main is either docs-only or maps to
+// diff is unchanged and each file from main is known to be safe or maps to
 // shots outside the PR's set. Changes to the capture tools always recapture.
 //
 //   node --experimental-strip-types scripts/shot-carry-over.ts \
@@ -31,7 +31,7 @@ export interface Approved {
  * its queries, the capture workflow, the renderer's dependencies and build).
  * pickShots maps none of them, yet a change to one can alter every shot. */
 const CAPTURE_INPUTS =
-  /^(scripts\/(screenshots|shot-plan|lineup-shot|pr-shots)\.ts|\.github\/workflows\/pr-screenshots\.yml|package(-lock)?\.json|vite\.config\.ts|index\.html)$/;
+  /^(scripts\/(screenshots|shot-plan|lineup-shot|pr-shots)\.ts|\.github\/workflows\/(pr-)?screenshots\.yml|package(-lock)?\.json|vite\.config\.ts|index\.html)$/;
 
 /** The run id of the approved run with the PR's patch id, unless the files
  * main brought in touch one of the PR's shots (or there is no such run). */
@@ -61,8 +61,10 @@ export function carryDecision(
     return undefined;
   for (const file of deltaFiles) {
     if (CAPTURE_INPUTS.test(file)) return undefined;
-    if (!isDocsOnly([file]) && pickShots([file], known).length === 0)
-      return undefined;
+    // The capture script runs Chromium directly. It imports helpers from
+    // tests/, but the browser runner is the only consumer of this spec.
+    if (file === "tests/client.spec.ts" || isDocsOnly([file])) continue;
+    if (pickShots([file], known).length === 0) return undefined;
   }
   const deltaShots = pickShots(deltaFiles, known);
   if (deltaShots.length >= MAX_SHOTS) return undefined;
