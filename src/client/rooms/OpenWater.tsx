@@ -18,6 +18,7 @@ import { useReducedMotion } from "../motion.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { RoomSky } from "./shared/RoomSky.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { SeaLife } from "./ocean/SeaLife.tsx";
 import { Prop } from "./shared/Prop.tsx";
@@ -211,7 +212,8 @@ export function OpenWater({
   useEffect(() => () => bed.dispose(), [bed]);
   return (
     <>
-      <color attach="background" args={["#8fd6ff"]} />
+      <color attach="background" args={["#bfe8ff"]} />
+      <RoomSky horizon="#bfe8ff" />
       <fog attach="fog" args={["#bfe8ff", 40, 130]} />
       <hemisphereLight args={["#fff1d8", "#f2d9a8", 1.6]} />
       <directionalLight
