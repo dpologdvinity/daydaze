@@ -33,6 +33,7 @@ import { Batch } from "./shared/batch.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { canvasTex } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
+import { RoomSky } from "./shared/RoomSky.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { tick, zooAnimals, zooView } from "./zoo/session.ts";
@@ -293,7 +294,8 @@ export function Zoo({
   const grounds = useGrounds(signs);
   return (
     <>
-      <color attach="background" args={["#8ec8ff"]} />
+      <color attach="background" args={["#bfe0ff"]} />
+      <RoomSky horizon="#bfe0ff" />
       <fog attach="fog" args={["#bfe0ff", 30, 90]} />
       <hemisphereLight args={["#fff8e8", "#5a7a4a", 1.8]} />
       <directionalLight
