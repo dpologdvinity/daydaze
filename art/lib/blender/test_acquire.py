@@ -120,6 +120,22 @@ class Offline(unittest.TestCase):
         self.assertTrue(decide.license_ok("CC-BY 4.0"))
         self.assertFalse(decide.license_ok("Royalty free"))
 
+    def test_decide_relevance(self) -> None:
+        def a(i: str, n: str, tags: list[str]) -> acquire.Asset:
+            return acquire.Asset("polyhaven", i, n, "models", [], polycount=500, tags=tags)
+
+        notes = a("office_notepads", "Office Notepads", ["office", "paper"])
+        wood = a("painted_wooden_chair_01", "Painted Wooden Chair 01", ["chair", "wood"])
+        pocket = a("vintage_pocket_watch", "Vintage Pocket Watch", ["watch", "chain"])
+        self.assertTrue(decide.recommend([notes], "office chair").startswith("build: nothing suitable"))
+        weak = decide.recommend([notes, wood], "office chair")
+        self.assertTrue(weak.startswith("weak match, probably build"), weak)
+        self.assertNotIn("notepads", weak)
+        self.assertTrue(decide.recommend([pocket], "watch").startswith("weak match"))
+        self.assertTrue(decide.recommend([wood], "wooden chairs").startswith("download polyhaven:painted"))
+        self.assertTrue(decide.recommend([a("couch_1", "Couch", [])], "sofas").startswith("download"))  # synonym+plural
+        self.assertIn("Painted Wooden Chair", decide.recommend([wood], "chair"))
+
 
 def _online() -> bool:
     try:

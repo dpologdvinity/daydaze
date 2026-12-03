@@ -11,7 +11,9 @@ Tools live in `art/lib/blender/`: `acquire.py` and `decide.py` (stdlib, run with
 ## Decision flow
 
 1. `python3 -I art/lib/blender/decide.py "wooden barrel"` prints
-   `download <source:id> (license, tris, preview)` or `build: nothing suitable`.
+   `download <source:id> (license, tris, preview)`, `weak match, probably build` or
+   `build: nothing suitable`, followed by the top 3 hits with names. A hit must contain the query's
+   head noun (plurals and simple synonyms count); read the hit's name before trusting it.
    Search a second and third phrase (synonyms, the category word) before building.
    Check what the project already owns first (`docs/asset-inventory.md`, `docs/assets.md`).
 2. License: CC0 preferred; CC-BY allowed with credit (author, exact license, source URL);
