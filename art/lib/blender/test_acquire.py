@@ -288,6 +288,29 @@ class KeyedSources(unittest.TestCase):
         self.assertTrue(decide.recommend(hits, "sneaker").startswith("download sketchfab:b"))
         self.assertTrue(decide.recommend(hits[:1], "sneaker").startswith("build"))
 
+    def test_decide_ranking_signals_and_exclude(self) -> None:
+        def car(uid: str, name: str, lic: str, likes: int, tags: tuple[str, ...] = ()) -> dict:
+            d = _sf(uid, name, lic, faces=7600, tags=tags)
+            d.update(likeCount=likes, viewCount=likes * 20)
+            return d
+        hits = acquire.parse_sketchfab({"results": [
+            car("three", "Compact Hatch three-door hatchback car", "CC Attribution", 5, ("car",)),
+            car("five", "Five-door hatchback car", "CC Attribution", 900, ("car",)),
+            car("tag", "Hatch", "CC Attribution", 99999, ("car", "five-door", "hatchback"))]})
+        self.assertEqual((hits[1].likes, hits[1].views), (900, 18000))
+        msg = decide.recommend(hits, "five-door hatchback car")
+        self.assertTrue(msg.startswith("download sketchfab:five"), msg)  # name words beat tags and likes alone
+        self.assertIn("900 likes", msg)
+        self.assertIn("7600 tris", msg)
+        self.assertIn("CC-BY 4.0", msg)
+        self.assertIn("by 'Ann | Co'", msg)
+        msg = decide.recommend(hits, "hatchback car", exclude=["three-door"])
+        self.assertNotIn("sketchfab:three", msg)
+        self.assertTrue(msg.startswith("download sketchfab:"), msg)
+        both = [car("a", "Hatchback car", "CC Attribution", 1), car("b", "Hatchback car", "CC Attribution", 500)]
+        self.assertTrue(decide.recommend(acquire.parse_sketchfab({"results": both}), "hatchback car").startswith("download sketchfab:b"))
+        self.assertTrue(decide.recommend(hits, "hatchback car", exclude=["door", "hatch"]).startswith("build"))
+
     def test_hosts(self) -> None:
         for ok in ("https://sketchfab-prod-media.s3.amazonaws.com/x.zip", "https://static.poly.pizza/a.glb", "https://api.sketchfab.com/v3/x"):
             acquire.check_url(ok)

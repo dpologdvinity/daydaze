@@ -88,6 +88,8 @@ class Asset:
     tags: list[str] = field(default_factory=list)
     page: str = ""  # human page (Sketchfab / Poly Pizza)
     download: str = ""  # direct file URL (Poly Pizza only; Sketchfab needs an API call)
+    likes: int | None = None  # popularity signals (Sketchfab search gives likes and views); None = not offered
+    views: int | None = None
 
     @property
     def id(self) -> str:
@@ -266,6 +268,7 @@ def parse_sketchfab(payload: dict) -> list[Asset]:
             [str(who or "unknown")], lic,
             _tri_count(r.get("faceCount")), str(thumb), tags=tags,
             page=f"https://sketchfab.com/3d-models/{r['uid']}",
+            likes=_tri_count(r.get("likeCount")), views=_tri_count(r.get("viewCount")),
         ))
     return out
 
