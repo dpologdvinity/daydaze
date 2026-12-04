@@ -5768,20 +5768,34 @@ test("an NPC who knows you greets you as someone back from afar, by name, and re
   expect(errors).toEqual([]);
 });
 
-test("Speedway pink slips save the stake before racing and forfeit on reload", async ({
+test("Speedway pink slips wait for the scene, save the stake, and forfeit on reload", async ({
   page,
 }) => {
   await seedSave(page, {
     garage: ["quill-lite", "pebble"],
     car: { id: "pebble", color: "#ffffff", at: [14, 5.4], yaw: 0, fuel: 1 },
   });
-  await page.goto(`${LOW}&room=speedway&time=23:00`);
-  // the HUD shows before the scene mounts; a wager placed earlier is forfeited
-  await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "walk");
-  await expect(roomTitle(page)).toHaveText("The Speedway");
-  await page.getByText("Night pink-slip race", { exact: true }).click();
-  await expect(page.getByLabel("Stake")).toHaveValue("pebble");
-  await page.getByRole("button", { name: "Race for pink slips" }).click();
+  let releaseScene = () => {};
+  const sceneHeld = new Promise<void>((resolve) => {
+    releaseScene = resolve;
+  });
+  await page.route("**/rooms/Speedway.tsx*", async (route) => {
+    await sceneHeld;
+    await route.continue();
+  });
+  const wager = page.getByRole("button", { name: "Race for pink slips" });
+  try {
+    await page.goto(`${LOW}&room=speedway&time=23:00`, { waitUntil: "commit" });
+    await expect(roomTitle(page)).toHaveText("The Speedway");
+    await page.getByText("Night pink-slip race", { exact: true }).click();
+    await expect(page.getByLabel("Stake")).toHaveValue("pebble");
+    await expect(wager).toBeDisabled({ timeout: 5000 });
+    expect((await readSave(page)).garage).toEqual(["quill-lite", "pebble"]);
+  } finally {
+    releaseScene();
+  }
+  await expect(wager).toBeEnabled();
+  await wager.click();
   await expect
     .poll(async () => (await readSave(page)).garage)
     .toEqual(["quill-lite"]);
