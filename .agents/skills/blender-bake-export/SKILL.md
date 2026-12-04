@@ -106,6 +106,7 @@ Everything is CPU Cycles, 3 threads, fixed seed: deterministic and headless. Sel
 - `Material.use_nodes` prints a DeprecationWarning (removed in 6.0); the node tree is still created in 5.3.
 - Node's `GLTFLoader` needs `globalThis.self = globalThis` and a `createImageBitmap` stub
   (`ReferenceError: self is not defined`); `qa_glb.mjs` has both.
+- Set an image's colorspace BEFORE writing its pixels: setting it afterwards zeroes the buffer (black rugs and pictures). `kitbash.set_image_pixels(img, rgba, colorspace)` does it in the right order and packs.
 - Displace-modifier dents need a mesh dense enough to carry them: subdivide edges to about 10 mm (`bmesh.ops.subdivide_edges`
   loop in `build_crate.py`), not just Subsurf, or long planks stay coarse.
 - Cage too short: gap bottoms and rivet tops bake flat. Rays start `extrusion` above the low surface and travel
@@ -114,6 +115,9 @@ Everything is CPU Cycles, 3 threads, fixed seed: deterministic and headless. Sel
 - Hidden geometry (the low body under band strips) still gets baked; harmless but wastes atlas space.
 - Plank-heavy high-poly (200k tris) renders in about 3 minutes per 768 px view at 24 samples on 3 threads: budget the
   renders, use `n=4` on contact sheets while iterating.
+
+- `qa_glb.mjs --scene` checks a whole room (250 draws, 300k tris, 40 materials, 96 MB, 1k maps) and names the offending texture or material in each failure; `--expect-nodes name,child:parent` and `--expect-tree` check the node tree. It prints the tree, the distinct (mesh, material) pairs and the draws saved by instancing.
+- Articulated props (lamps, doors, arms): see "Articulated props" in `blender-optimize` (`optimize_parts`, no quantization, `--expect-nodes`).
 
 See also `blender-optimize` for the one-call optimizer for arbitrary imported models.
 

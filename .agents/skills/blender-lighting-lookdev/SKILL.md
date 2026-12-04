@@ -50,3 +50,9 @@ This builds a camera framed to the bounding sphere (on the narrower frame axis),
 - EEVEE needs `use_raytracing` for good reflections. Light probes (Volume/Sphere/Plane) still help static GI in interiors.
 - Area lights that are too small and bright make fireflies in Cycles. Increase the size, decrease the power.
 - A turntable that rotates the **asset** changes its transforms and animation data, which is why this rig orbits the camera instead.
+
+## scene_kit.interior_lighting (art/lib/blender/scene_kit.py)
+
+- `interior_lighting(scene, window, lamp, sun_dir)` adds a window sun, a shadowless sky-fill sun and one ~2700 K point lamp (3 of the 4-light budget; `ValueError` past 4), sets AgX plus exposure 0.7, turns off `visible_shadow` on the window glass, and returns a JSON-serializable light plan. No Cycles portal (render-only).
+
+- Small props: `lookdev.studio(scene, "product", object_size_m=0.12)` scales the world strength down for tiny subjects (a 0.12 m burger blew out at the 1 m default); `lookdev.size_scale(size)` gives the matching key-light distance (3x size) and energy factor (size squared).
