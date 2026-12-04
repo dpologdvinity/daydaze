@@ -96,6 +96,37 @@ class Offline(unittest.TestCase):
             with self.assertRaises(ValueError):
                 commons.fetch_thumb("File:C.jpg", 800, Path(d) / "y")
 
+    def test_real_world_reply_with_thumb_host_and_parentheses(self) -> None:
+        """Regression (house benchmark): a valid CC BY 2.0 file whose API reply puts thumburl on thumb.wikimedia.org was
+        dropped as 'not found'. Canned from a real reply for File:Federal Style Home (3753769449).jpg."""
+        title = "File:Federal Style Home (3753769449).jpg"
+        thumb = "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Federal_Style_Home_%283753769449%29.jpg/1280px-Federal_Style_Home_%283753769449%29.jpg?utm_source=commons.wikimedia.org"
+        real = {"batchcomplete": True, "query": {"pages": [{"pageid": 26301783, "ns": 6, "title": title, "imagerepository": "local", "imageinfo": [{
+            "size": 4748134, "width": 3215, "height": 2058, "thumburl": thumb, "thumbwidth": 1280, "thumbheight": 819,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Federal_Style_Home_%283753769449%29.jpg?utm_source=commons.wikimedia.org",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Federal_Style_Home_(3753769449).jpg", "mime": "image/jpeg",
+            "extmetadata": {"LicenseShortName": {"value": "CC BY 2.0"}, "Artist": {"value": '<a rel="nofollow" href="https://www.flickr.com/people/x">Some Body</a>'}}}]}]}}
+        self.assertEqual([p.title for p in commons.parse_pages(real)], [title])
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(commons, "_api", return_value=real), \
+                mock.patch.object(commons, "_get", return_value=b"\xff\xd8jpeg") as get:
+            dest = commons.fetch_thumb(title, 1280, Path(d) / "h")
+            self.assertTrue(dest.read_bytes().startswith(b"\xff\xd8"))
+            self.assertEqual(get.call_args.args[0], thumb)
+            self.assertIn("CC BY 2.0", (Path(d) / "h" / "SOURCE.txt").read_text())
+        # the safety check is intact: the same reply with a thumb on a foreign host, or under a non-free license, is still refused, and says why
+        evil = json.loads(json.dumps(real))
+        evil["query"]["pages"][0]["imageinfo"][0]["thumburl"] = "https://evil.example/x.jpg"
+        nc = json.loads(json.dumps(real))
+        nc["query"]["pages"][0]["imageinfo"][0]["extmetadata"]["LicenseShortName"]["value"] = "CC BY-NC 2.0"
+        for reply, needle in ((evil, "url refused"), (nc, "license 'CC BY-NC 2.0' not accepted")):
+            with mock.patch.object(commons, "_api", return_value=reply), self.assertRaises(ValueError) as cm:
+                commons.fetch_thumb(title, 1280, self.tmp / "no")
+            self.assertIn(needle, str(cm.exception))
+        with self.assertRaises(ValueError):
+            commons.check_url("https://thumb.wikimedia.org:8443/x")
+        with self.assertRaises(ValueError):
+            commons.check_url("http://thumb.wikimedia.org/x")
+
     def test_non_json_reply_is_a_clear_error(self) -> None:
         with mock.patch.object(commons, "_get", return_value=b"<html>too many requests</html>"):
             with self.assertRaisesRegex(RuntimeError, "rate limit"):
