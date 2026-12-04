@@ -18,6 +18,7 @@ Tools live in `art/lib/blender/`: `acquire.py` and `decide.py` (stdlib, run with
    likes and views); each line shows triangles, license, author, likes. Drop the wrong variant with
    `--exclude` (repeatable): `decide.py "five-door hatchback car" --exclude 3-door --exclude coupe`. A phrase matches adjacent
    whole words (digits count, so `3-door` does not drop `5-door` or `outdoor`); a phrase with no letters or digits is an error.
+   `--rigged` keeps only models Sketchfab marks animated (`animationCount` > 0) or tags rigged/animated/skeleton/armature (other sources say nothing about rigs, so they drop out): `decide.py "cat" --rigged`.
    Search a second and third phrase (synonyms, the category word) before building.
    Check what the project already owns first (`docs/asset-inventory.md`, `docs/assets.md`).
    `build` only means "not on the sources `acquire.py` searches" (Poly Haven, ambientCG, plus Sketchfab and
@@ -52,7 +53,7 @@ them, never `cd` into them to run an interpreter, pass paths as arguments.
 
 Library use inside Blender (`sys.path.insert(0, "art/lib/blender"); import kitbash`):
 `clean_scene()` (FIRST line of a CLI entry point or throwaway script; the factory Cube would be normalized and baked with the model. It destroys all open data and preferences, so never call it from a library function; it raises ValueError on unsaved changes in a saved file unless `force=True`),
-`import_asset(path)`, `normalize(objs, target_height_m=, length_m=, real_size_m=, origin=, forward=, long_axis=)`
+`import_asset(path)` (drops the importer's bone-shape helper mesh), `normalize(objs, target_height_m=, length_m=, real_size_m=, origin=, forward=, long_axis= X|Y|Z|any, rotate_z_deg=)` (`rotate_z_deg`: any multiple of 90; scale is computed after every turn; armature-aware, see below), `weld_by_distance(obj)`, `add_glass_panes(obj, panes)` (panes = `(center, (w, h), outward_normal)` or four world-space corners; one transmission quad object, for downloads that paint windows into the texture), `eval_bbox(meshes)`
 (give one size: `length_m` fits the longest extent, `long_axis="Y"` turns a sideways car so its length is on Y (always +90 degrees, so front and back can swap: check a render, fix with `forward`);
 `objs` is edited in place to the live meshes, distinct materials such as `Material.001`/`.002` stay distinct unless
 their textures match too),
@@ -130,5 +131,5 @@ Mixamo (project doll pipeline). Textures: ambientCG then Poly Haven. HDRIs: Poly
 - Kenney `download-link` returns `{"error":"forbidden"}` without the page cookie and Referer.
 - `ValueError: ... is not empty; use a new directory per asset`: fetch never reuses a dir.
 - glTF exporter drops Hue/Saturation nodes (use `bake=True`); FBX imports may need `ensure_principled`.
-- Skinned meshes are not handled by `normalize`; rig after kitbashing.
+- `normalize` on a rig (armature plus skinned meshes in `objs`): the scale, turn and grounding go on the ARMATURE object, never on mesh or bone data, so the skin, bones and animation keys stay valid; the evaluated mesh bbox decides scale and grounding. The armature stays in `objs`. CLI: `kitbash.py -- --in x.glb [--height H | --length L] [--long-axis X|Y|Z|any] [--rotate-z 90] [--glb out.glb]`.
 - Blender 5.x: render engine for Eevee is `BLENDER_EEVEE`; the preview uses Cycles CPU (24 samples) because background Eevee needs a GPU.

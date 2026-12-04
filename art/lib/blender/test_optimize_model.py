@@ -283,6 +283,7 @@ bpy.context.scene.collection.objects.link(debris)
 n_faces = len(debris.data.polygons)
 assert om._drop_small_shells(debris, 0.02) == 18 and len(debris.data.polygons) == n_faces - 18
 
+om.AUTO_GOOD_IOU = 2.0  # these auto tests need BOTH candidates to run (the early stop has its own test below)
 # auto: runs both candidates, picks one, and leaves nothing behind but the reduced copy; the source is untouched.
 auto_low = _copy_of(high, "auto_low")
 c0, st0 = counts(), scene_state(high)
@@ -305,6 +306,7 @@ try:
     assert counts() == c1, (counts(), c1)
 finally:
     om._scan = _orig_scan
+om.AUTO_GOOD_IOU = 0.985
 
 # Foliage cards: 600 alpha-cut quads are kept whole (not decimated), counted, exported as alphaMode MASK.
 def _canopy(n: int, mat: bpy.types.Material) -> bpy.types.Object:
@@ -383,6 +385,162 @@ doc_cc = json.loads(subprocess.run(["node", "-e", "const b=require('fs').readFil
                                    capture_output=True, text=True, check=True).stdout)
 assert "KHR_materials_clearcoat" in doc_cc["materials"][0]["extensions"], doc_cc["materials"][0]
 
+
+# --- weld: seam-split cube-sphere (the glTF importer's pile of shells) must not turn into shards under collapse.
+import math
+
+
+def make_split_sphere(n: int = 24, block: int = 4) -> bpy.types.Object:
+    """Cube-sphere with every edge between 'UV blocks' split into separate vertices."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=2.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=n, use_grid_fill=True)
+    for v in bm.verts:
+        v.co = v.co.normalized() * 0.5
+    bm.faces.ensure_lookup_table()
+
+    def blk(f: object) -> tuple[int, ...]:
+        c = f.calc_center_median()
+        return tuple(int(math.floor((c[i] + 0.5) * block)) for i in range(3)) + (max(range(3), key=lambda i: abs(c[i])),)
+
+    seam = [e for e in bm.edges if len(e.link_faces) == 2 and blk(e.link_faces[0]) != blk(e.link_faces[1])]
+    bmesh.ops.split_edges(bm, edges=seam)
+    me = bpy.data.meshes.new("split_sphere")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("split_sphere", me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def spike_fraction(ob: bpy.types.Object) -> float:
+    """Share of triangles whose normal is more than 40 degrees off the radial direction (sphere shards)."""
+    ob.data.calc_loop_triangles()
+    bad = 0
+    for t in ob.data.loop_triangles:
+        c = sum((ob.data.vertices[i].co for i in t.vertices), Vector()) / 3
+        bad += t.area < 1e-12 or math.degrees(t.normal.angle(c.normalized())) > 40
+    return bad / max(len(ob.data.loop_triangles), 1)
+
+
+frac = {}
+for weld_flag in (False, True):
+    src_sphere = make_split_sphere()
+    assert len(src_sphere.data.vertices) > 0.6 * 3 * len(src_sphere.data.polygons) * 0.5  # genuinely split: far more verts than a welded sphere
+    work = _copy_of(src_sphere, f"split_work_{weld_flag}")
+    om.reduce_mesh(work, 400, "collapse", src_sphere, weld=weld_flag)
+    frac[weld_flag] = spike_fraction(work)
+assert frac[True] == 0.0 and frac[False] > 0.02, frac  # shards without the weld, none with it
+print("WELD spike fraction without/with:", frac)
+
+# --- planar_deg: noisy walls and roof of a box-with-roof stay flat (face normals cluster on 7 directions).
+rng = np.random.default_rng(5)
+
+
+def make_house(noise: float) -> bpy.types.Object:
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * 4.0, v.co.y * 3.0, v.co.z * 2.5 + 1.25))
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=14, use_grid_fill=True)
+    for v in bm.verts:
+        if v.co.z > 2.49:  # gable roof, ridge along X at y=0
+            v.co.z = 2.5 + (1.5 - abs(v.co.y)) * 0.8
+    for v in bm.verts:
+        v.co += Vector(rng.normal(0, noise, 3).tolist())
+    me = bpy.data.meshes.new("house_hi")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("house_hi", me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+IDEAL = [Vector(d) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, -1))] + [Vector((0, 0.8, 1)).normalized(), Vector((0, -0.8, 1)).normalized()]
+
+
+def flat_area_fraction(ob: bpy.types.Object, tol_deg: float = 1.0) -> float:
+    """Share of triangle area whose normal is within ``tol_deg`` of one of the 7 ideal wall/roof normals."""
+    ob.data.calc_loop_triangles()
+    good = total = 0.0
+    for t in ob.data.loop_triangles:
+        total += t.area
+        if min(math.degrees(t.normal.angle(i)) for i in IDEAL) < tol_deg:
+            good += t.area
+    return good / total
+
+
+pl = {}
+house_hi = make_house(0.004)
+for pd in (None, 6.0):
+    work = _copy_of(house_hi, f"house_{pd}")
+    om.reduce_mesh(work, 1200, "collapse", house_hi, planar_deg=pd)
+    pl[pd] = (flat_area_fraction(work), om._tris(work))
+assert pl[6.0][0] >= 0.95 and pl[6.0][1] <= 1200 and pl[None][0] < 0.6, pl
+try:
+    optimize_to_budget([ball], out_dir=out_dir, name="x", planar_deg=90)
+    raise AssertionError("planar_deg=90 accepted")
+except ValueError as e:
+    assert "planar_deg" in str(e), e
+
+# --- auto guards: early stop when the first candidate is good, skip on a huge mesh, skip on an exhausted time budget.
+def auto_run(**over: object) -> tuple[str, dict[str, str]]:
+    saved = {k: getattr(om, k) for k in over}
+    for k, v in over.items():
+        setattr(om, k, v)
+    try:
+        w = _copy_of(high, "auto_guard")
+        used, _ = om.reduce_mesh(w, 6000, "auto", high)
+        return used, dict(kv.split("=", 1) for kv in w["auto_scores"].split(", "))
+    finally:
+        for k, v in saved.items():
+            setattr(om, k, v)
+
+
+used, sc = auto_run(AUTO_GOOD_IOU=0.0)
+assert used == "voxel" and sc["scan"].startswith("skipped: first candidate"), sc
+used, sc = auto_run(AUTO_GOOD_IOU=2.0, AUTO_SLOW_TRIS=1000)
+assert sc["scan"].startswith("skipped:") and "tris >" in sc["scan"], sc
+om.AUTO_GOOD_IOU = 2.0
+w = _copy_of(high, "auto_budget")
+used, _ = om.reduce_mesh(w, 6000, "auto", high, time_budget_s=1e-6)  # spent right after the first candidate
+assert "time budget" in w["auto_scores"] and used == "voxel", w["auto_scores"]
+om.AUTO_GOOD_IOU = 0.985
+
+# --- voxel stuck -> scan fallback (explicit voxel and auto), with the reason reported.
+orig_voxel = om._voxel
+
+
+def stuck_first_call() -> dict[str, int]:
+    """Make the FIRST _voxel call raise the real 'decimation stuck' error (scan's own _voxel call then works)."""
+    calls = {"n": 0}
+
+    def _stuck_once(obj: object, size: float) -> None:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("decimation stuck at 10310 tris (target 3500)")
+        orig_voxel(obj, size)
+
+    om._voxel = _stuck_once
+    return calls
+
+
+try:
+    stuck_first_call()
+    w = _copy_of(high, "voxel_stuck")
+    used, why = om.reduce_mesh(w, 6000, "voxel", high)
+    assert used == "scan" and why and "decimation stuck" in why and om._tris(w) <= 6000, (used, why)
+finally:
+    om._voxel = orig_voxel
+try:
+    stuck_first_call()
+    w = _copy_of(high, "auto_stuck")
+    used, why = om.reduce_mesh(w, 6000, "auto", high)
+    assert used == "scan" and why and "decimation stuck" in why, (used, why, w["auto_scores"])
+finally:
+    om._voxel = orig_voxel
+    om.AUTO_GOOD_IOU = 0.985
+
 # Guards.
 for kwargs, msg in (({"name": "a/b"}, "name"), ({"name": "x", "clearcoat": (2.0, 0.1)}, "clearcoat"), ({"name": "x", "max_tris": 0}, "max_tris"),
                     ({"name": "x", "max_input_tris": 100}, "max_input_tris"),
@@ -413,14 +571,76 @@ skinned = high.copy()
 skinned.data = high.data.copy()
 bpy.context.scene.collection.objects.link(skinned)
 skinned.modifiers.new("Armature", "ARMATURE").object = arm
-try:
-    optimize_to_budget([skinned], out_dir=out_dir, name="x")
-except ValueError as e:
-    assert "skinned" in str(e) and "out of scope" in str(e), e
-else:
-    raise AssertionError("skinned mesh must be refused")
+for objs_, msg in (([skinned], "no armature with bones"), ([skinned, arm], "no armature with bones")):  # an armature without bones
+    try:
+        optimize_to_budget(objs_, out_dir=out_dir, name="x")
+    except ValueError as e:
+        assert msg in str(e), e
+    else:
+        raise AssertionError("an armature without bones must be refused")
+for kw, msg in (({"skinned": False}, "skinned=False"), ({"skinned": True}, "skinned=True")):
+    try:
+        optimize_to_budget([skinned] if kw["skinned"] is False else [ball], out_dir=out_dir, name="x", **kw)
+    except ValueError as e:
+        assert msg in str(e), e
+    else:
+        raise AssertionError(f"expected ValueError for {kw}")
 
 assert np.isfinite(res["silhouette_iou"])
+
+# --- skinned path: a two-bone tube bent 70 degrees. Reduced with the rig kept, the bent silhouette must still match.
+from rig_fixture import make_rigged_tube, pose_bent  # noqa: E402
+
+rig_arm, rig_tube = make_rigged_tube(rings=60, around=32)
+rig_tris = om._tris(rig_tube)
+bent_iou = {}
+for flag in (False, True):  # the ORIGINAL really changes shape when bent, so the check below means something
+    pose_bent(rig_arm, flag)
+    bent_iou[flag] = om._bake_pose([rig_tube], f"orig_{flag}")
+assert om._silhouette_iou(bent_iou[False], bent_iou[True]) < 0.9, "the bend does not change the silhouette: the test would prove nothing"
+for o in (*bent_iou[False], *bent_iou[True]):
+    bpy.data.objects.remove(o)
+rig_arm.data.pose_position = "POSE"
+rig_arm.animation_data.action = bpy.data.actions["bend"]  # state that must be restored
+c_rig, st_rig = counts(), scene_state(rig_tube)
+rr = optimize_to_budget([rig_arm, rig_tube], budget="small", out_dir=out_dir, name="selftest_rig", max_tris=300, atlas=256)
+assert rr["pass"] and rr["after"]["tris"] <= 300 and rr["before"]["tris"] == rig_tris, (rr["qa"]["failures"], rr["after"])
+sk = rr["skinned"]
+assert sk["bones"] == 2 and sk["actions"] == ["bend"], sk
+assert sk["pose_iou"]["rest"] >= 0.97 and sk["pose_iou"]["bend"] >= 0.95, sk["pose_iou"]  # weights kept: reduced bends like the original
+assert rr["silhouette_iou"] <= min(sk["pose_iou"].values()) + 1e-6
+with open(rr["glb"], "rb") as fh:
+    raw = fh.read()
+gj = json.loads(raw[20 : 20 + int.from_bytes(raw[12:16], "little")])
+assert len(gj["skins"]) == 1 and len(gj["skins"][0]["joints"]) == 2 and len(gj["animations"]) == 1, (gj.get("skins"), gj.get("animations"))
+assert counts() == c_rig and scene_state(rig_tube) == st_rig, "the rig run left temporary data behind or changed the source"
+assert rig_arm.data.pose_position == "POSE" and rig_arm.animation_data.action.name == "bend" and not bpy.data.actions["bend"].use_fake_user
+assert len(rig_tube.modifiers) == 1 and len(rig_tube.vertex_groups) == 2
+
+# two meshes with different materials on one rig, budget of ONE material: the groups merge into one atlas
+rig_tube2 = rig_tube.copy()
+rig_tube2.data = rig_tube.data.copy()
+rig_tube2.data.materials.clear()
+rig_tube2.data.materials.append(_mat("tube2_mat"))
+bpy.context.scene.collection.objects.link(rig_tube2)
+rm = optimize_to_budget([rig_arm, rig_tube, rig_tube2], budget="small", out_dir=out_dir, name="selftest_rig_merge", max_tris=400, atlas=256, max_materials=1, measure=False)
+assert rm["pass"] and rm["after"]["materials"] == 1 and len(rm["skinned"]["groups"]) == 1 and rm["after"]["tris"] <= 400, (rm["qa"], rm["skinned"]["groups"])
+
+# invalid rigs are refused with a clear message, and nothing is half-done
+bad_arm, bad_tube = make_rigged_tube(rings=10, around=8, with_weights=False)
+bad_tube.name = "noweights"
+bad_arm2, bad_tube2 = make_rigged_tube(rings=10, around=8)
+for g in bad_tube2.vertex_groups:
+    g.name = "wrong_" + g.name
+for objs_, msg in (([bad_arm, bad_tube], "no vertex groups"), ([bad_arm2, bad_tube2], "no vertex group matches"),
+                   ([rig_arm, rig_tube, ball], "mixed selection")):
+    try:
+        optimize_to_budget(objs_, out_dir=out_dir, name="x")
+    except ValueError as e:
+        assert msg in str(e), (msg, e)
+    else:
+        raise AssertionError(f"expected ValueError containing {msg!r}")
+
 
 # Real CLI path on an IMPORTED glTF: two objects + an empty (kitbash.normalize deletes empties, which
 # once left None entries in the view layer), run as a subprocess exactly as documented.

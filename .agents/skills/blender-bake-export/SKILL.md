@@ -26,7 +26,7 @@ Blender modules import each other with `sys.path.insert(0, <art/lib/blender>)`.
    and a dark band bakes in, so subdivide the low where you bend it, or raise extrusion / max ray. Keep embedded ends of parts
    (handle ends inside a wall) shallow: low faces buried inside another part bake black.
 3. **Alpha** (only if needed): `build_low_material(res["material"], res["paths"], alpha="MASK")` (base alpha through a
-   Math GREATER_THAN node; the exporter emits `alphaMode: MASK`). Never patch the JSON.
+   Math GREATER_THAN node; the exporter emits `alphaMode: MASK`). `bake_high_to_low(..., alpha="MASK")` (or BLEND) now bakes the high materials' Alpha (alpha texture or constant) into the base map's A channel by the emission trick (`stats["alpha_mean"]`; "base" must be in `maps`). Never patch the JSON.
 4. **LOD / instances**: `make_lod_and_instances(low, ratios=(1, .5, .2), instances=[((x,y,z), rot_z)])` gives
    `<name>_LOD0..2` and linked-duplicate instances (shared mesh, parented to an Empty so `gpu_instances=True` emits EXT_mesh_gpu_instancing; export the Empty with them: `export_glb([*r["root"], *r["instances"]], ..., gpu_instances=True)`).
 5. **Export + optimize** (`export_pipeline.py`): `info = export_glb([low], "out/crate.glb", gpu_instances=False)`
@@ -116,3 +116,12 @@ Everything is CPU Cycles, 3 threads, fixed seed: deterministic and headless. Sel
   renders, use `n=4` on contact sheets while iterating.
 
 See also `blender-optimize` for the one-call optimizer for arbitrary imported models.
+
+## Rigged meshes (skinned export)
+
+`optimize_model.optimize_to_budget` handles them end to end (see blender-optimize). By hand: weld seam-split vertices
+first (`kitbash.weld_by_distance`), apply a collapse Decimate moved to modifier index 0 while the Armature modifier and
+vertex groups stay on the mesh, limit to 4 joints and renormalize (`vertex_group_limit_total` + `vertex_group_normalize_all`),
+bake from the ORIGINAL at REST pose (`pose_position = "REST"`, no action assigned), set `use_fake_user` on every action (an
+unassigned action is not exported otherwise), then `export_glb([armature, *meshes])`. `qa_glb.mjs` reports `rig` (joints,
+animations, max influences, unweighted vertices, weights not summing to 1, NaN, joint indices) and takes `--max-bones N`.
