@@ -1,0 +1,85 @@
+{
+ "task": "oak tree",
+ "decision": "download",
+ "chosen": {
+  "name": "Oak tree 3d model free",
+  "author": "iGauravRajput",
+  "license": "CC-BY 4.0",
+  "url": "https://sketchfab.com/3d-models/oak-tree-3d-model-free-5d282484e7df4894958e4dfbaccb9d84",
+  "source_tris": 198792,
+  "note": "190,788-tri photoscan-style trunk (one 8192 px map) + 4,002 alpha-cut red-oak leaf photo cards (two atlases, MASK)"
+ },
+ "candidates_rejected": {
+  "sketchfab Knotted Oak Tree (Noobozkurt, CC0, 19k)": "crumpled leaf sheets, not an oak silhouette",
+  "sketchfab Mediterranean Knotted Oak (CC0, 26k)": "dark faceted blob, no alpha, leaf geometry",
+  "sketchfab Mediterranean Pedunculate Oak (CC0, 30k)": "best of the CC0 set, stylized, opaque leaf geometry; trunk and acorns ok but looks toy-like",
+  "polyhaven jacaranda_tree (CC0, 312k, real leaf cards)": "not an oak; fetch refused: glTF bin 157,286,401 B > 157,286,400 B cap in acquire.py (never imported)",
+  "sketchfab Konara/Sawtooth oaks (ffish.asia, CC0, 358k to 2.2M)": "over the 300k candidate cap, not fetched"
+ },
+ "triangles": {
+  "lod0": 11275,
+  "lod1": 1302,
+  "trunk_lod0": 3442
+ },
+ "materials": 3,
+ "draw_calls": 3,
+ "kb": {
+  "lod0": 1076,
+  "lod1": 876
+ },
+ "bbox_m": [
+  13.467,
+  9.987,
+  12.244
+ ],
+ "qa": {
+  "summer_lod0": {
+   "exit": 0,
+   "pass": true
+  },
+  "summer_lod1": {
+   "exit": 0,
+   "pass": true
+  },
+  "turning_lod0": {
+   "exit": 0,
+   "pass": true
+  },
+  "turning_lod1": {
+   "exit": 0,
+   "pass": true
+  },
+  "autumn_lod0": {
+   "exit": 0,
+   "pass": true
+  },
+  "autumn_lod1": {
+   "exit": 0,
+   "pass": true
+  }
+ },
+ "qa_command": "node art/lib/blender/qa_glb.mjs <opt.glb> --max-tris 12000|1500 --max-materials 3 --max-draws 3 --max-tex 1024 --max-vram-mb 48 --json",
+ "variants": [
+  "summer",
+  "turning",
+  "autumn"
+ ],
+ "variant_method": "leaf atlas hue remap only (trunk and branching identical)",
+ "renders_dir_tmp": "/tmp/benchmark/tree/renders",
+ "reference_photo": "Wikimedia Commons 'Naturdenkmal Hannover Eiche im Gutspark Bemerode Nord.jpg', CC BY-SA 4.0 (not committed)",
+ "appearance_report": {
+  "palette_delta_E": 23.9,
+  "valid": false,
+  "why": "photo has blue-shadowed foliage and background trees; ref mask was a crude non-sky mask, so hue notes (orange vs blue) compare lit render to backlit photo. Ratios contrast 1.22, detail 1.12, hl_area 2.77 (render lit by a warm sun)."
+ },
+ "score": {
+  "overall": 5.5,
+  "canopy_closeup": 8,
+  "canopy_game_distance": 6.5,
+  "trunk_and_roots": 3,
+  "silhouette": 5,
+  "note": "Canopy leaf photos read as real oak at all distances; the voxel-remeshed trunk shows shard-like facets and spiky roots, the tree is a short, wide umbrella (trunk only ~3 m clear) unlike the tall-crowned reference. Not at the 7 line."
+ },
+ "ledger_row": "| Oak tree 3d model free | iGauravRajput (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/5d282484e7df4894958e4dfbaccb9d84 | Street and park tree: oak, three leaf-color variants (benchmark only, not shipped) |",
+ "bake_seconds_trunk": 48.7
+}
