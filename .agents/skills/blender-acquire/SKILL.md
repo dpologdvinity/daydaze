@@ -71,7 +71,9 @@ Run any command that needs them as `bash scripts/with-env.sh python3 -I art/lib/
 read or print `.env`. Without a key the source disables itself ("skipped: ... not set") and the keyless sources
 still work. `decide.py` prints which sources were searched or skipped. Keys travel only in headers, are never
 forwarded across a redirect to another host, and are redacted from errors. `fetch` refuses models over 200k
-triangles (`max_tris=` raises it), files over 150 MB, and any host off the allowlist. Sketchfab/Poly Pizza
+triangles (`--max-tris N` / `max_tris=` raises it), models whose triangle count is unknown (fail closed;
+`--allow-unknown-tris` / `allow_unknown_tris=True` overrides), files over 150 MB, any host off the allowlist,
+any URL on a port other than 443, and asset ids or resolutions that are not plain `[A-Za-z0-9_.-]` names. Sketchfab/Poly Pizza
 models are usually photoscan-heavy (e.g. 29k tris, three 2048 px maps): expect to decimate and downsize
 textures to meet the prop budget in `qa_glb.mjs`. `normalize(real_size_m=(x, y, z))` fits the model's own
 axes without rotating the long axis, so pass the long dimension on the axis the model uses (check `BBOX_RAW`).

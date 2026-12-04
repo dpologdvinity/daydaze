@@ -17,8 +17,11 @@ const USAGE =
   "usage: qa_glb.mjs <file.glb> [--max-tris N] [--max-materials N] [--max-draws N] [--max-tex N] [--max-vram-mb N] [--max-file-mb N] [--no-ground] [--json]";
 const NUMERIC = ["max-tris", "max-materials", "max-draws", "max-tex", "max-vram-mb", "max-file-mb"];
 const FLAGS = ["no-ground", "json"];
+/** Strip ESC, C0/C1 controls and newlines so a hostile file or node name cannot forge output or drive the terminal. */
+// eslint-disable-next-line no-control-regex
+const printable = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, "?");
 const usage = (msg) => {
-  console.error(`${msg}\n${USAGE}`);
+  console.error(`${printable(msg)}\n${USAGE}`);
   process.exit(2);
 };
 
@@ -51,7 +54,7 @@ const budget = {
 const MAX_ACCESSORS = 20000;
 const MAX_MESHOPT_BYTES = 512 * 1048576;
 const cannotParse = (why) => {
-  console.error(`QA FAIL: cannot parse ${file}: ${why}`);
+  console.error(`QA FAIL: cannot parse ${printable(file)}: ${printable(why)}`);
   process.exit(2);
 };
 
@@ -92,6 +95,15 @@ try {
 } catch (err) {
   cannotParse(err instanceof Error ? err.message : String(err));
 }
+
+try {
+  analyze();
+} catch (err) {
+  console.error(`QA FAIL: internal error: ${printable(err instanceof Error ? err.message : err)}`);
+  process.exit(2);
+}
+
+function analyze() {
 gltf.scene.updateMatrixWorld(true);
 
 const fails = [];
@@ -165,7 +177,7 @@ if (nanCount) fails.push(`${nanCount} NaN vertex/UV values`);
 if (degenerate) fails.push(`${degenerate} degenerate triangles`);
 
 const report = {
-  file, kb: +(bytes.length / 1024).toFixed(1), tris, draws, materials: materials.size,
+  file: printable(file), kb: +(bytes.length / 1024).toFixed(1), tris, draws, materials: materials.size,
   textures: texReport, vramMb: +vramMb.toFixed(2),
   bboxMeters: [size.x, size.y, size.z].map((v) => +v.toFixed(3)), grounded,
   degenerate, nan: nanCount, missingUv, warnings: warns, failures: fails,
@@ -173,3 +185,4 @@ const report = {
 console.log(args.includes("--json") ? JSON.stringify(report) : JSON.stringify(report, null, 2));
 console.log(fails.length ? `QA FAIL: ${fails.length} problem(s)` : "QA PASS");
 process.exit(fails.length ? 1 : 0);
+}

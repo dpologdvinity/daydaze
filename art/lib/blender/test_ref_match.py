@@ -100,7 +100,7 @@ def main() -> None:
 
     # 4b. _nearest memory bound and flat-image error
     chunk = rm._nearest_chunk(100_000)  # ~3000x2000 photo edge count
-    peak = chunk * 100_000 * 2 * 8 * 2
+    peak = chunk * 100_000 * 40  # measured: diff + square + sum = 40 B per pair
     check("nearest chunk fits the 128 MB budget", peak <= rm.NEAREST_BUDGET_BYTES and chunk >= 1, f"peak {peak}")
     ra, rb = np.random.default_rng(0).random((50, 2)), np.random.default_rng(1).random((70, 2))
     brute = np.sqrt(((ra[:, None] - rb[None]) ** 2).sum(-1).min(1))

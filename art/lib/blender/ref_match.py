@@ -383,8 +383,11 @@ NEAREST_BUDGET_BYTES = 128 * 1024 * 1024
 
 
 def _nearest_chunk(n_b: int, budget: int = NEAREST_BUDGET_BYTES) -> int:
-    """Rows of `a` per step so the (chunk, n_b, 2) float64 diff plus its square fit `budget`."""
-    return max(1, budget // (n_b * 2 * 8 * 2))
+    """Rows of `a` per step so the diff, its square and the row sums fit `budget`.
+
+    Real peak per (a, b) pair is 40 bytes (two float64 coordinates for diff and square, one for the sum); 48 leaves headroom.
+    """
+    return max(1, budget // (n_b * 48))
 
 
 def _nearest(a: np.ndarray, b: np.ndarray, chunk: int | None = None) -> np.ndarray:

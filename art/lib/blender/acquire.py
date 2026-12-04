@@ -64,6 +64,9 @@ _PH_TYPES = {"hdris": 0, "textures": 1, "models": 2}
 _PH_KIND = {v: k for k, v in _PH_TYPES.items()}
 _ACG_KIND = {"Material": "textures", "HDRI": "hdris", "3DModel": "models"}  # API dataType
 
+_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}")  # asset ids and resolutions: no separators, no leading dot
+_LIC_RE = re.compile(r"(CC0|CC-BY)(?: (\d\.\d))?")  # Poly Pizza licence text we accept, nothing else
+
 _last_request = 0.0
 _deadline: float | None = None
 _cache_dir: Path | None = None
@@ -92,6 +95,8 @@ class Asset:
 
     @property
     def url(self) -> str:
+        if self.source == "sketchfab":  # built from the uid, never from API-supplied viewerUrl text
+            return f"https://sketchfab.com/3d-models/{urllib.parse.quote(self.asset_id, safe='')}"
         if self.page:
             return self.page
         if self.source == "polyhaven":
@@ -110,6 +115,21 @@ def safe_join(base: Path, rel: str) -> Path:
     if base.resolve() not in target.parents:
         raise ValueError(f"unsafe path: {rel!r}")
     return target
+
+
+def check_id(value: object, what: str = "id") -> str:
+    """Return `value` if it is a plain identifier (letters, digits, `_.-`, no `..`); else ValueError."""
+    if not isinstance(value, str) or not _ID_RE.fullmatch(value) or ".." in value:
+        raise ValueError(f"unsafe {what}: {str(value)[:60]!r}")
+    return value
+
+
+def _valid_id(value: object) -> bool:
+    try:
+        check_id(value)
+    except ValueError:
+        return False
+    return True
 
 
 def check_size(size: int, limit: int = MAX_FILE_BYTES) -> None:
@@ -132,8 +152,8 @@ def redact(text: str) -> str:
 def check_url(url: str) -> None:
     """Allow only https URLs on ALLOWED_HOSTS (API JSON is untrusted)."""
     u = urllib.parse.urlsplit(url)
-    if u.scheme != "https" or (u.hostname or "") not in ALLOWED_HOSTS:
-        raise ValueError(f"refusing URL {url!r}: need https on one of {sorted(ALLOWED_HOSTS)}")
+    if u.scheme != "https" or (u.hostname or "") not in ALLOWED_HOSTS or u.port not in (None, 443):
+        raise ValueError(f"refusing URL {url!r}: need https (port 443) on one of {sorted(ALLOWED_HOSTS)}")
 
 
 class _CheckedRedirect(urllib.request.HTTPRedirectHandler):
@@ -210,22 +230,39 @@ def polypizza_key() -> str | None:
     return os.environ.get(PP_KEY_ENV) or None
 
 
+def _tri_count(v: object) -> int | None:
+    """Triangle count from untrusted JSON: a non-negative int or digit string, else None (unknown)."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        return v if v >= 0 else None
+    return int(v) if isinstance(v, str) and v.strip().isdigit() else None
+
+
 def parse_sketchfab(payload: dict) -> list[Asset]:
-    """Keep downloadable CC0 / CC-BY models only; order is Sketchfab's relevance order."""
+    """Keep downloadable CC0 / CC-BY models only; order is Sketchfab's relevance order. Malformed hits are skipped."""
     out: list[Asset] = []
-    for r in payload.get("results", []):
+    results = payload.get("results", [])
+    for r in results if isinstance(results, list) else []:
         if not isinstance(r, dict) or not r.get("isDownloadable", True):
             continue
-        lic = SF_LICENSES.get(str((r.get("license") or {}).get("label", "")).strip().lower())
-        if not lic or not r.get("uid"):
+        lic_obj = r.get("license")
+        label = lic_obj.get("label") if isinstance(lic_obj, dict) else None
+        lic = SF_LICENSES.get(label.strip().lower()) if isinstance(label, str) else None
+        if not lic or not _valid_id(r.get("uid")):
             continue
-        thumbs = [t for t in (r.get("thumbnails") or {}).get("images", []) if isinstance(t, dict)]
+        images = (r.get("thumbnails") or {}).get("images", []) if isinstance(r.get("thumbnails"), dict) else []
+        thumbs = [t for t in images if isinstance(t, dict) and isinstance(t.get("width", 0), (int, float))] if isinstance(images, list) else []
         thumb = max(thumbs, key=lambda t: t.get("width", 0), default={}).get("url", "")
-        tags = [str(t.get("name", "")) for t in r.get("tags", []) if isinstance(t, dict)]
+        raw_tags = r.get("tags")
+        tags = [str(t.get("name", "")) for t in raw_tags if isinstance(t, dict)] if isinstance(raw_tags, list) else []
+        user = r.get("user")
+        who = user.get("displayName") if isinstance(user, dict) else None
         out.append(Asset(
-            "sketchfab", str(r["uid"]), str(r.get("name", "")), "models",
-            [str((r.get("user") or {}).get("displayName") or "unknown")], lic,
-            r.get("faceCount"), thumb, tags=tags, page=str(r.get("viewerUrl", "")),
+            "sketchfab", r["uid"], str(r.get("name", "")), "models",
+            [str(who or "unknown")], lic,
+            _tri_count(r.get("faceCount")), str(thumb), tags=tags,
+            page=f"https://sketchfab.com/3d-models/{r['uid']}",
         ))
     return out
 
@@ -233,22 +270,22 @@ def parse_sketchfab(payload: dict) -> list[Asset]:
 def parse_polypizza(payload: dict) -> list[Asset]:
     """Keep CC0 / CC-BY models only (Poly Pizza is CC0 or CC-BY already; verify, do not assume)."""
     out: list[Asset] = []
-    for r in payload.get("results", []):
+    results = payload.get("results", [])
+    for r in results if isinstance(results, list) else []:
         if not isinstance(r, dict):
             continue
-        lic = str(r.get("Licence", "")).strip()
-        if not lic.upper().startswith(("CC0", "CC-BY")) or "-SA" in lic.upper() or "-N" in lic.upper():
+        raw_lic = r.get("Licence")
+        m = _LIC_RE.fullmatch(raw_lic.strip()) if isinstance(raw_lic, str) else None
+        if not m or not _valid_id(r.get("ID")) or not isinstance(r.get("Download"), str) or not r["Download"]:
             continue
-        if not r.get("ID") or not r.get("Download"):
-            continue
-        tris = str(r.get("Tri Count", "")).strip()
+        lic = f"{m[1]} {m[2] or ('1.0' if m[1] == 'CC0' else '4.0')}"  # canonical text, never API-supplied free text
         creator = r.get("Creator")
         who = creator.get("Username") if isinstance(creator, dict) else creator
         out.append(Asset(
-            "polypizza", str(r["ID"]), str(r.get("Title", "")), "models", [str(who or "unknown")], lic,
-            int(tris) if tris.isdigit() else None, str(r.get("Thumbnail", "")),
+            "polypizza", r["ID"], str(r.get("Title", "")), "models", [str(who or "unknown")], lic,
+            _tri_count(r.get("Tri Count")), str(r.get("Thumbnail", "")),
             tags=[str(t) for t in r.get("Tags", [])] if isinstance(r.get("Tags"), list) else [],
-            page=f"https://poly.pizza/m/{r['ID']}", download=str(r["Download"]),
+            page=f"https://poly.pizza/m/{r['ID']}", download=r["Download"],
         ))
     return out
 
@@ -260,19 +297,27 @@ def search_keyed(query: str, limit: int = 8) -> tuple[list[Asset], list[str]]:
     if not sketchfab_key():
         notes.append(f"sketchfab skipped: {SF_KEY_ENV} not set (run via scripts/with-env.sh)")
     else:
-        for lic in ("cc0", "by"):  # server-side license filter; parse_sketchfab re-checks the label
-            q = urllib.parse.urlencode({"type": "models", "q": query, "downloadable": "true",
-                                        "sort_by": "-relevance", "license": lic, "count": limit})
-            p = _json(f"{SF_API}/search?{q}")
-            hits += parse_sketchfab(p) if isinstance(p, dict) else []
-        notes.append("sketchfab searched")
+        try:
+            found: list[Asset] = []
+            for lic in ("cc0", "by"):  # server-side license filter; parse_sketchfab re-checks the label
+                q = urllib.parse.urlencode({"type": "models", "q": query, "downloadable": "true",
+                                            "sort_by": "-relevance", "license": lic, "count": limit})
+                p = _json(f"{SF_API}/search?{q}")
+                found += parse_sketchfab(p) if isinstance(p, dict) else []
+            hits += found
+            notes.append("sketchfab searched")
+        except (RuntimeError, ValueError, TimeoutError) as e:  # one failing source must not hide the others
+            notes.append(f"source sketchfab failed: {redact(str(e))}")
     key = polypizza_key()
     if not key:
         notes.append(f"polypizza skipped: {PP_KEY_ENV} not set (run via scripts/with-env.sh)")
     else:
-        p = _json(f"{PP_API}/search/{urllib.parse.quote(query)}", {"x-auth-token": key})
-        hits += parse_polypizza(p)[:limit] if isinstance(p, dict) else []
-        notes.append("polypizza searched")
+        try:
+            p = _json(f"{PP_API}/search/{urllib.parse.quote(query, safe='')}", {"x-auth-token": key})
+            hits += parse_polypizza(p)[:limit] if isinstance(p, dict) else []
+            notes.append("polypizza searched")
+        except (RuntimeError, ValueError, TimeoutError) as e:
+            notes.append(f"source polypizza failed: {redact(str(e))}")
     return hits, notes
 
 
@@ -281,7 +326,7 @@ def sketchfab_gltf_zip(asset: Asset) -> tuple[str, int]:
     key = sketchfab_key()
     if not key:
         raise ValueError(f"{SF_KEY_ENV} not set: cannot download from Sketchfab")
-    info = _json(f"{SF_API}/models/{urllib.parse.quote(asset.asset_id)}/download", {"Authorization": f"Token {key}"})
+    info = _json(f"{SF_API}/models/{urllib.parse.quote(check_id(asset.asset_id), safe='')}/download", {"Authorization": f"Token {key}"})
     entry = info.get("gltf") if isinstance(info, dict) else None
     if not isinstance(entry, dict) or not isinstance(entry.get("url"), str):
         raise ValueError(f"{asset.id}: no glTF download offered")
@@ -292,8 +337,13 @@ def sketchfab_gltf_zip(asset: Asset) -> tuple[str, int]:
     return entry["url"], size
 
 
-def check_tris(asset: Asset, max_tris: int) -> None:
-    if asset.polycount and asset.polycount > max_tris:
+def check_tris(asset: Asset, max_tris: int, allow_unknown: bool = False) -> None:
+    """Refuse models over `max_tris`, and (fail closed) models whose triangle count is unknown."""
+    if asset.polycount is None:
+        if allow_unknown:
+            return
+        raise ValueError(f"{asset.id}: triangle count unknown; pass allow_unknown_tris=True (--allow-unknown-tris) to override")
+    if asset.polycount > max_tris:
         raise ValueError(f"{asset.id}: {asset.polycount} triangles > max_tris={max_tris}; raise max_tris to override")
 
 
@@ -309,6 +359,8 @@ def rank_polyhaven(query: str, index: dict[str, dict], kind: str) -> list[Asset]
     toks = _tokens(query)
     hits: list[Asset] = []
     for aid, e in index.items():
+        if not _valid_id(aid) or not isinstance(e, dict):
+            continue
         name_toks = set(_tokens(aid + " " + str(e.get("name", ""))))
         tags = {t for tag in e.get("tags", []) for t in _tokens(tag)}
         cats = {t for c in e.get("categories", []) for t in _tokens(c)}
@@ -339,6 +391,8 @@ def parse_ambientcg(payload: dict, kind: str) -> list[Asset]:
     out: list[Asset] = []
     n = len(payload.get("foundAssets", []))
     for i, a in enumerate(payload.get("foundAssets", [])):
+        if not isinstance(a, dict) or not _valid_id(a.get("assetId")):
+            continue
         prev = a.get("previewImage", {})
         out.append(
             Asset(
@@ -480,16 +534,19 @@ def safe_extract(zip_path: Path, out_dir: Path) -> list[str]:
 
 
 def fetch(
-    asset: Asset, out_dir: str | Path, resolution: str = "1k", fmt: str = "gltf", max_tris: int = MAX_TRIS
+    asset: Asset, out_dir: str | Path, resolution: str = "1k", fmt: str = "gltf", max_tris: int = MAX_TRIS,
+    allow_unknown_tris: bool = False,
 ) -> list[Path]:
     """Download `asset` into the NEW EMPTY directory `out_dir`; returns file paths."""
     global _deadline
+    check_id(asset.asset_id, "asset id")
+    check_id(resolution, "resolution")
     if fmt not in ("gltf", "blend", "fbx"):
         raise ValueError(f"unsupported fmt {fmt!r}")
     if asset.source not in ("polyhaven", "ambientcg", "sketchfab", "polypizza"):
         raise ValueError(f"unknown source {asset.source}")
     if asset.source in ("sketchfab", "polypizza"):
-        check_tris(asset, max_tris)
+        check_tris(asset, max_tris, allow_unknown_tris)
     out = Path(out_dir)
     if out.exists() and any(out.iterdir()):
         raise ValueError(f"{out} is not empty; use a new directory per asset")
@@ -517,7 +574,7 @@ def fetch(
             sums.append(f"{_download(asset.download, dest)[1]}  {dest.name}")
             written = [dest]
         else:
-            zpath = out / f"{asset.asset_id}_{resolution.upper()}.zip"
+            zpath = safe_join(out, re.sub(r"[^A-Za-z0-9_.-]", "_", f"{asset.asset_id}_{resolution.upper()}") + ".zip")
             sums.append(f"{_download(_acg_zip_url(asset, resolution), zpath)[1]}  {zpath.name}")
             written = [safe_join(out, n) for n in safe_extract(zpath, out)]
             written.append(zpath)
@@ -532,8 +589,9 @@ def fetch(
 def get_asset(spec: str) -> Asset:
     """Resolve `polyhaven:<id>` / `ambientcg:<id>` to an Asset (one request)."""
     source, _, aid = spec.partition(":")
+    check_id(aid, "asset id")
     if source == "polyhaven":
-        e = _json(f"{PH_API}/info/{urllib.parse.quote(aid)}")
+        e = _json(f"{PH_API}/info/{urllib.parse.quote(aid, safe='')}")
         if not isinstance(e, dict):
             raise ValueError(f"cannot resolve {spec!r}")
         return Asset(
@@ -542,12 +600,12 @@ def get_asset(spec: str) -> Asset:
             tags=list(e.get("tags", [])),
         )
     if source == "sketchfab":
-        e = _json(f"{SF_API}/models/{urllib.parse.quote(aid)}")
+        e = _json(f"{SF_API}/models/{urllib.parse.quote(aid, safe='')}")
         hits = parse_sketchfab({"results": [e]}) if isinstance(e, dict) else []
         if hits:
             return hits[0]
     if source == "polypizza" and polypizza_key():
-        e = _json(f"{PP_API}/model/{urllib.parse.quote(aid)}", {"x-auth-token": polypizza_key() or ""})
+        e = _json(f"{PP_API}/model/{urllib.parse.quote(aid, safe='')}", {"x-auth-token": polypizza_key() or ""})
         hits = parse_polypizza({"results": [e]}) if isinstance(e, dict) else []
         if hits:
             return hits[0]
@@ -574,8 +632,15 @@ def license_row(asset: Asset, used_for: str) -> dict[str, str]:
     """
     if "|" in used_for:
         raise ValueError("used_for must not contain a pipe")
-    def clean(t: str) -> str:  # a pipe or newline would break the markdown table row
-        return re.sub(r"\s+", " ", t.replace("|", "/")).strip()
+    check_id(asset.asset_id, "asset id")
+
+    def clean(t: str) -> str:  # a pipe, control char or newline would break the markdown row / TS literal
+        return re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]", " ", t.replace("|", "/"))).strip()
+
+    if not _LIC_RE.fullmatch(asset.license):
+        raise ValueError(f"unexpected license {asset.license!r}")
+    if not re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9_./?=%-]*", asset.url):
+        raise ValueError(f"unexpected credit URL {asset.url!r}")
 
     names = clean(", ".join(asset.authors))
     if asset.source == "ambientcg":
@@ -584,7 +649,7 @@ def license_row(asset: Asset, used_for: str) -> dict[str, str]:
         author = f"{names or 'unknown'} ({'Sketchfab' if asset.source == 'sketchfab' else 'Poly Pizza'})"
     else:
         author = f"Poly Haven ({names})" if names else "Poly Haven"
-    cells = [clean(asset.name), author, asset.license, asset.url, used_for]
+    cells = [clean(asset.name), clean(author), asset.license, asset.url, clean(used_for)]
     ts = "\n".join(
         [
             "      {",
@@ -607,10 +672,24 @@ def _main(argv: list[str]) -> int:
             print(f"{a.id:34} {a.kind:8} {a.license:8} {tri:>10}  {a.name}  [{', '.join(a.authors)}]")
         print("; ".join(notes))
         return 0
-    if len(argv) >= 3 and argv[0] == "fetch":
-        res = argv[3] if len(argv) > 3 else "1k"
-        fmt = argv[4] if len(argv) > 4 else "gltf"
-        for p in fetch(get_asset(argv[1]), argv[2], res, fmt):
+    if len(argv) >= 3 and argv[0] == "fetch":  # fetch <spec> <dir> [res] [fmt] [--max-tris N] [--allow-unknown-tris]
+        rest = argv[1:]
+        allow = "--allow-unknown-tris" in rest
+        rest = [a for a in rest if a != "--allow-unknown-tris"]
+        max_tris = MAX_TRIS
+        if "--max-tris" in rest:
+            k = rest.index("--max-tris")
+            if k + 1 >= len(rest) or not rest[k + 1].isdigit() or int(rest[k + 1]) <= 0:
+                print("--max-tris needs a positive integer", file=sys.stderr)
+                return 2
+            max_tris = int(rest[k + 1])
+            del rest[k : k + 2]
+        if not 2 <= len(rest) <= 4:
+            print(__doc__)
+            return 2
+        res = rest[2] if len(rest) > 2 else "1k"
+        fmt = rest[3] if len(rest) > 3 else "gltf"
+        for p in fetch(get_asset(rest[0]), rest[1], res, fmt, max_tris, allow):
             print(p)
         return 0
     if len(argv) == 3 and argv[0] == "row":
