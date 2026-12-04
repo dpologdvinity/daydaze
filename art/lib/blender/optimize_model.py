@@ -626,10 +626,12 @@ def _cli(argv: list[str]) -> int:
     ap.add_argument("--method", default="voxel", choices=METHODS)
     ap.add_argument("--atlas", type=int, help="map size in px (power of two); default 1024 or the budget cap")
     ap.add_argument("--height", type=float, help="normalize to this height in meters first")
+    ap.add_argument("--length", type=float, help="normalize the longest extent to this many meters (cars)")
+    ap.add_argument("--long-axis", choices=("X", "Y", "Z"), help="turn the model so its longest extent lies on this axis")
     a = ap.parse_args(argv)
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    kitbash.clean_scene()  # first: otherwise the default Cube is normalized and baked with the model
     objs = kitbash.import_asset(a.src)
-    kitbash.normalize(objs, target_height_m=a.height)
+    kitbash.normalize(objs, target_height_m=a.height, length_m=a.length, long_axis=a.long_axis)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     name = a.name or os.path.basename(a.out.rstrip("/"))
     res = optimize_to_budget(meshes, budget=a.budget, out_dir=a.out, name=name, max_tris=a.max_tris, atlas=a.atlas,

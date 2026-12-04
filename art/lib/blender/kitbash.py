@@ -39,6 +39,16 @@ _SLOT_SOCKET = {
 }
 
 
+def clean_scene() -> None:
+    """Empty the file (``read_factory_settings(use_empty=True)``): no default Cube, camera or light.
+
+    Call it as the FIRST line of every script that starts from ``--factory-startup``,
+    before ``import_asset``, or the Cube is normalized, baked and exported with the
+    model. It invalidates every object, mesh and material reference you hold.
+    """
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
 def import_asset(path: str | Path) -> list[bpy.types.Object]:
     """Import a .gltf/.glb/.fbx/.blend and return the objects it added."""
     p = Path(path)
@@ -78,15 +88,27 @@ def world_bbox(objs: list[bpy.types.Object]) -> tuple[Vector, Vector]:
     return Vector(lo.tolist()), Vector(hi.tolist())
 
 
+def _material_signature(m: bpy.types.Material) -> tuple[object, ...]:
+    """What makes two materials the same: their image textures, else the flat base color."""
+    imgs = tuple(sorted(n.image.name for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image)) if m.use_nodes and m.node_tree else ()
+    if imgs:
+        return imgs
+    pr = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if m.use_nodes and m.node_tree else None
+    return (tuple(round(c, 4) for c in pr.inputs["Base Color"].default_value),) if pr else ()
+
+
 def merge_duplicate_materials() -> int:
-    """Collapse `Name.001` copies onto `Name` when `Name` exists; returns count."""
+    """Collapse `Name.001` onto `Name` only when the textures (or flat color) match too; returns count.
+
+    `Material.001` and `Material.002` (different leaf atlases) stay separate.
+    """
     merged = 0
     for ob in bpy.data.objects:
         for slot in ob.material_slots:
             m = slot.material
             if m and re.search(r"\.\d{3}$", m.name):
                 base = bpy.data.materials.get(m.name.rsplit(".", 1)[0])
-                if base and base is not m:
+                if base and base is not m and _material_signature(base) == _material_signature(m):
                     slot.material = base
                     merged += 1
     return merged
@@ -118,20 +140,32 @@ def normalize(
     real_size_m: tuple[float, float, float] | None = None,
     origin: str = "bottom_center",
     forward: str = "-Y",
+    length_m: float | None = None,
+    long_axis: str | None = None,
 ) -> dict[str, object]:
     """Bring imported parts to meters, upright, facing -Y, origin at the base.
 
     Flattens hierarchy (empties are deleted, meshes keep world position), makes
     mesh data single-user, applies all transforms, scales uniformly to either
-    `target_height_m` (Z) or `real_size_m` (largest-ratio fit, keeps shape),
-    rotates the front to -Y and moves the origin to "bottom_center" or
-    "center". Returns the issues found: {"no_uv": [...], "materials_merged": n}.
+    `target_height_m` (Z), `length_m` (the longest extent, for cars and planes)
+    or `real_size_m` (largest-ratio fit, keeps shape); give at most one.
+    `long_axis` ("X", "Y" or "Z") first turns the model 90 degrees about the
+    third axis so its longest extent lies on that axis (a car that imports
+    sideways); `forward` then applies to the turned model. Rotates the front to
+    -Y and moves the origin to "bottom_center" or "center".
+    ``objs`` is edited in place to hold only the live mesh objects (the deleted
+    empties are removed from it). Returns {"no_uv": [...], "materials_merged": n,
+    "objects": [live meshes]}.
     shortcut: armatures/skinned meshes are not handled, rig after kitbashing.
     """
     if forward not in _FORWARD_TO_NEG_Y:
         raise ValueError(f"forward must be one of {sorted(_FORWARD_TO_NEG_Y)}")
     if origin not in ("bottom_center", "center"):
         raise ValueError("origin must be bottom_center or center")
+    if long_axis not in (None, "X", "Y", "Z"):
+        raise ValueError("long_axis must be X, Y or Z")
+    if sum(x is not None for x in (target_height_m, length_m, real_size_m)) > 1:
+        raise ValueError("give only one of target_height_m, length_m, real_size_m")
     meshes = [o for o in objs if o.type == "MESH"]
     if not meshes:
         raise ValueError("normalize: no mesh objects in objs")
@@ -146,13 +180,22 @@ def normalize(
     bpy.context.scene.unit_settings.scale_length = 1.0
     lo, hi = world_bbox(meshes)
     size = hi - lo
+    turn = Matrix.Identity(4)
+    if long_axis:
+        cur, want = max(range(3), key=lambda i: size[i]), "XYZ".index(long_axis)
+        if cur != want:  # swap the two axes: a quarter turn about the third
+            third = 3 - cur - want
+            turn = Matrix.Rotation(math.pi / 2, 4, "XYZ"[third])
+            size = Vector(abs(c) for c in (turn.to_3x3() @ size))
     scale = unit
     if target_height_m and size.z > 1e-9:
         scale = target_height_m / size.z
+    elif length_m and max(size) > 1e-9:
+        scale = length_m / max(size)
     elif real_size_m:
         scale = min(t / s for t, s in zip(real_size_m, size, strict=True) if s > 1e-9)
     rot = Matrix.Rotation(_FORWARD_TO_NEG_Y[forward], 4, "Z")
-    xf = Matrix.Scale(scale, 4) @ rot
+    xf = Matrix.Scale(scale, 4) @ rot @ turn
     for o in meshes:
         o.data.transform(xf)
     lo, hi = world_bbox(meshes)
@@ -163,6 +206,7 @@ def normalize(
     for o in objs:
         if o.type == "EMPTY":
             bpy.data.objects.remove(o)
+    objs[:] = meshes  # the removed empties are freed objects: touching them raises ReferenceError
     merged = merge_duplicate_materials()
     for o in meshes:
         for slot in o.material_slots:
@@ -171,6 +215,7 @@ def normalize(
     return {
         "no_uv": [o.name for o in meshes if not o.data.uv_layers],
         "materials_merged": merged,
+        "objects": list(meshes),
     }
 
 
@@ -283,6 +328,82 @@ def swap_texture(material: bpy.types.Material, slot: str, path: str | Path) -> N
         nt.links.new(nm.outputs["Normal"], sock)
     else:
         nt.links.new(tex.outputs["Color"], sock)
+
+
+def set_clearcoat(material: bpy.types.Material, weight: float = 1.0, roughness: float = 0.05) -> None:
+    """Add a clear coat (car paint, lacquer): Principled Coat Weight/Roughness.
+
+    The glTF exporter writes it as KHR_materials_clearcoat. The optimizer's bake
+    does not carry it (it re-bakes to base/normal/ORM), so call this on the
+    OPTIMIZED material in the export step, not before optimize_to_budget.
+    """
+    if not (0.0 <= weight <= 1.0 and 0.0 <= roughness <= 1.0):
+        raise ValueError("weight and roughness must be in 0..1")
+    pr = ensure_principled(material)
+    pr.inputs["Coat Weight"].default_value = weight
+    pr.inputs["Coat Roughness"].default_value = roughness
+
+
+def dark_face_mask(obj: bpy.types.Object, max_value: float = 0.15, max_saturation: float = 0.4) -> np.ndarray:
+    """Boolean mask over polygons whose base color (texture at the face's UV center, else flat) is dark and gray.
+
+    Heuristic for glass painted into a single-material model's texture. It also
+    catches tires, black trim, grilles and dark interiors, so look at a render of
+    the mask (or intersect it with a height range) before trusting it. Values are
+    the texture's stored sRGB numbers, not linear.
+    """
+    me = obj.data
+    npoly = len(me.polygons)
+    mat = obj.material_slots[0].material if obj.material_slots else None
+    img = _socket_image(mat, "Base Color") if mat else None
+    if img is None or not me.uv_layers or img.size[0] == 0:
+        pr = ensure_principled(mat) if mat else None
+        rgb = np.array(pr.inputs["Base Color"].default_value[:3]) if pr else np.ones(3)
+        hsv = _rgb_to_hsv(rgb[None])[0]
+        return np.full(npoly, bool(hsv[2] <= max_value and hsv[1] <= max_saturation))
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    uv = np.empty(len(me.loops) * 2, dtype=np.float32)
+    me.uv_layers.active.uv.foreach_get("vector", uv)
+    uv = uv.reshape(-1, 2)
+    start = np.empty(npoly, dtype=np.int64)
+    total = np.empty(npoly, dtype=np.int64)
+    me.polygons.foreach_get("loop_start", start)
+    me.polygons.foreach_get("loop_total", total)
+    ctr = np.add.reduceat(uv, start) / total[:, None]
+    x = np.clip((ctr[:, 0] % 1.0 * w).astype(np.int64), 0, w - 1)
+    y = np.clip((ctr[:, 1] % 1.0 * h).astype(np.int64), 0, h - 1)
+    hsv = _rgb_to_hsv(px[y, x, :3])
+    return (hsv[:, 2] <= max_value) & (hsv[:, 1] <= max_saturation)
+
+
+def split_material_by_faces(obj: bpy.types.Object, select: object, new_material: bpy.types.Material) -> int:
+    """Give some faces of ``obj`` their own material (glass or lights on a one-material car).
+
+    ``select`` is a boolean sequence with one entry per polygon (see
+    ``dark_face_mask``) or a callable taking a ``MeshPolygon`` and returning bool.
+    Returns the number of faces reassigned. The new material is appended as a slot
+    when ``obj`` does not already have it. Set glass up (Transmission or Alpha < 0.9)
+    before optimizing so the optimizer keeps it out of the baked atlas.
+    """
+    me = obj.data
+    if callable(select):
+        mask = np.array([bool(select(p)) for p in me.polygons], dtype=bool)
+    else:
+        mask = np.asarray(select, dtype=bool)
+    if mask.shape != (len(me.polygons),):
+        raise ValueError(f"mask has {mask.size} entries for {len(me.polygons)} polygons")
+    if new_material.name not in [m.name for m in me.materials if m]:
+        me.materials.append(new_material)
+    idx = next(i for i, m in enumerate(me.materials) if m is new_material)
+    cur = np.empty(len(me.polygons), dtype=np.int32)
+    me.polygons.foreach_get("material_index", cur)
+    cur[mask] = idx
+    me.polygons.foreach_set("material_index", cur)
+    me.update()
+    return int(mask.sum())
 
 
 def snap(obj_group: list[bpy.types.Object], target: list[bpy.types.Object], face: str = "top", gap: float = 0.0) -> None:
@@ -408,7 +529,7 @@ def _cli(argv: list[str]) -> None:
     ap.add_argument("--png")
     ap.add_argument("--glb")
     a = ap.parse_args(argv)
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    clean_scene()
     objs = import_asset(a.src)
     issues = normalize(objs, target_height_m=a.height)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
