@@ -1,10 +1,10 @@
 {
   "task": "living room",
-  "tier": "review",
+  "tier": "draft",
   "qa": {
     "file": "/tmp/benchmark/room/out/room.opt.glb",
-    "kb": 2379.1,
-    "tris": 83681,
+    "kb": 2284.3,
+    "tris": 84650,
     "draws": 33,
     "materials": 33,
     "textures": 43,
@@ -30,9 +30,14 @@
     },
     "warnings": [],
     "failures": [],
+    "scene": true,
+    "distinctDrawPairs": 33,
+    "instancedNodes": 9,
+    "drawsSavedByInstancing": 82,
+    "nodes": 55,
     "exit": 0
   },
-  "qa_cmd": "node art/lib/blender/qa_glb.mjs room.opt.glb --max-tris 300000 --max-materials 40 --max-draws 250 --max-vram-mb 96 --max-tex 1024 --long-axis any --no-ground",
+  "qa_cmd": "node art/lib/blender/qa_glb.mjs room.opt.glb --scene --long-axis any --no-ground",
   "build": {
     "placements": {
       "Sofa": {
@@ -43,9 +48,9 @@
           0.0
         ],
         "size_m": [
-          2.099,
-          0.808,
-          0.742
+          2.1,
+          0.809,
+          0.743
         ]
       },
       "CoffeeTable": {
@@ -239,13 +244,13 @@
     ],
     "books": 83,
     "render_s": {
-      "entry": 141.82482231597533,
-      "sofa": 136.47470179997617,
-      "window": 149.17016189798596,
-      "plan": 129.3603040529997
+      "entry": 39.35893224499887,
+      "sofa": 42.29373379700701,
+      "window": 37.80892572799348,
+      "plan": 35.33080991898896
     },
-    "raw_kb": 11434.6,
-    "opt_kb": 2379.1,
+    "raw_kb": 11268.0,
+    "opt_kb": 2284.3,
     "lights": [
       "Light_Sun",
       "Light_SkyFill",
@@ -255,72 +260,71 @@
   "appearance": {
     "ref": "Modern_living_room_with_stylish_furniture_and_a_view_of_the.jpg",
     "entry": {
-      "palette_delta": 6.809840414985093,
+      "palette_delta": 7.6611941412952405,
       "ratios": {
-        "contrast": 0.917,
-        "mean_L_diff": -4.609,
+        "contrast": 0.918,
+        "mean_L_diff": -6.336,
         "top1": 0.832,
-        "hl_area": 0.485,
-        "gloss": 1.229,
-        "detail": 0.639,
-        "edge": 0.659,
-        "rel_contrast": 1.032
+        "hl_area": 0.497,
+        "gloss": 1.3,
+        "detail": 0.619,
+        "edge": 0.617,
+        "rel_contrast": 1.085
       },
       "verdict": [
         "WARNING: ref mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
         "WARNING: model mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
-        "COLOR (mean Delta E 6.8): dark orange (23% of object) 12% less saturated, 10 L* lighter. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
-        "COLOR: shadow orange (35% of object) 6 L* darker",
-        "COLOR: mid orange (17% of object) 67% more saturated",
+        "COLOR (mean Delta E 7.7): mid orange (12% of object) 48% less saturated, 11 L* lighter. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
+        "COLOR: mid orange (17% of object) 104% more saturated",
+        "COLOR: shadow orange (35% of object) 19% more saturated",
         "raise saturation of the base color or ramp"
       ]
     },
     "sofa": {
-      "palette_delta": 10.407565244367968,
+      "palette_delta": 9.958212103279461,
       "ratios": {
-        "contrast": 0.952,
-        "mean_L_diff": -9.847,
+        "contrast": 0.955,
+        "mean_L_diff": -11.188,
         "top1": 0.839,
-        "hl_area": 0.342,
-        "gloss": 1.564,
-        "detail": 0.443,
-        "edge": 0.226,
-        "rel_contrast": 1.251
+        "hl_area": 0.351,
+        "gloss": 1.655,
+        "detail": 0.447,
+        "edge": 0.216,
+        "rel_contrast": 1.312
       },
       "verdict": [
         "WARNING: ref mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
         "WARNING: model mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
-        "COLOR (mean Delta E 10.4): shadow orange (35% of object) 28% less saturated, 9 L* lighter. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
-        "TOO SMOOTH (detail 0.44x of photo): add roughness variation, normal/bump detail and stronger grain contrast (stretched noise, 2-3 scales)",
-        "GLOSS TOO WEAK (highlight area 0.34x): use a larger softbox/panel, lower roughness, add coat",
-        "COLOR: mid orange (12% of object) 68% less saturated",
-        "COLOR: mid orange (17% of object) 27% more saturated, 12 L* darker",
-        "raise saturation of the base color or ramp",
-        "OVERALL DARK: object is 10 L* darker than the photo: raise light/world strength or exposure; metals reflect the world, use lookdev.studio('product')"
+        "COLOR (mean Delta E 10.0): shadow orange (35% of object) 9 L* darker. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
+        "TOO SMOOTH (detail 0.45x of photo): add roughness variation, normal/bump detail and stronger grain contrast (stretched noise, 2-3 scales)",
+        "GLOSS TOO WEAK (highlight area 0.35x): use a larger softbox/panel, lower roughness, add coat",
+        "COLOR: mid orange (12% of object) 73% less saturated, 4 L* lighter",
+        "COLOR: mid orange (17% of object) 8 L* darker",
+        "OVERALL DARK: object is 11 L* darker than the photo: raise light/world strength or exposure; metals reflect the world, use lookdev.studio('product')"
       ]
     },
     "window": {
-      "palette_delta": 9.572930356429818,
+      "palette_delta": 9.139353264543672,
       "ratios": {
-        "contrast": 1.009,
-        "mean_L_diff": -14.731,
+        "contrast": 1.002,
+        "mean_L_diff": -16.312,
         "top1": 0.834,
-        "hl_area": 0.348,
-        "gloss": 1.509,
-        "detail": 0.432,
-        "edge": 0.307,
-        "rel_contrast": 1.572
+        "hl_area": 0.356,
+        "gloss": 1.585,
+        "detail": 0.426,
+        "edge": 0.28,
+        "rel_contrast": 1.66
       },
       "verdict": [
         "WARNING: ref mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
         "WARNING: model mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
-        "COLOR (mean Delta E 9.6): shadow orange (35% of object) 21% less saturated, 9 L* lighter. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
+        "COLOR (mean Delta E 9.1): mid orange (17% of object) 42% more saturated, 18 L* darker. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
         "TOO SMOOTH (detail 0.43x of photo): add roughness variation, normal/bump detail and stronger grain contrast (stretched noise, 2-3 scales)",
-        "GLOSS TOO WEAK (highlight area 0.35x): use a larger softbox/panel, lower roughness, add coat",
-        "OVERALL DARK: object is 15 L* darker than the photo: raise light/world strength or exposure; metals reflect the world, use lookdev.studio('product')",
-        "COLOR: mid orange (12% of object) 65% less saturated",
-        "COLOR: mid orange (17% of object) 39% more saturated, 12 L* darker",
-        "raise saturation of the base color or ramp"
+        "OVERALL DARK: object is 16 L* darker than the photo: raise light/world strength or exposure; metals reflect the world, use lookdev.studio('product')",
+        "GLOSS TOO WEAK (highlight area 0.36x): use a larger softbox/panel, lower roughness, add coat",
+        "COLOR: mid orange (12% of object) 64% less saturated, 5 L* darker",
+        "COLOR: shadow orange (35% of object) 19% less saturated",
+        "lower saturation of the base color or ramp"
       ]
     }
   },

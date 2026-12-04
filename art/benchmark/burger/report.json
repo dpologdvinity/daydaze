@@ -1,19 +1,18 @@
 {
  "pngs": [
-  "/tmp/benchmark/burger/run3/renders/burger_hero.png",
-  "/tmp/benchmark/burger/run3/renders/burger_side.png",
-  "/tmp/benchmark/burger/run3/renders/burger_top.png",
-  "/tmp/benchmark/burger/run3/renders/burger_close.png"
+  "/tmp/gaps6/burger/renders/burger_hero.png",
+  "/tmp/gaps6/burger/renders/burger_side.png",
+  "/tmp/gaps6/burger/renders/burger_top.png",
+  "/tmp/gaps6/burger/renders/burger_close.png"
  ],
  "verdict": [
-  "COLOR (mean Delta E 20.7): mid orange (28% of object) 17% less saturated, 10 L* darker. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
-  "COLOR: light yellow (26% of object) is hue 63 deg vs reference hue 47 deg (yellow vs yellow), 21 L* darker",
-  "COLOR: mid orange (17% of object) is hue 63 deg vs reference hue 43 deg (yellow vs orange), 23% less saturated, 8 L* lighter",
-  "raise saturation of the base color or ramp"
+  "COLOR (mean Delta E 21.7): mid orange (28% of object) is hue 16 deg vs reference hue 24 deg (orange vs orange), 19 L* darker. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
+  "COLOR: light yellow (26% of object) is hue 68 deg vs reference hue 47 deg (yellow vs yellow), 19 L* darker",
+  "COLOR: dark red (22% of object) is hue 25 deg vs reference hue 10 deg (orange vs red), 10% less saturated"
  ],
  "appearance": {
   "palette": {
-   "delta": 20.74668383006537,
+   "delta": 21.65825332295698,
    "palette_ref": [
     "Swatch(rgb=(0.7872335880393415, 0.40131384851214214, 0.14505175694364536), lab=(54.12016784598137, 34.90471881168751, 51.86242833596819), weight=0.2789)",
     "Swatch(rgb=(0.8415382527511135, 0.748425335633018, 0.4227653269835787), lab=(77.67477638233389, -2.3060286170639936, 44.67900263156996), weight=0.25505)",
@@ -22,26 +21,26 @@
     "Swatch(rgb=(0.5701937763667989, 0.31310233173309704, 0.37892992033602013), lab=(42.19683467512511, 29.452213048454325, 2.4376797110527137), weight=0.07425)"
    ],
    "palette_model": [
-    "Swatch(rgb=(0.790105455423066, 0.6283050610565936, 0.4951324548948825), lab=(68.90745421077601, 10.603463804596846, 23.512627290460333), weight=0.4345)",
-    "Swatch(rgb=(0.6044044861480173, 0.3369801094679245, 0.19467966804505205), lab=(43.880325220043886, 24.93604874305226, 32.9653794746348), weight=0.2114)",
-    "Swatch(rgb=(0.3620989127586475, 0.1727520364151626, 0.09341310328036778), lab=(24.205356053518948, 20.2516944839218, 22.829837895353343), weight=0.1477)",
-    "Swatch(rgb=(0.13373799315456425, 0.09621653467603838, 0.045051671264786604), lab=(9.34272007471743, 2.621207091367987, 9.288414215408638), weight=0.106)",
-    "Swatch(rgb=(0.534266848645269, 0.5466756262695983, 0.26358684106006036), lab=(56.33166377965443, -11.906624926170444, 37.77446782277156), weight=0.1004)"
+    "Swatch(rgb=(0.8120661513150336, 0.6525671074652322, 0.5242320655890703), lab=(71.15313788163758, 10.381868393035619, 22.606736197792834), weight=0.37085)",
+    "Swatch(rgb=(0.534421518497044, 0.23693889223768172, 0.13162761293080696), lab=(35.29731565914124, 30.557512587345567, 31.51300725583184), weight=0.1927)",
+    "Swatch(rgb=(0.6298966096921016, 0.4510577850565895, 0.27745817301038944), lab=(52.126939342530534, 12.812212031758653, 31.398200854891385), weight=0.1879)",
+    "Swatch(rgb=(0.20614265931429632, 0.12291853081666898, 0.06303510571412671), lab=(14.29350166941238, 8.348775521306456, 14.21078114703778), weight=0.15985)",
+    "Swatch(rgb=(0.5320171038764445, 0.5718385327622023, 0.28544071729054515), lab=(58.21375325500876, -15.019506681001287, 37.1674189455091), weight=0.0887)"
    ],
-   "worst": "mid orange (28% of object) 17% less saturated, 10 L* darker",
+   "worst": "mid orange (28% of object) is hue 16 deg vs reference hue 24 deg (orange vs orange), 19 L* darker",
    "notes": [
-    "mid orange (28% of object) 17% less saturated, 10 L* darker",
-    "light yellow (26% of object) is hue 63 deg vs reference hue 47 deg (yellow vs yellow), 21 L* darker",
-    "mid orange (17% of object) is hue 63 deg vs reference hue 43 deg (yellow vs orange), 23% less saturated, 8 L* lighter",
-    "shadow red (7% of object) is hue 18 deg vs reference hue 345 deg (orange vs red), 65% more saturated, 18 L* darker",
-    "dark red (22% of object) is hue 18 deg vs reference hue 10 deg (orange vs red), 7 L* lighter"
+    "mid orange (28% of object) is hue 16 deg vs reference hue 24 deg (orange vs orange), 19 L* darker",
+    "light yellow (26% of object) is hue 68 deg vs reference hue 47 deg (yellow vs yellow), 19 L* darker",
+    "dark red (22% of object) is hue 25 deg vs reference hue 10 deg (orange vs red), 10% less saturated",
+    "mid orange (17% of object) is hue 30 deg vs reference hue 43 deg (orange vs orange), 17% less saturated, 4 L* lighter",
+    "shadow red (7% of object) is hue 16 deg vs reference hue 345 deg (orange vs red), 67% more saturated, 7 L* darker"
    ],
    "pair_deltas": [
-    23.7,
+    28.1,
     24.4,
-    16.5,
-    28.7,
-    8.3
+    15.8,
+    14.0,
+    29.9
    ]
   },
   "ref": {
@@ -97,77 +96,77 @@
   },
   "model": {
    "palette": [
-    "Swatch(rgb=(0.790105455423066, 0.6283050610565936, 0.4951324548948825), lab=(68.90745421077601, 10.603463804596846, 23.512627290460333), weight=0.4345)",
-    "Swatch(rgb=(0.6044044861480173, 0.3369801094679245, 0.19467966804505205), lab=(43.880325220043886, 24.93604874305226, 32.9653794746348), weight=0.2114)",
-    "Swatch(rgb=(0.3620989127586475, 0.1727520364151626, 0.09341310328036778), lab=(24.205356053518948, 20.2516944839218, 22.829837895353343), weight=0.1477)",
-    "Swatch(rgb=(0.13373799315456425, 0.09621653467603838, 0.045051671264786604), lab=(9.34272007471743, 2.621207091367987, 9.288414215408638), weight=0.106)",
-    "Swatch(rgb=(0.534266848645269, 0.5466756262695983, 0.26358684106006036), lab=(56.33166377965443, -11.906624926170444, 37.77446782277156), weight=0.1004)"
+    "Swatch(rgb=(0.8120661513150336, 0.6525671074652322, 0.5242320655890703), lab=(71.15313788163758, 10.381868393035619, 22.606736197792834), weight=0.37085)",
+    "Swatch(rgb=(0.534421518497044, 0.23693889223768172, 0.13162761293080696), lab=(35.29731565914124, 30.557512587345567, 31.51300725583184), weight=0.1927)",
+    "Swatch(rgb=(0.6298966096921016, 0.4510577850565895, 0.27745817301038944), lab=(52.126939342530534, 12.812212031758653, 31.398200854891385), weight=0.1879)",
+    "Swatch(rgb=(0.20614265931429632, 0.12291853081666898, 0.06303510571412671), lab=(14.29350166941238, 8.348775521306456, 14.21078114703778), weight=0.15985)",
+    "Swatch(rgb=(0.5320171038764445, 0.5718385327622023, 0.28544071729054515), lab=(58.21375325500876, -15.019506681001287, 37.1674189455091), weight=0.0887)"
    ],
    "tone": {
-    "mean": 49.257360904929605,
-    "p5": 6.875548821077663,
-    "p50": 54.261987568318304,
-    "p95": 76.37800938694156,
-    "contrast": 69.5024605658639,
+    "mean": 50.20167605177446,
+    "p5": 9.140077666141524,
+    "p50": 55.28624477568601,
+    "p95": 76.67207541192823,
+    "contrast": 67.53199774578671,
     "hist": [
-     0.047257907805246684,
-     0.034060239663176076,
-     0.047419842383677,
-     0.05343841088200367,
-     0.05921407751268488,
-     0.06669005721688438,
+     0.03789269135269351,
+     0.030956493576595055,
+     0.0440731944294505,
+     0.05360034546043398,
+     0.06115729245384865,
+     0.06628522077080859,
+     0.07451689517434956,
      0.07430098240310914,
-     0.07197992011227464,
-     0.0704145525207816,
-     0.08601425024290187,
-     0.11910288243549606,
-     0.17367483536651193,
-     0.09629709597322682,
-     0.0001349454820252618,
+     0.06995573788189571,
+     0.08372017704847241,
+     0.12163985749757097,
+     0.18085393501025585,
+     0.10085825326568067,
+     0.0001889236748353665,
      0.0,
      0.0
     ]
    },
    "highlights": {
-    "top1": 0.5448526711058945,
-    "area": 0.06477383137212567,
-    "stops": 1.254082651124483,
-    "gloss": 0.2508165302248966
+    "top1": 0.5495824404312287,
+    "area": 0.06544855878225198,
+    "stops": 1.2107692600689188,
+    "gloss": 0.24215385201378375
    },
    "detail": {
-    "edge": 0.24952254421655734,
+    "edge": 0.23900467768274794,
     "spectrum": [
-     2.2685740752574923,
-     4.226933358419268,
-     7.191960864623264,
-     10.772783755083696
+     2.190365150135975,
+     4.129653674966643,
+     7.113639114273467,
+     10.607539723743594
     ],
-    "score": 6.906347892763508
+    "score": 6.800284909564734
    },
    "area_px": 89500
   },
   "ratios": {
-   "contrast": 0.9141910163895179,
-   "mean_L_diff": -0.27028171688809977,
-   "top1": 0.680176027180664,
-   "hl_area": 1.0762253205774233,
-   "gloss": 0.6216103961792655,
-   "detail": 1.174494707897159,
-   "edge": 0.6655888539710453,
-   "rel_contrast": 0.9192073045733357
+   "contrast": 0.8882728058171449,
+   "mean_L_diff": 0.6740334299567579,
+   "top1": 0.6860805145398927,
+   "hl_area": 1.0874360010001047,
+   "gloss": 0.6001412735901164,
+   "detail": 1.1564576187720557,
+   "edge": 0.6375329732712121,
+   "rel_contrast": 0.8763463999054227
   },
   "warnings": [],
   "paths": [
    "/tmp/benchmark/burger/ref/Cheeseburger_With_Lettuce_Tomato_and_Onion_free_creative_com.jpg",
-   "/tmp/benchmark/burger/run3/renders/burger_appearance.png"
+   "/tmp/gaps6/burger/renders/burger_appearance.png"
   ]
  },
  "optimize": {
-  "method_used": "voxel",
+  "method_used": "none",
   "fallback_reason": null,
-  "uv_kept": false,
+  "uv_kept": true,
   "silhouette_iou": 1.0,
-  "appearance_delta": 5.2595361004477335,
+  "appearance_delta": 6.430369876815203,
   "before": {
    "tris": 3720,
    "materials": 1,
@@ -200,7 +199,7 @@
     "orm 1024x1024"
    ],
    "vram_mb": 16,
-   "glb_kb": 509.7,
+   "glb_kb": 175.6,
    "bbox_m": [
     0.12,
     0.09,
@@ -210,9 +209,9 @@
  },
  "qa_exit": 0,
  "qa": {
-  "file": "/tmp/benchmark/burger/run3/work/burger_final.opt.glb",
-  "kb": 533.2,
-  "tris": 3716,
+  "file": "/tmp/gaps6/burger/work/burger_final.opt.glb",
+  "kb": 194.6,
+  "tris": 3710,
   "draws": 1,
   "materials": 1,
   "textures": [
@@ -242,7 +241,33 @@
    "badJointIndices": 0
   },
   "warnings": [],
-  "failures": []
+  "failures": [],
+  "scene": false,
+  "distinctDrawPairs": 1,
+  "instancedNodes": 0,
+  "drawsSavedByInstancing": 0,
+  "nodes": [
+   {
+    "name": "burger",
+    "parent": null,
+    "translation": [
+     0,
+     0.04491,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     0.06,
+     0.06,
+     0.06
+    ]
+   }
+  ]
  },
- "glb_kb": 533.2
+ "glb_kb": 194.6
 }
