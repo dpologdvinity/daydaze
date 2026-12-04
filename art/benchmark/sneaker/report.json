@@ -1,0 +1,26 @@
+{
+  "task": "running sneaker",
+  "decision": "build (decide.py: nothing suitable, only Poly Haven/ambientCG searched)",
+  "tris": 7236,
+  "materials": 2,
+  "glb_kb": 678,
+  "qa": "QA PASS (2 materials, 1024 px x3 maps each)",
+  "silhouette_iou": 0.9675,
+  "silhouette_hd95_mm": 5.5,
+  "appearance_deltas": {
+    "mean_delta_e": 6.1,
+    "contrast_ratio": 0.62,
+    "detail_ratio": 0.55,
+    "highlight_top1_ratio": 0.55
+  },
+  "self_score": {
+    "side": 5,
+    "threequarter": 5,
+    "laces_closeup": 4,
+    "overall": 5
+  },
+  "minutes_spent": 140,
+  "blender_runs": 45,
+  "renders": "/tmp/benchmark/sneaker/r2/{side,threequarter,laces}.png (review tier)",
+  "round": "2"
+}
