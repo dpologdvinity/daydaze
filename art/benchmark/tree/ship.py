@@ -59,7 +59,7 @@ def optimize_and_qa(work: str) -> dict[str, Any]:
             subprocess.run(cmd, capture_output=True, text=True, check=True)
             qa = subprocess.run(["node", os.path.join(LIB, "qa_glb.mjs"), opt, *QA_FLAGS[lod], "--json"], capture_output=True, text=True, check=False)
             try:
-                rep: Any = json.loads(qa.stdout)
+                rep: Any = json.loads(qa.stdout.splitlines()[0])  # line 2 is "QA PASS" or "QA FAIL"
             except json.JSONDecodeError:
                 rep = {"raw_stdout": qa.stdout[-800:], "stderr": qa.stderr[-400:]}
             data[f"{v}_{lod}"] = {"exit": qa.returncode, "kb": round(os.path.getsize(opt) / 1024), "qa": rep}
