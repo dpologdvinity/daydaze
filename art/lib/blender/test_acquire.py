@@ -311,6 +311,32 @@ class KeyedSources(unittest.TestCase):
         self.assertTrue(decide.recommend(acquire.parse_sketchfab({"results": both}), "hatchback car").startswith("download sketchfab:b"))
         self.assertTrue(decide.recommend(hits, "hatchback car", exclude=["door", "hatch"]).startswith("build"))
 
+    def test_exclude_whole_adjacent_words(self) -> None:
+        def a(name: str, tags: list[str] | None = None) -> acquire.Asset:
+            return acquire.Asset("sketchfab", "u", name, "models", [], polycount=5000, tags=tags or [])
+        three, five, out = a("Compact 3-door hatch"), a("Compact 5-door hatch"), a("Outdoor chair")
+        self.assertTrue(decide.excluded(three, ["3-door"]))
+        self.assertFalse(decide.excluded(five, ["3-door"]))
+        self.assertFalse(decide.excluded(out, ["door"]))  # not a suffix match
+        self.assertFalse(decide.excluded(a("door three"), ["three door"]))  # adjacency and order
+        self.assertTrue(decide.excluded(a("Big 4x4 truck"), ["4x4"]))
+        self.assertFalse(decide.excluded(a("Big 4x2 truck"), ["4x4"]))
+        self.assertTrue(decide.excluded(a("Car", ["three-door"]), ["three door"]))
+        for bad in ("", "  ", "--", "!!"):
+            with self.assertRaises(ValueError):
+                decide.excluded(three, [bad])
+        self.assertTrue(decide.recommend([three, five], "hatch", exclude=["3-door"]).startswith("download"))
+
+    def test_count_fields_reject_hostile_values(self) -> None:
+        for bad in ("²", "9" * 5000, -3, 2.5, None, True, "-4", "1e3", "", 10**30):
+            self.assertIsNone(acquire._tri_count(bad), repr(bad)[:20])
+        self.assertEqual((acquire._tri_count(12), acquire._tri_count(" 34 ")), (12, 34))
+        hits = acquire.parse_sketchfab({"results": [
+            {**_sf("a", "Hatch", "CC0 Public Domain"), "likeCount": "²", "viewCount": "9" * 5000, "faceCount": -1},
+            _sf("b", "Hatch", "CC0 Public Domain")]})
+        self.assertEqual([h.asset_id for h in hits], ["a", "b"])  # the hostile hit is kept, its counts are unknown
+        self.assertEqual((hits[0].likes, hits[0].views, hits[0].polycount), (None, None, None))
+
     def test_hosts(self) -> None:
         for ok in ("https://sketchfab-prod-media.s3.amazonaws.com/x.zip", "https://static.poly.pizza/a.glb", "https://api.sketchfab.com/v3/x"):
             acquire.check_url(ok)

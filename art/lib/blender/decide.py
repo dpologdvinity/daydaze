@@ -75,10 +75,25 @@ def relevance(asset: acquire.Asset, query: str) -> int:
     return 2
 
 
+def _exclude_tokens(text: str) -> list[str]:
+    """Lowercase letter/digit runs, no stemming: "3-door" -> ["3", "door"], "4x4" -> ["4x4"]."""
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+
 def excluded(asset: acquire.Asset, phrases: Sequence[str]) -> bool:
-    """True when every word of any phrase appears in the asset's id, name or tags ("three-door")."""
-    words = _tokens(f"{asset.asset_id} {asset.name} {' '.join(asset.tags)}")
-    return any((t := _tokens(p)) and all(_has(words, w) for w in t) for p in phrases)
+    """True when a phrase appears as adjacent whole words in the asset's id, name or one tag.
+
+    "3-door" matches "Compact 3-door hatch" but not "5-door" or "outdoor chair". A phrase
+    with no letters or digits is a ValueError (it would silently exclude nothing).
+    """
+    fields = [_exclude_tokens(f) for f in (asset.asset_id, asset.name, *asset.tags)]
+    for p in phrases:
+        t = _exclude_tokens(p)
+        if not t:
+            raise ValueError(f"--exclude {p!r} has no letters or digits")
+        if any(f[i:i + len(t)] == t for f in fields for i in range(len(f) - len(t) + 1)):
+            return True
+    return False
 
 
 def _rank_key(asset: acquire.Asset, query: str) -> tuple[int, int, int, float]:
@@ -129,4 +144,8 @@ if __name__ == "__main__":
     ap.add_argument("query", nargs="*")
     ap.add_argument("--exclude", action="append", default=[], help="drop hits containing these words (repeatable)")
     ns = ap.parse_args()
+    try:
+        [excluded(acquire.Asset("x", "x", "x", "models", []), [e]) for e in ns.exclude]  # validate before any network call
+    except ValueError as e:
+        ap.error(str(e))
     print(build_or_download(" ".join(ns.query) or "barrel", exclude=ns.exclude))
