@@ -18,7 +18,7 @@ Pipeline:
      transmission/blend) and alpha-cut cards (alpha MASK stays). Kept groups keep
      their own material with textures shrunk to ``atlas``.
   4. The baked group is decimated (planar dissolve for big overshoots, then
-     collapse with boundary vertices protected and no symmetry), smooth-shaded
+     collapse, no symmetry), smooth-shaded
      by angle, UV re-atlassed unless ``keep_uv`` and the UVs are usable, then
      re-baked from the ORIGINAL high mesh: base, normal, ORM at ``atlas`` px.
   5. Export (meshopt + webp) and run qa_glb.mjs with the budget's flags.
@@ -175,7 +175,12 @@ def _split_by_class(high: Any) -> dict[str, Any]:
 
 
 def _decimate(obj: Any, target: int) -> None:
-    """Reduce ``obj`` to about ``target`` triangles, protecting open boundaries."""
+    """Reduce ``obj`` to about ``target`` triangles (planar dissolve, then collapse).
+
+    shortcut: no vertex-group boundary protection. Measured on the sneaker it
+    made collapse stall and then spike (IoU 0.88 vs 0.96), because scanned
+    meshes are mostly UV-split shells, i.e. mostly boundary.
+    """
     if _tris(obj) <= target:
         return
     vl = bpy.context.view_layer
@@ -188,25 +193,16 @@ def _decimate(obj: Any, target: int) -> None:
         m.angle_limit = 0.0873  # 5 deg
         m.delimit = {"UV", "SHARP", "MATERIAL"}
         bpy.ops.object.modifier_apply(modifier=m.name)
-    for _ in range(4):  # collapse is approximate: re-aim until under target
+    for _ in range(5):  # collapse is approximate: re-aim until under target
         cur = _tris(obj)
         if cur <= target:
             return
-        bm = bmesh.new()
-        bm.from_mesh(obj.data)
-        vg = obj.vertex_groups.get("protect") or obj.vertex_groups.new(name="protect")
-        prot = {v.index for e in bm.edges if e.is_boundary for v in e.verts}  # silhouette of open shells
-        bm.free()
-        vg.add(sorted(prot), 1.0, "REPLACE") if prot else None
         m = obj.modifiers.new("collapse", "DECIMATE")
         m.decimate_type = "COLLAPSE"
         m.ratio = max(min(target * 0.97 / cur, 1.0), 0.002)
         m.use_symmetry = False
         m.use_collapse_triangulate = True
-        if prot:
-            m.vertex_group, m.vertex_group_factor = "protect", 1.0
         bpy.ops.object.modifier_apply(modifier=m.name)
-        obj.vertex_groups.clear()
     if _tris(obj) > target:
         raise RuntimeError(f"decimation stuck at {_tris(obj)} tris (target {target})")
 
