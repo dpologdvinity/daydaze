@@ -29,7 +29,7 @@ Browser tests use the repo's Playwright (`npm run test:e2e:*`), not an MCP serve
 
 three-best-practices, r3f-best-practices, threejs-asset-pipeline,
 threejs-shaders, threejs-3d-generator (Tripo), threejs-audio-generator
-(ElevenLabs), and 28 `blender-*` skills for headless `bpy` work (start at
+(ElevenLabs), `blender-bake-export` (bake, export and verify a GLB; `art/lib/blender/`), and 28 `blender-*` skills for headless `bpy` work (start at
 `blender-core`; scenery: `blender-geometry-nodes`, `blender-pbr-materials`,
 `blender-texture-baking`, `blender-lighting-lookdev`, `blender-export-pipelines`,
 `blender-game-optimization`). Reinstall others from the sources in `skills-lock.json`.
@@ -41,7 +41,7 @@ threejs-shaders, threejs-3d-generator (Tripo), threejs-audio-generator
 - `blender` 5.x at `blender` (batch: `--background --factory-startup --python-exit-code 1 --python`).
 - gltf-transform via `npx -y @gltf-transform/cli@4.5.1` (flags in CLAUDE.md).
 - Downloads: Kenney, ambientCG, Poly Haven direct; itch.io (Quaternius) blocks
-  scripts — ask the owner. Owner zips: `/home/kaitlyn/git/daydaze/local-assets/downloads/game/`.
+  scripts — ask the owner. Owner zips: `~/git/daydaze/local-assets/downloads/game/`.
 - Architecture sources (owner, 2026-11-14): BlendKit, Quaternius/itch.io,
   Poly Haven models/textures, Fab, ambientCG, ShareTextures, CGBookcase,
   Poly Pizza, Kenney, KayKit and CGTrader. Check each asset license before
@@ -66,7 +66,7 @@ threejs-shaders, threejs-3d-generator (Tripo), threejs-audio-generator
 - `FREESOUND_API_KEY` (owner-added 2026-10-26): Freesound APIv2 text search with `token=`; CC0 previews (HQ MP3/OGG) download with the token; originals need OAuth. Prefer real CC0 recordings, ElevenLabs when nothing fits.
 - `ITCH_API_KEY` (owner-added 2026-10-26): itch.io server-side API (`https://itch.io/api/1/<key>/...`): lists the owner's own uploads and purchases (`my-owned-keys`); it does not download arbitrary free packs, so free itch.io packs still need the owner unless they are in the owner's library.
 - `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT` (owner-added 2026-10-26): Cloudflare and R2 credentials. Standing rule unchanged: never deploy, publish, upload to R2 or change Cloudflare resources without the owner's explicit approval for that action. Possible future use (ask first): host large assets (models, audio) on R2 instead of in the repo.
-- `SKETCHFAB_API_TOKEN` (owner-added 2026-10-26, in `.env` and `.envrc`): scripted Sketchfab downloads. `GET https://api.sketchfab.com/v3/models/<uid>/download` with `Authorization: Token <token>` returns a temporary glTF zip URL. CC0/CC-BY only (check `license`); never NC/ND/Standard. Credit CC-BY in docs/assets.md + credits.ts.
+- `SKETCHFAB_API_TOKEN` (owner-added 2026-10-26, in `.env` and `.envrc`): scripted Sketchfab downloads. `GET https://api.sketchfab.com/v3/models/<uid>/download` with `Authorization: Token <token>` returns a temporary glTF zip URL. CC0/CC-BY only (check `license`); never NC/ND/Standard. Credit CC-BY in docs/assets.md + credits.ts. `art/lib/blender/acquire.py` and `decide.py` search and download it (and Poly Pizza) automatically when run via `bash scripts/with-env.sh`.
 - `tripo3d` 1.0.0 Python SDK is installed in the repo's uv `.venv` (owner, 2026-10-26): `.venv/bin/python -c "import tripo3d"`; uses `TRIPO_API_KEY`. Costs credits: ask first.
 - ElevenLabs CLI: `npx -y @elevenlabs/cli@latest onboard ...` (key read from `.env`; it made `.env` owner-only readable). Never print the env file; verify with `onboard check`.
 
