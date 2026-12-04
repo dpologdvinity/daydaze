@@ -30,7 +30,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import optimize_model as om  # noqa: E402
-from optimize_model import _clean, optimize_to_budget  # noqa: E402
+from optimize_model import _clean  # noqa: E402
+
+
+def optimize_to_budget(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+    """These tests exercise the reduce-and-bake path, so they ask for ``plan="bake"``: models that already fit the budget
+    would otherwise take the repack fast path (tested in test_optimize_gaps.py)."""
+    kwargs.setdefault("plan", "bake")
+    return om.optimize_to_budget(*args, **kwargs)
+
+
 
 out_dir = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/tmp/optimize/selftest"
 os.makedirs(out_dir, exist_ok=True)
