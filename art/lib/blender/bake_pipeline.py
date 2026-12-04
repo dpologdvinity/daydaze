@@ -29,7 +29,7 @@ import contextlib
 import os
 import struct
 import zlib
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from typing import Any
 
 import bpy
@@ -257,9 +257,9 @@ def _emission_override(highs: Sequence[Any], input_name: str) -> Iterator[None]:
                 else:
                     em.inputs["Color"].default_value = tuple(src.default_value)
                 if input_name == "Emission Color":
-                    strength = bsdf.inputs["Emission Strength"]
-                    # A linked strength cannot be copied; 1.0 keeps the color visible instead of baking black.
-                    em.inputs["Strength"].default_value = 1.0 if strength.is_linked else strength.default_value
+                    # Strength stays out of the map (8-bit PNG would clip a glow above 1): the color is baked at 1.0 and the
+                    # strength rides on the low material (see ``_emission_strength``).
+                    em.inputs["Strength"].default_value = 1.0
                 nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
                 saved.append((nt, out, orig, em))
         yield
@@ -283,6 +283,20 @@ def _has_emission(highs: Sequence[Any]) -> bool:
     return False
 
 
+def _emission_strength(highs: Sequence[Any]) -> float:
+    """Largest unlinked Emission Strength of the emissive Principled materials (1.0 when linked or none)."""
+    best = 0.0
+    for o in highs:
+        for slot in o.material_slots:
+            mat = slot.material
+            bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if mat and mat.use_nodes else None
+            if bsdf is not None and not bsdf.inputs["Emission Strength"].is_linked:
+                ec = bsdf.inputs["Emission Color"]
+                if ec.is_linked or max(ec.default_value[:3]) > 0:
+                    best = max(best, float(bsdf.inputs["Emission Strength"].default_value))
+    return best if best > 0 else 1.0
+
+
 # --------------------------------------------------------------------------
 # Low-poly material
 # --------------------------------------------------------------------------
@@ -293,12 +307,39 @@ def _load(path: str, colorspace: str) -> Any:
     return img
 
 
+def wire_orm(nt: Any, bsdf: Any, image: Any) -> None:
+    """Feed ``bsdf`` from one ORM image (R=AO, G=roughness, B=metallic, glTF standard).
+
+    Roughness and metallic come through a Separate Color node; AO goes to the "Occlusion" input of the
+    "glTF Material Output" group, which is where the glTF exporter reads it. ``image`` should be Non-Color.
+    """
+    n = nt.nodes.new("ShaderNodeTexImage")
+    n.image = image
+    n.location = (-700, -500)
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(n.outputs["Color"], sep.inputs["Color"])
+    nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+    nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+    grp = bpy.data.node_groups.get("glTF Material Output") or bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+    if "Occlusion" not in [i.name for i in grp.interface.items_tree]:
+        grp.interface.new_socket("Occlusion", socket_type="NodeSocketFloat", in_out="INPUT")
+    # reuse an existing glTF Material Output node: a second one would leave the exporter reading the stale first (AO lost)
+    g = next((n for n in nt.nodes if n.type == "GROUP" and "Occlusion" in n.inputs), None)
+    if g is None:
+        g = nt.nodes.new("ShaderNodeGroup")
+        g.node_tree = grp
+    for lk in list(g.inputs["Occlusion"].links):
+        nt.links.remove(lk)
+    nt.links.new(sep.outputs["Red"], g.inputs["Occlusion"])
+
+
 def build_low_material(
     mat: Any,
     paths: dict[str, str],
     *,
     alpha: str = "OPAQUE",
     alpha_cutoff: float = 0.5,
+    emit_strength: float = 1.0,
 ) -> None:
     """Rebuild ``mat`` as a plain Principled BSDF fed by the baked PNGs.
 
@@ -338,24 +379,11 @@ def build_low_material(
         nt.links.new(nrm.outputs["Color"], nm.inputs["Color"])
         nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
     if "orm" in paths:
-        orm = tex("orm", "Non-Color", -700, -500)
-        sep = nt.nodes.new("ShaderNodeSeparateColor")
-        nt.links.new(orm.outputs["Color"], sep.inputs["Color"])
-        nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
-        nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
-        # The exporter reads AO from a custom group with an "Occlusion" input.
-        grp = bpy.data.node_groups.get("glTF Material Output") or bpy.data.node_groups.new(
-            "glTF Material Output", "ShaderNodeTree"
-        )
-        if "Occlusion" not in [i.name for i in grp.interface.items_tree]:
-            grp.interface.new_socket("Occlusion", socket_type="NodeSocketFloat", in_out="INPUT")
-        g = nt.nodes.new("ShaderNodeGroup")
-        g.node_tree = grp
-        nt.links.new(sep.outputs["Red"], g.inputs["Occlusion"])
+        wire_orm(nt, bsdf, _load(paths["orm"], "Non-Color"))
     if "emit" in paths:
         em = tex("emit", "sRGB", -700, -900)
         nt.links.new(em.outputs["Color"], bsdf.inputs["Emission Color"])
-        bsdf.inputs["Emission Strength"].default_value = 1.0
+        bsdf.inputs["Emission Strength"].default_value = emit_strength  # above 1: KHR_materials_emissive_strength
 
 
 # --------------------------------------------------------------------------
@@ -431,6 +459,7 @@ def bake_high_to_low(
     ao_samples: int | None = None,
     alpha: str = "OPAQUE",
     warn_ray_miss: bool = True,
+    edit_maps: Callable[[dict[str, np.ndarray]], dict[str, np.ndarray] | None] | None = None,
 ) -> dict[str, Any]:
     """Bake ``high_objs`` onto ``low_obj`` and give it a textured material.
 
@@ -442,6 +471,14 @@ def bake_high_to_low(
     materials' Alpha (alpha texture or constant) into the base map's A channel (emission trick), so alpha-cut
     cards keep their cut-out. ``warn_ray_miss=False`` skips the pre-bake ray-miss check
     (``stats["ray_miss_fraction"]`` is then absent).
+
+    ``edit_maps(maps)`` is called once with the baked maps as float RGBA numpy arrays (h, w, 4, row 0 = bottom;
+    keys among base, normal, orm, emit; base and emit already sRGB-encoded, normal, orm raw) after all bakes and
+    before the PNGs are written. Edit the arrays in place or return a dict of replacements (same keys and shape), e.g. to
+    classify texels by hue in ``base`` and set roughness in ``orm`` (food: tomato, cheese, patty) or to add a glow
+    in ``emit``. An emissive high material also sets ``stats["emit_strength"]`` (its largest Emission Strength) and
+    the low material's strength, so a strength above 1 exports KHR_materials_emissive_strength instead of being
+    clipped into the 8-bit map.
     """
     if alpha not in ("OPAQUE", "MASK", "BLEND"):
         raise ValueError(f"alpha must be OPAQUE, MASK or BLEND, got {alpha!r}")
@@ -474,6 +511,7 @@ def bake_high_to_low(
     mat = _ensure_material(low_obj, f"MI_{name}")
     nt = mat.node_tree
     paths: dict[str, str] = {}
+    maps_px: dict[str, tuple[np.ndarray, int]] = {}  # tag -> (pixels, PNG bits), written after the optional edit hook
     stats: dict[str, float] = {}
     if warn_ray_miss:
         stats["ray_miss_fraction"] = warn_on_ray_misses(high_objs, low_obj, extrusion, max_ray)
@@ -502,7 +540,7 @@ def bake_high_to_low(
         px[..., 3] = 1.0
         stats["normal_std"] = float(px[..., :2].std())
         paths["normal"] = os.path.join(out_dir, f"{name}_normal.png")
-        write_png(paths["normal"], px, 16)
+        maps_px["normal"] = (px, 16)
 
     if "base" in maps:
         px = emit_pass("Base Color", "base", (0.0, 0.0, 0.0, 1.0))
@@ -513,7 +551,7 @@ def bake_high_to_low(
             px[..., 3] = np.clip(emit_pass("Alpha", "alpha", (0.0, 0.0, 0.0, 1.0))[..., 0], 0.0, 1.0)
             stats["alpha_mean"] = float(px[..., 3].mean())
         paths["base"] = os.path.join(out_dir, f"{name}_base.png")
-        write_png(paths["base"], px, 8)
+        maps_px["base"] = (px, 8)
 
     if "orm" in maps:
         _configure_cycles(scene, ao_samples)
@@ -529,14 +567,25 @@ def bake_high_to_low(
             rough_mean=float(rough.mean()), metal_mean=float(metal.mean()),
         )
         paths["orm"] = os.path.join(out_dir, f"{name}_orm.png")
-        write_png(paths["orm"], orm, 16)
+        maps_px["orm"] = (orm, 16)
 
     if "emit" in maps and _has_emission(high_objs):
         px = emit_pass("Emission Color", "emit", (0.0, 0.0, 0.0, 1.0))
         px[..., :3] = _srgb_encode(px[..., :3])
         px[..., 3] = 1.0
         paths["emit"] = os.path.join(out_dir, f"{name}_emit.png")
-        write_png(paths["emit"], px, 8)
+        maps_px["emit"] = (px, 8)
+        stats["emit_strength"] = _emission_strength(high_objs)
 
-    build_low_material(mat, paths, alpha=alpha)
+    if edit_maps is not None:
+        arrays = {k: v[0] for k, v in maps_px.items()}
+        replaced = edit_maps(arrays)
+        for k, arr in (replaced or arrays).items():
+            if k not in maps_px or arr.shape != maps_px[k][0].shape:
+                raise ValueError(f"edit_maps returned {k!r} with shape {getattr(arr, 'shape', None)}; expected keys {sorted(maps_px)} with unchanged shapes")
+            maps_px[k] = (np.asarray(arr, dtype=np.float32), maps_px[k][1])
+    for k, (arr, bits) in maps_px.items():
+        write_png(paths[k], arr, bits)
+
+    build_low_material(mat, paths, alpha=alpha, emit_strength=stats.get("emit_strength", 1.0))
     return {"paths": paths, "stats": stats, "material": mat}

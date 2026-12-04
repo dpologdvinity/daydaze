@@ -344,6 +344,21 @@ bpy.context.view_layer.update()
 rest_box = kitbash.eval_bbox([tube3])
 assert abs((rest_box[1] - rest_box[0]).z - 1.0) < 1e-3 and abs(rest_box[0].z) < 1e-3, (tuple(rest_box[0]), tuple(rest_box[1]))
 
+# --- set_image_pixels: colorspace first, pixels survive (colorspace AFTER pixels zeroed them); 5e-3: packed sRGB is 8-bit
+for cs in ("sRGB", "Non-Color"):
+    im = bpy.data.images.new(f"px_{cs}", 8, 4, alpha=True)
+    want = np.random.default_rng(3).random((4, 8, 4)).astype(np.float32)
+    kitbash.set_image_pixels(im, want, cs)
+    got = np.empty(8 * 4 * 4, dtype=np.float32)
+    im.pixels.foreach_get(got)
+    assert im.colorspace_settings.name == cs and im.packed_file is not None
+    assert float(np.abs(got.reshape(4, 8, 4) - want).max()) < 5e-3, (cs, float(np.abs(got.reshape(4, 8, 4) - want).max()))
+try:
+    kitbash.set_image_pixels(im, np.zeros((3, 3, 4)))
+    raise AssertionError("size mismatch accepted")
+except ValueError:
+    pass
+
 # --- the CLI end to end (it used to crash with 'Object of type Object is not JSON serializable')
 kitbash.clean_scene()
 sofa = box("sofa", (2.0, 0.8, 0.9), tex_mat("sofa_mat", (0.2, 0.4, 0.8, 1)))

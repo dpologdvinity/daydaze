@@ -19,6 +19,7 @@ Tools live in `art/lib/blender/`: `acquire.py` and `decide.py` (stdlib, run with
    `--exclude` (repeatable): `decide.py "five-door hatchback car" --exclude 3-door --exclude coupe`. A phrase matches adjacent
    whole words (digits count, so `3-door` does not drop `5-door` or `outdoor`); a phrase with no letters or digits is an error.
    `--rigged` keeps only models Sketchfab marks animated (`animationCount` > 0) or tags rigged/animated/skeleton/armature (other sources say nothing about rigs, so they drop out): `decide.py "cat" --rigged`.
+   `--realistic` drops hits whose id, name or a tag says low poly, cartoon, stylized/stylised, toon, voxel, chibi or pixel. `--tris-range 5000-60000` keeps only hits in that triangle range (unknown counts are dropped); hits over `acquire.MAX_TRIS` (fetch refuses them) rank below fetchable ones. `--sheet <new-or-empty-dir> [--sheet-n 12]` writes `sheet.png`, a montage of the top candidates with name, license and triangles on each tile: view it to pick by look. Thumbnails download through `acquire`'s https + host allowlist; it runs Blender headless for the montage (no PIL needed).
    Search a second and third phrase (synonyms, the category word) before building.
    Check what the project already owns first (`docs/asset-inventory.md`, `docs/assets.md`).
    `build` only means "not on the sources `acquire.py` searches" (Poly Haven, ambientCG, plus Sketchfab and

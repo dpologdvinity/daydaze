@@ -61,3 +61,8 @@ See `blender-scene-setup`: `collection.exporters` stores the format + settings p
 - 5.3 glTF: `export_image_add_webp`/`export_image_webp_fallback` became `export_image_add_compressed_images` + `export_compressed_images_type` (`WEBP`/`KTX2`) + `export_compressed_images_fallback`. `at_collection_center` became `collection_center_mode`. Point clouds export (`export_pointclouds`).
 - Linked library data exports fine, but make it local or override it if you need to modify it first.
 - Shape keys: FBX exports them as blendshapes, glTF as morph targets (`export_morph`). Modifiers before the Armature modifier can block shape-key export in FBX (apply them first).
+
+## scene_kit.export_scene (art/lib/blender/scene_kit.py)
+
+- `export_scene(path, objs=None, lights=True, gpu_instances=True, extras=None, optimize=True)` keeps Empty groups and names, writes `extras` via `export_extras`, then runs gltf-transform with `--simplify false --instance false --flatten false --join false` (`--join` merges same-material meshes and silently drops their node names).
+- Blender emits EXT_mesh_gpu_instancing only for linked duplicates that are all children of ONE Empty. `instance_report()` lists shared meshes, their parents and whether each will instance.

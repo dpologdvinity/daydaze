@@ -441,6 +441,24 @@ def _hsv_to_rgb(hsv: np.ndarray) -> np.ndarray:
     return v[..., None] - v[..., None] * s[..., None] * np.clip(np.minimum(k, 4 - k), 0, 1)
 
 
+def set_image_pixels(img: bpy.types.Image, rgba: np.ndarray, colorspace: str = "sRGB", pack: bool = True) -> bpy.types.Image:
+    """Write float RGBA ``rgba`` (h, w, 4, values in the stored colorspace) into ``img`` in the safe order.
+
+    Changing ``colorspace_settings.name`` AFTER the pixels are written zeroes the buffer (black rugs and
+    pictures), so the colorspace is set first, then the pixels, then ``update`` and ``pack``. Never set the
+    colorspace of a generated image after writing it; use this helper. Size must match ``img``.
+    """
+    a = np.asarray(rgba, dtype=np.float32)
+    if a.ndim != 3 or a.shape[2] != 4 or (a.shape[1], a.shape[0]) != tuple(img.size):
+        raise ValueError(f"expected an (h, w, 4) array matching the {tuple(img.size)} image, got {a.shape}")
+    img.colorspace_settings.name = colorspace
+    img.pixels.foreach_set(np.clip(a, 0, 1).ravel())
+    img.update()
+    if pack:
+        img.pack()
+    return img
+
+
 def _socket_image(mat: bpy.types.Material, socket: str) -> bpy.types.Image | None:
     pr = ensure_principled(mat)
     link = pr.inputs[socket].links[0] if pr.inputs[socket].is_linked else None

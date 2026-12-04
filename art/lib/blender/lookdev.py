@@ -128,13 +128,32 @@ def _build_world(name: str, rig: Rig, strength: float, ambient: float) -> bpy.ty
     return w
 
 
-def studio(scene: bpy.types.Scene, kind: str = "product", strength: float = 1.0, ambient: float = 1.0) -> bpy.types.World:
+def size_scale(object_size_m: float) -> dict[str, float]:
+    """How a rig should scale for an object of ``object_size_m`` (its largest dimension, meters).
+
+    ``strength``: world strength factor, 1.0 from 1 m up and falling to 0.5 for tiny props (a 0.12 m burger blew out at the
+    full strength meant for a 1 m product; it needed about half). ``light_distance_m``: where to put a key light
+    (3x the size). ``light_energy``: factor for a light's watts at that distance relative to a 1 m object at 3 m
+    (inverse square: energy grows with distance squared), so ``7 W`` becomes about ``0.1 W`` for the burger.
+    """
+    if not (isinstance(object_size_m, (int, float)) and not isinstance(object_size_m, bool) and object_size_m > 0):
+        raise ValueError(f"object_size_m must be a positive number of meters, got {object_size_m!r}")
+    strength = float(min(1.0, max(0.5, object_size_m**0.25)))
+    return {"strength": strength, "light_distance_m": 3.0 * object_size_m, "light_energy": float(object_size_m**2)}
+
+
+def studio(scene: bpy.types.Scene, kind: str = "product", strength: float = 1.0, ambient: float = 1.0,
+           object_size_m: float | None = None) -> bpy.types.World:
     """Replace `scene.world` with the procedural rig `kind` ('product', 'outdoor_overcast', 'golden_hour').
 
     `strength` scales everything; `ambient` scales only the gradient, not the panels. Lower it (0.3-0.6) for
     dark glossy finishes: a bright uniform environment adds a milky veil over a clear coat.
+    `object_size_m` (largest dimension of the subject) multiplies `strength` by ``size_scale(...)["strength"]``
+    so a 0.12 m prop is not overexposed; add key lights with ``size_scale``'s ``light_distance_m`` and ``light_energy``.
     """
     if kind not in RIGS:
         raise ValueError(f"unknown kind {kind!r}; choose from {sorted(RIGS)}")
+    if object_size_m is not None:
+        strength *= size_scale(object_size_m)["strength"]
     scene.world = _build_world(kind, RIGS[kind], strength, ambient)
     return scene.world

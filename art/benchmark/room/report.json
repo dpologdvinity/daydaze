@@ -1,7 +1,43 @@
 {
   "task": "living room",
-  "tier": "review",
-  "qa_cmd": "node art/lib/blender/qa_glb.mjs room.opt.glb --max-tris 300000 --max-materials 40 --max-draws 250 --max-vram-mb 96 --max-tex 1024 --long-axis any --no-ground",
+  "tier": "draft",
+  "qa": {
+    "file": "/tmp/benchmark/room/out/room.opt.glb",
+    "kb": 2284.3,
+    "tris": 84650,
+    "draws": 33,
+    "materials": 33,
+    "textures": 43,
+    "vramMb": 71,
+    "bboxMeters": [
+      5.24,
+      2.72,
+      4.24
+    ],
+    "grounded": false,
+    "degenerate": 0,
+    "nan": 0,
+    "missingUv": 0,
+    "rig": {
+      "skinnedMeshes": 0,
+      "joints": 0,
+      "animations": 0,
+      "maxInfluences": 0,
+      "unweightedVertices": 0,
+      "badWeightSums": 0,
+      "nanWeights": 0,
+      "badJointIndices": 0
+    },
+    "warnings": [],
+    "failures": [],
+    "scene": true,
+    "distinctDrawPairs": 33,
+    "instancedNodes": 9,
+    "drawsSavedByInstancing": 82,
+    "nodes": 55,
+    "exit": 0
+  },
+  "qa_cmd": "node art/lib/blender/qa_glb.mjs room.opt.glb --scene --long-axis any --no-ground",
   "build": {
     "placements": {
       "Sofa": {
@@ -12,9 +48,9 @@
           0.0
         ],
         "size_m": [
-          2.099,
-          0.808,
-          0.742
+          2.1,
+          0.809,
+          0.743
         ]
       },
       "CoffeeTable": {
@@ -208,13 +244,13 @@
     ],
     "books": 83,
     "render_s": {
-      "entry": 242.0813785669743,
-      "sofa": 251.12045505800052,
-      "window": 232.24297434499022,
-      "plan": 246.76744892599527
+      "entry": 39.35893224499887,
+      "sofa": 42.29373379700701,
+      "window": 37.80892572799348,
+      "plan": 35.33080991898896
     },
-    "raw_kb": 12200.7,
-    "opt_kb": 2392.7,
+    "raw_kb": 11268.0,
+    "opt_kb": 2284.3,
     "lights": [
       "Light_Sun",
       "Light_SkyFill",
@@ -224,72 +260,71 @@
   "appearance": {
     "ref": "Modern_living_room_with_stylish_furniture_and_a_view_of_the.jpg",
     "entry": {
-      "palette_delta": 6.811456008318914,
+      "palette_delta": 7.6611941412952405,
       "ratios": {
-        "contrast": 0.917,
-        "mean_L_diff": -4.613,
-        "top1": 0.831,
-        "hl_area": 0.485,
-        "gloss": 1.229,
-        "detail": 0.639,
-        "edge": 0.659,
-        "rel_contrast": 1.033
+        "contrast": 0.918,
+        "mean_L_diff": -6.336,
+        "top1": 0.832,
+        "hl_area": 0.497,
+        "gloss": 1.3,
+        "detail": 0.619,
+        "edge": 0.617,
+        "rel_contrast": 1.085
       },
       "verdict": [
         "WARNING: ref mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
         "WARNING: model mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
-        "COLOR (mean Delta E 6.8): dark orange (23% of object) 12% less saturated, 11 L* lighter. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
-        "COLOR: shadow orange (35% of object) 6 L* darker",
-        "COLOR: mid orange (17% of object) 67% more saturated",
+        "COLOR (mean Delta E 7.7): mid orange (12% of object) 48% less saturated, 11 L* lighter. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
+        "COLOR: mid orange (17% of object) 104% more saturated",
+        "COLOR: shadow orange (35% of object) 19% more saturated",
         "raise saturation of the base color or ramp"
       ]
     },
     "sofa": {
-      "palette_delta": 10.010981931586914,
+      "palette_delta": 9.958212103279461,
       "ratios": {
-        "contrast": 0.952,
-        "mean_L_diff": -9.841,
+        "contrast": 0.955,
+        "mean_L_diff": -11.188,
         "top1": 0.839,
-        "hl_area": 0.342,
-        "gloss": 1.564,
-        "detail": 0.443,
-        "edge": 0.225,
-        "rel_contrast": 1.251
+        "hl_area": 0.351,
+        "gloss": 1.655,
+        "detail": 0.447,
+        "edge": 0.216,
+        "rel_contrast": 1.312
       },
       "verdict": [
         "WARNING: ref mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
         "WARNING: model mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
-        "COLOR (mean Delta E 10.0): mid orange (12% of object) 72% less saturated, 5 L* lighter. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
-        "TOO SMOOTH (detail 0.44x of photo): add roughness variation, normal/bump detail and stronger grain contrast (stretched noise, 2-3 scales)",
-        "GLOSS TOO WEAK (highlight area 0.34x): use a larger softbox/panel, lower roughness, add coat",
-        "COLOR: shadow orange (35% of object) 6 L* darker",
-        "COLOR: dark orange (23% of object) 5 L* lighter",
-        "raise saturation of the base color or ramp",
-        "OVERALL DARK: object is 10 L* darker than the photo: raise light/world strength or exposure; metals reflect the world, use lookdev.studio('product')"
+        "COLOR (mean Delta E 10.0): shadow orange (35% of object) 9 L* darker. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
+        "TOO SMOOTH (detail 0.45x of photo): add roughness variation, normal/bump detail and stronger grain contrast (stretched noise, 2-3 scales)",
+        "GLOSS TOO WEAK (highlight area 0.35x): use a larger softbox/panel, lower roughness, add coat",
+        "COLOR: mid orange (12% of object) 73% less saturated, 4 L* lighter",
+        "COLOR: mid orange (17% of object) 8 L* darker",
+        "OVERALL DARK: object is 11 L* darker than the photo: raise light/world strength or exposure; metals reflect the world, use lookdev.studio('product')"
       ]
     },
     "window": {
-      "palette_delta": 9.037810399490162,
+      "palette_delta": 9.139353264543672,
       "ratios": {
-        "contrast": 1.009,
-        "mean_L_diff": -14.722,
+        "contrast": 1.002,
+        "mean_L_diff": -16.312,
         "top1": 0.834,
-        "hl_area": 0.348,
-        "gloss": 1.509,
-        "detail": 0.432,
-        "edge": 0.307,
-        "rel_contrast": 1.571
+        "hl_area": 0.356,
+        "gloss": 1.585,
+        "detail": 0.426,
+        "edge": 0.28,
+        "rel_contrast": 1.66
       },
       "verdict": [
         "WARNING: ref mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
         "WARNING: model mask covers 100% of the frame: a floor or backdrop is probably in it; pass mask_ref / mask_model (visible_mask(scene, objs) for renders, a hand polygon for photos)",
-        "COLOR (mean Delta E 9.0): mid orange (12% of object) 68% less saturated. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
+        "COLOR (mean Delta E 9.1): mid orange (17% of object) 42% more saturated, 18 L* darker. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
         "TOO SMOOTH (detail 0.43x of photo): add roughness variation, normal/bump detail and stronger grain contrast (stretched noise, 2-3 scales)",
-        "GLOSS TOO WEAK (highlight area 0.35x): use a larger softbox/panel, lower roughness, add coat",
-        "OVERALL DARK: object is 15 L* darker than the photo: raise light/world strength or exposure; metals reflect the world, use lookdev.studio('product')",
-        "COLOR: shadow orange (35% of object) 8 L* darker",
-        "COLOR: mid orange (17% of object) 27% more saturated, 9 L* darker",
-        "raise saturation of the base color or ramp"
+        "OVERALL DARK: object is 16 L* darker than the photo: raise light/world strength or exposure; metals reflect the world, use lookdev.studio('product')",
+        "GLOSS TOO WEAK (highlight area 0.36x): use a larger softbox/panel, lower roughness, add coat",
+        "COLOR: mid orange (12% of object) 64% less saturated, 5 L* darker",
+        "COLOR: shadow orange (35% of object) 19% less saturated",
+        "lower saturation of the base color or ramp"
       ]
     }
   },
@@ -330,73 +365,5 @@
       "markdown": "| Fabric 087 | ambientCG (Lennart Demes) | CC0 1.0 | https://ambientcg.com/view?id=Fabric087 | Living-room benchmark: rug and cushion weave |",
       "credits_ts": "      {\n        title: \"Fabric 087\",\n        author: \"ambientCG (Lennart Demes)\",\n        license: \"CC0 1.0\",\n        url: \"https://ambientcg.com/view?id=Fabric087\",\n        usedFor: \"Living-room benchmark: rug and cushion weave\",\n      },"
     }
-  },
-  "qa_review_run": {
-    "file": "/tmp/benchmark/room/out/room.opt.glb",
-    "kb": 2392.7,
-    "tris": 83681,
-    "draws": 33,
-    "materials": 33,
-    "textures": 44,
-    "vramMb": 76.33,
-    "bboxMeters": [
-      5.24,
-      2.72,
-      4.24
-    ],
-    "grounded": false,
-    "degenerate": 0,
-    "nan": 0,
-    "missingUv": 0,
-    "rig": {
-      "skinnedMeshes": 0,
-      "joints": 0,
-      "animations": 0,
-      "maxInfluences": 0,
-      "unweightedVertices": 0,
-      "badWeightSums": 0,
-      "nanWeights": 0,
-      "badJointIndices": 0
-    },
-    "warnings": [],
-    "failures": [
-      "flat normal map (R/G stdev 1.4/1.6 of 255)"
-    ],
-    "exit": 1
-  },
-  "qa": {
-    "cmd": "node art/lib/blender/qa_glb.mjs room.opt.glb --max-tris 300000 --max-materials 40 --max-draws 250 --max-vram-mb 96 --max-tex 1024 --long-axis any --no-ground",
-    "result": "QA PASS",
-    "tris": 83681,
-    "draws": 33,
-    "materials": 33,
-    "vramMb": 71.0,
-    "kb": 2379.1,
-    "note": "re-run after dropping the floor normal map (it failed 'flat normal map R/G stdev 1.4/1.6' in the first full run, qa_review_run); renders in out/ were made before that one-line change, build --no-render into out_qa"
-  },
-  "score": {
-    "entry": 7,
-    "sofa": 6,
-    "window": 7,
-    "plan": 6,
-    "overall": 6.5,
-    "why": "lighting and layout read as one room at game distance; light shaft card veils the desk darker instead of brighter, window frame corners show black overlap artifacts, no curtains/AO bake, dim walls vs the Commons reference (mean Delta E 7-10, detail 0.43-0.64x)"
-  },
-  "instancing": {
-    "instances": 88,
-    "instanced_nodes": 8,
-    "draws_saved": 80,
-    "detail": "83 books in 6 draws, 2 cushions in 1, 3 frames in 1"
-  },
-  "lights": {
-    "exported": [
-      "Light_Sun",
-      "Light_SkyFill",
-      "Light_Lamp"
-    ],
-    "render_only": [
-      "world sky (lookdev outdoor_overcast x2.5)",
-      "window portal"
-    ]
   }
 }
