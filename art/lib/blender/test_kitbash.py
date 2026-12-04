@@ -186,4 +186,125 @@ except ValueError as e:
 assert "unsaved_edit" in bpy.data.objects
 kitbash.clean_scene(force=True)
 assert len(bpy.data.objects) == 0
+# --- rotate_z_deg, long_axis="any", exact length after every turn
+import subprocess  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from rig_fixture import make_rigged_tube, pose_bent  # noqa: E402
+
+kitbash.clean_scene()
+bar = box("bar", (4.0, 1.0, 1.0))  # long on X
+kitbash.normalize([bar], rotate_z_deg=90)
+size = kitbash.world_bbox([bar])[1] - kitbash.world_bbox([bar])[0]
+assert abs(size.y - 4.0) < 1e-4 and abs(size.x - 1.0) < 1e-4, tuple(size)  # X became Y
+for deg, ok in ((-90, True), (180, True), (270, True), (45, False), (30.5, False)):
+    kitbash.clean_scene()
+    b2 = box("b2", (2.0, 1.0, 1.0))
+    try:
+        kitbash.normalize([b2], rotate_z_deg=deg)
+        assert ok, f"{deg} accepted"
+    except ValueError as e:
+        assert not ok and "multiple of 90" in str(e), (deg, e)
+kitbash.clean_scene()
+b3 = box("b3", (1.8, 1.5, 4.0))
+kitbash.normalize([b3], long_axis="any", length_m=2.0)  # "any": no turn, but the length is still exact
+size = kitbash.world_bbox([b3])[1] - kitbash.world_bbox([b3])[0]
+assert abs(max(size) - 2.0) < 1e-4 and size.z == max(size), tuple(size)
+kitbash.clean_scene()
+b4 = box("b4", (4.0, 1.0, 1.0))
+kitbash.normalize([b4], length_m=3.0, long_axis="Y", rotate_z_deg=90)  # turn X->Y, then 90 more: the length is measured after both
+size = kitbash.world_bbox([b4])[1] - kitbash.world_bbox([b4])[0]
+assert abs(max(size) - 3.0) < 1e-4, tuple(size)
+
+# --- weld_by_distance: a cube whose every edge was split (importer style) welds back to 8 vertices
+kitbash.clean_scene()
+cube_s = box("split_cube", (1, 1, 1))
+bm = bmesh.new()
+bm.from_mesh(cube_s.data)
+bmesh.ops.split_edges(bm, edges=bm.edges[:])
+bm.to_mesh(cube_s.data)
+bm.free()
+assert len(cube_s.data.vertices) == 24
+assert kitbash.weld_by_distance(cube_s) == 16 and len(cube_s.data.vertices) == 8 and len(cube_s.data.polygons) == 6
+
+# --- add_glass_panes: (center, size, normal) and four-corner panes, one shared transmission material
+kitbash.clean_scene()
+wall = box("wall", (4, 0.2, 3))
+gl = kitbash.add_glass_panes(wall, [((1.0, -0.2, 1.5), (0.8, 1.2), (0, -1, 0)),
+                                    [(-1, -0.2, 1), (-0.2, -0.2, 1), (-0.2, -0.2, 2), (-1, -0.2, 2)]])
+assert len(gl.data.polygons) == 2 and len(gl.data.materials) == 1 and gl.parent is wall
+mat = gl.data.materials[0]
+assert mat.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value == 1.0
+p0 = gl.data.polygons[0]
+assert abs(p0.area - 0.8 * 1.2) < 1e-4 and (Vector(p0.normal) - Vector((0, -1, 0))).length < 1e-4, (p0.area, tuple(p0.normal))
+assert (gl.matrix_world @ Vector(p0.center) - Vector((1.0, -0.2, 1.5))).length < 1e-4  # world space, parenting moved nothing
+p1 = gl.data.polygons[1]
+assert abs(p1.area - 0.8) < 1e-4 and len(gl.data.uv_layers[0].data) == 8
+for bad in ([], [((0, 0, 0), (0, 1), (0, 1, 0))], [((0, 0, 0),)]):
+    try:
+        kitbash.add_glass_panes(wall, bad)
+        raise AssertionError(f"accepted {bad!r}")
+    except ValueError:
+        pass
+# glass survives the optimizer's classification as its own transmission group
+import optimize_model as _om  # noqa: E402
+assert _om._material_class(mat) == "glass"
+
+# --- armature-aware normalize: scale, turn and grounding go on the armature OBJECT; bones, weights and keys stay valid
+kitbash.clean_scene()
+arm, tube = make_rigged_tube(rings=12, around=8)
+holder = bpy.data.objects.new("cm_root", None)  # a centimeter-scale parent, as in many imports
+holder.scale = (100, 100, 100)
+bpy.context.scene.collection.objects.link(holder)
+arm.parent = holder
+bpy.context.view_layer.update()
+data_before = [tuple(v.co) for v in tube.data.vertices]
+bones_before = [(b.name, tuple(b.head_local), tuple(b.tail_local)) for b in arm.data.bones]
+keys_before = [(k.co[0], k.co[1]) for fc in arm.animation_data.action.layers[0].strips[0].channelbags[0].fcurves for k in fc.keyframe_points]
+assert abs((kitbash.eval_bbox([tube])[1] - kitbash.eval_bbox([tube])[0]).z - 200.0) < 1e-2
+objs = [holder, arm, tube]
+info = kitbash.normalize(objs, target_height_m=1.0, rotate_z_deg=90)
+assert arm in objs and tube in objs and info["armatures"] == [arm], objs
+lo, hi = kitbash.eval_bbox([tube])
+assert abs((hi - lo).z - 1.0) < 1e-3 and abs(lo.z) < 1e-3 and abs((lo.x + hi.x) / 2) < 1e-3, (tuple(lo), tuple(hi))
+assert arm.parent is None and abs(arm.scale[0] - 0.5) < 1e-4, (arm.parent, tuple(arm.scale))
+assert [tuple(v.co) for v in tube.data.vertices] == data_before, "mesh data was transformed: the skin would detach"
+assert [(b.name, tuple(b.head_local), tuple(b.tail_local)) for b in arm.data.bones] == bones_before, "bone data was scaled"
+assert [(k.co[0], k.co[1]) for fc in arm.animation_data.action.layers[0].strips[0].channelbags[0].fcurves for k in fc.keyframe_points] == keys_before
+assert len(tube.vertex_groups) == 2 and len(tube.modifiers) == 1
+rest_h = (kitbash.eval_bbox([tube])[1] - kitbash.eval_bbox([tube])[0])
+pose_bent(arm, True)  # the weights still deform the mesh after normalize
+bent = kitbash.eval_bbox([tube])[1] - kitbash.eval_bbox([tube])[0]
+assert (bent - rest_h).length > 0.1, (tuple(rest_h), tuple(bent))
+
+# --- import_asset drops the importer's bone-shape helper mesh (a custom_shape without vertex groups)
+kitbash.clean_scene()
+arm2, tube2 = make_rigged_tube(rings=8, around=6)
+bpy.ops.mesh.primitive_ico_sphere_add(radius=0.1)
+shape = bpy.context.active_object
+shape.name = "Icosphere"
+arm2.pose.bones["lower"].custom_shape = shape
+blend = os.path.join(tempfile.mkdtemp(prefix="kitbash_rig_"), "rig.blend")
+bpy.ops.wm.save_as_mainfile(filepath=blend)
+kitbash.clean_scene(force=True)
+got = kitbash.import_asset(blend)
+assert sorted(o.type for o in got) == ["ARMATURE", "MESH"] and "Icosphere" not in [o.name for o in got], [(o.name, o.type) for o in got]
+assert "Icosphere" not in bpy.data.objects
+
+# --- the CLI end to end (it used to crash with 'Object of type Object is not JSON serializable')
+kitbash.clean_scene()
+sofa = box("sofa", (2.0, 0.8, 0.9), tex_mat("sofa_mat", (0.2, 0.4, 0.8, 1)))
+cli_dir = tempfile.mkdtemp(prefix="kitbash_cli_")
+src_glb = os.path.join(cli_dir, "in.glb")
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.export_scene.gltf(filepath=src_glb, export_format="GLB", use_selection=True)
+out_glb = os.path.join(cli_dir, "out.glb")
+cp = subprocess.run(["blender", "--background", "--factory-startup", "--python-exit-code", "1", "--python", os.path.join(HERE, "kitbash.py"),
+                     "--", "--in", src_glb, "--length", "3", "--long-axis", "Y", "--rotate-z", "90", "--glb", out_glb],
+                    capture_output=True, text=True, timeout=600, check=False)
+line = next((ln for ln in cp.stdout.splitlines() if ln.startswith("KITBASH_REPORT ")), None)
+assert cp.returncode == 0 and line, (cp.returncode, cp.stdout[-800:], cp.stderr[-800:])
+rep = json.loads(line.split(" ", 1)[1])
+assert abs(max(rep["bbox_m"]) - 3.0) < 1e-3 and rep["issues"]["materials_merged"] == 0 and "objects" not in rep["issues"], rep
+assert os.path.getsize(out_glb) > 100
+
 print("KITBASH SELFTEST OK")
