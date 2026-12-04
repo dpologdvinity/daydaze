@@ -24,7 +24,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -254,6 +254,90 @@ else:
 finally:
     om._qa = orig_qa
 assert counts() == c0 and scene_state(ball) == st0 and not ball.hide_render and not ball.hide_viewport
+
+# Scan method, auto selection, shell dropping.
+import bmesh  # noqa: E402
+
+
+def _copy_of(src: bpy.types.Object, name: str) -> bpy.types.Object:
+    o = src.copy()
+    o.data = src.data.copy()
+    o.name = name
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+low_scan = _copy_of(high, "scan_low")
+used, why = om.reduce_mesh(low_scan, 6000, "scan", high)
+assert used == "scan" and why is None and om._tris(low_scan) <= 6000, (used, om._tris(low_scan))
+
+debris = bpy.data.objects.new("debris", bpy.data.meshes.new("debris"))
+bm = bmesh.new()
+bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=1.0)
+for i in range(3):  # three floating cubes: 6 faces each, far below 1% of the faces
+    bmesh.ops.create_cube(bm, size=0.05, matrix=Matrix.Translation((3 + i, 0, 0)))
+bm.to_mesh(debris.data)
+bm.free()
+bpy.context.scene.collection.objects.link(debris)
+n_faces = len(debris.data.polygons)
+assert om._drop_small_shells(debris, 0.02) == 18 and len(debris.data.polygons) == n_faces - 18
+
+auto_low = _copy_of(high, "auto_low")
+used, why = om.reduce_mesh(auto_low, 6000, "auto", high)
+sc = dict(kv.split("=", 1) for kv in auto_low["auto_scores"].split(", "))
+assert used in om.AUTO_CANDIDATES and set(sc) == set(om.AUTO_CANDIDATES) and why is None, (used, sc)
+best = max(float(v) for v in sc.values())
+assert float(sc[used]) >= best - 0.01 - 1e-9, (used, sc)  # the winner (voxel wins ties) is within the tie band of the best
+assert om._tris(auto_low) <= 6000
+
+_orig_scan = om._scan
+def _boom(obj, target):  # a candidate that stalls must not sink auto
+    raise RuntimeError("decimation stuck (simulated)")
+om._scan = _boom
+try:
+    fail_low = _copy_of(high, "auto_fail")
+    used, _ = om.reduce_mesh(fail_low, 6000, "auto", high)
+    assert used == "voxel" and "scan=failed" in fail_low["auto_scores"], (used, fail_low["auto_scores"])
+finally:
+    om._scan = _orig_scan
+
+# Foliage cards: 600 alpha-cut quads are kept whole (not decimated), counted, exported as alphaMode MASK.
+def _canopy(n: int, mat: bpy.types.Material) -> bpy.types.Object:
+    rng = np.random.default_rng(1)
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    for _ in range(n):
+        c = rng.normal(0, 0.5, 3) + (12, 0, 1.5)
+        vs = [bm.verts.new((c[0] + dx, c[1] + dy, c[2])) for dx, dy in ((-.05, -.05), (.05, -.05), (.05, .05), (-.05, .05))]
+        f = bm.faces.new(vs)
+        for lp, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1)), strict=True):
+            lp[uvl].uv = uv
+    me = bpy.data.meshes.new("canopy")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    ob = bpy.data.objects.new("canopy", me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+cards = _canopy(600, lm)  # `lm`: the alpha-linked leaf material above
+trunk_body = _copy_of(body, "card_body")
+trunk_body.location.x = 12.0
+res_c = optimize_to_budget([cards, trunk_body], budget="hero", out_dir=out_dir, name="selftest_cards")
+assert res_c["pass"] and res_c["cards"] == 600, res_c
+assert res_c["after"]["tris"] >= 1200, res_c["after"]  # 600 quads = 1200 triangles survive
+assert max(int(t.split()[-1].split("x")[0]) for t in res_c["after"]["textures"]) <= 1024
+doc_c = subprocess.run(["node", "-e", "const b=require('fs').readFileSync(process.argv[1]);console.log(b.subarray(20,20+b.readUInt32LE(12)).toString())", res_c["glb"]],
+                       capture_output=True, text=True, check=True).stdout
+assert any(m.get("alphaMode") == "MASK" for m in json.loads(doc_c)["materials"]), doc_c[:400]
+
+# Clear coat reaches the exported GLB through optimize_to_budget(clearcoat=...).
+coat_body = _copy_of(body, "coat_body")
+res_cc = optimize_to_budget([coat_body], budget="small", out_dir=out_dir, name="selftest_coat", atlas=512, clearcoat=(1.0, 0.05), measure=False)
+doc_cc = json.loads(subprocess.run(["node", "-e", "const b=require('fs').readFileSync(process.argv[1]);console.log(b.subarray(20,20+b.readUInt32LE(12)).toString())", res_cc["glb"]],
+                                   capture_output=True, text=True, check=True).stdout)
+assert "KHR_materials_clearcoat" in doc_cc["materials"][0]["extensions"], doc_cc["materials"][0]
 
 # Guards.
 for kwargs, msg in (({"name": "a/b"}, "name"), ({"name": "x", "max_tris": 0}, "max_tris"),

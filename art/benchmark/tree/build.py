@@ -66,20 +66,19 @@ def _arg(i: int, default: str) -> str:
 # --------------------------------------------------------------------------
 def stage_trunk(src: str, out: str) -> None:
     """Import, normalize, split, bake the trunk, save work.blend with the cards beside the low trunk."""
-    for o in [o for o in bpy.data.objects if o.name == "Cube"]:  # the --factory-startup cube would pollute every bbox
-        bpy.data.objects.remove(o, do_unlink=True)
+    kitbash.clean_scene()  # the --factory-startup cube would pollute every bbox
     objs = kitbash.import_asset(src)
-    for o in objs:  # normalize() merges "duplicate" materials by name suffix and collapses the leaf atlases: remember them first
+    for o in objs:  # remember which atlas each card used (normalize keeps distinct materials, this is just the lookup key)
         if o.type == "MESH":
             o["atlas"] = o.material_slots[0].material.name
     issues = kitbash.normalize(objs, target_height_m=TARGET_H)
     print("NORMALIZE", json.dumps(issues, default=str))
-    meshes = [o for o in bpy.data.objects if o.type == "MESH" and "atlas" in o]  # `objs` holds freed empties after normalize()
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and "atlas" in o]  # (objs is also live-only now)
     trunk = [o for o in meshes if o["atlas"] == TRUNK_MAT]
     cards = [o for o in meshes if o not in trunk]
     print("CARD_MAT_COUNTS", {m: sum(1 for o in cards if o["atlas"] == m) for m in CARD_MATS})
     print("SPLIT trunk objs", len(trunk), "card objs", len(cards))
-    method = _arg(3, "voxel")
+    method = _arg(3, "auto")  # auto: voxel vs scan by silhouette (scan wins on the scanned trunk)
     res = optimize_model.optimize_to_budget(
         trunk, budget="hero_scan", max_tris=TRUNK_TRIS, out_dir=os.path.join(out, "trunk"), name="oak_trunk",
         method=method, measure=False, keep_work=True,

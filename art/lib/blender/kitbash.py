@@ -334,8 +334,9 @@ def set_clearcoat(material: bpy.types.Material, weight: float = 1.0, roughness: 
     """Add a clear coat (car paint, lacquer): Principled Coat Weight/Roughness.
 
     The glTF exporter writes it as KHR_materials_clearcoat. The optimizer's bake
-    does not carry it (it re-bakes to base/normal/ORM), so call this on the
-    OPTIMIZED material in the export step, not before optimize_to_budget.
+    does not carry it (it re-bakes to base/normal/ORM), so pass
+    ``optimize_to_budget(clearcoat=(weight, roughness))`` (CLI ``--clearcoat W R``)
+    instead of calling this before optimizing.
     """
     if not (0.0 <= weight <= 1.0 and 0.0 <= roughness <= 1.0):
         raise ValueError("weight and roughness must be in 0..1")

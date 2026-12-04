@@ -61,6 +61,12 @@ and `IOR`, exported as `KHR_materials_transmission` / `KHR_materials_ior`) or us
 plain alpha < 1), and export it together with the baked low: `export_glb([low, glass], ...)`. Emissive parts that are
 not on the atlas follow the same rule.
 
+**Clear coat (car paint, lacquer).** `kitbash.set_clearcoat(mat, weight=1.0, roughness=0.05)` sets Principled Coat Weight/Roughness,
+exported as `KHR_materials_clearcoat` (check the GLB JSON). The bake does not carry it: use
+`optimize_to_budget(clearcoat=(1.0, 0.05))` or set it on the final material before `export_glb`. A single-material download with glass
+painted into the texture: `kitbash.split_material_by_faces(obj, kitbash.dark_face_mask(obj), glass_mat)` before optimizing (heuristic, see blender-acquire).
+QA for long models: `qa_glb.mjs --long-axis Y|X|Z|any` (default any = no axis warning; a named axis warns when the model is longest elsewhere; warnings never change the exit code).
+
 Run Blender: `nice -n 19 blender --background --factory-startup --python-exit-code 1 --python <script> -- <args>`.
 Everything is CPU Cycles, 3 threads, fixed seed: deterministic and headless. Self-test:
 `art/lib/blender/test_bake_pipeline.py` (and `test_auto_uv.py` for the UV helpers). The high-poly materials must be plain Principled graphs: a Mix Shader cannot be baked, so get color-block boundaries from a ramp on object-coordinate math feeding Base Color, not per-face material slots (they stair-step). (flat-normal check, ORM ranges, MASK alpha, GLB passes QA).

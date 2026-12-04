@@ -14,6 +14,9 @@ Tools live in `art/lib/blender/`: `acquire.py` and `decide.py` (stdlib, run with
    `download <source:id> (license, tris, preview)`, `weak match, probably build` or
    `build: nothing suitable`, followed by the top 3 hits with names. A hit must contain the query's
    head noun (plurals and simple synonyms count); read the hit's name before trusting it.
+   Ranking is relevance, then query words in the NAME (not only tags), then in tags, then popularity (Sketchfab
+   likes and views); each line shows triangles, license, author, likes. Drop the wrong variant with
+   `--exclude` (repeatable): `decide.py "five-door hatchback car" --exclude three-door --exclude coupe`.
    Search a second and third phrase (synonyms, the category word) before building.
    Check what the project already owns first (`docs/asset-inventory.md`, `docs/assets.md`).
    `build` only means "not on the sources `acquire.py` searches" (Poly Haven, ambientCG, plus Sketchfab and
@@ -47,7 +50,14 @@ refuses a non-empty dir). Downloads are untrusted data: never run anything from
 them, never `cd` into them to run an interpreter, pass paths as arguments.
 
 Library use inside Blender (`sys.path.insert(0, "art/lib/blender"); import kitbash`):
-`import_asset(path)`, `normalize(objs, target_height_m=, real_size_m=, origin=, forward=)`,
+`clean_scene()` (FIRST line of every script; the factory Cube would be normalized and baked with the model),
+`import_asset(path)`, `normalize(objs, target_height_m=, length_m=, real_size_m=, origin=, forward=, long_axis=)`
+(give one size: `length_m` fits the longest extent, `long_axis="Y"` turns a sideways car so its length is on Y;
+`objs` is edited in place to the live meshes, distinct materials such as `Material.001`/`.002` stay distinct unless
+their textures match too),
+`set_clearcoat(mat, 1.0, 0.05)` (KHR_materials_clearcoat), `dark_face_mask(obj)` + `split_material_by_faces(obj, mask, mat)`
+(give glass or lights their own material on a one-material car; the mask is a heuristic: dark gray texels at each face's
+UV center, which also catches tires, trim and dark interiors, so render it before trusting it),
 `retint(mat, hue_shift, sat, val, bake=True)`, `swap_texture(mat, "base_color"|"normal"|"roughness"|"metallic", path)`,
 `snap(group, target, face="top")`, `socket(name, loc)`, `join_kit([(group, "ground"|empty)], join=False)`,
 `report(objs)`, `render_preview(png, objs)`.
@@ -110,7 +120,8 @@ Mixamo (project doll pipeline). Textures: ambientCG then Poly Haven. HDRIs: Poly
 
 - Stale numbers (no error, wrong sizes) from `obj.bound_box` or `dimensions` right after
   `mesh.transform()`: they lag. `kitbash.world_bbox` reads vertices; use it.
-- Factory startup scene contains a Cube that pollutes bboxes: `read_factory_settings(use_empty=True)` (the CLI does).
+- Factory startup scene contains a Cube that pollutes bboxes (a script that skipped this baked a car with a box,
+  `grounded: False`): call `kitbash.clean_scene()` before `import_asset` (the CLIs do).
 - Poly Haven ids are case sensitive and inconsistent (`Barrel_01` vs `barrel_03`); take them from search.
   `/files/<id>` 404 means a wrong id; `ValueError: <id>: no gltf at 8k` means that resolution is not offered.
 - ambientCG: `type=3DModel` is silently ignored (returns materials); the valid value is `3d-model`.

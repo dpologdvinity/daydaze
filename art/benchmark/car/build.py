@@ -45,11 +45,10 @@ VIEWS = {"front34": (35.0, 14.0), "side": (90.0, 4.0), "rear34": (215.0, 14.0)}
 
 def load_normalized(src: str) -> list[bpy.types.Object]:
     """Import the download and normalize it: 4.0 m long, origin at ground center, front toward -Y."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)  # --factory-startup leaves a Cube that pollutes bboxes
+    kitbash.clean_scene()  # --factory-startup leaves a Cube that pollutes bboxes
     objs = kitbash.import_asset(Path(src) / "scene.gltf")
-    # real_size_m fits the model's own axes; only Y (the long axis) is constrained.
-    kitbash.normalize(objs, real_size_m=(99.0, LENGTH_M, 99.0), forward="-Y")
-    return [o for o in bpy.data.objects if o.type == "MESH"]
+    kitbash.normalize(objs, length_m=LENGTH_M, long_axis="Y", forward="-Y")  # length on Y, whichever axis it imported on
+    return list(objs)  # normalize() leaves only live meshes in objs
 
 
 def ship(src: str, out: Path, budget: str, method: str, max_tris: int | None) -> dict[str, Any]:
@@ -57,7 +56,7 @@ def ship(src: str, out: Path, budget: str, method: str, max_tris: int | None) ->
     meshes = load_normalized(src)
     before = kitbash.report(meshes)
     res = optimize_model.optimize_to_budget(meshes, budget=budget, out_dir=str(out), name=NAME,
-                                            method=method, max_tris=max_tris)
+                                            method=method, max_tris=max_tris, clearcoat=(1.0, 0.05))  # car paint: KHR_materials_clearcoat
     rep = {"before": before, "optimize": res}
     (out / "ship.json").write_text(json.dumps(rep, indent=1, default=str))
     print("@@SHIP", json.dumps({k: res.get(k) for k in ("pass", "before", "after", "iou", "glb")}, default=str))
