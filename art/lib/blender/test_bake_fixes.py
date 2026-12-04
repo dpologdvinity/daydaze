@@ -14,7 +14,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from bake_pipeline import _do_bake, _emission_override
+from bake_pipeline import _do_bake, _emission_override, ray_miss_fraction
 from export_pipeline import opt_path
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -58,4 +58,21 @@ assert len(lnt.nodes) == before, "temp image node leaked"
 assert opt_path("/x/a.glb") == "/x/a.opt.glb"
 assert opt_path("/x/a.gltf") == "/x/a.opt.glb"
 assert opt_path("/x/a") == "/x/a.opt.glb"
+
+# 4. ray-miss guard: a low plane under a high that bends away misses; a matched pair does not.
+def plane(name: str, size: float, subdiv: int, z_fn=None):
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=subdiv, y_subdivisions=subdiv, size=size)
+    ob = bpy.context.active_object
+    ob.name = name
+    for v in ob.data.vertices:
+        v.co.z = z_fn(v.co.x) if z_fn else 0.0
+    return ob
+
+
+flat_lo = plane("flat_lo", 1.0, 2)
+flat_hi = plane("flat_hi", 1.0, 8, lambda x: 0.001)
+bent_hi = plane("bent_hi", 1.0, 8, lambda x: 0.0 if x < 0 else 0.3 * x)  # waterfall: bends 0.15 m away
+assert ray_miss_fraction([flat_hi], flat_lo, 0.01, 0.03) == 0.0
+miss = ray_miss_fraction([bent_hi], flat_lo, 0.01, 0.03)
+assert 0.3 < miss < 0.7, miss
 print("ALL PASS")
