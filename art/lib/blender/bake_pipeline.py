@@ -323,8 +323,13 @@ def wire_orm(nt: Any, bsdf: Any, image: Any) -> None:
     grp = bpy.data.node_groups.get("glTF Material Output") or bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
     if "Occlusion" not in [i.name for i in grp.interface.items_tree]:
         grp.interface.new_socket("Occlusion", socket_type="NodeSocketFloat", in_out="INPUT")
-    g = nt.nodes.new("ShaderNodeGroup")
-    g.node_tree = grp
+    # reuse an existing glTF Material Output node: a second one would leave the exporter reading the stale first (AO lost)
+    g = next((n for n in nt.nodes if n.type == "GROUP" and "Occlusion" in n.inputs), None)
+    if g is None:
+        g = nt.nodes.new("ShaderNodeGroup")
+        g.node_tree = grp
+    for lk in list(g.inputs["Occlusion"].links):
+        nt.links.remove(lk)
     nt.links.new(sep.outputs["Red"], g.inputs["Occlusion"])
 
 

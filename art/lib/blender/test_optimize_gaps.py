@@ -12,6 +12,8 @@ Sections (each prints PASS lines; any failure raises and the exit code is nonzer
      alone, reduces the dense parts, and a posed re-import matches the posed source silhouettes; the real lamp when cached.
   4. edit_maps hook and emission strength through optimize_to_budget(plan="bake").
   5. lookdev.studio(object_size_m=...) and size_scale.
+  6. review fixes: stale watchdog limit, ORM repack (existing AO node, sRGB-labeled maps), optimize_parts names and keep_work, keep_parts
+     max_input_tris, the auto collapse fallback, and arm_hard_timeout exiting 124 inside a long operator.
 
 Not run by CI (needs Blender).
 """
@@ -377,5 +379,131 @@ try:
 except ValueError:
     pass
 ok("lookdev.studio scales exposure and light distance with the object size")
+
+# ---------------------------------------------------------------------------------------------
+# 6. review fixes: stale watchdog, ORM repack (existing AO node, colorspace), parts names, keep_parts cap, auto fallback, hard timeout
+# ---------------------------------------------------------------------------------------------
+bpy.ops.wm.read_factory_settings(use_empty=True)
+
+# 6a. a deadline left armed by an earlier call must not fire in the kept-group decimation or at entry
+kg = sphere("kg_opaque", 0.1, 64, 32)
+kg.data.materials.append(material("kg_m", maps={"base": (128, False)}))
+kglass = sphere("kg_glass", 0.05, 64, 32, loc=(0.3, 0, 0))
+gm = bpy.data.materials.new("kg_glass_m")
+gm.use_nodes = True
+gm.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 1.0
+kglass.data.materials.append(gm)
+real_prepare = om._prepare
+
+
+def stale_prepare(*a, **kw):  # arm a tiny limit right before the kept-group stage
+    r = real_prepare(*a, **kw)
+    om._WD.start("stale", 0.001)
+    time.sleep(0.02)
+    return r
+
+
+om._prepare = stale_prepare
+try:
+    om._WD.start("stale-entry", 0.001)
+    time.sleep(0.02)
+    res = om.optimize_to_budget([kg, kglass], budget="small", out_dir=os.path.join(OUT, "kept"), name="kept", atlas=128, max_tris=600,
+                                measure=False, plan="bake", method="collapse")
+finally:
+    om._prepare = real_prepare
+assert res["plan"] == "bake", res["plan"]
+ok("a stale watchdog limit does not raise StageTimeout in the kept-group decimation or at entry")
+
+# 6b. ORM repack keeps AO when the material already has a glTF Material Output node; mislabeled sRGB maps stay non-black
+bpy.ops.wm.read_factory_settings(use_empty=True)
+ball = sphere("orm_ball", 0.1, 32, 16)
+mat = material("orm_m", maps={"rough": (64, False), "metal": (64, False)})  # data maps wrongly labeled sRGB
+ao_img = bpy.data.images.new("orm_ao", 64, 64, alpha=False)
+kitbash.set_image_pixels(ao_img, np.full((64, 64, 4), 0.7, dtype=np.float32), "Non-Color")
+grp = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+grp.interface.new_socket("Occlusion", socket_type="NodeSocketFloat", in_out="INPUT")
+gn = mat.node_tree.nodes.new("ShaderNodeGroup")
+gn.node_tree = grp
+aot = mat.node_tree.nodes.new("ShaderNodeTexImage")
+aot.image = ao_img
+mat.node_tree.links.new(aot.outputs["Color"], gn.inputs["Occlusion"])
+ball.data.materials.append(mat)
+om._shrink_images(mat, 32, {})
+assert om._pack_orm(mat)
+groups = [n for n in mat.node_tree.nodes if n.type == "GROUP" and "Occlusion" in n.inputs]
+assert len(groups) == 1 and groups[0].inputs["Occlusion"].is_linked, [(g.name, g.inputs["Occlusion"].is_linked) for g in groups]
+orm = next(n.image for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image.name.endswith("_orm"))
+opx = np.empty(orm.size[0] * orm.size[1] * 4, dtype=np.float32)
+orm.pixels.foreach_get(opx)
+opx = opx.reshape(-1, 4)
+assert abs(float(opx[:, 0].mean()) - 0.7) < 0.02, f"AO {opx[:, 0].mean()}"
+assert abs(float(opx[:, 1].mean()) - 0.5) < 0.06, f"roughness {opx[:, 1].mean()} (sRGB-labeled map zeroed or decoded?)"
+assert abs(float(opx[:, 2].mean()) - 0.25) < 0.06, f"metal {opx[:, 2].mean()}"
+glb6 = os.path.join(OUT, "orm_ao.glb")
+bpy.ops.export_scene.gltf(filepath=glb6, export_format="GLB", use_selection=False)
+m6 = glb_json(glb6)["materials"][0]
+assert "occlusionTexture" in m6 and "metallicRoughnessTexture" in m6["pbrMetallicRoughness"], m6
+ok("_pack_orm reuses the glTF Material Output node (AO exported) and keeps sRGB-labeled maps non-black")
+
+# 6c. optimize_parts: names glTF sanitizes, kept work copies do not rename the sources, keep_parts honors max_input_tris
+bpy.ops.wm.read_factory_settings(use_empty=True)
+p1 = sphere("srcA", 0.1, 24, 12)
+p2 = sphere("srcB", 0.05, 24, 12, loc=(0.0, 0.0, 0.2))
+p3 = sphere("srcC", 0.03, 24, 12, loc=(0.0, 0.0, 0.3))
+for ch, par in ((p2, p1), (p3, p2)):
+    ch.parent = par
+    ch.matrix_parent_inverse = par.matrix_world.inverted()
+for o in (p1, p2, p3):
+    o.data.materials.append(material(f"m_{o.name}"))
+odd = {"arm.L": p1, "upper arm": p2, "Cube.001": p3}
+pres = om.optimize_parts(odd, budget="small", out_dir=os.path.join(OUT, "odd"), name="odd", measure=False, keep_work=True, max_materials=4)
+assert pres["pass"], pres["qa"]["failures"]
+assert (p1.name, p2.name, p3.name) == ("srcA", "srcB", "srcC"), (p1.name, p2.name, p3.name)
+try:
+    om.optimize_to_budget([p1, p2, p3], budget="small", out_dir=os.path.join(OUT, "odd2"), name="odd2", keep_parts=True, max_input_tris=10)
+    raise AssertionError("keep_parts ignored max_input_tris")
+except ValueError as e:
+    assert "max_input_tris" in str(e), e
+ok("optimize_parts: names with '.', ' ' pass QA, sources keep their names under keep_work, keep_parts honors max_input_tris")
+
+# 6d. auto with every candidate failing falls back to collapse without orphaning a mesh
+bpy.ops.wm.read_factory_settings(use_empty=True)
+au = sphere("au", 0.1, 48, 24)
+orig_reduce = om.reduce_mesh
+meshes_before = {m.name for m in bpy.data.meshes}
+
+
+def flaky(obj, target, method, *a, **kw):
+    if method != "collapse":
+        raise RuntimeError("forced candidate failure")
+    return orig_reduce(obj, target, method, *a, **kw)
+
+
+om.reduce_mesh = flaky
+try:
+    picked, why = om._auto(au, 400, au, planar_deg=None, time_budget_s=None, candidate_s=None)
+finally:
+    om.reduce_mesh = orig_reduce
+assert picked == "collapse" and why, (picked, why)
+orphans = [m.name for m in bpy.data.meshes if m.users == 0]
+assert not orphans and {m.name for m in bpy.data.meshes} == meshes_before, (orphans, [m.name for m in bpy.data.meshes])
+ok("_auto collapse fallback leaves no orphan mesh")
+
+# 6e. the hard-timeout timer exits 124 even while a long bpy.ops call runs (the GIL is released inside operators)
+probe = (
+    "import sys, bpy\n"
+    f"sys.path.insert(0, {HERE!r})\n"
+    "import optimize_model as om\n"
+    "bpy.ops.wm.read_factory_settings(use_empty=True)\n"
+    "bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32)\n"
+    "om._WD.start('probe', None)\n"
+    "om.arm_hard_timeout(3)\n"
+    "m = bpy.context.active_object.modifiers.new('s', 'SUBSURF'); m.levels = m.render_levels = 7\n"
+    "bpy.ops.object.modifier_apply(modifier='s')\n"
+    "print('FINISHED-NORMALLY')\n"
+)
+wd = subprocess.run(["blender", "--background", "--factory-startup", "--python-expr", probe], capture_output=True, text=True, timeout=300, check=False)
+assert wd.returncode == 124 and "WATCHDOG" in wd.stdout and "FINISHED-NORMALLY" not in wd.stdout, (wd.returncode, wd.stdout[-400:])
+ok("arm_hard_timeout exits 124 during a long bpy.ops call")
 
 print("OPTIMIZE GAPS SELFTEST PASS")

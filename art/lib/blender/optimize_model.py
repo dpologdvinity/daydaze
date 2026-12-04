@@ -121,7 +121,8 @@ _WD = _Watchdog()
 def arm_hard_timeout(seconds: float) -> Any:
     """Last resort for a Blender operator that never returns (it cannot be interrupted from Python): after ``seconds`` print the
     stage that is stuck and exit 124. A timer thread prints the message; ``faulthandler`` (C thread, needs no GIL) dumps the
-    Python stack and exits 20 s later in case the GIL is held. Only the CLI arms it: a library caller keeps its process."""
+    Python stack and exits 20 s later in case the GIL is held. Checked in test_optimize_gaps (section 6): the timer thread does fire and
+    exit 124 during a long bpy.ops call (Blender releases the GIL inside operators). Only the CLI arms it: a library caller keeps its process."""
     import faulthandler
     import threading
 
@@ -351,8 +352,8 @@ def _pack_orm(mat: Any) -> bool:
     w, h = max(i.size[0] for i in imgs), max(i.size[1] for i in imgs)
 
     def channel(img: Any) -> np.ndarray:
-        if img.colorspace_settings.name != "Non-Color":
-            img.colorspace_settings.name = "Non-Color"  # raw values (data maps); never set AFTER writing pixels
+        # Never change colorspace_settings here: on a generated image that zeroes the pixel buffer. Image.pixels already holds the
+        # stored (raw) values whatever the label, which is what a data map needs.
         px = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32)
         img.pixels.foreach_get(px)
         px = px.reshape(img.size[1], img.size[0], 4)
@@ -367,8 +368,6 @@ def _pack_orm(mat: Any) -> bool:
     nt = mat.node_tree
     for sock in (bsdf.inputs["Roughness"], bsdf.inputs["Metallic"]):
         nt.links.remove(sock.links[0])
-    if grp is not None and grp.inputs["Occlusion"].is_linked:
-        nt.links.remove(grp.inputs["Occlusion"].links[0])
     wire_orm(nt, bsdf, img)
     _drop_unused_tex(mat)
     return True
@@ -798,8 +797,7 @@ def _auto(obj: Any, target: int, high: Any, *, planar_deg: float | None = None, 
         if best is None:  # nothing finished (stall, deadline, crash): plain collapse is fast and always ends
             reason = f"auto: every candidate failed ({'; '.join(failures)}), fell back to collapse"
             print(f"[optimize] {reason}", flush=True)
-            obj.data = src.copy()
-            reduce_mesh(obj, target, "collapse", high, weld=False, planar_deg=planar_deg, candidate_s=None)
+            reduce_mesh(obj, target, "collapse", high, weld=False, planar_deg=planar_deg, candidate_s=None)  # obj still holds the source mesh
             obj["auto_scores"] = ", ".join(f"{k}={v}" for k, v in scores.items())
             return "collapse", reason
         old = obj.data
@@ -1294,7 +1292,8 @@ def optimize_parts(
             report[n] = {"tris_before": before, "tris_after": _tris(c), "kept": kept, "silhouette_iou": iou}
         glb = os.path.join(out_dir, f"{name}.glb")
         info = export_glb(list(copies.values()), glb, keep_nodes=True)
-        expect = ",".join(f"{c.name}:{c.parent.name}" if c.parent is not None else c.name for c in copies.values())
+        # JSON object form: names may contain "," or ":"; qa_glb.mjs sanitizes them the way GLTFLoader does
+        expect = json.dumps({c.name: (c.parent.name if c.parent is not None else None) for c in copies.values()})
         qa = _qa(info["optimized"], bud, expect_nodes=expect, max_draws=max(8, len(parts) + 2))
         tris_after = sum(r["tris_after"] for r in report.values())
         return {
@@ -1308,6 +1307,9 @@ def optimize_parts(
     finally:
         if not keep_work:
             _remove_new(snap)
+        else:  # the kept working copies hold the part names: move them aside so the sources get their own names back (no ".001")
+            for c in copies.values():
+                c.name = f"{c.name}__work"
         for a, n in saved_names.items():
             a.name = n
 
@@ -1381,6 +1383,7 @@ def optimize_to_budget(
     ``name``, ``max_tris``, ``method`` or ``atlas`` (default 1024, capped by the budget), too many input triangles,
     or a material/atlas combination the budget cannot pass.
     """
+    _WD.start("setup", None)  # the watchdog is module-global: drop any deadline a previous call left armed
     if budget not in BUDGETS:
         raise ValueError(f"budget must be one of {sorted(BUDGETS)}")
     if keep_parts:
@@ -1389,6 +1392,9 @@ def optimize_to_budget(
         bad = [k for k, v in extra.items() if v is not None]
         if bad or plan != "auto" or not weld:
             raise ValueError(f"keep_parts=True keeps every part as is and never bakes: {', '.join(bad) or 'plan/weld'} would be ignored, do not pass them")
+        total = sum(len(o.data.polygons) for o in objs if o.type == "MESH")
+        if total > max_input_tris:
+            raise ValueError(f"{total} source polygons exceed max_input_tris={max_input_tris}: decimate the source first or raise the cap")
         return optimize_parts({o.name: o for o in objs if o.type == "MESH"}, budget=budget, out_dir=out_dir, name=name,
                               method=method or "collapse", atlas=atlas, max_materials=max_materials, measure=measure, keep_work=keep_work)
     if plan not in ("auto", "bake", "repack"):
@@ -1520,6 +1526,7 @@ def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: st
         else:
             if weld:
                 kitbash.weld_by_distance(o)
+            _WD.start("kept", None)  # no deadline: a limit left over from an earlier stage must not fire here
             _decimate(o, max(kept_share // max(len(kept), 1), 32), planar_deg=planar_deg)
         for s in o.material_slots:
             _shrink_images(s.material, atlas, cache)
