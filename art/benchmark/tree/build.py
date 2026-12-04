@@ -44,8 +44,8 @@ import optimize_model  # noqa: E402
 from export_pipeline import export_glb  # noqa: E402
 
 TARGET_H = 10.0  # m: a mature oak is 8 to 15 m
-TRUNK_TRIS = 7500  # what voxel+collapse reaches (it stalls near 7.2k: thin disconnected twig shells)
-TRUNK_FINAL_TRIS = 4500  # second plain collapse pass on the baked low (UVs ride along)
+TRUNK_TRIS = 6000  # scan reaches 3.4k at IoU 0.80 and 7.3k at 0.855; 6k keeps LOD0 near 14k with the 8k cards
+TRUNK_FINAL_TRIS = 6000  # a second collapse pass on the baked low only runs when it is above this (UVs ride along)
 LOD1_KEEP = 10  # LOD1 keeps every 9th card
 LOD1_GROW = 2.3  # ... and scales it about its own center so the crown still reads full
 LOD1_TRUNK_TRIS = 500
@@ -85,10 +85,12 @@ def stage_trunk(src: str, out: str) -> None:
     )
     print("TRUNK_RESULT", json.dumps({k: res[k] for k in ("method_used", "fallback_reason", "pass", "after", "bake_seconds")}, default=str))
     low = bpy.data.objects["oak_trunk_low"]
-    mod = low.modifiers.new("d", "DECIMATE")
-    mod.ratio = TRUNK_FINAL_TRIS / sum(len(p.vertices) - 2 for p in low.data.polygons)
-    with bpy.context.temp_override(object=low, active_object=low):
-        bpy.ops.object.modifier_apply(modifier=mod.name)
+    low_tris = sum(len(p.vertices) - 2 for p in low.data.polygons)
+    if low_tris > TRUNK_FINAL_TRIS:
+        mod = low.modifiers.new("d", "DECIMATE")
+        mod.ratio = TRUNK_FINAL_TRIS / low_tris
+        with bpy.context.temp_override(object=low, active_object=low):
+            bpy.ops.object.modifier_apply(modifier=mod.name)
     odd = [o.name for o in cards if o["atlas"] not in CARD_MATS]
     print("ODD_CARD_OBJECTS", odd)
     for o in list(bpy.data.objects):  # keep only the low trunk and the cards; drop the 190k source and temp work

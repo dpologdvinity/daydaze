@@ -35,7 +35,7 @@ from export_pipeline import GLTF_TRANSFORM  # noqa: E402
 
 VARIANTS = ("summer", "turning", "autumn")
 QA_FLAGS = {
-    "lod0": ["--max-tris", "12000", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48"],
+    "lod0": ["--max-tris", "15000", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48"],
     "lod1": ["--max-tris", "1500", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48"],
 }
 CENTER = Vector((0.0, 0.0, 5.0))

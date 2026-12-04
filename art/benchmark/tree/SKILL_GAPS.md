@@ -58,3 +58,13 @@ The score here is by eye next to the photo, the report is recorded but marked no
 
 ## Ledger text (not added to `docs/assets.md` or `credits.ts`: nothing ships)
 | Oak tree 3d model free | iGauravRajput (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/5d282484e7df4894958e4dfbaccb9d84 | Street and park tree: oak, three leaf-color variants (benchmark only, not shipped) |
+
+## Update (blender-gaps-4): the trunk gap is fixed in the toolkit and the benchmark was re-run end to end
+- Why the first assembled tree still looked old: `build.py assemble` and `ship.py` read `work/work.blend`, written by
+  `build.py trunk` with the old voxel trunk, and nobody re-ran the trunk stage. A rebuild into a new work dir fixed it.
+- `build.py trunk` now defaults to `method=auto` (scan wins, voxel stalls), trunk target 6000 tris, no second decimation.
+  LOD0 is 13,824 tris (trunk 5,820 + 8,004 card tris), so `ship.py` QA uses `--max-tris 15000` for LOD0. LOD1 stays 1,303.
+  All six variant GLBs pass qa_glb.
+- Budget honesty: scan gives silhouette IoU 0.80 at 3.4k and 0.84 to 0.86 at 6k to 7.3k tris. A 3.4k trunk is not enough for
+  roots plus bark; about 6k (the `hero_scan` class for the trunk alone) is justified, which makes the whole tree a 15k-class asset.
+- Remaining: base close-up is faceted with blurry bark (re-bake is 1k for a 190k-tri scan); overall score 6.5 by eye.
