@@ -46,9 +46,10 @@ from export_pipeline import export_glb  # noqa: E402
 TARGET_H = 10.0  # m: a mature oak is 8 to 15 m
 TRUNK_TRIS = 7500  # what voxel+collapse reaches (it stalls near 7.2k: thin disconnected twig shells)
 TRUNK_FINAL_TRIS = 4500  # second plain collapse pass on the baked low (UVs ride along)
-LOD1_KEEP = 9  # LOD1 keeps every 9th card
+LOD1_KEEP = 10  # LOD1 keeps every 9th card
 LOD1_GROW = 2.3  # ... and scales it about its own center so the crown still reads full
-LOD1_TRUNK_TRIS = 240
+LOD1_TRUNK_TRIS = 500
+LOD1_TRUNK_ZMAX = 4.0  # m: faces above this are dropped from the far trunk
 ALPHA_CUT = 0.5
 VARIANTS = ("summer", "turning", "autumn")
 CARD_MATS = ("Material.001", "Material.002")  # the two leaf atlases of the source
@@ -150,7 +151,7 @@ def _leaf_image(src: Any, variant: str, out: str) -> Any:
     img = bpy.data.images.new(f"leaf_{variant}_{w}x{h}", w, h, alpha=True)
     img.colorspace_settings.name = "Non-Color"
     img.alpha_mode = "STRAIGHT"
-    img.pixels.foreach_set(px.ravel())
+    img.pixels.foreach_set(px.astype(np.float32).ravel())
     path = os.path.join(out, f"{img.name}.png")
     img.filepath_raw = path
     img.file_format = "PNG"
@@ -231,16 +232,26 @@ def _join_cards(name: str, groups: list[tuple[Any, list[Any]]], keep: int, grow:
 
 
 def _lod1_trunk(low: Any) -> Any:
-    """Collapse-decimated copy of the baked trunk, same material and UVs."""
+    """Far trunk: only the lower faces (the crown cards hide the twigs), then collapse-decimated; same material and UVs.
+
+    A plain collapse stalls at ~1.4k tris on the baked trunk (many disconnected shells), so the upper
+    shells are dropped first.
+    """
     dup = low.copy()
     dup.data = low.data.copy()
     dup.name = "oak_trunk_lod1"
     bpy.context.scene.collection.objects.link(dup)
+    bm = bmesh.new()
+    bm.from_mesh(dup.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > LOD1_TRUNK_ZMAX], context="FACES")
+    bm.to_mesh(dup.data)
+    bm.free()
     tris = sum(len(p.vertices) - 2 for p in dup.data.polygons)
     mod = dup.modifiers.new("d", "DECIMATE")
     mod.ratio = min(1.0, LOD1_TRUNK_TRIS / tris)
     with bpy.context.temp_override(object=dup, active_object=dup):
         bpy.ops.object.modifier_apply(modifier=mod.name)
+    print("LOD1_TRUNK_TRIS", sum(len(p.vertices) - 2 for p in dup.data.polygons))
     return dup
 
 
