@@ -104,6 +104,62 @@ def _new_float_image(name: str, size: int, color: Sequence[float]) -> Any:
     return img
 
 
+def ray_miss_fraction(highs: Sequence[Any], low: Any, extrusion: float, max_ray: float, samples: int = 4000) -> float:
+    """Fraction of sample points on `low` whose inward ray hits no high-poly surface (a stand-in for the bake's rays).
+
+    Points are random barycentric spots on random low triangles (so sparse faces that drift away from a displaced
+    high show up, which face centers alone would miss). Each ray starts `extrusion` above the face and runs
+    `max_ray` inward, like the bake's ray cage. Deterministic (fixed seed).
+    """
+    import random
+
+    from mathutils.bvhtree import BVHTree
+
+    dg = bpy.context.evaluated_depsgraph_get()
+    trees = [(BVHTree.FromObject(o, dg), o.matrix_world.inverted()) for o in highs]  # one tree per high, in its local space
+    lme = low.evaluated_get(dg).to_mesh()
+    lme.calc_loop_triangles()
+    ltris = list(lme.loop_triangles)
+    if not ltris:
+        low.evaluated_get(dg).to_mesh_clear()
+        raise ValueError(f"low-poly {low.name!r} has no faces to bake onto")
+    rng, miss = random.Random(0), 0
+    n = min(samples, max(1, len(ltris) * 8))
+    for _ in range(n):
+        t = rng.choice(ltris)
+        a, b = rng.random(), rng.random()
+        if a + b > 1:
+            a, b = 1 - a, 1 - b
+        p0, p1, p2 = (low.matrix_world @ lme.vertices[i].co for i in t.vertices)
+        pt = p0 + (p1 - p0) * a + (p2 - p0) * b
+        nrm = (low.matrix_world.to_3x3() @ t.normal).normalized()
+        o0 = pt + nrm * extrusion
+        o1 = o0 - nrm * (extrusion + max_ray)
+        hit = False
+        for tree, inv in trees:
+            lo, lend = inv @ o0, inv @ o1
+            d = lend - lo
+            hit = hit or tree.ray_cast(lo, d.normalized(), d.length)[0] is not None
+        miss += not hit
+    low.evaluated_get(dg).to_mesh_clear()
+    return miss / n
+
+
+def warn_on_ray_misses(highs: Sequence[Any], low: Any, extrusion: float, max_ray: float, limit: float = 0.02) -> float:
+    """Print a warning with a suggested fix when more than `limit` of the bake rays miss; returns the miss fraction.
+
+    Typical cause: the low mesh is too sparse where the high is bent or displaced (a seat waterfall), so its flat
+    faces drift past `max_ray_distance`; misses bake as dark bands. Subdivide the low there, or raise
+    `extrusion` / `max_ray_distance`.
+    """
+    frac = ray_miss_fraction(highs, low, extrusion, max_ray)
+    if frac > limit:
+        print(f"[bake] WARNING: {frac:.0%} of sampled rays miss the high-poly (extrusion {extrusion:.4g}, max ray {max_ray:.4g}); "
+              f"expect dark bands in the maps. Subdivide the low-poly where the high bends, or try extrusion "
+              f"{extrusion * 2:.4g} / max_ray_distance {max_ray * 2:.4g}.", flush=True)
+    return frac
+
+
 def _read(img: Any) -> np.ndarray:
     """Pixels of an image as an (h, w, 4) float32 array."""
     w, h = img.size
@@ -374,6 +430,7 @@ def bake_high_to_low(
     margin: int | None = None,
     ao_samples: int | None = None,
     alpha: str = "OPAQUE",
+    warn_ray_miss: bool = True,
 ) -> dict[str, Any]:
     """Bake ``high_objs`` onto ``low_obj`` and give it a textured material.
 
@@ -381,7 +438,8 @@ def bake_high_to_low(
     materials. ``maps`` picks from base, normal, orm, emit (emit is skipped
     when no high material emits). Returns ``{"paths": {...}, "stats":
     {"normal_std": float, ...}, "material": Material}``. PNGs are
-    ``<out_dir>/<name>_{base,normal,orm,emit}.png``.
+    ``<out_dir>/<name>_{base,normal,orm,emit}.png``. ``warn_ray_miss=False`` skips the pre-bake ray-miss check
+    (``stats["ray_miss_fraction"]`` is then absent).
     """
     if not high_objs:
         raise ValueError("need at least one high-poly object")
@@ -411,6 +469,8 @@ def bake_high_to_low(
     nt = mat.node_tree
     paths: dict[str, str] = {}
     stats: dict[str, float] = {}
+    if warn_ray_miss:
+        stats["ray_miss_fraction"] = warn_on_ray_misses(high_objs, low_obj, extrusion, max_ray)
     kw = {"extrusion": extrusion, "max_ray": max_ray, "margin": margin}
 
     def emit_pass(input_name: str, tag: str, fill: Sequence[float]) -> np.ndarray:

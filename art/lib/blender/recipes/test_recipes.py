@@ -307,6 +307,21 @@ def t_ceramic_soft() -> None:
         raise AssertionError("expected ValueError")
 
 
+def t_coffee_gradient() -> None:
+    """Rendered coffee disc (radius 36 mm) is darker at the center than at the crema ring (regression: flat beige)."""
+    import numpy as np
+    from blender.recipes import ceramic_liquid as cl, preview
+
+    os.makedirs("/tmp/gaps3", exist_ok=True)
+    preview.flat_render(lambda: cl.make_coffee_material(seed=3, roast=0.55, scale_m=0.1, radius_m=0.036), "/tmp/gaps3/coffee.png", width=0.08)
+    a = preview._load("/tmp/gaps3/coffee.png")[::-1, :, :3].mean(axis=2)
+    h, w = a.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.hypot(xx - w / 2, yy - h / 2) / (w / 0.08) / 0.036  # radius as a fraction of the cup radius
+    center, ring = a[r < 0.35].mean(), a[(r > 0.8) & (r < 0.95)].mean()
+    assert ring > center * 1.3, f"crema ring {ring:.3f} not lighter than center {center:.3f}"
+
+
 def t_scale() -> None:
     """scale_m multiplies every Mapping frequency by 1/scale_m and shrinks bump distances with the object."""
     from blender.recipes import leather, metal
@@ -348,6 +363,7 @@ TESTS: dict[str, Callable[[], None]] = {
     "plastic_mesh": t_plastic_mesh,
     "scale": t_scale,
     "ceramic_soft": t_ceramic_soft,
+    "coffee_gradient": t_coffee_gradient,
 }
 
 

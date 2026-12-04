@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import importlib
 import math
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -154,6 +155,33 @@ def visible_mask(scene: bpy.types.Scene, objs: list[bpy.types.Object]) -> Mask:
             for o, c in colors:
                 o.color = c
     return rgb[..., 0] > 0.5
+
+
+_FLOOR_WORDS = frozenset({"floor", "ground", "backdrop", "shadow", "catcher", "cyc", "cyclorama"})
+
+
+def _is_floor(o: bpy.types.Object) -> bool:
+    """Heuristic: shadow catchers and objects (or materials) named like a floor/backdrop are not the subject."""
+    names = [o.name, *(s.material.name for s in o.material_slots if s.material)]
+    # whole tokens only ("bicycle", "background_lamp" are subjects); split on non-alphanumerics and camelCase
+    tokens = {t.lower() for n in names for t in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])", n)}
+    return bool(getattr(o, "is_shadow_catcher", False)) or bool(tokens & _FLOOR_WORDS)
+
+
+def _model_mask(mask_model: Mask | str | None, mdl: np.ndarray, ma: np.ndarray | None) -> Mask:
+    """Resolve `mask_model`: an array, None (alpha / silhouette) or 'auto_visible' (see `report`)."""
+    if isinstance(mask_model, str):
+        if mask_model != "auto_visible":
+            raise ValueError(f"mask_model must be a mask, None or 'auto_visible', got {mask_model!r}")
+        import bpy
+
+        sc = bpy.context.scene
+        subject = [o for o in sc.objects if o.type in {"MESH", "CURVE", "SURFACE", "META", "FONT"}
+                   and not o.hide_render and not _is_floor(o)]
+        if not subject:
+            raise ValueError("auto_visible: no subject objects in the scene (every mesh looks like a floor/backdrop)")
+        return visible_mask(sc, subject)
+    return mask_model if mask_model is not None else _auto_mask(mdl, ma)
 
 
 def _auto_mask(rgb: np.ndarray, alpha: np.ndarray | None) -> Mask:
@@ -360,9 +388,13 @@ def analyze(rgb: np.ndarray, mask: Mask, k: int = 5) -> dict[str, object]:
 
 
 def report(
-    ref_png: str | Path, render_png: str | Path, mask_ref: Mask | None = None, mask_model: Mask | None = None, k: int = 5
+    ref_png: str | Path, render_png: str | Path, mask_ref: Mask | None = None, mask_model: Mask | str | None = None, k: int = 5
 ) -> dict[str, object]:
     """Measure `render_png` against the reference photo `ref_png`, inside the object only.
+
+    `mask_model="auto_visible"` renders the CURRENT scene's camera with a flat Workbench pass of every mesh that is
+    not a floor/backdrop/shadow catcher (name, material name or is_shadow_catcher), so a render with an opaque floor
+    still masks only the subject. Call it while the scene that made `render_png` is still open.
 
     Keys: `palette` (compare_palettes result, includes `delta`, `worst`,
     `notes`), `ref` / `model` (analyze() of each image), `ratios` (model / ref
@@ -372,7 +404,7 @@ def report(
     ref, ra = _load(ref_png)
     mdl, ma = _load(render_png)
     mr = mask_ref if mask_ref is not None else _auto_mask(ref, ra)
-    mm = mask_model if mask_model is not None else _auto_mask(mdl, ma)
+    mm = _model_mask(mask_model, mdl, ma)
     a, b = analyze(ref, mr, k), analyze(mdl, mm, k)
     # compare palettes on the same normalized crops
     cr, cmr = _crop_norm(ref, mr)
@@ -483,13 +515,13 @@ def _text(img: np.ndarray, x: int, y: int, s: str, scale: int = 3, col: tuple[fl
 
 def write_report_png(
     path: str | Path, ref_png: str | Path, render_png: str | Path, rep: dict[str, object],
-    mask_ref: Mask | None = None, mask_model: Mask | None = None,
+    mask_ref: Mask | None = None, mask_model: Mask | str | None = None,
 ) -> None:
     """Side-by-side masked crops (photo left, render right) with palette swatches and the key numbers underneath."""
     ref, ra = _load(ref_png)
     mdl, ma = _load(render_png)
     mr = mask_ref if mask_ref is not None else _auto_mask(ref, ra)
-    mm = mask_model if mask_model is not None else _auto_mask(mdl, ma)
+    mm = _model_mask(mask_model, mdl, ma)
     H = 360
     panels = []
     for img, m in ((ref, mr), (mdl, mm)):

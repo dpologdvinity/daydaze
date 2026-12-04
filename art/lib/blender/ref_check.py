@@ -18,7 +18,7 @@ Run inside headless Blender 5.3 (arguments after `--`):
                   `build_for_ref()` that is called (return value ignored), the
                   script may also just create objects when run
   --objects       regex of object names to measure (default: every visible mesh)
-  --view          front | side | end (see ref_match.Frame). `front` is the top-down
+  --view          front | side | end, aliases top | front_upright | photo_side (see ref_match.Frame). `front` is the top-down
                   plan (X right, Y up the photo); a STANDING (Z-up) object needs `side`
                   (X right, Z up)
   --flip          mirror the photo left-right first (toe on the left, model +X on the
