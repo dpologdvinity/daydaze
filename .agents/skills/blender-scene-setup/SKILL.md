@@ -71,3 +71,7 @@ Door 2.0–2.1 × 0.9 · ceiling 2.4–2.7 · table 0.75 · chair seat 0.45 · c
 - Never ship multi-user mesh data that has an unapplied per-object scale. Instances are fine, but bake scale before export.
 - Hide helpers with `hide_render=True` **and** exclude them from export collections; viewport hiding alone isn't enough.
 - One active scene per file for delivery. Extra scenes confuse exporters (`use_active_scene`).
+
+## scene_kit.place (art/lib/blender/scene_kit.py)
+
+- `place(obj, (x, y), yaw_deg, on=None)` sets xy and yaw, then snaps the union world bbox of `obj` and its child meshes to z=0 or onto the top of `on`. Returns `Placed(lo, hi)`. Unparented (or unscaled-parent) objects only.
