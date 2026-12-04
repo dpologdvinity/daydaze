@@ -76,7 +76,8 @@ def scene_state(ob: bpy.types.Object) -> tuple[object, ...]:
 
 def counts() -> tuple[int, ...]:
     d = bpy.data
-    return (len(d.objects), len(d.meshes), len(d.materials), len(d.images), len(d.node_groups), len(d.cameras), len(d.lights))
+    return (len(d.objects), len(d.meshes), len(d.materials), len([i for i in d.images if i.name != "Render Result"]),  # Blender's own render buffer is not ours
+            len(d.node_groups), len(d.cameras), len(d.lights))
 
 
 state_before, counts_before = scene_state(high), counts()
