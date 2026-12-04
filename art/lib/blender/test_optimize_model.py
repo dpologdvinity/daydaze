@@ -75,6 +75,51 @@ bpy.context.scene.collection.objects.link(mir)
 res2 = optimize_to_budget([mir], budget="small", out_dir=out_dir, name="selftest_mirror", atlas=512)
 assert res2["pass"] and res2["after"]["tris"] <= 2000 and res2["silhouette_iou"] >= 0.95, res2
 
+# Alpha-cut card + glass tumbler: kept as their own materials, never baked.
+def _mat(name: str, **sockets: float) -> bpy.types.Material:
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    for k, v in sockets.items():
+        m.node_tree.nodes["Principled BSDF"].inputs[k.replace("_", " ")].default_value = v
+    return m
+
+
+bpy.ops.mesh.primitive_plane_add(size=0.4, location=(6, 0, 0.2))
+leaf = bpy.context.active_object
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.subdivide(number_cuts=6)
+bpy.ops.object.mode_set(mode="OBJECT")
+lm = _mat("leaf")
+nt = lm.node_tree
+img = bpy.data.images.new("leaf_a", 64, 64, alpha=True)
+px = np.ones((64, 64, 4), dtype=np.float32)
+px[:, :32, 3] = 0.0  # left half transparent
+img.pixels.foreach_set(px.ravel())
+tn = nt.nodes.new("ShaderNodeTexImage")
+tn.image = img
+nt.links.new(tn.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+nt.links.new(tn.outputs["Alpha"], nt.nodes["Principled BSDF"].inputs["Alpha"])
+leaf.data.materials.append(lm)
+bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.05, depth=0.12, location=(7, 0, 0.06))
+glass = bpy.context.active_object
+glass.data.materials.append(_mat("glass", Transmission_Weight=1.0, Roughness=0.05))
+bpy.ops.mesh.primitive_cube_add(size=0.1, location=(8, 0, 0.05))  # opaque body so a bake runs
+body = bpy.context.active_object
+body.data.materials.append(_mat("body"))
+res3 = optimize_to_budget([leaf, glass, body], budget="hero", out_dir=out_dir, name="selftest_kept")
+assert res3["pass"] and res3["after"]["materials"] == 3, res3["qa"]
+import json  # noqa: E402
+import subprocess  # noqa: E402
+
+doc = subprocess.run(["node", "-e", "const b=require('fs').readFileSync(process.argv[1]);console.log(b.subarray(20,20+b.readUInt32LE(12)).toString())", res3["glb"]],
+                     capture_output=True, text=True, check=True).stdout
+# optimized GLB is meshopt-compressed but its JSON still lists materials
+mats = {m["name"]: m for m in json.loads(doc)["materials"]}
+leaf_m = next(m for n, m in mats.items() if "leaf" in n)
+glass_m = next(m for n, m in mats.items() if "glass" in n)
+assert leaf_m.get("alphaMode") == "MASK", leaf_m
+assert "KHR_materials_transmission" in glass_m.get("extensions", {}) or glass_m.get("alphaMode") == "BLEND", glass_m
+
 # Error paths.
 for bad, msg in ((lambda: optimize_to_budget([], out_dir=out_dir, name="x"), "nothing to optimize"),
                  (lambda: optimize_to_budget([high], budget="huge", out_dir=out_dir, name="x"), "budget"),

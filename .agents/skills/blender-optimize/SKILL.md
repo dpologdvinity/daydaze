@@ -17,7 +17,8 @@ nice -n 19 timeout 900 blender --background --factory-startup --python-exit-code
 ```
 
 In Python: `optimize_to_budget(objs, budget="hero"|"large"|"small", out_dir=..., name=..., max_tris=None, atlas=1024, keep_uv=True)`.
-Budgets: hero 8k tris / 4 mats / 1k maps, large 20k / 4 / 2k cap, small 2k / 2 / 512.
+Methods (`method=` / `--method`): `quadriflow` (default: voxel remesh, Quadriflow, snap to original, bake; falls back to `twopass`), `twopass`, `voxel`, `collapse`.
+Budgets: hero_scan 15k tris / 4 mats / 1k maps (scanned organic models), hero 8k tris / 4 mats / 1k maps, large 20k / 4 / 2k cap, small 2k / 2 / 512.
 It returns before/after tris, materials, textures, VRAM, KB, bake seconds, `silhouette_iou`,
 `appearance_delta`, the `qa` report (`pass`) and `<out>/<name>_{before,after,compare}.png`.
 
@@ -28,6 +29,8 @@ Rules learned:
   for hero-quality scans and say so in the ledger row.
 - Glass/transmission and alpha-cut cards are kept as their own materials (not baked).
 - Skinned meshes are refused; optimize the static mesh, then rig.
+- Sneaker (29k scan) at 8k, silhouette IoU: collapse 0.964, twopass 0.978, voxel 0.980, quadriflow 0.987 (looks near identical); at 15k quadriflow 0.995.
+- Known gap: at 8k qa_glb sometimes reports 1-3 degenerate triangles after meshopt quantization (hero_scan passes); not yet root-caused.
 - Vertex-group boundary protection made collapse worse on scans; it is deliberately not used.
 - Bake time is ~1 min for 30k high tris at 1024.
 - Self-test: `art/lib/blender/test_optimize_model.py` (about 5 min).

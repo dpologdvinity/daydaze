@@ -17,8 +17,8 @@ Pipeline:
      kept groups that cannot be baked: glass/transmission (exported with
      transmission/blend) and alpha-cut cards (alpha MASK stays). Kept groups keep
      their own material with textures shrunk to ``atlas``.
-  4. The baked group is decimated (planar dissolve for big overshoots, then
-     collapse, no symmetry), smooth-shaded
+  4. The baked group is reduced by ``method`` (default quadriflow: voxel remesh,
+     Quadriflow quads, snap back onto the original; see reduce_mesh), smooth-shaded
      by angle, UV re-atlassed unless ``keep_uv`` and the UVs are usable, then
      re-baked from the ORIGINAL high mesh: base, normal, ORM at ``atlas`` px.
   5. Export (meshopt + webp) and run qa_glb.mjs with the budget's flags.
@@ -61,6 +61,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 BUDGETS: dict[str, dict[str, int]] = {
     "hero": {"tris": 8000, "materials": 4, "tex": 1024, "vram": 48},
     "large": {"tris": 20000, "materials": 4, "tex": 2048, "vram": 64},
+    "hero_scan": {"tris": 15000, "materials": 4, "tex": 1024, "vram": 48},
     "small": {"tris": 2000, "materials": 2, "tex": 512, "vram": 12},
 }
 HUGE_TEX = 2048  # textures above this are shrunk before anything else (memory)
@@ -86,10 +87,32 @@ def _shrink_images(mat: Any, cap: int) -> None:
         tw, th = _pot_floor(min(w, cap)), _pot_floor(min(h, cap))
         if (w, h) == (tw, th) and not n.image.packed_file and n.image.filepath:
             continue
-        img = n.image.copy()  # never rescale the source image (the "before" uses it)
-        img.scale(tw, th)
+        src = n.image
+        if src.source == "GENERATED":  # Image.copy() regenerates these blank, so copy the pixels
+            img = bpy.data.images.new(src.name, tw, th, alpha=True)
+            px = np.empty(w * h * 4, dtype=np.float32)
+            src.pixels.foreach_get(px)
+            px = px.reshape(h, w, 4)[np.arange(th) * h // th][:, np.arange(tw) * w // tw]  # nearest resample
+            img.pixels.foreach_set(px.ravel())
+        else:
+            img = src.copy()  # never rescale the source image (the "before" uses it)
+            img.scale(tw, th)
         img.pack()
         n.image = img
+
+
+def _to_mask(mat: Any, cutoff: float = 0.5) -> None:
+    """Route the Alpha link through a GREATER_THAN node: the glTF exporter then emits alphaMode MASK."""
+    nt = mat.node_tree
+    a = kitbash.ensure_principled(mat).inputs["Alpha"]
+    if not a.is_linked or a.links[0].from_node.type == "MATH":
+        return
+    src = a.links[0].from_socket
+    gt = nt.nodes.new("ShaderNodeMath")
+    gt.operation = "GREATER_THAN"
+    gt.inputs[1].default_value = cutoff
+    nt.links.new(src, gt.inputs[0])
+    nt.links.new(gt.outputs["Value"], a)
 
 
 def _material_class(mat: Any) -> str:
@@ -207,6 +230,108 @@ def _decimate(obj: Any, target: int) -> None:
         raise RuntimeError(f"decimation stuck at {_tris(obj)} tris (target {target})")
 
 
+def _apply(obj: Any, mod: Any) -> None:
+    bpy.context.view_layer.objects.active = obj
+    for o in bpy.context.view_layer.objects:
+        o.select_set(o is obj)
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
+def _diag(obj: Any) -> float:
+    lo, hi = kitbash.world_bbox([obj])
+    return float((hi - lo).length)
+
+
+def _voxel(obj: Any, size: float) -> None:
+    """Watertight voxel remesh at ``size`` meters (merges shells, fills holes)."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.remesh_voxel_size = size
+    bpy.context.view_layer.objects.active = obj
+    for o in bpy.context.view_layer.objects:
+        o.select_set(o is obj)
+    bpy.ops.object.voxel_remesh()
+
+
+def _smooth_and_snap(obj: Any, high: Any, iterations: int = 6) -> None:
+    """Relax slivers, then project every vertex back onto the original surface."""
+    m = obj.modifiers.new("relax", "CORRECTIVE_SMOOTH")
+    m.iterations, m.factor, m.rest_source = iterations, 0.5, "ORCO"
+    _apply(obj, m)
+    sw = obj.modifiers.new("snap", "SHRINKWRAP")
+    sw.target, sw.wrap_method, sw.offset = high, "NEAREST_SURFACEPOINT", 0.0
+    _apply(obj, sw)
+
+
+METHODS = ("collapse", "twopass", "voxel", "quadriflow")
+
+
+def _clean(obj: Any) -> None:
+    """Drop zero-area and needle triangles and stray verts left by remesh + snap (qa_glb counts them)."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
+    bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges)
+    bmesh.ops.triangulate(bm, faces=bm.faces)  # n-gons with collinear verts would triangulate degenerate at export
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < max(1e-8, 2e-4 * max(e.calc_length() for e in f.edges) ** 2)], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def _quadriflow(obj: Any, target: int, high: Any) -> None:
+    """Voxel remesh, Quadriflow to target/2 quads, snap to ``high``, triangulate."""
+    _voxel(obj, _diag(obj) / 300)
+    with bpy.context.temp_override(active_object=obj, selected_objects=[obj], object=obj):
+        bpy.ops.object.quadriflow_remesh(target_faces=max(target // 2 - 50, 50), use_mesh_symmetry=False,
+                                         use_preserve_sharp=False, use_preserve_boundary=False, seed=1)
+    _smooth_and_snap(obj, high, 1)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+    _decimate(obj, target)  # safety net when quadriflow overshoots
+
+
+def reduce_mesh(obj: Any, target: int, method: str, high: Any) -> None:
+    """Bring ``obj`` (a copy of ``high``) to <= ``target`` triangles by ``method``.
+
+    collapse: planar dissolve + collapse (fast, keeps UVs, ragged on scans).
+    twopass: collapse to 2x target, relax, snap to ``high``, collapse to target, snap.
+    voxel: voxel remesh at diag/400, relax, collapse to target, snap (clean topology).
+    quadriflow: voxel remesh, then Quadriflow to target/2 quads, snap.
+    """
+    if method not in METHODS:
+        raise ValueError(f"method must be one of {METHODS}")
+    if _tris(obj) <= target:
+        return
+    if method == "quadriflow":
+        keep = obj.data.copy()  # Quadriflow can fail on odd input: fall back to twopass
+        try:
+            _quadriflow(obj, target, high)
+        except RuntimeError as e:
+            print(f"[optimize] quadriflow failed ({e}), falling back to twopass", flush=True)
+            obj.data = keep
+            method = "twopass"
+    if method == "collapse":
+        _decimate(obj, target)
+    elif method == "twopass":
+        _decimate(obj, target * 2)
+        _smooth_and_snap(obj, high, 3)
+        _decimate(obj, target)
+        _smooth_and_snap(obj, high, 2)
+    elif method == "voxel":
+        _voxel(obj, _diag(obj) / 400)
+        _smooth_and_snap(obj, high, 2)
+        _decimate(obj, target)
+        _smooth_and_snap(obj, high, 2)
+    _clean(obj)
+
+
 def uv_overlap(obj: Any, res: int = 512) -> float:
     """Fraction of covered UV pixels shared by two or more triangles (0 = clean atlas, -1 = no UVs)."""
     if not obj.data.uv_layers:
@@ -233,13 +358,13 @@ def _vram_mb(textures: list[str]) -> float:
 
 
 def _silhouette_iou(a: Sequence[Any], b: Sequence[Any]) -> float:
-    """Worst IoU of the two objects' silhouettes over two fixed orthographic views."""
+    """Worst IoU of the two objects' silhouettes over three fixed orthographic views (side, end, top)."""
     lo, hi = kitbash.world_bbox(list(a))
     ctr, diag = (lo + hi) / 2, (hi - lo).length
     res = 384
     mmpp = diag * 1.2 * 1000 / res
     ious = []
-    for view, (cu, cv) in (("side", (ctr.x, ctr.z)), ("end", (ctr.y, ctr.z))):
+    for view, (cu, cv) in (("side", (ctr.x, ctr.z)), ("end", (ctr.y, ctr.z)), ("front", (ctr.x, ctr.y))):
         fr = ref_match.Frame(res, res, mmpp, (res / 2 - cu * 1000 / mmpp, res / 2 + cv * 1000 / mmpp), view)
         ma, mb = (ref_match.render_silhouette(list(o), fr) for o in (a, b))
         ious.append(float((ma & mb).sum() / max((ma | mb).sum(), 1)))
@@ -270,6 +395,7 @@ def optimize_to_budget(
     max_tris: int | None = None,
     atlas: int = 1024,
     keep_uv: bool = True,
+    method: str = "quadriflow",
 ) -> dict[str, Any]:
     """Optimize ``objs`` to ``budget`` and export ``<out_dir>/<name>.opt.glb``.
 
@@ -299,10 +425,12 @@ def optimize_to_budget(
     # Kept (unbakeable) groups first, so the baked atlas gets the remaining triangles.
     kept = {c: o for c, o in groups.items() if c != "opaque"}
     kept_share = int(bud["tris"] * 0.25)
-    for o in kept.values():
+    for c, o in kept.items():
         _decimate(o, max(kept_share // max(len(kept), 1), 32))
         for s in o.material_slots:
             _shrink_images(s.material, atlas)
+            if c == "cut":
+                _to_mask(s.material)
     final = list(kept.values())
     stats: dict[str, Any] = {}
     bake_s = 0.0
@@ -314,9 +442,9 @@ def optimize_to_budget(
         low.data = op.data.copy()
         low.name = f"{name}_low"
         bpy.context.scene.collection.objects.link(low)
-        _decimate(low, max(bud["tris"] - sum(_tris(o) for o in kept.values()), 64))
+        reduce_mesh(low, max(bud["tris"] - sum(_tris(o) for o in kept.values()), 64), method, op)
         smooth_by_angle(low)
-        if not (keep_uv and mats == 1 and 0 <= uv_overlap(low) < 0.05):
+        if method != "collapse" or not (keep_uv and mats == 1 and 0 <= uv_overlap(low) < 0.05):
             while low.data.uv_layers:
                 low.data.uv_layers.remove(low.data.uv_layers[0])  # merged materials / overlapping UVs: fresh atlas
             auto_uv(low)
@@ -361,6 +489,7 @@ def _cli(argv: list[str]) -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--name")
     ap.add_argument("--max-tris", type=int)
+    ap.add_argument("--method", default="quadriflow", choices=METHODS)
     ap.add_argument("--atlas", type=int, default=1024)
     ap.add_argument("--height", type=float, help="normalize to this height in meters first")
     a = ap.parse_args(argv)
@@ -369,7 +498,7 @@ def _cli(argv: list[str]) -> None:
     kitbash.normalize(objs, target_height_m=a.height)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     name = a.name or os.path.basename(a.out.rstrip("/"))
-    res = optimize_to_budget(meshes, budget=a.budget, out_dir=a.out, name=name, max_tris=a.max_tris, atlas=a.atlas)
+    res = optimize_to_budget(meshes, budget=a.budget, out_dir=a.out, name=name, max_tris=a.max_tris, atlas=a.atlas, method=a.method)
     print("OPTIMIZE_RESULT " + json.dumps(res, default=str))
     print("QA PASS" if res["pass"] else "QA FAIL: " + "; ".join(res["qa"]["failures"]))
 
