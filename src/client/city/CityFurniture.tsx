@@ -62,16 +62,15 @@ export const cityFurniture = createStore<{
   overview: boolean;
 }>({ spots: [], at: [0, 0], overview: false });
 
-/** A model's meshes, each with its node transform baked into the geometry. */
-export function partsOf(
+function collectParts<T>(
   scene: THREE.Object3D,
   tint: THREE.Color | null,
-  capacity: number = CAPACITY,
-  /** Swaps a part's material for a tiling one, by the part's material name. */
-  retexture?: (name: string) => THREE.MeshStandardMaterial | undefined,
-): THREE.InstancedMesh[] {
+  retexture:
+    ((name: string) => THREE.MeshStandardMaterial | undefined) | undefined,
+  make: (geometry: THREE.BufferGeometry, material: THREE.Material) => T,
+): T[] {
   scene.updateMatrixWorld(true);
-  const parts: THREE.InstancedMesh[] = [];
+  const parts: T[] = [];
   scene.traverse((o) => {
     if (!isMesh(o)) return;
     const geometry = bakedGeometry(o);
@@ -83,12 +82,25 @@ export function partsOf(
       if (tint) material.color.multiply(tint);
       material.userData.base = material.color.clone();
     }
+    parts.push(make(geometry, material));
+  });
+  return parts;
+}
+
+/** A model's meshes, each with its node transform baked into the geometry. */
+export function partsOf(
+  scene: THREE.Object3D,
+  tint: THREE.Color | null,
+  capacity: number = CAPACITY,
+  /** Swaps a part's material for a tiling one, by the part's material name. */
+  retexture?: (name: string) => THREE.MeshStandardMaterial | undefined,
+): THREE.InstancedMesh[] {
+  return collectParts(scene, tint, retexture, (geometry, material) => {
     const mesh = new THREE.InstancedMesh(geometry, material, capacity);
     mesh.count = 0;
     mesh.frustumCulled = false;
-    parts.push(mesh);
+    return mesh;
   });
-  return parts;
 }
 
 const padMatrix = new THREE.Matrix4();
@@ -124,7 +136,7 @@ const TINT: Partial<Record<FurnitureKind, THREE.Color>> = {
 };
 
 /** Scales the (own-copy) materials of `meshes` to `k` of their base color: the night dims them. */
-export function dimMeshes(meshes: readonly THREE.InstancedMesh[], k: number) {
+export function dimMeshes(meshes: readonly THREE.Mesh[], k: number) {
   for (const mesh of meshes) {
     const m = mesh.material;
     const base: unknown =
@@ -135,7 +147,7 @@ export function dimMeshes(meshes: readonly THREE.InstancedMesh[], k: number) {
 }
 
 /** The vending machine's lit front: its stock glows softly at night. */
-export function glowVending(meshes: readonly THREE.InstancedMesh[], k: number) {
+export function glowVending(meshes: readonly THREE.Mesh[], k: number) {
   for (const mesh of meshes) {
     const m = mesh.material;
     if (
@@ -243,33 +255,23 @@ function buildKind(
   scene: THREE.Object3D,
 ): InstancedMesh2[] {
   const bench = BENCH_SURFACES[kind];
-  const retexture = bench
-    ? (name: string) => {
+  const parts = collectParts(
+    scene,
+    TINT[kind] ?? null,
+    bench &&
+      ((name) => {
         const spec = bench[name];
         return spec && boxMapped(surface(...spec).clone(), spec[1]?.scale ?? 1);
-      }
-    : undefined;
-  scene.updateMatrixWorld(true);
-  const parts: InstancedMesh2[] = [];
-  scene.traverse((o) => {
-    if (!isMesh(o)) return;
-    const geometry = bakedGeometry(o);
-    const found = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (!found) return;
-    // own copy, so the daylight dimming below never touches a shared material
-    const material = retexture?.(found.name) ?? found.clone();
-    if (material instanceof THREE.MeshStandardMaterial) {
-      const tint = TINT[kind];
-      if (tint) material.color.multiply(tint);
-      material.userData.base = material.color.clone();
-    }
-    const mesh = new InstancedMesh2(geometry, material, {
-      capacity: CAPACITY,
-    });
-    mesh.count = 0;
-    mesh.frustumCulled = false;
-    parts.push(mesh);
-  });
+      }),
+    (geometry, material) => {
+      const mesh = new InstancedMesh2(geometry, material, {
+        capacity: CAPACITY,
+      });
+      mesh.count = 0;
+      mesh.frustumCulled = false;
+      return mesh;
+    },
+  );
   // Fences and hedges use cutout textures, avoiding transparent sorting.
   if (kind === "fence-chain" || kind === "hedge")
     for (const mesh of parts)
