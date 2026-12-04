@@ -17,9 +17,14 @@ Pipeline:
   3. Plan. Faces are split into a baked group (everything opaque, one atlas) and
      kept groups that cannot be baked: glass/transmission (exported with
      transmission/blend) and alpha-cut cards (alpha MASK stays). Kept groups keep
-     their own material with textures shrunk to ``atlas``.
+     their own material with textures shrunk to ``atlas``. Foliage cards (many
+     small alpha-cut triangles, see foliage_cards.py) are not decimated at all
+     and get edge bleed on their color texture; ``result["cards"]`` counts them.
+     Make the far LOD with ``foliage_cards.make_far_lod``.
   4. The baked group is reduced by ``method`` (default voxel: voxel remesh,
-     relax, collapse, snap back onto the original; see reduce_mesh), smooth-shaded
+     relax, collapse, snap back onto the original; ``scan`` for detailed scanned
+     organic parts such as bark; ``auto`` tries both and keeps the better
+     silhouette; see reduce_mesh), smooth-shaded
      by angle, UV re-atlassed unless ``keep_uv`` and the UVs are usable, then
      re-baked from the ORIGINAL high mesh: base, normal, ORM at ``atlas`` px.
   5. Export (meshopt + webp) and run qa_glb.mjs with the budget's flags.
@@ -52,6 +57,7 @@ sys.path.insert(0, HERE)
 
 import appearance  # noqa: E402
 import kitbash  # noqa: E402
+import foliage_cards  # noqa: E402
 import ref_match  # noqa: E402
 import render_rig  # noqa: E402
 from bake_pipeline import auto_uv, bake_high_to_low, smooth_by_angle  # noqa: E402
@@ -223,7 +229,7 @@ def _split_by_class(high: Any) -> dict[str, Any]:
     return out
 
 
-def _decimate(obj: Any, target: int) -> None:
+def _decimate(obj: Any, target: int, planar: bool = True) -> None:
     """Reduce ``obj`` to about ``target`` triangles (planar dissolve, then collapse).
 
     shortcut: no vertex-group boundary protection. Measured on the sneaker it
@@ -236,7 +242,7 @@ def _decimate(obj: Any, target: int) -> None:
     vl.objects.active = obj
     for o in vl.objects:
         o.select_set(o is obj)
-    if _tris(obj) > 2.5 * target:  # cheap planar pass first; seams, sharp edges and materials delimit
+    if planar and _tris(obj) > 2.5 * target:  # cheap planar pass first; seams, sharp edges and materials delimit
         m = obj.modifiers.new("planar", "DECIMATE")
         m.decimate_type = "DISSOLVE"
         m.angle_limit = 0.0873  # 5 deg
@@ -292,7 +298,55 @@ def _smooth_and_snap(obj: Any, high: Any, iterations: int = 6) -> None:
     _apply(obj, sw)
 
 
-METHODS = ("collapse", "twopass", "voxel", "quadriflow")
+METHODS = ("collapse", "twopass", "voxel", "quadriflow", "scan")
+AUTO_CANDIDATES = ("voxel", "scan")  # method="auto" tries these and keeps the better silhouette
+SCAN_VOXEL_DIV = 400  # scan: voxel size = bbox diagonal / this (a 10 m tree: 2.5 cm)
+SCAN_SHELL_FRAC = 0.003  # scan: loose shells under this fraction of the voxel mesh's faces are dropped
+
+
+def _drop_small_shells(obj: Any, frac: float) -> int:
+    """Delete connected face shells smaller than ``frac`` of all faces (never the largest); returns faces dropped."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.faces.ensure_lookup_table()
+    seen: set[int] = set()
+    shells: list[list[Any]] = []
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        seen.add(f.index)
+        stack, grp = [f], []
+        while stack:
+            a = stack.pop()
+            grp.append(a)
+            for e in a.edges:
+                for g in e.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        stack.append(g)
+        shells.append(grp)
+    big = max(shells, key=len, default=[])
+    bad = [f for g in shells if g is not big and len(g) < frac * len(bm.faces) for f in g]
+    bmesh.ops.delete(bm, geom=bad, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(obj.data)
+    bm.free()
+    return len(bad)
+
+
+def _scan(obj: Any, target: int) -> None:
+    """Detailed scanned organic part (bark, roots, twigs): voxel close, drop floating debris, plain collapse.
+
+    Unlike ``voxel`` there is no planar dissolve, no relax and no snap: those
+    turned a scanned trunk into faceted shards with spiky roots, and the leftover
+    twig shells made collapse stall. The source UVs cannot survive (scans are
+    UV-split triangle soups with no shared edges to collapse), so the caller
+    re-atlases and re-bakes base, normal and ORM from the ORIGINAL mesh: the bark
+    detail lives in the normal map, not the triangles.
+    """
+    _voxel(obj, _diag(obj) / SCAN_VOXEL_DIV)
+    _drop_small_shells(obj, SCAN_SHELL_FRAC)
+    _decimate(obj, target, planar=False)
 
 
 def _clean(obj: Any) -> None:
@@ -350,13 +404,18 @@ def reduce_mesh(obj: Any, target: int, method: str, high: Any) -> tuple[str, str
     twopass: collapse to 2x target, relax, snap to ``high``, collapse to target, snap.
     voxel: voxel remesh at diag/400, relax, collapse to target, snap (clean topology).
     quadriflow: voxel remesh, then Quadriflow to target/2 quads, snap.
+    scan: for detailed scanned organic parts (see ``_scan``): fine voxel, drop floating shells, plain collapse.
+    auto: run voxel and scan on copies, keep the one with the better silhouette IoU against ``high``
+    (smooth products stay voxel; a scanned trunk goes scan). The scores go on ``obj["auto_scores"]``.
 
     Returns (method actually run, fallback reason or None).
     """
-    if method not in METHODS:
-        raise ValueError(f"method must be one of {METHODS}")
+    if method not in (*METHODS, "auto"):
+        raise ValueError(f"method must be one of {(*METHODS, 'auto')}")
     if _tris(obj) <= target:
-        return method, None
+        return ("voxel" if method == "auto" else method), None
+    if method == "auto":
+        return _auto(obj, target, high)
     reason: str | None = None
     if method == "quadriflow":
         keep = obj.data.copy()  # Quadriflow can fail on odd input: fall back to voxel (clean remesh + collapse)
@@ -375,6 +434,8 @@ def reduce_mesh(obj: Any, target: int, method: str, high: Any) -> tuple[str, str
         _smooth_and_snap(obj, high, 3)
         _decimate(obj, target)
         _smooth_and_snap(obj, high, 2)
+    elif method == "scan":
+        _scan(obj, target)
     elif method == "voxel":
         _voxel(obj, _diag(obj) / 400)
         _smooth_and_snap(obj, high, 2)
@@ -382,6 +443,55 @@ def reduce_mesh(obj: Any, target: int, method: str, high: Any) -> tuple[str, str
         _smooth_and_snap(obj, high, 2)
     _clean(obj)
     return method, reason
+
+
+def _auto(obj: Any, target: int, high: Any) -> tuple[str, None]:
+    """Try each of AUTO_CANDIDATES on a copy of ``obj``, keep the best silhouette IoU (ties and failures favor the first).
+
+    Every temporary object and mesh of a losing or failed candidate is removed, whatever the error.
+    """
+    src = obj.data.copy()
+    best: tuple[float, str, Any] | None = None
+    scores: dict[str, str] = {}
+    try:
+        for m in AUTO_CANDIDATES:
+            tmp = bpy.data.objects.new(f"{obj.name}_{m}", src.copy())
+            tmp.matrix_world = obj.matrix_world
+            bpy.context.scene.collection.objects.link(tmp)
+            win = False
+            try:
+                reduce_mesh(tmp, target, m, high)
+                iou = _silhouette_iou([high], [tmp])
+                scores[m] = f"{iou:.3f}"
+                if best is None or iou > best[0] + 0.01:  # a clear win only: voxel is the safe default
+                    if best is not None:
+                        _drop(best[2])
+                    best, win = (iou, m, tmp), True
+            except Exception as e:  # a candidate may fail in many ways (stall, bmesh, remesh); auto must go on
+                scores[m] = f"failed: {type(e).__name__}: {e}"
+            finally:
+                if not win:
+                    _drop(tmp)
+        if best is None:
+            raise RuntimeError(f"auto: every method failed ({scores})")
+        old = obj.data
+        obj.data = best[2].data.copy()
+        _drop(best[2])
+        if old.users == 0:
+            bpy.data.meshes.remove(old)
+    finally:
+        bpy.data.meshes.remove(src)
+    obj["auto_scores"] = ", ".join(f"{k}={v}" for k, v in scores.items())  # read by _optimize for the result
+    print(f"[optimize] auto picked {best[1]}: {obj['auto_scores']}", flush=True)
+    return best[1], None
+
+
+def _drop(obj: Any) -> None:
+    """Remove a temporary object and its mesh."""
+    me = obj.data
+    bpy.data.objects.remove(obj, do_unlink=True)
+    if me.users == 0:
+        bpy.data.meshes.remove(me)
 
 
 def uv_overlap(obj: Any, res: int = 512) -> float:
@@ -426,7 +536,7 @@ def _silhouette_iou(a: Sequence[Any], b: Sequence[Any]) -> float:
 def _qa(glb: str, budget: dict[str, int]) -> dict[str, Any]:
     cmd = ["node", os.path.join(HERE, "qa_glb.mjs"), glb, "--json", "--max-tris", str(budget["tris"]),
            "--max-materials", str(budget["materials"]), "--max-tex", str(budget["tex"]),
-           "--max-vram-mb", str(budget["vram"]), "--no-ground"]
+           "--max-vram-mb", str(budget["vram"]), "--no-ground", "--long-axis", "any"]  # long cars and planes are fine
     try:
         r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, check=False, timeout=QA_TIMEOUT_S)
     except FileNotFoundError as e:
@@ -473,8 +583,12 @@ def optimize_to_budget(
     max_input_tris: int = MAX_INPUT_TRIS,
     measure: bool = True,
     keep_work: bool = False,
+    clearcoat: tuple[float, float] | None = None,
 ) -> dict[str, Any]:
     """Optimize ``objs`` to ``budget`` and export ``<out_dir>/<name>.opt.glb``.
+
+    ``clearcoat=(weight, roughness)`` adds a clear coat to the baked material
+    (car paint); the bake itself cannot carry one. ``method`` may be "auto".
 
     Returns before/after numbers, the qa_glb report (``qa``, with ``pass``), the
     GLB path, ``method_used`` / ``fallback_reason``, ``uv_kept`` and (when
@@ -487,8 +601,8 @@ def optimize_to_budget(
     """
     if budget not in BUDGETS:
         raise ValueError(f"budget must be one of {sorted(BUDGETS)}")
-    if method not in METHODS:
-        raise ValueError(f"method must be one of {METHODS}")
+    if method not in (*METHODS, "auto"):
+        raise ValueError(f"method must be one of {(*METHODS, 'auto')}")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or name in (".", ".."):
         raise ValueError(f"name {name!r} must match [A-Za-z0-9_.-]+ (no path separators)")
     if max_tris is not None and (isinstance(max_tris, bool) or not isinstance(max_tris, int) or max_tris <= 0):
@@ -497,6 +611,8 @@ def optimize_to_budget(
     atlas = min(1024, bud["tex"]) if atlas is None else atlas  # default: 1k, or the budget's cap if lower
     if atlas < 64 or atlas & (atlas - 1):
         raise ValueError(f"atlas {atlas} must be a power of two")
+    if clearcoat is not None and not (len(clearcoat) == 2 and all(0.0 <= c <= 1.0 for c in clearcoat)):
+        raise ValueError(f"clearcoat must be (weight, roughness) in 0..1, got {clearcoat!r}")
     if not any(o.type == "MESH" for o in objs):
         raise ValueError("nothing to optimize: no mesh objects in the selection")
     _refuse_skinned(objs)
@@ -520,7 +636,7 @@ def optimize_to_budget(
     }
     snap = _snapshot()
     try:
-        return _optimize(objs, bud, budget, out_dir, name, atlas, keep_uv, method, max_input_tris, measure)
+        return _optimize(objs, bud, budget, out_dir, name, atlas, keep_uv, method, max_input_tris, measure, clearcoat)
     finally:
         if view.objects.active is not None and view.objects.active.mode != "OBJECT":
             bpy.ops.object.mode_set(mode="OBJECT")
@@ -537,7 +653,7 @@ def optimize_to_budget(
 
 
 def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: str, name: str, atlas: int,
-              keep_uv: bool, method: str, max_input_tris: int, measure: bool) -> dict[str, Any]:
+              keep_uv: bool, method: str, max_input_tris: int, measure: bool, clearcoat: tuple[float, float] | None) -> dict[str, Any]:
     os.makedirs(out_dir, exist_ok=True)
     bpy.context.view_layer.update()  # freshly created/moved objects have stale matrix_world
     before = kitbash.report(list(objs))
@@ -553,19 +669,35 @@ def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: st
     if n_mats > bud["materials"]:
         raise ValueError(f"{n_mats} materials after merging (1 baked + {n_mats - 1} glass/alpha-cut) exceed the budget of {bud['materials']}: "
                          "merge the glass or alpha-cut materials in the source first")
+    card_tris = sum(_tris(o) for c, o in kept.items() if c == "cut" and foliage_cards.is_card_group(o))
+    if card_tris > 0.8 * bud["tris"]:
+        raise ValueError(f"foliage cards alone are {card_tris} triangles, over 80% of the {bud['tris']}-triangle budget, and cards are never decimated: "
+                         "make a far LOD with foliage_cards.make_far_lod, use a larger budget or max_tris, or use fewer cards")
+    if clearcoat is not None and "opaque" not in groups:
+        print("[optimize] warning: clearcoat ignored, the model has no opaque (baked) material", flush=True)
     kept_share = int(bud["tris"] * 0.25)
+    cards = 0
     for c, o in kept.items():
-        _decimate(o, max(kept_share // max(len(kept), 1), 32))
+        is_cards = c == "cut" and foliage_cards.is_card_group(o)
+        if is_cards:  # leaf cards are kept whole: decimating independent quads destroys them
+            cards += len(o.data.polygons)
+        else:
+            _decimate(o, max(kept_share // max(len(kept), 1), 32))
         for s in o.material_slots:
             _shrink_images(s.material, atlas, cache)
             if c == "cut":
                 _to_mask(s.material)
+                if is_cards:
+                    base = kitbash._socket_image(s.material, "Base Color")
+                    if base is not None:
+                        foliage_cards.bleed_edges(base)  # no dark fringes (the image is a private copy)
     final = list(kept.values())
     stats: dict[str, Any] = {}
     bake_s = 0.0
     method_used: str = method
     fallback: str | None = None
     uv_kept = False
+    low_scores: str | None = None
     if "opaque" in groups:
         op = groups["opaque"]
         mats = len(op.material_slots)
@@ -574,6 +706,7 @@ def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: st
         low.name = f"{name}_low"
         bpy.context.scene.collection.objects.link(low)
         method_used, fallback = reduce_mesh(low, max(bud["tris"] - sum(_tris(o) for o in kept.values()), 64), method, op)
+        low_scores = low.get("auto_scores")
         smooth_by_angle(low)
         uv_kept = method_used == "collapse" and keep_uv and mats == 1 and 0 <= uv_overlap(low) < 0.05
         if not uv_kept:
@@ -585,6 +718,8 @@ def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: st
         bake_s = time.time() - t0
         stats = res["stats"]
         final.insert(0, low)
+        if clearcoat is not None:  # the bake produces a fresh material: put the lacquer on it (KHR_materials_clearcoat)
+            kitbash.set_clearcoat(low.material_slots[0].material, *clearcoat)
     glb = os.path.join(out_dir, f"{name}.glb")
     info = export_glb(final, glb)
     qa = _qa(info["optimized"], bud)
@@ -596,7 +731,7 @@ def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: st
                    "textures": before["textures"], "bbox_m": before["bbox_m"]},
         "after": {"tris": sum(_tris(o) for o in final), "materials": qa["materials"], "textures": qa["textures"],
                   "vram_mb": qa["vramMb"], "glb_kb": round(info["opt_kb"], 1), "bbox_m": qa["bboxMeters"]},
-        "bake_seconds": round(bake_s, 1), "bake_stats": stats,
+        "cards": cards, "auto_scores": low_scores, "bake_seconds": round(bake_s, 1), "bake_stats": stats,
         "silhouette_iou": None, "appearance_delta": None, "appearance_ratios": None, "pngs": [],
     }
     if measure:
@@ -623,17 +758,21 @@ def _cli(argv: list[str]) -> int:
     ap.add_argument("--name")
     ap.add_argument("--max-tris", type=int)
     ap.add_argument("--max-input-tris", type=int, default=MAX_INPUT_TRIS)
-    ap.add_argument("--method", default="voxel", choices=METHODS)
+    ap.add_argument("--method", default="voxel", choices=(*METHODS, "auto"), help="auto: try voxel and scan, keep the better silhouette")
     ap.add_argument("--atlas", type=int, help="map size in px (power of two); default 1024 or the budget cap")
     ap.add_argument("--height", type=float, help="normalize to this height in meters first")
+    ap.add_argument("--clearcoat", nargs=2, type=float, metavar=("WEIGHT", "ROUGHNESS"), help="clear coat on the baked material, e.g. 1.0 0.05")
+    ap.add_argument("--length", type=float, help="normalize the longest extent to this many meters (cars)")
+    ap.add_argument("--long-axis", choices=("X", "Y", "Z"), help="turn the model so its longest extent lies on this axis")
     a = ap.parse_args(argv)
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    kitbash.clean_scene()  # first: otherwise the default Cube is normalized and baked with the model
     objs = kitbash.import_asset(a.src)
-    kitbash.normalize(objs, target_height_m=a.height)
+    kitbash.normalize(objs, target_height_m=a.height, length_m=a.length, long_axis=a.long_axis)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     name = a.name or os.path.basename(a.out.rstrip("/"))
     res = optimize_to_budget(meshes, budget=a.budget, out_dir=a.out, name=name, max_tris=a.max_tris, atlas=a.atlas,
-                             method=a.method, max_input_tris=a.max_input_tris)
+                             method=a.method, max_input_tris=a.max_input_tris,
+                             clearcoat=tuple(a.clearcoat) if a.clearcoat else None)
     print("OPTIMIZE_RESULT " + json.dumps(res, default=str))
     print("QA PASS" if res["pass"] else "QA FAIL: " + "; ".join(res["qa"]["failures"]))
     return 0 if res["pass"] else 2

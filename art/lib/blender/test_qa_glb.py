@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 import struct
 import subprocess
 import tempfile
@@ -24,6 +25,22 @@ def glb(json_text: str) -> bytes:
     j = json_text.encode()
     j += b" " * (-len(j) % 4)
     return struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j)) + struct.pack("<II", len(j), 0x4E4F534A) + j
+
+
+def box_glb(sx: float, sy: float, sz: float) -> bytes:
+    """A GLB with one triangle spanning a box of the given size (positions only), lying on y=0."""
+    pos = struct.pack("<9f", 0, 0, 0, sx, 0, 0, sx / 2, sy, sz)
+    j = json.dumps({
+        "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",
+                       "min": [0, 0, 0], "max": [sx, sy, sz]}],
+        "bufferViews": [{"buffer": 0, "byteLength": len(pos)}], "buffers": [{"byteLength": len(pos)}],
+    }).encode()
+    j += b" " * (-len(j) % 4)
+    total = 12 + 8 + len(j) + 8 + len(pos)
+    return (struct.pack("<III", 0x46546C67, 2, total) + struct.pack("<II", len(j), 0x4E4F534A) + j
+            + struct.pack("<II", len(pos), 0x004E4942) + pos)
 
 
 class QaGlb(unittest.TestCase):
@@ -78,6 +95,19 @@ class QaGlb(unittest.TestCase):
         r = run(self.file(glb(j)))
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertIn("QA FAIL: internal error:", r.stderr)
+
+    def test_long_axis(self) -> None:
+        f = self.file(box_glb(1.8, 1.5, 4.0))  # a car: long on Z
+        base = ["--no-ground", "--json"]
+        for extra in ([], ["--long-axis", "any"], ["--long-axis", "Z"]):
+            r = run(f, *base, *extra)
+            self.assertEqual(json.loads(r.stdout.splitlines()[0])["warnings"], [], (extra, r.stdout))
+        r = run(f, *base, "--long-axis", "Y")
+        rep = json.loads(r.stdout.splitlines()[0])
+        self.assertTrue(any("longest axis is Z, expected Y" in w for w in rep["warnings"]), r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout)  # a warning never changes the exit code
+        self.assertEqual(run(f, "--long-axis", "W").returncode, 2)
+        self.assertEqual(run(f, "--long-axis").returncode, 2)
 
     def test_bad_args(self) -> None:
         f = self.file(glb('{"asset":{"version":"2.0"}}'))

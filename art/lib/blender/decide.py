@@ -5,13 +5,21 @@ credit, anything with an unclear license is rejected; the low tier budget is
 under 250 draw calls and 300k triangles for a whole scene, so one prop above
 PROP_TRI_LIMIT is flagged as "download, then decimate".
 
-    python3 -I art/lib/blender/decide.py "wooden barrel"
+    python3 -I art/lib/blender/decide.py "five-door hatchback car" --exclude three-door --exclude coupe
+
+Ranking: relevance (every query word in id/name/tags), then how many query
+words are in the NAME (not only tags), then in tags, then popularity (likes and
+views, Sketchfab only), then the API's own order. ``--exclude`` drops any hit
+whose id, name or tags contain all the words of that phrase ("three-door").
 """
 
 from __future__ import annotations
 
+import argparse
+import math
 import re
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -67,16 +75,48 @@ def relevance(asset: acquire.Asset, query: str) -> int:
     return 2
 
 
+def _exclude_tokens(text: str) -> list[str]:
+    """Lowercase letter/digit runs, no stemming: "3-door" -> ["3", "door"], "4x4" -> ["4x4"]."""
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+
+def excluded(asset: acquire.Asset, phrases: Sequence[str]) -> bool:
+    """True when a phrase appears as adjacent whole words in the asset's id, name or one tag.
+
+    "3-door" matches "Compact 3-door hatch" but not "5-door" or "outdoor chair". A phrase
+    with no letters or digits is a ValueError (it would silently exclude nothing).
+    """
+    fields = [_exclude_tokens(f) for f in (asset.asset_id, asset.name, *asset.tags)]
+    for p in phrases:
+        t = _exclude_tokens(p)
+        if not t:
+            raise ValueError(f"--exclude {p!r} has no letters or digits")
+        if any(f[i:i + len(t)] == t for f in fields for i in range(len(f) - len(t) + 1)):
+            return True
+    return False
+
+
+def _rank_key(asset: acquire.Asset, query: str) -> tuple[int, int, int, float]:
+    """Higher is better: relevance, query words in the name, query words in tags, popularity."""
+    q = _tokens(query)
+    name, tags = _tokens(f"{asset.asset_id} {asset.name}"), _tokens(" ".join(asset.tags))
+    pop = math.log1p(asset.likes or 0) + 0.5 * math.log1p(asset.views or 0)
+    return relevance(asset, query), sum(_has(name, t) for t in q), sum(_has(tags, t) for t in q), pop
+
+
 def _line(a: acquire.Asset, rel: int) -> str:
     tris = f"{a.polycount} tris" if a.polycount else "tris unknown"
-    return f"  {'match' if rel == 2 else 'weak'}: {a.id} {a.name!r} ({a.license}, {tris})"
+    extra = f", by {', '.join(a.authors)!r}" if a.authors else ""  # repr: untrusted text
+    extra += f", {a.likes} likes" if a.likes is not None else ""
+    extra += f", {a.views} views" if a.views is not None else ""
+    return f"  {'match' if rel == 2 else 'weak'}: {a.id} {a.name!r} ({a.license}, {tris}{extra})"
 
 
-def recommend(hits: list[acquire.Asset], query: str, kind: str = "models") -> str:
+def recommend(hits: list[acquire.Asset], query: str, kind: str = "models", exclude: Sequence[str] = ()) -> str:
     """Pick the best relevant, usable hit of `kind`; weak or no relevance means build."""
-    usable = [a for a in hits if a.kind == kind and license_ok(a.license)]
-    rated = sorted(((relevance(a, query), -i, a) for i, a in enumerate(usable)), key=lambda r: r[:2], reverse=True)
-    rated = [(r, a) for r, _, a in rated if r > 0]
+    usable = [a for a in hits if a.kind == kind and license_ok(a.license) and not excluded(a, exclude)]
+    rated = sorted(((_rank_key(a, query), -i, a) for i, a in enumerate(usable)), key=lambda r: (r[0], r[1]), reverse=True)
+    rated = [(k[0], a) for k, _, a in rated if k[0] > 0]
     if not rated:
         return f"build: nothing suitable for {query!r} (no relevant CC0/CC-BY {kind} hit)"
     top = "\n".join(_line(a, r) for r, a in rated[:TOP_N])
@@ -92,12 +132,20 @@ def recommend(hits: list[acquire.Asset], query: str, kind: str = "models") -> st
             f"{top}\nread the name before trusting the hit")
 
 
-def build_or_download(query: str, kind: str = "models") -> str:
+def build_or_download(query: str, kind: str = "models", exclude: Sequence[str] = ()) -> str:
     notes: list[str] = []
-    out = recommend(acquire.search(query, kinds=(kind,), notes=notes), query, kind)
+    out = recommend(acquire.search(query, kinds=(kind,), notes=notes), query, kind, exclude)
     sources = "sources: polyhaven, ambientcg" + "".join(f"; {n}" for n in notes)
     return f"{sources}\n{out}"
 
 
 if __name__ == "__main__":
-    print(build_or_download(" ".join(sys.argv[1:]) or "barrel"))
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("query", nargs="*")
+    ap.add_argument("--exclude", action="append", default=[], help="drop hits containing these words (repeatable)")
+    ns = ap.parse_args()
+    try:
+        [excluded(acquire.Asset("x", "x", "x", "models", []), [e]) for e in ns.exclude]  # validate before any network call
+    except ValueError as e:
+        ap.error(str(e))
+    print(build_or_download(" ".join(ns.query) or "barrel", exclude=ns.exclude))

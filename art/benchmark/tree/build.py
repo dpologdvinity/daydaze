@@ -44,8 +44,8 @@ import optimize_model  # noqa: E402
 from export_pipeline import export_glb  # noqa: E402
 
 TARGET_H = 10.0  # m: a mature oak is 8 to 15 m
-TRUNK_TRIS = 7500  # what voxel+collapse reaches (it stalls near 7.2k: thin disconnected twig shells)
-TRUNK_FINAL_TRIS = 4500  # second plain collapse pass on the baked low (UVs ride along)
+TRUNK_TRIS = 6000  # scan reaches 3.4k at IoU 0.80 and 7.3k at 0.855; 6k keeps LOD0 near 14k with the 8k cards
+TRUNK_FINAL_TRIS = 6000  # a second collapse pass on the baked low only runs when it is above this (UVs ride along)
 LOD1_KEEP = 10  # LOD1 keeps every 9th card
 LOD1_GROW = 2.3  # ... and scales it about its own center so the crown still reads full
 LOD1_TRUNK_TRIS = 500
@@ -66,30 +66,31 @@ def _arg(i: int, default: str) -> str:
 # --------------------------------------------------------------------------
 def stage_trunk(src: str, out: str) -> None:
     """Import, normalize, split, bake the trunk, save work.blend with the cards beside the low trunk."""
-    for o in [o for o in bpy.data.objects if o.name == "Cube"]:  # the --factory-startup cube would pollute every bbox
-        bpy.data.objects.remove(o, do_unlink=True)
+    kitbash.clean_scene()  # the --factory-startup cube would pollute every bbox
     objs = kitbash.import_asset(src)
-    for o in objs:  # normalize() merges "duplicate" materials by name suffix and collapses the leaf atlases: remember them first
+    for o in objs:  # remember which atlas each card used (normalize keeps distinct materials, this is just the lookup key)
         if o.type == "MESH":
             o["atlas"] = o.material_slots[0].material.name
     issues = kitbash.normalize(objs, target_height_m=TARGET_H)
     print("NORMALIZE", json.dumps(issues, default=str))
-    meshes = [o for o in bpy.data.objects if o.type == "MESH" and "atlas" in o]  # `objs` holds freed empties after normalize()
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and "atlas" in o]  # (objs is also live-only now)
     trunk = [o for o in meshes if o["atlas"] == TRUNK_MAT]
     cards = [o for o in meshes if o not in trunk]
     print("CARD_MAT_COUNTS", {m: sum(1 for o in cards if o["atlas"] == m) for m in CARD_MATS})
     print("SPLIT trunk objs", len(trunk), "card objs", len(cards))
-    method = _arg(3, "voxel")
+    method = _arg(3, "auto")  # auto: voxel vs scan by silhouette (scan wins on the scanned trunk)
     res = optimize_model.optimize_to_budget(
         trunk, budget="hero_scan", max_tris=TRUNK_TRIS, out_dir=os.path.join(out, "trunk"), name="oak_trunk",
         method=method, measure=False, keep_work=True,
     )
     print("TRUNK_RESULT", json.dumps({k: res[k] for k in ("method_used", "fallback_reason", "pass", "after", "bake_seconds")}, default=str))
     low = bpy.data.objects["oak_trunk_low"]
-    mod = low.modifiers.new("d", "DECIMATE")
-    mod.ratio = TRUNK_FINAL_TRIS / sum(len(p.vertices) - 2 for p in low.data.polygons)
-    with bpy.context.temp_override(object=low, active_object=low):
-        bpy.ops.object.modifier_apply(modifier=mod.name)
+    low_tris = sum(len(p.vertices) - 2 for p in low.data.polygons)
+    if low_tris > TRUNK_FINAL_TRIS:
+        mod = low.modifiers.new("d", "DECIMATE")
+        mod.ratio = TRUNK_FINAL_TRIS / low_tris
+        with bpy.context.temp_override(object=low, active_object=low):
+            bpy.ops.object.modifier_apply(modifier=mod.name)
     odd = [o.name for o in cards if o["atlas"] not in CARD_MATS]
     print("ODD_CARD_OBJECTS", odd)
     for o in list(bpy.data.objects):  # keep only the low trunk and the cards; drop the 190k source and temp work

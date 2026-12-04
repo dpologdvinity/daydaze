@@ -88,6 +88,8 @@ class Asset:
     tags: list[str] = field(default_factory=list)
     page: str = ""  # human page (Sketchfab / Poly Pizza)
     download: str = ""  # direct file URL (Poly Pizza only; Sketchfab needs an API call)
+    likes: int | None = None  # popularity signals (Sketchfab search gives likes and views); None = not offered
+    views: int | None = None
 
     @property
     def id(self) -> str:
@@ -234,12 +236,19 @@ def polypizza_key() -> str | None:
 
 
 def _tri_count(v: object) -> int | None:
-    """Triangle count from untrusted JSON: a non-negative int or digit string, else None (unknown)."""
+    """Count from untrusted JSON: a non-negative int or short ASCII digit string, else None (unknown).
+
+    ``str.isdigit`` is true for "²" and ``int()`` raises on 5000-digit strings, so both are screened first.
+    """
     if isinstance(v, bool):
         return None
     if isinstance(v, int):
-        return v if v >= 0 else None
-    return int(v) if isinstance(v, str) and v.strip().isdigit() else None
+        return v if 0 <= v < 10**12 else None
+    if isinstance(v, str):
+        t = v.strip()
+        if t.isascii() and t.isdigit() and len(t) < 12:
+            return int(t)
+    return None
 
 
 def parse_sketchfab(payload: dict) -> list[Asset]:
@@ -266,6 +275,7 @@ def parse_sketchfab(payload: dict) -> list[Asset]:
             [str(who or "unknown")], lic,
             _tri_count(r.get("faceCount")), str(thumb), tags=tags,
             page=f"https://sketchfab.com/3d-models/{r['uid']}",
+            likes=_tri_count(r.get("likeCount")), views=_tri_count(r.get("viewCount")),
         ))
     return out
 

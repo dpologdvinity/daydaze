@@ -1,7 +1,7 @@
 // Headless QA for an optimized GLB, using the same loader stack as the game
 // (three GLTFLoader + MeshoptDecoder) in plain Node. Usage:
 //   node art/lib/blender/qa_glb.mjs <file.glb> [--max-tris 8000] [--max-materials 4]
-//        [--max-draws 8] [--max-tex 2048] [--max-vram-mb 48] [--max-file-mb 64] [--no-ground] [--json]
+//        [--max-draws 8] [--max-tex 2048] [--max-vram-mb 48] [--max-file-mb 64] [--long-axis Y|X|Z|any] [--no-ground] [--json]
 // Reports triangles, draw calls, textures + VRAM estimate, world bounding box
 // (meters), grounding/orientation, missing UVs, NaN/degenerate triangles,
 // non-power-of-two textures and flat normal maps. Exit code 1 on a QA failure, 2 on bad arguments or an unparseable file.
@@ -14,9 +14,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 // Exit codes: 0 pass, 1 QA FAIL (the asset is bad), 2 usage error or unparseable input.
 const USAGE =
-  "usage: qa_glb.mjs <file.glb> [--max-tris N] [--max-materials N] [--max-draws N] [--max-tex N] [--max-vram-mb N] [--max-file-mb N] [--no-ground] [--json]";
+  "usage: qa_glb.mjs <file.glb> [--max-tris N] [--max-materials N] [--max-draws N] [--max-tex N] [--max-vram-mb N] [--max-file-mb N] [--long-axis Y|X|Z|any] [--no-ground] [--json]";
 const NUMERIC = ["max-tris", "max-materials", "max-draws", "max-tex", "max-vram-mb", "max-file-mb"];
 const FLAGS = ["no-ground", "json"];
+const AXES = ["x", "y", "z", "any"];
 /** Strip ESC, C0/C1 controls and newlines so a hostile file or node name cannot forge output or drive the terminal. */
 // eslint-disable-next-line no-control-regex
 const printable = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, "?");
@@ -36,6 +37,11 @@ for (let i = 0; i < args.length; i++) {
     const n = Number(args[i + 1]);
     if (args[i + 1] === undefined || !Number.isFinite(n) || n <= 0) usage(`${a} needs a positive number, got ${args[i + 1]}`);
     values.set(a.slice(2), n);
+    i++;
+  } else if (a === "--long-axis") {
+    const v = String(args[i + 1]).toLowerCase();
+    if (!AXES.includes(v)) usage(`--long-axis needs Y, X, Z or any, got ${args[i + 1]}`);
+    values.set("long-axis", v);
     i++;
   } else usage(`unknown option ${a}`);
 }
@@ -165,7 +171,10 @@ for (const [tex, role] of textures) {
 }
 const vramMb = vramBytes / 1048576;
 const grounded = Math.abs(box.min.y) < 0.02;
-if (size.z > size.y * 2 && size.z > size.x) warns.push("longest axis is Z, taller than high: possibly exported Z-up");
+// Cars and planes are legitimately long on Z or X: warn only when the caller named the axis the model should be longest on.
+const wantAxis = opt("long-axis", "any");
+const longest = size.x >= size.y && size.x >= size.z ? "x" : size.y >= size.z ? "y" : "z";
+if (wantAxis !== "any" && longest !== wantAxis) warns.push(`longest axis is ${longest.toUpperCase()}, expected ${wantAxis.toUpperCase()} (possibly exported with the wrong up axis)`);
 if (!grounded && !args.includes("--no-ground")) warns.push(`bottom of bbox at y=${box.min.y.toFixed(3)} (not on the ground)`);
 if (size.length() < 0.02 || size.length() > 50) fails.push(`bbox diagonal ${size.length().toFixed(3)} m is not a plausible prop size`);
 if (tris > budget.tris) fails.push(`${tris} tris > ${budget.tris}`);
