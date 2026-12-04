@@ -17,11 +17,12 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from optimize_model import optimize_to_budget  # noqa: E402
+from optimize_model import _clean, optimize_to_budget  # noqa: E402
 
 out_dir = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/tmp/optimize/selftest"
 os.makedirs(out_dir, exist_ok=True)
@@ -119,6 +120,33 @@ leaf_m = next(m for n, m in mats.items() if "leaf" in n)
 glass_m = next(m for n, m in mats.items() if "glass" in n)
 assert leaf_m.get("alphaMode") == "MASK", leaf_m
 assert "KHR_materials_transmission" in glass_m.get("extensions", {}) or glass_m.get("alphaMode") == "BLEND", glass_m
+
+# Regression: a sliver (vertex 2e-6 m from a neighbor) collapses to a degenerate triangle once meshopt
+# quantizes positions to 14 bits; _clean must remove it.
+import bmesh  # noqa: E402
+
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=0.5, location=(0, 5, 0))
+sl = bpy.context.active_object
+bm = bmesh.new()
+bm.from_mesh(sl.data)
+bm.verts.ensure_lookup_table()
+v0, v1 = bm.verts[0], bm.verts[1]
+vn = bm.verts.new(v0.co + Vector((0, 0, 2e-6)))
+bm.faces.new((v0, v1, vn))
+bm.to_mesh(sl.data)
+bm.free()
+sl.data.update()
+
+
+def collapsed(ob: bpy.types.Object) -> int:
+    co = np.array([tuple(v.co) for v in ob.data.vertices])
+    q = np.round((co - co.min(0)) / (np.ptp(co, axis=0).max() / 16383)).astype(int)
+    return sum(len({tuple(q[i]) for i in p.vertices}) < 3 for p in ob.data.polygons)
+
+
+assert collapsed(sl) >= 1
+_clean(sl)
+assert collapsed(sl) == 0, collapsed(sl)
 
 # Error paths.
 for bad, msg in ((lambda: optimize_to_budget([], out_dir=out_dir, name="x"), "nothing to optimize"),

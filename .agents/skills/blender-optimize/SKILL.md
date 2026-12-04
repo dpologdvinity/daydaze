@@ -30,7 +30,7 @@ Rules learned:
 - Glass/transmission and alpha-cut cards are kept as their own materials (not baked).
 - Skinned meshes are refused; optimize the static mesh, then rig.
 - Sneaker (29k scan) at 8k, silhouette IoU: collapse 0.964, twopass 0.978, voxel 0.980, quadriflow 0.987 (looks near identical); at 15k quadriflow 0.995.
-- Known gap: at 8k qa_glb sometimes reports 1-3 degenerate triangles after meshopt quantization (hero_scan passes); not yet root-caused.
+- qa_glb counts triangles that collapse under meshopt's 14-bit position quantization as degenerate. The remesh path welds at diag/8192 and removes needle faces (`_clean`), so the 8k sneaker passes QA; regression test in test_optimize_model.py.
 - Vertex-group boundary protection made collapse worse on scans; it is deliberately not used.
 - Bake time is ~1 min for 30k high tris at 1024.
 - Self-test: `art/lib/blender/test_optimize_model.py` (about 5 min).

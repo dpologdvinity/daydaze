@@ -273,8 +273,11 @@ def _clean(obj: Any) -> None:
     """Drop zero-area and needle triangles and stray verts left by remesh + snap (qa_glb counts them)."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
-    bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges)
+    # Weld above meshopt's 14-bit position cell (diag/2^13 is ~2 cells): finer features collapse to
+    # degenerate triangles on quantization, which qa_glb rejects.
+    cell = max(1e-7, _diag(obj) / 8192)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=cell)
+    bmesh.ops.dissolve_degenerate(bm, dist=cell, edges=bm.edges)
     bmesh.ops.triangulate(bm, faces=bm.faces)  # n-gons with collinear verts would triangulate degenerate at export
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < max(1e-8, 2e-4 * max(e.calc_length() for e in f.edges) ** 2)], context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
