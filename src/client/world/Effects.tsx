@@ -13,6 +13,7 @@ import { aoLook, type QualityTier } from "../../game/graphics.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import { ColorGrading } from "../effects/ColorGrading.tsx";
 import { DrunkPost } from "../effects/DrunkPost.tsx";
+import { AutoExposure } from "./AutoExposure.tsx";
 
 /**
  * The post stack. `post` adds bloom and the vignette (not with `natural`), `ao` adds ambient
@@ -62,6 +63,7 @@ export default function Effects({
         />
       )}
       <DrunkPost room={room} />
+      {natural && <AutoExposure />}
       <ToneMapping
         mode={natural ? ToneMappingMode.NEUTRAL : ToneMappingMode.ACES_FILMIC}
       />
