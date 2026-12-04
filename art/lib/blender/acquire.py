@@ -69,7 +69,7 @@ _LIC_RE = re.compile(r"(CC0|CC-BY)(?: (\d\.\d))?")  # Poly Pizza licence text we
 
 _last_request = 0.0
 _deadline: float | None = None
-_cache_dir: Path | None = None
+_cache_dirs: dict[str, Path] = {}
 
 
 @dataclass
@@ -149,18 +149,22 @@ def redact(text: str) -> str:
     return text
 
 
-def check_url(url: str) -> None:
-    """Allow only https URLs on ALLOWED_HOSTS (API JSON is untrusted)."""
+def check_url(url: str, hosts: frozenset[str] | None = None) -> None:
+    """Allow only https URLs on `hosts` (default ALLOWED_HOSTS; API JSON is untrusted)."""
+    hosts = ALLOWED_HOSTS if hosts is None else hosts
     u = urllib.parse.urlsplit(url)
-    if u.scheme != "https" or (u.hostname or "") not in ALLOWED_HOSTS or u.port not in (None, 443):
-        raise ValueError(f"refusing URL {url!r}: need https (port 443) on one of {sorted(ALLOWED_HOSTS)}")
+    if u.scheme != "https" or (u.hostname or "") not in hosts or u.port not in (None, 443):
+        raise ValueError(f"refusing URL {url[:100]!r}: need https (port 443) on one of {sorted(hosts)}")
 
 
 class _CheckedRedirect(urllib.request.HTTPRedirectHandler):
     """Re-validate scheme and host on every redirect hop."""
 
+    def __init__(self, hosts: frozenset[str] | None = None) -> None:
+        self.hosts = hosts
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        check_url(newurl)
+        check_url(newurl, self.hosts)
         new = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new is not None and urllib.parse.urlsplit(newurl).hostname != urllib.parse.urlsplit(req.full_url).hostname:
             for h in ("Authorization", "X-auth-token"):  # never forward a key to another host
@@ -194,20 +198,19 @@ def _json(url: str, headers: dict[str, str] | None = None) -> object:
     return json.loads(_get(url, headers=headers))
 
 
-def cache_dir() -> Path:
-    """Private per-user cache (0700, owned by us); falls back to a fresh mkdtemp."""
-    global _cache_dir
-    if _cache_dir is None:
-        d = Path.home() / ".cache" / "daydaze-acquire"
+def cache_dir(name: str = "daydaze-acquire") -> Path:
+    """Private per-user cache `~/.cache/<name>` (0700, owned by us); falls back to a fresh mkdtemp. Memoized per name."""
+    if name not in _cache_dirs:
+        d = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / name
         try:
             os.makedirs(d, mode=0o700, exist_ok=True)
             st = d.stat()
             if st.st_uid != os.getuid() or st.st_mode & 0o077:
                 raise PermissionError(f"{d} is not private to this user")
-            _cache_dir = d
+            _cache_dirs[name] = d
         except OSError:
-            _cache_dir = Path(tempfile.mkdtemp(prefix="daydaze-acquire-"))  # mode 0700
-    return _cache_dir
+            _cache_dirs[name] = Path(tempfile.mkdtemp(prefix=f"{name}-"))  # mode 0700
+    return _cache_dirs[name]
 
 
 def _cached_json(name: str, url: str) -> object:
