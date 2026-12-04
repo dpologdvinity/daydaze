@@ -121,6 +121,7 @@ bm.to_mesh(me)
 bm.free()
 slab = bpy.data.objects.new("slab", me)
 bpy.context.scene.collection.objects.link(slab)
+assert om._flat_fraction(slab) > om.PLANAR_FLAT_FRAC > om._flat_fraction(cube), (om._flat_fraction(slab), om._flat_fraction(cube))  # flat top vs bumpy sphere
 low = slab.copy()
 low.data = slab.data.copy()
 bpy.context.scene.collection.objects.link(low)

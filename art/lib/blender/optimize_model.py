@@ -81,8 +81,10 @@ QA_TIMEOUT_S = 300
 CANDIDATE_S = 240.0  # hard wall-clock cap per reduction candidate (voxel, scan, collapse...); checked between every stage and loop pass
 AUTO_TOTAL_S = 480.0  # method="auto": past this the remaining candidates are skipped and collapse is the fallback
 MAX_VOXEL_FACES = 1_500_000  # estimated faces of a voxel remesh; above this the voxel size is coarsened (a Blender operator cannot be interrupted)
-PLANAR_MAX_TRIS = 100_000  # the cheap 5 degree planar dissolve is skipped above this: on a dense voxel mesh a flat table top is one
-# huge coplanar region and Blender's dissolve then runs for 15+ minutes (the coffee-table hang); collapse alone handles big meshes
+PLANAR_MAX_TRIS = 100_000  # the cheap 5 degree planar dissolve is skipped above this many tris when ...
+PLANAR_FLAT_FRAC = 0.2  # ... this share of the surface area faces one direction: on a dense voxel mesh a flat table top is one
+# huge coplanar region and Blender's dissolve then runs for 15+ minutes (the coffee-table hang); collapse alone handles it.
+# Bumpy dense meshes (no big flat region) still get the dissolve: skipping it changes the topology and the baked normal detail.
 MAX_DECIMATE_PASSES = 8  # collapse re-aims at most this often
 
 
@@ -455,6 +457,20 @@ def _split_by_class(high: Any) -> dict[str, Any]:
     return out
 
 
+def _flat_fraction(obj: Any) -> float:
+    """Share of the surface area whose face normals fall in the single most common ~3 degree direction bin (a flat table top: ~0.35)."""
+    me = obj.data
+    n = len(me.polygons)
+    if n == 0:
+        return 0.0
+    nor = np.empty(n * 3, dtype=np.float32)
+    area = np.empty(n, dtype=np.float32)
+    me.polygons.foreach_get("normal", nor)
+    me.polygons.foreach_get("area", area)
+    _, inv = np.unique(np.round(nor.reshape(n, 3) / 0.05).astype(np.int32), axis=0, return_inverse=True)
+    return float(np.bincount(inv.ravel(), weights=area).max() / max(float(area.sum()), 1e-12))
+
+
 def _decimate(obj: Any, target: int, planar: bool = True, planar_deg: float | None = None) -> None:
     """Reduce ``obj`` to about ``target`` triangles (planar dissolve, then collapse).
 
@@ -480,8 +496,8 @@ def _decimate(obj: Any, target: int, planar: bool = True, planar_deg: float | No
         m.angle_limit = math.radians(planar_deg)
         m.delimit = {"UV", "MATERIAL"}  # SHARP would pin every noisy imported edge
         bpy.ops.object.modifier_apply(modifier=m.name)
-    elif planar and _tris(obj) > PLANAR_MAX_TRIS:
-        print(f"[optimize] skipping the planar dissolve: {_tris(obj)} tris > {PLANAR_MAX_TRIS} (it stalls on huge coplanar regions)", flush=True)
+    elif planar and _tris(obj) > PLANAR_MAX_TRIS and _flat_fraction(obj) > PLANAR_FLAT_FRAC:
+        print(f"[optimize] skipping the planar dissolve: {_tris(obj)} tris with a huge flat region (it stalls on those)", flush=True)
     elif planar and _tris(obj) > 2.5 * target:  # cheap planar pass first; seams, sharp edges and materials delimit
         m = obj.modifiers.new("planar", "DECIMATE")
         m.decimate_type = "DISSOLVE"

@@ -345,7 +345,8 @@ def _leaf_mat() -> bpy.types.Material:
 
 lm2 = _leaf_mat()
 try:  # cards that alone fill the budget fail early, before any bake, with advice
-    optimize_to_budget([_canopy(3400, lm2), _copy_of(body, "budget_body")], budget="hero", out_dir=out_dir, name="selftest_cardbudget")
+    optimize_to_budget([_canopy(3400, lm2), _copy_of(body, "budget_body")], budget="hero", out_dir=out_dir, name="selftest_cardbudget",
+                       plan="bake")  # an in-budget model would take the repack path, which never reduces or bakes, so the guard is not needed there
 except ValueError as e:
     assert "make_far_lod" in str(e) and "80%" in str(e), e
 else:
