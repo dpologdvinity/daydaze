@@ -71,7 +71,15 @@ def import_asset(path: str | Path) -> list[bpy.types.Object]:
                 bpy.context.scene.collection.objects.link(ob)
     else:
         raise ValueError(f"unsupported asset type {ext!r}")
-    return [o for o in bpy.data.objects if o not in before]
+    new = [o for o in bpy.data.objects if o not in before]
+    # The glTF importer adds an Icosphere "bone shape" mesh per armature (it pollutes the bbox): drop
+    # meshes that serve as a bone custom_shape and have no vertex groups.
+    shapes = {pb.custom_shape for o in new if o.type == "ARMATURE" for pb in o.pose.bones if pb.custom_shape}
+    helpers = [o for o in new if o in shapes and o.type == "MESH" and not o.vertex_groups]
+    keep = [o for o in new if o not in helpers]  # before removal: freed objects cannot be compared
+    for o in helpers:
+        bpy.data.objects.remove(o)
+    return keep
 
 
 def world_bbox(objs: list[bpy.types.Object]) -> tuple[Vector, Vector]:
@@ -139,6 +147,147 @@ def ensure_principled(mat: bpy.types.Material) -> bpy.types.Node:
     return pr
 
 
+def _is_skinned(o: bpy.types.Object) -> bool:
+    """True for a mesh with an Armature modifier that points at an armature."""
+    return o.type == "MESH" and any(m.type == "ARMATURE" and m.object is not None for m in o.modifiers)
+
+
+def eval_bbox(meshes: list[bpy.types.Object]) -> tuple[Vector, Vector]:
+    """World bbox of the EVALUATED meshes (armature pose and modifiers applied), unlike ``world_bbox``."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+    for o in meshes:
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        try:
+            if not me.vertices:
+                continue
+            co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+            me.vertices.foreach_get("co", co)
+            m = np.array(ev.matrix_world)
+            pts = co.reshape(-1, 3).astype(np.float64) @ m[:3, :3].T + m[:3, 3]
+            lo, hi = np.minimum(lo, pts.min(0)), np.maximum(hi, pts.max(0))
+        finally:
+            ev.to_mesh_clear()
+    if not np.isfinite(lo).all():
+        raise ValueError("no mesh objects")
+    return Vector(lo.tolist()), Vector(hi.tolist())
+
+
+def weld_by_distance(obj: bpy.types.Object, rel: float = 1e-6) -> int:
+    """Merge vertices closer than ``rel`` x the mesh's bbox diagonal; returns the number of vertices removed.
+
+    The glTF importer splits every UV seam and hard edge into separate vertices, so a
+    model is a pile of disconnected shells and Decimate COLLAPSE tears it into
+    shards (silhouette IoU and QA stay green). Weld before any reduction.
+    What survives: per-loop UVs (bmesh keeps them per loop). What does not: of two merged
+    vertices only ONE keeps its vertex-group weights (seam duplicates carry the same weights
+    in practice, so nothing changes; distinct-weight neighbors closer than ``rel`` would lose theirs).
+    Double-sided geometry (two coincident faces with opposite winding, as in leaves and fences)
+    is protected: the vertices of such pairs are not welded, so both sides survive.
+    """
+    me = obj.data
+    if not me.vertices:
+        return 0
+    co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    pts = co.reshape(-1, 3)
+    diag = float(np.linalg.norm(pts.max(0) - pts.min(0)))
+    dist = max(rel * diag, 1e-9)
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(me)
+        n = len(bm.verts)
+        seen: dict[frozenset[tuple[int, ...]], bmesh.types.BMFace] = {}
+        protected: set[bmesh.types.BMVert] = set()
+        for f in bm.faces:  # a face whose corner positions equal another face's is a double-sided twin
+            key = frozenset(tuple(int(round(c / dist)) for c in v.co) for v in f.verts)
+            if key in seen:
+                protected.update(f.verts)
+                protected.update(seen[key].verts)
+            else:
+                seen[key] = f
+        bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if v not in protected], dist=dist)
+        bm.to_mesh(me)
+    finally:
+        bm.free()
+    me.update()
+    return n - len(me.vertices)
+
+
+MAX_PANES = 500  # more than any facade; a larger list is almost certainly a bug
+
+
+def add_glass_panes(
+    obj: bpy.types.Object | None,
+    panes: list[tuple[object, ...]],
+    material: bpy.types.Material | None = None,
+    name: str = "glass_panes",
+) -> bpy.types.Object:
+    """Add one object of transmission quads (windows painted into a texture get real glass).
+
+    ``panes`` are world-space, either ``(center, (width, height), normal)`` (width runs along
+    the horizontal tangent ``up x normal``, height along Z; ``normal`` points out of the
+    building, which becomes the quad's front) or four corner points ``[p0, p1, p2, p3]``
+    (counter-clockwise seen from the front). The quads get UVs and one shared glass material
+    (Principled, Transmission 1, exported as KHR_materials_transmission, kept out of the bake by
+    ``optimize_to_budget``). If ``obj`` is given the glass object is parented to it only when it is
+    not skinned; otherwise it is left at the scene root in world space (nothing moves).
+    """
+    if not panes:
+        raise ValueError("add_glass_panes: no panes")
+    if len(panes) > MAX_PANES:
+        raise ValueError(f"add_glass_panes: {len(panes)} panes, the cap is {MAX_PANES}")
+    verts: list[Vector] = []
+    faces: list[tuple[int, int, int, int]] = []
+    for p in panes:
+        if len(p) == 4:
+            quad = [Vector(c) for c in p]  # type: ignore[arg-type]
+            if not all(math.isfinite(x) for v in quad for x in v):
+                raise ValueError(f"pane corners must be finite, got {p!r}")
+        elif len(p) == 3:
+            size = p[1]
+            if not (isinstance(size, (tuple, list)) and len(size) == 2 and all(isinstance(x, (int, float)) and math.isfinite(x) and x > 0 for x in size)):
+                raise ValueError(f"pane size must be (width, height), both finite and positive, got {size!r}")
+            w, h = size  # type: ignore[misc]
+            raw_n = Vector(p[2])  # type: ignore[arg-type]
+            if not all(math.isfinite(x) for x in (*raw_n, *p[0])) or raw_n.length < 1e-9:  # type: ignore[misc]
+                raise ValueError(f"pane center must be finite and normal non-zero, got {p!r}")
+            ctr, nrm = Vector(p[0]), raw_n.normalized()  # type: ignore[arg-type]
+            up = Vector((0, 0, 1)) if abs(nrm.z) < 0.99 else Vector((0, 1, 0))
+            right = up.cross(nrm).normalized()  # right x up == normal: the quad faces out
+            up = nrm.cross(right).normalized()
+            quad = [ctr + right * sx * w / 2 + up * sy * h / 2 for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        else:
+            raise ValueError(f"pane must be (center, size, normal) or 4 corners, got {p!r}")
+        i = len(verts)
+        verts += quad
+        faces.append((i, i + 1, i + 2, i + 3))
+    if material is None:
+        material = bpy.data.materials.new("glass")
+        material.use_nodes = True
+        b = material.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (0.75, 0.85, 0.9, 1)
+        b.inputs["Roughness"].default_value = 0.03
+        b.inputs["Transmission Weight"].default_value = 1.0
+        b.inputs["IOR"].default_value = 1.45
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    uv = me.uv_layers.new(name="UVMap")
+    for k, lp in enumerate(me.loops):
+        uv.data[k].uv = ((0, 0), (1, 0), (1, 1), (0, 1))[k % 4]
+    me.materials.append(material)
+    me.update()
+    glass = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(glass)
+    if obj is not None and obj.type == "MESH" and not _is_skinned(obj):
+        mw = glass.matrix_world.copy()
+        glass.parent = obj
+        glass.matrix_parent_inverse = obj.matrix_world.inverted()
+        glass.matrix_world = mw
+    return glass
+
+
 def normalize(
     objs: list[bpy.types.Object],
     target_height_m: float | None = None,
@@ -147,6 +296,7 @@ def normalize(
     forward: str = "-Y",
     length_m: float | None = None,
     long_axis: str | None = None,
+    rotate_z_deg: float = 0.0,
 ) -> dict[str, object]:
     """Bring imported parts to meters, upright, facing -Y, origin at the base.
 
@@ -154,44 +304,92 @@ def normalize(
     mesh data single-user, applies all transforms, scales uniformly to either
     `target_height_m` (Z), `length_m` (the longest extent, for cars and planes)
     or `real_size_m` (largest-ratio fit, keeps shape); give at most one.
-    `long_axis` ("X", "Y" or "Z") first turns the model 90 degrees about the
-    third axis so its longest extent lies on that axis (a car that imports
-    sideways); `forward` then applies to the turned model. Rotates the front to
+    `long_axis` ("X", "Y" or "Z"; "any" leaves the axes alone) first turns the
+    model 90 degrees about the third axis so its longest extent lies on that
+    axis (a car that imports sideways); `rotate_z_deg` (any multiple of 90) then
+    turns it about Z, and `forward` applies to the turned model. Scale is
+    computed AFTER every turn, so `length_m` is exact. Rotates the front to
     -Y and moves the origin to "bottom_center" or "center".
-    ``objs`` is edited in place to hold only the live mesh objects (the deleted
+    Armature-aware: when ``objs`` holds an armature or skinned meshes, the mesh
+    DATA and bones are never touched (that would detach the skin); the armature
+    object (and unparented skinned meshes) get the scale, turn and shift as
+    object transforms, so bones, weights and animation keys stay valid, and the
+    REST-pose evaluated mesh bbox decides scale and grounding. Armatures stay in ``objs``.
+    ``objs`` is edited in place to hold only the live mesh (and armature) objects (the deleted
     empties are removed from it). Returns {"no_uv": [...], "materials_merged": n,
-    "objects": [live meshes]}.
-    shortcut: armatures/skinned meshes are not handled, rig after kitbashing.
+    "objects": [live meshes], "armatures": [...]}.
     """
     if forward not in _FORWARD_TO_NEG_Y:
         raise ValueError(f"forward must be one of {sorted(_FORWARD_TO_NEG_Y)}")
     if origin not in ("bottom_center", "center"):
         raise ValueError("origin must be bottom_center or center")
-    if long_axis not in (None, "X", "Y", "Z"):
-        raise ValueError("long_axis must be X, Y or Z")
+    if long_axis not in (None, "any", "X", "Y", "Z"):
+        raise ValueError("long_axis must be X, Y, Z or any")
+    if (not isinstance(rotate_z_deg, (int, float)) or isinstance(rotate_z_deg, bool)
+            or abs(rotate_z_deg / 90 - round(rotate_z_deg / 90)) > 1e-9):
+        raise ValueError(f"rotate_z_deg must be a multiple of 90, got {rotate_z_deg!r}")
     if sum(x is not None for x in (target_height_m, length_m, real_size_m)) > 1:
         raise ValueError("give only one of target_height_m, length_m, real_size_m")
     meshes = [o for o in objs if o.type == "MESH"]
     if not meshes:
         raise ValueError("normalize: no mesh objects in objs")
+    skinned = [o for o in meshes if _is_skinned(o)]
+    armatures = [o for o in objs if o.type == "ARMATURE"]
+    for o in skinned:
+        armatures += [m.object for m in o.modifiers if m.type == "ARMATURE" and m.object is not None and m.object not in armatures]
+    rig = set(skinned) | set(armatures)
+    static = [o for o in meshes if o not in rig]
     unit = bpy.context.scene.unit_settings.scale_length  # applied so 1 unit = 1 m
-    for o in meshes:
+    for o in static:
         o.data = o.data.copy()  # break sharing so each mesh can be transformed
     bpy.context.view_layer.update()
-    for o in meshes:
+    for o in static:
         o.data.transform(o.matrix_world)
         o.parent = None
         o.matrix_world = Matrix.Identity(4)
+    roots = [o for o in rig if o.parent not in rig]
+    for o in roots:  # free the rig from empties above it, keeping its world transform
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
     bpy.context.scene.unit_settings.scale_length = 1.0
-    lo, hi = world_bbox(meshes)
+
+    def rest_eval_bbox() -> tuple[Vector, Vector]:
+        """Skinned bbox in REST pose, so scale and grounding do not depend on whatever pose the file was saved in."""
+        saved = [(a, a.data.pose_position) for a in armatures]
+        for a, _ in saved:
+            a.data.pose_position = "REST"
+        bpy.context.view_layer.update()
+        try:
+            return eval_bbox(skinned)
+        finally:
+            for a, pos in saved:
+                a.data.pose_position = pos
+            bpy.context.view_layer.update()
+
+    def bbox() -> tuple[Vector, Vector]:
+        boxes = ([world_bbox(static)] if static else []) + ([rest_eval_bbox()] if skinned else [])
+        return (Vector(np.minimum.reduce([np.array(b[0]) for b in boxes]).tolist()),
+                Vector(np.maximum.reduce([np.array(b[1]) for b in boxes]).tolist()))
+
+    def apply(m: Matrix) -> None:
+        for o in static:
+            o.data.transform(m)
+        for o in roots:
+            o.matrix_world = m @ o.matrix_world
+        if roots:
+            bpy.context.view_layer.update()
+
+    lo, hi = bbox()
     size = hi - lo
     turn = Matrix.Identity(4)
-    if long_axis:
+    if long_axis and long_axis != "any":
         cur, want = max(range(3), key=lambda i: size[i]), "XYZ".index(long_axis)
         if cur != want:  # swap the two axes: a quarter turn about the third
             third = 3 - cur - want
             turn = Matrix.Rotation(math.pi / 2, 4, "XYZ"[third])
-            size = Vector(abs(c) for c in (turn.to_3x3() @ size))
+    turn = Matrix.Rotation(math.radians(rotate_z_deg), 4, "Z") @ turn
+    size = Vector(abs(c) for c in (turn.to_3x3() @ size))
     scale = unit
     if target_height_m and size.z > 1e-9:
         scale = target_height_m / size.z
@@ -200,18 +398,14 @@ def normalize(
     elif real_size_m:
         scale = min(t / s for t, s in zip(real_size_m, size, strict=True) if s > 1e-9)
     rot = Matrix.Rotation(_FORWARD_TO_NEG_Y[forward], 4, "Z")
-    xf = Matrix.Scale(scale, 4) @ rot @ turn
-    for o in meshes:
-        o.data.transform(xf)
-    lo, hi = world_bbox(meshes)
+    apply(Matrix.Scale(scale, 4) @ rot @ turn)
+    lo, hi = bbox()
     cz = lo.z if origin == "bottom_center" else (lo.z + hi.z) / 2
-    shift = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, cz))
-    for o in meshes:
-        o.data.transform(Matrix.Translation(-shift))
+    apply(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, cz))))
     for o in objs:
         if o.type == "EMPTY":
             bpy.data.objects.remove(o)
-    objs[:] = meshes  # the removed empties are freed objects: touching them raises ReferenceError
+    objs[:] = meshes + [a for a in armatures if a not in meshes]  # the removed empties are freed objects: touching them raises ReferenceError
     merged = merge_duplicate_materials()
     for o in meshes:
         for slot in o.material_slots:
@@ -221,6 +415,7 @@ def normalize(
         "no_uv": [o.name for o in meshes if not o.data.uv_layers],
         "materials_merged": merged,
         "objects": list(meshes),
+        "armatures": list(armatures),
     }
 
 
@@ -533,6 +728,9 @@ def _cli(argv: list[str]) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="src", required=True)
     ap.add_argument("--height", type=float)
+    ap.add_argument("--length", type=float, help="normalize the longest extent to this many meters")
+    ap.add_argument("--long-axis", choices=("X", "Y", "Z", "any"), help="turn the model so its longest extent lies on this axis")
+    ap.add_argument("--rotate-z", type=float, default=0.0, help="extra turn about Z in degrees (multiple of 90)")
     ap.add_argument("--hue", type=float, default=0.0)
     ap.add_argument("--sat", type=float, default=1.0)
     ap.add_argument("--val", type=float, default=1.0)
@@ -541,12 +739,12 @@ def _cli(argv: list[str]) -> None:
     a = ap.parse_args(argv)
     clean_scene()
     objs = import_asset(a.src)
-    issues = normalize(objs, target_height_m=a.height)
+    issues = normalize(objs, target_height_m=a.height, length_m=a.length, long_axis=a.long_axis, rotate_z_deg=a.rotate_z)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     if a.hue or a.sat != 1.0 or a.val != 1.0:
         for m in {s.material for o in meshes for s in o.material_slots if s.material}:
             retint(m, a.hue, a.sat, a.val)
-    print("KITBASH_REPORT " + json.dumps({"issues": issues, **report(meshes)}))
+    print("KITBASH_REPORT " + json.dumps({"issues": {k: v for k, v in issues.items() if k not in ("objects", "armatures")}, **report(meshes)}))
     if a.glb:
         bpy.ops.export_scene.gltf(filepath=a.glb, export_format="GLB", use_selection=False)
     if a.png:  # last: adds a ground disc, sun and camera to the scene

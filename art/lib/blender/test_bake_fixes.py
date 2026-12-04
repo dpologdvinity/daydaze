@@ -91,4 +91,44 @@ with tempfile.TemporaryDirectory() as out:
     r_on = bake_high_to_low([flat_hi], flat_lo, 64, out, maps=("normal",), name="on")
     r_off = bake_high_to_low([flat_hi], flat_lo, 64, out, maps=("normal",), name="off", warn_ray_miss=False)
 assert r_on["stats"]["ray_miss_fraction"] == 0.0 and "ray_miss_fraction" not in r_off["stats"], (r_on["stats"], r_off["stats"])
+# 6. alpha="MASK" bakes the high material's texture alpha into the base map (it used to write A = 1 everywhere).
+import numpy as np
+import tempfile as _tf
+
+bpy.ops.mesh.primitive_plane_add(size=1.0, location=(5, 0, 0.001))  # leaf card: left half transparent, right half opaque
+leaf_hi = bpy.context.active_object
+bpy.ops.mesh.primitive_plane_add(size=1.0, location=(5, 0, 0))
+leaf_lo = bpy.context.active_object
+timg = bpy.data.images.new("leaf_tex", 8, 8, alpha=True)
+tpx = np.zeros((8, 8, 4), dtype=np.float32)
+tpx[:, 4:] = (0.1, 0.8, 0.1, 1.0)  # right half green + opaque
+tpx[:, :4] = (0.8, 0.1, 0.1, 0.0)  # left half red + transparent
+timg.pixels.foreach_set(tpx.ravel())
+lm = bpy.data.materials.new("leaf_hi")
+lm.use_nodes = True
+tn = lm.node_tree.nodes.new("ShaderNodeTexImage")
+tn.image, tn.interpolation = timg, "Closest"
+lm.node_tree.links.new(tn.outputs["Color"], lm.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+lm.node_tree.links.new(tn.outputs["Alpha"], lm.node_tree.nodes["Principled BSDF"].inputs["Alpha"])
+leaf_hi.data.materials.append(lm)
+with _tf.TemporaryDirectory() as out:
+    r = bake_high_to_low([leaf_hi], leaf_lo, 64, out, maps=("base",), name="leaf", alpha="MASK", warn_ray_miss=False)
+    img = bpy.data.images.load(r["paths"]["base"])
+    a = np.array(img.pixels[:]).reshape(64, 64, 4)[..., 3]
+    r_opaque = bake_high_to_low([leaf_hi], leaf_lo, 64, out, maps=("base",), name="leaf_op", warn_ray_miss=False)
+    a_op = np.array(bpy.data.images.load(r_opaque["paths"]["base"]).pixels[:]).reshape(64, 64, 4)[..., 3]
+assert a[:, 8:24].mean() < 0.1 and a[:, 40:56].mean() > 0.9, (a[:, 8:24].mean(), a[:, 40:56].mean())  # cut-out survives
+assert a_op.min() > 0.99, "OPAQUE must stay opaque"
+assert 0.3 < r["stats"]["alpha_mean"] < 0.7, r["stats"]
+alpha_node = r["material"].node_tree.nodes
+assert any(n.type == "MATH" and n.operation == "GREATER_THAN" for n in alpha_node), "MASK material lost its cutoff node"
+for bad_kw, msg in (({"alpha": "CUT"}, "alpha must be"), ({"alpha": "MASK", "maps": ("normal",)}, "base")):
+    n_mat, mats_before = len(bpy.data.materials), list(leaf_lo.data.materials)
+    try:
+        bake_high_to_low([leaf_hi], leaf_lo, 64, "/tmp", **{"maps": ("base",), **bad_kw})  # ray-miss check left ON
+        raise AssertionError(f"accepted {bad_kw}")
+    except ValueError as e:
+        assert msg in str(e), e
+    assert len(bpy.data.materials) == n_mat and list(leaf_lo.data.materials) == mats_before, "an invalid alpha must fail before the low's material is replaced"
+
 print("ALL PASS")

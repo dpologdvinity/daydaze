@@ -6,7 +6,7 @@ sends a polite, email-free User-Agent, waits 3 s between calls, caches search JS
 and keeps only reusable licenses.
 
 Safety rules (same as acquire.py): https on port 443 only, host allowlist
-(commons.wikimedia.org, upload.wikimedia.org), every redirect hop re-checked, a byte cap on every
+(commons.wikimedia.org, upload.wikimedia.org, thumb.wikimedia.org), every redirect hop re-checked, a byte cap on every
 response, a private 0700 per-user cache, and `fetch_thumb` writes one file into a NEW EMPTY directory
 you pass in. The image is untrusted data: nothing is executed or parsed beyond its bytes.
 
@@ -49,7 +49,9 @@ except ModuleNotFoundError:  # `python3 -I` leaves the script directory off sys.
 
 UA = "daydaze-reference/0.1 (+https://github.com/dpologdvinity/daydaze)"  # no email: the permission classifier blocks it
 API = "https://commons.wikimedia.org/w/api.php"
-ALLOWED_HOSTS = frozenset({"commons.wikimedia.org", "upload.wikimedia.org"})
+# thumb.wikimedia.org is where the API puts most `thumburl`s (CDN of the same operator); leaving it out silently dropped
+# every such file as "not found" (search returned nothing, thumb refused valid CC BY titles).
+ALLOWED_HOSTS = frozenset({"commons.wikimedia.org", "upload.wikimedia.org", "thumb.wikimedia.org"})
 CACHE_NAME = "daydaze-commons"
 REQUEST_GAP_S = 3.0
 TIMEOUT_S = 60
@@ -205,8 +207,15 @@ def _norm_title(title: str) -> str:
     return f"{prefix}:{rest[:1].upper()}{rest[1:]}" if rest else t
 
 
-def parse_pages(payload: dict, allow_sa: bool = False) -> list[Photo]:
-    """Photos from an `action=query ... prop=imageinfo` reply; unlicensed, non-image and malformed hits are dropped."""
+def parse_pages(payload: dict, allow_sa: bool = False, rejected: list[str] | None = None) -> list[Photo]:
+    """Photos from an `action=query ... prop=imageinfo` reply; unlicensed, non-image and malformed hits are dropped.
+
+    When ``rejected`` is a list, one ``"<title>: <reason>"`` line is appended per dropped page (license, mime, url host).
+    """
+    def reject(title: object, why: str) -> None:
+        if rejected is not None:
+            rejected.append(f"{_plain(title) or '?'}: {why}")
+
     q = payload.get("query")
     pages = q.get("pages", []) if isinstance(q, dict) else []
     out: list[tuple[int, Photo]] = []
@@ -215,16 +224,23 @@ def parse_pages(payload: dict, allow_sa: bool = False) -> list[Photo]:
         ii = info[0] if isinstance(info, list) and info and isinstance(info[0], dict) else None
         title = p.get("title") if isinstance(p, dict) else None
         if not ii or not isinstance(title, str) or not str(ii.get("mime", "")).startswith("image/"):
+            reject(title, "no imageinfo or not an image")
             continue
         meta = ii.get("extmetadata") if isinstance(ii.get("extmetadata"), dict) else {}
         lic = _license_ok(((meta.get("LicenseShortName") or {}).get("value") if isinstance(meta.get("LicenseShortName"), dict) else None), allow_sa)
         url, thumb = ii.get("url"), ii.get("thumburl") or ii.get("url")
-        if not lic or not isinstance(url, str) or not isinstance(thumb, str):
+        if not lic:
+            lname = meta.get("LicenseShortName")
+            reject(title, f"license {_plain(lname.get('value') if isinstance(lname, dict) else None)!r} not accepted (CC0, public domain, CC BY; CC BY-SA needs --allow-sa)")
+            continue
+        if not isinstance(url, str) or not isinstance(thumb, str):
+            reject(title, "no url")
             continue
         try:
             check_url(url)
             check_url(thumb)
-        except ValueError:
+        except ValueError as e:
+            reject(title, f"url refused: {e}")
             continue
         art = meta.get("Artist")
         out.append((p.get("index", 0) if isinstance(p.get("index"), int) else 0, Photo(
@@ -282,9 +298,11 @@ def fetch_thumb(title: str, width: int, out_dir: str | Path, allow_sa: bool = Fa
         raise ValueError(f"{out} must be a new or empty directory")
     _begin()
     data = _api({"action": "query", "titles": title, "iiurlwidth": str(width), **_IIPROPS}, max_age=RECHECK_TTL_S)
-    photos = [p for p in parse_pages(data, allow_sa) if _norm_title(p.title) == _norm_title(title)]
+    rejected: list[str] = []
+    photos = [p for p in parse_pages(data, allow_sa, rejected) if _norm_title(p.title) == _norm_title(title)]
     if not photos:
-        raise ValueError(f"{title!r} not found, not the page returned, not an image, or not under an accepted license")
+        why = "; ".join(rejected) or "the API returned no usable page for it (missing title, or a different page)"
+        raise ValueError(f"{title!r} not usable: {why}")
     ph = photos[0]
     body = _get(ph.thumb, MAX_IMAGE_BYTES)
     out.mkdir(parents=True, exist_ok=True)

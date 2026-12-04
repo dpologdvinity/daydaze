@@ -13,7 +13,7 @@ Pipeline:
      evaluated meshes (modifiers and shape keys baked in), world transforms
      applied (non-uniform scale, negative scale), flipped
      normals fixed, all objects joined, huge textures shrunk to 2048 first.
-     Skinned meshes are refused (rig after optimizing).
+     Rigged meshes take the skinned path instead (see ``optimize_to_budget``).
   3. Plan. Faces are split into a baked group (everything opaque, one atlas) and
      kept groups that cannot be baked: glass/transmission (exported with
      transmission/blend) and alpha-cut cards (alpha MASK stays). Kept groups keep
@@ -21,7 +21,7 @@ Pipeline:
      small alpha-cut triangles, see foliage_cards.py) are not decimated at all
      and get edge bleed on their color texture; ``result["cards"]`` counts them.
      Make the far LOD with ``foliage_cards.make_far_lod``.
-  4. The baked group is reduced by ``method`` (default voxel: voxel remesh,
+  4. The baked group is reduced by ``method`` (default voxel when ``method`` is None: voxel remesh,
      relax, collapse, snap back onto the original; ``scan`` for detailed scanned
      organic parts such as bark; ``auto`` tries both and keeps the better
      silhouette; see reduce_mesh), smooth-shaded
@@ -40,6 +40,7 @@ too slow for already-small models.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import subprocess
@@ -148,10 +149,38 @@ def _material_class(mat: Any) -> str:
     return "glass" if a.default_value < 0.9 else "opaque"
 
 
-def _refuse_skinned(objs: Sequence[Any]) -> None:
+def _rig_of(objs: Sequence[Any]) -> tuple[list[Any], list[Any]]:
+    """(armatures, skinned meshes) of ``objs``: meshes with an Armature modifier or armature parent, plus armature objects."""
+    arms: list[Any] = [o for o in objs if o.type == "ARMATURE"]
+    skinned: list[Any] = []
     for o in objs:
-        if o.type == "ARMATURE" or o.find_armature() or any(m.type == "ARMATURE" for m in o.modifiers):
-            raise ValueError(f"{o.name!r} is skinned: optimizing rigged meshes is out of scope, optimize the static mesh and rig afterwards")
+        if o.type != "MESH":
+            continue
+        mods = [m.object for m in o.modifiers if m.type == "ARMATURE" and m.object is not None]
+        if mods or o.find_armature():
+            skinned.append(o)
+            for a in [*mods, o.find_armature()]:
+                if a is not None and a not in arms:
+                    arms.append(a)
+    return arms, skinned
+
+
+def _check_rig(arms: list[Any], skinned: list[Any], static: list[Any]) -> None:
+    """Clear refusals for rigs the skinned path cannot keep intact."""
+    if static:
+        raise ValueError(f"mixed selection: {static[0].name!r} is static but {skinned[0].name!r} is skinned; optimize them separately")
+    if not arms or not any(a.data.bones for a in arms):
+        raise ValueError(f"{skinned[0].name!r} is skinned but no armature with bones was found: select the armature too or fix the Armature modifier")
+    if len(arms) > 1:
+        raise ValueError(f"{len(arms)} armatures ({', '.join(a.name for a in arms)}): optimize one rig per call (joining meshes of different armatures would re-skin them)")
+    bones = {b.name for a in arms for b in a.data.bones}
+    for o in skinned:
+        if o.data.shape_keys:
+            raise ValueError(f"{o.name!r} has shape keys: Decimate cannot be applied to a mesh with shape keys; apply or remove them first (Object > Shape Keys > Delete All, after baking the pose you want)")
+        if not o.vertex_groups:
+            raise ValueError(f"{o.name!r} has an Armature modifier but no vertex groups (skin weights): cannot optimize it as rigged")
+        if not bones & {g.name for g in o.vertex_groups}:
+            raise ValueError(f"{o.name!r}: no vertex group matches a bone name of the armature, the weights are not usable")
 
 
 def _prepare(objs: Sequence[Any], name: str, max_input_tris: int, cache: dict[tuple[int, int, int], Any]) -> Any:
@@ -229,8 +258,13 @@ def _split_by_class(high: Any) -> dict[str, Any]:
     return out
 
 
-def _decimate(obj: Any, target: int, planar: bool = True) -> None:
+def _decimate(obj: Any, target: int, planar: bool = True, planar_deg: float | None = None) -> None:
     """Reduce ``obj`` to about ``target`` triangles (planar dissolve, then collapse).
+
+    ``planar_deg`` (architecture): always dissolve faces within that many degrees of
+    coplanar first (UV and material borders delimit), so walls and roof planes stay flat
+    instead of being crumpled by the collapse; without it the cheap 5 degree pass only runs
+    when the mesh has more than 2.5x the target.
 
     shortcut: no vertex-group boundary protection. Measured on the sneaker it
     made collapse stall and then spike (IoU 0.88 vs 0.96), because scanned
@@ -242,7 +276,13 @@ def _decimate(obj: Any, target: int, planar: bool = True) -> None:
     vl.objects.active = obj
     for o in vl.objects:
         o.select_set(o is obj)
-    if planar and _tris(obj) > 2.5 * target:  # cheap planar pass first; seams, sharp edges and materials delimit
+    if planar_deg:
+        m = obj.modifiers.new("planar", "DECIMATE")
+        m.decimate_type = "DISSOLVE"
+        m.angle_limit = math.radians(planar_deg)
+        m.delimit = {"UV", "MATERIAL"}  # SHARP would pin every noisy imported edge
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    elif planar and _tris(obj) > 2.5 * target:  # cheap planar pass first; seams, sharp edges and materials delimit
         m = obj.modifiers.new("planar", "DECIMATE")
         m.decimate_type = "DISSOLVE"
         m.angle_limit = 0.0873  # 5 deg
@@ -301,6 +341,8 @@ def _smooth_and_snap(obj: Any, high: Any, iterations: int = 6) -> None:
 METHODS = ("collapse", "twopass", "voxel", "quadriflow", "scan")
 AUTO_CANDIDATES = ("voxel", "scan")  # method="auto" tries these and keeps the better silhouette
 SCAN_VOXEL_DIV = 400  # scan: voxel size = bbox diagonal / this (a 10 m tree: 2.5 cm)
+AUTO_GOOD_IOU = 0.985  # auto: a first candidate at least this good ends the search (scan cannot clearly win)
+AUTO_SLOW_TRIS = 50_000  # auto: above this many input triangles only the first candidate runs (the second took > 15 min on 99k)
 SCAN_SHELL_FRAC = 0.003  # scan: loose shells under this fraction of the voxel mesh's faces are dropped
 
 
@@ -397,16 +439,26 @@ def _quadriflow(obj: Any, target: int, high: Any) -> None:
     _decimate(obj, target)  # safety net when quadriflow overshoots
 
 
-def reduce_mesh(obj: Any, target: int, method: str, high: Any) -> tuple[str, str | None]:
+def reduce_mesh(obj: Any, target: int, method: str, high: Any, *, weld: bool = True, planar_deg: float | None = None,
+                time_budget_s: float | None = None, stuck_fallback: bool = True) -> tuple[str, str | None]:
     """Bring ``obj`` (a copy of ``high``) to <= ``target`` triangles by ``method``.
 
     collapse: planar dissolve + collapse (fast, keeps UVs, ragged on scans).
     twopass: collapse to 2x target, relax, snap to ``high``, collapse to target, snap.
-    voxel: voxel remesh at diag/400, relax, collapse to target, snap (clean topology).
+    voxel: voxel remesh at diag/400, relax, collapse to target, snap (clean topology). A stuck
+      decimation falls back to scan (reported in the returned reason).
     quadriflow: voxel remesh, then Quadriflow to target/2 quads, snap.
     scan: for detailed scanned organic parts (see ``_scan``): fine voxel, drop floating shells, plain collapse.
     auto: run voxel and scan on copies, keep the one with the better silhouette IoU against ``high``
     (smooth products stay voxel; a scanned trunk goes scan). The scores go on ``obj["auto_scores"]``.
+    Guards against a runaway: the second candidate is skipped when the first already scores
+    ``AUTO_GOOD_IOU``, when the mesh has more than ``AUTO_SLOW_TRIS`` triangles, or when
+    ``time_budget_s`` seconds are already spent (a candidate that FAILED never counts as a first).
+
+    ``weld`` (default on) merges seam-split vertices by distance first (``kitbash.weld_by_distance``):
+    the glTF importer splits every UV seam, and Decimate tears split shells into shards.
+    ``stuck_fallback=False`` makes a stuck voxel raise instead of switching to scan (auto uses it: scan is its next candidate).
+    ``planar_deg`` dissolves near-coplanar faces before collapsing (see ``_decimate``).
 
     Returns (method actually run, fallback reason or None).
     """
@@ -414,8 +466,12 @@ def reduce_mesh(obj: Any, target: int, method: str, high: Any) -> tuple[str, str
         raise ValueError(f"method must be one of {(*METHODS, 'auto')}")
     if _tris(obj) <= target:
         return ("voxel" if method == "auto" else method), None
+    if weld:
+        n = kitbash.weld_by_distance(obj)
+        if n:
+            print(f"[optimize] welded {n} seam-split vertices", flush=True)
     if method == "auto":
-        return _auto(obj, target, high)
+        return _auto(obj, target, high, planar_deg=planar_deg, time_budget_s=time_budget_s)
     reason: str | None = None
     if method == "quadriflow":
         keep = obj.data.copy()  # Quadriflow can fail on odd input: fall back to voxel (clean remesh + collapse)
@@ -428,39 +484,69 @@ def reduce_mesh(obj: Any, target: int, method: str, high: Any) -> tuple[str, str
             obj.data = keep
             method = "voxel"
     if method == "collapse":
-        _decimate(obj, target)
+        _decimate(obj, target, planar_deg=planar_deg)
     elif method == "twopass":
-        _decimate(obj, target * 2)
+        _decimate(obj, target * 2, planar_deg=planar_deg)
         _smooth_and_snap(obj, high, 3)
-        _decimate(obj, target)
+        _decimate(obj, target, planar_deg=planar_deg)
         _smooth_and_snap(obj, high, 2)
     elif method == "scan":
         _scan(obj, target)
     elif method == "voxel":
-        _voxel(obj, _diag(obj) / 400)
-        _smooth_and_snap(obj, high, 2)
-        _decimate(obj, target)
-        _smooth_and_snap(obj, high, 2)
+        keep = obj.data.copy()
+        try:
+            _voxel(obj, _diag(obj) / 400)
+            _smooth_and_snap(obj, high, 2)
+            _decimate(obj, target, planar_deg=planar_deg)
+            _smooth_and_snap(obj, high, 2)
+            bpy.data.meshes.remove(keep)
+        except RuntimeError as e:
+            if not stuck_fallback or "decimation stuck" not in str(e):
+                bpy.data.meshes.remove(keep)
+                raise
+            reason = f"voxel failed: {e}"
+            print(f"[optimize] {reason}, falling back to scan", flush=True)
+            stuck = obj.data
+            obj.data = keep
+            bpy.data.meshes.remove(stuck)
+            _scan(obj, target)
+            method = "scan"
     _clean(obj)
     return method, reason
 
 
-def _auto(obj: Any, target: int, high: Any) -> tuple[str, None]:
+def _auto(obj: Any, target: int, high: Any, *, planar_deg: float | None = None, time_budget_s: float | None = None) -> tuple[str, str | None]:
     """Try each of AUTO_CANDIDATES on a copy of ``obj``, keep the best silhouette IoU (ties and failures favor the first).
 
     Every temporary object and mesh of a losing or failed candidate is removed, whatever the error.
+    Later candidates are skipped once one has succeeded and it is good enough, the mesh is huge or
+    the time budget is spent (see ``reduce_mesh``). Returns (method, reason): the reason says why
+    earlier candidates failed when a later one won.
     """
     src = obj.data.copy()
     best: tuple[float, str, Any] | None = None
     scores: dict[str, str] = {}
+    failures: list[str] = []
+    t0 = time.time()
+    tris_in = _tris(obj)
     try:
         for m in AUTO_CANDIDATES:
+            if best is not None:
+                skip = (f"first candidate scored {best[0]:.3f} >= {AUTO_GOOD_IOU}" if best[0] >= AUTO_GOOD_IOU
+                        else f"{tris_in} tris > {AUTO_SLOW_TRIS}" if tris_in > AUTO_SLOW_TRIS
+                        else f"time budget {time_budget_s} s spent" if time_budget_s is not None and time.time() - t0 > time_budget_s
+                        else None)
+                if skip:
+                    scores[m] = f"skipped: {skip}"
+                    print(f"[optimize] auto: skipping {m} ({skip})", flush=True)
+                    continue
+            print(f"[optimize] auto: trying {m} ({time.time() - t0:.0f} s in)", flush=True)
             tmp = bpy.data.objects.new(f"{obj.name}_{m}", src.copy())
             tmp.matrix_world = obj.matrix_world
             bpy.context.scene.collection.objects.link(tmp)
             win = False
             try:
-                reduce_mesh(tmp, target, m, high)
+                reduce_mesh(tmp, target, m, high, weld=False, planar_deg=planar_deg, stuck_fallback=False)
                 iou = _silhouette_iou([high], [tmp])
                 scores[m] = f"{iou:.3f}"
                 if best is None or iou > best[0] + 0.01:  # a clear win only: voxel is the safe default
@@ -469,6 +555,7 @@ def _auto(obj: Any, target: int, high: Any) -> tuple[str, None]:
                     best, win = (iou, m, tmp), True
             except Exception as e:  # a candidate may fail in many ways (stall, bmesh, remesh); auto must go on
                 scores[m] = f"failed: {type(e).__name__}: {e}"
+                failures.append(f"{m} {scores[m]}")
             finally:
                 if not win:
                     _drop(tmp)
@@ -483,7 +570,7 @@ def _auto(obj: Any, target: int, high: Any) -> tuple[str, None]:
         bpy.data.meshes.remove(src)
     obj["auto_scores"] = ", ".join(f"{k}={v}" for k, v in scores.items())  # read by _optimize for the result
     print(f"[optimize] auto picked {best[1]}: {obj['auto_scores']}", flush=True)
-    return best[1], None
+    return best[1], ("; ".join(failures) or None)
 
 
 def _drop(obj: Any) -> None:
@@ -533,10 +620,12 @@ def _silhouette_iou(a: Sequence[Any], b: Sequence[Any]) -> float:
     return min(ious)
 
 
-def _qa(glb: str, budget: dict[str, int]) -> dict[str, Any]:
+def _qa(glb: str, budget: dict[str, int], max_bones: int | None = None) -> dict[str, Any]:
     cmd = ["node", os.path.join(HERE, "qa_glb.mjs"), glb, "--json", "--max-tris", str(budget["tris"]),
            "--max-materials", str(budget["materials"]), "--max-tex", str(budget["tex"]),
            "--max-vram-mb", str(budget["vram"]), "--no-ground", "--long-axis", "any"]  # long cars and planes are fine
+    if max_bones:
+        cmd += ["--max-bones", str(max_bones)]
     try:
         r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, check=False, timeout=QA_TIMEOUT_S)
     except FileNotFoundError as e:
@@ -567,6 +656,246 @@ def _remove_new(before: dict[str, set[Any]]) -> None:
             coll.remove(blk, do_unlink=True) if k == "objects" else coll.remove(blk)
 
 
+def _measure(src_meshes: Sequence[Any], final: Sequence[Any], out_dir: str, name: str, result: dict[str, Any]) -> None:
+    """Before/after/compare renders, appearance delta and silhouette IoU, written into ``result``."""
+    # studio_render hides every mesh it was not given (and restores them), so no manual hiding.
+    pngs = [os.path.join(out_dir, f"{name}_{k}.png") for k in ("before", "after", "compare")]
+    render_rig.studio_render(src_meshes, pngs[0], res=512, samples=32)
+    render_rig.studio_render(final, pngs[1], res=512, samples=32)
+    ra, rb = ref_match.load_image(pngs[0]), ref_match.load_image(pngs[1])
+    ref_match.save_image(pngs[2], np.hstack([ra[..., :3], rb[..., :3]]))
+    app = appearance.report(pngs[0], pngs[1])
+    result.update(silhouette_iou=round(_silhouette_iou(src_meshes, final), 4),
+                  appearance_delta=app["palette"].get("delta"), appearance_ratios=app["ratios"], pngs=pngs)
+
+
+# --------------------------------------------------------------------------
+# skinned path
+# --------------------------------------------------------------------------
+class _RestPose:
+    """Context manager: armatures in REST pose with no action assigned and every action kept alive.
+
+    The bake must see the rest pose, and the exporter only writes unassigned actions that have a
+    fake user. Everything is restored on exit (pose position, assigned action, fake-user flags).
+    """
+
+    def __init__(self, arms: Sequence[Any]) -> None:
+        self.arms = list(arms)
+        self.saved: list[tuple[Any, str, Any]] = []
+        self.fake: list[tuple[Any, bool]] = []
+        sc = bpy.context.scene
+        self.frame = (sc.frame_current, sc.frame_subframe)  # pose_iou moves the timeline
+
+    def __enter__(self) -> _RestPose:
+        for a in self.arms:
+            self.saved.append((a, a.data.pose_position, a.animation_data.action if a.animation_data else None))
+        self.fake = [(act, act.use_fake_user) for act in bpy.data.actions]
+        for act in bpy.data.actions:
+            act.use_fake_user = True
+        self.rest()
+        return self
+
+    def rest(self) -> None:
+        for a in self.arms:
+            a.data.pose_position = "REST"
+            if a.animation_data:
+                a.animation_data.action = None
+        bpy.context.view_layer.update()
+
+    def __exit__(self, *exc: object) -> None:
+        for a, pos, act in self.saved:
+            a.data.pose_position = pos
+            if act is not None:
+                a.animation_data_create().action = act
+            elif a.animation_data:
+                a.animation_data.action = None
+        bpy.context.scene.frame_set(self.frame[0], subframe=self.frame[1])
+        for act, fk in self.fake:
+            if act.name in bpy.data.actions:
+                act.use_fake_user = fk
+        bpy.context.view_layer.update()
+
+
+def _decimate_skinned(obj: Any, target: int) -> None:
+    """Collapse ``obj`` to ``target`` triangles with its Armature modifier and vertex groups kept (weights interpolate).
+
+    The Decimate modifier is moved to index 0 (the only place Blender applies it correctly under a deform modifier).
+    """
+    vl = bpy.context.view_layer
+    for _ in range(5):
+        cur = _tris(obj)
+        if cur <= target:
+            return
+        m = obj.modifiers.new("collapse", "DECIMATE")
+        m.decimate_type = "COLLAPSE"
+        m.ratio = max(min(target * 0.97 / cur, 1.0), 0.002)
+        m.use_collapse_triangulate = True
+        vl.objects.active = obj
+        with bpy.context.temp_override(object=obj, active_object=obj, selected_objects=[obj]):
+            bpy.ops.object.modifier_move_to_index(modifier=m.name, index=0)
+            bpy.ops.object.modifier_apply(modifier=m.name)
+    if _tris(obj) > target:
+        raise RuntimeError(f"decimation stuck at {_tris(obj)} tris (target {target}) on skinned mesh {obj.name!r}")
+
+
+def _clean_weights(obj: Any) -> None:
+    """glTF keeps 4 joints per vertex: limit and renormalize so the exporter does not drop weight silently."""
+    bpy.context.view_layer.objects.active = obj
+    with bpy.context.temp_override(object=obj, active_object=obj, selected_objects=[obj]):
+        bpy.ops.object.vertex_group_limit_total(group_select_mode="BONE_DEFORM", limit=4)
+        bpy.ops.object.vertex_group_normalize_all(group_select_mode="BONE_DEFORM", lock_active=False)
+
+
+def _bake_pose(objs: Sequence[Any], tag: str) -> list[Any]:
+    """Evaluate (deform) ``objs`` at the current frame into plain static mesh objects, linked to the scene."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    out = []
+    for o in objs:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg)
+        me.transform(o.matrix_world)
+        ob = bpy.data.objects.new(f"{tag}_{o.name}", me)
+        bpy.context.scene.collection.objects.link(ob)
+        out.append(ob)
+    return out
+
+
+def _rig_actions(arms: Sequence[Any]) -> list[Any]:
+    """Actions that drive these armatures: assigned, in an NLA strip, or with F-curves on their bones (not any action in the file)."""
+    bones = {b.name for a in arms for b in a.data.bones}
+    mine: list[Any] = []
+    for act in bpy.data.actions:
+        paths: list[str] = []
+        for layer in getattr(act, "layers", []):  # Blender 4.4+ layered actions
+            for strip in layer.strips:
+                for bag in getattr(strip, "channelbags", []):
+                    paths += [fc.data_path for fc in bag.fcurves]
+        paths += [fc.data_path for fc in getattr(act, "fcurves", [])]
+        if any(m in bones for p in paths for m in re.findall(r'^pose\.bones\["([^"]+)"\]', p)):
+            mine.append(act)
+    return mine
+
+
+def pose_iou(arms: Sequence[Any], highs: Sequence[Any], lows: Sequence[Any], max_actions: int = 3) -> dict[str, float]:
+    """Silhouette IoU original vs reduced at rest and at the middle frame of up to ``max_actions`` actions.
+
+    Both are evaluated through their armature into static copies first, because ``ref_match.render_silhouette``
+    draws in a throwaway scene without the armature (a deformed mesh would render undeformed).
+    Leaves the armatures REST with no action; the caller restores.
+    """
+    scene = bpy.context.scene
+    poses: list[tuple[str, Any, int]] = [("rest", None, scene.frame_current)]
+    for act in sorted(_rig_actions(arms), key=lambda x: x.name)[:max_actions]:
+        poses.append((act.name, act, int((act.frame_range[0] + act.frame_range[1]) / 2)))
+    res: dict[str, float] = {}
+    for label, act, frame in poses:
+        for a in arms:
+            a.data.pose_position = "REST" if act is None else "POSE"
+            a.animation_data_create().action = act
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        a_, b_ = _bake_pose(highs, "pose_hi"), _bake_pose(lows, "pose_lo")
+        try:
+            res[label] = round(_silhouette_iou(a_, b_), 4)
+        finally:
+            for o in (*a_, *b_):
+                me = o.data
+                bpy.data.objects.remove(o, do_unlink=True)
+                bpy.data.meshes.remove(me)
+    return res
+
+
+def _optimize_skinned(arms: list[Any], meshes: list[Any], bud: dict[str, int], budget: str, out_dir: str, name: str,
+                      atlas: int, measure: bool, weld: bool, max_bones: int | None) -> dict[str, Any]:
+    """Skinned counterpart of ``_optimize`` (see ``optimize_to_budget``)."""
+    os.makedirs(out_dir, exist_ok=True)
+    bpy.context.view_layer.update()
+    before = kitbash.report(meshes)
+    src_tris = {m: _tris(m) for m in meshes}
+    before_tris = sum(src_tris.values())
+    for m in meshes:
+        if not m.material_slots or any(sl.material is None for sl in m.material_slots):
+            raise ValueError(f"{m.name!r} needs a material in every slot to be baked")
+    groups: dict[tuple[str, ...], list[Any]] = {}
+    for m in meshes:
+        groups.setdefault(tuple(sorted({sl.material.name for sl in m.material_slots})), []).append(m)
+    while len(groups) > bud["materials"]:  # merge the two smallest OPAQUE groups into one atlas (glass/cut groups cannot be baked)
+        opaque = sorted((k for k, ms in groups.items() if all(_material_class(sl.material) == "opaque" for m in ms for sl in m.material_slots)),
+                        key=lambda k: sum(src_tris[m] for m in groups[k]))
+        if len(opaque) < 2:
+            raise ValueError(f"{len(groups)} material groups exceed the budget of {bud['materials']} and cannot be merged (glass or alpha-cut): merge the rig's materials first")
+        k1, k2 = opaque[:2]
+        groups[k1 + k2] = groups.pop(k1) + groups.pop(k2)
+        print(f"[optimize] merged material groups {k1} + {k2} into one atlas", flush=True)
+    cache: dict[tuple[int, int, int], Any] = {}
+    lows: list[Any] = []
+    gstats: dict[str, Any] = {}
+    bake_s = 0.0
+    with _RestPose(arms):
+        for gi, (key, highs) in enumerate(groups.items()):
+            share = sum(src_tris[h] for h in highs) / max(before_tris, 1)
+            target = max(int(bud["tris"] * share * 0.98), 64)
+            copies = []
+            for h in highs:
+                c = h.copy()
+                c.data = h.data.copy()
+                c.name = f"{name}_g{gi}"
+                bpy.context.scene.collection.objects.link(c)
+                copies.append(c)
+            for o in bpy.context.view_layer.objects:
+                o.select_set(False)
+            for c in copies:
+                c.select_set(True)
+            bpy.context.view_layer.objects.active = copies[0]
+            if len(copies) > 1:
+                bpy.ops.object.join()  # same armature modifier; vertex groups merge by name
+            low = bpy.context.view_layer.objects.active
+            low.name = f"{name}_g{gi}"
+            welded = kitbash.weld_by_distance(low) if weld else 0
+            cls = {_material_class(sl.material) for sl in low.material_slots}
+            _decimate_skinned(low, target)
+            smooth_by_angle(low)
+            info: dict[str, Any] = {"materials": list(key), "welded": welded, "high_tris": sum(src_tris[h] for h in highs), "target": target}
+            if cls == {"opaque"}:
+                while low.data.uv_layers:
+                    low.data.uv_layers.remove(low.data.uv_layers[0])
+                auto_uv(low, angle_limit=1.5, island_margin=0.004)  # wide angle: few big islands (the default gave a mosaic)
+                size = min(atlas, max(128, 2 ** round(math.log2(atlas * math.sqrt(share)))))
+                t0 = time.time()
+                res = bake_high_to_low(highs, low, size, out_dir, maps=("base", "normal", "orm"), name=f"{name}_g{gi}")
+                bake_s += time.time() - t0
+                info.update(atlas=size, bake={k: v for k, v in res["stats"].items() if isinstance(v, (int, float))})
+            else:  # glass / alpha-cut parts keep their material (textures shrunk), nothing is baked
+                for sl in low.material_slots:
+                    sl.material = sl.material.copy()
+                    _shrink_images(sl.material, atlas, cache)
+            _clean_weights(low)
+            info["low_tris"] = _tris(low)
+            gstats[str(gi)] = info
+            lows.append(low)
+        if sum(_tris(o) for o in lows) > bud["tris"]:
+            raise ValueError(f"{len(lows)} material groups need more than the {bud['tris']}-triangle budget at the 64-triangle minimum each")
+        glb = os.path.join(out_dir, f"{name}.glb")
+        info_e = export_glb([*arms, *lows], glb)
+        qa = _qa(info_e["optimized"], bud, max_bones)
+        result: dict[str, Any] = {
+            "budget": budget, "method_used": "skinned-collapse", "fallback_reason": None, "uv_kept": False,
+            "glb": info_e["optimized"], "qa": qa, "pass": qa["pass"],
+            "before": {"tris": before_tris, "materials": len(before["materials"]), "textures": before["textures"], "bbox_m": before["bbox_m"]},
+            "after": {"tris": sum(_tris(o) for o in lows), "materials": qa["materials"], "textures": qa["textures"],
+                      "vram_mb": qa["vramMb"], "glb_kb": round(info_e["opt_kb"], 1), "bbox_m": qa["bboxMeters"]},
+            "cards": 0, "auto_scores": None, "bake_seconds": round(bake_s, 1), "bake_stats": {},
+            "silhouette_iou": None, "appearance_delta": None, "appearance_ratios": None, "pngs": [],
+            "skinned": {"armatures": [a.name for a in arms], "bones": sum(len(a.data.bones) for a in arms),
+                        "groups": gstats, "actions": sorted(a.name for a in _rig_actions(arms)), "pose_iou": None},
+        }
+        if measure:
+            _measure(meshes, lows, out_dir, name, result)
+            poses = pose_iou(arms, meshes, lows)
+            result["skinned"]["pose_iou"] = poses
+            result["silhouette_iou"] = round(min([result["silhouette_iou"], *poses.values()]), 4)
+    return result
+
+
 # --------------------------------------------------------------------------
 # public API
 # --------------------------------------------------------------------------
@@ -578,14 +907,37 @@ def optimize_to_budget(
     name: str,
     max_tris: int | None = None,
     atlas: int | None = None,
-    keep_uv: bool = True,
-    method: str = "voxel",
+    keep_uv: bool | None = None,
+    method: str | None = None,
     max_input_tris: int = MAX_INPUT_TRIS,
     measure: bool = True,
     keep_work: bool = False,
     clearcoat: tuple[float, float] | None = None,
+    weld: bool = True,
+    planar_deg: float | None = None,
+    time_budget_s: float | None = None,
+    skinned: bool | None = None,
+    max_bones: int | None = None,
+    max_materials: int | None = None,
 ) -> dict[str, Any]:
     """Optimize ``objs`` to ``budget`` and export ``<out_dir>/<name>.opt.glb``.
+
+    Passing ``method``, ``keep_uv``, ``planar_deg``, ``clearcoat`` or ``time_budget_s`` for a rig is a ValueError (they would be ignored).
+    ``weld`` merges seam-split vertices by distance before reducing (glTF imports; see ``reduce_mesh``).
+    ``planar_deg=6`` dissolves near-coplanar faces first so architecture keeps flat walls and roofs.
+    ``time_budget_s`` stops ``method="auto"`` from starting a second candidate once that many seconds
+    are spent (it is also skipped above ``AUTO_SLOW_TRIS`` or when the first scores ``AUTO_GOOD_IOU``);
+    ``method="voxel"`` falls back to scan on a stuck decimation and says so in ``fallback_reason``.
+
+    Rigged meshes (``skinned=None`` detects them from Armature modifiers/parents; ``True`` demands them,
+    ``False`` refuses them): pass the meshes and their armature. Per material group the mesh copies are
+    welded, collapsed with the Armature modifier and vertex groups kept (weights interpolated, limited to
+    4 joints, renormalized), re-UVed and baked from the ORIGINAL at REST pose, and exported with the
+    armature and every action (``use_fake_user`` is set while running, then restored). The result adds
+    ``skinned`` (bones, groups, actions, ``pose_iou``: silhouette IoU original vs reduced at rest and at
+    mid-frame of up to 3 actions). ``max_bones`` is passed to qa_glb ``--max-bones``. ``max_materials`` overrides the budget's
+    material cap; a rig with more opaque material groups than that gets its smallest groups merged into one atlas. Refused with ValueError:
+    no armature or bones, no vertex groups, groups that match no bone, a mix of static and skinned meshes.
 
     ``clearcoat=(weight, roughness)`` adds a clear coat to the baked material
     (car paint); the bake itself cannot carry one. ``method`` may be "auto".
@@ -595,13 +947,13 @@ def optimize_to_budget(
     ``measure``) silhouette IoU, appearance delta and render PNGs. The source
     objects are left unchanged, and every temporary object, mesh, material and
     image is removed afterwards (also on failure) unless ``keep_work``.
-    Raises ValueError for skinned meshes, an empty selection, a bad budget,
+    Raises ValueError for unusable rigs (see above), an empty selection, a bad budget,
     ``name``, ``max_tris``, ``method`` or ``atlas`` (default 1024, capped by the budget), too many input triangles,
     or a material/atlas combination the budget cannot pass.
     """
     if budget not in BUDGETS:
         raise ValueError(f"budget must be one of {sorted(BUDGETS)}")
-    if method not in (*METHODS, "auto"):
+    if method is not None and method not in (*METHODS, "auto"):
         raise ValueError(f"method must be one of {(*METHODS, 'auto')}")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or name in (".", ".."):
         raise ValueError(f"name {name!r} must match [A-Za-z0-9_.-]+ (no path separators)")
@@ -615,7 +967,32 @@ def optimize_to_budget(
         raise ValueError(f"clearcoat must be (weight, roughness) in 0..1, got {clearcoat!r}")
     if not any(o.type == "MESH" for o in objs):
         raise ValueError("nothing to optimize: no mesh objects in the selection")
-    _refuse_skinned(objs)
+    arms, skinned_meshes = _rig_of(objs)
+    if skinned is False and skinned_meshes:
+        raise ValueError(f"{skinned_meshes[0].name!r} is skinned but skinned=False was given")
+    if skinned is True and not skinned_meshes:
+        raise ValueError("skinned=True but no mesh has an Armature modifier or armature parent")
+    if skinned_meshes:
+        _check_rig(arms, skinned_meshes, [o for o in objs if o.type == "MESH" and o not in skinned_meshes])
+        ignored = [n for n, v in (("method", method), ("keep_uv", keep_uv), ("planar_deg", planar_deg), ("clearcoat", clearcoat),
+                                  ("time_budget_s", time_budget_s)) if v is not None]
+        if ignored:
+            raise ValueError(f"the skinned path always welds, collapses with the rig kept and re-bakes a fresh atlas: {', '.join(ignored)} would be ignored, do not pass them")
+        total = sum(len(o.data.polygons) for o in skinned_meshes)
+        if total > max_input_tris:
+            raise ValueError(f"{total} source polygons exceed max_input_tris={max_input_tris}: decimate the source first or raise the cap")
+    method = method or "voxel"
+    keep_uv = True if keep_uv is None else keep_uv
+    if planar_deg is not None and not (isinstance(planar_deg, (int, float)) and 0 < planar_deg <= 45):
+        raise ValueError(f"planar_deg must be in (0, 45] degrees, got {planar_deg!r}")
+    if time_budget_s is not None and not (isinstance(time_budget_s, (int, float)) and time_budget_s > 0):
+        raise ValueError(f"time_budget_s must be positive, got {time_budget_s!r}")
+    if max_bones is not None and (isinstance(max_bones, bool) or not isinstance(max_bones, int) or max_bones <= 0):
+        raise ValueError(f"max_bones must be a positive int, got {max_bones!r}")
+    if max_materials is not None and (isinstance(max_materials, bool) or not isinstance(max_materials, int) or max_materials <= 0):
+        raise ValueError(f"max_materials must be a positive int, got {max_materials!r}")
+    if max_materials:
+        bud["materials"] = max_materials
     if max_tris:
         bud["tris"] = max_tris
     if atlas > bud["tex"]:
@@ -636,7 +1013,10 @@ def optimize_to_budget(
     }
     snap = _snapshot()
     try:
-        return _optimize(objs, bud, budget, out_dir, name, atlas, keep_uv, method, max_input_tris, measure, clearcoat)
+        if skinned_meshes:
+            return _optimize_skinned(arms, skinned_meshes, bud, budget, out_dir, name, atlas, measure, weld, max_bones)
+        return _optimize(objs, bud, budget, out_dir, name, atlas, keep_uv, method, max_input_tris, measure, clearcoat,
+                         weld, planar_deg, time_budget_s)
     finally:
         if view.objects.active is not None and view.objects.active.mode != "OBJECT":
             bpy.ops.object.mode_set(mode="OBJECT")
@@ -653,7 +1033,8 @@ def optimize_to_budget(
 
 
 def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: str, name: str, atlas: int,
-              keep_uv: bool, method: str, max_input_tris: int, measure: bool, clearcoat: tuple[float, float] | None) -> dict[str, Any]:
+              keep_uv: bool, method: str, max_input_tris: int, measure: bool, clearcoat: tuple[float, float] | None,
+              weld: bool = True, planar_deg: float | None = None, time_budget_s: float | None = None) -> dict[str, Any]:
     os.makedirs(out_dir, exist_ok=True)
     bpy.context.view_layer.update()  # freshly created/moved objects have stale matrix_world
     before = kitbash.report(list(objs))
@@ -682,7 +1063,9 @@ def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: st
         if is_cards:  # leaf cards are kept whole: decimating independent quads destroys them
             cards += len(o.data.polygons)
         else:
-            _decimate(o, max(kept_share // max(len(kept), 1), 32))
+            if weld:
+                kitbash.weld_by_distance(o)
+            _decimate(o, max(kept_share // max(len(kept), 1), 32), planar_deg=planar_deg)
         for s in o.material_slots:
             _shrink_images(s.material, atlas, cache)
             if c == "cut":
@@ -705,7 +1088,8 @@ def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: st
         low.data = op.data.copy()
         low.name = f"{name}_low"
         bpy.context.scene.collection.objects.link(low)
-        method_used, fallback = reduce_mesh(low, max(bud["tris"] - sum(_tris(o) for o in kept.values()), 64), method, op)
+        method_used, fallback = reduce_mesh(low, max(bud["tris"] - sum(_tris(o) for o in kept.values()), 64), method, op,
+                                              weld=weld, planar_deg=planar_deg, time_budget_s=time_budget_s)
         low_scores = low.get("auto_scores")
         smooth_by_angle(low)
         uv_kept = method_used == "collapse" and keep_uv and mats == 1 and 0 <= uv_overlap(low) < 0.05
@@ -735,15 +1119,7 @@ def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: st
         "silhouette_iou": None, "appearance_delta": None, "appearance_ratios": None, "pngs": [],
     }
     if measure:
-        # studio_render hides every mesh it was not given (and restores them), so no manual hiding.
-        pngs = [os.path.join(out_dir, f"{name}_{k}.png") for k in ("before", "after", "compare")]
-        render_rig.studio_render(src_meshes, pngs[0], res=512, samples=32)
-        render_rig.studio_render(final, pngs[1], res=512, samples=32)
-        ra, rb = ref_match.load_image(pngs[0]), ref_match.load_image(pngs[1])
-        ref_match.save_image(pngs[2], np.hstack([ra[..., :3], rb[..., :3]]))
-        app = appearance.report(pngs[0], pngs[1])
-        result.update(silhouette_iou=round(_silhouette_iou(src_meshes, final), 4),
-                      appearance_delta=app["palette"].get("delta"), appearance_ratios=app["ratios"], pngs=pngs)
+        _measure(src_meshes, final, out_dir, name, result)
     return result
 
 
@@ -758,20 +1134,27 @@ def _cli(argv: list[str]) -> int:
     ap.add_argument("--name")
     ap.add_argument("--max-tris", type=int)
     ap.add_argument("--max-input-tris", type=int, default=MAX_INPUT_TRIS)
-    ap.add_argument("--method", default="voxel", choices=(*METHODS, "auto"), help="auto: try voxel and scan, keep the better silhouette")
+    ap.add_argument("--method", default=None, choices=(*METHODS, "auto"), help="auto: try voxel and scan, keep the better silhouette")
     ap.add_argument("--atlas", type=int, help="map size in px (power of two); default 1024 or the budget cap")
     ap.add_argument("--height", type=float, help="normalize to this height in meters first")
     ap.add_argument("--clearcoat", nargs=2, type=float, metavar=("WEIGHT", "ROUGHNESS"), help="clear coat on the baked material, e.g. 1.0 0.05")
     ap.add_argument("--length", type=float, help="normalize the longest extent to this many meters (cars)")
-    ap.add_argument("--long-axis", choices=("X", "Y", "Z"), help="turn the model so its longest extent lies on this axis")
+    ap.add_argument("--long-axis", choices=("X", "Y", "Z", "any"), help="turn the model so its longest extent lies on this axis (any: no turn)")
+    ap.add_argument("--rotate-z", type=float, default=0.0, help="extra turn about Z in degrees (multiple of 90)")
+    ap.add_argument("--max-bones", type=int, help="rigged models: fail QA above this many joints")
+    ap.add_argument("--max-materials", type=int, help="override the budget's material cap")
+    ap.add_argument("--planar", type=float, help="planar dissolve angle in degrees before collapse (architecture: 6)")
+    ap.add_argument("--time-budget", type=float, help="seconds before method auto stops starting more candidates")
+    ap.add_argument("--no-weld", action="store_true", help="do not weld seam-split vertices before reducing")
     a = ap.parse_args(argv)
     kitbash.clean_scene()  # first: otherwise the default Cube is normalized and baked with the model
     objs = kitbash.import_asset(a.src)
-    kitbash.normalize(objs, target_height_m=a.height, length_m=a.length, long_axis=a.long_axis)
-    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    kitbash.normalize(objs, target_height_m=a.height, length_m=a.length, long_axis=a.long_axis, rotate_z_deg=a.rotate_z)
+    meshes = [o for o in bpy.data.objects if o.type in ("MESH", "ARMATURE")]  # a rig goes through with its armature
     name = a.name or os.path.basename(a.out.rstrip("/"))
     res = optimize_to_budget(meshes, budget=a.budget, out_dir=a.out, name=name, max_tris=a.max_tris, atlas=a.atlas,
-                             method=a.method, max_input_tris=a.max_input_tris,
+                             method=a.method, max_input_tris=a.max_input_tris, weld=not a.no_weld, planar_deg=a.planar,
+                             time_budget_s=a.time_budget, max_bones=a.max_bones, max_materials=a.max_materials,
                              clearcoat=tuple(a.clearcoat) if a.clearcoat else None)
     print("OPTIMIZE_RESULT " + json.dumps(res, default=str))
     print("QA PASS" if res["pass"] else "QA FAIL: " + "; ".join(res["qa"]["failures"]))

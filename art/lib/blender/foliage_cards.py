@@ -10,7 +10,7 @@ optimizer keeps them as they are and only does what is safe here:
     so mipmaps and filtering do not pull in dark fringes at the leaf edge.
   - ``recolor_cards``: hue/saturation/value variants (summer, autumn) of a leaf
     atlas; alpha is never touched, so the material stays MASK.
-  - ``make_far_lod``: a far LOD under a triangle cap from every Nth card grown
+  - ``make_far_lod``: a far LOD under a triangle cap from every Nth card (cards = connected polygon groups) grown
     to keep the canopy's coverage, plus a decimated trunk.
 
 Call from another Blender script after adding this directory to sys.path.
@@ -24,6 +24,7 @@ from __future__ import annotations
 import math
 import os
 import sys
+import warnings
 from collections.abc import Sequence
 from typing import Any
 
@@ -125,29 +126,70 @@ def recolor_cards(material: Any, hue_shift: float = 0.0, sat: float = 1.0, val: 
         new.update()
 
 
-def _card_polys(cards: Sequence[Any]) -> list[tuple[Any, Any]]:
-    """(object, polygon) for every polygon of every card object."""
-    return [(o, p) for o in cards if o.type == "MESH" for p in o.data.polygons]
+def _card_groups(cards: Sequence[Any]) -> list[tuple[Any, list[Any]]]:
+    """(object, polygons of one card) for every card: polygons that share an EDGE form one card.
+
+    Edges are compared by vertex position (0.01 mm), so a card the importer split along a UV seam is
+    still one card. Cards that merely touch at a single point (a shared attach vertex) stay separate.
+    A one-quad card is its own group; a curved 3-triangle card stays whole.
+    """
+    out: list[tuple[Any, list[Any]]] = []
+    for o in cards:
+        if o.type != "MESH":
+            continue
+        me = o.data
+        polys = list(me.polygons)
+        keys = [tuple(int(round(c * 1e5)) for c in v.co) for v in me.vertices]
+        parent = list(range(len(polys)))
+
+        def find(i: int) -> int:
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        owner: dict[tuple[tuple[int, ...], tuple[int, ...]], int] = {}
+        for pi, p in enumerate(polys):
+            vs = [keys[v] for v in p.vertices]
+            for a, b in zip(vs, vs[1:] + vs[:1], strict=True):
+                edge = (a, b) if a <= b else (b, a)
+                if edge in owner:
+                    ra, rb = find(owner[edge]), find(pi)
+                    if ra != rb:
+                        parent[rb] = ra
+                else:
+                    owner[edge] = pi
+        groups: dict[int, list[Any]] = {}
+        for pi, p in enumerate(polys):
+            groups.setdefault(find(pi), []).append(p)
+        out += [(o, ps) for ps in groups.values()]
+    return out
 
 
-def make_far_lod(cards: Sequence[Any], max_tris: int = 1500, trunk: Any | None = None, trunk_tris: int = 300, name: str = "far_lod") -> list[Any]:
-    """Far LOD from card objects: keep every Nth card (grown to match), plus a cut-down trunk.
+def make_far_lod(cards: Sequence[Any], max_tris: int = 1500, trunk: Any | None = None, trunk_tris: int = 300, name: str = "far_lod",
+                 on_trunk_stall: str = "warn") -> list[Any]:
+    """Far LOD from card objects: keep every Nth CARD (grown to match), plus a cut-down trunk.
 
-    ``cards`` is any mix of one-card objects and joined card meshes. N is the
-    smallest stride that keeps card triangles within ``max_tris - trunk_tris``
-    (all of ``max_tris`` without a trunk); each kept card is scaled about its
-    center by sqrt(N) so the leaf area on screen stays about the same. The new
-    object keeps the cards' UVs and materials (still alpha MASK). ``trunk`` (an
-    object) is copied and collapsed to ``trunk_tris``; the sources are never
-    changed. Returns the new objects (cards first), already linked to the scene.
+    ``cards`` is any mix of one-card objects and joined card meshes. A card is a group of connected
+    polygons (a curved leaf made of 3 triangles stays whole; see ``_card_groups``). N is the smallest
+    stride over cards that keeps card triangles within ``max_tris - trunk_tris`` (all of ``max_tris``
+    without a trunk); each kept card is scaled about its center by sqrt(N) so the leaf area on screen
+    stays about the same. The new object keeps the cards' UVs and materials (still alpha MASK).
+    ``trunk`` (an object) is copied, welded by distance (UV-split shells stall the collapse) and
+    collapsed to ``trunk_tris``; the sources are never changed. When the trunk stays over
+    ``trunk_tris`` the achieved count is on the trunk object (``far_lod_trunk_tris``) and
+    ``on_trunk_stall="warn"`` prints and warns loudly, ``"raise"`` raises RuntimeError.
+    Returns the new objects (cards first), already linked to the scene.
     """
     if max_tris <= 0:
         raise ValueError("max_tris must be positive")
-    polys = _card_polys(cards)
-    if not polys:
+    if on_trunk_stall not in ("warn", "raise"):
+        raise ValueError("on_trunk_stall must be 'warn' or 'raise'")
+    groups = _card_groups(cards)
+    if not groups:
         raise ValueError("make_far_lod: no card polygons")
     budget = max_tris - (trunk_tris if trunk is not None else 0)
-    tri_counts = [len(p.vertices) - 2 for _, p in polys]
+    tri_counts = [sum(len(p.vertices) - 2 for p in ps) for _, ps in groups]
     total = sum(tri_counts)
     if budget < 2:
         raise ValueError("max_tris leaves no room for cards after the trunk")
@@ -158,28 +200,34 @@ def make_far_lod(cards: Sequence[Any], max_tris: int = 1500, trunk: Any | None =
         uv_lay = bm.loops.layers.uv.new("UVMap")
         mats: list[Any] = []
         kept = used = 0
-        for i, (o, p) in enumerate(polys):
+        for i, (o, ps) in enumerate(groups):
             if i % stride or used + tri_counts[i] > budget:
                 continue
             mw = o.matrix_world
-            co = [mw @ o.data.vertices[v].co for v in p.vertices]
-            ctr = sum(co, Vector()) / len(co)
-            vs = [bm.verts.new(ctr + (c - ctr) * grow) for c in co]
-            try:
-                f = bm.faces.new(vs)
-            except ValueError:
-                bmesh.ops.delete(bm, geom=[v for v in vs if v.is_valid and not v.link_faces], context="VERTS")
-                continue  # degenerate card (repeated vertices)
+            vids = sorted({v for p in ps for v in p.vertices})
+            world = {v: mw @ o.data.vertices[v].co for v in vids}
+            ctr = sum(world.values(), Vector()) / len(world)
+            verts = {v: bm.verts.new(ctr + (c - ctr) * grow) for v, c in world.items()}
             src_uv = o.data.uv_layers.active
-            if src_uv:
-                for lp, li in zip(f.loops, p.loop_indices, strict=True):
-                    lp[uv_lay].uv = src_uv.data[li].uv
-            mat = o.data.materials[p.material_index] if p.material_index < len(o.data.materials) else None
-            if mat not in mats:
-                mats.append(mat)
-            f.material_index = mats.index(mat)
-            kept += 1
-            used += tri_counts[i]
+            made = 0
+            for p in ps:
+                try:
+                    f = bm.faces.new([verts[v] for v in p.vertices])
+                except ValueError:
+                    continue  # degenerate polygon (repeated vertices) or duplicate face
+                if src_uv:
+                    for lp, li in zip(f.loops, p.loop_indices, strict=True):
+                        lp[uv_lay].uv = src_uv.data[li].uv
+                mat = o.data.materials[p.material_index] if p.material_index < len(o.data.materials) else None
+                if mat not in mats:
+                    mats.append(mat)
+                f.material_index = mats.index(mat)
+                made += 1
+            if made:
+                kept += 1
+                used += tri_counts[i]
+            else:
+                bmesh.ops.delete(bm, geom=[v for v in verts.values() if v.is_valid and not v.link_faces], context="VERTS")
         if kept == 0:
             raise ValueError("make_far_lod: no card survived (all degenerate or over the triangle cap)")
         me = bpy.data.meshes.new(name)
@@ -198,13 +246,25 @@ def make_far_lod(cards: Sequence[Any], max_tris: int = 1500, trunk: Any | None =
         t.data = trunk.data.copy()
         t.name = f"{name}_trunk"
         bpy.context.scene.collection.objects.link(t)
-        t.data.calc_loop_triangles()
-        cur = len(t.data.loop_triangles)
-        if cur > trunk_tris:
+        kitbash.weld_by_distance(t)  # seam-split shells cannot collapse across their borders (the old silent stall)
+        for _ in range(5):  # collapse is approximate: re-aim until under the cap
+            t.data.calc_loop_triangles()
+            cur = len(t.data.loop_triangles)
+            if cur <= trunk_tris:
+                break
             bpy.context.view_layer.objects.active = t
             m = t.modifiers.new("far", "DECIMATE")
-            m.decimate_type, m.ratio, m.use_collapse_triangulate = "COLLAPSE", max(trunk_tris / cur, 0.002), True
+            m.decimate_type, m.ratio, m.use_collapse_triangulate = "COLLAPSE", max(trunk_tris * 0.97 / cur, 0.002), True
             with bpy.context.temp_override(object=t, active_object=t):
                 bpy.ops.object.modifier_apply(modifier=m.name)
+        t.data.calc_loop_triangles()
+        got = len(t.data.loop_triangles)
+        t["far_lod_trunk_tris"] = got
+        if got > trunk_tris:
+            msg = f"make_far_lod: trunk decimation stalled at {got} tris (asked for {trunk_tris}); re-run optimize_to_budget on the trunk"
+            if on_trunk_stall == "raise":
+                raise RuntimeError(msg)
+            print(f"[foliage_cards] WARNING {msg}", flush=True)
+            warnings.warn(msg, RuntimeWarning, stacklevel=2)
         out.append(t)
     return out

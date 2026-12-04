@@ -266,6 +266,24 @@ class KeyedSources(unittest.TestCase):
         os.environ.clear()
         os.environ.update(self._env)
 
+    def test_decide_rigged_filter(self) -> None:
+        """--rigged keeps animated (animationCount > 0) or rigged-tagged models and drops static ones and sources that do not say."""
+        animated = _sf("anim1", "Sphynx Cat", "CC Attribution", tags=("cat",))
+        animated["animationCount"] = 12
+        static = _sf("stat1", "Curious Cat", "CC Attribution", tags=("cat",))
+        static["animationCount"] = 0
+        tagged = _sf("tag1", "Tabby Cat", "CC Attribution", tags=("cat", "Rigged"))
+        hits = acquire.parse_sketchfab({"results": [static, animated, tagged]})
+        self.assertEqual([h.animated for h in hits], [False, True, None])
+        self.assertEqual([decide.is_rigged(h) for h in hits], [False, True, True])
+        out = decide.recommend(hits, "cat", rigged=True)
+        self.assertIn("sketchfab:anim1", out)
+        self.assertNotIn("stat1", out)
+        self.assertTrue(decide.recommend([hits[0]], "cat", rigged=True).startswith("build: nothing suitable"))
+        self.assertIn("stat1", decide.recommend([hits[0]], "cat"))  # without the flag the static one is fine
+        poly = acquire.Asset("polyhaven", "cat_01", "Cat", "models", [], tags=["cat"])
+        self.assertTrue(decide.recommend([poly], "cat", rigged=True).startswith("build: nothing suitable"))
+
     def test_sketchfab_parse_filters_licenses(self) -> None:
         labels = ["CC0 Public Domain", "CC Attribution", "CC Attribution-ShareAlike", "CC Attribution-NoDerivs",
                   "CC Attribution-NonCommercial", "CC Attribution-NonCommercial-ShareAlike", "Standard", "Editorial"]
