@@ -60,6 +60,7 @@ The score here is by eye next to the photo, the report is recorded but marked no
 | Oak tree 3d model free | iGauravRajput (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/5d282484e7df4894958e4dfbaccb9d84 | Street and park tree: oak, three leaf-color variants (benchmark only, not shipped) |
 
 ## Update (blender-gaps-4): the trunk gap is fixed in the toolkit and the benchmark was re-run end to end
+
 - Why the first assembled tree still looked old: `build.py assemble` and `ship.py` read `work/work.blend`, written by
   `build.py trunk` with the old voxel trunk, and nobody re-ran the trunk stage. A rebuild into a new work dir fixed it.
 - `build.py trunk` now defaults to `method=auto` (scan wins, voxel stalls), trunk target 6000 tris, no second decimation.
