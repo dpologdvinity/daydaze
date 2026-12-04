@@ -4,6 +4,7 @@ import { createStore } from "../shared/store.ts";
 export type PinkSlipEntry = { stake: string; prize: string };
 export const pinkSlipDesk = createStore<{
   garage: readonly string[];
+  sceneMount: symbol | null;
   entry: PinkSlipEntry | null;
   message: string;
   retryWin: boolean;
@@ -11,6 +12,7 @@ export const pinkSlipDesk = createStore<{
   finish: (won: boolean) => void;
 }>({
   garage: [],
+  sceneMount: null,
   entry: null,
   message: "",
   retryWin: false,
