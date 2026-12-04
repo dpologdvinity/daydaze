@@ -11,7 +11,7 @@ import {
   type Furniture,
 } from "../../game/home/decor.ts";
 import { artworkUrl, fitInside, type ArtworkId } from "../../game/artworks.ts";
-import { Suspense, useEffect, useMemo } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Batch } from "./shared/batch.ts";
 import { plant, poster, stringLights } from "./shared/details.ts";
@@ -22,10 +22,14 @@ import { useDaylight } from "../city/daylight.ts";
 import { windowSky } from "../../game/city/daylight.ts";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { textureAspect, useArtTexture } from "./shared/artTexture.ts";
-import { Prop } from "./shared/Prop.tsx";
+import { Prop, PropSet } from "./shared/Prop.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
-import type { HomeSave } from "../../game/home/home.ts";
+import {
+  groupApartmentFurniture,
+  type FloorGroup,
+  type HomeSave,
+} from "../../game/home/home.ts";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { BouquetModel } from "./florist/BouquetModel.tsx";
@@ -77,6 +81,10 @@ export function Apartment({
   }, []);
   // leaving the flat turns everything back on
   useEffect(() => resetHome, []);
+  const { wall, floorGroups } = useMemo(
+    () => groupApartmentFurniture(standing.furniture, off),
+    [standing.furniture, off],
+  );
   // the window shows the real sky; the room's own lighting stays as designed
   const sky = new THREE.Color().setRGB(...windowSky(useDaylight()));
   return (
@@ -105,13 +113,13 @@ export function Apartment({
       <HungPainting />
       <PotteryShelf />
       <BouquetVase />
-      {standing.furniture.map((item, index) => (
-        <Piece
-          key={`${item.id}-${index}`}
-          item={item}
-          lit={!off.includes(pieceKey(item))}
-        />
+      {wall.map(({ item, lit, key }) => (
+        <WallPiece key={key} item={item} lit={lit} />
       ))}
+      {floorGroups.map((group) => (
+        <FloorPropGroup key={group.key} group={group} />
+      ))}
+      <FurnitureGlows furniture={standing.furniture} off={off} />
       <HomeUses player={player} home={standing} />
       {carry.scene}
       {/* a window on the back wall, showing the sky at the city hour */}
@@ -301,50 +309,132 @@ const GLOWS = {
   fireplace: { at: 0.19, size: [0.4, 0.22, 0.12], front: 0.12, look: "fire" },
 } as const;
 
-function Piece({ item, lit }: { item: Furniture; lit: boolean }) {
-  if (FURNITURE_CATALOG[item.id].wall)
-    return <WallPiece item={item} lit={lit} />;
-  const size = footprint(item.id, item.rotation);
-  const x = ORIGIN.x + item.cell[0] + size.w / 2;
-  const z = ORIGIN.z + item.cell[1] + size.d / 2;
-  const { width, depth, height } = FURNITURE_CATALOG[item.id];
-  // the box shows while the model loads
-  const box = (
-    <mesh position={[x, height / 2, z]}>
-      <boxGeometry args={[size.w * 0.92, height, size.d * 0.92]} />
-      <meshStandardMaterial color="#8d5a3b" />
-    </mesh>
-  );
-  const glow =
-    item.id === "lamp" || item.id === "lamp-desk" || item.id === "fireplace"
-      ? GLOWS[item.id]
-      : null;
+type GlowPlacement = {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  size: readonly [number, number, number];
+};
+
+function GlowSet({
+  items,
+  material,
+}: {
+  items: readonly GlowPlacement[];
+  material: THREE.Material;
+}) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const pos = new THREE.Vector3();
+    const scale = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    items.forEach(({ x, y, z, yaw, size }, i) => {
+      q.setFromAxisAngle(up, yaw);
+      mesh.setMatrixAt(
+        i,
+        m.compose(pos.set(x, y, z), q, scale.set(size[0], size[1], size[2])),
+      );
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [items]);
+  return <instancedMesh ref={ref} args={[GLOW, material, items.length]} />;
+}
+
+function FurnitureGlows({
+  furniture,
+  off,
+}: {
+  furniture: readonly Furniture[];
+  off: readonly string[];
+}) {
+  const { lamp, fire } = useMemo(() => {
+    const offSet = new Set(off);
+    const lampList: GlowPlacement[] = [];
+    const fireList: GlowPlacement[] = [];
+    for (const item of furniture) {
+      if (
+        item.id !== "lamp" &&
+        item.id !== "lamp-desk" &&
+        item.id !== "fireplace"
+      ) {
+        continue;
+      }
+      if (offSet.has(pieceKey(item))) continue;
+      const glow = GLOWS[item.id];
+      const size = footprint(item.id, item.rotation);
+      const cx = ORIGIN.x + item.cell[0] + size.w / 2;
+      const cz = ORIGIN.z + item.cell[1] + size.d / 2;
+      const yaw = (item.rotation * Math.PI) / 2;
+      const { height } = FURNITURE_CATALOG[item.id];
+      const target = glow.look === "lamp" ? lampList : fireList;
+      target.push({
+        x: cx + Math.sin(yaw) * glow.front,
+        y: height * glow.at,
+        z: cz + Math.cos(yaw) * glow.front,
+        yaw,
+        size: glow.size,
+      });
+    }
+    return { lamp: lampList, fire: fireList };
+  }, [furniture, off]);
   return (
-    <Suspense fallback={box}>
-      {glow && lit && (
-        <group position={[x, 0, z]} rotation-y={(item.rotation * Math.PI) / 2}>
-          <mesh
-            geometry={GLOW}
-            material={GLOW_MATERIALS[glow.look]}
-            position={[0, height * glow.at, glow.front]}
-            scale={glow.size}
-          />
-        </group>
+    <>
+      {lamp.length > 0 && (
+        <GlowSet items={lamp} material={GLOW_MATERIALS.lamp} />
       )}
-      <Prop
-        model={item.id}
+      {fire.length > 0 && (
+        <GlowSet items={fire} material={GLOW_MATERIALS.fire} />
+      )}
+    </>
+  );
+}
+
+function FloorPropGroup({ group }: { group: FloorGroup }) {
+  const { width, depth, height } = FURNITURE_CATALOG[group.id];
+  const at = useMemo(
+    () =>
+      group.items.map((item): readonly [number, number, number, number] => {
+        const size = footprint(item.id, item.rotation);
+        const x = ORIGIN.x + item.cell[0] + size.w / 2;
+        const z = ORIGIN.z + item.cell[1] + size.d / 2;
+        return [x, 0, z, (item.rotation * Math.PI) / 2];
+      }),
+    [group.items],
+  );
+  // the boxes show while the model loads
+  const boxes = (
+    <>
+      {group.items.map((item, i) => {
+        const size = footprint(item.id, item.rotation);
+        const x = ORIGIN.x + item.cell[0] + size.w / 2;
+        const z = ORIGIN.z + item.cell[1] + size.d / 2;
+        return (
+          <mesh key={i} position={[x, height / 2, z]}>
+            <boxGeometry args={[size.w * 0.92, height, size.d * 0.92]} />
+            <meshStandardMaterial color="#8d5a3b" />
+          </mesh>
+        );
+      })}
+    </>
+  );
+  return (
+    <Suspense fallback={boxes}>
+      <PropSet
+        model={group.id}
         width={width * 0.92}
         depth={depth * 0.92}
         height={height}
         dir="home"
-        tint={item.variant ?? 0}
-        screen={
-          lit && (item.id === "tv" || item.id === "tv-flat")
-            ? tvShow()
-            : undefined
-        }
-        yaw={(item.rotation * Math.PI) / 2}
-        position={[x, 0, z]}
+        tint={group.tint}
+        screen={group.litScreen ? tvShow() : undefined}
+        at={at}
+        allParts
       />
     </Suspense>
   );
