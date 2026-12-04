@@ -55,7 +55,7 @@ EARLIER = {
 }
 # scene limits proposed for the low tier: AGENTS.md gives 250 draw calls / 300k tris / 4 lights; VRAM per asset is 48 MB,
 # the scene gets 96 MB (a mid phone's texture budget for one room, everything else streamed out)
-SCENE_QA = ["--max-tris", "300000", "--max-materials", "40", "--max-draws", "250", "--max-vram-mb", "96", "--max-tex", "1024", "--long-axis", "any", "--no-ground"]
+SCENE_QA = ["--scene", "--long-axis", "any", "--no-ground"]  # --scene: 250 draws, 300k tris, 40 materials, 96 MB, 1k maps
 
 
 def run(cmd: list[str], log: str, timeout: int = 1800) -> int:
@@ -126,6 +126,7 @@ def main() -> int:
     qa = subprocess.run(["node", os.path.join(LIB, "qa_glb.mjs"), glb, "--json", *SCENE_QA], capture_output=True, text=True, check=False)
     qa_json, _ = json.JSONDecoder().raw_decode(qa.stdout[qa.stdout.index("{"):])
     qa_json["exit"] = qa.returncode
+    qa_json["nodes"] = len(qa_json["nodes"])  # the full node tree stays out of report.json
     qa_json["textures"] = len(qa_json["textures"])
     rc = blender(os.path.join(HERE, "appraise.py"), ["--out", out_dir, "--ref", os.path.join(work, "ref")], os.path.join(work, "appraise.log"), 600)
     with open(os.path.join(out_dir, "build_info.json"), encoding="utf-8") as f:
