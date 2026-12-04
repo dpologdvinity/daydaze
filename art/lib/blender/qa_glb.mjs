@@ -29,6 +29,9 @@ const AXES = ["x", "y", "z", "any"];
 /** Strip ESC, C0/C1 controls and newlines so a hostile file or node name cannot forge output or drive the terminal. */
 // eslint-disable-next-line no-control-regex
 const printable = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, "?");
+/** Mirrors THREE.PropertyBinding.sanitizeNodeName: GLTFLoader renames nodes this way, so expected names must too. */
+const sanitize = (s) => String(s).replace(/\s/g, "_").replace(/[[\].:/]/g, "");
+
 const usage = (msg) => {
   console.error(`${printable(msg)}\n${USAGE}`);
   process.exit(2);
@@ -186,23 +189,49 @@ async function rawWeightStats() {
   return out;
 }
 
+/** --expect-nodes as [name, parent|undefined] pairs: a JSON array (["a", "b:c"] or [["b","c"]]), a JSON object {child: parent|null}, or "a,b,child:parent". */
+function parseExpectNodes(raw) {
+  const t = raw.trim();
+  if (t.startsWith("[") || t.startsWith("{")) {
+    let v;
+    try { v = JSON.parse(t); } catch (err) { usage(`--expect-nodes: bad JSON: ${err.message}`); }
+    if (Array.isArray(v)) {
+      return v.map((e) => {
+        if (typeof e === "string") return [e, undefined];
+        if (Array.isArray(e) && e.length >= 1 && e.length <= 2 && typeof e[0] === "string") return [e[0], e[1] ?? undefined];
+        return usage("--expect-nodes: array entries must be a name or [name, parent]");
+      });
+    }
+    if (v === null || typeof v !== "object") usage("--expect-nodes: JSON must be an array or object");
+    return Object.entries(v).map(([k, p]) => [k, p ?? undefined]);
+  }
+  return t.split(",").filter(Boolean).map((spec) => { const [name, parent] = spec.split(":"); return [name, parent]; });
+}
+
 /** --expect-nodes / --expect-tree: parts and parents must survive export and quantization (see the header). */
 function checkNodes(nodes, fails) {
   const byName = new Map(nodes.map((n) => [n.name, n]));
-  for (const spec of (values.get("expect-nodes") ?? "").split(",").filter(Boolean)) {
-    const [name, parent] = spec.split(":");
-    const n = byName.get(printable(name));
+  for (const [rawName, rawParent] of parseExpectNodes(values.get("expect-nodes") ?? "")) {
+    const name = sanitize(rawName);
+    const n = byName.get(name);
     if (!n) fails.push(`expected node ${printable(name)} is missing (a join or flatten dropped the part?)`);
-    else if (parent !== undefined && n.parent !== printable(parent)) fails.push(`node ${printable(name)} has parent ${n.parent ?? "(scene root)"}, expected ${printable(parent)}`);
+    else if (rawParent !== undefined && n.parent !== sanitize(rawParent)) fails.push(`node ${printable(name)} has parent ${n.parent ?? "(scene root)"}, expected ${printable(sanitize(rawParent))}`);
   }
   const treeFile = values.get("expect-tree");
   if (!treeFile) return;
   let tree;
   try { tree = JSON.parse(readFileSync(treeFile, "utf8")); } catch (err) { usage(`--expect-tree: cannot read ${treeFile}: ${err.message}`); }
-  for (const [name, want] of Object.entries(tree)) {
-    const n = byName.get(printable(name));
+  if (tree === null || typeof tree !== "object" || Array.isArray(tree)) usage("--expect-tree: JSON must be an object of {name: {parent?, translation?, rotation?}}");
+  const vec = (v, len) => Array.isArray(v) && v.length === len && v.every(Number.isFinite);
+  for (const [rawName, want] of Object.entries(tree)) {
+    if (want === null || typeof want !== "object" || Array.isArray(want)) usage(`--expect-tree: entry ${printable(rawName)} must be an object`);
+    if (want.translation !== undefined && !vec(want.translation, 3)) usage(`--expect-tree: ${printable(rawName)}.translation must be an array of 3 numbers`);
+    if (want.rotation !== undefined && !vec(want.rotation, 4)) usage(`--expect-tree: ${printable(rawName)}.rotation must be an array of 4 numbers`);
+    if (want.parent !== undefined && want.parent !== null && typeof want.parent !== "string") usage(`--expect-tree: ${printable(rawName)}.parent must be a string`);
+    const name = sanitize(rawName);
+    const n = byName.get(name);
     if (!n) { fails.push(`expected node ${printable(name)} is missing`); continue; }
-    if (want.parent !== undefined && n.parent !== want.parent) fails.push(`node ${printable(name)} has parent ${n.parent ?? "(scene root)"}, expected ${printable(want.parent)}`);
+    if (want.parent !== undefined && n.parent !== (want.parent === null ? null : sanitize(want.parent))) fails.push(`node ${printable(name)} has parent ${n.parent ?? "(scene root)"}, expected ${printable(want.parent === null ? "(scene root)" : sanitize(want.parent))}`);
     if (want.translation && want.translation.some((v, i) => Math.abs(v - n.translation[i]) > 0.002)) fails.push(`node ${printable(name)} translation [${n.translation}] differs from expected [${want.translation}] (quantization rewrote it?)`);
     if (want.rotation) {
       const dot = Math.abs(want.rotation.reduce((acc, v, i) => acc + v * n.rotation[i], 0)); // |q.q'| = cos(angle/2)
@@ -231,17 +260,20 @@ const b = new THREE.Vector3();
 const c = new THREE.Vector3();
 
 const round = (v) => +v.toFixed(5);
-const nodes = [];
+const nodes = []; // reported (capped at 2000)
+const allNodes = []; // every node, so --expect-nodes never misses a real node past the cap
 const matNames = new Map(); // texture -> names of the materials using it (failure messages name them)
 let instancedNodes = 0;
 let drawsSaved = 0;
 const pairs = new Set();
 gltf.scene.traverse((o) => {
-  if (o !== gltf.scene && nodes.length < 2000) {
-    nodes.push({
+  if (o !== gltf.scene) {
+    const entry = {
       name: printable(o.name), parent: o.parent === gltf.scene || !o.parent ? null : printable(o.parent.name),
       translation: o.position.toArray().map(round), rotation: o.quaternion.toArray().map(round), scale: o.scale.toArray().map(round),
-    });
+    };
+    allNodes.push(entry);
+    if (nodes.length < 2000) nodes.push(entry);
   }
   if (!o.isMesh) return;
   if (o.isInstancedMesh) { instancedNodes++; drawsSaved += o.count - 1; }
@@ -330,7 +362,8 @@ if (vramMb > budget.vramMb) {
   const top = texBytes.sort((x, y) => y[0] - x[0]).slice(0, 3).map(([bytes, label]) => `${label} ${(bytes / 1048576).toFixed(1)} MB`).join("; ");
   fails.push(`VRAM ${vramMb.toFixed(1)} MB > ${budget.vramMb} (a 1024 px map is 5.6 MB, 2048 px is 22 MB: use 1024 for base+normal+ORM, 2048 only with at most 2 textures). Biggest: ${top}`);
 }
-checkNodes(nodes, fails);
+checkNodes(allNodes, fails);
+if (allNodes.length > nodes.length) warns.push(`node cap hit: report lists ${nodes.length} of ${allNodes.length} nodes (expectations were checked against all)`);
 if (missingUv) fails.push(`${missingUv} textured mesh(es) without UVs`);
 if (nanCount) fails.push(`${nanCount} NaN vertex/UV values`);
 if (degenerate) fails.push(`${degenerate} degenerate triangles`);

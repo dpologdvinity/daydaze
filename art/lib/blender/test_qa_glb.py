@@ -257,6 +257,13 @@ def arm_glb(parent_of_elbow: str = "shoulder", elbow_x: float = 0.5) -> bytes:
             + struct.pack("<II", len(pos), 0x004E4942) + pos)
 
 
+def glb_from(json_text: str, tail: bytes) -> bytes:
+    """Re-wrap edited JSON with the original BIN chunk(s) ``tail``."""
+    j = json_text.encode()
+    j += b" " * (-len(j) % 4)
+    return struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j) + len(tail)) + struct.pack("<II", len(j), 0x4E4F534A) + j + tail
+
+
 class NodeTreeAndSceneTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -282,6 +289,48 @@ class NodeTreeAndSceneTests(unittest.TestCase):
         r = run(self.file(arm_glb()), "--no-ground", "--expect-nodes", "wrist")
         self.assertEqual(r.returncode, 1)
         self.assertIn("expected node wrist is missing", r.stdout)
+
+    def odd_glb(self) -> str:
+        """Nodes named "arm.L" > "upper arm" > "Cube.001" and "a,b:c" (names GLTFLoader rewrites or the CSV form cannot carry)."""
+        data = arm_glb()
+        n = struct.unpack("<I", data[12:16])[0]
+        j = data[20:20 + n].decode().rstrip()
+        for old, new in (("base", "arm.L"), ("shoulder", "upper arm"), ("elbow", "Cube.001")):
+            j = j.replace(f'"{old}"', f'"{new}"')
+        return self.file(glb_from(j, data[20 + n:]), "odd.glb")
+
+    def test_names_are_sanitized_like_gltfloader(self) -> None:
+        f = self.odd_glb()
+        r = run(f, "--no-ground", "--expect-nodes", "arm.L,upper arm:arm.L,Cube.001:upper arm")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        tree = Path(self.tmp.name) / "odd.json"
+        tree.write_text(json.dumps({"Cube.001": {"parent": "upper arm", "translation": [0.5, 0.3, 0]}}))
+        self.assertEqual(run(f, "--no-ground", "--expect-tree", str(tree)).returncode, 0)
+        r = run(f, "--no-ground", "--expect-nodes", "Cube.001:arm.L")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("has parent upper_arm, expected armL", r.stdout)
+
+    def test_expect_nodes_json_forms(self) -> None:
+        f = self.odd_glb()
+        self.assertEqual(run(f, "--no-ground", "--expect-nodes", '["arm.L", "upper arm"]').returncode, 0)
+        self.assertEqual(run(f, "--no-ground", "--expect-nodes", '{"Cube.001": "upper arm", "arm.L": null}').returncode, 0)
+        self.assertEqual(run(f, "--no-ground", "--expect-nodes", '{"Cube.001": "arm.L"}').returncode, 1)
+        self.assertEqual(run(f, "--no-ground", "--expect-nodes", "[1]").returncode, 2)
+
+    def test_expect_tree_bad_shapes_are_usage_errors(self) -> None:
+        f = self.file(arm_glb())
+        for bad in ({"elbow": None}, {"elbow": {"translation": "x"}}, {"elbow": {"rotation": [1]}}, [1]):
+            tree = Path(self.tmp.name) / "bad.json"
+            tree.write_text(json.dumps(bad))
+            r = run(f, "--no-ground", "--expect-tree", str(tree))
+            self.assertEqual(r.returncode, 2, (bad, r.stdout, r.stderr))
+
+    def test_node_cap_does_not_report_real_nodes_missing(self) -> None:
+        nodes = [{"name": f"n{i}"} for i in range(2100)]
+        j = json.dumps({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(2100))}], "nodes": nodes})
+        r = run(self.file(glb(j), "many.glb"), "--no-ground", "--expect-nodes", "n2050")
+        self.assertNotIn("is missing", r.stdout)
+        self.assertIn("node cap hit", r.stdout)
 
     def test_expect_tree_compares_translation(self) -> None:
         tree = Path(self.tmp.name) / "tree.json"
