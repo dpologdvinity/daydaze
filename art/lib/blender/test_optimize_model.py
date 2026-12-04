@@ -83,7 +83,7 @@ state_before, counts_before = scene_state(high), counts()
 res = optimize_to_budget([high], budget="hero", out_dir=out_dir, name="selftest")
 assert scene_state(high) == state_before, "source object was modified"
 assert counts() == counts_before, (counts(), counts_before)  # temporaries cleaned up
-assert res["method_used"] == "quadriflow" and res["fallback_reason"] is None, res
+assert res["method_used"] == "voxel" and res["fallback_reason"] is None, res
 print("RESULT", {k: res[k] for k in ("method_used", "pass", "after", "silhouette_iou", "bake_seconds", "appearance_delta")})
 assert res["pass"], res["qa"]["failures"]
 assert res["after"]["tris"] <= 8000 and res["after"]["materials"] <= 4, res["after"]
@@ -220,7 +220,7 @@ assert r["uv_kept"] is True, r
 r = optimize_to_budget([ball], out_dir=out_dir, name="selftest_uv2", method="collapse", keep_uv=False, measure=False)
 assert r["uv_kept"] is False, r
 
-# Quadriflow failure falls back to twopass and says so.
+# Quadriflow failure falls back to voxel and says so.
 orig_quadriflow = om._quadriflow
 
 
@@ -230,10 +230,10 @@ def _boom(*_a: object, **_k: object) -> None:
 
 om._quadriflow = _boom
 try:
-    r = optimize_to_budget([ball], out_dir=out_dir, name="selftest_fb", measure=False)
+    r = optimize_to_budget([ball], out_dir=out_dir, name="selftest_fb", method="quadriflow", measure=False)
 finally:
     om._quadriflow = orig_quadriflow
-assert r["pass"] and r["method_used"] == "twopass" and "injected failure" in r["fallback_reason"], r
+assert r["pass"] and r["method_used"] == "voxel" and "injected failure" in r["fallback_reason"], r
 
 # A failure mid-run leaves sources visible and the data unchanged.
 orig_qa = om._qa
@@ -293,4 +293,30 @@ else:
     raise AssertionError("skinned mesh must be refused")
 
 assert np.isfinite(res["silhouette_iou"])
+
+# Real CLI path on an IMPORTED glTF: two objects + an empty (kitbash.normalize deletes empties, which
+# once left None entries in the view layer), run as a subprocess exactly as documented.
+tmp = os.path.join(out_dir, "cli")
+os.makedirs(tmp, exist_ok=True)
+gltf = os.path.join(tmp, "model.gltf")
+bpy.ops.object.select_all(action="DESELECT")
+cli_objs = [ball, cube]
+empty = bpy.data.objects.new("rootEmpty", None)
+bpy.context.scene.collection.objects.link(empty)
+ball.parent = empty
+ball.select_set(True)
+cube.select_set(True)
+empty.select_set(True)
+bpy.ops.export_scene.gltf(filepath=gltf, export_format="GLTF_SEPARATE", use_selection=True)
+cp = subprocess.run(
+    ["blender", "--background", "--factory-startup", "--python-exit-code", "1", "--python", os.path.join(HERE, "optimize_model.py"),
+     "--", "--in", gltf, "--budget", "hero", "--out", os.path.join(tmp, "out"), "--name", "clitest"],
+    capture_output=True, text=True, timeout=900, check=False,
+)
+line = next((ln for ln in cp.stdout.splitlines() if ln.startswith("OPTIMIZE_RESULT ")), None)
+assert cp.returncode == 0 and line, (cp.returncode, cp.stdout[-1500:], cp.stderr[-800:])
+cli_res = json.loads(line.split(" ", 1)[1])
+assert cli_res["method_used"] == "voxel" and cli_res["pass"], cli_res["qa"]
+assert cli_res["after"]["tris"] <= 8000 and cli_res["after"]["materials"] <= 4, cli_res["after"]
+assert len(cli_objs) == 2
 print("OPTIMIZE SELFTEST PASS")

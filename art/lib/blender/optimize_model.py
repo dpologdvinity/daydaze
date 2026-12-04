@@ -18,8 +18,8 @@ Pipeline:
      kept groups that cannot be baked: glass/transmission (exported with
      transmission/blend) and alpha-cut cards (alpha MASK stays). Kept groups keep
      their own material with textures shrunk to ``atlas``.
-  4. The baked group is reduced by ``method`` (default quadriflow: voxel remesh,
-     Quadriflow quads, snap back onto the original; see reduce_mesh), smooth-shaded
+  4. The baked group is reduced by ``method`` (default voxel: voxel remesh,
+     relax, collapse, snap back onto the original; see reduce_mesh), smooth-shaded
      by angle, UV re-atlassed unless ``keep_uv`` and the UVs are usable, then
      re-baked from the ORIGINAL high mesh: base, normal, ORM at ``atlas`` px.
   5. Export (meshopt + webp) and run qa_glb.mjs with the budget's flags.
@@ -359,15 +359,15 @@ def reduce_mesh(obj: Any, target: int, method: str, high: Any) -> tuple[str, str
         return method, None
     reason: str | None = None
     if method == "quadriflow":
-        keep = obj.data.copy()  # Quadriflow can fail on odd input: fall back to twopass
+        keep = obj.data.copy()  # Quadriflow can fail on odd input: fall back to voxel (clean remesh + collapse)
         try:
             _quadriflow(obj, target, high)
             bpy.data.meshes.remove(keep)
         except RuntimeError as e:
             reason = f"quadriflow failed: {e}"
-            print(f"[optimize] {reason}, falling back to twopass", flush=True)
+            print(f"[optimize] {reason}, falling back to voxel", flush=True)
             obj.data = keep
-            method = "twopass"
+            method = "voxel"
     if method == "collapse":
         _decimate(obj, target)
     elif method == "twopass":
@@ -469,7 +469,7 @@ def optimize_to_budget(
     max_tris: int | None = None,
     atlas: int | None = None,
     keep_uv: bool = True,
-    method: str = "quadriflow",
+    method: str = "voxel",
     max_input_tris: int = MAX_INPUT_TRIS,
     measure: bool = True,
     keep_work: bool = False,
@@ -511,9 +511,10 @@ def optimize_to_budget(
     # State to restore: scene settings the renders touch, selection, active object, hide flags.
     sc = bpy.context.scene
     view = bpy.context.view_layer
+    view.update()
     saved = {
         "scene": (sc.world, sc.camera, sc.render.engine, sc.render.resolution_x, sc.render.resolution_y),
-        "selected": [o for o in view.objects if o.select_get()],
+        "selected": [o for o in view.objects if o is not None and o.select_get()],  # None: objects deleted earlier (kitbash.normalize drops empties)
         "active": view.objects.active,
         "hide": [(o, o.hide_render, o.hide_viewport) for o in objs],
     }
@@ -622,7 +623,7 @@ def _cli(argv: list[str]) -> int:
     ap.add_argument("--name")
     ap.add_argument("--max-tris", type=int)
     ap.add_argument("--max-input-tris", type=int, default=MAX_INPUT_TRIS)
-    ap.add_argument("--method", default="quadriflow", choices=METHODS)
+    ap.add_argument("--method", default="voxel", choices=METHODS)
     ap.add_argument("--atlas", type=int, help="map size in px (power of two); default 1024 or the budget cap")
     ap.add_argument("--height", type=float, help="normalize to this height in meters first")
     a = ap.parse_args(argv)
