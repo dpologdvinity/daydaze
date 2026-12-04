@@ -443,6 +443,10 @@ def bake_high_to_low(
     cards keep their cut-out. ``warn_ray_miss=False`` skips the pre-bake ray-miss check
     (``stats["ray_miss_fraction"]`` is then absent).
     """
+    if alpha not in ("OPAQUE", "MASK", "BLEND"):
+        raise ValueError(f"alpha must be OPAQUE, MASK or BLEND, got {alpha!r}")
+    if alpha != "OPAQUE" and "base" not in maps:
+        raise ValueError("alpha MASK/BLEND is stored in the base map: add 'base' to maps")
     if not high_objs:
         raise ValueError("need at least one high-poly object")
     if low_obj.type != "MESH":
@@ -485,10 +489,6 @@ def bake_high_to_low(
         bpy.data.images.remove(img)
         return px
 
-    if alpha not in ("OPAQUE", "MASK", "BLEND"):
-        raise ValueError(f"alpha must be OPAQUE, MASK or BLEND, got {alpha!r}")
-    if alpha != "OPAQUE" and "base" not in maps:
-        raise ValueError("alpha MASK/BLEND is stored in the base map: add 'base' to maps")
     unknown = set(maps) - {"base", "normal", "orm", "emit"}
     if unknown:
         raise ValueError(f"unknown maps {sorted(unknown)}")

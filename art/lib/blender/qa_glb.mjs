@@ -114,18 +114,18 @@ try {
 }
 
 /**
- * Read one VEC4 accessor straight from the file bytes as an array of [x, y, z, w] rows (normalized ints scaled to 0..1).
+ * Visit every row of one VEC4 accessor straight from the file bytes, calling fn(x, y, z, w) (normalized ints scaled to 0..1),
+ * without building any per-vertex array (a 512 MB meshopt file can hold tens of millions of rows).
  * GLTFLoader renormalizes skin weights in place on load, which would hide a file whose weights do not sum to 1, so the
  * loader's accessors cannot be used. Handles the GLB BIN chunk, plain and EXT_meshopt_compression buffer views, FLOAT and
- * normalized UNSIGNED_BYTE/SHORT. Returns null for anything else (sparse accessors, external buffers).
+ * normalized UNSIGNED_BYTE/SHORT. Returns false for anything else (sparse accessors, external buffers, out-of-range data).
  */
-async function rawVec4(json, bin, idx) {
+async function forEachVec4(json, bin, idx, fn) {
   const acc = json.accessors?.[idx];
   const view = acc && json.bufferViews?.[acc.bufferView];
-  if (!acc || !view || acc.sparse || acc.type !== "VEC4") return null;
-  const sizes = { 5126: 4, 5121: 1, 5123: 2 };
-  const size = sizes[acc.componentType];
-  if (!size) return null;
+  if (!acc || !view || acc.sparse || acc.type !== "VEC4") return false;
+  const size = { 5126: 4, 5121: 1, 5123: 2 }[acc.componentType];
+  if (!size) return false;
   let src;
   let stride = view.byteStride ?? size * 4;
   const mo = view.extensions?.EXT_meshopt_compression;
@@ -135,39 +135,38 @@ async function rawVec4(json, bin, idx) {
     MeshoptDecoder.decodeGltfBuffer(src, mo.count, mo.byteStride, bin.subarray(mo.byteOffset ?? 0, (mo.byteOffset ?? 0) + mo.byteLength), mo.mode, mo.filter ?? "NONE");
     stride = mo.byteStride;
   } else {
-    if (view.buffer !== 0) return null;
+    if (view.buffer !== 0) return false;
     src = bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength);
   }
+  const base = acc.byteOffset ?? 0;
+  if (!Number.isInteger(acc.count) || acc.count < 0 || base + (acc.count - 1) * stride + 4 * size > src.byteLength) return false; // would read past the view
   const dv = new DataView(src.buffer, src.byteOffset, src.byteLength);
-  const read = [(o) => dv.getFloat32(o, true), null, null, null, (o) => dv.getUint8(o) / 255, (o) => dv.getUint16(o, true) / 65535];
-  const get = acc.componentType === 5126 ? read[0] : acc.componentType === 5121 ? read[4] : read[5];
-  const rows = [];
-  for (let i = 0; i < acc.count; i++) {
-    const o = (acc.byteOffset ?? 0) + i * stride;
-    rows.push([0, 1, 2, 3].map((k) => get(o + k * size)));
-  }
-  return rows;
+  const get = acc.componentType === 5126 ? (o) => dv.getFloat32(o, true) : acc.componentType === 5121 ? (o) => dv.getUint8(o) / 255 : (o) => dv.getUint16(o, true) / 65535;
+  for (let i = 0, o = base; i < acc.count; i++, o += stride) fn(get(o), get(o + size), get(o + 2 * size), get(o + 3 * size));
+  return true;
 }
 
-/** Skin weights as stored in the file: NaN, unweighted vertices, sums away from 1 and the most influences per vertex. */
+/** Skin weights as stored in the file: NaN, unweighted vertices, sums away from 1 and the most influences per vertex (streamed, O(1) memory). */
 async function rawWeightStats() {
   const out = { unweightedVertices: 0, badWeightSums: 0, nanWeights: 0, maxInfluences: 0 };
   const jsonLen = bytes.readUInt32LE(12);
   const binHead = 20 + jsonLen;
   const bin = binHead + 8 <= bytes.length ? bytes.subarray(binHead + 8, binHead + 8 + bytes.readUInt32LE(binHead)) : new Uint8Array(0);
   const seen = new Set();
+  const visit = (a, b, c, d) => {
+    if (!(Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d))) { out.nanWeights++; return; }
+    const sum = a + b + c + d;
+    const inf = (a > 1e-4) + (b > 1e-4) + (c > 1e-4) + (d > 1e-4);
+    if (inf > out.maxInfluences) out.maxInfluences = inf;
+    if (sum < 1e-4) out.unweightedVertices++;
+    else if (Math.abs(sum - 1) > 0.03) out.badWeightSums++; // 8-bit quantization alone stays well under 0.03
+  };
   for (const mesh of gltf.parser.json.meshes ?? []) {
     for (const prim of mesh.primitives ?? []) {
       for (const [name, idx] of Object.entries(prim.attributes ?? {})) {
         if (!name.startsWith("WEIGHTS_") || seen.has(idx)) continue;
         seen.add(idx);
-        for (const ws of (await rawVec4(gltf.parser.json, bin, idx)) ?? []) {
-          if (!ws.every(Number.isFinite)) { out.nanWeights++; continue; }
-          const sum = ws[0] + ws[1] + ws[2] + ws[3];
-          out.maxInfluences = Math.max(out.maxInfluences, ws.filter((x) => x > 1e-4).length);
-          if (sum < 1e-4) out.unweightedVertices++;
-          else if (Math.abs(sum - 1) > 0.03) out.badWeightSums++; // 8-bit quantization alone stays well under 0.03
-        }
+        await forEachVec4(gltf.parser.json, bin, idx, visit);
       }
     }
   }

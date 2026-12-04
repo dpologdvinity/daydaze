@@ -127,36 +127,41 @@ def recolor_cards(material: Any, hue_shift: float = 0.0, sat: float = 1.0, val: 
 
 
 def _card_groups(cards: Sequence[Any]) -> list[tuple[Any, list[Any]]]:
-    """(object, polygons of one card) for every card: polygons that share a vertex position form one card.
+    """(object, polygons of one card) for every card: polygons that share an EDGE form one card.
 
-    Positions (not vertex indices) are compared at 0.01 mm, so a card the importer split along a UV seam
-    is still one card. A one-quad card is its own group; a curved 3-triangle card stays whole.
+    Edges are compared by vertex position (0.01 mm), so a card the importer split along a UV seam is
+    still one card. Cards that merely touch at a single point (a shared attach vertex) stay separate.
+    A one-quad card is its own group; a curved 3-triangle card stays whole.
     """
     out: list[tuple[Any, list[Any]]] = []
     for o in cards:
         if o.type != "MESH":
             continue
         me = o.data
-        parent: dict[tuple[int, int, int], tuple[int, int, int]] = {}
-
-        def find(k: tuple[int, int, int]) -> tuple[int, int, int]:
-            while parent[k] != k:
-                parent[k] = parent[parent[k]]
-                k = parent[k]
-            return k
-
+        polys = list(me.polygons)
         keys = [tuple(int(round(c * 1e5)) for c in v.co) for v in me.vertices]
-        for k in keys:
-            parent.setdefault(k, k)  # type: ignore[arg-type]
-        for p in me.polygons:
-            first = keys[p.vertices[0]]
-            for v in p.vertices[1:]:
-                ra, rb = find(first), find(keys[v])  # type: ignore[arg-type]
-                if ra != rb:
-                    parent[rb] = ra
-        groups: dict[tuple[int, int, int], list[Any]] = {}
-        for p in me.polygons:
-            groups.setdefault(find(keys[p.vertices[0]]), []).append(p)  # type: ignore[arg-type]
+        parent = list(range(len(polys)))
+
+        def find(i: int) -> int:
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        owner: dict[tuple[tuple[int, ...], tuple[int, ...]], int] = {}
+        for pi, p in enumerate(polys):
+            vs = [keys[v] for v in p.vertices]
+            for a, b in zip(vs, vs[1:] + vs[:1], strict=True):
+                edge = (a, b) if a <= b else (b, a)
+                if edge in owner:
+                    ra, rb = find(owner[edge]), find(pi)
+                    if ra != rb:
+                        parent[rb] = ra
+                else:
+                    owner[edge] = pi
+        groups: dict[int, list[Any]] = {}
+        for pi, p in enumerate(polys):
+            groups.setdefault(find(pi), []).append(p)
         out += [(o, ps) for ps in groups.values()]
     return out
 

@@ -290,6 +290,60 @@ got = kitbash.import_asset(blend)
 assert sorted(o.type for o in got) == ["ARMATURE", "MESH"] and "Icosphere" not in [o.name for o in got], [(o.name, o.type) for o in got]
 assert "Icosphere" not in bpy.data.objects
 
+# --- double-sided geometry survives the weld; a merged pair keeps ONE vertex's weight
+kitbash.clean_scene()
+bm = bmesh.new()
+vs = [bm.verts.new(c) for c in ((0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0))]
+bm.faces.new(vs)
+vs2 = [bm.verts.new(c) for c in ((0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0))]
+bm.faces.new(vs2[::-1])  # the back side: same corners, opposite winding (leaf / fence)
+me2 = bpy.data.meshes.new("two_sided")
+bm.to_mesh(me2)
+bm.free()
+two = bpy.data.objects.new("two_sided", me2)
+bpy.context.scene.collection.objects.link(two)
+assert kitbash.weld_by_distance(two) == 0 and len(two.data.polygons) == 2 and len(two.data.vertices) == 8, (len(two.data.polygons), len(two.data.vertices))
+wmesh = bpy.data.meshes.new("wdup")
+wmesh.from_pydata([(0, 0, 0), (0, 0, 0), (1, 0, 0), (0, 1, 0), (0, -1, 0)], [], [(0, 2, 3), (1, 4, 2)])
+wo = bpy.data.objects.new("wdup", wmesh)
+bpy.context.scene.collection.objects.link(wo)
+g = wo.vertex_groups.new(name="g")
+g.add([0], 0.2, "REPLACE")
+g.add([1], 0.8, "REPLACE")
+assert kitbash.weld_by_distance(wo) == 1
+wvals = [g.weight(v.index) for v in wo.data.vertices if any(ge.group == g.index for ge in v.groups)]
+assert any(abs(w - 0.2) < 1e-4 or abs(w - 0.8) < 1e-4 for w in wvals), wvals  # one of the two, not an average
+
+# --- add_glass_panes input validation
+kitbash.clean_scene()
+wall2 = box("wall2", (4, 0.2, 3))
+nan = float("nan")
+for bad in ([((0, 0, 0), (1, 1), (0, 0, 0))], [((0, 0, 0), (nan, 1), (0, -1, 0))], [((0, 0, 0), (1,), (0, -1, 0))], [((0, 0, 0), "ab", (0, -1, 0))],
+            [((0, 0, 0), (1, float("inf")), (0, -1, 0))], [((nan, 0, 0), (1, 1), (0, -1, 0))],
+            [[(0, 0, 0), (1, 0, 0), (1, nan, 0), (0, 1, 0)]], [((0, 0, 0), (1, 1), (0, -1, 0))] * (kitbash.MAX_PANES + 1)):
+    try:
+        kitbash.add_glass_panes(wall2, bad)
+        raise AssertionError(f"accepted {str(bad)[:60]}")
+    except ValueError:
+        pass
+assert len(kitbash.add_glass_panes(wall2, [((0, 0, 0), (1, 1), (0, -1, 0))] * kitbash.MAX_PANES).data.polygons) == kitbash.MAX_PANES
+
+# --- normalize: an Armature modifier without an object is static, not a crash; a rig saved in a bent pose is scaled from its REST pose
+kitbash.clean_scene()
+lonely = box("lonely", (1, 1, 2))
+lonely.modifiers.new("Armature", "ARMATURE")  # object left empty
+kitbash.normalize([lonely], target_height_m=1.0)
+assert abs((kitbash.world_bbox([lonely])[1] - kitbash.world_bbox([lonely])[0]).z - 1.0) < 1e-4
+kitbash.clean_scene()
+arm3, tube3 = make_rigged_tube(rings=12, around=8)
+pose_bent(arm3, True)
+kitbash.normalize([arm3, tube3], target_height_m=1.0)
+assert arm3.data.pose_position == "POSE", "normalize must restore the pose position"
+arm3.data.pose_position = "REST"
+bpy.context.view_layer.update()
+rest_box = kitbash.eval_bbox([tube3])
+assert abs((rest_box[1] - rest_box[0]).z - 1.0) < 1e-3 and abs(rest_box[0].z) < 1e-3, (tuple(rest_box[0]), tuple(rest_box[1]))
+
 # --- the CLI end to end (it used to crash with 'Object of type Object is not JSON serializable')
 kitbash.clean_scene()
 sofa = box("sofa", (2.0, 0.8, 0.9), tex_mat("sofa_mat", (0.2, 0.4, 0.8, 1)))

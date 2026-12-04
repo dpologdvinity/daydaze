@@ -21,7 +21,7 @@ Pipeline:
      small alpha-cut triangles, see foliage_cards.py) are not decimated at all
      and get edge bleed on their color texture; ``result["cards"]`` counts them.
      Make the far LOD with ``foliage_cards.make_far_lod``.
-  4. The baked group is reduced by ``method`` (default voxel: voxel remesh,
+  4. The baked group is reduced by ``method`` (default voxel when ``method`` is None: voxel remesh,
      relax, collapse, snap back onto the original; ``scan`` for detailed scanned
      organic parts such as bark; ``auto`` tries both and keeps the better
      silhouette; see reduce_mesh), smooth-shaded
@@ -171,8 +171,12 @@ def _check_rig(arms: list[Any], skinned: list[Any], static: list[Any]) -> None:
         raise ValueError(f"mixed selection: {static[0].name!r} is static but {skinned[0].name!r} is skinned; optimize them separately")
     if not arms or not any(a.data.bones for a in arms):
         raise ValueError(f"{skinned[0].name!r} is skinned but no armature with bones was found: select the armature too or fix the Armature modifier")
+    if len(arms) > 1:
+        raise ValueError(f"{len(arms)} armatures ({', '.join(a.name for a in arms)}): optimize one rig per call (joining meshes of different armatures would re-skin them)")
     bones = {b.name for a in arms for b in a.data.bones}
     for o in skinned:
+        if o.data.shape_keys:
+            raise ValueError(f"{o.name!r} has shape keys: Decimate cannot be applied to a mesh with shape keys; apply or remove them first (Object > Shape Keys > Delete All, after baking the pose you want)")
         if not o.vertex_groups:
             raise ValueError(f"{o.name!r} has an Armature modifier but no vertex groups (skin weights): cannot optimize it as rigged")
         if not bones & {g.name for g in o.vertex_groups}:
@@ -679,6 +683,8 @@ class _RestPose:
         self.arms = list(arms)
         self.saved: list[tuple[Any, str, Any]] = []
         self.fake: list[tuple[Any, bool]] = []
+        sc = bpy.context.scene
+        self.frame = (sc.frame_current, sc.frame_subframe)  # pose_iou moves the timeline
 
     def __enter__(self) -> _RestPose:
         for a in self.arms:
@@ -703,6 +709,7 @@ class _RestPose:
                 a.animation_data_create().action = act
             elif a.animation_data:
                 a.animation_data.action = None
+        bpy.context.scene.frame_set(self.frame[0], subframe=self.frame[1])
         for act, fk in self.fake:
             if act.name in bpy.data.actions:
                 act.use_fake_user = fk
@@ -735,8 +742,8 @@ def _clean_weights(obj: Any) -> None:
     """glTF keeps 4 joints per vertex: limit and renormalize so the exporter does not drop weight silently."""
     bpy.context.view_layer.objects.active = obj
     with bpy.context.temp_override(object=obj, active_object=obj, selected_objects=[obj]):
-        bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)
-        bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
+        bpy.ops.object.vertex_group_limit_total(group_select_mode="BONE_DEFORM", limit=4)
+        bpy.ops.object.vertex_group_normalize_all(group_select_mode="BONE_DEFORM", lock_active=False)
 
 
 def _bake_pose(objs: Sequence[Any], tag: str) -> list[Any]:
@@ -752,6 +759,22 @@ def _bake_pose(objs: Sequence[Any], tag: str) -> list[Any]:
     return out
 
 
+def _rig_actions(arms: Sequence[Any]) -> list[Any]:
+    """Actions that drive these armatures: assigned, in an NLA strip, or with F-curves on their bones (not any action in the file)."""
+    bones = {b.name for a in arms for b in a.data.bones}
+    mine: list[Any] = []
+    for act in bpy.data.actions:
+        paths: list[str] = []
+        for layer in getattr(act, "layers", []):  # Blender 4.4+ layered actions
+            for strip in layer.strips:
+                for bag in getattr(strip, "channelbags", []):
+                    paths += [fc.data_path for fc in bag.fcurves]
+        paths += [fc.data_path for fc in getattr(act, "fcurves", [])]
+        if any(m in bones for p in paths for m in re.findall(r'^pose\.bones\["([^"]+)"\]', p)):
+            mine.append(act)
+    return mine
+
+
 def pose_iou(arms: Sequence[Any], highs: Sequence[Any], lows: Sequence[Any], max_actions: int = 3) -> dict[str, float]:
     """Silhouette IoU original vs reduced at rest and at the middle frame of up to ``max_actions`` actions.
 
@@ -761,7 +784,7 @@ def pose_iou(arms: Sequence[Any], highs: Sequence[Any], lows: Sequence[Any], max
     """
     scene = bpy.context.scene
     poses: list[tuple[str, Any, int]] = [("rest", None, scene.frame_current)]
-    for act in sorted(bpy.data.actions, key=lambda x: x.name)[:max_actions]:
+    for act in sorted(_rig_actions(arms), key=lambda x: x.name)[:max_actions]:
         poses.append((act.name, act, int((act.frame_range[0] + act.frame_range[1]) / 2)))
     res: dict[str, float] = {}
     for label, act, frame in poses:
@@ -863,7 +886,7 @@ def _optimize_skinned(arms: list[Any], meshes: list[Any], bud: dict[str, int], b
             "cards": 0, "auto_scores": None, "bake_seconds": round(bake_s, 1), "bake_stats": {},
             "silhouette_iou": None, "appearance_delta": None, "appearance_ratios": None, "pngs": [],
             "skinned": {"armatures": [a.name for a in arms], "bones": sum(len(a.data.bones) for a in arms),
-                        "groups": gstats, "actions": sorted(a.name for a in bpy.data.actions), "pose_iou": None},
+                        "groups": gstats, "actions": sorted(a.name for a in _rig_actions(arms)), "pose_iou": None},
         }
         if measure:
             _measure(meshes, lows, out_dir, name, result)
@@ -884,8 +907,8 @@ def optimize_to_budget(
     name: str,
     max_tris: int | None = None,
     atlas: int | None = None,
-    keep_uv: bool = True,
-    method: str = "voxel",
+    keep_uv: bool | None = None,
+    method: str | None = None,
     max_input_tris: int = MAX_INPUT_TRIS,
     measure: bool = True,
     keep_work: bool = False,
@@ -899,6 +922,7 @@ def optimize_to_budget(
 ) -> dict[str, Any]:
     """Optimize ``objs`` to ``budget`` and export ``<out_dir>/<name>.opt.glb``.
 
+    Passing ``method``, ``keep_uv``, ``planar_deg``, ``clearcoat`` or ``time_budget_s`` for a rig is a ValueError (they would be ignored).
     ``weld`` merges seam-split vertices by distance before reducing (glTF imports; see ``reduce_mesh``).
     ``planar_deg=6`` dissolves near-coplanar faces first so architecture keeps flat walls and roofs.
     ``time_budget_s`` stops ``method="auto"`` from starting a second candidate once that many seconds
@@ -929,7 +953,7 @@ def optimize_to_budget(
     """
     if budget not in BUDGETS:
         raise ValueError(f"budget must be one of {sorted(BUDGETS)}")
-    if method not in (*METHODS, "auto"):
+    if method is not None and method not in (*METHODS, "auto"):
         raise ValueError(f"method must be one of {(*METHODS, 'auto')}")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or name in (".", ".."):
         raise ValueError(f"name {name!r} must match [A-Za-z0-9_.-]+ (no path separators)")
@@ -950,6 +974,15 @@ def optimize_to_budget(
         raise ValueError("skinned=True but no mesh has an Armature modifier or armature parent")
     if skinned_meshes:
         _check_rig(arms, skinned_meshes, [o for o in objs if o.type == "MESH" and o not in skinned_meshes])
+        ignored = [n for n, v in (("method", method), ("keep_uv", keep_uv), ("planar_deg", planar_deg), ("clearcoat", clearcoat),
+                                  ("time_budget_s", time_budget_s)) if v is not None]
+        if ignored:
+            raise ValueError(f"the skinned path always welds, collapses with the rig kept and re-bakes a fresh atlas: {', '.join(ignored)} would be ignored, do not pass them")
+        total = sum(len(o.data.polygons) for o in skinned_meshes)
+        if total > max_input_tris:
+            raise ValueError(f"{total} source polygons exceed max_input_tris={max_input_tris}: decimate the source first or raise the cap")
+    method = method or "voxel"
+    keep_uv = True if keep_uv is None else keep_uv
     if planar_deg is not None and not (isinstance(planar_deg, (int, float)) and 0 < planar_deg <= 45):
         raise ValueError(f"planar_deg must be in (0, 45] degrees, got {planar_deg!r}")
     if time_budget_s is not None and not (isinstance(time_budget_s, (int, float)) and time_budget_s > 0):
@@ -1101,7 +1134,7 @@ def _cli(argv: list[str]) -> int:
     ap.add_argument("--name")
     ap.add_argument("--max-tris", type=int)
     ap.add_argument("--max-input-tris", type=int, default=MAX_INPUT_TRIS)
-    ap.add_argument("--method", default="voxel", choices=(*METHODS, "auto"), help="auto: try voxel and scan, keep the better silhouette")
+    ap.add_argument("--method", default=None, choices=(*METHODS, "auto"), help="auto: try voxel and scan, keep the better silhouette")
     ap.add_argument("--atlas", type=int, help="map size in px (power of two); default 1024 or the budget cap")
     ap.add_argument("--height", type=float, help="normalize to this height in meters first")
     ap.add_argument("--clearcoat", nargs=2, type=float, metavar=("WEIGHT", "ROUGHNESS"), help="clear coat on the baked material, e.g. 1.0 0.05")

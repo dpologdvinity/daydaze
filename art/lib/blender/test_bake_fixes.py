@@ -123,10 +123,12 @@ assert 0.3 < r["stats"]["alpha_mean"] < 0.7, r["stats"]
 alpha_node = r["material"].node_tree.nodes
 assert any(n.type == "MATH" and n.operation == "GREATER_THAN" for n in alpha_node), "MASK material lost its cutoff node"
 for bad_kw, msg in (({"alpha": "CUT"}, "alpha must be"), ({"alpha": "MASK", "maps": ("normal",)}, "base")):
+    n_mat, mats_before = len(bpy.data.materials), list(leaf_lo.data.materials)
     try:
-        bake_high_to_low([leaf_hi], leaf_lo, 64, "/tmp", **{"maps": ("base",), "warn_ray_miss": False, **bad_kw})
+        bake_high_to_low([leaf_hi], leaf_lo, 64, "/tmp", **{"maps": ("base",), **bad_kw})  # ray-miss check left ON
         raise AssertionError(f"accepted {bad_kw}")
     except ValueError as e:
         assert msg in str(e), e
+    assert len(bpy.data.materials) == n_mat and list(leaf_lo.data.materials) == mats_before, "an invalid alpha must fail before the low's material is replaced"
 
 print("ALL PASS")

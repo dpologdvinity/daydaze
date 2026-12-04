@@ -223,4 +223,14 @@ try:
 except RuntimeError as e:
     assert "stalled" in str(e), e
 
+# Cards that touch at ONE vertex (a shared attach point) are separate cards, and the far LOD keeps them.
+attach = bpy.data.meshes.new("attach")
+attach.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0)], [], [(0, 1, 2), (0, 3, 4)])
+attach.uv_layers.new(name="UVMap")
+attach.materials.append(mat)
+attach_ob = bpy.data.objects.new("attach", attach)
+bpy.context.scene.collection.objects.link(attach_ob)
+assert len(fc._card_groups([attach_ob])) == 2, len(fc._card_groups([attach_ob]))
+assert fc.make_far_lod([attach_ob], max_tris=10)[0]["far_lod_cards_kept"] == 2
+
 print("FOLIAGE SELFTEST OK")

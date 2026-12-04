@@ -83,6 +83,33 @@ def rigged_glb(weights: list[tuple[float, float, float, float]], joint_index: in
             + struct.pack("<II", len(blob), 0x004E4942) + blob)
 
 
+def big_rigged_glb(n: int) -> bytes:
+    """A skinned GLB with ``n`` vertices (n/3 triangles), every vertex weight 0.7/0.3 on joints 0/1, built with array ops."""
+    import array
+    pos = array.array("f", [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.5, 1.0, 0.5] * (n // 3))
+    jnt = bytes([0, 1, 0, 0]) * n
+    wts = array.array("f", [0.7, 0.3, 0.0, 0.0]) * n
+    ibm = struct.pack("<32f", *([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] * 2))
+    parts = [pos.tobytes(), jnt, wts.tobytes(), ibm]
+    views, offset = [], 0
+    for part in parts:
+        views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(part)})
+        offset += len(part)
+    acc = [{"bufferView": 0, "componentType": 5126, "count": n, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 0.5]},
+           {"bufferView": 1, "componentType": 5121, "count": n, "type": "VEC4"},
+           {"bufferView": 2, "componentType": 5126, "count": n, "type": "VEC4"},
+           {"bufferView": 3, "componentType": 5126, "count": 2, "type": "MAT4"}]
+    j = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 1]}],
+         "nodes": [{"mesh": 0, "skin": 0}, {"name": "root", "children": [2]}, {"name": "tip"}],
+         "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2}}]}],
+         "skins": [{"joints": [1, 2], "inverseBindMatrices": 3}], "accessors": acc, "bufferViews": views, "buffers": [{"byteLength": offset}]}
+    jb = json.dumps(j).encode()
+    jb += b" " * (-len(jb) % 4)
+    blob = b"".join(parts)
+    return (struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(jb) + 8 + len(blob)) + struct.pack("<II", len(jb), 0x4E4F534A) + jb
+            + struct.pack("<II", len(blob), 0x004E4942) + blob)
+
+
 class QaGlb(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -175,6 +202,29 @@ class QaGlb(unittest.TestCase):
             r = run(self.file(rigged_glb(weights, joint_index=joint)), "--no-ground", "--json")
             self.assertEqual(r.returncode, 1, (needle, r.stdout))
             self.assertIn(needle, r.stdout)
+
+    def test_rig_stats_stream_large_accessors(self) -> None:
+        """3 million skinned vertices under a 160 MB Node heap: the raw weight check must not build a per-vertex array."""
+        f = self.file(big_rigged_glb(3_000_000))
+        r = subprocess.run(["node", "--max-old-space-size=160", str(SCRIPT), f, "--json", "--no-ground", "--max-tris", "2000000", "--max-file-mb", "200"],
+                           capture_output=True, text=True, cwd=REPO, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stdout[:300] + r.stderr[-300:])
+        rig = json.loads(r.stdout.splitlines()[0])["rig"]
+        self.assertEqual((rig["joints"], rig["maxInfluences"], rig["badWeightSums"], rig["unweightedVertices"]), (2, 2, 0, 0))
+
+    def test_out_of_range_accessor_is_not_read(self) -> None:
+        """An accessor claiming more rows than its view holds is skipped, not read past the buffer (no crash)."""
+        data = bytearray(big_rigged_glb(30))
+        jl = struct.unpack_from("<I", data, 12)[0]
+        j = json.loads(bytes(data[20 : 20 + jl]))
+        j["accessors"][2]["count"] = 10_000_000  # lies about its size
+        jb = json.dumps(j).encode()
+        jb += b" " * (-len(jb) % 4)
+        blob = bytes(data[20 + jl + 8 :])
+        out = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(jb) + 8 + len(blob)) + struct.pack("<II", len(jb), 0x4E4F534A) + jb + struct.pack("<II", len(blob), 0x004E4942) + blob
+        r = run(self.file(out), "--no-ground", "--json")
+        self.assertIn(r.returncode, (1, 2), r.stdout + r.stderr)  # refused by the loader or reported, never a crash by signal
+        self.assertNotIn("RangeError", r.stdout)
 
     def test_bad_args(self) -> None:
         f = self.file(glb('{"asset":{"version":"2.0"}}'))

@@ -179,8 +179,12 @@ def weld_by_distance(obj: bpy.types.Object, rel: float = 1e-6) -> int:
 
     The glTF importer splits every UV seam and hard edge into separate vertices, so a
     model is a pile of disconnected shells and Decimate COLLAPSE tears it into
-    shards (silhouette IoU and QA stay green). Weld before any reduction. Per-loop UVs
-    survive (bmesh keeps them per loop) and vertex groups/weights are merged.
+    shards (silhouette IoU and QA stay green). Weld before any reduction.
+    What survives: per-loop UVs (bmesh keeps them per loop). What does not: of two merged
+    vertices only ONE keeps its vertex-group weights (seam duplicates carry the same weights
+    in practice, so nothing changes; distinct-weight neighbors closer than ``rel`` would lose theirs).
+    Double-sided geometry (two coincident faces with opposite winding, as in leaves and fences)
+    is protected: the vertices of such pairs are not welded, so both sides survive.
     """
     me = obj.data
     if not me.vertices:
@@ -189,16 +193,29 @@ def weld_by_distance(obj: bpy.types.Object, rel: float = 1e-6) -> int:
     me.vertices.foreach_get("co", co)
     pts = co.reshape(-1, 3)
     diag = float(np.linalg.norm(pts.max(0) - pts.min(0)))
+    dist = max(rel * diag, 1e-9)
     bm = bmesh.new()
     try:
         bm.from_mesh(me)
         n = len(bm.verts)
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=max(rel * diag, 1e-9))
+        seen: dict[frozenset[tuple[int, ...]], bmesh.types.BMFace] = {}
+        protected: set[bmesh.types.BMVert] = set()
+        for f in bm.faces:  # a face whose corner positions equal another face's is a double-sided twin
+            key = frozenset(tuple(int(round(c / dist)) for c in v.co) for v in f.verts)
+            if key in seen:
+                protected.update(f.verts)
+                protected.update(seen[key].verts)
+            else:
+                seen[key] = f
+        bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if v not in protected], dist=dist)
         bm.to_mesh(me)
     finally:
         bm.free()
     me.update()
     return n - len(me.vertices)
+
+
+MAX_PANES = 500  # more than any facade; a larger list is almost certainly a bug
 
 
 def add_glass_panes(
@@ -219,15 +236,24 @@ def add_glass_panes(
     """
     if not panes:
         raise ValueError("add_glass_panes: no panes")
+    if len(panes) > MAX_PANES:
+        raise ValueError(f"add_glass_panes: {len(panes)} panes, the cap is {MAX_PANES}")
     verts: list[Vector] = []
     faces: list[tuple[int, int, int, int]] = []
     for p in panes:
         if len(p) == 4:
             quad = [Vector(c) for c in p]  # type: ignore[arg-type]
+            if not all(math.isfinite(x) for v in quad for x in v):
+                raise ValueError(f"pane corners must be finite, got {p!r}")
         elif len(p) == 3:
-            ctr, (w, h), nrm = Vector(p[0]), p[1], Vector(p[2]).normalized()  # type: ignore[arg-type,misc]
-            if w <= 0 or h <= 0:
-                raise ValueError(f"pane size must be positive, got {p[1]!r}")
+            size = p[1]
+            if not (isinstance(size, (tuple, list)) and len(size) == 2 and all(isinstance(x, (int, float)) and math.isfinite(x) and x > 0 for x in size)):
+                raise ValueError(f"pane size must be (width, height), both finite and positive, got {size!r}")
+            w, h = size  # type: ignore[misc]
+            raw_n = Vector(p[2])  # type: ignore[arg-type]
+            if not all(math.isfinite(x) for x in (*raw_n, *p[0])) or raw_n.length < 1e-9:  # type: ignore[misc]
+                raise ValueError(f"pane center must be finite and normal non-zero, got {p!r}")
+            ctr, nrm = Vector(p[0]), raw_n.normalized()  # type: ignore[arg-type]
             up = Vector((0, 0, 1)) if abs(nrm.z) < 0.99 else Vector((0, 1, 0))
             right = up.cross(nrm).normalized()  # right x up == normal: the quad faces out
             up = nrm.cross(right).normalized()
@@ -288,7 +314,7 @@ def normalize(
     DATA and bones are never touched (that would detach the skin); the armature
     object (and unparented skinned meshes) get the scale, turn and shift as
     object transforms, so bones, weights and animation keys stay valid, and the
-    EVALUATED mesh bbox decides scale and grounding. Armatures stay in ``objs``.
+    REST-pose evaluated mesh bbox decides scale and grounding. Armatures stay in ``objs``.
     ``objs`` is edited in place to hold only the live mesh (and armature) objects (the deleted
     empties are removed from it). Returns {"no_uv": [...], "materials_merged": n,
     "objects": [live meshes], "armatures": [...]}.
@@ -310,7 +336,7 @@ def normalize(
     skinned = [o for o in meshes if _is_skinned(o)]
     armatures = [o for o in objs if o.type == "ARMATURE"]
     for o in skinned:
-        armatures += [m.object for m in o.modifiers if m.type == "ARMATURE" and m.object not in armatures]
+        armatures += [m.object for m in o.modifiers if m.type == "ARMATURE" and m.object is not None and m.object not in armatures]
     rig = set(skinned) | set(armatures)
     static = [o for o in meshes if o not in rig]
     unit = bpy.context.scene.unit_settings.scale_length  # applied so 1 unit = 1 m
@@ -328,8 +354,21 @@ def normalize(
         o.matrix_world = mw
     bpy.context.scene.unit_settings.scale_length = 1.0
 
+    def rest_eval_bbox() -> tuple[Vector, Vector]:
+        """Skinned bbox in REST pose, so scale and grounding do not depend on whatever pose the file was saved in."""
+        saved = [(a, a.data.pose_position) for a in armatures]
+        for a, _ in saved:
+            a.data.pose_position = "REST"
+        bpy.context.view_layer.update()
+        try:
+            return eval_bbox(skinned)
+        finally:
+            for a, pos in saved:
+                a.data.pose_position = pos
+            bpy.context.view_layer.update()
+
     def bbox() -> tuple[Vector, Vector]:
-        boxes = ([world_bbox(static)] if static else []) + ([eval_bbox(skinned)] if skinned else [])
+        boxes = ([world_bbox(static)] if static else []) + ([rest_eval_bbox()] if skinned else [])
         return (Vector(np.minimum.reduce([np.array(b[0]) for b in boxes]).tolist()),
                 Vector(np.maximum.reduce([np.array(b[1]) for b in boxes]).tolist()))
 

@@ -6,7 +6,7 @@
 Builds a ~40k-triangle bumpy mesh with 3 materials, optimizes it to the hero
 budget and asserts: <= 8k tris, <= 4 materials, 1k maps, qa_glb passes, the
 baked normal map is not flat and silhouette IoU >= 0.97. Also checks the error
-paths (skinned, empty selection, bad budget/name/max_tris/atlas, too many input
+paths (unusable rigs, empty selection, bad budget/name/max_tris/atlas, too many input
 triangles), a mirrored (negative-scale) copy, shared glass/alpha-cut materials,
 Mirror modifiers, every reduction method, the Quadriflow fallback, and that the
 scene is left exactly as it was (also after a failure).
@@ -602,11 +602,18 @@ for o in (*bent_iou[False], *bent_iou[True]):
     bpy.data.objects.remove(o)
 rig_arm.data.pose_position = "POSE"
 rig_arm.animation_data.action = bpy.data.actions["bend"]  # state that must be restored
+decoy = bpy.data.objects.new("decoy", None)  # an unrelated object with its own action: must not count as a rig action
+bpy.context.scene.collection.objects.link(decoy)
+decoy.keyframe_insert("location", frame=3)
+assert any(a.name != "bend" for a in bpy.data.actions), "decoy action missing"
+bpy.context.scene.frame_set(7)  # the run moves the timeline for the pose check and must put it back
 c_rig, st_rig = counts(), scene_state(rig_tube)
 rr = optimize_to_budget([rig_arm, rig_tube], budget="small", out_dir=out_dir, name="selftest_rig", max_tris=300, atlas=256)
 assert rr["pass"] and rr["after"]["tris"] <= 300 and rr["before"]["tris"] == rig_tris, (rr["qa"]["failures"], rr["after"])
 sk = rr["skinned"]
-assert sk["bones"] == 2 and sk["actions"] == ["bend"], sk
+assert sk["bones"] == 2 and sk["actions"] == ["bend"], sk  # the decoy's action is not the rig's
+assert set(sk["pose_iou"]) == {"rest", "bend"}, sk["pose_iou"]
+assert bpy.context.scene.frame_current == 7, bpy.context.scene.frame_current
 assert sk["pose_iou"]["rest"] >= 0.97 and sk["pose_iou"]["bend"] >= 0.95, sk["pose_iou"]  # weights kept: reduced bends like the original
 assert rr["silhouette_iou"] <= min(sk["pose_iou"].values()) + 1e-6
 with open(rr["glb"], "rb") as fh:
@@ -626,6 +633,51 @@ bpy.context.scene.collection.objects.link(rig_tube2)
 rm = optimize_to_budget([rig_arm, rig_tube, rig_tube2], budget="small", out_dir=out_dir, name="selftest_rig_merge", max_tris=400, atlas=256, max_materials=1, measure=False)
 assert rm["after"]["materials"] == 1 and len(rm["skinned"]["groups"]) == 1 and rm["after"]["tris"] <= 400, (rm["qa"], rm["skinned"]["groups"])
 assert all("flat normal" in f for f in rm["qa"]["failures"]), rm["qa"]["failures"]  # two coincident smooth tubes have no normal detail; nothing else may fail
+
+# ---- refusals and guards of the skinned path (each leaves the scene as it was)
+c0 = counts()
+sk_arm2, sk_tube2 = make_rigged_tube(rings=8, around=6)
+sk_tube2.shape_key_add(name="Basis")
+sk_tube2.shape_key_add(name="Smile")
+arm_a, tube_a = make_rigged_tube(rings=8, around=6)
+arm_b, tube_b = make_rigged_tube(rings=8, around=6)  # same material name pattern, a different armature
+for objs_, kw, msg in (([sk_arm2, sk_tube2], {}, "shape keys"),
+                       ([arm_a, tube_a, arm_b, tube_b], {}, "armatures"),
+                       ([rig_arm, rig_tube], {"max_input_tris": 100}, "max_input_tris"),
+                       ([rig_arm, rig_tube], {"method": "collapse"}, "would be ignored"),
+                       ([rig_arm, rig_tube], {"planar_deg": 6.0}, "planar_deg"),
+                       ([rig_arm, rig_tube], {"clearcoat": (1.0, 0.1)}, "clearcoat"),
+                       ([rig_arm, rig_tube], {"keep_uv": False}, "keep_uv")):
+    try:
+        optimize_to_budget(objs_, out_dir=out_dir, name="x", **kw)
+    except ValueError as e:
+        assert msg in str(e), (msg, e)
+    else:
+        raise AssertionError(f"expected ValueError containing {msg!r}")
+
+# ---- a failure midway through the skinned path (after the Decimate) restores everything
+orig_smooth = om.smooth_by_angle
+
+
+def _boom_after_decimate(obj: object, *a_: object, **k_: object) -> None:
+    raise RuntimeError("injected failure after decimate")
+
+
+c_mid, st_mid = counts(), scene_state(rig_tube)
+bpy.context.scene.frame_set(9)
+om.smooth_by_angle = _boom_after_decimate
+try:
+    optimize_to_budget([rig_arm, rig_tube], budget="small", out_dir=out_dir, name="selftest_rig_fail", max_tris=300, atlas=256)
+    raise AssertionError("the injected failure did not surface")
+except RuntimeError as e:
+    assert "injected failure" in str(e), e
+finally:
+    om.smooth_by_angle = orig_smooth
+assert counts() == c_mid and scene_state(rig_tube) == st_mid, "skinned failure left temporary data behind"
+assert bpy.context.scene.frame_current == 9 and rig_arm.data.pose_position == "POSE" and rig_arm.animation_data.action.name == "bend"
+assert not bpy.data.actions["bend"].use_fake_user and len(rig_tube.modifiers) == 1
+bpy.context.scene.frame_set(7)
+
 
 # invalid rigs are refused with a clear message, and nothing is half-done
 bad_arm, bad_tube = make_rigged_tube(rings=10, around=8, with_weights=False)
