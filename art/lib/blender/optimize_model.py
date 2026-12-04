@@ -1,0 +1,382 @@
+"""One-call optimizer: any imported 3D model to a game-ready GLB inside the budget (Blender 5.3).
+
+Entry point: ``optimize_to_budget(objs, budget="hero", out_dir=..., name=...)``.
+CLI (never run from inside a download directory):
+
+    nice -n 19 blender --background --factory-startup --python-exit-code 1 \
+      --python art/lib/blender/optimize_model.py -- --in model.gltf \
+      --budget hero --out /tmp/optimize/<name>
+
+Pipeline:
+  1. Measure the source (kitbash.report): triangles, materials, textures, bbox.
+  2. Prepare copies (the originals stay untouched for the before render):
+     world transforms applied (non-uniform scale, negative scale), flipped
+     normals fixed, all objects joined, huge textures shrunk to 2048 first.
+     Skinned meshes are refused (rig after optimizing).
+  3. Plan. Faces are split into a baked group (everything opaque, one atlas) and
+     kept groups that cannot be baked: glass/transmission (exported with
+     transmission/blend) and alpha-cut cards (alpha MASK stays). Kept groups keep
+     their own material with textures shrunk to ``atlas``.
+  4. The baked group is decimated (planar dissolve for big overshoots, then
+     collapse with boundary vertices protected and no symmetry), smooth-shaded
+     by angle, UV re-atlassed unless ``keep_uv`` and the UVs are usable, then
+     re-baked from the ORIGINAL high mesh: base, normal, ORM at ``atlas`` px.
+  5. Export (meshopt + webp) and run qa_glb.mjs with the budget's flags.
+  6. Numbers: before/after tris, materials, texture px, VRAM, KB, bake seconds,
+     silhouette IoU from two fixed orthographic views, appearance delta from
+     matched studio renders, plus before/after/compare PNGs in ``out_dir``.
+
+shortcut: separate rough/metal/AO maps are always re-baked into one ORM (the
+bake path), there is no texture-only fast path; add one if a bake ever proves
+too slow for already-small models.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from collections.abc import Sequence
+from typing import Any
+
+import bmesh  # type: ignore[import-not-found]
+import bpy  # type: ignore[import-not-found]
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import appearance  # noqa: E402
+import kitbash  # noqa: E402
+import ref_match  # noqa: E402
+import render_rig  # noqa: E402
+from bake_pipeline import auto_uv, bake_high_to_low, smooth_by_angle  # noqa: E402
+from export_pipeline import export_glb  # noqa: E402
+
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+
+# budget -> qa_glb flags: max tris, materials, texture px, VRAM MB.
+BUDGETS: dict[str, dict[str, int]] = {
+    "hero": {"tris": 8000, "materials": 4, "tex": 1024, "vram": 48},
+    "large": {"tris": 20000, "materials": 4, "tex": 2048, "vram": 64},
+    "small": {"tris": 2000, "materials": 2, "tex": 512, "vram": 12},
+}
+HUGE_TEX = 2048  # textures above this are shrunk before anything else (memory)
+
+
+# --------------------------------------------------------------------------
+# helpers
+# --------------------------------------------------------------------------
+def _tris(obj: Any) -> int:
+    return sum(len(p.vertices) - 2 for p in obj.data.polygons)
+
+
+def _pot_floor(n: int) -> int:
+    return 1 << (max(int(n), 1).bit_length() - 1)
+
+
+def _shrink_images(mat: Any, cap: int) -> None:
+    """Give ``mat`` private copies of its images, scaled to power-of-two <= ``cap``."""
+    for n in mat.node_tree.nodes:
+        if n.type != "TEX_IMAGE" or not n.image:
+            continue
+        w, h = n.image.size
+        tw, th = _pot_floor(min(w, cap)), _pot_floor(min(h, cap))
+        if (w, h) == (tw, th) and not n.image.packed_file and n.image.filepath:
+            continue
+        img = n.image.copy()  # never rescale the source image (the "before" uses it)
+        img.scale(tw, th)
+        img.pack()
+        n.image = img
+
+
+def _material_class(mat: Any) -> str:
+    """'glass' (cannot be baked), 'cut' (alpha-cut card) or 'opaque'."""
+    p = kitbash.ensure_principled(mat)
+    if p.inputs["Transmission Weight"].default_value > 0.5 or p.inputs["Transmission Weight"].is_linked:
+        return "glass"
+    a = p.inputs["Alpha"]
+    if a.is_linked:
+        return "cut"
+    return "glass" if a.default_value < 0.9 else "opaque"
+
+
+def _refuse_skinned(objs: Sequence[Any]) -> None:
+    for o in objs:
+        if o.type == "ARMATURE" or o.find_armature() or any(m.type == "ARMATURE" for m in o.modifiers):
+            raise ValueError(f"{o.name!r} is skinned: optimizing rigged meshes is out of scope, optimize the static mesh and rig afterwards")
+
+
+def _prepare(objs: Sequence[Any], name: str) -> Any:
+    """Copy meshes to world space, fix winding, join into one object with private materials."""
+    meshes = [o for o in objs if o.type == "MESH"]
+    if not meshes:
+        raise ValueError("nothing to optimize: no mesh objects in the selection")
+    parts = []
+    for o in meshes:
+        me = o.data.copy()
+        me.transform(o.matrix_world)  # bakes non-uniform scale into the vertices
+        ob = bpy.data.objects.new(f"{name}_part", me)
+        bpy.context.scene.collection.objects.link(ob)
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        if o.matrix_world.determinant() < 0:  # mirrored: winding flipped by the transform
+            bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        if all(len(e.link_faces) == 2 for e in bm.edges) and bm.calc_volume(signed=True) < 0:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces)  # closed shell facing inward
+        bm.to_mesh(me)
+        bm.free()
+        for i, s in enumerate(ob.material_slots):
+            if s.material is None:  # a hole in the slots would break the bake
+                s.material = bpy.data.materials.new(f"{name}_default")
+            s.material = s.material.copy()
+            s.material.use_nodes = True
+            kitbash.ensure_principled(s.material)
+            _shrink_images(s.material, HUGE_TEX)
+        if not ob.material_slots:
+            ob.data.materials.append(bpy.data.materials.new(f"{name}_default"))
+            ob.data.materials[0].use_nodes = True
+        parts.append(ob)
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    for ob in parts:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    if len(parts) > 1:
+        bpy.ops.object.join()  # keeps one slot per distinct material
+    high = bpy.context.view_layer.objects.active
+    high.name = f"{name}_high"
+    if not high.data.uv_layers:
+        auto_uv(high)  # textured materials need UVs to bake from; missing UVs get auto_uv
+    return high
+
+
+def _split_by_class(high: Any) -> dict[str, Any]:
+    """One object per material class present: 'opaque', 'glass', 'cut' (copies of ``high``)."""
+    cls = {i: _material_class(s.material) for i, s in enumerate(high.material_slots)}
+    out: dict[str, Any] = {}
+    for c in sorted(set(cls.values())):
+        ob = high.copy()
+        ob.data = high.data.copy()
+        ob.name = f"{high.name}_{c}"
+        bpy.context.scene.collection.objects.link(ob)
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if cls[f.material_index] != c], context="FACES")
+        bm.to_mesh(ob.data)
+        bm.free()
+        if ob.data.polygons:
+            out[c] = ob
+        else:
+            bpy.data.objects.remove(ob)
+    return out
+
+
+def _decimate(obj: Any, target: int) -> None:
+    """Reduce ``obj`` to about ``target`` triangles, protecting open boundaries."""
+    if _tris(obj) <= target:
+        return
+    vl = bpy.context.view_layer
+    vl.objects.active = obj
+    for o in vl.objects:
+        o.select_set(o is obj)
+    if _tris(obj) > 2.5 * target:  # cheap planar pass first; seams, sharp edges and materials delimit
+        m = obj.modifiers.new("planar", "DECIMATE")
+        m.decimate_type = "DISSOLVE"
+        m.angle_limit = 0.0873  # 5 deg
+        m.delimit = {"UV", "SHARP", "MATERIAL"}
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    for _ in range(4):  # collapse is approximate: re-aim until under target
+        cur = _tris(obj)
+        if cur <= target:
+            return
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        vg = obj.vertex_groups.get("protect") or obj.vertex_groups.new(name="protect")
+        prot = {v.index for e in bm.edges if e.is_boundary for v in e.verts}  # silhouette of open shells
+        bm.free()
+        vg.add(sorted(prot), 1.0, "REPLACE") if prot else None
+        m = obj.modifiers.new("collapse", "DECIMATE")
+        m.decimate_type = "COLLAPSE"
+        m.ratio = max(min(target * 0.97 / cur, 1.0), 0.002)
+        m.use_symmetry = False
+        m.use_collapse_triangulate = True
+        if prot:
+            m.vertex_group, m.vertex_group_factor = "protect", 1.0
+        bpy.ops.object.modifier_apply(modifier=m.name)
+        obj.vertex_groups.clear()
+    if _tris(obj) > target:
+        raise RuntimeError(f"decimation stuck at {_tris(obj)} tris (target {target})")
+
+
+def uv_overlap(obj: Any, res: int = 512) -> float:
+    """Fraction of covered UV pixels shared by two or more triangles (0 = clean atlas, -1 = no UVs)."""
+    if not obj.data.uv_layers:
+        return -1.0
+    me = obj.data
+    me.calc_loop_triangles()
+    uv = np.empty(len(me.loops) * 2, dtype=np.float32)
+    me.uv_layers.active.uv.foreach_get("vector", uv)
+    uv = uv.reshape(-1, 2)
+    tri_loops = np.array([t.loops for t in me.loop_triangles]).reshape(-1, 3)
+    tri_uv = uv[tri_loops]  # (T, 3, 2)
+    if tri_uv.min() < -1e-4 or tri_uv.max() > 1 + 1e-4:
+        return 1.0  # tiling or out-of-range: cannot be one atlas
+    w = np.array([[0.2, 0.2, 0.6], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [1 / 3, 1 / 3, 1 / 3]], dtype=np.float32)
+    pts = np.einsum("sk,tkc->tsc", w, tri_uv)  # (T, S, 2) interior samples
+    pix = np.clip((pts * res).astype(np.int64), 0, res - 1)
+    key = np.unique((np.arange(len(pix))[:, None] * res * res + pix[..., 1] * res + pix[..., 0]).ravel())
+    cnt = np.bincount(key % (res * res), minlength=res * res)
+    return float((cnt > 1).sum() / max((cnt > 0).sum(), 1))
+
+
+def _vram_mb(textures: list[str]) -> float:
+    return 0.0 if not textures else sum(int(a) * int(b) * 4 * 4 / 3 for a, b in (t.split()[-1].split("x") for t in textures)) / 1048576
+
+
+def _silhouette_iou(a: Sequence[Any], b: Sequence[Any]) -> float:
+    """Worst IoU of the two objects' silhouettes over two fixed orthographic views."""
+    lo, hi = kitbash.world_bbox(list(a))
+    ctr, diag = (lo + hi) / 2, (hi - lo).length
+    res = 384
+    mmpp = diag * 1.2 * 1000 / res
+    ious = []
+    for view, (cu, cv) in (("side", (ctr.x, ctr.z)), ("end", (ctr.y, ctr.z))):
+        fr = ref_match.Frame(res, res, mmpp, (res / 2 - cu * 1000 / mmpp, res / 2 + cv * 1000 / mmpp), view)
+        ma, mb = (ref_match.render_silhouette(list(o), fr) for o in (a, b))
+        ious.append(float((ma & mb).sum() / max((ma | mb).sum(), 1)))
+    return min(ious)
+
+
+def _qa(glb: str, budget: dict[str, int]) -> dict[str, Any]:
+    cmd = ["node", os.path.join(HERE, "qa_glb.mjs"), glb, "--json", "--max-tris", str(budget["tris"]),
+           "--max-materials", str(budget["materials"]), "--max-tex", str(budget["tex"]),
+           "--max-vram-mb", str(budget["vram"]), "--no-ground"]
+    r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, check=False)
+    if r.returncode == 2 or not r.stdout.strip():
+        raise RuntimeError(f"qa_glb.mjs could not read {glb}: {r.stderr[-300:]}")
+    rep: dict[str, Any] = json.loads(r.stdout.splitlines()[0])
+    rep["pass"] = r.returncode == 0
+    return rep
+
+
+# --------------------------------------------------------------------------
+# public API
+# --------------------------------------------------------------------------
+def optimize_to_budget(
+    objs: Sequence[Any],
+    *,
+    budget: str = "hero",
+    out_dir: str,
+    name: str,
+    max_tris: int | None = None,
+    atlas: int = 1024,
+    keep_uv: bool = True,
+) -> dict[str, Any]:
+    """Optimize ``objs`` to ``budget`` and export ``<out_dir>/<name>.opt.glb``.
+
+    Returns before/after numbers, the qa_glb report (``qa``, with ``pass``), the
+    GLB path and the render PNGs. The source objects are left unchanged.
+    Raises ValueError for skinned meshes, an empty selection, an unknown budget
+    or a non-power-of-two ``atlas``.
+    """
+    if budget not in BUDGETS:
+        raise ValueError(f"budget must be one of {sorted(BUDGETS)}")
+    if atlas < 64 or atlas & (atlas - 1):
+        raise ValueError(f"atlas {atlas} must be a power of two")
+    if not any(o.type == "MESH" for o in objs):
+        raise ValueError("nothing to optimize: no mesh objects in the selection")
+    _refuse_skinned(objs)
+    bud = dict(BUDGETS[budget])
+    if max_tris:
+        bud["tris"] = max_tris
+    atlas = min(atlas, bud["tex"])
+    os.makedirs(out_dir, exist_ok=True)
+    bpy.context.view_layer.update()  # freshly created/moved objects have stale matrix_world
+    before = kitbash.report(list(objs))
+    src_meshes = [o for o in objs if o.type == "MESH"]
+    high = _prepare(objs, name)
+    groups = _split_by_class(high)
+
+    # Kept (unbakeable) groups first, so the baked atlas gets the remaining triangles.
+    kept = {c: o for c, o in groups.items() if c != "opaque"}
+    kept_share = int(bud["tris"] * 0.25)
+    for o in kept.values():
+        _decimate(o, max(kept_share // max(len(kept), 1), 32))
+        for s in o.material_slots:
+            _shrink_images(s.material, atlas)
+    final = list(kept.values())
+    stats: dict[str, Any] = {}
+    bake_s = 0.0
+    plan = "repack" if before["triangles"] <= bud["tris"] and len(before["materials"]) <= bud["materials"] else "decimate+bake"
+    if "opaque" in groups:
+        op = groups["opaque"]
+        mats = len(op.material_slots)
+        low = op.copy()
+        low.data = op.data.copy()
+        low.name = f"{name}_low"
+        bpy.context.scene.collection.objects.link(low)
+        _decimate(low, max(bud["tris"] - sum(_tris(o) for o in kept.values()), 64))
+        smooth_by_angle(low)
+        if not (keep_uv and mats == 1 and 0 <= uv_overlap(low) < 0.05):
+            while low.data.uv_layers:
+                low.data.uv_layers.remove(low.data.uv_layers[0])  # merged materials / overlapping UVs: fresh atlas
+            auto_uv(low)
+        t0 = time.time()
+        res = bake_high_to_low([op], low, atlas, out_dir, name=name)
+        bake_s = time.time() - t0
+        stats = res["stats"]
+        final.insert(0, low)
+    glb = os.path.join(out_dir, f"{name}.glb")
+    info = export_glb(final, glb)
+    qa = _qa(info["optimized"], bud)
+
+    after_tris = sum(_tris(o) for o in final)
+    iou = _silhouette_iou(src_meshes, final)
+    pngs = [os.path.join(out_dir, f"{name}_{k}.png") for k in ("before", "after", "compare")]
+    render_rig.studio_render(src_meshes, pngs[0], res=512, samples=32)
+    for o in src_meshes:
+        o.hide_render = True
+    render_rig.studio_render(final, pngs[1], res=512, samples=32)
+    for o in src_meshes:
+        o.hide_render = False
+    ra, rb = ref_match.load_image(pngs[0]), ref_match.load_image(pngs[1])
+    ref_match.save_image(pngs[2], np.hstack([ra[..., :3], rb[..., :3]]))
+    app = appearance.report(pngs[0], pngs[1])
+    return {
+        "plan": plan, "budget": budget, "glb": info["optimized"], "qa": qa, "pass": qa["pass"],
+        "before": {"tris": before["triangles"], "materials": len(before["materials"]),
+                   "textures": before["textures"], "bbox_m": before["bbox_m"]},
+        "after": {"tris": after_tris, "materials": qa["materials"], "textures": qa["textures"],
+                  "vram_mb": qa["vramMb"], "glb_kb": round(info["opt_kb"], 1), "bbox_m": qa["bboxMeters"]},
+        "bake_seconds": round(bake_s, 1), "bake_stats": stats, "silhouette_iou": round(iou, 4),
+        "appearance_delta": app["palette"].get("delta"), "appearance_ratios": app["ratios"], "pngs": pngs,
+    }
+
+
+def _cli(argv: list[str]) -> None:
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--in", dest="src", required=True)
+    ap.add_argument("--budget", default="hero", choices=sorted(BUDGETS))
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--name")
+    ap.add_argument("--max-tris", type=int)
+    ap.add_argument("--atlas", type=int, default=1024)
+    ap.add_argument("--height", type=float, help="normalize to this height in meters first")
+    a = ap.parse_args(argv)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    objs = kitbash.import_asset(a.src)
+    kitbash.normalize(objs, target_height_m=a.height)
+    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    name = a.name or os.path.basename(a.out.rstrip("/"))
+    res = optimize_to_budget(meshes, budget=a.budget, out_dir=a.out, name=name, max_tris=a.max_tris, atlas=a.atlas)
+    print("OPTIMIZE_RESULT " + json.dumps(res, default=str))
+    print("QA PASS" if res["pass"] else "QA FAIL: " + "; ".join(res["qa"]["failures"]))
+
+
+if __name__ == "__main__":
+    _cli(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])
