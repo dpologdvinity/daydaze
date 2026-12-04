@@ -128,10 +128,7 @@ def generated_image(name: str, rgba: np.ndarray, srgb: bool = True) -> bpy.types
     """Pack a float RGBA array (h, w, 4; values in the stored colorspace) as a Blender image."""
     h, w = rgba.shape[:2]
     im = bpy.data.images.new(name, w, h, alpha=True)
-    im.colorspace_settings.name = "sRGB" if srgb else "Non-Color"  # BEFORE the pixels: changing it afterwards zeroes the buffer
-    im.pixels.foreach_set(np.clip(rgba, 0, 1).astype(np.float32).ravel())
-    im.pack()
-    return im
+    return kitbash.set_image_pixels(im, rgba, "sRGB" if srgb else "Non-Color")  # colorspace BEFORE pixels
 
 
 def rug_texture(work: str, cap: int) -> bpy.types.Image:

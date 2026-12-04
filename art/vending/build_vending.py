@@ -108,10 +108,10 @@ base.update()
 base.file_format = "PNG"
 base.pack()
 glow = bpy.data.images.new("vending-glow", W, H)
+glow.colorspace_settings.name = "sRGB"  # BEFORE the pixels: setting it afterwards zeroes the buffer
 glow.pixels.foreach_set(emit.ravel())
 glow.update()
 glow.pack()
-glow.colorspace_settings.name = "sRGB"
 nodes, links = mat.node_tree.nodes, mat.node_tree.links
 tex = nodes.new("ShaderNodeTexImage")
 tex.image = glow
