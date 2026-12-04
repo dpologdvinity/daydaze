@@ -14,12 +14,13 @@ Workflow: download (blender-acquire) -> `kitbash.normalize` -> `optimize_to_budg
 nice -n 19 timeout 900 blender --background --factory-startup --python-exit-code 1 \
   --python art/lib/blender/optimize_model.py -- --in /tmp/acquire/x/scene.gltf \
   --budget hero --out /tmp/optimize/x [--name x] [--method voxel|scan|auto|quadriflow|twopass|collapse] \
-  [--max-tris N] [--atlas 1024] [--height 0.3 | --length 4.2 --long-axis Y] [--clearcoat 1.0 0.05] [--max-input-tris 2000000]
+  [--max-tris N] [--atlas 1024] [--height 0.3 | --length 4.2 --long-axis X|Y|Z|any] [--rotate-z 90] [--clearcoat 1.0 0.05] [--max-input-tris 2000000] \
+  [--planar 6] [--time-budget 300] [--no-weld] [--max-materials N] [--max-bones N]
 ```
 
 Exit code 2 when QA fails (the `OPTIMIZE_RESULT` JSON line is still printed); scan-like models: use `--budget hero_scan`.
 
-In Python: `optimize_to_budget(objs, budget="hero"|"hero_scan"|"large"|"small", out_dir=..., name=..., max_tris=None, atlas=None, keep_uv=True, method="voxel", max_input_tris=2_000_000, measure=True, keep_work=False, clearcoat=None, weld=True, planar_deg=None, time_budget_s=None, skinned=None, max_bones=None)`.
+In Python: `optimize_to_budget(objs, budget="hero"|"hero_scan"|"large"|"small", out_dir=..., name=..., max_tris=None, atlas=None, keep_uv=True, method="voxel", max_input_tris=2_000_000, measure=True, keep_work=False, clearcoat=None, weld=True, planar_deg=None, time_budget_s=None, skinned=None, max_bones=None, max_materials=None)`.
 `name` must match `[A-Za-z0-9_.-]+`. Modifiers and shape keys are baked in; temporary datablocks are removed afterwards (`keep_work=True` keeps them); sources are untouched. The result has `method_used`, `fallback_reason` and `uv_kept`.
 Methods (`method=` / `--method`): `voxel` (default: voxel remesh, relax, collapse decimate, snap to original, bake), `quadriflow` (voxel remesh + Quadriflow quads; cancels on many scans, then falls back to `voxel` and reports `fallback_reason`), `twopass`, `collapse`, `scan` (detailed scanned organic parts: fine voxel close, drop floating shells, plain collapse, no relax or snap, then re-bake base/normal/ORM from the original), `auto` (tries `voxel` and `scan` on copies, keeps the better silhouette IoU unless voxel is within 0.01; scores in `auto_scores`; a candidate that stalls is skipped). Smooth products (shoe, car body) stay `voxel`; a scanned trunk goes `scan`. Optimize one part per call (trunk and shoe need different methods); the optimizer reduces only the opaque group, so there is no per-class method map.
 `clearcoat=(weight, roughness)` puts a clear coat on the baked material (the bake cannot carry one; exported as KHR_materials_clearcoat).

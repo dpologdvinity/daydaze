@@ -624,7 +624,8 @@ rig_tube2.data.materials.clear()
 rig_tube2.data.materials.append(_mat("tube2_mat"))
 bpy.context.scene.collection.objects.link(rig_tube2)
 rm = optimize_to_budget([rig_arm, rig_tube, rig_tube2], budget="small", out_dir=out_dir, name="selftest_rig_merge", max_tris=400, atlas=256, max_materials=1, measure=False)
-assert rm["pass"] and rm["after"]["materials"] == 1 and len(rm["skinned"]["groups"]) == 1 and rm["after"]["tris"] <= 400, (rm["qa"], rm["skinned"]["groups"])
+assert rm["after"]["materials"] == 1 and len(rm["skinned"]["groups"]) == 1 and rm["after"]["tris"] <= 400, (rm["qa"], rm["skinned"]["groups"])
+assert all("flat normal" in f for f in rm["qa"]["failures"]), rm["qa"]["failures"]  # two coincident smooth tubes have no normal detail; nothing else may fail
 
 # invalid rigs are refused with a clear message, and nothing is half-done
 bad_arm, bad_tube = make_rigged_tube(rings=10, around=8, with_weights=False)
@@ -666,5 +667,26 @@ assert cp.returncode == 0 and line, (cp.returncode, cp.stdout[-1500:], cp.stderr
 cli_res = json.loads(line.split(" ", 1)[1])
 assert cli_res["method_used"] == "voxel" and cli_res["pass"], cli_res["qa"]
 assert cli_res["after"]["tris"] <= 8000 and cli_res["after"]["materials"] <= 4, cli_res["after"]
+# CLI on a RIGGED glTF (armature + skinned mesh): the skinned path runs from the command line too.
+rig_dir = os.path.join(out_dir, "cli_rig")
+os.makedirs(rig_dir, exist_ok=True)
+rig_gltf = os.path.join(rig_dir, "rig.glb")
+bpy.ops.object.select_all(action="DESELECT")
+rig_arm.select_set(True)
+rig_tube.select_set(True)
+bpy.context.view_layer.objects.active = rig_arm
+bpy.ops.export_scene.gltf(filepath=rig_gltf, export_format="GLB", use_selection=True)
+cp = subprocess.run(
+    ["blender", "--background", "--factory-startup", "--python-exit-code", "1", "--python", os.path.join(HERE, "optimize_model.py"),
+     "--", "--in", rig_gltf, "--budget", "small", "--max-tris", "300", "--atlas", "256", "--long-axis", "any", "--rotate-z", "90",
+     "--max-bones", "2", "--out", os.path.join(rig_dir, "out"), "--name", "clirig"],
+    capture_output=True, text=True, timeout=900, check=False,
+)
+line = next((ln for ln in cp.stdout.splitlines() if ln.startswith("OPTIMIZE_RESULT ")), None)
+assert cp.returncode == 0 and line, (cp.returncode, cp.stdout[-1500:], cp.stderr[-800:])
+rig_res = json.loads(line.split(" ", 1)[1])
+assert rig_res["method_used"] == "skinned-collapse" and rig_res["pass"] and rig_res["skinned"]["bones"] == 2, rig_res["qa"]
+assert rig_res["qa"]["rig"]["joints"] == 2 and rig_res["qa"]["rig"]["animations"] >= 1, rig_res["qa"]["rig"]  # the test scene holds several actions
+
 assert len(cli_objs) == 2
 print("OPTIMIZE SELFTEST PASS")

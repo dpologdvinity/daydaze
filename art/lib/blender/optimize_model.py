@@ -1106,15 +1106,22 @@ def _cli(argv: list[str]) -> int:
     ap.add_argument("--height", type=float, help="normalize to this height in meters first")
     ap.add_argument("--clearcoat", nargs=2, type=float, metavar=("WEIGHT", "ROUGHNESS"), help="clear coat on the baked material, e.g. 1.0 0.05")
     ap.add_argument("--length", type=float, help="normalize the longest extent to this many meters (cars)")
-    ap.add_argument("--long-axis", choices=("X", "Y", "Z"), help="turn the model so its longest extent lies on this axis")
+    ap.add_argument("--long-axis", choices=("X", "Y", "Z", "any"), help="turn the model so its longest extent lies on this axis (any: no turn)")
+    ap.add_argument("--rotate-z", type=float, default=0.0, help="extra turn about Z in degrees (multiple of 90)")
+    ap.add_argument("--max-bones", type=int, help="rigged models: fail QA above this many joints")
+    ap.add_argument("--max-materials", type=int, help="override the budget's material cap")
+    ap.add_argument("--planar", type=float, help="planar dissolve angle in degrees before collapse (architecture: 6)")
+    ap.add_argument("--time-budget", type=float, help="seconds before method auto stops starting more candidates")
+    ap.add_argument("--no-weld", action="store_true", help="do not weld seam-split vertices before reducing")
     a = ap.parse_args(argv)
     kitbash.clean_scene()  # first: otherwise the default Cube is normalized and baked with the model
     objs = kitbash.import_asset(a.src)
-    kitbash.normalize(objs, target_height_m=a.height, length_m=a.length, long_axis=a.long_axis)
-    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    kitbash.normalize(objs, target_height_m=a.height, length_m=a.length, long_axis=a.long_axis, rotate_z_deg=a.rotate_z)
+    meshes = [o for o in bpy.data.objects if o.type in ("MESH", "ARMATURE")]  # a rig goes through with its armature
     name = a.name or os.path.basename(a.out.rstrip("/"))
     res = optimize_to_budget(meshes, budget=a.budget, out_dir=a.out, name=name, max_tris=a.max_tris, atlas=a.atlas,
-                             method=a.method, max_input_tris=a.max_input_tris,
+                             method=a.method, max_input_tris=a.max_input_tris, weld=not a.no_weld, planar_deg=a.planar,
+                             time_budget_s=a.time_budget, max_bones=a.max_bones, max_materials=a.max_materials,
                              clearcoat=tuple(a.clearcoat) if a.clearcoat else None)
     print("OPTIMIZE_RESULT " + json.dumps(res, default=str))
     print("QA PASS" if res["pass"] else "QA FAIL: " + "; ".join(res["qa"]["failures"]))
