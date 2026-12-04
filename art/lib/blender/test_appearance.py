@@ -179,6 +179,24 @@ def test_appearance() -> None:
     check("white is L 100", abs(lab[0] - 100) < 0.1 and abs(lab[1]) < 0.1 and abs(lab[2]) < 0.1, str(lab.round(2)))
 
 
+def test_auto_visible() -> None:
+    """mask_model='auto_visible' masks the spheres/cube, not the opaque floor that fills the lower frame."""
+    sc = build_scene()
+    sc.render.engine, sc.render.resolution_percentage = "BLENDER_WORKBENCH", 100
+    sc.render.filepath = str(OUT / "auto_visible.png")
+    bpy.ops.render.render(write_still=True)
+    png = OUT / "auto_visible.png"
+    auto = ap.report(png, png, mask_model="auto_visible")
+    m = ap._model_mask("auto_visible", np.zeros((540, 960, 3), np.float32), None)
+    check("auto_visible: floor excluded", 0.01 < m.mean() < 0.5, f"covers {m.mean():.0%}")
+    check("auto_visible: report runs", "palette" in auto)
+    try:
+        ap._model_mask("bogus", np.zeros((2, 2, 3), np.float32), None)
+        check("bad mask_model string raises", False)
+    except ValueError:
+        check("bad mask_model string raises", True)
+
+
 def test_suggest_tier() -> None:
     check("busy machine picks draft", fp.suggest_tier(load=11.0, cpus=8) == "draft")
     check("idle machine picks review", fp.suggest_tier(load=0.5, cpus=8) == "review")
@@ -244,6 +262,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     test_appearance()
     test_suggest_tier()
+    test_auto_visible()
     test_chrome()
     times = test_tiers()
     print("tier seconds:", {k: round(v, 1) for k, v in times.items()})
