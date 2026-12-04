@@ -5810,6 +5810,7 @@ test("Speedway pink slips are unavailable during the day", async ({ page }) => {
   await seedSave(page, { garage: ["quill-lite", "pebble"] });
   await page.goto(`${LOW}&room=speedway&time=12:00`);
   await expect(roomTitle(page)).toHaveText("The Speedway");
+  await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "walk");
   await page.getByText("Night pink-slip race", { exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Race for pink slips" }),
@@ -5828,8 +5829,6 @@ test("Speedway pink-slip victory keeps the stake and awards the rival car once",
   };
   await seedSave(page, { garage: ["quill-lite", "pebble"], car: parked });
   await page.goto(`${LOW}&room=speedway&time=23:00`);
-  // the HUD shows before the scene mounts; a wager placed earlier is forfeited
-  await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "walk");
   await page.getByText("Night pink-slip race", { exact: true }).click();
   await page.getByLabel("Rival's car").selectOption("trail-mate");
   await page.getByRole("button", { name: "Race for pink slips" }).click();

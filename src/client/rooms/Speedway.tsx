@@ -170,6 +170,7 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
 
   useEffect(() => {
     live.current = true;
+    pinkSlipDesk.set({ sceneMount: Symbol("Speedway") });
     // Mirrors the drive for the browser tests, outside the frame loop.
     const settlePending = () => {
       const session = pendingPink.current;
@@ -197,6 +198,7 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
     return () => {
       window.clearInterval(id);
       live.current = false;
+      pinkSlipDesk.set({ sceneMount: null });
       cashBumpers();
       settlePending();
       if (pinkSession.current) {
@@ -216,7 +218,8 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
         pinkSlipDesk.set({ entry: null });
       }
       driving.session = null;
-      if (framed.current) driving.request = null;
+      if (framed.current || driving.request === "race-pink-slip")
+        driving.request = null;
       framed.current = false;
       releaseControls();
     };
