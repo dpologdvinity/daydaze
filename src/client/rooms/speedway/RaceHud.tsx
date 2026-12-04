@@ -148,7 +148,7 @@ export function SpeedwayMenu(): JSX.Element | null {
             </label>
             <button
               type="button"
-              disabled={!night}
+              disabled={!night || desk.sceneMount === null}
               onClick={() => {
                 if (isAfterDark(cityHour()))
                   void desk.begin(chosenStake, chosenPrize);

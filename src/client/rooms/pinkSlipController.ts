@@ -20,11 +20,14 @@ export function installPinkSlips(
   let starting = false;
   pinkSlipDesk.set({
     begin: async (stake, prize) => {
-      if (active || starting) return false;
+      const { sceneMount } = pinkSlipDesk.get();
+      if (active || starting || sceneMount === null) return false;
       starting = true;
       const { beginPinkSlip, settlePinkSlip } =
         await import("../../game/speedway/pinkSlips.ts");
       starting = false;
+      // Leaving or remounting Speedway while the rules load cancels the entry.
+      if (pinkSlipDesk.get().sceneMount !== sceneMount) return false;
       const race = beginPinkSlip(latest.current.garage, stake, prize);
       if (!race) return false;
       const current = latest.current;
