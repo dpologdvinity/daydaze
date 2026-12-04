@@ -235,5 +235,76 @@ class QaGlb(unittest.TestCase):
         self.assertEqual(run().returncode, 2)
 
 
+def arm_glb(parent_of_elbow: str = "shoulder", elbow_x: float = 0.5) -> bytes:
+    """A 3-node articulated model: base (mesh) > shoulder > elbow (mesh leaf), each mesh a triangle, two materials."""
+    pos = struct.pack("<9f", 0, 0, 0, 0.1, 0, 0, 0.05, 0.1, 0.05)
+    nodes = [
+        {"name": "base", "mesh": 0, "children": [1]},
+        {"name": "shoulder", "translation": [0, 0.2, 0], "children": [2] if parent_of_elbow == "shoulder" else []},
+        {"name": "elbow", "mesh": 1, "translation": [elbow_x, 0.3, 0]},
+    ]
+    scene_nodes = [0] if parent_of_elbow == "shoulder" else [0, 2]
+    j = json.dumps({
+        "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": scene_nodes}], "nodes": nodes,
+        "materials": [{"name": "steel"}, {"name": "paint"}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": 0}]}, {"primitives": [{"attributes": {"POSITION": 0}, "material": 1}]}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [0.1, 0.1, 0.05]}],
+        "bufferViews": [{"buffer": 0, "byteLength": len(pos)}], "buffers": [{"byteLength": len(pos)}],
+    }).encode()
+    j += b" " * (-len(j) % 4)
+    total = 12 + 8 + len(j) + 8 + len(pos)
+    return (struct.pack("<III", 0x46546C67, 2, total) + struct.pack("<II", len(j), 0x4E4F534A) + j
+            + struct.pack("<II", len(pos), 0x004E4942) + pos)
+
+
+class NodeTreeAndSceneTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def file(self, data: bytes, name: str = "a.glb") -> str:
+        p = Path(self.tmp.name) / name
+        p.write_bytes(data)
+        return str(p)
+
+    def test_tree_reported_and_expected_nodes_pass(self) -> None:
+        r = run(self.file(arm_glb()), "--no-ground", "--json", "--max-materials", "4", "--expect-nodes", "base,shoulder:base,elbow:shoulder")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        nodes = {n["name"]: n for n in json.loads(r.stdout.splitlines()[0])["nodes"]}
+        self.assertEqual((nodes["elbow"]["parent"], nodes["shoulder"]["parent"], nodes["base"]["parent"]), ("shoulder", "base", None))
+        self.assertEqual(nodes["elbow"]["translation"], [0.5, 0.3, 0])
+
+    def test_lost_part_or_parent_fails(self) -> None:
+        f = self.file(arm_glb(parent_of_elbow="root"))  # elbow detached from shoulder
+        r = run(f, "--no-ground", "--expect-nodes", "elbow:shoulder")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("has parent (scene root), expected shoulder", r.stdout)
+        r = run(self.file(arm_glb()), "--no-ground", "--expect-nodes", "wrist")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("expected node wrist is missing", r.stdout)
+
+    def test_expect_tree_compares_translation(self) -> None:
+        tree = Path(self.tmp.name) / "tree.json"
+        tree.write_text(json.dumps({"elbow": {"parent": "shoulder", "translation": [0.5, 0.3, 0]}}))
+        self.assertEqual(run(self.file(arm_glb()), "--no-ground", "--expect-tree", str(tree)).returncode, 0)
+        r = run(self.file(arm_glb(elbow_x=0.6), "moved.glb"), "--no-ground", "--expect-tree", str(tree))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("translation", r.stdout)
+
+    def test_scene_defaults_and_names_in_failures(self) -> None:
+        f = self.file(arm_glb())
+        r = run(f, "--no-ground", "--scene", "--json")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        rep = json.loads(r.stdout.splitlines()[0])
+        self.assertTrue(rep["scene"])
+        self.assertEqual(rep["distinctDrawPairs"], 2)
+        r = run(f, "--no-ground", "--scene", "--max-materials", "1")  # explicit flags beat the scene preset
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("steel", r.stdout)
+        self.assertIn("paint", r.stdout)
+        self.assertEqual(run(f, "--no-ground", "--max-materials", "1").returncode, 1)
+        self.assertEqual(run(f, "--no-ground", "--expect-nodes").returncode, 2)  # option without a value
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
