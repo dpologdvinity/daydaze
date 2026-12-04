@@ -95,7 +95,8 @@ def export_scene(
     """Export the scene (or ``objs`` and their descendants) to a GLB, then optionally optimize it.
 
     ``extras`` is stored as custom properties on the scene and on the first
-    root object, and written via ``export_extras``. Optimize runs gltf-transform
+    root object for the export, written via ``export_extras``, and removed again afterwards (selection and
+    active object are restored too). Hidden or out-of-view-layer objects raise ``ValueError``. Optimize runs gltf-transform
     with simplify, instance, flatten and join off (join merges same-material meshes and drops their names; keeps names, hierarchy and the
     exporter's GPU instancing) plus meshopt and WebP. Returns ``{"raw",
     "optimized", "raw_kb", "opt_kb", "instances"}``; raises ``RuntimeError`` if
@@ -108,21 +109,42 @@ def export_scene(
         chosen = [o for o in chosen if o.type != "LIGHT"]
     if not chosen:
         raise ValueError("nothing to export")
-    if extras:
-        for holder in (bpy.context.scene, roots[0]):
-            for k, v in extras.items():
+    view = bpy.context.view_layer
+    hidden = [o.name for o in chosen if o.name not in view.objects or o.hide_get() or o.hide_viewport]
+    if hidden:  # select_set raises or the exporter silently skips them: fail with the names instead
+        raise ValueError(f"cannot export hidden or out-of-view-layer objects (unhide them first): {', '.join(sorted(hidden))}")
+    holders = (bpy.context.scene, roots[0]) if extras else ()
+    _MISSING = object()
+    prior = {(id(h), k): h.get(k, _MISSING) for h in holders for k in (extras or {})}
+    saved_sel = [o for o in bpy.context.scene.objects if o.select_get()]
+    saved_active = view.objects.active
+    try:
+        for holder in holders:
+            for k, v in (extras or {}).items():
                 holder[k] = v
-    for o in bpy.context.scene.objects:
-        o.select_set(False)
-    for o in chosen:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = chosen[0]
-    with bpy.context.temp_override(selected_objects=chosen, active_object=chosen[0]):
-        bpy.ops.export_scene.gltf(
-            filepath=path, export_format="GLB", use_selection=True, export_apply=True, export_yup=True,
-            export_image_format="AUTO", export_gpu_instances=gpu_instances, export_cameras=False,
-            export_lights=lights, export_extras=extras is not None,
-        )
+        for o in bpy.context.scene.objects:
+            o.select_set(False)
+        for o in chosen:
+            o.select_set(True)
+        view.objects.active = chosen[0]
+        with bpy.context.temp_override(selected_objects=chosen, active_object=chosen[0]):
+            bpy.ops.export_scene.gltf(
+                filepath=path, export_format="GLB", use_selection=True, export_apply=True, export_yup=True,
+                export_image_format="AUTO", export_gpu_instances=gpu_instances, export_cameras=False,
+                export_lights=lights, export_extras=extras is not None,
+            )
+    finally:  # leave the caller's scene as it was: selection, active object and custom properties
+        for holder in holders:
+            for k in extras or {}:
+                old = prior[(id(holder), k)]
+                if old is _MISSING:
+                    if k in holder:
+                        del holder[k]
+                else:
+                    holder[k] = old
+        for o in bpy.context.scene.objects:
+            o.select_set(o in saved_sel)
+        view.objects.active = saved_active
     result: dict[str, Any] = {
         "raw": path, "optimized": None, "raw_kb": os.path.getsize(path) / 1024, "opt_kb": None,
         "instances": instance_report(roots),

@@ -94,9 +94,18 @@ def main() -> None:
     else:
         raise AssertionError("expected ValueError")
 
-    out = tempfile.mkdtemp(prefix="scene_kit_")
-    path = os.path.join(out, "s.glb")
+    tmp = tempfile.TemporaryDirectory(prefix="scene_kit_")
+    path = os.path.join(tmp.name, "s.glb")
+    keep_sel = [o for o in bpy.context.scene.objects if o.type == "LIGHT"][:1]
+    for o in bpy.context.scene.objects:
+        o.select_set(o in keep_sel)
+    keep_active = keep_sel[0]
+    bpy.context.view_layer.objects.active = keep_active
+    first_root = next(o for o in bpy.context.scene.objects if o.parent is None)
     res = scene_kit.export_scene(path, extras={"light_plan": json.dumps(plan)}, optimize=False)
+    assert [o for o in bpy.context.scene.objects if o.select_get()] == keep_sel, "selection not restored"
+    assert bpy.context.view_layer.objects.active is keep_active, "active object not restored"
+    assert "light_plan" not in bpy.context.scene and "light_plan" not in first_root, "extras left on the scene or root"
     assert res["instances"][shared.name]["instanced"]
     j = glb_json(path)
     names = {n.get("name") for n in j["nodes"]}
@@ -116,6 +125,16 @@ def main() -> None:
         assert {"Table", "Top", "Leg"} <= {n.get("name") for n in j2["nodes"]}, [n.get("name") for n in j2["nodes"]]
         assert any("EXT_mesh_gpu_instancing" in n.get("extensions", {}) for n in j2["nodes"])
         print("optimize ok", round(o["opt_kb"], 1), "kb")
+    hid = bpy.data.objects["Books"]
+    hid.hide_set(True)
+    try:
+        scene_kit.export_scene(path, optimize=False)
+    except ValueError as e:
+        assert "Books" in str(e), e
+    else:
+        raise AssertionError("hidden object exported silently")
+    hid.hide_set(False)
+    tmp.cleanup()
     print("scene_kit tests passed")
 
 
