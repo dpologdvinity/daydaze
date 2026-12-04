@@ -1,0 +1,10 @@
+{
+  "task": "ceramic mug with coffee, round 2",
+  "decision": "build (decide.py gave irrelevant downloads; no mug model exists)",
+  "game_glb": {"tris": 2640, "materials": 2, "glb_kb": 198.7, "qa": "QA PASS (ship4 build, --max-tris 3000 --max-materials 3)", "textures": "ceramic base/normal/orm 1024, coffee base/orm 1024", "rim_segments": 96},
+  "silhouette_iou": {"value": 0.9335, "target": 0.95, "pass": false, "note": "photo camera looks down, ragged mask, 0.9 mm mean edge; proportions matched to the photo (h/d 1.07), unfilled mask via measure.py"},
+  "appearance_deltas": {"delta_e": 4.78, "contrast_ratio": 0.76, "gloss_ratio": 0.26, "highlight_area_ratio": 0.01, "mean_L_diff": 16.3, "hints_left": ["GLOSS TOO WEAK", "OVERALL BRIGHT 16 L*", "TOO FLAT"]},
+  "self_score": {"high_beauty": 6.5, "high_top": 7, "high_close": 7, "game_beauty": 6.5, "game_top": 6.5, "game_close": "not verified: last render showed radial streaks on the flat coffee disc; fix (12 degree smooth angle on the liquid) is in build.py but never rendered or baked", "pass_line_7": "high-poly about 7 at best, game 6 to 6.5"},
+  "unfinished": ["rerun ship + game close-up with the liquid smooth-angle fix", "IoU 0.95 needs a level-camera photo", "gloss highlight area and overall brightness vs photo", "ceramic_liquid recipe coffee broken, own material used"],
+  "images": "/tmp/benchmark/mug/{high,game}_{beauty,top,close}_review.png, high_side_review.png, app_side.png"
+}
