@@ -14,8 +14,16 @@ Workflow (all lengths in mm unless a name says meters):
 
 Pixel conventions: arrays are (rows, cols) with row 0 at the TOP of the image
 (the usual photo order). World conventions: meters; a `Frame` maps a world
-plane to the photo (`front` = X right / Y up seen from +Z, `side` = X right /
-Z up seen from -Y, `end` = Y right / Z up seen from +X).
+plane to the photo. View names (Z-up world; STANDING objects use `side`!):
+
+  view          aliases                    X/Y/Z seen as            camera looks from
+  `front`       `top`, `plan`              X right / Y up           +Z (a TOP-DOWN plan)
+  `side`        `front_upright`,           X right / Z up           -Y (the usual upright photo)
+                `photo_side`
+  `end`         `end_upright`              Y right / Z up           +X
+
+`Frame.from_photo` builds a frame from the photo's pixel for a known world point
+and `Frame.row_of(z_m)` / `col_of(x_m)` give the pixel of a world height/width.
 
 Usage: see `ref_check.py` (CLI) and `.agents/skills/blender-reference-matching`.
 """
@@ -289,7 +297,15 @@ class Frame:
     """How a world plane lines up with a photo.
 
     `origin_px` is the pixel (col, row) where the world origin lands, `view`
-    is 'front' | 'side' | 'end' (see module docstring), `mm_per_px` the scale.
+    is one of the names in `VIEW_ALIASES` (see module docstring; `top` = `front`,
+    `front_upright`/`photo_side` = `side`), `mm_per_px` the scale.
+
+    Row math (origin_px = pixel of world (0, 0), rows grow DOWN):
+        row = origin_row - up_m * 1000 / mm_per_px
+        col = origin_col + right_m * 1000 / mm_per_px
+    Example: a mug photographed upright, base at row 540, centerline at col 300:
+        fr = Frame.from_photo(w, h, mpp, world_m=(0.0, 0.0), px=(300, 540), view="side")
+        fr.row_of(0.095)  # row of the rim at 95 mm
     """
 
     width: int
@@ -298,9 +314,39 @@ class Frame:
     origin_px: Pt
     view: str = "front"
 
+    def __post_init__(self) -> None:
+        canonical_view(self.view)  # fail early with a helpful message
+
+    @classmethod
+    def from_photo(cls, width: int, height: int, mm_per_px: float, world_m: Pt, px: Pt, view: str = "side") -> "Frame":
+        """Frame where world point `world_m` = (right, up) in meters sits at photo pixel `px` = (col, row)."""
+        ox = px[0] - world_m[0] * 1000 / mm_per_px
+        oy = px[1] + world_m[1] * 1000 / mm_per_px
+        return cls(width, height, mm_per_px, (ox, oy), view)
+
+    def row_of(self, up_m: float) -> float:
+        """Photo row of world height `up_m` (the second view axis; Z for upright views)."""
+        return self.origin_px[1] - up_m * 1000 / self.mm_per_px
+
+    def col_of(self, right_m: float) -> float:
+        """Photo column of world offset `right_m` along the first view axis."""
+        return self.origin_px[0] + right_m * 1000 / self.mm_per_px
+
     def to_world(self, col: float, row: float) -> Pt:
         """Pixel -> (right, up) world meters in the view plane."""
         return ((col - self.origin_px[0]) * self.mm_per_px / 1000, (self.origin_px[1] - row) * self.mm_per_px / 1000)
+
+
+VIEW_ALIASES = {"front": "front", "top": "front", "plan": "front", "side": "side", "front_upright": "side",
+                "photo_side": "side", "end": "end", "end_upright": "end"}
+
+
+def canonical_view(view: str) -> str:
+    """Resolve a view name or alias to 'front' | 'side' | 'end'."""
+    try:
+        return VIEW_ALIASES[view]
+    except KeyError:
+        raise ValueError(f"unknown view {view!r}; use one of {sorted(VIEW_ALIASES)} (standing objects: 'side')") from None
 
 
 _VIEW_ROT = {"front": (0.0, 0.0, 0.0), "side": (math.pi / 2, 0.0, 0.0), "end": (math.pi / 2, 0.0, math.pi / 2)}
@@ -356,9 +402,10 @@ def render_silhouette(objs: Sequence["object"], frame: Frame, thresh: float = 0.
         cam_data.clip_start, cam_data.clip_end = 0.001, 100.0
         # the image center must see the world point that pixel (w/2, h/2) stands for
         cu, cv = frame.to_world(frame.width / 2, frame.height / 2)
-        rot = Euler(_VIEW_ROT[frame.view], "XYZ")
-        right = Vector((1, 0, 0)) if frame.view != "end" else Vector((0, 1, 0))
-        up = Vector((0, 1, 0)) if frame.view == "front" else Vector((0, 0, 1))
+        view = canonical_view(frame.view)
+        rot = Euler(_VIEW_ROT[view], "XYZ")
+        right = Vector((1, 0, 0)) if view != "end" else Vector((0, 1, 0))
+        up = Vector((0, 1, 0)) if view == "front" else Vector((0, 0, 1))
         back = right.cross(up)  # points toward the camera
         cam.location = right * cu + up * cv + back * 10.0
         cam.rotation_euler = rot
@@ -419,7 +466,12 @@ def compare_masks(ref: Mask, mdl: Mask, mm_per_px: float) -> dict[str, float]:
     if ref.shape != mdl.shape:
         raise ValueError(f"mask shapes differ: {ref.shape} vs {mdl.shape}")
     if not ref.any() or not mdl.any():
-        raise ValueError("reference or model mask is empty")
+        which = "reference" if not ref.any() else "model"
+        cause = ("threshold/crop removed everything: check silhouette_mask thresh, --keep/--erase boxes"
+                 if which == "reference" else
+                 "object hidden or not linked, wrong view (a standing Z-up object needs view='side'; "
+                 "'front' is a top-down plan), or the object lies outside the frame (check origin_px)")
+        raise ValueError(f"{which} mask is empty. Likely cause: {cause}")
     inter, union = (ref & mdl).sum(), (ref | mdl).sum()
     er, em = edge_pixels(ref), edge_pixels(mdl)
     d = np.concatenate([_nearest(er, em), _nearest(em, er)]) * mm_per_px

@@ -145,6 +145,26 @@ def main() -> None:
             rm.write_diff_png(out, truth_v, sil)
             check("diff png written", out.exists() and out.stat().st_size > 1000)
 
+    # 6. view aliases, Frame helpers and the empty-mask error
+    check("view aliases", rm.canonical_view("top") == "front" and rm.canonical_view("photo_side") == "side"
+          and rm.canonical_view("front_upright") == "side")
+    try:
+        rm.Frame(W, H, MPP, (0, 0), "sideways")
+        check("unknown view raises", False)
+    except ValueError as e:
+        check("unknown view raises", "side" in str(e), str(e)[:60])
+    fr = rm.Frame.from_photo(W, H, MPP, world_m=(0.0, 0.0), px=(300, 540), view="photo_side")
+    check("from_photo/row_of/col_of", fr.origin_px == (300, 540) and abs(fr.row_of(0.095) - (540 - 190)) < 1e-9
+          and abs(fr.col_of(0.01) - 320) < 1e-9 and fr.to_world(320, 350) == (0.01, 0.095))
+    ob2 = bpy.data.objects.new("far", me)
+    ob2.location = (50.0, 0, 0)  # outside the frame: the model mask is empty
+    empty = rm.render_silhouette([ob2], rm.Frame(W, H, MPP, origin, "side"))
+    try:
+        rm.compare_masks(ellipse(W / 2, H / 2, 50, 50), empty, MPP)
+        check("empty model mask raises a clear ValueError", False)
+    except ValueError as e:
+        check("empty model mask raises a clear ValueError", "model mask is empty" in str(e) and "view='side'" in str(e))
+
     if FAILS:
         print("FAILED:", ", ".join(FAILS))
         sys.exit(1)
