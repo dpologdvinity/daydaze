@@ -14,7 +14,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from bake_pipeline import _do_bake, _emission_override, ray_miss_fraction
+from bake_pipeline import _do_bake, _emission_override, bake_high_to_low, ray_miss_fraction
 from export_pipeline import opt_path
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -75,4 +75,20 @@ bent_hi = plane("bent_hi", 1.0, 8, lambda x: 0.0 if x < 0 else 0.3 * x)  # water
 assert ray_miss_fraction([flat_hi], flat_lo, 0.01, 0.03) == 0.0
 miss = ray_miss_fraction([bent_hi], flat_lo, 0.01, 0.03)
 assert 0.3 < miss < 0.7, miss
+# 5. no faces -> clear ValueError; warn_ray_miss switch (64 px normal bake, quick).
+empty = bpy.data.objects.new("empty_low", bpy.data.meshes.new("empty_low"))
+bpy.context.scene.collection.objects.link(empty)
+try:
+    ray_miss_fraction([flat_hi], empty, 0.01, 0.03)
+    raise SystemExit("expected ValueError for a low mesh without faces")
+except ValueError as e:
+    assert "no faces" in str(e), e
+m = bpy.data.materials.new("hi_mat")
+m.use_nodes = True
+flat_hi.data.materials.append(m)
+import tempfile
+with tempfile.TemporaryDirectory() as out:
+    r_on = bake_high_to_low([flat_hi], flat_lo, 64, out, maps=("normal",), name="on")
+    r_off = bake_high_to_low([flat_hi], flat_lo, 64, out, maps=("normal",), name="off", warn_ray_miss=False)
+assert r_on["stats"]["ray_miss_fraction"] == 0.0 and "ray_miss_fraction" not in r_off["stats"], (r_on["stats"], r_off["stats"])
 print("ALL PASS")

@@ -154,8 +154,9 @@ def main() -> None:
     except ValueError as e:
         check("unknown view raises", "side" in str(e), str(e)[:60])
     fr = rm.Frame.from_photo(W, H, MPP, world_m=(0.0, 0.0), px=(300, 540), view="photo_side")
+    w_ = fr.to_world(320, 350)
     check("from_photo/row_of/col_of", fr.origin_px == (300, 540) and abs(fr.row_of(0.095) - (540 - 190)) < 1e-9
-          and abs(fr.col_of(0.01) - 320) < 1e-9 and fr.to_world(320, 350) == (0.01, 0.095))
+          and abs(fr.col_of(0.01) - 320) < 1e-9 and abs(w_[0] - 0.01) < 1e-9 and abs(w_[1] - 0.095) < 1e-9)
     ob2 = bpy.data.objects.new("far", me)
     ob2.location = (50.0, 0, 0)  # outside the frame: the model mask is empty
     empty = rm.render_silhouette([ob2], rm.Frame(W, H, MPP, origin, "side"))

@@ -21,7 +21,7 @@ Blender modules import each other with `sys.path.insert(0, <art/lib/blender>)`.
    Defaults: extrusion = 1% of the bbox diagonal, max ray 2.5x that (a 110 mm mug: 1.1 mm, which misses a 1.3 mm relief: use ~3 mm / 9 mm on mm-scale objects, and render the GLB once before shipping, because a ray miss at an open cap shows as a black dot that `qa_glb.mjs` cannot see). qa_glb counts triangles after the optimize step, so its number is the authoritative one. Set them yourself to just over the tallest
    high-poly protrusion / deepest gap (rays that miss give flat or black texels). `bake_high_to_low` samples 4000 inward rays
    before baking, prints `[bake] WARNING: N% of sampled rays miss ...` with a suggested extrusion / max ray when more than
-   2% miss, and returns the fraction as `stats["ray_miss_fraction"]` (`bake_pipeline.ray_miss_fraction` runs it alone). The usual
+   2% miss, and returns the fraction as `stats["ray_miss_fraction"]` (`warn_ray_miss=False` skips the check) (`bake_pipeline.ray_miss_fraction` runs it alone). The usual
    cause is a sparse low mesh under a bent or displaced high (a seat waterfall): the flat low faces drift past the max ray distance
    and a dark band bakes in, so subdivide the low where you bend it, or raise extrusion / max ray. Keep embedded ends of parts
    (handle ends inside a wall) shallow: low faces buried inside another part bake black.
