@@ -154,4 +154,73 @@ try:
     raise AssertionError("no cards accepted")
 except ValueError:
     pass
+# Multi-triangle cards: 600 curved cards of 3 triangles each (a strip bent in the middle). Striding over cards keeps
+# every kept card whole (3 triangles, one connected piece); the old per-polygon stride cut leaves into pieces.
+def strip_canopy(n: int, mat: bpy.types.Material) -> bpy.types.Object:
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    for _ in range(n):
+        c = rng.normal(0, 1.0, 3) * (1, 1, 0.7) + (0, 0, 4)
+        a = [bm.verts.new((c[0] - 0.15, c[1] - 0.1, c[2])), bm.verts.new((c[0] - 0.15, c[1] + 0.1, c[2])),
+             bm.verts.new((c[0], c[1] - 0.1, c[2] + 0.04)), bm.verts.new((c[0], c[1] + 0.1, c[2] + 0.04)),
+             bm.verts.new((c[0] + 0.15, c[1] - 0.1, c[2])), bm.verts.new((c[0] + 0.15, c[1] + 0.1, c[2]))]
+        for tri in ((0, 1, 2), (1, 3, 2), (2, 3, 4)):  # 3 triangles of one curved leaf
+            f = bm.faces.new([a[i] for i in tri])
+            for lp in f.loops:
+                lp[uv].uv = (0.5, 0.5)
+    me = bpy.data.meshes.new("strips")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    ob = bpy.data.objects.new("strips", me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+strips = strip_canopy(600, mat)  # 1800 triangles
+groups = fc._card_groups([strips])
+assert len(groups) == 600 and {len(ps) for _, ps in groups} == {3}, (len(groups), {len(ps) for _, ps in groups})
+lod2 = fc.make_far_lod([strips], max_tris=900)  # stride 2: every 2nd card
+f2 = lod2[0]
+assert f2["far_lod_stride"] == 2 and f2["far_lod_cards_kept"] == 300 and len(f2.data.polygons) == 900, (f2["far_lod_stride"], f2["far_lod_cards_kept"], len(f2.data.polygons))
+bm2 = bmesh.new()
+bm2.from_mesh(f2.data)
+comps = fc._card_groups([f2])
+assert len(comps) == 300 and all(len(ps) == 3 for _, ps in comps), "a card was cut into pieces"
+bm2.free()
+
+# Trunk: a UV-split mesh (every edge split, like an importer) still reaches trunk_tris because the far LOD welds it first.
+bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=0.4)
+split_trunk = bpy.context.active_object
+bm3 = bmesh.new()
+bm3.from_mesh(split_trunk.data)
+bmesh.ops.split_edges(bm3, edges=[e for i, e in enumerate(bm3.edges) if i % 3 == 0])
+bm3.to_mesh(split_trunk.data)
+bm3.free()
+lod3 = fc.make_far_lod([cards], max_tris=1500, trunk=split_trunk, trunk_tris=300)
+got = sum(len(p.vertices) - 2 for p in lod3[1].data.polygons)
+assert got <= 300 and lod3[1]["far_lod_trunk_tris"] == got, got
+
+# Trunk that cannot reach the cap (Decimate's ratio floor is 0.2 percent, so 1 triangle out of 1200 is unreachable): loud, not silent.
+soup = bpy.data.meshes.new("soup")
+vs, fs = [], []
+for i in range(1200):
+    vs += [(i * 3.0, 0, 0), (i * 3.0 + 1, 0, 0), (i * 3.0, 1, 0)]
+    fs.append((3 * i, 3 * i + 1, 3 * i + 2))
+soup.from_pydata(vs, [], fs)
+soup_ob = bpy.data.objects.new("soup", soup)
+bpy.context.scene.collection.objects.link(soup_ob)
+import warnings
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    soup_lod = fc.make_far_lod([small], max_tris=1500, trunk=soup_ob, trunk_tris=1)
+n_soup = sum(len(p.vertices) - 2 for p in soup_lod[1].data.polygons)
+assert n_soup > 1 and soup_lod[1]["far_lod_trunk_tris"] == n_soup, n_soup
+assert any(issubclass(w.category, RuntimeWarning) and str(n_soup) in str(w.message) for w in caught), [str(w.message) for w in caught]
+try:
+    fc.make_far_lod([small], max_tris=1500, trunk=soup_ob, trunk_tris=1, on_trunk_stall="raise")
+    raise AssertionError("stalled trunk accepted with on_trunk_stall=raise")
+except RuntimeError as e:
+    assert "stalled" in str(e), e
+
 print("FOLIAGE SELFTEST OK")
