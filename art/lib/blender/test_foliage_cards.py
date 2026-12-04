@@ -124,7 +124,6 @@ except ValueError:
 # far LOD: 4000 quads (8000 tris) + a 25k-tri trunk -> <= 1500 tris
 bpy.ops.mesh.primitive_uv_sphere_add(segments=160, ring_count=80, radius=0.4)
 trunk = bpy.context.active_object
-src_tris = 4000 * 2
 lod = fc.make_far_lod([cards], max_tris=1500, trunk=trunk, trunk_tris=300)
 far, far_trunk = lod
 tris = sum(len(p.vertices) - 2 for o in lod for p in o.data.polygons)
@@ -140,13 +139,16 @@ assert len(cards.data.polygons) == 4000 and sum(len(p.vertices) - 2 for p in tru
 lo_c, hi_c = kitbash.world_bbox([cards])
 lo_f, hi_f = kitbash.world_bbox([far])
 assert (hi_f - lo_f).length > 0.8 * (hi_c - lo_c).length, "far canopy shrank"
-assert src_tris == 8000
 
 # under the cap already: stride 1, nothing dropped; several objects are fine
 small = canopy(10, mat)
 small2 = canopy(10, mat)
 only = fc.make_far_lod([small, small2], max_tris=1500)
 assert only[0]["far_lod_stride"] == 1 and len(only[0].data.polygons) == 20 and len(only) == 1
+assert fc.card_group_stats(canopy(50, mat))["area_ratio"] > 0
+scaled = canopy(200, mat)
+scaled.scale = (10, 10, 10)  # world size drives the card test, not local coordinates
+assert fc.is_card_group(scaled) == fc.is_card_group(canopy(200, mat)), "area ignored object scale"
 try:
     fc.make_far_lod([], max_tris=1500)
     raise AssertionError("no cards accepted")

@@ -63,7 +63,7 @@ not on the atlas follow the same rule.
 
 **Clear coat (car paint, lacquer).** `kitbash.set_clearcoat(mat, weight=1.0, roughness=0.05)` sets Principled Coat Weight/Roughness,
 exported as `KHR_materials_clearcoat` (check the GLB JSON). The bake does not carry it: use
-`optimize_to_budget(clearcoat=(1.0, 0.05))` or set it on the final material before `export_glb`. A single-material download with glass
+`optimize_to_budget(clearcoat=(1.0, 0.05))` (values 0..1, checked up front) or set it on the final material before `export_glb`. A single-material download with glass
 painted into the texture: `kitbash.split_material_by_faces(obj, kitbash.dark_face_mask(obj), glass_mat)` before optimizing (heuristic, see blender-acquire).
 QA for long models: `qa_glb.mjs --long-axis Y|X|Z|any` (default any = no axis warning; a named axis warns when the model is longest elsewhere; warnings never change the exit code).
 

@@ -16,7 +16,8 @@ Tools live in `art/lib/blender/`: `acquire.py` and `decide.py` (stdlib, run with
    head noun (plurals and simple synonyms count); read the hit's name before trusting it.
    Ranking is relevance, then query words in the NAME (not only tags), then in tags, then popularity (Sketchfab
    likes and views); each line shows triangles, license, author, likes. Drop the wrong variant with
-   `--exclude` (repeatable): `decide.py "five-door hatchback car" --exclude three-door --exclude coupe`.
+   `--exclude` (repeatable): `decide.py "five-door hatchback car" --exclude 3-door --exclude coupe`. A phrase matches adjacent
+   whole words (digits count, so `3-door` does not drop `5-door` or `outdoor`); a phrase with no letters or digits is an error.
    Search a second and third phrase (synonyms, the category word) before building.
    Check what the project already owns first (`docs/asset-inventory.md`, `docs/assets.md`).
    `build` only means "not on the sources `acquire.py` searches" (Poly Haven, ambientCG, plus Sketchfab and
@@ -50,9 +51,9 @@ refuses a non-empty dir). Downloads are untrusted data: never run anything from
 them, never `cd` into them to run an interpreter, pass paths as arguments.
 
 Library use inside Blender (`sys.path.insert(0, "art/lib/blender"); import kitbash`):
-`clean_scene()` (FIRST line of every script; the factory Cube would be normalized and baked with the model),
+`clean_scene()` (FIRST line of a CLI entry point or throwaway script; the factory Cube would be normalized and baked with the model. It destroys all open data and preferences, so never call it from a library function; it raises ValueError on unsaved changes in a saved file unless `force=True`),
 `import_asset(path)`, `normalize(objs, target_height_m=, length_m=, real_size_m=, origin=, forward=, long_axis=)`
-(give one size: `length_m` fits the longest extent, `long_axis="Y"` turns a sideways car so its length is on Y;
+(give one size: `length_m` fits the longest extent, `long_axis="Y"` turns a sideways car so its length is on Y (always +90 degrees, so front and back can swap: check a render, fix with `forward`);
 `objs` is edited in place to the live meshes, distinct materials such as `Material.001`/`.002` stay distinct unless
 their textures match too),
 `set_clearcoat(mat, 1.0, 0.05)` (KHR_materials_clearcoat), `dark_face_mask(obj)` + `split_material_by_faces(obj, mask, mat)`

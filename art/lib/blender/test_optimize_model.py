@@ -282,22 +282,26 @@ bpy.context.scene.collection.objects.link(debris)
 n_faces = len(debris.data.polygons)
 assert om._drop_small_shells(debris, 0.02) == 18 and len(debris.data.polygons) == n_faces - 18
 
+# auto: runs both candidates, picks one, and leaves nothing behind but the reduced copy; the source is untouched.
 auto_low = _copy_of(high, "auto_low")
+c0, st0 = counts(), scene_state(high)
 used, why = om.reduce_mesh(auto_low, 6000, "auto", high)
-sc = dict(kv.split("=", 1) for kv in auto_low["auto_scores"].split(", "))
-assert used in om.AUTO_CANDIDATES and set(sc) == set(om.AUTO_CANDIDATES) and why is None, (used, sc)
-best = max(float(v) for v in sc.values())
-assert float(sc[used]) >= best - 0.01 - 1e-9, (used, sc)  # the winner (voxel wins ties) is within the tie band of the best
-assert om._tris(auto_low) <= 6000
+assert counts() == c0, (counts(), c0)  # no new objects, meshes, materials or images from the losing candidate
+assert scene_state(high) == st0, "auto changed the source"
+assert used in om.AUTO_CANDIDATES and why is None and om._tris(auto_low) <= 6000, (used, om._tris(auto_low))
+assert set(kv.split("=", 1)[0] for kv in auto_low["auto_scores"].split(", ")) == set(om.AUTO_CANDIDATES)
 
+# A candidate that fails (any exception type) is skipped and also leaves nothing behind.
 _orig_scan = om._scan
-def _boom(obj, target):  # a candidate that stalls must not sink auto
-    raise RuntimeError("decimation stuck (simulated)")
+def _boom(obj, target):
+    raise ValueError("bmesh exploded (simulated)")
 om._scan = _boom
 try:
     fail_low = _copy_of(high, "auto_fail")
+    c1 = counts()
     used, _ = om.reduce_mesh(fail_low, 6000, "auto", high)
     assert used == "voxel" and "scan=failed" in fail_low["auto_scores"], (used, fail_low["auto_scores"])
+    assert counts() == c1, (counts(), c1)
 finally:
     om._scan = _orig_scan
 
@@ -321,7 +325,29 @@ def _canopy(n: int, mat: bpy.types.Material) -> bpy.types.Object:
     return ob
 
 
-cards = _canopy(600, lm)  # `lm`: the alpha-linked leaf material above
+def _leaf_mat() -> bpy.types.Material:
+    """Right half opaque green; left half transparent with BLACK hidden color (the dark-fringe case)."""
+    m = _mat("leaf_bleed")
+    im = bpy.data.images.new("leaf_bleed_img", 64, 64, alpha=True)
+    p = np.zeros((64, 64, 4), dtype=np.float32)
+    p[:, 32:] = (0.1, 0.7, 0.1, 1.0)
+    im.pixels.foreach_set(p.ravel())
+    t = m.node_tree.nodes.new("ShaderNodeTexImage")
+    t.image = im
+    pr = m.node_tree.nodes["Principled BSDF"]
+    m.node_tree.links.new(t.outputs["Color"], pr.inputs["Base Color"])
+    m.node_tree.links.new(t.outputs["Alpha"], pr.inputs["Alpha"])
+    return m
+
+
+lm2 = _leaf_mat()
+try:  # cards that alone fill the budget fail early, before any bake, with advice
+    optimize_to_budget([_canopy(3400, lm2), _copy_of(body, "budget_body")], budget="hero", out_dir=out_dir, name="selftest_cardbudget")
+except ValueError as e:
+    assert "make_far_lod" in str(e) and "80%" in str(e), e
+else:
+    raise AssertionError("over-budget cards accepted")
+cards = _canopy(600, lm2)
 trunk_body = _copy_of(body, "card_body")
 trunk_body.location.x = 12.0
 res_c = optimize_to_budget([cards, trunk_body], budget="hero", out_dir=out_dir, name="selftest_cards")
@@ -332,6 +358,23 @@ doc_c = subprocess.run(["node", "-e", "const b=require('fs').readFileSync(proces
                        capture_output=True, text=True, check=True).stdout
 assert any(m.get("alphaMode") == "MASK" for m in json.loads(doc_c)["materials"]), doc_c[:400]
 
+# The exported alpha texture keeps the bleed: a texel under alpha 0 next to the opaque green is green, not black.
+PROBE = (
+    "const fs=require('fs'),sharp=require('sharp');(async()=>{const b=fs.readFileSync(process.argv[1]);"
+    "const j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));const bin=b.subarray(28+b.readUInt32LE(12));"
+    "const m=j.materials.find(x=>x.alphaMode==='MASK');const t=j.textures[m.pbrMetallicRoughness.baseColorTexture.index];"
+    "const src=(t.extensions&&t.extensions.EXT_texture_webp&&t.extensions.EXT_texture_webp.source)??t.source;"
+    "const v=j.bufferViews[j.images[src].bufferView];const {data,info}=await sharp(bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength)).ensureAlpha().raw().toBuffer({resolveWithObject:true});"
+    "const px=(x,y)=>Array.from(data.subarray((y*info.width+x)*4,(y*info.width+x)*4+4));"
+    "console.log(JSON.stringify({w:info.width,hidden:px(30,32),opaque:px(40,32)}));})()"
+)
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+for glb_path in (os.path.join(out_dir, "selftest_cards.glb"), res_c["glb"]):  # raw PNG export, then the webp-optimized one
+    probe = json.loads(subprocess.run(["node", "-e", PROBE, glb_path], capture_output=True, text=True, check=True, cwd=REPO).stdout)
+    r, g, bl, a = probe["hidden"]
+    assert probe["opaque"][1] > 120 and probe["opaque"][3] > 200, probe
+    assert g > 80 and g > r and g > bl, f"hidden texel next to the leaf is not green (bleed lost) in {os.path.basename(glb_path)}: {probe}"
+
 # Clear coat reaches the exported GLB through optimize_to_budget(clearcoat=...).
 coat_body = _copy_of(body, "coat_body")
 res_cc = optimize_to_budget([coat_body], budget="small", out_dir=out_dir, name="selftest_coat", atlas=512, clearcoat=(1.0, 0.05), measure=False)
@@ -340,7 +383,7 @@ doc_cc = json.loads(subprocess.run(["node", "-e", "const b=require('fs').readFil
 assert "KHR_materials_clearcoat" in doc_cc["materials"][0]["extensions"], doc_cc["materials"][0]
 
 # Guards.
-for kwargs, msg in (({"name": "a/b"}, "name"), ({"name": "x", "max_tris": 0}, "max_tris"),
+for kwargs, msg in (({"name": "a/b"}, "name"), ({"name": "x", "clearcoat": (2.0, 0.1)}, "clearcoat"), ({"name": "x", "max_tris": 0}, "max_tris"),
                     ({"name": "x", "max_input_tris": 100}, "max_input_tris"),
                     ({"name": "x", "budget": "large", "atlas": 2048}, "texture cap"),
                     ({"name": "x", "budget": "small", "atlas": 1024}, "texture cap")):

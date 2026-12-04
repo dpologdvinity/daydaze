@@ -446,7 +446,10 @@ def reduce_mesh(obj: Any, target: int, method: str, high: Any) -> tuple[str, str
 
 
 def _auto(obj: Any, target: int, high: Any) -> tuple[str, None]:
-    """Try each of AUTO_CANDIDATES on a copy of ``obj``, keep the best silhouette IoU (ties and failures favor the first)."""
+    """Try each of AUTO_CANDIDATES on a copy of ``obj``, keep the best silhouette IoU (ties and failures favor the first).
+
+    Every temporary object and mesh of a losing or failed candidate is removed, whatever the error.
+    """
     src = obj.data.copy()
     best: tuple[float, str, Any] | None = None
     scores: dict[str, str] = {}
@@ -455,29 +458,40 @@ def _auto(obj: Any, target: int, high: Any) -> tuple[str, None]:
             tmp = bpy.data.objects.new(f"{obj.name}_{m}", src.copy())
             tmp.matrix_world = obj.matrix_world
             bpy.context.scene.collection.objects.link(tmp)
+            win = False
             try:
                 reduce_mesh(tmp, target, m, high)
                 iou = _silhouette_iou([high], [tmp])
-            except RuntimeError as e:  # e.g. collapse stalled on disconnected shells
-                scores[m] = f"failed: {e}"
-                bpy.data.objects.remove(tmp)
-                continue
-            scores[m] = f"{iou:.3f}"
-            if best is None or iou > best[0] + 0.01:  # a clear win only: voxel is the safe default
-                if best is not None:
-                    bpy.data.objects.remove(best[2])
-                best = (iou, m, tmp)
-            else:
-                bpy.data.objects.remove(tmp)
+                scores[m] = f"{iou:.3f}"
+                if best is None or iou > best[0] + 0.01:  # a clear win only: voxel is the safe default
+                    if best is not None:
+                        _drop(best[2])
+                    best, win = (iou, m, tmp), True
+            except Exception as e:  # a candidate may fail in many ways (stall, bmesh, remesh); auto must go on
+                scores[m] = f"failed: {type(e).__name__}: {e}"
+            finally:
+                if not win:
+                    _drop(tmp)
         if best is None:
             raise RuntimeError(f"auto: every method failed ({scores})")
+        old = obj.data
         obj.data = best[2].data.copy()
-        bpy.data.objects.remove(best[2])
+        _drop(best[2])
+        if old.users == 0:
+            bpy.data.meshes.remove(old)
     finally:
         bpy.data.meshes.remove(src)
     obj["auto_scores"] = ", ".join(f"{k}={v}" for k, v in scores.items())  # read by _optimize for the result
     print(f"[optimize] auto picked {best[1]}: {obj['auto_scores']}", flush=True)
     return best[1], None
+
+
+def _drop(obj: Any) -> None:
+    """Remove a temporary object and its mesh."""
+    me = obj.data
+    bpy.data.objects.remove(obj, do_unlink=True)
+    if me.users == 0:
+        bpy.data.meshes.remove(me)
 
 
 def uv_overlap(obj: Any, res: int = 512) -> float:
@@ -522,7 +536,7 @@ def _silhouette_iou(a: Sequence[Any], b: Sequence[Any]) -> float:
 def _qa(glb: str, budget: dict[str, int]) -> dict[str, Any]:
     cmd = ["node", os.path.join(HERE, "qa_glb.mjs"), glb, "--json", "--max-tris", str(budget["tris"]),
            "--max-materials", str(budget["materials"]), "--max-tex", str(budget["tex"]),
-           "--max-vram-mb", str(budget["vram"]), "--no-ground"]
+           "--max-vram-mb", str(budget["vram"]), "--no-ground", "--long-axis", "any"]  # long cars and planes are fine
     try:
         r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, check=False, timeout=QA_TIMEOUT_S)
     except FileNotFoundError as e:
@@ -597,6 +611,8 @@ def optimize_to_budget(
     atlas = min(1024, bud["tex"]) if atlas is None else atlas  # default: 1k, or the budget's cap if lower
     if atlas < 64 or atlas & (atlas - 1):
         raise ValueError(f"atlas {atlas} must be a power of two")
+    if clearcoat is not None and not (len(clearcoat) == 2 and all(0.0 <= c <= 1.0 for c in clearcoat)):
+        raise ValueError(f"clearcoat must be (weight, roughness) in 0..1, got {clearcoat!r}")
     if not any(o.type == "MESH" for o in objs):
         raise ValueError("nothing to optimize: no mesh objects in the selection")
     _refuse_skinned(objs)
@@ -653,6 +669,12 @@ def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: st
     if n_mats > bud["materials"]:
         raise ValueError(f"{n_mats} materials after merging (1 baked + {n_mats - 1} glass/alpha-cut) exceed the budget of {bud['materials']}: "
                          "merge the glass or alpha-cut materials in the source first")
+    card_tris = sum(_tris(o) for c, o in kept.items() if c == "cut" and foliage_cards.is_card_group(o))
+    if card_tris > 0.8 * bud["tris"]:
+        raise ValueError(f"foliage cards alone are {card_tris} triangles, over 80% of the {bud['tris']}-triangle budget, and cards are never decimated: "
+                         "make a far LOD with foliage_cards.make_far_lod, use a larger budget or max_tris, or use fewer cards")
+    if clearcoat is not None and "opaque" not in groups:
+        print("[optimize] warning: clearcoat ignored, the model has no opaque (baked) material", flush=True)
     kept_share = int(bud["tris"] * 0.25)
     cards = 0
     for c, o in kept.items():

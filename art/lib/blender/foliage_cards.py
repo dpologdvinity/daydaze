@@ -42,14 +42,18 @@ MIN_CARD_TRIS = 16  # fewer triangles than this is a panel, not a canopy
 def card_group_stats(obj: Any) -> dict[str, float]:
     """Triangle count and median triangle area relative to the object's bbox diagonal squared."""
     me = obj.data
-    me.calc_loop_triangles()
-    tris = len(me.loop_triangles)
-    if tris == 0:
+    n = len(me.polygons)
+    if n == 0:
         return {"tris": 0, "area_ratio": math.inf}
+    area = np.empty(n, dtype=np.float32)
+    total = np.empty(n, dtype=np.int32)
+    me.polygons.foreach_get("area", area)
+    me.polygons.foreach_get("loop_total", total)
+    tri_area = area / np.maximum(total - 2, 1)  # per triangle
+    scale = abs(np.linalg.det(np.array(obj.matrix_world.to_3x3()))) ** (1 / 3)  # area is local; bbox is world
     lo, hi = kitbash.world_bbox([obj])
     diag2 = max((hi - lo).length_squared, 1e-12)
-    areas = np.array([t.area for t in me.loop_triangles])
-    return {"tris": tris, "area_ratio": float(np.median(areas) / diag2)}
+    return {"tris": int(np.maximum(total - 2, 0).sum()), "area_ratio": float(np.median(tri_area) * scale**2 / diag2)}
 
 
 def is_card_group(obj: Any) -> bool:
@@ -150,34 +154,39 @@ def make_far_lod(cards: Sequence[Any], max_tris: int = 1500, trunk: Any | None =
     stride = max(1, math.ceil(total / budget))
     grow = math.sqrt(stride)
     bm = bmesh.new()
-    uv_lay = bm.loops.layers.uv.new("UVMap")
-    mats: list[Any] = []
-    kept = used = 0
-    for i, (o, p) in enumerate(polys):
-        if i % stride or used + tri_counts[i] > budget:
-            continue
-        mw = o.matrix_world
-        co = [mw @ o.data.vertices[v].co for v in p.vertices]
-        ctr = sum(co, Vector()) / len(co)
-        vs = [bm.verts.new(ctr + (c - ctr) * grow) for c in co]
-        try:
-            f = bm.faces.new(vs)
-        except ValueError:
-            continue  # degenerate card (repeated vertices)
-        src_uv = o.data.uv_layers.active
-        if src_uv:
-            for lp, li in zip(f.loops, p.loop_indices, strict=True):
-                lp[uv_lay].uv = src_uv.data[li].uv
-        mat = o.data.materials[p.material_index] if p.material_index < len(o.data.materials) else None
-        if mat not in mats:
-            mats.append(mat)
-        f.material_index = mats.index(mat)
-        kept += 1
-        used += tri_counts[i]
-    me = bpy.data.meshes.new(name)
-    bm.normal_update()
-    bm.to_mesh(me)
-    bm.free()
+    try:
+        uv_lay = bm.loops.layers.uv.new("UVMap")
+        mats: list[Any] = []
+        kept = used = 0
+        for i, (o, p) in enumerate(polys):
+            if i % stride or used + tri_counts[i] > budget:
+                continue
+            mw = o.matrix_world
+            co = [mw @ o.data.vertices[v].co for v in p.vertices]
+            ctr = sum(co, Vector()) / len(co)
+            vs = [bm.verts.new(ctr + (c - ctr) * grow) for c in co]
+            try:
+                f = bm.faces.new(vs)
+            except ValueError:
+                bmesh.ops.delete(bm, geom=[v for v in vs if v.is_valid and not v.link_faces], context="VERTS")
+                continue  # degenerate card (repeated vertices)
+            src_uv = o.data.uv_layers.active
+            if src_uv:
+                for lp, li in zip(f.loops, p.loop_indices, strict=True):
+                    lp[uv_lay].uv = src_uv.data[li].uv
+            mat = o.data.materials[p.material_index] if p.material_index < len(o.data.materials) else None
+            if mat not in mats:
+                mats.append(mat)
+            f.material_index = mats.index(mat)
+            kept += 1
+            used += tri_counts[i]
+        if kept == 0:
+            raise ValueError("make_far_lod: no card survived (all degenerate or over the triangle cap)")
+        me = bpy.data.meshes.new(name)
+        bm.normal_update()
+        bm.to_mesh(me)
+    finally:
+        bm.free()
     for m in mats:
         me.materials.append(m)
     far = bpy.data.objects.new(name, me)

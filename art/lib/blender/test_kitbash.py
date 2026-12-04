@@ -147,4 +147,43 @@ try:
     raise AssertionError("short mask accepted")
 except ValueError:
     pass
+# dark_face_mask refuses a huge base color image; split_material_by_faces refuses Edit mode
+big = bpy.data.images.new("big", 4100, 2, alpha=True)
+bm_ = bpy.data.materials.new("bigmat")
+bm_.use_nodes = True
+bt = bm_.node_tree.nodes.new("ShaderNodeTexImage")
+bt.image = big
+bm_.node_tree.links.new(bt.outputs["Color"], bm_.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+quad.data.materials.clear()
+quad.data.materials.append(bm_)
+try:
+    kitbash.dark_face_mask(quad)
+    raise AssertionError("4100 px image accepted")
+except ValueError as e:
+    assert "4096" in str(e)
+bpy.context.view_layer.objects.active = quad
+bpy.ops.object.mode_set(mode="EDIT")
+try:
+    kitbash.split_material_by_faces(quad, lambda p: True, glass)
+    raise AssertionError("edit mode accepted")
+except ValueError as e:
+    assert "Object mode" in str(e)
+finally:
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+# clean_scene refuses to discard unsaved changes in a saved file unless forced
+saved = os.path.join(tempfile.mkdtemp(prefix="kitbash_test_"), "scene.blend")
+bpy.ops.wm.save_as_mainfile(filepath=saved)
+bpy.ops.mesh.primitive_cube_add()  
+bpy.context.active_object.name = "unsaved_edit"
+bpy.ops.ed.undo_push(message="edit")  # background mode only flags the file dirty after an undo push
+assert bpy.data.is_dirty
+try:
+    kitbash.clean_scene()
+    raise AssertionError("dirty file discarded")
+except ValueError as e:
+    assert "force" in str(e)
+assert "unsaved_edit" in bpy.data.objects
+kitbash.clean_scene(force=True)
+assert len(bpy.data.objects) == 0
 print("KITBASH SELFTEST OK")

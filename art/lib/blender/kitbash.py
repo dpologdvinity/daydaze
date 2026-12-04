@@ -39,13 +39,18 @@ _SLOT_SOCKET = {
 }
 
 
-def clean_scene() -> None:
+def clean_scene(force: bool = False) -> None:
     """Empty the file (``read_factory_settings(use_empty=True)``): no default Cube, camera or light.
 
-    Call it as the FIRST line of every script that starts from ``--factory-startup``,
-    before ``import_asset``, or the Cube is normalized, baked and exported with the
-    model. It invalidates every object, mesh and material reference you hold.
+    Call it as the FIRST line of a CLI entry point or throwaway script that starts
+    from ``--factory-startup``, before ``import_asset``, or the Cube is normalized,
+    baked and exported with the model. NEVER call it from a library function: it
+    destroys all open data and resets preferences, and invalidates every object,
+    mesh and material reference you hold. Refuses (ValueError) when a saved .blend
+    has unsaved changes, unless ``force=True``.
     """
+    if bpy.data.filepath and bpy.data.is_dirty and not force:
+        raise ValueError("clean_scene would discard unsaved changes to the open .blend: save it or pass force=True")
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
@@ -357,6 +362,8 @@ def dark_face_mask(obj: bpy.types.Object, max_value: float = 0.15, max_saturatio
     npoly = len(me.polygons)
     mat = obj.material_slots[0].material if obj.material_slots else None
     img = _socket_image(mat, "Base Color") if mat else None
+    if img is not None and max(img.size) > 4096:
+        raise ValueError(f"base color image is {img.size[0]}x{img.size[1]}: shrink it to 4096 px or less first (memory)")
     if img is None or not me.uv_layers or img.size[0] == 0:
         pr = ensure_principled(mat) if mat else None
         rgb = np.array(pr.inputs["Base Color"].default_value[:3]) if pr else np.ones(3)
@@ -389,6 +396,8 @@ def split_material_by_faces(obj: bpy.types.Object, select: object, new_material:
     when ``obj`` does not already have it. Set glass up (Transmission or Alpha < 0.9)
     before optimizing so the optimizer keeps it out of the baked atlas.
     """
+    if obj.mode != "OBJECT":
+        raise ValueError("split_material_by_faces needs Object mode (edit-mode changes are not in the mesh data yet)")
     me = obj.data
     if callable(select):
         mask = np.array([bool(select(p)) for p in me.polygons], dtype=bool)
