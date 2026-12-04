@@ -43,6 +43,46 @@ def box_glb(sx: float, sy: float, sz: float) -> bytes:
             + struct.pack("<II", len(pos), 0x004E4942) + pos)
 
 
+def rigged_glb(weights: list[tuple[float, float, float, float]], joint_index: int = 1, animations: int = 1) -> bytes:
+    """A one-triangle GLB skinned to 2 joints (3 vertices, given WEIGHTS_0 rows) with ``animations`` translation clips."""
+    pos = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0.5, 1, 0.5)
+    jnt = bytes([0, joint_index, 0, 0] * 3)
+    wts = b"".join(struct.pack("<4f", *w) for w in weights)
+    ibm = struct.pack("<32f", *([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] * 2))
+    times = struct.pack("<2f", 0, 1)
+    tr = struct.pack("<6f", 0, 0, 0, 0, 1, 0)
+    parts = [pos, jnt, wts, ibm, times, tr]
+    views, offset, blob = [], 0, b""
+    for part in parts:
+        views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(part)})
+        blob += part
+        offset += len(part)
+    acc = [
+        {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 0.5]},
+        {"bufferView": 1, "componentType": 5121, "count": 3, "type": "VEC4"},
+        {"bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC4"},
+        {"bufferView": 3, "componentType": 5126, "count": 2, "type": "MAT4"},
+        {"bufferView": 4, "componentType": 5126, "count": 2, "type": "SCALAR", "min": [0], "max": [1]},
+        {"bufferView": 5, "componentType": 5126, "count": 2, "type": "VEC3"},
+    ]
+    anims = [{"name": f"clip{i}", "samplers": [{"input": 4, "output": 5}], "channels": [{"sampler": 0, "target": {"node": 1, "path": "translation"}}]}
+             for i in range(animations)]
+    j = {
+        "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 1]}],
+        "nodes": [{"mesh": 0, "skin": 0}, {"name": "root", "children": [2]}, {"name": "tip"}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2}}]}],
+        "skins": [{"joints": [1, 2], "inverseBindMatrices": 3}], "accessors": acc, "bufferViews": views,
+        "buffers": [{"byteLength": len(blob)}],
+    }
+    if animations:
+        j["animations"] = anims
+    jb = json.dumps(j).encode()
+    jb += b" " * (-len(jb) % 4)
+    total = 12 + 8 + len(jb) + 8 + len(blob)
+    return (struct.pack("<III", 0x46546C67, 2, total) + struct.pack("<II", len(jb), 0x4E4F534A) + jb
+            + struct.pack("<II", len(blob), 0x004E4942) + blob)
+
+
 class QaGlb(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -108,6 +148,33 @@ class QaGlb(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)  # a warning never changes the exit code
         self.assertEqual(run(f, "--long-axis", "W").returncode, 2)
         self.assertEqual(run(f, "--long-axis").returncode, 2)
+
+    def test_rig_report_and_checks(self) -> None:
+        good = [(0.7, 0.3, 0, 0)] * 3
+        r = run(self.file(rigged_glb(good)), "--no-ground", "--json")
+        rep = json.loads(r.stdout.splitlines()[0])
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual({k: rep["rig"][k] for k in ("skinnedMeshes", "joints", "animations", "maxInfluences", "unweightedVertices", "badWeightSums")},
+                         {"skinnedMeshes": 1, "joints": 2, "animations": 1, "maxInfluences": 2, "unweightedVertices": 0, "badWeightSums": 0})
+        # a static model reports an empty rig
+        self.assertEqual(json.loads(run(self.file(box_glb(1, 1, 1)), "--json", "--no-ground").stdout.splitlines()[0])["rig"]["joints"], 0)
+        # --max-bones
+        r = run(self.file(rigged_glb(good)), "--no-ground", "--json", "--max-bones", "1")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("2 joints > 1", r.stdout)
+        self.assertEqual(run(self.file(rigged_glb(good)), "--no-ground", "--max-bones", "2").returncode, 0)
+        self.assertEqual(run(self.file(rigged_glb(good)), "--max-bones", "0").returncode, 2)
+
+    def test_rig_failures(self) -> None:
+        for weights, joint, needle in (
+            ([(0.5, 0.2, 0, 0)] * 3, 1, "do not sum to 1"),
+            ([(0, 0, 0, 0)] * 3, 1, "have no weights"),
+            ([(float("nan"), 1, 0, 0)] * 3, 1, "NaN skin weights"),
+            ([(0.5, 0.5, 0, 0)] * 3, 7, "joint indices out of range"),
+        ):
+            r = run(self.file(rigged_glb(weights, joint_index=joint)), "--no-ground", "--json")
+            self.assertEqual(r.returncode, 1, (needle, r.stdout))
+            self.assertIn(needle, r.stdout)
 
     def test_bad_args(self) -> None:
         f = self.file(glb('{"asset":{"version":"2.0"}}'))

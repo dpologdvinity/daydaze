@@ -1,10 +1,11 @@
 // Headless QA for an optimized GLB, using the same loader stack as the game
 // (three GLTFLoader + MeshoptDecoder) in plain Node. Usage:
 //   node art/lib/blender/qa_glb.mjs <file.glb> [--max-tris 8000] [--max-materials 4]
-//        [--max-draws 8] [--max-tex 2048] [--max-vram-mb 48] [--max-file-mb 64] [--long-axis Y|X|Z|any] [--no-ground] [--json]
+//        [--max-draws 8] [--max-tex 2048] [--max-vram-mb 48] [--max-file-mb 64] [--max-bones N] [--long-axis Y|X|Z|any] [--no-ground] [--json]
 // Reports triangles, draw calls, textures + VRAM estimate, world bounding box
 // (meters), grounding/orientation, missing UVs, NaN/degenerate triangles,
-// non-power-of-two textures and flat normal maps. Exit code 1 on a QA failure, 2 on bad arguments or an unparseable file.
+// non-power-of-two textures and flat normal maps. Rigs: skins, joint count (--max-bones N fails above it), animation
+// count, max joint influences per vertex, unweighted vertices, skin weights not summing to ~1, NaN weights. Exit code 1 on a QA failure, 2 on bad arguments or an unparseable file.
 import { readFileSync, statSync } from "node:fs";
 import process from "node:process";
 import sharp from "sharp";
@@ -14,8 +15,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 // Exit codes: 0 pass, 1 QA FAIL (the asset is bad), 2 usage error or unparseable input.
 const USAGE =
-  "usage: qa_glb.mjs <file.glb> [--max-tris N] [--max-materials N] [--max-draws N] [--max-tex N] [--max-vram-mb N] [--max-file-mb N] [--long-axis Y|X|Z|any] [--no-ground] [--json]";
-const NUMERIC = ["max-tris", "max-materials", "max-draws", "max-tex", "max-vram-mb", "max-file-mb"];
+  "usage: qa_glb.mjs <file.glb> [--max-tris N] [--max-materials N] [--max-draws N] [--max-tex N] [--max-vram-mb N] [--max-file-mb N] [--max-bones N] [--long-axis Y|X|Z|any] [--no-ground] [--json]";
+const NUMERIC = ["max-tris", "max-materials", "max-draws", "max-tex", "max-vram-mb", "max-file-mb", "max-bones"];
 const FLAGS = ["no-ground", "json"];
 const AXES = ["x", "y", "z", "any"];
 /** Strip ESC, C0/C1 controls and newlines so a hostile file or node name cannot forge output or drive the terminal. */
@@ -55,6 +56,7 @@ const budget = {
   tex: opt("max-tex", 2048),
   vramMb: opt("max-vram-mb", 48),
   fileMb: opt("max-file-mb", 64),
+  bones: opt("max-bones", Infinity),
 };
 // Decode-bomb guards, checked on the GLB's JSON before any decoding.
 const MAX_ACCESSORS = 20000;
@@ -102,11 +104,74 @@ try {
   cannotParse(err instanceof Error ? err.message : String(err));
 }
 
+let rawRig = { unweightedVertices: 0, badWeightSums: 0, nanWeights: 0, maxInfluences: 0 };
 try {
+  rawRig = await rawWeightStats();
   analyze();
 } catch (err) {
   console.error(`QA FAIL: internal error: ${printable(err instanceof Error ? err.message : err)}`);
   process.exit(2);
+}
+
+/**
+ * Read one VEC4 accessor straight from the file bytes as an array of [x, y, z, w] rows (normalized ints scaled to 0..1).
+ * GLTFLoader renormalizes skin weights in place on load, which would hide a file whose weights do not sum to 1, so the
+ * loader's accessors cannot be used. Handles the GLB BIN chunk, plain and EXT_meshopt_compression buffer views, FLOAT and
+ * normalized UNSIGNED_BYTE/SHORT. Returns null for anything else (sparse accessors, external buffers).
+ */
+async function rawVec4(json, bin, idx) {
+  const acc = json.accessors?.[idx];
+  const view = acc && json.bufferViews?.[acc.bufferView];
+  if (!acc || !view || acc.sparse || acc.type !== "VEC4") return null;
+  const sizes = { 5126: 4, 5121: 1, 5123: 2 };
+  const size = sizes[acc.componentType];
+  if (!size) return null;
+  let src;
+  let stride = view.byteStride ?? size * 4;
+  const mo = view.extensions?.EXT_meshopt_compression;
+  if (mo) {
+    await MeshoptDecoder.ready;
+    src = new Uint8Array(mo.count * mo.byteStride);
+    MeshoptDecoder.decodeGltfBuffer(src, mo.count, mo.byteStride, bin.subarray(mo.byteOffset ?? 0, (mo.byteOffset ?? 0) + mo.byteLength), mo.mode, mo.filter ?? "NONE");
+    stride = mo.byteStride;
+  } else {
+    if (view.buffer !== 0) return null;
+    src = bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength);
+  }
+  const dv = new DataView(src.buffer, src.byteOffset, src.byteLength);
+  const read = [(o) => dv.getFloat32(o, true), null, null, null, (o) => dv.getUint8(o) / 255, (o) => dv.getUint16(o, true) / 65535];
+  const get = acc.componentType === 5126 ? read[0] : acc.componentType === 5121 ? read[4] : read[5];
+  const rows = [];
+  for (let i = 0; i < acc.count; i++) {
+    const o = (acc.byteOffset ?? 0) + i * stride;
+    rows.push([0, 1, 2, 3].map((k) => get(o + k * size)));
+  }
+  return rows;
+}
+
+/** Skin weights as stored in the file: NaN, unweighted vertices, sums away from 1 and the most influences per vertex. */
+async function rawWeightStats() {
+  const out = { unweightedVertices: 0, badWeightSums: 0, nanWeights: 0, maxInfluences: 0 };
+  const jsonLen = bytes.readUInt32LE(12);
+  const binHead = 20 + jsonLen;
+  const bin = binHead + 8 <= bytes.length ? bytes.subarray(binHead + 8, binHead + 8 + bytes.readUInt32LE(binHead)) : new Uint8Array(0);
+  const seen = new Set();
+  for (const mesh of gltf.parser.json.meshes ?? []) {
+    for (const prim of mesh.primitives ?? []) {
+      for (const [name, idx] of Object.entries(prim.attributes ?? {})) {
+        if (!name.startsWith("WEIGHTS_") || seen.has(idx)) continue;
+        seen.add(idx);
+        for (const ws of (await rawVec4(gltf.parser.json, bin, idx)) ?? []) {
+          if (!ws.every(Number.isFinite)) { out.nanWeights++; continue; }
+          const sum = ws[0] + ws[1] + ws[2] + ws[3];
+          out.maxInfluences = Math.max(out.maxInfluences, ws.filter((x) => x > 1e-4).length);
+          if (sum < 1e-4) out.unweightedVertices++;
+          else if (Math.abs(sum - 1) > 0.03) out.badWeightSums++; // 8-bit quantization alone stays well under 0.03
+        }
+      }
+    }
+  }
+  return out;
 }
 
 function analyze() {
@@ -121,6 +186,8 @@ let draws = 0;
 let degenerate = 0;
 let nanCount = 0;
 let missingUv = 0;
+const rig = { skinnedMeshes: 0, joints: 0, animations: gltf.animations.length, maxInfluences: 0, unweightedVertices: 0, badWeightSums: 0, nanWeights: 0, badJointIndices: 0 };
+const skeletons = new Set();
 const box = new THREE.Box3();
 const a = new THREE.Vector3();
 const b = new THREE.Vector3();
@@ -154,8 +221,30 @@ gltf.scene.traverse((o) => {
     if (![a, b, c].every((v) => Number.isFinite(v.x + v.y + v.z))) { nanCount++; continue; }
     if (b.sub(a).cross(c.sub(a)).length() < 1e-10) degenerate++;
   }
-  box.union(new THREE.Box3().setFromObject(o));
+  const badBefore = rig.badJointIndices;
+  if (o.isSkinnedMesh) checkSkin(o, geo);
+  if (rig.badJointIndices > badBefore) {
+    // Box3.setFromObject throws on a joint index with no bone: use the bind-pose geometry box so the real failure is reported.
+    geo.computeBoundingBox();
+    box.union(geo.boundingBox.clone().applyMatrix4(o.matrixWorld));
+  } else box.union(new THREE.Box3().setFromObject(o));
 });
+rig.joints = Math.max(0, ...[...skeletons].map((sk) => sk.bones.length));
+Object.assign(rig, rawRig);
+
+/** Joint indices must point into the skeleton (checked on the loaded geometry; weights are checked raw, see rawWeightStats). */
+function checkSkin(o, geo) {
+  rig.skinnedMeshes++;
+  skeletons.add(o.skeleton);
+  const w = geo.attributes.skinWeight;
+  const j = geo.attributes.skinIndex;
+  if (!w || !j) return;
+  const nJoints = o.skeleton.bones.length;
+  for (let i = 0; i < j.count; i++) {
+    const idx = [j.getX(i), j.getY(i), j.getZ(i), j.getW(i)];
+    if (idx.some((k, n) => w.getComponent(i, n) > 1e-4 && (k < 0 || k >= nJoints))) rig.badJointIndices++;
+  }
+}
 
 const size = box.getSize(new THREE.Vector3());
 let vramBytes = 0;
@@ -184,12 +273,17 @@ if (vramMb > budget.vramMb) fails.push(`VRAM ${vramMb.toFixed(1)} MB > ${budget.
 if (missingUv) fails.push(`${missingUv} textured mesh(es) without UVs`);
 if (nanCount) fails.push(`${nanCount} NaN vertex/UV values`);
 if (degenerate) fails.push(`${degenerate} degenerate triangles`);
+if (rig.joints > budget.bones) fails.push(`${rig.joints} joints > ${budget.bones} (--max-bones)`);
+if (rig.unweightedVertices) fails.push(`${rig.unweightedVertices} skinned vertices have no weights (they collapse to the origin)`);
+if (rig.badWeightSums) fails.push(`${rig.badWeightSums} skinned vertices whose weights do not sum to 1`);
+if (rig.nanWeights) fails.push(`${rig.nanWeights} NaN skin weights`);
+if (rig.badJointIndices) fails.push(`${rig.badJointIndices} skin joint indices out of range`);
 
 const report = {
   file: printable(file), kb: +(bytes.length / 1024).toFixed(1), tris, draws, materials: materials.size,
   textures: texReport, vramMb: +vramMb.toFixed(2),
   bboxMeters: [size.x, size.y, size.z].map((v) => +v.toFixed(3)), grounded,
-  degenerate, nan: nanCount, missingUv, warnings: warns, failures: fails,
+  degenerate, nan: nanCount, missingUv, rig, warnings: warns, failures: fails,
 };
 console.log(args.includes("--json") ? JSON.stringify(report) : JSON.stringify(report, null, 2));
 console.log(fails.length ? `QA FAIL: ${fails.length} problem(s)` : "QA PASS");
