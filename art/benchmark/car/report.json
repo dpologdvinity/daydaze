@@ -1,0 +1,19 @@
+{
+  "task": "hatchback car",
+  "path": "download",
+  "chosen": {"name": "Compact City Hatchback - Free Car", "author": "FaxLab3D", "license": "CC-BY 4.0",
+             "url": "https://sketchfab.com/3d-models/compact-city-hatchback-free-car-ef5e5226a47d4d248a5a76f26c6854a1"},
+  "rejected": {"name": "Compact Hatch73", "author": "amrserag7", "license": "CC-BY 4.0", "tris": 16792,
+               "why": "retro three-door; separate paint/glass/wheel materials (15 mats) but wrong silhouette for a modern five-door"},
+  "triangles": {"before": 7605, "after_qa_glb": 6857, "budget": 20000},
+  "materials": {"before": 1, "after": 1, "note": "glass is painted into the base-color atlas, not a separate material"},
+  "textures": "3 x 1024 (base, normal, orm), 16 MB VRAM, GLB 405 KB",
+  "qa_glb": "PASS (grounded, 0 degenerate, 0 missing UV; one false-positive warning: longest axis Z)",
+  "silhouette_iou": 1.0,
+  "appearance_vs_photo": {"photo": "Wikimedia Commons 2024 Audi A1 Madeira AR13ZC (cropped).jpg, CC BY 2.0 (reference only, not committed)",
+                          "delta_e": 9.1, "detail_ratio": 0.49, "gloss_ratio": 0.77,
+                          "note": "photo is grey-blue, model saturated blue: color delta is mostly paint choice; detail and gloss are the real gaps"},
+  "score": 6,
+  "score_note": "Correct modern five-door shape and proportions, wheels on z=0. Held back by soft hand-painted texture, matte dark glass, no clear coat, wheels baked flat.",
+  "renders": "/tmp/benchmark/car/ship/{before,after}_{front34,side,rear34}.png, /tmp/benchmark/car/cand/cand_{A,B}.png"
+}
