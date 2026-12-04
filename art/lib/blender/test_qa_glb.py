@@ -64,6 +64,21 @@ class QaGlb(unittest.TestCase):
         self.assert_cannot_parse(r)
         self.assertIn("--max-file-mb", r.stderr)
 
+    def test_control_chars_stripped_from_output(self) -> None:
+        p = Path(self.tmp.name) / "bad\x1b[31mname.glb"
+        p.write_bytes(b"junk")
+        r = run(str(p))
+        self.assertEqual(r.returncode, 2)
+        self.assertNotIn("\x1b", r.stderr)
+        self.assertIn("bad?[31mname", r.stderr)
+
+    def test_internal_error_exits_2(self) -> None:
+        # a primitive without POSITION parses but throws inside the analysis; that is not a QA FAIL (exit 1)
+        j = '{"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],"meshes":[{"primitives":[{"attributes":{}}]}]}'
+        r = run(self.file(glb(j)))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("QA FAIL: internal error:", r.stderr)
+
     def test_bad_args(self) -> None:
         f = self.file(glb('{"asset":{"version":"2.0"}}'))
         for bad in (["--max-tris", "abc"], ["--max-tris"], ["--max-tris", "-5"], ["--bogus"], ["--max-file-mb", "0"]):

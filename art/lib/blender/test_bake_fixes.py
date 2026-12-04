@@ -48,10 +48,10 @@ before = len(lnt.nodes)
 try:
     _do_bake(bpy.context.scene, lo, [hi], lnt, img, "NOT_A_BAKE_TYPE", extrusion=0.01, max_ray=0.1, margin=2)
     raise SystemExit("expected the bake to fail")
-except TypeError:
-    pass
-except RuntimeError:
-    pass
+except TypeError as e:  # raised by bpy.ops.object.bake for the bad enum, i.e. AFTER the temp node was added
+    assert "bake" in str(e).lower() or "NOT_A_BAKE_TYPE" in str(e), f"failed at the wrong point: {e}"
+except RuntimeError as e:
+    assert "bake" in str(e).lower(), f"failed at the wrong point: {e}"
 assert len(lnt.nodes) == before, "temp image node leaked"
 
 # 3. optimized name for non-.glb suffixes.

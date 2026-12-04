@@ -379,6 +379,115 @@ class KeyedSources(unittest.TestCase):
             self.assertIn("SHA256SUMS", [f.name for f in files])
 
 
+class Hardening(unittest.TestCase):
+    """Follow-up security review: path traversal, ledger injection, fail-open parsing."""
+
+    def setUp(self) -> None:
+        self._env = dict(os.environ)
+        for k in (acquire.SF_KEY_ENV, acquire.PP_KEY_ENV):
+            os.environ.pop(k, None)
+
+    def tearDown(self) -> None:
+        os.environ.clear()
+        os.environ.update(self._env)
+
+    def test_fetch_rejects_hostile_ids_and_resolutions(self) -> None:
+        for aid in ("../../evil", "a/b", "..", "", "x" * 300, "caf\u00e9", ".hidden", "a\\b"):
+            for src in ("ambientcg", "polyhaven", "polypizza", "sketchfab"):
+                with tempfile.TemporaryDirectory() as t, mock.patch.object(acquire, "_get", side_effect=AssertionError("no network")), \
+                        self.assertRaises(ValueError, msg=(src, aid)):
+                    acquire.fetch(acquire.Asset(src, aid, "n", "textures", [], polycount=5), Path(t) / "o")
+        with tempfile.TemporaryDirectory() as t, self.assertRaises(ValueError):
+            acquire.fetch(acquire.Asset("ambientcg", "Wood01", "n", "textures", []), Path(t) / "o", resolution="../../x")
+
+    def test_acg_zip_stays_inside_out_dir(self) -> None:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("a.png", "x")
+        a = acquire.Asset("ambientcg", "Wood01", "n", "textures", [])
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(acquire, "_acg_zip_url", return_value="https://ambientcg.com/z"), \
+                mock.patch.object(acquire, "_get", return_value=buf.getvalue()):
+            files = acquire.fetch(a, Path(t) / "o")
+            self.assertTrue(all((Path(t) / "o").resolve() in f.resolve().parents for f in files))
+
+    def test_parsers_skip_hostile_ids(self) -> None:
+        self.assertEqual(acquire.parse_sketchfab({"results": [_sf("../x", "N", "CC0 Public Domain"), _sf("a|b", "N", "CC0 Public Domain")]}), [])
+        pp = {"ID": "a|b", "Download": "https://static.poly.pizza/x.glb", "Licence": "CC0 1.0"}
+        self.assertEqual(acquire.parse_polypizza({"results": [pp]}), [])
+        self.assertEqual(acquire.rank_polyhaven("x", {"../x": {"tags": ["x"]}}, "models"), [])
+        self.assertEqual(acquire.parse_ambientcg({"foundAssets": [{"assetId": "../x"}]}, "textures"), [])
+
+    def test_license_row_hostile_fields_stay_one_row(self) -> None:
+        pp = {"ID": "ok1", "Title": 'T"\\`${x}\nline | 2', "Download": "https://static.poly.pizza/x.glb",
+              "Creator": {"Username": 'bob"|\n\x1b[31m'}, "Licence": "CC-BY 3.0"}
+        a = acquire.parse_polypizza({"results": [pp]})[0]
+        r = acquire.license_row(a, "used\nfor `x`")
+        self.assertEqual(r["markdown"].count("|"), 6)
+        self.assertNotIn("\n", r["markdown"])
+        self.assertEqual(len(r["credits_ts"].splitlines()), 7)
+        for ln in r["credits_ts"].splitlines()[1:-1]:
+            key, _, val = ln.strip().partition(": ")
+            self.assertIsInstance(json.loads(val.rstrip(",")), str, key)
+            self.assertNotIn("\x1b", ln)
+        bad = acquire.Asset("polypizza", "ok1", "n", "models", ["a"], license="CC0 | evil\n", page="https://poly.pizza/m/ok1")
+        with self.assertRaises(ValueError):
+            acquire.license_row(bad, "x")
+        for lic in ("CC0 | evil\n", "CC0 1.0 evil", "CC-BY-NC 3.0", "cc0"):
+            pp["Licence"] = lic
+            self.assertEqual(acquire.parse_polypizza({"results": [pp]}), [], lic)
+
+    def test_malformed_json_shapes_are_skipped_or_tolerated(self) -> None:
+        good = _sf("g", "G", "CC0 Public Domain")
+        bad = [{**good, "license": "cc0"}, {**good, "license": None}, {"uid": "x", "license": {"label": 5}}, "str", None]
+        self.assertEqual(acquire.parse_sketchfab({"results": bad}), [])
+        self.assertEqual(acquire.parse_sketchfab({"results": "nope"}), [])
+        h = acquire.parse_sketchfab({"results": [{**good, "user": "bob", "thumbnails": ["x"], "tags": "t", "faceCount": "12", "viewerUrl": ""}]})[0]
+        self.assertEqual((h.authors, h.preview, h.tags, h.polycount), (["unknown"], "", [], 12))  # digit string accepted
+        self.assertEqual(h.url, "https://sketchfab.com/3d-models/g")  # not an ambientCG URL
+        self.assertIsNone(acquire.parse_sketchfab({"results": [{**good, "faceCount": True}]})[0].polycount)
+        pp = {"ID": "p", "Download": "https://static.poly.pizza/x.glb", "Licence": "CC0 1.0"}
+        for shape in ({**pp, "Download": None}, {**pp, "Licence": 5}, {**pp, "ID": ["x"]}):
+            self.assertEqual(acquire.parse_polypizza({"results": [shape]}), [])
+        self.assertEqual(acquire.parse_polypizza({"results": [{**pp, "Tags": "x", "Creator": 7, "Tri Count": 12}]})[0].polycount, 12)
+
+    def test_unknown_triangle_count_fails_closed(self) -> None:
+        pp = {"ID": "p", "Download": "https://static.poly.pizza/x.glb", "Licence": "CC0 1.0"}
+        a = acquire.parse_polypizza({"results": [pp]})[0]
+        self.assertIsNone(a.polycount)
+        with tempfile.TemporaryDirectory() as t, self.assertRaises(ValueError):
+            acquire.fetch(a, Path(t) / "o")
+        acquire.check_tris(a, 100, allow_unknown=True)
+        with self.assertRaises(ValueError):
+            acquire.check_tris(a, 100)
+
+    def test_url_port_and_quote(self) -> None:
+        with self.assertRaises(ValueError):
+            acquire.check_url("https://api.polyhaven.com:8443/x")
+        acquire.check_url("https://api.polyhaven.com:443/x")
+        with self.assertRaises(ValueError):
+            acquire.get_asset("polyhaven:a/b")
+        with mock.patch.object(acquire, "_json", return_value={}) as j:
+            os.environ[acquire.PP_KEY_ENV] = "k"
+            acquire.search_keyed("a/b ?x")
+        self.assertIn("/search/a%2Fb%20%3Fx", j.call_args.args[0])
+
+    def test_one_keyed_failure_keeps_other_results(self) -> None:
+        os.environ[acquire.SF_KEY_ENV] = "sekrit"
+        os.environ[acquire.PP_KEY_ENV] = "k2"
+        pp = {"results": [{"ID": "z", "Download": "https://static.poly.pizza/z.glb", "Licence": "CC0 1.0"}]}
+        with mock.patch.object(acquire, "_json", side_effect=[RuntimeError("boom sekrit"), pp]):
+            hits, notes = acquire.search_keyed("x")
+        self.assertEqual([h.id for h in hits], ["polypizza:z"])
+        self.assertEqual(notes, ["source sketchfab failed: boom <redacted>", "polypizza searched"])
+
+    def test_cli_fetch_flags(self) -> None:
+        a = acquire.Asset("polyhaven", "b", "B", "models", [])
+        with mock.patch.object(acquire, "get_asset", return_value=a), mock.patch.object(acquire, "fetch", return_value=[]) as f:
+            self.assertEqual(acquire._main(["fetch", "polyhaven:b", "/tmp/x", "--max-tris", "5", "--allow-unknown-tris"]), 0)
+            self.assertEqual(f.call_args.args, (a, "/tmp/x", "1k", "gltf", 5, True))
+            self.assertEqual(acquire._main(["fetch", "polyhaven:b", "/tmp/x", "--max-tris", "zz"]), 2)
+
+
 def _online() -> bool:
     try:
         urllib.request.urlopen(urllib.request.Request("https://api.polyhaven.com/", headers={"User-Agent": acquire.UA}), timeout=8)
@@ -454,6 +563,6 @@ class Live(unittest.TestCase):
 if __name__ == "__main__":
     if "--offline" in sys.argv:
         sys.argv.remove("--offline")
-        suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in (Offline, KeyedSources))
+        suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in (Offline, KeyedSources, Hardening))
         sys.exit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
     unittest.main(verbosity=2)
