@@ -190,6 +190,11 @@ def test_auto_visible() -> None:
     m = ap._model_mask("auto_visible", np.zeros((540, 960, 3), np.float32), None)
     check("auto_visible: floor excluded", 0.01 < m.mean() < 0.5, f"covers {m.mean():.0%}")
     check("auto_visible: report runs", "palette" in auto)
+    verdicts = {}
+    for name in ("Floor.001", "shadow_catcher", "BackdropWall", "bicycle", "motorcycle", "recycle_bin", "background_lamp", "ground_plane"):
+        verdicts[name] = ap._is_floor(bpy.data.objects.new(name, bpy.data.meshes.new(name)))
+    check("_is_floor matches whole tokens", [n for n, v in verdicts.items() if v] == ["Floor.001", "shadow_catcher", "BackdropWall", "ground_plane"],
+          str(verdicts))
     try:
         ap._model_mask("bogus", np.zeros((2, 2, 3), np.float32), None)
         check("bad mask_model string raises", False)

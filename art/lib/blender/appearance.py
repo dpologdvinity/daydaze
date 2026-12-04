@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import importlib
 import math
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -156,13 +157,15 @@ def visible_mask(scene: bpy.types.Scene, objs: list[bpy.types.Object]) -> Mask:
     return rgb[..., 0] > 0.5
 
 
-_FLOOR_WORDS = ("floor", "ground", "backdrop", "shadow", "catcher", "cyc")
+_FLOOR_WORDS = frozenset({"floor", "ground", "backdrop", "shadow", "catcher", "cyc", "cyclorama"})
 
 
 def _is_floor(o: bpy.types.Object) -> bool:
     """Heuristic: shadow catchers and objects (or materials) named like a floor/backdrop are not the subject."""
-    names = [o.name.lower(), *(s.material.name.lower() for s in o.material_slots if s.material)]
-    return bool(getattr(o, "is_shadow_catcher", False)) or any(w in n for n in names for w in _FLOOR_WORDS)
+    names = [o.name, *(s.material.name for s in o.material_slots if s.material)]
+    # whole tokens only ("bicycle", "background_lamp" are subjects); split on non-alphanumerics and camelCase
+    tokens = {t.lower() for n in names for t in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])", n)}
+    return bool(getattr(o, "is_shadow_catcher", False)) or bool(tokens & _FLOOR_WORDS)
 
 
 def _model_mask(mask_model: Mask | str | None, mdl: np.ndarray, ma: np.ndarray | None) -> Mask:
