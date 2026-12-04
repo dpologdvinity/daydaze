@@ -25,16 +25,16 @@ import { textureAspect, useArtTexture } from "./shared/artTexture.ts";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
-import {
-  groupApartmentFurniture,
-  type FloorGroup,
-  type HomeSave,
-} from "../../game/home/home.ts";
+import type { HomeSave } from "../../game/home/home.ts";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { BouquetModel } from "./florist/BouquetModel.tsx";
 import { floristDesk } from "./florist/session.ts";
-import { pieceKey } from "../../game/home/uses.ts";
+import {
+  groupApartmentFurniture,
+  pieceKey,
+  type FloorGroup,
+} from "../../game/home/uses.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { HomeUses } from "./HomeUses.tsx";
 import { onlineSession } from "../net/session.ts";
