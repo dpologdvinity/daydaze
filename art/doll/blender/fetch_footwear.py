@@ -9,7 +9,7 @@ import json
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parent
@@ -109,27 +109,42 @@ assert source_folders({"boots": ["toigo_female", "toigo_male"]}) == {"toigo_fema
 
 
 # ambientCG's CC0 textures for the belts and scarves (accessories.py): which
-# map of which zip becomes which detail texture
+# JPEG map to extract and verify. The archive can change when repackaged.
 TEXTURES = {
-    "leather.jpg": ("Leather037", "Displacement", "a06c291bcbf46fc0167fac74345dfe6af5e3ed3d3595644fa1067d191b5595ec"),
-    "silk.jpg": ("Fabric036", "Color", "7ec86a1e5e4a1a8ddf1db9bf999dd3f495eaa109b72406d7ff2eb65f1b6775fc"),
+    "leather.jpg": ("Leather037", "Displacement", "80d4f8493847fdcb356f8180bcc0458b1edd648d726037b09cd8b5bd0d35b056"),
+    "silk.jpg": ("Fabric036", "Color", "d786e4a1c229f96f781667d062817e14fdbf2ffaba81d38f4fcc04c39a0062d4"),
 }
 
 
 def fetch_textures():
     target = DESTINATION / "wardrobe-props"
     target.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory() as temp:
-        for name, (asset, kind, checksum) in TEXTURES.items():
-            if (target / name).is_file():
-                continue
-            archive = Path(temp) / f"{asset}.zip"
-            download_verified(f"https://ambientcg.com/get?file={asset}_1K-JPG.zip", archive, checksum)
-            # write beside the target, then rename, so a failed write leaves no file to skip
-            partial = target / f"{name}.part"
-            with ZipFile(archive) as pack:
-                partial.write_bytes(pack.read(f"{asset}_1K-JPG_{kind}.jpg"))
-            partial.replace(target / name)
+    for name, (asset, kind, checksum) in TEXTURES.items():
+        dest = target / name
+        if dest.is_file() and verify(dest, checksum):
+            continue
+        # Stage on the same filesystem so only verified maps enter the cache.
+        with TemporaryDirectory(dir=target) as temp:
+            stem = f"{asset}_1K-JPG"
+            archive = Path(temp) / f"{stem}.zip"
+            request = Request(
+                f"https://ambientcg.com/get?file={archive.name}",
+                # ambientCG's CDN rejects the default Python-urllib agent.
+                headers={"User-Agent": "Daydaze/1.0"},
+            )
+            with urlopen(request, timeout=90) as source, archive.open("wb") as download:
+                shutil.copyfileobj(source, download)
+            member = f"{stem}_{kind}.jpg"
+            partial = Path(temp) / name
+            with (
+                ZipFile(archive) as pack,
+                pack.open(member) as source,
+                partial.open("wb") as texture,
+            ):
+                shutil.copyfileobj(source, texture)
+            if not verify(partial, checksum):
+                raise ValueError(f"Unexpected checksum for ambientCG texture {member}")
+            partial.replace(dest)
 
 
 def main():
