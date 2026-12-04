@@ -112,6 +112,7 @@ test("carryDecision: a delta that changes how shots are captured can't vouch", (
     carryDecision("abc", ["plaza"], [file], approved, known);
   for (const file of [
     "scripts/screenshots.ts",
+    "scripts/wait-for-frames.ts",
     "scripts/shot-plan.ts",
     "scripts/pr-shots.ts",
     ".github/workflows/pr-screenshots.yml",
