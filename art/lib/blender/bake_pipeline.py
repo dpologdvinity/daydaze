@@ -438,7 +438,9 @@ def bake_high_to_low(
     materials. ``maps`` picks from base, normal, orm, emit (emit is skipped
     when no high material emits). Returns ``{"paths": {...}, "stats":
     {"normal_std": float, ...}, "material": Material}``. PNGs are
-    ``<out_dir>/<name>_{base,normal,orm,emit}.png``. ``warn_ray_miss=False`` skips the pre-bake ray-miss check
+    ``<out_dir>/<name>_{base,normal,orm,emit}.png``. ``alpha`` MASK/BLEND bakes the high
+    materials' Alpha (alpha texture or constant) into the base map's A channel (emission trick), so alpha-cut
+    cards keep their cut-out. ``warn_ray_miss=False`` skips the pre-bake ray-miss check
     (``stats["ray_miss_fraction"]`` is then absent).
     """
     if not high_objs:
@@ -483,6 +485,10 @@ def bake_high_to_low(
         bpy.data.images.remove(img)
         return px
 
+    if alpha not in ("OPAQUE", "MASK", "BLEND"):
+        raise ValueError(f"alpha must be OPAQUE, MASK or BLEND, got {alpha!r}")
+    if alpha != "OPAQUE" and "base" not in maps:
+        raise ValueError("alpha MASK/BLEND is stored in the base map: add 'base' to maps")
     unknown = set(maps) - {"base", "normal", "orm", "emit"}
     if unknown:
         raise ValueError(f"unknown maps {sorted(unknown)}")
@@ -501,7 +507,11 @@ def bake_high_to_low(
     if "base" in maps:
         px = emit_pass("Base Color", "base", (0.0, 0.0, 0.0, 1.0))
         px[..., :3] = _srgb_encode(px[..., :3])
-        px[..., 3] = 1.0
+        if alpha == "OPAQUE":
+            px[..., 3] = 1.0
+        else:  # MASK/BLEND: bake the high materials' Alpha (texture alpha or constant) into the A channel
+            px[..., 3] = np.clip(emit_pass("Alpha", "alpha", (0.0, 0.0, 0.0, 1.0))[..., 0], 0.0, 1.0)
+            stats["alpha_mean"] = float(px[..., 3].mean())
         paths["base"] = os.path.join(out_dir, f"{name}_base.png")
         write_png(paths["base"], px, 8)
 
