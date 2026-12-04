@@ -1,0 +1,322 @@
+"""Self-test for optimize_model. Run:
+
+  nice -n 19 timeout 900 blender --background --factory-startup --python-exit-code 1 \
+      --python art/lib/blender/test_optimize_model.py -- /tmp/optimize/selftest
+
+Builds a ~40k-triangle bumpy mesh with 3 materials, optimizes it to the hero
+budget and asserts: <= 8k tris, <= 4 materials, 1k maps, qa_glb passes, the
+baked normal map is not flat and silhouette IoU >= 0.97. Also checks the error
+paths (skinned, empty selection, bad budget/name/max_tris/atlas, too many input
+triangles), a mirrored (negative-scale) copy, shared glass/alpha-cut materials,
+Mirror modifiers, every reduction method, the Quadriflow fallback, and that the
+scene is left exactly as it was (also after a failure).
+
+These are Blender self-tests: CI does not run them. Run them with the command above.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import optimize_model as om  # noqa: E402
+from optimize_model import _clean, optimize_to_budget  # noqa: E402
+
+out_dir = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/tmp/optimize/selftest"
+os.makedirs(out_dir, exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def make_high() -> bpy.types.Object:
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=200, ring_count=100, radius=0.5)
+    ob = bpy.context.active_object
+    ob.name = "bumpy"
+    ob.scale = (1.0, 0.6, 0.8)  # non-uniform on purpose
+    tex = bpy.data.textures.new("bumps", "CLOUDS")
+    tex.noise_scale = 0.2
+    d = ob.modifiers.new("disp", "DISPLACE")
+    d.texture, d.strength, d.mid_level = tex, 0.04, 0.5
+    bpy.ops.object.modifier_apply(modifier="disp")
+    bpy.ops.object.shade_smooth()
+    for i, (col, metal) in enumerate([((0.8, 0.1, 0.1, 1), 0.0), ((0.1, 0.6, 0.2, 1), 0.9), ((0.9, 0.8, 0.2, 1), 0.0)]):
+        m = bpy.data.materials.new(f"mat{i}")
+        m.use_nodes = True
+        p = m.node_tree.nodes["Principled BSDF"]
+        p.inputs["Base Color"].default_value = col
+        p.inputs["Metallic"].default_value = metal
+        ob.data.materials.append(m)
+    for poly in ob.data.polygons:  # three horizontal bands
+        z = poly.center.z
+        poly.material_index = 0 if z < -0.15 else 1 if z < 0.15 else 2
+    return ob
+
+
+high = make_high()
+tris = sum(len(p.vertices) - 2 for p in high.data.polygons)
+assert 35_000 <= tris <= 45_000, tris
+
+
+
+def scene_state(ob: bpy.types.Object) -> tuple[object, ...]:
+    """Everything the optimizer must not change on a source object, as comparable values."""
+    co = np.array([tuple(v.co) for v in ob.data.vertices], dtype=np.float64)
+    return (len(ob.data.vertices), hashlib.sha1(co.tobytes()).hexdigest(), tuple(round(x, 5) for x in ob.scale),
+            tuple(round(x, 5) for x in ob.location), [m.name for m in ob.data.materials], ob.hide_render, ob.hide_viewport)
+
+
+def counts() -> tuple[int, ...]:
+    d = bpy.data
+    return (len(d.objects), len(d.meshes), len(d.materials), len(d.images), len(d.node_groups), len(d.cameras), len(d.lights))
+
+
+state_before, counts_before = scene_state(high), counts()
+res = optimize_to_budget([high], budget="hero", out_dir=out_dir, name="selftest")
+assert scene_state(high) == state_before, "source object was modified"
+assert counts() == counts_before, (counts(), counts_before)  # temporaries cleaned up
+assert res["method_used"] == "voxel" and res["fallback_reason"] is None, res
+print("RESULT", {k: res[k] for k in ("method_used", "pass", "after", "silhouette_iou", "bake_seconds", "appearance_delta")})
+assert res["pass"], res["qa"]["failures"]
+assert res["after"]["tris"] <= 8000 and res["after"]["materials"] <= 4, res["after"]
+assert all(t.endswith(("1024x1024", "512x512")) for t in res["after"]["textures"]), res["after"]["textures"]
+assert res["bake_stats"]["normal_std"] > 0.01, res["bake_stats"]
+assert res["silhouette_iou"] >= 0.97, res["silhouette_iou"]
+assert (res["before"]["tris"], res["before"]["materials"]) == (tris, 3), res["before"]
+
+# Mirrored copy: negative scale must not leave inverted faces (qa would catch NaN/degenerate, IoU catches holes).
+mir = high.copy()
+mir.data = high.data.copy()
+mir.scale = (-1.0, 0.6, 0.8)
+mir.location.x = 3.0
+bpy.context.scene.collection.objects.link(mir)
+res2 = optimize_to_budget([mir], budget="small", out_dir=out_dir, name="selftest_mirror", atlas=512)
+assert res2["pass"] and res2["after"]["tris"] <= 2000 and res2["silhouette_iou"] >= 0.95, res2
+
+# Alpha-cut card + glass tumbler: kept as their own materials, never baked.
+def _mat(name: str, **sockets: float) -> bpy.types.Material:
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    for k, v in sockets.items():
+        m.node_tree.nodes["Principled BSDF"].inputs[k.replace("_", " ")].default_value = v
+    return m
+
+
+bpy.ops.mesh.primitive_plane_add(size=0.4, location=(6, 0, 0.2))
+leaf = bpy.context.active_object
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.subdivide(number_cuts=6)
+bpy.ops.object.mode_set(mode="OBJECT")
+lm = _mat("leaf")
+nt = lm.node_tree
+img = bpy.data.images.new("leaf_a", 64, 64, alpha=True)
+px = np.ones((64, 64, 4), dtype=np.float32)
+px[:, :32, 3] = 0.0  # left half transparent
+img.pixels.foreach_set(px.ravel())
+tn = nt.nodes.new("ShaderNodeTexImage")
+tn.image = img
+nt.links.new(tn.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+nt.links.new(tn.outputs["Alpha"], nt.nodes["Principled BSDF"].inputs["Alpha"])
+leaf.data.materials.append(lm)
+bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.05, depth=0.12, location=(7, 0, 0.06))
+glass = bpy.context.active_object
+glass.data.materials.append(_mat("glass", Transmission_Weight=1.0, Roughness=0.05))
+bpy.ops.mesh.primitive_cube_add(size=0.1, location=(8, 0, 0.05))  # opaque body so a bake runs
+body = bpy.context.active_object
+body.data.materials.append(_mat("body"))
+res3 = optimize_to_budget([leaf, glass, body], budget="hero", out_dir=out_dir, name="selftest_kept")
+assert res3["pass"] and res3["after"]["materials"] == 3, res3["qa"]
+doc = subprocess.run(["node", "-e", "const b=require('fs').readFileSync(process.argv[1]);console.log(b.subarray(20,20+b.readUInt32LE(12)).toString())", res3["glb"]],
+                     capture_output=True, text=True, check=True).stdout
+# optimized GLB is meshopt-compressed but its JSON still lists materials
+mats = {m["name"]: m for m in json.loads(doc)["materials"]}
+leaf_m = next(m for n, m in mats.items() if "leaf" in n)
+glass_m = next(m for n, m in mats.items() if "glass" in n)
+assert leaf_m.get("alphaMode") == "MASK", leaf_m
+assert "KHR_materials_transmission" in glass_m.get("extensions", {}) and glass_m.get("alphaMode") != "BLEND", glass_m
+
+# Regression: a sliver (vertex 2e-6 m from a neighbor) collapses to a degenerate triangle once meshopt
+# quantizes positions to 14 bits; _clean must remove it.
+import bmesh  # noqa: E402
+
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=0.5, location=(0, 5, 0))
+sl = bpy.context.active_object
+bm = bmesh.new()
+bm.from_mesh(sl.data)
+bm.verts.ensure_lookup_table()
+v0, v1 = bm.verts[0], bm.verts[1]
+vn = bm.verts.new(v0.co + Vector((0, 0, 2e-6)))
+bm.faces.new((v0, v1, vn))
+bm.to_mesh(sl.data)
+bm.free()
+sl.data.update()
+
+
+def collapsed(ob: bpy.types.Object) -> int:
+    co = np.array([tuple(v.co) for v in ob.data.vertices])
+    q = np.round((co - co.min(0)) / (np.ptp(co, axis=0).max() / 16383)).astype(int)
+    return sum(len({tuple(q[i]) for i in p.vertices}) < 3 for p in ob.data.polygons)
+
+
+assert collapsed(sl) >= 1
+_clean(sl)
+assert collapsed(sl) == 0, collapsed(sl)
+
+# Shared materials: 3 leaf cards + 3 tumblers sharing ONE alpha-cut and ONE glass material -> 2 materials, not 6.
+shared = []
+for i in range(3):
+    bpy.ops.mesh.primitive_plane_add(size=0.2, location=(10 + i, 0, 0.1))
+    shared.append(bpy.context.active_object)
+    shared[-1].data.materials.append(lm)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.03, depth=0.06, location=(10 + i, 1, 0.03))
+    shared.append(bpy.context.active_object)
+    shared[-1].data.materials.append(glass.data.materials[0])
+res4 = optimize_to_budget(shared, budget="hero", out_dir=out_dir, name="selftest_shared", measure=False)
+assert res4["pass"] and res4["after"]["materials"] == 2 and len(res4["after"]["textures"]) <= 1, res4["after"]
+
+# Evaluated mesh: a Mirror modifier is baked in (half sphere mirrored on X is a full 1 m wide sphere).
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=0.5, location=(0, 8, 0))
+half = bpy.context.active_object
+bm = bmesh.new()
+bm.from_mesh(half.data)
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().x < -1e-4], context="FACES")
+bm.to_mesh(half.data)
+bm.free()
+half.modifiers.new("mirror", "MIRROR")
+half.data.materials.append(_mat("halfmat"))
+assert max(v.co.x for v in half.data.vertices) - min(v.co.x for v in half.data.vertices) < 0.55
+res5 = optimize_to_budget([half], budget="small", out_dir=out_dir, name="selftest_mirror_mod", measure=False)
+assert all("flat normal" in f for f in res5["qa"]["failures"]), res5["qa"]["failures"]  # a smooth sphere has no detail to bake
+assert res5["after"]["bbox_m"][0] > 0.95, res5["after"]  # glTF x = Blender x
+
+# Reduction methods on a ~10k-triangle single-material sphere, plus max_tris and keep_uv.
+bpy.ops.mesh.primitive_uv_sphere_add(segments=100, ring_count=50, radius=0.3, location=(0, 12, 0))
+ball = bpy.context.active_object
+bump = bpy.data.textures.new("ballbumps", "CLOUDS")
+bump.noise_scale = 0.08
+bd = ball.modifiers.new("bd", "DISPLACE")
+bd.texture, bd.strength, bd.mid_level = bump, 0.06, 0.5
+bpy.ops.object.modifier_apply(modifier="bd")  # bumps so the baked normal map is not flat
+bpy.ops.object.shade_smooth()
+ball.data.materials.append(_mat("ballmat"))
+for meth in ("collapse", "twopass", "voxel"):
+    r = optimize_to_budget([ball], budget="hero", out_dir=out_dir, name=f"selftest_{meth}", method=meth, measure=False)
+    assert r["pass"] and r["after"]["tris"] <= 8000 and r["method_used"] == meth and r["fallback_reason"] is None, (meth, r["qa"]["failures"], r["after"])
+r = optimize_to_budget([ball], out_dir=out_dir, name="selftest_cap", method="collapse", max_tris=3000, measure=False)
+assert r["pass"] and r["after"]["tris"] <= 3000, r["after"]
+bpy.ops.mesh.primitive_cube_add(size=0.3, location=(0, 14, 0))  # clean, non-overlapping cube-cross UVs
+cube = bpy.context.active_object
+cube.data.materials.append(_mat("cubemat"))
+r = optimize_to_budget([cube], out_dir=out_dir, name="selftest_uv", method="collapse", keep_uv=True, measure=False)
+assert r["uv_kept"] is True, r
+r = optimize_to_budget([ball], out_dir=out_dir, name="selftest_uv2", method="collapse", keep_uv=False, measure=False)
+assert r["uv_kept"] is False, r
+
+# Quadriflow failure falls back to voxel and says so.
+orig_quadriflow = om._quadriflow
+
+
+def _boom(*_a: object, **_k: object) -> None:
+    raise RuntimeError("injected failure")
+
+
+om._quadriflow = _boom
+try:
+    r = optimize_to_budget([ball], out_dir=out_dir, name="selftest_fb", method="quadriflow", measure=False)
+finally:
+    om._quadriflow = orig_quadriflow
+assert r["pass"] and r["method_used"] == "voxel" and "injected failure" in r["fallback_reason"], r
+
+# A failure mid-run leaves sources visible and the data unchanged.
+orig_qa = om._qa
+
+
+def _bad_qa(*_a: object, **_k: object) -> dict[str, object]:
+    raise RuntimeError("injected qa failure")
+
+
+c0, st0 = counts(), scene_state(ball)
+om._qa = _bad_qa
+try:
+    optimize_to_budget([ball], out_dir=out_dir, name="selftest_fail", measure=False)
+except RuntimeError as e:
+    assert "injected qa" in str(e)
+else:
+    raise AssertionError("expected failure")
+finally:
+    om._qa = orig_qa
+assert counts() == c0 and scene_state(ball) == st0 and not ball.hide_render and not ball.hide_viewport
+
+# Guards.
+for kwargs, msg in (({"name": "a/b"}, "name"), ({"name": "x", "max_tris": 0}, "max_tris"),
+                    ({"name": "x", "max_input_tris": 100}, "max_input_tris"),
+                    ({"name": "x", "budget": "large", "atlas": 2048}, "texture cap"),
+                    ({"name": "x", "budget": "small", "atlas": 1024}, "texture cap")):
+    try:
+        optimize_to_budget([ball], out_dir=out_dir, **kwargs)
+    except ValueError as e:
+        assert msg in str(e), (kwargs, e)
+    else:
+        raise AssertionError(f"expected ValueError for {kwargs}")
+
+# Error paths.
+for bad, msg in ((lambda: optimize_to_budget([], out_dir=out_dir, name="x"), "nothing to optimize"),
+                 (lambda: optimize_to_budget([high], budget="huge", out_dir=out_dir, name="x"), "budget"),
+                 (lambda: optimize_to_budget([high], atlas=1000, out_dir=out_dir, name="x"), "power of two")):
+    try:
+        bad()
+    except ValueError as e:
+        assert msg in str(e), e
+    else:
+        raise AssertionError(f"expected ValueError containing {msg!r}")
+
+arm_data = bpy.data.armatures.new("arm")
+arm = bpy.data.objects.new("arm", arm_data)
+bpy.context.scene.collection.objects.link(arm)
+skinned = high.copy()
+skinned.data = high.data.copy()
+bpy.context.scene.collection.objects.link(skinned)
+skinned.modifiers.new("Armature", "ARMATURE").object = arm
+try:
+    optimize_to_budget([skinned], out_dir=out_dir, name="x")
+except ValueError as e:
+    assert "skinned" in str(e) and "out of scope" in str(e), e
+else:
+    raise AssertionError("skinned mesh must be refused")
+
+assert np.isfinite(res["silhouette_iou"])
+
+# Real CLI path on an IMPORTED glTF: two objects + an empty (kitbash.normalize deletes empties, which
+# once left None entries in the view layer), run as a subprocess exactly as documented.
+tmp = os.path.join(out_dir, "cli")
+os.makedirs(tmp, exist_ok=True)
+gltf = os.path.join(tmp, "model.gltf")
+bpy.ops.object.select_all(action="DESELECT")
+cli_objs = [ball, cube]
+empty = bpy.data.objects.new("rootEmpty", None)
+bpy.context.scene.collection.objects.link(empty)
+ball.parent = empty
+ball.select_set(True)
+cube.select_set(True)
+empty.select_set(True)
+bpy.ops.export_scene.gltf(filepath=gltf, export_format="GLTF_SEPARATE", use_selection=True)
+cp = subprocess.run(
+    ["blender", "--background", "--factory-startup", "--python-exit-code", "1", "--python", os.path.join(HERE, "optimize_model.py"),
+     "--", "--in", gltf, "--budget", "hero", "--out", os.path.join(tmp, "out"), "--name", "clitest"],
+    capture_output=True, text=True, timeout=900, check=False,
+)
+line = next((ln for ln in cp.stdout.splitlines() if ln.startswith("OPTIMIZE_RESULT ")), None)
+assert cp.returncode == 0 and line, (cp.returncode, cp.stdout[-1500:], cp.stderr[-800:])
+cli_res = json.loads(line.split(" ", 1)[1])
+assert cli_res["method_used"] == "voxel" and cli_res["pass"], cli_res["qa"]
+assert cli_res["after"]["tris"] <= 8000 and cli_res["after"]["materials"] <= 4, cli_res["after"]
+assert len(cli_objs) == 2
+print("OPTIMIZE SELFTEST PASS")

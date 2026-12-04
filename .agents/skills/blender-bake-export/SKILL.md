@@ -103,3 +103,5 @@ Everything is CPU Cycles, 3 threads, fixed seed: deterministic and headless. Sel
 - Hidden geometry (the low body under band strips) still gets baked; harmless but wastes atlas space.
 - Plank-heavy high-poly (200k tris) renders in about 3 minutes per 768 px view at 24 samples on 3 threads: budget the
   renders, use `n=4` on contact sheets while iterating.
+
+See also `blender-optimize` for the one-call optimizer for arbitrary imported models.
