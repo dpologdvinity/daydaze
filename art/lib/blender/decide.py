@@ -320,4 +320,7 @@ if __name__ == "__main__":
     except ImportError:
         _main()
     else:  # started by contact_sheet(): `blender --python decide.py -- spec.json`
+        if "--" not in sys.argv[:-1]:  # bpy imports under plain Python too (the bpy wheel): no spec, so a usage error
+            sys.exit("usage: blender --background --python decide.py -- <spec.json> (contact_sheet() starts this; "
+                     "the CLI is `python3 art/lib/blender/decide.py <query>` without bpy installed)")
         _render_sheet(sys.argv[sys.argv.index("--") + 1])

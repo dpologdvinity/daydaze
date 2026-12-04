@@ -59,21 +59,35 @@ class Filters(unittest.TestCase):
 
 
 class Sheet(unittest.TestCase):
-    def test_refuses_nonempty_dir_and_bad_host(self) -> None:
+    def test_refuses_nonempty_dir_and_bad_n(self) -> None:
         d = Path(tempfile.mkdtemp())
         try:
             (d / "keep").write_text("x")
             with self.assertRaises(ValueError):
                 decide.contact_sheet([(2, a("1", "Chair"))], d)
             (d / "keep").unlink()
-            calls: list[str] = []
-            bad = a("2", "Chair", preview="https://evil.example.com/x.png")
-            decide.contact_sheet([(2, bad)], d, get=lambda url, **kw: calls.append(url) or b"")  # blank tile, no request
-            self.assertEqual(calls, [])
             with self.assertRaises(ValueError):
-                decide.contact_sheet([(2, a("3", "Chair", preview="http://static.poly.pizza/x.png"))], d, 0)
+                decide.contact_sheet([(2, a("3", "Chair"))], d, 0)
         finally:
             shutil.rmtree(d)
+
+    def test_check_url_rejects_http_and_foreign_host(self) -> None:
+        for url in ("http://static.poly.pizza/x.png", "https://evil.example.com/x.png"):
+            with self.assertRaises(ValueError, msg=url):
+                acquire.check_url(url)
+
+    @unittest.skipUnless(shutil.which("blender"), "blender not on PATH")
+    def test_bad_hosts_make_blank_tiles_without_a_request(self) -> None:
+        d = Path(tempfile.mkdtemp()) / "sheet"
+        calls: list[str] = []
+        try:
+            hits = [(2, a("2", "Chair", preview="https://evil.example.com/x.png")),
+                    (2, a("3", "Chair", preview="http://static.poly.pizza/x.png"))]
+            out = decide.contact_sheet(hits, d, 2, get=lambda url, **kw: calls.append(url) or b"")
+            self.assertTrue(out.exists())
+            self.assertEqual(calls, [])
+        finally:
+            shutil.rmtree(d.parent)
 
     @unittest.skipUnless(shutil.which("blender"), "blender not on PATH")
     def test_sheet_png_size(self) -> None:
