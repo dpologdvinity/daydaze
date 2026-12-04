@@ -13,19 +13,23 @@ Workflow: download (blender-acquire) -> `kitbash.normalize` -> `optimize_to_budg
 ```bash
 nice -n 19 timeout 900 blender --background --factory-startup --python-exit-code 1 \
   --python art/lib/blender/optimize_model.py -- --in /tmp/acquire/x/scene.gltf \
-  --budget hero --out /tmp/optimize/x [--max-tris 15000] [--atlas 1024]
+  --budget hero --out /tmp/optimize/x [--name x] [--method quadriflow|twopass|voxel|collapse] \
+  [--max-tris N] [--atlas 1024] [--height 0.3] [--max-input-tris 2000000]
 ```
 
-In Python: `optimize_to_budget(objs, budget="hero"|"large"|"small", out_dir=..., name=..., max_tris=None, atlas=1024, keep_uv=True)`.
+Exit code 2 when QA fails (the `OPTIMIZE_RESULT` JSON line is still printed); scan-like models: use `--budget hero_scan`.
+
+In Python: `optimize_to_budget(objs, budget="hero"|"hero_scan"|"large"|"small", out_dir=..., name=..., max_tris=None, atlas=None, keep_uv=True, method="quadriflow", max_input_tris=2_000_000, measure=True, keep_work=False)`.
+`name` must match `[A-Za-z0-9_.-]+`. Modifiers and shape keys are baked in; temporary datablocks are removed afterwards (`keep_work=True` keeps them); sources are untouched. The result has `method_used`, `fallback_reason` and `uv_kept`.
 Methods (`method=` / `--method`): `quadriflow` (default: voxel remesh, Quadriflow, snap to original, bake; falls back to `twopass`), `twopass`, `voxel`, `collapse`.
-Budgets: hero_scan 15k tris / 4 mats / 1k maps (scanned organic models), hero 8k tris / 4 mats / 1k maps, large 20k / 4 / 2k cap, small 2k / 2 / 512.
+Budgets: hero_scan 15k tris / 4 mats / 1k maps (scanned organic models), hero 8k tris / 4 mats / 1k maps, large 20k / 4 / 1k maps, small 2k / 2 / 512. Maps are 1k x3: three 2k maps are 67 MB, over every VRAM cap, so a 2k atlas is refused with a clear error. More glass/alpha-cut materials than the budget allows is refused too.
 It returns before/after tris, materials, textures, VRAM, KB, bake seconds, `silhouette_iou`,
 `appearance_delta`, the `qa` report (`pass`) and `<out>/<name>_{before,after,compare}.png`.
 
 Rules learned:
 - LOOK at `_compare.png`. QA passing does not mean it looks right. Scanned models
   (UV-split shells, 25k+ tris) crumple at 8k: the Sketchfab sneaker (29k) was ragged at 8k
-  (IoU 0.96) and near-identical at 15k (IoU 0.99). Use `--budget large --max-tris 15000`
+  (IoU 0.96) and near-identical at 15k (IoU 0.99). Use `--budget hero_scan`
   for hero-quality scans and say so in the ledger row.
 - Glass/transmission and alpha-cut cards are kept as their own materials (not baked).
 - Skinned meshes are refused; optimize the static mesh, then rig.
@@ -33,4 +37,5 @@ Rules learned:
 - qa_glb counts triangles that collapse under meshopt's 14-bit position quantization as degenerate. The remesh path welds at diag/8192 and removes needle faces (`_clean`), so the 8k sneaker passes QA; regression test in test_optimize_model.py.
 - Vertex-group boundary protection made collapse worse on scans; it is deliberately not used.
 - Bake time is ~1 min for 30k high tris at 1024.
-- Self-test: `art/lib/blender/test_optimize_model.py` (about 5 min).
+- Quadriflow cancels on some voxel meshes (not manifold enough); the tool retries other voxel sizes, then falls back to `twopass` and reports `fallback_reason`.
+- Self-test (Blender self-tests, CI does not run them; about 15 min): `nice -n 19 timeout 1700 blender --background --factory-startup --python-exit-code 1 --python art/lib/blender/test_optimize_model.py -- /tmp/optimize/selftest`.
