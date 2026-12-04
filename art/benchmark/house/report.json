@@ -1,0 +1,16 @@
+{
+  "task": "two-story suburban house",
+  "path": "download",
+  "source": {"name": "Brick Colonial House", "author": "Vavtrudner", "license": "CC-BY 4.0", "url": "https://sketchfab.com/3d-models/brick-colonial-house-a675eab5c9514b758213fea4de1f11a7", "id": "sketchfab:a675eab5c9514b758213fea4de1f11a7"},
+  "rejected": ["sketchfab:1a5618e822ef4cf7831b5b0673ea4541 (hip-roof 3-story photoscan)", "sketchfab:267aaa47303d494db6f20323ab1dc7ab (single-story ranch)", "polypizza:sGgL4Nt7I7 Kenney (630 tris, toy flat colors; gabled but unrealistic)"],
+  "before": {"tris": 99025, "materials": 2, "base_texture": "4096x4096"},
+  "after": {"tris": 19138, "materials": 2, "glass": "KHR_materials_transmission + ior, separate material", "maps": "1024 base/normal/orm"},
+  "method": "collapse after planar dissolve 6 deg; auto timed out at 900 s",
+  "qa": "QA PASS (19138 tris, 2 draws, 2 materials, 1110 KB, no warnings), rebuilt from scratch with ship.py",
+  "silhouette_iou": 0.9825,
+  "appearance": "brick 49% hue 53 vs ref 17 deg (too orange/yellow), model 10 L* lighter, highlights 0.4x",
+  "score": {"download_game_distance": 5, "download_closeup": 3, "recipe_path": 4},
+  "caveats": ["roof is hipped/mansard, not gabled", "portico instead of a porch", "walls and roof crumple under 19k-tri collapse", "window glass is added quads over baked panes"],
+  "recipe_path": {"script": "recipe_build.py", "tris": 486, "note": "clean flat walls and tiled brick but featureless; door collides with window bay"},
+  "renders": "/tmp/benchmark/house/final_r/ (after_front,front34,back34,closeup .png), recipe in /tmp/benchmark/house/recipe/, reference /tmp/benchmark/house/ref3b/ref.jpg (Commons 'Federal Style Home', CC BY 2.0)"
+}

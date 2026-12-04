@@ -1,0 +1,204 @@
+{
+ "task": "domestic cat, game-ready, download first",
+ "date": "2026-12-04",
+ "chosen": {
+  "name": "Sphynx Cat - Rigged & Animated (10 Anims)",
+  "author": "Animal Animator",
+  "license": "CC-BY 4.0",
+  "url": "https://sketchfab.com/3d-models/0b86bde7a8b64fd7a459035b339a790f",
+  "why": "only realistic rigged cat found with animations; hairless, so not a tabby"
+ },
+ "also_shipped_static": {
+  "name": "Curious Cat 3d model free",
+  "author": "iRahulRajput",
+  "license": "CC-BY 4.0",
+  "url": "https://sketchfab.com/3d-models/c1465490a7c74d48b599e1d68ff990ef",
+  "why": "best realistic tabby; static, walking pose, no rig"
+ },
+ "static": {
+  "before_tris": 214512,
+  "after_tris": 7226,
+  "materials": 1,
+  "textures": [
+   "base 1024x1024",
+   "normal 1024x1024",
+   "orm 1024x1024",
+   "emit 1024x1024"
+  ],
+  "glb_kb": 450,
+  "method": "voxel",
+  "silhouette_iou": 0.9919,
+  "qa_pass": true,
+  "bbox_m_yup": [
+   0.258,
+   0.313,
+   0.649
+  ],
+  "appearance_vs_photo": "palette delta 9.6 vs a different grey tabby photo (Wikimedia 'Grey classic tabby.jpg', CC BY 2.0, Cassie Jasewicz); report notes dark/flat/smooth, photo mask includes background, so treat as noisy",
+  "detail": "stripes and white bib survive; whiskers become stray specks; ear interior has a few black holes",
+  "score": 7
+ },
+ "skinned": {
+  "before_tris": 43308,
+  "after_tris": 7000,
+  "qa_tris": 6999,
+  "materials": 3,
+  "draws": 3,
+  "textures": [
+   "base 1024x1024",
+   "normal 1024x1024",
+   "orm 1024x1024",
+   "base 128x128",
+   "base 256x256"
+  ],
+  "glb_kb": 1010.5,
+  "qa_pass": true,
+  "glb": {
+   "skins": 3,
+   "joints": [
+    108,
+    108,
+    108
+   ],
+   "animations": [
+    "Cat_Bite_Attack",
+    "Cat_Climb_Tree",
+    "Cat_Gallop_Run",
+    "Cat_Hiss_Defensive",
+    "Cat_Idle",
+    "Cat_Leap_Jump",
+    "Cat_Lick_Paw",
+    "Cat_Pounce_Attack",
+    "Cat_Stalk_Hunt",
+    "Cat_Swim",
+    "Cat_Trot",
+    "Cat_Walk"
+   ],
+   "meshes": 3,
+   "materials": 3,
+   "extensions": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+   ]
+  },
+  "groups": {
+   "body": {
+    "uv_kept": false,
+    "uv_overlap": 0.0082,
+    "high_tris": 18246,
+    "low_tris": 5600,
+    "bake": {
+     "ray_miss_fraction": 0.00325,
+     "normal_std": 0.12983649969100952,
+     "ao_min": 0.0,
+     "ao_mean": 0.8231841921806335,
+     "rough_mean": 0.8317475318908691,
+     "metal_mean": 0.0
+    }
+   },
+   "eyes": {
+    "uv_kept": false,
+    "uv_overlap": 1.0,
+    "high_tris": 5376,
+    "low_tris": 500,
+    "bake": {
+     "ray_miss_fraction": 0.0
+    }
+   },
+   "mouth": {
+    "uv_kept": false,
+    "uv_overlap": 1.0,
+    "high_tris": 11954,
+    "low_tris": 900,
+    "bake": {
+     "ray_miss_fraction": 0.0
+    }
+   }
+  },
+  "pose_check": {
+   "Cat_Walk@6": {
+    "iou": {
+     "side": 0.9846,
+     "end": 0.9832,
+     "top": 0.9922
+    },
+    "max_vertex_gap_over_diag": 0.0121,
+    "bbox_ratio_low_over_high": 1.0,
+    "bbox_high_m": [
+     0.189,
+     0.643,
+     0.41
+    ],
+    "bbox_low_m": [
+     0.188,
+     0.643,
+     0.409
+    ]
+   },
+   "Cat_Leap_Jump@30": {
+    "iou": {
+     "side": 0.9893,
+     "end": 0.9819,
+     "top": 0.9867
+    },
+    "max_vertex_gap_over_diag": 0.013,
+    "bbox_ratio_low_over_high": 1.0,
+    "bbox_high_m": [
+     0.174,
+     0.599,
+     0.551
+    ],
+    "bbox_low_m": [
+     0.174,
+     0.599,
+     0.55
+    ]
+   },
+   "Cat_Pounce_Attack@40": {
+    "iou": {
+     "side": 0.9853,
+     "end": 0.9834,
+     "top": 0.9914
+    },
+    "max_vertex_gap_over_diag": 0.0121,
+    "bbox_ratio_low_over_high": 1.0,
+    "bbox_high_m": [
+     0.174,
+     0.609,
+     0.389
+    ],
+    "bbox_low_m": [
+     0.174,
+     0.609,
+     0.387
+    ]
+   },
+   "None@1": {
+    "iou": {
+     "side": 0.9898,
+     "end": 0.9905,
+     "top": 0.9911
+    },
+    "max_vertex_gap_over_diag": 0.0108,
+    "bbox_ratio_low_over_high": 1.0,
+    "bbox_high_m": [
+     0.179,
+     0.65,
+     0.441
+    ],
+    "bbox_low_m": [
+     0.178,
+     0.65,
+     0.441
+    ]
+   }
+  },
+  "score": 6,
+  "score_note": "mesh and bake now match the source at a close-up; hairless sphynx is not the requested short-haired tabby; mouth-open bind pose; eye cornea dropped; posed re-import render shows near-rest legs so the pose proof is numeric only"
+ },
+ "images": "/tmp/benchmark/cat/ship/{static,skinned}_{before,after}_{side,threeq,face}.png, skinned_posed_posed.png, cat_static_compare.png",
+ "photo_ref": "Wikimedia Commons File:Grey classic tabby.jpg, CC BY 2.0, Cassie Jasewicz (read as pixels, not committed)",
+ "ledger": "bash scripts/with-env.sh python3 -I art/benchmark/cat/measure.py ledger",
+ "repo_overlap": "docs/asset-inventory.md already lists Quaternius's rigged low-poly cat (used) and 'An Animated Cat' (Evil_Katz, 7k tris, spare). Both new models are far more realistic; neither is in docs/assets.md or credits.ts (nothing ships)."
+}

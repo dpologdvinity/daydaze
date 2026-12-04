@@ -1,0 +1,138 @@
+{
+ "asset": "potted rubber plant",
+ "sources": [
+  {
+   "title": "Rubber Plant (fig)",
+   "author": "jamieirvin (Sketchfab)",
+   "license": "CC-BY 4.0",
+   "url": "https://sketchfab.com/3d-models/fc83523315714f8d96534bfaa4e15af1",
+   "usedFor": "foliage of the benchmark potted rubber plant (rebuilt as cards)"
+  },
+  {
+   "title": "Potted Plant 04",
+   "author": "Poly Haven (James Ray Cock)",
+   "license": "CC0 1.0",
+   "url": "https://polyhaven.com/a/potted_plant_04",
+   "usedFor": "pot mesh of the benchmark potted plant"
+  }
+ ],
+ "rejected": [
+  "polyhaven potted_plant_02 (syngonium, terracotta)",
+  "polyhaven potted_plant_04 plant (succulent)",
+  "sketchfab Potted Rubber Plant 2,971 tris (too crude, not inspected)"
+ ],
+ "build": {
+  "foliage_src_tris": 28309,
+  "soil_top_z": 0.272,
+  "pot_dims": [
+   0.302,
+   0.302,
+   0.279
+  ],
+  "cards": 16,
+  "stem_faces": 1742,
+  "stem_pts": 11,
+  "leaf_faces": 19513,
+  "card_tris": 1024,
+  "stem_tris": 160,
+  "base_tris": 4288,
+  "lod0_tris": 5472,
+  "lod0_raw_kb": 5330,
+  "lod1_tris": 752,
+  "lod1_raw_kb": 1368,
+  "dark_lod0_tris": 5472,
+  "dark_lod0_raw_kb": 5261
+ },
+ "qa": {
+  "lod0": {
+   "exit": 0,
+   "kb": 233,
+   "tris": 5271,
+   "materials": [
+    {
+     "name": "MI_plant_base",
+     "alphaMode": "OPAQUE",
+     "doubleSided": true,
+     "extensions": []
+    },
+    {
+     "name": "leaf_cards",
+     "alphaMode": "MASK",
+     "doubleSided": true,
+     "extensions": []
+    },
+    {
+     "name": "stem",
+     "alphaMode": "OPAQUE",
+     "doubleSided": true,
+     "extensions": []
+    }
+   ],
+   "failures": []
+  },
+  "lod1": {
+   "exit": 0,
+   "kb": 92,
+   "tris": 752,
+   "materials": [
+    {
+     "name": "MI_plant_base1",
+     "alphaMode": "OPAQUE",
+     "doubleSided": true,
+     "extensions": []
+    },
+    {
+     "name": "leaf_cards",
+     "alphaMode": "MASK",
+     "doubleSided": true,
+     "extensions": []
+    },
+    {
+     "name": "stem.001",
+     "alphaMode": "OPAQUE",
+     "doubleSided": true,
+     "extensions": []
+    }
+   ],
+   "failures": []
+  },
+  "dark_lod0": {
+   "exit": 0,
+   "kb": 219,
+   "tris": 5271,
+   "materials": [
+    {
+     "name": "MI_plant_base",
+     "alphaMode": "OPAQUE",
+     "doubleSided": true,
+     "extensions": []
+    },
+    {
+     "name": "leaf_cards_dark",
+     "alphaMode": "MASK",
+     "doubleSided": true,
+     "extensions": []
+    },
+    {
+     "name": "stem",
+     "alphaMode": "OPAQUE",
+     "doubleSided": true,
+     "extensions": []
+    }
+   ],
+   "failures": []
+  }
+ },
+ "appearance_reference": "Sketchfab preview of the source scan (render, CC-BY); no CC photo could be fetched, see SKILL_GAPS.md item 8",
+ "appearance_verdict": [
+  "COLOR (mean Delta E 12.9): shadow green (33% of object) is hue 49 deg vs reference hue 73 deg (yellow vs green), 47% more saturated, 7 L* darker. Fix the base color / color ramp stops first (hue, then saturation, then value), before touching light.",
+  "COLOR: dark orange (29% of object) is hue 106 deg vs reference hue 41 deg (green vs orange), 30% less saturated",
+  "COLOR: mid neutral (13% of object) 4 L* lighter",
+  "lower saturation of the base color or ramp",
+  "TOO CONTRASTY (1.34x of photo): add fill light / world ambient, lift the darkest tones"
+ ],
+ "judge_score": 6,
+ "judge_notes": "Leaf cards read as real variegated rubber leaves at game distance; defects: brown ring on the pot wall (soil lathe too wide for the tapered pot), kinked stem, a few stray card shards, leaves yellower than the reference, generic teal pot.",
+ "renders": "/tmp/benchmark/plant/renders/",
+ "ledger_rows_not_added_to_docs": true
+}
