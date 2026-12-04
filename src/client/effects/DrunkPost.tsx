@@ -6,7 +6,7 @@
 // radiance and tracer paths and adds an eye wiggle.
 import { useFrame } from "@react-three/fiber";
 import { Effect, EffectAttribute } from "postprocessing";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   HalfFloatType,
   ShaderMaterial,
@@ -250,10 +250,18 @@ class TracerEffect extends Effect {
 export function DrunkPost({ room }: { room: RoomId }) {
   const effect = useMemo(() => new DrunkEffect(), []);
   const ghost = useMemo(() => new GhostEffect(), []);
-  const tracer = useMemo(() => new TracerEffect(), []);
-  useEffect(() => () => tracer.dispose(), [tracer]);
+  const [tracer, setTracer] = useState<TracerEffect | null>(null);
+  useEffect(() => {
+    const next = new TracerEffect();
+    setTracer(next);
+    return () => {
+      next.dispose();
+    };
+  }, []);
   // the old room's frame must not ghost into the new one
-  useEffect(() => tracer.reset(), [tracer, room]);
+  useEffect(() => {
+    tracer?.reset();
+  }, [tracer, room]);
   useFrame((state) => {
     ghost.params.ghost.value = liveDrunk.ghost;
     ghost.params.time.value = state.clock.elapsedTime;
@@ -270,11 +278,11 @@ export function DrunkPost({ room }: { room: RoomId }) {
     effect.params.radiance.value = liveHigh.radiance;
     effect.params.geometry.value = liveHigh.geometry;
     effect.params.wiggle.value = liveHigh.wiggle;
-    tracer.params.tracer.value = liveHigh.tracer;
+    if (tracer) tracer.params.tracer.value = liveHigh.tracer;
   });
   return (
     <>
-      <primitive object={tracer} />
+      {tracer && <primitive object={tracer} />}
       <primitive object={ghost} />
       <primitive object={effect} />
     </>

@@ -31,7 +31,7 @@ export interface Approved {
  * its queries, the capture workflow, the renderer's dependencies and build).
  * pickShots maps none of them, yet a change to one can alter every shot. */
 const CAPTURE_INPUTS =
-  /^(scripts\/(screenshots|shot-plan|lineup-shot|pr-shots)\.ts|\.github\/workflows\/(pr-)?screenshots\.yml|package(-lock)?\.json|vite\.config\.ts|index\.html)$/;
+  /^(scripts\/(screenshots|wait-for-frames|shot-plan|lineup-shot|pr-shots)\.ts|\.github\/workflows\/(pr-)?screenshots\.yml|package(-lock)?\.json|vite\.config\.ts|index\.html)$/;
 
 /** The run id of the approved run with the PR's patch id, unless the files
  * main brought in touch one of the PR's shots (or there is no such run). */
