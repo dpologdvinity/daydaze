@@ -69,6 +69,7 @@ const FRAMING = {
   ear: { cam: [0.92, 1.6, -0.4], target: [0, 1.56, 0], fov: 27 },
   "other-ear": { cam: [-0.92, 1.6, -0.4], target: [0, 1.56, 0], fov: 27 },
   hair: { cam: [1.15, 1.62, -0.94], target: [0, 1.43, 0], fov: 34 },
+  "hair-front": { cam: [0.52, 1.69, 1.07], target: [0, 1.58, 0], fov: 33 },
   back: { cam: [-0.24, 1.6, -1.12], target: [0, 1.53, 0], fov: 30 },
   body: { cam: [0.45, 1.05, 3.45], target: [0, 0.94, 0], fov: 37 },
   walk: { cam: [2.9, 1.05, 1.7], target: [0, 0.93, 0], fov: 37 },

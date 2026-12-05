@@ -10,6 +10,8 @@ import {
   JEWELRY,
   JEWELRY_GROUPS,
   JEWELRY_SIDES,
+  STONES,
+  piecesFor,
   jewelryOf,
   slotsFor,
 } from "../../game/jewelry.ts";
@@ -117,6 +119,29 @@ test("jewelry groups include bare and side choices", () => {
       assert.deepEqual(
         group.slots.filter((slot) => jewelryOf(c.look)[slot]),
         slotsFor(group.id, side),
+      );
+    }
+  }
+});
+
+test("jewelry catalogs show both gem and fabric palettes where available", () => {
+  const cases = appearanceCases();
+  for (const group of JEWELRY_GROUPS) {
+    const pieces = piecesFor(group.id);
+    for (const finish of [true, "color"]) {
+      if (!pieces.some((piece) => piece.stone === finish)) continue;
+      const prefix = `feminine-${finish === true ? "stone" : "fabric"}-${group.id.toLowerCase()}-`;
+      const rows = cases.filter((c) => c.id.startsWith(prefix));
+      assert.deepEqual(
+        rows.map((row) => {
+          const worn = jewelryOf(row.look)[group.slots[0]];
+          assert.equal(
+            pieces.find((piece) => piece.id === worn?.piece)?.stone,
+            finish,
+          );
+          return worn?.stone;
+        }),
+        STONES.map((stone) => stone.id),
       );
     }
   }

@@ -18,12 +18,14 @@ const FILES = new Set([
   ".nvmrc",
   "src/game/dance/clips.ts",
   "src/game/dance/stride.ts",
+  "src/game/dance/mocap.ts",
   ...[
     "look",
     "body",
     "brows",
     "beard",
     "gaits",
+    "graphics",
     "jewelry",
     "wardrobe",
     "starterLooks",
@@ -51,6 +53,7 @@ const FILES = new Set([
   ].map((name) => `src/client/world/${name}`),
   "scripts/optimize-doll.sh",
   "scripts/pruneMorphs.ts",
+  "scripts/hairAnchors.ts",
 ]);
 
 export function affectsAppearance(paths: readonly string[]): boolean {

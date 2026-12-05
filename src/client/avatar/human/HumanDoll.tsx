@@ -1860,8 +1860,10 @@ export function HumanDoll({
                 clip.duration
               : (from + want.offset) % clip.duration;
           next.play();
-          if (a.action && a.action !== next)
-            next.crossFadeFrom(a.action, fade, false);
+          if (a.action && a.action !== next) {
+            if (capture) a.action.stop();
+            else next.crossFadeFrom(a.action, fade, false);
+          }
           a.action = next;
           a.playing = want.id;
           a.beatBpm = isDance ? (danceClockBuf.tempo?.bpm ?? 0) : -1;
@@ -1889,9 +1891,11 @@ export function HumanDoll({
       // the built pose fades in where no clip plays (before the file loads, the
       // hand-made dances and poses for two, the hip-pop) and out where one does
       const built = want && clip ? 0 : 1;
-      a.built +=
-        Math.sign(built - a.built) *
-        Math.min(animDt / FADE, Math.abs(built - a.built));
+      if (capture) a.built = built;
+      else
+        a.built +=
+          Math.sign(built - a.built) *
+          Math.min(animDt / FADE, Math.abs(built - a.built));
       // the mixer writes a bone only when its value changes: the look into
       // the camera comes off first, so it never piles up under a held pose
       if (gaze.on && body.head) body.head.quaternion.copy(gaze.kept);
@@ -2121,7 +2125,7 @@ export function HumanDoll({
       )}
       {gait.seated && (
         <Suspense fallback={pending}>
-          <Wheelchair walk={walk} />
+          <Wheelchair walk={capture ? undefined : walk} />
         </Suspense>
       )}
       {glasses.glasses !== "none" && (

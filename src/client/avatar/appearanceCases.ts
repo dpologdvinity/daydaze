@@ -84,6 +84,7 @@ export type Framing =
   | "ear"
   | "other-ear"
   | "hair"
+  | "hair-front"
   | "back"
   | "body"
   | "walk"
@@ -231,9 +232,21 @@ export function appearanceCases(): AppearanceCase[] {
     makeup("Bindi", "bindi", BINDIS);
     makeup("Hearing aids", "hearing", HEARING_AIDS, {}, {}, "ear");
 
+    const frontHair: readonly Look["hairStyle"][] = [
+      "bob",
+      "sleek-bob",
+      "fringe",
+      "side-fringe",
+      "edges",
+      "slick-back",
+      "bald",
+      "hijab",
+      "head-wrap",
+      "turban",
+    ];
     options("Hair style", "hair", HAIR_STYLES, (hairStyle) => ({
       look: { hairStyle, hairColor: "#4a2a1c" },
-      framing: "hair",
+      framing: frontHair.includes(hairStyle) ? "hair-front" : "hair",
     }));
     options("Hair color", "hair-color", HAIR_COLORS, (hairColor) => ({
       look: { hairStyle: "long-waves", hairColor },
@@ -282,7 +295,7 @@ export function appearanceCases(): AppearanceCase[] {
       wrist: "wrist",
       hand: "wrist",
       ankle: "feet",
-      crown: "hair",
+      crown: "hair-front",
       hairBack: "back",
       hairSide: "ear",
     };
@@ -321,7 +334,10 @@ export function appearanceCases(): AppearanceCase[] {
           piece.label,
           jewelry(piece.id),
         );
-      const plain = pieces.find((piece) => !piece.stone) ?? pieces[0];
+      const plain =
+        pieces.find((piece) => piece.id === "chain-choker") ??
+        pieces.find((piece) => !piece.stone) ??
+        pieces[0];
       if (plain && group.slots.length > 1) {
         options(
           `${group.label} side`,
@@ -334,11 +350,17 @@ export function appearanceCases(): AppearanceCase[] {
         options(`${group.label} metal`, `metal-${group.id}`, METALS, (metal) =>
           jewelry(plain.id, metal),
         );
-      const setting = pieces.find((piece) => piece.stone);
-      if (setting)
-        options(`${group.label} stone`, `stone-${group.id}`, STONES, (stone) =>
-          jewelry(setting.id, "gold", stone),
+      for (const finish of [true, "color"] as const) {
+        const setting = pieces.find((piece) => piece.stone === finish);
+        if (!setting) continue;
+        const isGem = finish === true;
+        options(
+          `${group.label} ${isGem ? "stone" : "color"}`,
+          `${isGem ? "stone" : "fabric"}-${group.id}`,
+          STONES,
+          (stone) => jewelry(setting.id, "gold", stone),
         );
+      }
     }
 
     options("Outfit", "outfit", OUTFITS, (outfit) => ({
@@ -353,7 +375,11 @@ export function appearanceCases(): AppearanceCase[] {
     const garment = (g: Garment, color: string): Changes => ({
       look: { wear: encodeWear(putOn(wear, g.id, color)) },
       framing:
-        g.slot === "hat" ? "hair" : g.slot === "legwear" ? "feet" : "body",
+        g.slot === "hat"
+          ? "hair-front"
+          : g.slot === "legwear"
+            ? "feet"
+            : "body",
     });
     for (const g of GARMENTS)
       add(
