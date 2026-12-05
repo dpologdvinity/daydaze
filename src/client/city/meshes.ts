@@ -298,6 +298,7 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
   ledge: boxMapped(
     new THREE.MeshStandardMaterial({
       ...groundMaps("concrete_wall_008"),
+      color: "#d4d0ca",
       roughness: 0.78,
       metalness: 0.08,
     }),
@@ -315,8 +316,9 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
   pole: boxMapped(
     new THREE.MeshStandardMaterial({
       ...groundMaps("metal_plate"),
-      roughness: 0.48,
-      metalness: 0.62,
+      color: "#c8cdd4",
+      roughness: 0.52,
+      metalness: 0.35,
     }),
     1.2,
     { weather: true },
