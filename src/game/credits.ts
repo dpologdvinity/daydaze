@@ -2819,7 +2819,24 @@ export const CREDITS: readonly {
         author: "ambientCG",
         license: "CC0 1.0",
         url: "https://ambientcg.com/view?id=GraffitiSet001",
-        usedFor: "Painted wall decal at Bassline on the Realistic tier.",
+        usedFor:
+          "Painted wall decals across alley and side walls on the Realistic tier.",
+      },
+      {
+        title: "Asphalt Damage Set 001",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=AsphaltDamageSet001",
+        usedFor:
+          "Cracks and damaged asphalt patches on city streets and sidewalks on the Realistic tier.",
+      },
+      {
+        title: "Leaking 019C",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Leaking019C",
+        usedFor:
+          "Vertical water-runoff streaks and grime on city facades and concrete on the Realistic tier.",
       },
       {
         title: "Patinated city copper",

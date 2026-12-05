@@ -126,6 +126,8 @@ test("dream city: Realistic loads scanned occlusion and daytime glass reflection
     "/textures/corrugated_iron/ao.jpg",
     "/textures/stone_tile_wall/ao.jpg",
     "/textures/worn_asphalt/diff.jpg",
+    "/textures/asphalt_damage/diff.webp",
+    "/textures/wall_leaking/diff.webp",
     "/textures/graffiti/tag.png",
     "/hdri/wide_street_01.hdr",
   ];
