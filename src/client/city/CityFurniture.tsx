@@ -239,8 +239,14 @@ function buildKind(
         return spec && boxMapped(surface(...spec).clone(), spec[1]?.scale ?? 1);
       }),
   );
-  // Fences and hedges use cutout textures, avoiding transparent sorting.
-  if (kind === "fence-chain" || kind === "hedge")
+  // Fences, hedges and ivy use cutout textures, avoiding transparent sorting.
+  if (
+    kind === "fence-chain" ||
+    kind === "hedge" ||
+    kind === "ivy" ||
+    kind === "ivy-2" ||
+    kind === "ivy-3"
+  )
     for (const mesh of parts)
       if (mesh.material instanceof THREE.MeshStandardMaterial) {
         mesh.material.transparent = false;
