@@ -55,7 +55,7 @@ import {
   SUN_NOON_INTENSITY,
 } from "../../game/city/daylight.ts";
 import { Rain } from "./Rain.tsx";
-import { setWetSigns, setWetWeather } from "./wetSurface.ts";
+import { setWetSigns, setWetWeather, wetSurface } from "./wetSurface.ts";
 import { groundMaps, worldMapped } from "./worldTexture.ts";
 import { useDressings } from "./season.ts";
 import { QueueCrowd } from "./QueueCrowd.tsx";
@@ -143,15 +143,25 @@ export function CityScene({
   // the ground between the surfaces: worn concrete, patchy at long range
   const groundMaterial = useMemo(
     () =>
-      worldMapped(
-        new THREE.MeshStandardMaterial({
-          ...groundMaps("concrete_pavement"),
-          color: "#8c8782",
-          roughness: 0.95,
-        }),
-        0.3,
-        false,
-        0.5,
+      wetSurface(
+        worldMapped(
+          new THREE.MeshStandardMaterial({
+            ...groundMaps("concrete_pavement"),
+            color: "#8c8782",
+            roughness: 0.95,
+          }),
+          0.3,
+          false,
+          0.5,
+        ),
+        {
+          puddleThreshold: 0.66,
+          dampDarken: 0.22,
+          puddleDarken: 0.16,
+          dampRoughness: 0.38,
+          puddleRoughness: 0.06,
+          neonGain: 0.32,
+        },
       ),
     [],
   );

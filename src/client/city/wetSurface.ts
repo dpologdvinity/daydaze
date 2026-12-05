@@ -31,10 +31,28 @@ export function setWetSigns(signs: readonly Light[]): void {
   }
 }
 
+export type WetOptions = {
+  puddleThreshold?: number;
+  dampDarken?: number;
+  puddleDarken?: number;
+  dampRoughness?: number;
+  puddleRoughness?: number;
+  neonGain?: number;
+};
+
 /** Add weather to a world-mapped material without another mesh or render pass. */
 export function wetSurface(
   material: MeshStandardMaterial,
+  options: WetOptions = {},
 ): MeshStandardMaterial {
+  const {
+    puddleThreshold = 0.55,
+    dampDarken = 0.3,
+    puddleDarken = 0.22,
+    dampRoughness = 0.28,
+    puddleRoughness = 0.045,
+    neonGain = 1,
+  } = options;
   const previous = material.onBeforeCompile;
   const key = material.customProgramCacheKey;
   material.onBeforeCompile = (shader, renderer) => {
@@ -57,10 +75,10 @@ void main() {`,
 float puddle = 0.0;
 if (uWetness > 0.0) {
   float puddleField = boxNoise(vWorldXZ * 0.16) * 0.65 + boxNoise(vWorldXZ * 0.43) * 0.35;
-  puddle = smoothstep(0.55 - 0.12 * uWetness, 0.72 - 0.08 * uWetness, puddleField) * uWetness;
-  diffuseColor.rgb *= 1.0 - 0.30 * uWetness - 0.22 * puddle;
-  roughnessFactor = mix(roughnessFactor, 0.28, uWetness * 0.82);
-  roughnessFactor = mix(roughnessFactor, 0.045, puddle);
+  puddle = smoothstep(${puddleThreshold.toFixed(3)} - 0.12 * uWetness, ${(puddleThreshold + 0.17).toFixed(3)} - 0.08 * uWetness, puddleField) * uWetness;
+  diffuseColor.rgb *= 1.0 - ${dampDarken.toFixed(3)} * uWetness - ${puddleDarken.toFixed(3)} * puddle;
+  roughnessFactor = mix(roughnessFactor, ${dampRoughness.toFixed(3)}, uWetness * 0.82);
+  roughnessFactor = mix(roughnessFactor, ${puddleRoughness.toFixed(3)}, puddle);
 }
 #include <normal_fragment_begin>`,
       )
@@ -79,7 +97,7 @@ normal = normalize(mix(normal, nonPerturbedNormal, puddle * 0.92));
 if (uWetness > 0.0) {
   vec2 eye = cameraPosition.xz - vWorldXZ;
   float grazing = 1.0 - abs(cameraPosition.y) / max(length(vec3(eye, cameraPosition.y)), 0.01);
-  totalEmissiveRadiance += vec3(0.045, 0.057, 0.072) * grazing * grazing * uWetness * (1.0 + 0.75 * puddle);
+  totalEmissiveRadiance += vec3(0.045, 0.057, 0.072) * grazing * grazing * uWetness * (1.0 + 0.75 * puddle) * ${neonGain.toFixed(3)};
   if (uWetNeon > 0.0) {
     for (int i = 0; i < ${POINT_LIGHTS.high}; i++) {
       if (i >= uWetSignCount) break;
@@ -95,12 +113,13 @@ if (uWetness > 0.0) {
       float streak = (1.0 - smoothstep(width * 0.22, width, abs(across)))
         * smoothstep(-0.3, 2.0, along)
         * (1.0 - smoothstep(reach * 0.42, max(2.1, reach), along));
-      totalEmissiveRadiance += uWetSignColors[i] * streak * uWetNeon * uWetness * mix(0.65, 1.35, puddle);
+      totalEmissiveRadiance += uWetSignColors[i] * streak * uWetNeon * uWetness * mix(0.65, 1.35, puddle) * ${neonGain.toFixed(3)};
     }
   }
 }`,
       );
   };
-  material.customProgramCacheKey = () => `${key.call(material)}|wet`;
+  material.customProgramCacheKey = () =>
+    `${key.call(material)}|wet:${puddleThreshold}:${dampDarken}:${puddleDarken}:${dampRoughness}:${puddleRoughness}:${neonGain}`;
   return material;
 }

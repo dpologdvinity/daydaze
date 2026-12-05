@@ -34,12 +34,12 @@ export const NEAR_BODY = 35;
 function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.55,
-    metalness: 0.2,
+    roughness: 0.62,
+    metalness: 0.15,
     emissive: "#1a2030",
     emissiveIntensity: 0.5,
   });
-  m.customProgramCacheKey = () => "traffic-body";
+  m.customProgramCacheKey = () => "traffic-body-v2";
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uLamp = lamp;
     shader.vertexShader = shader.vertexShader
@@ -60,9 +60,29 @@ function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
         "#include <common>\nvarying float vPart;\nuniform float uLamp;",
       )
       .replace(
+        "#include <roughnessmap_fragment>",
+        [
+          "#include <roughnessmap_fragment>",
+          "float partPaint = step(0.5, vPart) * step(vPart, 1.5);",
+          "float partLight = step(1.5, vPart) * step(vPart, 2.5);",
+          "float partGlass = step(2.5, vPart);",
+          "roughnessFactor = mix(roughnessFactor, 0.22, partPaint);",
+          "roughnessFactor = mix(roughnessFactor, 0.15, partLight);",
+          "roughnessFactor = mix(roughnessFactor, 0.08, partGlass);",
+        ].join("\n"),
+      )
+      .replace(
+        "#include <metalnessmap_fragment>",
+        [
+          "#include <metalnessmap_fragment>",
+          "metalnessFactor = mix(metalnessFactor, 0.45, partPaint);",
+          "metalnessFactor = mix(metalnessFactor, 0.42, partGlass);",
+        ].join("\n"),
+      )
+      .replace(
         "#include <emissivemap_fragment>",
         // the hue squared: at a high gain a plain hue washes pink, a squared one stays red
-        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vColor.rgb * step( 1.5, vPart ) * uLamp;",
+        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vColor.rgb * partLight * uLamp;",
       );
   };
   return m;
