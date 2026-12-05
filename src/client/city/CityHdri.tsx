@@ -52,11 +52,14 @@ export default function CityHdri({
   night,
   sun,
   glass,
+  onReady,
 }: {
   night: boolean;
   /** Daylight.sun: by day the panorama's light follows it (hdriDayIntensity). */
   sun: number;
   glass: KindMeshes | undefined;
+  /** True once the panorama is loaded and lighting the scene, false when it unmounts. */
+  onReady: (ready: boolean) => void;
 }) {
   const envMap = useEnvironment({
     files: night
@@ -64,6 +67,10 @@ export default function CityHdri({
       : "/hdri/wide_street_01.hdr",
   });
   useEffect(() => () => envMap.dispose(), [envMap]);
+  useEffect(() => {
+    onReady(true);
+    return () => onReady(false);
+  }, [onReady]);
   return (
     <>
       <Environment

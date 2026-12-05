@@ -1,6 +1,6 @@
 // Stream the city's ground, life and authored architecture around the player.
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { ALL_CELLS, neighborhoodAt } from "../../game/city/cells.ts";
 import {
@@ -50,7 +50,10 @@ import {
   writeKind,
 } from "./meshes.ts";
 import { useCityWeather, useDaylight } from "./daylight.ts";
-import { HEMI_SHARE_WITH_HDRI } from "../../game/city/daylight.ts";
+import {
+  hemiShareWithHdri,
+  SUN_NOON_INTENSITY,
+} from "../../game/city/daylight.ts";
 import { Rain } from "./Rain.tsx";
 import { setWetSigns, setWetWeather } from "./wetSurface.ts";
 import { groundMaps, worldMapped } from "./worldTexture.ts";
@@ -170,8 +173,10 @@ export function CityScene({
   // hour; neon, signs, lit windows and the walls' night glow dim by day
   const day = useDaylight();
   const afterDark = day.neon > 0.5;
-  // by day the panorama lights the city only on Realistic with reflections
-  const hdriLit = realistic && reflections && !afterDark;
+  // true while the daytime panorama is loaded and lighting the city; the
+  // hemisphere dims only then, so a loading or failed panorama leaves it full
+  const [hdriReady, setHdriReady] = useState(false);
+  const hdriLit = hdriReady && !afterDark;
   const { rain, quiet, kind } = useCityWeather();
   useEffect(
     () => setWetWeather(kind === "snow" ? 0 : rain, day.neon),
@@ -201,7 +206,7 @@ export function CityScene({
     if (sun.current) {
       // celestial directional light: sun by day, reused as cool moonlight at
       // night (#16) to avoid shader recompile hitches while keeping the light slot useful
-      const wSun = 2.6 * day.sun;
+      const wSun = SUN_NOON_INTENSITY * day.sun;
       const wMoon = 0.38 * day.moon;
       const total = wSun + wMoon;
       if (total > 0) {
@@ -241,8 +246,8 @@ export function CityScene({
       hemi.current.color.setRGB(...day.hemiSky);
       hemi.current.groundColor.setRGB(...day.hemiGround);
       // the daytime panorama carries the sky light, so the flat hemisphere
-      // keeps only its hourly tint (HEMI_SHARE_WITH_HDRI)
-      const share = hdriLit ? HEMI_SHARE_WITH_HDRI : 1;
+      // keeps only its hourly tint (hemiShareWithHdri)
+      const share = hdriLit ? hemiShareWithHdri(day.neon) : 1;
       hemi.current.intensity = day.hemi * share * (1 - 0.18 * rain);
     }
     dimForDay(meshes, day.neon);
@@ -333,6 +338,7 @@ export function CityScene({
             <CityHdri
               night={afterDark}
               sun={day.sun}
+              onReady={setHdriReady}
               glass={realistic && reflections ? meshes : undefined}
             />
           </Suspense>
