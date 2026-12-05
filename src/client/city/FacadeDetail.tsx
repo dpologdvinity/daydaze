@@ -22,6 +22,7 @@ import { isMesh } from "../world/guards.ts";
 import { cityFurniture } from "./CityFurniture.tsx";
 import { useDaylight } from "./daylight.ts";
 import { disposeInstanced } from "./dispose.ts";
+import { boxMapped, groundMaps } from "./worldTexture.ts";
 
 const URL = "/models/city-dream/facade.glb";
 /** The most bays of one variant in view at once (facade.test.ts holds the city to it). */
@@ -80,15 +81,20 @@ function FacadeModels(): JSX.Element {
   const invalidate = useThree((state) => state.invalidate);
   const materials = useMemo(
     () => ({
-      frame: new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.78,
-        metalness: 0.02,
-      }),
+      frame: boxMapped(
+        new THREE.MeshStandardMaterial({
+          ...groundMaps("concrete_wall_008"),
+          vertexColors: true,
+          roughness: 0.8,
+          metalness: 0.04,
+        }),
+        0.5,
+        { weather: true },
+      ),
       glass: new THREE.MeshStandardMaterial({
         color: GLASS,
-        roughness: 0.22,
-        metalness: 0.3,
+        roughness: 0.14,
+        metalness: 0.45,
         emissive: GLASS_LIT,
         emissiveIntensity: 0,
       }),
@@ -110,6 +116,9 @@ function FacadeModels(): JSX.Element {
         [...parts.values()].flatMap((x) => meshesOf(x)),
         false,
       );
+      materials.frame.map?.dispose();
+      materials.frame.normalMap?.dispose();
+      materials.frame.roughnessMap?.dispose();
       materials.frame.dispose();
       materials.glass.dispose();
       delete canvas.dataset.facade;

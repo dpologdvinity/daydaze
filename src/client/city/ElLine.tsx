@@ -24,6 +24,7 @@ import {
   type ElBox,
 } from "../../game/city/el.ts";
 import { elClock } from "./elLayout.ts";
+import { boxMapped, groundMaps } from "./worldTexture.ts";
 
 const FRONT = "/models/el/train-front.glb";
 const WAGON = "/models/el/train-wagon.glb";
@@ -37,31 +38,51 @@ const KINDS = [
   "roof",
 ] as const satisfies readonly ElBox["kind"][];
 
-const MATERIALS: Record<ElBox["kind"], THREE.MeshStandardMaterial> = {
-  steel: new THREE.MeshStandardMaterial({
-    color: "#34423f",
-    roughness: 0.6,
-    metalness: 0.5,
-    emissive: "#16201e",
-    emissiveIntensity: 0.6,
-  }),
-  stone: new THREE.MeshStandardMaterial({
-    color: "#a8a39a",
-    roughness: 0.9,
-    emissive: "#2a2630",
-    emissiveIntensity: 0.4,
-  }),
-  rail: new THREE.MeshStandardMaterial({
-    color: "#8a8f96",
-    roughness: 0.35,
-    metalness: 0.8,
-  }),
-  roof: new THREE.MeshStandardMaterial({
-    color: "#2f6f66",
-    roughness: 0.7,
-    emissive: "#10302c",
-    emissiveIntensity: 0.5,
-  }),
+export const EL_MATERIALS: Record<ElBox["kind"], THREE.MeshStandardMaterial> = {
+  steel: boxMapped(
+    new THREE.MeshStandardMaterial({
+      ...groundMaps("metal_plate"),
+      color: "#4c5c58",
+      roughness: 0.55,
+      metalness: 0.62,
+      emissive: "#16201e",
+      emissiveIntensity: 0.6,
+    }),
+    0.6,
+    { weather: true },
+  ),
+  stone: boxMapped(
+    new THREE.MeshStandardMaterial({
+      ...groundMaps("concrete_wall_008"),
+      color: "#b8b2a8",
+      roughness: 0.88,
+      emissive: "#2a2630",
+      emissiveIntensity: 0.4,
+    }),
+    0.35,
+    { weather: true },
+  ),
+  rail: boxMapped(
+    new THREE.MeshStandardMaterial({
+      ...groundMaps("metal_plate"),
+      color: "#9da2aa",
+      roughness: 0.32,
+      metalness: 0.82,
+    }),
+    1.0,
+  ),
+  roof: boxMapped(
+    new THREE.MeshStandardMaterial({
+      ...groundMaps("corrugated_iron"),
+      color: "#3d8076",
+      roughness: 0.65,
+      metalness: 0.32,
+      emissive: "#10302c",
+      emissiveIntensity: 0.5,
+    }),
+    0.5,
+    { weather: true },
+  ),
 };
 
 /** The x of every north-south street, where the columns must not stand. */
@@ -185,7 +206,7 @@ export function ElLine(): JSX.Element {
         <mesh
           key={kind}
           geometry={geometry}
-          material={MATERIALS[kind]}
+          material={EL_MATERIALS[kind]}
           frustumCulled={false}
         />
       ))}

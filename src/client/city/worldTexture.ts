@@ -279,13 +279,26 @@ export function boxMapped<M extends THREE.MeshStandardMaterial>(
           // broad mottling, a few meters across
           "float bMacro = boxNoise(vBoxP.xz * 0.045 + vBoxP.y * 0.03);",
           "sampledDiffuseColor.rgb *= mix(0.82, 1.1, bMacro);",
+          "float boxGrime = 0.0;",
           "#ifdef BOX_WEATHER",
           // grime pooled toward the street and streaks running down the wall
           "float bStreak = boxNoise(vec2((vBoxP.x + vBoxP.z) * 1.7, vBoxP.y * 0.12));",
-          "sampledDiffuseColor.rgb *= mix(0.62, 1.0, smoothstep(0.0, 5.0, vBoxP.y));",
-          "sampledDiffuseColor.rgb *= mix(0.78, 1.0, smoothstep(0.25, 0.75, bStreak));",
+          "float bFoot = smoothstep(0.0, 5.0, vBoxP.y);",
+          "float bDrip = smoothstep(0.25, 0.75, bStreak);",
+          "boxGrime = clamp((1.0 - bFoot) * 0.65 + (1.0 - bDrip) * 0.45, 0.0, 1.0);",
+          "sampledDiffuseColor.rgb *= mix(0.62, 1.0, bFoot);",
+          "sampledDiffuseColor.rgb *= mix(0.78, 1.0, bDrip);",
           "#endif",
           "diffuseColor *= sampledDiffuseColor;",
+          "#endif",
+        ].join("\n"),
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        [
+          "#include <roughnessmap_fragment>",
+          "#ifdef BOX_WEATHER",
+          "roughnessFactor = clamp(roughnessFactor + boxGrime * 0.16, 0.05, 1.0);",
           "#endif",
         ].join("\n"),
       );

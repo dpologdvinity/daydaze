@@ -65,12 +65,12 @@ export function bodyGeometry(scene: THREE.Object3D): BodyGeometry {
   return out;
 }
 
-/** What `aPart` holds on a vertex: body, paint (takes the car's color) or lamp. */
-export const PART = { other: 0, paint: 1, light: 2 } as const;
+/** What `aPart` holds on a vertex: body, paint (takes the car's color), lamp, or glass. */
+export const PART = { other: 0, paint: 1, light: 2, glass: 3 } as const;
 
 /**
  * One geometry for a whole body: every bucket merged, with `aPart` telling the
- * traffic shader which vertices take the per-car paint and which glow at night.
+ * traffic shader which vertices take the per-car paint, glow at night, or reflect like glass.
  */
 export function mergedBody(parts: BodyGeometry): THREE.BufferGeometry {
   const list = BODY_BUCKETS.flatMap((bucket) => {
@@ -82,7 +82,9 @@ export function mergedBody(parts: BodyGeometry): THREE.BufferGeometry {
         ? PART.paint
         : bucket === "light"
           ? PART.light
-          : PART.other;
+          : bucket === "glass"
+            ? PART.glass
+            : PART.other;
     g.setAttribute(
       "aPart",
       new THREE.BufferAttribute(
