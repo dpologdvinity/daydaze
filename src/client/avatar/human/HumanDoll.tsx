@@ -28,6 +28,7 @@ import {
 import {
   MAN_STRIDE,
   MOVING,
+  SEAT_CLIP,
   clipOf,
   pickClip,
   type Play,
@@ -271,6 +272,8 @@ type Props = {
   seed?: number | undefined;
   /** The player's own doll: full detail at any distance on the low tier. */
   own?: boolean | undefined;
+  /** Expose asset and paint readiness to the character lab. */
+  capture?: boolean | undefined;
   /** False where sitting down or standing up must not play a clip (a ride
    * that carries her seated). */
   joins?: boolean | undefined;
@@ -1411,6 +1414,7 @@ export function HumanDoll({
   seed = 0,
   own = false,
   joins = true,
+  capture = false,
   body: shape = DEFAULT_BODY,
   ...rest
 }: Props) {
@@ -1455,6 +1459,12 @@ export function HumanDoll({
   const gait = gaitOf(
     look.gait ?? (seed ? NPC_GAITS[seed % NPC_GAITS.length] : undefined),
   );
+  const captureClip =
+    capture && walk ? clipOf(gait.seated ? SEAT_CLIP : gait.clip) : undefined;
+  useEffect(() => {
+    if (captureClip) void loadPack(body.key, captureClip.pack);
+  }, [body.key, captureClip]);
+  const pending = capture ? <group name="appearance-pending" /> : null;
   const piercingCode = look.piercings;
   const piercings = useMemo(
     () => piercingsOf({ piercings: piercingCode }),
@@ -1612,7 +1622,17 @@ export function HumanDoll({
       shown.current ? undefined : jewelryCode,
     );
     if (ready) shown.current = true;
-    if (root.current) root.current.visible = ready;
+    if (root.current) {
+      root.current.visible = ready;
+      if (capture) {
+        root.current.userData.captureReady =
+          ready &&
+          body.skin.map !== null &&
+          body.eye.map !== null &&
+          (!captureClip || anim.current?.playing === captureClip.id) &&
+          (glasses.glasses === "none" || worn.current.has("glasses"));
+      }
+    }
     if (own)
       setData(
         state.gl.domElement.dataset,
@@ -1634,11 +1654,13 @@ export function HumanDoll({
       }
       farParts.current = isFar;
     }
-    const t = state.clock.elapsedTime + seed * 7.3;
+    const t = capture ? 0 : state.clock.elapsedTime + seed * 7.3;
     const speed = walk?.current.speed ?? 0;
     const moving = speed > MOVING;
     // the built stride's phase, for the hand-made walk worn until the clips load
-    phase.current += dt * walkPhaseRate(speed, BUILT_STRIDE / gait.cadence);
+    if (capture) phase.current = Math.PI / 2;
+    else
+      phase.current += dt * walkPhaseRate(speed, BUILT_STRIDE / gait.cadence);
     // a seated NPC takes a seated hold, not a standing one lowered onto the seat
     const seeded = mood === "sit" ? SIT_HOLDS : POSE_HOLDS;
     const hold = picked ?? seeded[seed % seeded.length];
@@ -1836,7 +1858,13 @@ export function HumanDoll({
       gaze.on = false;
       body.built.restore();
       body.grip.release();
-      if (a.action) a.mixer.update(animDt);
+      if (a.action) {
+        a.mixer.update(animDt);
+        if (capture && walk && clip && a.playing === clip.name) {
+          a.action.time = clip.duration / 4;
+          a.mixer.update(0);
+        }
+      }
       kiss.current.on = false;
       kiss.current.shut = false;
       if (a.built > 0) {
@@ -1926,7 +1954,7 @@ export function HumanDoll({
       );
     }
     // blink and molly's wide smile, on every mesh that carries the keys
-    const tm = state.clock.elapsedTime;
+    const tm = capture ? 0 : state.clock.elapsedTime;
     const closed = tm > blinkAt.current && tm < blinkAt.current + 0.14;
     // open eyes rest with the upper lid a little lowered, not wide and staring
     // only when it changes (or new meshes mount): a dictionary lookup per
@@ -2036,7 +2064,7 @@ export function HumanDoll({
       />
       {/* the pylon's file (356 KB) is fetched only for a doll that wears one */}
       {LIMB_SPOTS.some((spot) => limbsOf(look)[spot.id] === "prosthetic") && (
-        <Suspense fallback={null}>
+        <Suspense fallback={pending}>
           <Prosthetics
             limbs={limbsOf(look)}
             bones={body.bones}
@@ -2046,12 +2074,12 @@ export function HumanDoll({
         </Suspense>
       )}
       {gait.seated && (
-        <Suspense fallback={null}>
+        <Suspense fallback={pending}>
           <Wheelchair walk={walk} />
         </Suspense>
       )}
       {glasses.glasses !== "none" && (
-        <Suspense fallback={null}>
+        <Suspense fallback={pending}>
           <Glasses
             style={glasses.glasses}
             frameColor={glasses.frameColor}

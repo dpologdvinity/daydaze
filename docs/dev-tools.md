@@ -238,6 +238,36 @@ tagged `<screenshots|recording>-<branch>-<sha>-<run>-<attempt>`
 (`scripts/archive-run.sh`). The upload needs the `ARTIFACTS_TOKEN` repo
 secret; without it, the step warns and skips.
 
+## Character appearance gallery
+
+When a PR changes the character renderer, doll art or assets, appearance catalogs,
+customization controls, shared graphics settings, or gallery tooling, the
+**Character appearance gallery** workflow renders both builds in neutral studio
+light. It captures one option at a time, including unlocks, preset colors, and
+minimum, midpoint, and maximum slider values. Walk styles show a fixed pose in
+the gait cycle. Download the `character-appearance` artifact from the run summary
+within seven days and open `index.html`. The artifact also contains a machine-readable
+`manifest.json` with the look and framing for each image.
+
+The workflow uses `scripts/appearance-paths.ts` to select changed paths. Update
+that selector and its tests when an appearance input moves or a shared dependency
+starts affecting the lab. Regular room, city, networking, audio, and documentation
+changes skip the gallery. The main PR screenshot workflow still captures its
+usual in-game shots.
+
+For a local sample with Vite running, use:
+
+```sh
+APPEARANCE_CASES=feminine-eyeshape-almond,masculine-hearing-teal \
+  node scripts/appearance-shots.ts
+```
+
+The runner defaults to `http://localhost:5173` and writes to
+`test-results/appearance/`. Override these with `BASE_URL` and
+`APPEARANCE_OUTPUT`. To frame an individual case in the live lab, open
+`/src/client/avatar/lineup.html?appearance=masculine-hearing-teal`. Full runs
+use CI so the local machine only needs to render a small sample.
+
 ## Inspecting with the threejs-devtools MCP
 
 `threejs-devtools-mcp` (`.mcp.json`) needs a browser tab on its proxy, and

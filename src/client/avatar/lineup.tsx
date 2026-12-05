@@ -49,26 +49,70 @@ import {
 } from "../../game/dance/together.ts";
 import { pinPairClock } from "./pairClock.ts";
 import { faceHeight } from "../../game/dance/reach.ts";
-import { GAIT_LIST } from "../../game/gaits.ts";
+import { GAIT_LIST, gaitOf } from "../../game/gaits.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
 import { Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { Suspense } from "react";
 import { BODY_TRAITS, cleanBody, DEFAULT_BODY } from "../../game/body.ts";
 import { isBone, isMesh } from "../world/guards.ts";
+import { appearanceCases, type Framing } from "./appearanceCases.ts";
+
+const appearanceId = new URLSearchParams(location.search).get("appearance");
+const appearance = appearanceId
+  ? appearanceCases().find((entry) => entry.id === appearanceId)
+  : undefined;
+if (appearanceId && !appearance)
+  throw new Error(`Unknown appearance case: ${appearanceId}`);
+
+const FRAMING = {
+  face: { cam: [0.08, 1.57, 0.95], target: [0, 1.55, 0], fov: 30 },
+  ear: { cam: [0.92, 1.6, -0.4], target: [0, 1.56, 0], fov: 27 },
+  hair: { cam: [1.15, 1.62, -0.94], target: [0, 1.43, 0], fov: 34 },
+  back: { cam: [-0.24, 1.6, -1.12], target: [0, 1.53, 0], fov: 30 },
+  body: { cam: [0.45, 1.05, 3.45], target: [0, 0.94, 0], fov: 37 },
+  walk: { cam: [2.9, 1.05, 1.7], target: [0, 0.93, 0], fov: 37 },
+  feet: { cam: [0.53, 0.58, 1.23], target: [0, 0.37, 0], fov: 38 },
+  waist: { cam: [0.15, 1.25, 1.5], target: [0, 1.18, 0], fov: 29 },
+  wrist: { cam: [0.12, 0.91, 1.4], target: [0, 0.83, 0], fov: 28 },
+} as const satisfies Record<
+  Framing,
+  { cam: readonly number[]; target: readonly number[]; fov: number }
+>;
+
+const appearanceWalk =
+  appearance?.framing === "walk"
+    ? {
+        current: {
+          speed:
+            naturalPace(
+              gaitOf(appearance.look.gait).clip,
+              appearance.look.body === "masculine",
+            ) ?? 1.4,
+        },
+      }
+    : undefined;
 
 // ?human=1 shows the 3D doll built in Blender instead of the toon doll
-const human = new URLSearchParams(location.search).get("human") === "1";
+const human =
+  Boolean(appearance) ||
+  new URLSearchParams(location.search).get("human") === "1";
 
-const shot = new URLSearchParams(location.search).get("shot") ?? "lineup";
+const shot = appearance
+  ? "appearance"
+  : (new URLSearchParams(location.search).get("shot") ?? "lineup");
 const portraitLift =
   new URLSearchParams(location.search).get("men") === "1" ? 0.08 : 0;
 // shots whose dolls walk in place, side on
 const walksInPlace = ["walk", "limbswalk", "trackwalk"].includes(shot);
 // ?still=1 draws 8 frames on demand and stops: SwiftShader queues GPU work,
 // so a live loop leaves a capture minutes behind
-const still = new URLSearchParams(location.search).get("still") === "1";
+const still =
+  Boolean(appearance) ||
+  new URLSearchParams(location.search).get("still") === "1";
 // Neutral studio lighting for comparing anatomy and materials with references.
-const studio = new URLSearchParams(location.search).get("studio") === "1";
+const studio =
+  Boolean(appearance) ||
+  new URLSearchParams(location.search).get("studio") === "1";
 // The neon pink and cyan rim lights tint a close-up face (the left of the nose
 // bridge read as an irritated patch, #497), so the face shots judge skin in
 // white light.
@@ -1034,7 +1078,11 @@ const SHOTS = {
 };
 type ShotName = keyof typeof SHOTS;
 const isShotName = (s: string): s is ShotName => Object.hasOwn(SHOTS, s);
-const plan = isShotName(shot) ? SHOTS[shot] : SHOTS.lineup;
+const plan = appearance
+  ? { ...FRAMING[appearance.framing], looks: [appearance.look], x: () => 0 }
+  : isShotName(shot)
+    ? SHOTS[shot]
+    : SHOTS.lineup;
 const looks = SHOE_PICK ? plan.looks.map(shod) : plan.looks;
 // `?cam=x,y,z` moves the shot's camera, to look at a pose from another side
 // and `?target=x,y,z` the point it looks at, for a close-up of one doll
@@ -1075,7 +1123,7 @@ const PREVIEW_EXPRESSIONS = [
 
 function NeutralPreview() {
   const { scene: source } = useGLTF(
-    `/models/doll/body${portraitLift ? "-m" : ""}.glb`,
+    `/models/doll/body${(appearance ? appearance.look.body === "masculine" : portraitLift) ? "-m" : ""}.glb`,
   );
   const rest = useMemo(() => {
     const bones = new Map<string, THREE.Bone>();
@@ -1121,37 +1169,52 @@ function Probe({
   const invalidate = useThree((s) => s.invalidate);
   const frames = useRef(0);
   const settled = useRef(0);
-  useFrame(() => {
-    frames.current += 1;
-    let ready = true;
-    for (let i = 0; i < count; i++) {
-      const doll = scene.getObjectByName(`doll-${i}`);
-      let visible = false;
-      doll?.traverse((o) => {
-        // a near doll still in its far twin (HumanDoll's Part, Garments)
-        if (o.userData.nearPending === true) ready = false;
-        if (!isMesh(o)) return;
-        let shown = true;
-        for (let p: THREE.Object3D | null = o; p; p = p.parent)
-          if (!p.visible) shown = false;
-        if (shown) visible = true;
-      });
-      if (!visible) ready = false;
-    }
-    settled.current = ready ? settled.current + 1 : 0;
-    if (still && settled.current < 12) invalidate();
-    document.body.dataset.frames = String(frames.current);
-    document.body.dataset.ready = settled.current >= 10 ? "true" : "false";
-    if (settled.current >= 10)
-      document.body.dataset.previewFace = selection ?? "";
-    if (settled.current !== 10) return;
-    const dolls = Array.from({ length: count }, (_, i) =>
-      // eslint-disable-next-line no-restricted-syntax -- runs once at frame 12 for the screenshot measure, never in play
-      measure(scene.getObjectByName(`doll-${i}`) ?? new THREE.Object3D()),
-    );
-    const total = measure(scene);
-    document.body.dataset.stats = JSON.stringify({ dolls, scene: total });
-  });
+  useFrame(
+    () => {
+      frames.current += 1;
+      let ready = true;
+      for (let i = 0; i < count; i++) {
+        const doll = scene.getObjectByName(`doll-${i}`);
+        let visible = false;
+        if (
+          appearance &&
+          doll?.getObjectByName("appearance-doll")?.userData.captureReady !==
+            true
+        )
+          ready = false;
+        doll?.traverse((o) => {
+          // a near doll still in its far twin (HumanDoll's Part, Garments)
+          if (
+            o.userData.nearPending === true ||
+            o.name === "appearance-pending"
+          )
+            ready = false;
+          if (!isMesh(o)) return;
+          let shown = true;
+          for (let p: THREE.Object3D | null = o; p; p = p.parent)
+            if (!p.visible) shown = false;
+          if (shown) visible = true;
+        });
+        if (!visible) ready = false;
+      }
+      settled.current = ready ? settled.current + 1 : 0;
+      if (still && settled.current < 12) invalidate();
+      document.body.dataset.frames = String(frames.current);
+      document.body.dataset.ready = settled.current >= 10 ? "true" : "false";
+      if (settled.current >= 10)
+        document.body.dataset.previewFace = selection ?? "";
+      if (appearance && settled.current >= 12)
+        document.body.dataset.appearanceReady = appearance.id;
+      if (settled.current !== 10) return;
+      const dolls = Array.from({ length: count }, (_, i) =>
+        // eslint-disable-next-line no-restricted-syntax -- runs once at frame 12 for the screenshot measure, never in play
+        measure(scene.getObjectByName(`doll-${i}`) ?? new THREE.Object3D()),
+      );
+      const total = measure(scene);
+      document.body.dataset.stats = JSON.stringify({ dolls, scene: total });
+    },
+    appearance && !appearanceWalk ? 2 : 0,
+  );
   return null;
 }
 
@@ -1234,6 +1297,10 @@ function Lab() {
             <Suspense fallback={null}>
               <HumanDoll
                 look={previewFace ? { ...look, face: previewFace } : look}
+                name={appearance ? "appearance-doll" : ""}
+                capture={Boolean(appearance)}
+                swim={appearance?.swim}
+                joins={!appearance}
                 mood={
                   shot === "dance" ||
                   shot === "piggyback" ||
@@ -1272,16 +1339,21 @@ function Lab() {
                 }
                 seed={shot === "builds" ? 0 : i}
                 body={
-                  shot === "builds"
-                    ? { ...bodyParams, weight: i * 50 }
-                    : shot === "together"
-                      ? { ...bodyParams, height: PAIR_HEIGHTS[i] ?? 50 }
-                      : bodyParams
+                  appearance
+                    ? appearance.body
+                    : shot === "builds"
+                      ? { ...bodyParams, weight: i * 50 }
+                      : shot === "together"
+                        ? { ...bodyParams, height: PAIR_HEIGHTS[i] ?? 50 }
+                        : bodyParams
                 }
                 // the face shot is a portrait of your own doll: she looks
                 // into the camera, as in the game's close zoom
                 own={shot === "face"}
-                walk={walksInPlace ? WALKING[i % WALKING.length] : undefined}
+                walk={
+                  appearanceWalk ??
+                  (walksInPlace ? WALKING[i % WALKING.length] : undefined)
+                }
                 rotation-y={walksInPlace ? Math.PI / 2 : 0}
               />
             </Suspense>
@@ -1295,7 +1367,9 @@ function Lab() {
         count={plan.looks.length}
         selection={previewFace}
       />
-      {(shot === "eyetile" || shot === "lipTile") && (
+      {((appearance && !appearanceWalk) ||
+        shot === "eyetile" ||
+        shot === "lipTile") && (
         <Suspense fallback={null}>
           <NeutralPreview />
         </Suspense>
