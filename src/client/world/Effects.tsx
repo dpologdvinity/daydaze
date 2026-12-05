@@ -11,6 +11,7 @@ import {
 import { ToneMappingMode } from "postprocessing";
 import { aoLook, type QualityTier } from "../../game/graphics.ts";
 import type { RoomId } from "../../game/rooms.ts";
+import { ColorGrading } from "../effects/ColorGrading.tsx";
 import { DrunkPost } from "../effects/DrunkPost.tsx";
 import { AutoExposure } from "./AutoExposure.tsx";
 
@@ -66,6 +67,7 @@ export default function Effects({
       <ToneMapping
         mode={natural ? ToneMappingMode.NEUTRAL : ToneMappingMode.ACES_FILMIC}
       />
+      {natural && <ColorGrading />}
       {post && !natural && <Vignette offset={0.28} darkness={0.72} />}
       {ao && <SMAA />}
     </EffectComposer>
