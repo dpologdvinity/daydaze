@@ -51,6 +51,7 @@ INTO = 0.02  # metres: a garment whose cloth sits (in the median) this far outsi
 INTO_FADE = 0.02  # ...each vertex fading out over this much further, so a stray flap isn't dragged in
 OVER_SHOE = 0.006  # metres: cloth that stays over a shoe (wide legs, gowns) stands at least this far outside its outer surface...
 SHOE_SHAPES = ("plus", "curvy", "athletic")
+STRAIGHT_JEAN_BOOTS = ("boots", "knee-high-boots")
 TUCK_SHARE = 0.8  # a downloaded garment tucks into a shoe only if this share of its cloth below the shoe's top tucks in whole: a half-tucked leg crosses the shaft (tucks_in)  # ...in the basis and in each of the body shapes that widen the leg (a fuller figure widens a boot's shaft more than loose cloth)
 INSIDE = 0.015  # metres behind the shoe's surface tucked cloth goes: deep enough to stay in under any figure and pose (the leg skin there is drawn in further)
 
@@ -1195,10 +1196,13 @@ def tucks_in(outside):
 
 
 def shaped_bvhs(ob):
-    """BVHs of `ob` in each of SHOE_SHAPES it has, by name."""
+    """BVHs of the shoe in the body shapes used to check its clearance."""
+    shapes = SHOE_SHAPES
+    if ob.name.removeprefix("Shoes_") in STRAIGHT_JEAN_BOOTS:
+        shapes += ("slim", "hips")
     keys = ob.data.shape_keys.key_blocks if ob.data.shape_keys else {}
     out = {}
-    for name in SHOE_SHAPES:
+    for name in shapes:
         if name not in keys:
             continue
         keys[name].value = 1.0
@@ -1207,6 +1211,40 @@ def shaped_bvhs(ob):
         keys[name].value = 0.0
     bpy.context.view_layer.update()
     return out
+
+
+def tuck_boot_shaft(co, base, origins, top, bvh, shaped, keys):
+    """Fit straight denim inside the whole shaft, with a taper above the cuff."""
+    taper = 0.06
+    # Cast horizontally through the shaft so a ray near the cuff can't leave
+    # through the opening. Just above the cuff, sample the same wall as below it.
+    origins = origins.copy()
+    origins[:, 2] = co[:, 2]
+    radial = co - origins
+    radii = np.linalg.norm(radial, axis=1)
+    rays = radial / np.maximum(radii[:, None], 1e-6)
+    selected = np.flatnonzero((co[:, 2] < top + taper) & (radii >= 1e-6))
+
+    def inward(collider, delta):
+        push = np.zeros(len(co))
+        for i in selected:
+            start = origins[i] + delta[i]
+            start[2] = min(start[2], top - 0.012)
+            hit, _n, _f, wall = collider.ray_cast(Vector(start), Vector(rays[i]), radii[i] + 0.10)
+            if hit is not None and hit.x * origins[i, 0] > 0:
+                push[i] = np.clip(radii[i] - wall + INSIDE, 0, 0.8 * radii[i])
+        return push
+
+    push = inward(bvh, np.zeros_like(co))
+    # The browser adds the figure morph to the authored tuck. Translate each
+    # ray by that morph and use its largest required correction in the shared key.
+    for name, collider in shaped.items():
+        if name in keys:
+            delta = np.array([d.co[:] for d in keys[name].data]) - base
+            push = np.maximum(push, inward(collider, delta))
+    fade = np.clip((top + taper - co[:, 2]) / taper, 0, 1)
+    fade = fade * fade * (3 - 2 * fade)
+    return -rays * (push * fade)[:, None]
 
 
 def into_shoes(ctx, garment, shoes, clear=False):
@@ -1252,6 +1290,11 @@ def into_shoes(ctx, garment, shoes, clear=False):
     for shoe, top, bvh, pose, shaped in shoes:
         co = base if pose is None else pose(base)
         origins, radii, rays = default_rays if pose is None else leg_rays(co)
+        if shoe in STRAIGHT_JEAN_BOOTS and garment.name == "Bottom_straight-jeans":
+            move = tuck_boot_shaft(co, base, origins, top, bvh, shaped, keys)
+            sk = garment.shape_key_add(name=f"in_{shoe}", from_mix=False)
+            sk.data.foreach_set("co", (co + move).ravel())
+            continue
         move = np.zeros_like(co)
         seen = []  # (vertex, ray, radius, how far outside the shoe's wall)
         for i in np.flatnonzero((co[:, 2] <= top) & (radii >= 1e-6)):

@@ -8,13 +8,15 @@ garments draw in to the leg's axis (LEG_SHARE) must never be drawn past it
 by the garments worn together. Under a jacket every top is pressed in to
 UNDER and every jacket stands OVER off the skin (layer), a downloaded
 bottom's waistband sits within BELT of the skin in every body shape, cloth
-staying over a shoe clears it by OVER_SHOE (over_shoe), and the
+staying over a shoe clears it by OVER_SHOE (over_shoe), straight jeans
+stay inside knee-high shafts, and the
 Filipiniana's butterfly sleeves stand up off the shoulders, mirrored.
 """
 
 import importlib
 import os
 import sys
+from types import SimpleNamespace
 
 import bpy
 import numpy as np
@@ -191,6 +193,55 @@ bpy.data.objects.remove(leg)
 assert outfits.tucks_in(np.array([-0.01, 0.0, 0.005, 0.01]))
 assert not outfits.tucks_in(np.array([0.005, 0.01, 0.012, 0.03, 0.05])), "a half-tucked leg crosses the boot"
 assert not outfits.tucks_in(np.array([0.03, 0.04, 0.05])), "a wide leg was tucked"
+
+# Straight jeans tucked into the knee boot must clear its shaft even when
+# a few vertices would otherwise fade out and the plus morph widens the denim.
+def tube(name, radius, height_range, plus):
+    bpy.ops.mesh.primitive_cylinder_add(
+        radius=radius, depth=height_range[1] - height_range[0],
+        location=(0.2, 0, sum(height_range) / 2),
+    )
+    ob = bpy.context.active_object
+    bpy.ops.object.transform_apply(location=True)
+    ob.name = name
+    ob.shape_key_add(name="Basis")
+    key = ob.shape_key_add(name="plus")
+    for v in key.data:
+        v.co.x += (v.co.x - 0.2) * plus
+        v.co.y *= 1 + plus
+    return ob
+
+
+rig_bones = {
+    f"mixamorig:{side}{bone}": SimpleNamespace(head_local=(x, 0, z))
+    for side, x in (("Left", 0.2), ("Right", -0.2))
+    for bone, z in (("Leg", 0.50), ("Foot", 0.07))
+}
+ctx = SimpleNamespace(rig=SimpleNamespace(data=SimpleNamespace(bones=rig_bones)))
+for shoe in ("boots", "knee-high-boots"):
+    boot = tube(f"Shoes_{shoe}", 0.07, (0.03, 0.35), 0.0)
+    jeans = tube("Bottom_straight-jeans", 0.065, (0.14, 0.48), 0.30)
+    for v in jeans.data.vertices:
+        # A single wide flap at the shin should tuck along with the rest of the leg.
+        if v.co.z < 0.35 and v.co.x > 0.264 and abs(v.co.y) < 0.001:
+            v.co.x += 0.05
+            for key in jeans.data.shape_keys.key_blocks:
+                key.data[v.index].co.x += 0.05
+    boot_bvh = BVHTree.FromObject(boot, bpy.context.evaluated_depsgraph_get())
+    outfits.into_shoes(ctx, jeans, [(shoe, 0.35, boot_bvh, None, outfits.shaped_bvhs(boot))])
+    jeans.data.shape_keys.key_blocks[f"in_{shoe}"].value = 1
+    jeans.data.shape_keys.key_blocks["plus"].value = 1
+    bpy.context.view_layer.update()
+    denim = jeans.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    shaft_radius = max(
+        np.hypot(v.co.x - 0.2, v.co.y) for v in denim.data.vertices if v.co.z < 0.35
+    )
+    assert shaft_radius < 0.069, f"tucked denim reaches {shaft_radius:.3f} m from the axis of a 0.070 m boot"
+    for vertex, plus_vertex in zip(denim.data.vertices, jeans.data.shape_keys.key_blocks["plus"].data, strict=True):
+        if vertex.co.z > 0.43:
+            assert (vertex.co - plus_vertex.co).length < 1e-6, "the knee-boot tuck moved the thigh"
+    bpy.data.objects.remove(jeans, do_unlink=True)
+    bpy.data.objects.remove(boot, do_unlink=True)
 
 blouse = ball("Top_blouse", 0.16)
 blouse.data.uv_layers.new(name="UVMap")
