@@ -5,6 +5,8 @@ import { test } from "node:test";
 import {
   colorGradeAt,
   daylightAt,
+  HEMI_SHARE_WITH_HDRI,
+  hdriDayIntensity,
   hourOf,
   lampGain,
   laneTint,
@@ -146,4 +148,15 @@ test("colorGradeAt: smooth across every minute and wraps at midnight", () => {
   }
   assert.deepEqual(colorGradeAt(24), colorGradeAt(0));
   assert.deepEqual(colorGradeAt(-1), colorGradeAt(23));
+});
+
+test("hdriDayIntensity: sky light follows the sun, never zero or past the noon level", () => {
+  assert.equal(hdriDayIntensity(1), 0.5);
+  assert.ok(hdriDayIntensity(0) > 0);
+  assert.ok(hdriDayIntensity(0.35) < hdriDayIntensity(1));
+  assert.equal(hdriDayIntensity(2), hdriDayIntensity(1));
+  // noon: the hemisphere's remaining share plus the panorama stays near a third of the sun
+  const ambient =
+    daylightAt(12).hemi * HEMI_SHARE_WITH_HDRI + hdriDayIntensity(1) * 0.99;
+  assert.ok(ambient / (2.6 * daylightAt(12).sun) < 0.4);
 });

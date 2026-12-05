@@ -50,6 +50,7 @@ import {
   writeKind,
 } from "./meshes.ts";
 import { useCityWeather, useDaylight } from "./daylight.ts";
+import { HEMI_SHARE_WITH_HDRI } from "../../game/city/daylight.ts";
 import { Rain } from "./Rain.tsx";
 import { setWetSigns, setWetWeather } from "./wetSurface.ts";
 import { groundMaps, worldMapped } from "./worldTexture.ts";
@@ -169,6 +170,8 @@ export function CityScene({
   // hour; neon, signs, lit windows and the walls' night glow dim by day
   const day = useDaylight();
   const afterDark = day.neon > 0.5;
+  // by day the panorama lights the city only on Realistic with reflections
+  const hdriLit = realistic && reflections && !afterDark;
   const { rain, quiet, kind } = useCityWeather();
   useEffect(
     () => setWetWeather(kind === "snow" ? 0 : rain, day.neon),
@@ -237,10 +240,13 @@ export function CityScene({
     if (hemi.current) {
       hemi.current.color.setRGB(...day.hemiSky);
       hemi.current.groundColor.setRGB(...day.hemiGround);
-      hemi.current.intensity = day.hemi * (1 - 0.18 * rain);
+      // the daytime panorama carries the sky light, so the flat hemisphere
+      // keeps only its hourly tint (HEMI_SHARE_WITH_HDRI)
+      const share = hdriLit ? HEMI_SHARE_WITH_HDRI : 1;
+      hemi.current.intensity = day.hemi * share * (1 - 0.18 * rain);
     }
     dimForDay(meshes, day.neon);
-  }, [day, rain, kind, background, meshes, far]);
+  }, [day, rain, kind, background, meshes, far, hdriLit]);
 
   useFrame(({ gl, clock, camera }) => {
     CITY_CLOCK.uTime.value = clock.elapsedTime;
@@ -326,6 +332,7 @@ export function CityScene({
           <Suspense fallback={null}>
             <CityHdri
               night={afterDark}
+              sun={day.sun}
               glass={realistic && reflections ? meshes : undefined}
             />
           </Suspense>
