@@ -54,11 +54,14 @@ void main() {`,
       .replace(
         "#include <normal_fragment_begin>",
         /* glsl */ `
-float puddleField = boxNoise(vWorldXZ * 0.16) * 0.65 + boxNoise(vWorldXZ * 0.43) * 0.35;
-float puddle = smoothstep(0.55 - 0.12 * uWetness, 0.72 - 0.08 * uWetness, puddleField) * uWetness;
-diffuseColor.rgb *= 1.0 - 0.30 * uWetness - 0.22 * puddle;
-roughnessFactor = mix(roughnessFactor, 0.28, uWetness * 0.82);
-roughnessFactor = mix(roughnessFactor, 0.03, puddle);
+float puddle = 0.0;
+if (uWetness > 0.0) {
+  float puddleField = boxNoise(vWorldXZ * 0.16) * 0.65 + boxNoise(vWorldXZ * 0.43) * 0.35;
+  puddle = smoothstep(0.55 - 0.12 * uWetness, 0.72 - 0.08 * uWetness, puddleField) * uWetness;
+  diffuseColor.rgb *= 1.0 - 0.30 * uWetness - 0.22 * puddle;
+  roughnessFactor = mix(roughnessFactor, 0.28, uWetness * 0.82);
+  roughnessFactor = mix(roughnessFactor, 0.045, puddle);
+}
 #include <normal_fragment_begin>`,
       )
       .replace(

@@ -226,6 +226,7 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
       // patched, worn and darkened by tires across its length, so a far road
       // keeps some texture once the photo has blurred out
       0.6,
+      true,
     ),
   ),
   sidewalk: sidewalkMaterial(),
@@ -239,6 +240,9 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
       emissiveIntensity: 0.35,
     }),
     0.3,
+    false,
+    0,
+    true,
   ),
   lawn: worldMapped(
     new THREE.MeshStandardMaterial({
@@ -248,6 +252,9 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
       emissiveIntensity: 0.35,
     }),
     0.5,
+    false,
+    0,
+    true,
   ),
   planks: wetSurface(
     worldMapped(

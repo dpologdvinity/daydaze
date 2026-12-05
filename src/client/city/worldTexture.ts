@@ -81,6 +81,8 @@ export function worldMapped<M extends THREE.MeshStandardMaterial>(
    * far off the photo's own detail blurs to one flat tone, and these keep a
    * long road from reading as a plain stripe. */
   macro = 0,
+  /** Blend two noise-offset samples (Quilez) to hide repeating grid tiles on organic surfaces. */
+  antiTile = false,
 ): M {
   const uv = turn ? "(vWorldXZ.yx * uWorldScale)" : "(vWorldXZ * uWorldScale)";
   const previous = material.onBeforeCompile;
@@ -111,16 +113,18 @@ export function worldMapped<M extends THREE.MeshStandardMaterial>(
       .replace(
         "#include <map_fragment>",
         [
-          macro > 0 && !turn
+          antiTile
             ? [
                 "#ifdef USE_MAP",
-                // two samples at noise-picked offsets, blended: no visible road/sidewalk repeat
+                // two samples at noise-picked offsets with continuous derivatives, blended: no repeat or mip seam
+                `vec2 wUv = ${uv};`,
+                "vec2 wDdx = dFdx(wUv); vec2 wDdy = dFdy(wUv);",
                 "float wk = boxNoise(vWorldXZ * 0.08) * 8.0;",
                 "float wi = floor(wk); float wf = fract(wk);",
                 "vec2 wOffA = sin(vec2(3.0, 7.0) * wi);",
                 "vec2 wOffB = sin(vec2(3.0, 7.0) * (wi + 1.0));",
-                `vec4 wColA = texture2D(map, ${uv} + wOffA);`,
-                `vec4 wColB = texture2D(map, ${uv} + wOffB);`,
+                "vec4 wColA = textureGrad(map, wUv + wOffA, wDdx, wDdy);",
+                "vec4 wColB = textureGrad(map, wUv + wOffB, wDdx, wDdy);",
                 "vec4 sampledDiffuseColor = mix(wColA, wColB,",
                 "  smoothstep(0.2, 0.8, wf - 0.1 * dot(wColA.rgb - wColB.rgb, vec3(1.0))));",
                 "diffuseColor *= sampledDiffuseColor;",
@@ -161,7 +165,7 @@ export function worldMapped<M extends THREE.MeshStandardMaterial>(
   };
   const key = material.customProgramCacheKey.bind(material);
   material.customProgramCacheKey = () =>
-    `${key()}|world${scale}${turn ? "t" : ""}m${macro}`;
+    `${key()}|world${scale}${turn ? "t" : ""}m${macro}${antiTile ? "a" : ""}`;
   return material;
 }
 
