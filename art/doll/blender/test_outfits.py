@@ -196,14 +196,18 @@ assert not outfits.tucks_in(np.array([0.03, 0.04, 0.05])), "a wide leg was tucke
 
 # Straight jeans tucked into the knee boot must clear its shaft even when
 # a few vertices would otherwise fade out and the plus morph widens the denim.
-def tube(name, radius, height_range, plus):
-    bpy.ops.mesh.primitive_cylinder_add(
-        radius=radius, depth=height_range[1] - height_range[0],
-        location=(0.2, 0, sum(height_range) / 2),
-    )
-    ob = bpy.context.active_object
-    bpy.ops.object.transform_apply(location=True)
-    ob.name = name
+def tube(name, radius, heights, plus):
+    angles = np.arange(32) * (2 * np.pi / 32)
+    points = [(0.2 + radius * np.cos(a), radius * np.sin(a), z) for z in heights for a in angles]
+    faces = []
+    for ring in range(len(heights) - 1):
+        for i in range(32):
+            j = (i + 1) % 32
+            faces.append((32 * ring + i, 32 * ring + j, 32 * (ring + 1) + j, 32 * (ring + 1) + i))
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(points, [], faces)
+    ob = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(ob)
     ob.shape_key_add(name="Basis")
     key = ob.shape_key_add(name="plus")
     for v in key.data:
@@ -220,13 +224,14 @@ rig_bones = {
 ctx = SimpleNamespace(rig=SimpleNamespace(data=SimpleNamespace(bones=rig_bones)))
 for shoe in ("boots", "knee-high-boots"):
     boot = tube(f"Shoes_{shoe}", 0.07, (0.03, 0.35), 0.0)
-    jeans = tube("Bottom_straight-jeans", 0.065, (0.14, 0.48), 0.30)
+    jeans = tube("Bottom_straight-jeans", 0.065, (0.14, 0.26, 0.34, 0.39, 0.48), 0.30)
     for v in jeans.data.vertices:
         # A single wide flap at the shin should tuck along with the rest of the leg.
-        if v.co.z < 0.35 and v.co.x > 0.264 and abs(v.co.y) < 0.001:
+        if abs(v.co.z - 0.14) < 0.001 and v.co.x > 0.264 and abs(v.co.y) < 0.001:
             v.co.x += 0.05
             for key in jeans.data.shape_keys.key_blocks:
                 key.data[v.index].co.x += 0.05
+    bpy.context.view_layer.update()
     boot_bvh = BVHTree.FromObject(boot, bpy.context.evaluated_depsgraph_get())
     outfits.into_shoes(ctx, jeans, [(shoe, 0.35, boot_bvh, None, outfits.shaped_bvhs(boot))])
     jeans.data.shape_keys.key_blocks[f"in_{shoe}"].value = 1

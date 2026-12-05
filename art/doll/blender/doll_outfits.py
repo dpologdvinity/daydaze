@@ -1311,12 +1311,12 @@ def into_shoes(ctx, garment, shoes, clear=False):
             seen = []
             if clear:
                 push = over_shoe(co, origins, rays, radii, bvh, top)
-                for name, shape_bvh in shaped.items():
-                    if name in keys:
+                for name in SHOE_SHAPES:
+                    if name in keys and name in shaped:
                         shape_co = np.array([d.co[:] for d in keys[name].data])
                         shape_co = shape_co if pose is None else pose(shape_co)
                         o, r, ray = leg_rays(shape_co)
-                        push = np.maximum(push, over_shoe(shape_co, o, ray, r, shape_bvh, top))
+                        push = np.maximum(push, over_shoe(shape_co, o, ray, r, shaped[name], top))
                 for _ in range(3):
                     total = push.copy()
                     np.add.at(total, ends[:, 0], push[ends[:, 1]])
