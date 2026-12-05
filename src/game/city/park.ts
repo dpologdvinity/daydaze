@@ -270,6 +270,8 @@ export type Growth = {
   kind: GrowthKind;
   x: number;
   z: number;
+  /** Height of the ground or sill it grows from, when it is not the lawn. */
+  y?: number;
   yaw: number;
   scale: number;
   /** Drawn on the high tier only (the street's extra greenery, vegetation.ts). */

@@ -81,7 +81,7 @@ function place(
     const n = counts.get(g.kind) ?? 0;
     if (n >= GROWTH_CAP[low ? "low" : "high"]) continue;
     q.setFromAxisAngle(up, g.yaw);
-    p.set(g.x, GROUND, g.z);
+    p.set(g.x, g.y ?? GROUND, g.z);
     s.setScalar(g.scale * SCALE[g.kind]);
     m.compose(p, q, s);
     for (const mesh of meshes.get(g.kind) ?? []) mesh.setMatrixAt(n, m);
