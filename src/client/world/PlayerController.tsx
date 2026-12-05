@@ -427,7 +427,7 @@ export function PlayerController({
     playerSpot.x = player.pos.x;
     playerSpot.z = player.pos.z;
     // in the city she's in the car (hers or a friend's), out of sight; at
-    // the Speedway she stands at the pit wall
+    // the Speedway the bumper car carries her on an open seat
     const inCar =
       driving.session?.kind === "city" || driving.passenger !== null;
     const hidden = inCar || player.seat?.inside === true;
@@ -438,7 +438,11 @@ export function PlayerController({
       tag.current.dataset.shown = "false";
     }
     // a driven car takes the keys; a passenger goes where the car goes
-    if (driving.session || driving.passenger) {
+    if (
+      (driving.session &&
+        (driving.session.kind !== "bumpers" || !player.seat?.sit)) ||
+      driving.passenger
+    ) {
       return;
     }
     const local = moveAction(held.current, stick);
@@ -653,9 +657,10 @@ export function PlayerController({
       );
       g.current.rotation.set(flip, yaw, limp, "YXZ");
       if (flip !== 0) {
-        g.current.position.y += HIP * (1 - Math.cos(flip));
-        g.current.position.x -= HIP * Math.sin(flip) * Math.sin(yaw);
-        g.current.position.z -= HIP * Math.sin(flip) * Math.cos(yaw);
+        const hip = player.seat?.sit ? SEAT : HIP;
+        g.current.position.y += hip * (1 - Math.cos(flip));
+        g.current.position.x -= hip * Math.sin(flip) * Math.sin(yaw);
+        g.current.position.z -= hip * Math.sin(flip) * Math.cos(yaw);
       }
     }
     const el = tag.current;

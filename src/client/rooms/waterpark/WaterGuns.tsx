@@ -14,7 +14,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { playSplash, playSquirt } from "../../../audio/worldSounds.ts";
 import { ballAt, lobIn, type Vec3 } from "../../../game/motion/ball.ts";
 import { POOL } from "../../../game/waterPark.ts";
-import { floatieAt, type Target } from "../../../game/waterGuns.ts";
+import { floatieAt, jetContact, type Target } from "../../../game/waterGuns.ts";
 import { useReducedMotion } from "../../motion.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import type { BurstHandle } from "../shared/game3d/Burst.tsx";
@@ -22,6 +22,7 @@ import { useGameClip } from "../shared/game3d/gameClip.ts";
 import { Splash } from "../shared/game3d/Splash.tsx";
 import { useGameShot } from "../shared/game3d/useGameShot.ts";
 import { POOL_CENTER, waveAt } from "./Pool.tsx";
+import { jetTargets } from "./jetTargets.ts";
 import { aimAt, battleTime, fire, waterGuns } from "./waterGunSession.ts";
 
 /** Where the player stands on the deck, at the pool's near edge. */
@@ -192,22 +193,34 @@ function AimRing() {
 }
 
 /** The jet of drops from the muzzle to where the squirt lands. */
-function Jet({ splash }: { splash: RefObject<BurstHandle | null> }) {
+function Jet({
+  splash,
+  dollSplash,
+}: {
+  splash: RefObject<BurstHandle | null>;
+  dollSplash: RefObject<BurstHandle | null>;
+}) {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const seen = useRef(0);
+  const seen = useRef<ReturnType<typeof waterGuns.get>["shot"]>(null);
+  const contact = useRef(Infinity);
+  const targetAt = useMemo(() => new THREE.Vector3(), []);
   const flight = useRef(lobIn([0, 0, 0], [0, 0, 1], JET));
-  const splashed = useRef(0);
-  useFrame(() => {
+  const splashed = useRef(false);
+  useFrame(({ scene, gl }) => {
     const im = mesh.current;
     const s = waterGuns.get();
     if (!im) return;
     const shot = s.shot;
     if (!shot) {
       im.visible = false;
+      if (seen.current) delete gl.domElement.dataset.waterDollHit;
+      seen.current = null;
       return;
     }
-    if (seen.current !== shot.n) {
-      seen.current = shot.n;
+    if (seen.current !== shot) {
+      seen.current = shot;
+      splashed.current = false;
+      contact.current = Infinity;
       const yaw = Math.atan2(shot.at[0] - STAND[0], shot.at[1] - STAND[2]);
       flight.current = lobIn(
         [
@@ -218,12 +231,34 @@ function Jet({ splash }: { splash: RefObject<BurstHandle | null> }) {
         [shot.at[0], POOL.water + 0.1, shot.at[1]],
         JET,
       );
+      const dolls = jetTargets(scene);
+      if (dolls) {
+        for (const { group, bottom, top } of dolls) {
+          if (!group.visible) continue;
+          group.getWorldPosition(targetAt);
+          const t = jetContact(
+            flight.current,
+            targetAt.x,
+            targetAt.z,
+            0.35,
+            targetAt.y + bottom,
+            targetAt.y + top,
+          );
+          if (t !== null && t < contact.current) contact.current = t;
+        }
+      }
       playSquirt();
     }
     const age = (performance.now() - shot.when) / 1000;
     im.visible = age < JET + 0.1;
-    if (age >= JET && splashed.current !== shot.n) {
-      splashed.current = shot.n;
+    if (age >= contact.current) {
+      ballAt(flight.current, contact.current, at);
+      dollSplash.current?.fire(at[0], at[1], at[2], 0.65);
+      gl.domElement.dataset.waterDollHit = String(shot.n);
+      contact.current = Infinity;
+    }
+    if (age >= JET && !splashed.current) {
+      splashed.current = true;
       splash.current?.fire(
         shot.at[0],
         POOL.water + 0.05,
@@ -310,6 +345,7 @@ export function WaterGuns({ player }: { player: Player }) {
   const s = waterGuns.use();
   const playing = s.phase === "playing";
   const splash = useRef<BurstHandle>(null);
+  const dollSplash = useRef<BurstHandle>(null);
   useGameClip("water-guns", playing ? "aim-pistol" : null);
   const eye = useMemo<Vec3>(() => [STAND[0] + 0.8, 2.7, STAND[2] + 3.6], []);
   const target = useMemo<Vec3>(
@@ -348,9 +384,16 @@ export function WaterGuns({ player }: { player: Player }) {
   });
   const canvas = useThree((st) => st.gl.domElement);
   useEffect(() => {
+    if (!s.shot) delete canvas.dataset.waterDollHit;
     canvas.dataset.waterShots = String(s.shot?.n ?? 0);
     canvas.dataset.waterScore = String(s.battle.score);
   }, [canvas, s.shot, s.battle.score]);
+  useEffect(
+    () => () => {
+      delete canvas.dataset.waterDollHit;
+    },
+    [canvas],
+  );
   // mouse and touch: aim where the pointer is on the water, squirt on a tap
   const onMove = (ev: ThreeEvent<PointerEvent>) => {
     if (!playing) return;
@@ -369,7 +412,8 @@ export function WaterGuns({ player }: { player: Player }) {
       ))}
       <AimRing />
       <Pistol />
-      <Jet splash={splash} />
+      <Jet splash={splash} dollSplash={dollSplash} />
+      <Splash ref={dollSplash} />
       <Splash ref={splash} />
       {playing && (
         // an invisible sheet over the water that catches the pointer

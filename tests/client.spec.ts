@@ -4768,27 +4768,37 @@ test("pool volleyball at the Water Park pays its own prize", async ({
   expect(errors).toEqual([]);
 });
 
-test("the Water Park water-gun battle pays a prize", async ({ page }) => {
+test("the Water Park water-gun battle splashes a swimmer and pays a prize", async ({
+  page,
+}) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=water-park`);
+  await page.goto("/?quality=low&prizehold=1&room=water-park");
   await page
     .getByRole("button", { name: "Water guns" })
     .click({ timeout: 150_000 });
   await page.getByRole("button", { name: "Grab a water gun" }).click();
   const panel = page.getByRole("region", { name: "Water-gun battle" });
-  // aim with the pad, then empty the whole tank onto the pool
+  const canvas = canvasOf(page);
+  // The left swimmer is in the arc four aim steps from center.
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  const trigger = panel.getByRole("button", { name: "Squirt!" });
+  await trigger.click();
+  await expect(canvas).toHaveAttribute("data-water-doll-hit", "1", {
+    timeout: 60_000,
+  });
+  // Aim with the pad, then empty the rest of the tank onto the pool.
   await panel.getByRole("button", { name: "▲ Farther" }).click();
   await page.keyboard.press("ArrowLeft");
   // Enter on the focused button clicks it natively, without waiting for the
   // panel's ticking clock to hold the layout still
-  await panel.getByRole("button", { name: "Squirt!" }).focus();
-  for (let i = 0; i < 24; i++) await page.keyboard.press("Enter");
+  await trigger.focus();
+  for (let i = 0; i < 23; i++) await page.keyboard.press("Enter");
   await expect(panel.getByRole("status")).toContainText("Battle over", {
     timeout: 60_000,
   });
   // the squirts landed on the pool in the scene
-  await expect(canvasOf(page)).toHaveAttribute("data-water-shots", "24");
+  await expect(canvas).toHaveAttribute("data-water-shots", "24");
   await expect(page.getByRole("status", { name: "Prize" })).toContainText(
     "Water-gun battle",
   );

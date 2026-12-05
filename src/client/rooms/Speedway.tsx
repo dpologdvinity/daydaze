@@ -1,9 +1,9 @@
 // The Speedway room: race tracks and the bumper-car arena, driving the car
 // with the fixed-step physics in `game/driving/` against bots or a friend.
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useRef } from "react";
-import type { Group } from "three";
-import { advance } from "../../game/driving/fixedStep.ts";
+import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Vector3, type Group } from "three";
+import { TICK_HZ, advance } from "../../game/driving/fixedStep.ts";
 import type { CarState } from "../../game/driving/car.ts";
 import { BUMPER_CAR, carById, STOCK_CAR } from "../../game/driving/roster.ts";
 import { ROOMS } from "../../game/rooms.ts";
@@ -13,6 +13,7 @@ import {
   startRace,
   stepSession,
   hudOf,
+  type BumperSession,
   type Session,
 } from "../../game/speedway/session.ts";
 import { ARENA_ORIGIN, TRACK_ORIGINS } from "../../game/speedway/layout.ts";
@@ -26,6 +27,9 @@ import {
   releaseControls,
   type DriveRequest,
 } from "../world/driving.ts";
+import { useReducedMotion } from "../motion.ts";
+import type { Player } from "../world/PlayerController.tsx";
+import { claimSeat, releaseSeat } from "./shared/game3d/seatClaim.ts";
 import { award } from "../ui/prizeDesk.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { RoomSky } from "./shared/RoomSky.tsx";
@@ -137,6 +141,39 @@ function place(
   group.rotation.y = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
 }
 
+type BumperSeat = NonNullable<Player["seat"]>;
+
+function placeBumperSeat(
+  seat: BumperSeat,
+  car: Group,
+  session: BumperSession,
+  alpha: number,
+  calm: boolean,
+) {
+  const yaw = car.rotation.y;
+  const fx = Math.sin(yaw);
+  const fz = Math.cos(yaw);
+  const impact = session.cars[0].impact;
+  seat.yaw = yaw;
+  seat.position.set(
+    car.position.x - 0.12 * fx,
+    0.2,
+    car.position.z - 0.12 * fz,
+  );
+  seat.flip = 0;
+  if (!impact || calm) return;
+
+  // Lag behind the collision impulse, then settle back in the seat.
+  const age = (session.ticks - impact.tick - 1 + alpha) / TICK_HZ;
+  if (age >= 0.38) return;
+  const kick = Math.min(1, 0.25 + impact.speed / 7);
+  const jolt = Math.exp(-10 * age) * Math.sin(19 * (age + 0.025)) * kick;
+  seat.position.x -= impact.x * jolt * 0.24;
+  seat.position.z -= impact.z * jolt * 0.24;
+  seat.position.y += Math.abs(jolt) * 0.075;
+  seat.flip = -(impact.x * fx + impact.z * fz) * jolt * 0.4;
+}
+
 /** A bumper car game ends when you climb out: its bumps go to the prize desk. */
 function cashBumpers() {
   const s = driving.session;
@@ -145,7 +182,18 @@ function cashBumpers() {
 }
 
 /** The Speedway: a pit apron, the race tracks, a bumper arena and a grandstand. */
-export function Speedway({ onPick }: { onPick: PickHandler }) {
+export function Speedway({
+  onPick,
+  player: driver,
+}: {
+  onPick: PickHandler;
+  player: Player;
+}) {
+  const calm = useReducedMotion();
+  const bumperSeat = useMemo<BumperSeat>(
+    () => ({ position: new Vector3(), yaw: 0, sit: true }),
+    [],
+  );
   const pinkEntry = pinkSlipDesk.use().entry;
   const pinkPlayer = pinkEntry && carById(pinkEntry.stake);
   const pinkRival = pinkEntry && carById(pinkEntry.prize);
@@ -218,12 +266,13 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
         pinkSlipDesk.set({ entry: null });
       }
       driving.session = null;
+      releaseSeat(driver, bumperSeat);
       if (framed.current || driving.request === "race-pink-slip")
         driving.request = null;
       framed.current = false;
       releaseControls();
     };
-  }, [canvas]);
+  }, [canvas, driver, bumperSeat]);
 
   useFrame((_, dt) => {
     if (!live.current) return;
@@ -259,6 +308,7 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
       }
     }
     const session = driving.session;
+    if (session?.kind !== "bumpers") releaseSeat(driver, bumperSeat);
     if (!session) {
       for (const g of raceCars.current) if (g) g.visible = false;
       for (const g of stockCars.current) if (g) g.visible = false;
@@ -332,7 +382,10 @@ export function Speedway({ onPick }: { onPick: PickHandler }) {
       for (const g of raceCars.current) if (g) g.visible = false;
       for (const g of stockCars.current) if (g) g.visible = false;
       for (const g of pinkCars.current) if (g) g.visible = false;
-      player.current = bumperCars.current[0] ?? null;
+      const car = bumperCars.current[0] ?? null;
+      player.current = car;
+      if (car && claimSeat(driver, bumperSeat))
+        placeBumperSeat(bumperSeat, car, session, alpha, calm);
     }
   });
 

@@ -13,6 +13,7 @@ import {
   targetX,
   type Target,
 } from "../minigames/midway/engine.ts";
+import { GRAVITY, type Flight } from "./motion/ball.ts";
 import { POOL } from "./waterPark.ts";
 
 export type { Target };
@@ -84,3 +85,34 @@ export function squirt(
 /** Whether the battle is done at time `t`. */
 export const battleOver = (b: Battle, t: number) =>
   b.water <= 0 || t >= BATTLE_SECONDS;
+
+/** First contact of a descending jet with an upright doll's hit cylinder, in seconds. */
+export function jetContact(
+  jet: Flight,
+  x: number,
+  z: number,
+  radius: number,
+  bottom: number,
+  top: number,
+): number | null {
+  const [ox, oy, oz] = jet.from;
+  const [vx, vy, vz] = jet.velocity;
+  const dx = ox - x;
+  const dz = oz - z;
+  const speedSq = vx * vx + vz * vz;
+  const along = dx * vx + dz * vz;
+  const outside = dx * dx + dz * dz - radius * radius;
+  const discriminant = along * along - speedSq * outside;
+  if (speedSq === 0 || discriminant < 0) return null;
+  const reach = Math.sqrt(discriminant);
+  const enter = Math.max(0, (-along - reach) / speedSq);
+  const exit = Math.min(jet.duration, (-along + reach) / speedSq);
+  if (enter > exit) return null;
+  const height = oy + (vy - (GRAVITY * enter) / 2) * enter;
+  if (height < bottom) return null;
+  if (height <= top) return enter;
+
+  // The jet can cross the top after entering the horizontal bounds.
+  const t = (vy + Math.sqrt(vy * vy + 2 * GRAVITY * (oy - top))) / GRAVITY;
+  return t <= exit ? t : null;
+}
