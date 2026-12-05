@@ -500,6 +500,8 @@ export type FacadeWindow = {
   width: number;
   /** Outward meters from `x, z` to clear the wall's stone sill or bay frame. */
   sillReach: number;
+  /** Outward meters from `x, z` to sit flush on the wall's flat/stone face. */
+  wallReach: number;
   floor: 0 | 1;
   source: "authored" | BayVariant;
 };
@@ -572,6 +574,7 @@ export function facadeWindows(b: Building): FacadeWindow[] {
           yaw: m.yaw,
           width: group.width * m.sx,
           sillReach: 0.25 * m.sz + 0.14,
+          wallReach: 0.15 * m.sz + 0.08,
           floor: group.floor,
           source: "authored",
         });
@@ -585,18 +588,26 @@ export function facadeWindows(b: Building): FacadeWindow[] {
       const along = (bay.x - wall.x) * cos - (bay.z - wall.z) * sin;
       const floor: 0 | 1 =
         bay.y < SIDEWALK_TOP + PLINTH * m.sy + STOREY * 0.5 ? 0 : 1;
-      out.push({
-        building: b.id,
-        module: m.id,
-        x: wall.x + along * cos,
-        y: bay.y + sill * bay.scaleY,
-        z: wall.z - along * sin,
-        yaw: m.yaw,
-        width: BAY_WIDTH * bay.scaleX,
-        sillReach: 0.25 * m.sz + 0.18,
-        floor,
-        source: bay.variant,
-      });
+      const subOffsets =
+        bay.variant === "w-pair" || bay.variant === "w-pair-trim"
+          ? [-bay.scaleX, bay.scaleX]
+          : [0];
+      const subWidth =
+        subOffsets.length > 1 ? 1.8 * bay.scaleX : BAY_WIDTH * bay.scaleX;
+      for (const off of subOffsets)
+        out.push({
+          building: b.id,
+          module: m.id,
+          x: wall.x + (along + off) * cos,
+          y: bay.y + sill * bay.scaleY,
+          z: wall.z - (along + off) * sin,
+          yaw: m.yaw,
+          width: subWidth,
+          sillReach: 0.25 * m.sz + 0.18,
+          wallReach: 0.15 * m.sz + 0.08,
+          floor,
+          source: bay.variant,
+        });
     }
   }
   return out;

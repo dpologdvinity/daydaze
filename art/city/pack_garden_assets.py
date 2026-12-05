@@ -51,8 +51,8 @@ def bleed_rgba_png(path: Path) -> None:
         elif ctype == b"IDAT":
             idat.extend(chunk)
         pos += 12 + length
-    width, height, depth, color_type = struct.unpack(">IIBB", ihdr[:10])
-    if depth != 8 or color_type != 6:
+    width, height, depth, color_type, _, _, interlace = struct.unpack(">IIBBBBB", ihdr[:13])
+    if depth != 8 or color_type != 6 or interlace != 0:
         return
     stride = width * 4
     raw = zlib.decompress(bytes(idat))

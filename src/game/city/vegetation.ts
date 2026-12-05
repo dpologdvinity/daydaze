@@ -58,6 +58,8 @@ export type Piece = {
   along: number;
   gap: number;
   up?: number;
+  /** Anchor against the wall face rather than the projecting window sill. */
+  mount?: "wall";
   scale?: number;
 };
 
@@ -315,7 +317,14 @@ export const WINDOW_FAMILIES: readonly Family[] = [
     weight: 3,
     pieces: [
       { kind: "flower-box", along: 0, gap: 0, up: -0.42, scale: 1 },
-      { kind: "ivy-3", along: 0.1, gap: -0.08, up: -1.4, scale: 0.85 },
+      {
+        kind: "ivy-3",
+        along: 0.08,
+        gap: 0.04,
+        up: -1.45,
+        mount: "wall",
+        scale: 0.8,
+      },
     ],
   },
   {
@@ -323,7 +332,14 @@ export const WINDOW_FAMILIES: readonly Family[] = [
     weight: 2,
     pieces: [
       { kind: "flower-box", along: 0, gap: 0, up: -0.42, scale: 1 },
-      { kind: "ivy-2", along: -0.95, gap: -0.1, up: -0.2, scale: 0.85 },
+      {
+        kind: "ivy-3",
+        along: 1.55,
+        gap: 0,
+        up: -0.25,
+        mount: "wall",
+        scale: 0.7,
+      },
     ],
   },
   {
@@ -644,15 +660,26 @@ function windowPlantings(existing: readonly Planting[]): Planting[] {
     if (w.width < MIN_WINDOW_WIDTH || w.y < MIN_WINDOW_Y) continue;
     if (hash(w.building.length, w.x, 430) >= WINDOW_BUILDING_ODDS) continue;
     if (hash(w.x, w.y, w.z) >= WINDOW_ODDS) continue;
-    // a golden-ratio walk spreads the 8 window looks so none goes unused
-    const family = byWeight(WINDOW_FAMILIES, (windowCount++ * 0.618034) % 1);
     const fit = Math.min(1, w.width / 2.0);
+    // keep families whose trailing pieces clear the sidewalk without clamping
+    const eligible = WINDOW_FAMILIES.filter((f) =>
+      f.pieces.every(
+        (piece) =>
+          (piece.up ?? 0) >= -0.6 ||
+          w.y + (piece.up ?? 0) * fit >= SIDEWALK_TOP + 0.08,
+      ),
+    );
+    // a golden-ratio walk spreads the 8 window looks so none goes unused
+    const family = byWeight(eligible, (windowCount++ * 0.618034) % 1);
     const cos = Math.cos(w.yaw);
     const sin = Math.sin(w.yaw);
     const flip = hash(w.x, w.z, 432) < 0.5 ? -1 : 1;
+    const candidates: Planting[] = [];
+    let anchorOk = true;
     for (const piece of family.pieces) {
       const along = flip * piece.along * fit;
-      const reach = w.sillReach + piece.gap;
+      const reach =
+        (piece.mount === "wall" ? w.wallReach : w.sillReach) + piece.gap;
       const x = w.x + along * cos + reach * sin;
       const z = w.z - along * sin + reach * cos;
       const y = Math.max(SIDEWALK_TOP, w.y + (piece.up ?? 0) * fit);
@@ -660,9 +687,11 @@ function windowPlantings(existing: readonly Planting[]): Planting[] {
         blocksDoor(x, z, y) ||
         !clearOf(x, z, y, piece.kind) ||
         overlapsSolid(x, z, y, piece.kind, family.name, placed)
-      )
+      ) {
+        if (piece.kind === "flower-box") anchorOk = false;
         continue;
-      const item: Planting = {
+      }
+      candidates.push({
         family: family.name,
         kind: piece.kind,
         x,
@@ -673,10 +702,11 @@ function windowPlantings(existing: readonly Planting[]): Planting[] {
           (piece.scale ?? 1) *
           fit *
           (TUFT_KINDS.has(piece.kind) ? TUFT_SCALE : 1),
-      };
-      out.push(item);
-      placed.push(item);
+      });
     }
+    if (!anchorOk) continue;
+    out.push(...candidates);
+    placed.push(...candidates);
   }
   return out;
 }

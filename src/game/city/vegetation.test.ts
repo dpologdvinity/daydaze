@@ -102,7 +102,7 @@ test("no plant blocks a door: the way from each door to the street stays open", 
 
 test("no plant stands on a crossing", () => {
   for (const p of PLANTINGS)
-    if (!p.family.startsWith("window-"))
+    if ((p.y ?? SIDEWALK_TOP) <= 0.5)
       assert.ok(!nearCross(p.x, 7), `${p.kind} at ${p.x} is on a crossing`);
 });
 
@@ -139,12 +139,67 @@ test("solid plants hug a wall or the curb, so the sidewalk's middle stays a lane
   const solid = PLANTINGS.filter((p) => SOLID_KINDS.has(p.kind));
   assert.ok(solid.length > 100);
   for (const p of solid) {
+    if ((p.y ?? SIDEWALK_TOP) > 0.5) {
+      assert.ok(
+        nearWall(p.x, p.z, BASE_BAND) ||
+          BUILDINGS.some((b) => {
+            const xs = b.footprint.map(([fx]) => fx);
+            const zs = b.footprint.map(([, fz]) => fz);
+            const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+            const [z0, z1] = [Math.min(...zs), Math.max(...zs)];
+            return (
+              p.x >= x0 &&
+              p.x <= x1 &&
+              p.z >= z0 &&
+              p.z <= z1 &&
+              Math.min(p.x - x0, x1 - p.x, p.z - z0, z1 - p.z) <= 1.0
+            );
+          }),
+        `${p.family} ${p.kind} at ${p.x},${p.z} is away from any building wall`,
+      );
+      continue;
+    }
     const fromCurb = Math.min(
       ...[0, GALLERY_Z].map((c) => Math.abs(Math.abs(p.z - c) - (c ? 6 : 7))),
     );
     assert.ok(
       nearWall(p.x, p.z, BASE_BAND) || fromCurb <= CURB_BAND,
       `${p.family} ${p.kind} at ${p.x},${p.z} stands mid-sidewalk`,
+    );
+  }
+});
+
+test("every window plant or herb has a flower-box beside it (no floating orphans)", () => {
+  const boxes = PLANTINGS.filter(
+    (p) => p.kind === "flower-box" && (p.y ?? SIDEWALK_TOP) > 0.5,
+  );
+  const windowDependents = PLANTINGS.filter(
+    (p) => p.family.startsWith("window-") && p.kind !== "flower-box",
+  );
+  assert.ok(windowDependents.length > 50);
+  for (const p of windowDependents) {
+    const py = p.y ?? SIDEWALK_TOP;
+    assert.ok(
+      boxes.some(
+        (b) =>
+          b.family === p.family &&
+          Math.hypot(b.x - p.x, b.z - p.z) < 2.2 &&
+          Math.abs((b.y ?? SIDEWALK_TOP) - py) < 1.6,
+      ),
+      `orphaned ${p.family} ${p.kind} at ${p.x.toFixed(2)},${py.toFixed(2)},${p.z.toFixed(2)}`,
+    );
+  }
+});
+
+test("trailing window ivy never clamps onto the sidewalk and poke up through its box", () => {
+  const trailing = PLANTINGS.filter(
+    (p) => p.family === "window-trailing-ivy" && p.kind === "ivy-3",
+  );
+  assert.ok(trailing.length > 10);
+  for (const p of trailing) {
+    assert.ok(
+      (p.y ?? SIDEWALK_TOP) > SIDEWALK_TOP + 0.05,
+      `trailing ivy clamped to sidewalk at ${p.x},${p.z}`,
     );
   }
 });
