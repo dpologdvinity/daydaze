@@ -68,7 +68,7 @@ function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
           "float partGlass = step(2.5, vPart);",
           "roughnessFactor = mix(roughnessFactor, 0.22, partPaint);",
           "roughnessFactor = mix(roughnessFactor, 0.15, partLight);",
-          "roughnessFactor = mix(roughnessFactor, 0.06, partGlass);",
+          "roughnessFactor = mix(roughnessFactor, 0.08, partGlass);",
         ].join("\n"),
       )
       .replace(
@@ -76,7 +76,7 @@ function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
         [
           "#include <metalnessmap_fragment>",
           "metalnessFactor = mix(metalnessFactor, 0.45, partPaint);",
-          "metalnessFactor = mix(metalnessFactor, 0.82, partGlass);",
+          "metalnessFactor = mix(metalnessFactor, 0.42, partGlass);",
         ].join("\n"),
       )
       .replace(

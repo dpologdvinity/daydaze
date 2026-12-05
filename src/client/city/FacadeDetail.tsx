@@ -83,7 +83,7 @@ function FacadeModels(): JSX.Element {
     () => ({
       frame: boxMapped(
         new THREE.MeshStandardMaterial({
-          ...groundMaps("concrete_wall_008"),
+          ...groundMaps("concrete_wall_008", { full: true }),
           vertexColors: true,
           roughness: 0.8,
           metalness: 0.04,
