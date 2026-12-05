@@ -1,17 +1,17 @@
 # Open City Design
 
-Status: approved by the user on 2026-10-14.
+Approved by the user on 2026-10-14. The walk-in design and the outdoor grounds decision supersede the original door and gate routing. [Walk-in Interiors Design](2026-12-04-walk-in-interiors-design.md)
 
 ## Intent
 
-The pitch is "GTA meets IMVU meets Fantage". The GTA part needs a continuous outdoor city that players walk and drive through. The IMVU and Fantage parts need dressed-up interiors and minigames. Today the world is a set of separate rooms joined by portals (`src/game/rooms.ts`). This spec keeps rooms for interiors and adds one continuous city outside them.
+The pitch is "GTA meets IMVU meets Fantage". The GTA part needs a continuous outdoor city that players walk and drive through. The IMVU and Fantage parts need dressed-up interiors and minigames. The original city was built around separate rooms joined by portals (`src/game/rooms.ts`). The target world joins those interiors and their surrounding streets in one continuous city.
 
 ## The model: one city, many interiors
 
 - **City.** One continuous outdoor map made of streets, sidewalks, plazas, parks and building shells. Players walk it, and drive it once cars exist. There are no loading screens between neighborhoods.
-- **Interiors.** Every enterable building is a room, as today: the Velvet Room, shops, cafes, homes and clubs. A door on a building shell is a portal into its room, and the room's exit portal returns the player to the sidewalk outside that door.
-- **Big outdoor venues.** The Water Park, Amusement Park and Speedway are too big and too ride-heavy to share one scene with the city. They are gated areas: the gate stands in the city, and walking through it loads the venue as its own scene, the same way an interior loads. This is the same pattern GTA uses for its few separate interiors, and it keeps each venue's frame budget separate.
-- **Existing rooms keep working.** The Plaza becomes a city square. Its shops become doors on the street. The Velvet Room and the Water Park stay as rooms with no changes, except that the target of their exit portal changes.
+- **Interiors.** Storefronts, clubs and homes fit into their buildings. Walk through a real door opening from sidewalk to interior and back. Local room data supplies the contents and layout.
+- **Outdoor venues.** Gated grounds such as the Water Park, Amusement Park and Speedway join the city map through walkable gates. Large grounds sit on the city's edges.
+- **Trips.** Separate destinations include the legacy Plaza from the Velvet Room, boarding the yacht, open water and custody at the jail. Their doors and arrival points use trip routing. [Walk-in Interiors Design](2026-12-04-walk-in-interiors-design.md)
 
 ## Map
 
@@ -39,7 +39,7 @@ The pitch is "GTA meets IMVU meets Fantage". The GTA part needs a continuous out
 
   On the high tier, bloom and more lights are allowed. The existing `?quality=` flag picks the tier.
 
-- Interiors and gated venues unload the city completely while the player is inside them.
+- Walk-in interiors and converted outdoor grounds render with the city. The low-tier budget applies to the whole view. Stream venue contents near occupied floors and visible openings. Separate trips may unload the city.
 
 ## Moving around
 
@@ -74,10 +74,10 @@ None of this is built now. The data model above (cells grouped into regions) lea
 3. **Driving.** Add the car model, the chase camera, three starter cars (beater, everyday, Y2K hatchback), traffic and parking.
 4. **More neighborhoods.** Add one neighborhood per batch, alongside the districts in the world content spec's build order.
 
-The Amusement Park and the Speedway can be built as gated venues in parallel with phases 1 and 2, because they are separate scenes.
+These phases record the original city build order. The gated grounds join the city map through [#673](https://github.com/dpologdvinity/daydaze/issues/673).
 
 ## Decisions (user, 2026-10-14)
 
-1. Big venues (Water Park, Amusement Park, Speedway) are gated scenes.
+1. Big venues originally loaded as gated scenes. The 2026-12-01 decision joins their grounds to the city. [#673](https://github.com/dpologdvinity/daydaze/issues/673)
 2. The first slice is Downtown plus Nightlife Row.
 3. The city core comes next, after the Water Park and Amusement Park. The Speedway and Nightlife Row follow it.

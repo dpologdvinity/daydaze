@@ -81,9 +81,10 @@ The look is maximalist: dense, layered, glowing, colourful, with constant small 
 
 ### World structure (decided)
 
-- **One continuous city outdoors.** Neighborhoods are tile blocks on a road graph, streamed in 64 m cells.
-- **Interiors are rooms behind doors.** Each is a separate scene: shops, cafes, clubs, homes, salons and the jail.
-- **Big venues are gated scenes.** A gate stands in the city and loads the venue: the Water Park, Amusement Park, Speedway, Zoo, Aquarium, Ice Rink, Sports Complex, Marina and Airport.
+- **One continuous city.** Neighborhoods are tile blocks on a road graph, streamed in 64 m cells.
+- **Walk-in interiors.** Shops, cafes, clubs, homes and salons occupy their buildings. Their contents stream into the city scene, and physically connected doors lead back to the sidewalk. [Walk-in Interiors Design](../specs/2026-12-04-walk-in-interiors-design.md)
+- **Outdoor grounds.** The Water Park, Amusement Park, Speedway and other gated grounds join the city map. The big sites sit on the city's edges. [#673](https://github.com/dpologdvinity/daydaze/issues/673)
+- **Separate trips.** Destinations such as the yacht, open water and jail still use trip transitions.
 - **Fast travel** uses bus stops, taxi ranks and the world map.
 
 ### Game loop
