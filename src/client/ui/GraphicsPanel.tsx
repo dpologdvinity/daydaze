@@ -62,6 +62,7 @@ const CAP_OPTIONS = FRAME_CAPS.map((c) => ({
 }));
 
 type Switch = "shadows" | "ao" | "reflections" | "post" | "natural";
+type PostSwitch = "shafts" | "dof" | "motionBlur" | "film";
 
 /** The on/off switches, with the sentence that says what each does. */
 const SWITCHES: readonly [Switch, string, string][] = [
@@ -76,8 +77,16 @@ const SWITCHES: readonly [Switch, string, string][] = [
   ],
 ];
 
+/** Post-stack camera and sky switches (require Post effects on). */
+const POST_SWITCHES: readonly [PostSwitch, string, string][] = [
+  ["shafts", "Light shafts", "Sunbeams through the skyline on bright days."],
+  ["dof", "Depth of field", "Softly blurs far backgrounds behind you."],
+  ["motionBlur", "Driving blur", "Peripheral speed blur while driving fast."],
+  ["film", "Film grain and lens", "Subtle film grain and soft lens texture."],
+];
+
 /** The patch that sets one switch. */
-function flip(key: Switch, on: boolean): Partial<Advanced> {
+function flip(key: Switch | PostSwitch, on: boolean): Partial<Advanced> {
   switch (key) {
     case "shadows":
       return { shadows: on };
@@ -89,6 +98,14 @@ function flip(key: Switch, on: boolean): Partial<Advanced> {
       return { post: on };
     case "natural":
       return { natural: on };
+    case "shafts":
+      return { shafts: on };
+    case "dof":
+      return { dof: on };
+    case "motionBlur":
+      return { motionBlur: on };
+    case "film":
+      return { film: on };
   }
 }
 
@@ -201,6 +218,23 @@ export function GraphicsPanel({
           step={0.05}
           onChange={(bloom) => set({ bloom })}
         />
+        <div
+          className="graphics-switches"
+          role="group"
+          aria-label="Atmosphere and film"
+        >
+          {POST_SWITCHES.map(([key, label, hint]) => (
+            <label key={key} className="graphics-switch">
+              <input
+                type="checkbox"
+                checked={shown[key]}
+                onChange={(e) => set(flip(key, e.target.checked))}
+              />
+              <span>{label}</span>
+              <small>{hint}</small>
+            </label>
+          ))}
+        </div>
       </fieldset>
       <Field label="Render distance">
         <Segmented

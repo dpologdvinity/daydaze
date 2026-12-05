@@ -5,6 +5,7 @@
 // multiplies it up (linear) to light, slightly warm concrete; the plan's
 // instance colors (src/game/city/plan.ts) stay near white and only tint.
 import * as THREE from "three";
+import { wetSurface } from "./wetSurface.ts";
 import { groundMaps, worldMapped } from "./worldTexture.ts";
 
 /** Texture repeats per meter: a 5 m tile holds slabs about 1.7 by 0.85 m. */
@@ -29,5 +30,5 @@ export function sidewalkMaterial({ vertexColors = false } = {}) {
     emissive: "#2a1d52",
     emissiveIntensity: SIDEWALK_GLOW,
   });
-  return worldMapped(material, SCALE, false, WEAR);
+  return wetSurface(worldMapped(material, SCALE, false, WEAR));
 }

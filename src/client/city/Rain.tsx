@@ -1,4 +1,4 @@
-// One batch of world-space rain streaks, animated entirely in the vertex shader.
+// World-space rain/snow streaks and raindrop ground splashes, animated in shaders.
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import type { ShaderMaterial } from "three";
@@ -37,6 +37,104 @@ const fragmentShader = /* glsl */ `
     #include <colorspace_fragment>
   }
 `;
+
+const SPLASH_VERTEX = /* glsl */ `
+  attribute float aSeed;
+  uniform float uTime;
+  varying float vPhase;
+  varying float vFade;
+
+  void main() {
+    const float span = 26.0;
+    float life = fract(uTime * (1.8 + aSeed * 1.1) + aSeed * 17.0);
+    float cycle = floor(uTime * (1.8 + aSeed * 1.1) + aSeed * 17.0);
+    vec2 jitter = vec2(
+      fract(sin(cycle * 91.7 + aSeed * 43.1) * 43758.5),
+      fract(cos(cycle * 63.3 + aSeed * 19.7) * 28461.9)
+    ) * 3.0;
+    vec2 offset = mod(position.xz + jitter - cameraPosition.xz + span * 0.5, span) - span * 0.5;
+    vec3 p = vec3(cameraPosition.x + offset.x, 0.04, cameraPosition.z + offset.y);
+    vec4 view = viewMatrix * vec4(p, 1.0);
+    vPhase = life;
+    vFade = smoothstep(1.2, 3.0, -view.z)
+      * (1.0 - smoothstep(8.0, 13.0, max(abs(offset.x), abs(offset.y))));
+    gl_PointSize = mix(5.0, 16.0, life) * clamp(14.0 / max(-view.z, 1.0), 0.35, 1.4);
+    gl_Position = projectionMatrix * view;
+  }
+`;
+
+const SPLASH_FRAGMENT = /* glsl */ `
+  uniform float uRain;
+  uniform float uNight;
+  varying float vPhase;
+  varying float vFade;
+
+  void main() {
+    vec2 uv = gl_PointCoord - 0.5;
+    float r = length(uv);
+    if (r > 0.5) discard;
+    float ringR = mix(0.08, 0.44, vPhase);
+    float ring = smoothstep(0.08, 0.0, abs(r - ringR));
+    float crown = smoothstep(0.14, 0.0, length(uv - vec2(0.0, 0.14 * (1.0 - vPhase)))) * (1.0 - vPhase);
+    float alpha = (ring * 0.55 + crown * 0.45) * (1.0 - vPhase) * vFade * uRain * 0.55;
+    vec3 col = mix(vec3(0.68, 0.78, 0.88), vec3(0.75, 0.85, 1.0), uNight);
+    gl_FragColor = vec4(col, alpha);
+    #include <colorspace_fragment>
+  }
+`;
+
+function RainSplashes({
+  amount,
+  low,
+  night,
+}: {
+  amount: number;
+  low: boolean;
+  night: number;
+}) {
+  const { positions, seeds } = useMemo(() => {
+    const count = low ? 160 : 380;
+    const pos = new Float32Array(count * 3);
+    const seed = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      pos.set([hash(i, 11) * 26, 0.04, hash(i, 12) * 26], i * 3);
+      seed[i] = hash(i, 13);
+    }
+    return { positions: pos, seeds: seed };
+  }, [low]);
+  const material = useRef<ShaderMaterial>(null);
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uRain: { value: 0 },
+      uNight: { value: 0 },
+    }),
+    [],
+  );
+  useFrame(({ clock }) => {
+    if (!material.current) return;
+    material.current.uniforms.uTime.value = clock.elapsedTime;
+    material.current.uniforms.uRain.value = amount;
+    material.current.uniforms.uNight.value = night;
+  });
+  return (
+    <points name="city-rain-splashes" frustumCulled={false}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute attach="attributes-aSeed" args={[seeds, 1]} />
+      </bufferGeometry>
+      <shaderMaterial
+        ref={material}
+        uniforms={uniforms}
+        vertexShader={SPLASH_VERTEX}
+        fragmentShader={SPLASH_FRAGMENT}
+        transparent
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </points>
+  );
+}
 
 export function Rain({
   amount,
@@ -78,19 +176,22 @@ export function Rain({
     material.current.uniforms.uSnow.value = snow ? 1 : 0;
   });
   return (
-    <lineSegments name="city-rain" frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <shaderMaterial
-        ref={material}
-        uniforms={uniforms}
-        vertexShader={vertexShader}
-        fragmentShader={fragmentShader}
-        transparent
-        depthWrite={false}
-        toneMapped={false}
-      />
-    </lineSegments>
+    <>
+      <lineSegments name="city-rain" frustumCulled={false}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        </bufferGeometry>
+        <shaderMaterial
+          ref={material}
+          uniforms={uniforms}
+          vertexShader={vertexShader}
+          fragmentShader={fragmentShader}
+          transparent
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </lineSegments>
+      {!snow && <RainSplashes amount={amount} low={low} night={night} />}
+    </>
   );
 }

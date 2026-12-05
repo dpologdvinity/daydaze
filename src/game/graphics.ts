@@ -31,6 +31,14 @@ export type Advanced = {
    * their true color) and no vignette, instead of the stylized ACES look.
    */
   natural: boolean;
+  /** Golden-hour and sunlit sky light shafts (GodRays) through the skyline. */
+  shafts: boolean;
+  /** Subtle camera depth of field focused on the player. */
+  dof: boolean;
+  /** Radial speed blur at the screen edges while driving fast. */
+  motionBlur: boolean;
+  /** Subtle organic film grain and soft lens dirt highlights. */
+  film: boolean;
   distance: DrawDistance;
   /** The most device pixels per CSS pixel the canvas renders at. */
   scale: number;
@@ -79,6 +87,10 @@ const BALANCED: Graphics = {
   post: true,
   bloom: 1.15,
   natural: false,
+  shafts: false,
+  dof: false,
+  motionBlur: false,
+  film: false,
   distance: "medium",
   scale: 1.5,
   fpsCap: 0,
@@ -107,6 +119,10 @@ const PRESET_VALUES: Record<Exclude<Preset, "auto">, Graphics> = {
     // bloom only on the real light sources, at a low intensity
     bloom: 0.4,
     natural: true,
+    shafts: true,
+    dof: true,
+    motionBlur: true,
+    film: true,
     distance: "far",
     scale: 2,
   },
@@ -238,6 +254,10 @@ export function cleanGraphics(raw: unknown, legacy?: unknown): Graphics {
   const post = fields.get("post");
   const bloom = fields.get("bloom");
   const natural = fields.get("natural");
+  const shafts = fields.get("shafts");
+  const dof = fields.get("dof");
+  const motionBlur = fields.get("motionBlur");
+  const film = fields.get("film");
   const tier = fields.get("tier");
   const distance = fields.get("distance");
   const scale = fields.get("scale");
@@ -255,6 +275,11 @@ export function cleanGraphics(raw: unknown, legacy?: unknown): Graphics {
         ? bloom
         : BALANCED.bloom,
     natural: typeof natural === "boolean" ? natural : BALANCED.natural,
+    shafts: typeof shafts === "boolean" ? shafts : BALANCED.shafts,
+    dof: typeof dof === "boolean" ? dof : BALANCED.dof,
+    motionBlur:
+      typeof motionBlur === "boolean" ? motionBlur : BALANCED.motionBlur,
+    film: typeof film === "boolean" ? film : BALANCED.film,
     distance: isDistance(distance) ? distance : BALANCED.distance,
     scale: isScale(scale) ? scale : BALANCED.scale,
     fpsCap: isFrameCap(fpsCap) ? fpsCap : BALANCED.fpsCap,

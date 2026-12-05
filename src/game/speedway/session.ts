@@ -314,6 +314,13 @@ export type Hud = {
   inPit?: boolean;
 };
 
+/** Current speed of the player's car in any driving session, in m/s. */
+export function playerSpeed(session: Session): number {
+  if (session.kind === "city") return session.car.speed;
+  if (session.kind === "bumpers") return session.cars[0].state.speed;
+  return session.race.cars[0].state.speed;
+}
+
 /** What the HUD shows. The player is always the first car. */
 export function hudOf(session: Session): Hud {
   if (session.kind === "city") {
