@@ -113,6 +113,42 @@ function useShaded(
   return shaded;
 }
 
+/** Clones of `fitted` recolored by `tint` or with `screen` mapped onto any
+ * `"screen"` material; disposes cloned materials on change or unmount. */
+function useTinted(
+  fitted: ReturnType<typeof useFittedParts>,
+  tint = 0,
+  screen?: THREE.Texture,
+) {
+  const parts = useMemo(() => {
+    if (tint === 0 && !screen) return fitted;
+    // the loaded materials are shared by every copy: recolor clones
+    return fitted.map(({ geometry, material }) => {
+      const copy = material.clone();
+      if (
+        screen &&
+        copy.name === "screen" &&
+        copy instanceof THREE.MeshStandardMaterial
+      ) {
+        showPicture(geometry, copy, screen);
+      } else if (copy instanceof THREE.MeshStandardMaterial && tint > 0) {
+        const hsl = { h: 0, s: 0, l: 0 };
+        copy.color.getHSL(hsl);
+        const t = tintHsl(hsl, tint);
+        copy.color.setHSL(t.h, t.s, t.l);
+      }
+      return { geometry, material: copy };
+    });
+  }, [fitted, tint, screen]);
+  useEffect(
+    () => () => {
+      if (parts !== fitted) for (const p of parts) p.material.dispose();
+    },
+    [parts, fitted],
+  );
+  return parts;
+}
+
 /** One prop, `yaw` turning it about its own center. */
 export function Prop({
   model,
@@ -142,32 +178,7 @@ export function Prop({
   Omit<ThreeElements["group"], "children">) {
   const fitted0 = useFittedParts(model, { width, depth, height }, dir);
   const fitted = useShaded(fitted0, shade, paint);
-  const parts = useMemo(() => {
-    if (tint === 0 && !screen) return fitted;
-    // the loaded materials are shared by every copy: recolor clones
-    return fitted.map(({ geometry, material }) => {
-      const copy = material.clone();
-      if (
-        screen &&
-        copy.name === "screen" &&
-        copy instanceof THREE.MeshStandardMaterial
-      ) {
-        showPicture(geometry, copy, screen);
-      } else if (copy instanceof THREE.MeshStandardMaterial && tint > 0) {
-        const hsl = { h: 0, s: 0, l: 0 };
-        copy.color.getHSL(hsl);
-        const t = tintHsl(hsl, tint);
-        copy.color.setHSL(t.h, t.s, t.l);
-      }
-      return { geometry, material: copy };
-    });
-  }, [fitted, tint, screen]);
-  useEffect(
-    () => () => {
-      if (parts !== fitted) for (const p of parts) p.material.dispose();
-    },
-    [parts, fitted],
-  );
+  const parts = useTinted(fitted, tint, screen);
   return (
     <group {...rest}>
       <group rotation-y={yaw}>
@@ -191,6 +202,8 @@ export function PropSet({
   dir,
   shade,
   paint,
+  tint = 0,
+  screen,
   allParts = false,
 }: {
   model: string;
@@ -198,12 +211,18 @@ export function PropSet({
   dir?: string;
   shade?: THREE.ColorRepresentation;
   paint?: THREE.ColorRepresentation;
+  tint?: number | undefined;
+  screen?: THREE.Texture | undefined;
   allParts?: boolean;
 } & Fit) {
-  const every = useShaded(
-    useFittedParts(model, { width, depth, height }, dir),
-    shade,
-    paint,
+  const every = useTinted(
+    useShaded(
+      useFittedParts(model, { width, depth, height }, dir),
+      shade,
+      paint,
+    ),
+    tint,
+    screen,
   );
   const parts = useMemo(
     () => (allParts ? every : every.slice(0, 1)),
@@ -213,13 +232,14 @@ export function PropSet({
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
+    const pos = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
     const one = new THREE.Vector3(1, 1, 1);
     for (const mesh of refs.current) {
       if (!mesh) continue;
       at.forEach(([x, y, z, yaw], i) => {
         q.setFromAxisAngle(up, yaw);
-        mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q, one));
+        mesh.setMatrixAt(i, m.compose(pos.set(x, y, z), q, one));
       });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();

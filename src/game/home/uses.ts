@@ -190,3 +190,44 @@ export function walkProgress(
     ? "arrived"
     : "cancelled";
 }
+
+export type WallItem = { item: Furniture; lit: boolean; key: string };
+
+export type FloorGroup = {
+  key: string;
+  id: FurnitureId;
+  tint: number;
+  litScreen: boolean;
+  items: Furniture[];
+};
+
+/** Splits placed furniture into wall pieces and instancing groups for the
+ * floor, batching repeats that share a model, tint and (for TVs) lit screen. */
+export function groupApartmentFurniture(
+  furniture: readonly Furniture[],
+  off: readonly string[],
+): { wall: WallItem[]; floorGroups: FloorGroup[] } {
+  const offSet = new Set(off);
+  const wall: WallItem[] = [];
+  const floorGroups: FloorGroup[] = [];
+  const byKey = new Map<string, FloorGroup>();
+  for (const item of furniture) {
+    const key = pieceKey(item);
+    const lit = !offSet.has(key);
+    if (FURNITURE_CATALOG[item.id].wall) {
+      wall.push({ item, lit, key });
+      continue;
+    }
+    const tint = item.variant ?? 0;
+    const litScreen = lit && (item.id === "tv" || item.id === "tv-flat");
+    const groupKey = `${item.id}:${tint}:${litScreen ? 1 : 0}`;
+    let group = byKey.get(groupKey);
+    if (!group) {
+      group = { key: groupKey, id: item.id, tint, litScreen, items: [] };
+      byKey.set(groupKey, group);
+      floorGroups.push(group);
+    }
+    group.items.push(item);
+  }
+  return { wall, floorGroups };
+}
