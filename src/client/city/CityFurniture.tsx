@@ -11,6 +11,7 @@
 // fountain stay unfetched until she is near), each in its own Suspense, so a
 // late model never hides the ones already drawn.
 
+import { InstancedMesh2 } from "@three.ez/instanced-mesh";
 import { useGLTF } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import {
@@ -25,9 +26,9 @@ import {
 import * as THREE from "three";
 import {
   MODEL_DIR,
-  furnitureVisible,
-  FURNITURE_RANGE,
   PAD_RADIUS,
+  furnitureDetail,
+  type FurnitureDetail,
   type FurnitureKind,
   type FurnitureSpot,
 } from "../../game/city/furniture.ts";
@@ -48,9 +49,9 @@ const CAPACITY = 256;
 /** `?debug=1` also reports how many of each kind are drawn (data-furniture-kinds). */
 const DEBUG = new URLSearchParams(location.search).get("debug") === "1";
 
-const url = (kind: FurnitureKind) => {
+const url = (kind: FurnitureKind, detail: FurnitureDetail) => {
   const dir = MODEL_DIR[kind];
-  return `${dir ? `/models/${dir}` : MODELS}/${kind}.glb`;
+  return `${dir ? `/models/${dir}` : MODELS}/${kind}${detail === "far" ? "-lo" : ""}.glb`;
 };
 
 /** The furniture in view and where the plan was cut; set by CityScene. */
@@ -61,16 +62,15 @@ export const cityFurniture = createStore<{
   overview: boolean;
 }>({ spots: [], at: [0, 0], overview: false });
 
-/** A model's meshes, each with its node transform baked into the geometry. */
-export function partsOf(
+function collectParts<T>(
   scene: THREE.Object3D,
   tint: THREE.Color | null,
-  capacity: number = CAPACITY,
-  /** Swaps a part's material for a tiling one, by the part's material name. */
-  retexture?: (name: string) => THREE.MeshStandardMaterial | undefined,
-): THREE.InstancedMesh[] {
+  retexture:
+    ((name: string) => THREE.MeshStandardMaterial | undefined) | undefined,
+  make: (geometry: THREE.BufferGeometry, material: THREE.Material) => T,
+): T[] {
   scene.updateMatrixWorld(true);
-  const parts: THREE.InstancedMesh[] = [];
+  const parts: T[] = [];
   scene.traverse((o) => {
     if (!isMesh(o)) return;
     const geometry = bakedGeometry(o);
@@ -82,21 +82,32 @@ export function partsOf(
       if (tint) material.color.multiply(tint);
       material.userData.base = material.color.clone();
     }
-    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
-    mesh.count = 0;
-    mesh.frustumCulled = false;
-    parts.push(mesh);
+    parts.push(make(geometry, material));
   });
   return parts;
 }
 
-const m = new THREE.Matrix4();
+/** A model's meshes, each with its node transform baked into the geometry. */
+export function partsOf(
+  scene: THREE.Object3D,
+  tint: THREE.Color | null,
+  capacity: number = CAPACITY,
+  /** Swaps a part's material for a tiling one, by the part's material name. */
+  retexture?: (name: string) => THREE.MeshStandardMaterial | undefined,
+): THREE.InstancedMesh[] {
+  return collectParts(scene, tint, retexture, (geometry, material) => {
+    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    return mesh;
+  });
+}
+
 const padMatrix = new THREE.Matrix4();
 const padAt = new THREE.Vector3();
 /** The sidewalk's surface height (plan.ts), where furniture without its own ground stands. */
 const SIDEWALK_TOP = 0.14;
 const q = new THREE.Quaternion();
-const p = new THREE.Vector3();
 const s = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
 
@@ -125,7 +136,7 @@ const TINT: Partial<Record<FurnitureKind, THREE.Color>> = {
 };
 
 /** Scales the (own-copy) materials of `meshes` to `k` of their base color: the night dims them. */
-export function dimMeshes(meshes: readonly THREE.InstancedMesh[], k: number) {
+export function dimMeshes(meshes: readonly THREE.Mesh[], k: number) {
   for (const mesh of meshes) {
     const m = mesh.material;
     const base: unknown =
@@ -136,7 +147,7 @@ export function dimMeshes(meshes: readonly THREE.InstancedMesh[], k: number) {
 }
 
 /** The vending machine's lit front: its stock glows softly at night. */
-export function glowVending(meshes: readonly THREE.InstancedMesh[], k: number) {
+export function glowVending(meshes: readonly THREE.Mesh[], k: number) {
   for (const mesh of meshes) {
     const m = mesh.material;
     if (
@@ -158,7 +169,15 @@ function paintOf(spot: FurnitureSpot): THREE.Color {
   return color;
 }
 
-type Meshes = ReadonlyMap<FurnitureKind, THREE.InstancedMesh[]>;
+type MeshKey = `${FurnitureKind}:${FurnitureDetail}`;
+const meshKey = (kind: FurnitureKind, detail: FurnitureDetail): MeshKey =>
+  `${kind}:${detail}`;
+type MeshEntry = {
+  kind: FurnitureKind;
+  detail: FurnitureDetail;
+  parts: InstancedMesh2[];
+};
+type Meshes = ReadonlyMap<MeshKey, MeshEntry>;
 const NO_MESHES: Meshes = new Map();
 
 /** Beach gear is put away outside summer. */
@@ -175,25 +194,27 @@ function place(
   summer: boolean,
   overview: boolean,
 ) {
-  const counts = new Map<THREE.InstancedMesh, number>();
+  const byKey = new Map<MeshKey, FurnitureSpot[]>();
+  const drawn: Partial<Record<FurnitureKind, number>> = {};
   pads.count = 0;
   for (const f of spots) {
     if (!inSeason(f.kind, summer) || (low && f.detail)) continue;
-    if (
-      !furnitureVisible(
-        f.kind,
-        Math.hypot(f.x - at[0], f.z - at[1]),
-        low,
-        overview,
-      )
-    )
-      continue;
-    q.setFromAxisAngle(up, f.yaw);
-    p.set(f.x, f.y ?? 0, f.z);
-    s.setScalar(f.scale);
-    m.compose(p, q, s);
+    const detail = furnitureDetail(
+      f.kind,
+      Math.hypot(f.x - at[0], f.z - at[1]),
+      low,
+      overview,
+    );
+    if (!detail) continue;
+    const key = meshKey(f.kind, detail);
+    const list = byKey.get(key) ?? [];
+    if (list.length < CAPACITY) {
+      list.push(f);
+      byKey.set(key, list);
+    }
     const pad = PAD_RADIUS[f.kind];
-    if (pad !== undefined && pads.count < CAPACITY)
+    if (pad !== undefined && pads.count < CAPACITY) {
+      q.setFromAxisAngle(up, f.yaw);
       pads.setMatrixAt(
         pads.count++,
         padMatrix.compose(
@@ -202,42 +223,54 @@ function place(
           s.setScalar(2 * pad * f.scale),
         ),
       );
-    for (const mesh of meshes.get(f.kind) ?? []) {
-      const i = counts.get(mesh) ?? 0;
-      if (i >= CAPACITY) continue;
-      mesh.setMatrixAt(i, m);
-      if (f.kind === "vending") mesh.setColorAt(i, paintOf(f));
-      counts.set(mesh, i + 1);
     }
   }
   pads.instanceMatrix.needsUpdate = true;
-  for (const parts of meshes.values())
+  for (const [key, { kind, parts }] of meshes) {
+    const list = byKey.get(key) ?? [];
+    const n = list.length;
+    if (n > 0) drawn[kind] = (drawn[kind] ?? 0) + n;
     for (const mesh of parts) {
-      mesh.count = counts.get(mesh) ?? 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.clearInstances();
+      if (n > 0) {
+        mesh.addInstances(n, (obj, i) => {
+          const f = list[i];
+          if (!f) return;
+          obj.position.set(f.x, f.y ?? 0, f.z);
+          obj.quaternion.setFromAxisAngle(up, f.yaw);
+          obj.scale.setScalar(f.scale);
+          if (f.kind === "vending") obj.color = paintOf(f);
+        });
+        mesh.computeBVH();
+      }
     }
-  // how many of each kind are drawn (the first part's count), for browser tests
-  return Object.fromEntries(
-    [...meshes].map(([kind, parts]) => [kind, parts[0]?.count ?? 0]),
-  );
+  }
+  // how many of each kind are placed, for browser tests
+  return drawn;
 }
 
 /** One kind's instanced parts, with its look applied (bench boards, cut-out fence, candy paint). */
 function buildKind(
   kind: FurnitureKind,
   scene: THREE.Object3D,
-): THREE.InstancedMesh[] {
+): InstancedMesh2[] {
   const bench = BENCH_SURFACES[kind];
-  const parts = partsOf(
+  const parts = collectParts(
     scene,
     TINT[kind] ?? null,
-    undefined,
     bench &&
       ((name) => {
         const spec = bench[name];
         return spec && boxMapped(surface(...spec).clone(), spec[1]?.scale ?? 1);
       }),
+    (geometry, material) => {
+      const mesh = new InstancedMesh2(geometry, material, {
+        capacity: CAPACITY,
+      });
+      mesh.count = 0;
+      mesh.frustumCulled = false;
+      return mesh;
+    },
   );
   // Fences, hedges and ivy use cutout textures, avoiding transparent sorting.
   const isIvy = kind === "ivy" || kind === "ivy-2" || kind === "ivy-3";
@@ -260,25 +293,28 @@ function buildKind(
 }
 
 /**
- * A kind's model, drawn from its parts: suspends while its file downloads (in
- * its own boundary) and reports the parts to CityFurniture, which places them.
+ * A kind's model at one detail level, drawn from its parts: suspends while its
+ * file downloads (in its own boundary) and reports the parts to CityFurniture.
  */
 function FurnitureModel({
   kind,
+  detail,
   report,
 }: {
   kind: FurnitureKind;
-  report: (kind: FurnitureKind, parts: THREE.InstancedMesh[] | null) => void;
+  detail: FurnitureDetail;
+  report: (key: MeshKey, entry: MeshEntry | null) => void;
 }): JSX.Element {
-  const gltf = useGLTF(url(kind));
+  const gltf = useGLTF(url(kind, detail));
   const parts = useMemo(() => buildKind(kind, gltf.scene), [kind, gltf]);
   useEffect(() => {
-    report(kind, parts);
+    const key = meshKey(kind, detail);
+    report(key, { kind, detail, parts });
     return () => {
-      report(kind, null);
+      report(key, null);
       disposeInstanced(parts, true);
     };
-  }, [kind, parts, report]);
+  }, [kind, detail, parts, report]);
   return (
     <>
       {parts.map((mesh) => (
@@ -305,34 +341,49 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
   );
   const [meshes, setMeshes] = useState<Meshes>(NO_MESHES);
   const report = useCallback(
-    (kind: FurnitureKind, parts: THREE.InstancedMesh[] | null) =>
+    (key: MeshKey, entry: MeshEntry | null) =>
       setMeshes((prev) => {
         const next = new Map(prev);
-        if (parts) next.set(kind, parts);
-        else next.delete(kind);
+        if (entry) next.set(key, entry);
+        else next.delete(key);
         return next;
       }),
     [],
   );
-  // the kinds the plan has spots of now, and every kind it has had since; the
-  // low tier skips the kinds it never draws (range 0), so it never fetches them
+  // the kind/detail pairs the plan has spots for now, and every pair it has
+  // had since; the low tier only asks for the far twin when one exists
   const wanted = useMemo(() => {
-    const kinds = new Set<FurnitureKind>();
-    for (const f of spots)
-      if (
-        inSeason(f.kind, summer) &&
-        !(low && FURNITURE_RANGE[f.kind][0] === 0)
-      )
-        kinds.add(f.kind);
-    return kinds;
-  }, [spots, summer, low]);
-  const seen = useRef(new Set<FurnitureKind>());
-  for (const kind of wanted) seen.current.add(kind);
+    const map = new Map<
+      MeshKey,
+      { kind: FurnitureKind; detail: FurnitureDetail }
+    >();
+    for (const f of spots) {
+      if (!inSeason(f.kind, summer) || (low && f.detail)) continue;
+      const detail = furnitureDetail(
+        f.kind,
+        Math.hypot(f.x - at[0], f.z - at[1]),
+        low,
+        overview,
+      );
+      if (detail) {
+        const key = meshKey(f.kind, detail);
+        if (!map.has(key)) map.set(key, { kind: f.kind, detail });
+      }
+    }
+    return map;
+  }, [spots, at, summer, low, overview]);
+  const seen = useRef(
+    new Map<MeshKey, { kind: FurnitureKind; detail: FurnitureDetail }>(),
+  );
+  for (const [key, spec] of wanted) seen.current.set(key, spec);
   // dim with the night like the rest of the city (dimForDay in meshes.ts)
   const { neon } = useDaylight();
   useEffect(() => {
-    dimMeshes([...meshes.values()].flat(), 1 - 0.55 * neon);
-    glowVending(meshes.get("vending") ?? [], neon);
+    dimMeshes(
+      [...meshes.values()].flatMap((e) => e.parts),
+      1 - 0.55 * neon,
+    );
+    glowVending(meshes.get(meshKey("vending", "near"))?.parts ?? [], neon);
   }, [meshes, neon]);
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {
@@ -340,15 +391,15 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
     pads.mesh.visible = !ao && pads.mesh.count > 0;
     // read by the screenshot script and tests: the models are in and placed
     if (DEBUG) canvas.dataset.furnitureKinds = JSON.stringify(drawn);
-    if (spots.length > 0 && [...wanted].every((kind) => meshes.has(kind)))
+    if (spots.length > 0 && [...wanted.keys()].every((key) => meshes.has(key)))
       canvas.dataset.furniture = "ready";
   }, [meshes, pads, ao, wanted, spots, at, low, summer, overview, canvas]);
   return (
     <>
       <primitive object={pads.mesh} />
-      {[...seen.current].map((kind) => (
-        <Suspense key={kind} fallback={null}>
-          <FurnitureModel kind={kind} report={report} />
+      {[...seen.current].map(([key, { kind, detail }]) => (
+        <Suspense key={key} fallback={null}>
+          <FurnitureModel kind={kind} detail={detail} report={report} />
         </Suspense>
       ))}
     </>

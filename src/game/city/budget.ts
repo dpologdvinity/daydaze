@@ -10,11 +10,12 @@ import { FOOD_CARTS, FOOD_DRAW_RANGE, VENDOR_RANGE } from "./vendors.ts";
 import { cellsWithin } from "./cells.ts";
 import {
   FURNITURE_KINDS,
+  FURNITURE_LOD,
   FURNITURE_RANGE,
   PAD_RADIUS,
   MODEL_DIR,
   OVERVIEW_RANGE_SCALE,
-  furnitureVisible,
+  furnitureDetail,
   type FurnitureKind,
 } from "./furniture.ts";
 import {
@@ -152,6 +153,20 @@ export const MODEL_COST: Readonly<
   "street/acunit-2": { tris: 136, parts: 1 },
   "street/fireescape": { tris: 1500, parts: 1 },
   "street/fireescape-r": { tris: 1500, parts: 1 },
+  "street/fireescape-lo": { tris: 250, parts: 1 },
+  "street/fireescape-r-lo": { tris: 250, parts: 1 },
+  "street/bicycle-lo": { tris: 200, parts: 1 },
+  "street/trafficlight-lo": { tris: 200, parts: 1 },
+  "street/bikerack-lo": { tris: 180, parts: 1 },
+  "street/newsbox-lo": { tris: 200, parts: 2 },
+  "street/planter-lo": { tris: 179, parts: 3 },
+  "park/fountain-lo": { tris: 220, parts: 1 },
+  "garden/wisteria-lo": { tris: 1200, parts: 2 },
+  "garden/rose-arch-lo": { tris: 350, parts: 1 },
+  "garden/flower-box-lo": { tris: 240, parts: 1 },
+  "garden/hanging-planter-lo": { tris: 240, parts: 1 },
+  "garden/ivy-arch-lo": { tris: 200, parts: 1 },
+  "garden/hedge-lo": { tris: 200, parts: 1 },
   "park/fountain": { tris: 899, parts: 1 },
   "park/gazebo": { tris: 358, parts: 1 },
   "park/rowboat": { tris: 350, parts: 1 },
@@ -217,8 +232,8 @@ export const MODEL_COST: Readonly<
 /** The low tier's far-twin tree model for a variant (CityTrees). */
 const treeModel = (variant: number) => `nature/street-tree-${variant + 1}-lo`;
 /** A furniture kind's model (CityFurniture's url). */
-const furnitureModel = (kind: FurnitureKind) =>
-  `${MODEL_DIR[kind] ?? "street"}/${kind}`;
+const furnitureModel = (kind: FurnitureKind, far = false) =>
+  `${MODEL_DIR[kind] ?? "street"}/${kind}${far ? "-lo" : ""}`;
 const growthModel = (kind: GrowthKind) => `nature/${GROWTH_MODELS[kind]}`;
 
 /** Every model the low-tier cost reads. */
@@ -245,7 +260,10 @@ export function modelsInBudget(): string[] {
         k === "park/lawn-chair",
     ),
     "butterfly/butterfly",
-    ...FURNITURE_KINDS.map(furnitureModel),
+    ...FURNITURE_KINDS.map((k) => furnitureModel(k, false)),
+    ...FURNITURE_KINDS.filter((k) => k in FURNITURE_LOD).map((k) =>
+      furnitureModel(k, true),
+    ),
     ...CITY_FLEET.map((s) => shipModel(s.kind, true)),
     ...Object.keys(GROWTH_MODELS)
       .filter((k): k is GrowthKind => k in GROWTH_MODELS)
@@ -667,12 +685,14 @@ export function lowTierCost(
   for (const t of plan.trees)
     if (away(t.x, t.z) <= TREE_LOW_FAR) add(treeModel(t.variant));
   let furniturePads = 0;
-  for (const f of plan.furniture)
-    if (!f.detail && furnitureVisible(f.kind, away(f.x, f.z), true, !bays)) {
-      add(furnitureModel(f.kind));
-      // CityFurniture draws at most CAPACITY pads
-      if (PAD_RADIUS[f.kind] !== undefined) furniturePads++;
-    }
+  for (const f of plan.furniture) {
+    if (f.detail) continue;
+    const detail = furnitureDetail(f.kind, away(f.x, f.z), true, !bays);
+    if (!detail) continue;
+    add(furnitureModel(f.kind, detail === "far"));
+    // CityFurniture draws at most CAPACITY pads
+    if (PAD_RADIUS[f.kind] !== undefined) furniturePads++;
+  }
   const grown = new Map<GrowthKind, number>();
   // pulled out to the overview, the undergrowth near her is not drawn
   for (const g of bays ? GROWTH : []) {

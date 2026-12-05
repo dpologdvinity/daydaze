@@ -177,6 +177,46 @@ export const furnitureVisible = (
   FURNITURE_RANGE[kind][low ? 0 : 1] * (overview ? OVERVIEW_RANGE_SCALE : 1);
 
 /**
+ * Near/far LOD split (meters from the player) for kinds with a decimated
+ * `-lo.glb` far twin (art/street/build_lo.py). Beyond this distance on the
+ * high tier—and everywhere on the low tier—the `-lo` twin is drawn instead.
+ */
+export const FURNITURE_LOD: Partial<Record<FurnitureKind, number>> = {
+  fireescape: 30,
+  "fireescape-r": 30,
+  bicycle: 22,
+  trafficlight: 45,
+  bikerack: 25,
+  newsbox: 25,
+  planter: 25,
+  fountain: 55,
+  wisteria: 25,
+  "rose-arch": 28,
+  "flower-box": 25,
+  "hanging-planter": 25,
+  "ivy-arch": 28,
+  hedge: 28,
+};
+
+export type FurnitureDetail = "near" | "far";
+
+/** Detail level for a spot at `distance` meters, or `null` when out of range. */
+export function furnitureDetail(
+  kind: FurnitureKind,
+  distance: number,
+  low: boolean,
+  overview = false,
+): FurnitureDetail | null {
+  if (!furnitureVisible(kind, distance, low, overview)) return null;
+  const near = FURNITURE_LOD[kind];
+  if (near === undefined) return "near";
+  if (low) return "far";
+  return distance <= near * (overview ? OVERVIEW_RANGE_SCALE : 1)
+    ? "near"
+    : "far";
+}
+
+/**
  * Where the signal lenses sit on the traffic light model (art/street/build_street.py
  * scales it to match): the top lens' height, the gap between lenses, and how far
  * the lens face stands out from the pole. Traffic.tsx draws the lit bulbs there.
