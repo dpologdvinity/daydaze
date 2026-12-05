@@ -120,16 +120,26 @@ Main Avenue under the El wears
 drains and covers from one canvas atlas in one instanced mesh, plus a shade
 band with sun stripes through the deck's ties that follows the sun.
 
-Loading: the city's first picture waits only on what is near. Region parts (the
-band shell, dog yard, market, Ferris wheel)
-and each street-furniture kind sit in their own `Suspense` and fetch their
-models when the plan or the player first comes near (`city/preloadNear.ts`,
-`CityFurniture.tsx`), not at startup; panels with big static data (the credits
-ledger) and drei's `Environment` (a high-tier night) are lazy chunks. Shaders
-compile behind the loading veil (`Warmup`) and for late content (`LateWarmup`),
-and `checkShaderErrors` is off in production builds so the driver is not made
-to finish linking just to read an info log. `?programs=1` logs every linked
+The city's first picture waits only on what is near. Region parts (the
+band shell, dog yard, market, Ferris wheel) and each street-furniture kind sit
+in their own `Suspense` and fetch their models when the plan or the player first
+comes near (`city/preloadNear.ts`, `CityFurniture.tsx`). Panels with big static
+data (the credits ledger) and drei's `Environment` (a high-tier night) are lazy
+chunks. `Warmup` compiles shaders behind the loading veil on initial world load
+and standalone trips. `LateWarmup` prepares late-arriving content.
+Production builds turn off `checkShaderErrors` to avoid finishing a shader link
+just to read its info log. `?programs=1` logs every linked
 program with its feature defines, for `scripts/perf-profile.ts`.
+
+As walk-in venues are enabled, the city keeps its scene, camera and collision
+loaded through the threshold. Nearby building shells and floors stay present.
+Preload furnishings and other optional contents inside venue-local suspense
+boundaries, and prepare their shaders against the city rig using late warmup.
+Opening a venue keeps the street visible and the loading veil down. The city
+owns sky, fog, clock and the frame budget for the combined view. Public venues
+keep the city socket and derive venue from accepted position and floor.
+Standalone trips keep their scene and loading path.
+[Walk-in Interiors Design](docs/specs/2026-12-04-walk-in-interiors-design.md)
 
 ## Game logic (`src/game`)
 

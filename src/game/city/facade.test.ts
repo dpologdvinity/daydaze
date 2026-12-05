@@ -12,6 +12,7 @@ import {
   BAY_RANGE,
   BAY_VARIANTS,
   BAY_WIDTH,
+  CORNICE_ROOM,
   OCCUPIED,
   STOREY,
   STYLES,
@@ -208,7 +209,7 @@ type Gltf = {
     }[];
   }[];
   materials: { name: string }[];
-  accessors: { count: number; max?: number[] }[];
+  accessors: { count: number; min?: number[]; max?: number[] }[];
 };
 const isGltf = (v: unknown): v is Gltf =>
   typeof v === "object" &&
@@ -287,5 +288,29 @@ test("every cornice tops out at the wall cap, one cornice height above its origi
     const top = (n.translation?.[1] ?? 0) + ((n.scale?.[1] ?? 1) * max) / 32767;
     // facade.ts places a cornice CORNICE_HEIGHT (1 m) under the wall's cap
     assert.ok(Math.abs(top - 1) < 0.01, `${n.name} tops out at ${top} m`);
+  }
+});
+
+test("every cornice fits inside its CORNICE_ROOM clearance below the wall cap", () => {
+  const json = glbJson();
+  for (const v of BAY_FAMILIES.cornice) {
+    const n = json.nodes.find((node) => node.name === v);
+    assert.ok(n, `${v} missing from facade.glb`);
+    const prims = json.meshes[n.mesh ?? -1]?.primitives ?? [];
+    const min = Math.min(
+      ...prims.map(
+        (p) => json.accessors[p.attributes.POSITION]?.min?.[1] ?? NaN,
+      ),
+    );
+    const max = Math.max(
+      ...prims.map(
+        (p) => json.accessors[p.attributes.POSITION]?.max?.[1] ?? NaN,
+      ),
+    );
+    const depth = ((n.scale?.[1] ?? 1) * (max - min)) / 32767;
+    assert.ok(
+      depth <= CORNICE_ROOM[v] - 0.05,
+      `${v} hangs ${depth.toFixed(3)} m below cap, needs > ${(depth + 0.05).toFixed(2)} (got ${CORNICE_ROOM[v]})`,
+    );
   }
 });

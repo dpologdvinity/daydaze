@@ -75,8 +75,13 @@ import { pose, type Rig } from "../pose.ts";
 import { useGraphics, useQuality } from "../../world/quality.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/gaits.ts";
 import { BUILT_STRIDE, walkPhaseRate } from "../../../game/dance/stride.ts";
-import { syncOffset } from "../../../game/dance/sync.ts";
-import { danceClock } from "../danceClock.ts";
+import {
+  danceRate,
+  danceTime,
+  syncOffset,
+  type Tempo,
+} from "../../../game/dance/sync.ts";
+import { readDanceClock, type DanceClock } from "../danceClock.ts";
 import {
   BONE,
   BuiltPose,
@@ -190,6 +195,8 @@ const front = new THREE.Vector3();
 const headQ = new THREE.Quaternion();
 const parentQ = new THREE.Quaternion();
 const gazeQ = new THREE.Quaternion();
+const danceClockBuf: DanceClock = { now: 0, tempo: null };
+const danceTempoBuf: Tempo = { bpm: 0, startedAt: 0 };
 
 /** A doll's clip player: its mixer, the clip playing, and how far the
  * built pose is faded in over it (0..1). */
@@ -221,6 +228,9 @@ type Anim = {
   jumped: number;
   /** The last reaction count seen (-1 before the first look). */
   reacted: number;
+  /** Audio tempo last synced to a playing dance clip (0/-1 when unset). */
+  beatBpm: number;
+  beatStart: number;
 };
 const JOINTS = [
   "body",
@@ -1523,6 +1533,8 @@ export function HumanDoll({
       run: null,
       jumped: -1,
       reacted: -1,
+      beatBpm: -1,
+      beatStart: -1,
     };
     return () => {
       mixer.stopAllAction();
@@ -1816,10 +1828,16 @@ export function HumanDoll({
       }
       const clip = want && want.id ? clips?.get(want.id) : undefined;
       if (want && clip) {
+        const once = a.trans !== null || a.run !== null;
+        const isDance = !once && clipOf(want.id)?.kind === "dance";
+        let rate = want.rate;
+        if (isDance) {
+          readDanceClock(danceClockBuf, danceTempoBuf);
+          rate = danceRate(danceClockBuf.tempo, clip.duration);
+        }
         if (a.playing !== want.id) {
           const next = a.mixer.clipAction(clip);
           next.reset();
-          const once = a.trans !== null || a.run !== null;
           next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
           next.clampWhenFinished = once;
           // a pair dances in step on the shared clock (the follow half a loop
@@ -1828,23 +1846,45 @@ export function HumanDoll({
             couple && clipOf(want.id)?.kind !== "walk"
               ? state.clock.elapsedTime
               : seed * 1.37;
-          // a solo dance takes its place from the shared clock (sync.ts): dolls on
-          // the same move are in step, beginning on the club's beat
-          const shared = !once && !couple && clipOf(want.id)?.kind === "dance";
-          const dc = shared ? danceClock() : null;
+          // dances take their place and pace from the shared audio beat clock (sync.ts)
           next.time = once
             ? 0
-            : dc
-              ? syncOffset(dc.now, dc.tempo, clip.duration)
+            : isDance
+              ? (syncOffset(
+                  danceClockBuf.now,
+                  danceClockBuf.tempo,
+                  clip.duration,
+                  rate,
+                ) +
+                  want.offset) %
+                clip.duration
               : (from + want.offset) % clip.duration;
           next.play();
           if (a.action && a.action !== next)
             next.crossFadeFrom(a.action, fade, false);
           a.action = next;
           a.playing = want.id;
+          a.beatBpm = isDance ? (danceClockBuf.tempo?.bpm ?? 0) : -1;
+          a.beatStart = isDance ? (danceClockBuf.tempo?.startedAt ?? 0) : -1;
+        } else if (isDance && a.action) {
+          const bpm = danceClockBuf.tempo?.bpm ?? 0;
+          const startedAt = danceClockBuf.tempo?.startedAt ?? 0;
+          if (a.beatBpm !== bpm || a.beatStart !== startedAt) {
+            a.action.time =
+              (syncOffset(
+                danceClockBuf.now,
+                danceClockBuf.tempo,
+                clip.duration,
+                rate,
+              ) +
+                want.offset) %
+              clip.duration;
+            a.beatBpm = bpm;
+            a.beatStart = startedAt;
+          }
         }
-        // a walk keeps pace with the ground (stride.ts)
-        if (a.action) a.action.timeScale = want.rate;
+        // walks match the ground (stride.ts); dances match the beat clock (sync.ts)
+        if (a.action) a.action.timeScale = rate;
       }
       // the built pose fades in where no clip plays (before the file loads, the
       // hand-made dances and poses for two, the hip-pop) and out where one does
@@ -1869,8 +1909,14 @@ export function HumanDoll({
       kiss.current.shut = false;
       if (a.built > 0) {
         const move = mood === "dance" && !moving ? danceMove(dance) : null;
-        // a kiss runs on the pair clock, so both partners lean in together
-        const mt = move?.synced ? pairNow() : t;
+        const beatSync = move !== null && !move.synced && move.groove !== false;
+        if (beatSync) readDanceClock(danceClockBuf, danceTempoBuf);
+        // a kiss runs on the pair clock; dances run on the audio beat clock
+        const mt = move?.synced
+          ? pairNow()
+          : beatSync
+            ? danceTime(danceClockBuf.now, danceClockBuf.tempo, t)
+            : t;
         kiss.current.on = move?.synced === true;
         kiss.current.shut = move ? eyesShut(move, mt) : false;
         const danced = !move
@@ -1883,7 +1929,7 @@ export function HumanDoll({
         pose(
           proxy,
           gait.seated ? "sit" : moving ? "walk" : mood,
-          t,
+          beatSync ? mt : t,
           phase.current,
           calm,
           danced,

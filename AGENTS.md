@@ -103,10 +103,17 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   `docs/assets.md` and `src/game/credits.ts` (a test checks they match).
 - Render budget on the low tier: under 250 draw calls, under 300k triangles,
   at most 4 real lights. Instance; allocate nothing inside `useFrame`.
-- A new room needs: the `RoomId` union, `ROOMS`, the key list in
-  `rooms.test.ts`, `ROOM_HINTS`, `ROOM_SHOTS`, `SCENES`, and a city door or gate
-  with an exit back to the sidewalk. Edits to shared room files stay small and
-  additive.
+- Every new place needs a `RoomId`, `ROOMS` and its key in `rooms.test.ts`,
+  `ROOM_HINTS`, and `ROOM_SHOTS`. Keep changes to shared room files small.
+- A new city venue uses the [walk-in design](docs/specs/2026-12-04-walk-in-interiors-design.md).
+  Register its building, room-local placement, floor and opening, with a
+  physical route to and from the sidewalk. Wire its contents into city
+  streaming, derive its venue from position and floor, and verify low-tier
+  views from inside, the doorway and the sidewalk. Gate age-restricted
+  access, visibility and interactions.
+- A standalone trip uses `SCENES` and a defined entry, arrival and return
+  route. Keep a working portal and return landing until an existing
+  standalone venue's walk-in placement is enabled.
 
 ## Agent workflow
 
