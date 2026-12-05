@@ -32,7 +32,7 @@ jobs:
         run: |
           selection=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node scripts/appearance-paths.ts)
           if [[ "$selection" == true ]]; then
-            matrix=$(jq -cn --argjson count "$APPEARANCE_SHARD_COUNT" '[range(0; $count)]')
+            matrix=$(jq -cn --arg count "$APPEARANCE_SHARD_COUNT" '[range(0; ($count | tonumber))]')
             printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
           fi
 

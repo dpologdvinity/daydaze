@@ -1,4 +1,4 @@
-// Checks manifest completeness and safe output for the browsable gallery.
+// Checks manifest completeness and safe output for the gallery index.
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -11,11 +11,11 @@ test("gallery labels are escaped and links are derived from safe case IDs", () =
   const [row] = appearanceCases();
   assert.ok(row);
   const html = galleryHtml([
-    { ...row, feature: "<script>", option: '" unsafe &' },
+    { ...row, feature: "<Feature>", option: '" unsafe &' },
   ]);
-  assert.match(html, /&lt;script&gt;/);
+  assert.match(html, /&lt;Feature&gt;/);
   assert.match(html, /&quot; unsafe &amp;/);
-  assert.doesNotMatch(html, /<script>/);
+  assert.ok(!html.includes("<Feature>"));
   assert.throws(() => galleryHtml([{ ...row, id: '../"bad' }]));
 });
 

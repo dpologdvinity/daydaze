@@ -47,6 +47,7 @@ async function capture(
     if (response.status() >= 400)
       errors.push(`${response.status()} ${response.url()}`);
   });
+  // cspell:ignore requestfailed
   page.on("requestfailed", (request) => {
     errors.push(
       `${request.failure()?.errorText ?? "Request failed"} ${request.url()}`,

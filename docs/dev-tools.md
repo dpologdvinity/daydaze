@@ -258,7 +258,7 @@ usual in-game shots.
 For a local sample with Vite running, use:
 
 ```sh
-APPEARANCE_CASES=feminine-eyeshape-almond,masculine-hearing-teal \
+APPEARANCE_CASES=feminine-gait-natural,masculine-hearing-teal \
   node scripts/appearance-shots.ts
 ```
 
