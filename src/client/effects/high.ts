@@ -93,6 +93,12 @@ export function skipAhead(seconds: number): void {
   changed();
 }
 
+/** Dev only: drops every dose at once, so the next frame is sober. */
+export function clearDoses(): void {
+  taken.length = 0;
+  changed();
+}
+
 export function onHighChange(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

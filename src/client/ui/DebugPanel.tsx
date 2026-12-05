@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { RoomId } from "../../game/rooms.ts";
 import { drink, passTime } from "../effects/drunk.ts";
-import { skipAhead, take } from "../effects/high.ts";
+import { clearDoses, skipAhead, take } from "../effects/high.ts";
 import {
   DOSES,
   STRAINS,
@@ -244,6 +244,9 @@ export function DebugPanel({ onGo }: { onGo: (room: RoomId) => void }) {
               Debug: take {dose}
             </button>
           ))}
+          <button type="button" onClick={clearDoses}>
+            Debug: clear doses
+          </button>
         </>
       )}
       <button
