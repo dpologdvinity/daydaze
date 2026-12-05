@@ -2853,6 +2853,48 @@ test("Speedway: race starts, car moves, HUD shows lap 1", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("Speedway: a bumper collision jolts the rider and leaving frees the seat", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto(`${LOW}&room=speedway`);
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-race-phase", "walk");
+  await page.waitForFunction(() => Reflect.has(window, "__dd"));
+  await page.getByRole("button", { name: "Bumper cars" }).click();
+  await expect(canvas).toHaveAttribute("data-race-phase", "bumpers");
+  // The bots converge on the parked car and the seat lifts on impact.
+  const lifted = await page.waitForFunction(() => {
+    const get = (object: unknown, key: string): unknown =>
+      typeof object === "object" && object !== null
+        ? Reflect.get(object, key)
+        : undefined;
+    const seat = get(get(Reflect.get(window, "__dd"), "player"), "seat");
+    const y = get(get(seat, "position"), "y");
+    return get(seat, "sit") === true && typeof y === "number" && y > 0.205;
+  });
+  await lifted.dispose();
+  await page.getByRole("button", { name: "Leave the car" }).click();
+  await expect(canvas).toHaveAttribute("data-race-phase", "walk");
+  await expect(page.getByRole("region", { name: "Bumper cars" })).toHaveCount(
+    0,
+  );
+  const onFoot = await page.evaluate(() => {
+    const probe: unknown = Reflect.get(window, "__dd");
+    const player: unknown =
+      typeof probe === "object" && probe !== null
+        ? Reflect.get(probe, "player")
+        : undefined;
+    return (
+      typeof player === "object" &&
+      player !== null &&
+      Reflect.get(player, "seat") === null
+    );
+  });
+  expect(onFoot).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test("Speedway on a phone: on-screen pedals drive the car", async ({
   browser,
 }) => {
@@ -4783,7 +4825,17 @@ test("the Water Park water-gun battle splashes a swimmer and pays a prize", asyn
   // The left swimmer is in the arc four aim steps from center.
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
   const trigger = panel.getByRole("button", { name: "Squirt!" });
-  await trigger.click();
+  // Queue a miss in the same task, before the first jet reaches the swimmer.
+  await trigger.evaluate((button) => {
+    if (!(button instanceof HTMLButtonElement)) return;
+    button.click();
+    for (let i = 0; i < 4; i++)
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+    button.click();
+  });
+  await expect(canvas).toHaveAttribute("data-water-shots", "2");
   await expect(canvas).toHaveAttribute("data-water-doll-hit", "1", {
     timeout: 60_000,
   });
@@ -4793,7 +4845,7 @@ test("the Water Park water-gun battle splashes a swimmer and pays a prize", asyn
   // Enter on the focused button clicks it natively, without waiting for the
   // panel's ticking clock to hold the layout still
   await trigger.focus();
-  for (let i = 0; i < 23; i++) await page.keyboard.press("Enter");
+  for (let i = 0; i < 22; i++) await page.keyboard.press("Enter");
   await expect(panel.getByRole("status")).toContainText("Battle over", {
     timeout: 60_000,
   });
