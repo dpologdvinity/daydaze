@@ -111,7 +111,22 @@ export function worldMapped<M extends THREE.MeshStandardMaterial>(
       .replace(
         "#include <map_fragment>",
         [
-          THREE.ShaderChunk.map_fragment.replaceAll("vMapUv", uv),
+          macro > 0 && !turn
+            ? [
+                "#ifdef USE_MAP",
+                // two samples at noise-picked offsets, blended: no visible road/sidewalk repeat
+                "float wk = boxNoise(vWorldXZ * 0.08) * 8.0;",
+                "float wi = floor(wk); float wf = fract(wk);",
+                "vec2 wOffA = sin(vec2(3.0, 7.0) * wi);",
+                "vec2 wOffB = sin(vec2(3.0, 7.0) * (wi + 1.0));",
+                `vec4 wColA = texture2D(map, ${uv} + wOffA);`,
+                `vec4 wColB = texture2D(map, ${uv} + wOffB);`,
+                "vec4 sampledDiffuseColor = mix(wColA, wColB,",
+                "  smoothstep(0.2, 0.8, wf - 0.1 * dot(wColA.rgb - wColB.rgb, vec3(1.0))));",
+                "diffuseColor *= sampledDiffuseColor;",
+                "#endif",
+              ].join("\n")
+            : THREE.ShaderChunk.map_fragment.replaceAll("vMapUv", uv),
           "float groundMul = 1.0;",
           "#ifdef USE_MAP",
           // three scales (about 33, 11 and 4 m), so some variation survives at every distance
