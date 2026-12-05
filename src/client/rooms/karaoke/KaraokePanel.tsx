@@ -35,6 +35,7 @@ const GENRE_NAMES: Record<Genre, string> = {
   "tin-pan-alley": "Tin Pan Alley",
   latin: "Latin",
   tango: "Tango",
+  danzon: "Danzón",
   world: "Around the world",
   holiday: "Holiday",
   party: "Party",
