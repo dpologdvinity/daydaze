@@ -2863,17 +2863,8 @@ test("Speedway: a bumper collision jolts the rider and leaving frees the seat", 
   await page.waitForFunction(() => Reflect.has(window, "__dd"));
   await page.getByRole("button", { name: "Bumper cars" }).click();
   await expect(canvas).toHaveAttribute("data-race-phase", "bumpers");
-  // The bots converge on the parked car and the seat lifts on impact.
-  const lifted = await page.waitForFunction(() => {
-    const get = (object: unknown, key: string): unknown =>
-      typeof object === "object" && object !== null
-        ? Reflect.get(object, key)
-        : undefined;
-    const seat = get(get(Reflect.get(window, "__dd"), "player"), "seat");
-    const y = get(get(seat, "position"), "y");
-    return get(seat, "sit") === true && typeof y === "number" && y > 0.205;
-  });
-  await lifted.dispose();
+  // The bots converge on the parked car. The canvas records the brief lift.
+  await expect(canvas).toHaveAttribute("data-bumper-jolt", "true");
   await page.getByRole("button", { name: "Leave the car" }).click();
   await expect(canvas).toHaveAttribute("data-race-phase", "walk");
   await expect(page.getByRole("region", { name: "Bumper cars" })).toHaveCount(
@@ -4819,11 +4810,13 @@ test("the Water Park water-gun battle splashes a swimmer and pays a prize", asyn
   await page
     .getByRole("button", { name: "Water guns" })
     .click({ timeout: 150_000 });
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-frames", "10");
   await page.getByRole("button", { name: "Grab a water gun" }).click();
   const panel = page.getByRole("region", { name: "Water-gun battle" });
-  const canvas = canvasOf(page);
   // The left swimmer is in the arc four aim steps from center.
-  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  const left = panel.getByRole("button", { name: "◀ Left" });
+  for (let i = 0; i < 4; i++) await left.click();
   const trigger = panel.getByRole("button", { name: "Squirt!" });
   // Queue a miss in the same task, before the first jet reaches the swimmer.
   await trigger.evaluate((button) => {

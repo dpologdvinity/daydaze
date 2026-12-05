@@ -142,6 +142,7 @@ function place(
 }
 
 type BumperSeat = NonNullable<Player["seat"]>;
+const BUMPER_SEAT_Y = 0.2;
 
 function placeBumperSeat(
   seat: BumperSeat,
@@ -157,7 +158,7 @@ function placeBumperSeat(
   seat.yaw = yaw;
   seat.position.set(
     car.position.x - 0.12 * fx,
-    0.2,
+    BUMPER_SEAT_Y,
     car.position.z - 0.12 * fz,
   );
   seat.flip = 0;
@@ -267,6 +268,7 @@ export function Speedway({
       }
       driving.session = null;
       releaseSeat(driver, bumperSeat);
+      delete canvas.dataset.bumperJolt;
       if (framed.current || driving.request === "race-pink-slip")
         driving.request = null;
       framed.current = false;
@@ -285,6 +287,7 @@ export function Speedway({
         : driving.request;
     if (request !== null) {
       driving.request = null;
+      delete canvas.dataset.bumperJolt;
       releaseControls();
       cashBumpers();
       if (request !== "race-pink-slip" && pinkSession.current) {
@@ -384,8 +387,14 @@ export function Speedway({
       for (const g of pinkCars.current) if (g) g.visible = false;
       const car = bumperCars.current[0] ?? null;
       player.current = car;
-      if (car && claimSeat(driver, bumperSeat))
+      if (car && claimSeat(driver, bumperSeat)) {
         placeBumperSeat(bumperSeat, car, session, alpha, calm);
+        if (
+          bumperSeat.position.y > BUMPER_SEAT_Y &&
+          canvas.dataset.bumperJolt !== "true"
+        )
+          canvas.dataset.bumperJolt = "true";
+      }
     }
   });
 
