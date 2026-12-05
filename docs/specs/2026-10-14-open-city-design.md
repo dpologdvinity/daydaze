@@ -57,15 +57,15 @@ The pitch is "GTA meets IMVU meets Fantage". The GTA part needs a continuous out
 - **Pedestrians.** Diverse dolls walk sidewalk loops and idle at benches and storefronts. They say lines from the situational line bank in the world content spec when tapped or bumped. No AI dialogue.
 - **Day and night.** A day–night clock drives the sky, street lights and neon, and neighborhood moods. Clubs get busy at night; cafes get busy by day.
 
-## Multiplayer later
+## Multiplayer and regional scaling
 
-The city cannot be one Durable Object for hundreds of players. When multiplayer is wired:
+Online play currently uses numbered copies of the whole city with distance-based player visibility. Public walk-in venues stay on the same city connection. Regional handoffs are a future scaling option:
 
 - Each city region is a group of cells with its own Durable Object, its own cap and its own numbered copies, exactly like rooms.
 - Players crossing into a new region hand over to that region's object, and players near a border also receive the neighbouring region's players (interest management).
 - Movement messages gain a vehicle state: on foot, or driving a given car at a given speed.
 
-None of this is built now. The data model above (cells grouped into regions) leaves room for it.
+The cell layout leaves room for this regional split. Walk-in venues build on the current city copies.
 
 ## Build phases
 
