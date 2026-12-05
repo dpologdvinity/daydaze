@@ -37,6 +37,8 @@ export const driving: {
   friendRace: { track: FriendTrack; startAt: number } | null;
   /** Walking across the city to a requested parked car; suppresses venue doors. */
   approaching: boolean;
+  /** Live world position of the chased car or jet ski for DepthOfField focus. */
+  focus: { x: number; y: number; z: number } | null;
 } = {
   session: null,
   request: null,
@@ -45,6 +47,7 @@ export const driving: {
   passenger: null,
   friendRace: null,
   approaching: false,
+  focus: null,
 };
 
 const held = new Set<Control>();

@@ -1,5 +1,7 @@
 // Pure atmospheric rules for the city: exponential height-fog density,
-// golden-hour light shafts, driving motion blur and floating dust motes.
+// golden-hour light shafts, driving motion blur, dust motes and splash height.
+import { onRoad } from "./drive.ts";
+import { groundAt } from "./ground.ts";
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.max(min, Math.min(max, value));
@@ -135,4 +137,15 @@ export function dustVisibility(
   out.opacity = (0.12 + 0.24 * day + 0.14 * g) * wetFade;
   out.warmth = clamp(0.25 + 0.45 * day + 0.3 * g, 0, 1);
   return out;
+}
+
+/**
+ * Surface Y where raindrop ground splashes sit in the city: 0.03 on roads and
+ * the beach, 0.16 on raised sidewalks, parks and boardwalk.
+ */
+export function rainSplashY(x: number, z: number): number {
+  if (onRoad([x, z], 0.15)) return 0.03;
+  const g = groundAt(x, z);
+  if (g === "sand" || g === "puddle") return 0.03;
+  return 0.16;
 }

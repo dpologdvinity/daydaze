@@ -34,7 +34,7 @@ const PRESET_HINTS: Record<GraphicsPreset, string> = {
   balanced:
     "Reflective floors, glow, soft ambient occlusion and sharper pixels.",
   realistic:
-    "Natural color, shadows and ambient occlusion. Wants a strong graphics card.",
+    "Natural color, shadows, ambient occlusion, light shafts and film camera. Wants a strong graphics card.",
   custom: "Your own mix of the switches below.",
 };
 

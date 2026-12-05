@@ -1017,7 +1017,7 @@ export function World({
                     dof={active.dof}
                     motionBlur={active.motionBlur}
                     film={active.film}
-                    focusTarget={player.pos}
+                    player={player}
                   />
                 </Suspense>
               ) : (

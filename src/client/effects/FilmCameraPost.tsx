@@ -17,35 +17,36 @@ import {
   sunShaftsLook,
 } from "../../game/city/atmosphere.ts";
 import { playerSpeed } from "../../game/speedway/session.ts";
-import { sunShaftsStore } from "../city/sunShaftsState.ts";
+import { sunMeshStore, sunShaftsLive } from "../city/sunShaftsState.ts";
 import { useReducedMotion } from "../motion.ts";
 import { driving } from "../world/driving.ts";
+import type { Player } from "../world/PlayerController.tsx";
 
 const CAM_DIR = new Vector3();
 const SUN_DIR = new Vector3();
 
 /** Screen-space crepuscular sun rays occluded by city buildings. */
 export function CityGodRays() {
-  const { sunMesh, sun, golden, rain, storm, sunDirection } =
-    sunShaftsStore.use();
+  const { sunMesh } = sunMeshStore.use();
   const effectRef = useRef<GodRaysEffect>(null);
   const look = useMemo(() => createSunShaftsLook(), []);
+  const lookParams = useMemo(
+    () => ({ sun: 0, golden: 0, rain: 0, storm: false, alignment: 0 }),
+    [],
+  );
 
   useFrame(({ camera }) => {
     const effect = effectRef.current;
     if (!effect) return;
     camera.getWorldDirection(CAM_DIR);
+    const { sun, golden, rain, storm, sunDirection } = sunShaftsLive;
     SUN_DIR.set(sunDirection[0], sunDirection[1], sunDirection[2]).normalize();
-    sunShaftsLook(
-      {
-        sun,
-        golden,
-        rain,
-        storm,
-        alignment: CAM_DIR.dot(SUN_DIR),
-      },
-      look,
-    );
+    lookParams.sun = sun;
+    lookParams.golden = golden;
+    lookParams.rain = rain;
+    lookParams.storm = storm;
+    lookParams.alignment = CAM_DIR.dot(SUN_DIR);
+    sunShaftsLook(lookParams, look);
     const mat = effect.godRaysMaterial;
     mat.exposure = look.exposure;
     mat.weight = look.weight;
@@ -71,15 +72,24 @@ export function CityGodRays() {
   );
 }
 
-/** Subtle photographic depth of field keeping the player's zone sharp. */
-export function PlayerDepthOfField({ focusTarget }: { focusTarget: Vector3 }) {
+/** Subtle photographic depth of field keeping the active subject sharp. */
+export function PlayerDepthOfField({ player }: { player: Player }) {
   const effectRef = useRef<DepthOfFieldEffect>(null);
   const target = useMemo(() => new Vector3(), []);
+  const lastNear = useRef(-1);
+  const lastFar = useRef(-1);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const effect = effectRef.current;
     if (!effect) return;
-    target.set(focusTarget.x, focusTarget.y + 1.2, focusTarget.z);
+    if (camera.near !== lastNear.current || camera.far !== lastFar.current) {
+      lastNear.current = camera.near;
+      lastFar.current = camera.far;
+      effect.mainCamera = camera;
+    }
+    const focus = driving.focus ?? player.seat?.position ?? player.pos;
+    const yOffset = driving.focus ? 0 : 1.2;
+    target.set(focus.x, focus.y + yOffset, focus.z);
     effect.target = target;
   });
 
@@ -162,7 +172,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 	float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
 
 	// Subtle organic film grain weighted toward mid tones.
-	float t = floor(uTime * 24.0) * 0.137 * uMotion;
+	float t = mod(floor(uTime * 24.0), 1024.0) * 0.137 * uMotion;
 	float grain = filmHash(uv * 960.0 + vec2(t, t * 1.7)) - 0.5;
 	float midWeight = smoothstep(0.02, 0.2, lum) * (1.0 - smoothstep(0.65, 1.0, lum) * 0.6);
 	c += grain * 0.026 * midWeight;

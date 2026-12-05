@@ -6,6 +6,7 @@ import {
   cityFogDensity,
   drivingBlurStrength,
   dustVisibility,
+  rainSplashY,
   sunShaftsLook,
 } from "./atmosphere.ts";
 
@@ -75,4 +76,11 @@ test("dustVisibility is warmer and brighter in daylight than at night or in heav
   assert.ok(golden.opacity > storm.opacity);
   assert.ok(golden.warmth > night.warmth);
   assert.ok(night.opacity >= 0);
+});
+
+test("rainSplashY places splashes at road/sand level and raised sidewalk/boardwalk level", () => {
+  assert.equal(rainSplashY(0, 0), 0.03);
+  assert.equal(rainSplashY(0, 9.5), 0.16);
+  assert.equal(rainSplashY(40, 283), 0.16);
+  assert.equal(rainSplashY(40, 295), 0.03);
 });

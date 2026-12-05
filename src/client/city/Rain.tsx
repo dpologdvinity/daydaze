@@ -1,7 +1,8 @@
 // World-space rain/snow streaks and raindrop ground splashes, animated in shaders.
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import type { ShaderMaterial } from "three";
+import type { BufferAttribute, ShaderMaterial } from "three";
+import { rainSplashY } from "../../game/city/atmosphere.ts";
 import { hash } from "../../game/city/hash.ts";
 
 const vertexShader = /* glsl */ `
@@ -45,15 +46,14 @@ const SPLASH_VERTEX = /* glsl */ `
   varying float vFade;
 
   void main() {
-    const float span = 26.0;
     float life = fract(uTime * (1.8 + aSeed * 1.1) + aSeed * 17.0);
     float cycle = floor(uTime * (1.8 + aSeed * 1.1) + aSeed * 17.0);
-    vec2 jitter = vec2(
+    vec2 jitter = (vec2(
       fract(sin(cycle * 91.7 + aSeed * 43.1) * 43758.5),
       fract(cos(cycle * 63.3 + aSeed * 19.7) * 28461.9)
-    ) * 3.0;
-    vec2 offset = mod(position.xz + jitter - cameraPosition.xz + span * 0.5, span) - span * 0.5;
-    vec3 p = vec3(cameraPosition.x + offset.x, 0.04, cameraPosition.z + offset.y);
+    ) - 0.5) * 1.8;
+    vec3 p = vec3(position.x + jitter.x, position.y, position.z + jitter.y);
+    vec2 offset = p.xz - cameraPosition.xz;
     vec4 view = viewMatrix * vec4(p, 1.0);
     vPhase = life;
     vFade = smoothstep(1.2, 3.0, -view.z)
@@ -75,7 +75,7 @@ const SPLASH_FRAGMENT = /* glsl */ `
     if (r > 0.5) discard;
     float ringR = mix(0.08, 0.44, vPhase);
     float ring = smoothstep(0.08, 0.0, abs(r - ringR));
-    float crown = smoothstep(0.14, 0.0, length(uv - vec2(0.0, 0.14 * (1.0 - vPhase)))) * (1.0 - vPhase);
+    float crown = smoothstep(0.14, 0.0, length(uv + vec2(0.0, 0.14 * (1.0 - vPhase)))) * (1.0 - vPhase);
     float alpha = (ring * 0.55 + crown * 0.45) * (1.0 - vPhase) * vFade * uRain * 0.55;
     vec3 col = mix(vec3(0.68, 0.78, 0.88), vec3(0.75, 0.85, 1.0), uNight);
     gl_FragColor = vec4(col, alpha);
@@ -92,16 +92,22 @@ function RainSplashes({
   low: boolean;
   night: number;
 }) {
-  const { positions, seeds } = useMemo(() => {
+  const { offsets, positions, seeds } = useMemo(() => {
     const count = low ? 160 : 380;
+    const off = new Float32Array(count * 2);
     const pos = new Float32Array(count * 3);
     const seed = new Float32Array(count);
     for (let i = 0; i < count; i++) {
-      pos.set([hash(i, 11) * 26, 0.04, hash(i, 12) * 26], i * 3);
+      const ox = (hash(i, 11) - 0.5) * 26;
+      const oz = (hash(i, 12) - 0.5) * 26;
+      off.set([ox, oz], i * 2);
+      pos.set([ox, rainSplashY(ox, oz), oz], i * 3);
       seed[i] = hash(i, 13);
     }
-    return { positions: pos, seeds: seed };
+    return { offsets: off, positions: pos, seeds: seed };
   }, [low]);
+  const posAttr = useRef<BufferAttribute>(null);
+  const lastCam = useRef({ x: 0, z: 0, ready: false });
   const material = useRef<ShaderMaterial>(null);
   const uniforms = useMemo(
     () => ({
@@ -111,16 +117,40 @@ function RainSplashes({
     }),
     [],
   );
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     if (!material.current) return;
     material.current.uniforms.uTime.value = clock.elapsedTime;
     material.current.uniforms.uRain.value = amount;
     material.current.uniforms.uNight.value = night;
+    const cx = camera.position.x;
+    const cz = camera.position.z;
+    const last = lastCam.current;
+    if (
+      posAttr.current &&
+      (!last.ready || Math.hypot(cx - last.x, cz - last.z) > 2)
+    ) {
+      last.ready = true;
+      last.x = cx;
+      last.z = cz;
+      const count = seeds.length;
+      for (let i = 0; i < count; i++) {
+        const wx = cx + offsets[i * 2];
+        const wz = cz + offsets[i * 2 + 1];
+        positions[i * 3] = wx;
+        positions[i * 3 + 1] = rainSplashY(wx, wz);
+        positions[i * 3 + 2] = wz;
+      }
+      posAttr.current.needsUpdate = true;
+    }
   });
   return (
     <points name="city-rain-splashes" frustumCulled={false}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute
+          ref={posAttr}
+          attach="attributes-position"
+          args={[positions, 3]}
+        />
         <bufferAttribute attach="attributes-aSeed" args={[seeds, 1]} />
       </bufferGeometry>
       <shaderMaterial

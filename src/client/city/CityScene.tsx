@@ -57,7 +57,7 @@ import {
 import { Rain } from "./Rain.tsx";
 import { DustMotes } from "./DustMotes.tsx";
 import { installHeightFog } from "./heightFog.ts";
-import { sunShaftsStore } from "./sunShaftsState.ts";
+import { sunMeshStore, sunShaftsLive } from "./sunShaftsState.ts";
 import {
   cityFogDensity,
   createSunShaftsLook,
@@ -98,6 +98,29 @@ const CityMaterialDetail = lazy(() => import("./CityMaterialDetail.tsx"));
 
 installHeightFog();
 
+const SUN_DISC_VERT = /* glsl */ `
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = -mv.xyz;
+    vNormalView = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+const SUN_DISC_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  void main() {
+    float rim = max(0.0, dot(normalize(vNormalView), normalize(vViewPos)));
+    float glow = pow(rim, 1.6);
+    gl_FragColor = vec4(uColor, glow * uOpacity);
+  }
+`;
+
 function SunShaftEmitter({
   sun,
   golden,
@@ -112,54 +135,53 @@ function SunShaftEmitter({
   sunDirection: readonly [number, number, number];
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
+  const uniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color("#ffe4b5") },
+      uOpacity: { value: 0.7 },
+    }),
+    [],
+  );
   const material = useMemo(
     () =>
-      new THREE.MeshBasicMaterial({
-        color: "#ffe4b5",
+      new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader: SUN_DISC_VERT,
+        fragmentShader: SUN_DISC_FRAG,
         transparent: true,
-        opacity: 0.7,
         depthWrite: false,
         fog: false,
         toneMapped: false,
       }),
-    [],
+    [uniforms],
   );
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => {
-    const mesh = meshRef.current;
-    sunShaftsStore.set({
-      sunMesh: mesh,
-      sun,
-      golden,
-      rain,
-      storm,
-      sunDirection,
-    });
+    sunMeshStore.set({ sunMesh: meshRef.current });
     return () => {
-      sunShaftsStore.set({
-        sunMesh: null,
-        sun: 0,
-        golden: 0,
-        rain: 0,
-        storm: false,
-        sunDirection: [0, 1, -0.35],
-      });
+      sunMeshStore.set({ sunMesh: null });
     };
+  }, []);
+  useEffect(() => {
+    sunShaftsLive.sun = sun;
+    sunShaftsLive.golden = golden;
+    sunShaftsLive.rain = rain;
+    sunShaftsLive.storm = storm;
+    sunShaftsLive.sunDirection = sunDirection;
   }, [sun, golden, rain, storm, sunDirection]);
   const look = useMemo(() => createSunShaftsLook(), []);
+  const lookParams = useMemo(
+    () => ({ sun: 0, golden: 0, rain: 0, storm: false, alignment: 1 }),
+    [],
+  );
   useFrame(({ camera }) => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    sunShaftsLook(
-      {
-        sun,
-        golden,
-        rain,
-        storm,
-        alignment: 1,
-      },
-      look,
-    );
+    lookParams.sun = sun;
+    lookParams.golden = golden;
+    lookParams.rain = rain;
+    lookParams.storm = storm;
+    sunShaftsLook(lookParams, look);
     mesh.visible = look.active;
     if (!look.active) return;
     mesh.position.set(
@@ -167,8 +189,9 @@ function SunShaftEmitter({
       camera.position.y + sunDirection[1] * 390,
       camera.position.z + sunDirection[2] * 390,
     );
-    material.color.setRGB(...look.tint);
-    material.opacity = Math.min(0.85, 0.45 + 0.4 * sun) * (1 - 0.75 * rain);
+    uniforms.uColor.value.setRGB(look.tint[0], look.tint[1], look.tint[2]);
+    uniforms.uOpacity.value =
+      Math.min(0.85, 0.45 + 0.4 * sun) * (1 - 0.75 * rain);
   });
   return (
     <mesh
@@ -178,7 +201,7 @@ function SunShaftEmitter({
       renderOrder={-1}
       raycast={() => {}}
     >
-      <sphereGeometry args={[22, 16, 12]} />
+      <sphereGeometry args={[15, 16, 12]} />
     </mesh>
   );
 }
@@ -424,7 +447,7 @@ export function CityScene({
     <>
       <primitive attach="background" object={background} />
       <fogExp2 ref={fog} attach="fog" args={["#1a0d30", 0.004]} />
-      {post && shafts && (
+      {post && shafts && day.sun > 0.03 && (
         <SunShaftEmitter
           sun={day.sun}
           golden={day.golden}

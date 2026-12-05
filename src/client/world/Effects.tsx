@@ -9,10 +9,9 @@ import {
   Vignette,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import type { Vector3 } from "three";
 import { aoLook, type QualityTier } from "../../game/graphics.ts";
 import type { RoomId } from "../../game/rooms.ts";
-import { sunShaftsStore } from "../city/sunShaftsState.ts";
+import { sunMeshStore } from "../city/sunShaftsState.ts";
 import { ColorGrading } from "../effects/ColorGrading.tsx";
 import { DrunkPost } from "../effects/DrunkPost.tsx";
 import {
@@ -22,6 +21,7 @@ import {
   PlayerDepthOfField,
 } from "../effects/FilmCameraPost.tsx";
 import { AutoExposure } from "./AutoExposure.tsx";
+import type { Player } from "./PlayerController.tsx";
 
 /**
  * The post stack. `post` adds bloom and the vignette (not with `natural`), `ao` adds ambient
@@ -39,7 +39,7 @@ export default function Effects({
   dof,
   motionBlur,
   film,
-  focusTarget,
+  player,
 }: {
   room: RoomId;
   post: boolean;
@@ -54,7 +54,7 @@ export default function Effects({
   dof: boolean;
   motionBlur: boolean;
   film: boolean;
-  focusTarget: Vector3;
+  player: Player;
 }) {
   // 2x MSAA: at 1.5x resolution 4x samples cost more than they showed. The
   // occlusion pass (plus GodRays and DepthOfField) reads the depth buffer, which
@@ -62,7 +62,7 @@ export default function Effects({
   // instead. No halfRes: n8ao's half-size target is a shim that three 0.187
   // rejects (it threw on every frame).
   const look = aoLook(tier);
-  const sunMesh = sunShaftsStore.use().sunMesh;
+  const { sunMesh } = sunMeshStore.use();
   const shaftsActive = post && shafts && room === "city" && sunMesh !== null;
   const needsDepth = ao || (post && (shaftsActive || dof));
   return (
@@ -79,7 +79,7 @@ export default function Effects({
         />
       )}
       {shaftsActive && <CityGodRays />}
-      {post && dof && <PlayerDepthOfField focusTarget={focusTarget} />}
+      {post && dof && <PlayerDepthOfField player={player} />}
       {post && motionBlur && <DrivingMotionBlur />}
       {post && (
         <Bloom
