@@ -43,7 +43,7 @@ test("playerSpeed returns the player's car speed for city, bumper, and race sess
   city.car.speed = 12.5;
   assert.equal(playerSpeed(city), 12.5);
 
-  const bumpers = startBumpers(KART, 4);
+  const bumpers = startBumpers();
   bumpers.cars[0].state.speed = 6.2;
   assert.equal(playerSpeed(bumpers), 6.2);
 
