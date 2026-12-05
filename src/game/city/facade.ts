@@ -38,8 +38,17 @@ const OUT = 0.2;
 const PAD = 0.3;
 /** A cornice is this tall (the kit's module); its top is flush with the wall's. */
 const CORNICE_HEIGHT = 1;
-/** A window or shop bay leaves this much under the wall top for the cornice. */
-const CORNICE_ROOM = 1.1;
+/** A window or shop bay leaves at least this much under the wall top for each cornice. */
+export const CORNICE_ROOM: Record<CorniceVariant, number> = {
+  "c-trim": 1.1,
+  "c-metal": 1.1,
+  "c-brick": 1.1,
+  "c-trim-frieze": 1.1,
+  "c-double": 1.65,
+  "c-trim-guard": 1.7,
+  "c-metal-guard": 1.72,
+  "c-brick-guard": 1.72,
+};
 /** Bays never touch the ground storey within this of the door's center. */
 const DOOR_CLEAR = BAY_WIDTH / 2 + 1;
 const MAX_FLOORS = 6;
@@ -89,6 +98,7 @@ export const BAY_FAMILIES = {
   ],
 } as const;
 export type BayFamily = keyof typeof BAY_FAMILIES;
+export type CorniceVariant = (typeof BAY_FAMILIES.cornice)[number];
 export type BayVariant = (typeof BAY_FAMILIES)[BayFamily][number];
 /** Every variant: the node names in public/models/city-dream/facade.glb. */
 export const BAY_VARIANTS: readonly BayVariant[] = [
@@ -117,7 +127,7 @@ export type Style = {
   windows: readonly BayVariant[];
   shops: readonly BayVariant[];
   doors: readonly BayVariant[];
-  cornice: BayVariant;
+  cornice: CorniceVariant;
   /** Index into TRIMS. */
   trim: number;
 };
@@ -425,7 +435,8 @@ export function facadeBays(b: Building): Bay[] {
       let y = SIDEWALK_TOP + PLINTH * m.sy;
       for (
         let floor = 0;
-        floor < MAX_FLOORS && y + STOREY <= wall.top - CORNICE_ROOM;
+        floor < MAX_FLOORS &&
+        y + STOREY <= wall.top - CORNICE_ROOM[style.cornice];
       ) {
         if (!free(kind, wall, along, y, door)) {
           y += SCAN;
