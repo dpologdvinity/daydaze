@@ -1,0 +1,420 @@
+// The dev-only gallery catalog, generated from the same options as the mirror.
+import {
+  BODY_LABELS,
+  BODY_TRAITS,
+  DEFAULT_BODY,
+  type BodyShape,
+} from "../../game/body.ts";
+import { BROW_COLORS } from "../../game/brows.ts";
+import { GAITS } from "../../game/gaits.ts";
+import {
+  JEWELRY_GROUPS,
+  JEWELRY_SIDES,
+  METALS,
+  NO_JEWELRY,
+  STONES,
+  encodeJewelry,
+  piecesFor,
+  slotsFor,
+  type JewelrySide,
+  wearIn,
+} from "../../game/jewelry.ts";
+import {
+  BEARDS,
+  BINDIS,
+  BIRTHMARKS,
+  BLUSHES,
+  BODIES,
+  BROWS,
+  DEFAULT_FACE,
+  DEFAULT_LOOK,
+  DEFAULT_MAKEUP,
+  DEFAULT_SWIM,
+  EYESHADOWS,
+  EYE_COLORS,
+  FACE_PRESETS,
+  FACE_SLIDERS,
+  FIGURES,
+  FRAME_COLORS,
+  FRECKLES,
+  GLASSES,
+  GLOSSES,
+  HAIR_COLORS,
+  HAIR_STYLES,
+  HEARING_AIDS,
+  HIGHLIGHTERS,
+  LENSES,
+  LIMB_SPOTS,
+  LIMB_STYLES,
+  LINERS,
+  LIPS,
+  LIP_LINERS,
+  LIP_STYLES,
+  NATURAL_LIMBS,
+  NO_PIERCINGS,
+  OUTFIT_COLORS,
+  OUTFITS,
+  PIERCING_SPOTS,
+  PIERCING_STYLES,
+  SHADOW_STYLES,
+  SHOES,
+  SKINS,
+  STRENGTHS,
+  SWIMSUITS,
+  VITILIGO,
+  encodeFace,
+  encodeLimbs,
+  encodeMakeup,
+  encodePiercings,
+  type Look,
+  type Makeup,
+  type SwimLook,
+} from "../../game/look.ts";
+import {
+  GARMENTS,
+  SLOTS,
+  encodeWear,
+  outfitWear,
+  putOn,
+  type Garment,
+} from "../../game/wardrobe.ts";
+
+export type Framing =
+  | "face"
+  | "ear"
+  | "other-ear"
+  | "hair"
+  | "hair-front"
+  | "back"
+  | "body"
+  | "walk"
+  | "feet"
+  | "waist"
+  | "wrist";
+export type AppearanceCase = {
+  id: string;
+  feature: string;
+  option: string;
+  look: Look;
+  body: BodyShape;
+  swim?: SwimLook;
+  framing: Framing;
+};
+
+type Option<T extends string> = { id: T; label: string };
+type Changes = {
+  look?: Partial<Look>;
+  body?: BodyShape;
+  swim?: SwimLook;
+  framing?: Framing;
+};
+
+const BASE_LOOK: Look = {
+  ...DEFAULT_LOOK,
+  hairStyle: "bald",
+  outfit: "shorts",
+  outfitColor: "#565064",
+};
+const REVEALING: SwimLook = { ...DEFAULT_SWIM, color: BASE_LOOK.outfitColor };
+
+/** Independent choices, including shop items. No save or ownership is needed. */
+export function appearanceCases(): AppearanceCase[] {
+  return BODIES.flatMap(({ id: body }) => {
+    const cases: AppearanceCase[] = [];
+    const add = (
+      feature: string,
+      key: string,
+      option: string,
+      change: Changes = {},
+    ) => {
+      cases.push({
+        id: `${body}-${key.toLowerCase().replaceAll("#", "")}`,
+        feature,
+        option,
+        look: { ...BASE_LOOK, ...change.look, body },
+        body: change.body ?? DEFAULT_BODY,
+        ...(change.swim ? { swim: change.swim } : {}),
+        framing: change.framing ?? "face",
+      });
+    };
+    const options = <T extends string>(
+      feature: string,
+      key: string,
+      list: readonly Option<T>[],
+      change: (id: T) => Changes,
+    ) => {
+      for (const { id, label } of list)
+        add(feature, `${key}-${id}`, label, change(id));
+    };
+    const makeup = <K extends keyof Makeup>(
+      feature: string,
+      field: K,
+      list: readonly Option<Makeup[K]>[],
+      base: Partial<Makeup> = {},
+      look: Partial<Look> = {},
+      framing: Framing = "face",
+    ) =>
+      options(feature, field, list, (id) => ({
+        look: {
+          ...look,
+          makeup: encodeMakeup({ ...DEFAULT_MAKEUP, ...base, [field]: id }),
+        },
+        framing,
+      }));
+
+    options("Skin tone", "skin", SKINS, (skin) => ({ look: { skin } }));
+    const faceLabels = {
+      eye: "Eye shape",
+      nose: "Nose shape",
+      lips: "Lip shape",
+      face: "Face shape",
+    };
+    for (const { field, key, options: variants } of FACE_PRESETS) {
+      options<string>(faceLabels[key], field, variants, (id) => ({
+        look: { face: encodeFace({ ...DEFAULT_FACE, [field]: id }) },
+      }));
+    }
+    options("Eye color", "eyes", EYE_COLORS, (eyeColor) => ({
+      look: { face: encodeFace({ ...DEFAULT_FACE, eyeColor }) },
+    }));
+    const samples = ["Minimum", "Midpoint", "Maximum"];
+    for (const { id, label } of FACE_SLIDERS) {
+      for (const [i, option] of samples.entries())
+        add(label, `face-${id}-${i}`, option, {
+          look: { face: encodeFace({ ...DEFAULT_FACE, [id]: i - 1 }) },
+        });
+    }
+    for (const trait of BODY_TRAITS) {
+      for (const [i, option] of samples.entries())
+        add(BODY_LABELS[trait], `body-${trait}-${i}`, option, {
+          body: { ...DEFAULT_BODY, [trait]: i * 50 },
+          swim: REVEALING,
+          framing: "body",
+        });
+    }
+    options("Figure", "figure", FIGURES, (figure) => ({
+      look: { face: encodeFace({ ...DEFAULT_FACE, figure }) },
+      swim: REVEALING,
+      framing: "body",
+    }));
+    options("Lipstick", "lipstick", LIPS, (lips) => ({ look: { lips } }));
+    options("Brow shape", "brow", BROWS, (brows) => ({ look: { brows } }));
+    options("Brow color", "brow-color", BROW_COLORS, (browColor) => ({
+      look: { browColor },
+    }));
+    options("Eyeshadow color", "shadow-color", EYESHADOWS, (shadow) => ({
+      look: {
+        shadow,
+        makeup: encodeMakeup({ ...DEFAULT_MAKEUP, shadowStyle: "cut-crease" }),
+      },
+    }));
+    makeup(
+      "Eyeshadow style",
+      "shadowStyle",
+      SHADOW_STYLES,
+      {},
+      { shadow: "#7457ca" },
+    );
+    makeup("Eyeliner", "liner", LINERS);
+    const lipstick = { lips: "lips-hot-pink-glam" };
+    makeup("Lip finish", "gloss", GLOSSES, {}, lipstick);
+    makeup("Lip liner", "lipLiner", LIP_LINERS, {}, lipstick);
+    makeup("Lip style", "lipStyle", LIP_STYLES, {}, lipstick);
+    makeup("Blush color", "blush", BLUSHES, { blushStrength: "medium" });
+    makeup("Blush strength", "blushStrength", STRENGTHS, { blush: "rose" });
+    makeup("Highlighter", "highlight", HIGHLIGHTERS);
+    makeup("Freckles", "freckles", FRECKLES);
+    makeup("Vitiligo", "vitiligo", VITILIGO);
+    makeup("Birthmarks", "birthmark", BIRTHMARKS);
+    makeup("Glasses", "glasses", GLASSES);
+    makeup("Frame color", "frameColor", FRAME_COLORS, { glasses: "round" });
+    makeup("Lens tint", "lens", LENSES, { glasses: "round" });
+    makeup("Bindi", "bindi", BINDIS);
+    makeup("Hearing aids", "hearing", HEARING_AIDS, {}, {}, "ear");
+
+    const frontHair: readonly Look["hairStyle"][] = [
+      "bob",
+      "sleek-bob",
+      "fringe",
+      "side-fringe",
+      "edges",
+      "slick-back",
+      "bald",
+      "hijab",
+      "head-wrap",
+      "turban",
+    ];
+    options("Hair style", "hair", HAIR_STYLES, (hairStyle) => ({
+      look: { hairStyle, hairColor: "#4a2a1c" },
+      framing: frontHair.includes(hairStyle) ? "hair-front" : "hair",
+    }));
+    options("Hair color", "hair-color", HAIR_COLORS, (hairColor) => ({
+      look: { hairStyle: "long-waves", hairColor },
+      framing: "hair",
+    }));
+    options("Facial hair", "beard", BEARDS, (beard) => ({ look: { beard } }));
+    options(
+      "Walk style",
+      "gait",
+      GAITS.filter((g) => g.id !== "carrying"),
+      (gait) => ({
+        look: { gait, hairStyle: "crop" },
+        framing: "walk",
+      }),
+    );
+
+    for (const spot of LIMB_SPOTS) {
+      options(spot.label, `limb-${spot.id}`, LIMB_STYLES, (id) => ({
+        look: { limbs: encodeLimbs({ ...NATURAL_LIMBS, [spot.id]: id }) },
+        swim: REVEALING,
+        framing: "feet",
+      }));
+    }
+    for (const spot of PIERCING_SPOTS) {
+      options(
+        `${spot.label} piercing`,
+        `piercing-${spot.id}`,
+        PIERCING_STYLES,
+        (id) => ({
+          look: {
+            piercings: encodePiercings({ ...NO_PIERCINGS, [spot.id]: id }),
+          },
+          ...(spot.id === "navel" ? { framing: "waist", swim: REVEALING } : {}),
+        }),
+      );
+    }
+
+    const jewelryFraming: Record<
+      (typeof JEWELRY_GROUPS)[number]["id"],
+      Framing
+    > = {
+      lobe: "ear",
+      upper: "ear",
+      collar: "face",
+      necklace: "waist",
+      wrist: "wrist",
+      hand: "wrist",
+      ankle: "feet",
+      crown: "hair-front",
+      hairBack: "back",
+      hairSide: "ear",
+    };
+    for (const group of JEWELRY_GROUPS) {
+      const pieces = piecesFor(group.id);
+      const jewelry = (
+        piece: string,
+        metal = "gold",
+        stone = "none",
+        side: JewelrySide = "both",
+      ): Changes => ({
+        look: {
+          jewelry: encodeJewelry(
+            wearIn(NO_JEWELRY, slotsFor(group.id, side), {
+              piece,
+              metal,
+              stone,
+            }),
+          ),
+          ...(group.id === "hairBack" ? { hairStyle: "ponytail" } : {}),
+        },
+        framing:
+          jewelryFraming[group.id] === "ear" && side === "right"
+            ? "other-ear"
+            : jewelryFraming[group.id],
+        ...(group.id === "ankle" ? { swim: REVEALING } : {}),
+      });
+      add(group.label, `jewel-${group.id}-none`, "None", {
+        framing: jewelryFraming[group.id],
+        ...(group.id === "ankle" ? { swim: REVEALING } : {}),
+      });
+      for (const piece of pieces)
+        add(
+          group.label,
+          `jewel-${group.id}-${piece.id}`,
+          piece.label,
+          jewelry(piece.id),
+        );
+      const plain =
+        pieces.find((piece) => piece.id === "chain-choker") ??
+        pieces.find((piece) => !piece.stone) ??
+        pieces[0];
+      if (plain && group.slots.length > 1) {
+        options(
+          `${group.label} side`,
+          `jewel-side-${group.id}`,
+          JEWELRY_SIDES,
+          (side) => jewelry(plain.id, "gold", "none", side),
+        );
+      }
+      if (plain)
+        options(`${group.label} metal`, `metal-${group.id}`, METALS, (metal) =>
+          jewelry(plain.id, metal),
+        );
+      for (const finish of [true, "color"] as const) {
+        const setting = pieces.find((piece) => piece.stone === finish);
+        if (!setting) continue;
+        const isGem = finish === true;
+        options(
+          `${group.label} ${isGem ? "stone" : "color"}`,
+          `${isGem ? "stone" : "fabric"}-${group.id}`,
+          STONES,
+          (stone) => jewelry(setting.id, "gold", stone),
+        );
+      }
+    }
+
+    options("Outfit", "outfit", OUTFITS, (outfit) => ({
+      look: { outfit, hairStyle: "crop" },
+      framing: "body",
+    }));
+    options("Outfit color", "outfit-color", OUTFIT_COLORS, (outfitColor) => ({
+      look: { outfitColor },
+      framing: "body",
+    }));
+    const wear = outfitWear(BASE_LOOK.outfit, BASE_LOOK.outfitColor);
+    const garment = (g: Garment, color: string): Changes => ({
+      look: { wear: encodeWear(putOn(wear, g.id, color)) },
+      framing:
+        g.slot === "hat"
+          ? "hair-front"
+          : g.slot === "legwear"
+            ? "feet"
+            : "body",
+    });
+    for (const g of GARMENTS)
+      add(
+        `Garment · ${g.slot}`,
+        `garment-${g.id}`,
+        g.label,
+        garment(g, "#736280"),
+      );
+    for (const slot of SLOTS) {
+      const sample = GARMENTS.find((g) => g.slot === slot);
+      if (sample)
+        options(
+          `Garment color · ${slot}`,
+          `garment-color-${slot}`,
+          OUTFIT_COLORS,
+          (color) => garment(sample, color),
+        );
+      if (slot === "top" || slot === "bottom" || slot === "dress") continue;
+      add(`Garment · ${slot}`, `garment-none-${slot}`, "None", {
+        framing: "body",
+      });
+    }
+    add("Shoes", "shoe-outfit", "With the outfit", { framing: "feet" });
+    options("Shoes", "shoe", SHOES, (shoes) => ({
+      look: { shoes },
+      framing: "feet",
+    }));
+    options("Swimwear", "swim", SWIMSUITS, (style) => ({
+      swim: { ...REVEALING, style },
+      framing: "body",
+    }));
+    options("Swimwear color", "swim-color", OUTFIT_COLORS, (color) => ({
+      swim: { ...REVEALING, color },
+      framing: "body",
+    }));
+    return cases;
+  });
+}
