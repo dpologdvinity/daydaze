@@ -81,7 +81,7 @@ export function worldMapped<M extends THREE.MeshStandardMaterial>(
    * far off the photo's own detail blurs to one flat tone, and these keep a
    * long road from reading as a plain stripe. */
   macro = 0,
-  /** Blend two noise-offset samples (Quilez) to hide repeating grid tiles on organic surfaces. */
+  /** Blend two noise-offset samples to hide repeating grid tiles on organic surfaces. */
   antiTile = false,
 ): M {
   const uv = turn ? "(vWorldXZ.yx * uWorldScale)" : "(vWorldXZ * uWorldScale)";
