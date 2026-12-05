@@ -2853,6 +2853,39 @@ test("Speedway: race starts, car moves, HUD shows lap 1", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("Speedway: a bumper collision jolts the rider and leaving frees the seat", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto(`${LOW}&room=speedway`);
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-race-phase", "walk");
+  await page.waitForFunction(() => Reflect.has(window, "__dd"));
+  await page.getByRole("button", { name: "Bumper cars" }).click();
+  await expect(canvas).toHaveAttribute("data-race-phase", "bumpers");
+  // The bots converge on the parked car. The canvas records the brief lift.
+  await expect(canvas).toHaveAttribute("data-bumper-jolt", "true");
+  await page.getByRole("button", { name: "Leave the car" }).click();
+  await expect(canvas).toHaveAttribute("data-race-phase", "walk");
+  await expect(page.getByRole("region", { name: "Bumper cars" })).toHaveCount(
+    0,
+  );
+  const onFoot = await page.evaluate(() => {
+    const probe: unknown = Reflect.get(window, "__dd");
+    const player: unknown =
+      typeof probe === "object" && probe !== null
+        ? Reflect.get(probe, "player")
+        : undefined;
+    return (
+      typeof player === "object" &&
+      player !== null &&
+      Reflect.get(player, "seat") === null
+    );
+  });
+  expect(onFoot).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test("Speedway on a phone: on-screen pedals drive the car", async ({
   browser,
 }) => {
@@ -4768,27 +4801,50 @@ test("pool volleyball at the Water Park pays its own prize", async ({
   expect(errors).toEqual([]);
 });
 
-test("the Water Park water-gun battle pays a prize", async ({ page }) => {
+test("the Water Park water-gun battle splashes a swimmer and pays a prize", async ({
+  page,
+}) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=water-park`);
+  await page.goto("/?quality=low&prizehold=1&room=water-park");
   await page
     .getByRole("button", { name: "Water guns" })
     .click({ timeout: 150_000 });
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-frames", "10");
   await page.getByRole("button", { name: "Grab a water gun" }).click();
   const panel = page.getByRole("region", { name: "Water-gun battle" });
-  // aim with the pad, then empty the whole tank onto the pool
+  // The left swimmer is in the arc four aim steps from center.
+  const left = panel.getByRole("button", { name: "◀ Left" });
+  for (let i = 0; i < 4; i++) await left.click();
+  const trigger = panel.getByRole("button", { name: "Squirt!" });
+  // Queue a miss in the same task, before the first jet reaches the swimmer.
+  await trigger.evaluate((button) => {
+    if (!(button instanceof HTMLButtonElement)) return;
+    button.click();
+    for (let i = 0; i < 4; i++)
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "ArrowRight" }),
+      );
+    window.dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowRight" }));
+    button.click();
+  });
+  await expect(canvas).toHaveAttribute("data-water-shots", "2");
+  await expect(canvas).toHaveAttribute("data-water-doll-hit", "1", {
+    timeout: 60_000,
+  });
+  // Aim with the pad, then empty the rest of the tank onto the pool.
   await panel.getByRole("button", { name: "▲ Farther" }).click();
   await page.keyboard.press("ArrowLeft");
   // Enter on the focused button clicks it natively, without waiting for the
   // panel's ticking clock to hold the layout still
-  await panel.getByRole("button", { name: "Squirt!" }).focus();
-  for (let i = 0; i < 24; i++) await page.keyboard.press("Enter");
+  await trigger.focus();
+  for (let i = 0; i < 22; i++) await page.keyboard.press("Enter");
   await expect(panel.getByRole("status")).toContainText("Battle over", {
     timeout: 60_000,
   });
   // the squirts landed on the pool in the scene
-  await expect(canvasOf(page)).toHaveAttribute("data-water-shots", "24");
+  await expect(canvas).toHaveAttribute("data-water-shots", "24");
   await expect(page.getByRole("status", { name: "Prize" })).toContainText(
     "Water-gun battle",
   );

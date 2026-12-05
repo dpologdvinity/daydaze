@@ -1,24 +1,25 @@
-// Street vegetation: the greenery that softens the avenues. Door pots and
-// flanking hedges at each shop front, planter strips, hedge runs, flower beds
-// and wall creeper along the building bases, and grass, ferns and flowers
-// pushing up along the curbs and through the sidewalk's cracks. Pure and
-// deterministic, like the rest of the dressing. The sturdy pieces (planters,
-// hedges, flower boxes) are furniture models, drawn by CityFurniture.tsx with
-// the tier ranges in furniture.ts; the rest are the undergrowth kinds the
-// park already uses (park.ts: grass, ferns, flowers), drawn by
-// CityPark.tsx within their own ranges and caps, so nothing here adds a draw
-// call. Each look is a data row in DOOR_FAMILIES, BASE_FAMILIES or
-// CURB_FAMILIES, so a new look is a row, not code.
+// Street vegetation: the greenery that softens the avenues and facades. Door
+// pots and flanking hedges at each shop front, planter strips, hedge runs,
+// flower beds and climbing ivy along the building bases, window boxes and
+// trailing ivy under ground- and first-floor windows, and grass, ferns and
+// flowers pushing up along the curbs and through the sidewalk's cracks. Pure
+// and deterministic, like the rest of the dressing. The sturdy pieces
+// (planters, hedges, flower boxes, herbs, ivy) are furniture models, drawn by
+// CityFurniture.tsx with the tier ranges in furniture.ts; the rest are the
+// undergrowth kinds the park already uses (park.ts: grass, ferns, flowers),
+// drawn by CityPark.tsx within their own ranges and caps. Each look is a data
+// row in DOOR_FAMILIES, BASE_FAMILIES, CURB_FAMILIES or WINDOW_FAMILIES, so a
+// new look is a row, not code.
 //
 // Rules the placement keeps (vegetation.test.ts checks them): a door's way to
 // the street stays open, nothing stands on a crossing or on the furniture,
 // clutter and trees already there, and the solid pieces hug a wall or the curb
 // so the middle of the sidewalk stays a lane to walk.
 import { hash } from "./hash.ts";
-import { BUILDINGS, type Building } from "./layout.ts";
+import { BUILDINGS, PROPS, type Building } from "./layout.ts";
 import { FURNITURE, facingOf, nearCross } from "./dressing.ts";
 import { CLUTTER, SIDES, lampsOf } from "./clutter.ts";
-import { PROPS } from "./layout.ts";
+import { FACADE_WINDOWS } from "./facade.ts";
 import type { FurnitureKind, FurnitureSpot } from "./furniture.ts";
 import type { Growth, GrowthKind } from "./park.ts";
 
@@ -29,24 +30,36 @@ const CURB_FROM_CENTER = 2;
 
 /** What a piece is: a furniture model or an undergrowth kind. */
 export type PlantKind =
-  Extract<FurnitureKind, "planter" | "hedge" | "flower-box"> | GrowthKind;
+  | Extract<
+      FurnitureKind,
+      "planter" | "hedge" | "flower-box" | "herb-3" | "ivy" | "ivy-2" | "ivy-3"
+    >
+  | GrowthKind;
 
 /** The pieces big enough to need room: they hug a wall or the curb. */
 export const SOLID_KINDS: ReadonlySet<PlantKind> = new Set<PlantKind>([
   "planter",
   "hedge",
   "flower-box",
+  "herb-3",
+  "ivy",
+  "ivy-2",
+  "ivy-3",
 ]);
 
 /**
- * One piece of a family: `along` meters from the anchor (a door's middle, or
- * the run's start) in the direction the wall or curb runs, `gap` meters out
- * from the wall or curb it grows against.
+ * One piece of a family: `along` meters from the anchor (a door's middle, a
+ * window's middle, or the run's start) in the direction the wall or curb runs,
+ * `gap` meters out from the wall or curb it grows against, and optional `up`
+ * meters from the anchor height (for window boxes and wall ivy).
  */
 export type Piece = {
   kind: PlantKind;
   along: number;
   gap: number;
+  up?: number;
+  /** Anchor against the wall face rather than the projecting window sill. */
+  mount?: "wall";
   scale?: number;
 };
 
@@ -143,15 +156,13 @@ export const BASE_FAMILIES: readonly Family[] = [
     ],
   },
   {
-    // ivy stands in as dense fern and leaf clumps hard against the wall
+    // real climbing ivy wall strips from the Medieval Village MegaKit
     name: "wall-creeper",
     weight: 3,
     pieces: [
-      { kind: "fern", along: 0, gap: 0.25, scale: 1.5 },
-      { kind: "flowers3", along: 0.6, gap: 0.3, scale: 0.8 },
-      { kind: "fern", along: 1.3, gap: 0.25, scale: 1.7 },
-      { kind: "wispy", along: 1.9, gap: 0.2, scale: 1.3 },
-      { kind: "fern", along: 2.5, gap: 0.25, scale: 1.4 },
+      { kind: "ivy", along: 0, gap: 0.14, scale: 1.05 },
+      { kind: "ivy-2", along: 1.2, gap: 0.14, scale: 1.0 },
+      { kind: "ivy-3", along: 2.2, gap: 0.12, scale: 1.1 },
     ],
   },
   {
@@ -259,6 +270,90 @@ export const CURB_FAMILIES: readonly Family[] = [
   },
 ];
 
+/** Under ground- and first-floor windows: flower boxes, herb boxes and trailing ivy. */
+export const WINDOW_FAMILIES: readonly Family[] = [
+  {
+    name: "window-flower-box",
+    weight: 4,
+    pieces: [{ kind: "flower-box", along: 0, gap: 0, up: -0.42, scale: 1 }],
+  },
+  {
+    name: "window-double-boxes",
+    weight: 3,
+    pieces: [
+      { kind: "flower-box", along: -0.52, gap: 0, up: -0.42, scale: 0.95 },
+      { kind: "flower-box", along: 0.52, gap: 0, up: -0.42, scale: 0.95 },
+    ],
+  },
+  {
+    name: "window-herb-box",
+    weight: 3,
+    pieces: [
+      { kind: "flower-box", along: 0, gap: 0, up: -0.42, scale: 1 },
+      { kind: "herb-3", along: -0.24, gap: 0, up: -0.14, scale: 0.55 },
+      { kind: "herb-3", along: 0.24, gap: 0, up: -0.14, scale: 0.55 },
+    ],
+  },
+  {
+    name: "window-fern-box",
+    weight: 2,
+    pieces: [
+      { kind: "flower-box", along: 0, gap: 0, up: -0.42, scale: 1 },
+      { kind: "fern", along: -0.18, gap: 0, up: -0.1, scale: 0.42 },
+      { kind: "wispy", along: 0.22, gap: 0, up: -0.1, scale: 0.48 },
+    ],
+  },
+  {
+    name: "window-bloom-box",
+    weight: 2,
+    pieces: [
+      { kind: "flower-box", along: 0, gap: 0, up: -0.42, scale: 1 },
+      { kind: "flowers3", along: -0.2, gap: 0, up: -0.1, scale: 0.42 },
+      { kind: "flowers3", along: 0.2, gap: 0, up: -0.1, scale: 0.42 },
+    ],
+  },
+  {
+    name: "window-trailing-ivy",
+    weight: 3,
+    pieces: [
+      { kind: "flower-box", along: 0, gap: 0, up: -0.42, scale: 1 },
+      {
+        kind: "ivy-3",
+        along: 0.08,
+        gap: 0.04,
+        up: -1.45,
+        mount: "wall",
+        scale: 0.8,
+      },
+    ],
+  },
+  {
+    name: "window-side-ivy",
+    weight: 2,
+    pieces: [
+      { kind: "flower-box", along: 0, gap: 0, up: -0.42, scale: 1 },
+      {
+        kind: "ivy-3",
+        along: 1.55,
+        gap: 0,
+        up: -0.25,
+        mount: "wall",
+        scale: 0.7,
+      },
+    ],
+  },
+  {
+    name: "window-herb-pair",
+    weight: 2,
+    pieces: [
+      { kind: "flower-box", along: -0.52, gap: 0, up: -0.42, scale: 0.95 },
+      { kind: "flower-box", along: 0.52, gap: 0, up: -0.42, scale: 0.95 },
+      { kind: "herb-3", along: -0.52, gap: 0, up: -0.14, scale: 0.5 },
+      { kind: "herb-3", along: 0.52, gap: 0, up: -0.14, scale: 0.5 },
+    ],
+  },
+];
+
 /**
  * What the low tier keeps: grass tufts (drawn within 10 m only). The rest
  * (planters, hedges, ferns, flower boxes, flowers) is high-tier detail, so
@@ -287,6 +382,12 @@ const BASE_ODDS = 0.75;
 const CURB_ODDS = 0.8;
 /** Share of shop doors with greenery. */
 const DOOR_ODDS = 0.8;
+/** Share of buildings with window boxes, and share of their windows dressed. */
+const WINDOW_BUILDING_ODDS = 0.65;
+const WINDOW_ODDS = 0.45;
+/** Minimum window opening width and sill height for a box to hang cleanly. */
+const MIN_WINDOW_WIDTH = 1.1;
+const MIN_WINDOW_Y = SIDEWALK_TOP + 0.85;
 /** The crossings' margin: pieces keep clear of it (dressing's own is 7). */
 const CROSSING_MARGIN = 7.5;
 /** Grass in a crack is a small tuft, not the park's knee-high blades. */
@@ -308,24 +409,36 @@ export type Planting = {
   family: string;
   kind: PlantKind;
   x: number;
+  y?: number;
   z: number;
   yaw: number;
   scale: number;
 };
 
+type Obstacle = readonly [x: number, z: number, y: number, span: number];
+
 /** What a piece must keep clear of: furniture, clutter, lamps and trees. */
-const OBSTACLES: readonly (readonly [number, number])[] = [
-  ...FURNITURE.map((f): [number, number] => [f.x, f.z]),
-  ...CLUTTER.map((f): [number, number] => [f.x, f.z]),
-  ...PROPS.filter((p) => p.kind !== "palm").map((p): [number, number] => [
+const OBSTACLES: readonly Obstacle[] = [
+  ...FURNITURE.map((f): Obstacle => [f.x, f.z, f.y ?? SIDEWALK_TOP, 1.0]),
+  ...CLUTTER.map((f): Obstacle => [
+    f.x,
+    f.z,
+    f.kind === "fireescape" || f.kind === "fireescape-r"
+      ? (f.y ?? SIDEWALK_TOP) + 1.5
+      : (f.y ?? SIDEWALK_TOP),
+    f.kind === "fireescape" || f.kind === "fireescape-r" ? 2.2 : 1.0,
+  ]),
+  ...PROPS.filter((p) => p.kind !== "palm").map((p): Obstacle => [
     p.position[0],
     p.position[1],
+    SIDEWALK_TOP,
+    1.0,
   ]),
 ];
 
 /** The obstacles bucketed by 6 m columns, so a check reads three, not thousands. */
 const BUCKET = 6;
-const COLUMNS = new Map<number, (readonly [number, number])[]>();
+const COLUMNS = new Map<number, Obstacle[]>();
 for (const o of OBSTACLES) {
   const key = Math.floor(o[0] / BUCKET);
   const column = COLUMNS.get(key) ?? [];
@@ -333,12 +446,13 @@ for (const o of OBSTACLES) {
   COLUMNS.set(key, column);
 }
 
-const clearOf = (x: number, z: number, kind: PlantKind): boolean => {
+const clearOf = (x: number, z: number, y: number, kind: PlantKind): boolean => {
   const reach = SOLID_KINDS.has(kind) ? SOLID_CLEARANCE : TUFT_CLEARANCE;
   const column = Math.floor(x / BUCKET);
   return [column - 1, column, column + 1].every((c) =>
     (COLUMNS.get(c) ?? []).every(
-      ([ox, oz]) => Math.hypot(ox - x, oz - z) >= reach,
+      ([ox, oz, oy, span]) =>
+        Math.abs(oy - y) >= span || Math.hypot(ox - x, oz - z) >= reach,
     ),
   );
 };
@@ -348,7 +462,8 @@ const DOORS: readonly (readonly [number, number])[] = BUILDINGS.flatMap((b) =>
   b.door ? [b.door.position] : [],
 );
 
-const blocksDoor = (x: number, z: number): boolean =>
+const blocksDoor = (x: number, z: number, y: number): boolean =>
+  y < 2.8 &&
   DOORS.some(
     ([dx, dz]) =>
       Math.abs(x - dx) < DOOR_LANE && Math.abs(z - dz) <= DOOR_REACH,
@@ -361,6 +476,7 @@ const blocksDoor = (x: number, z: number): boolean =>
 const overlapsSolid = (
   x: number,
   z: number,
+  y: number,
   kind: PlantKind,
   family: string,
   placed: readonly Planting[],
@@ -370,6 +486,7 @@ const overlapsSolid = (
     (q) =>
       q.family !== family &&
       SOLID_KINDS.has(q.kind) &&
+      Math.abs((q.y ?? SIDEWALK_TOP) - y) < 1.0 &&
       Math.hypot(q.x - x, q.z - z) < SOLID_SPACING,
   );
 
@@ -379,8 +496,19 @@ const byWeight = (families: readonly Family[], roll: number): Family => {
 };
 
 /** The piece's yaw: models face +z, so a solid piece turns to face the street. */
-const yawOf = (kind: PlantKind, out: number, x: number, z: number): number =>
-  SOLID_KINDS.has(kind) ? (out < 0 ? Math.PI : 0) : hash(x, z, 4) * Math.PI * 2;
+const yawOf = (
+  kind: PlantKind,
+  out: number | { yaw: number },
+  x: number,
+  z: number,
+): number =>
+  SOLID_KINDS.has(kind)
+    ? typeof out === "number"
+      ? out < 0
+        ? Math.PI
+        : 0
+      : out.yaw
+    : hash(x, z, 4) * Math.PI * 2;
 
 /**
  * Lays out one family at an anchor on a line: `at(along, gap)` maps a piece's
@@ -400,9 +528,9 @@ function lay(
     if (
       !inside(x) ||
       nearCross(x, CROSSING_MARGIN) ||
-      blocksDoor(x, z) ||
-      !clearOf(x, z, piece.kind) ||
-      overlapsSolid(x, z, piece.kind, family.name, into)
+      blocksDoor(x, z, SIDEWALK_TOP) ||
+      !clearOf(x, z, SIDEWALK_TOP, piece.kind) ||
+      overlapsSolid(x, z, SIDEWALK_TOP, piece.kind, family.name, into)
     )
       continue;
     into.push({
@@ -523,17 +651,88 @@ function curbPlantings(): Planting[] {
   return out;
 }
 
+/** Flower boxes, herb boxes and climbing ivy under ground- and first-floor windows. */
+function windowPlantings(existing: readonly Planting[]): Planting[] {
+  const out: Planting[] = [];
+  const placed = [...existing];
+  let windowCount = 0;
+  for (const w of FACADE_WINDOWS) {
+    if (w.width < MIN_WINDOW_WIDTH || w.y < MIN_WINDOW_Y) continue;
+    if (hash(w.building.length, w.x, 430) >= WINDOW_BUILDING_ODDS) continue;
+    if (hash(w.x, w.y, w.z) >= WINDOW_ODDS) continue;
+    const fit = Math.min(1, w.width / 2.0);
+    // keep families whose trailing pieces clear the sidewalk without clamping
+    const eligible = WINDOW_FAMILIES.filter((f) =>
+      f.pieces.every(
+        (piece) =>
+          (piece.up ?? 0) >= -0.6 ||
+          w.y + (piece.up ?? 0) * fit >= SIDEWALK_TOP + 0.08,
+      ),
+    );
+    // a golden-ratio walk spreads the 8 window looks so none goes unused
+    const family = byWeight(eligible, (windowCount++ * 0.618034) % 1);
+    const cos = Math.cos(w.yaw);
+    const sin = Math.sin(w.yaw);
+    const flip = hash(w.x, w.z, 432) < 0.5 ? -1 : 1;
+    const candidates: Planting[] = [];
+    let anchorOk = true;
+    for (const piece of family.pieces) {
+      const along = flip * piece.along * fit;
+      const reach =
+        (piece.mount === "wall" ? w.wallReach : w.sillReach) + piece.gap;
+      const x = w.x + along * cos + reach * sin;
+      const z = w.z - along * sin + reach * cos;
+      const y = Math.max(SIDEWALK_TOP, w.y + (piece.up ?? 0) * fit);
+      if (
+        blocksDoor(x, z, y) ||
+        !clearOf(x, z, y, piece.kind) ||
+        overlapsSolid(x, z, y, piece.kind, family.name, placed)
+      ) {
+        if (piece.kind === "flower-box") anchorOk = false;
+        continue;
+      }
+      candidates.push({
+        family: family.name,
+        kind: piece.kind,
+        x,
+        y,
+        z,
+        yaw: yawOf(piece.kind, { yaw: w.yaw }, x, z),
+        scale:
+          (piece.scale ?? 1) *
+          fit *
+          (TUFT_KINDS.has(piece.kind) ? TUFT_SCALE : 1),
+      });
+    }
+    if (!anchorOk) continue;
+    out.push(...candidates);
+    placed.push(...candidates);
+  }
+  return out;
+}
+
+const groundPlantings: Planting[] = [...basePlantings(), ...curbPlantings()];
+
 export const PLANTINGS: readonly Planting[] = [
-  ...basePlantings(),
-  ...curbPlantings(),
+  ...groundPlantings,
+  ...windowPlantings(groundPlantings),
 ];
 
 const isFurniture = (
   kind: PlantKind,
-): kind is Extract<FurnitureKind, "planter" | "hedge" | "flower-box"> =>
-  kind === "planter" || kind === "hedge" || kind === "flower-box";
+): kind is Extract<
+  FurnitureKind,
+  "planter" | "hedge" | "flower-box" | "herb-3" | "ivy" | "ivy-2" | "ivy-3"
+> =>
+  kind === "planter" ||
+  kind === "hedge" ||
+  kind === "flower-box" ||
+  kind === "herb-3" ||
+  kind === "ivy" ||
+  kind === "ivy-2" ||
+  kind === "ivy-3";
 
-/** The planters, hedges and flower boxes, as furniture for the plan. */
+/** The planters, hedges, flower boxes, herbs and ivy, as furniture for the plan. */
 export const STREET_FURNITURE: readonly FurnitureSpot[] = PLANTINGS.flatMap(
   (p) =>
     isFurniture(p.kind)
@@ -542,7 +741,7 @@ export const STREET_FURNITURE: readonly FurnitureSpot[] = PLANTINGS.flatMap(
             kind: p.kind,
             x: p.x,
             z: p.z,
-            y: SIDEWALK_TOP,
+            y: p.y ?? SIDEWALK_TOP,
             yaw: p.yaw,
             scale: p.scale,
             ...(LOW_TIER_KINDS.has(p.kind) ? {} : { detail: true as const }),
@@ -560,6 +759,7 @@ export const STREET_GROWTH: readonly Growth[] = PLANTINGS.flatMap((p) =>
           kind: p.kind,
           x: p.x,
           z: p.z,
+          ...(p.y !== undefined ? { y: p.y } : {}),
           yaw: p.yaw,
           scale: p.scale,
           ...(LOW_TIER_KINDS.has(p.kind) ? {} : { detail: true as const }),
