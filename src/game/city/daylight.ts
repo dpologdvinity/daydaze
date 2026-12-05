@@ -219,6 +219,45 @@ export function windowSky(day: Daylight): Rgb {
   return [sky[0] * dim, sky[1] * dim, sky[2] * dim];
 }
 
+/** The directional sun's intensity at noon (CityScene scales it by Daylight.sun). */
+export const SUN_NOON_INTENSITY = 2.6;
+
+/**
+ * Upward cosine-weighted irradiance of the daytime panorama
+ * (`wide_street_01.hdr`), measured as the sum of radiance * cos * solid angle
+ * over its upper hemisphere. The file is sunless and overcast-style, so
+ * `environmentIntensity` k adds about k * 0.99 of ambient light.
+ */
+export const HDRI_DAY_IRRADIANCE = 0.99;
+
+/**
+ * The hemisphere light's share of its usual strength while the daytime
+ * panorama lights the city (Realistic tier with reflections). A clear sky adds
+ * about a third of the sun's light (real noon: ~100k lux of sun, ~20k of sky);
+ * the two-color hemisphere (1.5-1.9) is a flat stand-in for the same sky, so
+ * by day it keeps only the golden-hour tint.
+ */
+export const HEMI_SHARE_WITH_HDRI = 0.15;
+
+/**
+ * The hemisphere's share at a given neon level (Daylight.neon, 0 day to 1
+ * night) while the daytime panorama is loaded. It rises back to a full share
+ * by neon 0.5, where CityScene swaps to the night panorama, so the lights do
+ * not jump at the swap.
+ */
+export function hemiShareWithHdri(neon: number): number {
+  const t = Math.min(1, Math.max(0, neon / 0.5));
+  return mix(HEMI_SHARE_WITH_HDRI, 1, t);
+}
+
+/**
+ * `environmentIntensity` for the daytime panorama at a given sun strength
+ * (Daylight.sun, 0..1): sky light follows the sun, with a twilight floor.
+ */
+export function hdriDayIntensity(sun: number): number {
+  return 0.08 + 0.42 * Math.min(1, Math.max(0, sun));
+}
+
 /** Subtle per-hour color grade for the Realistic (Neutral tone-mapped) look. */
 export type ColorGrade = {
   /** Multiplier for dark tones. */

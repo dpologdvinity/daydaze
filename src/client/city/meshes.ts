@@ -226,6 +226,7 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
       // patched, worn and darkened by tires across its length, so a far road
       // keeps some texture once the photo has blurred out
       0.6,
+      true,
     ),
   ),
   sidewalk: sidewalkMaterial(),
@@ -239,6 +240,9 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
       emissiveIntensity: 0.35,
     }),
     0.3,
+    false,
+    0,
+    true,
   ),
   lawn: worldMapped(
     new THREE.MeshStandardMaterial({
@@ -248,6 +252,9 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
       emissiveIntensity: 0.35,
     }),
     0.5,
+    false,
+    0,
+    true,
   ),
   planks: wetSurface(
     worldMapped(
@@ -288,7 +295,16 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
     }),
     0.2,
   ),
-  ledge: new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.1 }),
+  ledge: boxMapped(
+    new THREE.MeshStandardMaterial({
+      ...groundMaps("concrete_wall_008"),
+      color: "#d4d0ca",
+      roughness: 0.78,
+      metalness: 0.08,
+    }),
+    0.45,
+    { weather: true },
+  ),
   glow: new THREE.MeshBasicMaterial({ toneMapped: false }),
   // flat-lit, so the striped colors read at night without a lamp on them
   awning: new THREE.MeshBasicMaterial({ toneMapped: false }),
@@ -297,12 +313,25 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
     baked: true,
   }),
   tube: new THREE.MeshBasicMaterial({ toneMapped: false }),
-  pole: new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.6 }),
+  pole: boxMapped(
+    new THREE.MeshStandardMaterial({
+      ...groundMaps("metal_plate"),
+      color: "#c8cdd4",
+      roughness: 0.52,
+      metalness: 0.35,
+    }),
+    1.2,
+    { weather: true },
+  ),
   lamp: new THREE.MeshBasicMaterial({ toneMapped: false }),
-  palmTrunk: new THREE.MeshStandardMaterial({
-    color: "#6b4a2b",
-    roughness: 0.9,
-  }),
+  palmTrunk: boxMapped(
+    new THREE.MeshStandardMaterial({
+      ...groundMaps("palm_bark"),
+      color: "#b69878",
+      roughness: 0.92,
+    }),
+    0.7,
+  ),
   // the leaf color comes from each frond's instance color, the shape from the alpha card
   palmFrond: animate(
     new THREE.MeshStandardMaterial({
@@ -329,7 +358,14 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
     blink: true,
   }),
   bulb: new THREE.MeshBasicMaterial({ toneMapped: false }),
-  furniture: new THREE.MeshStandardMaterial({ roughness: 0.6 }),
+  furniture: boxMapped(
+    new THREE.MeshStandardMaterial({
+      ...groundMaps("painted_metal_shutter"),
+      roughness: 0.55,
+      metalness: 0.25,
+    }),
+    0.8,
+  ),
   glass: new THREE.MeshBasicMaterial({
     transparent: true,
     opacity: 0.4,

@@ -18,6 +18,7 @@ import { POOL } from "../../../game/waterPark.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { SUNBED } from "../shared/beachProps.ts";
 import { useReducedMotion } from "../../motion.ts";
+import { useJetTarget } from "./jetTargets.ts";
 import { LIFEGUARD_SEAT } from "./Deck.tsx";
 
 type Local = {
@@ -150,6 +151,7 @@ const BUBBLE_MS = 4500;
 
 function Person({ local, seed }: { local: Local; seed: number }) {
   const group = useRef<THREE.Group>(null);
+  useJetTarget(group, local.swimming === true, 1.17, 1.8);
   const calm = useReducedMotion();
   const [line, setLine] = useState<{ text: string } | null>(null);
   // lines this regular said lately, so taps rarely repeat

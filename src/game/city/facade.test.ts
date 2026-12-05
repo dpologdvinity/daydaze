@@ -13,12 +13,14 @@ import {
   BAY_VARIANTS,
   BAY_WIDTH,
   CORNICE_ROOM,
+  FACADE_WINDOWS,
   OCCUPIED,
   STOREY,
   STYLES,
   TRIMS,
   baysWithin,
   facadeBays,
+  facadeWindows,
   wallOf,
 } from "./facade.ts";
 import { FLAT_FACE } from "./clutter.ts";
@@ -312,5 +314,48 @@ test("every cornice fits inside its CORNICE_ROOM clearance below the wall cap", 
       depth <= CORNICE_ROOM[v] - 0.05,
       `${v} hangs ${depth.toFixed(3)} m below cap, needs > ${(depth + 0.05).toFixed(2)} (got ${CORNICE_ROOM[v]})`,
     );
+  }
+});
+
+test("facadeWindows lists ground- and first-floor window sills on flat-faced walls", () => {
+  assert.ok(FACADE_WINDOWS.length > 500, `${FACADE_WINDOWS.length} windows`);
+  assert.ok(
+    FACADE_WINDOWS.some((w) => w.floor === 0),
+    "no ground-floor windows",
+  );
+  assert.ok(
+    FACADE_WINDOWS.some((w) => w.floor === 1),
+    "no first-floor windows",
+  );
+  assert.ok(
+    FACADE_WINDOWS.some((w) => w.source === "authored"),
+    "no authored windows",
+  );
+  assert.ok(
+    FACADE_WINDOWS.some((w) => w.source !== "authored"),
+    "no hung bay windows",
+  );
+  for (const b of flat) {
+    for (const w of facadeWindows(b)) {
+      const wall = wallOf(b, w.module);
+      const dx = w.x - wall.x;
+      const dz = w.z - wall.z;
+      const along = dx * Math.cos(w.yaw) - dz * Math.sin(w.yaw);
+      const out = dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw);
+      assert.ok(
+        Math.abs(along) <= wall.width / 2 - w.width / 2 + 1e-6,
+        `${w.module} window outside wall width (${along.toFixed(2)})`,
+      );
+      assert.ok(Math.abs(out) < 1e-4, `${w.module} window off wall plane`);
+      assert.ok(w.y >= 0.14 && w.y < wall.top, `${w.module} y=${w.y}`);
+      assert.ok(w.sillReach > 0.2 && w.sillReach < 1);
+      if (b.door && w.floor === 0) {
+        const [rx, rz] = b.door.position;
+        assert.ok(
+          Math.hypot(w.x - rx, w.z - rz) > 2,
+          `${b.id} ground window too close to door`,
+        );
+      }
+    }
   }
 });

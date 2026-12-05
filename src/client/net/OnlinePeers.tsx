@@ -48,6 +48,7 @@ import { DEFAULT_BODY, type BodyShape } from "../../game/body.ts";
 import { pairUp, stopTogether } from "./together.ts";
 import { keepSeat } from "./ride.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
+import { useJetTarget } from "../rooms/waterpark/jetTargets.ts";
 import { reactionClip } from "../../game/reactions.ts";
 import { reactingNow } from "../world/reaction.ts";
 import { trackOrigin } from "../../game/speedway/layout.ts";
@@ -105,6 +106,7 @@ function PeerDoll({
   peer,
   said,
   swimwear,
+  waterPark,
   player,
   me,
 }: {
@@ -115,6 +117,7 @@ function PeerDoll({
   said: string | null;
   /** In a swimwear room they wear the swimsuit their look carries. */
   swimwear: boolean;
+  waterPark: boolean;
   /** This player, whose back a piggyback rider of theirs sits on. */
   player: Player;
 }) {
@@ -127,6 +130,12 @@ function PeerDoll({
   const [doing, setDoing] = useState<Doing>({
     mood: "idle",
   });
+  useJetTarget(
+    group,
+    waterPark && !doing.car && !doing.ride,
+    0.15,
+    doing.seat?.pose === "sit" ? 1.4 : 1.8,
+  );
   // the last action string and what it decodes to: decode only on change
   const heard = useRef<{ action: string; next: Doing }>({
     action: "idle",
@@ -154,6 +163,7 @@ function PeerDoll({
     const y =
       (next.seat?.y ?? 0) +
       (next.pair?.role === "follow" ? liftOf(next.pair.emote) : 0);
+    g.visible = true;
     g.position.set(
       at.x,
       Math.abs(y - g.position.y) > 3
@@ -214,6 +224,7 @@ function PeerDoll({
   return (
     <group
       ref={group}
+      visible={false}
       onClick={(e) => {
         if (e.delta > 6) return;
         e.stopPropagation();
@@ -408,7 +419,8 @@ export function OnlinePeers({
     const racing = driving.session?.kind === "race" ? driving.session : null;
     const kart = racing?.race.cars[0];
     const track = racing && trackOrigin(racing.track.id);
-    const seat = player.seat;
+    // The local bumper session has no peer vehicle to carry its seat.
+    const seat = driving.session?.kind === "bumpers" ? null : player.seat;
     // what her hands do on a chair: the same pick her own doll makes
     const heldWhileSitting = () => {
       if (!player.sitting || seat?.lie || seat?.sit) return undefined;
@@ -485,6 +497,7 @@ export function OnlinePeers({
           peer={p}
           said={said[p.id]?.text ?? null}
           swimwear={ROOMS[room].swimwear === true}
+          waterPark={room === "water-park"}
           player={player}
           me={me}
         />

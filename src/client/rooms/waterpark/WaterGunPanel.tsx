@@ -66,7 +66,8 @@ export function WaterGunPanel(): JSX.Element {
         </button>
       </section>
     );
-  const soaked = s.shot?.soaked;
+  const shot = s.shots.at(-1);
+  const soaked = shot?.soaked;
   return (
     <section className="game-panel" aria-label="Water-gun battle">
       <p className="game-score" aria-label="Score">
@@ -78,7 +79,7 @@ export function WaterGunPanel(): JSX.Element {
       <p className="game-call" role="status">
         {s.phase === "over"
           ? `Battle over: ${s.battle.score} points.`
-          : s.shot
+          : shot
             ? soaked
               ? `Soaked a ${soaked.kind === "can" ? "ring" : soaked.kind}!`
               : "Splash. Missed!"

@@ -34,7 +34,7 @@ export function paintVending(
         ${
           tint
             ? "vec3 paint = uPaint;"
-            : "#ifdef USE_COLOR\n vec3 paint = vColor.rgb;\n #else\n vec3 paint = vec3(1.0);\n #endif"
+            : "#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n vec3 paint = vColor.rgb;\n #else\n vec3 paint = vec3(1.0);\n #endif"
         }
         diffuseColor.rgb *= mix(vec3(1.0), paint, body);`,
       );

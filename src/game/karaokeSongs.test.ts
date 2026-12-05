@@ -62,11 +62,16 @@ test("every genre in the songbook has songs", () => {
     );
 });
 
-test("blues and tango each have a real repertoire", () => {
+test("blues, tango, and danzón each have a real repertoire", () => {
   const count = (genre: string) =>
     SONGS.filter((s) => s.genre === genre).length;
   assert.ok(count("blues") >= 5, `${count("blues")} blues songs`);
   assert.ok(count("tango") >= 2, `${count("tango")} tangos`);
+  assert.ok(count("danzon") >= 2, `${count("danzon")} danzón songs`);
+  assert.ok(
+    GENRES.some((g) => g === "danzon"),
+    "danzon genre listed in GENRES",
+  );
 });
 
 test("a song sings on the band's beat, at the multiple nearest its own tempo", () => {
@@ -148,4 +153,6 @@ test("songs whose tune ends off the home note are banded in their real key", () 
   assert.deepEqual(key("the-entertainer"), [0, false]); // C major
   assert.deepEqual(key("daisy-bell"), [0, false]); // C major
   assert.deepEqual(key("sakura"), [9, true]); // A, minor-ish
+  assert.deepEqual(key("regina"), [5, false]); // F major
+  assert.deepEqual(key("el-caimito"), [5, false]); // F major
 });
