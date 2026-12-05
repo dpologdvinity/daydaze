@@ -14,6 +14,7 @@ import {
 } from "../../game/city/weather.ts";
 import { wallSeconds } from "../../game/clock.ts";
 import {
+  colorGradeAt,
   daylightAt,
   hourOf,
   parseTimeFlag,
@@ -94,3 +95,8 @@ export function useDaylight(): Daylight {
   }, [light]);
   return light;
 }
+
+const readColorGrade = () => colorGradeAt(cityHour());
+
+/** The Realistic-look per-hour color grade, refreshed with the city clock. */
+export const useColorGrade = () => useCityClockReading(readColorGrade);

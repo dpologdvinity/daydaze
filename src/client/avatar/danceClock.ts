@@ -4,12 +4,21 @@
 import { peekSharedJukeboxController } from "../../audio/sharedJukebox.ts";
 import type { Tempo } from "../../game/dance/sync.ts";
 
-/** Now, and the track's grid when its audio clock is running (else null). */
-export function danceClock(): { now: number; tempo: Tempo | null } {
+export type DanceClock = { now: number; tempo: Tempo | null };
+
+/** Zero-allocation read of the shared dance clock into caller-owned buffers. */
+export function readDanceClock(out: DanceClock, tempoBuf: Tempo): DanceClock {
   const jukebox = peekSharedJukeboxController();
   const audio = jukebox?.audioTime() ?? null;
   const tempo = jukebox?.currentTempo() ?? null;
-  return audio !== null && tempo
-    ? { now: audio, tempo: { bpm: tempo.bpm, startedAt: tempo.startedAt } }
-    : { now: Date.now() / 1000, tempo: null };
+  if (audio !== null && tempo) {
+    tempoBuf.bpm = tempo.bpm;
+    tempoBuf.startedAt = tempo.startedAt;
+    out.now = audio;
+    out.tempo = tempoBuf;
+  } else {
+    out.now = Date.now() / 1000;
+    out.tempo = null;
+  }
+  return out;
 }
