@@ -94,6 +94,8 @@ export function jetContact(
   radius: number,
   bottom: number,
   top: number,
+  start = 0,
+  end = jet.duration,
 ): number | null {
   const [ox, oy, oz] = jet.from;
   const [vx, vy, vz] = jet.velocity;
@@ -105,8 +107,8 @@ export function jetContact(
   const discriminant = along * along - speedSq * outside;
   if (speedSq === 0 || discriminant < 0) return null;
   const reach = Math.sqrt(discriminant);
-  const enter = Math.max(0, (-along - reach) / speedSq);
-  const exit = Math.min(jet.duration, (-along + reach) / speedSq);
+  const enter = Math.max(start, (-along - reach) / speedSq);
+  const exit = Math.min(end, (-along + reach) / speedSq);
   if (enter > exit) return null;
   const height = oy + (vy - (GRAVITY * enter) / 2) * enter;
   if (height < bottom) return null;

@@ -59,6 +59,8 @@ test("the falling jet enters a doll at shoulder height before it reaches the poo
   const jet = lobIn([0, 1.32, 0], [0, 0.16, -6], 0.45);
   const hit = jetContact(jet, 0, -3, 0.3, 0.2, 1.02);
   assert.ok(hit !== null && hit < jet.duration / 2);
+  assert.equal(jetContact(jet, 0, -3, 0.3, 0.2, 1.02, 0, 0.15), null);
+  assert.equal(jetContact(jet, 0, -3, 0.3, 0.2, 1.02, 0.3), null);
   assert.equal(jetContact(jet, 0.4, -3, 0.3, 0.2, 1.02), null);
   assert.equal(jetContact(jet, 0, -3, 0.3, 1.1, 1.8), null);
   assert.equal(jetContact(jet, 0, 1, 0.3, 0.2, 1.8), null);

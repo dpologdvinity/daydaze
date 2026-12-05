@@ -202,7 +202,7 @@ function Jet({
 }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const seen = useRef<ReturnType<typeof waterGuns.get>["shot"]>(null);
-  const contact = useRef(Infinity);
+  const checkedUntil = useRef(0);
   const targetAt = useMemo(() => new THREE.Vector3(), []);
   const flight = useRef(lobIn([0, 0, 0], [0, 0, 1], JET));
   const splashed = useRef(false);
@@ -220,7 +220,7 @@ function Jet({
     if (seen.current !== shot) {
       seen.current = shot;
       splashed.current = false;
-      contact.current = Infinity;
+      checkedUntil.current = 0;
       const yaw = Math.atan2(shot.at[0] - STAND[0], shot.at[1] - STAND[2]);
       flight.current = lobIn(
         [
@@ -231,6 +231,14 @@ function Jet({
         [shot.at[0], POOL.water + 0.1, shot.at[1]],
         JET,
       );
+      playSquirt();
+    }
+    const age = (performance.now() - shot.when) / 1000;
+    im.visible = age < JET + 0.1;
+    const through = Math.min(age, JET);
+    if (checkedUntil.current < through) {
+      // Use the dolls' current positions while the jet is still traveling.
+      let contact = Infinity;
       const dolls = jetTargets(scene);
       if (dolls) {
         for (const { group, bottom, top } of dolls) {
@@ -243,19 +251,19 @@ function Jet({
             0.35,
             targetAt.y + bottom,
             targetAt.y + top,
+            checkedUntil.current,
+            through,
           );
-          if (t !== null && t < contact.current) contact.current = t;
+          if (t !== null && t < contact) contact = t;
         }
       }
-      playSquirt();
-    }
-    const age = (performance.now() - shot.when) / 1000;
-    im.visible = age < JET + 0.1;
-    if (age >= contact.current) {
-      ballAt(flight.current, contact.current, at);
-      dollSplash.current?.fire(at[0], at[1], at[2], 0.65);
-      gl.domElement.dataset.waterDollHit = String(shot.n);
-      contact.current = Infinity;
+      checkedUntil.current = through;
+      if (contact < Infinity) {
+        checkedUntil.current = JET;
+        ballAt(flight.current, contact, at);
+        dollSplash.current?.fire(at[0], at[1], at[2], 0.65);
+        gl.domElement.dataset.waterDollHit = String(shot.n);
+      }
     }
     if (age >= JET && !splashed.current) {
       splashed.current = true;

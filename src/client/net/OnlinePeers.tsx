@@ -419,7 +419,8 @@ export function OnlinePeers({
     const racing = driving.session?.kind === "race" ? driving.session : null;
     const kart = racing?.race.cars[0];
     const track = racing && trackOrigin(racing.track.id);
-    const seat = player.seat;
+    // The local bumper session has no peer vehicle to carry its seat.
+    const seat = driving.session?.kind === "bumpers" ? null : player.seat;
     // what her hands do on a chair: the same pick her own doll makes
     const heldWhileSitting = () => {
       if (!player.sitting || seat?.lie || seat?.sit) return undefined;
