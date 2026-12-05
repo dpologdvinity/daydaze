@@ -27,6 +27,7 @@ import {
   piecesFor,
   refinish,
   slotsFor,
+  stoneWorn,
   wearIn,
   type JewelryKind,
   type JewelrySide,
@@ -241,10 +242,13 @@ export function Mirror({
   const jewelry = jewelryOf(look);
   const jewelSlots = slotsFor(jewelGroup, jewelSide);
   const jewelGroupInfo = JEWELRY_GROUPS.find((g) => g.id === jewelGroup);
-  const worn = jewelSlots[0] ? jewelry[jewelSlots[0]] : null;
+  const worn =
+    jewelSlots.map((slot) => jewelry[slot]).find((w) => w !== null) ?? null;
   const wornPiece = JEWELRY.find((p) => p.id === worn?.piece);
+  const stoned = stoneWorn(jewelry, jewelSlots);
+  const stonedPiece = JEWELRY.find((p) => p.id === stoned?.piece);
   // fabric hair pieces take the stone choice as their color
-  const stoneLabel = wornPiece?.stone === "color" ? "Color" : "Stone";
+  const stoneLabel = stonedPiece?.stone === "color" ? "Color" : "Stone";
   const wear = (next: { piece: string; metal: string; stone: string } | null) =>
     setLook({
       ...look,
@@ -625,7 +629,7 @@ export function Mirror({
                 value={worn.metal}
                 onPick={(metal) => finish({ metal })}
               />
-              {wornPiece?.stone && (
+              {stoned && stonedPiece?.stone && (
                 <>
                   <p className="tiles-label">{stoneLabel}</p>
                   <Swatches
@@ -635,17 +639,17 @@ export function Mirror({
                         : stoneLabel
                     }
                     options={STONES.filter((st) =>
-                      ownsFinish(worn.piece, st.id, wardrobe),
+                      ownsFinish(stoned.piece, st.id, wardrobe),
                     ).map((st) => ({
                       ...st,
                       swatch:
                         st.id !== "none"
                           ? STONE_COLORS[st.id]
-                          : wornPiece.stone === "color"
+                          : stonedPiece.stone === "color"
                             ? FABRIC_NONE
-                            : METAL_COLORS[worn.metal],
+                            : METAL_COLORS[stoned.metal],
                     }))}
-                    value={worn.stone}
+                    value={stoned.stone}
                     onPick={(stone) => finish({ stone })}
                   />
                 </>
