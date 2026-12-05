@@ -126,6 +126,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/greenHaze\.ts$/, "green-haze-couch-sit"],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
+  [
+    /^public\/models\/doll\/bottom-straight-jeans(?:-m)?(?:-lo)?\.glb$/,
+    ["doll-straight-jeans-boots", "doll-straight-jeans-boots-pose"],
+  ],
   [/^src\/client\/avatar\//, "plaza"],
   // the karaoke songbook's genre shelves
   [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],
