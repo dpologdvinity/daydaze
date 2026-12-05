@@ -1,7 +1,8 @@
 // The water-gun battle's session: the pure battle (waterGuns.ts) on a clock,
-// plus where the player is aiming on the pool and the last squirt, so the
+// plus where the player is aiming on the pool and the tank's squirts, so the
 // scene (WaterGuns.tsx) can draw the stream and the soaked floatie.
 
+import { lobIn, type Flight, type Vec3 } from "../../../game/motion/ball.ts";
 import { POOL } from "../../../game/waterPark.ts";
 import {
   BATTLE_SECONDS,
@@ -19,6 +20,23 @@ export type Phase = "off" | "playing" | "over";
 /** The aim keeps a little inside the coping. */
 const EDGE = 0.4;
 
+const CENTER: [number, number] = [
+  (POOL.x0 + POOL.x1) / 2,
+  (POOL.z0 + POOL.z1) / 2,
+];
+/** Feet on the deck and muzzle offset in front of the avatar, in meters. */
+export const STAND: Vec3 = [CENTER[0], 0, POOL.z1 + 0.9];
+export const MUZZLE_UP = 1.32;
+export const MUZZLE_OUT = 0.62;
+export const JET = 0.45;
+
+type Shot = {
+  at: [number, number];
+  when: number;
+  soaked: Target | null;
+  flight: Flight;
+};
+
 const OFF: {
   phase: Phase;
   battle: Battle;
@@ -26,20 +44,14 @@ const OFF: {
   since: number;
   /** Where the squirt will land: [x, z] on the pool. */
   aim: [number, number];
-  /** The last squirt: where it landed, when, and what it soaked; `n`
-   * counts squirts. */
-  shot: {
-    at: [number, number];
-    when: number;
-    soaked: Target | null;
-    n: number;
-  } | null;
+  /** In firing order, bounded by the tank size. */
+  shots: readonly Shot[];
 } = {
   phase: "off",
   battle: newBattle(1),
   since: 0,
-  aim: [(POOL.x0 + POOL.x1) / 2, (POOL.z0 + POOL.z1) / 2],
-  shot: null,
+  aim: CENTER,
+  shots: [],
 };
 
 export const waterGuns = createStore(OFF);
@@ -82,9 +94,19 @@ export function fire(now: number) {
   if (s.phase !== "playing") return;
   const at: [number, number] = [s.aim[0], s.aim[1]];
   const { battle, soaked } = squirt(s.battle, at[0], at[1], battleTime(now));
+  const yaw = Math.atan2(at[0] - STAND[0], at[1] - STAND[2]);
+  const flight = lobIn(
+    [
+      STAND[0] + Math.sin(yaw) * MUZZLE_OUT,
+      MUZZLE_UP,
+      STAND[2] + Math.cos(yaw) * MUZZLE_OUT,
+    ],
+    [at[0], POOL.water + 0.1, at[1]],
+    JET,
+  );
   waterGuns.set({
     battle,
-    shot: { at, when: now, soaked, n: (s.shot?.n ?? 0) + 1 },
+    shots: [...s.shots, { at, when: now, soaked, flight }],
   });
   tick(now);
 }

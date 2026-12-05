@@ -1,0 +1,109 @@
+{
+ "task": "articulated desk lamp",
+ "asset": "sketchfab:3cb8bc24e7f34ab8be795909a2e65ec1",
+ "source": {
+  "title": "Anglepoise Lamp",
+  "author": "Evawarrive",
+  "license": "CC-BY 4.0",
+  "url": "https://sketchfab.com/3d-models/anglepoise-lamp-3cb8bc24e7f34ab8be795909a2e65ec1",
+  "source_tris": 27460,
+  "rejected": [
+   "Articulated Industrial Desk Lamp (CC0, 28.6k, single mesh, no parts)",
+   "Desk Lamp_01 (CC-BY, 15k, not articulated)"
+  ]
+ },
+ "ledger": {
+  "markdown": "| Anglepoise Lamp | Evawarrive (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/3cb8bc24e7f34ab8be795909a2e65ec1 | Props: articulated desk lamp (benchmark only, not shipped) |",
+  "note": "not added to docs/assets.md or credits.ts: nothing ships"
+ },
+ "result": {
+  "build_tris": 3573,
+  "qa_tris": 3535,
+  "materials": 3,
+  "draw_calls": 6,
+  "textures": 0,
+  "opt_kb": 42.7,
+  "qa": "QA PASS (qa_glb.mjs --max-tris 4000 --max-materials 3 --long-axis any)",
+  "silhouette_iou_dense_parts": {
+   "Base": 0.9912,
+   "Lamp_Head": 0.9757,
+   "Bulb": 0.9903
+  },
+  "hierarchy": {
+   "bulb": "head",
+   "head": "upper_arm",
+   "upper_arm": "lower_arm",
+   "lower_arm": "lamp_base",
+   "lamp_base": null
+  },
+  "emissive_strength_materials": [
+   "lamp_bulb"
+  ],
+  "extensions": [
+   "EXT_meshopt_compression",
+   "KHR_materials_emissive_strength",
+   "KHR_mesh_quantization"
+  ],
+  "pose_test": {
+   "rest_worst_m": 1.0000000000010001e-05,
+   "posed_worst_m": 1.0000000000010001e-05,
+   "roles_found": [
+    "bulb",
+    "head",
+    "lamp_base",
+    "lower_arm",
+    "upper_arm"
+   ],
+   "pose": "lower_arm=X:-30,upper_arm=X:30",
+   "pass": true
+  },
+  "joints_m": {
+   "base": [
+    -0.0004,
+    0.0141,
+    0.0
+   ],
+   "shoulder": [
+    0.0001,
+    0.0163,
+    0.0797
+   ],
+   "elbow": [
+    0.0002,
+    0.1463,
+    0.3049
+   ],
+   "wrist": [
+    0.0,
+    -0.0212,
+    0.4417
+   ]
+  },
+  "thin_collapse_test": {
+   "Arm1_A@25%": {
+    "tris": 32.0,
+    "volume_kept": 0.5322959880195157
+   },
+   "Arm1_A@50%": {
+    "tris": 64.0,
+    "volume_kept": 0.9096738149275599
+   }
+  }
+ },
+ "appearance_vs_photo": "mean Delta E 22.9; blue 22 L* lighter and 27% less saturated, too smooth (0.49x detail), too contrasty; mask on a museum wall is indicative only (see appearance.json in the run dir)",
+ "reference_photo": "Wikimedia Commons, Type 1228 desk lamp (Anglepoise), Daderot, CC0 1.0 (not committed)",
+ "renders_dir": "/tmp/benchmark/lamp/final",
+ "renders": [
+  "studio_0.png",
+  "studio_1.png",
+  "studio_2.png",
+  "dark_front_0.png",
+  "dark_0.png",
+  "joint_0.png",
+  "posed_0.png",
+  "posed_1.png"
+ ],
+ "score": 7,
+ "score_note": "Correct posable hierarchy, clean silhouette, believable emissive glow; docked for flat untextured materials, boxy joints, no springs or cable, glow blown out in studio light. A viewer needs a second look at game distance.",
+ "reproduce": "bash scripts/with-env.sh blender -b --factory-startup --python art/benchmark/lamp/ship.py -- /tmp/benchmark/lamp/final"
+}

@@ -3,7 +3,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  colorGradeAt,
   daylightAt,
+  HDRI_DAY_IRRADIANCE,
+  HEMI_SHARE_WITH_HDRI,
+  hemiShareWithHdri,
+  SUN_NOON_INTENSITY,
+  hdriDayIntensity,
   hourOf,
   lampGain,
   laneTint,
@@ -112,4 +118,60 @@ test("windowSky: stays in 0..1 at every hour and wraps past midnight", () => {
     for (const c of windowSky(daylightAt(h))) assert.ok(c >= 0 && c <= 1);
   }
   assert.deepEqual(windowSky(daylightAt(25)), windowSky(daylightAt(1)));
+});
+
+test("colorGradeAt: neutral by day, warm at dusk, cool at night", () => {
+  const noon = colorGradeAt(12);
+  assert.deepEqual(noon.shadows, [1, 1, 1]);
+  assert.deepEqual(noon.mids, [1, 1, 1]);
+  assert.deepEqual(noon.highlights, [1, 1, 1]);
+  assert.equal(noon.saturation, 1);
+
+  const dusk = colorGradeAt(19.5);
+  assert.ok(dusk.highlights[0] > dusk.highlights[2], "warm dusk highlights");
+  assert.ok(dusk.mids[0] > dusk.mids[2], "warm dusk mids");
+
+  const night = colorGradeAt(0);
+  assert.ok(night.shadows[2] > night.shadows[0], "cool night shadows");
+  assert.ok(night.mids[2] > night.mids[0], "cool night mids");
+  assert.ok(night.saturation < 1, "subtle night muted color");
+});
+
+test("colorGradeAt: smooth across every minute and wraps at midnight", () => {
+  let last = colorGradeAt(0);
+  for (let m = 1; m <= 24 * 60; m++) {
+    const g = colorGradeAt(m / 60);
+    for (let i = 0; i < 3; i++) {
+      assert.ok(Math.abs(g.shadows[i] - last.shadows[i]) < 0.01);
+      assert.ok(Math.abs(g.mids[i] - last.mids[i]) < 0.01);
+      assert.ok(Math.abs(g.highlights[i] - last.highlights[i]) < 0.01);
+    }
+    assert.ok(Math.abs(g.saturation - last.saturation) < 0.01);
+    last = g;
+  }
+  assert.deepEqual(colorGradeAt(24), colorGradeAt(0));
+  assert.deepEqual(colorGradeAt(-1), colorGradeAt(23));
+});
+
+test("hdriDayIntensity: sky light follows the sun, never zero or past the noon level", () => {
+  assert.ok(hdriDayIntensity(0) > 0);
+  assert.ok(hdriDayIntensity(0.35) < hdriDayIntensity(1));
+  assert.equal(hdriDayIntensity(2), hdriDayIntensity(1));
+  // noon: the hemisphere's remaining share plus the panorama stays near a third of the sun
+  const ambient =
+    daylightAt(12).hemi * HEMI_SHARE_WITH_HDRI +
+    hdriDayIntensity(1) * HDRI_DAY_IRRADIANCE;
+  assert.ok(ambient / (SUN_NOON_INTENSITY * daylightAt(12).sun) < 0.4);
+});
+
+test("hemiShareWithHdri: a small share by day, a full one by the day/night swap, never jumping", () => {
+  assert.equal(hemiShareWithHdri(0), HEMI_SHARE_WITH_HDRI);
+  assert.equal(hemiShareWithHdri(0.5), 1);
+  assert.equal(hemiShareWithHdri(1), 1);
+  let last = 0;
+  for (let n = 0; n <= 100; n++) {
+    const share = hemiShareWithHdri(n / 100);
+    assert.ok(share >= last);
+    last = share;
+  }
 });

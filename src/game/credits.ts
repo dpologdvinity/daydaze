@@ -239,7 +239,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://quaternius.com/packs/medievalvillagemegakit.html",
         usedFor:
-          "Curved tiled roofs, shutters, timber, balconies and vines adapted into the dream city's storybook, heritage and terrace architecture (art/city/build_dream_city.py).",
+          "Curved tiled roofs, shutters, timber, balconies and vines adapted into the dream city's storybook, heritage and terrace architecture (art/city/build_dream_city.py), and climbing-ivy wall strips (`public/models/garden/ivy*.glb`, `art/city/pack_garden_assets.py`) on city facades and bases.",
       },
       {
         title: "Meshy-generated models and art",
@@ -2819,7 +2819,24 @@ export const CREDITS: readonly {
         author: "ambientCG",
         license: "CC0 1.0",
         url: "https://ambientcg.com/view?id=GraffitiSet001",
-        usedFor: "Painted wall decal at Bassline on the Realistic tier.",
+        usedFor:
+          "Painted wall decals across alley and side walls on the Realistic tier.",
+      },
+      {
+        title: "Asphalt Damage Set 001",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=AsphaltDamageSet001",
+        usedFor:
+          "Cracks and damaged asphalt patches on city streets and sidewalks on the Realistic tier.",
+      },
+      {
+        title: "Leaking 019C",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Leaking019C",
+        usedFor:
+          "Vertical water-runoff streaks and grime on city facades and concrete on the Realistic tier.",
       },
       {
         title: "Patinated city copper",

@@ -2,6 +2,7 @@
 import { Environment, useEnvironment } from "@react-three/drei";
 import { useEffect, useLayoutEffect } from "react";
 import * as THREE from "three";
+import { hdriDayIntensity } from "../../game/city/daylight.ts";
 import type { KindMeshes } from "./meshes.ts";
 
 function Glass({
@@ -49,10 +50,16 @@ function Glass({
 
 export default function CityHdri({
   night,
+  sun,
   glass,
+  onReady,
 }: {
   night: boolean;
+  /** Daylight.sun: by day the panorama's light follows it (hdriDayIntensity). */
+  sun: number;
   glass: KindMeshes | undefined;
+  /** True once the panorama is loaded and lighting the scene, false when it unmounts. */
+  onReady: (ready: boolean) => void;
 }) {
   const envMap = useEnvironment({
     files: night
@@ -60,9 +67,16 @@ export default function CityHdri({
       : "/hdri/wide_street_01.hdr",
   });
   useEffect(() => () => envMap.dispose(), [envMap]);
+  useEffect(() => {
+    onReady(true);
+    return () => onReady(false);
+  }, [onReady]);
   return (
     <>
-      <Environment map={envMap} environmentIntensity={night ? 0.5 : 0.26} />
+      <Environment
+        map={envMap}
+        environmentIntensity={night ? 0.5 : hdriDayIntensity(sun)}
+      />
       {glass && <Glass meshes={glass} envMap={envMap} night={night} />}
     </>
   );

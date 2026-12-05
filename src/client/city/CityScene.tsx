@@ -1,6 +1,6 @@
 // Stream the city's ground, life and authored architecture around the player.
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { ALL_CELLS, neighborhoodAt } from "../../game/city/cells.ts";
 import {
@@ -50,8 +50,12 @@ import {
   writeKind,
 } from "./meshes.ts";
 import { useCityWeather, useDaylight } from "./daylight.ts";
+import {
+  hemiShareWithHdri,
+  SUN_NOON_INTENSITY,
+} from "../../game/city/daylight.ts";
 import { Rain } from "./Rain.tsx";
-import { setWetSigns, setWetWeather } from "./wetSurface.ts";
+import { setWetSigns, setWetWeather, wetSurface } from "./wetSurface.ts";
 import { groundMaps, worldMapped } from "./worldTexture.ts";
 import { useDressings } from "./season.ts";
 import { QueueCrowd } from "./QueueCrowd.tsx";
@@ -139,15 +143,25 @@ export function CityScene({
   // the ground between the surfaces: worn concrete, patchy at long range
   const groundMaterial = useMemo(
     () =>
-      worldMapped(
-        new THREE.MeshStandardMaterial({
-          ...groundMaps("concrete_pavement"),
-          color: "#8c8782",
-          roughness: 0.95,
-        }),
-        0.3,
-        false,
-        0.5,
+      wetSurface(
+        worldMapped(
+          new THREE.MeshStandardMaterial({
+            ...groundMaps("concrete_pavement"),
+            color: "#8c8782",
+            roughness: 0.95,
+          }),
+          0.3,
+          false,
+          0.5,
+        ),
+        {
+          puddleThreshold: 0.66,
+          dampDarken: 0.22,
+          puddleDarken: 0.16,
+          dampRoughness: 0.38,
+          puddleRoughness: 0.06,
+          neonGain: 0.32,
+        },
       ),
     [],
   );
@@ -169,6 +183,10 @@ export function CityScene({
   // hour; neon, signs, lit windows and the walls' night glow dim by day
   const day = useDaylight();
   const afterDark = day.neon > 0.5;
+  // true while the daytime panorama is loaded and lighting the city; the
+  // hemisphere dims only then, so a loading or failed panorama leaves it full
+  const [hdriReady, setHdriReady] = useState(false);
+  const hdriLit = hdriReady && !afterDark;
   const { rain, quiet, kind } = useCityWeather();
   useEffect(
     () => setWetWeather(kind === "snow" ? 0 : rain, day.neon),
@@ -198,7 +216,7 @@ export function CityScene({
     if (sun.current) {
       // celestial directional light: sun by day, reused as cool moonlight at
       // night (#16) to avoid shader recompile hitches while keeping the light slot useful
-      const wSun = 2.6 * day.sun;
+      const wSun = SUN_NOON_INTENSITY * day.sun;
       const wMoon = 0.38 * day.moon;
       const total = wSun + wMoon;
       if (total > 0) {
@@ -237,10 +255,13 @@ export function CityScene({
     if (hemi.current) {
       hemi.current.color.setRGB(...day.hemiSky);
       hemi.current.groundColor.setRGB(...day.hemiGround);
-      hemi.current.intensity = day.hemi * (1 - 0.18 * rain);
+      // the daytime panorama carries the sky light, so the flat hemisphere
+      // keeps only its hourly tint (hemiShareWithHdri)
+      const share = hdriLit ? hemiShareWithHdri(day.neon) : 1;
+      hemi.current.intensity = day.hemi * share * (1 - 0.18 * rain);
     }
     dimForDay(meshes, day.neon);
-  }, [day, rain, kind, background, meshes, far]);
+  }, [day, rain, kind, background, meshes, far, hdriLit]);
 
   useFrame(({ gl, clock, camera }) => {
     CITY_CLOCK.uTime.value = clock.elapsedTime;
@@ -326,6 +347,8 @@ export function CityScene({
           <Suspense fallback={null}>
             <CityHdri
               night={afterDark}
+              sun={day.sun}
+              onReady={setHdriReady}
               glass={realistic && reflections ? meshes : undefined}
             />
           </Suspense>

@@ -10,6 +10,7 @@ export const GENRES = [
   "tin-pan-alley",
   "latin",
   "tango",
+  "danzon",
   "world",
   "holiday",
   "party",

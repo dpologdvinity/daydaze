@@ -2,6 +2,7 @@
 // the model's geometry (and often its materials) per mount, so the copies and
 // the instance buffers are freed when the layer unmounts (leaving the city or
 // the zoo), not left on the GPU for every later visit.
+import type { InstancedMesh2 } from "@three.ez/instanced-mesh";
 import type * as THREE from "three";
 
 /**
@@ -11,7 +12,7 @@ import type * as THREE from "three";
  * it made. A shared material (drei's cached one) stays.
  */
 export function disposeInstanced(
-  meshes: readonly THREE.InstancedMesh[],
+  meshes: readonly (THREE.InstancedMesh | InstancedMesh2)[],
   ownMaterials: boolean,
 ) {
   for (const mesh of meshes) {

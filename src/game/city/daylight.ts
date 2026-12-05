@@ -119,14 +119,23 @@ const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [
   mix(a[2], b[2], t),
 ];
 
+function sampleKeys<T>(
+  hour: number,
+  keys: readonly (readonly [number, T])[],
+): { a: T; b: T; t: number } {
+  const h = ((hour % 24) + 24) % 24;
+  let i = 0;
+  while (i + 2 < keys.length && (keys[i + 1]?.[0] ?? 24) <= h) i++;
+  const [h0, a] = keys[i] ?? keys[0];
+  const [h1, b] = keys[i + 1] ?? keys[keys.length - 1];
+  const t = ease(h1 > h0 ? (h - h0) / (h1 - h0) : 0);
+  return { a, b, t };
+}
+
 /** The light at `hour` (0..24, fractions for minutes). */
 export function daylightAt(hour: number): Daylight {
   const h = ((hour % 24) + 24) % 24;
-  let i = 0;
-  while (i + 2 < KEYS.length && (KEYS[i + 1]?.[0] ?? 24) <= h) i++;
-  const [h0, a] = KEYS[i] ?? KEYS[0];
-  const [h1, b] = KEYS[i + 1] ?? KEYS[KEYS.length - 1];
-  const t = ease(h1 > h0 ? (h - h0) / (h1 - h0) : 0);
+  const { a, b, t } = sampleKeys(h, KEYS);
   // the sun's arc: up in the east at 6, overhead at 12.5, down in the west at 19
   const arc = (Math.PI * (h - 6)) / 13;
   const up = Math.sin(arc);
@@ -208,4 +217,102 @@ export function windowSky(day: Daylight): Rgb {
   const sky = mixRgb(day.horizon, day.zenith, 0.3);
   const dim = mix(1, 0.55, Math.min(1, Math.max(0, day.neon)));
   return [sky[0] * dim, sky[1] * dim, sky[2] * dim];
+}
+
+/** The directional sun's intensity at noon (CityScene scales it by Daylight.sun). */
+export const SUN_NOON_INTENSITY = 2.6;
+
+/**
+ * Upward cosine-weighted irradiance of the daytime panorama
+ * (`wide_street_01.hdr`), measured as the sum of radiance * cos * solid angle
+ * over its upper hemisphere. The file is sunless and overcast-style, so
+ * `environmentIntensity` k adds about k * 0.99 of ambient light.
+ */
+export const HDRI_DAY_IRRADIANCE = 0.99;
+
+/**
+ * The hemisphere light's share of its usual strength while the daytime
+ * panorama lights the city (Realistic tier with reflections). A clear sky adds
+ * about a third of the sun's light (real noon: ~100k lux of sun, ~20k of sky);
+ * the two-color hemisphere (1.5-1.9) is a flat stand-in for the same sky, so
+ * by day it keeps only the golden-hour tint.
+ */
+export const HEMI_SHARE_WITH_HDRI = 0.15;
+
+/**
+ * The hemisphere's share at a given neon level (Daylight.neon, 0 day to 1
+ * night) while the daytime panorama is loaded. It rises back to a full share
+ * by neon 0.5, where CityScene swaps to the night panorama, so the lights do
+ * not jump at the swap.
+ */
+export function hemiShareWithHdri(neon: number): number {
+  const t = Math.min(1, Math.max(0, neon / 0.5));
+  return mix(HEMI_SHARE_WITH_HDRI, 1, t);
+}
+
+/**
+ * `environmentIntensity` for the daytime panorama at a given sun strength
+ * (Daylight.sun, 0..1): sky light follows the sun, with a twilight floor.
+ */
+export function hdriDayIntensity(sun: number): number {
+  return 0.08 + 0.42 * Math.min(1, Math.max(0, sun));
+}
+
+/** Subtle per-hour color grade for the Realistic (Neutral tone-mapped) look. */
+export type ColorGrade = {
+  /** Multiplier for dark tones. */
+  shadows: Rgb;
+  /** Multiplier for mid tones. */
+  mids: Rgb;
+  /** Multiplier for bright tones. */
+  highlights: Rgb;
+  /** Saturation multiplier (1 = unchanged). */
+  saturation: number;
+};
+
+const GRADE_NIGHT: ColorGrade = {
+  shadows: [0.94, 0.97, 1.06],
+  mids: [0.96, 0.98, 1.04],
+  highlights: [0.97, 0.99, 1.03],
+  saturation: 0.95,
+};
+const GRADE_DAWN: ColorGrade = {
+  shadows: [0.98, 0.99, 1.03],
+  mids: [1.01, 1.0, 0.98],
+  highlights: [1.04, 1.01, 0.95],
+  saturation: 1.02,
+};
+const GRADE_DAY: ColorGrade = {
+  shadows: [1, 1, 1],
+  mids: [1, 1, 1],
+  highlights: [1, 1, 1],
+  saturation: 1,
+};
+const GRADE_DUSK: ColorGrade = {
+  shadows: [0.97, 0.97, 1.02],
+  mids: [1.02, 0.99, 0.96],
+  highlights: [1.06, 1.0, 0.91],
+  saturation: 1.04,
+};
+
+const GRADE_KEYS: readonly (readonly [number, ColorGrade])[] = [
+  [0, GRADE_NIGHT],
+  [5, GRADE_NIGHT],
+  [6.5, GRADE_DAWN],
+  [9, GRADE_DAY],
+  [17, GRADE_DAY],
+  [19.5, GRADE_DUSK],
+  [21, GRADE_NIGHT],
+  [24, GRADE_NIGHT],
+];
+
+/** The Realistic-look color grade at `hour` (0..24, smooth across key hours). */
+export function colorGradeAt(hour: number): ColorGrade {
+  const { a, b, t } = sampleKeys(hour, GRADE_KEYS);
+  return {
+    shadows: mixRgb(a.shadows, b.shadows, t),
+    mids: mixRgb(a.mids, b.mids, t),
+    highlights: mixRgb(a.highlights, b.highlights, t),
+    saturation: mix(a.saturation, b.saturation, t),
+  };
 }

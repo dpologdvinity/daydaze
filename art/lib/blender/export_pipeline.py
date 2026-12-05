@@ -77,8 +77,14 @@ def export_glb(
     *,
     gpu_instances: bool = False,
     optimize: bool = True,
+    keep_nodes: bool = False,
 ) -> dict[str, Any]:
     """Export ``objs`` to ``path`` (.glb) and optimize it to ``<stem>.opt.glb``.
+
+    ``keep_nodes=True`` is for articulated props: gltf-transform runs with ``--compress false --simplify false`` because its meshopt/quantize
+    step rewrites the translation and scale of leaf nodes (their pivots would no longer sit at the joint). The file is larger
+    (positions stay float32); textures are still compressed to webp. Names, parents and local transforms survive; verify with
+    ``qa_glb.mjs --expect-nodes``.
 
     Returns ``{"raw": path, "optimized": path|None, "raw_kb": float,
     "opt_kb": float|None}``. Raises ``RuntimeError`` if gltf-transform fails.
@@ -108,8 +114,9 @@ def export_glb(
         out = opt_path(path)
         cmd = [
             "npx", "-y", GLTF_TRANSFORM, "optimize", path, out,
-            "--compress", "meshopt", "--texture-compress", "webp",
+            "--compress", "false" if keep_nodes else "meshopt", "--texture-compress", "webp",
             "--flatten", "false", "--palette", "false", "--prune-attributes", "false",
+            *(["--simplify", "false"] if keep_nodes else []),
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
         if proc.returncode != 0:

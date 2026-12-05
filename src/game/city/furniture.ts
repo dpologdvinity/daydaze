@@ -19,9 +19,13 @@ export const FURNITURE_KINDS = [
   "ivy-arch",
   "rose-arch",
   "flower-box",
+  "herb-3",
   "hanging-planter",
   "wisteria",
   "hedge",
+  "ivy",
+  "ivy-2",
+  "ivy-3",
   "palm",
   "palm-2",
   "trafficlight",
@@ -106,9 +110,13 @@ export const FURNITURE_RANGE: Record<
   "ivy-arch": [35, 80],
   "rose-arch": [35, 80],
   "flower-box": [30, 70],
+  "herb-3": [0, 60],
   "hanging-planter": [30, 70],
   wisteria: [30, 70],
   hedge: [35, 80],
+  ivy: [0, 75],
+  "ivy-2": [0, 75],
+  "ivy-3": [0, 75],
   palm: [45, 110],
   "palm-2": [45, 110],
   trafficlight: [60, 120],
@@ -169,6 +177,46 @@ export const furnitureVisible = (
   FURNITURE_RANGE[kind][low ? 0 : 1] * (overview ? OVERVIEW_RANGE_SCALE : 1);
 
 /**
+ * Near/far LOD split (meters from the player) for kinds with a decimated
+ * `-lo.glb` far twin (art/street/build_lo.py). Beyond this distance on the
+ * high tier—and everywhere on the low tier—the `-lo` twin is drawn instead.
+ */
+export const FURNITURE_LOD: Partial<Record<FurnitureKind, number>> = {
+  fireescape: 30,
+  "fireescape-r": 30,
+  bicycle: 22,
+  trafficlight: 45,
+  bikerack: 25,
+  newsbox: 25,
+  planter: 25,
+  fountain: 55,
+  wisteria: 25,
+  "rose-arch": 28,
+  "flower-box": 25,
+  "hanging-planter": 25,
+  "ivy-arch": 28,
+  hedge: 28,
+};
+
+export type FurnitureDetail = "near" | "far";
+
+/** Detail level for a spot at `distance` meters, or `null` when out of range. */
+export function furnitureDetail(
+  kind: FurnitureKind,
+  distance: number,
+  low: boolean,
+  overview = false,
+): FurnitureDetail | null {
+  if (!furnitureVisible(kind, distance, low, overview)) return null;
+  const near = FURNITURE_LOD[kind];
+  if (near === undefined) return "near";
+  if (low) return "far";
+  return distance <= near * (overview ? OVERVIEW_RANGE_SCALE : 1)
+    ? "near"
+    : "far";
+}
+
+/**
  * Where the signal lenses sit on the traffic light model (art/street/build_street.py
  * scales it to match): the top lens' height, the gap between lenses, and how far
  * the lens face stands out from the pole. Traffic.tsx draws the lit bulbs there.
@@ -185,9 +233,13 @@ export const MODEL_DIR: Partial<Record<FurnitureKind, string>> = {
   "ivy-arch": "garden",
   "rose-arch": "garden",
   "flower-box": "garden",
+  "herb-3": "garden",
   "hanging-planter": "garden",
   wisteria: "garden",
   hedge: "garden",
+  ivy: "garden",
+  "ivy-2": "garden",
+  "ivy-3": "garden",
   fountain: "park",
   gazebo: "park",
   rowboat: "park",

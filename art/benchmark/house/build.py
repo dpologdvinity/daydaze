@@ -86,45 +86,22 @@ def add_glass(meshes: list[bpy.types.Object], debug_red: bool = False) -> bpy.ty
     if debug_red:
         mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (1, 0, 0, 1)
         mat.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 0.0
-    verts: list[tuple[float, float, float]] = []
-    faces: list[tuple[int, int, int, int]] = []
+    panes = []
     for x, z, w, h in PANES:
         ok, loc, _n, _i, _o, _m = sc.ray_cast(dg, Vector((x, -30.0, z)), Vector((0, 1, 0)))
         if not ok:
             raise RuntimeError(f"no surface behind pane at x={x} z={z}")
-        y = loc.y - 0.01
-        i = len(verts)
-        verts += [(x - w / 2, y, z - h / 2), (x + w / 2, y, z - h / 2), (x + w / 2, y, z + h / 2), (x - w / 2, y, z + h / 2)]
-        faces.append((i, i + 1, i + 2, i + 3))  # normal toward -Y, the front
-    me = bpy.data.meshes.new("glass")
-    me.from_pydata(verts, [], faces)
-    me.uv_layers.new(name="UVMap")
-    me.materials.append(mat)
-    ob = bpy.data.objects.new("glass", me)
-    sc.collection.objects.link(ob)
-    return ob
-
-
-def planar_prepass(meshes: list[bpy.types.Object], degrees: float) -> None:
-    """Dissolve near-coplanar triangles (walls, roof planes) before the generic collapse, so flat faces stay flat."""
-    for o in meshes:
-        m = o.modifiers.new("planar", "DECIMATE")
-        m.decimate_type = "DISSOLVE"
-        m.angle_limit = math.radians(degrees)
-        m.delimit = {"UV", "MATERIAL"}
-        bpy.context.view_layer.objects.active = o
-        bpy.ops.object.modifier_apply(modifier=m.name)
-    print("@@PLANAR", degrees, sum(len(o.data.polygons) for o in meshes))
+        panes.append(((x, loc.y - 0.01, z), (w, h), (0, -1, 0)))  # 1 cm in front of the surface, facing the front (-Y)
+    return kitbash.add_glass_panes(None, panes, material=mat)  # the toolkit helper (transmission quads, UVs, shared material)
 
 
 def ship(src: str, out: Path, budget: str, method: str, forward: str, planar: float) -> dict[str, Any]:
     """Normalize, add glass, optimize to the budget (QA runs inside), write ship.json."""
     meshes = load_normalized(src, forward)
-    if planar > 0:
-        planar_prepass(meshes, planar)
     meshes.append(add_glass(meshes))
     before = kitbash.report(meshes)
-    res = optimize_model.optimize_to_budget(meshes, budget=budget, out_dir=str(out), name=NAME, method=method)
+    res = optimize_model.optimize_to_budget(meshes, budget=budget, out_dir=str(out), name=NAME, method=method,
+                                            planar_deg=planar if planar > 0 else None)  # flat walls and roofs stay flat
     (out / "ship.json").write_text(json.dumps({"before": before, "optimize": res}, indent=1, default=str))
     print("@@SHIP", json.dumps({k: res.get(k) for k in ("before", "after", "method_used", "silhouette_iou", "qa")}, default=str)[:3000])
     return res

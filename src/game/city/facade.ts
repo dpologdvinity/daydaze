@@ -38,8 +38,17 @@ const OUT = 0.2;
 const PAD = 0.3;
 /** A cornice is this tall (the kit's module); its top is flush with the wall's. */
 const CORNICE_HEIGHT = 1;
-/** A window or shop bay leaves this much under the wall top for the cornice. */
-const CORNICE_ROOM = 1.1;
+/** A window or shop bay leaves at least this much under the wall top for each cornice. */
+export const CORNICE_ROOM: Record<CorniceVariant, number> = {
+  "c-trim": 1.1,
+  "c-metal": 1.1,
+  "c-brick": 1.1,
+  "c-trim-frieze": 1.1,
+  "c-double": 1.65,
+  "c-trim-guard": 1.7,
+  "c-metal-guard": 1.72,
+  "c-brick-guard": 1.72,
+};
 /** Bays never touch the ground storey within this of the door's center. */
 const DOOR_CLEAR = BAY_WIDTH / 2 + 1;
 const MAX_FLOORS = 6;
@@ -89,6 +98,7 @@ export const BAY_FAMILIES = {
   ],
 } as const;
 export type BayFamily = keyof typeof BAY_FAMILIES;
+export type CorniceVariant = (typeof BAY_FAMILIES.cornice)[number];
 export type BayVariant = (typeof BAY_FAMILIES)[BayFamily][number];
 /** Every variant: the node names in public/models/city-dream/facade.glb. */
 export const BAY_VARIANTS: readonly BayVariant[] = [
@@ -117,7 +127,7 @@ export type Style = {
   windows: readonly BayVariant[];
   shops: readonly BayVariant[];
   doors: readonly BayVariant[];
-  cornice: BayVariant;
+  cornice: CorniceVariant;
   /** Index into TRIMS. */
   trim: number;
 };
@@ -361,6 +371,15 @@ function free(
   return true;
 }
 
+const doorAlong = (b: Building, wall: Wall): number | undefined => {
+  if (!b.door) return undefined;
+  const cos = Math.cos(wall.yaw);
+  const sin = Math.sin(wall.yaw);
+  return (
+    (b.door.position[0] - wall.x) * cos - (b.door.position[1] - wall.z) * sin
+  );
+};
+
 /** The bays on one building's street face (none for a gate or a round body). */
 export function facadeBays(b: Building): Bay[] {
   const kind = dreamKindOf(b);
@@ -416,16 +435,14 @@ export function facadeBays(b: Building): Bay[] {
     // window and shop bays fill the columns the face leaves free
     const columns = Math.floor((wall.width - 0.4) / (BAY_WIDTH + BAY_GAP));
     const span = columns * (BAY_WIDTH + BAY_GAP);
-    const door = b.door
-      ? (b.door.position[0] - wall.x) * cos -
-        (b.door.position[1] - wall.z) * sin
-      : undefined;
+    const door = doorAlong(b, wall);
     for (let c = 0; c < columns; c++) {
       const along = -span / 2 + (BAY_WIDTH + BAY_GAP) * (c + 0.5);
       let y = SIDEWALK_TOP + PLINTH * m.sy;
       for (
         let floor = 0;
-        floor < MAX_FLOORS && y + STOREY <= wall.top - CORNICE_ROOM;
+        floor < MAX_FLOORS &&
+        y + STOREY <= wall.top - CORNICE_ROOM[style.cornice];
       ) {
         if (!free(kind, wall, along, y, door)) {
           y += SCAN;
@@ -470,3 +487,132 @@ export function baysWithin(
     (s) => Math.hypot(s.x - from[0], s.z - from[1]) <= BAY_RANGE[s.family] * k,
   );
 }
+
+/** A ground- or first-floor window sill on a building's street face. */
+export type FacadeWindow = {
+  building: string;
+  module: string;
+  /** World point on the wall plane (`wallFor`), at sill height `y`. */
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  width: number;
+  /** Outward meters from `x, z` to clear the wall's stone sill or bay frame. */
+  sillReach: number;
+  /** Outward meters from `x, z` to sit flush on the wall's flat/stone face. */
+  wallReach: number;
+  floor: 0 | 1;
+  source: "authored" | BayVariant;
+};
+
+type AuthoredWindowRow = {
+  floor: 0 | 1;
+  xs: readonly number[];
+  y0: number;
+  width: number;
+};
+
+/** Ground- and first-floor authored window sills clear of balconies and entries. */
+const AUTHORED_WINDOWS: Partial<
+  Record<DreamKind, readonly AuthoredWindowRow[]>
+> = {
+  palazzo: [
+    { floor: 0, xs: [-6.8, -3.6, 3.6, 6.8], y0: 1.4, width: 2.4 },
+    { floor: 1, xs: [-3.6, 3.6], y0: 7, width: 2.4 },
+  ],
+  heritage: [
+    { floor: 0, xs: [-6.5, -3.2, 3.2, 6.5], y0: 1.4, width: 2.2 },
+    { floor: 1, xs: [-6.5, -3.2, 6.5], y0: 7, width: 2.2 },
+  ],
+  storybook: [
+    { floor: 0, xs: [-7, -3.8, 3.8, 7], y0: 1.2, width: 2.2 },
+    { floor: 1, xs: [-7, -3.8, 3.8, 7], y0: 6, width: 2.2 },
+  ],
+  terrace: [{ floor: 0, xs: [-6.8, -3.5, 3.5, 6.8], y0: 1.1, width: 2.3 }],
+  theater: [{ floor: 0, xs: [-8, 8], y0: 1.3, width: 1.5 }],
+};
+
+/** Height of the sill above `bay.y` for window bays that have a sill (`facade.glb`). */
+const WINDOW_SILL: Partial<Record<BayVariant, number>> = {
+  "w-arch": 0.786,
+  "w-arch-small": 0.643,
+  "w-curved": 0.548,
+  "w-inset": 0.744,
+  "w-pair": 0.562,
+  "w-pair-trim": 0.487,
+};
+
+/** Ground- and first-floor window sills on one building's street face. */
+export function facadeWindows(b: Building): FacadeWindow[] {
+  const kind = dreamKindOf(b);
+  if (b.style === "gate" || FLAT_FACE[kind] === undefined) return [];
+  const modules = modulesOf(b);
+  const bays = facadeBays(b);
+  const out: FacadeWindow[] = [];
+  for (const m of modules) {
+    if (m.landmark) continue;
+    const wall = wallFor(m);
+    const cos = Math.cos(m.yaw);
+    const sin = Math.sin(m.yaw);
+    const door = doorAlong(b, wall);
+    for (const group of AUTHORED_WINDOWS[kind] ?? []) {
+      for (const mx of group.xs) {
+        const along = mx * m.sx;
+        if (
+          group.floor === 0 &&
+          door !== undefined &&
+          Math.abs(along - door) < DOOR_CLEAR
+        )
+          continue;
+        out.push({
+          building: b.id,
+          module: m.id,
+          x: wall.x + along * cos,
+          y: SIDEWALK_TOP + group.y0 * m.sy,
+          z: wall.z - along * sin,
+          yaw: m.yaw,
+          width: group.width * m.sx,
+          sillReach: 0.25 * m.sz + 0.14,
+          wallReach: 0.15 * m.sz + 0.08,
+          floor: group.floor,
+          source: "authored",
+        });
+      }
+    }
+    for (const bay of bays) {
+      if (bay.module !== m.id || bay.family !== "window" || bay.y >= 8)
+        continue;
+      const sill = WINDOW_SILL[bay.variant];
+      if (sill === undefined) continue;
+      const along = (bay.x - wall.x) * cos - (bay.z - wall.z) * sin;
+      const floor: 0 | 1 =
+        bay.y < SIDEWALK_TOP + PLINTH * m.sy + STOREY * 0.5 ? 0 : 1;
+      const subOffsets =
+        bay.variant === "w-pair" || bay.variant === "w-pair-trim"
+          ? [-bay.scaleX, bay.scaleX]
+          : [0];
+      const subWidth =
+        subOffsets.length > 1 ? 1.8 * bay.scaleX : BAY_WIDTH * bay.scaleX;
+      for (const off of subOffsets)
+        out.push({
+          building: b.id,
+          module: m.id,
+          x: wall.x + (along + off) * cos,
+          y: bay.y + sill * bay.scaleY,
+          z: wall.z - (along + off) * sin,
+          yaw: m.yaw,
+          width: subWidth,
+          sillReach: 0.25 * m.sz + 0.18,
+          wallReach: 0.15 * m.sz + 0.08,
+          floor,
+          source: bay.variant,
+        });
+    }
+  }
+  return out;
+}
+
+/** Every ground- and first-floor window sill in the city. */
+export const FACADE_WINDOWS: readonly FacadeWindow[] =
+  BUILDINGS.flatMap(facadeWindows);

@@ -54,6 +54,8 @@ export type Bumper = {
   state: CarState;
   isPlayer: boolean;
   hits: number;
+  /** Most recent scored impulse, in arena space. */
+  impact?: { tick: number; x: number; z: number; speed: number };
 };
 
 function botInput(
@@ -134,6 +136,8 @@ export function stepBumpers(
         let sb = b.state.speed;
         let ha = a.hits;
         let hb = b.hits;
+        let impactA = a.impact;
+        let impactB = b.impact;
         if (closing < 0) {
           // Equal masses: exchange the normal component with restitution.
           const k = (-(1 + RESTITUTION) * closing) / 2;
@@ -146,6 +150,10 @@ export function stepBumpers(
           if (-closing > HIT_SPEED) {
             ha++;
             hb++;
+            if (impactA?.tick !== tick || k > impactA.speed)
+              impactA = { tick, x: -n[0], z: -n[1], speed: k };
+            if (impactB?.tick !== tick || k > impactB.speed)
+              impactB = { tick, x: n[0], z: n[1], speed: k };
           }
         }
         const push = (2 * RADIUS - d) / 2 + 1e-6;
@@ -163,6 +171,7 @@ export function stepBumpers(
         next[i] = {
           ...a,
           hits: ha,
+          ...(impactA && { impact: impactA }),
           state: {
             ...a.state,
             speed: sa,
@@ -175,6 +184,7 @@ export function stepBumpers(
         next[j] = {
           ...b,
           hits: hb,
+          ...(impactB && { impact: impactB }),
           state: {
             ...b.state,
             speed: sb,

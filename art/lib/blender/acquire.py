@@ -90,6 +90,7 @@ class Asset:
     download: str = ""  # direct file URL (Poly Pizza only; Sketchfab needs an API call)
     likes: int | None = None  # popularity signals (Sketchfab search gives likes and views); None = not offered
     views: int | None = None
+    animated: bool | None = None  # Sketchfab: has animations (animationCount > 0); None = the source does not say
 
     @property
     def id(self) -> str:
@@ -276,6 +277,7 @@ def parse_sketchfab(payload: dict) -> list[Asset]:
             _tri_count(r.get("faceCount")), str(thumb), tags=tags,
             page=f"https://sketchfab.com/3d-models/{r['uid']}",
             likes=_tri_count(r.get("likeCount")), views=_tri_count(r.get("viewCount")),
+            animated=bool(_tri_count(r.get("animationCount"))) if "animationCount" in r else None,
         ))
     return out
 

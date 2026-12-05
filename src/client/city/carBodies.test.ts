@@ -39,9 +39,10 @@ test("every car body, near and low-detail, splits into buckets and merges", asyn
       assert.ok(parts.paint && parts.glass && parts.tyre, url);
       const merged = mergedBody(parts);
       const part = merged.getAttribute("aPart");
-      // paint vertices are marked 1 and lamps 2, for the traffic shader
+      // paint vertices are marked 1, lamps 2, and glass 3, for the traffic shader
       assert.ok(part.array.includes(1), `${url} marks paint`);
       assert.ok(part.array.includes(2), `${url} marks lamps`);
+      assert.ok(part.array.includes(3), `${url} marks glass`);
       assert.equal(
         Object.keys(merged.attributes).sort().join(),
         "aPart,color,normal,position",

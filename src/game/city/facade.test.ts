@@ -12,12 +12,15 @@ import {
   BAY_RANGE,
   BAY_VARIANTS,
   BAY_WIDTH,
+  CORNICE_ROOM,
+  FACADE_WINDOWS,
   OCCUPIED,
   STOREY,
   STYLES,
   TRIMS,
   baysWithin,
   facadeBays,
+  facadeWindows,
   wallOf,
 } from "./facade.ts";
 import { FLAT_FACE } from "./clutter.ts";
@@ -208,7 +211,7 @@ type Gltf = {
     }[];
   }[];
   materials: { name: string }[];
-  accessors: { count: number; max?: number[] }[];
+  accessors: { count: number; min?: number[]; max?: number[] }[];
 };
 const isGltf = (v: unknown): v is Gltf =>
   typeof v === "object" &&
@@ -287,5 +290,72 @@ test("every cornice tops out at the wall cap, one cornice height above its origi
     const top = (n.translation?.[1] ?? 0) + ((n.scale?.[1] ?? 1) * max) / 32767;
     // facade.ts places a cornice CORNICE_HEIGHT (1 m) under the wall's cap
     assert.ok(Math.abs(top - 1) < 0.01, `${n.name} tops out at ${top} m`);
+  }
+});
+
+test("every cornice fits inside its CORNICE_ROOM clearance below the wall cap", () => {
+  const json = glbJson();
+  for (const v of BAY_FAMILIES.cornice) {
+    const n = json.nodes.find((node) => node.name === v);
+    assert.ok(n, `${v} missing from facade.glb`);
+    const prims = json.meshes[n.mesh ?? -1]?.primitives ?? [];
+    const min = Math.min(
+      ...prims.map(
+        (p) => json.accessors[p.attributes.POSITION]?.min?.[1] ?? NaN,
+      ),
+    );
+    const max = Math.max(
+      ...prims.map(
+        (p) => json.accessors[p.attributes.POSITION]?.max?.[1] ?? NaN,
+      ),
+    );
+    const depth = ((n.scale?.[1] ?? 1) * (max - min)) / 32767;
+    assert.ok(
+      depth <= CORNICE_ROOM[v] - 0.05,
+      `${v} hangs ${depth.toFixed(3)} m below cap, needs > ${(depth + 0.05).toFixed(2)} (got ${CORNICE_ROOM[v]})`,
+    );
+  }
+});
+
+test("facadeWindows lists ground- and first-floor window sills on flat-faced walls", () => {
+  assert.ok(FACADE_WINDOWS.length > 500, `${FACADE_WINDOWS.length} windows`);
+  assert.ok(
+    FACADE_WINDOWS.some((w) => w.floor === 0),
+    "no ground-floor windows",
+  );
+  assert.ok(
+    FACADE_WINDOWS.some((w) => w.floor === 1),
+    "no first-floor windows",
+  );
+  assert.ok(
+    FACADE_WINDOWS.some((w) => w.source === "authored"),
+    "no authored windows",
+  );
+  assert.ok(
+    FACADE_WINDOWS.some((w) => w.source !== "authored"),
+    "no hung bay windows",
+  );
+  for (const b of flat) {
+    for (const w of facadeWindows(b)) {
+      const wall = wallOf(b, w.module);
+      const dx = w.x - wall.x;
+      const dz = w.z - wall.z;
+      const along = dx * Math.cos(w.yaw) - dz * Math.sin(w.yaw);
+      const out = dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw);
+      assert.ok(
+        Math.abs(along) <= wall.width / 2 - w.width / 2 + 1e-6,
+        `${w.module} window outside wall width (${along.toFixed(2)})`,
+      );
+      assert.ok(Math.abs(out) < 1e-4, `${w.module} window off wall plane`);
+      assert.ok(w.y >= 0.14 && w.y < wall.top, `${w.module} y=${w.y}`);
+      assert.ok(w.sillReach > 0.2 && w.sillReach < 1);
+      if (b.door && w.floor === 0) {
+        const [rx, rz] = b.door.position;
+        assert.ok(
+          Math.hypot(w.x - rx, w.z - rz) > 2,
+          `${b.id} ground window too close to door`,
+        );
+      }
+    }
   }
 });
