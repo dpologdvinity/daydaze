@@ -55,7 +55,15 @@ import {
   SUN_NOON_INTENSITY,
 } from "../../game/city/daylight.ts";
 import { Rain } from "./Rain.tsx";
-import { setWetSigns, setWetWeather } from "./wetSurface.ts";
+import { DustMotes } from "./DustMotes.tsx";
+import { installHeightFog } from "./heightFog.ts";
+import { sunMeshStore, sunShaftsLive } from "./sunShaftsState.ts";
+import {
+  cityFogDensity,
+  createSunShaftsLook,
+  sunShaftsLook,
+} from "../../game/city/atmosphere.ts";
+import { setWetSigns, setWetWeather, wetSurface } from "./wetSurface.ts";
 import { groundMaps, worldMapped } from "./worldTexture.ts";
 import { useDressings } from "./season.ts";
 import { QueueCrowd } from "./QueueCrowd.tsx";
@@ -87,6 +95,116 @@ import type { ParkedCar } from "../../game/city/drive.ts";
 
 const CityHdri = lazy(() => import("./CityHdri.tsx"));
 const CityMaterialDetail = lazy(() => import("./CityMaterialDetail.tsx"));
+
+installHeightFog();
+
+const SUN_DISC_VERT = /* glsl */ `
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = -mv.xyz;
+    vNormalView = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+const SUN_DISC_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  void main() {
+    float rim = max(0.0, dot(normalize(vNormalView), normalize(vViewPos)));
+    float glow = pow(rim, 1.6);
+    gl_FragColor = vec4(uColor, glow * uOpacity);
+  }
+`;
+
+function SunShaftEmitter({
+  sun,
+  golden,
+  rain,
+  storm,
+  sunDirection,
+}: {
+  sun: number;
+  golden: number;
+  rain: number;
+  storm: boolean;
+  sunDirection: readonly [number, number, number];
+}) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const uniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color("#ffe4b5") },
+      uOpacity: { value: 0.7 },
+    }),
+    [],
+  );
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader: SUN_DISC_VERT,
+        fragmentShader: SUN_DISC_FRAG,
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      }),
+    [uniforms],
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => {
+    sunMeshStore.set({ sunMesh: meshRef.current });
+    return () => {
+      sunMeshStore.set({ sunMesh: null });
+    };
+  }, []);
+  useEffect(() => {
+    sunShaftsLive.sun = sun;
+    sunShaftsLive.golden = golden;
+    sunShaftsLive.rain = rain;
+    sunShaftsLive.storm = storm;
+    sunShaftsLive.sunDirection = sunDirection;
+  }, [sun, golden, rain, storm, sunDirection]);
+  const look = useMemo(() => createSunShaftsLook(), []);
+  const lookParams = useMemo(
+    () => ({ sun: 0, golden: 0, rain: 0, storm: false, alignment: 1 }),
+    [],
+  );
+  useFrame(({ camera }) => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    lookParams.sun = sun;
+    lookParams.golden = golden;
+    lookParams.rain = rain;
+    lookParams.storm = storm;
+    sunShaftsLook(lookParams, look);
+    mesh.visible = look.active;
+    if (!look.active) return;
+    mesh.position.set(
+      camera.position.x + sunDirection[0] * 390,
+      camera.position.y + sunDirection[1] * 390,
+      camera.position.z + sunDirection[2] * 390,
+    );
+    uniforms.uColor.value.setRGB(look.tint[0], look.tint[1], look.tint[2]);
+    uniforms.uOpacity.value =
+      Math.min(0.85, 0.45 + 0.4 * sun) * (1 - 0.75 * rain);
+  });
+  return (
+    <mesh
+      ref={meshRef}
+      material={material}
+      frustumCulled={false}
+      renderOrder={-1}
+      raycast={() => {}}
+    >
+      <sphereGeometry args={[15, 16, 12]} />
+    </mesh>
+  );
+}
 
 /** `?bays=0` selects the skyline level of architectural detail. */
 const NO_BAYS = new URLSearchParams(location.search).get("bays") === "0";
@@ -132,7 +250,14 @@ export function CityScene({
     };
   }, [canvas, dressingNames]);
   const tier = useDetail();
-  const { tier: quality, distance, reflections, shadows } = useGraphics();
+  const {
+    tier: quality,
+    distance,
+    reflections,
+    shadows,
+    post,
+    shafts,
+  } = useGraphics();
   const realistic = quality === "ultra";
   const far = DRAW_FAR[distance];
   const reduced = useReducedMotion();
@@ -143,15 +268,17 @@ export function CityScene({
   // the ground between the surfaces: worn concrete, patchy at long range
   const groundMaterial = useMemo(
     () =>
-      worldMapped(
-        new THREE.MeshStandardMaterial({
-          ...groundMaps("concrete_pavement"),
-          color: "#8c8782",
-          roughness: 0.95,
-        }),
-        0.3,
-        false,
-        0.5,
+      wetSurface(
+        worldMapped(
+          new THREE.MeshStandardMaterial({
+            ...groundMaps("concrete_pavement"),
+            color: "#8c8782",
+            roughness: 0.95,
+          }),
+          0.3,
+          false,
+          0.5,
+        ),
       ),
     [],
   );
@@ -183,7 +310,7 @@ export function CityScene({
     [rain, kind, day.neon],
   );
   const background = useMemo(() => new THREE.Color(), []);
-  const fog = useRef<THREE.Fog>(null);
+  const fog = useRef<THREE.FogExp2>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
   const night = useRef(day.neon);
@@ -192,16 +319,12 @@ export function CityScene({
     background.setRGB(...day.horizon);
     if (fog.current) {
       fog.current.color.setRGB(...day.fog);
-      // clear days see far; night closes in
-      fog.current.near =
-        (120 + 120 * day.sun) * (1 - (kind === "storm" ? 0.5 * rain : 0));
-      // the fog is thick by the camera's far plane (600 at the Medium render
-      // distance, see World.tsx), so the city's edge dissolves into the
-      // horizon instead of ending in a cut
-      fog.current.far =
-        Math.min(420 + 320 * day.sun, 590) *
-        (far / 600) *
-        (1 - (kind === "storm" ? 0.35 * rain : 0));
+      fog.current.density = cityFogDensity({
+        sun: day.sun,
+        rain,
+        storm: kind === "storm",
+        far,
+      });
     }
     if (sun.current) {
       // celestial directional light: sun by day, reused as cool moonlight at
@@ -323,7 +446,16 @@ export function CityScene({
   return (
     <>
       <primitive attach="background" object={background} />
-      <fog ref={fog} attach="fog" args={["#1a0d30", 120, 420]} />
+      <fogExp2 ref={fog} attach="fog" args={["#1a0d30", 0.004]} />
+      {post && shafts && day.sun > 0.03 && (
+        <SunShaftEmitter
+          sun={day.sun}
+          golden={day.golden}
+          rain={kind === "snow" ? 0 : rain}
+          storm={kind === "storm"}
+          sunDirection={day.sunDirection}
+        />
+      )}
       {/* the celestial light: sun by day, moonlight by night */}
       <directionalLight
         ref={sun}
@@ -350,6 +482,14 @@ export function CityScene({
         </Suspense>
       )}
       <CitySky night={day.neon} storm={kind === "storm" ? rain : 0} />
+      {tier !== "low" && !reduced && (
+        <DustMotes
+          sun={day.sun}
+          golden={day.golden}
+          rain={kind === "snow" ? 0 : rain}
+          storm={kind === "storm"}
+        />
+      )}
       {rain > 0 && !reduced && (
         <Rain
           amount={rain}

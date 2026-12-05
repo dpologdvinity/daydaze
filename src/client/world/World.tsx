@@ -1006,13 +1006,18 @@ export function World({
                 // and the world must not blink out while that arrives
                 <Suspense fallback={null}>
                   <Effects
-                    key={`fx-${active.post}-${active.ao}-${active.natural}`}
+                    key={`fx-${active.post}-${active.ao}-${active.natural}-${active.shafts}-${active.dof}-${active.motionBlur}-${active.film}`}
                     room={room}
                     post={active.post}
                     ao={active.ao}
                     tier={active.tier}
                     bloom={active.bloom}
                     natural={active.natural}
+                    shafts={active.shafts}
+                    dof={active.dof}
+                    motionBlur={active.motionBlur}
+                    film={active.film}
+                    player={player}
                   />
                 </Suspense>
               ) : (
