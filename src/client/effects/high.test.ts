@@ -8,6 +8,7 @@ import { DOSES, gameSeconds } from "../../game/effects/substances.ts";
 import { ageBuzz, drink, getBuzz } from "./drunk.ts";
 import {
   ageHigh,
+  clearDoses,
   dosesOnboard,
   getMeters,
   setDoseToastListener,
@@ -173,6 +174,22 @@ test("taking an edible or weed with alcohol toasts harm-reduction hints", () => 
     setDoseToastListener(null);
     ageBuzz(100_000);
     ageHigh(100_000);
+    setActiveTier("teen");
+  }
+});
+
+test("clearDoses drops every dose and the next frame is sober", () => {
+  setActiveTier("adult");
+  try {
+    take("joint");
+    take("pill");
+    ageHigh(gameSeconds(DOSES.joint.peak));
+    assert.ok(getMeters().high.level > 0);
+    clearDoses();
+    ageHigh(0);
+    assert.equal(dosesOnboard(), 0);
+    assert.equal(getMeters().high.level, 0);
+  } finally {
     setActiveTier("teen");
   }
 });
