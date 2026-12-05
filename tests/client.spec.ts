@@ -4833,6 +4833,7 @@ test("the Water Park water-gun battle splashes a swimmer and pays a prize", asyn
       window.dispatchEvent(
         new KeyboardEvent("keydown", { code: "ArrowRight" }),
       );
+    window.dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowRight" }));
     button.click();
   });
   await expect(canvas).toHaveAttribute("data-water-shots", "2");

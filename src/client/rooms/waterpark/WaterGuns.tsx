@@ -41,6 +41,8 @@ import {
 
 /** Drops in each jet. */
 const DROPS = 14;
+/** Let separate doll hits show together with a fixed number of draw calls. */
+const DOLL_SPLASH_SLOTS = [0, 1, 2, 3];
 /** How long a soaked floatie spins up before it's gone, s. */
 const SPIN = 1.1;
 
@@ -207,10 +209,10 @@ function AimRing() {
 /** All in-flight jets share one draw call, including during rapid firing. */
 function Jet({
   splash,
-  dollSplash,
+  dollSplashes,
 }: {
   splash: RefObject<BurstHandle | null>;
-  dollSplash: RefObject<BurstHandle | null>;
+  dollSplashes: RefObject<(BurstHandle | null)[]>;
 }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const first =
@@ -218,6 +220,7 @@ function Jet({
   const begun = useRef(0);
   const finished = useRef(0);
   const checkedAt = useRef(-Infinity);
+  const nextSplash = useRef(0);
   const hit = useMemo(() => new Uint8Array(TANK), []);
   const targetAt = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ scene, gl }) => {
@@ -267,7 +270,14 @@ function Jet({
         if (contact < Infinity) {
           hit[i] = 1;
           ballAt(flight, contact, at);
-          dollSplash.current?.fire(at[0], at[1], at[2], 0.65);
+          dollSplashes.current[nextSplash.current]?.fire(
+            at[0],
+            at[1],
+            at[2],
+            0.65,
+          );
+          nextSplash.current =
+            (nextSplash.current + 1) % DOLL_SPLASH_SLOTS.length;
           gl.domElement.dataset.waterDollHit = String(i + 1);
         }
       }
@@ -366,7 +376,7 @@ export function WaterGuns({ player }: { player: Player }) {
   const s = waterGuns.use();
   const playing = s.phase === "playing";
   const splash = useRef<BurstHandle>(null);
-  const dollSplash = useRef<BurstHandle>(null);
+  const dollSplashes = useRef<(BurstHandle | null)[]>([]);
   useGameClip("water-guns", playing ? "aim-pistol" : null);
   const eye = useMemo<Vec3>(() => [STAND[0] + 0.8, 2.7, STAND[2] + 3.6], []);
   const target = useMemo<Vec3>(
@@ -432,8 +442,15 @@ export function WaterGuns({ player }: { player: Player }) {
       ))}
       <AimRing />
       <Pistol />
-      <Jet splash={splash} dollSplash={dollSplash} />
-      <Splash ref={dollSplash} />
+      <Jet splash={splash} dollSplashes={dollSplashes} />
+      {DOLL_SPLASH_SLOTS.map((slot) => (
+        <Splash
+          key={slot}
+          ref={(handle) => {
+            dollSplashes.current[slot] = handle;
+          }}
+        />
+      ))}
       <Splash ref={splash} />
       {playing && (
         // an invisible sheet over the water that catches the pointer
