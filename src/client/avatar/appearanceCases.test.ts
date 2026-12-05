@@ -5,8 +5,14 @@ import { appearanceCases } from "./appearanceCases.ts";
 import { BODY_TRAITS } from "../../game/body.ts";
 import { GAITS } from "../../game/gaits.ts";
 import * as look from "../../game/look.ts";
-import { GARMENTS, wearOf } from "../../game/wardrobe.ts";
-import { JEWELRY } from "../../game/jewelry.ts";
+import { GARMENTS, SLOTS, wearOf } from "../../game/wardrobe.ts";
+import {
+  JEWELRY,
+  JEWELRY_GROUPS,
+  JEWELRY_SIDES,
+  jewelryOf,
+  slotsFor,
+} from "../../game/jewelry.ts";
 
 test("ids are unique safe filenames and both builds cover the same choices", () => {
   const cases = appearanceCases();
@@ -78,5 +84,40 @@ test("secondary colors and strength have a visible baseline", () => {
   for (const c of cases.filter((item) => item.feature === "Hearing aids")) {
     assert.equal(c.look.hairStyle, "bald");
     assert.equal(c.framing, "ear");
+  }
+});
+
+test("every wardrobe slot gets its own color palette", () => {
+  const cases = appearanceCases();
+  for (const slot of SLOTS) {
+    const palette = cases.filter((c) =>
+      c.id.startsWith(`feminine-garment-color-${slot}-`),
+    );
+    assert.deepEqual(
+      palette.map((c) => wearOf(c.look)[slot]?.color),
+      look.OUTFIT_COLORS.map((o) => o.id),
+    );
+  }
+});
+
+test("jewelry groups include bare and side choices", () => {
+  const cases = appearanceCases();
+  for (const group of JEWELRY_GROUPS) {
+    const bare = cases.find(
+      (c) => c.id === `feminine-jewel-${group.id.toLowerCase()}-none`,
+    );
+    assert.ok(bare);
+    assert.ok(group.slots.every((slot) => jewelryOf(bare.look)[slot] === null));
+    if (group.slots.length < 2) continue;
+    for (const { id: side } of JEWELRY_SIDES) {
+      const c = cases.find(
+        (entry) => entry.id === `feminine-jewel-side-${group.id}-${side}`,
+      );
+      assert.ok(c);
+      assert.deepEqual(
+        group.slots.filter((slot) => jewelryOf(c.look)[slot]),
+        slotsFor(group.id, side),
+      );
+    }
   }
 });

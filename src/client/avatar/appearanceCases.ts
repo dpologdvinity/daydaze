@@ -9,11 +9,14 @@ import { BROW_COLORS } from "../../game/brows.ts";
 import { GAITS } from "../../game/gaits.ts";
 import {
   JEWELRY_GROUPS,
+  JEWELRY_SIDES,
   METALS,
   NO_JEWELRY,
   STONES,
   encodeJewelry,
   piecesFor,
+  slotsFor,
+  type JewelrySide,
   wearIn,
 } from "../../game/jewelry.ts";
 import {
@@ -73,11 +76,13 @@ import {
   encodeWear,
   outfitWear,
   putOn,
+  type Garment,
 } from "../../game/wardrobe.ts";
 
 export type Framing =
   | "face"
   | "ear"
+  | "other-ear"
   | "hair"
   | "back"
   | "body"
@@ -287,13 +292,25 @@ export function appearanceCases(): AppearanceCase[] {
         piece: string,
         metal = "gold",
         stone = "none",
+        side: JewelrySide = "both",
       ): Changes => ({
         look: {
           jewelry: encodeJewelry(
-            wearIn(NO_JEWELRY, group.slots, { piece, metal, stone }),
+            wearIn(NO_JEWELRY, slotsFor(group.id, side), {
+              piece,
+              metal,
+              stone,
+            }),
           ),
           ...(group.id === "hairBack" ? { hairStyle: "ponytail" } : {}),
         },
+        framing:
+          jewelryFraming[group.id] === "ear" && side === "right"
+            ? "other-ear"
+            : jewelryFraming[group.id],
+        ...(group.id === "ankle" ? { swim: REVEALING } : {}),
+      });
+      add(group.label, `jewel-${group.id}-none`, "None", {
         framing: jewelryFraming[group.id],
         ...(group.id === "ankle" ? { swim: REVEALING } : {}),
       });
@@ -305,6 +322,14 @@ export function appearanceCases(): AppearanceCase[] {
           jewelry(piece.id),
         );
       const plain = pieces.find((piece) => !piece.stone) ?? pieces[0];
+      if (plain && group.slots.length > 1) {
+        options(
+          `${group.label} side`,
+          `jewel-side-${group.id}`,
+          JEWELRY_SIDES,
+          (side) => jewelry(plain.id, "gold", "none", side),
+        );
+      }
       if (plain)
         options(`${group.label} metal`, `metal-${group.id}`, METALS, (metal) =>
           jewelry(plain.id, metal),
@@ -324,15 +349,28 @@ export function appearanceCases(): AppearanceCase[] {
       look: { outfitColor },
       framing: "body",
     }));
-    for (const g of GARMENTS) {
-      const wear = outfitWear(BASE_LOOK.outfit, BASE_LOOK.outfitColor);
-      add(`Garment · ${g.slot}`, `garment-${g.id}`, g.label, {
-        look: { wear: encodeWear(putOn(wear, g.id, "#736280")) },
-        framing:
-          g.slot === "hat" ? "hair" : g.slot === "legwear" ? "feet" : "body",
-      });
-    }
+    const wear = outfitWear(BASE_LOOK.outfit, BASE_LOOK.outfitColor);
+    const garment = (g: Garment, color: string): Changes => ({
+      look: { wear: encodeWear(putOn(wear, g.id, color)) },
+      framing:
+        g.slot === "hat" ? "hair" : g.slot === "legwear" ? "feet" : "body",
+    });
+    for (const g of GARMENTS)
+      add(
+        `Garment · ${g.slot}`,
+        `garment-${g.id}`,
+        g.label,
+        garment(g, "#736280"),
+      );
     for (const slot of SLOTS) {
+      const sample = GARMENTS.find((g) => g.slot === slot);
+      if (sample)
+        options(
+          `Garment color · ${slot}`,
+          `garment-color-${slot}`,
+          OUTFIT_COLORS,
+          (color) => garment(sample, color),
+        );
       if (slot === "top" || slot === "bottom" || slot === "dress") continue;
       add(`Garment · ${slot}`, `garment-none-${slot}`, "None", {
         framing: "body",

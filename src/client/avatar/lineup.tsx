@@ -67,6 +67,7 @@ if (appearanceId && !appearance)
 const FRAMING = {
   face: { cam: [0.08, 1.57, 0.95], target: [0, 1.55, 0], fov: 30 },
   ear: { cam: [0.92, 1.6, -0.4], target: [0, 1.56, 0], fov: 27 },
+  "other-ear": { cam: [-0.92, 1.6, -0.4], target: [0, 1.56, 0], fov: 27 },
   hair: { cam: [1.15, 1.62, -0.94], target: [0, 1.43, 0], fov: 34 },
   back: { cam: [-0.24, 1.6, -1.12], target: [0, 1.53, 0], fov: 30 },
   body: { cam: [0.45, 1.05, 3.45], target: [0, 0.94, 0], fov: 37 },

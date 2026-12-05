@@ -16,6 +16,8 @@ const FILES = new Set([
   "package-lock.json",
   "vite.config.ts",
   ".nvmrc",
+  "src/game/dance/clips.ts",
+  "src/game/dance/stride.ts",
   ...[
     "look",
     "body",
@@ -35,6 +37,7 @@ const FILES = new Set([
     "LookChip",
     "BrowPicker",
     "JewelryCounter",
+    "PiercingPanel",
     "GraphicsPanel",
     "controls",
   ].map((name) => `src/client/ui/${name}.tsx`),
