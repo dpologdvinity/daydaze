@@ -653,7 +653,7 @@ function bumperParts(spec: CarSpec): CarParts {
     new CylinderGeometry(r * 0.94, r, 0.5, 28).translate(0, 0.35, 0),
   );
   const glass = plain(
-    new CylinderGeometry(0.4, 0.44, 0.2, 20).translate(0, 0.7, 0),
+    new CylinderGeometry(0.26, 0.29, 0.2, 20).translate(0, 0.7, 0.32),
   );
   const trim = [
     plain(
@@ -662,11 +662,11 @@ function bumperParts(spec: CarSpec): CarParts {
         .translate(0, 0.38, 0),
     ),
     plain(new CylinderGeometry(0.5, 0.5, 0.04, 28).translate(0, 0.62, 0)),
-    plain(new CylinderGeometry(0.025, 0.025, 1.2, 6).translate(0, 1.2, 0)),
+    plain(new CylinderGeometry(0.025, 0.025, 1.2, 6).translate(0, 1.2, -0.54)),
   ];
   const light = [
     tint(
-      plain(new SphereGeometry(0.09, 8, 6).translate(0, 1.85, 0)),
+      plain(new SphereGeometry(0.09, 8, 6).translate(0, 1.85, -0.54)),
       NEON.cyan,
     ),
   ];

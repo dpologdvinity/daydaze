@@ -12,9 +12,14 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { playSplash, playSquirt } from "../../../audio/worldSounds.ts";
-import { ballAt, lobIn, type Vec3 } from "../../../game/motion/ball.ts";
+import { ballAt, type Vec3 } from "../../../game/motion/ball.ts";
 import { POOL } from "../../../game/waterPark.ts";
-import { floatieAt, type Target } from "../../../game/waterGuns.ts";
+import {
+  floatieAt,
+  jetContact,
+  TANK,
+  type Target,
+} from "../../../game/waterGuns.ts";
 import { useReducedMotion } from "../../motion.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import type { BurstHandle } from "../shared/game3d/Burst.tsx";
@@ -22,16 +27,22 @@ import { useGameClip } from "../shared/game3d/gameClip.ts";
 import { Splash } from "../shared/game3d/Splash.tsx";
 import { useGameShot } from "../shared/game3d/useGameShot.ts";
 import { POOL_CENTER, waveAt } from "./Pool.tsx";
-import { aimAt, battleTime, fire, waterGuns } from "./waterGunSession.ts";
+import { jetTargets } from "./jetTargets.ts";
+import {
+  aimAt,
+  battleTime,
+  fire,
+  JET,
+  MUZZLE_OUT,
+  MUZZLE_UP,
+  STAND,
+  waterGuns,
+} from "./waterGunSession.ts";
 
-/** Where the player stands on the deck, at the pool's near edge. */
-const STAND: Vec3 = [POOL_CENTER[0], 0, POOL.z1 + 0.9];
-/** The pistol's muzzle, relative to her feet: chest high, arms out. */
-const MUZZLE_UP = 1.32;
-const MUZZLE_OUT = 0.62;
-/** A squirt's flight time, s, and the jet's drops. */
-const JET = 0.45;
+/** Drops in each jet. */
 const DROPS = 14;
+/** Let separate doll hits show together with a fixed number of draw calls. */
+const DOLL_SPLASH_SLOTS = [0, 1, 2, 3];
 /** How long a soaked floatie spins up before it's gone, s. */
 const SPIN = 1.1;
 
@@ -99,8 +110,9 @@ function Floaties({ kind }: { kind: (typeof KINDS)[number] }) {
     [kind],
   );
   useEffect(() => () => geometry.dispose(), [geometry]);
-  // when each floatie was soaked (performance.now()), to spin it up
+  // When each floatie was soaked, to spin it up even during quick shots.
   const soakedAt = useRef(new Map<number, number>());
+  const seenShots = useRef<ReturnType<typeof waterGuns.get>["shots"]>([]);
   useFrame(({ clock }) => {
     const im = mesh.current;
     const s = waterGuns.get();
@@ -109,9 +121,12 @@ function Floaties({ kind }: { kind: (typeof KINDS)[number] }) {
     if (!im.visible) return;
     const now = performance.now();
     const t = s.phase === "playing" ? battleTime(now) : 0;
-    const shot = s.shot;
-    if (shot?.soaked && !soakedAt.current.has(shot.soaked.id))
-      soakedAt.current.set(shot.soaked.id, shot.when);
+    if (s.shots !== seenShots.current) {
+      seenShots.current = s.shots;
+      soakedAt.current.clear();
+      for (const shot of s.shots)
+        if (shot.soaked) soakedAt.current.set(shot.soaked.id, shot.when);
+    }
     let i = 0;
     for (const target of s.battle.targets) {
       if (target.kind !== kind) continue;
@@ -191,64 +206,115 @@ function AimRing() {
   );
 }
 
-/** The jet of drops from the muzzle to where the squirt lands. */
-function Jet({ splash }: { splash: RefObject<BurstHandle | null> }) {
+/** All in-flight jets share one draw call, including during rapid firing. */
+function Jet({
+  splash,
+  dollSplashes,
+}: {
+  splash: RefObject<BurstHandle | null>;
+  dollSplashes: RefObject<(BurstHandle | null)[]>;
+}) {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const seen = useRef(0);
-  const flight = useRef(lobIn([0, 0, 0], [0, 0, 1], JET));
-  const splashed = useRef(0);
-  useFrame(() => {
+  const first =
+    useRef<ReturnType<typeof waterGuns.get>["shots"][number]>(undefined);
+  const begun = useRef(0);
+  const finished = useRef(0);
+  const checkedAt = useRef(-Infinity);
+  const nextSplash = useRef(0);
+  const hit = useMemo(() => new Uint8Array(TANK), []);
+  const targetAt = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ scene, gl }) => {
     const im = mesh.current;
-    const s = waterGuns.get();
     if (!im) return;
-    const shot = s.shot;
-    if (!shot) {
-      im.visible = false;
-      return;
+    const { shots } = waterGuns.get();
+    if (first.current !== shots[0]) {
+      first.current = shots[0];
+      begun.current = 0;
+      finished.current = 0;
+      checkedAt.current = -Infinity;
+      hit.fill(0);
+      delete gl.domElement.dataset.waterDollHit;
     }
-    if (seen.current !== shot.n) {
-      seen.current = shot.n;
-      const yaw = Math.atan2(shot.at[0] - STAND[0], shot.at[1] - STAND[2]);
-      flight.current = lobIn(
-        [
-          STAND[0] + Math.sin(yaw) * MUZZLE_OUT,
-          MUZZLE_UP,
-          STAND[2] + Math.cos(yaw) * MUZZLE_OUT,
-        ],
-        [shot.at[0], POOL.water + 0.1, shot.at[1]],
-        JET,
-      );
+    im.visible = false;
+    if (finished.current === shots.length) return;
+    if (begun.current < shots.length) {
+      begun.current = shots.length;
       playSquirt();
     }
-    const age = (performance.now() - shot.when) / 1000;
-    im.visible = age < JET + 0.1;
-    if (age >= JET && splashed.current !== shot.n) {
-      splashed.current = shot.n;
+    const now = performance.now();
+    const dolls = jetTargets(scene);
+    let drop = 0;
+    let landed;
+    for (let i = finished.current; i < shots.length; i++) {
+      const { when, flight } = shots[i];
+      const age = (now - when) / 1000;
+      const since = Math.max(0, (checkedAt.current - when) / 1000);
+      const through = Math.min(age, JET);
+      if (!hit[i] && dolls && since < through) {
+        let contact = Infinity;
+        for (const { group, bottom, top } of dolls) {
+          if (!group.visible) continue;
+          group.getWorldPosition(targetAt);
+          const t = jetContact(
+            flight,
+            targetAt.x,
+            targetAt.z,
+            0.35,
+            targetAt.y + bottom,
+            targetAt.y + top,
+            since,
+            through,
+          );
+          if (t !== null && t < contact) contact = t;
+        }
+        if (contact < Infinity) {
+          hit[i] = 1;
+          ballAt(flight, contact, at);
+          dollSplashes.current[nextSplash.current]?.fire(
+            at[0],
+            at[1],
+            at[2],
+            0.65,
+          );
+          nextSplash.current =
+            (nextSplash.current + 1) % DOLL_SPLASH_SLOTS.length;
+          gl.domElement.dataset.waterDollHit = String(i + 1);
+        }
+      }
+      if (since < JET && age >= JET) landed = shots[i];
+      if (age >= JET + 0.12) {
+        finished.current = i + 1;
+        continue;
+      }
+      for (let j = 0; j < DROPS; j++) {
+        // The drops trail back along the arc from its head.
+        const t = Math.max(0, Math.min(JET, age - (j / DROPS) * 0.12));
+        ballAt(flight, t, at);
+        v.set(at[0], at[1], at[2]);
+        const r = 0.085 * (1 - j / DROPS) + 0.03;
+        sc.set(r, r, r);
+        m.compose(v, q.identity(), sc);
+        im.setMatrixAt(drop++, m);
+      }
+    }
+    if (landed) {
       splash.current?.fire(
-        shot.at[0],
+        landed.at[0],
         POOL.water + 0.05,
-        shot.at[1],
-        shot.soaked ? 0.9 : 0.5,
+        landed.at[1],
+        landed.soaked ? 0.9 : 0.5,
       );
-      playSplash(shot.soaked ? 0.45 : 0.25);
+      playSplash(landed.soaked ? 0.45 : 0.25);
     }
-    if (!im.visible) return;
-    for (let i = 0; i < DROPS; i++) {
-      // the drops trail back along the arc from its head
-      const t = Math.max(0, Math.min(JET, age - (i / DROPS) * 0.12));
-      ballAt(flight.current, t, at);
-      v.set(at[0], at[1], at[2]);
-      const r = 0.085 * (1 - i / DROPS) + 0.03;
-      sc.set(r, r, r);
-      m.compose(v, q.identity(), sc);
-      im.setMatrixAt(i, m);
-    }
-    im.instanceMatrix.needsUpdate = true;
+    checkedAt.current = now;
+    im.count = drop;
+    im.visible = drop > 0;
+    if (drop > 0) im.instanceMatrix.needsUpdate = true;
   });
   return (
     <instancedMesh
       ref={mesh}
-      args={[undefined, undefined, DROPS]}
+      args={[undefined, undefined, DROPS * TANK]}
       frustumCulled={false}
       visible={false}
     >
@@ -310,6 +376,7 @@ export function WaterGuns({ player }: { player: Player }) {
   const s = waterGuns.use();
   const playing = s.phase === "playing";
   const splash = useRef<BurstHandle>(null);
+  const dollSplashes = useRef<(BurstHandle | null)[]>([]);
   useGameClip("water-guns", playing ? "aim-pistol" : null);
   const eye = useMemo<Vec3>(() => [STAND[0] + 0.8, 2.7, STAND[2] + 3.6], []);
   const target = useMemo<Vec3>(
@@ -348,9 +415,15 @@ export function WaterGuns({ player }: { player: Player }) {
   });
   const canvas = useThree((st) => st.gl.domElement);
   useEffect(() => {
-    canvas.dataset.waterShots = String(s.shot?.n ?? 0);
+    canvas.dataset.waterShots = String(s.shots.length);
     canvas.dataset.waterScore = String(s.battle.score);
-  }, [canvas, s.shot, s.battle.score]);
+  }, [canvas, s.shots.length, s.battle.score]);
+  useEffect(
+    () => () => {
+      delete canvas.dataset.waterDollHit;
+    },
+    [canvas],
+  );
   // mouse and touch: aim where the pointer is on the water, squirt on a tap
   const onMove = (ev: ThreeEvent<PointerEvent>) => {
     if (!playing) return;
@@ -369,7 +442,15 @@ export function WaterGuns({ player }: { player: Player }) {
       ))}
       <AimRing />
       <Pistol />
-      <Jet splash={splash} />
+      <Jet splash={splash} dollSplashes={dollSplashes} />
+      {DOLL_SPLASH_SLOTS.map((slot) => (
+        <Splash
+          key={slot}
+          ref={(handle) => {
+            dollSplashes.current[slot] = handle;
+          }}
+        />
+      ))}
       <Splash ref={splash} />
       {playing && (
         // an invisible sheet over the water that catches the pointer
