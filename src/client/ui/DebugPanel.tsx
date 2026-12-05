@@ -2,8 +2,12 @@
 // tests use them to reach a room without walking.
 import type { RoomId } from "../../game/rooms.ts";
 import { drink, passTime } from "../effects/drunk.ts";
-import { skipAhead } from "../effects/high.ts";
+import { skipAhead, take } from "../effects/high.ts";
+import { DOSES, isDose } from "../../game/effects/substances.ts";
 import { ADULT_OK } from "../adult.ts";
+
+/** Every dose, for the `?adult=1` debug buttons. */
+const DOSE_IDS = Object.keys(DOSES).filter(isDose);
 
 /** Room jumps for testing, shown only with `?debug=1`. */
 export function DebugPanel({ onGo }: { onGo: (room: RoomId) => void }) {
@@ -200,6 +204,12 @@ export function DebugPanel({ onGo }: { onGo: (room: RoomId) => void }) {
       <button type="button" onClick={() => drink("shot")}>
         Debug: add a shot
       </button>
+      {ADULT_OK &&
+        DOSE_IDS.map((dose) => (
+          <button key={dose} type="button" onClick={() => take(dose)}>
+            Debug: take {dose}
+          </button>
+        ))}
       <button
         type="button"
         onClick={() => {
