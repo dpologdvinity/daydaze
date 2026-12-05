@@ -240,18 +240,17 @@ function buildKind(
       }),
   );
   // Fences, hedges and ivy use cutout textures, avoiding transparent sorting.
-  if (
-    kind === "fence-chain" ||
-    kind === "hedge" ||
-    kind === "ivy" ||
-    kind === "ivy-2" ||
-    kind === "ivy-3"
-  )
+  const isIvy = kind === "ivy" || kind === "ivy-2" || kind === "ivy-3";
+  if (kind === "fence-chain" || kind === "hedge" || isIvy)
     for (const mesh of parts)
       if (mesh.material instanceof THREE.MeshStandardMaterial) {
         mesh.material.transparent = false;
         mesh.material.alphaTest = 0.5;
         mesh.material.side = THREE.DoubleSide;
+        if (isIvy) {
+          mesh.material.roughness = 0.95;
+          mesh.material.envMapIntensity = 0.3;
+        }
       }
   if (kind === "vending")
     for (const mesh of parts)

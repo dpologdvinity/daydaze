@@ -200,6 +200,11 @@ def main():
                     continue
                 for ext in (".gltf", ".bin"):
                     shutil.copy2(VINE_SOURCE / f"{stem}{ext}", vine_work / f"{stem}{ext}")
+                vine_gltf = vine_work / f"{stem}.gltf"
+                vine_doc = json.loads(vine_gltf.read_text())
+                for mat in vine_doc.get("materials", []):
+                    mat.setdefault("pbrMetallicRoughness", {})["roughnessFactor"] = 0.95
+                vine_gltf.write_text(json.dumps(vine_doc))
                 centered = vine_work / f"{stem}.centered.glb"
                 subprocess.run([
                     "nice", "-n", "19", *cmd,
