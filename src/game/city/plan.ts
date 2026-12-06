@@ -1,6 +1,7 @@
 // What the renderer draws for the cells in view. Every kind becomes one
 // InstancedMesh, so a plan is a handful of draw calls however many cells
 // are loaded. Pure: the client writes these instances into its meshes.
+import { walkInFor } from "./walkIn.ts";
 import type { Vec2 } from "../walk.ts";
 import { YARD_GROUND, YARD_TREES } from "./yards.ts";
 import { VIEW_RADIUS } from "./tuning.ts";
@@ -401,12 +402,13 @@ function dreamSign(
   const yaw = facingYaw + (f.out1 < 0 ? Math.PI : 0);
   const sin = Math.sin(yaw),
     cos = Math.cos(yaw);
-  const x = b.door?.position[0] ?? f.cx + (sin * (f.z1 - f.z0)) / 2;
-  const z = b.door?.position[1] ?? f.cz + (cos * (f.z1 - f.z0)) / 2;
+  const anchor = walkInFor(b.id)?.aperture.center ?? b.door?.position;
+  const x = anchor?.[0] ?? f.cx + (sin * (f.z1 - f.z0)) / 2;
+  const z = anchor?.[1] ?? f.cz + (cos * (f.z1 - f.z0)) / 2;
   const sx = Math.min(6, f.w * 0.82);
   const sign = {
     x: x + sin * 0.12,
-    y: 4.8,
+    y: walkInFor(b.id) ? 3.56 : 4.8,
     z: z + cos * 0.12,
     sx,
     sy: 1.25,
@@ -544,7 +546,11 @@ export function planCity(
     // Overview still needs recognizable street facades at the arrival plaza.
     // Camera zoom no longer strips all architecture to its skyline twin.
     const detailRange = detailed ? (bayRange > 0 ? bayRange : 50) : 0;
-    dream.push(...dreamBuilding(b, from, detailRange));
+    const shell = walkInFor(b.id);
+    if (shell && detailed) {
+      for (const { kind, instance } of shell.pieces)
+        instances[kind].push(instance);
+    } else dream.push(...dreamBuilding(b, from, detailRange));
     if (detailed && away < 85) dreamSign(b, instances, lights);
   }
 

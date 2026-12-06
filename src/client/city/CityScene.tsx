@@ -1,4 +1,5 @@
 // Stream the city's ground, life and authored architecture around the player.
+import { WALK_INS } from "../../game/city/walkIn.ts";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -94,7 +95,15 @@ const NO_BAYS = new URLSearchParams(location.search).get("bays") === "0";
 // Enough for the busiest view of the whole city, so meshes never reallocate.
 const WHOLE_CITY = planCity(ALL_CELLS, 0, [0, 0]);
 const capacity = (kind: Kind): number =>
-  Math.max(1, WHOLE_CITY.instances[kind].length);
+  Math.max(
+    1,
+    WHOLE_CITY.instances[kind].length +
+      WALK_INS.reduce(
+        (count, p) =>
+          count + p.pieces.filter((piece) => piece.kind === kind).length,
+        0,
+      ),
+  );
 
 /**
  * The downtown slice. Cells within VIEW_RADIUS of the player are written into

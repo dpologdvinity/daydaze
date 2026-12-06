@@ -11,6 +11,7 @@
 // every wall's cap and are always free. Everything is pure and deterministic
 // (hash), so a street dresses the same way on every load. Each family and
 // style is a data row: a new look is a row, not code.
+import { walkInFor } from "./walkIn.ts";
 import type { DreamKind } from "./dream.ts";
 import { dreamBuilding, dreamKindOf, type DreamSpot } from "./dream.ts";
 import { BUILDINGS, type Building } from "./layout.ts";
@@ -383,7 +384,8 @@ const doorAlong = (b: Building, wall: Wall): number | undefined => {
 /** The bays on one building's street face (none for a gate or a round body). */
 export function facadeBays(b: Building): Bay[] {
   const kind = dreamKindOf(b);
-  if (b.style === "gate" || FLAT_FACE[kind] === undefined) return [];
+  if (walkInFor(b.id) || b.style === "gate" || FLAT_FACE[kind] === undefined)
+    return [];
   const modules = modulesOf(b);
   const style = pick(STYLES, hash(modules[0].x, modules[0].z, 601));
   const out: Bay[] = [];
@@ -546,7 +548,8 @@ const WINDOW_SILL: Partial<Record<BayVariant, number>> = {
 /** Ground- and first-floor window sills on one building's street face. */
 export function facadeWindows(b: Building): FacadeWindow[] {
   const kind = dreamKindOf(b);
-  if (b.style === "gate" || FLAT_FACE[kind] === undefined) return [];
+  if (walkInFor(b.id) || b.style === "gate" || FLAT_FACE[kind] === undefined)
+    return [];
   const modules = modulesOf(b);
   const bays = facadeBays(b);
   const out: FacadeWindow[] = [];

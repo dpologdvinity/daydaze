@@ -116,6 +116,10 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  [
+    /^src\/game\/city\/walkIn\.ts$/,
+    ["walk-in-sidewalk", "walk-in-doorway", "walk-in-inside"],
+  ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],

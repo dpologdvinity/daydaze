@@ -963,6 +963,21 @@ const SHOTS: {
   /** Drives the scene before the capture, e.g. to start a race. */
   act?: (page: Page) => Promise<void>;
 }[] = [
+  {
+    name: "walk-in-sidewalk",
+    query:
+      "room=city&quality=low&time=12:00&at=327,45&cam=321.8,2.2,42.8,330.5,1.75,46.9",
+  },
+  {
+    name: "walk-in-doorway",
+    query:
+      "room=city&quality=low&time=12:00&at=330,45&cam=327.3,1.85,44.8,335.3,1.45,46.1",
+  },
+  {
+    name: "walk-in-inside",
+    query:
+      "room=city&quality=low&time=12:00&at=333,45&cam=335.7,2.0,48.6,325,1.5,46.3",
+  },
   wheelSheet("car-wheels"),
   jeepneyRoll("jeepney-wheels"),
   trafficClose("car-traffic-close-night", 23),

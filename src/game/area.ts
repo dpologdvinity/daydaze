@@ -114,7 +114,31 @@ export function stepInArea(
   goal: Vec2,
   maxStep: number,
 ): Vec2 {
-  const aim = clampToArea(area, stepTowards(from, goal, maxStep));
+  const end = stepTowards(from, goal, maxStep);
+  const distance = Math.hypot(end[0] - from[0], end[1] - from[1]);
+  if (distance > BODY_RADIUS) {
+    // Subdivide unusually large steps without changing normal walking speed.
+    // Bound catch-up work for a suspended tab or untrusted position.
+    let pos = from;
+    const steps = Math.min(64, Math.ceil(distance / BODY_RADIUS));
+    for (let i = 0; i < steps; i++) {
+      const next = shortStep(
+        area,
+        pos,
+        stepTowards(pos, end, Math.min(distance / steps, BODY_RADIUS)),
+      );
+      if (next[0] === pos[0] && next[1] === pos[1]) break;
+      pos = next;
+    }
+    return pos;
+  }
+  return shortStep(area, from, end);
+}
+
+function shortStep(area: WalkArea, from: Vec2, end: Vec2): Vec2 {
+  const aim = clampToArea(area, end);
+  if (Math.hypot(aim[0] - from[0], aim[1] - from[1]) > BODY_RADIUS + 1e-8)
+    return from;
   if (!isBlocked(area, aim)) return aim;
   const slides: Vec2[] = [
     [aim[0], from[1]],

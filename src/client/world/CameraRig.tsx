@@ -21,6 +21,7 @@ import {
   zoomAbout,
   type Vec3,
 } from "../../game/cameraZoom.ts";
+import { WALK_INS, cameraClearance } from "../../game/city/walkIn.ts";
 import { nightView } from "../../game/nightLook.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { useNight } from "../rooms/useNight.ts";
@@ -599,6 +600,27 @@ export function CameraRig({
     inside: (x: number, z: number) => boolean;
   } | null>(null);
 
+  // OrbitControls owns the intended eye and heading. Restore its pose before
+  // its next update (-1); render the shorter boom only for the current frame.
+  const shellCamera = useMemo(
+    () => ({
+      eye: new THREE.Vector3(),
+      rotation: new THREE.Quaternion(),
+      aim: new THREE.Vector3(),
+      direction: new THREE.Vector3(),
+      applied: false,
+      distance: Infinity,
+    }),
+    [],
+  );
+  useFrame(() => {
+    if (shellCamera.applied) {
+      camera.position.copy(shellCamera.eye);
+      camera.quaternion.copy(shellCamera.rotation);
+      shellCamera.applied = false;
+    }
+  }, -2);
+
   // Wheel and pinch zoom on her (cameraZoom.ts), not on the orbit target,
   // which in a room's overview sits far from her: OrbitControls' own dolly
   // is off, and these feed `zoom`, applied in the frame loop.
@@ -853,6 +875,51 @@ export function CameraRig({
       camera.position.fromArray(pulled);
     }
     wallSeen.copy(wallKey);
+    if (room === "city" && !camOverride) {
+      const s = shellCamera;
+      let approach = Infinity;
+      for (const shell of WALK_INS)
+        approach = Math.min(
+          approach,
+          Math.hypot(
+            at.x - shell.aperture.center[0],
+            at.z - shell.aperture.center[1],
+          ),
+        );
+      if (approach < 14) {
+        s.eye.copy(camera.position);
+        s.rotation.copy(camera.quaternion);
+        // The wide city overview aims across the plaza. Bring that pivot
+        // continuously to the walker on approach, retaining the orbit heading.
+        const weight = Math.min(1, (14 - approach) / 6);
+        s.aim.copy(c.target).lerp(chest, overview ? weight : 0);
+        s.direction.subVectors(camera.position, c.target);
+        const orbit = s.direction.length();
+        const wanted = overview
+          ? orbit + (Math.min(orbit, 5) - orbit) * weight
+          : orbit;
+        s.direction.normalize();
+        goalPos.copy(s.aim).addScaledVector(s.direction, wanted);
+        const fraction = cameraClearance(
+          s.aim.x,
+          s.aim.y,
+          s.aim.z,
+          goalPos.x,
+          goalPos.y,
+          goalPos.z,
+        );
+        const clear = wanted * fraction;
+        s.distance = Math.min(
+          clear,
+          Number.isFinite(s.distance)
+            ? s.distance + (clear - s.distance) * (1 - Math.exp(-8 * dt))
+            : clear,
+        );
+        camera.position.copy(s.aim).addScaledVector(s.direction, s.distance);
+        camera.lookAt(s.aim);
+        s.applied = true;
+      } else s.distance = Infinity;
+    }
     // a face wants a longer lens than the room does; ?fov overrides both
     if (camera instanceof THREE.PerspectiveCamera) {
       const fov = flags?.fov ?? portraitFov(away);

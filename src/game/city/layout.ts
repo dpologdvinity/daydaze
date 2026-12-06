@@ -4,6 +4,7 @@
 // rectangle that the cell grid can clip.
 import { byTier } from "../age.ts";
 import type { WalkArea } from "../areaTypes.ts";
+import { WALK_INS, walkInFor } from "./walkIn.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
 import { FOOD_BLOCKERS } from "./vendors.ts";
 import { MARKET, MARKET_BLOCKERS } from "./nightMarket.ts";
@@ -2559,13 +2560,16 @@ export const BASE_SOLIDS: readonly (readonly Vec2[])[] = [
 ];
 
 const CITY_BLOCKERS: readonly (readonly Vec2[])[] = [
-  ...BUILDINGS.map((b) => b.footprint),
+  ...BUILDINGS.flatMap((b) => walkInFor(b.id)?.blockers ?? [b.footprint]),
   ...BASE_SOLIDS,
 ];
 
 /** The walk rules for the whole city: surfaces, solid blockers and doors. */
 export const CITY_AREA: WalkArea = {
-  surfaces: CITY_SURFACES.map((s) => s.polygon),
+  surfaces: [
+    ...CITY_SURFACES.map((s) => s.polygon),
+    ...WALK_INS.flatMap((p) => p.surfaces),
+  ],
   blockers: CITY_BLOCKERS,
   portals: BUILDINGS.flatMap((b) =>
     b.door

@@ -2,6 +2,7 @@
 // a sidewalk row beside a north-south street: in its own neighborhood when
 // that neighborhood is built, else on Downtown's rows, in data order. A
 // venue with an interior room gets a street door on its row's sidewalk.
+import { walkInFor } from "../city/walkIn.ts";
 import type { Building, Neighborhood } from "../city/buildingTypes.ts";
 import type { RoomId } from "../roomTypes.ts";
 import type { Vec2 } from "../walk.ts";
@@ -178,7 +179,9 @@ export const FOOD_STOREFRONTS: readonly Building[] = FOOD_VENUES.map(
     return {
       id: `food-${venue.id}`,
       neighborhood: cityHood(venue.neighborhood),
-      footprint: rect(slot.x0, slot.z, slot.x1, z1),
+      footprint:
+        walkInFor(`food-${venue.id}`)?.footprint ??
+        rect(slot.x0, slot.z, slot.x1, z1),
       height: 9,
       style: "storefront",
       sign: { text: venue.name.toUpperCase(), color: NEON[i % NEON.length] },
