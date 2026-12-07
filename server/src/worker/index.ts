@@ -329,6 +329,8 @@ async function handle(
       if (!credentials) return error(400, "invalid-credentials");
       const limited = await rateLimited(env, request, "signup");
       if (limited) return limited;
+      if (await isBanned(env, null, clientIp(request)))
+        return error(403, "banned");
       const { username, password } = credentials;
       // Hash before the lookup so a taken name answers no faster than a free one.
       const passwordHash = await hashPassword(password);
@@ -344,18 +346,24 @@ async function handle(
         isGuest: false,
         isAdmin: false,
       };
-      await env.DB.prepare(
-        `INSERT INTO users (id, username, username_key, password_hash, created_at)
-         VALUES (?, ?, ?, ?, ?)`,
-      )
-        .bind(
-          identity.id,
-          username,
-          username.toLowerCase(),
-          passwordHash,
-          Date.now(),
+      try {
+        await env.DB.prepare(
+          `INSERT INTO users (id, username, username_key, password_hash, created_at)
+           VALUES (?, ?, ?, ?, ?)`,
         )
-        .run();
+          .bind(
+            identity.id,
+            username,
+            username.toLowerCase(),
+            passwordHash,
+            Date.now(),
+          )
+          .run();
+      } catch (err) {
+        if (err instanceof Error && /UNIQUE/i.test(err.message))
+          return error(409, "username-taken");
+        throw err;
+      }
       // Upgrading a guest ends the guest session; the client uploads its save next.
       if (session?.isGuest)
         await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?")
