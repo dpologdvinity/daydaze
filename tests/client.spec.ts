@@ -4103,6 +4103,14 @@ test("Bassline opens from the Pulse DJ booth and closes back to the world", asyn
   page,
 }) => {
   await page.goto(`${STILL}&room=pulse`);
+  // Wait for scene warmup before timing the dialog on the software renderer.
+  await expect(canvasOf(page)).toHaveAttribute(
+    "data-frames",
+    /^(?:[1-9]|10)$/,
+    {
+      timeout: 120_000,
+    },
+  );
   await page
     .getByRole("button", { name: "Play Bassline at the DJ booth" })
     .click();
