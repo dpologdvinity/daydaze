@@ -4,7 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { carById } from "../driving/roster.ts";
 import { TRACKS } from "./track.ts";
-import { hudOf, startBumpers, startRace, stepSession } from "./session.ts";
+import {
+  hudOf,
+  playerSpeed,
+  startBumpers,
+  startCity,
+  startRace,
+  stepSession,
+} from "./session.ts";
 
 const KART = carById("zip-kart");
 if (!KART) throw new Error("missing kart");
@@ -29,6 +36,20 @@ test("stepping keeps the previous race for interpolation", () => {
   assert.equal(session.prev, before);
   assert.notEqual(session.race, before);
   assert.equal(session.ticks, 1);
+});
+
+test("playerSpeed returns the player's car speed for city, bumper, and race sessions", () => {
+  const city = startCity(KART, "#ffffff", [0, 0], 0);
+  city.car.speed = 12.5;
+  assert.equal(playerSpeed(city), 12.5);
+
+  const bumpers = startBumpers();
+  bumpers.cars[0].state.speed = 6.2;
+  assert.equal(playerSpeed(bumpers), 6.2);
+
+  const race = startRace(TRACKS[0], KART, 2, "easy");
+  race.race.cars[0].state.speed = 18.4;
+  assert.equal(playerSpeed(race), 18.4);
 });
 
 test("the HUD reports the player's place out of the field", () => {
