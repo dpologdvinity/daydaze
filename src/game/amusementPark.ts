@@ -1,6 +1,7 @@
 // Amusement Park: ride tuning, ride motion and state, string-light spacing.
 // Pure math and data; the 3D scene samples these every frame.
 
+import { distanceAt, profileOf } from "./spikeCoaster.ts";
 import type { DialogueRole } from "./dialogue/types.ts";
 
 export type Vec3 = readonly [x: number, y: number, z: number];
@@ -305,7 +306,16 @@ export const KIDDIE_TRACK = buildTrack(KIDDIE_CONTROLS, 12);
 // The Starlight: a hyper coaster in the back lot, through the carnival arch.
 // Out of the station along +x, up a 20 m lift, a steep first drop, a camelback
 // and a turning valley home. It never inverts: the rider's seat only turns.
-export const STARLIGHT_CONTROLS: readonly Vec3[] = [
+// SPIKE: the real Starlight is only 110 m long, so a ride on it tops out at
+// 8 m/s. Triple it (about 60 m tall) so the spike reaches coaster speeds.
+const SPIKE_SCALE = 3;
+const spiked = (c: readonly Vec3[]): Vec3[] =>
+  c.map(([x, y, z]): Vec3 => [
+    c[0][0] + (x - c[0][0]) * SPIKE_SCALE,
+    y * SPIKE_SCALE,
+    c[0][2] + (z - c[0][2]) * SPIKE_SCALE,
+  ]);
+const STARLIGHT_BASE: readonly Vec3[] = [
   [-3, 1.4, -37],
   [3, 2.6, -37],
   [11, 20, -37.6],
@@ -318,7 +328,22 @@ export const STARLIGHT_CONTROLS: readonly Vec3[] = [
   [-13, 4, -40.5],
   [-8, 1.6, -37.4],
 ];
+export const STARLIGHT_CONTROLS: readonly Vec3[] = spiked(STARLIGHT_BASE);
 export const STARLIGHT_TRACK = buildTrack(STARLIGHT_CONTROLS, 24);
+// SPIKE: the Starlight's speed follows its height (see spikeCoaster.ts)
+export const STARLIGHT_PROFILE = profileOf(STARLIGHT_TRACK);
+// a lap takes as long as the physics says
+RIDES.starlight.seconds = {
+  normal: Math.ceil(STARLIGHT_PROFILE.total),
+  calm: Math.ceil(STARLIGHT_PROFILE.total * 1.5),
+};
+
+/** Meters along a track ride after `progress` of it: the Starlight's speed follows its height. */
+export function trackDistance(ride: TrackRide, progress: number): number {
+  return ride === "starlight"
+    ? distanceAt(STARLIGHT_PROFILE, progress)
+    : progress * trackOf(ride).length;
+}
 
 // The log flume, in the water-ride lot left of the fairground: out of the
 // station along -z, up a 9 m lift, round the top, a steep chute into the
@@ -549,7 +574,7 @@ export function ridePose(
       // seated in the lead car or log (the scene puts it there too), or in
       // the toy train's first wagon, which the scene seats at this point
       const track = trackOf(ride);
-      trackPose(track, progress * track.length, out);
+      trackPose(track, trackDistance(ride, progress), out);
       const seat =
         ride === "log-flume"
           ? LOG_SEAT

@@ -10,7 +10,7 @@ import {
   RIDES,
   RIDE_IDS,
   isTrackRide,
-  trackOf,
+  trackDistance,
   rideProgress,
   rideStep,
   seatPose,
@@ -24,6 +24,7 @@ import type { Vec2 } from "../../game/walk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { walkTo, type Player } from "../world/PlayerController.tsx";
 import { isSceneReady } from "../world/ready.ts";
+import { CoasterEyes } from "./amusementpark/CoasterEyes.tsx";
 import { Bulbs } from "./amusementpark/Bulbs.tsx";
 import { Fairground } from "./amusementpark/Fairground.tsx";
 import { KiddieLand } from "./amusementpark/KiddieLand.tsx";
@@ -231,9 +232,10 @@ export function AmusementPark({
     delete coasterRiders["log-flume"];
     delete coasterRiders["kiddie-train"];
     if (phase.phase === "riding" && isTrackRide(phase.ride)) {
-      coasterRiders[phase.ride] =
-        rideProgress(now - phase.start, phase.seconds) *
-        trackOf(phase.ride).length;
+      coasterRiders[phase.ride] = trackDistance(
+        phase.ride,
+        rideProgress(now - phase.start, phase.seconds),
+      );
     }
     const at = seatPose(phase, now, calm, seat);
     if (!at) {
@@ -259,6 +261,7 @@ export function AmusementPark({
 
   return (
     <>
+      <CoasterEyes ride={ride} player={player} clock={clock} />
       <color attach="background" args={["#060214"]} />
       <fog attach="fog" args={["#1a0838", 24, 80]} />
       <Environment resolution={128} frames={1}>
