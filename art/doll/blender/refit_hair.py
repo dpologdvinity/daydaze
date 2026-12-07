@@ -93,6 +93,14 @@ STYLES: dict[str, dict] = {
     },
     # continuumreed, CC-BY: shoulder-length spiral curls, fitted by their cap
     "mid-curly": {"src": "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2", "ref": ["HairCap"]},
+    "try-alexpony2": {"src": "hair-sketchfab-alexm777-female-hair-ponytail-v2-0521e", "head": "Head_", "strands": True},
+    "try-fizz": {"src": "hair-sketchfab-fizzanoor6214-hair-1-d914a"},
+    "try-hwp": {"src": "hair-sketchfab-hwprodution-free-male-hair-4-hair-colors-l-f4e4f"},
+    "try-angel": {"src": "hair-sketchfab-continuumreed-curly-hair-2-angel-character-h-a0f33", "ref": ["HAIRcap"]},
+    "try-cliffbun": {"src": "hair-sketchfab-cliffunderside-messy-low-bun-female-hairstyle-db7a6", "head": "M_Head", "keep": ["Hair"]},
+    "try-digibob": {"src": "hair-sketchfab-digitalwitch-bobhair-2149a"},
+    "try-pocolov05": {"src": "hair-sketchfab-pocolov-pocolov-hair-05-a86b6", "head": "Head_", "drop": ["Hair_02"]},
+    "try-pocolov13": {"src": "hair-sketchfab-pocolov-pocolov-hair-13-325ae", "head": "Head_"},
     # pocolov, CC-BY: long waves with a fringe
     "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_"},
 }
