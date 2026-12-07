@@ -279,6 +279,14 @@ export function CityScene({
           false,
           0.5,
         ),
+        {
+          puddleThreshold: 0.66,
+          dampDarken: 0.22,
+          puddleDarken: 0.16,
+          dampRoughness: 0.38,
+          puddleRoughness: 0.06,
+          neonGain: 0.32,
+        },
       ),
     [],
   );

@@ -4073,6 +4073,14 @@ test("Bassline opens from the Pulse DJ booth and closes back to the world", asyn
   page,
 }) => {
   await page.goto(`${STILL}&room=pulse`);
+  // Wait for scene warmup before timing the dialog on the software renderer.
+  await expect(canvasOf(page)).toHaveAttribute(
+    "data-frames",
+    /^(?:[1-9]|10)$/,
+    {
+      timeout: 120_000,
+    },
+  );
   await page
     .getByRole("button", { name: "Play Bassline at the DJ booth" })
     .click();
@@ -4218,6 +4226,29 @@ test("apartment: pick a sofa's look, hang a print on the back wall, and both per
     page.getByRole("button", { name: "Pink velvet" }),
   ).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
+});
+
+test("apartment: a fully furnished flat with repeated pieces stays within the low-tier draw call budget", async ({
+  page,
+}) => {
+  const furniture = Array.from({ length: 48 }, (_, i) => ({
+    id: i < 16 ? "lamp" : i < 32 ? "plant" : "armchair",
+    cell: [i % 8, Math.floor(i / 8)],
+    rotation: i % 4,
+    variant: i < 32 ? 0 : 1,
+  }));
+  await seedSave(page, {
+    home: { locked: true, guests: "use", furniture },
+  });
+  await page.goto(`${STILL}&room=apartment`);
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-frames", "10", {
+    timeout: 120_000,
+  });
+  const calls = Number(await canvas.getAttribute("data-calls"));
+  console.log("apartment-48-pieces data-calls:", calls);
+  expect(calls).toBeGreaterThan(10);
+  expect(calls).toBeLessThan(250);
 });
 
 test("apartment: pick up a vase, carry it, and set it down on another cell", async ({

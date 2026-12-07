@@ -126,6 +126,8 @@ test("dream city: Realistic loads scanned occlusion and daytime glass reflection
     "/textures/corrugated_iron/ao.jpg",
     "/textures/stone_tile_wall/ao.jpg",
     "/textures/worn_asphalt/diff.jpg",
+    "/textures/asphalt_damage/diff.webp",
+    "/textures/wall_leaking/diff.webp",
     "/textures/graffiti/tag.png",
     "/hdri/wide_street_01.hdr",
   ];
@@ -191,6 +193,9 @@ test("dream city: Realistic loads scanned occlusion and daytime glass reflection
 test("dream city: renders when the daytime reflection asset fails", async ({
   page,
 }) => {
+  // Keep the full Realistic render loop within the SwiftShader budget while
+  // another browser test is running on the same worker machine.
+  await page.setViewportSize({ width: 800, height: 500 });
   await page.addInitScript(() => {
     localStorage.setItem(
       "daydaze-save-v1",

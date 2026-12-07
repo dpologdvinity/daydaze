@@ -4363,6 +4363,16 @@ const SHOTS: {
     "body",
   ),
   lineupShot(
+    "doll-straight-jeans-boots",
+    "wears=tee~e8e2ff.straight-jeans~141018&shoes=boots,knee-high-boots,sneakers&weight=100&studio=1&cam=-0.7,0.36,2.9&target=-0.7,0.36,0",
+    "body",
+  ),
+  lineupShot(
+    "doll-straight-jeans-boots-pose",
+    "men=1&wears=tee~e8e2ff.straight-jeans~141018&shoes=boots,knee-high-boots&holds=pose-legs-crossed,pose-legs-crossed&weight=100&studio=1&cam=0.35,0.44,2.6&target=0,0.44,0",
+    "pose",
+  ),
+  lineupShot(
     "doll-wear-close-pose",
     `wears=${WEAR_MIX}&cam=0,0.95,3.4&target=0,0.95,0`,
     "pose",

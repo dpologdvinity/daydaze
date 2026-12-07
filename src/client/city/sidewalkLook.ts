@@ -30,5 +30,12 @@ export function sidewalkMaterial({ vertexColors = false } = {}) {
     emissive: "#2a1d52",
     emissiveIntensity: SIDEWALK_GLOW,
   });
-  return wetSurface(worldMapped(material, SCALE, false, WEAR));
+  return wetSurface(worldMapped(material, SCALE, false, WEAR), {
+    puddleThreshold: 0.62,
+    dampDarken: 0.24,
+    puddleDarken: 0.18,
+    dampRoughness: 0.34,
+    puddleRoughness: 0.055,
+    neonGain: 0.42,
+  });
 }
