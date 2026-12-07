@@ -198,7 +198,7 @@ function place(p: Placement) {
     blockers: volumes.flatMap((v, i) =>
       pieces[i].walkBlock ? [rectangle(v.x0, v.z0, v.x1, v.z1)] : [],
     ),
-    occluders: volumes.filter((_, i) => pieces[i].cameraBlock),
+    cameraWalls: volumes.filter((_, i) => pieces[i].cameraBlock),
   };
 }
 export const WALK_INS = [place(jade)] as const;
@@ -221,7 +221,7 @@ export function cameraClearance(
       Math.abs(z - p.aperture.center[1]) > 14
     )
       continue;
-    for (const b of p.occluders) {
+    for (const b of p.cameraWalls) {
       let lo = 0,
         hi = nearest;
       for (let axis = 0; axis < 3; axis++) {

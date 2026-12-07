@@ -966,7 +966,7 @@ const SHOTS: {
   {
     name: "walk-in-sidewalk",
     query:
-      "room=city&quality=low&time=12:00&at=327,45&cam=321.8,2.2,42.8,330.5,1.75,46.9",
+      "room=city&quality=low&time=12:00&at=327,45&fov=38&cam=312,2.3,42.8,330.5,2,46.9",
   },
   {
     name: "walk-in-doorway",

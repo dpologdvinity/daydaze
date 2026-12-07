@@ -137,8 +137,12 @@ export function stepInArea(
 
 function shortStep(area: WalkArea, from: Vec2, end: Vec2): Vec2 {
   const aim = clampToArea(area, end);
-  if (Math.hypot(aim[0] - from[0], aim[1] - from[1]) > BODY_RADIUS + 1e-8)
-    return from;
+  if (distanceSq(aim, from) > (BODY_RADIUS + 1e-8) ** 2) {
+    // An old spawn or displaced walker can start outside all surfaces.
+    // Recover to its own nearest edge without jumping to a different island.
+    const edge = clampToArea(area, from);
+    return isBlocked(area, edge) ? from : edge;
+  }
   if (!isBlocked(area, aim)) return aim;
   const slides: Vec2[] = [
     [aim[0], from[1]],
@@ -146,7 +150,8 @@ function shortStep(area: WalkArea, from: Vec2, end: Vec2): Vec2 {
   ];
   for (const slide of slides) {
     const p = clampToArea(area, slide);
-    if (!isBlocked(area, p)) return p;
+    if (distanceSq(p, from) <= (BODY_RADIUS + 1e-8) ** 2 && !isBlocked(area, p))
+      return p;
   }
   return from;
 }
