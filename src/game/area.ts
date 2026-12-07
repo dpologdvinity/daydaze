@@ -114,7 +114,35 @@ export function stepInArea(
   goal: Vec2,
   maxStep: number,
 ): Vec2 {
-  const aim = clampToArea(area, stepTowards(from, goal, maxStep));
+  const end = stepTowards(from, goal, maxStep);
+  const distance = Math.hypot(end[0] - from[0], end[1] - from[1]);
+  if (distance > BODY_RADIUS) {
+    // Subdivide unusually large steps without changing normal walking speed.
+    // Bound catch-up work for a suspended tab or untrusted position.
+    let pos = from;
+    const steps = Math.min(64, Math.ceil(distance / BODY_RADIUS));
+    for (let i = 0; i < steps; i++) {
+      const next = shortStep(
+        area,
+        pos,
+        stepTowards(pos, end, Math.min(distance / steps, BODY_RADIUS)),
+      );
+      if (next[0] === pos[0] && next[1] === pos[1]) break;
+      pos = next;
+    }
+    return pos;
+  }
+  return shortStep(area, from, end);
+}
+
+function shortStep(area: WalkArea, from: Vec2, end: Vec2): Vec2 {
+  const aim = clampToArea(area, end);
+  if (distanceSq(aim, from) > (BODY_RADIUS + 1e-8) ** 2) {
+    // An old spawn or displaced walker can start outside all surfaces.
+    // Recover to its own nearest edge without jumping to a different island.
+    const edge = clampToArea(area, from);
+    return isBlocked(area, edge) ? from : edge;
+  }
   if (!isBlocked(area, aim)) return aim;
   const slides: Vec2[] = [
     [aim[0], from[1]],
@@ -122,7 +150,8 @@ export function stepInArea(
   ];
   for (const slide of slides) {
     const p = clampToArea(area, slide);
-    if (!isBlocked(area, p)) return p;
+    if (distanceSq(p, from) <= (BODY_RADIUS + 1e-8) ** 2 && !isBlocked(area, p))
+      return p;
   }
   return from;
 }

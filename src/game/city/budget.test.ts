@@ -128,6 +128,20 @@ test("wherever she stands, the low tier's city (architecture, trees, furniture, 
   assert.ok(worst.tris < 300_000, `${worst.tris} triangles at ${worst.at}`);
 });
 
+test("the sidewalk, doorway and inside of Jade Whisk fit the low tier", () => {
+  for (const point of [
+    [327, 45],
+    [330, 45],
+    [333, 45],
+  ] satisfies Vec2[]) {
+    const cost = lowTierCost(point);
+    assert.ok(
+      cost.drawCalls < 250 && cost.triangles < 300_000,
+      JSON.stringify({ point, cost }),
+    );
+  }
+});
+
 test("pulled out to the overview, the low tier draws distant architecture and yards and still fits", () => {
   let worst = { tris: 0, at: vec2(0, 0) };
   for (let x = -432; x <= 432; x += 48)

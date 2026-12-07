@@ -138,3 +138,7 @@ test("the blocker index agrees with testing every blocker", () => {
     }
   }
 });
+
+test("a walker starting outside its surface recovers at the nearest legal edge", () => {
+  assert.deepEqual(stepInArea(open, [-2, 1], [1, 1], 0.1), [0, 1]);
+});

@@ -148,6 +148,36 @@ const roomTitle = (page: Page) => page.getByRole("heading", { level: 1 });
 const canvasOf = (page: Page) =>
   page.getByRole("img", { name: "3D room view" });
 
+test("walk into Jade Whisk and back out on the same city sidewalk", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.goto(
+    "/?room=city&view=full&quality=low&at=327,45&cam=-3,2,0&time=12:00",
+  );
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-frames", "10", {
+    timeout: 90_000,
+  });
+  const playerX = async () =>
+    Number(await canvas.getAttribute("data-player-x"));
+  const heading = await roomTitle(page).innerText();
+  for (const key of ["KeyW", "KeyS"] as const) {
+    await page.keyboard.down(key);
+    try {
+      if (key === "KeyW")
+        await expect.poll(playerX, { timeout: 40_000 }).toBeGreaterThan(332);
+      else await expect.poll(playerX, { timeout: 40_000 }).toBeLessThan(329);
+    } finally {
+      await page.keyboard.up(key);
+    }
+    await expect(roomTitle(page)).toHaveText(heading);
+    expect(
+      Math.abs(Number(await canvas.getAttribute("data-player-z")) - 45),
+    ).toBeLessThan(0.4);
+  }
+});
+
 test("passenger rides close the dressing room and block reopening", async ({
   page,
 }) => {

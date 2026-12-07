@@ -6,6 +6,7 @@ import { ALL_CELLS, cellAt, cellsWithin, VIEW_RADIUS } from "./cells.ts";
 import { BUILDINGS, CITY_SPAWN } from "./layout.ts";
 import { DREAM_MODEL_COST } from "./dreamCosts.generated.ts";
 import { DREAM_LANDMARK_COST } from "./dreamLandmarkCosts.generated.ts";
+import { WALK_INS } from "./walkIn.ts";
 import { BAY_RANGE } from "./tuning.ts";
 import {
   drawCallsOf,
@@ -20,6 +21,9 @@ import {
 const origin: Vec2 = [0, 0];
 
 test("active architecture replaces every old body, bay, lot, house and far box", () => {
+  const shellParts = new Set(
+    WALK_INS.flatMap((p) => p.pieces.map((part) => part.instance)),
+  );
   for (const at of [
     [0, 0],
     [-300, -8],
@@ -31,15 +35,18 @@ test("active architecture replaces every old body, bay, lot, house and far box",
   ] satisfies Vec2[]) {
     const plan = planCity(cellsWithin(at, VIEW_RADIUS), 2, at, BAY_RANGE.low);
     assert.ok(plan.dream.length > 0, `${at}`);
-    for (const k of FACADE_KINDS) assert.equal(plan.instances[k].length, 0, k);
     for (const k of [
+      ...FACADE_KINDS,
       "roof",
       "roofGravel",
       "roofSkin",
       "window",
       "band",
     ] as const)
-      assert.equal(plan.instances[k].length, 0, k);
+      assert.ok(
+        plan.instances[k].every((piece) => shellParts.has(piece)),
+        k,
+      );
   }
 });
 

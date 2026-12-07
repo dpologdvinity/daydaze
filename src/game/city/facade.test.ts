@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { walkInFor } from "./walkIn.ts";
 import { BUILDINGS } from "./layout.ts";
 import { dreamBuilding, dreamKindOf } from "./dream.ts";
 import {
@@ -30,7 +31,10 @@ const rows = (family: keyof typeof BAY_FAMILIES): readonly string[] =>
   BAY_FAMILIES[family];
 
 const flat = BUILDINGS.filter(
-  (b) => b.style !== "gate" && FLAT_FACE[dreamKindOf(b)] !== undefined,
+  (b) =>
+    !walkInFor(b.id) &&
+    b.style !== "gate" &&
+    FLAT_FACE[dreamKindOf(b)] !== undefined,
 );
 
 test("each family is a data table of eight variants, all different", () => {
