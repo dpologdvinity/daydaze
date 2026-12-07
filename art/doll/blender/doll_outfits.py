@@ -271,6 +271,8 @@ def build(ctx, body, body_src):
         ("white-tee", "male_casualsuit06", ((0.245, 0.14, 0.05), (0.535, 0.16, 0.11), (0.74, 0.17, 0.02))),
         ("suit", "male_elegantsuit01", ()),
         ("overalls", "male_worksuit01", ()),
+        ("bomber", "male_casualsuit02", ()),
+        ("knit-sweater", "male_casualsuit04", ()),
     ):
         img = proxies.detail_texture(f"clothes/{suit}/{suit}_diffuse.png", 1024, blank=blank)
         out.append(
@@ -357,6 +359,41 @@ def build(ctx, body, body_src):
     bikers = shell(ctx, "biker_shorts", ["helper-tights"], [(midthigh, waist - 0.01)], 0.003, satin)
     out.append(join(crop, bikers))
 
+    leather = bpy.data.materials.new("leather")
+
+    # moto jacket and slim trousers: edgy streetwear
+    moto = shell(ctx, "Outfit_moto-jacket", ["helper-tights"], [(waist + 0.02, h["neck"] - 0.035)], 0.014, leather, arms=1.1)
+    moto_pants = shell(ctx, "moto_pants", ["helper-tights"], [(ankle, waist - 0.01)], 0.005, leather)
+    out.append(join(moto, moto_pants))
+
+    # tailored blazer and pleated trousers: sharp smart casual
+    blazer = shell(ctx, "Outfit_blazer-trousers", ["helper-tights"], [(hem + 0.05, h["neck"] - 0.035)], 0.015, cloth, arms=1.1)
+    blazer_pants = shell(ctx, "blazer_pants", ["helper-tights"], [(ankle, waist - 0.01)], 0.006, cloth)
+    out.append(join(blazer, blazer_pants))
+
+    # halter neck evening dress: glamorous nightlife floor-length gown
+    halter_top = shell(ctx, "Outfit_halter-gown", ["helper-tights"], [(waist - 0.04, h["neck"] - 0.08)], 0.003, satin, arms=0.15)
+    halter_skirt = shell(ctx, "halter_skirt", ["helper-skirt"], [(hem, waist - 0.03)], 0.005, satin)
+    stretch(halter_skirt, waist - 0.03, hem, ankle + 0.02)
+    taper(halter_skirt, waist - 0.03, ankle + 0.02, -0.3)
+    out.append(join(halter_top, halter_skirt))
+
+    # off-shoulder cocktail mini dress: chic night out look
+    cocktail_bod = shell(ctx, "Outfit_cocktail-mini", ["helper-tights"], [(waist - 0.03, bust - 0.02)], 0.003, satin, arms=0.45)
+    cocktail_sk = shell(ctx, "cocktail_skirt", ["helper-skirt"], [(hem + 0.05, waist - 0.02)], 0.004, satin)
+    taper(cocktail_sk, waist - 0.02, hem + 0.05, -0.15)
+    out.append(join(cocktail_bod, cocktail_sk))
+
+    # ribbed turtleneck sweater and tailored trousers: cozy everyday streetwear
+    turtle = shell(ctx, "Outfit_turtleneck-trousers", ["helper-tights"], [(waist - 0.02, h["neck"] - 0.01)], 0.01, cloth, arms=1.1)
+    turtle_pants = shell(ctx, "turtleneck_pants", ["helper-tights"], [(ankle, waist - 0.01)], 0.006, cloth)
+    out.append(join(turtle, turtle_pants))
+
+    # athletic crop top and track joggers: everyday sporty streetwear
+    athletic_top = shell(ctx, "Outfit_athletic-joggers", ["helper-tights"], [(waist + 0.08, bust + 0.02)], 0.003, cloth, arms=0.2)
+    joggers = shell(ctx, "joggers_pants", ["helper-tights"], [(ankle, waist - 0.01)], 0.015, cloth)
+    out.append(join(athletic_top, joggers))
+
     # swimsuits. The bikini's leg line dips to the crotch and rises over the
     # hips to a thin side, lower at the back for fuller cover (front is -y)
     def leg_line(x, y):
@@ -423,6 +460,7 @@ def build(ctx, body, body_src):
     gloss = bpy.data.materials.new("shoe_gloss")
     out.append(platforms(ctx, "Shoes_platforms", h["ankle"] + 0.02, gloss))
     out.append(platforms(ctx, "Shoes_boots", h["knee"] - 0.06, gloss))
+    out.append(platforms(ctx, "Shoes_loafers", h["ankle"] - 0.02, gloss))
     for ob in out:
         tuck(ctx, body, body_src, ob, ob.name.split("_", 1)[1])
     return out
