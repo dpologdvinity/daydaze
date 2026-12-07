@@ -101,7 +101,7 @@ async function paint() {
       tucks: [...worn.map((id) => `tuck_${id}`), `tuck_${shoes}`],
       // with the trouser legs tucked into the shoes, as HumanDoll sets them
       keys: {
-        ...Object.fromEntries(dollShapeKeys(face, DEFAULT_BODY)),
+        ...Object.fromEntries(dollShapeKeys(face, DEFAULT_BODY, worn.includes("straight-jeans"))),
         [`in_${shoes}`]: 1,
       },
       hairColor: look.hairColor,

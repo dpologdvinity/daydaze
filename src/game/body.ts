@@ -110,12 +110,23 @@ export function figureMorphs(body: BodyShape, figure: Figure) {
 export function dollShapeKeys(
   face: Face,
   shape: BodyShape,
+  straightJeans = false,
 ): readonly (readonly [string, number])[] {
   const keys: [string, number][] = [];
   for (const s of FACE_SLIDERS) keys.push([s.id, face[s.id]]);
   const figure = figureMorphs(shape, face.figure);
   for (const b of FIGURES)
     if (b.id !== "classic") keys.push([b.id, figure[b.id]]);
+  // The top's straight-jeans hem is fitted to each weight preset with
+  // independent muscle and hip adjustments already included in the fit.
+  for (const id of ["curvy", "slim", "plus"] as const)
+    keys.push([`over_jeans_${id}`, straightJeans ? figure[id] : 0]);
+  keys.push([
+    "over_jeans_classic",
+    straightJeans
+      ? Math.max(0, 1 - figure.curvy - figure.slim - figure.plus)
+      : 0,
+  ]);
   for (const g of FACE_PRESETS)
     for (const o of g.options.slice(1))
       keys.push([`${g.key}_${o.id}`, face[g.field] === o.id ? 1 : 0]);

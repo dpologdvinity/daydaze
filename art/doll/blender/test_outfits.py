@@ -135,6 +135,40 @@ outfits.layer(body, [low_top, low_coat], hip=0.0, waist=2.0)  # all of it below
 assert np.allclose(off_skin(low_top, "under_outer"), 0.03, atol=0.002), "a hem below the waist was pressed into the trousers"
 assert off_skin(low_coat).min() > outfits.OVER_HIPS - 0.002, "a coat's skirts sit inside a hem"
 
+# The open waistband underneath a straight hem changes radius independently
+# in plus and hips. Test the overlapping row, including under a jacket, and
+# keep the blouse's already roomy row above the belt exactly where it was.
+def rings(name, rows):
+    angles = np.arange(16) * (2 * np.pi / 16)
+    co = [(r*np.cos(a), r*np.sin(a), z) for z, r in rows for a in angles]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(co, [], [(i, (i+1)%16, (i+1)%16+16, i+16) for i in range(16)])
+    ob = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(ob)
+    ob.shape_key_add(name="Basis")
+    for shape, grow in (("plus", 0.02), ("hips", 0.01)):
+        key = ob.shape_key_add(name=shape, from_mix=False)
+        if name.startswith("Bottom"):
+            for point in key.data:
+                point.co.x *= 1 + grow / 0.18
+                point.co.y *= 1 + grow / 0.18
+    return ob
+
+
+jeans = rings("Bottom_straight-jeans", [(1.0, 0.18), (1.21, 0.18)])
+blouse = rings("Top_test-hem", [(1.14, 0.175), (1.35, 0.22)])
+outfits.layer(body, [blouse, jeans], hip=1.10, waist=1.20)
+keys = blouse.data.shape_keys.key_blocks
+for figure, hip_slider in ((0, 0), (1, 0), (0, 1), (1, 1)):
+    for jacket in (0, 1):
+        hem = keys["over_jeans_plus" if figure else "over_jeans_classic"].data[0].co.copy()
+        for name, value in (("plus", figure), ("hips", hip_slider), ("under_outer", jacket)):
+            hem += (keys[name].data[0].co - keys["Basis"].data[0].co) * value
+        assert hem.x > 0.18 + 0.02 * figure + 0.01 * hip_slider, f"jeans cross the top hem at {figure=}, {hip_slider=}, {jacket=}"
+assert abs(keys["Basis"].data[16].co.x - 0.22) < 1e-6, "the top above the belt changed"
+
+bpy.data.objects.remove(jeans, do_unlink=True)
+
 # a downloaded bottom's waistband is pressed in under any top, in every
 # body shape (the plus doll's waistband against the plus body), and the
 # trouser legs below the hips keep their shape

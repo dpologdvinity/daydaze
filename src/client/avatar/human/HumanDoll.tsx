@@ -1557,16 +1557,18 @@ export function HumanDoll({
   // the top is pressed in to clear it (under_outer, doll_outfits.py layer)
   const shoe = shoesOf(look);
   const shod = swim ? null : shoe;
-  const hasLegwear = !swim && Boolean(wearOf(look).legwear);
-  const hasOuter = !swim && Boolean(wearOf(look).outer);
+  const wear = swim ? null : wearOf(look);
+  const hasLegwear = Boolean(wear?.legwear);
+  const hasOuter = Boolean(wear?.outer);
+  const straightJeans = wear?.bottom?.id === "straight-jeans";
   const shapeKeys = useMemo(
     () => [
-      ...dollShapeKeys(face, shape),
+      ...dollShapeKeys(face, shape, straightJeans),
       ...SHOES.map(({ id }) => [`in_${id}`, id === shod ? 1 : 0] as const),
       ["no_socks", hasLegwear ? 1 : 0] as const,
       ["under_outer", hasOuter ? 1 : 0] as const,
     ],
-    [face, shape, shod, hasLegwear, hasOuter],
+    [face, shape, shod, hasLegwear, hasOuter, straightJeans],
   );
   const shapedFor = useRef<THREE.Mesh[] | null>(null);
   const shapedWith = useRef<typeof shapeKeys | null>(null);

@@ -901,6 +901,9 @@ const BOTTOM_WEARS = inThrees(
 const DRESS_WEARS = inThrees(
   GARMENTS.filter((g) => g.slot === "dress" && g.from === null),
 ).map((group) => group.map((g, k) => `${g.id}~${REVIEW_COLORS[k]}`).join(","));
+/** A light hem against dark denim, including the jacket from issue #651. */
+const JEANS_HEMS =
+  "wears=lace-up-blouse~f2e6c8.straight-jeans~141018.fur-jacket~864838,denim-shirt~f2e6c8.straight-jeans~141018,tee~f2e6c8.straight-jeans~141018&weight=100&hips=100&studio=1";
 /** Upper bodies of the three dolls. */
 const TORSOS = "cam=0,1.15,4.8&target=0,1.1,0";
 /** Exposed ankles and legwear for the footwear reviews. */
@@ -4361,6 +4364,16 @@ const SHOTS: {
     "doll-wear-close-boots",
     `wears=${WEAR_MIX}&cam=1.4,0.7,2.2&target=1.4,0.7,0`,
     "body",
+  ),
+  lineupShot(
+    "doll-jeans-hems",
+    `${JEANS_HEMS}&cam=0,1.05,3.8&target=0,1.05,0`,
+    "body",
+  ),
+  lineupShot(
+    "doll-jeans-hems-men",
+    `${JEANS_HEMS}&cam=0,1.05,-3.8&target=0,1.05,0`,
+    "men",
   ),
   lineupShot(
     "doll-straight-jeans-boots",

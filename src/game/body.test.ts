@@ -113,3 +113,13 @@ test("a monolid is a deep hooded fold with lifted corners", () => {
   assert.equal(keys.get("eye_hooded"), 0.9);
   assert.equal(keys.get("eye_upturned"), 0.3);
 });
+
+test("straight-jeans hem fits blend with the weight preset", () => {
+  const face = { ...DEFAULT_FACE, figure: "curvy" } as const;
+  const shape = { ...DEFAULT_BODY, weight: 75, muscle: 100 };
+  const fitted = new Map(dollShapeKeys(face, shape, true));
+  assert.equal(fitted.get("over_jeans_curvy"), 0.5);
+  assert.equal(fitted.get("over_jeans_plus"), 0.5);
+  assert.equal(fitted.get("over_jeans_classic"), 0);
+  assert.equal(new Map(dollShapeKeys(face, shape)).get("over_jeans_plus"), 0);
+});

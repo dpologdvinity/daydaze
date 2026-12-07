@@ -987,6 +987,85 @@ def read_key(block, count):
     return c.reshape(-1, 3)
 
 
+def fit_jeans_hems(tops, jeans):
+    """Add the hem clearance worn over straight jeans. A ray cast from
+    outside picks up the outward wall even at its open waistband; the top
+    keeps its own vertical cut and already roomy folds. Fit each weight
+    preset across the signed hip/waist sliders and independently set muscle.
+    HumanDoll blends the resulting keys with its weight preset.
+    """
+    if jeans is None or not tops:
+        return
+    figures = ("classic", "slim", "curvy", "plus")
+
+    def geometry(ob):
+        count = len(ob.data.vertices)
+        keys = ob.data.shape_keys.key_blocks
+        base = read_key(keys["Basis"], count)
+        deltas = {k: read_key(keys[k], count) - base for k in (*BODY_SHAPES, "under_outer") if k in keys}
+        return base, deltas
+
+    def posed(base, deltas, mix):
+        points = base.copy()
+        for key, weight in mix:
+            if key in deltas:
+                points += deltas[key] * weight
+        return points
+
+    denim, shapes = geometry(jeans)
+    faces = [tuple(p.vertices) for p in jeans.data.polygons]
+    garments = []
+    for ob in tops:
+        base, keys = geometry(ob)
+        # The cuff of a long sleeve may be at hip height too. It only
+        # moves if it actually crosses the denim surface.
+        if base[:, 2].min() > denim[:, 2].max() + 0.06:
+            continue
+        edges = np.array([e.vertices[:] for e in ob.data.edges])
+        degree = np.bincount(edges.ravel(), minlength=len(base)) + 1
+        garments.append((ob, base, keys, edges, degree))
+
+    for figure in figures:
+        pushes = [np.zeros(len(base)) for _, base, *_ in garments]
+        for hip, waist in ((0, 0), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+            for muscle in (0, 1):
+                mix = ((figure, 1), ("hips", hip), ("waist", waist), ("athletic", muscle))
+                points = posed(denim, shapes, mix)
+                belt = points[:, 2].max()
+                wall = BVHTree.FromPolygons(points.tolist(), faces)
+                for (_, base, keys, _, _), push in zip(garments, pushes):
+                    plain = posed(base, keys, mix)
+                    layered = plain + keys.get("under_outer", 0)
+                    for co in (plain, layered):
+                        radii = np.linalg.norm(co[:, :2], axis=1)
+                        for i in np.flatnonzero((co[:, 2] < belt + 0.015) & (radii > 0.001)):
+                            x, y = co[i, :2] / radii[i]
+                            # A sloping waistband can end between two
+                            # blouse vertices. Sample just below it too.
+                            for dz in (0, -0.015):
+                                hit, _, _, _ = wall.ray_cast(Vector((x, y, co[i, 2] + dz)), Vector((-x, -y, 0)), 1)
+                                if hit is not None:
+                                    push[i] = max(push[i], hit.x*x + hit.y*y - radii[i] + 0.006)
+        for (ob, base, _, edges, degree), move in zip(garments, pushes):
+            if not np.any(move):
+                continue
+            # Carry a little clearance to the next row: the straight edge
+            # between two blouse vertices can cut a curved belt.
+            for _ in range(2):
+                total = move.copy()
+                np.add.at(total, edges[:, 0], move[edges[:, 1]])
+                np.add.at(total, edges[:, 1], move[edges[:, 0]])
+                eased = np.maximum(move, total / degree)
+                np.maximum.at(eased, edges[:, 0], 0.65 * move[edges[:, 1]])
+                np.maximum.at(eased, edges[:, 1], 0.65 * move[edges[:, 0]])
+                move = eased
+            radial = base.copy()
+            radial[:, 2] = 0
+            radial /= np.maximum(np.linalg.norm(radial, axis=1)[:, None], 1e-6)
+            key = ob.shape_key_add(name=f"over_jeans_{figure}", from_mix=False)
+            key.data.foreach_set("co", (base + radial * move[:, None]).ravel())
+
+
 def layer(body, out, hip, waist, belts=None):
     """Makes every jacket fit over every top. Tops differ a lot in how far
     they stand off the body (a ruffled peasant blouse, a hoodie's hood), and
@@ -1008,7 +1087,7 @@ def layer(body, out, hip, waist, belts=None):
     for ob in out:
         if ob.name in (belts or {}):
             press_belt(ob, body, waist - BELT_SKIRT if belts[ob.name] == "skirt" else hip - BELT_HIPS)
-            continue
+    for ob in out:
         kind = ob.name.split("_", 1)[0]
         if kind not in ("Top", "Dress", "Outer"):
             continue
@@ -1029,6 +1108,8 @@ def layer(body, out, hip, waist, belts=None):
         key = ob.shape_key_add(name="under_outer", from_mix=False)
         key.data.foreach_set("co", (co - normals * press[:, None]).ravel())
 
+    fit_jeans_hems([ob for ob in out if ob.name.startswith("Top_")],
+                  next((ob for ob in out if ob.name == "Bottom_straight-jeans"), None))
 
 WING_UV = 0.78  # the blouse's UVs shrink into u < WING_UV (the layout src/meshy/filipiniana.jpg was painted on)...
 WING_PATCH = ((0.64, 0.76), (0.1, 0.9))  # ...and the wings wear this patch of it: plain pleated pina (u, v ranges)
