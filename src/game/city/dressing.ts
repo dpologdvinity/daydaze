@@ -28,7 +28,7 @@ import { hash, pick } from "./hash.ts";
 import {
   CAR_COLORS,
   FIXED_PAINT,
-  TRAFFIC_MIX,
+  PARKED_MIX,
   pickBody,
   type BodyKey,
 } from "../driving/bodies.ts";
@@ -802,7 +802,7 @@ function parked(
   yaw: number,
   r: number,
 ): void {
-  const body = pickBody(TRAFFIC_MIX, hash(x, z, 41));
+  const body = pickBody(PARKED_MIX, hash(x, z, 41));
   out.push({
     x,
     z,
@@ -844,7 +844,7 @@ function parkedCars(): ParkedSpot[] {
 /** The cars in the block yards' parking lots, wearing ordinary traffic bodies. */
 function lotCars(): ParkedSpot[] {
   return YARD_CARS.map((car) => {
-    const body = pickBody(TRAFFIC_MIX, hash(car.x, car.z, 41));
+    const body = pickBody(PARKED_MIX, hash(car.x, car.z, 41));
     return {
       x: car.x,
       z: car.z,

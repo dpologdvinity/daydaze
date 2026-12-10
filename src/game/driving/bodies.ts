@@ -100,6 +100,16 @@ export const TRAFFIC_MIX: readonly (readonly [BodyKey, number])[] = [
   ["cop", 6],
 ];
 
+/** What stands at the curb: civilian bodies, a taxi now and then, no police. */
+export const PARKED_MIX: readonly (readonly [BodyKey, number])[] = [
+  ["sedan", 32],
+  ["hatch", 22],
+  ["suv", 24],
+  ["coupe", 12],
+  ["sports", 4],
+  ["taxi", 6],
+];
+
 /** The heavy vehicles of traffic. */
 export const HEAVY_MIX: readonly (readonly [BodyKey, number])[] = [
   ["ambulance", 1],
