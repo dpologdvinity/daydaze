@@ -281,14 +281,14 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
           // shop fronts (lit 1.0): shelves of goods against a lit back wall
           "float rcShop = step(0.95, rcLit);",
           "vec2 rcCell = floor(vWin * vec2(14.0, 6.0));",
-          "float rcH = rcHash2(rcCell + floor(vColor.b * 50.0) + rcVar * 3.0);",
+          "float rcH = rcHash2(rcCell * vec2(1.0, 7.3) + floor(vColor.b * 50.0) + rcVar * 3.0);",
           "vec3 rcGoods = vec3(0.55 + 0.4 * sin(rcH * 6.28), 0.5 + 0.35 * sin(rcH * 6.28 + 2.1), 0.45 + 0.4 * sin(rcH * 6.28 + 4.2));",
           "rcGoods = mix(rcGoods, vec3(0.5, 0.47, 0.43), 0.72);",
           "rcGoods = mix(vec3(0.36, 0.33, 0.29), rcGoods, step(0.45, rcH)) * (0.45 + 0.55 * smoothstep(0.0, 0.3, fract(vWin.y * 6.0)));",
           "float rcShelf = step(0.9, fract(vWin.y * 6.0));",
           "vec3 rcShopWall = mix(rcGoods, vec3(0.1, 0.09, 0.08), rcShelf) * smoothstep(0.0, 0.12, vWin.y) * 0.55;",
           "rcInterior = mix(rcInterior, rcShopWall, rcShop);",
-          "diffuseColor.rgb = rcInterior * vec3(0.82, 0.88, 0.95) * 0.25;",
+          "diffuseColor.rgb = rcInterior * vec3(0.82, 0.88, 0.95) * mix(0.25, 0.14, rcShop);",
         ].join("\n"),
       )
       .replace(
@@ -300,7 +300,7 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
           "vec3 rcWarm = mix(vec3(1.0, 0.80, 0.52), vec3(0.88, 0.93, 1.0), step(0.8, rcVar));",
           "totalEmissiveRadiance += rcWarm * rcOn * (0.8 + 1.0 * rcVar) * mix(1.0, 0.45, rcBlind) * mix(1.0, 0.6, rcCurtain);",
           // the shop's own lights, on all day, brighter after dark
-          "totalEmissiveRadiance += rcShopWall * rcShop * (0.35 + 1.6 * uNight);",
+          "totalEmissiveRadiance += rcShopWall * rcShop * (0.12 + 1.8 * uNight);",
           // daylight on blinds and curtains, which sit right behind the glass
           "totalEmissiveRadiance += rcInterior * (0.35 * (1.0 - uNight)) * max(rcBlind, rcCurtain);",
         ].join("\n"),
