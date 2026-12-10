@@ -324,13 +324,22 @@ function FurnitureModel({
   );
 }
 
+const MESHY_KINDS = new Set([
+  "trafficlight",
+  "lifeguard",
+  "umbrella-red",
+  "umbrella-blue",
+  "chaise",
+]);
+
 export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
   const low = useQuality() === "low";
   const { ao } = useGraphics();
   const { spots: allSpots, at, overview } = cityFurniture.use();
-  // the Meshy signals (MeshyStreet.tsx) replace the kit's traffic lights
+  // the Meshy props (MeshyStreet.tsx) replace the kit's traffic lights,
+  // lifeguard stands and beach umbrellas with their chairs
   const spots = useMemo(
-    () => allSpots.filter((s) => s.kind !== "trafficlight"),
+    () => allSpots.filter((s) => !MESHY_KINDS.has(s.kind)),
     [allSpots],
   );
   // the baked occlusion under each piece, for where the occlusion pass is off

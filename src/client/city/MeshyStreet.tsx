@@ -17,7 +17,7 @@ import {
 } from "../../game/city/layout.ts";
 import { hash } from "../../game/city/hash.ts";
 import { partsOf } from "./CityFurniture.tsx";
-import { facingOf } from "../../game/city/dressing.ts";
+import { FURNITURE, facingOf } from "../../game/city/dressing.ts";
 import { waterTowerSpots } from "./realFacade.ts";
 
 const DIR = "/models/meshy/street";
@@ -179,15 +179,137 @@ function props(): Prop[] {
   });
   // a few delivery trucks at the curb, along the lights' roads
   const lights = lightSpots();
-  const trucks: Spot[] = lights
-    .filter((_, i) => i % 23 === 7)
-    .map((l) => ({
-      x: l.x + Math.cos(l.yaw) * -2.6,
+  const curbside = (l: Spot): Spot => ({
+    x: l.x + Math.cos(l.yaw) * -2.6,
+    y: 0,
+    z: l.z - Math.sin(l.yaw) * -2.6,
+    yaw: l.yaw + Math.PI / 2,
+  });
+  const trucks: Spot[] = lights.filter((_, i) => i % 23 === 7).map(curbside);
+  const foodTrucks: Spot[] = lights
+    .filter((_, i) => i % 37 === 11)
+    .map(curbside);
+  // corner furniture at a share of crossings: mailboxes, kiosks, bike docks
+  // and racks, fire alarm boxes, e-bikes, pigeons; steam stacks in the road
+  const mailboxes: Spot[] = [];
+  const kiosks: Spot[] = [];
+  const docks: Spot[] = [];
+  const racks: Spot[] = [];
+  const alarms: Spot[] = [];
+  const ebikes: Spot[] = [];
+  const pigeons: Spot[] = [];
+  const stacks: Spot[] = [];
+  xs.forEach((c, i) => {
+    const [ne, nw, sw, se] = c.corners;
+    if (!ne || !nw || !sw || !se) return;
+    if (pick(i, 22) < 0.3)
+      mailboxes.push({ ...se, x: se.x + 1.0, z: se.z + 0.6 });
+    if (pick(i, 23) < 0.2) kiosks.push({ ...ne, x: ne.x + 4, yaw: 0 });
+    if (pick(i, 24) < 0.12)
+      docks.push({ ...sw, x: sw.x - 6, z: sw.z + 0.3, yaw: 0 });
+    if (pick(i, 25) < 0.4)
+      racks.push({ ...nw, x: nw.x - 4, z: nw.z - 0.5, yaw: 0 });
+    if (pick(i, 29) < 0.2) alarms.push({ ...ne, x: ne.x + 2.5, z: ne.z - 2.5 });
+    if (pick(i, 27) < 0.35)
+      ebikes.push({
+        ...se,
+        x: se.x + 0.5,
+        z: se.z + 3.5,
+        yaw: pick(i, 30) * 6.3,
+      });
+    if (pick(i, 28) < 0.5) {
+      const n = 3 + Math.floor(pick(i, 31) * 3);
+      for (let k = 0; k < n; k++)
+        pigeons.push({
+          x: ne.x + 1.5 + pick(i, 40 + k) * 3,
+          y: 0,
+          z: ne.z - 1 - pick(i, 50 + k) * 3,
+          yaw: pick(i, 60 + k) * 6.3,
+        });
+    }
+    if (pick(i, 20) < 0.1)
+      stacks.push({ x: c.x + 5.5, y: -0.14, z: c.z + 16, yaw: 0 });
+  });
+  // garbage bags at the curb in front of tenement blocks, pigeons at them
+  const bags: Spot[] = [];
+  BUILDINGS.forEach((b, i) => {
+    if (
+      b.neighborhood === "beachside" ||
+      b.neighborhood === "suburbia" ||
+      b.neighborhood === "fairground" ||
+      b.neighborhood === "downtown"
+    )
+      return;
+    const { front: f, yaw } = facingOf(b);
+    if (yaw !== 0 || f.w < 10 || hash(i, 21) > 0.4) return;
+    const x = f.cx - f.w * 0.4;
+    const z = f.faceZ + f.out1 * 3.2;
+    bags.push({ x, y: 0, z, yaw: hash(i, 32) * 6.3 });
+    pigeons.push({ x: x + 1.2, y: 0, z: z - 0.8, yaw: hash(i, 33) * 6.3 });
+  });
+  // construction clutter with each sidewalk shed
+  const drums: Spot[] = [];
+  const barriers: Spot[] = [];
+  for (const s of sheds) {
+    const out = s.z > 0 ? 1 : -1;
+    drums.push(
+      { ...s, x: s.x - 4.5, z: s.z + out * 1.6 },
+      { ...s, x: s.x + 5.2, z: s.z + out * 1.9 },
+    );
+    barriers.push({ ...s, x: s.x - 6.5, z: s.z + out * 2.4, yaw: 0 });
+  }
+  // suburbia: a mailbox at the curb and a driveway hoop at a share of houses
+  const postBoxes: Spot[] = [];
+  const hoops: Spot[] = [];
+  BUILDINGS.forEach((b, i) => {
+    if (b.neighborhood !== "suburbia") return;
+    const { front: f, yaw } = facingOf(b);
+    if (yaw !== 0) return;
+    const out = f.out1;
+    postBoxes.push({
+      x: f.cx + f.w * 0.35,
       y: 0,
-      z: l.z - Math.sin(l.yaw) * -2.6,
-      yaw: l.yaw + Math.PI / 2,
+      z: f.faceZ + out * 4.5,
+      yaw: out > 0 ? Math.PI : 0,
+    });
+    if (hash(i, 34) < 0.3)
+      hoops.push({
+        x: f.cx - f.w * 0.45,
+        y: 0,
+        z: f.faceZ + out * 2.5,
+        yaw: out > 0 ? Math.PI : 0,
+      });
+  });
+  // the beach: the kit's lifeguard stands and umbrellas (boardwalk.ts) are
+  // hidden in CityFurniture and drawn here from the same spots
+  const beach = (kinds: string[]): Spot[] =>
+    FURNITURE.filter((s) => kinds.includes(s.kind)).map((s) => ({
+      x: s.x,
+      y: (s.y ?? 0.14) - 0.14,
+      z: s.z,
+      yaw: s.yaw,
     }));
   return [
+    { file: "steam-stack", height: 6, spots: stacks },
+    { file: "trash-bags", height: 1.1, spots: bags },
+    { file: "usps-mailbox", height: 1.3, spots: mailboxes },
+    { file: "wifi-kiosk", height: 2.9, spots: kiosks },
+    { file: "bike-dock", height: 1.1, spots: docks },
+    { file: "traffic-drum", height: 1.1, spots: drums },
+    { file: "jersey-barrier", height: 0.8, spots: barriers },
+    { file: "bike-rack", height: 0.85, spots: racks },
+    { file: "fire-alarm-box", height: 1.6, spots: alarms },
+    { file: "delivery-ebike", height: 1.15, spots: ebikes },
+    { file: "pigeon", height: 0.3, spots: pigeons },
+    { file: "post-mailbox", height: 1.2, spots: postBoxes },
+    { file: "basketball-hoop", height: 3.3, spots: hoops },
+    { file: "food-truck", height: 3.2, spots: foodTrucks },
+    { file: "lifeguard-stand", height: 3.0, spots: beach(["lifeguard"]) },
+    {
+      file: "beach-umbrella",
+      height: 2.2,
+      spots: beach(["umbrella-red", "umbrella-blue"]),
+    },
     { file: "cobra-light", height: 9, spots: lights },
     { file: "dumpster", height: 1.35, spots: dumpsters },
     { file: "standpipe", height: 0.95, spots: standpipes },

@@ -2558,5 +2558,277 @@
       "credits": 10
     },
     "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-steam-stack": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/steam-stack.glb",
+    "preview": {
+      "task": "01a2611e-a0c0-70b9-b22e-bd297a22fea5",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26121-b608-752d-af26-eff01b2ff564",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Con Ed style steam vent stack, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-trash-bags": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/trash-bags.glb",
+    "preview": {
+      "task": "01a2611e-aaba-7798-8371-1f80028926ab",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26121-c026-77aa-82de-68b9994ce753",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Curbside pile of garbage bags, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-usps-mailbox": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/usps-mailbox.glb",
+    "preview": {
+      "task": "01a2611e-b3aa-7752-9c71-0031983737ec",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26121-c96b-76a5-914d-f118948c7ee9",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Blue postal collection mailbox, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-wifi-kiosk": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/wifi-kiosk.glb",
+    "preview": {
+      "task": "01a2611e-bd7c-7327-b912-8ac63e33e297",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26121-dce1-743a-83ad-d58ae0b807c9",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Sidewalk Wi-Fi kiosk pillar, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-bike-dock": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/bike-dock.glb",
+    "preview": {
+      "task": "01a2611e-c944-750a-9170-dd3a8783e463",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26121-e92e-7464-9be4-1e515261d650",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Bike-share docking station, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-traffic-drum": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/traffic-drum.glb",
+    "preview": {
+      "task": "01a2611e-d7a7-7723-89cf-643ec8c92257",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26121-f1fa-7234-915d-8565f5fd0b7a",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Orange traffic drum, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-jersey-barrier": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/jersey-barrier.glb",
+    "preview": {
+      "task": "01a2611e-e29e-715e-81e4-f82d0a2d7f56",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26121-fe18-7629-8d37-f6c0517b8b7f",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Concrete jersey barrier, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-hydrant": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/hydrant.glb",
+    "preview": {
+      "task": "01a2611e-ec7f-7307-bccd-6f1102c271ca",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26122-0ef4-744b-b738-91a08c085c0f",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Red fire hydrant (unused: the Poly Haven scan is drawn), NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-bike-rack": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/bike-rack.glb",
+    "preview": {
+      "task": "01a2611e-f7e8-7566-8a65-4decbe1319a5",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26122-185b-76f9-bf2a-5118fe34a571",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Inverted-U bike rack, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-lifeguard-stand": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/lifeguard-stand.glb",
+    "preview": {
+      "task": "01a2611f-0943-7194-8487-6a52f35437af",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26122-21ab-74dc-8c74-c944f0d29715",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Beach lifeguard stand, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-food-truck": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/food-truck.glb",
+    "preview": {
+      "task": "01a2611f-1135-75e7-9ab1-dfac5be7921c",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26122-2a5f-751b-9e74-ad5db72b65a7",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Food truck, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-delivery-ebike": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/delivery-ebike.glb",
+    "preview": {
+      "task": "01a2611f-1b08-75b1-b6b8-69b4aa1f45ca",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26122-3391-75b1-8530-d3dee0d1cdff",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Delivery e-bike, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-pigeon": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/pigeon.glb",
+    "preview": {
+      "task": "01a2611f-2534-72a2-93ec-8e2edda5037a",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26122-3e55-7437-81db-299b2eefb3ef",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "City pigeon, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-post-mailbox": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/post-mailbox.glb",
+    "preview": {
+      "task": "01a2611f-2fa1-72a7-808a-0d294e49ff6c",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26122-4785-7756-b0bf-08b82963619b",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Suburban mailbox on a post, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-basketball-hoop": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/basketball-hoop.glb",
+    "preview": {
+      "task": "01a2611f-39b5-7370-be04-479a2259f4b3",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26122-518b-75f8-87ea-6b280ad5200f",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Driveway basketball hoop, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-beach-umbrella": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/beach-umbrella.glb",
+    "preview": {
+      "task": "01a2611f-4487-7581-ba52-cedc24029c75",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26122-6299-70d0-9f00-9d5426004831",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Beach umbrella with two chairs, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-fire-alarm-box": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/fire-alarm-box.glb",
+    "preview": {
+      "task": "01a2611f-53e2-703e-bf19-1760c6a03575",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26122-6e69-7358-a8eb-b218cbe945bc",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Vintage street fire alarm box, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
   }
 }

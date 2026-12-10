@@ -404,7 +404,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://quaternius.com/packs/publictransport.html",
         usedFor:
-          "City bus, merged, recolored and simplified for near and far rendering; the ambulance and school bus in street traffic and the dealership's Atlas Van (art/cars/import.py: paint, glass, trim, tyre, rim and lamp meshes, near and low-detail twins).",
+          "City bus, merged, recolored and simplified for near and far rendering.",
       },
       {
         title: "Universal Base Characters",
@@ -1707,12 +1707,36 @@ export const CREDITS: readonly {
           "The city's taxi: interior, steering wheel, plates and badges dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
       },
       {
-        title: "Realistic Car Pack",
-        author: "Quaternius",
-        license: "CC0 1.0",
-        url: "https://quaternius.com/packs/cars.html",
+        title: "Saba V12 '95 - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/saba-v12-95-low-poly-model-3ab977050c334c13b6abb5de078b4957",
         usedFor:
-          "The city's traffic and every road car you can drive or buy: two sports cars and the cop car, split into paint, glass, trim, tyre, rim and lamp meshes with near and low-detail twins (art/cars/import.py).",
+          "The city's sports car: interior, steering wheel, plates, badges and brake calipers dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Illinois '90 Police cruiser - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/illinois-90-police-cruiser-low-poly-model-dc81625478a744649b210c7f248b0b6a",
+        usedFor:
+          "The city's cop car: interior, steering wheel, plates, badges and bull bar dropped, underbody thinned, its black-and-white livery read from the paint texture into paint and trim, light bar red and blue, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Shvan '92 Ambulance - Low Poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/shvan-92-ambulance-low-poly-model-2856dd3c61f940909dced9a5c0379484",
+        usedFor:
+          "The city's ambulance (and the dealership's Atlas Van): interior, steering wheel, plates and badges dropped, underbody thinned, its red stripes read from the paint texture into trim, light bar red and blue, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Flatout 2 School Bus",
+        author: "Nitrodax777",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/flatout-2-school-bus-a09c3ccdf6f84a4a9946eb4443f39081",
+        usedFor:
+          "The city's school bus: interior and suspension dropped, tires and hubs regrouped into four wheels, head and tail lamps told apart by end, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
       },
       {
         title: "Ultimate House Interior Pack",
@@ -2188,7 +2212,8 @@ export const CREDITS: readonly {
         author: "Poly Haven",
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/fire_hydrant",
-        usedFor: "Sidewalk hydrants, decimated to under 500 triangles.",
+        usedFor:
+          "Sidewalk hydrants, painted version without the chain, 0.75 m tall, simplified to about 1,500 triangles (art/street/build_real_shrubs.py).",
       },
       {
         title: "Metal Trash Can",
@@ -2241,11 +2266,12 @@ export const CREDITS: readonly {
         usedFor: "Street and beach palms, decimated.",
       },
       {
-        title: "Planter and Bushes",
-        author: "J-Toastie",
-        license: "CC-BY 3.0",
-        url: "https://poly.pizza/m/wn85Xr9lM3",
-        usedFor: "Sidewalk planter boxes, decimated.",
+        title: "Planter Box 01",
+        author: "Poly Haven",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/planter_box_01",
+        usedFor:
+          "Sidewalk planter boxes, with two Wild Rooibos Bush plants in the soil (art/street/build_real_shrubs.py).",
       },
       {
         title: "Coral Reef Set 1",
@@ -2638,12 +2664,12 @@ export const CREDITS: readonly {
         usedFor: "Tool rack by the community garden shed.",
       },
       {
-        title: "Hedge",
-        author: "Quaternius",
+        title: "Wild Rooibos Bush",
+        author: "Poly Haven",
         license: "CC0 1.0",
-        url: "https://poly.pizza/m/df8uCl1YpK",
+        url: "https://polyhaven.com/a/wild_rooibos_bush",
         usedFor:
-          "Hedges and climbing-rose backing at the community garden gate and city garden borders.",
+          "City and garden hedges (a row of three scanned bushes) and the bushes in the sidewalk planters.",
       },
       {
         title: "Racing Kit",
@@ -2972,6 +2998,142 @@ export const CREDITS: readonly {
         url: "https://www.meshy.ai",
         usedFor:
           "public/models/meshy/street/hotdog-cart.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Con Ed style steam vent stack",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/steam-stack.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Curbside pile of garbage bags",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/trash-bags.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Blue postal collection mailbox",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/usps-mailbox.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Sidewalk Wi-Fi kiosk pillar",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/wifi-kiosk.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Bike-share docking station",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/bike-dock.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Orange traffic drum",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/traffic-drum.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Concrete jersey barrier",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/jersey-barrier.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Red fire hydrant (unused: the Poly Haven scan is drawn)",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/hydrant.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Inverted-U bike rack",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/bike-rack.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Beach lifeguard stand",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/lifeguard-stand.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Food truck",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/food-truck.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Delivery e-bike",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/delivery-ebike.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "City pigeon",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/pigeon.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Suburban mailbox on a post",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/post-mailbox.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Driveway basketball hoop",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/basketball-hoop.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Beach umbrella with two chairs",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/beach-umbrella.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Vintage street fire alarm box",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/fire-alarm-box.glb, the real city's street props (MeshyStreet.tsx).",
       },
       {
         title: "Red Brick 03",
