@@ -40,6 +40,7 @@ export const WALL_SETS = [
   ["white_planks_clean", -0.5],
   ["grey_roof_01", 0.4],
   ["roof_slates_02", 0.4],
+  ["painted_metal_shutter", 0.6],
 ] as const;
 type WallSet = (typeof WALL_SETS)[number][0];
 const layerOf = (id: WallSet): number => WALL_SETS.findIndex(([k]) => k === id);
@@ -1080,6 +1081,21 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
             f.n.clone(),
             METAL_DARK,
             [0, 0],
+          );
+        } else if (r(45 + i) < 0.18) {
+          // a roll-down security gate, down over this bay
+          wall.quad(
+            [
+              at(f, s0, 0.02, -inset + 0.05),
+              at(f, s1, 0.02, -inset + 0.05),
+              at(f, s1, top, -inset + 0.05),
+              at(f, s0, top, -inset + 0.05),
+            ],
+            f.n.clone(),
+            ["#8a8d90", "#5f6366", "#9c9a94", "#6e7a86"][
+              Math.floor(r(46 + i) * 4)
+            ] ?? "#8a8d90",
+            [layerOf("painted_metal_shutter"), 0.6],
           );
         } else {
           glass.quad(
