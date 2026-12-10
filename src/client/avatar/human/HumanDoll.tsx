@@ -493,7 +493,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     // R carries source-derived height and G carries roughness. The maps are
     // shared per body, independently of complexion and removable makeup.
     const skin = new THREE.MeshStandardMaterial({
-      roughness: 0.95,
+      roughness: 0.85,
       roughnessMap: surface,
       bumpMap: surface,
       bumpScale: 0.00035,
@@ -885,7 +885,7 @@ function hairMaterial(
     color: color,
     vertexColors: shaded,
     // the shine comes from the bands; the base lighting stays soft
-    roughness: map ? 0.82 : 0.72,
+    roughness: map ? 0.6 : 0.55,
     side: THREE.DoubleSide,
     alphaTest: map && cutout ? (rich ? 0.3 : 0.4) : 0,
     // Strand cards are a few texels wide, so their mips lose alpha unevenly
@@ -1389,7 +1389,7 @@ function buildPart(
             : new THREE.MeshStandardMaterial({
                 map: old?.map ?? null,
                 color: tint.kind === "keep" ? "#ffffff" : tint.color,
-                roughness: tint.kind === "gloss" ? 0.22 : 0.7,
+                roughness: tint.kind === "gloss" ? 0.22 : 0.8,
                 ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
                 ...(tint.kind === "sheer"
                   ? { transparent: true, opacity: 0.4, depthWrite: false }
