@@ -79,6 +79,23 @@ material per 64 m chunk (four materials: walls, glass, metal, paint).
 - Car palette (`src/game/driving/bodies.ts`): whites, silvers, grays, blacks,
   a few dark reds, blues and greens, one taxi yellow.
 
+### Street dressing added this session
+
+- `StreetSigns.tsx`: a green pole with two green blades (canvas atlas of
+  names) on the north-east corner of every road-graph intersection; avenues
+  numbered by x, streets by z.
+- Roll-down security gates (`painted_metal_shutter` layer) on 18% of shop
+  bays; porches on suburban houses; projecting bay windows on brownstone
+  fronts on the side away from the stoop.
+- The El is dark green steel with gray concrete and a dark roof (`ElLine.tsx`).
+- Pedestrians wear a street palette (`STREET_COLORS` in
+  `src/game/city/pedestrians.ts`) instead of the wardrobe's bright dyes.
+- Night and dusk keys (`src/game/city/daylight.ts`): near-black blue zenith,
+  brown sodium glow, warm street-lit ground; the sky dome's far skyline is
+  flat-roofed blocks and slabs instead of domes and spires (`CitySky.tsx`).
+  The panorama is the backdrop only when `day.sun >= 0.75`; dawn, dusk and
+  night use the dome. Daytime fog starts a little closer for haze.
+
 ### Trees (agent, `CityTrees.tsx`, `public/models/nature/real-tree-*.glb`)
 
 See the agent's note in `art/nature/real_trees.md` and `docs/assets.md`.
@@ -86,6 +103,11 @@ See the agent's note in `art/nature/real_trees.md` and `docs/assets.md`.
 ### Meshy hero props (agent, `public/models/meshy/`)
 
 See `art/meshy/meshy-tasks.json` and `docs/assets.md`.
+
+### Cars (agent, `public/models/cars/`)
+
+Realistic bodies replace the stylized sedan, SUV, hatch, coupe and taxi
+(same file names and bucket convention); see `art/cars/` and `docs/assets.md`.
 
 ## Assets and credits
 
