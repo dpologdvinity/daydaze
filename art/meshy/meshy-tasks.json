@@ -2350,5 +2350,149 @@
       "aspect_ratio": "3:4",
       "prompt": "Soft watercolor painting: two young women sitting on the edge of a pier at night, wrapped in one blanket, watching fireworks burst over the ocean, one with her head on the other's shoulder. Romantic, wholesome. The painting fills the entire image edge to edge, straight-on flat scan of the artwork itself, no frame, no text."
     }
+  },
+  "street-newsstand": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/newsstand.glb",
+    "preview": {
+      "task": "01a26092-5117-7583-b7fd-14f6595f8161",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26093-b2a0-741e-a50e-594d4f3ec328",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-subway-entrance": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/subway-entrance.glb",
+    "preview": {
+      "task": "01a26092-6149-71bf-8a02-1c7155e3ad42",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26093-c3b2-7426-aa00-d182ee1a4075",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-sidewalk-shed": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/sidewalk-shed.glb",
+    "preview": {
+      "task": "01a26092-6d0c-73a1-8b0a-1d5531561dc9",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26093-cf01-7665-9f99-b1330fdb0599",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-cobra-light": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/cobra-light.glb",
+    "preview": {
+      "task": "01a26092-7813-71af-98a6-afea6decacce",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26093-deed-77e3-979c-59b9cf1b4fd8",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-mast-signal": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/mast-signal.glb",
+    "preview": {
+      "task": "01a26092-9914-7603-b48a-b2e70c7f3e54",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26093-eafc-7689-8394-b73568bccfe9",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-litter-basket": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/litter-basket.glb",
+    "preview": {
+      "task": "01a26092-a29f-755b-8399-1416332164a1",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26093-f3f5-725b-96d7-504390ede7ab",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-bus-shelter": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/bus-shelter.glb",
+    "preview": {
+      "task": "01a26092-ad12-75db-881d-fc385efb00bd",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26093-ff3a-75c1-93bb-f749da9d8482",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-water-tank": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/water-tank.glb",
+    "preview": {
+      "task": "01a26092-b91e-779d-b308-16a0393a5be8",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26094-08ff-73df-863d-af2a0b0ad18f",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-hotdog-cart": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/hotdog-cart.glb",
+    "preview": {
+      "task": "01a26092-c628-773e-a7be-0ae9adeb7498",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a26094-13fb-723c-bcbf-b03a41ccb65f",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
   }
 }

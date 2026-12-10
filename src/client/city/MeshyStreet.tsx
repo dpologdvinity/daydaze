@@ -1,0 +1,203 @@
+// Hero street props generated with Meshy for the real city (public/models/
+// meshy/street/, see art/meshy/meshy-tasks.json): cobra-head street lights
+// along the avenues, mast-arm signals and litter baskets at every crossing,
+// newsstands, bus shelters, hot dog carts and sidewalk sheds at a share of
+// corners, a subway entrance by the downtown square, and wooden water tanks
+// on the roofs realFacade.ts picks. Each model is normalized at load (base at
+// y=0, centered, scaled to its real height) and drawn as instanced parts.
+import { useGLTF } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
+import { useEffect, useMemo } from "react";
+import * as THREE from "three";
+import {
+  BUILDINGS,
+  ROAD_EDGES,
+  ROAD_NODES,
+  SQUARE_BUS_STOP,
+} from "../../game/city/layout.ts";
+import { hash } from "../../game/city/hash.ts";
+import { partsOf } from "./CityFurniture.tsx";
+import { waterTowerSpots } from "./realFacade.ts";
+
+const DIR = "/models/meshy/street";
+
+type Spot = { x: number; y: number; z: number; yaw: number };
+type Prop = { file: string; height: number; spots: Spot[] };
+
+/** Corners of every crossing: the four sidewalk corners, each with the yaw
+ * that faces the street. */
+function crossings(): { x: number; z: number; corners: Spot[] }[] {
+  const out: { x: number; z: number; corners: Spot[] }[] = [];
+  for (const n of ROAD_NODES) {
+    const [x, z] = n.position;
+    const d = 8.6;
+    out.push({
+      x,
+      z,
+      corners: [
+        { x: x + d, y: 0, z: z - d, yaw: Math.PI * 1.25 },
+        { x: x - d, y: 0, z: z - d, yaw: Math.PI * 0.75 },
+        { x: x - d, y: 0, z: z + d, yaw: Math.PI * 0.25 },
+        { x: x + d, y: 0, z: z + d, yaw: Math.PI * 1.75 },
+      ],
+    });
+  }
+  return out;
+}
+
+/** Street lights every 28 m down both sides of each road, turned to the curb. */
+function lightSpots(): Spot[] {
+  const at = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
+  const out: Spot[] = [];
+  for (const e of ROAD_EDGES) {
+    const a = at.get(e.from);
+    const b = at.get(e.to);
+    if (!a || !b) continue;
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 30) continue;
+    const ux = dx / len;
+    const uz = dz / len;
+    // the curb line: half the asphalt plus a step onto the sidewalk
+    const off = e.width / 2 + 0.7;
+    for (let s = 14; s < len - 12; s += 28) {
+      for (const side of [1, -1]) {
+        const x = a[0] + ux * s - uz * off * side;
+        const z = a[1] + uz * s + ux * off * side;
+        // the arm reaches over the road: face the centerline
+        out.push({
+          x,
+          y: 0,
+          z,
+          yaw: Math.atan2(uz * side, ux * side) + Math.PI,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function props(): Prop[] {
+  const xs = crossings();
+  const pick = (i: number, salt: number) => hash(i * 7.1, salt);
+  const baskets: Spot[] = [];
+  const signals: Spot[] = [];
+  const newsstands: Spot[] = [];
+  const carts: Spot[] = [];
+  const shelters: Spot[] = [
+    { x: SQUARE_BUS_STOP[0], y: 0, z: SQUARE_BUS_STOP[1] - 1.2, yaw: Math.PI },
+  ];
+  xs.forEach((c, i) => {
+    const [ne, nw, sw, se] = c.corners;
+    if (!ne || !nw || !sw || !se) return;
+    baskets.push({ ...ne, x: ne.x + 1.2 }, { ...sw, x: sw.x - 1.2 });
+    signals.push({ ...nw, x: nw.x - 0.4, z: nw.z - 0.4, yaw: 0 });
+    if (pick(i, 1) < 0.3)
+      newsstands.push({
+        ...se,
+        x: se.x + 2.2,
+        z: se.z + 2.2,
+        yaw: Math.PI * 1.25,
+      });
+    if (pick(i, 2) < 0.25)
+      carts.push({
+        ...ne,
+        x: ne.x + 2.6,
+        z: ne.z - 1.0,
+        yaw: pick(i, 3) * Math.PI * 2,
+      });
+    if (pick(i, 4) < 0.18)
+      shelters.push({ ...sw, x: sw.x - 6, z: sw.z + 1.0, yaw: Math.PI });
+  });
+  // sidewalk sheds in front of a share of tenement fronts, along the wall
+  const sheds: Spot[] = [];
+  BUILDINGS.forEach((b, i) => {
+    if (
+      b.neighborhood === "downtown" ||
+      b.neighborhood === "beachside" ||
+      b.neighborhood === "suburbia"
+    )
+      return;
+    if (hash(i, 9) > 0.07 || b.height < 12) return;
+    const bx = b.footprint.map(([x]) => x);
+    const bz = b.footprint.map(([, z]) => z);
+    const cx = (Math.min(...bx) + Math.max(...bx)) / 2;
+    const z1 = Math.max(...bz);
+    const z0 = Math.min(...bz);
+    // on the south face if it is nearer an avenue (z0 side when cz > 0)
+    const south = (z0 + z1) / 2 > 0;
+    sheds.push({ x: cx, y: 0, z: south ? z0 - 2.2 : z1 + 2.2, yaw: 0 });
+  });
+  const subway: Spot[] = [{ x: -22, y: 0, z: -14, yaw: Math.PI / 2 }];
+  return [
+    { file: "cobra-light", height: 9, spots: lightSpots() },
+    { file: "mast-signal", height: 6, spots: signals },
+    { file: "litter-basket", height: 1.05, spots: baskets },
+    { file: "newsstand", height: 2.6, spots: newsstands },
+    { file: "hotdog-cart", height: 2.3, spots: carts },
+    { file: "bus-shelter", height: 2.7, spots: shelters },
+    { file: "sidewalk-shed", height: 4.2, spots: sheds },
+    { file: "subway-entrance", height: 3.0, spots: subway },
+    { file: "water-tank", height: 7.5, spots: waterTowerSpots() },
+  ];
+}
+
+const PROPS = props();
+
+function Prop({ prop }: { prop: Prop }) {
+  const scene = useThree((s) => s.scene);
+  const gltf = useGLTF(`${DIR}/${prop.file}.glb`);
+  const meshes = useMemo(() => {
+    // normalize: real height, base on the ground, centered on its footprint
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const k = prop.height / Math.max(1e-3, size.y);
+    const cx = (box.min.x + box.max.x) / 2;
+    const cz = (box.min.z + box.max.z) / 2;
+    const parts = partsOf(gltf.scene, null, Math.max(1, prop.spots.length));
+    const m = new THREE.Matrix4();
+    const norm = new THREE.Matrix4()
+      .makeScale(k, k, k)
+      .multiply(new THREE.Matrix4().makeTranslation(-cx, -box.min.y, -cz));
+    prop.spots.forEach((s, i) => {
+      m.makeRotationY(s.yaw);
+      m.setPosition(s.x, s.y + 0.14, s.z);
+      m.multiply(norm);
+      for (const part of parts) part.setMatrixAt(i, m);
+    });
+    for (const part of parts) {
+      part.count = prop.spots.length;
+      part.instanceMatrix.needsUpdate = true;
+      part.castShadow = true;
+      part.receiveShadow = true;
+      part.name = `meshy ${prop.file}`;
+      const mat: unknown = part.material;
+      if (mat instanceof THREE.MeshStandardMaterial) mat.envMapIntensity = 0.6;
+    }
+    return parts;
+  }, [gltf, prop]);
+  useEffect(() => {
+    for (const mesh of meshes) scene.add(mesh);
+    return () => {
+      for (const mesh of meshes) {
+        scene.remove(mesh);
+        mesh.dispose();
+      }
+    };
+  }, [meshes, scene]);
+  return null;
+}
+
+export function MeshyStreet() {
+  return (
+    <>
+      {PROPS.map((p) => (
+        <Prop key={p.file} prop={p} />
+      ))}
+    </>
+  );
+}
+
+for (const p of PROPS) useGLTF.preload(`${DIR}/${p.file}.glb`);

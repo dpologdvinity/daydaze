@@ -1900,8 +1900,10 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
         [0, 0],
       );
     }
-    // a wooden water tower on tall legs, the New York roofline
-    if (rc.waterTower && w > 14 && dpt > 10) {
+    // a wooden water tower on tall legs, the New York roofline (the Meshy
+    // tank in MeshyStreet.tsx stands on these roofs instead; the painted one
+    // stays for when that model is not loaded)
+    if (!MESHY_TANKS && rc.waterTower && w > 14 && dpt > 10) {
       const tx = x0 + 4 + r(97) * (w - 8),
         tz = z0 + 4 + r(98) * (dpt - 8);
       const legH = 3.2,
@@ -2047,6 +2049,43 @@ function merge(groups: readonly Group3[]): THREE.BufferGeometry {
   geometry.setIndex(index);
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+/** The Meshy water tank replaces the painted tower (MeshyStreet.tsx). */
+const MESHY_TANKS = true;
+
+/** Where the water tanks stand: the same roofs and spots buildingGeometry
+ * would paint its own tower on. */
+export function waterTowerSpots(): {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+}[] {
+  const out: { x: number; y: number; z: number; yaw: number }[] = [];
+  for (const b of BUILDINGS) {
+    const rc = recipeOf(b);
+    if (!rc.waterTower || rc.archetype === "tower" || rc.archetype === "beach")
+      continue;
+    const xs = b.footprint.map(([x]) => x);
+    const zs = b.footprint.map(([, z]) => z);
+    const x0 = Math.min(...xs),
+      x1 = Math.max(...xs);
+    const z0 = Math.min(...zs),
+      z1 = Math.max(...zs);
+    const w = x1 - x0,
+      dpt = z1 - z0;
+    if (!(w > 14 && dpt > 10)) continue;
+    const r = seeded(b);
+    out.push({
+      x: x0 + 4 + r(97) * (w - 8),
+      // the roof sits 0.14 below the chunk's y offset applied by the caller
+      y: b.height - 0.14,
+      z: z0 + 4 + r(98) * (dpt - 8),
+      yaw: r(99) * Math.PI * 2,
+    });
+  }
+  return out;
 }
 
 /** Buildings grouped into 64 m chunks so each merged mesh frustum-culls. */

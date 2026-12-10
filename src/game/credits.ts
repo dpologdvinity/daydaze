@@ -2870,6 +2870,78 @@ export const CREDITS: readonly {
         usedFor: "Gravel rooftops across the city (box-mapped).",
       },
       {
+        title: "NYC newsstand",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/newsstand.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "NYC subway entrance",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/subway-entrance.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "NYC sidewalk shed",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/sidewalk-shed.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Cobra-head street light",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/cobra-light.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Mast-arm traffic signal",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/mast-signal.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "NYC wire litter basket",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/litter-basket.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Bus shelter",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/bus-shelter.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Rooftop water tank",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/water-tank.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Hot dog cart",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/hotdog-cart.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
         title: "Red Brick 03",
         author: "Rob Tuytel",
         license: "CC0 1.0",
