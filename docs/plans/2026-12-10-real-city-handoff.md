@@ -1,0 +1,162 @@
+# Real city handoff (2026-12-10)
+
+The owner asked for one thing this session: make Daydaze look like a real
+place, Google Street View real, not a game. This branch (`feat/real-city`)
+is the result: no PR, no tests, no perf work, by instruction. A later model
+takes it through CI, review and cleanup. This file says what was built, what
+it costs, and what still looks fake.
+
+References used (Wikimedia Commons, looked at before building): 72 Greene St
+SoHo (cast iron: cream paint, repeated column bays, deep reveals, heavy
+cornice, fire escapes, storefront columns), 97 Orchard St (orange brick,
+stone lintels and sills, black fire escapes, wires), Park Slope brownstones
+(stoops, bay windows, railings, trees), Midtown avenues (glass and limestone),
+Ocean City boardwalk strip.
+
+## What was built
+
+### Buildings: `src/client/city/realFacade.ts`, `src/client/city/RealBuildings.tsx`
+
+The dream-city bodies (`DreamBuildings.tsx`, `FacadeDetail.tsx`) are no
+longer mounted; `RealBuildings` replaces them in `CityScene.tsx`. Every one of
+the 604 buildings in `layout.ts` gets procedural geometry from a recipe picked
+by district, style, height and an id hash:
+
+- `walkup` (tenement streets): brick, stone sills and lintels, recessed
+  windows, belt course, cornice, parapet, fire escape on the front, roof
+  bulkhead, AC units, a wooden water tower on 45% of them.
+- `castiron` (SoHo): painted plaster walls, pilasters between bays, tall
+  windows, entablature bands, dentil cornice.
+- `brownstone` (Uptown, some Suburbia): sandstone, basement windows, stoop
+  with railings up to a recessed parlor door with transom.
+- `prewar` (tall masonry): limestone or tan brick, 5 m lobby floor, dentils.
+- `tower` (downtown glass): spandrel bands, curtain glass, mullions, crown.
+- `loft` (arts district warehouses): factory brick, big industrial windows.
+- `beach` (Ocean City): vinyl siding in pastels, balconies with railings on
+  every upper floor, shop fronts on the strip.
+- `house` (Suburbia): clapboard, shutters, gable roof with eaves and a brick
+  chimney.
+- `stucco` (fairground, leftovers).
+
+Storefronts (any building with a door or a storefront/club style) get a
+bulkhead, piers, inset glass with mullions, a painted sign band in eight
+colors, awnings on half the bays, and glazed doors. Party walls between
+touching buildings are blank. Window glass is one shader: a dark room, blinds
+on a third of windows, curtains on another third, shop shelves with goods
+behind storefront glass, rooms that light one by one after dark.
+
+Walls carry no UVs. The wall material samples a `DataArrayTexture` of 25
+scanned Poly Haven sets (diffuse 1024, normal and roughness 512) by world
+position; the layer and repeat ride in the `aTex` vertex attribute, a
+negative repeat turns the projection a quarter for siding. One draw call per
+material per 64 m chunk (four materials: walls, glass, metal, paint).
+
+### Light and sky
+
+- AgX tone mapping everywhere (`World.tsx` renderer, `Effects.tsx` composer),
+  exposure 1.25.
+- By day the city is lit and backed by the Poly Haven
+  `kloofendal_48d_partly_cloudy_puresky` panorama (`CityHdri.tsx`), turned so
+  its sun roughly matches the shadows; the shader sky dome only mounts after
+  dusk. Sky light share cut to 0.04 to 0.16 so the sun leads
+  (`hdriDayIntensity`).
+- The city sun (`CityScene.tsx`) now casts shadows: a 2048 map over a 180 m
+  box that follows the player, bias -0.0008, normal bias 0.3.
+  `SUN_NOON_INTENSITY` went from 2.6 to 8. The World's shared key light is a
+  0.35 fill in the city instead of a second 2.2 sun.
+- A sweep every 90 frames marks every mesh in the city as a shadow caster and
+  receiver (buildings, trees, dolls, cars, furniture, the El); surfaces only
+  receive; the sky, sea and ground planes are skipped by bounding radius.
+- The night-glow emissives on roads, sidewalks and lawns are fully off by day
+  (they left a purple cast).
+
+### Ground and street
+
+- Sidewalks: `concrete_pavement_02` (square slabs at 1.5 m), lift lowered.
+- Roads: darker asphalt tint; `asphalt_02` kept (the `road_damaged` scan is
+  rust-brown, not asphalt).
+- Lawn tint muted from neon green to olive.
+- Car palette (`src/game/driving/bodies.ts`): whites, silvers, grays, blacks,
+  a few dark reds, blues and greens, one taxi yellow.
+
+### Trees (agent, `CityTrees.tsx`, `public/models/nature/real-tree-*.glb`)
+
+See the agent's note in `art/nature/real_trees.md` and `docs/assets.md`.
+
+### Meshy hero props (agent, `public/models/meshy/`)
+
+See `art/meshy/meshy-tasks.json` and `docs/assets.md`.
+
+## Assets and credits
+
+Textures (Poly Haven, CC0, fetched at 1024 by
+`TEXTURE_SIZE=1024 node --experimental-strip-types scripts/fetch-textures.ts <ids>`):
+red_brick_03, brown_brick_02, yellow_brick, painted_brick, white_bricks,
+dark_brick_wall, brick_wall_005, worn_brick_wall, factory_brick,
+large_sandstone_blocks, sandstone_blocks_05, white_sandstone_blocks_02,
+white_stucco, yellow_plaster, grey_plaster_02, blue_plaster_wall,
+concrete_panels, precast_concrete_wall, weathered_plank_siding,
+white_planks_clean, grey_roof_01, roof_slates_02, road_damaged, clean_asphalt,
+asphalt_04, cracked_concrete, concrete_pavement_02, pavement_05. They are in
+`docs/assets.md` under the Poly Haven texture rows only if the later model
+adds them (not done this session: `docs/assets.md` lists sets by family, check
+`src/game/credits.ts` too).
+
+Models and their credits: the trees and Meshy agents recorded theirs in
+`docs/assets.md` and `src/game/credits.ts`.
+
+## Screenshots
+
+`docs/screenshots/real-city/`:
+
+- `before-spawn.png`: the dream city at the spawn, before.
+- `after-spawn.png`, `after-wide.png`, `after-night-street.png`: after.
+
+More shots from the session (not committed) were taken with `.rc/shot.mjs`
+(git-excluded; a Playwright script that runs full Chromium with SwiftShader,
+waits for ten frames and a settle, then screenshots a `?cam=` view).
+
+## What still looks fake
+
+- Facade detail is boxes and quads: no window reveals on towers, flat
+  cornices, no bay windows on brownstones, fire escapes are boxes (Poly
+  Haven's `modular_fire_escape` could replace them), the water tower is
+  14-sided paint. Signs are the old label atlas boards.
+- No AO or grime baked into the walls beyond a shader streak; no decals
+  (graffiti, posters, soot) on the new walls; the old graffiti was tied to
+  the dream shader.
+- The ground is still flat boxes: no curb cuts, tree pits, gutters, patched
+  asphalt decals or manhole variety; crosswalks and manholes come from the
+  Quaternius kit.
+- The El structure keeps its teal roof and plain concrete.
+- Street props are still the low-poly Quaternius/Poly Haven kit (hedges and
+  planter bushes are faceted blobs); the Meshy props fill some of that.
+- People: the MakeHuman doll is already in; skin, hair and cloth shading were
+  not touched. Pedestrian outfits are the fan-look palette.
+- The suburb houses have no porches or driveways; Beachside has no
+  boardwalk-strip signage beyond the sign boards.
+- Night: lit windows are good; street lamps still read as game lamps.
+
+## Performance costs to clean up
+
+- Building chunks: `RealBuildings` builds every chunk within 320 m lazily and
+  keeps them (`built` map); nothing is ever freed until the city unmounts.
+  A storefront street at the high tier measured 238 draw calls and 665k
+  triangles (`data-calls`/`data-triangles`), far past the low-tier budget
+  (250 calls, 300k tris). Beach balconies and fire-escape balusters are the
+  heavy parts (a box per baluster). No LOD: distant buildings draw every
+  reveal and baluster.
+- Texture array: 25 layers x (1024^2 diffuse + 2 x 512^2) x 4 bytes, with
+  mips about 160 MB of GPU memory, loaded on every tier above low; the low
+  tier gets gray walls (no array) until it is given a smaller one.
+- Sun shadows: a 2048^2 shadow map plus a second depth pass of everything
+  within 180 m, on every tier above low. The caster sweep traverses the
+  scene every 90 frames.
+- The day panorama now loads on every tier above low (it used to load only
+  on ultra with reflections): one 1.4 MB HDR.
+- Chunk geometry is built on the main thread when the player nears it: a
+  dense chunk takes tens of milliseconds.
+- The sky dome unmounts by day; the `CitySky` shader still compiles.
+- `SUN_NOON_INTENSITY` and `hdriDayIntensity` have tests in
+  `src/game/city/daylight.test.ts` that may now fail; the credits test and
+  `budget.test.ts` likely fail too (never run this session).

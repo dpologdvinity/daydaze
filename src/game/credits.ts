@@ -2830,6 +2830,220 @@ export const CREDITS: readonly {
         usedFor: "Gravel rooftops across the city (box-mapped).",
       },
       {
+        title: "Red Brick 03",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/red_brick_03",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Brown Brick 02",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brown_brick_02",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Yellow Brick",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/yellow_brick",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Painted Brick",
+        author: "Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/painted_brick",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "White Bricks",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/white_bricks",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Dark Brick Wall",
+        author: "Dario Barresi, Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/dark_brick_wall",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Brick Wall 005",
+        author: "Dario Barresi, Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brick_wall_005",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Worn Brick Wall",
+        author: "Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/worn_brick_wall",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Factory Brick",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/factory_brick",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Large Sandstone Blocks",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/large_sandstone_blocks",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Sandstone Blocks 05",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/sandstone_blocks_05",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "White Sandstone Blocks 02",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/white_sandstone_blocks_02",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "White Stucco",
+        author: "Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/white_stucco",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Yellow Plaster",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/yellow_plaster",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Grey Plaster 02",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/grey_plaster_02",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Blue Plaster Wall",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/blue_plaster_wall",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Concrete Panels",
+        author: "Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/concrete_panels",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Precast Concrete Wall",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/precast_concrete_wall",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Weathered Plank Siding",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/weathered_plank_siding",
+        usedFor: "Beach-block and house siding (realFacade.ts).",
+      },
+      {
+        title: "White Planks Clean",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/white_planks_clean",
+        usedFor: "Beach-block and house siding (realFacade.ts).",
+      },
+      {
+        title: "Grey Roof 01",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/grey_roof_01",
+        usedFor: "Suburban gable roofs (realFacade.ts).",
+      },
+      {
+        title: "Roof Slates 02",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/roof_slates_02",
+        usedFor: "Suburban gable roofs (realFacade.ts).",
+      },
+      {
+        title: "Road Damaged",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/road_damaged",
+        usedFor: "Fetched for the real-city roads; not used yet.",
+      },
+      {
+        title: "Clean Asphalt",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/clean_asphalt",
+        usedFor: "Fetched for the real-city roads; not used yet.",
+      },
+      {
+        title: "Asphalt 04",
+        author: "Jenelle van Heerden, Sergej Majboroda",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/asphalt_04",
+        usedFor: "Fetched for the real-city roads; not used yet.",
+      },
+      {
+        title: "Cracked Concrete",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/cracked_concrete",
+        usedFor: "Fetched for the real-city roads; not used yet.",
+      },
+      {
+        title: "Concrete Pavement 02",
+        author: "Charlotte Baglioni",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/concrete_pavement_02",
+        usedFor: "The city's sidewalk slabs (sidewalkLook.ts).",
+      },
+      {
+        title: "Pavement 05",
+        author: "Jan Burghardt",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/pavement_05",
+        usedFor: "Fetched for the real-city roads; not used yet.",
+      },
+      {
         title: "Bamboo Wall",
         author: "Amal Kumar",
         license: "CC0 1.0",
