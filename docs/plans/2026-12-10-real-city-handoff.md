@@ -132,7 +132,9 @@ Models and their credits: the trees and Meshy agents recorded theirs in
 `docs/screenshots/real-city/`:
 
 - `before-spawn.png`: the dream city at the spawn, before.
-- `after-spawn.png`, `after-wide.png`, `after-night-street.png`: after.
+- `after-spawn.png`, `after-wide.png`, `after-night-street.png`,
+  `after-sidewalk.png`, `after-storefront.png`, `after-boardwalk.png`,
+  `after-night-wide.png`, `after-park.png`: after.
 
 More shots from the session (not committed) were taken with `.rc/shot.mjs`
 (git-excluded; a Playwright script that runs full Chromium with SwiftShader,
