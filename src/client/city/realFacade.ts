@@ -1,0 +1,1655 @@
+// Real-city building geometry: every building in layout.ts becomes a merged
+// mesh of walls, recessed windows with sills and lintels, cornices, parapets,
+// storefronts, stoops, fire escapes, water towers and roof units, in the
+// proportions of New York walk-ups, cast-iron lofts, brownstones, pre-war
+// blocks and glass towers (references: Greene St SoHo, Orchard St LES, Park
+// Slope). Walls carry no UVs: RealBuildings.tsx samples scanned PBR sets from
+// a texture array by world position, picking the layer and repeat written
+// into the `aTex` attribute here. Pure geometry; no React.
+import * as THREE from "three";
+import type { Building } from "../../game/city/layout.ts";
+import { BUILDINGS } from "../../game/city/layout.ts";
+import { facingOf } from "../../game/city/dressing.ts";
+import { hash } from "../../game/city/hash.ts";
+
+/** Scanned wall sets by array layer: id in public/textures and repeats per meter. */
+export const WALL_SETS = [
+  ["red_brick_03", 0.45],
+  ["brown_brick_02", 0.45],
+  ["yellow_brick", 0.45],
+  ["painted_brick", 0.45],
+  ["white_bricks", 0.45],
+  ["dark_brick_wall", 0.45],
+  ["brick_wall_005", 0.45],
+  ["worn_brick_wall", 0.45],
+  ["factory_brick", 0.45],
+  ["large_sandstone_blocks", 0.3],
+  ["sandstone_blocks_05", 0.4],
+  ["white_sandstone_blocks_02", 0.4],
+  ["white_stucco", 0.5],
+  ["yellow_plaster", 0.5],
+  ["grey_plaster_02", 0.5],
+  ["blue_plaster_wall", 0.5],
+  ["concrete_panels", 0.25],
+  ["precast_concrete_wall", 0.3],
+  ["bitumen", 0.5],
+  ["tarred_gravel", 0.5],
+  ["painted_plaster_wall", 0.5],
+] as const;
+type WallSet = (typeof WALL_SETS)[number][0];
+const layerOf = (id: WallSet): number => WALL_SETS.findIndex(([k]) => k === id);
+
+/** Material groups of a building geometry, in RealBuildings' material order. */
+export const GROUPS = ["wall", "glass", "metal", "paint"] as const;
+export type Group = (typeof GROUPS)[number];
+
+export type Archetype =
+  | "walkup"
+  | "castiron"
+  | "brownstone"
+  | "prewar"
+  | "tower"
+  | "loft"
+  | "beach"
+  | "stucco";
+
+/** One building's recipe: picked from its style, district and a hash of its id. */
+export type Recipe = {
+  archetype: Archetype;
+  wall: WallSet;
+  tint: string;
+  trim: WallSet;
+  trimTint: string;
+  floorHeight: number;
+  bayWidth: number;
+  windowWidth: number;
+  windowHeight: number;
+  reveal: number;
+  groundHeight: number;
+  storefront: boolean;
+  fireEscape: boolean;
+  waterTower: boolean;
+  cornice: number;
+};
+
+const BRICKS: WallSet[] = [
+  "red_brick_03",
+  "brown_brick_02",
+  "yellow_brick",
+  "brick_wall_005",
+  "worn_brick_wall",
+  "dark_brick_wall",
+];
+const PAINTED: { wall: WallSet; tint: string }[] = [
+  { wall: "painted_brick", tint: "#e8e2d6" },
+  { wall: "white_bricks", tint: "#d8d4cc" },
+  { wall: "painted_brick", tint: "#8a8f8c" },
+  { wall: "white_bricks", tint: "#b7c2b8" },
+  { wall: "painted_brick", tint: "#4a4f4f" },
+];
+const PASTELS = [
+  "#f3e6d2",
+  "#dcebe4",
+  "#f5d9d4",
+  "#dde4f0",
+  "#f6efc9",
+  "#e4d7ea",
+  "#cfe5e9",
+  "#f0dfc8",
+];
+
+function seeded(b: Building): (salt: number) => number {
+  let seed = 0;
+  for (let i = 0; i < b.id.length; i++)
+    seed = (seed * 31 + b.id.charCodeAt(i)) % 100003;
+  return (salt) => hash(seed, salt);
+}
+
+/** The archetype a building draws: its district sets the street, its height
+ * and style the kind, and the id's hash varies neighbors. */
+export function recipeOf(b: Building): Recipe {
+  const r = seeded(b);
+  const tall = b.height >= 30;
+  const mid = b.height >= 18;
+  let archetype: Archetype;
+  switch (b.neighborhood) {
+    case "downtown":
+      archetype =
+        b.style === "glass" || b.style === "tower" || (tall && r(1) < 0.5)
+          ? "tower"
+          : mid
+            ? "prewar"
+            : r(2) < 0.4
+              ? "castiron"
+              : "walkup";
+      break;
+    case "uptown":
+      archetype = tall ? "prewar" : b.height <= 16 ? "brownstone" : "prewar";
+      break;
+    case "beachside":
+      archetype = b.style === "deck" || r(3) < 0.7 ? "beach" : "stucco";
+      break;
+    case "arts-district":
+      archetype =
+        b.style === "warehouse" ? "loft" : r(4) < 0.5 ? "castiron" : "walkup";
+      break;
+    case "suburbia":
+      archetype = r(5) < 0.5 ? "brownstone" : "stucco";
+      break;
+    case "fairground":
+      archetype = "stucco";
+      break;
+    default:
+      // nightlife row, Little Manila, Chinatown and Koreatown: tenement streets
+      archetype =
+        b.style === "warehouse"
+          ? "loft"
+          : tall
+            ? "prewar"
+            : r(6) < 0.12
+              ? "castiron"
+              : "walkup";
+  }
+  const brick = BRICKS[Math.floor(r(7) * BRICKS.length)] ?? "red_brick_03";
+  const painted = PAINTED[Math.floor(r(8) * PAINTED.length)] ?? PAINTED[0];
+  const pastel = b.color ?? PASTELS[Math.floor(r(9) * PASTELS.length)];
+  const storefrontStyle =
+    b.style === "storefront" ||
+    b.style === "club" ||
+    b.style === "velvet" ||
+    b.style === "billboard" ||
+    b.door !== undefined;
+  const base: Omit<Recipe, "archetype"> = {
+    wall: brick,
+    tint: "#ffffff",
+    trim: "white_sandstone_blocks_02",
+    trimTint: "#cfc5b4",
+    floorHeight: 3.3,
+    bayWidth: 3.4,
+    windowWidth: 1.15,
+    windowHeight: 1.75,
+    reveal: 0.22,
+    groundHeight: 4.1,
+    storefront: storefrontStyle,
+    fireEscape: r(10) < 0.75,
+    waterTower: r(11) < 0.45,
+    cornice: 0.8,
+  };
+  switch (archetype) {
+    case "walkup":
+      return {
+        ...base,
+        archetype,
+        ...(r(12) < 0.25 ? painted : {}),
+        trimTint: r(13) < 0.5 ? "#b9ad98" : "#6b6459",
+      };
+    case "castiron":
+      return {
+        ...base,
+        archetype,
+        wall: "painted_plaster_wall",
+        tint: ["#efe6d2", "#e4ddd0", "#d9cfbd", "#c9c6bf"][
+          Math.floor(r(14) * 4)
+        ],
+        trim: "painted_plaster_wall",
+        trimTint: "#e9e1cf",
+        floorHeight: 3.9,
+        bayWidth: 3.0,
+        windowWidth: 1.7,
+        windowHeight: 2.7,
+        reveal: 0.35,
+        groundHeight: 4.6,
+        storefront: true,
+        fireEscape: r(15) < 0.6,
+        cornice: 1.2,
+      };
+    case "brownstone":
+      return {
+        ...base,
+        archetype,
+        wall: r(16) < 0.7 ? "large_sandstone_blocks" : "sandstone_blocks_05",
+        tint: r(17) < 0.7 ? "#9c7a62" : "#c8b79e",
+        trim: "large_sandstone_blocks",
+        trimTint: "#8a6a54",
+        floorHeight: 3.6,
+        bayWidth: 2.6,
+        windowWidth: 1.0,
+        windowHeight: 2.2,
+        reveal: 0.3,
+        groundHeight: 2.6,
+        storefront: false,
+        fireEscape: false,
+        waterTower: false,
+        cornice: 1.0,
+      };
+    case "prewar":
+      return {
+        ...base,
+        archetype,
+        wall: r(18) < 0.5 ? "white_sandstone_blocks_02" : "yellow_brick",
+        tint: r(18) < 0.5 ? "#d8cfbd" : "#ffffff",
+        trim: "white_sandstone_blocks_02",
+        trimTint: "#d2c8b6",
+        floorHeight: 3.5,
+        bayWidth: 3.6,
+        windowWidth: 1.4,
+        windowHeight: 1.9,
+        groundHeight: 5.0,
+        fireEscape: false,
+        cornice: 1.3,
+      };
+    case "tower":
+      return {
+        ...base,
+        archetype,
+        wall: "concrete_panels",
+        tint: r(19) < 0.5 ? "#9ea3a8" : "#6f7378",
+        trim: "precast_concrete_wall",
+        trimTint: "#8d8f93",
+        floorHeight: 3.7,
+        bayWidth: 1.5,
+        windowWidth: 1.5,
+        windowHeight: 2.6,
+        reveal: 0.08,
+        groundHeight: 5.5,
+        storefront: true,
+        fireEscape: false,
+        waterTower: false,
+        cornice: 0,
+      };
+    case "loft":
+      return {
+        ...base,
+        archetype,
+        wall: r(20) < 0.5 ? "factory_brick" : brick,
+        floorHeight: 4.2,
+        bayWidth: 4.4,
+        windowWidth: 2.6,
+        windowHeight: 2.6,
+        reveal: 0.3,
+        groundHeight: 4.6,
+        trimTint: "#6e665b",
+        cornice: 0.7,
+      };
+    case "beach":
+      return {
+        ...base,
+        archetype,
+        wall: r(21) < 0.5 ? "white_stucco" : "painted_brick",
+        tint: pastel,
+        trim: "white_stucco",
+        trimTint: "#f7f3ea",
+        floorHeight: 3.2,
+        bayWidth: 3.0,
+        windowWidth: 1.3,
+        windowHeight: 1.5,
+        reveal: 0.15,
+        groundHeight: 3.8,
+        storefront: true,
+        fireEscape: false,
+        waterTower: false,
+        cornice: 0.35,
+      };
+    case "stucco":
+      return {
+        ...base,
+        archetype,
+        wall: (
+          [
+            "white_stucco",
+            "yellow_plaster",
+            "grey_plaster_02",
+            "blue_plaster_wall",
+          ] as const
+        )[Math.floor(r(22) * 4)],
+        tint: "#ffffff",
+        trim: "white_stucco",
+        trimTint: "#e8e3d8",
+        reveal: 0.18,
+        fireEscape: false,
+        waterTower: r(23) < 0.2,
+        cornice: 0.4,
+      };
+  }
+}
+
+/** Grows one group's triangle lists; `tex` is [layer, repeats per meter]. */
+class Group3 {
+  positions: number[] = [];
+  normals: number[] = [];
+  colors: number[] = [];
+  uvs: number[] = [];
+  tex: number[] = [];
+  index: number[] = [];
+  private color = new THREE.Color();
+
+  quad(
+    p: readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3],
+    n: THREE.Vector3,
+    tint: string,
+    tex: readonly [number, number],
+    uv: readonly [number, number] = [0, 0],
+  ) {
+    const base = this.positions.length / 3;
+    this.color.set(tint);
+    for (const v of p) {
+      this.positions.push(v.x, v.y, v.z);
+      this.normals.push(n.x, n.y, n.z);
+      this.colors.push(this.color.r, this.color.g, this.color.b);
+      this.uvs.push(uv[0], uv[1]);
+      this.tex.push(tex[0], tex[1]);
+    }
+    this.index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+
+  /** An axis-aligned box from its min and max corners. */
+  box(
+    min: THREE.Vector3,
+    max: THREE.Vector3,
+    tint: string,
+    tex: readonly [number, number],
+    uv: readonly [number, number] = [0, 0],
+  ) {
+    const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const { x: a, y: b, z: c } = min;
+    const { x: d, y: e, z: f } = max;
+    // +x, -x, +y, -y, +z, -z faces, counter-clockwise from outside
+    this.quad(
+      [v(d, b, c), v(d, b, f), v(d, e, f), v(d, e, c)],
+      v(1, 0, 0),
+      tint,
+      tex,
+      uv,
+    );
+    this.quad(
+      [v(a, b, f), v(a, b, c), v(a, e, c), v(a, e, f)],
+      v(-1, 0, 0),
+      tint,
+      tex,
+      uv,
+    );
+    this.quad(
+      [v(a, e, c), v(d, e, c), v(d, e, f), v(a, e, f)],
+      v(0, 1, 0),
+      tint,
+      tex,
+      uv,
+    );
+    this.quad(
+      [v(a, b, f), v(d, b, f), v(d, b, c), v(a, b, c)],
+      v(0, -1, 0),
+      tint,
+      tex,
+      uv,
+    );
+    this.quad(
+      [v(a, b, f), v(a, e, f), v(d, e, f), v(d, b, f)],
+      v(0, 0, 1),
+      tint,
+      tex,
+      uv,
+    );
+    this.quad(
+      [v(d, b, c), v(d, e, c), v(a, e, c), v(a, b, c)],
+      v(0, 0, -1),
+      tint,
+      tex,
+      uv,
+    );
+  }
+}
+
+/** A wall face in its own frame: `o` is the bottom-left corner on the street
+ * side, `u` runs along the face, `n` points out of the building. */
+type Face = {
+  o: THREE.Vector3;
+  u: THREE.Vector3;
+  n: THREE.Vector3;
+  length: number;
+  front: boolean;
+  blocked: boolean;
+  door: number | null;
+};
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Builds a point on a face: `s` along it, `y` up, `d` out of the wall (negative in). */
+const at = (f: Face, s: number, y: number, d: number) =>
+  f.o
+    .clone()
+    .addScaledVector(f.u, s)
+    .addScaledVector(UP, y)
+    .addScaledVector(f.n, d);
+
+/** Buildings whose walls touch each other share a blank party wall. */
+const blockedFaces = (() => {
+  const map = new Map<string, Set<number>>();
+  const bounds = BUILDINGS.map((b) => {
+    const xs = b.footprint.map(([x]) => x);
+    const zs = b.footprint.map(([, z]) => z);
+    return {
+      id: b.id,
+      x0: Math.min(...xs),
+      x1: Math.max(...xs),
+      z0: Math.min(...zs),
+      z1: Math.max(...zs),
+    };
+  });
+  for (const a of bounds) {
+    const set = new Set<number>();
+    for (const o of bounds) {
+      if (o === a) continue;
+      const overlapX = Math.min(a.x1, o.x1) - Math.max(a.x0, o.x0) > 2;
+      const overlapZ = Math.min(a.z1, o.z1) - Math.max(a.z0, o.z0) > 2;
+      // face order: 0 = south (z0), 1 = east (x1), 2 = north (z1), 3 = west (x0)
+      if (overlapX && Math.abs(o.z1 - a.z0) < 1.5) set.add(0);
+      if (overlapX && Math.abs(o.z0 - a.z1) < 1.5) set.add(2);
+      if (overlapZ && Math.abs(o.x0 - a.x1) < 1.5) set.add(1);
+      if (overlapZ && Math.abs(o.x1 - a.x0) < 1.5) set.add(3);
+    }
+    map.set(a.id, set);
+  }
+  return map;
+})();
+
+function facesOf(b: Building): Face[] {
+  const xs = b.footprint.map(([x]) => x);
+  const zs = b.footprint.map(([, z]) => z);
+  const x0 = Math.min(...xs),
+    x1 = Math.max(...xs);
+  const z0 = Math.min(...zs),
+    z1 = Math.max(...zs);
+  const { front } = facingOf(b);
+  const frontFace =
+    front.w === x1 - x0 && front.faceZ === z0
+      ? 0
+      : front.w === x1 - x0
+        ? 2
+        : front.faceZ === (x0 + x1) / 2 + (x1 - x0) / 2
+          ? 1
+          : 3;
+  const blocked = blockedFaces.get(b.id) ?? new Set<number>();
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const faces: Face[] = [
+    {
+      o: v(x1, 0, z0),
+      u: v(-1, 0, 0),
+      n: v(0, 0, -1),
+      length: x1 - x0,
+      front: false,
+      blocked: false,
+      door: null,
+    },
+    {
+      o: v(x1, 0, z1),
+      u: v(0, 0, -1),
+      n: v(1, 0, 0),
+      length: z1 - z0,
+      front: false,
+      blocked: false,
+      door: null,
+    },
+    {
+      o: v(x0, 0, z1),
+      u: v(1, 0, 0),
+      n: v(0, 0, 1),
+      length: x1 - x0,
+      front: false,
+      blocked: false,
+      door: null,
+    },
+    {
+      o: v(x0, 0, z0),
+      u: v(0, 0, 1),
+      n: v(-1, 0, 0),
+      length: z1 - z0,
+      front: false,
+      blocked: false,
+      door: null,
+    },
+  ];
+  faces.forEach((f, i) => {
+    f.front = i === frontFace;
+    f.blocked = blocked.has(i);
+    if (f.front && b.door) {
+      const d = v(b.door.position[0], 0, b.door.position[1]).sub(f.o);
+      f.door = Math.max(1.2, Math.min(f.length - 1.2, d.dot(f.u)));
+    }
+  });
+  return faces;
+}
+
+const METAL_DARK = "#1c1c1e";
+const METAL_RAIL = "#262626";
+const GLASS_TINT = "#8fa6b8";
+
+/** The geometry of one building, grouped for RealBuildings' four materials. */
+export function buildingGeometry(b: Building): THREE.BufferGeometry {
+  const rc = recipeOf(b);
+  const r = seeded(b);
+  const wall = new Group3();
+  const glass = new Group3();
+  const metal = new Group3();
+  const paint = new Group3();
+  const wallTex: [number, number] = [
+    layerOf(rc.wall),
+    WALL_SETS[layerOf(rc.wall)][1],
+  ];
+  const trimTex: [number, number] = [
+    layerOf(rc.trim),
+    WALL_SETS[layerOf(rc.trim)][1],
+  ];
+  const roofTex: [number, number] = [layerOf("bitumen"), 0.5];
+  const H = b.height;
+  const faces = facesOf(b);
+  const xs = b.footprint.map(([x]) => x);
+  const zs = b.footprint.map(([, z]) => z);
+  const x0 = Math.min(...xs),
+    x1 = Math.max(...xs);
+  const z0 = Math.min(...zs),
+    z1 = Math.max(...zs);
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+  const tower = rc.archetype === "tower";
+  const stoop = rc.archetype === "brownstone";
+  const parapet = tower ? 0.6 : 0.9;
+  const groundH = Math.min(rc.groundHeight, H - 1);
+  const floors = Math.max(1, Math.floor((H - groundH - 0.3) / rc.floorHeight));
+  const floorH = (H - groundH - 0.3) / floors;
+
+  // one window: reveals, glass, sill and lintel, on a face at s (center), y (sill)
+  const window = (
+    f: Face,
+    s: number,
+    y: number,
+    w: number,
+    h: number,
+    lit: number,
+    sillStone = true,
+  ) => {
+    const d = rc.reveal;
+    const l = s - w / 2,
+      rgt = s + w / 2;
+    const tint = rc.trimTint;
+    // reveals (inner faces of the opening) in the trim stone
+    wall.quad(
+      [
+        at(f, l, y, 0),
+        at(f, l, y, -d),
+        at(f, l, y + h, -d),
+        at(f, l, y + h, 0),
+      ],
+      f.u.clone(),
+      tint,
+      trimTex,
+    );
+    wall.quad(
+      [
+        at(f, rgt, y, -d),
+        at(f, rgt, y, 0),
+        at(f, rgt, y + h, 0),
+        at(f, rgt, y + h, -d),
+      ],
+      f.u.clone().negate(),
+      tint,
+      trimTex,
+    );
+    wall.quad(
+      [
+        at(f, l, y + h, 0),
+        at(f, l, y + h, -d),
+        at(f, rgt, y + h, -d),
+        at(f, rgt, y + h, 0),
+      ],
+      v(0, -1, 0),
+      tint,
+      trimTex,
+    );
+    wall.quad(
+      [at(f, l, y, -d), at(f, l, y, 0), at(f, rgt, y, 0), at(f, rgt, y, -d)],
+      v(0, 1, 0),
+      tint,
+      trimTex,
+    );
+    // the glass sits at the back of the reveal; uv.x carries how lit it is at night
+    glass.quad(
+      [
+        at(f, l, y, -d),
+        at(f, rgt, y, -d),
+        at(f, rgt, y + h, -d),
+        at(f, l, y + h, -d),
+      ],
+      f.n.clone(),
+      GLASS_TINT,
+      [0, 0],
+      [lit, r(Math.round(s * 7 + y * 3))],
+    );
+    // a dark frame cross: one vertical and one horizontal mullion
+    const mw = 0.05;
+    const mid = s;
+    metal.quad(
+      [
+        at(f, mid - mw, y, -d + 0.02),
+        at(f, mid + mw, y, -d + 0.02),
+        at(f, mid + mw, y + h, -d + 0.02),
+        at(f, mid - mw, y + h, -d + 0.02),
+      ],
+      f.n.clone(),
+      METAL_DARK,
+      [0, 0],
+    );
+    const my = y + h * 0.55;
+    metal.quad(
+      [
+        at(f, l, my - mw, -d + 0.02),
+        at(f, rgt, my - mw, -d + 0.02),
+        at(f, rgt, my + mw, -d + 0.02),
+        at(f, l, my + mw, -d + 0.02),
+      ],
+      f.n.clone(),
+      METAL_DARK,
+      [0, 0],
+    );
+    if (sillStone) {
+      // sill: a stone ledge below, lintel: a stone band above
+      slab(f, l - 0.08, rgt + 0.08, y - 0.1, y, 0.1, tint, trimTex);
+      slab(f, l - 0.1, rgt + 0.1, y + h, y + h + 0.22, 0.06, tint, trimTex);
+    }
+  };
+  // a box flush on a face from s0..s1, y0..y1, standing `out` proud of the wall
+  const slab = (
+    f: Face,
+    s0: number,
+    s1: number,
+    y0: number,
+    y1: number,
+    out: number,
+    tint: string,
+    tex: readonly [number, number],
+    into = 0,
+    g: Group3 = wall,
+  ) => {
+    const p = [
+      at(f, s0, y0, -into),
+      at(f, s1, y0, -into),
+      at(f, s1, y1, -into),
+      at(f, s0, y1, -into),
+    ] as const;
+    const q = [
+      at(f, s0, y0, out),
+      at(f, s1, y0, out),
+      at(f, s1, y1, out),
+      at(f, s0, y1, out),
+    ] as const;
+    const un = f.u.clone();
+    g.quad([q[0], q[1], q[2], q[3]], f.n.clone(), tint, tex); // front
+    g.quad([p[3], q[3], q[2], p[2]], UP, tint, tex); // top
+    g.quad([q[0], p[0], p[1], q[1]], UP.clone().negate(), tint, tex); // bottom
+    g.quad([p[0], q[0], q[3], p[3]], un.clone().negate(), tint, tex); // left end
+    g.quad([q[1], p[1], p[2], q[2]], un, tint, tex); // right end
+  };
+
+  for (const f of faces) {
+    const L = f.length;
+    const wallQuad = (
+      s0: number,
+      s1: number,
+      y0: number,
+      y1: number,
+      tex = wallTex,
+      tint = rc.tint,
+    ) =>
+      wall.quad(
+        [
+          at(f, s0, y0, 0),
+          at(f, s1, y0, 0),
+          at(f, s1, y1, 0),
+          at(f, s0, y1, 0),
+        ],
+        f.n.clone(),
+        tint,
+        tex,
+      );
+    if (f.blocked || L < 2.5) {
+      wallQuad(0, L, 0, H + parapet);
+      continue;
+    }
+    const bays = Math.max(1, Math.round(L / rc.bayWidth));
+    const bayW = L / bays;
+    const winW = Math.min(rc.windowWidth, bayW * 0.6);
+    const winH = Math.min(rc.windowHeight, floorH - 0.9);
+    const sill = (floorH - winH) / 2 + 0.15;
+
+    // ground floor
+    const storefront = f.front && rc.storefront && !stoop;
+    if (storefront) {
+      // bulkhead, glass band, piers between bays, sign band above
+      const bulk = tower ? 0.3 : 0.55;
+      const top = groundH - (tower ? 0.5 : 0.95);
+      slab(
+        f,
+        0,
+        L,
+        0,
+        bulk,
+        0.04,
+        tower ? "#4a4c50" : "#2a2d31",
+        [0, 0],
+        0,
+        metal,
+      );
+      wallQuad(
+        0,
+        L,
+        top,
+        groundH,
+        tower ? trimTex : wallTex,
+        tower ? rc.trimTint : rc.tint,
+      );
+      if (!tower) {
+        // the sign band: a dark painted board the district's sign hangs over
+        slab(
+          f,
+          0.2,
+          L - 0.2,
+          top + 0.05,
+          groundH - 0.15,
+          0.12,
+          ["#2b2622", "#1f2a33", "#3a1f1f", "#1e2e24"][Math.floor(r(30) * 4)],
+          [0, 0],
+          0,
+          paint,
+        );
+      }
+      const pierW = tower ? 0.12 : 0.5;
+      for (let i = 0; i <= bays; i++) {
+        const s = i * bayW;
+        const s0 = Math.max(0, s - pierW / 2),
+          s1 = Math.min(L, s + pierW / 2);
+        if (tower)
+          slab(f, s0, s1, bulk, top, 0.03, METAL_DARK, [0, 0], 0, metal);
+        else
+          wallQuad(
+            s0,
+            s1,
+            bulk,
+            top,
+            rc.archetype === "castiron" ? trimTex : wallTex,
+            rc.archetype === "castiron" ? rc.trimTint : rc.tint,
+          );
+      }
+      for (let i = 0; i < bays; i++) {
+        const s0 = i * bayW + pierW / 2,
+          s1 = (i + 1) * bayW - pierW / 2;
+        const isDoor =
+          f.door !== null && f.door >= i * bayW && f.door < (i + 1) * bayW;
+        const inset = 0.25;
+        // reveal sides
+        wall.quad(
+          [
+            at(f, s0, bulk, 0),
+            at(f, s0, bulk, -inset),
+            at(f, s0, top, -inset),
+            at(f, s0, top, 0),
+          ],
+          f.u.clone(),
+          rc.trimTint,
+          trimTex,
+        );
+        wall.quad(
+          [
+            at(f, s1, bulk, -inset),
+            at(f, s1, bulk, 0),
+            at(f, s1, top, 0),
+            at(f, s1, top, -inset),
+          ],
+          f.u.clone().negate(),
+          rc.trimTint,
+          trimTex,
+        );
+        wall.quad(
+          [
+            at(f, s0, top, 0),
+            at(f, s0, top, -inset),
+            at(f, s1, top, -inset),
+            at(f, s1, top, 0),
+          ],
+          v(0, -1, 0),
+          rc.trimTint,
+          trimTex,
+        );
+        if (isDoor) {
+          // a glazed door pair, darker, in the middle of the bay; glass each side
+          const dc = (s0 + s1) / 2;
+          glass.quad(
+            [
+              at(f, s0, bulk, -inset),
+              at(f, dc - 1, bulk, -inset),
+              at(f, dc - 1, top, -inset),
+              at(f, s0, top, -inset),
+            ],
+            f.n.clone(),
+            GLASS_TINT,
+            [0, 0],
+            [0.9, 0.2],
+          );
+          glass.quad(
+            [
+              at(f, dc + 1, bulk, -inset),
+              at(f, s1, bulk, -inset),
+              at(f, s1, top, -inset),
+              at(f, dc + 1, top, -inset),
+            ],
+            f.n.clone(),
+            GLASS_TINT,
+            [0, 0],
+            [0.9, 0.2],
+          );
+          metal.quad(
+            [
+              at(f, dc - 1, 0, -inset - 0.1),
+              at(f, dc + 1, 0, -inset - 0.1),
+              at(f, dc + 1, top, -inset - 0.1),
+              at(f, dc - 1, top, -inset - 0.1),
+            ],
+            f.n.clone(),
+            "#15181c",
+            [0, 0],
+          );
+          glass.quad(
+            [
+              at(f, dc - 0.9, 0.3, -inset - 0.08),
+              at(f, dc + 0.9, 0.3, -inset - 0.08),
+              at(f, dc + 0.9, top - 0.3, -inset - 0.08),
+              at(f, dc - 0.9, top - 0.3, -inset - 0.08),
+            ],
+            f.n.clone(),
+            GLASS_TINT,
+            [0, 0],
+            [1, 0.5],
+          );
+          metal.quad(
+            [
+              at(f, dc - 0.03, 0, -inset - 0.06),
+              at(f, dc + 0.03, 0, -inset - 0.06),
+              at(f, dc + 0.03, top, -inset - 0.06),
+              at(f, dc - 0.03, top, -inset - 0.06),
+            ],
+            f.n.clone(),
+            METAL_DARK,
+            [0, 0],
+          );
+        } else {
+          glass.quad(
+            [
+              at(f, s0, bulk, -inset),
+              at(f, s1, bulk, -inset),
+              at(f, s1, top, -inset),
+              at(f, s0, top, -inset),
+            ],
+            f.n.clone(),
+            GLASS_TINT,
+            [0, 0],
+            [0.9, r(31 + i)],
+          );
+          // a mullion through the shop glass
+          const m = (s0 + s1) / 2;
+          metal.quad(
+            [
+              at(f, m - 0.03, bulk, -inset + 0.01),
+              at(f, m + 0.03, bulk, -inset + 0.01),
+              at(f, m + 0.03, top, -inset + 0.01),
+              at(f, m - 0.03, top, -inset + 0.01),
+            ],
+            f.n.clone(),
+            METAL_DARK,
+            [0, 0],
+          );
+        }
+        // an awning over some bays: a sloped fabric sheet on two arms
+        if (!tower && !isDoor && r(40 + i) < 0.35) {
+          const color =
+            b.sign?.color && r(41 + i) < 0.5
+              ? b.sign.color
+              : ["#7a1f1f", "#1d3a2a", "#1e2d4d", "#3b3b3b", "#b0452a"][
+                  Math.floor(r(42 + i) * 5)
+                ];
+          const yA = top - 0.05,
+            yB = top - 0.75,
+            depth = 1.5;
+          const nrm = f.n
+            .clone()
+            .multiplyScalar(0.8)
+            .addScaledVector(UP, 0.6)
+            .normalize();
+          paint.quad(
+            [
+              at(f, s0 + 0.05, yA, 0.02),
+              at(f, s1 - 0.05, yA, 0.02),
+              at(f, s1 - 0.05, yB, depth),
+              at(f, s0 + 0.05, yB, depth),
+            ],
+            nrm,
+            color,
+            [0, 0],
+          );
+          paint.quad(
+            [
+              at(f, s0 + 0.05, yB, depth),
+              at(f, s1 - 0.05, yB, depth),
+              at(f, s1 - 0.05, yA, 0.02),
+              at(f, s0 + 0.05, yA, 0.02),
+            ],
+            nrm.clone().negate(),
+            color,
+            [0, 0],
+          );
+          paint.quad(
+            [
+              at(f, s0 + 0.05, yB, depth),
+              at(f, s1 - 0.05, yB, depth),
+              at(f, s1 - 0.05, yB - 0.3, depth),
+              at(f, s0 + 0.05, yB - 0.3, depth),
+            ],
+            f.n.clone(),
+            color,
+            [0, 0],
+          );
+          paint.quad(
+            [
+              at(f, s1 - 0.05, yB - 0.3, depth),
+              at(f, s1 - 0.05, yB, depth),
+              at(f, s0 + 0.05, yB, depth),
+              at(f, s0 + 0.05, yB - 0.3, depth),
+            ],
+            f.n.clone().negate(),
+            color,
+            [0, 0],
+          );
+        }
+      }
+    } else if (stoop && f.front) {
+      // brownstone: a raised parlor floor over a basement, reached by a stoop
+      const base = 0;
+      wallQuad(0, L, base, groundH);
+      const doorS = f.door ?? bayW * 0.5 + 0.2;
+      for (let i = 0; i < bays; i++) {
+        const s = (i + 0.5) * bayW;
+        if (Math.abs(s - doorS) < bayW * 0.6) continue;
+        window(f, s, 0.9, winW * 0.9, 1.1, 0.5);
+      }
+      // the stoop: steps up to a parlor door
+      const steps = 8,
+        rise = (groundH - 0.3) / steps,
+        run = 0.33;
+      for (let i = 0; i < steps; i++) {
+        const y1 = (i + 1) * rise;
+        slab(
+          f,
+          doorS - 1.1,
+          doorS + 1.1,
+          0,
+          y1,
+          run * (steps - i) + 0.2,
+          rc.trimTint,
+          trimTex,
+          0,
+          wall,
+        );
+      }
+      const railTop = groundH + 0.6;
+      for (const side of [-1.15, 1.15]) {
+        for (let i = 0; i <= steps; i += 2) {
+          const sy = i * rise;
+          const d = run * (steps - i) + 0.2;
+          metal.box(
+            v(0, 0, 0).add(at(f, doorS + side - 0.02, sy, d - 0.06)),
+            v(0, 0, 0).add(at(f, doorS + side + 0.02, sy + 1.0, d - 0.02)),
+            METAL_RAIL,
+            [0, 0],
+          );
+        }
+        metal.quad(
+          [
+            at(f, doorS + side - 0.03, railTop - 0.04, 0.05),
+            at(f, doorS + side - 0.03, rise + 1.0, run * steps + 0.2),
+            at(f, doorS + side + 0.03, rise + 1.0, run * steps + 0.2),
+            at(f, doorS + side + 0.03, railTop - 0.04, 0.05),
+          ],
+          UP,
+          METAL_RAIL,
+          [0, 0],
+        );
+      }
+      // the parlor door, recessed, with a transom
+      const dH = 2.9;
+      wall.quad(
+        [
+          at(f, doorS - 0.9, groundH - 0.3, 0),
+          at(f, doorS - 0.9, groundH - 0.3, -0.5),
+          at(f, doorS - 0.9, groundH - 0.3 + dH, -0.5),
+          at(f, doorS - 0.9, groundH - 0.3 + dH, 0),
+        ],
+        f.u.clone(),
+        rc.trimTint,
+        trimTex,
+      );
+      wall.quad(
+        [
+          at(f, doorS + 0.9, groundH - 0.3, -0.5),
+          at(f, doorS + 0.9, groundH - 0.3, 0),
+          at(f, doorS + 0.9, groundH - 0.3 + dH, 0),
+          at(f, doorS + 0.9, groundH - 0.3 + dH, -0.5),
+        ],
+        f.u.clone().negate(),
+        rc.trimTint,
+        trimTex,
+      );
+      wall.quad(
+        [
+          at(f, doorS - 0.9, groundH - 0.3 + dH, 0),
+          at(f, doorS - 0.9, groundH - 0.3 + dH, -0.5),
+          at(f, doorS + 0.9, groundH - 0.3 + dH, -0.5),
+          at(f, doorS + 0.9, groundH - 0.3 + dH, 0),
+        ],
+        v(0, -1, 0),
+        rc.trimTint,
+        trimTex,
+      );
+      paint.quad(
+        [
+          at(f, doorS - 0.9, groundH - 0.3, -0.5),
+          at(f, doorS + 0.9, groundH - 0.3, -0.5),
+          at(f, doorS + 0.9, groundH - 0.3 + dH, -0.5),
+          at(f, doorS - 0.9, groundH - 0.3 + dH, -0.5),
+        ],
+        f.n.clone(),
+        ["#2b1a12", "#1f2a1e", "#3a2419", "#111318"][Math.floor(r(50) * 4)],
+        [0, 0],
+      );
+      glass.quad(
+        [
+          at(f, doorS - 0.8, groundH - 0.3 + dH - 0.6, -0.45),
+          at(f, doorS + 0.8, groundH - 0.3 + dH - 0.6, -0.45),
+          at(f, doorS + 0.8, groundH - 0.3 + dH - 0.1, -0.45),
+          at(f, doorS - 0.8, groundH - 0.3 + dH - 0.1, -0.45),
+        ],
+        f.n.clone(),
+        GLASS_TINT,
+        [0, 0],
+        [0.8, 0.3],
+      );
+      // a stone band at the parlor floor line
+      slab(f, 0, L, groundH - 0.3, groundH - 0.1, 0.12, rc.trimTint, trimTex);
+    } else {
+      // plain ground floor: wall with the regular windows set a little higher
+      wallQuad(0, L, 0, groundH);
+      for (let i = 0; i < bays; i++) {
+        const s = (i + 0.5) * bayW;
+        if (f.door !== null && Math.abs(s - f.door) < bayW * 0.6) {
+          // a plain entrance door
+          paint.quad(
+            [
+              at(f, s - 0.7, 0, -0.3),
+              at(f, s + 0.7, 0, -0.3),
+              at(f, s + 0.7, 2.4, -0.3),
+              at(f, s - 0.7, 2.4, -0.3),
+            ],
+            f.n.clone(),
+            "#1d1f22",
+            [0, 0],
+          );
+          wall.quad(
+            [
+              at(f, s - 0.7, 0, 0),
+              at(f, s - 0.7, 0, -0.3),
+              at(f, s - 0.7, 2.4, -0.3),
+              at(f, s - 0.7, 2.4, 0),
+            ],
+            f.u.clone(),
+            rc.trimTint,
+            trimTex,
+          );
+          wall.quad(
+            [
+              at(f, s + 0.7, 0, -0.3),
+              at(f, s + 0.7, 0, 0),
+              at(f, s + 0.7, 2.4, 0),
+              at(f, s + 0.7, 2.4, -0.3),
+            ],
+            f.u.clone().negate(),
+            rc.trimTint,
+            trimTex,
+          );
+          wall.quad(
+            [
+              at(f, s - 0.7, 2.4, 0),
+              at(f, s - 0.7, 2.4, -0.3),
+              at(f, s + 0.7, 2.4, -0.3),
+              at(f, s + 0.7, 2.4, 0),
+            ],
+            v(0, -1, 0),
+            rc.trimTint,
+            trimTex,
+          );
+          continue;
+        }
+        if (tower) window(f, s, 1.2, winW, groundH - 2.0, 0.6, false);
+        else window(f, s, Math.max(1.2, groundH - winH - 1.0), winW, winH, 0.5);
+      }
+    }
+    // the belt course above the ground floor on masonry, or a tower's first spandrel
+    if (!tower && rc.archetype !== "beach")
+      slab(f, 0, L, groundH, groundH + 0.25, 0.1, rc.trimTint, trimTex);
+
+    // upper floors
+    for (let k = 0; k < floors; k++) {
+      const y0 = groundH + 0.3 + k * floorH;
+      const y1 = y0 + floorH;
+      if (tower) {
+        // curtain wall: a dark spandrel band, then glass between thin mullions
+        slab(f, 0, L, y0, y0 + 0.9, 0.04, rc.trimTint, trimTex);
+        glass.quad(
+          [
+            at(f, 0, y0 + 0.9, -0.06),
+            at(f, L, y0 + 0.9, -0.06),
+            at(f, L, y1, -0.06),
+            at(f, 0, y1, -0.06),
+          ],
+          f.n.clone(),
+          GLASS_TINT,
+          [0, 0],
+          [0.5, r(60 + k)],
+        );
+        for (let i = 0; i <= bays; i++) {
+          const s = Math.min(L - 0.03, Math.max(0.03, i * bayW));
+          metal.quad(
+            [
+              at(f, s - 0.04, y0 + 0.9, -0.02),
+              at(f, s + 0.04, y0 + 0.9, -0.02),
+              at(f, s + 0.04, y1, -0.02),
+              at(f, s - 0.04, y1, -0.02),
+            ],
+            f.n.clone(),
+            METAL_DARK,
+            [0, 0],
+          );
+        }
+        continue;
+      }
+      // spandrel below the sills, band above the lintels, piers between windows
+      wallQuad(0, L, y0, y0 + sill - 0.1);
+      wallQuad(0, L, y0 + sill + winH + 0.22, y1);
+      for (let i = 0; i <= bays; i++) {
+        const s = i * bayW;
+        const s0 = Math.max(0, s - (bayW - winW) / 2),
+          s1 = Math.min(L, s + (bayW - winW) / 2);
+        wallQuad(s0, s1, y0 + sill - 0.1, y0 + sill + winH + 0.22);
+        if (rc.archetype === "castiron" && i < bays) {
+          // the cast-iron pilaster between bays, with a plinth at the floor line
+          slab(f, s + 0.02, s + 0.3, y0, y1, 0.18, rc.trimTint, trimTex);
+          slab(f, s - 0.04, s + 0.36, y0, y0 + 0.3, 0.24, rc.trimTint, trimTex);
+        }
+      }
+      for (let i = 0; i < bays; i++) {
+        const s = (i + 0.5) * bayW;
+        const lit = r(100 + k * 31 + i * 7 + faces.indexOf(f) * 101);
+        window(f, s, y0 + sill, winW, winH, lit);
+        // an air conditioner in some windows, on the sill
+        if (rc.archetype !== "castiron" && lit > 0.78) {
+          metal.box(
+            at(f, s - 0.3, y0 + sill, -0.05),
+            at(f, s + 0.3, y0 + sill + 0.4, 0.22),
+            "#b9bcbf",
+            [0, 0],
+          );
+        }
+      }
+      // the floor line on cast iron: an entablature band across the whole front
+      if (rc.archetype === "castiron")
+        slab(f, 0, L, y1 - 0.25, y1 + 0.05, 0.2, rc.trimTint, trimTex);
+    }
+
+    // fire escape on the front of walk-ups: a landing per floor and stairs between
+    if (rc.fireEscape && f.front && floors >= 2 && bays >= 3) {
+      const center =
+        ((bays - 1) * 0.5 + 0.5 + (r(70) < 0.5 ? -1 : 0)) * bayW + bayW / 2;
+      const half = Math.min(1.4, bayW * 0.9);
+      const depth = 0.95;
+      for (let k = 0; k < floors; k++) {
+        const y = groundH + 0.3 + k * floorH + 0.08;
+        // landing
+        metal.box(
+          at(f, center - half, y, 0.02),
+          at(f, center + half, y + 0.05, depth),
+          METAL_RAIL,
+          [0, 0],
+        );
+        // rails: top rail on three sides, posts and balusters
+        const top = y + 1.0;
+        metal.box(
+          at(f, center - half, top, depth - 0.03),
+          at(f, center + half, top + 0.04, depth),
+          METAL_RAIL,
+          [0, 0],
+        );
+        metal.box(
+          at(f, center - half, top, 0.02),
+          at(f, center - half + 0.03, top + 0.04, depth),
+          METAL_RAIL,
+          [0, 0],
+        );
+        metal.box(
+          at(f, center + half - 0.03, top, 0.02),
+          at(f, center + half, top + 0.04, depth),
+          METAL_RAIL,
+          [0, 0],
+        );
+        for (let s = -half; s <= half + 0.01; s += 0.3) {
+          metal.box(
+            at(f, center + s - 0.012, y, depth - 0.03),
+            at(f, center + s + 0.012, top, depth),
+            METAL_RAIL,
+            [0, 0],
+          );
+        }
+        for (let d = 0.25; d < depth - 0.1; d += 0.3) {
+          metal.box(
+            at(f, center - half, y, d - 0.012),
+            at(f, center - half + 0.025, top, d + 0.012),
+            METAL_RAIL,
+            [0, 0],
+          );
+          metal.box(
+            at(f, center + half - 0.025, y, d - 0.012),
+            at(f, center + half, top, d + 0.012),
+            METAL_RAIL,
+            [0, 0],
+          );
+        }
+        // the stair down to the landing below (the lowest has the drop ladder)
+        const yb = k === 0 ? groundH - 2.2 : y - floorH;
+        const sA = center + half - 0.3,
+          sB = center + half - 0.3 - Math.min(2.2, floorH * 0.7);
+        const n1 = f.u
+          .clone()
+          .multiplyScalar(0.0)
+          .addScaledVector(UP, 1)
+          .normalize();
+        const w = 0.22;
+        metal.quad(
+          [
+            at(f, sA, y - 0.02, 0.1),
+            at(f, sA, y - 0.02, 0.1 + w),
+            at(f, sB, yb + 0.02, 0.1 + w),
+            at(f, sB, yb + 0.02, 0.1),
+          ],
+          n1,
+          METAL_RAIL,
+          [0, 0],
+        );
+        metal.quad(
+          [
+            at(f, sA, y - 0.02, 0.1 + w),
+            at(f, sA, y - 0.02, 0.1),
+            at(f, sB, yb + 0.02, 0.1),
+            at(f, sB, yb + 0.02, 0.1 + w),
+          ],
+          n1.clone().negate(),
+          METAL_RAIL,
+          [0, 0],
+        );
+        metal.quad(
+          [
+            at(f, sA, y - 0.02, 0.1 + w + 0.55),
+            at(f, sA, y - 0.02, 0.1 + w + 0.6),
+            at(f, sB, yb + 0.02, 0.1 + w + 0.6),
+            at(f, sB, yb + 0.02, 0.1 + w + 0.55),
+          ],
+          n1,
+          METAL_RAIL,
+          [0, 0],
+        );
+        metal.quad(
+          [
+            at(f, sA, y - 0.02, 0.1 + w + 0.6),
+            at(f, sA, y - 0.02, 0.1 + w + 0.55),
+            at(f, sB, yb + 0.02, 0.1 + w + 0.55),
+            at(f, sB, yb + 0.02, 0.1 + w + 0.6),
+          ],
+          n1.clone().negate(),
+          METAL_RAIL,
+          [0, 0],
+        );
+      }
+    }
+
+    // cornice and parapet
+    if (rc.cornice > 0) {
+      const c = rc.cornice;
+      slab(
+        f,
+        -c * 0.3,
+        L + c * 0.3,
+        H - c,
+        H - c * 0.55,
+        c * 0.35,
+        rc.trimTint,
+        trimTex,
+      );
+      slab(
+        f,
+        -c * 0.45,
+        L + c * 0.45,
+        H - c * 0.55,
+        H - c * 0.1,
+        c * 0.55,
+        rc.trimTint,
+        trimTex,
+      );
+      // dentils: small blocks under the cornice
+      if (
+        rc.archetype === "castiron" ||
+        rc.archetype === "prewar" ||
+        rc.archetype === "brownstone"
+      )
+        for (let s = 0.3; s < L - 0.3; s += 0.6)
+          slab(
+            f,
+            s,
+            s + 0.25,
+            H - c - 0.2,
+            H - c,
+            c * 0.25,
+            rc.trimTint,
+            trimTex,
+          );
+    }
+    wallQuad(
+      0,
+      L,
+      H - (rc.cornice > 0 ? rc.cornice : 0),
+      H + parapet,
+      tower ? trimTex : wallTex,
+      tower ? rc.trimTint : rc.tint,
+    );
+    // the parapet's top and inner face
+    wall.quad(
+      [
+        at(f, 0, H + parapet, 0),
+        at(f, L, H + parapet, 0),
+        at(f, L, H + parapet, -0.35),
+        at(f, 0, H + parapet, -0.35),
+      ],
+      UP,
+      rc.trimTint,
+      trimTex,
+    );
+    wall.quad(
+      [
+        at(f, L, H + parapet, -0.35),
+        at(f, L, H, -0.35),
+        at(f, 0, H, -0.35),
+        at(f, 0, H + parapet, -0.35),
+      ],
+      f.n.clone().negate(),
+      rc.tint,
+      wallTex,
+    );
+  }
+
+  // roof
+  const gravel = r(80) < 0.4;
+  wall.quad(
+    [v(x0, H, z1), v(x1, H, z1), v(x1, H, z0), v(x0, H, z0)],
+    UP,
+    gravel ? "#b9b1a4" : "#5a5753",
+    gravel ? [layerOf("tarred_gravel"), 0.5] : roofTex,
+  );
+  const w = x1 - x0,
+    dpt = z1 - z0;
+  if (!tower && w > 10 && dpt > 8) {
+    // stair bulkhead
+    const bx = x0 + 2 + r(81) * (w - 6),
+      bz = z0 + 2 + r(82) * (dpt - 5);
+    wall.box(v(bx, H, bz), v(bx + 3.2, H + 2.7, bz + 2.6), rc.tint, wallTex);
+    wall.quad(
+      [
+        v(bx - 0.1, H + 2.75, bz + 2.7),
+        v(bx + 3.3, H + 2.75, bz + 2.7),
+        v(bx + 3.3, H + 2.75, bz - 0.1),
+        v(bx - 0.1, H + 2.75, bz - 0.1),
+      ],
+      UP,
+      "#4a4846",
+      roofTex,
+    );
+    // air handlers and vents
+    const units = 1 + Math.floor(r(83) * 3);
+    for (let i = 0; i < units; i++) {
+      const ux = x0 + 1.5 + r(84 + i) * (w - 4),
+        uz = z0 + 1.5 + r(90 + i) * (dpt - 4);
+      metal.box(
+        v(ux, H, uz),
+        v(ux + 1.2 + r(96 + i), H + 0.9, uz + 1.0),
+        "#9a9ea3",
+        [0, 0],
+      );
+    }
+    // a wooden water tower on tall legs, the New York roofline
+    if (rc.waterTower && w > 14 && dpt > 10) {
+      const tx = x0 + 4 + r(97) * (w - 8),
+        tz = z0 + 4 + r(98) * (dpt - 8);
+      const legH = 3.2,
+        tankH = 3.4,
+        rad = 1.7;
+      for (const [lx, lz] of [
+        [-1.2, -1.2],
+        [1.2, -1.2],
+        [1.2, 1.2],
+        [-1.2, 1.2],
+      ] as const) {
+        metal.box(
+          v(tx + lx - 0.1, H, tz + lz - 0.1),
+          v(tx + lx + 0.1, H + legH + 0.3, tz + lz + 0.1),
+          "#3a3230",
+          [0, 0],
+        );
+      }
+      metal.box(
+        v(tx - 1.4, H + legH - 0.2, tz - 1.4),
+        v(tx + 1.4, H + legH, tz + 1.4),
+        "#3a3230",
+        [0, 0],
+      );
+      const seg = 14;
+      for (let i = 0; i < seg; i++) {
+        const a0 = (i / seg) * Math.PI * 2,
+          a1 = ((i + 1) / seg) * Math.PI * 2;
+        const p0 = v(
+          tx + Math.cos(a0) * rad,
+          H + legH,
+          tz + Math.sin(a0) * rad,
+        );
+        const p1 = v(
+          tx + Math.cos(a1) * rad,
+          H + legH,
+          tz + Math.sin(a1) * rad,
+        );
+        const n = v(Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2));
+        paint.quad(
+          [
+            p1,
+            p0,
+            p0.clone().setY(H + legH + tankH),
+            p1.clone().setY(H + legH + tankH),
+          ],
+          n,
+          "#5a4a3c",
+          [0, 0],
+        );
+        // conical cap
+        const apex = v(tx, H + legH + tankH + 1.1, tz);
+        const q0 = p0
+          .clone()
+          .setY(H + legH + tankH)
+          .multiplyScalar(1)
+          .add(v(Math.cos(a0) * 0.15, 0, Math.sin(a0) * 0.15));
+        const q1 = p1
+          .clone()
+          .setY(H + legH + tankH)
+          .add(v(Math.cos(a1) * 0.15, 0, Math.sin(a1) * 0.15));
+        paint.quad(
+          [q1, q0, apex, apex],
+          n.clone().add(UP).normalize(),
+          "#3f3a36",
+          [0, 0],
+        );
+      }
+      // the steel hoops
+      for (const hy of [0.4, 1.4, 2.6]) {
+        for (let i = 0; i < seg; i++) {
+          const a0 = (i / seg) * Math.PI * 2,
+            a1 = ((i + 1) / seg) * Math.PI * 2;
+          const rr = rad + 0.04;
+          const p0 = v(
+            tx + Math.cos(a0) * rr,
+            H + legH + hy,
+            tz + Math.sin(a0) * rr,
+          );
+          const p1 = v(
+            tx + Math.cos(a1) * rr,
+            H + legH + hy,
+            tz + Math.sin(a1) * rr,
+          );
+          const n = v(Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2));
+          metal.quad(
+            [
+              p1,
+              p0,
+              p0.clone().add(v(0, 0.08, 0)),
+              p1.clone().add(v(0, 0.08, 0)),
+            ],
+            n,
+            "#2a2422",
+            [0, 0],
+          );
+        }
+      }
+    }
+  }
+  if (tower) {
+    // a mechanical crown
+    wall.box(
+      v(x0 + w * 0.2, H, z0 + dpt * 0.2),
+      v(x1 - w * 0.2, H + 3.5, z1 - dpt * 0.2),
+      rc.trimTint,
+      trimTex,
+    );
+  }
+
+  return merge([wall, glass, metal, paint]);
+}
+
+function merge(groups: readonly Group3[]): THREE.BufferGeometry {
+  const geometry = new THREE.BufferGeometry();
+  const positions: number[] = [],
+    normals: number[] = [],
+    colors: number[] = [],
+    uvs: number[] = [],
+    tex: number[] = [];
+  const index: number[] = [];
+  let start = 0;
+  groups.forEach((g, i) => {
+    const offset = positions.length / 3;
+    positions.push(...g.positions);
+    normals.push(...g.normals);
+    colors.push(...g.colors);
+    uvs.push(...g.uvs);
+    tex.push(...g.tex);
+    for (const k of g.index) index.push(k + offset);
+    geometry.addGroup(start, g.index.length, i);
+    start += g.index.length;
+  });
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute("aTex", new THREE.Float32BufferAttribute(tex, 2));
+  geometry.setIndex(index);
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+/** Buildings grouped into 64 m chunks so each merged mesh frustum-culls. */
+export const CHUNK = 64;
+export function chunkKey(b: Building): string {
+  const xs = b.footprint.map(([x]) => x);
+  const zs = b.footprint.map(([, z]) => z);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  return `${Math.floor(cx / CHUNK)},${Math.floor(cz / CHUNK)}`;
+}
+
+/** The merged geometry of a chunk's buildings, with one group per material. */
+export function chunkGeometry(
+  buildings: readonly Building[],
+): THREE.BufferGeometry {
+  const parts = buildings.map(buildingGeometry);
+  const out = new THREE.BufferGeometry();
+  const names = ["position", "normal", "color", "uv", "aTex"] as const;
+  const sizes = { position: 3, normal: 3, color: 3, uv: 2, aTex: 2 } as const;
+  const arrays: Record<(typeof names)[number], number[]> = {
+    position: [],
+    normal: [],
+    color: [],
+    uv: [],
+    aTex: [],
+  };
+  const index: number[] = [];
+  // gather every part's group i, in material order, so the result has four groups
+  let start = 0;
+  for (let gi = 0; gi < GROUPS.length; gi++) {
+    const groupStart = start;
+    for (const p of parts) {
+      const group = p.groups[gi];
+      if (!group) continue;
+      const offset = arrays.position.length / 3;
+      const pi = p.getIndex();
+      if (!pi) continue;
+      // copy the vertices this group references (parts are built so each group's
+      // vertices are contiguous and in order, so a range copy is exact)
+      let lo = Infinity,
+        hi = -Infinity;
+      for (let k = group.start; k < group.start + group.count; k++) {
+        const vi = pi.getX(k);
+        if (vi < lo) lo = vi;
+        if (vi > hi) hi = vi;
+      }
+      if (lo === Infinity) continue;
+      for (const name of names) {
+        const attr = p.getAttribute(name);
+        const n = sizes[name];
+        for (let vi = lo; vi <= hi; vi++)
+          for (let c = 0; c < n; c++)
+            arrays[name].push(attr.array[vi * n + c] ?? 0);
+      }
+      for (let k = group.start; k < group.start + group.count; k++)
+        index.push(pi.getX(k) - lo + offset);
+      start += group.count;
+    }
+    out.addGroup(groupStart, start - groupStart, gi);
+  }
+  for (const name of names)
+    out.setAttribute(
+      name,
+      new THREE.Float32BufferAttribute(arrays[name], sizes[name]),
+    );
+  out.setIndex(index);
+  out.computeBoundingSphere();
+  for (const p of parts) p.dispose();
+  return out;
+}

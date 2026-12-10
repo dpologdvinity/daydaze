@@ -216,7 +216,7 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
     worldMapped(
       new THREE.MeshStandardMaterial({
         ...groundMaps("asphalt_02"),
-        roughness: 0.55,
+        roughness: 0.72,
         metalness: 0.15,
         emissive: "#1a1036",
         emissiveIntensity: 0.5,

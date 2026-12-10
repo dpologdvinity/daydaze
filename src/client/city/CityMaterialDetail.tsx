@@ -8,7 +8,7 @@ import { groundDetailMaps, groundOcclusion } from "./worldTexture.ts";
 
 const SCANS: readonly (readonly [keyof KindMeshes, string])[] = [
   ["road", "asphalt_02"],
-  ["sidewalk", "concrete_pavement"],
+  ["sidewalk", "pavement_05"],
   ["planks", "wood_floor_deck"],
   ["brick", "brick_wall_02"],
   ["stucco", "painted_plaster_wall"],

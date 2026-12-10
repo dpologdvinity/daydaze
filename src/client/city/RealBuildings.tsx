@@ -1,0 +1,291 @@
+// The real city's buildings: realFacade.ts geometry merged per 64 m chunk,
+// drawn with four materials. Walls sample scanned brick, stone, plaster and
+// roofing from one texture array by world position (the layer and repeat ride
+// in the `aTex` attribute), so a chunk of twenty buildings in a dozen
+// materials is still one draw call. Glass reflects the city panorama and
+// lights up window by window after dark; metal and paint are plain tinted
+// standard materials. Chunks are built lazily as the player nears them.
+import { useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useState } from "react";
+import * as THREE from "three";
+import { BUILDINGS, type Building } from "../../game/city/layout.ts";
+import type { Vec2 } from "../../game/walk.ts";
+import { createStore } from "../rooms/shared/store.ts";
+import { useDaylight } from "./daylight.ts";
+import { chunkGeometry, chunkKey, GROUPS, WALL_SETS } from "./realFacade.ts";
+
+/** Updated with the player's position whenever the city plan reloads. */
+export const cityReal = createStore<{ at: Vec2 }>({ at: [0, 0] });
+
+/** Chunks within this distance of the player are built and drawn. */
+const RADIUS = 320;
+const DIFF_SIZE = 1024;
+const DETAIL_SIZE = 512;
+
+const CHUNKS = (() => {
+  const map = new Map<string, Building[]>();
+  for (const b of BUILDINGS) {
+    const key = chunkKey(b);
+    const list = map.get(key) ?? [];
+    list.push(b);
+    map.set(key, list);
+  }
+  return map;
+})();
+
+/** Loads one map of every wall set into a texture array; a missing file leaves
+ * its layer mid-gray so the city still draws. */
+async function loadArray(
+  name: "diff" | "nor" | "rough",
+  size: number,
+  srgb: boolean,
+): Promise<THREE.DataArrayTexture> {
+  const layers = WALL_SETS.length;
+  const data = new Uint8Array(size * size * 4 * layers);
+  data.fill(name === "nor" ? 128 : 160);
+  if (name === "nor") for (let i = 2; i < data.length; i += 4) data[i] = 255;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext("2d", { willReadFrequently: true });
+  await Promise.all(
+    WALL_SETS.map(async ([id], layer) => {
+      try {
+        const res = await fetch(`/textures/${id}/${name}.webp`);
+        if (!res.ok || !g) return;
+        const bitmap = await createImageBitmap(await res.blob());
+        g.drawImage(bitmap, 0, 0, size, size);
+        bitmap.close();
+        data.set(
+          g.getImageData(0, 0, size, size).data,
+          layer * size * size * 4,
+        );
+      } catch {
+        // leave the gray stand-in
+      }
+    }),
+  );
+  const texture = new THREE.DataArrayTexture(data, size, size, layers);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 8;
+  if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+type Arrays = {
+  diff: THREE.DataArrayTexture;
+  nor: THREE.DataArrayTexture;
+  rough: THREE.DataArrayTexture;
+};
+
+let arraysPromise: Promise<Arrays> | null = null;
+function wallArrays(): Promise<Arrays> {
+  arraysPromise ??= Promise.all([
+    loadArray("diff", DIFF_SIZE, true),
+    loadArray("nor", DETAIL_SIZE, false),
+    loadArray("rough", DETAIL_SIZE, false),
+  ]).then(([diff, nor, rough]) => ({ diff, nor, rough }));
+  return arraysPromise;
+}
+
+function standIn(pixel: readonly number[]) {
+  const t = new THREE.DataTexture(new Uint8Array(pixel), 1, 1);
+  t.needsUpdate = true;
+  return t;
+}
+
+/** Walls: a standard material whose map, normal and roughness samples come
+ * from the arrays, box-projected by world position. The one-pixel stand-ins
+ * only switch three's USE_MAP, USE_NORMALMAP and USE_ROUGHNESSMAP paths on. */
+function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({
+    map: standIn([255, 255, 255, 255]),
+    normalMap: standIn([128, 128, 255, 255]),
+    roughnessMap: standIn([255, 255, 255, 255]),
+    vertexColors: true,
+    roughness: 1,
+    metalness: 0,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+  });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uDiff = { value: arrays.diff };
+    shader.uniforms.uNor = { value: arrays.nor };
+    shader.uniforms.uRough = { value: arrays.rough };
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "void main() {",
+        "attribute vec2 aTex;\nvarying vec3 vTexUv;\nvarying vec3 vBoxP;\nvoid main() {",
+      )
+      .replace(
+        "#include <worldpos_vertex>",
+        [
+          "#include <worldpos_vertex>",
+          "vec3 boxP = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+          "vBoxP = boxP;",
+          "vec3 boxA = abs(normalize(mat3(modelMatrix) * objectNormal));",
+          "vec2 boxUv = boxA.y >= max(boxA.x, boxA.z) ? boxP.xz : boxA.x >= boxA.z ? boxP.zy : boxP.xy;",
+          "vTexUv = vec3(boxUv * aTex.y, aTex.x);",
+          "vMapUv = boxUv * aTex.y;",
+          "vNormalMapUv = boxUv * aTex.y;",
+          "vRoughnessMapUv = boxUv * aTex.y;",
+        ].join("\n"),
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        [
+          "precision highp sampler2DArray;",
+          "uniform sampler2DArray uDiff;",
+          "uniform sampler2DArray uNor;",
+          "uniform sampler2DArray uRough;",
+          "varying vec3 vTexUv;",
+          "varying vec3 vBoxP;",
+          "float rcHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+          "float rcNoise(vec2 p) {",
+          "  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);",
+          "  return mix(mix(rcHash(i), rcHash(i + vec2(1.0, 0.0)), f.x), mix(rcHash(i + vec2(0.0, 1.0)), rcHash(i + vec2(1.0, 1.0)), f.x), f.y);",
+          "}",
+          "void main() {",
+        ].join("\n"),
+      )
+      .replace(
+        "#include <map_fragment>",
+        [
+          // the scan, with a broad mottle, a darker foot and faint rain streaks
+          "vec4 sampledDiffuseColor = texture(uDiff, vTexUv);",
+          "float rcMacro = rcNoise(vBoxP.xz * 0.05 + vBoxP.y * 0.03);",
+          "sampledDiffuseColor.rgb *= mix(0.86, 1.08, rcMacro);",
+          "float rcFoot = smoothstep(0.0, 3.5, vBoxP.y);",
+          "float rcStreak = rcNoise(vec2((vBoxP.x + vBoxP.z) * 2.1, vBoxP.y * 0.1));",
+          "sampledDiffuseColor.rgb *= mix(0.7, 1.0, rcFoot) * mix(0.84, 1.0, smoothstep(0.3, 0.8, rcStreak));",
+          "diffuseColor *= sampledDiffuseColor;",
+        ].join("\n"),
+      )
+      .replace(
+        "vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;",
+        "vec3 mapN = texture(uNor, vTexUv).xyz * 2.0 - 1.0;",
+      )
+      .replace(
+        "vec4 texelRoughness = texture2D( roughnessMap, vRoughnessMapUv );",
+        "vec4 texelRoughness = texture(uRough, vTexUv);",
+      );
+  };
+  m.customProgramCacheKey = () => "real-city-wall";
+  return m;
+}
+
+/** Window glass: dark and reflective by day, lit room by room after dark. */
+function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    color: "#5d6f7f",
+    roughness: 0.08,
+    metalness: 0.85,
+    envMapIntensity: 1.2,
+  });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uNight = night;
+    shader.vertexShader = shader.vertexShader.replace(
+      "void main() {",
+      "varying vec2 vWin;\nvoid main() {\nvWin = uv;",
+    );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "uniform float uNight;\nvarying vec2 vWin;\nvoid main() {",
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        [
+          "#include <emissivemap_fragment>",
+          // which rooms are lit, and how warm, varies window to window
+          "float rcLit = step(0.62, vWin.x) * uNight;",
+          "vec3 rcWarm = mix(vec3(1.0, 0.82, 0.55), vec3(0.9, 0.95, 1.0), step(0.8, vWin.y));",
+          "totalEmissiveRadiance += rcWarm * rcLit * (0.9 + 1.1 * fract(vWin.y * 7.0));",
+        ].join("\n"),
+      );
+  };
+  m.customProgramCacheKey = () => "real-city-glass";
+  return m;
+}
+
+export function RealBuildings() {
+  const scene = useThree((s) => s.scene);
+  const day = useDaylight();
+  const night = useMemo(() => ({ value: 0 }), []);
+  night.value = day.neon;
+  const [arrays, setArrays] = useState<Arrays | null>(null);
+  useEffect(() => {
+    let live = true;
+    void wallArrays().then((a) => {
+      if (live) setArrays(a);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const materials = useMemo(() => {
+    if (!arrays) return null;
+    return [
+      wallMaterial(arrays),
+      glassMaterial(night),
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.5,
+        metalness: 0.6,
+      }),
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.85,
+        metalness: 0,
+      }),
+    ];
+  }, [arrays, night]);
+  const group = useMemo(() => new THREE.Group(), []);
+  const built = useMemo(() => new Map<string, THREE.Mesh>(), []);
+  const { at } = cityReal.use();
+
+  useEffect(() => {
+    if (!materials) return;
+    for (const [key, list] of CHUNKS) {
+      const [cx, cz] = key.split(",").map((n) => (Number(n) + 0.5) * 64);
+      const near = Math.hypot((cx ?? 0) - at[0], (cz ?? 0) - at[1]) < RADIUS;
+      let mesh = built.get(key);
+      if (near && !mesh) {
+        mesh = new THREE.Mesh(chunkGeometry(list), materials);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.name = `real-city ${key}`;
+        built.set(key, mesh);
+        group.add(mesh);
+      }
+      if (mesh) mesh.visible = near;
+    }
+  }, [at, built, group, materials]);
+
+  useEffect(() => {
+    scene.add(group);
+    return () => {
+      scene.remove(group);
+      for (const mesh of built.values()) mesh.geometry.dispose();
+      built.clear();
+      group.clear();
+    };
+  }, [built, group, scene]);
+
+  useEffect(
+    () => () => {
+      if (!materials) return;
+      for (const m of materials) m.dispose();
+    },
+    [materials],
+  );
+
+  // keep the static type honest: four groups, four materials
+  if (materials && materials.length !== GROUPS.length)
+    throw new Error("real city materials");
+  return null;
+}

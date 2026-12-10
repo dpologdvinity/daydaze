@@ -69,8 +69,8 @@ import { DogPark } from "./DogPark.tsx";
 import { FarmersMarket } from "./FarmersMarket.tsx";
 import { BandShell } from "./BandShell.tsx";
 import { CityTrees, cityTrees } from "./CityTrees.tsx";
-import { DreamBuildings, cityDream } from "./DreamBuildings.tsx";
-import { FacadeDetail } from "./FacadeDetail.tsx";
+import { cityDream } from "./DreamBuildings.tsx";
+import { RealBuildings, cityReal } from "./RealBuildings.tsx";
 import { StreetPieces, cityStreet } from "./StreetPieces.tsx";
 import { ElLine, ElLineBoundary } from "./ElLine.tsx";
 import { ElRide } from "./ElRide.tsx";
@@ -167,6 +167,7 @@ export function CityScene({
   );
   useEffect(() => () => groundMaterial.dispose(), [groundMaterial]);
   useEffect(() => {
+    for (const kind of KINDS) meshes[kind].receiveShadow = true;
     return () => {
       disposeKindMeshes(meshes);
       atlas.dispose();
@@ -195,6 +196,20 @@ export function CityScene({
   const background = useMemo(() => new THREE.Color(), []);
   const fog = useRef<THREE.Fog>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
+  const sunDir = useRef(new THREE.Vector3(0.5, 0.7, -0.2));
+  const sunTarget = useMemo(() => new THREE.Object3D(), []);
+  // the shadow box rides with the player: the sun sits 200 m out along its
+  // direction from her, aimed back at her
+  useFrame(() => {
+    const l = sun.current;
+    if (!l) return;
+    const { x, z } = player.pos;
+    const d = sunDir.current;
+    l.position.set(x + d.x * 200, d.y * 200, z + d.z * 200);
+    sunTarget.position.set(x, 0, z);
+    sunTarget.updateMatrixWorld();
+    l.target = sunTarget;
+  });
   const hemi = useRef<THREE.HemisphereLight>(null);
   const night = useRef(day.neon);
   useEffect(() => {
@@ -227,6 +242,7 @@ export function CityScene({
         const dz =
           (day.sunDirection[2] * wSun + day.moonDirection[2] * wMoon) / total;
         const dLen = Math.hypot(dx, dy, dz) || 1;
+        sunDir.current.set(dx / dLen, dy / dLen, dz / dLen);
         sun.current.position.set(
           (dx / dLen) * 120,
           (dy / dLen) * 120,
@@ -298,6 +314,7 @@ export function CityScene({
       cityTrees.set({ spots: plan.trees, at });
       cityFurniture.set({ spots: plan.furniture, at, overview: !bays });
       cityDream.set({ spots: plan.dream });
+      cityReal.set({ at });
       cityStreet.set({ pieces: plan.street });
       setWetSigns(plan.lights);
       lights.current.forEach((light, i) => {
@@ -340,9 +357,20 @@ export function CityScene({
         position={[60, 80, -20]}
         color="#fff2dc"
         intensity={0}
+        castShadow={tier !== "low"}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-90}
+        shadow-camera-right={90}
+        shadow-camera-top={90}
+        shadow-camera-bottom={-90}
+        shadow-camera-near={1}
+        shadow-camera-far={500}
+        shadow-bias={-0.0006}
+        shadow-normalBias={0.08}
       />
+      <primitive object={sunTarget} />
       {/* A failed panorama leaves the city with its regular lights and glass. */}
-      {((tier !== "low" && afterDark) || (realistic && reflections)) && (
+      {tier !== "low" && (
         <AssetBoundary key={afterDark ? "night" : "day"}>
           <Suspense fallback={null}>
             <CityHdri
@@ -359,7 +387,9 @@ export function CityScene({
           <CityMaterialDetail meshes={meshes} ground={groundMaterial} />
         </Suspense>
       )}
-      <CitySky night={day.neon} storm={kind === "storm" ? rain : 0} />
+      {(day.neon > 0.35 || tier === "low") && (
+        <CitySky night={day.neon} storm={kind === "storm" ? rain : 0} />
+      )}
       {rain > 0 && !reduced && (
         <Rain
           amount={rain}
@@ -389,7 +419,7 @@ export function CityScene({
         ]}
         onClick={click}
         name="city-ground"
-        receiveShadow={shadows}
+        receiveShadow={shadows || tier !== "low"}
       >
         {/* the city's land up to the waterline; the Ocean takes over past it
             and the Outskirts' grass around it (a dark plane that ran on to
@@ -449,10 +479,7 @@ export function CityScene({
           <ElLine />
         </ElLineBoundary>
       </Suspense>
-      <Suspense fallback={null}>
-        <DreamBuildings />
-      </Suspense>
-      <FacadeDetail />
+      <RealBuildings />
       <AvenueWear />
       <ElRide player={player} />
       <NightMarket player={player} />

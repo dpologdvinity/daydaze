@@ -868,7 +868,13 @@ export function World({
       dpr={[Math.min(1, active.scale), active.scale]}
       // native MSAA stays on: it is fixed when the context is made, and an
       // auto session starts on high and may step down to low, which needs it
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{
+        antialias: true,
+        powerPreference: "high-performance",
+        // AgX: filmic without the saturated ACES look, so scanned materials read as photographed
+        toneMapping: THREE.AgXToneMapping,
+        toneMappingExposure: 1.1,
+      }}
       camera={{ position: [6.4, 5.4, 10], fov: 38, near: 0.05, far: 600 }}
       onCreated={({ gl }) => {
         // the error check reads every program's info log, which makes the

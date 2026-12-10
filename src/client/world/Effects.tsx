@@ -65,7 +65,7 @@ export default function Effects({
       <DrunkPost room={room} />
       {natural && <AutoExposure />}
       <ToneMapping
-        mode={natural ? ToneMappingMode.NEUTRAL : ToneMappingMode.ACES_FILMIC}
+        mode={natural ? ToneMappingMode.NEUTRAL : ToneMappingMode.AGX}
       />
       {natural && <ColorGrading />}
       {post && !natural && <Vignette offset={0.28} darkness={0.72} />}

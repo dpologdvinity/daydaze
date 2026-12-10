@@ -5,6 +5,9 @@ import * as THREE from "three";
 import { hdriDayIntensity } from "../../game/city/daylight.ts";
 import type { KindMeshes } from "./meshes.ts";
 
+/** Turns the panorama so its sun sits where the day cycle puts the shadows. */
+const SKY_YAW = 2.4;
+
 function Glass({
   meshes,
   envMap,
@@ -61,10 +64,11 @@ export default function CityHdri({
   /** True once the panorama is loaded and lighting the scene, false when it unmounts. */
   onReady: (ready: boolean) => void;
 }) {
+  // by day a real partly cloudy sky lights the city and is its backdrop
   const envMap = useEnvironment({
     files: night
       ? "/hdri/cobblestone_street_night.hdr"
-      : "/hdri/wide_street_01.hdr",
+      : "/hdri/kloofendal_48d_partly_cloudy_puresky.hdr",
   });
   useEffect(() => () => envMap.dispose(), [envMap]);
   useEffect(() => {
@@ -76,6 +80,10 @@ export default function CityHdri({
       <Environment
         map={envMap}
         environmentIntensity={night ? 0.5 : hdriDayIntensity(sun)}
+        background={!night}
+        backgroundIntensity={0.9}
+        backgroundRotation={[0, SKY_YAW, 0]}
+        environmentRotation={[0, SKY_YAW, 0]}
       />
       {glass && <Glass meshes={glass} envMap={envMap} night={night} />}
     </>

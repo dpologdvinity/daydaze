@@ -9,7 +9,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
-const SIZE = 512;
+// TEXTURE_SIZE=1024 for the real-city facade and road sets, 512 otherwise
+const SIZE = Number(process.env.TEXTURE_SIZE ?? 512);
 const ROOT = join(import.meta.dirname, "..");
 const CACHE = join(ROOT, "art", "textures", ".cache");
 const OUT = join(ROOT, "public", "textures");
@@ -78,6 +79,32 @@ const SETS: readonly (readonly [string, Source, string?])[] = [
   ["concrete_pavement", "polyhaven"],
   // rooftops: tar paper and tarred gravel
   ["bitumen", "polyhaven"],
+  // real-city facades (src/client/city/realFacade.ts), fetched at 1024
+  ["red_brick_03", "polyhaven"],
+  ["brown_brick_02", "polyhaven"],
+  ["yellow_brick", "polyhaven"],
+  ["painted_brick", "polyhaven"],
+  ["white_bricks", "polyhaven"],
+  ["dark_brick_wall", "polyhaven"],
+  ["brick_wall_005", "polyhaven"],
+  ["worn_brick_wall", "polyhaven"],
+  ["factory_brick", "polyhaven"],
+  ["large_sandstone_blocks", "polyhaven"],
+  ["sandstone_blocks_05", "polyhaven"],
+  ["white_sandstone_blocks_02", "polyhaven"],
+  ["white_stucco", "polyhaven"],
+  ["yellow_plaster", "polyhaven"],
+  ["grey_plaster_02", "polyhaven"],
+  ["blue_plaster_wall", "polyhaven"],
+  ["concrete_panels", "polyhaven"],
+  ["precast_concrete_wall", "polyhaven"],
+  // real-city roads and sidewalks
+  ["road_damaged", "polyhaven"],
+  ["clean_asphalt", "polyhaven"],
+  ["asphalt_04", "polyhaven"],
+  ["cracked_concrete", "polyhaven"],
+  ["concrete_pavement_02", "polyhaven"],
+  ["pavement_05", "polyhaven"],
   ["tarred_gravel", "polyhaven"],
 ];
 

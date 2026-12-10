@@ -8,12 +8,12 @@ import * as THREE from "three";
 import { wetSurface } from "./wetSurface.ts";
 import { groundMaps, worldMapped } from "./worldTexture.ts";
 
-/** Texture repeats per meter: a 5 m tile holds slabs about 1.7 by 0.85 m. */
-const SCALE = 0.2;
+/** Texture repeats per meter: the scan holds five slabs a side, each 1.5 m. */
+const SCALE = 0.135;
 /** Broad stains and patches, 0 to 1 (see worldMapped). */
 const WEAR = 0.3;
 /** Linear multiplier for the photo, per channel. */
-export const SIDEWALK_LIFT = [1.75, 1.9, 2.15] as const;
+export const SIDEWALK_LIFT = [1.15, 1.2, 1.3] as const;
 /** The night glow the sidewalks carry (dimmed by day, meshes.ts). */
 export const SIDEWALK_GLOW = 0.45;
 
@@ -23,7 +23,7 @@ export const SIDEWALK_GLOW = 0.45;
  */
 export function sidewalkMaterial({ vertexColors = false } = {}) {
   const material = new THREE.MeshStandardMaterial({
-    ...groundMaps("concrete_pavement"),
+    ...groundMaps("pavement_05"),
     color: new THREE.Color(...SIDEWALK_LIFT),
     vertexColors,
     roughness: 0.85,
