@@ -1,10 +1,12 @@
 // Tree pits: the square of bare soil cut into the sidewalk around every street
-// tree, with a low iron edging, as on any New York block. One instanced box
-// for the soil and one for the frame, placed from the tree spots CityTrees
-// already streams (cityTrees), so a reload moves both together.
+// tree, with a low iron edging and a knee-high iron tree guard (four posts
+// and two rails a side), as on any New York block. One instanced box for the
+// soil, one for the frame and one merged guard, placed from the tree spots
+// CityTrees already streams (cityTrees), so a reload moves all three together.
 import { useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { cityTrees } from "./CityTrees.tsx";
 import { groundMaps, worldMapped } from "./worldTexture.ts";
 
@@ -41,12 +43,53 @@ export function TreePits() {
       CAPACITY,
     );
     frame.name = "tree-pit-frame";
-    for (const m of [soil, frame]) {
+    // the guard: a post at each corner and two rails a side, one geometry
+    const half = SIZE / 2 + 0.1;
+    const bars: THREE.BufferGeometry[] = [];
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1])
+        bars.push(
+          new THREE.BoxGeometry(0.05, 0.55, 0.05).translate(
+            sx * half,
+            0.275,
+            sz * half,
+          ),
+        );
+    for (const side of [-1, 1])
+      for (const y of [0.2, 0.5]) {
+        bars.push(
+          new THREE.BoxGeometry(half * 2, 0.03, 0.03).translate(
+            0,
+            y,
+            side * half,
+          ),
+        );
+        bars.push(
+          new THREE.BoxGeometry(0.03, 0.03, half * 2).translate(
+            side * half,
+            y,
+            0,
+          ),
+        );
+      }
+    const guard = new THREE.InstancedMesh(
+      mergeGeometries(bars),
+      new THREE.MeshStandardMaterial({
+        color: "#1f2224",
+        roughness: 0.55,
+        metalness: 0.6,
+      }),
+      CAPACITY,
+    );
+    guard.name = "tree-pit-guard";
+    guard.castShadow = true;
+    for (const b of bars) b.dispose();
+    for (const m of [soil, frame, guard]) {
       m.count = 0;
       m.receiveShadow = true;
       m.frustumCulled = false;
     }
-    return { soil, frame };
+    return { soil, frame, guard };
   }, []);
 
   useEffect(() => {
@@ -59,18 +102,20 @@ export function TreePits() {
       meshes.soil.setMatrixAt(i, m);
       m.makeTranslation(s.x, Y - 0.02, s.z);
       meshes.frame.setMatrixAt(i, m);
+      m.makeTranslation(s.x, Y, s.z);
+      meshes.guard.setMatrixAt(i, m);
     }
-    for (const mesh of [meshes.soil, meshes.frame]) {
+    for (const mesh of [meshes.soil, meshes.frame, meshes.guard]) {
       mesh.count = n;
       mesh.instanceMatrix.needsUpdate = true;
     }
   }, [meshes, spots]);
 
   useEffect(() => {
-    scene.add(meshes.soil, meshes.frame);
+    scene.add(meshes.soil, meshes.frame, meshes.guard);
     return () => {
-      scene.remove(meshes.soil, meshes.frame);
-      for (const mesh of [meshes.soil, meshes.frame]) {
+      scene.remove(meshes.soil, meshes.frame, meshes.guard);
+      for (const mesh of [meshes.soil, meshes.frame, meshes.guard]) {
         mesh.geometry.dispose();
         mesh.material.dispose();
       }
