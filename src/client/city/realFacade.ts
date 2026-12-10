@@ -1874,32 +1874,33 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
 
 function merge(groups: readonly Group3[]): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
-  const positions: number[] = [],
-    normals: number[] = [],
-    colors: number[] = [],
-    uvs: number[] = [],
-    tex: number[] = [];
+  const total = groups.reduce((n, g) => n + g.positions.length / 3, 0);
+  const positions = new Float32Array(total * 3);
+  const normals = new Float32Array(total * 3);
+  const colors = new Float32Array(total * 3);
+  const uvs = new Float32Array(total * 2);
+  const tex = new Float32Array(total * 2);
   const index: number[] = [];
   let start = 0;
+  let vertex = 0;
   groups.forEach((g, i) => {
-    const offset = positions.length / 3;
-    positions.push(...g.positions);
-    normals.push(...g.normals);
-    colors.push(...g.colors);
-    uvs.push(...g.uvs);
-    tex.push(...g.tex);
-    for (const k of g.index) index.push(k + offset);
+    // no spread pushes: a building with railings has more vertices than the
+    // call stack takes as arguments
+    positions.set(g.positions, vertex * 3);
+    normals.set(g.normals, vertex * 3);
+    colors.set(g.colors, vertex * 3);
+    uvs.set(g.uvs, vertex * 2);
+    tex.set(g.tex, vertex * 2);
+    for (const k of g.index) index.push(k + vertex);
     geometry.addGroup(start, g.index.length, i);
     start += g.index.length;
+    vertex += g.positions.length / 3;
   });
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(positions, 3),
-  );
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setAttribute("aTex", new THREE.Float32BufferAttribute(tex, 2));
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geometry.setAttribute("aTex", new THREE.BufferAttribute(tex, 2));
   geometry.setIndex(index);
   geometry.computeBoundingSphere();
   return geometry;
