@@ -887,6 +887,25 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
     }
     const bays = Math.max(1, Math.round(L / rc.bayWidth));
     const bayW = L / bays;
+    // Park Slope: a brownstone's front projects a bay of windows on the side
+    // away from the stoop, from the parlor floor to the cornice
+    const bayOut =
+      stoop && f.front && bays >= 2
+        ? (() => {
+            const doorS = f.door ?? bayW * 0.5 + 0.2;
+            let best = -1,
+              far = -1;
+            for (let i = 0; i < bays; i++) {
+              const dist = Math.abs((i + 0.5) * bayW - doorS);
+              if (dist > far && dist > bayW * 0.9) {
+                far = dist;
+                best = i;
+              }
+            }
+            return best;
+          })()
+        : -1;
+    const bayDepth = 0.8;
     const winW = Math.min(rc.windowWidth, bayW * 0.6);
     const winH = Math.min(rc.windowHeight, floorH - 0.9);
     const sill = (floorH - winH) / 2 + 0.15;
@@ -1373,6 +1392,77 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
       for (let i = 0; i < bays; i++) {
         const s = (i + 0.5) * bayW;
         const lit = r(100 + k * 31 + i * 7 + faces.indexOf(f) * 101);
+        if (i === bayOut) {
+          // the projecting bay: its own front, punched for a wider window,
+          // side cheeks back to the wall, a sill slab under the first floor
+          // and a small cornice over the last
+          const bw = bayW * 0.86;
+          const fb: Face = {
+            o: at(f, s - bw / 2, 0, bayDepth),
+            u: f.u,
+            n: f.n,
+            length: bw,
+            front: false,
+            blocked: false,
+            door: null,
+          };
+          const ww = Math.min(winW * 1.3, bw * 0.7);
+          punched(fb, y0, y1, [
+            {
+              s0: bw / 2 - ww / 2,
+              s1: bw / 2 + ww / 2,
+              b: sill,
+              t: sill + winH,
+            },
+          ]);
+          window(fb, bw / 2, y0 + sill, ww, winH, lit);
+          const un = f.u.clone();
+          wall.quad(
+            [
+              at(f, s - bw / 2, y0, 0),
+              at(f, s - bw / 2, y0, bayDepth),
+              at(f, s - bw / 2, y1, bayDepth),
+              at(f, s - bw / 2, y1, 0),
+            ],
+            un.clone().negate(),
+            rc.tint,
+            wallTex,
+          );
+          wall.quad(
+            [
+              at(f, s + bw / 2, y0, bayDepth),
+              at(f, s + bw / 2, y0, 0),
+              at(f, s + bw / 2, y1, 0),
+              at(f, s + bw / 2, y1, bayDepth),
+            ],
+            un,
+            rc.tint,
+            wallTex,
+          );
+          if (k === 0)
+            slab(
+              f,
+              s - bw / 2 - 0.15,
+              s + bw / 2 + 0.15,
+              y0 - 0.35,
+              y0,
+              bayDepth + 0.1,
+              rc.trimTint,
+              trimTex,
+            );
+          if (k === floors - 1)
+            slab(
+              f,
+              s - bw / 2 - 0.2,
+              s + bw / 2 + 0.2,
+              y1,
+              y1 + 0.35,
+              bayDepth + 0.25,
+              rc.trimTint,
+              trimTex,
+            );
+          continue;
+        }
         window(f, s, y0 + sill, winW, winH, lit);
         // an air conditioner in some windows, on the sill
         if (rc.archetype !== "castiron" && lit > 0.78) {

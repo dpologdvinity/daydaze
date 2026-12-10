@@ -18,7 +18,7 @@ import { chunkGeometry, chunkKey, GROUPS, WALL_SETS } from "./realFacade.ts";
 export const cityReal = createStore<{ at: Vec2 }>({ at: [0, 0] });
 
 /** Chunks within this distance of the player are built and drawn. */
-const RADIUS = 320;
+const RADIUS = 520;
 const DIFF_SIZE = 1024;
 const DETAIL_SIZE = 512;
 
