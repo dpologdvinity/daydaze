@@ -16,7 +16,9 @@ import {
   chunkGeometry,
   chunkKey,
   GROUPS,
+  POSTERS,
   SIGN_TEXTS,
+  TAGS,
   WALL_SETS,
 } from "./realFacade.ts";
 
@@ -239,6 +241,100 @@ function signMaterial(): THREE.MeshStandardMaterial {
   });
 }
 
+/** Handwritten flyer copy: a headline and a line under it. */
+const FLYERS: readonly (readonly [string, string])[] = [
+  ["LIVE", "TONIGHT 9PM"],
+  ["LOST CAT", "GRAY TABBY, CALL US"],
+  ["ROOM", "FOR RENT"],
+  ["SALE", "EVERYTHING MUST GO"],
+  ["OPEN MIC", "THURSDAYS"],
+  ["DJ SET", "SAT NIGHT"],
+  ["GUITAR", "LESSONS"],
+  ["MOVING", "SALE SUNDAY"],
+];
+const TAG_WORDS = ["ZEK", "RUDE", "NOVA", "KIRA", "SOAP", "DUSK", "WREN", "OZ"];
+
+/** The decal atlas: eight 256x384 posters across the top, eight 512x320 spray
+ * tags below on a transparent ground (layout: posterUv, tagUv). */
+function decalMaterial(): THREE.MeshStandardMaterial {
+  const canvas = document.createElement("canvas");
+  canvas.width = 2048;
+  canvas.height = 1024;
+  const g = canvas.getContext("2d");
+  if (g) {
+    const papers = [
+      "#f2ead8",
+      "#f6d94c",
+      "#e8524a",
+      "#2d7fd3",
+      "#ffffff",
+      "#1b1b1b",
+      "#f08a24",
+      "#d9c7e8",
+    ];
+    const inks = [
+      "#111111",
+      "#111111",
+      "#ffffff",
+      "#ffffff",
+      "#c8322c",
+      "#f6d94c",
+      "#111111",
+      "#2a1a4a",
+    ];
+    g.textAlign = "center";
+    for (let k = 0; k < POSTERS; k++) {
+      const x = k * 256;
+      g.fillStyle = papers[k] ?? "#ffffff";
+      g.fillRect(x, 0, 256, 384);
+      g.fillStyle = inks[k] ?? "#111111";
+      const [head, line] = FLYERS[k] ?? ["", ""];
+      g.font = '900 64px Impact, "Arial Black", sans-serif';
+      g.fillText(head, x + 128, 150, 230);
+      g.font = '700 26px "Helvetica Neue", Arial, sans-serif';
+      g.fillText(line, x + 128, 210, 230);
+      // tear strips at the bottom
+      g.fillRect(x + 20, 300, 216, 2);
+      for (let t = 0; t < 8; t++) g.fillRect(x + 24 + t * 27, 304, 1, 60);
+    }
+    const sprays = [
+      "#ff3b7f",
+      "#3bd1ff",
+      "#ffe23b",
+      "#7dff4a",
+      "#ff7a1f",
+      "#ffffff",
+      "#b06bff",
+      "#ff3b3b",
+    ];
+    for (let j = 0; j < TAGS; j++) {
+      const x = (j % 4) * 512 + 256;
+      const y = 384 + Math.floor(j / 4) * 320 + 200;
+      g.save();
+      g.translate(x, y);
+      g.rotate((j % 2 ? -1 : 1) * 0.06);
+      g.font = `italic 900 ${150 + (j % 3) * 20}px "Arial Black", Impact, sans-serif`;
+      g.lineWidth = 22;
+      g.strokeStyle = "#141414";
+      g.strokeText(TAG_WORDS[j] ?? "", 0, 0, 480);
+      g.fillStyle = sprays[j] ?? "#ffffff";
+      g.fillText(TAG_WORDS[j] ?? "", 0, 0, 480);
+      g.restore();
+    }
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({
+    map,
+    vertexColors: true,
+    transparent: true,
+    alphaTest: 0.3,
+    roughness: 0.9,
+    metalness: 0,
+  });
+}
+
 function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -341,6 +437,7 @@ export function RealBuildings() {
         metalness: 0,
       }),
       signMaterial(),
+      decalMaterial(),
     ];
   }, [arrays, night]);
   // the boards light up with the neon
@@ -386,7 +483,7 @@ export function RealBuildings() {
     [materials],
   );
 
-  // keep the static type honest: five groups, five materials
+  // keep the static type honest: six groups, six materials
   if (materials && materials.length !== GROUPS.length)
     throw new Error("real city materials");
   return null;

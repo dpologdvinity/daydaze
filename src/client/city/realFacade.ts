@@ -46,7 +46,28 @@ type WallSet = (typeof WALL_SETS)[number][0];
 const layerOf = (id: WallSet): number => WALL_SETS.findIndex(([k]) => k === id);
 
 /** Material groups of a building geometry, in RealBuildings' material order. */
-export const GROUPS = ["wall", "glass", "metal", "paint", "sign"] as const;
+export const GROUPS = [
+  "wall",
+  "glass",
+  "metal",
+  "paint",
+  "sign",
+  "decal",
+] as const;
+
+/** The decal atlas (RealBuildings draws it, 2048x1024): eight 256x384 poster
+ * cells across the top, then eight 512x320 graffiti cells in two rows. */
+export const POSTERS = 8;
+export const TAGS = 8;
+export function posterUv(k: number): [number, number, number, number] {
+  return [k / POSTERS, 1 - 384 / 1024, (k + 1) / POSTERS, 1];
+}
+export function tagUv(j: number): [number, number, number, number] {
+  const col = j % 4,
+    row = Math.floor(j / 4);
+  const y0 = 384 + row * 320;
+  return [col / 4, 1 - (y0 + 320) / 1024, (col + 1) / 4, 1 - y0 / 1024];
+}
 
 /** Shop names painted on the sign bands (RealBuildings draws the atlas):
  * the generic trades of any American block, one row each. */
@@ -677,6 +698,52 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
   const metal = new Group3();
   const paint = new Group3();
   const sign = new Group3();
+  const decal = new Group3();
+  /** A poster or tag flat on a face: `w` x `h` meters with its lower-left
+   * corner at (s, y), `d` out of the wall. */
+  const stick = (
+    f: Face,
+    s: number,
+    y: number,
+    w: number,
+    h: number,
+    d: number,
+    uv: readonly [number, number, number, number],
+    tint = "#ffffff",
+  ) =>
+    decal.quad(
+      [
+        at(f, s, y, d),
+        at(f, s + w, y, d),
+        at(f, s + w, y + h, d),
+        at(f, s, y + h, d),
+      ],
+      f.n.clone(),
+      tint,
+      [0, 0],
+      [0, 0],
+      uv,
+    );
+  /** Two or three posters pasted over each other around (s, y). */
+  const posters = (f: Face, s: number, y: number, d: number, seed: number) => {
+    const n = 2 + Math.floor(r(seed) * 2);
+    for (let k = 0; k < n; k++) {
+      const fade = 0.7 + 0.3 * r(seed + 1 + k);
+      const gray = Math.round(fade * 255)
+        .toString(16)
+        .padStart(2, "0");
+      stick(
+        f,
+        s - 0.3 + (r(seed + 11 + k) - 0.5) * 0.9,
+        y + (r(seed + 21 + k) - 0.5) * 0.5,
+        0.6,
+        0.9,
+        d + k * 0.004,
+        posterUv(Math.floor(r(seed + 31 + k) * POSTERS)),
+        `#${gray}${gray}${gray}`,
+      );
+    }
+  };
   const wallTex: [number, number] = [
     layerOf(rc.wall),
     WALL_SETS[layerOf(rc.wall)][1],
@@ -1203,6 +1270,25 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
             ] ?? "#8a8d90",
             [layerOf("painted_metal_shutter"), 0.6],
           );
+          // tags and flyers on the gate, as on any gate left down
+          if (r(47 + i) < 0.55)
+            stick(
+              f,
+              s0 + 0.2,
+              0.35 + r(48 + i) * 0.5,
+              Math.min(2.6, s1 - s0 - 0.4),
+              1.1,
+              -inset + 0.06,
+              tagUv(Math.floor(r(49 + i) * TAGS)),
+            );
+          if (r(50 + i) < 0.4)
+            posters(
+              f,
+              s0 + 0.5 + r(51 + i) * (s1 - s0 - 1),
+              1.1,
+              -inset + 0.065,
+              52 + i,
+            );
         } else {
           glass.quad(
             [
@@ -1661,6 +1747,36 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
         }
     }
 
+    // posters and tags between the ground-floor windows of the plainer
+    // blocks' side walls, where the pier is wide enough
+    const gritty =
+      !storefront &&
+      !stoop &&
+      !house &&
+      !beach &&
+      !tower &&
+      !f.front &&
+      (rc.archetype === "walkup" ||
+        rc.archetype === "loft" ||
+        rc.archetype === "stucco" ||
+        rc.archetype === "castiron");
+    if (gritty && bayW - winW > 1.6) {
+      for (let i = 1; i < bays; i++) {
+        const pick = r(300 + i);
+        if (pick < 0.16) posters(f, i * bayW, 1.4, 0.012, 320 + i);
+        else if (pick < 0.26)
+          stick(
+            f,
+            i * bayW - 0.9,
+            0.5 + r(340 + i) * 0.6,
+            1.8,
+            0.8,
+            0.012,
+            tagUv(Math.floor(r(360 + i) * TAGS)),
+          );
+      }
+    }
+
     // fire escape on the front of walk-ups: a landing per floor and stairs between
     if (rc.fireEscape && f.front && floors >= 2 && bays >= 3) {
       const center =
@@ -1969,7 +2085,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
       "#ffffff",
       [layerOf("red_brick_03"), 0.45],
     );
-    return merge([wall, glass, metal, paint, sign]);
+    return merge([wall, glass, metal, paint, sign, decal]);
   }
   const gravel = r(80) < 0.4;
   wall.quad(
@@ -2120,7 +2236,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
     );
   }
 
-  return merge([wall, glass, metal, paint, sign]);
+  return merge([wall, glass, metal, paint, sign, decal]);
 }
 
 function merge(groups: readonly Group3[]): THREE.BufferGeometry {
