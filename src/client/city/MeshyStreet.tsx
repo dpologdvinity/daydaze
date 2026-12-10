@@ -2,7 +2,7 @@
 // meshy/street/, see art/meshy/meshy-tasks.json): cobra-head street lights
 // along the avenues, mast-arm signals and litter baskets at every crossing,
 // newsstands, bus shelters, hot dog carts and sidewalk sheds at a share of
-// corners, a subway entrance by the downtown square, and wooden water tanks
+// corners, and wooden water tanks
 // on the roofs realFacade.ts picks. Each model is normalized at load (base at
 // y=0, centered, scaled to its real height) and drawn as instanced parts.
 import { useGLTF } from "@react-three/drei";
@@ -129,7 +129,6 @@ function props(): Prop[] {
     const south = (z0 + z1) / 2 > 0;
     sheds.push({ x: cx, y: 0, z: south ? z0 - 2.2 : z1 + 2.2, yaw: 0 });
   });
-  const subway: Spot[] = [{ x: -22, y: 0, z: -14, yaw: Math.PI / 2 }];
   return [
     { file: "cobra-light", height: 9, spots: lightSpots() },
     { file: "mast-signal", height: 6, spots: signals },
@@ -138,7 +137,6 @@ function props(): Prop[] {
     { file: "hotdog-cart", height: 2.3, spots: carts },
     { file: "bus-shelter", height: 2.7, spots: shelters },
     { file: "sidewalk-shed", height: 4.2, spots: sheds },
-    { file: "subway-entrance", height: 3.0, spots: subway },
     { file: "water-tank", height: 7.5, spots: waterTowerSpots() },
   ];
 }
