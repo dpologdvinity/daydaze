@@ -220,7 +220,7 @@ export function windowSky(day: Daylight): Rgb {
 }
 
 /** The directional sun's intensity at noon (CityScene scales it by Daylight.sun). */
-export const SUN_NOON_INTENSITY = 6.5;
+export const SUN_NOON_INTENSITY = 8;
 
 /**
  * Upward cosine-weighted irradiance of the daytime panorama
@@ -255,7 +255,7 @@ export function hemiShareWithHdri(neon: number): number {
  * (Daylight.sun, 0..1): sky light follows the sun, with a twilight floor.
  */
 export function hdriDayIntensity(sun: number): number {
-  return 0.06 + 0.3 * Math.min(1, Math.max(0, sun));
+  return 0.05 + 0.24 * Math.min(1, Math.max(0, sun));
 }
 
 /** Subtle per-hour color grade for the Realistic (Neutral tone-mapped) look. */

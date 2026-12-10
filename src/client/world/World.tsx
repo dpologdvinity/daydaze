@@ -882,7 +882,7 @@ export function World({
         powerPreference: "high-performance",
         // AgX: filmic without the saturated ACES look, so scanned materials read as photographed
         toneMapping: THREE.AgXToneMapping,
-        toneMappingExposure: 1.1,
+        toneMappingExposure: 1.25,
       }}
       camera={{ position: [6.4, 5.4, 10], fov: 38, near: 0.05, far: 600 }}
       onCreated={({ gl }) => {
