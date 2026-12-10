@@ -173,7 +173,8 @@ export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
             ...DEFAULT_LOOK,
             skin: pick(SKINS, rand(i, 4)).id,
             hairStyle: pick(STREET_HAIR, rand(i, 5)).id,
-            hairColor: pick(HAIR_COLORS, rand(i, 6)).id,
+            // natural shades only on the street; the dyes stay in the salon
+            hairColor: pick(HAIR_COLORS.slice(0, 4), rand(i, 6)).id,
             outfit: jogs ? "shorts" : pick(STREET_OUTFITS, rand(i, 7)),
             outfitColor: pick(STREET_COLORS, rand(i, 8)),
             gait,
