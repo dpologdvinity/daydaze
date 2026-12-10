@@ -161,16 +161,17 @@ waits for ten frames and a settle, then screenshots a `?cam=` view).
 
 ## Performance costs to clean up
 
-- Building chunks: `RealBuildings` builds every chunk within 320 m lazily and
+- Building chunks: `RealBuildings` builds every chunk within 520 m lazily and
   keeps them (`built` map); nothing is ever freed until the city unmounts.
-  A storefront street at the high tier measured 238 draw calls and 665k
-  triangles (`data-calls`/`data-triangles`), far past the low-tier budget
-  (250 calls, 300k tris). Beach balconies and fire-escape balusters are the
+  Measured with `data-calls`/`data-triangles`: the spawn on the low tier is
+  190 draw calls and 729k triangles (budget 300k); a storefront street on
+  high 238 calls / 665k; a dusk corner on high 400 calls / 1.44M; the night
+  wide view 355 calls / 1.28M. Beach balconies and fire-escape balusters are the
   heavy parts (a box per baluster). No LOD: distant buildings draw every
   reveal and baluster.
-- Texture array: 25 layers x (1024^2 diffuse + 2 x 512^2) x 4 bytes, with
-  mips about 160 MB of GPU memory, loaded on every tier above low; the low
-  tier gets gray walls (no array) until it is given a smaller one.
+- Texture array: 26 layers x (1024^2 diffuse + 2 x 512^2) x 4 bytes, with
+  mips about 165 MB of GPU memory, loaded on every tier including low (the
+  low tier should get a 256 px array or the old flat facades).
 - Sun shadows: a 2048^2 shadow map plus a second depth pass of everything
   within 180 m, on every tier above low. The caster sweep traverses the
   scene every 90 frames.
