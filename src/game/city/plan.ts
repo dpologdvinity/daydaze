@@ -44,15 +44,15 @@ export {
   type TreeSpot,
 } from "./instanceTypes.ts";
 
-/** How many tree models there are (public/models/nature/street-tree-*). */
-export const TREE_VARIANTS = 9;
-/** The first of the garden trees (two birches, two maples): the lawns of the
+/** How many tree models there are (public/models/nature/real-tree-*). */
+export const TREE_VARIANTS = 8;
+/** The first of the garden trees (a maple, a ginkgo and a beech): the lawns of the
  * Uptown park and Suburbia wear them among the street trees. */
 export const GARDEN_FIRST = 5;
-/** Share of a lawn's trees that are birches and maples. */
+/** Share of a lawn's trees that are garden trees. */
 const GARDEN_SHARE = 0.6;
 
-/** Whether (x, z) is on a lawn that gets birches and maples: Suburbia (west of
+/** Whether (x, z) is on a lawn that gets garden trees: Suburbia (west of
  * x -192, as cells.ts cuts it) or the Uptown park (park.ts PARK, with a margin
  * for the trees flanking its gate). */
 export function isGardenAt(x: number, z: number): boolean {

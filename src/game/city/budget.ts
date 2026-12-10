@@ -98,15 +98,14 @@ export const MODEL_COST: Readonly<
   "doll/top-tee": { tris: 2524, parts: 1 },
   "doll/bottom-skinny-jeans": { tris: 1712, parts: 1 },
   "doll/shoes-platforms": { tris: 6436, parts: 1 },
-  "nature/street-tree-1-lo": { tris: 493, parts: 2 },
-  "nature/street-tree-2-lo": { tris: 509, parts: 2 },
-  "nature/street-tree-3-lo": { tris: 396, parts: 2 },
-  "nature/street-tree-4-lo": { tris: 525, parts: 2 },
-  "nature/street-tree-5-lo": { tris: 353, parts: 2 },
-  "nature/street-tree-6-lo": { tris: 367, parts: 2 },
-  "nature/street-tree-7-lo": { tris: 542, parts: 2 },
-  "nature/street-tree-8-lo": { tris: 334, parts: 2 },
-  "nature/street-tree-9-lo": { tris: 400, parts: 2 },
+  "nature/real-tree-1-lo": { tris: 738, parts: 2 },
+  "nature/real-tree-2-lo": { tris: 468, parts: 2 },
+  "nature/real-tree-3-lo": { tris: 573, parts: 2 },
+  "nature/real-tree-4-lo": { tris: 443, parts: 2 },
+  "nature/real-tree-5-lo": { tris: 564, parts: 2 },
+  "nature/real-tree-6-lo": { tris: 800, parts: 2 },
+  "nature/real-tree-7-lo": { tris: 684, parts: 2 },
+  "nature/real-tree-8-lo": { tris: 458, parts: 2 },
   "nature/grass-common-tall-lo": { tris: 118, parts: 1 },
   "nature/grass-wispy-short-lo": { tris: 210, parts: 1 },
   "nature/fern-1-lo": { tris: 96, parts: 1 },
@@ -230,7 +229,7 @@ export const MODEL_COST: Readonly<
 };
 
 /** The low tier's far-twin tree model for a variant (CityTrees). */
-const treeModel = (variant: number) => `nature/street-tree-${variant + 1}-lo`;
+const treeModel = (variant: number) => `nature/real-tree-${variant + 1}-lo`;
 /** A furniture kind's model (CityFurniture's url). */
 const furnitureModel = (kind: FurnitureKind, far = false) =>
   `${MODEL_DIR[kind] ?? "street"}/${kind}${far ? "-lo" : ""}`;
@@ -734,7 +733,7 @@ export function lowTierCost(
     drawCalls += cost.parts;
     triangles += cost.tris * n;
     tally(
-      model.startsWith("nature/street-tree") ? "trees" : model,
+      model.startsWith("nature/real-tree") ? "trees" : model,
       cost.tris * n,
     );
   }

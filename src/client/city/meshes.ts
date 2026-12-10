@@ -616,6 +616,6 @@ export function dimForDay(meshes: KindMeshes, night: number): void {
     const base: unknown = m.userData.nightGlow;
     const full = typeof base === "number" ? base : m.emissiveIntensity;
     m.userData.nightGlow = full;
-    m.emissiveIntensity = full * (0.1 + 0.9 * night);
+    m.emissiveIntensity = full * night;
   }
 }

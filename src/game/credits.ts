@@ -1832,7 +1832,71 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://quaternius.com/packs/stylizedtree.html",
         usedFor:
-          "Forest Trail textured trees, birches and pines with cutout leaves; the city's five street trees (Tree_1, 5, 6, 8, 10) and two birches for Suburbia and the park (Birch_2, Birch_7; `art/nature/build_trees.py`: leaf color bled into the transparent texels, crown-shaped leaf normals, near and far twins).",
+          "Forest Trail textured trees, birches and pines with cutout leaves; its old city street trees (public/models/nature/street-tree-*) are no longer drawn.",
+      },
+      {
+        title: "Linden tree",
+        author: "Georgeous",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/linden-tree-c0c3aa73cc9945d2a36c01a0d8d6d4bb",
+        usedFor:
+          "Street tree 1 (real-tree-1): the city's linden. Scaled to 11 m, trunk base at the origin, crown-shaped leaf normals, matte alpha-cut leaves, meshopt and WebP, near and 10% far twin (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Petiolate oak tree",
+        author: "Georgeous",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/petiolate-oak-tree-748ebed1c5f244bb8f470c4ad5557431",
+        usedFor:
+          "Street tree 2 (real-tree-2): the city's oak, scaled to 10 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Elm tree",
+        author: "Georgeous",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/elm-tree-859d8f4480dd4b8a8815615d2e4576de",
+        usedFor:
+          "Street tree 3 (real-tree-3): the city's elm, scaled to 12 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Realistic Tree Models For Games",
+        author: "Mega Tree",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/realistic-tree-models-for-games-b27168d5dbee4abe878d46aa045d1ddc",
+        usedFor:
+          "Street tree 4 (real-tree-4): the city's European beech, scaled to 9 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Poplar tree",
+        author: "Georgeous",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/poplar-tree-a5b96e45d2a3477ea46be04573abd72e",
+        usedFor:
+          "Street tree 5 (real-tree-5): the city's tall columnar tree, scaled to 12 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Maple Tree",
+        author: "evolveduk",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/maple-tree-b5e945e7abcc471da6547c04e314774c",
+        usedFor:
+          "Garden tree 6 (real-tree-6): a maple for Suburbia and the park, scaled to 8 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Ginkgo Tree Spring/Summer",
+        author: "PuzzledPapaya",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ginkgo-tree-springsummer-2aa9348064c243f8b1f67ba73707c45e",
+        usedFor:
+          "Garden tree 7 (real-tree-7): a ginkgo for Suburbia and the park, scaled to 9 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Beech tree",
+        author: "evolveduk",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/beech-tree-0983d8933531491f9be71c669e8a907b",
+        usedFor:
+          "Garden tree 8 (real-tree-8): a beech for Suburbia and the park, scaled to 7.5 m and prepared like the linden (art/nature/normalize_tree.mjs).",
       },
       {
         title: "Ultimate Stylized Nature",

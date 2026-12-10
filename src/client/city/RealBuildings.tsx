@@ -177,14 +177,17 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
   return m;
 }
 
-/** Window glass: dark and reflective by day, lit room by room after dark. */
+/** Window glass: a dark room behind reflective glass by day, with blinds or
+ * curtains in some panes, and rooms lit one by one after dark. The pane's
+ * vertex color carries how lit it is (red) and which dressing it has (green);
+ * its uvs run 0..1 across the pane. */
 function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    color: "#5d6f7f",
-    roughness: 0.08,
-    metalness: 0.85,
-    envMapIntensity: 1.2,
+    color: "#ffffff",
+    roughness: 0.06,
+    metalness: 0,
+    envMapIntensity: 1.6,
   });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uNight = night;
@@ -198,13 +201,31 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
         "uniform float uNight;\nvarying vec2 vWin;\nvoid main() {",
       )
       .replace(
+        "#include <color_fragment>",
+        [
+          // the room behind the glass: dark, a shade lighter toward the ceiling
+          "float rcLit = vColor.r;",
+          "float rcVar = vColor.g;",
+          "vec3 rcRoom = mix(vec3(0.03, 0.035, 0.04), vec3(0.11, 0.10, 0.09), smoothstep(0.1, 1.0, vWin.y));",
+          // blinds in a third of the windows, drawn down to a different height each
+          "float rcSlatH = 0.35 + 0.6 * fract(rcVar * 13.7);",
+          "float rcBlind = step(rcVar, 0.34) * step(1.0 - rcSlatH, vWin.y) * (0.72 + 0.28 * step(0.5, fract(vWin.y * 26.0)));",
+          // curtains at the sides of another third
+          "float rcCurtain = step(0.34, rcVar) * step(rcVar, 0.62) * smoothstep(0.22, 0.42, abs(vWin.x - 0.5)) * (0.85 + 0.15 * sin(vWin.x * 60.0));",
+          "vec3 rcInterior = mix(rcRoom, vec3(0.72, 0.70, 0.66), rcBlind);",
+          "vec3 rcCloth = mix(vec3(0.80, 0.74, 0.66), vec3(0.62, 0.66, 0.70), step(0.5, fract(rcVar * 7.0)));",
+          "rcInterior = mix(rcInterior, rcCloth, rcCurtain);",
+          "diffuseColor.rgb = rcInterior * vec3(0.82, 0.88, 0.95);",
+        ].join("\n"),
+      )
+      .replace(
         "#include <emissivemap_fragment>",
         [
           "#include <emissivemap_fragment>",
           // which rooms are lit, and how warm, varies window to window
-          "float rcLit = step(0.62, vWin.x) * uNight;",
-          "vec3 rcWarm = mix(vec3(1.0, 0.82, 0.55), vec3(0.9, 0.95, 1.0), step(0.8, vWin.y));",
-          "totalEmissiveRadiance += rcWarm * rcLit * (0.9 + 1.1 * fract(vWin.y * 7.0));",
+          "float rcOn = step(0.6, rcLit) * uNight;",
+          "vec3 rcWarm = mix(vec3(1.0, 0.80, 0.52), vec3(0.88, 0.93, 1.0), step(0.8, rcVar));",
+          "totalEmissiveRadiance += rcWarm * rcOn * (0.9 + 1.1 * fract(rcLit * 7.0)) * mix(1.0, 0.45, rcBlind) * mix(1.0, 0.6, rcCurtain);",
         ].join("\n"),
       );
   };

@@ -78,7 +78,7 @@ const BRICKS: WallSet[] = [
   "yellow_brick",
   "brick_wall_005",
   "worn_brick_wall",
-  "dark_brick_wall",
+  "brick_wall_005",
 ];
 const PAINTED: { wall: WallSet; tint: string }[] = [
   { wall: "painted_brick", tint: "#e8e2d6" },
@@ -329,16 +329,26 @@ class Group3 {
     tint: string,
     tex: readonly [number, number],
     uv: readonly [number, number] = [0, 0],
+    /** Window glass: corner uvs 0..1 across the pane, and `tint` is a
+     * "#rrggbb" whose red is how lit the room is and green its blinds. */
+    pane = false,
   ) {
     const base = this.positions.length / 3;
     this.color.set(tint);
-    for (const v of p) {
+    const CORNERS = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ] as const;
+    p.forEach((v, i) => {
       this.positions.push(v.x, v.y, v.z);
       this.normals.push(n.x, n.y, n.z);
       this.colors.push(this.color.r, this.color.g, this.color.b);
-      this.uvs.push(uv[0], uv[1]);
+      const c = CORNERS[i] ?? [0, 0];
+      this.uvs.push(pane ? c[0] : uv[0], pane ? c[1] : uv[1]);
       this.tex.push(tex[0], tex[1]);
-    }
+    });
     this.index.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
@@ -521,7 +531,14 @@ function facesOf(b: Building): Face[] {
 
 const METAL_DARK = "#1c1c1e";
 const METAL_RAIL = "#262626";
-const GLASS_TINT = "#8fa6b8";
+/** The glass vertex color: red is how lit the room is, green picks its blinds. */
+const paneTint = (lit: number, variant: number): string => {
+  const c = (v: number) =>
+    Math.round(Math.min(1, Math.max(0, v)) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${c(lit)}${c(variant)}00`;
+};
 
 /** The geometry of one building, grouped for RealBuildings' four materials. */
 export function buildingGeometry(b: Building): THREE.BufferGeometry {
@@ -620,9 +637,10 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
         at(f, l, y + h, -d),
       ],
       f.n.clone(),
-      GLASS_TINT,
+      paneTint(lit, r(Math.round(s * 7 + y * 3))),
       [0, 0],
-      [lit, r(Math.round(s * 7 + y * 3))],
+      [0, 0],
+      true,
     );
     // a dark frame cross: one vertical and one horizontal mullion
     const mw = 0.05;
@@ -901,9 +919,10 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
               at(f, s0, top, -inset),
             ],
             f.n.clone(),
-            GLASS_TINT,
+            paneTint(0.9, 0.2),
             [0, 0],
-            [0.9, 0.2],
+            [0, 0],
+            true,
           );
           glass.quad(
             [
@@ -913,9 +932,10 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
               at(f, dc + 1, top, -inset),
             ],
             f.n.clone(),
-            GLASS_TINT,
+            paneTint(0.9, 0.2),
             [0, 0],
-            [0.9, 0.2],
+            [0, 0],
+            true,
           );
           metal.quad(
             [
@@ -936,9 +956,10 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
               at(f, dc - 0.9, top - 0.3, -inset - 0.08),
             ],
             f.n.clone(),
-            GLASS_TINT,
+            paneTint(1, 0.5),
             [0, 0],
-            [1, 0.5],
+            [0, 0],
+            true,
           );
           metal.quad(
             [
@@ -960,9 +981,10 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
               at(f, s0, top, -inset),
             ],
             f.n.clone(),
-            GLASS_TINT,
+            paneTint(0.9, r(31 + i)),
             [0, 0],
-            [0.9, r(31 + i)],
+            [0, 0],
+            true,
           );
           // a mullion through the shop glass
           const m = (s0 + s1) / 2;
@@ -1160,9 +1182,10 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
           at(f, doorS - 0.8, groundH - 0.3 + dH - 0.1, -0.45),
         ],
         f.n.clone(),
-        GLASS_TINT,
+        paneTint(0.8, 0.3),
         [0, 0],
-        [0.8, 0.3],
+        [0, 0],
+        true,
       );
       // a stone band at the parlor floor line
       slab(f, 0, L, groundH - 0.3, groundH - 0.1, 0.12, rc.trimTint, trimTex);
@@ -1222,9 +1245,10 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
             at(f, 0, y1, -0.06),
           ],
           f.n.clone(),
-          GLASS_TINT,
+          paneTint(0.5, r(60 + k)),
           [0, 0],
-          [0.5, r(60 + k)],
+          [0, 0],
+          true,
         );
         for (let i = 0; i <= bays; i++) {
           const s = Math.min(L - 0.03, Math.max(0.03, i * bayW));

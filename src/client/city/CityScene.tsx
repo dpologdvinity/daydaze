@@ -84,6 +84,7 @@ import { AvenueWear } from "./AvenueWear.tsx";
 import { GasStations } from "./GasStations.tsx";
 import { AssetBoundary } from "../rooms/shared/AssetBoundary.tsx";
 import type { ParkedCar } from "../../game/city/drive.ts";
+import { isMesh } from "../world/guards.ts";
 
 const CityHdri = lazy(() => import("./CityHdri.tsx"));
 const CityMaterialDetail = lazy(() => import("./CityMaterialDetail.tsx"));
@@ -279,6 +280,25 @@ export function CityScene({
     dimForDay(meshes, day.neon);
   }, [day, rain, kind, background, meshes, far, hdriLit]);
 
+  // Everything streamed into the city casts and receives the sun's shadow:
+  // dolls, cars, trees, furniture and the El, as they mount. Surfaces only
+  // receive, and the sky, sea and land planes stay out of the shadow pass.
+  const shadowSweep = useRef(0);
+  const scene = useThree((state) => state.scene);
+  const surfaces = useMemo(
+    () => new Set<THREE.Object3D>(Object.values(meshes)),
+    [meshes],
+  );
+  useFrame(() => {
+    if (tier === "low" || shadowSweep.current++ % 90 !== 0) return;
+    scene.traverse((o) => {
+      if (!isMesh(o) || surfaces.has(o) || o.castShadow) return;
+      const radius = o.geometry.boundingSphere?.radius ?? 0;
+      if (radius > 250 || o.name === "city-ground") return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+    });
+  });
   useFrame(({ gl, clock, camera }) => {
     CITY_CLOCK.uTime.value = clock.elapsedTime;
     const x = player.pos.x;
