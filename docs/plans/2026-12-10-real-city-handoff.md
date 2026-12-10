@@ -225,7 +225,20 @@ Built on top of the above, all pushed to `feat/real-city`:
   facades: `buildingGeometry(b, out)` collects `Attachments` while a chunk
   builds, `RealBuildings` publishes them in the `facadeProps` store, and the
   `live` props in `MeshyStreet.tsx` re-instance when it grows (capacity
-  6000 each). The painted boxes are behind `MESHY_AC` / `MESHY_ESCAPES`.
+  8000 each; the spawn's 520 m already hangs 5052 units and 426 landings).
+  The painted boxes are behind `MESHY_AC` / `MESHY_ESCAPES`.
+- Night on the high tier was as bright as dusk: the panoramas' sun and
+  street lamps (HDR values in the thousands) reflected off the glass and the
+  bloom's mipmap blur spread them into a haze over the whole frame.
+  `CityHdri.tsx` now clamps the panorama (12 at night, 60 by day) before
+  the prefiltered map is built; the real-city glass reflection strength is
+  1.5 (was 3.5); the city's bloom is 15% by day and 40% at night with a
+  raised threshold and a 0.5 radius (`Effects.tsx`). The moon is 0.1 (was
+  0.38), the night sky light 0.45 (was 1.4), the night panorama 0.06, and
+  the World's fill fades with the sun. Car lamps carry a per-instance
+  `aLit` flag so parked cars stay dark; traffic passes `lit`.
+- Iron tree guards (`TreePits.tsx`) and yellow curb ramps at every crossing
+  corner (`CurbRamps.tsx`).
 - Shop names on every storefront's sign band: a fifth facade group (`sign`)
   reads a canvas atlas of 56 handwritten trades (`SIGN_TEXTS`), dark on a
   tinted white board or tinted letters on black, lit after dark.
@@ -257,6 +270,13 @@ Costs added this session (for the cleanup model):
   6000-instance buffers per part.
 - Two more canvas atlases (signs 1024x7168, decals 2048x1024) and two more
   draw calls per chunk (six material groups).
+- The low tier at the downtown side street (x -64, z -100) reports about
+  360 draw calls and 6 to 7 million triangles with everything above in
+  place: the live AC units (5000+ instances) and fire escapes, the Meshy
+  props drawn citywide with no range cut, the facade chunks within 520 m,
+  and the parked cars. The low tier needs a range cut on `MeshyStreet`
+  (draw a prop only within N meters, like `PARKED_RANGE`), lighter twins
+  for the live props, and a smaller chunk radius; none of that was done.
 - 927 parked cars citywide (range-limited by `PARKED_RANGE`); the low-tier
   park-gate budget test reads about 292k against its 270k cap with the
   agents' new models in place (it was not checked before their edits).

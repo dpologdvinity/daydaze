@@ -33,7 +33,7 @@ type Prop = {
   /** The lift of a live prop's base above its spot (a landing's stair hangs below it). */
   lift?: number;
 };
-const LIVE_CAPACITY = 6000;
+const LIVE_CAPACITY = 8000;
 
 /** Corners of every crossing: the four sidewalk corners, each with the yaw
  * that faces the street. */
