@@ -59,7 +59,7 @@ const NIGHT: Key = {
   fog: hex("#16141a"),
   hemiSky: hex("#3c4660"),
   hemiGround: hex("#2a2118"),
-  hemi: 1.4,
+  hemi: 0.45,
 };
 const DAWN: Key = {
   sun: 0.35,

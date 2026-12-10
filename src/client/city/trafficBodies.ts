@@ -45,19 +45,19 @@ function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
-        "#include <common>\nattribute float aPart;\nvarying float vPart;",
+        "#include <common>\nattribute float aPart;\nattribute float aLit;\nvarying float vPart;\nvarying float vLit;",
       )
       .replace(
         "#include <color_vertex>",
         THREE.ShaderChunk.color_vertex.replace(
           "vColor.rgb *= instanceColor.rgb;",
           "vColor.rgb *= mix( vec3( 1.0 ), instanceColor.rgb, step( 0.5, aPart ) * step( aPart, 1.5 ) );",
-        ) + "\nvPart = aPart;",
+        ) + "\nvPart = aPart;\nvLit = aLit;",
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nvarying float vPart;\nuniform float uLamp;",
+        "#include <common>\nvarying float vPart;\nvarying float vLit;\nuniform float uLamp;",
       )
       .replace(
         "#include <roughnessmap_fragment>",
@@ -82,7 +82,7 @@ function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
       .replace(
         "#include <emissivemap_fragment>",
         // the hue squared: at a high gain a plain hue washes pink, a squared one stays red
-        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vColor.rgb * partLight * uLamp;",
+        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vColor.rgb * partLight * uLamp * vLit;",
       );
   };
   return m;
@@ -158,6 +158,14 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
         );
         mesh.frustumCulled = false;
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        // whether this car's lamps are on (a parked car's are not)
+        mesh.geometry.setAttribute(
+          "aLit",
+          new THREE.InstancedBufferAttribute(
+            new Float32Array(capacity),
+            1,
+          ).setUsage(THREE.DynamicDrawUsage),
+        );
         // the color buffer exists up front, so the shader compiles with it
         mesh.setColorAt(0, white);
         mesh.count = 0;
@@ -250,6 +258,9 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
         );
         mesh.setMatrixAt(mesh.count, matrix);
         mesh.setColorAt(mesh.count, color);
+        const on = mesh.geometry.getAttribute("aLit");
+        if (on instanceof THREE.InstancedBufferAttribute)
+          on.setX(mesh.count, lit ? 1 : 0);
         mesh.count++;
         const layout = BODY_WHEELS[body];
         if (built.pads.count < capacity)
@@ -282,6 +293,9 @@ export function useTrafficBodies(capacity: number): TrafficBodies {
           mesh.visible = mesh.count > 0;
           mesh.instanceMatrix.needsUpdate = true;
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+          const on = mesh.geometry.getAttribute("aLit");
+          if (on instanceof THREE.InstancedBufferAttribute)
+            on.needsUpdate = true;
         }
       },
     }),

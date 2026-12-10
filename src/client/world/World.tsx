@@ -70,6 +70,7 @@ import { Confetti } from "./Confetti.tsx";
 import { CreatorFrame } from "./CreatorFrame.tsx";
 import { PetFollower } from "../creatures/PetFollower.tsx";
 import type { PetSave } from "../../game/pet.ts";
+import { useDaylight } from "../city/daylight.ts";
 
 // The dressing studio opens on demand and brings the whole human doll with it.
 const DressingStudio = lazy(() =>
@@ -461,6 +462,8 @@ function KeyLight({
 }) {
   const light = useRef<THREE.DirectionalLight>(null);
   const target = useMemo(() => new THREE.Object3D(), []);
+  // the city's fill fades with the sun, so pale stone goes dark after dusk
+  const sun = useDaylight().sun;
   useEffect(() => {
     const l = light.current;
     if (!l) return;
@@ -486,7 +489,7 @@ function KeyLight({
         ref={light}
         position={[2, 5, 6]}
         color="#fff1f4"
-        intensity={fill ? 0.35 : 2.2}
+        intensity={fill ? 0.35 * (0.15 + 0.85 * sun) : 2.2}
         castShadow={shadows}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-9}

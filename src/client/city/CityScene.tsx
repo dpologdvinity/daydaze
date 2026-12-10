@@ -238,7 +238,7 @@ export function CityScene({
       // celestial directional light: sun by day, reused as cool moonlight at
       // night (#16) to avoid shader recompile hitches while keeping the light slot useful
       const wSun = SUN_NOON_INTENSITY * day.sun;
-      const wMoon = 0.38 * day.moon;
+      const wMoon = 0.1 * day.moon;
       const total = wSun + wMoon;
       if (total > 0) {
         const dx =

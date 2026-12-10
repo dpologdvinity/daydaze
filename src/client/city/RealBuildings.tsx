@@ -349,7 +349,7 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
     color: "#ffffff",
     roughness: 0.06,
     metalness: 0,
-    envMapIntensity: 3.5,
+    envMapIntensity: 1.5,
   });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uNight = night;
