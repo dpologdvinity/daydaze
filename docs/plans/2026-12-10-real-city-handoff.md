@@ -100,9 +100,20 @@ material per 64 m chunk (four materials: walls, glass, metal, paint).
 
 See the agent's note in `art/nature/real_trees.md` and `docs/assets.md`.
 
-### Meshy hero props (agent, `public/models/meshy/`)
+### Meshy hero props (`public/models/meshy/street/`, `MeshyStreet.tsx`)
 
-See `art/meshy/meshy-tasks.json` and `docs/assets.md`.
+Nine text-to-3D props (meshy-t2.5 smart topology, PBR refine, 135 credits
+in all; task ids in `art/meshy/meshy-tasks.json` under `street-*`): cobra-head
+street light (every 28 m down both sides of every road), mast-arm traffic
+signal (one per crossing), wire litter basket (two per crossing), newsstand,
+hot dog cart and bus shelter (a share of corners, plus the square's stop),
+sidewalk shed (in front of 7% of tenement blocks), subway entrance (one, by
+the downtown square) and the rooftop water tank (on the roofs
+`waterTowerSpots()` in `realFacade.ts` picks; the painted tower is behind
+`MESHY_TANKS`). Each model is normalized at load to its real height, base on
+the ground, and drawn as instanced parts (`partsOf` from `CityFurniture`).
+The Meshy agent that was meant to do this stalled for two hours without
+spending a credit and was stopped.
 
 ### Cars (agent, `public/models/cars/`)
 
@@ -182,6 +193,9 @@ waits for ten frames and a settle, then screenshots a `?cam=` view).
 - Chunk geometry is built on the main thread when the player nears it: a
   dense chunk takes tens of milliseconds.
 - The sky dome unmounts by day; the `CitySky` shader still compiles.
+- `src/game/credits.test.ts` fails: the new Meshy rows in `docs/assets.md`
+  and `src/game/credits.ts` do not match exactly (quotes or backticks in the
+  "used for" text); the Poly Haven texture rows match.
 - `SUN_NOON_INTENSITY` and `hdriDayIntensity` have tests in
   `src/game/city/daylight.test.ts` that may now fail; the credits test and
   `budget.test.ts` likely fail too (never run this session).
