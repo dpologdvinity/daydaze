@@ -42,7 +42,8 @@ export const EL_MATERIALS: Record<ElBox["kind"], THREE.MeshStandardMaterial> = {
   steel: boxMapped(
     new THREE.MeshStandardMaterial({
       ...groundMaps("metal_plate"),
-      color: "#96ada7",
+      // the El is painted dark green steel, like the real ones
+      color: "#3a4a3e",
       roughness: 0.58,
       metalness: 0.32,
       emissive: "#22302d",
@@ -54,7 +55,7 @@ export const EL_MATERIALS: Record<ElBox["kind"], THREE.MeshStandardMaterial> = {
   stone: boxMapped(
     new THREE.MeshStandardMaterial({
       ...groundMaps("concrete_wall_008"),
-      color: "#d4cec4",
+      color: "#9a948c",
       roughness: 0.88,
       emissive: "#2a2630",
       emissiveIntensity: 0.4,
