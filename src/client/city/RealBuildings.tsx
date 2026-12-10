@@ -127,10 +127,11 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
           "vBoxP = boxP;",
           "vec3 boxA = abs(normalize(mat3(modelMatrix) * objectNormal));",
           "vec2 boxUv = boxA.y >= max(boxA.x, boxA.z) ? boxP.xz : boxA.x >= boxA.z ? boxP.zy : boxP.xy;",
-          "vTexUv = vec3(boxUv * aTex.y, aTex.x);",
-          "vMapUv = boxUv * aTex.y;",
-          "vNormalMapUv = boxUv * aTex.y;",
-          "vRoughnessMapUv = boxUv * aTex.y;",
+          "vec2 turnedUv = aTex.y < 0.0 ? boxUv.yx : boxUv;",
+          "vTexUv = vec3(turnedUv * abs(aTex.y), aTex.x);",
+          "vMapUv = vTexUv.xy;",
+          "vNormalMapUv = vTexUv.xy;",
+          "vRoughnessMapUv = vTexUv.xy;",
         ].join("\n"),
       );
     shader.fragmentShader = shader.fragmentShader

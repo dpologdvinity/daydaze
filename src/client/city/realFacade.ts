@@ -35,6 +35,11 @@ export const WALL_SETS = [
   ["bitumen", 0.5],
   ["tarred_gravel", 0.5],
   ["painted_plaster_wall", 0.5],
+  // a negative repeat turns the scan a quarter: planks run along the wall
+  ["weathered_plank_siding", -0.5],
+  ["white_planks_clean", -0.5],
+  ["grey_roof_01", 0.4],
+  ["roof_slates_02", 0.4],
 ] as const;
 type WallSet = (typeof WALL_SETS)[number][0];
 const layerOf = (id: WallSet): number => WALL_SETS.findIndex(([k]) => k === id);
@@ -51,6 +56,7 @@ export type Archetype =
   | "tower"
   | "loft"
   | "beach"
+  | "house"
   | "stucco";
 
 /** One building's recipe: picked from its style, district and a hash of its id. */
@@ -70,22 +76,28 @@ export type Recipe = {
   fireEscape: boolean;
   waterTower: boolean;
   cornice: number;
+  /** Window frames and mullions. */
+  frame: string;
 };
 
+// the scans that read as New York brick (brown_brick_02 is a rubble
+// sandstone, dark_brick_wall a glazed black brick: neither is a street here)
 const BRICKS: WallSet[] = [
   "red_brick_03",
-  "brown_brick_02",
   "yellow_brick",
   "brick_wall_005",
+  "factory_brick",
+  "red_brick_03",
   "worn_brick_wall",
-  "brick_wall_005",
 ];
+// painted brick: the white scans take a tint; painted_brick is a sky blue
 const PAINTED: { wall: WallSet; tint: string }[] = [
-  { wall: "painted_brick", tint: "#e8e2d6" },
+  { wall: "white_sandstone_blocks_02", tint: "#e8e2d6" },
   { wall: "white_bricks", tint: "#d8d4cc" },
-  { wall: "painted_brick", tint: "#8a8f8c" },
+  { wall: "white_sandstone_blocks_02", tint: "#8a8f8c" },
   { wall: "white_bricks", tint: "#b7c2b8" },
-  { wall: "painted_brick", tint: "#4a4f4f" },
+  { wall: "white_sandstone_blocks_02", tint: "#4a4f4f" },
+  { wall: "painted_brick", tint: "#ffffff" },
 ];
 const PASTELS = [
   "#f3e6d2",
@@ -127,14 +139,14 @@ export function recipeOf(b: Building): Recipe {
       archetype = tall ? "prewar" : b.height <= 16 ? "brownstone" : "prewar";
       break;
     case "beachside":
-      archetype = b.style === "deck" || r(3) < 0.7 ? "beach" : "stucco";
+      archetype = b.style === "deck" || r(3) < 0.8 ? "beach" : "stucco";
       break;
     case "arts-district":
       archetype =
         b.style === "warehouse" ? "loft" : r(4) < 0.5 ? "castiron" : "walkup";
       break;
     case "suburbia":
-      archetype = r(5) < 0.5 ? "brownstone" : "stucco";
+      archetype = r(5) < 0.85 ? "house" : "brownstone";
       break;
     case "fairground":
       archetype = "stucco";
@@ -162,7 +174,7 @@ export function recipeOf(b: Building): Recipe {
   const base: Omit<Recipe, "archetype"> = {
     wall: brick,
     tint: "#ffffff",
-    trim: "white_sandstone_blocks_02",
+    trim: "sandstone_blocks_05",
     trimTint: "#cfc5b4",
     floorHeight: 3.3,
     bayWidth: 3.4,
@@ -174,6 +186,7 @@ export function recipeOf(b: Building): Recipe {
     fireEscape: r(10) < 0.75,
     waterTower: r(11) < 0.45,
     cornice: 0.8,
+    frame: r(24) < 0.5 ? "#e9e6df" : "#1c1c1e",
   };
   switch (archetype) {
     case "walkup":
@@ -202,15 +215,16 @@ export function recipeOf(b: Building): Recipe {
         storefront: true,
         fireEscape: r(15) < 0.6,
         cornice: 1.2,
+        frame: "#2a2d2a",
       };
     case "brownstone":
       return {
         ...base,
         archetype,
-        wall: r(16) < 0.7 ? "large_sandstone_blocks" : "sandstone_blocks_05",
-        tint: r(17) < 0.7 ? "#9c7a62" : "#c8b79e",
-        trim: "large_sandstone_blocks",
-        trimTint: "#8a6a54",
+        wall: r(16) < 0.6 ? "sandstone_blocks_05" : "large_sandstone_blocks",
+        tint: r(17) < 0.7 ? "#a07b5e" : "#c8b79e",
+        trim: "sandstone_blocks_05",
+        trimTint: "#8f6f58",
         floorHeight: 3.6,
         bayWidth: 2.6,
         windowWidth: 1.0,
@@ -221,14 +235,15 @@ export function recipeOf(b: Building): Recipe {
         fireEscape: false,
         waterTower: false,
         cornice: 1.0,
+        frame: "#2b2218",
       };
     case "prewar":
       return {
         ...base,
         archetype,
-        wall: r(18) < 0.5 ? "white_sandstone_blocks_02" : "yellow_brick",
+        wall: r(18) < 0.5 ? "sandstone_blocks_05" : "yellow_brick",
         tint: r(18) < 0.5 ? "#d8cfbd" : "#ffffff",
-        trim: "white_sandstone_blocks_02",
+        trim: "sandstone_blocks_05",
         trimTint: "#d2c8b6",
         floorHeight: 3.5,
         bayWidth: 3.6,
@@ -237,6 +252,7 @@ export function recipeOf(b: Building): Recipe {
         groundHeight: 5.0,
         fireEscape: false,
         cornice: 1.3,
+        frame: "#3a3630",
       };
     case "tower":
       return {
@@ -256,6 +272,7 @@ export function recipeOf(b: Building): Recipe {
         fireEscape: false,
         waterTower: false,
         cornice: 0,
+        frame: "#1c1c1e",
       };
     case "loft":
       return {
@@ -270,25 +287,52 @@ export function recipeOf(b: Building): Recipe {
         groundHeight: 4.6,
         trimTint: "#6e665b",
         cornice: 0.7,
+        frame: "#1c1c1e",
       };
     case "beach":
+      // Ocean City: vinyl-sided beach blocks with balconies over the strip
       return {
         ...base,
         archetype,
-        wall: r(21) < 0.5 ? "white_stucco" : "painted_brick",
+        wall: r(21) < 0.7 ? "white_planks_clean" : "weathered_plank_siding",
         tint: pastel,
-        trim: "white_stucco",
+        trim: "white_planks_clean",
         trimTint: "#f7f3ea",
-        floorHeight: 3.2,
-        bayWidth: 3.0,
-        windowWidth: 1.3,
-        windowHeight: 1.5,
-        reveal: 0.15,
+        floorHeight: 3.1,
+        bayWidth: 3.2,
+        windowWidth: 1.6,
+        windowHeight: 2.0,
+        reveal: 0.12,
         groundHeight: 3.8,
-        storefront: true,
+        storefront: storefrontStyle || r(25) < 0.6,
         fireEscape: false,
         waterTower: false,
-        cornice: 0.35,
+        cornice: 0.3,
+        frame: "#f4f2ec",
+      };
+    case "house":
+      // a suburban house: clapboard, shutters, a gable roof and a porch
+      return {
+        ...base,
+        archetype,
+        wall: r(26) < 0.6 ? "white_planks_clean" : "weathered_plank_siding",
+        tint:
+          ["#f1ede4", "#d9d4c4", "#c9cfc2", "#d7dde6", "#e6dcc4", "#b9b2a4"][
+            Math.floor(r(27) * 6)
+          ] ?? "#f1ede4",
+        trim: "white_planks_clean",
+        trimTint: "#f4f2ec",
+        floorHeight: 3.0,
+        bayWidth: 3.0,
+        windowWidth: 1.1,
+        windowHeight: 1.5,
+        reveal: 0.1,
+        groundHeight: 3.2,
+        storefront: false,
+        fireEscape: false,
+        waterTower: false,
+        cornice: 0,
+        frame: "#f4f2ec",
       };
     case "stucco":
       return {
@@ -309,6 +353,7 @@ export function recipeOf(b: Building): Recipe {
         fireEscape: false,
         waterTower: r(23) < 0.2,
         cornice: 0.4,
+        frame: "#e9e6df",
       };
   }
 }
@@ -569,7 +614,9 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
 
   const tower = rc.archetype === "tower";
   const stoop = rc.archetype === "brownstone";
-  const parapet = tower ? 0.6 : 0.9;
+  const house = rc.archetype === "house";
+  const beach = rc.archetype === "beach";
+  const parapet = house ? 0 : tower ? 0.6 : beach ? 0.5 : 0.9;
   const groundH = Math.min(rc.groundHeight, H - 1);
   const floors = Math.max(1, Math.floor((H - groundH - 0.3) / rc.floorHeight));
   const floorH = (H - groundH - 0.3) / floors;
@@ -642,32 +689,28 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
       [0, 0],
       true,
     );
-    // a dark frame cross: one vertical and one horizontal mullion
-    const mw = 0.05;
+    // the frame: a border around the pane and a cross of mullions
+    const mw = 0.04;
     const mid = s;
-    metal.quad(
-      [
-        at(f, mid - mw, y, -d + 0.02),
-        at(f, mid + mw, y, -d + 0.02),
-        at(f, mid + mw, y + h, -d + 0.02),
-        at(f, mid - mw, y + h, -d + 0.02),
-      ],
-      f.n.clone(),
-      METAL_DARK,
-      [0, 0],
-    );
+    const fq = (s0: number, s1: number, a: number, b: number) =>
+      paint.quad(
+        [
+          at(f, s0, a, -d + 0.02),
+          at(f, s1, a, -d + 0.02),
+          at(f, s1, b, -d + 0.02),
+          at(f, s0, b, -d + 0.02),
+        ],
+        f.n.clone(),
+        rc.frame,
+        [0, 0],
+      );
+    fq(mid - mw, mid + mw, y, y + h);
     const my = y + h * 0.55;
-    metal.quad(
-      [
-        at(f, l, my - mw, -d + 0.02),
-        at(f, rgt, my - mw, -d + 0.02),
-        at(f, rgt, my + mw, -d + 0.02),
-        at(f, l, my + mw, -d + 0.02),
-      ],
-      f.n.clone(),
-      METAL_DARK,
-      [0, 0],
-    );
+    fq(l, rgt, my - mw, my + mw);
+    fq(l, l + 0.07, y, y + h);
+    fq(rgt - 0.07, rgt, y, y + h);
+    fq(l, rgt, y, y + 0.07);
+    fq(l, rgt, y + h - 0.07, y + h);
     if (sillStone) {
       // sill: a stone ledge below, lintel: a stone band above
       slab(f, l - 0.08, rgt + 0.08, y - 0.1, y, 0.1, tint, trimTex);
@@ -745,6 +788,44 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
       tint,
       trimTex,
     );
+  };
+  // a railing along the outer edge of a deck `out` from the wall: posts,
+  // balusters and a top rail across the front, rails back to the wall at each end
+  const rail = (
+    f: Face,
+    s0: number,
+    s1: number,
+    y: number,
+    out: number,
+    color: string,
+    g: Group3,
+  ) => {
+    const top = y + 1.05;
+    g.box(
+      at(f, s0, top, out - 0.05),
+      at(f, s1, top + 0.05, out),
+      color,
+      [0, 0],
+    );
+    g.box(
+      at(f, s0, top, 0.02),
+      at(f, s0 + 0.05, top + 0.05, out),
+      color,
+      [0, 0],
+    );
+    g.box(
+      at(f, s1 - 0.05, top, 0.02),
+      at(f, s1, top + 0.05, out),
+      color,
+      [0, 0],
+    );
+    for (let sp = s0; sp <= s1 + 0.01; sp += 0.16)
+      g.box(
+        at(f, sp - 0.012, y, out - 0.035),
+        at(f, sp + 0.012, top, out - 0.015),
+        color,
+        [0, 0],
+      );
   };
   // a box flush on a face from s0..s1, y0..y1, standing `out` proud of the wall
   const slab = (
@@ -919,7 +1000,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
               at(f, s0, top, -inset),
             ],
             f.n.clone(),
-            paneTint(0.9, 0.2),
+            paneTint(0.9, 0.9),
             [0, 0],
             [0, 0],
             true,
@@ -932,7 +1013,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
               at(f, dc + 1, top, -inset),
             ],
             f.n.clone(),
-            paneTint(0.9, 0.2),
+            paneTint(0.9, 0.9),
             [0, 0],
             [0, 0],
             true,
@@ -981,7 +1062,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
               at(f, s0, top, -inset),
             ],
             f.n.clone(),
-            paneTint(0.9, r(31 + i)),
+            paneTint(0.9, 0.9),
             [0, 0],
             [0, 0],
             true,
@@ -1297,6 +1378,38 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
       // the floor line on cast iron: an entablature band across the whole front
       if (rc.archetype === "castiron")
         slab(f, 0, L, y1 - 0.25, y1 + 0.05, 0.2, rc.trimTint, trimTex);
+      // beach blocks: a balcony across the front of every upper floor
+      if (beach && f.front) {
+        const deep = 1.4;
+        paint.box(
+          at(f, 0.1, y0 - 0.12, 0),
+          at(f, L - 0.1, y0 + 0.02, deep),
+          "#e8e4dc",
+          [0, 0],
+        );
+        rail(f, 0.1, L - 0.1, y0 + 0.02, deep, "#f4f2ec", paint);
+      }
+      // houses: shutters beside each window
+      if (house)
+        for (let i = 0; i < bays; i++) {
+          const s = (i + 0.5) * bayW;
+          const sh =
+            ["#2d3a2e", "#1f2a3c", "#3a2a22", "#2a2a2a"][
+              Math.floor(r(28) * 4)
+            ] ?? "#2d3a2e";
+          paint.box(
+            at(f, s - winW / 2 - 0.42, y0 + sill, 0),
+            at(f, s - winW / 2 - 0.06, y0 + sill + winH, 0.05),
+            sh,
+            [0, 0],
+          );
+          paint.box(
+            at(f, s + winW / 2 + 0.06, y0 + sill, 0),
+            at(f, s + winW / 2 + 0.42, y0 + sill + winH, 0.05),
+            sh,
+            [0, 0],
+          );
+        }
     }
 
     // fire escape on the front of walk-ups: a landing per floor and stairs between
@@ -1462,6 +1575,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
       tower ? trimTex : wallTex,
       tower ? rc.trimTint : rc.tint,
     );
+    if (parapet === 0) continue;
     // the parapet's top and inner face
     wall.quad(
       [
@@ -1488,6 +1602,126 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
   }
 
   // roof
+  const w = x1 - x0,
+    dpt = z1 - z0;
+  if (house) {
+    // a gable roof with the ridge along the long side, eaves past the walls,
+    // gable ends in the siding, and a brick chimney
+    const along = w >= dpt;
+    const rise = Math.min(w, dpt) * 0.38;
+    const e = 0.45;
+    const shingles: [number, number] = [
+      layerOf(r(29) < 0.5 ? "grey_roof_01" : "roof_slates_02"),
+      0.4,
+    ];
+    const ridgeY = H + rise;
+    const roofTint = r(29) < 0.5 ? "#8a8784" : "#5e5a56";
+    if (along) {
+      const zm = (z0 + z1) / 2;
+      wall.quad(
+        [
+          v(x0 - e, H - 0.1, z1 + e),
+          v(x1 + e, H - 0.1, z1 + e),
+          v(x1 + e, ridgeY, zm),
+          v(x0 - e, ridgeY, zm),
+        ],
+        v(0, dpt / 2, rise).normalize(),
+        roofTint,
+        shingles,
+      );
+      wall.quad(
+        [
+          v(x1 + e, H - 0.1, z0 - e),
+          v(x0 - e, H - 0.1, z0 - e),
+          v(x0 - e, ridgeY, zm),
+          v(x1 + e, ridgeY, zm),
+        ],
+        v(0, dpt / 2, -rise).normalize(),
+        roofTint,
+        shingles,
+      );
+      // underside of the eaves and the gable ends
+      wall.quad(
+        [
+          v(x0 - e, H - 0.1, z1 + e),
+          v(x0 - e, H - 0.1, z0 - e),
+          v(x1 + e, H - 0.1, z0 - e),
+          v(x1 + e, H - 0.1, z1 + e),
+        ],
+        v(0, -1, 0),
+        rc.trimTint,
+        trimTex,
+      );
+      wall.quad(
+        [v(x1, H, z0), v(x1, H, z1), v(x1, ridgeY, zm), v(x1, ridgeY, zm)],
+        v(1, 0, 0),
+        rc.tint,
+        wallTex,
+      );
+      wall.quad(
+        [v(x0, H, z1), v(x0, H, z0), v(x0, ridgeY, zm), v(x0, ridgeY, zm)],
+        v(-1, 0, 0),
+        rc.tint,
+        wallTex,
+      );
+    } else {
+      const xm = (x0 + x1) / 2;
+      wall.quad(
+        [
+          v(x1 + e, H - 0.1, z0 - e),
+          v(x1 + e, H - 0.1, z1 + e),
+          v(xm, ridgeY, z1 + e),
+          v(xm, ridgeY, z0 - e),
+        ],
+        v(rise, w / 2, 0).normalize(),
+        roofTint,
+        shingles,
+      );
+      wall.quad(
+        [
+          v(x0 - e, H - 0.1, z1 + e),
+          v(x0 - e, H - 0.1, z0 - e),
+          v(xm, ridgeY, z0 - e),
+          v(xm, ridgeY, z1 + e),
+        ],
+        v(-rise, w / 2, 0).normalize(),
+        roofTint,
+        shingles,
+      );
+      wall.quad(
+        [
+          v(x0 - e, H - 0.1, z1 + e),
+          v(x0 - e, H - 0.1, z0 - e),
+          v(x1 + e, H - 0.1, z0 - e),
+          v(x1 + e, H - 0.1, z1 + e),
+        ],
+        v(0, -1, 0),
+        rc.trimTint,
+        trimTex,
+      );
+      wall.quad(
+        [v(x0, H, z1), v(x1, H, z1), v(xm, ridgeY, z1), v(xm, ridgeY, z1)],
+        v(0, 0, 1),
+        rc.tint,
+        wallTex,
+      );
+      wall.quad(
+        [v(x1, H, z0), v(x0, H, z0), v(xm, ridgeY, z0), v(xm, ridgeY, z0)],
+        v(0, 0, -1),
+        rc.tint,
+        wallTex,
+      );
+    }
+    const cx = x0 + w * (0.25 + 0.5 * r(31)),
+      cz = z0 + dpt * (0.3 + 0.4 * r(32));
+    wall.box(
+      v(cx - 0.4, H - 0.5, cz - 0.4),
+      v(cx + 0.4, ridgeY + 0.6, cz + 0.4),
+      "#ffffff",
+      [layerOf("red_brick_03"), 0.45],
+    );
+    return merge([wall, glass, metal, paint]);
+  }
   const gravel = r(80) < 0.4;
   wall.quad(
     [v(x0, H, z1), v(x1, H, z1), v(x1, H, z0), v(x0, H, z0)],
@@ -1495,9 +1729,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
     gravel ? "#b9b1a4" : "#5a5753",
     gravel ? [layerOf("tarred_gravel"), 0.5] : roofTex,
   );
-  const w = x1 - x0,
-    dpt = z1 - z0;
-  if (!tower && w > 10 && dpt > 8) {
+  if (!tower && !beach && w > 10 && dpt > 8) {
     // stair bulkhead
     const bx = x0 + 2 + r(81) * (w - 6),
       bz = z0 + 2 + r(82) * (dpt - 5);

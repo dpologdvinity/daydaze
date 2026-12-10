@@ -98,6 +98,10 @@ const SETS: readonly (readonly [string, Source, string?])[] = [
   ["blue_plaster_wall", "polyhaven"],
   ["concrete_panels", "polyhaven"],
   ["precast_concrete_wall", "polyhaven"],
+  ["weathered_plank_siding", "polyhaven"],
+  ["white_planks_clean", "polyhaven"],
+  ["grey_roof_01", "polyhaven"],
+  ["roof_slates_02", "polyhaven"],
   // real-city roads and sidewalks
   ["road_damaged", "polyhaven"],
   ["clean_asphalt", "polyhaven"],
