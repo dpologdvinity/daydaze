@@ -216,7 +216,7 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
           "vec3 rcInterior = mix(rcRoom, vec3(0.72, 0.70, 0.66), rcBlind);",
           "vec3 rcCloth = mix(vec3(0.80, 0.74, 0.66), vec3(0.62, 0.66, 0.70), step(0.5, fract(rcVar * 7.0)));",
           "rcInterior = mix(rcInterior, rcCloth, rcCurtain);",
-          "diffuseColor.rgb = rcInterior * vec3(0.82, 0.88, 0.95);",
+          "diffuseColor.rgb = rcInterior * vec3(0.82, 0.88, 0.95) * 0.25;",
         ].join("\n"),
       )
       .replace(
@@ -227,6 +227,8 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
           "float rcOn = max(step(0.6, rcLit) * uNight, step(0.95, rcLit) * 0.35);",
           "vec3 rcWarm = mix(vec3(1.0, 0.80, 0.52), vec3(0.88, 0.93, 1.0), step(0.8, rcVar));",
           "totalEmissiveRadiance += rcWarm * rcOn * (0.9 + 1.1 * fract(rcLit * 7.0)) * mix(1.0, 0.45, rcBlind) * mix(1.0, 0.6, rcCurtain);",
+          // daylight on blinds and curtains, which sit right behind the glass
+          "totalEmissiveRadiance += rcInterior * (0.35 * (1.0 - uNight)) * max(rcBlind, rcCurtain);",
         ].join("\n"),
       );
   };

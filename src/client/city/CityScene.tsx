@@ -385,8 +385,8 @@ export function CityScene({
         shadow-camera-bottom={-90}
         shadow-camera-near={1}
         shadow-camera-far={500}
-        shadow-bias={-0.0006}
-        shadow-normalBias={0.08}
+        shadow-bias={-0.0008}
+        shadow-normalBias={0.3}
       />
       <primitive object={sunTarget} />
       {/* A failed panorama leaves the city with its regular lights and glass. */}
