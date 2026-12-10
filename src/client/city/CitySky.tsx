@@ -84,23 +84,20 @@ void main() {
   if (up > 0.02) {
     vec2 p = vDir.xz / (up + 0.15) * 1.6 + vec2(uTime * 0.012 * uMotion, 0.0);
     float cover = smoothstep(0.5, 0.8, cloudNoise(p));
-    vec3 cloud = mix(vec3(0.16, 0.09, 0.3), uGlow * 0.55, 0.3 + 0.4 * glow);
+    vec3 cloud = mix(vec3(0.13, 0.12, 0.12), uGlow * 0.45, 0.3 + 0.4 * glow);
     col = mix(col, cloud, cover * 0.6 * smoothstep(0.02, 0.22, up));
   }
 
-  // The far silhouette echoes the authored city: rotundas, slender spires,
-  // scalloped roofs and tiered garden palaces rather than apartment towers.
+  // The far silhouette: flat-roofed apartment blocks and office slabs of
+  // uneven height, a few taller towers, like a real skyline past the river.
   float angle = atan(vDir.x, vDir.z);
-  float sector = (angle + 3.14159) / 6.28318 * 64.0;
+  float sector = (angle + 3.14159) / 6.28318 * 96.0;
   float column = floor(sector);
   float across = abs(fract(sector) * 2.0 - 1.0);
   float kind = hash21(vec2(column, 19.0));
-  float base = 0.018 + 0.055 * hash21(vec2(column, 3.0));
-  float crown = 0.035 + 0.075 * hash21(vec2(column, 7.0));
-  float profile = sqrt(max(0.0, 1.0 - across * across));
-  if (kind > 0.28 && kind < 0.55) profile = pow(1.0 - across, 1.8);
-  if (kind >= 0.55 && kind < 0.78) profile = floor((1.0 - across) * 3.0) / 3.0;
-  if (kind >= 0.78) profile = pow(max(0.0, cos(across * 4.712)), 0.7) * 0.7;
+  float base = 0.012 + 0.03 * hash21(vec2(column, 3.0));
+  float crown = (kind > 0.85 ? 0.09 : 0.03) * hash21(vec2(column, 7.0));
+  float profile = step(across, 0.92);
   float tower = base + crown * profile;
   float edge = 1.0 - smoothstep(tower, tower + 0.003, up);
   // no towers over the sea: from the shore south, the view out to the water
@@ -108,7 +105,7 @@ void main() {
   edge *= 1.0 - smoothstep(0.02, 0.2, vDir.z) * smoothstep(uShoreZ - 120.0, uShoreZ - 20.0, uCamZ);
   vec2 cell = vec2(angle * 140.0, up * 420.0);
   float lit = step(0.72, hash21(floor(cell))) * step(fract(cell.x), 0.55) * step(fract(cell.y), 0.5);
-  vec3 nightCol = vec3(0.07, 0.04, 0.15) + uGlow * lit * 0.8;
+  vec3 nightCol = vec3(0.045, 0.045, 0.055) + uGlow * lit * 0.6;
   // Sunlit ivory, old copper and rose stone dissolve into the atmosphere.
   vec3 stone = mix(vec3(0.68, 0.61, 0.65), vec3(0.38, 0.57, 0.58), step(0.45, kind));
   stone = mix(stone, vec3(0.76, 0.7, 0.59), step(0.8, kind));
