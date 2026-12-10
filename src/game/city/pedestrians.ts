@@ -9,7 +9,6 @@ import {
   HAIR_STYLES,
   MENSWEAR,
   SHORT_CUTS,
-  OUTFIT_COLORS,
   SKINS,
   DEFAULT_LOOK,
   type Look,
@@ -22,6 +21,24 @@ import { PARK } from "./park.ts";
 import { daylightAt } from "./daylight.ts";
 import { SHOP_Z1 } from "./boardwalk.ts";
 import { CITY_SURFACES } from "./layout.ts";
+
+/** What people on a real street wear: blacks, navies, grays, whites, denim,
+ * the odd olive, rust or burgundy; the wardrobe's bright dyes stay in the
+ * shops (OUTFIT_COLORS). */
+const STREET_COLORS: readonly string[] = [
+  "#141018",
+  "#1c2233",
+  "#3a5a8a",
+  "#4a4a4f",
+  "#8a8d92",
+  "#e8e2d6",
+  "#f2e6c8",
+  "#6b7a2a",
+  "#b5502a",
+  "#6a1a2a",
+  "#141018",
+  "#2a2f3a",
+];
 
 export type Pedestrian = {
   /** The strip she paces: from `a` to `b` along its middle, offset by `lane`. */
@@ -146,7 +163,7 @@ export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
             hairStyle: pick(SHORT_CUTS, rand(i, 5)),
             hairColor: pick(HAIR_COLORS.slice(0, 4), rand(i, 6)).id,
             outfit: pick(MENSWEAR, rand(i, 7)),
-            outfitColor: pick(OUTFIT_COLORS, rand(i, 8)).id,
+            outfitColor: pick(STREET_COLORS, rand(i, 8)),
             lips: "lips-bare-balm",
             brows: "brows-sculpted-espresso",
             beard: pick(BEARDS, rand(i, 10)).id,
@@ -158,7 +175,7 @@ export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
             hairStyle: pick(STREET_HAIR, rand(i, 5)).id,
             hairColor: pick(HAIR_COLORS, rand(i, 6)).id,
             outfit: jogs ? "shorts" : pick(STREET_OUTFITS, rand(i, 7)),
-            outfitColor: pick(OUTFIT_COLORS, rand(i, 8)).id,
+            outfitColor: pick(STREET_COLORS, rand(i, 8)),
             gait,
           },
     };

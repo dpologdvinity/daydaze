@@ -75,7 +75,7 @@ export const EL_MATERIALS: Record<ElBox["kind"], THREE.MeshStandardMaterial> = {
   roof: boxMapped(
     new THREE.MeshStandardMaterial({
       ...groundMaps("corrugated_iron"),
-      color: "#68aba0",
+      color: "#3b3f3a",
       roughness: 0.65,
       metalness: 0.22,
       emissive: "#163a35",
