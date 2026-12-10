@@ -12,7 +12,13 @@ import { BUILDINGS, type Building } from "../../game/city/layout.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useDaylight } from "./daylight.ts";
-import { chunkGeometry, chunkKey, GROUPS, WALL_SETS } from "./realFacade.ts";
+import {
+  chunkGeometry,
+  chunkKey,
+  GROUPS,
+  SIGN_TEXTS,
+  WALL_SETS,
+} from "./realFacade.ts";
 
 /** Updated with the player's position whenever the city plan reloads. */
 export const cityReal = createStore<{ at: Vec2 }>({ at: [0, 0] });
@@ -182,6 +188,57 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
  * curtains in some panes, and rooms lit one by one after dark. The pane's
  * vertex color carries how lit it is (red) and which dressing it has (green);
  * its uvs run 0..1 across the pane. */
+/** The shop-sign atlas: one 1024x64 row per SIGN_TEXTS entry, dark lettering
+ * in a font picked by the row on white, so the vertex color tints the board;
+ * then the same rows as white lettering on black, so the color tints the
+ * letters instead. Lit from inside after dark through the emissive map. */
+function signMaterial(): THREE.MeshStandardMaterial {
+  const w = 1024;
+  const h = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h * SIGN_TEXTS.length * 2;
+  const g = canvas.getContext("2d");
+  const fonts = [
+    '700 44px "Helvetica Neue", Arial, sans-serif',
+    '900 42px Impact, "Arial Black", sans-serif',
+    '700 42px Georgia, "Times New Roman", serif',
+    '400 46px "Brush Script MT", "Segoe Script", cursive',
+    '700 40px "Trebuchet MS", Verdana, sans-serif',
+    '800 40px Futura, "Century Gothic", sans-serif',
+  ];
+  const inks = ["#111111", "#7a1414", "#13306b", "#1f4d2a", "#222222"];
+  if (g) {
+    const half = h * SIGN_TEXTS.length;
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, w, half);
+    g.fillStyle = "#000000";
+    g.fillRect(0, half, w, half);
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    SIGN_TEXTS.forEach((text, i) => {
+      const y = i * h;
+      g.font = fonts[(i * 7) % fonts.length] ?? fonts[0] ?? "";
+      g.fillStyle = inks[(i * 3) % inks.length] ?? "#111111";
+      g.fillText(text, w / 2, y + h / 2 + 2, 400);
+      g.fillStyle = "#ffffff";
+      g.fillText(text, w / 2, half + y + h / 2 + 2, 400);
+    });
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({
+    map,
+    vertexColors: true,
+    roughness: 0.55,
+    metalness: 0,
+    emissive: "#ffffff",
+    emissiveMap: map,
+    emissiveIntensity: 0,
+  });
+}
+
 function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -226,10 +283,10 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
           "vec2 rcCell = floor(vWin * vec2(14.0, 6.0));",
           "float rcH = rcHash2(rcCell + floor(vColor.b * 50.0) + rcVar * 3.0);",
           "vec3 rcGoods = vec3(0.55 + 0.4 * sin(rcH * 6.28), 0.5 + 0.35 * sin(rcH * 6.28 + 2.1), 0.45 + 0.4 * sin(rcH * 6.28 + 4.2));",
-          "rcGoods = mix(rcGoods, vec3(0.5, 0.47, 0.43), 0.55);",
+          "rcGoods = mix(rcGoods, vec3(0.5, 0.47, 0.43), 0.72);",
           "rcGoods = mix(vec3(0.36, 0.33, 0.29), rcGoods, step(0.45, rcH)) * (0.45 + 0.55 * smoothstep(0.0, 0.3, fract(vWin.y * 6.0)));",
           "float rcShelf = step(0.9, fract(vWin.y * 6.0));",
-          "vec3 rcShopWall = mix(rcGoods, vec3(0.1, 0.09, 0.08), rcShelf) * smoothstep(0.0, 0.12, vWin.y) * 0.75;",
+          "vec3 rcShopWall = mix(rcGoods, vec3(0.1, 0.09, 0.08), rcShelf) * smoothstep(0.0, 0.12, vWin.y) * 0.55;",
           "rcInterior = mix(rcInterior, rcShopWall, rcShop);",
           "diffuseColor.rgb = rcInterior * vec3(0.82, 0.88, 0.95) * 0.25;",
         ].join("\n"),
@@ -243,7 +300,7 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
           "vec3 rcWarm = mix(vec3(1.0, 0.80, 0.52), vec3(0.88, 0.93, 1.0), step(0.8, rcVar));",
           "totalEmissiveRadiance += rcWarm * rcOn * (0.8 + 1.0 * rcVar) * mix(1.0, 0.45, rcBlind) * mix(1.0, 0.6, rcCurtain);",
           // the shop's own lights, on all day, brighter after dark
-          "totalEmissiveRadiance += rcShopWall * rcShop * (0.6 + 1.4 * uNight);",
+          "totalEmissiveRadiance += rcShopWall * rcShop * (0.35 + 1.6 * uNight);",
           // daylight on blinds and curtains, which sit right behind the glass
           "totalEmissiveRadiance += rcInterior * (0.35 * (1.0 - uNight)) * max(rcBlind, rcCurtain);",
         ].join("\n"),
@@ -283,8 +340,12 @@ export function RealBuildings() {
         roughness: 0.85,
         metalness: 0,
       }),
+      signMaterial(),
     ];
   }, [arrays, night]);
+  // the boards light up with the neon
+  const signs = materials?.[4];
+  if (signs) signs.emissiveIntensity = 0.5 * day.neon;
   const group = useMemo(() => new THREE.Group(), []);
   const built = useMemo(() => new Map<string, THREE.Mesh>(), []);
   const { at } = cityReal.use();
@@ -325,7 +386,7 @@ export function RealBuildings() {
     [materials],
   );
 
-  // keep the static type honest: four groups, four materials
+  // keep the static type honest: five groups, five materials
   if (materials && materials.length !== GROUPS.length)
     throw new Error("real city materials");
   return null;

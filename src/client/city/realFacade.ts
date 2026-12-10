@@ -46,7 +46,85 @@ type WallSet = (typeof WALL_SETS)[number][0];
 const layerOf = (id: WallSet): number => WALL_SETS.findIndex(([k]) => k === id);
 
 /** Material groups of a building geometry, in RealBuildings' material order. */
-export const GROUPS = ["wall", "glass", "metal", "paint"] as const;
+export const GROUPS = ["wall", "glass", "metal", "paint", "sign"] as const;
+
+/** Shop names painted on the sign bands (RealBuildings draws the atlas):
+ * the generic trades of any American block, one row each. */
+export const SIGN_TEXTS = [
+  "DELI & GROCERY",
+  "LAUNDROMAT",
+  "PIZZA",
+  "NAILS & SPA",
+  "PHARMACY",
+  "DRY CLEANERS",
+  "99¢ DISCOUNT",
+  "BAGELS",
+  "HARDWARE",
+  "BARBER SHOP",
+  "TAX & NOTARY",
+  "FLORIST",
+  "SHOE REPAIR",
+  "OPTICAL",
+  "FAMILY DENTAL",
+  "PHONE REPAIR",
+  "FRESH FISH MARKET",
+  "CHINESE RESTAURANT",
+  "HALAL FOOD",
+  "TACOS",
+  "COFFEE",
+  "DINER",
+  "LOCKSMITH",
+  "PET SUPPLY",
+  "HAIR SALON",
+  "VARIETY STORE",
+  "FITNESS",
+  "YOGA",
+  "BOOKS",
+  "RECORDS",
+  "VINTAGE",
+  "THRIFT",
+  "BAKERY",
+  "ICE CREAM",
+  "JUICE BAR",
+  "KARAOKE",
+  "PRINTING & COPIES",
+  "FURNITURE",
+  "MATTRESS OUTLET",
+  "BIKE SHOP",
+  "SUSHI",
+  "RAMEN",
+  "FRIED CHICKEN",
+  "BUBBLE TEA",
+  "SANDWICHES",
+  "NAIL SALON",
+  "CHECK CASHING",
+  "URGENT CARE",
+  "PAWN & JEWELRY",
+  "BEAUTY SUPPLY",
+  "TATTOO",
+  "ELECTRONICS",
+  "SMOOTHIES",
+  "DUMPLINGS",
+  "SOUVENIRS",
+  "SURF SHOP",
+] as const;
+
+/** Sign board tints: the first SIGN_LIGHT tint a white board with dark
+ * lettering (the atlas's first half); the rest tint the lettering on a
+ * black board (its second half). */
+const SIGN_TINTS = [
+  "#f4ecd8",
+  "#ffffff",
+  "#f2c230",
+  "#efe6c8",
+  "#f0d8a0",
+  "#e8463c",
+  "#3fbf7f",
+  "#4f8fe6",
+  "#f2c230",
+  "#f0f0f0",
+] as const;
+const SIGN_LIGHT = 5;
 export type Group = (typeof GROUPS)[number];
 
 export type Archetype =
@@ -376,8 +454,9 @@ class Group3 {
     tex: readonly [number, number],
     uv: readonly [number, number] = [0, 0],
     /** Window glass: corner uvs 0..1 across the pane, and `tint` is a
-     * "#rrggbb" whose red is how lit the room is and green its blinds. */
-    pane = false,
+     * "#rrggbb" whose red is how lit the room is and green its blinds. A
+     * [u0, v0, u1, v1] rect maps the quad's corners onto an atlas cell. */
+    pane: boolean | readonly [number, number, number, number] = false,
   ) {
     const base = this.positions.length / 3;
     this.color.set(tint);
@@ -392,7 +471,10 @@ class Group3 {
       this.normals.push(n.x, n.y, n.z);
       this.colors.push(this.color.r, this.color.g, this.color.b);
       const c = CORNERS[i] ?? [0, 0];
-      this.uvs.push(pane ? c[0] : uv[0], pane ? c[1] : uv[1]);
+      if (typeof pane !== "boolean") {
+        const [u0, v0, u1, v1] = pane;
+        this.uvs.push(c[0] ? u1 : u0, c[1] ? v1 : v0);
+      } else this.uvs.push(pane ? c[0] : uv[0], pane ? c[1] : uv[1]);
       this.tex.push(tex[0], tex[1]);
     });
     this.index.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -594,6 +676,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
   const glass = new Group3();
   const metal = new Group3();
   const paint = new Group3();
+  const sign = new Group3();
   const wallTex: [number, number] = [
     layerOf(rc.wall),
     WALL_SETS[layerOf(rc.wall)][1],
@@ -959,6 +1042,29 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
           [0, 0],
           0,
           paint,
+        );
+        // the shop's name over the board: one atlas row, the middle share
+        // of it that matches the band's aspect (a row is 16:1)
+        const tintAt = Math.floor(r(32) * SIGN_TINTS.length);
+        const row =
+          Math.floor(r(31) * SIGN_TEXTS.length) +
+          (tintAt >= SIGN_LIGHT ? SIGN_TEXTS.length : 0);
+        const rows = SIGN_TEXTS.length * 2;
+        const y0 = top + 0.05,
+          y1 = groundH - 0.15;
+        const a = Math.min(1, (L - 0.4) / (y1 - y0) / 16);
+        sign.quad(
+          [
+            at(f, 0.2, y0, 0.125),
+            at(f, L - 0.2, y0, 0.125),
+            at(f, L - 0.2, y1, 0.125),
+            at(f, 0.2, y1, 0.125),
+          ],
+          f.n,
+          SIGN_TINTS[tintAt] ?? "#ffffff",
+          [0, 0],
+          [0, 0],
+          [0.5 - a / 2, 1 - (row + 1) / rows, 0.5 + a / 2, 1 - row / rows],
         );
       }
       const pierW = tower ? 0.12 : 0.5;
@@ -1863,7 +1969,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
       "#ffffff",
       [layerOf("red_brick_03"), 0.45],
     );
-    return merge([wall, glass, metal, paint]);
+    return merge([wall, glass, metal, paint, sign]);
   }
   const gravel = r(80) < 0.4;
   wall.quad(
@@ -2014,7 +2120,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
     );
   }
 
-  return merge([wall, glass, metal, paint]);
+  return merge([wall, glass, metal, paint, sign]);
 }
 
 function merge(groups: readonly Group3[]): THREE.BufferGeometry {
