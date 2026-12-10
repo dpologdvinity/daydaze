@@ -220,8 +220,9 @@ export function CityScene({
     if (fog.current) {
       fog.current.color.setRGB(...day.fog);
       // clear days see far; night closes in
+      // a little aerial perspective by day: real streets haze past a block
       fog.current.near =
-        (120 + 120 * day.sun) * (1 - (kind === "storm" ? 0.5 * rain : 0));
+        (120 + 40 * day.sun) * (1 - (kind === "storm" ? 0.5 * rain : 0));
       // the fog is thick by the camera's far plane (600 at the Medium render
       // distance, see World.tsx), so the city's edge dissolves into the
       // horizon instead of ending in a cut
