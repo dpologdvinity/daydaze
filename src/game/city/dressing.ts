@@ -816,18 +816,25 @@ function parked(
 /** Parked cars at the kerbs: a row along the avenue and along each cross street. */
 function parkedCars(): ParkedSpot[] {
   const out: ParkedSpot[] = [];
-  for (let x = -186; x <= 186; x += 13) {
-    if (nearCross(x, 9)) continue;
-    for (const z of [-5.2, 5.2]) {
-      if (hash(x, z) < 0.3) continue;
-      parked(out, x, z, 0, hash(z, x));
-    }
-  }
-  for (const cx of CROSS_X) {
-    for (const x of [cx - 3.7, cx + 3.7]) {
-      for (let z = -186; z <= 186; z += 13) {
-        if (Math.abs(z) < 11 || hash(x, z) < 0.3) continue;
-        parked(out, x, z, Math.PI / 2, hash(x, z));
+  // every road, both curbs: the parking lane traffic.ts keeps clear (2.4 m at
+  // the curb), a car every 7.2 m with a gap in three of ten, clear of corners
+  const at = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
+  for (const e of ROAD_EDGES) {
+    const a = at.get(e.from);
+    const b = at.get(e.to);
+    if (!a || !b) continue;
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    const ux = dx / len;
+    const uz = dz / len;
+    const off = e.width / 2 - 1.2;
+    for (let s = 14; s < len - 14; s += 7.2) {
+      for (const side of [1, -1]) {
+        const x = a[0] + ux * s - uz * off * side;
+        const z = a[1] + uz * s + ux * off * side;
+        if (hash(x, z) < 0.3) continue;
+        parked(out, x, z, Math.atan2(uz, ux), hash(z, x));
       }
     }
   }
