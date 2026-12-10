@@ -656,6 +656,78 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
       slab(f, l - 0.1, rgt + 0.1, y + h, y + h + 0.22, 0.06, tint, trimTex);
     }
   };
+  // the wall of a face between y0 and y1 with holes left for the openings:
+  // piers between them at full height, strips below and above each
+  const punched = (
+    f: Face,
+    y0: number,
+    y1: number,
+    holes: readonly { s0: number; s1: number; b: number; t: number }[],
+  ) => {
+    const sorted = [...holes].sort((a, b) => a.s0 - b.s0);
+    const wq = (s0: number, s1: number, a: number, b: number) => {
+      if (s1 - s0 < 1e-3 || b - a < 1e-3) return;
+      wall.quad(
+        [at(f, s0, a, 0), at(f, s1, a, 0), at(f, s1, b, 0), at(f, s0, b, 0)],
+        f.n.clone(),
+        rc.tint,
+        wallTex,
+      );
+    };
+    let cursor = 0;
+    for (const h of sorted) {
+      wq(cursor, h.s0, y0, y1);
+      wq(h.s0, h.s1, y0, h.b);
+      wq(h.s0, h.s1, h.t, y1);
+      cursor = h.s1;
+    }
+    wq(cursor, f.length, y0, y1);
+  };
+  // the four inner faces of a hole in the wall, `d` deep, in the trim stone
+  const reveals = (
+    f: Face,
+    l: number,
+    rgt: number,
+    y: number,
+    top: number,
+    d: number,
+  ) => {
+    const tint = rc.trimTint;
+    wall.quad(
+      [at(f, l, y, 0), at(f, l, y, -d), at(f, l, top, -d), at(f, l, top, 0)],
+      f.u.clone(),
+      tint,
+      trimTex,
+    );
+    wall.quad(
+      [
+        at(f, rgt, y, -d),
+        at(f, rgt, y, 0),
+        at(f, rgt, top, 0),
+        at(f, rgt, top, -d),
+      ],
+      f.u.clone().negate(),
+      tint,
+      trimTex,
+    );
+    wall.quad(
+      [
+        at(f, l, top, 0),
+        at(f, l, top, -d),
+        at(f, rgt, top, -d),
+        at(f, rgt, top, 0),
+      ],
+      v(0, -1, 0),
+      tint,
+      trimTex,
+    );
+    wall.quad(
+      [at(f, l, y, -d), at(f, l, y, 0), at(f, rgt, y, 0), at(f, rgt, y, -d)],
+      v(0, 1, 0),
+      tint,
+      trimTex,
+    );
+  };
   // a box flush on a face from s0..s1, y0..y1, standing `out` proud of the wall
   const slab = (
     f: Face,
@@ -970,14 +1042,27 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
       }
     } else if (stoop && f.front) {
       // brownstone: a raised parlor floor over a basement, reached by a stoop
-      const base = 0;
-      wallQuad(0, L, base, groundH);
       const doorS = f.door ?? bayW * 0.5 + 0.2;
+      const cellar: { s0: number; s1: number; b: number; t: number }[] = [];
       for (let i = 0; i < bays; i++) {
         const s = (i + 0.5) * bayW;
         if (Math.abs(s - doorS) < bayW * 0.6) continue;
-        window(f, s, 0.9, winW * 0.9, 1.1, 0.5);
+        cellar.push({
+          s0: s - winW * 0.45,
+          s1: s + winW * 0.45,
+          b: 0.9,
+          t: 2.0,
+        });
       }
+      cellar.push({
+        s0: doorS - 0.9,
+        s1: doorS + 0.9,
+        b: groundH - 0.3,
+        t: groundH,
+      });
+      punched(f, 0, groundH, cellar);
+      for (const o of cellar.slice(0, -1))
+        window(f, (o.s0 + o.s1) / 2, o.b, o.s1 - o.s0, o.t - o.b, 0.5);
       // the stoop: steps up to a parlor door
       const steps = 8,
         rise = (groundH - 0.3) / steps,
@@ -1082,12 +1167,24 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
       // a stone band at the parlor floor line
       slab(f, 0, L, groundH - 0.3, groundH - 0.1, 0.12, rc.trimTint, trimTex);
     } else {
-      // plain ground floor: wall with the regular windows set a little higher
-      wallQuad(0, L, 0, groundH);
+      // plain ground floor: the wall punched around its windows and door
+      const openings: { s0: number; s1: number; b: number; t: number }[] = [];
+      const doorBay = f.door !== null ? Math.floor(f.door / bayW) : -1;
       for (let i = 0; i < bays; i++) {
         const s = (i + 0.5) * bayW;
-        if (f.door !== null && Math.abs(s - f.door) < bayW * 0.6) {
-          // a plain entrance door
+        if (i === doorBay) {
+          openings.push({ s0: s - 0.7, s1: s + 0.7, b: 0, t: 2.4 });
+          continue;
+        }
+        const b = tower ? 1.2 : Math.max(1.2, groundH - winH - 1.0);
+        const h = tower ? groundH - 2.0 : winH;
+        openings.push({ s0: s - winW / 2, s1: s + winW / 2, b, t: b + h });
+      }
+      punched(f, 0, groundH, openings);
+      for (let i = 0; i < bays; i++) {
+        const s = (i + 0.5) * bayW;
+        if (i === doorBay) {
+          // a plain entrance door, recessed, with stone reveals
           paint.quad(
             [
               at(f, s - 0.7, 0, -0.3),
@@ -1099,39 +1196,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
             "#1d1f22",
             [0, 0],
           );
-          wall.quad(
-            [
-              at(f, s - 0.7, 0, 0),
-              at(f, s - 0.7, 0, -0.3),
-              at(f, s - 0.7, 2.4, -0.3),
-              at(f, s - 0.7, 2.4, 0),
-            ],
-            f.u.clone(),
-            rc.trimTint,
-            trimTex,
-          );
-          wall.quad(
-            [
-              at(f, s + 0.7, 0, -0.3),
-              at(f, s + 0.7, 0, 0),
-              at(f, s + 0.7, 2.4, 0),
-              at(f, s + 0.7, 2.4, -0.3),
-            ],
-            f.u.clone().negate(),
-            rc.trimTint,
-            trimTex,
-          );
-          wall.quad(
-            [
-              at(f, s - 0.7, 2.4, 0),
-              at(f, s - 0.7, 2.4, -0.3),
-              at(f, s + 0.7, 2.4, -0.3),
-              at(f, s + 0.7, 2.4, 0),
-            ],
-            v(0, -1, 0),
-            rc.trimTint,
-            trimTex,
-          );
+          reveals(f, s - 0.7, s + 0.7, 0, 2.4, 0.3);
           continue;
         }
         if (tower) window(f, s, 1.2, winW, groundH - 2.0, 0.6, false);

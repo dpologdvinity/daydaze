@@ -220,7 +220,7 @@ export function windowSky(day: Daylight): Rgb {
 }
 
 /** The directional sun's intensity at noon (CityScene scales it by Daylight.sun). */
-export const SUN_NOON_INTENSITY = 2.6;
+export const SUN_NOON_INTENSITY = 5.2;
 
 /**
  * Upward cosine-weighted irradiance of the daytime panorama

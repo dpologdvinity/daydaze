@@ -449,7 +449,16 @@ function FpsMeter({ tier }: { tier: QualityTier }) {
  * on it casts them, riding along with the player so a small map around the doll
  * stays sharp wherever she walks.
  */
-function KeyLight({ player, shadows }: { player: Player; shadows: boolean }) {
+function KeyLight({
+  player,
+  shadows,
+  fill,
+}: {
+  player: Player;
+  shadows: boolean;
+  /** In the city the sun leads and this is only a soft fill. */
+  fill: boolean;
+}) {
   const light = useRef<THREE.DirectionalLight>(null);
   const target = useMemo(() => new THREE.Object3D(), []);
   useEffect(() => {
@@ -477,7 +486,7 @@ function KeyLight({ player, shadows }: { player: Player; shadows: boolean }) {
         ref={light}
         position={[2, 5, 6]}
         color="#fff1f4"
-        intensity={2.2}
+        intensity={fill ? 0.35 : 2.2}
         castShadow={shadows}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-9}
@@ -917,7 +926,11 @@ export function World({
           />
           <Dancing mood={mood} move={dance} />
           <Wearing style={swimFor(def, swim)?.style ?? "outfit"} />
-          <KeyLight player={player} shadows={active.shadows} />
+          <KeyLight
+            player={player}
+            shadows={active.shadows}
+            fill={room === "city"}
+          />
           {/* a weekly night on here tints the light and fills the air */}
           {room !== "city" && (
             <Suspense fallback={null}>
