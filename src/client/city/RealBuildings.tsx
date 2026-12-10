@@ -199,7 +199,12 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "uniform float uNight;\nvarying vec2 vWin;\nvoid main() {",
+        [
+          "uniform float uNight;",
+          "varying vec2 vWin;",
+          "float rcHash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+          "void main() {",
+        ].join("\n"),
       )
       .replace(
         "#include <color_fragment>",
@@ -216,6 +221,15 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
           "vec3 rcInterior = mix(rcRoom, vec3(0.72, 0.70, 0.66), rcBlind);",
           "vec3 rcCloth = mix(vec3(0.80, 0.74, 0.66), vec3(0.62, 0.66, 0.70), step(0.5, fract(rcVar * 7.0)));",
           "rcInterior = mix(rcInterior, rcCloth, rcCurtain);",
+          // shop fronts (lit 1.0): shelves of goods against a lit back wall
+          "float rcShop = step(0.95, rcLit);",
+          "vec2 rcCell = floor(vWin * vec2(7.0, 4.0));",
+          "float rcH = rcHash2(rcCell + floor(vColor.b * 50.0) + rcVar * 3.0);",
+          "vec3 rcGoods = vec3(0.55 + 0.4 * sin(rcH * 6.28), 0.5 + 0.35 * sin(rcH * 6.28 + 2.1), 0.45 + 0.4 * sin(rcH * 6.28 + 4.2));",
+          "rcGoods = mix(vec3(0.42, 0.38, 0.33), rcGoods, step(0.4, rcH)) * (0.55 + 0.45 * smoothstep(0.0, 0.25, fract(vWin.y * 4.0)));",
+          "float rcShelf = step(0.93, fract(vWin.y * 4.0));",
+          "vec3 rcShopWall = mix(rcGoods, vec3(0.1, 0.09, 0.08), rcShelf) * smoothstep(0.0, 0.08, vWin.y);",
+          "rcInterior = mix(rcInterior, rcShopWall, rcShop);",
           "diffuseColor.rgb = rcInterior * vec3(0.82, 0.88, 0.95) * 0.25;",
         ].join("\n"),
       )
@@ -224,9 +238,11 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
         [
           "#include <emissivemap_fragment>",
           // which rooms are lit, and how warm, varies window to window
-          "float rcOn = max(step(0.6, rcLit) * uNight, step(0.95, rcLit) * 0.35);",
+          "float rcOn = step(0.6, rcLit) * (1.0 - rcShop) * uNight;",
           "vec3 rcWarm = mix(vec3(1.0, 0.80, 0.52), vec3(0.88, 0.93, 1.0), step(0.8, rcVar));",
           "totalEmissiveRadiance += rcWarm * rcOn * (0.8 + 1.0 * rcVar) * mix(1.0, 0.45, rcBlind) * mix(1.0, 0.6, rcCurtain);",
+          // the shop's own lights, on all day, brighter after dark
+          "totalEmissiveRadiance += rcShopWall * rcShop * (0.6 + 1.4 * uNight);",
           // daylight on blinds and curtains, which sit right behind the glass
           "totalEmissiveRadiance += rcInterior * (0.35 * (1.0 - uNight)) * max(rcBlind, rcCurtain);",
         ].join("\n"),
