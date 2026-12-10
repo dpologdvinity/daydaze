@@ -255,7 +255,7 @@ export function hemiShareWithHdri(neon: number): number {
  * (Daylight.sun, 0..1): sky light follows the sun, with a twilight floor.
  */
 export function hdriDayIntensity(sun: number): number {
-  return 0.05 + 0.24 * Math.min(1, Math.max(0, sun));
+  return 0.04 + 0.12 * Math.min(1, Math.max(0, sun));
 }
 
 /** Subtle per-hour color grade for the Realistic (Neutral tone-mapped) look. */

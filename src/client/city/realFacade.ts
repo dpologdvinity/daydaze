@@ -926,7 +926,16 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
           top + 0.05,
           groundH - 0.15,
           0.12,
-          ["#2b2622", "#1f2a33", "#3a1f1f", "#1e2e24"][Math.floor(r(30) * 4)],
+          [
+            "#2b2622",
+            "#1f2a33",
+            "#7a1f1f",
+            "#1e2e24",
+            "#c9a227",
+            "#2f4f7a",
+            "#e8e2d6",
+            "#1a1a1a",
+          ][Math.floor(r(30) * 8)],
           [0, 0],
           0,
           paint,
@@ -1000,7 +1009,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
               at(f, s0, top, -inset),
             ],
             f.n.clone(),
-            paneTint(0.9, 0.9),
+            paneTint(1.0, 0.9),
             [0, 0],
             [0, 0],
             true,
@@ -1013,7 +1022,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
               at(f, dc + 1, top, -inset),
             ],
             f.n.clone(),
-            paneTint(0.9, 0.9),
+            paneTint(1.0, 0.9),
             [0, 0],
             [0, 0],
             true,
@@ -1062,7 +1071,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
               at(f, s0, top, -inset),
             ],
             f.n.clone(),
-            paneTint(0.9, 0.9),
+            paneTint(1.0, 0.9),
             [0, 0],
             [0, 0],
             true,
@@ -1082,7 +1091,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
           );
         }
         // an awning over some bays: a sloped fabric sheet on two arms
-        if (!tower && !isDoor && r(40 + i) < 0.35) {
+        if (!tower && !isDoor && r(40 + i) < 0.5) {
           const color =
             b.sign?.color && r(41 + i) < 0.5
               ? b.sign.color

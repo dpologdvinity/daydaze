@@ -188,7 +188,7 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
     color: "#ffffff",
     roughness: 0.06,
     metalness: 0,
-    envMapIntensity: 1.6,
+    envMapIntensity: 3.5,
   });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uNight = night;
@@ -224,7 +224,7 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
         [
           "#include <emissivemap_fragment>",
           // which rooms are lit, and how warm, varies window to window
-          "float rcOn = step(0.6, rcLit) * uNight;",
+          "float rcOn = max(step(0.6, rcLit) * uNight, step(0.95, rcLit) * 0.35);",
           "vec3 rcWarm = mix(vec3(1.0, 0.80, 0.52), vec3(0.88, 0.93, 1.0), step(0.8, rcVar));",
           "totalEmissiveRadiance += rcWarm * rcOn * (0.9 + 1.1 * fract(rcLit * 7.0)) * mix(1.0, 0.45, rcBlind) * mix(1.0, 0.6, rcCurtain);",
         ].join("\n"),
