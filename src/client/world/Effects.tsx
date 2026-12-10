@@ -14,6 +14,7 @@ import type { RoomId } from "../../game/rooms.ts";
 import { ColorGrading } from "../effects/ColorGrading.tsx";
 import { DrunkPost } from "../effects/DrunkPost.tsx";
 import { AutoExposure } from "./AutoExposure.tsx";
+import { useDaylight } from "../city/daylight.ts";
 
 /**
  * The post stack. `post` adds bloom and the vignette (not with `natural`), `ao` adds ambient
@@ -43,6 +44,10 @@ export default function Effects({
   // it the edges are smoothed by SMAA instead. No halfRes: n8ao's half-size
   // target is a shim that three 0.187 rejects (it threw on every frame).
   const look = aoLook(tier);
+  // by day the city's sun pushes every white wall and car past the bloom
+  // threshold, so the glow waits for the neon (full strength indoors)
+  const neon = useDaylight().neon;
+  const glow = room === "city" ? 0.15 + 0.85 * neon : 1;
   return (
     <EffectComposer multisampling={ao ? 0 : 2}>
       {ao && (
@@ -56,9 +61,9 @@ export default function Effects({
       {post && (
         <Bloom
           mipmapBlur
-          luminanceThreshold={1}
+          luminanceThreshold={1 + 2 * (1 - glow)}
           luminanceSmoothing={0.2}
-          intensity={bloom}
+          intensity={bloom * glow}
           radius={0.72}
         />
       )}

@@ -206,7 +206,7 @@ export function laneTint(neon: number): Rgb {
  * lights to bloom at all. `neon` is Daylight.neon (0 day, 1 night).
  */
 export function lampGain(neon: number): number {
-  return 0.5 + 7 * Math.min(1, Math.max(0, neon));
+  return 0.15 + 7 * Math.min(1, Math.max(0, neon));
 }
 
 /**

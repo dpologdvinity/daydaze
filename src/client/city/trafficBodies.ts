@@ -66,8 +66,8 @@ function trafficMaterial(lamp: { value: number }): THREE.MeshStandardMaterial {
           "float partPaint = step(0.5, vPart) * step(vPart, 1.5);",
           "float partLight = step(1.5, vPart) * step(vPart, 2.5);",
           "float partGlass = step(2.5, vPart);",
-          "roughnessFactor = mix(roughnessFactor, 0.22, partPaint);",
-          "roughnessFactor = mix(roughnessFactor, 0.15, partLight);",
+          "roughnessFactor = mix(roughnessFactor, 0.32, partPaint);",
+          "roughnessFactor = mix(roughnessFactor, 0.5, partLight);",
           "roughnessFactor = mix(roughnessFactor, 0.08, partGlass);",
         ].join("\n"),
       )
