@@ -398,6 +398,7 @@ export function CityScene({
             <CityHdri
               night={afterDark}
               sun={day.sun}
+              backdrop={day.sun >= 0.75}
               onReady={setHdriReady}
               glass={realistic && reflections ? meshes : undefined}
             />
@@ -409,7 +410,9 @@ export function CityScene({
           <CityMaterialDetail meshes={meshes} ground={groundMaterial} />
         </Suspense>
       )}
-      {(day.neon > 0.35 || tier === "low") && (
+      {/* the panorama backs the city in full daylight; dawn, dusk and night
+          keep the shader dome, whose colors follow the hour */}
+      {(day.sun < 0.75 || tier === "low") && (
         <CitySky night={day.neon} storm={kind === "storm" ? rain : 0} />
       )}
       {rain > 0 && !reduced && (
