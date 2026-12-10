@@ -327,7 +327,12 @@ function FurnitureModel({
 export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
   const low = useQuality() === "low";
   const { ao } = useGraphics();
-  const { spots, at, overview } = cityFurniture.use();
+  const { spots: allSpots, at, overview } = cityFurniture.use();
+  // the Meshy signals (MeshyStreet.tsx) replace the kit's traffic lights
+  const spots = useMemo(
+    () => allSpots.filter((s) => s.kind !== "trafficlight"),
+    [allSpots],
+  );
   // the baked occlusion under each piece, for where the occlusion pass is off
   const pads = useMemo(() => contactPads(CAPACITY), []);
   useEffect(
