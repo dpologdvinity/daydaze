@@ -13,6 +13,8 @@ import type { Vec2 } from "../../game/walk.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useDaylight } from "./daylight.ts";
 import {
+  type Attach,
+  type Attachments,
   chunkGeometry,
   chunkKey,
   GROUPS,
@@ -24,6 +26,12 @@ import {
 
 /** Updated with the player's position whenever the city plan reloads. */
 export const cityReal = createStore<{ at: Vec2 }>({ at: [0, 0] });
+/** Where the built chunks hang their Meshy air conditioners and fire escape
+ * landings (MeshyStreet.tsx draws them); grows as chunks build. */
+export const facadeProps = createStore<{
+  ac: readonly Attach[];
+  escape: readonly Attach[];
+}>({ ac: [], escape: [] });
 
 /** Chunks within this distance of the player are built and drawn. */
 const RADIUS = 520;
@@ -445,25 +453,37 @@ export function RealBuildings() {
   if (signs) signs.emissiveIntensity = 0.5 * day.neon;
   const group = useMemo(() => new THREE.Group(), []);
   const built = useMemo(() => new Map<string, THREE.Mesh>(), []);
+  const hung = useMemo(() => new Map<string, Attachments>(), []);
   const { at } = cityReal.use();
 
   useEffect(() => {
     if (!materials) return;
+    let grew = false;
     for (const [key, list] of CHUNKS) {
       const [cx, cz] = key.split(",").map((n) => (Number(n) + 0.5) * 64);
       const near = Math.hypot((cx ?? 0) - at[0], (cz ?? 0) - at[1]) < RADIUS;
       let mesh = built.get(key);
       if (near && !mesh) {
-        mesh = new THREE.Mesh(chunkGeometry(list), materials);
+        const out: Attachments = { ac: [], escape: [] };
+        mesh = new THREE.Mesh(chunkGeometry(list, out), materials);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.name = `real-city ${key}`;
         built.set(key, mesh);
+        hung.set(key, out);
+        grew = true;
         group.add(mesh);
       }
       if (mesh) mesh.visible = near;
     }
-  }, [at, built, group, materials]);
+    if (grew) {
+      const all = [...hung.values()];
+      facadeProps.set({
+        ac: all.flatMap((h) => h.ac),
+        escape: all.flatMap((h) => h.escape),
+      });
+    }
+  }, [at, built, group, hung, materials]);
 
   useEffect(() => {
     scene.add(group);

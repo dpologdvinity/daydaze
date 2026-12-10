@@ -2271,7 +2271,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/planter_box_01",
         usedFor:
-          "Sidewalk planter boxes, with two Wild Rooibos Bush plants in the soil (art/street/build_real_shrubs.py).",
+          "Sidewalk planter boxes, with two Anthurium Botany 01 plants in the soil (art/street/build_real_shrubs.py).",
       },
       {
         title: "Coral Reef Set 1",
@@ -2664,10 +2664,10 @@ export const CREDITS: readonly {
         usedFor: "Tool rack by the community garden shed.",
       },
       {
-        title: "Wild Rooibos Bush",
+        title: "Anthurium Botany 01",
         author: "Poly Haven",
         license: "CC0 1.0",
-        url: "https://polyhaven.com/a/wild_rooibos_bush",
+        url: "https://polyhaven.com/a/anthurium_botany_01",
         usedFor:
           "City and garden hedges (a row of three scanned bushes) and the bushes in the sidewalk planters.",
       },
@@ -2998,6 +2998,78 @@ export const CREDITS: readonly {
         url: "https://www.meshy.ai",
         usedFor:
           "public/models/meshy/street/hotdog-cart.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Window air conditioner",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/window-ac.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Fire escape landing and stair",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/fire-escape.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Rooftop HVAC unit",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/rooftop-hvac.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Rooftop satellite dish cluster",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/satellite-dishes.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Halal food cart",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/halal-cart.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Sidewalk fruit stand",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/fruit-stand.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Row of newspaper boxes",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/newspaper-boxes.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Street vendor table",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/vendor-table.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Bus stop sign pole",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/bus-stop-sign.glb, the real city's street props (MeshyStreet.tsx).",
       },
       {
         title: "Con Ed style steam vent stack",

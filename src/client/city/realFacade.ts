@@ -690,7 +690,19 @@ const paneTint = (lit: number, variant: number): string => {
 };
 
 /** The geometry of one building, grouped for RealBuildings' four materials. */
-export function buildingGeometry(b: Building): THREE.BufferGeometry {
+/** A spot for a Meshy prop hung on a facade (MeshyStreet.tsx): world
+ * position at street level 0 and the yaw that faces the wall's normal. */
+export type Attach = { x: number; y: number; z: number; yaw: number };
+export type Attachments = { ac: Attach[]; escape: Attach[] };
+/** Meshy window air conditioners and fire escape modules replace the painted
+ * boxes when the caller collects attachments. */
+const MESHY_AC = true;
+const MESHY_ESCAPES = true;
+
+export function buildingGeometry(
+  b: Building,
+  out?: Attachments,
+): THREE.BufferGeometry {
   const rc = recipeOf(b);
   const r = seeded(b);
   const wall = new Group3();
@@ -1702,12 +1714,21 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
         window(f, s, y0 + sill, winW, winH, lit);
         // an air conditioner in some windows, on the sill
         if (rc.archetype !== "castiron" && lit > 0.78) {
-          metal.box(
-            at(f, s - 0.3, y0 + sill, -0.05),
-            at(f, s + 0.3, y0 + sill + 0.4, 0.22),
-            "#b9bcbf",
-            [0, 0],
-          );
+          if (out && MESHY_AC) {
+            const p = at(f, s, y0 + sill - 0.02, 0.08);
+            out.ac.push({
+              x: p.x,
+              y: p.y - 0.14,
+              z: p.z,
+              yaw: Math.atan2(f.n.x, f.n.z),
+            });
+          } else
+            metal.box(
+              at(f, s - 0.3, y0 + sill, -0.05),
+              at(f, s + 0.3, y0 + sill + 0.4, 0.22),
+              "#b9bcbf",
+              [0, 0],
+            );
         }
       }
       // the floor line on cast iron: an entablature band across the whole front
@@ -1781,113 +1802,125 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
     if (rc.fireEscape && f.front && floors >= 2 && bays >= 3) {
       const center =
         ((bays - 1) * 0.5 + 0.5 + (r(70) < 0.5 ? -1 : 0)) * bayW + bayW / 2;
-      const half = Math.min(1.4, bayW * 0.9);
-      const depth = 0.95;
-      for (let k = 0; k < floors; k++) {
-        const y = groundH + 0.3 + k * floorH + 0.08;
-        // landing
-        metal.box(
-          at(f, center - half, y, 0.02),
-          at(f, center + half, y + 0.05, depth),
-          METAL_RAIL,
-          [0, 0],
-        );
-        // rails: top rail on three sides, posts and balusters
-        const top = y + 1.0;
-        metal.box(
-          at(f, center - half, top, depth - 0.03),
-          at(f, center + half, top + 0.04, depth),
-          METAL_RAIL,
-          [0, 0],
-        );
-        metal.box(
-          at(f, center - half, top, 0.02),
-          at(f, center - half + 0.03, top + 0.04, depth),
-          METAL_RAIL,
-          [0, 0],
-        );
-        metal.box(
-          at(f, center + half - 0.03, top, 0.02),
-          at(f, center + half, top + 0.04, depth),
-          METAL_RAIL,
-          [0, 0],
-        );
-        for (let s = -half; s <= half + 0.01; s += 0.3) {
+      if (out && MESHY_ESCAPES) {
+        for (let k = 0; k < floors; k++) {
+          const p = at(f, center, groundH + 0.3 + k * floorH + 0.08, 0.05);
+          out.escape.push({
+            x: p.x,
+            y: p.y - 0.14,
+            z: p.z,
+            yaw: Math.atan2(f.n.x, f.n.z),
+          });
+        }
+      } else {
+        const half = Math.min(1.4, bayW * 0.9);
+        const depth = 0.95;
+        for (let k = 0; k < floors; k++) {
+          const y = groundH + 0.3 + k * floorH + 0.08;
+          // landing
           metal.box(
-            at(f, center + s - 0.012, y, depth - 0.03),
-            at(f, center + s + 0.012, top, depth),
+            at(f, center - half, y, 0.02),
+            at(f, center + half, y + 0.05, depth),
+            METAL_RAIL,
+            [0, 0],
+          );
+          // rails: top rail on three sides, posts and balusters
+          const top = y + 1.0;
+          metal.box(
+            at(f, center - half, top, depth - 0.03),
+            at(f, center + half, top + 0.04, depth),
+            METAL_RAIL,
+            [0, 0],
+          );
+          metal.box(
+            at(f, center - half, top, 0.02),
+            at(f, center - half + 0.03, top + 0.04, depth),
+            METAL_RAIL,
+            [0, 0],
+          );
+          metal.box(
+            at(f, center + half - 0.03, top, 0.02),
+            at(f, center + half, top + 0.04, depth),
+            METAL_RAIL,
+            [0, 0],
+          );
+          for (let s = -half; s <= half + 0.01; s += 0.3) {
+            metal.box(
+              at(f, center + s - 0.012, y, depth - 0.03),
+              at(f, center + s + 0.012, top, depth),
+              METAL_RAIL,
+              [0, 0],
+            );
+          }
+          for (let d = 0.25; d < depth - 0.1; d += 0.3) {
+            metal.box(
+              at(f, center - half, y, d - 0.012),
+              at(f, center - half + 0.025, top, d + 0.012),
+              METAL_RAIL,
+              [0, 0],
+            );
+            metal.box(
+              at(f, center + half - 0.025, y, d - 0.012),
+              at(f, center + half, top, d + 0.012),
+              METAL_RAIL,
+              [0, 0],
+            );
+          }
+          // the stair down to the landing below (the lowest has the drop ladder)
+          const yb = k === 0 ? groundH - 2.2 : y - floorH;
+          const sA = center + half - 0.3,
+            sB = center + half - 0.3 - Math.min(2.2, floorH * 0.7);
+          const n1 = f.u
+            .clone()
+            .multiplyScalar(0.0)
+            .addScaledVector(UP, 1)
+            .normalize();
+          const w = 0.22;
+          metal.quad(
+            [
+              at(f, sA, y - 0.02, 0.1),
+              at(f, sA, y - 0.02, 0.1 + w),
+              at(f, sB, yb + 0.02, 0.1 + w),
+              at(f, sB, yb + 0.02, 0.1),
+            ],
+            n1,
+            METAL_RAIL,
+            [0, 0],
+          );
+          metal.quad(
+            [
+              at(f, sA, y - 0.02, 0.1 + w),
+              at(f, sA, y - 0.02, 0.1),
+              at(f, sB, yb + 0.02, 0.1),
+              at(f, sB, yb + 0.02, 0.1 + w),
+            ],
+            n1.clone().negate(),
+            METAL_RAIL,
+            [0, 0],
+          );
+          metal.quad(
+            [
+              at(f, sA, y - 0.02, 0.1 + w + 0.55),
+              at(f, sA, y - 0.02, 0.1 + w + 0.6),
+              at(f, sB, yb + 0.02, 0.1 + w + 0.6),
+              at(f, sB, yb + 0.02, 0.1 + w + 0.55),
+            ],
+            n1,
+            METAL_RAIL,
+            [0, 0],
+          );
+          metal.quad(
+            [
+              at(f, sA, y - 0.02, 0.1 + w + 0.6),
+              at(f, sA, y - 0.02, 0.1 + w + 0.55),
+              at(f, sB, yb + 0.02, 0.1 + w + 0.55),
+              at(f, sB, yb + 0.02, 0.1 + w + 0.6),
+            ],
+            n1.clone().negate(),
             METAL_RAIL,
             [0, 0],
           );
         }
-        for (let d = 0.25; d < depth - 0.1; d += 0.3) {
-          metal.box(
-            at(f, center - half, y, d - 0.012),
-            at(f, center - half + 0.025, top, d + 0.012),
-            METAL_RAIL,
-            [0, 0],
-          );
-          metal.box(
-            at(f, center + half - 0.025, y, d - 0.012),
-            at(f, center + half, top, d + 0.012),
-            METAL_RAIL,
-            [0, 0],
-          );
-        }
-        // the stair down to the landing below (the lowest has the drop ladder)
-        const yb = k === 0 ? groundH - 2.2 : y - floorH;
-        const sA = center + half - 0.3,
-          sB = center + half - 0.3 - Math.min(2.2, floorH * 0.7);
-        const n1 = f.u
-          .clone()
-          .multiplyScalar(0.0)
-          .addScaledVector(UP, 1)
-          .normalize();
-        const w = 0.22;
-        metal.quad(
-          [
-            at(f, sA, y - 0.02, 0.1),
-            at(f, sA, y - 0.02, 0.1 + w),
-            at(f, sB, yb + 0.02, 0.1 + w),
-            at(f, sB, yb + 0.02, 0.1),
-          ],
-          n1,
-          METAL_RAIL,
-          [0, 0],
-        );
-        metal.quad(
-          [
-            at(f, sA, y - 0.02, 0.1 + w),
-            at(f, sA, y - 0.02, 0.1),
-            at(f, sB, yb + 0.02, 0.1),
-            at(f, sB, yb + 0.02, 0.1 + w),
-          ],
-          n1.clone().negate(),
-          METAL_RAIL,
-          [0, 0],
-        );
-        metal.quad(
-          [
-            at(f, sA, y - 0.02, 0.1 + w + 0.55),
-            at(f, sA, y - 0.02, 0.1 + w + 0.6),
-            at(f, sB, yb + 0.02, 0.1 + w + 0.6),
-            at(f, sB, yb + 0.02, 0.1 + w + 0.55),
-          ],
-          n1,
-          METAL_RAIL,
-          [0, 0],
-        );
-        metal.quad(
-          [
-            at(f, sA, y - 0.02, 0.1 + w + 0.6),
-            at(f, sA, y - 0.02, 0.1 + w + 0.55),
-            at(f, sB, yb + 0.02, 0.1 + w + 0.55),
-            at(f, sB, yb + 0.02, 0.1 + w + 0.6),
-          ],
-          n1.clone().negate(),
-          METAL_RAIL,
-          [0, 0],
-        );
       }
     }
 
@@ -2310,6 +2343,42 @@ export function waterTowerSpots(): {
   return out;
 }
 
+/** Rooftop clutter spots (MeshyStreet.tsx): an HVAC unit near the middle of
+ * the bigger flat roofs, a dish cluster at a parapet of the walk-ups. */
+export function roofSpots(): { hvac: Attach[]; dishes: Attach[] } {
+  const hvac: Attach[] = [];
+  const dishes: Attach[] = [];
+  for (const b of BUILDINGS) {
+    const rc = recipeOf(b);
+    if (rc.archetype === "house" || rc.archetype === "beach") continue;
+    const xs = b.footprint.map(([x]) => x);
+    const zs = b.footprint.map(([, z]) => z);
+    const x0 = Math.min(...xs),
+      x1 = Math.max(...xs);
+    const z0 = Math.min(...zs),
+      z1 = Math.max(...zs);
+    const w = x1 - x0,
+      dpt = z1 - z0;
+    const r = seeded(b);
+    const y = b.height - 0.14;
+    if (w > 12 && dpt > 10 && r(81) < 0.4)
+      hvac.push({
+        x: x0 + 3 + r(82) * (w - 6),
+        y,
+        z: z0 + 3 + r(83) * (dpt - 6),
+        yaw: Math.floor(r(84) * 4) * (Math.PI / 2),
+      });
+    if (rc.archetype === "walkup" && w > 8 && r(85) < 0.45)
+      dishes.push({
+        x: x0 + 1 + r(86) * (w - 2),
+        y,
+        z: r(87) < 0.5 ? z0 + 0.6 : z1 - 0.6,
+        yaw: r(88) * Math.PI * 2,
+      });
+  }
+  return { hvac, dishes };
+}
+
 /** Buildings grouped into 64 m chunks so each merged mesh frustum-culls. */
 export const CHUNK = 64;
 export function chunkKey(b: Building): string {
@@ -2323,8 +2392,9 @@ export function chunkKey(b: Building): string {
 /** The merged geometry of a chunk's buildings, with one group per material. */
 export function chunkGeometry(
   buildings: readonly Building[],
+  hang?: Attachments,
 ): THREE.BufferGeometry {
-  const parts = buildings.map(buildingGeometry);
+  const parts = buildings.map((b) => buildingGeometry(b, hang));
   const out = new THREE.BufferGeometry();
   const names = ["position", "normal", "color", "uv", "aTex"] as const;
   const sizes = { position: 3, normal: 3, color: 3, uv: 2, aTex: 2 } as const;

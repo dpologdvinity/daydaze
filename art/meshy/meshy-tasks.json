@@ -2830,5 +2830,149 @@
       "credits": 10
     },
     "note": "Vintage street fire alarm box, NYC street prop for the real city (MeshyStreet.tsx), batch 3, 2026-12-10"
+  },
+  "street-window-ac": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/window-ac.glb",
+    "preview": {
+      "task": "01a261b8-a00a-7730-a69b-fa1507bdf320",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a261b9-aee6-7732-8e31-8096710638d2",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Window air conditioner, NYC street prop for the real city (MeshyStreet.tsx), batch 4, 2026-12-10"
+  },
+  "street-fire-escape": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/fire-escape.glb",
+    "preview": {
+      "task": "01a261b8-b92d-70bb-a8f6-fc0f9574775e",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a261b9-b931-77dc-99ef-6206f7670c08",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Fire escape landing and stair, NYC street prop for the real city (MeshyStreet.tsx), batch 4, 2026-12-10"
+  },
+  "street-rooftop-hvac": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/rooftop-hvac.glb",
+    "preview": {
+      "task": "01a261b8-c4ba-7399-b9a6-680d6716aa6a",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a261b9-cab2-74df-a854-7d9f30cce1b8",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Rooftop HVAC unit, NYC street prop for the real city (MeshyStreet.tsx), batch 4, 2026-12-10"
+  },
+  "street-satellite-dishes": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/satellite-dishes.glb",
+    "preview": {
+      "task": "01a261b8-cf98-7538-b8ed-41cee41c94a8",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a261b9-d5c7-73b4-af30-fa3663a1ab43",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Rooftop satellite dish cluster, NYC street prop for the real city (MeshyStreet.tsx), batch 4, 2026-12-10"
+  },
+  "street-halal-cart": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/halal-cart.glb",
+    "preview": {
+      "task": "01a261b8-dd57-710e-b9b5-6b064700ec2a",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a261b9-dfde-7158-9efa-4c8832890aaf",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Halal food cart, NYC street prop for the real city (MeshyStreet.tsx), batch 4, 2026-12-10"
+  },
+  "street-fruit-stand": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/fruit-stand.glb",
+    "preview": {
+      "task": "01a261b8-e65b-7660-9e55-e3f1f63c9230",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a261b9-eeb2-722f-82da-c28e703dd446",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Sidewalk fruit stand, NYC street prop for the real city (MeshyStreet.tsx), batch 4, 2026-12-10"
+  },
+  "street-newspaper-boxes": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/newspaper-boxes.glb",
+    "preview": {
+      "task": "01a261b8-f3a6-746a-b305-fd519c260b31",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a261b9-f833-7088-a97e-c4c1ddd1b66c",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Row of newspaper boxes, NYC street prop for the real city (MeshyStreet.tsx), batch 4, 2026-12-10"
+  },
+  "street-vendor-table": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/vendor-table.glb",
+    "preview": {
+      "task": "01a261b9-0250-735a-8daf-d50915b0bfef",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a261ba-0350-74e1-b76d-5cf6d9b2a1b9",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Street vendor table, NYC street prop for the real city (MeshyStreet.tsx), batch 4, 2026-12-10"
+  },
+  "street-bus-stop-sign": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/bus-stop-sign.glb",
+    "preview": {
+      "task": "01a261b9-0ae2-73ff-b557-d45ff7cddc75",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a261ba-1142-713d-b510-243e2d472c32",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "Bus stop sign pole, NYC street prop for the real city (MeshyStreet.tsx), batch 4, 2026-12-10"
   }
 }

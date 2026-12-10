@@ -18,12 +18,22 @@ import {
 import { hash } from "../../game/city/hash.ts";
 import { partsOf } from "./CityFurniture.tsx";
 import { FURNITURE, facingOf } from "../../game/city/dressing.ts";
-import { waterTowerSpots } from "./realFacade.ts";
+import { roofSpots, waterTowerSpots } from "./realFacade.ts";
+import { facadeProps } from "./RealBuildings.tsx";
 
 const DIR = "/models/meshy/street";
 
 type Spot = { x: number; y: number; z: number; yaw: number; flat?: boolean };
-type Prop = { file: string; height: number; spots: Spot[] };
+type Prop = {
+  file: string;
+  height: number;
+  spots: Spot[];
+  /** Hung on the facades as their chunks build (RealBuildings.facadeProps). */
+  live?: "ac" | "escape";
+  /** The lift of a live prop's base above its spot (a landing's stair hangs below it). */
+  lift?: number;
+};
+const LIVE_CAPACITY = 6000;
 
 /** Corners of every crossing: the four sidewalk corners, each with the yaw
  * that faces the street. */
@@ -192,6 +202,9 @@ function props(): Prop[] {
   // corner furniture at a share of crossings: mailboxes, kiosks, bike docks
   // and racks, fire alarm boxes, e-bikes, pigeons; steam stacks in the road
   const mailboxes: Spot[] = [];
+  const halal: Spot[] = [];
+  const papers: Spot[] = [];
+  const tables: Spot[] = [];
   const kiosks: Spot[] = [];
   const docks: Spot[] = [];
   const racks: Spot[] = [];
@@ -202,6 +215,11 @@ function props(): Prop[] {
   xs.forEach((c, i) => {
     const [ne, nw, sw, se] = c.corners;
     if (!ne || !nw || !sw || !se) return;
+    if (pick(i, 70) < 0.18) halal.push({ ...nw, x: nw.x - 3.5, z: nw.z - 1.2 });
+    if (pick(i, 71) < 0.3)
+      papers.push({ ...sw, x: sw.x - 3, z: sw.z + 0.5, yaw: Math.PI });
+    if (pick(i, 72) < 0.14)
+      tables.push({ ...se, x: se.x + 1.5, z: se.z + 4.5, yaw: Math.PI * 0.5 });
     if (pick(i, 22) < 0.3)
       mailboxes.push({ ...se, x: se.x + 1.0, z: se.z + 0.6 });
     if (pick(i, 23) < 0.2) kiosks.push({ ...ne, x: ne.x + 4, yaw: 0 });
@@ -258,6 +276,27 @@ function props(): Prop[] {
     );
     barriers.push({ ...s, x: s.x - 6.5, z: s.z + out * 2.4, yaw: 0 });
   }
+  // fruit stands along a share of shop fronts (fronts along x)
+  const fruit: Spot[] = [];
+  BUILDINGS.forEach((b, i) => {
+    if (
+      !b.door ||
+      b.neighborhood === "suburbia" ||
+      b.neighborhood === "fairground"
+    )
+      return;
+    const { front: f, yaw } = facingOf(b);
+    if (yaw !== 0 || f.w < 14 || hash(i, 35) > 0.07) return;
+    fruit.push({
+      x: f.cx + f.w * 0.3,
+      y: 0,
+      z: f.faceZ + f.out1 * 1.3,
+      yaw: f.out1 > 0 ? 0 : Math.PI,
+    });
+  });
+  // a bus stop sign beside every shelter
+  const stopSigns: Spot[] = shelters.map((s) => ({ ...s, x: s.x + 3.2 }));
+  const roofs = roofSpots();
   // suburbia: a mailbox at the curb and a driveway hoop at a share of houses
   const postBoxes: Spot[] = [];
   const hoops: Spot[] = [];
@@ -322,6 +361,15 @@ function props(): Prop[] {
     { file: "bus-shelter", height: 2.7, spots: shelters },
     { file: "sidewalk-shed", height: 4.2, spots: sheds },
     { file: "water-tank", height: 7.5, spots: waterTowerSpots() },
+    { file: "halal-cart", height: 2.4, spots: halal },
+    { file: "fruit-stand", height: 2.3, spots: fruit },
+    { file: "newspaper-boxes", height: 1.2, spots: papers },
+    { file: "vendor-table", height: 2.2, spots: tables },
+    { file: "bus-stop-sign", height: 3.2, spots: stopSigns },
+    { file: "rooftop-hvac", height: 1.8, spots: roofs.hvac },
+    { file: "satellite-dishes", height: 1.6, spots: roofs.dishes },
+    { file: "window-ac", height: 0.42, spots: [], live: "ac" },
+    { file: "fire-escape", height: 3.6, spots: [], live: "escape", lift: -2.6 },
   ];
 }
 
@@ -330,6 +378,8 @@ const PROPS = props();
 function Prop({ prop }: { prop: Prop }) {
   const scene = useThree((s) => s.scene);
   const gltf = useGLTF(`${DIR}/${prop.file}.glb`);
+  const live = facadeProps.use();
+  const spots: readonly Spot[] = prop.live ? live[prop.live] : prop.spots;
   const meshes = useMemo(() => {
     // normalize: real height, base on the ground, centered on its footprint
     const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -338,22 +388,16 @@ function Prop({ prop }: { prop: Prop }) {
     const k = prop.height / Math.max(1e-3, size.y);
     const cx = (box.min.x + box.max.x) / 2;
     const cz = (box.min.z + box.max.z) / 2;
-    const parts = partsOf(gltf.scene, null, Math.max(1, prop.spots.length));
-    const m = new THREE.Matrix4();
+    const parts = partsOf(
+      gltf.scene,
+      null,
+      prop.live ? LIVE_CAPACITY : Math.max(1, prop.spots.length),
+    );
     const norm = new THREE.Matrix4()
       .makeScale(k, k, k)
       .multiply(new THREE.Matrix4().makeTranslation(-cx, -box.min.y, -cz));
-    const flat = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-    prop.spots.forEach((s, i) => {
-      m.makeRotationY(s.yaw);
-      m.setPosition(s.x, s.y + 0.14 + (s.flat ? 0.04 : 0), s.z);
-      if (s.flat) m.multiply(flat);
-      m.multiply(norm);
-      for (const part of parts) part.setMatrixAt(i, m);
-    });
     for (const part of parts) {
-      part.count = prop.spots.length;
-      part.instanceMatrix.needsUpdate = true;
+      part.userData.norm = norm;
       part.castShadow = true;
       part.receiveShadow = true;
       part.name = `meshy ${prop.file}`;
@@ -362,6 +406,31 @@ function Prop({ prop }: { prop: Prop }) {
     }
     return parts;
   }, [gltf, prop]);
+  useEffect(() => {
+    const m = new THREE.Matrix4();
+    const flat = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+    const n = Math.min(spots.length, prop.live ? LIVE_CAPACITY : spots.length);
+    for (let i = 0; i < n; i++) {
+      const s = spots[i];
+      if (!s) continue;
+      m.makeRotationY(s.yaw);
+      m.setPosition(
+        s.x,
+        s.y + 0.14 + (s.flat ? 0.04 : 0) + (prop.lift ?? 0),
+        s.z,
+      );
+      if (s.flat) m.multiply(flat);
+      for (const part of meshes) {
+        const norm: unknown = part.userData.norm;
+        if (norm instanceof THREE.Matrix4)
+          part.setMatrixAt(i, m.clone().multiply(norm));
+      }
+    }
+    for (const part of meshes) {
+      part.count = n;
+      part.instanceMatrix.needsUpdate = true;
+    }
+  }, [meshes, spots, prop]);
   useEffect(() => {
     for (const mesh of meshes) scene.add(mesh);
     return () => {
