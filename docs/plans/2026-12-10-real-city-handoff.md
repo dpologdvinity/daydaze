@@ -107,13 +107,18 @@ in all; task ids in `art/meshy/meshy-tasks.json` under `street-*`): cobra-head
 street light (every 28 m down both sides of every road), mast-arm traffic
 signal (one per crossing), wire litter basket (two per crossing), newsstand,
 hot dog cart and bus shelter (a share of corners, plus the square's stop),
-sidewalk shed (in front of 7% of tenement blocks), subway entrance (one, by
-the downtown square) and the rooftop water tank (on the roofs
+sidewalk shed (in front of 7% of tenement blocks), the rooftop water tank (on the roofs
 `waterTowerSpots()` in `realFacade.ts` picks; the painted tower is behind
 `MESHY_TANKS`). Each model is normalized at load to its real height, base on
 the ground, and drawn as instanced parts (`partsOf` from `CityFurniture`).
-The Meshy agent that was meant to do this stalled for two hours without
-spending a credit and was stopped.
+A second batch added dumpsters (beside sheds and at a few corners),
+siamese standpipes and flat cellar doors along tenement fronts, and six
+parked box trucks at the curb (they may overlap the parked-car lane; no
+collision). The subway entrance came out as a doorway box and is not
+placed (its GLB is kept). 195 credits spent in all; the kit's traffic lights
+and their floating signal bulbs are hidden (`CityFurniture.tsx`,
+`Traffic.tsx`). The Meshy agent that was meant to do this stalled for two
+hours without spending a credit and was stopped.
 
 ### Cars (agent, `public/models/cars/`)
 
@@ -145,7 +150,8 @@ Models and their credits: the trees and Meshy agents recorded theirs in
 - `before-spawn.png`: the dream city at the spawn, before.
 - `after-spawn.png`, `after-wide.png`, `after-night-street.png`,
   `after-sidewalk.png`, `after-storefront.png`, `after-boardwalk.png`,
-  `after-night-wide.png`, `after-park.png`: after.
+  `after-night-wide.png`, `after-park.png`, `after-avenue-corner.png`,
+  `after-corner.png`, `after-wide-props.png`, `after-dusk.png`: after.
 
 More shots from the session (not committed) were taken with `.rc/shot.mjs`
 (git-excluded; a Playwright script that runs full Chromium with SwiftShader,
