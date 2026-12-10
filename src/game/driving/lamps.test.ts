@@ -12,7 +12,7 @@ test("head lamps are at the nose and tail lamps at the tail, off the ground", ()
     assert.ok(tail[2] < -half * 0.8 && tail[2] >= -half, `${key} tail`);
     for (const [x, y] of [head, tail]) {
       assert.ok(x > 0.3 && x < 1.5, `${key} lamp x`);
-      assert.ok(y > 0.3 && y < 1.2, `${key} lamp y`);
+      assert.ok(y > 0.3 && y < 1.6, `${key} lamp y`); // a school bus rides its tail lamps high
     }
   }
 });

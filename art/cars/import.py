@@ -1,4 +1,4 @@
-"""Convert a downloaded Quaternius vehicle (FBX) into a game-ready GLB.
+"""Convert a downloaded vehicle (Quaternius FBX, or a Sketchfab glTF) into a game-ready GLB.
 
 Run through scripts/import-cars.sh, which supplies the sources and optimizes the
 result (CC0 packs: Realistic Car Pack Nov 2018, Public Transport Pack Feb 2017).
@@ -45,6 +45,7 @@ LAMP_HEAD = (1.0, 0.93, 0.78, 1)
 LAMP_TAIL = (0.9, 0.04, 0.05, 1)
 LAMP_BLUE = (0.05, 0.25, 1.0, 1)
 LAMP_SIGN = (1.0, 0.7, 0.2, 1)
+LAMP_RED = (1.0, 0.05, 0.05, 1)
 
 MODELS = {
     "sedan": dict(
@@ -67,14 +68,24 @@ MODELS = {
         gltf=True,
         paint={"Paint": 1.0},
     ),
+    # Sketchfab sources (art/cars/.cache/<dir>/scene.gltf). `livery`: sample the
+    # paint texture per face, so black panels and red stripes survive the move to
+    # vertex colors. `bar`: the light bar is red on one side, blue on the other.
+    # `body_tris`: the near body's budget where a vehicle needs more than 3,000.
     "sports": dict(
         length=4.5,
-        paint={"White": 1.0},
+        gltf=True,
+        paint={"Paint": 1.0},
+        lens_lamps=True,  # pop-up lamps: the glass lens is the lamp you see
+        lamp_window=0.25,  # and its glow sits at the lens's leading edge
     ),
     "cop": dict(
         length=4.8,
-        paint={"White": 1.0},
-        lamps={"BlueLights": LAMP_BLUE, "WhiteLights": LAMP_HEAD},
+        gltf=True,
+        paint={"Paint": 1.0},
+        livery=True,
+        bar=True,
+        lamps={"Beacon": LAMP_BLUE},
     ),
     "taxi": dict(
         length=4.6,
@@ -84,11 +95,21 @@ MODELS = {
     ),
     "ambulance": dict(
         length=6.0,
-        paint={"White": 1.0, "Red": 0.6},
+        gltf=True,
+        paint={"Paint": 1.0},
+        livery=True,
+        bar=True,
+        lamps={"Beacon": LAMP_BLUE},
+        body_tris=5000,
     ),
+    # Flatout 2 School Bus: not an "Illinois '90"-style split model, so
+    # `normalize_bus` first turns it into one (nose along +x, one object per wheel).
     "schoolbus": dict(
         length=8.0,
-        paint={"Yellow": 1.0},
+        gltf=True,
+        bus=True,
+        paint={"Paint": 1.0},
+        body_tris=5200,  # no livery: its black stripes are too thin to read per face
     ),
 }
 cfg = MODELS[key]
@@ -103,6 +124,7 @@ BLACK = (0.03, 0.03, 0.03, 1)
 GLASS = (0.04, 0.07, 0.14, 1)
 TYRE = (0.02, 0.02, 0.025, 1)
 RIM = (0.8, 0.82, 0.88, 1)
+RED = (0.6, 0.03, 0.04, 1)  # a livery stripe (an ambulance's)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 if cfg.get("gltf"):
@@ -120,7 +142,7 @@ for o in objects:
 # along Y, wheels as four objects): `prepare_gltf` boils one down to what the
 # rest of this script expects from the FBX packs, a body object plus wheel
 # objects named Front*/Back* whose faces carry the pack's material names.
-GLTF_NEAR_BODY_TRIS = 3000
+GLTF_NEAR_BODY_TRIS = cfg.get("body_tris", 3000)
 GLTF_WHEEL_TRIS = 420  # the shared near-wheel budget (WHEEL_TRIS in game/city/budget.ts)
 GLTF_UNDERBODY_TRIS = 120
 GLTF_LO_LAMP_TRIS = 40  # the distance twin's lamps
@@ -161,8 +183,12 @@ def gltf_role(name):
     are the model author's: Kiri10_Hood_..., *_Glass_*, *_Brakelights_..."""
     n = name.lower()
     for gone in ("interior", "steering", "numberplate", "badge", "reverse", "blinker",
-                 "suspension", "bullbar", "headlights_glass", "taillights_glass"):
+                 "suspension", "bullbar", "headlights_glass", "taillights_glass",
+                 "headlight_glass", "caliper"):
         if gone in n:
+            # a swept-back lens on a car with hidden lamps is the lamp that shows
+            if gone == "headlight_glass" and cfg.get("lens_lamps"):
+                return "Headlights"
             return None
     if "wheel" in n:
         return "wheel"
@@ -170,8 +196,10 @@ def gltf_role(name):
         return "TailLights"
     if "headlights" in n:
         return "Headlights"
-    if "beacon" in n:
+    if "beacon" in n or "lightbar" in n:
         return "Beacon"
+    if "taillights" in n:
+        return "Under"  # a dark lens panel across the tail, behind the brake lamps
     if "glass" in n or "windshield" in n:
         return "Windows"
     if "bodymat" in n:
@@ -207,7 +235,108 @@ def strip_uv(obj):
         obj.data.uv_layers.remove(obj.data.uv_layers[0])
 
 
+def livery_names(obj):
+    """Per face of `obj`: "Paint", "Black" or "Red", read from its base color
+    texture at the face's UV center and corners (the source is textured, ours is
+    not). Faces too small to carry a pattern simply take their texel's color."""
+    import numpy as np
+
+    img = next(n.image for n in obj.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE")
+    w, h = img.size
+    px = np.empty(w * h * img.channels, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, img.channels)
+    uv = obj.data.uv_layers.active.data
+    out = []
+    for p in obj.data.polygons:
+        pts = [uv[i].uv for i in p.loop_indices]
+        mid = Vector((sum(q[0] for q in pts), sum(q[1] for q in pts))) / len(pts)
+        # the center plus the corners pulled halfway in: a small sample of the face
+        samples = [mid] + [(q + mid) / 2 for q in pts]
+        rgb = [px[min(h - 1, max(0, int((q[1] % 1.0) * h))), min(w - 1, max(0, int((q[0] % 1.0) * w)))][:3] for q in samples]
+        r, g, b = (float(sum(c[i] for c in rgb) / len(rgb)) for i in range(3))
+        if max(r, g, b) < LIVERY_DARK:
+            out.append("Black")
+        elif r > 0.5 and g < 0.3 and b < 0.3:
+            out.append("Red")
+        else:
+            out.append("Paint")
+    return out
+
+
+LIVERY_DARK = 0.2
+
+
+def split_faces(obj, keep_first):
+    """Two copies of `obj`: the faces `keep_first(center)` picks, and the rest."""
+    twin = obj.copy()
+    twin.data = obj.data.copy()
+    bpy.context.scene.collection.objects.link(twin)
+    for o, want in ((obj, True), (twin, False)):
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if keep_first(f.calc_center_median()) != want], context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
+    return obj, twin
+
+
+def normalize_bus(parts):
+    """Renames a one-object-per-material source (Flatout 2 School Bus: nose along
+    +y, all four wheels in one tire object and one hub object) into the shape
+    `prepare_gltf` reads: nose along +x, a body part per material, the lamps
+    split into head and tail, one object per wheel named _FL_/_RL_."""
+    turn_nose = Matrix.Rotation(-math.pi / 2, 4, "Z")  # +y becomes +x
+    for o in parts:
+        o.data.transform(turn_nose)
+    names = {
+        "skin": "Bus_Bodymat", "windows": "Bus_Glass", "interior": "Bus_Interior",
+        "shock": "Bus_Suspension", "spring": "Bus_Suspension", "common": "Bus_Bottom",
+    }
+    out, wheel_bits = [], []
+    for o in parts:
+        mat = o.data.materials[0].name
+        if mat in ("tire.001", "material"):
+            wheel_bits.append(o)
+        elif mat == "lights":
+            head, tail = split_faces(o, lambda c: c.x > 0)
+            head.name, tail.name = "Bus_Headlights", "Bus_Brakelights"
+            out += [head, tail]
+        else:
+            o.name = names[mat]
+            out.append(o)
+    # tires and hubs fall apart into loose pieces; each piece belongs to the wheel
+    # (side, end) its center is in
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in wheel_bits:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = wheel_bits[0]
+    bpy.ops.object.join()
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.separate(type="LOOSE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    pieces = [o for o in bpy.context.scene.objects if o.type == "MESH" and o not in out]
+    groups = {}
+    for o in pieces:
+        c = sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)
+        groups.setdefault((c.x > 0, c.y > 0), []).append(o)
+    assert len(groups) == 4, "expected four wheels"
+    for (front, left), objs in groups.items():
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.join()
+        w = bpy.context.object
+        w.name = f"Bus_Wheel_{'F' if front else 'R'}{'L' if left else 'R'}_{len(out)}"
+        out.append(w)
+    return out
+
+
 def prepare_gltf(parts):
+    if cfg.get("bus"):
+        parts = normalize_bus(parts)
     roles = {o: gltf_role(o.name) for o in parts}
     for o, r in roles.items():
         if r is None:
@@ -217,9 +346,20 @@ def prepare_gltf(parts):
     for o in bodies:
         # the underbody is never seen: spend little on it, before the joins
         if roles[o] == "Under":
+            box = [(min(v.co[i] for v in o.data.vertices), max(v.co[i] for v in o.data.vertices)) for i in range(3)]
             decimate(o, GLTF_UNDERBODY_TRIS)
+            # collapsing an open shell this hard can fling a vertex below the wheels
+            for v in o.data.vertices:
+                v.co = [min(max(v.co[i], box[i][0]), box[i][1]) for i in range(3)]
     for o in bodies:
+        painted = livery_names(o) if cfg.get("livery") and roles[o] == "Paint" else None
         set_material(o, roles[o])
+        if painted:
+            kinds = ["Paint", "Black", "Red"]
+            for extra in kinds[1:]:
+                o.data.materials.append(material(extra))
+            for p, kind in zip(o.data.polygons, painted):
+                p.material_index = kinds.index(kind)
         strip_uv(o)
         # a decimate-friendly mesh: triangles, custom normals dropped
         bpy.context.view_layer.objects.active = o
@@ -322,6 +462,8 @@ def classify(wheel, name):
         return "light", LAMPS[name]
     if name == "Grey":
         return "trim", GREY
+    if name == "Red":
+        return "trim", RED
     return "trim", BLACK
 
 
@@ -347,6 +489,8 @@ for o in objects:
                 # the buses' plain "Lights" are told apart by which end they are on
                 kind = "tail" if source == "TailLights" or (source == "Lights" and co.y > 0) else "head"
                 lamp_points.setdefault((kind, co.x > 0), []).append(co.copy())
+        if source == "Beacon" and cfg.get("bar"):
+            color = LAMP_BLUE if p.center.x > 0 else LAMP_RED
         for i in p.loop_indices:
             colors.data[i].color = color
     o.data.materials.clear()
@@ -361,7 +505,7 @@ def lamp_spot(kind):
     pts = lamp_points[(kind, True)] + [Vector((-c.x, c.y, c.z)) for c in lamp_points[(kind, False)]]
     # only the lamps at the car's end: the cop's red siren also uses TailLights
     end = min(c.y for c in pts) if kind == "head" else max(c.y for c in pts)
-    pts = [c for c in pts if abs(c.y - end) < 0.5]
+    pts = [c for c in pts if abs(c.y - end) < cfg.get("lamp_window", 0.5)]
     c = sum(pts, Vector()) / len(pts)
     return [round(c.x, 3), round(c.z, 3), round(-c.y, 3)]
 
