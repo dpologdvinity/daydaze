@@ -2494,5 +2494,69 @@
       "credits": 10
     },
     "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-dumpster": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/dumpster.glb",
+    "preview": {
+      "task": "01a2609e-c344-7504-bd3b-81488a3b4c52",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a260a2-8ba6-7745-8968-203e27dd0e88",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-box-truck": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/box-truck.glb",
+    "preview": {
+      "task": "01a2609e-d079-752e-b594-d098aaf46c60",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a260a2-9d08-74c1-a517-78f1ea2b3d5d",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-standpipe": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/standpipe.glb",
+    "preview": {
+      "task": "01a2609e-de89-775a-8799-4d07dba6cf97",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a260a2-a919-7658-9ffb-978c993959b6",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
+  },
+  "street-cellar-doors": {
+    "group": "real-city-street",
+    "file": "public/models/meshy/street/cellar-doors.glb",
+    "preview": {
+      "task": "01a2609e-f156-768f-afe3-9683a75c8102",
+      "ai_model": "meshy-t2.5",
+      "model_type": "smart-topology",
+      "credits": 5
+    },
+    "refine": {
+      "task": "01a260a2-b5b9-7029-9c01-1731b90722c0",
+      "enable_pbr": true,
+      "credits": 10
+    },
+    "note": "NYC street prop for the real city (MeshyStreet.tsx), 2026-12-10"
   }
 }

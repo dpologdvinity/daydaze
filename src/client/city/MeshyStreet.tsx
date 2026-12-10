@@ -17,11 +17,12 @@ import {
 } from "../../game/city/layout.ts";
 import { hash } from "../../game/city/hash.ts";
 import { partsOf } from "./CityFurniture.tsx";
+import { facingOf } from "../../game/city/dressing.ts";
 import { waterTowerSpots } from "./realFacade.ts";
 
 const DIR = "/models/meshy/street";
 
-type Spot = { x: number; y: number; z: number; yaw: number };
+type Spot = { x: number; y: number; z: number; yaw: number; flat?: boolean };
 type Prop = { file: string; height: number; spots: Spot[] };
 
 /** Corners of every crossing: the four sidewalk corners, each with the yaw
@@ -129,8 +130,69 @@ function props(): Prop[] {
     const south = (z0 + z1) / 2 > 0;
     sheds.push({ x: cx, y: 0, z: south ? z0 - 2.2 : z1 + 2.2, yaw: 0 });
   });
+  // dumpsters beside the sheds and at a few corners; standpipes and cellar
+  // doors along the fronts of tenement blocks (fronts along x only, where the
+  // facing frame is the world's)
+  const dumpsters: Spot[] = sheds.map((s) => ({
+    ...s,
+    x: s.x + 3.2,
+    z: s.z + (s.z > 0 ? 0.6 : -0.6),
+    yaw: Math.PI / 2,
+  }));
+  xs.forEach((c, i) => {
+    const [, nw] = c.corners;
+    if (nw && pick(i, 5) < 0.12)
+      dumpsters.push({
+        ...nw,
+        x: nw.x - 2.5,
+        z: nw.z + 2.5,
+        yaw: pick(i, 6) * Math.PI,
+      });
+  });
+  const standpipes: Spot[] = [];
+  const cellars: Spot[] = [];
+  BUILDINGS.forEach((b, i) => {
+    if (
+      b.neighborhood === "beachside" ||
+      b.neighborhood === "suburbia" ||
+      b.neighborhood === "fairground"
+    )
+      return;
+    const { front: f, yaw } = facingOf(b);
+    if (yaw !== 0 || f.w < 12) return;
+    const out = f.out1;
+    if (hash(i, 11) < 0.35)
+      standpipes.push({
+        x: f.cx + f.w * 0.3,
+        y: 0,
+        z: f.faceZ + out * 0.55,
+        yaw: out > 0 ? 0 : Math.PI,
+      });
+    if (hash(i, 12) < 0.25)
+      cellars.push({
+        x: f.cx - f.w * 0.25,
+        y: 0,
+        z: f.faceZ + out * 1.4,
+        yaw: 0,
+        flat: true,
+      });
+  });
+  // a few delivery trucks at the curb, along the lights' roads
+  const lights = lightSpots();
+  const trucks: Spot[] = lights
+    .filter((_, i) => i % 23 === 7)
+    .map((l) => ({
+      x: l.x + Math.cos(l.yaw) * -2.6,
+      y: 0,
+      z: l.z - Math.sin(l.yaw) * -2.6,
+      yaw: l.yaw + Math.PI / 2,
+    }));
   return [
-    { file: "cobra-light", height: 9, spots: lightSpots() },
+    { file: "cobra-light", height: 9, spots: lights },
+    { file: "dumpster", height: 1.35, spots: dumpsters },
+    { file: "standpipe", height: 0.95, spots: standpipes },
+    { file: "cellar-doors", height: 1.8, spots: cellars },
+    { file: "box-truck", height: 3.4, spots: trucks },
     { file: "mast-signal", height: 6, spots: signals },
     { file: "litter-basket", height: 1.05, spots: baskets },
     { file: "newsstand", height: 2.6, spots: newsstands },
@@ -159,9 +221,11 @@ function Prop({ prop }: { prop: Prop }) {
     const norm = new THREE.Matrix4()
       .makeScale(k, k, k)
       .multiply(new THREE.Matrix4().makeTranslation(-cx, -box.min.y, -cz));
+    const flat = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
     prop.spots.forEach((s, i) => {
       m.makeRotationY(s.yaw);
-      m.setPosition(s.x, s.y + 0.14, s.z);
+      m.setPosition(s.x, s.y + 0.14 + (s.flat ? 0.04 : 0), s.z);
+      if (s.flat) m.multiply(flat);
       m.multiply(norm);
       for (const part of parts) part.setMatrixAt(i, m);
     });

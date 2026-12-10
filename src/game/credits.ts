@@ -2870,6 +2870,38 @@ export const CREDITS: readonly {
         usedFor: "Gravel rooftops across the city (box-mapped).",
       },
       {
+        title: "Steel dumpster",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/dumpster.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Parked box truck",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/box-truck.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Siamese standpipe",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/standpipe.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Sidewalk cellar doors",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/cellar-doors.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
         title: "NYC newsstand",
         author: "Meshy AI (text-to-3D, meshy-t2.5)",
         license: "Meshy generated asset (owner's account)",
