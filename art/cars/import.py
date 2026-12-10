@@ -49,19 +49,23 @@ LAMP_SIGN = (1.0, 0.7, 0.2, 1)
 MODELS = {
     "sedan": dict(
         length=4.5,
-        paint={"Blue": 1.0},
+        gltf=True,
+        paint={"Paint": 1.0},
     ),
     "hatch": dict(
         length=3.9,
-        paint={"LightBlue": 1.0},
+        gltf=True,
+        paint={"Paint": 1.0},
     ),
     "suv": dict(
         length=4.7,
-        paint={"White": 1.0},
+        gltf=True,
+        paint={"Paint": 1.0},
     ),
     "coupe": dict(
         length=4.4,
-        paint={"Orange": 1.0, "DarkOrange": 0.55},
+        gltf=True,
+        paint={"Paint": 1.0},
     ),
     "sports": dict(
         length=4.5,
@@ -74,8 +78,9 @@ MODELS = {
     ),
     "taxi": dict(
         length=4.6,
-        paint={"Yellow": 1.0},
-        lamps={"DarkOrange": LAMP_SIGN},
+        gltf=True,
+        paint={"Paint": 1.0},
+        lamps={"Beacon": LAMP_SIGN},
     ),
     "ambulance": dict(
         length=6.0,
@@ -100,13 +105,167 @@ TYRE = (0.02, 0.02, 0.025, 1)
 RIM = (0.8, 0.82, 0.88, 1)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.fbx(filepath=source)
+if cfg.get("gltf"):
+    bpy.ops.import_scene.gltf(filepath=source)
+else:
+    bpy.ops.import_scene.fbx(filepath=source)
 objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
 
 # Bake each object's transform into its vertices (FBX scale and rotation).
 for o in objects:
     o.data.transform(o.matrix_world)
     o.matrix_world = Matrix.Identity(4)
+
+# glTF sources are detailed Sketchfab models (nose toward Blender +X, axle
+# along Y, wheels as four objects): `prepare_gltf` boils one down to what the
+# rest of this script expects from the FBX packs, a body object plus wheel
+# objects named Front*/Back* whose faces carry the pack's material names.
+GLTF_NEAR_BODY_TRIS = 3000
+GLTF_WHEEL_TRIS = 420  # the shared near-wheel budget (WHEEL_TRIS in game/city/budget.ts)
+GLTF_UNDERBODY_TRIS = 120
+GLTF_LO_LAMP_TRIS = 40  # the distance twin's lamps
+GLTF_KEYS = [k for k, m in MODELS.items() if m.get("gltf")]
+
+
+def tris_total(objs):
+    return sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)
+
+
+def decimate(obj, target, keep=None):
+    """Collapses `obj` to about `target` triangles. Faces whose material is in
+    `keep` (windows, lamps) are held back, because flat quads collapse first."""
+    have = tris_total([obj])
+    if have <= target:
+        return
+    mod = obj.modifiers.new("d", "DECIMATE")
+    mod.ratio = target / have
+    if keep:
+        group = obj.vertex_groups.new(name="keep")
+        names = [m.name if m else "" for m in obj.data.materials]
+        group.add(
+            sorted({v for p in obj.data.polygons if names[p.material_index] in keep for v in p.vertices}),
+            1.0,
+            "REPLACE",
+        )
+        mod.vertex_group = "keep"
+        mod.invert_vertex_group = True
+        mod.vertex_group_factor = 10.0
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    if keep:
+        obj.vertex_groups.remove(obj.vertex_groups["keep"])
+
+
+def gltf_role(name):
+    """(material name, kept) for a source part, or None to drop it. The names
+    are the model author's: Kiri10_Hood_..., *_Glass_*, *_Brakelights_..."""
+    n = name.lower()
+    for gone in ("interior", "steering", "numberplate", "badge", "reverse", "blinker",
+                 "suspension", "bullbar", "headlights_glass", "taillights_glass"):
+        if gone in n:
+            return None
+    if "wheel" in n:
+        return "wheel"
+    if "brakelights" in n:
+        return "TailLights"
+    if "headlights" in n:
+        return "Headlights"
+    if "beacon" in n:
+        return "Beacon"
+    if "glass" in n or "windshield" in n:
+        return "Windows"
+    if "bodymat" in n:
+        return "Paint"
+    return "Under"  # bottom, inner bumpers and trunk lid: dark trim
+
+
+def material(name):
+    """One shared material per source name (new() would suffix a second ".001")."""
+    return bpy.data.materials.get(name) or bpy.data.materials.new(name)
+
+
+def set_material(obj, name):
+    obj.data.materials.clear()
+    obj.data.materials.append(material(name))
+    for p in obj.data.polygons:
+        p.material_index = 0
+
+
+def join(objs, name):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    out = bpy.context.object
+    out.name = out.data.name = name
+    return out
+
+
+def strip_uv(obj):
+    while obj.data.uv_layers:
+        obj.data.uv_layers.remove(obj.data.uv_layers[0])
+
+
+def prepare_gltf(parts):
+    roles = {o: gltf_role(o.name) for o in parts}
+    for o, r in roles.items():
+        if r is None:
+            bpy.data.objects.remove(o)
+    wheels = [o for o, r in roles.items() if r == "wheel"]
+    bodies = [o for o, r in roles.items() if r not in (None, "wheel")]
+    for o in bodies:
+        # the underbody is never seen: spend little on it, before the joins
+        if roles[o] == "Under":
+            decimate(o, GLTF_UNDERBODY_TRIS)
+    for o in bodies:
+        set_material(o, roles[o])
+        strip_uv(o)
+        # a decimate-friendly mesh: triangles, custom normals dropped
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.quads_convert_to_tris()
+        bpy.ops.object.mode_set(mode="OBJECT")
+        o.select_set(False)
+    body = join(bodies, "Body")
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=0.002)
+    bpy.ops.mesh.quads_convert_to_tris()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    decimate(body, GLTF_NEAR_BODY_TRIS, keep={"Windows", "Headlights", "TailLights", "Beacon"})
+    # smooth shading across gentle curves, a crease at sharp edges (shutlines)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+    # wheels: nose is toward +X; _FL/_FR/_RL/_RR in the source names
+    out = [body]
+    for o in wheels:
+        end = "Front" if {"FL", "FR"} & set(o.name.split("_")) else "Back"  # ..._WheelStock_FL_RB1c_...
+        strip_uv(o)
+        decimate(o, GLTF_WHEEL_TRIS)
+        pts = [v.co for v in o.data.vertices]
+        # the wheel's hub (axle along Y): spokes sit nearer the axle than rubber
+        cx = (min(p.x for p in pts) + max(p.x for p in pts)) / 2
+        cz = (min(p.z for p in pts) + max(p.z for p in pts)) / 2
+        radius = (max(p.x for p in pts) - min(p.x for p in pts)) / 2
+        o.data.materials.clear()
+        for m in ("Tyre", "Grey"):
+            o.data.materials.append(material(m))
+        for p in o.data.polygons:
+            r = sum(math.hypot(o.data.vertices[v].co.x - cx, o.data.vertices[v].co.z - cz) for v in p.vertices) / len(p.vertices)
+            # the sidewall's outer ring is rubber, the dish inside it is the rim
+            p.material_index = 0 if r > RIM_FRACTION * radius else 1
+        o.name = f"{end}Wheel_{o.name[-1]}_{len(out)}"
+        out.append(o)
+    return out
+
+
+RIM_FRACTION = 0.68
+if cfg.get("gltf"):
+    objects = prepare_gltf(objects)
 
 
 def centroid(group):
@@ -121,7 +280,7 @@ back = [o for o in objects if "Back" in o.name]
 assert front and back, "wheel objects must be named Front*/Back*"
 axis = centroid(front) - centroid(back)
 axis.z = 0
-angle = math.atan2(axis.x, -axis.y)  # rotation taking `axis` onto -Y
+angle = math.atan2(-axis.x, -axis.y)  # rotation taking `axis` onto -Y
 turn = Matrix.Rotation(angle, 4, "Z")
 for o in objects:
     o.data.transform(turn)
@@ -217,9 +376,9 @@ bpy.ops.object.join()
 car = bpy.context.object
 # Marks the window vertices, so the distance twin's decimation can protect them
 # (flat quads are the cheapest thing to collapse, and the windows are flat).
-glass_index = BUCKETS.index("glass")
+held = {BUCKETS.index("glass")}
 car.vertex_groups.new(name="glass").add(
-    sorted({v for p in car.data.polygons if p.material_index == glass_index for v in p.vertices}),
+    sorted({v for p in car.data.polygons if p.material_index in held for v in p.vertices}),
     1.0,
     "REPLACE",
 )
@@ -278,8 +437,11 @@ def wheel_centres(tyre):
     grouped by side (x) and end (y), each group's bounding box (the axle runs
     along x)."""
     groups = {}
-    for v in tyre.data.vertices:
-        groups.setdefault(quadrant(v.co), []).append(v.co.copy())
+    # only vertices a face uses: a thinned body can leave loose ones behind
+    used = {v for p in tyre.data.polygons for v in p.vertices}
+    for i in sorted(used):
+        co = tyre.data.vertices[i].co
+        groups.setdefault(quadrant(co), []).append(co.copy())
     assert len(groups) == 4, "expected four wheels"
     out = {}
     for q, pts in groups.items():
@@ -348,7 +510,14 @@ if detail == "lo":
         bpy.data.objects.remove(parts.pop("rim"))
     bpy.data.objects.remove(parts.pop("tyre"))
     tyre = wheel_disc(radius, width)
-    body_parts = [parts.pop(name) for name in ("paint", "trim", "glass", "light") if name in parts]
+    # glTF bodies keep their lamps out of the thinning (it would drop them all,
+    # and the client reads the light mesh): a few triangles each, thinned alone
+    held_lamps = key in GLTF_KEYS and "light" in parts
+    body_parts = [
+        parts.pop(name) for name in ("paint", "trim", "glass", "light") if name in parts and not (held_lamps and name == "light")
+    ]
+    if held_lamps:
+        decimate(parts["light"], GLTF_LO_LAMP_TRIS)
     bpy.ops.object.select_all(action="DESELECT")
     for o in body_parts:
         o.select_set(True)
@@ -357,12 +526,12 @@ if detail == "lo":
     body = bpy.context.object
     # the joined mesh keeps the first part's name; free "paint" for the split
     body.name = body.data.name = "lodbody"
-    # about 700 triangles for the body: the low tier draws this twin from
+    # about 850 triangles for the body: the low tier draws this twin from
     # every distance, and the budget (src/game/city/budget.ts) prices a dozen.
     # The windows are held back from the decimation: left to it, the cheap
     # flat quads of the glass collapse first and the glass goes thin.
     mod = body.modifiers.new("lod", "DECIMATE")
-    mod.ratio = min(1.0, 690 / tris_of(body))
+    mod.ratio = min(1.0, 840 / tris_of(body))
     mod.use_symmetry = True
     mod.symmetry_axis = "X"
     mod.vertex_group = "glass"
@@ -378,6 +547,14 @@ for o in parts.values():
     for p in o.data.polygons:
         tris += len(p.vertices) - 2
 print("CARTRIS", key, detail, tris, {b: sum(len(p.vertices) - 2 for p in o.data.polygons) for b, o in parts.items()})
+
+# loose vertices (left over from thinning) would widen bounds and bloat the file
+for o in parts.values():
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(o.data)
+    bm.free()
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=output, export_format="GLB", use_selection=True)

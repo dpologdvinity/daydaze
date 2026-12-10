@@ -1667,12 +1667,52 @@ export const CREDITS: readonly {
           "The Layered waves and Fringed lob hairstyles, fitted to our heads as MakeHuman proxies (art/doll/blender/doll_hair.py).",
       },
       {
+        title: "Kiri '10 - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/kiri-10-low-poly-model-7fd6e15785fa4aa9bfd6e31eb7c97ba6",
+        usedFor:
+          "The city's sedan (traffic and the dealership's sedans): interior, steering wheel, plates and badges dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Ace '11 - Low Poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ace-11-low-poly-model-055ff8a21b8d4d279debca089e2fafcd",
+        usedFor:
+          "The city's hatchback: interior, steering wheel, plates and badges dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Urban '10 - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/urban-10-low-poly-model-2866efdfa943484391ef8313768e074d",
+        usedFor:
+          "The city's SUV: interior, steering wheel, plates and badges dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Sigil '07 - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/sigil-07-low-poly-model-22abe5284d4c4b55920b8462eb24a8c1",
+        usedFor:
+          "The city's coupe: interior, steering wheel, plates and badges dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Illinois '90 Taxi #1 - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/illinois-90-taxi-1-low-poly-model-72d91f4bce814818b3cd1f2de60f8ef2",
+        usedFor:
+          "The city's taxi: interior, steering wheel, plates and badges dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
         title: "Realistic Car Pack",
         author: "Quaternius",
         license: "CC0 1.0",
         url: "https://quaternius.com/packs/cars.html",
         usedFor:
-          "The city's traffic and every road car you can drive or buy: sedan, hatchback, SUV, two sports cars, taxi and cop car, split into paint, glass, trim, tyre, rim and lamp meshes with near and low-detail twins (art/cars/import.py).",
+          "The city's traffic and every road car you can drive or buy: two sports cars and the cop car, split into paint, glass, trim, tyre, rim and lamp meshes with near and low-detail twins (art/cars/import.py).",
       },
       {
         title: "Ultimate House Interior Pack",

@@ -11,13 +11,13 @@ export type LampSpot = readonly [x: number, y: number, z: number];
 export const BODY_LAMPS: Readonly<
   Record<BodyKey, { head: LampSpot; tail: LampSpot }>
 > = {
-  sedan: { head: [0.644, 0.495, 2.117], tail: [0.567, 0.724, -2.007] },
-  hatch: { head: [0.631, 0.547, 1.771], tail: [0.616, 0.792, -1.672] },
-  suv: { head: [0.77, 0.701, 2.133], tail: [0.705, 0.996, -2.035] },
-  coupe: { head: [0.635, 0.525, 2.0], tail: [0.516, 0.75, -1.967] },
+  sedan: { head: [0.569, 0.689, 1.939], tail: [0.606, 0.868, -1.939] },
+  hatch: { head: [0.523, 0.695, 1.699], tail: [0.59, 0.839, -1.727] },
+  suv: { head: [0.595, 0.844, 2.146], tail: [0.55, 1.194, -2.094] },
+  coupe: { head: [0.575, 0.662, 1.919], tail: [0.494, 0.967, -1.894] },
   sports: { head: [0.652, 0.587, 2.033], tail: [0.615, 0.88, -1.971] },
   cop: { head: [0.724, 0.581, 2.126], tail: [0.723, 0.885, -2.095] },
-  taxi: { head: [0.658, 0.506, 2.164], tail: [0.58, 0.74, -2.052] },
+  taxi: { head: [0.521, 0.589, 2.069], tail: [0.643, 0.62, -2.11] },
   ambulance: { head: [0.865, 0.761, 2.95], tail: [1.379, 0.56, -2.885] },
   schoolbus: { head: [1.236, 0.466, 3.93], tail: [1.181, 0.655, -3.898] },
 };
