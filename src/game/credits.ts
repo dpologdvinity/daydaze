@@ -1731,14 +1731,6 @@ export const CREDITS: readonly {
           "The city's ambulance (and the dealership's Atlas Van): interior, steering wheel, plates and badges dropped, underbody thinned, its red stripes read from the paint texture into trim, light bar red and blue, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
       },
       {
-        title: "Flatout 2 School Bus",
-        author: "Nitrodax777",
-        license: "CC-BY 4.0",
-        url: "https://sketchfab.com/3d-models/flatout-2-school-bus-a09c3ccdf6f84a4a9946eb4443f39081",
-        usedFor:
-          "The city's school bus: interior and suspension dropped, tires and hubs regrouped into four wheels, head and tail lamps told apart by end, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
-      },
-      {
         title: "Ultimate House Interior Pack",
         author: "Quaternius",
         license: "CC0 1.0",
@@ -2998,6 +2990,14 @@ export const CREDITS: readonly {
         url: "https://www.meshy.ai",
         usedFor:
           "public/models/meshy/street/hotdog-cart.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Flatout 2 School Bus",
+        author: "Nitrodax777",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/flatout-2-school-bus-a09c3ccdf6f84a4a9946eb4443f39081",
+        usedFor:
+          "The city's school bus: interior and suspension dropped, tires and hubs regrouped into four wheels, head and tail lamps told apart by end, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
       },
       {
         title: "Window air conditioner",

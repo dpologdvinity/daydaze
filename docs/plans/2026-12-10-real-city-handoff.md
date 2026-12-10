@@ -253,10 +253,26 @@ Built on top of the above, all pushed to `feat/real-city`:
   neon (15% by day, threshold raised); car lamps idle at `lampGain` 0.15
   by day; paint roughness 0.32, lens roughness 0.5.
 - Dune grass is knee-high in clumps of five.
-- Agents (reports in the session, their files are in the branch): `cars2`
-  replaced sports, cop, ambulance and school bus; `greenery` replaced hedges,
-  planters and hydrants with Poly Haven scans; `dollskin` reworked skin,
-  hair, eye and cloth shading.
+- Agents (their reports came late; the files are committed):
+  - `cars2`: sports (Saba V12 '95), cop (Illinois '90 Police cruiser) and
+    ambulance (Shvan '92), all Daniel Zhabotinsky, Sketchfab CC-BY 4.0, 3.4k
+    to 5.4k near tris, lo under 1k; the school bus is "Flatout 2 School Bus"
+    by Nitrodax777, listed CC-BY but named after a commercial game, so it is
+    probably a rip: an owner decision is logged in `STEPS-FOR-OWNER.md`
+    (restore the Quaternius bus from main if rejected). The bus lo twin is
+    1185 tris, the bus has no black stripes, the ambulance's red stripes
+    are sawtooth up close, cop and bus were never checked in-game, and
+    `scripts/import-cars.sh` no longer covers any Sketchfab body.
+  - `greenery`: Poly Haven CC0 Anthurium Botany 01 (hedge row of three and
+    the planter plants), Planter Box 01 and Fire Hydrant (0.75 m, new far
+    twin, `hydrant: 14` in the far-twin table); hedge 3031 / 454 tris,
+    planter 1897 / 589, hydrant 1492 / 636. Variation is baked into one
+    row per model; the park's hedges and the garden room's scale were not
+    checked.
+  - `dollskin`: skin base roughness 0.85 (effective 0.40 to 0.58), hair
+    roughness 0.6 / 0.55, cloth 0.8, subsurface wrap 0.32 on red. Judged on
+    two face close-ups only: skin reads as skin, hair is still a little gray
+    with no root-to-tip tint, other skin tones unchecked.
 
 Screenshots: `docs/screenshots/real-city/session2-*.png` (crossing,
 side street with parked cars, shop signs by day and night, beach, the wide
