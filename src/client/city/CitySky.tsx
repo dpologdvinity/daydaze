@@ -30,7 +30,7 @@ void main() {
 export const HORIZON_GLSL = `
 vec3 horizonColor(vec3 horizon, vec3 glowColor, float dirZ) {
   float glow = 0.55 + 0.45 * smoothstep(-0.5, 0.5, -dirZ);
-  return horizon + glowColor * glow * 0.45;
+  return horizon + glowColor * glow * 0.2;
 }`;
 
 const SKY_FRAGMENT =
@@ -78,7 +78,7 @@ void main() {
   vec3 col = mix(uHorizon, uZenith, smoothstep(0.0, 0.55, up));
   // the city's glow hangs over the skyline, strongest on the south side
   float glow = exp(-max(up, 0.0) * 7.0) * (0.55 + 0.45 * smoothstep(-0.5, 0.5, -vDir.z));
-  col += uGlow * glow * 0.45;
+  col += uGlow * glow * 0.2;
 
   // clouds: slow noise on a plane above the city, lit from below by the streets
   if (up > 0.02) {
