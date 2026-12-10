@@ -1398,7 +1398,7 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
             at(f, 0, y1, -0.06),
           ],
           f.n.clone(),
-          paneTint(0.5, r(60 + k)),
+          paneTint(r(60 + k), r(61 + k)),
           [0, 0],
           [0, 0],
           true,
