@@ -32,6 +32,8 @@ type Prop = {
   live?: "ac" | "escape";
   /** The lift of a live prop's base above its spot (a landing's stair hangs below it). */
   lift?: number;
+  /** A color and roughness over the model's own (the bags came out brown). */
+  tint?: { color: string; roughness: number };
 };
 const LIVE_CAPACITY = 8000;
 
@@ -330,7 +332,12 @@ function props(): Prop[] {
     }));
   return [
     { file: "steam-stack", height: 6, spots: stacks },
-    { file: "trash-bags", height: 1.1, spots: bags },
+    {
+      file: "trash-bags",
+      height: 1.1,
+      spots: bags,
+      tint: { color: "#2a2a2c", roughness: 0.35 },
+    },
     { file: "usps-mailbox", height: 1.3, spots: mailboxes },
     { file: "wifi-kiosk", height: 2.9, spots: kiosks },
     { file: "bike-dock", height: 1.1, spots: docks },
@@ -402,7 +409,13 @@ function Prop({ prop }: { prop: Prop }) {
       part.receiveShadow = true;
       part.name = `meshy ${prop.file}`;
       const mat: unknown = part.material;
-      if (mat instanceof THREE.MeshStandardMaterial) mat.envMapIntensity = 0.6;
+      if (mat instanceof THREE.MeshStandardMaterial) {
+        mat.envMapIntensity = 0.6;
+        if (prop.tint) {
+          mat.color.set(prop.tint.color);
+          mat.roughness = prop.tint.roughness;
+        }
+      }
     }
     return parts;
   }, [gltf, prop]);
