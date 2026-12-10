@@ -1352,8 +1352,36 @@ export function buildingGeometry(b: Building): THREE.BufferGeometry {
       }
     }
     // the belt course above the ground floor on masonry, or a tower's first spandrel
-    if (!tower && rc.archetype !== "beach")
+    if (!tower && rc.archetype !== "beach" && !house)
       slab(f, 0, L, groundH, groundH + 0.25, 0.1, rc.trimTint, trimTex);
+    // a house's front porch: a shallow roof on two posts over the door, with
+    // a step up
+    if (house && f.front) {
+      const ds = f.door ?? L / 2;
+      const pw = Math.min(3.4, L * 0.6);
+      const depth = 1.6;
+      paint.box(
+        at(f, ds - pw / 2, 2.55, 0),
+        at(f, ds + pw / 2, 2.75, depth),
+        rc.trimTint,
+        [0, 0],
+      );
+      for (const side of [-1, 1]) {
+        const ps = ds + side * (pw / 2 - 0.12);
+        paint.box(
+          at(f, ps - 0.07, 0, depth - 0.2),
+          at(f, ps + 0.07, 2.55, depth - 0.06),
+          rc.trimTint,
+          [0, 0],
+        );
+      }
+      paint.box(
+        at(f, ds - pw / 2, 0, 0),
+        at(f, ds + pw / 2, 0.18, depth + 0.3),
+        "#8e8a84",
+        [0, 0],
+      );
+    }
 
     // upper floors
     for (let k = 0; k < floors; k++) {
