@@ -205,3 +205,60 @@ waits for ten frames and a settle, then screenshots a `?cam=` view).
 - `SUN_NOON_INTENSITY` and `hdriDayIntensity` have tests in
   `src/game/city/daylight.test.ts` that may now fail; the credits test and
   `budget.test.ts` likely fail too (never run this session).
+
+## Session two (same day, after the first handoff)
+
+Built on top of the above, all pushed to `feat/real-city`:
+
+- Meshy batch three (17 props, 255 credits) and four (9 props, 135
+  credits), all in `public/models/meshy/street/` and placed by
+  `MeshyStreet.tsx`: steam stacks in the curb lane, garbage-bag piles with
+  pigeons along tenement fronts, postal boxes, Wi-Fi kiosks, bike docks and
+  racks, fire alarm boxes, delivery e-bikes, food trucks, traffic drums and
+  jersey barriers at the sidewalk sheds, suburban mailboxes and driveway
+  hoops, halal carts, fruit stands, newspaper boxes, vendor tables, bus stop
+  signs, rooftop HVAC units and dish clusters (`roofSpots()`), and the
+  beach's lifeguard stands and umbrellas (the kit's `lifeguard`,
+  `umbrella-*` and `chaise` kinds are hidden in `CityFurniture.tsx`). The
+  Meshy hydrant is unused (the greenery agent placed Poly Haven's scan).
+- Window air conditioners and fire escapes are Meshy modules hung on the
+  facades: `buildingGeometry(b, out)` collects `Attachments` while a chunk
+  builds, `RealBuildings` publishes them in the `facadeProps` store, and the
+  `live` props in `MeshyStreet.tsx` re-instance when it grows (capacity
+  6000 each). The painted boxes are behind `MESHY_AC` / `MESHY_ESCAPES`.
+- Shop names on every storefront's sign band: a fifth facade group (`sign`)
+  reads a canvas atlas of 56 handwritten trades (`SIGN_TEXTS`), dark on a
+  tinted white board or tinted letters on black, lit after dark.
+- Flyers and spray tags: a sixth group (`decal`) pastes posters (handwritten
+  flyer copy) and tags on roll-down gates and between the ground-floor
+  windows of walk-up, loft and cast-iron side walls.
+- Shop windows are mostly reflection by day (darker interior, 12% day
+  emissive), bright after dark.
+- Parked cars line both curbs of every road (`parkedCars()` walks
+  `ROAD_EDGES`, 7.2 m spacing, 30% gaps, civilian `PARKED_MIX`).
+- No daytime bloom glare: `Effects.tsx` scales the city's bloom with the
+  neon (15% by day, threshold raised); car lamps idle at `lampGain` 0.15
+  by day; paint roughness 0.32, lens roughness 0.5.
+- Dune grass is knee-high in clumps of five.
+- Agents (reports in the session, their files are in the branch): `cars2`
+  replaced sports, cop, ambulance and school bus; `greenery` replaced hedges,
+  planters and hydrants with Poly Haven scans; `dollskin` reworked skin,
+  hair, eye and cloth shading.
+
+Screenshots: `docs/screenshots/real-city/session2-*.png` (crossing,
+side street with parked cars, shop signs by day and night, beach, the wide
+El view, decals, a venue sign, the avenue after the glare fix).
+
+Costs added this session (for the cleanup model):
+
+- 26 more Meshy GLBs (0.07 to 0.35 MB each, meshopt + webp) preloaded at
+  startup by `MeshyStreet`; pigeons (139 instances) and bags (103) are the
+  biggest instance counts; the live AC and fire-escape props allocate
+  6000-instance buffers per part.
+- Two more canvas atlases (signs 1024x7168, decals 2048x1024) and two more
+  draw calls per chunk (six material groups).
+- 927 parked cars citywide (range-limited by `PARKED_RANGE`); the low-tier
+  park-gate budget test reads about 292k against its 270k cap with the
+  agents' new models in place (it was not checked before their edits).
+- `src/game/city/daylight.test.ts` passes with the new `lampGain`; the
+  credits test passes again (backticks stripped from the Meshy rows).
