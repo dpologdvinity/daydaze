@@ -260,6 +260,16 @@ Built on top of the above, all pushed to `feat/real-city`:
   mid-scale dirt blotches.
 - The school bus is the Quaternius one again (the Sketchfab "Flatout 2"
   bus was dropped as a probable rip); its rows, layout and lamps reverted.
+- Street people (`dollpose` agent): the fidget idle pool gains the
+  weight-on-one-leg, looking-aside and legs-crossed stances and the phone
+  pool the standing call (`src/game/dance/idlePlan.ts`); chat group members
+  get a stable facing offset of up to 20 degrees and a slight lean
+  (`src/client/rooms/shared/ChatGroup.tsx`); pedestrians draw from twelve
+  natural hair shades (`src/game/city/pedestrians.ts`, with a test). Hair
+  shading already had alpha-tested double-sided cards, a Kajiya-Kay shine
+  and baked root-to-tip tint, so it was left alone; neither the agent nor
+  this session caught a chat group close enough on camera to judge the new
+  stances visually.
 - Low-tier budget test after all this: 306k to 321k triangles at its worst
   spots against the 300k cap (`budget.test.ts`, four assertions), on top
   of the park-gate 292k noted above.
