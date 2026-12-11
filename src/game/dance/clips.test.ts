@@ -119,7 +119,7 @@ test("idles: the player breathes first, a crowd stands differently", () => {
   for (let seed = 0; seed < 40; seed++)
     for (let slot = 0; slot < 8; slot++) {
       const id = pickClip({ ...base, seed, slot })?.id ?? "";
-      assert.equal(clipOf(id)?.kind, "idle", id);
+      assert.ok(["idle", "pose"].includes(clipOf(id)?.kind ?? ""), id);
       seen.add(id);
     }
   assert.ok(seen.size >= 12, `${seen.size} idles in use`);

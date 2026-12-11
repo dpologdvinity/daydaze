@@ -150,3 +150,20 @@ test("a few cyclists ride the deck, faster than walkers, and are left to the far
   const dolls = nearestPedestrians([0, 283], 100, 500, 450);
   assert.ok(dolls.every((i) => !PEDESTRIANS[i].bike));
 });
+
+test("street hair is a natural shade, never a salon dye", () => {
+  const dyes = new Set([
+    "#ff4fb3",
+    "#7b4dff",
+    "#7ee8a2",
+    "#ff8a3d",
+    "#3a6bff",
+    "#ffb3d9",
+  ]);
+  const shades = new Set<string>();
+  for (const p of PEDESTRIANS) {
+    assert.ok(!dyes.has(p.look.hairColor), p.look.hairColor);
+    shades.add(p.look.hairColor);
+  }
+  assert.ok(shades.size >= 6, `${shades.size} shades`);
+});

@@ -5,7 +5,6 @@
 import { quietAt } from "./weather.ts";
 import {
   BEARDS,
-  HAIR_COLORS,
   HAIR_STYLES,
   MENSWEAR,
   SHORT_CUTS,
@@ -65,6 +64,24 @@ function rand(i: number, k: number): number {
   const x = Math.sin(i * 91.7 + k * 47.3) * 24634.6345;
   return x - Math.floor(x);
 }
+
+/** Hair shades people actually have, commonest first and repeated by
+ * weight: blacks, dark browns, browns, dark blond, a little gray. No dyes
+ * (those stay in the salon). */
+const NATURAL_HAIR: readonly string[] = [
+  "#15100e",
+  "#15100e",
+  "#2b1b12",
+  "#2b1b12",
+  "#2b1b12",
+  "#4a2f1f",
+  "#4a2f1f",
+  "#6b4a2e",
+  "#8c6a3d",
+  "#a0865a",
+  "#8e8c88",
+  "#b9b7b1",
+];
 
 function pick<T>(list: readonly T[], r: number): T {
   return list[Math.min(list.length - 1, Math.floor(r * list.length))];
@@ -161,7 +178,7 @@ export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
             body: "masculine",
             skin: pick(SKINS, rand(i, 4)).id,
             hairStyle: pick(SHORT_CUTS, rand(i, 5)),
-            hairColor: pick(HAIR_COLORS.slice(0, 4), rand(i, 6)).id,
+            hairColor: pick(NATURAL_HAIR, rand(i, 6)),
             outfit: pick(MENSWEAR, rand(i, 7)),
             outfitColor: pick(STREET_COLORS, rand(i, 8)),
             lips: "lips-bare-balm",
@@ -174,7 +191,7 @@ export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
             skin: pick(SKINS, rand(i, 4)).id,
             hairStyle: pick(STREET_HAIR, rand(i, 5)).id,
             // natural shades only on the street; the dyes stay in the salon
-            hairColor: pick(HAIR_COLORS.slice(0, 4), rand(i, 6)).id,
+            hairColor: pick(NATURAL_HAIR, rand(i, 6)),
             outfit: jogs ? "shorts" : pick(STREET_OUTFITS, rand(i, 7)),
             outfitColor: pick(STREET_COLORS, rand(i, 8)),
             gait,

@@ -6,6 +6,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState } from "react";
+import { mix } from "../../../game/dance/idlePlan.ts";
 import { beatAt, type Group } from "../../../game/dance/conversation.ts";
 import { isDanceMoveId, type DanceMoveId } from "../../../game/dance/moves.ts";
 import type { Look } from "../../../game/look.ts";
@@ -14,6 +15,10 @@ import { useReducedMotion } from "../../motion.ts";
 
 /** Meters from the middle to each person: closer for a pair, wider for more. */
 const RING = [0, 0, 0.55, 0.65, 0.75] as const;
+
+/** A stable 0..1 number per group and member, for her facing and lean. */
+const jitter = (seed: number, m: number): number =>
+  mix(seed, m + 31) / 0x100000000;
 
 /** One member: re-reads her beat only when the last one has run out. */
 function Member({
@@ -78,8 +83,10 @@ export function ChatGroup({
           <group
             key={m}
             position={[ox, 0, oz]}
-            // she faces the middle of the ring
-            rotation-y={Math.atan2(-ox, -oz)}
+            // she faces the middle of the ring, a little off and leaning
+            // her own way, as people do (never exactly square)
+            rotation-y={Math.atan2(-ox, -oz) + (jitter(seed, m) - 0.5) * 0.7}
+            rotation-z={(jitter(seed, m + 9) - 0.5) * 0.06}
           >
             <Member
               look={look}
