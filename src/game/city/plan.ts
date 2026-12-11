@@ -125,7 +125,7 @@ export const TRIANGLES: Record<Kind, number> = {
 const DASH_COLOR = "#e6bf4a";
 const SURFACE_COLOR = {
   // real asphalt and concrete: the night's color comes from the lights
-  road: "#3c3c40",
+  road: "#58585b",
   // the concrete texture and its lift carry the tone (sidewalkLook.ts), so
   // the instance color only tints a little: the plaza a shade warmer
   sidewalk: "#ffffff",

@@ -74,6 +74,7 @@ import { RealBuildings, cityReal } from "./RealBuildings.tsx";
 import { StreetSigns } from "./StreetSigns.tsx";
 import { TreePits } from "./TreePits.tsx";
 import { CurbRamps } from "./CurbRamps.tsx";
+import { RegulationSigns } from "./RegulationSigns.tsx";
 import { MeshyStreet } from "./MeshyStreet.tsx";
 import { StreetPieces, cityStreet } from "./StreetPieces.tsx";
 import { ElLine, ElLineBoundary } from "./ElLine.tsx";
@@ -511,6 +512,7 @@ export function CityScene({
       <StreetSigns />
       <TreePits />
       <CurbRamps />
+      <RegulationSigns />
       <Suspense fallback={null}>
         <MeshyStreet />
       </Suspense>
