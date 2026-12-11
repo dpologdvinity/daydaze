@@ -13,7 +13,7 @@ const SCALE = 0.17;
 /** Broad stains and patches, 0 to 1 (see worldMapped). */
 const WEAR = 0.3;
 /** Linear multiplier for the photo, per channel. */
-export const SIDEWALK_LIFT = [1.15, 1.2, 1.3] as const;
+export const SIDEWALK_LIFT = [0.82, 0.84, 0.88] as const;
 /** The night glow the sidewalks carry (dimmed by day, meshes.ts). */
 export const SIDEWALK_GLOW = 0.45;
 

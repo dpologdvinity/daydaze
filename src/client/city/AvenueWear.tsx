@@ -68,8 +68,8 @@ function drawAtlas(): HTMLCanvasElement {
       const cy = oy + TILE / 2 + (rand() - 0.5) * 80;
       const r = 30 + rand() * 50;
       const blot = g.createRadialGradient(cx, cy, 0, cx, cy, r);
-      blot.addColorStop(0, "rgba(5,6,10,0.85)");
-      blot.addColorStop(0.7, "rgba(8,9,14,0.6)");
+      blot.addColorStop(0, "rgba(5,6,10,0.5)");
+      blot.addColorStop(0.7, "rgba(8,9,14,0.3)");
       blot.addColorStop(1, "rgba(8,9,14,0)");
       g.fillStyle = blot;
       g.fillRect(cx - r, cy - r, r * 2, r * 2);
@@ -95,7 +95,7 @@ function drawAtlas(): HTMLCanvasElement {
       );
     }
     // fresh fill reads darker than the worn surface, under a sealed seam
-    g.fillStyle = "rgba(14,14,16,0.62)";
+    g.fillStyle = "rgba(14,14,16,0.38)";
     g.fillRect(ox + 8, oy + 20, TILE - 16, TILE - 40);
     g.strokeStyle = "rgba(6,6,8,0.85)";
     g.lineWidth = 5;

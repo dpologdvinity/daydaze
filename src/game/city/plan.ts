@@ -413,7 +413,7 @@ function dreamSign(
     sz: 0.18,
     rot: [0, yaw, 0] as const,
   };
-  out.sign.push({ ...sign, color: "#29364d" });
+  out.sign.push({ ...sign, color: "#2a2a2c" });
   out.label.push({
     ...sign,
     x: x + sin * 0.23,
