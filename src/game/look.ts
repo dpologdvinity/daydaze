@@ -116,6 +116,27 @@ export const HAIR_STYLES = [
   { id: "pompadour", label: "Pompadour" },
   { id: "mohawk", label: "Mohawk" },
   { id: "spiky-crop", label: "Spiky crop" },
+  // the cuts people ask for now (art/doll/blender/doll_hair.py COMMUNITY
+  // and refit_hair.py): bobs, layers and updos
+  { id: "italian-bob", label: "Italian bob" },
+  { id: "french-bob", label: "French bob" },
+  { id: "butterfly", label: "Butterfly cut" },
+  { id: "wolf-cut", label: "Wolf cut" },
+  { id: "bixie", label: "Bixie" },
+  { id: "collarbone-lob", label: "Collarbone lob" },
+  { id: "claw-clip", label: "Claw-clip updo" },
+  { id: "messy-top-bun", label: "Messy top bun" },
+  { id: "low-bun", label: "Low bun" },
+  { id: "slick-pony", label: "Slick-back pony" },
+  { id: "half-up-pony", label: "Half-up pony" },
+  { id: "two-braids", label: "Two cornrow braids" },
+  { id: "short-curls", label: "Short curls" },
+  // and short cuts, locs and a man bun
+  { id: "curtains", label: "Curtain bangs" },
+  { id: "messy-fringe", label: "Messy fringe" },
+  { id: "ivy-league", label: "Ivy League" },
+  { id: "short-locs", label: "Short locs, taper" },
+  { id: "man-bun", label: "Man bun" },
 ] as const;
 
 /** Hair colors as hex ids; the Blowout Bar's are locked until bought. */

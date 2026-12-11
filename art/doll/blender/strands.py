@@ -7,6 +7,7 @@ a few wide ribbons. The style parameters cover hair types and lengths.
 
 import bpy
 import numpy as np
+from mathutils import Vector
 from mathutils.kdtree import KDTree
 
 import proxies
@@ -173,7 +174,6 @@ def build(
     over = 6  # of a ponytail strand's segments, how many cross the scalp
     if tie_at is not None:
         # slicked hair lies on the real skull, not the collision ellipsoid
-        from mathutils import Vector
         from mathutils.bvhtree import BVHTree
 
         scalp_f = [f for f in ctx.FACES["body"] if ctx.HEADW[f].min() > 0.98]

@@ -1715,6 +1715,126 @@ export const CREDITS: readonly {
           "The Layered waves and Fringed lob hairstyles, fitted to our heads as MakeHuman proxies (art/doll/blender/doll_hair.py).",
       },
       {
+        title: "French Bob (Blonde)",
+        author: "brkurt",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/34/1705837390/frenchbob.mhclo",
+        usedFor:
+          "The Italian bob hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "hair1",
+        author: "Faydaen",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/5858/495652830/hair1.mhclo",
+        usedFor:
+          "The Claw-clip updo hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Hair 06",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/2049751512/hair_06.mhclo",
+        usedFor:
+          "The Bixie hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "mhair02",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1207244947/mhair02.mhclo",
+        usedFor:
+          "The Ivy League hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Messy Bun",
+        author: "Umongus",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6969/1954641260/Messy_Bun.mhclo",
+        usedFor:
+          "The Messy top bun hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Short Messy Hair",
+        author: "Cortu",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4298/515252394/short_messy.mhclo",
+        usedFor:
+          "The Messy fringe hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Hair 07",
+        author: "culturalibre",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/489664841/hair_07.mhclo",
+        usedFor:
+          "The Butterfly cut hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Hair 08",
+        author: "culturalibre",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/19858475/hair_08.mhclo",
+        usedFor:
+          "The French bob hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Hair 09",
+        author: "culturalibre",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1479635451/hair_09.mhclo",
+        usedFor:
+          "The Short curls hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Elvs Short Daisy Hair1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/654624071/elvs_short_daisyh1.mhclo",
+        usedFor:
+          "The Collarbone lob hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Elvs Keylth hair1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1958843041/elvs_keylth_hair_m1.mhclo",
+        usedFor:
+          "The Half-up pony hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Afro Hair - Ponytail",
+        author: "WojackOWL",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1537051405/AfroPonytail.mhclo",
+        usedFor:
+          "The Slick-back pony hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Two Braided Cornrows (Female)",
+        author: "WojackOWL",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1859326135/Two_Braided_Cornrows_Female.obj",
+        usedFor:
+          "The Two cornrow braids hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Dreads with Taper Fade",
+        author: "WojackOWL",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1617957450/Dreads_with_Fade.mhclo",
+        usedFor:
+          "The Short locs hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Short Hair B",
+        author: "WojackOWL",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1357272832/Short_Hair_B.mhclo",
+        usedFor:
+          "The Curtain bangs hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
         title: "Kiri '10 - Low poly model",
         author: "Daniel Zhabotinsky",
         license: "CC-BY 4.0",
@@ -2141,6 +2261,22 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/605ea5ffc77845cd8b5ffd32b6ef9e77",
         usedFor:
           "The Mermaid waves hairstyle: hair cards fitted to our heads by the head they were made on, the atlas greyed so hair color tints it (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "FREE 21 Realtime man Hairstyles collection",
+        author: "Vincent Page",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/6a876007572c464da5184eb99af0c5f7",
+        usedFor:
+          "The Wolf cut and Low bun hairstyles: two of its cuts, hair sculpted without a texture, fitted to our heads by its own crown, combed with the strand image and grown from the scalp (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "FREE Male Fashion Hair collection 02 lowpoly",
+        author: "Vincent Page",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
+        usedFor:
+          "The Man bun hairstyle: one of its cuts, hair sculpted without a texture, fitted to our heads by its own crown, combed with the strand image and grown from the scalp (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Elephant",

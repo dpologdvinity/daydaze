@@ -1,0 +1,272 @@
+{
+  "frenchbob": {
+    "frenchbob.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/34/1705837390/frenchbob.mhclo",
+      "cfd289d27f671ff83da0673104fa626d15fac76fa5b83ba8ed9ae38633a8d4fd"
+    ],
+    "frenchbob.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/34/884431217/frenchbob.obj",
+      "cc8c56383a3ed7dc59927ecead2bf82adaac72cfd29ee5a5c63a0669db0eb916"
+    ],
+    "frenchbob.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/34/1309373461/frenchbob.mhmat",
+      "76411248df5c286d9bceb146251062bc06e37b6407acae885acc814939cac5b7"
+    ],
+    "frenchbobblonde.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/34/1634442711/frenchbob1.png",
+      "f8abb66e2b641a6bd71dc28854c4ac092f00616db7f3fdbc8170fc3662852be1"
+    ]
+  },
+  "hair1": {
+    "hair1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/5858/495652830/hair1.mhclo",
+      "4b0739ab8cd217d90a5f6ee45954e15198ef09623278b7651fc5ea55978a61c3"
+    ],
+    "hair1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/5858/1002386539/hair1.obj",
+      "4c04ebeb99a4414a7e25f6ef1342bab715094b7b691f6b4ddf369f7620ed25f1"
+    ],
+    "hair1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/5858/921457760/hair1.mhmat",
+      "74eb3f60daeb66deb271a40e7d816f0dd0c0c6d3c59cc9f5a006880fb9c6681f"
+    ],
+    "hair.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/5858/2091392511/hair.png",
+      "fab3641439f0eb519a21ee012795be32c28211a92216ef4fac2d7ffa9ab53eea"
+    ]
+  },
+  "hair_06": {
+    "hair_06.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/2049751512/hair_06.mhclo",
+      "fb5835f77df605cdaa866b9d62e22c87426eaf0116c5c70ffd3cb3263d9f0888"
+    ],
+    "hair_06.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/400786192/hair_06.obj",
+      "94625d491707002bcd16ef11111284949988f95bd2114988ca131b60deff6f9b"
+    ],
+    "hair_06.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1004047435/hair_06.mhmat",
+      "8174acc4f42532dba16bf61acaa95086365f71180c8a15bbb2a593ec80d776e4"
+    ],
+    "pink.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1801079379/pink.png",
+      "bd540186299c9c3f15dc882322b1f7b9ff3420646fb84ba6431eb9b805b9c911"
+    ]
+  },
+  "Messy_Bun": {
+    "Messy_Bun.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/6969/1954641260/Messy_Bun.mhclo",
+      "44379cf4376b7c35cedefdee761d6b21da3d0239f96083775b52594ff0bae8cd"
+    ],
+    "Messy_Bun.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/6969/1290786254/Messy_Bun.obj",
+      "9a8459c14a483eeb02e218be21a9f1120e3f279e48669982f4effccfed0836ba"
+    ],
+    "Messy_Bun.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/6969/471217092/Messy_Bun.mhmat",
+      "eabd7755a46ce62e5aff464d7ce45a5b2544abc3e7f3137964af6a89bc2a5e3c"
+    ],
+    "messybuntex.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/6969/515268817/messybuntex.png",
+      "547960b27c6ec446cbab5613cc7642b75c111fcc006a345e299d8c1a6099b941"
+    ]
+  },
+  "short_messy": {
+    "short_messy.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/515252394/short_messy.mhclo",
+      "868ae0221ba97b23c3c5d1d1c5757e6fd01ddad4a2992affffb6fd7880e3cda7"
+    ],
+    "short_messy.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1698102594/short_messy.obj",
+      "d6dd3d11d44424e8dcd63d98b15763f1c3bb754be8eb02a527ec5f04724a54b1"
+    ],
+    "short_messy.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1775465298/short_messy.mhmat",
+      "28e4ba6df3f1af7a3b68ffde131509be4add84f397409d26b8fc6f8d6efd475d"
+    ],
+    "short_messy_diff.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4298/2088481506/short_messy_diff.png",
+      "ddf92030eeefe80fdc12703ef44624ba4dd690f458042def549f2853b0daa0dc"
+    ]
+  },
+  "mhair02": {
+    "mhair02.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1207244947/mhair02.mhclo",
+      "67933350d1e006957decb905c58c4643f7aea911237077f9a269624607124b44"
+    ],
+    "mhair02.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1777258466/mhair02.obj",
+      "d8aa9a81cd2d49134c76906a2a50efae578d36ff26883795993d326daa804725"
+    ],
+    "mhair02.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/412292177/mhair02.mhmat",
+      "fa98c1df99efa670eeb0271b26e5327a16aec0eebc650c08f8fcdd72a22fd668"
+    ],
+    "mhair02.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1020592703/mhair02.png",
+      "9743c5f6d724df0cd681454a4e57db9118ea9976d8c5caa87f62844518809349"
+    ]
+  },
+  "hair_08": {
+    "hair_08.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/19858475/hair_08.mhclo",
+      "6f92062502ec354a93fa312e20580b79daae14bf7c9323df56cb1461c4cfa8cb"
+    ],
+    "hair_08.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/842945133/hair_08.obj",
+      "a8b0bbc913f2bb46ecc73104a6eb4ba7476f25e2de14919a9934897396742f84"
+    ],
+    "hair_08.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1769853057/hair_08.mhmat",
+      "cd5b0dc36a12df29a1f380dbf9845f4ff9bab0a7ad961620915911de61fc0bfd"
+    ],
+    "hair_08.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1442328952/hair_08.png",
+      "350d2d5fa1946e6005650492099bdb43c5a4153986e4ebcf41602e06925516bf"
+    ]
+  },
+  "hair_07": {
+    "hair_07.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/489664841/hair_07.mhclo",
+      "527d53f0941ff1dadf4fb7cd575f332a075b4e5f8948557709d1882d792f0634"
+    ],
+    "hair_07.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/376060185/hair_07.obj",
+      "224210e4eb7e1fb216ec93a3137e9973252a735f1f0cad47d674e59fef01490d"
+    ],
+    "hair_07.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1340815431/hair_07.mhmat",
+      "75e0db4822ca46da3556f52c362a9ab869a664de480072ac375cbc23a9471e1c"
+    ],
+    "hair_07.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/925476874/hair_07.png",
+      "9ef5df9f89038a016cada4d2aa5c20e00b38a482c5bc0e14b9dbb6bc06e12719"
+    ]
+  },
+  "hair_09": {
+    "hair_09.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1479635451/hair_09.mhclo",
+      "22c6b16a1649d9b2b95ec5ccc7166ad7a408ea970e573b0be2ff99e19459867d"
+    ],
+    "hair_09.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1766018405/hair_09.obj",
+      "38a316b8a99d99abbfd837dcb36def108dc8882ae10ae0a8fc662ee725431a67"
+    ],
+    "hair_09.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/237200888/hair_09.mhmat",
+      "445e19ad6230051afc343149e93e3c0f7ffd3415ae3e7742173e231dd6807068"
+    ],
+    "wavy_short.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1057505173/wavy_short.png",
+      "7fe9d61891416df4e669b51e9435379f7cff408e38c819758a96ea569a28afd6"
+    ]
+  },
+  "elvs_short_daisyh1": {
+    "elvs_short_daisyh1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/654624071/elvs_short_daisyh1.mhclo",
+      "dd6bb3ddc018ce9a99618f5ea547e56d4ea3cfbe335c017aaeeeac71977f4754"
+    ],
+    "elvs_short_daisyh1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/420382550/elvs_short_daisyh1.obj",
+      "1efa3a6654ca2fa3cabad70540b7f438a8e543569b2c05ca0bb328715dbe3bc7"
+    ],
+    "elvs_short_daisyh1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/221970595/elvs_short_daisyh1.mhmat",
+      "b833decb13d5e313f428e939b2310a1bb0c9e125e84dfb8631552d826cdf7c02"
+    ],
+    "daisyhair1.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/268116654/daisyhair1.png",
+      "a434a5b22dfaf8e658742ce1e91a531e4e626a868731c37fb04c2fcb60d3ae9c"
+    ]
+  },
+  "elvs_keylth_hair_m1": {
+    "elvs_keylth_hair_m1.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1958843041/elvs_keylth_hair_m1.mhclo",
+      "221d0080be17e3acb7d913a37ff4a1fe93863d7025a426c8cab35f9c5287a4e0"
+    ],
+    "elvs_keylth_hair_m1.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/305322418/elvs_keylth_hair_m1.obj",
+      "f95256ecf8cb662eda3f14cdf89172b5f2d3481be88c98ac38f9ca9e61610b72"
+    ],
+    "elvs_keylth_hair_m1.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1599910760/elvs_keylth_hair_m1.mhmat",
+      "b16faae739bad7d8a7a87e0edc80f91cf17f50d0d223193c0cea2cb183753e77"
+    ],
+    "keylthtex1.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1731597779/keylthtex1.png",
+      "5a0f6920df94fdb146b43ab379129e1d01a8b1af94245d90e9e5cd4747241d1d"
+    ]
+  },
+  "AfroPonytail": {
+    "AfroPonytail.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1537051405/AfroPonytail.mhclo",
+      "ab9fc3fc689a049fd64d5087e939a8d3afcb7a7e91cc32cd9ff8073d4e8ef9b1"
+    ],
+    "AfroPonytail.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/721073561/AfroPonytail.obj",
+      "364ea7916f59db0bd0c5da1d016ce5d0c681b2ca6a24c56dd5ca8ed1a4b46b6a"
+    ],
+    "AfroPonytail.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1986959198/AfroPonytail.mhmat",
+      "dc6d712d09ef18a67d0fd586a1cf76f2d31f47bf9ec12f69448f07680fda565e"
+    ],
+    "BlenderHairCards_Afro_BaseColor.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/156301799/BlenderHairCards_Afro_BaseColor.png",
+      "c91d9e1eabcfe5cd9fd73663a587587144cac130b39dbf55e647800a8edf978a"
+    ]
+  },
+  "Two_Braided_Cornrows_Female": {
+    "Two_Braided_Cornrows_Female.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1262973959/Two_Braided_Cornrows_Female.mhclo",
+      "1a4d538e18f6239352504456a0210af2d57740a8a73890a058505dcefd53deef"
+    ],
+    "Two_Braided_Cornrows_Female.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1859326135/Two_Braided_Cornrows_Female.obj",
+      "a2b2adaa0a803f2333d28efb21e99ec4e1615dacfb7a73996c5fa3ca427ac5e4"
+    ],
+    "Two_Braided_Cornrows_Female.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/877550753/Two_Braided_Cornrows_Female.mhmat",
+      "17fa4ff510e31dfd1e9df3993c196d17e2d5c1b115222b93eab62f59bdb699e2"
+    ],
+    "BHL_AfroHair_Test_BaseColor_Alpha.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/878870580/BHL_AfroHair_Test_BaseColor_Alpha.png",
+      "12fd88b185d8995fcf7f600a99ab387134cb1397fc4c1aec37619c89e41935f7"
+    ]
+  },
+  "Dreads_with_Fade": {
+    "Dreads_with_Fade.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1617957450/Dreads_with_Fade.mhclo",
+      "4daae48c9e531761436d21142a361bb72fdb68de1d0e10103aeb4f0ebf4c7a92"
+    ],
+    "Dreads_with_Fade.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/930320813/Dreads_with_Fade.obj",
+      "bb8aef299eabc504ccea3ffc85d054e28fb74b86e0e1076eed809ea0429c3e6e"
+    ],
+    "Dreads_with_Fade.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/941856388/Dreads_with_Fade.mhmat",
+      "58500fd70a0eafd0fa5e0049f99c5766649c1ea47a2b0e804398291610e5ae88"
+    ],
+    "BHL_AfroHairB_BaseColor.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1557732067/BHL_AfroHairB_Test_BaseColor_Alpha.png",
+      "2b7347824f555cc2a04bb8bf01763613f59db2f73140a4f5e1d7a8ddf12d635c"
+    ]
+  },
+  "Short_Hair_B": {
+    "Short_Hair_B.mhclo": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1357272832/Short_Hair_B.mhclo",
+      "ea49a9a690dfaccb5707f68c2b5916b9bf0d46af954e1e1158ad64a1e403a47c"
+    ],
+    "Short_Hair_B.obj": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/721219496/Short_Hair_B.obj",
+      "2e13e51be65696fb963c2dd37274776a846c9d0e80f23cff17368ebf99ee85a6"
+    ],
+    "Short_Hair_B.mhmat": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/165340139/Short_Hair_B.mhmat",
+      "52d17b0800ea6a5845408e65d5415e9a0c6a6bd1c159b1fd7423038810f88643"
+    ],
+    "BHL_StraightHairB_Alpha.png": [
+      "https://files.makehumancommunity.org/sites/default/files/clothes/8124/381593384/BHL_StraightHairB_Alpha.png",
+      "3e036fb73c98e59e9ba47dc53660e2632c49804afc6836d1713570c8ee926f14"
+    ]
+  }
+}

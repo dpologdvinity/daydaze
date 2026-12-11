@@ -95,6 +95,26 @@ STYLES: dict[str, dict] = {
     "mid-curly": {"src": "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2", "ref": ["HairCap"]},
     # pocolov, CC-BY: long waves with a fringe
     "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_"},
+    # Vincent Page (VincentFreelance), CC-BY: three cuts from two of his
+    # untextured collections (one scene of many heads of hair each), combed
+    # with the strand image. A short shaggy wolf cut and a low bun (women's
+    # collection, "FREE 21 Realtime man Hairstyles"), and a man bun gathered
+    # at the crown (Male Fashion Hair collection 02)
+    "wolf-cut": {
+        "src": "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876",
+        "keep": ["hair04_Hair18"],
+        "strands": True,
+    },
+    "low-bun": {
+        "src": "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876",
+        "keep": ["Hair08_Hair18"],
+        "strands": True,
+    },
+    "man-bun": {
+        "src": "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c",
+        "keep": ["hair12_hair12"],
+        "strands": True,
+    },
 }
 
 TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))

@@ -37,7 +37,8 @@ import skin_detail  # noqa: E402
 MH = os.path.join(HERE, ".cache", "mh")
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 # raw exports; scripts/optimize-doll.sh compresses them into public/models/doll/
-OUT_DIR = os.path.join(HERE, ".cache", "out")
+# (DOLL_OUT moves them, so parallel builds of different parts don't mix)
+OUT_DIR = os.environ.get("DOLL_OUT", os.path.join(HERE, ".cache", "out"))
 
 # Women and men are separate dolls: each its own MakeHuman build, skeleton
 # and fitted parts. DOLL_SEX=male builds the man, every file suffixed -m

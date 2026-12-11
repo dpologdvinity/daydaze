@@ -8,7 +8,8 @@
 # Each part first loses the shape keys that don't move it (pruneMorphs.ts):
 # optimize would otherwise store them as arrays of zeros.
 set -euo pipefail
-IN="$(dirname "$0")/../art/doll/blender/.cache/out"
+# DOLL_OUT: where build_doll.py wrote them, when not the default
+IN="${DOLL_OUT:-$(dirname "$0")/../art/doll/blender/.cache/out}"
 OUT="$(dirname "$0")/../public/models/doll"
 mkdir -p "$OUT"
 OPTS=(--compress meshopt --texture-compress webp --texture-size 1024

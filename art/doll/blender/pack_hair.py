@@ -355,8 +355,9 @@ def build_style(ctx, sid, pack, num, opts, mat_cache):
     return ob
 
 
-def build(ctx):
-    only = [s for s in os.environ.get("PACK_ONLY", "").split(",") if s]
+def build(ctx, only=None):
+    """The pack styles (`only` those ids, or PACK_ONLY=a,b, or all)."""
+    only = only or [s for s in os.environ.get("PACK_ONLY", "").split(",") if s]
     out = []
     for sid, (pack, num, opts) in STYLES.items():
         if only and sid not in only:

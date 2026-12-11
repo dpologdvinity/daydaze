@@ -87,14 +87,15 @@ export const MODEL_COST: Readonly<
   Record<string, { tris: number; parts: number }>
 > = {
   "doll/body-lo": { tris: 3168, parts: 1 },
-  "doll/hair-bob-lo": { tris: 992, parts: 1 },
+  // hair: the strands plus the root cap they grow from (hair_roots.py)
+  "doll/hair-bob-lo": { tris: 1127, parts: 2 },
   "doll/top-tee-lo": { tris: 504, parts: 1 },
   "doll/bottom-skinny-jeans-lo": { tris: 342, parts: 1 },
   "doll/shoes-platforms-lo": { tris: 1286, parts: 1 },
   "vendors/truck": { tris: 3360, parts: 1 },
   "vendors/cart": { tris: 1054, parts: 1 },
   "doll/body": { tris: 31468, parts: 4 },
-  "doll/hair-bob": { tris: 4976, parts: 1 },
+  "doll/hair-bob": { tris: 5656, parts: 2 },
   "doll/top-tee": { tris: 2524, parts: 1 },
   "doll/bottom-skinny-jeans": { tris: 1712, parts: 1 },
   "doll/shoes-platforms": { tris: 6436, parts: 1 },
