@@ -131,7 +131,7 @@ import { HearingAids } from "./HearingAids.tsx";
 import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { setData } from "../../world/dataset.ts";
 import { isDollReady } from "./dollReady.ts";
-import { fabricMaps, type FabricMaps } from "./fabricTextures.ts";
+import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -1455,7 +1455,7 @@ function buildPart(
       }
       // a belt's buckle, rings and studs keep their metal, whatever the dye
       const hardware = HARDWARE[old?.name ?? ""];
-      const maps = tint.kind === "cloth" ? fabricMaps(tint.fabric) : null;
+      const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
       const mat =
         tint.kind === "hair"
           ? hairMaterial(

@@ -44,7 +44,7 @@ export const FABRICS: readonly Fabric[] = [
     id: "leather",
     label: "Leather",
     kind: "file",
-    repeat: 6,
+    repeat: 14,
     feel: { roughness: 0.42 },
   },
   {
@@ -67,8 +67,8 @@ export const FABRICS: readonly Fabric[] = [
   { id: "gingham", label: "Gingham", kind: "drawn", repeat: 3 },
   { id: "camo", label: "Camo", kind: "drawn", repeat: 2 },
   { id: "tiedye", label: "Tie-dye", kind: "drawn", repeat: 1 },
-  { id: "houndstooth", label: "Houndstooth", kind: "drawn", repeat: 3 },
-  { id: "floral", label: "Floral", kind: "drawn", repeat: 2 },
+  { id: "houndstooth", label: "Houndstooth", kind: "drawn", repeat: 16 },
+  { id: "floral", label: "Floral", kind: "drawn", repeat: 3 },
 ];
 
 /** The catalog entry for an id, if it is one. */

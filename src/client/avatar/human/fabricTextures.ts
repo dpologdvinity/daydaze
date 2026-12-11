@@ -164,22 +164,20 @@ function paint(id: string, ctx: CanvasRenderingContext2D) {
         });
       }
       break;
-    case "houndstooth":
-      // dark and light twill squares, each with its pointed teeth
-      ctx.fillStyle = grey(95);
-      for (let y = 0; y < n; y += 32)
-        for (let x = 0; x < n; x += 32) {
-          if ((x / 32 + y / 32) % 2 === 0) ctx.fillRect(x, y, 32, 32);
-          ctx.fillStyle = (x / 32 + y / 32) % 2 === 0 ? grey(235) : grey(95);
-          ctx.beginPath();
-          ctx.moveTo(x + 32, y + 16);
-          ctx.lineTo(x + 48, y + 8);
-          ctx.lineTo(x + 32, y + 32);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = grey(95);
+    case "houndstooth": {
+      // the real weave: a 2/2 twill over yarns dyed four dark, four light,
+      // in both directions; the twill's diagonal is what makes the teeth.
+      // Two 8-yarn repeats across the tile, 16 px a yarn.
+      const dark = (yarn: number) => yarn % 8 < 4;
+      for (let j = 0; j < 16; j++)
+        for (let i = 0; i < 16; i++) {
+          const warpUp = (((i - j) % 4) + 4) % 4 < 2;
+          const isDark = warpUp ? dark(i) : dark(j);
+          ctx.fillStyle = grey(isDark ? 70 : 235);
+          ctx.fillRect(i * 16, j * 16, 16, 16);
         }
       break;
+    }
     case "floral":
       for (let i = 0; i < 6; i++) {
         const cx = rand() * n;
@@ -207,6 +205,81 @@ function paint(id: string, ctx: CanvasRenderingContext2D) {
       }
       break;
   }
+}
+
+/**
+ * Meters of cloth per UV unit on a garment, from its triangles' 3D and UV
+ * areas: every community garment packs its UVs at its own scale (a dress
+ * may spread one UV tile over its whole skirt, a tee over a hand's width),
+ * so a fabric tiled per UV unit changes size from garment to garment.
+ */
+export function metersPerUv(geometry: THREE.BufferGeometry): number {
+  const pos = geometry.getAttribute("position");
+  const uv = geometry.getAttribute("uv");
+  const index = geometry.index;
+  if (!pos || !uv) return 1;
+  const n = index ? index.count : pos.count;
+  const at = (i: number) => (index ? index.getX(i) : i);
+  let world = 0;
+  let flat = 0;
+  for (let i = 0; i + 2 < n; i += 3) {
+    const a = at(i);
+    const b = at(i + 1);
+    const c = at(i + 2);
+    const abx = pos.getX(b) - pos.getX(a);
+    const aby = pos.getY(b) - pos.getY(a);
+    const abz = pos.getZ(b) - pos.getZ(a);
+    const acx = pos.getX(c) - pos.getX(a);
+    const acy = pos.getY(c) - pos.getY(a);
+    const acz = pos.getZ(c) - pos.getZ(a);
+    world += Math.hypot(
+      aby * acz - abz * acy,
+      abz * acx - abx * acz,
+      abx * acy - aby * acx,
+    );
+    const ux = uv.getX(b) - uv.getX(a);
+    const uy = uv.getY(b) - uv.getY(a);
+    const vx = uv.getX(c) - uv.getX(a);
+    const vy = uv.getY(c) - uv.getY(a);
+    flat += Math.abs(ux * vy - uy * vx);
+  }
+  return flat > 0 && world > 0 ? Math.sqrt(world / flat) : 1;
+}
+
+/** The tee's meters per UV unit: the fabric repeats were tuned on it. */
+const REFERENCE_SCALE = 1.7;
+
+const fitted = new Map<string, FabricMaps>();
+
+/**
+ * The fabric's textures tiled for one garment, so a check or a weave is the
+ * same size on a dress as on a tee (metersPerUv). The clones share the base
+ * image; one set per fabric and garment geometry.
+ */
+export function fabricMapsFor(
+  id: string | undefined,
+  geometry: THREE.BufferGeometry,
+): FabricMaps | null {
+  const base = fabricMaps(id);
+  const entry = fabric(id);
+  if (!base || !entry) return null;
+  const key = `${entry.id}:${geometry.uuid}`;
+  const hit = fitted.get(key);
+  if (hit) return hit;
+  const repeat = (entry.repeat * metersPerUv(geometry)) / REFERENCE_SCALE;
+  const fit = (t: THREE.Texture) => {
+    const c = t.clone();
+    c.repeat.set(repeat, repeat);
+    c.needsUpdate = true;
+    return c;
+  };
+  const made = {
+    map: fit(base.map),
+    normalMap: base.normalMap ? fit(base.normalMap) : null,
+    feel: base.feel,
+  };
+  fitted.set(key, made);
+  return made;
 }
 
 /** The textures for a fabric id, or null for an unknown id. */
