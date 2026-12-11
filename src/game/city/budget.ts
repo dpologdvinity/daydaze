@@ -217,7 +217,7 @@ export const MODEL_COST: Readonly<
   "cars/cop": { tris: 3420, parts: 6 },
   "cars/taxi": { tris: 3419, parts: 6 },
   "cars/ambulance": { tris: 5416, parts: 6 },
-  "cars/schoolbus": { tris: 4745, parts: 6 },
+  "cars/schoolbus": { tris: 1254, parts: 5 },
   "cars/sedan-lo": { tris: 911, parts: 5 },
   "cars/hatch-lo": { tris: 916, parts: 5 },
   "cars/suv-lo": { tris: 916, parts: 5 },
@@ -226,7 +226,7 @@ export const MODEL_COST: Readonly<
   "cars/cop-lo": { tris: 915, parts: 5 },
   "cars/taxi-lo": { tris: 916, parts: 5 },
   "cars/ambulance-lo": { tris: 894, parts: 5 },
-  "cars/schoolbus-lo": { tris: 1185, parts: 5 },
+  "cars/schoolbus-lo": { tris: 725, parts: 5 },
 };
 
 /** The low tier's far-twin tree model for a variant (CityTrees). */

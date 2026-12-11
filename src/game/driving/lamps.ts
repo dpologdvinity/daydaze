@@ -19,7 +19,7 @@ export const BODY_LAMPS: Readonly<
   cop: { head: [0.544, 0.616, 2.161], tail: [0.671, 0.649, -2.201] },
   taxi: { head: [0.521, 0.589, 2.069], tail: [0.643, 0.62, -2.11] },
   ambulance: { head: [0.793, 1.153, 2.914], tail: [0.899, 1.012, -2.803] },
-  schoolbus: { head: [0.902, 0.767, 3.806], tail: [0.793, 1.463, -3.805] },
+  schoolbus: { head: [1.236, 0.466, 3.93], tail: [1.181, 0.655, -3.898] },
 };
 
 /** Two head and two tail halos a car (the client draws one quad for each). */

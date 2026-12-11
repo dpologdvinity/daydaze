@@ -2992,14 +2992,6 @@ export const CREDITS: readonly {
           "public/models/meshy/street/hotdog-cart.glb, the real city's street props (MeshyStreet.tsx).",
       },
       {
-        title: "Flatout 2 School Bus",
-        author: "Nitrodax777",
-        license: "CC-BY 4.0",
-        url: "https://sketchfab.com/3d-models/flatout-2-school-bus-a09c3ccdf6f84a4a9946eb4443f39081",
-        usedFor:
-          "The city's school bus: interior and suspension dropped, tires and hubs regrouped into four wheels, head and tail lamps told apart by end, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
-      },
-      {
         title: "Window air conditioner",
         author: "Meshy AI (text-to-3D, meshy-t2.5)",
         license: "Meshy generated asset (owner's account)",

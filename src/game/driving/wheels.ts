@@ -77,11 +77,11 @@ export const BODY_WHEELS: Readonly<Record<BodyKey, WheelLayout>> = {
     rearZ: -1.558,
   },
   schoolbus: {
-    radius: 0.424,
-    frontX: 0.813,
-    rearX: 0.954,
-    frontZ: 3.098,
-    rearZ: -2.175,
+    radius: 0.286,
+    frontX: 1.22,
+    rearX: 1.306,
+    frontZ: 2.923,
+    rearZ: -3.26,
   },
 };
 
