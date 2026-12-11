@@ -843,15 +843,20 @@ function hairShine<M extends THREE.MeshStandardMaterial>(material: M): M {
           // white lobe is kept faint and only on the fibers
           "  float glint = fiber;",
           // the white lobe is a sparkle against dark hair: dimmer on it
-          "  float dim = 0.4 + 0.6 * clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * 4.0, 0.0, 1.0);",
+          "  float dim = 0.45 + 0.55 * clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * 4.0, 0.0, 1.0);",
+          // light scatters through the loose hairs at the silhouette: a rim
+          // of the hair's own color, which is what keeps dark hair from
+          // reading as a solid cap
+          "  float rim = pow(1.0 - clamp(dot(normal, V), 0.0, 1.0), 3.0);",
+          "  reflectedLight.indirectDiffuse += diffuseColor.rgb * rim * 0.25 * (0.5 + 0.5 * fiber);",
           "  vec3 T1 = normalize(T + normal * (0.08 + shift));",
           "  vec3 T2 = normalize(T + normal * (-0.12 + shift));",
           "  for (int i = 0; i < NUM_DIR_LIGHTS; i++) {",
           "    vec3 L = directionalLights[i].direction;",
           "    vec3 H = normalize(L + V);",
           "    float lit = smoothstep(-0.25, 0.5, dot(normal, L));",
-          "    float a = hairLobe(T1, H, 36.0) * 0.09 * glint * dim;",
-          "    float b = hairLobe(T2, H, 22.0) * 0.22 * (0.4 + 0.6 * fiber);",
+          "    float a = hairLobe(T1, H, 36.0) * 0.1 * glint * dim;",
+          "    float b = hairLobe(T2, H, 22.0) * 0.42 * (0.4 + 0.6 * fiber);",
           "    reflectedLight.directSpecular += directionalLights[i].color * lit *",
           "      (vec3(a) + b * diffuseColor.rgb * 1.6);",
           "  }",
@@ -880,12 +885,19 @@ function hairMaterial(
   // hair over the back is seen edge-on: without anisotropic filtering the
   // blurred mip's alpha breaks into specks at the cut-out threshold
   if (map) map.anisotropy = 8;
+  // no hair is truly black: in daylight it is a very dark warm brown, and
+  // pure black would swallow every strand and highlight, so the darkest
+  // dyes are lifted to that floor
+  const base = new THREE.Color(color);
+  const hsl = { h: 0, s: 0, l: 0 };
+  base.getHSL(hsl);
+  if (hsl.l < 0.1) base.setHSL(0.07, 0.38, 0.085);
   const material = new THREE.MeshStandardMaterial({
     map,
-    color: color,
+    color: base,
     vertexColors: shaded,
     // the shine comes from the bands; the base lighting stays soft
-    roughness: map ? 0.6 : 0.55,
+    roughness: map ? 0.5 : 0.55,
     side: THREE.DoubleSide,
     alphaTest: map && cutout ? (rich ? 0.3 : 0.4) : 0,
     // Strand cards are a few texels wide, so their mips lose alpha unevenly

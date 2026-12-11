@@ -270,6 +270,13 @@ Built on top of the above, all pushed to `feat/real-city`:
   and baked root-to-tip tint, so it was left alone; neither the agent nor
   this session caught a chat group close enough on camera to judge the new
   stances visually.
+- Hair (`hairMaterial` / `hairShine` in `HumanDoll.tsx`): dyes under 10%
+  lightness are lifted to a dark warm brown (HSL 0.07 / 0.38 / 0.085), so
+  black hair shows strands and bands in daylight instead of a solid cap;
+  the colored shine band is 0.42 (was 0.22), the white glint 0.1 with a
+  higher floor on dark hair, strand cards are roughness 0.5, and a rim of
+  the hair's own color scatters at the silhouette. Judged on close shots of
+  long-straight and mid-wavy on the player: reads as real dark brown hair.
 - Low-tier budget test after all this: 306k to 321k triangles at its worst
   spots against the 300k cap (`budget.test.ts`, four assertions), on top
   of the park-gate 292k noted above.
