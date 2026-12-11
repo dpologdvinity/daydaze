@@ -375,9 +375,25 @@ Costs added this session (for the cleanup model):
   official Blender Lab server over a headless Blender 5.3 on port 9877, in a
   uv venv under `~/.local/share/blender-mcp-official/`. Registered for
   Claude, Codex, opencode and Antigravity; not yet used for any asset.
-- **Fit**: a separate agent is reworking `doll_outfits.py` (tuck keys,
-  SNUG/CLEAR offsets) and rebuilding every garment GLB; its result and
-  costs are in the commit that follows this one.
+- **Fit** (`doll_outfits.py`, `test_outfits.py`, commit "fit skirts,
+  trousers and outerwear to the body"): skirt waistbands hug the skin and
+  rise at the back, dress skirts press in under their bodice, outerwear
+  below the waist hangs from the hips' convex outline instead of wrapping
+  each thigh, skirts and wide trousers under a coat are taken in to its
+  hem, cloth over a shoe clears it or tucks in whole. Every body, bottom,
+  dress, legwear and outer GLB was rebuilt (tops were not touched). Still
+  wrong: wide-leg trousers show through a long cardigan in patches at the
+  thighs (the agent's `after2-cardigan-wideleg` shot); not every garment
+  was looked at.
+- **Fabric tiling** (`fabricMapsFor` in `fabricTextures.ts`): fabrics were
+  tiled per UV unit and every community garment packs its UVs at its own
+  scale, so a check was three times bigger on jeans than on a tee. The
+  repeat now scales by the garment's measured meters per UV unit (tuned on
+  the tee, `REFERENCE_SCALE`). Houndstooth is drawn from the real weave.
+  23 procedurally built garments (sundress, sequin gown, bike shorts,
+  cargos, track pants, tube top, bandeau, corset, baby tee, hoodies, fur,
+  swimwear, socks, tights) have no UVs at all, so a fabric shows nothing on
+  them; the `moreclothes` agent was asked to unwrap them.
 - Costs: the low-tier budget test reads 306k to 321k at the three
   over-budget spots and 316k at the park gate (270k cap); each pedestrian
   carries a scalp cap now. The fit rebuild rewrote every body and garment
