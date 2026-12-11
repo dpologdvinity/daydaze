@@ -812,6 +812,30 @@ function hairShine<M extends THREE.MeshStandardMaterial>(material: M): M {
         ].join("\n"),
       );
     shader.fragmentShader = shader.fragmentShader
+      // the cards are thin and seen at every angle, so Schlick's grazing
+      // reflectance (1.0) would ring every lock's edge and tip in white
+      // sky; a cuticle scatters, it does not mirror
+      // and a flat card lit at the highlight angle would shine as one plastic
+      // sheet: the base highlight is kept to the texture's fibers too
+      .replace(
+        "#include <lights_physical_fragment>",
+        [
+          "#ifdef USE_MAP",
+          "float hairFiber = smoothstep(0.45, 0.95, texture2D(map, vMapUv).g);",
+          "#else",
+          "float hairFiber = 0.5;",
+          "#endif",
+          THREE.ShaderChunk.lights_physical_fragment
+            .replaceAll(
+              "material.specularF90 = 1.0;",
+              "material.specularF90 = 0.2;",
+            )
+            .replace(
+              "material.specularColor = vec3( 0.04 );",
+              "material.specularColor = vec3( 0.005 + 0.025 * hairFiber );",
+            ),
+        ].join("\n"),
+      )
       .replace(
         "void main() {",
         [
@@ -858,8 +882,8 @@ function hairShine<M extends THREE.MeshStandardMaterial>(material: M): M {
           "    vec3 L = directionalLights[i].direction;",
           "    vec3 H = normalize(L + V);",
           "    float lit = smoothstep(-0.25, 0.5, dot(normal, L));",
-          "    float a = hairLobe(T1, H, 36.0) * 0.1 * glint * dim;",
-          "    float b = hairLobe(T2, H, 22.0) * 0.42 * (0.4 + 0.6 * fiber);",
+          "    float a = hairLobe(T1, H, 36.0) * 0.03 * glint * dim;",
+          "    float b = hairLobe(T2, H, 22.0) * 0.2 * (0.15 + 0.85 * fiber);",
           "    reflectedLight.directSpecular += directionalLights[i].color * lit *",
           "      (vec3(a) + b * diffuseColor.rgb * 1.6);",
           "  }",
@@ -894,13 +918,14 @@ function hairMaterial(
   const base = new THREE.Color(color);
   const hsl = { h: 0, s: 0, l: 0 };
   base.getHSL(hsl);
-  if (hsl.l < 0.1) base.setHSL(0.07, 0.38, 0.085);
+  if (hsl.l < 0.1) base.setHSL(0.07, 0.6, 0.08);
   const material = new THREE.MeshStandardMaterial({
     map,
     color: base,
     vertexColors: shaded,
-    // the shine comes from the bands; the base lighting stays soft
-    roughness: map ? 0.5 : 0.55,
+    // the shine comes from the bands; the base lighting stays soft (the
+    // noon sun is 8: at 0.5 its own highlight silvered dark hair)
+    roughness: map ? 0.72 : 0.6,
     side: THREE.DoubleSide,
     alphaTest: map && cutout ? (rich ? 0.3 : 0.4) : 0,
     // Strand cards are a few texels wide, so their mips lose alpha unevenly
