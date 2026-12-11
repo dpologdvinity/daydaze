@@ -192,3 +192,30 @@ test("every outfit without thumbnail: false has a rendered thumbnail", () => {
   ).map(({ id }) => id);
   assert.deepEqual(missing, []);
 });
+
+test("wear codes carry an optional fabric and round-trip", () => {
+  const wear = putOn(
+    putOn(tee, "tee", "#ff2f9a", "plaid"),
+    "skinny-jeans",
+    "#141018",
+    "denim",
+  );
+  const code = encodeWear(wear);
+  assert.equal(code, "skinny-jeans#141018~denim+tee#ff2f9a~plaid");
+  assert.deepEqual(decodeWear(code), wear);
+  // older codes have no fabric and still load, and an unknown fabric id is dropped
+  assert.deepEqual(decodeWear("skinny-jeans#141018+tee#ff2f9a"), {
+    bottom: { id: "skinny-jeans", color: "#141018" },
+    top: { id: "tee", color: "#ff2f9a" },
+  });
+  assert.deepEqual(decodeWear("skinny-jeans#141018~nope+tee#ff2f9a"), {
+    bottom: { id: "skinny-jeans", color: "#141018" },
+    top: { id: "tee", color: "#ff2f9a" },
+  });
+  assert.equal(putOn(wear, "tee", "#ff2f9a", "nope").top?.fabric, undefined);
+});
+
+test("recolor keeps each garment's fabric", () => {
+  const wear = putOn(tee, "tee", "#ff2f9a", "plaid");
+  assert.equal(recolor(wear, "#00ff00").top?.fabric, "plaid");
+});

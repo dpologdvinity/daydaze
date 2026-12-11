@@ -131,6 +131,7 @@ import { HearingAids } from "./HearingAids.tsx";
 import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { setData } from "../../world/dataset.ts";
 import { isDollReady } from "./dollReady.ts";
+import { fabricMaps, type FabricMaps } from "./fabricTextures.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -308,6 +309,7 @@ export function partsFor(look: Look, swim: SwimLook | null) {
           key: "swim",
           url: `${MODELS}/swim-${swim.style}${m}.glb`,
           color: swim.color,
+          fabric: undefined,
           tuck: `tuck_${swim.style}`,
           finish: "cloth" as const,
         },
@@ -327,6 +329,7 @@ export function partsFor(look: Look, swim: SwimLook | null) {
             key: slot,
             url: `${MODELS}/${model}${m}.glb`,
             color: worn.color,
+            fabric: worn.fabric,
             tuck,
             finish,
           },
@@ -915,6 +918,8 @@ type Tint = {
   color: string;
   kind: "hair" | "cloth" | "gloss" | "keep" | "sheer" | "fishnet";
   alphaMap?: THREE.Texture | undefined;
+  /** A cloth's fabric id (src/game/fabrics.ts); none keeps its own weave. */
+  fabric?: string | undefined;
 };
 
 /** How a cloth catches light, by the Blender material it was cut from: its
@@ -932,6 +937,35 @@ const FEEL: Record<string, { roughness: number; metalness?: number }> = {
   knit: { roughness: 0.95 },
   leather: { roughness: 0.42 },
 };
+/** The fabric's cloth in place of the garment's own weave. */
+const fabricLook = (maps: FabricMaps) => ({
+  map: maps.map,
+  normalMap: maps.normalMap,
+  ...maps.feel,
+});
+
+/**
+ * Keeps the garment's own grey detail map (seams, folds) as a light multiply
+ * over its fabric: the map rides the ambient-occlusion slot, which has its
+ * own UV transform and is otherwise unused, and the shader reads it here.
+ */
+function keepDetail(
+  mat: THREE.MeshStandardMaterial,
+  detail: THREE.Texture | null,
+) {
+  if (!detail) return;
+  mat.aoMap = detail;
+  mat.aoMapIntensity = 0;
+  mat.customProgramCacheKey = () => "fabric-detail";
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#include <map_fragment>
+      diffuseColor.rgb *= mix(0.55, 1.0, texture2D(aoMap, vAoMapUv).r);`,
+    );
+  };
+}
+
 const feelOf = (material: string | undefined) =>
   FEEL[(material ?? "").split("_")[0] ?? ""];
 
@@ -980,11 +1014,16 @@ function Part({
   const gltfLo = useGLTF(full ? url : lodOf(url));
   const rich = useQuality() !== "low";
   const { shadows } = useGraphics();
-  const { color, kind, alphaMap } = tint;
+  const { color, kind, alphaMap, fabric } = tint;
   const lo = useMemo(
     () =>
-      buildPart(gltfLo.scene, bones, { color, kind, alphaMap }, full && rich),
-    [gltfLo, bones, color, kind, alphaMap, full, rich],
+      buildPart(
+        gltfLo.scene,
+        bones,
+        { color, kind, alphaMap, fabric },
+        full && rich,
+      ),
+    [gltfLo, bones, color, kind, alphaMap, fabric, full, rich],
   );
   // the full model, once it has been wanted and has loaded
   const [wantNear, setWantNear] = useState(false);
@@ -1053,10 +1092,10 @@ function NearPart({
   // the glossy hair shading and its soft-edge pass are for capable GPUs
   const rich = useQuality() !== "low";
   const { shadows } = useGraphics();
-  const { color, kind, alphaMap } = tint;
+  const { color, kind, alphaMap, fabric } = tint;
   const part = useMemo(
-    () => buildPart(gltf.scene, bones, { color, kind, alphaMap }, rich),
-    [gltf, bones, color, kind, alphaMap, rich],
+    () => buildPart(gltf.scene, bones, { color, kind, alphaMap, fabric }, rich),
+    [gltf, bones, color, kind, alphaMap, fabric, rich],
   );
   useEffect(() => {
     castShadows(part.group, shadows);
@@ -1125,7 +1164,12 @@ const atlases = new RefCache<THREE.CanvasTexture, readonly AtlasImage[]>(
 );
 
 /** A worn garment: its model, tint and worn-part key (partsFor). */
-type Garment = { key: string; url: string; color: string };
+type Garment = {
+  key: string;
+  url: string;
+  color: string;
+  fabric?: string | undefined;
+};
 
 /**
  * A doll's garments, far and near. The low-poly twins merge into one mesh,
@@ -1297,7 +1341,7 @@ function Garments({
             <NearPart
               url={g.url}
               bones={bones}
-              tint={{ color: g.color, kind: "cloth" }}
+              tint={{ color: g.color, kind: "cloth", fabric: g.fabric }}
               onBuilt={onBuilt(g.url)}
             />
           </Suspense>
@@ -1386,6 +1430,7 @@ function buildPart(
       }
       // a belt's buckle, rings and studs keep their metal, whatever the dye
       const hardware = HARDWARE[old?.name ?? ""];
+      const maps = tint.kind === "cloth" ? fabricMaps(tint.fabric) : null;
       const mat =
         tint.kind === "hair"
           ? hairMaterial(
@@ -1403,6 +1448,9 @@ function buildPart(
                 color: tint.kind === "keep" ? "#ffffff" : tint.color,
                 roughness: tint.kind === "gloss" ? 0.22 : 0.8,
                 ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
+                ...(tint.kind === "cloth" && maps
+                  ? fabricLook(maps)
+                  : undefined),
                 ...(tint.kind === "sheer"
                   ? { transparent: true, opacity: 0.4, depthWrite: false }
                   : undefined),
@@ -1414,6 +1462,8 @@ function buildPart(
                     }
                   : undefined),
               });
+      if (maps && mat instanceof THREE.MeshStandardMaterial && !hardware)
+        keepDetail(mat, old?.map ?? null);
       materials.push(mat);
       mesh.material = mat;
       group.add(mesh);
@@ -2187,7 +2237,10 @@ export function HumanDoll({
               {g.finish === "fishnet" ? (
                 <FishnetPart {...part} color={g.color} />
               ) : (
-                <Part {...part} tint={{ color: g.color, kind: g.finish }} />
+                <Part
+                  {...part}
+                  tint={{ color: g.color, kind: g.finish, fabric: g.fabric }}
+                />
               )}
             </Suspense>
           );

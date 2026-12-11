@@ -565,6 +565,54 @@ export const CREDITS: readonly {
           "The silk scarves' and sash's fine weave, as a grey detail map tinted in the closet.",
       },
       {
+        title: "Fabric 077",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric077",
+        usedFor:
+          "The closet's Denim fabric (a grey color map and normal map, tinted by the garment's color).",
+      },
+      {
+        title: "Fabric 039",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric039",
+        usedFor:
+          "The closet's Cotton fabric (a grey color map and normal map, tinted by the garment's color).",
+      },
+      {
+        title: "Fabric 019",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric019",
+        usedFor:
+          "The closet's Knit fabric (a grey color map and normal map, tinted by the garment's color).",
+      },
+      {
+        title: "Fabric 031",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric031",
+        usedFor:
+          "The closet's Tweed fabric (a grey color map and normal map, tinted by the garment's color).",
+      },
+      {
+        title: "Fabric 020",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric020",
+        usedFor:
+          "The closet's Terry fabric (a grey color map and normal map, tinted by the garment's color).",
+      },
+      {
+        title: "Leather 011",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Leather011",
+        usedFor:
+          "The closet's Leather fabric (a grey color map and normal map, tinted by the garment's color).",
+      },
+      {
         title: "Sling purse",
         author: "Elvaerwyn",
         license: "CC-BY 4.0",

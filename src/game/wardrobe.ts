@@ -3,6 +3,7 @@
 // (`<slot>-<id>.glb`, art/doll/blender/doll_outfits.py); looks from before
 // the wardrobe wear their outfit's garments (OUTFIT_WEAR).
 import { isColor } from "./color.ts";
+import { fabric } from "./fabrics.ts";
 
 /** The whole outfits: closet presets and shop items, each a set of
  * garments (OUTFIT_WEAR) in one color. */
@@ -442,8 +443,9 @@ export function garmentAsset(slot: Slot, id: GarmentId) {
   };
 }
 
-/** A garment worn, in its color (an RGB hex id, like OUTFIT_COLORS'). */
-export type Worn = { id: GarmentId; color: string };
+/** A garment worn, in its color (an RGB hex id, like OUTFIT_COLORS') and,
+ * optionally, a fabric (fabrics.ts); without one it shows its own weave. */
+export type Worn = { id: GarmentId; color: string; fabric?: string };
 /** What a doll wears, by slot. Valid wear (isWearValid) has a one-piece or
  * both a top and a bottom, never a one-piece with either. */
 export type Wear = Partial<Record<Slot, Worn>>;
@@ -505,25 +507,29 @@ export function isWearValid(wear: Wear): boolean {
     : Boolean(wear.top && wear.bottom);
 }
 
-/** Wear as one short code, from the skin out: "<id><#color>" joined by "+",
- * e.g. "skinny-jeans#141018+tee#ff2f9a". */
+/** Wear as one short code, from the skin out: "<id><#color>[~<fabric>]"
+ * joined by "+", e.g. "skinny-jeans#141018~denim+tee#ff2f9a". */
 export function encodeWear(wear: Wear): string {
   return SLOTS.flatMap((slot) => {
     const worn = wear[slot];
-    return worn ? [`${worn.id}${worn.color}`] : [];
+    return worn
+      ? [`${worn.id}${worn.color}${worn.fabric ? `~${worn.fabric}` : ""}`]
+      : [];
   }).join("+");
 }
 
 /** The wear a code describes; null when malformed or against the rules. */
 export function decodeWear(code: unknown): Wear | null {
-  if (typeof code !== "string" || code.length > 200) return null;
+  if (typeof code !== "string" || code.length > 400) return null;
   const wear: Wear = {};
   for (const part of code.split("+")) {
     const hash = part.indexOf("#");
     const g = garment(part.slice(0, hash));
-    const color = part.slice(hash);
+    const [color = "", fab] = part.slice(hash).split("~");
+    const f = fab === undefined ? undefined : fabric(fab);
     if (hash < 0 || !g || !isColor(color) || wear[g.slot]) return null;
-    wear[g.slot] = { id: g.id, color };
+    // an unknown fabric (a newer client's) just shows the garment's own weave
+    wear[g.slot] = f ? { id: g.id, color, fabric: f.id } : { id: g.id, color };
   }
   return isWearValid(wear) ? wear : null;
 }
@@ -537,14 +543,23 @@ export function wearOf(look: {
   return decodeWear(look.wear) ?? outfitWear(look.outfit, look.outfitColor);
 }
 
-/** Wear with a garment put on in `color`. A one-piece takes off the top and
+/** Wear with a garment put on in `color` (and `fabricId`, if it is one). A one-piece takes off the top and
  * bottom; a top or bottom takes off a one-piece, and the half it leaves bare
  * is filled from the house look in the one-piece's color. Unknown garments
  * or colors change nothing. */
-export function putOn(wear: Wear, id: string, color: string): Wear {
+export function putOn(
+  wear: Wear,
+  id: string,
+  color: string,
+  fabricId?: string,
+): Wear {
   const g = garment(id);
   if (!g || !isColor(color)) return wear;
-  const next: Wear = { ...wear, [g.slot]: { id: g.id, color } };
+  const f = fabric(fabricId);
+  const next: Wear = {
+    ...wear,
+    [g.slot]: f ? { id: g.id, color, fabric: f.id } : { id: g.id, color },
+  };
   if (g.slot === "dress") {
     delete next.top;
     delete next.bottom;
@@ -575,7 +590,7 @@ export function recolor(wear: Wear, color: string): Wear {
   const next: Wear = {};
   for (const slot of SLOTS) {
     const worn = wear[slot];
-    if (worn) next[slot] = { id: worn.id, color };
+    if (worn) next[slot] = { ...worn, color };
   }
   return next;
 }

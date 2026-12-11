@@ -1,0 +1,23 @@
+// The fabric catalog: unique ids, and a file behind every file fabric.
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { test } from "node:test";
+import { FABRICS, fabric } from "./fabrics.ts";
+
+test("fabric ids are unique and look up", () => {
+  assert.equal(new Set(FABRICS.map((f) => f.id)).size, FABRICS.length);
+  assert.ok(FABRICS.length >= 16);
+  for (const f of FABRICS) assert.equal(fabric(f.id), f);
+  assert.equal(fabric("nope"), undefined);
+});
+
+test("every file fabric has its color and normal map", () => {
+  for (const f of FABRICS.filter((f) => f.kind === "file"))
+    for (const name of [`${f.id}.webp`, `${f.id}_n.webp`])
+      assert.ok(
+        existsSync(
+          new URL(`../../public/textures/fabrics/${name}`, import.meta.url),
+        ),
+        name,
+      );
+});
