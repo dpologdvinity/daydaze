@@ -339,3 +339,46 @@ Costs added this session (for the cleanup model):
   agents' new models in place (it was not checked before their edits).
 - `src/game/city/daylight.test.ts` passes with the new `lampGain`; the
   credits test passes again (backticks stripped from the Meshy rows).
+
+### Dolls: hair, fabrics, fit (agents, same session)
+
+- **Hair roots** (`art/doll/blender/hair_roots.py`, `test_hair_roots.py`):
+  every style gets a scalp cap fitted to the head (`*_roots_cap` material,
+  textured, matte) under its strands, with baby hairs along the hairline, so
+  the hair grows out of the head instead of floating over it. The cap adds
+  about 135 triangles to each `-lo` file (budget rows updated).
+- **18 new styles** (`HAIR_STYLES` in `src/game/look.ts`): italian-bob,
+  french-bob, butterfly, wolf-cut, bixie, collarbone-lob, claw-clip,
+  messy-top-bun, low-bun, slick-pony, half-up-pony, two-braids, short-curls,
+  curtains, messy-fringe, ivy-league, short-locs, man-bun. Built with
+  `doll_hair.py` / `strands.py` from reference cuts; the French bob is a
+  community MakeHuman asset pinned through `pin_community.py` with
+  `PIN_INTO=hair` into `src/hair-community.json`. Closet tiles in
+  `public/closet/hair-*.webp`. Two rigs each (`-m` files).
+- **Hair in sun** (`hairMaterial` / `hairShine` in `HumanDoll.tsx`): the city
+  sun is intensity 8, which silvered near-black hair and ringed curl tips
+  white. The stock highlight and both shine lobes now ride the strand
+  texture's fibers (a card no longer shines as one sheet), grazing
+  reflectance is 0.2, roughness 0.72, and dark dyes lift to HSL
+  (0.07, 0.6, 0.08). `docs/screenshots/real-city/session2-hair-sun.png` is
+  the result; `session2-hairline.png` the scalp cap. Untested: blonde and
+  dyed colors under the same sun, and the night look after this change.
+- **Fabrics** (`src/game/fabrics.ts`, `fabricTextures.ts`,
+  `public/textures/fabrics/`, `scripts/fetch-fabrics.ts`): 17 fabric ids
+  (denim, cotton, knit, plaid, tweed, terry, leather, satin, corduroy, lace,
+  stripes, polka, gingham, camo, tiedye, houndstooth, floral); six are
+  downloaded CC0 textures (ambientCG, credited), the rest are canvas
+  patterns. Wear code is `id#color~fabric`; `WardrobePicker.tsx` offers
+  them as text chips, not swatches. Only denim, cotton, plaid, satin,
+  stripes, polka, gingham and corduroy were looked at in a shot.
+- **Blender MCP** (`scripts/blender-mcp.sh`, `.mcp.json`, TOOLS.md): the
+  official Blender Lab server over a headless Blender 5.3 on port 9877, in a
+  uv venv under `~/.local/share/blender-mcp-official/`. Registered for
+  Claude, Codex, opencode and Antigravity; not yet used for any asset.
+- **Fit**: a separate agent is reworking `doll_outfits.py` (tuck keys,
+  SNUG/CLEAR offsets) and rebuilding every garment GLB; its result and
+  costs are in the commit that follows this one.
+- Costs: the low-tier budget test reads 306k to 321k at the three
+  over-budget spots and 316k at the park gate (270k cap); each pedestrian
+  carries a scalp cap now. The fit rebuild rewrote every body and garment
+  GLB (sizes in that commit).
