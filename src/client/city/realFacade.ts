@@ -465,6 +465,8 @@ class Group3 {
   colors: number[] = [];
   uvs: number[] = [];
   tex: number[] = [];
+  /** The building's roof height, so the wall shader knows where its top is. */
+  top = 0;
   index: number[] = [];
   private color = new THREE.Color();
 
@@ -496,7 +498,7 @@ class Group3 {
         const [u0, v0, u1, v1] = pane;
         this.uvs.push(c[0] ? u1 : u0, c[1] ? v1 : v0);
       } else this.uvs.push(pane ? c[0] : uv[0], pane ? c[1] : uv[1]);
-      this.tex.push(tex[0], tex[1]);
+      this.tex.push(tex[0], tex[1], this.top);
     });
     this.index.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
@@ -766,6 +768,7 @@ export function buildingGeometry(
   ];
   const roofTex: [number, number] = [layerOf("bitumen"), 0.5];
   const H = b.height;
+  for (const g of [wall, glass, metal, paint, sign, decal]) g.top = H;
   const faces = facesOf(b);
   const xs = b.footprint.map(([x]) => x);
   const zs = b.footprint.map(([, z]) => z);
@@ -2279,7 +2282,7 @@ function merge(groups: readonly Group3[]): THREE.BufferGeometry {
   const normals = new Float32Array(total * 3);
   const colors = new Float32Array(total * 3);
   const uvs = new Float32Array(total * 2);
-  const tex = new Float32Array(total * 2);
+  const tex = new Float32Array(total * 3);
   const index: number[] = [];
   let start = 0;
   let vertex = 0;
@@ -2290,7 +2293,7 @@ function merge(groups: readonly Group3[]): THREE.BufferGeometry {
     normals.set(g.normals, vertex * 3);
     colors.set(g.colors, vertex * 3);
     uvs.set(g.uvs, vertex * 2);
-    tex.set(g.tex, vertex * 2);
+    tex.set(g.tex, vertex * 3);
     for (const k of g.index) index.push(k + vertex);
     geometry.addGroup(start, g.index.length, i);
     start += g.index.length;
@@ -2300,7 +2303,7 @@ function merge(groups: readonly Group3[]): THREE.BufferGeometry {
   geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
-  geometry.setAttribute("aTex", new THREE.BufferAttribute(tex, 2));
+  geometry.setAttribute("aTex", new THREE.BufferAttribute(tex, 3));
   geometry.setIndex(index);
   geometry.computeBoundingSphere();
   return geometry;
@@ -2397,7 +2400,7 @@ export function chunkGeometry(
   const parts = buildings.map((b) => buildingGeometry(b, hang));
   const out = new THREE.BufferGeometry();
   const names = ["position", "normal", "color", "uv", "aTex"] as const;
-  const sizes = { position: 3, normal: 3, color: 3, uv: 2, aTex: 2 } as const;
+  const sizes = { position: 3, normal: 3, color: 3, uv: 2, aTex: 3 } as const;
   const arrays: Record<(typeof names)[number], number[]> = {
     position: [],
     normal: [],

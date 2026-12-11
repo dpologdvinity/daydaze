@@ -133,7 +133,7 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
-        "attribute vec2 aTex;\nvarying vec3 vTexUv;\nvarying vec3 vBoxP;\nvoid main() {",
+        "attribute vec3 aTex;\nvarying vec3 vTexUv;\nvarying vec3 vBoxP;\nvarying float vTop;\nvoid main() {",
       )
       .replace(
         "#include <worldpos_vertex>",
@@ -141,6 +141,7 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
           "#include <worldpos_vertex>",
           "vec3 boxP = (modelMatrix * vec4(transformed, 1.0)).xyz;",
           "vBoxP = boxP;",
+          "vTop = aTex.z;",
           "vec3 boxA = abs(normalize(mat3(modelMatrix) * objectNormal));",
           "vec2 boxUv = boxA.y >= max(boxA.x, boxA.z) ? boxP.xz : boxA.x >= boxA.z ? boxP.zy : boxP.xy;",
           "vec2 turnedUv = aTex.y < 0.0 ? boxUv.yx : boxUv;",
@@ -160,6 +161,7 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
           "uniform sampler2DArray uRough;",
           "varying vec3 vTexUv;",
           "varying vec3 vBoxP;",
+          "varying float vTop;",
           "float rcHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
           "float rcNoise(vec2 p) {",
           "  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);",
@@ -175,9 +177,16 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
           "vec4 sampledDiffuseColor = texture(uDiff, vTexUv);",
           "float rcMacro = rcNoise(vBoxP.xz * 0.05 + vBoxP.y * 0.03);",
           "sampledDiffuseColor.rgb *= mix(0.86, 1.08, rcMacro);",
-          "float rcFoot = smoothstep(0.0, 3.5, vBoxP.y);",
+          // grime: a dark foot where the sidewalk splashes, soot under the
+          // roofline, rain streaks strongest just below the top, and
+          // blotches of old dirt at a mid scale
+          "float rcFoot = smoothstep(0.0, 3.0, vBoxP.y);",
+          "float rcUnder = vTop - vBoxP.y;",
+          "float rcSoot = 1.0 - 0.22 * (1.0 - smoothstep(0.0, 2.2, rcUnder));",
           "float rcStreak = rcNoise(vec2((vBoxP.x + vBoxP.z) * 2.1, vBoxP.y * 0.1));",
-          "sampledDiffuseColor.rgb *= mix(0.7, 1.0, rcFoot) * mix(0.84, 1.0, smoothstep(0.3, 0.8, rcStreak));",
+          "float rcStreakW = mix(0.84, 0.66, 1.0 - smoothstep(0.0, 6.0, rcUnder));",
+          "float rcBlotch = rcNoise(vBoxP.xz * 0.45 + vBoxP.y * 0.3) * rcNoise(vBoxP.xz * 1.3 - vBoxP.y * 0.7);",
+          "sampledDiffuseColor.rgb *= mix(0.58, 1.0, rcFoot) * rcSoot * mix(rcStreakW, 1.0, smoothstep(0.3, 0.8, rcStreak)) * mix(0.8, 1.0, smoothstep(0.18, 0.34, rcBlotch));",
           "diffuseColor *= sampledDiffuseColor;",
         ].join("\n"),
       )
@@ -343,6 +352,14 @@ function decalMaterial(): THREE.MeshStandardMaterial {
   });
 }
 
+/** Ten photographed shop interiors (Wikimedia Commons, CC0) in a 5x2 atlas,
+ * seen through the storefront glass; one cell per bay. */
+const shopPhotos = new THREE.TextureLoader().load(
+  "/textures/shop-interiors.jpg",
+);
+shopPhotos.colorSpace = THREE.SRGBColorSpace;
+shopPhotos.anisotropy = 8;
+
 function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -353,6 +370,7 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
   });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uNight = night;
+    shader.uniforms.uShops = { value: shopPhotos };
     shader.vertexShader = shader.vertexShader.replace(
       "void main() {",
       "varying vec2 vWin;\nvoid main() {\nvWin = uv;",
@@ -362,6 +380,7 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
         "void main() {",
         [
           "uniform float uNight;",
+          "uniform sampler2D uShops;",
           "varying vec2 vWin;",
           "float rcHash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
           "void main() {",
@@ -384,13 +403,13 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
           "rcInterior = mix(rcInterior, rcCloth, rcCurtain);",
           // shop fronts (lit 1.0): shelves of goods against a lit back wall
           "float rcShop = step(0.95, rcLit);",
-          "vec2 rcCell = floor(vWin * vec2(14.0, 6.0));",
-          "float rcH = rcHash2(rcCell * vec2(1.0, 7.3) + floor(vColor.b * 50.0) + rcVar * 3.0);",
-          "vec3 rcGoods = vec3(0.55 + 0.4 * sin(rcH * 6.28), 0.5 + 0.35 * sin(rcH * 6.28 + 2.1), 0.45 + 0.4 * sin(rcH * 6.28 + 4.2));",
-          "rcGoods = mix(rcGoods, vec3(0.5, 0.47, 0.43), 0.72);",
-          "rcGoods = mix(vec3(0.36, 0.33, 0.29), rcGoods, step(0.45, rcH)) * (0.45 + 0.55 * smoothstep(0.0, 0.3, fract(vWin.y * 6.0)));",
-          "float rcShelf = step(0.9, fract(vWin.y * 6.0));",
-          "vec3 rcShopWall = mix(rcGoods, vec3(0.1, 0.09, 0.08), rcShelf) * smoothstep(0.0, 0.12, vWin.y) * 0.55;",
+          // the photographed interior behind a shop front: one of ten cells
+          // by bay, a little parallax from the pane's center, dimmer toward
+          // the floor where the sill cuts it off
+          "float rcCellI = floor(rcHash2(vec2(floor(vColor.b * 50.0), floor(rcVar * 3.0))) * 10.0);",
+          "vec2 rcPhotoUv = clamp(vWin * 0.84 + 0.08, 0.0, 1.0);",
+          "vec2 rcAtlasUv = vec2((mod(rcCellI, 5.0) + rcPhotoUv.x) / 5.0, 1.0 - (floor(rcCellI / 5.0) + 1.0 - rcPhotoUv.y) / 2.0);",
+          "vec3 rcShopWall = texture2D(uShops, rcAtlasUv).rgb * (0.55 + 0.45 * smoothstep(0.0, 0.25, vWin.y));",
           "rcInterior = mix(rcInterior, rcShopWall, rcShop);",
           "diffuseColor.rgb = rcInterior * vec3(0.82, 0.88, 0.95) * mix(0.25, 0.14, rcShop);",
         ].join("\n"),
@@ -404,7 +423,7 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
           "vec3 rcWarm = mix(vec3(1.0, 0.80, 0.52), vec3(0.88, 0.93, 1.0), step(0.8, rcVar));",
           "totalEmissiveRadiance += rcWarm * rcOn * (0.8 + 1.0 * rcVar) * mix(1.0, 0.45, rcBlind) * mix(1.0, 0.6, rcCurtain);",
           // the shop's own lights, on all day, brighter after dark
-          "totalEmissiveRadiance += rcShopWall * rcShop * (0.12 + 1.8 * uNight);",
+          "totalEmissiveRadiance += rcShopWall * rcShop * (0.3 + 1.1 * uNight);",
           // daylight on blinds and curtains, which sit right behind the glass
           "totalEmissiveRadiance += rcInterior * (0.35 * (1.0 - uNight)) * max(rcBlind, rcCurtain);",
         ].join("\n"),

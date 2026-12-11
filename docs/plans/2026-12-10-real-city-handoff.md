@@ -248,6 +248,21 @@ Built on top of the above, all pushed to `feat/real-city`:
   darker sidewalks (`SIDEWALK_LIFT` 0.82), dark gray venue boards, and the
   El trestle detailed with girder flanges, stiffeners every 2.5 m, floor
   beams under the deck and column caps and base plates (`elBoxes()`).
+- Photographed shop interiors: ten CC0 Wikimedia Commons photos center
+  cropped into `public/textures/shop-interiors.jpg` (5x2 cells of 512,
+  built by Blender's Python from the 1280 px thumbnails, credited in
+  `docs/assets.md`); the real-city glass shader shows one cell per shop bay
+  (`uShops`, cell by bay hash) instead of the procedural shelves, 30%
+  emissive by day, 1.4 at night.
+- Grime baked into the wall shader: `aTex` is now vec3 with the building's
+  roof height, so the shader darkens a 2.2 m soot band under the top, a
+  3 m foot band (0.58), rain streaks strongest below the top, and
+  mid-scale dirt blotches.
+- The school bus is the Quaternius one again (the Sketchfab "Flatout 2"
+  bus was dropped as a probable rip); its rows, layout and lamps reverted.
+- Low-tier budget test after all this: 306k to 321k triangles at its worst
+  spots against the 300k cap (`budget.test.ts`, four assertions), on top
+  of the park-gate 292k noted above.
 - Shop names on every storefront's sign band: a fifth facade group (`sign`)
   reads a canvas atlas of 56 handwritten trades (`SIGN_TEXTS`), dark on a
   tinted white board or tinted letters on black, lit after dark.

@@ -3905,6 +3905,87 @@ export const CREDITS: readonly {
         usedFor:
           "Environment lighting and reflections on the high quality tier.",
       },
+      {
+        title: "Benjamin Pollocks Toy Shop interior 1",
+        author: "Jack1956",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Benjamin_Pollocks_Toy_Shop_interior_1.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Dash Coffee at Gate 1 Dasma - Interior - West end 2",
+        author: "UndueMarmot",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Dash_Coffee_at_Gate_1_Dasma_-_Interior_-_West_end_2.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Dash Coffee at Gate 1 Dasma café counter — 15 May 2025",
+        author: "UndueMarmot",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Dash_Coffee_at_Gate_1_Dasma_caf%C3%A9_counter_%E2%80%94_15_May_2025.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title:
+          "HK SKD TKO Po Lam Tsui Lam Estate Square Shopping Mall shop ParknShop Supermarket interior July 2025 R12S",
+        author: "TONGAU DADSAM",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:HK_SKD_TKO_Po_Lam_Tsui_Lam_Estate_Square_Shopping_Mall_shop_ParknShop_Supermarket_interior_July_2025_R12S.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Interior of Eliseevsky shop (Saint Petersburg) December 2019",
+        author: "Liilia Moroz",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Interior_of_Eliseevsky_shop_(Saint_Petersburg)_December_2019.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Interior of Wilcon Depot shop in Bacoor, Cavite — 25 Feb 2023",
+        author: "UndueMarmot",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Interior_of_Wilcon_Depot_shop_in_Bacoor,_Cavite_%E2%80%94_25_Feb_2023.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Interior of a Polish shop in London",
+        author: "Wikociewie",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Interior_of_a_Polish_shop_in_London.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Neutral Free Shop interior",
+        author: "Mx. Granger",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Neutral_Free_Shop_interior.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Shop interior - Chinatown, San Francisco, CA - DSC02363",
+        author: "Daderot",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Shop_interior_-_Chinatown,_San_Francisco,_CA_-_DSC02363.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Shop interior - Chinatown, San Francisco, CA - DSC02365",
+        author: "Daderot",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Shop_interior_-_Chinatown,_San_Francisco,_CA_-_DSC02365.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
     ],
   },
   {
