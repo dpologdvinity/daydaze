@@ -239,6 +239,15 @@ Built on top of the above, all pushed to `feat/real-city`:
   `aLit` flag so parked cars stay dark; traffic passes `lit`.
 - Iron tree guards (`TreePits.tsx`) and yellow curb ramps at every crossing
   corner (`CurbRamps.tsx`).
+- Street View pass: regulation signs (`RegulationSigns.tsx`: NO PARKING,
+  NO STANDING, ONE WAY, speed limit, street cleaning, bus stop plates every
+  26 m down both curbs of every road, a canvas atlas), wear marks along
+  every road edge (`roadWear()` in `src/game/city/wear.ts`, drawn by
+  `AvenueWear` with a per-mark yaw: tracks, gutter smears, oil at the
+  parking lanes, patches, drains, covers), lighter asphalt (`#58585b`),
+  darker sidewalks (`SIDEWALK_LIFT` 0.82), dark gray venue boards, and the
+  El trestle detailed with girder flanges, stiffeners every 2.5 m, floor
+  beams under the deck and column caps and base plates (`elBoxes()`).
 - Shop names on every storefront's sign band: a fifth facade group (`sign`)
   reads a canvas atlas of 56 handwritten trades (`SIGN_TEXTS`), dark on a
   tinted white board or tinted letters on black, lit after dark.
