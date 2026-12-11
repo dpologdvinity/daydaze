@@ -40,19 +40,23 @@ LEG_SHARE = {"Bottom": 0.55, "Dress": 0.55, "Legwear": 0.2, "Shoes": 0.2, "Top":
 LEG_RAMP = 0.06  # metres up from a garment's lowest edge over which that pull fades in
 LEGWEAR = -0.002  # metres legwear sits off the skin: inside it, under every other layer
 SKIRT_SNUG = 0.06  # metres: a skirt this near the skin takes the skin's bone weights (see shell)
-SKIRTS = ("Bottom_satin-mini", "Bottom_pleated-mini", "Dress_sequin-gown", "Outer_fur-wrap", "Bottom_maxi-skirt", "Dress_sundress")  # the garments with a helper skirt: ease_skirt
+SKIRTS = ("Bottom_satin-mini", "Bottom_pleated-mini", "Dress_sequin-gown", "Bottom_maxi-skirt", "Dress_sundress")  # the garments with a helper skirt: ease_skirt (outerwear gets it in layer)
 SKIRT_HANG = 0.4  # share of a loose hem's thigh weight handed to the hips, so it hangs below a raised thigh instead of riding up with it (see ease_skirt)
 SKIRT_SWING = 0.2  # metres either side of the midline over which a loose skirt hands its leg weights from one thigh to the other (see swing_weights)
 SKIRT_REACH = 0.3  # metres a raised thigh carries the cloth that follows it (see ease_skirt)
 SKIRT_CLEAR = 0.005  # metres of cloth kept off the skin under any such weight drift
 SKIRT_BLEND = 8  # passes spreading a loose hem weights over the neighboring cloth (see blend_loose)
+BAND = 0.05  # metres: the depth of a skirt's waistband, which hugs the skin (waistband)...
+RISE = 0.04  # ...and rises this much more at the back, over the top of the seat
+WAISTBAND = 0.008  # metres off the skin a skirt's waistband hugs it: clear of tights (LEGWEAR) as the two shift in a stride
+RIM = 0.001  # metres off the skin a dress's skirt is pressed to under its bodice
+EDGE = 0.01  # metres past a garment's edge over which its tuck fades out (tuck)
 SHARE = 0.03  # metres: hidden skin this near both pieces of a split suit goes with both
-INTO = 0.02  # metres: a garment whose cloth sits (in the median) this far outside a shoe or less tucks into it...
-INTO_FADE = 0.02  # ...each vertex fading out over this much further, so a stray flap isn't dragged in
+INTO = 0.02  # metres: a garment whose cloth sits (in the median) this far outside a shoe or less tucks into it, whole
 OVER_SHOE = 0.006  # metres: cloth that stays over a shoe (wide legs, gowns) stands at least this far outside its outer surface...
 SHOE_SHAPES = ("plus", "curvy", "athletic")
 STRAIGHT_JEAN_BOOTS = ("boots", "knee-high-boots")
-TUCK_SHARE = 0.8  # a downloaded garment tucks into a shoe only if this share of its cloth below the shoe's top tucks in whole: a half-tucked leg crosses the shaft (tucks_in)  # ...in the basis and in each of the body shapes that widen the leg (a fuller figure widens a boot's shaft more than loose cloth)
+TUCK_SHARE = 0.8  # a garment tucks into a shoe only if this share of its cloth below the shoe's top is within INTO: a half-tucked leg crosses the shaft (tucks_in)
 INSIDE = 0.015  # metres behind the shoe's surface tucked cloth goes: deep enough to stay in under any figure and pose (the leg skin there is drawn in further)
 
 
@@ -200,7 +204,7 @@ def ease_skirt(ob, skin, hip):
         hips.add([v.index], h, "REPLACE")
 
 
-def shell(ctx, name, groups, bands, push, mat, arms=0.3):
+def shell(ctx, name, groups, bands, push, mat, arms=0.3, rim=None, rise=0.0):
     """Cuts base-mesh helper shells (tights, skirt) to horizontal bands
     [(z_lo, z_hi), ...] (cut on the band lines when there is just one
     straight band, else cut edges are clamped flat onto them) so hems are
@@ -210,7 +214,10 @@ def shell(ctx, name, groups, bands, push, mat, arms=0.3):
     (bone weight above `arms`) is cut away along the weight's own contour
     (clip_arms), so an arm hole is a smooth curve, not a row of teeth.
     A band's lower edge may be a function of (x, y) instead of a height, for
-    a curved hem such as a bikini's leg line."""
+    a curved hem such as a bikini's leg line. A skirt cut from the skirt
+    helper never runs inside the skin (clear_skin), and with a `rim` its
+    waistband hugs the skin that far off it, rising `rise` at the back
+    (waistband)."""
 
     def edge(lo, p):
         return lo(p[0], p[1]) if callable(lo) else lo
@@ -221,12 +228,6 @@ def shell(ctx, name, groups, bands, push, mat, arms=0.3):
 
     faces = [f for g in groups for f in ctx.FACES[g] if any(overlaps(f, lo, hi) for lo, hi in bands)]
     rest, weights, polys = clip_arms(ctx, faces, arms)
-    if "helper-skirt" in groups:
-        # the helper skirt's own weights move it a little more with the thigh
-        # than the skin and the tights under it: in a raised leg or a hip
-        # swing the legs poke through the skirt in patches. Near the skin it
-        # follows the skin; the loose hem keeps its own swing (see ease_skirt).
-        weights = proxies.snug_weights(ctx, rest, weights, SKIRT_SNUG)
     if len(bands) == 1 and not callable(bands[0][0]):
         # one straight band: cut the cloth on its lines, so a hem is flat
         # and a sleeve end a clean ring
@@ -255,7 +256,19 @@ def shell(ctx, name, groups, bands, push, mat, arms=0.3):
     me.update()
     normals = np.array([v.normal[:] for v in me.vertices])
     out = push(co[:, 2]) if callable(push) else np.full(len(co), push)
-    me.vertices.foreach_set("co", (co + normals * out[:, None]).ravel())
+    co = co + normals * out[:, None]
+    if "helper-skirt" in groups:
+        co = clear_skin(ctx, co, out)
+        if rim is not None:
+            co = waistband(ctx, co, rim, rise)
+        # the helper skirt's own weights move it a little more with the thigh
+        # than the skin and the tights under it: in a raised leg or a hip
+        # swing the legs poke through the skirt in patches. Near the skin it
+        # follows the skin (nearest to where the cloth ends up, so a
+        # waistband pressed onto the belly moves with the belly); the loose
+        # hem keeps its own swing (see ease_skirt).
+        weights = proxies.snug_weights(ctx, co, weights, SKIRT_SNUG)
+    me.vertices.foreach_set("co", co.ravel())
     for p in me.polygons:
         p.use_smooth = True
     # the helper shells follow some targets less than the skin does (bust),
@@ -270,6 +283,44 @@ def shell(ctx, name, groups, bands, push, mat, arms=0.3):
         ctx, ob, weights, {k: d[near] * (1.3 if k == "plus" else 1.05) for k, d in ctx.KEYS.items()}
     )
     return ob
+
+
+def skin_bvh(ctx):
+    """A BVH of the shaped body's skin, as built (ctx.PB)."""
+    return BVHTree.FromPolygons([tuple(p) for p in ctx.PB], [tuple(f) for f in ctx.FACES["body"]])
+
+
+def waistband(ctx, co, rim, rise):
+    """A skirt's top BAND metres (`co`, cut from the skirt helper) wrapped
+    `rim` metres outside the outline (convex hull) of the body's level
+    cross-section, easing to its own shape below, and rising `rise` metres
+    at the back. The helper ends level at the hip line, below the top of the
+    seat: a skirt left there showed the cleft above its waistband at the
+    back, and a dress's skirt stood out from its bodice in a ridge where the
+    two overlap (its rim is pressed in under the bodice). Hugging the skin
+    itself instead dipped the band into the cleft: a band bridges it."""
+    top = co[:, 2].max()
+    t = np.clip((co[:, 2] - (top - BAND)) / BAND, 0, 1)
+    t = t * t * (3 - 2 * t)
+    flat = co[:, :2] - co[:, :2].mean(axis=0)
+    # 1 at the middle of the back (+y; the doll faces -y), 0 from the sides on
+    back = np.clip(flat[:, 1] / np.maximum(np.linalg.norm(flat, axis=1), 1e-9), 0, 1)
+    co = co.copy()
+    co[:, 2] += rise * t * back**2
+    skin = np.array(sorted({i for f in ctx.FACES["body"] for i in f}))
+    arms = sum(ctx.weight(g) for g in ARMS)[skin]
+    return hull_fit(co, t, ctx.PB[skin][arms < 0.05], rim)
+
+
+def clear_skin(ctx, co, least):
+    """`co` moved out along the skin's normal wherever it sits less than
+    `least` (metres, per vertex) off the body's skin. The skirt helper hangs
+    straight down from the hips, inside a full seat or belly: a skirt cut
+    from it ran inside the skin at its waistband, so the skin bulged out over
+    the rim at the back (the cleft showing above it) and a dress's skirt
+    dipped into the belly below its bodice, opening a hole at the seam."""
+    normals, offsets = skin_offsets(skin_bvh(ctx), co)
+    return co + normals * np.maximum(least - offsets, 0)[:, None]
 
 
 def roomy(low, high, loose, snug):
@@ -484,8 +535,13 @@ def tuck(ctx, body, body_src, garment, name, pose=None):
         outside = float(np.dot(p - np.array(loc), normals[i]))
         if outside < 0:
             behind[i] = True
+        # skin past the cloth's edge (its nearest cloth point further off
+        # to the side than above it) is not covered: sinking it too carved a
+        # groove beside every hem, waistband and neckline, so the skin
+        # bulged over a skirt's waistband; the sink fades out over EDGE
+        aside = float(np.linalg.norm(p - np.array(loc) - outside * normals[i])) - abs(outside)
         if dist <= SNUG and outside > -CLEAR:
-            sink[i] = max(sink[i], min(outside + CLEAR, 0.03))
+            sink[i] = max(sink[i], min(outside + CLEAR, 0.03) * float(np.clip(1 - aside / EDGE, 0, 1)))
     # shoes ride on the same body next to the trousers and their keys add up:
     # a pull from the sole up would collapse the ankle the hem leaves bare
     # leg skin under cloth is drawn in to its leg's axis (its share of the
@@ -674,7 +730,7 @@ def build(ctx, body, body_src, male):
     bust = h["shoulder"] - 0.1
     hem = h["hip"] - 0.2
     out.append(shell(ctx, "Top_bandeau", ["helper-tights"], [(waist - 0.04, bust)], 0.002, satin))
-    sk = shell(ctx, "Bottom_satin-mini", ["helper-skirt"], [(hem, waist)], 0.003, satin)
+    sk = shell(ctx, "Bottom_satin-mini", ["helper-skirt"], [(hem, waist)], 0.003, satin, rim=WAISTBAND, rise=RISE)
     taper(sk, waist, hem, 0.05)
     out.append(sk)
 
@@ -704,13 +760,13 @@ def build(ctx, body, body_src, male):
     out.append(
         shell(ctx, "Top_baby-tee", ["helper-tights"], [(waist + 0.07, h["neck"] - 0.05)], 0.004, cloth, arms=0.55)
     )
-    sk3 = shell(ctx, "Bottom_pleated-mini", ["helper-skirt"], [(hem + 0.05, waist)], 0.004, cloth)
+    sk3 = shell(ctx, "Bottom_pleated-mini", ["helper-skirt"], [(hem + 0.05, waist)], 0.004, cloth, rim=WAISTBAND, rise=RISE)
     taper(sk3, waist, hem + 0.05, -0.18)
     out.append(sk3)
 
     # sequin slip gown: a strapless bodice and a skirt stretched to the ankle
     bod = shell(ctx, "Dress_sequin-gown", ["helper-tights"], [(waist - 0.04, bust)], 0.002, sequin)
-    gown = shell(ctx, "slip_gown", ["helper-skirt"], [(hem, waist)], 0.004, sequin)
+    gown = shell(ctx, "slip_gown", ["helper-skirt"], [(hem, waist)], 0.004, sequin, rim=RIM)
     stretch(gown, waist, hem, ankle + 0.03)
     taper(gown, waist, ankle + 0.03, -0.25)
     out.append(join(bod, gown))
@@ -724,7 +780,7 @@ def build(ctx, body, body_src, male):
     # corset and maxi skirt: a laced bodice cinched at the waist; a full skirt
     # to the floor
     out.append(shell(ctx, "Top_corset", ["helper-tights"], [(waist - 0.06, bust + 0.01)], 0.003, satin))
-    maxi = shell(ctx, "Bottom_maxi-skirt", ["helper-skirt"], [(hem, waist - 0.04)], 0.006, cloth)
+    maxi = shell(ctx, "Bottom_maxi-skirt", ["helper-skirt"], [(hem, waist - 0.04)], 0.006, cloth, rim=WAISTBAND, rise=RISE)
     stretch(maxi, waist - 0.04, hem, ankle)
     taper(maxi, waist - 0.04, ankle, -0.55)
     out.append(maxi)
@@ -737,8 +793,10 @@ def build(ctx, body, body_src, male):
     out.append(shell(ctx, "Bottom_cargos", ["helper-tights"], [(ankle, waist - 0.01)], roomy(h["hip"] - 0.2, h["hip"] - 0.02, 0.022, 0.01), cloth))
 
     # sundress: a fitted bodice and a skirt flaring to the knee
-    sun = shell(ctx, "Dress_sundress", ["helper-tights"], [(waist - 0.03, bust + 0.01)], 0.003, cloth)
-    swing = shell(ctx, "sundress_skirt", ["helper-skirt"], [(hem, waist - 0.02)], 0.005, cloth)
+    # the bodice reaches well over the skirt's waistband, pressed in under
+    # it, so the two never part in a stride
+    sun = shell(ctx, "Dress_sundress", ["helper-tights"], [(waist - 0.06, bust + 0.01)], 0.003, cloth)
+    swing = shell(ctx, "sundress_skirt", ["helper-skirt"], [(hem, waist - 0.02)], 0.005, cloth, rim=RIM)
     stretch(swing, waist - 0.02, hem, knee - 0.02)
     taper(swing, waist - 0.02, knee - 0.02, -0.4)
     out.append(join(sun, swing))
@@ -755,9 +813,7 @@ def build(ctx, body, body_src, male):
     # hair) is cut off at the collar
     skirts = set(SKIRTS)  # ...and the downloaded skirts and dresses
     belts = {}  # the downloaded bottoms, which layer presses in under any top
-    downloaded = set()  # ...and every downloaded garment, which clears the shoes it stays over (into_shoes)
     for ob, entry in garments.build(ctx):
-        downloaded.add(ob.name)
         if entry.get("skirt"):
             skirts.add(ob.name)
         if entry["slot"] == "Bottom":
@@ -869,10 +925,14 @@ def build(ctx, body, body_src, male):
             out.remove(ob)
     # The shoe colliders stay in their rest position while the garment keys
     # are authored. Reuse each collider across all trousers, dresses and socks.
+    # Each collider is the shoe's own basis, with its socks: a collider
+    # taken from the evaluated sneakers came without them, so no trouser leg
+    # ever tucked into or cleared the socks, which showed through the
+    # jeans in patches up the shin.
     depsgraph = bpy.context.evaluated_depsgraph_get()
     shoes = [
         (shoe.name.split("_", 1)[1], max(v.co.z for v in shoe.data.vertices),
-         BVHTree.FromObject(shoe, depsgraph),
+         basis_bvh(shoe),
          footwear.garment_pose(ctx, poses[shoe.name]) if shoe.name in poses else None,
          shaped_bvhs(shoe))
         for shoe in out if shoe.name.startswith("Shoes")
@@ -892,8 +952,8 @@ def build(ctx, body, body_src, male):
         if ob.name.startswith("Legwear"):
             into_shoes(ctx, ob, [without_socks if shoe[0] == "sneakers" else shoe for shoe in shoes])
         elif ob.name.startswith(("Bottom", "Dress")):
-            into_shoes(ctx, ob, shoes, clear=ob.name in downloaded)
-    layer(body, out, h["hip"], waist, belts)
+            into_shoes(ctx, ob, shoes)
+    layer(body, out, h["hip"], waist, belts, skirts, h["knee"])
     for ob in out:
         # a repainted garment wears its source's tuck (garments.py "fit")
         if ob.name.startswith(("Hat", "Bag", "Belt", "Scarf")) or ob.name == "Legwear_sheer-tights" or "fit" in ob:
@@ -932,6 +992,28 @@ BELT_EASE = 0.03
 BODY_SHAPES = ("curvy", "slim", "athletic", "plus", "bust", "hips", "waist")
 HEM_EASE = 0.04
 OVER_HIPS = 0.045
+# Below the waist, outerwear hangs from the hips instead of wrapping each
+# buttock and thigh: it stands OVER_HIPS off the outline (the convex hull) of
+# the body's level cross-section, legs together and arms left out, so a
+# coat's back bridges the cleft and its skirts hang over both legs (drape).
+# It also stands DRAPE_GAP outside the outline of every pair of trousers,
+# legwear and top under it, but never more than DRAPE_CAP past the body's
+# own outline. Skirts and dresses flare far wider (a ballgown 35 cm past the
+# thighs): sized for them, every coat ballooned at the hips. Instead they
+# are pressed in to HIP_PRESS off the skin around the hips, where every
+# jacket's hem lies, under any outerwear (their under_outer key).
+DRAPE_GAP = 0.012
+DRAPE_CAP = 0.06
+HIP_PRESS = OVER_HIPS - DRAPE_GAP
+# Wide trouser legs (wide-leg, bootcut) flare up to 13 cm past the legs: a
+# coat capped at DRAPE_CAP showed them through its front in patches. Under
+# outerwear (their under_outer key) they are taken in to TROUSER_CAP past
+# the legs' outline from the hips to just below the knee, flaring out again
+# below it, under the hem of any coat that ends there.
+TROUSER_CAP = DRAPE_CAP - DRAPE_GAP
+TROUSER_FADE = 0.15  # metres below the knee over which the taking-in fades out
+DRAPE_SLICE = 0.01  # metres: the height of each cross-section
+ARM_BONES = ("Arm", "Hand")  # vertex groups whose cloth is a sleeve, not a skirt
 
 
 def skin_offsets(skin, co):
@@ -945,6 +1027,84 @@ def skin_offsets(skin, co):
             normals[i] = normal
             offsets[i] = float(np.dot(p - np.array(hit), normal))
     return normals, offsets
+
+
+def arm_weight(ob):
+    """Each vertex's summed weight on the arm and hand bones (ARM_BONES)."""
+    arms = {g.index for g in ob.vertex_groups if any(b in g.name for b in ARM_BONES)}
+    return np.array([sum(g.weight for g in v.groups if g.group in arms) for v in ob.data.vertices])
+
+
+def radius_along(hull, center, dirs):
+    """How far from `center` (inside the convex polygon `hull`) the
+    polygon's edge lies along each unit 2D direction in `dirs`."""
+    a = hull
+    e = np.roll(hull, -1, axis=0) - a
+    w = a - center
+
+    def cross(u, v):
+        return u[..., 0] * v[..., 1] - u[..., 1] * v[..., 0]
+
+    den = cross(dirs[:, None, :], e[None])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        t = cross(w[None], e[None]) / den
+        s = cross(w[None], dirs[:, None, :]) / den
+    hit = (np.abs(den) > 1e-12) & (s >= -1e-9) & (s <= 1 + 1e-9) & (t >= 0)
+    t = np.where(hit, t, np.inf).min(axis=1)
+    return np.where(np.isfinite(t), t, 0.0)
+
+
+def hull_fit(co, ramp, pts, gap, only_in=False):
+    """`co` moved level from the axis of `pts` (skin points), by `ramp` of
+    the way, to stand `gap` outside the convex outline of the points'
+    cross-section at each vertex's height: in or out, so cloth bridges a
+    hollow (the cleft, the small of the back) instead of following it.
+    `only_in` moves only cloth further out than that, in to it."""
+    co = co.copy()
+    for z in np.unique(np.round(co[ramp > 0, 2] / DRAPE_SLICE)):
+        at = (ramp > 0) & (np.abs(co[:, 2] - z * DRAPE_SLICE) <= DRAPE_SLICE / 2)
+        near = pts[np.abs(pts[:, 2] - z * DRAPE_SLICE) <= DRAPE_SLICE * 1.5, :2]
+        if len(near) < 3:
+            continue
+        hull = hull2d(near)
+        center = hull.mean(axis=0)
+        flat = co[at, :2] - center
+        r = np.linalg.norm(flat, axis=1)
+        dirs = flat / np.maximum(r, 1e-9)[:, None]
+        reach = radius_along(hull, center, dirs) + gap
+        if only_in:
+            reach = np.minimum(reach, r)
+        co[at, :2] = center + dirs * (r + (reach - r) * ramp[at])[:, None]
+    return co
+
+
+def drape(co, ramp, body_pts, under_pts):
+    """`co` (outerwear vertices, sleeves left out by a `ramp` of 0) moved
+    out level from the body's axis, by `ramp` of the way, to stand OVER_HIPS
+    off the convex outline of the body's cross-section at its height
+    (`body_pts`: skin points, arms left out) and DRAPE_GAP off that of the
+    garments under it (`under_pts`), at most DRAPE_CAP past the body's own."""
+    co = co.copy()
+    for z in np.unique(np.round(co[ramp > 0, 2] / DRAPE_SLICE)):
+        level = z * DRAPE_SLICE
+        at = (ramp > 0) & (np.abs(co[:, 2] - level) <= DRAPE_SLICE / 2)
+        near = body_pts[np.abs(body_pts[:, 2] - level) <= DRAPE_SLICE * 1.5, :2]
+        if len(near) < 3:
+            continue
+        hull = hull2d(near)
+        center = hull.mean(axis=0)
+        flat = co[at, :2] - center
+        r = np.linalg.norm(flat, axis=1)
+        dirs = flat / np.maximum(r, 1e-9)[:, None]
+        reach = radius_along(hull, center, dirs)
+        need = np.full(len(r), OVER_HIPS)
+        cover = under_pts[np.abs(under_pts[:, 2] - level) <= DRAPE_SLICE * 1.5, :2]
+        if len(cover) >= 3:
+            under = radius_along(hull2d(np.vstack([cover, near])), center, dirs)
+            need = np.maximum(need, np.minimum(under - reach + DRAPE_GAP, DRAPE_CAP))
+        grow = np.maximum(reach + need - r, 0) * ramp[at]
+        co[at, :2] = center + dirs * (r + grow)[:, None]
+    return co
 
 
 def press_belt(ob, body, low):
@@ -987,7 +1147,7 @@ def read_key(block, count):
     return c.reshape(-1, 3)
 
 
-def layer(body, out, hip, waist, belts=None):
+def layer(body, out, hip, waist, belts=None, skirts=(), knee=None):
     """Makes every jacket fit over every top. Tops differ a lot in how far
     they stand off the body (a ruffled peasant blouse, a hoodie's hood), and
     sizing each jacket for the bulkiest would balloon them all. Instead:
@@ -998,36 +1158,82 @@ def layer(body, out, hip, waist, belts=None):
       trousers); the client turns it on while outerwear is worn
       (HumanDoll's shapeKeys);
     - each piece of outerwear is moved out to at least OVER off the skin
-      (OVER_HIPS around and below the waistband, over the free hems).
+      (OVER_HIPS around and below the waistband, over the free hems), and
+      below the waist hangs from the hips over the outline of the body and
+      of every garment under it (drape), its tails swinging between the
+      thighs like a skirt's (ease_skirt).
 
     Bottoms keep their shape, but for the downloaded ones (`belts`: object
     name to "skirt" or "trousers") pressed in under any top (press_belt):
     the coats that reach over them are cut roomy (doll_outfits' own) or
-    stand off the hips well past OVER (the downloads)."""
+    stand off the hips well past OVER (the downloads). The `skirts` (and
+    every dress) get an under_outer key pressing them in to HIP_PRESS around
+    the hips, from the waist to 10 cm below the hip joint (`hip`); other
+    bottoms one taking wide legs in to TROUSER_CAP down to the `knee`."""
     skin = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
+    outer = []
     for ob in out:
+        kind = ob.name.split("_", 1)[0]
         if ob.name in (belts or {}):
             press_belt(ob, body, waist - BELT_SKIRT if belts[ob.name] == "skirt" else hip - BELT_HIPS)
-            continue
-        kind = ob.name.split("_", 1)[0]
-        if kind not in ("Top", "Dress", "Outer"):
+        if kind == "Outer":
+            outer.append(ob)
+        if kind not in ("Top", "Dress") and ob.name not in skirts:
             continue
         co = np.array([v.co[:] for v in ob.data.vertices])
         normals, offsets = skin_offsets(skin, co)
         # 0 well above the waistband, 1 from HEM_FREE above the waist down
         hips = np.clip((waist + HEM_FREE + HEM_EASE - co[:, 2]) / HEM_EASE, 0, 1)
-        if kind == "Outer":
-            over = OVER + (OVER_HIPS - OVER) * hips
-            co = co + normals * np.maximum(over - offsets, 0)[:, None]
-            ob.data.vertices.foreach_set("co", co.ravel())
-            sync_keys(ob, co)
-            continue
-        # a dress's skirt stays as it is: a coat ends above it or flares
-        # over it, and a skirt pressed to the legs would show below the hem
-        keep = np.ones(len(co)) if kind == "Top" else np.clip((co[:, 2] - hip) / 0.08, 0, 1)
-        press = np.maximum(offsets - UNDER, 0) * keep * (1 - hips)
+        if kind == "Top":
+            press = np.maximum(offsets - UNDER, 0) * (1 - hips)
+        else:
+            # a dress's bodice is pressed like a top; its skirt, and any
+            # skirt, only around the hips (fading out 10 to 20 cm below the
+            # hip joint): a coat flares over the rest, and a skirt pressed
+            # to the legs would show below the hem
+            bodice = np.clip((co[:, 2] - hip) / 0.08, 0, 1) * (1 - hips) * (kind == "Dress")
+            band = np.clip((co[:, 2] - (hip - 0.2)) / 0.1, 0, 1) * hips
+            press = np.maximum(offsets - UNDER, 0) * bodice + np.maximum(offsets - HIP_PRESS, 0) * band
         key = ob.shape_key_add(name="under_outer", from_mix=False)
         key.data.foreach_set("co", (co - normals * press[:, None]).ravel())
+    # what outerwear covers below the waist: the skin (arms left out) and
+    # the trousers, legwear and tops as worn under it (a top pressed in)
+    body_co = np.array([v.co[:] for v in body.data.vertices])
+    body_pts = body_co[arm_weight(body) < 0.05]
+    knee = hip - 0.4 if knee is None else knee
+    for ob in out:
+        if not ob.name.startswith("Bottom") or ob.name in skirts:
+            continue
+        co = np.array([v.co[:] for v in ob.data.vertices])
+        ramp = np.clip((co[:, 2] - (knee - TROUSER_FADE)) / TROUSER_FADE, 0, 1) * (co[:, 2] < hip)
+        taken = hull_fit(co, ramp, body_pts, TROUSER_CAP, only_in=True)
+        if np.abs(taken - co).max() > 1e-4:
+            key = ob.shape_key_add(name="under_outer", from_mix=False)
+            key.data.foreach_set("co", taken.ravel())
+    under = []
+    for ob in out:
+        if ob.name.split("_", 1)[0] not in ("Top", "Bottom", "Legwear") or ob.name in skirts:
+            continue
+        keys = ob.data.shape_keys.key_blocks if ob.data.shape_keys else {}
+        count = len(ob.data.vertices)
+        co = read_key(keys["under_outer"], count) if "under_outer" in keys else np.array([v.co[:] for v in ob.data.vertices])
+        under.append(co[arm_weight(ob) < 0.05])
+    under_pts = np.vstack(under) if under else np.zeros((0, 3))
+    for ob in outer:
+        co = np.array([v.co[:] for v in ob.data.vertices])
+        normals, offsets = skin_offsets(skin, co)
+        hips = np.clip((waist + HEM_FREE + HEM_EASE - co[:, 2]) / HEM_EASE, 0, 1)
+        over = OVER + (OVER_HIPS - OVER) * hips
+        co = co + normals * np.maximum(over - offsets, 0)[:, None]
+        # the sleeves hang by the hips too: they keep the skin-wise clearance
+        sleeves = np.clip(arm_weight(ob) * 4, 0, 1)
+        co = drape(co, hips * (1 - sleeves), body_pts, under_pts)
+        ob.data.vertices.foreach_set("co", co.ravel())
+        sync_keys(ob, co)
+        # cloth hanging below the hips swings between the thighs like a
+        # skirt's, instead of splitting over them like trouser legs
+        if co[:, 2].min() < hip - 0.1:
+            ease_skirt(ob, skin, hip)
 
 
 WING_UV = 0.78  # the blouse's UVs shrink into u < WING_UV (the layout src/meshy/filipiniana.jpg was painted on)...
@@ -1195,6 +1401,13 @@ def tucks_in(outside):
     return np.mean(outside <= INTO) >= TUCK_SHARE
 
 
+def basis_bvh(ob):
+    """A BVH of a mesh's basis shape, whatever its shape keys are set to."""
+    keys = ob.data.shape_keys.key_blocks if ob.data.shape_keys else None
+    co = read_key(keys[0], len(ob.data.vertices)) if keys else np.array([v.co[:] for v in ob.data.vertices])
+    return BVHTree.FromPolygons([tuple(p) for p in co], [tuple(p.vertices) for p in ob.data.polygons])
+
+
 def shaped_bvhs(ob):
     """BVHs of the shoe in the body shapes used to check its clearance."""
     shapes = SHOE_SHAPES
@@ -1213,8 +1426,14 @@ def shaped_bvhs(ob):
     return out
 
 
-def tuck_boot_shaft(co, base, origins, top, bvh, shaped, keys):
-    """Fit straight denim inside the whole shaft, with a taper above the cuff."""
+def tuck_shaft(co, base, origins, top, bvh, shaped, keys):
+    """How far each vertex of a leg that tucks into a shoe moves: in along a
+    level ray from the leg's axis to INSIDE behind the shoe's innermost wall
+    (a sneaker's sock, a boot's lining), all of it below the shoe's top, and
+    eased in over a taper above it so the cloth funnels into the opening.
+    Every vertex goes in whole: a fade by distance (to spare a stray flap)
+    left the cloth between in and out lying on the shoe's own surface, where
+    the two showed through each other in patches."""
     taper = 0.06
     # Cast horizontally through the shaft so a ray near the cuff can't leave
     # through the opening. Just above the cuff, sample the same wall as below it.
@@ -1247,7 +1466,7 @@ def tuck_boot_shaft(co, base, origins, top, bvh, shaped, keys):
     return -rays * (push * fade)[:, None]
 
 
-def into_shoes(ctx, garment, shoes, clear=False):
+def into_shoes(ctx, garment, shoes):
     """An "in_<shoe>" shape key per pair of shoes that tucks a garment's legs
     into them. A ray from the leg's axis out through each cloth vertex below
     the shoe's top finds the shoe's innermost surface that way (a sneaker's
@@ -1256,14 +1475,12 @@ def into_shoes(ctx, garment, shoes, clear=False):
     in further by the garment's own tuck; the shoe's and the garment's
     weights and figure keys differ a little, so a shallow tuck shows through
     in a pose). Face normals can't tell in from
-    out here: the sneakers' lining faces inward. Cloth further out than INTO
-    fades back to its own place, so flares and gowns stay over the shoe;
-    those move out instead, just far enough to stand OVER_SHOE off the
-    shoe's outer surface in the basis and in every one of SHOE_SHAPES
-    (over_shoe), spread a little over the cloth so it bulges smoothly. That
-    clearance, and tucking only cloth that tucks in nearly whole (tucks_in),
-    apply to the downloaded garments (`clear`); doll_outfits' own keep their
-    tuck as built. The client sets the key of the shoes worn."""
+    out here: the sneakers' lining faces inward. A leg goes in whole or not
+    at all (tucks_in, tuck_shaft): flares and gowns stay over the shoe, and
+    move out instead, just far enough to stand OVER_SHOE off the shoe's
+    outer surface in the basis and in every one of SHOE_SHAPES (over_shoe),
+    spread a little over the cloth so it bulges smoothly. The client sets
+    the key of the shoes worn."""
     base = np.array([v.co[:] for v in garment.data.vertices])
 
     def leg_rays(co):
@@ -1291,44 +1508,34 @@ def into_shoes(ctx, garment, shoes, clear=False):
         co = base if pose is None else pose(base)
         origins, radii, rays = default_rays if pose is None else leg_rays(co)
         if shoe in STRAIGHT_JEAN_BOOTS and garment.name == "Bottom_straight-jeans":
-            move = tuck_boot_shaft(co, base, origins, top, bvh, shaped, keys)
+            move = tuck_shaft(co, base, origins, top, bvh, shaped, keys)
             sk = garment.shape_key_add(name=f"in_{shoe}", from_mix=False)
             sk.data.foreach_set("co", (co + move).ravel())
             continue
-        move = np.zeros_like(co)
-        seen = []  # (vertex, ray, radius, how far outside the shoe's wall)
+        outsides = []  # how far each cloth vertex below the shoe's top sits outside its wall
         for i in np.flatnonzero((co[:, 2] <= top) & (radii >= 1e-6)):
-            r, ray = radii[i], rays[i]
-            hit, _n, _f, wall = bvh.ray_cast(Vector(origins[i]), Vector(ray), r + 0.1)
+            hit, _n, _f, wall = bvh.ray_cast(Vector(origins[i]), Vector(rays[i]), radii[i] + 0.1)
             if hit is not None:
-                seen.append((i, ray, r, r - wall))
+                outsides.append(radii[i] - wall)
         # one call per garment and shoe, so a hem never half-tucks into a
         # ragged edge: wide legs (cargos, flares, gowns) stay over the shoe
         # whole, and fitted ones (jeans, tights) go into it whole
-        outsides = np.array([o for *_x, o in seen])
-        tucked = tucks_in(outsides) if clear else bool(seen) and np.median(outsides) <= INTO
-        if not tucked:
-            seen = []
-            if clear:
-                push = over_shoe(co, origins, rays, radii, bvh, top)
-                for name, shape_bvh in shaped.items():
-                    if name in keys:
-                        shape_co = np.array([d.co[:] for d in keys[name].data])
-                        shape_co = shape_co if pose is None else pose(shape_co)
-                        o, r, ray = leg_rays(shape_co)
-                        push = np.maximum(push, over_shoe(shape_co, o, ray, r, shape_bvh, top))
-                for _ in range(3):
-                    total = push.copy()
-                    np.add.at(total, ends[:, 0], push[ends[:, 1]])
-                    np.add.at(total, ends[:, 1], push[ends[:, 0]])
-                    push = np.maximum(push, total / degree)
-                move = rays * push[:, None]
-        for i, ray, r, outside in seen:
-            if outside < -INSIDE:
-                continue
-            fade = np.clip((INTO + INTO_FADE - outside) / INTO_FADE, 0, 1)
-            # never past the axis: at most most of the way in
-            move[i] = -ray * min(outside + INSIDE, 0.8 * r) * fade
+        if tucks_in(np.array(outsides)):
+            move = tuck_shaft(co, base, origins, top, bvh, shaped, keys)
+        else:
+            push = over_shoe(co, origins, rays, radii, bvh, top)
+            for name, shape_bvh in shaped.items():
+                if name in keys:
+                    shape_co = np.array([d.co[:] for d in keys[name].data])
+                    shape_co = shape_co if pose is None else pose(shape_co)
+                    o, r, ray = leg_rays(shape_co)
+                    push = np.maximum(push, over_shoe(shape_co, o, ray, r, shape_bvh, top))
+            for _ in range(3):
+                total = push.copy()
+                np.add.at(total, ends[:, 0], push[ends[:, 1]])
+                np.add.at(total, ends[:, 1], push[ends[:, 0]])
+                push = np.maximum(push, total / degree)
+            move = rays * push[:, None]
         if garment.name.startswith("Legwear") and footwear.closed(shoe):
             foot = footwear.tuck_foot(ctx, co)
             lower = np.linalg.norm(foot, axis=1) > 0

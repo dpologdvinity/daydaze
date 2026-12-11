@@ -9,7 +9,10 @@ by the garments worn together. Under a jacket every top is pressed in to
 UNDER and every jacket stands OVER off the skin (layer), a downloaded
 bottom's waistband sits within BELT of the skin in every body shape, cloth
 staying over a shoe clears it by OVER_SHOE (over_shoe), straight jeans
-stay inside knee-high shafts, and the
+stay inside knee-high shafts and any leg tucked into a shoe goes in whole
+(tuck_shaft), a skirt cut from the helper never runs inside the skin
+(clear_skin), outerwear hangs over the legs' outline and the trousers under
+it (drape), a skirt is pressed in around the hips under a coat, and the
 Filipiniana's butterfly sleeves stand up off the shoulders, mirrored.
 """
 
@@ -135,6 +138,54 @@ outfits.layer(body, [low_top, low_coat], hip=0.0, waist=2.0)  # all of it below
 assert np.allclose(off_skin(low_top, "under_outer"), 0.03, atol=0.002), "a hem below the waist was pressed into the trousers"
 assert off_skin(low_coat).min() > outfits.OVER_HIPS - 0.002, "a coat's skirts sit inside a hem"
 
+# a skirt cut from the helper never runs inside the skin (clear_skin): cloth
+# inside the body or nearer than its push comes out to the push, cloth
+# already further out stays
+skin_ctx = SimpleNamespace(
+    PB=np.array([v.co[:] for v in body.data.vertices]),
+    FACES={"body": [list(p.vertices) for p in body.data.polygons]},
+)
+cloth = np.array([[0.0, -0.14, 1.2], [0.0, -0.152, 1.2], [0.0, -0.2, 1.2]])
+cleared = outfits.clear_skin(skin_ctx, cloth, np.full(3, 0.005))
+lift = np.linalg.norm(cleared - (0, 0, 1.2), axis=1) - 0.15
+assert lift[:2].min() > 0.004, f"skirt cloth left {lift[:2].min():.4f} m off the skin"
+assert np.allclose(cleared[2], cloth[2]), "loose cloth was moved"
+
+# a waistband bridges a hollow (hull_fit): cloth sunk into the gap between
+# two legs comes out to the hull, cloth standing off it comes in, and a
+# vertex the ramp leaves out stays
+cleft = np.array([[0.0, 0.01, 0.5], [0.0, -0.2, 0.5], [0.0, 0.3, 0.5]])
+fitted = outfits.hull_fit(cleft, np.array([1.0, 1.0, 0.0]), np.vstack([np.column_stack([x + 0.07 * np.cos(np.linspace(0, 2 * np.pi, 48)), 0.07 * np.sin(np.linspace(0, 2 * np.pi, 48)), np.full(48, 0.5)]) for x in (-0.1, 0.1)]), 0.008)
+assert np.allclose(np.abs(fitted[:2, 1]), 0.078, atol=0.002), f"the band sits {fitted[:2, 1]} off the legs' midline, not on their hull"
+assert np.allclose(fitted[2], cleft[2]), "cloth outside the band moved"
+
+# only_in takes cloth past the outline in and leaves cloth inside it alone
+wide = np.array([[0.0, -0.2, 0.5], [0.0, -0.05, 0.5]])
+taken = outfits.hull_fit(wide, np.ones(2), np.vstack([np.column_stack([x + 0.07 * np.cos(np.linspace(0, 2 * np.pi, 48)), 0.07 * np.sin(np.linspace(0, 2 * np.pi, 48)), np.full(48, 0.5)]) for x in (-0.1, 0.1)]), 0.04, only_in=True)
+assert np.isclose(taken[0, 1], -0.11, atol=0.002) and np.allclose(taken[1], wide[1]), f"only_in moved {taken}"
+
+# below the waist outerwear hangs over the outline of the body's cross-section
+# (drape): between two legs it bridges the gap, standing OVER_HIPS off their
+# hull, not wrapped into the crotch; a wider garment under it pushes it out
+# to DRAPE_GAP past that one, but never past DRAPE_CAP; sleeves stay put
+square = np.array([[0.5, 0.5], [-0.5, 0.5], [-0.5, -0.5], [0.5, -0.5]])
+assert np.allclose(outfits.radius_along(square, np.zeros(2), np.array([[1.0, 0.0], [0.0, -1.0]])), 0.5)
+angles = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+ring = np.column_stack([np.cos(angles), np.sin(angles)])
+legs = np.vstack([np.column_stack([x + 0.07 * ring[:, 0], 0.07 * ring[:, 1], np.full(48, 0.5)]) for x in (-0.1, 0.1)])
+# the coat's back, between the legs, at the crotch: 1 cm off the midline
+tail = np.array([[0.0, 0.01, 0.5], [0.0, -0.01, 0.5], [0.3, 0.0, 0.5]])
+hung = outfits.drape(tail, np.array([1.0, 1.0, 0.0]), legs, np.zeros((0, 3)))
+assert np.isclose(abs(hung[0, 1]), 0.07 + outfits.OVER_HIPS, atol=0.002), f"the coat's back sits {hung[0, 1]:.3f} m behind the legs' midline"
+assert np.isclose(abs(hung[1, 1]), 0.07 + outfits.OVER_HIPS, atol=0.002), "the coat's front was not hung over both legs"
+assert np.allclose(hung[2], tail[2]), "a sleeve was draped"
+wide = np.column_stack([0.3 * ring, np.full(48, 0.5)])  # wide trousers: 13 cm past the legs' hull at the front
+hung = outfits.drape(tail[:2], np.ones(2), legs, wide)
+assert np.allclose(np.abs(hung[:, 1]), 0.07 + outfits.DRAPE_CAP, atol=0.002), "a coat ballooned past DRAPE_CAP over wide trousers"
+snug = np.column_stack([0.17 * ring * (1, 0.11 / 0.17), np.full(48, 0.5)])  # trousers 4 cm past the legs at the front
+hung = outfits.drape(tail[:2], np.ones(2), legs, snug)
+assert np.allclose(np.abs(hung[:, 1]), 0.11 + outfits.DRAPE_GAP, atol=0.003), f"the coat sits {np.abs(hung[:, 1]).min():.3f} m out, not DRAPE_GAP past the trousers"
+
 # a downloaded bottom's waistband is pressed in under any top, in every
 # body shape (the plus doll's waistband against the plus body), and the
 # trouser legs below the hips keep their shape
@@ -156,6 +207,17 @@ assert np.allclose(off_skin(legs), 0.03, atol=0.002), "trouser legs below the hi
 frill = ball("Bottom_frill", 0.18)
 outfits.layer(shaped, [frill], hip=0.0, waist=2.0, belts={"Bottom_frill": "skirt"})  # below the waist, above the hips
 assert np.allclose(off_skin(frill), 0.03, atol=0.002), "a skirt was pressed below its waistband"
+
+# under outerwear a dress's skirt (or a skirt) is pressed in to HIP_PRESS
+# around the hips only, where every jacket's hem lies; further down it keeps
+# its flare for a coat to hang over
+flare = ball("Dress_flare", 0.20)  # 5 cm off the skin
+outfits.layer(body, [flare], hip=1.25, waist=1.3)
+co = np.array([d.co[:] for d in flare.data.shape_keys.key_blocks["under_outer"].data])
+pressed = off_skin(flare, "under_outer")
+hips_band = (co[:, 2] > 1.16) & (co[:, 2] < 1.3)
+assert pressed[hips_band].max() < outfits.HIP_PRESS + 0.002, f"a skirt sits {pressed[hips_band].max():.3f} m out around the hips under a coat"
+assert np.allclose(pressed[co[:, 2] < 1.04], 0.05, atol=0.002), "a skirt was pressed far below the hips"
 
 # cloth that stays over a shoe is moved out to stand OVER_SHOE off the shoe's
 # outer surface (over_shoe): a leg 2 mm outside a boot needs the rest (4 mm,
@@ -242,6 +304,27 @@ for shoe in ("boots", "knee-high-boots"):
             assert (vertex.co - plus_vertex.co).length < 1e-6, "the knee-boot tuck moved the thigh"
     bpy.data.objects.remove(jeans, do_unlink=True)
     bpy.data.objects.remove(boot, do_unlink=True)
+
+# Any leg that tucks into a shoe goes in whole: cloth 2 to 4 cm out from
+# the shoe's wall (where a fade once left it lying on the sock, showing
+# through in patches) ends INSIDE behind the wall like the rest
+sock = tube("Shoes_sneakers", 0.07, (0.03, 0.22), 0.0)
+jeans = tube("Bottom_mom-jeans", 0.075, (0.10, 0.48), 0.0)
+for v in jeans.data.vertices:
+    if v.co.z < 0.22 and v.co.x > 0.27 and abs(v.co.y) < 0.001:
+        v.co.x = 0.2 + 0.07 + 0.027
+        for key in jeans.data.shape_keys.key_blocks:
+            key.data[v.index].co.x = v.co.x
+sock_bvh = BVHTree.FromObject(sock, bpy.context.evaluated_depsgraph_get())
+outfits.into_shoes(ctx, jeans, [("sneakers", 0.22, sock_bvh, None, {})])
+jeans.data.shape_keys.key_blocks["in_sneakers"].value = 1
+jeans.data.shape_keys.key_blocks["plus"].value = 0
+bpy.context.view_layer.update()
+denim = jeans.evaluated_get(bpy.context.evaluated_depsgraph_get())
+inside = [np.hypot(v.co.x - 0.2, v.co.y) for v in denim.data.vertices if v.co.z < 0.21]
+assert max(inside) < 0.07 - outfits.INSIDE / 2, f"tucked cloth lies {max(inside) - 0.07:+.4f} m from the sock's wall"
+bpy.data.objects.remove(jeans, do_unlink=True)
+bpy.data.objects.remove(sock, do_unlink=True)
 
 blouse = ball("Top_blouse", 0.16)
 blouse.data.uv_layers.new(name="UVMap")
