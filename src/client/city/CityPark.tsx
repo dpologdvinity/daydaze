@@ -1,10 +1,12 @@
 // The city's undergrowth (src/game/city/growth.ts: the park, front lawns,
 // tree pits, dune grass and the street's greenery, vegetation.ts) and the
-// park's pond (park.ts): tufts of grass, ferns, hedge bushes, flower beds and
-// the pond's rocks, drawn as instanced meshes from the Stylized Nature
+// park (park.ts): tufts of grass, ferns, hedge bushes, flower beds, the pond's
+// boulders and reeds, drawn as instanced meshes from the Stylized Nature
 // MegaKit's far-twin models (public/models/nature/*-lo.glb), only those near
-// the player, and the pond's water. The furniture in the park (fountain, bandstand, boat, ducks,
-// benches, blankets) goes through CityFurniture like the street's. Nothing
+// the player, plus the fountain's water and spray. The pond, the worn ground
+// and the fountain's stone are ParkGround.tsx; the rest of the park's furniture
+// (bandstand, boat, ducks, benches, bins, blankets) goes through CityFurniture
+// like the street's. Nothing
 // here is allocated per frame.
 
 import { useGLTF } from "@react-three/drei";
@@ -12,13 +14,13 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import {
+  BASIN_RIM,
   GROUND,
   PARK_FOUNTAIN,
   GROWTH_CAP,
   GROWTH_MODELS,
   GROWTH_NEAR_MODELS,
   GROWTH_RANGE,
-  POND,
   SHRUB_NEAR,
   type Growth,
   type GrowthKind,
@@ -29,6 +31,7 @@ import { cityFurniture, dimMeshes, partsOf } from "./CityFurniture.tsx";
 import { useDaylight } from "./daylight.ts";
 import { useReducedMotion } from "../motion.ts";
 import { disposeInstanced } from "./dispose.ts";
+import { ParkGround } from "./ParkGround.tsx";
 
 const KINDS = Object.keys(GROWTH_MODELS).filter(
   (k): k is GrowthKind => k in GROWTH_MODELS,
@@ -119,8 +122,6 @@ function place(
     }
 }
 
-const WATER = new THREE.Color("#3f94bd");
-
 export function CityPark(): JSX.Element {
   const low = useQuality() === "low";
   const variants = useMemo(() => variantsFor(low), [low]);
@@ -141,34 +142,13 @@ export function CityPark(): JSX.Element {
   const all = useMemo(() => [...meshes.values()].flat(), [meshes]);
   useEffect(() => () => disposeInstanced(all, true), [all]);
   useEffect(() => dimMeshes(all, 1 - 0.55 * neon), [all, neon]);
-  const water = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: WATER,
-        roughness: 0.12,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.9,
-      }),
-    [],
-  );
-  useEffect(() => {
-    water.color.copy(WATER).multiplyScalar(1 - 0.6 * neon);
-  }, [water, neon]);
-  useEffect(() => () => water.dispose(), [water]);
   return (
     <>
       {all.map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
+      <ParkGround />
       <FountainWater />
-      <mesh
-        position={[POND.x, GROUND + 0.01, POND.z]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        material={water}
-      >
-        <circleGeometry args={[POND.r, 28]} />
-      </mesh>
     </>
   );
 }
@@ -176,14 +156,14 @@ export function CityPark(): JSX.Element {
 useGLTF.preload(variantsFor(true).map((v) => v.url));
 
 // ---- the fountain's water and spray -------------------------------------
-// The model (public/models/park/fountain.glb) is bare stone: its lower pool
-// rim stands 0.38 m high and r 3 m, its upper bowl 1.0 m high and r 2.7 m,
-// and the spout tops out at 2.3 m. Water discs fill both, and a few dozen
-// droplets arc from the spout into the bowl.
+// The stone (basin, pedestal, bowl and spout) is ParkGround.tsx's: the basin
+// rim stands BASIN_RIM (0.5 m) high, the bowl's lip 1.58 m and the spout tops
+// out at 1.62 m. Water discs sit a hand below both rims, and a few dozen
+// droplets arc up from the spout and fall into the bowl and over its lip.
 const DROPS = 48;
 const FLIGHT = 0.95;
-const SPOUT_Y = 2.3;
-const FOUNTAIN_WATER = new THREE.Color("#7cc4e6");
+const SPOUT_Y = 1.62;
+const FOUNTAIN_WATER = new THREE.Color("#3f8199");
 
 /** The fountain's water and spray; dims at night, rests when motion is reduced. */
 export function FountainWater(): JSX.Element {
@@ -191,10 +171,11 @@ export function FountainWater(): JSX.Element {
   const reduced = useReducedMotion();
   const material = useMemo(
     () =>
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhysicalMaterial({
         color: FOUNTAIN_WATER,
         roughness: 0.1,
-        metalness: 0.1,
+        metalness: 0,
+        specularIntensity: 0.4,
         transparent: true,
         opacity: 0.85,
       }),
@@ -242,11 +223,11 @@ export function FountainWater(): JSX.Element {
       const age = (t * 0.8 + phase) % 1;
       const u = age * FLIGHT;
       const a = i * 2.399963;
-      const out = 0.9 + ((i * 7) % 5) * 0.25;
+      const out = 0.6 + ((i * 7) % 5) * 0.2;
       pos.setXYZ(
         i,
         Math.cos(a) * out * u,
-        SPOUT_Y + 3.1 * u - 4.9 * u * u,
+        SPOUT_Y + 4.2 * u - 4.9 * u * u,
         Math.sin(a) * out * u,
       );
     }
@@ -255,18 +236,18 @@ export function FountainWater(): JSX.Element {
   return (
     <group position={[PARK_FOUNTAIN.x, GROUND, PARK_FOUNTAIN.z]}>
       <mesh
-        position={[0, 0.41, 0]}
+        position={[0, BASIN_RIM - 0.1, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         material={material}
       >
-        <circleGeometry args={[2.95, 28]} />
+        <circleGeometry args={[3.05, 36]} />
       </mesh>
       <mesh
-        position={[0, 1.02, 0]}
+        position={[0, 1.34, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         material={material}
       >
-        <circleGeometry args={[2.35, 24]} />
+        <circleGeometry args={[1.05, 28]} />
       </mesh>
       <points geometry={geometry} material={spray} frustumCulled={false} />
     </group>

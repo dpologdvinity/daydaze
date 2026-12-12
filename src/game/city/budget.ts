@@ -22,6 +22,9 @@ import {
   GROWTH_CAP,
   GROWTH_MODELS,
   GROWTH_RANGE,
+  PARK,
+  parkLilyPads,
+  parkWear,
   type GrowthKind,
 } from "./park.ts";
 import { elBoxes } from "./el.ts";
@@ -362,6 +365,26 @@ export function trafficCost(at: Vec2): {
   }
   return { drawCalls, triangles };
 }
+
+/**
+ * The park's own ground (ParkGround.tsx): the pond's lathed bank (48 x 7
+ * quads), its water disc (48), the lily pads (12 each), the worn-earth decals
+ * (2 each), the fountain's plaza ring (40 x 5 quads) and its basin and tier
+ * (40 x 6, 32 x 14). Six draws, drawn whenever the park is within
+ * PARK_GROUND_RANGE meters of her.
+ */
+export const PARK_GROUND = {
+  drawCalls: 6,
+  triangles:
+    48 * 7 * 2 +
+    48 +
+    parkLilyPads().length * 12 +
+    parkWear().length * 2 +
+    40 * 5 * 2 +
+    40 * 6 * 2 +
+    32 * 14 * 2,
+} as const;
+const PARK_GROUND_RANGE = 120;
 
 /**
  * The kerb-parked cars within range of `at` on the low tier, each as its
@@ -791,6 +814,16 @@ export function lowTierCost(
   drawCalls += kerb.drawCalls;
   triangles += kerb.triangles;
   tally("kerb", kerb.triangles);
+  // the park's pond bank, water, pads, worn earth and plaza
+  const toPark = Math.hypot(
+    Math.max(PARK.x0 - at[0], 0, at[0] - PARK.x1),
+    Math.max(PARK.z0 - at[1], 0, at[1] - PARK.z1),
+  );
+  if (toPark <= PARK_GROUND_RANGE) {
+    drawCalls += PARK_GROUND.drawCalls;
+    triangles += PARK_GROUND.triangles;
+    tally("park ground", PARK_GROUND.triangles);
+  }
   return {
     drawCalls,
     triangles,

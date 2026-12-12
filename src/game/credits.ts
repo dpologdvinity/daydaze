@@ -5044,6 +5044,14 @@ export const CREDITS: readonly {
         usedFor: "Surface textures for the city, venues and furnishings.",
       },
       {
+        title: "Grass 004",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Grass004",
+        usedFor:
+          "The mown lawns of Uptown's park and the suburbs' front lawns.",
+      },
+      {
         title: "Leather White",
         author: "Rob Tuytel",
         license: "CC0 1.0",

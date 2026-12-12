@@ -245,16 +245,17 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
     0,
     true,
   ),
+  // mown grass (ambientCG Grass004), a 2.5 m repeat with broad light and dark patches
   lawn: worldMapped(
     new THREE.MeshStandardMaterial({
-      ...groundMaps("leafy_grass"),
+      ...groundMaps("lawn_grass"),
       roughness: 0.95,
       emissive: "#10241a",
       emissiveIntensity: 0.35,
     }),
-    0.5,
+    0.4,
     false,
-    0,
+    0.45,
     true,
   ),
   planks: wetSurface(

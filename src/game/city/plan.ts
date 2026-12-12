@@ -133,7 +133,8 @@ const SURFACE_COLOR = {
   // Beachside at night: weathered planks, moonlit sand
   boardwalk: "#d6cbbb",
   sand: "#e6d3ab",
-  lawn: "#aab07c",
+  // the grass photo carries the green; this only warms or cools it a little
+  lawn: "#c8e29c",
 };
 
 type Box = { x0: number; z0: number; x1: number; z1: number };
