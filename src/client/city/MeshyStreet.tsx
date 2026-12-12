@@ -16,6 +16,7 @@ import {
   SQUARE_BUS_STOP,
 } from "../../game/city/layout.ts";
 import { hash } from "../../game/city/hash.ts";
+import { POLES } from "../../game/city/poles.ts";
 import { partsOf } from "./CityFurniture.tsx";
 import { useDetail } from "../world/quality.ts";
 import type { Player } from "../world/PlayerController.tsx";
@@ -401,6 +402,14 @@ function props(): Prop[] {
       range: 180,
       highOnly: true,
       tint: { color: "#c9bfae", roughness: 0.85 },
+    },
+    // the side streets' utility poles (poles.ts; Wires.tsx hangs the lines)
+    {
+      file: "utility-pole",
+      height: 11,
+      spots: POLES,
+      lift: -0.14,
+      highOnly: true,
     },
     // its doors, in their own paint and brass
     {

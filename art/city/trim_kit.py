@@ -210,8 +210,49 @@ def door_stoop(paint, glass, brass):
     return join(parts, "door-stoop")
 
 
+def utility_pole(wood, steel, ceramic):
+    """An 11 m wooden pole: tapered trunk, two crossarms with pin insulators
+    near the top, a transformer can on a bracket, a street-light arm."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.16, radius2=0.11, depth=11.0)
+    bmesh.ops.translate(bm, vec=(0, 0, 5.5), verts=bm.verts)
+    me = bpy.data.meshes.new("trunk")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(wood)
+    trunk = bpy.data.objects.new("trunk", me)
+    bpy.context.collection.objects.link(trunk)
+    parts = [trunk]
+    # the crossarms run along x (the kit's x is along the street), at 9.8 and 9.0
+    for z in (9.8, 9.0):
+        parts.append(box("arm", (2.4, 0.1, 0.12), (0, 0.0, z), wood))
+        for x in (-1.0, -0.5, 0.5, 1.0):
+            parts.append(box("pin", (0.09, 0.09, 0.16), (x, 0.0, z + 0.14), ceramic, 0.02))
+    # the transformer can, hung on the road side (+x, where the yaw points) below the arms
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=0.26, radius2=0.26, depth=0.9)
+    bmesh.ops.translate(bm, vec=(0.42, 0, 7.9), verts=bm.verts)
+    me = bpy.data.meshes.new("can")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(steel)
+    can = bpy.data.objects.new("can", me)
+    bpy.context.collection.objects.link(can)
+    parts.append(can)
+    parts.append(box("bracket", (0.6, 0.08, 0.08), (0.2, 0.0, 8.4), steel))
+    return join(parts, "utility-pole")
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    wood = pbr("pole_wood", (0.30, 0.22, 0.15), 0.92)
+    steel = pbr("pole_steel", (0.42, 0.43, 0.42), 0.55, 0.6)
+    ceramic = pbr("pole_ceramic", (0.55, 0.56, 0.55), 0.3)
+    pole = utility_pole(wood, steel, ceramic)
+    info = export_glb([pole], os.path.join(OUT, "utility-pole.glb"))
+    print(f"utility-pole: {info['opt_kb']:.1f} KB")
+    for o in bpy.context.scene.objects:
+        o.select_set(False)
     paint = pbr("door_paint", (0.035, 0.05, 0.045), 0.45)
     walnut = pbr("door_walnut", (0.16, 0.085, 0.045), 0.5)
     glass = pbr("door_glass", (0.04, 0.05, 0.06), 0.12, 0.4)
