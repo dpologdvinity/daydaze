@@ -441,3 +441,17 @@ Costs added this session (for the cleanup model):
   awning cloth has no weave; shrub far twins look torn up close; the
   coveralls and tee-and-shorts textures have blotches; the far crowd past
   the nearest dolls is baked from four looks.
+- **Rooms, Track B waves 1 to 3** (commits `24aadefe`, `1ba1d809`,
+  `12e3febc`, `afafcbd4`): four Filipino food rooms, ramen, sushi, bistro,
+  patisserie, and the four clubs rebuilt from the reference pack on the
+  shared helpers in `src/client/rooms/food/real/` and
+  `src/client/rooms/real/bar.ts`. Gallery check (run 48994744116): the
+  turo-turo steam counter, sushi slat wall and belt, bistro penny tile and
+  banquette all read as real rooms. Still wrong: the turo-turo back wall is
+  flat mustard with a floating oven block; sushi stools are oversized;
+  bistro bar-back bottles are generic toiletry shapes; the food rooms are
+  2.7 to 2.8 m tall inside a 3.6 m walk-in shell (per-venue shell heights
+  are #669's job); `food/FoodRoom.tsx`, `SushiFitout.tsx` and `KitSet.tsx`
+  keep a dead Japanese branch; `src/client/rooms/README.md` predates the
+  rebuilds. The clubs commit first deleted `pulse/Decor.tsx`, which the
+  roller rink and candy store still import; restored in `afafcbd4`.
