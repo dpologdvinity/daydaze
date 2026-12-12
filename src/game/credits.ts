@@ -2615,6 +2615,58 @@ export const CREDITS: readonly {
           "The wall clock over the new-releases wall at Rewind Video, simplified.",
       },
       {
+        title: "Sofa 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Sofa_01",
+        usedFor: "The sofas in the furniture row at Thrift Temple, simplified.",
+      },
+      {
+        title: "Vintage Cabinet 01",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_cabinet_01",
+        usedFor:
+          "The cabinets in the furniture row at Thrift Temple, simplified.",
+      },
+      {
+        title: "Vintage Suitcase",
+        author: "Maximilian Schuster",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_suitcase",
+        usedFor:
+          "Stacked suitcases in the furniture row at Thrift Temple, simplified.",
+      },
+      {
+        title: "Rockingchair 01",
+        author: "Jorge Camacho",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Rockingchair_01",
+        usedFor:
+          "The rocking chair in the furniture row at Thrift Temple, simplified.",
+      },
+      {
+        title: "Ocean Buoy",
+        author: "Mateusz Sadek",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ocean_buoy",
+        usedFor: "Buoys hung under the roof at Swell Surf Co., simplified.",
+      },
+      {
+        title: "Lifebuoy",
+        author: "Hank Kaamura",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/lifebuoy",
+        usedFor: "The life ring on the wall at Swell Surf Co., simplified.",
+      },
+      {
+        title: "Lambis Shell",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/lambis_shell",
+        usedFor: "Shells on the counter at Swell Surf Co., simplified.",
+      },
+      {
         title: "Wicker Basket 02",
         author: "Kuutti Siitonen",
         license: "CC0 1.0",

@@ -1,6 +1,9 @@
-// Skyline Supply grocery scene: shelving aisles, freezer wall, produce and
-// checkouts, stocked with instanced Quaternius food props and three Meshy
-// crates of carabao mangos on the produce stand.
+// Skyline Supply, a bodega-style corner market: mustard walls, gondola aisles
+// under hanging signs, a glass-door cooler wall, a deli and coffee counter,
+// checkouts with a lotto display and a cat, a produce stand. The static
+// fit-out is one merged group (market/build.ts); the shelves are stocked with
+// instanced Quaternius food props and the produce stand holds three Meshy
+// crates of carabao mangos.
 
 import {
   Suspense,
@@ -17,19 +20,25 @@ import {
   BOUNDS,
   CASHIER,
   CHECKOUTS,
-  FREEZERS,
   GUARD,
   PRODUCE,
-  SHELF_DEPTH,
 } from "../../game/market.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { surface } from "../city/worldTexture.ts";
-import { Batch } from "./shared/batch.ts";
+import { isMesh } from "../world/guards.ts";
+import { disposeGroup, DOWN } from "./food/real/kit.ts";
+import { HdriLight } from "./shared/HdriLight.tsx";
+import { ShopSet } from "./real/ShopSet.tsx";
+import {
+  H,
+  SHELF_LEVELS,
+  buildMarket,
+  ceilingMaterial,
+} from "./market/build.ts";
 import { cartGagOn } from "../../game/dance/venueDances.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
-import { canvasTex, hdr } from "./shared/materials.ts";
+import { canvasTex } from "./shared/materials.ts";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { PropSet } from "./shared/Prop.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
@@ -40,34 +49,6 @@ import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
-const H = 4.6;
-const SHELF_LEVELS = [0.25, 0.75, 1.25, 1.75];
-const SHELF_H = 2.1;
-
-const WALL = surface("white_plaster_02", { scale: 0.6, color: "#ffffff" });
-const STEEL = surface("plastic", {
-  scale: 1,
-  color: "#f4f6fa",
-  roughness: 0.5,
-});
-const WOOD = surface("wood_veneer", { scale: 1, color: "#c89a6a" });
-const COUNTER = surface("granite_tile", { scale: 1, color: "#d8d4e8" });
-const BELT = new THREE.MeshStandardMaterial({
-  color: "#141018",
-  roughness: 0.8,
-});
-const LIGHT = new THREE.MeshBasicMaterial({
-  color: hdr("#ffffff", 1.6),
-  toneMapped: false,
-});
-const FREEZER_GLOW = new THREE.MeshStandardMaterial({
-  color: "#cfe9ff",
-  emissive: "#9fd8ff",
-  emissiveIntensity: 0.9,
-  transparent: true,
-  opacity: 0.6,
-  roughness: 0.05,
-});
 
 const CASHIER_LOOK: Look = {
   skin: "#c48d68",
@@ -158,76 +139,31 @@ function productTex() {
   });
 }
 
-/** The store's shell and fixtures, merged per material. */
+/** The merged shop and its one-sided ceiling, built once on mount. */
 function useShell() {
-  return useMemo(() => {
-    const b = new Batch();
-    b.add(new THREE.BoxGeometry(W + 0.4, H, 0.3), WALL, {
-      position: [0, H / 2, z0 - 0.15],
+  const built = useMemo(() => {
+    const group = buildMarket();
+    // none of it takes clicks: only the floor does
+    group.traverse((o) => {
+      if (isMesh(o)) o.raycast = () => {};
     });
-    for (const x of [x0 - 0.15, x1 + 0.15])
-      b.add(new THREE.BoxGeometry(0.3, H, D), WALL, {
-        position: [x, H / 2, (z0 + z1) / 2],
-      });
-    // shelving units: uprights, back panel and shelves
-    for (const a of AISLES) {
-      const len = a.z1 - a.z0;
-      const cz = (a.z0 + a.z1) / 2;
-      b.add(new THREE.BoxGeometry(0.06, SHELF_H, len), STEEL, {
-        position: [a.x, SHELF_H / 2, cz],
-      });
-      for (const y of SHELF_LEVELS)
-        b.add(new THREE.BoxGeometry(SHELF_DEPTH, 0.04, len), STEEL, {
-          position: [a.x, y - 0.02, cz],
-        });
-      b.add(new THREE.BoxGeometry(SHELF_DEPTH, 0.5, 0.06), STEEL, {
-        position: [a.x, SHELF_H + 0.25, a.z1],
-      });
-    }
-    // the freezer wall: steel frame, glowing glass doors
-    const fw = FREEZERS.x1 - FREEZERS.x0;
-    b.add(new THREE.BoxGeometry(fw, 2.4, 0.8), STEEL, {
-      position: [0, 1.2, (FREEZERS.z0 + FREEZERS.z1) / 2],
-    });
-    for (let x = FREEZERS.x0 + 0.7; x < FREEZERS.x1; x += 1.4)
-      b.add(new THREE.PlaneGeometry(1.25, 2), FREEZER_GLOW, {
-        position: [x, 1.2, FREEZERS.z1 + 0.01],
-      });
-    // produce bins: wooden crates on a stand
-    const pw = PRODUCE.x1 - PRODUCE.x0;
-    b.add(new THREE.BoxGeometry(pw, 0.7, PRODUCE.z1 - PRODUCE.z0), WOOD, {
-      position: [
-        (PRODUCE.x0 + PRODUCE.x1) / 2,
-        0.35,
-        (PRODUCE.z0 + PRODUCE.z1) / 2,
-      ],
-    });
-    // checkouts: counter, belt, register and a candy rack
-    for (const c of CHECKOUTS) {
-      const len = c.z1 - c.z0;
-      const cz = (c.z0 + c.z1) / 2;
-      b.add(new THREE.BoxGeometry(0.8, 0.9, len), COUNTER, {
-        position: [c.x, 0.45, cz],
-      });
-      b.add(new THREE.BoxGeometry(0.5, 0.02, len - 0.6), BELT, {
-        position: [c.x, 0.91, cz - 0.2],
-      });
-      b.add(new THREE.BoxGeometry(0.35, 0.3, 0.3), BELT, {
-        position: [c.x + 0.2, 1.05, c.z1 - 0.4],
-      });
-      b.add(new THREE.BoxGeometry(0.3, 1.3, 0.8), STEEL, {
-        position: [c.x - 0.6, 0.65, c.z1 - 0.3],
-      });
-    }
-    // ceiling light panels in rows
-    for (let x = x0 + 2; x < x1; x += 4)
-      for (let z = z0 + 2; z < z1; z += 4)
-        b.add(new THREE.PlaneGeometry(1.6, 0.5), LIGHT, {
-          position: [x, H - 0.02, z],
-          rotation: [Math.PI / 2, 0, 0],
-        });
-    return b.build();
+    const ceilingMat = ceilingMaterial();
+    const ceiling = new THREE.Mesh(DOWN.clone(), ceilingMat);
+    ceiling.position.set(0, H, (z0 + z1) / 2);
+    ceiling.scale.set(W, 1, D);
+    ceiling.raycast = () => {};
+    group.add(ceiling);
+    return { group, ceilingMat };
   }, []);
+  useEffect(
+    () => () => {
+      disposeGroup(built.group);
+      built.ceilingMat.map?.dispose();
+      built.ceilingMat.dispose();
+    },
+    [built],
+  );
+  return built.group;
 }
 
 // Each product kind shares one instanced mesh across the aisles or produce bin.
@@ -393,23 +329,51 @@ export function Market({ onPick }: { onPick: PickHandler }): JSX.Element {
   const shell = useShell();
   // decided once per visit, from the real hour
   const gag = useMemo(() => cartGagOn(Date.now()), []);
+  const till = useMemo(
+    () =>
+      [
+        [
+          CHECKOUTS[0].x + 0.1,
+          0.94,
+          (CHECKOUTS[0].z0 + CHECKOUTS[0].z1) / 2 + 0.2,
+          Math.PI / 2,
+        ],
+        [
+          CHECKOUTS[1].x + 0.1,
+          0.94,
+          (CHECKOUTS[1].z0 + CHECKOUTS[1].z1) / 2 + 0.2,
+          Math.PI / 2,
+        ],
+      ] as const,
+    [],
+  );
   return (
     <>
       <color attach="background" args={["#e8e4f4"]} />
-      <hemisphereLight args={["#ffffff", "#c8c0d8", 1.6]} />
+      <HdriLight file="anniversary_lounge" intensity={0.15} />
+      {/* 4500 K fluorescents from the troffers, a cold 6000 K at the coolers */}
+      <hemisphereLight args={["#f2f6ec", "#9a9488", 1.5]} />
       <pointLight
-        position={[0, 4, 0]}
-        color="#fff8f0"
-        intensity={8}
-        distance={20}
+        position={[0, 2.5, 0]}
+        color="#f4f8ec"
+        intensity={12}
+        distance={18}
+      />
+      <pointLight
+        position={[0, 2.2, -6.2]}
+        color="#cfe6ff"
+        intensity={4}
+        distance={9}
       />
       <Floor
         width={W}
         depth={D}
         center={[0, (z0 + z1) / 2]}
-        color="#f4f0f8"
+        color="#b8ad95"
         texture={{ id: "long_white_tiles", scale: 0.5 }}
-        low={{ metalness: 0, roughness: 0.4 }}
+        matte
+        roughness={0.65}
+        low={{ metalness: 0, roughness: 0.5 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.market} color="#ff4fb3" />
@@ -417,14 +381,22 @@ export function Market({ onPick }: { onPick: PickHandler }): JSX.Element {
         <VendingMachines room="market" />
       </Suspense>
       <primitive object={shell} />
+      <ShopSet
+        model="CashRegister_01"
+        width={0.4}
+        depth={0.4}
+        height={0.36}
+        at={till}
+      />
       <Goods />
       <NeonText
         text="SKYLINE SUPPLY"
         color="#ff4fb3"
         font={MARQUEE}
-        width={5.6}
+        width={4.6}
         k={2.6}
-        position={[0, 3.6, z0 + 0.05]}
+        position={[x0 + 0.06, 1.85, -1.5]}
+        rotation={[0, Math.PI / 2, 0]}
       />
       <TalkingNpc
         name="Rosa"

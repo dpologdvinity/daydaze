@@ -286,6 +286,7 @@ export function spineMesh(
   palette: readonly string[] = BOOK_COLORS,
   roughness = 0.72,
   detail: THREE.Texture = spineTexture(),
+  jitter = 0,
 ): THREE.InstancedMesh {
   const mat = new THREE.MeshStandardMaterial({
     map: detail,
@@ -302,7 +303,10 @@ export function spineMesh(
     o.scale.set(s.w, s.h, s.d);
     o.updateMatrix();
     mesh.setMatrixAt(i, o.matrix);
-    mesh.setColorAt(i, c.set(palette[s.color % palette.length] ?? "#444444"));
+    c.set(palette[s.color % palette.length] ?? "#444444");
+    // a little lightness noise, so neighbors in one color are not identical
+    if (jitter > 0) c.offsetHSL(0, 0, (((i * 37) % 100) / 100 - 0.5) * jitter);
+    mesh.setColorAt(i, c);
   });
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -619,3 +623,37 @@ export function bigPlant(
     );
   }
 }
+
+/** A plain woven-fabric detail for garments and shoes: white with a faint
+ * weave, multiplied by each piece's color. */
+export function fabricTexture(): THREE.CanvasTexture {
+  return canvasTex(32, 32, (ctx) => {
+    ctx.fillStyle = "#f2f2f2";
+    ctx.fillRect(0, 0, 32, 32);
+    ctx.fillStyle = "#dcdcdc";
+    for (let k = 0; k < 32; k += 4) {
+      ctx.fillRect(k, 0, 1, 32);
+      ctx.fillRect(0, k, 32, 1);
+    }
+  });
+}
+
+/** Hue-sorted garment colors, whites to blacks: the order a thrift rack is
+ * hung in. */
+export const GARMENT_COLORS: readonly string[] = [
+  "#e4dccb",
+  "#d8c897",
+  "#c9a24a",
+  "#b86a38",
+  "#9a3a34",
+  "#7a3040",
+  "#c08a9a",
+  "#6a4a7a",
+  "#3a4672",
+  "#5a7f9a",
+  "#4a7f7a",
+  "#5f7f4f",
+  "#6f6048",
+  "#7a7a7a",
+  "#2a2a2e",
+];

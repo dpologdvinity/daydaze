@@ -1,4 +1,4 @@
-// Swell Surf Co. scene: the beach shack, board rack and chairs, and the break
+// Swell Surf Co. scene: the beach shack (surf/build.ts), board rack and chairs, and the break
 // where you ride a wave. While a ride is on, Break seats the player on the
 // board and holds the camera through cameraHold; when it ends it frees the seat
 // and puts her back on the sand.
@@ -12,18 +12,17 @@ import { inPocket, pocketAt } from "../../game/surf.ts";
 import {
   BOUNDS,
   BREAK_Z,
-  CHAIRS,
   FACE_SCALE,
-  RACK,
   RENTER,
   SHACK,
 } from "../../game/surfShack.ts";
-import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";
-import { Batch } from "./shared/batch.ts";
-import { GLOSS, painted, stringLights } from "./shared/details.ts";
+import { isMesh } from "../world/guards.ts";
+import { disposeGroup } from "./food/real/kit.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
+import { buildSurf } from "./surf/build.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { gradientTex, hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
@@ -38,19 +37,6 @@ const D = z1 - z0;
 /** The wave: its width along the shore, and its face's height. */
 const WAVE_W = 40;
 const WAVE_H = 2.2;
-const BOARD_COLORS = ["#ff2f9a", "#3fe0d0", "#ffd84f", "#ff8a3d", "#9b5cff"];
-
-const PLANKS = surface("wood_floor", {
-  scale: 0.6,
-  color: "#c8a07a",
-  roughness: 0.7,
-});
-const SHACK_WALL = surface("wood_plank_wall", {
-  scale: 0.6,
-  color: "#7ad0d8",
-  roughness: 0.7,
-});
-const ROOF = surface("corrugated_iron", { scale: 0.8, color: "#ff9ec2" });
 const SKY = gradientTex([
   [0, "#ffe0b0"],
   [0.4, "#bfe8ff"],
@@ -94,94 +80,95 @@ function waveGeometry() {
   return g;
 }
 
+/** The merged shack and beach furnishings, built once on mount. */
 function useBeach() {
-  return useMemo(() => {
-    const b = new Batch();
-    // the shack: a deck, teal plank walls, a pink tin roof, the counter
-    const sw = SHACK.x1 - SHACK.x0;
-    const sd = SHACK.z1 - SHACK.z0;
-    const sx = (SHACK.x0 + SHACK.x1) / 2;
-    const sz = (SHACK.z0 + SHACK.z1) / 2;
-    b.add(new THREE.BoxGeometry(sw + 1, 0.2, sd + 1), PLANKS, {
-      position: [sx - 0.5, 0.1, sz],
+  const group = useMemo(() => {
+    const g = buildSurf();
+    // none of it takes clicks: only the sand does
+    g.traverse((o) => {
+      if (isMesh(o)) o.raycast = () => {};
     });
-    b.add(new THREE.BoxGeometry(0.2, 2.8, sd), SHACK_WALL, {
-      position: [SHACK.x1, 1.6, sz],
-    });
-    b.add(new THREE.BoxGeometry(sw, 2.8, 0.2), SHACK_WALL, {
-      position: [sx, 1.6, SHACK.z0],
-    });
-    b.add(new THREE.BoxGeometry(sw + 1.2, 0.12, sd + 1.2), ROOF, {
-      position: [sx - 0.3, 3.1, sz],
-      rotation: [0, 0, 0.12],
-    });
-    b.add(new THREE.BoxGeometry(0.6, 1.1, sd - 0.8), PLANKS, {
-      position: [SHACK.x0 + 0.3, 0.75, sz + 0.2],
-    });
-    // surfboards standing in the shack and the rack
-    const board = new THREE.SphereGeometry(1, 16, 10);
-    for (let i = 0; i < 6; i++)
-      b.add(
-        painted(board, BOARD_COLORS[i % BOARD_COLORS.length] ?? "#fff"),
-        GLOSS,
-        {
-          position: [SHACK.x1 - 0.3, 1.3, SHACK.z0 + 0.6 + i * 0.7],
-          rotation: [0, 0, 0.1],
-          scale: [0.04, 1.1, 0.26],
-        },
-      );
-    for (let i = 0; i < 6; i++)
-      b.add(
-        painted(board, BOARD_COLORS[(i + 2) % BOARD_COLORS.length] ?? "#fff"),
-        GLOSS,
-        {
-          position: [RACK.x0 + 0.3 + i * 0.55, 1.15, (RACK.z0 + RACK.z1) / 2],
-          rotation: [0.1, 0, 0],
-          scale: [0.26, 1.1, 0.04],
-        },
-      );
-    b.add(new THREE.BoxGeometry(RACK.x1 - RACK.x0, 0.08, 0.5), PLANKS, {
-      position: [(RACK.x0 + RACK.x1) / 2, 0.2, (RACK.z0 + RACK.z1) / 2],
-    });
-    // beach chairs: striped canvas on a low frame, a towel, an umbrella
-    for (const [i, [x, z]] of CHAIRS.entries()) {
-      b.add(
-        painted(
-          new THREE.BoxGeometry(0.6, 0.05, 0.6),
-          BOARD_COLORS[i] ?? "#fff",
-        ),
-        GLOSS,
-        { position: [x, 0.33, z + 0.15] },
-      );
-      b.add(
-        painted(
-          new THREE.BoxGeometry(0.6, 0.7, 0.05),
-          BOARD_COLORS[i] ?? "#fff",
-        ),
-        GLOSS,
-        { position: [x, 0.6, z + 0.5], rotation: [-0.4, 0, 0] },
-      );
-    }
-    b.add(
-      painted(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), "#f4f0e8"),
-      GLOSS,
-      {
-        position: [-3.65, 1.2, 0.1],
-      },
-    );
-    b.add(
-      painted(new THREE.ConeGeometry(1.3, 0.5, 12, 1, true), "#ff8a3d"),
-      GLOSS,
-      { position: [-3.65, 2.4, 0.1] },
-    );
-    stringLights(
-      b,
-      [SHACK.x0, 2.9, z1 - 0.2],
-      [SHACK.x0 - 4, 2.6, z1 - 0.2],
-      10,
-    );
-    return b.build();
+    return g;
   }, []);
+  useEffect(() => () => disposeGroup(group), [group]);
+  return group;
+}
+
+/** The downloaded props: buoys hung under the roof, a life ring on the wall,
+ * shells and a till on the counter, crates of wax and flip-flops. */
+function Models() {
+  const buoys = useMemo(
+    () =>
+      [
+        [SHACK.x0 + 1.2, 2.1, SHACK.z1 - 0.6, 0],
+        [SHACK.x1 - 1.2, 2.2, SHACK.z1 - 0.7, 1],
+      ] as const,
+    [],
+  );
+  const ring = useMemo(
+    () => [[SHACK.x1 - 0.12, 1.3, SHACK.z1 - 0.35, -Math.PI / 2]] as const,
+    [],
+  );
+  const shells = useMemo(
+    () =>
+      [
+        [SHACK.x0 + 0.3, 1.33, 5.0, 0.5],
+        [SHACK.x0 + 0.3, 1.33, 2.6, 2],
+      ] as const,
+    [],
+  );
+  const till = useMemo(
+    () => [[SHACK.x0 + 0.3, 1.33, 3.9, Math.PI / 2]] as const,
+    [],
+  );
+  const crates = useMemo(
+    () =>
+      [
+        [SHACK.x0 + 1.4, 0.2, SHACK.z1 - 0.5, 0.2],
+        [SHACK.x0 + 2.0, 0.2, SHACK.z1 - 0.5, -0.1],
+        [SHACK.x0 + 1.7, 0.6, SHACK.z1 - 0.5, 0.1],
+      ] as const,
+    [],
+  );
+  return (
+    <>
+      <ShopSet
+        model="ocean_buoy"
+        width={0.35}
+        depth={0.35}
+        height={0.5}
+        at={buoys}
+      />
+      <ShopSet
+        model="lifebuoy"
+        width={0.7}
+        depth={0.15}
+        height={0.7}
+        at={ring}
+      />
+      <ShopSet
+        model="lambis_shell"
+        width={0.2}
+        depth={0.15}
+        height={0.15}
+        at={shells}
+      />
+      <ShopSet
+        model="CashRegister_01"
+        width={0.4}
+        depth={0.4}
+        height={0.36}
+        at={till}
+      />
+      <ShopSet
+        model="wooden_crate_02"
+        width={0.5}
+        depth={0.4}
+        height={0.4}
+        at={crates}
+      />
+    </>
+  );
 }
 
 /** The ocean, the wave, the board, and the ride: while riding, the board
@@ -335,6 +322,8 @@ export function SurfShack({
         center={[(x0 + x1) / 2, (z0 + z1) / 2]}
         color="#f4e0b8"
         texture={{ id: "coast_sand_01", scale: 0.4 }}
+        matte
+        roughness={0.95}
         low={{ metalness: 0, roughness: 0.95 }}
         onPick={onPick}
       />
@@ -343,13 +332,14 @@ export function SurfShack({
       <Break player={player} />
       <Palm position={[-8.6, 0, 1]} scale={1.4} />
       <Palm position={[3.2, 0, 6]} scale={1.2} />
+      <Models />
       <NeonText
         text="SWELL SURF CO."
         color="#3fe0d0"
         font={MARQUEE}
-        width={3.6}
+        width={3.2}
         k={1.6}
-        position={[(SHACK.x0 + SHACK.x1) / 2, 3.6, SHACK.z0 - 0.15]}
+        position={[(SHACK.x0 + SHACK.x1) / 2 + 0.6, 2.6, SHACK.z0 + 0.14]}
       />
       <TalkingNpc
         name="Kai"

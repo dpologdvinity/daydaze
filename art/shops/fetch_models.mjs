@@ -1,5 +1,6 @@
 // Downloads the Poly Haven (CC0) furniture and fixtures the four shops use
-// (Petal & Stem, Dog-Ear Books, Vinyl Vault, Rewind Video) and optimizes each
+// (Petal & Stem, Dog-Ear Books, Vinyl Vault, Rewind Video, Thrift Temple,
+// Skyline Supply, Swell Surf Co.) and optimizes each
 // to a single meshopt + WebP glb in public/models/shops/<id>.glb.
 //   node art/shops/fetch_models.mjs [id...]
 // Sources are recorded in docs/assets.md and src/game/credits.ts. Raw
@@ -27,6 +28,13 @@ const MODELS = {
   metal_stool_01: 0.5,
   Television_01: 0.3,
   wall_clock: 0.4,
+  Sofa_01: 0.3,
+  vintage_cabinet_01: 0.05,
+  vintage_suitcase: 0.2,
+  Rockingchair_01: 0.2,
+  lifebuoy: 0.15,
+  ocean_buoy: 0.15,
+  lambis_shell: 0.15,
 };
 
 mkdirSync(OUT, { recursive: true });

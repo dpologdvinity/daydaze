@@ -7,14 +7,17 @@ import { Suspense, type ComponentProps, type JSX } from "react";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { PropSet } from "../shared/Prop.tsx";
 
-type Props = Omit<ComponentProps<typeof PropSet>, "dir" | "allParts">;
+type Props = Omit<ComponentProps<typeof PropSet>, "dir" | "allParts"> & {
+  /** The folder under public/models; the shops' own by default. */
+  dir?: string;
+};
 
 /** `at` is [x, y, z, yaw] for each copy; y is where its base stands. */
-export function ShopSet(props: Props): JSX.Element {
+export function ShopSet({ dir = "shops", ...props }: Props): JSX.Element {
   return (
     <AssetBoundary>
       <Suspense fallback={null}>
-        <PropSet {...props} dir="shops" allParts />
+        <PropSet {...props} dir={dir} allParts />
       </Suspense>
     </AssetBoundary>
   );

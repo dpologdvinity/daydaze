@@ -35,6 +35,9 @@ export const FREEZERS = { x0: -8.4, x1: 8.4, z0: -8, z1: -7.2 } as const;
 /** Produce bins by the door, west side. */
 export const PRODUCE = { x0: -8.6, x1: -5, z0: 2.2, z1: 4 } as const;
 
+/** The deli and coffee counter along the east wall, behind the vending machine. */
+export const DELI = { x0: 7.7, x1: 8.9, z0: -7, z1: -3.8 } as const;
+
 /** Two checkout counters by the door, east side, running north-south. */
 export const CHECKOUTS: readonly { x: number; z0: number; z1: number }[] = [
   { x: 3.4, z0: 2.4, z1: 4.6 },
@@ -59,6 +62,7 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ),
   box(FREEZERS.x0, FREEZERS.z0, FREEZERS.x1, FREEZERS.z1),
   box(PRODUCE.x0, PRODUCE.z0, PRODUCE.x1, PRODUCE.z1),
+  box(DELI.x0, DELI.z0, DELI.x1, DELI.z1),
   ...CHECKOUTS.map((c) => box(c.x - 0.4, c.z0, c.x + 0.4, c.z1)),
   ...ROOM_MACHINES.market.map(machineBox),
 ];
