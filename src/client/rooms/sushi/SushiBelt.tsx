@@ -1,7 +1,10 @@
 // The sushi conveyor: plates instanced along the counter's belt, moving with
-// the round's clock.
+// the round's clock. Each plate is in its price tier's color, some wear a clear
+// dome cover, and each carries its piece of sushi in the kind's own color. The
+// belt's ends slide under the covers SushiBar builds, so plates emerge and
+// vanish out of sight like a real loop.
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useRef, type JSX } from "react";
+import { Suspense, useMemo, useRef, type JSX } from "react";
 import { useFitted } from "../shared/Prop.tsx";
 import * as THREE from "three";
 import {
@@ -14,13 +17,13 @@ import {
   SEAT_X,
 } from "../../../game/sushiCatch.ts";
 import { secondsIn, sushi, tick } from "./session.ts";
+import { BELT_Y, BELT_Z, PLATE_D, plateColor } from "./plates.ts";
 
 /** The belt runs the counter's length (6 m) at this scale. */
 const K = 6 / BELT;
 const MAX = Math.ceil(BELT / 0.8) + 2;
-const Y = 1.2;
-const Z = -0.7;
 const COLORS = PLATES.map((p) => new THREE.Color(p.color));
+const PLATE_COLORS = PLATES.map((p) => new THREE.Color(plateColor(p.id)));
 const m = new THREE.Matrix4();
 const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
@@ -40,20 +43,39 @@ export function SushiBelt(): JSX.Element {
 function Belt(): JSX.Element {
   const plates = useRef<THREE.InstancedMesh>(null);
   const pieces = useRef<THREE.InstancedMesh>(null);
+  const lids = useRef<THREE.InstancedMesh>(null);
   const plate = useFitted("sushi-Environment_Plate", {
-    width: 0.24,
-    depth: 0.24,
-    height: 0.05,
+    width: PLATE_D,
+    depth: PLATE_D,
+    height: 0.04,
   });
   const food = useFitted("sushi-Food_SalmonNigiri", {
-    width: 0.14,
-    depth: 0.1,
-    height: 0.07,
+    width: 0.12,
+    depth: 0.08,
+    height: 0.06,
   });
+  // a clear dome: a half sphere, one per covered plate
+  const dome = useMemo(
+    () => new THREE.SphereGeometry(0.5, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+    [],
+  );
+  const cover = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: "#e8f4f4",
+        roughness: 0.05,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.26,
+        depthWrite: false,
+      }),
+    [],
+  );
   useFrame(() => {
     const p = plates.current;
     const q = pieces.current;
-    if (!p || !q) return;
+    const l = lids.current;
+    if (!p || !q || !l) return;
     const now = performance.now();
     tick(now);
     const s = sushi.get();
@@ -68,34 +90,41 @@ function Belt(): JSX.Element {
       if (gone) {
         p.setMatrixAt(i, hidden);
         q.setMatrixAt(i, hidden);
+        l.setMatrixAt(i, hidden);
         continue;
       }
       const x = plateX(n, t) * K;
-      m.makeTranslation(x, Y, Z);
+      m.makeTranslation(x, BELT_Y, BELT_Z);
       p.setMatrixAt(i, m);
-      m.makeTranslation(x, Y + 0.05, Z);
+      m.makeTranslation(x, BELT_Y + 0.035, BELT_Z);
       q.setMatrixAt(i, m);
+      // every third plate wears a cover
+      if (n % 3 === 0) {
+        m.makeScale(0.17, 0.1, 0.17).setPosition(x, BELT_Y + 0.03, BELT_Z);
+        l.setMatrixAt(i, m);
+      } else l.setMatrixAt(i, hidden);
       const kind = PLATES.findIndex((k) => k.id === plateKind(seed, n));
       const c = COLORS[kind];
       if (c) q.setColorAt(i, c);
+      const pc = PLATE_COLORS[kind];
+      if (pc) p.setColorAt(i, pc);
     }
     for (; i < MAX; i++) {
       p.setMatrixAt(i, hidden);
       q.setMatrixAt(i, hidden);
+      l.setMatrixAt(i, hidden);
     }
     p.instanceMatrix.needsUpdate = true;
     q.instanceMatrix.needsUpdate = true;
+    l.instanceMatrix.needsUpdate = true;
     if (q.instanceColor) q.instanceColor.needsUpdate = true;
+    if (p.instanceColor) p.instanceColor.needsUpdate = true;
   });
   return (
     <group>
-      {/* the belt itself, and your spot marked on it */}
-      <mesh position={[0, Y - 0.03, Z]}>
-        <boxGeometry args={[6, 0.04, 0.32]} />
-        <meshStandardMaterial color="#2a2a30" roughness={0.6} />
-      </mesh>
-      <mesh position={[SEAT_X * K, Y - 0.005, Z + 0.17]}>
-        <boxGeometry args={[0.5, 0.012, 0.02]} />
+      {/* your spot, marked on the counter's lip in front of the belt */}
+      <mesh position={[SEAT_X * K, 0.768, -0.54]}>
+        <boxGeometry args={[0.5, 0.008, 0.02]} />
         <meshBasicMaterial color="#ffd166" />
       </mesh>
       <instancedMesh
@@ -106,6 +135,11 @@ function Belt(): JSX.Element {
       <instancedMesh
         ref={pieces}
         args={[food.geometry, food.material, MAX]}
+        frustumCulled={false}
+      ></instancedMesh>
+      <instancedMesh
+        ref={lids}
+        args={[dome, cover, MAX]}
         frustumCulled={false}
       ></instancedMesh>
     </group>
