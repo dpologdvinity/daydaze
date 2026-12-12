@@ -7,7 +7,8 @@
 // hair file that is 28 dead targets, most of its download. This runs on
 // Blender's output before optimize (scripts/optimize-doll.sh). The client
 // looks shape keys up by name (HumanDoll's setMorph), so a missing one is
-// simply skipped.
+// simply skipped. Tuck keys stay even when still: every body ships every
+// garment's tuck key (bodyAssets.test.ts), whether or not it moves that body.
 //
 // It also drops the normals of the tuck keys (tuck_<garment>: skin sinking
 // out of sight under a garment): nobody sees how that skin is shaded, and the
@@ -152,8 +153,12 @@ export function pruneMorphs(
           reach(accessor) >= (hair ? HAIR_STILL : STILL)
         );
       });
-      const feature = FEATURE_KEY.test(mesh.extras?.targetNames?.[i] ?? "");
-      if (moves && !(hair && feature) && !bare) keep.push(i);
+      const name = mesh.extras?.targetNames?.[i] ?? "";
+      const feature = FEATURE_KEY.test(name);
+      // a garment's tuck can move nothing on one body (a waistcoat on the far
+      // male twin) and still must exist: every body ships every tuck key
+      const tuck = name.startsWith("tuck_");
+      if ((moves || tuck) && !(hair && feature) && !bare) keep.push(i);
     }
     const names = mesh.extras?.targetNames;
     for (const p of mesh.primitives)
