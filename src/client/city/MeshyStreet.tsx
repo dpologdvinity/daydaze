@@ -407,7 +407,7 @@ function props(): Prop[] {
     {
       file: "utility-pole",
       height: 11,
-      spots: POLES,
+      spots: POLES.map((p) => ({ ...p, y: 0 })),
       lift: -0.14,
       highOnly: true,
     },
