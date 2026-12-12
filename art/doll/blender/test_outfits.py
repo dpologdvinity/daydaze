@@ -339,4 +339,22 @@ assert wings[:, 2].max() > crown + 0.04, "the butterfly sleeves don't stand abov
 half = len(wings) // 2
 assert np.allclose(wings[:half] * (-1, 1, 1), wings[half:], atol=1e-6), "the two sleeves don't mirror"
 assert all(g.name == "spine" for g in blouse.vertex_groups), "the sleeves brought in bone groups of their own"
+# cylindrical UVs: v is the height, u the arc length at UV_RADIUS, and no
+# polygon spans the back seam (a smeared fabric strip) because its negative
+# u's are carried one turn up
+cyl = ball("Top_cyl", 0.16)
+while cyl.data.uv_layers:
+    cyl.data.uv_layers.remove(cyl.data.uv_layers[0])
+outfits.cylinder_uv(cyl)
+uvs = cyl.data.uv_layers["UVMap"].data
+turn = 2 * np.pi * outfits.UV_RADIUS
+for poly in cyl.data.polygons:
+    if any(np.hypot(cyl.data.vertices[v].co.x, cyl.data.vertices[v].co.y) < 1e-3 for v in poly.vertices):
+        continue  # a pole on the axis has no angle; no garment has one
+    us = [uvs[i].uv[0] for i in poly.loop_indices]
+    assert max(us) - min(us) <= turn / 2, f"a polygon spans the seam: {us}"
+for loop in cyl.data.loops:
+    assert np.isclose(uvs[loop.index].uv[1], cyl.data.vertices[loop.vertex_index].co.z, atol=1e-5), "v is not the height"
+bpy.data.objects.remove(cyl, do_unlink=True)
+
 print("test_outfits: ok")

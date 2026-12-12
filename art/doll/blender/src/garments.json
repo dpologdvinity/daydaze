@@ -507,5 +507,187 @@
     "slot": "Bottom",
     "source": "lmsk-sailor-skirt",
     "skirt": true
+  },
+  "bow-camisole": {
+    "slot": "Top",
+    "source": "elvaerwyn-elvs-camisole1"
+  },
+  "satin-bralette": {
+    "slot": "Top",
+    "source": "cortu-satin-underware-top",
+    "material": "satin"
+  },
+  "fitted-top": {
+    "slot": "Top",
+    "source": "wolgade-female-top-01"
+  },
+  "high-neck-crop": {
+    "slot": "Top",
+    "source": "punkduck-high-neck-crop-top"
+  },
+  "sleeveless-crop": {
+    "slot": "Top",
+    "source": "punkduck-sleeveless-crop-top"
+  },
+  "lara-tank": {
+    "slot": "Top",
+    "source": "elvaerwyn-elvs-lara-tank1"
+  },
+  "ladies-tank": {
+    "slot": "Top",
+    "source": "elvaerwyn-elvs-ladies-tank1"
+  },
+  "ribbed-tank": {
+    "slot": "Top",
+    "source": "mindfront-tank-top-02"
+  },
+  "v-neck-top": {
+    "slot": "Top",
+    "source": "punkduck-v-neck-top"
+  },
+  "gathered-bandeau": {
+    "slot": "Top",
+    "source": "elvaerwyn-elvs-bandeau-swimwear-top1"
+  },
+  "basic-top": {
+    "slot": "Top",
+    "source": "frankyaye-top-01"
+  },
+  "cutoff-tee": {
+    "slot": "Top",
+    "source": "mistresssaeko-cutoff-t-shirt"
+  },
+  "plain-tee": {
+    "slot": "Top",
+    "source": "wojackowl-t-shirt"
+  },
+  "maria-top": {
+    "slot": "Top",
+    "source": "sonicteam998-maria-top"
+  },
+  "tight-pants": {
+    "slot": "Bottom",
+    "source": "naim-abbassi-tight-pants"
+  },
+  "costume-leggings": {
+    "slot": "Bottom",
+    "source": "punkduck-costume-leggings"
+  },
+  "simple-pants": {
+    "slot": "Bottom",
+    "source": "vitalemarco-simple-pants"
+  },
+  "motorcycle-pants": {
+    "slot": "Bottom",
+    "source": "punkduck-motorcycle-pants",
+    "material": "leather"
+  },
+  "lara-shorts": {
+    "slot": "Bottom",
+    "source": "elvaerwyn-elvs-lara-shorts1"
+  },
+  "grey-shorts": {
+    "slot": "Bottom",
+    "source": "kuraiwolf-simple-shorts"
+  },
+  "mini-skirt-one": {
+    "slot": "Bottom",
+    "source": "frankyaye-mini-skirt-01",
+    "skirt": true
+  },
+  "mini-skirt-two": {
+    "slot": "Bottom",
+    "source": "frankyaye-mini-skirt-02",
+    "skirt": true
+  },
+  "mini-skirt-three": {
+    "slot": "Bottom",
+    "source": "frankyaye-mini-skirt-03",
+    "skirt": true
+  },
+  "low-mini-skirt": {
+    "slot": "Bottom",
+    "source": "mtknife-low-mini-skirt",
+    "skirt": true
+  },
+  "disco-mini": {
+    "slot": "Bottom",
+    "source": "elvaerwyn-elvs-disco-mini-skirt1",
+    "skirt": true
+  },
+  "asymmetrical-skirt": {
+    "slot": "Bottom",
+    "source": "elvaerwyn-ladies-asymmetrical-skirt",
+    "skirt": true
+  },
+  "kiki-skirt": {
+    "slot": "Bottom",
+    "source": "green-tomato-kiki-skirt",
+    "skirt": true
+  },
+  "skinsuit": {
+    "slot": "Dress",
+    "source": "freehunter-simple-female-bodysuit"
+  },
+  "classic-bodysuit": {
+    "slot": "Dress",
+    "source": "tiomegamanx-bodysuit-mk3"
+  },
+  "strapless-bodysuit": {
+    "slot": "Dress",
+    "source": "punkduck-female-strapless-bodysuit"
+  },
+  "short-bodysuit": {
+    "slot": "Dress",
+    "source": "punkduck-short-bodysuit-female"
+  },
+  "catsuit": {
+    "slot": "Dress",
+    "source": "matcreator-mc-bodysuit-2021"
+  },
+  "water-polo-swimsuit": {
+    "slot": "Dress",
+    "source": "duarteemerich-water-polo-swimsuit-1"
+  },
+  "tennis-dress": {
+    "slot": "Dress",
+    "source": "punkduck-tennis-dress",
+    "skirt": true
+  },
+  "mini-dress-one": {
+    "slot": "Dress",
+    "source": "frankyaye-dress-mini-01",
+    "skirt": true
+  },
+  "mini-dress-two": {
+    "slot": "Dress",
+    "source": "frankyaye-dress-mini-02",
+    "skirt": true
+  },
+  "mini-dress-three": {
+    "slot": "Dress",
+    "source": "frankyaye-dress-mini-03",
+    "skirt": true
+  },
+  "fashion-dress": {
+    "slot": "Dress",
+    "source": "elvaerwyn-elvs-simple-fashion-dress1",
+    "skirt": true
+  },
+  "mini-halter-dress": {
+    "slot": "Dress",
+    "source": "elvaerwyn-elvs-mini-halter-dress1",
+    "skirt": true
+  },
+  "leather-jacket": {
+    "slot": "Outer",
+    "source": "elvaerwyn-elvs-ladies-leather-jacket",
+    "material": "leather"
+  },
+  "hooded-cardigan": {
+    "slot": "Outer",
+    "source": "radicaltoast-hooded-cardigan",
+    "material": "knit",
+    "hood": "cut"
   }
 }

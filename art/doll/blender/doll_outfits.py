@@ -10,6 +10,7 @@ pulls the skin under it inwards, so skin never pokes through cloth, in a
 pose or not, and every top fits under every jacket (layer).
 """
 
+import math
 import os
 import re
 
@@ -24,6 +25,7 @@ import footwear
 import garments
 import proxies
 
+UV_RADIUS = 0.16  # metres: the torso radius at which cylinder_uv measures u, so a fabric tiles as large across as up
 TUCK = 0.03  # metres the skin a garment hides sinks, at most
 DEPTH = 0.45  # ...and never more than this share of the body's thickness there
 SNUG = 0.03  # metres within which proxy cloth takes the skin's bone weights
@@ -664,6 +666,30 @@ def islands_kept(ob, keep):
         bpy.data.objects.remove(separate(ob, drop))
 
 
+def cylinder_uv(ob, radius=UV_RADIUS):
+    """Gives a garment built here (no proxy UVs) a cylindrical UV map round
+    the body's vertical axis: u is the arc length in metres at `radius` from
+    the front, v the height in metres, so a fabric (src/game/fabrics.ts)
+    tiles at one size on every garment. A triangle across the back seam
+    (angle -pi/pi) takes its negative u's one turn up, instead of smearing
+    the fabric over the whole garment. Per-loop UVs, so the exporter splits
+    the vertices along the seam."""
+    me = ob.data
+    co = np.array([v.co[:] for v in me.vertices])
+    u = np.arctan2(co[:, 0], -co[:, 1]) * radius  # front is -y
+    turn = 2 * math.pi * radius
+    loops = np.zeros((len(me.loops), 2))
+    for poly in me.polygons:
+        ids = np.arange(poly.loop_start, poly.loop_start + poly.loop_total)
+        verts = np.array([me.loops[i].vertex_index for i in ids])
+        us = u[verts]
+        if us.max() - us.min() > turn / 2:
+            us = np.where(us < 0, us + turn, us)
+        loops[ids, 0] = us
+        loops[ids, 1] = co[verts, 2]
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", loops.ravel())
+
+
 def build(ctx, body, body_src, male):
     """Every garment as its own object, named <Slot>_<id> (GARMENTS in
     src/game/wardrobe.ts), then swimsuits and shoes. Each old outfit is split
@@ -911,6 +937,9 @@ def build(ctx, body, body_src, male):
     for ob in out:
         if ob.name in skirts:
             ease_skirt(ob, skin, h["hip"])
+    for ob in out:
+        if not ob.data.uv_layers:
+            cylinder_uv(ob)
     for ob, pose in footwear.build(ctx, male, skin):
         out.append(ob)
         if pose is not None:

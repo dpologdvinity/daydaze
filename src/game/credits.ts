@@ -3030,6 +3030,334 @@ export const CREDITS: readonly {
         usedFor:
           "The block yards' basketball courts (hoops and lines), texture shrunk.",
       },
+      {
+        title: "Elvs Camisole1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/437631909/minibowcamisole.mhclo",
+        usedFor:
+          "Bow camisole, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Satin Underware Top",
+        author: "Cortu",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1801356131/satin_underware_top.mhclo",
+        usedFor:
+          "Satin bralette, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Female top 01",
+        author: "wolgade",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/14/646629210/f_top_01.mhclo",
+        usedFor:
+          "Fitted top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "High Neck Crop Top",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1800290204/highneckcroptop.mhclo",
+        usedFor:
+          "High-neck crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sleeveless Crop Top",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/483074910/sleevelesscroptop.mhclo",
+        usedFor:
+          "Sleeveless crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Lara Tank1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1329014359/elvs_lara_top1.mhclo",
+        usedFor:
+          "Fitted tank, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Ladies Tank1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1007470266/ladiestank1elv.mhclo",
+        usedFor:
+          "Classic tank, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tank Top 02",
+        author: "Mindfront",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1422/977079949/tank_top_02.mhclo",
+        usedFor:
+          "Ribbed tank, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V Neck Top",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1038214090/vnecktop.mhclo",
+        usedFor:
+          "V-neck top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Bandeau swimwear top1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1409138478/elv_bandeu_gathered_top1.mhclo",
+        usedFor:
+          "Gathered bandeau, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Top 01",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/1399910435/top_01.mhclo",
+        usedFor:
+          "Basic top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Cutoff T-shirt",
+        author: "MistressSaeko",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1092/1879220854/cutofft.mhclo",
+        usedFor:
+          "Cutoff tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "T Shirt",
+        author: "WojackOWL",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/8124/926438684/T_Shirt.mhclo",
+        usedFor:
+          "Plain tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Maria Top",
+        author: "sonicteam998",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/240/1660845206/mariatop.mhclo",
+        usedFor:
+          "Maria top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tight Pants",
+        author: "naim_abbassi",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/3984/340079787/pants.mhclo",
+        usedFor:
+          "Tight pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Costume Leggings",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/263063682/costume_leggings.mhclo",
+        usedFor:
+          "Costume leggings, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "simple Pants",
+        author: "vitalemarco",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1894/2128170585/simple_pants.mhclo",
+        usedFor:
+          "Simple pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Motorcycle Pants",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/677282993/motorcyclepants.mhclo",
+        usedFor:
+          "Moto pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Lara Shorts1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/106928191/elvs_lara_shorts1.mhclo",
+        usedFor:
+          "Fitted shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Simple Shorts",
+        author: "KuraiWolf",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/3371/740958976/grey_shorts.mhclo",
+        usedFor:
+          "Lounge shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mini Skirt 01",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/365146340/mini_skirt_01.mhclo",
+        usedFor:
+          "Mini skirt, straight, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mini Skirt 02",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/1361184476/mini_skirt_02.mhclo",
+        usedFor:
+          "Mini skirt, flared, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mini Skirt 03",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/494800185/mini_skirt_03.mhclo",
+        usedFor:
+          "Mini skirt, short, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Low mini-skirt",
+        author: "MTKnife",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/486/462810758/low_mini_skirt.mhclo",
+        usedFor:
+          "Low mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Disco Mini skirt1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/34392445/elvs_disco_mini1.mhclo",
+        usedFor:
+          "Disco mini, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Ladies Asymmetrical Skirt",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/236247815/asym_skirt3.mhclo",
+        usedFor:
+          "Asymmetrical skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Kiki skirt",
+        author: "green_tomato",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/7571/102470158/Kiki_skirt.mhclo",
+        usedFor:
+          "Kiki skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Simple Female Bodysuit",
+        author: "Freehunter",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/674/976189289/female_skinsuit_01.mhclo",
+        usedFor:
+          "Skinsuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bodysuit mk3",
+        author: "TioMegamanX",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/3712/265418677/bodysuit_mk3.mhclo",
+        usedFor:
+          "Classic bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "female strapless bodysuit",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/366979824/straplessbodysuit.mhclo",
+        usedFor:
+          "Strapless bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Short Bodysuit (Female)",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1232516737/shortbodysuit.mhclo",
+        usedFor:
+          "Short bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "MC-BodySuit-2021",
+        author: "MatCreator",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6487/1252073677/MC-BodySuit-2021.mhclo",
+        usedFor:
+          "Catsuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Water polo swimsuit 1",
+        author: "duarteemerich",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1172516608/watterpoloswimsuit.mhclo",
+        usedFor:
+          "Water polo swimsuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "tennis dress",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/349907720/tennisdress.mhclo",
+        usedFor:
+          "Tennis dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Dress Mini 01",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/1166298251/dress_mini.mhclo",
+        usedFor:
+          "Mini dress, scoop, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Dress Mini 02",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/38151311/dress_mini_02.mhclo",
+        usedFor:
+          "Mini dress, fitted, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Dress Mini 03",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/1887486448/dress_mini_03.mhclo",
+        usedFor:
+          "Mini dress, flared, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs simple fashion dress1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1852983607/elv_simple_fashiondress1a.mhclo",
+        usedFor:
+          "Fashion dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Mini Halter dress1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1650682407/elvs_mini_halterdress.mhclo",
+        usedFor:
+          "Mini halter dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Ladies Leather Jacket",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1902698254/elvs_leatherjacket.mhclo",
+        usedFor:
+          "Leather jacket, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "hooded_cardigan",
+        author: "RadicalToast",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2045/2053108029/hooded_cardigan.mhclo",
+        usedFor:
+          "Hooded cardigan, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
     ],
   },
   {
