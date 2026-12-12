@@ -28,6 +28,7 @@ import { elBoxes } from "./el.ts";
 import { RESIDENTS, dogParkNear } from "./dogPark.ts";
 import { AUDIENCE_DRAWN, BAND, CHAIRS, shellNear } from "./bandShell.ts";
 import { PEDESTRIANS } from "./pedestrians.ts";
+import { PED_DOLL_CALLS, PED_DOLL_TRIS } from "./streetLook.ts";
 import { CHAT_GROUPS, nearestChatGroups } from "./chatGroups.ts";
 import { wildlifeFor, wildlifeNear } from "./parkWildlife.ts";
 import { PARK_FLOCKS, flockNear } from "../butterflies.ts";
@@ -551,12 +552,16 @@ export function liveCost(
   const fly = costOf("butterfly/butterfly");
   return {
     // one instanced draw per look and stride in use
+    // a walker's doll is dressed from the wardrobe (streetLook.ts), so it
+    // costs its own cap; the chat groups and the band wear the plain far outfit
     drawCalls:
-      (dolls + bandDolls + chatDolls) * NPC_DOLL_CALLS +
+      dolls * PED_DOLL_CALLS +
+      (bandDolls + chatDolls) * NPC_DOLL_CALLS +
       (crowd > 0 ? 8 : 0) +
       (butterflies > 0 ? fly.parts : 0),
     triangles:
-      (dolls + bandDolls + chatDolls) * NPC_DOLL_TRIS +
+      dolls * PED_DOLL_TRIS +
+      (bandDolls + chatDolls) * NPC_DOLL_TRIS +
       crowd * CROWD_FIGURE_TRIS +
       butterflies * fly.tris,
   };

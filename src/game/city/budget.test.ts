@@ -11,6 +11,15 @@ import { DREAM_KINDS, DREAM_LANDMARKS, type DreamSpot } from "./dream.ts";
 import { DREAM_LANDMARK_COST } from "./dreamLandmarkCosts.generated.ts";
 import { DREAM_MODEL_COST } from "./dreamCosts.generated.ts";
 import { dreamTriangles } from "./dreamCosts.ts";
+import {
+  BODY_LO,
+  LO_COST,
+  PED_DOLL_CALLS,
+  PED_DOLL_TRIS,
+  dollCost,
+} from "./streetLook.ts";
+import { PEDESTRIANS } from "./pedestrians.ts";
+import { garment, garmentAsset, decodeWear } from "../wardrobe.ts";
 import { QUEUE_LOOKS, QUEUE_PERSON_TRIS } from "./queues.ts";
 import { CROWD_BAKES, CROWD_TRIS, crowdUrl } from "../crowd.ts";
 import {
@@ -344,5 +353,44 @@ test("distant landmark roofs retain the detailed skyline height", () => {
       Math.abs(entry.near.bounds.max[1] - entry.far.bounds.max[1]) < 0.3,
       `${kind} loses its roof or spire when switching detail`,
     );
+  }
+});
+
+test("a pedestrian's far-twin costs are the shipped files' (the larger of her and his)", () => {
+  assert.ok(Object.keys(LO_COST).length > 150);
+  const bodies = ["body-lo", "body-m-lo"].map((f) => glbCost(`doll/${f}`));
+  assert.deepEqual(
+    { tris: Math.max(...bodies.map((b) => b.tris)), parts: 1 },
+    BODY_LO,
+  );
+  for (const [key, cost] of Object.entries(LO_COST)) {
+    const [kind = "", id = ""] = key.split(":");
+    const g = garment(id);
+    const model =
+      kind === "hair" || kind === "shoes"
+        ? `${kind}-${id}`
+        : g && g.slot === kind
+          ? garmentAsset(g.slot, g.id).model
+          : "";
+    assert.notEqual(model, "", key);
+    const files = ["-lo", "-m-lo"].map((s) => glbCost(`doll/${model}${s}`));
+    assert.deepEqual(
+      cost,
+      {
+        tris: Math.max(...files.map((f) => f.tris)),
+        parts: Math.max(...files.map((f) => f.parts)),
+      },
+      key,
+    );
+  }
+});
+
+test("every pedestrian's doll fits the per-walker cap the low tier's budget prices", () => {
+  for (const [i, p] of PEDESTRIANS.entries()) {
+    const wear = decodeWear(p.look.wear);
+    assert.ok(wear, `pedestrian ${i}`);
+    const cost = dollCost(p.look.hairStyle, wear, p.look.shoes ?? "sneakers");
+    assert.ok(cost.tris <= PED_DOLL_TRIS, `${i}: ${cost.tris} triangles`);
+    assert.ok(cost.parts <= PED_DOLL_CALLS, `${i}: ${cost.parts} draw calls`);
   }
 });

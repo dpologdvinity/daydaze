@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { naturalPace } from "../dance/clips.ts";
 import { walkRate } from "../dance/stride.ts";
 import { gaitOf } from "../gaits.ts";
-import { MENSWEAR, SHORT_CUTS, modelSuffix, validateLook } from "../look.ts";
+import { modelSuffix, validateLook } from "../look.ts";
+import { GARMENTS, decodeWear, encodeWear, garment } from "../wardrobe.ts";
+import { MEN_HAIR, WOMEN_HAIR, rand, streetLook } from "./streetLook.ts";
 import { CITY_AREA, CITY_SPAWN } from "./layout.ts";
 import {
   PEDESTRIANS,
@@ -77,10 +79,99 @@ test("men walk the city too, in menswear with short cuts", () => {
   const share = men.length / PEDESTRIANS.length;
   assert.ok(share > 0.3 && share < 0.55, `${men.length}/${PEDESTRIANS.length}`);
   for (const m of men) {
-    assert.ok(MENSWEAR.includes(m.look.outfit), m.look.outfit);
-    assert.ok(SHORT_CUTS.includes(m.look.hairStyle), m.look.hairStyle);
+    assert.ok(MEN_HAIR.includes(m.look.hairStyle), m.look.hairStyle);
     assert.ok(validateLook(m.look));
+    // menswear: no dress, tights, skirt or minis
+    const wear = decodeWear(m.look.wear);
+    assert.ok(wear && !wear.dress && !wear.legwear, `${m.look.wear}`);
+    assert.ok(!/skirt|mini/.test(wear.bottom?.id ?? ""), `${m.look.wear}`);
   }
+});
+
+test("women's hair comes from the women's list, long or short, never a man's cut", () => {
+  const women = PEDESTRIANS.filter((p) => p.look.body !== "masculine");
+  for (const w of women)
+    assert.ok(WOMEN_HAIR.includes(w.look.hairStyle), w.look.hairStyle);
+  assert.ok(!WOMEN_HAIR.includes("man-bun"));
+});
+
+test("every pedestrian is dressed from the wardrobe: a valid wear code, a few layers", () => {
+  for (const [i, p] of PEDESTRIANS.entries()) {
+    const wear = decodeWear(p.look.wear);
+    assert.ok(wear, `pedestrian ${i}: ${p.look.wear}`);
+    // nothing dropped on the way (an unknown fabric would be)
+    assert.equal(encodeWear(wear), p.look.wear);
+    // a one-piece, or a top and a bottom; each garment in its own slot
+    assert.ok(wear.dress ? !wear.top && !wear.bottom : wear.top && wear.bottom);
+    for (const [slot, worn] of Object.entries(wear))
+      assert.equal(garment(worn.id)?.slot, slot);
+    // meshes drawn: her garments and her shoes
+    assert.ok(Object.keys(wear).length + 1 <= 6, `${p.look.wear}`);
+    // no hats or bags: they cost a draw call each and the street does without
+    assert.ok(!wear.hat && !wear.bag && !wear.belt && !wear.scarf);
+  }
+});
+
+test("the street is varied: many outfits, many hairstyles, few prints", () => {
+  // 200 walkers, whoever they are (the 348 the city has are drawn the same way)
+  const looks = Array.from({ length: 200 }, (_, i) =>
+    streetLook(i, { man: rand(i, 9) < 0.4, jogs: false, gait: "natural" }),
+  );
+  const outfits = new Set(looks.map((l) => l.wear));
+  const hair = new Set(looks.map((l) => l.hairStyle));
+  assert.ok(outfits.size > 40, `${outfits.size} outfits`);
+  assert.ok(hair.size > 25, `${hair.size} hairstyles`);
+  const worn = looks.flatMap((l) => Object.values(decodeWear(l.wear) ?? {}));
+  // tie-dye and camo on at most one garment in twenty
+  const loud = worn.filter((w) => w.fabric === "tiedye" || w.fabric === "camo");
+  assert.ok(loud.length <= worn.length / 20, `${loud.length} loud garments`);
+  // a fabric on about half the walkers, not on all or none
+  const cloth = looks.filter((l) =>
+    Object.values(decodeWear(l.wear) ?? {}).some((w) => w.fabric),
+  );
+  assert.ok(
+    cloth.length > 60 && cloth.length < 160,
+    `${cloth.length} in cloth`,
+  );
+  // layers on some, a dress on some, tights on a few
+  const wears = looks.map((l) => decodeWear(l.wear));
+  assert.ok(wears.filter((w) => w?.outer).length > 30);
+  assert.ok(wears.filter((w) => w?.dress).length > 8);
+  assert.ok(wears.filter((w) => w?.legwear).length > 2);
+  // and a spread of shoes
+  assert.ok(new Set(looks.map((l) => l.shoes)).size > 8);
+});
+
+test("the street's colors stay quiet: accents are rare, denim is blue or black", () => {
+  const looks = Array.from({ length: 200 }, (_, i) =>
+    streetLook(i, { man: rand(i, 9) < 0.4, jogs: false, gait: "natural" }),
+  );
+  const dyed = looks.filter((l) =>
+    /#(ff4fb3|7b4dff|3a6bff|f1d78f|ff8a3d|c0c0c8)/.test(l.hairColor),
+  );
+  assert.ok(dyed.length <= looks.length / 10, `${dyed.length} dyed heads`);
+  const jeans = looks.flatMap((l) =>
+    Object.values(decodeWear(l.wear) ?? {}).filter((w) =>
+      w.id.endsWith("jeans"),
+    ),
+  );
+  assert.ok(jeans.length > 20);
+  const quiet = new Set([
+    "#3a5a8a",
+    "#26334d",
+    "#141018",
+    "#6f8fb8",
+    "#4a4a4f",
+    "#e8e2d6",
+  ]);
+  assert.ok(jeans.every((w) => quiet.has(w.color)));
+});
+
+test("the garments pedestrians wear all exist, in one list of the wardrobe", () => {
+  const ids = new Set(GARMENTS.map((g) => g.id));
+  for (const p of PEDESTRIANS)
+    for (const w of Object.values(decodeWear(p.look.wear) ?? {}))
+      assert.ok(ids.has(w.id), w.id);
 });
 
 test("every pedestrian walks at her gait clip's own pace, so it plays near 1x", () => {
@@ -151,7 +242,7 @@ test("a few cyclists ride the deck, faster than walkers, and are left to the far
   assert.ok(dolls.every((i) => !PEDESTRIANS[i].bike));
 });
 
-test("street hair is a natural shade, never a salon dye", () => {
+test("street hair is a natural shade, with a few dyed heads", () => {
   const dyes = new Set([
     "#ff4fb3",
     "#7b4dff",
@@ -161,9 +252,11 @@ test("street hair is a natural shade, never a salon dye", () => {
     "#ffb3d9",
   ]);
   const shades = new Set<string>();
+  let dyed = 0;
   for (const p of PEDESTRIANS) {
-    assert.ok(!dyes.has(p.look.hairColor), p.look.hairColor);
+    if (dyes.has(p.look.hairColor)) dyed++;
     shades.add(p.look.hairColor);
   }
+  assert.ok(dyed <= PEDESTRIANS.length / 10, `${dyed} dyed`);
   assert.ok(shades.size >= 6, `${shades.size} shades`);
 });

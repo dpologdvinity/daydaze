@@ -3,15 +3,8 @@
 // pure function of time, so every client agrees and nothing is stored.
 // The renderer draws only the few nearest the player.
 import { quietAt } from "./weather.ts";
-import {
-  BEARDS,
-  HAIR_STYLES,
-  MENSWEAR,
-  SHORT_CUTS,
-  SKINS,
-  DEFAULT_LOOK,
-  type Look,
-} from "../look.ts";
+import type { Look } from "../look.ts";
+import { rand, streetLook } from "./streetLook.ts";
 import { naturalPace } from "../dance/clips.ts";
 import { NPC_GAITS, gaitOf } from "../gaits.ts";
 import type { Vec2 } from "../walk.ts";
@@ -20,24 +13,6 @@ import { PARK } from "./park.ts";
 import { daylightAt } from "./daylight.ts";
 import { SHOP_Z1 } from "./boardwalk.ts";
 import { CITY_SURFACES } from "./layout.ts";
-
-/** What people on a real street wear: blacks, navies, grays, whites, denim,
- * the odd olive, rust or burgundy; the wardrobe's bright dyes stay in the
- * shops (OUTFIT_COLORS). */
-const STREET_COLORS: readonly string[] = [
-  "#141018",
-  "#1c2233",
-  "#3a5a8a",
-  "#4a4a4f",
-  "#8a8d92",
-  "#e8e2d6",
-  "#f2e6c8",
-  "#6b7a2a",
-  "#b5502a",
-  "#6a1a2a",
-  "#141018",
-  "#2a2f3a",
-];
 
 export type Pedestrian = {
   /** The strip she paces: from `a` to `b` along its middle, offset by `lane`. */
@@ -59,50 +34,9 @@ export type Pedestrian = {
 
 export type PedestrianPose = { x: number; z: number; yaw: number };
 
-/** A fixed pseudo-random value in 0..1 per (i, k). */
-function rand(i: number, k: number): number {
-  const x = Math.sin(i * 91.7 + k * 47.3) * 24634.6345;
-  return x - Math.floor(x);
-}
-
-/** Hair shades people actually have, commonest first and repeated by
- * weight: blacks, dark browns, browns, dark blond, a little gray. No dyes
- * (those stay in the salon). */
-const NATURAL_HAIR: readonly string[] = [
-  "#15100e",
-  "#15100e",
-  "#2b1b12",
-  "#2b1b12",
-  "#2b1b12",
-  "#4a2f1f",
-  "#4a2f1f",
-  "#6b4a2e",
-  "#8c6a3d",
-  "#a0865a",
-  "#8e8c88",
-  "#b9b7b1",
-];
-
 function pick<T>(list: readonly T[], r: number): T {
   return list[Math.min(list.length - 1, Math.floor(r * list.length))];
 }
-
-// the everyday outfits read best on the street
-const STREET_OUTFITS = ["jeans", "shorts", "blouse", "flares", "mini"] as const;
-// sculpted styles are cheapest to draw; strand styles add the variety
-const STREET_HAIR = HAIR_STYLES.filter((h) =>
-  [
-    "waves",
-    "ponytail",
-    "bob",
-    "buns",
-    "afro",
-    "braids",
-    "mid-wavy",
-    "knotless",
-    "goddess",
-  ].includes(h.id),
-);
 
 /** About one pedestrian per 40 m of sidewalk, on every long strip. */
 export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
@@ -172,30 +106,8 @@ export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
           ? ((k + rand(i, 3)) / count) * ((2 * length) / 1.3)
           : rand(i, 3) * 400,
       night: rand(i, 13),
-      look: man
-        ? {
-            ...DEFAULT_LOOK,
-            body: "masculine",
-            skin: pick(SKINS, rand(i, 4)).id,
-            hairStyle: pick(SHORT_CUTS, rand(i, 5)),
-            hairColor: pick(NATURAL_HAIR, rand(i, 6)),
-            outfit: pick(MENSWEAR, rand(i, 7)),
-            outfitColor: pick(STREET_COLORS, rand(i, 8)),
-            lips: "lips-bare-balm",
-            brows: "brows-sculpted-espresso",
-            beard: pick(BEARDS, rand(i, 10)).id,
-            gait,
-          }
-        : {
-            ...DEFAULT_LOOK,
-            skin: pick(SKINS, rand(i, 4)).id,
-            hairStyle: pick(STREET_HAIR, rand(i, 5)).id,
-            // natural shades only on the street; the dyes stay in the salon
-            hairColor: pick(NATURAL_HAIR, rand(i, 6)),
-            outfit: jogs ? "shorts" : pick(STREET_OUTFITS, rand(i, 7)),
-            outfitColor: pick(STREET_COLORS, rand(i, 8)),
-            gait,
-          },
+      // dressed from the wardrobe by streetLook.ts
+      look: streetLook(i, { man, jogs, gait }),
     };
   });
 });
