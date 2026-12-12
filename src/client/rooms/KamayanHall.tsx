@@ -88,8 +88,6 @@ const SHELL: HallSpec = {
     scale: 0.5,
     color: "#b9a284",
     roughness: 0.55,
-    mirror: 0.08,
-    mix: 0.3,
   },
   // cream plaster over a stained wood dado with a cap rail
   wall: { id: "white_stucco", scale: 0.5, color: "#efdcb4" },

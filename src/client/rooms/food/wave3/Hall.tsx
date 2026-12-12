@@ -32,8 +32,6 @@ export type HallSpec = {
   height: number;
   floor: SurfaceSpec & {
     roughness?: number;
-    mirror?: number;
-    mix?: number;
     /** A painted color map (a checkerboard) that keeps the set's relief. */
     map?: THREE.Texture;
   };
@@ -266,9 +264,9 @@ export function Hall({
         }
         map={spec.floor.map}
         roughness={spec.floor.roughness ?? 0.6}
-        mirror={spec.floor.mirror ?? 0.12}
-        mixStrength={spec.floor.mix ?? 0.35}
-        low={{ metalness: 0, roughness: spec.floor.roughness ?? 0.6 }}
+        // the mirror read as a flooded floor in the diner and Lune; a real
+        // hall floor is matte wood, tile or concrete
+        matte
         onPick={onPick}
       />
       <PortalPads room={ROOMS[spec.room]} color={spec.portal ?? "#ffd9a0"} />

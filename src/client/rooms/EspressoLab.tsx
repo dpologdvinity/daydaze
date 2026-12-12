@@ -71,8 +71,6 @@ const SHELL: HallSpec = {
     scale: 1.0,
     color: "#d9d3c6",
     roughness: 0.45,
-    mirror: 0.15,
-    mix: 0.4,
   },
   // white plaster, a little warm so it is not paper-white
   wall: { id: "white_stucco", scale: 0.5, color: "#e8e3d8" },

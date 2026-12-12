@@ -76,8 +76,6 @@ const SHELL: HallSpec = {
     scale: 0.6,
     color: "#7a5a42",
     roughness: 0.65,
-    mirror: 0,
-    mix: 0.1,
   },
   // warm-gray plaster over oak paneling with a cap rail
   wall: { id: "white_stucco", scale: 0.5, color: "#968b7e" },

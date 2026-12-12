@@ -98,8 +98,6 @@ const SHELL: HallSpec = {
     scale: 1.64,
     color: "#ffffff",
     roughness: 0.42,
-    mirror: 0.12,
-    mix: 0.3,
     map: checker(),
   },
   // cream plaster over white tile with a red cap rail
