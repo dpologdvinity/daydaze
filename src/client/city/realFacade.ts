@@ -140,12 +140,12 @@ export const VENUE_SIGN_TEXTS: readonly string[] = [
 
 /**
  * The shop-sign atlas (RealBuildings' signMaterial draws it): 512 x 64
- * cells, two to a 1024-wide row. The trades come twice, dark lettering on
+ * cells, four to a 2048-wide row. The trades come twice, dark lettering on
  * white (the vertex color tints the board) then white on black (it tints
  * the letters); venue names come once, dark on white. Its height stays
- * under the 16,384 px texture limit (signAtlas.test.ts).
+ * under 8,192 px, the texture limit of many GPUs (signAtlas.test.ts).
  */
-export const SIGN_CELL = { w: 512, h: 64, cols: 2 } as const;
+export const SIGN_CELL = { w: 512, h: 64, cols: 4 } as const;
 export const SIGN_ROWS: readonly { text: string; dark: boolean }[] = [
   ...SIGN_TEXTS.map((text) => ({ text, dark: false })),
   ...SIGN_TEXTS.map((text) => ({ text, dark: true })),

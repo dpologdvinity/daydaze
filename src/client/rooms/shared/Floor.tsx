@@ -8,6 +8,7 @@ import type { ThreeEvent } from "@react-three/fiber";
 import type * as THREE from "three";
 import type { Vec2 } from "../../../game/walk.ts";
 import { useGraphics } from "../../world/quality.ts";
+import { useEmbedded } from "./embedded.ts";
 import { tiledMaps } from "../../city/worldTexture.ts";
 
 /**
@@ -57,7 +58,11 @@ export function Floor({
   matte?: boolean | undefined;
   onPick: PickHandler;
 }) {
-  const { reflections, shadows } = useGraphics();
+  const graphics = useGraphics();
+  const embedded = useEmbedded();
+  // inside the city a mirror would render the whole city again
+  const reflections = graphics.reflections && !embedded;
+  const { shadows } = graphics;
   const set = texture && tiledMaps(texture.id, width, depth, texture.scale);
   const maps = set
     ? { ...set, map: map ?? set.map }

@@ -1,6 +1,14 @@
 // Stream the city's ground, life and authored architecture around the player.
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import * as THREE from "three";
 import { ALL_CELLS, neighborhoodAt } from "../../game/city/cells.ts";
 import {
@@ -73,6 +81,8 @@ import { CityTrees, cityTrees } from "./CityTrees.tsx";
 import { cityDream } from "./DreamBuildings.tsx";
 import { RealBuildings, cityReal } from "./RealBuildings.tsx";
 import { WalkInShells } from "./WalkInShells.tsx";
+import { WalkInInteriors } from "./WalkInInteriors.tsx";
+import type { RoomId } from "../../game/roomTypes.ts";
 import { StreetSigns } from "./StreetSigns.tsx";
 import { TreePits } from "./TreePits.tsx";
 import { CurbRamps } from "./CurbRamps.tsx";
@@ -116,11 +126,15 @@ export function CityScene({
   onPick,
   car,
   onPark,
+  renderRoom,
 }: {
   player: Player;
   onPick: PickHandler;
   car: ParkedCar;
   onPark: (car: ParkedCar) => void;
+  /** A room's own scene contents, for the walk-in venues drawn inside
+   * their storefronts (World resolves it through its SCENES). */
+  renderRoom: (venue: RoomId) => ReactNode;
 }) {
   const activeDressings = useDressings();
   const canvas = useThree((state) => state.gl.domElement);
@@ -516,6 +530,7 @@ export function CityScene({
       </Suspense>
       <RealBuildings />
       <WalkInShells />
+      <WalkInInteriors player={player} renderRoom={renderRoom} />
       <StreetSigns />
       <TreePits />
       <CurbRamps />

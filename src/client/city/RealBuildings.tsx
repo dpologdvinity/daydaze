@@ -210,7 +210,7 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
  * curtains in some panes, and rooms lit one by one after dark. The pane's
  * vertex color carries how lit it is (red) and which dressing it has (green);
  * its uvs run 0..1 across the pane. */
-/** The shop-sign atlas (layout in realFacade.ts): 512x64 cells, two to a
+/** The shop-sign atlas (layout in realFacade.ts): 512x64 cells, four to a
  * row. Trades come as dark lettering in a font picked by the cell on
  * white, so the vertex color tints the board, then as white lettering on
  * black, so the color tints the letters; venue names come once, dark on

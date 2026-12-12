@@ -3,6 +3,7 @@
 import { Environment } from "@react-three/drei";
 import { Suspense } from "react";
 import { useQuality } from "../../world/quality.ts";
+import { useEmbedded } from "./embedded.ts";
 
 /** High tier only: a Poly Haven CC0 HDRI (public/hdri/<file>.hdr) lights
  * skin, glass and the generated props with real reflections. */
@@ -13,7 +14,9 @@ export function HdriLight({
   file: string;
   intensity?: number;
 }) {
-  if (useQuality() === "low") return null;
+  const embedded = useEmbedded();
+  // inside the city, the city's own panorama lights the room
+  if (useQuality() === "low" || embedded) return null;
   return (
     <Suspense fallback={null}>
       <Environment

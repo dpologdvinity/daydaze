@@ -948,6 +948,21 @@ export function World({
                 onPick={onPick}
                 car={car}
                 onPark={onPark}
+                renderRoom={(venue) => {
+                  // a walk-in venue's room, drawn inside its storefront
+                  const Inside = venue === "city" ? null : SCENES[venue];
+                  return Inside ? (
+                    <Inside
+                      onPick={onPick}
+                      onRide={onRide}
+                      onGame={onGame}
+                      player={player}
+                      home={home}
+                      onShelf={onShelf}
+                      onHome={onHome}
+                    />
+                  ) : null;
+                }}
               />
             ) : Room ? (
               <Room

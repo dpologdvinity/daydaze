@@ -4,16 +4,19 @@
 // placed by the registry in game/city/walkIns.ts so they line up with the
 // facade openings realFacade.ts leaves and the walls the walker stops at.
 // All shells merge into one mesh per material (WALK_IN_DRAW_CALLS), built
-// once; the room's own contents still mount in its standalone scene until
-// #666 streams them in here.
+// once; the furnishing proxies are one small mesh per venue, hidden while
+// WalkInInteriors draws that venue's real room inside the shell.
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { WALK_INS, type WalkIn } from "../../game/city/walkIns.ts";
 import { surface } from "./worldTexture.ts";
+import type { RoomId } from "../../game/roomTypes.ts";
+import { mountedInteriors } from "./WalkInInteriors.tsx";
 
-/** The floor's top sits a touch above the sidewalk so the two never fight. */
-const FLOOR_TOP = 0.03;
+/** The floor's top sits a centimeter under the room's own floor (y = 0),
+ * so a mounted room's floor shows and the two never fight. */
+const FLOOR_TOP = -0.01;
 /** Inner faces stand this far inside the facade's planes, clear of them. */
 const SKIN = 0.02;
 
@@ -97,7 +100,11 @@ function shellParts(w: WalkIn, into: Parts): void {
 
   // floor and ceiling over the whole inside
   add(into.floor, box(ix0, -0.05, z0 + wall, ix1, FLOOR_TOP, inner));
-  add(into.ceiling, box(ix0, height, z0 + wall, ix1, height + 0.12, inner));
+  // a centimeter over the room's own ceiling, which a mounted room draws
+  add(
+    into.ceiling,
+    box(ix0, height + 0.01, z0 + wall, ix1, height + 0.13, inner),
+  );
   // clear glass halfway through each window's reveal
   for (const o of windows)
     add(
@@ -116,7 +123,7 @@ function shellParts(w: WalkIn, into: Parts): void {
       0,
       inner,
       entrance[0] + door.width / 2,
-      FLOOR_TOP + 0.01,
+      0.01,
       z1 + 0.06,
       "#b9b2a6",
     ),
@@ -126,8 +133,9 @@ function shellParts(w: WalkIn, into: Parts): void {
     add(into.props, box(a, 0, b, c, h, d, "#8a5a3c"));
 }
 
-/** Every shell merged per material; built once, then shared. */
-function buildShells(): Record<keyof Parts, THREE.BufferGeometry> {
+/** Every shell merged per material, built once and shared; the furnishing
+ * proxies per venue, so a mounted room can hide its own. */
+function buildShells() {
   const parts: Parts = {
     walls: [],
     floor: [],
@@ -135,25 +143,30 @@ function buildShells(): Record<keyof Parts, THREE.BufferGeometry> {
     glass: [],
     props: [],
   };
-  for (const w of WALK_INS) shellParts(w, parts);
   const merged = (list: THREE.BufferGeometry[]) => {
     const g = mergeGeometries(list, false);
     for (const piece of list) piece.dispose();
     if (!g) throw new Error("walk-in shell pieces did not merge");
     return g;
   };
+  const props: { venue: RoomId; geometry: THREE.BufferGeometry }[] = [];
+  for (const w of WALK_INS) {
+    shellParts(w, parts);
+    props.push({ venue: w.venue, geometry: merged(parts.props.splice(0)) });
+  }
   return {
     walls: merged(parts.walls),
     floor: merged(parts.floor),
     ceiling: merged(parts.ceiling),
     glass: merged(parts.glass),
-    props: merged(parts.props),
+    props,
   };
 }
 
 /** The walk-in shells, for CityScene. */
 export function WalkInShells(): JSX.Element {
   const geometry = useMemo(buildShells, []);
+  const mounted = mountedInteriors.use().venues;
   const materials = useMemo(
     () => ({
       walls: surface("painted_plaster_wall", { scale: 0.6, color: "#cdb89a" }),
@@ -184,7 +197,9 @@ export function WalkInShells(): JSX.Element {
   );
   useEffect(
     () => () => {
-      for (const g of Object.values(geometry)) g.dispose();
+      const { props, ...merged } = geometry;
+      for (const g of Object.values(merged)) g.dispose();
+      for (const p of props) p.geometry.dispose();
       // the box-mapped surfaces are shared and cached; only ours go
       materials.ceiling.dispose();
       materials.glass.dispose();
@@ -210,12 +225,17 @@ export function WalkInShells(): JSX.Element {
         material={materials.ceiling}
         castShadow
       />
-      <mesh
-        geometry={geometry.props}
-        material={materials.props}
-        castShadow
-        receiveShadow
-      />
+      {geometry.props.map(({ venue, geometry: g }) => (
+        <mesh
+          key={venue}
+          geometry={g}
+          material={materials.props}
+          // a mounted room has its own counter and tables
+          visible={!mounted.includes(venue)}
+          castShadow
+          receiveShadow
+        />
+      ))}
       <mesh
         geometry={geometry.glass}
         material={materials.glass}

@@ -49,24 +49,30 @@ const SILL = 0.55;
 const GLASS_TOP = 3.15;
 const DOOR = { width: 1.8, height: 2.7 } as const;
 
-/** The shared food room (FoodRoom.tsx): an 8 x 6 m floor in front of the
- * counter, walls at x = +-4.2 and z = -2.2, 4 m high. */
-const STANDARD: ShellSpec = {
-  bounds: { x0: -4.3, x1: 4.3, z0: -2.3, z1: 5.7 },
-  wall: 0.2,
-  front: 0.3,
-  height: 3.6,
-  entrance: [0, 5.4],
-  door: DOOR,
-  windows: [
-    { x0: -3.9, x1: -1.3, sill: SILL, top: GLASS_TOP },
-    { x0: 1.3, x1: 3.9, sill: SILL, top: GLASS_TOP },
-  ],
-  walk: INTERIOR_FLOOR,
-  // the walk floor's back edge is the counter's front, so it needs no blocker
-  blockers: [],
-  props: [[-3, -1.15, 3, -0.55, 1.1]],
-};
+/** The shared food room plan (real/RealFoodRoom.tsx): an 8 x 6 m floor in
+ * front of the counter, inner walls at x = +-4.1 and z = -2.1, under a
+ * ceiling of `height` (each rebuilt room sets its own). The glass and the
+ * door stop short of the ceiling. */
+function standard(height: number): ShellSpec {
+  return {
+    bounds: { x0: -4.3, x1: 4.3, z0: -2.3, z1: 5.7 },
+    wall: 0.2,
+    front: 0.3,
+    height,
+    entrance: [0, 5.4],
+    door: { width: DOOR.width, height: Math.min(DOOR.height, height - 0.35) },
+    windows: [-1, 1].map((side) => ({
+      x0: side < 0 ? -3.9 : 1.3,
+      x1: side < 0 ? -1.3 : 3.9,
+      sill: SILL,
+      top: Math.min(GLASS_TOP, height - 0.2),
+    })),
+    walk: INTERIOR_FLOOR,
+    // the walk floor's back edge is the counter's front, so it needs no blocker
+    blockers: [],
+    props: [[-3, -1.15, 3, -0.55, 1.1]],
+  };
+}
 
 const K = KAMAYAN.FLOOR_BOUNDS;
 /** Lechon and Kamayan Hall: 14 x 11.6 m, walls 0.2 m outside its floor. The
@@ -76,7 +82,7 @@ const KAMAYAN_SHELL: ShellSpec = {
   bounds: { x0: K.x0 - 0.2, x1: K.x1 + 0.2, z0: K.z0 - 0.2, z1: K.z1 + 0.3 },
   wall: 0.2,
   front: 0.3,
-  height: 3.8,
+  height: 3.6,
   entrance: [0, K.z1],
   door: DOOR,
   windows: [
@@ -106,13 +112,15 @@ const KAMAYAN_SHELL: ShellSpec = {
 /** The pilot venues (the seven FOOD_ROOM_EXITS destinations of #665) and
  * their shells. Rooms not listed keep their teleport door. */
 export const WALK_IN_SHELLS: Partial<Record<RoomId, ShellSpec>> = {
-  "filipino-joint": STANDARD,
-  "boba-matcha": STANDARD,
-  "ube-bakery": STANDARD,
+  // ceilings as the rebuilt rooms set them (their `H`); Kamayan Hall's is
+  // its own 3.8 m hall
+  "filipino-joint": standard(2.7),
+  "boba-matcha": standard(2.8),
+  "ube-bakery": standard(2.7),
   "kamayan-hall": KAMAYAN_SHELL,
-  "halo-halo-cafe": STANDARD,
-  "ramen-shop": STANDARD,
-  "sushi-bar": STANDARD,
+  "halo-halo-cafe": standard(2.8),
+  "ramen-shop": standard(2.7),
+  "sushi-bar": standard(3.0),
 };
 
 /** A shell's frontage along the street and its depth into the block. */

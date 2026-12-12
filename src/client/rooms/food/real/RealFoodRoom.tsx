@@ -26,6 +26,7 @@ import { Diners } from "../FoodRoom.tsx";
 import type { CounterStaff } from "../palette.ts";
 import { Kit, UP, DOWN, BOX, disposeGroup, wearMaterial } from "./kit.ts";
 import { isMesh } from "../../../world/guards.ts";
+import { useEmbedded } from "../../shared/embedded.ts";
 
 /** A PBR surface from public/textures: `scale` repeats per meter. */
 export type SurfaceSpec = { id: string; scale: number; color: string };
@@ -114,6 +115,8 @@ export function RealFoodRoom({
   children?: ReactNode;
 }): JSX.Element {
   const { height: H } = shell;
+  // inside its city storefront the city's sun, sky and light rig light it
+  const embedded = useEmbedded();
   const next = useRef(0);
   const order = () => {
     holdItem(venue.menu[next.current % venue.menu.length]);
@@ -185,20 +188,24 @@ export function RealFoodRoom({
 
   return (
     <>
-      <color attach="background" args={[shell.background]} />
-      <HdriLight file="anniversary_lounge" intensity={0.22} />
-      <hemisphereLight
-        args={[shell.fill.sky, shell.fill.ground, shell.fill.intensity]}
-      />
-      {shell.lights.map((l, i) => (
-        <pointLight
-          key={i}
-          position={[l.position[0], l.position[1], l.position[2]]}
-          color={l.color}
-          intensity={l.intensity}
-          distance={l.distance}
-        />
-      ))}
+      {!embedded && (
+        <>
+          <color attach="background" args={[shell.background]} />
+          <HdriLight file="anniversary_lounge" intensity={0.22} />
+          <hemisphereLight
+            args={[shell.fill.sky, shell.fill.ground, shell.fill.intensity]}
+          />
+          {shell.lights.map((l, i) => (
+            <pointLight
+              key={i}
+              position={[l.position[0], l.position[1], l.position[2]]}
+              color={l.color}
+              intensity={l.intensity}
+              distance={l.distance}
+            />
+          ))}
+        </>
+      )}
       <Floor
         width={8}
         depth={6}
@@ -231,7 +238,8 @@ export function RealFoodRoom({
         rot={0}
         seed={staff.seed}
         situation="action-ordering"
-        greet
+        // streamed in from down the street, she would greet nobody
+        greet={!embedded}
         context={{ venue: shell.room }}
         onTap={order}
       />
