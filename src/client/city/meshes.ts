@@ -269,7 +269,7 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
       true,
     ),
   ),
-  lane: new THREE.MeshBasicMaterial({ toneMapped: false }),
+  lane: wornPaint(new THREE.MeshBasicMaterial({ toneMapped: false })),
   band: new THREE.MeshBasicMaterial({ toneMapped: false }),
   // three kinds of flat roof, each a CC0 Poly Haven set box-mapped by world
   // position (so a roof's size never stretches it): tar paper, tarred gravel
@@ -560,6 +560,48 @@ function place(
   c.set(item.color);
   if (GLOW.has(kind)) c.multiplyScalar(GLOW_SCALE);
   return true;
+}
+
+/**
+ * Road paint wears: tires scrub it thin and chip it along the edges, so a
+ * real crosswalk or lane line is never a clean white rectangle. Two scales
+ * of value noise over the world position chip the paint away (discard shows
+ * the asphalt) and dull what is left.
+ */
+function wornPaint<M extends THREE.Material>(material: M): M {
+  material.customProgramCacheKey = () => "worn-paint";
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vPaintP;")
+      .replace(
+        "#include <worldpos_vertex>",
+        "#include <worldpos_vertex>\nvPaintP = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        [
+          "#include <common>",
+          "varying vec3 vPaintP;",
+          "float paintHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+          "float paintNoise(vec2 p) {",
+          "  vec2 i = floor(p), f = fract(p);",
+          "  f = f * f * (3.0 - 2.0 * f);",
+          "  return mix(mix(paintHash(i), paintHash(i + vec2(1, 0)), f.x), mix(paintHash(i + vec2(0, 1)), paintHash(i + vec2(1, 1)), f.x), f.y);",
+          "}",
+        ].join("\n"),
+      )
+      .replace(
+        "#include <color_fragment>",
+        [
+          "#include <color_fragment>",
+          "float paintWear = paintNoise(vPaintP.xz * 0.7) * 0.55 + paintNoise(vPaintP.xz * 3.1) * 0.45;",
+          "if (paintWear > 0.74) discard;",
+          "diffuseColor.rgb *= mix(1.0, 0.62, smoothstep(0.45, 0.74, paintWear));",
+        ].join("\n"),
+      );
+  };
+  return material;
 }
 
 // the kinds that are lit at night: neon, signs, lamps, bulbs and windows
