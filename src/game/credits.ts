@@ -2674,6 +2674,59 @@ export const CREDITS: readonly {
         usedFor: "Pasalubong baskets on Halo-Halo Haus's shelves, simplified.",
       },
       {
+        title: "Vintage Electric Kettle",
+        author: "SV Garip",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_electric_kettle",
+        usedFor:
+          "Gooseneck kettles on the pour-over bar at Espresso Lab, simplified (art/food/fetch_wave3_models.mjs).",
+      },
+      {
+        title: "Metal Stool 03",
+        author: "Flo Tasser",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/metal_stool_03",
+        usedFor: "Window-bar stools at Espresso Lab, simplified.",
+      },
+      {
+        title: "Hanging Industrial Lamp",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/hanging_industrial_lamp",
+        usedFor: "Pendants over the cafe tables at Espresso Lab, simplified.",
+      },
+      {
+        title: "Wooden Cutting Board",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_cutting_board",
+        usedFor:
+          "The carving board at Lechon and Kamayan Hall's lechon station, simplified.",
+      },
+      {
+        title: "Brass Pan 01",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brass_pan_01",
+        usedFor: "Pans on the rail in Lune's open kitchen, simplified.",
+      },
+      {
+        title: "Wooden Bowl 01",
+        author: "Oliver Harries",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_bowl_01",
+        usedFor:
+          "Sawsawan bowls along the boodle table at Lechon and Kamayan Hall, simplified.",
+      },
+      {
+        title: "Bananas",
+        author: "Alexander Shulha",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/bananas",
+        usedFor:
+          "A hand of bananas at each end of the boodle table at Lechon and Kamayan Hall, simplified.",
+      },
+      {
         title: "Bar Chair Round 01",
         author: "Dairon Sanchez",
         license: "CC0 1.0",

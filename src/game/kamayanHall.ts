@@ -34,6 +34,15 @@ export const SERVER: Vec2 = [-5.4, -2];
 export const VIDEOKE: Vec2 = [5.2, 5.5];
 export const SOFA = { x0: 4.2, x1: 6.2, z0: 2.6, z1: 3.4 } as const;
 
+/** Round banquet tables by the door (1.5 m across, six chairs each), by their
+ * centers. Their chairs ring them out to a meter, so each blocks a box. */
+export const ROUND_TABLES: readonly Vec2[] = [
+  [-5, 3],
+  [-2, 3.2],
+];
+/** Half the width of a round table's blocker: the cloth and its chairs. */
+export const ROUND_TABLE_HALF = 1.15;
+
 /** The cook-off kitchen: two stoves against the back wall, each with the
  * spot its cook stands at, facing the wall. */
 export const STOVES: readonly { x: number; z: number; cook: Vec2 }[] = [
@@ -69,6 +78,14 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(CARVING.x0, CARVING.z0, CARVING.x1, CARVING.z1),
   // the sofa's back half: its cushions' front is left clear to sit down
   box(SOFA.x0, SOFA.z0, SOFA.x1, SOFA.z1 - 0.4),
+  ...ROUND_TABLES.map(([x, z]) =>
+    box(
+      x - ROUND_TABLE_HALF,
+      z - ROUND_TABLE_HALF,
+      x + ROUND_TABLE_HALF,
+      z + ROUND_TABLE_HALF,
+    ),
+  ),
   ...STOVES.map((s) =>
     box(
       s.x - STOVE_HALF.x,
