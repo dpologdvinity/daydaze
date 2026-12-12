@@ -398,3 +398,33 @@ Costs added this session (for the cleanup model):
   over-budget spots and 316k at the park gate (270k cap); each pedestrian
   carries a scalp cap now. The fit rebuild rewrote every body and garment
   GLB (sizes in that commit).
+
+## Session three (2026-12-12)
+
+- **Blender trim kit** (`art/city/trim_kit.py`, built with `art/lib/blender`
+  parts, exported through `export_pipeline.export_glb`): a 1 m classical
+  cornice module (160 tris), a walk-up street door (264), a brownstone
+  parlor door (528) and an 11 m utility pole. `realFacade.corniceSpots()`
+  and `doorSpots()` place the first three; `src/game/city/poles.ts` places
+  the poles every 36 m on the right-hand sidewalk of streets 10 m wide or
+  narrower and strings four wires a span (`Wires.tsx`, one merged mesh).
+  `MeshyStreet` gained `range` (spots within N m of the player, re-picked
+  after a quarter of the range) and `highOnly`; all four kit props use
+  both except the poles, which are few. Not yet seen in a shot: local
+  Chromium timed out under the agents' load; the CI gallery runs cover it.
+- **Light**: daytime panorama intensity 0.15 + 1.05 sun (1.2 at noon,
+  about a seventh of the sun, up from 0.16) so shadowed facades read;
+  a 3.5% film grain in the city; worn road paint (`wornPaint` in
+  `meshes.ts`: noise chips the lane and crosswalk paint, asphalt shows).
+- **Venue boards**: `dressing.ts` no longer adds a second board over
+  `plan.ts`'s door sign. The door sign's own label still did not read in
+  a shot (the board is charcoal `#2a2a2c`, the label the venue color);
+  unresolved: find why the label plane shows nothing by day.
+- **Doll**: hair roots and 18 styles, sun shading, fabric tiling by UV
+  density, the fit rework, 41 fitted community garments and UVs on the
+  built garments (see the commits of 2026-12-11 and -12).
+- **Agents in flight at the time of writing**: gas stations, awnings,
+  clothes batch 2, pedestrian variety, the room reference pack, and the
+  walk-in shells for the seven food shops (#665). Their reports land in
+  the commits that follow.
+- **Rooms program**: `docs/plans/2026-12-12-rooms-realism-plan.md`.
