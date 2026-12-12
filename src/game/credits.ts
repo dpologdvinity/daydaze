@@ -4577,7 +4577,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://ambientcg.com/view?id=Tiles072",
         usedFor:
-          "Black rosettes of Bistro Rue Vert's hexagon floor (scripts/compose-hex-floor.ts).",
+          "Black rosettes of Bistro Rue Vert's hexagon floor (art/food/compose-hex-floor.ts).",
       },
       {
         title: "Marble 014",
