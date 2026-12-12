@@ -428,3 +428,16 @@ Costs added this session (for the cleanup model):
   walk-in shells for the seven food shops (#665). Their reports land in
   the commits that follow.
 - **Rooms program**: `docs/plans/2026-12-12-rooms-realism-plan.md`.
+- **Walk-in shells (#665)**, landed 2026-12-12: `src/game/city/walkIns.ts`
+  (placement registry), `walkInShells.ts`, `WalkInShells.tsx`; the seven
+  food shops are entered through real doorways, the infill regenerated
+  around their deeper lots (84 filler buildings moved). Interiors are
+  still bare grey shells: #666 to #674. Every venue's own name is now on
+  its facade sign band (atlas 1024 by 10,944) and `plan.ts` no longer
+  draws the charcoal door board that read as a blank slab.
+- **Gas stations, awnings, pedestrians, shrubs, clothes batch 2**: see the
+  commits of 2026-12-12; each agent's "still wrong" list is in its commit
+  message or here: gas dispensers keep the model's red band; the facade
+  awning cloth has no weave; shrub far twins look torn up close; the
+  coveralls and tee-and-shorts textures have blotches; the far crowd past
+  the nearest dolls is baked from four looks.
