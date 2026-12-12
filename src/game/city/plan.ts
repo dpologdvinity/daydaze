@@ -134,7 +134,7 @@ const SURFACE_COLOR = {
   boardwalk: "#d6cbbb",
   sand: "#e6d3ab",
   // the grass photo carries the green; this only warms or cools it a little
-  lawn: "#c8e29c",
+  lawn: "#9cc070",
 };
 
 type Box = { x0: number; z0: number; x1: number; z1: number };

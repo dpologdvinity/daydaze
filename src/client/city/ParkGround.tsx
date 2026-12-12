@@ -201,10 +201,11 @@ export function ParkGround(): JSX.Element {
   const parts = useMemo(() => {
     const bank = bankGeometry();
     const bankMaterial = worldMapped(
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhysicalMaterial({
         ...groundMaps("lawn_grass"),
         vertexColors: true,
         roughness: 0.95,
+        specularIntensity: 0.15,
         emissive: "#10241a",
         emissiveIntensity: 0,
         polygonOffset: true,
