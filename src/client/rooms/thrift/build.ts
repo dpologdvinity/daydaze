@@ -223,6 +223,7 @@ function straightRack(kit: Kit, cx: number, z: number, rnd: () => number) {
 export function buildThrift(): {
   group: THREE.Group;
   garments: Spine[];
+  pants: Spine[];
   hangers: Spine[];
   shoes: Spine[];
   books: Spine[];
@@ -673,15 +674,24 @@ export function buildThrift(): {
     [0.1, 1, 0.1],
   );
 
-  // a wire hanger over each garment, 12 cm tall, the same width
-  const hangers = garments.map((g) => ({
+  // every seventh piece is a pair of trousers folded over the bar, no hanger
+  const pants: Spine[] = [];
+  const shirts: Spine[] = [];
+  garments.forEach((g, i) => {
+    if (i % 7 === 3) {
+      const h = 0.5 + (i % 5) * 0.04;
+      pants.push({ ...g, y: 1.6 - h, h, w: 0.06, d: 0.34, lean: 0 });
+    } else shirts.push(g);
+  });
+  // a wire hanger over each shirt, 12 cm tall, the same width
+  const hangers = shirts.map((g) => ({
     ...g,
     y: g.y + g.h * 0.88,
     h: 0.12,
     w: 0.012,
     lean: 0,
   }));
-  return { group: kit.build(), garments, hangers, shoes, books };
+  return { group: kit.build(), garments: shirts, pants, hangers, shoes, books };
 }
 
 /** The garments' color list as the instanced mesh's palette. */

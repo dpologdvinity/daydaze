@@ -4,7 +4,7 @@
 // game/galleria.ts; scratch objects keep useFrame allocation-free.
 
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Vec3 } from "../../game/amusementPark.ts";
 import {
@@ -21,10 +21,14 @@ import {
   STORE_WIDTH,
   STORES,
   TABLES,
+  WET_FLOOR,
 } from "../../game/galleria.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Bulbs } from "./amusementpark/Bulbs.tsx";
+import { disposeGroup } from "./food/real/kit.ts";
+import { buildGalleriaShop, BALCONY_Y, HEIGHT } from "./galleria/shop.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
 import { GalleriaNpcs } from "./galleria/Npcs.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { canvasTex, hdr } from "./shared/materials.ts";
@@ -38,8 +42,6 @@ import { surface } from "../city/worldTexture.ts";
 const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - NORTH_Z;
 const CZ = (NORTH_Z + FLOOR_BOUNDS.z1) / 2;
-const HEIGHT = 9;
-const BALCONY_Y = 4.2;
 const PINK = "#ff4fb3";
 const STEPS = 14;
 
@@ -55,9 +57,9 @@ const TERRAZZO = canvasTex(
   128,
   128,
   (ctx) => {
-    ctx.fillStyle = "#efe6e0";
+    ctx.fillStyle = "#eee6dc";
     ctx.fillRect(0, 0, 128, 128);
-    const chips = ["#ff9ec2", "#9ad8ff", "#c9b3ff", "#ffe28a", "#b0a8a0"];
+    const chips = ["#c9b8a4", "#9a948c", "#d8b8a8", "#b8c0c0", "#8a8078"];
     let r = 11;
     const rand = () => {
       r = (r * 16807) % 2147483647;
@@ -71,10 +73,11 @@ const TERRAZZO = canvasTex(
   [7, 5],
 );
 
-// lilac plaster, white marble trim, walnut and lacquer in the food court
-const PLASTER = surface("painted_plaster_wall", {
-  scale: 0.4,
-  color: "#e8d8f8",
+// cream paint (flat: a plaster texture greys the walls down), white marble
+// trim, walnut and lacquer in the food court
+const PLASTER = new THREE.MeshStandardMaterial({
+  color: "#eee6d8",
+  roughness: 0.9,
 });
 const MARBLE = surface("marble_01", {
   scale: 0.6,
@@ -88,7 +91,7 @@ const WALNUT = surface("wood_veneer", {
 });
 const STALL = surface("wood_veneer", {
   scale: 1.2,
-  color: "#5a4a70",
+  color: "#8a7aa8",
   roughness: 0.5,
 });
 
@@ -167,7 +170,7 @@ function Storefronts() {
             font={SCRIPT}
             width={STORE_WIDTH - 1.4}
             k={3.4}
-            position={[0, 3.25, 0.05]}
+            position={[0, 3.05, 0.14]}
           />
         </group>
       ))}
@@ -414,8 +417,8 @@ function Fountain() {
   );
 }
 
-/** The hall: cream walls, a glass roof on white ribs showing the night, and
- * banners hanging down the height of it. */
+/** The hall: cream walls and banners hanging down the height of it; the
+ * skylight roof is part of the fit-out (./galleria/shop.ts). */
 function Hall() {
   const calm = useReducedMotion();
   const banners = useRef<THREE.Group>(null);
@@ -439,23 +442,6 @@ function Hall() {
         <mesh key={x} position={[x, HEIGHT / 2, CZ]}>
           <boxGeometry args={[0.2, HEIGHT, D + 2]} />
           {wall}
-        </mesh>
-      ))}
-      {/* the glass roof and its ribs */}
-      <mesh position={[0, HEIGHT, CZ]} rotation-x={Math.PI / 2}>
-        <planeGeometry args={[W, D + 2]} />
-        <meshStandardMaterial
-          color="#1a2a5a"
-          emissive="#0a1030"
-          transparent
-          opacity={0.85}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      {[-12, -8, -4, 0, 4, 8, 12].map((x) => (
-        <mesh key={x} position={[x, HEIGHT - 0.1, CZ]}>
-          <boxGeometry args={[0.15, 0.2, D + 2]} />
-          <meshStandardMaterial color="#ffffff" />
         </mesh>
       ))}
       <group ref={banners}>
@@ -522,6 +508,8 @@ function Furniture() {
  * atrium and shoppers doing laps with their bags.
  */
 export function Galleria({ onPick }: { onPick: PickHandler }) {
+  const fitout = useMemo(buildGalleriaShop, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
   return (
     <>
       <color attach="background" args={["#0a0820"]} />
@@ -546,12 +534,21 @@ export function Galleria({ onPick }: { onPick: PickHandler }) {
         color="#ffffff"
         map={TERRAZZO}
         texture={{ id: "marble_tiles", scale: 0.25 }}
-        mirror={0.35}
-        low={{ metalness: 0.1, roughness: 0.3 }}
+        matte
+        roughness={0.45}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.galleria} color={PINK} />
       <Hall />
+      <primitive object={fitout} />
+      <ShopSet
+        dir="food"
+        model="WetFloorSign_01"
+        width={0.4}
+        depth={0.3}
+        height={0.65}
+        at={[[WET_FLOOR[0], 0, WET_FLOOR[1], 0.5]]}
+      />
       <Storefronts />
       <Balcony />
       <Escalators />

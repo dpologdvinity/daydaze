@@ -1,5 +1,5 @@
 // Every Poly Haven model the real shops load (`<ShopSet model=...>`)
-// ships in public/models/shops/ and has a credit.
+// ships in public/models/<dir>/ (shops, or the `dir` it names) and has a credit.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -16,16 +16,24 @@ const ROOMS = [
   "Salon.tsx",
   "Pottery.tsx",
   "Gallery.tsx",
+  "Museum.tsx",
+  "Dealership.tsx",
+  "Galleria.tsx",
+  "GreenHaze.tsx",
 ];
-const FOLDER = new URL("../../../../public/models/shops/", import.meta.url);
+const MODELS = new URL("../../../../public/models/", import.meta.url);
 
-/** The model ids each shop's ShopSet elements name. */
+/** The `dir/model` each shop's ShopSet elements name (dir is "shops" unless
+ * the element sets its own). */
 function used(): Set<string> {
   const ids = new Set<string>();
   for (const file of ROOMS) {
     const src = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-    for (const m of src.matchAll(/<ShopSet[^>]*?model="([^"]+)"/gs))
-      if (m[1]) ids.add(m[1]);
+    for (const tag of src.matchAll(/<ShopSet\b[^>]*>/gs)) {
+      const model = /model="([^"]+)"/.exec(tag[0])?.[1];
+      const dir = /dir="([^"]+)"/.exec(tag[0])?.[1] ?? "shops";
+      if (model) ids.add(`${dir}/${model}`);
+    }
   }
   return ids;
 }
@@ -34,8 +42,12 @@ test("every model a shop loads ships and is credited", () => {
   const urls = CREDITS.flatMap((g) => g.entries.map((e) => e.url));
   const ids = used();
   assert.ok(ids.size >= 10, "the shops use their models");
-  for (const id of ids) {
-    assert.ok(existsSync(new URL(`${id}.glb`, FOLDER)), `${id}.glb is missing`);
+  for (const path of ids) {
+    const id = path.slice(path.indexOf("/") + 1);
+    assert.ok(
+      existsSync(new URL(`${path}.glb`, MODELS)),
+      `${path}.glb is missing`,
+    );
     assert.ok(
       urls.includes(`https://polyhaven.com/a/${id}`),
       `${id} has no credit`,

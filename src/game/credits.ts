@@ -2681,6 +2681,30 @@ export const CREDITS: readonly {
         usedFor: "The bust on its plinth at Gallery 44, simplified.",
       },
       {
+        title: "Sungka Board",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/sungka_board",
+        usedFor:
+          "The sungka board in the wall case at Museo ng Little Manila, simplified.",
+      },
+      {
+        title: "Carved Wooden Plate",
+        author: "Jan Martens",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/carved_wooden_plate",
+        usedFor:
+          "Carved plates in the wall cases at Museo ng Little Manila, simplified.",
+      },
+      {
+        title: "Brass Diya Lantern",
+        author: "Bhargav Kubal",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brass_diya_lantern",
+        usedFor:
+          "Brass lanterns in the wall cases at Museo ng Little Manila, simplified.",
+      },
+      {
         title: "Planter Pot Clay",
         author: "Amal Kumar",
         license: "CC0 1.0",

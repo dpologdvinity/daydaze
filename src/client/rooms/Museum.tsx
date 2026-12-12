@@ -39,6 +39,9 @@ import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Prop } from "./shared/Prop.tsx";
+import { disposeGroup } from "./food/real/kit.ts";
+import { buildMuseumShop, caseItems } from "./museum/shop.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 
 const GOLD = "#ffd166";
@@ -46,9 +49,9 @@ const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - FLOOR_BOUNDS.z0;
 
 // cream plaster over a narra wainscot, plinths in dark wood
-const PLASTER = surface("painted_plaster_wall", {
-  scale: 0.5,
-  color: "#f4ead5",
+const PLASTER = new THREE.MeshStandardMaterial({
+  color: "#f1e8d6",
+  roughness: 0.9,
 });
 const NARRA = surface("wood_veneer", {
   scale: 1.2,
@@ -407,6 +410,9 @@ export function Museum({
   player: Player;
 }): JSX.Element {
   const dressing = useMemo(buildDressing, []);
+  const fitout = useMemo(buildMuseumShop, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  const items = useMemo(caseItems, []);
   return (
     <>
       <color attach="background" args={["#1a120c"]} />
@@ -421,9 +427,10 @@ export function Museum({
       <Floor
         width={W}
         depth={D}
-        color="#8a5a3a"
-        texture={{ id: "herringbone_parquet", scale: 0.5 }}
-        low={{ metalness: 0, roughness: 0.6 }}
+        color="#d9c09a"
+        texture={{ id: "oak_wood_planks", scale: 0.5 }}
+        matte
+        roughness={0.6}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.museum} color={GOLD} />
@@ -440,20 +447,37 @@ export function Museum({
         </mesh>
       ))}
       <primitive object={dressing} />
-      {/* capiz-shell pendant lamps */}
-      {[-4, 0, 4].map((x) => (
-        <mesh key={x} position={[x, 3.6, -1]}>
-          <sphereGeometry args={[0.3, 12, 8]} />
-          <meshBasicMaterial color={hdr("#fff1d6", 1.4)} toneMapped={false} />
-        </mesh>
-      ))}
+      <primitive object={fitout} />
+      {/* the objects in the wall cases */}
+      <ShopSet
+        model="sungka_board"
+        width={0.19}
+        depth={0.8}
+        height={0.1}
+        at={items.sungka}
+      />
+      <ShopSet
+        model="carved_wooden_plate"
+        width={0.38}
+        depth={0.38}
+        height={0.08}
+        at={items.plate}
+      />
+      <ShopSet
+        model="brass_diya_lantern"
+        metalness={0.25}
+        width={0.2}
+        depth={0.2}
+        height={0.44}
+        at={items.diya}
+      />
       <NeonText
         text="MUSEO"
         color={GOLD}
         font={MARQUEE}
         width={3}
         k={3.2}
-        position={[0, 3.4, FLOOR_BOUNDS.z0 + 0.02]}
+        position={[0, 3.4, FLOOR_BOUNDS.z0 + 0.045]}
       />
       {EXHIBITS.map((e, i) => (
         <group key={e.kind} position={[e.at[0], 0, e.at[1]]} rotation-y={e.yaw}>

@@ -98,6 +98,14 @@ export const KIOSKS: readonly Vec2[] = [
   [-12.6, -0.8],
 ];
 
+/** Stainless trash cans against the east and west walls. */
+export const TRASH_CANS: readonly Vec2[] = [
+  [13.6, 4.4],
+  [-13.4, 0.9],
+];
+/** The yellow "wet floor" sign left by the fountain. */
+export const WET_FLOOR: Vec2 = [-7.5, 3.5];
+
 export const EXIT: Vec2 = [0, 9.2];
 export const SPAWN: Vec2 = [0, 8];
 export const GALLERIA_DOOR = {
@@ -136,4 +144,11 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...TABLES.map(([x, z]) => box(x - 0.35, z - 0.35, x + 0.35, z + 0.35)),
   box(ESCALATORS.x0, ESCALATORS.z0, ESCALATORS.x1, ESCALATORS.z1),
   ...KIOSKS.map(([x, z]) => box(x - 0.6, z - 0.4, x + 0.6, z + 0.4)),
+  ...TRASH_CANS.map(([x, z]) => box(x - 0.25, z - 0.25, x + 0.25, z + 0.25)),
+  box(
+    WET_FLOOR[0] - 0.25,
+    WET_FLOOR[1] - 0.2,
+    WET_FLOOR[0] + 0.25,
+    WET_FLOOR[1] + 0.2,
+  ),
 ];

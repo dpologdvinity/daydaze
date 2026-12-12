@@ -35,6 +35,7 @@ import { ShopSet } from "./real/ShopSet.tsx";
 import {
   GARMENT_GEO,
   HANGER_GEO,
+  PANTS_GEO,
   fabricTexture,
   spineMesh,
 } from "./real/shop.ts";
@@ -73,7 +74,7 @@ const SHOPPER: Look = {
 /** The merged store, its instanced garments and its one-sided ceiling. */
 function useRoom() {
   const built = useMemo(() => {
-    const { group, garments, hangers, shoes, books } = buildThrift();
+    const { group, garments, pants, hangers, shoes, books } = buildThrift();
     // none of it takes clicks: only the floor does
     group.traverse((o) => {
       if (isMesh(o)) o.raycast = () => {};
@@ -81,6 +82,7 @@ function useRoom() {
     const cloth = fabricTexture();
     const meshes = [
       spineMesh(garments, GARMENT_PALETTE, 0.9, cloth, 0.16, GARMENT_GEO),
+      spineMesh(pants, GARMENT_PALETTE, 0.9, cloth, 0.16, PANTS_GEO),
       spineMesh(hangers, ["#b9bdc2"], 0.4, cloth, 0, HANGER_GEO),
       spineMesh(shoes, SHOE_PALETTE, 0.7, cloth, 0.12),
       spineMesh(books),

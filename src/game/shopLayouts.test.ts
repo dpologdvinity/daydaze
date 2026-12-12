@@ -3,6 +3,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as BOOKS from "./bookshop.ts";
+import * as DEALER from "./dealership.ts";
+import * as GALLERIA from "./galleria.ts";
+import * as HAZE from "./greenHaze.ts";
+import * as MUSEUM from "./museum.ts";
 import * as GALLERY from "./gallery.ts";
 import { PARLOR, PARLOR_BLOCKERS, SALON, SALON_BLOCKERS } from "./salon.ts";
 import * as MARKET from "./market.ts";
@@ -74,4 +78,31 @@ test("the gallery desk and the parlor counters leave the way in open", () => {
       !SALON_BLOCKERS.some((b) => pointInPolygon(b, at)),
       `salon ${at}`,
     );
+});
+
+test("the dealership, mall, museum and Green Haze fit-outs keep the way in and the staff clear", () => {
+  const rooms = [
+    ["dealership", DEALER, [DEALER.SALES]],
+    ["galleria", GALLERIA, []],
+    ["museum", MUSEUM, [[2.4, 4.4] as const]],
+    ["green haze", HAZE, [HAZE.BUDTENDER]],
+  ] as const;
+  for (const [name, r, staff] of rooms) {
+    const xs = r.FLOOR.map((p) => p[0]);
+    const zs = r.FLOOR.map((p) => p[1]);
+    for (const b of r.BLOCKERS)
+      for (const [x, z] of b)
+        assert.ok(
+          x >= Math.min(...xs) &&
+            x <= Math.max(...xs) &&
+            z >= Math.min(...zs) &&
+            z <= Math.max(...zs),
+          `${name}: a blocker leaves the floor`,
+        );
+    for (const at of [r.SPAWN, r.EXIT, ...staff])
+      assert.ok(
+        !r.BLOCKERS.some((b) => pointInPolygon(b, at)),
+        `${name}: ${at.join(",")} is blocked`,
+      );
+  }
 });
