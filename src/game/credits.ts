@@ -2975,6 +2975,70 @@ export const CREDITS: readonly {
           "Chairs at the Midnight Horn's tables (art/nightlife/fetch_models.mjs).",
       },
       {
+        title: "Outdoor Table Chair Set 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/outdoor_table_chair_set_01",
+        usedFor:
+          "The cafe table and chairs on the Skylark's deck (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Wooden Picnic Table",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_picnic_table",
+        usedFor:
+          "The picnic table on the Skylark's deck (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Planter Box 03",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/planter_box_03",
+        usedFor:
+          "Planters along the Skylark's rails (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Industrial Pipe Lamp",
+        author: "Mateusz Sadek",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/industrial_pipe_lamp",
+        usedFor:
+          "Work lamps over the Bassline warehouse floor (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Modular Chainlink Fence",
+        author: "James Ray Cock, Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/modular_chainlink_fence",
+        usedFor:
+          "The barrier either side of Bassline's DJ container (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Rollershutter Door",
+        author: "MP",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/rollershutter_door",
+        usedFor:
+          "The roll-up door in Bassline's east wall (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Portable Generator",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/portable_generator",
+        usedFor:
+          "The generator in Bassline's corner (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Potted Plant 01",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/potted_plant_01",
+        usedFor:
+          "Potted plants on the Marquise Rooftop (art/nightlife/fetch_models.mjs).",
+      },
+      {
         title: "Croissant",
         author: "Greg Zaal, Dario Barresi",
         license: "CC0 1.0",

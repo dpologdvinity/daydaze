@@ -230,7 +230,7 @@ export function Karaoke({
         center={[0, -0.1]}
         color="#6a4a68"
         texture={{ id: "carpet", scale: 0.8 }}
-        mirror={0}
+        matte
         roughness={0.95}
         low={{ metalness: 0, roughness: 0.95 }}
         onPick={onPick}

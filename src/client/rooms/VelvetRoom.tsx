@@ -140,8 +140,8 @@ export function VelvetRoom({
         depth={ROOM * 2}
         color="#a08a78"
         texture={{ id: "dark_wooden_planks", scale: 0.4 }}
-        mirror={0.12}
-        roughness={0.55}
+        matte
+        roughness={0.65}
         low={{ metalness: 0, roughness: 0.7 }}
         onPick={onPick}
       />

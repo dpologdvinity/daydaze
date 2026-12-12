@@ -724,7 +724,8 @@ export function Bowling({ onPick }: { onPick: PickHandler }) {
         color="#c0b0e0"
         map={carpet}
         texture={{ id: "carpet", scale: 0.6 }}
-        mirror={0}
+        matte
+        roughness={0.85}
         low={{ metalness: 0, roughness: 0.9 }}
         onPick={onPick}
       />

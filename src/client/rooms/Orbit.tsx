@@ -317,10 +317,11 @@ function Lounge() {
         return (
           <Prop
             key={`c${i}`}
-            model="scifi-chair"
-            width={0.6}
-            depth={0.6}
-            height={0.95}
+            model="bar_chair_round_01"
+            dir="food"
+            width={0.45}
+            depth={0.45}
+            height={0.85}
             position={[at[0], 0, at[1]]}
             yaw={Math.atan2(tx - at[0], tz - at[1])}
           />
@@ -397,7 +398,7 @@ export function Orbit({ onPick }: { onPick: PickHandler }) {
         center={[0, (FRONT_Z + WINDOW_Z) / 2]}
         color="#a8b0d8"
         map={carpet}
-        mirror={0}
+        matte
         roughness={0.85}
         low={{ metalness: 0, roughness: 0.9 }}
         onPick={onPick}

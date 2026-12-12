@@ -156,7 +156,7 @@ export function TikiBar({ onPick }: { onPick: PickHandler }): JSX.Element {
         depth={D}
         color="#3a3430"
         texture={{ id: "dark_wooden_planks", scale: 0.5 }}
-        mirror={0}
+        matte
         roughness={0.7}
         low={{ metalness: 0, roughness: 0.75 }}
         onPick={onPick}

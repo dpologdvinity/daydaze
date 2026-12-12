@@ -151,7 +151,7 @@ export function JazzClub({ onPick }: { onPick: PickHandler }): JSX.Element {
         center={[0, (z0 + z1) / 2]}
         color="#6a5446"
         texture={{ id: "dark_wooden_planks", scale: 0.5 }}
-        mirror={0}
+        matte
         roughness={0.65}
         low={{ metalness: 0, roughness: 0.7 }}
         onPick={onPick}

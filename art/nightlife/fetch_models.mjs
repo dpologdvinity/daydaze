@@ -31,6 +31,15 @@ const MODELS = {
   round_wooden_table_01: 0.25,
   brass_goblets: 0.12,
   dining_chair_02: 0.1,
+  // wave 4: Skylark, Marquise Rooftop, warehouse, yacht
+  outdoor_table_chair_set_01: 0.3,
+  wooden_picnic_table: 0.25,
+  planter_box_03: 0.1,
+  industrial_pipe_lamp: 0.1,
+  modular_chainlink_fence: 0.012,
+  rollershutter_door: 1,
+  portable_generator: 0.06,
+  potted_plant_01: 0.02,
 };
 
 mkdirSync(OUT, { recursive: true });

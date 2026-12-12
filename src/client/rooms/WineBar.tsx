@@ -202,8 +202,8 @@ export function WineBar({
         depth={D}
         color="#b8b4ac"
         map={hexMap}
-        mirror={0.05}
-        roughness={0.5}
+        matte
+        roughness={0.65}
         low={{ metalness: 0, roughness: 0.6 }}
         onPick={onPick}
       />

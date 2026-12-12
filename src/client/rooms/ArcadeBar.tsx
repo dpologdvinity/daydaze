@@ -409,7 +409,7 @@ export function ArcadeBar({
         center={[(WALL_X0 + WALL_X1) / 2, 0]}
         color="#5a5a62"
         texture={{ id: "checkered_pavement_tiles", scale: 0.7 }}
-        mirror={0}
+        matte
         roughness={0.7}
         low={{ metalness: 0, roughness: 0.8 }}
         onPick={onPick}

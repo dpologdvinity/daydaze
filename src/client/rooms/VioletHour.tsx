@@ -120,7 +120,7 @@ export function VioletHour({
         center={[-0.5, 1]}
         color="#4a3c34"
         texture={{ id: "herringbone_parquet", scale: 0.5 }}
-        mirror={0.04}
+        matte
         roughness={0.7}
         envMapIntensity={0.4}
         low={{ metalness: 0, roughness: 0.7 }}

@@ -149,8 +149,8 @@ export function LaNoche({ onPick }: { onPick: PickHandler }) {
         center={[0, 0]}
         color="#6a5848"
         texture={{ id: "dark_wooden_planks", scale: 0.45 }}
-        mirror={0.1}
-        roughness={0.55}
+        matte
+        roughness={0.65}
         low={{ metalness: 0, roughness: 0.7 }}
         onPick={onPick}
       />

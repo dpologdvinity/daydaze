@@ -100,7 +100,7 @@ export function BackRoom({ onPick }: { onPick: PickHandler }): JSX.Element {
         depth={z1 - z0}
         color="#8a867e"
         map={hexMap}
-        mirror={0}
+        matte
         roughness={0.75}
         low={{ metalness: 0, roughness: 0.75 }}
         onPick={onPick}
