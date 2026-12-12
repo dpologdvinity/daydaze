@@ -7,6 +7,7 @@ import {
   SMAA,
   ToneMapping,
   Vignette,
+  Noise,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { aoLook, type QualityTier } from "../../game/graphics.ts";
@@ -79,6 +80,7 @@ export default function Effects({
         mode={natural ? ToneMappingMode.NEUTRAL : ToneMappingMode.AGX}
       />
       {natural && <ColorGrading />}
+      {post && city && <Noise premultiply opacity={0.035} />}
       {post && !natural && <Vignette offset={0.28} darkness={0.72} />}
       {ao && <SMAA />}
     </EffectComposer>

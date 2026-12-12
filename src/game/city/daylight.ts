@@ -259,7 +259,7 @@ export function hemiShareWithHdri(neon: number): number {
 export function hdriDayIntensity(sun: number): number {
   // high enough that a facade in shadow still reads (Street View's clear-day
   // shadows are a few stops under the sun, not black): 0.9 at noon
-  return 0.1 + 0.8 * Math.min(1, Math.max(0, sun));
+  return 0.15 + 1.05 * Math.min(1, Math.max(0, sun));
 }
 
 /** Subtle per-hour color grade for the Realistic (Neutral tone-mapped) look. */
