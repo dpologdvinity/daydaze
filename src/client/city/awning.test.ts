@@ -9,6 +9,7 @@ import { bakeShapes } from "./bake.ts";
 test("the sheet falls about 25 degrees to a front edge with a short valance", () => {
   const g = awningGeometry();
   const pos = g.getAttribute("position");
+  assert.ok(pos instanceof THREE.BufferAttribute);
   const box = new THREE.Box3().setFromBufferAttribute(pos);
   // unit width across and unit depth out from the wall edge at y 0
   assert.equal(box.min.x, -0.5);
