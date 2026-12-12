@@ -689,5 +689,134 @@
     "source": "radicaltoast-hooded-cardigan",
     "material": "knit",
     "hood": "cut"
+  },
+  "short-sleeve-blouse": {
+    "slot": "Top",
+    "source": "williamb-blouse"
+  },
+  "scrub-top": {
+    "slot": "Top",
+    "source": "harvey-scrub-top"
+  },
+  "camo-tee": {
+    "slot": "Top",
+    "source": "dred-short-tail-camo-tee"
+  },
+  "striped-long-sleeve": {
+    "slot": "Top",
+    "source": "ews-striped-shirt"
+  },
+  "heart-crop": {
+    "slot": "Top",
+    "source": "jaldmic-heart-shirt"
+  },
+  "fitted-long-sleeve": {
+    "slot": "Top",
+    "source": "jaldmic-peppert-innercloth"
+  },
+  "sash-tunic": {
+    "slot": "Top",
+    "source": "dred-asymmetric-tunic"
+  },
+  "waist-corset": {
+    "slot": "Top",
+    "source": "grinsegold-corset-raw"
+  },
+  "goth-jacket": {
+    "slot": "Outer",
+    "source": "o4saken-goth-jacket"
+  },
+  "waistcoat": {
+    "slot": "Outer",
+    "source": "jaldmic-peppert-jacket"
+  },
+  "scrub-pants": {
+    "slot": "Bottom",
+    "source": "harvey-scrub-bottoms"
+  },
+  "swim-jammers": {
+    "slot": "Bottom",
+    "source": "blindsaypatten-jammers-swimsuit"
+  },
+  "denim-mini": {
+    "slot": "Bottom",
+    "source": "scsouza-mini-denim-skirt",
+    "skirt": true
+  },
+  "plaid-mini": {
+    "slot": "Bottom",
+    "source": "harvey-pskirt",
+    "skirt": true
+  },
+  "brown-mini": {
+    "slot": "Bottom",
+    "source": "jaldmic-peppert-skirt",
+    "skirt": true
+  },
+  "bikini-bottom-one": {
+    "slot": "Bottom",
+    "source": "spamrakuen-bikini-bottom-one"
+  },
+  "leotard": {
+    "slot": "Dress",
+    "source": "umongus-skimpy-leotard"
+  },
+  "lifeguard-swimsuit": {
+    "slot": "Dress",
+    "source": "gschabau-swimsuit-rescue"
+  },
+  "wrestling-singlet": {
+    "slot": "Dress",
+    "source": "learning-wrestling-suit"
+  },
+  "coveralls": {
+    "slot": "Dress",
+    "source": "marco105-working-suit"
+  },
+  "santa-dress": {
+    "slot": "Dress",
+    "source": "spamrakuen-santa-dress",
+    "skirt": true
+  },
+  "vintage-sweater-dress": {
+    "slot": "Dress",
+    "source": "jpujolar-vestit-vintage",
+    "skirt": true
+  },
+  "long-sleeve-bodysuit": {
+    "slot": "Dress",
+    "source": "culturalibre-heroine-suit-one"
+  },
+  "square-neck-bodysuit": {
+    "slot": "Dress",
+    "source": "culturalibre-heroine-suit-two"
+  },
+  "short-sleeve-bodysuit": {
+    "slot": "Dress",
+    "source": "culturalibre-heroine-suit-five"
+  },
+  "gloved-bodysuit": {
+    "slot": "Dress",
+    "source": "culturalibre-heroine-suit-six"
+  },
+  "high-neck-bodysuit": {
+    "slot": "Dress",
+    "source": "culturalibre-hero-suit-one"
+  },
+  "cap-sleeve-bodysuit": {
+    "slot": "Dress",
+    "source": "culturalibre-hero-suit-two"
+  },
+  "crew-neck-bodysuit": {
+    "slot": "Dress",
+    "source": "culturalibre-hero-suit-four"
+  },
+  "tee-and-shorts-set": {
+    "slot": "Dress",
+    "source": "culturalibre-male-sport-suit"
+  },
+  "pajama-set": {
+    "slot": "Dress",
+    "source": "jpujolar-male-pajamas"
   }
 }
