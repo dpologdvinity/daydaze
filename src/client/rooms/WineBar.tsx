@@ -23,6 +23,7 @@ import {
 import { WINES } from "../../game/winePour.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Kit } from "./food/real/kit.ts";
+import { hexTileMap } from "./real/bar.ts";
 import { Bottles } from "./shared/Bottles.tsx";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
@@ -154,6 +155,7 @@ export function WineBar({
   onPick: PickHandler;
   onGame: (game: MinigameId) => void;
 }): JSX.Element {
+  const hexMap = useMemo(() => hexTileMap(W, D), []);
   const room = useMemo(() => {
     const kit = new Kit();
     buildCellar(kit);
@@ -198,8 +200,8 @@ export function WineBar({
       <Floor
         width={W}
         depth={D}
-        color="#9a948c"
-        texture={{ id: "hex_tile_bw", scale: 0.5 }}
+        color="#b8b4ac"
+        map={hexMap}
         mirror={0.05}
         roughness={0.5}
         low={{ metalness: 0, roughness: 0.6 }}

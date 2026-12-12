@@ -18,6 +18,7 @@ import {
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Kit } from "./food/real/kit.ts";
+import { hexTileMap } from "./real/bar.ts";
 import { buildBackRoom, SHELVES } from "./backroom/build.ts";
 import { Bottles } from "./shared/Bottles.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
@@ -53,6 +54,7 @@ const SHELF_ROWS = SHELVES.map((y) => ({
  * bulbs, a piano in the corner and Odette mixing.
  */
 export function BackRoom({ onPick }: { onPick: PickHandler }): JSX.Element {
+  const hexMap = useMemo(() => hexTileMap(x1 - x0, z1 - z0), []);
   const room = useMemo(() => {
     const kit = new Kit();
     buildBackRoom(kit);
@@ -96,8 +98,8 @@ export function BackRoom({ onPick }: { onPick: PickHandler }): JSX.Element {
       <Floor
         width={x1 - x0}
         depth={z1 - z0}
-        color="#4a4640"
-        texture={{ id: "hex_tile_bw", scale: 0.7 }}
+        color="#8a867e"
+        map={hexMap}
         mirror={0}
         roughness={0.75}
         low={{ metalness: 0, roughness: 0.75 }}

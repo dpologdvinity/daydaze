@@ -1,4 +1,4 @@
-// Glow Bowl, the blacklit bowling alley: four instanced lanes, the pin
+// Glow Bowl, the blacklit bowling alley (dressing in ./bowling/build.ts): four instanced lanes, the pin
 // geometry, the player's ten-frame game on lane three and looping fake games on
 // the other lanes. Lane positions come from game/bowlingAlley.ts; scratch
 // objects keep useFrame allocation-free.
@@ -45,10 +45,11 @@ import { canvasTex, hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
-import { Sparkles } from "./shared/Sparkles.tsx";
 import { Batch } from "./shared/batch.ts";
 import { GLOSS, painted, poster, shelf } from "./shared/details.ts";
 import { surface } from "../city/worldTexture.ts";
+import { bowlCarpet, buildBowl } from "./bowling/build.ts";
+import { Kit } from "./food/real/kit.ts";
 
 const WALL_X = 6;
 const FRONT_Z = 10.4;
@@ -93,17 +94,17 @@ const scratch = {
 // maple lanes, cosmic-painted walls, vinyl benches, laminate counters
 const MAPLE = surface("wood_floor", {
   scale: 0.8,
-  color: "#d8a878",
+  color: "#c8a070",
   roughness: 0.2,
 });
 const WALL = surface("concrete_wall_008", {
   scale: 0.5,
-  color: "#5a4088",
+  color: "#241a3c",
   roughness: 0.9,
 });
 const LAMINATE = surface("wood_veneer", {
   scale: 1.5,
-  color: "#5a3a6a",
+  color: "#34283c",
   roughness: 0.4,
 });
 const RETURN = surface("plastic", {
@@ -595,7 +596,7 @@ function Concourse() {
             depth={0.8}
             height={0.85}
             yaw={Math.PI}
-            paint="#8a46e8"
+            paint="#5a3a8a"
             position={[x, 0, BENCH_Z]}
           />
         ))}
@@ -681,19 +682,6 @@ function Shell() {
         <boxGeometry args={[WALL_X * 2, HEIGHT, 0.2]} />
         {wall}
       </mesh>
-      {/* planets glowing under the blacklight, hung over the lanes */}
-      {(
-        [
-          [-3.2, 3.4, -6, 0.6, PINK],
-          [2.6, 3.6, -11, 0.9, CYAN],
-          [0.4, 3.3, -2, 0.4, LIME],
-        ] as const
-      ).map(([x, y, z, r, c]) => (
-        <mesh key={z} position={[x, y, z]}>
-          <sphereGeometry args={[r, 20, 14]} />
-          <meshBasicMaterial color={hdr(c, 0.9)} toneMapped={false} />
-        </mesh>
-      ))}
     </>
   );
 }
@@ -705,13 +693,18 @@ function Shell() {
  * full ten-frame game on lane three; the others are mid-game.
  */
 export function Bowling({ onPick }: { onPick: PickHandler }) {
-  const calm = useReducedMotion();
   const pin = useMemo(pinGeometry, []);
+  const dressing = useMemo(() => {
+    const kit = new Kit();
+    buildBowl(kit);
+    return kit.build();
+  }, []);
+  const carpet = useMemo(() => bowlCarpet(WALL_X * 2, FRONT_Z - FOUL_Z), []);
   return (
     <>
       <color attach="background" args={["#05030c"]} />
       <fog attach="fog" args={["#10061e", 14, 40]} />
-      <hemisphereLight args={["#7a4dff", "#2a0a40", 0.5]} />
+      <hemisphereLight args={["#7a4dff", "#2a0a40", 0.3]} />
       <pointLight
         position={[0, 3.2, 6]}
         color="#ffb0e0"
@@ -728,28 +721,21 @@ export function Bowling({ onPick }: { onPick: PickHandler }) {
         width={WALL_X * 2}
         depth={FRONT_Z - FOUL_Z}
         center={[0, (FRONT_Z + FOUL_Z) / 2]}
-        color="#a080d0"
+        color="#c0b0e0"
+        map={carpet}
         texture={{ id: "carpet", scale: 0.6 }}
-        mirror={0.2}
+        mirror={0}
         low={{ metalness: 0, roughness: 0.9 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.bowling} color={PINK} />
       <Shell />
+      <primitive object={dressing} />
       <Lanes />
       <OtherRacks geometry={pin} />
       <PlayLane geometry={pin} />
       <Monitor />
       <Concourse />
-      <Sparkles
-        count={calm ? 0 : 120}
-        scale={[11, 0.6, 26]}
-        position={[0, HEIGHT - 0.3, -4]}
-        size={2}
-        speed={calm ? 0 : 0.1}
-        color="#e8e2ff"
-        opacity={0.8}
-      />
       <BowlingNpcs />
     </>
   );

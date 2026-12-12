@@ -578,3 +578,38 @@ export function upright(
         rot,
       );
 }
+
+/**
+ * A black-and-white hex tile floor texture for `Floor`'s `map`, tiled over
+ * `width` by `depth` meters: a third of the tiles dark, every tile the same
+ * size and the grout a shade off its tile, so no dark dot reads as a hole.
+ * Tiles are 9 cm across the flats.
+ */
+export function hexTileMap(width: number, depth: number) {
+  const r = 20; // hex radius in px
+  const w = Math.sqrt(3) * r;
+  const t = canvasTex(104, 60, (ctx) => {
+    ctx.fillStyle = "#a8a296";
+    ctx.fillRect(0, 0, 104, 60);
+    for (let j = -1; j <= 3; j++)
+      for (let i = -1; i <= 4; i++) {
+        const cx = (i + (j & 1) / 2) * w;
+        const cy = j * 1.5 * r + r;
+        const q = i - (j - (j & 1)) / 2;
+        const dark = (((q - j) % 3) + 3) % 3 === 0;
+        ctx.fillStyle = dark ? "#34343a" : "#e4e0d6";
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI / 3) * k + Math.PI / 6;
+          const px = cx + Math.cos(a) * (r - 1.2);
+          const py = cy + Math.sin(a) * (r - 1.2);
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.fill();
+      }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(width / 0.27, depth / 0.156);
+  return t;
+}
