@@ -82,15 +82,12 @@ test("ground stays clipped to loaded cells while distant architecture carries th
   assert.ok(p.dream.length < BUILDINGS.length);
 });
 
-test("venue signs stay at human scale and lights are the nearest requested signs", () => {
+test("venue names live on the facades, not on boards; lights are the nearest requested signs", () => {
   const p = planCity(ALL_CELLS, 2, [110, -20], 50);
   assert.equal(p.lights.length, 2);
-  assert.ok(p.instances.sign.length > 0);
-  for (const s of p.instances.sign) {
-    assert.ok(s.y >= 4 && s.y <= 6);
-    assert.ok(s.sx <= 6 && s.sy <= 1.5);
-  }
-  assert.equal(p.instances.label.length, p.instances.sign.length);
+  // realFacade.ts paints each venue's name on its sign band instead
+  assert.equal(p.instances.sign.length, 0);
+  assert.equal(p.instances.label.length, 0);
   const d = (l: { x: number; z: number }) => Math.hypot(l.x - 110, l.z + 20);
   assert.ok(d(p.lights[0]) <= d(p.lights[1]));
   assert.ok(d(p.lights[0]) < 30);

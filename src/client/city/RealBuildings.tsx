@@ -19,7 +19,10 @@ import {
   chunkKey,
   GROUPS,
   POSTERS,
-  SIGN_TEXTS,
+  SIGN_ATLAS,
+  SIGN_CELL,
+  SIGN_ROWS,
+  signCell,
   TAGS,
   WALL_SETS,
 } from "./realFacade.ts";
@@ -207,16 +210,15 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
  * curtains in some panes, and rooms lit one by one after dark. The pane's
  * vertex color carries how lit it is (red) and which dressing it has (green);
  * its uvs run 0..1 across the pane. */
-/** The shop-sign atlas: one 1024x64 row per SIGN_TEXTS entry, dark lettering
- * in a font picked by the row on white, so the vertex color tints the board;
- * then the same rows as white lettering on black, so the color tints the
- * letters instead. Lit from inside after dark through the emissive map. */
+/** The shop-sign atlas (layout in realFacade.ts): 512x64 cells, two to a
+ * row. Trades come as dark lettering in a font picked by the cell on
+ * white, so the vertex color tints the board, then as white lettering on
+ * black, so the color tints the letters; venue names come once, dark on
+ * white. Lit from inside after dark through the emissive map. */
 function signMaterial(): THREE.MeshStandardMaterial {
-  const w = 1024;
-  const h = 64;
   const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h * SIGN_TEXTS.length * 2;
+  canvas.width = SIGN_ATLAS.width;
+  canvas.height = SIGN_ATLAS.height;
   const g = canvas.getContext("2d");
   const fonts = [
     '700 44px "Helvetica Neue", Arial, sans-serif',
@@ -228,20 +230,23 @@ function signMaterial(): THREE.MeshStandardMaterial {
   ];
   const inks = ["#111111", "#7a1414", "#13306b", "#1f4d2a", "#222222"];
   if (g) {
-    const half = h * SIGN_TEXTS.length;
-    g.fillStyle = "#ffffff";
-    g.fillRect(0, 0, w, half);
-    g.fillStyle = "#000000";
-    g.fillRect(0, half, w, half);
     g.textAlign = "center";
     g.textBaseline = "middle";
-    SIGN_TEXTS.forEach((text, i) => {
-      const y = i * h;
+    SIGN_ROWS.forEach(({ text, dark }, i) => {
+      const { x, y } = signCell(i);
+      g.fillStyle = dark ? "#000000" : "#ffffff";
+      g.fillRect(x, y, SIGN_CELL.w, SIGN_CELL.h);
       g.font = fonts[(i * 7) % fonts.length] ?? fonts[0] ?? "";
-      g.fillStyle = inks[(i * 3) % inks.length] ?? "#111111";
-      g.fillText(text, w / 2, y + h / 2 + 2, 400);
-      g.fillStyle = "#ffffff";
-      g.fillText(text, w / 2, half + y + h / 2 + 2, 400);
+      g.fillStyle = dark
+        ? "#ffffff"
+        : (inks[(i * 3) % inks.length] ?? "#111111");
+      // a little margin, so mipmaps never bleed a neighbor's letters in
+      g.fillText(
+        text,
+        x + SIGN_CELL.w / 2,
+        y + SIGN_CELL.h / 2 + 2,
+        SIGN_CELL.w - 40,
+      );
     });
   }
   const map = new THREE.CanvasTexture(canvas);

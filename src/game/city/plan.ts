@@ -13,7 +13,7 @@ import {
   type PropKind,
   type Surface,
 } from "./layout.ts";
-import { facingOf, labelUv, FURNITURE, STREET_DRESS } from "./dressing.ts";
+import { facingOf, FURNITURE, STREET_DRESS } from "./dressing.ts";
 import { CLUTTER, wiresWithin } from "./clutter.ts";
 import { STREET_FURNITURE } from "./vegetation.ts";
 import { dreamBuilding, type DreamSpot } from "./dream.ts";
@@ -389,13 +389,9 @@ function streetMarks(
     pieces(lip, cells, out.ledge, { y: 0.11, sy: 0.22, color: CURB_COLOR });
 }
 
-/** Entry-scale venue name, positioned at the existing door rather than on
- * the roof. Sculpted bodies and roofs come entirely from dream models. */
-function dreamSign(
-  b: Building,
-  out: Record<Kind, Instance[]>,
-  lights: Light[],
-): void {
+/** A venue's sign glow over its door. Sculpted bodies and roofs come
+ * entirely from dream models. */
+function dreamSign(b: Building, lights: Light[]): void {
   if (!b.sign) return;
   const { front: f, yaw: facingYaw } = facingOf(b);
   const yaw = facingYaw + (f.out1 < 0 ? Math.PI : 0);
@@ -403,25 +399,8 @@ function dreamSign(
     cos = Math.cos(yaw);
   const x = b.door?.position[0] ?? f.cx + (sin * (f.z1 - f.z0)) / 2;
   const z = b.door?.position[1] ?? f.cz + (cos * (f.z1 - f.z0)) / 2;
-  const sx = Math.min(6, f.w * 0.82);
-  const sign = {
-    x: x + sin * 0.12,
-    y: 4.8,
-    z: z + cos * 0.12,
-    sx,
-    sy: 1.25,
-    sz: 0.18,
-    rot: [0, yaw, 0] as const,
-  };
-  out.sign.push({ ...sign, color: "#2a2a2c" });
-  out.label.push({
-    ...sign,
-    x: x + sin * 0.23,
-    z: z + cos * 0.23,
-    sz: 1,
-    color: b.sign.color,
-    uv: labelUv(b.sign.text),
-  });
+  // the venue's name is painted on its facade's sign band (the real city's
+  // realFacade.ts); only the glow over its door stays here
   lights.push({
     x: x + sin * 1.2,
     y: 4.8,
@@ -545,7 +524,7 @@ export function planCity(
     // Camera zoom no longer strips all architecture to its skyline twin.
     const detailRange = detailed ? (bayRange > 0 ? bayRange : 50) : 0;
     dream.push(...dreamBuilding(b, from, detailRange));
-    if (detailed && away < 85) dreamSign(b, instances, lights);
+    if (detailed && away < 85) dreamSign(b, lights);
   }
 
   const loaded = new Set(cells.map((c) => c.key));

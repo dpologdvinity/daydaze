@@ -13,7 +13,6 @@ import { facingOf } from "../../game/city/dressing.ts";
 import { hash } from "../../game/city/hash.ts";
 import { walkInFor } from "../../game/city/walkIns.ts";
 import type { Vec2 } from "../../game/walk.ts";
-import type { RoomId } from "../../game/roomTypes.ts";
 
 /** Scanned wall sets by array layer: id in public/textures and repeats per meter. */
 export const WALL_SETS = [
@@ -133,20 +132,36 @@ export const SIGN_TEXTS = [
   "SURF SHOP",
 ] as const;
 
-type SignText = (typeof SIGN_TEXTS)[number];
+/** Every venue's own name (BUILDINGS' `sign` texts), painted on its band
+ * instead of a trade, in the atlas's light rows after the trades. */
+export const VENUE_SIGN_TEXTS: readonly string[] = [
+  ...new Set(BUILDINGS.flatMap((b) => (b.sign ? [b.sign.text] : []))),
+].sort();
 
-/** The trade painted over each walk-in venue's door, from the atlas's rows,
- * so a ramen shop does not read VARIETY STORE (its own name waits for the
- * per-room look, #674). */
-const WALK_IN_SIGNS: Partial<Record<RoomId, SignText>> = {
-  "ramen-shop": "RAMEN",
-  "sushi-bar": "SUSHI",
-  "ube-bakery": "BAKERY",
-  "boba-matcha": "BUBBLE TEA",
-  "halo-halo-cafe": "ICE CREAM",
-  "filipino-joint": "DINER",
-  "kamayan-hall": "DINER",
-};
+/**
+ * The shop-sign atlas (RealBuildings' signMaterial draws it): 512 x 64
+ * cells, two to a 1024-wide row. The trades come twice, dark lettering on
+ * white (the vertex color tints the board) then white on black (it tints
+ * the letters); venue names come once, dark on white. Its height stays
+ * under the 16,384 px texture limit (signAtlas.test.ts).
+ */
+export const SIGN_CELL = { w: 512, h: 64, cols: 2 } as const;
+export const SIGN_ROWS: readonly { text: string; dark: boolean }[] = [
+  ...SIGN_TEXTS.map((text) => ({ text, dark: false })),
+  ...SIGN_TEXTS.map((text) => ({ text, dark: true })),
+  ...VENUE_SIGN_TEXTS.map((text) => ({ text, dark: false })),
+];
+export const SIGN_ATLAS = {
+  width: SIGN_CELL.w * SIGN_CELL.cols,
+  height: Math.ceil(SIGN_ROWS.length / SIGN_CELL.cols) * SIGN_CELL.h,
+} as const;
+/** A cell's top-left corner in atlas pixels. */
+export function signCell(i: number): { x: number; y: number } {
+  return {
+    x: (i % SIGN_CELL.cols) * SIGN_CELL.w,
+    y: Math.floor(i / SIGN_CELL.cols) * SIGN_CELL.h,
+  };
+}
 
 /** Sign board tints: the first SIGN_LIGHT tint a white board with dark
  * lettering (the atlas's first half); the rest tint the lettering on a
@@ -1045,8 +1060,8 @@ export function buildingGeometry(
   };
 
   // the sign band over a shop front: a dark painted board from y0 to y1
-  // with the shop's name over it, both picked by the building's hash
-  const signBand = (f: Face, y0: number, y1: number, text?: SignText) => {
+  // with the shop's name over it (the venue's own, else a hashed trade)
+  const signBand = (f: Face, y0: number, y1: number) => {
     const L = f.length;
     // the sign band: a dark painted board the district's sign hangs over
     slab(
@@ -1070,28 +1085,39 @@ export function buildingGeometry(
       0,
       paint,
     );
-    // the shop's name over the board: one atlas row, the middle share
-    // of it that matches the band's aspect (a row is 16:1)
-    const tintAt = Math.floor(r(32) * SIGN_TINTS.length);
-    const row =
-      (text
-        ? SIGN_TEXTS.indexOf(text)
-        : Math.floor(r(31) * SIGN_TEXTS.length)) +
-      (tintAt >= SIGN_LIGHT ? SIGN_TEXTS.length : 0);
-    const rows = SIGN_TEXTS.length * 2;
-    const a = Math.min(1, (L - 0.4) / (y1 - y0) / 16);
+    // the name over the board: a venue's own (on a light board), else a
+    // trade picked by the hash; one atlas cell, 8:1, its quad no wider
+    // than that so the letters keep their shape on a long band
+    const venue = b.sign ? VENUE_SIGN_TEXTS.indexOf(b.sign.text) : -1;
+    const tintAt =
+      venue >= 0
+        ? Math.floor(r(32) * SIGN_LIGHT)
+        : Math.floor(r(32) * SIGN_TINTS.length);
+    const cell =
+      venue >= 0
+        ? 2 * SIGN_TEXTS.length + venue
+        : Math.floor(r(31) * SIGN_TEXTS.length) +
+          (tintAt >= SIGN_LIGHT ? SIGN_TEXTS.length : 0);
+    const { x, y } = signCell(cell);
+    const width = Math.min(L - 0.4, ((y1 - y0) * SIGN_CELL.w) / SIGN_CELL.h);
+    const s0 = (L - width) / 2;
     sign.quad(
       [
-        at(f, 0.2, y0, 0.125),
-        at(f, L - 0.2, y0, 0.125),
-        at(f, L - 0.2, y1, 0.125),
-        at(f, 0.2, y1, 0.125),
+        at(f, s0, y0, 0.125),
+        at(f, s0 + width, y0, 0.125),
+        at(f, s0 + width, y1, 0.125),
+        at(f, s0, y1, 0.125),
       ],
       f.n,
       SIGN_TINTS[tintAt] ?? "#ffffff",
       [0, 0],
       [0, 0],
-      [0.5 - a / 2, 1 - (row + 1) / rows, 0.5 + a / 2, 1 - row / rows],
+      [
+        x / SIGN_ATLAS.width,
+        1 - (y + SIGN_CELL.h) / SIGN_ATLAS.height,
+        (x + SIGN_CELL.w) / SIGN_ATLAS.width,
+        1 - y / SIGN_ATLAS.height,
+      ],
     );
   };
 
@@ -1173,7 +1199,7 @@ export function buildingGeometry(
         if (h.b > 0)
           slab(f, h.s0, h.s1, 0, h.b, 0.04, "#2a2d31", [0, 0], 0, metal);
       }
-      signBand(f, groundH - 0.9, groundH - 0.15, WALK_IN_SIGNS[walkIn.venue]);
+      signBand(f, groundH - 0.9, groundH - 0.15);
     } else if (storefront) {
       // bulkhead, glass band, piers between bays, sign band above
       const bulk = tower ? 0.3 : 0.55;
