@@ -1,0 +1,341 @@
+// The walk-in placement registry (docs/specs/2026-12-04-walk-in-interiors-
+// design.md, issue #665): where each walk-in venue's shell stands in the
+// city, shared by rendering, collision, the camera and the venue lookup.
+// Each venue keeps its RoomId as its id and has one ground floor record: a
+// city origin [x, y, z] and a yaw, mapping its room-local plan
+// (walkInShells.ts, +z out through the front door) onto its storefront's
+// lot. The building supplies the matching aperture: the door's center on
+// the facade plane, its outward normal and its clear width and height.
+//
+// From that one placement come the walls the walker stops at (wall
+// segments with a real gap at the door, glass solid to walking), the floor
+// and the threshold strip joined to the sidewalk, the camera's wall volumes
+// and the venue a standing point is inside. Pure; imports the storefront
+// lots but not layout.ts, so layout.ts can import this without a cycle.
+import { FOOD_ROOM_EXITS, FOOD_STOREFRONTS } from "../food/storefronts.ts";
+import { FOOD_VENUES } from "../food/venues.ts";
+import type { RoomId } from "../roomTypes.ts";
+import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { WALK_IN_SHELLS, type ShellSpec } from "./walkInShells.ts";
+
+/** One floor of a venue in the city. */
+export type FloorPlacement = {
+  key: "ground";
+  /** Where the room-local origin stands in the city, meters. */
+  origin: readonly [number, number, number];
+  /** Turn about the vertical axis, radians, as three.js `rotation.y`. */
+  yaw: number;
+  /** The room-local walkable floor. */
+  walk: readonly Vec2[];
+  /** The room-local doorway center at the front wall's inner face. */
+  entrance: Vec2;
+  /** The room-local direction out through the door. */
+  facing: Vec2;
+};
+
+/** The building's opening that a floor's entrance lines up with. */
+export type Aperture = {
+  /** The door's center on the facade plane, city meters. */
+  center: Vec2;
+  /** The outward unit normal of the facade at the door. */
+  normal: Vec2;
+  width: number;
+  height: number;
+};
+
+/** An axis-aligned box in city meters, for the camera's boom. */
+export type Volume = {
+  x0: number;
+  y0: number;
+  z0: number;
+  x1: number;
+  y1: number;
+  z1: number;
+};
+
+/** A glazed or open span of the front wall, in city meters, for the facade. */
+export type FrontOpening = {
+  kind: "door" | "window";
+  /** The span's two ends on the facade plane. */
+  a: Vec2;
+  b: Vec2;
+  bottom: number;
+  top: number;
+};
+
+export type WalkIn = {
+  venue: RoomId;
+  building: string;
+  shell: ShellSpec;
+  floor: FloorPlacement;
+  aperture: Aperture;
+  /** The shell's outer rectangle in the city: the building's footprint. */
+  footprint: readonly Vec2[];
+  /** Wall segments and furniture, solid to walking. */
+  blockers: readonly (readonly Vec2[])[];
+  /** The floor and the threshold strip that overlaps the sidewalk. */
+  surfaces: readonly (readonly Vec2[])[];
+  /** Walls, glass, lintel and ceiling, solid to the camera. */
+  cameraWalls: readonly Volume[];
+  /** The door and windows on the facade plane. */
+  openings: readonly FrontOpening[];
+};
+
+/** Room-local to city: rotate by yaw (three.js convention), then offset. */
+export function cityPoint(f: FloorPlacement, [x, z]: Vec2): Vec2 {
+  const c = Math.cos(f.yaw),
+    s = Math.sin(f.yaw);
+  return [f.origin[0] + c * x + s * z, f.origin[2] - s * x + c * z];
+}
+
+/** City to room-local: the inverse of cityPoint. */
+export function localPoint(f: FloorPlacement, [wx, wz]: Vec2): Vec2 {
+  const x = wx - f.origin[0],
+    z = wz - f.origin[2];
+  const c = Math.cos(f.yaw),
+    s = Math.sin(f.yaw);
+  return [c * x - s * z, s * x + c * z];
+}
+
+/** A room-local direction in the city. */
+export function cityDirection(f: FloorPlacement, [x, z]: Vec2): Vec2 {
+  const c = Math.cos(f.yaw),
+    s = Math.sin(f.yaw);
+  return [c * x + s * z, -s * x + c * z];
+}
+
+/** Rounded to the millimeter, so cardinal turns give exact corners. */
+const mm = (v: number) => Math.round(v * 1000) / 1000;
+
+function rect(x0: number, z0: number, x1: number, z1: number): Vec2[] {
+  return [
+    [x0, z0],
+    [x1, z0],
+    [x1, z1],
+    [x0, z1],
+  ];
+}
+
+/** How far the threshold strip runs out past the facade onto the sidewalk. */
+const THRESHOLD_OUT = 1.3;
+/** How far it runs in past the front wall's inner face, onto the floor. */
+const THRESHOLD_IN = 0.2;
+
+/** Places one shell on its storefront's lot and derives everything else. */
+function place(venue: RoomId, shell: ShellSpec): WalkIn {
+  const owner = FOOD_VENUES.find((v) => v.room === venue);
+  const building = FOOD_STOREFRONTS.find((b) => b.id === `food-${owner?.id}`);
+  const exit = FOOD_ROOM_EXITS.find((e) => e.room === venue);
+  if (!owner || !building || !exit)
+    throw new Error(`no storefront for walk-in ${venue}`);
+  const xs = building.footprint.map(([x]) => x);
+  const zs = building.footprint.map(([, z]) => z);
+  const bx0 = Math.min(...xs),
+    bx1 = Math.max(...xs);
+  const bz0 = Math.min(...zs),
+    bz1 = Math.max(...zs);
+  // the row's street (and its sidewalk door marker) is on this side
+  const out = exit.door[0] < bx0 ? -1 : 1;
+  const yaw = (out * Math.PI) / 2;
+  const { x0, x1, z0, z1 } = shell.bounds;
+  // the middle of the shell's front lands on the middle of the lot's front
+  const front: Vec2 = [out < 0 ? bx0 : bx1, (bz0 + bz1) / 2];
+  const turned = cityDirection(
+    {
+      key: "ground",
+      origin: [0, 0, 0],
+      yaw,
+      walk: [],
+      entrance: [0, 0],
+      facing: [0, 1],
+    },
+    [(x0 + x1) / 2, z1],
+  );
+  const floor: FloorPlacement = {
+    key: "ground",
+    origin: [mm(front[0] - turned[0]), 0, mm(front[1] - turned[1])],
+    yaw,
+    walk: shell.walk,
+    entrance: shell.entrance,
+    facing: [0, 1],
+  };
+  const world = (p: Vec2): Vec2 => {
+    const [x, z] = cityPoint(floor, p);
+    return [mm(x), mm(z)];
+  };
+  const poly = (points: readonly Vec2[]) => points.map(world);
+  const footprint = poly(rect(x0, z0, x1, z1));
+  // the transformed shell must be the lot exactly, or the facade and the
+  // walls would part: fail here rather than ship a gap
+  const fx = footprint.map(([x]) => x),
+    fz = footprint.map(([, z]) => z);
+  if (
+    Math.abs(Math.min(...fx) - bx0) > 1e-6 ||
+    Math.abs(Math.max(...fx) - bx1) > 1e-6 ||
+    Math.abs(Math.min(...fz) - bz0) > 1e-6 ||
+    Math.abs(Math.max(...fz) - bz1) > 1e-6
+  )
+    throw new Error(`walk-in ${venue} does not fit ${building.id}`);
+
+  const { wall, front: thick, height, door, entrance } = shell;
+  const inner = z1 - thick;
+  const d0 = entrance[0] - door.width / 2,
+    d1 = entrance[0] + door.width / 2;
+  const walls: Vec2[][] = [
+    rect(x0, z0, x1, z0 + wall),
+    rect(x0, z0, x0 + wall, z1),
+    rect(x1 - wall, z0, x1, z1),
+    rect(x0, inner, d0, z1),
+    rect(d1, inner, x1, z1),
+  ];
+  // world AABB of a local box; exact for the cardinal yaws used here
+  const volume = (
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    y0: number,
+    y1: number,
+  ): Volume => {
+    const corners = poly(rect(a, b, c, d));
+    const cx = corners.map(([x]) => x),
+      cz = corners.map(([, z]) => z);
+    return {
+      x0: Math.min(...cx),
+      x1: Math.max(...cx),
+      y0,
+      y1,
+      z0: Math.min(...cz),
+      z1: Math.max(...cz),
+    };
+  };
+  const top = height + 0.2;
+  const opening = (
+    kind: FrontOpening["kind"],
+    a: number,
+    b: number,
+    bottom: number,
+    up: number,
+  ): FrontOpening => ({
+    kind,
+    a: world([a, z1]),
+    b: world([b, z1]),
+    bottom,
+    top: up,
+  });
+  return {
+    venue,
+    building: building.id,
+    shell,
+    floor,
+    aperture: {
+      center: world([entrance[0], z1]),
+      normal: [out, 0],
+      width: door.width,
+      height: door.height,
+    },
+    footprint,
+    blockers: [...walls.map(poly), ...shell.blockers.map(poly)],
+    surfaces: [
+      poly(shell.walk),
+      poly(rect(d0, inner - THRESHOLD_IN, d1, z1 + THRESHOLD_OUT)),
+    ],
+    cameraWalls: [
+      ...walls.map(([[a, b], , [c, d]]) => volume(a, b, c, d, 0, top)),
+      // the lintel over the door and the ceiling slab
+      volume(d0, inner, d1, z1, door.height, top),
+      volume(x0, z0, x1, z1, height, top),
+    ],
+    openings: [
+      opening("door", d0, d1, 0, door.height),
+      ...shell.windows.map((w) => opening("window", w.x0, w.x1, w.sill, w.top)),
+    ],
+  };
+}
+
+/** Every enabled walk-in, in FOOD_ROOM_EXITS order. */
+export const WALK_INS: readonly WalkIn[] = FOOD_ROOM_EXITS.flatMap((e) => {
+  const shell = WALK_IN_SHELLS[e.room];
+  return shell ? [place(e.room, shell)] : [];
+});
+
+/** The walk-in a building houses, if any. */
+export function walkInFor(building: string): WalkIn | undefined {
+  return WALK_INS.find((w) => w.building === building);
+}
+
+/**
+ * The venue a standing point (x, z) is in: inside a walk-in's floor and past
+ * the front wall's inner face, else null (the street, the threshold strip).
+ * A footprint box check first, so the street costs no allocation per frame.
+ * shortcut: ground floors only and a linear scan; #668 replaces it with the
+ * shared floor-aware `venueAt` for presence, progress and the server.
+ */
+export function walkInVenueAt(x: number, z: number): RoomId | null {
+  for (const w of WALK_INS) {
+    const [a, , c] = w.footprint;
+    if (
+      x < Math.min(a[0], c[0]) ||
+      x > Math.max(a[0], c[0]) ||
+      z < Math.min(a[1], c[1]) ||
+      z > Math.max(a[1], c[1])
+    )
+      continue;
+    const local = localPoint(w.floor, [x, z]);
+    if (
+      local[1] < w.shell.bounds.z1 - w.shell.front &&
+      pointInPolygon(w.shell.walk, local)
+    )
+      return w.venue;
+  }
+  return null;
+}
+
+/** Draw calls the client's merged shells cost (WalkInShells.tsx): walls,
+ * floor, ceiling, glass and furnishing proxies, one mesh each. */
+export const WALK_IN_DRAW_CALLS = 5;
+
+/**
+ * The share (0..1) of the camera's boom from (x, y, z) toward the eye at
+ * (ex, ey, ez) that is clear of every nearby shell's walls, glass and
+ * ceiling: slab intersection on each wall volume, padded for the camera's
+ * near plane. 1 means nothing is in the way.
+ */
+export function cameraClearance(
+  x: number,
+  y: number,
+  z: number,
+  ex: number,
+  ey: number,
+  ez: number,
+): number {
+  const PAD = 0.12;
+  let nearest = 1;
+  for (const w of WALK_INS) {
+    if (
+      Math.abs(x - w.aperture.center[0]) > 18 ||
+      Math.abs(z - w.aperture.center[1]) > 18
+    )
+      continue;
+    for (const b of w.cameraWalls) {
+      let lo = 0,
+        hi = nearest;
+      for (let axis = 0; axis < 3 && hi >= lo; axis++) {
+        const a = axis === 0 ? x : axis === 1 ? y : z;
+        const d = (axis === 0 ? ex : axis === 1 ? ey : ez) - a;
+        const min = (axis === 0 ? b.x0 : axis === 1 ? b.y0 : b.z0) - PAD;
+        const max = (axis === 0 ? b.x1 : axis === 1 ? b.y1 : b.z1) + PAD;
+        if (Math.abs(d) < 1e-9) {
+          if (a < min || a > max) hi = -1;
+          continue;
+        }
+        const t0 = (min - a) / d,
+          t1 = (max - a) / d;
+        lo = Math.max(lo, Math.min(t0, t1));
+        hi = Math.min(hi, Math.max(t0, t1));
+      }
+      if (hi >= lo) nearest = lo;
+    }
+  }
+  return nearest;
+}

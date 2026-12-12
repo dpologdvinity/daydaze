@@ -11,6 +11,9 @@ import type { Building } from "../../game/city/layout.ts";
 import { BUILDINGS } from "../../game/city/layout.ts";
 import { facingOf } from "../../game/city/dressing.ts";
 import { hash } from "../../game/city/hash.ts";
+import { walkInFor } from "../../game/city/walkIns.ts";
+import type { Vec2 } from "../../game/walk.ts";
+import type { RoomId } from "../../game/roomTypes.ts";
 
 /** Scanned wall sets by array layer: id in public/textures and repeats per meter. */
 export const WALL_SETS = [
@@ -129,6 +132,21 @@ export const SIGN_TEXTS = [
   "SOUVENIRS",
   "SURF SHOP",
 ] as const;
+
+type SignText = (typeof SIGN_TEXTS)[number];
+
+/** The trade painted over each walk-in venue's door, from the atlas's rows,
+ * so a ramen shop does not read VARIETY STORE (its own name waits for the
+ * per-room look, #674). */
+const WALK_IN_SIGNS: Partial<Record<RoomId, SignText>> = {
+  "ramen-shop": "RAMEN",
+  "sushi-bar": "SUSHI",
+  "ube-bakery": "BAKERY",
+  "boba-matcha": "BUBBLE TEA",
+  "halo-halo-cafe": "ICE CREAM",
+  "filipino-joint": "DINER",
+  "kamayan-hall": "DINER",
+};
 
 /** Sign board tints: the first SIGN_LIGHT tint a white board with dark
  * lettering (the atlas's first half); the rest tint the lettering on a
@@ -1026,6 +1044,57 @@ export function buildingGeometry(
     g.quad([q[1], p[1], p[2], q[2]], un, tint, tex); // right end
   };
 
+  // the sign band over a shop front: a dark painted board from y0 to y1
+  // with the shop's name over it, both picked by the building's hash
+  const signBand = (f: Face, y0: number, y1: number, text?: SignText) => {
+    const L = f.length;
+    // the sign band: a dark painted board the district's sign hangs over
+    slab(
+      f,
+      0.2,
+      L - 0.2,
+      y0,
+      y1,
+      0.12,
+      [
+        "#2b2622",
+        "#1f2a33",
+        "#7a1f1f",
+        "#1e2e24",
+        "#c9a227",
+        "#2f4f7a",
+        "#e8e2d6",
+        "#1a1a1a",
+      ][Math.floor(r(30) * 8)],
+      [0, 0],
+      0,
+      paint,
+    );
+    // the shop's name over the board: one atlas row, the middle share
+    // of it that matches the band's aspect (a row is 16:1)
+    const tintAt = Math.floor(r(32) * SIGN_TINTS.length);
+    const row =
+      (text
+        ? SIGN_TEXTS.indexOf(text)
+        : Math.floor(r(31) * SIGN_TEXTS.length)) +
+      (tintAt >= SIGN_LIGHT ? SIGN_TEXTS.length : 0);
+    const rows = SIGN_TEXTS.length * 2;
+    const a = Math.min(1, (L - 0.4) / (y1 - y0) / 16);
+    sign.quad(
+      [
+        at(f, 0.2, y0, 0.125),
+        at(f, L - 0.2, y0, 0.125),
+        at(f, L - 0.2, y1, 0.125),
+        at(f, 0.2, y1, 0.125),
+      ],
+      f.n,
+      SIGN_TINTS[tintAt] ?? "#ffffff",
+      [0, 0],
+      [0, 0],
+      [0.5 - a / 2, 1 - (row + 1) / rows, 0.5 + a / 2, 1 - row / rows],
+    );
+  };
+
   for (const f of faces) {
     const L = f.length;
     const wallQuad = (
@@ -1078,7 +1147,34 @@ export function buildingGeometry(
 
     // ground floor
     const storefront = f.front && rc.storefront && !stoop;
-    if (storefront) {
+    const walkIn = f.front ? walkInFor(b.id) : undefined;
+    if (walkIn) {
+      // a walk-in venue (game/city/walkIns.ts): a real open doorway and
+      // empty window openings, their reveals running the front wall's
+      // depth back to the shell inside; WalkInShells draws the clear glass
+      // and the room, so no painted room or door goes here
+      const along = (p: Vec2) =>
+        (p[0] - f.o.x) * f.u.x + (p[1] - f.o.z) * f.u.z;
+      const holes = walkIn.openings.map((o) => {
+        const a = along(o.a),
+          c = along(o.b);
+        return {
+          s0: Math.min(a, c),
+          s1: Math.max(a, c),
+          b: o.bottom,
+          t: o.top,
+        };
+      });
+      punched(f, 0, groundH, holes);
+      const depth = walkIn.shell.front - 0.02;
+      for (const h of holes) {
+        reveals(f, h.s0, h.s1, h.b, h.t, depth);
+        // a dark bulkhead under the glass, as on every shop front
+        if (h.b > 0)
+          slab(f, h.s0, h.s1, 0, h.b, 0.04, "#2a2d31", [0, 0], 0, metal);
+      }
+      signBand(f, groundH - 0.9, groundH - 0.15, WALK_IN_SIGNS[walkIn.venue]);
+    } else if (storefront) {
       // bulkhead, glass band, piers between bays, sign band above
       const bulk = tower ? 0.3 : 0.55;
       const top = groundH - (tower ? 0.5 : 0.95);
@@ -1102,53 +1198,7 @@ export function buildingGeometry(
         tower ? trimTex : wallTex,
         tower ? rc.trimTint : rc.tint,
       );
-      if (!tower) {
-        // the sign band: a dark painted board the district's sign hangs over
-        slab(
-          f,
-          0.2,
-          L - 0.2,
-          top + 0.05,
-          groundH - 0.15,
-          0.12,
-          [
-            "#2b2622",
-            "#1f2a33",
-            "#7a1f1f",
-            "#1e2e24",
-            "#c9a227",
-            "#2f4f7a",
-            "#e8e2d6",
-            "#1a1a1a",
-          ][Math.floor(r(30) * 8)],
-          [0, 0],
-          0,
-          paint,
-        );
-        // the shop's name over the board: one atlas row, the middle share
-        // of it that matches the band's aspect (a row is 16:1)
-        const tintAt = Math.floor(r(32) * SIGN_TINTS.length);
-        const row =
-          Math.floor(r(31) * SIGN_TEXTS.length) +
-          (tintAt >= SIGN_LIGHT ? SIGN_TEXTS.length : 0);
-        const rows = SIGN_TEXTS.length * 2;
-        const y0 = top + 0.05,
-          y1 = groundH - 0.15;
-        const a = Math.min(1, (L - 0.4) / (y1 - y0) / 16);
-        sign.quad(
-          [
-            at(f, 0.2, y0, 0.125),
-            at(f, L - 0.2, y0, 0.125),
-            at(f, L - 0.2, y1, 0.125),
-            at(f, 0.2, y1, 0.125),
-          ],
-          f.n,
-          SIGN_TINTS[tintAt] ?? "#ffffff",
-          [0, 0],
-          [0, 0],
-          [0.5 - a / 2, 1 - (row + 1) / rows, 0.5 + a / 2, 1 - row / rows],
-        );
-      }
+      if (!tower) signBand(f, top + 0.05, groundH - 0.15);
       const pierW = tower ? 0.12 : 0.5;
       for (let i = 0; i <= bays; i++) {
         const s = i * bayW;

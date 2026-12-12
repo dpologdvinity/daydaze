@@ -138,3 +138,22 @@ test("the blocker index agrees with testing every blocker", () => {
     }
   }
 });
+
+test("a walker starting outside its surface recovers at the nearest legal edge", () => {
+  assert.deepEqual(stepInArea(open, [-2, 1], [1, 1], 0.1), [0, 1]);
+});
+
+test("one long step cannot jump a thin wall", () => {
+  const walled: WalkArea = {
+    ...open,
+    blockers: [
+      [
+        [2, -1],
+        [2.2, -1],
+        [2.2, 11],
+        [2, 11],
+      ],
+    ],
+  };
+  assert.ok(stepInArea(walled, [1, 1], [4, 1], 12)[0] < 2);
+});

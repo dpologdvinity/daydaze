@@ -5,6 +5,7 @@
 import { byTier } from "../age.ts";
 import type { WalkArea } from "../areaTypes.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
+import { WALK_INS, walkInFor } from "./walkIns.ts";
 import { FOOD_BLOCKERS } from "./vendors.ts";
 import { MARKET, MARKET_BLOCKERS } from "./nightMarket.ts";
 import { DOG_PARK_BLOCKERS } from "./dogPark.ts";
@@ -2558,14 +2559,20 @@ export const BASE_SOLIDS: readonly (readonly Vec2[])[] = [
   ...GAS_BLOCKERS,
 ];
 
+// A walk-in venue's building is its shell's wall segments, with a real gap
+// at the door, instead of one solid footprint (city/walkIns.ts).
 const CITY_BLOCKERS: readonly (readonly Vec2[])[] = [
-  ...BUILDINGS.map((b) => b.footprint),
+  ...BUILDINGS.flatMap((b) => walkInFor(b.id)?.blockers ?? [b.footprint]),
   ...BASE_SOLIDS,
 ];
 
 /** The walk rules for the whole city: surfaces, solid blockers and doors. */
 export const CITY_AREA: WalkArea = {
-  surfaces: CITY_SURFACES.map((s) => s.polygon),
+  surfaces: [
+    ...CITY_SURFACES.map((s) => s.polygon),
+    // walk-in floors and the thresholds that join them to the sidewalk
+    ...WALK_INS.flatMap((w) => w.surfaces),
+  ],
   blockers: CITY_BLOCKERS,
   portals: BUILDINGS.flatMap((b) =>
     b.door

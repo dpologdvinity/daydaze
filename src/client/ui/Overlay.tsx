@@ -62,7 +62,11 @@ import type { MirrorTab } from "./MirrorPanel.tsx";
 
 import { seatsIn } from "../../game/seats.ts";
 import { seatRequest } from "../world/Seats.tsx";
-import { NEIGHBORHOOD_NAMES, useNeighborhood } from "../city/here.ts";
+import {
+  NEIGHBORHOOD_NAMES,
+  useNeighborhood,
+  useWalkInVenue,
+} from "../city/here.ts";
 import { FoodHud } from "./phone/FoodHud.tsx";
 import { Segmented } from "./controls.tsx";
 import { VenueGames } from "./Minigames.tsx";
@@ -396,6 +400,8 @@ export function Overlay({
   onBuyRecord: (id: string) => void;
 }) {
   const neighborhood = useNeighborhood();
+  // inside a walk-in venue's shell, its panels show as in its own room
+  const walkInVenue = useWalkInVenue();
   const [phone, setPhone] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   // in a taxi the map picks the destination and prices each one
@@ -497,7 +503,7 @@ export function Overlay({
         onSteal={onSteal}
         onCaught={onCaught}
       />
-      <RoomPanel room={room} />
+      <RoomPanel room={room === "city" ? (walkInVenue ?? room) : room} />
       {room === "city" && <FuelStop coins={coins} onSpend={onSpend} />}
       {room === "city" && (
         <>
