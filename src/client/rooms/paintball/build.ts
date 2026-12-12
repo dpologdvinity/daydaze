@@ -7,7 +7,7 @@
 // The bunkers, rivals and beams are Paintball.tsx's. Built once in `useMemo`.
 
 import * as THREE from "three";
-import { PAINT_ARENA } from "../../../game/paintball.ts";
+import { BUNKERS, PAINT_ARENA } from "../../../game/paintball.ts";
 import {
   CONE,
   CYL,
@@ -21,42 +21,39 @@ import {
 } from "../food/real/kit.ts";
 import { canvasTex } from "../shared/materials.ts";
 import { wireGeometry, wireMaterial } from "../real/outdoor.ts";
+import { drawSplat } from "./splat.ts";
 
 const { x0, x1, z0, z1 } = PAINT_ARENA;
 const NET_H = 5;
+/** The net posts: dull, matte galvanized steel. */
+const POST = "#5d6168";
+/** Marker barrel colors on the staging table. */
 const PAINT = ["#e63946", "#2e7dff", "#ffd84f", "#ff4fb3", "#2fbf71"] as const;
+/** Real paintball marks on sand: mostly pale orange, yellow and green. */
+const MARKS = ["#f3b27a", "#efd966", "#8fcf78"] as const;
+const OTHER = ["#f29bb5", "#8fb8f0"] as const;
 
-const splats = new Map<string, THREE.MeshBasicMaterial>();
-/** One old splat in `color`, transparent around it: a blob, six spatters. */
-function splatMaterial(color: string) {
-  const cached = splats.get(color);
+const splats = new Map<string, THREE.MeshStandardMaterial>();
+/** One old splat in `color`, transparent around it, in one of three shapes. */
+function splatMaterial(color: string, shape: number) {
+  const key = `${color}${shape}`;
+  const cached = splats.get(key);
   if (cached) return cached;
-  const m = new THREE.MeshBasicMaterial({
+  const rnd = seeded(913 + shape * 71 + color.charCodeAt(2));
+  const m = new THREE.MeshStandardMaterial({
     color,
-    map: canvasTex(64, 64, (ctx) => {
-      ctx.clearRect(0, 0, 64, 64);
+    map: canvasTex(128, 128, (ctx) => {
+      ctx.clearRect(0, 0, 128, 128);
       ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(32, 32, 14, 0, Math.PI * 2);
-      ctx.fill();
-      for (let k = 0; k < 7; k++) {
-        const a = (k / 7) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.arc(
-          32 + Math.cos(a) * 22,
-          32 + Math.sin(a) * 22,
-          3 + (k % 3),
-          0,
-          Math.PI * 2,
-        );
-        ctx.fill();
-      }
+      ctx.strokeStyle = "#ffffff";
+      drawSplat(ctx, 64, 64, 16 + shape * 2, rnd);
     }),
     transparent: true,
     depthWrite: false,
-    toneMapped: false,
+    roughness: 0.6,
+    metalness: 0,
   });
-  splats.set(color, m);
+  splats.set(key, m);
   return m;
 }
 
@@ -148,16 +145,30 @@ export function buildPaintball(): THREE.Group {
   // the grass apron round the sand
   kit.piece("matte", UP, "#6c8748", [0, -0.012, 0], [200, 1, 200]);
 
-  // old splats on the sand
-  for (let i = 0; i < 24; i++) {
-    const s = 0.5 + rnd() * 1.1;
-    kit.mat(
-      splatMaterial(PAINT[i % PAINT.length] ?? "#e63946"),
-      UP,
-      [x0 + 1 + rnd() * (x1 - x0 - 2), 0.006, z0 + 1 + rnd() * (z1 - z0 - 2)],
-      [s, 1, s],
-      [0, rnd() * 6, 0],
-    );
+  // old marks on the sand, small and clustered round the bunkers they were
+  // shot at
+  for (const c of BUNKERS) {
+    const bx = (c.x0 + c.x1) / 2;
+    const bz = (c.z0 + c.z1) / 2;
+    const near = Math.max(c.x1 - c.x0, c.z1 - c.z0) / 2;
+    for (let k = 0, n = 3 + Math.floor(rnd() * 2); k < n; k++) {
+      const a = rnd() * Math.PI * 2;
+      const d = near + 0.25 + rnd() * 1.3;
+      const pool = rnd() < 0.8 ? MARKS : OTHER;
+      const color = pool[Math.floor(rnd() * pool.length)] ?? MARKS[0];
+      const s = 0.5 + rnd() * 0.4;
+      kit.mat(
+        splatMaterial(color, Math.floor(rnd() * 3)),
+        UP,
+        [
+          Math.min(x1 - 0.6, Math.max(x0 + 0.6, bx + Math.cos(a) * d)),
+          0.006,
+          Math.min(z1 - 0.6, Math.max(z0 + 0.6, bz + Math.sin(a) * d)),
+        ],
+        [s, 1, s],
+        [0, rnd() * 6, 0],
+      );
+    }
   }
 
   // the net: 5 m, dark, posts every 3 m with a cable along the top
@@ -185,18 +196,18 @@ export function buildPaintball(): THREE.Group {
   for (let x = x0; x <= x1 + 0.01; x += 3)
     for (const z of [z0 - 0.1, z1 + 0.1])
       kit.piece(
-        "metal",
+        "matte",
         CYL,
-        "#6a6f78",
+        POST,
         [x, NET_H / 2 + 0.3, z],
         [0.1, NET_H + 0.6, 0.1],
       );
   for (let z = z0 + 3; z < z1; z += 3)
     for (const x of [x0 - 0.1, x1 + 0.1])
       kit.piece(
-        "metal",
+        "matte",
         CYL,
-        "#6a6f78",
+        POST,
         [x, NET_H / 2 + 0.3, z],
         [0.1, NET_H + 0.6, 0.1],
       );
