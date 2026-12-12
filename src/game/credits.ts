@@ -272,7 +272,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/lowpoly-gas-pump-4d0ff15fbc93421bac8a8318968fbe62",
         usedFor:
-          "The fuel dispensers under the city gas stations' canopies (public/models/meshy/street/gas-pump.glb, meshopt and WebP optimized, instanced).",
+          "The fuel dispensers under the city gas stations' canopies, trimmed to the cabinet (art/street/trim_gas_pump.mjs), optimized and instanced.",
       },
       {
         title: "Jaguar/Daimler XJ X308 Pack",
@@ -3440,14 +3440,6 @@ export const CREDITS: readonly {
           "Short-sleeve blouse, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
-        title: "Harvey_CropTopSweater1",
-        author: "callharvey3d",
-        license: "CC-BY",
-        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1256/1653266595/harvey_sweater2.mhclo",
-        usedFor:
-          "Crop sweater, fitted to both doll rigs with a grayscale detail map for tinting.",
-      },
-      {
         title: "Harvey_Female_scrubtop2",
         author: "callharvey3d",
         license: "CC-BY",
@@ -3494,22 +3486,6 @@ export const CREDITS: readonly {
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/1652/1207698672/asymmetric_tunic_and_sash.mhclo",
         usedFor:
           "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
-      },
-      {
-        title: "Jacket_T01",
-        author: "el_toba",
-        license: "CC0 1.0",
-        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6738/1130548557/Jacket_T01.mhclo",
-        usedFor:
-          "Mottled tee, fitted to both doll rigs with a grayscale detail map for tinting.",
-      },
-      {
-        title: "base_uniform",
-        author: "JALdMIC",
-        license: "CC-BY",
-        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6992/451311760/uniform.mhclo",
-        usedFor:
-          "Pocket shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
         title: "Corset raw",
@@ -3584,14 +3560,6 @@ export const CREDITS: readonly {
           "Bikini bottom, shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
-        title: "SR Bikini Bottom 02 (fused cloth and skin)",
-        author: "spamrakuen",
-        license: "CC0 1.0",
-        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6454/1085774595/sr_bikini_bottom_02.mhclo",
-        usedFor:
-          "Bikini bottom, high-cut, fitted to both doll rigs with a grayscale detail map for tinting.",
-      },
-      {
         title: "Skimpy Leotard",
         author: "Umongus",
         license: "CC0 1.0",
@@ -3622,14 +3590,6 @@ export const CREDITS: readonly {
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/942/847010670/working_suit.mhclo",
         usedFor:
           "Coveralls, fitted to both doll rigs with a grayscale detail map for tinting.",
-      },
-      {
-        title: "Kay's Dress",
-        author: "MsKayRae",
-        license: "CC-BY",
-        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6069/824006694/Kay_Dress.mhclo",
-        usedFor:
-          "Long-sleeve mini dress, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
         title: "SR Santa Dress 01 Christmas XMAS",
