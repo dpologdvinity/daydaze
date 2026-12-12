@@ -20,11 +20,10 @@ import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useGardenState } from "./garden/gardenSession.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
-import { HdriLight } from "./shared/HdriLight.tsx";
+import { DaySky } from "./shared/DaySky.tsx";
 import { RealTrees } from "./shared/RealTrees.tsx";
 import { useWorkClip } from "./shared/game3d/workClip.ts";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { RoomSky } from "./shared/RoomSky.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { GardenDressing } from "./garden/Dressing.tsx";
 import { Butterflies } from "../world/Butterflies.tsx";
@@ -298,14 +297,9 @@ export function Garden({ onPick }: { onPick: PickHandler }): JSX.Element {
   return (
     <>
       <color attach="background" args={["#cde3f7"]} />
-      <RoomSky horizon="#cde3f7" />
       <fog attach="fog" args={["#cde3f7", 32, 100]} />
-      {/* high tier: a real partly cloudy sky lights the lot and is its backdrop */}
-      <HdriLight
-        file="kloofendal_48d_partly_cloudy_puresky"
-        intensity={0.7}
-        sky={1.3}
-      />
+      {/* a real partly cloudy sky on the high tier, the gradient dome on the low */}
+      <DaySky horizon="#cde3f7" />
       <hemisphereLight args={["#fffbe6", "#3d6b1f", 0.7]} />
       <directionalLight
         position={[14, 22, 12]}

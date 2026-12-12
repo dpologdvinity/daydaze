@@ -134,6 +134,9 @@ const SETS: readonly (readonly [string, Source, string?])[] = [
   ["gravel_ground_01", "polyhaven"],
   ["wood_chips", "polyhaven"],
   ["granite_tile_03", "polyhaven"],
+  // real-city water rooms: damp beach sand at the waterline and reef sand
+  ["damp_sand", "polyhaven"],
+  ["coast_sand_02", "polyhaven"],
 ];
 
 async function download(url: string, to: string) {

@@ -2667,6 +2667,65 @@ export const CREDITS: readonly {
         usedFor: "Shells on the counter at Swell Surf Co., simplified.",
       },
       {
+        title: "Ocean Buoy",
+        author: "Mateusz Sadek",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ocean_buoy",
+        usedFor:
+          "Channel buoys off the Marina and the Seaside Swim, simplified.",
+      },
+      {
+        title: "Lateral Sea Marker",
+        author: "Kuutti Siitonen, James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/lateral_sea_marker",
+        usedFor: "The channel marker at the Marina's entrance, simplified.",
+      },
+      {
+        title: "Old Tyre",
+        author: "MP",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/old_tyre",
+        usedFor: "Dock fenders at the Marina, simplified.",
+      },
+      {
+        title: "Wooden Crate 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_crate_01",
+        usedFor: "Dock boxes at the Marina, simplified.",
+      },
+      {
+        title: "Coast Rocks 05",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/coast_rocks_05",
+        usedFor:
+          "Rocks on the Mermaid Cove's shore and the reef's sand, simplified.",
+      },
+      {
+        title: "Rock Moss Set 01",
+        author: "Kless Gyzen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/rock_moss_set_01",
+        usedFor: "The Mermaid Cove's mossy sea-cave mouth, simplified.",
+      },
+      {
+        title: "Lambis Shell",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/lambis_shell",
+        usedFor:
+          "Shells on the Mermaid Cove's sand and the reef floor, simplified.",
+      },
+      {
+        title: "Treasure Chest",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/treasure_chest",
+        usedFor: "The Mermaid Cove's treasure chest, simplified.",
+      },
+      {
         title: "Barber Shop Chair 01",
         author: "Fernando Quinn",
         license: "CC0 1.0",
@@ -3038,6 +3097,7 @@ export const CREDITS: readonly {
         usedFor:
           "Potted plants on the Marquise Rooftop (art/nightlife/fetch_models.mjs).",
       },
+
       {
         title: "Croissant",
         author: "Greg Zaal, Dario Barresi",
@@ -5187,6 +5247,20 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/granite_tile_03",
         usedFor: "The plaza's granite paving.",
+      },
+      {
+        title: "Damp Sand",
+        author: "eye-candy.xyz",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/damp_sand",
+        usedFor: "The Seaside Swim's wet sand at the waterline.",
+      },
+      {
+        title: "Coast Sand 02",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/coast_sand_02",
+        usedFor: "The reef's seabed sand.",
       },
       {
         title: "Leather White",
