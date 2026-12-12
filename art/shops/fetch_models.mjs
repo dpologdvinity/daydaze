@@ -1,6 +1,6 @@
 // Downloads the Poly Haven (CC0) furniture and fixtures the four shops use
 // (Petal & Stem, Dog-Ear Books, Vinyl Vault, Rewind Video, Thrift Temple,
-// Skyline Supply, Swell Surf Co., Blowout Bar, Clay Day, Gallery 44, Ink & Needle, Museo ng Little Manila) and optimizes each
+// Skyline Supply, Swell Surf Co., Blowout Bar, Clay Day, Gallery 44, Ink & Needle, Museo ng Little Manila, the sport rooms) and optimizes each
 // to a single meshopt + WebP glb in public/models/shops/<id>.glb.
 //   node art/shops/fetch_models.mjs [id...]
 // Sources are recorded in docs/assets.md and src/game/credits.ts. Raw
@@ -41,6 +41,9 @@ const MODELS = {
   sungka_board: 0.2,
   carved_wooden_plate: 0.5,
   brass_diya_lantern: 0.1,
+  painted_wooden_bench: 1,
+  plastic_crate_02: 0.25,
+  wooden_crate_01: 0.25,
 };
 
 mkdirSync(OUT, { recursive: true });

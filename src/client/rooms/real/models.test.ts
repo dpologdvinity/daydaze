@@ -20,6 +20,10 @@ const ROOMS = [
   "Dealership.tsx",
   "Galleria.tsx",
   "GreenHaze.tsx",
+  "Gym.tsx",
+  "Courtside.tsx",
+  "IceRink.tsx",
+  "RollerRink.tsx",
 ];
 const MODELS = new URL("../../../../public/models/", import.meta.url);
 

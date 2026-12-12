@@ -18,6 +18,11 @@ export const BENCH_SEATS: readonly Vec2[] = [3, 4, 6, 7].map((x): Vec2 => [
   BENCH_Z,
 ]);
 export const DJ: Vec2 = [0, -7.2];
+/** The lockers down the west wall north of the counter, the arcade corner
+ * at the north-east and the snack bar along the east wall. */
+export const LOCKERS = { x0: -11, x1: -10.5, z0: -6.8, z1: -1.4 } as const;
+export const ARCADE = { x0: 10.1, x1: 11, z0: -7.4, z1: -3 } as const;
+export const SNACK = { x0: 10.1, x1: 11, z0: 0.8, z1: 4.8 } as const;
 
 export const EXIT: Vec2 = [-2, 7.2];
 export const SPAWN: Vec2 = [-2, 6.1];
@@ -48,4 +53,5 @@ export const FLOOR: readonly Vec2[] = box(
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   box(DJ[0] - 1.2, FLOOR_BOUNDS.z0, DJ[0] + 1.2, DJ[1] + 0.5),
+  ...[LOCKERS, ARCADE, SNACK].map((f) => box(f.x0, f.z0, f.x1, f.z1)),
 ];

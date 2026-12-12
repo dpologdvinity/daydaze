@@ -49,6 +49,18 @@ const CLIENT: Look = {
   shadow: "#ffd1f0",
 };
 
+/** A second client, in the sixth chair. */
+const CLIENT2: Look = {
+  skin: "#94603f",
+  hairStyle: "afro",
+  hairColor: "#1b1014",
+  lips: "lips-burgundy-cherry",
+  brows: "brows-sculpted-espresso",
+  outfit: "blouse",
+  outfitColor: "#ffd1f0",
+  shadow: "#ff8ac8",
+};
+
 /** The merged salon and its one-sided ceiling, built once on mount. */
 function useRoom() {
   const built = useMemo(() => {
@@ -76,7 +88,7 @@ function useRoom() {
 }
 
 /**
- * The Blowout Bar on Gallery Row: pale yellow walls, three styling chairs at
+ * The Blowout Bar on Gallery Row: pale yellow walls, eight styling stations in a row at
  * LED mirrors, a product wall, a reception desk and a stylist who sells the
  * salon's colors and cuts. Tap her (or the dock's button) to shop; sit in a
  * chair to see yourself in the mirror.
@@ -127,20 +139,35 @@ export function Salon({ onPick }: { onPick: PickHandler }): JSX.Element {
         k={3.2}
         position={[0, 2.85, bounds.z0 + 0.02]}
       />
-      {/* a client in the first chair */}
-      <group
-        position={[SALON.chairs[0][0], 0.55 - 0.48, SALON.chairs[0][1]]}
-        rotation-y={Math.PI}
-      >
-        <Doll look={CLIENT} mood="sit" seed={351} />
-      </group>
+      <ShopSet
+        model="Sofa_01"
+        width={1.7}
+        depth={0.85}
+        height={0.85}
+        at={[[-5.55, 0, 2.9, Math.PI / 2]]}
+      />
+      {/* clients in two of the chairs, hair being done */}
+      {(
+        [
+          [2, CLIENT, 351],
+          [5, CLIENT2, 353],
+        ] as const
+      ).map(([i, look, seed]) => (
+        <group
+          key={i}
+          position={[SALON.chairs[i][0], 0.55 - 0.48, SALON.chairs[i][1]]}
+          rotation-y={Math.PI}
+        >
+          <Doll look={look} mood="sit" seed={seed} />
+        </group>
+      ))}
       <TalkingNpc
         name="Dani"
         role="coat-check"
         look={STYLIST}
         mood="idle"
         at={[SALON.stylist[0], 0, SALON.stylist[1]]}
-        rot={-Math.PI / 2}
+        rot={Math.PI / 2}
         seed={352}
         greet
         context={{ venue: "salon", neighborhood: "arts-district" }}

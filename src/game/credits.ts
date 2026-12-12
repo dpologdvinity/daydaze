@@ -2705,6 +2705,29 @@ export const CREDITS: readonly {
           "Brass lanterns in the wall cases at Museo ng Little Manila, simplified.",
       },
       {
+        title: "Painted Wooden Bench",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/painted_wooden_bench",
+        usedFor: "Benches round the ice at the Park Ice Rink.",
+      },
+      {
+        title: "Plastic Crate 02",
+        author: "Fabi_G",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/plastic_crate_02",
+        usedFor:
+          "Equipment crates against the east wall at Flip City Gymnastics, simplified.",
+      },
+      {
+        title: "Wooden Crate 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_crate_01",
+        usedFor:
+          "Crates of rental skates on the counter at the Starlite Roller Disco, simplified.",
+      },
+      {
         title: "Planter Pot Clay",
         author: "Amal Kumar",
         license: "CC0 1.0",
