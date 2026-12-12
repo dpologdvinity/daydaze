@@ -455,3 +455,23 @@ Costs added this session (for the cleanup model):
   keep a dead Japanese branch; `src/client/rooms/README.md` predates the
   rebuilds. The clubs commit first deleted `pulse/Decor.tsx`, which the
   roller rink and candy store still import; restored in `afafcbd4`.
+- **Rooms, waves 4 to 9, and the walk-in interiors** (2026-12-12 afternoon,
+  commits `2d9eb185` to `040ff995`): shops (florist, bookshop, vinyl, video,
+  thrift, bodega, surf, Sugar Rush, salon, piercing, pottery, gallery,
+  dealership, Galleria, museum, Green Haze), the big-lot food rooms
+  (`food/wave3/Hall.tsx`: Kamayan Hall, Espresso Lab, Skate-Up Diner, Lune)
+  and bars wave 2 (Back Room, Cellar 214, Coconut Grove, Midnight Horn), all
+  on `rooms/real/shop.ts`, `ShopSet.tsx` and `real/bar.ts`. The walk-in
+  interiors (#669, `2917da30`): World hands CityScene a `renderRoom` from
+  its SCENES table, `WalkInInteriors.tsx` mounts the nearest two rooms
+  within 60 m at the registry's origin and yaw, `shared/embedded.ts` strips
+  a room's own sky, mirror floor, exit pads and greeting; seats move with
+  the room (`walkInSeats.ts`); `?interiors=0` empties the shells. Found in
+  the gallery and fixed the same day: the high tier always drew the mirror
+  floor, so every shop read flooded (`Floor` `matte` prop, `d9b24fe6`,
+  `14c16543`, `65e84b96`); thrift garments were colored cards (`1b949f03`).
+  Still wrong: the Blowout Bar is three chairs on an empty floor; Cellar
+  214's hex tile dots read as holes; by day the storefront glass reads as
+  open holes and at night the interior glow is faint (#667, in flight); the
+  Ube sidewalk is 320 draw calls on the low tier before any room mounts
+  (#666); the park shot still shows the old lawn (agent in flight).
