@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import {
+  PLAYER_FILL,
   addFill,
   addGlass,
   spillAt,
@@ -73,4 +74,15 @@ test("a pane takes the sky's sheen toward grazing angles and the fill at night",
   assert.equal(Reflect.get(shader.uniforms, "interiorFill"), INTERIOR_FILL);
   assert.match(shader.fragmentShader, /pow\(1\.0 - facing, 4\.0\)/);
   assert.match(shader.fragmentShader, /#include <opaque_fragment>/);
+});
+
+test("a copy can read the player's fill instead of the room's", () => {
+  const copy = filled(new THREE.MeshStandardMaterial(), PLAYER_FILL);
+  assert.ok(copy);
+  const shader = {
+    uniforms: {},
+    fragmentShader: "void main() {\n#include <emissivemap_fragment>\n}",
+  };
+  addFill(shader, PLAYER_FILL);
+  assert.equal(Reflect.get(shader.uniforms, "interiorFill"), PLAYER_FILL);
 });

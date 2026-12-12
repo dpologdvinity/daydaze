@@ -14,8 +14,13 @@ export const NIGHT_FILL = 1.05;
 /** The fill's color: warm, like shop ceiling lights. */
 export const WARM = new THREE.Color("#ffd9ad");
 
-/** The one uniform every filled material reads. */
+/** The one uniform every filled room material reads. */
 export const INTERIOR_FILL: THREE.IUniform<THREE.Color> = {
+  value: new THREE.Color(0, 0, 0),
+};
+/** The player's own: the interior fill while she stands inside a walk-in
+ * venue, black on the street (WalkInInteriors sets it each frame). */
+export const PLAYER_FILL: THREE.IUniform<THREE.Color> = {
   value: new THREE.Color(0, 0, 0),
 };
 
@@ -31,11 +36,14 @@ export function setInteriorFill(neon: number): void {
 }
 
 /** Adds the fill to a lit material's fragment shader. */
-export function addFill(shader: {
-  uniforms: Record<string, THREE.IUniform>;
-  fragmentShader: string;
-}): void {
-  shader.uniforms.interiorFill = INTERIOR_FILL;
+export function addFill(
+  shader: {
+    uniforms: Record<string, THREE.IUniform>;
+    fragmentShader: string;
+  },
+  fill: THREE.IUniform<THREE.Color> = INTERIOR_FILL,
+): void {
+  shader.uniforms.interiorFill = fill;
   shader.fragmentShader =
     "uniform vec3 interiorFill;\n" +
     shader.fragmentShader.replace(
@@ -63,15 +71,19 @@ function isLit(m: THREE.Material): m is Lit {
  * A filled copy of `m`, or null for a material to leave alone: unlit ones
  * (basic, shader), and lamps and signs, which glow on their own and may
  * be animated through the original. The copy runs the original's own
- * shader patch first (box mapping, garments), then adds the fill.
+ * shader patch first (box mapping, garments), then adds `fill`. Copies
+ * bound to different fills share one shader program.
  */
-export function filled<M extends THREE.Material>(m: M): M | null {
+export function filled<M extends THREE.Material>(
+  m: M,
+  fill: THREE.IUniform<THREE.Color> = INTERIOR_FILL,
+): M | null {
   if (!isLit(m)) return null;
   if (m.emissiveMap || m.emissive.getHex() !== 0) return null;
   const copy = m.clone();
   copy.onBeforeCompile = (shader, renderer) => {
     m.onBeforeCompile(shader, renderer);
-    addFill(shader);
+    addFill(shader, fill);
   };
   copy.customProgramCacheKey = () =>
     `${m.customProgramCacheKey()}|interior-fill`;

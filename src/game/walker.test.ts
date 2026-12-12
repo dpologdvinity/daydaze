@@ -64,12 +64,13 @@ test("a portal fires once per visit and then the walker is leaving", () => {
 });
 
 test("the city door fires from the sidewalk without any frame timing", () => {
-  const w = createWalker({ position: [112, -9], yaw: 0 });
+  // the Back Room's unmarked door (the Velvet Room's is a walk-in doorway)
+  const w = createWalker({ position: [151, -9], yaw: 0 });
   let portal = null;
   for (let i = 0; i < 400 && !portal; i++) {
     portal = stepWalker(w, CITY_AREA, [0, -1], SIM_STEP).portal;
   }
-  assert.equal(portal?.target, "velvet-room");
+  assert.equal(portal?.target, "back-room");
 });
 
 test("a speed scale covers ground faster, as on skates", () => {

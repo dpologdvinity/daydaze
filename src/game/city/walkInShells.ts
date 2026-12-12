@@ -8,6 +8,11 @@
 // these, and city/walkIns.ts places them.
 import { INTERIOR_FLOOR } from "../food/interiors.ts";
 import * as KAMAYAN from "../kamayanHall.ts";
+import * as BOWLING from "../bowlingAlley.ts";
+import * as KARAOKE from "../karaoke.ts";
+import * as LA_NOCHE from "../laNoche.ts";
+import * as WAREHOUSE from "../warehouse.ts";
+import { PULSE_FLOOR, VELVET_ROOM_FLOOR } from "../clubFloors.ts";
 import type { RoomId } from "../roomTypes.ts";
 import type { Vec2 } from "../walk.ts";
 
@@ -40,6 +45,9 @@ export type ShellSpec = {
   walk: readonly Vec2[];
   /** Furniture the walker goes around. */
   blockers: readonly (readonly Vec2[])[];
+  /** How far the threshold strip reaches in past the front wall's inner
+   * face, to meet a walk floor that stops short of it (default 0.2 m). */
+  thresholdIn?: number;
   /** Furnished proxy boxes, local [x0, z0, x1, z1, height], so the room
    * reads as a shop from the sidewalk before its contents stream in. */
   props: readonly (readonly [number, number, number, number, number])[];
@@ -109,8 +117,103 @@ const KAMAYAN_SHELL: ShellSpec = {
   ],
 };
 
-/** The pilot venues (the seven FOOD_ROOM_EXITS destinations of #665) and
- * their shells. Rooms not listed keep their teleport door. */
+/**
+ * A club, karaoke bar or alley (#670): its room's walls stand `outer` from
+ * the middle on either side and `back` behind, its open front (where the
+ * standalone camera looks in) at `front`. In the city that front becomes a
+ * 0.3 m wall with a 2 m door at `door` and no glass: a club shows a lit
+ * doorway, not a window. The walk floor and furniture are the room's own.
+ */
+function club(o: {
+  outer: number;
+  back: number;
+  front: number;
+  height: number;
+  door?: number;
+  walk: readonly Vec2[];
+  blockers?: readonly (readonly Vec2[])[];
+}): ShellSpec {
+  const zs = o.walk.map(([, z]) => z);
+  const walkFront = Math.max(...zs);
+  return {
+    bounds: { x0: -o.outer, x1: o.outer, z0: o.back, z1: o.front + 0.3 },
+    wall: 0.2,
+    front: 0.3,
+    height: o.height,
+    entrance: [o.door ?? 0, o.front],
+    door: { width: 2, height: Math.min(2.8, o.height - 0.4) },
+    windows: [],
+    walk: o.walk,
+    blockers: o.blockers ?? [],
+    thresholdIn: o.front - walkFront + 0.2,
+    props: [],
+  };
+}
+
+/** The venues inside bigger buildings, as their rooms are built (their
+ * walls, `HEIGHT` and floors in src/client/rooms/ and src/game/). The
+ * Violet Hour waits: its 12 m room does not fit its 8 m lot (the spec's
+ * reauthored interior, #670). */
+const CLUB_SHELLS: Partial<Record<RoomId, ShellSpec>> = {
+  // velvet/layout.ts: walls at x = +-6 and z = -6, 0.2 thick; front z = 6
+  "velvet-room": club({
+    outer: 6.2,
+    back: -6.2,
+    front: 6,
+    height: 3.5,
+    walk: VELVET_ROOM_FLOOR,
+  }),
+  // pulse/layout.ts: slabs centered on x = +-6.6 and z = -7; 14.2 m sides
+  pulse: club({
+    outer: 6.7,
+    back: -7.1,
+    front: 7.1,
+    height: 5,
+    walk: PULSE_FLOOR,
+  }),
+  // lanoche/build.ts: inner faces x = +-6.3, z = -6.2; 13 m sides
+  "la-noche": club({
+    outer: 6.5,
+    back: -6.4,
+    front: 6.5,
+    height: 4.4,
+    walk: LA_NOCHE.FLOOR,
+    blockers: LA_NOCHE.BLOCKERS,
+  }),
+  // karaoke/build.ts: inner faces x = +-5.8, z = -6; ceiling to z = 5.85
+  karaoke: club({
+    outer: 6,
+    back: -6.2,
+    front: 5.85,
+    height: 4.4,
+    walk: KARAOKE.FLOOR,
+    blockers: KARAOKE.BLOCKERS,
+  }),
+  // bowling/build.ts: walls at x = +-6, from the pits (z = -18.6) to the
+  // front at z = 10.4; its door is off center, by the shoe counter
+  bowling: club({
+    outer: 6.3,
+    back: -18.8,
+    front: 10.4,
+    height: 4.2,
+    door: BOWLING.EXIT[0],
+    walk: BOWLING.FLOOR,
+    blockers: BOWLING.BLOCKERS,
+  }),
+  // Warehouse.tsx: 0.3 m walls centered on x = +-7.6 and z = -7.2;
+  // ceiling to z = 6.75
+  warehouse: club({
+    outer: 7.75,
+    back: -7.35,
+    front: 6.75,
+    height: 6,
+    walk: WAREHOUSE.FLOOR,
+    blockers: WAREHOUSE.BLOCKERS,
+  }),
+};
+
+/** The walk-in venues and their shells: the seven FOOD_ROOM_EXITS pilots
+ * of #665 and the clubs of #670. Rooms not listed keep their teleport door. */
 export const WALK_IN_SHELLS: Partial<Record<RoomId, ShellSpec>> = {
   // ceilings as the rebuilt rooms set them (their `H`); Kamayan Hall's is
   // its own 3.8 m hall
@@ -121,6 +224,7 @@ export const WALK_IN_SHELLS: Partial<Record<RoomId, ShellSpec>> = {
   "halo-halo-cafe": standard(2.8),
   "ramen-shop": standard(2.7),
   "sushi-bar": standard(3.0),
+  ...CLUB_SHELLS,
 };
 
 /** A shell's frontage along the street and its depth into the block. */

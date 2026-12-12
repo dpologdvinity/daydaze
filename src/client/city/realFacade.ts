@@ -1919,8 +1919,10 @@ export function buildingGeometry(
       }
     }
 
-    // fire escape on the front of walk-ups: a landing per floor and stairs between
-    if (rc.fireEscape && f.front && floors >= 2 && bays >= 3) {
+    // fire escape on the front of walk-ups: a landing per floor and stairs
+    // between; none over a walk-in's doorway, where its ladder would hang
+    // through the shop's front wall into the room
+    if (rc.fireEscape && f.front && !walkIn && floors >= 2 && bays >= 3) {
       const center =
         ((bays - 1) * 0.5 + 0.5 + (r(70) < 0.5 ? -1 : 0)) * bayW + bayW / 2;
       if (out && MESHY_ESCAPES) {

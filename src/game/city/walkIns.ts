@@ -104,6 +104,50 @@ export function cityDirection(f: FloorPlacement, [x, z]: Vec2): Vec2 {
   return [c * x + s * z, -s * x + c * z];
 }
 
+/**
+ * The venues inside bigger buildings (#670): each building's footprint and
+ * sidewalk door marker as layout.ts has them (walkIns.test.ts checks they
+ * still match; this module cannot import layout.ts, which imports it).
+ */
+export const CLUB_LOTS: readonly (Omit<Lot, "fill"> & { venue: RoomId })[] = [
+  {
+    venue: "velvet-room",
+    building: "velvet-room",
+    rect: { x0: 100, z0: -40, x1: 124, z1: -14 },
+    door: [112, -12.5],
+  },
+  {
+    venue: "pulse",
+    building: "pulse",
+    rect: { x0: 100, z0: 14, x1: 126, z1: 40 },
+    door: [113, 12.5],
+  },
+  {
+    venue: "la-noche",
+    building: "la-noche",
+    rect: { x0: 74, z0: -64, x1: 98, z1: -18 },
+    door: [72.2, -40],
+  },
+  {
+    venue: "karaoke",
+    building: "karaoke-loft",
+    rect: { x0: 100, z0: 48, x1: 126, z1: 84 },
+    door: [128, 66],
+  },
+  {
+    venue: "bowling",
+    building: "suburb-5",
+    rect: { x0: -297, z0: -246, x1: -267, z1: -216 },
+    door: [-282, -247.5],
+  },
+  {
+    venue: "warehouse",
+    building: "bassline",
+    rect: { x0: 136, z0: 48, x1: 176, z1: 90 },
+    door: [134.2, 60],
+  },
+];
+
 /** Rounded to the millimeter, so cardinal turns give exact corners. */
 const mm = (v: number) => Math.round(v * 1000) / 1000;
 
@@ -121,25 +165,49 @@ const THRESHOLD_OUT = 1.3;
 /** How far it runs in past the front wall's inner face, onto the floor. */
 const THRESHOLD_IN = 0.2;
 
-/** Places one shell on its storefront's lot and derives everything else. */
-function place(venue: RoomId, shell: ShellSpec): WalkIn {
-  const owner = FOOD_VENUES.find((v) => v.room === venue);
-  const building = FOOD_STOREFRONTS.find((b) => b.id === `food-${owner?.id}`);
-  const exit = FOOD_ROOM_EXITS.find((e) => e.room === venue);
-  if (!owner || !building || !exit)
-    throw new Error(`no storefront for walk-in ${venue}`);
-  const xs = building.footprint.map(([x]) => x);
-  const zs = building.footprint.map(([, z]) => z);
-  const bx0 = Math.min(...xs),
-    bx1 = Math.max(...xs);
-  const bz0 = Math.min(...zs),
-    bz1 = Math.max(...zs);
-  // the row's street (and its sidewalk door marker) is on this side
-  const out = exit.door[0] < bx0 ? -1 : 1;
-  const yaw = (out * Math.PI) / 2;
+/** A lot a walk-in stands on: its building's footprint rectangle, the
+ * sidewalk door marker in front of the face that takes the doorway, and
+ * whether the shell is the whole building (a storefront sized for it) or
+ * stands inside a bigger one against that face. */
+type Lot = {
+  building: string;
+  rect: { x0: number; z0: number; x1: number; z1: number };
+  door: Vec2;
+  fill: "exact" | "inside";
+};
+
+/** The parts of rectangle `b` outside rectangle `s` (s inside b): up to
+ * four rectangles, so the rest of a big building stays solid. */
+function rectMinus(b: Lot["rect"], s: Lot["rect"]): Vec2[][] {
+  const out: Vec2[][] = [];
+  const add = (x0: number, z0: number, x1: number, z1: number) => {
+    if (x1 - x0 > 1e-6 && z1 - z0 > 1e-6) out.push(rect(x0, z0, x1, z1));
+  };
+  add(b.x0, b.z0, s.x0, b.z1);
+  add(s.x1, b.z0, b.x1, b.z1);
+  add(s.x0, b.z0, s.x1, s.z0);
+  add(s.x0, s.z1, s.x1, b.z1);
+  return out;
+}
+
+/** Places one shell on its lot and derives everything else. The doorway
+ * goes on the face nearest the lot's door marker, at the marker's place
+ * along that face. */
+function place(venue: RoomId, shell: ShellSpec, lot: Lot): WalkIn {
+  const { x0: bx0, z0: bz0, x1: bx1, z1: bz1 } = lot.rect;
+  const [dx, dz] = lot.door;
+  // the face the door marker stands in front of, and its outward normal
+  const faces: { gap: number; normal: Vec2; front: Vec2 }[] = [
+    { gap: Math.abs(dx - bx0), normal: [-1, 0], front: [bx0, dz] },
+    { gap: Math.abs(dx - bx1), normal: [1, 0], front: [bx1, dz] },
+    { gap: Math.abs(dz - bz0), normal: [0, -1], front: [dx, bz0] },
+    { gap: Math.abs(dz - bz1), normal: [0, 1], front: [dx, bz1] },
+  ];
+  const face = faces.reduce((a, c) => (c.gap < a.gap ? c : a));
+  const normal = face.normal;
+  // the turn that points the room's +z (out of its door) along the normal
+  const yaw = Math.atan2(normal[0], normal[1]);
   const { x0, x1, z0, z1 } = shell.bounds;
-  // the middle of the shell's front lands on the middle of the lot's front
-  const front: Vec2 = [out < 0 ? bx0 : bx1, (bz0 + bz1) / 2];
   const turned = cityDirection(
     {
       key: "ground",
@@ -149,11 +217,11 @@ function place(venue: RoomId, shell: ShellSpec): WalkIn {
       entrance: [0, 0],
       facing: [0, 1],
     },
-    [(x0 + x1) / 2, z1],
+    [shell.entrance[0], z1],
   );
   const floor: FloorPlacement = {
     key: "ground",
-    origin: [mm(front[0] - turned[0]), 0, mm(front[1] - turned[1])],
+    origin: [mm(face.front[0] - turned[0]), 0, mm(face.front[1] - turned[1])],
     yaw,
     walk: shell.walk,
     entrance: shell.entrance,
@@ -165,17 +233,29 @@ function place(venue: RoomId, shell: ShellSpec): WalkIn {
   };
   const poly = (points: readonly Vec2[]) => points.map(world);
   const footprint = poly(rect(x0, z0, x1, z1));
-  // the transformed shell must be the lot exactly, or the facade and the
-  // walls would part: fail here rather than ship a gap
   const fx = footprint.map(([x]) => x),
     fz = footprint.map(([, z]) => z);
-  if (
-    Math.abs(Math.min(...fx) - bx0) > 1e-6 ||
-    Math.abs(Math.max(...fx) - bx1) > 1e-6 ||
-    Math.abs(Math.min(...fz) - bz0) > 1e-6 ||
-    Math.abs(Math.max(...fz) - bz1) > 1e-6
-  )
-    throw new Error(`walk-in ${venue} does not fit ${building.id}`);
+  const sr = {
+    x0: Math.min(...fx),
+    x1: Math.max(...fx),
+    z0: Math.min(...fz),
+    z1: Math.max(...fz),
+  };
+  // a storefront's shell must be its lot exactly, or the facade and the
+  // walls would part; a shell in a bigger building must stay inside it:
+  // fail here rather than ship a gap or a wall through the street
+  const fits =
+    lot.fill === "exact"
+      ? Math.abs(sr.x0 - bx0) < 1e-6 &&
+        Math.abs(sr.x1 - bx1) < 1e-6 &&
+        Math.abs(sr.z0 - bz0) < 1e-6 &&
+        Math.abs(sr.z1 - bz1) < 1e-6
+      : sr.x0 >= bx0 - 1e-6 &&
+        sr.x1 <= bx1 + 1e-6 &&
+        sr.z0 >= bz0 - 1e-6 &&
+        sr.z1 <= bz1 + 1e-6;
+  if (!fits) throw new Error(`walk-in ${venue} does not fit ${lot.building}`);
+  const rest = lot.fill === "inside" ? rectMinus(lot.rect, sr) : [];
 
   const { wall, front: thick, height, door, entrance } = shell;
   const inner = z1 - thick;
@@ -225,20 +305,32 @@ function place(venue: RoomId, shell: ShellSpec): WalkIn {
   });
   return {
     venue,
-    building: building.id,
+    building: lot.building,
     shell,
     floor,
     aperture: {
       center: world([entrance[0], z1]),
-      normal: [out, 0],
+      normal,
       width: door.width,
       height: door.height,
     },
     footprint,
-    blockers: [...walls.map(poly), ...shell.blockers.map(poly)],
+    blockers: [
+      ...walls.map(poly),
+      ...shell.blockers.map(poly),
+      // the rest of a bigger building, solid as before
+      ...rest,
+    ],
     surfaces: [
       poly(shell.walk),
-      poly(rect(d0, inner - THRESHOLD_IN, d1, z1 + THRESHOLD_OUT)),
+      poly(
+        rect(
+          d0,
+          inner - (shell.thresholdIn ?? THRESHOLD_IN),
+          d1,
+          z1 + THRESHOLD_OUT,
+        ),
+      ),
     ],
     cameraWalls: [
       ...walls.map(([[a, b], , [c, d]]) => volume(a, b, c, d, 0, top)),
@@ -253,11 +345,40 @@ function place(venue: RoomId, shell: ShellSpec): WalkIn {
   };
 }
 
-/** Every enabled walk-in, in FOOD_ROOM_EXITS order. */
-export const WALK_INS: readonly WalkIn[] = FOOD_ROOM_EXITS.flatMap((e) => {
-  const shell = WALK_IN_SHELLS[e.room];
-  return shell ? [place(e.room, shell)] : [];
-});
+/** The food storefronts sized for their shells (food/storefronts.ts). */
+function foodLot(room: RoomId): Lot {
+  const owner = FOOD_VENUES.find((v) => v.room === room);
+  const building = FOOD_STOREFRONTS.find((b) => b.id === `food-${owner?.id}`);
+  const exit = FOOD_ROOM_EXITS.find((e) => e.room === room);
+  if (!owner || !building || !exit)
+    throw new Error(`no storefront for walk-in ${room}`);
+  const xs = building.footprint.map(([x]) => x);
+  const zs = building.footprint.map(([, z]) => z);
+  return {
+    building: building.id,
+    rect: {
+      x0: Math.min(...xs),
+      z0: Math.min(...zs),
+      x1: Math.max(...xs),
+      z1: Math.max(...zs),
+    },
+    door: exit.door,
+    fill: "exact",
+  };
+}
+
+/** Every enabled walk-in: the food storefronts in FOOD_ROOM_EXITS order,
+ * then the venues inside bigger buildings (CLUB_LOTS). */
+export const WALK_INS: readonly WalkIn[] = [
+  ...FOOD_ROOM_EXITS.flatMap((e) => {
+    const shell = WALK_IN_SHELLS[e.room];
+    return shell ? [place(e.room, shell, foodLot(e.room))] : [];
+  }),
+  ...CLUB_LOTS.flatMap(({ venue, ...lot }) => {
+    const shell = WALK_IN_SHELLS[venue];
+    return shell ? [place(venue, shell, { ...lot, fill: "inside" })] : [];
+  }),
+];
 
 /** The walk-in a building houses, if any. */
 export function walkInFor(building: string): WalkIn | undefined {

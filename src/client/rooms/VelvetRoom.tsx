@@ -21,6 +21,7 @@ import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { GamePad } from "./shared/GamePad.tsx";
 import { NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { useEmbedded } from "./shared/embedded.ts";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { BarModels, buildBar } from "./velvet/Bar.tsx";
 import { Booth } from "./velvet/Booth.tsx";
@@ -64,6 +65,8 @@ function Lights() {
 // What the bottles, brass and mirror reflect: warm panels where the sconces and
 // pendants are, a cool slab for the street through the door.
 function Reflections() {
+  // inside the city, the city's own environment map lights the room
+  if (useEmbedded()) return null;
   return (
     <Environment resolution={128} frames={1}>
       <Lightformer

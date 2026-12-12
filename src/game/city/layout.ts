@@ -2574,8 +2574,10 @@ export const CITY_AREA: WalkArea = {
     ...WALK_INS.flatMap((w) => w.surfaces),
   ],
   blockers: CITY_BLOCKERS,
+  // a walk-in venue's building keeps its door marker (facade, map) but its
+  // way in is the open doorway, not a teleport
   portals: BUILDINGS.flatMap((b) =>
-    b.door
+    b.door && !walkInFor(b.id)
       ? [
           {
             id: `door-${b.id}`,

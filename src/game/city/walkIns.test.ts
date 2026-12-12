@@ -13,6 +13,7 @@ import { onRoad } from "./drive.ts";
 import { BUILDINGS, CITY_AREA } from "./layout.ts";
 import { VENUE_PLACES } from "./places.ts";
 import {
+  CLUB_LOTS,
   WALK_IN_DRAW_CALLS,
   WALK_INS,
   cameraClearance,
@@ -35,6 +36,9 @@ const PILOTS = [
   "sushi-bar",
 ];
 
+/** The venues inside bigger buildings (#670). */
+const CLUBS: readonly string[] = CLUB_LOTS.map((l) => l.venue);
+
 const near = (a: Vec2, b: Vec2, eps = 1e-6) =>
   Math.abs(a[0] - b[0]) < eps && Math.abs(a[1] - b[1]) < eps;
 
@@ -45,6 +49,22 @@ const outFrom = (w: WalkIn, out: number, along = 0): Vec2 => {
     w.aperture.center[0] + nx * out - nz * along,
     w.aperture.center[1] + nz * out + nx * along,
   ];
+};
+
+/** How far p stands out of a walk-in's facade, along its normal. */
+const outOf = (w: WalkIn, p: Vec2) =>
+  (p[0] - w.aperture.center[0]) * w.aperture.normal[0] +
+  (p[1] - w.aperture.center[1]) * w.aperture.normal[1];
+
+/** A room-local x on the front wall away from the door: the middle of the
+ * first window, or (a club, with none) 2 m past the door toward the
+ * shell's middle. */
+const besideDoor = (w: WalkIn) => {
+  const glass = w.shell.windows[0];
+  if (glass) return (glass.x0 + glass.x1) / 2;
+  const x = w.floor.entrance[0];
+  const toward = x > (w.shell.bounds.x0 + w.shell.bounds.x1) / 2 ? -1 : 1;
+  return x + toward * (w.aperture.width / 2 + 2);
 };
 
 /** Walk toward goal in small steps, checking every step stays legal. */
@@ -59,8 +79,11 @@ function walk(from: Vec2, goal: Vec2, step = 0.15, n = 200): Vec2 {
   return pos;
 }
 
-test("exactly the seven pilot venues have placements, one per building", () => {
-  assert.deepEqual(WALK_INS.map((w) => w.venue).sort(), [...PILOTS].sort());
+test("exactly the pilot food shops and the clubs have placements, one per building", () => {
+  assert.deepEqual(
+    WALK_INS.map((w) => w.venue).sort(),
+    [...PILOTS, ...CLUBS].sort(),
+  );
   for (const w of WALK_INS) assert.equal(walkInFor(w.building), w);
 });
 
@@ -73,10 +96,18 @@ test("the local entrance and facing meet the building's aperture on its facade",
       w.venue,
     );
     assert.ok(near(cityDirection(w.floor, facing), w.aperture.normal), w.venue);
-    // the aperture is on the building's street face, its door on the sidewalk
-    const exit = FOOD_ROOM_EXITS.find((e) => e.room === w.venue);
-    assert.ok(exit);
-    assert.ok(Math.abs(exit.door[1] - w.aperture.center[1]) < 1e-6, w.venue);
+    // the aperture is on the building's street face, square to its door
+    // marker on the sidewalk
+    const marker =
+      FOOD_ROOM_EXITS.find((e) => e.room === w.venue)?.door ??
+      CLUB_LOTS.find((l) => l.venue === w.venue)?.door;
+    assert.ok(marker, w.venue);
+    const [nx, nz] = w.aperture.normal;
+    const across =
+      (marker[0] - w.aperture.center[0]) * nz -
+      (marker[1] - w.aperture.center[1]) * nx;
+    assert.ok(Math.abs(across) < 1e-6, w.venue);
+    assert.ok(outOf(w, marker) > 0, `${w.venue} marker on the street side`);
     for (const p of [
       [1.5, -0.3],
       [-3.2, 4.4],
@@ -85,7 +116,7 @@ test("the local entrance and facing meet the building's aperture on its facade",
   }
 });
 
-test("each shell, walls included, is its building's footprint", () => {
+test("each shell, walls included, is its storefront's footprint or stands inside its building", () => {
   for (const w of WALK_INS) {
     const b = BUILDINGS.find((o) => o.id === w.building);
     assert.ok(b, w.building);
@@ -96,7 +127,19 @@ test("each shell, walls included, is its building's footprint", () => {
         Math.max(...p.map(([x]) => x)),
         Math.max(...p.map(([, z]) => z)),
       ].map((v) => Math.round(v * 1000) / 1000);
-    assert.deepEqual(box(w.footprint), box(b.footprint), w.venue);
+    const [x0, z0, x1, z1] = box(w.footprint);
+    const [bx0, bz0, bx1, bz1] = box(b.footprint);
+    const lot = CLUB_LOTS.find((l) => l.venue === w.venue);
+    if (!lot) assert.deepEqual([x0, z0, x1, z1], [bx0, bz0, bx1, bz1], w.venue);
+    else {
+      // the registry's copy of the lot is still the layout's
+      assert.deepEqual(
+        [lot.rect.x0, lot.rect.z0, lot.rect.x1, lot.rect.z1],
+        [bx0, bz0, bx1, bz1],
+        w.venue,
+      );
+      assert.ok(x0 >= bx0 && z0 >= bz0 && x1 <= bx1 && z1 <= bz1, w.venue);
+    }
     assert.ok(w.aperture.width > 2 * 0.35 + 0.6, "room to pass the jambs");
   }
 });
@@ -121,17 +164,17 @@ test("a walker goes in from the sidewalk and back out of every pilot, with no te
 
 test("walls and glass stop walkers, even on one big step", () => {
   for (const w of WALK_INS) {
-    const glass = w.shell.windows[0];
-    const mid = (glass.x0 + glass.x1) / 2 - w.floor.entrance[0];
-    // straight at the storefront glass: she stops on the sidewalk side
-    const outside = outFrom(w, 2.5, mid);
-    const stopped = walk(outside, outFrom(w, -2, mid), 0.15, 60);
-    const facade = w.aperture.center[0];
-    const [nx] = w.aperture.normal;
-    assert.ok((stopped[0] - facade) * nx > 0.3, `${w.venue} through glass`);
+    // straight at the storefront glass (or a club's blank front wall):
+    // she stops on the sidewalk side
+    const x = besideDoor(w);
+    const z1 = w.shell.bounds.z1;
+    const outside = cityPoint(w.floor, [x, z1 + 2.5]);
+    const behind = cityPoint(w.floor, [x, z1 - 2]);
+    const stopped = walk(outside, behind, 0.15, 60);
+    assert.ok(outOf(w, stopped) > 0.3, `${w.venue} through the front`);
     for (const step of [3, 12]) {
-      const leap = stepInArea(CITY_AREA, outside, outFrom(w, -2, mid), step);
-      assert.ok((leap[0] - facade) * nx > 0, `${w.venue} leapt the glass`);
+      const leap = stepInArea(CITY_AREA, outside, behind, step);
+      assert.ok(outOf(w, leap) > 0, `${w.venue} leapt the front`);
     }
     // from inside, a long step toward the back wall stays inside
     const inside = cityPoint(w.floor, [0, w.floor.entrance[1] - 1.6]);
@@ -154,12 +197,15 @@ test("the camera's boom passes the open door but stops at glass and ceiling", ()
     const [ix, iz] = outFrom(w, -2);
     const [ox, oz] = outFrom(w, 5);
     assert.equal(cameraClearance(ix, 1.5, iz, ox, 1.5, oz), 1, w.venue);
-    const glass = w.shell.windows[0];
-    const mid = (glass.x0 + glass.x1) / 2 - w.floor.entrance[0];
-    const [gx, gz] = outFrom(w, -2, mid);
-    const [hx, hz] = outFrom(w, 5, mid);
+    const x = besideDoor(w);
+    const [gx, gz] = cityPoint(w.floor, [x, w.shell.bounds.z1 - 2]);
+    const [hx, hz] = cityPoint(w.floor, [x, w.shell.bounds.z1 + 5]);
     assert.ok(cameraClearance(gx, 1.5, gz, hx, 1.5, hz) < 0.35, w.venue);
-    assert.ok(cameraClearance(ix, 1.5, iz, ix, 9, iz) < 0.4, w.venue);
+    // straight up, the boom stops at the ceiling, whatever its height
+    assert.ok(
+      cameraClearance(ix, 1.5, iz, ix, 9, iz) < (w.shell.height - 1.5) / 7.5,
+      w.venue,
+    );
   }
 });
 
