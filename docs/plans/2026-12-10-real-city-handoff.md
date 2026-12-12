@@ -475,3 +475,22 @@ Costs added this session (for the cleanup model):
   open holes and at night the interior glow is faint (#667, in flight); the
   Ube sidewalk is 320 draw calls on the low tier before any room mounts
   (#666); the park shot still shows the old lawn (agent in flight).
+- **Wrap-up for PR #768** (2026-12-12 evening). The owner asked to merge and
+  continue later. Landed after the room waves: sport waves 1 to 3, the water
+  rooms (`shared/seaWater.ts`, `shared/DaySky.tsx`), the civic rooms
+  (`real/civic.ts`), the Galleria second pass, the rival pose fix in
+  `shared/Opponent.tsx` and vinyl paintball bunkers. The merge gate needed
+  real fixes, not cap bumps: the El's plate-girder detail had quadrupled its
+  low-tier cost at every spot, so `elBoxes(gaps, detail)` skips it on the low
+  tier; parked cars draw to 50 m on the low tier (the parking generator now
+  lines every street, 917 cars from 408); and on the low tier NPC dolls keep
+  their low twins at any distance (`LOW_TIER_FAR = 0` in HumanDoll), which
+  the budget estimator had already assumed for vendors. Worst low-tier views
+  after: downtown 270.6k, overview 282.5k, park gate 247.6k (guard 270k).
+  Knip and spelling are clean; the pruner keeps still `tuck_*` keys.
+  **Left for later:** sport wave 4 (boardwalk-arcade, drive-in, speedway,
+  amusement-park); #670 beyond what landed; #666 and #674; a tree line at the
+  park edge; the Marquise's day skyline; the Galleria mannequins as dolls;
+  blocky NPCs up close on the low tier if the owner minds. Gallery tokens for
+  the 73-shot run are the `name=...&room=...` lines in the session's shot
+  list; rebuild them from the room ids if needed.
