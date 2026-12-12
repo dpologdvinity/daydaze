@@ -32,6 +32,7 @@ export function Floor({
   roughness = 0.55,
   envMapIntensity = 1,
   low = { metalness: 0.6, roughness: roughness * 0.55 },
+  matte = false,
   onPick,
 }: {
   width: number;
@@ -51,6 +52,9 @@ export function Floor({
   envMapIntensity?: number | undefined;
   /** Without reflections there is no mirror; a big glossy plane can flood with specular. */
   low?: { metalness: number; roughness: number } | undefined;
+  /** A real shop floor: never the mirror, on any tier. Draws the plain
+   * material at `roughness` (0.6 to 0.8 reads as concrete, wood or tile). */
+  matte?: boolean | undefined;
   onPick: PickHandler;
 }) {
   const { reflections, shadows } = useGraphics();
@@ -73,14 +77,14 @@ export function Floor({
       receiveShadow={shadows}
     >
       <planeGeometry args={[width, depth]} />
-      {!reflections ? (
+      {!reflections || matte ? (
         <meshStandardMaterial
           color={color}
           map={maps.map ?? null}
           normalMap={maps.normalMap}
           roughnessMap={maps.roughnessMap}
           metalness={low.metalness}
-          roughness={low.roughness}
+          roughness={matte ? roughness : low.roughness}
           envMapIntensity={envMapIntensity}
         />
       ) : (
