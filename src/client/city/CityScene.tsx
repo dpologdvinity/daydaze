@@ -40,8 +40,7 @@ import { ChatGroups } from "./ChatGroups.tsx";
 import { SidewalkTrips } from "./SidewalkTrips.tsx";
 import { CarHits } from "./CarHits.tsx";
 import { NightMarket } from "./NightMarket.tsx";
-import { setInPark, setNeighborhood, setWalkInVenue } from "./here.ts";
-import { walkInVenueAt } from "../../game/city/walkIns.ts";
+import { setInPark, setNeighborhood } from "./here.ts";
 import { inPark } from "../../game/city/park.ts";
 import { createLabelAtlas } from "./labelAtlas.ts";
 import {
@@ -72,7 +71,6 @@ import { BandShell } from "./BandShell.tsx";
 import { CityTrees, cityTrees } from "./CityTrees.tsx";
 import { cityDream } from "./DreamBuildings.tsx";
 import { RealBuildings, cityReal } from "./RealBuildings.tsx";
-import { WalkInShells } from "./WalkInShells.tsx";
 import { StreetSigns } from "./StreetSigns.tsx";
 import { TreePits } from "./TreePits.tsx";
 import { CurbRamps } from "./CurbRamps.tsx";
@@ -175,8 +173,6 @@ export function CityScene({
     [],
   );
   useEffect(() => () => groundMaterial.dispose(), [groundMaterial]);
-  // leaving the city leaves any walk-in venue she stood in
-  useEffect(() => () => setWalkInVenue(null), []);
   useEffect(() => {
     for (const kind of KINDS) meshes[kind].receiveShadow = true;
     return () => {
@@ -369,7 +365,6 @@ export function CityScene({
     if (dom.playerZ !== pz) dom.playerZ = pz;
     setNeighborhood(neighborhoodAt([x, z]));
     setInPark(inPark(x, z));
-    setWalkInVenue(walkInVenueAt(x, z));
   });
 
   // a drag orbits the camera; only a click walks the player
@@ -515,7 +510,6 @@ export function CityScene({
         </ElLineBoundary>
       </Suspense>
       <RealBuildings />
-      <WalkInShells />
       <StreetSigns />
       <TreePits />
       <CurbRamps />

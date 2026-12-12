@@ -35,7 +35,7 @@ type Spot = { x: number; y: number; z: number; yaw: number; flat?: boolean };
 type Prop = {
   file: string;
   height: number;
-  spots: Spot[];
+  spots: readonly Spot[];
   /** Hung on the facades as their chunks build (RealBuildings.facadeProps). */
   live?: "ac" | "escape";
   /** The lift of a live prop's base above its spot (a landing's stair hangs below it). */
