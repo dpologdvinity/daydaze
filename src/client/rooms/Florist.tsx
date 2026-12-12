@@ -1,7 +1,9 @@
-// Petal & Stem, the florist on Park Avenue: a sage and blush shop with a
-// galvanized bucket of each stem along the side walls, a wrapping counter at
-// the back, and the bouquet you are building standing on it. The stems are
-// downloaded models drawn instanced (florist/BouquetModel.tsx).
+// Petal & Stem, the florist on Park Avenue: a whitewashed-brick shop with a
+// galvanized bucket of each stem along the side walls, glass-door coolers at
+// the back corners, a butcher-block wrapping counter with ribbon and kraft
+// paper, dried bunches overhead, and the bouquet you are building standing on
+// the counter. The static fit-out is one merged group (florist/build.ts); the
+// stems and the downloaded props are drawn instanced.
 
 import { Suspense, useEffect, useMemo, type JSX } from "react";
 import { useThree } from "@react-three/fiber";
@@ -10,17 +12,14 @@ import {
   BOUNDS,
   BUCKETS,
   CLERK,
-  COUNTER,
   COUNTER_TOP,
   BOUQUET_SPOT,
 } from "../../game/floristShop.ts";
-import { STEMS } from "../../game/florist.ts";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { surface } from "../city/worldTexture.ts";
-import { Batch } from "./shared/batch.ts";
-import { plant, poster } from "./shared/details.ts";
+import { isMesh } from "../world/guards.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
+import { HdriLight } from "./shared/HdriLight.tsx";
 import { NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
@@ -29,35 +28,17 @@ import {
   StemCluster,
   type Placement,
 } from "./florist/BouquetModel.tsx";
+import { H, buildFlorist, ceilingMaterial } from "./florist/build.ts";
 import { counter } from "./florist/session.ts";
+import { disposeGroup, DOWN } from "./food/real/kit.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
-const H = 4;
-
-const PLASTER = surface("painted_plaster_wall", {
-  scale: 0.5,
-  color: "#f6dfda",
-});
-const TILE = surface("square_tiled_wall", {
-  scale: 0.8,
-  color: "#bfd8c6",
-  roughness: 0.5,
-});
-const WOOD = new THREE.MeshStandardMaterial({
-  color: "#c9a27a",
-  roughness: 0.75,
-});
-const ZINC = new THREE.MeshStandardMaterial({
-  color: "#aab4ba",
-  roughness: 0.4,
-  metalness: 0.7,
-});
-const PAPER = new THREE.MeshStandardMaterial({
-  color: "#d9c3a0",
-  roughness: 0.9,
-});
+/** The shelf and counter heights the props stand on. */
+const SHELF_HIGH = 2;
+const BACK = z0 + 0.13;
 
 const WILLA: Look = {
   skin: "#c48d68",
@@ -78,76 +59,30 @@ const BUCKET_POSES = [0, 1, 2, 3, 4].map((i) => ({
   tiltZ: -Math.cos(i * 2.4) * 0.14 * Math.sqrt(i),
 }));
 
+/** The merged shop and its one-sided ceiling, rebuilt only on mount. */
 function useRoom() {
-  return useMemo(() => {
-    const b = new Batch();
-    b.add(new THREE.BoxGeometry(W + 0.4, H, 0.3), PLASTER, {
-      position: [0, H / 2, z0 - 0.15],
+  const built = useMemo(() => {
+    const group = buildFlorist();
+    // none of it takes clicks: only the floor does
+    group.traverse((o) => {
+      if (isMesh(o)) o.raycast = () => {};
     });
-    for (const x of [x0 - 0.15, x1 + 0.15])
-      b.add(new THREE.BoxGeometry(0.3, H, D), PLASTER, {
-        position: [x, H / 2, 0],
-      });
-    // sage tile wainscoting
-    b.add(new THREE.BoxGeometry(W, 1.1, 0.05), TILE, {
-      position: [0, 0.55, z0 + 0.03],
-    });
-    for (const x of [x0 + 0.03, x1 - 0.03])
-      b.add(new THREE.BoxGeometry(0.05, 1.1, D), TILE, {
-        position: [x, 0.55, 0],
-      });
-    // the wrapping counter: wood base and top, a paper roll on a spindle
-    const cw = COUNTER.x1 - COUNTER.x0;
-    const cz = (COUNTER.z0 + COUNTER.z1) / 2;
-    b.add(
-      new THREE.BoxGeometry(cw, COUNTER_TOP - 0.05, COUNTER.z1 - COUNTER.z0),
-      WOOD,
-      {
-        position: [0, (COUNTER_TOP - 0.05) / 2, cz],
-      },
-    );
-    b.add(
-      new THREE.BoxGeometry(cw + 0.2, 0.06, COUNTER.z1 - COUNTER.z0 + 0.2),
-      WOOD,
-      {
-        position: [0, COUNTER_TOP - 0.02, cz],
-      },
-    );
-    b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 14), PAPER, {
-      position: [1.8, COUNTER_TOP + 0.3, cz],
-      rotation: [0, 0, Math.PI / 2],
-    });
-    // the buckets
-    for (const {
-      at: [x, z],
-    } of BUCKETS) {
-      b.add(new THREE.CylinderGeometry(0.34, 0.26, 0.5, 20, 1, true), ZINC, {
-        position: [x, 0.25, z],
-      });
-      b.add(new THREE.CylinderGeometry(0.26, 0.26, 0.02, 20), ZINC, {
-        position: [x, 0.01, z],
-      });
-    }
-    // framed prints and plants
-    for (let i = 0; i < 3; i++)
-      poster(
-        b,
-        { x: x0 + 0.04, y: 2.4, z: -3 + i * 2.2, ry: Math.PI / 2 },
-        i + 1,
-      );
-    for (let i = 0; i < 3; i++)
-      poster(
-        b,
-        { x: x1 - 0.04, y: 2.4, z: -3 + i * 2.2, ry: -Math.PI / 2 },
-        i + 4,
-      );
-    for (const [x, z] of [
-      [x0 + 0.7, z1 - 0.8],
-      [x1 - 0.7, z1 - 0.8],
-    ] as const)
-      plant(b, { x, z }, 1.5);
-    return b.build();
+    const ceilingMat = ceilingMaterial();
+    const ceiling = new THREE.Mesh(DOWN.clone(), ceilingMat);
+    ceiling.position.set(0, H, 0);
+    ceiling.scale.set(W, 1, D);
+    ceiling.raycast = () => {};
+    group.add(ceiling);
+    return { group, ceilingMat };
   }, []);
+  useEffect(
+    () => () => {
+      disposeGroup(built.group);
+      built.ceilingMat.dispose();
+    },
+    [built],
+  );
+  return built.group;
 }
 
 /** One bucket's worth of a stem, standing in its bucket at (x, z). */
@@ -183,30 +118,102 @@ function CounterBouquet() {
   );
 }
 
+/** The downloaded props: vases on the back shelves, a till, buckets and
+ * stools on the floor, big plants by the door. */
+function Props() {
+  const vaseA = useMemo(
+    () =>
+      [-2.15, -1.45, -0.75, 0.75, 1.45, 2.15].map(
+        (x) => [x, SHELF_HIGH + 0.02, BACK, 0] as const,
+      ),
+    [],
+  );
+  const till = useMemo(
+    () => [[-2.0, COUNTER_TOP + 0.015, -3.55, Math.PI]] as const,
+    [],
+  );
+  const floorBuckets = useMemo(
+    () =>
+      [
+        [-2.95, 0, -2.5, 0],
+        [-2.7, 0, -1.75, 0.8],
+        [2.95, 0, -2.2, 1.4],
+        [2.7, 0, -1.5, 0.3],
+        [-3.1, 0, 3.4, 2],
+      ] as const,
+    [],
+  );
+  const stools = useMemo(() => [[3.0, 0, -3.5, 0.5]] as const, []);
+  const stoolBucket = useMemo(() => [[3.0, 0.55, -3.5, 0]] as const, []);
+  return (
+    <>
+      <ShopSet
+        model="ceramic_vase_01"
+        width={0.22}
+        depth={0.22}
+        height={0.34}
+        at={vaseA}
+      />
+      <ShopSet
+        model="CashRegister_01"
+        width={0.4}
+        depth={0.4}
+        height={0.36}
+        at={till}
+      />
+      <ShopSet
+        model="wooden_bucket_01"
+        width={0.42}
+        depth={0.42}
+        height={0.4}
+        at={floorBuckets}
+      />
+      <ShopSet
+        model="wooden_stool_01"
+        width={0.36}
+        depth={0.36}
+        height={0.55}
+        at={stools}
+      />
+      <ShopSet
+        model="wooden_bucket_01"
+        width={0.34}
+        depth={0.34}
+        height={0.32}
+        at={stoolBucket}
+      />
+    </>
+  );
+}
+
 export function Florist({ onPick }: { onPick: PickHandler }): JSX.Element {
   const room = useRoom();
   return (
     <>
       <color attach="background" args={["#2a2022"]} />
-      <hemisphereLight args={["#fff6ee", "#b09a8e", 3]} />
+      <HdriLight file="kloofendal_48d_partly_cloudy_puresky" intensity={0.3} />
+      <hemisphereLight args={["#f4f1ea", "#9a8f82", 1.9]} />
+      {/* a neutral 4000 K for the shop, a warm pool over the counter */}
       <pointLight
-        position={[0, 3, 0]}
-        color="#fff0e0"
-        intensity={9}
+        position={[0, 2.8, 0.8]}
+        color="#f6f0e4"
+        intensity={8}
         distance={13}
       />
       <pointLight
-        position={[0, 2.6, -3.5]}
-        color="#ffd8e4"
+        position={[0, 2.5, -2.8]}
+        color="#ffd9a6"
         intensity={5}
-        distance={9}
+        distance={7}
       />
       <Floor
         width={W}
         depth={D}
-        color="#fff4ec"
-        texture={{ id: "checkered_pavement_tiles", scale: 0.6 }}
-        low={{ metalness: 0, roughness: 0.5 }}
+        color="#a9a69d"
+        texture={{ id: "brushed_concrete", scale: 0.8 }}
+        low={{ metalness: 0, roughness: 0.45 }}
+        roughness={0.55}
+        mirror={0.05}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.florist} color="#ffc8dd" />
@@ -221,26 +228,15 @@ export function Florist({ onPick }: { onPick: PickHandler }): JSX.Element {
         ))}
         <CounterBouquet />
       </Suspense>
+      <Props />
       <NeonText
         text="petal & stem"
         color="#ff8ac8"
         font={SCRIPT}
-        width={2.8}
+        width={2.4}
         k={2.4}
-        position={[0, 3.1, z0 + 0.06]}
+        position={[0, 2.72, z0 + 0.06]}
       />
-      {BUCKETS.map(({ stem, at: [x, z] }) => (
-        <NeonText
-          key={stem}
-          text={STEMS[stem].name}
-          color="#ffe9f0"
-          font={SCRIPT}
-          width={0.9}
-          k={0.5}
-          position={[x < 0 ? x0 + 0.08 : x1 - 0.08, 1.45, z]}
-          rotation={[0, x < 0 ? Math.PI / 2 : -Math.PI / 2, 0]}
-        />
-      ))}
       <TalkingNpc
         name="Willa"
         role="florist"

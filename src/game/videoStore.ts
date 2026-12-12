@@ -33,6 +33,11 @@ export const CLERK: Vec2 = [5.5, -0.9];
 /** Where you stand to play Throwback Trivia at the counter. */
 export const TRIVIA_SPOT: Vec2 = [5.5, 1.5];
 
+/** Wall shelving: along the back wall and down the west wall, 0.4 deep. */
+export const WALL_SHELF = 0.4;
+export const BACK_SHELF_END = 3.4;
+export const WEST_SHELF_END = 4.6;
+
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -43,4 +48,6 @@ export const FLOOR: readonly Vec2[] = box(
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...SHELVES.map((s) => box(s.x - 0.45, s.z0, s.x + 0.45, s.z1)),
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
+  box(BOUNDS.x0, BOUNDS.z0, BACK_SHELF_END, BOUNDS.z0 + WALL_SHELF),
+  box(BOUNDS.x0, BOUNDS.z0, BOUNDS.x0 + WALL_SHELF, WEST_SHELF_END),
 ];

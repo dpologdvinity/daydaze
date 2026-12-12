@@ -2561,14 +2561,6 @@ export const CREDITS: readonly {
         usedFor: "Vases on the back shelf at Petal & Stem, simplified.",
       },
       {
-        title: "Potted Plant 01",
-        author: "Rico Cilliers",
-        license: "CC0 1.0",
-        url: "https://polyhaven.com/a/potted_plant_01",
-        usedFor:
-          "Big plants by the doors of Petal & Stem and Dog-Ear Books, simplified.",
-      },
-      {
         title: "Mid Century Lounge Chair",
         author: "Kuutti Siitonen",
         license: "CC0 1.0",
@@ -2613,14 +2605,6 @@ export const CREDITS: readonly {
         url: "https://polyhaven.com/a/Television_01",
         usedFor:
           "The counter TV rolling color bars at Rewind Video, simplified.",
-      },
-      {
-        title: "Cardboard Box 01",
-        author: "Rahul Chaudhary",
-        license: "CC0 1.0",
-        url: "https://polyhaven.com/a/cardboard_box_01",
-        usedFor:
-          "Boxes being unpacked by the popcorn machine at Rewind Video, simplified.",
       },
       {
         title: "Wall Clock",
