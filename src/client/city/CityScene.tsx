@@ -514,7 +514,7 @@ export function CityScene({
       <CurbRamps />
       <RegulationSigns />
       <Suspense fallback={null}>
-        <MeshyStreet />
+        <MeshyStreet player={player} />
       </Suspense>
       <AvenueWear />
       <ElRide player={player} />

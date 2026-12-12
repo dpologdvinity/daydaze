@@ -2382,6 +2382,36 @@ export function roofSpots(): { hvac: Attach[]; dishes: Attach[] } {
   return { hvac, dishes };
 }
 
+/**
+ * One cornice module per meter along every exposed face whose recipe has a
+ * real cornice: MeshyStreet draws art/city/trim_kit.py's profiled module
+ * there (brackets, dentils, crown) over the slab cornice. Its center sits on
+ * the wall plane at the cornice's base, yaw facing out; houses, beach fronts
+ * and towers keep their plain eaves.
+ */
+export function corniceSpots(): Attach[] {
+  const out: Attach[] = [];
+  for (const b of BUILDINGS) {
+    const rc = recipeOf(b);
+    if (
+      rc.cornice < 0.7 ||
+      rc.archetype === "house" ||
+      rc.archetype === "beach" ||
+      rc.archetype === "stucco"
+    )
+      continue;
+    for (const f of facesOf(b)) {
+      if (f.blocked || f.length < 2) continue;
+      const yaw = Math.atan2(f.n.x, f.n.z);
+      for (let s = 0.5; s <= f.length - 0.5; s += 1) {
+        const p = at(f, s, b.height - rc.cornice, 0);
+        out.push({ x: p.x, y: p.y, z: p.z, yaw });
+      }
+    }
+  }
+  return out;
+}
+
 /** Buildings grouped into 64 m chunks so each merged mesh frustum-culls. */
 export const CHUNK = 64;
 export function chunkKey(b: Building): string {

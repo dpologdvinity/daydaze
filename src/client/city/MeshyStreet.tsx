@@ -6,8 +6,8 @@
 // on the roofs realFacade.ts picks. Each model is normalized at load (base at
 // y=0, centered, scaled to its real height) and drawn as instanced parts.
 import { useGLTF } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   BUILDINGS,
@@ -17,8 +17,10 @@ import {
 } from "../../game/city/layout.ts";
 import { hash } from "../../game/city/hash.ts";
 import { partsOf } from "./CityFurniture.tsx";
+import { useDetail } from "../world/quality.ts";
+import type { Player } from "../world/PlayerController.tsx";
 import { FURNITURE, facingOf } from "../../game/city/dressing.ts";
-import { roofSpots, waterTowerSpots } from "./realFacade.ts";
+import { corniceSpots, roofSpots, waterTowerSpots } from "./realFacade.ts";
 import { facadeProps } from "./RealBuildings.tsx";
 
 const DIR = "/models/meshy/street";
@@ -34,7 +36,13 @@ type Prop = {
   lift?: number;
   /** A color and roughness over the model's own (the bags came out brown). */
   tint?: { color: string; roughness: number };
+  /** Draw only the spots within this many meters of the player (many spots). */
+  range?: number;
+  /** Skip on the low tier (its budget is spent on the walls themselves). */
+  highOnly?: boolean;
 };
+/** The most instances a ranged prop draws at once. */
+const RANGE_CAPACITY = 3000;
 const LIVE_CAPACITY = 8000;
 
 /** Corners of every crossing: the four sidewalk corners, each with the yaw
@@ -377,16 +385,49 @@ function props(): Prop[] {
     { file: "satellite-dishes", height: 1.6, spots: roofs.dishes },
     { file: "window-ac", height: 0.42, spots: [], live: "ac" },
     { file: "fire-escape", height: 3.6, spots: [], live: "escape", lift: -2.6 },
+    // art/city/trim_kit.py's cornice module (Blender, not Meshy): its base
+    // is the spot, which already sits at the cornice's foot
+    {
+      file: "cornice",
+      height: 1.0,
+      spots: corniceSpots(),
+      lift: -0.14,
+      range: 180,
+      highOnly: true,
+      tint: { color: "#c9bfae", roughness: 0.85 },
+    },
   ];
 }
 
 const PROPS = props();
 
-function Prop({ prop }: { prop: Prop }) {
+function Prop({ prop, player }: { prop: Prop; player: Player }) {
   const scene = useThree((s) => s.scene);
   const gltf = useGLTF(`${DIR}/${prop.file}.glb`);
   const live = facadeProps.use();
-  const spots: readonly Spot[] = prop.live ? live[prop.live] : prop.spots;
+  // a ranged prop keeps the spots around the player, picked again once she
+  // has walked a quarter of the range (the filter allocates only then)
+  const [near, setNear] = useState<readonly Spot[]>([]);
+  const pickedAt = useRef(new THREE.Vector3(Infinity, 0, Infinity));
+  useFrame(() => {
+    const range = prop.range;
+    if (!range) return;
+    const p = player.pos;
+    if (p.distanceTo(pickedAt.current) < range / 4) return;
+    pickedAt.current.copy(p);
+    const r2 = range * range;
+    setNear(prop.spots.filter((s) => (s.x - p.x) ** 2 + (s.z - p.z) ** 2 < r2));
+  });
+  const spots: readonly Spot[] = prop.live
+    ? live[prop.live]
+    : prop.range
+      ? near
+      : prop.spots;
+  const capacity = prop.live
+    ? LIVE_CAPACITY
+    : prop.range
+      ? Math.min(RANGE_CAPACITY, Math.max(1, prop.spots.length))
+      : Math.max(1, prop.spots.length);
   const meshes = useMemo(() => {
     // normalize: real height, base on the ground, centered on its footprint
     const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -395,11 +436,7 @@ function Prop({ prop }: { prop: Prop }) {
     const k = prop.height / Math.max(1e-3, size.y);
     const cx = (box.min.x + box.max.x) / 2;
     const cz = (box.min.z + box.max.z) / 2;
-    const parts = partsOf(
-      gltf.scene,
-      null,
-      prop.live ? LIVE_CAPACITY : Math.max(1, prop.spots.length),
-    );
+    const parts = partsOf(gltf.scene, null, capacity);
     const norm = new THREE.Matrix4()
       .makeScale(k, k, k)
       .multiply(new THREE.Matrix4().makeTranslation(-cx, -box.min.y, -cz));
@@ -418,11 +455,11 @@ function Prop({ prop }: { prop: Prop }) {
       }
     }
     return parts;
-  }, [gltf, prop]);
+  }, [gltf, prop, capacity]);
   useEffect(() => {
     const m = new THREE.Matrix4();
     const flat = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-    const n = Math.min(spots.length, prop.live ? LIVE_CAPACITY : spots.length);
+    const n = Math.min(spots.length, capacity);
     for (let i = 0; i < n; i++) {
       const s = spots[i];
       if (!s) continue;
@@ -443,7 +480,7 @@ function Prop({ prop }: { prop: Prop }) {
       part.count = n;
       part.instanceMatrix.needsUpdate = true;
     }
-  }, [meshes, spots, prop]);
+  }, [meshes, spots, prop, capacity]);
   useEffect(() => {
     for (const mesh of meshes) scene.add(mesh);
     return () => {
@@ -456,11 +493,12 @@ function Prop({ prop }: { prop: Prop }) {
   return null;
 }
 
-export function MeshyStreet() {
+export function MeshyStreet({ player }: { player: Player }) {
+  const detail = useDetail();
   return (
     <>
-      {PROPS.map((p) => (
-        <Prop key={p.file} prop={p} />
+      {PROPS.filter((p) => !p.highOnly || detail === "high").map((p) => (
+        <Prop key={p.file} prop={p} player={player} />
       ))}
     </>
   );
