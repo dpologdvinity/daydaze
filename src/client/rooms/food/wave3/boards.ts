@@ -12,7 +12,7 @@ type Ctx = CanvasRenderingContext2D;
 export type BoardRow = {
   name: string;
   price?: string;
-  note?: string;
+  note?: string | undefined;
 };
 
 /** The look of a board: paper, ink, accent (the title bar and rules) and font. */
