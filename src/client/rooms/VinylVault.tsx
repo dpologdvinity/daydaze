@@ -198,11 +198,11 @@ export function VinylVault({ onPick }: { onPick: PickHandler }): JSX.Element {
       <Floor
         width={W}
         depth={D}
-        color="#a9a49c"
+        color="#c4beb4"
         texture={{ id: "floor_tiles_06", scale: 0.9 }}
+        matte
+        roughness={0.7}
         low={{ metalness: 0, roughness: 0.55 }}
-        roughness={0.55}
-        mirror={0}
         onPick={onPick}
       />
       <PortalPads room={ROOMS["vinyl-vault"]} color="#ffe066" />

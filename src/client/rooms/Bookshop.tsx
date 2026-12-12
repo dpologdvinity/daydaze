@@ -241,11 +241,11 @@ export function Bookshop({ onPick }: { onPick: PickHandler }): JSX.Element {
       <Floor
         width={W}
         depth={D}
-        color="#5f5348"
+        color="#7d6a52"
         texture={{ id: "oak_wood_planks", scale: 0.5 }}
+        matte
+        roughness={0.72}
         low={{ metalness: 0, roughness: 0.6 }}
-        roughness={0.7}
-        mirror={0}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.bookshop} color="#ffe0b0" />

@@ -1,4 +1,4 @@
-// Every Poly Haven model the four real shops load (`<ShopSet model=...>`)
+// Every Poly Haven model the real shops load (`<ShopSet model=...>`)
 // ships in public/models/shops/ and has a credit.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -10,6 +10,9 @@ const ROOMS = [
   "Bookshop.tsx",
   "VinylVault.tsx",
   "VideoStore.tsx",
+  "ThriftTemple.tsx",
+  "Market.tsx",
+  "SurfShack.tsx",
 ];
 const FOLDER = new URL("../../../../public/models/shops/", import.meta.url);
 

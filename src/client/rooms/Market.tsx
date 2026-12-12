@@ -369,7 +369,7 @@ export function Market({ onPick }: { onPick: PickHandler }): JSX.Element {
         width={W}
         depth={D}
         center={[0, (z0 + z1) / 2]}
-        color="#b8ad95"
+        color="#d6ccb4"
         texture={{ id: "long_white_tiles", scale: 0.5 }}
         matte
         roughness={0.65}

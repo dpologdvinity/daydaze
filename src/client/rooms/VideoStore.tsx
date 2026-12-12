@@ -147,11 +147,11 @@ export function VideoStore({
       <Floor
         width={W}
         depth={D}
-        color="#b9bcc0"
+        color="#dcdee2"
         map={store.floor}
+        matte
+        roughness={0.62}
         low={{ metalness: 0, roughness: 0.5 }}
-        roughness={0.5}
-        mirror={0}
         onPick={onPick}
       />
       <PortalPads room={ROOMS["video-store"]} color="#4fe3ff" />

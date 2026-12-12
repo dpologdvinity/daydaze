@@ -209,11 +209,11 @@ export function Florist({ onPick }: { onPick: PickHandler }): JSX.Element {
       <Floor
         width={W}
         depth={D}
-        color="#a9a69d"
+        color="#c4c0b6"
         texture={{ id: "brushed_concrete", scale: 0.8 }}
+        matte
+        roughness={0.7}
         low={{ metalness: 0, roughness: 0.45 }}
-        roughness={0.55}
-        mirror={0.05}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.florist} color="#ffc8dd" />
