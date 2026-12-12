@@ -1342,56 +1342,100 @@ export function buildingGeometry(
                 ];
           const yA = top - 0.05,
             yB = top - 0.75,
-            depth = 1.5;
+            depth = 1.5,
+            hem = 0.25;
           const nrm = f.n
             .clone()
             .multiplyScalar(0.8)
             .addScaledVector(UP, 0.6)
             .normalize();
+          const dim = `#${new THREE.Color(color).multiplyScalar(0.65).getHexString()}`;
+          // two in three are classic canvas: the color alternating with
+          // cream in stripes about 0.25 m wide, running front to back
+          const striped = r(43 + i) < 0.66;
+          const sA = s0 + 0.05,
+            sB = s1 - 0.05;
+          const n = Math.max(2, Math.round((sB - sA) / 0.25));
+          for (let k = 0; k < n; k++) {
+            const a = sA + ((sB - sA) * k) / n,
+              z = sA + ((sB - sA) * (k + 1)) / n;
+            const tint = striped && k % 2 ? "#eee3cb" : color;
+            paint.quad(
+              [
+                at(f, a, yA, 0.02),
+                at(f, z, yA, 0.02),
+                at(f, z, yB, depth),
+                at(f, a, yB, depth),
+              ],
+              nrm,
+              tint,
+              [0, 0],
+            );
+            // the valance hanging from the front edge
+            paint.quad(
+              [
+                at(f, a, yB, depth),
+                at(f, z, yB, depth),
+                at(f, z, yB - hem, depth),
+                at(f, a, yB - hem, depth),
+              ],
+              f.n.clone(),
+              tint,
+              [0, 0],
+            );
+          }
+          // the shaded underside and the back of the valance, one piece each
           paint.quad(
             [
-              at(f, s0 + 0.05, yA, 0.02),
-              at(f, s1 - 0.05, yA, 0.02),
-              at(f, s1 - 0.05, yB, depth),
-              at(f, s0 + 0.05, yB, depth),
-            ],
-            nrm,
-            color,
-            [0, 0],
-          );
-          paint.quad(
-            [
-              at(f, s0 + 0.05, yB, depth),
-              at(f, s1 - 0.05, yB, depth),
-              at(f, s1 - 0.05, yA, 0.02),
-              at(f, s0 + 0.05, yA, 0.02),
+              at(f, sA, yB, depth),
+              at(f, sB, yB, depth),
+              at(f, sB, yA, 0.02),
+              at(f, sA, yA, 0.02),
             ],
             nrm.clone().negate(),
-            color,
+            dim,
             [0, 0],
           );
           paint.quad(
             [
-              at(f, s0 + 0.05, yB, depth),
-              at(f, s1 - 0.05, yB, depth),
-              at(f, s1 - 0.05, yB - 0.3, depth),
-              at(f, s0 + 0.05, yB - 0.3, depth),
-            ],
-            f.n.clone(),
-            color,
-            [0, 0],
-          );
-          paint.quad(
-            [
-              at(f, s1 - 0.05, yB - 0.3, depth),
-              at(f, s1 - 0.05, yB, depth),
-              at(f, s0 + 0.05, yB, depth),
-              at(f, s0 + 0.05, yB - 0.3, depth),
+              at(f, sB, yB - hem, depth),
+              at(f, sB, yB, depth),
+              at(f, sA, yB, depth),
+              at(f, sA, yB - hem, depth),
             ],
             f.n.clone().negate(),
-            color,
+            dim,
             [0, 0],
           );
+          // the side panels closing the frame, seen from either side
+          for (const [s, sign] of [
+            [sA, -1],
+            [sB, 1],
+          ] as const) {
+            const side = f.u.clone().multiplyScalar(sign);
+            const corners = [
+              at(f, s, yA, 0.02),
+              at(f, s, yB, depth),
+              at(f, s, yB - hem, depth),
+              at(f, s, yB - hem, 0.02),
+            ] as const;
+            paint.quad(
+              sign > 0
+                ? corners
+                : [corners[3], corners[2], corners[1], corners[0]],
+              side,
+              dim,
+              [0, 0],
+            );
+            paint.quad(
+              sign > 0
+                ? [corners[3], corners[2], corners[1], corners[0]]
+                : corners,
+              side.clone().negate(),
+              dim,
+              [0, 0],
+            );
+          }
         }
       }
     } else if (stoop && f.front) {

@@ -30,6 +30,9 @@ export function bakeShapes(
   const nor = shape.getAttribute("normal");
   const uv = shape.getAttribute("uv");
   const nv = pos.count;
+  // a shape flagged `metricUv` has uv in unit-box fractions; each copy's uv
+  // scales by its x and y size, so they read in meters
+  const metric = shape.userData.metricUv === true;
   const shapeIndex = shape.getIndex();
   const ni = shapeIndex ? shapeIndex.count : nv;
 
@@ -66,6 +69,8 @@ export function bakeShapes(
     normalMatrix.getNormalMatrix(matrix);
     const e = matrix.elements;
     const base = i * nv;
+    const su = metric ? Math.hypot(e[0], e[1], e[2]) : 1;
+    const sv = metric ? Math.hypot(e[4], e[5], e[6]) : 1;
     for (let j = 0; j < nv; j++) {
       v.fromBufferAttribute(pos, j).applyMatrix4(matrix);
       P.setXYZ(base + j, v.x, v.y, v.z);
@@ -74,7 +79,7 @@ export function bakeShapes(
         v.fromBufferAttribute(nor, j).applyMatrix3(normalMatrix).normalize();
         N.setXYZ(base + j, v.x, v.y, v.z);
       }
-      if (uv) U.setXY(base + j, uv.getX(j), uv.getY(j));
+      if (uv) U.setXY(base + j, uv.getX(j) * su, uv.getY(j) * sv);
       C.setXYZ(base + j, color.r, color.g, color.b);
       O.setXYZ(base + j, e[12], e[13], e[14]);
     }

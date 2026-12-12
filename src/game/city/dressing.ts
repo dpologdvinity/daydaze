@@ -489,21 +489,37 @@ function windows(b: Building, f: Front, out: Buckets, sills: boolean): void {
   }
 }
 
-/** Striped awnings: the accent color and cream, four stripes across the front. */
+/**
+ * One sloped canvas awning (the unit shape in src/client/city/awning.ts):
+ * `width` across, `depth` out from the wall edge at height `y`, which falls
+ * about 25 degrees to the front edge and ends in a short valance. The cloth is
+ * `color`; the shader stripes it with cream on about two awnings in three.
+ */
+function canvasAwning(
+  out: Buckets,
+  f: Front,
+  x: number,
+  y: number,
+  width: number,
+  depth: number,
+  color: string,
+  inset = 0.03,
+): void {
+  out.awning.push({
+    x,
+    y,
+    z: f.faceZ + f.out1 * inset,
+    sx: width,
+    sy: depth,
+    sz: depth,
+    rot: [0, f.out1 > 0 ? 0 : Math.PI, 0],
+    color,
+  });
+}
+
+/** The shop awning: its edge at the wall just under the sign board. */
 function awning(out: Buckets, f: Front, accent: string): void {
-  const width = Math.min(f.w * 0.7, 9);
-  const stripe = width / 4;
-  for (let i = 0; i < 4; i++) {
-    out.awning.push({
-      x: f.cx - width / 2 + stripe * (i + 0.5),
-      y: 3.2,
-      z: f.faceZ + f.out1 * 0.7,
-      sx: stripe,
-      sy: 0.3,
-      sz: 1.4,
-      color: i % 2 ? "#fff1dc" : accent,
-    });
-  }
+  canvasAwning(out, f, f.cx, 3.4, Math.min(f.w * 0.7, 9), 1.3, accent);
 }
 
 /**
@@ -534,17 +550,7 @@ function servingWindows(out: Buckets, f: Front, accent: string): void {
       sz: 0.7,
       color: "#f2e6d0",
     });
-    for (let i = 0; i < 6; i++)
-      out.awning.push({
-        x: x - 1.4 + 0.47 * (i + 0.5),
-        y: 2.75,
-        z: z + f.out1 * 0.1,
-        sx: 0.47,
-        sy: 0.08,
-        sz: 1.3,
-        rot: [f.out1 * 0.32, 0, 0],
-        color: i % 2 ? "#fff6e6" : accent,
-      });
+    canvasAwning(out, f, x, 3.15, 3.0, 1.3, accent, 0.1);
   }
   // chalkboard menus at the ends, with a few lines of chalk
   for (const side of [-1, 1]) {

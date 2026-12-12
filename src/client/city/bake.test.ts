@@ -78,3 +78,15 @@ test("an empty bake into a fresh geometry draws nothing", () => {
   const g = bakeShapes(new THREE.BufferGeometry(), shape, 0, () => undefined);
   assert.equal(g.drawRange.count, 0);
 });
+
+test("a shape flagged metricUv gets uv scaled by each copy's size", () => {
+  const unit = new THREE.PlaneGeometry(1, 1);
+  unit.userData.metricUv = true;
+  const g = bakeShapes(new THREE.BufferGeometry(), unit, 1, (_i, m) =>
+    m.makeScale(3, 5, 1),
+  );
+  const uv = g.getAttribute("uv");
+  const src = unit.getAttribute("uv");
+  assert.equal(uv.getX(1), src.getX(1) * 3);
+  assert.equal(uv.getY(0), src.getY(0) * 5);
+});

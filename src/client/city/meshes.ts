@@ -14,6 +14,7 @@ import {
 import { facadeMaterials } from "./facades.ts";
 import { animate } from "./shaders.ts";
 import { bakeShapes } from "./bake.ts";
+import { awningGeometry, awningMaterial, awningNight } from "./awning.ts";
 import { laneTint } from "../../game/city/daylight.ts";
 
 // Kinds that glow: their colors run past 1.0 so bloom picks them up on high.
@@ -186,7 +187,7 @@ const GEOMETRY: Record<Shared, THREE.BufferGeometry> = {
   roofSkin: BOX5,
   ledge: BOX5,
   glow: BOX5,
-  awning: BOX,
+  awning: awningGeometry(),
   sign: BOX5,
   tube: BOX5,
   pole: CYLINDER,
@@ -306,8 +307,8 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
     { weather: true },
   ),
   glow: new THREE.MeshBasicMaterial({ toneMapped: false }),
-  // flat-lit, so the striped colors read at night without a lamp on them
-  awning: new THREE.MeshBasicMaterial({ toneMapped: false }),
+  // lit canvas that shades in the sun; it glows faintly at night (dimForDay)
+  awning: awningMaterial(),
   sign: animate(new THREE.MeshBasicMaterial({ toneMapped: false }), {
     blink: true,
     baked: true,
@@ -631,6 +632,7 @@ const NIGHT_GLOW: readonly Kind[] = [
  * the sky instead of lamps, and the walls' and ground's night glow fades.
  */
 export function dimForDay(meshes: KindMeshes, night: number): void {
+  awningNight(night);
   // street paint is flat-lit: white by day, dusky violet at night
   const lane = meshes.lane.material;
   if (lane instanceof THREE.MeshBasicMaterial)
