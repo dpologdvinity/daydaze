@@ -1,10 +1,8 @@
 // The Driving Range room: tee bays, a target field and ringed greens, with
 // the shots handled in `range/session.ts`.
-import { Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { playClick } from "../../audio/worldSounds.ts";
 import {
   BAY_XS,
@@ -17,32 +15,24 @@ import { RINGS, TARGETS } from "../../game/golfRange.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
-import { WINDOWS } from "./plaza/Sky.tsx";
+import { buildRange, fairwayTexture } from "./range/build.ts";
 import { RangeNpcs } from "./range/Npcs.tsx";
 import { leave, range, tick } from "./range/session.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
+import { disposeGroup } from "./food/real/kit.ts";
+import { distantSkyline, WINDOWS } from "./real/outdoor.ts";
+import { RoofSky } from "./real/RoofSky.tsx";
 import { Batch } from "./shared/batch.ts";
 import { GLOSS, painted, plant, poster } from "./shared/details.ts";
 import { surface } from "../city/worldTexture.ts";
 
-// mown grass out on the range, turf mats, painted steel bays, teak benches
-const FAIRWAY = surface("leafy_grass", {
-  scale: 0.25,
-  color: "#6aa868",
-  roughness: 1,
-});
+// turf mats, painted steel bays, teak benches (the mown range is in build.ts)
 const TURF = surface("leafy_grass", { scale: 3, color: "#7ad87a" });
 const STEEL = surface("painted_metal_shutter", {
   scale: 1,
   color: "#6a5a90",
   metalness: 0.4,
   roughness: 0.6,
-});
-const ROOF = surface("corrugated_iron", {
-  scale: 0.8,
-  color: "#2a2238",
-  metalness: 0.1,
-  roughness: 1,
 });
 const TEAK = surface("wood_veneer", { scale: 1.5, color: "#b07a4a" });
 
@@ -100,39 +90,6 @@ const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - FLOOR_BOUNDS.z0;
 const CZ = (FLOOR_BOUNDS.z0 + FLOOR_BOUNDS.z1) / 2;
 
-/** The skyline beyond the range: towers in a row, lit windows. */
-function Skyline() {
-  const geo = useMemo(() => {
-    const parts: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < 28; i++) {
-      const n = Math.sin(i * 12.9898) * 43758.5453;
-      const r = n - Math.floor(n);
-      const w = 10 + r * 14;
-      const h = 18 + ((r * 7.3) % 1) * 34;
-      const g = new THREE.BoxGeometry(w, h, 10);
-      const uv = g.attributes.uv;
-      for (let k = 0; k < uv.count; k++)
-        uv.setXY(k, uv.getX(k) * (w / 4), uv.getY(k) * (h / 4));
-      g.translate(-220 + i * 16, h / 2, -420 - ((r * 3.1) % 1) * 50);
-      parts.push(g);
-    }
-    const merged = mergeGeometries(parts);
-    if (!merged) throw new Error("Skyline parts have mismatched attributes.");
-    return merged;
-  }, []);
-  const tex = useMemo(() => {
-    const t = WINDOWS.clone();
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.magFilter = THREE.NearestFilter;
-    return t;
-  }, []);
-  return (
-    <mesh geometry={geo}>
-      <meshBasicMaterial map={tex} color="#c8b8d8" fog={false} />
-    </mesh>
-  );
-}
-
 /** The target greens out on the range, each ringed in its own neon, with a
  * flag; distance boards every fifty meters. */
 function Targets() {
@@ -167,21 +124,6 @@ function Targets() {
           </group>
         );
       })}
-      {[50, 100, 150, 200].map((m) => (
-        <NeonText
-          key={m}
-          text={`${m}`}
-          color="#ffffff"
-          font={MARQUEE}
-          width={4 + m / 40}
-          k={2.6}
-          position={[
-            rangeToRoom([-34, m])[0],
-            2.5 + m / 50,
-            rangeToRoom([-34, m])[1],
-          ]}
-        />
-      ))}
     </>
   );
 }
@@ -247,43 +189,51 @@ function Shot() {
  * beyond. Hit a bucket of ten at the greens.
  */
 export function DrivingRange({ onPick }: { onPick: PickHandler }) {
-  const calm = useReducedMotion();
   const dressing = useMemo(buildDressing, []);
+  const fitout = useMemo(buildRange, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  const fairway = useMemo(fairwayTexture, []);
+  useEffect(() => () => fairway.dispose(), [fairway]);
+  // the towers beyond the range, far off
+  const skyline = useMemo(
+    () =>
+      distantSkyline(-0.3, {
+        near: 300,
+        far: 460,
+        count: 36,
+        low: 30,
+        high: 120,
+        arc: 0.9,
+        seed: 23,
+      }),
+    [],
+  );
+  useEffect(() => () => skyline.dispose(), [skyline]);
   return (
     <>
-      <color attach="background" args={["#08061c"]} />
-      <fog attach="fog" args={["#120c2c", 60, 320]} />
-      <Stars
-        radius={200}
-        depth={20}
-        count={900}
-        factor={4}
-        fade
-        speed={calm ? 0 : 0.3}
+      <RoofSky
+        skyline={skyline}
+        windows={WINDOWS}
+        streetY={-0.3}
+        fog={[120, 520]}
+        fill={0.8}
+        sun={2.4}
       />
-      <hemisphereLight args={["#c8d8ff", "#1a3a1a", 1]} />
-      <pointLight
-        position={[0, 5, 0]}
-        color="#fff4e0"
-        intensity={5}
-        distance={14}
-      />
+      <primitive object={fitout} />
       <Floor
         width={W}
         depth={D}
         center={[0, CZ]}
-        color="#5a4a3a"
+        color="#9a8a78"
         texture={{ id: "dark_wooden_planks", scale: 0.5 }}
-        low={{ metalness: 0, roughness: 0.8 }}
+        matte
+        roughness={0.8}
         onPick={onPick}
       />
       {/* the range itself, stretching away into the night */}
-      <mesh
-        position={[0, -0.02, TEE[1] - 130]}
-        rotation-x={-Math.PI / 2}
-        material={FAIRWAY}
-      >
+      <mesh position={[0, -0.02, TEE[1] - 130]} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[160, 260]} />
+        <meshStandardMaterial map={fairway} roughness={1} />
       </mesh>
       <primitive object={dressing} />
       <PortalPads room={ROOMS["driving-range"]} color={LIME} />
@@ -303,10 +253,7 @@ export function DrivingRange({ onPick }: { onPick: PickHandler }) {
           <boxGeometry args={[0.15, 2, 1.8]} />
         </mesh>
       ))}
-      {/* the roof over the bays, edged in neon */}
-      <mesh position={[0, 3.2, CZ]} material={ROOF}>
-        <boxGeometry args={[W + 1, 0.2, D + 1]} />
-      </mesh>
+      {/* the roof over the bays is flat deck in ./range/build.ts, edged in neon */}
       <mesh position={[0, 3.05, FLOOR_BOUNDS.z0 - 0.4]}>
         <boxGeometry args={[W + 1, 0.06, 0.06]} />
         <meshBasicMaterial color={hdr(LIME, 2.4)} toneMapped={false} />
@@ -325,15 +272,7 @@ export function DrivingRange({ onPick }: { onPick: PickHandler }) {
           <boxGeometry args={[2.8, 0.08, 0.42]} />
         </mesh>
       ))}
-      {/* floodlights along the range */}
-      {[-40, 40].map((x) => (
-        <mesh key={x} position={[x, 14, TEE[1] - 60]}>
-          <boxGeometry args={[3, 1.4, 0.3]} />
-          <meshBasicMaterial color={hdr("#f4f8ff", 2.4)} toneMapped={false} />
-        </mesh>
-      ))}
       <Targets />
-      <Skyline />
       <RangeNpcs />
       <Shot />
     </>

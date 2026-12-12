@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as BOOKS from "./bookshop.ts";
 import * as DEALER from "./dealership.ts";
+import * as DOME from "./dome.ts";
 import * as GALLERIA from "./galleria.ts";
+import * as RANGE from "./drivingRange.ts";
 import * as GYM from "./gym.ts";
 import * as LINKS from "./lagoonLinks.ts";
 import * as ROLLER from "./rollerRink.ts";
@@ -155,6 +157,40 @@ test("the skatepark and mini golf additions stay on their floors and leave the w
       [SKATE.SPAWN, SKATE.EXIT, SKATE.DROP_IN, ...SKATE.BLEACHER_SEATS],
     ],
     ["mini golf", LINKS, [LINKS.SPAWN, LINKS.EXIT, ...LINKS.BENCH_SEATS]],
+  ] as const;
+  for (const [name, r, open] of rooms) {
+    const xs = r.FLOOR.map((p) => p[0]);
+    const zs = r.FLOOR.map((p) => p[1]);
+    for (const b of r.BLOCKERS)
+      for (const [x, z] of b)
+        assert.ok(
+          x >= Math.min(...xs) &&
+            x <= Math.max(...xs) &&
+            z >= Math.min(...zs) &&
+            z <= Math.max(...zs),
+          `${name}: a blocker leaves the floor`,
+        );
+    for (const at of open)
+      assert.ok(
+        !r.BLOCKERS.some((b) => pointInPolygon(b, at)),
+        `${name}: ${at.join(",")} is blocked`,
+      );
+  }
+});
+
+test("the driving range and dome additions stay on their floors and leave the way in open", () => {
+  const rooms = [
+    ["driving range", RANGE, [RANGE.SPAWN, RANGE.EXIT]],
+    ["dome", DOME, [DOME.SPAWN, DOME.EXIT]],
+    [
+      "galleria seating",
+      GALLERIA,
+      [
+        GALLERIA.SPAWN,
+        GALLERIA.EXIT,
+        ...GALLERIA.STORES.map(GALLERIA.clerkSpot),
+      ],
+    ],
   ] as const;
   for (const [name, r, open] of rooms) {
     const xs = r.FLOOR.map((p) => p[0]);

@@ -21,10 +21,12 @@ import { prizeDesk } from "../ui/prizeDesk.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
+import { BANKS, buildDome, ROOF, roofTextures } from "./dome/build.ts";
 import { DomeNpcs } from "./dome/Npcs.tsx";
 import { aimAt, hoops, leave, tick, timeLeft } from "./dome/session.ts";
 import { useGameClip } from "./shared/game3d/gameClip.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
+import { disposeGroup } from "./food/real/kit.ts";
 import { Batch } from "./shared/batch.ts";
 import { GLOSS, painted, plant, poster } from "./shared/details.ts";
 import { surface } from "../city/worldTexture.ts";
@@ -32,18 +34,12 @@ import { Jumbotron } from "./shared/Jumbotron.tsx";
 import { canvasTex, hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { Stands, type Bank } from "./shared/Stands.tsx";
+import { Stands } from "./shared/Stands.tsx";
 
 const ORANGE = "#ff8a3d";
 const COURT_W = COURT.x1 - COURT.x0;
 const COURT_D = COURT.z1 - COURT.z0;
 const COURT_CZ = (COURT.z0 + COURT.z1) / 2;
-
-const BANKS: readonly Bank[] = [
-  { at: [COURT.x0 - 0.6, 1.2], yaw: Math.PI / 2, length: 15, rows: 6 },
-  { at: [COURT.x1 + 0.6, 1.2], yaw: -Math.PI / 2, length: 15, rows: 6 },
-  { at: [0, COURT.z0 - 0.8], yaw: 0, length: 15, rows: 7 },
-];
 
 const BENCH = surface("wood_veneer", {
   scale: 1.5,
@@ -326,11 +322,21 @@ function Play() {
 export function Dome({ onPick }: { onPick: PickHandler }) {
   const floor = useMemo(courtTexture, []);
   const dressing = useMemo(buildDressing, []);
+  const fitout = useMemo(buildDome, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  const roof = useMemo(roofTextures, []);
+  useEffect(
+    () => () => {
+      roof.map.dispose();
+      roof.glow.dispose();
+    },
+    [roof],
+  );
   return (
     <>
-      <color attach="background" args={["#08061a"]} />
-      <fog attach="fog" args={["#0e0a24", 18, 46]} />
-      <hemisphereLight args={["#d8d0ff", "#3a2a40", 0.9]} />
+      <color attach="background" args={["#14121e"]} />
+      <fog attach="fog" args={["#1c1a28", 26, 70]} />
+      <hemisphereLight args={["#fff4e6", "#5a4a50", 1.3]} />
       <pointLight
         position={[0, 8, -1]}
         color="#fff4e0"
@@ -350,24 +356,25 @@ export function Dome({ onPick }: { onPick: PickHandler }) {
         color="#ffffff"
         map={floor}
         texture={{ id: "wood_floor", scale: 0.8 }}
-        mirror={0.25}
+        mirror={0.15}
         low={{ metalness: 0, roughness: 0.45 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.dome} color={ORANGE} />
-      {/* the roof: a dark bowl overhead, ringed with light */}
-      <mesh position={[0, 0, 0]} scale={[16, 12, 16]}>
-        <sphereGeometry args={[1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+      {/* the roof: a lamella lattice of gray panels and steel ribs, skylights
+          glowing between them, ringed with metal-halide lamps */}
+      <mesh scale={[ROOF.r, ROOF.h, ROOF.r]}>
+        <sphereGeometry args={[1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
         <meshStandardMaterial
-          color="#120c28"
+          map={roof.map}
+          emissiveMap={roof.glow}
+          emissive="#ffffff"
+          emissiveIntensity={0.9}
           side={THREE.BackSide}
-          roughness={1}
+          roughness={0.9}
         />
       </mesh>
-      <mesh position={[0, 9.5, 0]} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[9, 0.06, 8, 64]} />
-        <meshBasicMaterial color={hdr(ORANGE, 2.4)} toneMapped={false} />
-      </mesh>
+      <primitive object={fitout} />
       <Hoop />
       <Spots />
       <Board />
