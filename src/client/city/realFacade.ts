@@ -2412,6 +2412,36 @@ export function corniceSpots(): Attach[] {
   return out;
 }
 
+/**
+ * Where art/city/trim_kit.py's doors stand (MeshyStreet draws them on the
+ * high tier): a brownstone's parlor door at the top of its stoop, set into
+ * the vestibule like the painted quad it covers, and a walk-up's street door
+ * at the ground. Storefronts keep their glass doors, houses their porches.
+ */
+export function doorSpots(): { entry: Attach[]; stoop: Attach[] } {
+  const entry: Attach[] = [];
+  const stoop: Attach[] = [];
+  for (const b of BUILDINGS) {
+    const rc = recipeOf(b);
+    if (rc.storefront || rc.archetype === "house" || rc.archetype === "beach")
+      continue;
+    const H = b.height;
+    const groundH = Math.min(rc.groundHeight, H - 1);
+    for (const f of facesOf(b)) {
+      if (!f.front || f.blocked || f.length < 2.5) continue;
+      const bays = Math.max(1, Math.round(f.length / rc.bayWidth));
+      const doorS = f.door ?? (f.length / bays) * 0.5 + 0.2;
+      const yaw = Math.atan2(f.n.x, f.n.z);
+      const parlor = rc.archetype === "brownstone";
+      const p = parlor
+        ? at(f, doorS, groundH - 0.3, -0.5)
+        : at(f, doorS, 0, -0.3);
+      (parlor ? stoop : entry).push({ x: p.x, y: p.y, z: p.z, yaw });
+    }
+  }
+  return { entry, stoop };
+}
+
 /** Buildings grouped into 64 m chunks so each merged mesh frustum-culls. */
 export const CHUNK = 64;
 export function chunkKey(b: Building): string {

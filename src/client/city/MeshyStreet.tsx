@@ -20,7 +20,12 @@ import { partsOf } from "./CityFurniture.tsx";
 import { useDetail } from "../world/quality.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { FURNITURE, facingOf } from "../../game/city/dressing.ts";
-import { corniceSpots, roofSpots, waterTowerSpots } from "./realFacade.ts";
+import {
+  corniceSpots,
+  doorSpots,
+  roofSpots,
+  waterTowerSpots,
+} from "./realFacade.ts";
 import { facadeProps } from "./RealBuildings.tsx";
 
 const DIR = "/models/meshy/street";
@@ -307,6 +312,7 @@ function props(): Prop[] {
   // a bus stop sign beside every shelter
   const stopSigns: Spot[] = shelters.map((s) => ({ ...s, x: s.x + 3.2 }));
   const roofs = roofSpots();
+  const doors = doorSpots();
   // suburbia: a mailbox at the curb and a driveway hoop at a share of houses
   const postBoxes: Spot[] = [];
   const hoops: Spot[] = [];
@@ -395,6 +401,23 @@ function props(): Prop[] {
       range: 180,
       highOnly: true,
       tint: { color: "#c9bfae", roughness: 0.85 },
+    },
+    // its doors, in their own paint and brass
+    {
+      file: "door-entry",
+      height: 2.4,
+      spots: doors.entry,
+      lift: -0.14,
+      range: 180,
+      highOnly: true,
+    },
+    {
+      file: "door-stoop",
+      height: 2.9,
+      spots: doors.stoop,
+      lift: -0.14,
+      range: 180,
+      highOnly: true,
     },
   ];
 }
