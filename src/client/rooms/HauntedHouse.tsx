@@ -1,22 +1,21 @@
-// The Haunted House room: a gloomy parlor with drifting ghosts and the
-// escape-room set.
+// The Haunted House room: a boardwalk walk-through haunt of black plywood
+// corridors with cheesecloth sheets, cobwebs, UV paint, red and green strobes,
+// drifting ghosts and the escape-room set. The walls, floor paint, signs and
+// light pools are one merged Kit (./hauntedhouse/build.ts); the gothic bed,
+// cabinet, commode, statue, dead tree, rocking chair and lantern are Poly
+// Haven models. Positions come from src/game/rooms.ts, so the route is as it was.
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { HAUNTED_WALLS, ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
-import { surface } from "../city/worldTexture.ts";
 
-// peeling damask in the gloom, an old oak table
-const WALLPAPER = surface("quatrefoil_jacquard_fabric", {
-  scale: 1.2,
-  color: "#7a5a8a",
-  roughness: 0.95,
-});
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop } from "./shared/Prop.tsx";
 import { EscapeSet } from "./haunted/EscapeSet.tsx";
+import { Kit } from "./food/real/kit.ts";
+import { buildHaunt } from "./hauntedhouse/build.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { hdr } from "./shared/materials.ts";
 
@@ -63,20 +62,28 @@ export function HauntedHouse({
   const calm = useReducedMotion();
   const ghosts = useRef<THREE.InstancedMesh>(null);
   const candle = useRef<THREE.PointLight>(null);
+  const strobe = useRef<THREE.PointLight>(null);
   const ghost = useMemo(ghostGeometry, []);
-  const walls = useMemo(
-    () =>
-      HAUNTED_WALLS.map((w) => {
-        const xs = w.map(([x]) => x);
-        const zs = w.map(([, z]) => z);
-        const x0 = Math.min(...xs);
-        const x1 = Math.max(...xs);
-        const z0 = Math.min(...zs);
-        const z1 = Math.max(...zs);
-        return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 };
-      }),
-    [],
-  );
+  // the outer walls and the inner ones that make the route wind
+  const room = useMemo(() => {
+    const inner = HAUNTED_WALLS.map((w) => {
+      const xs = w.map(([x]) => x);
+      const zs = w.map(([, z]) => z);
+      const x0 = Math.min(...xs);
+      const x1 = Math.max(...xs);
+      const z0 = Math.min(...zs);
+      const z1 = Math.max(...zs);
+      return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 };
+    });
+    const kit = new Kit();
+    buildHaunt(kit, [
+      { x: 0, z: -6, w: 14, d: 0.2 },
+      { x: -7, z: 0, w: 0.2, d: 12 },
+      { x: 7, z: 0, w: 0.2, d: 12 },
+      ...inner,
+    ]);
+    return kit.build();
+  }, []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime * (calm ? 0.3 : 1);
     const g = ghosts.current;
@@ -95,6 +102,11 @@ export function HauntedHouse({
       }
       g.instanceMatrix.needsUpdate = true;
     }
+    // the green strobe stutters; reduced motion holds it steady
+    if (strobe.current)
+      strobe.current.intensity = calm
+        ? 2.4
+        : 1.2 + (Math.floor(t * 9) % 3 === 0 ? 3.4 : 0);
     // the candle gutters
     if (candle.current)
       candle.current.intensity =
@@ -105,7 +117,7 @@ export function HauntedHouse({
       <EscapeSet player={player} />
       <color attach="background" args={["#050208"]} />
       <fog attach="fog" args={["#0a0414", 6, 24]} />
-      <hemisphereLight args={["#6a4a9a", "#140a1e", 1.4]} />
+      <hemisphereLight args={["#9a7ac8", "#2a1a3a", 2.4]} />
       <pointLight
         ref={candle}
         position={[-4.5, 1.6, 3.6]}
@@ -115,32 +127,30 @@ export function HauntedHouse({
       />
       <pointLight
         position={[4.5, 1.4, -4.6]}
-        color="#4fa8ff"
-        intensity={5}
+        color="#ff2a3a"
+        intensity={4}
         distance={9}
+      />
+      <pointLight
+        ref={strobe}
+        position={[2, 2.2, -1.5]}
+        color="#33ff66"
+        intensity={2.4}
+        distance={8}
       />
       <Floor
         width={14}
         depth={12}
         center={[0, 0]}
-        color="#2a1a22"
+        color="#6a5476"
         texture={{ id: "dark_wooden_planks", scale: 0.5 }}
-        mirror={0.2}
+        matte
+        roughness={0.85}
         low={{ metalness: 0, roughness: 0.9 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS["haunted-house"]} color="#7a5cff" />
-      {/* outer walls and the inner ones that make the route wind */}
-      {[
-        { x: 0, z: -6, w: 14, d: 0.2 },
-        { x: -7, z: 0, w: 0.2, d: 12 },
-        { x: 7, z: 0, w: 0.2, d: 12 },
-        ...walls,
-      ].map((w, i) => (
-        <mesh key={i} position={[w.x, 1.5, w.z]} material={WALLPAPER}>
-          <boxGeometry args={[w.w, 3, w.d]} />
-        </mesh>
-      ))}
+      <primitive object={room} />
       {PORTRAITS.map(([x, y, z, yaw], i) => (
         <group key={i} position={[x, y, z]} rotation-y={yaw}>
           <mesh>
@@ -163,17 +173,70 @@ export function HauntedHouse({
           ))}
         </group>
       ))}
-      {/* candles on a table by the door */}
-      {/* a dusty sideboard (House Interior Pack) 0.8 m high, the candles on top */}
+      {/* a gothic commode by the door with candles on top, and the haunt's
+          set pieces: a bed, a cabinet, a statue, a dead tree, a rocker */}
       <Suspense fallback={null}>
         <Prop
-          model="drawer-5"
-          dir="home"
-          width={1.7}
-          depth={0.7}
-          height={0.8}
-          shade="#8c8076"
+          model="GothicCommode_01"
+          dir="nightlife"
+          width={1.4}
+          depth={0.6}
+          height={0.9}
+          shade="#9c8f86"
           position={[-4.5, 0, 3.6]}
+        />
+        <Prop
+          model="GothicBed_01"
+          dir="nightlife"
+          width={1.7}
+          depth={2.3}
+          height={1.9}
+          shade="#a89a90"
+          position={[-4.6, 0, -4.5]}
+        />
+        <Prop
+          model="GothicCabinet_01"
+          dir="nightlife"
+          width={1.2}
+          depth={0.6}
+          height={2.2}
+          shade="#a89a90"
+          position={[-1.6, 0, -5.55]}
+        />
+        <Prop
+          model="gothic_statue"
+          dir="nightlife"
+          width={0.8}
+          depth={0.8}
+          height={1.9}
+          shade="#9aa0b0"
+          position={[5.8, 0, -5]}
+        />
+        <Prop
+          model="dead_tree_trunk"
+          dir="nightlife"
+          width={1.1}
+          depth={1.1}
+          height={2.5}
+          position={[5.9, 0, -1.2]}
+        />
+        <Prop
+          model="Rockingchair_01"
+          dir="nightlife"
+          width={0.7}
+          depth={1.0}
+          height={1.0}
+          yaw={2.6}
+          shade="#a89a90"
+          position={[1.2, 0, -4.7]}
+        />
+        <Prop
+          model="Lantern_01"
+          dir="nightlife"
+          width={0.3}
+          depth={0.3}
+          height={0.45}
+          position={[3.5, 0, -4.9]}
         />
       </Suspense>
       {[-0.3, 0, 0.3].map((dx) => (

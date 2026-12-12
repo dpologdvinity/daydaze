@@ -3097,6 +3097,150 @@ export const CREDITS: readonly {
         usedFor:
           "Potted plants on the Marquise Rooftop (art/nightlife/fetch_models.mjs).",
       },
+      {
+        title: "Wheelchair 01",
+        author: "Garreth Dean",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wheelchair_01",
+        usedFor:
+          "The wheelchair by the Hospital's wall (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Medical Box",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/medical_box",
+        usedFor:
+          "The first-aid box on the Hospital's wall (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Vintage Crutches 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_crutches_01",
+        usedFor:
+          "The crutches leaning in the Hospital (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Fire Alarm",
+        author: "Slinc",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/fire_alarm",
+        usedFor:
+          "The fire alarm pull station in the Hospital and Jail corridors (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Clipboard",
+        author: "ProgrammerOnCoffee",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/clipboard",
+        usedFor:
+          "The clipboards on the Hospital and Jail desks (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Security Camera 01",
+        author: "Alexander Otterbeck, Yann Kervran",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/security_camera_01",
+        usedFor:
+          "The ceiling cameras in the Jail (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Industrial Caged Sconce",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/industrial_caged_sconce",
+        usedFor:
+          "The caged wall lights in the Jail (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Korean Public Payphone 01",
+        author: "UM JOORIN",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/korean_public_payphone_01",
+        usedFor:
+          "The payphone in the Jail's day room (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Tool Cart",
+        author: "Savva Zakharov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/tool_cart",
+        usedFor:
+          "The supply cart in the Hospital and the Studio (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Gothic Cabinet 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/GothicCabinet_01",
+        usedFor:
+          "The cabinet in the Haunted House (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Gothic Commode 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/GothicCommode_01",
+        usedFor:
+          "The commode in the Haunted House (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Gothic Bed 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/GothicBed_01",
+        usedFor:
+          "The four-poster bed in the Haunted House (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Gothic Statue",
+        author: "Benny Weimer",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/gothic_statue",
+        usedFor:
+          "The statue in the Haunted House (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Dead Tree Trunk",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/dead_tree_trunk",
+        usedFor:
+          "The dead tree by the Haunted House porch (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Lantern 01",
+        author: "Rajil Jose Macatangay",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Lantern_01",
+        usedFor:
+          "The lanterns in the Haunted House (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Exterior Aircon Unit",
+        author: "Monsta3D",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/exterior_aircon_unit",
+        usedFor:
+          "The window air conditioner in the apartment (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Desk Lamp Arm 01",
+        author: "Yann Kervran, Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/desk_lamp_arm_01",
+        usedFor:
+          "The desk lamps in the apartment and the Studio (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Ukulele 01",
+        author: "Joseph Burgan",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Ukulele_01",
+        usedFor:
+          "The ukulele on the apartment's wall (art/nightlife/fetch_models.mjs).",
+      },
 
       {
         title: "Croissant",
