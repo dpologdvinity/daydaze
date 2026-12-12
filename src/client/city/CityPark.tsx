@@ -163,7 +163,7 @@ useGLTF.preload(variantsFor(true).map((v) => v.url));
 const DROPS = 48;
 const FLIGHT = 0.95;
 const SPOUT_Y = 1.62;
-const FOUNTAIN_WATER = new THREE.Color("#3f8199");
+const FOUNTAIN_WATER = new THREE.Color("#2f6a80");
 
 /** The fountain's water and spray; dims at night, rests when motion is reduced. */
 export function FountainWater(): JSX.Element {
@@ -175,7 +175,7 @@ export function FountainWater(): JSX.Element {
         color: FOUNTAIN_WATER,
         roughness: 0.1,
         metalness: 0,
-        specularIntensity: 0.4,
+        specularIntensity: 0.3,
         transparent: true,
         opacity: 0.85,
       }),
