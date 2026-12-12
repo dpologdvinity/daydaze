@@ -626,8 +626,8 @@ export function buildFlorist(): THREE.Group {
       0.65,
     );
 
-  bigPlant(kit, rnd, [-4.15, 4.1], 1.5);
-  bigPlant(kit, rnd, [4.15, 4.1], 1.7, "#c9b894");
+  bigPlant(kit, [-4.15, 4.1], 1.5);
+  bigPlant(kit, [4.15, 4.1], 1.7, "#c9b894");
   // the A-frame chalkboard by the door, the front of the board a drawn menu
   const aboard = chalkboard("florist-aframe", 384, 512, "fresh today", [
     "peonies are in",

@@ -745,8 +745,8 @@ export function buildBookshop(): { group: THREE.Group; spines: Spine[] } {
   for (const x of [-4.4, 0.3, 4.4])
     for (const z of [-5, -2.5, 0.2]) pendant(kit, x, z, 0.75 + rnd() * 0.15);
   for (const t of TABLES) pendant(kit, t.x, t.z - 0.2, 1.1);
-  bigPlant(kit, rnd, [x0 + 0.7, z1 - 0.7], 1.7);
-  bigPlant(kit, rnd, [x1 - 0.7, z1 - 0.7], 1.5, "#c9b894");
+  bigPlant(kit, [x0 + 0.7, z1 - 0.7], 1.7);
+  bigPlant(kit, [x1 - 0.7, z1 - 0.7], 1.5, "#c9b894");
   // a ceiling rose or two so the green walls have a pale ceiling to meet
   return { group: kit.build(), spines };
 }

@@ -586,7 +586,6 @@ const LEAF = new THREE.SphereGeometry(0.5, 6, 4);
  */
 export function bigPlant(
   kit: Kit,
-  rnd: () => number,
   [x, z]: readonly [number, number],
   h: number,
   pot = "#b5694a",
