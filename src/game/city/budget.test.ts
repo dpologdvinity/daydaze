@@ -19,6 +19,7 @@ import {
   dollCost,
 } from "./streetLook.ts";
 import { PEDESTRIANS } from "./pedestrians.ts";
+import { SHOES } from "../look.ts";
 import { garment, garmentAsset, decodeWear } from "../wardrobe.ts";
 import { QUEUE_LOOKS, QUEUE_PERSON_TRIS } from "./queues.ts";
 import { CROWD_BAKES, CROWD_TRIS, crowdUrl } from "../crowd.ts";
@@ -389,7 +390,8 @@ test("every pedestrian's doll fits the per-walker cap the low tier's budget pric
   for (const [i, p] of PEDESTRIANS.entries()) {
     const wear = decodeWear(p.look.wear);
     assert.ok(wear, `pedestrian ${i}`);
-    const cost = dollCost(p.look.hairStyle, wear, p.look.shoes ?? "sneakers");
+    const shoes = SHOES.find((s) => s.id === p.look.shoes)?.id ?? "sneakers";
+    const cost = dollCost(p.look.hairStyle, wear, shoes);
     assert.ok(cost.tris <= PED_DOLL_TRIS, `${i}: ${cost.tris} triangles`);
     assert.ok(cost.parts <= PED_DOLL_CALLS, `${i}: ${cost.parts} draw calls`);
   }
