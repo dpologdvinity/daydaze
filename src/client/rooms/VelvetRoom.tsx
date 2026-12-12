@@ -24,7 +24,12 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { BarModels, buildBar } from "./velvet/Bar.tsx";
 import { Booth } from "./velvet/Booth.tsx";
-import { buildFurniture, CHANDELIER, HIGH_STOOLS } from "./velvet/furnish.ts";
+import {
+  buildFurniture,
+  CHANDELIER,
+  FLOOR_CHAIRS,
+  HIGH_STOOLS,
+} from "./velvet/furnish.ts";
 import { BOOTH, DANCE, HEIGHT, ROOM } from "./velvet/layout.ts";
 import { buildShell } from "./velvet/shell.ts";
 
@@ -160,6 +165,13 @@ export function VelvetRoom({
           height={1.0}
           allParts
           at={HIGH_STOOLS.map(([x, z, yaw]) => [x, 0, z, yaw] as const)}
+        />
+        <PropSet
+          model="cafe-chair"
+          width={0.48}
+          depth={0.48}
+          height={0.9}
+          at={FLOOR_CHAIRS.map(([x, z, yaw]) => [x, 0, z, yaw] as const)}
         />
         <Prop
           model="Chandelier_02"

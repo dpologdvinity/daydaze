@@ -2857,6 +2857,62 @@ export const CREDITS: readonly {
           "Pillows on La Noche's banquettes (art/nightlife/fetch_models.mjs).",
       },
       {
+        title: "Vintage Telephone Wall Clock",
+        author: "Adrian C",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_telephone_wall_clock",
+        usedFor:
+          "Rotary telephone on the Back Room's wall (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Wine Barrel 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wine_barrel_01",
+        usedFor:
+          "Barrel tables and stacked casks at Cellar 214, barrels in the Back Room (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Cheese Box 01",
+        author: "Gabriel Radić",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/CheeseBox_01",
+        usedFor:
+          "The cheese on Cellar 214's bar (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Wooden Lantern 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_lantern_01",
+        usedFor:
+          "Floor lanterns at the Coconut Grove (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Round Wooden Table 01",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/round_wooden_table_01",
+        usedFor:
+          "Two-top tables at the Midnight Horn (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Brass Goblets",
+        author: "Tina",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brass_goblets",
+        usedFor:
+          "Goblets on the Coconut Grove's bar (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Dining Chair 02",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/dining_chair_02",
+        usedFor:
+          "Chairs at the Midnight Horn's tables (art/nightlife/fetch_models.mjs).",
+      },
+      {
         title: "Croissant",
         author: "Greg Zaal, Dario Barresi",
         license: "CC0 1.0",

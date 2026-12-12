@@ -23,6 +23,14 @@ const MODELS = {
   ornate_mirror_01: 0.15,
   caged_hanging_light: 0.1,
   throw_pillows_01: 0.4,
+  // wave 2: Back Room, Cellar 214, tiki bar, jazz club
+  vintage_telephone_wall_clock: 0.1,
+  wine_barrel_01: 0.2,
+  CheeseBox_01: 1,
+  wooden_lantern_01: 0.2,
+  round_wooden_table_01: 0.25,
+  brass_goblets: 0.12,
+  dining_chair_02: 0.1,
 };
 
 mkdirSync(OUT, { recursive: true });

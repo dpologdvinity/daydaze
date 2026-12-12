@@ -24,6 +24,18 @@ export const TABLES: readonly (readonly [number, number])[] = [
   [-5.12, 1.5],
   [-5.12, 2.95],
 ];
+/** Cocktail tables at the dance floor's east edge, each with two chairs. */
+export const FLOOR_TABLES: readonly (readonly [number, number])[] = [
+  [-0.2, 0.3],
+  [-0.2, 2.7],
+];
+/** Their chairs (x, z, yaw), turned toward the table; yaw faces (sin, cos). */
+export const FLOOR_CHAIRS: readonly (readonly [number, number, number])[] =
+  FLOOR_TABLES.flatMap(([x, z]) => [
+    [x + 0.55, z, -Math.PI / 2] as const,
+    [x, z + 0.55, Math.PI] as const,
+  ]);
+
 /** The high-top beside the bar's east end, and its two stools (x, z, yaw). */
 export const HIGH_TOP = [3.6, -4.9] as const;
 export const HIGH_STOOLS: readonly (readonly [number, number, number])[] = [
@@ -45,6 +57,16 @@ export function buildFurniture(kit: Kit) {
     candle(kit, [x, 0.755, z]);
     tumbler(kit, [x + 0.12, 0.755, z + 0.08], "#9a5a1c");
     coupe(kit, [x - 0.12, 0.755, z - 0.08], "#e8d38a");
+  }
+
+  // the dance floor's edge tables: candle, a glass, a napkin
+  for (const [x, z] of FLOOR_TABLES) {
+    kit.cyl("gloss", "#2a190f", [x, 0.74, z], 0.56, 0.035);
+    kit.cyl("metal", BRASS, [x, 0.37, z], 0.05, 0.72);
+    kit.cyl("metal", BRASS, [x, 0.015, z], 0.34, 0.03);
+    candle(kit, [x, 0.755, z]);
+    coupe(kit, [x + 0.1, 0.755, z + 0.1], "#e8d38a");
+    tumbler(kit, [x - 0.12, 0.755, z - 0.06], "#9a5a1c");
   }
 
   // the high-top: a round marble top on a black pedestal

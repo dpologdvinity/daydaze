@@ -268,15 +268,11 @@ export function buildShell(kit: Kit) {
         g.addColorStop(1, "#e8eef6");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
-        // the lettering is on the outside of the glass, so it reads reversed
-        ctx.save();
-        ctx.translate(w, 0);
-        ctx.scale(-1, 1);
+        // gilt lettering, readable from inside, sized to fit the pane
         ctx.fillStyle = "#8a6a2c";
-        ctx.font = `700 ${h * 0.5}px ${PRINT}`;
+        ctx.font = `700 ${h * 0.36}px ${PRINT}`;
         ctx.textAlign = "center";
-        ctx.fillText("THE VELVET ROOM", w / 2, h * 0.64);
-        ctx.restore();
+        ctx.fillText("THE VELVET ROOM", w / 2, h * 0.62);
       },
       1.0,
     ),

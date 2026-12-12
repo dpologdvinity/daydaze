@@ -1,10 +1,14 @@
-// Cellar 214, the Park Avenue wine bar: brick cellar, oak bar, racks of
-// bottles, candlelit barrel tables and Inès the sommelier. The glass on the bar
-// mirrors the wine-pour minigame state from ./cellar/session.ts every frame and
-// hides itself when no flight is on.
+// Cellar 214, the Park Avenue wine bar, built like a West Village one:
+// whitewashed brick over a dark green dado, black-and-white tile, a marble-
+// topped oak bar under hung stemware and glass globes, floor-to-ceiling racks
+// of bottles, candlelit barrel tables, stacked casks and Inès the sommelier.
+// The shell, bar and racks are one merged Kit (./winebar/build.ts); stools,
+// barrels and the cheese box are Poly Haven models. The glass on the bar
+// mirrors the wine-pour minigame state from ./cellar/session.ts every frame
+// and hides itself when no flight is on.
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, type JSX } from "react";
+import { Suspense, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
@@ -17,50 +21,23 @@ import {
   STOOL_Z,
 } from "../../game/wineBar.ts";
 import { WINES } from "../../game/winePour.ts";
-import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
-import { BarStools } from "./shared/BarStools.tsx";
-import { Batch } from "./shared/batch.ts";
+import { Kit } from "./food/real/kit.ts";
 import { Bottles } from "./shared/Bottles.tsx";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
-import { hdr } from "./shared/materials.ts";
-import { NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { Prop, PropSet } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { TriviaHost } from "./shared/TriviaHost.tsx";
 import type { MinigameId } from "../../game/hotspots.ts";
 import { cellar, levelNow } from "./cellar/session.ts";
+import { buildCellar, RACK_YS } from "./winebar/build.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
-const H = 3.6;
 
-const BRICK = surface("brick_wall_02", { scale: 0.5, color: "#c88a6a" });
-const OAK = surface("wood_veneer", {
-  scale: 1.2,
-  color: "#5a3420",
-  roughness: 0.5,
-});
-const STAVES = surface("wood_plank_wall", {
-  scale: 0.8,
-  color: "#8a5a3a",
-  roughness: 0.7,
-});
-const IRON = new THREE.MeshStandardMaterial({
-  color: "#2a2420",
-  roughness: 0.5,
-  metalness: 0.5,
-});
-const FLAME = new THREE.MeshBasicMaterial({
-  color: hdr("#ffb24a", 2.6),
-  toneMapped: false,
-});
-const WAX = new THREE.MeshStandardMaterial({
-  color: "#f4ecd8",
-  roughness: 0.6,
-});
 const GLASS = new THREE.MeshStandardMaterial({
   color: "#eef6ff",
   transparent: true,
@@ -109,98 +86,14 @@ const GUESTS: readonly {
   },
 ];
 
-/** The back wall's racks: bottles lying in rows, as Bottles shelves. */
-const RACK_ROWS = [0.9, 1.35, 1.8, 2.25, 2.7].map((y) => ({
+/** The back wall's racks: bottles standing in rows, as Bottles shelves. */
+const RACK_ROWS = RACK_YS.map((y) => ({
   x0: BAR.x0 + 0.2,
   x1: BAR.x1 - 0.2,
   y,
   z: z0 + 0.3,
   count: 22,
 }));
-
-function useCellar() {
-  return useMemo(() => {
-    const b = new Batch();
-    // brick walls (open overhead, where the camera looks in)
-    b.add(new THREE.BoxGeometry(W + 0.4, H, 0.3), BRICK, {
-      position: [0, H / 2, z0 - 0.15],
-    });
-    for (const x of [x0 - 0.15, x1 + 0.15])
-      b.add(new THREE.BoxGeometry(0.3, H, D), BRICK, {
-        position: [x, H / 2, 0],
-      });
-    // the bar: oak, a brass-less iron foot rail
-    const bw = BAR.x1 - BAR.x0;
-    const bx = (BAR.x0 + BAR.x1) / 2;
-    b.add(new THREE.BoxGeometry(bw, 1.05, BAR.z1 - BAR.z0), STAVES, {
-      position: [bx, 0.525, (BAR.z0 + BAR.z1) / 2],
-    });
-    b.add(new THREE.BoxGeometry(bw + 0.15, 0.07, 1), OAK, {
-      position: [bx, 1.08, (BAR.z0 + BAR.z1) / 2],
-    });
-    b.add(new THREE.CylinderGeometry(0.02, 0.02, bw, 8), IRON, {
-      position: [bx, 0.2, BAR.z1 + 0.15],
-      rotation: [0, 0, Math.PI / 2],
-    });
-    // the racks behind it: oak frames round the bottles
-    for (const { y } of RACK_ROWS)
-      b.add(new THREE.BoxGeometry(bw, 0.03, 0.4), OAK, {
-        position: [bx, y - 0.02, z0 + 0.3],
-      });
-    for (let x = BAR.x0; x <= BAR.x1 + 0.01; x += bw / 4)
-      b.add(new THREE.BoxGeometry(0.06, 2.4, 0.4), OAK, {
-        position: [x, 1.8, z0 + 0.3],
-      });
-    // barrel tables: staves, iron hoops, a round oak top, a candle
-    for (const [x, z] of BARRELS) {
-      b.add(new THREE.CylinderGeometry(0.42, 0.42, 1, 18), STAVES, {
-        position: [x, 0.5, z],
-      });
-      for (const y of [0.2, 0.8])
-        b.add(new THREE.TorusGeometry(0.43, 0.02, 6, 24), IRON, {
-          position: [x, y, z],
-          rotation: [Math.PI / 2, 0, 0],
-        });
-      b.add(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 24), OAK, {
-        position: [x, 1.03, z],
-      });
-      b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8), WAX, {
-        position: [x, 1.12, z],
-      });
-      b.add(new THREE.ConeGeometry(0.015, 0.04, 6), FLAME, {
-        position: [x, 1.2, z],
-      });
-      // high stools either side
-      for (const side of [-1, 1]) {
-        b.add(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 16), OAK, {
-          position: [x + side * 0.85, 0.78, z],
-        });
-        b.add(new THREE.CylinderGeometry(0.025, 0.03, 0.76, 8), IRON, {
-          position: [x + side * 0.85, 0.38, z],
-        });
-      }
-    }
-    // candles along the bar, and stacked barrels in the west corner
-    for (let x = BAR.x0 + 0.4; x < BAR.x1; x += 1.8) {
-      b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 8), WAX, {
-        position: [x, 1.17, BAR.z1 - 0.15],
-      });
-      b.add(new THREE.ConeGeometry(0.015, 0.04, 6), FLAME, {
-        position: [x, 1.24, BAR.z1 - 0.15],
-      });
-    }
-    for (const [x, y, z] of [
-      [x0 + 0.6, 0.45, -1.2],
-      [x0 + 0.6, 0.45, -0.2],
-      [x0 + 0.6, 1.3, -0.7],
-    ] as const)
-      b.add(new THREE.CylinderGeometry(0.42, 0.42, 0.9, 18), STAVES, {
-        position: [x, y, z],
-        rotation: [Math.PI / 2, 0, 0],
-      });
-    return b.build();
-  }, []);
-}
 
 /** The glass on the bar for the flight, filling as she pours. */
 function PouringGlass() {
@@ -261,19 +154,33 @@ export function WineBar({
   onPick: PickHandler;
   onGame: (game: MinigameId) => void;
 }): JSX.Element {
-  const room = useCellar();
+  const room = useMemo(() => {
+    const kit = new Kit();
+    buildCellar(kit);
+    return kit.build();
+  }, []);
   const stools = useMemo(
-    () => STOOL_XS.map((x) => [x, 0, STOOL_Z, 0] as const),
+    () => STOOL_XS.map((x) => [x, 0, STOOL_Z, Math.PI] as const),
+    [],
+  );
+  // two high stools either side of each barrel table, facing it
+  const tableStools = useMemo(
+    () =>
+      BARRELS.flatMap(([x, z]) => [
+        [x - 0.85, 0, z, Math.PI / 2] as const,
+        [x + 0.85, 0, z, -Math.PI / 2] as const,
+      ]),
     [],
   );
   return (
     <>
-      <color attach="background" args={["#0e0806"]} />
-      <hemisphereLight args={["#ffd8b0", "#3a1a10", 1.5]} />
+      <color attach="background" args={["#0c0806"]} />
+      <fog attach="fog" args={["#160c08", 14, 32]} />
+      <hemisphereLight args={["#ffd8b0", "#3a1a10", 0.3]} />
       <pointLight
         position={[-1, 2.6, -3]}
         color="#ffb070"
-        intensity={8}
+        intensity={7}
         distance={11}
       />
       <pointLight
@@ -282,27 +189,81 @@ export function WineBar({
         intensity={5}
         distance={8}
       />
+      <pointLight
+        position={[-3, 2.4, 3]}
+        color="#ffb070"
+        intensity={2.5}
+        distance={8}
+      />
       <Floor
         width={W}
         depth={D}
-        color="#b08a6a"
-        texture={{ id: "cobblestone_floor_04", scale: 0.5 }}
-        low={{ metalness: 0, roughness: 0.8 }}
+        color="#9a948c"
+        texture={{ id: "hex_tile_bw", scale: 0.5 }}
+        mirror={0.05}
+        roughness={0.5}
+        low={{ metalness: 0, roughness: 0.6 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS["wine-bar"]} color="#ffd6a5" />
       <primitive object={room} />
       <Bottles rows={RACK_ROWS} seed={61} />
-      <BarStools at={stools} color="#5a3420" />
+      <Suspense fallback={null}>
+        <PropSet
+          model="bar_chair_round_01"
+          dir="food"
+          width={0.45}
+          depth={0.45}
+          height={1.0}
+          allParts
+          at={[...stools, ...tableStools]}
+        />
+        <PropSet
+          model="wine_barrel_01"
+          dir="nightlife"
+          width={0.85}
+          depth={0.85}
+          height={1.02}
+          allParts
+          at={BARRELS.map(([x, z]) => [x, 0, z, 0] as const)}
+        />
+        <Prop
+          model="wine_barrel_01"
+          dir="nightlife"
+          width={0.85}
+          depth={0.85}
+          height={1.02}
+          rotation-z={Math.PI / 2}
+          position={[x0 + 1.1, 0.45, -1.2]}
+        />
+        <Prop
+          model="wine_barrel_01"
+          dir="nightlife"
+          width={0.85}
+          depth={0.85}
+          height={1.02}
+          rotation-z={Math.PI / 2}
+          position={[x0 + 1.1, 0.45, -0.1]}
+        />
+        <Prop
+          model="wine_barrel_01"
+          dir="nightlife"
+          width={0.85}
+          depth={0.85}
+          height={1.02}
+          rotation-z={Math.PI / 2}
+          position={[x0 + 1.1, 1.3, -0.65]}
+        />
+        <Prop
+          model="CheeseBox_01"
+          dir="nightlife"
+          width={0.3}
+          depth={0.3}
+          height={0.2}
+          position={[-1.6, 1.09, BAR.z1 - 0.1]}
+        />
+      </Suspense>
       <PouringGlass />
-      <NeonText
-        text="cellar 214"
-        color="#ffd6a5"
-        font={SCRIPT}
-        width={2.6}
-        k={2}
-        position={[4.4, 2.6, z0 + 0.06]}
-      />
       <TalkingNpc
         name="Inès"
         role="bartender"

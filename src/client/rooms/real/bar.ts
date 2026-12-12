@@ -511,3 +511,70 @@ export function banquette(
       );
   kit.box("metal", BRASS, [xAt(0.16), 1.2, zc], [0.02, 0.02, len]);
 }
+
+/** A bare filament bulb on a cord from `y` (the ceiling) down `drop` meters. */
+export function bareBulb(kit: Kit, [x, y, z]: V3, drop: number) {
+  kit.cyl("matte", "#141211", [x, y - drop / 2, z], 0.008, drop);
+  kit.cyl("metal", BRASS, [x, y - drop - 0.02, z], 0.035, 0.06);
+  kit.sphere("glow", BULB, [x, y - drop - 0.1, z], [0.08, 0.11, 0.08]);
+}
+
+/**
+ * An upright piano at `[x, z]` (its back center), turned by `yaw` about y
+ * (0 faces its keyboard along +x; the pianist sits at +x). A black cabinet
+ * `len` long, a key slip with white and black keys, a music stand with a
+ * sheet, brass pedals and a bench.
+ */
+export function upright(
+  kit: Kit,
+  [wx, wz]: readonly [number, number],
+  yaw: number,
+  len = 1.6,
+) {
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  // local (lx along the keyboard's facing, ly up, lz along the cabinet) -> room
+  const at = (lx: number, ly: number, lz: number): V3 => [
+    wx + lx * c + lz * s,
+    ly,
+    wz - lx * s + lz * c,
+  ];
+  const rot: V3 = [0, yaw, 0];
+  kit.box("gloss", "#0e0c0e", at(0.3, 0.65, 0), [0.6, 1.3, len], rot);
+  kit.box("gloss", "#0e0c0e", at(0.32, 1.31, 0), [0.64, 0.03, len + 0.04], rot);
+  kit.box("gloss", "#0e0c0e", at(0.6, 0.74, 0), [0.14, 0.07, len - 0.04], rot);
+  kit.box(
+    "matte",
+    "#eee8d8",
+    at(0.64, 0.782, 0),
+    [0.2, 0.012, len - 0.12],
+    rot,
+  );
+  // black keys in groups of two and three
+  const n = Math.floor((len - 0.12) / 0.07);
+  for (let i = 0; i < n; i++)
+    if (![2, 6].includes(i % 7))
+      kit.box(
+        "matte",
+        "#0a0a0c",
+        at(0.68, 0.792, -(len - 0.12) / 2 + (i + 1) * 0.07),
+        [0.1, 0.014, 0.035],
+        rot,
+      );
+  // music stand with a sheet, and a pair of pedals
+  kit.box("gloss", "#0e0c0e", at(0.5, 1.02, 0), [0.03, 0.34, len - 0.2], rot);
+  kit.box("matte", "#e8e2d0", at(0.52, 1.04, -0.2), [0.006, 0.26, 0.4], rot);
+  for (const dz of [-0.12, 0.12])
+    kit.box("metal", BRASS, at(0.58, 0.08, dz), [0.1, 0.02, 0.05], rot);
+  // the bench, a padded seat on four legs
+  kit.box("matte", "#3a2418", at(1.05, 0.45, 0), [0.36, 0.08, 1.0], rot);
+  for (const dz of [-0.42, 0.42])
+    for (const dx of [-0.14, 0.14])
+      kit.box(
+        "matte",
+        "#241410",
+        at(1.05 + dx, 0.2, dz),
+        [0.04, 0.4, 0.04],
+        rot,
+      );
+}
