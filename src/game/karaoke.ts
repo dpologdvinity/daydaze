@@ -22,7 +22,6 @@ export const MIC: Vec2 = [0, -4.4];
 /** Booths along both side walls: a banquette against the wall, its two
  * seats turned to watch the stage, a drinks ledge on the wall above. */
 export const BOOTH_ZS: readonly number[] = [-1.2, 2.4];
-export const BOOTH_WALL_X = 5.6;
 export const BOOTH_SEAT_X = 5.05;
 
 /** Every booth seat: both sides, both booths, two to a banquette. */

@@ -1178,15 +1178,6 @@ export const bodyOf = (look: Look): Body => look.body ?? "feminine";
 export const modelSuffix = (look: Look): "" | "-m" =>
   bodyOf(look) === "masculine" ? "-m" : "";
 
-/** The menswear outfits and short cuts NPC men are dressed from. */
-export const MENSWEAR: readonly Outfit[] = [
-  "denim-shirt",
-  "striped-shirt",
-  "puffer",
-  "white-tee",
-  "suit",
-  "overalls",
-];
 export const SHORT_CUTS: readonly HairStyle[] = [
   "crop",
   "textured",

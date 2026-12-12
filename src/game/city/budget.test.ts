@@ -181,11 +181,11 @@ test("street-food downloads and nearby vendor costumes are included in the budge
   for (const model of [
     "vendors/truck",
     "vendors/cart",
-    "doll/body",
-    "doll/hair-bob",
-    "doll/top-tee",
-    "doll/bottom-skinny-jeans",
-    "doll/shoes-platforms",
+    "doll/body-lo",
+    "doll/hair-bob-lo",
+    "doll/top-tee-lo",
+    "doll/bottom-skinny-jeans-lo",
+    "doll/shoes-platforms-lo",
   ]) {
     assert.ok(modelsInBudget().includes(model), model);
     assert.deepEqual(MODEL_COST[model], glbCost(model), model);

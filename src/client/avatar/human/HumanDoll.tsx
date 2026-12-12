@@ -179,11 +179,12 @@ const SIT_HOLDS = [undefined, ...stillClipsOf("sit").map((c) => c.id)];
 // meters from the camera where a doll swaps to and from the low-poly body
 const LOD_FAR = 9;
 const LOD_NEAR = 8;
-// on the low tier everyone else's doll (NPCs, other players) goes
-// low-poly much sooner, so a game's close shot of the player
-// with a rival or two beside her stays in budget; hers keeps full detail
-const LOW_TIER_FAR = 4.6;
-const LOW_TIER_NEAR = 4;
+// on the low tier everyone else's doll (NPCs, other players) stays
+// low-poly at any distance, so a game's close shot of the player with a
+// rival or two beside her, or a street vendor at her cart, stays in the
+// city's 300k budget; hers keeps full detail
+const LOW_TIER_FAR = 0;
+const LOW_TIER_NEAR = 0;
 const worldPos = new THREE.Vector3();
 // per-frame scratch for the ponytail and the drunk sway
 const sway = new THREE.Euler();

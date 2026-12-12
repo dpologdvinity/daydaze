@@ -5,6 +5,7 @@
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
+import { useDetail } from "../world/quality.ts";
 import {
   Component,
   useEffect,
@@ -172,13 +173,16 @@ export function ElLine(): JSX.Element {
   const front = useGLTF(FRONT);
   const wagon = useGLTF(WAGON);
   const train = useRef<THREE.Group>(null);
+  // the girder detail (flanges, stiffeners, brackets) is a few thousand
+  // boxes the low tier's triangle budget cannot spare
+  const detail = useDetail();
   const trestle = useMemo(() => {
-    const boxes = elBoxes(CROSS);
+    const boxes = elBoxes(CROSS, detail !== "low");
     return KINDS.map((kind) => ({
       kind,
       geometry: merged(boxes.filter((b) => b.kind === kind)),
     }));
-  }, []);
+  }, [detail]);
   const cars = useMemo(() => {
     const f = firstMesh(front.scene);
     const w = firstMesh(wagon.scene);

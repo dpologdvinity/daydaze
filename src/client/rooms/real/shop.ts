@@ -411,42 +411,6 @@ export function trackLight(
   }
 }
 
-/** A surface-mounted fluorescent fixture: a pale steel pan and two lit tubes,
- * facing down so it vanishes when the room is seen from above. */
-export function tubeLight(
-  kit: Kit,
-  [x, y, z]: V3,
-  [w, d]: readonly [number, number],
-  glow = TUBE,
-) {
-  kit.piece(
-    "matte",
-    DOWN,
-    "#b9bab2",
-    [x, y - 0.012, z],
-    [w + 0.04, 1, d + 0.04],
-  );
-  for (const dz of [-d / 4, d / 4])
-    kit.piece(
-      "glow",
-      DOWN,
-      glow,
-      [x, y - 0.02, z + dz],
-      [w - 0.06, 1, d * 0.22],
-    );
-}
-
-/** A small round price sticker or shelf tag, `size` across, facing +z. */
-export function sticker(
-  kit: Kit,
-  [x, y, z]: V3,
-  color: THREE.ColorRepresentation,
-  size = 0.04,
-  yaw = 0,
-) {
-  kit.box("matte", color, [x, y, z], [size, size * 0.7, 0.003], [0, yaw, 0]);
-}
-
 // ---- shelving -----------------------------------------------------------
 
 /** Maps a point in a unit's own frame (x along the run, y up, z out of the

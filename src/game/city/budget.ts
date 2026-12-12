@@ -256,11 +256,6 @@ export function modelsInBudget(): string[] {
     "doll/shoes-platforms-lo",
     "vendors/truck",
     "vendors/cart",
-    "doll/body",
-    "doll/hair-bob",
-    "doll/top-tee",
-    "doll/bottom-skinny-jeans",
-    "doll/shoes-platforms",
     ...Array.from({ length: TREE_VARIANTS }, (_, i) => treeModel(i)),
     ...Object.keys(MODEL_COST).filter(
       (k) =>
@@ -419,8 +414,9 @@ function costOf(model: string): { tris: number; parts: number } {
 }
 
 /** The El is always drawn: four merged box meshes (trestle, stone, rails,
- * roofs) and three train cars of about 1,600 triangles each. */
-const EL_TRIANGLES = elBoxes([]).length * 12 + 3 * 1600;
+ * roofs) without the girder detail the low tier skips, and three train cars
+ * of about 1,600 triangles each. */
+const EL_TRIANGLES = elBoxes([], false).length * 12 + 3 * 1600;
 const EL_DRAW_CALLS = 4 + 3;
 /** The avenue's wear marks and the El's shade band (wear.ts): one draw each, always drawn. */
 const WEAR_TOTAL = avenueWear().length * WEAR_TRIANGLES + 2;
@@ -687,26 +683,12 @@ export function lowTierCost(
   add("vendors/truck");
   for (const cart of FOOD_CARTS)
     if (away(cart.at[0], cart.at[1]) <= FOOD_DRAW_RANGE) add("vendors/cart");
-  // Vendors stand at least 16 m apart. At most one can wear a full costume
-  // within HumanDoll's 4.6 m low-tier LOD range; neighbors wear low twins.
-  // Pulled out to the overview the camera is far from every doll: all wear low twins.
-  const fullVendor =
-    bays &&
-    FOOD_CARTS.some((cart) => away(cart.at[0], cart.at[1]) < VENDOR_RANGE);
-  if (fullVendor) {
-    for (const model of [
-      "doll/body",
-      "doll/hair-bob",
-      "doll/top-tee",
-      "doll/bottom-skinny-jeans",
-      "doll/shoes-platforms",
-    ])
-      add(model);
-  }
+  // On the low tier every NPC doll wears its low twin at any distance
+  // (HumanDoll's LOW_TIER_FAR is 0), the vendors included.
   const nearbyVendors = FOOD_CARTS.filter(
     (cart) => away(cart.at[0], cart.at[1]) < VENDOR_RANGE,
   ).length;
-  for (let i = fullVendor ? 1 : 0; i < nearbyVendors; i++) {
+  for (let i = 0; i < nearbyVendors; i++) {
     for (const model of [
       "doll/body-lo",
       "doll/hair-bob-lo",

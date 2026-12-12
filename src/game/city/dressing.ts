@@ -870,7 +870,7 @@ export const PARKED_CARS: readonly ParkedSpot[] = [
 ];
 
 /** Parked cars draw out to this many meters, by quality tier. */
-export const PARKED_RANGE = { low: 70, high: 150 } as const;
+export const PARKED_RANGE = { low: 50, high: 150 } as const;
 /** The lots' cars are scenery, so they draw nearer in. */
 export const LOT_RANGE = { low: 30, high: 110 } as const;
 

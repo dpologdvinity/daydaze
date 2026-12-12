@@ -179,8 +179,6 @@ const SIGN_TINTS = [
   "#f0f0f0",
 ] as const;
 const SIGN_LIGHT = 5;
-export type Group = (typeof GROUPS)[number];
-
 export type Archetype =
   | "walkup"
   | "castiron"
