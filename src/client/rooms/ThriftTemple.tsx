@@ -32,7 +32,12 @@ import { NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { ShopSet } from "./real/ShopSet.tsx";
-import { fabricTexture, spineMesh } from "./real/shop.ts";
+import {
+  GARMENT_GEO,
+  HANGER_GEO,
+  fabricTexture,
+  spineMesh,
+} from "./real/shop.ts";
 import {
   GARMENT_PALETTE,
   SHOE_PALETTE,
@@ -68,14 +73,15 @@ const SHOPPER: Look = {
 /** The merged store, its instanced garments and its one-sided ceiling. */
 function useRoom() {
   const built = useMemo(() => {
-    const { group, garments, shoes, books } = buildThrift();
+    const { group, garments, hangers, shoes, books } = buildThrift();
     // none of it takes clicks: only the floor does
     group.traverse((o) => {
       if (isMesh(o)) o.raycast = () => {};
     });
     const cloth = fabricTexture();
     const meshes = [
-      spineMesh(garments, GARMENT_PALETTE, 0.9, cloth, 0.16),
+      spineMesh(garments, GARMENT_PALETTE, 0.9, cloth, 0.16, GARMENT_GEO),
+      spineMesh(hangers, ["#b9bdc2"], 0.4, cloth, 0, HANGER_GEO),
       spineMesh(shoes, SHOE_PALETTE, 0.7, cloth, 0.12),
       spineMesh(books),
     ];

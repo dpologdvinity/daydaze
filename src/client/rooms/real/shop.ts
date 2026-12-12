@@ -287,12 +287,13 @@ export function spineMesh(
   roughness = 0.72,
   detail: THREE.Texture = spineTexture(),
   jitter = 0,
+  geometry: THREE.BufferGeometry = SPINE_GEO,
 ): THREE.InstancedMesh {
   const mat = new THREE.MeshStandardMaterial({
     map: detail,
     roughness,
   });
-  const mesh = new THREE.InstancedMesh(SPINE_GEO, mat, slots.length);
+  const mesh = new THREE.InstancedMesh(geometry, mat, slots.length);
   const o = new THREE.Object3D();
   const c = new THREE.Color();
   slots.forEach((s, i) => {
@@ -657,3 +658,59 @@ export const GARMENT_COLORS: readonly string[] = [
   "#7a7a7a",
   "#2a2a2e",
 ];
+
+/** Extrudes a silhouette drawn in (z, y) of the unit cell (z -0.5..0.5, y 0..1)
+ * one unit along x, so a spine's width scales its thickness and its depth and
+ * height scale the outline. */
+function silhouette(
+  points: readonly (readonly [number, number])[],
+): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  points.forEach(([z, y], i) =>
+    i === 0 ? shape.moveTo(z, y) : shape.lineTo(z, y),
+  );
+  shape.closePath();
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+  // shape x becomes world z, the extrusion becomes x, centered on the origin
+  g.rotateY(-Math.PI / 2);
+  g.translate(0.5, 0, 0);
+  return g;
+}
+
+/** A garment on a hanger, hanging from y = 1: a neckline, shoulders, sleeve
+ * bumps and a straight body. Right half, mirrored below. */
+export const GARMENT_GEO = (() => {
+  const half: [number, number][] = [
+    [0, 0.9],
+    [0.1, 0.94],
+    [0.3, 0.88],
+    [0.5, 0.66],
+    [0.47, 0.56],
+    [0.34, 0.6],
+    [0.33, 0.28],
+    [0.36, 0.0],
+  ];
+  const left = half
+    .slice(1)
+    .map(([z, y]) => [-z, y] as const)
+    .reverse();
+  // down the right side to the hem, across, then up the left to the neck
+  return silhouette(
+    [...half, [-0.36, 0.0], ...left, [0, 0.9]].map(
+      ([z, y]) => [z ?? 0, y ?? 0] as const,
+    ),
+  );
+})();
+
+/** The wire hanger over a garment: a shoulder triangle and a hook. */
+export const HANGER_GEO = silhouette([
+  [-0.45, 0.0],
+  [-0.02, 0.8],
+  [-0.02, 0.95],
+  [0.02, 1.0],
+  [0.04, 0.8],
+  [0.45, 0.0],
+  [0.42, 0.0],
+  [0.0, 0.74],
+  [-0.42, 0.0],
+]);
