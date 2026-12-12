@@ -6,7 +6,9 @@
 // city never imports SCENES), drawn under EmbeddedRoom so it leaves the
 // sky, environment, mirror floor and exit pads to the city; any real light
 // it still mounts is switched off before it is drawn, so the city keeps
-// its light rig and its four-light cap.
+// its light rig and its four-light cap, and its materials take the
+// interior fill (rooms/shared/interiorFill.ts), which lights it by the
+// city's hour instead.
 import { useFrame } from "@react-three/fiber";
 import {
   Suspense,
@@ -21,6 +23,7 @@ import type { RoomId } from "../../game/roomTypes.ts";
 import { WALK_INS, interiorsToMount } from "../../game/city/walkIns.ts";
 import { AssetBoundary } from "../rooms/shared/AssetBoundary.tsx";
 import { EmbeddedRoom } from "../rooms/shared/embedded.ts";
+import { filled } from "../rooms/shared/interiorFill.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { useQuality } from "../world/quality.ts";
@@ -48,12 +51,58 @@ const PICK_EVERY = 12;
  */
 const INSET: readonly [number, number, number] = [0.996, 1, 0.996];
 
-/** Switches a light off; bound once, so the per-frame walk allocates nothing. */
-function quench(o: THREE.Object3D): void {
-  if (o instanceof THREE.Light) o.visible = false;
+/** Each room material's filled copy (null: leave it), shared by every
+ * mount so a material is copied and compiled once. */
+const fills = new WeakMap<THREE.Material, THREE.Material | null>();
+/** Materials a room may draw as they are: the filled copies, and the
+ * originals left alone (lamps, signs, unlit), so none is looked at twice. */
+const ready = new WeakSet<THREE.Material>();
+
+function isMaterial(m: unknown): m is THREE.Material {
+  return m instanceof THREE.Material;
 }
 
-/** One venue's room at its placement, with its lights quenched. */
+function fillOf(m: THREE.Material): THREE.Material {
+  if (ready.has(m)) return m;
+  let copy = fills.get(m);
+  if (copy === undefined) {
+    copy = filled(m);
+    fills.set(m, copy);
+    ready.add(copy ?? m);
+  }
+  return copy ?? m;
+}
+
+/**
+ * Readies one object of a room for the city: a light is switched off (the
+ * city keeps its rig), a mesh's materials take the interior fill. Bound
+ * once, so the per-frame walk allocates nothing once every material has
+ * its copy; a material swapped in later (a model that finished loading)
+ * is caught on the next frame.
+ */
+function prepare(o: THREE.Object3D): void {
+  if (o instanceof THREE.Light) {
+    o.visible = false;
+    return;
+  }
+  if (!(o instanceof THREE.Mesh)) return;
+  const m: unknown = o.material;
+  if (isMaterial(m)) {
+    if (!ready.has(m)) o.material = fillOf(m);
+    return;
+  }
+  if (!Array.isArray(m)) return;
+  const list: unknown[] = m;
+  let fresh = false;
+  for (let i = 0; i < list.length; i++) {
+    const x = list[i];
+    if (!isMaterial(x)) return;
+    if (!ready.has(x)) fresh = true;
+  }
+  if (fresh) o.material = list.filter(isMaterial).map(fillOf);
+}
+
+/** One venue's room at its placement, readied for the city each frame. */
 function Interior({
   venue,
   children,
@@ -64,7 +113,7 @@ function Interior({
   const group = useRef<THREE.Group>(null);
   // before every draw: a light mounted late (after a Suspense) never lights
   // the city for even one frame
-  useFrame(() => group.current?.traverse(quench));
+  useFrame(() => group.current?.traverse(prepare));
   const w = WALK_INS.find((p) => p.venue === venue);
   if (!w) return null;
   return (

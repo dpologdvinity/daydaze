@@ -333,9 +333,10 @@ export function interiorsToMount(
   );
 }
 
-/** Draw calls the client's merged shells cost (WalkInShells.tsx): walls,
- * floor, ceiling, glass and furnishing proxies, one mesh each. */
-export const WALK_IN_DRAW_CALLS = 5;
+/** Draw calls the client's shells cost (WalkInShells.tsx): walls, floor,
+ * ceiling, glass, frames and the night spill, one merged mesh each, plus
+ * the nearest venue's furnishing proxy. */
+export const WALK_IN_DRAW_CALLS = 7;
 
 /**
  * The share (0..1) of the camera's boom from (x, y, z) toward the eye at

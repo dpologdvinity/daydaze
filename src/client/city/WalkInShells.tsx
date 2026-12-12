@@ -11,6 +11,14 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { WALK_INS, type WalkIn } from "../../game/city/walkIns.ts";
 import { surface } from "./worldTexture.ts";
+import {
+  WARM,
+  addGlass,
+  filled,
+  setInteriorFill,
+  spillAt,
+} from "../rooms/shared/interiorFill.ts";
+import { SKY_UNIFORMS, useDaylight } from "./daylight.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
 import { mountedInteriors } from "./WalkInInteriors.tsx";
 
@@ -25,6 +33,8 @@ type Parts = {
   floor: THREE.BufferGeometry[];
   ceiling: THREE.BufferGeometry[];
   glass: THREE.BufferGeometry[];
+  frames: THREE.BufferGeometry[];
+  spill: THREE.BufferGeometry[];
   props: THREE.BufferGeometry[];
 };
 
@@ -115,6 +125,49 @@ function shellParts(w: WalkIn, into: Parts): void {
         z1 - front / 2,
       ),
     );
+  // dark aluminum storefront framing around every light: stiles, head and
+  // sill rail and a center mullion on the windows, jambs and a head on the
+  // door, all at the glass line
+  const gz = z1 - front / 2;
+  const F = 0.05;
+  const rail = (a: number, b: number, y0: number, y1: number) =>
+    add(into.frames, box(a, y0, gz - 0.035, b, y1, gz + 0.035));
+  for (const o of windows) {
+    rail(o.x0, o.x0 + F, o.sill, o.top);
+    rail(o.x1 - F, o.x1, o.sill, o.top);
+    rail(o.x0, o.x1, o.top - F, o.top);
+    rail(o.x0, o.x1, o.sill, o.sill + F * 1.5);
+    const mid = (o.x0 + o.x1) / 2;
+    rail(mid - F / 2, mid + F / 2, o.sill, o.top);
+  }
+  const d0 = entrance[0] - door.width / 2,
+    d1 = entrance[0] + door.width / 2;
+  rail(d0, d0 + F, 0, door.height);
+  rail(d1 - F, d1, 0, door.height);
+  rail(d0, d1, door.height - F, door.height);
+  // after dark, warm light falls out of each opening onto the sidewalk:
+  // bright at the facade, fading to nothing 2.4 m out
+  for (const [a, b] of [
+    [d0, d1],
+    ...windows.map((o): [number, number] => [o.x0, o.x1]),
+  ] as const) {
+    const half = (b - a) / 2 + 0.3;
+    const g = new THREE.PlaneGeometry(2 * half, 2.4, 4, 1)
+      .rotateX(-Math.PI / 2)
+      // just over the sidewalk's slabs, whose tops stand 0.14 m up (plan.ts)
+      .translate((a + b) / 2, 0.152, z1 + 1.2);
+    const pos = g.getAttribute("position");
+    const rgb = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      // fading out from the facade, and to nothing at either side
+      const out = 1 - (pos.getZ(i) - z1) / 2.4;
+      const side = Math.abs(pos.getX(i) - (a + b) / 2) > half - 1e-6 ? 0 : 1;
+      const v = out * side;
+      rgb.set([v, v, v], i * 3);
+    }
+    g.setAttribute("color", new THREE.BufferAttribute(rgb, 3));
+    add(into.spill, g);
+  }
   // a stone sill through the doorway, out onto the sidewalk edge
   add(
     into.props,
@@ -141,6 +194,8 @@ function buildShells() {
     floor: [],
     ceiling: [],
     glass: [],
+    frames: [],
+    spill: [],
     props: [],
   };
   const merged = (list: THREE.BufferGeometry[]) => {
@@ -159,39 +214,70 @@ function buildShells() {
     floor: merged(parts.floor),
     ceiling: merged(parts.ceiling),
     glass: merged(parts.glass),
+    frames: merged(parts.frames),
+    spill: merged(parts.spill),
     props,
   };
+}
+
+/** The storefront glass: a light tint, a sky sheen that grows toward
+ * grazing angles, and a little of the interior fill after dark. */
+function pane(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({
+    color: "#9fb6bb",
+    transparent: true,
+    opacity: 0.1,
+    roughness: 0.03,
+    metalness: 0,
+    envMapIntensity: 0.6,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  m.onBeforeCompile = (shader) => addGlass(shader, SKY_UNIFORMS.uHorizon);
+  m.customProgramCacheKey = () => "walk-in-glass";
+  return m;
+}
+
+/** A lit material's interior-fill copy (the material itself if it takes
+ * none). */
+function lit(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  return filled(m) ?? m;
 }
 
 /** The walk-in shells, for CityScene. */
 export function WalkInShells(): JSX.Element {
   const geometry = useMemo(buildShells, []);
   const mounted = mountedInteriors.use().venues;
+  // the shells glow by the interior fill (rooms/shared/interiorFill.ts),
+  // as the rooms drawn inside them do, so a row of shops lights up at dusk
+  const day = useDaylight();
+  const spill = spillAt(day.neon);
+  useEffect(() => setInteriorFill(day.neon), [day.neon]);
   const materials = useMemo(
     () => ({
-      walls: surface("painted_plaster_wall", { scale: 0.6, color: "#cdb89a" }),
-      floor: surface("wood_floor", { scale: 0.6, color: "#d9b99a" }),
-      // a lit ceiling stands in for the room's lamps until #667's light rig
-      ceiling: new THREE.MeshStandardMaterial({
-        color: "#f6f0e6",
-        emissive: "#ffe9c4",
-        emissiveIntensity: 0.25,
-        roughness: 0.9,
+      walls: lit(
+        surface("painted_plaster_wall", { scale: 0.6, color: "#cdb89a" }),
+      ),
+      floor: lit(surface("wood_floor", { scale: 0.6, color: "#d9b99a" })),
+      ceiling: lit(
+        new THREE.MeshStandardMaterial({ color: "#f6f0e6", roughness: 0.9 }),
+      ),
+      glass: pane(),
+      frames: new THREE.MeshStandardMaterial({
+        color: "#2a2c30",
+        metalness: 0.6,
+        roughness: 0.38,
       }),
-      glass: new THREE.MeshStandardMaterial({
-        color: "#a9c3c8",
-        transparent: true,
-        opacity: 0.08,
-        roughness: 0.02,
-        metalness: 0,
-        envMapIntensity: 0.2,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-      props: new THREE.MeshStandardMaterial({
+      // added on top of the sidewalk; its color is the night's spill level
+      spill: new THREE.MeshBasicMaterial({
         vertexColors: true,
-        roughness: 0.7,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
       }),
+      props: lit(
+        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
+      ),
     }),
     [],
   );
@@ -200,10 +286,8 @@ export function WalkInShells(): JSX.Element {
       const { props, ...merged } = geometry;
       for (const g of Object.values(merged)) g.dispose();
       for (const p of props) p.geometry.dispose();
-      // the box-mapped surfaces are shared and cached; only ours go
-      materials.ceiling.dispose();
-      materials.glass.dispose();
-      materials.props.dispose();
+      // our filled copies go; the box-mapped originals are shared and cached
+      for (const m of Object.values(materials)) m.dispose();
     },
     [geometry, materials],
   );
@@ -240,6 +324,15 @@ export function WalkInShells(): JSX.Element {
         geometry={geometry.glass}
         material={materials.glass}
         renderOrder={1}
+      />
+      <mesh geometry={geometry.frames} material={materials.frames} castShadow />
+      {/* by day there is nothing to spill: not drawn at all */}
+      <mesh
+        geometry={geometry.spill}
+        material={materials.spill}
+        material-color={WARM.clone().multiplyScalar(spill)}
+        visible={spill > 0.01}
+        renderOrder={2}
       />
     </group>
   );
