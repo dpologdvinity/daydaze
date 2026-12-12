@@ -694,17 +694,19 @@ export function dressBuilding(
   }
   // a district block wearing lots is named by their shop boards: its own
   // board (up to 10 m wide, 2.2 m tall) would bury them and the upper windows
+  // the board itself is plan.ts's dreamSign (a charcoal box named in the
+  // venue's color at its door); a second board here, with its dark ink
+  // label over that one, left venue names unreadable by day
   if (b.sign && !lots) {
     const s = signSpec(b, f);
-    panel(
+    signSpill(
       out,
-      "sign",
-      f,
+      [f.cx, f.faceZ],
+      f.out1 > 0 ? 0 : Math.PI,
       s.y,
       s.sx,
       s.sy,
       b.sign.color,
-      b.sign.text,
       b.style !== "gate",
     );
   }

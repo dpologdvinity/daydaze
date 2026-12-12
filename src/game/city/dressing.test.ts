@@ -200,13 +200,11 @@ test("each gate raises two tall arches either side of its door", () => {
 
 test("the blade signs and ads are dressed on their own buildings", () => {
   for (const id of Object.keys(BLADE_SIGNS)) {
-    const b = BUILDINGS.find((x) => x.id === id);
     // two faces of the blade, plus the building's own sign if it has one
-    assert.equal(dressed(id).label.length, (b?.sign ? 1 : 0) + 2, id);
+    assert.equal(dressed(id).label.length, 2, id);
   }
   for (const id of Object.keys(ADS)) {
-    const b = BUILDINGS.find((x) => x.id === id);
-    assert.equal(dressed(id).label.length, (b?.sign ? 1 : 0) + 1, id);
+    assert.equal(dressed(id).label.length, 1, id);
   }
 });
 
