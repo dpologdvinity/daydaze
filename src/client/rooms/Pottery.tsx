@@ -1,11 +1,16 @@
-// Clay Day: downloaded wheels and furniture, warm plaster, drying ceramics.
+// Clay Day, a Brooklyn pottery studio: white plaster over sealed concrete,
+// wheels and drying racks, a kiln and a glaze bar, shelves of bisque ware. The
+// static fit-out is one merged group (pottery/shop.ts); the pots are PotMesh.
 import { Suspense, useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { DEFAULT_LOOK } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { freshClay, scorePot, GLAZES } from "../../game/pottery.ts";
-import { surface } from "../city/worldTexture.ts";
+import { isMesh } from "../world/guards.ts";
+import { disposeGroup, DOWN } from "./food/real/kit.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
+import { H, buildPotteryShop, ceilingMaterial } from "./pottery/shop.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
@@ -16,11 +21,15 @@ import { PotMesh } from "./pottery/PotMesh.tsx";
 import { pottery } from "./pottery/session.ts";
 import { DryingShelf, Kiln, Wheel } from "./pottery/PotteryProps.tsx";
 
-const WALL = surface("painted_plaster_wall", { scale: 0.7, color: "#edc5a1" });
 const CLAY = freshClay();
 /** Bisque tones for the unglazed ware drying on the shelves. */
 const DRYING = ["#c99b73", "#ad765c", "#d6b08c"] as const;
 const REGULARS = [-4, 3] as const;
+/** Bisque vases and clay planters on the wall shelves (tops at y 2.375, 2.925). */
+const VASES_LOW = [-5.2, -3.6, -2.0, -0.4].map(
+  (x) => [x, 2.375, -4.85, 0.3] as const,
+);
+const PLANTERS = [-4.4, -2.8, -1.2].map((x) => [x, 2.375, -4.85, 0] as const);
 
 export function Pottery({
   onPick,
@@ -30,6 +39,27 @@ export function Pottery({
   player: Player;
 }) {
   const state = pottery.use();
+  const built = useMemo(() => {
+    const group = buildPotteryShop();
+    // none of it takes clicks: only the floor does
+    group.traverse((o) => {
+      if (isMesh(o)) o.raycast = () => {};
+    });
+    const ceilingMat = ceilingMaterial();
+    const ceiling = new THREE.Mesh(DOWN.clone(), ceilingMat);
+    ceiling.position.set(0, H, 0);
+    ceiling.scale.set(12, 1, 10);
+    ceiling.raycast = () => {};
+    group.add(ceiling);
+    return { group, ceilingMat };
+  }, []);
+  useEffect(
+    () => () => {
+      disposeGroup(built.group);
+      built.ceilingMat.dispose();
+    },
+    [built],
+  );
   const { gl, invalidate } = useThree();
   const seat = useMemo(
     () => ({
@@ -73,26 +103,35 @@ export function Pottery({
         width={12}
         depth={10}
         center={[0, 0]}
-        color="#bd9275"
-        texture={{ id: "herringbone_parquet", scale: 0.5 }}
+        color="#e2dacd"
+        texture={{ id: "brushed_concrete", scale: 0.6 }}
+        matte
+        roughness={0.7}
+        low={{ metalness: 0, roughness: 0.7 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.pottery} color="#e9c999" />
-      <mesh position={[0, 2.1, -5]} material={WALL}>
-        <boxGeometry args={[12, 4.2, 0.15]} />
-      </mesh>
-      <mesh position={[-6, 2.1, 0]} material={WALL}>
-        <boxGeometry args={[0.15, 4.2, 10]} />
-      </mesh>
-      <mesh position={[6, 2.1, 0]} material={WALL}>
-        <boxGeometry args={[0.15, 4.2, 10]} />
-      </mesh>
+      <primitive object={built.group} />
+      <ShopSet
+        model="ceramic_vase_01"
+        width={0.26}
+        depth={0.26}
+        height={0.4}
+        at={VASES_LOW}
+      />
+      <ShopSet
+        model="planter_pot_clay"
+        width={0.3}
+        depth={0.3}
+        height={0.26}
+        at={PLANTERS}
+      />
       <NeonText
         text="CLAY DAY"
         font={MARQUEE}
         color="#ffe3bb"
         width={4.1}
-        position={[-1.1, 3.35, -4.89]}
+        position={[-1.1, 3.12, -4.89]}
         k={0.5}
       />
       <NeonText
@@ -100,7 +139,7 @@ export function Pottery({
         font={MARQUEE}
         color="#779e8b"
         width={3.6}
-        position={[-1.1, 2.8, -4.88]}
+        position={[-1.1, 2.92, -4.88]}
         k={0.2}
       />
       <Suspense fallback={null}>

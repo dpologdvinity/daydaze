@@ -714,3 +714,15 @@ export const HANGER_GEO = silhouette([
   [0.0, 0.74],
   [-0.42, 0.0],
 ]);
+
+/** Trousers folded over a rail: a waist band, two legs hanging side by side
+ * with a notch between them at the hem. Hangs from y = 1. */
+export const PANTS_GEO = silhouette([
+  [-0.3, 0.0],
+  [-0.03, 0.0],
+  [0, 0.14],
+  [0.03, 0.0],
+  [0.3, 0.0],
+  [0.3, 1.0],
+  [-0.3, 1.0],
+]);

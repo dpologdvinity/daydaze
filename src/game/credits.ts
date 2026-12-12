@@ -2667,6 +2667,27 @@ export const CREDITS: readonly {
         usedFor: "Shells on the counter at Swell Surf Co., simplified.",
       },
       {
+        title: "Barber Shop Chair 01",
+        author: "Fernando Quinn",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/BarberShopChair_01",
+        usedFor: "The styling chairs at The Blowout Bar, simplified.",
+      },
+      {
+        title: "Marble Bust 01",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/marble_bust_01",
+        usedFor: "The bust on its plinth at Gallery 44, simplified.",
+      },
+      {
+        title: "Planter Pot Clay",
+        author: "Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/planter_pot_clay",
+        usedFor: "Clay planters on the wall shelf at Clay Day, simplified.",
+      },
+      {
         title: "Wicker Basket 02",
         author: "Kuutti Siitonen",
         license: "CC0 1.0",

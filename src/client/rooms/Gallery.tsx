@@ -29,6 +29,11 @@ import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { ImagePiece } from "./shared/ImagePiece.tsx";
 import { usePaintingTexture } from "./gallery/painting.ts";
+import { buildGalleryShop, ceilingMaterial } from "./gallery/shop.ts";
+import { isMesh } from "../world/guards.ts";
+import { disposeGroup, DOWN } from "./food/real/kit.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
+import { HdriLight } from "./shared/HdriLight.tsx";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
@@ -524,6 +529,28 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
   const atlas = useMemo(atlasTex, []);
   useEffect(() => () => atlas.dispose(), [atlas]);
   const room = useRoom(atlas);
+  const extras = useMemo(() => {
+    const group = buildGalleryShop();
+    // none of it takes clicks: only the floor does
+    group.traverse((o) => {
+      if (isMesh(o)) o.raycast = () => {};
+    });
+    const ceilingMat = ceilingMaterial();
+    const ceiling = new THREE.Mesh(DOWN.clone(), ceilingMat);
+    ceiling.position.set(0, H, (z0 + z1) / 2);
+    ceiling.scale.set(W, 1, D);
+    ceiling.raycast = () => {};
+    group.add(ceiling);
+    return { group, ceilingMat };
+  }, []);
+  useEffect(
+    () => () => {
+      disposeGroup(extras.group);
+      extras.ceilingMat.dispose();
+    },
+    [extras],
+  );
+  const bust = useMemo(() => [[6.6, 1.0, -5.4, 2.6]] as const, []);
   const visitor = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     // a visitor drifting slowly along the back wall
@@ -533,6 +560,7 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
   return (
     <>
       <color attach="background" args={["#e8e4de"]} />
+      <HdriLight file="anniversary_lounge" intensity={0.2} />
       <hemisphereLight args={["#ffffff", "#c8c0b8", 2.2]} />
       <pointLight
         position={[0, 4, -3]}
@@ -549,13 +577,23 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
       <Floor
         width={W}
         depth={D}
-        color="#d8d4ce"
+        color="#e6e2dc"
         texture={{ id: "brushed_concrete", scale: 0.4 }}
-        low={{ metalness: 0, roughness: 0.35 }}
+        matte
+        roughness={0.65}
+        low={{ metalness: 0, roughness: 0.65 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.gallery} color="#141018" />
       <primitive object={room} />
+      <primitive object={extras.group} />
+      <ShopSet
+        model="marble_bust_01"
+        width={0.45}
+        depth={0.35}
+        height={0.6}
+        at={bust}
+      />
       {HUNG.map((p) => (
         <AssetBoundary key={p.art}>
           <Suspense fallback={null}>

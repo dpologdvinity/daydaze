@@ -61,6 +61,12 @@ export const PARLOR_FLOOR = box(
   PARLOR.bounds.x1,
   PARLOR.bounds.z1,
 );
-export const PARLOR_BLOCKERS: readonly (readonly Vec2[])[] = PARLOR.cases.map(
-  (c) => box(c.x0, c.z0, c.x1, c.z1),
-);
+/** The sterilizing and jewelry counters along the back wall, either side of the chair. */
+export const PARLOR_COUNTERS = [
+  { x0: -4.9, x1: -1.6, z0: -4, z1: -3.4 },
+  { x0: 1.6, x1: 4.9, z0: -4, z1: -3.4 },
+] as const;
+export const PARLOR_BLOCKERS: readonly (readonly Vec2[])[] = [
+  ...PARLOR.cases.map((c) => box(c.x0, c.z0, c.x1, c.z1)),
+  ...PARLOR_COUNTERS.map((c) => box(c.x0, c.z0, c.x1, c.z1)),
+];

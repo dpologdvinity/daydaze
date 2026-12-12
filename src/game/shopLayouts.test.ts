@@ -3,6 +3,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as BOOKS from "./bookshop.ts";
+import * as GALLERY from "./gallery.ts";
+import { PARLOR, PARLOR_BLOCKERS, SALON, SALON_BLOCKERS } from "./salon.ts";
+import * as MARKET from "./market.ts";
+import * as SUGAR from "./sugarRush.ts";
+import * as SURF from "./surfShack.ts";
+import * as THRIFT from "./thriftTemple.ts";
 import * as FLORIST from "./floristShop.ts";
 import * as VIDEO from "./videoStore.ts";
 import * as VINYL from "./vinylVault.ts";
@@ -13,6 +19,10 @@ const ROOMS = [
   ["florist", FLORIST],
   ["video store", VIDEO],
   ["vinyl vault", VINYL],
+  ["market", MARKET],
+  ["sugar rush", SUGAR],
+  ["surf shack", SURF],
+  ["thrift temple", THRIFT],
 ] as const;
 
 test("spawn and exit are open floor in every shop", () => {
@@ -28,4 +38,40 @@ test("the bookshop's front tables stand clear of the door and the counter", () =
   for (const t of BOOKS.TABLES) {
     assert.ok(t.x + t.w / 2 < BOOKS.COUNTER.x0, "table left of the counter");
   }
+});
+
+test("the new thrift racks and the deli counter stay inside their floors", () => {
+  const inside = (
+    b: readonly (readonly [number, number])[],
+    f: readonly (readonly [number, number])[],
+  ) => {
+    const xs = f.map((p) => p[0]);
+    const zs = f.map((p) => p[1]);
+    return b.every(
+      ([x, z]) =>
+        x >= Math.min(...xs) &&
+        x <= Math.max(...xs) &&
+        z >= Math.min(...zs) &&
+        z <= Math.max(...zs),
+    );
+  };
+  for (const b of THRIFT.BLOCKERS)
+    assert.ok(inside(b, THRIFT.FLOOR), "thrift blocker inside the floor");
+  for (const b of MARKET.BLOCKERS)
+    assert.ok(inside(b, MARKET.FLOOR), "market blocker inside the floor");
+});
+
+test("the gallery desk and the parlor counters leave the way in open", () => {
+  for (const at of [GALLERY.SPAWN, GALLERY.EXIT])
+    assert.ok(!GALLERY.BLOCKERS.some((b) => pointInPolygon(b, at)));
+  for (const at of [PARLOR.spawn, PARLOR.exit, PARLOR.piercer])
+    assert.ok(
+      !PARLOR_BLOCKERS.some((b) => pointInPolygon(b, at)),
+      `parlor ${at}`,
+    );
+  for (const at of [SALON.spawn, SALON.exit, SALON.stylist])
+    assert.ok(
+      !SALON_BLOCKERS.some((b) => pointInPolygon(b, at)),
+      `salon ${at}`,
+    );
 });

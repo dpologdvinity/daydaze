@@ -13,6 +13,9 @@ const ROOMS = [
   "ThriftTemple.tsx",
   "Market.tsx",
   "SurfShack.tsx",
+  "Salon.tsx",
+  "Pottery.tsx",
+  "Gallery.tsx",
 ];
 const FOLDER = new URL("../../../../public/models/shops/", import.meta.url);
 
