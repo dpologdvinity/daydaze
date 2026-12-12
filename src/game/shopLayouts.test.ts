@@ -6,7 +6,9 @@ import * as BOOKS from "./bookshop.ts";
 import * as DEALER from "./dealership.ts";
 import * as GALLERIA from "./galleria.ts";
 import * as GYM from "./gym.ts";
+import * as LINKS from "./lagoonLinks.ts";
 import * as ROLLER from "./rollerRink.ts";
+import * as SKATE from "./skatepark.ts";
 import * as HAZE from "./greenHaze.ts";
 import * as MUSEUM from "./museum.ts";
 import * as GALLERY from "./gallery.ts";
@@ -143,4 +145,33 @@ test("the gym, roller rink and salon fit-outs stay on their floors and leave sta
       !SALON_BLOCKERS.some((b) => pointInPolygon(b, at)),
       `salon chair ${at}`,
     );
+});
+
+test("the skatepark and mini golf additions stay on their floors and leave the way in open", () => {
+  const rooms = [
+    [
+      "skatepark",
+      SKATE,
+      [SKATE.SPAWN, SKATE.EXIT, SKATE.DROP_IN, ...SKATE.BLEACHER_SEATS],
+    ],
+    ["mini golf", LINKS, [LINKS.SPAWN, LINKS.EXIT, ...LINKS.BENCH_SEATS]],
+  ] as const;
+  for (const [name, r, open] of rooms) {
+    const xs = r.FLOOR.map((p) => p[0]);
+    const zs = r.FLOOR.map((p) => p[1]);
+    for (const b of r.BLOCKERS)
+      for (const [x, z] of b)
+        assert.ok(
+          x >= Math.min(...xs) &&
+            x <= Math.max(...xs) &&
+            z >= Math.min(...zs) &&
+            z <= Math.max(...zs),
+          `${name}: a blocker leaves the floor`,
+        );
+    for (const at of open)
+      assert.ok(
+        !r.BLOCKERS.some((b) => pointInPolygon(b, at)),
+        `${name}: ${at.join(",")} is blocked`,
+      );
+  }
 });

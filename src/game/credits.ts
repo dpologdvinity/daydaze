@@ -2728,6 +2728,21 @@ export const CREDITS: readonly {
           "Crates of rental skates on the counter at the Starlite Roller Disco, simplified.",
       },
       {
+        title: "Garden Gnome",
+        author: "Bhargav Kubal",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/garden_gnome",
+        usedFor: "Gnomes on the course at Lagoon Links, simplified.",
+      },
+      {
+        title: "Rubber Duck Toy",
+        author: "Plat251",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/rubber_duck_toy",
+        usedFor:
+          "Rubber ducks on the bench and the hut at Lagoon Links, simplified.",
+      },
+      {
         title: "Planter Pot Clay",
         author: "Amal Kumar",
         license: "CC0 1.0",

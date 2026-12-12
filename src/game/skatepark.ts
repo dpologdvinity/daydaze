@@ -25,6 +25,19 @@ export const BLEACHER_SEATS: readonly Vec2[] = [-2, -1, 0, 1, 2].map(
   (x): Vec2 => [x * 1.2, BLEACHER_Z],
 );
 
+/** The quarter pipe against the north wall, the five-step stair set below it
+ * on the east side, two low ledges (grind boxes) and two benches. */
+export const QUARTER = { x0: 7.4, x1: 13.4, z0: -9, z1: -7 } as const;
+export const STAIRS = { x0: 8.4, x1: 13.4, z0: -5.4, z1: -3.8 } as const;
+export const LEDGES = [
+  { x0: -4.2, x1: -1.6, z0: 1, z1: 1.6 },
+  { x0: 1.4, x1: 4, z0: -1.2, z1: -0.6 },
+] as const;
+export const BENCHES = [
+  { x0: -13.8, x1: -13.2, z0: 5.4, z1: 7 },
+  { x0: 13.2, x1: 13.8, z0: 6.4, z1: 8 },
+] as const;
+
 export const EXIT: Vec2 = [0, 8.6];
 export const SPAWN: Vec2 = [0, 5.6];
 export const SKATEPARK_DOOR = {
@@ -61,6 +74,9 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
     return [BOWL.x + Math.sin(a) * BOWL.r, BOWL.z + Math.cos(a) * BOWL.r];
   }),
   box(FUNBOX.x0, FUNBOX.z0, FUNBOX.x1, FUNBOX.z1),
+  ...[QUARTER, STAIRS, ...LEDGES, ...BENCHES].map((f) =>
+    box(f.x0, f.z0, f.x1, f.z1),
+  ),
   // the bleachers' back rows
   box(-3.4, BLEACHER_Z + 0.2, 3.4, FLOOR_BOUNDS.z1 - 1.1),
 ];

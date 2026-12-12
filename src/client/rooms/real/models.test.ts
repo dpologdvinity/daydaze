@@ -24,6 +24,9 @@ const ROOMS = [
   "Courtside.tsx",
   "IceRink.tsx",
   "RollerRink.tsx",
+  "Skatepark.tsx",
+  "Paintball.tsx",
+  "MiniGolf.tsx",
 ];
 const MODELS = new URL("../../../../public/models/", import.meta.url);
 

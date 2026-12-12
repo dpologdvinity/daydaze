@@ -44,6 +44,8 @@ const MODELS = {
   painted_wooden_bench: 1,
   plastic_crate_02: 0.25,
   wooden_crate_01: 0.25,
+  garden_gnome: 0.05,
+  rubber_duck_toy: 0.3,
 };
 
 mkdirSync(OUT, { recursive: true });
