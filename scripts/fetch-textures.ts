@@ -127,6 +127,13 @@ const SETS: readonly (readonly [string, Source, string?])[] = [
   ["marble_white", "ambientcg", "Marble014"],
   // real-city park: a mown, mottled green lawn (ambientCG Grass004)
   ["lawn_grass", "ambientcg", "Grass004"],
+  // real-city outdoor rooms: forest floor and trail dirt, a gravel farm yard,
+  // garden mulch and plaza granite
+  ["forest_ground_04", "polyhaven"],
+  ["stony_dirt_path", "polyhaven"],
+  ["gravel_ground_01", "polyhaven"],
+  ["wood_chips", "polyhaven"],
+  ["granite_tile_03", "polyhaven"],
 ];
 
 async function download(url: string, to: string) {

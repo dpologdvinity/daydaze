@@ -10,9 +10,13 @@ import { useEmbedded } from "./embedded.ts";
 export function HdriLight({
   file,
   intensity = 0.5,
+  sky = 0,
 }: {
   file: string;
   intensity?: number;
+  /** Also show the panorama as the sky, at this brightness (0 leaves the
+   * room's own background, for a room with no sky to show). */
+  sky?: number;
 }) {
   const embedded = useEmbedded();
   // inside the city, the city's own panorama lights the room
@@ -22,6 +26,8 @@ export function HdriLight({
       <Environment
         files={`/hdri/${file}.hdr`}
         environmentIntensity={intensity}
+        background={sky > 0}
+        backgroundIntensity={sky}
       />
     </Suspense>
   );
