@@ -16,7 +16,7 @@ export function ClubLights() {
   });
   return (
     <>
-      <hemisphereLight args={["#6b3cff", "#ff2f9a", 0.35]} />
+      <hemisphereLight args={["#5a3cc0", "#40103a", 0.22]} />
       <pointLight
         ref={dance}
         position={[DANCE.x, 2.6, DANCE.y]}
@@ -26,7 +26,7 @@ export function ClubLights() {
       />
       <pointLight
         position={[0, 2.4, -3.6]}
-        color="#4fe3ff"
+        color="#3fd8ff"
         intensity={4}
         distance={6}
       />

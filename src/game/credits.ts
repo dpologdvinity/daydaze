@@ -2546,6 +2546,91 @@ export const CREDITS: readonly {
         usedFor: "Bread baskets at Purple Pandesal Bakery, simplified.",
       },
       {
+        title: "Wooden Bucket 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_bucket_01",
+        usedFor:
+          "Empty buckets and a bucket on a stool at Petal & Stem, simplified.",
+      },
+      {
+        title: "Ceramic Vase 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ceramic_vase_01",
+        usedFor: "Vases on the back shelf at Petal & Stem, simplified.",
+      },
+      {
+        title: "Potted Plant 01",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/potted_plant_01",
+        usedFor:
+          "Big plants by the doors of Petal & Stem and Dog-Ear Books, simplified.",
+      },
+      {
+        title: "Mid Century Lounge Chair",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/mid_century_lounge_chair",
+        usedFor:
+          "The reading chairs by the fireplace at Dog-Ear Books, simplified.",
+      },
+      {
+        title: "Boombox",
+        author: "Thomas Paul Mouilleron",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/boombox",
+        usedFor: "The boombox on the back shelf at Vinyl Vault, simplified.",
+      },
+      {
+        title: "Cassette Player",
+        author: "Oday Abuzaeed",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/cassette_player",
+        usedFor:
+          "The cassette deck in the listening booth at Vinyl Vault, simplified.",
+      },
+      {
+        title: "Vintage Radio Transceiver",
+        author: "Mateusz Sadek",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_radio_transceiver",
+        usedFor: "The radio on the back shelf at Vinyl Vault, simplified.",
+      },
+      {
+        title: "Wooden Crate 02",
+        author: "James Ray Cock, Jurita Burger",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_crate_02",
+        usedFor:
+          "Crates of unpriced records in the corners of Vinyl Vault, simplified.",
+      },
+      {
+        title: "Television 01",
+        author: "Gabriel Radić",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Television_01",
+        usedFor:
+          "The counter TV rolling color bars at Rewind Video, simplified.",
+      },
+      {
+        title: "Cardboard Box 01",
+        author: "Rahul Chaudhary",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/cardboard_box_01",
+        usedFor:
+          "Boxes being unpacked by the popcorn machine at Rewind Video, simplified.",
+      },
+      {
+        title: "Wall Clock",
+        author: "PierreB3D",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wall_clock",
+        usedFor:
+          "The wall clock over the new-releases wall at Rewind Video, simplified.",
+      },
+      {
         title: "Wicker Basket 02",
         author: "Kuutti Siitonen",
         license: "CC0 1.0",
@@ -2604,6 +2689,62 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/Chandelier_01",
         usedFor: "Brass chandeliers in Bistro Rue Vert, decimated.",
+      },
+      {
+        title: "Chandelier 02",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Chandelier_02",
+        usedFor:
+          "Crystal chandelier over the Velvet Room, decimated (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Chandelier 03",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Chandelier_03",
+        usedFor:
+          "Chandelier over the tables at La Noche, decimated (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Arm Chair 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ArmChair_01",
+        usedFor:
+          "Wingback chairs in the Violet Hour's reading nook, tinted plum (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Classic Console 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ClassicConsole_01",
+        usedFor:
+          "The console table under the Violet Hour's east mirror (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Brass Vase 02",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brass_vase_02",
+        usedFor:
+          "The vase on the Violet Hour's console (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Caged Hanging Light",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/caged_hanging_light",
+        usedFor:
+          "Caged pendants over La Noche's bar (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Throw Pillows 01",
+        author: "Serhii Khromov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/throw_pillows_01",
+        usedFor:
+          "Pillows on La Noche's banquettes (art/nightlife/fetch_models.mjs).",
       },
       {
         title: "Croissant",

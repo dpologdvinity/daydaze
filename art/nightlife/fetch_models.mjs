@@ -1,0 +1,55 @@
+// Downloads the Poly Haven (CC0) furniture and fixtures the four nightlife
+// rooms use (Velvet Room, Violet Hour, Pulse, La Noche) and optimizes each to
+// a single meshopt + WebP glb in public/models/nightlife/<id>.glb.
+//   node art/nightlife/fetch_models.mjs [id...]
+// Sources are recorded in docs/assets.md and src/game/credits.ts. Raw
+// downloads go to art/nightlife/.cache (git-ignored). Needs network and npx.
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+const ROOT = join(import.meta.dirname, "..", "..");
+const CACHE = join(import.meta.dirname, ".cache");
+const OUT = join(ROOT, "public", "models", "nightlife");
+
+/** id -> simplify ratio (triangle share kept) so each lands near its budget. */
+const MODELS = {
+  Chandelier_01: 0.12,
+  Chandelier_02: 0.15,
+  Chandelier_03: 0.1,
+  ArmChair_01: 0.5,
+  ClassicConsole_01: 0.5,
+  brass_vase_02: 0.25,
+  ornate_mirror_01: 0.15,
+  caged_hanging_light: 0.1,
+  throw_pillows_01: 0.4,
+};
+
+mkdirSync(OUT, { recursive: true });
+const wanted = process.argv.slice(2);
+for (const [id, ratio] of Object.entries(MODELS)) {
+  if (wanted.length && !wanted.includes(id)) continue;
+  const out = join(OUT, `${id}.glb`);
+  if (existsSync(out)) continue;
+  const files = await (await fetch(`https://api.polyhaven.com/files/${id}`)).json();
+  const gltf = files.gltf["1k"].gltf;
+  const dir = join(CACHE, id);
+  const fetchTo = async (url, rel) => {
+    const to = join(dir, rel);
+    mkdirSync(dirname(to), { recursive: true });
+    writeFileSync(to, Buffer.from(await (await fetch(url)).arrayBuffer()));
+  };
+  await fetchTo(gltf.url, `${id}.gltf`);
+  for (const [rel, f] of Object.entries(gltf.include)) await fetchTo(f.url, rel);
+  execFileSync(
+    "npx",
+    [
+      "-y", "@gltf-transform/cli@4.5.1", "optimize",
+      join(dir, `${id}.gltf`), out,
+      "--compress", "meshopt", "--texture-compress", "webp",
+      "--texture-size", "1024", "--simplify-ratio", String(ratio),
+      "--simplify-error", "0.02",
+    ],
+    { stdio: "inherit" },
+  );
+}

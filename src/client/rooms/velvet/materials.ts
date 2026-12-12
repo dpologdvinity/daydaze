@@ -1,44 +1,28 @@
 // The Velvet Room's materials. Module-level so every piece that uses one
 // batches into a single mesh.
 import * as THREE from "three";
-import { neonMat } from "../shared/materials.ts";
 
-// Module-level so every piece that uses one of these batches into one mesh.
-
+// Oxblood leather-and-velvet upholstery for the booth.
 export const VELVET = new THREE.MeshPhysicalMaterial({
-  color: "#5c0b3f",
-  sheen: 1,
-  sheenColor: new THREE.Color("#ff6ac8"),
-  sheenRoughness: 0.35,
-  roughness: 0.65,
+  color: "#33090f",
+  sheen: 0.35,
+  sheenColor: new THREE.Color("#7a3038"),
+  sheenRoughness: 0.5,
+  roughness: 0.62,
 });
 
-export const PLUM_VELVET = new THREE.MeshPhysicalMaterial({
-  color: "#2a0a4a",
-  sheen: 1,
-  sheenColor: new THREE.Color("#c77dff"),
-  sheenRoughness: 0.3,
-  roughness: 0.7,
-  side: THREE.DoubleSide,
-});
-
-export const ROSE_VELVET = new THREE.MeshPhysicalMaterial({
-  color: "#3a0a2e",
-  sheen: 1,
-  sheenColor: new THREE.Color("#ff7ad0"),
-  sheenRoughness: 0.3,
-  roughness: 0.7,
-  side: THREE.DoubleSide,
-});
-
+// The back bar's antique mirror: dark, warm and a little foxed, not chrome.
 export const MIRROR = new THREE.MeshStandardMaterial({
-  color: "#2a1a30",
-  metalness: 1,
-  roughness: 0.12,
+  color: "#85735e",
+  metalness: 0.85,
+  roughness: 0.28,
+  emissive: "#2a170a",
+  emissiveIntensity: 1,
 });
 
+// Cocktail glass on the booth table and bar (Props.tsx).
 export const GLASS = new THREE.MeshStandardMaterial({
-  color: "#ffe8f5",
+  color: "#ffe8d0",
   metalness: 0.1,
   roughness: 0.02,
   transparent: true,
@@ -46,19 +30,22 @@ export const GLASS = new THREE.MeshStandardMaterial({
   envMapIntensity: 2,
 });
 
-export const FOLIAGE = new THREE.MeshStandardMaterial({
-  color: "#1f6b4a",
-  roughness: 0.6,
-  metalness: 0,
+// Aged brass for the booth's piping, buttons and rings.
+export const BRASS_METAL = new THREE.MeshStandardMaterial({
+  color: "#a8843f",
+  metalness: 0.9,
+  roughness: 0.35,
 });
 
-export const TERRACOTTA = new THREE.MeshStandardMaterial({
-  color: "#6b2a3a",
-  roughness: 0.55,
-  metalness: 0.1,
+// A table top: dark stained wood.
+export const WOOD_TOP = new THREE.MeshStandardMaterial({
+  color: "#2a190f",
+  roughness: 0.4,
+  metalness: 0.05,
 });
 
-export const NEON_PINK = neonMat("#ff2f9a", 2.2);
-export const NEON_VIOLET = neonMat("#b14dff", 3);
-export const NEON_AMBER = neonMat("#ffb02e", 4);
-export const NEON_WARM = neonMat("#ffd6a0", 3);
+// A candle flame, past 1.0 so it blooms.
+export const CANDLE_GLOW = new THREE.MeshBasicMaterial({
+  color: new THREE.Color("#ffc27a").multiplyScalar(2.5),
+  toneMapped: false,
+});

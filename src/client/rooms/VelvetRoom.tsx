@@ -1,164 +1,90 @@
-// The Velvet Room, the starting lounge: mirrored marble floor, bar, booth,
-// dance floor with a doll (low tier) or slow-dancing couple (high tier),
-// drapes, palms and the arched mirror door to the Plaza. Stays at four real
-// lights (one hemisphere fill plus three points); the reflections come from a
-// one-frame Environment of lightformers.
+// The Velvet Room, the starting lounge, built like a hotel bar: oxblood walls
+// over walnut paneling, a scuffed oak floor, a marble-topped bar with a lit
+// bottle wall, a tufted booth, a banquette and a chandelier, all in low amber
+// light. The shell, bar and furniture are merged into one Kit (see
+// ./velvet/shell.ts, Bar.tsx and furnish.ts); the chairs, chandelier, mirror
+// and plants are Poly Haven models. Stays at four real lights (a fill and
+// three warm points); the reflections come from a one-frame Environment of
+// amber lightformers. A couple dances on the oak inlay at the west.
 
 import { Environment, Lightformer } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import * as THREE from "three";
+import { Suspense, useMemo } from "react";
 import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
 import { DEFAULT_LOOK, NPC_LOOKS } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Couple } from "../avatar/Couple.tsx";
 import { Doll } from "../avatar/Doll.tsx";
-import { useReducedMotion } from "../motion.ts";
 import { useQuality } from "../world/quality.ts";
-import { Beams, type Beam } from "./shared/Beams.tsx";
+import { Kit } from "./food/real/kit.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { GamePad } from "./shared/GamePad.tsx";
-import { DECO, RingNeon, Neon, NeonText, SCRIPT } from "./shared/Neon.tsx";
+import { NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { Sparkles } from "./shared/Sparkles.tsx";
-import { Art } from "./velvet/Art.tsx";
-import { Bar } from "./velvet/Bar.tsx";
+import { Prop, PropSet } from "./shared/Prop.tsx";
+import { BarModels, buildBar } from "./velvet/Bar.tsx";
 import { Booth } from "./velvet/Booth.tsx";
-import { DanceFloor, DiscoBall } from "./velvet/DanceFloor.tsx";
-import { Chandelier, Drapes, LionCrest } from "./velvet/Decor.tsx";
-import { BOOTH, DANCE, ROOM } from "./velvet/layout.ts";
-import { PLUM_VELVET, ROSE_VELVET } from "./velvet/materials.ts";
-import { Palms } from "./velvet/Palms.tsx";
-import { Plants } from "./velvet/Plants.tsx";
-import { Walls } from "./velvet/Walls.tsx";
+import { buildFurniture, CHANDELIER, HIGH_STOOLS } from "./velvet/furnish.ts";
+import { BOOTH, DANCE, HEIGHT, ROOM } from "./velvet/layout.ts";
+import { buildShell } from "./velvet/shell.ts";
 
-const BEAMS: readonly Beam[] = [
-  { position: [-5.2, 4.4, 4.5], color: "#ff2f9a", phase: 0 },
-  { position: [0.5, 4.4, 5], color: "#9b5cff", phase: 2 },
-  { position: [-5.2, 4.4, -2.5], color: "#ffb02e", phase: 4 },
-];
-
-const DRAPES: { position: [number, number, number]; fabric: THREE.Material }[] =
-  [
-    { position: [-5.85, 0, -3.4], fabric: PLUM_VELVET },
-    { position: [-5.85, 0, 0.4], fabric: PLUM_VELVET },
-    { position: [-5.85, 0, 3.6], fabric: ROSE_VELVET },
-  ];
-
-// Four lights in total: one fill, three colored points.
+// Four lights in total: a dim warm fill and three warm points (the bar, the
+// booth and the middle of the room), no colored washes.
 function Lights() {
-  const dance = useRef<THREE.PointLight>(null);
-  const calm = useReducedMotion();
-  useFrame(({ clock }) => {
-    if (dance.current && !calm)
-      dance.current.intensity = 3 + Math.sin(clock.elapsedTime * 2.2) * 1.5;
-  });
   return (
     <>
-      <hemisphereLight args={["#6b3cff", "#ff2f9a", 0.3]} />
+      <hemisphereLight args={["#ffd2a0", "#3a1c12", 0.3]} />
       <pointLight
-        position={[-0.8, 2.0, -4.0]}
-        color="#ffa040"
-        intensity={10}
+        position={[-1.2, 2.3, -3.9]}
+        color="#ff9a4a"
+        intensity={9}
         distance={7}
       />
       <pointLight
-        position={[BOOTH.x - 0.5, 2.4, BOOTH.z]}
-        color="#ff2fa8"
-        intensity={9}
+        position={[BOOTH.x - 0.6, 2.2, BOOTH.z]}
+        color="#ff8a50"
+        intensity={7}
         distance={6}
       />
       <pointLight
-        ref={dance}
-        position={[DANCE.x, 2.4, DANCE.z]}
-        color="#9b5cff"
-        intensity={4}
-        distance={5}
+        position={[DANCE.x + 1, 2.8, DANCE.z]}
+        color="#ffb878"
+        intensity={5}
+        distance={8}
       />
-      <Beams beams={BEAMS} aim={[DANCE.x, DANCE.z]} />
     </>
   );
 }
 
+// What the bottles, brass and mirror reflect: warm panels where the sconces and
+// pendants are, a cool slab for the street through the door.
 function Reflections() {
   return (
     <Environment resolution={128} frames={1}>
       <Lightformer
-        form="ring"
-        color="#ff2f9a"
-        intensity={3}
-        position={[0, 3, 4]}
-        scale={4}
-      />
-      <Lightformer
         form="rect"
-        color="#ffb02e"
-        intensity={3}
-        position={[0, 2, -6]}
+        color="#ff9a4a"
+        intensity={2.2}
+        position={[0, 2.5, -6]}
         scale={[10, 2, 1]}
       />
       <Lightformer
         form="rect"
-        color="#9b5cff"
-        intensity={2.5}
-        position={[-6, 2, 0]}
-        rotation-y={Math.PI / 2}
-        scale={[10, 3, 1]}
+        color="#ffb878"
+        intensity={1.4}
+        position={[0, 3.4, 0]}
+        rotation-x={Math.PI / 2}
+        scale={[8, 8, 1]}
       />
       <Lightformer
         form="rect"
-        color="#ffffff"
-        intensity={1.5}
-        position={[3, 5, 3]}
-        scale={[3, 3, 1]}
+        color="#bcd4ff"
+        intensity={1.6}
+        position={[-6, 2.2, -1.5]}
+        rotation-y={Math.PI / 2}
+        scale={[2, 3, 1]}
       />
     </Environment>
-  );
-}
-
-/** The arched mirror doorway on the west wall that leads out to the Plaza. */
-function PlazaDoor() {
-  const arch = useMemo(() => {
-    const pts = [
-      new THREE.Vector3(0, 0.1, -0.9),
-      new THREE.Vector3(0, 2.2, -0.9),
-    ];
-    for (let i = 1; i < 12; i++) {
-      const a = Math.PI - (i / 12) * Math.PI;
-      pts.push(
-        new THREE.Vector3(0, 2.2 + Math.sin(a) * 0.9, Math.cos(a) * 0.9),
-      );
-    }
-    pts.push(new THREE.Vector3(0, 2.2, 0.9), new THREE.Vector3(0, 0.1, 0.9));
-    return pts;
-  }, []);
-  return (
-    <group position={[-5.9, 0, -1.5]}>
-      <Neon points={arch} color="#ff2f9a" k={4} radius={0.025} />
-      <mesh position={[0.01, 1.6, 0]} rotation-y={Math.PI / 2}>
-        <planeGeometry args={[1.7, 3.1]} />
-        <meshStandardMaterial color="#1a0c24" metalness={1} roughness={0.08} />
-      </mesh>
-      <NeonText
-        text="VIP"
-        color="#b14dff"
-        font={DECO}
-        width={1.6}
-        k={3.6}
-        position={[0, 3.55, 0]}
-        rotation={[0, Math.PI / 2, 0]}
-      />
-      <NeonText
-        text="to the plaza"
-        color="#ffb02e"
-        font={SCRIPT}
-        width={1.5}
-        k={2.6}
-        position={[0.05, 3.15, 0]}
-        rotation={[0, Math.PI / 2, 0]}
-      />
-    </group>
   );
 }
 
@@ -190,44 +116,82 @@ export function VelvetRoom({
   onPick: PickHandler;
   onGame: (game: MinigameId) => void;
 }) {
-  const calm = useReducedMotion();
   const quality = useQuality();
+  const shell = useMemo(() => {
+    const kit = new Kit();
+    buildShell(kit);
+    buildBar(kit);
+    buildFurniture(kit);
+    return kit.build();
+  }, []);
   return (
     <>
-      <color attach="background" args={["#07020b"]} />
-      <fog attach="fog" args={["#12041c", 9, 26]} />
+      <color attach="background" args={["#060302"]} />
+      <fog attach="fog" args={["#0d0604", 14, 34]} />
       <Reflections />
       <Lights />
       <Floor
         width={ROOM * 2}
         depth={ROOM * 2}
-        color="#7a5a72"
-        texture={{ id: "marble_tiles", scale: 0.35 }}
-        mirror={0.45}
+        color="#a08a78"
+        texture={{ id: "dark_wooden_planks", scale: 0.4 }}
+        mirror={0.12}
+        roughness={0.55}
+        low={{ metalness: 0, roughness: 0.7 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS["velvet-room"]} />
-      <Walls />
-      <Art />
-      <Bar />
-      <LionCrest position={[-0.8, 3.75, -5.9]} />
+      <primitive object={shell} />
       <NeonText
         text="Daydaze"
-        color="#ff2f9a"
+        color="#ff6a3c"
         font={SCRIPT}
-        width={3.4}
-        position={[3.9, 2.9, -5.9]}
+        width={2.3}
+        k={3}
+        position={[3.7, 2.85, -ROOM + 0.05]}
       />
-      <RingNeon
-        caption="velvet hour"
-        position={[5.92, 2.95, BOOTH.z]}
-        rotation={[0, -Math.PI / 2, 0]}
-      />
-      <PlazaDoor />
-      <Drapes items={DRAPES} />
       <Booth />
-      <Plants />
-      <DanceFloor />
+      <Suspense fallback={null}>
+        <PropSet
+          model="bar_chair_round_01"
+          dir="food"
+          width={0.45}
+          depth={0.45}
+          height={1.0}
+          allParts
+          at={HIGH_STOOLS.map(([x, z, yaw]) => [x, 0, z, yaw] as const)}
+        />
+        <Prop
+          model="Chandelier_02"
+          dir="nightlife"
+          width={0.9}
+          depth={0.9}
+          height={0.8}
+          position={[CHANDELIER[0], HEIGHT - 0.75, CHANDELIER[1]]}
+        />
+        <Prop
+          model="ornate_mirror_01"
+          dir="nightlife"
+          width={1.0}
+          depth={0.12}
+          height={1.4}
+          yaw={-Math.PI / 2}
+          position={[ROOM - 0.1, 1.45, BOOTH.z]}
+        />
+        <PropSet
+          model="potted_plant_04"
+          dir="food"
+          width={0.7}
+          depth={0.7}
+          height={1.5}
+          allParts
+          at={[
+            [-5.45, 0, -5.2, 0],
+            [-5.55, 0, 4.7, 2],
+          ]}
+        />
+      </Suspense>
+      <BarModels />
       {quality === "low" ? (
         // A full doll costs about 65 calls and 90k triangles: one dancer on
         // the low tier, the slow-dance couple on the high tier.
@@ -248,18 +212,6 @@ export function VelvetRoom({
           move="slow-dance"
         />
       )}
-      <DiscoBall />
-      <Chandelier position={[2.2, 3.5, -1.0]} />
-      <Palms />
-      <Sparkles
-        count={140}
-        scale={[11, 3.8, 11]}
-        position={[0, 2.1, 0]}
-        size={2.2}
-        speed={calm ? 0 : 0.25}
-        color="#ffc8f0"
-        opacity={0.7}
-      />
       <Regulars />
       {hotspotsIn("velvet-room").map((spot) => (
         <GamePad key={spot.id} spot={spot} onGame={onGame} />
