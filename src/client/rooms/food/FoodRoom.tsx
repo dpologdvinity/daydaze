@@ -45,7 +45,7 @@ const DINER_LOOKS: readonly Look[] = (
 }));
 
 /** Two regulars sitting at the tables, facing across them. */
-function Diners({ room }: { room: RoomId }) {
+export function Diners({ room }: { room: RoomId }) {
   const base = [...room].reduce((h, c) => h + c.charCodeAt(0), 0);
   return (
     <>

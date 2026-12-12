@@ -2557,7 +2557,82 @@ export const CREDITS: readonly {
         author: "Dairon Sanchez",
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/bar_chair_round_01",
-        usedFor: "Table chairs at Halo-Halo Haus, simplified.",
+        usedFor:
+          "Table chairs at Halo-Halo Haus, simplified; counter stools at Belt Sushi Yard and Bistro Rue Vert, decimated.",
+      },
+      {
+        title: "Painted Wooden Chair 01",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/painted_wooden_chair_01",
+        usedFor:
+          "Table chairs at Belt Sushi Yard, Bistro Rue Vert and Sucre, simplified and tinted per room.",
+      },
+      {
+        title: "Wooden Stool 01",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_stool_01",
+        usedFor:
+          "Counter stools and table seats at Steam Ladle Ramen, decimated and tinted.",
+      },
+      {
+        title: "Standing Chalkboard 01",
+        author: "ParzivalCG",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/standing_chalkboard_01",
+        usedFor: "The sidewalk board by Bistro Rue Vert's door, simplified.",
+      },
+      {
+        title: "Ornate Mirror 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ornate_mirror_01",
+        usedFor: "Gilt wall mirrors at Bistro Rue Vert, decimated.",
+      },
+      {
+        title: "Wine Bottles 01",
+        author: "Rico Cilliers, Jurita Burger",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wine_bottles_01",
+        usedFor:
+          "Wine bottles on Bistro Rue Vert's back-bar shelves, shown only behind ADULT_OK, decimated.",
+      },
+      {
+        title: "Chandelier 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Chandelier_01",
+        usedFor: "Brass chandeliers in Bistro Rue Vert, decimated.",
+      },
+      {
+        title: "Croissant",
+        author: "Greg Zaal, Dario Barresi",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/croissant",
+        usedFor: "Croissants in Sucre's pastry case, simplified.",
+      },
+      {
+        title: "Strawberry Chocolate Cake",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/strawberry_chocolate_cake",
+        usedFor: "Layer cakes in Sucre's pastry case, heavily simplified.",
+      },
+      {
+        title: "Brass Vase 03",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brass_vase_03",
+        usedFor:
+          "Flower vases on Sucre's consoles and pastry case, simplified.",
+      },
+      {
+        title: "Tea Set 01",
+        author: "James Ray Cock, Rico Cilliers, Jurita Burger",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/tea_set_01",
+        usedFor: "Tea sets on Sucre's tables, decimated.",
       },
       {
         title: "Bench",
@@ -3850,6 +3925,37 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://ambientcg.com/view?id=Wood096",
         usedFor: "Pale pine floor and window bar of Jade Whisk Matcha.",
+      },
+      {
+        title: "Tiles 071",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Tiles071",
+        usedFor:
+          "White hexagon tile floor of Sucre and the white field of Bistro Rue Vert's floor.",
+      },
+      {
+        title: "Tiles 072",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Tiles072",
+        usedFor:
+          "Black rosettes of Bistro Rue Vert's hexagon floor (scripts/compose-hex-floor.ts).",
+      },
+      {
+        title: "Marble 014",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Marble014",
+        usedFor:
+          "White veined marble of Sucre's pastry case, counters and tables.",
+      },
+      {
+        title: "Dark Wood",
+        author: "Dario Barresi, Dimitrios Savva, Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/dark_wood",
+        usedFor: "Mahogany plinth under Bistro Rue Vert's bar and back bar.",
       },
       {
         title: "Steel dumpster",

@@ -65,3 +65,4 @@ art/opponents/.cache/
 
 # per-test file lists recorded on main for scripts/select-tests.ts
 /test-map/
+art/nightlife/.cache

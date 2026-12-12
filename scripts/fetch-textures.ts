@@ -110,6 +110,23 @@ const SETS: readonly (readonly [string, Source, string?])[] = [
   ["concrete_pavement_02", "polyhaven"],
   ["pavement_05", "polyhaven"],
   ["tarred_gravel", "polyhaven"],
+  // real-city food interiors: quarry and white tile floors,
+  // terrazzo, subway tile, wicker and a light wood-look floor
+  ["brown_floor_tiles", "polyhaven"],
+  ["tiles_white_clean", "ambientcg", "Tiles133A"],
+  ["subway_tiles", "ambientcg", "Tiles036"],
+  ["terrazzo_light", "ambientcg", "Terrazzo002"],
+  ["wicker_weave", "ambientcg", "Wicker010A"],
+  ["wood_light_floor", "ambientcg", "Wood096"],
+  // real-city food interiors, second wave: hexagon tile floors (white and
+  // black, the bistro's and the patisserie's), mahogany bar wood and a white
+  // veined marble for the patisserie's case and tables
+  ["hex_tile_white", "ambientcg", "Tiles071"],
+  ["hex_tile_black", "ambientcg", "Tiles072"],
+  ["dark_wood", "polyhaven"],
+  ["marble_white", "ambientcg", "Marble014"],
+  // real-city park: a mown, mottled green lawn (ambientCG Grass004)
+  ["lawn_grass", "ambientcg", "Grass004"],
 ];
 
 async function download(url: string, to: string) {
