@@ -9,27 +9,29 @@
 
 import * as THREE from "three";
 import {
-  ATRIUM_BENCHES,
   FLOOR_BOUNDS,
   FOUNTAIN,
   FOUNTAIN_R,
   KIOSKS,
+  SEATING_ISLAND,
   NORTH_Z,
   STORE_WIDTH,
   STORES,
   TRASH_CANS,
 } from "../../../game/galleria.ts";
 import {
+  BOX,
   CYL,
   DOWN,
   FACE,
+  GLASS,
   Kit,
   PRINT,
   seeded,
   sign,
-  UP,
 } from "../food/real/kit.ts";
 import { hdr } from "../shared/materials.ts";
+import { dressWindow, fascia } from "./windows.ts";
 
 const { x0, x1, z1 } = FLOOR_BOUNDS;
 /** Floor to the skylight. */
@@ -99,66 +101,29 @@ function directory() {
   );
 }
 
-/** The sticker a stockroom shelf carries: a few colored boxes, seeded. */
-function stock(
-  kit: Kit,
-  rnd: () => number,
-  [x, y, z]: readonly [number, number, number],
-  color: string,
-) {
-  for (let i = 0; i < 4; i++) {
-    const h = 0.12 + rnd() * 0.16;
-    kit.box(
-      "matte",
-      i % 3 === 2 ? "#f4f0ea" : color,
-      [x - 0.3 + i * 0.2, y + h / 2, z],
-      [0.16 + rnd() * 0.04, h, 0.18],
-    );
-  }
-}
-
-/** One storefront: header box, door frame, lit stockroom floor and shelves. */
+/** One storefront: the fascia, the door frame and a dressed window. */
 function storefront(
   kit: Kit,
   rnd: () => number,
-  x: number,
-  color: string,
+  store: (typeof STORES)[number],
   index: number,
 ) {
+  const x = store.x;
   const w = STORE_WIDTH - 0.3;
   const z = NORTH_Z;
-  // the backlit sign box, kept low so the balcony slab never hides it, with a colored light line below
-  kit.box("matte", "#1c1a24", [x, 3.05, z + 0.06], [w, 0.7, 0.12]);
-  kit.box("glow", color, [x, 2.68, z + 0.13], [w, 0.03, 0.02]);
+  // the backlit fascia, kept low so the balcony slab never hides it, with a
+  // line of the store's color under it
+  fascia(kit, store, index);
+  kit.box("glow", store.color, [x, 2.68, z + 0.13], [w, 0.03, 0.02]);
   // the aluminum frame: end posts, a double door, a transom
   const frame = "#3a3a42";
   for (const dx of [-w / 2, -0.9, 0.9, w / 2])
     kit.box("metal", frame, [x + dx, 1.35, z + 0.04], [0.06, 2.7, 0.06]);
   kit.box("metal", frame, [x, 2.3, z + 0.04], [w, 0.05, 0.06]);
   kit.box("metal", frame, [x, 0.04, z + 0.04], [w, 0.08, 0.06]);
-  // door pulls
   for (const dx of [-0.12, 0.12])
     kit.box("metal", "#c9ccd0", [x + dx, 1.05, z + 0.09], [0.03, 0.5, 0.03]);
-  // a lit stockroom behind the glass: floor, back wall, ceiling strip
-  kit.piece("matte", UP, "#9c948a", [x, 0.012, z - 1], [w, 1, 2]);
-  kit.box("matte", "#ece4dc", [x, 1.6, z - 1.97], [w, 3.2, 0.04]);
-  kit.piece("glow", DOWN, DOWNLIGHT, [x, 2.66, z - 1], [w - 0.6, 1, 0.3]);
-  kit.piece("glow", DOWN, DOWNLIGHT, [x, 2.66, z - 1.8], [w - 0.6, 1, 0.3]);
-  kit.box("glow", color, [x, 2.5, z - 1.94], [w - 0.4, 0.05, 0.02]);
-  // shelves on the back wall with stock, and a low table in the window
-  for (const dx of [-1.4, 0, 1.4])
-    for (const y of [0.5, 0.95, 1.4]) {
-      kit.box("matte", "#f4f0ea", [x + dx, y, z - 1.5], [0.9, 0.025, 0.4]);
-      stock(kit, rnd, [x + dx, y + 0.012, z - 1.5], color);
-    }
-  kit.box("matte", "#f4f0ea", [x, 0.4, z - 0.6], [1.2, 0.8, 0.7]);
-  for (let i = 0; i < 3; i++)
-    kit.box(
-      "matte",
-      i === index % 3 ? color : "#f4f0ea",
-      [x - 0.4 + i * 0.4, 0.88, z - 0.6],
-      [0.24, 0.16, 0.24],
-    );
+  dressWindow(kit, store, index, rnd);
 }
 
 /** Everything the mall adds. */
@@ -187,7 +152,7 @@ export function buildGalleriaShop(): THREE.Group {
       [0.22, 1, 0.22],
     );
 
-  for (const [i, s] of STORES.entries()) storefront(kit, rnd, s.x, s.color, i);
+  for (const [i, s] of STORES.entries()) storefront(kit, rnd, s, i);
 
   // the piers between the stores: a stone base and a capital
   for (const s of STORES.slice(1)) {
@@ -206,13 +171,70 @@ export function buildGalleriaShop(): THREE.Group {
     [0, -Math.PI / 2, 0],
   );
 
-  // benches round the fountain: steel legs and a slatted back rail
-  for (const [bx, bz] of ATRIUM_BENCHES) {
-    for (const dx of [-0.8, 0.8])
-      kit.box("metal", "#2f2f36", [bx + dx, 0.2, bz], [0.06, 0.4, 0.4]);
-    kit.box("matte", "#a06a4a", [bx, 0.62, bz + 0.22], [1.8, 0.3, 0.04]);
-    for (const dx of [-0.8, 0.8])
-      kit.box("metal", "#2f2f36", [bx + dx, 0.5, bz + 0.22], [0.05, 0.5, 0.05]);
+  // the seating island: a stone planter between its benches, a shrub in it
+  const ix = (SEATING_ISLAND.x0 + SEATING_ISLAND.x1) / 2;
+  const iz = (SEATING_ISLAND.z0 + SEATING_ISLAND.z1) / 2;
+  kit.box("matte", "#d8d0c2", [ix, 0.3, iz], [2.2, 0.6, 0.7]);
+  kit.box("matte", "#3a2a1e", [ix, 0.61, iz], [2.0, 0.02, 0.5]);
+  for (let i = 0; i < 4; i++)
+    kit.sphere(
+      "matte",
+      ["#3f8f3a", "#2f7a34", "#4f9f44"][i % 3] ?? "#3f8f3a",
+      [ix - 0.75 + i * 0.5, 0.95 + (i % 2) * 0.12, iz],
+      [0.55, 0.5, 0.5],
+    );
+  kit.cyl("matte", "#4a3322", [ix, 1.2, iz], 0.08, 1.2);
+  kit.sphere("matte", "#3f8f3a", [ix, 1.85, iz], [0.9, 0.7, 0.9]);
+
+  // a steel-and-glass mezzanine railing along the balcony's front edge
+  const ry = BALCONY_Y + 0.15;
+  const rz = NORTH_Z + 2.4;
+  // (open at the west end, where the escalators step off)
+  const rx0 = -11.2;
+  const rlen = x1 - rx0;
+  for (let x = rx0; x <= x1 - 0.1; x += 1.4) {
+    kit.piece("metal", CYL, "#c9ccd0", [x, ry + 0.52, rz], [0.05, 1.05, 0.05]);
+    if (x + 1.4 <= x1 + 0.1)
+      kit.mat(GLASS, BOX, [x + 0.7, ry + 0.52, rz], [1.34, 0.9, 0.02]);
+  }
+  kit.piece(
+    "metal",
+    CYL,
+    "#d8dce0",
+    [(rx0 + x1) / 2, ry + 1.05, rz],
+    [0.06, rlen, 0.06],
+    [0, 0, Math.PI / 2],
+  );
+  kit.piece(
+    "metal",
+    CYL,
+    "#c9ccd0",
+    [(rx0 + x1) / 2, ry + 0.06, rz],
+    [0.04, rlen, 0.04],
+    [0, 0, Math.PI / 2],
+  );
+
+  // steel trusses under the skylight: two chords, posts and diagonals
+  for (const tx of [-8, 0, 8]) {
+    const top = HEIGHT - 0.2;
+    const bot = HEIGHT - 1.1;
+    kit.box("matte", "#e8e8ec", [tx, top, zc], [0.1, 0.1, zd]);
+    kit.box("matte", "#e8e8ec", [tx, bot, zc], [0.1, 0.1, zd]);
+    for (let z = z0 + 1; z < z1 + 1; z += 2) {
+      kit.box(
+        "matte",
+        "#dcdce2",
+        [tx, (top + bot) / 2, z],
+        [0.05, top - bot, 0.05],
+      );
+      kit.box(
+        "matte",
+        "#dcdce2",
+        [tx, (top + bot) / 2, z + 1],
+        [0.04, 0.04, Math.hypot(2, top - bot)],
+        [Math.atan2(top - bot, 2) * (Math.floor(z) % 4 === 0 ? 1 : -1), 0, 0],
+      );
+    }
   }
 
   // stainless trash cans at the wall
