@@ -45,6 +45,13 @@ export const SOLID_KINDS: ReadonlySet<PlantKind> = new Set<PlantKind>([
   "ivy",
   "ivy-2",
   "ivy-3",
+  // the photoreal shrubs (park.ts GROWTH_MODELS) are as big as a planter
+  "bush",
+  "privet",
+  "laurel",
+  "juniper",
+  "flowering",
+  "rose",
 ]);
 
 /**
@@ -96,6 +103,17 @@ export const DOOR_FAMILIES: readonly Family[] = [
     pieces: [...flank("hedge", 2.2, 0.6), ...flank("flowers3", 3.4, 0.5)],
   },
   {
+    // clipped boxwood balls either side of the door, a rose behind each
+    name: "door-boxwoods",
+    weight: 3,
+    pieces: [...flank("bush", 1.7, 0.65), ...flank("rose", 2.9, 0.5)],
+  },
+  {
+    name: "door-privet",
+    weight: 2,
+    pieces: [...flank("privet", 1.8, 0.6), ...flank("flowers3", 3.0, 0.5)],
+  },
+  {
     name: "door-planters-and-ferns",
     weight: 3,
     pieces: [...flank("planter", 1.9, 0.6), ...flank("fern", 2.9, 0.4, 1.2)],
@@ -135,6 +153,24 @@ export const BASE_FAMILIES: readonly Family[] = [
       { kind: "hedge", along: 0, gap: 0.6 },
       { kind: "hedge", along: 1.7, gap: 0.6 },
       { kind: "flowers3", along: 3.2, gap: 0.5 },
+    ],
+  },
+  {
+    name: "shrub-border",
+    weight: 3,
+    pieces: [
+      { kind: "bush", along: 0, gap: 0.7 },
+      { kind: "privet", along: 1.5, gap: 0.65 },
+      { kind: "laurel", along: 3.0, gap: 0.65 },
+    ],
+  },
+  {
+    name: "flowering-border",
+    weight: 2,
+    pieces: [
+      { kind: "flowering", along: 0, gap: 0.8 },
+      { kind: "juniper", along: 1.7, gap: 0.5 },
+      { kind: "rose", along: 2.8, gap: 0.55 },
     ],
   },
   {

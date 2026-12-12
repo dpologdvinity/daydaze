@@ -167,7 +167,8 @@ export const CREDITS: readonly {
         author: "Avramania",
         license: "CC0 1.0",
         url: "https://sketchfab.com/3d-models/village-window-box-low-poly-medieval-cc0-2cb6d5813c704c28b2dc0dc791b49843",
-        usedFor: "City flower box, optimized (art/city/pack_garden_assets.py).",
+        usedFor:
+          "No longer drawn: the city's flower boxes now hold real geraniums (art/nature/real_shrubs.md).",
       },
       {
         title: "Hanging Planter",
@@ -264,6 +265,14 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/90s-retro-vending-machine-dfd9838c7475422099d8d435d08102fe",
         usedFor:
           "Snack vending machines on the avenue's sidewalks and in Skyline Supply, Player 2 and Boardwalk Arcade (art/vending/build_vending.py).",
+      },
+      {
+        title: "Lowpoly Gas Pump",
+        author: "AspectStudios",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/lowpoly-gas-pump-4d0ff15fbc93421bac8a8318968fbe62",
+        usedFor:
+          "The fuel dispensers under the city gas stations' canopies (public/models/meshy/street/gas-pump.glb, meshopt and WebP optimized, instanced).",
       },
       {
         title: "Jaguar/Daimler XJ X308 Pack",
@@ -2123,6 +2132,70 @@ export const CREDITS: readonly {
           "Garden tree 8 (real-tree-8): a beech for Suburbia and the park, scaled to 7.5 m and prepared like the linden (art/nature/normalize_tree.mjs).",
       },
       {
+        title: "Privet bush leaf are more detailed and realistic",
+        author: "Hobby Inspirer",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/privet-bush-leaf-are-more-detailed-and-realistic-d40ae245204a479299217f52500bfc44",
+        usedFor:
+          "Clipped boxwood shrub (shrub-boxwood, the park's and front yards' boxwood bush): its two densest levels of detail merged, scaled to 0.8 m and reduced to a near and a far twin (art/nature/prepare_shrub.mjs).",
+      },
+      {
+        title: "Compact Mediterranean Shrub",
+        author: "Stuffin3D.com",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/compact-mediterranean-shrub-0be2f8a77d5c4c119e3c0384c4d3ee55",
+        usedFor:
+          "Loose privet shrub (shrub-privet): scaled to 0.9 m and reduced to a near and a far twin (art/nature/prepare_shrub.mjs); also one of the two plants in the sidewalk planters.",
+      },
+      {
+        title: "Compact Mediterranean Shrub",
+        author: "Stuffin3D.com",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/compact-mediterranean-shrub-fd6fc8608c7d4de88e73bca49eac1abf",
+        usedFor:
+          "Dense laurel shrub (shrub-laurel): scaled to 0.8 m and reduced to a near and a far twin (art/nature/prepare_shrub.mjs).",
+      },
+      {
+        title: "Compact Exotic Mediterranean Shrub",
+        author: "Stuffin3D.com",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/compact-exotic-mediterranean-shrub-90e7235c79ce4b3fa0b3bc124f33a1e3",
+        usedFor:
+          "Low juniper mound (shrub-juniper): scaled to 0.55 m and reduced to a near and a far twin (art/nature/prepare_shrub.mjs).",
+      },
+      {
+        title: "Dwarf Snowflake Mock Orange flowers spring",
+        author: "hkhalif",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/dwarf-snowflake-mock-orange-flowers-spring-4e30f856ab5f45049a27885ec344304c",
+        usedFor:
+          "Flowering shrub (shrub-flowering): scaled to 1.3 m, its leaf and flower cards thinned to a near and a far twin (art/nature/prepare_shrub.mjs).",
+      },
+      {
+        title: "Rose bush",
+        author: "RosticOstafi",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/rose-bush-3f97dc47b0fd4b1382f169d2f1d3b309",
+        usedFor:
+          "Rose bush (shrub-rose) in the park's flower beds and beside shop doors: scaled to 1 m, cards thinned to a near and a far twin (art/nature/prepare_shrub.mjs).",
+      },
+      {
+        title: "Geranium Flowering Plants Free",
+        author: "Nicholas-3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/geranium-flowering-plants-free-01fa24aac87f4b62bd51c36c55c297d6",
+        usedFor:
+          "The geraniums in the window boxes (flower-box): three of its plants, pots removed, set in the Planter Box 01 wood (art/nature/build_planter.mjs).",
+      },
+      {
+        title: "Hedge",
+        author: "Ingenuitee",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/hedge-96bfd9a2cb854f239c5b58ead1fb431d",
+        usedFor:
+          "The street's clipped hedge section (hedge): a 1.7 m piece cut from the long hedge, its base slab dropped (art/nature/crop_hedge.mjs).",
+      },
+      {
         title: "Ultimate Stylized Nature",
         author: "Quaternius",
         license: "CC0 1.0",
@@ -2447,7 +2520,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/planter_box_01",
         usedFor:
-          "Sidewalk planter boxes, with two Anthurium Botany 01 plants in the soil (art/street/build_real_shrubs.py).",
+          "Sidewalk planter boxes, planted with the boxwood and privet shrubs and the wood of the window boxes (art/nature/build_planter.mjs).",
       },
       {
         title: "Coral Reef Set 1",
@@ -2845,7 +2918,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/anthurium_botany_01",
         usedFor:
-          "City and garden hedges (a row of three scanned bushes) and the bushes in the sidewalk planters.",
+          "No longer drawn: the street hedges and planter bushes now use the realistic shrubs (art/nature/real_shrubs.md).",
       },
       {
         title: "Racing Kit",
@@ -3357,6 +3430,294 @@ export const CREDITS: readonly {
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/2045/2053108029/hooded_cardigan.mhclo",
         usedFor:
           "Hooded cardigan, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Blouse",
+        author: "williamb",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1481/1066074883/rolled_neck_blouse.mhclo",
+        usedFor:
+          "Short-sleeve blouse, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Harvey_CropTopSweater1",
+        author: "callharvey3d",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1256/1653266595/harvey_sweater2.mhclo",
+        usedFor:
+          "Crop sweater, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Harvey_Female_scrubtop2",
+        author: "callharvey3d",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1256/151948988/harvey_fscrubtop2.mhclo",
+        usedFor:
+          "Scrub top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Short-Tail Camo Tee",
+        author: "DredNicolson",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1652/1434968082/short_tail_camo_tee.mhclo",
+        usedFor:
+          "Camo tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Striped Shirt",
+        author: "EWS",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2834/630017220/striped_shirt.mhclo",
+        usedFor:
+          "Striped long sleeve, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "heart_shirt",
+        author: "JALdMIC",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6992/385948471/heart_shirt.mhclo",
+        usedFor:
+          "Heart crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "peppert_innerclothV2",
+        author: "JALdMIC",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6992/826897415/peppert_innercloth.mhclo",
+        usedFor:
+          "Fitted long sleeve, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Asymmetric Tunic and Sash",
+        author: "DredNicolson",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1652/1207698672/asymmetric_tunic_and_sash.mhclo",
+        usedFor:
+          "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Jacket_T01",
+        author: "el_toba",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6738/1130548557/Jacket_T01.mhclo",
+        usedFor:
+          "Mottled tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "base_uniform",
+        author: "JALdMIC",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6992/451311760/uniform.mhclo",
+        usedFor:
+          "Pocket shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Corset raw",
+        author: "grinsegold",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1168/1436944515/corset_raw.mhclo",
+        usedFor:
+          "Laced corset, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Steampunk/Goth Jacket",
+        author: "o4saken",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/726/1338789747/steampunk.001.mhclo",
+        usedFor:
+          "Peplum jacket, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "peppert_jacketV2",
+        author: "JALdMIC",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6992/123059348/peppert_jacket.mhclo",
+        usedFor:
+          "Waistcoat, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Harvey_Female_scrubbottoms2",
+        author: "callharvey3d",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1256/2112661333/harvey_fscrubbottoms2.mhclo",
+        usedFor:
+          "Scrub pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Jammers Swimsuit 3",
+        author: "blindsaypatten",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2095/1513268107/jammers3.mhclo",
+        usedFor:
+          "Swim jammers, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mini Denin Skirt",
+        author: "scsouza",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1334/196631161/skirt_mini.mhclo",
+        usedFor:
+          "Denim mini, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Harvey_PSkirt01",
+        author: "callharvey3d",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1256/19248489/harvey_pskirt01.mhclo",
+        usedFor:
+          "Plaid mini, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "peppert_skirt",
+        author: "JALdMIC",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6992/1161217958/peppert_skirt.mhclo",
+        usedFor:
+          "Brown mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "SR Bikini Bottom 01 (fused cloth and skin)",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6454/762741412/sr_bikini_bottom_01.mhclo",
+        usedFor:
+          "Bikini bottom, shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "SR Bikini Bottom 02 (fused cloth and skin)",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6454/1085774595/sr_bikini_bottom_02.mhclo",
+        usedFor:
+          "Bikini bottom, high-cut, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Skimpy Leotard",
+        author: "Umongus",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6969/268168067/thong_leotard.mhclo",
+        usedFor:
+          "Leotard, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Swimsuit female rescue",
+        author: "gschabau",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1498/2112112055/swimsuit_rescue.mhclo",
+        usedFor:
+          "Lifeguard swimsuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Wrestling suit",
+        author: "learning",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/39/1438803629/wrestling_suit.mhclo",
+        usedFor:
+          "Wrestling singlet, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Working_suit",
+        author: "Marco_105",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/942/847010670/working_suit.mhclo",
+        usedFor:
+          "Coveralls, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Kay's Dress",
+        author: "MsKayRae",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6069/824006694/Kay_Dress.mhclo",
+        usedFor:
+          "Long-sleeve mini dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "SR Santa Dress 01 Christmas XMAS",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6454/1189327367/sr_santa_dress01.mhclo",
+        usedFor:
+          "Santa dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Vestit vintage",
+        author: "jpujolar",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/5736/1668021041/Vestit_vintage.mhclo",
+        usedFor:
+          "Sweater dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Heroine suit 1",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/190702016/heroine_suit_1.mhclo",
+        usedFor:
+          "Long-sleeve bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Heroine suit 2",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/2028914843/heroine_suit_2.mhclo",
+        usedFor:
+          "Square-neck bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Heroine suit 5",
+        author: "culturalibre",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1977123243/heroine_suit_5.mhclo",
+        usedFor:
+          "Short-sleeve bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Heroine suit 6",
+        author: "culturalibre",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1364426220/heroine_suit_6.mhclo",
+        usedFor:
+          "Gloved bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero suit 1",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1449278983/hero_suit_1.mhclo",
+        usedFor:
+          "High-neck bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero suit 2",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1911142020/hero_suit_2.mhclo",
+        usedFor:
+          "Cap-sleeve bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero suit 4",
+        author: "culturalibre",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1693657198/hero_suit_4.mhclo",
+        usedFor:
+          "Crew-neck bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "CL male sport suit",
+        author: "culturalibre",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/2129253196/cl_male_sport_suit.mhclo",
+        usedFor:
+          "Tee and shorts set, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male pajamas 01",
+        author: "jpujolar",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/5736/937454473/Male_pajamas2.mhclo",
+        usedFor:
+          "Pajama set, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
     ],
   },

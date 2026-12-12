@@ -16,8 +16,10 @@ import {
   PARK_FOUNTAIN,
   GROWTH_CAP,
   GROWTH_MODELS,
+  GROWTH_NEAR_MODELS,
   GROWTH_RANGE,
   POND,
+  SHRUB_NEAR,
   type Growth,
   type GrowthKind,
 } from "../../game/city/park.ts";
@@ -31,15 +33,34 @@ import { disposeInstanced } from "./dispose.ts";
 const KINDS = Object.keys(GROWTH_MODELS).filter(
   (k): k is GrowthKind => k in GROWTH_MODELS,
 );
-const url = (kind: GrowthKind) => `/models/nature/${GROWTH_MODELS[kind]}.glb`;
 
-/** The kit's plants are sized for its 8 m trees; the undergrowth shrinks to a park's. */
+/** One drawn model: a kind's far twin, or (high tier) a shrub's near twin. */
+type Variant = { key: string; url: string };
+const variant = (kind: GrowthKind, near: boolean): Variant | null => {
+  const name = near ? GROWTH_NEAR_MODELS[kind] : GROWTH_MODELS[kind];
+  return name
+    ? { key: near ? `${kind}-near` : kind, url: `/models/nature/${name}.glb` }
+    : null;
+};
+/** The models a tier loads: every kind's far twin, plus the shrubs' near twins on high. */
+const variantsFor = (low: boolean): Variant[] =>
+  KINDS.flatMap((k) => [
+    variant(k, false),
+    low ? null : variant(k, true),
+  ]).filter((v): v is Variant => v !== null);
+
+/** The kit's plants are sized for its 8 m trees; the undergrowth shrinks to a park's. The shrubs are already life size. */
 const SCALE: Record<GrowthKind, number> = {
   grass: 0.3,
   wispy: 0.4,
   dune: 0.35,
   fern: 0.5,
-  bush: 0.55,
+  bush: 1,
+  privet: 1,
+  laurel: 1,
+  juniper: 1,
+  flowering: 1,
+  rose: 1,
   flowers3: 0.4,
   flowers4: 0.4,
   rock: 0.45,
@@ -53,43 +74,47 @@ const up = new THREE.Vector3(0, 1, 0);
 
 const GROWTH = ALL_GROWTH;
 
-/** Growth within range, nearest first, so a full cap drops the far tufts. */
+/** Growth within range with its distance, nearest first, so a full cap drops the far tufts. */
 function nearby(
   growth: readonly Growth[],
   at: readonly [number, number],
   low: boolean,
-): Growth[] {
+): { g: Growth; d: number }[] {
   const near: { g: Growth; d: number }[] = [];
   for (const g of growth) {
     if (low && g.detail) continue;
     const d = Math.hypot(g.x - at[0], g.z - at[1]);
     if (d <= GROWTH_RANGE[g.kind][low ? 0 : 1]) near.push({ g, d });
   }
-  return near.sort((a, b) => a.d - b.d).map(({ g }) => g);
+  return near.sort((a, b) => a.d - b.d);
 }
 
 function place(
-  meshes: ReadonlyMap<GrowthKind, THREE.InstancedMesh[]>,
+  meshes: ReadonlyMap<string, THREE.InstancedMesh[]>,
   growth: readonly Growth[],
   at: readonly [number, number],
   low: boolean,
   overview: boolean,
 ) {
-  const counts = new Map<GrowthKind, number>();
+  const counts = new Map<string, number>();
   // pulled out to the overview the tufts near her are a few pixels: none drawn
-  for (const g of overview ? [] : nearby(growth, at, low)) {
-    const n = counts.get(g.kind) ?? 0;
+  for (const { g, d } of overview ? [] : nearby(growth, at, low)) {
+    const key =
+      !low && d <= SHRUB_NEAR && g.kind in GROWTH_NEAR_MODELS
+        ? `${g.kind}-near`
+        : g.kind;
+    const n = counts.get(key) ?? 0;
     if (n >= GROWTH_CAP[low ? "low" : "high"]) continue;
     q.setFromAxisAngle(up, g.yaw);
     p.set(g.x, g.y ?? GROUND, g.z);
     s.setScalar(g.scale * SCALE[g.kind]);
     m.compose(p, q, s);
-    for (const mesh of meshes.get(g.kind) ?? []) mesh.setMatrixAt(n, m);
-    counts.set(g.kind, n + 1);
+    for (const mesh of meshes.get(key) ?? []) mesh.setMatrixAt(n, m);
+    counts.set(key, n + 1);
   }
-  for (const [kind, parts] of meshes)
+  for (const [key, parts] of meshes)
     for (const mesh of parts) {
-      mesh.count = counts.get(kind) ?? 0;
+      mesh.count = counts.get(key) ?? 0;
       mesh.instanceMatrix.needsUpdate = true;
     }
 }
@@ -98,15 +123,16 @@ const WATER = new THREE.Color("#3f94bd");
 
 export function CityPark(): JSX.Element {
   const low = useQuality() === "low";
-  const gltfs = useGLTF(KINDS.map(url));
+  const variants = useMemo(() => variantsFor(low), [low]);
+  const gltfs = useGLTF(variants.map((v) => v.url));
   const meshes = useMemo(() => {
-    const byKind = new Map<GrowthKind, THREE.InstancedMesh[]>();
-    KINDS.forEach((kind, i) => {
+    const byKey = new Map<string, THREE.InstancedMesh[]>();
+    variants.forEach((v, i) => {
       const gltf = gltfs[i];
-      if (gltf) byKind.set(kind, partsOf(gltf.scene, null, GROWTH_CAP.high));
+      if (gltf) byKey.set(v.key, partsOf(gltf.scene, null, GROWTH_CAP.high));
     });
-    return byKind;
-  }, [gltfs]);
+    return byKey;
+  }, [gltfs, variants]);
   const { at, overview } = cityFurniture.use();
   useEffect(() => {
     place(meshes, GROWTH, at, low, overview);
@@ -147,7 +173,7 @@ export function CityPark(): JSX.Element {
   );
 }
 
-useGLTF.preload(KINDS.map(url));
+useGLTF.preload(variantsFor(true).map((v) => v.url));
 
 // ---- the fountain's water and spray -------------------------------------
 // The model (public/models/park/fountain.glb) is bare stone: its lower pool

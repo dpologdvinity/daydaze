@@ -229,6 +229,11 @@ export type GrowthKind =
   | "dune"
   | "fern"
   | "bush"
+  | "privet"
+  | "laurel"
+  | "juniper"
+  | "flowering"
+  | "rose"
   | "flowers3"
   | "flowers4"
   | "rock";
@@ -240,11 +245,33 @@ export const GROWTH_MODELS: Record<GrowthKind, string> = {
   // the tall tuft again, drawn bigger and farther along the dunes
   dune: "grass-common-tall-lo",
   fern: "fern-1-lo",
-  bush: "bush-common-lo",
+  // the shrubs are photoreal downloads (docs/assets.md, art/nature/real_shrubs.md)
+  bush: "shrub-boxwood-lo",
+  privet: "shrub-privet-lo",
+  laurel: "shrub-laurel-lo",
+  juniper: "shrub-juniper-lo",
+  flowering: "shrub-flowering-lo",
+  rose: "shrub-rose-lo",
   flowers3: "flower-3-group-lo",
   flowers4: "flower-4-group-lo",
   rock: "rock-medium-1-lo",
 };
+
+/**
+ * The shrubs' near twins (public/models/nature/<name>.glb, 4-13k triangles):
+ * the high tier draws a shrub within SHRUB_NEAR meters of the player with its
+ * near twin and the rest with the `-lo` model above.
+ */
+export const GROWTH_NEAR_MODELS: Partial<Record<GrowthKind, string>> = {
+  bush: "shrub-boxwood",
+  privet: "shrub-privet",
+  laurel: "shrub-laurel",
+  juniper: "shrub-juniper",
+  flowering: "shrub-flowering",
+  rose: "shrub-rose",
+};
+/** Meters from the player inside which a shrub gets its near twin. */
+export const SHRUB_NEAR = 26;
 
 /** How far (m) from the player each kind is drawn on the low and high tiers. */
 export const GROWTH_RANGE: Record<
@@ -257,6 +284,11 @@ export const GROWTH_RANGE: Record<
   dune: [45, 90],
   fern: [30, 80],
   bush: [45, 110],
+  privet: [45, 110],
+  laurel: [45, 110],
+  juniper: [45, 110],
+  flowering: [45, 110],
+  rose: [45, 110],
   flowers3: [35, 90],
   flowers4: [35, 90],
   rock: [40, 100],
@@ -277,6 +309,18 @@ export type Growth = {
   /** Drawn on the high tier only (the street's extra greenery, vegetation.ts). */
   detail?: true;
 };
+
+/** A shrub for the park's borders, picked by a hash of where it stands. */
+const BORDER_SHRUBS = [
+  "bush",
+  "privet",
+  "laurel",
+  "bush",
+  "juniper",
+  "laurel",
+] as const satisfies readonly GrowthKind[];
+const borderShrub = (a: number, seed: number): GrowthKind =>
+  BORDER_SHRUBS[Math.floor(hash(a, seed, 44) * BORDER_SHRUBS.length)] ?? "bush";
 
 /**
  * The park's undergrowth: tufts of grass over every lawn, hedges of bushes
@@ -306,18 +350,20 @@ export function parkGrowth(): Growth[] {
       }
     }
   }
-  // hedges along the north and west edges
-  for (let x = PARK.x0 + 2; x < LODGE.x0 - 2; x += 4.5)
-    if (hash(x, 40) < 0.8) add("bush", x, PARK.z0 + 1.2, 41, 1.2);
-  for (let z = PARK.z0 + 6; z < PARK.z1 - 4; z += 5)
-    if (hash(z, 42) < 0.8 && onLawn(PARK.x0 + 1.2, z, 0.5))
-      add("bush", PARK.x0 + 1.2, z, 43, 1.1);
+  // shrub borders along the north and west edges: clipped boxwood, loose
+  // privet, laurel and juniper, in no fixed order
+  for (let x = PARK.x0 + 2; x < LODGE.x0 - 2; x += 3.8)
+    if (hash(x, 40) < 0.85) add(borderShrub(x, 40), x, PARK.z0 + 1.2, 41);
+  for (let z = PARK.z0 + 6; z < PARK.z1 - 4; z += 4.2)
+    if (hash(z, 42) < 0.85 && onLawn(PARK.x0 + 1.2, z, 0.5))
+      add(borderShrub(z, 42), PARK.x0 + 1.2, z, 43);
   // flower beds: a ring round the fountain's plaza, drifts by the benches
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2;
     const x = PARK_FOUNTAIN.x + Math.cos(a) * 7.2;
     const z = PARK_FOUNTAIN.z + Math.sin(a) * 7.2;
-    if (onLawn(x, z, 0.8)) add(i % 2 ? "flowers3" : "flowers4", x, z, 50);
+    if (onLawn(x, z, 0.8))
+      add(i % 3 === 0 ? "rose" : i % 2 ? "flowers3" : "flowers4", x, z, 50);
   }
   for (let x = PARK.x0 + 10; x < PARK.x1 - 6; x += 7) {
     const z = x % 14 < 7 ? PATH_EW.z1 + 2.6 : PATH_EW.z0 - 2.6;
