@@ -494,3 +494,19 @@ Costs added this session (for the cleanup model):
   blocky NPCs up close on the low tier if the owner minds. Gallery tokens for
   the 73-shot run are the `name=...&room=...` lines in the session's shot
   list; rebuild them from the room ids if needed.
+- **Gate fixes after the first CI runs** (commit `15d4306c`): the real
+  facades were built for every chunk within 520 m on every tier, so the low
+  tier drew the whole city's facades (the walk-in agent measured 5.3M
+  triangles at Ube) and SwiftShader frames ran long enough that the
+  walk-style browser test never saw the hurry; `RADIUS` in
+  `RealBuildings.tsx` is now `{ low: 192, high: 520 }`. The old architecture
+  component had set `data-architecture` and `data-architecture-metal`, which
+  `scripts/screenshots.ts`'s `cityReady` and the browser specs wait on; the
+  branch stopped rendering it days ago, so every PR city shot timed out.
+  `RealBuildings` sets both flags now and `CityScene` publishes the current
+  walk-in as `data-walk-in`. `tests/dream-city.spec.ts` tests the real city
+  instead of the deleted copper, landmark and occlusion assets, and
+  `realFacade.test.ts` builds every facade (coverage back over 96%). Open:
+  the low tier still shows no building past 192 m where the fog is thin; a
+  far stand-in (the plan boxes, or a coarse facade without decals) is the
+  next step for #666.
