@@ -34,7 +34,15 @@ for (const [id, src] of SETS) {
     const zip = join(CACHE, `${src}.zip`);
     const res = await fetch(`https://ambientcg.com/get?file=${src}_1K-JPG.zip`);
     if (!res.ok) throw new Error(`${res.status} ${src}`);
-    writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
+    // the body is untrusted: keep only a zip of a sane size (1K JPG sets
+    // run a few MB), so a wrong or hostile answer never reaches unzip
+    const body = Buffer.from(await res.arrayBuffer());
+    if (
+      body.length > 64e6 ||
+      body.subarray(0, 4).toString("latin1") !== "PK\x03\x04"
+    )
+      throw new Error(`${src}: not a zip (${body.length} bytes)`);
+    writeFileSync(zip, body);
     execFileSync("unzip", ["-o", "-q", zip, "-d", dir]);
   }
   for (const [suffix, name, grey] of [
