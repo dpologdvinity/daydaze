@@ -331,9 +331,13 @@ Costs added this session (for the cleanup model):
   360 draw calls and 6 to 7 million triangles with everything above in
   place: the live AC units (5000+ instances) and fire escapes, the Meshy
   props drawn citywide with no range cut, the facade chunks within 520 m,
-  and the parked cars. The low tier needs a range cut on `MeshyStreet`
-  (draw a prop only within N meters, like `PARKED_RANGE`), lighter twins
-  for the live props, and a smaller chunk radius; none of that was done.
+  and the parked cars. Done since: the facade radius is 192 m on the low
+  tier (`RealBuildings.RADIUS`) and every `MeshyStreet` prop, the live AC
+  units and fire escapes included, draws within 60 m there (`LOW_RANGE`),
+  which took the beach from 0.38 to 3.1 fps in headless SwiftShader (main:
+  4.3). Still open: lighter twins for the Meshy props (1.5k to 7k triangles
+  each), and `src/game/city/budget.ts` does not price them, so the budget
+  test never saw the 2.9M triangles.
 - 927 parked cars citywide (range-limited by `PARKED_RANGE`); the low-tier
   park-gate budget test reads about 292k against its 270k cap with the
   agents' new models in place (it was not checked before their edits).

@@ -44,14 +44,15 @@ type Prop = {
   tint?: { color: string; roughness: number };
   /** Draw only the spots within this many meters of the player (many spots). */
   range?: number;
-  /** The low tier's range when it differs: roof props must not outlast the
-   * low tier's facade radius (RealBuildings.RADIUS.low), or they float. */
-  lowRange?: number;
   /** Skip on the low tier (its budget is spent on the walls themselves). */
   highOnly?: boolean;
 };
 /** The most instances a ranged prop draws at once. */
 const RANGE_CAPACITY = 3000;
+/** How far the low tier draws any prop: the Meshy models run 1.5k to 7k
+ * triangles each and the street lights alone have 300 spots, so drawing them
+ * all (2.9M triangles at the beach) left SwiftShader under 1 fps. */
+const LOW_RANGE = 60;
 const LIVE_CAPACITY = 8000;
 
 /** Corners of every crossing: the four sidewalk corners, each with the yaw
@@ -389,19 +390,17 @@ function props(): Prop[] {
       file: "water-tank",
       height: 7.5,
       spots: waterTowerSpots(),
-      lowRange: 180,
     },
     { file: "halal-cart", height: 2.4, spots: halal },
     { file: "fruit-stand", height: 2.3, spots: fruit },
     { file: "newspaper-boxes", height: 1.2, spots: papers },
     { file: "vendor-table", height: 2.2, spots: tables },
     { file: "bus-stop-sign", height: 3.2, spots: stopSigns },
-    { file: "rooftop-hvac", height: 1.8, spots: roofs.hvac, lowRange: 180 },
+    { file: "rooftop-hvac", height: 1.8, spots: roofs.hvac },
     {
       file: "satellite-dishes",
       height: 1.6,
       spots: roofs.dishes,
-      lowRange: 180,
     },
     { file: "window-ac", height: 0.42, spots: [], live: "ac" },
     { file: "fire-escape", height: 3.6, spots: [], live: "escape", lift: -2.6 },
@@ -450,30 +449,35 @@ function Prop({ prop, player }: { prop: Prop; player: Player }) {
   const scene = useThree((s) => s.scene);
   const gltf = useGLTF(`${DIR}/${prop.file}.glb`);
   const live = facadeProps.use();
+  const source: readonly Spot[] = prop.live ? live[prop.live] : prop.spots;
   // a ranged prop keeps the spots around the player, picked again once she
-  // has walked a quarter of the range (the filter allocates only then)
+  // has walked a quarter of the range (the filter allocates only then); on
+  // the low tier every prop is ranged, the live ones included
   const [near, setNear] = useState<readonly Spot[]>([]);
   const pickedAt = useRef(new THREE.Vector3(Infinity, 0, Infinity));
   const detail = useDetail();
-  const range = detail === "low" ? (prop.lowRange ?? prop.range) : prop.range;
+  const range =
+    detail === "low"
+      ? Math.min(prop.range ?? LOW_RANGE, LOW_RANGE)
+      : prop.range;
+  // new spots (a chunk's windows just built) pick again on the next frame
+  useEffect(() => {
+    pickedAt.current.set(Infinity, 0, Infinity);
+  }, [source]);
   useFrame(() => {
     if (!range) return;
     const p = player.pos;
     if (p.distanceTo(pickedAt.current) < range / 4) return;
     pickedAt.current.copy(p);
     const r2 = range * range;
-    setNear(prop.spots.filter((s) => (s.x - p.x) ** 2 + (s.z - p.z) ** 2 < r2));
+    setNear(source.filter((s) => (s.x - p.x) ** 2 + (s.z - p.z) ** 2 < r2));
   });
-  const spots: readonly Spot[] = prop.live
-    ? live[prop.live]
-    : range
-      ? near
-      : prop.spots;
+  const spots: readonly Spot[] = range ? near : source;
   const capacity = prop.live
     ? LIVE_CAPACITY
     : range
-      ? Math.min(RANGE_CAPACITY, Math.max(1, prop.spots.length))
-      : Math.max(1, prop.spots.length);
+      ? Math.min(RANGE_CAPACITY, Math.max(1, source.length))
+      : Math.max(1, source.length);
   const meshes = useMemo(() => {
     // normalize: real height, base on the ground, centered on its footprint
     const box = new THREE.Box3().setFromObject(gltf.scene);
