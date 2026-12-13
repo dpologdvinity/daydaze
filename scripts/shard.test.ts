@@ -17,7 +17,7 @@ test("extractTestTitles reads test titles in definition order", () => {
   const titles = extractTestTitles("tests/dream-city.spec.ts");
   assert.deepEqual(titles.slice(0, 2), [
     "real city: facades build across distinct streets",
-    "real city: walking through the Velvet Room door enters the club without a cut",
+    "real city: the Velvet Room's room stands inside its storefront",
   ]);
 });
 

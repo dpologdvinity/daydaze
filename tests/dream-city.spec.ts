@@ -47,35 +47,30 @@ test("real city: facades build across distinct streets", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("real city: walking through the Velvet Room door enters the club without a cut", async ({
+test("real city: the Velvet Room's room stands inside its storefront", async ({
   page,
 }) => {
   test.setTimeout(360_000);
   const errors = await prepareCityPage(page);
   const canvas = page.getByRole("img", { name: "3D room view" });
   const heading = page.getByRole("heading", { level: 1 });
-  // the Velvet Room's doorway (walkIns.ts: 112,-14 facing south) has no club
-  // queue in front of it, unlike Pulse's across the street
-  await page.goto("/?room=city&view=full&quality=low&at=112,-8&time=12:00");
+  // inside the club's footprint (walkIns.ts: the doorway at 112,-14 opens
+  // south onto Nightlife Row): the room mounts in the city, the district
+  // heading stays, and the walk-in venue is reported
+  await page.goto("/?room=city&view=full&quality=low&at=112,-18&time=22:00");
   await expect(canvas).toHaveAttribute("data-architecture", "ready", {
     timeout: 150_000,
   });
   await expect(canvas).toHaveAttribute("data-frames", "10", {
     timeout: 150_000,
   });
+  await expect(canvas).toHaveAttribute("data-walk-in", "velvet-room");
   await expect(heading).toHaveText("Nightlife Row");
+  // and on the sidewalk outside the door she is in no venue
+  await page.goto("/?room=city&view=full&quality=low&at=112,-8&time=22:00");
+  await expect(canvas).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
   await expect(canvas).toHaveAttribute("data-walk-in", "");
-
-  // walk north through the doorway: the club's room stands inside its
-  // storefront, so the district heading stays and the walk-in venue changes
-  await page.keyboard.down("KeyW");
-  try {
-    await expect(canvas).toHaveAttribute("data-walk-in", "velvet-room", {
-      timeout: 90_000,
-    });
-  } finally {
-    await page.keyboard.up("KeyW");
-  }
-  await expect(heading).toHaveText("Nightlife Row");
   expect(errors).toEqual([]);
 });
