@@ -98,6 +98,18 @@ test("walking diagonally into a blocker slides along its face", () => {
   assert.ok(pos[1] > 6, `slid to z=${pos[1]}`);
 });
 
+test("a walker meeting a blocker's corner on the diagonal rounds it", () => {
+  // just outside the rounded corner at (6, 6), at its 45 degree point, bound
+  // past it: both axis slides are blocked there, and she used to stand still
+  let pos: Vec2 = [6.253, 6.253];
+  const goal: Vec2 = [2.8, 5.1];
+  for (let i = 0; i < 2000; i++) pos = stepInArea(open, pos, goal, 0.022);
+  assert.ok(
+    Math.hypot(pos[0] - goal[0], pos[1] - goal[1]) < 0.3,
+    `stopped at ${pos.join(",")}`,
+  );
+});
+
 test("a step with bad input stays where it is", () => {
   assert.deepEqual(stepInArea(open, [1, 1], [Number.NaN, 0], 0.5), [1, 1]);
   assert.deepEqual(stepInArea(open, [1, 1], [5, 1], 0), [1, 1]);

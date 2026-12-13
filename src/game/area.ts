@@ -136,7 +136,8 @@ export function stepInArea(
   return shortStep(area, from, end);
 }
 
-/** One step of at most a body radius: clamped, then slid along an open axis. */
+/** One step of at most a body radius: clamped, then slid along an open axis
+ * or turned around a corner. */
 function shortStep(area: WalkArea, from: Vec2, end: Vec2): Vec2 {
   const aim = clampToArea(area, end);
   if (distanceSq(aim, from) > (BODY_RADIUS + 1e-8) ** 2) {
@@ -146,9 +147,19 @@ function shortStep(area: WalkArea, from: Vec2, end: Vec2): Vec2 {
     return isBlocked(area, edge) ? from : edge;
   }
   if (!isBlocked(area, aim)) return aim;
+  // along one axis first; a rounded corner met on the diagonal blocks both,
+  // so then the same step turned 45 and then 90 degrees either way, around
+  // the corner (hugging it, only the tangent stays clear)
+  const dx = aim[0] - from[0];
+  const dz = aim[1] - from[1];
+  const h = Math.SQRT1_2;
   const slides: Vec2[] = [
     [aim[0], from[1]],
     [from[0], aim[1]],
+    [from[0] + (dx - dz) * h, from[1] + (dx + dz) * h],
+    [from[0] + (dx + dz) * h, from[1] + (dz - dx) * h],
+    [from[0] - dz, from[1] + dx],
+    [from[0] + dz, from[1] - dx],
   ];
   for (const slide of slides) {
     const p = clampToArea(area, slide);
