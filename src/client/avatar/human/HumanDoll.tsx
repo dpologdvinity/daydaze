@@ -131,6 +131,7 @@ import { HearingAids } from "./HearingAids.tsx";
 import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { setData } from "../../world/dataset.ts";
 import { isDollReady } from "./dollReady.ts";
+import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -178,11 +179,12 @@ const SIT_HOLDS = [undefined, ...stillClipsOf("sit").map((c) => c.id)];
 // meters from the camera where a doll swaps to and from the low-poly body
 const LOD_FAR = 9;
 const LOD_NEAR = 8;
-// on the low tier everyone else's doll (NPCs, other players) goes
-// low-poly much sooner, so a game's close shot of the player
-// with a rival or two beside her stays in budget; hers keeps full detail
-const LOW_TIER_FAR = 4.6;
-const LOW_TIER_NEAR = 4;
+// on the low tier everyone else's doll (NPCs, other players) stays
+// low-poly at any distance, so a game's close shot of the player with a
+// rival or two beside her, or a street vendor at her cart, stays in the
+// city's 300k budget; hers keeps full detail
+const LOW_TIER_FAR = 0;
+const LOW_TIER_NEAR = 0;
 const worldPos = new THREE.Vector3();
 // per-frame scratch for the ponytail and the drunk sway
 const sway = new THREE.Euler();
@@ -308,6 +310,7 @@ export function partsFor(look: Look, swim: SwimLook | null) {
           key: "swim",
           url: `${MODELS}/swim-${swim.style}${m}.glb`,
           color: swim.color,
+          fabric: undefined,
           tuck: `tuck_${swim.style}`,
           finish: "cloth" as const,
         },
@@ -327,6 +330,7 @@ export function partsFor(look: Look, swim: SwimLook | null) {
             key: slot,
             url: `${MODELS}/${model}${m}.glb`,
             color: worn.color,
+            fabric: worn.fabric,
             tuck,
             finish,
           },
@@ -493,7 +497,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     // R carries source-derived height and G carries roughness. The maps are
     // shared per body, independently of complexion and removable makeup.
     const skin = new THREE.MeshStandardMaterial({
-      roughness: 0.95,
+      roughness: 0.85,
       roughnessMap: surface,
       bumpMap: surface,
       bumpScale: 0.00035,
@@ -809,6 +813,30 @@ function hairShine<M extends THREE.MeshStandardMaterial>(material: M): M {
         ].join("\n"),
       );
     shader.fragmentShader = shader.fragmentShader
+      // the cards are thin and seen at every angle, so Schlick's grazing
+      // reflectance (1.0) would ring every lock's edge and tip in white
+      // sky; a cuticle scatters, it does not mirror
+      // and a flat card lit at the highlight angle would shine as one plastic
+      // sheet: the base highlight is kept to the texture's fibers too
+      .replace(
+        "#include <lights_physical_fragment>",
+        [
+          "#ifdef USE_MAP",
+          "float hairFiber = smoothstep(0.45, 0.95, texture2D(map, vMapUv).g);",
+          "#else",
+          "float hairFiber = 0.5;",
+          "#endif",
+          THREE.ShaderChunk.lights_physical_fragment
+            .replaceAll(
+              "material.specularF90 = 1.0;",
+              "material.specularF90 = 0.2;",
+            )
+            .replace(
+              "material.specularColor = vec3( 0.04 );",
+              "material.specularColor = vec3( 0.005 + 0.025 * hairFiber );",
+            ),
+        ].join("\n"),
+      )
       .replace(
         "void main() {",
         [
@@ -843,15 +871,20 @@ function hairShine<M extends THREE.MeshStandardMaterial>(material: M): M {
           // white lobe is kept faint and only on the fibers
           "  float glint = fiber;",
           // the white lobe is a sparkle against dark hair: dimmer on it
-          "  float dim = 0.4 + 0.6 * clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * 4.0, 0.0, 1.0);",
+          "  float dim = 0.45 + 0.55 * clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * 4.0, 0.0, 1.0);",
+          // light scatters through the loose hairs at the silhouette: a rim
+          // of the hair's own color, which is what keeps dark hair from
+          // reading as a solid cap
+          "  float rim = pow(1.0 - clamp(dot(normal, V), 0.0, 1.0), 3.0);",
+          "  reflectedLight.indirectDiffuse += diffuseColor.rgb * rim * 0.25 * (0.5 + 0.5 * fiber);",
           "  vec3 T1 = normalize(T + normal * (0.08 + shift));",
           "  vec3 T2 = normalize(T + normal * (-0.12 + shift));",
           "  for (int i = 0; i < NUM_DIR_LIGHTS; i++) {",
           "    vec3 L = directionalLights[i].direction;",
           "    vec3 H = normalize(L + V);",
           "    float lit = smoothstep(-0.25, 0.5, dot(normal, L));",
-          "    float a = hairLobe(T1, H, 36.0) * 0.09 * glint * dim;",
-          "    float b = hairLobe(T2, H, 22.0) * 0.22 * (0.4 + 0.6 * fiber);",
+          "    float a = hairLobe(T1, H, 36.0) * 0.03 * glint * dim;",
+          "    float b = hairLobe(T2, H, 22.0) * 0.2 * (0.15 + 0.85 * fiber);",
           "    reflectedLight.directSpecular += directionalLights[i].color * lit *",
           "      (vec3(a) + b * diffuseColor.rgb * 1.6);",
           "  }",
@@ -880,12 +913,20 @@ function hairMaterial(
   // hair over the back is seen edge-on: without anisotropic filtering the
   // blurred mip's alpha breaks into specks at the cut-out threshold
   if (map) map.anisotropy = 8;
+  // no hair is truly black: in daylight it is a very dark warm brown, and
+  // pure black would swallow every strand and highlight, so the darkest
+  // dyes are lifted to that floor
+  const base = new THREE.Color(color);
+  const hsl = { h: 0, s: 0, l: 0 };
+  base.getHSL(hsl);
+  if (hsl.l < 0.1) base.setHSL(0.07, 0.6, 0.08);
   const material = new THREE.MeshStandardMaterial({
     map,
-    color: color,
+    color: base,
     vertexColors: shaded,
-    // the shine comes from the bands; the base lighting stays soft
-    roughness: map ? 0.82 : 0.72,
+    // the shine comes from the bands; the base lighting stays soft (the
+    // noon sun is 8: at 0.5 its own highlight silvered dark hair)
+    roughness: map ? 0.72 : 0.6,
     side: THREE.DoubleSide,
     alphaTest: map && cutout ? (rich ? 0.3 : 0.4) : 0,
     // Strand cards are a few texels wide, so their mips lose alpha unevenly
@@ -903,6 +944,8 @@ type Tint = {
   color: string;
   kind: "hair" | "cloth" | "gloss" | "keep" | "sheer" | "fishnet";
   alphaMap?: THREE.Texture | undefined;
+  /** A cloth's fabric id (src/game/fabrics.ts); none keeps its own weave. */
+  fabric?: string | undefined;
 };
 
 /** How a cloth catches light, by the Blender material it was cut from: its
@@ -920,6 +963,35 @@ const FEEL: Record<string, { roughness: number; metalness?: number }> = {
   knit: { roughness: 0.95 },
   leather: { roughness: 0.42 },
 };
+/** The fabric's cloth in place of the garment's own weave. */
+const fabricLook = (maps: FabricMaps) => ({
+  map: maps.map,
+  normalMap: maps.normalMap,
+  ...maps.feel,
+});
+
+/**
+ * Keeps the garment's own grey detail map (seams, folds) as a light multiply
+ * over its fabric: the map rides the ambient-occlusion slot, which has its
+ * own UV transform and is otherwise unused, and the shader reads it here.
+ */
+function keepDetail(
+  mat: THREE.MeshStandardMaterial,
+  detail: THREE.Texture | null,
+) {
+  if (!detail) return;
+  mat.aoMap = detail;
+  mat.aoMapIntensity = 0;
+  mat.customProgramCacheKey = () => "fabric-detail";
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#include <map_fragment>
+      diffuseColor.rgb *= mix(0.55, 1.0, texture2D(aoMap, vAoMapUv).r);`,
+    );
+  };
+}
+
 const feelOf = (material: string | undefined) =>
   FEEL[(material ?? "").split("_")[0] ?? ""];
 
@@ -968,11 +1040,16 @@ function Part({
   const gltfLo = useGLTF(full ? url : lodOf(url));
   const rich = useQuality() !== "low";
   const { shadows } = useGraphics();
-  const { color, kind, alphaMap } = tint;
+  const { color, kind, alphaMap, fabric } = tint;
   const lo = useMemo(
     () =>
-      buildPart(gltfLo.scene, bones, { color, kind, alphaMap }, full && rich),
-    [gltfLo, bones, color, kind, alphaMap, full, rich],
+      buildPart(
+        gltfLo.scene,
+        bones,
+        { color, kind, alphaMap, fabric },
+        full && rich,
+      ),
+    [gltfLo, bones, color, kind, alphaMap, fabric, full, rich],
   );
   // the full model, once it has been wanted and has loaded
   const [wantNear, setWantNear] = useState(false);
@@ -1041,10 +1118,10 @@ function NearPart({
   // the glossy hair shading and its soft-edge pass are for capable GPUs
   const rich = useQuality() !== "low";
   const { shadows } = useGraphics();
-  const { color, kind, alphaMap } = tint;
+  const { color, kind, alphaMap, fabric } = tint;
   const part = useMemo(
-    () => buildPart(gltf.scene, bones, { color, kind, alphaMap }, rich),
-    [gltf, bones, color, kind, alphaMap, rich],
+    () => buildPart(gltf.scene, bones, { color, kind, alphaMap, fabric }, rich),
+    [gltf, bones, color, kind, alphaMap, fabric, rich],
   );
   useEffect(() => {
     castShadows(part.group, shadows);
@@ -1113,7 +1190,12 @@ const atlases = new RefCache<THREE.CanvasTexture, readonly AtlasImage[]>(
 );
 
 /** A worn garment: its model, tint and worn-part key (partsFor). */
-type Garment = { key: string; url: string; color: string };
+type Garment = {
+  key: string;
+  url: string;
+  color: string;
+  fabric?: string | undefined;
+};
 
 /**
  * A doll's garments, far and near. The low-poly twins merge into one mesh,
@@ -1285,7 +1367,7 @@ function Garments({
             <NearPart
               url={g.url}
               bones={bones}
-              tint={{ color: g.color, kind: "cloth" }}
+              tint={{ color: g.color, kind: "cloth", fabric: g.fabric }}
               onBuilt={onBuilt(g.url)}
             />
           </Suspense>
@@ -1374,6 +1456,7 @@ function buildPart(
       }
       // a belt's buckle, rings and studs keep their metal, whatever the dye
       const hardware = HARDWARE[old?.name ?? ""];
+      const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
       const mat =
         tint.kind === "hair"
           ? hairMaterial(
@@ -1389,8 +1472,11 @@ function buildPart(
             : new THREE.MeshStandardMaterial({
                 map: old?.map ?? null,
                 color: tint.kind === "keep" ? "#ffffff" : tint.color,
-                roughness: tint.kind === "gloss" ? 0.22 : 0.7,
+                roughness: tint.kind === "gloss" ? 0.22 : 0.8,
                 ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
+                ...(tint.kind === "cloth" && maps
+                  ? fabricLook(maps)
+                  : undefined),
                 ...(tint.kind === "sheer"
                   ? { transparent: true, opacity: 0.4, depthWrite: false }
                   : undefined),
@@ -1402,6 +1488,8 @@ function buildPart(
                     }
                   : undefined),
               });
+      if (maps && mat instanceof THREE.MeshStandardMaterial && !hardware)
+        keepDetail(mat, old?.map ?? null);
       materials.push(mat);
       mesh.material = mat;
       group.add(mesh);
@@ -2175,7 +2263,10 @@ export function HumanDoll({
               {g.finish === "fishnet" ? (
                 <FishnetPart {...part} color={g.color} />
               ) : (
-                <Part {...part} tint={{ color: g.color, kind: g.finish }} />
+                <Part
+                  {...part}
+                  tint={{ color: g.color, kind: g.finish, fabric: g.fabric }}
+                />
               )}
             </Suspense>
           );

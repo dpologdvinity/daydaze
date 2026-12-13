@@ -34,6 +34,16 @@ export const PARK_FOUNTAIN = { x: 254, z: -288.5, r: 3.2 } as const;
 /** The pond, with its rim of rocks at `r`. */
 export const POND = { x: 228, z: -304, r: 9 } as const;
 /**
+ * The pond's water surface, a hand above the lawn; the bank rises past it to a
+ * crest (`POND_CREST`) and the lawn rolls down to ground level beyond.
+ */
+export const POND_LEVEL = GROUND + 0.03;
+export const POND_CREST = GROUND + 0.1;
+/** The fountain basin's rim height (m): its stone coping, with the water a hand below. */
+export const BASIN_RIM = 0.5;
+/** The paved plaza round the fountain, where its basin spills over the lawn. */
+export const PLAZA_R = 5.2;
+/**
  * The band shell on the south-west lawn, its back to Park Avenue: it is drawn
  * 10 m wide, 5.5 m deep and 6.3 m high around this middle, and opens north
  * (toward -z), onto the audience lawn.
@@ -143,12 +153,13 @@ export function parkTrees(): Vec2[] {
 /** Whether (x, z) is inside the park (the player hears birds and the fountain). */
 export const inPark = (x: number, z: number) => inBox(PARK, x, z);
 
-/** Lamps down the east-west path, alternating its sides. */
+/** Lamps down the east-west path, alternating its sides, and two down the north-south one. */
 export function parkLamps(): Vec2[] {
-  return [214, 236, 268, 296].map((x, i): Vec2 => [
+  const along = [214, 236, 268, 296].map((x, i): Vec2 => [
     x,
     i % 2 === 0 ? PATH_EW.z0 - 0.8 : PATH_EW.z1 + 0.8,
   ]);
+  return [...along, [PATH_NS.x0 - 0.8, -304], [PATH_NS.x1 + 0.8, -277]];
 }
 
 /** The lawn under and beside the shell itself. */
@@ -179,21 +190,26 @@ const spot = (
   y: number = GROUND,
 ): FurnitureSpot => ({ kind, x, z, yaw, scale, y });
 
-/** The park's furniture: benches, tables, blankets, the fountain, boat and ducks. */
+/** The park's furniture: benches, tables, blankets, bins, the boat and ducks (the fountain is ParkGround.tsx's). */
 export function parkFurniture(): FurnitureSpot[] {
   const out: FurnitureSpot[] = [
-    spot("fountain", PARK_FOUNTAIN.x, PARK_FOUNTAIN.z),
     spot("rowboat", POND.x + 2.5, POND.z + 3, 0.7, 1.6, 0.1),
   ];
   // benches along the path, facing it, and round the pond, facing the water
   for (const x of [222, 244, 262, 278]) {
     out.push(spot("bench", x, PATH_EW.z1 + 1.2, Math.PI));
-    if (x < 270) out.push(spot("bench", x + 7, PATH_EW.z0 - 1.2, 0));
+    if (x < 270) out.push(spot("bench", x + 4, PATH_EW.z0 - 1.2, 0));
   }
   out.push(spot("bench", POND.x, POND.z + POND.r + 1.4, Math.PI));
   out.push(spot("bench", POND.x - POND.r - 1.4, POND.z, Math.PI / 2));
   out.push(spot("bench", POND.x + POND.r + 1.4, POND.z, -Math.PI / 2));
   out.push(spot("bench", PATH_NS.x1 + 1.2, -276, -Math.PI / 2));
+  // bins at the ends of the benches, on the path's edge
+  for (const x of [222, 262, 278])
+    out.push(spot("trashcan", x + 1.9, PATH_EW.z1 + 0.9));
+  out.push(spot("trashcan", 248 - 1.9, PATH_EW.z0 - 0.9));
+  out.push(spot("trashcan", POND.x + 2.2, POND.z + POND.r + 1.2));
+  out.push(spot("trashcan", PATH_NS.x1 + 0.9, -273.5));
   // inside the dog yard, along its west fence, facing the lawn (dogPark.ts)
   out.push(spot("bench", DOG_PARK.x0 + 1.1, -296.5, Math.PI / 2));
   out.push(spot("bench", DOG_PARK.x0 + 1.1, -310.5, Math.PI / 2));
@@ -229,6 +245,11 @@ export type GrowthKind =
   | "dune"
   | "fern"
   | "bush"
+  | "privet"
+  | "laurel"
+  | "juniper"
+  | "flowering"
+  | "rose"
   | "flowers3"
   | "flowers4"
   | "rock";
@@ -240,11 +261,33 @@ export const GROWTH_MODELS: Record<GrowthKind, string> = {
   // the tall tuft again, drawn bigger and farther along the dunes
   dune: "grass-common-tall-lo",
   fern: "fern-1-lo",
-  bush: "bush-common-lo",
+  // the shrubs are photoreal downloads (docs/assets.md, art/nature/real_shrubs.md)
+  bush: "shrub-boxwood-lo",
+  privet: "shrub-privet-lo",
+  laurel: "shrub-laurel-lo",
+  juniper: "shrub-juniper-lo",
+  flowering: "shrub-flowering-lo",
+  rose: "shrub-rose-lo",
   flowers3: "flower-3-group-lo",
   flowers4: "flower-4-group-lo",
   rock: "rock-medium-1-lo",
 };
+
+/**
+ * The shrubs' near twins (public/models/nature/<name>.glb, 4-13k triangles):
+ * the high tier draws a shrub within SHRUB_NEAR meters of the player with its
+ * near twin and the rest with the `-lo` model above.
+ */
+export const GROWTH_NEAR_MODELS: Partial<Record<GrowthKind, string>> = {
+  bush: "shrub-boxwood",
+  privet: "shrub-privet",
+  laurel: "shrub-laurel",
+  juniper: "shrub-juniper",
+  flowering: "shrub-flowering",
+  rose: "shrub-rose",
+};
+/** Meters from the player inside which a shrub gets its near twin. */
+export const SHRUB_NEAR = 26;
 
 /** How far (m) from the player each kind is drawn on the low and high tiers. */
 export const GROWTH_RANGE: Record<
@@ -257,6 +300,11 @@ export const GROWTH_RANGE: Record<
   dune: [45, 90],
   fern: [30, 80],
   bush: [45, 110],
+  privet: [45, 110],
+  laurel: [45, 110],
+  juniper: [45, 110],
+  flowering: [45, 110],
+  rose: [45, 110],
   flowers3: [35, 90],
   flowers4: [35, 90],
   rock: [40, 100],
@@ -278,6 +326,18 @@ export type Growth = {
   detail?: true;
 };
 
+/** A shrub for the park's borders, picked by a hash of where it stands. */
+const BORDER_SHRUBS = [
+  "bush",
+  "privet",
+  "laurel",
+  "bush",
+  "juniper",
+  "laurel",
+] as const satisfies readonly GrowthKind[];
+const borderShrub = (a: number, seed: number): GrowthKind =>
+  BORDER_SHRUBS[Math.floor(hash(a, seed, 44) * BORDER_SHRUBS.length)] ?? "bush";
+
 /**
  * The park's undergrowth: tufts of grass over every lawn, hedges of bushes
  * round the edges, flower beds round the fountain and the benches, and the
@@ -293,31 +353,43 @@ export function parkGrowth(): Growth[] {
       yaw: hash(x, z, i) * Math.PI * 2,
       scale: s * (0.8 + hash(x, z, i + 1) * 0.5),
     });
-  // grass: a jittered grid over each lawn
-  for (const lawn of PARK_LAWNS) {
-    for (let gx = lawn.x0 + 0.8; gx < lawn.x1; gx += 1.1) {
-      for (let gz = lawn.z0 + 0.8; gz < lawn.z1; gz += 1.1) {
-        const x = gx + (hash(gx, gz, 30) - 0.5) * 0.9;
-        const z = gz + (hash(gx, gz, 31) - 0.5) * 0.9;
-        if (!inBox(lawn, x, z, -0.2)) continue;
-        // bare patches where people sit
-        if (blanketNear(x, z) || inBox(MARKET_GREEN, x, z)) continue;
-        add(hash(gx, gz, 32) < 0.35 ? "wispy" : "grass", x, z, 33);
-      }
+  // the lawns are mown (a grass texture, CityParkGround.tsx): tall clumps
+  // grow only where nobody mows, along the dog yard's fence and the pond's banks
+  const fence: [number, number, number, number][] = [
+    [DOG_PARK.x0 - 0.8, DOG_PARK.z0, DOG_PARK.x0 - 0.8, DOG_PARK.z1],
+    [DOG_PARK.x1 + 0.8, DOG_PARK.z0, DOG_PARK.x1 + 0.8, DOG_PARK.z1],
+    [DOG_PARK.x0, DOG_PARK.z0 - 0.8, DOG_PARK.x1, DOG_PARK.z0 - 0.8],
+  ];
+  for (const [x0, z0, x1, z1] of fence) {
+    const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 2.2);
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + ((x1 - x0) * i) / n + (hash(x0, i, 30) - 0.5) * 0.8;
+      const z = z0 + ((z1 - z0) * i) / n + (hash(z0, i, 31) - 0.5) * 0.8;
+      if (hash(x, z, 32) < 0.7 && onLawn(x, z, 0.3))
+        add(hash(x, z, 33) < 0.4 ? "wispy" : "grass", x, z, 34);
     }
   }
-  // hedges along the north and west edges
-  for (let x = PARK.x0 + 2; x < LODGE.x0 - 2; x += 4.5)
-    if (hash(x, 40) < 0.8) add("bush", x, PARK.z0 + 1.2, 41, 1.2);
-  for (let z = PARK.z0 + 6; z < PARK.z1 - 4; z += 5)
-    if (hash(z, 42) < 0.8 && onLawn(PARK.x0 + 1.2, z, 0.5))
-      add("bush", PARK.x0 + 1.2, z, 43, 1.1);
+  for (let i = 0; i < 36; i++) {
+    const a = hash(i, 35) * Math.PI * 2;
+    const r = POND.r + 0.6 + hash(i, 36) * 1.8;
+    const x = POND.x + Math.cos(a) * r;
+    const z = POND.z + Math.sin(a) * r;
+    if (onLawn(x, z, 0.3)) add(i % 3 === 0 ? "wispy" : "grass", x, z, 37);
+  }
+  // shrub borders along the north and west edges: clipped boxwood, loose
+  // privet, laurel and juniper, in no fixed order
+  for (let x = PARK.x0 + 2; x < LODGE.x0 - 2; x += 3.8)
+    if (hash(x, 40) < 0.85) add(borderShrub(x, 40), x, PARK.z0 + 1.2, 41);
+  for (let z = PARK.z0 + 6; z < PARK.z1 - 4; z += 4.2)
+    if (hash(z, 42) < 0.85 && onLawn(PARK.x0 + 1.2, z, 0.5))
+      add(borderShrub(z, 42), PARK.x0 + 1.2, z, 43);
   // flower beds: a ring round the fountain's plaza, drifts by the benches
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2;
     const x = PARK_FOUNTAIN.x + Math.cos(a) * 7.2;
     const z = PARK_FOUNTAIN.z + Math.sin(a) * 7.2;
-    if (onLawn(x, z, 0.8)) add(i % 2 ? "flowers3" : "flowers4", x, z, 50);
+    if (onLawn(x, z, 0.8))
+      add(i % 3 === 0 ? "rose" : i % 2 ? "flowers3" : "flowers4", x, z, 50);
   }
   for (let x = PARK.x0 + 10; x < PARK.x1 - 6; x += 7) {
     const z = x % 14 < 7 ? PATH_EW.z1 + 2.6 : PATH_EW.z0 - 2.6;
@@ -328,18 +400,110 @@ export function parkGrowth(): Growth[] {
     )
       add("flowers3", x, z, 61);
   }
-  // the pond's rim
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2;
-    const r = POND.r + 0.4;
+  // the pond's boulders, half sunk in the bank, with a fern between some
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * Math.PI * 2 + hash(i, 69) * 0.12;
+    const r = POND.r + hash(i, 68) * 0.5;
     const x = POND.x + Math.cos(a) * r;
     const z = POND.z + Math.sin(a) * r;
     if (!inBox(PARK, x, z, -0.5)) continue;
-    add(i % 3 === 0 ? "fern" : "rock", x, z, 70, i % 3 === 0 ? 1 : 1.1);
+    const fern = i % 5 === 0;
+    out.push({
+      kind: fern ? "fern" : "rock",
+      x,
+      z,
+      y: fern ? POND_CREST : POND_CREST - 0.07,
+      yaw: hash(x, z, 70) * Math.PI * 2,
+      scale: fern ? 0.9 + hash(x, z, 71) * 0.4 : 0.3 + hash(x, z, 72) * 0.3,
+    });
+  }
+  // reeds standing in the shallows, in loose clumps
+  for (let i = 0; i < 16; i++) {
+    const a = (Math.floor(i / 4) / 4) * Math.PI * 2 + hash(i, 73) * 0.9;
+    const r = POND.r - 0.6 + hash(i, 74) * 0.5;
+    out.push({
+      kind: "wispy",
+      x: POND.x + Math.cos(a) * r,
+      z: POND.z + Math.sin(a) * r,
+      y: POND_LEVEL - 0.02,
+      yaw: hash(i, 75) * Math.PI * 2,
+      scale: 1.4 + hash(i, 76) * 0.8,
+    });
   }
   return out;
 }
 
-function blanketNear(x: number, z: number): boolean {
-  return BLANKETS.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 1.6);
+/** A flat patch of worn ground on the lawn, `w` along its long side and `d` across, turned by `yaw`. */
+export type WearPatch = {
+  x: number;
+  z: number;
+  yaw: number;
+  w: number;
+  d: number;
+};
+
+/**
+ * Bare, trodden earth on the lawns: where feet leave the path, with a scuffed
+ * patch in front of every bench (the dog yard has its own dirt).
+ */
+export function parkWear(): WearPatch[] {
+  const out: WearPatch[] = [];
+  const skip = (x: number, z: number) =>
+    !inBox(PARK, x, z, -0.5) ||
+    inBox(LODGE, x, z, 1) ||
+    Math.hypot(x - PARK_FOUNTAIN.x, z - PARK_FOUNTAIN.z) < PLAZA_R + 1 ||
+    Math.hypot(x - POND.x, z - POND.z) < POND.r + 2;
+  const edge = (path: ParkBox, along: "x" | "z", seed: number) => {
+    const [a0, a1] = along === "x" ? [path.x0, path.x1] : [path.z0, path.z1];
+    const sides =
+      along === "x"
+        ? ([
+            [path.z0, -1],
+            [path.z1, 1],
+          ] as const)
+        : ([
+            [path.x0, -1],
+            [path.x1, 1],
+          ] as const);
+    for (const [at, dir] of sides) {
+      for (let t = a0 + 2; t < a1 - 2; t += 3.5 + hash(t, at, seed) * 3.5) {
+        const w = 2.2 + hash(t, at, seed + 1) * 2.4;
+        const d = 0.6 + hash(t, at, seed + 2) * 0.5;
+        const off = dir * (d * 0.3 + hash(t, at, seed + 3) * 0.1);
+        const x = along === "x" ? t : at + off;
+        const z = along === "x" ? at + off : t;
+        if (skip(x, z) || inBox(DOG_PARK, x, z, 0.5)) continue;
+        out.push({ x, z, yaw: along === "x" ? 0 : Math.PI / 2, w, d });
+      }
+    }
+  };
+  edge(PATH_EW, "x", 80);
+  edge(PATH_NS, "z", 90);
+  for (const f of parkFurniture()) {
+    if (f.kind !== "bench" || inBox(DOG_PARK, f.x, f.z, 0.5)) continue;
+    // a bench faces +z at yaw 0: the scuffed ground is where feet rest
+    const x = f.x + Math.sin(f.yaw) * 0.85;
+    const z = f.z + Math.cos(f.yaw) * 0.85;
+    out.push({ x, z, yaw: f.yaw, w: 2.3, d: 1.2 });
+  }
+  return out;
+}
+
+/** Lily pads on the pond: where each floats and how wide (m), clear of the boat and the middle. */
+export function parkLilyPads(): { x: number; z: number; r: number }[] {
+  const out: { x: number; z: number; r: number }[] = [];
+  for (let c = 0; c < 4; c++) {
+    // a drift of pads in each of four coves along the west and north shores
+    const base = Math.PI * (0.55 + c * 0.38);
+    for (let i = 0; i < 7; i++) {
+      const a = base + (hash(c, i, 80) - 0.5) * 0.55;
+      const d = POND.r - 1.5 - hash(c, i, 81) * 1.6;
+      out.push({
+        x: POND.x + Math.cos(a) * d,
+        z: POND.z + Math.sin(a) * d,
+        r: 0.22 + hash(c, i, 82) * 0.2,
+      });
+    }
+  }
+  return out;
 }

@@ -39,6 +39,14 @@
       "env": {
         "MESHY_API_KEY": "${MESHY_API_KEY:-}"
       }
+    },
+    "blender-official": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "scripts/blender-mcp.sh"
+      ],
+      "env": {}
     }
   }
 }

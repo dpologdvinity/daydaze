@@ -6,7 +6,8 @@ import type { Building, Neighborhood } from "../city/buildingTypes.ts";
 import type { RoomId } from "../roomTypes.ts";
 import type { Vec2 } from "../walk.ts";
 import { INTERIOR_SPAWN } from "./interiors.ts";
-import { FOOD_VENUES } from "./venues.ts";
+import { FOOD_VENUES, type FoodVenue } from "./venues.ts";
+import { WALK_IN_SHELLS, shellSize } from "../city/walkInShells.ts";
 import { NEIGHBORHOOD_IDS, type NeighborhoodId } from "../dialogue/types.ts";
 
 function isNeighborhoodId(value: string): value is NeighborhoodId {
@@ -121,29 +122,71 @@ function rect(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
-type Slot = { x0: number; x1: number; z: number; row: Row };
+/** A storefront's lot: x0..x1 into the block, z..z1 along the street. */
+type Slot = { x0: number; x1: number; z: number; z1: number; row: Row };
 
-function slotsOf(rows: readonly Row[]): Slot[] {
-  return rows.flatMap((row) =>
-    Array.from({ length: row.count }, (_, i) => ({
-      x0: row.x0,
-      x1: row.x1,
-      z: row.z0 + STEP * i,
-      row,
-    })),
+/** Each venue's frontage along its row and depth into the block: a walk-in
+ * venue's shell (city/walkInShells.ts), else the standard 6 x 7 m shop. */
+function lotOf(venue: FoodVenue): { along: number; into?: number } {
+  const shell = isDoorRoom(venue) ? WALK_IN_SHELLS[venue.room] : undefined;
+  if (!shell) return { along: DEPTH };
+  const { width, depth } = shellSize(shell);
+  return { along: width, into: depth };
+}
+
+/** True for the first venue in data order with an interior room. */
+function isDoorRoom(
+  venue: FoodVenue,
+): venue is FoodVenue & { room: NonNullable<FoodVenue["room"]> } {
+  return (
+    venue.room !== undefined &&
+    FOOD_VENUES.find((v) => v.room === venue.room) === venue
   );
 }
 
-/** Each venue's slot, in data order: its own neighborhood's next free slot,
+/** A pool of rows filled in order: each lot takes its frontage and the
+ * 0.5 m gap after it, moving on to the next row when the row is full. A
+ * row of standard shops lands on the old 6.5 m slots exactly. */
+function rowCursor(rows: readonly Row[]) {
+  let at = 0;
+  let used = 0;
+  return (lot: { along: number; into?: number }): Slot | undefined => {
+    while (at < rows.length) {
+      const row = rows[at];
+      const length = row.count * STEP - (STEP - DEPTH);
+      if (used + lot.along <= length + 1e-9) {
+        // centimeters, so sums of 8.6 m frontages stay exact
+        const z = Math.round((row.z0 + used) * 100) / 100;
+        used += lot.along + (STEP - DEPTH);
+        // walk-in lots run deeper than the row, back from its street front
+        const into = lot.into ?? row.x1 - row.x0;
+        const [x0, x1] =
+          row.street === "west"
+            ? [row.x0, row.x0 + into]
+            : [row.x1 - into, row.x1];
+        return { x0, x1, z, z1: Math.round((z + lot.along) * 100) / 100, row };
+      }
+      at++;
+      used = 0;
+    }
+    return undefined;
+  };
+}
+
+/** Each venue's slot, in data order: its own neighborhood's next free lot,
  * else Downtown's. */
 const SLOTS: readonly Slot[] = (() => {
-  const pools = new Map<NeighborhoodId | "downtown-pool", Slot[]>();
-  pools.set("downtown-pool", slotsOf(DOWNTOWN_ROWS));
+  const pools = new Map<
+    NeighborhoodId | "downtown-pool",
+    ReturnType<typeof rowCursor>
+  >();
+  pools.set("downtown-pool", rowCursor(DOWNTOWN_ROWS));
   for (const [hood, rows] of Object.entries(HOOD_ROWS))
-    if (isNeighborhoodId(hood) && rows) pools.set(hood, slotsOf(rows));
+    if (isNeighborhoodId(hood) && rows) pools.set(hood, rowCursor(rows));
   return FOOD_VENUES.map((venue) => {
-    const own = pools.get(venue.neighborhood);
-    const slot = own?.shift() ?? pools.get("downtown-pool")?.shift();
+    const lot = lotOf(venue);
+    const slot =
+      pools.get(venue.neighborhood)?.(lot) ?? pools.get("downtown-pool")?.(lot);
     if (!slot) throw new Error(`no storefront slot for ${venue.id}`);
     return slot;
   });
@@ -151,11 +194,7 @@ const SLOTS: readonly Slot[] = (() => {
 
 /** The first venue in data order for each interior room gets its street door. */
 function isDoorVenue(index: number): boolean {
-  const room = FOOD_VENUES[index].room;
-  return (
-    room !== undefined &&
-    FOOD_VENUES.findIndex((v) => v.room === room) === index
-  );
+  return isDoorRoom(FOOD_VENUES[index]);
 }
 
 export type RoomExit = { room: RoomId; door: Vec2; landing: Vec2 };
@@ -165,7 +204,7 @@ export const FOOD_ROOM_EXITS: readonly RoomExit[] = FOOD_VENUES.flatMap(
   (venue, i): RoomExit[] => {
     if (!venue.room || !isDoorVenue(i)) return [];
     const slot = SLOTS[i];
-    return [{ room: venue.room, ...doorOf(slot.row, slot.z + DEPTH / 2) }];
+    return [{ room: venue.room, ...doorOf(slot.row, (slot.z + slot.z1) / 2) }];
   },
 );
 
@@ -173,16 +212,21 @@ export const FOOD_ROOM_EXITS: readonly RoomExit[] = FOOD_VENUES.flatMap(
 export const FOOD_STOREFRONTS: readonly Building[] = FOOD_VENUES.map(
   (venue, i): Building => {
     const slot = SLOTS[i];
-    const z1 = slot.z + DEPTH;
     const exit = FOOD_ROOM_EXITS.find((e) => e.room === venue.room);
+    // a walk-in venue is entered through its open door, not a teleport
+    const walkIn = venue.room !== undefined && WALK_IN_SHELLS[venue.room];
     return {
       id: `food-${venue.id}`,
       neighborhood: cityHood(venue.neighborhood),
-      footprint: rect(slot.x0, slot.z, slot.x1, z1),
+      footprint: rect(slot.x0, slot.z, slot.x1, slot.z1),
       height: 9,
       style: "storefront",
       sign: { text: venue.name.toUpperCase(), color: NEON[i % NEON.length] },
-      ...(venue.room && exit && isDoorVenue(i)
+      // a walk-in's front is its row's street, where the doorway opens
+      ...(walkIn
+        ? { front: slot.row.street === "west" ? "xmin" : "xmax" }
+        : {}),
+      ...(venue.room && exit && isDoorVenue(i) && !walkIn
         ? {
             door: {
               position: exit.door,

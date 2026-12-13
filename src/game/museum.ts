@@ -121,7 +121,27 @@ export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.z1,
 );
 
-/** Each plinth, a meter and a bit square. */
-export const BLOCKERS: readonly (readonly Vec2[])[] = EXHIBITS.map(
-  ({ at: [x, z] }) => box(x - 0.7, z - 0.7, x + 0.7, z + 0.7),
-);
+/**
+ * The four glass cases against the walls, each a meter wide and 0.6 deep,
+ * facing into the hall: two on the back wall and one on each side wall.
+ */
+export const VITRINES: readonly {
+  id: "sungka" | "plates" | "diya" | "mixed";
+  at: Vec2;
+  yaw: number;
+}[] = [
+  { id: "sungka", at: [-3.8, -5.6], yaw: 0 },
+  { id: "plates", at: [3.8, -5.6], yaw: 0 },
+  { id: "diya", at: [-7.6, -3.4], yaw: Math.PI / 2 },
+  { id: "mixed", at: [7.6, -3.4], yaw: -Math.PI / 2 },
+];
+
+/** Each plinth, a meter and a bit square, and each case's footprint. */
+export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  ...EXHIBITS.map(({ at: [x, z] }) => box(x - 0.7, z - 0.7, x + 0.7, z + 0.7)),
+  ...VITRINES.map(({ at: [x, z], yaw }) =>
+    yaw === 0
+      ? box(x - 0.5, z - 0.3, x + 0.5, z + 0.3)
+      : box(x - 0.3, z - 0.5, x + 0.3, z + 0.5),
+  ),
+];

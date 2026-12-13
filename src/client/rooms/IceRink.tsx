@@ -16,6 +16,9 @@ import { curling } from "./icerink/curling.ts";
 import { CurlingSheet } from "./icerink/CurlingSheet.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
+import { disposeGroup } from "./food/real/kit.ts";
+import { adTexture, buildIceRink, iceTexture, RINK } from "./icerink/build.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
 import { Batch } from "./shared/batch.ts";
 import { bunting, GLOSS, painted, plant, poster } from "./shared/details.ts";
 import { surface } from "../city/worldTexture.ts";
@@ -76,9 +79,6 @@ import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { Bulbs } from "./amusementpark/Bulbs.tsx";
 
 const CONTEXT: DialogueContext = { venue: "ice-rink", neighborhood: "uptown" };
-
-/** The ice: an ellipse with these half-widths, centered on the hall. */
-const RINK = { rx: 8.4, rz: 5 };
 
 // skaters lap the ice in a loose line, each in her own lane and pace
 const SKATERS: readonly {
@@ -251,6 +251,17 @@ export function IceRink({
 }) {
   const calm = useReducedMotion();
   const dressing = useMemo(buildDressing, []);
+  const fitout = useMemo(buildIceRink, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  const ice = useMemo(iceTexture, []);
+  const ads = useMemo(adTexture, []);
+  useEffect(
+    () => () => {
+      ice.dispose();
+      ads.dispose();
+    },
+    [ice, ads],
+  );
   const lights = useMemo(
     () =>
       Array.from({ length: 28 }, (_, i): [number, number, number] => {
@@ -293,7 +304,8 @@ export function IceRink({
       >
         <circleGeometry args={[1, 64]} />
         <meshStandardMaterial
-          color="#e9f4ff"
+          map={ice}
+          color="#ffffff"
           roughness={0.08}
           metalness={0.1}
           emissive="#6f8fb5"
@@ -307,6 +319,85 @@ export function IceRink({
         />
         <primitive object={BOARDS} attach="material" />
       </mesh>
+      {/* a dark kickplate and a band of rink ads on the boards' outside face */}
+      <mesh position={[0, 0.12, 0]} scale={[RINK.rx + 0.32, 1, RINK.rz + 0.32]}>
+        <cylinderGeometry
+          args={[
+            1,
+            1,
+            0.24,
+            64,
+            1,
+            true,
+            BOARD_GAP,
+            Math.PI * 2 - BOARD_GAP * 2,
+          ]}
+        />
+        <meshStandardMaterial
+          color="#1c2a4a"
+          roughness={0.6}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      <mesh position={[0, 0.62, 0]} scale={[RINK.rx + 0.32, 1, RINK.rz + 0.32]}>
+        <cylinderGeometry
+          args={[
+            1,
+            1,
+            0.5,
+            64,
+            1,
+            true,
+            BOARD_GAP,
+            Math.PI * 2 - BOARD_GAP * 2,
+          ]}
+        />
+        <meshStandardMaterial
+          map={ads}
+          roughness={0.5}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      <mesh position={[0, 1.04, 0]} scale={[RINK.rx + 0.32, 1, RINK.rz + 0.32]}>
+        <cylinderGeometry
+          args={[
+            1,
+            1,
+            0.06,
+            64,
+            1,
+            true,
+            BOARD_GAP,
+            Math.PI * 2 - BOARD_GAP * 2,
+          ]}
+        />
+        <meshStandardMaterial
+          color="#8a9098"
+          metalness={0.5}
+          roughness={0.4}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      <primitive object={fitout} />
+      <ShopSet
+        model="painted_wooden_bench"
+        width={1.5}
+        depth={0.6}
+        height={0.95}
+        at={[
+          [9.8, 0, -3.5, -Math.PI / 2],
+          [9.8, 0, 3.5, -Math.PI / 2],
+          [-9.0, 0, -3.5, Math.PI / 2],
+          [-9.0, 0, 3.5, Math.PI / 2],
+        ]}
+      />
+      <ShopSet
+        model="CashRegister_01"
+        width={0.36}
+        depth={0.32}
+        height={0.3}
+        at={[[-10.2, 1.14, 0.8, Math.PI / 2]]}
+      />
       <Bulbs points={lights} colors={LIGHT_COLORS} radius={0.09} />
       <Sparkles
         count={calm ? 0 : 120}

@@ -2,7 +2,7 @@
 // a fleet of boats on the water.
 import { Stars, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   BAR,
@@ -115,8 +115,64 @@ function buildDressing() {
 import { hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { seaClock, seaMaterial } from "./shared/seaWater.ts";
+import { Scatter } from "./zoo/Scatter.tsx";
 
 const TEAL = "#3fe0d0";
+
+/** Tyre fenders along the long dock's edges (every 3 m, hung on the pilings),
+ * a channel marker at the harbor mouth and moored buoys in the roads. */
+const FENDERS = (() => {
+  const out: {
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+    sx: number;
+    sy: number;
+    sz: number;
+  }[] = [];
+  for (let z = DOCK.z0 + 1.5; z < LANDING.z0; z += 3)
+    for (const side of [-1, 1])
+      out.push({
+        x: (side < 0 ? DOCK.x0 : DOCK.x1) + side * 0.2,
+        y: -0.12,
+        z,
+        yaw: Math.PI / 2,
+        sx: 0.75,
+        sy: 0.75,
+        sz: 0.75,
+      });
+  return out;
+})();
+const MOORED = [
+  [14, -22],
+  [18, -34],
+  [-16, -26],
+  [-22, -40],
+].map(([x, z]) => ({
+  x: x ?? 0,
+  y: -0.35,
+  z: z ?? 0,
+  yaw: (x ?? 0) * 0.3,
+  sx: 0.8,
+  sy: 0.8,
+  sz: 0.8,
+}));
+function HarborKit() {
+  return (
+    <>
+      <Scatter url="/models/water/old_tyre.glb" spots={FENDERS} />
+      <Scatter url="/models/water/ocean_buoy.glb" spots={MOORED} />
+      <Scatter
+        url="/models/water/lateral_sea_marker.glb"
+        spots={[
+          { x: -30, y: 0.2, z: -48, yaw: 0, sx: 0.45, sy: 0.45, sz: 0.45 },
+        ]}
+      />
+    </>
+  );
+}
 const WATER_Y = -0.5;
 
 /** The docks' decks, as boxes standing out of the water. */
@@ -260,6 +316,21 @@ export function Marina({
 }) {
   const calm = useReducedMotion();
   const dressing = useMemo(buildDressing, []);
+  // harbor water: dark and glassy, swells that break the moonlight into glints
+  const sea = useMemo(
+    () =>
+      seaMaterial({
+        color: "#0b2a4a",
+        opacity: 0.88,
+        swell: 0.14,
+        sheen: 0.8,
+      }),
+    [],
+  );
+  useEffect(() => () => sea.dispose(), [sea]);
+  useFrame(({ clock }) => {
+    seaClock.value = calm ? 0 : clock.elapsedTime;
+  });
   return (
     <>
       <color attach="background" args={["#060a1c"]} />
@@ -277,6 +348,12 @@ export function Marina({
         speed={calm ? 0 : 0.3}
       />
       <hemisphereLight args={["#9fb8ff", "#0b2a4a", 0.9]} />
+      {/* the moon's own light, so the swells glint */}
+      <directionalLight
+        position={[-20, 14, -90]}
+        color="#a9c2ff"
+        intensity={1.5}
+      />
       <JetSkiRace />
       <pointLight
         position={[0, 4, 5]}
@@ -298,14 +375,7 @@ export function Marina({
           }}
         >
           <planeGeometry args={[120, 120]} />
-          <meshStandardMaterial
-            color="#0b2a4a"
-            metalness={0.5}
-            roughness={0.25}
-            transparent
-            opacity={0.68}
-            depthWrite={false}
-          />
+          <primitive object={sea} attach="material" />
         </mesh>
       </group>
       {DECKS.map((d, i) => (
@@ -322,6 +392,9 @@ export function Marina({
       <Cargo kind="crate" at={[-7.5, 4.2]} size={0.5} />
       <Cargo kind="barrel" at={[-8.4, 5]} size={0.7} />
       <MarinaFish />
+      <Suspense fallback={null}>
+        <HarborKit />
+      </Suspense>
       <Pilings />
       <PortalPads room={ROOMS.marina} color={TEAL} />
       <NeonText

@@ -4,11 +4,10 @@
 // the buzz system.
 
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ROOMS } from "../../game/rooms.ts";
 import {
-  BAR,
   CHAIR_X,
   CHAIR_ZS,
   DANCE,
@@ -25,23 +24,27 @@ import { MirrorBall } from "./pulse/Decor.tsx";
 import { type Beam, Beams } from "./shared/Beams.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { LedFloor } from "./shared/LedFloor.tsx";
-import { canvasTex, gradientTex, hdr } from "./shared/materials.ts";
+import { canvasTex, hdr } from "./shared/materials.ts";
 import { NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop } from "./shared/Prop.tsx";
 import { Sparkles } from "./shared/Sparkles.tsx";
 import { SugarRushNpcs } from "./sugarrush/Npcs.tsx";
 import { BarStools } from "./shared/BarStools.tsx";
-import { Batch } from "./shared/batch.ts";
-import { Bottles, type ShelfRow } from "./shared/Bottles.tsx";
-import { poster, rug, shelf, stringLights } from "./shared/details.ts";
-import { groundMaps, surface } from "../city/worldTexture.ts";
+import { isMesh } from "../world/guards.ts";
+import { disposeGroup, DOWN } from "./food/real/kit.ts";
+import { HdriLight } from "./shared/HdriLight.tsx";
+import {
+  BABY_BLUE,
+  H as HEIGHT,
+  PINK,
+  buildSugar,
+  ceilingMaterial,
+  checkerTexture,
+} from "./sugarrush/build.ts";
 
 const WALL_X = 6;
 const BACK_Z = -6;
-const HEIGHT = 4.2;
-const PINK = "#ff6ac8";
-const BABY_BLUE = "#7fd8ff";
 
 const BEAMS: readonly Beam[] = [
   { position: [-4, 3.9, -5.8], color: PINK, phase: 0 },
@@ -49,77 +52,6 @@ const BEAMS: readonly Beam[] = [
   { position: [-5.5, 3.6, 3], color: BABY_BLUE, phase: 1 },
   { position: [5.5, 3.6, 3], color: PINK, phase: 3 },
 ];
-
-// bubblegum walls: pink at the floor through lilac to baby blue overhead
-const WALL_TEX = gradientTex([
-  [0, "#9ad8ff"],
-  [0.5, "#c9a2ff"],
-  [1, "#ff9ad8"],
-]);
-
-// glossy little tiles under the gradient, from a CC0 scan
-const WALL_TILES = groundMaps("rounded_square_tiled_wall").normalMap;
-WALL_TILES.repeat.set(10, 3.5);
-const WALL_MAT = new THREE.MeshStandardMaterial({
-  map: WALL_TEX,
-  normalMap: WALL_TILES,
-  roughness: 0.35,
-});
-const BAR_TOP = surface("marble_01", {
-  scale: 0.8,
-  color: "#fff4fb",
-  roughness: 0.2,
-});
-const SHELF_GLASS = new THREE.MeshStandardMaterial({
-  color: "#d8f4ff",
-  metalness: 0.4,
-  roughness: 0.05,
-});
-// the back bar high on the east wall, over the bartender's head, in the
-// frame of <Bottles>: x runs along the wall (room z), z out from it
-const SHELVES = [1.95, 2.5];
-const ROWS: readonly ShelfRow[] = SHELVES.map((y) => ({
-  x0: BAR.z0 + 0.1,
-  x1: BAR.z1 - 0.1,
-  y,
-  z: 0.16,
-  count: 14,
-}));
-
-/** Flyers, a fluffy rug under the chairs, bulbs and the back bar's shelves. */
-function buildDressing() {
-  const b = new Batch();
-  for (const y of SHELVES)
-    shelf(
-      b,
-      { x: WALL_X - 0.16, y, z: (BAR.z0 + BAR.z1) / 2, ry: -Math.PI / 2 },
-      5,
-      SHELF_GLASS,
-      0.24,
-    );
-  // a wall of Y2K flyers over the blow-up chairs
-  [
-    [-2.6, 1.7, 6],
-    [-1.6, 2.0, 7],
-    [-0.6, 1.65, 4],
-    [0.4, 1.95, 5],
-    [1.4, 1.7, 0],
-    [2.4, 2.0, 6],
-  ].forEach(([z, y, d]) =>
-    poster(b, { x: -WALL_X + 0.03, y, z, ry: Math.PI / 2 }, d, 0.55, 0.72),
-  );
-  rug(
-    b,
-    { x: CHAIR_X + 0.2, z: (CHAIR_ZS[0] + CHAIR_ZS[2]) / 2 },
-    1.4,
-    5.4,
-    "#ffb8e8",
-  );
-  // pink and baby-blue bulbs criss-crossing over the dance floor
-  stringLights(b, [-5.8, 4, -5.8], [5.8, 4, 5.8], 24, PINK, 0.5);
-  stringLights(b, [5.8, 4, -5.8], [-5.8, 4, 5.8], 24, BABY_BLUE, 0.5);
-  return b.build();
-}
 
 // a butterfly, wings open, for the swarm on the walls
 const BUTTERFLY = canvasTex(128, 128, (ctx) => {
@@ -209,35 +141,41 @@ function Butterflies() {
   );
 }
 
+/** The merged fit-out (build.ts), its ceiling, the neon runs and the sign. */
 function Walls() {
-  const dressing = useMemo(buildDressing, []);
+  const built = useMemo(() => {
+    const group = buildSugar();
+    // none of it takes clicks: only the floor does
+    group.traverse((o) => {
+      if (isMesh(o)) o.raycast = () => {};
+    });
+    const ceilingMat = ceilingMaterial();
+    const ceiling = new THREE.Mesh(DOWN.clone(), ceilingMat);
+    ceiling.position.set(0, HEIGHT, 0.1);
+    ceiling.scale.set(WALL_X * 2, 1, 12.4);
+    ceiling.raycast = () => {};
+    group.add(ceiling);
+    return { group, ceilingMat };
+  }, []);
+  useEffect(
+    () => () => {
+      disposeGroup(built.group);
+      built.ceilingMat.dispose();
+    },
+    [built],
+  );
   return (
     <>
-      <primitive object={dressing} />
-      <group position={[WALL_X, 0, 0]} rotation-y={-Math.PI / 2}>
-        <Bottles rows={ROWS} seed={13} />
-      </group>
-      <mesh position={[0, HEIGHT / 2, BACK_Z]} material={WALL_MAT}>
-        <planeGeometry args={[WALL_X * 2, HEIGHT]} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <mesh
-            position={[side * WALL_X, HEIGHT / 2, 0]}
-            rotation-y={-side * (Math.PI / 2)}
-            material={WALL_MAT}
-          >
-            <planeGeometry args={[12.4, HEIGHT]} />
+      <primitive object={built.group} />
+      {/* baby-blue neon running the length of each wall */}
+      {[-1, 1].map((side) =>
+        [0.25, 3.3].map((y) => (
+          <mesh key={`${side}${y}`} position={[side * (WALL_X - 0.04), y, 0]}>
+            <boxGeometry args={[0.03, 0.03, 12]} />
+            <meshBasicMaterial color={hdr(BABY_BLUE, 3)} toneMapped={false} />
           </mesh>
-          {/* baby-blue neon running the length of each wall */}
-          {[0.25, 3.3].map((y) => (
-            <mesh key={y} position={[side * (WALL_X - 0.04), y, 0]}>
-              <boxGeometry args={[0.03, 0.03, 12]} />
-              <meshBasicMaterial color={hdr(BABY_BLUE, 3)} toneMapped={false} />
-            </mesh>
-          ))}
-        </group>
-      ))}
+        )),
+      )}
       <NeonText
         text="Sugar Rush"
         color={PINK}
@@ -277,34 +215,13 @@ function Podiums() {
   );
 }
 
-/** The bar on the east wall: a glowing baby-blue acrylic front, a white top. */
+/** The stools along the bar (the bar itself is in the merged group). */
 function Bar() {
-  const length = BAR.z1 - BAR.z0;
-  const cz = (BAR.z0 + BAR.z1) / 2;
-  const cx = (BAR.front + BAR.back) / 2;
   const stools = useMemo(
     () => STOOL_ZS.map((z) => [STOOL_X, 0, z, Math.PI / 2] as const),
     [],
   );
-  return (
-    <>
-      <mesh position={[cx, 0.52, cz]}>
-        <boxGeometry args={[BAR.back - BAR.front, 1.04, length]} />
-        <meshStandardMaterial
-          color={BABY_BLUE}
-          emissive={BABY_BLUE}
-          emissiveIntensity={0.5}
-          transparent
-          opacity={0.85}
-          roughness={0.2}
-        />
-      </mesh>
-      <mesh position={[cx - 0.05, 1.07, cz]} material={BAR_TOP}>
-        <boxGeometry args={[BAR.back - BAR.front + 0.1, 0.06, length + 0.1]} />
-      </mesh>
-      <BarStools at={stools} color="#ff5fb8" />
-    </>
-  );
+  return <BarStools at={stools} color="#ff5fb8" />;
 }
 
 /** Blow-up chairs in see-through pink vinyl: a seat ring and a back ring. */
@@ -391,20 +308,23 @@ function ClubLights() {
  */
 export function SugarRush({ onPick }: { onPick: PickHandler }) {
   const calm = useReducedMotion();
+  const checker = useMemo(checkerTexture, []);
+  useEffect(() => () => checker.dispose(), [checker]);
   return (
     <>
       <color attach="background" args={["#14051f"]} />
       <fog attach="fog" args={["#2a0a3a", 10, 26]} />
       <ClubLights />
       <Beams beams={BEAMS} aim={DANCE} />
+      <HdriLight file="aft_lounge" intensity={0.25} />
       <Floor
         width={WALL_X * 2}
         depth={12.4}
         center={[0, 0.2]}
-        color="#a07ac8"
-        texture={{ id: "terrazzo_tiles", scale: 0.5 }}
-        mirror={0.5}
-        low={{ metalness: 0.2, roughness: 0.4 }}
+        color="#ffffff"
+        map={checker}
+        mirror={0.35}
+        low={{ metalness: 0.1, roughness: 0.35 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS["sugar-rush"]} color={PINK} />

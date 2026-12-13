@@ -4,11 +4,12 @@
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, type JSX } from "react";
+import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { Group } from "three";
 import {
   BOUNDS,
+  CHAIRS,
   DESK,
   DISPLAY,
   PLINTH,
@@ -19,8 +20,10 @@ import {
 import { carById } from "../../game/driving/roster.ts";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
+import { buildDealership, H } from "./dealership/build.ts";
+import { disposeGroup } from "./food/real/kit.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
 import { Batch } from "./shared/batch.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { hdr } from "./shared/materials.ts";
@@ -32,7 +35,6 @@ import { CarMesh } from "./speedway/CarMesh.tsx";
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
-const H = 6;
 const PAINTS = [
   "#c8102e",
   "#141018",
@@ -42,11 +44,14 @@ const PAINTS = [
   "#9b5cff",
 ];
 
-const WALL = surface("white_plaster_02", { scale: 0.5, color: "#f4f4fa" });
-const DESK_TOP = surface("marble_01", {
-  scale: 1,
-  color: "#f0f0f6",
-  roughness: 0.3,
+// white paint, flat: a plaster texture greys the walls down under the LEDs
+const WALL = new THREE.MeshStandardMaterial({
+  color: "#f6f6f8",
+  roughness: 0.92,
+});
+const DESK_TOP = new THREE.MeshStandardMaterial({
+  color: "#f2f2f4",
+  roughness: 0.5,
 });
 const LED = new THREE.MeshBasicMaterial({
   color: hdr("#4fe3ff", 2.2),
@@ -130,20 +135,16 @@ function useShowroom() {
         rotation: [Math.PI / 2, 0, 0],
         scale: [PLINTH[0] / PLINTH[1], 1, 1],
       });
-      b.add(new THREE.CylinderGeometry(0.3, 0.36, 0.1, 16), SPOT, {
+      b.add(new THREE.CylinderGeometry(0.2, 0.24, 0.1, 16), SPOT, {
         position: [at[0], H - 0.05, at[1]],
       });
     }
-    // the sales desk, and ceiling spots over each car
+    // the sales desk
     b.add(
       new THREE.BoxGeometry(DESK.x1 - DESK.x0, 1.05, DESK.z1 - DESK.z0),
       DESK_TOP,
       { position: [(DESK.x0 + DESK.x1) / 2, 0.525, (DESK.z0 + DESK.z1) / 2] },
     );
-    for (const { at } of DISPLAY)
-      b.add(new THREE.CylinderGeometry(0.25, 0.3, 0.1, 16), SPOT, {
-        position: [at[0], H - 0.05, at[1]],
-      });
     return b.build();
   }, []);
 }
@@ -253,12 +254,18 @@ function Showpieces() {
  */
 export function Dealership({ onPick }: { onPick: PickHandler }): JSX.Element {
   const showroom = useShowroom();
+  const fitout = useMemo(buildDealership, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  const chairs = useMemo(
+    () => CHAIRS.map(({ at, yaw }) => [at[0], 0, at[1], yaw] as const),
+    [],
+  );
   return (
     <>
       <color attach="background" args={["#e8eaf4"]} />
       <hemisphereLight args={["#ffffff", "#b8b8c8", 1.7]} />
       <pointLight
-        position={[0, 5, -2]}
+        position={[0, 4.2, -2]}
         color="#ffffff"
         intensity={10}
         distance={24}
@@ -267,22 +274,33 @@ export function Dealership({ onPick }: { onPick: PickHandler }): JSX.Element {
         width={W}
         depth={D}
         center={[0, (z0 + z1) / 2]}
-        color="#f4f4fa"
-        texture={{ id: "marble_tiles", scale: 0.3 }}
-        low={{ metalness: 0.1, roughness: 0.25 }}
+        color="#ffffff"
+        texture={{ id: "tiles_white_clean", scale: 0.3 }}
+        matte
+        roughness={0.4}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.dealership} color="#4fe3ff" />
       <primitive object={showroom} />
+      <primitive object={fitout} />
+      <ShopSet
+        dir="food"
+        model="plastic_monobloc_chair_01"
+        width={0.46}
+        depth={0.5}
+        height={0.82}
+        paint="#e9e4d4"
+        at={chairs}
+      />
       <Cars />
       <Showpieces />
       <NeonText
         text="DAYDAZE MOTORS"
-        color="#2e7dff"
+        color="#ffffff"
         font={MARQUEE}
         width={6}
         k={1.6}
-        position={[0, 4.6, z0 + 0.05]}
+        position={[0, 3.95, z0 + 0.05]}
       />
       <TalkingNpc
         name="Gia"

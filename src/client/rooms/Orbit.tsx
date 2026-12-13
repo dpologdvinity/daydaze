@@ -35,40 +35,37 @@ import { hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop } from "./shared/Prop.tsx";
-import { Sparkles } from "./shared/Sparkles.tsx";
 import { OrbitNpcs } from "./orbit/Npcs.tsx";
+import { buildOrbit, spaceCarpet } from "./orbit/build.ts";
+import { Kit } from "./food/real/kit.ts";
 import { isMesh } from "../world/guards.ts";
 
 const WALL_X = 8;
 const FRONT_Z = 7.2;
-const HEIGHT = 6.4;
+const HEIGHT = 5.2;
 const VIOLET = "#9b7bff";
 const CYAN = "#4fe3ff";
 const PINK = "#ff4fb3";
 /** The window in the back wall: its half-width and its sill and head heights. */
 const WINDOW = { half: 6.6, y0: 0.9, y1: 4.7 } as const;
 
-// lit enough to read in the dark: the station's panels glow faintly blue
+// navy painted steel panels; only the LED strips and screens glow
 const HULL = surface("metal_plate", {
   scale: 1.2,
-  color: "#6a7498",
-  metalness: 0.3,
-  roughness: 0.6,
-  emissive: "#2a3668",
-  emissiveIntensity: 0.7,
+  color: "#2a3560",
+  metalness: 0.2,
+  roughness: 0.7,
 });
 const COUNTER = surface("brushed_concrete", {
   scale: 1,
-  color: "#8e98bc",
-  metalness: 0.3,
-  roughness: 0.45,
-  emissive: "#2c3868",
-  emissiveIntensity: 0.6,
+  color: "#5a6488",
+  metalness: 0.2,
+  roughness: 0.5,
 });
 const BEAMS: readonly Beam[] = [
-  { position: [-4.5, 5.6, -1.5], color: VIOLET, phase: 0 },
-  { position: [4.5, 5.6, -1.5], color: CYAN, phase: 2 },
-  { position: [0, 5.8, 2.5], color: PINK, phase: 4 },
+  { position: [-4.5, 4.9, -1.5], color: VIOLET, phase: 0 },
+  { position: [4.5, 4.9, -1.5], color: CYAN, phase: 2 },
+  { position: [0, 4.9, 2.5], color: PINK, phase: 4 },
 ];
 const NEON = {
   cyan: new THREE.MeshBasicMaterial({ color: hdr(CYAN, 3), toneMapped: false }),
@@ -320,10 +317,11 @@ function Lounge() {
         return (
           <Prop
             key={`c${i}`}
-            model="scifi-chair"
-            width={0.6}
-            depth={0.6}
-            height={0.95}
+            model="bar_chair_round_01"
+            dir="food"
+            width={0.45}
+            depth={0.45}
+            height={0.85}
             position={[at[0], 0, at[1]]}
             yaw={Math.atan2(tx - at[0], tz - at[1])}
           />
@@ -350,7 +348,7 @@ function Lights() {
   });
   return (
     <>
-      <hemisphereLight args={["#8a96d8", "#2a1a50", 1.5]} />
+      <hemisphereLight args={["#8a96d8", "#2a1a50", 0.4]} />
       <pointLight
         ref={cyan}
         position={[DANCE[0], 3.8, DANCE[1]]}
@@ -383,7 +381,12 @@ const orderSoda = () => drink("cocktail");
  * on the cabinet.
  */
 export function Orbit({ onPick }: { onPick: PickHandler }) {
-  const calm = useReducedMotion();
+  const dressing = useMemo(() => {
+    const kit = new Kit();
+    buildOrbit(kit);
+    return kit.build();
+  }, []);
+  const carpet = useMemo(() => spaceCarpet(WALL_X * 2, FRONT_Z - WINDOW_Z), []);
   return (
     <>
       <color attach="background" args={["#05030c"]} />
@@ -393,20 +396,22 @@ export function Orbit({ onPick }: { onPick: PickHandler }) {
         width={WALL_X * 2}
         depth={FRONT_Z - WINDOW_Z}
         center={[0, (FRONT_Z + WINDOW_Z) / 2]}
-        color="#3a4470"
-        texture={{ id: "floor_tiles_06", scale: 0.8 }}
-        mirror={0.3}
-        low={{ metalness: 0.15, roughness: 0.5 }}
+        color="#a8b0d8"
+        map={carpet}
+        matte
+        roughness={0.85}
+        low={{ metalness: 0, roughness: 0.9 }}
         onPick={onPick}
       />
       <LedFloor
         center={DANCE}
         cols={12}
         rows={9}
-        colors={[VIOLET, CYAN, PINK, "#3a6bff"]}
+        colors={["#5a3ab0", "#1f8aa8", "#a02a78", "#2a4ab8"]}
       />
       <PortalPads room={ROOMS.orbit} color={CYAN} />
       <Shell />
+      <primitive object={dressing} />
       <Suspense fallback={null}>
         <Outside />
       </Suspense>
@@ -443,16 +448,6 @@ export function Orbit({ onPick }: { onPick: PickHandler }) {
           position={[CABINET[0], 0, CABINET[1]]}
         />
       </Suspense>
-      {/* glitter drifting in the station's low gravity */}
-      <Sparkles
-        count={calm ? 0 : 70}
-        scale={[15, 5, 14]}
-        position={[0, 2.8, -0.5]}
-        size={1.8}
-        speed={calm ? 0 : 0.12}
-        color="#cfd8ff"
-        opacity={0.4}
-      />
       <OrbitNpcs onDrink={orderSoda} />
     </>
   );

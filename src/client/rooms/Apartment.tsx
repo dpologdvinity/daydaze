@@ -1,5 +1,9 @@
-// A player's apartment: the room shell plus the furniture, art and pottery
-// they placed, drawn from the home save.
+// A player's apartment: a rented walk-up one-bedroom (cream plaster, a painted
+// brick back wall, an iron radiator under a double-hung window with a fire
+// escape and skyline beyond, a second window with an air conditioner, hardwood
+// floor) plus the furniture, art and pottery they placed, drawn from the home
+// save. The shell's fittings are one merged Kit (./apartmentbuild/build.ts);
+// the furniture, carry and hotspot logic below is unchanged.
 import { useThree } from "@react-three/fiber";
 import { pottery } from "./pottery/session.ts";
 import { PotMesh } from "./pottery/PotMesh.tsx";
@@ -14,6 +18,8 @@ import { artworkUrl, fitInside, type ArtworkId } from "../../game/artworks.ts";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Batch } from "./shared/batch.ts";
+import { Kit } from "./food/real/kit.ts";
+import { buildFlat } from "./apartmentbuild/build.ts";
 import { plant, poster, stringLights } from "./shared/details.ts";
 import { GOLD, canvasTex } from "./shared/materials.ts";
 import { usePaintingTexture } from "./gallery/painting.ts";
@@ -91,7 +97,7 @@ export function Apartment({
     <>
       <color attach="background" args={["#120a1c"]} />
       <HdriLight file="anniversary_lounge" intensity={0.45} />
-      <hemisphereLight args={["#ffe3f4", "#6a4a78", 1.5]} />
+      <hemisphereLight args={["#fff0e4", "#8a6a70", 1.5]} />
       <pointLight
         position={[0, 2.8, 0]}
         color="#ffd08a"
@@ -102,10 +108,11 @@ export function Apartment({
         width={8}
         depth={6}
         center={[0, 0]}
-        color="#d9b8a0"
+        color="#c4b09c"
         texture={{ id: "herringbone_parquet", scale: 0.5 }}
-        mirror={0.3}
-        low={{ metalness: 0, roughness: 0.9 }}
+        matte
+        roughness={0.7}
+        low={{ metalness: 0, roughness: 0.7 }}
         onPick={carry.onPick}
       />
       <PortalPads room={ROOMS.apartment} color="#ffd166" />
@@ -133,8 +140,33 @@ export function Apartment({
         aria-label="Practice shelf"
       >
         <boxGeometry args={[0.9, 2.2, 0.5]} />
-        <meshStandardMaterial color="#6fd3ff" emissive="#1c5f7a" />
+        <meshStandardMaterial color="#8a6a4a" roughness={0.7} />
       </mesh>
+      {/* the second window, in the west wall, with an air conditioner on its sill */}
+      <mesh position={[-3.945, 1.6, 2]} rotation-y={Math.PI / 2}>
+        <planeGeometry args={[1.4, 1.2]} />
+        <meshBasicMaterial color={sky} toneMapped={false} />
+      </mesh>
+      <Suspense fallback={null}>
+        <Prop
+          model="exterior_aircon_unit"
+          dir="nightlife"
+          width={0.5}
+          depth={0.7}
+          height={0.5}
+          yaw={Math.PI / 2}
+          position={[-3.62, 0.98, 2]}
+        />
+        <Prop
+          model="Ukulele_01"
+          dir="nightlife"
+          width={0.5}
+          depth={0.1}
+          height={0.17}
+          yaw={Math.PI / 2}
+          position={[-3.9, 1.9, -1.9]}
+        />
+      </Suspense>
     </>
   );
 }
@@ -440,17 +472,26 @@ function FloorPropGroup({ group }: { group: FloorGroup }) {
   );
 }
 
-// lilac plaster over white baseboards, with crown molding
+// cream plaster over white baseboards, with crown molding, and a painted
+// brick back wall
 const WALL = surface("painted_plaster_wall", {
   scale: 0.6,
-  color: "#a07ab8",
+  color: "#fff0dc",
+});
+const BRICK = surface("white_bricks", {
+  scale: 0.5,
+  color: "#f3e6d6",
+  roughness: 0.9,
 });
 const TRIM = surface("white_plaster_02", {
   scale: 2,
   color: "#fff8f4",
   roughness: 0.5,
 });
-const CURTAIN = surface("velour_velvet", { scale: 2, color: "#ffb0d8" });
+const CURTAIN = new THREE.MeshStandardMaterial({
+  color: "#e6d9c3",
+  roughness: 0.95,
+});
 
 /** Trim, a framed window with curtains and a sill plant, pictures and
  * bulbs over the window: the walls only, so the floor stays yours. */
@@ -499,16 +540,22 @@ function buildDressing() {
 
 function Walls() {
   const dressing = useMemo(buildDressing, []);
+  const flat = useMemo(() => {
+    const kit = new Kit();
+    buildFlat(kit);
+    return kit.build();
+  }, []);
   return (
     <>
       <primitive object={dressing} />
+      <primitive object={flat} />
       <mesh position={[-4, 1.5, 0]} material={WALL}>
         <boxGeometry args={[0.1, 3, 6]} />
       </mesh>
       <mesh position={[4, 1.5, 0]} material={WALL}>
         <boxGeometry args={[0.1, 3, 6]} />
       </mesh>
-      <mesh position={[0, 1.5, -3]} material={WALL}>
+      <mesh position={[0, 1.5, -3]} material={BRICK}>
         <boxGeometry args={[8, 3, 0.1]} />
       </mesh>
     </>

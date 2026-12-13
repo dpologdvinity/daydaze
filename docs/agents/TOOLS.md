@@ -12,6 +12,17 @@ when something seems missing; update this file when the owner changes them.
 | `chrome-devtools` | live Chrome on 127.0.0.1:9222: perf traces, console, network, screenshots | Claude, Codex and Antigravity |
 | `context7` (plugin + standalone) | library docs (three, drei, R3F, Vite, Playwright…) | duplicate entries, harmless |
 | `meshy` | AI 3D generation | Claude only; costs the owner credits: ask first; subscription ends ~2026-11-16 |
+| `blender-official` | official Blender Lab MCP server: 26 tools (run Python in Blender, scene and datablock summaries, bpy API and manual search, viewport and thumbnail renders) | Claude, Codex, Antigravity and opencode. Setup and limits below |
+
+### `blender-official` (Blender Lab MCP, Blender 5.1+)
+
+Two parts joined by a TCP socket: a Blender extension (`mcp`, from `projects.blender.org/lab/blender_mcp`) and a stdio server `blender-mcp` (Python, in a uv venv at `~/.local/share/blender-mcp-official/.venv`). The older community `mcp-for-blender` uses port 9876; this one uses 9877 so both can run.
+
+- One-time setup: `bash scripts/blender-mcp.sh setup` (clones the repo to `~/.cache/blender_mcp_src`, builds and enables the extension in the user's Blender, creates the venv).
+- Start: nothing by hand. The MCP entrypoint `bash scripts/blender-mcp.sh` starts `blender --background --online-mode --command blender_mcp --port 9877` if the port is closed (log in `/tmp/blender-mcp-official/`), then runs the stdio server. `--online-mode` is required or the add-on refuses to start.
+- Headless limits: the `_for_cli` tools and `execute_blender_code` work; screenshot, `jump_to_*` and viewport tools need a Blender with a UI (start Blender normally and use the add-on's Start button, or set `BLENDER_MCP_PORT=9876`).
+- It runs LLM-written Python with no sandbox: it can read and delete anything the user can. Keep work inside the worktree and never point it at secrets.
+- Stop it: kill the `blender` PID on 9877 (`ss -ltnp | grep 9877`).
 
 Browser tests use the repo's Playwright (`npm run test:e2e:*`), not an MCP server.
 

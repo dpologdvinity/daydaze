@@ -20,9 +20,10 @@ import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useGardenState } from "./garden/gardenSession.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
+import { DaySky } from "./shared/DaySky.tsx";
+import { RealTrees } from "./shared/RealTrees.tsx";
 import { useWorkClip } from "./shared/game3d/workClip.ts";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { RoomSky } from "./shared/RoomSky.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { GardenDressing } from "./garden/Dressing.tsx";
 import { Butterflies } from "../world/Butterflies.tsx";
@@ -271,32 +272,17 @@ function WaterStation() {
   );
 }
 
-/** Perimeter trees surrounding the community garden lot. */
-function SurroundingTrees() {
-  const trees: [number, number, string, number][] = [
-    [-21, -12, "commontree-1", 0.7],
-    [-21, 0, "commontree-2", 0.65],
-    [-21, 12, "commontree-1", 0.75],
-    [21, -12, "commontree-2", 0.7],
-    [21, 0, "commontree-1", 0.65],
-    [21, 12, "commontree-2", 0.72],
-    [-10, -17, "commontree-1", 0.68],
-    [10, -17, "commontree-2", 0.72],
-  ];
-
-  return (
-    <group>
-      {trees.map(([x, z, model, s], i) => (
-        <ModelInstance
-          key={i}
-          path={`/models/nature/${model}.glb`}
-          position={[x, 0, z]}
-          scale={s}
-        />
-      ))}
-    </group>
-  );
-}
+/** Perimeter trees round the community garden lot: the city's photoreal trees. */
+const TREES = [
+  [-21, -12, 0.9],
+  [-21, 0, 0.8],
+  [-21, 12, 0.95],
+  [21, -12, 0.85],
+  [21, 0, 0.8],
+  [21, 12, 0.9],
+  [-10, -17, 0.85],
+  [10, -17, 0.9],
+].map(([x, z, scale]) => ({ x: x ?? 0, z: z ?? 0, scale: scale ?? 1 }));
 
 /**
  * The Suburbia Community Garden scene: 8 raised beds, crop growth stages,
@@ -311,9 +297,10 @@ export function Garden({ onPick }: { onPick: PickHandler }): JSX.Element {
   return (
     <>
       <color attach="background" args={["#cde3f7"]} />
-      <RoomSky horizon="#cde3f7" />
       <fog attach="fog" args={["#cde3f7", 32, 100]} />
-      <hemisphereLight args={["#fffbe6", "#3d6b1f", 1.8]} />
+      {/* a real partly cloudy sky on the high tier, the gradient dome on the low */}
+      <DaySky horizon="#cde3f7" />
+      <hemisphereLight args={["#fffbe6", "#3d6b1f", 0.7]} />
       <directionalLight
         position={[14, 22, 12]}
         intensity={1.75}
@@ -325,8 +312,9 @@ export function Garden({ onPick }: { onPick: PickHandler }): JSX.Element {
         width={W}
         depth={D}
         center={[0, 0]}
-        color="#558b2f"
-        texture={{ id: "leafy_grass", scale: 0.25 }}
+        color="#d4e8b0"
+        texture={{ id: "lawn_grass", scale: 0.4 }}
+        roughness={0.95}
         low={{ metalness: 0, roughness: 0.9 }}
         mirror={0}
         onPick={onPick}
@@ -382,7 +370,7 @@ export function Garden({ onPick }: { onPick: PickHandler }): JSX.Element {
 
       {/* Surrounding nature trees */}
       <Suspense fallback={null}>
-        <SurroundingTrees />
+        <RealTrees trees={TREES} />
       </Suspense>
 
       {/* Neighbor gardener NPCs with handwritten lines */}

@@ -22,12 +22,16 @@ import {
   GROWTH_CAP,
   GROWTH_MODELS,
   GROWTH_RANGE,
+  PARK,
+  parkLilyPads,
+  parkWear,
   type GrowthKind,
 } from "./park.ts";
 import { elBoxes } from "./el.ts";
 import { RESIDENTS, dogParkNear } from "./dogPark.ts";
 import { AUDIENCE_DRAWN, BAND, CHAIRS, shellNear } from "./bandShell.ts";
 import { PEDESTRIANS } from "./pedestrians.ts";
+import { PED_DOLL_CALLS, PED_DOLL_TRIS } from "./streetLook.ts";
 import { CHAT_GROUPS, nearestChatGroups } from "./chatGroups.ts";
 import { wildlifeFor, wildlifeNear } from "./parkWildlife.ts";
 import { PARK_FLOCKS, flockNear } from "../butterflies.ts";
@@ -87,35 +91,41 @@ export const MODEL_COST: Readonly<
   Record<string, { tris: number; parts: number }>
 > = {
   "doll/body-lo": { tris: 3168, parts: 1 },
-  "doll/hair-bob-lo": { tris: 992, parts: 1 },
+  // hair: the strands plus the root cap they grow from (hair_roots.py)
+  "doll/hair-bob-lo": { tris: 1127, parts: 2 },
   "doll/top-tee-lo": { tris: 504, parts: 1 },
   "doll/bottom-skinny-jeans-lo": { tris: 342, parts: 1 },
   "doll/shoes-platforms-lo": { tris: 1286, parts: 1 },
   "vendors/truck": { tris: 3360, parts: 1 },
   "vendors/cart": { tris: 1054, parts: 1 },
   "doll/body": { tris: 31468, parts: 4 },
-  "doll/hair-bob": { tris: 4976, parts: 1 },
+  "doll/hair-bob": { tris: 5656, parts: 2 },
   "doll/top-tee": { tris: 2524, parts: 1 },
   "doll/bottom-skinny-jeans": { tris: 1712, parts: 1 },
   "doll/shoes-platforms": { tris: 6436, parts: 1 },
-  "nature/street-tree-1-lo": { tris: 493, parts: 2 },
-  "nature/street-tree-2-lo": { tris: 509, parts: 2 },
-  "nature/street-tree-3-lo": { tris: 396, parts: 2 },
-  "nature/street-tree-4-lo": { tris: 525, parts: 2 },
-  "nature/street-tree-5-lo": { tris: 353, parts: 2 },
-  "nature/street-tree-6-lo": { tris: 367, parts: 2 },
-  "nature/street-tree-7-lo": { tris: 542, parts: 2 },
-  "nature/street-tree-8-lo": { tris: 334, parts: 2 },
-  "nature/street-tree-9-lo": { tris: 400, parts: 2 },
+  "nature/real-tree-1-lo": { tris: 738, parts: 2 },
+  "nature/real-tree-2-lo": { tris: 468, parts: 2 },
+  "nature/real-tree-3-lo": { tris: 573, parts: 2 },
+  "nature/real-tree-4-lo": { tris: 443, parts: 2 },
+  "nature/real-tree-5-lo": { tris: 564, parts: 2 },
+  "nature/real-tree-6-lo": { tris: 800, parts: 2 },
+  "nature/real-tree-7-lo": { tris: 684, parts: 2 },
+  "nature/real-tree-8-lo": { tris: 458, parts: 2 },
   "nature/grass-common-tall-lo": { tris: 118, parts: 1 },
   "nature/grass-wispy-short-lo": { tris: 210, parts: 1 },
   "nature/fern-1-lo": { tris: 96, parts: 1 },
-  "nature/bush-common-lo": { tris: 300, parts: 1 },
+  "nature/shrub-boxwood-lo": { tris: 869, parts: 1 },
+  "nature/shrub-privet-lo": { tris: 1142, parts: 1 },
+  "nature/shrub-laurel-lo": { tris: 828, parts: 1 },
+  "nature/shrub-juniper-lo": { tris: 722, parts: 1 },
+  "nature/shrub-flowering-lo": { tris: 1428, parts: 3 },
+  "nature/shrub-rose-lo": { tris: 1358, parts: 3 },
   "nature/flower-3-group-lo": { tris: 265, parts: 2 },
   "nature/flower-4-group-lo": { tris: 800, parts: 2 },
   "nature/rock-medium-1-lo": { tris: 50, parts: 1 },
   "street/lamp": { tris: 350, parts: 3 },
-  "street/hydrant": { tris: 300, parts: 2 },
+  "street/hydrant": { tris: 1492, parts: 1 },
+  "street/hydrant-lo": { tris: 636, parts: 1 },
   "street/trashcan": { tris: 249, parts: 2 },
   "street/bench": { tris: 350, parts: 2 },
   "street/boardbench": { tris: 350, parts: 2 },
@@ -124,14 +134,14 @@ export const MODEL_COST: Readonly<
   "street/vending": { tris: 262, parts: 3 },
   "street/meter": { tris: 164, parts: 3 },
   "street/bikerack": { tris: 800, parts: 1 },
-  "street/planter": { tris: 622, parts: 3 },
+  "street/planter": { tris: 7020, parts: 3 },
   "garden/ivy-arch": { tris: 892, parts: 1 },
   "garden/rose-arch": { tris: 2824, parts: 1 },
-  "garden/flower-box": { tris: 1330, parts: 1 },
+  "garden/flower-box": { tris: 3271, parts: 4 },
   "garden/herb-3": { tris: 612, parts: 1 },
   "garden/hanging-planter": { tris: 1254, parts: 1 },
   "garden/wisteria": { tris: 20032, parts: 3 },
-  "garden/hedge": { tris: 917, parts: 1 },
+  "garden/hedge": { tris: 280, parts: 1 },
   "garden/ivy": { tris: 82, parts: 1 },
   "garden/ivy-2": { tris: 45, parts: 1 },
   "garden/ivy-3": { tris: 31, parts: 1 },
@@ -159,14 +169,14 @@ export const MODEL_COST: Readonly<
   "street/trafficlight-lo": { tris: 200, parts: 1 },
   "street/bikerack-lo": { tris: 180, parts: 1 },
   "street/newsbox-lo": { tris: 200, parts: 2 },
-  "street/planter-lo": { tris: 179, parts: 3 },
+  "street/planter-lo": { tris: 642, parts: 2 },
   "park/fountain-lo": { tris: 220, parts: 1 },
   "garden/wisteria-lo": { tris: 1200, parts: 2 },
   "garden/rose-arch-lo": { tris: 350, parts: 1 },
-  "garden/flower-box-lo": { tris: 240, parts: 1 },
+  "garden/flower-box-lo": { tris: 1054, parts: 4 },
   "garden/hanging-planter-lo": { tris: 240, parts: 1 },
   "garden/ivy-arch-lo": { tris: 200, parts: 1 },
-  "garden/hedge-lo": { tris: 200, parts: 1 },
+  "garden/hedge-lo": { tris: 280, parts: 1 },
   "park/fountain": { tris: 899, parts: 1 },
   "park/gazebo": { tris: 358, parts: 1 },
   "park/rowboat": { tris: 350, parts: 1 },
@@ -209,28 +219,28 @@ export const MODEL_COST: Readonly<
   // the downloaded car bodies (src/game/driving/bodies.ts): near for the
   // player's own car, -lo for traffic on the low tier. Each file holds ONE
   // wheel, drawn four times (WHEEL_TRIS adds the other three).
-  "cars/sedan": { tris: 1694, parts: 6 },
-  "cars/hatch": { tris: 1864, parts: 6 },
-  "cars/suv": { tris: 2034, parts: 6 },
-  "cars/coupe": { tris: 1818, parts: 6 },
-  "cars/sports": { tris: 1888, parts: 6 },
-  "cars/cop": { tris: 1972, parts: 6 },
-  "cars/taxi": { tris: 2018, parts: 6 },
-  "cars/ambulance": { tris: 1118, parts: 5 },
+  "cars/sedan": { tris: 3419, parts: 6 },
+  "cars/hatch": { tris: 3420, parts: 6 },
+  "cars/suv": { tris: 3419, parts: 6 },
+  "cars/coupe": { tris: 3419, parts: 6 },
+  "cars/sports": { tris: 3416, parts: 6 },
+  "cars/cop": { tris: 3420, parts: 6 },
+  "cars/taxi": { tris: 3419, parts: 6 },
+  "cars/ambulance": { tris: 5416, parts: 6 },
   "cars/schoolbus": { tris: 1254, parts: 5 },
-  "cars/sedan-lo": { tris: 724, parts: 5 },
-  "cars/hatch-lo": { tris: 726, parts: 5 },
-  "cars/suv-lo": { tris: 724, parts: 5 },
-  "cars/coupe-lo": { tris: 726, parts: 5 },
-  "cars/sports-lo": { tris: 724, parts: 5 },
-  "cars/cop-lo": { tris: 724, parts: 5 },
-  "cars/taxi-lo": { tris: 722, parts: 5 },
-  "cars/ambulance-lo": { tris: 725, parts: 5 },
+  "cars/sedan-lo": { tris: 911, parts: 5 },
+  "cars/hatch-lo": { tris: 916, parts: 5 },
+  "cars/suv-lo": { tris: 916, parts: 5 },
+  "cars/coupe-lo": { tris: 914, parts: 5 },
+  "cars/sports-lo": { tris: 912, parts: 5 },
+  "cars/cop-lo": { tris: 915, parts: 5 },
+  "cars/taxi-lo": { tris: 916, parts: 5 },
+  "cars/ambulance-lo": { tris: 894, parts: 5 },
   "cars/schoolbus-lo": { tris: 725, parts: 5 },
 };
 
 /** The low tier's far-twin tree model for a variant (CityTrees). */
-const treeModel = (variant: number) => `nature/street-tree-${variant + 1}-lo`;
+const treeModel = (variant: number) => `nature/real-tree-${variant + 1}-lo`;
 /** A furniture kind's model (CityFurniture's url). */
 const furnitureModel = (kind: FurnitureKind, far = false) =>
   `${MODEL_DIR[kind] ?? "street"}/${kind}${far ? "-lo" : ""}`;
@@ -246,11 +256,6 @@ export function modelsInBudget(): string[] {
     "doll/shoes-platforms-lo",
     "vendors/truck",
     "vendors/cart",
-    "doll/body",
-    "doll/hair-bob",
-    "doll/top-tee",
-    "doll/bottom-skinny-jeans",
-    "doll/shoes-platforms",
     ...Array.from({ length: TREE_VARIANTS }, (_, i) => treeModel(i)),
     ...Object.keys(MODEL_COST).filter(
       (k) =>
@@ -357,6 +362,26 @@ export function trafficCost(at: Vec2): {
 }
 
 /**
+ * The park's own ground (ParkGround.tsx): the pond's lathed bank (48 x 7
+ * quads), its water disc (48), the lily pads (12 each), the worn-earth decals
+ * (2 each), the fountain's plaza ring (40 x 5 quads) and its basin and tier
+ * (40 x 6, 32 x 14). Six draws, drawn whenever the park is within
+ * PARK_GROUND_RANGE meters of her.
+ */
+export const PARK_GROUND = {
+  drawCalls: 6,
+  triangles:
+    48 * 7 * 2 +
+    48 +
+    parkLilyPads().length * 12 +
+    parkWear().length * 2 +
+    40 * 5 * 2 +
+    40 * 6 * 2 +
+    32 * 14 * 2,
+} as const;
+const PARK_GROUND_RANGE = 120;
+
+/**
  * The kerb-parked cars within range of `at` on the low tier, each as its
  * body's distance twin, one merged draw per body in range (their own meshes,
  * apart from the traffic's). Exact: the spots are fixed.
@@ -389,8 +414,9 @@ function costOf(model: string): { tris: number; parts: number } {
 }
 
 /** The El is always drawn: four merged box meshes (trestle, stone, rails,
- * roofs) and three train cars of about 1,600 triangles each. */
-const EL_TRIANGLES = elBoxes([]).length * 12 + 3 * 1600;
+ * roofs) without the girder detail the low tier skips, and three train cars
+ * of about 1,600 triangles each. */
+const EL_TRIANGLES = elBoxes([], false).length * 12 + 3 * 1600;
 const EL_DRAW_CALLS = 4 + 3;
 /** The avenue's wear marks and the El's shade band (wear.ts): one draw each, always drawn. */
 const WEAR_TOTAL = avenueWear().length * WEAR_TRIANGLES + 2;
@@ -545,12 +571,16 @@ export function liveCost(
   const fly = costOf("butterfly/butterfly");
   return {
     // one instanced draw per look and stride in use
+    // a walker's doll is dressed from the wardrobe (streetLook.ts), so it
+    // costs its own cap; the chat groups and the band wear the plain far outfit
     drawCalls:
-      (dolls + bandDolls + chatDolls) * NPC_DOLL_CALLS +
+      dolls * PED_DOLL_CALLS +
+      (bandDolls + chatDolls) * NPC_DOLL_CALLS +
       (crowd > 0 ? 8 : 0) +
       (butterflies > 0 ? fly.parts : 0),
     triangles:
-      (dolls + bandDolls + chatDolls) * NPC_DOLL_TRIS +
+      dolls * PED_DOLL_TRIS +
+      (bandDolls + chatDolls) * NPC_DOLL_TRIS +
       crowd * CROWD_FIGURE_TRIS +
       butterflies * fly.tris,
   };
@@ -653,26 +683,12 @@ export function lowTierCost(
   add("vendors/truck");
   for (const cart of FOOD_CARTS)
     if (away(cart.at[0], cart.at[1]) <= FOOD_DRAW_RANGE) add("vendors/cart");
-  // Vendors stand at least 16 m apart. At most one can wear a full costume
-  // within HumanDoll's 4.6 m low-tier LOD range; neighbors wear low twins.
-  // Pulled out to the overview the camera is far from every doll: all wear low twins.
-  const fullVendor =
-    bays &&
-    FOOD_CARTS.some((cart) => away(cart.at[0], cart.at[1]) < VENDOR_RANGE);
-  if (fullVendor) {
-    for (const model of [
-      "doll/body",
-      "doll/hair-bob",
-      "doll/top-tee",
-      "doll/bottom-skinny-jeans",
-      "doll/shoes-platforms",
-    ])
-      add(model);
-  }
+  // On the low tier every NPC doll wears its low twin at any distance
+  // (HumanDoll's LOW_TIER_FAR is 0), the vendors included.
   const nearbyVendors = FOOD_CARTS.filter(
     (cart) => away(cart.at[0], cart.at[1]) < VENDOR_RANGE,
   ).length;
-  for (let i = fullVendor ? 1 : 0; i < nearbyVendors; i++) {
+  for (let i = 0; i < nearbyVendors; i++) {
     for (const model of [
       "doll/body-lo",
       "doll/hair-bob-lo",
@@ -734,7 +750,7 @@ export function lowTierCost(
     drawCalls += cost.parts;
     triangles += cost.tris * n;
     tally(
-      model.startsWith("nature/street-tree") ? "trees" : model,
+      model.startsWith("nature/real-tree") ? "trees" : model,
       cost.tris * n,
     );
   }
@@ -780,6 +796,16 @@ export function lowTierCost(
   drawCalls += kerb.drawCalls;
   triangles += kerb.triangles;
   tally("kerb", kerb.triangles);
+  // the park's pond bank, water, pads, worn earth and plaza
+  const toPark = Math.hypot(
+    Math.max(PARK.x0 - at[0], 0, at[0] - PARK.x1),
+    Math.max(PARK.z0 - at[1], 0, at[1] - PARK.z1),
+  );
+  if (toPark <= PARK_GROUND_RANGE) {
+    drawCalls += PARK_GROUND.drawCalls;
+    triangles += PARK_GROUND.triangles;
+    tally("park ground", PARK_GROUND.triangles);
+  }
   return {
     drawCalls,
     triangles,

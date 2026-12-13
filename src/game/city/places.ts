@@ -11,6 +11,7 @@ import {
 import { neighborhoodAt } from "./cells.ts";
 import { BUS_STOPS } from "./transit.ts";
 import { ADULT_ROOMS } from "../age.ts";
+import { walkInFor } from "./walkIns.ts";
 
 export type Place = { id: Neighborhood; label: string; spawn: Spawn };
 
@@ -88,7 +89,8 @@ export type VenuePlace = {
  * you land on the sidewalk outside it, where its exit puts you. */
 export const VENUE_PLACES: readonly VenuePlace[] = BUILDINGS.flatMap(
   (b): VenuePlace[] => {
-    const room = b.door?.target;
+    // a walk-in venue has an open doorway instead of a door portal
+    const room = b.door?.target ?? walkInFor(b.id)?.venue;
     // the 18+ rooms stay off the map until the age check ships
     if (!room || room === "city" || ADULT_ROOMS.has(room)) return [];
     const out = ROOMS[room].portals.find((p) => p.target === "city");

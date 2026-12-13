@@ -34,6 +34,11 @@ export const TABLES: readonly Vec2[] = [
   [4.4, 3.4],
 ];
 
+/** The roaster in the back right corner, on its green-coffee pallet. */
+export const ROASTER = { x0: 4.9, x1: 6.9, z0: -5.9, z1: -3.9 } as const;
+/** The window bar along the east wall and the stools tucked under it. */
+export const WINDOW_BAR = { x0: 6.2, x1: 7, z0: -2.4, z1: 3.4 } as const;
+
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -46,4 +51,6 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   // the back counter under the shelves
   box(COUNTER.x0, -6, COUNTER.x1, -5.5),
   ...TABLES.map(([x, z]) => box(x - 0.4, z - 0.4, x + 0.4, z + 0.4)),
+  box(ROASTER.x0, ROASTER.z0, ROASTER.x1, ROASTER.z1),
+  box(WINDOW_BAR.x0, WINDOW_BAR.z0, WINDOW_BAR.x1, WINDOW_BAR.z1),
 ];

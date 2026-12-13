@@ -3,7 +3,9 @@
 // laserTag session each frame from the player's position and leaves the game on
 // unmount.
 
+import { buildLaserTag } from "./lasertag/build.ts";
 import { Range } from "./lasertag/Range.tsx";
+import { disposeGroup } from "./food/real/kit.ts";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
@@ -416,6 +418,8 @@ export function LaserTag({
   const paint = useMemo(splatter, []);
   useEffect(() => () => paint.dispose(), [paint]);
   const shell = useShell(paint);
+  const fitout = useMemo(buildLaserTag, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
   useEffect(() => () => laserTag.leave(), []);
   useFrame((_, dt) => {
     laserTag.you.at = [player.pos.x, player.pos.z];
@@ -436,13 +440,15 @@ export function LaserTag({
       <Floor
         width={W}
         depth={D}
-        color="#3a2a6a"
+        color="#2a2048"
         texture={{ id: "rubber_tiles", scale: 0.5 }}
-        low={{ metalness: 0.1, roughness: 0.6 }}
+        matte
+        roughness={0.85}
         onPick={onPick}
       />
       <PortalPads room={ROOMS["laser-tag"]} color="#4fe3ff" />
       <primitive object={shell} />
+      <primitive object={fitout} />
       <Suspense fallback={<CoverFallback />}>
         <CoverModels />
       </Suspense>

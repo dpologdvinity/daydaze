@@ -1,22 +1,17 @@
-// The Velvet Room's half-round tufted velvet booth with gold piping, rose
-// buttons and a lacquer table, placed at BOOTH from layout.ts. Booth geometry
+// The Velvet Room's half-round tufted oxblood booth with brass piping and
+// buttons and a dark wood table, placed at BOOTH from layout.ts. Booth geometry
 // is in the booth's own frame (inFrame); the cocktails are in room coordinates.
 
 import { useMemo } from "react";
 import * as THREE from "three";
 import { Batch } from "../shared/batch.ts";
-import { GOLD, LACQUER } from "../shared/materials.ts";
 import { BOOTH } from "./layout.ts";
 import { Cocktails } from "./Props.tsx";
 import { inFrame } from "../shared/place.ts";
-import { NEON_WARM, VELVET } from "./materials.ts";
+import { BRASS_METAL, CANDLE_GLOW, VELVET, WOOD_TOP } from "./materials.ts";
 
 const SPAN = 1.85;
-const BUTTON = new THREE.MeshStandardMaterial({
-  color: "#ff4fa8",
-  roughness: 0.35,
-  metalness: 0.2,
-});
+const BUTTON = BRASS_METAL;
 
 function sectorShape(r0: number, r1: number, a0: number, a1: number) {
   const s = new THREE.Shape();
@@ -79,24 +74,24 @@ export function Booth() {
     // gold piping on the seat edge and along the top of the back
     const pipe = (pts: THREE.Vector3[]) =>
       new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.012, 6);
-    at.add(pipe(arc(1.5, 0.42, -SPAN, SPAN, 40)), GOLD);
-    at.add(pipe(arc(1.68, 1.01, -SPAN, SPAN, 40)), GOLD);
+    at.add(pipe(arc(1.5, 0.42, -SPAN, SPAN, 40)), BRASS_METAL);
+    at.add(pipe(arc(1.68, 1.01, -SPAN, SPAN, 40)), BRASS_METAL);
 
     // brass ring at the foot of the booth
-    at.add(new THREE.RingGeometry(1.48, 1.74, 64, 1, -1.9, 3.8), GOLD, {
+    at.add(new THREE.RingGeometry(1.48, 1.74, 64, 1, -1.9, 3.8), BRASS_METAL, {
       position: [0, 0.04, 0],
       rotation: [-Math.PI / 2, 0, 0],
     });
 
     // table: gold stem, lacquer top with a gold rim, two tealights
     const table = [-0.25, 0, 0] as const;
-    at.add(new THREE.CylinderGeometry(0.05, 0.16, 0.72, 16), GOLD, {
+    at.add(new THREE.CylinderGeometry(0.05, 0.16, 0.72, 16), BRASS_METAL, {
       position: [table[0], 0.36, table[2]],
     });
-    at.add(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 40), LACQUER, {
+    at.add(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 40), WOOD_TOP, {
       position: [table[0], 0.73, table[2]],
     });
-    at.add(new THREE.TorusGeometry(0.5, 0.018, 8, 48), GOLD, {
+    at.add(new THREE.TorusGeometry(0.5, 0.018, 8, 48), BRASS_METAL, {
       position: [table[0], 0.73, table[2]],
       rotation: [Math.PI / 2, 0, 0],
     });
@@ -105,7 +100,7 @@ export function Booth() {
       [-0.18, 0.05],
       [-0.05, -0.05],
     ])
-      at.add(tealight, NEON_WARM, { position: [x - 0.25, 0.76, z] });
+      at.add(tealight, CANDLE_GLOW, { position: [x - 0.25, 0.76, z] });
 
     return batch.build();
   }, []);
@@ -116,12 +111,12 @@ export function Booth() {
         items={[
           {
             position: [BOOTH.x - 0.1, BOOTH.y + 0.75, BOOTH.z + 0.18],
-            color: "#ff2f4a",
+            color: "#8a2a1a",
             scale: 0.85,
           },
           {
             position: [BOOTH.x - 0.15, BOOTH.y + 0.75, BOOTH.z - 0.22],
-            color: "#ffc21f",
+            color: "#c9a45a",
             scale: 0.85,
           },
         ]}

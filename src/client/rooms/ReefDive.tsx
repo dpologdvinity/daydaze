@@ -1,7 +1,7 @@
 // The Reef Dive room: an underwater reef and wreck with air that runs down,
 // following the dive rules in `game/dive.ts`.
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   LADDER,
@@ -19,8 +19,11 @@ import {
 import { ROOMS } from "../../game/rooms.ts";
 import { Creature } from "../creatures/Creature.tsx";
 import { useReducedMotion } from "../motion.ts";
+import { groundMaps, worldMapped } from "../city/worldTexture.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";
 import { Scatter, Single } from "./ocean/ReefProps.tsx";
+import { Scatter as ModelScatter } from "./zoo/Scatter.tsx";
+import { hash } from "../../game/city/hash.ts";
 import {
   endDive,
   readings,
@@ -39,6 +42,21 @@ const ROCKS = ["rock-pillar", "rock-flat", "rock-moss", "rock-spires"] as const;
 const clock = () => performance.now() / 1000;
 
 const SEABED_Z = -21;
+
+/** Conch shells (Poly Haven's Lambis Shell) lying on the sand round the ladder's foot. */
+const SHELLS = Array.from({ length: 14 }, (_, i) => {
+  const x = (hash(i, 91) - 0.5) * 22;
+  const z = -8 + hash(i, 92) * 15;
+  return {
+    x,
+    y: terrainY(x, z) + 0.02,
+    z,
+    yaw: hash(i, 93) * Math.PI * 2,
+    sx: 2.2,
+    sy: 2.2,
+    sz: 2.2,
+  };
+});
 
 /** The seabed mesh: a grid lifted by terrainY, so the dunes, ripples and
  * mounds are real shape the diver swims over. */
@@ -59,7 +77,8 @@ function Seabed({ onPick }: { onPick: PickHandler }) {
   const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
   const material = useMemo(() => {
     const m = new THREE.MeshStandardMaterial({
-      color: "#d8c08a",
+      ...groundMaps("coast_sand_02"),
+      color: "#f6e4b8",
       roughness: 0.95,
       emissive: "#0a3a4a",
     });
@@ -90,7 +109,8 @@ function Seabed({ onPick }: { onPick: PickHandler }) {
           ].join("\n"),
         );
     };
-    return m;
+    // real sand relief (Poly Haven Coast Sand 02), over the caustic net above
+    return worldMapped(m, 0.3, false, 0.25, true);
   }, [uniforms]);
   useEffect(() => () => material.dispose(), [material]);
   useFrame(({ clock: c }) => {
@@ -358,6 +378,9 @@ export function ReefDive({
           sink={0.3}
         />
       ))}
+      <Suspense fallback={null}>
+        <ModelScatter url="/models/water/lambis_shell.glb" spots={SHELLS} />
+      </Suspense>
       <Scatter name="jelly" items={jellies} floorY={terrainY} far={30} />
       <Single
         name="wreck"

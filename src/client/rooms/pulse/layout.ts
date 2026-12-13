@@ -5,6 +5,9 @@ import * as THREE from "three";
 /** Walls: the side walls at x = ±WALL_X and the back at z = BACK_Z. The street side is open. */
 export const WALL_X = 6.6;
 export const BACK_Z = -7;
+/** Ceiling height: a warehouse club's 5 m, black, with truss at TRUSS_Y. */
+export const HEIGHT = 5;
+export const TRUSS_Y = 4.2;
 
 /** The DJ booth's counter front, against the back of the dance floor. */
 export const DJ_BOOTH = new THREE.Vector3(0, 0, -5.3);

@@ -165,6 +165,7 @@ Mostly for Playwright tests and screenshots; each holds something still or previ
 | `?band=30`                                     | Holds the band shell's clock 30 s into the day's first set (`BandShell.tsx`).       |
 | `?market=1`                                    | Opens the farmers market now; `?market=0` shuts it (`FarmersMarket.tsx`).           |
 | `?bays=0`                                      | Turns the New York bays off, to compare budgets (`CityScene.tsx`).                  |
+| `?interiors=0`                                 | Leaves the walk-in shells empty, to compare budgets (`WalkInInteriors.tsx`).        |
 | `?elat=69`                                     | Freezes the El train timetable at that second; dev builds only (`elLayout.ts`).     |
 | `?elspeed=10`                                  | Runs the El timetable ten times faster (`elLayout.ts`).                             |
 | `?trip=5`                                      | Brings the first sidewalk trip forward to 5 m of walking (`SidewalkTrips.tsx`).     |

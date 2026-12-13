@@ -28,7 +28,11 @@ export const BENCH = { x0: -1.4, x1: 1.4, z0: -0.25, z1: 0.25 } as const;
 export const PLINTHS: readonly Vec2[] = [
   [-5, -1.5],
   [5, -1.5],
+  // the bust in the back corner, beside the easel's wall
+  [6.6, -5.4],
 ];
+/** The gallerist's desk by the door: a laptop, a guest book, a card reader. */
+export const DESK = { x0: 5.4, x1: 7.4, z0: 1.9, z1: 2.6 } as const;
 /** The easel, and where on the back wall the player's painting hangs. */
 export const EASEL: Vec2 = [-2.2, -4.7];
 export const OPEN_WALL = { x: 1.2, y: 2.4, size: 1.8 } as const;
@@ -44,4 +48,5 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BENCH.x0, BENCH.z0, BENCH.x1, BENCH.z1),
   ...PLINTHS.map(([x, z]) => box(x - 0.4, z - 0.4, x + 0.4, z + 0.4)),
   box(EASEL[0] - 0.4, EASEL[1] - 0.3, EASEL[0] + 0.4, EASEL[1] + 0.3),
+  box(DESK.x0, DESK.z0, DESK.x1, DESK.z1),
 ];

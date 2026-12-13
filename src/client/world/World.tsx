@@ -70,6 +70,7 @@ import { Confetti } from "./Confetti.tsx";
 import { CreatorFrame } from "./CreatorFrame.tsx";
 import { PetFollower } from "../creatures/PetFollower.tsx";
 import type { PetSave } from "../../game/pet.ts";
+import { useDaylight } from "../city/daylight.ts";
 
 // The dressing studio opens on demand and brings the whole human doll with it.
 const DressingStudio = lazy(() =>
@@ -449,9 +450,20 @@ function FpsMeter({ tier }: { tier: QualityTier }) {
  * on it casts them, riding along with the player so a small map around the doll
  * stays sharp wherever she walks.
  */
-function KeyLight({ player, shadows }: { player: Player; shadows: boolean }) {
+function KeyLight({
+  player,
+  shadows,
+  fill,
+}: {
+  player: Player;
+  shadows: boolean;
+  /** In the city the sun leads and this is only a soft fill. */
+  fill: boolean;
+}) {
   const light = useRef<THREE.DirectionalLight>(null);
   const target = useMemo(() => new THREE.Object3D(), []);
+  // the city's fill fades with the sun, so pale stone goes dark after dusk
+  const sun = useDaylight().sun;
   useEffect(() => {
     const l = light.current;
     if (!l) return;
@@ -477,7 +489,7 @@ function KeyLight({ player, shadows }: { player: Player; shadows: boolean }) {
         ref={light}
         position={[2, 5, 6]}
         color="#fff1f4"
-        intensity={2.2}
+        intensity={fill ? 0.35 * (0.15 + 0.85 * sun) : 2.2}
         castShadow={shadows}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-9}
@@ -868,7 +880,13 @@ export function World({
       dpr={[Math.min(1, active.scale), active.scale]}
       // native MSAA stays on: it is fixed when the context is made, and an
       // auto session starts on high and may step down to low, which needs it
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{
+        antialias: true,
+        powerPreference: "high-performance",
+        // AgX: filmic without the saturated ACES look, so scanned materials read as photographed
+        toneMapping: THREE.AgXToneMapping,
+        toneMappingExposure: 1.25,
+      }}
       camera={{ position: [6.4, 5.4, 10], fov: 38, near: 0.05, far: 600 }}
       onCreated={({ gl }) => {
         // the error check reads every program's info log, which makes the
@@ -911,7 +929,11 @@ export function World({
           />
           <Dancing mood={mood} move={dance} />
           <Wearing style={swimFor(def, swim)?.style ?? "outfit"} />
-          <KeyLight player={player} shadows={active.shadows} />
+          <KeyLight
+            player={player}
+            shadows={active.shadows}
+            fill={room === "city"}
+          />
           {/* a weekly night on here tints the light and fills the air */}
           {room !== "city" && (
             <Suspense fallback={null}>
@@ -926,6 +948,21 @@ export function World({
                 onPick={onPick}
                 car={car}
                 onPark={onPark}
+                renderRoom={(venue) => {
+                  // a walk-in venue's room, drawn inside its storefront
+                  const Inside = venue === "city" ? null : SCENES[venue];
+                  return Inside ? (
+                    <Inside
+                      onPick={onPick}
+                      onRide={onRide}
+                      onGame={onGame}
+                      player={player}
+                      home={home}
+                      onShelf={onShelf}
+                      onHome={onHome}
+                    />
+                  ) : null;
+                }}
               />
             ) : Room ? (
               <Room

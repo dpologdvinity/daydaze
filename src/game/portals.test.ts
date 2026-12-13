@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { arrive, portalAt } from "./portals.ts";
 import { ROOMS, isRoomId, type RoomDefinition } from "./rooms.ts";
 import { pointInPolygon } from "./walk.ts";
+import { WALK_INS } from "./city/walkIns.ts";
 
 const room: RoomDefinition = {
   id: "plaza",
@@ -121,7 +122,10 @@ test("every portal is reachable from inside its room", () => {
 test("every portal from A to B has a return portal from B to A", () => {
   for (const r of rooms) {
     for (const portal of r.portals) {
-      const back = ROOMS[portal.target].portals.some((p) => p.target === r.id);
+      // a walk-in venue's way back from the city is its open doorway
+      const back =
+        ROOMS[portal.target].portals.some((p) => p.target === r.id) ||
+        (portal.target === "city" && WALK_INS.some((w) => w.venue === r.id));
       assert.ok(back, `${portal.id} has no way back from ${portal.target}`);
     }
   }

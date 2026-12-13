@@ -9,6 +9,7 @@ import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import {
   avenueWear,
+  roadWear,
   SHADE,
   shadeOffset,
   WEAR_Y,
@@ -67,8 +68,8 @@ function drawAtlas(): HTMLCanvasElement {
       const cy = oy + TILE / 2 + (rand() - 0.5) * 80;
       const r = 30 + rand() * 50;
       const blot = g.createRadialGradient(cx, cy, 0, cx, cy, r);
-      blot.addColorStop(0, "rgba(5,6,10,0.85)");
-      blot.addColorStop(0.7, "rgba(8,9,14,0.6)");
+      blot.addColorStop(0, "rgba(5,6,10,0.5)");
+      blot.addColorStop(0.7, "rgba(8,9,14,0.3)");
       blot.addColorStop(1, "rgba(8,9,14,0)");
       g.fillStyle = blot;
       g.fillRect(cx - r, cy - r, r * 2, r * 2);
@@ -93,8 +94,11 @@ function drawAtlas(): HTMLCanvasElement {
         3,
       );
     }
-    g.strokeStyle = "rgba(6,6,8,0.7)";
-    g.lineWidth = 3;
+    // fresh fill reads darker than the worn surface, under a sealed seam
+    g.fillStyle = "rgba(14,14,16,0.38)";
+    g.fillRect(ox + 8, oy + 20, TILE - 16, TILE - 40);
+    g.strokeStyle = "rgba(6,6,8,0.85)";
+    g.lineWidth = 5;
     g.strokeRect(ox + 8, oy + 20, TILE - 16, TILE - 40);
     g.lineWidth = 1.5;
     g.beginPath();
@@ -165,7 +169,7 @@ function drawShade(): HTMLCanvasElement {
 export function AvenueWear(): JSX.Element {
   const day = useDaylight();
   const wear = useMemo(() => {
-    const marks = avenueWear();
+    const marks = [...avenueWear(), ...roadWear()];
     const geometry = new THREE.PlaneGeometry(1, 1);
     geometry.rotateX(-Math.PI / 2);
     const uv = new Float32Array(marks.length * 4);
@@ -202,10 +206,15 @@ vMapUv = (mapTransform * vec3(uv * aUv.zw + aUv.xy, 1.0)).xy;
     const p = new THREE.Vector3();
     const q = new THREE.Quaternion();
     const s = new THREE.Vector3();
+    const UP = new THREE.Vector3(0, 1, 0);
     marks.forEach((w, i) => {
       mesh.setMatrixAt(
         i,
-        m.compose(p.set(w.x, WEAR_Y, w.z), q, s.set(w.sx, 1, w.sz)),
+        m.compose(
+          p.set(w.x, WEAR_Y, w.z),
+          q.setFromAxisAngle(UP, w.yaw ?? 0),
+          s.set(w.sx, 1, w.sz),
+        ),
       );
     });
     mesh.frustumCulled = false;

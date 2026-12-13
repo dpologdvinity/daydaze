@@ -5,6 +5,7 @@
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
+import { useDetail } from "../world/quality.ts";
 import {
   Component,
   useEffect,
@@ -42,7 +43,8 @@ export const EL_MATERIALS: Record<ElBox["kind"], THREE.MeshStandardMaterial> = {
   steel: boxMapped(
     new THREE.MeshStandardMaterial({
       ...groundMaps("metal_plate"),
-      color: "#96ada7",
+      // the El is painted dark green steel, like the real ones
+      color: "#3a4a3e",
       roughness: 0.58,
       metalness: 0.32,
       emissive: "#22302d",
@@ -54,7 +56,7 @@ export const EL_MATERIALS: Record<ElBox["kind"], THREE.MeshStandardMaterial> = {
   stone: boxMapped(
     new THREE.MeshStandardMaterial({
       ...groundMaps("concrete_wall_008"),
-      color: "#d4cec4",
+      color: "#9a948c",
       roughness: 0.88,
       emissive: "#2a2630",
       emissiveIntensity: 0.4,
@@ -74,7 +76,7 @@ export const EL_MATERIALS: Record<ElBox["kind"], THREE.MeshStandardMaterial> = {
   roof: boxMapped(
     new THREE.MeshStandardMaterial({
       ...groundMaps("corrugated_iron"),
-      color: "#68aba0",
+      color: "#3b3f3a",
       roughness: 0.65,
       metalness: 0.22,
       emissive: "#163a35",
@@ -171,13 +173,16 @@ export function ElLine(): JSX.Element {
   const front = useGLTF(FRONT);
   const wagon = useGLTF(WAGON);
   const train = useRef<THREE.Group>(null);
+  // the girder detail (flanges, stiffeners, brackets) is a few thousand
+  // boxes the low tier's triangle budget cannot spare
+  const detail = useDetail();
   const trestle = useMemo(() => {
-    const boxes = elBoxes(CROSS);
+    const boxes = elBoxes(CROSS, detail !== "low");
     return KINDS.map((kind) => ({
       kind,
       geometry: merged(boxes.filter((b) => b.kind === kind)),
     }));
-  }, []);
+  }, [detail]);
   const cars = useMemo(() => {
     const f = firstMesh(front.scene);
     const w = firstMesh(wagon.scene);

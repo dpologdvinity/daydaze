@@ -1,105 +1,30 @@
-// The Blowout Bar salon scene on Gallery Row: styling chairs at lit mirrors, a
-// retail wall and reception. Tapping the stylist opens the salon shop through
-// openShop; chairs and desk come from SALON in src/game/salon.ts.
+// The Blowout Bar salon scene on Gallery Row: a Flatiron-style blow-dry bar.
+// Styling chairs at LED-framed mirrors, a product wall and reception. Tapping
+// the stylist opens the salon shop through openShop; chairs and desk come from
+// SALON in src/game/salon.ts. The static fit-out is one merged group
+// (salon/build.ts); the chairs are a downloaded model drawn instanced.
 
-import { useMemo, type JSX } from "react";
+import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { SALON } from "../../game/salon.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { openShop } from "../ui/shopRequest.ts";
+import { isMesh } from "../world/guards.ts";
+import { disposeGroup, DOWN } from "./food/real/kit.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
-import { hdr } from "./shared/materials.ts";
+import { HdriLight } from "./shared/HdriLight.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
-import { Batch } from "./shared/batch.ts";
-import { Bottles, type ShelfRow } from "./shared/Bottles.tsx";
-import { plant, poster, rug, shelf, stringLights } from "./shared/details.ts";
-import { GOLD } from "./shared/materials.ts";
-import { surface } from "../city/worldTexture.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
+import { H, buildSalon, ceilingMaterial } from "./salon/build.ts";
 
 const PINK = "#ff4fb3";
 const { bounds } = SALON;
 const W = bounds.x1 - bounds.x0;
 const D = bounds.z1 - bounds.z0;
-
-// blush plaster over white beadboard, white marble, pink vinyl chairs
-const PLASTER = surface("painted_plaster_wall", {
-  scale: 0.5,
-  color: "#ffd1e8",
-});
-const BEADBOARD = surface("wood_plank_wall", {
-  scale: 1.2,
-  color: "#fff6fa",
-  roughness: 0.6,
-});
-const MARBLE = surface("marble_01", {
-  scale: 0.8,
-  color: "#ffffff",
-  roughness: 0.25,
-});
-const VINYL = surface("leather_white", {
-  scale: 2.5,
-  color: PINK,
-  roughness: 0.45,
-});
-const SHELF_GLASS = new THREE.MeshStandardMaterial({
-  color: "#ffe8f4",
-  metalness: 0.4,
-  roughness: 0.05,
-});
-// the retail wall by reception: product on glass shelves, in the frame of
-// <Bottles> (x along the right wall, room z; z out from it)
-const SHELVES = [1.2, 1.65, 2.1];
-const ROWS: readonly ShelfRow[] = SHELVES.map((y) => ({
-  x0: -1.6,
-  x1: 1.6,
-  y,
-  z: 0.14,
-  count: 11,
-}));
-
-/** Beadboard, product shelves, beauty prints, plants, a rug and bulbs. */
-function buildDressing() {
-  const b = new Batch();
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  b.add(box, BEADBOARD, {
-    position: [0, 0.6, bounds.z0 + 0.01],
-    scale: [W, 1.2, 0.02],
-  });
-  for (const x of [bounds.x0 + 0.01, bounds.x1 - 0.01])
-    b.add(box, BEADBOARD, { position: [x, 0.6, 0], scale: [0.02, 1.2, D] });
-  for (const y of SHELVES)
-    shelf(
-      b,
-      { x: bounds.x1 - 0.14, y, z: 0, ry: -Math.PI / 2 },
-      3.4,
-      SHELF_GLASS,
-      0.24,
-    );
-  for (const [z, d] of [
-    [-3.2, 6],
-    [-1.6, 1],
-    [1.8, 3],
-    [3.4, 7],
-  ] as const)
-    poster(
-      b,
-      { x: bounds.x0 + 0.02, y: 2.2, z, ry: Math.PI / 2 },
-      d,
-      0.7,
-      0.9,
-      GOLD,
-    );
-  plant(b, { x: 5.4, z: 4.4 }, 1.3);
-  plant(b, { x: -5.4, z: 4.4 }, 1.3);
-  plant(b, { x: -5.4, z: -4.3 }, 1.1);
-  rug(b, { x: 0, z: 2.6 }, 3.2, 2.2, "#ffc8e0");
-  stringLights(b, [-5.8, 3.7, -4.8], [5.8, 3.7, -4.8], 22, "#fff0d8", 0.2);
-  return b.build();
-}
 
 const STYLIST: Look = {
   skin: "#633c29",
@@ -124,132 +49,125 @@ const CLIENT: Look = {
   shadow: "#ffd1f0",
 };
 
+/** A second client, in the sixth chair. */
+const CLIENT2: Look = {
+  skin: "#94603f",
+  hairStyle: "afro",
+  hairColor: "#1b1014",
+  lips: "lips-burgundy-cherry",
+  brows: "brows-sculpted-espresso",
+  outfit: "blouse",
+  outfitColor: "#ffd1f0",
+  shadow: "#ff8ac8",
+};
+
+/** The merged salon and its one-sided ceiling, built once on mount. */
+function useRoom() {
+  const built = useMemo(() => {
+    const group = buildSalon();
+    // none of it takes clicks: only the floor does
+    group.traverse((o) => {
+      if (isMesh(o)) o.raycast = () => {};
+    });
+    const ceilingMat = ceilingMaterial();
+    const ceiling = new THREE.Mesh(DOWN.clone(), ceilingMat);
+    ceiling.position.set(0, H, 0);
+    ceiling.scale.set(W, 1, D);
+    ceiling.raycast = () => {};
+    group.add(ceiling);
+    return { group, ceilingMat };
+  }, []);
+  useEffect(
+    () => () => {
+      disposeGroup(built.group);
+      built.ceilingMat.dispose();
+    },
+    [built],
+  );
+  return built.group;
+}
+
 /**
- * The Blowout Bar on Gallery Row: blush-pink walls, three styling chairs at
- * lit mirrors, a reception desk and a stylist who sells the salon's colors
- * and cuts. Tap her (or the dock's button) to shop; sit in a chair to see
- * yourself in the mirror.
+ * The Blowout Bar on Gallery Row: pale yellow walls, eight styling stations in a row at
+ * LED mirrors, a product wall, a reception desk and a stylist who sells the
+ * salon's colors and cuts. Tap her (or the dock's button) to shop; sit in a
+ * chair to see yourself in the mirror.
  */
 export function Salon({ onPick }: { onPick: PickHandler }): JSX.Element {
   const shop = () => openShop("salon", "The Blowout Bar");
-  const dressing = useMemo(buildDressing, []);
+  const room = useRoom();
+  const chairs = useMemo(
+    () => SALON.chairs.map(([x, z]) => [x, 0, z, Math.PI] as const),
+    [],
+  );
   return (
     <>
       <color attach="background" args={["#24101c"]} />
-      <fog attach="fog" args={["#3a1a2c", 12, 28]} />
-      <hemisphereLight args={["#fff0f6", "#5a2a40", 1.1]} />
+      <HdriLight file="anniversary_lounge" intensity={0.3} />
+      {/* shadowless 4000 K from the recessed panels */}
+      <hemisphereLight args={["#fff8ee", "#8a7a6a", 2]} />
       <pointLight
-        position={[0, 3.4, 0]}
-        color="#fff4f8"
-        intensity={7}
-        distance={14}
+        position={[0, 2.7, 0]}
+        color="#fff6e8"
+        intensity={8}
+        distance={12}
       />
       <Floor
         width={W}
         depth={D}
-        color="#f4e6ea"
-        texture={{ id: "herringbone_parquet", scale: 0.5 }}
+        color="#a9acb0"
+        texture={{ id: "tiles_white_clean", scale: 0.7 }}
+        matte
+        roughness={0.55}
         low={{ metalness: 0, roughness: 0.5 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.salon} color={PINK} />
-      {(
-        [
-          [0, bounds.z0 - 0.1, W + 0.4, 0.2],
-          [bounds.x0 - 0.1, 0, 0.2, D],
-          [bounds.x1 + 0.1, 0, 0.2, D],
-        ] as const
-      ).map(([x, z, w, d]) => (
-        <mesh key={`${x}${z}`} position={[x, 2, z]} material={PLASTER}>
-          <boxGeometry args={[w, 4, d]} />
-        </mesh>
-      ))}
-      <primitive object={dressing} />
-      <group position={[bounds.x1, 0, 0]} rotation-y={-Math.PI / 2}>
-        <Bottles rows={ROWS} seed={31} />
-      </group>
-      {/* the mirror counter, and a lit mirror over each chair */}
-      <mesh position={[0, 0.45, bounds.z0 + 0.4]} material={MARBLE}>
-        <boxGeometry args={[W, 0.9, 0.8]} />
-      </mesh>
-      {SALON.chairs.map(([x, z]) => (
-        <group key={x}>
-          <mesh position={[x, 2, bounds.z0 + 0.06]}>
-            <planeGeometry args={[1.4, 1.6]} />
-            <meshStandardMaterial
-              color="#dfe9f2"
-              emissive="#9fb8cc"
-              emissiveIntensity={0.25}
-              metalness={0.4}
-              roughness={0.15}
-            />
-          </mesh>
-          {/* the bulbs round the mirror */}
-          {[-0.75, 0.75].map((dx) => (
-            <mesh key={dx} position={[x + dx, 2, bounds.z0 + 0.1]}>
-              <boxGeometry args={[0.08, 1.7, 0.04]} />
-              <meshBasicMaterial
-                color={hdr("#fff4e0", 1.6)}
-                toneMapped={false}
-              />
-            </mesh>
-          ))}
-          {/* the chair */}
-          <mesh position={[x, 0.5, z]} material={VINYL}>
-            <boxGeometry args={[0.6, 0.12, 0.6]} />
-          </mesh>
-          <mesh position={[x, 0.95, z + 0.28]} material={VINYL}>
-            <boxGeometry args={[0.6, 0.8, 0.1]} />
-          </mesh>
-          <mesh position={[x, 0.25, z]}>
-            <cylinderGeometry args={[0.06, 0.25, 0.5, 12]} />
-            <meshStandardMaterial
-              color="#d8d8e0"
-              metalness={0.9}
-              roughness={0.2}
-            />
-          </mesh>
-        </group>
-      ))}
-      {/* reception */}
-      <mesh
-        position={[
-          (SALON.desk.x0 + SALON.desk.x1) / 2,
-          0.55,
-          (SALON.desk.z0 + SALON.desk.z1) / 2,
-        ]}
-        material={MARBLE}
-      >
-        <boxGeometry
-          args={[
-            SALON.desk.x1 - SALON.desk.x0,
-            1.1,
-            SALON.desk.z1 - SALON.desk.z0,
-          ]}
-        />
-      </mesh>
+      <primitive object={room} />
+      <ShopSet
+        model="BarberShopChair_01"
+        width={0.7}
+        depth={0.8}
+        height={1.15}
+        at={chairs}
+      />
       <NeonText
         text="THE BLOWOUT BAR"
         color={PINK}
         font={MARQUEE}
         width={4.6}
         k={3.2}
-        position={[0, 3.4, bounds.z0 + 0.02]}
+        position={[0, 2.85, bounds.z0 + 0.02]}
       />
-      {/* a client in the first chair */}
-      <group
-        position={[SALON.chairs[0][0], 0.55 - 0.48, SALON.chairs[0][1]]}
-        rotation-y={Math.PI}
-      >
-        <Doll look={CLIENT} mood="sit" seed={351} />
-      </group>
+      <ShopSet
+        model="Sofa_01"
+        width={1.7}
+        depth={0.85}
+        height={0.85}
+        at={[[-5.55, 0, 2.9, Math.PI / 2]]}
+      />
+      {/* clients in two of the chairs, hair being done */}
+      {(
+        [
+          [2, CLIENT, 351],
+          [5, CLIENT2, 353],
+        ] as const
+      ).map(([i, look, seed]) => (
+        <group
+          key={i}
+          position={[SALON.chairs[i][0], 0.55 - 0.48, SALON.chairs[i][1]]}
+          rotation-y={Math.PI}
+        >
+          <Doll look={look} mood="sit" seed={seed} />
+        </group>
+      ))}
       <TalkingNpc
         name="Dani"
         role="coat-check"
         look={STYLIST}
         mood="idle"
         at={[SALON.stylist[0], 0, SALON.stylist[1]]}
-        rot={-Math.PI / 2}
+        rot={Math.PI / 2}
         seed={352}
         greet
         context={{ venue: "salon", neighborhood: "arts-district" }}

@@ -14,6 +14,7 @@ import {
 import { facadeMaterials } from "./facades.ts";
 import { animate } from "./shaders.ts";
 import { bakeShapes } from "./bake.ts";
+import { awningGeometry, awningMaterial, awningNight } from "./awning.ts";
 import { laneTint } from "../../game/city/daylight.ts";
 
 // Kinds that glow: their colors run past 1.0 so bloom picks them up on high.
@@ -186,7 +187,7 @@ const GEOMETRY: Record<Shared, THREE.BufferGeometry> = {
   roofSkin: BOX5,
   ledge: BOX5,
   glow: BOX5,
-  awning: BOX,
+  awning: awningGeometry(),
   sign: BOX5,
   tube: BOX5,
   pole: CYLINDER,
@@ -216,7 +217,7 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
     worldMapped(
       new THREE.MeshStandardMaterial({
         ...groundMaps("asphalt_02"),
-        roughness: 0.55,
+        roughness: 0.72,
         metalness: 0.15,
         emissive: "#1a1036",
         emissiveIntensity: 0.5,
@@ -244,16 +245,19 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
     0,
     true,
   ),
+  // mown grass (ambientCG Grass004), a 2.5 m repeat with broad light and dark patches
   lawn: worldMapped(
-    new THREE.MeshStandardMaterial({
-      ...groundMaps("leafy_grass"),
+    new THREE.MeshPhysicalMaterial({
+      ...groundMaps("lawn_grass"),
       roughness: 0.95,
+      // grass is matte: no sky sheen across the lawn at a grazing angle
+      specularIntensity: 0.15,
       emissive: "#10241a",
       emissiveIntensity: 0.35,
     }),
-    0.5,
+    0.4,
     false,
-    0,
+    0.45,
     true,
   ),
   planks: wetSurface(
@@ -269,7 +273,7 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
       true,
     ),
   ),
-  lane: new THREE.MeshBasicMaterial({ toneMapped: false }),
+  lane: wornPaint(new THREE.MeshBasicMaterial({ toneMapped: false })),
   band: new THREE.MeshBasicMaterial({ toneMapped: false }),
   // three kinds of flat roof, each a CC0 Poly Haven set box-mapped by world
   // position (so a roof's size never stretches it): tar paper, tarred gravel
@@ -306,8 +310,8 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
     { weather: true },
   ),
   glow: new THREE.MeshBasicMaterial({ toneMapped: false }),
-  // flat-lit, so the striped colors read at night without a lamp on them
-  awning: new THREE.MeshBasicMaterial({ toneMapped: false }),
+  // lit canvas that shades in the sun; it glows faintly at night (dimForDay)
+  awning: awningMaterial(),
   sign: animate(new THREE.MeshBasicMaterial({ toneMapped: false }), {
     blink: true,
     baked: true,
@@ -562,6 +566,48 @@ function place(
   return true;
 }
 
+/**
+ * Road paint wears: tires scrub it thin and chip it along the edges, so a
+ * real crosswalk or lane line is never a clean white rectangle. Two scales
+ * of value noise over the world position chip the paint away (discard shows
+ * the asphalt) and dull what is left.
+ */
+function wornPaint<M extends THREE.Material>(material: M): M {
+  material.customProgramCacheKey = () => "worn-paint";
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vPaintP;")
+      .replace(
+        "#include <worldpos_vertex>",
+        "#include <worldpos_vertex>\nvPaintP = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        [
+          "#include <common>",
+          "varying vec3 vPaintP;",
+          "float paintHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+          "float paintNoise(vec2 p) {",
+          "  vec2 i = floor(p), f = fract(p);",
+          "  f = f * f * (3.0 - 2.0 * f);",
+          "  return mix(mix(paintHash(i), paintHash(i + vec2(1, 0)), f.x), mix(paintHash(i + vec2(0, 1)), paintHash(i + vec2(1, 1)), f.x), f.y);",
+          "}",
+        ].join("\n"),
+      )
+      .replace(
+        "#include <color_fragment>",
+        [
+          "#include <color_fragment>",
+          "float paintWear = paintNoise(vPaintP.xz * 0.7) * 0.55 + paintNoise(vPaintP.xz * 3.1) * 0.45;",
+          "if (paintWear > 0.74) discard;",
+          "diffuseColor.rgb *= mix(1.0, 0.62, smoothstep(0.45, 0.74, paintWear));",
+        ].join("\n"),
+      );
+  };
+  return material;
+}
+
 // the kinds that are lit at night: neon, signs, lamps, bulbs and windows
 const NIGHT_LIT: readonly Kind[] = [
   "band",
@@ -589,6 +635,7 @@ const NIGHT_GLOW: readonly Kind[] = [
  * the sky instead of lamps, and the walls' and ground's night glow fades.
  */
 export function dimForDay(meshes: KindMeshes, night: number): void {
+  awningNight(night);
   // street paint is flat-lit: white by day, dusky violet at night
   const lane = meshes.lane.material;
   if (lane instanceof THREE.MeshBasicMaterial)
@@ -616,6 +663,6 @@ export function dimForDay(meshes: KindMeshes, night: number): void {
     const base: unknown = m.userData.nightGlow;
     const full = typeof base === "number" ? base : m.emissiveIntensity;
     m.userData.nightGlow = full;
-    m.emissiveIntensity = full * (0.1 + 0.9 * night);
+    m.emissiveIntensity = full * night;
   }
 }

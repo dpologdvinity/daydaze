@@ -1,8 +1,9 @@
-// The Parlor room: a salon with walnut cases, leather chairs and neon, run by
-// a talking NPC.
+// Ink & Needle, a Lower East Side piercing studio: dark red walls hung with
+// flash, checker linoleum, a reclined client chair under a task lamp, glass
+// jewelry cases down both walls and a talking piercer. The static fit-out is
+// one merged group (parlor/build.ts); the cases keep their twinkling glints.
 import { useFrame } from "@react-three/fiber";
-import { useRef, type JSX } from "react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
@@ -13,45 +14,25 @@ import { hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
-import { Batch } from "./shared/batch.ts";
-import { plant, poster, rug, stringLights } from "./shared/details.ts";
-import { GOLD } from "./shared/materials.ts";
-import { surface } from "../city/worldTexture.ts";
+import { isMesh } from "../world/guards.ts";
+import { disposeGroup, DOWN } from "./food/real/kit.ts";
+import { HdriLight } from "./shared/HdriLight.tsx";
+import {
+  H,
+  buildParlor,
+  ceilingMaterial,
+  checkerTexture,
+} from "./parlor/build.ts";
 
-// dark painted brick, walnut cases lined in velvet, black leather
-const BRICK = surface("brick_wall_13", { scale: 0.5, color: "#7a5a8a" });
-const WALNUT = surface("wood_veneer", {
-  scale: 1.5,
-  color: "#6a3a2a",
-  roughness: 0.45,
+// black lacquer cases lined in velvet, lit from inside
+const LACQUER = new THREE.MeshStandardMaterial({
+  color: "#1c1a1e",
+  roughness: 0.3,
 });
-const VELVET = surface("velour_velvet", { scale: 3, color: "#c86a9a" });
-const LEATHER = surface("leather_white", {
-  scale: 2.5,
-  color: "#3a2a40",
-  roughness: 0.4,
+const VELVET = new THREE.MeshStandardMaterial({
+  color: "#7a1f3a",
+  roughness: 0.95,
 });
-
-/** Flash sheets in frames, plants, a rug and bulbs. */
-function buildDressing() {
-  const b = new Batch();
-  [-3, -1.5, 1.5, 3].forEach((x, i) =>
-    poster(
-      b,
-      { x, y: 2.2, z: -4 + 0.04 },
-      [5, 6, 7, 2][i] ?? 0,
-      1.1,
-      1.4,
-      GOLD,
-    ),
-  );
-  plant(b, { x: 4.4, z: 3.4 }, 1.3);
-  plant(b, { x: -4.4, z: 3.4 }, 1.3);
-  rug(b, { x: 0, z: 0.4 }, 3, 2.2, "#c890d8");
-  stringLights(b, [-4.8, 3.6, -3.8], [4.8, 3.6, -3.8], 18, "#ff9ad8", 0.25);
-  return b.build();
-}
-
 const PINK = "#ff2f9a";
 const { bounds } = PARLOR;
 const W = bounds.x1 - bounds.x0;
@@ -86,11 +67,15 @@ function Case({ c }: { c: (typeof PARLOR.cases)[number] }) {
   const depth = c.z1 - c.z0;
   return (
     <group position={[cx, 0, cz]}>
-      <mesh position-y={0.45} material={WALNUT}>
+      <mesh position-y={0.45} material={LACQUER}>
         <boxGeometry args={[c.x1 - c.x0, 0.9, depth]} />
       </mesh>
       <mesh position-y={0.92} material={VELVET}>
         <boxGeometry args={[c.x1 - c.x0 - 0.1, 0.04, depth - 0.1]} />
+      </mesh>
+      <mesh position={[0, 0.96, 0]}>
+        <boxGeometry args={[c.x1 - c.x0 - 0.12, 0.012, depth - 0.12]} />
+        <meshBasicMaterial color={hdr("#f4f8ff", 0.8)} toneMapped={false} />
       </mesh>
       <mesh position-y={1.05}>
         <boxGeometry args={[c.x1 - c.x0, 0.25, depth]} />
@@ -132,67 +117,68 @@ function Case({ c }: { c: (typeof PARLOR.cases)[number] }) {
  * piercer, or use the parlor's panel to pick a spot and a piece.
  */
 export function Parlor({ onPick }: { onPick: PickHandler }): JSX.Element {
-  const dressing = useMemo(buildDressing, []);
+  const built = useMemo(() => {
+    const group = buildParlor();
+    // none of it takes clicks: only the floor does
+    group.traverse((o) => {
+      if (isMesh(o)) o.raycast = () => {};
+    });
+    const ceilingMat = ceilingMaterial();
+    const ceiling = new THREE.Mesh(DOWN.clone(), ceilingMat);
+    ceiling.position.set(0, H, 0);
+    ceiling.scale.set(W, 1, D);
+    ceiling.raycast = () => {};
+    group.add(ceiling);
+    return { group, ceilingMat, floor: checkerTexture() };
+  }, []);
+  useEffect(
+    () => () => {
+      disposeGroup(built.group);
+      built.ceilingMat.dispose();
+      built.floor.dispose();
+    },
+    [built],
+  );
   return (
     <>
       <color attach="background" args={["#0e0812"]} />
-      <fog attach="fog" args={["#1a0c22", 10, 24]} />
-      <hemisphereLight args={["#e8d0ff", "#2a0c22", 1.3]} />
+      <HdriLight file="aft_lounge" intensity={0.15} />
+      {/* a dim red wash overall, a cold 5000 K task light over the chair */}
+      <hemisphereLight args={["#e8b0b8", "#2a0c22", 1.2]} />
       <pointLight
-        position={[0, 3, -1]}
-        color="#ffe8f4"
-        intensity={6}
-        distance={12}
+        position={[0, 2.2, -1.8]}
+        color="#f4f8ff"
+        intensity={7}
+        distance={7}
+      />
+      <pointLight
+        position={[0, 2.4, 1.5]}
+        color="#ff4a5a"
+        intensity={3}
+        distance={9}
       />
       <Floor
         width={W}
         depth={D}
-        color="#2a2030"
-        texture={{ id: "brushed_concrete", scale: 0.5 }}
-        low={{ metalness: 0.1, roughness: 0.6 }}
+        color="#ffffff"
+        map={built.floor}
+        matte
+        roughness={0.6}
+        low={{ metalness: 0, roughness: 0.6 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.piercing} color={PINK} />
-      {(
-        [
-          [0, bounds.z0 - 0.1, W + 0.4, 0.2],
-          [bounds.x0 - 0.1, 0, 0.2, D],
-          [bounds.x1 + 0.1, 0, 0.2, D],
-        ] as const
-      ).map(([x, z, w, d]) => (
-        <mesh key={`${x}${z}`} position={[x, 2, z]} material={BRICK}>
-          <boxGeometry args={[w, 4, d]} />
-        </mesh>
-      ))}
-      {/* flash art: framed sheets of little designs on the back wall */}
-      <primitive object={dressing} />
+      <primitive object={built.group} />
       {PARLOR.cases.map((c) => (
         <Case key={c.x0} c={c} />
       ))}
-      {/* the reclined piercing chair */}
-      <group position={[PARLOR.chair[0], 0, PARLOR.chair[1]]}>
-        <mesh position-y={0.5} material={LEATHER}>
-          <boxGeometry args={[0.7, 0.14, 1.2]} />
-        </mesh>
-        <mesh position={[0, 0.85, -0.55]} rotation-x={-0.5} material={LEATHER}>
-          <boxGeometry args={[0.7, 0.8, 0.12]} />
-        </mesh>
-        <mesh position-y={0.25}>
-          <cylinderGeometry args={[0.08, 0.3, 0.5, 12]} />
-          <meshStandardMaterial
-            color="#d8d8e0"
-            metalness={0.9}
-            roughness={0.2}
-          />
-        </mesh>
-      </group>
       <NeonText
         text="INK & NEEDLE"
         color={PINK}
         font={MARQUEE}
-        width={3.8}
+        width={3.2}
         k={3.2}
-        position={[0, 3.4, bounds.z0 + 0.03]}
+        position={[0, 2.45, bounds.z0 + 0.03]}
         flicker
       />
       <TalkingNpc

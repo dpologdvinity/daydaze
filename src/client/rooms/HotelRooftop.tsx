@@ -5,7 +5,7 @@
 // reduced motion is off.
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type JSX } from "react";
+import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
@@ -33,10 +33,13 @@ import { Batch } from "./shared/batch.ts";
 import { Bottles } from "./shared/Bottles.tsx";
 import { plant, stringLights } from "./shared/details.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
-import { canvasTex, gradientTex, hdr } from "./shared/materials.ts";
 import { NeonText, MARQUEE } from "./shared/Neon.tsx";
-import { Palm } from "./shared/Palm.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { Kit } from "./food/real/kit.ts";
+import { buildPoolDeck } from "./hotel/build.ts";
+import { PropSet } from "./shared/Prop.tsx";
+import { WINDOWS } from "./plaza/Sky.tsx";
+import { RoofSky } from "./real/RoofSky.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { causticTex } from "./waterpark/materials.ts";
 
@@ -59,7 +62,7 @@ const TEAK = surface("wood_veneer", {
 const CANVAS = surface("fabric_pattern_05", { scale: 2, color: "#fff8f0" });
 const CUSHION = surface("fabric_leather_02", {
   scale: 1,
-  color: "#ff7aa8",
+  color: "#f4f0e8",
   roughness: 0.8,
 });
 const RAIL_GLASS = new THREE.MeshStandardMaterial({
@@ -145,27 +148,6 @@ const GUESTS: readonly {
     mood: "sit",
   },
 ];
-
-/** A bright late-afternoon sky. */
-const SKY = gradientTex([
-  [0, "#ffb38a"],
-  [0.35, "#ffd8c0"],
-  [0.7, "#8fd0ff"],
-  [1, "#3a8fe0"],
-]);
-
-/** Daylight windows: pale glass in a steel grid. */
-function windowsTex() {
-  return canvasTex(64, 64, (ctx) => {
-    ctx.fillStyle = "#8a9cb4";
-    ctx.fillRect(0, 0, 64, 64);
-    for (let y = 0; y < 4; y++)
-      for (let x = 0; x < 4; x++) {
-        ctx.fillStyle = (x * 3 + y * 5) % 7 === 0 ? "#fff0d0" : "#3a6a9a";
-        ctx.fillRect(x * 16 + 2, y * 16 + 2, 12, 12);
-      }
-  });
-}
 
 /** The towers all round, below and beyond the deck, as one mesh. */
 function skylineGeometry() {
@@ -367,17 +349,20 @@ function useWater() {
 export function HotelRooftop({ onPick }: { onPick: PickHandler }): JSX.Element {
   const calm = useReducedMotion();
   const deck = useDeck();
+  const extras = useMemo(() => {
+    const kit = new Kit();
+    buildPoolDeck(kit);
+    return kit.build();
+  }, []);
   const skyline = useMemo(skylineGeometry, []);
-  const windows = useMemo(windowsTex, []);
   const water = useWater();
   useEffect(
     () => () => {
       skyline.dispose();
-      windows.dispose();
       water.caustic.dispose();
       water.mat.dispose();
     },
-    [skyline, windows, water],
+    [skyline, water],
   );
   const swimmers = useRef<(THREE.Group | null)[]>([]);
   useFrame(({ clock }, dt) => {
@@ -398,32 +383,13 @@ export function HotelRooftop({ onPick }: { onPick: PickHandler }): JSX.Element {
   const pd = POOL.z1 - POOL.z0;
   return (
     <>
-      <mesh scale={[400, 400, 400]}>
-        <sphereGeometry args={[1, 24, 12]} />
-        <meshBasicMaterial map={SKY} side={THREE.BackSide} fog={false} />
-      </mesh>
-      <fog attach="fog" args={["#ffd8c8", 110, 320]} />
-      {/* userData.skyline: the street's y, for a night that sinks the towers */}
-      <mesh geometry={skyline} userData={{ skyline: STREET_Y }}>
-        <meshBasicMaterial map={windows} color="#e8eef8" />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={STREET_Y}>
-        <circleGeometry args={[240, 32]} />
-        <meshBasicMaterial color="#6a7088" />
-      </mesh>
-      <mesh position={[60, 22, -160]}>
-        <circleGeometry args={[9, 40]} />
-        <meshBasicMaterial
-          color={hdr("#fff2c8", 1.8)}
-          toneMapped={false}
-          fog={false}
-        />
-      </mesh>
-      <hemisphereLight args={["#fff4e0", "#c8a088", 2.2]} />
-      <directionalLight
-        position={[20, 18, -30]}
-        color="#ffd8a8"
-        intensity={2.2}
+      <RoofSky
+        skyline={skyline}
+        windows={WINDOWS}
+        streetY={STREET_Y}
+        fog={[110, 320]}
+        fill={0.7}
+        sun={2.4}
       />
       {/* the deck in three pieces, round the sunken pool */}
       {(
@@ -438,9 +404,10 @@ export function HotelRooftop({ onPick }: { onPick: PickHandler }): JSX.Element {
           width={c - a}
           depth={d - b}
           center={[(a + c) / 2, (b + d) / 2]}
-          color="#f0e4d4"
-          texture={{ id: "long_white_tiles", scale: 0.6 }}
-          low={{ metalness: 0, roughness: 0.7 }}
+          color="#e0bc8a"
+          texture={{ id: "wood_floor_deck", scale: 0.6 }}
+          matte
+          roughness={0.7}
           onPick={onPick}
         />
       ))}
@@ -470,8 +437,22 @@ export function HotelRooftop({ onPick }: { onPick: PickHandler }): JSX.Element {
           seed={47}
         />
       </group>
-      <Palm position={[x1 - 0.8, 0, -3.4]} scale={1.3} />
-      <Palm position={[x0 + 0.8, 0, z1 - 2.4]} scale={1.2} />
+      <Suspense fallback={null}>
+        <PropSet
+          model="potted_plant_01"
+          dir="nightlife"
+          width={0.9}
+          depth={0.9}
+          height={1.8}
+          allParts
+          at={[
+            [x1 - 0.8, 0, -3.4, 0],
+            [x0 + 0.8, 0, z1 - 2.4, 2],
+            [x1 - 0.8, 0, 4.4, 4],
+          ]}
+        />
+      </Suspense>
+      <primitive object={extras} />
       <NeonText
         text="THE MARQUISE"
         color="#ffd166"

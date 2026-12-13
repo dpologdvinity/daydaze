@@ -77,8 +77,21 @@ export const FLOOR: readonly Vec2[] = box(
   BOUNDS.z1,
 );
 
+/** Two locked wall cabinets on the back wall, a 1.2 by 0.55 footprint each. */
+export const WALL_CASES: readonly Vec2[] = [
+  [-5.2, BOUNDS.z0 + 0.275],
+  [5.2, BOUNDS.z0 + 0.275],
+];
+/** Potted plants in the front corners. */
+export const PLANTERS: readonly Vec2[] = [
+  [-6.3, 5.2],
+  [6.3, 5.2],
+];
+
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
+  ...WALL_CASES.map(([x, z]) => box(x - 0.6, z - 0.275, x + 0.6, z + 0.275)),
+  ...PLANTERS.map(([x, z]) => box(x - 0.3, z - 0.3, x + 0.3, z + 0.3)),
   box(GROW.x0, GROW.z0, GROW.x1, GROW.z1),
   ...NOOKS.map(({ table: [x, z] }) => box(x - 0.6, z - 0.6, x + 0.6, z + 0.6)),
 ];

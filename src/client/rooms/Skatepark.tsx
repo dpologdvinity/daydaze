@@ -1,6 +1,5 @@
 // The Skatepark room: a bowl, funbox and half-pipe with bleachers, with runs
 // and bails tracked in `skatepark/session.ts`.
-import { Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -11,6 +10,7 @@ import {
   BLEACHER_SEATS,
   BLEACHER_Z,
   BOWL,
+  BENCHES,
   FLOOR_BOUNDS,
   FUNBOX,
   PIPE,
@@ -24,6 +24,11 @@ import { react } from "../world/reaction.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
+import { disposeGroup } from "./food/real/kit.ts";
+import { concreteTexture, distantSkyline, WINDOWS } from "./real/outdoor.ts";
+import { RoofSky } from "./real/RoofSky.tsx";
+import { ShopSet } from "./real/ShopSet.tsx";
+import { buildSkatepark } from "./skatepark/build.ts";
 import { Batch } from "./shared/batch.ts";
 import { GLOSS, painted, plant } from "./shared/details.ts";
 import { groundMaps, surface } from "../city/worldTexture.ts";
@@ -415,35 +420,64 @@ export function Skatepark({
   onPick: PickHandler;
   player: Player;
 }) {
-  const calm = useReducedMotion();
   const dressing = useMemo(buildDressing, []);
+  const fitout = useMemo(buildSkatepark, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  const deck = useMemo(() => concreteTexture(W / 4, D / 4), []);
+  useEffect(() => () => deck.dispose(), [deck]);
+  const skyline = useMemo(() => distantSkyline(-0.3), []);
+  useEffect(() => () => skyline.dispose(), [skyline]);
   return (
     <>
-      <color attach="background" args={["#08081e"]} />
-      <primitive object={dressing} />
-      <fog attach="fog" args={["#12102c", 22, 60]} />
-      <Stars
-        radius={70}
-        depth={10}
-        count={800}
-        factor={3}
-        fade
-        speed={calm ? 0 : 0.3}
+      {/* the city's own hour: sun and sky by day, sodium floods and stars after dark */}
+      <RoofSky
+        skyline={skyline}
+        windows={WINDOWS}
+        streetY={-0.3}
+        fog={[60, 220]}
+        fill={0.9}
+        sun={2.6}
       />
-      <hemisphereLight args={["#c8d0ff", "#3a2a40", 0.9]} />
-      <pointLight
-        position={[0, 9, -2]}
-        color="#f4f8ff"
-        intensity={8}
-        distance={26}
+      <primitive object={dressing} />
+      <primitive object={fitout} />
+      <ShopSet
+        model="painted_wooden_bench"
+        width={1.5}
+        depth={0.6}
+        height={0.95}
+        at={BENCHES.map(
+          (b, i) =>
+            [
+              (b.x0 + b.x1) / 2,
+              0,
+              (b.z0 + b.z1) / 2,
+              i ? -Math.PI / 2 : Math.PI / 2,
+            ] as const,
+        )}
+      />
+      <ShopSet
+        model="boombox"
+        width={0.5}
+        depth={0.2}
+        height={0.3}
+        at={[[2.9, 0.44, BLEACHER_Z, Math.PI]]}
+      />
+      <ShopSet
+        model="wooden_crate_01"
+        width={0.5}
+        depth={0.4}
+        height={0.3}
+        at={[[-12.5, 0, FLOOR_BOUNDS.z0 + 0.55, 0]]}
       />
       <Floor
         width={W}
         depth={D}
         center={[0, CZ]}
-        color="#8a8690"
+        color="#ffffff"
+        map={deck}
         texture={{ id: "brushed_concrete", scale: 0.4 }}
-        low={{ metalness: 0, roughness: 0.9 }}
+        matte
+        roughness={0.9}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.skatepark} color={LIME} />

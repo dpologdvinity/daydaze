@@ -339,6 +339,9 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         lamps.setColorAt(i * PER_VEHICLE + k, color.set(c).multiplyScalar(2)),
       );
     bulbs.forEach((b, i) => signals.setMatrixAt(i, b.matrix));
+    // the kit's signal heads are gone (MeshyStreet.tsx draws mast-arm
+    // signals); the bulbs still drive the phases but no longer float in the air
+    signals.visible = false;
     const all = { shell, trim, chrome, dark, wheels, lamps };
     for (const mesh of [...Object.values(all), signals])
       mesh.frustumCulled = false;

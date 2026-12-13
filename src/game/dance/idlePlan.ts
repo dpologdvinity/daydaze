@@ -33,10 +33,18 @@ export const FIDGET_IDLES: readonly string[] = [
   "idle-casual-3",
   "idle-casual-4",
   "idle-fold-arms",
+  // weight on one leg, looking off to a side: how people wait on a sidewalk
+  "pose-relaxed",
+  "pose-looking-away",
+  "pose-legs-crossed",
 ];
 
 /** Standing with a phone or a tablet. Core pack. */
-export const PHONE_IDLES: readonly string[] = ["idle-phone", "idle-tablet"];
+export const PHONE_IDLES: readonly string[] = [
+  "idle-phone",
+  "idle-tablet",
+  "pose-phone",
+];
 
 /** Talking with her hands, thinking, a yawn: the social pack. */
 export const GESTURE_IDLES: readonly string[] = [

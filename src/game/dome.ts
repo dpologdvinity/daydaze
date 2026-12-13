@@ -20,6 +20,10 @@ export const BENCH_SEATS: readonly Vec2[] = [2.6, 3.4, 4.2, 5].map(
   (z): Vec2 => [BENCH_X + 0.3, z],
 );
 
+/** The scorer's table along the west sideline, midcourt, its chairs on the
+ * stand side. */
+export const SCORER = { x0: -7.2, x1: -6.4, z0: 1.5, z1: 4.5 } as const;
+
 export const EXIT: Vec2 = [0, 8.5];
 export const SPAWN: Vec2 = [0, 7.4];
 export const DOME_DOOR = {
@@ -49,4 +53,5 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(HOOP[0] - 0.4, HOOP[1] - 1.8, HOOP[0] + 0.4, HOOP[1] - 1.2),
   // the bench: its back to the stands, seats facing in
   box(BENCH_X + 0.15, 2.1, COURT.x1, 5.5),
+  box(SCORER.x0, SCORER.z0, SCORER.x1, SCORER.z1),
 ];
