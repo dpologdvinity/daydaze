@@ -383,7 +383,10 @@ export function CityScene({
     if (dom.playerZ !== pz) dom.playerZ = pz;
     setNeighborhood(neighborhoodAt([x, z]));
     setInPark(inPark(x, z));
-    setWalkInVenue(walkInVenueAt(x, z));
+    const venue = walkInVenueAt(x, z);
+    setWalkInVenue(venue);
+    // tests read which storefront she is inside (data-walk-in)
+    if (dom.walkIn !== (venue ?? "")) dom.walkIn = venue ?? "";
   });
 
   // a drag orbits the camera; only a click walks the player

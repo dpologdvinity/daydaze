@@ -11,6 +11,7 @@ import * as THREE from "three";
 import { BUILDINGS, type Building } from "../../game/city/layout.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { createStore } from "../rooms/shared/store.ts";
+import { useDetail } from "../world/quality.ts";
 import { useDaylight } from "./daylight.ts";
 import {
   type Attach,
@@ -36,8 +37,11 @@ export const facadeProps = createStore<{
   escape: readonly Attach[];
 }>({ ac: [], escape: [] });
 
-/** Chunks within this distance of the player are built and drawn. */
-const RADIUS = 520;
+/** Chunks within this distance of the player are built and drawn: the whole
+ * city on the high tiers; on the low tier three chunks out, past which the
+ * fog has most of a facade's detail anyway and SwiftShader and old laptops
+ * cannot afford the millions of triangles the far facades add. */
+const RADIUS = { low: 192, high: 520 } as const;
 const DIFF_SIZE = 1024;
 const DETAIL_SIZE = 512;
 
@@ -440,6 +444,8 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
 
 export function RealBuildings() {
   const scene = useThree((s) => s.scene);
+  const canvas = useThree((s) => s.gl.domElement);
+  const detail = useDetail();
   const day = useDaylight();
   const night = useMemo(() => ({ value: 0 }), []);
   night.value = day.neon;
@@ -485,7 +491,8 @@ export function RealBuildings() {
     let grew = false;
     for (const [key, list] of CHUNKS) {
       const [cx, cz] = key.split(",").map((n) => (Number(n) + 0.5) * 64);
-      const near = Math.hypot((cx ?? 0) - at[0], (cz ?? 0) - at[1]) < RADIUS;
+      const near =
+        Math.hypot((cx ?? 0) - at[0], (cz ?? 0) - at[1]) < RADIUS[detail];
       let mesh = built.get(key);
       if (near && !mesh) {
         const out: Attachments = { ac: [], escape: [] };
@@ -507,7 +514,10 @@ export function RealBuildings() {
         escape: all.flatMap((h) => h.escape),
       });
     }
-  }, [at, built, group, hung, materials]);
+    // the chunks around her stand: screenshots and tests wait on these
+    canvas.dataset.architecture = "ready";
+    canvas.dataset.architectureMetal = "ready";
+  }, [at, built, canvas, detail, group, hung, materials]);
 
   useEffect(() => {
     scene.add(group);
