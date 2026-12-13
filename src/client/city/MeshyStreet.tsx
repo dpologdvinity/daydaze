@@ -44,6 +44,9 @@ type Prop = {
   tint?: { color: string; roughness: number };
   /** Draw only the spots within this many meters of the player (many spots). */
   range?: number;
+  /** The low tier's range when it differs: roof props must not outlast the
+   * low tier's facade radius (RealBuildings.RADIUS.low), or they float. */
+  lowRange?: number;
   /** Skip on the low tier (its budget is spent on the walls themselves). */
   highOnly?: boolean;
 };
@@ -382,14 +385,24 @@ function props(): Prop[] {
     { file: "hotdog-cart", height: 2.3, spots: carts },
     { file: "bus-shelter", height: 2.7, spots: shelters },
     { file: "sidewalk-shed", height: 4.2, spots: sheds },
-    { file: "water-tank", height: 7.5, spots: waterTowerSpots() },
+    {
+      file: "water-tank",
+      height: 7.5,
+      spots: waterTowerSpots(),
+      lowRange: 180,
+    },
     { file: "halal-cart", height: 2.4, spots: halal },
     { file: "fruit-stand", height: 2.3, spots: fruit },
     { file: "newspaper-boxes", height: 1.2, spots: papers },
     { file: "vendor-table", height: 2.2, spots: tables },
     { file: "bus-stop-sign", height: 3.2, spots: stopSigns },
-    { file: "rooftop-hvac", height: 1.8, spots: roofs.hvac },
-    { file: "satellite-dishes", height: 1.6, spots: roofs.dishes },
+    { file: "rooftop-hvac", height: 1.8, spots: roofs.hvac, lowRange: 180 },
+    {
+      file: "satellite-dishes",
+      height: 1.6,
+      spots: roofs.dishes,
+      lowRange: 180,
+    },
     { file: "window-ac", height: 0.42, spots: [], live: "ac" },
     { file: "fire-escape", height: 3.6, spots: [], live: "escape", lift: -2.6 },
     // art/city/trim_kit.py's cornice module (Blender, not Meshy): its base
@@ -441,8 +454,9 @@ function Prop({ prop, player }: { prop: Prop; player: Player }) {
   // has walked a quarter of the range (the filter allocates only then)
   const [near, setNear] = useState<readonly Spot[]>([]);
   const pickedAt = useRef(new THREE.Vector3(Infinity, 0, Infinity));
+  const detail = useDetail();
+  const range = detail === "low" ? (prop.lowRange ?? prop.range) : prop.range;
   useFrame(() => {
-    const range = prop.range;
     if (!range) return;
     const p = player.pos;
     if (p.distanceTo(pickedAt.current) < range / 4) return;
@@ -452,12 +466,12 @@ function Prop({ prop, player }: { prop: Prop; player: Player }) {
   });
   const spots: readonly Spot[] = prop.live
     ? live[prop.live]
-    : prop.range
+    : range
       ? near
       : prop.spots;
   const capacity = prop.live
     ? LIVE_CAPACITY
-    : prop.range
+    : range
       ? Math.min(RANGE_CAPACITY, Math.max(1, prop.spots.length))
       : Math.max(1, prop.spots.length);
   const meshes = useMemo(() => {
