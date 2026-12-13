@@ -514,3 +514,23 @@ Costs added this session (for the cleanup model):
   the low tier still shows no building past 192 m where the fog is thin; a
   far stand-in (the plan boxes, or a coarse facade without decals) is the
   next step for #666.
+- **Last two red browser tests** (2026-12-13 morning). The fishing-and-
+  driving timeout was not the traffic clock: the Meshy street props had no
+  draw range on the low tier (296 cobra lights x 2,915 triangles; 2.9M
+  triangles a frame at the beach against 66k on `main`), 0.38 fps in headless
+  SwiftShader, and `lowTierCost` never priced them (#772). One `LOW_RANGE`
+  of 60 m for every prop on the low tier, the live AC units and fire escapes
+  included, brought the beach to 3.1 fps (`main` 4.3). The Velvet Room
+  walk-in spec now loads inside and outside the footprint and asserts
+  `data-walk-in` instead of key-walking (her facing decides where a key
+  takes her). Then Dog-Ear Books' seat test stuck: the click-to-walk to the
+  nearer armchair met the front table's corner on the diagonal, where both
+  axis slides of `shortStep` (`src/game/area.ts`) are blocked, so she stood
+  still; the step is now also tried turned 45 and 90 degrees either way
+  (`area.test.ts` "rounds it"). Measuring recipe that found both: a script
+  inside the repo launching full Chromium (`channel: "chromium"`, the
+  swiftshader args) against a dev server, counting `requestAnimationFrame`
+  for 20 s after `data-frames` 10, then `__dd.gl.info` and a traverse of
+  `__dd.scene` for InstancedMesh `count x triangles`; run the same page on a
+  `main` dev server to compare. A shard also hit `playwright.yml`'s 45 min
+  job cap seconds after its last test on a slow runner; a rerun passed.
