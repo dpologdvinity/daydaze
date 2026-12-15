@@ -45,7 +45,7 @@ gh workflow run screenshots.yml --ref <branch> -f shots="<name> <name>"   # name
 id=$(gh run list --workflow screenshots.yml --branch <branch> -L 1 --json databaseId -q '.[0].databaseId'); gh run watch $id --interval 60 --exit-status; gh run download $id -n screenshots -D /tmp/shots-$id
 ```
 
-The local browser lock is now a last resort only.
+The local browser lock is now a last resort only. When you must run a local Playwright test (headless shell segfaults on this machine, so `playwright.local.config.ts` uses full Chromium against a running dev server), start the dev server (`npm run dev -- --port <PORT> --strictPort &`, default `5195`), run one test (`PORT=<PORT> npm run test:e2e:local -- -g "<title>"`), kill only the server PID you started, and delete `test-results/`.
 
 ## Verify on GitHub, not locally (2026-11-07, owner: don't load my computer)
 

@@ -312,6 +312,17 @@ Notes:
   but the R3F lab) or `window.labScene` (the lab page,
   `src/client/avatar/lineup.tsx`). See "In the console" above.
 
+## Local Playwright runs
+
+Because Playwright's default headless shell segfaults on this machine,
+`playwright.local.config.ts` runs full Chromium (`channel: "chromium"`) against
+an already-running dev server (`PORT`, default `5195`, and `PW_GREP` for
+filtering):
+
+1. Start the dev server: `npm run dev -- --port 5195 --strictPort &` (note the PID).
+2. Run one test: `npm run test:e2e:local -- -g "<title>"`.
+3. Kill only the dev server PID you started and delete `test-results/`.
+
 ## Browser extensions
 
 The panel registers the scene with the
