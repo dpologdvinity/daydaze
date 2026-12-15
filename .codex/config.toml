@@ -5,6 +5,8 @@ args = ["-y", "chrome-devtools-mcp@latest", "--browser-url=http://127.0.0.1:9222
 [mcp_servers.threejs-devtools-mcp]
 command = "npx"
 args = ["threejs-devtools-mcp", "--scope", "project"]
+# Without this the server opens a browser tab on its own port at every start.
+env = { BROWSER = "none" }
 
 [plugins."ponytail@ponytail"]
 enabled = true

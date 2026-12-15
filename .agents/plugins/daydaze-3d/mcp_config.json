@@ -14,7 +14,10 @@
         "threejs-devtools-mcp",
         "--scope",
         "project"
-      ]
+      ],
+      "env": {
+        "BROWSER": "none"
+      }
     }
   }
 }
