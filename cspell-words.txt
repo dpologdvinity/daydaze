@@ -321,6 +321,7 @@ breakdance
 brians
 brightside
 brkurt
+browsable
 brûlée
 bsanrio
 bsephora
@@ -776,6 +777,7 @@ josegp
 joshwoodward
 josé
 joão
+jpgs
 jpop
 jpujolar
 junglebook
@@ -924,6 +926,7 @@ maceo
 maciek
 maga
 maganda
+magick
 mais
 maison
 majboroda
@@ -1151,6 +1154,7 @@ pinakbet
 pincho
 pinipig
 pinkard
+pipefail
 pipx
 pisco
 pitchayut
@@ -1385,6 +1389,7 @@ strada
 streetwear
 studiobuild
 stylised
+subdirs
 sublicensable
 subrequests
 substep
