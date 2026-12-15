@@ -8,11 +8,13 @@
 // it still mounts is switched off before it is drawn, so the city keeps
 // its light rig and its four-light cap, and its materials take the
 // interior fill (rooms/shared/interiorFill.ts), which lights it by the
-// city's hour instead.
+// city's hour instead. The low tier draws the contents when the camera can
+// see through an opening or is inside the shell.
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   Suspense,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type JSX,
@@ -35,6 +37,7 @@ import {
 import { createStore } from "../rooms/shared/store.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { useQuality } from "../world/quality.ts";
+import { walkInVisibility } from "./walkInVisibility.ts";
 
 /** The venues whose rooms are drawn right now; WalkInShells hides their
  * furnishing proxies. */
@@ -117,16 +120,24 @@ function prepare(o: THREE.Object3D): void {
 /** One venue's room at its placement, readied for the city each frame. */
 function Interior({
   venue,
+  low,
   children,
 }: {
   venue: RoomId;
+  low: boolean;
   children: ReactNode;
 }): JSX.Element | null {
   const group = useRef<THREE.Group>(null);
+  const w = WALK_INS.find((p) => p.venue === venue);
+  const inView = useMemo(() => w && walkInVisibility(w), [w]);
   // before every draw: a light mounted late (after a Suspense) never lights
   // the city for even one frame
-  useFrame(() => group.current?.traverse(prepare));
-  const w = WALK_INS.find((p) => p.venue === venue);
+  useFrame(({ camera }) => {
+    const room = group.current;
+    if (!room) return;
+    room.visible = !low || !inView || inView(camera);
+    if (room.visible) room.traverse(prepare);
+  });
   if (!w) return null;
   return (
     <group
@@ -191,7 +202,7 @@ export function WalkInInteriors({
   return (
     <EmbeddedRoom.Provider value>
       {venues.map((venue) => (
-        <Interior key={venue} venue={venue}>
+        <Interior key={venue} venue={venue} low={tier === "low"}>
           {renderRoom(venue)}
         </Interior>
       ))}
