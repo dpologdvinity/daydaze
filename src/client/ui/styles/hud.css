@@ -3,16 +3,27 @@
 
 /* ------------------------------------------------------------ venue */
 
-.venue {
+/* the venue card: name, up to two dim lines, then the coin and level chips */
+header.venue {
   position: fixed;
-  top: 22px;
-  left: 28px;
-  max-width: min(440px, 34vw);
-  padding: 10px 16px 12px;
-  border-radius: 20px;
-  background: rgb(7 2 11 / 0.55);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 0 0 1px rgb(255 207 106 / 0.35);
+  top: calc(var(--gutter) + env(safe-area-inset-top));
+  left: calc(var(--gutter) + env(safe-area-inset-left));
+  z-index: var(--z-dock);
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  width: max-content;
+  max-width: min(320px, calc(100vw - 2 * var(--gutter)));
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-l);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-family: var(--sans);
   pointer-events: none;
 }
 
@@ -21,35 +32,27 @@
   margin: 0;
 }
 
+/* the name, the hint and the event line each take the card's full width */
+.venue > div[aria-live],
+.venue-sub,
+.venue-event {
+  grid-column: 1 / -1;
+}
+
 .venue-name {
   font-family: var(--display);
-  font-style: italic;
-  font-weight: 700;
-  font-size: clamp(30px, 3.4vw, 46px);
-  line-height: 1;
-  letter-spacing: -0.01em;
-  background: linear-gradient(
-    180deg,
-    #fff 0%,
-    #ffd9f0 38%,
-    #b46ad8 52%,
-    #fff1fb 66%,
-    #ff8ccf 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 14px rgb(255 47 154 / 0.55));
+  font-size: var(--fs-5);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--text);
 }
 
 /* the room's hint shows on arrival, then fades so the card stays small */
 .venue-sub {
-  margin-top: 6px !important;
   max-height: 4.5em;
   overflow: hidden;
-  font-size: 13px;
-  color: var(--lilac);
-  opacity: 0.85;
+  font-size: var(--fs-1);
+  color: var(--text-dim);
   animation: hint-out 0.9s ease 12s forwards;
 }
 
@@ -58,7 +61,6 @@
     /* zero-size text gives the card its width back too */
     font-size: 0;
     max-height: 0;
-    margin-top: 0 !important;
     opacity: 0;
   }
 }
@@ -69,41 +71,148 @@
   }
 }
 
-/* the wallet, next to the room name */
-.coins {
-  margin-top: 4px !important;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--lilac);
+/* the city's next event, under the hint */
+.venue-event {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-label);
+  color: var(--text-dim);
+}
+
+/* the wallet and the level, side by side under the lines */
+.venue .coins {
+  grid-column: 1;
+  margin-top: var(--s1);
+}
+
+.venue .level-hud {
+  grid-column: 2;
+  margin-top: var(--s1);
+}
+
+/* the whole card is the phone tap target; desktop has no use for it */
+.venue-toggle {
+  display: none;
 }
 
 /* ------------------------------------------------------------ dressing room */
 
-/* the toggle is the one bright control on the top right */
-.dressing-toggle {
+/* the top-right cluster: the dressing room, the city map and the menu in one
+   glass bar. The dressing room button is portaled in (ui/Dressing.tsx), so
+   `order` keeps it first. */
+.hud-cluster {
   position: fixed;
-  top: 18px;
-  right: 18px;
-  z-index: 6;
-  display: inline-flex;
+  top: calc(var(--gutter) + env(safe-area-inset-top));
+  right: calc(var(--gutter) + env(safe-area-inset-right));
+  z-index: var(--z-dock);
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 18px 9px 14px;
-  border: 1px solid rgb(255 220 160 / 0.7);
-  border-radius: 999px;
-  background: var(--glow-button);
-  color: #fff;
-  font-weight: 700;
-  font-size: 14px;
-  box-shadow:
-    0 0 0 3px rgb(255 176 46 / 0.3),
-    0 0 22px rgb(255 47 154 / 0.6),
-    inset 0 1px 0 rgb(255 255 255 / 0.45);
+  gap: var(--s1);
+  padding: var(--s1);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-l);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  box-shadow: var(--shadow);
 }
 
-.dressing-toggle .icon {
+/* an icon button that also shows its label (desktop) */
+.hud-cluster .ui-button.hud-btn {
+  width: auto;
+  padding: 0 var(--s3);
+  border-color: transparent;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.hud-cluster .hud-btn .icon {
   display: block;
   flex: none;
+}
+
+.hud-cluster .ui-button.dressing-toggle {
+  order: -1;
+  font-size: var(--fs-2);
+}
+
+.hud-cluster .ui-button.hud-btn[aria-expanded="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* the drawer previews the look: the other two buttons step aside */
+.app:has(.dressing[data-open="true"]) .hud-cluster .map-open,
+.app:has(.dressing[data-open="true"]) .hud-cluster .menu-open {
+  visibility: hidden;
+}
+
+/* phone: the cluster is icon-only 44 px buttons (the aria-labels are the names)
+   and the venue card is one line that a tap expands */
+@media (max-width: 720px), (pointer: coarse) {
+  header.venue {
+    top: calc(var(--s3) + env(safe-area-inset-top));
+    left: calc(var(--s3) + env(safe-area-inset-left));
+    /* leave room for the three 44 px buttons on the right */
+    max-width: calc(100vw - 2 * var(--s3) - 3 * 44px - 40px);
+    padding: var(--s2) var(--s3);
+    grid-template-columns: 1fr auto;
+  }
+
+  .venue-name {
+    font-size: var(--fs-4);
+  }
+
+  /* collapsed: name and coins on one line */
+  header.venue .venue-sub,
+  header.venue .venue-event,
+  header.venue .level-hud {
+    display: none;
+  }
+
+  header.venue > div[aria-live] {
+    grid-column: 1;
+  }
+
+  header.venue .coins {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+
+  /* expanded by a tap: the hints, the event and the level show for 4 s */
+  header.venue[data-expanded="true"] .venue-sub,
+  header.venue[data-expanded="true"] .venue-event {
+    display: block;
+  }
+
+  header.venue[data-expanded="true"] .level-hud {
+    display: inline-flex;
+    grid-column: 1 / -1;
+  }
+
+  .venue-toggle {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    pointer-events: auto;
+  }
+
+  .hud-cluster {
+    top: calc(var(--s3) + env(safe-area-inset-top));
+    right: calc(var(--s3) + env(safe-area-inset-right));
+  }
+
+  .hud-cluster .ui-button.hud-btn {
+    width: 44px;
+    padding: 0;
+  }
+
+  .hud-cluster .hud-btn-label {
+    display: none;
+  }
 }
 
 /* the keyboard route to a room's minigame hotspots, inside the capsule */
@@ -151,57 +260,42 @@
   z-index: 6;
 }
 
-/* the level badge and XP bar, under the wallet (src/client/ui/Progression.tsx) */
+/* the level chip and its 64 px XP bar (src/client/ui/Progression.tsx) */
 .level-hud {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--champagne);
+  gap: var(--s2);
 }
 
 .level-hud progress,
 .ladder progress {
-  width: 84px;
+  width: 64px;
   height: 6px;
   border: 0;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.15);
-  accent-color: var(--fuchsia);
+  border-radius: var(--r-pill);
+  background: var(--hairline);
+  accent-color: var(--coin);
   appearance: none;
+}
+
+.ladder progress {
+  width: 84px;
 }
 
 .level-hud progress::-webkit-progress-bar,
 .ladder progress::-webkit-progress-bar {
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.15);
+  border-radius: var(--r-pill);
+  background: var(--hairline);
 }
 
 .level-hud progress::-webkit-progress-value,
 .ladder progress::-webkit-progress-value {
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--fuchsia), var(--amber));
+  border-radius: var(--r-pill);
+  background: var(--coin);
 }
 
 .level-hud progress::-moz-progress-bar,
 .ladder progress::-moz-progress-bar {
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--fuchsia), var(--amber));
-}
-
-.level-hud small {
-  font-weight: 400;
-  color: var(--lilac);
-}
-
-/* the city's next event, under the hint */
-.venue-event {
-  margin-top: 4px !important;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--amber);
+  border-radius: var(--r-pill);
+  background: var(--coin);
 }
 
 /* a weekly club night on: the room card glows the night's color (the

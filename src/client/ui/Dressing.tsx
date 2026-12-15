@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { CloseIcon, MirrorIcon } from "./icons.tsx";
 import { driving } from "../world/driving.ts";
 
@@ -24,10 +25,13 @@ const isInVehicle = () =>
 export function Dressing({
   open,
   onOpenChange,
+  toggleHost,
   children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The top-right cluster the toggle button is drawn into; null until it mounts. */
+  toggleHost: HTMLElement | null;
   children: ReactNode;
 }) {
   const toggle = useRef<HTMLButtonElement>(null);
@@ -66,23 +70,32 @@ export function Dressing({
 
   return (
     <>
-      <button
-        ref={toggle}
-        type="button"
-        className="dressing-toggle"
-        aria-expanded={open}
-        aria-controls="dressing"
-        disabled={inVehicle && !open}
-        title={
-          inVehicle
-            ? "Park or finish your ride to customize your character"
-            : undefined
-        }
-        onClick={() => setOpen(!open)}
-      >
-        <MirrorIcon />
-        Dressing room
-      </button>
+      {toggleHost &&
+        createPortal(
+          // the kit's icon button look (ui-button), with its label shown on desktop
+          <button
+            ref={toggle}
+            type="button"
+            className="ui-button hud-btn dressing-toggle"
+            data-variant="icon"
+            aria-label="Dressing room"
+            aria-expanded={open}
+            aria-controls="dressing"
+            disabled={inVehicle && !open}
+            title={
+              inVehicle
+                ? "Park or finish your ride to customize your character"
+                : undefined
+            }
+            onClick={() => setOpen(!open)}
+          >
+            <MirrorIcon />
+            <span className="hud-btn-label" aria-hidden="true">
+              Dressing room
+            </span>
+          </button>,
+          toggleHost,
+        )}
 
       {open && (
         <p className="dressing-hint">

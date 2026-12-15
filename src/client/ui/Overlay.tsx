@@ -8,11 +8,11 @@ import { byTier } from "../../game/age.ts";
 import type { ClosetSave } from "../../game/closet.ts";
 import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
-import { ProgressionHud, LadderPanel } from "./Progression.tsx";
+import { LadderPanel, TitlePicker } from "./Progression.tsx";
+import { VenueCard } from "./VenueCard.tsx";
 import { WeeklyBoards } from "./WeeklyBoards.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
-import { ClubNightTicker } from "./EventCalendar.tsx";
 import { InviteButton } from "../net/InviteButton.tsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { type Look, type Mood, type SwimLook } from "../../game/look.ts";
@@ -23,7 +23,8 @@ import { CarPicker } from "../city/CarPicker.tsx";
 import { driving } from "../world/driving.ts";
 import { collectionsBook } from "./Collections.tsx";
 import { openStreak } from "./Streak.tsx";
-import { GameMenu, closeMenu } from "./GameMenu.tsx";
+import { GameMenu, MenuButton, closeMenu } from "./GameMenu.tsx";
+import { Button } from "./kit/index.ts";
 import type { CrimeSave } from "../../game/crime/record.ts";
 import type { Caught } from "./ShopliftPanel.tsx";
 import { VendingPanel } from "../vending/VendingPanel.tsx";
@@ -52,11 +53,21 @@ import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
 import { openShop } from "./shopRequest.ts";
 import { takePhoto } from "../world/Photo.tsx";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
-import { CocktailIcon, RideIcon } from "./icons.tsx";
+import {
+  CocktailIcon,
+  CollectionsIcon,
+  FriendsIcon,
+  MapIcon,
+  PhotoIcon,
+  PlateIcon,
+  RideIcon,
+  SkateIcon,
+  SoundIcon,
+  SoundOffIcon,
+  StreakIcon,
+} from "./icons.tsx";
 import { DancePicker, HoldPicker } from "./DancePicker.tsx";
 import type { ChallengeSave } from "../../game/challenges.ts";
-import { PRIDE_CLUBS } from "../../game/prideNight.ts";
-import { PrideTicker } from "./PrideTicker.tsx";
 import { Dressing } from "./Dressing.tsx";
 import type { MirrorTab } from "./MirrorPanel.tsx";
 
@@ -404,6 +415,8 @@ export function Overlay({
   const walkInVenue = useWalkInVenue();
   const [phone, setPhone] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  // the top-right cluster, where the dressing room button is portaled into
+  const [clusterHost, setClusterHost] = useState<HTMLElement | null>(null);
   // in a taxi the map picks the destination and prices each one
   const taxi = taxiRide.use();
   // sitting in the cab: no driving your own car or taking a seat
@@ -444,22 +457,38 @@ export function Overlay({
   }, [panelOpen, tab, setView]);
   return (
     <>
-      <header className="venue">
-        <div aria-live="polite" aria-atomic="true">
-          <h1 className="venue-name">
-            {room === "city" ? NEIGHBORHOOD_NAMES[neighborhood] : roomName}
-          </h1>
-        </div>
-        <p className="venue-sub" key={room}>
-          {ROOM_HINTS[room]}
-        </p>
-        {PRIDE_CLUBS.has(room) && <PrideTicker />}
-        <ClubNightTicker room={room} />
-        <p className="coins" aria-label={`${coins} coins`}>
-          {coins} coins
-        </p>
-        <ProgressionHud progression={progression} />
-      </header>
+      <VenueCard
+        room={room}
+        name={room === "city" ? NEIGHBORHOOD_NAMES[neighborhood] : roomName}
+        hint={ROOM_HINTS[room]}
+        coins={coins}
+        progression={progression}
+      />
+      <div
+        className="hud-cluster"
+        role="group"
+        aria-label="Quick controls"
+        ref={setClusterHost}
+      >
+        {room === "city" && (
+          <Button
+            variant="icon"
+            className="hud-btn map-open"
+            aria-label="City map"
+            disabled={inCab}
+            onClick={() => {
+              closeMenu();
+              setMapOpen(true);
+            }}
+          >
+            <MapIcon />
+            <span className="hud-btn-label" aria-hidden="true">
+              City map
+            </span>
+          </Button>
+        )}
+        <MenuButton />
+      </div>
 
       {phone && (
         <LazyPanel onContinue={() => setPhone(false)}>
@@ -468,7 +497,11 @@ export function Overlay({
       )}
       <FoodHud />
 
-      <Dressing open={panelOpen} onOpenChange={setPanelOpen}>
+      <Dressing
+        open={panelOpen}
+        onOpenChange={setPanelOpen}
+        toggleHost={clusterHost}
+      >
         {closetOpened && (
           // a failed download shows the Reload card; the drawer stays closable
           <LazyPanel>
@@ -755,12 +788,23 @@ export function Overlay({
             onPick={setMood}
             options={PLAYER_MOODS}
           />
-          <GameMenu graphics={graphics} setGraphics={setGraphics}>
-            <LadderPanel
-              progression={progression}
-              shifts={shifts}
-              onTitle={onTitle}
-            />
+          <GameMenu
+            graphics={graphics}
+            setGraphics={setGraphics}
+            settings={
+              <>
+                <TitlePicker progression={progression} onTitle={onTitle} />
+                <Segmented
+                  className="views"
+                  label="Camera"
+                  value={view}
+                  onPick={setView}
+                  options={VIEWS}
+                />
+              </>
+            }
+          >
+            <LadderPanel progression={progression} shifts={shifts} />
             <WeeklyBoards />
             <div className="game-menu-items" role="group" aria-label="Game">
               <button
@@ -769,6 +813,7 @@ export function Overlay({
                 aria-pressed={!muted}
                 onClick={() => setMuted(!muted)}
               >
+                {muted ? <SoundOffIcon /> : <SoundIcon />}
                 {muted ? "Sound off" : "Sound on"}
               </button>
               <button
@@ -783,6 +828,7 @@ export function Overlay({
                   );
                 }}
               >
+                <PhotoIcon />
                 Take a photo
               </button>
               {room === "city" && (
@@ -794,6 +840,7 @@ export function Overlay({
                     setMapOpen(true);
                   }}
                 >
+                  <MapIcon />
                   City map
                 </button>
               )}
@@ -806,6 +853,7 @@ export function Overlay({
                   setPhone(true);
                 }}
               >
+                <PlateIcon />
                 Plate Rush
               </button>
               <button
@@ -817,6 +865,7 @@ export function Overlay({
                   collectionsBook.set({ open: true });
                 }}
               >
+                <CollectionsIcon />
                 Collections
               </button>
               <button
@@ -828,6 +877,7 @@ export function Overlay({
                   openStreak();
                 }}
               >
+                <StreakIcon />
                 Daily streak
               </button>
               {ONLINE && (
@@ -839,6 +889,7 @@ export function Overlay({
                     friends.set({ open: !friends.get().open });
                   }}
                 >
+                  <FriendsIcon />
                   Friends
                 </button>
               )}
@@ -849,6 +900,7 @@ export function Overlay({
                   aria-pressed={skating}
                   onClick={() => setSkates(!skating)}
                 >
+                  <SkateIcon />
                   {skating ? "Take off skates" : "Put on skates"}
                 </button>
               )}
@@ -857,13 +909,6 @@ export function Overlay({
             {room === "city" && (
               <CarPicker car={car} garage={garage} onChange={setCar} />
             )}
-            <Segmented
-              className="views"
-              label="Camera"
-              value={view}
-              onPick={setView}
-              options={VIEWS}
-            />
           </GameMenu>
         </div>
       </div>

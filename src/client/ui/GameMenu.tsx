@@ -1,21 +1,28 @@
-// The game menu: one button in the dock that opens a sheet holding every
-// control you reach for now and then (sound, photo, map, phone, collections,
-// friends, invite, skates, your car's options, mood, camera and graphics). The screen
-// itself keeps only the place, your coins, chat, the dressing room and what
-// the moment needs (a drink at the bar, a seat, a game). The sheet closes on
-// Escape, on the Close button, and after an item that opens something else.
+// The game menu: a dialog of icon tiles for every control you reach for now
+// and then (sound, photo, map, phone, collections, friends, skates, graphics,
+// credits), with the occasional pickers beneath. Settings is a tile that opens
+// a second pane inside the same dialog. The Menu button lives in the top-right
+// cluster (`MenuButton`). The dialog closes on Escape, on Close, on the scrim,
+// and after a tile that opens something else; focus returns to the Menu button.
 
 import {
   lazy,
   Suspense,
   useEffect,
-  useRef,
   useState,
   type JSX,
   type ReactNode,
 } from "react";
 import type { Graphics } from "../../game/graphics.ts";
 import { createStore } from "../rooms/shared/store.ts";
+import {
+  BackIcon,
+  CreditsIcon,
+  GraphicsIcon,
+  MenuIcon,
+  SettingsIcon,
+} from "./icons.tsx";
+import { Button, Sheet } from "./kit/index.ts";
 
 // the graphics sheet and its option tables are only needed once it is opened
 const GraphicsPanel = lazy(() =>
@@ -35,80 +42,130 @@ export const openMenu = () => gameMenu.set({ open: true });
 /** Closes the menu: for items that open a panel of their own. */
 export const closeMenu = () => gameMenu.set({ open: false });
 
+/** Puts focus back on the Menu button after a dialog it opened closes. */
+const focusMenuButton = () =>
+  document.querySelector<HTMLElement>(".menu-open")?.focus();
+
+/** The Menu button for the top-right cluster: icon and label, icon only on a phone. */
+export function MenuButton(): JSX.Element {
+  const { open } = gameMenu.use();
+  return (
+    <Button
+      variant="icon"
+      className="hud-btn menu-open"
+      aria-label="Menu"
+      aria-expanded={open}
+      aria-controls="game-menu"
+      onClick={() => gameMenu.set({ open: !open })}
+    >
+      <MenuIcon />
+      <span className="hud-btn-label" aria-hidden="true">
+        Menu
+      </span>
+    </Button>
+  );
+}
+
 export function GameMenu({
   children,
+  settings,
   graphics,
   setGraphics,
 }: {
+  /** The tile buttons and the sections beneath them. */
   children: ReactNode;
+  /** What the Settings tile opens: the pickers that are not needed every day. */
+  settings: ReactNode;
   graphics: Graphics;
   setGraphics: (graphics: Graphics) => void;
 }): JSX.Element {
   const { open } = gameMenu.use();
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [graphicsOpen, setGraphicsOpen] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
+  const [pane, setPane] = useState<"tiles" | "settings">("tiles");
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       closeMenu();
-      toggle.current?.focus();
+      focusMenuButton();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
+  // the menu always opens on its tiles
+  useEffect(() => {
+    if (!open) setPane("tiles");
+  }, [open]);
   return (
     <>
-      <button
-        ref={toggle}
-        type="button"
-        className="menu-open"
-        aria-expanded={open}
-        aria-controls="game-menu"
-        onClick={() => gameMenu.set({ open: !open })}
-      >
-        Menu
-      </button>
       {open && (
-        <section
-          id="game-menu"
-          className="game-menu"
-          role="dialog"
-          aria-label="Menu"
-        >
-          <div className="game-menu-head">
-            <h2>Menu</h2>
-            <button type="button" aria-label="Close menu" onClick={closeMenu}>
-              Close
-            </button>
-          </div>
-          {children}
-          <div className="game-menu-items">
-            <button
-              type="button"
-              className="drink"
-              aria-haspopup="dialog"
-              onClick={() => {
-                closeMenu();
-                setGraphicsOpen(true);
-              }}
-            >
-              Graphics
-            </button>
-            <button
-              type="button"
-              className="drink"
-              aria-haspopup="dialog"
-              onClick={() => {
-                closeMenu();
-                setCreditsOpen(true);
-              }}
-            >
-              Credits
-            </button>
-          </div>
-        </section>
+        <>
+          <div className="menu-scrim" aria-hidden="true" onClick={closeMenu} />
+          <Sheet
+            id="game-menu"
+            className="menu-dialog"
+            role="dialog"
+            title="Menu"
+            onClose={closeMenu}
+            closeLabel="Close menu"
+          >
+            {pane === "tiles" ? (
+              <>
+                {children}
+                <div className="game-menu-items">
+                  <button
+                    type="button"
+                    className="drink"
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      closeMenu();
+                      setGraphicsOpen(true);
+                    }}
+                  >
+                    <GraphicsIcon />
+                    Graphics
+                  </button>
+                  <button
+                    type="button"
+                    className="drink"
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      closeMenu();
+                      setCreditsOpen(true);
+                    }}
+                  >
+                    <CreditsIcon />
+                    Credits
+                  </button>
+                  <button
+                    type="button"
+                    className="drink"
+                    onClick={() => setPane("settings")}
+                  >
+                    <SettingsIcon />
+                    Settings
+                  </button>
+                </div>
+              </>
+            ) : (
+              <section className="menu-settings" aria-label="Settings">
+                <div className="menu-settings-head">
+                  <Button
+                    variant="ghost"
+                    aria-label="Back to menu"
+                    onClick={() => setPane("tiles")}
+                  >
+                    <BackIcon />
+                    Back
+                  </Button>
+                  <h3>Settings</h3>
+                </div>
+                {settings}
+              </section>
+            )}
+          </Sheet>
+        </>
       )}
       {graphicsOpen && (
         <Suspense fallback={null}>
@@ -117,7 +174,7 @@ export function GameMenu({
             onChange={setGraphics}
             onClose={() => {
               setGraphicsOpen(false);
-              toggle.current?.focus();
+              focusMenuButton();
             }}
           />
         </Suspense>
@@ -127,7 +184,7 @@ export function GameMenu({
           <CreditsPanel
             onClose={() => {
               setCreditsOpen(false);
-              toggle.current?.focus();
+              focusMenuButton();
             }}
           />
         </Suspense>
