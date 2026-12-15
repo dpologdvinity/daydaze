@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { yawTowards, type Vec2 } from "../walk.ts";
 import { BUILDINGS, type Building } from "./layout.ts";
-import { spotFor } from "./spots.ts";
+import { PARKED_CARS } from "./dressing.ts";
+import { SPOT_CAR_GAP, parkedClearance, spotFor } from "./spots.ts";
 
 /** The heading straight away from `to`, within a hair. */
 const facesAway = (yaw: number, from: readonly number[], to: Vec2) => {
@@ -79,4 +80,25 @@ test("spot and full camera have clearance from props, furniture and parked cars"
     Math.hypot(museum.position[0] - -261, museum.position[1] - 9.9) >= 1.5,
     `Museum spot too close to mailbox: ${Math.hypot(museum.position[0] - -261, museum.position[1] - 9.9).toFixed(2)}m`,
   );
+});
+
+test("no spot or full camera stands inside or against a parked car", () => {
+  const tight: string[] = [];
+  for (const b of BUILDINGS) {
+    const spot = spotFor(b.id);
+    if (!spot) continue;
+    const [x, z] = spot.position;
+    const cam: Vec2 = [
+      x + 0.6 * Math.cos(spot.yaw) + 4.1 * Math.sin(spot.yaw),
+      z - 0.6 * Math.sin(spot.yaw) + 4.1 * Math.cos(spot.yaw),
+    ];
+    for (const car of PARKED_CARS) {
+      for (const p of [spot.position, cam]) {
+        const gap = parkedClearance(car, p);
+        if (gap < SPOT_CAR_GAP)
+          tight.push(`${b.id}: ${gap.toFixed(2)} m from a ${car.body}`);
+      }
+    }
+  }
+  assert.deepEqual(tight, []);
 });

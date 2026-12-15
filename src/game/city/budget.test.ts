@@ -33,11 +33,15 @@ import {
   MODEL_COST,
   modelsInBudget,
   NPC_DOLL_TRIS,
+  parkedCost,
   planView,
   SEASON_MODEL,
   trafficCost,
+  WHEEL_TRIS,
 } from "./budget.ts";
 import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
+import { NEAR_BODY } from "./carDetail.ts";
+import { PARKED_CARS } from "./dressing.ts";
 import type { Vec2 } from "../walk.ts";
 import { vec2 } from "../typed.ts";
 
@@ -253,17 +257,23 @@ test("traffic is priced from the shipped car bodies, more on a road than on a la
   assert.ok(onLawn.triangles < dearestOwn);
 });
 
-// 270k until the far stand-in (standIn.ts, 6k triangles priced whole) joined
-// the tally; the 300k ceiling is untouched.
-test("the park gate, the dearest low-tier view, stays at or under 280k triangles", () => {
+// 290k: the kerb cars within 8 m wear their full bodies on the low tier
+// (carDetail.ts, #796): about 15k over the 270k the distance twins alone held
+// (the parked range pulled in 6 m to pay some of it back); 300k is the budget.
+// The far stand-in's 6k (standIn.ts, priced whole) comes on top of that, so
+// the two changes together put the gate at 286k (270k + 15k + 6k, rounded);
+// each alone fit 285k, both do not. 300k is still the budget.
+const GRID_CAP = 290_000;
+
+test("the park gate, the dearest low-tier view, stays at or under 290k triangles", () => {
   const gate = lowTierCost([254, -270]);
-  assert.ok(gate.triangles <= 280_000, `${gate.triangles} triangles`);
+  assert.ok(gate.triangles <= GRID_CAP, `${gate.triangles} triangles`);
   assert.ok(gate.drawCalls <= 235, `${gate.drawCalls} draw calls`);
   // and every spot around it, on a fine grid (the dearest is a step off the gate)
   for (let x = 200; x <= 300; x += 8)
     for (let z = -320; z <= -230; z += 8) {
       const { triangles } = lowTierCost([x, z]);
-      assert.ok(triangles <= 280_000, `${triangles} triangles at ${x},${z}`);
+      assert.ok(triangles <= GRID_CAP, `${triangles} triangles at ${x},${z}`);
     }
 });
 
@@ -404,4 +414,17 @@ test("the low tier prices the far stand-in: one draw and every building's massin
   const cost = lowTierCost(CITY_SPAWN.position);
   assert.equal(cost.parts.standIn, standInTriangles(BUILDINGS));
   assert.ok(cost.parts.standIn > 0);
+});
+
+test("a kerb car within reach of her is priced as its full body, one beyond it as its twin", () => {
+  const car = PARKED_CARS.find((c) => !c.lot);
+  assert.ok(car);
+  const full = MODEL_COST[`cars/${car.body}`].tris + 3 * WHEEL_TRIS.near;
+  const twin = MODEL_COST[`cars/${car.body}-lo`].tris + 3 * WHEEL_TRIS.lo;
+  // alone in range: the next car along is 7 m off, so stand clear of the row
+  const beside = parkedCost([car.x, car.z + 1]);
+  assert.ok(beside.triangles >= full, `${beside.triangles} < ${full}`);
+  const aside = parkedCost([car.x, car.z + NEAR_BODY.low + 1]);
+  assert.ok(aside.triangles < beside.triangles);
+  assert.ok(twin < full);
 });

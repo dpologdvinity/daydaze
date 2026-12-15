@@ -8,7 +8,8 @@ import * as THREE from "three";
 import { PARKED_CARS, parkedRange } from "../../game/city/dressing.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { useDetail } from "../world/quality.ts";
-import { NEAR_BODY, useTrafficBodies } from "./trafficBodies.ts";
+import { useTrafficBodies } from "./trafficBodies.ts";
+import { carIsFar } from "../../game/city/carDetail.ts";
 
 /** She must move this far before the cars are repacked. */
 const REPACK = 2;
@@ -48,7 +49,7 @@ export function ParkedCars({ player }: { player: Player }) {
         car.x,
         car.z,
         car.yaw,
-        tier === "low" || distance > NEAR_BODY,
+        carIsFar(tier, distance),
       );
     });
     bodies.flush();

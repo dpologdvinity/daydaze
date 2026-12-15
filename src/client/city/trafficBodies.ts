@@ -1,6 +1,6 @@
 // Instanced traffic made of the downloaded car bodies: one InstancedMesh per
-// body and level of detail (near, and a -lo twin for distance and the low
-// tier), every body's buckets merged into a single draw. The paint takes each
+// body and level of detail (near, and a -lo twin for distance; carDetail.ts
+// picks), every body's buckets merged into a single draw. The paint takes each
 // car's own color from the instance color; lamps glow at night. The wheels are
 // not in the bodies: one shared wheel (the sedan's) is instanced four times a
 // car, near and distance twin each, sized to the car's tyre and turned by the
@@ -22,9 +22,6 @@ import { WHEELS_PER_CAR, wheelMatrix } from "./wheelPlacement.ts";
 const URLS = BODY_KEYS.flatMap((key) =>
   [false, true].map((lo) => bodyUrl(key, lo)),
 );
-
-/** Beyond this many meters (high tier) a car draws its distance twin. */
-export const NEAR_BODY = 35;
 
 /**
  * The shared traffic material: vertex colors, with the instance color applied
