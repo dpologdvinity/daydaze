@@ -185,7 +185,11 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     the last game-affecting push to `main`.
     PRs that change room, city, avatar or HUD code get the matching shots
     automatically (`pr-screenshots.yml`, picked by `scripts/pr-shots.ts`) and a
-    comment linking the artifact, kept 7 days.
+    comment linking the artifact, kept 7 days. When a PR merges,
+    `merged-shots.yml` commits its shots as JPEGs to
+    `dpologdvinity/daydaze-artifacts`, browsable by week and PR at
+    `https://github.com/dpologdvinity/daydaze-artifacts/tree/master/shots`
+    (README galleries; rerun by hand with `-f pr=<n>`).
     Every screenshot and recording run is also kept forever as a release on
     `dpologdvinity/daydaze-artifacts` (`scripts/archive-run.sh`; the PR
     comment and the run summary link it).
