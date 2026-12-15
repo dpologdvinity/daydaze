@@ -42,7 +42,8 @@ import * as ORBIT from "./orbit.ts";
 import { yawTowards, pointInPolygon, type Vec2 } from "./walk.ts";
 import { areaOf, isBlocked } from "./area.ts";
 import { ROOMS } from "./rooms.ts";
-import { openApproach } from "./seatApproach.ts";
+import { APPROACH_RADIUS, openApproach } from "./seatApproach.ts";
+import { portalAt } from "./portals.ts";
 
 /**
  * Chairs, stools and sofas a player can sit on. Tapping one walks the player
@@ -623,7 +624,10 @@ function withOpenApproach(
       .filter((o) => o !== s && o.room === s.room)
       .map((o) => o.at);
     const stand = (p: Vec2): boolean =>
-      pointInPolygon(room.walkable, p) && !isBlocked(area, p) && !covered(p, s);
+      pointInPolygon(room.walkable, p) &&
+      !isBlocked(area, p) &&
+      !portalAt(area, p) &&
+      !covered(p, s);
     // the walker steers straight, so a spot is only any use if it is a clear
     // walk from the seat's own approach (which every room's tests reach)
     if (s.lie) {
@@ -646,7 +650,24 @@ function withOpenApproach(
   });
 }
 
-export const SEATS: readonly Seat[] = withOpenApproach(RAW_SEATS);
+// For these seats the open aisle is 90 degrees clockwise from the seated yaw.
+const AISLE_APPROACHES = new Set([
+  "skylark-stool-0", // The lounge chair blocks the west side.
+  "lab-table0-l", // The table blocks the back aisle from spawn.
+  "lune-chair-4", // The adjacent table blocks the outside aisle.
+]);
+
+export const SEATS: readonly Seat[] = withOpenApproach(RAW_SEATS).map((s) => {
+  if (!AISLE_APPROACHES.has(s.id)) return s;
+  const yaw = s.yaw - Math.PI / 2;
+  return {
+    ...s,
+    approach: [
+      s.at[0] + Math.sin(yaw) * APPROACH_RADIUS,
+      s.at[1] + Math.cos(yaw) * APPROACH_RADIUS,
+    ],
+  };
+});
 
 export function seatsIn(room: RoomId): readonly Seat[] {
   return SEATS.filter((s) => s.room === room);

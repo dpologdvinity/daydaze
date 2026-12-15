@@ -75,6 +75,7 @@ import {
 } from "./tuning.ts";
 import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
 import { PARKED_CARS, parkedRange } from "./dressing.ts";
+import { NEAR_BODY, carIsFar } from "./carDetail.ts";
 import { GLOW_DRAWS, GLOW_TRIS_PER_CAR } from "../driving/lamps.ts";
 import {
   CAR_SLOT,
@@ -328,9 +329,8 @@ export function trafficCost(at: Vec2): {
   drawCalls: number;
   triangles: number;
 } {
-  const fleet = createTraffic(TRAFFIC_COUNT.low, TRAFFIC_SEED).cars.map((c) =>
-    c.body ? loCarTris(c.body) : JEEPNEY_TRIS,
-  );
+  const cars = createTraffic(TRAFFIC_COUNT.low, TRAFFIC_SEED).cars;
+  const fleet = cars.map((c) => (c.body ? loCarTris(c.body) : JEEPNEY_TRIS));
   fleet.push(loCarTris("taxi"));
   fleet.sort((a, b) => b - a);
   const lanes = laneMetersWithin(at, LOW_TRAFFIC_RANGE);
@@ -352,6 +352,22 @@ export function trafficCost(at: Vec2): {
   let triangles =
     drawn.reduce((n, t) => n + t, 0) +
     drawn.length * (GLOW_TRIS_PER_CAR + 164 + PAD_TRIS); // 7 boxes and 4 smoke puffs per damaged car, a contact pad
+  // the few cars within NEAR_BODY.low draw their full body: the dearest road
+  // body's over its cheapest twin (a jeepney has none), a draw per body plus
+  // the near wheels
+  const closeLanes = laneMetersWithin(at, NEAR_BODY.low);
+  const close = Math.min(
+    drawn.length,
+    Math.ceil((fleet.length * closeLanes * TRAFFIC_MARGIN) / CITY_LANE_METERS),
+    Math.ceil(closeLanes / CAR_SLOT),
+  );
+  if (close > 0) {
+    const bodies = [...cars.flatMap((c) => (c.body ? [c.body] : [])), "taxi"];
+    const dearest = Math.max(...bodies.map(nearCarTris));
+    const cheapest = Math.min(...bodies.map(loCarTris));
+    drawCalls += Math.min(close, bodies.length) + 1;
+    triangles += close * (dearest - cheapest);
+  }
   if (laneMetersWithin(at, AT_THE_WHEEL) > 0) {
     const own = Object.values(ROSTER_BODY).map((k) => costOf(`cars/${k}`));
     const dearest = own.reduce((a, b) => (b.tris > a.tris ? b : a));
@@ -382,21 +398,27 @@ export const PARK_GROUND = {
 const PARK_GROUND_RANGE = 120;
 
 /**
- * The kerb-parked cars within range of `at` on the low tier, each as its
- * body's distance twin, one merged draw per body in range (their own meshes,
- * apart from the traffic's). Exact: the spots are fixed.
+ * The kerb-parked cars within range of `at` on the low tier: each a body's
+ * distance twin, or within NEAR_BODY.low (carDetail.ts) its full body, one
+ * merged draw per body and detail level in range (their own meshes, apart from
+ * the traffic's). Exact: the spots are fixed.
  */
 export function parkedCost(at: Vec2): { drawCalls: number; triangles: number } {
-  const bodies = new Set<string>();
+  const far = new Set<string>();
+  const near = new Set<string>();
   let triangles = 0;
   for (const car of PARKED_CARS) {
-    if (Math.hypot(car.x - at[0], car.z - at[1]) > parkedRange(car, "low"))
-      continue;
-    bodies.add(car.body);
-    triangles += loCarTris(car.body) + PAD_TRIS;
+    const distance = Math.hypot(car.x - at[0], car.z - at[1]);
+    if (distance > parkedRange(car, "low")) continue;
+    const isFar = carIsFar("low", distance);
+    (isFar ? far : near).add(car.body);
+    triangles +=
+      (isFar ? loCarTris(car.body) : nearCarTris(car.body)) + PAD_TRIS;
   }
-  // plus the one draw of their wheels and one of their contact pads
-  return { drawCalls: bodies.size > 0 ? bodies.size + 2 : 0, triangles };
+  // plus a draw of the wheels for each detail level in use and one of the pads
+  const draws = far.size + near.size;
+  const wheels = (far.size > 0 ? 1 : 0) + (near.size > 0 ? 1 : 0);
+  return { drawCalls: draws > 0 ? draws + wheels + 1 : 0, triangles };
 }
 
 /** A contact pad is one flat quad (contactPads.ts). */
@@ -405,6 +427,11 @@ const PAD_TRIS = 2;
 /** A body's distance twin as drawn: its file's wheel drawn four times. */
 function loCarTris(body: string): number {
   return costOf(`cars/${body}-lo`).tris + EXTRA_WHEELS * WHEEL_TRIS.lo;
+}
+
+/** A body's full model as drawn near the camera: its wheel drawn four times. */
+function nearCarTris(body: string): number {
+  return costOf(`cars/${body}`).tris + EXTRA_WHEELS * WHEEL_TRIS.near;
 }
 
 function costOf(model: string): { tris: number; parts: number } {

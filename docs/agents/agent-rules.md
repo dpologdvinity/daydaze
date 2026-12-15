@@ -35,6 +35,9 @@ git push -u origin <branch>      # feature branches may be pushed; never push ma
 gh workflow run browser-test.yml --ref <branch> -f grep="<exact test title fragment>"
 gh run list --workflow browser-test.yml --branch <branch> -L 1   # then: gh run watch <id> --interval 60 --exit-status
 gh run view <id> --log-failed     # on failure; artifacts: gh run download <id>
+# Diagnose a red browser test (samples screencast frames + data-* lines from error-context.md):
+bash scripts/trace-frames.sh <id> [test-title-grep]
+# Then Read the printed /tmp/trace-<id>/<title>/frame-*.jpg paths to see where the player stood.
 ```
 
 If a client browser shard is canceled right after its last test passes, check

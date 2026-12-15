@@ -2336,6 +2336,14 @@ export const CREDITS: readonly {
           "The Mermaid waves hairstyle: hair cards fitted to our heads by the head they were made on, the atlas greyed so hair color tints it (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Female hairs",
+        author: "miccall",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/female-hairs-0a391b6508a241f4b0b399f403ee4602",
+        usedFor:
+          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair cards fitted to our heads, the atlas greyed so hair color tints it (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "FREE 21 Realtime man Hairstyles collection",
         author: "Vincent Page",
         license: "CC-BY 4.0",
@@ -5825,6 +5833,22 @@ export const CREDITS: readonly {
         license: "MIT",
         url: "https://github.com/facebook/react",
         usedFor: "Game interface and UI rendering.",
+      },
+      {
+        title: "Inter (variable)",
+        author: "Rasmus Andersson",
+        license: "SIL OFL 1.1",
+        url: "https://github.com/rsms/inter",
+        usedFor:
+          "Interface text (public/fonts/InterVariable.woff2, from release v4.1, Latin subset).",
+      },
+      {
+        title: "Instrument Serif",
+        author: "Instrument",
+        license: "SIL OFL 1.1",
+        url: "https://github.com/Instrument/instrument-serif",
+        usedFor:
+          "Display type for venue names and panel titles (regular and italic woff2 in public/fonts).",
       },
     ],
   },
