@@ -1,43 +1,53 @@
 // Builds the browsable screenshot gallery on dpologdvinity/daydaze-artifacts
 // (merged-shots.yml, #812). Every merged PR gets a folder
-// shots/<YYYY>-W<ww>/pr-<n>-<slug>/ holding its JPEGs, a pr.json and a README;
-// each week folder and the repo root get an index. All the READMEs are
-// rebuilt from what is on disk, so a rerun or a backfill never needs state.
+// shots/<YYYY>-W<ww>/pr-<n>-<slug>/ holding its JPEGs, a meta.json, a
+// description.md and a README that links the previous and next PR; each week
+// folder and the repo root get an index. All the READMEs are rebuilt from what
+// is on disk, so a rerun or a backfill never needs state.
 //
-//   node --experimental-strip-types scripts/merged-shots.ts path pr.json
-//     prints the PR's folder (shots/<week>/pr-<n>-<slug>), relative to the repo
+//   node --experimental-strip-types scripts/merged-shots.ts prepare raw.json <repo-dir>
+//     raw.json is `gh pr view --json number,title,url,mergeCommit,mergedAt,headRefOid,body`;
+//     replaces the PR's folder with an empty one holding meta.json and
+//     description.md, and prints its path relative to <repo-dir>
 //   node --experimental-strip-types scripts/merged-shots.ts index <repo-dir>
 //     rewrites every README under <repo-dir> from its shots/ folders
 
 import {
   existsSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 
-/** What the workflow records about a merged PR (pr.json in its folder). */
+/** What is recorded about a merged PR (meta.json in its folder). */
 export interface MergedPr {
   number: number;
   title: string;
   url: string;
-  mergeSha: string;
   /** ISO 8601 UTC merge time. */
   mergedAt: string;
+  mergeCommit: string;
+  headSha: string;
 }
 
-/** A PR found on disk: its metadata, week folder, folder name and JPEG names. */
+/** A PR found on disk: its metadata, week folder, folder name, JPEG names and description. */
 export interface ShotPr extends MergedPr {
   week: string;
   dir: string;
   images: string[];
+  /** The PR description as Markdown (description.md), possibly empty. */
+  description: string;
 }
 
 const DAY_MS = 86_400_000;
 /** How many recent PRs the root README shows. */
 const LATEST = 10;
+/** How many of a week's newest PRs open at full width. */
+const FULL_WIDTH = 3;
 /** Thumbnail width in the indexes. */
 const THUMB = 320;
 
@@ -103,40 +113,120 @@ function newestFirst(prs: readonly ShotPr[]): ShotPr[] {
   );
 }
 
-/** A clickable thumbnail of a PR's first image; `base` is the path to its folder. */
-function thumb(pr: ShotPr, base: string): string {
+/**
+ * A clickable image of a PR's first shot; `base` is the path to its folder.
+ * Thumbnails are THUMB wide, `full` ones take the page width.
+ */
+function thumb(pr: ShotPr, base: string, full = false): string {
   const first = pr.images[0];
   if (first === undefined) return "";
   const dir = `${base}${encodeURIComponent(pr.dir)}/`;
-  return `<a href="${dir}"><img src="${dir}${encodeURIComponent(first)}" width="${THUMB}" alt="${first}"></a>`;
+  const width = full ? "" : ` width="${THUMB}"`;
+  return `<a href="${dir}"><img src="${dir}${encodeURIComponent(first)}"${width} alt="${first}"></a>`;
 }
 
-/** README of one PR's folder: title, merge details, every image with a caption. */
+/**
+ * The part of a PR body worth showing: the "What and why" section when the
+ * template was used, else everything, minus HTML comments and checklists.
+ * Headings move down two levels so they sit under the README's own, and bare
+ * `#n` references become links to the code repo (`repoUrl`), because on the
+ * artifacts repo they would point at its own issues. Code fences are left
+ * alone.
+ */
+export function describe(body: string, repoUrl: string): string {
+  const lines = body
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/\r\n/g, "\n")
+    .split("\n");
+  const start = lines.findIndex((l) =>
+    /^#{1,6}\s*what and why\s*$/i.test(l.trim()),
+  );
+  let picked = lines;
+  if (start >= 0) {
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex((l) => /^#{1,6}\s/.test(l));
+    picked = end < 0 ? rest : rest.slice(0, end);
+  }
+  const out: string[] = [];
+  let fenced = false;
+  for (const line of picked) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced;
+      out.push(line);
+    } else if (fenced) {
+      out.push(line);
+    } else if (!/^\s*[-*+]\s+\[[ xX]\]/.test(line)) {
+      out.push(
+        line
+          .replace(
+            /^(#{1,6})(\s)/,
+            (_m, hashes: string, space: string) =>
+              `${"#".repeat(Math.min(6, hashes.length + 2))}${space}`,
+          )
+          .replace(
+            /(^|[^\w&/[(#`])#(\d+)\b/g,
+            (_m, before: string, n: string) =>
+              `${before}[#${n}](${repoUrl}/issues/${n})`,
+          ),
+      );
+    }
+  }
+  return out
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** Link to another PR's gallery README, from inside a PR folder. */
+function galleryLink(label: string, pr: ShotPr): string {
+  return `${label}: [#${pr.number} ${esc(pr.title)}](../../${pr.week}/${encodeURIComponent(pr.dir)}/README.md)`;
+}
+
+/**
+ * README of one PR's folder: title, plain URL, merge details, the previous and
+ * next PR in merge order, what the PR did, then every image with a caption.
+ */
 export function renderPrReadme(
-  pr: MergedPr,
-  images: readonly string[],
+  pr: ShotPr,
+  previous?: ShotPr,
+  next?: ShotPr,
 ): string {
-  const shots = images.map((file) => {
+  const shots = pr.images.map((file) => {
     const name = file.replace(/\.[^.]+$/, "");
     return `![${name}](${encodeURIComponent(file)})\n\n*${name}*`;
   });
+  const chain = [
+    previous && galleryLink("Previous", previous),
+    next && galleryLink("Next", next),
+  ].filter((part): part is string => part !== undefined);
   return [
     `# ${link(pr)}`,
     "",
-    `Merged ${stamp(pr.mergedAt)} as \`${pr.mergeSha.slice(0, 7)}\`. [All weeks](../../../README.md)`,
+    pr.url,
+    "",
+    `Merged ${stamp(pr.mergedAt)} as \`${pr.mergeCommit.slice(0, 7)}\`. [All weeks](../../../README.md)`,
+    "",
+    ...(chain.length > 0 ? [chain.join(" | "), ""] : []),
+    ...(pr.description === ""
+      ? []
+      : ["## What this PR did", "", pr.description, ""]),
+    "## Screenshots",
     "",
     ...shots.flatMap((s) => [s, ""]),
   ].join("\n");
 }
 
-/** README of one week folder: every PR that week, newest first. */
+/**
+ * README of one week folder: every PR that week, newest first. The newest
+ * FULL_WIDTH open at full width, the rest are thumbnails.
+ */
 export function renderWeekReadme(week: string, prs: readonly ShotPr[]): string {
-  const rows = newestFirst(prs).flatMap((pr) => [
+  const rows = newestFirst(prs).flatMap((pr, i) => [
     `## ${link(pr)}`,
     "",
     `Merged ${stamp(pr.mergedAt)}. [${pr.images.length} ${pr.images.length === 1 ? "screenshot" : "screenshots"}](${encodeURIComponent(pr.dir)}/README.md)`,
     "",
-    thumb(pr, ""),
+    thumb(pr, "", i < FULL_WIDTH),
     "",
   ]);
   return [`# ${week}`, "", "[All weeks](../../README.md)", "", ...rows].join(
@@ -178,18 +268,72 @@ export function renderRootReadme(prs: readonly ShotPr[]): string {
   ].join("\n");
 }
 
+/** Parsed JSON as a string-keyed record, or undefined when it is not an object. */
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === "object" && value !== null ? { ...value } : undefined;
+}
+
 /** Narrows parsed JSON to MergedPr. */
 function isMergedPr(value: unknown): value is MergedPr {
-  if (typeof value !== "object" || value === null) return false;
-  const v: Record<string, unknown> = { ...value };
+  const v = asRecord(value);
   return (
+    v !== undefined &&
     typeof v.number === "number" &&
     typeof v.title === "string" &&
     typeof v.url === "string" &&
-    typeof v.mergeSha === "string" &&
+    typeof v.mergeCommit === "string" &&
+    typeof v.headSha === "string" &&
     typeof v.mergedAt === "string" &&
     !Number.isNaN(Date.parse(v.mergedAt))
   );
+}
+
+/** The PR page URL without its /pull/<n> tail: the code repo's address. */
+function repoUrl(pr: MergedPr): string {
+  return pr.url.replace(/\/pull\/\d+$/, "");
+}
+
+/**
+ * Starts a PR's folder from `gh pr view --json number,title,url,mergeCommit,
+ * mergedAt,headRefOid,body` output: removes any earlier folder of that PR
+ * (a rerun, or a renamed title), writes meta.json and description.md, and
+ * returns the folder relative to `repo`. Throws when the PR is not merged.
+ */
+export function prepare(rawPath: string, repo: string): string {
+  const raw = asRecord(JSON.parse(readFileSync(rawPath, "utf8")));
+  const commit = asRecord(raw?.mergeCommit);
+  if (
+    raw === undefined ||
+    typeof raw.mergedAt !== "string" ||
+    typeof commit?.oid !== "string"
+  ) {
+    throw new Error(`${rawPath} is not a merged PR`);
+  }
+  const meta = {
+    number: raw.number,
+    title: raw.title,
+    url: raw.url,
+    mergedAt: raw.mergedAt,
+    mergeCommit: commit.oid,
+    headSha: raw.headRefOid,
+  };
+  if (!isMergedPr(meta)) throw new Error(`${rawPath} is not a merged PR`);
+  for (const week of subdirs(join(repo, "shots"))) {
+    for (const dir of subdirs(join(repo, "shots", week))) {
+      if (dir.startsWith(`pr-${meta.number}-`)) {
+        rmSync(join(repo, "shots", week, dir), { recursive: true });
+      }
+    }
+  }
+  const dir = prDir(meta);
+  mkdirSync(join(repo, dir), { recursive: true });
+  writeFileSync(join(repo, dir, "meta.json"), JSON.stringify(meta));
+  const body = typeof raw.body === "string" ? raw.body : "";
+  writeFileSync(
+    join(repo, dir, "description.md"),
+    describe(body, repoUrl(meta)),
+  );
+  return dir;
 }
 
 /** Subfolders of `dir`, sorted; empty when it is missing. */
@@ -201,9 +345,9 @@ function subdirs(dir: string): string[] {
 }
 
 /**
- * Reads every shots/<week>/pr-*\/pr.json under `repo`. A folder with a missing
- * or malformed pr.json is skipped with a warning, so one bad commit cannot
- * block the index.
+ * Reads every shots/<week>/pr-*\/meta.json under `repo`. A folder with a
+ * missing or malformed meta.json is skipped with a warning, so one bad commit
+ * cannot block the index.
  */
 export function scanShots(repo: string): ShotPr[] {
   const found: ShotPr[] = [];
@@ -213,19 +357,23 @@ export function scanShots(repo: string): ShotPr[] {
       const folder = join(repo, "shots", week, dir);
       let meta: unknown;
       try {
-        meta = JSON.parse(readFileSync(join(folder, "pr.json"), "utf8"));
+        meta = JSON.parse(readFileSync(join(folder, "meta.json"), "utf8"));
       } catch {
-        console.warn(`skipping ${folder}: no readable pr.json`);
+        console.warn(`skipping ${folder}: no readable meta.json`);
         continue;
       }
       if (!isMergedPr(meta)) {
-        console.warn(`skipping ${folder}: pr.json is not a merged PR`);
+        console.warn(`skipping ${folder}: meta.json is not a merged PR`);
         continue;
       }
       const images = readdirSync(folder)
         .filter((f) => f.endsWith(".jpg"))
         .sort();
-      found.push({ ...meta, week, dir, images });
+      const descriptionPath = join(folder, "description.md");
+      const description = existsSync(descriptionPath)
+        ? readFileSync(descriptionPath, "utf8")
+        : "";
+      found.push({ ...meta, week, dir, images, description });
     }
   }
   return found;
@@ -235,12 +383,14 @@ export function scanShots(repo: string): ShotPr[] {
 export function writeIndexes(repo: string): void {
   const prs = scanShots(repo);
   const weeks = new Set(prs.map((pr) => pr.week));
-  for (const pr of prs) {
+  // oldest first, so each README links its neighbors in merge order
+  const chain = newestFirst(prs).reverse();
+  chain.forEach((pr, i) => {
     writeFileSync(
       join(repo, "shots", pr.week, pr.dir, "README.md"),
-      renderPrReadme(pr, pr.images),
+      renderPrReadme(pr, chain[i - 1], chain[i + 1]),
     );
-  }
+  });
   for (const week of weeks) {
     writeFileSync(
       join(repo, "shots", week, "README.md"),
@@ -255,15 +405,15 @@ export function writeIndexes(repo: string): void {
 
 /** Command line entry: see the header. */
 function main(args: readonly string[]): void {
-  const [command, target] = args;
-  if (command === "path" && target !== undefined) {
-    const meta: unknown = JSON.parse(readFileSync(target, "utf8"));
-    if (!isMergedPr(meta)) throw new Error(`${target} is not a merged PR`);
-    console.log(prDir(meta));
-  } else if (command === "index" && target !== undefined) {
-    writeIndexes(target);
+  const [command, first, second] = args;
+  if (command === "prepare" && first !== undefined && second !== undefined) {
+    console.log(prepare(first, second));
+  } else if (command === "index" && first !== undefined) {
+    writeIndexes(first);
   } else {
-    throw new Error("usage: merged-shots.ts path <pr.json> | index <repo-dir>");
+    throw new Error(
+      "usage: merged-shots.ts prepare <raw.json> <repo-dir> | index <repo-dir>",
+    );
   }
 }
 
