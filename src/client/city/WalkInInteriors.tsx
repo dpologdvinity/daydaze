@@ -8,11 +8,14 @@
 // it still mounts is switched off before it is drawn, so the city keeps
 // its light rig and its four-light cap, and its materials take the
 // interior fill (rooms/shared/interiorFill.ts), which lights it by the
-// city's hour instead.
+// city's hour instead. The low tier draws the contents when the camera can
+// see through an opening or is inside the shell.
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   Suspense,
   useEffect,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type JSX,
@@ -35,6 +38,7 @@ import {
 import { createStore } from "../rooms/shared/store.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { useQuality } from "../world/quality.ts";
+import { walkInVisibility } from "./walkInVisibility.ts";
 
 /** The venues whose rooms are drawn right now; WalkInShells hides their
  * furnishing proxies. */
@@ -123,10 +127,9 @@ function Interior({
   children: ReactNode;
 }): JSX.Element | null {
   const group = useRef<THREE.Group>(null);
-  // before every draw: a light mounted late (after a Suspense) never lights
-  // the city for even one frame
-  useFrame(() => group.current?.traverse(prepare));
   const w = WALK_INS.find((p) => p.venue === venue);
+  // Prepare even hidden rooms so LateWarmup can compile their filled materials.
+  useFrame(() => group.current?.traverse(prepare));
   if (!w) return null;
   return (
     <group
@@ -157,7 +160,46 @@ export function WalkInInteriors({
   const [venues, setVenues] = useState<readonly RoomId[]>([]);
   const frame = useRef(0);
   const scene = useThree((state) => state.scene);
+  const rooms = useRef<THREE.Group>(null);
   const doll = useRef<THREE.Object3D | null>(null);
+  const visible = useMemo(
+    () =>
+      new Map(WALK_INS.map((w) => [`walk-in-${w.venue}`, walkInVisibility(w)])),
+    [],
+  );
+  useLayoutEffect(() => {
+    if (tier !== "low" || !rooms.current) return;
+    const root = rooms.current;
+    const previous = scene.onBeforeRender;
+    // Three calls this with the final camera before collecting renderable
+    // objects. A camera cut can reveal the room on that same draw.
+    const cull: typeof previous = (
+      renderer,
+      renderedScene,
+      camera,
+      target,
+      material,
+      group,
+    ) => {
+      previous.call(
+        scene,
+        renderer,
+        renderedScene,
+        camera,
+        target,
+        material,
+        group,
+      );
+      for (const room of root.children) {
+        room.visible = visible.get(room.name)?.(camera) ?? true;
+      }
+    };
+    scene.onBeforeRender = cull;
+    return () => {
+      if (scene.onBeforeRender === cull) scene.onBeforeRender = previous;
+      for (const room of root.children) room.visible = true;
+    };
+  }, [scene, tier, visible]);
   useEffect(
     () => () => {
       mountedInteriors.set({ venues: [] });
@@ -190,11 +232,13 @@ export function WalkInInteriors({
   });
   return (
     <EmbeddedRoom.Provider value>
-      {venues.map((venue) => (
-        <Interior key={venue} venue={venue}>
-          {renderRoom(venue)}
-        </Interior>
-      ))}
+      <group ref={rooms}>
+        {venues.map((venue) => (
+          <Interior key={venue} venue={venue}>
+            {renderRoom(venue)}
+          </Interior>
+        ))}
+      </group>
     </EmbeddedRoom.Provider>
   );
 }
