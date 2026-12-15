@@ -3629,6 +3629,54 @@ const SHOTS: {
       if (await more.count()) await more.click();
     },
   },
+  {
+    // the mood control on the chat bar's left end, and the venue nav chips
+    // stacked up the bottom right (the arcade bar's games)
+    name: "hud-venue-nav",
+    live: true,
+    query: "room=arcade-bar&view=full",
+    act: async (page: Page) => {
+      await expect(
+        page.getByRole("navigation", { name: "Games in this room" }),
+      ).toBeVisible({ timeout: 300_000 });
+      await expect(
+        page.getByRole("textbox", { name: "Chat message" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    // a phone: the chat is a speech button until tapped, then the input
+    // covers the action bar
+    name: "hud-mobile-chat",
+    live: true,
+    query: "room=city&view=full&time=12:00&at=28,9.5",
+    viewport: { width: 390, height: 844 },
+    touch: true,
+    act: async (page: Page) => {
+      await expect(
+        page.getByRole("button", { name: /^Ride the El to / }).first(),
+      ).toBeVisible({ timeout: 300_000 });
+      await page.getByRole("button", { name: "Chat", exact: true }).click();
+      await expect(
+        page.getByRole("textbox", { name: "Chat message" }),
+      ).toBeFocused();
+    },
+  },
+  {
+    // a phone: the Dance mood's picker opens above the mood control
+    name: "hud-mobile-dance",
+    live: true,
+    query: "room=city&view=full&time=12:00",
+    viewport: { width: 390, height: 844 },
+    touch: true,
+    act: async (page: Page) => {
+      await cityReady(page);
+      await page.getByRole("radio", { name: "Dance", exact: true }).click();
+      await expect(
+        page.getByRole("radiogroup", { name: "Dance move" }),
+      ).toBeVisible({ timeout: 120_000 });
+    },
+  },
   { name: "hud-room", query: "room=lune&view=full", live: true },
   {
     name: "zoom-dressing",
