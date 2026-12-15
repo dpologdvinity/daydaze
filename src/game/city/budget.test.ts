@@ -32,11 +32,15 @@ import {
   MODEL_COST,
   modelsInBudget,
   NPC_DOLL_TRIS,
+  parkedCost,
   planView,
   SEASON_MODEL,
   trafficCost,
+  WHEEL_TRIS,
 } from "./budget.ts";
 import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
+import { NEAR_BODY } from "./carDetail.ts";
+import { PARKED_CARS } from "./dressing.ts";
 import type { Vec2 } from "../walk.ts";
 import { vec2 } from "../typed.ts";
 
@@ -252,15 +256,20 @@ test("traffic is priced from the shipped car bodies, more on a road than on a la
   assert.ok(onLawn.triangles < dearestOwn);
 });
 
-test("the park gate, the dearest low-tier view, stays at or under 270k triangles", () => {
+// 285k since the kerb cars within 8 m wear their full bodies on the low tier
+// (carDetail.ts, #796): about 15k over the 270k the distance twins alone held
+// (the parked range pulled in 6 m to pay some of it back); 300k is the budget.
+const GRID_CAP = 285_000;
+
+test("the park gate, the dearest low-tier view, stays at or under 285k triangles", () => {
   const gate = lowTierCost([254, -270]);
-  assert.ok(gate.triangles <= 270_000, `${gate.triangles} triangles`);
+  assert.ok(gate.triangles <= GRID_CAP, `${gate.triangles} triangles`);
   assert.ok(gate.drawCalls <= 235, `${gate.drawCalls} draw calls`);
   // and every spot around it, on a fine grid (the dearest is a step off the gate)
   for (let x = 200; x <= 300; x += 8)
     for (let z = -320; z <= -230; z += 8) {
       const { triangles } = lowTierCost([x, z]);
-      assert.ok(triangles <= 270_000, `${triangles} triangles at ${x},${z}`);
+      assert.ok(triangles <= GRID_CAP, `${triangles} triangles at ${x},${z}`);
     }
 });
 
@@ -395,4 +404,17 @@ test("every pedestrian's doll fits the per-walker cap the low tier's budget pric
     assert.ok(cost.tris <= PED_DOLL_TRIS, `${i}: ${cost.tris} triangles`);
     assert.ok(cost.parts <= PED_DOLL_CALLS, `${i}: ${cost.parts} draw calls`);
   }
+});
+
+test("a kerb car within reach of her is priced as its full body, one beyond it as its twin", () => {
+  const car = PARKED_CARS.find((c) => !c.lot);
+  assert.ok(car);
+  const full = MODEL_COST[`cars/${car.body}`].tris + 3 * WHEEL_TRIS.near;
+  const twin = MODEL_COST[`cars/${car.body}-lo`].tris + 3 * WHEEL_TRIS.lo;
+  // alone in range: the next car along is 7 m off, so stand clear of the row
+  const beside = parkedCost([car.x, car.z + 1]);
+  assert.ok(beside.triangles >= full, `${beside.triangles} < ${full}`);
+  const aside = parkedCost([car.x, car.z + NEAR_BODY.low + 1]);
+  assert.ok(aside.triangles < beside.triangles);
+  assert.ok(twin < full);
 });
