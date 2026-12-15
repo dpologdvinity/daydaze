@@ -682,10 +682,13 @@ test("the city screen keeps only the essentials; the rest is in the menu", async
   await page.goto(`${STILL}&room=city&time=12:00`);
   await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
   // The city's Driving / Fishing game tabs are a row of their own, so they
-  // are not counted. What's left: Dressing room, one contextual pill (Drive
-  // your car, or Hail a taxi on a sidewalk), More actions, Say and Menu.
-  for (const name of ["Dressing room", "More actions", "Say", "Menu"])
+  // are not counted. What's left: Dressing room, the action bar (at most three
+  // actions, such as Hail a taxi, Drive your car and Take a seat, and More
+  // actions only when more compete), Say and Menu.
+  for (const name of ["Dressing room", "Say", "Menu"])
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  const bar = page.getByRole("group", { name: "Room actions" });
+  await expect(bar.getByRole("button").first()).toBeVisible();
   const tabs = page.getByRole("group", { name: "Games here" });
   await expect(tabs.getByRole("button")).toHaveCount(2);
   await expect
@@ -694,7 +697,7 @@ test("the city screen keeps only the essentials; the rest is in the menu", async
         (await page.getByRole("button").count()) -
         (await tabs.getByRole("button").count()),
     )
-    .toBe(5);
+    .toBeLessThanOrEqual(7);
   const menu = page.getByRole("dialog", { name: "Menu" });
   await (await fromMenu(page, "Sound on")).click();
   await expect(menu.getByRole("button", { name: "Sound off" })).toBeVisible();
