@@ -1,8 +1,93 @@
 {
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.formatOnSave": true,
-  "[python]": {
-    "editor.defaultFormatter": "charliermarsh.ruff"
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
   },
-  "typescript.tsdk": "node_modules/typescript/lib"
+  "eslint.run": "onSave",
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.codeActionsOnSave": {
+      "source.fixAll.ruff": "explicit",
+      "source.organizeImports.ruff": "explicit"
+    }
+  },
+  "pylint.enabled": false,
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "python.analysis.typeCheckingMode": "basic",
+  "python.analysis.indexing": false,
+  "python.analysis.exclude": [
+    "**/.worktrees/**",
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.cache/**",
+    "**/art/**/.cache/**",
+    "**/public/**"
+  ],
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.tsserver.maxTsServerMemory": 4096,
+  "typescript.tsserver.watchOptions": {
+    "excludeDirectories": [
+      "**/node_modules",
+      "**/.worktrees",
+      "**/dist",
+      "**/coverage",
+      "**/.cache",
+      "**/test-results"
+    ]
+  },
+  "typescript.disableAutomaticTypeAcquisition": true,
+  "typescript.preferences.importModuleSpecifierEnding": "auto",
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/node_modules/**": true,
+    "**/.worktrees/**": true,
+    "**/.venv/**": true,
+    "**/.cache/**": true,
+    "**/dist/**": true,
+    "**/coverage/**": true,
+    "**/test-results/**": true,
+    "**/playwright-report/**": true,
+    "**/blob-report/**": true,
+    "**/.wrangler/**": true,
+    "**/art/**/.cache/**": true,
+    "**/public/**": true,
+    "**/*.glb": true,
+    "**/*.gltf": true,
+    "**/*.fbx": true,
+    "**/*.hdr": true,
+    "**/*.exr": true,
+    "**/*.blend*": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.worktrees": true,
+    "**/.venv": true,
+    "**/.cache": true,
+    "**/dist": true,
+    "**/coverage": true,
+    "**/test-results": true,
+    "**/playwright-report": true,
+    "**/blob-report": true,
+    "**/.wrangler": true,
+    "**/art/**/.cache": true,
+    "**/*.tsbuildinfo": true
+  },
+  "search.followSymlinks": false,
+  "workbench.editorAssociations": {
+    "*.hdr": "hdrExr360Viewer.viewer",
+    "*.fbx": "3dviewer.editor"
+  },
+  "nodejs-testing.extensions": [
+    {
+      "extensions": ["ts"],
+      "parameters": ["--experimental-strip-types"]
+    }
+  ],
+  "coverage-gutters.coverageFileNames": ["lcov.info"],
+  "coverage-gutters.coverageBaseDir": "coverage",
+  "coverage-gutters.showLineCoverage": true,
+  "coverage-gutters.showGutterCoverage": true,
+  "cSpell.enabled": true
 }
