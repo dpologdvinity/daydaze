@@ -6038,7 +6038,7 @@ test("panel kit: a tall station scrolls within its frame", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto(`${STILL}&room=espresso-lab`);
   const station = page.getByRole("region", { name: "Barista station" });
-  await station.getByRole("button", { name: "Clock in" }).click();
+  await station.getByRole("button", { name: "Start a shift" }).click();
   const leave = station.getByRole("button", { name: "Clock out" });
   await leave.scrollIntoViewIfNeeded();
   const bounds = await station.boundingBox();
@@ -6049,7 +6049,9 @@ test("panel kit: a tall station scrolls within its frame", async ({ page }) => {
     station.getByRole("heading", { name: "Barista station" }),
   ).toBeVisible();
   await leave.click();
-  await expect(station.getByRole("button", { name: "Clock in" })).toBeVisible();
+  await expect(
+    station.getByRole("button", { name: "Start a shift" }),
+  ).toBeVisible();
 });
 
 test("panel kit: Collections stays dismissible after resizing to a phone", async ({
