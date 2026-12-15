@@ -27,6 +27,21 @@ const DT = 1 / TICK_HZ;
 /** A car this close (m) to its reference spot, on the same lane, is in step. */
 const IN_STEP = 0.5;
 
+/**
+ * Catch-up tick budget for one frame that took `elapsedSeconds`. Keeps fast
+ * 60 fps frames at `CATCH_UP_TICKS` (~5 ms) so joining never hitches, while
+ * scaling with slower frames (such as CPU SwiftShader) so `advanceReference`
+ * still overtakes wall time instead of falling behind it.
+ */
+export function catchUpBudget(elapsedSeconds: number): number {
+  if (!Number.isFinite(elapsedSeconds) || elapsedSeconds <= 0)
+    return CATCH_UP_TICKS;
+  return Math.min(
+    TRAFFIC_ERA * TICK_HZ,
+    Math.max(CATCH_UP_TICKS, Math.ceil(elapsedSeconds * 10 * CATCH_UP_TICKS)),
+  );
+}
+
 /** The reference fleet, the era it belongs to and the ticks it has run in it. */
 export type TrafficReference = { traffic: Traffic; era: number; ticks: number };
 
