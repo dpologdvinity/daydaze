@@ -1,7 +1,7 @@
 // The camera that follows the car in a race, with a steadier, higher shot and
 // no shake under reduced motion. Damping holds at any frame rate.
 import { useFrame, useThree } from "@react-three/fiber";
-import type { RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import * as THREE from "three";
 import { driving } from "../../world/driving.ts";
 import { useReducedMotion } from "../../motion.ts";
@@ -16,6 +16,7 @@ const SIDE = { out: 10, up: 3.5 };
 
 const goal = new THREE.Vector3();
 const aim = new THREE.Vector3();
+const chaseFocus = { x: 0, y: 1, z: 0 };
 
 /**
  * Follows the player's car from behind, or from its right in side view. The
@@ -28,11 +29,24 @@ export function ChaseCamera({
 }) {
   const camera = useThree((s) => s.camera);
   const calm = useReducedMotion();
+  useEffect(
+    () => () => {
+      driving.focus = null;
+    },
+    [],
+  );
   useFrame((state, dt) => {
     const car = target.current;
     const session = driving.session;
-    if (!car || !session) return;
-    const { x, z } = car.position;
+    if (!car || !session) {
+      driving.focus = null;
+      return;
+    }
+    const { x, y, z } = car.position;
+    chaseFocus.x = x;
+    chaseFocus.y = y + 1;
+    chaseFocus.z = z;
+    driving.focus = chaseFocus;
     const fx = Math.sin(car.rotation.y);
     const fz = Math.cos(car.rotation.y);
     const base = calm ? CHASE.calm : CHASE.lively;

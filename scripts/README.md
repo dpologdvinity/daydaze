@@ -47,6 +47,21 @@ Build, CI and asset tooling for the repo. TypeScript scripts run with `node --ex
 | `perf-profile.ts`                                  | Per-area frame-time and CPU profile against `npm run preview`; used by `profile.yml`                                                                                                |
 | `probe.ts` (+ `probe.test.ts`)                     | Dev-only scene cost probe: prints fps, `__dd.gl.info`, top InstancedMesh entries and scene groups for any query (with `--compare <port>` for two-server diffs)                      |
 | `cpuprofile-top.ts`                                | Summarizes a V8 `.cpuprofile`: top functions by self time                                                                                                                           |
+| `trace-frames.sh`                                  | Downloads `playwright-report-*` from a failed CI run (or reads a local `trace.zip`), samples `screencast/` frames, and prints `error-context.md` `data-*` lines                     |
+
+### Walking
+
+Run `node --experimental-strip-types scripts/walk-sim.ts <room> <x,z> <x,z>`
+to replay a single click-to-walk from the first point to the second. Coordinates
+are in meters, in room space. Use world coordinates for `city`.
+
+```sh
+node --experimental-strip-types scripts/walk-sim.ts bookshop 0,4.6 -2,1
+```
+
+The script reports when the walker gets within 0.25 m of the target, where it
+stopped, which portal it entered, or where it was after 60 simulated seconds.
+It exits with 0 on arrival, 1 if the walk falls short, or 2 for invalid input.
 
 ### Archive
 

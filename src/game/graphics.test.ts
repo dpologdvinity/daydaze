@@ -123,6 +123,42 @@ test("garbage gives auto; the old quality setting migrates", () => {
   );
 });
 
+test("only Realistic enables atmosphere shafts and film camera switches by default", () => {
+  const real = presetGraphics("realistic");
+  assert.equal(real.shafts, true);
+  assert.equal(real.dof, true);
+  assert.equal(real.motionBlur, true);
+  assert.equal(real.film, true);
+  for (const p of ["auto", "performance", "balanced"] as const) {
+    const g = presetGraphics(p);
+    assert.equal(g.shafts, false);
+    assert.equal(g.dof, false);
+    assert.equal(g.motionBlur, false);
+    assert.equal(g.film, false);
+  }
+});
+
+test("cleanGraphics keeps valid custom atmosphere switches and repairs invalid ones", () => {
+  const custom = changeAdvanced(presetGraphics("balanced"), {
+    shafts: true,
+    dof: true,
+    motionBlur: true,
+    film: true,
+  });
+  assert.deepEqual(cleanGraphics(JSON.parse(JSON.stringify(custom))), custom);
+  const repaired = cleanGraphics({
+    ...custom,
+    shafts: "yes",
+    dof: 1,
+    motionBlur: null,
+    film: [],
+  });
+  assert.equal(repaired.shafts, false);
+  assert.equal(repaired.dof, false);
+  assert.equal(repaired.motionBlur, false);
+  assert.equal(repaired.film, false);
+});
+
 test("two-entry tables use high's numbers for Balanced and Realistic", () => {
   assert.equal(detailOf("low"), "low");
   assert.equal(detailOf("high"), "high");
