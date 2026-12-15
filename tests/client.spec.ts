@@ -728,7 +728,12 @@ test("the city dock shows three actions in a bar and the rest under More actions
   await expect(seat).toBeVisible();
   // Tab goes from the toggle into the list; Escape closes it and gives focus back
   await page.keyboard.press("Tab");
-  await expect(seat).toBeFocused();
+  await expect(
+    page
+      .getByRole("group", { name: "More actions" })
+      .getByRole("button")
+      .first(),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(more).toHaveAttribute("aria-expanded", "false");
   await expect(more).toBeFocused();
