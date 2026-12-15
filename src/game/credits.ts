@@ -5834,6 +5834,22 @@ export const CREDITS: readonly {
         url: "https://github.com/facebook/react",
         usedFor: "Game interface and UI rendering.",
       },
+      {
+        title: "Inter (variable)",
+        author: "Rasmus Andersson",
+        license: "SIL OFL 1.1",
+        url: "https://github.com/rsms/inter",
+        usedFor:
+          "Interface text (public/fonts/InterVariable.woff2, from release v4.1, Latin subset).",
+      },
+      {
+        title: "Instrument Serif",
+        author: "Instrument",
+        license: "SIL OFL 1.1",
+        url: "https://github.com/Instrument/instrument-serif",
+        usedFor:
+          "Display type for venue names and panel titles (regular and italic woff2 in public/fonts).",
+      },
     ],
   },
 ];

@@ -1,0 +1,1166 @@
+/* Minigame boards and in-game HUDs: driving, racing, fishing, reef, card tables and other room games.
+   One region of the global stylesheet; src/client/styles.css imports it in order. */
+
+/* ------------------------------------------------------------ name tag */
+
+.tag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.tag p {
+  margin: 0;
+}
+
+.peer-card h2,
+.friends-panel h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.peer-tag {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.peer-tag .nametag {
+  pointer-events: auto;
+  border: 0;
+  cursor: pointer;
+}
+
+.nametag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(7 2 11 / 0.6);
+  color: var(--champagne);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.ride {
+  background: linear-gradient(180deg, #8ff4ff, #1fb6d8 60%, #0a6f96);
+  color: #04263a;
+  box-shadow: 0 0 18px rgb(63 224 208 / 0.6);
+}
+
+/* your car in the city: Drive, then which car and its paint */
+.car-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.car-picker select {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--amber);
+  border-radius: 999px;
+  background: rgb(7 2 11 / 0.78);
+  color: var(--champagne);
+  font: inherit;
+  font-size: 14px;
+}
+
+.speedway-menu {
+  position: fixed;
+  left: 28px;
+  top: 150px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.speedway-menu button,
+.drive-top button,
+.car-extras button {
+  padding: 10px 18px;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(20 10 40 / 0.8);
+  color: var(--champagne);
+  font: inherit;
+  box-shadow: 0 0 14px rgb(79 227 255 / 0.5);
+  cursor: pointer;
+}
+
+.race-hud {
+  position: fixed;
+  /* below the room card, however many lines its hint runs to */
+  top: 210px;
+  left: 28px;
+  z-index: 5;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgb(20 10 40 / 0.7);
+  color: var(--champagne);
+  font-variant-numeric: tabular-nums;
+}
+
+.race-hud p {
+  margin: 0;
+}
+
+/* at a gas pump: the fill-up button floats above the speedometer */
+.fuel-stop {
+  position: fixed;
+  bottom: 170px;
+  left: 50%;
+  z-index: 6;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.fuel-stop button {
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd27a, var(--amber) 55%, #c06f00);
+  color: #2a0b05;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 0 18px rgb(255 176 46 / 0.6);
+  cursor: pointer;
+}
+
+.fuel-stop button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fuel-stop p {
+  margin: 6px 0 0;
+  color: var(--champagne);
+}
+
+/* the park band's card: floats above the dock near the band shell */
+.band-card {
+  position: fixed;
+  bottom: 150px;
+  left: 50%;
+  z-index: 6;
+  width: min(420px, calc(100vw - 32px));
+  padding: 12px 16px;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  background: rgb(20 10 40 / 0.78);
+  color: var(--champagne);
+  text-align: center;
+}
+
+.band-card h3,
+.band-card p {
+  margin: 0 0 6px;
+}
+
+.band-card button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd27a, var(--amber) 55%, #c06f00);
+  color: #2a0b05;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.race-hud .fuel {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.race-hud .fuel[data-low="true"] {
+  color: var(--amber);
+}
+
+/* the city's speedometer sits above the chat, clear of the room card */
+.race-hud.city-speed {
+  top: auto;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.drive-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.drive-controls button {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  font: inherit;
+  color: #fff;
+  border: 2px solid rgb(79 227 255 / 0.7);
+  background: rgb(20 10 40 / 0.55);
+}
+
+.drive-top {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+/* Above the walk-mode bars, which sit along the bottom edge. */
+.drive-steer,
+.drive-pedals {
+  position: absolute;
+  bottom: 20px;
+  display: flex;
+  gap: 10px;
+}
+
+.driving .dock {
+  display: none;
+}
+
+.drive-steer {
+  left: 16px;
+}
+
+.drive-pedals {
+  right: 16px;
+}
+
+.drive-controls .steer,
+.drive-controls .pedal {
+  width: 80px;
+  height: 80px;
+  border-radius: 24px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.drive-controls .pedal.gas {
+  border-color: rgb(125 255 107 / 0.8);
+}
+
+.drive-controls .pedal.brake {
+  border-color: rgb(255 79 179 / 0.8);
+}
+
+/* Desktops steer with the keys; the on-screen pedals are for touch screens. */
+@media (hover: hover) and (pointer: fine) {
+  .drive-steer,
+  .drive-pedals {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  /* the dressing-room toggle holds the top right; the controls go under it */
+  .drive-top {
+    top: 92px;
+    left: auto;
+    right: 16px;
+    transform: none;
+  }
+  .race-hud {
+    top: 150px;
+  }
+  /* clear of the chat bar along the bottom edge */
+  .drive-steer,
+  .drive-pedals {
+    bottom: 72px;
+  }
+}
+
+.arrest {
+  top: 50%;
+  bottom: auto;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: 18px;
+}
+
+.arrest-line {
+  margin: 0;
+}
+
+.jail-clock {
+  margin: 0;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------- the character creator */
+
+/* The dressing room shows a separate, neutrally lit character studio beside
+   the controls. The world and its name tags stay out of the preview. */
+.app:has(.dressing[data-open="true"]) .venue,
+.app:has(.dressing[data-open="true"]) .dock,
+.app:has(.dressing[data-open="true"]) .chat,
+.app:has(.dressing[data-open="true"]) .venue-games,
+.app:has(.dressing[data-open="true"]) .game-tabs,
+.app:has(.dressing[data-open="true"]) .game-panel,
+.app:has(.dressing[data-open="true"]) .views {
+  visibility: hidden;
+}
+
+.app:has(.dressing[data-open="true"]) .tag,
+.app:has(.dressing[data-open="true"]) .peer-tag {
+  visibility: hidden !important;
+}
+
+.dressing[data-open="true"] {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(620px, 56vw);
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dressing[data-open="true"]::before,
+.dressing[data-open="true"]::after {
+  display: none;
+}
+
+.dressing[data-open="true"] .dressing-glass {
+  border-radius: 0;
+  padding: 22px 26px 26px;
+  background:
+    radial-gradient(
+      100% 50% at 80% 0%,
+      rgb(255 140 210 / 0.22),
+      transparent 60%
+    ),
+    rgb(24 4 28 / 0.94);
+  box-shadow:
+    inset 1px 0 0 rgb(255 220 160 / 0.4),
+    -40px 0 80px rgb(0 0 0 / 0.55);
+}
+
+/* The preview supplies its own neutral background. */
+.app:has(.dressing[data-open="true"])::after {
+  content: none;
+  position: fixed;
+  inset: 0 min(620px, 56vw) 0 0;
+  z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(
+    60% 70% at 50% 55%,
+    transparent 40%,
+    rgb(7 2 11 / 0.75)
+  );
+}
+
+@media (max-width: 720px) {
+  /* on a phone the creator is a tall bottom sheet over the doll */
+  .dressing[data-open="true"] {
+    width: auto;
+    height: 62vh;
+    top: auto;
+  }
+  .app:has(.dressing[data-open="true"])::after {
+    inset: 0 0 62vh 0;
+  }
+  .dressing-hint {
+    width: 100%;
+    bottom: calc(62vh + 10px);
+    font-size: 11px;
+  }
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  }
+  .mirror-tabs button {
+    font-size: 13px;
+    padding: 9px 2px;
+  }
+}
+
+/* ride names over the Amusement Park's boarding rings */
+.ride-sign {
+  padding: 4px 10px;
+  border: 1px solid rgb(255 207 106 / 0.5);
+  border-radius: 999px;
+  background: rgb(20 6 30 / 0.75);
+  color: #ffe9f6;
+  font: 600 12px/1.2 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ride-sign:hover,
+.ride-sign:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+/* Games played in a room (Glow Bowl, Lagoon Links): the score card across
+   the top, the controls at the side. */
+.game-card {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  border-collapse: collapse;
+  background: rgb(10 6 20 / 0.82);
+  color: var(--champagne);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 18px rgb(255 79 179 / 0.45);
+}
+
+.game-card th,
+.game-card td {
+  min-width: 42px;
+  padding: 2px 6px;
+  border: 1px solid rgb(79 227 255 / 0.55);
+  text-align: center;
+}
+
+.game-card th {
+  font-size: 12px;
+  color: #4fe3ff;
+}
+
+.game-card th[aria-current="step"] {
+  background: rgb(255 79 179 / 0.35);
+}
+
+.card-balls,
+.card-total {
+  display: block;
+  min-height: 1.2em;
+}
+
+.card-total {
+  font-weight: 700;
+}
+
+.game-panel {
+  position: fixed;
+  right: 28px;
+  top: 150px;
+  z-index: 5;
+  /* tall panels (a big order station) scroll above the dock */
+  max-height: calc(100vh - 250px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 230px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgb(20 10 40 / 0.78);
+  color: var(--champagne);
+}
+
+.game-panel > * {
+  flex-shrink: 0;
+}
+
+.game-panel button {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.game-panel button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.game-panel button[aria-pressed="true"] {
+  background: rgb(79 227 255 / 0.35);
+}
+
+.game-panel .game-main {
+  padding: 12px 18px;
+  background: #ff4fb3;
+  color: #14051f;
+  font-weight: 700;
+  box-shadow: 0 0 14px rgb(255 79 179 / 0.7);
+}
+
+.game-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.game-row button {
+  flex: 1;
+  padding: 6px 4px;
+  font-size: 13px;
+}
+
+.game-row .swatch {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.4);
+}
+
+.game-row .swatch[aria-pressed="true"] {
+  border-color: #fff;
+  transform: scale(1.15);
+}
+
+.easel .game-row[aria-label="Paints"] {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.card-table {
+  width: 300px;
+}
+
+.card-hand {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.game-row .card {
+  flex: 0 0 auto;
+  min-width: 46px;
+  padding: 10px 6px;
+  border-radius: 6px;
+  background: #fffaf0;
+  color: #141018;
+  font-weight: 700;
+}
+
+.game-row .card.red {
+  color: #d0103a;
+}
+
+.game-row .card:disabled {
+  opacity: 0.45;
+}
+
+.nail-panel .game-row[aria-label="Polishes"] {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.order-station {
+  flex-wrap: wrap;
+}
+
+.order-station button {
+  flex: 1 1 30%;
+  padding: 4px 2px;
+  font-size: 12px;
+}
+
+.game-label {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.game-meter {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.game-meter meter {
+  width: 100%;
+}
+
+.game-call {
+  min-height: 1.4em;
+  margin: 0;
+  font-weight: 700;
+  font-size: 18px;
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .game-card {
+    top: 64px;
+    font-size: 11px;
+  }
+
+  .game-card th,
+  .game-card td {
+    min-width: 26px;
+    padding: 1px 2px;
+  }
+
+  .game-panel {
+    top: auto;
+    bottom: 150px;
+    right: 12px;
+    width: 190px;
+  }
+}
+
+.game-score {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-score .kick-in {
+  color: #7dff6b;
+}
+
+.game-score .kick-out {
+  color: #ff5c5c;
+}
+
+/* The floor routine's cue: a ring closing on a target. */
+.routine-cue {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 110px;
+}
+
+.routine-name {
+  position: absolute;
+  top: 0;
+  font-weight: 700;
+}
+
+.routine-ring,
+.routine-target {
+  position: absolute;
+  top: 34px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+
+.routine-ring {
+  border: 4px solid #ff4fb3;
+  box-shadow: 0 0 12px rgb(255 79 179 / 0.7);
+}
+
+.routine-target {
+  border: 3px dashed rgb(255 255 255 / 0.7);
+}
+
+.prize-card {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px 12px 14px;
+  border-radius: 18px;
+  background: rgb(20 10 40 / 0.9);
+  box-shadow:
+    0 0 0 2px var(--amber),
+    0 10px 40px rgb(255 47 154 / 0.35);
+  color: var(--champagne);
+  transform: translateX(-50%);
+  animation: prize-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.prize-card p {
+  margin: 0;
+}
+
+.prize-grade {
+  font-family: var(--display);
+  font-size: 46px;
+  line-height: 1;
+  color: var(--amber);
+  text-shadow: 0 0 18px rgb(255 176 46 / 0.7);
+}
+
+.prize-card[data-grade="S"] .prize-grade {
+  color: var(--fuchsia);
+  text-shadow: 0 0 22px rgb(255 47 154 / 0.9);
+}
+
+.prize-game {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lilac);
+}
+
+.prize-score {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.prize-coins {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.prize-best {
+  color: var(--fuchsia);
+  font-weight: 800;
+}
+
+.prize-xp {
+  color: var(--lilac);
+  font-weight: 700;
+}
+
+.prize-card > button {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  color: var(--lilac);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.prize-board-btn {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--lilac);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.prize-board-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+@keyframes prize-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -24px) scale(0.85);
+  }
+}
+
+/* Siren Song's four singing shells */
+.shell-pads {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.shell-pad {
+  aspect-ratio: 1;
+  border: 2px solid currentColor;
+  border-radius: 50% 50% 12px 12px;
+  background: rgb(20 10 40 / 0.6);
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 120ms,
+    box-shadow 120ms;
+}
+
+.shell-pad[data-lit="true"] {
+  background: currentColor;
+  box-shadow: 0 0 18px currentColor;
+}
+
+.shell-pad:disabled {
+  cursor: default;
+}
+
+/* Ink & Needle's counter */
+.parlor-spots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.parlor-spots button,
+.parlor-pieces button {
+  padding: 5px 10px;
+  border: 1px solid rgb(255 207 106 / 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.parlor-spots button[aria-checked="true"],
+.parlor-pieces button[aria-pressed="true"] {
+  background: var(--fuchsia);
+  color: var(--ink);
+}
+
+.parlor-pieces {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parlor-pieces button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  border-radius: 12px;
+}
+
+.peer-buzz {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.friends-panel ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friends-panel li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.safari-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.safari-list [data-got="true"] {
+  color: #7dff9b;
+}
+
+/* a room with two games: tabs just above the game panel */
+.game-tabs,
+.farm-tabs {
+  position: fixed;
+  right: 28px;
+  top: 112px;
+  z-index: 6;
+  display: flex;
+  gap: 6px;
+}
+
+.farm-tabs {
+  position: static;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.game-tabs button,
+.farm-tabs button {
+  padding: 4px 12px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+  background: rgb(20 10 40 / 0.78);
+  color: var(--champagne);
+  cursor: pointer;
+}
+
+.game-tabs button[aria-pressed="true"],
+.farm-tabs button[aria-pressed="true"] {
+  background: var(--champagne);
+  color: #1a0a28;
+}
+
+.reef-window {
+  display: grid;
+  place-items: center;
+  height: 96px;
+  margin: 0;
+  border-radius: 12px;
+  background: linear-gradient(#0a4a7a, #062a4a);
+  font-size: 56px;
+}
+
+.reef-window span {
+  animation: reef-swim 0.6s linear;
+}
+
+@keyframes reef-swim {
+  from {
+    transform: translateX(-60px);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateX(60px);
+    opacity: 1;
+  }
+}
+
+.car-extras {
+  position: fixed;
+  right: 16px;
+  /* below the city activity tabs */
+  top: 155px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  z-index: 5;
+}
+
+.car-extras button[aria-pressed="true"] {
+  box-shadow: 0 0 18px rgb(255 242 196 / 0.9);
+}
+
+/* the karaoke songbook: a label over a full-width select, the credit under */
+.song-pick {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lilac);
+}
+
+.song-pick select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--amber);
+  border-radius: 999px;
+  background: rgb(7 2 11 / 0.78);
+  color: var(--champagne);
+  font: inherit;
+  font-size: 14px;
+}
+
+.song-pick small {
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* the reef dive: air gauge and the species checklist */
+.air-gauge {
+  position: relative;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: rgba(8, 40, 56, 0.7);
+  overflow: hidden;
+  border: 1px solid rgba(160, 240, 255, 0.5);
+}
+
+.air-gauge span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #3fe0d0, #8af0ff);
+  transition: width 0.4s linear;
+}
+
+.air-gauge[data-gauge="low"] span {
+  background: linear-gradient(90deg, #ff9f3f, #ffd166);
+}
+
+.air-gauge[data-gauge="out"] span {
+  background: #ff4f6f;
+}
+
+.air-gauge b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #06222e;
+}
+
+/* Transit uses the existing compact game panel and a sign at the downloaded stop. */
+.bus-stop-sign {
+  background: #153c48;
+  color: #fff3cf;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e7cf8e;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.bus-panel p {
+  margin: 0.35rem 0;
+}
+
+/* the farmers market's stall card and the dog yard's leash button */
+.park-panel {
+  position: fixed;
+  bottom: 150px;
+  left: 50%;
+  z-index: 6;
+  width: min(420px, calc(100vw - 32px));
+  padding: 12px 16px;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  background: rgb(20 10 40 / 0.78);
+  color: var(--champagne);
+  text-align: center;
+}
+
+.park-panel h3,
+.park-panel p {
+  margin: 0 0 6px;
+}
+
+.park-panel .park-note {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.park-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.park-panel button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd27a, var(--amber) 55%, #c06f00);
+  color: #2a0b05;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.park-panel button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.park-leash {
+  bottom: 110px;
+  width: auto;
+}
+
+.smoking-spot-panel {
+  right: auto;
+  left: 16px;
+  top: 140px;
+  background: rgba(20, 24, 33, 0.9);
+  border: 1px solid #4a5568;
+  color: #f7fafc;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  z-index: 20;
+}
+
+.smoking-spot-panel button.drink {
+  background: #2d3748;
+  color: #edf2f7;
+  border: 1px solid #718096;
+  border-radius: 0.25rem;
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+}
+
+.smoking-spot-panel button.drink:hover {
+  background: #4a5568;
+}
+
+/* Street counters stay legible over the city, with accessible menu controls. */
+.food-vendor-panel {
+  position: fixed;
+  left: 1rem;
+  right: auto;
+  top: auto;
+  bottom: 5rem;
+  width: min(25rem, calc(100vw - 2rem));
+  z-index: 15;
+  background: #fff3e4;
+  color: #342824;
+  border: 2px solid #bc8e79;
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.food-vendor-panel button {
+  background: #f0d6c4;
+}
+
+.food-world-label {
+  display: block;
+  white-space: nowrap;
+  background: #fff3e4;
+  color: #342824;
+  border-radius: 0.35rem;
+  padding: 0.25rem 0.5rem;
+  font:
+    700 14px system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+
+/* Full-screen panels cover the city HUD. Keep the offer mounted so its
+   clock and any dismissal still apply when the panel closes. */
+.app:has(
+    .dressing[data-open="true"],
+    .city-map-backdrop,
+    .shop-backdrop,
+    .streak-celebrate,
+    dialog:modal
+  )
+  .city-event {
+  display: none;
+}
+
+.city-event button {
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--amber);
+  color: #2a1030;
+  font-weight: 700;
+}
+
+.city-event button:not(:first-child) {
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(255 207 106 / 0.5);
+  color: var(--champagne);
+  font-weight: 400;
+}
+
+.city-event button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

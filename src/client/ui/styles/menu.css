@@ -1,0 +1,1143 @@
+/* The game menu, ladders, weekly boards, city map, credits, graphics and the streak and collection dialogs.
+   One region of the global stylesheet; src/client/styles.css imports it in order. */
+
+/* Menu: the one way into everything that isn't needed this moment */
+.menu-open {
+  min-height: 38px;
+  padding: 0 20px;
+  border: 1px solid rgb(255 220 160 / 0.7);
+  border-radius: 999px;
+  background: var(--glow-button);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: auto;
+  box-shadow: 0 0 18px rgb(255 47 154 / 0.5);
+}
+
+.game-menu {
+  position: fixed;
+  right: 28px;
+  bottom: 84px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(360px, calc(100vw - 28px));
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: 14px 16px 16px;
+  border-radius: 22px;
+  background: rgb(24 6 30 / 0.94);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 0 0 1px rgb(255 207 106 / 0.5),
+    0 0 32px rgb(255 47 154 / 0.35);
+  pointer-events: auto;
+}
+
+.game-menu-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.game-menu-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 24px;
+}
+
+.game-menu-head button {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  color: var(--champagne);
+  font: inherit;
+}
+
+.game-menu-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.game-menu button.drink {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.game-menu .invite {
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .game-menu {
+    right: 14px;
+    bottom: 76px;
+  }
+}
+
+.drink {
+  background: linear-gradient(180deg, #ffd27a, var(--amber) 55%, #c06f00);
+  color: #2a0b05;
+  box-shadow: 0 0 18px rgb(255 176 46 / 0.6);
+}
+
+/* The Speedway: walk-up menu, race HUD and the driving controls. */
+.pink-slip-menu {
+  max-width: min(300px, 75vw);
+  max-height: 50vh;
+  overflow: auto;
+  padding: 10px;
+  color: white;
+  background: rgb(20 10 40 / 0.92);
+  border-radius: 12px;
+}
+
+.pink-slip-menu summary {
+  cursor: pointer;
+}
+
+.pink-slip-menu label {
+  display: block;
+  margin: 8px 0;
+}
+
+/* ------------------------------------------------------------ city map */
+
+.city-map-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(7 2 11 / 0.6);
+  pointer-events: auto;
+}
+
+.city-map {
+  width: min(920px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid rgb(255 207 106 / 0.35);
+  border-radius: 20px;
+  background: rgb(32 6 34 / 0.94);
+  color: var(--champagne);
+  font-family: var(--sans);
+}
+
+.city-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.city-map-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 26px;
+}
+
+.city-map-close {
+  padding: 6px 14px;
+  border: 1px solid rgb(255 207 106 / 0.4);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.city-map-canvas {
+  position: relative;
+}
+
+.city-map-canvas svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.city-map-place {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 4px 10px;
+  border: 1px solid rgb(255 207 106 / 0.6);
+  border-radius: 999px;
+  background: rgb(32 6 34 / 0.85);
+  color: var(--champagne);
+  font: 600 12px/1.2 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.city-map-place:hover,
+.city-map-place:focus-visible {
+  border-color: var(--fuchsia);
+  background: rgb(255 47 154 / 0.3);
+  outline: none;
+}
+
+/* The prize card a finished game slides in, top center. */
+/* "Copy invite link" on the room card (online play). */
+.invite {
+  margin-top: 6px;
+  /* the room card itself lets clicks through to the world */
+  pointer-events: auto;
+}
+
+.invite button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--glow-button);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* on the right, under its button, above the dock; opaque so the HUD
+   behind never shows through */
+.collections-panel {
+  top: 162px;
+  right: 18px;
+  bottom: auto;
+  left: auto;
+  z-index: 9;
+  width: min(420px, calc(100vw - 36px));
+  max-height: calc(100vh - 300px);
+  background: rgb(18 10 28 / 0.97);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+}
+
+@media (max-width: 720px) {
+  .collections-panel {
+    top: 148px;
+    right: 14px;
+    max-height: calc(100vh - 340px);
+  }
+}
+
+.collections-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.collections-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+
+.collections-tabs [aria-pressed="true"] {
+  background: var(--glow-button);
+  color: #fff;
+}
+
+.collections-page h3 {
+  margin: 10px 0 6px;
+  font-size: 15px;
+  color: var(--amber);
+}
+
+.album-places,
+.album-snaps,
+.closet-sets,
+.sticker-book {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.album-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.album-places li {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: rgb(255 176 46 / 0.22);
+}
+
+.album-left {
+  margin: 6px 0 0;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.album-snaps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.album-snaps img {
+  width: 100%;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  transform: rotate(-1.5deg);
+}
+
+.album-snaps li:nth-child(even) img {
+  transform: rotate(1.5deg);
+}
+
+.sticker-book {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.sticker-book li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.sticker {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  font-weight: 800;
+  background: rgb(255 255 255 / 0.08);
+  color: rgb(255 255 255 / 0.5);
+}
+
+.sticker-book [data-grade="S"] .sticker {
+  background: linear-gradient(135deg, #ffe08a, #ff4fb3);
+  color: #2a0a1c;
+}
+
+.sticker-book [data-grade="A"] .sticker {
+  background: #b06bff;
+  color: #fff;
+}
+
+.sticker-book [data-grade="B"] .sticker {
+  background: #4fe3ff;
+  color: #082a33;
+}
+
+.sticker-book [data-grade="C"] .sticker {
+  background: #7dff6b;
+  color: #0a2a10;
+}
+
+/* the three ladders and the title picker, in the game menu */
+.ladder-panel h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 18px;
+  color: var(--amber);
+}
+
+.ladder-panel > p,
+.ladder p {
+  margin: 4px 0;
+  font-size: 12px;
+  color: var(--lilac);
+}
+
+.ladder {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.ladder summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.ladder summary small {
+  margin-left: auto;
+  color: var(--lilac);
+}
+
+.ladder progress {
+  width: 100%;
+}
+
+.ladder ol {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 12px;
+}
+
+.ladder li {
+  display: flex;
+  justify-content: space-between;
+  color: rgb(247 231 198 / 0.45);
+}
+
+.ladder li[data-earned="true"] {
+  color: var(--champagne);
+}
+
+.title-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--lilac);
+}
+
+.title-picker select {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  color: var(--champagne);
+  font: inherit;
+  font-size: 14px;
+}
+
+.title-picker option {
+  background: var(--plum);
+}
+
+/* the weekly leaderboards, under the ladders in the game menu */
+.weekly-boards {
+  margin-top: 14px;
+}
+
+.weekly-boards h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 18px;
+  color: var(--amber);
+}
+
+.weekly-boards p {
+  margin: 4px 0;
+  font-size: 12px;
+  color: var(--lilac);
+}
+
+.board-lines {
+  margin: 4px 0;
+  padding: 6px 10px;
+  max-height: 220px;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+  list-style: none;
+  font-size: 13px;
+}
+
+.board-lines li {
+  display: grid;
+  grid-template-columns: 2em 1fr auto;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.board-lines li > span {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.board-lines small {
+  color: var(--lilac);
+}
+
+.weekly-boards .board-you {
+  color: var(--champagne);
+  font-weight: 700;
+}
+
+.player-title {
+  margin-left: 6px;
+  color: var(--amber);
+  font-style: italic;
+}
+
+/* the week's events, on the city map */
+.event-calendar h3 {
+  margin: 14px 0 6px;
+  font-size: 15px;
+  color: var(--amber);
+}
+
+.event-calendar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+.event-calendar li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+  font-size: 14px;
+}
+
+.event-calendar li[data-on="true"] strong {
+  color: var(--amber);
+}
+
+/* today's challenges, under the city map */
+.challenges h3 {
+  margin: 14px 0 6px;
+  font-size: 15px;
+  color: var(--amber);
+}
+
+.challenges ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.challenges li span {
+  margin-right: 6px;
+  color: var(--amber);
+}
+
+.challenges li small {
+  color: var(--lilac);
+}
+
+.challenges li[data-done="true"] {
+  opacity: 0.7;
+  text-decoration: line-through;
+}
+
+/* the map's directory of venues, by neighborhood */
+.city-places h3 {
+  margin: 14px 0 6px;
+  font-size: 15px;
+  color: var(--amber);
+}
+
+.city-places details {
+  margin: 4px 0;
+}
+
+.city-places summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.city-places ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.city-places li button {
+  padding: 4px 10px;
+  border: 1px solid rgb(255 207 106 / 0.5);
+  border-radius: 999px;
+  background: rgb(32 6 34 / 0.85);
+  color: var(--champagne);
+  font: 600 12px/1.2 var(--sans);
+  cursor: pointer;
+}
+
+/* the museum guide */
+.museum-plaque {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.museum-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.museum-list button,
+.museum-nav button {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid rgb(255 207 106 / 0.45);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.museum-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.shop-watchers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-watchers li {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.shop-watchers li[data-looking="true"] {
+  background: rgb(255 79 120 / 0.35);
+}
+
+/* Credits keep the menu's sheet styling, with the Close control above the scroll. */
+.credits-panel {
+  top: auto;
+  left: auto;
+  margin: 0;
+  width: min(560px, calc(100vw - 28px));
+  overflow: hidden;
+  border: 0;
+  color: var(--champagne);
+}
+
+.credits-panel::backdrop {
+  background: rgb(12 4 20 / 0.55);
+}
+
+.credits-panel .game-menu-head {
+  flex-shrink: 0;
+}
+
+.credits-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 12px;
+  line-height: 1.5;
+}
+
+.credits-list h3 {
+  margin: 24px 0 12px;
+  font-size: 18px;
+}
+
+.credits-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.credits-list li {
+  padding: 14px 0;
+  border-top: 1px solid rgb(255 207 106 / 0.2);
+}
+
+.credits-list a {
+  color: var(--champagne);
+  font-weight: 700;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.credits-list li p {
+  margin: 4px 0 0;
+}
+
+.credits-list .credits-byline {
+  color: #d6b7d2;
+  font-size: 14px;
+}
+
+/* The Graphics sheet sits at the left, so the live world stays in view while
+   a setting changes. */
+.graphics-panel {
+  right: auto;
+  left: 28px;
+  bottom: 84px;
+  width: min(380px, calc(100vw - 28px));
+  color: var(--champagne);
+}
+
+.graphics-panel h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+
+.graphics-fps,
+.graphics-hint {
+  margin: 0;
+  font-size: 14px;
+}
+
+.graphics-hint,
+.graphics-switch small {
+  color: #d6b7d2;
+}
+
+.graphics-bloom {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.graphics-bloom:disabled {
+  opacity: 0.45;
+}
+
+.graphics-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.graphics-switches {
+  display: grid;
+  gap: 8px;
+}
+
+.graphics-switch {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.graphics-switch small {
+  grid-column: 2;
+  font-size: 12px;
+}
+
+.species-log {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.species-log li {
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.species-log li[data-seen="true"] {
+  background: #3fe0d0;
+  color: #06222e;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ daily streak */
+
+/* the flame: three layers, hotter and bigger by tier, always gently alive */
+.streak-flame {
+  overflow: visible;
+  transform-origin: 50% 90%;
+  animation: flame-flicker 1.6s ease-in-out infinite;
+}
+
+.flame-outer {
+  fill: #ff7a2f;
+}
+
+.flame-mid {
+  fill: var(--amber);
+}
+
+.flame-core {
+  fill: #fff6d6;
+}
+
+.streak-flame[data-tier="0"] {
+  animation: none;
+  filter: grayscale(1) brightness(0.55);
+}
+
+.streak-flame[data-tier="1"] .flame-outer {
+  fill: #e0602a;
+}
+
+.streak-flame[data-tier="2"] {
+  filter: drop-shadow(0 0 3px rgb(255 140 46 / 0.8));
+}
+
+.streak-flame[data-tier="3"] {
+  filter: drop-shadow(0 0 5px rgb(255 120 46 / 0.9));
+}
+
+.streak-flame[data-tier="4"] {
+  filter: drop-shadow(0 0 8px rgb(255 90 60 / 0.95));
+}
+
+.streak-flame[data-tier="4"] .flame-outer,
+.streak-flame[data-tier="5"] .flame-outer {
+  fill: #ff4f3a;
+}
+
+.streak-flame[data-tier="5"] {
+  filter: drop-shadow(0 0 10px rgb(255 47 154 / 1))
+    drop-shadow(0 0 4px rgb(255 255 255 / 0.8));
+}
+
+.streak-flame[data-tier="5"] .flame-mid {
+  fill: var(--fuchsia);
+}
+
+@keyframes flame-flicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-1.5deg);
+  }
+  35% {
+    transform: scale(1.06, 1.1) rotate(1.5deg);
+  }
+  70% {
+    transform: scale(0.97, 1.03) rotate(-0.5deg);
+  }
+}
+
+.streak-panel {
+  top: 162px;
+  right: 18px;
+  bottom: auto;
+  left: auto;
+  z-index: 9;
+  width: min(380px, calc(100vw - 36px));
+  max-height: calc(100vh - 200px);
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgb(255 90 60 / 0.22), transparent 70%),
+    rgb(18 10 28 / 0.97);
+  box-shadow:
+    0 0 0 1px rgb(255 176 46 / 0.4),
+    0 12px 40px rgb(0 0 0 / 0.5);
+}
+
+.streak-panel h3 {
+  margin: 10px 0 6px;
+  font-size: 15px;
+  color: var(--amber);
+}
+
+.streak-hero {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  text-align: center;
+}
+
+.streak-hero .streak-flame {
+  width: 54px;
+  height: 72px;
+}
+
+.streak-count {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 44px;
+  line-height: 1;
+  color: var(--amber);
+  text-shadow: 0 0 18px rgb(255 140 46 / 0.8);
+}
+
+.streak-panel[data-tier="5"] .streak-count {
+  color: var(--fuchsia);
+  text-shadow:
+    0 0 22px rgb(255 47 154 / 0.9),
+    0 0 6px #fff;
+}
+
+.streak-sub,
+.streak-saved,
+.streak-freeze {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--lilac);
+}
+
+.streak-saved {
+  color: var(--amber);
+  font-weight: 800;
+}
+
+.streak-next {
+  position: relative;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+}
+
+.streak-next span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #ff7a2f, var(--amber), var(--fuchsia));
+  box-shadow: 0 0 12px rgb(255 140 46 / 0.7);
+}
+
+.streak-next small {
+  position: relative;
+  display: block;
+  text-align: center;
+  line-height: 20px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* the calendar: Monday first, lit days glow, frozen days are icy */
+.streak-cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.streak-cal li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.streak-cal-head {
+  aspect-ratio: auto !important;
+  color: var(--lilac);
+  font-weight: 800;
+}
+
+.streak-day {
+  background: rgb(255 255 255 / 0.06);
+  color: rgb(217 200 255 / 0.55);
+}
+
+.streak-day[data-state="lit"] {
+  background: linear-gradient(180deg, var(--amber), #ff4f3a);
+  color: var(--plum);
+  font-weight: 800;
+  box-shadow: 0 0 8px rgb(255 140 46 / 0.7);
+  animation: day-glow 2.4s ease-in-out infinite;
+}
+
+.streak-day[data-state="frozen"] {
+  background: linear-gradient(180deg, #bfe9ff, #6fb6ff);
+  color: #07203a;
+  font-weight: 800;
+  box-shadow: 0 0 8px rgb(111 182 255 / 0.7);
+}
+
+.streak-day[data-state="today"] {
+  outline: 2px dashed var(--amber);
+  color: var(--champagne);
+}
+
+@keyframes day-glow {
+  50% {
+    box-shadow: 0 0 13px rgb(255 176 46 / 0.95);
+  }
+}
+
+.streak-freeze[data-ready="true"] {
+  color: #bfe9ff;
+}
+
+.streak-ladder {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.streak-ladder li {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.06);
+  font-size: 13px;
+}
+
+.streak-ladder li[data-done="true"] {
+  background: rgb(255 176 46 / 0.25);
+  box-shadow: inset 0 0 0 1px var(--amber);
+}
+
+/* the milestone celebration: a dimmed screen, a burst, a card that pops in */
+.streak-celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle,
+    rgb(255 90 60 / 0.25),
+    rgb(7 2 11 / 0.7) 70%
+  );
+  animation: celebrate-in 300ms ease-out;
+}
+
+.streak-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: min(340px, calc(100vw - 40px));
+  padding: 22px 24px;
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      100% 70% at 50% 0%,
+      rgb(255 140 46 / 0.35),
+      transparent 70%
+    ),
+    rgb(26 10 40 / 0.96);
+  box-shadow:
+    0 0 0 2px var(--amber),
+    0 0 0 6px rgb(255 47 154 / 0.35),
+    0 0 50px rgb(255 140 46 / 0.6);
+  color: var(--champagne);
+  text-align: center;
+  animation: card-pop 600ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.streak-card .streak-flame {
+  width: 80px;
+  height: 106px;
+}
+
+.streak-card h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 26px;
+  color: var(--amber);
+  text-shadow: 0 0 18px rgb(255 140 46 / 0.8);
+}
+
+.streak-card-day {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--lilac);
+}
+
+.streak-haul {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 10px;
+  padding: 0;
+  list-style: none;
+  font-weight: 800;
+  color: var(--fuchsia);
+}
+
+.streak-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.streak-burst i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 10px 2px var(--c);
+  opacity: 0;
+  animation: spark-fly 1.4s cubic-bezier(0.1, 0.8, 0.3, 1) var(--t) both;
+}
+
+@keyframes spark-fly {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(0) scale(1.4);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(var(--d)) scale(0.3);
+  }
+}
+
+@keyframes card-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes celebrate-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .streak-panel {
+    top: 148px;
+    right: 14px;
+    max-height: calc(100vh - 190px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streak-flame,
+  .streak-day[data-state="lit"],
+  .streak-card,
+  .streak-celebrate {
+    animation: none;
+  }
+}

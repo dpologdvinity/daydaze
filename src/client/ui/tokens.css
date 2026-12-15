@@ -1,0 +1,120 @@
+/* Design tokens for the 2D overlay: every color, radius, shadow, blur,
+   z-index, spacing step and motion time the UI uses. Spec:
+   docs/specs/2026-12-14-ui-redesign-design.md. styles.css imports this first. */
+
+/* Self-hosted OFL webfonts, one variable file each (public/fonts). */
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/InstrumentSerif-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/InstrumentSerif-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  /* surfaces */
+  --glass: rgba(12, 8, 16, 0.64);
+  --glass-strong: rgba(12, 8, 16, 0.84);
+  --hairline: rgba(255, 255, 255, 0.14);
+  --blur: 18px;
+  --scrim: rgba(4, 2, 8, 0.55);
+
+  /* text */
+  --text: #f5f1f7;
+  --text-dim: rgba(245, 241, 247, 0.68);
+  --text-faint: rgba(245, 241, 247, 0.42);
+
+  /* accent and status */
+  --accent: #ff2f9a;
+  --accent-ink: #1a0510;
+  --accent-soft: rgba(255, 47, 154, 0.18);
+  --coin: #ffb02e;
+  --ok: #3ddc97;
+  --warn: #ffb02e;
+  --danger: #ff4d4d;
+
+  /* radius */
+  --r-s: 10px;
+  --r-m: 14px;
+  --r-l: 22px;
+  --r-pill: 999px;
+
+  /* shadow */
+  --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  --shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.3);
+
+  /* type */
+  --display:
+    "Instrument Serif", "Didot", "Bodoni 72", "Bodoni Moda", "TeX Gyre Bonum",
+    "URW Bookman", Georgia, serif;
+  --sans:
+    "Inter", "Futura", "Century Gothic", "Avenir Next", "URW Gothic",
+    "TeX Gyre Adventor", system-ui, sans-serif;
+  --fs-1: 12px;
+  --fs-2: 14px;
+  --fs-3: 16px;
+  --fs-4: 20px;
+  --fs-5: 28px;
+  --fw-label: 500;
+  --fw-button: 600;
+
+  /* space */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --gutter: 24px;
+
+  /* z-index */
+  --z-veil: 4;
+  --z-panel: 5;
+  --z-dock: 6;
+  --z-sheet: 7;
+  --z-card: 8;
+
+  /* motion */
+  --t-fast: 120ms;
+  --t: 180ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* the older palette; the first two alias the new tokens, the rest stay */
+  --plum: #2a0b2e;
+  --velvet: #4a1046;
+  --fuchsia: var(--accent);
+  --amber: var(--coin);
+  --champagne: #f7e7c6;
+  --lilac: #d9c8ff;
+  --ink: #07020b;
+  --glow-button: linear-gradient(180deg, #d82a8b, #bd1479 60%, #9a0c5f);
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  :root {
+    --gutter: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t: 0ms;
+  }
+}
