@@ -26,9 +26,11 @@
     "preview": "vite preview",
     "test:e2e": "playwright test -c playwright.minigames.config.ts",
     "test:e2e:client": "playwright test",
+    "test:e2e:local": "playwright test -c playwright.local.config.ts",
     "test:e2e:online": "playwright test -c playwright.online.config.ts",
     "test:e2e:sw": "playwright test -c playwright.sw.config.ts",
     "perf:budget": "node --experimental-strip-types scripts/perf-budget.ts",
+    "probe": "node --experimental-strip-types scripts/probe.ts",
     "prepare": "lefthook install || true"
   },
   "engines": {
