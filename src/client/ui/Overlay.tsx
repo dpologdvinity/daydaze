@@ -794,13 +794,16 @@ export function Overlay({
             settings={
               <>
                 <TitlePicker progression={progression} onTitle={onTitle} />
-                <Segmented
-                  className="views"
-                  label="Camera"
-                  value={view}
-                  onPick={setView}
-                  options={VIEWS}
-                />
+                <div className="title-picker">
+                  Camera
+                  <Segmented
+                    className="views"
+                    label="Camera"
+                    value={view}
+                    onPick={setView}
+                    options={VIEWS}
+                  />
+                </div>
               </>
             }
           >
@@ -840,7 +843,7 @@ export function Overlay({
                     setMapOpen(true);
                   }}
                 >
-                  <MapIcon />
+                  <MapIcon size={28} />
                   City map
                 </button>
               )}

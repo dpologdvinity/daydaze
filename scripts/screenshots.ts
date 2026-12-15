@@ -3642,7 +3642,10 @@ const SHOTS: {
       await page.evaluate(() => {
         const native = window.setTimeout.bind(window);
         Reflect.set(window, "setTimeout", (fn: TimerHandler, ms?: number) =>
-          native(fn, ms === 4000 ? 600_000 : ms),
+          native(
+            fn,
+            ms !== undefined && ms > 3000 && ms <= 4000 ? 600_000 : ms,
+          ),
         );
       });
       await page.getByRole("button", { name: "Venue details" }).click();

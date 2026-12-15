@@ -66,10 +66,10 @@ export function CloseIcon() {
 
 // ---- the top-right cluster and the Menu tiles (24 px grid, drawn at 18 or 28)
 
-/** A folded map with a pin: the city map. */
-export function MapIcon() {
+/** A folded map: the city map (18 px in the top-right bar, 28 px as a tile). */
+export function MapIcon({ size = 18 }: { size?: number }) {
   return (
-    <Icon>
+    <Icon size={size}>
       <path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z" />
       <path d="M9 4v13.5M15 6.5V20" />
     </Icon>
