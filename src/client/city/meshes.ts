@@ -345,11 +345,21 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
     }),
     { sway: true },
   ),
-  treeTrunk: new THREE.MeshStandardMaterial({
-    color: "#4a3524",
-    roughness: 0.9,
-  }),
-  treeCanopy: new THREE.MeshStandardMaterial({ roughness: 0.9 }),
+  treeTrunk: boxMapped(
+    new THREE.MeshStandardMaterial({
+      ...groundMaps("palm_bark"),
+      color: "#6e523a",
+      roughness: 0.92,
+    }),
+    0.7,
+  ),
+  treeCanopy: boxMapped(
+    new THREE.MeshStandardMaterial({
+      ...groundMaps("leafy_grass"),
+      roughness: 0.9,
+    }),
+    0.8,
+  ),
   window: animate(new THREE.MeshBasicMaterial({ toneMapped: false }), {
     flicker: true,
     baked: true,
