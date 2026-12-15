@@ -1,0 +1,78 @@
+/* Global resets, the page shell and shared utilities (sr-only, fade, debug nav).
+   One region of the global stylesheet; src/client/styles.css imports it in order. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root,
+.app {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--champagne);
+  font-family: var(--sans);
+}
+
+.world canvas {
+  touch-action: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------ fade, debug */
+
+.fade {
+  position: fixed;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.fade[data-on="true"] {
+  opacity: 1;
+}
+
+.debug {
+  position: fixed;
+  top: 150px;
+  left: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: calc(100vw - 340px);
+  /* a long list scrolls rather than running off the screen */
+  max-height: calc(100vh - 320px);
+  overflow-y: auto;
+}
+
+.debug button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px dashed var(--lilac);
+  background: rgb(7 2 11 / 0.7);
+  font-size: 12px;
+}

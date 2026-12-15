@@ -18,7 +18,7 @@ The Vite + React Three Fiber app. `main.tsx` mounts `App.tsx`, which owns the sa
 | `albumSnaps.ts` (+ `albumSnaps.test.ts`) | The photo album's thumbnails, newest first, kept in `localStorage` and validated on load                                  |
 | `streakCheckIn.ts`                       | Opening the game on a new day counts toward the daily streak; loaded on demand                                            |
 | `serviceWorker.ts`                       | Registers `public/sw.js` in production and tracks a waiting update (development never registers it)                       |
-| `styles.css`                             | Global styles                                                                                                             |
+| `styles.css`                             | Global styles: an index importing `ui/tokens.css` and `ui/styles/*.css`                                                   |
 
 ## Subfolders
 

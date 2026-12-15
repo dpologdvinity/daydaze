@@ -1,0 +1,333 @@
+/* The venue card, wallet, level badge, event hints and the top-right controls.
+   One region of the global stylesheet; src/client/styles.css imports it in order. */
+
+/* ------------------------------------------------------------ venue */
+
+.venue {
+  position: fixed;
+  top: 22px;
+  left: 28px;
+  max-width: min(440px, 34vw);
+  padding: 10px 16px 12px;
+  border-radius: 20px;
+  background: rgb(7 2 11 / 0.55);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 0 1px rgb(255 207 106 / 0.35);
+  pointer-events: none;
+}
+
+.venue p,
+.venue h1 {
+  margin: 0;
+}
+
+.venue-name {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(30px, 3.4vw, 46px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  background: linear-gradient(
+    180deg,
+    #fff 0%,
+    #ffd9f0 38%,
+    #b46ad8 52%,
+    #fff1fb 66%,
+    #ff8ccf 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgb(255 47 154 / 0.55));
+}
+
+/* the room's hint shows on arrival, then fades so the card stays small */
+.venue-sub {
+  margin-top: 6px !important;
+  max-height: 4.5em;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--lilac);
+  opacity: 0.85;
+  animation: hint-out 0.9s ease 12s forwards;
+}
+
+@keyframes hint-out {
+  to {
+    /* zero-size text gives the card its width back too */
+    font-size: 0;
+    max-height: 0;
+    margin-top: 0 !important;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venue-sub {
+    animation-duration: 0.01s;
+  }
+}
+
+/* the wallet, next to the room name */
+.coins {
+  margin-top: 4px !important;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lilac);
+}
+
+/* ------------------------------------------------------------ dressing room */
+
+/* the toggle is the one bright control on the top right */
+.dressing-toggle {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px 9px 14px;
+  border: 1px solid rgb(255 220 160 / 0.7);
+  border-radius: 999px;
+  background: var(--glow-button);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow:
+    0 0 0 3px rgb(255 176 46 / 0.3),
+    0 0 22px rgb(255 47 154 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+
+.dressing-toggle .icon {
+  display: block;
+  flex: none;
+}
+
+/* the keyboard route to a room's minigame hotspots, inside the capsule */
+.venue-games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.venue-games button {
+  border: 1px solid var(--amber);
+  background: rgb(7 2 11 / 0.78);
+  color: var(--champagne);
+}
+
+.home-note {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 13px;
+}
+
+.suspicion {
+  height: 10px;
+  border-radius: 5px;
+  background: #3a2448;
+  overflow: hidden;
+}
+
+.suspicion span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ffd166, #ff4d6d);
+}
+
+.dressing-hint {
+  position: fixed;
+  left: 0;
+  bottom: 24px;
+  width: calc(100% - min(620px, 56vw));
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+  color: #eee7f2;
+  font-size: 13px;
+  z-index: 6;
+}
+
+/* the level badge and XP bar, under the wallet (src/client/ui/Progression.tsx) */
+.level-hud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--champagne);
+}
+
+.level-hud progress,
+.ladder progress {
+  width: 84px;
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.15);
+  accent-color: var(--fuchsia);
+  appearance: none;
+}
+
+.level-hud progress::-webkit-progress-bar,
+.ladder progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.15);
+}
+
+.level-hud progress::-webkit-progress-value,
+.ladder progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--fuchsia), var(--amber));
+}
+
+.level-hud progress::-moz-progress-bar,
+.ladder progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--fuchsia), var(--amber));
+}
+
+.level-hud small {
+  font-weight: 400;
+  color: var(--lilac);
+}
+
+/* the city's next event, under the hint */
+.venue-event {
+  margin-top: 4px !important;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+/* a weekly club night on: the room card glows the night's color (the
+   color comes inline, from src/game/events.ts) */
+.night-glow {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .night-glow {
+    animation: pride-pulse 2.4s ease-in-out infinite alternate;
+  }
+}
+
+.event-when {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pride night: a soft rainbow glow round the room card */
+.pride-glow {
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 10px solid transparent;
+  border-image: linear-gradient(
+      90deg,
+      #e40303,
+      #ff8c00,
+      #ffed00,
+      #008026,
+      #24408e,
+      #732982
+    )
+    1;
+  opacity: 0.7;
+  filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pride-glow {
+    animation: pride-pulse 2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pride-pulse {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+
+.wanted-hud {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  z-index: 5;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  translate: -50% 0;
+  background: rgb(20 10 40 / 0.85);
+  color: var(--champagne);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.wanted-hud strong {
+  letter-spacing: 0.14em;
+  font-size: 18px;
+}
+
+.wanted-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* a heist or chase downtown, with a Join button once you are close */
+.city-event {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  z-index: 5;
+  display: grid;
+  gap: 4px;
+  max-width: 340px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  translate: -50% 0;
+  background: rgb(20 10 40 / 0.9);
+  color: var(--champagne);
+  box-shadow: 0 0 0 1px rgb(255 90 120 / 0.6);
+  font-size: 13px;
+}
+
+/* A quiet headline from the city's weekly standings. */
+.city-news {
+  position: absolute;
+  bottom: 5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(28rem, 85vw);
+  padding: 0.35rem 0.8rem;
+  border-radius: 1rem;
+  background: rgb(20 12 31 / 85%);
+  color: white;
+  font-size: 0.8rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .city-news {
+    bottom: 330px;
+  }
+}

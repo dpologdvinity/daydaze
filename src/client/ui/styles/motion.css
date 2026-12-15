@@ -1,0 +1,20 @@
+/* Reduced-motion overrides that must follow every rule they restyle.
+   One region of the global stylesheet; src/client/styles.css imports it in order. */
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-veil {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prize-card {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reef-window span {
+    animation: none;
+  }
+}
