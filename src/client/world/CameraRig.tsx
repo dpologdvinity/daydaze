@@ -577,11 +577,7 @@ export function CameraRig({
   const nightShotRef = useRef(nightShot);
   nightShotRef.current = nightShot;
   const last = useRef(player.pos.clone());
-  // `arrival` marks the first cut into a room, where the city's wide shot
-  // follows where she arrived (arrivalShot.ts)
-  const fly = useRef<{ t: number; snap: boolean; arrival?: boolean } | null>(
-    null,
-  );
+  const fly = useRef<{ t: number; snap: boolean } | null>(null);
   // a night starting (or ending) while she is here: glide to the new shot
   useEffect(() => {
     fly.current = { t: 0, snap: calm };
@@ -714,7 +710,7 @@ export function CameraRig({
       // new room or first frame: cut straight to the shot
       shown.current = { view, player };
       last.current.copy(player.pos);
-      fly.current = { t: 0, snap: true, arrival: true };
+      fly.current = { t: 0, snap: true };
     } else if (shown.current.view !== view) {
       shown.current = { view, player };
       fly.current = { t: 0, snap: calm };
@@ -747,9 +743,10 @@ export function CameraRig({
           camOverride ??
           (view === "room" ? nightShotRef.current : undefined) ??
           ((view === "detail" && DETAIL_SHOTS[room]) || ROOM_SHOTS[room]);
-        // the city's wide shot is framed around the plaza: move it to her
+        // the city's wide shot is framed around the plaza: it follows her
+        // instead (a flight back to the overview must not land at the plaza)
         const framed =
-          f.arrival && room === "city" && !camOverride
+          shot === ROOM_SHOTS.city
             ? arrivalShot(
                 shot,
                 [player.pos.x, player.pos.z],

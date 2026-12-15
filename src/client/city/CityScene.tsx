@@ -444,7 +444,7 @@ export function CityScene({
       o.receiveShadow = true;
     });
   });
-  useFrame(({ gl, clock, camera, invalidate }) => {
+  useFrame(({ gl, clock, camera }) => {
     CITY_CLOCK.uTime.value = clock.elapsedTime;
     const x = player.pos.x;
     const z = player.pos.z;
@@ -480,8 +480,6 @@ export function CityScene({
       cityFurniture.set({ spots: plan.furniture, at, overview: !bays });
       cityDream.set({ spots: plan.dream });
       cityReal.set({ at });
-      // a still scene draws on demand: the streamed city needs another frame
-      invalidate();
       cityStreet.set({ pieces: plan.street });
       setWetSigns(plan.lights);
       lights.current.forEach((light, i) => {

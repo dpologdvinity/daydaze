@@ -445,7 +445,6 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
 export function RealBuildings() {
   const scene = useThree((s) => s.scene);
   const canvas = useThree((s) => s.gl.domElement);
-  const invalidate = useThree((s) => s.invalidate);
   const detail = useDetail();
   const day = useDaylight();
   const night = useMemo(() => ({ value: 0 }), []);
@@ -518,9 +517,7 @@ export function RealBuildings() {
     // the chunks around her stand: screenshots and tests wait on these
     canvas.dataset.architecture = "ready";
     canvas.dataset.architectureMetal = "ready";
-    // a still scene draws on demand: show the chunks that just stood up
-    invalidate();
-  }, [at, built, canvas, detail, group, hung, invalidate, materials]);
+  }, [at, built, canvas, detail, group, hung, materials]);
 
   useEffect(() => {
     scene.add(group);
