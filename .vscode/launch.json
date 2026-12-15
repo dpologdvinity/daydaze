@@ -2,11 +2,40 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Chrome: Daydaze (npm run dev first)",
+      "name": "Chrome: Daydaze",
       "type": "chrome",
       "request": "launch",
       "url": "http://localhost:5173",
-      "webRoot": "${workspaceFolder}"
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "vite: dev"
+    },
+    {
+      "name": "Chrome: Minigames",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173/minigames.html",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "vite: dev"
+    },
+    {
+      "name": "Node: Debug Current Test File",
+      "type": "node",
+      "request": "launch",
+      "runtimeArgs": ["--experimental-strip-types", "--test"],
+      "args": ["${file}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Playwright: Debug Current E2E Spec",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/.bin/playwright",
+      "args": ["test", "${relativeFile}", "--debug"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
     }
   ]
 }
