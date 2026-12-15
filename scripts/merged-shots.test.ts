@@ -15,7 +15,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
+  classifyFiles,
   describe,
+  linkedIssues,
   prDir,
   prepare,
   renderPrReadme,
@@ -44,6 +46,7 @@ const entry = (
   over: Partial<MergedPr>,
   images: string[],
   description = "",
+  extra: Partial<ShotPr> = {},
 ): ShotPr => {
   const p = pr(over);
   return {
@@ -51,7 +54,10 @@ const entry = (
     week: weekId(new Date(p.mergedAt)),
     dir: `pr-${p.number}-${slugify(p.title)}`,
     images,
+    before: [],
+    videos: [],
     description,
+    ...extra,
   };
 };
 
@@ -316,7 +322,7 @@ const raw = (over: Record<string, unknown> = {}): string =>
     mergeCommit: { oid: "5a5fcf96eda135d016e75e20ebfab7a0f159983d" },
     mergedAt: "2026-12-15T04:29:56Z",
     headRefOid: "edabbd0f061428b88b4a0dd8a7c0d0f3f293fa66",
-    body: "## What and why\n\nFixes #12.\n\n## How\n\n- [ ] x",
+    body: "## What and why\n\nFixes #12.\n\n## How\n\n- [ ] x\n\nRefs #800",
     ...over,
   });
 
@@ -333,7 +339,7 @@ test("prepare replaces the PR's folder, writing meta.json and description.md", (
     assert.equal(dir, prDir(pr()));
     assert.deepEqual(
       JSON.parse(readFileSync(join(root, dir, "meta.json"), "utf8")),
-      pr(),
+      { ...pr(), issues: [12, 800] },
     );
     assert.equal(
       readFileSync(join(root, dir, "description.md"), "utf8"),
@@ -370,5 +376,73 @@ test("the command line prepares a PR's folder, builds the indexes and rejects ba
     writeFileSync(rawPath, "{}");
     assert.throws(() => run("prepare", rawPath, root), /not a merged PR/);
     assert.throws(() => run("nonsense"), /usage/);
+  });
+});
+
+test("classifyFiles sorts a folder listing into after images, before images and recordings", () => {
+  assert.deepEqual(
+    classifyFiles([
+      "meta.json",
+      "b.jpg",
+      "a-before.jpg",
+      "a.jpg",
+      "clip.mp4",
+      "README.md",
+      "b-before.jpg",
+    ]),
+    {
+      images: ["a.jpg", "b.jpg"],
+      before: ["a-before.jpg", "b-before.jpg"],
+      videos: ["clip.mp4"],
+    },
+  );
+});
+
+test("linkedIssues finds closing and referencing keywords, lists and ignores the rest", () => {
+  const body = [
+    "Closes #812",
+    "refs #3, #4 and #5",
+    "Fixes: #9. Related to #12",
+    "see #77 and PR #808 itself, Closes #808",
+    "<!-- Closes #999 -->",
+  ].join("\n");
+  assert.deepEqual(linkedIssues(body, 808), [3, 4, 5, 9, 12, 812]);
+  assert.deepEqual(linkedIssues("nothing here #1"), []);
+});
+
+test("the PR README pairs a shot with main's before and lists issues and recordings", () => {
+  const md = renderPrReadme(
+    entry({ issues: [796, 812] }, ["a.jpg", "b.jpg"], "", {
+      before: ["a-before.jpg", "orphan-before.jpg"],
+      videos: ["tour 1.mp4"],
+    }),
+  );
+  assert.match(
+    md,
+    /Issues: \[#796\]\(https:\/\/github\.com\/o\/r\/issues\/796\), \[#812\]\(https:\/\/github\.com\/o\/r\/issues\/812\)\n/,
+  );
+  assert.match(
+    md,
+    /\*\*a\*\*\n\n\| Before \| After \|\n\| --- \| --- \|\n\| <a href="a-before\.jpg"><img src="a-before\.jpg" width="320" alt="a"><\/a> \| <a href="a\.jpg"><img src="a\.jpg" width="320" alt="a"><\/a> \|/,
+  );
+  // no before: the single image with its caption
+  assert.match(md, /!\[b\]\(b\.jpg\)\n\n\*b\*/);
+  assert.doesNotMatch(md, /orphan/);
+  assert.match(md, /## Recordings\n\n- \[tour 1\.mp4\]\(tour%201\.mp4\)\n/);
+  assert.doesNotMatch(
+    renderPrReadme(entry({}, ["a.jpg"])),
+    /Recordings|Issues:/,
+  );
+});
+
+test("scanShots tells before images and recordings from the shots", () => {
+  withRepo((root) => {
+    const dir = join(root, prDir(pr()));
+    for (const f of ["a-before.jpg", "clip.mp4"])
+      writeFileSync(join(dir, f), "x");
+    const found = scanShots(root).find((p) => p.number === 808);
+    assert.deepEqual(found?.images, ["a.jpg", "b.jpg"]);
+    assert.deepEqual(found?.before, ["a-before.jpg"]);
+    assert.deepEqual(found?.videos, ["clip.mp4"]);
   });
 });
