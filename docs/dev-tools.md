@@ -312,6 +312,17 @@ Notes:
   but the R3F lab) or `window.labScene` (the lab page,
   `src/client/avatar/lineup.tsx`). See "In the console" above.
 
+## Local Playwright runs
+
+Because Playwright's default headless shell segfaults on this machine,
+`playwright.local.config.ts` runs full Chromium (`channel: "chromium"`) against
+an already-running dev server (`PORT`, default `5195`, and `PW_GREP` for
+filtering):
+
+1. Start the dev server: `npm run dev -- --port 5195 --strictPort &` (note the PID).
+2. Run one test: `npm run test:e2e:local -- -g "<title>"`.
+3. Kill only the dev server PID you started and delete `test-results/`.
+
 ## Measuring scene cost from the CLI
 
 The game canvas publishes `data-calls` and `data-triangles` from the most
@@ -341,6 +352,8 @@ npm run dev -- --port 5196 --strictPort
 # terminal 3
 npm run probe -- "room=city&at=-100,262&quality=low" --port 5195 --compare 5196
 ```
+
+> > > > > > > origin/main
 
 ## Browser extensions
 
