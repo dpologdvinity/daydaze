@@ -2,6 +2,20 @@
   "recommendations": [
     "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",
-    "charliermarsh.ruff"
+    "charliermarsh.ruff",
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "connor4312.nodejs-testing",
+    "ms-playwright.playwright",
+    "ryanluker.vscode-coverage-gutters",
+    "streetsidesoftware.code-spell-checker",
+    "DavidAnson.vscode-markdownlint",
+    "tamasfe.even-better-toml",
+    "redhat.vscode-yaml",
+    "antfu.vite",
+    "slevesque.vscode-3dviewer",
+    "cesium.gltf-vscode",
+    "mehanth.hdr-exr-360-viewer",
+    "trytriplex.triplex-vsce"
   ]
 }
