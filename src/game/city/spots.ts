@@ -14,7 +14,8 @@ import {
   ROAD_EDGES,
   ROAD_NODES,
 } from "./layout.ts";
-import { FURNITURE, PARKED_CARS } from "./dressing.ts";
+import { FURNITURE, PARKED_CARS, type ParkedSpot } from "./dressing.ts";
+import { BODY_LENGTH } from "../driving/bodies.ts";
 
 /** Meters past the door's trigger radius, so no enter prompt shows. */
 const DOOR_GAP = 2;
@@ -31,8 +32,26 @@ const THINGS: readonly Obstacle[] = [
     at: [p.position[0], p.position[1]],
     r: 1.5,
   })),
-  ...PARKED_CARS.map((c): Obstacle => ({ at: [c.x, c.z], r: 2.0 })),
 ];
+
+/** Half a parked car's width in meters (the bodies are about 1.8 m wide). */
+const CAR_HALF_WIDTH = 0.95;
+/** Meters a spot, or its camera, keeps from a parked car's body: closer and
+ * the (low-detail or fender-filled) car swallows the frame. */
+export const SPOT_CAR_GAP = 1.0;
+
+/** Meters from `p` to the nearest point of a parked car's body (0 inside it).
+ * The body points down (cos yaw, -sin yaw), as Traffic's `yaw + PI/2` turn does. */
+export function parkedClearance(car: ParkedSpot, p: Vec2): number {
+  const dx = p[0] - car.x;
+  const dz = p[1] - car.z;
+  const along = dx * Math.cos(car.yaw) - dz * Math.sin(car.yaw);
+  const across = dx * Math.sin(car.yaw) + dz * Math.cos(car.yaw);
+  return Math.hypot(
+    Math.max(Math.abs(along) - BODY_LENGTH[car.body] / 2, 0),
+    Math.max(Math.abs(across) - CAR_HALF_WIDTH, 0),
+  );
+}
 
 /** Where the full-look camera stands relative to the player (CameraRig's CLOSE). */
 const cameraFor = (pos: Vec2, yaw: number): Vec2 => [
@@ -40,34 +59,53 @@ const cameraFor = (pos: Vec2, yaw: number): Vec2 => [
   pos[1] - 0.6 * Math.sin(yaw) + 4.1 * Math.cos(yaw),
 ];
 
-function isClear(pos: Vec2, yaw: number): boolean {
+/** Whether a spot and its camera are clear: of kerb cars always, and of
+ * furniture and props too when `tidy` (a second pass may give those up). */
+function isClear(pos: Vec2, yaw: number, tidy: boolean): boolean {
   if (isBlocked(CITY_AREA, pos)) return false;
   const cam = cameraFor(pos, yaw);
   if (isBlocked(CITY_AREA, cam)) return false;
   const mid: Vec2 = [(pos[0] + cam[0]) / 2, (pos[1] + cam[1]) / 2];
-  for (const t of THINGS) {
+  for (const t of tidy ? THINGS : []) {
     if (Math.hypot(t.at[0] - pos[0], t.at[1] - pos[1]) < t.r) return false;
     if (Math.hypot(t.at[0] - cam[0], t.at[1] - cam[1]) < t.r) return false;
     if (Math.hypot(t.at[0] - mid[0], t.at[1] - mid[1]) < t.r) return false;
   }
+  for (const car of PARKED_CARS)
+    for (const p of [pos, cam, mid])
+      if (parkedClearance(car, p) < SPOT_CAR_GAP) return false;
   return true;
 }
 
-const SIDE_NUDGES = [0, 1.5, -1.5, 3.0, -3.0, 4.5, -4.5] as const;
-const FWD_NUDGES = [0, 1.0, -1.0, 2.0] as const;
+/** Candidate offsets (meters along the sidewalk, meters toward the street), the
+ * smallest move first: kerb cars stand 2.7 m apart, so a spot may need a
+ * half-meter slide to put its camera in a gap. */
+const NUDGES: readonly (readonly [number, number])[] = Array.from(
+  { length: 21 * 9 },
+  (_, i): readonly [number, number] => [
+    (Math.floor(i / 9) - 10) * 0.5,
+    ((i % 9) - 4) * 0.5,
+  ],
+)
+  .filter(([s, f]) => s !== 0 || f !== 0)
+  .sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
 
-function clearSpot(base: Vec2, yaw: number): Vec2 {
-  if (isClear(base, yaw)) return base;
-  const right: Vec2 = [Math.cos(yaw), -Math.sin(yaw)];
-  const fwd: Vec2 = [Math.sin(yaw), Math.cos(yaw)];
-  for (const f of FWD_NUDGES) {
-    for (const s of SIDE_NUDGES) {
-      if (f === 0 && s === 0) continue;
+function clearSpot(base: Vec2, anchor: Vec2): Vec2 {
+  // the spot's yaw follows its position (it faces away from `anchor`), so a
+  // nudged spot's camera is judged at the yaw it will really have
+  const yawAt = (p: Vec2) => awayFrom(p, anchor);
+  // clear of everything first; failing that, at least of the parked cars
+  for (const tidy of [true, false]) {
+    if (isClear(base, yawAt(base), tidy)) return base;
+    const yaw = yawAt(base);
+    const right: Vec2 = [Math.cos(yaw), -Math.sin(yaw)];
+    const fwd: Vec2 = [Math.sin(yaw), Math.cos(yaw)];
+    for (const [s, f] of NUDGES) {
       const pos: Vec2 = [
         base[0] + right[0] * s + fwd[0] * f,
         base[1] + right[1] * s + fwd[1] * f,
       ];
-      if (isClear(pos, yaw)) return pos;
+      if (isClear(pos, yawAt(pos), tidy)) return pos;
     }
   }
   return base;
@@ -115,7 +153,7 @@ export function spotFor(id: string): Spawn | null {
   if (b.door) {
     const door = b.door.position;
     const base = step(door, center, -(b.door.radius + DOOR_GAP));
-    const position = clearSpot(base, awayFrom(base, door));
+    const position = clearSpot(base, door);
     return { position, yaw: awayFrom(position, door) };
   }
   // the nearest road centerline, then back onto its sidewalk
@@ -132,6 +170,6 @@ export function spotFor(id: string): Spawn | null {
   const base: Vec2 = best
     ? step(best.at, center, best.width / 2 + KERB_GAP)
     : [center[0], center[1] + 20];
-  const position = clearSpot(base, awayFrom(base, center));
+  const position = clearSpot(base, center);
   return { position, yaw: awayFrom(position, center) };
 }
