@@ -3,6 +3,7 @@
 // sleeps at your apartment. The panel feeds and renames it too. The rules are
 // in src/game/pet.ts; the saved pet reaches here through petDesk.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import {
   adopt,
@@ -32,7 +33,11 @@ export function PetPanel(): JSX.Element {
 
   if (!pet)
     return (
-      <section className="game-panel" aria-label="Pet adoption">
+      <Panel
+        title="Pet adoption"
+        className="game-panel"
+        aria-label="Pet adoption"
+      >
         <p className="game-call">
           Adopt a pet. It follows you everywhere and sleeps at your apartment.
         </p>
@@ -67,10 +72,10 @@ export function PetPanel(): JSX.Element {
         <p className="game-call">
           Names are 2 to 16 letters, numbers or spaces.
         </p>
-      </section>
+      </Panel>
     );
   return (
-    <section className="game-panel" aria-label="Your pet">
+    <Panel title="Your pet" className="game-panel" aria-label="Your pet">
       <p className="game-score" aria-label="Pet">
         <span>
           {pet.name} the {PET_LABEL[pet.kind]}
@@ -107,6 +112,6 @@ export function PetPanel(): JSX.Element {
       >
         Rename
       </button>
-    </section>
+    </Panel>
   );
 }

@@ -3,6 +3,7 @@
 // scoring comes from src/game/bowling.ts. Keeps its own useNow rather than the
 // shared one.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import {
   frameTotals,
@@ -123,11 +124,11 @@ export function BowlingPanel(): JSX.Element {
 
   if (lane.phase === "off")
     return (
-      <section className="game-panel" aria-label="Bowling">
+      <Panel title="Bowling" className="game-panel" aria-label="Bowling">
         <button type="button" className="game-main" onClick={startGame}>
           Bowl a game
         </button>
-      </section>
+      </Panel>
     );
 
   const aim = lane.phase === "aim" ? aimAt(now, lane.sweepAt) : lane.angle;
@@ -146,7 +147,7 @@ export function BowlingPanel(): JSX.Element {
   return (
     <>
       <Scoreboard />
-      <section className="game-panel" aria-label="Bowling">
+      <Panel title="Bowling" className="game-panel" aria-label="Bowling">
         <p className="game-call" role="status">
           {lane.phase === "over"
             ? `Game over: ${total ?? 0}`
@@ -216,7 +217,7 @@ export function BowlingPanel(): JSX.Element {
         <button type="button" className="game-leave" onClick={leaveLane}>
           Leave the lane
         </button>
-      </section>
+      </Panel>
     </>
   );
 }

@@ -3,6 +3,7 @@
 // the saved end time, so reloads resume it; release fires once the time reaches
 // zero.
 
+import { Panel } from "./kit/index.ts";
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
   bailCost,
@@ -63,7 +64,11 @@ export function JailHud({
   };
 
   return (
-    <section className="home-panel jail-hud" aria-label="Your sentence">
+    <Panel
+      title="Your sentence"
+      className="home-panel jail-hud"
+      aria-label="Your sentence"
+    >
       <p role="timer" className="jail-clock">
         {serving ? `Time left: ${clock(left)}` : "Free to go."}
       </p>
@@ -143,6 +148,6 @@ export function JailHud({
       <p role="status" className="home-note">
         {note}
       </p>
-    </section>
+    </Panel>
   );
 }

@@ -2,6 +2,7 @@
 // press button, driven by the session in ./session.ts. Scoring comes from
 // src/game/skeeBall.ts.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { BALLS, total } from "../../../game/skeeBall.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
@@ -21,7 +22,7 @@ export function SkeePanel(): JSX.Element {
   usePressKeys(playing && s.phase !== "over", (t) => press(t), leave);
   if (!playing)
     return (
-      <section className="game-panel" aria-label="Skee-Ball">
+      <Panel title="Skee-Ball" className="game-panel" aria-label="Skee-Ball">
         <p className="game-call">
           Nine balls up the middle lane. Firm and straight for the 50; hard into
           a top corner for a 100.
@@ -33,12 +34,12 @@ export function SkeePanel(): JSX.Element {
         >
           Play Skee-Ball
         </button>
-      </section>
+      </Panel>
     );
   const aim = s.phase === "aim" ? aimNow(now) : s.aim;
   const power = s.phase === "power" ? powerNow(now) : s.power;
   return (
-    <section className="game-panel" aria-label="Skee-Ball">
+    <Panel title="Skee-Ball" className="game-panel" aria-label="Skee-Ball">
       <p className="game-score" aria-label="Score">
         <span>{total(s.game)} points</span>
         <span>
@@ -94,6 +95,6 @@ export function SkeePanel(): JSX.Element {
       <button type="button" onClick={leave}>
         Walk away
       </button>
-    </section>
+    </Panel>
   );
 }

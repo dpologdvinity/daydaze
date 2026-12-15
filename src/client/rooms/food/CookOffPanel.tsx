@@ -3,6 +3,7 @@
 // (src/client/net/cookOff.ts). A match only counts when its seed matches the
 // running shift's seed.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useRef, type JSX } from "react";
 import { ghostScore, outcome } from "../../../game/cookOff.ts";
 import { score, shiftOver } from "../../../game/orders.ts";
@@ -33,7 +34,7 @@ export function CookOffPanel(): JSX.Element {
   }, [over, vs, mine]);
   if (!s.on)
     return (
-      <section className="game-panel" aria-label="Cook-off">
+      <Panel title="Cook-off" className="game-panel" aria-label="Cook-off">
         <p className="game-call">
           {c.match
             ? `Cook-off with ${c.match.name}: the same eight tickets, highest score wins.`
@@ -46,7 +47,7 @@ export function CookOffPanel(): JSX.Element {
         >
           {c.match ? "Start the cook-off" : "Cook against Tita Baby"}
         </button>
-      </section>
+      </Panel>
     );
   const rival = vs ? vs.name : "Tita Baby";
   const theirs = vs ? vs.theirs : ghostScore(s.shift.seed);
@@ -62,7 +63,7 @@ export function CookOffPanel(): JSX.Element {
         tipWord="speed bonus"
         tipsWord="speed bonus"
       />
-      <section className="game-panel" aria-label="Rival">
+      <Panel title="Rival" className="game-panel" aria-label="Rival">
         <p className="game-call" role="status">
           {theirs === null
             ? `${rival} is still cooking…`
@@ -75,7 +76,7 @@ export function CookOffPanel(): JSX.Element {
             Done
           </button>
         )}
-      </section>
+      </Panel>
     </>
   );
 }

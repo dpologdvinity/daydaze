@@ -3,6 +3,7 @@
 // module-level store; rounds and scoring come from src/game/reefSpotter.ts, and
 // the final score goes to the prize desk.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import {
   FISH,
@@ -78,7 +79,11 @@ export function ReefPanel(): JSX.Element {
   }, [now]);
   if (s.phase === "off")
     return (
-      <section className="game-panel" aria-label="Reef Spotter">
+      <Panel
+        title="Reef Spotter"
+        className="game-panel"
+        aria-label="Reef Spotter"
+      >
         <p className="game-call">
           Fish swim past the reef window one at a time. Keep count: the guide
           will ask how many of one kind went by. Five rounds, each quicker.
@@ -90,13 +95,17 @@ export function ReefPanel(): JSX.Element {
         >
           Watch the reef
         </button>
-      </section>
+      </Panel>
     );
   const round = roundOf(s.seed, s.round);
   const t = (now - s.since) / 1000;
   const swimming = s.phase === "watching" ? fishAt(round, t) : null;
   return (
-    <section className="game-panel" aria-label="Reef Spotter">
+    <Panel
+      title="Reef Spotter"
+      className="game-panel"
+      aria-label="Reef Spotter"
+    >
       <p className="game-score" aria-label="Score">
         <span>{s.score} points</span>
         <span>
@@ -153,6 +162,6 @@ export function ReefPanel(): JSX.Element {
       <button type="button" onClick={() => reef.set({ phase: "off" })}>
         {s.phase === "over" ? "Done" : "Stop"}
       </button>
-    </section>
+    </Panel>
   );
 }

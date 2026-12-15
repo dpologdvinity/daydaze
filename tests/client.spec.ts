@@ -6031,3 +6031,37 @@ test("hospital treatment charges once and recovery survives reload", async ({
     .toBe(treated?.endsAt);
   expect((await readSave(page)).coins).toBe(80);
 });
+
+// Shared frames must keep their title and dismissal reachable while a tall
+// station scrolls, and preserve dialog names across the phone breakpoint.
+test("panel kit: a tall station scrolls within its frame", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto(`${STILL}&room=espresso-lab`);
+  const station = page.getByRole("region", { name: "Barista station" });
+  await station.getByRole("button", { name: "Clock in" }).click();
+  const leave = station.getByRole("button", { name: "Clock out" });
+  await leave.scrollIntoViewIfNeeded();
+  const bounds = await station.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds?.y).toBeGreaterThanOrEqual(96);
+  expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(496);
+  await expect(
+    station.getByRole("heading", { name: "Barista station" }),
+  ).toBeVisible();
+  await leave.click();
+  await expect(station.getByRole("button", { name: "Clock in" })).toBeVisible();
+});
+
+test("panel kit: Collections stays dismissible after resizing to a phone", async ({
+  page,
+}) => {
+  await page.goto(VELVET);
+  await (await fromMenu(page, "Collections")).click();
+  const book = page.getByRole("dialog", { name: "Collections" });
+  await expect(book).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(book).toHaveAttribute("data-dock", "bottom");
+  await book.getByRole("button", { name: "Stickers", exact: true }).click();
+  await book.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(book).toHaveCount(0);
+});

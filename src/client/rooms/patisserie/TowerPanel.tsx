@@ -1,5 +1,6 @@
 // The patisserie's macaron tower overlay: the intro, the press-to-drop keys
 // and the score.
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { height, towerScore } from "../../../game/macaronTower.ts";
 import { usePressKeys } from "../shared/useNow.ts";
@@ -11,7 +12,11 @@ export function TowerPanel(): JSX.Element {
   usePressKeys(s.on && !s.tower.over, press, leave);
   if (!s.on)
     return (
-      <section className="game-panel" aria-label="Macaron tower">
+      <Panel
+        title="Macaron tower"
+        className="game-panel"
+        aria-label="Macaron tower"
+      >
         <p className="game-call">
           Stack macarons on the stand: drop each one dead over the last, or the
           overhang falls away.
@@ -23,11 +28,15 @@ export function TowerPanel(): JSX.Element {
         >
           Build a tower
         </button>
-      </section>
+      </Panel>
     );
   const over = s.tower.over;
   return (
-    <section className="game-panel" aria-label="Macaron tower">
+    <Panel
+      title="Macaron tower"
+      className="game-panel"
+      aria-label="Macaron tower"
+    >
       <p className="game-score" aria-label="Tower">
         <span>{height(s.tower)} high</span>
         <span>{towerScore(s.tower)} points</span>
@@ -61,6 +70,6 @@ export function TowerPanel(): JSX.Element {
       <button type="button" onClick={leave}>
         Step away
       </button>
-    </section>
+    </Panel>
   );
 }

@@ -1,4 +1,5 @@
 // The nearest stop's arrival sign and the passenger's accessible ride controls.
+import { Panel } from "../ui/kit/index.ts";
 import { BUS_STOPS } from "../../game/city/transit.ts";
 import { busMotion, busRide } from "./busRide.ts";
 export function BusPanel() {
@@ -8,7 +9,11 @@ export function BusPanel() {
     BUS_STOPS[s.riding ? (s.stop >= 0 ? s.stop : s.next) : s.near].name;
   const here = s.stop === s.near;
   return (
-    <section className="game-panel bus-panel" aria-label="City bus">
+    <Panel
+      title="City bus"
+      className="game-panel bus-panel"
+      aria-label="City bus"
+    >
       <p className="game-score">Line 1 · {name}</p>
       <p role="status">
         {s.riding
@@ -32,6 +37,6 @@ export function BusPanel() {
       {s.riding && (
         <p>Stay seated while the bus is moving. Get off at any stop.</p>
       )}
-    </section>
+    </Panel>
   );
 }

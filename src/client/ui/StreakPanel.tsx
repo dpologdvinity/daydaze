@@ -4,6 +4,7 @@
 // (App.tsx); the menu's Daily streak button opens it; the store is Streak.tsx.
 // With prefers-reduced-motion the burst is left out (styles.css stills the rest).
 
+import { Sheet } from "./kit/index.ts";
 import { useEffect, useRef, type CSSProperties, type JSX } from "react";
 import { playStreakMilestone } from "../../audio/streakSound.ts";
 import { dayOf } from "../../game/challenges.ts";
@@ -193,21 +194,17 @@ export function StreakPanel({ streak }: { streak: StreakSave }): JSX.Element {
     <>
       {celebrate && <Celebration reward={celebrate} />}
       {open && (
-        <section
+        <Sheet
+          title="Daily streak"
+          titleRef={heading}
+          onClose={closeStreak}
+          closeLabel="Close"
           ref={panel}
           className="home-panel streak-panel"
           role="dialog"
           aria-label="Daily streak"
           data-tier={tier}
         >
-          <div className="collections-head">
-            <h2 ref={heading} tabIndex={-1}>
-              Daily streak
-            </h2>
-            <button type="button" onClick={closeStreak}>
-              Close
-            </button>
-          </div>
           <div className="streak-hero">
             <Flame tier={tier} />
             <p className="streak-count" aria-label={`${count} days`}>
@@ -277,7 +274,7 @@ export function StreakPanel({ streak }: { streak: StreakSave }): JSX.Element {
               </li>
             ))}
           </ul>
-        </section>
+        </Sheet>
       )}
     </>
   );

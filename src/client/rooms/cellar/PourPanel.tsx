@@ -1,5 +1,6 @@
 // The Cellar 214 overlay: hold to pour each wine to its line and score the
 // flight. Wording differs by age tier.
+import { Panel } from "../../ui/kit/index.ts";
 import { byTier } from "../../../game/age.ts";
 import { useEffect, type JSX } from "react";
 import {
@@ -39,7 +40,8 @@ export function PourPanel(): JSX.Element {
   }, [s.on, over]);
   if (!s.on)
     return (
-      <section
+      <Panel
+        title={byTier("Wine flight", "Juice flight")}
         className="game-panel"
         aria-label={byTier("Wine flight", "Juice flight")}
       >
@@ -50,13 +52,14 @@ export function PourPanel(): JSX.Element {
         <button type="button" className="game-main" onClick={start}>
           Pour a flight
         </button>
-      </section>
+      </Panel>
     );
   const glass = s.flight.pours.length;
   const wine = WINES[glass % WINES.length];
   const last = s.flight.pours[glass - 1];
   return (
-    <section
+    <Panel
+      title={byTier("Wine flight", "Juice flight")}
       className="game-panel"
       aria-label={byTier("Wine flight", "Juice flight")}
     >
@@ -108,6 +111,6 @@ export function PourPanel(): JSX.Element {
       <button type="button" onClick={leave}>
         Set the bottle down
       </button>
-    </section>
+    </Panel>
   );
 }

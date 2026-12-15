@@ -2,6 +2,7 @@
 // a personal-best ribbon and any daily challenge bonus. It reads the prizeDesk
 // store and dismisses itself after 5 s; a new prize restarts the timer.
 
+import { Card, Button } from "./kit/index.ts";
 import { useEffect } from "react";
 import { PRIZE_TABLES } from "../../game/prizes.ts";
 import { ONLINE } from "../net/online.ts";
@@ -27,7 +28,10 @@ export function PrizeCard() {
   if (!shown) return null;
   const table = PRIZE_TABLES[shown.game];
   return (
-    <aside
+    <Card
+      title={table.label}
+      onClose={dismissPrize}
+      closeLabel="Close prize"
       className="prize-card"
       data-grade={shown.grade}
       role="status"
@@ -37,7 +41,6 @@ export function PrizeCard() {
         {shown.grade}
       </p>
       <div>
-        <p className="prize-game">{table.label}</p>
         <p className="prize-score">{table.format(shown.score)}</p>
         <p className="prize-coins">+{shown.coins} coins</p>
         {xp > 0 && <p className="prize-xp">+{xp} XP</p>}
@@ -47,7 +50,7 @@ export function PrizeCard() {
           <p className="prize-best">Daily challenge done! +{challenge}</p>
         )}
         {ONLINE && (
-          <button
+          <Button
             type="button"
             className="prize-board-btn"
             onClick={() => {
@@ -56,12 +59,9 @@ export function PrizeCard() {
             }}
           >
             Weekly board
-          </button>
+          </Button>
         )}
       </div>
-      <button type="button" onClick={dismissPrize} aria-label="Close prize">
-        ×
-      </button>
-    </aside>
+    </Card>
   );
 }

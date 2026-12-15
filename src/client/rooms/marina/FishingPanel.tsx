@@ -2,6 +2,7 @@
 // and then struck when the bobber dips. Rules live in game/fishing.ts and state
 // in ./session.ts; this only reads and presses.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useState, type JSX } from "react";
 import {
   CASTS,
@@ -44,7 +45,7 @@ export function FishingPanel({
   usePressKeys(playing, press, leave);
   if (!playing)
     return (
-      <section className="game-panel" aria-label="Fishing">
+      <Panel title="Fishing" className="game-panel" aria-label="Fishing">
         <p className="game-call">
           {spotDef.description} Strike when the bobber dips.
         </p>
@@ -67,10 +68,10 @@ export function FishingPanel({
         >
           Go fishing
         </button>
-      </section>
+      </Panel>
     );
   return (
-    <section className="game-panel" aria-label="Fishing">
+    <Panel title="Fishing" className="game-panel" aria-label="Fishing">
       <p className="game-score" aria-label="Catch">
         <span>{tripKg(s.trip)} kg</span>
         <span>
@@ -112,7 +113,7 @@ export function FishingPanel({
       <button type="button" className="game-leave" onClick={leave}>
         Reel in and leave
       </button>
-    </section>
+    </Panel>
   );
 }
 

@@ -2,6 +2,7 @@
 // graded against the lip; clean tricks in a row build a combo and a bail drops
 // it. State lives in ./session.ts.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { RUN_SECONDS } from "../../../game/skate.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
@@ -26,7 +27,7 @@ export function SkatePanel(): JSX.Element {
 
   if (s.phase === "off")
     return (
-      <section className="game-panel" aria-label="Half-pipe">
+      <Panel title="Half-pipe" className="game-panel" aria-label="Half-pipe">
         <p className="game-call">
           Drop in: press Trick as you come up each wall, right at the lip.
         </p>
@@ -37,13 +38,13 @@ export function SkatePanel(): JSX.Element {
         >
           Drop in
         </button>
-      </section>
+      </Panel>
     );
 
   const left = Math.max(0, Math.ceil(RUN_SECONDS - runTime(now)));
   const last = s.run.last;
   return (
-    <section className="game-panel" aria-label="Half-pipe">
+    <Panel title="Half-pipe" className="game-panel" aria-label="Half-pipe">
       <p className="game-score" aria-label="Score">
         <span>{s.run.score}</span>
         <span>{riding ? `0:${String(left).padStart(2, "0")}` : "Final"}</span>
@@ -67,6 +68,6 @@ export function SkatePanel(): JSX.Element {
       <button type="button" className="game-leave" onClick={bail}>
         Step off
       </button>
-    </section>
+    </Panel>
   );
 }

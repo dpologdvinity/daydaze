@@ -1,5 +1,6 @@
 // The popup for two-player emotes: an incoming invite, the wait for an answer,
 // and the stop button while paired.
+import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { together } from "../../game/dance/together.ts";
 import { answerTogether, pairUp, stopTogether } from "./together.ts";
@@ -10,7 +11,11 @@ export function TogetherPanel(): JSX.Element | null {
   const s = pairUp.use();
   if (s.invite)
     return (
-      <section className="game-panel" aria-label="Emote invite">
+      <Panel
+        title="Emote invite"
+        className="game-panel"
+        aria-label="Emote invite"
+      >
         <p className="game-call">
           {s.invite.name} asks: {together(s.invite.e).label.toLowerCase()}?
         </p>
@@ -26,22 +31,26 @@ export function TogetherPanel(): JSX.Element | null {
             Not now
           </button>
         </div>
-      </section>
+      </Panel>
     );
   if (s.asked)
     return (
-      <section className="game-panel" aria-label="Emote invite">
+      <Panel
+        title="Emote invite"
+        className="game-panel"
+        aria-label="Emote invite"
+      >
         <p className="game-call" role="status">
           Waiting for {s.asked.name} to answer…
         </p>
         <button type="button" onClick={stopTogether}>
           Never mind
         </button>
-      </section>
+      </Panel>
     );
   if (s.pair)
     return (
-      <section className="game-panel" aria-label="Together">
+      <Panel title="Together" className="game-panel" aria-label="Together">
         <p className="game-call" role="status">
           {together(s.pair.e).label} with {s.pair.name}.{" "}
           {together(s.pair.e).behind
@@ -51,7 +60,7 @@ export function TogetherPanel(): JSX.Element | null {
         <button type="button" onClick={stopTogether}>
           Stop
         </button>
-      </section>
+      </Panel>
     );
   return s.note ? (
     <p className="notice" role="status">
