@@ -62,6 +62,19 @@ export const PLINTH: Vec2 = [1.1, 2.7];
 export const DESK = { x0: 8.6, z0: 4.4, x1: 11.4, z1: 5.6 } as const;
 export const SALES: Vec2 = [10, 3.7];
 
+/** The coffee counter along the west wall, by the waiting table. */
+export const COFFEE = { x0: -12, x1: -11.35, z0: 5.3, z1: 7.1 } as const;
+export const WAIT_TABLE: Vec2 = [-9.4, 6.5];
+/** Plastic chairs: two facing the sales desk (a gap between them lets you
+ * step up to it) and two round the waiting table. `yaw` turns each to face
+ * its table or desk. */
+export const CHAIRS: readonly { at: Vec2; yaw: number }[] = [
+  { at: [DESK.x0 + 0.5, DESK.z1 + 0.75], yaw: Math.PI },
+  { at: [DESK.x1 - 0.5, DESK.z1 + 0.75], yaw: Math.PI },
+  { at: [WAIT_TABLE[0] - 0.75, WAIT_TABLE[1]], yaw: Math.PI / 2 },
+  { at: [WAIT_TABLE[0] + 0.75, WAIT_TABLE[1]], yaw: -Math.PI / 2 },
+];
+
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -77,4 +90,14 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
     box(x - PLINTH[0], z - PLINTH[1], x + PLINTH[0], z + PLINTH[1]),
   ),
   box(DESK.x0, DESK.z0, DESK.x1, DESK.z1),
+  box(COFFEE.x0, COFFEE.z0, COFFEE.x1, COFFEE.z1),
+  box(
+    WAIT_TABLE[0] - 0.4,
+    WAIT_TABLE[1] - 0.4,
+    WAIT_TABLE[0] + 0.4,
+    WAIT_TABLE[1] + 0.4,
+  ),
+  ...CHAIRS.map(({ at: [x, z] }) =>
+    box(x - 0.25, z - 0.25, x + 0.25, z + 0.25),
+  ),
 ];

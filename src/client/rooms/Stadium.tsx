@@ -3,7 +3,6 @@
 // the ./stadium/session.ts store each frame and holds the camera through
 // cameraHold while a shootout runs.
 
-import { Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -12,15 +11,20 @@ import type { Look } from "../../game/look.ts";
 import { BAR_Y, goals, KICKS, POST_X } from "../../game/penalty.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { DUGOUT_X, GOAL, goalToRoom, PITCH, SPOT } from "../../game/stadium.ts";
+import { useDaylight } from "../city/daylight.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { Jumbotron } from "./shared/Jumbotron.tsx";
-import { canvasTex, hdr } from "./shared/materials.ts";
+import { canvasTex } from "./shared/materials.ts";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { Stands, type Bank } from "./shared/Stands.tsx";
+import { Stands } from "./shared/Stands.tsx";
+import { BANKS, buildStadium } from "./stadium/build.ts";
 import { StadiumNpcs } from "./stadium/Npcs.tsx";
+import { disposeGroup } from "./food/real/kit.ts";
+import { distantSkyline, WINDOWS } from "./real/outdoor.ts";
+import { RoofSky } from "./real/RoofSky.tsx";
 import { Batch } from "./shared/batch.ts";
 import { GLOSS, painted, poster } from "./shared/details.ts";
 import { surface } from "../city/worldTexture.ts";
@@ -85,12 +89,6 @@ import { directionAt, leave, penalties, tick } from "./stadium/session.ts";
 const CYAN = "#4fe3ff";
 const PITCH_W = PITCH.x1 - PITCH.x0;
 const PITCH_D = PITCH.z1 - PITCH.z0;
-
-const BANKS: readonly Bank[] = [
-  { at: [PITCH.x0 - 0.8, 0.8], yaw: Math.PI / 2, length: 17, rows: 8 },
-  { at: [PITCH.x1 + 0.8, 0.8], yaw: -Math.PI / 2, length: 17, rows: 8 },
-  { at: [0, GOAL[1] - 4.2], yaw: 0, length: 26, rows: 9 },
-];
 
 const KEEPER_LOOK: Look = {
   skin: "#c48d68",
@@ -199,36 +197,6 @@ function Goal() {
         </mesh>
       ))}
     </group>
-  );
-}
-
-/** Floodlight towers at the corners: a mast and a bank of glowing lamps. */
-function Floodlights() {
-  const corners: [number, number][] = [
-    [PITCH.x0 - 6, GOAL[1] - 7],
-    [PITCH.x1 + 6, GOAL[1] - 7],
-    [PITCH.x0 - 6, PITCH.z1 + 4],
-    [PITCH.x1 + 6, PITCH.z1 + 4],
-  ];
-  return (
-    <>
-      {corners.map(([x, z]) => (
-        <group key={`${x}${z}`} position={[x, 0, z]}>
-          <mesh position-y={9}>
-            <cylinderGeometry args={[0.18, 0.3, 18, 8]} />
-            <meshStandardMaterial color="#2a2440" metalness={0.5} />
-          </mesh>
-          <mesh
-            position-y={18.4}
-            rotation-y={Math.atan2(-x, GOAL[1] + 4 - z)}
-            rotation-x={-0.4}
-          >
-            <boxGeometry args={[3, 1.6, 0.3]} />
-            <meshBasicMaterial color={hdr("#f4f8ff", 2.4)} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
-    </>
   );
 }
 
@@ -347,28 +315,37 @@ function Play() {
  * penalties against the keeper.
  */
 export function Stadium({ onPick }: { onPick: PickHandler }) {
-  const calm = useReducedMotion();
   const grass = useMemo(pitchTexture, []);
   const dressing = useMemo(buildDressing, []);
+  const fitout = useMemo(buildStadium, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  const skyline = useMemo(
+    () =>
+      distantSkyline(-0.3, { near: 80, far: 180, low: 14, high: 55, seed: 37 }),
+    [],
+  );
+  useEffect(() => () => skyline.dispose(), [skyline]);
+  // under the floods after dark
+  const night = useDaylight().neon > 0.55;
   return (
     <>
-      <color attach="background" args={["#060818"]} />
-      <fog attach="fog" args={["#0a0e24", 30, 80]} />
-      <Stars
-        radius={80}
-        depth={10}
-        count={700}
-        factor={3}
-        fade
-        speed={calm ? 0 : 0.3}
+      <RoofSky
+        skyline={skyline}
+        windows={WINDOWS}
+        streetY={-0.3}
+        fog={[60, 240]}
+        fill={0.9}
+        sun={2.6}
       />
-      <hemisphereLight args={["#e8f0ff", "#1a3a1a", 1.1]} />
-      <pointLight
-        position={[0, 14, -2]}
-        color="#f4f8ff"
-        intensity={10}
-        distance={34}
-      />
+      {night && (
+        <pointLight
+          position={[0, 14, -2]}
+          color="#f4f8ff"
+          intensity={10}
+          distance={34}
+        />
+      )}
+      <primitive object={fitout} />
       <Floor
         width={PITCH_W}
         depth={PITCH_D}
@@ -376,7 +353,8 @@ export function Stadium({ onPick }: { onPick: PickHandler }) {
         color="#ffffff"
         map={grass}
         texture={{ id: "leafy_grass", scale: 0.5 }}
-        low={{ metalness: 0, roughness: 0.95 }}
+        matte
+        roughness={0.95}
         onPick={onPick}
       />
       {/* grass beyond the walkable pitch, under the stands */}
@@ -390,8 +368,7 @@ export function Stadium({ onPick }: { onPick: PickHandler }) {
       <primitive object={dressing} />
       <PortalPads room={ROOMS.stadium} color={CYAN} />
       <Goal />
-      <Floodlights />
-      <Stands banks={BANKS} fill={0.85} seed={7} />
+      <Stands banks={BANKS} fill={0.55} seed={7} />
       <Board />
       {/* the dugout's bench, under a perspex roof */}
       <mesh position={[DUGOUT_X - 0.35, 0.42, 0]} material={SEAT_BLUE}>

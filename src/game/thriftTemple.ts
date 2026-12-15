@@ -39,6 +39,37 @@ export const CLERK: Vec2 = [-7.5, -6.3];
 /** Two fitting rooms in the east apse. */
 export const FITTING = { x0: 6, x1: 8, z0: -7.8, z1: -4.6 } as const;
 
+/** Round racks in the nave, between the long rails (radius in meters). */
+export const ROUND_RACKS: readonly { x: number; z: number }[] = [
+  { x: -2.2, z: -2 },
+  { x: 2.2, z: -2 },
+  { x: -2.2, z: 1.4 },
+  { x: 2.2, z: 1.4 },
+  { x: -2.4, z: -4.8 },
+  { x: 2.4, z: -4.8 },
+  { x: -3.6, z: 4.6 },
+  { x: 3.6, z: 4.6 },
+];
+export const ROUND_RACK_RADIUS = 0.55;
+/** Wall shelving on the west wall (shoes, hats and bags, housewares). */
+export const WALL_SHELF = 0.4;
+export const WEST_SHELF = { z0: -4.4, z1: 6.4 } as const;
+/** The furniture row down the east wall: sofas, cabinets and chairs. */
+export const FURNITURE: readonly {
+  kind: "sofa" | "cabinet" | "chair" | "suitcases";
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+}[] = [
+  { kind: "sofa", x: 7.35, z: -2.6, w: 2, d: 0.9 },
+  { kind: "cabinet", x: 7.45, z: -0.8, w: 0.9, d: 0.6 },
+  { kind: "sofa", x: 7.35, z: 1.1, w: 2, d: 0.9 },
+  { kind: "chair", x: 7.3, z: 2.9, w: 0.8, d: 0.8 },
+  { kind: "cabinet", x: 7.45, z: 4.1, w: 0.9, d: 0.6 },
+  { kind: "suitcases", x: 7.3, z: 5.4, w: 0.8, d: 0.6 },
+];
+
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -58,4 +89,16 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ),
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   box(FITTING.x0, FITTING.z0, FITTING.x1, FITTING.z1),
+  ...ROUND_RACKS.map(({ x, z }) =>
+    box(
+      x - ROUND_RACK_RADIUS,
+      z - ROUND_RACK_RADIUS,
+      x + ROUND_RACK_RADIUS,
+      z + ROUND_RACK_RADIUS,
+    ),
+  ),
+  box(BOUNDS.x0, WEST_SHELF.z0, BOUNDS.x0 + WALL_SHELF, WEST_SHELF.z1),
+  ...FURNITURE.map(({ x, z, w, d }) =>
+    box(x - d / 2, z - w / 2, x + d / 2, z + w / 2),
+  ),
 ];

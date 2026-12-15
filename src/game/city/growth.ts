@@ -4,7 +4,13 @@
 // the dune grass along the beach and the street's greenery (vegetation.ts).
 // Pure and deterministic.
 import { hash } from "./hash.ts";
-import { PROPS, SUBURB_LAWNS, WEST_EDGE, EAST_EDGE } from "./layout.ts";
+import {
+  GALLERY_Z,
+  PROPS,
+  SUBURB_LAWNS,
+  WEST_EDGE,
+  EAST_EDGE,
+} from "./layout.ts";
 import { DECK } from "./boardwalk.ts";
 import { STREET_GROWTH } from "./vegetation.ts";
 import { parkGrowth, type Growth, type GrowthKind } from "./park.ts";
@@ -46,6 +52,41 @@ export function lawnGrowth(): Growth[] {
   return out;
 }
 
+/** Shrubs for a front yard, in the order they are dealt along its borders. */
+const YARD_SHRUBS = ["bush", "privet", "bush", "laurel", "juniper"] as const;
+
+/**
+ * Shrubs for each front lawn (high tier only): a low clipped border along the
+ * sidewalk with a gap for the front path, and foundation planting against the
+ * house with a gap at the door, so a yard reads as kept.
+ */
+export function yardShrubs(): Growth[] {
+  const out: Growth[] = [];
+  for (const lawn of SUBURB_LAWNS) {
+    const xs = lawn.polygon.map(([x]) => x);
+    const zs = lawn.polygon.map(([, z]) => z);
+    const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+    const [z0, z1] = [Math.min(...zs), Math.max(...zs)];
+    const mid = (x0 + x1) / 2;
+    // the house stands on the side away from Gallery Row's avenue
+    const north = z1 < GALLERY_Z;
+    const sidewalk = north ? z1 - 0.9 : z0 + 0.9;
+    const wall = north ? z0 + 1.1 : z1 - 1.1;
+    for (const [z, step, gap, seed] of [
+      [sidewalk, 1.7, 1.6, 120],
+      [wall, 2.3, 1.8, 130],
+    ] as const)
+      for (let x = x0 + 1.2, i = 0; x < x1 - 0.8; x += step, i++) {
+        if (Math.abs(x - mid) < gap || hash(x, z, seed) < 0.15) continue;
+        const kind =
+          YARD_SHRUBS[Math.floor(hash(x, z, seed + 1) * YARD_SHRUBS.length)] ??
+          "bush";
+        out.push({ ...grow(kind, x, z, seed + 2, 1.25), detail: true });
+      }
+  }
+  return out;
+}
+
 /** A ring of grass and ferns round every street tree: the tree pit. */
 export function treePitGrowth(): Growth[] {
   const out: Growth[] = [];
@@ -70,13 +111,13 @@ export function treePitGrowth(): Growth[] {
 }
 
 /** Dune grass in a band along the beach, just seaward of the deck: clumps of
- * three tall tufts (drawn on the low tier too, out to a long way). */
+ * five knee-high tufts (drawn on the low tier too, out to a long way). */
 export function duneGrowth(): Growth[] {
   const out: Growth[] = [];
   for (let x = WEST_EDGE + 4; x < EAST_EDGE - 4; x += 2.4) {
     if (Math.abs(x - 24) < 6 || hash(x, 100) < 0.3) continue;
     const z = DECK.z1 + 1.4 + hash(x, 101) * 4.2;
-    for (let k = 0; k < 3; k++)
+    for (let k = 0; k < 5; k++)
       out.push(
         grow(
           "dune",
@@ -92,6 +133,7 @@ export function duneGrowth(): Growth[] {
 export const ALL_GROWTH: readonly Growth[] = [
   ...parkGrowth(),
   ...lawnGrowth(),
+  ...yardShrubs(),
   ...treePitGrowth(),
   ...duneGrowth(),
   ...STREET_GROWTH,

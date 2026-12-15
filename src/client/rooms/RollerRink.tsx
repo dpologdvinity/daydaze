@@ -1,7 +1,7 @@
 // The Roller Rink room: an LED floor with a mirror ball, DJ, skate rental and
 // skaters; wearing skates is handled in `world/skates.ts`.
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, type JSX } from "react";
+import { useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { DialogueContext } from "../../game/dialogue/types.ts";
 import type { Look } from "../../game/look.ts";
@@ -12,12 +12,17 @@ import {
   FLOOR_BOUNDS,
   RENTAL,
   RINK,
+  SNACK,
+  ARCADE,
 } from "../../game/rollerRink.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { setSkates } from "../world/skates.ts";
+import { disposeGroup } from "./food/real/kit.ts";
 import { MirrorBall } from "./pulse/Decor.tsx";
+import { ShopSet } from "./real/ShopSet.tsx";
+import { buildRollerRink, carpetTexture } from "./rollerrink/build.ts";
 import { type Beam, Beams } from "./shared/Beams.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { LedFloor } from "./shared/LedFloor.tsx";
@@ -202,53 +207,44 @@ function Skater({
   );
 }
 
-/** The rail round the rink: posts and a glowing top, with two gaps to skate
- * on and off by the benches. */
+/** The padded rink wall: a carpeted 1 m wall round the oval with a glowing
+ * pink top edge and two gaps on the south side, by the benches, to skate on
+ * and off. The ellipse runs on the angle `a` (x = sin a, z = cos a), as the
+ * skaters' laps do. */
+const WALL_ARCS: readonly (readonly [number, number])[] = [
+  [-0.2, 0.4],
+  [0.6, Math.PI * 2 - 1.2],
+];
+const PADDING = new THREE.MeshStandardMaterial({
+  color: "#6a2f8a",
+  roughness: 0.85,
+  side: THREE.DoubleSide,
+});
+const CAP = new THREE.MeshBasicMaterial({
+  color: hdr(PINK, 2.4),
+  toneMapped: false,
+  side: THREE.DoubleSide,
+});
+
 function Rail() {
-  const posts = useMemo(() => {
-    const out: [number, number][] = [];
-    for (let i = 0; i < 48; i++) {
-      const a = (i / 48) * Math.PI * 2;
-      // the gaps, both on the south side
-      if (
-        Math.abs(a - Math.PI * 0.86) < 0.12 ||
-        Math.abs(a - Math.PI * 1.14) < 0.12
-      )
-        continue;
-      out.push([
-        RINK.x + Math.sin(a) * RINK.rx,
-        RINK.z + Math.cos(a) * RINK.rz,
-      ]);
-    }
-    return out;
-  }, []);
   return (
     <>
-      <instancedMesh
-        ref={(m) => {
-          if (!m) return;
-          const o = new THREE.Object3D();
-          posts.forEach(([x, z], i) => {
-            o.position.set(x, 0.5, z);
-            o.updateMatrix();
-            m.setMatrixAt(i, o.matrix);
-          });
-          m.instanceMatrix.needsUpdate = true;
-          m.computeBoundingSphere();
-        }}
-        args={[undefined, undefined, posts.length]}
-      >
-        <cylinderGeometry args={[0.04, 0.04, 1, 6]} />
-        <meshStandardMaterial color="#e8e2ff" metalness={0.7} roughness={0.3} />
-      </instancedMesh>
-      <mesh
-        position={[RINK.x, 1, RINK.z]}
-        rotation-x={Math.PI / 2}
-        scale={[RINK.rx, RINK.rz, 1]}
-      >
-        <torusGeometry args={[1, 0.006, 6, 96]} />
-        <meshBasicMaterial color={hdr(PINK, 2.6)} toneMapped={false} />
-      </mesh>
+      {WALL_ARCS.map(([start, length]) => (
+        <group
+          key={start}
+          position={[RINK.x, 0, RINK.z]}
+          scale={[RINK.rx, 1, RINK.rz]}
+        >
+          <mesh position-y={0.5} material={PADDING}>
+            <cylinderGeometry args={[1, 1, 1, 64, 1, true, start, length]} />
+          </mesh>
+          <mesh position-y={1.02} material={CAP}>
+            <cylinderGeometry
+              args={[1.006, 1.006, 0.05, 64, 1, true, start, length]}
+            />
+          </mesh>
+        </group>
+      ))}
     </>
   );
 }
@@ -278,6 +274,21 @@ function Rental(): JSX.Element {
         />
         <primitive object={COUNTER_TOP} attach="material" />
       </mesh>
+      <ShopSet
+        model="wooden_crate_01"
+        width={0.5}
+        depth={0.4}
+        height={0.3}
+        at={[0, 1, 2].map(
+          (i) =>
+            [
+              (COUNTER.x0 + COUNTER.x1) / 2,
+              1.1,
+              COUNTER.z0 + 0.7 + i * 1.1,
+              Math.PI / 2,
+            ] as const,
+        )}
+      />
       {/* cubbies of skates on the wall behind */}
       {Array.from({ length: 10 }, (_, i) => (
         <mesh
@@ -328,6 +339,14 @@ function Rental(): JSX.Element {
  */
 export function RollerRink({ onPick }: { onPick: PickHandler }) {
   const dressing = useMemo(buildDressing, []);
+  const fitout = useMemo(buildRollerRink, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  const carpet = useMemo(() => carpetTexture(W / 4, D / 4), []);
+  useEffect(() => () => carpet.dispose(), [carpet]);
+  const stools = useMemo(
+    () => [1.4, 2.4, 3.4, 4.4].map((z) => [SNACK.x0 - 0.5, 0, z, 0] as const),
+    [],
+  );
   return (
     <>
       <color attach="background" args={["#0c0418"]} />
@@ -351,11 +370,28 @@ export function RollerRink({ onPick }: { onPick: PickHandler }) {
         depth={D}
         center={[0, CZ]}
         color="#ffffff"
-        map={MAPLE}
-        texture={{ id: "wood_floor", scale: 0.8 }}
-        mirror={0.35}
-        low={{ metalness: 0.05, roughness: 0.35 }}
+        map={carpet}
+        matte
+        roughness={0.95}
         onPick={onPick}
+      />
+      {/* the maple oval the skaters use, polished a little */}
+      <mesh
+        rotation-x={-Math.PI / 2}
+        position={[RINK.x, 0.006, RINK.z]}
+        scale={[RINK.rx, RINK.rz, 1]}
+        raycast={() => {}}
+      >
+        <circleGeometry args={[1, 64]} />
+        <meshStandardMaterial map={MAPLE} roughness={0.32} metalness={0.05} />
+      </mesh>
+      <primitive object={fitout} />
+      <ShopSet
+        model="metal_stool_01"
+        width={0.36}
+        depth={0.36}
+        height={0.7}
+        at={stools}
       />
       <PortalPads room={ROOMS["roller-rink"]} color={CYAN} />
       {/* the walls, in midnight with a pink neon band */}
@@ -379,6 +415,24 @@ export function RollerRink({ onPick }: { onPick: PickHandler }) {
         position={[0, 4.3, FLOOR_BOUNDS.z0 + 0.06]}
       />
       <Rail />
+      <NeonText
+        text="ARCADE"
+        color={CYAN}
+        font={SCRIPT}
+        width={1.8}
+        k={3.2}
+        position={[FLOOR_BOUNDS.x1 - 0.06, 3.2, (ARCADE.z0 + ARCADE.z1) / 2]}
+        rotation-y={-Math.PI / 2}
+      />
+      <NeonText
+        text="Snack Bar"
+        color="#ffd84f"
+        font={SCRIPT}
+        width={2}
+        k={3.2}
+        position={[FLOOR_BOUNDS.x1 - 0.06, 3.4, (SNACK.z0 + SNACK.z1) / 2]}
+        rotation-y={-Math.PI / 2}
+      />
       <LedFloor
         center={[RINK.x, RINK.z]}
         cols={6}

@@ -25,6 +25,11 @@ export const BENCH_SEATS: readonly Vec2[] = [
 /** The starter's hut, where you pick up a putter. */
 export const HUT = { x0: 5, x1: 8, z0: 6.2, z1: 8.6 } as const;
 
+/** The decorative windmill between the first two greens, and the scorecard
+ * post by the hut: both stand clear of every green. */
+export const WINDMILL = { x0: -4.9, x1: -3.5, z0: -3.7, z1: -2.3 } as const;
+export const SCORE_POST = { x0: 3.8, x1: 4.2, z0: 7.2, z1: 7.6 } as const;
+
 export const EXIT: Vec2 = [0, 8.6];
 export const SPAWN: Vec2 = [0, 7.4];
 export const LINKS_DOOR = {
@@ -66,4 +71,6 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   }),
   box(BENCH[0] - 0.9, BENCH[1] + 0.15, BENCH[0] + 0.9, BENCH[1] + 0.35),
   box(HUT.x0, HUT.z0, HUT.x1, HUT.z1),
+  box(WINDMILL.x0, WINDMILL.z0, WINDMILL.x1, WINDMILL.z1),
+  box(SCORE_POST.x0, SCORE_POST.z0, SCORE_POST.x1, SCORE_POST.z1),
 ];

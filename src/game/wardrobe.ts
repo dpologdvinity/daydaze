@@ -3,6 +3,7 @@
 // (`<slot>-<id>.glb`, art/doll/blender/doll_outfits.py); looks from before
 // the wardrobe wear their outfit's garments (OUTFIT_WEAR).
 import { isColor } from "./color.ts";
+import { fabric } from "./fabrics.ts";
 
 /** The whole outfits: closet presets and shop items, each a set of
  * garments (OUTFIT_WEAR) in one color. */
@@ -153,6 +154,60 @@ export const GARMENTS = [
   { id: "satin-halter", slot: "top", label: "Satin halter", from: null },
   { id: "sports-bra", slot: "top", label: "Sports bra", from: null },
   { id: "mock-neck-top", slot: "top", label: "Mock-neck top", from: null },
+  // fitted community pieces (garments.json), free to everyone
+  { id: "bow-camisole", slot: "top", label: "Bow camisole", from: null },
+  { id: "satin-bralette", slot: "top", label: "Satin bralette", from: null },
+  { id: "fitted-top", slot: "top", label: "Fitted top", from: null },
+  {
+    id: "high-neck-crop",
+    slot: "top",
+    label: "High-neck crop top",
+    from: null,
+  },
+  {
+    id: "sleeveless-crop",
+    slot: "top",
+    label: "Sleeveless crop top",
+    from: null,
+  },
+  { id: "lara-tank", slot: "top", label: "Fitted tank", from: null },
+  { id: "ladies-tank", slot: "top", label: "Classic tank", from: null },
+  { id: "ribbed-tank", slot: "top", label: "Ribbed tank", from: null },
+  { id: "v-neck-top", slot: "top", label: "V-neck top", from: null },
+  {
+    id: "gathered-bandeau",
+    slot: "top",
+    label: "Gathered bandeau",
+    from: null,
+  },
+  { id: "basic-top", slot: "top", label: "Basic top", from: null },
+  { id: "cutoff-tee", slot: "top", label: "Cutoff tee", from: null },
+  { id: "plain-tee", slot: "top", label: "Plain tee", from: null },
+  { id: "maria-top", slot: "top", label: "Maria top", from: null },
+  // more fitted community pieces (garments.json), free to everyone
+  {
+    id: "short-sleeve-blouse",
+    slot: "top",
+    label: "Short-sleeve blouse",
+    from: null,
+  },
+  { id: "scrub-top", slot: "top", label: "Scrub top", from: null },
+  { id: "camo-tee", slot: "top", label: "Camo tee", from: null },
+  {
+    id: "striped-long-sleeve",
+    slot: "top",
+    label: "Striped long sleeve",
+    from: null,
+  },
+  { id: "heart-crop", slot: "top", label: "Heart crop top", from: null },
+  {
+    id: "fitted-long-sleeve",
+    slot: "top",
+    label: "Fitted long sleeve",
+    from: null,
+  },
+  { id: "sash-tunic", slot: "top", label: "Sash tunic", from: null },
+  { id: "waist-corset", slot: "top", label: "Laced corset", from: null },
   { id: "flares", slot: "bottom", label: "Flares", from: "flares" },
   { id: "satin-mini", slot: "bottom", label: "Satin mini", from: "mini" },
   { id: "skinny-jeans", slot: "bottom", label: "Skinny jeans", from: "jeans" },
@@ -240,6 +295,57 @@ export const GARMENTS = [
     from: null,
   },
   { id: "sailor-skirt", slot: "bottom", label: "Sailor skirt", from: null },
+  // fitted community pieces (garments.json), free to everyone
+  { id: "tight-pants", slot: "bottom", label: "Tight pants", from: null },
+  {
+    id: "costume-leggings",
+    slot: "bottom",
+    label: "Costume leggings",
+    from: null,
+  },
+  { id: "simple-pants", slot: "bottom", label: "Simple shorts", from: null },
+  { id: "motorcycle-pants", slot: "bottom", label: "Moto pants", from: null },
+  { id: "lara-shorts", slot: "bottom", label: "Fitted shorts", from: null },
+  { id: "grey-shorts", slot: "bottom", label: "Lounge shorts", from: null },
+  {
+    id: "mini-skirt-one",
+    slot: "bottom",
+    label: "Mini skirt, straight",
+    from: null,
+  },
+  {
+    id: "mini-skirt-two",
+    slot: "bottom",
+    label: "Mini skirt, flared",
+    from: null,
+  },
+  {
+    id: "mini-skirt-three",
+    slot: "bottom",
+    label: "Mini skirt, short",
+    from: null,
+  },
+  { id: "low-mini-skirt", slot: "bottom", label: "Low mini skirt", from: null },
+  { id: "disco-mini", slot: "bottom", label: "Disco mini", from: null },
+  {
+    id: "asymmetrical-skirt",
+    slot: "bottom",
+    label: "Asymmetrical skirt",
+    from: null,
+  },
+  { id: "kiki-skirt", slot: "bottom", label: "Kiki skirt", from: null },
+  // more fitted community pieces (garments.json), free to everyone
+  { id: "scrub-pants", slot: "bottom", label: "Scrub pants", from: null },
+  { id: "swim-jammers", slot: "bottom", label: "Swim jammers", from: null },
+  { id: "denim-mini", slot: "bottom", label: "Denim mini", from: null },
+  { id: "plaid-mini", slot: "bottom", label: "Plaid mini", from: null },
+  { id: "brown-mini", slot: "bottom", label: "Brown mini skirt", from: null },
+  {
+    id: "bikini-bottom-one",
+    slot: "bottom",
+    label: "Bikini bottom, shorts",
+    from: null,
+  },
   {
     id: "sequin-gown",
     slot: "dress",
@@ -303,6 +409,125 @@ export const GARMENTS = [
     from: null,
   },
   { id: "harem-jumpsuit", slot: "dress", label: "Harem jumpsuit", from: null },
+  // fitted community pieces (garments.json), free to everyone
+  { id: "skinsuit", slot: "dress", label: "Skinsuit", from: null },
+  {
+    id: "classic-bodysuit",
+    slot: "dress",
+    label: "Classic bodysuit",
+    from: null,
+  },
+  {
+    id: "strapless-bodysuit",
+    slot: "dress",
+    label: "Strapless bodysuit",
+    from: null,
+  },
+  { id: "short-bodysuit", slot: "dress", label: "Short bodysuit", from: null },
+  { id: "catsuit", slot: "dress", label: "Catsuit", from: null },
+  {
+    id: "water-polo-swimsuit",
+    slot: "dress",
+    label: "Water polo swimsuit",
+    from: null,
+  },
+  { id: "tennis-dress", slot: "dress", label: "Tennis dress", from: null },
+  {
+    id: "mini-dress-one",
+    slot: "dress",
+    label: "Mini dress, scoop",
+    from: null,
+  },
+  {
+    id: "mini-dress-two",
+    slot: "dress",
+    label: "Mini dress, fitted",
+    from: null,
+  },
+  {
+    id: "mini-dress-three",
+    slot: "dress",
+    label: "Mini dress, flared",
+    from: null,
+  },
+  { id: "fashion-dress", slot: "dress", label: "Fashion dress", from: null },
+  {
+    id: "mini-halter-dress",
+    slot: "dress",
+    label: "Mini halter dress",
+    from: null,
+  },
+  // more fitted community pieces (garments.json), free to everyone
+  { id: "leotard", slot: "dress", label: "Leotard", from: null },
+  {
+    id: "lifeguard-swimsuit",
+    slot: "dress",
+    label: "Lifeguard swimsuit",
+    from: null,
+  },
+  {
+    id: "wrestling-singlet",
+    slot: "dress",
+    label: "Wrestling singlet",
+    from: null,
+  },
+  { id: "coveralls", slot: "dress", label: "Coveralls", from: null },
+  { id: "santa-dress", slot: "dress", label: "Santa dress", from: null },
+  {
+    id: "vintage-sweater-dress",
+    slot: "dress",
+    label: "Sweater dress",
+    from: null,
+  },
+  {
+    id: "long-sleeve-bodysuit",
+    slot: "dress",
+    label: "Long-sleeve bodysuit",
+    from: null,
+  },
+  {
+    id: "square-neck-bodysuit",
+    slot: "dress",
+    label: "Square-neck bodysuit",
+    from: null,
+  },
+  {
+    id: "short-sleeve-bodysuit",
+    slot: "dress",
+    label: "Short-sleeve bodysuit",
+    from: null,
+  },
+  {
+    id: "gloved-bodysuit",
+    slot: "dress",
+    label: "Gloved bodysuit",
+    from: null,
+  },
+  {
+    id: "high-neck-bodysuit",
+    slot: "dress",
+    label: "High-neck bodysuit",
+    from: null,
+  },
+  {
+    id: "cap-sleeve-bodysuit",
+    slot: "dress",
+    label: "Cap-sleeve bodysuit",
+    from: null,
+  },
+  {
+    id: "crew-neck-bodysuit",
+    slot: "dress",
+    label: "Crew-neck bodysuit",
+    from: null,
+  },
+  {
+    id: "tee-and-shorts-set",
+    slot: "dress",
+    label: "Tee and shorts set",
+    from: null,
+  },
+  { id: "pajama-set", slot: "dress", label: "Pajama set", from: null },
   { id: "fur-jacket", slot: "outer", label: "Faux-fur jacket", from: "fur" },
   {
     id: "fur-wrap",
@@ -338,6 +563,17 @@ export const GARMENTS = [
     from: null,
   },
   { id: "kimono", slot: "outer", label: "Kimono", from: null },
+  // fitted community pieces (garments.json), free to everyone
+  { id: "leather-jacket", slot: "outer", label: "Leather jacket", from: null },
+  {
+    id: "hooded-cardigan",
+    slot: "outer",
+    label: "Hooded cardigan",
+    from: null,
+  },
+  // more fitted community pieces (garments.json), free to everyone
+  { id: "goth-jacket", slot: "outer", label: "Peplum jacket", from: null },
+  { id: "waistcoat", slot: "outer", label: "Waistcoat", from: null },
   { id: "tights", slot: "legwear", label: "Opaque tights", from: null },
   { id: "sheer-tights", slot: "legwear", label: "Sheer tights", from: null },
   {
@@ -442,8 +678,9 @@ export function garmentAsset(slot: Slot, id: GarmentId) {
   };
 }
 
-/** A garment worn, in its color (an RGB hex id, like OUTFIT_COLORS'). */
-export type Worn = { id: GarmentId; color: string };
+/** A garment worn, in its color (an RGB hex id, like OUTFIT_COLORS') and,
+ * optionally, a fabric (fabrics.ts); without one it shows its own weave. */
+export type Worn = { id: GarmentId; color: string; fabric?: string };
 /** What a doll wears, by slot. Valid wear (isWearValid) has a one-piece or
  * both a top and a bottom, never a one-piece with either. */
 export type Wear = Partial<Record<Slot, Worn>>;
@@ -505,25 +742,29 @@ export function isWearValid(wear: Wear): boolean {
     : Boolean(wear.top && wear.bottom);
 }
 
-/** Wear as one short code, from the skin out: "<id><#color>" joined by "+",
- * e.g. "skinny-jeans#141018+tee#ff2f9a". */
+/** Wear as one short code, from the skin out: "<id><#color>[~<fabric>]"
+ * joined by "+", e.g. "skinny-jeans#141018~denim+tee#ff2f9a". */
 export function encodeWear(wear: Wear): string {
   return SLOTS.flatMap((slot) => {
     const worn = wear[slot];
-    return worn ? [`${worn.id}${worn.color}`] : [];
+    return worn
+      ? [`${worn.id}${worn.color}${worn.fabric ? `~${worn.fabric}` : ""}`]
+      : [];
   }).join("+");
 }
 
 /** The wear a code describes; null when malformed or against the rules. */
 export function decodeWear(code: unknown): Wear | null {
-  if (typeof code !== "string" || code.length > 200) return null;
+  if (typeof code !== "string" || code.length > 400) return null;
   const wear: Wear = {};
   for (const part of code.split("+")) {
     const hash = part.indexOf("#");
     const g = garment(part.slice(0, hash));
-    const color = part.slice(hash);
+    const [color = "", fab] = part.slice(hash).split("~");
+    const f = fab === undefined ? undefined : fabric(fab);
     if (hash < 0 || !g || !isColor(color) || wear[g.slot]) return null;
-    wear[g.slot] = { id: g.id, color };
+    // an unknown fabric (a newer client's) just shows the garment's own weave
+    wear[g.slot] = f ? { id: g.id, color, fabric: f.id } : { id: g.id, color };
   }
   return isWearValid(wear) ? wear : null;
 }
@@ -537,14 +778,23 @@ export function wearOf(look: {
   return decodeWear(look.wear) ?? outfitWear(look.outfit, look.outfitColor);
 }
 
-/** Wear with a garment put on in `color`. A one-piece takes off the top and
+/** Wear with a garment put on in `color` (and `fabricId`, if it is one). A one-piece takes off the top and
  * bottom; a top or bottom takes off a one-piece, and the half it leaves bare
  * is filled from the house look in the one-piece's color. Unknown garments
  * or colors change nothing. */
-export function putOn(wear: Wear, id: string, color: string): Wear {
+export function putOn(
+  wear: Wear,
+  id: string,
+  color: string,
+  fabricId?: string,
+): Wear {
   const g = garment(id);
   if (!g || !isColor(color)) return wear;
-  const next: Wear = { ...wear, [g.slot]: { id: g.id, color } };
+  const f = fabric(fabricId);
+  const next: Wear = {
+    ...wear,
+    [g.slot]: f ? { id: g.id, color, fabric: f.id } : { id: g.id, color },
+  };
   if (g.slot === "dress") {
     delete next.top;
     delete next.bottom;
@@ -575,7 +825,7 @@ export function recolor(wear: Wear, color: string): Wear {
   const next: Wear = {};
   for (const slot of SLOTS) {
     const worn = wear[slot];
-    if (worn) next[slot] = { id: worn.id, color };
+    if (worn) next[slot] = { ...worn, color };
   }
   return next;
 }

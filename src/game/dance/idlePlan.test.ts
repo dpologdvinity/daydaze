@@ -27,7 +27,8 @@ import {
 
 test("every clip the plans can pick is baked, in the pack they say", () => {
   for (const id of [...CALM_IDLES, ...FIDGET_IDLES, ...PHONE_IDLES])
-    assert.equal(clipOf(id)?.kind, "idle", id);
+    // a held stance (weight on one leg, a phone call) is a "pose" clip
+    assert.ok(["idle", "pose"].includes(clipOf(id)?.kind ?? ""), id);
   for (const id of GESTURE_IDLES) {
     assert.equal(clipOf(id)?.kind, "emote", id);
     assert.equal(clipOf(id)?.pack, "social", id);

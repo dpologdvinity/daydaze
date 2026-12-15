@@ -14,7 +14,7 @@
  */
 const SCATTER = `
 // how far past the terminator each channel wraps (red scatters deepest)
-const vec3 SKIN_WRAP = vec3(0.45, 0.17, 0.1);
+const vec3 SKIN_WRAP = vec3(0.32, 0.15, 0.1);
 void RE_Direct_Skin( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
   RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
   float nl = dot( geometryNormal, directLight.direction );

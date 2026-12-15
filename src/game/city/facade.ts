@@ -1,7 +1,7 @@
 // Facade detail: the doors, window frames, shop fronts and cornices hung on the flat
 // street faces of the dream bodies (the five kinds in FLAT_FACE), built from
 // the Downtown City MegaKit's modules (art/city/facade_bays.py, drawn
-// instanced by src/client/city/FacadeDetail.tsx on the higher tiers).
+// once instanced by the higher tiers; the real facades draw them now).
 //
 // The bodies carry their own arched windows, balconies and entry, drawn
 // stretched to each footprint (art/city/build_dream_city.py), so a bay may

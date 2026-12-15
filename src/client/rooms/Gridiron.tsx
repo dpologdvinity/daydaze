@@ -2,7 +2,6 @@
 // field-goal kick animation with its follow camera. Goal and field coordinates
 // come from game/gridiron.ts and are mapped to room space with fieldToRoom.
 
-import { Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -17,9 +16,13 @@ import { BENCH_X, fieldToRoom, GOAL } from "../../game/gridiron.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
+import { BANKS, buildGridiron } from "./gridiron/build.ts";
 import { GridironNpcs } from "./gridiron/Npcs.tsx";
 import { current, fieldGoals, leave, tick } from "./gridiron/session.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
+import { disposeGroup } from "./food/real/kit.ts";
+import { distantSkyline, WINDOWS } from "./real/outdoor.ts";
+import { RoofSky } from "./real/RoofSky.tsx";
 import { Batch } from "./shared/batch.ts";
 import { GLOSS, painted, poster } from "./shared/details.ts";
 import { surface } from "../city/worldTexture.ts";
@@ -79,17 +82,11 @@ const FIELD_EDGE = 11;
 import { Jumbotron } from "./shared/Jumbotron.tsx";
 import { canvasTex, hdr } from "./shared/materials.ts";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { Stands, type Bank } from "./shared/Stands.tsx";
+import { Stands } from "./shared/Stands.tsx";
 
 const GOLD = "#ffd84f";
 const PITCH_W = 60;
 const PITCH_D = 70;
-
-const BANKS: readonly Bank[] = [
-  { at: [-13, -14], yaw: Math.PI / 2, length: 34, rows: 8 },
-  { at: [13, -14], yaw: -Math.PI / 2, length: 34, rows: 8 },
-  { at: [0, GOAL[1] - 8], yaw: 0, length: 26, rows: 9 },
-];
 
 /** The field: stripes every five yards, numbers and the end zone. */
 function fieldTexture() {
@@ -109,6 +106,21 @@ function fieldTexture() {
     ctx.fillText("DAYDAZE", w / 2, goalZ - 3 * px);
     ctx.strokeStyle = "#f4f4f0";
     ctx.lineWidth = 3;
+    // sidelines, 48.8 m apart, and a hash mark every yard
+    for (const sx of [-24.4, 24.4]) {
+      ctx.beginPath();
+      ctx.moveTo(w / 2 + sx * px, goalZ);
+      ctx.lineTo(w / 2 + sx * px, h);
+      ctx.stroke();
+    }
+    for (let yd = 1; yd < 60; yd++)
+      for (const hx of [-3.1, 3.1]) {
+        const z = goalZ + yd * 0.9144 * px;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 + (hx - 0.3) * px, z);
+        ctx.lineTo(w / 2 + (hx + 0.3) * px, z);
+        ctx.stroke();
+      }
     for (let yd = 0; yd <= 60; yd += 5) {
       const z = goalZ + yd * 0.9144 * px;
       ctx.beginPath();
@@ -257,28 +269,27 @@ function Kick() {
  * from further out with a crosswind to aim into.
  */
 export function Gridiron({ onPick }: { onPick: PickHandler }) {
-  const calm = useReducedMotion();
   const turf = useMemo(fieldTexture, []);
   const dressing = useMemo(buildDressing, []);
+  const fitout = useMemo(buildGridiron, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  const skyline = useMemo(
+    () =>
+      distantSkyline(-0.3, { near: 90, far: 200, low: 14, high: 50, seed: 29 }),
+    [],
+  );
+  useEffect(() => () => skyline.dispose(), [skyline]);
   return (
     <>
-      <color attach="background" args={["#060818"]} />
-      <fog attach="fog" args={["#0a0e24", 40, 110]} />
-      <Stars
-        radius={90}
-        depth={10}
-        count={700}
-        factor={3}
-        fade
-        speed={calm ? 0 : 0.3}
+      <RoofSky
+        skyline={skyline}
+        windows={WINDOWS}
+        streetY={-0.3}
+        fog={[70, 280]}
+        fill={0.9}
+        sun={2.6}
       />
-      <hemisphereLight args={["#e8f0ff", "#1a3a1a", 1.1]} />
-      <pointLight
-        position={[0, 16, -6]}
-        color="#f4f8ff"
-        intensity={12}
-        distance={44}
-      />
+      <primitive object={fitout} />
       <Floor
         width={PITCH_W}
         depth={PITCH_D}
@@ -286,25 +297,15 @@ export function Gridiron({ onPick }: { onPick: PickHandler }) {
         color="#ffffff"
         map={turf}
         texture={{ id: "leafy_grass", scale: 0.5 }}
-        low={{ metalness: 0, roughness: 0.95 }}
+        matte
+        roughness={0.95}
         onPick={onPick}
       />
       <primitive object={dressing} />
       <PortalPads room={ROOMS.gridiron} color={GOLD} />
       <Goalposts />
-      <Stands banks={BANKS} fill={0.85} seed={13} />
+      <Stands banks={BANKS} fill={0.4} seed={13} />
       <Board />
-      {/* floodlight banks over the stands */}
-      {[-16, 16].map((x) => (
-        <mesh
-          key={x}
-          position={[x, 20, GOAL[1] - 4]}
-          rotation-y={x < 0 ? -0.6 : 0.6}
-        >
-          <boxGeometry args={[4, 1.6, 0.3]} />
-          <meshBasicMaterial color={hdr("#f4f8ff", 2.4)} toneMapped={false} />
-        </mesh>
-      ))}
       <mesh position={[BENCH_X + 0.35, 0.42, 0.5]} material={BENCH}>
         <boxGeometry args={[0.45, 0.08, 3.6]} />
       </mesh>

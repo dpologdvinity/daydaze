@@ -33,7 +33,7 @@ export const DATE_TABLE = 3;
 export const PIANO = { x0: -1.4, x1: 1.4, z0: -5, z1: -3.6 } as const;
 export const PIANIST: Vec2 = [0, -3.25];
 /** The pass to the kitchen in the back right corner, the server by it. */
-export const PASS = { x0: 4.2, x1: 6, z0: -5, z1: -4.2 } as const;
+export const PASS = { x0: 2.4, x1: 6, z0: -5, z1: -4.2 } as const;
 export const SERVER: Vec2 = [4.6, -3.7];
 
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {

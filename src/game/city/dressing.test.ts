@@ -200,13 +200,11 @@ test("each gate raises two tall arches either side of its door", () => {
 
 test("the blade signs and ads are dressed on their own buildings", () => {
   for (const id of Object.keys(BLADE_SIGNS)) {
-    const b = BUILDINGS.find((x) => x.id === id);
     // two faces of the blade, plus the building's own sign if it has one
-    assert.equal(dressed(id).label.length, (b?.sign ? 1 : 0) + 2, id);
+    assert.equal(dressed(id).label.length, 2, id);
   }
   for (const id of Object.keys(ADS)) {
-    const b = BUILDINGS.find((x) => x.id === id);
-    assert.equal(dressed(id).label.length, (b?.sign ? 1 : 0) + 1, id);
+    assert.equal(dressed(id).label.length, 1, id);
   }
 });
 
@@ -277,4 +275,33 @@ test("a pale board's glow keeps its hue and is saturated, never white or gray", 
   assert.ok(b2 > r2);
   // an achromatic board has no hue to keep: it still returns a valid color
   assert.match(glowOf("#ffffff"), /^#[0-9a-f]{6}$/);
+});
+
+test("every awning is a sloped canvas that clears a walker's head", () => {
+  // the unit shape (src/client/city/awning.ts) falls tan 25 degrees over its
+  // depth to the front edge, then hangs a valance of 0.18 of the depth
+  const hemFall = Math.tan((25 * Math.PI) / 180) + 0.18;
+  let count = 0;
+  for (const b of BUILDINGS) {
+    const out = emptyBuckets();
+    dressBuilding(b, out);
+    for (const a of out.awning) {
+      count++;
+      assert.equal(a.sy, a.sz, `${b.id}: depth scales y and z together`);
+      assert.ok(a.sx >= 2 && a.sx <= 9, `${b.id}: width ${a.sx}`);
+      assert.ok(a.sz >= 1 && a.sz <= 1.5, `${b.id}: depth ${a.sz}`);
+      assert.ok(a.y - a.sz * hemFall >= 2.2, `${b.id}: hem under 2.2 m`);
+      // faces out of its wall: a yaw of 0 or a half turn
+      const yaw = a.rot?.[1] ?? 0;
+      assert.ok(Math.abs(Math.sin(yaw)) < 1e-9, `${b.id}: yaw ${yaw}`);
+    }
+  }
+  assert.ok(count > 20, `${count} awnings`);
+});
+
+test("a boardwalk stand has an awning over each serving window", () => {
+  const stand = BUILDINGS.find((b) => b.id.startsWith("boardwalk-shop"));
+  assert.ok(stand, "no boardwalk shop");
+  const out = dressed(stand.id);
+  assert.ok(out.awning.length >= 3, `${out.awning.length} awnings`);
 });

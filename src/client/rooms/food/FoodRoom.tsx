@@ -1,27 +1,13 @@
-// The shared shell of every food room: floor, sign, portals, the counter NPC
-// and seated diners, with the venue's palette and fit-out plugged in.
-import type { JSX, ReactNode } from "react";
-import { useRef } from "react";
-import { HdriLight } from "../shared/HdriLight.tsx";
+// The seated diners the rebuilt food rooms share (real/RealFoodRoom.tsx):
+// a fixed cast of looks on the venue's chairs.
 import type { Look } from "../../../game/look.ts";
-import { ROOMS, type RoomId } from "../../../game/rooms.ts";
-import type { FoodVenue } from "../../../game/food/venues.ts";
-import { holdItem } from "../../food/store.ts";
-import { Floor, type PickHandler } from "../shared/Floor.tsx";
-import { MARQUEE, NeonText } from "../shared/Neon.tsx";
-import { PortalPads } from "../shared/PortalPads.tsx";
-import { TalkingNpc } from "../shared/TalkingNpc.tsx";
-import { Fitout } from "./Fitout.tsx";
-import { SushiFitout } from "./SushiFitout.tsx";
+import type { RoomId } from "../../../game/rooms.ts";
 import {
   FOOD_CHAIR_HEIGHT,
   FOOD_DINERS,
   FOOD_TABLES,
 } from "../../../game/seats.ts";
 import { Doll } from "../../avatar/Doll.tsx";
-import { surface } from "../../city/worldTexture.ts";
-import type { FoodPalette, CounterStaff } from "./palette.ts";
-export type { FoodPalette, CounterStaff } from "./palette.ts";
 
 /** Regulars at the tables; each room seats a different pair. */
 const DINER_LOOKS: readonly Look[] = (
@@ -45,7 +31,7 @@ const DINER_LOOKS: readonly Look[] = (
 }));
 
 /** Two regulars sitting at the tables, facing across them. */
-function Diners({ room }: { room: RoomId }) {
+export function Diners({ room }: { room: RoomId }) {
   const base = [...room].reduce((h, c) => h + c.charCodeAt(0), 0);
   return (
     <>
@@ -68,132 +54,6 @@ function Diners({ room }: { room: RoomId }) {
           </group>
         );
       })}
-    </>
-  );
-}
-
-/**
- * A counter-service food room: walls, floor, a neon sign and a counter with
- * one staff member. Tapping the staff hands the doll the next item on the menu.
- * Each venue dresses the room with its own children.
- */
-export function FoodRoom({
-  venue,
-  palette,
-  staff,
-  onPick,
-  children,
-}: {
-  venue: FoodVenue;
-  palette: FoodPalette;
-  staff: CounterStaff;
-  onPick: PickHandler;
-  children?: ReactNode;
-}): JSX.Element {
-  // painted plaster walls; a counter front of glazed tiles in its color
-  const wall = surface("painted_plaster_wall", {
-    scale: 0.6,
-    color: palette.wall,
-  });
-  const counter = surface("rounded_square_tiled_wall", {
-    scale: 1.5,
-    color: palette.counter,
-    roughness: 0.4,
-  });
-  const japanese =
-    palette.room === "ramen-shop" || palette.room === "sushi-bar";
-  const next = useRef(0);
-  // The staff hands over the next menu item each time; the doll holds one at a time.
-  const order = () => {
-    holdItem(venue.menu[next.current % venue.menu.length]);
-    next.current += 1;
-  };
-  return (
-    <>
-      <color attach="background" args={[palette.background]} />
-      <HdriLight file="anniversary_lounge" intensity={0.4} />
-      <fog attach="fog" args={[palette.fog, 9, 26]} />
-      <hemisphereLight args={[palette.sky, palette.ground, 0.7]} />
-      <pointLight
-        position={[0, 3.2, 1.5]}
-        color={palette.light}
-        intensity={4}
-        distance={9}
-      />
-      <Floor
-        width={8}
-        depth={6}
-        center={[0, 2.4]}
-        color={japanese ? "#d9b99a" : palette.floor}
-        texture={japanese ? { id: "wood_floor", scale: 0.6 } : undefined}
-        low={japanese ? { metalness: 0, roughness: 0.8 } : undefined}
-        onPick={onPick}
-      />
-      <PortalPads room={ROOMS[palette.room]} color={palette.accent} />
-      <mesh position={[0, 2, -2.2]} material={wall}>
-        <boxGeometry args={[8.4, 4, 0.2]} />
-      </mesh>
-      <mesh position={[-4.2, 2, 2.4]} material={wall}>
-        <boxGeometry args={[0.2, 4, 6.4]} />
-      </mesh>
-      <mesh position={[4.2, 2, 2.4]} material={wall}>
-        <boxGeometry args={[0.2, 4, 6.4]} />
-      </mesh>
-      {japanese && (
-        <mesh
-          position={[0, 0.55, -0.85]}
-          material={surface("wood_veneer", { scale: 1.5, color: "#b78b69" })}
-        >
-          <boxGeometry args={[6.8, 1.1, 0.7]} />
-        </mesh>
-      )}
-      {!japanese && (
-        <>
-          <mesh position={[0, 0.55, -0.85]} material={counter}>
-            <boxGeometry args={[6, 1.1, 0.6]} />
-          </mesh>
-          <mesh position={[0, 1.13, -0.85]}>
-            <boxGeometry args={[6.2, 0.08, 0.7]} />
-            <meshStandardMaterial
-              color={palette.accent}
-              emissive={palette.accent}
-              emissiveIntensity={0.4}
-            />
-          </mesh>
-        </>
-      )}
-      <NeonText
-        text={venue.name.toUpperCase()}
-        color={palette.accent}
-        font={MARQUEE}
-        width={5.6}
-        position={[0, 3.2, -2.05]}
-      />
-      <TalkingNpc
-        name={staff.name}
-        role={staff.role}
-        look={staff.look}
-        mood="idle"
-        at={[0, 0, -1.7]}
-        rot={0}
-        seed={staff.seed}
-        situation="action-ordering"
-        greet
-        context={{ venue: palette.room }}
-        onTap={order}
-      />
-      {japanese ? (
-        <>
-          <SushiFitout ramen={palette.room === "ramen-shop"} />
-          <Diners room={palette.room} />
-        </>
-      ) : (
-        <>
-          <Fitout palette={palette} />
-          <Diners room={palette.room} />
-        </>
-      )}
-      {children}
     </>
   );
 }

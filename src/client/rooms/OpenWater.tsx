@@ -18,7 +18,10 @@ import { useReducedMotion } from "../motion.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { RoomSky } from "./shared/RoomSky.tsx";
+import { DaySky } from "./shared/DaySky.tsx";
+import { seaClock, seaMaterial } from "./shared/seaWater.ts";
+import { Scatter } from "./zoo/Scatter.tsx";
+import { surface } from "../city/worldTexture.ts";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { SeaLife } from "./ocean/SeaLife.tsx";
 import { Prop } from "./shared/Prop.tsx";
@@ -58,6 +61,91 @@ function seabed(): THREE.BufferGeometry {
   return g;
 }
 
+/** Damp sand along the waterline and the foam that laps it, as a real beach has. */
+const DAMP = surface("damp_sand", { scale: 0.45, color: "#d6ccbd" });
+function Shoreline() {
+  const foam = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 4;
+    c.height = 64;
+    const g = c.getContext("2d");
+    if (g) {
+      const grad = g.createLinearGradient(0, 0, 0, 64);
+      grad.addColorStop(0, "rgba(255,255,255,0)");
+      grad.addColorStop(0.55, "rgba(255,255,255,0.85)");
+      grad.addColorStop(0.7, "rgba(255,255,255,0.35)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 4, 64);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshBasicMaterial({
+      map: t,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.7,
+    });
+  }, []);
+  useEffect(() => () => foam.dispose(), [foam]);
+  const calm = useReducedMotion();
+  useFrame(({ clock }) => {
+    // the wash comes and goes
+    foam.opacity = calm ? 0.7 : 0.55 + 0.25 * Math.sin(clock.elapsedTime * 0.9);
+  });
+  const w = SAND.x1 - SAND.x0;
+  return (
+    <>
+      <mesh
+        position={[0, 0.012, SHORE_Z + 0.9]}
+        rotation-x={-Math.PI / 2}
+        material={DAMP}
+        raycast={() => null}
+      >
+        <planeGeometry args={[w, 1.8]} />
+      </mesh>
+      <mesh
+        position={[0, 0.03, SHORE_Z + 0.15]}
+        rotation-x={-Math.PI / 2}
+        material={foam}
+        raycast={() => null}
+        renderOrder={3}
+      >
+        <planeGeometry args={[w, 1.4]} />
+      </mesh>
+    </>
+  );
+}
+
+/** A lifeguard stand, umbrellas and towels up the beach (the city's beach kit). */
+const BEACH: readonly {
+  model: string;
+  x: number;
+  z: number;
+  yaw: number;
+  k: number;
+}[] = [
+  { model: "lifeguard", x: -9, z: 9.5, yaw: Math.PI, k: 1 },
+  { model: "umbrella-red", x: -4.5, z: 8, yaw: 0.4, k: 0.7 },
+  { model: "umbrella-sky", x: 2, z: 9.2, yaw: 1.2, k: 0.7 },
+  { model: "umbrella-mint", x: 6.5, z: 7.6, yaw: 2.2, k: 0.7 },
+  { model: "towel", x: -4.2, z: 7.1, yaw: 0.6, k: 0.85 },
+  { model: "towel-draped", x: 2.4, z: 8.4, yaw: -0.4, k: 0.85 },
+];
+function BeachKit() {
+  return (
+    <>
+      {BEACH.map((b) => (
+        <Scatter
+          key={b.model}
+          url={`/models/beach/${b.model}.glb`}
+          spots={[{ x: b.x, z: b.z, yaw: b.yaw, sx: b.k, sy: b.k, sz: b.k }]}
+        />
+      ))}
+    </>
+  );
+}
+
 const buoyMat = new THREE.MeshStandardMaterial({ color: "#ff4f4f" });
 const whiteMat = new THREE.MeshStandardMaterial({ color: "#ffffff" });
 
@@ -65,11 +153,20 @@ const whiteMat = new THREE.MeshStandardMaterial({ color: "#ffffff" });
 function Buoys() {
   return (
     <>
-      {LANE_BUOYS.map(([x, z]) => (
-        <mesh key={x} position={[x, 0, z]} material={buoyMat}>
-          <sphereGeometry args={[0.28, 12, 8]} />
-        </mesh>
-      ))}
+      <Suspense fallback={null}>
+        <Scatter
+          url="/models/water/ocean_buoy.glb"
+          spots={LANE_BUOYS.map(([x, z]) => ({
+            x,
+            y: 0.1,
+            z,
+            yaw: x,
+            sx: 0.4,
+            sy: 0.4,
+            sz: 0.4,
+          }))}
+        />
+      </Suspense>
       <group position={[DIVE_BUOY[0], 0, DIVE_BUOY[1]]}>
         <mesh position-y={0.2} material={buoyMat}>
           <cylinderGeometry args={[0.55, 0.7, 1.1, 14]} />
@@ -158,23 +255,14 @@ const INSTRUCTOR: Look = {
 
 function SeaSurface({ onPick }: { onPick: PickHandler }) {
   const calm = useReducedMotion();
-  const material = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({
-      color: "#2aa9d6",
-      transparent: true,
-      opacity: 0.62,
-      roughness: 0.12,
-      metalness: 0.15,
-      depthWrite: false,
-    });
-    return m;
-  }, []);
+  // sea-green shallows over the sand, swells that break the sun into glints
+  const material = useMemo(
+    () => seaMaterial({ color: "#1c8fb4", opacity: 0.8, swell: 0.12 }),
+    [],
+  );
   useEffect(() => () => material.dispose(), [material]);
   useFrame(({ clock }) => {
-    // the swell: a slow breathing of the water's tone
-    material.opacity = calm
-      ? 0.62
-      : 0.6 + Math.sin(clock.elapsedTime * 0.7) * 0.03;
+    seaClock.value = calm ? 0 : clock.elapsedTime;
   });
   const click = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 6) return;
@@ -213,9 +301,9 @@ export function OpenWater({
   return (
     <>
       <color attach="background" args={["#bfe8ff"]} />
-      <RoomSky horizon="#bfe8ff" />
+      <DaySky horizon="#bfe8ff" />
       <fog attach="fog" args={["#bfe8ff", 40, 130]} />
-      <hemisphereLight args={["#fff1d8", "#f2d9a8", 1.6]} />
+      <hemisphereLight args={["#fff1d8", "#f2d9a8", 0.55]} />
       <directionalLight
         position={[18, 30, 12]}
         intensity={2.4}
@@ -228,9 +316,11 @@ export function OpenWater({
         color="#ffd9a0"
         texture={{ id: "coast_sand_01", scale: 0.4 }}
         low={{ metalness: 0, roughness: 0.95 }}
+        roughness={0.95}
         mirror={0}
         onPick={onPick}
       />
+      <Shoreline />
       <mesh
         geometry={bed}
         onClick={(e) => e.delta <= 6 && onPick([e.point.x, e.point.z])}
@@ -240,6 +330,9 @@ export function OpenWater({
       <SeaSurface onPick={onPick} />
       <PortalPads room={ROOMS["open-water"]} color="#3fe0d0" />
       <Shack />
+      <Suspense fallback={null}>
+        <BeachKit />
+      </Suspense>
       <Buoys />
       <SeaLife />
       <Suspense fallback={null}>

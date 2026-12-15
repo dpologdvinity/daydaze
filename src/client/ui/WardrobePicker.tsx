@@ -17,6 +17,7 @@ import {
   type Style,
 } from "../../game/closet.ts";
 import type { Look } from "../../game/look.ts";
+import { FABRICS } from "../../game/fabrics.ts";
 import { OUTFIT_COLORS } from "../../game/look.ts";
 import {
   garmentPrice,
@@ -35,6 +36,12 @@ import {
 } from "../../game/wardrobe.ts";
 import { Chips, ColorPicker, Tiles } from "./controls.tsx";
 import { openShop } from "./shopRequest.ts";
+
+/** The fabric row: the garment's own weave first, then every fabric. */
+const FABRIC_OPTIONS = [
+  { id: "own", label: "Own weave" },
+  ...FABRICS.map(({ id, label }) => ({ id, label })),
+];
 
 /** The slots in closet order, with their names. */
 const ROWS: readonly { slot: Slot; label: string; optional: boolean }[] = [
@@ -160,7 +167,12 @@ export function WardrobePicker({
                 wearIt(
                   id === "none"
                     ? takeOff(wear, slot)
-                    : putOn(wear, id, worn?.color ?? look.outfitColor),
+                    : putOn(
+                        wear,
+                        id,
+                        worn?.color ?? look.outfitColor,
+                        worn?.fabric,
+                      ),
                 )
               }
             />
@@ -214,7 +226,26 @@ export function WardrobePicker({
                 label={`${label} color`}
                 options={OUTFIT_COLORS}
                 value={worn.color}
-                onPick={(color) => wearIt(putOn(wear, worn.id, color))}
+                onPick={(color) =>
+                  wearIt(putOn(wear, worn.id, color, worn.fabric))
+                }
+              />
+            )}
+            {worn && (
+              <Chips
+                label={`${label} fabric`}
+                options={FABRIC_OPTIONS}
+                value={worn.fabric ?? "own"}
+                onPick={(id) =>
+                  wearIt(
+                    putOn(
+                      wear,
+                      worn.id,
+                      worn.color,
+                      id === "own" ? undefined : id,
+                    ),
+                  )
+                }
               />
             )}
           </section>

@@ -34,7 +34,7 @@ const LAMP_GLOW = new THREE.MeshBasicMaterial({
   toneMapped: false,
 });
 
-/** Wet paving: square slabs up to the curb, then asphalt with lane paint. */
+/** Wet granite paving: slabs up to the curb, then asphalt with lane paint. */
 function groundTex() {
   const w = Math.round((X1 - X0) * PX_PER_M);
   const h = Math.round((Z1 - Z0) * PX_PER_M);
@@ -47,9 +47,10 @@ function groundTex() {
     for (let z = Math.floor(Z0); z < CURB_Z; z++) {
       for (let x = X0; x < X1; x++) {
         const n = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
-        const l = 22 + Math.floor((n - Math.floor(n)) * 14);
-        ctx.fillStyle = `rgb(${l},${l - 6},${l + 12})`;
-        ctx.fillRect(px(x) + 1, pz(z) + 1, PX_PER_M - 2, PX_PER_M - 2);
+        const l = 30 + Math.floor((n - Math.floor(n)) * 16);
+        ctx.fillStyle = `rgb(${l},${l - 4},${l + 10})`;
+        // no painted joints: the granite set's own relief draws them
+        ctx.fillRect(px(x), pz(z), PX_PER_M, PX_PER_M);
       }
     }
     // asphalt
@@ -193,8 +194,8 @@ export function Street({ onPick }: { onPick: PickHandler }) {
         center={[(X0 + X1) / 2, (Z0 + Z1) / 2]}
         color="#ffffff"
         map={ground}
-        texture={{ id: "patterned_paving", scale: 0.45 }}
-        mirror={0.85}
+        texture={{ id: "granite_tile_03", scale: 0.45 }}
+        mirror={0.7}
         mixStrength={4}
         roughness={0.35}
         envMapIntensity={0.3}

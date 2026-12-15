@@ -21,6 +21,8 @@ import {
   LOW_TREE_SHARE,
   PATH,
   PATH_WIDTH,
+  distToCreek,
+  nearBridge,
   PICNIC_SPOT,
   PLANTS_SPOTS,
   TREES,
@@ -45,6 +47,7 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { Hikers } from "./forest/Hikers.tsx";
 import { Scatter } from "./zoo/Scatter.tsx";
 import { Fishing } from "./shared/Fishing.tsx";
+import { HdriLight } from "./shared/HdriLight.tsx";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 
@@ -136,8 +139,8 @@ const soft = (m: THREE.MeshStandardMaterial) => {
   c.polygonOffsetFactor = -1;
   return c;
 };
-/** The ground: the city's CC0 grass with its tiling breakup and weathering. */
-const GRASS = surface("leafy_grass", { scale: 0.25, color: "#6a9a4c" });
+/** The ground: dark leaf soil (Poly Haven's Stony Dirt Path) with the city's tiling breakup, a little moss green. */
+const GRASS = surface("stony_dirt_path", { scale: 0.3, color: "#a9ad92" });
 
 /** Soft dark patches (leaf litter and shade under the trees) laid over the
  * grass: one value-noise texture, stretched over the whole floor. */
@@ -193,7 +196,10 @@ const LITTER = (() => {
   });
 })();
 
-const DIRT = soft(surface("park_sand", { scale: 0.45, color: "#c9a574" }));
+// the trail itself: packed pale dirt and pebbles, worn by boots
+const DIRT = soft(
+  surface("forest_ground_04", { scale: 0.45, color: "#d8c8a8" }),
+);
 const MUD = soft(surface("park_sand", { scale: 0.3, color: "#5f4630" }));
 const time = { value: 0 };
 /** Creek water: scrolling ripple normals and glints over a depth tint. */
@@ -251,6 +257,14 @@ const IRON = surface("metal_plate", {
   roughness: 0.6,
 });
 const POST = surface("oak_wood_planks", { scale: 1, color: "#6e5233" });
+const BLAZE = new THREE.MeshStandardMaterial({
+  color: "#f4f1e8",
+  roughness: 0.7,
+});
+const MAP_PAPER = new THREE.MeshStandardMaterial({
+  color: "#e9dfc4",
+  roughness: 0.8,
+});
 const HILL = new THREE.MeshBasicMaterial({ color: "#7ea58f", fog: true });
 const HILL_FAR = new THREE.MeshBasicMaterial({ color: "#9bbfb0", fog: true });
 
@@ -331,6 +345,51 @@ function useGrounds() {
         ],
       },
     );
+    // white-blazed trail posts (a 5 by 15 cm blaze a hiker can see from the last
+    // one) every dozen meters, alternating sides, off the path's edge
+    for (let i = 6; i < PATH.length - 6; i += 9) {
+      const [ax, az] = PATH[i] ?? [0, 0];
+      const [bx, bz] = PATH[i + 1] ?? [ax, az];
+      const len = Math.hypot(bx - ax, bz - az) || 1;
+      const side = (i / 9) % 2 === 0 ? 1 : -1;
+      const off = PATH_WIDTH * 0.5 + 0.9;
+      const x = ax + (-(bz - az) / len) * off * side;
+      const z = az + ((bx - ax) / len) * off * side;
+      if (nearBridge(x, z, 4) || distToCreek(x, z) < 3) continue;
+      b.add(new THREE.BoxGeometry(0.1, 1.3, 0.1), POST, {
+        position: [x, 0.65, z],
+      }).add(new THREE.BoxGeometry(0.105, 0.15, 0.105), BLAZE, {
+        position: [x, 1.0, z],
+      });
+    }
+    // the trailhead's signboard: a map under a little roof, on two posts
+    {
+      const [sx, sz] = [PATH_WIDTH * 0.5 + 1.6, 16.6];
+      for (const dx of [-0.7, 0.7])
+        b.add(new THREE.BoxGeometry(0.12, 2.1, 0.12), POST, {
+          position: [sx + dx, 1.05, sz],
+        });
+      b.add(new THREE.BoxGeometry(1.7, 1.0, 0.06), PLANK, {
+        position: [sx, 1.45, sz],
+      })
+        .add(new THREE.BoxGeometry(1.45, 0.78, 0.02), MAP_PAPER, {
+          position: [sx, 1.45, sz + 0.04],
+        })
+        .add(new THREE.BoxGeometry(1.9, 0.07, 0.4), POST, {
+          position: [sx, 2.12, sz + 0.05],
+          rotation: [-0.25, 0, 0],
+        });
+      // the map's trail: a dark line wandering up the paper
+      for (const [lx, ly, w, h] of [
+        [-0.25, -0.2, 0.05, 0.3],
+        [-0.15, 0.05, 0.3, 0.05],
+        [0.05, 0.2, 0.05, 0.3],
+        [0.3, 0.3, 0.5, 0.05],
+      ] as const)
+        b.add(new THREE.BoxGeometry(w, h, 0.01), POST, {
+          position: [sx + lx, 1.45 + ly * 0.9, sz + 0.055],
+        });
+    }
     // hills far beyond the rail: flat-shaded, fading into the fog
     [
       [-30, -92, 30, 16],
@@ -430,7 +489,13 @@ export function Forest({
     <>
       <color attach="background" args={["#a9d6e8"]} />
       <fog attach="fog" args={["#bfe0d0", 28, 95]} />
-      <hemisphereLight args={["#fff8e0", "#3d6b34", 1.9]} />
+      {/* high tier: a real partly cloudy sky lights the trail and is its backdrop */}
+      <HdriLight
+        file="kloofendal_48d_partly_cloudy_puresky"
+        intensity={0.6}
+        sky={1.3}
+      />
+      <hemisphereLight args={["#fff8e0", "#3d6b34", 0.8]} />
       <directionalLight
         position={[-12, 22, 10]}
         intensity={1.7}

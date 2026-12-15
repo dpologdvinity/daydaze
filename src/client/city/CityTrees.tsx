@@ -1,6 +1,7 @@
-// The city's street trees: Quaternius' Textured Stylized Trees (CC0, built by
-// art/nature/build_trees.py and scripts/import-trees.sh into
-// public/models/nature/street-tree-*), drawn as instanced meshes at the spots
+// The city's street trees: realistic downloaded trees (CC-BY Sketchfab models
+// of a linden, oak, elm, beech, ash, maple, ginkgo and beech, prepared by
+// art/nature/normalize_tree.mjs into public/models/nature/real-tree-*, listed
+// in docs/assets.md), drawn as instanced meshes at the spots
 // the city plan gives (TreeSpot in src/game/city/plan.ts). Each model is one
 // instanced mesh per part (bark, leaves) at two levels of detail: the full
 // tree near the player, the simplified `-lo` twin farther out and everywhere
@@ -9,7 +10,7 @@
 //
 // The leaves are alpha-tested cards: their edges are smoothed by MSAA
 // (alpha to coverage) so a crown doesn't shimmer, their normals point away
-// from the crown (art/nature/build_trees.py) and are never flipped on a
+// from the crown (art/nature/normalize_tree.mjs) and are never flipped on a
 // card's back, so no card goes dark, and each tree's leaves wear their own
 // color (src/game/city/treeLook.ts): shades of green, a few turned in autumn.
 
@@ -32,15 +33,15 @@ const MODELS = "/models/nature";
 const NEAR = 45;
 /** The most trees of one model at one detail level. */
 const CAPACITY = 160;
-/** The models stand 4-8 m; a street tree grows a quarter taller. */
-const BASE_SCALE = 1.25;
+/** The models stand 7.5-12 m already; each spot's own scale varies them. */
+const BASE_SCALE = 1;
 /** Leaf cards cut out where the texture is under this opaque. */
 const LEAF_CUTOFF = 0.5;
 
 const urls = (lo: boolean) =>
   Array.from(
     { length: TREE_VARIANTS },
-    (_, i) => `${MODELS}/street-tree-${i + 1}${lo ? "-lo" : ""}.glb`,
+    (_, i) => `${MODELS}/real-tree-${i + 1}${lo ? "-lo" : ""}.glb`,
   );
 
 /** The trees in view and where the plan was cut; set by CityScene. */

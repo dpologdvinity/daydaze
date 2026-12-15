@@ -31,6 +31,9 @@ import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Fishing } from "./shared/Fishing.tsx";
+import { HdriLight } from "./shared/HdriLight.tsx";
+import { RealTrees } from "./shared/RealTrees.tsx";
+import { surface } from "../city/worldTexture.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
@@ -173,36 +176,96 @@ function PastureFences() {
   return <Scatter url="/models/farm/fence.glb" spots={PASTURE_FENCE_SPOTS} />;
 }
 
-/** Perimeter trees and bushes surrounding the farm fields. */
-function SurroundingNature() {
-  const trees: [number, number, string, number][] = [
-    [-22, -18, "commontree-1", 0.72],
-    [-15, -18, "commontree-2", 0.64],
-    [-8, -18, "commontree-1", 0.68],
-    [0, -18, "commontree-2", 0.76],
-    [6, -18, "commontree-1", 0.64],
-    [22, -18, "commontree-2", 0.72],
-    [22, -10, "commontree-1", 0.6],
-    [22, 0, "commontree-2", 0.68],
-    [22, 10, "commontree-1", 0.64],
-    [-22, 0, "commontree-2", 0.64],
-    [-22, 18, "commontree-1", 0.68],
-    [-14, 18, "commontree-2", 0.6],
-    [14, 18, "commontree-1", 0.64],
-    [22, 18, "commontree-2", 0.72],
-  ];
+/** Perimeter trees round the farm fields: the city's photoreal trees. */
+const TREES: readonly { x: number; z: number; scale: number }[] = [
+  [-22, -18, 0.95],
+  [-15, -18, 0.85],
+  [-8, -18, 1.0],
+  [0, -18, 1.1],
+  [6, -18, 0.9],
+  [22, -18, 1.0],
+  [22, -10, 0.85],
+  [22, 0, 0.95],
+  [22, 10, 0.9],
+  [-22, 0, 0.9],
+  [-22, 18, 1.0],
+  [-14, 18, 0.85],
+  [14, 18, 0.9],
+  [22, 18, 1.0],
+].map(([x, z, scale]) => ({ x: x ?? 0, z: z ?? 0, scale: scale ?? 1 }));
 
+/** Gravel where the farm's trucks and feet go: the barn and silo yard, the stand's apron. */
+const YARDS = [
+  { x0: -23, x1: -7, z0: -13, z1: -3.5 },
+  { x0: 5, x1: 15.5, z0: 8.5, z1: 15.5 },
+] as const;
+const GRAVEL = surface("gravel_ground_01", {
+  scale: 0.5,
+  color: "#d9d3c6",
+  roughness: 0.95,
+});
+
+/** The gravel yards, thin slabs just above the grass. */
+function GravelYards(): JSX.Element {
   return (
-    <group>
-      {trees.map(([x, z, model, s], i) => (
-        <ModelInstance
+    <>
+      {YARDS.map((y, i) => (
+        <mesh
           key={i}
-          path={`/models/nature/${model}.glb`}
-          position={[x, 0, z]}
-          scale={s}
-        />
+          position={[(y.x0 + y.x1) / 2, 0.015, (y.z0 + y.z1) / 2]}
+          material={GRAVEL}
+          receiveShadow
+        >
+          <boxGeometry args={[y.x1 - y.x0, 0.03, y.z1 - y.z0]} />
+        </mesh>
       ))}
-    </group>
+    </>
+  );
+}
+
+/** Dark green-brown pond water with a mud bank rising to a low crest. */
+const POND_WATER = new THREE.MeshPhysicalMaterial({
+  color: "#1f3328",
+  roughness: 0.06,
+  specularIntensity: 0.4,
+  transparent: true,
+  opacity: 0.94,
+});
+const POND_BANK = surface("park_sand", {
+  scale: 0.4,
+  color: "#74603f",
+  roughness: 1,
+});
+function Pond(): JSX.Element {
+  const bank = useMemo(() => {
+    const r = FARM_POND.r;
+    // from the grass in to the water, so the faces point up
+    const g = new THREE.LatheGeometry(
+      [
+        [r + 1.6, 0.012],
+        [r + 0.8, 0.07],
+        [r + 0.1, 0.13],
+        [r - 0.4, 0.06],
+        [r - 0.9, -0.02],
+        [0, -0.02],
+      ].map(([x, y]) => new THREE.Vector2(x, y)),
+      36,
+    );
+    g.translate(FARM_POND.x, 0, FARM_POND.z);
+    return g;
+  }, []);
+  useEffect(() => () => bank.dispose(), [bank]);
+  return (
+    <>
+      <mesh geometry={bank} material={POND_BANK} receiveShadow />
+      <mesh
+        position={[FARM_POND.x, 0.045, FARM_POND.z]}
+        rotation-x={-Math.PI / 2}
+        material={POND_WATER}
+      >
+        <circleGeometry args={[FARM_POND.r - 0.3, 36]} />
+      </mesh>
+    </>
   );
 }
 
@@ -225,7 +288,13 @@ export function Farm({
     <>
       <color attach="background" args={["#87ceeb"]} />
       <fog attach="fog" args={["#cde3f7", 35, 110]} />
-      <hemisphereLight args={["#fffbe6", "#4d7c0f", 1.8]} />
+      {/* high tier: a real partly cloudy sky lights the farm and is its backdrop */}
+      <HdriLight
+        file="kloofendal_48d_partly_cloudy_puresky"
+        intensity={0.7}
+        sky={1.3}
+      />
+      <hemisphereLight args={["#fffbe6", "#4d7c0f", 0.7]} />
       <directionalLight
         position={[15, 25, 10]}
         intensity={1.8}
@@ -237,8 +306,9 @@ export function Farm({
         width={W}
         depth={D}
         center={[0, 0]}
-        color="#65a30d"
-        texture={{ id: "leafy_grass", scale: 0.2 }}
+        color="#c2dc9c"
+        texture={{ id: "lawn_grass", scale: 0.4 }}
+        roughness={0.95}
         low={{ metalness: 0, roughness: 0.9 }}
         mirror={0}
         onPick={onPick}
@@ -326,24 +396,8 @@ export function Farm({
         <PastureFences />
 
         {/* Farm pond and fishing pier */}
-        <mesh
-          position={[FARM_POND.x, 0.02, FARM_POND.z]}
-          rotation-x={-Math.PI / 2}
-        >
-          <circleGeometry args={[FARM_POND.r, 32]} />
-          <meshStandardMaterial
-            color="#2d6a78"
-            roughness={0.15}
-            metalness={0.1}
-          />
-        </mesh>
-        <mesh
-          position={[FARM_POND.x, 0.025, FARM_POND.z]}
-          rotation-x={-Math.PI / 2}
-        >
-          <ringGeometry args={[FARM_POND.r - 0.25, FARM_POND.r + 0.35, 32]} />
-          <meshStandardMaterial color="#64748b" roughness={0.9} />
-        </mesh>
+        <Pond />
+        <GravelYards />
         <mesh position={[FARM_POND.x, 0.05, 7.5]}>
           <boxGeometry args={[2.4, 0.08, 2.0]} />
           <meshStandardMaterial color="#784d28" roughness={0.8} />
@@ -353,7 +407,7 @@ export function Farm({
         <Fishing player={player} spot="farm" />
 
         {/* Nature trees surrounding the farm borders */}
-        <SurroundingNature />
+        <RealTrees trees={TREES} />
 
         {/* Wandering farm animals in their pasture pens */}
         {FARM_ANIMALS.map((animal, i) => (

@@ -24,7 +24,9 @@ import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { Prop } from "./shared/Prop.tsx";
+import { Prop, PropSet } from "./shared/Prop.tsx";
+import { Kit } from "./food/real/kit.ts";
+import { buildWarehouse, ROLL_UP } from "./warehouse/build.ts";
 import { Sparkles } from "./shared/Sparkles.tsx";
 import { WarehouseNpcs } from "./warehouse/Npcs.tsx";
 import { BarStools } from "./shared/BarStools.tsx";
@@ -44,7 +46,7 @@ const TRUSS_Y = 5.2;
 const BEAMS: readonly Beam[] = TRUSS_ZS.slice(0, 3).flatMap((z, i) => [
   {
     position: [-4.5, TRUSS_Y - 0.2, z],
-    color: i === 1 ? "#ffffff" : RED,
+    color: i === 1 ? "#ff8a8a" : RED,
     phase: i,
   },
   { position: [4.5, TRUSS_Y - 0.2, z], color: RED, phase: i + 2.5 },
@@ -453,6 +455,11 @@ function Lights() {
  */
 export function Warehouse({ onPick }: { onPick: PickHandler }) {
   const calm = useReducedMotion();
+  const extras = useMemo(() => {
+    const kit = new Kit();
+    buildWarehouse(kit);
+    return kit.build();
+  }, []);
   return (
     <>
       <color attach="background" args={["#060408"]} />
@@ -465,12 +472,53 @@ export function Warehouse({ onPick }: { onPick: PickHandler }) {
         center={[0, -0.25]}
         color="#5a5458"
         texture={{ id: "brushed_concrete", scale: 0.5 }}
-        mirror={0.1}
-        low={{ metalness: 0, roughness: 0.85 }}
+        matte
+        roughness={0.85}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.warehouse} color={RED} />
       <Shell />
+      <primitive object={extras} />
+      <Suspense fallback={null}>
+        <Prop
+          model="rollershutter_door"
+          dir="nightlife"
+          width={0.3}
+          depth={3.0}
+          height={3.0}
+          yaw={-Math.PI / 2}
+          position={[ROLL_UP[0] - 0.1, 0, ROLL_UP[1]]}
+        />
+        <PropSet
+          model="modular_chainlink_fence"
+          dir="nightlife"
+          width={2}
+          depth={0.2}
+          height={1.6}
+          allParts
+          at={[-5.0, -3.4, 3.4, 5.0].map((x) => [x, 0, -3.5, 0] as const)}
+        />
+        <Prop
+          model="portable_generator"
+          dir="nightlife"
+          width={0.9}
+          depth={0.6}
+          height={0.8}
+          position={[6.7, 0, -3.8]}
+          yaw={-1.2}
+        />
+        <PropSet
+          model="industrial_pipe_lamp"
+          dir="nightlife"
+          width={0.4}
+          depth={0.4}
+          height={0.6}
+          allParts
+          at={[-3, 0, 3].flatMap((x) =>
+            [-1, 5.2].map((z) => [x, 4.5, z, 0] as const),
+          )}
+        />
+      </Suspense>
       <Container />
       <Speakers />
       <LedBars />

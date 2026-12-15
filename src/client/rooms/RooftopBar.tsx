@@ -1,8 +1,13 @@
-// The Rooftop Bar room: a bar, DJ booth, lounge seating and fire pit under
-// the night sky. Drinks go through the buzz (18+ only).
-import { Stars } from "@react-three/drei";
+// The Skylark rooftop bar, built like a Lower Manhattan one: a wood deck behind
+// a painted parapet and glass rails, a pergola over a reclaimed-wood bar with
+// a marble top, patio heaters, picnic and cafe tables, planters, a fire pit
+// and string lights, with the city all round and below at the hour on the
+// city clock (see real/RoofSky.tsx). The rails, pergola, bar and signs are one
+// merged Kit (./rooftop/build.ts). The bartender pours; Last Call is played at
+// the end of the bar.
+
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, type ReactNode } from "react";
+import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Vec3 } from "../../game/amusementPark.ts";
@@ -10,7 +15,6 @@ import {
   BAR,
   DJ_BOOTH,
   FIRE,
-  HIGH_TABLES,
   KIOSK,
   LOUNGE_CHAIRS,
   SOFA,
@@ -18,28 +22,41 @@ import {
   STOOL_Z,
 } from "../../game/rooftop.ts";
 import { ROOMS } from "../../game/rooms.ts";
+import { useDaylight } from "../city/daylight.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Bulbs } from "./amusementpark/Bulbs.tsx";
-import { SKY, WINDOWS } from "./plaza/Sky.tsx";
+import { Kit } from "./food/real/kit.ts";
+import { WINDOWS } from "./plaza/Sky.tsx";
+import { RoofSky } from "./real/RoofSky.tsx";
 import { SkylarkNpcs } from "./rooftop/Npcs.tsx";
+import {
+  buildRoof,
+  LOBBY_Z,
+  RAIL_X,
+  RAIL_Z,
+  STREET_Y,
+} from "./rooftop/build.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { hdr } from "./shared/materials.ts";
 import { NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { BarStools } from "./shared/BarStools.tsx";
-import { Batch } from "./shared/batch.ts";
 import { Bottles, type ShelfRow } from "./shared/Bottles.tsx";
-import { bulb, plant, rug } from "./shared/details.ts";
 import { surface } from "../city/worldTexture.ts";
 
-// the deck's edges: glass rails all round, the elevator kiosk in the south-west
-const RAIL_X = 8.2;
-const RAIL_Z = -6;
-const LOBBY_Z = 7.1;
-// the street is 30 m down
-const STREET_Y = -30;
+const KIOSK_PANEL = surface("wood_plank_wall", {
+  scale: 0.8,
+  color: "#5a4a40",
+  roughness: 0.8,
+});
+const STONE = surface("rock_face", { scale: 1.5, color: "#a8949c" });
+
+// two tiers of bottles on the back cabinet: one on its top, one on a riser
+const ROWS: readonly ShelfRow[] = [
+  { x0: BAR.x0 + 0.2, x1: BAR.x1 - 0.2, y: 1, z: -5.68, count: 22 },
+  { x0: BAR.x0 + 0.3, x1: BAR.x1 - 0.3, y: 1.22, z: -5.86, count: 20 },
+];
 
 /** Towers all round, below and about the deck, as one merged mesh: lit
  * windows tiled at one size on every face. */
@@ -95,154 +112,7 @@ function festoons(): { bulbs: Vec3[]; wires: Float32Array } {
 }
 
 const FESTOONS = festoons();
-const POSTS: Vec3[] = POST_ZS.flatMap((z): Vec3[] => [
-  [-RAIL_X, 1.8, z],
-  [RAIL_X, 1.8, z],
-]);
 const BULB_COLORS = ["#ffc878", "#ffb45a", "#ffd9a0"];
-// a plum-stained walnut bar under a white marble top, a stone fire bowl
-const BAR_WOOD = surface("wood_veneer", {
-  scale: 1.2,
-  color: "#a87aa8",
-  roughness: 0.5,
-});
-const CABINET = surface("wood_veneer", {
-  scale: 1.2,
-  color: "#6a4a6a",
-  roughness: 0.6,
-});
-const MARBLE = surface("marble_01", {
-  scale: 0.8,
-  color: "#fff8fc",
-  roughness: 0.25,
-});
-const KIOSK_PANEL = surface("wood_plank_wall", {
-  scale: 0.8,
-  color: "#8a6a90",
-  roughness: 0.8,
-});
-const STONE = surface("rock_face", { scale: 1.5, color: "#a8949c" });
-
-// two tiers of bottles on the back cabinet: one on its top, one on a riser
-const ROWS: readonly ShelfRow[] = [
-  { x0: BAR.x0 + 0.2, x1: BAR.x1 - 0.2, y: 1, z: -5.68, count: 22 },
-  { x0: BAR.x0 + 0.3, x1: BAR.x1 - 0.3, y: 1.22, z: -5.86, count: 20 },
-];
-
-/** Planters along the rails, rugs in the lounge and candles on every
- * table and along the bar. */
-function buildDressing() {
-  const b = new Batch();
-  for (const [x, z, s] of [
-    [-7.6, -3.6, 1.3],
-    [7.6, -1.2, 1.1],
-    [7.6, 3.6, 1.2],
-    [2.4, -5.5, 1.2],
-    [-4.4, 6.4, 1.1],
-  ] as const)
-    plant(b, { x, z }, s);
-  rug(b, { x: -6, z: 1.4 }, 2, 3.4, "#f0b8d8");
-  rug(b, { x: 5.4, z: 1.7 }, 3, 3.4, "#b8d0f0");
-  const glass = new THREE.CylinderGeometry(0.035, 0.03, 0.08, 8);
-  const flame = new THREE.SphereGeometry(0.018, 6, 4);
-  const candles: Vec3[] = [
-    ...HIGH_TABLES.map(([x, z]): Vec3 => [x, 1.1, z]),
-    [-3.6, 1.1, -4.6],
-    [-1.6, 1.1, -4.6],
-    [0.4, 1.1, -4.6],
-  ];
-  for (const [x, y, z] of candles) {
-    b.add(glass, MARBLE, { position: [x, y + 0.04, z] });
-    b.add(flame, bulb("#ffb050"), { position: [x, y + 0.1, z] });
-  }
-  return b.build();
-}
-
-/** One draw call for a set of identical pieces placed at `at`. */
-function Instanced({
-  at,
-  children,
-}: {
-  at: readonly Vec3[];
-  children: ReactNode;
-}) {
-  return (
-    <instancedMesh
-      ref={(m) => {
-        if (!m) return;
-        const o = new THREE.Object3D();
-        at.forEach((p, i) => {
-          o.position.set(...p);
-          o.updateMatrix();
-          m.setMatrixAt(i, o.matrix);
-        });
-        m.instanceMatrix.needsUpdate = true;
-        m.computeBoundingSphere();
-      }}
-      args={[undefined, undefined, at.length]}
-    >
-      {children}
-    </instancedMesh>
-  );
-}
-
-function Rails() {
-  const glass = (
-    <meshStandardMaterial
-      color="#9ad8ff"
-      transparent
-      opacity={0.14}
-      roughness={0.05}
-      metalness={0.2}
-      depthWrite={false}
-    />
-  );
-  const gold = (
-    <meshStandardMaterial color="#d8a85a" metalness={0.8} roughness={0.3} />
-  );
-  const span = RAIL_X * 2;
-  const depth = LOBBY_Z - RAIL_Z;
-  const midZ = (LOBBY_Z + RAIL_Z) / 2;
-  return (
-    <>
-      <mesh position={[0, 0.55, RAIL_Z]}>
-        <boxGeometry args={[span, 1.1, 0.04]} />
-        {glass}
-      </mesh>
-      {[-RAIL_X, RAIL_X].map((x) => (
-        <mesh key={x} position={[x, 0.55, midZ]}>
-          <boxGeometry args={[0.04, 1.1, depth]} />
-          {glass}
-        </mesh>
-      ))}
-      {/* the south rail runs from the elevator kiosk to the east corner */}
-      <mesh position={[(KIOSK.x1 + RAIL_X) / 2, 0.55, LOBBY_Z]}>
-        <boxGeometry args={[RAIL_X - KIOSK.x1, 1.1, 0.04]} />
-        {glass}
-      </mesh>
-      <mesh position={[(KIOSK.x1 + RAIL_X) / 2, 1.12, LOBBY_Z]}>
-        <boxGeometry args={[RAIL_X - KIOSK.x1, 0.06, 0.1]} />
-        {gold}
-      </mesh>
-      <mesh position={[0, 1.12, RAIL_Z]}>
-        <boxGeometry args={[span, 0.06, 0.1]} />
-        {gold}
-      </mesh>
-      {[-RAIL_X, RAIL_X].map((x) => (
-        <mesh key={x} position={[x, 1.12, midZ]}>
-          <boxGeometry args={[0.1, 0.06, depth]} />
-          {gold}
-        </mesh>
-      ))}
-      {/* the festoon posts along both side rails */}
-      <Instanced at={POSTS}>
-        <cylinderGeometry args={[0.04, 0.05, 3.6, 8]} />
-        <meshStandardMaterial color="#2a1c30" metalness={0.6} roughness={0.4} />
-      </Instanced>
-    </>
-  );
-}
-
 /** The elevator kiosk in the south-west corner: dark panelling, brass doors in
  * a glowing frame, and the bar's name in neon over them. */
 function Kiosk() {
@@ -276,38 +146,6 @@ function Kiosk() {
         rotation-y={Math.PI}
       />
     </group>
-  );
-}
-
-function Bar() {
-  const length = BAR.x1 - BAR.x0;
-  const cx = (BAR.x0 + BAR.x1) / 2;
-  const cz = (BAR.front + BAR.back) / 2;
-  const dressing = useMemo(buildDressing, []);
-  return (
-    <>
-      <primitive object={dressing} />
-      <mesh position={[cx, 0.52, cz]} material={BAR_WOOD}>
-        <boxGeometry args={[length, 1.04, BAR.front - BAR.back]} />
-      </mesh>
-      {/* a pale marble top, lipped over the front */}
-      <mesh position={[cx, 1.07, cz + 0.05]} material={MARBLE}>
-        <boxGeometry args={[length + 0.1, 0.06, BAR.front - BAR.back + 0.1]} />
-      </mesh>
-      {/* the underglow along the foot rail */}
-      <mesh position={[cx, 0.1, BAR.front + 0.02]}>
-        <boxGeometry args={[length, 0.03, 0.03]} />
-        <meshBasicMaterial color={hdr("#ff6ac8", 3)} toneMapped={false} />
-      </mesh>
-      {/* the back bar: a low cabinet with a row of lit bottles */}
-      <mesh position={[cx, 0.5, -5.75]} material={CABINET}>
-        <boxGeometry args={[length, 1, 0.35]} />
-      </mesh>
-      <mesh position={[cx, 1.1, -5.86]} material={CABINET}>
-        <boxGeometry args={[length - 0.4, 0.2, 0.14]} />
-      </mesh>
-      <Bottles rows={ROWS} seed={11} />
-    </>
   );
 }
 
@@ -360,31 +198,22 @@ function FirePit() {
   );
 }
 
-function HighTables() {
-  const tops = HIGH_TABLES.map(([x, z]): Vec3 => [x, 1.08, z]);
-  const poles = HIGH_TABLES.map(([x, z]): Vec3 => [x, 0.54, z]);
-  return (
-    <>
-      <Instanced at={tops}>
-        <cylinderGeometry args={[0.38, 0.38, 0.04, 20]} />
-        <primitive object={MARBLE} attach="material" />
-      </Instanced>
-      <Instanced at={poles}>
-        <cylinderGeometry args={[0.04, 0.2, 1.08, 10]} />
-        <meshStandardMaterial color="#2a1c30" metalness={0.6} roughness={0.4} />
-      </Instanced>
-    </>
-  );
-}
-
 function Furniture() {
   const stools = useMemo(
-    () => STOOL_XS.map((x) => [x, 0, STOOL_Z - 0.05, 0] as const),
+    () => STOOL_XS.map((x) => [x, 0, STOOL_Z - 0.05, Math.PI] as const),
     [],
   );
   return (
     <Suspense fallback={null}>
-      <BarStools at={stools} color="#f2e6d0" />
+      <PropSet
+        model="bar_chair_round_01"
+        dir="food"
+        width={0.45}
+        depth={0.45}
+        height={1.0}
+        allParts
+        at={stools}
+      />
       <Prop
         model="sofa"
         width={3}
@@ -403,7 +232,7 @@ function Furniture() {
           depth={0.85}
           height={0.9}
           yaw={yaw}
-          paint="#f2e2c6"
+          paint="#e8dcc6"
           position={[at[0], 0, at[1]]}
         />
       ))}
@@ -418,15 +247,36 @@ function Furniture() {
           (DJ_BOOTH.z0 + DJ_BOOTH.z1) / 2,
         ]}
       />
+      <Prop
+        model="wooden_picnic_table"
+        dir="nightlife"
+        width={1.8}
+        depth={1.6}
+        height={0.8}
+        position={[2.2, 0, 4.6]}
+        yaw={0.3}
+      />
+      <Prop
+        model="outdoor_table_chair_set_01"
+        dir="nightlife"
+        width={1.6}
+        depth={1.6}
+        height={0.95}
+        position={[-1.6, 0, 4.4]}
+      />
       <PropSet
-        model="plant"
-        width={0.7}
-        depth={0.7}
-        height={1.4}
+        model="planter_box_03"
+        dir="nightlife"
+        width={1.2}
+        depth={0.5}
+        height={0.9}
+        allParts
         at={[
-          [7.6, 0, 6.5, 1],
-          [7.6, 0, -5.5, 0],
-          [-7.6, 0, -5.5, 2],
+          [-7.6, 0, -3.6, Math.PI / 2],
+          [7.6, 0, -1.2, Math.PI / 2],
+          [7.6, 0, 3.6, Math.PI / 2],
+          [2.4, 0, -5.5, 0],
+          [-4.4, 0, 6.4, 0],
         ]}
       />
     </Suspense>
@@ -435,20 +285,19 @@ function Furniture() {
 
 /**
  * The Skylark: a rooftop bar 30 m over Nightlife Row. A wooden deck behind
- * glass rails, festoon lights zigzagging overhead, the city lit up all round
- * and below, a bar along the north rail, a sofa by the fire pit, standing
- * tables and a DJ in the corner. The bartender pours; Last Call is played
- * at the end of the bar.
+ * a parapet and glass rails, string lights zigzagging overhead, the city lit
+ * up all round and below at the hour of the city clock, a bar under a
+ * pergola, a sofa by the fire pit, standing tables and a DJ in the corner.
  */
 export function RooftopBar({ onPick }: { onPick: PickHandler }) {
-  const calm = useReducedMotion();
   const skyline = useMemo(skylineGeometry, []);
-  const windows = useMemo(() => {
-    const t = WINDOWS.clone();
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.magFilter = THREE.NearestFilter;
-    return t;
+  const roof = useMemo(() => {
+    const kit = new Kit();
+    buildRoof(kit);
+    return kit.build();
   }, []);
+  const light = useDaylight();
+  const evening = light.neon > 0.4;
   const wires = useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(FESTOONS.wires, 3));
@@ -456,64 +305,45 @@ export function RooftopBar({ onPick }: { onPick: PickHandler }) {
   }, []);
   return (
     <>
-      <color attach="background" args={["#05030c"]} />
-      <fog attach="fog" args={["#1c0a3a", 40, 150]} />
-      <mesh material={SKY} scale={160} renderOrder={-1}>
-        <sphereGeometry args={[1, 32, 16]} />
-      </mesh>
-      <Stars
-        radius={120}
-        depth={20}
-        count={1200}
-        factor={4}
-        saturation={0.6}
-        fade
-        speed={calm ? 0 : 0.5}
+      <RoofSky
+        skyline={skyline}
+        windows={WINDOWS}
+        streetY={STREET_Y}
+        fog={[50, 190]}
+        fill={0.55}
+        sun={2.4}
       />
-      <mesh position={[40, 45, -110]}>
-        <circleGeometry args={[4, 40]} />
-        <meshBasicMaterial
-          color={hdr("#ffe6f4", 1.6)}
-          toneMapped={false}
-          fog={false}
-        />
-      </mesh>
-      <mesh geometry={skyline}>
-        <meshBasicMaterial map={windows} color="#c8b8d8" />
-      </mesh>
-      {/* the streets far below, a dark glow under the towers */}
-      <mesh rotation-x={-Math.PI / 2} position-y={STREET_Y}>
-        <circleGeometry args={[200, 32]} />
-        <meshBasicMaterial color="#2a1030" />
-      </mesh>
-      <hemisphereLight args={["#7a5cff", "#ff9a6a", 0.55]} />
       <pointLight
-        position={[(BAR.x0 + BAR.x1) / 2, 2.6, BAR.front + 0.8]}
+        position={[(BAR.x0 + BAR.x1) / 2, 2.4, BAR.front + 0.8]}
         color="#ffb070"
-        intensity={5}
+        intensity={evening ? 4 : 1}
         distance={8}
       />
       <Floor
         width={RAIL_X * 2}
         depth={LOBBY_Z - RAIL_Z}
         center={[0, (LOBBY_Z + RAIL_Z) / 2]}
-        color="#9a7a6a"
-        texture={{ id: "dark_wooden_planks", scale: 0.5 }}
-        mirror={0.15}
-        low={{ metalness: 0, roughness: 0.8 }}
+        color="#c8b090"
+        texture={{ id: "wood_floor_deck", scale: 0.6 }}
+        matte
+        roughness={0.8}
+        low={{ metalness: 0, roughness: 0.85 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS["rooftop-bar"]} color="#7fd8ff" />
-      <Rails />
+      <primitive object={roof} />
+      <Bottles rows={ROWS} seed={11} />
       <Kiosk />
-      <Bar />
       <FirePit />
-      <HighTables />
       <Furniture />
-      <Bulbs points={FESTOONS.bulbs} colors={BULB_COLORS} radius={0.045} />
-      <lineSegments geometry={wires}>
-        <lineBasicMaterial color="#6a5a50" />
-      </lineSegments>
+      {evening && (
+        <>
+          <Bulbs points={FESTOONS.bulbs} colors={BULB_COLORS} radius={0.045} />
+          <lineSegments geometry={wires}>
+            <lineBasicMaterial color="#6a5a50" />
+          </lineSegments>
+        </>
+      )}
       <SkylarkNpcs onDrink={orderCocktail} />
     </>
   );

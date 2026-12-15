@@ -8,6 +8,7 @@ import * as LUNE from "./lune.ts";
 import * as OPEN_WATER from "./openWater.ts";
 import * as REEF from "./dive.ts";
 import { CITY_AREA, CITY_BOUNDS, CITY_SPAWN } from "./city/layout.ts";
+import { PULSE_FLOOR, VELVET_ROOM_FLOOR } from "./clubFloors.ts";
 import { FOOD_ROOM_EXITS } from "./food/storefronts.ts";
 import {
   INTERIOR_EXIT,
@@ -141,36 +142,6 @@ export {
   isRoomId,
 } from "./roomTypes.ts";
 import type { RoomId, RoomDefinition } from "./roomTypes.ts";
-
-// Velvet Room (prototype lounge): walls at x = +-6 and z = -6, open towards the
-// camera at z = +6. The prototype clamped walking to x +-5.3, z -3.9..5.5,
-// which keeps the player in front of the bar counter. The notch on the right
-// wall wraps the round booth at (4.2, 0.7); every vertex and chord stays at
-// least 1.9 m from its center, the prototype's keep-out radius.
-const VELVET_ROOM_FLOOR: readonly Vec2[] = [
-  [-5.3, -3.9],
-  [5.3, -3.9],
-  [5.3, -1.0],
-  [4.2, -1.3],
-  [3.2, -1.05],
-  [2.45, -0.3],
-  [2.2, 0.7],
-  [2.45, 1.7],
-  [3.2, 2.45],
-  [4.2, 2.7],
-  [5.3, 2.4],
-  [5.3, 5.5],
-  [-5.3, 5.5],
-];
-
-// Pulse: a 10.8 m x 9.1 m dance club. The DJ booth and the podiums stand
-// behind the back edge at z = -3.5; the bar runs down the left wall.
-const PULSE_FLOOR: readonly Vec2[] = [
-  [-5.4, -3.5],
-  [5.4, -3.5],
-  [5.4, 5.6],
-  [-5.4, 5.6],
-];
 
 // The Violet Hour: an 8.6 m x 8.6 m bar. The bar counter runs along the back
 // wall, the pool table sits past the right edge and the regulars' corner is

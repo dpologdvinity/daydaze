@@ -10,6 +10,10 @@ export const BARS = { x: -7.6, z: 5 } as const;
 export const VAULT = { x: 7.6, z: -2 } as const;
 export const TRAMPOLINE = { x: 7.6, z: 4, r: 1.3 } as const;
 export const JUDGES = { x0: -2.4, x1: 2.4, z: -6.6 } as const;
+/** The foam pit by the south-east corner, the still-rings frame at the north-west and the equipment crates against the east wall (all clear of the routine's floor). */
+export const FOAM_PIT = { x0: 3.8, x1: 5.8, z0: 3.6, z1: 6 } as const;
+export const RINGS = { x0: -5.9, x1: -4.1, z0: -5.6, z1: -4.4 } as const;
+export const CRATES = { x0: 8.8, x1: 9.8, z0: -5.7, z1: -4.3 } as const;
 /** Benches along the south wall, facing the floor. */
 export const BENCH_Z = 7.2;
 export const BENCH_SEATS: readonly Vec2[] = [-3, -2, 2, 3].map((x): Vec2 => [
@@ -40,6 +44,7 @@ export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.z1,
 );
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  ...[FOAM_PIT, RINGS, CRATES].map((f) => box(f.x0, f.z0, f.x1, f.z1)),
   box(BEAM.x - 0.4, BEAM.z0, BEAM.x + 0.4, BEAM.z1),
   box(BARS.x - 1.2, BARS.z - 0.8, BARS.x + 1.2, BARS.z + 0.8),
   box(VAULT.x - 0.6, VAULT.z - 0.6, VAULT.x + 0.6, VAULT.z + 0.6),

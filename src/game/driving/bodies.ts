@@ -100,6 +100,16 @@ export const TRAFFIC_MIX: readonly (readonly [BodyKey, number])[] = [
   ["cop", 6],
 ];
 
+/** What stands at the curb: civilian bodies, a taxi now and then, no police. */
+export const PARKED_MIX: readonly (readonly [BodyKey, number])[] = [
+  ["sedan", 32],
+  ["hatch", 22],
+  ["suv", 24],
+  ["coupe", 12],
+  ["sports", 4],
+  ["taxi", 6],
+];
+
 /** The heavy vehicles of traffic. */
 export const HEAVY_MIX: readonly (readonly [BodyKey, number])[] = [
   ["ambulance", 1],
@@ -139,16 +149,18 @@ export const BODY_MASS: Readonly<
 
 /** Car paint: mostly real-world colors with a few of the city's neons. */
 export const CAR_COLORS = [
-  "#c8cbd4",
-  "#9ea3b0",
-  "#23252e",
-  "#8f1d2c",
-  "#25467a",
-  "#2f6b4f",
-  "#ff6b3d",
-  "#3fe0d0",
-  "#ff2f9a",
-  "#9b5cff",
-  "#ffb02e",
-  "#d6d1e6",
+  // the street as it is: white, silver, gray and black lead, then the few
+  // dark reds, blues and greens, one taxi yellow
+  "#e6e7e9",
+  "#dcdedf",
+  "#b8bbc0",
+  "#8c9096",
+  "#55585e",
+  "#1f2126",
+  "#141518",
+  "#6e1d24",
+  "#1f3558",
+  "#243c33",
+  "#8a7a5c",
+  "#e8b321",
 ] as const;

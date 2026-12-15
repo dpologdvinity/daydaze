@@ -23,7 +23,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from carried import BAGS as CARRIED  # noqa: E402
-OUT = os.path.join(HERE, ".cache", "out")
+OUT = os.environ.get("DOLL_OUT", os.path.join(HERE, ".cache", "out"))
 DEST = os.path.join(HERE, "..", "..", "..", "public", "closet")
 
 HAIR = [
@@ -34,6 +34,11 @@ HAIR = [
     "hijab", "head-wrap", "turban",
     # hair_built.py's braids (#396)
     "knotless", "knotless-waist", "jumbo-box", "goddess", "braid-pony",
+    # the 2026 cuts
+    "italian-bob", "french-bob", "butterfly", "wolf-cut", "bixie",
+    "collarbone-lob", "claw-clip", "messy-top-bun", "low-bun", "slick-pony",
+    "half-up-pony", "two-braids", "short-curls", "curtains", "messy-fringe",
+    "ivy-league", "short-locs", "man-bun",
 ]
 PRESETS = {
     "eye": ["almond", "round", "hooded", "upturned", "downturned"],

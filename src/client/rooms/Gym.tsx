@@ -8,6 +8,7 @@ import {
   BARS,
   BEAM,
   BENCH_Z,
+  CRATES,
   FLOOR_BOUNDS,
   JUDGES,
   SPRING,
@@ -23,6 +24,9 @@ import type { Player } from "../world/PlayerController.tsx";
 import { gym, leave, routineTime, tick } from "./gym/session.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
+import { buildGym } from "./gym/build.ts";
+import { disposeGroup } from "./food/real/kit.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
 import { Batch } from "./shared/batch.ts";
 import { GLOSS, painted, plant, poster } from "./shared/details.ts";
 import { groundMaps, surface } from "../city/worldTexture.ts";
@@ -46,9 +50,9 @@ const VINYL = surface("leather_white", {
   roughness: 0.45,
 });
 const RUBBER = surface("rubber_tiles", { scale: 1, color: "#6a8ae8" });
-const BLOCK = surface("concrete_wall_008", {
-  scale: 0.4,
-  color: "#6a5aa0",
+const BLOCK = surface("painted_brick", {
+  scale: 0.35,
+  color: "#fff8ee",
   roughness: 0.9,
 });
 const DESK = surface("wood_veneer", { scale: 1.5, color: "#8a5a4a" });
@@ -329,12 +333,41 @@ export function Gym({
 }) {
   const calm = useReducedMotion();
   const dressing = useMemo(buildDressing, []);
+  const fitout = useMemo(buildGym, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  const crates = useMemo(() => {
+    const cx = (CRATES.x0 + CRATES.x1) / 2;
+    const cz = (CRATES.z0 + CRATES.z1) / 2;
+    return [
+      [cx - 0.25, 0, cz - 0.3, 0.1],
+      [cx + 0.25, 0, cz - 0.3, -0.1],
+      [cx - 0.25, 0, cz + 0.3, 0],
+      [cx + 0.25, 0, cz + 0.3, 0.2],
+      [cx - 0.25, 0.25, cz - 0.3, 0.3],
+      [cx + 0.25, 0.25, cz + 0.3, -0.2],
+    ] as const;
+  }, []);
   return (
     <>
-      <color attach="background" args={["#0c0820"]} />
+      <color attach="background" args={["#cfd4de"]} />
       <primitive object={dressing} />
-      <fog attach="fog" args={["#140c2c", 16, 40]} />
-      <hemisphereLight args={["#f4f0ff", "#4a3a6a", 1]} />
+      <primitive object={fitout} />
+      <ShopSet
+        model="plastic_crate_02"
+        width={0.5}
+        depth={0.4}
+        height={0.25}
+        at={crates}
+      />
+      <ShopSet
+        model="wall_clock"
+        width={0.7}
+        depth={0.1}
+        height={0.7}
+        at={[[11, 5.4, FLOOR_BOUNDS.z0 - 2.48, 0]]}
+      />
+      <fog attach="fog" args={["#b8bece", 24, 70]} />
+      <hemisphereLight args={["#ffffff", "#8a8fa0", 1.4]} />
       <pointLight
         position={[0, 6.5, 0]}
         color="#fff4fa"
@@ -345,10 +378,10 @@ export function Gym({
         width={W}
         depth={D}
         center={[0, CZ]}
-        color="#c8a888"
+        color="#e6cfae"
         texture={{ id: "herringbone_parquet", scale: 0.5 }}
-        mirror={0.2}
-        low={{ metalness: 0, roughness: 0.6 }}
+        matte
+        roughness={0.6}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.gym} color={PINK} />

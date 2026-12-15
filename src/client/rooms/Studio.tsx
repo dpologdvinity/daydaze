@@ -1,21 +1,27 @@
-// Loft Studios music room scene: piano, drum kit, marimba and floor piano.
-// Walking near an instrument selects it in the studio session; each
-// instrument's eight playable parts are one instanced mesh that lights the note
-// just played for GLOW seconds.
+// Loft Studios, a working recording studio: the live room (brick, fabric
+// acoustic panels, gobos, mic stands, amps) and, through the window, the
+// control room with its console (./studiobuild/build.ts, one merged Kit). The
+// grand piano, drum kit, marimba and floor piano stand here. Walking near an
+// instrument selects it in the studio session; each instrument's eight
+// playable parts are one instanced mesh that lights the note just played for
+// GLOW seconds.
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type JSX } from "react";
+import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { BOUNDS, STATIONS, stationNear } from "../../game/studio.ts";
 import { surface } from "../city/worldTexture.ts";
+import { Kit } from "./food/real/kit.ts";
+import { buildStudio } from "./studiobuild/build.ts";
+import { Prop } from "./shared/Prop.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { Batch } from "./shared/batch.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
-import { canvasTex, GOLD, hdr } from "./shared/materials.ts";
+import { GOLD, hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { pick, studio } from "./studio/session.ts";
@@ -23,11 +29,9 @@ import { pick, studio } from "./studio/session.ts";
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
-const H = 4.4;
 /** Seconds a played key, bar, pad or drum stays lit. */
 const GLOW = 0.35;
 
-const BRICK = surface("brick_wall_02", { scale: 0.6, color: "#c87a6a" });
 const LACQUER = new THREE.MeshStandardMaterial({
   color: "#0c0a10",
   roughness: 0.15,
@@ -48,7 +52,6 @@ const DRUM_SHELL = new THREE.MeshStandardMaterial({
   metalness: 0.4,
   roughness: 0.25,
 });
-const RUG = surface("carpet_red", { scale: 0.7, color: "#d08a7a" });
 
 const BANDMATE: Look = {
   skin: "#94603f",
@@ -61,46 +64,10 @@ const BANDMATE: Look = {
   shadow: "#ffb02e",
 };
 
-/** Acoustic foam: wedge rows, shaded. */
-function foamTex() {
-  return canvasTex(
-    128,
-    128,
-    (ctx) => {
-      for (let y = 0; y < 128; y += 16) {
-        const g = ctx.createLinearGradient(0, y, 0, y + 16);
-        g.addColorStop(0, "#4a3a5a");
-        g.addColorStop(1, "#1a1020");
-        ctx.fillStyle = g;
-        ctx.fillRect(0, y, 128, 16);
-      }
-    },
-    [4, 4],
-  );
-}
-
-/** The room and the instruments' still parts, merged per material. */
-function useShell(foam: THREE.Texture) {
+/** The instruments' still parts, merged per material. */
+function useShell() {
   return useMemo(() => {
     const b = new Batch();
-    const FOAM = new THREE.MeshStandardMaterial({ map: foam, roughness: 1 });
-    b.add(new THREE.BoxGeometry(W + 0.4, H, 0.3), BRICK, {
-      position: [0, H / 2, z0 - 0.15],
-    });
-    for (const x of [x0 - 0.15, x1 + 0.15])
-      b.add(new THREE.BoxGeometry(0.3, H, D), BRICK, {
-        position: [x, H / 2, 0],
-      });
-    // foam panels on the side walls
-    for (const [x, ry] of [
-      [x0 + 0.02, Math.PI / 2],
-      [x1 - 0.02, -Math.PI / 2],
-    ] as const)
-      for (const z of [-3, 0, 3])
-        b.add(new THREE.PlaneGeometry(2, 1.6), FOAM, {
-          position: [x, 2.2, z],
-          rotation: [0, ry, 0],
-        });
     // the grand piano: body, raised lid on its prop, three legs, bench
     const p = STATIONS.piano;
     const [px, pz] = p.at;
@@ -171,16 +138,8 @@ function useShell(foam: THREE.Texture) {
       b.add(new THREE.BoxGeometry(0.06, 0.78, 0.6), ROSEWOOD, {
         position: [mx + lx, 0.39, mz],
       });
-    // a rug under the drums, amps by the wall
-    b.add(new THREE.BoxGeometry(3, 0.02, 2.4), RUG, {
-      position: [dx, 0.01, dz],
-    });
-    for (const ax of [6.6, 7.4])
-      b.add(new THREE.BoxGeometry(0.7, 1.1, 0.4), LACQUER, {
-        position: [ax, 0.55, z0 + 0.5],
-      });
     return b.build();
-  }, [foam]);
+  }, []);
 }
 
 const scratch = new THREE.Color();
@@ -330,9 +289,12 @@ export function Studio({
   player: Player;
 }): JSX.Element {
   const calm = useReducedMotion();
-  const foam = useMemo(foamTex, []);
-  useEffect(() => () => foam.dispose(), [foam]);
-  const shell = useShell(foam);
+  const shell = useShell();
+  const room = useMemo(() => {
+    const kit = new Kit();
+    buildStudio(kit);
+    return kit.build();
+  }, []);
   const lamp = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
     // walk up to an instrument and it's the one you play
@@ -344,7 +306,13 @@ export function Studio({
   return (
     <>
       <color attach="background" args={["#140a14"]} />
-      <hemisphereLight args={["#ffe8d0", "#3a1a2a", 1.3]} />
+      <hemisphereLight args={["#ffe8d0", "#3a1a2a", 1.5]} />
+      <pointLight
+        position={[0, 2.4, -8.6]}
+        color="#ffb86a"
+        intensity={5}
+        distance={9}
+      />
       <pointLight
         ref={lamp}
         position={[0, 3.8, -1]}
@@ -357,12 +325,79 @@ export function Studio({
         depth={D}
         color="#c89a7a"
         texture={{ id: "herringbone_parquet", scale: 0.5 }}
-        low={{ metalness: 0, roughness: 0.6 }}
+        matte
+        roughness={0.62}
+        low={{ metalness: 0, roughness: 0.62 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS["music-studio"]} color="#ffe066" />
+      <primitive object={room} />
       <primitive object={shell} />
       <Playable />
+      <Suspense fallback={null}>
+        <Prop
+          model="Sofa_01"
+          dir="nightlife"
+          width={2.2}
+          depth={0.9}
+          height={0.9}
+          position={[0, 0, z0 - 3.4]}
+          shade="#a89484"
+        />
+        <Prop
+          model="office-chair"
+          dir="home"
+          width={0.6}
+          depth={0.6}
+          height={1.0}
+          yaw={Math.PI}
+          shade="#40404a"
+          position={[0.3, 0, z0 - 2.7]}
+        />
+        <Prop
+          model="metal_stool_01"
+          dir="nightlife"
+          width={0.4}
+          depth={0.4}
+          height={0.65}
+          position={[5.6, 0, -1.7]}
+        />
+        <Prop
+          model="mid_century_lounge_chair"
+          dir="nightlife"
+          width={0.9}
+          depth={0.9}
+          height={0.9}
+          yaw={Math.PI / 2 + 0.4}
+          position={[-6.3, 0, 2.2]}
+        />
+        <Prop
+          model="tool_cart"
+          dir="nightlife"
+          width={0.7}
+          depth={0.45}
+          height={0.9}
+          yaw={-Math.PI / 2}
+          position={[7.4, 0, 3.3]}
+        />
+        <Prop
+          model="Ukulele_01"
+          dir="nightlife"
+          width={0.5}
+          depth={0.1}
+          height={0.17}
+          yaw={Math.PI / 2}
+          position={[-7.85, 1.7, -1.5]}
+        />
+        <Prop
+          model="desk_lamp_arm_01"
+          dir="nightlife"
+          width={0.3}
+          depth={0.3}
+          height={0.45}
+          position={[-2.1, 0.92, z0 - 1.55]}
+        />
+      </Suspense>
       <NeonText
         text="LOFT STUDIOS"
         color="#ffe066"
@@ -377,7 +412,7 @@ export function Studio({
         font={SCRIPT}
         width={1.4}
         k={3}
-        position={[5.2, 2.6, z0 + 0.05]}
+        position={[5.7, 3.3, z0 + 0.05]}
         flicker
       />
       <group

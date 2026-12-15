@@ -14,12 +14,19 @@
 
 import { useGLTF, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type JSX, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type JSX,
+  type ReactNode,
+} from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import {
   getUpSeconds,
   opponentClip,
+  type ClipPlan,
   type OpponentSense,
 } from "../../../game/opponents.ts";
 import { useQuality } from "../../world/quality.ts";
@@ -151,6 +158,33 @@ function dress(root: THREE.Object3D, look: OpponentLook, skin: THREE.Texture) {
   return { ...parts, owned };
 }
 
+/** The pieces of a figure `playPlan` works on. */
+type Playing = {
+  actions: Map<string, THREE.AnimationAction>;
+  played: { key: string; clip: string };
+};
+
+/** Start `plan`'s clip, crossfading from the one that was playing. */
+function playPlan(rig: Playing, plan: ClipPlan) {
+  const next = rig.actions.get(plan.clip);
+  const prev = rig.actions.get(rig.played.clip);
+  if (next) {
+    next.reset();
+    next.setLoop(plan.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+    next.clampWhenFinished = !plan.loop;
+    const length = next.getClip().duration;
+    // backward: from the last pose to the first, over the get-up time
+    next.timeScale = plan.reverse ? -length / getUpSeconds : 1;
+    if (plan.reverse) next.time = length;
+    next.play();
+    if (prev && prev !== next) prev.crossFadeTo(next, FADE, false);
+    // the first clip is in at full weight, so she never shows the bind pose
+    else next.setEffectiveWeight(1);
+  }
+  rig.played.key = plan.key;
+  rig.played.clip = plan.clip;
+}
+
 export function Opponent({
   look,
   drive,
@@ -182,23 +216,39 @@ export function Opponent({
     const actions = new Map<string, THREE.AnimationAction>();
     for (const clip of clips.animations)
       actions.set(clip.name, mixer.clipAction(clip));
-    return { root, mixer, actions, ...mats };
+    // The clip playing lives with the rig, so a rebuilt rig (a new quality
+    // tier's mesh) starts its own clip instead of inheriting "already
+    // playing" from the old one and standing in the bind pose, arms out.
+    const made = {
+      root,
+      mixer,
+      actions,
+      played: { key: "", clip: "" },
+      ...mats,
+    };
+    return made;
   }, [gltf, clips, look, skin]);
-  useEffect(
-    () => () => {
+  useLayoutEffect(() => {
+    // Start her first clip before the first frame is drawn. The cleanup below
+    // stops every action, and Strict Mode (or a remount) runs it and then
+    // this again on the same rig: starting from "nothing played" each time
+    // means she is never left in the bind pose, arms out.
+    rig.played.key = "";
+    rig.played.clip = "";
+    playPlan(rig, opponentClip(newOpponentPose().sense));
+    rig.mixer.update(0);
+    return () => {
       rig.mixer.stopAllAction();
       rig.root.traverse((o) => {
         if (isSkinnedMesh(o)) o.skeleton.dispose();
       });
       // the eyes' texture and the skin belong to the cache, the materials to us
       for (const m of rig.owned) m.dispose();
-    },
-    [rig],
-  );
+    };
+  }, [rig]);
 
   const group = useRef<THREE.Group>(null);
   const pose = useRef(newOpponentPose());
-  const state = useRef({ key: "", clip: "" });
 
   useFrame((_, dt) => {
     const g = group.current;
@@ -208,26 +258,7 @@ export function Opponent({
     g.position.set(p.x, 0, p.z);
     g.rotation.y = p.yaw;
     const plan = opponentClip(p.sense);
-    const s = state.current;
-    if (plan.key !== s.key) {
-      const next = rig.actions.get(plan.clip);
-      const prev = rig.actions.get(s.clip);
-      if (next) {
-        next.reset();
-        next.setLoop(plan.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
-        next.clampWhenFinished = !plan.loop;
-        const length = next.getClip().duration;
-        // backward: from the last pose to the first, over the get-up time
-        next.timeScale = plan.reverse ? -length / getUpSeconds : 1;
-        if (plan.reverse) next.time = length;
-        next.play();
-        if (prev && prev !== next) prev.crossFadeTo(next, FADE, false);
-        // the first clip is in at full weight, so she never shows the bind pose
-        else next.setEffectiveWeight(1);
-      }
-      s.key = plan.key;
-      s.clip = plan.clip;
-    }
+    if (plan.key !== rig.played.key) playPlan(rig, plan);
     rig.mixer.update(dt);
     // the vest glows with the rival's state; the pistol's muzzle with a shot
     const vest = rig.vest;

@@ -18,6 +18,12 @@ export const BENCH_Z = 2.4;
 export const BENCH_SEATS: readonly Vec2[] = [-4.5, -3.5, 3.5, 4.5].map(
   (x): Vec2 => [x, BENCH_Z],
 );
+/** A ball dispenser at the left of every bay, against its divider. */
+export const DISPENSER_Z = 0.3;
+export const DISPENSERS: readonly Vec2[] = BAY_XS.map((x): Vec2 => [
+  x - 1.15,
+  DISPENSER_Z,
+]);
 export const EXIT: Vec2 = [0, 5.6];
 export const SPAWN: Vec2 = [0, 4.4];
 export const RANGE_DOOR = {
@@ -45,6 +51,7 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...[-4.5, -1.5, 1.5, 4.5].map((x) =>
     box(x - 0.1, FLOOR_BOUNDS.z0, x + 0.1, TEE_Z + 1.6),
   ),
+  ...DISPENSERS.map(([x, z]) => box(x - 0.2, z - 0.18, x + 0.2, z + 0.18)),
   // the benches: thin, both sides clear
   box(-5.4, BENCH_Z - 0.1, -2.6, BENCH_Z + 0.1),
   box(2.6, BENCH_Z - 0.1, 5.4, BENCH_Z + 0.1),

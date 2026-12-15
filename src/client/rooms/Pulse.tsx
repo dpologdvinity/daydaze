@@ -12,18 +12,18 @@ import { GamePad } from "./shared/GamePad.tsx";
 import { LedFloor } from "./shared/LedFloor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { ClubLights } from "./pulse/DanceFloor.tsx";
-import { MirrorBall, Walls } from "./pulse/Decor.tsx";
-import { PulseSet } from "./pulse/Set.tsx";
+import { MirrorBall, PulseSet } from "./pulse/Set.tsx";
 import { PulseCrowd, PulseNpcs } from "./pulse/Npcs.tsx";
 import { DANCE } from "./pulse/layout.ts";
 import { drink } from "../effects/drunk.ts";
 
+// sweeping cones from the moving heads on the middle and rear trusses
 const BEAMS: readonly Beam[] = [
-  { position: [-3.4, 3.8, -6.4], color: "#ff2f9a", phase: 0 },
-  { position: [3.4, 3.8, -6.4], color: "#4fe3ff", phase: 2 },
-  { position: [0, 3.9, -6.6], color: "#9b5cff", phase: 4 },
-  { position: [-2, 3.3, -2.2], color: "#4fe3ff", phase: 1 },
-  { position: [2, 3.3, 3.2], color: "#ff2f9a", phase: 3 },
+  { position: [-3.2, 3.8, -1], color: "#ff2f9a", phase: 0 },
+  { position: [3.2, 3.8, -1], color: "#3fd8ff", phase: 2 },
+  { position: [0, 3.8, -1], color: "#9b5cff", phase: 4 },
+  { position: [-3.2, 3.8, 2.6], color: "#3fd8ff", phase: 1 },
+  { position: [3.2, 3.8, 2.6], color: "#ff2f9a", phase: 3 },
 ];
 
 /**
@@ -45,25 +45,24 @@ export function Pulse({
 }) {
   return (
     <>
-      <color attach="background" args={["#05010a"]} />
-      <fog attach="fog" args={["#14032a", 10, 26]} />
+      <color attach="background" args={["#030306"]} />
+      <fog attach="fog" args={["#0a0618", 12, 30]} />
       <ClubLights />
       <Beams beams={BEAMS} aim={[0, 0.5]} />
       <Floor
         width={13}
         depth={14}
         center={[0, 0.5]}
-        color="#6a4a80"
+        color="#2c2c34"
         texture={{ id: "brushed_concrete", scale: 0.4 }}
-        low={{ metalness: 0.2, roughness: 0.45 }}
-        mirror={0.5}
+        low={{ metalness: 0.1, roughness: 0.5 }}
+        mirror={0.25}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.pulse} color="#ff4fb3" />
-      <Walls />
       <LedFloor
         center={[DANCE.x, DANCE.y]}
-        colors={["#ff2f9a", "#9b5cff", "#3fe0d0", "#ffb02e"]}
+        colors={["#d4106f", "#6a35d0", "#1fa0d0", "#2a22c0"]}
       />
       <PulseSet />
       <MirrorBall />

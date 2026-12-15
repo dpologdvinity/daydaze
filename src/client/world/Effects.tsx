@@ -7,6 +7,7 @@ import {
   SMAA,
   ToneMapping,
   Vignette,
+  Noise,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { aoLook, type QualityTier } from "../../game/graphics.ts";
@@ -14,6 +15,7 @@ import type { RoomId } from "../../game/rooms.ts";
 import { ColorGrading } from "../effects/ColorGrading.tsx";
 import { DrunkPost } from "../effects/DrunkPost.tsx";
 import { AutoExposure } from "./AutoExposure.tsx";
+import { useDaylight } from "../city/daylight.ts";
 
 /**
  * The post stack. `post` adds bloom and the vignette (not with `natural`), `ao` adds ambient
@@ -43,6 +45,16 @@ export default function Effects({
   // it the edges are smoothed by SMAA instead. No halfRes: n8ao's half-size
   // target is a shim that three 0.187 rejects (it threw on every frame).
   const look = aoLook(tier);
+  // by day the city's sun pushes every white wall and car past the bloom
+  // threshold, so the glow waits for the neon (full strength indoors)
+  // and after dark it stays moderate: at full strength the lit windows of a
+  // block of towers bloom into a haze over the whole frame
+  const neon = useDaylight().neon;
+  const city = room === "city";
+  const glow = city ? 0.15 + 0.25 * neon : 1;
+  // only the neon, lamps and the brightest windows bloom in the city: the
+  // mipmap blur spreads anything over the threshold into a haze over the frame
+  const threshold = city ? 1 + 2 * (1 - glow) + 1.5 * neon : 1;
   return (
     <EffectComposer multisampling={ao ? 0 : 2}>
       {ao && (
@@ -56,18 +68,19 @@ export default function Effects({
       {post && (
         <Bloom
           mipmapBlur
-          luminanceThreshold={1}
+          luminanceThreshold={threshold}
           luminanceSmoothing={0.2}
-          intensity={bloom}
-          radius={0.72}
+          intensity={bloom * glow}
+          radius={city ? 0.5 : 0.72}
         />
       )}
       <DrunkPost room={room} />
       {natural && <AutoExposure />}
       <ToneMapping
-        mode={natural ? ToneMappingMode.NEUTRAL : ToneMappingMode.ACES_FILMIC}
+        mode={natural ? ToneMappingMode.NEUTRAL : ToneMappingMode.AGX}
       />
       {natural && <ColorGrading />}
+      {post && city && <Noise premultiply opacity={0.035} />}
       {post && !natural && <Vignette offset={0.28} darkness={0.72} />}
       {ao && <SMAA />}
     </EffectComposer>

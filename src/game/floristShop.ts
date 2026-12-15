@@ -52,6 +52,9 @@ export const FLOOR: readonly Vec2[] = box(
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   box(COUNTER.x0, BOUNDS.z0, COUNTER.x1, -4.2),
+  // the two glass-door coolers along the back wall
+  box(BOUNDS.x0, BOUNDS.z0, -2.7, -4.35),
+  box(2.7, BOUNDS.z0, BOUNDS.x1, -4.35),
   ...BUCKETS.map(({ at: [x, z] }) =>
     box(x - 0.55, z - 0.55, x + 0.55, z + 0.55),
   ),

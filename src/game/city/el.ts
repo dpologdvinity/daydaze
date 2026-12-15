@@ -276,7 +276,9 @@ export const stairsFoot = (station: ElStation): [number, number] => [
 ];
 /** Every box of the line: the trestle over the avenue, then each station's
  * platform, roof and stairs. `gaps` are the cross streets' x. */
-export function elBoxes(gaps: readonly number[]): ElBox[] {
+/** `detail` adds the plate-girder flanges, stiffeners, floor beams, cap
+ * brackets and base plates: a few thousand boxes the low tier skips. */
+export function elBoxes(gaps: readonly number[], detail = true): ElBox[] {
   const out: ElBox[] = [];
   const y = EL_DECK_Y;
   const length = EL_X1 - EL_X0 + 20;
@@ -301,6 +303,43 @@ export function elBoxes(gaps: readonly number[]): ElBox[] {
       sy: 1.1,
       sz: 0.5,
     });
+  if (detail) {
+    // built-up plate girders: flanges top and bottom, a stiffener every
+    // 2.5 m, and the floor beams that carry the deck between them
+    for (const z of [-2.2, 2.2])
+      for (const fy of [y - 0.38, y - 1.42])
+        out.push({
+          kind: "steel",
+          x: mid,
+          y: fy,
+          z,
+          sx: length,
+          sy: 0.08,
+          sz: 0.9,
+        });
+    for (let x = EL_X0 - 8; x <= EL_X1 + 8; x += 2.5) {
+      for (const z of [-2.2, 2.2])
+        for (const side of [-1, 1])
+          out.push({
+            kind: "steel",
+            x,
+            y: y - 0.9,
+            z: z + side * 0.3,
+            sx: 0.12,
+            sy: 1.0,
+            sz: 0.12,
+          });
+      out.push({
+        kind: "steel",
+        x,
+        y: y - 0.5,
+        z: 0,
+        sx: 0.25,
+        sy: 0.3,
+        sz: 4.4,
+      });
+    }
+  }
   for (const z of [-0.72, 0.72])
     out.push({
       kind: "rail",
@@ -332,6 +371,29 @@ export function elBoxes(gaps: readonly number[]): ElBox[] {
       sy: 0.7,
       sz: 16.4,
     });
+    if (detail) {
+      // a cap bracket under the beam and a base plate at the curb
+      for (const z of [-7.6, 7.6]) {
+        out.push({
+          kind: "steel",
+          x,
+          y: y - 1.75,
+          z,
+          sx: 1.3,
+          sy: 0.5,
+          sz: 1.3,
+        });
+        out.push({
+          kind: "steel",
+          x,
+          y: 0.3,
+          z,
+          sx: 1.3,
+          sy: 0.3,
+          sz: 1.3,
+        });
+      }
+    }
   }
   for (const s of EL_STATIONS) {
     const x = s.x;

@@ -9,7 +9,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
-const SIZE = 512;
+// TEXTURE_SIZE=1024 for the real-city facade and road sets, 512 otherwise
+const SIZE = Number(process.env.TEXTURE_SIZE ?? 512);
 const ROOT = join(import.meta.dirname, "..");
 const CACHE = join(ROOT, "art", "textures", ".cache");
 const OUT = join(ROOT, "public", "textures");
@@ -78,7 +79,64 @@ const SETS: readonly (readonly [string, Source, string?])[] = [
   ["concrete_pavement", "polyhaven"],
   // rooftops: tar paper and tarred gravel
   ["bitumen", "polyhaven"],
+  // real-city facades (src/client/city/realFacade.ts), fetched at 1024
+  ["red_brick_03", "polyhaven"],
+  ["brown_brick_02", "polyhaven"],
+  ["yellow_brick", "polyhaven"],
+  ["painted_brick", "polyhaven"],
+  ["white_bricks", "polyhaven"],
+  ["dark_brick_wall", "polyhaven"],
+  ["brick_wall_005", "polyhaven"],
+  ["worn_brick_wall", "polyhaven"],
+  ["factory_brick", "polyhaven"],
+  ["large_sandstone_blocks", "polyhaven"],
+  ["sandstone_blocks_05", "polyhaven"],
+  ["white_sandstone_blocks_02", "polyhaven"],
+  ["white_stucco", "polyhaven"],
+  ["yellow_plaster", "polyhaven"],
+  ["grey_plaster_02", "polyhaven"],
+  ["blue_plaster_wall", "polyhaven"],
+  ["concrete_panels", "polyhaven"],
+  ["precast_concrete_wall", "polyhaven"],
+  ["weathered_plank_siding", "polyhaven"],
+  ["white_planks_clean", "polyhaven"],
+  ["grey_roof_01", "polyhaven"],
+  ["roof_slates_02", "polyhaven"],
+  // real-city roads and sidewalks
+  ["road_damaged", "polyhaven"],
+  ["clean_asphalt", "polyhaven"],
+  ["asphalt_04", "polyhaven"],
+  ["cracked_concrete", "polyhaven"],
+  ["concrete_pavement_02", "polyhaven"],
+  ["pavement_05", "polyhaven"],
   ["tarred_gravel", "polyhaven"],
+  // real-city food interiors: quarry and white tile floors,
+  // terrazzo, subway tile, wicker and a light wood-look floor
+  ["brown_floor_tiles", "polyhaven"],
+  ["tiles_white_clean", "ambientcg", "Tiles133A"],
+  ["subway_tiles", "ambientcg", "Tiles036"],
+  ["terrazzo_light", "ambientcg", "Terrazzo002"],
+  ["wicker_weave", "ambientcg", "Wicker010A"],
+  ["wood_light_floor", "ambientcg", "Wood096"],
+  // real-city food interiors, second wave: hexagon tile floors (white and
+  // black, the bistro's and the patisserie's), mahogany bar wood and a white
+  // veined marble for the patisserie's case and tables
+  ["hex_tile_white", "ambientcg", "Tiles071"],
+  ["hex_tile_black", "ambientcg", "Tiles072"],
+  ["dark_wood", "polyhaven"],
+  ["marble_white", "ambientcg", "Marble014"],
+  // real-city park: a mown, mottled green lawn (ambientCG Grass004)
+  ["lawn_grass", "ambientcg", "Grass004"],
+  // real-city outdoor rooms: forest floor and trail dirt, a gravel farm yard,
+  // garden mulch and plaza granite
+  ["forest_ground_04", "polyhaven"],
+  ["stony_dirt_path", "polyhaven"],
+  ["gravel_ground_01", "polyhaven"],
+  ["wood_chips", "polyhaven"],
+  ["granite_tile_03", "polyhaven"],
+  // real-city water rooms: damp beach sand at the waterline and reef sand
+  ["damp_sand", "polyhaven"],
+  ["coast_sand_02", "polyhaven"],
 ];
 
 async function download(url: string, to: string) {

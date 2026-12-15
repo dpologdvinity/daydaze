@@ -13,7 +13,7 @@ import {
   type PropKind,
   type Surface,
 } from "./layout.ts";
-import { facingOf, labelUv, FURNITURE, STREET_DRESS } from "./dressing.ts";
+import { facingOf, FURNITURE, STREET_DRESS } from "./dressing.ts";
 import { CLUTTER, wiresWithin } from "./clutter.ts";
 import { STREET_FURNITURE } from "./vegetation.ts";
 import { dreamBuilding, type DreamSpot } from "./dream.ts";
@@ -44,15 +44,15 @@ export {
   type TreeSpot,
 } from "./instanceTypes.ts";
 
-/** How many tree models there are (public/models/nature/street-tree-*). */
-export const TREE_VARIANTS = 9;
-/** The first of the garden trees (two birches, two maples): the lawns of the
+/** How many tree models there are (public/models/nature/real-tree-*). */
+export const TREE_VARIANTS = 8;
+/** The first of the garden trees (a maple, a ginkgo and a beech): the lawns of the
  * Uptown park and Suburbia wear them among the street trees. */
 export const GARDEN_FIRST = 5;
-/** Share of a lawn's trees that are birches and maples. */
+/** Share of a lawn's trees that are garden trees. */
 const GARDEN_SHARE = 0.6;
 
-/** Whether (x, z) is on a lawn that gets birches and maples: Suburbia (west of
+/** Whether (x, z) is on a lawn that gets garden trees: Suburbia (west of
  * x -192, as cells.ts cuts it) or the Uptown park (park.ts PARK, with a margin
  * for the trees flanking its gate). */
 export function isGardenAt(x: number, z: number): boolean {
@@ -125,7 +125,7 @@ export const TRIANGLES: Record<Kind, number> = {
 const DASH_COLOR = "#e6bf4a";
 const SURFACE_COLOR = {
   // real asphalt and concrete: the night's color comes from the lights
-  road: "#4a4a52",
+  road: "#58585b",
   // the concrete texture and its lift carry the tone (sidewalkLook.ts), so
   // the instance color only tints a little: the plaza a shade warmer
   sidewalk: "#ffffff",
@@ -133,7 +133,8 @@ const SURFACE_COLOR = {
   // Beachside at night: weathered planks, moonlit sand
   boardwalk: "#d6cbbb",
   sand: "#e6d3ab",
-  lawn: "#88c46a",
+  // the grass photo carries the green; this only warms or cools it a little
+  lawn: "#9cc070",
 };
 
 type Box = { x0: number; z0: number; x1: number; z1: number };
@@ -389,13 +390,9 @@ function streetMarks(
     pieces(lip, cells, out.ledge, { y: 0.11, sy: 0.22, color: CURB_COLOR });
 }
 
-/** Entry-scale venue name, positioned at the existing door rather than on
- * the roof. Sculpted bodies and roofs come entirely from dream models. */
-function dreamSign(
-  b: Building,
-  out: Record<Kind, Instance[]>,
-  lights: Light[],
-): void {
+/** A venue's sign glow over its door. Sculpted bodies and roofs come
+ * entirely from dream models. */
+function dreamSign(b: Building, lights: Light[]): void {
   if (!b.sign) return;
   const { front: f, yaw: facingYaw } = facingOf(b);
   const yaw = facingYaw + (f.out1 < 0 ? Math.PI : 0);
@@ -403,25 +400,8 @@ function dreamSign(
     cos = Math.cos(yaw);
   const x = b.door?.position[0] ?? f.cx + (sin * (f.z1 - f.z0)) / 2;
   const z = b.door?.position[1] ?? f.cz + (cos * (f.z1 - f.z0)) / 2;
-  const sx = Math.min(6, f.w * 0.82);
-  const sign = {
-    x: x + sin * 0.12,
-    y: 4.8,
-    z: z + cos * 0.12,
-    sx,
-    sy: 1.25,
-    sz: 0.18,
-    rot: [0, yaw, 0] as const,
-  };
-  out.sign.push({ ...sign, color: "#29364d" });
-  out.label.push({
-    ...sign,
-    x: x + sin * 0.23,
-    z: z + cos * 0.23,
-    sz: 1,
-    color: b.sign.color,
-    uv: labelUv(b.sign.text),
-  });
+  // the venue's name is painted on its facade's sign band (the real city's
+  // realFacade.ts); only the glow over its door stays here
   lights.push({
     x: x + sin * 1.2,
     y: 4.8,
@@ -545,7 +525,7 @@ export function planCity(
     // Camera zoom no longer strips all architecture to its skyline twin.
     const detailRange = detailed ? (bayRange > 0 ? bayRange : 50) : 0;
     dream.push(...dreamBuilding(b, from, detailRange));
-    if (detailed && away < 85) dreamSign(b, instances, lights);
+    if (detailed && away < 85) dreamSign(b, lights);
   }
 
   const loaded = new Set(cells.map((c) => c.key));

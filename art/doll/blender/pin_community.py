@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Pins MakeHuman community clothes into a sources file for fetch_footwear.py.
+"""Pins MakeHuman community clothes (or hair) into a sources file for
+fetch_footwear.py.
 
     python3 art/doll/blender/pin_community.py art/doll/blender/src/garments-community.json \
         turtleneck=1104 bolero=1658 ...
@@ -15,9 +16,14 @@ for docs/assets.md. Some headers say "AGPL3 ... author Unknown": MakeClothes'
 default text, left in by uploaders who chose CC0 or CC-BY on the site; the
 site's license is the one the closet credits (as for the newsboy cap and
 the pantyhose before). Dev-only; nothing at build time runs it.
+
+Hair goes to .cache/mhassets/hair/ instead (doll_hair.py's COMMUNITY); pin it
+into src/hair-community.json with PIN_INTO=hair, naming each folder after
+its .mhclo file (doll_hair.py looks for hair/<name>/<name>.mhclo).
 """
 
 import json
+import os
 import sys
 from hashlib import sha256
 from pathlib import Path
@@ -26,7 +32,7 @@ from urllib.request import urlopen
 
 HERE = Path(__file__).resolve().parent
 INDEX = "https://files.makehumancommunity.org/sites/default/files/assets.json"
-DEST = HERE / ".cache" / "mhassets" / "clothes"
+DEST = HERE / ".cache" / "mhassets" / (os.environ.get("PIN_INTO") or "clothes")
 
 
 def https(url):

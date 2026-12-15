@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { pruneMorphs, readGlb, writeGlb } from "./pruneMorphs.ts";
 
 /** A one-mesh GLB whose targets move by the given extents, in meters. */
-function glbWith(extents: number[]) {
+function glbWith(extents: number[], names?: string[]) {
   const target = (_: number, i: number) => ({ POSITION: i, NORMAL: i });
   const json = {
     asset: { version: "2.0" },
@@ -18,7 +18,7 @@ function glbWith(extents: number[]) {
     meshes: [
       {
         weights: extents.map(() => 0),
-        extras: { targetNames: extents.map((_, i) => `k${i}`) },
+        extras: { targetNames: names ?? extents.map((_, i) => `k${i}`) },
         primitives: [0, 1].map(() => ({
           attributes: {},
           targets: extents.map(target),
@@ -75,5 +75,17 @@ test("hair also drops targets under 2.5 mm, face-feature keys and all target nor
   const kept = out.json.meshes[0];
   assert.deepEqual(kept.extras?.targetNames, ["face_round"]);
   for (const p of kept.primitives)
+    assert.equal(p.targets?.[0]?.NORMAL, undefined);
+});
+
+test("a still tuck key is kept, without its normals", () => {
+  const { glb, dropped } = pruneMorphs(
+    glbWith([0, 0, 0.02], ["k0", "tuck_waistcoat", "k2"]),
+  );
+  assert.equal(dropped, 1);
+  const { json } = readGlb(glb);
+  const mesh = json.meshes[0];
+  assert.deepEqual(mesh.extras?.targetNames, ["tuck_waistcoat", "k2"]);
+  for (const p of mesh.primitives)
     assert.equal(p.targets?.[0]?.NORMAL, undefined);
 });

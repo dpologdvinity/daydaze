@@ -1,6 +1,5 @@
 // The Mini Golf room: the course's holes, putting and the clubhouse hut, with
 // the shot rules in `game/minigolf.ts`.
-import { Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -20,10 +19,16 @@ import {
   type PuttResult,
 } from "../../game/minigolf.ts";
 import { ROOMS } from "../../game/rooms.ts";
+import { useDaylight } from "../city/daylight.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import { MiniGolfNpcs } from "./minigolf/Npcs.tsx";
 import { getCourse, leaveCourse, settle } from "./minigolf/session.ts";
+import { disposeGroup } from "./food/real/kit.ts";
+import { buildLinks, HUB } from "./minigolf/build.ts";
+import { distantSkyline, WINDOWS } from "./real/outdoor.ts";
+import { RoofSky } from "./real/RoofSky.tsx";
+import { ShopSet } from "./real/ShopSet.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
@@ -210,6 +215,28 @@ function Lighthouse({ x, z, r }: { x: number; z: number; r: number }) {
   );
 }
 
+/** The windmill's four blades, turning slowly on its hub. */
+function Blades() {
+  const calm = useReducedMotion();
+  const ref = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (ref.current && !calm) ref.current.rotation.z = -clock.elapsedTime * 0.6;
+  });
+  return (
+    <group ref={ref} position={[HUB[0], HUB[1], HUB[2]]}>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} rotation-z={(i * Math.PI) / 2} position={[0, 0, 0.02]}>
+          <planeGeometry args={[0.28, 2.2]} />
+          <meshStandardMaterial
+            color={i % 2 ? "#f4efe4" : "#c8302e"}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 /** Tiki torches round the course, flames flickering. */
 function Torches() {
   const calm = useReducedMotion();
@@ -346,33 +373,62 @@ function Play() {
 }
 
 /**
- * Lagoon Links, out on Beachside's sand: three holes under the stars by the
- * dark sea, curbed greens with rocks in the way, a red-and-white lighthouse
- * on the third whose lamp turns, tiki torches, palms, a bench and the
- * starter's hut. Play a round of three: aim, time the power, putt.
+ * Lagoon Links, out on Beachside's sand: three holes under the city's own sky by the
+ * sea, curbed greens with rocks in the way, a red-and-white lighthouse
+ * on the third whose lamp turns, a windmill, par signs, tiki torches, palms,
+ * a bench and the starter's hut. Play a round of three: aim, time the power, putt.
  */
 export function MiniGolf({ onPick }: { onPick: PickHandler }) {
-  const calm = useReducedMotion();
   const dressing = useMemo(buildDressing, []);
+  const fitout = useMemo(buildLinks, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  // the boardwalk's arcades and hotels, behind the course; the sea side is open
+  const skyline = useMemo(
+    () =>
+      distantSkyline(-0.3, {
+        near: 60,
+        far: 130,
+        count: 30,
+        low: 8,
+        high: 36,
+        arc: 1.2,
+        seed: 17,
+      }),
+    [],
+  );
+  useEffect(() => () => skyline.dispose(), [skyline]);
+  const night = useDaylight().neon > 0.55;
   return (
     <>
-      <color attach="background" args={["#0a0820"]} />
-      <fog attach="fog" args={["#140c2c", 18, 60]} />
-      <Stars
-        radius={60}
-        depth={10}
-        count={900}
-        factor={3}
-        saturation={0.5}
-        fade
-        speed={calm ? 0 : 0.4}
+      <RoofSky
+        skyline={skyline}
+        windows={WINDOWS}
+        streetY={-0.3}
+        fog={[50, 200]}
+        fill={0.9}
+        sun={2.4}
       />
-      <hemisphereLight args={["#6a5aa8", "#3a2a1a", 0.9]} />
-      <pointLight
-        position={[-1.5, 4, 1]}
-        color="#ffc890"
-        intensity={4}
-        distance={14}
+      <primitive object={fitout} />
+      <Blades />
+      <ShopSet
+        model="garden_gnome"
+        width={0.3}
+        depth={0.3}
+        height={0.6}
+        at={[
+          [HOLE_XS[1] - 1.2, 0, TEE_Z + 1.0, 0.6],
+          [HOLE_XS[2] + 1.5, 0, TEE_Z - 7.5, -0.5],
+        ]}
+      />
+      <ShopSet
+        model="rubber_duck_toy"
+        width={0.25}
+        depth={0.25}
+        height={0.25}
+        at={[
+          [BENCH[0] + 0.4, 0.46, BENCH[1], 0.4],
+          [(HUT.x0 + HUT.x1) / 2 + 1.1, 1.38, HUT.z0 - 0.3, 2.7],
+        ]}
       />
       <Floor
         width={26}
@@ -388,27 +444,10 @@ export function MiniGolf({ onPick }: { onPick: PickHandler }) {
       <mesh position={[0, 0.01, -40]} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[200, 54]} />
         <meshStandardMaterial
-          color="#0b2a4a"
-          emissive="#0a1a3a"
+          color={night ? "#0b2a4a" : "#2a86b8"}
+          emissive={night ? "#0a1a3a" : "#0a2a40"}
           roughness={0.15}
           metalness={0.4}
-        />
-      </mesh>
-      <mesh position={[8, 0.02, -40]} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[3, 54]} />
-        <meshBasicMaterial
-          color="#ffe6f4"
-          transparent
-          opacity={0.18}
-          depthWrite={false}
-        />
-      </mesh>
-      <mesh position={[8, 14, -66]}>
-        <circleGeometry args={[2.4, 32]} />
-        <meshBasicMaterial
-          color={hdr("#ffe6f4", 1.6)}
-          toneMapped={false}
-          fog={false}
         />
       </mesh>
       <PortalPads room={ROOMS["mini-golf"]} color={TEAL} />

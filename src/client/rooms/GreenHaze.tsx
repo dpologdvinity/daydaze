@@ -1,4 +1,5 @@
-// Green Haze, the 18+ weed and shroom lounge: brick shell, jar counter, grow
+// Green Haze, the 18+ weed and shroom lounge: a warm white shell with a wood
+// slat back wall and white ceiling (./greenhaze/build.ts), jar counter, grow
 // wall, couch nooks with regulars, a canvas mushroom mural and the budtender.
 // 18+ only: game/age.ts keeps the door shut, so never route real players here
 // before the age check ships.
@@ -13,11 +14,15 @@ import {
   COUNTER,
   GROW,
   NOOKS,
+  PLANTERS,
 } from "../../game/greenHaze.ts";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
+import { buildGreenHazeShop } from "./greenhaze/build.ts";
+import { disposeGroup } from "./food/real/kit.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
 import { Batch } from "./shared/batch.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
@@ -38,7 +43,11 @@ const W = x1 - x0;
 const D = z1 - z0;
 const H = 4.2;
 
-const BRICK = surface("brick_wall_02", { scale: 0.6, color: "#4a6a52" });
+// warm white paint, flat: a licensed shop's walls, not a plaster texture
+const WALL = new THREE.MeshStandardMaterial({
+  color: "#efe8da",
+  roughness: 0.9,
+});
 const WOOD = surface("wood_veneer", {
   scale: 1,
   color: "#8a5a3a",
@@ -56,6 +65,27 @@ const PLUM = surface("velour_velvet", {
 });
 const RUG = surface("carpet", { scale: 0.8, color: "#c08a4a" });
 const BRASS = GOLD;
+// polished concrete: a light, mottled warm gray that the set's relief rides on
+const CONCRETE = canvasTex(
+  128,
+  128,
+  (ctx) => {
+    ctx.fillStyle = "#c9c4ba";
+    ctx.fillRect(0, 0, 128, 128);
+    let r = 13;
+    const rand = () => {
+      r = (r * 16807) % 2147483647;
+      return r / 2147483647;
+    };
+    for (let i = 0; i < 90; i++) {
+      const g = 170 + Math.floor(rand() * 60);
+      ctx.fillStyle = `rgba(${g},${g - 4},${g - 12},0.22)`;
+      const s = 6 + rand() * 22;
+      ctx.fillRect(rand() * 128, rand() * 128, s, s);
+    }
+  },
+  [3, 3],
+);
 const GLASS = new THREE.MeshStandardMaterial({
   color: "#dff8ef",
   transparent: true,
@@ -191,12 +221,12 @@ function useShell(mural: THREE.Texture) {
   return useMemo(() => {
     const b = new Batch();
     const MURAL = new THREE.MeshBasicMaterial({ map: mural });
-    // brick walls on three sides
-    b.add(new THREE.BoxGeometry(W + 0.4, H, 0.3), BRICK, {
+    // painted walls on three sides
+    b.add(new THREE.BoxGeometry(W + 0.4, H, 0.3), WALL, {
       position: [0, H / 2, z0 - 0.15],
     });
     for (const x of [x0 - 0.15, x1 + 0.15])
-      b.add(new THREE.BoxGeometry(0.3, H, D), BRICK, {
+      b.add(new THREE.BoxGeometry(0.3, H, D), WALL, {
         position: [x, H / 2, 0],
       });
     // the mural over the east nook
@@ -420,6 +450,8 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
   const mural = useMemo(muralTex, []);
   useEffect(() => () => mural.dispose(), [mural]);
   const shell = useShell(mural);
+  const fitout = useMemo(buildGreenHazeShop, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
   const leaf = useMemo(leafPoints, []);
   const glow = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
@@ -429,8 +461,8 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
   return (
     <>
       <color attach="background" args={["#08120c"]} />
-      <fog attach="fog" args={["#10261a", 9, 24]} />
-      <hemisphereLight args={["#c8ffd8", "#2a0a3a", 1.5]} />
+      <fog attach="fog" args={["#26201a", 9, 24]} />
+      <hemisphereLight args={["#fff0dc", "#3a2a3a", 1.5]} />
       <pointLight
         position={[0, 3.4, 1]}
         color="#ffd8a0"
@@ -447,15 +479,26 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
       <Floor
         width={W}
         depth={D}
-        color="#8a6a5a"
-        texture={{ id: "dark_wooden_planks", scale: 0.5 }}
-        low={{ metalness: 0, roughness: 0.7 }}
+        color="#ffffff"
+        map={CONCRETE}
+        texture={{ id: "brushed_concrete", scale: 0.5 }}
+        matte
+        roughness={0.5}
         onPick={onPick}
       />
       <PortalPads room={ROOMS["green-haze"]} color={GREEN} />
       <primitive object={shell} />
+      <primitive object={fitout} />
+      <ShopSet
+        dir="food"
+        model="potted_plant_04"
+        width={0.6}
+        depth={0.6}
+        height={1.3}
+        at={PLANTERS.map(([x, z]) => [x, 0, z, 0] as const)}
+      />
       <Stock />
-      <group position={[-3.4, 2.7, z0 + 0.05]} scale={0.7}>
+      <group position={[-3.4, 2.7, z0 + 0.09]} scale={0.7}>
         {leaf.map((pts, i) => (
           <Neon key={i} points={pts} color={GREEN} k={3} radius={0.02} />
         ))}
@@ -466,7 +509,7 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
         font={MARQUEE}
         width={4.4}
         k={3.2}
-        position={[1.2, 3.4, z0 + 0.05]}
+        position={[1.2, 3.4, z0 + 0.09]}
       />
       <NeonText
         text="stay lifted"
@@ -474,7 +517,7 @@ export function GreenHaze({ onPick }: { onPick: PickHandler }): JSX.Element {
         font={SCRIPT}
         width={2.2}
         k={2.6}
-        position={[1.2, 2.75, z0 + 0.05]}
+        position={[1.2, 2.75, z0 + 0.09]}
         flicker
       />
       <NeonText

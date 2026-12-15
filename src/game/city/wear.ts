@@ -8,6 +8,7 @@
 // crisp. The sun stripes through the deck's ties are a separate, lighter
 // layer (SHADE_*), drawn as a texture band, not a mark.
 import { hash } from "./hash.ts";
+import { ROAD_EDGES, ROAD_NODES } from "./layout.ts";
 import { EL_DECK_Y, EL_X0, EL_X1, trestleColumns } from "./el.ts";
 import { roadBoxes } from "./streetPieces.ts";
 
@@ -20,6 +21,8 @@ export type Wear = {
   z: number;
   sx: number;
   sz: number;
+  /** Turn about y, so `sx` runs along a road that is not east-west. */
+  yaw?: number;
 };
 
 /** Marks sit a hair over the road (its top is at 0.04) and the lane dashes. */
@@ -44,6 +47,95 @@ const crossings = (): [number, number][] =>
 
 const blocked = (x: number, spans: readonly [number, number][], reach = 0) =>
   spans.some(([a, b]) => x > a - CLEAR - reach && x < b + CLEAR + reach);
+
+/**
+ * Every other road's wear, laid out the same way along each edge of the road
+ * graph: tire tracks in the lanes, oil where cars park, patches, a gutter
+ * smear along each curb, a drain and a cover now and then. The avenue under
+ * the El keeps avenueWear.
+ */
+export function roadWear(): Wear[] {
+  const at = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
+  const out: Wear[] = [];
+  ROAD_EDGES.forEach((e, k) => {
+    const a = at.get(e.from);
+    const b = at.get(e.to);
+    if (!a || !b) return;
+    // the avenue's own wear covers the El span
+    if (
+      a[1] === 0 &&
+      b[1] === 0 &&
+      Math.abs(a[0]) <= 192 &&
+      Math.abs(b[0]) <= 192
+    )
+      return;
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    const ux = dx / len;
+    const uz = dz / len;
+    const half = e.width / 2;
+    const lane = (half - 2.4) / 2;
+    const yaw = Math.atan2(-uz, ux);
+    const mark = (
+      kind: WearKind,
+      s: number,
+      t: number,
+      sx: number,
+      sz: number,
+    ) =>
+      out.push({
+        kind,
+        x: a[0] + ux * s - uz * t,
+        z: a[1] + uz * s + ux * t,
+        sx,
+        sz,
+        yaw,
+      });
+    for (const side of [-1, 1]) {
+      // tire tracks either side of each lane's center
+      for (const tire of [-1, 1])
+        for (let s = 12; s < len - 12;) {
+          const l = 6 + 7 * hash(k, s, side, tire);
+          const gap = 1 + 5 * hash(k, s, side, tire + 2);
+          if (s + l < len - 12 && hash(k, s, side, tire + 4) < 0.6)
+            mark("track", s + l / 2, side * lane + tire * TRACK_OFFSET, l, 0.5);
+          s += l + gap;
+        }
+      // the gutter: a long smear along the curb
+      mark("track", len / 2, side * (half - 0.3), len - 24, 0.55);
+      // drains at the curb, every 32 m
+      for (let s = 16; s < len - 12; s += 32)
+        mark("drain", s, side * (half - 0.45), 1.1, 0.5);
+    }
+    // oil where cars park, patches in the lanes, a cover now and then
+    for (let s = 12; s < len - 12; s += 7) {
+      const r = hash(k, s, 11);
+      if (r < 0.45)
+        mark(
+          "oil",
+          s + 3 * hash(k, s, 12),
+          (hash(k, s, 13) < 0.5 ? -1 : 1) * (half - 1.2) +
+            (hash(k, s, 14) - 0.5),
+          0.8 + 1.4 * hash(k, s, 15),
+          0.7 + 1.0 * hash(k, s, 16),
+        );
+    }
+    for (let s = 20; s < len - 16; s += 21)
+      if (hash(k, s, 22) < 0.6)
+        mark(
+          "patch",
+          s + 8 * hash(k, s, 21),
+          (hash(k, s, 23) < 0.5 ? -1 : 1) * lane + (hash(k, s, 24) - 0.5) * 1.5,
+          2.4 + 3 * hash(k, s, 25),
+          1.4 + 1.2 * hash(k, s, 26),
+        );
+    for (let s = 30; s < len - 16; s += 40)
+      if (hash(k, s, 31) < 0.7)
+        mark("cover", s, (hash(k, s, 32) - 0.5) * 2 * lane, 0.9, 0.9);
+  });
+  return out;
+}
 
 /** Every mark along the avenue, west to east. */
 export function avenueWear(): Wear[] {
