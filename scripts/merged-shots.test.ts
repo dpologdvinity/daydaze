@@ -105,6 +105,8 @@ test("the week README lists PRs newest first with a 320 px first image", () => {
   assert.match(md, /<img src="pr-2-new\/y\.jpg" width="320"/);
   assert.match(md, /<img src="pr-1-old\/x\.jpg" width="320"/);
   assert.doesNotMatch(md, /z\.jpg/);
+  assert.match(md, /\[2 screenshots\]/);
+  assert.match(md, /\[1 screenshot\]/);
 });
 
 test("the root README counts PRs per week and shows the latest 10 with thumbnails", () => {
