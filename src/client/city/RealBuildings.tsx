@@ -1,4 +1,5 @@
 // The real city's buildings: realFacade.ts geometry merged per 64 m chunk,
+// cspell:words aomap
 // drawn with four materials. Walls sample scanned brick, stone, plaster and
 // roofing from one texture array by world position (the layer and repeat ride
 // in the `aTex` attribute), so a chunk of twenty buildings in a dozen
