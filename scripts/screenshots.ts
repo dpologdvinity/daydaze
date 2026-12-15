@@ -3638,6 +3638,13 @@ const SHOTS: {
     touch: true,
     act: async (page: Page) => {
       await cityReady(page);
+      // the 4 s expansion would end before the slow renderer takes the shot
+      await page.evaluate(() => {
+        const native = window.setTimeout.bind(window);
+        Reflect.set(window, "setTimeout", (fn: TimerHandler, ms?: number) =>
+          native(fn, ms === 4000 ? 600_000 : ms),
+        );
+      });
       await page.getByRole("button", { name: "Venue details" }).click();
       await expect(
         page.getByRole("group", { name: "Your level" }),

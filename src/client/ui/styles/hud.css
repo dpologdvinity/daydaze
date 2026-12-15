@@ -79,6 +79,10 @@ header.venue {
 }
 
 /* the wallet and the level, side by side under the lines */
+.venue .ui-chip {
+  white-space: nowrap;
+}
+
 .venue .coins {
   grid-column: 1;
   margin-top: var(--s1);

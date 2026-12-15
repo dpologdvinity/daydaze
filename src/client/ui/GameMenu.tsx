@@ -13,6 +13,7 @@ import {
   type JSX,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import type { Graphics } from "../../game/graphics.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import {
@@ -99,74 +100,82 @@ export function GameMenu({
   }, [open]);
   return (
     <>
-      {open && (
-        <>
-          <div className="menu-scrim" aria-hidden="true" onClick={closeMenu} />
-          <Sheet
-            id="game-menu"
-            className="menu-dialog"
-            role="dialog"
-            title="Menu"
-            onClose={closeMenu}
-            closeLabel="Close menu"
-          >
-            {pane === "tiles" ? (
-              <>
-                {children}
-                <div className="game-menu-items">
-                  <button
-                    type="button"
-                    className="drink"
-                    aria-haspopup="dialog"
-                    onClick={() => {
-                      closeMenu();
-                      setGraphicsOpen(true);
-                    }}
-                  >
-                    <GraphicsIcon />
-                    Graphics
-                  </button>
-                  <button
-                    type="button"
-                    className="drink"
-                    aria-haspopup="dialog"
-                    onClick={() => {
-                      closeMenu();
-                      setCreditsOpen(true);
-                    }}
-                  >
-                    <CreditsIcon />
-                    Credits
-                  </button>
-                  <button
-                    type="button"
-                    className="drink"
-                    onClick={() => setPane("settings")}
-                  >
-                    <SettingsIcon />
-                    Settings
-                  </button>
-                </div>
-              </>
-            ) : (
-              <section className="menu-settings" aria-label="Settings">
-                <div className="menu-settings-head">
-                  <Button
-                    variant="ghost"
-                    aria-label="Back to menu"
-                    onClick={() => setPane("tiles")}
-                  >
-                    <BackIcon />
-                    Back
-                  </Button>
-                  <h3>Settings</h3>
-                </div>
-                {settings}
-              </section>
-            )}
-          </Sheet>
-        </>
-      )}
+      {/* drawn into the body: the dock this component sits in has
+          pointer-events none and its own stacking context */}
+      {open &&
+        createPortal(
+          <>
+            <div
+              className="menu-scrim"
+              aria-hidden="true"
+              onClick={closeMenu}
+            />
+            <Sheet
+              id="game-menu"
+              className="menu-dialog"
+              role="dialog"
+              title="Menu"
+              onClose={closeMenu}
+              closeLabel="Close menu"
+            >
+              {pane === "tiles" ? (
+                <>
+                  {children}
+                  <div className="game-menu-items">
+                    <button
+                      type="button"
+                      className="drink"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        closeMenu();
+                        setGraphicsOpen(true);
+                      }}
+                    >
+                      <GraphicsIcon />
+                      Graphics
+                    </button>
+                    <button
+                      type="button"
+                      className="drink"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        closeMenu();
+                        setCreditsOpen(true);
+                      }}
+                    >
+                      <CreditsIcon />
+                      Credits
+                    </button>
+                    <button
+                      type="button"
+                      className="drink"
+                      onClick={() => setPane("settings")}
+                    >
+                      <SettingsIcon />
+                      Settings
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <section className="menu-settings" aria-label="Settings">
+                  <div className="menu-settings-head">
+                    <Button
+                      variant="ghost"
+                      aria-label="Back to menu"
+                      onClick={() => setPane("tiles")}
+                    >
+                      <BackIcon />
+                      Back
+                    </Button>
+                    <h3>Settings</h3>
+                  </div>
+                  {settings}
+                </section>
+              )}
+            </Sheet>
+          </>,
+          document.body,
+        )}
       {graphicsOpen && (
         <Suspense fallback={null}>
           <GraphicsPanel
