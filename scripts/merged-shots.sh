@@ -23,13 +23,12 @@ fi
 work=$(mktemp -d)
 mkdir -p "$work/art" "$work/jpg"
 
-# 1. the PR: it must be merged; keep what the indexes need in pr.json
-gh pr view "$pr" --json number,title,url,mergeCommit,mergedAt,headRefOid,headRefName > "$work/raw.json"
+# 1. the PR: it must be merged (merged-shots.ts prepare keeps what the READMEs need)
+gh pr view "$pr" --json number,title,url,mergeCommit,mergedAt,headRefOid,headRefName,body > "$work/raw.json"
 if [[ $(jq -r '.mergedAt // ""' "$work/raw.json") == "" ]]; then
   echo "::error::PR #$pr is not merged"
   exit 1
 fi
-jq -c '{number, title, url, mergeSha: .mergeCommit.oid, mergedAt}' "$work/raw.json" > "$work/pr.json"
 sha=$(jq -r .headRefOid "$work/raw.json")
 ref=$(jq -r .headRefName "$work/raw.json")
 title=$(jq -r .title "$work/raw.json")
@@ -90,11 +89,8 @@ cd "$work/repo"
 git config user.name daydaze-bot
 git config user.email actions@users.noreply.github.com
 for attempt in 1 2 3; do
-  rm -rf shots/*/pr-"$pr"-*
-  dir=$(node --experimental-strip-types "$here/merged-shots.ts" path "$work/pr.json")
-  mkdir -p "$dir"
+  dir=$(node --experimental-strip-types "$here/merged-shots.ts" prepare "$work/raw.json" .)
   cp "$work"/jpg/*.jpg "$dir/"
-  cp "$work/pr.json" "$dir/pr.json"
   node --experimental-strip-types "$here/merged-shots.ts" index .
   git add -A
   if git diff --cached --quiet; then
