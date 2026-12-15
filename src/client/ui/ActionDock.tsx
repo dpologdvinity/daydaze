@@ -1,11 +1,14 @@
-// The dock's contextual actions as one compact control. Each action (the El
-// to a station, Hail a taxi, Drive your car, Take a seat) registers itself
-// with <DockAction>; <ActionDock> shows the one that ranks first as a pill and
-// folds the rest into a "More actions" disclosure beside it
-// (game/dockActions.ts picks which). Every action keeps its own accessible
-// name, so a screen reader and the keyboard reach all of them: the toggle is a
-// button with aria-expanded, its list follows it in focus order, Escape closes
-// it and hands focus back, and choosing an action closes it.
+// The dock's contextual actions as the action bar. Each action (the El to a
+// station, Hail a taxi, Drive your car, Take a seat) registers itself with
+// <DockAction>; <ActionDock> ranks them (game/dockActions.ts), shows the first
+// three in a row (two on a phone), the first as the primary button, and folds
+// the rest into a "More actions" disclosure with a count badge: a popover
+// above the bar on a desktop, a bottom sheet on a phone. Every action keeps
+// its own accessible name, so a screen reader and the keyboard reach all of
+// them: the toggle is a button with aria-expanded, its list follows it in
+// focus order, Escape closes it and hands focus back, and choosing an action
+// closes it. Labels past 22 characters are cut by the kit Button, which keeps
+// the full text as the tooltip and the accessible name.
 
 import {
   createContext,
@@ -19,13 +22,13 @@ import {
   type JSX,
   type ReactNode,
 } from "react";
-import { splitActions } from "../../game/dockActions.ts";
+import { dockSlots, layoutActions } from "../../game/dockActions.ts";
+import { Button, Count, Sheet, usePhoneLayout } from "./kit/index.ts";
 
 type Spec = {
   id: string;
   priority: number;
   label: string;
-  className: string;
   run: () => void;
 };
 
@@ -37,8 +40,8 @@ type Registry = {
 const DockContext = createContext<Registry | null>(null);
 
 /** Holds the registered actions; renders `children` (the actions, which draw
- * nothing themselves, and any plain buttons) and then the primary pill and the
- * More menu. Put it inside the dock's action capsule. */
+ * nothing themselves, and any plain buttons), then the shown actions and the
+ * More menu. Put it inside the action bar (`.dock-actions`). */
 export function ActionDock({
   children,
 }: {
@@ -57,9 +60,9 @@ export function ActionDock({
     }),
     [],
   );
-  const { primary, more } = splitActions([...specs.values()]);
+  const phone = usePhoneLayout();
+  const { shown, more } = layoutActions([...specs.values()], dockSlots(phone));
   const [open, setOpen] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const listId = useId();
   // a menu with nothing left in it is shut
@@ -71,7 +74,9 @@ export function ActionDock({
       // the dressing room and the menu also close on Escape: this one is first
       e.stopPropagation();
       setOpen(false);
-      toggle.current?.focus();
+      root.current
+        ?.querySelector<HTMLButtonElement>(".dock-more-toggle")
+        ?.focus();
     };
     const onPointer = (e: PointerEvent) => {
       if (e.target instanceof Node && !root.current?.contains(e.target))
@@ -84,23 +89,34 @@ export function ActionDock({
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [isOpen]);
+  const list = more.map((a) => (
+    <Button
+      key={a.id}
+      variant="secondary"
+      onClick={() => {
+        setOpen(false);
+        a.run();
+      }}
+    >
+      {a.label}
+    </Button>
+  ));
   return (
     <DockContext.Provider value={registry}>
       {children}
-      {primary && (
-        <button
-          type="button"
-          className={primary.className}
-          onClick={primary.run}
+      {shown.map((a, i) => (
+        <Button
+          key={a.id}
+          variant={i === 0 ? "primary" : "secondary"}
+          onClick={a.run}
         >
-          {primary.label}
-        </button>
-      )}
+          {a.label}
+        </Button>
+      ))}
       {more.length > 0 && (
         <div className="dock-more" ref={root}>
-          <button
-            ref={toggle}
-            type="button"
+          <Button
+            variant="secondary"
             className="dock-more-toggle"
             aria-label="More actions"
             aria-expanded={isOpen}
@@ -108,31 +124,37 @@ export function ActionDock({
             onClick={() => setOpen(!isOpen)}
           >
             <span aria-hidden="true">More</span>
-            <span className="dock-more-count" aria-hidden="true">
-              {more.length}
-            </span>
-          </button>
-          <div
-            id={listId}
-            className="dock-more-list"
-            role="group"
-            aria-label="More actions"
-            hidden={!isOpen}
-          >
-            {more.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                className={a.className}
-                onClick={() => {
-                  setOpen(false);
-                  a.run();
-                }}
+            <Count value={more.length} aria-hidden="true" />
+          </Button>
+          {phone ? (
+            isOpen && (
+              <Sheet
+                title="More"
+                className="dock-more-sheet"
+                onClose={() => setOpen(false)}
+                closeLabel="Close more actions"
               >
-                {a.label}
-              </button>
-            ))}
-          </div>
+                <div
+                  id={listId}
+                  className="dock-more-list"
+                  role="group"
+                  aria-label="More actions"
+                >
+                  {list}
+                </div>
+              </Sheet>
+            )
+          ) : (
+            <div
+              id={listId}
+              className="dock-more-list"
+              role="group"
+              aria-label="More actions"
+              hidden={!isOpen}
+            >
+              {list}
+            </div>
+          )}
         </div>
       )}
     </DockContext.Provider>
@@ -145,13 +167,11 @@ export function DockAction({
   id,
   priority,
   label,
-  className = "drink",
   onClick,
 }: {
   id: string;
   priority: number;
   label: string;
-  className?: string;
   onClick: () => void;
 }): null {
   const registry = useContext(DockContext);
@@ -162,8 +182,8 @@ export function DockAction({
   const run = useCallback(() => latest.current(), []);
   useEffect(() => {
     if (!registry) return;
-    registry.add({ id, priority, label, className, run });
+    registry.add({ id, priority, label, run });
     return () => registry.remove(id);
-  }, [registry, id, priority, label, className, run]);
+  }, [registry, id, priority, label, run]);
   return null;
 }

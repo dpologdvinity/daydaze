@@ -53,7 +53,9 @@ import { openShop } from "./shopRequest.ts";
 import { takePhoto } from "../world/Photo.tsx";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
 import { CocktailIcon, RideIcon } from "./icons.tsx";
+import { holdChatSlot } from "./ChatBar.tsx";
 import { DancePicker, HoldPicker } from "./DancePicker.tsx";
+import { MoodSwitch } from "./MoodSwitch.tsx";
 import type { ChallengeSave } from "../../game/challenges.ts";
 import { PRIDE_CLUBS } from "../../game/prideNight.ts";
 import { PrideTicker } from "./PrideTicker.tsx";
@@ -582,14 +584,6 @@ export function Overlay({
         )}
       </Suspense>
       <div className="dock">
-        {mood === "dance" && <DancePicker move={dance} onPick={setDance} />}
-        {(mood === "pose" || mood === "sit") && (
-          <HoldPicker
-            kind={mood}
-            hold={holds[mood]}
-            onPick={(id) => setHolds({ ...holds, [mood]: id })}
-          />
-        )}
         <div className="dock-actions" role="group" aria-label="Room actions">
           <ActionDock>
             {room === "city" && (
@@ -709,52 +703,61 @@ export function Overlay({
                 </button>
               </>
             )}
-            <VenueGames room={room} onPlay={onPlayGame} />
-            {room === "thrift-temple" && (
-              <button
-                type="button"
-                className="drink"
-                onClick={() => openShop("thrift", "Thrift Temple")}
-              >
-                Shop at Thrift Temple
-              </button>
-            )}
-            {room === "salon" && (
-              <button
-                type="button"
-                className="drink"
-                onClick={() => openShop("salon", "The Blowout Bar")}
-              >
-                Shop at the Blowout Bar
-              </button>
-            )}
-            {room === "galleria" && (
-              <nav className="venue-games" aria-label="Shops in this mall">
-                {GALLERIA_STORES.map((store) =>
-                  store.shop ? (
-                    <button
-                      key={store.id}
-                      type="button"
-                      onClick={() =>
-                        store.shop && openShop(store.shop, store.name)
-                      }
-                    >
-                      Shop at {store.name}
-                    </button>
-                  ) : null,
-                )}
-              </nav>
-            )}
           </ActionDock>
         </div>
+        <div className="dock-say">
+          {mood === "dance" && <DancePicker move={dance} onPick={setDance} />}
+          {(mood === "pose" || mood === "sit") && (
+            <HoldPicker
+              kind={mood}
+              hold={holds[mood]}
+              onPick={(id) => setHolds({ ...holds, [mood]: id })}
+            />
+          )}
+          <div className="dock-say-row">
+            <MoodSwitch value={mood} onPick={setMood} options={PLAYER_MOODS} />
+            {/* ChatBar draws itself in here (ui/ChatBar.tsx) */}
+            <div className="dock-chat" ref={holdChatSlot} />
+          </div>
+        </div>
+        {/* the room's games and shops: compact chips at the bottom right */}
+        <div className="dock-nav">
+          <VenueGames room={room} onPlay={onPlayGame} />
+          {(room === "thrift-temple" || room === "salon") && (
+            <nav className="venue-games" aria-label="Shops in this room">
+              <button
+                type="button"
+                onClick={() =>
+                  room === "thrift-temple"
+                    ? openShop("thrift", "Thrift Temple")
+                    : openShop("salon", "The Blowout Bar")
+                }
+              >
+                {room === "thrift-temple"
+                  ? "Shop at Thrift Temple"
+                  : "Shop at the Blowout Bar"}
+              </button>
+            </nav>
+          )}
+          {room === "galleria" && (
+            <nav className="venue-games" aria-label="Shops in this mall">
+              {GALLERIA_STORES.map((store) =>
+                store.shop ? (
+                  <button
+                    key={store.id}
+                    type="button"
+                    onClick={() =>
+                      store.shop && openShop(store.shop, store.name)
+                    }
+                  >
+                    Shop at {store.name}
+                  </button>
+                ) : null,
+              )}
+            </nav>
+          )}
+        </div>
         <div className="dock-modes">
-          <Segmented
-            className="moods"
-            label="Mood"
-            value={mood}
-            onPick={setMood}
-            options={PLAYER_MOODS}
-          />
           <GameMenu graphics={graphics} setGraphics={setGraphics}>
             <LadderPanel
               progression={progression}

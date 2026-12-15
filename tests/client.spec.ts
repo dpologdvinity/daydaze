@@ -702,17 +702,24 @@ test("the city screen keeps only the essentials; the rest is in the menu", async
   await expect(menu).toHaveCount(0);
 });
 
-test("the city dock shows one action and the rest under More actions, by keyboard too", async ({
+test("the city dock shows three actions in a bar and the rest under More actions, by keyboard too", async ({
   page,
 }) => {
   test.setTimeout(330_000);
-  await page.goto(`${STILL}&room=city`);
-  await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
-  const drive = page.getByRole("button", { name: "Drive your car" });
+  // beside Downtown's El stairs: the El to each other station, Drive and Take a
+  // seat (the last to rank), so at least four actions compete for three slots
+  await page.goto(`${LOW}&room=city&at=28,9.5`);
+  const view = page.getByRole("img", { name: "3D room view" });
+  await expect(view).toHaveAttribute("data-frames", "10", { timeout: 150_000 });
+  const bar = page.getByRole("group", { name: "Room actions" });
+  const el = bar.getByRole("button", {
+    name: "Ride the El to Chinatown and Koreatown",
+  });
   const seat = page.getByRole("button", { name: "Take a seat" });
   const more = page.getByRole("button", { name: "More actions", exact: true });
-  await expect(drive).toBeVisible();
-  // the rest waits behind the toggle, out of sight and out of the tab order
+  await expect(el).toBeVisible({ timeout: 150_000 });
+  // the first three sit in the bar; the seat waits behind the toggle, out of
+  // sight and out of the tab order
   await expect(more).toHaveAttribute("aria-expanded", "false");
   await expect(seat).toHaveCount(0);
   await more.focus();
