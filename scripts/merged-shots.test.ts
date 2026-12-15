@@ -174,10 +174,10 @@ test("describe without the template keeps the body, demotes headings, protects c
   );
   assert.equal(describe("<!-- only a comment -->", repo), "");
   // comments that rebuild each other, and one that never closes
-  assert.equal(describe("a <!<!-- x -->-- b", repo), "a  b");
+  assert.equal(describe("a <!<!-- x -->-- b", repo), "a &lt;!-- b");
   assert.equal(
     describe("keep\n<!-- never closed\nhidden?", repo),
-    "keep\n never closed\nhidden?",
+    "keep\n&lt;!-- never closed\nhidden?",
   );
   assert.equal(describe("###### deep", repo), "###### deep");
 });
