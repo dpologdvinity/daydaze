@@ -189,7 +189,8 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     `merged-shots.yml` commits its shots as JPEGs to
     `dpologdvinity/daydaze-artifacts`, browsable by week and PR at
     `https://github.com/dpologdvinity/daydaze-artifacts/tree/master/shots`
-    (README galleries; rerun by hand with `-f pr=<n>`).
+    (README galleries; a sweep every 10 minutes catches auto-merged PRs; rerun
+    one by hand with `-f pr=<n>`).
     Every screenshot and recording run is also kept forever as a release on
     `dpologdvinity/daydaze-artifacts` (`scripts/archive-run.sh`; the PR
     comment and the run summary link it).
