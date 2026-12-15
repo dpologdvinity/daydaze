@@ -3,8 +3,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -13,7 +15,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
+  describe,
   prDir,
+  prepare,
   renderPrReadme,
   renderRootReadme,
   renderWeekReadme,
@@ -29,19 +33,25 @@ const pr = (over: Partial<MergedPr> = {}): MergedPr => ({
   number: 808,
   title: "fix(city): draw cars' full bodies",
   url: "https://github.com/o/r/pull/808",
-  mergeSha: "5a5fcf96eda135d016e75e20ebfab7a0f159983d",
   mergedAt: "2026-12-15T04:29:56Z",
+  mergeCommit: "5a5fcf96eda135d016e75e20ebfab7a0f159983d",
+  headSha: "edabbd0f061428b88b4a0dd8a7c0d0f3f293fa66",
   ...over,
 });
 
 /** A scanned PR: the metadata plus where it lives and what it holds. */
-const entry = (over: Partial<MergedPr>, images: string[]): ShotPr => {
+const entry = (
+  over: Partial<MergedPr>,
+  images: string[],
+  description = "",
+): ShotPr => {
   const p = pr(over);
   return {
     ...p,
     week: weekId(new Date(p.mergedAt)),
     dir: `pr-${p.number}-${slugify(p.title)}`,
     images,
+    description,
   };
 };
 
@@ -79,34 +89,125 @@ test("prDir is shots/<week>/pr-<n>-<slug>", () => {
   );
 });
 
-test("the PR README links the PR, names the merge and captions every image", () => {
-  const md = renderPrReadme(pr({ title: "feat: [wip] <b>" }), [
-    "a.jpg",
-    "b.jpg",
-  ]);
+test("the PR README links the PR twice, names the merge and captions every image", () => {
+  const md = renderPrReadme(
+    entry({ title: "feat: [wip] <b>" }, ["a.jpg", "b.jpg"], "It did things."),
+  );
   assert.match(
     md,
-    /^# \[#808 feat: \\\[wip\\\] \\<b\\>\]\(https:\/\/github.com\/o\/r\/pull\/808\)/,
+    /^# \[#808 feat: \\\[wip\\\] \\<b\\>\]\(https:\/\/github.com\/o\/r\/pull\/808\)\n\nhttps:\/\/github.com\/o\/r\/pull\/808\n/,
   );
   assert.match(md, /5a5fcf9/);
   assert.match(md, /2026-12-15 04:29 UTC/);
+  assert.match(md, /## What this PR did\n\nIt did things\.\n/);
   assert.match(md, /!\[a\]\(a\.jpg\)\n\n\*a\*/);
   assert.match(md, /!\[b\]\(b\.jpg\)\n\n\*b\*/);
+  assert.doesNotMatch(md, /Previous|Next/);
+  assert.doesNotMatch(renderPrReadme(entry({}, ["a.jpg"])), /What this PR did/);
 });
 
-test("the week README lists PRs newest first with a 320 px first image", () => {
-  const old = entry({ number: 1, title: "old" }, ["x.jpg"]);
-  const newer = entry(
-    { number: 2, title: "new", mergedAt: "2026-12-16T00:00:00Z" },
-    ["y.jpg", "z.jpg"],
+test("the PR README links the previous and next PR's gallery", () => {
+  const prev = entry(
+    { number: 7, title: "older [x]", mergedAt: "2026-12-08T00:00:00Z" },
+    ["a.jpg"],
   );
-  const md = renderWeekReadme("2026-W51", [old, newer]);
-  assert.ok(md.indexOf("#2 new") < md.indexOf("#1 old"));
-  assert.match(md, /<img src="pr-2-new\/y\.jpg" width="320"/);
-  assert.match(md, /<img src="pr-1-old\/x\.jpg" width="320"/);
-  assert.doesNotMatch(md, /z\.jpg/);
+  const next = entry(
+    { number: 9, title: "newer", mergedAt: "2026-12-22T00:00:00Z" },
+    ["a.jpg"],
+  );
+  const md = renderPrReadme(entry({}, ["a.jpg"]), prev, next);
+  assert.match(
+    md,
+    /Previous: \[#7 older \\\[x\\\]\]\(\.\.\/\.\.\/2026-W50\/pr-7-older-x\/README\.md\) \| Next: \[#9 newer\]\(\.\.\/\.\.\/2026-W52\/pr-9-newer\/README\.md\)/,
+  );
+  assert.match(renderPrReadme(entry({}, ["a.jpg"]), prev), /Previous: .*\n/);
+  assert.doesNotMatch(renderPrReadme(entry({}, ["a.jpg"]), prev), /Next/);
+});
+
+test("describe keeps the What and why section, strips comments and checklists, links issue numbers", () => {
+  const repo = "https://github.com/o/r";
+  const body = [
+    "## What and why",
+    "",
+    "<!-- What this changes. -->",
+    "Fixes the cars, see #12 and (#13).",
+    "",
+    "## Overview",
+    "Heading inside",
+    "",
+    "## How it was checked",
+    "",
+    "- [x] `npm run verify` is green",
+    "- [ ] more",
+  ].join("\n");
+  assert.equal(
+    describe(body, repo),
+    "Fixes the cars, see [#12](https://github.com/o/r/issues/12) and (#13).",
+  );
+});
+
+test("describe without the template keeps the body, demotes headings, protects code and links", () => {
+  const repo = "https://github.com/o/r";
+  const body = [
+    "# Title",
+    "Closes #5, not [#6](http://x/6) or a/b#7 or `#8`.",
+    "",
+    "",
+    "",
+    "```sh",
+    "# not a heading, #9",
+    "```",
+    "- [ ] todo",
+    "- item",
+  ].join("\r\n");
+  assert.equal(
+    describe(body, repo),
+    [
+      "### Title",
+      "Closes [#5](https://github.com/o/r/issues/5), not [#6](http://x/6) or a/b#7 or `#8`.",
+      "",
+      "```sh",
+      "# not a heading, #9",
+      "```",
+      "- item",
+    ].join("\n"),
+  );
+  assert.equal(describe("<!-- only a comment -->", repo), "");
+  // comments that rebuild each other, and one that never closes
+  assert.equal(describe("a <!<!-- x -->-- b", repo), "a &lt;!-- b");
+  assert.equal(
+    describe("keep\n<!-- never closed\nhidden?", repo),
+    "keep\n&lt;!-- never closed\nhidden?",
+  );
+  assert.equal(describe("###### deep", repo), "###### deep");
+});
+
+test("the week README lists PRs newest first, the newest three at full width", () => {
+  const prs = [1, 2, 3, 4, 5].map((n) =>
+    entry({ number: n, title: `p${n}`, mergedAt: `2026-12-1${n}T00:00:00Z` }, [
+      `s${n}.jpg`,
+      `t${n}.jpg`,
+    ]),
+  );
+  const md = renderWeekReadme("2026-W51", prs);
+  const order = [5, 4, 3, 2, 1].map((n) => md.indexOf(`#${n} p${n}`));
+  assert.deepEqual(
+    [...order].sort((a, b) => a - b),
+    order,
+  );
+  for (const n of [5, 4, 3])
+    assert.match(md, new RegExp(`<img src="pr-${n}-p${n}/s${n}\\.jpg" alt=`));
+  for (const n of [2, 1])
+    assert.match(
+      md,
+      new RegExp(`<img src="pr-${n}-p${n}/s${n}\\.jpg" width="320"`),
+    );
+  assert.doesNotMatch(md, /t\d\.jpg/);
   assert.match(md, /\[2 screenshots\]/);
-  assert.match(md, /\[1 screenshot\]/);
+  assert.match(
+    renderWeekReadme("w", [entry({}, ["x.jpg"])]),
+    /\[1 screenshot\]/,
+  );
 });
 
 test("the root README counts PRs per week and shows the latest 10 with thumbnails", () => {
@@ -130,23 +231,25 @@ test("the root README counts PRs per week and shows the latest 10 with thumbnail
   assert.match(md, /daydaze-artifacts/);
 });
 
-test("scanShots reads shots/<week>/pr-*/pr.json and sorted jpgs, skipping junk", () => {
+test("scanShots reads shots/<week>/pr-*/meta.json and sorted jpgs, skipping junk", () => {
   const root = mkdtempSync(join(tmpdir(), "merged-shots-"));
   try {
     const dir = join(root, prDir(pr()));
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "pr.json"), JSON.stringify(pr()));
+    writeFileSync(join(dir, "meta.json"), JSON.stringify(pr()));
+    writeFileSync(join(dir, "description.md"), "What it did");
     for (const f of ["b.jpg", "a.jpg", "README.md"])
       writeFileSync(join(dir, f), "x");
     const bad = join(root, "shots/2026-W51/pr-9-bad");
     mkdirSync(bad, { recursive: true });
-    writeFileSync(join(bad, "pr.json"), "{not json");
+    writeFileSync(join(bad, "meta.json"), "{not json");
     mkdirSync(join(root, "shots/notes"), { recursive: true });
     const found = scanShots(root);
     assert.equal(found.length, 1);
     assert.equal(found[0]?.number, 808);
     assert.deepEqual(found[0]?.images, ["a.jpg", "b.jpg"]);
     assert.equal(found[0]?.week, "2026-W51");
+    assert.equal(found[0]?.description, "What it did");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -158,23 +261,43 @@ function withRepo(run: (root: string) => void): void {
   try {
     const dir = join(root, prDir(pr()));
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "pr.json"), JSON.stringify(pr()));
+    writeFileSync(join(dir, "meta.json"), JSON.stringify(pr()));
     for (const f of ["a.jpg", "b.jpg"]) writeFileSync(join(dir, f), "x");
+    const older = pr({
+      number: 5,
+      title: "older",
+      mergedAt: "2026-12-08T00:00:00Z",
+    });
+    const olderDir = join(root, prDir(older));
+    mkdirSync(olderDir, { recursive: true });
+    writeFileSync(join(olderDir, "meta.json"), JSON.stringify(older));
+    writeFileSync(join(olderDir, "c.jpg"), "x");
     const wrong = join(root, "shots/2026-W51/pr-7-wrong");
     mkdirSync(wrong, { recursive: true });
-    writeFileSync(join(wrong, "pr.json"), JSON.stringify({ number: "7" }));
+    writeFileSync(join(wrong, "meta.json"), JSON.stringify({ number: "7" }));
     run(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 }
 
-test("writeIndexes writes the PR, week and root READMEs and skips a wrong pr.json", () => {
+test("writeIndexes writes the PR, week and root READMEs and skips a wrong meta.json", () => {
   withRepo((root) => {
     writeIndexes(root);
     const read = (path: string): string =>
       readFileSync(join(root, path), "utf8");
     assert.match(read(`${prDir(pr())}/README.md`), /!\[a\]\(a\.jpg\)/);
+    // the chain reads both ways, across weeks
+    assert.match(
+      read(`${prDir(pr())}/README.md`),
+      /Previous: \[#5 older\]\(\.\.\/\.\.\/2026-W50\/pr-5-older\/README\.md\)/,
+    );
+    assert.doesNotMatch(read(`${prDir(pr())}/README.md`), /Next/);
+    assert.match(read("shots/2026-W50/pr-5-older/README.md"), /Next: \[#808 /);
+    assert.doesNotMatch(
+      read("shots/2026-W50/pr-5-older/README.md"),
+      /Previous/,
+    );
     assert.match(read("shots/2026-W51/README.md"), /#808/);
     assert.doesNotMatch(read("shots/2026-W51/README.md"), /#7 /);
     assert.match(
@@ -184,7 +307,50 @@ test("writeIndexes writes the PR, week and root READMEs and skips a wrong pr.jso
   });
 });
 
-test("the command line prints a PR's folder, builds the indexes and rejects bad input", () => {
+/** The JSON `gh pr view` prints for PR 808. */
+const raw = (over: Record<string, unknown> = {}): string =>
+  JSON.stringify({
+    number: 808,
+    title: "fix(city): draw cars' full bodies",
+    url: "https://github.com/o/r/pull/808",
+    mergeCommit: { oid: "5a5fcf96eda135d016e75e20ebfab7a0f159983d" },
+    mergedAt: "2026-12-15T04:29:56Z",
+    headRefOid: "edabbd0f061428b88b4a0dd8a7c0d0f3f293fa66",
+    body: "## What and why\n\nFixes #12.\n\n## How\n\n- [ ] x",
+    ...over,
+  });
+
+test("prepare replaces the PR's folder, writing meta.json and description.md", () => {
+  withRepo((root) => {
+    const rawPath = join(root, "raw.json");
+    writeFileSync(rawPath, raw());
+    // an old folder of the same PR under another slug goes away, PR 80 stays
+    const stale = join(root, "shots/2026-W50/pr-808-old-title");
+    mkdirSync(stale, { recursive: true });
+    const other = join(root, "shots/2026-W50/pr-80-keep");
+    mkdirSync(other, { recursive: true });
+    const dir = prepare(rawPath, root);
+    assert.equal(dir, prDir(pr()));
+    assert.deepEqual(
+      JSON.parse(readFileSync(join(root, dir, "meta.json"), "utf8")),
+      pr(),
+    );
+    assert.equal(
+      readFileSync(join(root, dir, "description.md"), "utf8"),
+      "Fixes [#12](https://github.com/o/r/issues/12).",
+    );
+    assert.deepEqual(readdirSync(join(root, dir)).sort(), [
+      "description.md",
+      "meta.json",
+    ]);
+    assert.equal(existsSync(stale), false);
+    assert.equal(existsSync(other), true);
+    writeFileSync(rawPath, raw({ mergedAt: null }));
+    assert.throws(() => prepare(rawPath, root), /not a merged PR/);
+  });
+});
+
+test("the command line prepares a PR's folder, builds the indexes and rejects bad input", () => {
   const script = new URL("./merged-shots.ts", import.meta.url).pathname;
   const run = (...args: string[]): string =>
     execFileSync(
@@ -196,13 +362,13 @@ test("the command line prints a PR's folder, builds the indexes and rejects bad 
       },
     );
   withRepo((root) => {
-    const meta = join(root, "pr.json");
-    writeFileSync(meta, JSON.stringify(pr()));
-    assert.equal(run("path", meta).trim(), prDir(pr()));
+    const rawPath = join(root, "raw.json");
+    writeFileSync(rawPath, raw());
+    assert.equal(run("prepare", rawPath, root).trim(), prDir(pr()));
     run("index", root);
     assert.match(readFileSync(join(root, "README.md"), "utf8"), /#808/);
-    writeFileSync(meta, "{}");
-    assert.throws(() => run("path", meta), /not a merged PR/);
+    writeFileSync(rawPath, "{}");
+    assert.throws(() => run("prepare", rawPath, root), /not a merged PR/);
     assert.throws(() => run("nonsense"), /usage/);
   });
 });
