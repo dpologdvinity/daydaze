@@ -14,6 +14,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import {
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -120,24 +121,15 @@ function prepare(o: THREE.Object3D): void {
 /** One venue's room at its placement, readied for the city each frame. */
 function Interior({
   venue,
-  low,
   children,
 }: {
   venue: RoomId;
-  low: boolean;
   children: ReactNode;
 }): JSX.Element | null {
   const group = useRef<THREE.Group>(null);
   const w = WALK_INS.find((p) => p.venue === venue);
-  const inView = useMemo(() => w && walkInVisibility(w), [w]);
-  // before every draw: a light mounted late (after a Suspense) never lights
-  // the city for even one frame
-  useFrame(({ camera }) => {
-    const room = group.current;
-    if (!room) return;
-    room.visible = !low || !inView || inView(camera);
-    if (room.visible) room.traverse(prepare);
-  });
+  // Prepare even hidden rooms so LateWarmup can compile their filled materials.
+  useFrame(() => group.current?.traverse(prepare));
   if (!w) return null;
   return (
     <group
@@ -168,7 +160,46 @@ export function WalkInInteriors({
   const [venues, setVenues] = useState<readonly RoomId[]>([]);
   const frame = useRef(0);
   const scene = useThree((state) => state.scene);
+  const rooms = useRef<THREE.Group>(null);
   const doll = useRef<THREE.Object3D | null>(null);
+  const visible = useMemo(
+    () =>
+      new Map(WALK_INS.map((w) => [`walk-in-${w.venue}`, walkInVisibility(w)])),
+    [],
+  );
+  useLayoutEffect(() => {
+    if (tier !== "low" || !rooms.current) return;
+    const root = rooms.current;
+    const previous = scene.onBeforeRender;
+    // Three calls this with the final camera before collecting renderable
+    // objects. A camera cut can reveal the room on that same draw.
+    const cull: typeof previous = (
+      renderer,
+      renderedScene,
+      camera,
+      target,
+      material,
+      group,
+    ) => {
+      previous.call(
+        scene,
+        renderer,
+        renderedScene,
+        camera,
+        target,
+        material,
+        group,
+      );
+      for (const room of root.children) {
+        room.visible = visible.get(room.name)?.(camera) ?? true;
+      }
+    };
+    scene.onBeforeRender = cull;
+    return () => {
+      if (scene.onBeforeRender === cull) scene.onBeforeRender = previous;
+      for (const room of root.children) room.visible = true;
+    };
+  }, [scene, tier, visible]);
   useEffect(
     () => () => {
       mountedInteriors.set({ venues: [] });
@@ -201,11 +232,13 @@ export function WalkInInteriors({
   });
   return (
     <EmbeddedRoom.Provider value>
-      {venues.map((venue) => (
-        <Interior key={venue} venue={venue} low={tier === "low"}>
-          {renderRoom(venue)}
-        </Interior>
-      ))}
+      <group ref={rooms}>
+        {venues.map((venue) => (
+          <Interior key={venue} venue={venue}>
+            {renderRoom(venue)}
+          </Interior>
+        ))}
+      </group>
     </EmbeddedRoom.Provider>
   );
 }

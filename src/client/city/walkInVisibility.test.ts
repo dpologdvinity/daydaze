@@ -40,3 +40,10 @@ test("a storefront stays visible through a window when its door is out of view",
     true,
   );
 });
+
+test("an opening can reveal the room even when it is closer than the near clip", () => {
+  const camera = cameraAt([113, 1.2, 13.75], [113, 1.2, 21]);
+  camera.near = 0.5;
+  camera.updateProjectionMatrix();
+  assert.equal(visible(camera), true);
+});

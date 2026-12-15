@@ -34,6 +34,10 @@ export function walkInVisibility(
       camera.matrixWorldInverse,
     );
     frustum.setFromProjectionMatrix(projection);
+    // The near clip can cut through the doorway while leaving the room
+    // visible beyond it. Keep the plane facing forward but move it to the eye.
+    const near = frustum.planes[5];
+    near.setFromNormalAndCoplanarPoint(near.normal, point);
     for (const opening of openings) {
       if (frustum.intersectsBox(opening)) return true;
     }
