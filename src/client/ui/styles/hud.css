@@ -189,9 +189,15 @@ header.venue {
     display: block;
   }
 
+  /* the whole hint shows while the card is open */
+  header.venue[data-expanded="true"] .venue-sub {
+    max-height: none;
+  }
+
   header.venue[data-expanded="true"] .level-hud {
     display: inline-flex;
     grid-column: 1 / -1;
+    justify-self: start;
   }
 
   .venue-toggle {
