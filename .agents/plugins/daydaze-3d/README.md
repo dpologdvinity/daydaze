@@ -7,7 +7,7 @@ An Antigravity plugin that gives the agent browser and three.js debugging MCP se
 | File | What it does |
 | --- | --- |
 | `plugin.json` | The plugin manifest (its name, `daydaze-3d`) |
-| `mcp_config.json` | MCP servers it starts through `npx`: `chrome-devtools` (attached to a Chrome with remote debugging on `127.0.0.1:9222`) and `threejs-devtools-mcp` (project scope) |
+| `mcp_config.json` | MCP servers: `chrome-devtools` (started through `npx`, attached to a Chrome with remote debugging on `127.0.0.1:9222`) and `threejs-devtools-mcp` (connects to the shared server from `scripts/threejs-devtools-server.sh` at `http://localhost:9231/mcp`) |
 
 ## Notes
 

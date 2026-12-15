@@ -11,16 +11,8 @@
       "env": {}
     },
     "threejs-devtools-mcp": {
-      "type": "stdio",
-      "command": "npx",
-      "args": [
-        "threejs-devtools-mcp",
-        "--scope",
-        "project"
-      ],
-      "env": {
-        "BROWSER": "none"
-      }
+      "type": "http",
+      "url": "http://localhost:9231/mcp"
     },
     "playwright": {
       "command": "npx",

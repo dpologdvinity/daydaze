@@ -8,7 +8,7 @@ when something seems missing; update this file when the owner changes them.
 
 | Server | Use | Notes |
 | --- | --- | --- |
-| `threejs-devtools-mcp` | inspect the live three.js scene: scene tree, draw-call breakdown, materials, textures, instanced meshes, skeletons, perf snapshot | point it at the dev server (`set_dev_port`), then open its proxy in a browser with `scripts/threejs-bridge.ts` (full Chromium; the headless shell segfaults here): steps and the `__dd` / `window.labScene` fallback in `docs/dev-tools.md`. LIVE PREVIEW tools change the browser only, never source. Claude, Codex and Antigravity |
+| `threejs-devtools-mcp` | inspect the live three.js scene: scene tree, draw-call breakdown, materials, textures, instanced meshes, skeletons, perf snapshot | one shared HTTP server for all three agents: `bash scripts/threejs-devtools-server.sh` (:9231), pointed at Vite on :5173 (`set_dev_port` to change); for a specific page open its proxy with `scripts/threejs-bridge.ts` (full Chromium; the headless shell segfaults here): steps and the `__dd` / `window.labScene` fallback in `docs/dev-tools.md`. LIVE PREVIEW tools change the browser only, never source. Claude, Codex and Antigravity |
 | `chrome-devtools` | live Chrome on 127.0.0.1:9222: perf traces, console, network, screenshots | Claude, Codex and Antigravity |
 | `context7` (plugin + standalone) | library docs (three, drei, R3F, Vite, Playwright…) | duplicate entries, harmless |
 | `meshy` | AI 3D generation | Claude only; costs the owner credits: ask first; subscription ends ~2026-11-16 |

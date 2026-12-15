@@ -271,9 +271,22 @@ use CI so the local machine only needs to render a small sample.
 
 ## Inspecting with the threejs-devtools MCP
 
-`threejs-devtools-mcp` (`.mcp.json`) needs a browser tab on its proxy, and
-the dev machine has no desktop Chrome. Playwright's default headless shell
-segfaults here (exit 139), but its full `chromium` channel works:
+`threejs-devtools-mcp` needs a browser tab on its proxy, and the dev machine
+has no desktop Chrome. Claude (`.mcp.json`), Codex (`.codex/config.toml`) and
+Antigravity (`.agents/plugins/daydaze-3d/`) all connect to one shared server
+instead of each spawning their own. Start it once, next to `npm run dev`:
+
+```bash
+bash scripts/threejs-devtools-server.sh   # MCP on :9231, bridge on :9230
+```
+
+It points at `http://localhost:5173` (`DEV_URL=... bash ...` for another
+port) and launches its own headless full Chromium (CDP on :9229), so no tab
+opens on your desktop and the agents' tools work once it is up. If it isn't
+running, the MCP client shows the server as failed to connect. Playwright's
+default headless shell segfaults here (exit 139), but its full `chromium`
+channel works. For a specific page (`room=city&quality=low`), use the manual
+flow:
 
 1. `npm run dev -- --port <port> --strictPort &` (note the PID).
 2. MCP `set_dev_port <port>`, then `bridge_status` prints the proxy URL

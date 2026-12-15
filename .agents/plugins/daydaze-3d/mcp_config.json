@@ -9,15 +9,7 @@
       ]
     },
     "threejs-devtools-mcp": {
-      "command": "npx",
-      "args": [
-        "threejs-devtools-mcp",
-        "--scope",
-        "project"
-      ],
-      "env": {
-        "BROWSER": "none"
-      }
+      "serverUrl": "http://localhost:9231/mcp"
     }
   }
 }
