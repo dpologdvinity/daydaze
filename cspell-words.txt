@@ -1237,6 +1237,7 @@ renderable
 rendysix
 renice
 rescans
+reshoots
 resurfacer
 resynced
 retarget
@@ -1380,6 +1381,7 @@ spinbutton
 splashback
 splashless
 spyder
+srcx
 starchild
 starla
 starlite
