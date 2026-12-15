@@ -39,7 +39,8 @@ import {
   JEEPNEY_WHEELS,
   steerAngle,
 } from "../../game/driving/wheels.ts";
-import { NEAR_BODY, useTrafficBodies } from "./trafficBodies.ts";
+import { useTrafficBodies } from "./trafficBodies.ts";
+import { carIsFar } from "../../game/city/carDetail.ts";
 import { blankHeist, COPS, heistFrame } from "../../game/city/heist.ts";
 import { blankChase, CHASE_COPS, chaseFrame } from "../../game/city/chase.ts";
 import { chaseClock, heistClock } from "./eventClocks.ts";
@@ -531,7 +532,10 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         pursuer.x,
         pursuer.z,
         pursuer.yaw,
-        tier === "low",
+        carIsFar(
+          tier,
+          Math.hypot(pursuer.x - player.pos.x, pursuer.z - player.pos.z),
+        ),
         pursuer.travel,
         0,
         true,
@@ -556,7 +560,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         car.x,
         car.z,
         car.yaw,
-        tier === "low" || distance > NEAR_BODY,
+        carIsFar(tier, distance),
         heistTravel[k],
         0,
         true,
@@ -581,7 +585,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         car.x,
         car.z,
         car.yaw,
-        tier === "low" || distance > NEAR_BODY,
+        carIsFar(tier, distance),
         chaseTravel[k],
         0,
         true,
@@ -639,7 +643,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
           pose.x,
           pose.z,
           pose.yaw,
-          tier === "low" || distance > NEAR_BODY,
+          carIsFar(tier, distance),
           travel,
           steer,
           true,
