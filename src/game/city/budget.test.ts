@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { CHAT_GROUPS, nearestChatGroups } from "./chatGroups.ts";
 import { CHAT_DOLLS, CHAT_RADIUS } from "./tuning.ts";
-import { CITY_SPAWN } from "./layout.ts";
+import { BUILDINGS, CITY_SPAWN } from "./layout.ts";
+import { standInTriangles } from "./standIn.ts";
 import { DREAM_KINDS, DREAM_LANDMARKS, type DreamSpot } from "./dream.ts";
 import { DREAM_LANDMARK_COST } from "./dreamLandmarkCosts.generated.ts";
 import { DREAM_MODEL_COST } from "./dreamCosts.generated.ts";
@@ -252,15 +253,17 @@ test("traffic is priced from the shipped car bodies, more on a road than on a la
   assert.ok(onLawn.triangles < dearestOwn);
 });
 
-test("the park gate, the dearest low-tier view, stays at or under 270k triangles", () => {
+// 270k until the far stand-in (standIn.ts, 6k triangles priced whole) joined
+// the tally; the 300k ceiling is untouched.
+test("the park gate, the dearest low-tier view, stays at or under 280k triangles", () => {
   const gate = lowTierCost([254, -270]);
-  assert.ok(gate.triangles <= 270_000, `${gate.triangles} triangles`);
+  assert.ok(gate.triangles <= 280_000, `${gate.triangles} triangles`);
   assert.ok(gate.drawCalls <= 235, `${gate.drawCalls} draw calls`);
   // and every spot around it, on a fine grid (the dearest is a step off the gate)
   for (let x = 200; x <= 300; x += 8)
     for (let z = -320; z <= -230; z += 8) {
       const { triangles } = lowTierCost([x, z]);
-      assert.ok(triangles <= 270_000, `${triangles} triangles at ${x},${z}`);
+      assert.ok(triangles <= 280_000, `${triangles} triangles at ${x},${z}`);
     }
 });
 
@@ -395,4 +398,10 @@ test("every pedestrian's doll fits the per-walker cap the low tier's budget pric
     assert.ok(cost.tris <= PED_DOLL_TRIS, `${i}: ${cost.tris} triangles`);
     assert.ok(cost.parts <= PED_DOLL_CALLS, `${i}: ${cost.parts} draw calls`);
   }
+});
+
+test("the low tier prices the far stand-in: one draw and every building's massing", () => {
+  const cost = lowTierCost(CITY_SPAWN.position);
+  assert.equal(cost.parts.standIn, standInTriangles(BUILDINGS));
+  assert.ok(cost.parts.standIn > 0);
 });

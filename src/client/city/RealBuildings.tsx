@@ -9,10 +9,12 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { BUILDINGS, type Building } from "../../game/city/layout.ts";
+import { FACADE_RADIUS } from "../../game/city/standIn.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useDetail } from "../world/quality.ts";
 import { useDaylight } from "./daylight.ts";
+import { createFarStandIn } from "./farStandIn.ts";
 import {
   type Attach,
   type Attachments,
@@ -37,11 +39,10 @@ export const facadeProps = createStore<{
   escape: readonly Attach[];
 }>({ ac: [], escape: [] });
 
-/** Chunks within this distance of the player are built and drawn: the whole
- * city on the high tiers; on the low tier three chunks out, past which the
- * fog has most of a facade's detail anyway and SwiftShader and old laptops
- * cannot afford the millions of triangles the far facades add. */
-const RADIUS = { low: 192, high: 520 } as const;
+/** Chunks within this distance of the player are built and drawn (the low
+ * tier's smaller radius is explained at FACADE_RADIUS; past it the far
+ * stand-in draws each building's massing). */
+const RADIUS = FACADE_RADIUS;
 const DIFF_SIZE = 1024;
 const DETAIL_SIZE = 512;
 
@@ -482,13 +483,29 @@ export function RealBuildings() {
   const signs = materials?.[4];
   if (signs) signs.emissiveIntensity = 0.5 * day.neon;
   const group = useMemo(() => new THREE.Group(), []);
+  // the low tier's far stand-in; the high tier's radius covers the city
+  const standIn = useMemo(
+    () => (detail === "low" ? createFarStandIn(CHUNKS) : null),
+    [detail],
+  );
+  if (standIn) standIn.material.emissiveIntensity = 0.9 * day.neon;
   const built = useMemo(() => new Map<string, THREE.Mesh>(), []);
   const hung = useMemo(() => new Map<string, Attachments>(), []);
   const { at } = cityReal.use();
 
   useEffect(() => {
+    if (!standIn) return;
+    group.add(standIn.mesh);
+    return () => {
+      group.remove(standIn.mesh);
+      standIn.dispose();
+    };
+  }, [group, standIn]);
+
+  useEffect(() => {
     if (!materials) return;
     let grew = false;
+    const standing = new Set<string>();
     for (const [key, list] of CHUNKS) {
       const [cx, cz] = key.split(",").map((n) => (Number(n) + 0.5) * 64);
       const near =
@@ -506,7 +523,10 @@ export function RealBuildings() {
         group.add(mesh);
       }
       if (mesh) mesh.visible = near;
+      if (mesh && near) standing.add(key);
     }
+    // the stand-in draws only the chunks whose real facades are not standing
+    standIn?.hideChunks(standing);
     if (grew) {
       const all = [...hung.values()];
       facadeProps.set({
@@ -517,7 +537,7 @@ export function RealBuildings() {
     // the chunks around her stand: screenshots and tests wait on these
     canvas.dataset.architecture = "ready";
     canvas.dataset.architectureMetal = "ready";
-  }, [at, built, canvas, detail, group, hung, materials]);
+  }, [at, built, canvas, detail, group, hung, materials, standIn]);
 
   useEffect(() => {
     scene.add(group);
