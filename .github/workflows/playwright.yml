@@ -118,7 +118,8 @@ jobs:
   browser:
     needs: plan
     if: ${{ !cancelled() }}
-    timeout-minutes: 45
+    # Leave time for reporting and artifact uploads on slower SwiftShader runners.
+    timeout-minutes: 60
     runs-on: ubuntu-24.04
     permissions:
       contents: read

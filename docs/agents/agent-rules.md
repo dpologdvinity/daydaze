@@ -37,6 +37,10 @@ gh run list --workflow browser-test.yml --branch <branch> -L 1   # then: gh run 
 gh run view <id> --log-failed     # on failure; artifacts: gh run download <id>
 ```
 
+If a client browser shard is canceled right after its last test passes, check
+whether the job reached its 60-minute cap before publishing its results. If it
+did, rerun the failed jobs with `gh run rerun <id> --failed`.
+
 Use the local lock only for SCREENSHOTS (scripts/screenshots.ts) and keep each hold under ~10 minutes. Grep only the 1-2 exact tests your change touches — never broad words like "park" or "seat".
 Screenshots on GitHub too (works, ~2 min):
 
