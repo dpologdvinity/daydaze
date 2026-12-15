@@ -48,6 +48,20 @@ Build, CI and asset tooling for the repo. TypeScript scripts run with `node --ex
 | `probe.ts` (+ `probe.test.ts`)                     | Dev-only scene cost probe: prints fps, `__dd.gl.info`, top InstancedMesh entries and scene groups for any query (with `--compare <port>` for two-server diffs)                      |
 | `cpuprofile-top.ts`                                | Summarizes a V8 `.cpuprofile`: top functions by self time                                                                                                                           |
 
+### Walking
+
+Run `node --experimental-strip-types scripts/walk-sim.ts <room> <x,z> <x,z>`
+to replay a single click-to-walk from the first point to the second. Coordinates
+are in meters, in room space. Use world coordinates for `city`.
+
+```sh
+node --experimental-strip-types scripts/walk-sim.ts bookshop 0,4.6 -2,1
+```
+
+The script reports when the walker gets within 0.25 m of the target, where it
+stopped, which portal it entered, or where it was after 60 simulated seconds.
+It exits with 0 on arrival, 1 if the walk falls short, or 2 for invalid input.
+
 ### Archive
 
 | File                                           | What it does                                                                                                                        |
