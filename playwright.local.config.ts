@@ -5,14 +5,14 @@ import baseConfig from "./playwright.config.ts";
 // runs full Chromium against an already-running dev server.
 const PORT = Number(process.env.PORT ?? 5195);
 const grep = process.env.PW_GREP ? new RegExp(process.env.PW_GREP) : undefined;
+const { webServer: _webServer, ...rest } = baseConfig;
 
 export default defineConfig({
-  ...baseConfig,
+  ...rest,
   ...(grep ? { grep } : {}),
   retries: 0,
-  webServer: undefined,
   use: {
-    ...baseConfig.use,
+    ...rest.use,
     channel: "chromium",
     baseURL: `http://localhost:${PORT}`,
   },

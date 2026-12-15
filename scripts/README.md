@@ -45,6 +45,7 @@ Build, CI and asset tooling for the repo. TypeScript scripts run with `node --ex
 | `lineup-shot.ts`                                   | Screenshots one shot of the doll lineup page into `docs/screenshots/`                                                                                                               |
 | `face-previews.ts`                                 | Renders the closet's eye and lip previews from the runtime's facial morphs                                                                                                          |
 | `perf-profile.ts`                                  | Per-area frame-time and CPU profile against `npm run preview`; used by `profile.yml`                                                                                                |
+| `probe.ts` (+ `probe.test.ts`)                     | Dev-only scene cost probe: prints fps, `__dd.gl.info`, top InstancedMesh entries and scene groups for any query (with `--compare <port>` for two-server diffs)                      |
 | `cpuprofile-top.ts`                                | Summarizes a V8 `.cpuprofile`: top functions by self time                                                                                                                           |
 
 ### Archive

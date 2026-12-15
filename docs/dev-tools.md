@@ -323,6 +323,34 @@ filtering):
 2. Run one test: `npm run test:e2e:local -- -g "<title>"`.
 3. Kill only the dev server PID you started and delete `test-results/`.
 
+## Measuring scene cost from the CLI
+
+`scripts/probe.ts` opens a URL query in full Chromium (SwiftShader, onboarded
+save), waits for `data-frames` 10 (and `data-street` ready when `room=city`),
+measures `requestAnimationFrame` fps, reads `__dd.gl.info` (calls, triangles,
+programs, geometries, textures), and lists the top 20 `InstancedMesh` entries
+and scene groups by triangles. It needs a running dev server (`npm run dev`,
+not `preview`, because `__dd` is dev-only):
+
+```bash
+npm run dev -- --port 5195 --strictPort &
+npm run probe -- "room=city&at=-100,262&quality=low" --port 5195 --seconds 20
+```
+
+To compare a branch against `main`, run two dev servers on different ports and
+pass `--compare <main-port>`:
+
+```bash
+# terminal 1 (feature worktree)
+npm run dev -- --port 5195 --strictPort
+# terminal 2 (main checkout)
+npm run dev -- --port 5196 --strictPort
+# terminal 3
+npm run probe -- "room=city&at=-100,262&quality=low" --port 5195 --compare 5196
+```
+
+> > > > > > > origin/main
+
 ## Browser extensions
 
 The panel registers the scene with the
