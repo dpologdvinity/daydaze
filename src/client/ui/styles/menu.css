@@ -107,13 +107,6 @@
   font-size: var(--fs-1);
 }
 
-.menu-settings .title-picker select {
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-s);
-  background: var(--glass);
-  color: var(--text);
-}
-
 .game-menu {
   position: fixed;
   right: 28px;
@@ -507,14 +500,31 @@
   color: var(--lilac);
 }
 
+/* the menu's selects (name tag title, weekly board): glass, hairline, a
+   chevron drawn from two gradients so it takes its color from a token; the
+   dropdown list stays native */
 .title-picker select {
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.12);
-  color: var(--champagne);
+  appearance: none;
+  padding: var(--s2) calc(var(--s4) + var(--s5)) var(--s2) var(--s3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-m);
+  background-color: var(--glass);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-dim) 50%),
+    linear-gradient(135deg, var(--text-dim) 50%, transparent 50%);
+  background-position:
+    calc(100% - var(--s4) - 5px) 50%,
+    calc(100% - var(--s4)) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-2);
+}
+
+.title-picker select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .title-picker option {
