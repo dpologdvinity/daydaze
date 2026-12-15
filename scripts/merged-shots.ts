@@ -134,10 +134,14 @@ function thumb(pr: ShotPr, base: string, full = false): string {
  * alone.
  */
 export function describe(body: string, repoUrl: string): string {
-  const lines = body
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/\r\n/g, "\n")
-    .split("\n");
+  // strip until stable: removing one comment can join the pieces of another,
+  // and a lone `<!--` left over would hide the rest of the README
+  let text = body.replace(/\r\n/g, "\n");
+  for (let before = ""; before !== text;) {
+    before = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, "");
+  }
+  const lines = text.replace(/<!--/g, "").split("\n");
   const start = lines.findIndex((l) =>
     /^#{1,6}\s*what and why\s*$/i.test(l.trim()),
   );
