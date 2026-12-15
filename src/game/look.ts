@@ -131,6 +131,15 @@ export const HAIR_STYLES = [
   { id: "half-up-pony", label: "Half-up pony" },
   { id: "two-braids", label: "Two cornrow braids" },
   { id: "short-curls", label: "Short curls" },
+  // miccall's "Female hairs" (refit_hair.py): hair-card styles
+  { id: "wavy-fringe", label: "Wavy fringe long" },
+  { id: "swept-waves", label: "Swept short waves" },
+  { id: "face-frame", label: "Face-framing long" },
+  { id: "curl-updo", label: "Curled half updo" },
+  { id: "side-pony", label: "Side ponytail" },
+  { id: "hime-cut", label: "Hime cut" },
+  { id: "high-bun-pony", label: "High bun and tail" },
+  { id: "straight-bangs", label: "Straight with bangs" },
   // and short cuts, locs and a man bun
   { id: "curtains", label: "Curtain bangs" },
   { id: "messy-fringe", label: "Messy fringe" },
