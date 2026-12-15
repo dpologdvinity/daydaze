@@ -314,6 +314,10 @@ Notes:
 
 ## Measuring scene cost from the CLI
 
+The game canvas publishes `data-calls` and `data-triangles` from the most
+recent render during its first 10 ready frames, then refreshes both every 30
+frames. The city browser tests check both counters on the low tier.
+
 `scripts/probe.ts` opens a URL query in full Chromium (SwiftShader, onboarded
 save), waits for `data-frames` 10 (and `data-street` ready when `room=city`),
 measures `requestAnimationFrame` fps, reads `__dd.gl.info` (calls, triangles,

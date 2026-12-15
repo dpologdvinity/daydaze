@@ -74,3 +74,37 @@ test("real city: the Velvet Room's room stands inside its storefront", async ({
   await expect(canvas).toHaveAttribute("data-walk-in", "");
   expect(errors).toEqual([]);
 });
+
+for (const [spot, at, triangleLimit] of [
+  ["downtown spawn", "8,12", 300_000],
+  ["Nightlife Row", "113,9", 300_000],
+  ["beach", "24,290", 300_000],
+  ["park gate", "228,-292", 300_000],
+] as const) {
+  test(`real city: ${spot} renders within the low-tier budget`, async ({
+    page,
+  }) => {
+    const errors = await prepareCityPage(page);
+    const canvas = page.getByRole("img", { name: "3D room view" });
+    await page.goto(
+      `/?room=city&view=full&quality=low&at=${at}&time=12:00&still=1`,
+    );
+    await expect(canvas).toHaveAttribute("data-architecture", "ready", {
+      timeout: 150_000,
+    });
+    await expect(canvas).toHaveAttribute("data-street", "ready", {
+      timeout: 150_000,
+    });
+    await expect(canvas).toHaveAttribute("data-frames", "10", {
+      timeout: 150_000,
+    });
+
+    const triangles = Number(await canvas.getAttribute("data-triangles"));
+    const calls = Number(await canvas.getAttribute("data-calls"));
+    expect(errors).toEqual([]);
+    expect(triangles).toBeGreaterThan(0);
+    expect(calls).toBeGreaterThan(0);
+    expect.soft(triangles).toBeLessThan(triangleLimit);
+    expect.soft(calls).toBeLessThan(250);
+  });
+}
