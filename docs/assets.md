@@ -800,7 +800,7 @@ URLs and licenses are in the script header.
 | drei                       | Poimandres contributors             | MIT         | https://github.com/pmndrs/drei                 | Scene helpers and model loading.                                                          |
 | React Three Postprocessing | Poimandres contributors             | MIT         | https://github.com/pmndrs/react-postprocessing | Postprocessing effects.                                                                   |
 | React                      | Meta Platforms, Inc. and affiliates | MIT         | https://github.com/facebook/react              | Game interface and UI rendering.                                                          |
-| Inter (variable)           | Rasmus Andersson                    | SIL OFL 1.1 | https://github.com/rsms/inter                  | Interface text (public/fonts/InterVariable.woff2, from release v4.1).                     |
+| Inter (variable)           | Rasmus Andersson                    | SIL OFL 1.1 | https://github.com/rsms/inter                  | Interface text (public/fonts/InterVariable.woff2, from release v4.1, Latin subset).       |
 | Instrument Serif           | Instrument                          | SIL OFL 1.1 | https://github.com/Instrument/instrument-serif | Display type for venue names and panel titles (regular and italic woff2 in public/fonts). |
 
 ## Doll build inputs

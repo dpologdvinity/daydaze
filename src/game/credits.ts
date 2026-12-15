@@ -5832,7 +5832,7 @@ export const CREDITS: readonly {
         license: "SIL OFL 1.1",
         url: "https://github.com/rsms/inter",
         usedFor:
-          "Interface text (public/fonts/InterVariable.woff2, from release v4.1).",
+          "Interface text (public/fonts/InterVariable.woff2, from release v4.1, Latin subset).",
       },
       {
         title: "Instrument Serif",
