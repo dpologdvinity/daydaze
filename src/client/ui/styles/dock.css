@@ -450,6 +450,12 @@
   .dock-chat {
     flex: none;
   }
+
+  /* beside the city's touch stick (120 px wide), never over it */
+  .app:has(.joystick) .dance-picker {
+    max-width: calc(100% - 120px - var(--s3));
+    margin-left: calc(120px + var(--s3));
+  }
 }
 
 /* City stick: touch only, above the mood and view tabs, walks like the arrow keys. */
