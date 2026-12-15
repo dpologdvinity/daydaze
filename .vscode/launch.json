@@ -2,20 +2,18 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Chrome: Daydaze",
+      "name": "Chrome: Daydaze (npm run dev first)",
       "type": "chrome",
       "request": "launch",
       "url": "http://localhost:5173",
-      "webRoot": "${workspaceFolder}",
-      "preLaunchTask": "vite: dev"
+      "webRoot": "${workspaceFolder}"
     },
     {
-      "name": "Chrome: Minigames",
+      "name": "Chrome: Minigames (npm run dev first)",
       "type": "chrome",
       "request": "launch",
       "url": "http://localhost:5173/minigames.html",
-      "webRoot": "${workspaceFolder}",
-      "preLaunchTask": "vite: dev"
+      "webRoot": "${workspaceFolder}"
     },
     {
       "name": "Node: Debug Current Test File",
