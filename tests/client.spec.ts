@@ -6063,6 +6063,11 @@ test("panel kit: Collections stays dismissible after resizing to a phone", async
   await expect(book).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(book).toHaveAttribute("data-dock", "bottom");
+  const closeBounds = await book
+    .getByRole("button", { name: "Close", exact: true })
+    .boundingBox();
+  expect(closeBounds?.height).toBeGreaterThanOrEqual(44);
+  expect(closeBounds?.width).toBeGreaterThanOrEqual(44);
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
   await page.screenshot({
     path: "test-results/panel-kit-collections-phone.png",
@@ -6094,4 +6099,112 @@ test("panel kit: the apartment grid keeps every column inside its frame", async 
   }
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
   await page.screenshot({ path: "test-results/panel-kit-apartment-phone.png" });
+});
+
+test("panel kit: a failed apartment panel keeps Reload inside the viewport", async ({
+  page,
+}) => {
+  await page.route("**/src/client/ui/ApartmentPanel.tsx*", (route) =>
+    route.abort(),
+  );
+  await page.goto(`${STILL}&room=apartment`);
+  const warning = page.getByRole("alert");
+  await expect(warning).toContainText("didn't load");
+  const reload = warning.getByRole("button", { name: "Reload", exact: true });
+  await expect(reload).toBeVisible();
+  const bounds = await reload.boundingBox();
+  expect(bounds?.y).toBeGreaterThanOrEqual(0);
+  expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(800);
+});
+
+test("panel kit: the guard's card table stays clear of the jail frame", async ({
+  page,
+}) => {
+  await seedSave(page, { jail: { endsAt: Date.now() + 900_000 }, coins: 0 });
+  await page.goto(STILL);
+  const sentence = page.getByRole("region", { name: "Your sentence" });
+  await sentence
+    .getByRole("button", { name: "Play cards with the guard" })
+    .click();
+  const table = page.getByRole("region", { name: "Crazy Eights" });
+  await table.getByRole("button", { name: "Draw", exact: true }).click();
+  const homeBounds = await sentence.boundingBox();
+  const tableBounds = await table.boundingBox();
+  expect(tableBounds?.x).toBeGreaterThan(
+    (homeBounds?.x ?? 0) + (homeBounds?.width ?? 0),
+  );
+  expect((tableBounds?.x ?? 0) + (tableBounds?.width ?? 0)).toBeLessThanOrEqual(
+    1280,
+  );
+  await table.getByRole("button", { name: "Fold", exact: true }).click();
+  await expect(table).toHaveCount(0);
+});
+
+test("panel kit: painting swatches keep their compact geometry on a phone", async ({
+  page,
+}) => {
+  await page.goto(`${STILL}&room=gallery`);
+  const easel = page.getByRole("region", { name: "Easel" });
+  await easel.getByRole("button", { name: "Paint at the easel" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const swatches = easel
+    .getByRole("group", { name: "Paints" })
+    .locator('button[aria-pressed="false"]');
+  await expect(swatches.first()).toBeVisible();
+  for (const swatch of await swatches.all()) {
+    const bounds = await swatch.boundingBox();
+    expect(bounds?.width).toBe(22);
+    expect(bounds?.height).toBe(22);
+  }
+});
+
+test("panel kit: an update and a prize keep both controls reachable", async ({
+  page,
+}) => {
+  await page.goto(STILL);
+  await page.evaluate(async () => {
+    const source = "/src/client/serviceWorker.ts";
+    const module: unknown = await import(/* @vite-ignore */ source);
+    if (
+      typeof module !== "object" ||
+      module === null ||
+      !("update" in module) ||
+      typeof module.update !== "object" ||
+      module.update === null ||
+      !("set" in module.update) ||
+      typeof module.update.set !== "function"
+    )
+      throw new Error("Update store unavailable");
+    // Only the offer is under test; no service worker is registered or applied.
+    Reflect.apply(module.update.set, module.update, [{ waiting: {} }]);
+    const prizeSource = "/src/client/ui/prizeDesk.ts";
+    const prize: unknown = await import(/* @vite-ignore */ prizeSource);
+    if (
+      typeof prize !== "object" ||
+      prize === null ||
+      !("award" in prize) ||
+      typeof prize.award !== "function"
+    )
+      throw new Error("Prize desk unavailable");
+    Reflect.apply(prize.award, prize, ["bowling", 190]);
+  });
+  const prize = page.getByRole("status", { name: "Prize", exact: true });
+  const offer = page.getByRole("status", {
+    name: "Update available",
+    exact: true,
+  });
+  await expect(prize).toBeVisible();
+  await expect(
+    offer.getByRole("button", { name: "Reload", exact: true }),
+  ).toBeVisible();
+  const prizeBounds = await prize.boundingBox();
+  const offerBounds = await offer.boundingBox();
+  expect(offerBounds?.y).toBeGreaterThanOrEqual(
+    (prizeBounds?.y ?? 0) + (prizeBounds?.height ?? 0),
+  );
+  await prize.getByRole("button", { name: "Close prize" }).click();
+  await expect(prize).toHaveCount(0);
+  await expect(
+    offer.getByRole("button", { name: "Reload", exact: true }),
+  ).toBeVisible();
 });

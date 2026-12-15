@@ -5,6 +5,14 @@
 .ui-panel.room-game-panel {
   position: fixed;
   top: 96px;
+  bottom: auto;
+  left: auto;
+  z-index: var(--z-panel);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-l);
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  color: var(--text);
   right: calc(var(--gutter) + env(safe-area-inset-right));
   width: min(320px, calc(100vw - 2 * var(--gutter)));
   max-height: calc(100dvh - 200px);
@@ -88,10 +96,10 @@
   opacity: 0.5;
 }
 
-/* Keep board-specific buttons intact; only the generic frame controls adopt
-   the quiet secondary surface. The compound selector beats legacy frames. */
-.ui-panel:is(.home-panel, .game-panel, .room-game-panel)
-  button:where(:not(.card)) {
+/* Board controls keep their own styles; ordinary frame controls use the
+   quiet secondary surface. */
+:where(.ui-panel):is(.home-panel, .game-panel, .room-game-panel)
+  button:where(:not(.card, .swatch, .shell-pad)) {
   min-height: 40px;
   padding: var(--s2) var(--s3);
   border: 1px solid var(--hairline);
@@ -105,7 +113,7 @@
 }
 
 .ui-panel:is(.home-panel, .game-panel, .room-game-panel)
-  button[aria-pressed="true"] {
+  button[aria-pressed="true"]:where(:not(.card, .swatch, .shell-pad)) {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
@@ -500,7 +508,7 @@
 @keyframes card-in {
   from {
     opacity: 0;
-    transform: translate(-50%, var(--s2));
+    transform: translateY(var(--s2));
   }
 }
 
@@ -510,10 +518,14 @@
   left: var(--gutter);
 }
 
-@media (pointer: coarse) {
-  .ui-panel button,
+@media (max-width: 720px), (pointer: coarse) {
+  .ui-panel button:where(:not(.card, .swatch, .shell-pad, .home-cell)),
   .shop-panel button {
     min-height: 44px;
+  }
+
+  .ui-panel .ui-button[data-variant="icon"] {
+    width: 44px;
   }
 }
 
@@ -521,4 +533,45 @@
 .game-tabs + .ui-panel.room-game-panel {
   top: 144px;
   max-height: calc(100dvh - 248px);
+}
+
+/* Arrest is a centered sequence rather than an ordinary home control. */
+.ui-panel.home-panel.arrest {
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+}
+
+/* Concurrent rewards and version notes share a stack, so each close or reload
+   stays reachable even when all three notices appear together. */
+.status-cards {
+  position: fixed;
+  top: calc(96px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: var(--z-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  width: min(380px, calc(100vw - 2 * var(--gutter)));
+  max-height: calc(100dvh - 200px);
+  overflow-y: auto;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.status-cards > :is(.ui-card, .rank-moment) {
+  position: relative;
+  inset: auto;
+  flex-shrink: 0;
+  width: 100%;
+  max-height: none;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* Error boundaries also render outside the stack, including after World. */
+.ui-card.reload-prompt {
+  top: auto;
+  bottom: calc(84px + env(safe-area-inset-bottom));
 }

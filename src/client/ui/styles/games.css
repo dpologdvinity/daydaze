@@ -454,33 +454,6 @@
   font-weight: 700;
 }
 
-.game-panel button {
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.1);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.game-panel button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.game-panel button[aria-pressed="true"] {
-  background: rgb(79 227 255 / 0.35);
-}
-
-.game-panel .game-main {
-  padding: 12px 18px;
-  background: #ff4fb3;
-  color: #14051f;
-  font-weight: 700;
-  box-shadow: 0 0 14px rgb(255 79 179 / 0.7);
-}
-
 .game-row {
   display: flex;
   align-items: center;
@@ -1014,51 +987,6 @@
 .park-leash {
   bottom: 110px;
   width: auto;
-}
-
-.smoking-spot-panel {
-  right: auto;
-  left: 16px;
-  top: 140px;
-  background: rgba(20, 24, 33, 0.9);
-  border: 1px solid #4a5568;
-  color: #f7fafc;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  z-index: 20;
-}
-
-.smoking-spot-panel button.drink {
-  background: #2d3748;
-  color: #edf2f7;
-  border: 1px solid #718096;
-  border-radius: 0.25rem;
-  padding: 0.35rem 0.65rem;
-  cursor: pointer;
-}
-
-.smoking-spot-panel button.drink:hover {
-  background: #4a5568;
-}
-
-/* Street counters stay legible over the city, with accessible menu controls. */
-.food-vendor-panel {
-  position: fixed;
-  left: 1rem;
-  right: auto;
-  top: auto;
-  bottom: 5rem;
-  width: min(25rem, calc(100vw - 2rem));
-  z-index: 15;
-  background: #fff3e4;
-  color: #342824;
-  border: 2px solid #bc8e79;
-  border-radius: 0.75rem;
-  padding: 1rem;
-}
-
-.food-vendor-panel button {
-  background: #f0d6c4;
 }
 
 .food-world-label {
