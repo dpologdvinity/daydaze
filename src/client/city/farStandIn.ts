@@ -55,7 +55,7 @@ const TILE = 256; // four bays by four floors
 const CELL = TILE / 4;
 
 /** The window tile: `lit` paints the emissive map (warm windows on a black
- * wall, about half of them on) rather than the color map (dark panes on a
+ * wall, about a fifth of them on, dimmed) rather than the color map (dark panes on a
  * white wall). The tile's bottom-left pixel is wall, where the roofs sample. */
 function windowTile(lit: boolean): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -69,8 +69,8 @@ function windowTile(lit: boolean): THREE.CanvasTexture {
       for (let col = 0; col < 4; col++) {
         seed = (seed * 1103515245 + 12345) % 2147483648;
         if (lit) {
-          if (seed % 100 >= 38) continue;
-          g.fillStyle = seed % 7 < 2 ? "#cfe0ff" : "#ffcf8a";
+          if (seed % 100 >= 22) continue;
+          g.fillStyle = seed % 7 < 2 ? "#8fa2c4" : "#d9a35c";
         } else g.fillStyle = "#7d8c9b";
         // a pane a third of a bay wide and half a floor tall, as on the facades
         g.fillRect(col * CELL + 21, row * CELL + 14, 22, 34);
