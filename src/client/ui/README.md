@@ -48,6 +48,24 @@ The 2D HUD and panels over the 3D canvas. `Overlay.tsx` composes them; `App.tsx`
 | `EventCalendar.tsx`             | The weekly club nights on screen and the room card glow                                           |
 | `PrideTicker.tsx`               | The Pride night countdown in the clubs                                                            |
 
+## Tokens, kit and stylesheet
+
+- `tokens.css` holds every color, radius, shadow, blur, z-index, spacing step
+  and motion time as a CSS variable, plus the `@font-face` rules for the
+  self-hosted Inter and Instrument Serif in `public/fonts/`. New styles read
+  tokens; the older `--plum`, `--velvet`, `--fuchsia`, `--amber`, `--champagne`,
+  `--lilac`, `--ink` and `--glow-button` stay as aliases. Design:
+  [`docs/specs/2026-12-14-ui-redesign-design.md`](../../../docs/specs/2026-12-14-ui-redesign-design.md).
+- `kit/` has the shared primitives (`Button`, `Panel`, `Sheet`, `Chip`,
+  `Count`), exported from `kit/index.ts` and styled by `styles/kit.css` from
+  tokens only. Their logic is pure and Node-tested: label truncation and count
+  text (`text.ts`), the phone breakpoint (`breakpoint.ts`) and the text-on-glass
+  contrast (`contrast.ts`).
+- `src/client/styles.css` is only an index of `@import` lines. The rules live
+  in `styles/`: `base`, `hud`, `dock`, `panels`, `menu`, `dressing`, `closet`,
+  `games` and `motion`, in cascade order. Put a new rule in the file for the
+  region it styles. `phone/phone.css` stays beside its components.
+
 ## Subfolders
 
 - [`phone/`](phone/README.md): the delivery app and food HUD.
