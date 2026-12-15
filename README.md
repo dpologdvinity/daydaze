@@ -44,23 +44,33 @@ All music and sound is synthesized in the browser. NPC lines are handwritten.
 ## Screenshots
 
 Taken on GitHub's runners (CPU-rendered, low tier) from `main` on
-2026-11-14 with `gh workflow run screenshots.yml`; every shot is listed in
+2026-12-14, after the rebuilt city merged, with `gh workflow run screenshots.yml`; every shot is listed in
 `scripts/screenshots.ts`, and more live in [`docs/screenshots/`](docs/screenshots/).
 The [latest screenshots of every room and door](https://github.com/dpologdvinity/daydaze/tree/screenshots/main)
 are retaken on each push to `main` that changes the game.
 
-|                                                                                                                         |                                                                                           |
-| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| ![Downtown from above: blocks of brick and glass towers](docs/screenshots/city-day-overview.png)                        | ![Beachside: a custard stand on the boardwalk](docs/screenshots/city-boardwalk.png)       |
-| The city from above                                                                                                     | The boardwalk at Beachside                                                                |
-| ![The Amusement Park at night: coaster, carousel and Ferris wheel in neon](docs/screenshots/amusement-park-coaster.png) | ![Karaoke Loft: singers on stage and the songbook](docs/screenshots/karaoke-songbook.png) |
-| The Amusement Park                                                                                                      | Karaoke Loft and its rhythm game                                                          |
-| ![The Water Park: the dive tower, loungers and umbrellas](docs/screenshots/water-park-slide.png)                        | ![Uptown Aquarium: the seal show](docs/screenshots/aquarium-reefwall.png)                 |
-| The Water Park                                                                                                          | Uptown Aquarium's seal show                                                               |
-| ![Your apartment: furniture placed on the decorating grid](docs/screenshots/apartment.png)                              | ![The Speedway: racing the pack on lap one](docs/screenshots/speedway-racing.png)         |
-| Decorating your apartment                                                                                               | The Speedway                                                                              |
-| ![The action dock at the El stairs with More actions open](docs/screenshots/hud-el-more.png)                            | ![Zoomed in: a front portrait of the doll's face](docs/screenshots/zoom-room.png)         |
-| One action pill and a More menu                                                                                         | Zoom in for a portrait                                                                    |
+|                                                                                                                         |                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| ![Downtown from above: blocks of brick and glass towers](docs/screenshots/city-day-overview.png)                        | ![Beachside: a custard stand on the boardwalk](docs/screenshots/city-boardwalk.png)                       |
+| The city from above                                                                                                     | The boardwalk at Beachside                                                                                |
+| ![The Amusement Park at night: coaster, carousel and Ferris wheel in neon](docs/screenshots/amusement-park-coaster.png) | ![Karaoke Loft: singers on stage and the songbook](docs/screenshots/karaoke-songbook.png)                 |
+| The Amusement Park                                                                                                      | Karaoke Loft and its rhythm game                                                                          |
+| ![The Water Park: the dive tower, loungers and umbrellas](docs/screenshots/water-park-slide.png)                        | ![Uptown Aquarium: the seal show](docs/screenshots/aquarium-reefwall.png)                                 |
+| The Water Park                                                                                                          | Uptown Aquarium's seal show                                                                               |
+| ![Your apartment: furniture placed on the decorating grid](docs/screenshots/apartment.png)                              | ![The Speedway: the grid, pit lane and stands](docs/screenshots/speedway-grid.png)                        |
+| Decorating your apartment                                                                                               | The Speedway                                                                                              |
+| ![The action dock at the El stairs with More actions open](docs/screenshots/hud-el-more.png)                            | ![Zoomed in: a front portrait of the doll's face](docs/screenshots/zoom-room.png)                         |
+| One action pill and a More menu                                                                                         | Zoom in for a portrait                                                                                    |
+| ![A Nightlife Row sidewalk: the lit doorway of The Velvet Room at dusk](docs/screenshots/tour-spot-velvet-room.png)     | ![Inside The Velvet Room: the bar, bottles and a neon sign](docs/screenshots/walkin-velvet-room-02.png)   |
+| Walk in from the sidewalk                                                                                               | Inside, with no loading screen                                                                            |
+| ![Downtown by day: brick and glass blocks seen from the El](docs/screenshots/downtown-facades-00.png)                   | ![Little Manila: Point and Eat Kitchen on a brick street](docs/screenshots/little-manila-food-row-00.png) |
+| Downtown facades by day                                                                                                 | Little Manila's food row                                                                                  |
+| ![Nightlife Row at night: neon signs over parked cars](docs/screenshots/nightlife-row-01.png)                           | ![The Marquise Rooftop: umbrellas and a hot tub at sunset](docs/screenshots/tour-room-hotel-rooftop.png)  |
+| Nightlife Row at night                                                                                                  | The Marquise Rooftop                                                                                      |
+| ![The Starlight Yacht Party: a deck with a DJ and white sofas](docs/screenshots/tour-room-yacht.png)                    | ![Starlight Galleria: a fountain and shop fronts](docs/screenshots/tour-room-galleria.png)                |
+| The Starlight Yacht Party                                                                                               | Starlight Galleria                                                                                        |
+| ![Starboard Marina: boats at the dock under city lights](docs/screenshots/tour-room-marina.png)                         | ![The Lune Tasting Room: a piano and wine racks](docs/screenshots/tour-room-lune.png)                     |
+| Starboard Marina                                                                                                        | The Lune Tasting Room                                                                                     |
 
 Latest progress (2026-11-14): `main`'s CI is green again. The first load is
 568 KB of its 600 KB budget, and `npm run verify` now enforces it. Keyboard and
