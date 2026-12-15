@@ -89,6 +89,7 @@ threejs-shaders, threejs-3d-generator (Tripo), threejs-audio-generator
 - ffmpeg (Homebrew) for audio transcoding.
 - `cloudflare` SDK: Python only (in the uv `.venv`; the npm package was dropped, use `npx cloudflare@7` if needed), owner-installed 2026-10-27, for future R2/infra scripts. Any call that creates, uploads, deploys or changes Cloudflare resources needs the owner's explicit approval first.
 - `scripts/with-env.sh <command>`: runs a command with the .env keys loaded (owner permission rule in .claude/settings.json).
+- `npm run probe -- "<query>" [--port 5195] [--compare <port>] [--seconds 20]`: dev-only CLI scene cost probe (`scripts/probe.ts`, full Chromium on SwiftShader); measures fps, `__dd.gl.info`, and top `InstancedMesh` / scene-group triangles, with optional two-server comparison (`docs/dev-tools.md`).
 
 ## Claude Code GitHub Action (`@claude`)
 
