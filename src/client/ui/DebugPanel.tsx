@@ -1,12 +1,24 @@
 // Room-jump buttons for testing, mounted only with `?debug=1`. Playwright
 // tests use them to reach a room without walking.
+import { useState } from "react";
 import type { RoomId } from "../../game/rooms.ts";
 import { drink, passTime } from "../effects/drunk.ts";
-import { skipAhead } from "../effects/high.ts";
+import { clearDoses, skipAhead, take } from "../effects/high.ts";
+import {
+  DOSES,
+  STRAINS,
+  isDose,
+  type Strain,
+} from "../../game/effects/substances.ts";
+import { WEED_DOSES } from "../../game/inventory.ts";
 import { ADULT_OK } from "../adult.ts";
+
+/** Every dose, for the `?adult=1` debug buttons. */
+const DOSE_IDS = Object.keys(DOSES).filter(isDose);
 
 /** Room jumps for testing, shown only with `?debug=1`. */
 export function DebugPanel({ onGo }: { onGo: (room: RoomId) => void }) {
+  const [strain, setStrain] = useState<Strain>("hybrid");
   return (
     <nav className="debug" aria-label="Debug">
       <button type="button" onClick={() => onGo("plaza")}>
@@ -200,6 +212,43 @@ export function DebugPanel({ onGo }: { onGo: (room: RoomId) => void }) {
       <button type="button" onClick={() => drink("shot")}>
         Debug: add a shot
       </button>
+      {ADULT_OK && (
+        <>
+          <label>
+            Debug strain (weed doses){" "}
+            <select
+              value={strain}
+              onChange={(e) => {
+                const next = STRAINS.find((s) => s === e.target.value);
+                if (next) setStrain(next);
+              }}
+            >
+              {STRAINS.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+          {DOSE_IDS.map((dose) => (
+            <button
+              key={dose}
+              type="button"
+              onClick={() =>
+                take(
+                  dose,
+                  WEED_DOSES.some((w) => w === dose) ? strain : undefined,
+                )
+              }
+            >
+              Debug: take {dose}
+            </button>
+          ))}
+          <button type="button" onClick={clearDoses}>
+            Debug: clear doses
+          </button>
+        </>
+      )}
       <button
         type="button"
         onClick={() => {
