@@ -124,7 +124,8 @@
   gap: var(--s1);
 }
 
-.home-panel .home-cell {
+.ui-panel.home-panel button.home-cell {
+  min-width: 0;
   aspect-ratio: 1;
   min-height: 0;
   padding: 0;

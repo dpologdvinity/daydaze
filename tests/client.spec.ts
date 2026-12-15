@@ -6067,3 +6067,25 @@ test("panel kit: Collections stays dismissible after resizing to a phone", async
   await book.getByRole("button", { name: "Close", exact: true }).click();
   await expect(book).toHaveCount(0);
 });
+
+test("panel kit: the apartment grid keeps every column inside its frame", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${STILL}&room=apartment`);
+  const apartment = page.getByRole("region", {
+    name: "Decorate your apartment",
+  });
+  await expect(apartment).toBeVisible();
+  for (const grid of await apartment.locator(".home-grid").all()) {
+    expect(
+      await grid.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return Array.from(element.querySelectorAll("button")).every((cell) => {
+          const box = cell.getBoundingClientRect();
+          return box.left >= bounds.left && box.right <= bounds.right + 1;
+        });
+      }),
+    ).toBe(true);
+  }
+});
