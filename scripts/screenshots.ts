@@ -4192,6 +4192,23 @@ const SHOTS: {
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff&${BEHIND}`,
     ),
   ]),
+  // Vincent Page's "FREE 21 Realtime man Hairstyles collection" (refit_hair.py),
+  // front and back
+  ...[
+    "tousled-pony,choppy-half-bun,pony-bangs,bangs-bob",
+    "braid-tail,layered-bangs,rolled-updo,wavy-bob",
+    "bangs-top-knot,choppy-crop,swept-curls,side-tail",
+    "center-waves,curled-ends",
+  ].flatMap((styles, i) => [
+    lineupShot(
+      `hair-vp21-${i + 1}`,
+      `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff`,
+    ),
+    lineupShot(
+      `hair-vp21-${i + 1}-back`,
+      `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff&${BEHIND}`,
+    ),
+  ]),
   // the MakeHuman community styles (doll_hair.py COMMUNITY), front and back
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",

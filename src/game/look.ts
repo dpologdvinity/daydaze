@@ -140,6 +140,22 @@ export const HAIR_STYLES = [
   { id: "hime-cut", label: "Hime cut" },
   { id: "high-bun-pony", label: "High bun and tail" },
   { id: "straight-bangs", label: "Straight with bangs" },
+  // Vincent Page's "FREE 21 Realtime man Hairstyles collection" (women's
+  // cuts; refit_hair.py)
+  { id: "tousled-pony", label: "Tousled low ponytail" },
+  { id: "choppy-half-bun", label: "Choppy half-up bun" },
+  { id: "pony-bangs", label: "Long ponytail with bangs" },
+  { id: "bangs-bob", label: "Bob with blunt bangs" },
+  { id: "braid-tail", label: "Braided tail with bangs" },
+  { id: "layered-bangs", label: "Long layers with bangs" },
+  { id: "rolled-updo", label: "Rolled low updo" },
+  { id: "wavy-bob", label: "Wavy bob with long bangs" },
+  { id: "bangs-top-knot", label: "Bangs and top knot" },
+  { id: "choppy-crop", label: "Choppy crop" },
+  { id: "swept-curls", label: "Side-swept curls" },
+  { id: "side-tail", label: "Side-swept twist tail" },
+  { id: "center-waves", label: "Center-part waves" },
+  { id: "curled-ends", label: "Long with curled ends" },
   // and short cuts, locs and a man bun
   { id: "curtains", label: "Curtain bangs" },
   { id: "messy-fringe", label: "Messy fringe" },
