@@ -4,8 +4,8 @@
 /* ------------------------------------------------------------ the dock grid
    Desktop: the action bar sits over the mood and chat bar at the left, the room's
    games and shops stack up the right edge above the Menu button. Very wide
-   screens put all of it on one row. Phone: venue chips, the action bar, then
-   the mood control with the chat button and the Menu button. Safe-area
+   screens put all of it on one row. Phone: venue chips and the Menu button,
+   the action bar, then the mood control with the chat button. Safe-area
    insets pad every edge. */
 .dock {
   position: fixed;
@@ -383,9 +383,9 @@
   .dock {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "nav nav"
+      "nav menu"
       "actions actions"
-      "say menu";
+      "say say";
   }
 
   .dock-say {
@@ -432,8 +432,9 @@
   .chat {
     position: fixed;
     right: calc(var(--gutter) + env(safe-area-inset-right));
+    /* the action bar's row: over the 54 px mood row and the gap */
     bottom: calc(
-      var(--gutter) + env(safe-area-inset-bottom) + 44px + var(--s3)
+      var(--gutter) + env(safe-area-inset-bottom) + 54px + var(--s3)
     );
     left: calc(var(--gutter) + env(safe-area-inset-left));
     z-index: var(--z-sheet);
