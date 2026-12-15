@@ -134,7 +134,7 @@ export function renderWeekReadme(week: string, prs: readonly ShotPr[]): string {
   const rows = newestFirst(prs).flatMap((pr) => [
     `## ${link(pr)}`,
     "",
-    `Merged ${stamp(pr.mergedAt)}. [${pr.images.length} screenshots](${encodeURIComponent(pr.dir)}/README.md)`,
+    `Merged ${stamp(pr.mergedAt)}. [${pr.images.length} ${pr.images.length === 1 ? "screenshot" : "screenshots"}](${encodeURIComponent(pr.dir)}/README.md)`,
     "",
     thumb(pr, ""),
     "",
