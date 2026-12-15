@@ -1,7 +1,14 @@
 // Tests for the merged-PR screenshot gallery: ISO week ids, slugs, the three
 // README renderers and the directory scan that feeds them.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -11,6 +18,7 @@ import {
   renderRootReadme,
   renderWeekReadme,
   scanShots,
+  writeIndexes,
   slugify,
   weekId,
   type MergedPr,
@@ -140,4 +148,59 @@ test("scanShots reads shots/<week>/pr-*/pr.json and sorted jpgs, skipping junk",
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+/** A throwaway gallery repo holding PR 808 with two images and one bad folder. */
+function withRepo(run: (root: string) => void): void {
+  const root = mkdtempSync(join(tmpdir(), "merged-shots-"));
+  try {
+    const dir = join(root, prDir(pr()));
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "pr.json"), JSON.stringify(pr()));
+    for (const f of ["a.jpg", "b.jpg"]) writeFileSync(join(dir, f), "x");
+    const wrong = join(root, "shots/2026-W51/pr-7-wrong");
+    mkdirSync(wrong, { recursive: true });
+    writeFileSync(join(wrong, "pr.json"), JSON.stringify({ number: "7" }));
+    run(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test("writeIndexes writes the PR, week and root READMEs and skips a wrong pr.json", () => {
+  withRepo((root) => {
+    writeIndexes(root);
+    const read = (path: string): string =>
+      readFileSync(join(root, path), "utf8");
+    assert.match(read(`${prDir(pr())}/README.md`), /!\[a\]\(a\.jpg\)/);
+    assert.match(read("shots/2026-W51/README.md"), /#808/);
+    assert.doesNotMatch(read("shots/2026-W51/README.md"), /#7 /);
+    assert.match(
+      read("README.md"),
+      /\| \[2026-W51\]\(shots\/2026-W51\/\) \| 1 \|/,
+    );
+  });
+});
+
+test("the command line prints a PR's folder, builds the indexes and rejects bad input", () => {
+  const script = new URL("./merged-shots.ts", import.meta.url).pathname;
+  const run = (...args: string[]): string =>
+    execFileSync(
+      process.execPath,
+      ["--experimental-strip-types", script, ...args],
+      {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+  withRepo((root) => {
+    const meta = join(root, "pr.json");
+    writeFileSync(meta, JSON.stringify(pr()));
+    assert.equal(run("path", meta).trim(), prDir(pr()));
+    run("index", root);
+    assert.match(readFileSync(join(root, "README.md"), "utf8"), /#808/);
+    writeFileSync(meta, "{}");
+    assert.throws(() => run("path", meta), /not a merged PR/);
+    assert.throws(() => run("nonsense"), /usage/);
+  });
 });
