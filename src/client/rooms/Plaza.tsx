@@ -1,7 +1,7 @@
 // The Plaza room: the starting square with its street, storefronts, palms,
 // string lights and the gate to the Amusement Park.
 import { Environment, Lightformer } from "@react-three/drei";
-import { useMemo } from "react";
+import { Suspense, useMemo } from "react";
 import * as THREE from "three";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
@@ -10,6 +10,7 @@ import { addPalm } from "./plaza/Palms.tsx";
 import { Sky } from "./plaza/Sky.tsx";
 import { Storefronts } from "./plaza/Storefronts.tsx";
 import { Street } from "./plaza/Street.tsx";
+import { StreetKit } from "./plaza/StreetKit.tsx";
 import { StringLights } from "./plaza/StringLights.tsx";
 import { AmusementGate } from "./plaza/AmusementGate.tsx";
 import { Batch } from "./shared/batch.ts";
@@ -150,28 +151,31 @@ export function Plaza({ onPick }: { onPick: PickHandler }) {
         <Lightformer
           form="rect"
           color="#ff2f9a"
-          intensity={3}
+          intensity={1.4}
           position={[0, 3, -8]}
           scale={[20, 3, 1]}
         />
         <Lightformer
           form="rect"
           color="#ffb02e"
-          intensity={2}
+          intensity={1.2}
           position={[0, 6, 6]}
           scale={[16, 2, 1]}
         />
         <Lightformer
           form="ring"
           color="#9b5cff"
-          intensity={2}
+          intensity={1.2}
           position={[-8, 5, 2]}
           scale={4}
         />
       </Environment>
-      <hemisphereLight args={["#3a2a8a", "#ff2f9a", 0.35]} />
+      <hemisphereLight args={["#3a2a8a", "#8a2a6a", 0.3]} />
       <Sky />
       <Street onPick={onPick} />
+      <Suspense fallback={null}>
+        <StreetKit />
+      </Suspense>
       <Storefronts />
       <StringLights />
       <PortalPads room={ROOMS.plaza} />

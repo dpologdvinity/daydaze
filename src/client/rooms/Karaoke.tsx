@@ -1,18 +1,14 @@
-// The Karaoke Loft scene: velvet walls, quilted panels, a stage with mic and
-// footlights, the lyric screen with its bouncing ball, and banquettes. The
+// The Karaoke Loft scene, built like a Koreatown singing room: acoustic fabric
+// and mirrored walls (one merged Kit, ./karaoke/build.ts), plum banquettes with
+// low tables, a stage with mic and footlights, a mirror ball and the lyric
+// screen with its bouncing ball. The
 // screen shows notes, never lyrics. Tapping the bartender (./karaoke/Npcs.tsx)
 // pours a cocktail into the buzz system.
 
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import {
-  BOOTH_SEAT_X,
-  BOOTH_WALL_X,
-  BOOTH_ZS,
-  MIC,
-  STAGE,
-} from "../../game/karaoke.ts";
+import { MIC, STAGE } from "../../game/karaoke.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";
@@ -22,17 +18,15 @@ import type { Player } from "../world/PlayerController.tsx";
 import { type Beam, Beams } from "./shared/Beams.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { canvasTex, hdr } from "./shared/materials.ts";
+import { Kit } from "./food/real/kit.ts";
+import { buildKaraoke, CART_AT } from "./karaoke/build.ts";
+import { MirrorBall } from "./pulse/Set.tsx";
 import { NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { Prop } from "./shared/Prop.tsx";
-import { Batch } from "./shared/batch.ts";
 import { Bottles, type ShelfRow } from "./shared/Bottles.tsx";
-import { plant, poster, stringLights } from "./shared/details.ts";
-import { groundMaps, surface } from "../city/worldTexture.ts";
 
 const WALL_X = 5.8;
 const BACK_Z = -6;
-const HEIGHT = 4.4;
 const VIOLET = "#b06bff";
 const PINK = "#ff6ac8";
 const SCREEN = { w: 4.4, h: 2.3, y: 2.6 } as const;
@@ -107,46 +101,6 @@ function Screen() {
   );
 }
 
-// violet velvet with a real pile, from a CC0 scan
-const VELVET_PILE = groundMaps("velour_velvet");
-for (const t of [VELVET_PILE.normalMap, VELVET_PILE.roughnessMap])
-  t.repeat.set(10, 4);
-const VELVET = new THREE.MeshStandardMaterial({
-  color: "#5a2478",
-  normalMap: VELVET_PILE.normalMap,
-  roughnessMap: VELVET_PILE.roughnessMap,
-  roughness: 1,
-});
-// quilted leather sound panels, alternating violet and pink
-const PANEL_VIOLET = surface("leather_white", {
-  scale: 2,
-  color: "#8a4ac8",
-  roughness: 0.7,
-});
-const PANEL_PINK = surface("leather_white", {
-  scale: 2,
-  color: "#d04a98",
-  roughness: 0.7,
-});
-const STAGE_DECK = surface("dark_wooden_planks", {
-  scale: 0.8,
-  color: "#a080a8",
-  roughness: 0.5,
-});
-const CART = surface("wood_veneer", { scale: 1.5, color: "#7a4a3a" });
-const BRASS = new THREE.MeshStandardMaterial({
-  color: "#c9a26a",
-  metalness: 0.8,
-  roughness: 0.3,
-});
-const MONITOR = surface("metal_plate", {
-  scale: 2,
-  color: "#3a3440",
-  metalness: 0.6,
-  roughness: 0.6,
-});
-// a brass drinks cart by the door, two tiers of bottles
-const CART_AT = [-4.6, 4.4] as const;
 const ROWS: readonly ShelfRow[] = [0.42, 0.86].map((y) => ({
   x0: CART_AT[0] - 0.45,
   x1: CART_AT[0] + 0.45,
@@ -154,62 +108,6 @@ const ROWS: readonly ShelfRow[] = [0.42, 0.86].map((y) => ({
   z: CART_AT[1] - 0.05,
   count: 7,
 }));
-
-/** Sound panels, album sleeves, stage monitors, the cart, plants and bulbs. */
-function buildDressing() {
-  const b = new Batch();
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  // two rows of quilted panels down each side wall, over the ledge
-  for (const side of [-1, 1])
-    for (let i = 0; i < 7; i++)
-      for (const [row, y] of [1.95, 2.95].entries()) {
-        // leave the neon sign on the left wall clear
-        if (side < 0 && row === 1 && i <= 2) continue;
-        b.add(box, (i + row) % 2 ? PANEL_PINK : PANEL_VIOLET, {
-          position: [side * (WALL_X - 0.04), y, -4.6 + i * 1.5],
-          scale: [0.06, 0.85, 1.3],
-        });
-      }
-  // framed album sleeves on the back wall either side of the screen
-  [-4.6, -3.6, 3.6, 4.6].forEach((x, i) =>
-    poster(
-      b,
-      { x, y: 2.2 + (i % 2) * 0.5, z: BACK_Z + 0.03 },
-      i * 2 + 1,
-      0.6,
-      0.6,
-      BRASS,
-    ),
-  );
-  // wedge monitors on the stage lip
-  for (const x of [-1.6, 1.6])
-    b.add(box, MONITOR, {
-      position: [x, STAGE.height + 0.14, STAGE.z1 - 0.3],
-      rotation: [-0.5, 0, 0],
-      scale: [0.6, 0.3, 0.4],
-    });
-  b.add(box, STAGE_DECK, {
-    position: [0, STAGE.height / 2, (STAGE.z0 + STAGE.z1) / 2],
-    scale: [STAGE.x1 - STAGE.x0, STAGE.height, STAGE.z1 - STAGE.z0],
-  });
-  // the drinks cart: two wooden tiers on brass legs
-  for (const y of [0.4, 0.84])
-    b.add(box, CART, {
-      position: [CART_AT[0], y - 0.02, CART_AT[1]],
-      scale: [1.1, 0.04, 0.5],
-    });
-  for (const dx of [-0.52, 0.52])
-    for (const dz of [-0.22, 0.22])
-      b.add(box, BRASS, {
-        position: [CART_AT[0] + dx, 0.45, CART_AT[1] + dz],
-        scale: [0.03, 0.9, 0.03],
-      });
-  plant(b, { x: 4.9, z: 4.6 }, 1.3);
-  plant(b, { x: -5.2, z: -4.4 }, 1.1);
-  plant(b, { x: 5.2, z: -4.4 }, 1.1);
-  stringLights(b, [-5.6, 4.1, -5.8], [5.6, 4.1, -5.8], 20, "#ffd2f0", 0.25);
-  return b.build();
-}
 
 function Stage() {
   const w = STAGE.x1 - STAGE.x0;
@@ -255,76 +153,26 @@ function Stage() {
 }
 
 function Walls() {
-  const velvet = <primitive object={VELVET} attach="material" />;
-  const dressing = useMemo(buildDressing, []);
+  const shell = useMemo(() => {
+    const kit = new Kit();
+    buildKaraoke(kit);
+    return kit.build();
+  }, []);
   return (
     <>
-      <primitive object={dressing} />
+      <primitive object={shell} />
       <Bottles rows={ROWS} seed={19} />
-      <mesh position={[0, HEIGHT / 2, BACK_Z]}>
-        <planeGeometry args={[WALL_X * 2, HEIGHT]} />
-        {velvet}
-      </mesh>
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <mesh
-            position={[side * WALL_X, HEIGHT / 2, -0.1]}
-            rotation-y={-side * (Math.PI / 2)}
-          >
-            <planeGeometry args={[11.8, HEIGHT]} />
-            {velvet}
-          </mesh>
-          {/* the drinks ledge over the booths, glasses lit from below */}
-          <mesh position={[side * (WALL_X - 0.1), 1.15, 0.6]}>
-            <boxGeometry args={[0.2, 0.04, 6]} />
-            <meshStandardMaterial
-              color="#c9a26a"
-              metalness={0.8}
-              roughness={0.3}
-            />
-          </mesh>
-          {BOOTH_ZS.flatMap((z) => [z - 0.5, z + 0.3]).map((z) => (
-            <mesh key={z} position={[side * (WALL_X - 0.1), 1.24, z]}>
-              <cylinderGeometry args={[0.035, 0.03, 0.14, 8]} />
-              <meshBasicMaterial
-                color={hdr(side < 0 ? PINK : "#ffb070", 1.3)}
-                toneMapped={false}
-              />
-            </mesh>
-          ))}
-        </group>
-      ))}
       <NeonText
         text="Karaoke"
         color={VIOLET}
         font={SCRIPT}
         width={3.2}
-        k={3.6}
+        k={3}
         flicker
         position={[-WALL_X + 0.06, 2.9, -2.4]}
         rotation-y={Math.PI / 2}
       />
     </>
-  );
-}
-
-function Booths() {
-  return (
-    <Suspense fallback={null}>
-      {BOOTH_ZS.flatMap((z) =>
-        [-1, 1].map((side) => (
-          <Prop
-            key={`${side}${z}`}
-            model="banquette"
-            width={1.9}
-            depth={0.7}
-            height={0.95}
-            yaw={side < 0 ? Math.PI / 2 : -Math.PI / 2}
-            position={[side * ((BOOTH_WALL_X + BOOTH_SEAT_X) / 2 + 0.05), 0, z]}
-          />
-        )),
-      )}
-    </Suspense>
   );
 }
 
@@ -338,7 +186,7 @@ function Lights() {
   });
   return (
     <>
-      <hemisphereLight args={["#8a5cff", "#ff8fb0", 0.45]} />
+      <hemisphereLight args={["#c8a8d8", "#3a2030", 0.3]} />
       <pointLight
         ref={spot}
         position={[MIC[0], 3.2, MIC[1] + 1]}
@@ -380,10 +228,11 @@ export function Karaoke({
         width={WALL_X * 2}
         depth={11.8}
         center={[0, -0.1]}
-        color="#7a5a6a"
-        texture={{ id: "herringbone_parquet", scale: 0.5 }}
-        mirror={0.25}
-        low={{ metalness: 0, roughness: 0.75 }}
+        color="#6a4a68"
+        texture={{ id: "carpet", scale: 0.8 }}
+        matte
+        roughness={0.95}
+        low={{ metalness: 0, roughness: 0.95 }}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.karaoke} color={VIOLET} />
@@ -391,7 +240,7 @@ export function Karaoke({
       <Stage />
       <Screen />
       <SingStage player={player} screen={{ ...SCREEN, z: BACK_Z + 0.08 }} />
-      <Booths />
+      <MirrorBall position={[0, 3.7, 0.6]} />
       <KaraokeNpcs onDrink={orderCocktail} />
     </>
   );

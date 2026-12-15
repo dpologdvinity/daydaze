@@ -2,9 +2,12 @@
 // and shells, where a mermaid lounges.
 import { Stars } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
+import { Suspense } from "react";
 import type { Look } from "../../game/look.ts";
 import { COVE_ROCKS, LOG_SEATS, SAND } from "../../game/mermaidCove.ts";
 import { ROOMS } from "../../game/rooms.ts";
+import { hash } from "../../game/city/hash.ts";
+import { Scatter } from "./zoo/Scatter.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { leave, tick } from "./cove/session.ts";
 import { Lagoon, type Waterline } from "./cove/Lagoon.tsx";
@@ -28,6 +31,38 @@ const CAVE_ROCK = surface("rock_face", {
   emissive: "#140c2c",
   emissiveIntensity: 1,
 });
+/** Real rock at the arch's feet and stones on the beach, a treasure chest and
+ * shells on the sand (Poly Haven models, simplified). */
+const spotAt = (x: number, y: number, z: number, yaw: number, k: number) => ({
+  x,
+  y,
+  z,
+  yaw,
+  sx: k,
+  sy: k,
+  sz: k,
+});
+const ARCH_ROCK = [
+  spotAt(-9.4, 0.45, -15.5, 0.4, 0.9),
+  spotAt(9.6, 0.45, -16.5, 2.6, 0.95),
+];
+const ARCH_BOULDERS = [
+  spotAt(-12, 0, -13, 1.1, 1.8),
+  spotAt(12.2, 0, -14, 3.6, 1.6),
+  spotAt(-5.2, 0, -17.2, 2.2, 1.2),
+  spotAt(5.4, 0, -17.6, 0.2, 1.3),
+];
+const CHEST = [spotAt(-8.3, 0, 4.1, 0.8, 1)];
+const SAND_SHELLS = Array.from({ length: 7 }, (_, i) =>
+  spotAt(
+    (hash(i, 61) - 0.5) * 17,
+    0.02,
+    4 + hash(i, 62) * 4.5,
+    hash(i, 63) * Math.PI * 2,
+    2.6,
+  ),
+);
+
 const DRIFTWOOD = surface("palm_bark", { scale: 1.5, color: "#d8c0a0" });
 import { hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
@@ -160,6 +195,12 @@ export function MermaidCove({ onPick }: { onPick: PickHandler }) {
           toneMapped={false}
         />
       </mesh>
+      <Suspense fallback={null}>
+        <Scatter url="/models/water/rock_moss_set_01.glb" spots={ARCH_ROCK} />
+        <Scatter url="/models/water/coast_rocks_05.glb" spots={ARCH_BOULDERS} />
+        <Scatter url="/models/water/treasure_chest.glb" spots={CHEST} />
+        <Scatter url="/models/water/lambis_shell.glb" spots={SAND_SHELLS} />
+      </Suspense>
       <Mermaid loop={0} tint="#bbfff0" singer />
       <Mermaid loop={1} tint="#f4ccff" />
       <Shells />

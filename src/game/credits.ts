@@ -167,7 +167,8 @@ export const CREDITS: readonly {
         author: "Avramania",
         license: "CC0 1.0",
         url: "https://sketchfab.com/3d-models/village-window-box-low-poly-medieval-cc0-2cb6d5813c704c28b2dc0dc791b49843",
-        usedFor: "City flower box, optimized (art/city/pack_garden_assets.py).",
+        usedFor:
+          "No longer drawn: the city's flower boxes now hold real geraniums (art/nature/real_shrubs.md).",
       },
       {
         title: "Hanging Planter",
@@ -264,6 +265,14 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/90s-retro-vending-machine-dfd9838c7475422099d8d435d08102fe",
         usedFor:
           "Snack vending machines on the avenue's sidewalks and in Skyline Supply, Player 2 and Boardwalk Arcade (art/vending/build_vending.py).",
+      },
+      {
+        title: "Lowpoly Gas Pump",
+        author: "AspectStudios",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/lowpoly-gas-pump-4d0ff15fbc93421bac8a8318968fbe62",
+        usedFor:
+          "The fuel dispensers under the city gas stations' canopies, trimmed to the cabinet (art/street/trim_gas_pump.mjs), optimized and instanced.",
       },
       {
         title: "Jaguar/Daimler XJ X308 Pack",
@@ -404,7 +413,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://quaternius.com/packs/publictransport.html",
         usedFor:
-          "City bus, merged, recolored and simplified for near and far rendering; the ambulance and school bus in street traffic and the dealership's Atlas Van (art/cars/import.py: paint, glass, trim, tyre, rim and lamp meshes, near and low-detail twins).",
+          "City bus, merged, recolored and simplified for near and far rendering.",
       },
       {
         title: "Universal Base Characters",
@@ -563,6 +572,54 @@ export const CREDITS: readonly {
         url: "https://ambientcg.com/view?id=Fabric036",
         usedFor:
           "The silk scarves' and sash's fine weave, as a grey detail map tinted in the closet.",
+      },
+      {
+        title: "Fabric 077",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric077",
+        usedFor:
+          "The closet's Denim fabric (a grey color map and normal map, tinted by the garment's color).",
+      },
+      {
+        title: "Fabric 039",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric039",
+        usedFor:
+          "The closet's Cotton fabric (a grey color map and normal map, tinted by the garment's color).",
+      },
+      {
+        title: "Fabric 019",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric019",
+        usedFor:
+          "The closet's Knit fabric (a grey color map and normal map, tinted by the garment's color).",
+      },
+      {
+        title: "Fabric 031",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric031",
+        usedFor:
+          "The closet's Tweed fabric (a grey color map and normal map, tinted by the garment's color).",
+      },
+      {
+        title: "Fabric 020",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Fabric020",
+        usedFor:
+          "The closet's Terry fabric (a grey color map and normal map, tinted by the garment's color).",
+      },
+      {
+        title: "Leather 011",
+        author: "ambientCG (Lennart Demes)",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Leather011",
+        usedFor:
+          "The closet's Leather fabric (a grey color map and normal map, tinted by the garment's color).",
       },
       {
         title: "Sling purse",
@@ -1667,12 +1724,188 @@ export const CREDITS: readonly {
           "The Layered waves and Fringed lob hairstyles, fitted to our heads as MakeHuman proxies (art/doll/blender/doll_hair.py).",
       },
       {
-        title: "Realistic Car Pack",
-        author: "Quaternius",
+        title: "French Bob (Blonde)",
+        author: "brkurt",
         license: "CC0 1.0",
-        url: "https://quaternius.com/packs/cars.html",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/34/1705837390/frenchbob.mhclo",
         usedFor:
-          "The city's traffic and every road car you can drive or buy: sedan, hatchback, SUV, two sports cars, taxi and cop car, split into paint, glass, trim, tyre, rim and lamp meshes with near and low-detail twins (art/cars/import.py).",
+          "The Italian bob hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "hair1",
+        author: "Faydaen",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/5858/495652830/hair1.mhclo",
+        usedFor:
+          "The Claw-clip updo hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Hair 06",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/2049751512/hair_06.mhclo",
+        usedFor:
+          "The Bixie hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "mhair02",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1207244947/mhair02.mhclo",
+        usedFor:
+          "The Ivy League hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Messy Bun",
+        author: "Umongus",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6969/1954641260/Messy_Bun.mhclo",
+        usedFor:
+          "The Messy top bun hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Short Messy Hair",
+        author: "Cortu",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4298/515252394/short_messy.mhclo",
+        usedFor:
+          "The Messy fringe hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Hair 07",
+        author: "culturalibre",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/489664841/hair_07.mhclo",
+        usedFor:
+          "The Butterfly cut hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Hair 08",
+        author: "culturalibre",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/19858475/hair_08.mhclo",
+        usedFor:
+          "The French bob hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Hair 09",
+        author: "culturalibre",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1479635451/hair_09.mhclo",
+        usedFor:
+          "The Short curls hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Elvs Short Daisy Hair1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/654624071/elvs_short_daisyh1.mhclo",
+        usedFor:
+          "The Collarbone lob hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Elvs Keylth hair1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1958843041/elvs_keylth_hair_m1.mhclo",
+        usedFor:
+          "The Half-up pony hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Afro Hair - Ponytail",
+        author: "WojackOWL",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1537051405/AfroPonytail.mhclo",
+        usedFor:
+          "The Slick-back pony hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Two Braided Cornrows (Female)",
+        author: "WojackOWL",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1859326135/Two_Braided_Cornrows_Female.obj",
+        usedFor:
+          "The Two cornrow braids hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Dreads with Taper Fade",
+        author: "WojackOWL",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1617957450/Dreads_with_Fade.mhclo",
+        usedFor:
+          "The Short locs hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Short Hair B",
+        author: "WojackOWL",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/8124/1357272832/Short_Hair_B.mhclo",
+        usedFor:
+          "The Curtain bangs hairstyle, fitted to our heads as a MakeHuman proxy and grown from the scalp (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Kiri '10 - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/kiri-10-low-poly-model-7fd6e15785fa4aa9bfd6e31eb7c97ba6",
+        usedFor:
+          "The city's sedan (traffic and the dealership's sedans): interior, steering wheel, plates and badges dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Ace '11 - Low Poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ace-11-low-poly-model-055ff8a21b8d4d279debca089e2fafcd",
+        usedFor:
+          "The city's hatchback: interior, steering wheel, plates and badges dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Urban '10 - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/urban-10-low-poly-model-2866efdfa943484391ef8313768e074d",
+        usedFor:
+          "The city's SUV: interior, steering wheel, plates and badges dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Sigil '07 - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/sigil-07-low-poly-model-22abe5284d4c4b55920b8462eb24a8c1",
+        usedFor:
+          "The city's coupe: interior, steering wheel, plates and badges dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Illinois '90 Taxi #1 - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/illinois-90-taxi-1-low-poly-model-72d91f4bce814818b3cd1f2de60f8ef2",
+        usedFor:
+          "The city's taxi: interior, steering wheel, plates and badges dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Saba V12 '95 - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/saba-v12-95-low-poly-model-3ab977050c334c13b6abb5de078b4957",
+        usedFor:
+          "The city's sports car: interior, steering wheel, plates, badges and brake calipers dropped, underbody thinned, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Illinois '90 Police cruiser - Low poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/illinois-90-police-cruiser-low-poly-model-dc81625478a744649b210c7f248b0b6a",
+        usedFor:
+          "The city's cop car: interior, steering wheel, plates, badges and bull bar dropped, underbody thinned, its black-and-white livery read from the paint texture into paint and trim, light bar red and blue, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
+      },
+      {
+        title: "Shvan '92 Ambulance - Low Poly model",
+        author: "Daniel Zhabotinsky",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/shvan-92-ambulance-low-poly-model-2856dd3c61f940909dced9a5c0379484",
+        usedFor:
+          "The city's ambulance (and the dealership's Atlas Van): interior, steering wheel, plates and badges dropped, underbody thinned, its red stripes read from the paint texture into trim, light bar red and blue, textures replaced by vertex-color buckets (paint, glass, trim, tyre, rim, light), near and low-detail twins (art/cars/import.py).",
       },
       {
         title: "Ultimate House Interior Pack",
@@ -1832,7 +2065,135 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://quaternius.com/packs/stylizedtree.html",
         usedFor:
-          "Forest Trail textured trees, birches and pines with cutout leaves; the city's five street trees (Tree_1, 5, 6, 8, 10) and two birches for Suburbia and the park (Birch_2, Birch_7; `art/nature/build_trees.py`: leaf color bled into the transparent texels, crown-shaped leaf normals, near and far twins).",
+          "Forest Trail textured trees, birches and pines with cutout leaves; its old city street trees (public/models/nature/street-tree-*) are no longer drawn.",
+      },
+      {
+        title: "Linden tree",
+        author: "Georgeous",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/linden-tree-c0c3aa73cc9945d2a36c01a0d8d6d4bb",
+        usedFor:
+          "Street tree 1 (real-tree-1): the city's linden. Scaled to 11 m, trunk base at the origin, crown-shaped leaf normals, matte alpha-cut leaves, meshopt and WebP, near and 10% far twin (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Petiolate oak tree",
+        author: "Georgeous",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/petiolate-oak-tree-748ebed1c5f244bb8f470c4ad5557431",
+        usedFor:
+          "Street tree 2 (real-tree-2): the city's oak, scaled to 10 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Elm tree",
+        author: "Georgeous",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/elm-tree-859d8f4480dd4b8a8815615d2e4576de",
+        usedFor:
+          "Street tree 3 (real-tree-3): the city's elm, scaled to 12 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Realistic Tree Models For Games",
+        author: "Mega Tree",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/realistic-tree-models-for-games-b27168d5dbee4abe878d46aa045d1ddc",
+        usedFor:
+          "Street tree 4 (real-tree-4): the city's European beech, scaled to 9 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Poplar tree",
+        author: "Georgeous",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/poplar-tree-a5b96e45d2a3477ea46be04573abd72e",
+        usedFor:
+          "Street tree 5 (real-tree-5): the city's tall columnar tree, scaled to 12 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Maple Tree",
+        author: "evolveduk",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/maple-tree-b5e945e7abcc471da6547c04e314774c",
+        usedFor:
+          "Garden tree 6 (real-tree-6): a maple for Suburbia and the park, scaled to 8 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Ginkgo Tree Spring/Summer",
+        author: "PuzzledPapaya",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ginkgo-tree-springsummer-2aa9348064c243f8b1f67ba73707c45e",
+        usedFor:
+          "Garden tree 7 (real-tree-7): a ginkgo for Suburbia and the park, scaled to 9 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Beech tree",
+        author: "evolveduk",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/beech-tree-0983d8933531491f9be71c669e8a907b",
+        usedFor:
+          "Garden tree 8 (real-tree-8): a beech for Suburbia and the park, scaled to 7.5 m and prepared like the linden (art/nature/normalize_tree.mjs).",
+      },
+      {
+        title: "Privet bush leaf are more detailed and realistic",
+        author: "Hobby Inspirer",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/privet-bush-leaf-are-more-detailed-and-realistic-d40ae245204a479299217f52500bfc44",
+        usedFor:
+          "Clipped boxwood shrub (shrub-boxwood, the park's and front yards' boxwood bush): its two densest levels of detail merged, scaled to 0.8 m and reduced to a near and a far twin (art/nature/prepare_shrub.mjs).",
+      },
+      {
+        title: "Compact Mediterranean Shrub",
+        author: "Stuffin3D.com",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/compact-mediterranean-shrub-0be2f8a77d5c4c119e3c0384c4d3ee55",
+        usedFor:
+          "Loose privet shrub (shrub-privet): scaled to 0.9 m and reduced to a near and a far twin (art/nature/prepare_shrub.mjs); also one of the two plants in the sidewalk planters.",
+      },
+      {
+        title: "Compact Mediterranean Shrub",
+        author: "Stuffin3D.com",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/compact-mediterranean-shrub-fd6fc8608c7d4de88e73bca49eac1abf",
+        usedFor:
+          "Dense laurel shrub (shrub-laurel): scaled to 0.8 m and reduced to a near and a far twin (art/nature/prepare_shrub.mjs).",
+      },
+      {
+        title: "Compact Exotic Mediterranean Shrub",
+        author: "Stuffin3D.com",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/compact-exotic-mediterranean-shrub-90e7235c79ce4b3fa0b3bc124f33a1e3",
+        usedFor:
+          "Low juniper mound (shrub-juniper): scaled to 0.55 m and reduced to a near and a far twin (art/nature/prepare_shrub.mjs).",
+      },
+      {
+        title: "Dwarf Snowflake Mock Orange flowers spring",
+        author: "hkhalif",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/dwarf-snowflake-mock-orange-flowers-spring-4e30f856ab5f45049a27885ec344304c",
+        usedFor:
+          "Flowering shrub (shrub-flowering): scaled to 1.3 m, its leaf and flower cards thinned to a near and a far twin (art/nature/prepare_shrub.mjs).",
+      },
+      {
+        title: "Rose bush",
+        author: "RosticOstafi",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/rose-bush-3f97dc47b0fd4b1382f169d2f1d3b309",
+        usedFor:
+          "Rose bush (shrub-rose) in the park's flower beds and beside shop doors: scaled to 1 m, cards thinned to a near and a far twin (art/nature/prepare_shrub.mjs).",
+      },
+      {
+        title: "Geranium Flowering Plants Free",
+        author: "Nicholas-3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/geranium-flowering-plants-free-01fa24aac87f4b62bd51c36c55c297d6",
+        usedFor:
+          "The geraniums in the window boxes (flower-box): three of its plants, pots removed, set in the Planter Box 01 wood (art/nature/build_planter.mjs).",
+      },
+      {
+        title: "Hedge",
+        author: "Ingenuitee",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/hedge-96bfd9a2cb854f239c5b58ead1fb431d",
+        usedFor:
+          "The street's clipped hedge section (hedge): a 1.7 m piece cut from the long hedge, its base slab dropped (art/nature/crop_hedge.mjs).",
       },
       {
         title: "Ultimate Stylized Nature",
@@ -1975,6 +2336,22 @@ export const CREDITS: readonly {
           "The Mermaid waves hairstyle: hair cards fitted to our heads by the head they were made on, the atlas greyed so hair color tints it (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "FREE 21 Realtime man Hairstyles collection",
+        author: "Vincent Page",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/6a876007572c464da5184eb99af0c5f7",
+        usedFor:
+          "The Wolf cut and Low bun hairstyles: two of its cuts, hair sculpted without a texture, fitted to our heads by its own crown, combed with the strand image and grown from the scalp (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "FREE Male Fashion Hair collection 02 lowpoly",
+        author: "Vincent Page",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
+        usedFor:
+          "The Man bun hairstyle: one of its cuts, hair sculpted without a texture, fitted to our heads by its own crown, combed with the strand image and grown from the scalp (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Elephant",
         author: "Rukh3D",
         license: "CC-BY 4.0",
@@ -2084,7 +2461,8 @@ export const CREDITS: readonly {
         author: "Poly Haven",
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/fire_hydrant",
-        usedFor: "Sidewalk hydrants, decimated to under 500 triangles.",
+        usedFor:
+          "Sidewalk hydrants, painted version without the chain, 0.75 m tall, simplified to about 1,500 triangles (art/street/build_real_shrubs.py).",
       },
       {
         title: "Metal Trash Can",
@@ -2092,6 +2470,806 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/metal_trash_can",
         usedFor: "Sidewalk bins, decimated to about 300 triangles.",
+      },
+      {
+        title: "Cash Register 01",
+        author: "Joe Seabuhr",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/CashRegister_01",
+        usedFor:
+          "Registers on the counters of Point and Eat Kitchen, Purple Pandesal Bakery and Halo-Halo Haus, simplified with 512 px textures.",
+      },
+      {
+        title: "Plastic Monobloc Chair 01",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/plastic_monobloc_chair_01",
+        usedFor:
+          "Table chairs in Point and Eat Kitchen, Jade Whisk Matcha and Purple Pandesal Bakery, simplified and tinted per room.",
+      },
+      {
+        title: "Pot Enamel 01",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/pot_enamel_01",
+        usedFor:
+          "Stock pots on Point and Eat Kitchen's back shelf, simplified.",
+      },
+      {
+        title: "Wet Floor Sign 01",
+        author: "Fran Calvente",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/WetFloorSign_01",
+        usedFor: "The caution sign by Point and Eat Kitchen's door.",
+      },
+      {
+        title: "Metal Stool 01",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/metal_stool_01",
+        usedFor: "Window-bar stools at Jade Whisk Matcha, simplified.",
+      },
+      {
+        title: "Modern Ceiling Lamp 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/modern_ceiling_lamp_01",
+        usedFor: "Pendant lamps over Jade Whisk Matcha's seats, simplified.",
+      },
+      {
+        title: "Potted Plant 04",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/potted_plant_04",
+        usedFor: "Small plants at Jade Whisk Matcha and Halo-Halo Haus.",
+      },
+      {
+        title: "Carrot Cake",
+        author: "Greg Zaal, James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/carrot_cake",
+        usedFor:
+          "A cake on the counter at Purple Pandesal Bakery, heavily simplified.",
+      },
+      {
+        title: "Wooden Display Shelves 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_display_shelves_01",
+        usedFor: "Bread racks behind Purple Pandesal Bakery's counter.",
+      },
+      {
+        title: "Wicker Basket 01",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wicker_basket_01",
+        usedFor: "Bread baskets at Purple Pandesal Bakery, simplified.",
+      },
+      {
+        title: "Wooden Bucket 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_bucket_01",
+        usedFor:
+          "Empty buckets and a bucket on a stool at Petal & Stem, simplified.",
+      },
+      {
+        title: "Ceramic Vase 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ceramic_vase_01",
+        usedFor: "Vases on the back shelf at Petal & Stem, simplified.",
+      },
+      {
+        title: "Mid Century Lounge Chair",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/mid_century_lounge_chair",
+        usedFor:
+          "The reading chairs by the fireplace at Dog-Ear Books, simplified.",
+      },
+      {
+        title: "Boombox",
+        author: "Thomas Paul Mouilleron",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/boombox",
+        usedFor: "The boombox on the back shelf at Vinyl Vault, simplified.",
+      },
+      {
+        title: "Cassette Player",
+        author: "Oday Abuzaeed",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/cassette_player",
+        usedFor:
+          "The cassette deck in the listening booth at Vinyl Vault, simplified.",
+      },
+      {
+        title: "Vintage Radio Transceiver",
+        author: "Mateusz Sadek",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_radio_transceiver",
+        usedFor: "The radio on the back shelf at Vinyl Vault, simplified.",
+      },
+      {
+        title: "Wooden Crate 02",
+        author: "James Ray Cock, Jurita Burger",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_crate_02",
+        usedFor:
+          "Crates of unpriced records in the corners of Vinyl Vault, simplified.",
+      },
+      {
+        title: "Television 01",
+        author: "Gabriel Radić",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Television_01",
+        usedFor:
+          "The counter TV rolling color bars at Rewind Video, simplified.",
+      },
+      {
+        title: "Wall Clock",
+        author: "PierreB3D",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wall_clock",
+        usedFor:
+          "The wall clock over the new-releases wall at Rewind Video, simplified.",
+      },
+      {
+        title: "Sofa 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Sofa_01",
+        usedFor: "The sofas in the furniture row at Thrift Temple, simplified.",
+      },
+      {
+        title: "Vintage Cabinet 01",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_cabinet_01",
+        usedFor:
+          "The cabinets in the furniture row at Thrift Temple, simplified.",
+      },
+      {
+        title: "Vintage Suitcase",
+        author: "Maximilian Schuster",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_suitcase",
+        usedFor:
+          "Stacked suitcases in the furniture row at Thrift Temple, simplified.",
+      },
+      {
+        title: "Rockingchair 01",
+        author: "Jorge Camacho",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Rockingchair_01",
+        usedFor:
+          "The rocking chair in the furniture row at Thrift Temple, simplified.",
+      },
+      {
+        title: "Ocean Buoy",
+        author: "Mateusz Sadek",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ocean_buoy",
+        usedFor: "Buoys hung under the roof at Swell Surf Co., simplified.",
+      },
+      {
+        title: "Lifebuoy",
+        author: "Hank Kaamura",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/lifebuoy",
+        usedFor: "The life ring on the wall at Swell Surf Co., simplified.",
+      },
+      {
+        title: "Lambis Shell",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/lambis_shell",
+        usedFor: "Shells on the counter at Swell Surf Co., simplified.",
+      },
+      {
+        title: "Ocean Buoy",
+        author: "Mateusz Sadek",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ocean_buoy",
+        usedFor:
+          "Channel buoys off the Marina and the Seaside Swim, simplified.",
+      },
+      {
+        title: "Lateral Sea Marker",
+        author: "Kuutti Siitonen, James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/lateral_sea_marker",
+        usedFor: "The channel marker at the Marina's entrance, simplified.",
+      },
+      {
+        title: "Old Tyre",
+        author: "MP",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/old_tyre",
+        usedFor: "Dock fenders at the Marina, simplified.",
+      },
+      {
+        title: "Wooden Crate 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_crate_01",
+        usedFor: "Dock boxes at the Marina, simplified.",
+      },
+      {
+        title: "Coast Rocks 05",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/coast_rocks_05",
+        usedFor:
+          "Rocks on the Mermaid Cove's shore and the reef's sand, simplified.",
+      },
+      {
+        title: "Rock Moss Set 01",
+        author: "Kless Gyzen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/rock_moss_set_01",
+        usedFor: "The Mermaid Cove's mossy sea-cave mouth, simplified.",
+      },
+      {
+        title: "Lambis Shell",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/lambis_shell",
+        usedFor:
+          "Shells on the Mermaid Cove's sand and the reef floor, simplified.",
+      },
+      {
+        title: "Treasure Chest",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/treasure_chest",
+        usedFor: "The Mermaid Cove's treasure chest, simplified.",
+      },
+      {
+        title: "Barber Shop Chair 01",
+        author: "Fernando Quinn",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/BarberShopChair_01",
+        usedFor: "The styling chairs at The Blowout Bar, simplified.",
+      },
+      {
+        title: "Marble Bust 01",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/marble_bust_01",
+        usedFor: "The bust on its plinth at Gallery 44, simplified.",
+      },
+      {
+        title: "Sungka Board",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/sungka_board",
+        usedFor:
+          "The sungka board in the wall case at Museo ng Little Manila, simplified.",
+      },
+      {
+        title: "Carved Wooden Plate",
+        author: "Jan Martens",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/carved_wooden_plate",
+        usedFor:
+          "Carved plates in the wall cases at Museo ng Little Manila, simplified.",
+      },
+      {
+        title: "Brass Diya Lantern",
+        author: "Bhargav Kubal",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brass_diya_lantern",
+        usedFor:
+          "Brass lanterns in the wall cases at Museo ng Little Manila, simplified.",
+      },
+      {
+        title: "Painted Wooden Bench",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/painted_wooden_bench",
+        usedFor: "Benches round the ice at the Park Ice Rink.",
+      },
+      {
+        title: "Plastic Crate 02",
+        author: "Fabi_G",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/plastic_crate_02",
+        usedFor:
+          "Equipment crates against the east wall at Flip City Gymnastics, simplified.",
+      },
+      {
+        title: "Wooden Crate 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_crate_01",
+        usedFor:
+          "Crates of rental skates on the counter at the Starlite Roller Disco, simplified.",
+      },
+      {
+        title: "Garden Gnome",
+        author: "Bhargav Kubal",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/garden_gnome",
+        usedFor: "Gnomes on the course at Lagoon Links, simplified.",
+      },
+      {
+        title: "Rubber Duck Toy",
+        author: "Plat251",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/rubber_duck_toy",
+        usedFor:
+          "Rubber ducks on the bench and the hut at Lagoon Links, simplified.",
+      },
+      {
+        title: "Planter Pot Clay",
+        author: "Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/planter_pot_clay",
+        usedFor: "Clay planters on the wall shelf at Clay Day, simplified.",
+      },
+      {
+        title: "Wicker Basket 02",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wicker_basket_02",
+        usedFor: "Pasalubong baskets on Halo-Halo Haus's shelves, simplified.",
+      },
+      {
+        title: "Vintage Electric Kettle",
+        author: "SV Garip",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_electric_kettle",
+        usedFor:
+          "Gooseneck kettles on the pour-over bar at Espresso Lab, simplified (art/food/fetch_wave3_models.mjs).",
+      },
+      {
+        title: "Metal Stool 03",
+        author: "Flo Tasser",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/metal_stool_03",
+        usedFor: "Window-bar stools at Espresso Lab, simplified.",
+      },
+      {
+        title: "Hanging Industrial Lamp",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/hanging_industrial_lamp",
+        usedFor: "Pendants over the cafe tables at Espresso Lab, simplified.",
+      },
+      {
+        title: "Wooden Cutting Board",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_cutting_board",
+        usedFor:
+          "The carving board at Lechon and Kamayan Hall's lechon station, simplified.",
+      },
+      {
+        title: "Brass Pan 01",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brass_pan_01",
+        usedFor: "Pans on the rail in Lune's open kitchen, simplified.",
+      },
+      {
+        title: "Wooden Bowl 01",
+        author: "Oliver Harries",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_bowl_01",
+        usedFor:
+          "Sawsawan bowls along the boodle table at Lechon and Kamayan Hall, simplified.",
+      },
+      {
+        title: "Bananas",
+        author: "Alexander Shulha",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/bananas",
+        usedFor:
+          "A hand of bananas at each end of the boodle table at Lechon and Kamayan Hall, simplified.",
+      },
+      {
+        title: "Bar Chair Round 01",
+        author: "Dairon Sanchez",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/bar_chair_round_01",
+        usedFor:
+          "Table chairs at Halo-Halo Haus, simplified; counter stools at Belt Sushi Yard and Bistro Rue Vert, decimated.",
+      },
+      {
+        title: "Painted Wooden Chair 01",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/painted_wooden_chair_01",
+        usedFor:
+          "Table chairs at Belt Sushi Yard, Bistro Rue Vert and Sucre, simplified and tinted per room.",
+      },
+      {
+        title: "Wooden Stool 01",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_stool_01",
+        usedFor:
+          "Counter stools and table seats at Steam Ladle Ramen, decimated and tinted.",
+      },
+      {
+        title: "Standing Chalkboard 01",
+        author: "ParzivalCG",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/standing_chalkboard_01",
+        usedFor: "The sidewalk board by Bistro Rue Vert's door, simplified.",
+      },
+      {
+        title: "Ornate Mirror 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ornate_mirror_01",
+        usedFor: "Gilt wall mirrors at Bistro Rue Vert, decimated.",
+      },
+      {
+        title: "Wine Bottles 01",
+        author: "Rico Cilliers, Jurita Burger",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wine_bottles_01",
+        usedFor:
+          "Wine bottles on Bistro Rue Vert's back-bar shelves, shown only behind ADULT_OK, decimated.",
+      },
+      {
+        title: "Chandelier 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Chandelier_01",
+        usedFor: "Brass chandeliers in Bistro Rue Vert, decimated.",
+      },
+      {
+        title: "Chandelier 02",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Chandelier_02",
+        usedFor:
+          "Crystal chandelier over the Velvet Room, decimated (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Chandelier 03",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Chandelier_03",
+        usedFor:
+          "Chandelier over the tables at La Noche, decimated (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Arm Chair 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ArmChair_01",
+        usedFor:
+          "Wingback chairs in the Violet Hour's reading nook, tinted plum (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Classic Console 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/ClassicConsole_01",
+        usedFor:
+          "The console table under the Violet Hour's east mirror (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Brass Vase 02",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brass_vase_02",
+        usedFor:
+          "The vase on the Violet Hour's console (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Caged Hanging Light",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/caged_hanging_light",
+        usedFor:
+          "Caged pendants over La Noche's bar (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Throw Pillows 01",
+        author: "Serhii Khromov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/throw_pillows_01",
+        usedFor:
+          "Pillows on La Noche's banquettes (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Vintage Telephone Wall Clock",
+        author: "Adrian C",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_telephone_wall_clock",
+        usedFor:
+          "Rotary telephone on the Back Room's wall (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Wine Barrel 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wine_barrel_01",
+        usedFor:
+          "Barrel tables and stacked casks at Cellar 214, barrels in the Back Room (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Cheese Box 01",
+        author: "Gabriel Radić",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/CheeseBox_01",
+        usedFor:
+          "The cheese on Cellar 214's bar (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Wooden Lantern 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_lantern_01",
+        usedFor:
+          "Floor lanterns at the Coconut Grove (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Round Wooden Table 01",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/round_wooden_table_01",
+        usedFor:
+          "Two-top tables at the Midnight Horn (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Brass Goblets",
+        author: "Tina",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brass_goblets",
+        usedFor:
+          "Goblets on the Coconut Grove's bar (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Dining Chair 02",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/dining_chair_02",
+        usedFor:
+          "Chairs at the Midnight Horn's tables (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Outdoor Table Chair Set 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/outdoor_table_chair_set_01",
+        usedFor:
+          "The cafe table and chairs on the Skylark's deck (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Wooden Picnic Table",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wooden_picnic_table",
+        usedFor:
+          "The picnic table on the Skylark's deck (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Planter Box 03",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/planter_box_03",
+        usedFor:
+          "Planters along the Skylark's rails (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Industrial Pipe Lamp",
+        author: "Mateusz Sadek",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/industrial_pipe_lamp",
+        usedFor:
+          "Work lamps over the Bassline warehouse floor (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Modular Chainlink Fence",
+        author: "James Ray Cock, Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/modular_chainlink_fence",
+        usedFor:
+          "The barrier either side of Bassline's DJ container (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Rollershutter Door",
+        author: "MP",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/rollershutter_door",
+        usedFor:
+          "The roll-up door in Bassline's east wall (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Portable Generator",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/portable_generator",
+        usedFor:
+          "The generator in Bassline's corner (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Potted Plant 01",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/potted_plant_01",
+        usedFor:
+          "Potted plants on the Marquise Rooftop (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Wheelchair 01",
+        author: "Garreth Dean",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wheelchair_01",
+        usedFor:
+          "The wheelchair by the Hospital's wall (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Medical Box",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/medical_box",
+        usedFor:
+          "The first-aid box on the Hospital's wall (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Vintage Crutches 01",
+        author: "James Ray Cock",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/vintage_crutches_01",
+        usedFor:
+          "The crutches leaning in the Hospital (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Fire Alarm",
+        author: "Slinc",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/fire_alarm",
+        usedFor:
+          "The fire alarm pull station in the Hospital and Jail corridors (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Clipboard",
+        author: "ProgrammerOnCoffee",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/clipboard",
+        usedFor:
+          "The clipboards on the Hospital and Jail desks (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Security Camera 01",
+        author: "Alexander Otterbeck, Yann Kervran",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/security_camera_01",
+        usedFor:
+          "The ceiling cameras in the Jail (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Industrial Caged Sconce",
+        author: "Ulan Cabanilla",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/industrial_caged_sconce",
+        usedFor:
+          "The caged wall lights in the Jail (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Korean Public Payphone 01",
+        author: "UM JOORIN",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/korean_public_payphone_01",
+        usedFor:
+          "The payphone in the Jail's day room (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Tool Cart",
+        author: "Savva Zakharov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/tool_cart",
+        usedFor:
+          "The supply cart in the Hospital and the Studio (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Gothic Cabinet 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/GothicCabinet_01",
+        usedFor:
+          "The cabinet in the Haunted House (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Gothic Commode 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/GothicCommode_01",
+        usedFor:
+          "The commode in the Haunted House (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Gothic Bed 01",
+        author: "Kirill Sannikov",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/GothicBed_01",
+        usedFor:
+          "The four-poster bed in the Haunted House (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Gothic Statue",
+        author: "Benny Weimer",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/gothic_statue",
+        usedFor:
+          "The statue in the Haunted House (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Dead Tree Trunk",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/dead_tree_trunk",
+        usedFor:
+          "The dead tree by the Haunted House porch (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Lantern 01",
+        author: "Rajil Jose Macatangay",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Lantern_01",
+        usedFor:
+          "The lanterns in the Haunted House (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Exterior Aircon Unit",
+        author: "Monsta3D",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/exterior_aircon_unit",
+        usedFor:
+          "The window air conditioner in the apartment (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Desk Lamp Arm 01",
+        author: "Yann Kervran, Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/desk_lamp_arm_01",
+        usedFor:
+          "The desk lamps in the apartment and the Studio (art/nightlife/fetch_models.mjs).",
+      },
+      {
+        title: "Ukulele 01",
+        author: "Joseph Burgan",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/Ukulele_01",
+        usedFor:
+          "The ukulele on the apartment's wall (art/nightlife/fetch_models.mjs).",
+      },
+
+      {
+        title: "Croissant",
+        author: "Greg Zaal, Dario Barresi",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/croissant",
+        usedFor: "Croissants in Sucre's pastry case, simplified.",
+      },
+      {
+        title: "Strawberry Chocolate Cake",
+        author: "Kuutti Siitonen",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/strawberry_chocolate_cake",
+        usedFor: "Layer cakes in Sucre's pastry case, heavily simplified.",
+      },
+      {
+        title: "Brass Vase 03",
+        author: "Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brass_vase_03",
+        usedFor:
+          "Flower vases on Sucre's consoles and pastry case, simplified.",
+      },
+      {
+        title: "Tea Set 01",
+        author: "James Ray Cock, Rico Cilliers, Jurita Burger",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/tea_set_01",
+        usedFor: "Tea sets on Sucre's tables, decimated.",
       },
       {
         title: "Bench",
@@ -2137,11 +3315,12 @@ export const CREDITS: readonly {
         usedFor: "Street and beach palms, decimated.",
       },
       {
-        title: "Planter and Bushes",
-        author: "J-Toastie",
-        license: "CC-BY 3.0",
-        url: "https://poly.pizza/m/wn85Xr9lM3",
-        usedFor: "Sidewalk planter boxes, decimated.",
+        title: "Planter Box 01",
+        author: "Poly Haven",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/planter_box_01",
+        usedFor:
+          "Sidewalk planter boxes, planted with the boxwood and privet shrubs and the wood of the window boxes (art/nature/build_planter.mjs).",
       },
       {
         title: "Coral Reef Set 1",
@@ -2534,12 +3713,12 @@ export const CREDITS: readonly {
         usedFor: "Tool rack by the community garden shed.",
       },
       {
-        title: "Hedge",
-        author: "Quaternius",
+        title: "Anthurium Botany 01",
+        author: "Poly Haven",
         license: "CC0 1.0",
-        url: "https://poly.pizza/m/df8uCl1YpK",
+        url: "https://polyhaven.com/a/anthurium_botany_01",
         usedFor:
-          "Hedges and climbing-rose backing at the community garden gate and city garden borders.",
+          "No longer drawn: the street hedges and planter bushes now use the realistic shrubs (art/nature/real_shrubs.md).",
       },
       {
         title: "Racing Kit",
@@ -2724,6 +3903,582 @@ export const CREDITS: readonly {
         usedFor:
           "The block yards' basketball courts (hoops and lines), texture shrunk.",
       },
+      {
+        title: "Elvs Camisole1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/437631909/minibowcamisole.mhclo",
+        usedFor:
+          "Bow camisole, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Satin Underware Top",
+        author: "Cortu",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4298/1801356131/satin_underware_top.mhclo",
+        usedFor:
+          "Satin bralette, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Female top 01",
+        author: "wolgade",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/14/646629210/f_top_01.mhclo",
+        usedFor:
+          "Fitted top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "High Neck Crop Top",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1800290204/highneckcroptop.mhclo",
+        usedFor:
+          "High-neck crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sleeveless Crop Top",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/483074910/sleevelesscroptop.mhclo",
+        usedFor:
+          "Sleeveless crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Lara Tank1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1329014359/elvs_lara_top1.mhclo",
+        usedFor:
+          "Fitted tank, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Ladies Tank1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1007470266/ladiestank1elv.mhclo",
+        usedFor:
+          "Classic tank, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tank Top 02",
+        author: "Mindfront",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1422/977079949/tank_top_02.mhclo",
+        usedFor:
+          "Ribbed tank, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V Neck Top",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1038214090/vnecktop.mhclo",
+        usedFor:
+          "V-neck top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Bandeau swimwear top1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1409138478/elv_bandeu_gathered_top1.mhclo",
+        usedFor:
+          "Gathered bandeau, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Top 01",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/1399910435/top_01.mhclo",
+        usedFor:
+          "Basic top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Cutoff T-shirt",
+        author: "MistressSaeko",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1092/1879220854/cutofft.mhclo",
+        usedFor:
+          "Cutoff tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "T Shirt",
+        author: "WojackOWL",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/8124/926438684/T_Shirt.mhclo",
+        usedFor:
+          "Plain tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Maria Top",
+        author: "sonicteam998",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/240/1660845206/mariatop.mhclo",
+        usedFor:
+          "Maria top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tight Pants",
+        author: "naim_abbassi",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/3984/340079787/pants.mhclo",
+        usedFor:
+          "Tight pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Costume Leggings",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/263063682/costume_leggings.mhclo",
+        usedFor:
+          "Costume leggings, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "simple Pants",
+        author: "vitalemarco",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1894/2128170585/simple_pants.mhclo",
+        usedFor:
+          "Simple pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Motorcycle Pants",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/677282993/motorcyclepants.mhclo",
+        usedFor:
+          "Moto pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Lara Shorts1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/106928191/elvs_lara_shorts1.mhclo",
+        usedFor:
+          "Fitted shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Simple Shorts",
+        author: "KuraiWolf",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/3371/740958976/grey_shorts.mhclo",
+        usedFor:
+          "Lounge shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mini Skirt 01",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/365146340/mini_skirt_01.mhclo",
+        usedFor:
+          "Mini skirt, straight, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mini Skirt 02",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/1361184476/mini_skirt_02.mhclo",
+        usedFor:
+          "Mini skirt, flared, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mini Skirt 03",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/494800185/mini_skirt_03.mhclo",
+        usedFor:
+          "Mini skirt, short, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Low mini-skirt",
+        author: "MTKnife",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/486/462810758/low_mini_skirt.mhclo",
+        usedFor:
+          "Low mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Disco Mini skirt1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/34392445/elvs_disco_mini1.mhclo",
+        usedFor:
+          "Disco mini, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Ladies Asymmetrical Skirt",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/236247815/asym_skirt3.mhclo",
+        usedFor:
+          "Asymmetrical skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Kiki skirt",
+        author: "green_tomato",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/7571/102470158/Kiki_skirt.mhclo",
+        usedFor:
+          "Kiki skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Simple Female Bodysuit",
+        author: "Freehunter",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/674/976189289/female_skinsuit_01.mhclo",
+        usedFor:
+          "Skinsuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bodysuit mk3",
+        author: "TioMegamanX",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/3712/265418677/bodysuit_mk3.mhclo",
+        usedFor:
+          "Classic bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "female strapless bodysuit",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/366979824/straplessbodysuit.mhclo",
+        usedFor:
+          "Strapless bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Short Bodysuit (Female)",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/1232516737/shortbodysuit.mhclo",
+        usedFor:
+          "Short bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "MC-BodySuit-2021",
+        author: "MatCreator",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6487/1252073677/MC-BodySuit-2021.mhclo",
+        usedFor:
+          "Catsuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Water polo swimsuit 1",
+        author: "duarteemerich",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1891/1172516608/watterpoloswimsuit.mhclo",
+        usedFor:
+          "Water polo swimsuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "tennis dress",
+        author: "punkduck",
+        license: "CC-BY 3.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/349907720/tennisdress.mhclo",
+        usedFor:
+          "Tennis dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Dress Mini 01",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/1166298251/dress_mini.mhclo",
+        usedFor:
+          "Mini dress, scoop, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Dress Mini 02",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/38151311/dress_mini_02.mhclo",
+        usedFor:
+          "Mini dress, fitted, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Dress Mini 03",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/114/1887486448/dress_mini_03.mhclo",
+        usedFor:
+          "Mini dress, flared, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs simple fashion dress1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1852983607/elv_simple_fashiondress1a.mhclo",
+        usedFor:
+          "Fashion dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Mini Halter dress1",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1650682407/elvs_mini_halterdress.mhclo",
+        usedFor:
+          "Mini halter dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs Ladies Leather Jacket",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2512/1902698254/elvs_leatherjacket.mhclo",
+        usedFor:
+          "Leather jacket, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "hooded_cardigan",
+        author: "RadicalToast",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2045/2053108029/hooded_cardigan.mhclo",
+        usedFor:
+          "Hooded cardigan, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Blouse",
+        author: "williamb",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1481/1066074883/rolled_neck_blouse.mhclo",
+        usedFor:
+          "Short-sleeve blouse, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Harvey_Female_scrubtop2",
+        author: "callharvey3d",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1256/151948988/harvey_fscrubtop2.mhclo",
+        usedFor:
+          "Scrub top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Short-Tail Camo Tee",
+        author: "DredNicolson",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1652/1434968082/short_tail_camo_tee.mhclo",
+        usedFor:
+          "Camo tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Striped Shirt",
+        author: "EWS",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2834/630017220/striped_shirt.mhclo",
+        usedFor:
+          "Striped long sleeve, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "heart_shirt",
+        author: "JALdMIC",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6992/385948471/heart_shirt.mhclo",
+        usedFor:
+          "Heart crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "peppert_innerclothV2",
+        author: "JALdMIC",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6992/826897415/peppert_innercloth.mhclo",
+        usedFor:
+          "Fitted long sleeve, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Asymmetric Tunic and Sash",
+        author: "DredNicolson",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1652/1207698672/asymmetric_tunic_and_sash.mhclo",
+        usedFor:
+          "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Corset raw",
+        author: "grinsegold",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1168/1436944515/corset_raw.mhclo",
+        usedFor:
+          "Laced corset, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Steampunk/Goth Jacket",
+        author: "o4saken",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/726/1338789747/steampunk.001.mhclo",
+        usedFor:
+          "Peplum jacket, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "peppert_jacketV2",
+        author: "JALdMIC",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6992/123059348/peppert_jacket.mhclo",
+        usedFor:
+          "Waistcoat, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Harvey_Female_scrubbottoms2",
+        author: "callharvey3d",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1256/2112661333/harvey_fscrubbottoms2.mhclo",
+        usedFor:
+          "Scrub pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Jammers Swimsuit 3",
+        author: "blindsaypatten",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/2095/1513268107/jammers3.mhclo",
+        usedFor:
+          "Swim jammers, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mini Denin Skirt",
+        author: "scsouza",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1334/196631161/skirt_mini.mhclo",
+        usedFor:
+          "Denim mini, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Harvey_PSkirt01",
+        author: "callharvey3d",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1256/19248489/harvey_pskirt01.mhclo",
+        usedFor:
+          "Plaid mini, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "peppert_skirt",
+        author: "JALdMIC",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6992/1161217958/peppert_skirt.mhclo",
+        usedFor:
+          "Brown mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "SR Bikini Bottom 01 (fused cloth and skin)",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6454/762741412/sr_bikini_bottom_01.mhclo",
+        usedFor:
+          "Bikini bottom, shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Skimpy Leotard",
+        author: "Umongus",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6969/268168067/thong_leotard.mhclo",
+        usedFor:
+          "Leotard, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Swimsuit female rescue",
+        author: "gschabau",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/1498/2112112055/swimsuit_rescue.mhclo",
+        usedFor:
+          "Lifeguard swimsuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Wrestling suit",
+        author: "learning",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/39/1438803629/wrestling_suit.mhclo",
+        usedFor:
+          "Wrestling singlet, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Working_suit",
+        author: "Marco_105",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/942/847010670/working_suit.mhclo",
+        usedFor:
+          "Coveralls, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "SR Santa Dress 01 Christmas XMAS",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/6454/1189327367/sr_santa_dress01.mhclo",
+        usedFor:
+          "Santa dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Vestit vintage",
+        author: "jpujolar",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/5736/1668021041/Vestit_vintage.mhclo",
+        usedFor:
+          "Sweater dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Heroine suit 1",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/190702016/heroine_suit_1.mhclo",
+        usedFor:
+          "Long-sleeve bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Heroine suit 2",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/2028914843/heroine_suit_2.mhclo",
+        usedFor:
+          "Square-neck bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Heroine suit 5",
+        author: "culturalibre",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1977123243/heroine_suit_5.mhclo",
+        usedFor:
+          "Short-sleeve bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Heroine suit 6",
+        author: "culturalibre",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1364426220/heroine_suit_6.mhclo",
+        usedFor:
+          "Gloved bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero suit 1",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1449278983/hero_suit_1.mhclo",
+        usedFor:
+          "High-neck bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero suit 2",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1911142020/hero_suit_2.mhclo",
+        usedFor:
+          "Cap-sleeve bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero suit 4",
+        author: "culturalibre",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/1693657198/hero_suit_4.mhclo",
+        usedFor:
+          "Crew-neck bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "CL male sport suit",
+        author: "culturalibre",
+        license: "CC-BY",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/4881/2129253196/cl_male_sport_suit.mhclo",
+        usedFor:
+          "Tee and shorts set, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male pajamas 01",
+        author: "jpujolar",
+        license: "CC0 1.0",
+        url: "https://files.makehumancommunity.org/sites/default/files/clothes/5736/937454473/Male_pajamas2.mhclo",
+        usedFor:
+          "Pajama set, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
     ],
   },
   {
@@ -2764,6 +4519,606 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/tarred_gravel",
         usedFor: "Gravel rooftops across the city (box-mapped).",
+      },
+      {
+        title: "Brown Floor Tiles",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brown_floor_tiles",
+        usedFor: "Quarry tile floor of Point and Eat Kitchen.",
+      },
+      {
+        title: "Tiles 133A",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Tiles133A",
+        usedFor: "White tile floor of Purple Pandesal Bakery.",
+      },
+      {
+        title: "Tiles 036",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Tiles036",
+        usedFor:
+          "Tiled splash and counter front at Jade Whisk Matcha and Point and Eat Kitchen's wainscot.",
+      },
+      {
+        title: "Terrazzo 002",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Terrazzo002",
+        usedFor: "Terrazzo floor and counters of Halo-Halo Haus.",
+      },
+      {
+        title: "Wicker 010A",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Wicker010A",
+        usedFor: "Rattan wainscot and counter front of Halo-Halo Haus.",
+      },
+      {
+        title: "Wood 096",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Wood096",
+        usedFor: "Pale pine floor and window bar of Jade Whisk Matcha.",
+      },
+      {
+        title: "Tiles 071",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Tiles071",
+        usedFor:
+          "White hexagon tile floor of Sucre and the white field of Bistro Rue Vert's floor.",
+      },
+      {
+        title: "Tiles 072",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Tiles072",
+        usedFor:
+          "Black rosettes of Bistro Rue Vert's hexagon floor (art/food/compose-hex-floor.ts).",
+      },
+      {
+        title: "Marble 014",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Marble014",
+        usedFor:
+          "White veined marble of Sucre's pastry case, counters and tables.",
+      },
+      {
+        title: "Dark Wood",
+        author: "Dario Barresi, Dimitrios Savva, Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/dark_wood",
+        usedFor: "Mahogany plinth under Bistro Rue Vert's bar and back bar.",
+      },
+      {
+        title: "Steel dumpster",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/dumpster.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Parked box truck",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/box-truck.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Siamese standpipe",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/standpipe.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Sidewalk cellar doors",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/cellar-doors.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "NYC newsstand",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/newsstand.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "NYC subway entrance",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/subway-entrance.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "NYC sidewalk shed",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/sidewalk-shed.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Cobra-head street light",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/cobra-light.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Mast-arm traffic signal",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/mast-signal.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "NYC wire litter basket",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/litter-basket.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Bus shelter",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/bus-shelter.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Rooftop water tank",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/water-tank.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Hot dog cart",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/hotdog-cart.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Window air conditioner",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/window-ac.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Fire escape landing and stair",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/fire-escape.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Rooftop HVAC unit",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/rooftop-hvac.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Rooftop satellite dish cluster",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/satellite-dishes.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Halal food cart",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/halal-cart.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Sidewalk fruit stand",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/fruit-stand.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Row of newspaper boxes",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/newspaper-boxes.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Street vendor table",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/vendor-table.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Bus stop sign pole",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/bus-stop-sign.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Con Ed style steam vent stack",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/steam-stack.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Curbside pile of garbage bags",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/trash-bags.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Blue postal collection mailbox",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/usps-mailbox.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Sidewalk Wi-Fi kiosk pillar",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/wifi-kiosk.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Bike-share docking station",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/bike-dock.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Orange traffic drum",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/traffic-drum.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Concrete jersey barrier",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/jersey-barrier.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Red fire hydrant (unused: the Poly Haven scan is drawn)",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/hydrant.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Inverted-U bike rack",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/bike-rack.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Beach lifeguard stand",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/lifeguard-stand.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Food truck",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/food-truck.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Delivery e-bike",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/delivery-ebike.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "City pigeon",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/pigeon.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Suburban mailbox on a post",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/post-mailbox.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Driveway basketball hoop",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/basketball-hoop.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Beach umbrella with two chairs",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/beach-umbrella.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Vintage street fire alarm box",
+        author: "Meshy AI (text-to-3D, meshy-t2.5)",
+        license: "Meshy generated asset (owner's account)",
+        url: "https://www.meshy.ai",
+        usedFor:
+          "public/models/meshy/street/fire-alarm-box.glb, the real city's street props (MeshyStreet.tsx).",
+      },
+      {
+        title: "Red Brick 03",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/red_brick_03",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Brown Brick 02",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brown_brick_02",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Yellow Brick",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/yellow_brick",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Painted Brick",
+        author: "Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/painted_brick",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "White Bricks",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/white_bricks",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Dark Brick Wall",
+        author: "Dario Barresi, Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/dark_brick_wall",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Brick Wall 005",
+        author: "Dario Barresi, Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/brick_wall_005",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Worn Brick Wall",
+        author: "Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/worn_brick_wall",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Factory Brick",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/factory_brick",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Large Sandstone Blocks",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/large_sandstone_blocks",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Sandstone Blocks 05",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/sandstone_blocks_05",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "White Sandstone Blocks 02",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/white_sandstone_blocks_02",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "White Stucco",
+        author: "Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/white_stucco",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Yellow Plaster",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/yellow_plaster",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Grey Plaster 02",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/grey_plaster_02",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Blue Plaster Wall",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/blue_plaster_wall",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Concrete Panels",
+        author: "Amal Kumar",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/concrete_panels",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Precast Concrete Wall",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/precast_concrete_wall",
+        usedFor:
+          "Real-city building walls, sampled from a texture array by world position (realFacade.ts).",
+      },
+      {
+        title: "Weathered Plank Siding",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/weathered_plank_siding",
+        usedFor: "Beach-block and house siding (realFacade.ts).",
+      },
+      {
+        title: "White Planks Clean",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/white_planks_clean",
+        usedFor: "Beach-block and house siding (realFacade.ts).",
+      },
+      {
+        title: "Grey Roof 01",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/grey_roof_01",
+        usedFor: "Suburban gable roofs (realFacade.ts).",
+      },
+      {
+        title: "Roof Slates 02",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/roof_slates_02",
+        usedFor: "Suburban gable roofs (realFacade.ts).",
+      },
+      {
+        title: "Road Damaged",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/road_damaged",
+        usedFor: "Fetched for the real-city roads; not used yet.",
+      },
+      {
+        title: "Clean Asphalt",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/clean_asphalt",
+        usedFor: "Fetched for the real-city roads; not used yet.",
+      },
+      {
+        title: "Asphalt 04",
+        author: "Jenelle van Heerden, Sergej Majboroda",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/asphalt_04",
+        usedFor: "Fetched for the real-city roads; not used yet.",
+      },
+      {
+        title: "Cracked Concrete",
+        author: "Dimitrios Savva",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/cracked_concrete",
+        usedFor: "Fetched for the real-city roads; not used yet.",
+      },
+      {
+        title: "Concrete Pavement 02",
+        author: "Charlotte Baglioni",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/concrete_pavement_02",
+        usedFor: "The city's sidewalk slabs (sidewalkLook.ts).",
+      },
+      {
+        title: "Pavement 05",
+        author: "Jan Burghardt",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/pavement_05",
+        usedFor: "Fetched for the real-city roads; not used yet.",
       },
       {
         title: "Bamboo Wall",
@@ -2993,6 +5348,63 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/leafy_grass",
         usedFor: "Surface textures for the city, venues and furnishings.",
+      },
+      {
+        title: "Grass 004",
+        author: "ambientCG",
+        license: "CC0 1.0",
+        url: "https://ambientcg.com/view?id=Grass004",
+        usedFor:
+          "The mown lawns of Uptown's park and the suburbs' front lawns.",
+      },
+      {
+        title: "Forest Ground 04",
+        author: "Rob Tuytel, Rico Cilliers",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/forest_ground_04",
+        usedFor: "The forest trail's floor.",
+      },
+      {
+        title: "Stony Dirt Path",
+        author: "eye-candy.xyz",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/stony_dirt_path",
+        usedFor: "The forest trail's packed dirt.",
+      },
+      {
+        title: "Gravel Ground 01",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/gravel_ground_01",
+        usedFor: "The farm's gravel yard.",
+      },
+      {
+        title: "Wood Chips",
+        author: "eye-candy.xyz",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/wood_chips",
+        usedFor: "The community garden's mulch paths.",
+      },
+      {
+        title: "Granite Tile 03",
+        author: "Charlotte Baglioni",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/granite_tile_03",
+        usedFor: "The plaza's granite paving.",
+      },
+      {
+        title: "Damp Sand",
+        author: "eye-candy.xyz",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/damp_sand",
+        usedFor: "The Seaside Swim's wet sand at the waterline.",
+      },
+      {
+        title: "Coast Sand 02",
+        author: "Rob Tuytel",
+        license: "CC0 1.0",
+        url: "https://polyhaven.com/a/coast_sand_02",
+        usedFor: "The reef's seabed sand.",
       },
       {
         title: "Leather White",
@@ -3256,6 +5668,87 @@ export const CREDITS: readonly {
         url: "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
         usedFor:
           "Environment lighting and reflections on the high quality tier.",
+      },
+      {
+        title: "Benjamin Pollocks Toy Shop interior 1",
+        author: "Jack1956",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Benjamin_Pollocks_Toy_Shop_interior_1.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Dash Coffee at Gate 1 Dasma - Interior - West end 2",
+        author: "UndueMarmot",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Dash_Coffee_at_Gate_1_Dasma_-_Interior_-_West_end_2.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Dash Coffee at Gate 1 Dasma café counter — 15 May 2025",
+        author: "UndueMarmot",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Dash_Coffee_at_Gate_1_Dasma_caf%C3%A9_counter_%E2%80%94_15_May_2025.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title:
+          "HK SKD TKO Po Lam Tsui Lam Estate Square Shopping Mall shop ParknShop Supermarket interior July 2025 R12S",
+        author: "TONGAU DADSAM",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:HK_SKD_TKO_Po_Lam_Tsui_Lam_Estate_Square_Shopping_Mall_shop_ParknShop_Supermarket_interior_July_2025_R12S.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Interior of Eliseevsky shop (Saint Petersburg) December 2019",
+        author: "Liilia Moroz",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Interior_of_Eliseevsky_shop_(Saint_Petersburg)_December_2019.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Interior of Wilcon Depot shop in Bacoor, Cavite — 25 Feb 2023",
+        author: "UndueMarmot",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Interior_of_Wilcon_Depot_shop_in_Bacoor,_Cavite_%E2%80%94_25_Feb_2023.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Interior of a Polish shop in London",
+        author: "Wikociewie",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Interior_of_a_Polish_shop_in_London.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Neutral Free Shop interior",
+        author: "Mx. Granger",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Neutral_Free_Shop_interior.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Shop interior - Chinatown, San Francisco, CA - DSC02363",
+        author: "Daderot",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Shop_interior_-_Chinatown,_San_Francisco,_CA_-_DSC02363.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
+      },
+      {
+        title: "Shop interior - Chinatown, San Francisco, CA - DSC02365",
+        author: "Daderot",
+        license: "CC0 1.0",
+        url: "https://commons.wikimedia.org/wiki/File:Shop_interior_-_Chinatown,_San_Francisco,_CA_-_DSC02365.jpg",
+        usedFor:
+          "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
       },
     ],
   },

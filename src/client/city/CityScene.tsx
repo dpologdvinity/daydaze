@@ -1,6 +1,14 @@
 // Stream the city's ground, life and authored architecture around the player.
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import * as THREE from "three";
 import { ALL_CELLS, neighborhoodAt } from "../../game/city/cells.ts";
 import {
@@ -40,7 +48,8 @@ import { ChatGroups } from "./ChatGroups.tsx";
 import { SidewalkTrips } from "./SidewalkTrips.tsx";
 import { CarHits } from "./CarHits.tsx";
 import { NightMarket } from "./NightMarket.tsx";
-import { setInPark, setNeighborhood } from "./here.ts";
+import { setInPark, setNeighborhood, setWalkInVenue } from "./here.ts";
+import { walkInVenueAt } from "../../game/city/walkIns.ts";
 import { inPark } from "../../game/city/park.ts";
 import { createLabelAtlas } from "./labelAtlas.ts";
 import {
@@ -77,8 +86,17 @@ import { DogPark } from "./DogPark.tsx";
 import { FarmersMarket } from "./FarmersMarket.tsx";
 import { BandShell } from "./BandShell.tsx";
 import { CityTrees, cityTrees } from "./CityTrees.tsx";
-import { DreamBuildings, cityDream } from "./DreamBuildings.tsx";
-import { FacadeDetail } from "./FacadeDetail.tsx";
+import { cityDream } from "./DreamBuildings.tsx";
+import { RealBuildings, cityReal } from "./RealBuildings.tsx";
+import { WalkInShells } from "./WalkInShells.tsx";
+import { WalkInInteriors } from "./WalkInInteriors.tsx";
+import type { RoomId } from "../../game/roomTypes.ts";
+import { StreetSigns } from "./StreetSigns.tsx";
+import { TreePits } from "./TreePits.tsx";
+import { CurbRamps } from "./CurbRamps.tsx";
+import { RegulationSigns } from "./RegulationSigns.tsx";
+import { MeshyStreet } from "./MeshyStreet.tsx";
+import { Wires } from "./Wires.tsx";
 import { StreetPieces, cityStreet } from "./StreetPieces.tsx";
 import { ElLine, ElLineBoundary } from "./ElLine.tsx";
 import { ElRide } from "./ElRide.tsx";
@@ -92,6 +110,7 @@ import { AvenueWear } from "./AvenueWear.tsx";
 import { GasStations } from "./GasStations.tsx";
 import { AssetBoundary } from "../rooms/shared/AssetBoundary.tsx";
 import type { ParkedCar } from "../../game/city/drive.ts";
+import { isMesh } from "../world/guards.ts";
 
 const CityHdri = lazy(() => import("./CityHdri.tsx"));
 const CityMaterialDetail = lazy(() => import("./CityMaterialDetail.tsx"));
@@ -225,11 +244,15 @@ export function CityScene({
   onPick,
   car,
   onPark,
+  renderRoom,
 }: {
   player: Player;
   onPick: PickHandler;
   car: ParkedCar;
   onPark: (car: ParkedCar) => void;
+  /** A room's own scene contents, for the walk-in venues drawn inside
+   * their storefronts (World resolves it through its SCENES). */
+  renderRoom: (venue: RoomId) => ReactNode;
 }) {
   const activeDressings = useDressings();
   const canvas = useThree((state) => state.gl.domElement);
@@ -291,7 +314,10 @@ export function CityScene({
     [],
   );
   useEffect(() => () => groundMaterial.dispose(), [groundMaterial]);
+  // leaving the city leaves any walk-in venue she stood in
+  useEffect(() => () => setWalkInVenue(null), []);
   useEffect(() => {
+    for (const kind of KINDS) meshes[kind].receiveShadow = true;
     return () => {
       disposeKindMeshes(meshes);
       atlas.dispose();
@@ -320,6 +346,20 @@ export function CityScene({
   const background = useMemo(() => new THREE.Color(), []);
   const fog = useRef<THREE.FogExp2>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
+  const sunDir = useRef(new THREE.Vector3(0.5, 0.7, -0.2));
+  const sunTarget = useMemo(() => new THREE.Object3D(), []);
+  // the shadow box rides with the player: the sun sits 200 m out along its
+  // direction from her, aimed back at her
+  useFrame(() => {
+    const l = sun.current;
+    if (!l) return;
+    const { x, z } = player.pos;
+    const d = sunDir.current;
+    l.position.set(x + d.x * 200, d.y * 200, z + d.z * 200);
+    sunTarget.position.set(x, 0, z);
+    sunTarget.updateMatrixWorld();
+    l.target = sunTarget;
+  });
   const hemi = useRef<THREE.HemisphereLight>(null);
   const night = useRef(day.neon);
   useEffect(() => {
@@ -338,7 +378,7 @@ export function CityScene({
       // celestial directional light: sun by day, reused as cool moonlight at
       // night (#16) to avoid shader recompile hitches while keeping the light slot useful
       const wSun = SUN_NOON_INTENSITY * day.sun;
-      const wMoon = 0.38 * day.moon;
+      const wMoon = 0.1 * day.moon;
       const total = wSun + wMoon;
       if (total > 0) {
         const dx =
@@ -348,6 +388,7 @@ export function CityScene({
         const dz =
           (day.sunDirection[2] * wSun + day.moonDirection[2] * wMoon) / total;
         const dLen = Math.hypot(dx, dy, dz) || 1;
+        sunDir.current.set(dx / dLen, dy / dLen, dz / dLen);
         sun.current.position.set(
           (dx / dLen) * 120,
           (dy / dLen) * 120,
@@ -384,6 +425,25 @@ export function CityScene({
     dimForDay(meshes, day.neon);
   }, [day, rain, kind, background, meshes, far, hdriLit]);
 
+  // Everything streamed into the city casts and receives the sun's shadow:
+  // dolls, cars, trees, furniture and the El, as they mount. Surfaces only
+  // receive, and the sky, sea and land planes stay out of the shadow pass.
+  const shadowSweep = useRef(0);
+  const scene = useThree((state) => state.scene);
+  const surfaces = useMemo(
+    () => new Set<THREE.Object3D>(Object.values(meshes)),
+    [meshes],
+  );
+  useFrame(() => {
+    if (tier === "low" || shadowSweep.current++ % 90 !== 0) return;
+    scene.traverse((o) => {
+      if (!isMesh(o) || surfaces.has(o) || o.castShadow) return;
+      const radius = o.geometry.boundingSphere?.radius ?? 0;
+      if (radius > 250 || o.name === "city-ground") return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+    });
+  });
   useFrame(({ gl, clock, camera }) => {
     CITY_CLOCK.uTime.value = clock.elapsedTime;
     const x = player.pos.x;
@@ -419,6 +479,7 @@ export function CityScene({
       cityTrees.set({ spots: plan.trees, at });
       cityFurniture.set({ spots: plan.furniture, at, overview: !bays });
       cityDream.set({ spots: plan.dream });
+      cityReal.set({ at });
       cityStreet.set({ pieces: plan.street });
       setWetSigns(plan.lights);
       lights.current.forEach((light, i) => {
@@ -442,6 +503,10 @@ export function CityScene({
     if (dom.playerZ !== pz) dom.playerZ = pz;
     setNeighborhood(neighborhoodAt([x, z]));
     setInPark(inPark(x, z));
+    const venue = walkInVenueAt(x, z);
+    setWalkInVenue(venue);
+    // tests read which storefront she is inside (data-walk-in)
+    if (dom.walkIn !== (venue ?? "")) dom.walkIn = venue ?? "";
   });
 
   // a drag orbits the camera; only a click walks the player
@@ -470,14 +535,26 @@ export function CityScene({
         position={[60, 80, -20]}
         color="#fff2dc"
         intensity={0}
+        castShadow={tier !== "low"}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-90}
+        shadow-camera-right={90}
+        shadow-camera-top={90}
+        shadow-camera-bottom={-90}
+        shadow-camera-near={1}
+        shadow-camera-far={500}
+        shadow-bias={-0.0008}
+        shadow-normalBias={0.3}
       />
+      <primitive object={sunTarget} />
       {/* A failed panorama leaves the city with its regular lights and glass. */}
-      {((tier !== "low" && afterDark) || (realistic && reflections)) && (
+      {tier !== "low" && (
         <AssetBoundary key={afterDark ? "night" : "day"}>
           <Suspense fallback={null}>
             <CityHdri
               night={afterDark}
               sun={day.sun}
+              backdrop={day.sun >= 0.75}
               onReady={setHdriReady}
               glass={realistic && reflections ? meshes : undefined}
             />
@@ -489,7 +566,11 @@ export function CityScene({
           <CityMaterialDetail meshes={meshes} ground={groundMaterial} />
         </Suspense>
       )}
-      <CitySky night={day.neon} storm={kind === "storm" ? rain : 0} />
+      {/* the panorama backs the city in full daylight; dawn, dusk and night
+          keep the shader dome, whose colors follow the hour */}
+      {(day.sun < 0.75 || tier === "low") && (
+        <CitySky night={day.neon} storm={kind === "storm" ? rain : 0} />
+      )}
       {tier !== "low" && !reduced && (
         <DustMotes
           sun={day.sun}
@@ -527,7 +608,7 @@ export function CityScene({
         ]}
         onClick={click}
         name="city-ground"
-        receiveShadow={shadows}
+        receiveShadow={shadows || tier !== "low"}
       >
         {/* the city's land up to the waterline; the Ocean takes over past it
             and the Outskirts' grass around it (a dark plane that ran on to
@@ -587,10 +668,17 @@ export function CityScene({
           <ElLine />
         </ElLineBoundary>
       </Suspense>
+      <RealBuildings />
+      <WalkInShells />
+      <WalkInInteriors player={player} renderRoom={renderRoom} />
+      <StreetSigns />
+      <TreePits />
+      <CurbRamps />
+      <RegulationSigns />
       <Suspense fallback={null}>
-        <DreamBuildings />
+        <MeshyStreet player={player} />
+        <Wires />
       </Suspense>
-      <FacadeDetail />
       <AvenueWear />
       <ElRide player={player} />
       <NightMarket player={player} />

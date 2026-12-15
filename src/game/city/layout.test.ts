@@ -7,6 +7,7 @@ import { isRoomId, ROOMS } from "../rooms.ts";
 import { portalAt } from "../portals.ts";
 import { pointInPolygon, type Vec2 } from "../walk.ts";
 import { deckGaps, SHOP_Z1 } from "./boardwalk.ts";
+import { cityPoint, walkInFor, walkInVenueAt } from "./walkIns.ts";
 import {
   BOARDWALK,
   BOARDWALK_SHOPS,
@@ -70,9 +71,14 @@ test("every door targets a registered room and lands on walkable ground there", 
   }
 });
 
-test("every city door is a portal the walk rules can fire", () => {
+test("every city door is a portal the walk rules can fire, or a walk-in's open doorway", () => {
   for (const b of BUILDINGS) {
     if (!b.door) continue;
+    // a walk-in venue's way in is its doorway (city/walkIns.ts)
+    if (walkInFor(b.id)) {
+      assert.equal(portalAt(CITY_AREA, b.door.position), null, b.id);
+      continue;
+    }
     const hit = portalAt(CITY_AREA, b.door.position);
     assert.ok(hit, `${b.id} door is not a portal`);
     assert.equal(hit.target, b.door.target);
@@ -169,8 +175,8 @@ test("the Velvet Room's exit leads to the sidewalk outside its door, not into th
   assert.ok(gap > door.radius, "arrival would re-enter the door at once");
 });
 
-test("walking up from the sidewalk through the Velvet Room's door fires the portal", () => {
-  const door = BUILDINGS.find((b) => b.id === "velvet-room")?.door;
+test("walking up from the sidewalk through the Back Room's door fires the portal", () => {
+  const door = BUILDINGS.find((b) => b.id === "speakeasy")?.door;
   assert.ok(door);
   let pos: Vec2 = [door.position[0], -9];
   let fired: string | null = null;
@@ -178,16 +184,28 @@ test("walking up from the sidewalk through the Velvet Room's door fires the port
     pos = stepInArea(CITY_AREA, pos, door.position, 0.2);
     fired = portalAt(CITY_AREA, pos)?.target ?? null;
   }
-  assert.equal(fired, "velvet-room");
+  assert.equal(fired, "back-room");
 });
 
 test("tapping the door itself walks to it", () => {
-  const door = BUILDINGS.find((b) => b.id === "velvet-room")?.door;
+  const door = BUILDINGS.find((b) => b.id === "speakeasy")?.door;
   assert.ok(door);
   assert.equal(
     portalAt(CITY_AREA, clampToArea(CITY_AREA, door.position))?.target,
-    "velvet-room",
+    "back-room",
   );
+});
+
+test("walking up from the sidewalk through the Velvet Room's doorway leads inside", () => {
+  const velvet = walkInFor("velvet-room");
+  assert.ok(velvet);
+  let pos: Vec2 = [velvet.aperture.center[0], -9];
+  const goal = cityPoint(velvet.floor, [0, 3]);
+  for (let step = 0; step < 200; step++) {
+    pos = stepInArea(CITY_AREA, pos, goal, 0.2);
+    assert.equal(portalAt(CITY_AREA, pos), null);
+  }
+  assert.equal(walkInVenueAt(...pos), "velvet-room");
 });
 
 test("street props stand on sidewalks, never in the road", () => {
@@ -331,19 +349,20 @@ test("the Skylark's elevator door fires from Nightlife Row, and its exit lands b
   assert.equal(fired, "rooftop-bar");
 });
 
-test("Glow Bowl's door fires from Maple Drive, and its exit lands back outside", () => {
-  const door = BUILDINGS.find((b) => b.door?.target === "bowling")?.door;
-  assert.ok(door);
+test("Glow Bowl opens onto Maple Drive: its exit's landing walks straight in", () => {
+  const bowl = walkInFor("suburb-5");
+  assert.ok(bowl);
   const back = ROOMS.bowling.portals.find((p) => p.target === "city");
   assert.ok(back);
   assert.equal(isBlocked(CITY_AREA, back.targetSpawn.position), false);
   let pos: Vec2 = back.targetSpawn.position;
-  let fired: string | null = null;
-  for (let step = 0; step < 200 && fired === null; step++) {
-    pos = stepInArea(CITY_AREA, pos, door.position, 0.2);
-    fired = portalAt(CITY_AREA, pos)?.target ?? null;
+  // in past the shoe counter, by the door (bowlingAlley.ts SPAWN)
+  const goal = cityPoint(bowl.floor, [bowl.floor.entrance[0], 8.4]);
+  for (let step = 0; step < 200; step++) {
+    pos = stepInArea(CITY_AREA, pos, goal, 0.2);
+    assert.equal(portalAt(CITY_AREA, pos), null);
   }
-  assert.equal(fired, "bowling");
+  assert.equal(walkInVenueAt(...pos), "bowling");
 });
 
 test("Player 2's door fires from Gallery Row, and its exit lands back outside", () => {

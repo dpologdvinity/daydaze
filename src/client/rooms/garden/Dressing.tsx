@@ -1,4 +1,4 @@
-// Dressing for the Suburbia Community Garden: the brick paths, the picket fence
+// Dressing for the Suburbia Community Garden: the mulch paths, the picket fence
 // with its rose arch, the neighbors' beds already growing, tomato cages, flower
 // borders, a greenhouse and cold frames, the bench, scarecrow and tool rack, and
 // a few butterflies. Everything repeated is instanced (zoo/Scatter) or merged
@@ -78,10 +78,11 @@ const LEAF = new THREE.MeshStandardMaterial({
   color: "#3f8a3a",
   roughness: 0.8,
 });
-const PATH = surface("red_sandstone_pavement", {
-  scale: 1.2,
-  color: "#d7b79a",
-  roughness: 0.9,
+// mulch paths between the beds, as in a New York community garden
+const PATH = surface("wood_chips", {
+  scale: 0.9,
+  color: "#d9c3a5",
+  roughness: 0.95,
 });
 
 /** Cheap deterministic 0..1 noise from an integer, so scatters look the same every visit. */
@@ -90,7 +91,7 @@ function noise(i: number): number {
   return s - Math.floor(s);
 }
 
-/** A brick path rectangle lying just above the lawn. */
+/** A mulch path rectangle lying just above the lawn. */
 function Paths(): JSX.Element {
   return (
     <>

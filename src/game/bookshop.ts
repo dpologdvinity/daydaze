@@ -42,6 +42,17 @@ export const COUNTER = { x0: 5, x1: 6.2, z0: 1, z1: 3.4 } as const;
 export const CLERK: Vec2 = [6.9, 2.2];
 export const CAT: Vec2 = [5.6, 2.9];
 
+/** Where the wall shelving runs along z: the west wall south of the fire and
+ * the east wall behind the counter (the rest follows BLOCKERS below). */
+export const WEST_SHELF_SOUTH = { z0: 2.8, z1: 5.8 } as const;
+export const EAST_SHELF_END = 3.6;
+/** The front display tables: staff picks and new arrivals. */
+export const TABLES: readonly { x: number; z: number; w: number; d: number }[] =
+  [
+    { x: -3.6, z: 3.1, w: 2.4, d: 1.1 },
+    { x: 1.9, z: 3.3, w: 2, d: 1.1 },
+  ];
+
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -53,7 +64,16 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   // the wall shelves: the back wall, and the side walls round the fire
   box(BOUNDS.x0, BOUNDS.z0, BOUNDS.x1, BOUNDS.z0 + WALL_SHELF),
   box(BOUNDS.x0, BOUNDS.z0, BOUNDS.x0 + WALL_SHELF, FIRE.z0 - 0.4),
-  box(BOUNDS.x1 - WALL_SHELF, BOUNDS.z0, BOUNDS.x1, 0),
+  box(BOUNDS.x1 - WALL_SHELF, BOUNDS.z0, BOUNDS.x1, EAST_SHELF_END),
+  box(
+    BOUNDS.x0,
+    WEST_SHELF_SOUTH.z0,
+    BOUNDS.x0 + WALL_SHELF,
+    WEST_SHELF_SOUTH.z1,
+  ),
+  ...TABLES.map(({ x, z, w, d }) =>
+    box(x - w / 2, z - d / 2, x + w / 2, z + d / 2),
+  ),
   ...STACKS.map(({ x, z0, z1 }) => box(x - STACK_HALF, z0, x + STACK_HALF, z1)),
   box(FIRE.x0, FIRE.z0, FIRE.x1, FIRE.z1),
   // each armchair's seat edge sits just in front of its sitter, so they

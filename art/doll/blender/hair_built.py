@@ -150,8 +150,11 @@ class Scalp:
         return np.array([np.cos(e) * np.sin(phi), np.cos(e) * np.cos(phi), np.sin(e)])
 
     def hit(self, t, phi):
-        """Skin point, normal, triangle and barycentric weights at (t, phi)."""
-        return self.skin.ray(self.centre, self.direction(t, phi))
+        """Skin point, normal, triangle and barycentric weights at (t, phi).
+        A ray past the head's own skin (just below the man's nape, where
+        hair_roots.py's cap reaches) takes the nearest head skin instead."""
+        d = self.direction(t, phi)
+        return self.skin.ray(self.centre, d) or self.skin.nearest(self.centre + d * 0.11)
 
     def metric(self, t, phi):
         """Metres per unit t and per radian of phi near (t, phi) (arrays)."""

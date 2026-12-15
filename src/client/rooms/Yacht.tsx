@@ -35,6 +35,8 @@ import { stringLights } from "./shared/details.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { hdr } from "./shared/materials.ts";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { Kit } from "./food/real/kit.ts";
+import { buildYachtExtras } from "./yacht/build.ts";
 import { Prop } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 
@@ -416,6 +418,7 @@ function Lounge(): JSX.Element {
       <Prop
         model="sofa-small"
         dir="home"
+        paint="#efe6d4"
         width={1.7}
         depth={2.6}
         height={1.1}
@@ -425,6 +428,7 @@ function Lounge(): JSX.Element {
       <Prop
         model="sofa-small"
         dir="home"
+        paint="#efe6d4"
         width={1.7}
         depth={2.6}
         height={1.1}
@@ -434,6 +438,7 @@ function Lounge(): JSX.Element {
       <Prop
         model="sofa"
         dir="home"
+        paint="#efe6d4"
         width={1.8}
         depth={3.2}
         height={1.1}
@@ -628,6 +633,24 @@ export function Yacht({
   const daylight = useDaylight();
   const deck = useMemo(buildDeck, []);
   const lights = useMemo(buildLights, []);
+  const extras = useMemo(() => {
+    const kit = new Kit();
+    buildYachtExtras(kit);
+    return kit.build();
+  }, []);
+  const night = daylight.neon > 0.55;
+  const hemi = useMemo(
+    () => new THREE.Color().setRGB(...daylight.hemiSky),
+    [daylight],
+  );
+  const ground = useMemo(
+    () => new THREE.Color().setRGB(...daylight.hemiGround),
+    [daylight],
+  );
+  const fogColor = useMemo(
+    () => new THREE.Color().setRGB(...daylight.fog),
+    [daylight],
+  );
   const deckRef = useRef<THREE.Group>(null);
   const skylineRef = useRef<THREE.Group>(null);
   const startTime = useRef(Date.now() / 1000);
@@ -674,14 +697,23 @@ export function Yacht({
 
   return (
     <>
-      <color attach="background" args={["#060a1c"]} />
-      <fog attach="fog" args={["#0a1430", 40, 140]} />
+      <color attach="background" args={[fogColor]} />
+      <fog attach="fog" args={[fogColor, 40, 140]} />
 
       {/* City sunset/night sky dome with clouds & horizon glow */}
       <CitySky night={daylight.neon} />
 
       {/* Lighting: hemisphere + warm point over dance floor + mocktail accent */}
-      <hemisphereLight args={["#9fb8ff", "#0b2a4a", 0.85]} />
+      <hemisphereLight args={[hemi, ground, 0.25 + daylight.hemi * 0.3]} />
+      <directionalLight
+        position={[
+          daylight.sunDirection[0] * 40,
+          Math.max(6, daylight.sunDirection[1] * 40),
+          daylight.sunDirection[2] * 40,
+        ]}
+        color="#ffe8c8"
+        intensity={daylight.sun * 2.2}
+      />
       <pointLight
         position={[0, 4.0, -1.5]}
         color="#ffe3b0"
@@ -696,14 +728,16 @@ export function Yacht({
       />
 
       {/* Twinkling star field */}
-      <Stars
-        radius={90}
-        depth={20}
-        count={900}
-        factor={3}
-        fade
-        speed={calm ? 0 : 0.3}
-      />
+      {night && (
+        <Stars
+          radius={90}
+          depth={20}
+          count={900}
+          factor={3}
+          fade
+          speed={calm ? 0 : 0.3}
+        />
+      )}
 
       {/* City skyline silhouette in the distance behind the bay */}
       <group ref={skylineRef}>
@@ -743,8 +777,9 @@ export function Yacht({
           depth={18}
           center={[0, -1]}
           color="#c8a068"
-          texture={{ id: "wood_veneer", scale: 1.4 }}
-          roughness={0.65}
+          texture={{ id: "wood_floor_deck", scale: 1.2 }}
+          matte
+          roughness={0.7}
           low={{ metalness: 0, roughness: 0.75 }}
           onPick={onPick}
         />
@@ -754,6 +789,7 @@ export function Yacht({
 
         {/* String lights */}
         <primitive object={lights} />
+        <primitive object={extras} />
 
         {/* DJ booth prop */}
         <Suspense fallback={null}>

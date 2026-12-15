@@ -1,4 +1,4 @@
-// The Courtside Club tennis room: the floodlit court texture, member stands and
+// The Courtside Club tennis room: the clay court texture, member stands and
 // the animated rally against the club pro, with the camera following the point.
 // Scoring and court sides come from game/tennis.ts.
 
@@ -24,6 +24,9 @@ import { CourtsideNpcs } from "./courtside/Npcs.tsx";
 import { leave, OUTGOING, tennis, tick } from "./courtside/session.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
+import { buildCourtside } from "./courtside/build.ts";
+import { disposeGroup } from "./food/real/kit.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
 import { Batch } from "./shared/batch.ts";
 import { GLOSS, painted, plant } from "./shared/details.ts";
 import { surface } from "../city/worldTexture.ts";
@@ -35,20 +38,20 @@ const TEAK = surface("wood_veneer", { scale: 1.5, color: "#c89a6a" });
 function buildDressing() {
   const b = new Batch();
   const box = new THREE.BoxGeometry(1, 1, 1);
-  const leg = new THREE.CylinderGeometry(0.03, 0.03, 1.8, 6);
+  const leg = new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6);
   const ux = COURT.doubles + 1.3;
   for (const dx of [-0.25, 0.25])
     for (const dz of [-0.25, 0.25])
       b.add(painted(leg, "#e8e8f0"), GLOSS, {
-        position: [ux + dx, 0.9, dz],
+        position: [ux + dx, 1.2, dz],
         rotation: [dz * 0.2, 0, -dx * 0.2],
       });
-  b.add(box, TEAK, { position: [ux, 1.85, 0], scale: [0.55, 0.06, 0.55] });
+  b.add(box, TEAK, { position: [ux, 2.45, 0], scale: [0.55, 0.06, 0.55] });
   b.add(box, TEAK, {
-    position: [ux + 0.25, 2.15, 0],
+    position: [ux + 0.25, 2.75, 0],
     scale: [0.05, 0.6, 0.55],
   });
-  for (let k = 0; k < 5; k++)
+  for (let k = 0; k < 7; k++)
     b.add(box, TEAK, {
       position: [ux - 0.35, 0.3 + k * 0.32, 0],
       scale: [0.05, 0.03, 0.4],
@@ -119,23 +122,26 @@ const PRO_LOOK: Look = {
   shadow: "#3fe0d0",
 };
 
-/** The hard court: blue inside the lines, green round it, white lines. */
+/** The clay court: red inside the lines, a darker apron round it, white lines. */
 function courtTexture() {
   const px = 24;
   return canvasTex(W * px, D * px, (ctx) => {
     const x = (m: number) => (m - FLOOR_BOUNDS.x0) * px;
     const z = (m: number) => (m - FLOOR_BOUNDS.z0) * px;
-    ctx.fillStyle = "#2f7a4e";
+    ctx.fillStyle = "#a24c2c";
     ctx.fillRect(0, 0, W * px, D * px);
-    ctx.fillStyle = "#2a5fa8";
+    ctx.fillStyle = "#b85a36";
     ctx.fillRect(
       x(-COURT.doubles),
       z(-COURT.baseline),
       COURT.doubles * 2 * px,
       COURT.baseline * 2 * px,
     );
+    // drag-brush stripes, a darker pass every meter
+    ctx.fillStyle = "rgba(90,30,10,0.07)";
+    for (let m = 0; m < D; m += 1) ctx.fillRect(0, m * px, W * px, 0.5 * px);
     ctx.strokeStyle = "#f4f4f0";
-    ctx.lineWidth = 0.06 * px;
+    ctx.lineWidth = 0.05 * px;
     const line = (x0: number, z0: number, x1: number, z1: number) => {
       ctx.beginPath();
       ctx.moveTo(x(x0), z(z0));
@@ -269,8 +275,8 @@ function Rally({ player }: { player: Player }) {
 }
 
 /**
- * The Courtside Club on Park Avenue: one floodlit hard court, blue inside
- * green, under the night sky, a stand of members down the west side and
+ * The Courtside Club on Park Avenue: one red clay court inside a dark-green
+ * windscreen and wire fence, a clubhouse porch beyond it, under the open sky, a stand of members down the west side and
  * benches on the east. Play seven points against the club pro.
  */
 export function Courtside({
@@ -282,11 +288,13 @@ export function Courtside({
 }) {
   const court = useMemo(courtTexture, []);
   const dressing = useMemo(buildDressing, []);
+  const fitout = useMemo(buildCourtside, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
   return (
     <>
-      <color attach="background" args={["#071226"]} />
-      <fog attach="fog" args={["#0c1a33", 30, 90]} />
-      <hemisphereLight args={["#e8f0ff", "#1a3a2a", 1.1]} />
+      <color attach="background" args={["#9ccdf0"]} />
+      <fog attach="fog" args={["#c8def0", 40, 120]} />
+      <hemisphereLight args={["#ffffff", "#9a6a4a", 1.7]} />
       <pointLight
         position={[0, 9, 0]}
         color="#f4f8ff"
@@ -299,11 +307,22 @@ export function Courtside({
         center={[0, CZ]}
         color="#ffffff"
         map={court}
-        texture={{ id: "brushed_concrete", scale: 0.4 }}
-        low={{ metalness: 0, roughness: 0.8 }}
+        matte
+        roughness={0.95}
         onPick={onPick}
       />
       <primitive object={dressing} />
+      <primitive object={fitout} />
+      <ShopSet
+        model="Rockingchair_01"
+        width={0.6}
+        depth={0.8}
+        height={1}
+        at={[
+          [10.7, 0.2, 7.6, -Math.PI / 2],
+          [10.7, 0.2, 10.4, -Math.PI / 2],
+        ]}
+      />
       <PortalPads room={ROOMS.courtside} color={LIME} />
       {/* the net and its posts */}
       <mesh position={[0, 0.5, 0]}>
@@ -325,13 +344,7 @@ export function Courtside({
           <meshStandardMaterial color="#d8d8e0" metalness={0.5} />
         </mesh>
       ))}
-      {/* the fence round the court, and its floodlights */}
-      {[FLOOR_BOUNDS.z0, FLOOR_BOUNDS.z1 + 0.2].map((z) => (
-        <mesh key={z} position={[0, 1.6, z]}>
-          <boxGeometry args={[W, 3.2, 0.05]} />
-          <meshStandardMaterial color="#1c3a2a" transparent opacity={0.55} />
-        </mesh>
-      ))}
+      {/* the floodlights on their poles (the fence is in ./courtside/build.ts) */}
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (
           <group key={`${sx}${sz}`} position={[sx * 8.6, 0, sz * 13]}>

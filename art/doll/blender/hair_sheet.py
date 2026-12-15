@@ -9,7 +9,8 @@ one row per head and skin tone, the columns front, side, back and a
 three-quarter close-up, the hair tinted like the client tints it (the grey
 atlas times the root-to-tip vertex shading times look.hairColor).
 
-Keys: sexes=f,m (which heads), skins=light,medium,deep, views=front,side,back,close,
+Keys: sexes=f,m (which heads), skins=light,medium,deep, views=front,side,back,close
+(or hfront,hside,hback: the hairline up close),
 res=256 (pixels per tile), samples=16, color=#6a3a24 (the hair color).
 """
 
@@ -23,7 +24,7 @@ import numpy as np
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, ".cache", "out")
+OUT = os.environ.get("DOLL_OUT", os.path.join(HERE, ".cache", "out"))
 args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 dest = args[0]
 names = [n for n in args[1].split(",") if n]
@@ -49,6 +50,10 @@ VIEWS = {
     "side": ((-1.5, 0, 1.52), (0, 0, 1.45), 19),
     "back": ((0, 1.5, 1.52), (0, 0, 1.45), 19),
     "close": ((-0.55, -0.6, 1.62), (0, 0, 1.58), 24),
+    # the hairline up close: forehead, temple and ear, nape
+    "hfront": ((0, -0.62, 1.62), (0, 0, 1.585), 15),
+    "hside": ((-0.62, -0.03, 1.6), (0, -0.01, 1.56), 16),
+    "hback": ((0, 0.62, 1.56), (0, 0, 1.52), 17),
 }
 
 os.makedirs(dest, exist_ok=True)

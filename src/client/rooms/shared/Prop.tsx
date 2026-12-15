@@ -90,9 +90,11 @@ function useShaded(
   parts: ReturnType<typeof useFittedParts>,
   shade: THREE.ColorRepresentation | undefined,
   paint?: THREE.ColorRepresentation,
+  metalness?: number,
 ) {
   const shaded = useMemo(() => {
-    if (shade === undefined && paint === undefined) return parts;
+    if (shade === undefined && paint === undefined && metalness === undefined)
+      return parts;
     return parts.map(({ geometry, material }) => {
       const copy = material.clone();
       if (copy instanceof THREE.MeshStandardMaterial) {
@@ -100,10 +102,12 @@ function useShaded(
         // only dims or tints what is there
         if (paint !== undefined) copy.color.set(paint);
         if (shade !== undefined) copy.color.multiply(new THREE.Color(shade));
+        // a metal with no environment map to reflect renders black: lower it
+        if (metalness !== undefined) copy.metalness = metalness;
       }
       return { geometry, material: copy };
     });
-  }, [parts, shade, paint]);
+  }, [parts, shade, paint, metalness]);
   useEffect(
     () => () => {
       if (shaded !== parts) for (const p of shaded) p.material.dispose();
@@ -202,6 +206,7 @@ export function PropSet({
   dir,
   shade,
   paint,
+  metalness,
   tint = 0,
   screen,
   allParts = false,
@@ -211,6 +216,8 @@ export function PropSet({
   dir?: string;
   shade?: THREE.ColorRepresentation;
   paint?: THREE.ColorRepresentation;
+  /** Overrides every material's metalness (see `useShaded`). */
+  metalness?: number;
   tint?: number | undefined;
   screen?: THREE.Texture | undefined;
   allParts?: boolean;
@@ -220,6 +227,7 @@ export function PropSet({
       useFittedParts(model, { width, depth, height }, dir),
       shade,
       paint,
+      metalness,
     ),
     tint,
     screen,

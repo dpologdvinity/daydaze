@@ -10,8 +10,9 @@ export const FLOOR_BOUNDS = { x0: -7, x1: 7, z0: -6, z1: 5.6 } as const;
 
 /** The counter along the back wall, and its stools in front. */
 export const COUNTER = { x0: -5, x1: 3, z0: -5.6, z1: -4.8 } as const;
-export const STOOLS: readonly Vec2[] = [-4, -2.6, -1.2, 0.2, 1.6].map(
-  (x): Vec2 => [x, -4.05],
+export const STOOLS: readonly Vec2[] = Array.from(
+  { length: 8 },
+  (_, i): Vec2 => [-4 + i * 0.95, -4.05],
 );
 /** Booth tables down the west wall, a bench each side of each. */
 export const BOOTHS: readonly Vec2[] = [

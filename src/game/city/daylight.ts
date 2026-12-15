@@ -51,13 +51,15 @@ const NIGHT: Key = {
   moon: 1,
   golden: 0,
   neon: 1,
-  zenith: hex("#07041a"),
-  horizon: hex("#2a1046"),
-  glow: hex("#ff5fa8"),
-  fog: hex("#1a0d30"),
-  hemiSky: hex("#8fa6ff"),
-  hemiGround: hex("#2a1038"),
-  hemi: 1.6,
+  // a real city night: near-black blue overhead, a brown sodium glow at the
+  // skyline, cool moonlit sky light over warm street-lit ground
+  zenith: hex("#05070e"),
+  horizon: hex("#2a221c"),
+  glow: hex("#ff9a4a"),
+  fog: hex("#16141a"),
+  hemiSky: hex("#3c4660"),
+  hemiGround: hex("#2a2118"),
+  hemi: 0.45,
 };
 const DAWN: Key = {
   sun: 0.35,
@@ -90,10 +92,10 @@ const DUSK: Key = {
   moon: 0,
   golden: 1,
   neon: 0.5,
-  zenith: hex("#2b2f6e"),
-  horizon: hex("#ff9a5a"),
-  glow: hex("#ff6a3d"),
-  fog: hex("#b07a86"),
+  zenith: hex("#2a3558"),
+  horizon: hex("#e8925a"),
+  glow: hex("#ff8a4a"),
+  fog: hex("#9c8088"),
   hemiSky: hex("#ffb38a"),
   hemiGround: hex("#4a3346"),
   hemi: 1.5,
@@ -204,7 +206,7 @@ export function laneTint(neon: number): Rgb {
  * lights to bloom at all. `neon` is Daylight.neon (0 day, 1 night).
  */
 export function lampGain(neon: number): number {
-  return 0.5 + 7 * Math.min(1, Math.max(0, neon));
+  return 0.15 + 7 * Math.min(1, Math.max(0, neon));
 }
 
 /**
@@ -220,7 +222,7 @@ export function windowSky(day: Daylight): Rgb {
 }
 
 /** The directional sun's intensity at noon (CityScene scales it by Daylight.sun). */
-export const SUN_NOON_INTENSITY = 2.6;
+export const SUN_NOON_INTENSITY = 8;
 
 /**
  * Upward cosine-weighted irradiance of the daytime panorama
@@ -255,7 +257,9 @@ export function hemiShareWithHdri(neon: number): number {
  * (Daylight.sun, 0..1): sky light follows the sun, with a twilight floor.
  */
 export function hdriDayIntensity(sun: number): number {
-  return 0.08 + 0.42 * Math.min(1, Math.max(0, sun));
+  // high enough that a facade in shadow still reads (Street View's clear-day
+  // shadows are a few stops under the sun, not black): 0.9 at noon
+  return 0.15 + 1.05 * Math.min(1, Math.max(0, sun));
 }
 
 /** Subtle per-hour color grade for the Realistic (Neutral tone-mapped) look. */

@@ -114,15 +114,57 @@ export function stepInArea(
   goal: Vec2,
   maxStep: number,
 ): Vec2 {
-  const aim = clampToArea(area, stepTowards(from, goal, maxStep));
+  const end = stepTowards(from, goal, maxStep);
+  const distance = Math.hypot(end[0] - from[0], end[1] - from[1]);
+  if (distance > BODY_RADIUS) {
+    // Subdivide unusually large steps (a long frame, a click far away, a
+    // position correction) so no step can jump a thin wall or a window.
+    // Bounded, so a suspended tab or an untrusted position stays cheap.
+    let pos = from;
+    const steps = Math.min(64, Math.ceil(distance / BODY_RADIUS));
+    for (let i = 0; i < steps; i++) {
+      const next = shortStep(
+        area,
+        pos,
+        stepTowards(pos, end, Math.min(distance / steps, BODY_RADIUS)),
+      );
+      if (next[0] === pos[0] && next[1] === pos[1]) break;
+      pos = next;
+    }
+    return pos;
+  }
+  return shortStep(area, from, end);
+}
+
+/** One step of at most a body radius: clamped, then slid along an open axis
+ * or turned around a corner. */
+function shortStep(area: WalkArea, from: Vec2, end: Vec2): Vec2 {
+  const aim = clampToArea(area, end);
+  if (distanceSq(aim, from) > (BODY_RADIUS + 1e-8) ** 2) {
+    // An old spawn or displaced walker can start outside all surfaces.
+    // Recover to its own nearest edge without jumping to a different island.
+    const edge = clampToArea(area, from);
+    return isBlocked(area, edge) ? from : edge;
+  }
   if (!isBlocked(area, aim)) return aim;
+  // along one axis first; a rounded corner met on the diagonal blocks both,
+  // so then the same step turned 45 and then 90 degrees either way, around
+  // the corner (hugging it, only the tangent stays clear)
+  const dx = aim[0] - from[0];
+  const dz = aim[1] - from[1];
+  const h = Math.SQRT1_2;
   const slides: Vec2[] = [
     [aim[0], from[1]],
     [from[0], aim[1]],
+    [from[0] + (dx - dz) * h, from[1] + (dx + dz) * h],
+    [from[0] + (dx + dz) * h, from[1] + (dz - dx) * h],
+    [from[0] - dz, from[1] + dx],
+    [from[0] + dz, from[1] - dx],
   ];
   for (const slide of slides) {
     const p = clampToArea(area, slide);
-    if (!isBlocked(area, p)) return p;
+    if (distanceSq(p, from) <= (BODY_RADIUS + 1e-8) ** 2 && !isBlocked(area, p))
+      return p;
   }
   return from;
 }

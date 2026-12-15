@@ -1,0 +1,5 @@
+{
+  "name": "blender-official",
+  "version": "1.0.0",
+  "description": "Official Blender Lab MCP server (headless Blender) for this workspace."
+}

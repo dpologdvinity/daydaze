@@ -7,6 +7,7 @@ import {
   SMAA,
   ToneMapping,
   Vignette,
+  Noise,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { aoLook, type QualityTier } from "../../game/graphics.ts";
@@ -21,6 +22,7 @@ import {
   PlayerDepthOfField,
 } from "../effects/FilmCameraPost.tsx";
 import { AutoExposure } from "./AutoExposure.tsx";
+import { useDaylight } from "../city/daylight.ts";
 import type { Player } from "./PlayerController.tsx";
 
 /**
@@ -65,6 +67,16 @@ export default function Effects({
   const { sunMesh } = sunMeshStore.use();
   const shaftsActive = post && shafts && room === "city" && sunMesh !== null;
   const needsDepth = ao || (post && (shaftsActive || dof));
+  // by day the city's sun pushes every white wall and car past the bloom
+  // threshold, so the glow waits for the neon (full strength indoors)
+  // and after dark it stays moderate: at full strength the lit windows of a
+  // block of towers bloom into a haze over the whole frame
+  const neon = useDaylight().neon;
+  const city = room === "city";
+  const glow = city ? 0.15 + 0.25 * neon : 1;
+  // only the neon, lamps and the brightest windows bloom in the city: the
+  // mipmap blur spreads anything over the threshold into a haze over the frame
+  const threshold = city ? 1 + 2 * (1 - glow) + 1.5 * neon : 1;
   return (
     <EffectComposer
       multisampling={needsDepth ? 0 : 2}
@@ -84,19 +96,21 @@ export default function Effects({
       {post && (
         <Bloom
           mipmapBlur
-          luminanceThreshold={1}
+          luminanceThreshold={threshold}
           luminanceSmoothing={0.2}
-          intensity={bloom}
-          radius={0.72}
+          intensity={bloom * glow}
+          radius={city ? 0.5 : 0.72}
         />
       )}
       <DrunkPost room={room} />
       {natural && <AutoExposure />}
       <ToneMapping
-        mode={natural ? ToneMappingMode.NEUTRAL : ToneMappingMode.ACES_FILMIC}
+        mode={natural ? ToneMappingMode.NEUTRAL : ToneMappingMode.AGX}
       />
       {natural && <ColorGrading />}
       {post && film && <FilmGrainAndLens />}
+      {/* the film pass carries its own grain, so the city's plain grain waits for it to be off */}
+      {post && city && !film && <Noise premultiply opacity={0.035} />}
       {post && !natural && <Vignette offset={0.28} darkness={0.72} />}
       {needsDepth && <SMAA />}
     </EffectComposer>

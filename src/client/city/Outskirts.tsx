@@ -3,12 +3,15 @@
 // so a view out of the Uptown park ends in green going hazy and not in a
 // dark slab of bare city ground running to the horizon. One draw call: three
 // strips merged, laid beside the city's own ground (CityScene) and not under
-// it, so the two never fight for the same pixels.
+// it, so the two never fight for the same pixels. The grass is the lawn photo
+// (ambientCG Grass004) world-mapped at a coarse 8 m repeat with broad light
+// and dark patches, so the far meadow is mottled grass and not one flat tone.
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CITY_BOUNDS, WATER_Z } from "../../game/city/layout.ts";
+import { groundMaps, worldMapped } from "./worldTexture.ts";
 
 /** How far the grass runs past the city's edge (the fog hides the end). */
 const REACH = 900;
@@ -45,9 +48,27 @@ export function Outskirts(): JSX.Element {
     return merged;
   }, [x0, x1, z0, z1]);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const material = useMemo(
+    () =>
+      worldMapped(
+        new THREE.MeshPhysicalMaterial({
+          ...groundMaps("lawn_grass"),
+          color: "#9cc070",
+          roughness: 0.95,
+          // grass is matte: no sky sheen at a grazing angle
+          specularIntensity: 0.15,
+        }),
+        0.12,
+        false,
+        0.6,
+        true,
+      ),
+    [],
+  );
+  useEffect(() => () => material.dispose(), [material]);
   return (
     <mesh geometry={geometry} position={[0, -0.01, 0]} name="city-outskirts">
-      <meshStandardMaterial color="#6a9a55" roughness={1} />
+      <primitive object={material} attach="material" />
     </mesh>
   );
 }

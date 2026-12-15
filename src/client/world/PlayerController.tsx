@@ -700,7 +700,8 @@ export function PlayerController({
 
   return (
     <>
-      <group ref={g}>
+      {/* named so the city can light her inside a walk-in venue */}
+      <group ref={g} name="player-doll">
         <Doll
           own
           look={worn}

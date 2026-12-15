@@ -20,6 +20,8 @@ MODELS=(
   "hair-sketchfab-alexm777-female-hair-ponytail-bb4d9 bb4d9bb056d34391b5a9aec8210c38c7"
   "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2 89ed2c07a0d9418d9d6b231bedf2772a"
   "hair-sketchfab-pocolov-pocolov-hair-17-605ea 605ea5ffc77845cd8b5ffd32b6ef9e77"
+  "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876 6a876007572c464da5184eb99af0c5f7"
+  "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c bd74c3f6166c41778474cbe0485dda1d"
   "bag-sketchfab-eeelabvisual-classic-clutch-88b83 88b8350508204b8f844c224ac5d89c37"
   "bag-sketchfab-eeelabvisual-tote-bag-fbbb4 fbbb42068b4649139099e213db039531"
   "bag-sketchfab-jogetsu-purse-1e2b4 1e2b45735eb340588a4adecbb4bf5ef0"

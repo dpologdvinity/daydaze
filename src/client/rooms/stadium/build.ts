@@ -1,0 +1,93 @@
+// Seaside Stadium's fit-out beyond the pitch, goal and fans: a blue bowl in
+// the Bronx mold (a padded barrier with section numbers, a back wall topped
+// with a frieze of arches, hanging tier banners and a canopy over the upper
+// rows), four floodlight towers at 4500 K, flags on the stand tops, the
+// scoreboard's posts and the players' tunnel mouth at the south end. Built
+// once in `useMemo`; the pitch, goal, dugout, ad boards, fans and scoreboard
+// are Stadium.tsx's.
+
+import * as THREE from "three";
+import { GOAL, PITCH } from "../../../game/stadium.ts";
+import { CYL, FACE, Kit, PRINT, sign } from "../food/real/kit.ts";
+import { hdr } from "../shared/materials.ts";
+import type { Bank } from "../shared/Stands.tsx";
+import { place, standsTrim, tower } from "../real/stands.ts";
+
+/** The three banks: west and east touchlines, and behind the goal. */
+export const BANKS: readonly Bank[] = [
+  { at: [PITCH.x0 - 0.8, 0.8], yaw: Math.PI / 2, length: 17, rows: 8 },
+  { at: [PITCH.x1 + 0.8, 0.8], yaw: -Math.PI / 2, length: 17, rows: 8 },
+  { at: [0, GOAL[1] - 4.2], yaw: 0, length: 26, rows: 9 },
+];
+
+/** 4500 K floods. */
+const FLOOD = hdr("#fff6ea", 2.6);
+
+/** The tunnel's sign. */
+function tunnelSign() {
+  return sign("stadium-tunnel", 256, 64, (ctx, w, h) => {
+    ctx.fillStyle = "#14234a";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#efe6d0";
+    ctx.textAlign = "center";
+    ctx.font = `bold 34px ${PRINT}`;
+    ctx.fillText("PLAYERS' TUNNEL", w / 2, 44);
+  });
+}
+
+/** Everything the ground adds. */
+export function buildStadium(): THREE.Group {
+  const kit = new Kit();
+
+  BANKS.forEach((bank, i) => {
+    standsTrim(
+      kit,
+      bank,
+      { panel: "#1c3a8a", trim: "#efe6d0", first: i * 8, canopyRows: 3 },
+      `stadium-sections-${i}`,
+    );
+    // a flagpole at each end of the stand's top, a blue pennant on each
+    for (const along of [-bank.length / 2 + 0.6, bank.length / 2 - 0.6]) {
+      const [fx, fz] = place(bank, along, bank.rows * 0.9 + 0.2);
+      kit.piece(
+        "metal",
+        CYL,
+        "#e8e8f0",
+        [fx, bank.rows * 0.5 + 4.2, fz],
+        [0.08, 5, 0.08],
+      );
+      kit.box(
+        "matte",
+        "#2e7dff",
+        [fx + 0.45, bank.rows * 0.5 + 6.4, fz],
+        [0.9, 0.55, 0.02],
+      );
+    }
+  });
+
+  // four floodlight towers at the corners, aimed at the pitch
+  for (const [tx, tz] of [
+    [PITCH.x0 - 6, GOAL[1] - 7],
+    [PITCH.x1 + 6, GOAL[1] - 7],
+    [PITCH.x0 - 6, PITCH.z1 + 4],
+    [PITCH.x1 + 6, PITCH.z1 + 4],
+  ] as const)
+    tower(kit, tx, tz, 20, 0, 0, FLOOD);
+
+  // the scoreboard's two posts behind the goal stand
+  for (const sx of [-2.6, 2.6])
+    kit.piece(
+      "metal",
+      CYL,
+      "#6a6f78",
+      [sx, 4.75, GOAL[1] - 10.2],
+      [0.3, 9.5, 0.3],
+    );
+
+  // the players' tunnel mouth: a dark arch in a white frame, a sign over it
+  const tz = PITCH.z1 + 1.1;
+  kit.box("matte", "#e8e4d8", [0, 1.5, tz], [3.6, 3, 0.5]);
+  kit.box("matte", "#0a0a12", [0, 1.2, tz + 0.1], [2.6, 2.4, 0.5]);
+  kit.mat(tunnelSign(), FACE, [0, 3.35, tz + 0.27], [2.6, 0.65, 1]);
+  return kit.build();
+}

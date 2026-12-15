@@ -14,6 +14,7 @@ from mathutils import Euler, Vector
 from mathutils.kdtree import KDTree
 
 import hair_built
+import hair_roots
 import pack_hair
 import proxies
 import refit_hair
@@ -63,11 +64,47 @@ COMMUNITY = {
     # culturalibre after miccall, CC-BY
     "layered-long": "culturalibre_hair_17",
     "side-fringe": "culturalibre_hair_18",
+    # the 2026 cuts (hair_roots.py grows them from the scalp), pinned one by
+    # one in src/hair-community.json. brkurt, Faydaen, Umongus, Cortu and
+    # culturalibre, CC0
+    "italian-bob": "frenchbob",
+    "claw-clip": "hair1",
+    "bixie": "hair_06",
+    "messy-top-bun": "Messy_Bun",
+    "messy-fringe": "short_messy",
+    "ivy-league": "mhair02",
+    # culturalibre, Elvaerwyn and WojackOWL, CC-BY
+    "french-bob": "hair_08",
+    "butterfly": "hair_07",
+    "short-curls": "hair_09",
+    "collarbone-lob": "elvs_short_daisyh1",
+    "half-up-pony": "elvs_keylth_hair_m1",
+    "slick-pony": "AfroPonytail",
+    "two-braids": "Two_Braided_Cornrows_Female",
+    "short-locs": "Dreads_with_Fade",
+    "curtains": "Short_Hair_B",
 }
 PROXY |= {style: f"hair/{name}/{name}.mhclo" for style, name in COMMUNITY.items()}
 # decimate ratios for proxies far denser than the rest: the beaded cornrows
 # are 41k triangles as authored, eight times the hair around them
-RATIO = {"cornrows": 0.25, "top-knot": 0.4, "layered-long": 0.6, "slick-back": 0.65}
+RATIO = {
+    "cornrows": 0.25,
+    "top-knot": 0.4,
+    "layered-long": 0.6,
+    "slick-back": 0.65,
+    # the 2026 cuts authored past the near budget (about 8k triangles)
+    "butterfly": 0.55,
+    "bixie": 0.5,
+    "slick-pony": 0.55,
+    "two-braids": 0.27,
+    "short-curls": 0.27,
+    "short-locs": 0.27,
+    "curtains": 0.7,
+}
+# community ponytails whose tails sway on the pony bone (swing): where the
+# tail leaves the head, from the head joint (x, y back, z up), as
+# refit_hair.py's `swing`; it also gives the tie its hair-anchors.json ring
+SWING = {"slick-pony": (0.0, 0.05, 0.0), "half-up-pony": (0.0, 0.05, 0.07)}
 # texture contrast caps (proxy_hair) below the community default
 CONTRAST = {"pigtails": 0.12, "fishtail": 0.12}
 # textures with a highlight band painted across them (flatten_rows): where the
@@ -76,26 +113,39 @@ FLAT_ROWS = {"mid-straight"}
 
 
 def diffuse(path):
-    """The diffuse texture a proxy's .mhmat names, beside its .mhclo."""
+    """The diffuse texture a proxy's .mhmat names, beside its .mhclo (or,
+    when it names none, the one image in the folder)."""
     folder = os.path.dirname(path)
     with open(os.path.join(proxies.ASSETS, path)) as f:
         mhmat = next(line.split()[1] for line in f if line.startswith("material "))
     with open(os.path.join(proxies.ASSETS, folder, mhmat)) as f:
-        return os.path.join(folder, next(line.split()[1] for line in f if line.startswith("diffuseTexture ")))
+        # (some name it by an absolute path on the author's machine)
+        named = [os.path.basename(line.split()[1].replace("\\", "/")) for line in f if line.startswith("diffuseTexture ")]
+    here = os.path.join(proxies.ASSETS, folder)
+    if not named or not os.path.isfile(os.path.join(here, named[0])):
+        named = [n for n in sorted(os.listdir(here)) if n.lower().endswith(".png")][:1]
+    return os.path.join(folder, named[0])
 
 
 def swing(ctx, ob, start):
-    """Moves weight from the head to the pony bone for strands hanging
-    behind and below `start` (Blender space), so tails sway."""
+    """Moves weight onto the pony bone for strands hanging behind and below
+    `start` (Blender space), so tails sway: a share t of the vertex's whole
+    weight, every other bone's (the head's, and the neck's a fitted proxy
+    can carry) scaled down to make room, so the tail rides the pony bone
+    fully, not only its head share."""
     pony = ob.vertex_groups["pony"]
-    head = ob.vertex_groups[ctx.HEAD]
     for v in ob.data.vertices:
         behind = v.co.y - start[1]
         below = start[2] - v.co.z
         t = float(np.clip(min(behind / 0.05, 1) * np.clip(below / 0.08 + 0.5, 0, 1), 0, 1))
         if t > 0:
-            pony.add([v.index], t, "REPLACE")
-            head.add([v.index], 1 - t, "REPLACE")
+            had = 0.0
+            for g in v.groups:
+                if g.group == pony.index:
+                    had = g.weight
+                else:
+                    g.weight *= 1 - t
+            pony.add([v.index], t + (1 - t) * had, "REPLACE")
 
 
 def hairline(ctx, x, y):
@@ -463,18 +513,11 @@ def shade_strands(ctx, ob):
         attr.data[v.index].color = (g, g, g, 1.0)
 
 
-def strand_style(ctx, name, strand_mat, cap_mat, **style):
-    """Strand cards over a scalp cap combed with the same strand image, so
-    no skin shows through the parting or between cards, and what does show
-    reads as hair."""
-    import doll_outfits
-
-    cap = scalp_hair(ctx, name + "_cap", cap_mat, lambda bm, ctx: None, rise=0.008)
-    strands.comb_cap(ctx, cap, style.get("tie"))
-    cards = strands.build(ctx, name, strand_mat, **style)
-    return doll_outfits.join(cards, cap)
-
-
+def strand_style(ctx, name, strand_mat, **style):
+    """Strand cards; the root cap hair_roots.py joins under every style
+    covers the scalp between them (it replaced a combed cap whose hairline
+    stood 8 mm up the forehead, a swim cap's rim)."""
+    return strands.build(ctx, name, strand_mat, **style)
 
 
 def proxy_hair(ctx, style):
@@ -488,97 +531,177 @@ def proxy_hair(ctx, style):
     contrast = CONTRAST.get(style, 0.35 if style in COMMUNITY or style not in PROXY else None)
     img = proxies.detail_texture(diffuse(path), 1024, contrast=contrast, flat_rows=style in FLAT_ROWS)
     mat = proxies.textured(f"hair_{style}", img, alpha=True)
-    return proxies.build(ctx, f"Hair_{style}", path, mat, ratio=RATIO.get(style, 1.0))
+    ob = proxies.build(ctx, f"Hair_{style}", path, mat, ratio=RATIO.get(style, 1.0))
+    if style in SWING:
+        swing(ctx, ob, ctx.JB["head"] + np.array(SWING[style]))
+    return ob
 
 
-def build(ctx):
+def _ubc_buzz(ctx, solid):
+    """buzz: the Quaternius buzzed shell, the same sex's."""
+    female = os.environ.get("DOLL_SEX", "female") == "female"
+    return ubc_hair(ctx, "Hair_buzz", "Hair_BuzzedFemale.gltf" if female else "Hair_Buzzed.gltf", solid)
 
-    out = []
-    only = [n for n in os.environ.get("HAIR_ONLY", "").split(",") if n]
-    if only == ["packs"]:
-        # HAIR_ONLY=packs builds just the pack styles (PACK_ONLY=a,b narrows it)
-        out = pack_hair.build(ctx)
-        for ob in out:
-            shade_strands(ctx, ob)
-        return out
-    if only:
-        # HAIR_ONLY=hijab,bob builds just those sculpted or proxy parts (fast)
-        solid = bpy.data.materials.new("hair_solid")
-        make = {"head-wrap": head_wrap}
-        make |= {n: (lambda ctx, _, n=n: refit_hair.build_style(ctx, n, refit_hair.STYLES[n])) for n in refit_hair.STYLES}
-        # the styles built in hair_built.py (#396) make their own materials
-        for n in only:
-            if n in hair_built.STYLE_IDS:
-                # the near model and its hand-made far one
-                out += hair_built.style(ctx, n)
-            else:
-                out.append(make[n](ctx, solid) if n in make else proxy_hair(ctx, n))
-        # the same root-to-tip shading the full build gives every style
-        for ob in out:
-            shade_strands(ctx, ob)
-        return out
-    out += [proxy_hair(ctx, style) for style in PROXY]
-    solid = bpy.data.materials.new("hair_solid")
-    out += [afro(ctx, solid), braids(ctx, solid), box_braids(ctx, solid), locs(ctx, solid)]
-    out += [head_wrap(ctx, solid)]
-    out += refit_hair.build(ctx)
-    out += hair_built.build(ctx)
-    strand = strands.material("hair_strands")
-    combed = strands.cap_material("hair_cap")
-    # strand-card styles: length (m), wave (slow S), curl (tight spirals),
-    # volume (lift off the scalp); ids match HAIR_STYLES in src/game/look.ts
-    for name, style in {
-        "long-curly": dict(length=0.5, count=492, curl=0.022, volume=1.8),
-        "coils": dict(length=0.2, count=468, curl=0.016, volume=1.7),
-        # a defined twist-out: loose spirals with lift, to the shoulder
-        "twist-out": dict(length=0.3, count=480, curl=0.03, wave=0.02, volume=2.2),
-    }.items():
-        out.append(strand_style(ctx, f"Hair_{name}", strand, combed, seed=len(name), **style))
-    # a high ponytail: slicked back to a band at the crown's back, the tail
-    # on the pony bone so it swings
-    pony = strand_style(
-        ctx, "Hair_ponytail", strand, combed, seed=9, length=0.42, count=420, wave=0.004, tie=(0.085, 0.045)
-    )
-    swing(ctx, pony, ctx.JB["head"] + np.array([0, 0.08, 0.05]))
-    out.append(pony)
-    # close-cropped styles. bald has no model (the client wears none).
-    # buzz: the combed cap alone, a few millimetres of fuzz
-    buzz = ubc_hair(ctx, "Hair_buzz", "Hair_BuzzedFemale.gltf" if os.environ.get("DOLL_SEX", "female") == "female" else "Hair_Buzzed.gltf", solid)
-    out.append(buzz)
-    # shaved sides: the parted cut, lifted into volume on top and left tight
-    # at the sides and back
-    def top_volume(z, t):
-        k = np.clip((z - (t - 0.075)) / 0.05, 0, 1)
-        return 0.018 * k * k * (3 - 2 * k)
 
-    def tapered(volume):
-        """The fade: the cut hugs the scalp at its hem (roots read dark, so
-        it shades into skin) and swells only toward the crown."""
+def _top_volume(z, t):
+    k = np.clip((z - (t - 0.075)) / 0.05, 0, 1)
+    return 0.018 * k * k * (3 - 2 * k)
 
-        def lift(z, t):
-            k = np.clip((z - (t - 0.14)) / 0.06, 0, 1)
-            return volume(z, t) - 0.011 * (1 - k * k * (3 - 2 * k))
 
-        return lift
+def _tapered(volume):
+    """The fade: the cut hugs the scalp at its hem (roots read dark, so it
+    shades into skin) and swells only toward the crown."""
 
-    # above the ears the sides are clipped away: bare skin, then the fade
+    def lift(z, t):
+        k = np.clip((z - (t - 0.14)) / 0.06, 0, 1)
+        return volume(z, t) - 0.011 * (1 - k * k * (3 - 2 * k))
+
+    return lift
+
+
+def _shaved_sides(ctx, solid):
+    """shaved sides: the parted cut, lifted into volume on top and left
+    tight at the sides and back; above the ears the sides are clipped away:
+    bare skin, then the fade."""
+
     def undercut(c, t):
         return c[2] > t - 0.1 or abs(c[0]) < 0.045
 
-    shaved = ubc_hair(
-        ctx, "Hair_shaved-sides", "Hair_SimpleParted.gltf", solid,
-        lift=tapered(top_volume), keep=undercut,
+    return ubc_hair(
+        ctx, "Hair_shaved-sides", "Hair_SimpleParted.gltf", solid, lift=_tapered(_top_volume), keep=undercut
     )
-    out.append(shaved)
-    # edges: the sleek parted cut, hugging the scalp and faded at the nape
-    sleek = ubc_hair(
-        ctx, "Hair_sleek", "Hair_SimpleParted.gltf", solid, grow=0.016,
-        lift=tapered(lambda z, t: 0.0),
-    )
-    edges = sleek
-    edges.name = "Hair_edges"
-    out.append(edges)
-    out += pack_hair.build(ctx)
+
+
+def _edges(ctx, solid):
+    """edges: the sleek parted cut, hugging the scalp and faded at the nape."""
+    ob = ubc_hair(ctx, "Hair_sleek", "Hair_SimpleParted.gltf", solid, grow=0.016, lift=_tapered(lambda z, t: 0.0))
+    ob.name = "Hair_edges"
+    return ob
+
+
+# strand-card styles: length (m), wave (slow S), curl (tight spirals),
+# volume (lift off the scalp); ids match HAIR_STYLES in src/game/look.ts
+STRAND_STYLES = {
+    "long-curly": dict(length=0.5, count=492, curl=0.022, volume=1.8),
+    "coils": dict(length=0.2, count=468, curl=0.016, volume=1.7),
+    # a defined twist-out: loose spirals with lift, to the shoulder
+    "twist-out": dict(length=0.3, count=480, curl=0.03, wave=0.02, volume=2.2),
+}
+
+
+PUBLISHED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "public", "models", "doll")
+
+
+def republished(ctx, style):
+    """A style rebuilt from its own published model, for the pack styles
+    whose source pack is no longer on disk (pack_hair.py; the pack is the
+    ripped one #314 replaces): the near model's mesh, bone weights, shape
+    keys and atlas as they shipped, unbound from the file's rig so the
+    build binds it to the doll's again (and hair_roots.py grows it from the
+    scalp). Keys the shipped file had pruned as zero come back as zero."""
+    sfx = "-m" if os.environ.get("DOLL_SEX", "female") == "male" else ""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(PUBLISHED, f"hair-{style}{sfx}.glb"))
+    added = [o for o in bpy.data.objects if o not in before]
+    ob = next(o for o in added if o.type == "MESH")
+    world = ob.matrix_world.copy()
+    for mod in list(ob.modifiers):
+        ob.modifiers.remove(mod)
+    ob.parent = None
+    ob.matrix_world = world
+    # the file's rig rests at the origin unturned: its world space is the
+    # build's, so the transform can go into the vertices (keys and all)
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for o in added:
+        if o is not ob:
+            bpy.data.objects.remove(o)
+    # shade_strands paints the root-to-tip shading afresh
+    for attr in list(ob.data.color_attributes):
+        ob.data.color_attributes.remove(attr)
+    ob.name = ob.data.name = f"Hair_{style}"
+    return ob
+
+
+def builders():
+    """Style id -> a function of (ctx, materials) building its parts: every
+    style this module makes except the pack ones (pack_hair.py). One table,
+    so the full build and HAIR_ONLY build the same things."""
+    make = {style: (lambda ctx, m, style=style: [proxy_hair(ctx, style)]) for style in PROXY}
+    make |= {
+        "afro": lambda ctx, m: [afro(ctx, m["solid"])],
+        "braids": lambda ctx, m: [braids(ctx, m["solid"])],
+        "box-braids": lambda ctx, m: [box_braids(ctx, m["solid"])],
+        "locs": lambda ctx, m: [locs(ctx, m["solid"])],
+        "head-wrap": lambda ctx, m: [head_wrap(ctx, m["solid"])],
+    }
+    make |= {
+        n: (lambda ctx, m, n=n: [refit_hair.build_style(ctx, n, refit_hair.STYLES[n])]) for n in refit_hair.STYLES
+    }
+    # the styles built in hair_built.py (#396) make their own materials: the
+    # near model and its hand-made far one
+    make |= {n: (lambda ctx, m, n=n: hair_built.style(ctx, n)) for n in hair_built.STYLE_IDS}
+    make |= {
+        n: (lambda ctx, m, n=n, st=st: [strand_style(ctx, f"Hair_{n}", m["strand"], seed=len(n), **st)])
+        for n, st in STRAND_STYLES.items()
+    }
+
+    def ponytail(ctx, m):
+        # a high ponytail: slicked back to a band at the crown's back, the
+        # tail on the pony bone so it swings
+        pony = strand_style(ctx, "Hair_ponytail", m["strand"], seed=9, length=0.42, count=420, wave=0.004, tie=(0.085, 0.045))
+        swing(ctx, pony, ctx.JB["head"] + np.array([0, 0.08, 0.05]))
+        return [pony]
+
+    make["ponytail"] = ponytail
+    # close-cropped styles. bald has no model (the client wears none). From
+    # the Quaternius pack when it is unzipped at UBC, else as shipped (the
+    # pack's current download no longer holds the shells these were cut from)
+    ubc = {"buzz": _ubc_buzz, "shaved-sides": _shaved_sides, "edges": _edges}
+    for n, fn in ubc.items():
+        if os.path.isdir(UBC):
+            make[n] = lambda ctx, m, fn=fn: [fn(ctx, m["solid"])]
+        else:
+            make[n] = lambda ctx, m, n=n: [republished(ctx, n)]
+    # the pack styles: from the pack when it is on disk, else as shipped
+    for n in pack_hair.STYLES:
+        if os.path.isdir(pack_hair.PACK_DIR):
+            make[n] = lambda ctx, m, n=n: pack_hair.build(ctx, [n])
+        else:
+            make[n] = lambda ctx, m, n=n: [republished(ctx, n)]
+    return make
+
+
+def _finish(ctx, parts, scalp):
+    """Roots for every near model (hair_roots.py), then the root-to-tip
+    shading every style gets."""
+    out = []
+    for ob in parts:
+        sid = ob.name.split("_", 1)[1]
+        if not sid.endswith("@lo"):
+            ob, shift = hair_roots.apply(ctx, ob, sid, scalp)
+            print(f"roots {sid}: settled {shift * 1000:.1f} mm", flush=True)
+        out.append(ob)
     for ob in out:
         shade_strands(ctx, ob)
     return out
+
+
+def build(ctx):
+    only = [n for n in os.environ.get("HAIR_ONLY", "").split(",") if n]
+    scalp = hair_built.Scalp(ctx)
+    mats = {
+        "solid": bpy.data.materials.new("hair_solid"),
+        "strand": strands.material("hair_strands"),
+    }
+    make = builders()
+    # HAIR_ONLY=hijab,bob builds just those (fast; HAIR_ONLY=packs the pack
+    # styles); a name that isn't a style but is a fetched MakeHuman hair
+    # builds that hair, to try it on
+    ids = list(pack_hair.STYLES) if only == ["packs"] else only or list(make)
+    out = []
+    for n in ids:
+        out += make[n](ctx, mats) if n in make else [proxy_hair(ctx, n)]
+    return _finish(ctx, out, scalp)

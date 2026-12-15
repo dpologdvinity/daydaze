@@ -28,7 +28,7 @@ import { hash, pick } from "./hash.ts";
 import {
   CAR_COLORS,
   FIXED_PAINT,
-  TRAFFIC_MIX,
+  PARKED_MIX,
   pickBody,
   type BodyKey,
 } from "../driving/bodies.ts";
@@ -489,21 +489,37 @@ function windows(b: Building, f: Front, out: Buckets, sills: boolean): void {
   }
 }
 
-/** Striped awnings: the accent color and cream, four stripes across the front. */
+/**
+ * One sloped canvas awning (the unit shape in src/client/city/awning.ts):
+ * `width` across, `depth` out from the wall edge at height `y`, which falls
+ * about 25 degrees to the front edge and ends in a short valance. The cloth is
+ * `color`; the shader stripes it with cream on about two awnings in three.
+ */
+function canvasAwning(
+  out: Buckets,
+  f: Front,
+  x: number,
+  y: number,
+  width: number,
+  depth: number,
+  color: string,
+  inset = 0.03,
+): void {
+  out.awning.push({
+    x,
+    y,
+    z: f.faceZ + f.out1 * inset,
+    sx: width,
+    sy: depth,
+    sz: depth,
+    rot: [0, f.out1 > 0 ? 0 : Math.PI, 0],
+    color,
+  });
+}
+
+/** The shop awning: its edge at the wall just under the sign board. */
 function awning(out: Buckets, f: Front, accent: string): void {
-  const width = Math.min(f.w * 0.7, 9);
-  const stripe = width / 4;
-  for (let i = 0; i < 4; i++) {
-    out.awning.push({
-      x: f.cx - width / 2 + stripe * (i + 0.5),
-      y: 3.2,
-      z: f.faceZ + f.out1 * 0.7,
-      sx: stripe,
-      sy: 0.3,
-      sz: 1.4,
-      color: i % 2 ? "#fff1dc" : accent,
-    });
-  }
+  canvasAwning(out, f, f.cx, 3.4, Math.min(f.w * 0.7, 9), 1.3, accent);
 }
 
 /**
@@ -534,17 +550,7 @@ function servingWindows(out: Buckets, f: Front, accent: string): void {
       sz: 0.7,
       color: "#f2e6d0",
     });
-    for (let i = 0; i < 6; i++)
-      out.awning.push({
-        x: x - 1.4 + 0.47 * (i + 0.5),
-        y: 2.75,
-        z: z + f.out1 * 0.1,
-        sx: 0.47,
-        sy: 0.08,
-        sz: 1.3,
-        rot: [f.out1 * 0.32, 0, 0],
-        color: i % 2 ? "#fff6e6" : accent,
-      });
+    canvasAwning(out, f, x, 3.15, 3.0, 1.3, accent, 0.1);
   }
   // chalkboard menus at the ends, with a few lines of chalk
   for (const side of [-1, 1]) {
@@ -694,17 +700,19 @@ export function dressBuilding(
   }
   // a district block wearing lots is named by their shop boards: its own
   // board (up to 10 m wide, 2.2 m tall) would bury them and the upper windows
+  // the board itself is plan.ts's dreamSign (a charcoal box named in the
+  // venue's color at its door); a second board here, with its dark ink
+  // label over that one, left venue names unreadable by day
   if (b.sign && !lots) {
     const s = signSpec(b, f);
-    panel(
+    signSpill(
       out,
-      "sign",
-      f,
+      [f.cx, f.faceZ],
+      f.out1 > 0 ? 0 : Math.PI,
       s.y,
       s.sx,
       s.sy,
       b.sign.color,
-      b.sign.text,
       b.style !== "gate",
     );
   }
@@ -802,7 +810,7 @@ function parked(
   yaw: number,
   r: number,
 ): void {
-  const body = pickBody(TRAFFIC_MIX, hash(x, z, 41));
+  const body = pickBody(PARKED_MIX, hash(x, z, 41));
   out.push({
     x,
     z,
@@ -816,18 +824,25 @@ function parked(
 /** Parked cars at the kerbs: a row along the avenue and along each cross street. */
 function parkedCars(): ParkedSpot[] {
   const out: ParkedSpot[] = [];
-  for (let x = -186; x <= 186; x += 13) {
-    if (nearCross(x, 9)) continue;
-    for (const z of [-5.2, 5.2]) {
-      if (hash(x, z) < 0.3) continue;
-      parked(out, x, z, 0, hash(z, x));
-    }
-  }
-  for (const cx of CROSS_X) {
-    for (const x of [cx - 3.7, cx + 3.7]) {
-      for (let z = -186; z <= 186; z += 13) {
-        if (Math.abs(z) < 11 || hash(x, z) < 0.3) continue;
-        parked(out, x, z, Math.PI / 2, hash(x, z));
+  // every road, both curbs: the parking lane traffic.ts keeps clear (2.4 m at
+  // the curb), a car every 7.2 m with a gap in three of ten, clear of corners
+  const at = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
+  for (const e of ROAD_EDGES) {
+    const a = at.get(e.from);
+    const b = at.get(e.to);
+    if (!a || !b) continue;
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    const ux = dx / len;
+    const uz = dz / len;
+    const off = e.width / 2 - 1.2;
+    for (let s = 14; s < len - 14; s += 7.2) {
+      for (const side of [1, -1]) {
+        const x = a[0] + ux * s - uz * off * side;
+        const z = a[1] + uz * s + ux * off * side;
+        if (hash(x, z) < 0.3) continue;
+        parked(out, x, z, Math.atan2(uz, ux), hash(z, x));
       }
     }
   }
@@ -837,7 +852,7 @@ function parkedCars(): ParkedSpot[] {
 /** The cars in the block yards' parking lots, wearing ordinary traffic bodies. */
 function lotCars(): ParkedSpot[] {
   return YARD_CARS.map((car) => {
-    const body = pickBody(TRAFFIC_MIX, hash(car.x, car.z, 41));
+    const body = pickBody(PARKED_MIX, hash(car.x, car.z, 41));
     return {
       x: car.x,
       z: car.z,
@@ -855,7 +870,7 @@ export const PARKED_CARS: readonly ParkedSpot[] = [
 ];
 
 /** Parked cars draw out to this many meters, by quality tier. */
-export const PARKED_RANGE = { low: 70, high: 150 } as const;
+export const PARKED_RANGE = { low: 50, high: 150 } as const;
 /** The lots' cars are scenery, so they draw nearer in. */
 export const LOT_RANGE = { low: 30, high: 110 } as const;
 

@@ -1,9 +1,11 @@
 // Storefronts: one per venue, inside the city and clear of roads, buildings and
-// each other, with a street door on a sidewalk.
+// each other, with a street door on a sidewalk (a teleport, or a walk-in
+// venue's open doorway).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FOOD_ROOM_EXITS, FOOD_STOREFRONTS } from "./storefronts.ts";
 import { FOOD_VENUES } from "./venues.ts";
+import { WALK_IN_SHELLS } from "../city/walkInShells.ts";
 import {
   BUILDINGS,
   CITY_BOUNDS,
@@ -96,8 +98,13 @@ test("each interior room has one street door on a sidewalk, with a landing", () 
       (s) => s.kind === "sidewalk" && pointInPolygon(s.polygon, exit.landing),
     );
     assert.ok(landed, `${exit.room} landing is on a sidewalk`);
+    // a walk-in venue's door is an opening in its facade, not a teleport
     const doors = FOOD_STOREFRONTS.filter((b) => b.door?.target === exit.room);
-    assert.equal(doors.length, 1, `${exit.room} has one door`);
+    assert.equal(
+      doors.length,
+      WALK_IN_SHELLS[exit.room] ? 0 : 1,
+      `${exit.room} has one door`,
+    );
   }
 });
 

@@ -3,17 +3,8 @@
 // pure function of time, so every client agrees and nothing is stored.
 // The renderer draws only the few nearest the player.
 import { quietAt } from "./weather.ts";
-import {
-  BEARDS,
-  HAIR_COLORS,
-  HAIR_STYLES,
-  MENSWEAR,
-  SHORT_CUTS,
-  OUTFIT_COLORS,
-  SKINS,
-  DEFAULT_LOOK,
-  type Look,
-} from "../look.ts";
+import type { Look } from "../look.ts";
+import { rand, streetLook } from "./streetLook.ts";
 import { naturalPace } from "../dance/clips.ts";
 import { NPC_GAITS, gaitOf } from "../gaits.ts";
 import type { Vec2 } from "../walk.ts";
@@ -43,32 +34,9 @@ export type Pedestrian = {
 
 export type PedestrianPose = { x: number; z: number; yaw: number };
 
-/** A fixed pseudo-random value in 0..1 per (i, k). */
-function rand(i: number, k: number): number {
-  const x = Math.sin(i * 91.7 + k * 47.3) * 24634.6345;
-  return x - Math.floor(x);
-}
-
 function pick<T>(list: readonly T[], r: number): T {
   return list[Math.min(list.length - 1, Math.floor(r * list.length))];
 }
-
-// the everyday outfits read best on the street
-const STREET_OUTFITS = ["jeans", "shorts", "blouse", "flares", "mini"] as const;
-// sculpted styles are cheapest to draw; strand styles add the variety
-const STREET_HAIR = HAIR_STYLES.filter((h) =>
-  [
-    "waves",
-    "ponytail",
-    "bob",
-    "buns",
-    "afro",
-    "braids",
-    "mid-wavy",
-    "knotless",
-    "goddess",
-  ].includes(h.id),
-);
 
 /** About one pedestrian per 40 m of sidewalk, on every long strip. */
 export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
@@ -138,29 +106,8 @@ export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
           ? ((k + rand(i, 3)) / count) * ((2 * length) / 1.3)
           : rand(i, 3) * 400,
       night: rand(i, 13),
-      look: man
-        ? {
-            ...DEFAULT_LOOK,
-            body: "masculine",
-            skin: pick(SKINS, rand(i, 4)).id,
-            hairStyle: pick(SHORT_CUTS, rand(i, 5)),
-            hairColor: pick(HAIR_COLORS.slice(0, 4), rand(i, 6)).id,
-            outfit: pick(MENSWEAR, rand(i, 7)),
-            outfitColor: pick(OUTFIT_COLORS, rand(i, 8)).id,
-            lips: "lips-bare-balm",
-            brows: "brows-sculpted-espresso",
-            beard: pick(BEARDS, rand(i, 10)).id,
-            gait,
-          }
-        : {
-            ...DEFAULT_LOOK,
-            skin: pick(SKINS, rand(i, 4)).id,
-            hairStyle: pick(STREET_HAIR, rand(i, 5)).id,
-            hairColor: pick(HAIR_COLORS, rand(i, 6)).id,
-            outfit: jogs ? "shorts" : pick(STREET_OUTFITS, rand(i, 7)),
-            outfitColor: pick(OUTFIT_COLORS, rand(i, 8)).id,
-            gait,
-          },
+      // dressed from the wardrobe by streetLook.ts
+      look: streetLook(i, { man, jogs, gait }),
     };
   });
 });

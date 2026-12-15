@@ -196,6 +196,7 @@ export const FURNITURE_LOD: Partial<Record<FurnitureKind, number>> = {
   "hanging-planter": 25,
   "ivy-arch": 28,
   hedge: 28,
+  hydrant: 14,
 };
 
 export type FurnitureDetail = "near" | "far";

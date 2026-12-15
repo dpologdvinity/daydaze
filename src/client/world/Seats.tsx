@@ -5,6 +5,7 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { RoomId } from "../../game/rooms.ts";
 import { homeSeats, seatsIn, type Seat } from "../../game/seats.ts";
+import { WALK_IN_SEATS } from "../../game/city/walkInSeats.ts";
 import type { HomeSave } from "../../game/home/home.ts";
 import type { WalkArea } from "../../game/area.ts";
 import { walkTo, type Player } from "./PlayerController.tsx";
@@ -39,7 +40,13 @@ export function Seats({
 }) {
   // the apartment's seats follow wherever the sofas were placed
   const seats = useMemo(
-    () => (room === "apartment" ? homeSeats(home.furniture) : seatsIn(room)),
+    () =>
+      room === "apartment"
+        ? homeSeats(home.furniture)
+        : // the city also seats her inside its walk-in venues (#669)
+          room === "city"
+          ? [...seatsIn(room), ...WALK_IN_SEATS]
+          : seatsIn(room),
     [room, home.furniture],
   );
   const pending = useRef<Seat | null>(null);

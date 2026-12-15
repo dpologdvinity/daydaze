@@ -4,7 +4,7 @@
 // game/galleria.ts; scratch objects keep useFrame allocation-free.
 
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Vec3 } from "../../game/amusementPark.ts";
 import {
@@ -21,10 +21,15 @@ import {
   STORE_WIDTH,
   STORES,
   TABLES,
+  SEATING_ISLAND,
+  WET_FLOOR,
 } from "../../game/galleria.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Bulbs } from "./amusementpark/Bulbs.tsx";
+import { disposeGroup } from "./food/real/kit.ts";
+import { buildGalleriaShop, BALCONY_Y, HEIGHT } from "./galleria/shop.ts";
+import { ShopSet } from "./real/ShopSet.tsx";
 import { GalleriaNpcs } from "./galleria/Npcs.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { canvasTex, hdr } from "./shared/materials.ts";
@@ -38,8 +43,6 @@ import { surface } from "../city/worldTexture.ts";
 const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - NORTH_Z;
 const CZ = (NORTH_Z + FLOOR_BOUNDS.z1) / 2;
-const HEIGHT = 9;
-const BALCONY_Y = 4.2;
 const PINK = "#ff4fb3";
 const STEPS = 14;
 
@@ -52,43 +55,40 @@ const scratch = {
 
 // polished terrazzo: pale chips scattered on cream
 const TERRAZZO = canvasTex(
-  128,
-  128,
+  256,
+  256,
   (ctx) => {
-    ctx.fillStyle = "#efe6e0";
-    ctx.fillRect(0, 0, 128, 128);
-    const chips = ["#ff9ec2", "#9ad8ff", "#c9b3ff", "#ffe28a", "#b0a8a0"];
+    ctx.fillStyle = "#eee6dc";
+    ctx.fillRect(0, 0, 256, 256);
+    const chips = ["#c9b8a4", "#9a948c", "#d8b8a8", "#b8c0c0", "#8a8078"];
     let r = 11;
     const rand = () => {
       r = (r * 16807) % 2147483647;
       return r / 2147483647;
     };
-    for (let i = 0; i < 260; i++) {
+    // fine chips: 4 to 12 mm across at a meter a tile
+    for (let i = 0; i < 1400; i++) {
       ctx.fillStyle = chips[i % chips.length];
-      ctx.fillRect(rand() * 128, rand() * 128, 1 + rand() * 3, 1 + rand() * 3);
+      ctx.fillRect(rand() * 256, rand() * 256, 1 + rand() * 2, 1 + rand() * 2);
     }
   },
-  [7, 5],
+  [28, 20],
 );
 
-// lilac plaster, white marble trim, walnut and lacquer in the food court
-const PLASTER = surface("painted_plaster_wall", {
-  scale: 0.4,
-  color: "#e8d8f8",
+// cream paint (flat: a plaster texture greys the walls down), white marble
+// trim and lacquer in the food court
+const PLASTER = new THREE.MeshStandardMaterial({
+  color: "#eee6d8",
+  roughness: 0.9,
 });
 const MARBLE = surface("marble_01", {
   scale: 0.6,
   color: "#fff6fa",
   roughness: 0.3,
 });
-const WALNUT = surface("wood_veneer", {
-  scale: 1.2,
-  color: "#a06a4a",
-  roughness: 0.5,
-});
 const STALL = surface("wood_veneer", {
   scale: 1.2,
-  color: "#5a4a70",
+  color: "#8a7aa8",
   roughness: 0.5,
 });
 
@@ -98,18 +98,18 @@ function buildDressing() {
   const b = new Batch();
   const planter = surface("terrazzo_tiles", { scale: 2, color: "#f4e8f0" });
   for (const store of STORES.slice(1))
-    plant(b, { x: store.x - STORE_WIDTH / 2, z: NORTH_Z + 0.75 }, 1.9, planter);
+    plant(b, { x: store.x - STORE_WIDTH / 2, z: NORTH_Z + 0.75 }, 1.2, planter);
   for (const a of [0.6, 2.2, 4, 5.4]) {
     const r = FOUNTAIN_R + 0.6;
     plant(
       b,
       { x: FOUNTAIN[0] + Math.cos(a) * r, z: FOUNTAIN[1] - Math.sin(a) * r },
-      1.5,
+      1.0,
       planter,
     );
   }
-  plant(b, { x: 13.3, z: 8.6 }, 2, planter);
-  plant(b, { x: -13.3, z: 8.8 }, 2, planter);
+  plant(b, { x: 13.3, z: 8.6 }, 1.3, planter);
+  plant(b, { x: -13.3, z: 8.8 }, 1.3, planter);
   for (const [z, d] of [
     [-1.9, 4],
     [0.6, 6],
@@ -127,30 +127,13 @@ function buildDressing() {
   return b.build();
 }
 
-/** The stores along the north wall: lit windows, a sign over each, the
- * glass shopfront; the balcony runs over them. */
+/** The stores along the north wall: the glass shopfront over each dressed
+ * window and fascia (./galleria/shop.ts); the balcony runs over them. */
 function Storefronts() {
   return (
     <>
       {STORES.map((store) => (
         <group key={store.id} position={[store.x, 0, NORTH_Z]}>
-          {/* the store's lit interior behind the glass */}
-          <mesh position={[0, 1.6, -1]}>
-            <boxGeometry args={[STORE_WIDTH - 0.3, 3.2, 2]} />
-            <meshStandardMaterial
-              color="#5a4a6a"
-              emissive={store.color}
-              emissiveIntensity={0.12}
-              side={THREE.BackSide}
-            />
-          </mesh>
-          {/* racks or shelves inside, in the store's color */}
-          {[-1.4, 0, 1.4].map((dx) => (
-            <mesh key={dx} position={[dx, 0.8, -1.3]}>
-              <boxGeometry args={[0.9, 1.6, 0.4]} />
-              <meshStandardMaterial color={store.color} roughness={0.5} />
-            </mesh>
-          ))}
           <mesh position={[0, 1.6, 0.02]}>
             <planeGeometry args={[STORE_WIDTH - 0.3, 3.2]} />
             <meshStandardMaterial
@@ -161,14 +144,6 @@ function Storefronts() {
               depthWrite={false}
             />
           </mesh>
-          <NeonText
-            text={store.name}
-            color={store.color}
-            font={SCRIPT}
-            width={STORE_WIDTH - 1.4}
-            k={3.4}
-            position={[0, 3.25, 0.05]}
-          />
         </group>
       ))}
       {/* piers between the stores, up to the balcony */}
@@ -185,25 +160,13 @@ function Storefronts() {
   );
 }
 
-/** The balcony over the stores: a gallery floor and a glass rail. */
+/** The balcony over the stores: its slab (the steel-and-glass railing is in
+ * ./galleria/shop.ts). */
 function Balcony() {
   return (
     <group position={[0, BALCONY_Y, NORTH_Z + 1.2]}>
       <mesh material={MARBLE}>
         <boxGeometry args={[W, 0.3, 2.4]} />
-      </mesh>
-      <mesh position={[0, 0.6, 1.2]}>
-        <boxGeometry args={[W, 0.9, 0.04]} />
-        <meshStandardMaterial
-          color="#cfe8ff"
-          transparent
-          opacity={0.25}
-          depthWrite={false}
-        />
-      </mesh>
-      <mesh position={[0, 1.08, 1.2]}>
-        <boxGeometry args={[W, 0.05, 0.08]} />
-        <meshBasicMaterial color={hdr(PINK, 2)} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -414,8 +377,8 @@ function Fountain() {
   );
 }
 
-/** The hall: cream walls, a glass roof on white ribs showing the night, and
- * banners hanging down the height of it. */
+/** The hall: cream walls and banners hanging down the height of it; the
+ * skylight roof is part of the fit-out (./galleria/shop.ts). */
 function Hall() {
   const calm = useReducedMotion();
   const banners = useRef<THREE.Group>(null);
@@ -439,23 +402,6 @@ function Hall() {
         <mesh key={x} position={[x, HEIGHT / 2, CZ]}>
           <boxGeometry args={[0.2, HEIGHT, D + 2]} />
           {wall}
-        </mesh>
-      ))}
-      {/* the glass roof and its ribs */}
-      <mesh position={[0, HEIGHT, CZ]} rotation-x={Math.PI / 2}>
-        <planeGeometry args={[W, D + 2]} />
-        <meshStandardMaterial
-          color="#1a2a5a"
-          emissive="#0a1030"
-          transparent
-          opacity={0.85}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      {[-12, -8, -4, 0, 4, 8, 12].map((x) => (
-        <mesh key={x} position={[x, HEIGHT - 0.1, CZ]}>
-          <boxGeometry args={[0.15, 0.2, D + 2]} />
-          <meshStandardMaterial color="#ffffff" />
         </mesh>
       ))}
       <group ref={banners}>
@@ -485,11 +431,6 @@ function Hall() {
 function Furniture() {
   return (
     <>
-      {ATRIUM_BENCHES.map(([x, z]) => (
-        <mesh key={x} position={[x, 0.42, z]} material={WALNUT}>
-          <boxGeometry args={[1.8, 0.08, 0.45]} />
-        </mesh>
-      ))}
       {KIOSKS.map(([x, z], i) => (
         <group key={x} position={[x, 0, z]}>
           <mesh position-y={0.5}>
@@ -522,6 +463,24 @@ function Furniture() {
  * atrium and shoppers doing laps with their bags.
  */
 export function Galleria({ onPick }: { onPick: PickHandler }) {
+  const fitout = useMemo(buildGalleriaShop, []);
+  useEffect(() => () => disposeGroup(fitout), [fitout]);
+  const benches = useMemo(() => {
+    const ix = (SEATING_ISLAND.x0 + SEATING_ISLAND.x1) / 2;
+    const iz = (SEATING_ISLAND.z0 + SEATING_ISLAND.z1) / 2;
+    return [
+      // round the fountain, facing it
+      ...ATRIUM_BENCHES.map(([x, z]) => [x, 0, z, Math.PI] as const),
+      // the island's two long sides, facing out
+      ...[-0.6, 0.6].flatMap(
+        (dx) =>
+          [
+            [ix + dx, 0, iz - 0.75, Math.PI],
+            [ix + dx, 0, iz + 0.75, 0],
+          ] as const,
+      ),
+    ];
+  }, []);
   return (
     <>
       <color attach="background" args={["#0a0820"]} />
@@ -546,12 +505,28 @@ export function Galleria({ onPick }: { onPick: PickHandler }) {
         color="#ffffff"
         map={TERRAZZO}
         texture={{ id: "marble_tiles", scale: 0.25 }}
-        mirror={0.35}
-        low={{ metalness: 0.1, roughness: 0.3 }}
+        matte
+        roughness={0.45}
         onPick={onPick}
       />
       <PortalPads room={ROOMS.galleria} color={PINK} />
       <Hall />
+      <primitive object={fitout} />
+      <ShopSet
+        model="painted_wooden_bench"
+        width={1.2}
+        depth={0.5}
+        height={0.85}
+        at={benches}
+      />
+      <ShopSet
+        dir="food"
+        model="WetFloorSign_01"
+        width={0.4}
+        depth={0.3}
+        height={0.65}
+        at={[[WET_FLOOR[0], 0, WET_FLOOR[1], 0.5]]}
+      />
       <Storefronts />
       <Balcony />
       <Escalators />
