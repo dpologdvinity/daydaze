@@ -47,6 +47,7 @@ Build, CI and asset tooling for the repo. TypeScript scripts run with `node --ex
 | `perf-profile.ts`                                  | Per-area frame-time and CPU profile against `npm run preview`; used by `profile.yml`                                                                                                |
 | `probe.ts` (+ `probe.test.ts`)                     | Dev-only scene cost probe: prints fps, `__dd.gl.info`, top InstancedMesh entries and scene groups for any query (with `--compare <port>` for two-server diffs)                      |
 | `cpuprofile-top.ts`                                | Summarizes a V8 `.cpuprofile`: top functions by self time                                                                                                                           |
+| `trace-frames.sh`                                  | Downloads `playwright-report-*` from a failed CI run (or reads a local `trace.zip`), samples `screencast/` frames, and prints `error-context.md` `data-*` lines                     |
 
 ### Walking
 
