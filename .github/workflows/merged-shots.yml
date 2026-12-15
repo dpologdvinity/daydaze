@@ -3,16 +3,20 @@ name: merged-shots
 # (dpologdvinity/daydaze-artifacts) as JPEGs under
 # shots/<ISO week>/pr-<n>-<slug>/, with READMEs for the PR, the week and the
 # repo root, so the shots can be browsed on GitHub without downloading
-# anything (#812). The shots come from the PR's latest `PR screenshots` run
-# (its `screenshots` artifact, else the permanent release scripts/archive-run.sh
-# made); a PR with no screenshot run is logged and skipped. Run it by hand
-# with a PR number to backfill or redo one: it replaces that PR's folder.
+# anything (#812). scripts/merged-shots.sh does the work for one PR. A PR with
+# no screenshot run is logged and skipped. Run it by hand with a PR number to
+# backfill or redo one: it replaces that PR's folder.
+# Merges made by auto-merge (GITHUB_TOKEN) start no pull_request_target run,
+# which is how most PRs land, so every 10 minutes a sweep publishes the PRs
+# merged in the last 3 hours that have no folder yet (like main-runs.yml).
 # pull_request_target gives the job the secret on merge; it checks out only
 # scripts/ from main and never runs the PR's code, only downloads its images.
 on:
   pull_request_target:
     branches: [main]
     types: [closed]
+  schedule:
+    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       pr:
@@ -27,7 +31,7 @@ permissions: {}
 jobs:
   publish:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      github.event_name != 'pull_request_target' ||
       (github.event.pull_request.merged &&
       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
@@ -45,103 +49,24 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - name: Publish the PR's screenshots
+      - name: Publish screenshots
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
+          EVENT: ${{ github.event_name }}
           PR: ${{ inputs.pr || github.event.pull_request.number }}
-          ARTIFACTS_REPO: dpologdvinity/daydaze-artifacts
         run: |
-          set -euo pipefail
-          if [[ -z "$ARTIFACTS_TOKEN" ]]; then
-            echo "::warning::ARTIFACTS_TOKEN is not set, so PR #$PR's screenshots are not published"
-            exit 0
+          if [[ "$EVENT" == schedule ]]; then
+            export SKIP_PUBLISHED=true
+            prs=$(gh pr list --state merged --base main --limit 40 --json number,mergedAt,isCrossRepository \
+              --jq '.[] | select((.isCrossRepository | not) and ((.mergedAt | fromdateiso8601) > now - 10800)) | .number')
+          else
+            prs=$PR
           fi
-          work=$RUNNER_TEMP/merged-shots
-          mkdir -p "$work/art" "$work/jpg"
-
-          # 1. the PR: it must be merged; keep what the indexes need in pr.json
-          gh pr view "$PR" --json number,title,url,mergeCommit,mergedAt,headRefOid,headRefName > "$work/raw.json"
-          if [[ $(jq -r '.mergedAt // ""' "$work/raw.json") == "" ]]; then
-            echo "::error::PR #$PR is not merged"
-            exit 1
-          fi
-          jq -c '{number, title, url, mergeSha: .mergeCommit.oid, mergedAt}' "$work/raw.json" > "$work/pr.json"
-          sha=$(jq -r .headRefOid "$work/raw.json")
-          ref=$(jq -r .headRefName "$work/raw.json")
-          title=$(jq -r .title "$work/raw.json")
-
-          # 2. the images of one `PR screenshots` run: its artifact while it
-          # lives, else the release scripts/archive-run.sh made for it
-          fetch_run() {
-            local run=$1 tag
-            rm -rf "$work/art" && mkdir -p "$work/art"
-            if [[ -n $(gh api "repos/$GH_REPO/actions/runs/$run/artifacts" \
-              --jq '.artifacts[] | select(.name == "screenshots" and (.expired | not)) | .id') ]]; then
-              gh run download "$run" -n screenshots -D "$work/art"
-            else
-              tag=$(GH_TOKEN=$ARTIFACTS_TOKEN gh release list --repo "$ARTIFACTS_REPO" --limit 1000 \
-                --json tagName --jq '.[].tagName' | grep -E "^screenshots-.*-$run-[0-9]+$" | sort | tail -1 || true)
-              [[ -n "$tag" ]] || return 1
-              GH_TOKEN=$ARTIFACTS_TOKEN gh release download "$tag" --repo "$ARTIFACTS_REPO" -p '*.png' -D "$work/art"
-            fi
-            [[ -n $(find "$work/art" -name '*.png' -print -quit) ]]
-          }
-          # the head's own runs first; after a catch-up merge a carried-over
-          # approval leaves the head without shots, so then the branch's runs
-          found=
-          for query in "head_sha=$sha" "branch=$ref"; do
-            for run in $(gh api "repos/$GH_REPO/actions/workflows/pr-screenshots.yml/runs?event=pull_request&per_page=20&$query" \
-              --jq '.workflow_runs | sort_by(.created_at) | reverse | .[].id'); do
-              if fetch_run "$run"; then found=$run; break 2; fi
-            done
+          status=0
+          for pr in $prs; do
+            bash scripts/merged-shots.sh "$pr" || status=1
           done
-          if [[ -z "$found" ]]; then
-            echo "PR #$PR has no screenshot run (docs-only, or none was kept): nothing to publish."
-            exit 0
-          fi
-          echo "Using the screenshots of run $found"
-
-          # 3. JPEG at quality 85 keeps the repo small; file names stay
-          # (the runner image has no ImageMagick on some versions: install it)
-          im=$(command -v magick || command -v convert || true)
-          if [[ -z "$im" ]]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq --no-install-recommends imagemagick
-            im=$(command -v magick || command -v convert)
-          fi
-          while IFS= read -r png; do
-            "$im" "$png" -quality 85 "$work/jpg/$(basename "${png%.png}").jpg"
-          done < <(find "$work/art" -name '*.png' | sort)
-
-          # 4. commit it all; a rejected push starts over from the new head,
-          # because the generated READMEs would only conflict in a rebase
-          git clone --quiet --depth 1 "https://x-access-token:$ARTIFACTS_TOKEN@github.com/$ARTIFACTS_REPO.git" "$work/repo"
-          cd "$work/repo"
-          git config user.name daydaze-bot
-          git config user.email actions@users.noreply.github.com
-          for attempt in 1 2 3; do
-            rm -rf shots/*/pr-"$PR"-*
-            dir=$(node --experimental-strip-types "$GITHUB_WORKSPACE/scripts/merged-shots.ts" path "$work/pr.json")
-            mkdir -p "$dir"
-            cp "$work"/jpg/*.jpg "$dir/"
-            cp "$work/pr.json" "$dir/pr.json"
-            node --experimental-strip-types "$GITHUB_WORKSPACE/scripts/merged-shots.ts" index .
-            git add -A
-            if git diff --cached --quiet; then
-              echo "PR #$PR is already published unchanged."
-              exit 0
-            fi
-            git commit --quiet -m "shots: PR #$PR $title"
-            if git push --quiet origin HEAD:master; then
-              echo "Published: https://github.com/$ARTIFACTS_REPO/tree/master/$dir" | tee -a "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            echo "Push rejected (attempt $attempt): refetching."
-            git fetch --quiet origin master
-            git reset --quiet --hard origin/master
-          done
-          echo "::error::Could not push PR #$PR's screenshots after 3 attempts"
-          exit 1
+          exit $status
