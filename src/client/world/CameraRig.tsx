@@ -21,7 +21,9 @@ import {
   zoomAbout,
   type Vec3,
 } from "../../game/cameraZoom.ts";
+import { CITY_SPAWN } from "../../game/city/layout.ts";
 import { WALK_INS, cameraClearance } from "../../game/city/walkIns.ts";
+import { arrivalShot } from "./arrivalShot.ts";
 import { nightView } from "../../game/nightLook.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { useNight } from "../rooms/useNight.ts";
@@ -575,7 +577,11 @@ export function CameraRig({
   const nightShotRef = useRef(nightShot);
   nightShotRef.current = nightShot;
   const last = useRef(player.pos.clone());
-  const fly = useRef<{ t: number; snap: boolean } | null>(null);
+  // `arrival` marks the first cut into a room, where the city's wide shot
+  // follows where she arrived (arrivalShot.ts)
+  const fly = useRef<{ t: number; snap: boolean; arrival?: boolean } | null>(
+    null,
+  );
   // a night starting (or ending) while she is here: glide to the new shot
   useEffect(() => {
     fly.current = { t: 0, snap: calm };
@@ -708,7 +714,7 @@ export function CameraRig({
       // new room or first frame: cut straight to the shot
       shown.current = { view, player };
       last.current.copy(player.pos);
-      fly.current = { t: 0, snap: true };
+      fly.current = { t: 0, snap: true, arrival: true };
     } else if (shown.current.view !== view) {
       shown.current = { view, player };
       fly.current = { t: 0, snap: calm };
@@ -741,8 +747,17 @@ export function CameraRig({
           camOverride ??
           (view === "room" ? nightShotRef.current : undefined) ??
           ((view === "detail" && DETAIL_SHOTS[room]) || ROOM_SHOTS[room]);
-        goalPos.copy(shot.eye);
-        goalTarget.copy(shot.look);
+        // the city's wide shot is framed around the plaza: move it to her
+        const framed =
+          f.arrival && room === "city" && !camOverride
+            ? arrivalShot(
+                shot,
+                [player.pos.x, player.pos.z],
+                CITY_SPAWN.position,
+              )
+            : shot;
+        goalPos.copy(framed.eye);
+        goalTarget.copy(framed.look);
       } else {
         const v = followCameraShot(view, {
           dist: flags?.dist,
