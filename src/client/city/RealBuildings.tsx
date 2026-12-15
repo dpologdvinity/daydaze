@@ -488,7 +488,7 @@ export function RealBuildings() {
     () => (detail === "low" ? createFarStandIn(CHUNKS) : null),
     [detail],
   );
-  if (standIn) standIn.material.emissiveIntensity = 0.9 * day.neon;
+  if (standIn) standIn.material.emissiveIntensity = 0.6 * day.neon;
   const built = useMemo(() => new Map<string, THREE.Mesh>(), []);
   const hung = useMemo(() => new Map<string, Attachments>(), []);
   const { at } = cityReal.use();

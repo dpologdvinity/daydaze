@@ -69,7 +69,7 @@ function windowTile(lit: boolean): THREE.CanvasTexture {
       for (let col = 0; col < 4; col++) {
         seed = (seed * 1103515245 + 12345) % 2147483648;
         if (lit) {
-          if (seed % 100 >= 45) continue;
+          if (seed % 100 >= 38) continue;
           g.fillStyle = seed % 7 < 2 ? "#cfe0ff" : "#ffcf8a";
         } else g.fillStyle = "#7d8c9b";
         // a pane a third of a bay wide and half a floor tall, as on the facades
