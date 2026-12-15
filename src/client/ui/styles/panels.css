@@ -44,6 +44,13 @@
   max-height: min(60dvh, calc(100dvh - 260px));
 }
 
+/* Legacy collection and streak frames must not override the shared surface. */
+.ui-panel.ui-sheet.home-panel {
+  background: var(--glass-strong);
+  border-color: var(--hairline);
+  box-shadow: var(--shadow);
+}
+
 /* Sheet positioning wins over the home-panel's anchor, including on resize. */
 .ui-sheet.home-panel[data-dock="center"] {
   inset: 0;

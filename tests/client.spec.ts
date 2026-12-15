@@ -6063,6 +6063,10 @@ test("panel kit: Collections stays dismissible after resizing to a phone", async
   await expect(book).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(book).toHaveAttribute("data-dock", "bottom");
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  await page.screenshot({
+    path: "test-results/panel-kit-collections-phone.png",
+  });
   await book.getByRole("button", { name: "Stickers", exact: true }).click();
   await book.getByRole("button", { name: "Close", exact: true }).click();
   await expect(book).toHaveCount(0);
@@ -6088,4 +6092,6 @@ test("panel kit: the apartment grid keeps every column inside its frame", async 
       }),
     ).toBe(true);
   }
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  await page.screenshot({ path: "test-results/panel-kit-apartment-phone.png" });
 });
