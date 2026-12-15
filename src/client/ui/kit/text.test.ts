@@ -16,7 +16,7 @@ test("truncateLabel cuts long labels to the limit with an ellipsis", () => {
 });
 
 test("truncateLabel never splits an emoji and drops trailing space", () => {
-  assert.equal(truncateLabel("abc defgh", 5), "abc…");
+  assert.equal(truncateLabel("abc ghost", 5), "abc…");
   assert.equal(truncateLabel("😀😀😀😀", 3), "😀😀…");
 });
 
