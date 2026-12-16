@@ -682,16 +682,13 @@ test("the city screen keeps only the essentials; the rest is in the menu", async
   await page.goto(`${STILL}&room=city&time=12:00`);
   await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
   // The city's Driving / Fishing game tabs are a row of their own, so they
-  // are not counted. What's left: Dressing room, City map, one contextual pill
-  // (Drive your car, or Hail a taxi on a sidewalk), More actions, Say and Menu.
-  for (const name of [
-    "Dressing room",
-    "City map",
-    "More actions",
-    "Say",
-    "Menu",
-  ])
+  // are not counted. What's left: Dressing room, City map, the action bar
+  // (at most three actions, such as Hail a taxi, Drive your car and Take a
+  // seat, and More actions only when more compete), Say and Menu.
+  for (const name of ["Dressing room", "City map", "Say", "Menu"])
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  const bar = page.getByRole("group", { name: "Room actions" });
+  await expect(bar.getByRole("button").first()).toBeVisible();
   const tabs = page.getByRole("group", { name: "Games here" });
   await expect(tabs.getByRole("button")).toHaveCount(2);
   await expect
@@ -700,7 +697,7 @@ test("the city screen keeps only the essentials; the rest is in the menu", async
         (await page.getByRole("button").count()) -
         (await tabs.getByRole("button").count()),
     )
-    .toBe(6);
+    .toBeLessThanOrEqual(8);
   const menu = page.getByRole("dialog", { name: "Menu" });
   await (await fromMenu(page, "Sound on")).click();
   await expect(menu.getByRole("button", { name: "Sound off" })).toBeVisible();
@@ -708,17 +705,24 @@ test("the city screen keeps only the essentials; the rest is in the menu", async
   await expect(menu).toHaveCount(0);
 });
 
-test("the city dock shows one action and the rest under More actions, by keyboard too", async ({
+test("the city dock shows three actions in a bar and the rest under More actions, by keyboard too", async ({
   page,
 }) => {
   test.setTimeout(330_000);
-  await page.goto(`${STILL}&room=city`);
-  await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
-  const drive = page.getByRole("button", { name: "Drive your car" });
+  // beside Downtown's El stairs: the El to each other station, Drive and Take a
+  // seat (the last to rank), so at least four actions compete for three slots
+  await page.goto(`${LOW}&room=city&at=28,9.5`);
+  const view = page.getByRole("img", { name: "3D room view" });
+  await expect(view).toHaveAttribute("data-frames", "10", { timeout: 150_000 });
+  const bar = page.getByRole("group", { name: "Room actions" });
+  const el = bar.getByRole("button", {
+    name: "Ride the El to Chinatown and Koreatown",
+  });
   const seat = page.getByRole("button", { name: "Take a seat" });
   const more = page.getByRole("button", { name: "More actions", exact: true });
-  await expect(drive).toBeVisible();
-  // the rest waits behind the toggle, out of sight and out of the tab order
+  await expect(el).toBeVisible({ timeout: 150_000 });
+  // the first three sit in the bar; the seat waits behind the toggle, out of
+  // sight and out of the tab order
   await expect(more).toHaveAttribute("aria-expanded", "false");
   await expect(seat).toHaveCount(0);
   await more.focus();
@@ -727,7 +731,12 @@ test("the city dock shows one action and the rest under More actions, by keyboar
   await expect(seat).toBeVisible();
   // Tab goes from the toggle into the list; Escape closes it and gives focus back
   await page.keyboard.press("Tab");
-  await expect(seat).toBeFocused();
+  await expect(
+    page
+      .getByRole("group", { name: "More actions" })
+      .getByRole("button")
+      .first(),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(more).toHaveAttribute("aria-expanded", "false");
   await expect(more).toBeFocused();
@@ -1456,11 +1465,12 @@ test("the farm gate leads in, and crops can be planted, watered, grown, harveste
     timeout: 150_000,
   });
 
-  // Plant carrot on plot 0
+  // Plant carrot on plot 0 (Farm + FarmPanel lazy-load after city, and
+  // canvas[data-frames] stays 10 across room switches)
   const plantBtn = page.getByRole("button", {
     name: "Plant Carrot on plot 0",
   });
-  await expect(plantBtn).toBeVisible({ timeout: 20_000 });
+  await expect(plantBtn).toBeVisible({ timeout: 150_000 });
   await plantBtn.click();
 
   // Water plot 0
