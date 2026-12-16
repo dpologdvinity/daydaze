@@ -3629,6 +3629,57 @@ const SHOTS: {
       if (await more.count()) await more.click();
     },
   },
+  // the phone HUD top: the one-line venue card expanded by a tap, and the Menu tiles
+  {
+    name: "hud-mobile-card",
+    live: true,
+    query: "room=city&view=full&time=12:00",
+    viewport: { width: 390, height: 844 },
+    touch: true,
+    act: async (page: Page) => {
+      await cityReady(page);
+      // the 4 s expansion would end before the slow renderer takes the shot
+      await page.evaluate(() => {
+        const native = window.setTimeout.bind(window);
+        Reflect.set(window, "setTimeout", (fn: TimerHandler, ms?: number) =>
+          native(
+            fn,
+            ms !== undefined && ms > 3000 && ms <= 4000 ? 600_000 : ms,
+          ),
+        );
+      });
+      await page.getByRole("button", { name: "Venue details" }).click();
+      await expect(
+        page.getByRole("group", { name: "Your level" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "hud-mobile-menu",
+    live: true,
+    query: "room=city&view=full&time=12:00",
+    viewport: { width: 390, height: 844 },
+    touch: true,
+    act: async (page: Page) => {
+      await cityReady(page);
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+    },
+  },
+  {
+    // the Settings pane inside the Menu dialog (desktop)
+    name: "hud-menu-settings",
+    live: true,
+    query: "room=city&view=full&time=12:00",
+    act: async (page: Page) => {
+      await cityReady(page);
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await page.getByRole("button", { name: "Settings", exact: true }).click();
+      await expect(
+        page.getByRole("region", { name: "Settings" }),
+      ).toBeVisible();
+    },
+  },
   { name: "hud-room", query: "room=lune&view=full", live: true },
   {
     name: "zoom-dressing",
@@ -4189,6 +4240,23 @@ const SHOTS: {
     ),
     lineupShot(
       `hair-miccall-${i + 1}-back`,
+      `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff&${BEHIND}`,
+    ),
+  ]),
+  // Vincent Page's "FREE 21 Realtime man Hairstyles collection" (refit_hair.py),
+  // front and back
+  ...[
+    "tousled-pony,choppy-half-bun,pony-bangs,bangs-bob",
+    "braid-tail,layered-bangs,rolled-updo,wavy-bob",
+    "bangs-top-knot,choppy-crop,swept-curls,side-tail",
+    "center-waves,curled-ends",
+  ].flatMap((styles, i) => [
+    lineupShot(
+      `hair-vp21-${i + 1}`,
+      `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff`,
+    ),
+    lineupShot(
+      `hair-vp21-${i + 1}-back`,
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff&${BEHIND}`,
     ),
   ]),

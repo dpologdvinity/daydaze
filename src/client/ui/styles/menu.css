@@ -1,19 +1,110 @@
 /* The game menu, ladders, weekly boards, city map, credits, graphics and the streak and collection dialogs.
    One region of the global stylesheet; src/client/styles.css imports it in order. */
 
-/* Menu: the one way into everything that isn't needed this moment */
-.menu-open {
-  min-height: 38px;
-  padding: 0 20px;
-  border: 1px solid rgb(255 220 160 / 0.7);
-  border-radius: 999px;
-  background: var(--glow-button);
-  color: #fff;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  pointer-events: auto;
-  box-shadow: 0 0 18px rgb(255 47 154 / 0.5);
+/* Menu: the one way into everything that isn't needed this moment. The Menu
+   button is part of the top-right cluster (hud.css); the dialog is a kit Sheet
+   of icon tiles (src/client/ui/GameMenu.tsx). */
+.menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-veil);
+  background: var(--scrim);
+}
+
+/* the body is a 3-column grid: the tile buttons flow into it (their group
+   wrappers dissolve), every other section spans the full width beneath them */
+.menu-dialog .ui-panel-body {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--s2);
+  padding-top: var(--s1);
+}
+
+.menu-dialog .ui-panel-body > * {
+  grid-column: 1 / -1;
+  order: 2;
+  margin: 0;
+}
+
+.menu-dialog .ui-panel-body > .game-menu-items {
+  display: contents;
+}
+
+.menu-dialog .game-menu-items > button.drink {
+  grid-column: auto;
+  order: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: 88px;
+  padding: var(--s3) var(--s2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-m);
+  background: var(--glass);
+  box-shadow: none;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-button);
+  line-height: 1.2;
+  text-align: center;
+  transition:
+    background var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+
+.menu-dialog .game-menu-items > button.drink:hover {
+  background: color-mix(in srgb, var(--text) 10%, var(--glass));
+}
+
+.menu-dialog .game-menu-items > button.drink[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.menu-dialog .game-menu-items > button.drink:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* the car picker's Customize is a plain secondary button, not a tile */
+.menu-dialog .car-picker button.drink {
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-m);
+  background: var(--glass);
+  box-shadow: none;
+  color: var(--text);
+  font-weight: var(--fw-button);
+}
+
+/* the Settings pane inside the dialog */
+.menu-settings {
+  display: grid;
+  gap: var(--s4);
+}
+
+.menu-settings-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.menu-settings-head h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--fs-4);
+  font-weight: 400;
+}
+
+.menu-settings .title-picker {
+  margin-top: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-1);
 }
 
 .game-menu {
@@ -409,14 +500,31 @@
   color: var(--lilac);
 }
 
+/* the menu's selects (name tag title, weekly board): glass, hairline, a
+   chevron drawn from two gradients so it takes its color from a token; the
+   dropdown list stays native */
 .title-picker select {
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.12);
-  color: var(--champagne);
+  appearance: none;
+  padding: var(--s2) calc(var(--s4) + var(--s5)) var(--s2) var(--s3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-m);
+  background-color: var(--glass);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-dim) 50%),
+    linear-gradient(135deg, var(--text-dim) 50%, transparent 50%);
+  background-position:
+    calc(100% - var(--s4) - 5px) 50%,
+    calc(100% - var(--s4)) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-2);
+}
+
+.title-picker select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .title-picker option {
