@@ -65,6 +65,13 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           shaded by the geometry alone
 #   strands: an untextured sculpt gets the strand image combed from the crown
 #           (strands.comb_cap), so it reads as hair rather than plastic
+MICCALL = "hair-sketchfab-miccall-female-hairs-0a391"
+VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
+# no near-model triangle cap: above any single mesh of the 21-hairstyles scene.
+# HAIR_FULL=2000 (build into another DOLL_OUT, then copy each hair-<id>[-m].glb
+# over as hair-<id>[-m]-lo.glb) makes a hand-built far twin for the two densest
+# sculpts, whose automatic fifth would cost 6.4k and 3.1k triangles per doll
+FULL = int(os.environ.get("HAIR_FULL", "40000"))
 STYLES: dict[str, dict] = {
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
@@ -101,12 +108,12 @@ STYLES: dict[str, dict] = {
     # collection, "FREE 21 Realtime man Hairstyles"), and a man bun gathered
     # at the crown (Male Fashion Hair collection 02)
     "wolf-cut": {
-        "src": "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876",
+        "src": VP21,
         "keep": ["hair04_Hair18"],
         "strands": True,
     },
     "low-bun": {
-        "src": "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876",
+        "src": VP21,
         "keep": ["Hair08_Hair18"],
         "strands": True,
     },
@@ -115,6 +122,38 @@ STYLES: dict[str, dict] = {
         "keep": ["hair12_hair12"],
         "strands": True,
     },
+    # Vincent Page again: the other fourteen cuts of "FREE 21 Realtime man
+    # Hairstyles collection" (women's cuts despite its title; Hair04 and
+    # Hair08 are the wolf cut and low bun above). Same recipe, but the near
+    # model keeps every triangle of the sculpt (`FULL`: no decimation; the
+    # -lo twin optimize-doll.sh makes stays cheap). Each keeps one mesh by
+    # its glTF object name; ff7_ZBrushPolyMesh3D (a base-head mesh) and the
+    # basemesh heads are left out
+    "tousled-pony": {"src": VP21, "keep": ["hair01_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, -0.05)},
+    "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "strands": True, "tris": FULL},
+    "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, 0.0)},
+    "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "strands": True, "tris": FULL},
+    "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, -0.05)},
+    "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "strands": True, "tris": FULL},
+    "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "strands": True, "tris": FULL},
+    "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "strands": True, "tris": FULL},
+    "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "strands": True, "tris": FULL},
+    "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "strands": True, "tris": FULL},
+    "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "strands": True, "tris": FULL},
+    "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "strands": True, "tris": FULL},
+    "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "strands": True, "tris": FULL},
+    "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "strands": True, "tris": FULL},
+    # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
+    # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
+    # name; Object_16 is a bare 64-vertex stub, left out
+    "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
+    "swept-waves": {"src": MICCALL, "keep": ["Object_12"], "grow": 1.22},
+    "face-frame": {"src": MICCALL, "keep": ["Object_14"], "grow": 1.22},
+    "curl-updo": {"src": MICCALL, "keep": ["Object_18"], "grow": 1.22},
+    "side-pony": {"src": MICCALL, "keep": ["Object_20"]},
+    "hime-cut": {"src": MICCALL, "keep": ["Object_4"]},
+    "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
+    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"]},
 }
 
 TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))

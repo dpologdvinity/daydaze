@@ -1,5 +1,6 @@
-// A small level badge, menu ladders and earned title picker. Rank celebrations
-// observe committed progress; they never grant rewards or replay them on load.
+// The level chip on the venue card, menu ladders and the earned title picker.
+// Rank celebrations observe committed progress; they never grant rewards or
+// replay them on load.
 import { useEffect, useRef, useState } from "react";
 import { playFanfare } from "../../audio/worldSounds.ts";
 import {
@@ -23,6 +24,7 @@ import {
   type Ladder,
   type Progression,
 } from "../../game/progression/progression.ts";
+import { Chip } from "./kit/index.ts";
 
 const LABELS: Record<Ladder, string> = {
   street: "Street",
@@ -35,32 +37,39 @@ const HINTS: Record<Ladder, string> = {
   hustle: "Work a counter, cook, fish, or make pottery.",
 };
 
+/** The level chip: "Lv n" and a 64 px XP bar. The group, the bar's name and the
+ * spelled-out level and XP stay for screen readers. */
 export function ProgressionHud({ progression }: { progression: Progression }) {
   const xp = totalXp(progression);
   const level = levelOf(xp);
   const gained = xp - levelStart(level);
   const needed = levelStart(level + 1) - levelStart(level);
+  const detail = level === 100 ? "Max level" : `${gained} / ${needed} XP`;
   return (
-    <div className="level-hud" role="group" aria-label="Your level">
-      <span>Level {level}</span>
+    <Chip
+      className="level-hud"
+      role="group"
+      aria-label="Your level"
+      title={detail}
+    >
+      <span aria-hidden="true">Lv {level}</span>
+      <span className="sr-only">Level {level}</span>
       <progress
         aria-label="XP to next level"
         value={level === 100 ? 1 : gained}
         max={level === 100 ? 1 : needed}
       />
-      <small>{level === 100 ? "Max level" : `${gained} / ${needed} XP`}</small>
-    </div>
+      <small className="sr-only">{detail}</small>
+    </Chip>
   );
 }
 
 export function LadderPanel({
   progression,
   shifts,
-  onTitle,
 }: {
   progression: Progression;
   shifts: ShiftsSave;
-  onTitle: (title: string | null) => void;
 }) {
   return (
     <section className="ladder-panel" aria-label="Your progression">
@@ -141,25 +150,37 @@ export function LadderPanel({
           </details>
         );
       })}
-      <label className="title-picker">
-        Name tag title
-        <select
-          value={progression.title ?? ""}
-          onChange={(e) => onTitle(e.target.value || null)}
-        >
-          <option value="">No title</option>
-          {LADDERS.flatMap((ladder) =>
-            RANKS[ladder]
-              .slice(0, rankOf(progression.xp[ladder]) + 1)
-              .map((name, rank) => (
-                <option key={`${ladder}:${rank}`} value={`${ladder}:${rank}`}>
-                  {LABELS[ladder]} · {name}
-                </option>
-              )),
-          )}
-        </select>
-      </label>
     </section>
+  );
+}
+
+/** The earned name tag title: one select, in the menu's Settings pane. */
+export function TitlePicker({
+  progression,
+  onTitle,
+}: {
+  progression: Progression;
+  onTitle: (title: string | null) => void;
+}) {
+  return (
+    <label className="title-picker">
+      Name tag title
+      <select
+        value={progression.title ?? ""}
+        onChange={(e) => onTitle(e.target.value || null)}
+      >
+        <option value="">No title</option>
+        {LADDERS.flatMap((ladder) =>
+          RANKS[ladder]
+            .slice(0, rankOf(progression.xp[ladder]) + 1)
+            .map((name, rank) => (
+              <option key={`${ladder}:${rank}`} value={`${ladder}:${rank}`}>
+                {LABELS[ladder]} · {name}
+              </option>
+            )),
+        )}
+      </select>
+    </label>
   );
 }
 

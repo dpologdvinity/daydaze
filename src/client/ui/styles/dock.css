@@ -389,7 +389,16 @@
   }
 
   .dock-say {
+    position: relative;
     width: 100%;
+  }
+
+  /* open above the mood bar over the action bar, so it does not push actions into the scene */
+  .dance-picker {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + var(--s2));
+    z-index: var(--z-sheet);
   }
 
   .dock-actions {

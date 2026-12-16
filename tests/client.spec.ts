@@ -682,10 +682,10 @@ test("the city screen keeps only the essentials; the rest is in the menu", async
   await page.goto(`${STILL}&room=city&time=12:00`);
   await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
   // The city's Driving / Fishing game tabs are a row of their own, so they
-  // are not counted. What's left: Dressing room, the action bar (at most three
-  // actions, such as Hail a taxi, Drive your car and Take a seat, and More
-  // actions only when more compete), Say and Menu.
-  for (const name of ["Dressing room", "Say", "Menu"])
+  // are not counted. What's left: Dressing room, City map, the action bar
+  // (at most three actions, such as Hail a taxi, Drive your car and Take a
+  // seat, and More actions only when more compete), Say and Menu.
+  for (const name of ["Dressing room", "City map", "Say", "Menu"])
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   const bar = page.getByRole("group", { name: "Room actions" });
   await expect(bar.getByRole("button").first()).toBeVisible();
@@ -697,7 +697,7 @@ test("the city screen keeps only the essentials; the rest is in the menu", async
         (await page.getByRole("button").count()) -
         (await tabs.getByRole("button").count()),
     )
-    .toBeLessThanOrEqual(7);
+    .toBeLessThanOrEqual(8);
   const menu = page.getByRole("dialog", { name: "Menu" });
   await (await fromMenu(page, "Sound on")).click();
   await expect(menu.getByRole("button", { name: "Sound off" })).toBeVisible();
@@ -1465,11 +1465,12 @@ test("the farm gate leads in, and crops can be planted, watered, grown, harveste
     timeout: 150_000,
   });
 
-  // Plant carrot on plot 0
+  // Plant carrot on plot 0 (Farm + FarmPanel lazy-load after city, and
+  // canvas[data-frames] stays 10 across room switches)
   const plantBtn = page.getByRole("button", {
     name: "Plant Carrot on plot 0",
   });
-  await expect(plantBtn).toBeVisible({ timeout: 20_000 });
+  await expect(plantBtn).toBeVisible({ timeout: 150_000 });
   await plantBtn.click();
 
   // Water plot 0
@@ -3818,8 +3819,10 @@ test("the Roller Disco: put on skates, and they come off indoors", async ({
   const skates = page.getByRole("button", { name: /skates/ });
   await (await fromMenu(page, "Put on skates")).click();
   await expect(skates).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Go to Pulse" }).click();
   await expect(roomTitle(page)).toHaveText("Pulse");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await expect(skates).toHaveCount(0);
   expect(errors).toEqual([]);
 });

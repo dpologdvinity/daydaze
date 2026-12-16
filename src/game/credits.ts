@@ -2336,12 +2336,20 @@ export const CREDITS: readonly {
           "The Mermaid waves hairstyle: hair cards fitted to our heads by the head they were made on, the atlas greyed so hair color tints it (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Female hairs",
+        author: "miccall",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/female-hairs-0a391b6508a241f4b0b399f403ee4602",
+        usedFor:
+          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair cards fitted to our heads, the atlas greyed so hair color tints it (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "FREE 21 Realtime man Hairstyles collection",
         author: "Vincent Page",
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/6a876007572c464da5184eb99af0c5f7",
         usedFor:
-          "The Wolf cut and Low bun hairstyles: two of its cuts, hair sculpted without a texture, fitted to our heads by its own crown, combed with the strand image and grown from the scalp (art/doll/blender/refit_hair.py).",
+          "Fourteen more hairstyles (tousled low ponytail, choppy half-up bun, long ponytail with bangs, bob with blunt bangs, braided tail with bangs, long layers with bangs, rolled low updo, wavy bob with long bangs, bangs and top knot, choppy crop, side-swept curls, side-swept twist tail, center-part waves, long with curled ends) plus the Wolf cut and Low bun: sixteen of its women's cuts, hair sculpted without a texture, fitted to our heads by its own crown, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
       },
       {
         title: "FREE Male Fashion Hair collection 02 lowpoly",
