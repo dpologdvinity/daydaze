@@ -74,16 +74,21 @@ test("hiding a chunk drops its triangles from its sector and hides empty sectors
   s.dispose();
 });
 
-test("daytime keeps emissiveMap detached and night attaches it", () => {
+test("daytime uses vertex colors and dims with sun; night swaps to the lit tile", () => {
   const s = createFarStandIn(new Map([["0,0", [at(0)]]]));
-  assert.equal(s.material.emissiveMap, null);
-  assert.equal(s.material.emissiveIntensity, 0);
-  s.setNeon(1);
-  assert.ok(s.material.emissiveMap !== null);
-  assert.equal(s.material.emissiveIntensity, 0.45);
-  s.setNeon(0);
-  assert.equal(s.material.emissiveMap, null);
-  assert.equal(s.material.emissiveIntensity, 0);
+  const dayMap = s.material.map;
+  assert.equal(s.material.vertexColors, true);
+  s.setLight(1, 0);
+  assert.equal(s.material.map, dayMap);
+  assert.ok(Math.abs(s.material.color.r - 1) < 1e-6);
+  s.setLight(0, 0);
+  assert.ok(s.material.color.r < 0.4);
+  s.setLight(0, 1);
+  assert.notEqual(s.material.map, dayMap);
+  assert.equal(s.material.vertexColors, false);
+  s.setLight(1, 0);
+  assert.equal(s.material.map, dayMap);
+  assert.equal(s.material.vertexColors, true);
   s.dispose();
 });
 

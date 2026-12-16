@@ -516,9 +516,9 @@ Costs added this session (for the cleanup model):
   next step for #666. Done for #797: `src/game/city/standIn.ts` extrudes
   every footprint, `src/client/city/farStandIn.ts` merges them per 320 m
   sector (8 draw calls of 6,040 triangles total, frustum-culled) with recipe
-  colors and a tiled window pattern whose emissive map attaches only at
-  night, and `RealBuildings` hides the chunks whose real facades stand (low
-  tier only; `lowTierCost` prices it as `standIn`).
+  colors baked with directional shading on a single-texture `MeshBasicMaterial`
+  that swaps to a lit-window tile at night, and `RealBuildings` hides the chunks
+  whose real facades stand (low tier only; `lowTierCost` prices it as `standIn`).
 - **Last two red browser tests** (2026-12-13 morning). The fishing-and-
   driving timeout was not the traffic clock: the Meshy street props had no
   draw range on the low tier (296 cobra lights x 2,915 triangles; 2.9M

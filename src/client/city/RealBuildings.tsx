@@ -548,8 +548,8 @@ export function RealBuildings() {
     [detail],
   );
   useEffect(() => {
-    standIn?.setNeon(day.neon);
-  }, [standIn, day.neon]);
+    standIn?.setLight(day.sun, day.neon);
+  }, [standIn, day.sun, day.neon]);
   const built = useMemo(() => new Map<string, THREE.Mesh>(), []);
   const hung = useMemo(() => new Map<string, Attachments>(), []);
   const { at } = cityReal.use();

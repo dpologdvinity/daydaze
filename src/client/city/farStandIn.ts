@@ -2,9 +2,9 @@
 // geometry in game/city/standIn.ts) merged per 320 m sector and colored from
 // its recipe, so past the facade radius the skyline reads as a city, sectors
 // behind the camera frustum-cull, and the fog does the rest. Walls wear a
-// tiled window pattern whose emissive map attaches only after dark.
-// RealBuildings hides the chunks whose real facades are standing, so a
-// building never draws twice and swaps with no pop.
+// tiled window pattern on a single-texture MeshBasicMaterial that swaps to a
+// lit-window tile after dark. RealBuildings hides the chunks whose real facades
+// are standing, so a building never draws twice and swaps with no pop.
 import * as THREE from "three";
 import type { Building } from "../../game/city/layout.ts";
 import { standInBox, standInSectorFromChunk } from "../../game/city/standIn.ts";
@@ -52,29 +52,29 @@ export function standInColor(b: Building, out: THREE.Color): THREE.Color {
   return out;
 }
 
-const TILE = 256; // four bays by four floors
+const TILE = 64; // four bays by four floors
 const CELL = TILE / 4;
 
-/** The window tile: `lit` paints the emissive map (warm windows on a black
- * wall, about a fifth of them on, dimmed) rather than the color map (dark panes on a
- * white wall). The tile's bottom-left pixel is wall, where the roofs sample. */
-function windowTile(lit: boolean): THREE.CanvasTexture {
+/** The window tile: `night` paints dark wall silhouettes with ~22% lit warm/blue
+ * panes and dark unlit panes; day paints dark panes on white so vertex colors
+ * tint each building. The tile's bottom-left pixel is wall, where roofs sample. */
+function windowTile(night: boolean): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = TILE;
   const g = canvas.getContext("2d");
   if (g) {
-    g.fillStyle = lit ? "#000000" : "#ffffff";
+    g.fillStyle = night ? "#161820" : "#ffffff";
     g.fillRect(0, 0, TILE, TILE);
     let seed = 7;
     for (let row = 0; row < 4; row++)
       for (let col = 0; col < 4; col++) {
         seed = (seed * 1103515245 + 12345) % 2147483648;
-        if (lit) {
-          if (seed % 100 >= 22) continue;
-          g.fillStyle = seed % 7 < 2 ? "#8fa2c4" : "#d9a35c";
+        if (night) {
+          g.fillStyle =
+            seed % 100 >= 22 ? "#080a0e" : seed % 7 < 2 ? "#8fa2c4" : "#d9a35c";
         } else g.fillStyle = "#7d8c9b";
         // a pane a third of a bay wide and half a floor tall, as on the facades
-        g.fillRect(col * CELL + 21, row * CELL + 14, 22, 34);
+        g.fillRect(col * CELL + 5, row * CELL + 4, 6, 8);
       }
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -97,7 +97,7 @@ type Sector = {
 function buildSector(
   sectorKey: string,
   entries: readonly (readonly [string, readonly Building[]])[],
-  material: THREE.MeshLambertMaterial,
+  material: THREE.MeshBasicMaterial,
 ): Sector | null {
   const positions: number[] = [];
   const normals: number[] = [];
@@ -116,8 +116,15 @@ function buildSector(
       normals.push(...box.normals);
       uvs.push(...box.uvs);
       standInColor(b, color);
-      for (let i = 0; i < box.positions.length / 3; i++)
-        colors.push(color.r, color.g, color.b);
+      // bake directional sun/sky contrast into vertex colors so MeshBasicMaterial keeps 3D depth
+      for (let i = 0; i < box.positions.length / 3; i++) {
+        const nx = box.normals[i * 3] ?? 0;
+        const ny = box.normals[i * 3 + 1] ?? 0;
+        const nz = box.normals[i * 3 + 2] ?? 0;
+        const shade =
+          ny > 0.5 ? 1 : 0.76 + 0.24 * Math.max(0, nx * 0.6 + nz * -0.4);
+        colors.push(color.r * shade, color.g * shade, color.b * shade);
+      }
     }
     const count = masterList.length - start;
     if (count > 0) spans.push({ key, start, count });
@@ -142,7 +149,6 @@ function buildSector(
 
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = `far stand-in ${sectorKey}`;
-  // lit by the sun like the facades, but never in the shadow pass
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   return {
@@ -158,11 +164,11 @@ function buildSector(
 
 export type FarStandIn = {
   group: THREE.Group;
-  material: THREE.MeshLambertMaterial;
+  material: THREE.MeshBasicMaterial;
   /** Draw every building except those in these chunks (keys as chunkKey). */
   hideChunks: (near: ReadonlySet<string>) => void;
-  /** Toggle night window glow without sampling emissiveMap during the day. */
-  setNeon: (neon: number) => void;
+  /** Follow sun brightness by day and swap to the lit-window tile at night. */
+  setLight: (sun: number, neon: number) => void;
   dispose: () => void;
 };
 
@@ -170,14 +176,12 @@ export type FarStandIn = {
 export function createFarStandIn(
   chunks: ReadonlyMap<string, readonly Building[]>,
 ): FarStandIn {
-  const map = windowTile(false);
-  const emissiveMap = windowTile(true);
-  const material = new THREE.MeshLambertMaterial({
+  const dayMap = windowTile(false);
+  const nightMap = windowTile(true);
+  const material = new THREE.MeshBasicMaterial({
     vertexColors: true,
-    map,
-    emissive: "#ffffff",
-    emissiveMap: null,
-    emissiveIntensity: 0,
+    map: dayMap,
+    fog: true,
   });
 
   const bySector = new Map<string, [string, readonly Building[]][]>();
@@ -218,25 +222,31 @@ export function createFarStandIn(
     }
   };
 
-  const setNeon = (neon: number) => {
-    const lit = neon > 0;
-    if (lit !== (material.emissiveMap !== null)) {
-      material.emissiveMap = lit ? emissiveMap : null;
+  const setLight = (sun: number, neon: number) => {
+    const night = neon >= 0.5;
+    if (night !== (material.map === nightMap)) {
+      material.map = night ? nightMap : dayMap;
+      material.vertexColors = !night;
       material.needsUpdate = true;
     }
-    material.emissiveIntensity = 0.45 * neon;
+    if (night) {
+      material.color.setRGB(1, 1, 1);
+    } else {
+      const b = 0.3 + 0.7 * Math.max(0, Math.min(1, sun));
+      material.color.setRGB(b, b, b);
+    }
   };
 
   return {
     group,
     material,
     hideChunks,
-    setNeon,
+    setLight,
     dispose: () => {
       for (const s of sectors) s.geometry.dispose();
       material.dispose();
-      map.dispose();
-      emissiveMap.dispose();
+      dayMap.dispose();
+      nightMap.dispose();
     },
   };
 }
