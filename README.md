@@ -1,6 +1,7 @@
 # Daydaze
 
 [![ci](https://github.com/dpologdvinity/daydaze/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/dpologdvinity/daydaze/graph/badge.svg?token=0LJ7TMBRFO)](https://codecov.io/gh/dpologdvinity/daydaze)
 [![DeepScan grade](https://deepscan.io/api/teams/31313/projects/32960/branches/1121474/badge/grade.svg)](https://deepscan.io/dashboard#view=project&tid=31313&pid=32960&bid=1121474)
 [![CodeFactor](https://www.codefactor.io/repository/github/dpologdvinity/daydaze/badge)](https://www.codefactor.io/repository/github/dpologdvinity/daydaze)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/db1595288b3a406c8d0c54c93c9b9d41)](https://app.codacy.com/gh/dpologdvinity/daydaze/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
