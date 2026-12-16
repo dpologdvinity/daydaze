@@ -413,6 +413,7 @@ clumpset
 cmaj
 cmid
 cocaethylene
+codacy
 coderabbit
 coily
 colinhume
