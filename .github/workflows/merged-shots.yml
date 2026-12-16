@@ -1,0 +1,79 @@
+name: merged-shots
+# When a PR merges, commits its screenshots to the artifacts repo
+# (dpologdvinity/daydaze-artifacts) as JPEGs under
+# shots/<ISO week>/pr-<n>-<slug>/, with READMEs for the PR, the week and the
+# repo root, so the shots can be browsed on GitHub without downloading
+# anything (#812). scripts/merged-shots.sh does the work for one PR. A PR with
+# no screenshot run is logged and skipped. Run it by hand with a PR number to
+# backfill or redo one: it replaces that PR's folder.
+# Merges made by auto-merge (GITHUB_TOKEN) start no pull_request_target run,
+# which is how most PRs land, so a sweep (every 10 minutes when GitHub keeps
+# its schedule, and after every `ci` run) publishes the PRs merged in the last
+# 3 hours that have no folder yet (like main-runs.yml).
+# pull_request_target gives the job the secret on merge; it checks out only
+# scripts/ from main and never runs the PR's code, only downloads its images.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+  schedule:
+    - cron: "*/10 * * * *"
+  # GitHub runs scheduled workflows late and rarely on a quiet repo, so the
+  # sweep also rides on every finished `ci` run (each PR push and main-runs.yml
+  # start one)
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of a merged PR
+        required: true
+        type: number
+# one push at a time, so the artifacts repo never sees racing commits
+concurrency:
+  group: merged-shots
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  publish:
+    if: >-
+      github.event_name != 'pull_request_target' ||
+      (github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Publish screenshots
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ inputs.pr || github.event.pull_request.number }}
+        run: |
+          if [[ "$EVENT" == schedule || "$EVENT" == workflow_run ]]; then
+            export SKIP_PUBLISHED=true
+            prs=$(gh pr list --state merged --base main --limit 40 --json number,mergedAt,isCrossRepository \
+              --jq '.[] | select((.isCrossRepository | not) and ((.mergedAt | fromdateiso8601) > now - 10800)) | .number')
+          else
+            prs=$PR
+          fi
+          status=0
+          for pr in $prs; do
+            bash scripts/merged-shots.sh "$pr" || status=1
+          done
+          exit $status

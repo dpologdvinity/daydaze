@@ -8,6 +8,10 @@ name: main-runs
 # minutes, if main's head has no run of a workflow, dispatch it. A merge by a
 # person already started the push runs, so nothing doubles. If several merges
 # land inside one interval, only the newest head gets a run (it covers them).
+# The same goes for screenshots.yml's push run, which reshoots the tour that
+# `tree/screenshots/main` and the before images of merged-shots.yml come from:
+# if main's head changed files that can change a frame (scripts/shots-paths.ts)
+# since the last screenshots run on main, dispatch one.
 on:
   schedule:
     - cron: "*/10 * * * *"
@@ -22,7 +26,15 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -37,3 +49,20 @@ jobs:
               echo "$wf already ran on $sha."
             fi
           done
+          # screenshots.yml: compare with the head of its newest run on main
+          last=$(gh run list --workflow screenshots.yml --branch main --limit 1 --json headSha --jq '.[0].headSha // ""')
+          if [ "$last" = "$sha" ]; then
+            echo "screenshots.yml already ran on $sha."
+          else
+            if [ -n "$last" ]; then
+              files=$(gh api "repos/$GH_REPO/compare/$last...$sha" --jq '.files[].filename')
+            else
+              files=$(gh api "repos/$GH_REPO/commits/$sha" --jq '.files[].filename')
+            fi
+            if [ "$(printf '%s\n' "$files" | node --experimental-strip-types scripts/shots-paths.ts)" = true ]; then
+              echo "Game files changed since $last: dispatching screenshots.yml."
+              gh workflow run screenshots.yml --ref main
+            else
+              echo "No game files changed since $last: no screenshots needed."
+            fi
+          fi
