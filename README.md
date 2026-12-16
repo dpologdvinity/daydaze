@@ -2,6 +2,7 @@
 
 [![ci](https://github.com/dpologdvinity/daydaze/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dpologdvinity/daydaze/actions/workflows/ci.yml)
 [![DeepScan grade](https://deepscan.io/api/teams/31313/projects/32960/branches/1121474/badge/grade.svg)](https://deepscan.io/dashboard#view=project&tid=31313&pid=32960&bid=1121474)
+[![CodeFactor](https://www.codefactor.io/repository/github/dpologdvinity/daydaze/badge)](https://www.codefactor.io/repository/github/dpologdvinity/daydaze)
 ![Node 22.18+](https://img.shields.io/badge/node-%3E%3D22.18-339933?logo=node.js&logoColor=white)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 
