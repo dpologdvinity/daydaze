@@ -1,86 +1,271 @@
-/* The bottom dock: room actions, mood, chat, camera views, dance and hold pickers and touch sticks.
-   One region of the global stylesheet; src/client/styles.css imports it in order. */
+/* The bottom dock: the action bar, the mood control with the chat bar, the venue nav, the dance and hold pickers and touch sticks.
+   One region of the global stylesheet; src/client/styles.css imports it in order. Tokens only. */
 
-/* the bottom dock: room actions above the mood and camera tabs, all on one edge */
+/* ------------------------------------------------------------ the dock grid
+   Desktop: the action bar sits over the mood and chat bar at the left, the room's
+   games and shops stack up the right edge above the Menu button. Very wide
+   screens put all of it on one row. Phone: venue chips and the Menu button,
+   the action bar, then the mood control with the chat button. Safe-area
+   insets pad every edge. */
 .dock {
   position: fixed;
-  left: 28px;
-  right: 28px;
-  bottom: 22px;
+  left: calc(var(--gutter) + env(safe-area-inset-left));
+  right: calc(var(--gutter) + env(safe-area-inset-right));
+  bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
+  /* over the touch stick, so the More menu is never half under it */
+  z-index: var(--z-dock);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "actions nav"
+    "say menu";
+  align-items: end;
+  gap: var(--s3) var(--s4);
+  pointer-events: none;
+}
+
+.dock-actions {
+  grid-area: actions;
+  justify-self: start;
+}
+
+.dock-say {
+  grid-area: say;
+  justify-self: center;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  pointer-events: none;
-  /* over the touch stick, so the More menu is never half under it */
-  z-index: 6;
+  gap: var(--s2);
+  width: min(100%, 720px);
+  min-width: 0;
+}
+
+.dock-nav {
+  grid-area: nav;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s2);
+}
+
+.dock-nav:empty {
+  display: none;
 }
 
 .dock-modes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
+  grid-area: menu;
+  justify-self: end;
+}
+
+@media (min-width: 1700px) {
+  .dock {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas:
+      "actions say nav"
+      "actions say menu";
+  }
+
+  .dock-say {
+    width: auto;
+  }
 }
 
 .dock-actions,
+.dock-say-row,
 .dance-picker,
-.moods,
+.dock-nav button,
+.dock-more-sheet,
 .views {
   pointer-events: auto;
 }
 
-/* ------------------------------------------------------------ chat */
+/* ------------------------------------------------------------ the action bar
+   Up to three actions in a row, the first primary, then More with its count
+   (two actions on a phone). The plain buttons some rooms add (a drink, a
+   snack, a slide) wear the secondary look. */
+.dock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  max-width: 100%;
+}
+
+.dock-actions:empty {
+  display: none;
+}
+
+.dock-actions button:not(.ui-button),
+.dock-actions .drink:not(button) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 40px;
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-m);
+  background: var(--glass);
+  box-shadow: none;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-button);
+  line-height: 1.2;
+}
+
+.dock-actions button:not(.ui-button):hover {
+  background: color-mix(in srgb, var(--text) 10%, var(--glass));
+}
+
+.dock-more {
+  position: relative;
+}
+
+.dock-more-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+/* on a desktop More is a popover above the bar; on a phone the list sits in a Sheet */
+.dock-more > .dock-more-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--s2));
+  min-width: max-content;
+  padding: var(--s2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-l);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  box-shadow: var(--shadow);
+}
+
+.dock-more > .dock-more-list[hidden] {
+  display: none;
+}
+
+.dock-more-list .ui-button {
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+
+.dock-more-toggle[aria-expanded="true"] {
+  background: var(--accent-soft);
+}
+
+/* ------------------------------------------------------------ mood and chat */
+
+.dock-say-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--s2);
+  width: 100%;
+  min-width: 0;
+}
+
+/* the chat bar's slot: ChatBar draws itself in here (ui/ChatBar.tsx) */
+.dock-chat {
+  display: flex;
+  flex: 1 1 auto;
+  max-width: 520px;
+  min-width: 0;
+}
+
+.mood-switch {
+  display: flex;
+  flex: none;
+  gap: var(--s1);
+  padding: var(--s1);
+  border: 1px solid var(--hairline);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  box-shadow: var(--shadow-soft);
+}
+
+.mood-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-label);
+  transition: background var(--t-fast) var(--ease);
+}
+
+.mood-switch button:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.mood-switch button[aria-checked="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: var(--fw-button);
+}
+
+.mood-switch button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mood-switch .icon {
+  flex: none;
+}
+
+/* attached to the left end of the chat bar */
+.dock-say-row:has(.chat) {
+  gap: 0;
+}
+
+.dock-say-row:has(.chat) .mood-switch {
+  border-right: 0;
+  border-radius: var(--r-m) 0 0 var(--r-m);
+}
 
 .chat {
-  position: fixed;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
-  width: min(420px, calc(100vw - 640px));
-  min-width: 240px;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgb(32 6 34 / 0.82);
-  backdrop-filter: blur(8px);
-  box-shadow:
-    0 0 0 1px rgb(255 207 106 / 0.5),
-    0 0 24px rgb(255 47 154 / 0.3);
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  padding: var(--s1);
+  border: 1px solid var(--hairline);
+  border-radius: 0 var(--r-m) var(--r-m) 0;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  box-shadow: var(--shadow-soft);
 }
 
 .chat input {
   flex: 1;
   min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--s3);
   border: 0;
-  padding: 9px 16px;
-  border-radius: 999px;
+  border-radius: var(--r-s);
   background: transparent;
-  color: var(--champagne);
-  font: inherit;
-  font-size: 14px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs-2);
 }
 
+/* 90% white still reads at 4.5:1 on the glass over a white scene */
 .chat input::placeholder {
-  color: var(--lilac);
-  opacity: 0.75;
+  color: color-mix(in srgb, var(--text) 90%, transparent);
 }
 
 .chat input:focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--accent);
   outline-offset: 0;
-}
-
-.chat button {
-  border: 0;
-  padding: 9px 18px;
-  border-radius: 999px;
-  background: var(--glow-button);
-  color: #fff;
-  font-weight: 700;
-  font-size: 14px;
 }
 
 .bubble {
@@ -117,49 +302,169 @@
   user-select: none;
 }
 
-/* ------------------------------------------------------------ dance, room actions */
+/* ------------------------------------------------------------ dance and hold pickers
+   They open above the mood control. */
 
 .dance-picker {
   max-width: min(420px, 100%);
   /* the dance and emote rows run long: scroll them, not the page */
-  max-height: 38vh;
+  max-height: 38dvh;
   overflow-y: auto;
-  padding: 8px;
-  border-radius: 22px;
-  background: rgb(32 6 34 / 0.82);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 0 0 1px rgb(255 207 106 / 0.5);
+  padding: var(--s3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-l);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  box-shadow: var(--shadow);
+  color: var(--text);
 }
 
-/* one capsule holds every room action; the buttons share a height */
-.dock-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgb(32 6 34 / 0.82);
-  backdrop-filter: blur(8px);
-  box-shadow:
-    0 0 0 1px rgb(255 207 106 / 0.5),
-    0 0 24px rgb(255 47 154 / 0.3);
+.dance-picker .chip {
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-label);
 }
 
-.dock-actions:empty {
-  display: none;
+.dance-picker .chip:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
 }
 
-.dock-actions button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 700;
+.dance-picker .chip[aria-checked="true"] {
+  border-color: transparent;
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--accent-ink);
+  font-weight: var(--fw-button);
+}
+
+/* ------------------------------------------------------------ the venue nav
+   The room's games and shops: compact secondary chips stacked up the right edge. */
+
+.dock-nav .venue-games {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: var(--s2);
+}
+
+.dock-nav .venue-games button {
+  min-height: 36px;
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  box-shadow: var(--shadow-soft);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-button);
+  white-space: nowrap;
+}
+
+.dock-nav .venue-games button:hover {
+  background: color-mix(in srgb, var(--text) 10%, var(--glass));
+}
+
+.dock-nav .venue-games button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ phone
+   The chat collapses to a 44 px speech button right of the mood control; a tap
+   opens the input over the action bar. */
+
+@media (max-width: 720px), (pointer: coarse) {
+  .dock {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "nav menu"
+      "actions actions"
+      "say say";
+  }
+
+  .dock-say {
+    position: relative;
+    width: 100%;
+  }
+
+  /* open above the mood bar over the action bar, so it does not push actions into the scene */
+  .dance-picker {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + var(--s2));
+    z-index: var(--z-sheet);
+  }
+
+  .dock-actions {
+    flex-wrap: nowrap;
+  }
+
+  .dock-nav {
+    align-items: stretch;
+    justify-self: end;
+    max-width: 100%;
+  }
+
+  /* one scrolling row of chips, so the dock never grows up into the stick */
+  .dock-nav .venue-games {
+    flex-direction: row;
+    justify-content: flex-end;
+    overflow-x: auto;
+  }
+
+  .dock-nav .venue-games button {
+    min-height: 44px;
+  }
+
+  .dock-say-row {
+    width: auto;
+    gap: var(--s2);
+  }
+
+  .dock-say-row:has(.chat) .mood-switch {
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-m);
+  }
+
+  .mood-switch button {
+    min-height: 44px;
+    padding: 0 var(--s2);
+  }
+
+  /* the open input covers the action bar */
+  .chat {
+    position: fixed;
+    right: calc(var(--gutter) + env(safe-area-inset-right));
+    /* the action bar's row: over the 54 px mood row and the gap */
+    bottom: calc(
+      var(--gutter) + env(safe-area-inset-bottom) + 54px + var(--s3)
+    );
+    left: calc(var(--gutter) + env(safe-area-inset-left));
+    z-index: var(--z-sheet);
+    border-radius: var(--r-m);
+    background: var(--glass-strong);
+    pointer-events: auto;
+  }
+
+  .chat input {
+    min-height: 44px;
+  }
+
+  .dock-chat {
+    flex: none;
+  }
+
+  /* beside the city's touch stick (120 px wide), never over it */
+  .app:has(.joystick) .dance-picker {
+    max-width: calc(100% - 120px - var(--s3));
+    margin-left: calc(120px + var(--s3));
+  }
 }
 
 /* City stick: touch only, above the mood and view tabs, walks like the arrow keys. */
@@ -257,60 +562,6 @@
     width: max-content;
     max-width: 90vw;
   }
-}
-
-/* the dock's contextual actions: one pill, and the rest behind "More" */
-.dock-more {
-  position: relative;
-}
-
-.dock-more-toggle {
-  background: rgb(255 255 255 / 0.1);
-  color: var(--champagne);
-  box-shadow: 0 0 0 1px rgb(255 207 106 / 0.55);
-}
-
-.dock-more-toggle[aria-expanded="true"] {
-  background: rgb(255 207 106 / 0.22);
-}
-
-.dock-more-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--amber);
-  color: #2a0b05;
-  font-size: 12px;
-}
-
-.dock-more-list {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 10px);
-  z-index: 8;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: max-content;
-  padding: 6px;
-  border-radius: 22px;
-  background: rgb(32 6 34 / 0.94);
-  backdrop-filter: blur(8px);
-  box-shadow:
-    0 0 0 1px rgb(255 207 106 / 0.5),
-    0 0 24px rgb(255 47 154 / 0.3);
-}
-
-.dock-more-list[hidden] {
-  display: none;
-}
-
-.dock-more-list button {
-  justify-content: flex-start;
-  white-space: nowrap;
 }
 
 .city-event-actions {
