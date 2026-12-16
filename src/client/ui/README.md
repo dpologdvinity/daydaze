@@ -8,7 +8,7 @@ The 2D HUD and panels over the 3D canvas. `Overlay.tsx` composes them; `App.tsx`
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `Overlay.tsx`                   | The HUD: the top-right cluster, the closet, shop and game panels, the city map, the phone                                         |
 | `VenueCard.tsx`                 | The venue card: name, hint and event lines, coin and level chips; one line on a phone (`venueCard.ts` holds the 4 s expand timer) |
-| `ActionDock.tsx`                | The dock's contextual actions (the El, Hail a taxi, Drive, Take a seat) as one compact control                                    |
+| `ActionDock.tsx`                | The action bar: up to three contextual actions (the El, Hail a taxi, Drive, Take a seat), the rest under More                     |
 | `GameMenu.tsx`                  | The Menu button and its tile dialog (sound, photo, map, phone, collections, Settings pane)                                        |
 | `RoomPanels.tsx`                | Which game controls each room shows, lazily imported so panels load with the room                                                 |
 | `Minigames.tsx`                 | Mounts the open minigame (lazy-loaded)                                                                                            |
@@ -29,7 +29,9 @@ The 2D HUD and panels over the 3D canvas. `Overlay.tsx` composes them; `App.tsx`
 | `icons.tsx`                     | Inline SVG icons in one thin, rounded line style                                                                                  |
 | `PiercingPanel.tsx`             | Ink & Needle's piercing counter                                                                                                   |
 | `ApartmentPanel.tsx`            | The apartment's decorating panel: lock the door, place and move furniture                                                         |
-| `ChatBar.tsx`                   | The chat input; trims, ignores empty and caps at 120 characters                                                                   |
+| `ChatBar.tsx`                   | The chat input; trims, ignores empty and caps at 120 characters; collapses to a speech button on a phone                          |
+| `chatState.ts`                  | The chat bar's collapse rule (tap opens, send or Escape closes), pure and tested                                                  |
+| `MoodSwitch.tsx`                | The Mood radiogroup (Idle, Pose, Dance) as an icon-and-label control on the chat bar's left end                                   |
 | `DancePicker.tsx`               | Dance styles, moves and social emotes while the Dance mood is on                                                                  |
 | `CardTable.tsx`                 | A Crazy Eights table against an NPC, used in the jail and the Back Room                                                           |
 | `ShopPanel.tsx`                 | The shop dialog: the day's stock, buy and wear, and the shoplifting flow                                                          |

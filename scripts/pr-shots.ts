@@ -45,8 +45,10 @@ const ROOM_SHOT_ALIASES: Readonly<Record<string, string>> = {
  * src/client/ui/. Maps filenames or relative paths to their open-state shots.
  */
 export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
+  "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
   "ApartmentPanel.tsx": ["apartment"],
   "CardTable.tsx": ["card-table"],
+  "ChatBar.tsx": ["hud-mobile-chat", "hud-venue-nav"],
   "CityEventPopup.tsx": ["city-heist-run"],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
@@ -58,6 +60,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "EventCalendar.tsx": ["event-calendar"],
   "FoodHud.tsx": ["hungry-hud"],
   "FurnitureShelf.tsx": ["thrift-temple"],
+  "MoodSwitch.tsx": ["hud-venue-nav", "hud-mobile-dance"],
   "GameMenu.tsx": [
     "menu-ladders",
     "city-menu",
@@ -106,10 +109,8 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
  * and deliberately do not have their own open-panel screenshot shot.
  */
 export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
-  "ActionDock.tsx",
   "ArrestSequence.tsx",
   "Button.tsx",
-  "ChatBar.tsx",
   "Chip.tsx",
   "Count.tsx",
   "DebugPanel.tsx",
