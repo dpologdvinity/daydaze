@@ -7,3 +7,8 @@ max_retries = 2
 no_progress = true
 exclude = ['^https?://localhost', '^https?://127\.0\.0\.1', 'example\.(com|org)']
 exclude_path = ["node_modules", ".worktrees", ".claude", ".agents", "docs/agents"]
+
+# ccMixter's old Apache server drops or times out on bursts of concurrent requests.
+[hosts."ccmixter.org"]
+concurrency = 1
+request_interval = "500ms"
