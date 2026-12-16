@@ -3362,7 +3362,10 @@ test("the boardwalk pier: cast and leave fishing", async ({ page }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
   await page.goto(`${LOW}&room=city`);
-  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  // the city's first compile on SwiftShader can exceed the default 60s expect timeout
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
   await page.getByRole("button", { name: "Fishing", exact: true }).click();
   const panel = page.getByRole("region", { name: "Fishing" });
   await panel.getByRole("button", { name: "Go fishing" }).click();
