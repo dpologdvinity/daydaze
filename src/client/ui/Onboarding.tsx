@@ -157,7 +157,7 @@ export function Onboarding({
             className="onboarding-link"
             onClick={onCustomize}
           >
-            Customize in the closet
+            <span>Customize in the closet</span>
           </Button>
         </>
       )}
