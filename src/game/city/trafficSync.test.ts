@@ -7,6 +7,7 @@ import {
   CATCH_UP_TICKS,
   TRAFFIC_ERA,
   advanceReference,
+  catchUpBudget,
   createReference,
   reconcileTraffic,
 } from "./trafficSync.ts";
@@ -193,4 +194,26 @@ test("a car stopped after a hit keeps its halt until it is out of sight", () => 
   reconcileTraffic(local, ref, FAR, 80);
   assert.equal(car.halt, 0);
   assert.equal(car.seen, 0);
+});
+
+test("catchUpBudget keeps 60 fps at CATCH_UP_TICKS and scales slow frames so they still catch up", () => {
+  assert.equal(catchUpBudget(1 / 60), CATCH_UP_TICKS);
+  assert.equal(catchUpBudget(0), CATCH_UP_TICKS);
+  assert.equal(catchUpBudget(-1), CATCH_UP_TICKS);
+  assert.equal(catchUpBudget(Number.NaN), CATCH_UP_TICKS);
+  assert.equal(catchUpBudget(Infinity), CATCH_UP_TICKS);
+  assert.equal(catchUpBudget(60), TRAFFIC_ERA * 50);
+
+  // at 4 s per frame (200 ticks/frame), a fixed 150-tick budget would fall
+  // behind forever; scaling with frame time catches up a late join in a few
+  // frames
+  const ref = createReference();
+  let wall = ERA_START + TRAFFIC_ERA - 20;
+  let frames = 0;
+  while (!advanceReference(ref, wall, catchUpBudget(4))) {
+    wall += 4;
+    frames++;
+    assert.ok(frames < 10, "slow renderer should still catch up");
+  }
+  assert.ok(frames <= 3);
 });

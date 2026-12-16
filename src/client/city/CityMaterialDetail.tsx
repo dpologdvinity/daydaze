@@ -9,17 +9,20 @@ import { groundDetailMaps, groundOcclusion } from "./worldTexture.ts";
 const SCANS: readonly (readonly [keyof KindMeshes, string])[] = [
   ["road", "asphalt_02"],
   ["sidewalk", "concrete_pavement_02"],
+  ["ground", "coast_sand_01"],
   ["planks", "wood_floor_deck"],
   ["brick", "brick_wall_02"],
   ["stucco", "painted_plaster_wall"],
   ["concrete", "concrete_wall_008"],
   ["siding", "corrugated_iron"],
+  ["roof", "bitumen"],
+  ["roofGravel", "tarred_gravel"],
+  ["roofSkin", "white_plaster_02"],
   ["ledge", "concrete_wall_008"],
-];
-
-const DETAIL_MAPS: readonly (readonly [keyof KindMeshes, string])[] = [
   ["pole", "metal_plate"],
   ["palmTrunk", "palm_bark"],
+  ["treeTrunk", "palm_bark"],
+  ["treeCanopy", "leafy_grass"],
   ["furniture", "painted_metal_shutter"],
 ];
 
@@ -234,10 +237,6 @@ export default function CityMaterialDetail({
     apply(ground, "concrete_pavement");
     apply(EL_MATERIALS.stone, "concrete_wall_008");
     apply(EL_MATERIALS.roof, "corrugated_iron");
-    for (const [kind, id] of DETAIL_MAPS) {
-      const m = meshes[kind].material;
-      if (m instanceof THREE.MeshStandardMaterial) restoreMaps(m, id);
-    }
     restoreMaps(EL_MATERIALS.steel, "metal_plate");
     restoreMaps(EL_MATERIALS.rail, "metal_plate");
 

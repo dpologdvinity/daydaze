@@ -340,8 +340,12 @@ export function CityScene({
   const hdriLit = hdriReady && !afterDark;
   const { rain, quiet, kind } = useCityWeather();
   useEffect(
-    () => setWetWeather(kind === "snow" ? 0 : rain, day.neon),
-    [rain, kind, day.neon],
+    () =>
+      setWetWeather(
+        Math.max(kind === "snow" ? 0 : rain, realistic ? day.neon * 0.42 : 0),
+        day.neon,
+      ),
+    [rain, kind, day.neon, realistic],
   );
   const background = useMemo(() => new THREE.Color(), []);
   const fog = useRef<THREE.FogExp2>(null);

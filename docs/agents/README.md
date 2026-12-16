@@ -62,7 +62,10 @@ with the run ID and the `screenshot-review` environment ID from that run's
 `screenshots.yml` run are available for diagnosis.
 
 Once a PR merges, `merged-shots.yml` commits its approved shots as JPEGs to the
-artifacts repo, grouped by ISO week and PR, with README galleries. Browse them
+artifacts repo, grouped by ISO week and PR, with README galleries: the PR's
+description and linked issues, before/after pairs where `main`'s tour has a
+shot of the same name, the branch's `Record` MP4s, and links to the previous and
+next PR. It comments the gallery link on the PR. Browse them
 at <https://github.com/dpologdvinity/daydaze-artifacts/tree/master/shots>
 without downloading anything. To publish or redo one PR, run
 `gh workflow run merged-shots.yml --ref main -f pr=<n>`.

@@ -4229,6 +4229,20 @@ const SHOTS: {
     "hair-men-2",
     "men=1&styles=mop,pompadour,mohawk,spiky-crop,crew,quiff&colors=1b1014,3a6bff,ff4fb3,4a2a1c,b77a3e,7b4dff",
   ),
+  // miccall's "Female hairs" (refit_hair.py), front and back
+  ...[
+    "wavy-fringe,swept-waves,face-frame,curl-updo",
+    "side-pony,hime-cut,high-bun-pony,straight-bangs",
+  ].flatMap((styles, i) => [
+    lineupShot(
+      `hair-miccall-${i + 1}`,
+      `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff`,
+    ),
+    lineupShot(
+      `hair-miccall-${i + 1}-back`,
+      `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff&${BEHIND}`,
+    ),
+  ]),
   // the MakeHuman community styles (doll_hair.py COMMUNITY), front and back
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",

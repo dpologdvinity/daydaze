@@ -7,8 +7,9 @@ name: merged-shots
 # no screenshot run is logged and skipped. Run it by hand with a PR number to
 # backfill or redo one: it replaces that PR's folder.
 # Merges made by auto-merge (GITHUB_TOKEN) start no pull_request_target run,
-# which is how most PRs land, so every 10 minutes a sweep publishes the PRs
-# merged in the last 3 hours that have no folder yet (like main-runs.yml).
+# which is how most PRs land, so a sweep (every 10 minutes when GitHub keeps
+# its schedule, and after every `ci` run) publishes the PRs merged in the last
+# 3 hours that have no folder yet (like main-runs.yml).
 # pull_request_target gives the job the secret on merge; it checks out only
 # scripts/ from main and never runs the PR's code, only downloads its images.
 on:
@@ -17,6 +18,12 @@ on:
     types: [closed]
   schedule:
     - cron: "*/10 * * * *"
+  # GitHub runs scheduled workflows late and rarely on a quiet repo, so the
+  # sweep also rides on every finished `ci` run (each PR push and main-runs.yml
+  # start one)
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pr:
@@ -39,7 +46,7 @@ jobs:
     permissions:
       actions: read
       contents: read
-      pull-requests: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,7 +65,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR: ${{ inputs.pr || github.event.pull_request.number }}
         run: |
-          if [[ "$EVENT" == schedule ]]; then
+          if [[ "$EVENT" == schedule || "$EVENT" == workflow_run ]]; then
             export SKIP_PUBLISHED=true
             prs=$(gh pr list --state merged --base main --limit 40 --json number,mergedAt,isCrossRepository \
               --jq '.[] | select((.isCrossRepository | not) and ((.mergedAt | fromdateiso8601) > now - 10800)) | .number')

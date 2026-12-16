@@ -65,6 +65,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           shaded by the geometry alone
 #   strands: an untextured sculpt gets the strand image combed from the crown
 #           (strands.comb_cap), so it reads as hair rather than plastic
+MICCALL = "hair-sketchfab-miccall-female-hairs-0a391"
 STYLES: dict[str, dict] = {
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
@@ -115,6 +116,17 @@ STYLES: dict[str, dict] = {
         "keep": ["hair12_hair12"],
         "strands": True,
     },
+    # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
+    # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
+    # name; Object_16 is a bare 64-vertex stub, left out
+    "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
+    "swept-waves": {"src": MICCALL, "keep": ["Object_12"], "grow": 1.22},
+    "face-frame": {"src": MICCALL, "keep": ["Object_14"], "grow": 1.22},
+    "curl-updo": {"src": MICCALL, "keep": ["Object_18"], "grow": 1.22},
+    "side-pony": {"src": MICCALL, "keep": ["Object_20"]},
+    "hime-cut": {"src": MICCALL, "keep": ["Object_4"]},
+    "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
+    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"]},
 }
 
 TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))

@@ -1,7 +1,8 @@
 // Builds the browsable screenshot gallery on dpologdvinity/daydaze-artifacts
 // (merged-shots.yml, #812). Every merged PR gets a folder
 // shots/<YYYY>-W<ww>/pr-<n>-<slug>/ holding its JPEGs, a meta.json, a
-// description.md and a README that links the previous and next PR; each week
+// description.md, before/after pairs (`<name>-before.jpg` beside `<name>.jpg`),
+// recordings (MP4) and a README that links the previous and next PR; each week
 // folder and the repo root get an index. All the READMEs are rebuilt from what
 // is on disk, so a rerun or a backfill never needs state.
 //
@@ -32,13 +33,20 @@ export interface MergedPr {
   mergedAt: string;
   mergeCommit: string;
   headSha: string;
+  /** Issues the body says it closes or refs; absent in folders made before. */
+  issues?: number[];
 }
 
-/** A PR found on disk: its metadata, week folder, folder name, JPEG names and description. */
+/** A PR found on disk: its metadata, week folder, folder name, files and description. */
 export interface ShotPr extends MergedPr {
   week: string;
   dir: string;
+  /** The "after" JPEGs, sorted. */
   images: string[];
+  /** `<name>-before.jpg` files: main's shot of the same name before the merge. */
+  before: string[];
+  /** MP4 recordings of the PR's branch. */
+  videos: string[];
   /** The PR description as Markdown (description.md), possibly empty. */
   description: string;
 }
@@ -125,6 +133,73 @@ function thumb(pr: ShotPr, base: string, full = false): string {
   return `<a href="${dir}"><img src="${dir}${encodeURIComponent(first)}"${width} alt="${first}"></a>`;
 }
 
+/** Deletes HTML comments until none are left: removing one can join another. */
+function stripComments(text: string): string {
+  let out = text;
+  for (let before = ""; before !== out;) {
+    before = out;
+    out = out.replace(/<!--[\s\S]*?-->/g, "");
+  }
+  return out;
+}
+
+/**
+ * Issue numbers a PR body links with a closing or referencing keyword
+ * ("Closes #5", "Refs #6, #7"), sorted and without repeats.
+ */
+export function linkedIssues(body: string, self = 0): number[] {
+  const found = new Set<number>();
+  const groups = stripComments(body).matchAll(
+    /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?|related to|part of)\b:?\s+((?:#\d+(?:\s*(?:,|and|&)\s*)?)+)/gi,
+  );
+  for (const [, list] of groups) {
+    for (const [, n] of (list ?? "").matchAll(/#(\d+)/g)) {
+      if (n !== undefined && Number(n) !== self) found.add(Number(n));
+    }
+  }
+  return [...found].sort((a, b) => a - b);
+}
+
+/** What a PR folder's file names hold, by role. */
+export interface FolderFiles {
+  images: string[];
+  before: string[];
+  videos: string[];
+}
+
+/** Sorts a folder listing into after images, before images and recordings. */
+export function classifyFiles(files: readonly string[]): FolderFiles {
+  const sorted = [...files].sort();
+  const isBefore = (f: string): boolean => f.endsWith("-before.jpg");
+  return {
+    images: sorted.filter((f) => f.endsWith(".jpg") && !isBefore(f)),
+    before: sorted.filter(isBefore),
+    videos: sorted.filter((f) => f.endsWith(".mp4")),
+  };
+}
+
+/** The file name without its extension. */
+function stem(file: string): string {
+  return file.replace(/\.[^.]+$/, "");
+}
+
+/** One PR image as Markdown: a before/after table when a before exists. */
+function renderShot(file: string, before: readonly string[]): string {
+  const name = stem(file);
+  const after = encodeURIComponent(file);
+  const old = `${name}-before.jpg`;
+  if (!before.includes(old)) return `![${name}](${after})\n\n*${name}*`;
+  const cell = (img: string): string =>
+    `<a href="${img}"><img src="${img}" width="${THUMB}" alt="${name}"></a>`;
+  return [
+    `**${name}**`,
+    "",
+    "| Before | After |",
+    "| --- | --- |",
+    `| ${cell(encodeURIComponent(old))} | ${cell(after)} |`,
+  ].join("\n");
+}
+
 /**
  * The part of a PR body worth showing: the "What and why" section when the
  * template was used, else everything, minus HTML comments and checklists.
@@ -134,14 +209,10 @@ function thumb(pr: ShotPr, base: string, full = false): string {
  * alone.
  */
 export function describe(body: string, repoUrl: string): string {
-  // strip until stable: removing one comment can join the pieces of another,
-  // and a lone `<!--` left over would hide the rest of the README, so it is shown as text
-  let text = body.replace(/\r\n/g, "\n");
-  for (let before = ""; before !== text;) {
-    before = text;
-    text = text.replace(/<!--[\s\S]*?-->/g, "");
-  }
-  // escaped, not deleted: deleting could join the pieces into a new `<!--`
+  // a lone `<!--` left after stripping would hide the rest of the README,
+  // so it is shown as text, escaped, not deleted: deleting could join the
+  // pieces into a new `<!--`
+  const text = stripComments(body.replace(/\r\n/g, "\n"));
   const lines = text.replace(/<!--/g, "&lt;!--").split("\n");
   const start = lines.findIndex((l) =>
     /^#{1,6}\s*what and why\s*$/i.test(l.trim()),
@@ -196,10 +267,10 @@ export function renderPrReadme(
   previous?: ShotPr,
   next?: ShotPr,
 ): string {
-  const shots = pr.images.map((file) => {
-    const name = file.replace(/\.[^.]+$/, "");
-    return `![${name}](${encodeURIComponent(file)})\n\n*${name}*`;
-  });
+  const shots = pr.images.map((file) => renderShot(file, pr.before));
+  const issues = (pr.issues ?? []).map(
+    (n) => `[#${n}](${repoUrl(pr)}/issues/${n})`,
+  );
   const chain = [
     previous && galleryLink("Previous", previous),
     next && galleryLink("Next", next),
@@ -211,6 +282,7 @@ export function renderPrReadme(
     "",
     `Merged ${stamp(pr.mergedAt)} as \`${pr.mergeCommit.slice(0, 7)}\`. [All weeks](../../../README.md)`,
     "",
+    ...(issues.length > 0 ? [`Issues: ${issues.join(", ")}`, ""] : []),
     ...(chain.length > 0 ? [chain.join(" | "), ""] : []),
     ...(pr.description === ""
       ? []
@@ -218,6 +290,14 @@ export function renderPrReadme(
     "## Screenshots",
     "",
     ...shots.flatMap((s) => [s, ""]),
+    ...(pr.videos.length > 0
+      ? [
+          "## Recordings",
+          "",
+          ...pr.videos.map((v) => `- [${v}](${encodeURIComponent(v)})`),
+          "",
+        ]
+      : []),
   ].join("\n");
 }
 
@@ -288,6 +368,9 @@ function isMergedPr(value: unknown): value is MergedPr {
     typeof v.url === "string" &&
     typeof v.mergeCommit === "string" &&
     typeof v.headSha === "string" &&
+    (v.issues === undefined ||
+      (Array.isArray(v.issues) &&
+        v.issues.every((n) => typeof n === "number"))) &&
     typeof v.mergedAt === "string" &&
     !Number.isNaN(Date.parse(v.mergedAt))
   );
@@ -321,6 +404,10 @@ export function prepare(rawPath: string, repo: string): string {
     mergedAt: raw.mergedAt,
     mergeCommit: commit.oid,
     headSha: raw.headRefOid,
+    issues: linkedIssues(
+      typeof raw.body === "string" ? raw.body : "",
+      Number(raw.number),
+    ),
   };
   if (!isMergedPr(meta)) throw new Error(`${rawPath} is not a merged PR`);
   for (const week of subdirs(join(repo, "shots"))) {
@@ -371,14 +458,12 @@ export function scanShots(repo: string): ShotPr[] {
         console.warn(`skipping ${folder}: meta.json is not a merged PR`);
         continue;
       }
-      const images = readdirSync(folder)
-        .filter((f) => f.endsWith(".jpg"))
-        .sort();
+      const { images, before, videos } = classifyFiles(readdirSync(folder));
       const descriptionPath = join(folder, "description.md");
       const description = existsSync(descriptionPath)
         ? readFileSync(descriptionPath, "utf8")
         : "";
-      found.push({ ...meta, week, dir, images, description });
+      found.push({ ...meta, week, dir, images, before, videos, description });
     }
   }
   return found;
