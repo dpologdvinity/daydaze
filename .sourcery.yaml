@@ -1,0 +1,23 @@
+# Sourcery PR review configuration for assets, prototypes, and agent tooling.
+ignore:
+  - art/**
+  - docs/agents/**
+  - prototypes/**
+  - public/art/**
+  - public/audio/**
+  - public/closet/**
+  - public/doll/**
+  - public/fonts/**
+  - public/hdri/**
+  - public/models/**
+  - public/textures/**
+  - scripts/import-*.sh
+  - scripts/optimize-doll.sh
+  - scripts/optimize-opponents.sh
+  - .agents/**
+  - .claude/**
+  - .codex/**
+  - skills/**
+  - dist/**
+  - coverage/**
+  - node_modules/**
