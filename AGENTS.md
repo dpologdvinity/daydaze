@@ -98,8 +98,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   (10+ per situation; venue lines use `when: { venue: "<room-id>" }`).
 - Audio is procedural Web Audio first; CC0 or credited sound files where
   synthesis falls short.
-- Download, don't build: before making any 3D model, texture or animation,
-  search for a free one (CC0 preferred, CC-BY credited). Record every asset in
+- Record every downloaded 3D model, texture, animation or sound in
   `docs/assets.md` and `src/game/credits.ts` (a test checks they match).
 - Render budget on the low tier: under 250 draw calls, under 300k triangles,
   at most 4 real lights. Instance; allocate nothing inside `useFrame`.
