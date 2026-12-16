@@ -15,7 +15,6 @@ export const FACADE_RADIUS = { low: 192, high: 520 } as const;
  * (320 m), so every chunk maps cleanly to one frustum-culled mesh. */
 export const STAND_IN_CHUNKS_PER_SECTOR = 5;
 const CHUNK_METERS = 64;
-export const STAND_IN_SECTOR = CHUNK_METERS * STAND_IN_CHUNKS_PER_SECTOR;
 
 /** One bay's width and one floor's height in meters: a wall's texture
  * coordinates run in these, so a tiled window pattern reads as floors. */
