@@ -15,7 +15,7 @@ function assetRows(markdown: string): string[][] {
         .trim()
         .replace(/^\||\|$/g, "")
         .split("|")
-        .map((cell) => cell.trim()),
+        .map((cell) => cell.trim().replace(/^<(https?:\/\/[^>\s]+)>$/, "$1")),
     )
     .filter((cells) => !cells.every((cell) => /^:?-+:?$/.test(cell)))
     .filter((cells) => cells.join("|") !== "Title|Author|License|URL|Used for");
@@ -68,6 +68,11 @@ test("asset tables accept alignment, multiple tables and CRLF without dropping n
   assert.deepEqual(assetRows(`${table}\n\n## More\n${table}`), [
     ["Tree", "Artist", "CC-BY 4.0", "https://example.com/tree", "Park"],
     ["Tree", "Artist", "CC-BY 4.0", "https://example.com/tree", "Park"],
+  ]);
+  const autolinked =
+    "| Title | Author | License | URL | Used for |\n| --- | --- | --- | --- | --- |\n| Shop | Author | CC0 1.0 | <https://example.com/Shop_-_1.jpg> | Glass |";
+  assert.deepEqual(assetRows(autolinked), [
+    ["Shop", "Author", "CC0 1.0", "https://example.com/Shop_-_1.jpg", "Glass"],
   ]);
 });
 
