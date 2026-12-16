@@ -172,8 +172,6 @@ green PRs merge in parallel without breaking `main`. Do not bypass-merge
 - Agents must not load the owner's machine. Verify, browsers and profiling
   moved to GitHub's runners; local Blender and glTF work runs under `nice`, one
   Blender at a time.
-- Download, don't build: agents produced "lego" geometry until every brief
-  required searching for free CC0/CC-BY assets first.
 - Screenshots beat claims. A green test suite says nothing about how a scene
   looks, so every visual change is reviewed from images.
 - Process safety is a hard rule after an agent killed one of the owner's own
