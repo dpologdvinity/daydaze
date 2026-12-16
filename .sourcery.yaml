@@ -1,0 +1,13 @@
+# Sourcery PR review configuration: skip asset scripts, prototypes, and agent tooling.
+ignore:
+  - art/*
+  - docs/agents/*
+  - prototypes/*
+  - public/*
+  - .agents/*
+  - .claude/*
+  - .codex/*
+  - skills/*
+  - dist/*
+  - coverage/*
+  - node_modules/*
