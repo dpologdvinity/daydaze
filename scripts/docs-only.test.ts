@@ -44,6 +44,11 @@ test("workflows other than the browser suites' own, scripts, art and tool config
   );
 });
 
+test("Sourcery configuration alone skips the browser suites", () => {
+  assert.equal(isDocsOnly([".sourcery.yaml"]), true);
+  assert.equal(isDocsOnly([".sourcery.yaml", "src/client/App.tsx"]), false);
+});
+
 test("any source, asset or workflow file makes the change code", () => {
   assert.equal(isDocsOnly(["README.md", "src/client/App.tsx"]), false);
   assert.equal(isDocsOnly(["public/models/a.glb"]), false);

@@ -15,9 +15,13 @@ import {
 
 test("extractTestTitles reads test titles in definition order", () => {
   const titles = extractTestTitles("tests/dream-city.spec.ts");
-  assert.deepEqual(titles.slice(0, 2), [
+  assert.deepEqual(titles, [
     "real city: facades build across distinct streets",
     "real city: the Velvet Room's room stands inside its storefront",
+    "real city: downtown spawn renders within the low-tier budget",
+    "real city: Nightlife Row renders within the low-tier budget",
+    "real city: beach renders within the low-tier budget",
+    "real city: park gate renders within the low-tier budget",
   ]);
 });
 
