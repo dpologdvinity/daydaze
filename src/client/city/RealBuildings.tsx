@@ -547,16 +547,18 @@ export function RealBuildings() {
     () => (detail === "low" ? createFarStandIn(CHUNKS) : null),
     [detail],
   );
-  if (standIn) standIn.material.emissiveIntensity = 0.45 * day.neon;
+  useEffect(() => {
+    standIn?.setNeon(day.neon);
+  }, [standIn, day.neon]);
   const built = useMemo(() => new Map<string, THREE.Mesh>(), []);
   const hung = useMemo(() => new Map<string, Attachments>(), []);
   const { at } = cityReal.use();
 
   useEffect(() => {
     if (!standIn) return;
-    group.add(standIn.mesh);
+    group.add(standIn.group);
     return () => {
-      group.remove(standIn.mesh);
+      group.remove(standIn.group);
       standIn.dispose();
     };
   }, [group, standIn]);

@@ -410,7 +410,7 @@ test("every pedestrian's doll fits the per-walker cap the low tier's budget pric
   }
 });
 
-test("the low tier prices the far stand-in: one draw and every building's massing", () => {
+test("the low tier prices the far stand-in: every building's massing across its sectors", () => {
   const cost = lowTierCost(CITY_SPAWN.position);
   assert.equal(cost.parts.standIn, standInTriangles(BUILDINGS));
   assert.ok(cost.parts.standIn > 0);

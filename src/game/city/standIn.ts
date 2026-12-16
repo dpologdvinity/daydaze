@@ -1,8 +1,9 @@
 // The low tier's far stand-in. Real facades (client RealBuildings.tsx) stop at
 // FACADE_RADIUS on the low tier, so past it every building draws as its plan
 // massing: the footprint extruded to the building's height, one wall quad per
-// edge and a roof, merged with every other far building into one draw call.
-// This module is the pure geometry and cost; the client colors and draws it.
+// edge and a roof, merged per 320 m sector so Three.js frustum-culls whole
+// sides of the skyline. This module is the pure geometry and cost; the client
+// colors and draws it.
 import type { Building } from "./buildingTypes.ts";
 
 /** How far from the player real facade chunks are built and drawn, by tier.
@@ -10,16 +11,49 @@ import type { Building } from "./buildingTypes.ts";
  * detail anyway and software renderers cannot afford the far facades. */
 export const FACADE_RADIUS = { low: 192, high: 520 } as const;
 
+/** Real-facade chunk size (m) and how many chunks span one stand-in sector
+ * (320 m), so every chunk maps cleanly to one frustum-culled mesh. */
+export const STAND_IN_CHUNKS_PER_SECTOR = 5;
+const CHUNK_METERS = 64;
+export const STAND_IN_SECTOR = CHUNK_METERS * STAND_IN_CHUNKS_PER_SECTOR;
+
 /** One bay's width and one floor's height in meters: a wall's texture
  * coordinates run in these, so a tiled window pattern reads as floors. */
 export const STAND_IN = {
   bay: 3.4,
   floor: 3.3,
-  /** Every far building shares one merged mesh. */
-  drawCalls: 1,
   /** Four walls and a roof on a quad footprint (the only kind there is). */
   trianglesPerBox: 10,
 } as const;
+
+/** Sector key for a 64 m chunk key `"cx,cz"`. */
+export function standInSectorFromChunk(chunkKey: string): string {
+  const [cx = 0, cz = 0] = chunkKey.split(",").map(Number);
+  return `${Math.floor(cx / STAND_IN_CHUNKS_PER_SECTOR)},${Math.floor(cz / STAND_IN_CHUNKS_PER_SECTOR)}`;
+}
+
+/** Number of non-empty 320 m sectors (and thus draw calls) for `buildings`. */
+export function standInSectorCount(buildings: readonly Building[]): number {
+  const sectors = new Set<string>();
+  for (const b of buildings) {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const [x, z] of b.footprint) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    const cx = Math.floor((minX + maxX) / 2 / CHUNK_METERS);
+    const cz = Math.floor((minZ + maxZ) / 2 / CHUNK_METERS);
+    sectors.add(
+      `${Math.floor(cx / STAND_IN_CHUNKS_PER_SECTOR)},${Math.floor(cz / STAND_IN_CHUNKS_PER_SECTOR)}`,
+    );
+  }
+  return sectors.size;
+}
 
 export type StandInBox = {
   positions: number[];

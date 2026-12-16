@@ -1,10 +1,11 @@
-// The far stand-in mesh (farStandIn.ts): one draw for every building, with the
-// chunks whose real facades are standing taken out of the index.
+// The far stand-in meshes (farStandIn.ts): one mesh per 320 m sector for
+// frustum culling, with near facade chunks swapped out of each sector's index.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import type { Building } from "../../game/city/layout.ts";
 import { BUILDINGS } from "../../game/city/layout.ts";
+import { standInSectorCount } from "../../game/city/standIn.ts";
 import { createFarStandIn, standInColor } from "./farStandIn.ts";
 
 // the window tile paints on a canvas; Node has none, so hand three a blank one
@@ -27,33 +28,80 @@ const at = (x: number): Building => ({
   style: "storefront",
 });
 
-test("hiding a chunk drops its triangles from the draw and keeps the rest", () => {
+function sectorMeshes(group: THREE.Group): THREE.Mesh[] {
+  return group.children.filter((c): c is THREE.Mesh => c instanceof THREE.Mesh);
+}
+
+test("hiding a chunk drops its triangles from its sector and hides empty sectors", () => {
   const s = createFarStandIn(
     new Map([
       ["0,0", [at(0)]],
       ["1,0", [at(100)]],
+      ["5,0", [at(320)]],
     ]),
   );
-  const draw = () => s.mesh.geometry.drawRange.count;
-  const ids = () =>
-    Array.from((s.mesh.geometry.getIndex()?.array ?? []).slice(0, draw()));
+  const totalDraw = () =>
+    sectorMeshes(s.group).reduce(
+      (n, m) => n + (m.visible ? m.geometry.drawRange.count : 0),
+      0,
+    );
+  const sector0 = sectorMeshes(s.group).find((m) => m.name.endsWith(" 0,0"));
+  const sector1 = sectorMeshes(s.group).find((m) => m.name.endsWith(" 1,0"));
+  assert.ok(sector0 && sector1);
+
   s.hideChunks(new Set());
-  assert.equal(draw(), 60);
+  assert.equal(totalDraw(), 90);
+  assert.equal(sector0.visible, true);
+  assert.equal(sector1.visible, true);
+
   s.hideChunks(new Set(["0,0"]));
-  assert.equal(draw(), 30);
-  // what is left is the second building: its vertices start after the first's
-  assert.ok(ids().every((i) => i >= 20 && i < 40));
+  assert.equal(totalDraw(), 60);
+  assert.equal(sector0.geometry.drawRange.count, 30);
+  const ids0 = Array.from(
+    (sector0.geometry.getIndex()?.array ?? []).slice(0, 30),
+  );
+  // what is left in sector 0,0 is the second building: vertices 20..39
+  assert.ok(ids0.every((i) => i >= 20 && i < 40));
+
   s.hideChunks(new Set(["0,0", "1,0"]));
-  assert.equal(draw(), 0);
+  assert.equal(sector0.visible, false);
+  assert.equal(sector1.visible, true);
+  assert.equal(totalDraw(), 30);
+
   s.hideChunks(new Set());
-  assert.equal(draw(), 60);
+  assert.equal(sector0.visible, true);
+  assert.equal(totalDraw(), 90);
   s.dispose();
 });
 
-test("the stand-in is one mesh with a color per vertex", () => {
+test("daytime keeps emissiveMap detached and night attaches it", () => {
   const s = createFarStandIn(new Map([["0,0", [at(0)]]]));
-  const colors = s.mesh.geometry.getAttribute("color");
-  assert.equal(colors.count, s.mesh.geometry.getAttribute("position").count);
+  assert.equal(s.material.emissiveMap, null);
+  assert.equal(s.material.emissiveIntensity, 0);
+  s.setNeon(1);
+  assert.ok(s.material.emissiveMap !== null);
+  assert.equal(s.material.emissiveIntensity, 0.45);
+  s.setNeon(0);
+  assert.equal(s.material.emissiveMap, null);
+  assert.equal(s.material.emissiveIntensity, 0);
+  s.dispose();
+});
+
+test("each sector mesh has a color per vertex and matches standInSectorCount", () => {
+  const s = createFarStandIn(
+    new Map([
+      ["0,0", [at(0)]],
+      ["5,0", [at(320)]],
+    ]),
+  );
+  assert.equal(
+    sectorMeshes(s.group).length,
+    standInSectorCount([at(0), at(320)]),
+  );
+  for (const mesh of sectorMeshes(s.group)) {
+    const colors = mesh.geometry.getAttribute("color");
+    assert.equal(colors.count, mesh.geometry.getAttribute("position").count);
+  }
   s.dispose();
 });
 

@@ -1,12 +1,13 @@
 // The low tier's far stand-in, drawn: every building's plan massing (the pure
-// geometry in game/city/standIn.ts) merged into one mesh and colored from its
-// recipe, so past the facade radius the skyline reads as a city and the fog
-// does the rest. Walls wear a tiled window pattern that lights up after dark.
+// geometry in game/city/standIn.ts) merged per 320 m sector and colored from
+// its recipe, so past the facade radius the skyline reads as a city, sectors
+// behind the camera frustum-cull, and the fog does the rest. Walls wear a
+// tiled window pattern whose emissive map attaches only after dark.
 // RealBuildings hides the chunks whose real facades are standing, so a
 // building never draws twice and swaps with no pop.
 import * as THREE from "three";
 import type { Building } from "../../game/city/layout.ts";
-import { standInBox } from "../../game/city/standIn.ts";
+import { standInBox, standInSectorFromChunk } from "../../game/city/standIn.ts";
 import { recipeOf, type Recipe } from "./realFacade.ts";
 
 /** Average color of each wall scan's diffuse map (public/textures/<id>/diff.webp),
@@ -80,35 +81,37 @@ function windowTile(lit: boolean): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(1 / 4, 1 / 4);
-  tex.anisotropy = 4;
   return tex;
 }
 
-export type FarStandIn = {
+type Sector = {
   mesh: THREE.Mesh;
-  material: THREE.MeshLambertMaterial;
-  /** Draw every building except those in these chunks (keys as chunkKey). */
-  hideChunks: (near: ReadonlySet<string>) => void;
-  dispose: () => void;
+  geometry: THREE.BufferGeometry;
+  index: THREE.BufferAttribute;
+  master: Uint16Array | Uint32Array;
+  target: Uint16Array | Uint32Array;
+  spans: { key: string; start: number; count: number }[];
+  lastMask: string;
 };
 
-/** One mesh of every building in `chunks`; `hideChunks` swaps near ones out. */
-export function createFarStandIn(
-  chunks: ReadonlyMap<string, readonly Building[]>,
-): FarStandIn {
+function buildSector(
+  sectorKey: string,
+  entries: readonly (readonly [string, readonly Building[]])[],
+  material: THREE.MeshLambertMaterial,
+): Sector | null {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
   const colors: number[] = [];
-  const master: number[] = [];
-  const spans = new Map<string, { start: number; count: number }>();
+  const masterList: number[] = [];
+  const spans: { key: string; start: number; count: number }[] = [];
   const color = new THREE.Color();
-  for (const [key, list] of chunks) {
-    const start = master.length;
+  for (const [key, list] of entries) {
+    const start = masterList.length;
     for (const b of list) {
       const box = standInBox(b);
       const offset = positions.length / 3;
-      for (const i of box.indices) master.push(i + offset);
+      for (const i of box.indices) masterList.push(i + offset);
       positions.push(...box.positions);
       normals.push(...box.normals);
       uvs.push(...box.uvs);
@@ -116,9 +119,14 @@ export function createFarStandIn(
       for (let i = 0; i < box.positions.length / 3; i++)
         colors.push(color.r, color.g, color.b);
     }
-    spans.set(key, { start, count: master.length - start });
+    const count = masterList.length - start;
+    if (count > 0) spans.push({ key, start, count });
   }
-  const masterIndex = Uint32Array.from(master);
+  if (masterList.length === 0) return null;
+
+  const IndexArray = positions.length / 3 <= 65535 ? Uint16Array : Uint32Array;
+  const master = IndexArray.from(masterList);
+  const target = new IndexArray(master);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute(
     "position",
@@ -127,45 +135,105 @@ export function createFarStandIn(
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  const target = new Uint32Array(masterIndex);
   const index = new THREE.BufferAttribute(target, 1);
   index.setUsage(THREE.DynamicDrawUsage);
   geometry.setIndex(index);
   geometry.computeBoundingSphere();
 
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = `far stand-in ${sectorKey}`;
+  // lit by the sun like the facades, but never in the shadow pass
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  return {
+    mesh,
+    geometry,
+    index,
+    master,
+    target,
+    spans,
+    lastMask: "",
+  };
+}
+
+export type FarStandIn = {
+  group: THREE.Group;
+  material: THREE.MeshLambertMaterial;
+  /** Draw every building except those in these chunks (keys as chunkKey). */
+  hideChunks: (near: ReadonlySet<string>) => void;
+  /** Toggle night window glow without sampling emissiveMap during the day. */
+  setNeon: (neon: number) => void;
+  dispose: () => void;
+};
+
+/** Sector meshes of every building in `chunks`; `hideChunks` swaps near ones out. */
+export function createFarStandIn(
+  chunks: ReadonlyMap<string, readonly Building[]>,
+): FarStandIn {
   const map = windowTile(false);
   const emissiveMap = windowTile(true);
   const material = new THREE.MeshLambertMaterial({
     vertexColors: true,
     map,
     emissive: "#ffffff",
-    emissiveMap,
+    emissiveMap: null,
     emissiveIntensity: 0,
   });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = "far stand-in";
-  // lit by the sun like the facades, but never in the shadow pass
-  mesh.castShadow = false;
-  mesh.receiveShadow = false;
 
-  /** Rewrites the index in place from the chunks that are not near: no
-   * allocation beyond this call, which runs only when the near set moves. */
+  const bySector = new Map<string, [string, readonly Building[]][]>();
+  for (const [key, list] of chunks) {
+    const sKey = standInSectorFromChunk(key);
+    const bucket = bySector.get(sKey) ?? [];
+    bucket.push([key, list]);
+    bySector.set(sKey, bucket);
+  }
+
+  const group = new THREE.Group();
+  group.name = "far stand-in";
+  const sectors: Sector[] = [];
+  for (const [sKey, entries] of bySector) {
+    const sector = buildSector(sKey, entries, material);
+    if (!sector) continue;
+    sectors.push(sector);
+    group.add(sector.mesh);
+  }
+
+  /** Rewrites each changed sector's index in place from the chunks that are
+   * not near: no allocation beyond this call, which runs only when `at` moves. */
   const hideChunks = (near: ReadonlySet<string>) => {
-    let n = 0;
-    for (const [key, span] of spans) {
-      if (near.has(key)) continue;
-      target.set(masterIndex.subarray(span.start, span.start + span.count), n);
-      n += span.count;
+    for (const s of sectors) {
+      let mask = "";
+      for (const span of s.spans) mask += near.has(span.key) ? "0" : "1";
+      if (mask === s.lastMask) continue;
+      s.lastMask = mask;
+      let n = 0;
+      for (const span of s.spans) {
+        if (near.has(span.key)) continue;
+        s.target.set(s.master.subarray(span.start, span.start + span.count), n);
+        n += span.count;
+      }
+      s.geometry.setDrawRange(0, n);
+      s.mesh.visible = n > 0;
+      if (n > 0) s.index.needsUpdate = true;
     }
-    geometry.setDrawRange(0, n);
-    index.needsUpdate = true;
   };
+
+  const setNeon = (neon: number) => {
+    const lit = neon > 0;
+    if (lit !== (material.emissiveMap !== null)) {
+      material.emissiveMap = lit ? emissiveMap : null;
+      material.needsUpdate = true;
+    }
+    material.emissiveIntensity = 0.45 * neon;
+  };
+
   return {
-    mesh,
+    group,
     material,
     hideChunks,
+    setNeon,
     dispose: () => {
-      geometry.dispose();
+      for (const s of sectors) s.geometry.dispose();
       material.dispose();
       map.dispose();
       emissiveMap.dispose();

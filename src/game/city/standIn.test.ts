@@ -9,6 +9,8 @@ import {
   FACADE_RADIUS,
   STAND_IN,
   standInBox,
+  standInSectorCount,
+  standInSectorFromChunk,
   standInTriangles,
 } from "./standIn.ts";
 import type { Vec2 } from "../walk.ts";
@@ -70,8 +72,11 @@ test("wall texture coordinates run in whole bays and floors", () => {
   assert.ok(Math.abs(Math.max(...vs) - 20 / STAND_IN.floor) < 1e-9);
 });
 
-test("the whole city's stand-in is one draw call and a few thousand triangles", () => {
-  assert.equal(STAND_IN.drawCalls, 1);
+test("the whole city's stand-in fits a handful of sectors and a few thousand triangles", () => {
+  const sectors = standInSectorCount(BUILDINGS);
+  assert.ok(sectors >= 4 && sectors <= 12, `sectors: ${sectors}`);
+  assert.equal(standInSectorFromChunk("-1,5"), "-1,1");
+  assert.equal(standInSectorFromChunk("4,-6"), "0,-2");
   assert.equal(standInTriangles(BUILDINGS), BUILDINGS.length * 10);
   assert.ok(standInTriangles(BUILDINGS) < 20_000);
 });
