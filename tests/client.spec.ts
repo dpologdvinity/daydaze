@@ -3809,8 +3809,10 @@ test("the Roller Disco: put on skates, and they come off indoors", async ({
   const skates = page.getByRole("button", { name: /skates/ });
   await (await fromMenu(page, "Put on skates")).click();
   await expect(skates).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Go to Pulse" }).click();
   await expect(roomTitle(page)).toHaveText("Pulse");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await expect(skates).toHaveCount(0);
   expect(errors).toEqual([]);
 });
