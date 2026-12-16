@@ -116,6 +116,7 @@
   button[aria-pressed="true"]:where(:not(.card, .swatch, .shell-pad)) {
   border-color: var(--accent);
   background: var(--accent-soft);
+  color: var(--text);
 }
 
 .ui-panel.game-panel .game-main {
@@ -156,6 +157,12 @@
   flex-wrap: nowrap;
   overflow-x: auto;
   gap: var(--s1);
+}
+
+/* Tabs inside a frame, such as Garden options, reserve their own body row. */
+.ui-panel .game-tabs[role="group"] {
+  position: static;
+  max-width: 100%;
 }
 
 .game-tabs .ui-button {
@@ -461,8 +468,14 @@
 
 .update-prompt .ui-panel-body {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--s3);
+}
+
+.update-prompt .ui-panel-body > span {
+  flex: 1 1 160px;
+  min-width: 0;
 }
 
 .rank-moment {
