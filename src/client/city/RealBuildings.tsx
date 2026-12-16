@@ -1,4 +1,5 @@
 // The real city's buildings: realFacade.ts geometry merged per 64 m chunk,
+// cspell:words aomap
 // drawn with four materials. Walls sample scanned brick, stone, plaster and
 // roofing from one texture array by world position (the layer and repeat ride
 // in the `aTex` attribute), so a chunk of twenty buildings in a dozen
@@ -12,7 +13,7 @@ import { BUILDINGS, type Building } from "../../game/city/layout.ts";
 import { FACADE_RADIUS } from "../../game/city/standIn.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { useDetail } from "../world/quality.ts";
+import { useDetail, useQuality } from "../world/quality.ts";
 import { useDaylight } from "./daylight.ts";
 import { createFarStandIn } from "./farStandIn.ts";
 import {
@@ -60,21 +61,22 @@ const CHUNKS = (() => {
 /** Loads one map of every wall set into a texture array; a missing file leaves
  * its layer mid-gray so the city still draws. */
 async function loadArray(
-  name: "diff" | "nor" | "rough",
+  name: "diff" | "nor" | "rough" | "ao",
   size: number,
   srgb: boolean,
 ): Promise<THREE.DataArrayTexture> {
   const layers = WALL_SETS.length;
   const data = new Uint8Array(size * size * 4 * layers);
-  data.fill(name === "nor" ? 128 : 160);
+  data.fill(name === "nor" ? 128 : name === "ao" ? 255 : 160);
   if (name === "nor") for (let i = 2; i < data.length; i += 4) data[i] = 255;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const g = canvas.getContext("2d", { willReadFrequently: true });
+  const ext = name === "ao" ? "jpg" : "webp";
   await Promise.all(
     WALL_SETS.map(async ([id], layer) => {
       try {
-        const res = await fetch(`/textures/${id}/${name}.webp`);
+        const res = await fetch(`/textures/${id}/${name}.${ext}`);
         if (!res.ok || !g) return;
         const bitmap = await createImageBitmap(await res.blob());
         g.drawImage(bitmap, 0, 0, size, size);
@@ -115,11 +117,33 @@ function wallArrays(): Promise<Arrays> {
   return arraysPromise;
 }
 
+let aoPromise: Promise<THREE.DataArrayTexture> | null = null;
+function wallAoArray(): Promise<THREE.DataArrayTexture> {
+  aoPromise ??= loadArray("ao", DETAIL_SIZE, false);
+  return aoPromise;
+}
+
 function standIn(pixel: readonly number[]) {
   const t = new THREE.DataTexture(new Uint8Array(pixel), 1, 1);
   t.needsUpdate = true;
   return t;
 }
+
+const aoStandIn = (() => {
+  const t = new THREE.DataArrayTexture(
+    new Uint8Array([255, 255, 255, 255]),
+    1,
+    1,
+    1,
+  );
+  t.needsUpdate = true;
+  return t;
+})();
+
+const aoUniforms = {
+  uAo: { value: aoStandIn },
+  uAoActive: { value: 0 },
+};
 
 /** Walls: a standard material whose map, normal and roughness samples come
  * from the arrays, box-projected by world position. The one-pixel stand-ins
@@ -138,6 +162,8 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
     shader.uniforms.uDiff = { value: arrays.diff };
     shader.uniforms.uNor = { value: arrays.nor };
     shader.uniforms.uRough = { value: arrays.rough };
+    shader.uniforms.uAo = aoUniforms.uAo;
+    shader.uniforms.uAoActive = aoUniforms.uAoActive;
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
@@ -167,6 +193,8 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
           "uniform sampler2DArray uDiff;",
           "uniform sampler2DArray uNor;",
           "uniform sampler2DArray uRough;",
+          "uniform sampler2DArray uAo;",
+          "uniform float uAoActive;",
           "varying vec3 vTexUv;",
           "varying vec3 vBoxP;",
           "varying float vTop;",
@@ -183,8 +211,9 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
         [
           // the scan, with a broad mottle, a darker foot and faint rain streaks
           "vec4 sampledDiffuseColor = texture(uDiff, vTexUv);",
-          "float rcMacro = rcNoise(vBoxP.xz * 0.05 + vBoxP.y * 0.03);",
-          "sampledDiffuseColor.rgb *= mix(0.86, 1.08, rcMacro);",
+          "float rcMacro = rcNoise(vBoxP.xz * 0.05 + vBoxP.y * 0.03) * 0.65 + rcNoise(vBoxP.xz * 0.16 + vBoxP.y * 0.11) * 0.35;",
+          "sampledDiffuseColor.rgb *= mix(0.84, 1.1, rcMacro);",
+          "sampledDiffuseColor.rgb *= vec3(1.0 + 0.06 * (rcMacro - 0.5), 1.0, 1.0 - 0.06 * (rcMacro - 0.5));",
           // grime: a dark foot where the sidewalk splashes, soot under the
           // roofline, rain streaks strongest just below the top, and
           // blotches of old dirt at a mid scale
@@ -205,6 +234,17 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
       .replace(
         "vec4 texelRoughness = texture2D( roughnessMap, vRoughnessMapUv );",
         "vec4 texelRoughness = texture(uRough, vTexUv);",
+      )
+      .replace(
+        "#include <aomap_fragment>",
+        [
+          "#include <aomap_fragment>",
+          "if (uAoActive > 0.5) {",
+          "  float rcAo = mix(1.0, texture(uAo, vTexUv).r, 0.65);",
+          "  reflectedLight.indirectDiffuse *= rcAo;",
+          "  reflectedLight.indirectSpecular *= rcAo;",
+          "}",
+        ].join("\n"),
       );
   };
   m.customProgramCacheKey = () => "real-city-wall";
@@ -446,7 +486,9 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
 export function RealBuildings() {
   const scene = useThree((s) => s.scene);
   const canvas = useThree((s) => s.gl.domElement);
+  const invalidate = useThree((s) => s.invalidate);
   const detail = useDetail();
+  const realistic = useQuality() === "ultra";
   const day = useDaylight();
   const night = useMemo(() => ({ value: 0 }), []);
   night.value = day.neon;
@@ -460,6 +502,23 @@ export function RealBuildings() {
       live = false;
     };
   }, []);
+  useEffect(() => {
+    if (!realistic) {
+      aoUniforms.uAoActive.value = 0;
+      return;
+    }
+    let live = true;
+    void wallAoArray().then((ao) => {
+      if (!live) return;
+      aoUniforms.uAo.value = ao;
+      aoUniforms.uAoActive.value = 1;
+      invalidate();
+    });
+    return () => {
+      live = false;
+      aoUniforms.uAoActive.value = 0;
+    };
+  }, [realistic, invalidate]);
   const materials = useMemo(() => {
     if (!arrays) return null;
     return [

@@ -21,6 +21,7 @@ import {
 } from "../../game/city/traffic.ts";
 import {
   advanceReference,
+  catchUpBudget,
   createReference,
   reconcileTraffic,
 } from "../../game/city/trafficSync.ts";
@@ -199,9 +200,14 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
   // online, the shared reference fleet (src/game/city/trafficSync.ts), and
   // when the visible fleet was last pulled onto it
   const reference = useMemo(createReference, []);
-  const reconciled = useRef<{ fleet: TrafficState | null; since: number }>({
+  const reconciled = useRef<{
+    fleet: TrafficState | null;
+    since: number;
+    lastWall: number | null;
+  }>({
     fleet: null,
     since: 0,
+    lastWall: null,
   });
   const here = useRef<[number, number]>([0, 0]);
   const busPosition = useRef<[number, number]>([0, 0]);
@@ -475,7 +481,11 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     // never seen
     const memo = reconciled.current;
     const synced = clockSynced();
-    if (synced && advanceReference(reference, wall)) {
+    const budget = catchUpBudget(
+      memo.lastWall === null ? 0 : wall - memo.lastWall,
+    );
+    memo.lastWall = wall;
+    if (synced && advanceReference(reference, wall, budget)) {
       const first = memo.fleet !== traffic;
       memo.since += dt;
       if (first || memo.since >= RECONCILE_EVERY) {
