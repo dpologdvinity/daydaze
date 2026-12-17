@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  flightIntro,
   flightOver,
   flightScore,
   GLASSES,
@@ -42,4 +43,10 @@ test("the flight pours wines at 18+ and juices at 13+", () => {
     winesFor("teen").some((w) => /Lambrusco|Sangiovese|rosé/.test(w.name)),
     false,
   );
+});
+
+test("the flight intro says wine only at the adult tier", () => {
+  assert.match(flightIntro("adult"), /wine/i);
+  assert.doesNotMatch(flightIntro("teen"), /wine|alcohol/i);
+  assert.match(flightIntro("teen"), /juice/i);
 });

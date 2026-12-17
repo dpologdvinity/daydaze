@@ -3,6 +3,7 @@
 import { byTier } from "../../../game/age.ts";
 import { useEffect, type JSX } from "react";
 import {
+  flightIntro,
   flightOver,
   flightScore,
   GLASSES,
@@ -43,10 +44,7 @@ export function PourPanel(): JSX.Element {
         className="game-panel"
         aria-label={byTier("Wine flight", "Juice flight")}
       >
-        <p className="game-call">
-          Pour a flight of five: hold to pour, let go on the line. Each wine
-          runs at its own speed.
-        </p>
+        <p className="game-call">{flightIntro()}</p>
         <button type="button" className="game-main" onClick={start}>
           Pour a flight
         </button>
