@@ -4424,10 +4424,16 @@ test("jail: the sentence counts down, push-ups shorten it, cards deal a hand, an
   }, SAVE);
   await page.goto(`${VELVET}&debug=1`);
   await expect(roomTitle(page)).toHaveText("City Jail, Block C");
-  await page.getByRole("button", { name: "Go to City", exact: true }).click();
-  await expect(
+  // settle the scene first, and arm the notice assertion before the click: the
+  // notice clears after 4 s, which a slow SwiftShader load can outlast
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  const notice = expect(
     page.getByText("Finish your sentence or pay bail to leave."),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Go to City", exact: true }).click();
+  await notice;
 
   const clock = page.getByRole("timer");
   // a slow load eats into the sentence, so compare before and after cards
