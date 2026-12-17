@@ -37,6 +37,11 @@ export const winesFor = (tier: ContentTier) => {
   ] as const;
 };
 
+/** The idle-panel introduction, worded for the tier. */
+export function flightIntro(tier: ContentTier = activeTier()): string {
+  return `Pour a flight of five: hold to pour, let go on the line. Each ${byTier("wine", "juice", tier)} runs at its own speed.`;
+}
+
 /** This client's five pours. */
 export const WINES = winesFor(activeTier());
 
