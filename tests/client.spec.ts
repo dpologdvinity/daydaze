@@ -3425,9 +3425,9 @@ test("open water: cast and leave fishing", async ({ page }) => {
 test("city fishing and driving do not take the player at the same time", async ({
   page,
 }) => {
-  test.setTimeout(900_000);
+  test.setTimeout(1_080_000);
   // Follow view at noon avoids rendering the wide night overview across city
-  // blocks on SwiftShader while walking ~110 m from the pier past z = 230.
+  // blocks on SwiftShader while walking ~160 m from the pier past z = 230.
   await page.goto(`${LOW}&room=city&view=full&time=12:00`);
   const canvas = canvasOf(page);
   await expect(canvas).toHaveAttribute("data-city-car", "parked", {
@@ -3472,7 +3472,7 @@ test("city fishing and driving do not take the player at the same time", async (
         titles.add(await roomTitle(page).innerText());
         return Number(await canvas.getAttribute("data-player-z"));
       },
-      { timeout: 600_000 },
+      { timeout: 780_000 },
     )
     .toBeLessThan(230);
   expect([...titles]).not.toContain("The Coconut Grove");
