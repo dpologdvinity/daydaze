@@ -3210,7 +3210,7 @@ const SHOTS: {
                 {
                   id: "u_" + "b".repeat(20),
                   name: "Vela",
-                  room: "pulse",
+                  room: { roomId: "pulse", copy: 1 },
                 },
               ],
             }),
@@ -3230,6 +3230,10 @@ const SHOTS: {
         timeout: 120_000,
       });
       await expect(page.getByRole("region", { name: "Account" })).toBeVisible();
+      // the panel also renders while loading; a rejected fixture stays there
+      await expect(
+        page.getByRole("button", { name: "Go to Vela" }),
+      ).toBeVisible({ timeout: 30_000 });
     },
   },
   {
