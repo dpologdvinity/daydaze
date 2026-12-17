@@ -2,6 +2,7 @@
 // meter and then struck on a timing meter; balls that land on the greens score.
 // Rules live in game/golfRange.ts and the state in ./session.ts.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { BALLS, bucketScore } from "../../../game/golfRange.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
@@ -23,7 +24,11 @@ export function RangePanel(): JSX.Element {
   usePressKeys(playing, press, leave);
   if (!playing)
     return (
-      <section className="game-panel" aria-label="Driving range">
+      <Panel
+        title="Driving range"
+        className="game-panel"
+        aria-label="Driving range"
+      >
         <p className="game-call">
           Ten balls. Land them on the greens for points.
         </p>
@@ -34,11 +39,15 @@ export function RangePanel(): JSX.Element {
         >
           Get a bucket
         </button>
-      </section>
+      </Panel>
     );
   const last = s.bucket.shots[s.bucket.shots.length - 1];
   return (
-    <section className="game-panel" aria-label="Driving range">
+    <Panel
+      title="Driving range"
+      className="game-panel"
+      aria-label="Driving range"
+    >
       <p className="game-score" aria-label="Score">
         <span>{bucketScore(s.bucket)} pts</span>
         <span>
@@ -86,6 +95,6 @@ export function RangePanel(): JSX.Element {
       <button type="button" className="game-leave" onClick={leave}>
         Leave the bay
       </button>
-    </section>
+    </Panel>
   );
 }

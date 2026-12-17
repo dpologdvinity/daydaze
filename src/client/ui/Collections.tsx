@@ -3,6 +3,7 @@
 // with your best grade in each game. Rules in src/game/collections.ts; the
 // snapshots live on this device (albumSnaps.ts).
 
+import { Sheet } from "./kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import { createStore } from "../rooms/shared/store.ts";
 import {
@@ -54,17 +55,14 @@ export function Collections({
   return (
     <>
       {open && (
-        <section
+        <Sheet
+          title="Collections"
+          onClose={() => setOpen(false)}
+          closeLabel="Close"
           className="home-panel collections-panel"
           role="dialog"
           aria-label="Collections"
         >
-          <div className="collections-head">
-            <h2>Collections</h2>
-            <button type="button" onClick={() => setOpen(false)}>
-              Close
-            </button>
-          </div>
           <div className="collections-tabs" role="group" aria-label="Pages">
             {TABS.map((t) => (
               <button
@@ -151,7 +149,7 @@ export function Collections({
               ))}
             </ul>
           )}
-        </section>
+        </Sheet>
       )}
     </>
   );

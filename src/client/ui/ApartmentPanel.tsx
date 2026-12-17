@@ -3,6 +3,7 @@
 // change goes through the pure helpers in src/game/home/decor.ts, which return
 // null when a piece does not fit.
 
+import { Panel } from "./kit/index.ts";
 import { useState } from "react";
 import {
   FURNITURE_CATALOG,
@@ -125,7 +126,11 @@ export function ApartmentPanel({
   const ownedIds = FURNITURE_IDS.filter((id) => ownedCount(stash, id) > 0);
 
   return (
-    <section className="home-panel" aria-label="Decorate your apartment">
+    <Panel
+      title="Decorate your apartment"
+      className="home-panel"
+      aria-label="Decorate your apartment"
+    >
       <button
         type="button"
         aria-pressed={home.locked}
@@ -297,6 +302,6 @@ export function ApartmentPanel({
       <p role="status" className="home-note">
         {note}
       </p>
-    </section>
+    </Panel>
   );
 }

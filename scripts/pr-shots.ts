@@ -48,6 +48,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
   "ApartmentPanel.tsx": ["apartment"],
   "CardTable.tsx": ["card-table"],
+  "kit/Card.tsx": ["prize-card"],
   "ChatBar.tsx": ["hud-mobile-chat", "hud-venue-nav"],
   "CityEventPopup.tsx": ["city-heist-run"],
   "CityMap.tsx": ["city-map"],

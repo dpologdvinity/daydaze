@@ -6,6 +6,7 @@
 // stays playable, and Skip ends it at any step. App shows it until the save's
 // `onboarded` flag is set, which finishing or skipping does.
 
+import { Panel, Button } from "./kit/index.ts";
 import { useId, useState } from "react";
 import type { Look } from "../../game/look.ts";
 import {
@@ -58,15 +59,12 @@ export function Onboarding({
   const shown = starterGroup(STARTER_LOOKS, build, texture);
 
   return (
-    <section
+    <Panel
+      title="Welcome to Daydaze"
       className="onboarding"
       role="dialog"
       aria-modal="false"
-      aria-labelledby={`${id}-title`}
     >
-      <h2 id={`${id}-title`} className="onboarding-title">
-        Welcome to Daydaze
-      </h2>
       {at === "name" && (
         <>
           <h3>What should everyone call you?</h3>
@@ -154,13 +152,13 @@ export function Onboarding({
               </p>
             )}
           </div>
-          <button
+          <Button
             type="button"
             className="onboarding-link"
             onClick={onCustomize}
           >
-            Customize in the closet
-          </button>
+            <span>Customize in the closet</span>
+          </Button>
         </>
       )}
       {at === "walk" && (
@@ -177,17 +175,17 @@ export function Onboarding({
           <h3>City map</h3>
           <p>
             Downtown is only the start: Little Manila, Koreatown, Beachside, the
-            Fairground and more. City map, in the Menu at the bottom right,
-            takes you to any of them.
+            Fairground and more. City map, in the Menu, takes you to any of
+            them.
           </p>
           {inCity && (
-            <button
+            <Button
               type="button"
               className="onboarding-link"
               onClick={requestCityMap}
             >
               Open the city map
-            </button>
+            </Button>
           )}
         </>
       )}
@@ -205,24 +203,30 @@ export function Onboarding({
         <span className="onboarding-step">
           Step {step + 1} of {STEPS.length}
         </span>
-        <button type="button" onClick={onDone}>
+        <Button type="button" onClick={onDone}>
           Skip
-        </button>
+        </Button>
         {at === "game" ? (
-          <button type="button" className="onboarding-next" onClick={onDone}>
-            Let's go
-          </button>
-        ) : (
-          <button
+          <Button
             type="button"
+            variant="primary"
+            className="onboarding-next"
+            onClick={onDone}
+          >
+            Let's go
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="primary"
             className="onboarding-next"
             disabled={at === "name" && !nameOk}
             onClick={next}
           >
             Next
-          </button>
+          </Button>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }

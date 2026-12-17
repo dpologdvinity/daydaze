@@ -1,5 +1,6 @@
 // A Crazy Eights table against an NPC, used in the jail and the Back Room.
 // `onWin` runs once when you empty your hand first.
+import { Panel } from "./kit/index.ts";
 import { useState, type JSX } from "react";
 import {
   deal,
@@ -35,7 +36,11 @@ export function CardTable({
   };
   const top = topCard(table);
   return (
-    <section className="game-panel card-table" aria-label="Crazy Eights">
+    <Panel
+      title="Crazy Eights"
+      className="game-panel card-table"
+      aria-label="Crazy Eights"
+    >
       <p className="game-score">
         <span>
           Top: {label(top)}
@@ -103,6 +108,6 @@ export function CardTable({
           Fold
         </button>
       </div>
-    </section>
+    </Panel>
   );
 }

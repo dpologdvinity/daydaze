@@ -1,5 +1,6 @@
 // The surf panel: paddle out, then lean with buttons or arrow keys to stay in
 // the wave's pocket.
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { RIDE, surfScore } from "../../../game/surf.ts";
 import { typing } from "../shared/useNow.ts";
@@ -45,7 +46,7 @@ export function SurfPanel(): JSX.Element {
   }, [riding]);
   if (!s.on)
     return (
-      <section className="game-panel" aria-label="Surfing">
+      <Panel title="Surfing" className="game-panel" aria-label="Surfing">
         <p className="game-call">
           Paddle out and ride a wave: lean to stay in its pocket, and when the
           board's charged, throw a trick.
@@ -53,7 +54,7 @@ export function SurfPanel(): JSX.Element {
         <button type="button" className="game-main" onClick={start}>
           Paddle out
         </button>
-      </section>
+      </Panel>
     );
   const hold = (lean: -1 | 1) => ({
     onPointerDown: () => setLean(lean),
@@ -62,7 +63,7 @@ export function SurfPanel(): JSX.Element {
   });
   const ended = s.surf.state !== "riding";
   return (
-    <section className="game-panel" aria-label="Surfing">
+    <Panel title="Surfing" className="game-panel" aria-label="Surfing">
       <p className="game-score" aria-label="Ride">
         <span>{surfScore(s.surf)} points</span>
         <span>{Math.max(0, Math.ceil(RIDE - s.surf.t))} s</span>
@@ -105,6 +106,6 @@ export function SurfPanel(): JSX.Element {
       <button type="button" onClick={leave}>
         Back to the sand
       </button>
-    </section>
+    </Panel>
   );
 }

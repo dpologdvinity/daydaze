@@ -2,6 +2,7 @@
 // what just happened and the three doors. The rooms, the walk to a door and
 // the scares play in the house itself (EscapeSet.tsx).
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { DEPTH, NERVE, runScore } from "../../../game/hauntedRun.ts";
 import { useNow } from "../shared/useNow.ts";
@@ -19,7 +20,11 @@ export function EscapePanel(): JSX.Element {
   }, [now, live]);
   if (s.phase === "off")
     return (
-      <section className="game-panel" aria-label="Find the way out">
+      <Panel
+        title="Find the way out"
+        className="game-panel"
+        aria-label="Find the way out"
+      >
         <p className="game-call">
           Find the way out: eight rooms, three doors each. One door goes on; the
           others hold a scare and cost you nerve.
@@ -31,11 +36,12 @@ export function EscapePanel(): JSX.Element {
         >
           Step inside
         </button>
-      </section>
+      </Panel>
     );
   const { run } = s;
   return (
-    <section
+    <Panel
+      title="Find the way out"
       className="game-panel"
       aria-label="Find the way out"
       data-scared={s.phase === "scare"}
@@ -81,6 +87,6 @@ export function EscapePanel(): JSX.Element {
       <button type="button" onClick={leave}>
         {s.phase === "over" ? "Back to the hall" : "Run for it"}
       </button>
-    </section>
+    </Panel>
   );
 }

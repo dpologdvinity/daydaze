@@ -2,7 +2,7 @@
 // button, a scrolling body and an optional footer. `closeLabel` is required
 // whenever `onClose` is given, so "Close dressing room" and the other close
 // names stay word for word.
-import { useId, type HTMLAttributes, type ReactNode } from "react";
+import { useId, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { Button } from "./Button.tsx";
 import { joinClass } from "./text.ts";
 
@@ -13,6 +13,8 @@ type Close =
 export type PanelProps = Omit<HTMLAttributes<HTMLElement>, "title"> &
   Close & {
     title: string;
+    ref?: Ref<HTMLElement>;
+    titleRef?: Ref<HTMLHeadingElement>;
     footer?: ReactNode;
   };
 
@@ -35,17 +37,30 @@ function CloseIcon() {
 }
 
 export function Panel(props: PanelProps) {
-  const { title, footer, onClose, closeLabel, className, children, ...rest } =
-    props;
+  const {
+    title,
+    titleRef,
+    footer,
+    onClose,
+    closeLabel,
+    className,
+    children,
+    ...rest
+  } = props;
   const titleId = useId();
   return (
     <section
-      aria-labelledby={titleId}
+      aria-labelledby={rest["aria-label"] ? undefined : titleId}
       {...rest}
       className={joinClass("ui-panel", className)}
     >
       <header className="ui-panel-head">
-        <h2 id={titleId} className="ui-panel-title">
+        <h2
+          ref={titleRef}
+          tabIndex={-1}
+          id={titleId}
+          className="ui-panel-title"
+        >
           {title}
         </h2>
         {onClose && (

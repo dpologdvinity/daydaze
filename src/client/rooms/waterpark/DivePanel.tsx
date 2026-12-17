@@ -3,6 +3,7 @@
 // this panel only renders it and forwards presses (button, or the keys from
 // usePressKeys).
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { DIVES, TRICKS, total } from "../../../game/cliffDive.ts";
 import { useNow, useEndOnUnmount, usePressKeys } from "../shared/useNow.ts";
@@ -36,7 +37,7 @@ export function DivePanel(): JSX.Element {
   usePressKeys(s.phase === "entry", (t) => press(t), leave);
   if (!playing)
     return (
-      <section className="game-panel" aria-label="Cliff dive">
+      <Panel title="Cliff dive" className="game-panel" aria-label="Cliff dive">
         <p className="game-call">
           Five dives off the tower. Harder tricks score more, but the entry
           meter runs faster: stop it in the middle.
@@ -44,11 +45,11 @@ export function DivePanel(): JSX.Element {
         <button type="button" className="game-main" onClick={start}>
           Climb the tower
         </button>
-      </section>
+      </Panel>
     );
   const last = s.dives[s.dives.length - 1];
   return (
-    <section className="game-panel" aria-label="Cliff dive">
+    <Panel title="Cliff dive" className="game-panel" aria-label="Cliff dive">
       <p className="game-score" aria-label="Score">
         <span>{total(s.dives)} points</span>
         <span>
@@ -110,6 +111,6 @@ export function DivePanel(): JSX.Element {
       <button type="button" onClick={leave}>
         Climb down
       </button>
-    </section>
+    </Panel>
   );
 }

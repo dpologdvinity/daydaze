@@ -2,6 +2,7 @@
 // with the room, not up front. Rooms with several games get a tab row
 // (`games`); a game left running in one tab keeps going in its own store.
 
+import { Button } from "./kit/index.ts";
 import { lazy, Suspense, useState, type ComponentType } from "react";
 import type { RoomId } from "../../game/rooms.ts";
 
@@ -20,14 +21,14 @@ const games = (...list: [label: string, Panel: ComponentType][]) =>
       <>
         <div className="game-tabs" role="group" aria-label="Games here">
           {list.map(([label], i) => (
-            <button
+            <Button
               key={label}
               type="button"
               aria-pressed={i === pick}
               onClick={() => setPick(i)}
             >
               {label}
-            </button>
+            </Button>
           ))}
         </div>
         {Panel && <Panel />}

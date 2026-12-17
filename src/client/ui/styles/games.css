@@ -454,55 +454,6 @@
   font-weight: 700;
 }
 
-.game-panel {
-  position: fixed;
-  right: 28px;
-  top: 150px;
-  z-index: 5;
-  /* tall panels (a big order station) scroll above the dock */
-  max-height: calc(100vh - 250px);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 230px;
-  padding: 14px;
-  border-radius: 16px;
-  background: rgb(20 10 40 / 0.78);
-  color: var(--champagne);
-}
-
-.game-panel > * {
-  flex-shrink: 0;
-}
-
-.game-panel button {
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.1);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.game-panel button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.game-panel button[aria-pressed="true"] {
-  background: rgb(79 227 255 / 0.35);
-}
-
-.game-panel .game-main {
-  padding: 12px 18px;
-  background: #ff4fb3;
-  color: #14051f;
-  font-weight: 700;
-  box-shadow: 0 0 14px rgb(255 79 179 / 0.7);
-}
-
 .game-row {
   display: flex;
   align-items: center;
@@ -611,13 +562,6 @@
     min-width: 26px;
     padding: 1px 2px;
   }
-
-  .game-panel {
-    top: auto;
-    bottom: 150px;
-    right: 12px;
-    width: 190px;
-  }
 }
 
 .game-score {
@@ -670,25 +614,6 @@
   border: 3px dashed rgb(255 255 255 / 0.7);
 }
 
-.prize-card {
-  position: fixed;
-  top: 84px;
-  left: 50%;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 16px 12px 14px;
-  border-radius: 18px;
-  background: rgb(20 10 40 / 0.9);
-  box-shadow:
-    0 0 0 2px var(--amber),
-    0 10px 40px rgb(255 47 154 / 0.35);
-  color: var(--champagne);
-  transform: translateX(-50%);
-  animation: prize-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1);
-}
-
 .prize-card p {
   margin: 0;
 }
@@ -731,15 +656,6 @@
 .prize-xp {
   color: var(--lilac);
   font-weight: 700;
-}
-
-.prize-card > button {
-  align-self: flex-start;
-  border: 0;
-  background: none;
-  color: var(--lilac);
-  font-size: 20px;
-  cursor: pointer;
 }
 
 .prize-board-btn {
@@ -1071,51 +987,6 @@
 .park-leash {
   bottom: 110px;
   width: auto;
-}
-
-.smoking-spot-panel {
-  right: auto;
-  left: 16px;
-  top: 140px;
-  background: rgba(20, 24, 33, 0.9);
-  border: 1px solid #4a5568;
-  color: #f7fafc;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  z-index: 20;
-}
-
-.smoking-spot-panel button.drink {
-  background: #2d3748;
-  color: #edf2f7;
-  border: 1px solid #718096;
-  border-radius: 0.25rem;
-  padding: 0.35rem 0.65rem;
-  cursor: pointer;
-}
-
-.smoking-spot-panel button.drink:hover {
-  background: #4a5568;
-}
-
-/* Street counters stay legible over the city, with accessible menu controls. */
-.food-vendor-panel {
-  position: fixed;
-  left: 1rem;
-  right: auto;
-  top: auto;
-  bottom: 5rem;
-  width: min(25rem, calc(100vw - 2rem));
-  z-index: 15;
-  background: #fff3e4;
-  color: #342824;
-  border: 2px solid #bc8e79;
-  border-radius: 0.75rem;
-  padding: 1rem;
-}
-
-.food-vendor-panel button {
-  background: #f0d6c4;
 }
 
 .food-world-label {

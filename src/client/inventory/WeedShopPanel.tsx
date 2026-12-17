@@ -2,6 +2,7 @@
 // wallet into the pouch. Used by the gas-station counter (hemp), the Green
 // Haze dispensary (every other strain) and the street dealer (a few a day). 18+ only.
 
+import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { activeTier, allows } from "../../game/age.ts";
 import { dayOf } from "../../game/challenges.ts";
@@ -26,7 +27,12 @@ export function WeedShopPanel({
   if (!allows(activeTier(), "drugs")) return null;
   const full = totalOf(inventory) >= MAX_TOTAL;
   return (
-    <section className="game-panel" aria-label={title} data-shop={shop}>
+    <Panel
+      title={title}
+      className="game-panel"
+      aria-label={title}
+      data-shop={shop}
+    >
       <p className="game-score">
         {title} · {coins} coins
       </p>
@@ -45,6 +51,6 @@ export function WeedShopPanel({
           </button>
         ))}
       </div>
-    </section>
+    </Panel>
   );
 }

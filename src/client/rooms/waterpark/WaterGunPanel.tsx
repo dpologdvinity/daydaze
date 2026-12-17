@@ -3,6 +3,7 @@
 // aim with the mouse over the water, a tap, the arrow keys or the pad, and
 // squirt with a click, a tap, Space or the button.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import {
   typing,
@@ -52,7 +53,11 @@ export function WaterGunPanel(): JSX.Element {
   }, [playing]);
   if (s.phase === "off")
     return (
-      <section className="game-panel" aria-label="Water-gun battle">
+      <Panel
+        title="Water-gun battle"
+        className="game-panel"
+        aria-label="Water-gun battle"
+      >
         <p className="game-call">
           Soak the floaties bobbing across the pool before your tank runs dry.
           Aim over the water and click, or use the arrows and Space.
@@ -64,12 +69,16 @@ export function WaterGunPanel(): JSX.Element {
         >
           Grab a water gun
         </button>
-      </section>
+      </Panel>
     );
   const shot = s.shots.at(-1);
   const soaked = shot?.soaked;
   return (
-    <section className="game-panel" aria-label="Water-gun battle">
+    <Panel
+      title="Water-gun battle"
+      className="game-panel"
+      aria-label="Water-gun battle"
+    >
       <p className="game-score" aria-label="Score">
         <span>{s.battle.score} points</span>
         <span>
@@ -121,6 +130,6 @@ export function WaterGunPanel(): JSX.Element {
       <button type="button" onClick={leave}>
         Put the gun down
       </button>
-    </section>
+    </Panel>
   );
 }

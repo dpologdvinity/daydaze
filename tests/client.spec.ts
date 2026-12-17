@@ -6054,3 +6054,271 @@ test("hospital treatment charges once and recovery survives reload", async ({
     .toBe(treated?.endsAt);
   expect((await readSave(page)).coins).toBe(80);
 });
+
+// Shared frames must keep their title and dismissal reachable while a tall
+// station scrolls, and preserve dialog names across the phone breakpoint.
+test("panel kit: a tall station scrolls within its frame", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto(`${STILL}&room=espresso-lab`);
+  const station = page.getByRole("region", { name: "Barista station" });
+  await station.getByRole("button", { name: "Start a shift" }).click();
+  const leave = station.getByRole("button", { name: "Clock out" });
+  await leave.scrollIntoViewIfNeeded();
+  const bounds = await station.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds?.y).toBeGreaterThanOrEqual(96);
+  expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(496);
+  await expect(
+    station.getByRole("heading", { name: "Barista station" }),
+  ).toBeVisible();
+  await leave.click();
+  await expect(
+    station.getByRole("button", { name: "Start a shift" }),
+  ).toBeVisible();
+});
+
+test("panel kit: Collections stays dismissible after resizing to a phone", async ({
+  page,
+}) => {
+  await page.goto(VELVET);
+  await (await fromMenu(page, "Collections")).click();
+  const book = page.getByRole("dialog", { name: "Collections" });
+  await expect(book).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(book).toHaveAttribute("data-dock", "bottom");
+  const closeBounds = await book
+    .getByRole("button", { name: "Close", exact: true })
+    .boundingBox();
+  expect(closeBounds?.height).toBeGreaterThanOrEqual(44);
+  expect(closeBounds?.width).toBeGreaterThanOrEqual(44);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  await page.screenshot({
+    path: "test-results/panel-kit-collections-phone.png",
+  });
+  await book.getByRole("button", { name: "Stickers", exact: true }).click();
+  await book.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(book).toHaveCount(0);
+});
+
+test("panel kit: the apartment grid keeps every column inside its frame", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${STILL}&room=apartment`);
+  const apartment = page.getByRole("region", {
+    name: "Decorate your apartment",
+  });
+  await expect(apartment).toBeVisible();
+  for (const grid of await apartment.locator(".home-grid").all()) {
+    expect(
+      await grid.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return Array.from(element.querySelectorAll("button")).every((cell) => {
+          const box = cell.getBoundingClientRect();
+          return box.left >= bounds.left && box.right <= bounds.right + 1;
+        });
+      }),
+    ).toBe(true);
+  }
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  await page.screenshot({ path: "test-results/panel-kit-apartment-phone.png" });
+});
+
+test("panel kit: a failed apartment panel keeps Reload inside the viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.route("**/src/client/ui/ApartmentPanel.tsx*", (route) =>
+    route.abort(),
+  );
+  await page.goto(`${STILL}&room=apartment`);
+  const warning = page.getByRole("alert");
+  await expect(warning).toContainText("didn't load");
+  const reload = warning.getByRole("button", { name: "Reload", exact: true });
+  await expect(reload).toBeVisible();
+  const bounds = await reload.boundingBox();
+  expect(bounds?.y).toBeGreaterThanOrEqual(0);
+  expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(800);
+  expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(320);
+});
+
+test("panel kit: the guard's card table stays clear of the jail frame", async ({
+  page,
+}) => {
+  await seedSave(page, { jail: { endsAt: Date.now() + 900_000 }, coins: 0 });
+  await page.goto(STILL);
+  const sentence = page.getByRole("region", { name: "Your sentence" });
+  await sentence
+    .getByRole("button", { name: "Play cards with the guard" })
+    .click();
+  const table = page.getByRole("region", { name: "Crazy Eights" });
+  await table.getByRole("button", { name: "Draw", exact: true }).click();
+  const homeBounds = await sentence.boundingBox();
+  const tableBounds = await table.boundingBox();
+  expect(tableBounds?.x).toBeGreaterThan(
+    (homeBounds?.x ?? 0) + (homeBounds?.width ?? 0),
+  );
+  expect((tableBounds?.x ?? 0) + (tableBounds?.width ?? 0)).toBeLessThanOrEqual(
+    1280,
+  );
+  await table.getByRole("button", { name: "Fold", exact: true }).click();
+  await expect(table).toHaveCount(0);
+});
+
+test("panel kit: painting swatches keep their compact geometry on a phone", async ({
+  page,
+}) => {
+  await page.goto(`${STILL}&room=gallery`);
+  const easel = page.getByRole("region", { name: "Easel" });
+  await easel.getByRole("button", { name: "Paint at the easel" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const swatches = easel
+    .getByRole("group", { name: "Paints" })
+    .locator('button[aria-pressed="false"]');
+  await expect(swatches.first()).toBeVisible();
+  for (const swatch of await swatches.all()) {
+    const bounds = await swatch.boundingBox();
+    expect(bounds?.width).toBe(22);
+    expect(bounds?.height).toBe(22);
+  }
+});
+
+test("panel kit: an update and a prize keep both controls reachable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(STILL);
+  await page.evaluate(async () => {
+    const source = "/src/client/serviceWorker.ts";
+    const module: unknown = await import(/* @vite-ignore */ source);
+    if (
+      typeof module !== "object" ||
+      module === null ||
+      !("update" in module) ||
+      typeof module.update !== "object" ||
+      module.update === null ||
+      !("set" in module.update) ||
+      typeof module.update.set !== "function"
+    )
+      throw new Error("Update store unavailable");
+    // Only the offer is under test; no service worker is registered or applied.
+    Reflect.apply(module.update.set, module.update, [{ waiting: {} }]);
+    const prizeSource = "/src/client/ui/prizeDesk.ts";
+    const prize: unknown = await import(/* @vite-ignore */ prizeSource);
+    if (
+      typeof prize !== "object" ||
+      prize === null ||
+      !("award" in prize) ||
+      typeof prize.award !== "function"
+    )
+      throw new Error("Prize desk unavailable");
+    Reflect.apply(prize.award, prize, ["bowling", 190]);
+  });
+  const prize = page.getByRole("status", { name: "Prize", exact: true });
+  const offer = page.getByRole("status", {
+    name: "Update available",
+    exact: true,
+  });
+  await expect(prize).toBeVisible();
+  await expect(
+    offer.getByRole("button", { name: "Reload", exact: true }),
+  ).toBeVisible();
+  expect(
+    await offer
+      .locator(".ui-panel-body")
+      .evaluate((body) => body.scrollWidth <= body.clientWidth),
+  ).toBe(true);
+  const prizeBounds = await prize.boundingBox();
+  const offerBounds = await offer.boundingBox();
+  expect(offerBounds?.y).toBeGreaterThanOrEqual(
+    (prizeBounds?.y ?? 0) + (prizeBounds?.height ?? 0),
+  );
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  await page.screenshot({ path: "test-results/panel-kit-update-phone.png" });
+  await prize.getByRole("button", { name: "Close prize" }).click();
+  await expect(prize).toHaveCount(0);
+  await expect(
+    offer.getByRole("button", { name: "Reload", exact: true }),
+  ).toBeVisible();
+});
+
+test("panel kit: Garden tabs reserve space above controls at desktop and phone widths", async ({
+  page,
+}) => {
+  await page.goto(`${STILL}&room=garden`);
+  const panel = page.getByRole("region", { name: "Community Garden" });
+  const tabs = page.getByRole("group", { name: "Garden options" });
+  await expect(panel).toBeVisible();
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const seedBounds = await panel.locator(".seed-selector").boundingBox();
+    const tabBounds = await tabs.boundingBox();
+    expect((tabBounds?.y ?? 0) + (tabBounds?.height ?? 0)).toBeLessThanOrEqual(
+      seedBounds?.y ?? 0,
+    );
+    await tabs.getByRole("button", { name: "Produce Shed" }).click();
+    await expect(
+      panel.getByText("Tool Shed & Fresh Produce Storage"),
+    ).toBeVisible();
+    await tabs.getByRole("button", { name: "Raised Beds" }).click();
+  }
+  await panel
+    .getByRole("button", { name: "Plant Heirloom Tomato on bed 1" })
+    .click();
+  await expect(
+    panel.getByRole("button", { name: "Water bed 1" }),
+  ).toBeVisible();
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  await page.screenshot({ path: "test-results/panel-kit-garden-phone.png" });
+});
+
+test("panel kit: selected Farm and Garden tabs retain the frame text contrast", async ({
+  page,
+}) => {
+  for (const room of ["farm", "garden"]) {
+    await page.goto(`${STILL}&room=${room}`);
+    const tabs = page.getByRole("group", {
+      name: room === "farm" ? "Farm options" : "Garden options",
+    });
+    const selected = tabs.locator('button[aria-pressed="true"]');
+    await expect(selected).toBeVisible();
+    const colors = await selected.evaluate((button) => ({
+      text: getComputedStyle(button).color,
+      frame: getComputedStyle(
+        document.querySelector(".room-game-panel") ?? button,
+      ).color,
+    }));
+    expect(colors.text).toBe(colors.frame);
+    await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+    await page.screenshot({ path: `test-results/panel-kit-${room}-tabs.png` });
+  }
+});
+
+test("panel kit: a failed shelf keeps Reload and Continue inside a narrow card", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.route("**/src/client/ui/ShopliftPanel.tsx*", (route) =>
+    route.abort(),
+  );
+  await page.goto(`${STILL}&room=apartment`);
+  await page.getByRole("button", { name: "Practice at the shelf" }).click();
+  const warning = page.getByRole("alert");
+  await expect(warning).toContainText("didn't load");
+  for (const name of ["Reload", "Continue"]) {
+    const bounds = await warning
+      .getByRole("button", { name, exact: true })
+      .boundingBox();
+    expect(bounds?.x).toBeGreaterThanOrEqual(0);
+    expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(320);
+  }
+  expect(
+    await warning
+      .locator(".ui-panel-body")
+      .evaluate((body) => body.scrollWidth <= body.clientWidth),
+  ).toBe(true);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  await page.screenshot({ path: "test-results/panel-kit-reload-phone.png" });
+  await warning.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(warning).toHaveCount(0);
+});

@@ -6,6 +6,7 @@
 // download from taking the game down with it; the optional Continue button
 // lets that panel's caller finish what it was doing without the panel.
 
+import { Card, Button } from "./kit/index.ts";
 import { Component, Suspense, type ReactNode } from "react";
 
 export class ReloadBoundary extends Component<
@@ -22,17 +23,21 @@ export class ReloadBoundary extends Component<
   override render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <aside className="update-prompt" role="alert">
+      <Card
+        title="Unable to load"
+        className="update-prompt reload-prompt"
+        role="alert"
+      >
         <span>Part of Daydaze didn&apos;t load.</span>
-        <button type="button" onClick={() => location.reload()}>
+        <Button type="button" onClick={() => location.reload()}>
           Reload
-        </button>
+        </Button>
         {this.props.onContinue && (
-          <button type="button" onClick={this.props.onContinue}>
+          <Button type="button" onClick={this.props.onContinue}>
             Continue
-          </button>
+          </Button>
         )}
-      </aside>
+      </Card>
     );
   }
 }
