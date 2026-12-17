@@ -110,6 +110,17 @@ test("tour is every all-ages room and every door, with no repeats", () => {
   assert.ok(rooms.some((s) => s.query === "room=city"));
 });
 
+test("tour also shoots the registry names a PR can attach", () => {
+  const tour = expandShots(["tour"], known, ["yacht", "club-pulse"]);
+  assert.ok(tour.some((s) => s.name === "club-pulse"));
+  assert.equal(
+    expandShots(["all-rooms"], known, ["yacht"]).some(
+      (s) => s.name === "yacht",
+    ),
+    false,
+  );
+});
+
 test("shards deal round-robin and never come out empty", () => {
   const shots = expandShots(["all-rooms"], known);
   const chunks = shard(shots, 6);
