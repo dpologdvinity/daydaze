@@ -49,6 +49,8 @@ import {
 import { CITY_FLEET, shipModel } from "../ships.ts";
 import type { DreamSpot } from "./dream.ts";
 import { dreamTriangles } from "./dreamCosts.ts";
+import { BUILDINGS } from "./layout.ts";
+import { standInSectorCount, standInTriangles } from "./standIn.ts";
 import { ALL_GROWTH } from "./growth.ts";
 import {
   GROUND_RANGE,
@@ -759,14 +761,24 @@ export function lowTierCost(
     ? worstViewDreamTriangles(plan.dream, at)
     : allDream;
   const planTriangles = trianglesOf(plan);
+  // The far stand-in (standIn.ts): every building's massing in 320 m sectors
+  // (one draw each), priced whole.
+  drawCalls += standInSectorCount(BUILDINGS);
+  const standIn = standInTriangles(BUILDINGS);
   // Architecture is culled per instance: count only its most expensive view.
   let triangles =
-    planTriangles - allDream + visibleDream + EL_TRIANGLES + WEAR_TOTAL;
+    planTriangles -
+    allDream +
+    visibleDream +
+    EL_TRIANGLES +
+    WEAR_TOTAL +
+    standIn;
   const parts: Record<string, number> = {
     plan: planTriangles - allDream,
     dream: visibleDream,
     el: EL_TRIANGLES,
     wear: WEAR_TOTAL,
+    standIn,
   };
   const tally = (key: string, tris: number) => {
     parts[key] = (parts[key] ?? 0) + tris;

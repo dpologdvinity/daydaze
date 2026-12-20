@@ -21,7 +21,9 @@ import {
   zoomAbout,
   type Vec3,
 } from "../../game/cameraZoom.ts";
+import { CITY_SPAWN } from "../../game/city/layout.ts";
 import { WALK_INS, cameraClearance } from "../../game/city/walkIns.ts";
+import { arrivalShot } from "./arrivalShot.ts";
 import { nightView } from "../../game/nightLook.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { useNight } from "../rooms/useNight.ts";
@@ -741,8 +743,18 @@ export function CameraRig({
           camOverride ??
           (view === "room" ? nightShotRef.current : undefined) ??
           ((view === "detail" && DETAIL_SHOTS[room]) || ROOM_SHOTS[room]);
-        goalPos.copy(shot.eye);
-        goalTarget.copy(shot.look);
+        // the city's wide shot is framed around the plaza: it follows her
+        // instead (a flight back to the overview must not land at the plaza)
+        const framed =
+          shot === ROOM_SHOTS.city
+            ? arrivalShot(
+                shot,
+                [player.pos.x, player.pos.z],
+                CITY_SPAWN.position,
+              )
+            : shot;
+        goalPos.copy(framed.eye);
+        goalTarget.copy(framed.look);
       } else {
         const v = followCameraShot(view, {
           dist: flags?.dist,

@@ -44,3 +44,14 @@ test("a friends reply with anything off is refused", () => {
   );
   assert.equal(parseFriends(null), null);
 });
+
+test("parseFriends takes a room copy object and rejects a bare room id", () => {
+  const friend = { id: "u_" + "b".repeat(20), name: "Vela" };
+  const lists = (room: unknown) => ({
+    incoming: [],
+    sent: [],
+    friends: [{ ...friend, room }],
+  });
+  assert.ok(parseFriends(lists({ roomId: "pulse", copy: 1 })));
+  assert.equal(parseFriends(lists("pulse")), null);
+});

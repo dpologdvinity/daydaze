@@ -513,7 +513,12 @@ Costs added this session (for the cleanup model):
   `realFacade.test.ts` builds every facade (coverage back over 96%). Open:
   the low tier still shows no building past 192 m where the fog is thin; a
   far stand-in (the plan boxes, or a coarse facade without decals) is the
-  next step for #666.
+  next step for #666. Done for #797: `src/game/city/standIn.ts` extrudes
+  every footprint, `src/client/city/farStandIn.ts` merges them per 320 m
+  sector (8 draw calls of 6,040 triangles total, frustum-culled) with recipe
+  colors baked with directional shading on a single-texture `MeshBasicMaterial`
+  that swaps to a lit-window tile at night, and `RealBuildings` hides the chunks
+  whose real facades stand (low tier only; `lowTierCost` prices it as `standIn`).
 - **Last two red browser tests** (2026-12-13 morning). The fishing-and-
   driving timeout was not the traffic clock: the Meshy street props had no
   draw range on the low tier (296 cobra lights x 2,915 triangles; 2.9M

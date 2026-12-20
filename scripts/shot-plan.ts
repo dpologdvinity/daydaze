@@ -5,7 +5,7 @@
 //   room=city&at=10,5&yaw=1.57  a raw query, any client URL flags (has "=")
 //   all-rooms                   a preset: room=<id> for every room
 //   all-spots                   a preset: spot=<id>&view=full for every door
-//   tour                        all-rooms plus all-spots
+//   tour                        all-rooms, all-spots and the shots a PR can attach
 //
 // A query token may carry script-only params, stripped before the page loads:
 //   name=<slug>   the output file name (else a slug of the query)
@@ -38,7 +38,7 @@ const NAME = /^[a-z0-9-]+$/;
 const MAX_TURN = 36;
 
 /** The preset tokens, expanded to query tokens. */
-function preset(token: string): string[] | null {
+function preset(token: string, extra: readonly string[]): string[] | null {
   const rooms = () =>
     Object.keys(ROOMS)
       .filter(isRoomId)
@@ -51,7 +51,7 @@ function preset(token: string): string[] | null {
     );
   if (token === "all-rooms") return rooms();
   if (token === "all-spots") return spots();
-  if (token === "tour") return [...rooms(), ...spots()];
+  if (token === "tour") return [...rooms(), ...spots(), ...extra];
   return null;
 }
 
@@ -128,13 +128,15 @@ function expandQuery(token: string): PlannedShot[] {
 export function expandShots(
   tokens: readonly string[],
   isRegistered: (name: string) => boolean,
+  /** Registry names the tour also shoots (those pr-shots.ts can attach to a PR). */
+  tourExtra: readonly string[] = [],
 ): PlannedShot[] {
   const shots = new Map<string, PlannedShot>();
   const errors: string[] = [];
   const add = (shot: PlannedShot) => {
     if (!shots.has(shot.name)) shots.set(shot.name, shot);
   };
-  for (const token of tokens.flatMap((t) => preset(t) ?? [t])) {
+  for (const token of tokens.flatMap((t) => preset(t, tourExtra) ?? [t])) {
     if (!token.includes("=")) {
       if (isRegistered(token)) add({ name: token, token });
       else errors.push(`${token}: no such shot or preset`);
