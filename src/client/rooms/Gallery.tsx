@@ -66,6 +66,10 @@ const TRACK = new THREE.MeshStandardMaterial({
   roughness: 0.5,
 });
 
+/** A plain plinth, standing where the Viridian Fold's blocker is if its model
+ * fails to load. */
+const PLINTH = new THREE.BoxGeometry(0.6, 1, 0.6);
+
 /** The six pieces on show: where each hangs, its size and how it's made. */
 type Piece = {
   at: [number, number, number];
@@ -611,6 +615,8 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
           </Suspense>
         </AssetBoundary>
       ))}
+      {/* each piece loads and fails on its own; a failed fold leaves a plain
+          plinth where its blocker is, so the floor is never invisibly shut */}
       <AssetBoundary>
         <Suspense fallback={null}>
           <Prop
@@ -626,6 +632,18 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
               DECOR.mobile.at[2],
             ]}
           />
+        </Suspense>
+      </AssetBoundary>
+      <AssetBoundary
+        fallback={
+          <mesh
+            geometry={PLINTH}
+            material={WHITE}
+            position={[DECOR.fold.at[0], 0.5, DECOR.fold.at[1]]}
+          />
+        }
+      >
+        <Suspense fallback={null}>
           <Prop
             dir={meshyDir("viridian-fold")}
             model="viridian-fold"
