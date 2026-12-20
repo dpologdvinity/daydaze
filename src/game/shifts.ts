@@ -1,6 +1,6 @@
 // Short shifts: the order-station shifts (orders.ts) as paid jobs. A finished
 // shift pays a wage on top of the grade prize (prizes.ts): coins per right
-// order, tips as coins, a bonus for a clean shift, plus Hustle XP. After
+// order, tips as coins, a bonus for a clean shift, plus job-ladder XP. After
 // FULL_PAY_SHIFTS shifts in a UTC day the rest pay half ("slow hours"), so
 // grinding is capped and nothing is locked. All jobs here are non-alcohol,
 // so every one is 13+. Pure; progression/activities.ts applies it to a save.
@@ -15,13 +15,14 @@ export const JOBS = [
   "ramen",
   "halo-halo",
   "feeding",
+  "patrol",
 ] as const;
 export type Job = (typeof JOBS)[number] & PrizeGame;
 
 /** Coins per right order, and the bonus when every ticket was right. */
 export const WAGE_PER_ORDER = 4;
 export const CLEAN_BONUS = 10;
-/** Hustle XP per right order. */
+/** Job-ladder XP per right order. */
 export const XP_PER_ORDER = 5;
 /** Right orders needed for a shift to qualify as worked for career advancement. */
 export const PASSING_ORDERS = Math.ceil(TICKETS / 2);

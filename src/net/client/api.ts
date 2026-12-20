@@ -268,7 +268,7 @@ export function createApi({
       call("POST", "/api/progress/visit", JSON.stringify({ roomId }), (text) =>
         parseVisitOutcome(parseJson(text)),
       ),
-    /** Joining a live city event: its Street XP, once per occurrence. */
+    /** Joining a live city event: its ladder XP (Street or Fame), once per occurrence. */
     joinCityEvent: (kind: CityEventKind, slot: number) =>
       call(
         "POST",

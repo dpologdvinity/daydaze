@@ -23,6 +23,7 @@ import {
   TUB_RIM,
 } from "../../game/hotelRooftop.ts";
 import type { Look, SwimLook } from "../../game/look.ts";
+import type { MinigameId } from "../../game/hotspots.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { surface } from "../city/worldTexture.ts";
@@ -40,6 +41,7 @@ import { buildPoolDeck } from "./hotel/build.ts";
 import { PropSet } from "./shared/Prop.tsx";
 import { WINDOWS } from "./plaza/Sky.tsx";
 import { RoofSky } from "./real/RoofSky.tsx";
+import { GameShowHost } from "./shared/GameShowHost.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { causticTex } from "./waterpark/materials.ts";
 
@@ -346,7 +348,13 @@ function useWater() {
  * skyline, pink-cushioned loungers under striped umbrellas, a bubbling hot
  * tub, a pool bar under a pergola and two canvas cabanas. Swimwear on.
  */
-export function HotelRooftop({ onPick }: { onPick: PickHandler }): JSX.Element {
+export function HotelRooftop({
+  onPick,
+  onGame,
+}: {
+  onPick: PickHandler;
+  onGame: (game: MinigameId) => void;
+}): JSX.Element {
   const calm = useReducedMotion();
   const deck = useDeck();
   const extras = useMemo(() => {
@@ -483,6 +491,7 @@ export function HotelRooftop({ onPick }: { onPick: PickHandler }): JSX.Element {
         seed={522}
         context={{ venue: "hotel-rooftop", neighborhood: "uptown" }}
       />
+      <GameShowHost room="hotel-rooftop" onGame={onGame} />
       {GUESTS.map((g, i) => (
         <group
           key={i}

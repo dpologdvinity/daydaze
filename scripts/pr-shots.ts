@@ -49,7 +49,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ApartmentPanel.tsx": ["apartment"],
   "CardTable.tsx": ["card-table"],
   "ChatBar.tsx": ["hud-mobile-chat", "hud-venue-nav"],
-  "CityEventPopup.tsx": ["city-heist-run"],
+  "CityEventPopup.tsx": ["city-heist-run", "city-flashmob"],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
   "Collections.tsx": ["collections"],
@@ -129,6 +129,10 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  [
+    /^src\/client\/city\/CrowdEvents\.tsx$/,
+    ["city-flashmob", "city-celebrity"],
+  ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],
@@ -160,6 +164,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^src\/(minigames\/trivia|game\/triviaTeams|client\/net\/triviaNight)/,
     ["trivia-night-round", "trivia-night-final", "trivia-night-scoreboard"],
+  ],
+  // game-show night's host, pad and Buzzer & Wheel
+  [
+    /^src\/(minigames\/gameShow|game\/gameShow|client\/rooms\/shared\/GameShowHost)/,
+    ["game-show-night-hotel-rooftop", "game-show-night-round"],
   ],
   // prizes
   [/^src\/game\/prizes/, "prize-card"],

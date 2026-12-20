@@ -35,6 +35,56 @@ export const gardenerBank: RoleBank = {
     "Welcome back! I kept an eye on your bed while you were away in the city.",
   ],
   tapped: [
+    {
+      text: "Zookeeper here! The elephants get a full bath on Thursdays and they love it.",
+      when: { venue: "zoo" },
+      weight: 6,
+    },
+    {
+      text: "The giraffes are fed from way up top so they stretch their necks. It's good exercise.",
+      when: { venue: "zoo" },
+      weight: 6,
+    },
+    {
+      text: "Please keep your hands out of the fences. The animals are friendly but they're also huge.",
+      when: { venue: "zoo" },
+      weight: 6,
+    },
+    {
+      text: "The penguins are the loudest eaters. You'll hear them before you see the fish bucket.",
+      when: { venue: "zoo" },
+      weight: 6,
+    },
+    {
+      text: "That zebra's stripes are like a fingerprint. No two the same, and I can tell them apart.",
+      when: { venue: "zoo" },
+      weight: 6,
+    },
+    {
+      text: "The goats in the petting farm will nibble your sleeve. It means they like you.",
+      when: { venue: "zoo" },
+      weight: 6,
+    },
+    {
+      text: "I carry apple slices in my pockets for the farm animals. Please ask before you share snacks.",
+      when: { venue: "zoo" },
+      weight: 6,
+    },
+    {
+      text: "The flamingos stand on one leg to stay warm. They also just look fabulous doing it.",
+      when: { venue: "zoo" },
+      weight: 6,
+    },
+    {
+      text: "Early mornings are my favorite. The whole zoo sounds like a wild symphony at sunrise.",
+      when: { venue: "zoo" },
+      weight: 6,
+    },
+    {
+      text: "Photo hunters, face the animal and wait for it to look up. Patience gets the best shot.",
+      when: { venue: "zoo" },
+      weight: 6,
+    },
     "Got some dirt under my fingernails, but that is the mark of an honest afternoon.",
     "Marigolds keep the aphids away from the peppers. Ancient secret!",
     "Remember to give the roots a deep drink. A shallow splash makes lazy roots.",

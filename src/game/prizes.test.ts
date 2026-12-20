@@ -78,6 +78,7 @@ test("bumper cars, the Midway booths and the arcade cabinets have prizes", () =>
     "gem-glam",
     "star-siege",
     "trivia",
+    "game-show",
     "cook-off",
     "volleyball",
     "range-pistol",

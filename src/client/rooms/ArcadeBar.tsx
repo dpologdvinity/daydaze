@@ -210,6 +210,8 @@ function Cabinets() {
       "star-siege": screen("star-siege"),
       trivia: screen("trivia"),
       "last-call": attract,
+      // played on the rooftop, not at a cabinet
+      "game-show": attract,
       attract,
     };
   }, []);

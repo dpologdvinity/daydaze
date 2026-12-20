@@ -106,7 +106,10 @@ test("no plant stands on a crossing", () => {
       assert.ok(!nearCross(p.x, 7), `${p.kind} at ${p.x} is on a crossing`);
 });
 
-/** Whether a point is outside a building footprint, within `reach` of its edges. */
+/** A wall-mounted plant on a recessed facade may sit this far inside the footprint's edge. */
+const WALL_INSET = 0.05;
+
+/** Whether a point is outside a building footprint (give or take WALL_INSET), within `reach` of its edges. */
 function nearWall(x: number, z: number, reach: number): boolean {
   return BUILDINGS.some((b) => {
     const xs = b.footprint.map(([fx]) => fx);
@@ -116,11 +119,13 @@ function nearWall(x: number, z: number, reach: number): boolean {
     const nearNS =
       x >= x0 &&
       x <= x1 &&
-      ((z < z0 && z0 - z <= reach) || (z > z1 && z - z1 <= reach));
+      ((z < z0 + WALL_INSET && z0 - z <= reach) ||
+        (z > z1 - WALL_INSET && z - z1 <= reach));
     const nearEW =
       z >= z0 &&
       z <= z1 &&
-      ((x < x0 && x0 - x <= reach) || (x > x1 && x - x1 <= reach));
+      ((x < x0 + WALL_INSET && x0 - x <= reach) ||
+        (x > x1 - WALL_INSET && x - x1 <= reach));
     return nearNS || nearEW;
   });
 }
@@ -139,7 +144,9 @@ test("solid plants hug a wall or the curb, so the sidewalk's middle stays a lane
   const solid = PLANTINGS.filter((p) => SOLID_KINDS.has(p.kind));
   assert.ok(solid.length > 100);
   for (const p of solid) {
-    if ((p.y ?? SIDEWALK_TOP) > 0.5) {
+    // Window ivy can hang below 0.5 m and slightly inside a recessed facade.
+    // It still belongs at its wall, rather than in the ground planting lane.
+    if ((p.y ?? SIDEWALK_TOP) > 0.5 || p.family.startsWith("window-")) {
       assert.ok(
         nearWall(p.x, p.z, BASE_BAND) ||
           BUILDINGS.some((b) => {

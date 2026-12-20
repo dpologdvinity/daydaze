@@ -11,6 +11,7 @@ The 2D minigames that open over the 3D world in a modal dialog. Each game is a f
 | `lastCall/`  | Last Call: the bartending game; pour, pick the glass and garnish, time the shake and serve. Labels and menu change by age tier (teens get a mocktail menu). | `LastCall.tsx`  |
 | `midway/`    | The Midway: four carnival booths (whack-a-mole, shooting gallery, water-gun race, ring toss).                                                               | `Midway.tsx`    |
 | `starSiege/` | Star Siege: the arcade bar's alien invasion shooter, drawn on a canvas.                                                                                     | `StarSiege.tsx` |
+| `gameShow/`  | Buzzer & Wheel: game-show night's buzzer round (clues, buzz, answer) and prize wheel, with a handwritten host (`host.ts`); rules in `src/game/gameShow.ts`. | `GameShow.tsx`  |
 | `trivia/`    | Throwback Trivia: ten 2000s pop-culture questions on a clock, with a handwritten host (`host.ts`) and question bank (`questions.ts`).                       | `Trivia.tsx`    |
 
 ## Files

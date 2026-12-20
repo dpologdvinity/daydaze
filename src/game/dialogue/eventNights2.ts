@@ -2,8 +2,9 @@
 // (src/game/events.ts): mall rave, UV glow, skate-off, silent disco, drag
 // brunch, sapphic speed-friending, J-pop idol night, salsa lessons, poetry
 // slam, karaoke battle, boardwalk talent show, rooftop stargazing, haunted
-// late night, pajama party, runway night, night market and the beach bonfire
-// singalong. Handwritten, ten or more a night for each role. The lead spreads
+// late night, pajama party, runway night, night market, the beach bonfire
+// singalong and the rooftop game show. Handwritten, ten or more a night for
+// each role. The lead spreads
 // regularNightLines2 into regular.ts and djNightLines2 into dj.ts; the DJ bank
 // speaks as the night's host (DJ, emcee, instructor, guide or stage manager).
 
@@ -248,6 +249,20 @@ export const regularNightLines2: RoleBank = {
     "The moon is on the water. I'm going to cry a little and that's okay.",
     "I've never felt closer to strangers than I do around this fire.",
   ],
+  "event-game-show-night": [
+    "Game-show night on the roof! I've been practicing my surprised face all week.",
+    "I buzzed in on the first clue once. The clue was 'It is a.' I was wrong.",
+    "The wheel has a bankrupt wedge and I have a lucky sweater. We'll see who wins.",
+    "Wait for the third clue if you're nervous. Buzz on the first if you're brave.",
+    "Wednesday means a spotlight, a wheel and a host who loves a dramatic pause.",
+    "I'm not here to win. I'm here to hear the wheel click past the good wedge.",
+    "Everyone cheers for the free spin. Everyone. Even the strangers.",
+    "The city looks like a set tonight and we're all contestants.",
+    "My friend yelled the answer at the pad and the host gave her a point anyway.",
+    "Doubling your points is the best feeling and losing them is the funniest one.",
+    "I love how loudly this roof can say 'ooh'.",
+    "Warm night, cold lemonade and a buzzer. Somebody please let me press it.",
+  ],
 };
 
 export const djNightLines2: RoleBank = {
@@ -488,5 +503,19 @@ export const djNightLines2: RoleBank = {
     "{name}, you've got the next verse. Don't worry, nobody knows the words either.",
     "Let's all say one thing we're grateful for. Nothing fancy. A sandwich counts.",
     "Sunrise is in a few hours. We'll sing it up if you stay.",
+  ],
+  "event-game-show-night": [
+    "Welcome to the show, everybody! Find a spot on the deck and warm up your buzzer thumb!",
+    "Three clues, one answer and a wheel that does not care how nice you are.",
+    "Buzz early for big points. Buzz wrong and the wheel feels nothing for you.",
+    "Stand on the glowing pad and I'll find you a question. No pressure. Some pressure.",
+    "Tonight's categories are mixed, my questions are handwritten and my jokes are free.",
+    "Everybody give a warm round of applause to the person who just landed on double!",
+    "The bankrupt wedge only takes the round's points, so we're all friends here.",
+    "A free spin is a gift. Two free spins in a row is a miracle and I'll pay you a small one.",
+    "Clue one is the hardest. Clue three is practically a hint. Choose your nerves wisely.",
+    "{name}, step up! The pad is warm and the wheel is waiting.",
+    "Remember: it's a game show, which means every wrong answer makes great television.",
+    "The city is our studio audience tonight. Wave, they'll wave back, probably.",
   ],
 };

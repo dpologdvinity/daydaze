@@ -187,8 +187,8 @@ export async function flushVisits(adopt: Adopt): Promise<void> {
   }
 }
 
-/** Joining a live city event: the server checks it is on and pays the Street
- * XP once per occurrence. Paid locally first; a join that can't be sent (the
+/** Joining a live city event: the server checks it is on and pays its
+ * ladder's XP (Street or Fame) once per occurrence. Paid locally first; a join that can't be sent (the
  * event ends within minutes) is lost and the next save sync drops its claim. */
 export async function reportCityEvent(
   event: Pick<CityEvent, "kind" | "slot">,
@@ -236,7 +236,7 @@ export async function reportEventNights(
   if (current() === id && result.ok) adoptNow(result.value);
 }
 
-/** A finished shift: the server judges the result, pays the Hustle XP (half
+/** A finished shift: the server judges the result, pays the job-ladder XP (half
  * past the day's third shift) and spaces shifts apart. Paid locally first; a
  * shift that can't be sent is lost and the next save sync drops its XP. Not
  * retried: a second send of the same shift would be refused as too soon, or
