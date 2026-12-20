@@ -166,24 +166,28 @@ type Spot = { player: [number, number, number]; cam: [number, number, number] };
 /** The player's and camera's world positions (dev build: `__dd`, and the
  * canvas's `camera()` accessor from the dev probe). */
 async function spot(page: Page): Promise<Spot> {
-  return page.evaluate(() => {
-    const get = (o: unknown, k: string): unknown =>
-      typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined;
-    const toArray = (v: unknown): [number, number, number] => {
-      const f = get(v, "toArray");
-      const a: unknown =
-        typeof f === "function" ? Reflect.apply(f, v, []) : undefined;
-      const n = (i: number) => Number(get(a, String(i)));
-      return [n(0), n(1), n(2)];
-    };
-    const cam = get(document.querySelector("canvas"), "camera");
-    const camera: unknown =
-      typeof cam === "function" ? Reflect.apply(cam, undefined, []) : undefined;
-    return {
-      player: toArray(get(get(Reflect.get(window, "__dd"), "player"), "pos")),
-      cam: toArray(get(camera, "position")),
-    };
-  });
+  return page
+    .getByRole("img", { name: "3D room view" })
+    .evaluate((canvasEl) => {
+      const get = (o: unknown, k: string): unknown =>
+        typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined;
+      const toArray = (v: unknown): [number, number, number] => {
+        const f = get(v, "toArray");
+        const a: unknown =
+          typeof f === "function" ? Reflect.apply(f, v, []) : undefined;
+        const n = (i: number) => Number(get(a, String(i)));
+        return [n(0), n(1), n(2)];
+      };
+      const cam = get(canvasEl, "camera");
+      const camera: unknown =
+        typeof cam === "function"
+          ? Reflect.apply(cam, undefined, [])
+          : undefined;
+      return {
+        player: toArray(get(get(Reflect.get(window, "__dd"), "player"), "pos")),
+        cam: toArray(get(camera, "position")),
+      };
+    });
 }
 
 const near = (a: [number, number, number], x: number, z: number, r: number) =>
