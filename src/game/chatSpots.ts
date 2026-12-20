@@ -21,6 +21,11 @@ export const CHAT_SPOTS: Partial<Record<RoomId, readonly ChatSpot[]>> = {
   galleria: [{ at: [3.4, 5.2], seed: 31, size: 3 }],
   // on the landing, between the benches and the bar
   marina: [{ at: [-1.6, 5.4], seed: 17, size: 2 }],
+  // visitors in the ward corridor, shoppers by the front racks, players by the door
+  hospital: [{ at: [-1.8, 0.2], seed: 51, size: 2 }],
+  dealership: [{ at: [5.8, -2.2], seed: 52, size: 2 }],
+  "thrift-temple": [{ at: [0.3, -0.6], seed: 53, size: 2 }],
+  "laser-tag": [{ at: [5.2, 6.0], seed: 54, size: 3 }],
   // two by the piano, clear of the stools
   "back-room": [{ at: [-4.4, 1.4], seed: 61, size: 2 }],
   // friends on the sand, and a pair comparing boards

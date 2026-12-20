@@ -32,6 +32,10 @@ on:
         required: false
         default: 2
         type: number
+      pr:
+        required: false
+        default: ""
+        type: string
     secrets:
       ARTIFACTS_TOKEN:
         required: false
@@ -197,13 +201,15 @@ jobs:
       - id: publish
         if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         env:
+          PR: ${{ inputs.pr || github.event.pull_request.number }}
           REF: ${{ github.head_ref || github.ref_name }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           REPO: ${{ github.repository }}
         run: |
           python3 -m venv /tmp/pil && /tmp/pil/bin/pip install -q pillow
           slugify() { tr '/' '-' | tr -c 'A-Za-z0-9._\n-' '-'; }
-          slug=$(printf '%s\n' "$REF" | slugify)
+          branch_slug=$(printf '%s\n' "$REF" | slugify)
+          slug=${PR:+$PR-}$branch_slug
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # each publish is one orphan commit pushed with a lease, so the branch
@@ -232,7 +238,8 @@ jobs:
             branches=$(git ls-remote --heads origin | sed 's|.*refs/heads/||' | slugify)
             for dir in site/*/; do
               name=$(basename "$dir")
-              printf '%s\n' "$branches" | grep -qxF "$name" || rm -rf "$dir"
+              branch=$(printf '%s\n' "$name" | sed -E 's/^[0-9]+-//')
+              printf '%s\n' "$branches" | grep -qxF "$branch" || rm -rf "$dir"
             done
             {
               echo "# Daydaze screenshots"

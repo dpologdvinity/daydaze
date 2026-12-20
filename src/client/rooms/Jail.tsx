@@ -15,6 +15,7 @@ import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { VenuePeople } from "./shared/VenuePeople.tsx";
 
 const CONTEXT: DialogueContext = {
   venue: "jail",
@@ -154,6 +155,24 @@ export function Jail({ onPick }: { onPick: PickHandler }) {
           yaw={0.6}
           position={[4.7, DESK_TOP + 0.02, 1.3]}
         />
+        {/* a mop bucket and a laundry cart parked by the gate */}
+        <Prop
+          model="wooden_bucket_01"
+          dir="shops"
+          width={0.4}
+          depth={0.4}
+          height={0.4}
+          position={[-5.4, 0, 3.4]}
+        />
+        <Prop
+          model="tool_cart"
+          dir="nightlife"
+          width={0.7}
+          depth={0.45}
+          height={0.85}
+          yaw={Math.PI / 2}
+          position={[5.5, 0, -0.4]}
+        />
       </Suspense>
       <TalkingNpc
         name="Officer Dee"
@@ -167,6 +186,7 @@ export function Jail({ onPick }: { onPick: PickHandler }) {
         situation="greeting-first"
         context={CONTEXT}
       />
+      <VenuePeople room="jail" />
     </>
   );
 }
