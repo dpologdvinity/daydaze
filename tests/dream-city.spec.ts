@@ -2,6 +2,7 @@
 // shader or console errors, and a storefront's doorway must lead inside
 // without a cut. Check the low-tier render budget once the street props load.
 import { expect, test, type Page } from "@playwright/test";
+import { WALK_INS } from "../src/game/city/walkIns.ts";
 import { recordTestMap } from "./test-map.ts";
 
 // on main, record which files each test loads (scripts/select-tests.ts)
@@ -155,5 +156,74 @@ for (const [spot, at, triangleLimit] of [
     expect(calls).toBeGreaterThan(0);
     expect.soft(triangles).toBeLessThan(triangleLimit);
     expect.soft(calls).toBeLessThan(250);
+  });
+}
+
+/**
+ * What a walk-in room adds to the low tier's frame (#666): the city at the
+ * venue's doorway, facing in, with the room (it must mount: the doorway pins
+ * it) and without (`interiors=0`). The renderer's counters lag a frame, so
+ * each reading waits for three refreshes after the room is in. The delta is
+ * logged as `walk-in-cost`; src/game/city/budget.test.ts prices each room
+ * with these numbers, so refresh its table from the log when a room changes.
+ */
+for (const w of WALK_INS) {
+  test(`real city: ${w.venue}'s room mounts at its doorway and costs a bounded frame`, async ({
+    page,
+  }) => {
+    test.setTimeout(420_000);
+    const errors = await prepareCityPage(page);
+    const canvas = page.getByRole("img", { name: "3D room view" });
+    const [nx, nz] = w.aperture.normal;
+    const x = (w.aperture.center[0] + nx * 0.5).toFixed(2);
+    const z = (w.aperture.center[1] + nz * 0.5).toFixed(2);
+    const yaw = Math.atan2(nx, nz).toFixed(3);
+    const query = `room=city&quality=low&time=14:00&date=2026-06-15&weather=clear&market=0&at=${x},${z}&yaw=${yaw}`;
+    const read = async (extra: string) => {
+      await page.goto(`/?${query}${extra}`, { waitUntil: "commit" });
+      await expect(canvas).toHaveAttribute("data-frames", "10", {
+        timeout: 200_000,
+      });
+      if (!extra)
+        await expect(canvas).toHaveAttribute(
+          "data-interiors",
+          new RegExp(`(^|,)${w.venue}(,|$)`),
+          { timeout: 200_000 },
+        );
+      // let the room's materials compile and the counters refresh
+      return canvas.evaluate(
+        (element) =>
+          new Promise<{ calls: number; triangles: number }>((resolve) => {
+            let seen = 0;
+            const observer = new MutationObserver(() => {
+              if (++seen < 3) return;
+              observer.disconnect();
+              resolve({
+                calls: Number(element.dataset["calls"]),
+                triangles: Number(element.dataset["triangles"]),
+              });
+            });
+            observer.observe(element, {
+              attributes: true,
+              attributeFilter: ["data-calls"],
+            });
+          }),
+      );
+    };
+    const withRoom = await read("");
+    const without = await read("&interiors=0");
+    await expect(canvas).not.toHaveAttribute(
+      "data-interiors",
+      new RegExp(w.venue),
+    );
+    const calls = withRoom.calls - without.calls;
+    const triangles = withRoom.triangles - without.triangles;
+    console.log(
+      `walk-in-cost ${w.venue} calls=${calls} triangles=${triangles} with=${withRoom.calls}/${withRoom.triangles} without=${without.calls}/${without.triangles}`,
+    );
+    // a room, not a second city: its contents stay well under the frame's
+    // draw call allowance (the budget test prices the rest)
+    expect(calls).toBeLessThan(150);
+    expect(errors).toEqual([]);
   });
 }

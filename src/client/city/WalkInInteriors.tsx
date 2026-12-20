@@ -184,6 +184,7 @@ export function WalkInInteriors({
   const scratch = useMemo(() => new THREE.Vector3(), []);
   const feet = useRef<[number, number]>([0, 0]);
   const camera = useThree((state) => state.camera);
+  const canvas = useThree((state) => state.gl.domElement);
   const scene = useThree((state) => state.scene);
   const rooms = useRef<THREE.Group>(null);
   const doll = useRef<THREE.Object3D | null>(null);
@@ -228,9 +229,10 @@ export function WalkInInteriors({
   useEffect(
     () => () => {
       mountedInteriors.set({ venues: [] });
+      canvas.dataset.interiors = "";
       PLAYER_FILL.value.setRGB(0, 0, 0);
     },
-    [],
+    [canvas],
   );
   useFrame((state) => {
     // inside a walk-in venue she takes its fill too, so she is no
@@ -266,6 +268,8 @@ export function WalkInInteriors({
     if (next === venues) return;
     setVenues(next);
     mountedInteriors.set({ venues: next });
+    // tests read which rooms are mounted (data-interiors)
+    canvas.dataset.interiors = next.join(",");
   });
   return (
     <EmbeddedRoom.Provider value>
