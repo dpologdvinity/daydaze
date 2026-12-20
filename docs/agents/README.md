@@ -53,7 +53,13 @@ fresh capture and approval.
    taken at: confirm it matches the PR and inspect every shot. Its gallery
    link opens the same shots as JPEGs on the `screenshots` branch. Fork PRs
    have neither: download the `screenshots` artifact from the run. If the
-   capture failed or no copy is available, push a new commit.
+   capture failed or no copy is available, re-run the failed jobs of the PR
+   screenshots run (`gh run rerun <run-id> --failed`): it recaptures on the
+   same test merge commit, replaces the failed shard's artifact and the merged
+   `screenshots` artifact, and updates the comment, so the new capture needs
+   its own approval like any other. Re-running a run whose head the PR has
+   since left fails (no gallery or comment is published for it); use the run
+   for the current head. Push a new commit only when the code needs to change.
 2. On the run page, select **Review deployments**, then **screenshot-review**.
    Approve only after the images pass review. The environment records the
    approval and has no deployment steps. The required check then reports
