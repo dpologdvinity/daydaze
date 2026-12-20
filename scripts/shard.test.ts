@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
+import { WALK_INS } from "../src/game/city/walkIns.ts";
 import {
   computeShardGrep,
   extractTestTitles,
@@ -22,6 +23,10 @@ test("extractTestTitles reads test titles in definition order", () => {
     "real city: Nightlife Row renders within the low-tier budget",
     "real city: beach renders within the low-tier budget",
     "real city: park gate renders within the low-tier budget",
+    ...WALK_INS.map(
+      ({ venue }) =>
+        `real city: ${venue}'s room mounts at its doorway and costs a bounded frame`,
+    ),
   ]);
 });
 

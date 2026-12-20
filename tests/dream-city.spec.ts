@@ -167,13 +167,30 @@ for (const [spot, at, triangleLimit] of [
  * logged as `walk-in-cost`; src/game/city/budget.test.ts prices each room
  * with these numbers, so refresh its table from the log when a room changes.
  */
-for (const w of WALK_INS) {
-  test(`real city: ${w.venue}'s room mounts at its doorway and costs a bounded frame`, async ({
+// Literal IDs let scripts/shard.ts enumerate these tests without importing game code.
+for (const venue of [
+  "filipino-joint",
+  "ube-bakery",
+  "boba-matcha",
+  "ramen-shop",
+  "sushi-bar",
+  "kamayan-hall",
+  "halo-halo-cafe",
+  "velvet-room",
+  "pulse",
+  "la-noche",
+  "karaoke",
+  "bowling",
+  "warehouse",
+] as const) {
+  test(`real city: ${venue}'s room mounts at its doorway and costs a bounded frame`, async ({
     page,
   }) => {
     test.setTimeout(420_000);
     const errors = await prepareCityPage(page);
     const canvas = page.getByRole("img", { name: "3D room view" });
+    const w = WALK_INS.find((entry) => entry.venue === venue);
+    if (!w) throw new Error(`Missing walk-in: ${venue}`);
     const [nx, nz] = w.aperture.normal;
     const x = (w.aperture.center[0] + nx * 0.5).toFixed(2);
     const z = (w.aperture.center[1] + nz * 0.5).toFixed(2);

@@ -4,8 +4,8 @@
 // measure; the useful ones are JS script time per frame, long tasks and heap.
 // Usage (against `npm run preview` on 4173):
 //   BASE_URL=http://localhost:4173 node --experimental-strip-types scripts/perf-profile.ts [area...]
-// Areas: spawn nightlife park beachside pulse walkin (default: all).
-// `walkin` starts on the sidewalk facing Steam Ladle's door, walks in and
+// Areas: spawn nightlife park beachside pulse walk-in (default: all).
+// `walk-in` starts on the sidewalk facing Steam Ladle's door, walks in and
 // backs out: its links and max frame time show a mount or shader stall at the
 // threshold (#666).
 import { chromium } from "@playwright/test";
@@ -17,7 +17,7 @@ const AREAS: Record<string, string> = {
   park: "room=city&time=14:00&at=254,-280",
   beachside: "room=city&time=14:00&at=-100,262",
   pulse: "room=pulse",
-  walkin: "room=city&time=14:00&at=64,106.8&yaw=-1.571",
+  "walk-in": "room=city&time=14:00&at=64,106.8&yaw=-1.571",
 };
 const wanted = process.argv.slice(2);
 const names = wanted.length ? wanted : Object.keys(AREAS);
@@ -204,7 +204,7 @@ for (const name of names) {
   const phases =
     name === "pulse"
       ? ["arrive", "stand"]
-      : name === "walkin"
+      : name === "walk-in"
         ? ["arrive", "stand", "walk", "back"]
         : ["arrive", "stand", "walk"];
   const rows: string[] = [];
