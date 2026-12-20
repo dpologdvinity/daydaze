@@ -10,7 +10,7 @@ import { Prop } from "../shared/Prop.tsx";
 // The east wall is far from the room's three lights, so the plum lacquer and
 // gold read black: lift both (color multipliers above 1 are fine in linear
 // space), and lower the metal, which reflects nothing without an environment.
-const LIFT = new Color(2.6, 2.3, 2.6);
+const LIFT = new Color(4.2, 3.6, 4.2);
 
 /** The glass-fronted vitrine, turned to face the room. */
 export function VioletVitrine() {
@@ -25,7 +25,7 @@ export function VioletVitrine() {
         height={2.4}
         yaw={VITRINE.yaw}
         shade={LIFT}
-        metalness={0.25}
+        metalness={0.15}
         position={[x, 0, z]}
       />
     </AssetSlot>
