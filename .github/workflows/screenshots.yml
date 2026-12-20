@@ -38,6 +38,9 @@ on:
       archive:
         description: URL of the run's permanent release on the artifacts repo
         value: ${{ jobs.gallery.outputs.archive }}
+      gallery-url:
+        description: URL of the in-browser gallery on the screenshots branch (empty when not published)
+        value: ${{ jobs.gallery.outputs.gallery-url }}
       artifact-url:
         description: URL of the immutable screenshots artifact
         value: ${{ jobs.gallery.outputs.artifact-url }}
@@ -147,6 +150,7 @@ jobs:
       contents: write
     outputs:
       archive: ${{ steps.archive.outputs.url }}
+      gallery-url: ${{ steps.publish.outputs.url }}
       artifact-url: ${{ steps.upload.outputs.artifact-url }}
     steps:
       - uses: actions/checkout@v7
@@ -184,10 +188,12 @@ jobs:
           ARCHIVE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           ARCHIVE_NOTES: "Shots: ${{ inputs.shots || 'tour' }}"
         run: shopt -s nullglob && bash scripts/archive-run.sh screenshots shots/*.png shots/README.md
-      - if: ${{ github.event_name != 'pull_request' }}
+      # Fork PRs have a read-only token and keep the artifact-only flow.
+      - id: publish
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         env:
-          REF: ${{ github.ref_name }}
-          SHA: ${{ github.sha }}
+          REF: ${{ github.head_ref || github.ref_name }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           REPO: ${{ github.repository }}
         run: |
           python3 -m venv /tmp/pil && /tmp/pil/bin/pip install -q pillow
@@ -238,6 +244,7 @@ jobs:
             git -C site commit -qm "screenshots: $REF at ${SHA:0:7}"
             if git -C site push --force-with-lease="screenshots:$base" origin "HEAD:refs/heads/screenshots"; then
               echo "Gallery: https://github.com/$REPO/tree/screenshots/$slug" >> "$GITHUB_STEP_SUMMARY"
+              echo "url=https://github.com/$REPO/tree/screenshots/$slug" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             sleep $((attempt * 10))
