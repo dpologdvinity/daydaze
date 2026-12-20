@@ -40,8 +40,10 @@ export type Prop = {
 
 /** How far the low tier draws any prop: the Meshy models run 1.5k to 7k
  * triangles each and the street lights alone have 300 spots, so drawing them
- * all (2.9M triangles at the beach) left SwiftShader under 1 fps. */
-export const LOW_RANGE = 50;
+ * all (2.9M triangles at the beach) left SwiftShader under 1 fps. 30 m is what
+ * keeps the park gate inside its 235-draw, 290k-triangle caps (budget.test.ts)
+ * with every prop priced as its twin. */
+export const LOW_RANGE = 30;
 /** Within this many meters a prop with a twin wears its full model on the
  * high tier; beyond it, the twin. The low tier only ever draws twins. */
 export const NEAR_FULL = 50;

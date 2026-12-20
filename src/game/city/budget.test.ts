@@ -265,15 +265,12 @@ test("traffic is priced from the shipped car bodies, more on a road than on a la
 // The far stand-in's 6k (standIn.ts, priced whole) comes on top of that, so
 // the two changes together put the gate at 286k (270k + 15k + 6k, rounded);
 // each alone fit 285k, both do not. 300k is still the budget.
-// The Meshy street props (#772) are now priced, as twins: up to 7k more near the
-// park, so the grid's cap is 294k; 300k is still the budget.
-const GRID_CAP = 294_000;
+const GRID_CAP = 290_000;
 
-test("the park gate, the dearest low-tier view, stays at or under 294k triangles", () => {
+test("the park gate, the dearest low-tier view, stays at or under 290k triangles", () => {
   const gate = lowTierCost([254, -270]);
   assert.ok(gate.triangles <= GRID_CAP, `${gate.triangles} triangles`);
-  // 245 (budget 250): the Meshy street props' twins add about 6 draws here (#772)
-  assert.ok(gate.drawCalls <= 245, `${gate.drawCalls} draw calls`);
+  assert.ok(gate.drawCalls <= 235, `${gate.drawCalls} draw calls`);
   // and every spot around it, on a fine grid (the dearest is a step off the gate)
   for (let x = 200; x <= 300; x += 8)
     for (let z = -320; z <= -230; z += 8) {
