@@ -74,11 +74,10 @@ const KITCHEN_APPROACH: readonly Vec2[] = [
 ];
 
 const ROUTES: readonly [string, readonly Vec2[]][] = [
-  [
-    "the first stove's cook spot",
-    [...KITCHEN_APPROACH, [3.8, -3.9], STOVES[0].cook],
-  ],
-  ["the second stove's cook spot", [...KITCHEN_APPROACH, STOVES[1].cook]],
+  ...STOVES.map((stove, n): [string, readonly Vec2[]] => [
+    `stove ${n + 1}'s cook spot`,
+    [...KITCHEN_APPROACH, [3.8, -3.9], stove.cook],
+  ]),
   // in the aisle between the station and the table, by the server
   ["the carving station", [[SERVER[0] + 0.15, SERVER[1] + 1.0]]],
   ["the proscenium's opening", [[PROSCENIUM.x, TABLE.z]]],
