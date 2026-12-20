@@ -207,6 +207,6 @@ test("the footprints the client draws as a failed-load stand-in are the room's b
   for (const [id, footprints] of rooms) {
     assert.ok(footprints.length > 0, id);
     for (const poly of footprints)
-      assert.ok(ROOMS[id].blockers.includes(poly), `${id} blocks its decor`);
+      assert.ok(ROOMS[id].blockers?.includes(poly), `${id} blocks its decor`);
   }
 });
