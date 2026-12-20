@@ -2361,16 +2361,6 @@ const SHOTS: {
       "room=city&view=room&quality=low&time=12:00&at=32,36&cam=32,58,12,32,54,50",
   },
   {
-    name: "city-trust-grille",
-    query:
-      "room=city&quality=low&time=12:00&at=-165,-4&cam=-158,1.7,-4,-165,7,-16",
-  },
-  {
-    name: "city-trust-grille-close",
-    query:
-      "room=city&quality=low&time=12:00&at=-165,-12&cam=-172,1.7,-11,-165,7.5,-16",
-  },
-  {
     name: "skydeck-roof",
     query:
       "room=city&view=room&quality=low&time=12:00&at=32,100&cam=32,40,98,32,36,114",

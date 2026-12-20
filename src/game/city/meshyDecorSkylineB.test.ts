@@ -1,5 +1,5 @@
 // Skyline B's Meshy decor (meshyDecor.ts): the Vesper Hotel's canopy and roof
-// planters, City Trust's grille and the Skydeck's roof pavilion. Nothing here is
+// planters and the Skydeck's roof pavilion. Nothing here is
 // solid, so these tests prove that: the street pieces hang above a walker's
 // head and out over the sidewalk, and the roof pieces stand on their building's
 // roof inside its footprint, clear of the roof units realFacade.ts puts there.
@@ -18,12 +18,9 @@ const HEAD_CLEARANCE = 2;
 const SLAB_DROP = 0.14;
 /** A tower's mechanical crown rises this far over its roof (realFacade.ts). */
 const CROWN_BOX = 3.5;
-/** A tower's ground floor is this tall (realFacade.ts `groundHeight`). */
-const GROUND_FLOOR = 5.5;
 
 const FACADE: readonly (readonly [string, string])[] = [
   ["vesper-hotel-copper-leaf-canopy", "vesper-hotel"],
-  ["city-trust-starwell-grille", "city-trust"],
 ];
 const ROOF: readonly (readonly [string, string])[] = [
   ["vesper-hotel-catalpa-planter-1", "vesper-hotel"],
@@ -66,14 +63,13 @@ test("every Skyline B model is registered in its venue's folder", () => {
   for (const [id, folder] of [
     ["copper-leaf-canopy", "vesper-hotel"],
     ["catalpa-roof-planter", "vesper-hotel"],
-    ["starwell-grille", "city-trust"],
     ["meteor-roof-pavilion", "skydeck"],
     ["celestial-roof-stone-blockout", "skydeck"],
   ] as const)
     assert.equal(MESHY_PROPS[id], folder);
 });
 
-test("the facade pieces hang on their street faces over a walker's head", () => {
+test("the facade piece hangs on its street face over a walker's head", () => {
   for (const [id, venue] of FACADE) {
     const p = piece(id);
     const b = building(venue);
@@ -97,7 +93,7 @@ test("the facade pieces hang on their street faces over a walker's head", () => 
   }
 });
 
-test("the canopy hangs in the street's open air and the grille clears the door's strobe", () => {
+test("the canopy hangs in the street's open air", () => {
   const canopy = piece("vesper-hotel-copper-leaf-canopy");
   const [, , depth] = sizeOf(canopy);
   // out over the sidewalk, a body's width past its tip, nothing is solid
@@ -106,12 +102,6 @@ test("the canopy hangs in the street's open air and the grille clears the door's
     canopy.position[2] + Math.cos(canopy.yaw) * depth * 0.5,
   ];
   assert.equal(isBlocked(CITY_AREA, under), false);
-  // the heist's strobe sits at 4.2 m over City Trust's door (Heist.tsx), 0.35 m tall
-  const grille = piece("city-trust-starwell-grille");
-  assert.ok(grille.position[1] >= 4.2 + 0.35);
-  assert.ok(grille.position[1] >= GROUND_FLOOR);
-  const door = -165;
-  assert.ok(Math.abs(grille.position[0] - door) < 0.01, "centered on the door");
 });
 
 test("the roof pieces stand on their roof, whole foot inside the footprint", () => {

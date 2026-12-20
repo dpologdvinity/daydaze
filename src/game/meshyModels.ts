@@ -45,7 +45,6 @@ export const MESHY_PROPS = {
   "golden-hour-cornice": "exchange-block",
   "copper-leaf-canopy": "vesper-hotel",
   "catalpa-roof-planter": "vesper-hotel",
-  "starwell-grille": "city-trust",
   "meteor-roof-pavilion": "skydeck",
   "celestial-roof-stone-blockout": "skydeck",
 } as const satisfies Record<
@@ -74,7 +73,6 @@ export const MESHY_PROPS = {
   | "glass-tower"
   | "exchange-block"
   | "vesper-hotel"
-  | "city-trust"
   | "skydeck"
 >;
 

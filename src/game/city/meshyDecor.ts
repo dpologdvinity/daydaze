@@ -4,8 +4,8 @@
 // finial on a Chinatown roof; and the skyline A group, issues #920 to #923:
 // crowns, finials, a facade bay and a frieze on the Arcade Square, the Glass
 // Tower, the Museo and the Exchange Block; and the skyline B group, issues
-// #924, #925 and #927: a canopy, roof planters, a grille and a roof pavilion
-// on the Vesper Hotel, City Trust and the Skydeck). Each piece is a registered Meshy model (see
+// #924 and #927: a canopy, roof planters and a roof pavilion on the Vesper
+// Hotel and the Skydeck). Each piece is a registered Meshy model (see
 // meshyModels.ts), fitted by one uniform scale from its native size, standing
 // at a pose in city meters. A piece that walkers can touch lists its solid
 // footprint beside it, so the model and its blockers cannot drift apart;
@@ -31,7 +31,6 @@ const NATIVE = {
   "golden-hour-cornice": [3, 1.211, 0.237],
   "copper-leaf-canopy": [5, 1.587, 1.84],
   "catalpa-roof-planter": [2.444, 3, 1.308],
-  "starwell-grille": [2, 1.108, 0.165],
   "meteor-roof-pavilion": [5, 4.388, 4.985],
   "celestial-roof-stone-blockout": [1.687, 3, 0.567],
 } as const satisfies Partial<
@@ -380,15 +379,12 @@ const MUSEO_SUNDIAL: DecorPiece = (() => {
   };
 })();
 
-// Skyline B (issues #924, #925 and #927): the Vesper Hotel's canopy and roof
-// planters, City Trust's grille and the Skydeck's roof pavilion. All three are
-// tower buildings (realFacade.ts): a 5.5 m ground floor, a roof slab 0.14 m
-// under the height, and a mechanical crown 3.5 m tall over the middle 60% of
-// the roof. Nothing here is solid: the canopy and grille hang over a walker's
-// head and the rest stand on roofs. The Vesper Hotel and the Skydeck front
-// south like skyline A's buildings; City Trust, north of the avenue, fronts north.
-const TOWER_GROUND = 5.5;
-const NORTH: Vec2 = [0, 1];
+// Skyline B (issues #924 and #927): the Vesper Hotel's canopy and roof
+// planters and the Skydeck's roof pavilion. Both are tower buildings
+// (realFacade.ts): a roof slab 0.14 m under the height, and a mechanical crown
+// 3.5 m tall over the middle 60% of the roof. Nothing here is solid: the
+// canopy hangs over a walker's head and the rest stand on roofs. Both front
+// south like skyline A's buildings.
 
 // Vesper Hotel (x 18 to 46, z 48 to 96, 52 m), front on z 48 facing south.
 // The copper-leaf canopy hangs over the middle of the street face, its glass
@@ -418,31 +414,6 @@ const HOTEL_PLANTERS = [HOTEL.x0 + 4, HOTEL.x1 - 4].map((x, i) =>
     [x, HOTEL.height - SLAB, HOTEL.z0 + 3.2],
   ),
 );
-
-// City Trust (x -184 to -146, z -60 to -16, 58 m), front on z -16 facing north
-// over Main Avenue, its door at x -165 (heist.ts). The starwell grille is
-// fitted 8 m across over the door, on the first floor above the 5.5 m ground
-// floor, clear of the heist's strobe at 4.2 m.
-const TRUST = { x0: -184, x1: -146, z1: -16 } as const;
-const TRUST_GRILLE: DecorPiece = (() => {
-  const base = {
-    id: "city-trust-starwell-grille",
-    model: "starwell-grille",
-    scale: 4,
-    blockers: [],
-    reach: FACADE_REACH,
-  } as const;
-  const [, , depth] = sizeOf({ ...base, position: [0, 0, 0], yaw: 0 });
-  return {
-    ...base,
-    ...onWall(
-      [(TRUST.x0 + TRUST.x1) / 2, TRUST.z1],
-      NORTH,
-      depth,
-      TOWER_GROUND + 0.3,
-    ),
-  };
-})();
 
 // Skydeck (x 18 to 46, z 104 to 132, 30 m), front on z 104 facing south. The
 // roof's front margin is only 5.6 m, so the pavilion stands on top of the
@@ -479,7 +450,6 @@ export const DECOR: readonly DecorPiece[] = [
   MUSEO_SUNDIAL,
   HOTEL_CANOPY,
   ...HOTEL_PLANTERS,
-  TRUST_GRILLE,
   DECK_PAVILION,
   DECK_STONE,
 ];
