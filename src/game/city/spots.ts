@@ -104,12 +104,19 @@ function isClear(pos: Vec2, yaw: number, gap: number, look: Look): boolean {
     cam[1] - CAMERA_OVER_KERB * Math.cos(yaw),
   ];
   if (onRoad(cam) && onRoad(back)) return false;
-  const behind: Vec2 = [pos[0] + (pos[0] - cam[0]), pos[1] + (pos[1] - cam[1])];
+  // the view ray on past the player, to the wall behind her (the door's
+  // distance, 3 m at least): nothing farther shows
+  const reach = Math.max(Math.hypot(...sub(pos, look.target)), 3) + 0.5;
+  const toPlayer = Math.hypot(...sub(pos, cam)) || 1;
+  const behind: Vec2 = [
+    pos[0] + ((pos[0] - cam[0]) / toPlayer) * reach,
+    pos[1] + ((pos[1] - cam[1]) / toPlayer) * reach,
+  ];
   for (const t of gap > 0 ? THINGS : []) {
     if (Math.hypot(...sub(t, pos)) < gap) return false;
     // the line to the door and the line to the player (a sideways slide moves them apart)
     if (segmentGap(t, cam, look.target) < gap) return false;
-    // the ray on past the player: a pole behind her still crosses her on screen
+    // a pole between her and the wall still crosses her on screen
     if (segmentGap(t, cam, behind) < gap) return false;
   }
   // cars along the whole player-to-camera line, not just its ends
