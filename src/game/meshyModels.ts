@@ -19,6 +19,11 @@ export const MESHY_PROPS = {
   "surf-shack-pearl-crest": "surf-shack",
   "daydaze-skatepark-moonshot": "skatepark",
   "daydaze-catwalk-golden-step": "the-catwalk",
+  "kamayan-hall-bamboo-proscenium": "kamayan-hall",
+  "kamayan-hall-feast-centerpiece": "kamayan-hall",
+  "daydaze-cookoff-golden-leaf": "kamayan-hall",
+  "halo-halo-haus-sundae-pediment": "halo-halo-haus",
+  "purple-pandesal-ube-display": "purple-pandesal-bakery",
 } as const satisfies Record<
   string,
   | "food"
@@ -31,6 +36,9 @@ export const MESHY_PROPS = {
   | "surf-shack"
   | "skatepark"
   | "the-catwalk"
+  | "kamayan-hall"
+  | "halo-halo-haus"
+  | "purple-pandesal-bakery"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;
