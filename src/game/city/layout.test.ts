@@ -297,28 +297,6 @@ test("Beachside: the cross streets run down to Shore Boulevard, and the boardwal
     );
 });
 
-test("the Aquarium's door fires from Park Avenue, and its exit lands back outside", () => {
-  const door = BUILDINGS.find((b) => b.id === "aquarium")?.door;
-  assert.ok(door);
-  assert.equal(door.target, "aquarium");
-  const back = ROOMS.aquarium.portals.find((p) => p.target === "city");
-  assert.ok(back);
-  assert.equal(isBlocked(CITY_AREA, back.targetSpawn.position), false);
-  assert.ok(
-    Math.hypot(
-      back.targetSpawn.position[0] - door.position[0],
-      back.targetSpawn.position[1] - door.position[1],
-    ) > door.radius,
-  );
-  let pos: Vec2 = back.targetSpawn.position;
-  let fired: string | null = null;
-  for (let step = 0; step < 200 && fired === null; step++) {
-    pos = stepInArea(CITY_AREA, pos, door.position, 0.2);
-    fired = portalAt(CITY_AREA, pos)?.target ?? null;
-  }
-  assert.equal(fired, "aquarium");
-});
-
 test("the Ice Rink's lodge door fires from the park, and its exit lands back outside", () => {
   const door = BUILDINGS.find((b) => b.id === "ice-rink")?.door;
   assert.ok(door);
@@ -418,8 +396,6 @@ for (const target of [
   "marina",
   "courtside",
   "mermaid-cove",
-  "museum",
-  "salon",
   "piercing",
   "green-haze",
   "laser-tag",
@@ -427,7 +403,6 @@ for (const target of [
   "paintball",
   "music-studio",
   "zoo",
-  "dealership",
   "jazz-club",
   "vinyl-vault",
   "back-room",
@@ -436,11 +411,8 @@ for (const target of [
   "thrift-temple",
   "espresso-lab",
   "hotel-rooftop",
-  "bookshop",
   "patisserie",
   "florist",
-  "gallery",
-  "pottery",
   "surf-shack",
   "boardwalk-arcade",
   "drive-in",

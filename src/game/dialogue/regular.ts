@@ -100,6 +100,106 @@ export const regularBank: RoleBank = {
   ],
   tapped: [
     {
+      text: "Odette doesn't write the menu down. You just tell her your mood and she improvises.",
+      when: { venue: "back-room" },
+      weight: 6,
+    },
+    {
+      text: "I found this door by accident two years ago. Now I'm basically furniture.",
+      when: { venue: "back-room" },
+      weight: 6,
+    },
+    {
+      text: "Sit at the bar if you want to talk, the booths if you don't. Unspoken rule.",
+      when: { venue: "back-room" },
+      weight: 6,
+    },
+    {
+      text: "The piano in the corner is out of tune on purpose. Don't ask me why. It sounds right.",
+      when: { venue: "back-room" },
+      weight: 6,
+    },
+    {
+      text: "Shh, the walnut bar has been here longer than all of us, so be nice to it.",
+      when: { venue: "back-room" },
+      weight: 6,
+    },
+    {
+      text: "Best seat is the third stool. The Edison bulb makes everybody look like a film star.",
+      when: { venue: "back-room" },
+      weight: 6,
+    },
+    {
+      text: "Odette's eights-are-wild rules are the only rules I follow anywhere.",
+      when: { venue: "back-room" },
+      weight: 6,
+    },
+    {
+      text: "Nobody checks a phone in here. The brick eats the signal and I love it.",
+      when: { venue: "back-room" },
+      weight: 6,
+    },
+    {
+      text: "I come for the candlelight. The cards are an excuse to stay.",
+      when: { venue: "back-room" },
+      weight: 6,
+    },
+    {
+      text: "If the bookcase door sticks, lean on it. It likes a little confidence.",
+      when: { venue: "back-room" },
+      weight: 6,
+    },
+    {
+      text: "I'm on my third time through the one with the talking car. Don't judge me.",
+      when: { venue: "video-store" },
+      weight: 6,
+    },
+    {
+      text: "Tasha keeps a staff-pick shelf and she has never once steered me wrong.",
+      when: { venue: "video-store" },
+      weight: 6,
+    },
+    {
+      text: "Comedy aisle is for Friday nights, drama aisle is for rainy Sundays. Simple.",
+      when: { venue: "video-store" },
+      weight: 6,
+    },
+    {
+      text: "I still have a late fee from 1999 and I'm choosing to believe it expired.",
+      when: { venue: "video-store" },
+      weight: 6,
+    },
+    {
+      text: "Be kind, rewind. That's the only rule and I live by it.",
+      when: { venue: "video-store" },
+      weight: 6,
+    },
+    {
+      text: "Fun fact: the cardboard standee by the door has seen every release since I started coming.",
+      when: { venue: "video-store" },
+      weight: 6,
+    },
+    {
+      text: "I like renting more than streaming. Picking is half the movie.",
+      when: { venue: "video-store" },
+      weight: 6,
+    },
+    {
+      text: "If the box art has a sunset and a lone figure, that's a good one. Trust me.",
+      when: { venue: "video-store" },
+      weight: 6,
+    },
+    {
+      text: "Pop a bag of popcorn from the counter and take the long way down the aisles.",
+      when: { venue: "video-store" },
+      weight: 6,
+    },
+    {
+      text: "Wait, that one's already out? Somebody in this store has my taste, and I respect it.",
+      when: { venue: "video-store" },
+      weight: 6,
+    },
+    {
       text: "Pull up a cushion. I always carry a little extra, come see me every day.",
       weight: 8,
       when: { venue: "green-haze", tier: "adult" },

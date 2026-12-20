@@ -1446,6 +1446,7 @@ const SHOTS: {
       await expect(page.getByRole("timer")).toContainText("Time left");
     },
   },
+  { name: "precinct", query: "room=precinct" },
   {
     name: "hospital",
     query: "room=hospital",
@@ -1561,6 +1562,36 @@ const SHOTS: {
       );
     },
   })),
+  {
+    // game-show night: the host and the glowing pad on the Hotel Rooftop
+    name: "game-show-night-hotel-rooftop",
+    query:
+      "room=hotel-rooftop&night=game-show-night&quality=low&time=23:30&cam=1,2.4,5.5,3.9,0.8,1.4",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => document.querySelector("canvas")?.dataset.frames === "10",
+        null,
+        { timeout: 300_000 },
+      );
+    },
+  },
+  {
+    // game-show night: a round open, the host's buzz line and the right answer lit
+    name: "game-show-night-round",
+    query: "room=hotel-rooftop&night=game-show-night&quality=low&time=23:30",
+    act: async (page: Page) => {
+      await avatarReady(page);
+      await page
+        .getByRole("button", { name: "Play Buzzer & Wheel with the host" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Buzzer & Wheel" });
+      await expect(dialog).toBeVisible({ timeout: 120_000 });
+      await dialog.getByRole("button", { name: "Play" }).click();
+      await dialog.getByRole("button", { name: "Buzz in!" }).click();
+      await expect(dialog.locator(".gs-answer").first()).toBeVisible();
+    },
+  },
   {
     // trivia night: the hosted round open, the host's welcome and a first answer
     name: "trivia-night-round",
@@ -2850,6 +2881,22 @@ const SHOTS: {
     name: "city-heist-hands-up",
     query:
       "room=city&view=room&time=22:00&heist=30&heistend=caught&at=-170,9&cam=-177,1.7,-3,-184.5,1.3,-10.6",
+    act: furnitureReady,
+  },
+  {
+    // the flash mob: sixteen dancers in a block on the glowing floor in
+    // Downtown Plaza (slot 1000's mob, 20 s in, fully gathered)
+    name: "city-flashmob",
+    query:
+      "room=city&view=room&time=20:00&flashmob=20&at=-22,18&cam=-17,5,12,-26,0.8,30",
+    act: furnitureReady,
+  },
+  {
+    // the celebrity sighting: the star under her beam with fans ringed round
+    // (slot 1000's sighting, 70 s in, standing at the end of her walk)
+    name: "city-celebrity",
+    query:
+      "room=city&view=room&time=20:00&celebrity=70&at=38,26&cam=43,5.5,31,30,0.8,18",
     act: furnitureReady,
   },
   {
