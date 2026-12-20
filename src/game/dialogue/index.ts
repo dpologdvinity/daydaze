@@ -36,6 +36,14 @@ import { captainBank } from "./captain.ts";
 import { crewBank } from "./crew.ts";
 import { gardenerBank } from "./gardener.ts";
 import { dealerBank } from "./dealer.ts";
+import {
+  carShopperBank,
+  inmateBank,
+  nurseBank,
+  patientBank,
+  tagPlayerBank,
+  thriftShopperBank,
+} from "./venue-folk.ts";
 import type { DialogueRole, RoleBank } from "./types.ts";
 
 /**
@@ -78,4 +86,10 @@ export const LINE_BANKS: Record<DialogueRole, RoleBank> = {
   dealer: dealerBank,
   motorist: motoristBank,
   pedestrian: pedestrianBank,
+  nurse: nurseBank,
+  patient: patientBank,
+  inmate: inmateBank,
+  "car-shopper": carShopperBank,
+  "thrift-shopper": thriftShopperBank,
+  "tag-player": tagPlayerBank,
 };
