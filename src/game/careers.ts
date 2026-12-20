@@ -5,7 +5,7 @@
 // rank pays a one-time bonus. Nothing is locked, ranks only pay more. Pure.
 import { JOBS, type Job, type ShiftsSave } from "./shifts.ts";
 
-export const CAREERS = ["chef", "cafe", "zoo"] as const;
+export const CAREERS = ["chef", "cafe", "zoo", "cop"] as const;
 export type CareerId = (typeof CAREERS)[number];
 
 export type CareerDef = {
@@ -36,6 +36,12 @@ export const CAREER_DEFS: Record<CareerId, CareerDef> = {
     where: "Work feeding time at the zoo.",
     jobs: ["feeding"],
     ranks: ["Volunteer", "Feeder", "Keeper", "Senior keeper", "Head keeper"],
+  },
+  cop: {
+    label: "Police",
+    where: "Work a patrol shift at the Precinct.",
+    jobs: ["patrol"],
+    ranks: ["Cadet", "Officer", "Senior officer", "Sergeant", "Lieutenant"],
   },
 };
 
