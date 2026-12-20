@@ -4077,6 +4077,33 @@ test("Trivia night: the host's pad opens a hosted round, and only on the night",
   expect(errors).toEqual([]);
 });
 
+test("Game-show night: the host's pad opens Buzzer & Wheel, and only on the night", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto(`${STILL}&room=hotel-rooftop&night=game-show-night`);
+  await page
+    .getByRole("button", { name: "Play Buzzer & Wheel with the host" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Buzzer & Wheel" });
+  await expect(dialog.getByText("Host:")).toBeVisible();
+  await dialog.getByRole("button", { name: "Play" }).click();
+  await expect(dialog.getByText("Round 1 of 8")).toBeVisible();
+  // buzz on the first clue, answer, and see the right one lit
+  await dialog.getByRole("button", { name: "Buzz in!" }).click();
+  await dialog.locator(".gs-answer").first().click();
+  await expect(dialog.locator('.gs-answer[data-state="right"]')).toBeVisible();
+  await dialog.getByRole("button", { name: "Close Buzzer & Wheel" }).click();
+  await expect(dialog).toBeHidden();
+  // another night on the same roof has no host and no button
+  await page.goto(`${STILL}&room=hotel-rooftop&night=stargazing`);
+  await expect(roomTitle(page)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Play Buzzer & Wheel with the host" }),
+  ).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 for (const room of [
   "rooftop-bar",
   "sugar-rush",

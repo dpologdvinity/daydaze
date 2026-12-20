@@ -1,0 +1,162 @@
+/* Buzzer & Wheel: clues, a big buzzer, four answers and a ring of wedges. */
+.gs-intro,
+.gs-play,
+.gs-result {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  color: #f7e7c6;
+  text-align: center;
+}
+
+.gs-intro p {
+  max-width: 30em;
+  margin: 0;
+}
+
+.gs-hud {
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: #d9c8ff;
+}
+
+.gs-cat {
+  text-transform: capitalize;
+  color: #ffd166;
+}
+
+.gs-clues {
+  display: grid;
+  gap: 8px;
+  max-width: 32em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.gs-buzz {
+  padding: 14px 40px;
+  border: 3px solid #ffe08a;
+  border-radius: 999px;
+  background: #e0334c;
+  color: #fff;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.gs-answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: min(520px, 100%);
+}
+
+.gs-answer {
+  padding: 12px;
+  border: 1px solid rgb(255 209 102 / 0.55);
+  border-radius: 14px;
+  background: rgb(20 10 40 / 0.6);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gs-answer[data-state="right"] {
+  border-color: #7dff6b;
+  background: #2f7a3a;
+}
+
+.gs-answer[data-state="wrong"] {
+  border-color: #ff5c5c;
+  background: #7a2f3a;
+}
+
+/* The wheel: wedges in a ring of chips, a bright one sweeping round. */
+.gs-wheel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: min(520px, 100%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gs-wedge {
+  padding: 10px 6px;
+  border: 2px solid rgb(255 209 102 / 0.4);
+  border-radius: 12px;
+  background: rgb(20 10 40 / 0.6);
+  font-weight: 700;
+}
+
+.gs-wedge[data-kind="bankrupt"] {
+  border-color: rgb(255 92 92 / 0.6);
+}
+
+.gs-wedge[data-lit="on"] {
+  background: #ffd166;
+  color: #1a0d1d;
+}
+
+.gs-wedge[data-lit="landed"] {
+  border-color: #fff;
+  background: #ff4fb3;
+  color: #1a0d1d;
+  transform: scale(1.08);
+}
+
+.gs-go,
+.gs-actions button {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 209 102 / 0.5);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gs-go {
+  background: #ffd166;
+  color: #1a0d1d;
+  font-weight: 800;
+}
+
+.gs-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.gs-grade {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 900;
+  color: #ff4fb3;
+}
+
+/* The host's line above the clues. */
+.gs-host {
+  width: fit-content;
+  max-width: min(30em, 90%);
+  margin: 14px auto 12px;
+  padding: 8px 14px;
+  border-left: 3px solid #ffd166;
+  border-radius: 6px;
+  background: rgba(255, 209, 102, 0.1);
+  color: #fff4d6;
+  font-style: italic;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-wedge[data-lit="landed"] {
+    transform: none;
+  }
+}

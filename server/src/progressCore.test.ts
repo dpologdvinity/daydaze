@@ -10,6 +10,8 @@ import {
   LIFT_XP,
 } from "../../src/game/progression/activities.ts";
 import { CITY_EVENT_XP } from "../../src/game/city/cityEventKinds.ts";
+import { flashMobStart } from "../../src/game/city/flashMob.ts";
+import { celebrityStart } from "../../src/game/city/celebrity.ts";
 import { chaseStart } from "../../src/game/city/chase.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
@@ -48,6 +50,25 @@ import {
 const DAY = 86_400_000;
 // A Wednesday, noon UTC.
 const NOW = Date.UTC(2026, 10, 18, 12);
+
+test("a flash mob and a celebrity pay Fame XP once, and only while live", () => {
+  const mobAt = (flashMobStart(9) + 10) * 1000;
+  const first = applyCityEvent(freshState(), "flashmob", 9, mobAt);
+  assert.equal(first.ladder, "fame");
+  assert.equal(first.xp, CITY_EVENT_XP.flashmob);
+  assert.equal(first.state.xp.fame, CITY_EVENT_XP.flashmob);
+  assert.equal(first.state.xp.street, 0);
+  assert.equal(applyCityEvent(first.state, "flashmob", 9, mobAt).xp, 0);
+  assert.equal(
+    applyCityEvent(freshState(), "flashmob", 9, mobAt + 600e3).xp,
+    0,
+  );
+  const starAt = (celebrityStart(4) + 10) * 1000;
+  const star = applyCityEvent(first.state, "celebrity", 4, starAt);
+  assert.equal(star.ladder, "fame");
+  assert.equal(star.xp, CITY_EVENT_XP.celebrity);
+  assert.deepEqual(star.state.city, { flashmob: 9, celebrity: 4 });
+});
 
 test("weeks run Monday to Sunday in UTC", () => {
   const monday = Date.UTC(2026, 10, 16);

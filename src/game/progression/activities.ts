@@ -3,7 +3,7 @@
 import { mayEnter } from "../age.ts";
 import { completeChallenge, dayOf } from "../challenges.ts";
 import { careerOf, careerRank, promotionFor, raised } from "../careers.ts";
-import { CITY_EVENT_XP } from "../city/cityEventKinds.ts";
+import { CITY_EVENT_LADDER, CITY_EVENT_XP } from "../city/cityEventKinds.ts";
 import { cityHourOf } from "../city/cityClock.ts";
 import type { CityEvent } from "../city/cityEvents.ts";
 import { visit } from "../collections.ts";
@@ -61,6 +61,7 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
   "gem-glam": "fame",
   "star-siege": "street",
   trivia: "fame",
+  "game-show": "fame",
   "cook-off": "hustle",
   volleyball: "street",
   "range-pistol": "street",
@@ -215,8 +216,8 @@ export function rewardVisit(
   return next;
 }
 
-/** Joining a live city event (cityEvents.ts): Street XP once per occurrence.
- * The claim lands in the save with the XP, so a reload cannot repay it. */
+/** Joining a live city event (cityEvents.ts): its ladder's XP (Street for crime, Fame for crowds) once per
+ * occurrence. The claim lands in the save with the XP, so a reload cannot repay it. */
 export function rewardCityEvent(s: SaveV1, event: CityEvent): SaveV1 {
   if ((s.progression.city[event.kind] ?? -1) >= event.slot) return s;
   return rewardXp(
@@ -227,7 +228,7 @@ export function rewardCityEvent(s: SaveV1, event: CityEvent): SaveV1 {
         city: { ...s.progression.city, [event.kind]: event.slot },
       },
     },
-    "street",
+    CITY_EVENT_LADDER[event.kind],
     CITY_EVENT_XP[event.kind],
   );
 }

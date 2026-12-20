@@ -34,6 +34,7 @@ import {
 } from "../../src/game/prizes.ts";
 import {
   CITY_EVENT_KINDS,
+  CITY_EVENT_LADDER,
   CITY_EVENT_XP,
   type CityEventKind,
 } from "../../src/game/city/cityEventKinds.ts";
@@ -246,7 +247,7 @@ export function applyVisit(
 }
 
 /**
- * Joining a city event pays its Street XP once per occurrence, and only while
+ * Joining a city event pays its XP (the kind's ladder) once per occurrence, and only while
  * that occurrence is live on the shared clock (or just ended, see
  * CITY_JOIN_GRACE). Anything else, including a slot at or below the last one
  * claimed, pays nothing and returns the state unchanged. shortcut: the
@@ -263,13 +264,14 @@ export function applyCityEvent(
     (back) => cityEventAt(kind, seconds - back)?.slot === slot,
   );
   if (!live || (state.city[kind] ?? -1) >= slot)
-    return { state, ladder: "street", xp: 0 };
+    return { state, ladder: CITY_EVENT_LADDER[kind], xp: 0 };
+  const ladder = CITY_EVENT_LADDER[kind];
   const paid = withXp(
     { ...state, city: { ...state.city, [kind]: slot } },
-    "street",
+    ladder,
     CITY_EVENT_XP[kind],
   );
-  return { ...paid, ladder: "street" };
+  return { ...paid, ladder };
 }
 
 /**
