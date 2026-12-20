@@ -26,6 +26,8 @@ export const MESHY_PROPS = {
   "orbit-orrery-pendant": "orbit",
   "violet-hour-vitrine": "violet-hour",
   "la-noche-marigold-proscenium": "la-noche",
+  "little-manila-tagpi-market-canopy": "little-manila-market-street",
+  "little-manila-sari-sari-corner-awning": "little-manila-market-street",
 } as const satisfies Record<
   string,
   | "food"
@@ -42,6 +44,7 @@ export const MESHY_PROPS = {
   | "orbit"
   | "violet-hour"
   | "la-noche"
+  | "little-manila-market-street"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;

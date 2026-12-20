@@ -2310,6 +2310,18 @@ const SHOTS: {
       await expect(page.locator(".bubble")).toBeVisible({ timeout: 150_000 });
     },
   },
+  // Little Manila's food street: the carinderia's patchwork canopy and the
+  // Turo-Turo's mango awning, from across the street and from the sidewalk
+  {
+    name: "little-manila-market-street",
+    query:
+      "room=city&quality=low&time=12:00&at=-327,56&cam=-326,2.2,50,-310,3.8,56",
+  },
+  {
+    name: "little-manila-market-sidewalk",
+    query:
+      "room=city&quality=low&time=12:00&at=-313,49&cam=-313.4,1.6,48.4,-310,4.4,56.5",
+  },
   { name: "city-street", query: "room=city&view=full&time=12:00&at=45,11" },
   // Fixed, human-scale compositions for the dream-city architecture review.
   ...[

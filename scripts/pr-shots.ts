@@ -159,6 +159,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^(src\/client\/rooms\/Catwalk\.tsx|src\/game\/catwalk\.ts|public\/models\/meshy\/the-catwalk\/)/,
     "catwalk-trophy",
   ],
+  // the East District streets' decor: the food street's canopy and awning
+  [
+    /^(src\/client\/city\/MeshyDecor\.tsx|src\/game\/city\/meshyDecor(\.test)?\.ts|public\/models\/meshy\/little-manila-market-street\/)/,
+    ["little-manila-market-street", "little-manila-market-sidewalk"],
+  ],
   [
     /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,
     ["speedway-trophy", "catwalk-trophy"],
