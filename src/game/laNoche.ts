@@ -55,11 +55,11 @@ export const FLOOR: readonly Vec2[] = box(
 /**
  * The Meshy proscenium (Jade Marigold) standing on the stage's front edge:
  * its pivot is the middle of its base, on the stage deck. The model is 6 m
- * wide, 5.45 m tall and 1.3 m deep; scaled to fit under the 4.4 m ceiling.
+ * wide, 5.45 m tall and 1.3 m deep; scaled to sit well under the 4.4 m ceiling and below the neon sign.
  */
 export const PROSCENIUM: { at: Vec2; scale: number } = {
   at: [0, -4.4],
-  scale: 0.7,
+  scale: 0.64,
 };
 
 /**

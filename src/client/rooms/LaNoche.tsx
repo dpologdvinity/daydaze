@@ -168,7 +168,8 @@ export function LaNoche({ onPick }: { onPick: PickHandler }) {
         font={SCRIPT}
         width={4.2}
         k={3.8}
-        position={[0, 3.4, IN_Z + 0.16]}
+        // raised above the proscenium's spire, which would hide the middle letters
+        position={[0, 3.75, IN_Z + 0.16]}
       />
       <MirrorBall position={[DANCE[0], 3.0, DANCE[1]]} />
       <LaNocheNpcs onDrink={orderMojito} />
