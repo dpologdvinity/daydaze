@@ -4417,6 +4417,36 @@ const SHOTS: {
       await page.keyboard.down("KeyW");
     },
   },
+  // Drives the Neon Oval into its first turn so the shot shows the cars
+  // riding the banked road (#951, #1013): holds W, then steers left once the
+  // car nears the turn, and shoots when it is on the ramp or mid-turn.
+  ...[
+    { name: "speedway-bank-ramp", carX: 68 },
+    { name: "speedway-bank-turn", carX: 92 },
+  ].map(({ name, carX }) => ({
+    name,
+    query: "room=speedway",
+    live: true,
+    act: async (page: Page) => {
+      const canvas = page.getByRole("img", { name: "3D room view" });
+      await page.getByRole("button", { name: "Race the Neon Oval" }).click();
+      await expect(canvas).toHaveAttribute("data-race-phase", "racing", {
+        timeout: 120_000,
+      });
+      await page.keyboard.down("KeyW");
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.carX) >= 50,
+        undefined,
+        { timeout: 120_000 },
+      );
+      await page.keyboard.down("KeyA");
+      await page.waitForFunction(
+        (x) => Number(document.querySelector("canvas")?.dataset.carX) >= x,
+        carX,
+        { timeout: 120_000 },
+      );
+    },
+  })),
   {
     name: "speedway-bumper",
     query: "room=speedway",
