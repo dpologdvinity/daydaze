@@ -37,7 +37,7 @@ import { paintVending } from "../vending/vendingLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useGraphics, useQuality } from "../world/quality.ts";
 import { PAD_LIFT, contactPads } from "./contactPads.ts";
-import { useDaylight } from "./daylight.ts";
+import { useCityPower, useDaylight } from "./daylight.ts";
 import { boxMapped, surface } from "./worldTexture.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
 import { disposeInstanced } from "./dispose.ts";
@@ -392,13 +392,17 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
   for (const [key, spec] of wanted) seen.current.set(key, spec);
   // dim with the night like the rest of the city (dimForDay in meshes.ts)
   const { neon } = useDaylight();
+  const power = useCityPower();
   useEffect(() => {
     dimMeshes(
       [...meshes.values()].flatMap((e) => e.parts),
       1 - 0.55 * neon,
     );
-    glowVending(meshes.get(meshKey("vending", "near"))?.parts ?? [], neon);
-  }, [meshes, neon]);
+    glowVending(
+      meshes.get(meshKey("vending", "near"))?.parts ?? [],
+      neon * power,
+    );
+  }, [meshes, neon, power]);
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {
     const drawn = place(meshes, pads.mesh, spots, at, low, summer, overview);

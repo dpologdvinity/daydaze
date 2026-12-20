@@ -14,7 +14,7 @@ import { FACADE_RADIUS } from "../../game/city/standIn.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useDetail, useQuality } from "../world/quality.ts";
-import { useDaylight } from "./daylight.ts";
+import { useCityPower, useDaylight } from "./daylight.ts";
 import { createFarStandIn } from "./farStandIn.ts";
 import {
   type Attach,
@@ -491,8 +491,10 @@ export function RealBuildings() {
   const detail = useDetail();
   const realistic = useQuality() === "ultra";
   const day = useDaylight();
+  // the grid's power (1; less in a blackout) scales the lit windows and boards
+  const power = useCityPower();
   const night = useMemo(() => ({ value: 0 }), []);
-  night.value = day.neon;
+  night.value = day.neon * power;
   const [arrays, setArrays] = useState<Arrays | null>(null);
   useEffect(() => {
     let live = true;
@@ -541,7 +543,7 @@ export function RealBuildings() {
   }, [arrays, night]);
   // the boards light up with the neon
   const signs = materials?.[4];
-  if (signs) signs.emissiveIntensity = 0.5 * day.neon;
+  if (signs) signs.emissiveIntensity = 0.5 * day.neon * power;
   const group = useMemo(() => new THREE.Group(), []);
   // the low tier's far stand-in; the high tier's radius covers the city
   const standIn = useMemo(

@@ -670,6 +670,7 @@ hakata
 hakyong
 halaya
 halden
+halfpipe
 hamanzz
 hana
 hanbok
@@ -1010,6 +1011,7 @@ monolid
 monstera
 montrose
 montuno
+moonnote
 moorishidol
 morada
 morphtarget
@@ -1419,6 +1421,7 @@ sychra
 syrsly
 tableditabc
 tagine
+tagpi
 tahian
 taho
 tamago
