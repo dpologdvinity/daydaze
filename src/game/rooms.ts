@@ -8,7 +8,13 @@ import * as LUNE from "./lune.ts";
 import * as OPEN_WATER from "./openWater.ts";
 import * as REEF from "./dive.ts";
 import { CITY_AREA, CITY_BOUNDS, CITY_SPAWN } from "./city/layout.ts";
-import { PULSE_FLOOR, VELVET_ROOM_FLOOR } from "./clubFloors.ts";
+import {
+  AQUARIUM_FLOOR,
+  POTTERY_BLOCKERS,
+  POTTERY_FLOOR,
+  PULSE_FLOOR,
+  VELVET_ROOM_FLOOR,
+} from "./clubFloors.ts";
 import { FOOD_ROOM_EXITS } from "./food/storefronts.ts";
 import {
   INTERIOR_EXIT,
@@ -286,15 +292,6 @@ const APARTMENT_FLOOR: readonly Vec2[] = [
 
 // Jail: a 12 m x 8 m cell block. The cells line the back, the yard is the
 // front strip and the guard's desk sits by the gate.
-// The Aquarium, behind its Park Avenue door in Uptown: a 16 m x 14 m hall.
-// The shark tunnel runs down the middle (z -6..1), the jellyfish room is the
-// left bay and the reef wall the right; the touch pool sits by the door.
-const AQUARIUM_FLOOR: readonly Vec2[] = [
-  [-8, -7],
-  [8, -7],
-  [8, 7],
-  [-8, 7],
-];
 
 /** Where the Aquarium's Park Avenue door stands and its exit lands. */
 export const AQUARIUM_DOOR = {
@@ -780,20 +777,8 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
   pottery: {
     id: "pottery",
     name: "Clay Day",
-    walkable: [
-      [-6, -4.8],
-      [6, -4.8],
-      [6, 5],
-      [-6, 5],
-    ],
-    blockers: [
-      box(-4.8, -2.7, -3.2, -0.9),
-      box(2.2, -2.7, 3.8, -0.9),
-      box(-0.8, -2.7, 0.8, -0.9),
-      box(-5.9, -4.8, 1.8, -3.7),
-      box(3.8, -4.8, 5.8, -3),
-      box(4.25, 0.05, 5.35, 2.15),
-    ],
+    walkable: POTTERY_FLOOR,
+    blockers: POTTERY_BLOCKERS,
     spawn: { position: [0, 3.4], yaw: Math.PI },
     portals: [
       {
@@ -1660,6 +1645,24 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
         label: "Back to the city",
         target: "city",
         targetSpawn: { position: [-30, -11.5], yaw: 0 },
+      },
+    ],
+  },
+  precinct: {
+    id: "precinct",
+    name: "Daydaze Precinct",
+    walkable: JAIL_FLOOR,
+    // the front desk
+    blockers: [box(-1.6, -3.1, 1.6, -2.1)],
+    spawn: { position: [0, 2.6], yaw: Math.PI },
+    portals: [
+      {
+        id: "precinct-to-city",
+        position: [0, 3.6],
+        radius: 0.7,
+        label: "Back to the city",
+        target: "city",
+        targetSpawn: { position: [-88, -11.5], yaw: 0 },
       },
     ],
   },
