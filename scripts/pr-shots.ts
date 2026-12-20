@@ -145,6 +145,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
     ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],
   ],
+  // The Skylark's feather bar and star pergola
+  [
+    /^src\/client\/rooms\/(RooftopBar\.tsx|rooftop\/)|^src\/game\/rooftop\.ts$|^public\/models\/meshy\/the-skylark\//,
+    ["rooftop-bar", "skylark-feather-bar", "skylark-star-pergola"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [

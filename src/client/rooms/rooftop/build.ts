@@ -67,6 +67,9 @@ const TANK = surface("wood_plank_wall", {
   roughness: 0.9,
 });
 
+/** Where the chalk menu's A-frame stands along the bar. */
+const MENU_X = -6;
+
 /** The bar-back's bottle rows' heights, shared with RooftopBar.tsx. */
 export const COUNTER_Y = 1.04;
 
@@ -172,7 +175,8 @@ export function buildRoof(kit: Kit) {
     candle(kit, [x, 1.1, z], "#d8c8a8");
   }
 
-  // ---- the chalk menu on an A-frame, and the placards on the north rail ----
+  // ---- the chalk menu on an A-frame (west of the bar, clear of the Meshy
+  // feather bar that stands east of it), and the placards on the north rail ----
   kit.mat(
     boardSign(
       "sk-menu",
@@ -187,14 +191,14 @@ export function buildRoof(kit: Kit) {
       { w: 320, h: 400 },
     ),
     FACE,
-    [2.7, 0.95, -4.55],
+    [MENU_X, 0.95, -4.55],
     [0.8, 1.0, 1],
   );
   for (const dx of [-0.42, 0.42])
     kit.box(
       "matte",
       "#3a2a1c",
-      [2.7 + dx, 0.95, -4.55],
+      [MENU_X + dx, 0.95, -4.55],
       [0.05, 1.2, 0.05],
       [0, 0, dx * 0.12],
     );

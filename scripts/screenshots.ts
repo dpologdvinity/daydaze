@@ -1496,6 +1496,16 @@ const SHOTS: {
   { name: "velvet-room", query: "room=velvet-room" },
   { name: "rooftop-bar", query: "room=rooftop-bar" },
   { name: "rooftop-lounge", query: "room=rooftop-bar&cam=-1,2.4,4.5,-7,0.8,1" },
+  // the Meshy feather bar east of the wooden bar, and the star pergola over
+  // the picnic table, at night (they are judged under night lighting)
+  {
+    name: "skylark-feather-bar",
+    query: "room=rooftop-bar&time=22:00&cam=3,3,3,3.7,0.7,-5",
+  },
+  {
+    name: "skylark-star-pergola",
+    query: "room=rooftop-bar&time=22:00&cam=5,3.2,9,2.6,1,4.3",
+  },
   { name: "sugar-rush", query: "room=sugar-rush" },
   { name: "warehouse", query: "room=warehouse" },
   { name: "karaoke", query: "room=karaoke" },
