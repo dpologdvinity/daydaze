@@ -20,7 +20,7 @@ import {
 import { gradeFor } from "../../game/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
-import { hostClosing, hostLine, type HostMoment } from "./host.ts";
+import { hostClosing, hostLine, wheelMoment, type HostMoment } from "./host.ts";
 import "./GameShow.css";
 
 type Result = { grade: PayGrade; score: number };
@@ -28,6 +28,11 @@ type Props = {
   onClose: (result: Result | null) => void;
   reducedMotion?: boolean;
 };
+
+/** A new show's seed from the browser's random source (not security-sensitive;
+ * it only picks the prompts and the wheel's landings). */
+const freshSeed = (): number =>
+  crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 
 /** How long each clue shows before the next, ms. */
 const CLUE_MS = 3200;
@@ -148,9 +153,7 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
         setLit(path[step] ?? null);
         if (step >= last) {
           setLanded(true);
-          const kind =
-            WEDGES[result.wedges[result.wedges.length - 1] ?? 0]?.kind;
-          if (kind) say(kind);
+          say(wheelMoment(result.wedges));
           later(() => advance(next), LAND_MS);
           return;
         }
@@ -162,8 +165,7 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
         const landing = result.wedges[result.wedges.length - 1] ?? 0;
         setLit(landing);
         setLanded(true);
-        const kind = WEDGES[landing]?.kind;
-        if (kind) say(kind);
+        say(wheelMoment(result.wedges));
         later(() => advance(next), LAND_MS);
       } else tick();
     }, REVEAL_MS);
@@ -172,13 +174,13 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
   const start = () => {
     for (const id of timers.current) window.clearTimeout(id);
     timers.current = [];
-    setShow(newShow(Math.floor(Math.random() * 1e9)));
+    setShow(newShow(freshSeed()));
     setSeen(1);
     setPick(null);
     setLit(null);
     setLanded(false);
     setPhase("clues");
-    setHostSays(hostLine("open", Math.floor(Math.random() * 1e9)));
+    setHostSays(hostLine("open", freshSeed()));
   };
 
   return (

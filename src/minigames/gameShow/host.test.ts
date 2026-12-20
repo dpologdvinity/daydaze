@@ -4,7 +4,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { WEDGES } from "../../game/gameShow.ts";
-import { HOST_LINES, HOST_MOMENTS, hostClosing, hostLine } from "./host.ts";
+import {
+  HOST_LINES,
+  HOST_MOMENTS,
+  hostClosing,
+  hostLine,
+  wheelMoment,
+} from "./host.ts";
 
 test("each host moment has ten or more distinct lines", () => {
   for (const moment of HOST_MOMENTS) {
@@ -37,4 +43,18 @@ test("the closing word depends on the total", () => {
   assert.equal(hostClosing(1600), "high");
   assert.equal(hostClosing(1599), "low");
   assert.equal(hostClosing(0), "low");
+});
+
+test("the host reacts to the wedge landed on, and to a second free spin on its own", () => {
+  const index = (kind: string) => WEDGES.findIndex((w) => w.kind === kind);
+  assert.equal(wheelMoment([index("double")]), "double");
+  assert.equal(
+    wheelMoment([index("free-spin"), index("bankrupt")]),
+    "bankrupt",
+  );
+  assert.equal(
+    wheelMoment([index("free-spin"), index("free-spin")]),
+    "free-spin-again",
+  );
+  assert.ok(HOST_LINES["free-spin-again"].length >= 10);
 });

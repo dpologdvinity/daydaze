@@ -13,7 +13,7 @@ pad. Nothing here is age-gated: no alcohol, drugs or real brands.
 
 ## The round (pure logic: `src/game/gameShow.ts`)
 
-Eight rounds. Each round deals one handwritten prompt (`gameShowClues.ts`, 30+
+Eight rounds. Each round deals one handwritten prompt (`gameShowClues.ts`, 35
 across five categories) with three clues, shown one at a time, and four answer
 choices.
 
@@ -28,7 +28,7 @@ choices.
    second free spin pays +100). The landing wedge comes from a seeded hash, so
    a seed and a round fix the result exactly and tests are exact.
 
-The total never drops below 0. Payout goes through the prize desk
+The running total is clamped at 0 after each round, so a loss with nothing banked costs nothing. Payout goes through the prize desk
 (`PRIZE_TABLES["game-show"]`, S/A/B/C by total points, personal-best bonus),
 like Gem Glam and the Trivia cabinet.
 

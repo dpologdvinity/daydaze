@@ -3,6 +3,8 @@
 // on, and the closing word by score. Each bank has ten or more; hostLine walks
 // a bank by index so neighboring rounds never repeat a line. Pure.
 
+import { WEDGES } from "../../game/gameShow.ts";
+
 export const HOST_MOMENTS = [
   "open",
   "buzz",
@@ -13,6 +15,7 @@ export const HOST_MOMENTS = [
   "double",
   "bankrupt",
   "free-spin",
+  "free-spin-again",
   "high",
   "low",
 ] as const;
@@ -127,6 +130,18 @@ export const HOST_LINES: Record<HostMoment, readonly string[]> = {
     "You land on free spin. The wheel's apology is accepted.",
     "Spin again, my friend. This is the good part.",
   ],
+  "free-spin-again": [
+    "Free spin on the free spin! The wheel is showing off!",
+    "Two free spins in a row! I have never seen that. I've seen it twice this week.",
+    "A free spin again! The wheel is practically begging you to stay.",
+    "Free spin number two! I'm paying you a little something for the nerve.",
+    "The wheel gave you a second free spin, so I'll give you a small bonus. Don't tell anyone.",
+    "Again?! The wheel just landed on free spin twice. Somebody check it for mischief.",
+    "Double free spin! That's a hundred extra points and a lot of gasping.",
+    "It's the free-spin hat trick, almost. Take your hundred and smile.",
+    "Free spin twice in a row, which counts as a miracle on this roof.",
+    "I'll allow it: the second free spin pays a hundred. The wheel needs a break.",
+  ],
   high: [
     "What a show! That's a championship total. Somebody get this contestant a trophy!",
     "You were brilliant tonight. The wheel loves you and so do I.",
@@ -163,4 +178,14 @@ export function hostLine(moment: HostMoment, n: number): string {
 /** The closing moment for a total: 1600 points (a grade A) or more is high. */
 export function hostClosing(totalPoints: number): "high" | "low" {
   return totalPoints >= 1600 ? "high" : "low";
+}
+
+/** The host's reaction to a round's wheel landings: the last wedge's kind, or
+ * its own line when a free spin lands on a free spin. */
+export function wheelMoment(landings: readonly number[]): HostMoment {
+  const kinds = landings.map((i) => WEDGES[i]?.kind);
+  const last = kinds[kinds.length - 1];
+  if (kinds.length > 1 && kinds[0] === "free-spin" && last === "free-spin")
+    return "free-spin-again";
+  return last ?? "cash";
 }

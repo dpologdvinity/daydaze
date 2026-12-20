@@ -174,12 +174,10 @@ export function playRound(show: Show, buzz: Buzz): Show {
   return { ...show, results: [...show.results, result] };
 }
 
-/** The show's total, never below zero. */
+/** The show's total. It is clamped after each round, so a loss with nothing
+ * banked costs nothing and never digs a hole the next win must fill. */
 export const total = (s: Show): number =>
-  Math.max(
-    0,
-    s.results.reduce((sum, r) => sum + r.score, 0),
-  );
+  s.results.reduce((sum, r) => Math.max(0, sum + r.score), 0);
 
 /** A wedge's face on the wheel: "+150", "x2", "Bankrupt", "Free spin". */
 export function wedgeLabel(wedge: Wedge): string {

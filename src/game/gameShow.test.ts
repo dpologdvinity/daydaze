@@ -29,8 +29,8 @@ const wedge = (kind: string, value?: number) =>
       (value === undefined || ("value" in w && w.value === value)),
   );
 
-test("the clue bank has thirty or more handwritten prompts across the categories", () => {
-  assert.ok(CLUES.length >= 30, `${CLUES.length} clues`);
+test("the clue bank has exactly thirty-five handwritten prompts across the categories", () => {
+  assert.equal(CLUES.length, 35);
   for (const c of CLUE_CATEGORIES)
     assert.ok(CLUES.filter((k) => k.category === c).length >= 5, c);
   assert.equal(new Set(CLUES.map((c) => c.clues[0])).size, CLUES.length);
@@ -161,4 +161,23 @@ test("a show's total pays through the prize table", () => {
   assert.equal(gradeFor("game-show", 1600), "A");
   assert.equal(gradeFor("game-show", 800), "B");
   assert.equal(gradeFor("game-show", 799), "C");
+});
+
+test("a loss before any points does not dig a hole the next win must fill", () => {
+  const show = newShow(1);
+  const round = (score: number) => ({
+    buzzedAt: 1,
+    right: score > 0,
+    stake: 0,
+    wedges: [],
+    score,
+  });
+  // -150 with nothing banked stays at 0, so +300 totals 300 (not 150)
+  assert.equal(total({ ...show, results: [round(-150), round(300)] }), 300);
+  // a loss after points banked still costs them
+  assert.equal(total({ ...show, results: [round(300), round(-150)] }), 150);
+  assert.equal(
+    total({ ...show, results: [round(100), round(-150), round(200)] }),
+    200,
+  );
 });
