@@ -1302,6 +1302,31 @@ const SHOTS: {
     ),
   ),
   { name: "club-pulse", query: "room=pulse" },
+  // Orbit's Amethyst Ring lounge island and the orrery over it, from the dance floor
+  {
+    name: "orbit-lounge",
+    query: "room=orbit&quality=low&cam=-0.5,2.6,1.2,-6,0.8,-3.2",
+  },
+  // the Dark Iris vitrine against the east wall, from the dance floor
+  {
+    name: "violet-hour-vitrine",
+    query: "room=violet-hour&quality=low&cam=0.8,1.9,2.2,5.6,1.2,4",
+  },
+  // the Jade Marigold proscenium on the stage, from the dance floor
+  {
+    name: "la-noche-stage",
+    query: "room=la-noche&quality=low&cam=0,2.6,1.2,0,1.8,-5",
+  },
+  // the Ion Ribbon booth and the Cherry Circuit crown over the dance floor, from the door
+  {
+    name: "club-pulse-booth",
+    query: "room=pulse&quality=low&cam=-5.6,3.8,4.4,1.4,2.5,-3",
+  },
+  // the Citrus Voltage portal over the street door, from the dance floor
+  {
+    name: "club-pulse-entry",
+    query: "room=pulse&quality=low&cam=0,2.4,-1.8,0,1.5,5",
+  },
   {
     name: "apartment",
     query: "room=apartment",
@@ -1447,6 +1472,18 @@ const SHOTS: {
     },
   },
   { name: "precinct", query: "room=precinct" },
+  // the PRECINCT building and its door from the sidewalk
+  { name: "precinct-door", query: "spot=city-precinct&view=full" },
+  // a patrol shift under way: the call text, four handlers and the 2/8 count
+  {
+    name: "precinct-patrol",
+    query: "room=precinct",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Start patrol" }).click();
+      await page.getByRole("button", { name: /^Warn/ }).click();
+      await expect(page.getByLabel("Shift")).toContainText("2/8");
+    },
+  },
   {
     name: "hospital",
     query: "room=hospital",
@@ -1710,6 +1747,21 @@ const SHOTS: {
   { name: "driving-range", query: "room=driving-range" },
   { name: "marina", query: "room=marina" },
   {
+    // from the promenade junction back to the gateway and the sail monument
+    name: "marina-gateway",
+    query: "room=marina&quality=low&cam=1.5,2.2,0.8,-0.8,2,8.4",
+  },
+  {
+    // the sail monument beside the first promenade junction
+    name: "marina-monument",
+    query: "room=marina&quality=low&cam=0.4,2.4,0.9,-3.3,1.3,4.3",
+  },
+  {
+    // the tide gauge and the inshore catch trophy beside the fishing spot
+    name: "marina-dock-decor",
+    query: "room=marina&quality=low&cam=0,1.7,-5.6,0,0.8,-10",
+  },
+  {
     // out past the dock end: the liner on the horizon, the tall ships beside the course
     name: "marina-fleet",
     query: "room=marina&view=room&cam=0,3.2,-8,0,5,-38",
@@ -1963,6 +2015,57 @@ const SHOTS: {
       );
     },
   },
+  // a finished patrol: eight calls answered and the pay slip
+  {
+    name: "precinct-payslip",
+    query: "room=precinct",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Start patrol" }).click();
+      const panel = page.getByRole("region", { name: "Patrol" });
+      for (let i = 0; i < 8; i++) {
+        await expect(panel.getByLabel("Shift")).toContainText(`${i + 1}/8`);
+        await panel.getByRole("button", { name: /^Warn/ }).click();
+      }
+      await expect(
+        panel.getByRole("status").filter({ hasText: "Paid" }),
+      ).toContainText("Street XP");
+    },
+  },
+  // the careers menu with the Police career opened (a patrol shift worked)
+  {
+    name: "careers-menu-police",
+    query: "room=city&view=full",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            ...save,
+            shifts: { day: 0, today: 0, worked: { patrol: 4 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      const cop = page.locator("details[data-career='cop']");
+      await cop.locator("summary").click();
+      // open and showing its ranks, not just a visible summary
+      await expect(cop).toHaveAttribute("open", "");
+      await expect(cop).toContainText("Officer");
+      await cop.scrollIntoViewIfNeeded();
+    },
+  },
   { name: "hotel-rooftop", query: "room=hotel-rooftop" },
   { name: "bookshop", query: "room=bookshop" },
   { name: "patisserie", query: "room=patisserie" },
@@ -1975,6 +2078,55 @@ const SHOTS: {
   { name: "gallery", query: "room=gallery" },
   { name: "surf-shack", query: "room=surf-shack" },
   { name: "boardwalk-arcade", query: "room=boardwalk-arcade" },
+  // the trophy displays: each Meshy trophy with the floor and a wall or fixture round it
+  {
+    name: "karaoke-trophy",
+    query: "room=karaoke&quality=low&cam=1.0,1.8,3.9,5.5,1.2,0.5",
+  },
+  {
+    name: "speedway-trophy",
+    query: "room=speedway&quality=low&cam=-1.5,2.6,3.8,2.6,1.0,-4.6",
+  },
+  {
+    name: "boardwalk-arcade-trophy",
+    query: "room=boardwalk-arcade&quality=low&cam=5.4,1.7,5.6,6.05,1.2,2.1",
+  },
+  {
+    name: "surf-shack-trophy",
+    query: "room=surf-shack&quality=low&cam=2.2,1.9,5.8,4.8,1.45,4.45",
+  },
+  {
+    name: "skatepark-trophy",
+    query: "room=skatepark&quality=low&cam=1.0,4.6,4.5,4.7,2.9,-3.3",
+  },
+  {
+    name: "catwalk-trophy",
+    query: "room=catwalk&quality=low&cam=-1.2,1.9,5.2,-7,1.0,7.6",
+  },
+  // Little Manila's Meshy decor: Kamayan Hall's proscenium, centerpiece and cook-off trophy,
+  // and the Halo-Halo Haus crown over its door (seen from the sidewalk across the street)
+  {
+    name: "kamayan-proscenium",
+    query: "room=kamayan-hall&quality=low&cam=1.2,1.7,2.8,5.85,1.5,-2.2",
+  },
+  {
+    name: "kamayan-centerpiece",
+    query: "room=kamayan-hall&quality=low&cam=-2.6,2.0,0.9,-0.28,0.9,-1.6",
+  },
+  {
+    name: "kamayan-cookoff-trophy",
+    query: "room=kamayan-hall&quality=low&cam=3.4,1.7,-2.6,5.4,1.2,-5.3",
+  },
+  // seen from the sidewalk side of the missing front wall, the stand faces the street
+  {
+    name: "ube-bakery-window-display",
+    query: "room=ube-bakery&quality=low&cam=-2.0,1.5,7.8,-2.6,0.65,4.95",
+  },
+  {
+    name: "halo-halo-haus-crown",
+    query:
+      "room=city&at=-314,131&view=room&cam=-316,1.7,128,-310,4.8,135.4&quality=low&time=15:00",
+  },
   { name: "drive-in", query: "room=drive-in" },
   { name: "wine-bar", query: "room=wine-bar" },
   { name: "video-store", query: "room=video-store" },
@@ -2181,6 +2333,42 @@ const SHOTS: {
       await page.reload();
       await expect(page.locator(".bubble")).toBeVisible({ timeout: 150_000 });
     },
+  },
+  // Little Manila's food street: the carinderia's patchwork canopy and the
+  // Turo-Turo's mango awning, from across the street and from the sidewalk
+  {
+    name: "little-manila-market-street",
+    query:
+      "room=city&quality=low&time=12:00&at=-327,56&cam=-326,2.2,50,-310,3.8,56",
+  },
+  {
+    name: "little-manila-market-sidewalk",
+    query:
+      "room=city&quality=low&time=12:00&at=-313,46&cam=-313.4,1.6,45,-310,3.4,54",
+  },
+  // the night market's moon gate: from across the street at dusk, and from the
+  // cross street's sidewalk looking down the lane through its opening
+  {
+    name: "night-market-gate",
+    query:
+      "room=city&quality=low&time=20:30&at=322,53&cam=322.5,2.4,45,308.8,1.9,53",
+  },
+  {
+    name: "night-market-gate-sidewalk",
+    query:
+      "room=city&quality=low&time=12:00&at=313,53&cam=318,1.7,53,300,1.9,53",
+  },
+  // the Jade Tea House's lantern finial at dusk: from its sidewalk, and from
+  // a hundred meters down the avenue (the distant view)
+  {
+    name: "east-district-finial",
+    query:
+      "room=city&quality=low&time=19:30&at=210,9&cam=210,1.7,9,208.5,22,-16",
+  },
+  {
+    name: "east-district-finial-far",
+    query:
+      "room=city&quality=low&time=19:30&at=120,-4&cam=120,1.8,-3,214,17,-17.5",
   },
   { name: "city-street", query: "room=city&view=full&time=12:00&at=45,11" },
   // Fixed, human-scale compositions for the dream-city architecture review.
@@ -2897,6 +3085,23 @@ const SHOTS: {
     name: "city-celebrity",
     query:
       "room=city&view=room&time=20:00&celebrity=70&at=38,26&cam=43,5.5,31,30,0.8,18",
+    act: furnitureReady,
+  },
+  {
+    // the thunderstorm at midday: forced storm weather over Downtown Plaza, 100 s in
+    // (full strength; held under a lightning-free moment is not guaranteed,
+    // the steady storm lighting is what the shot judges)
+    name: "city-storm",
+    query: "room=city&view=room&time=14:00&storm=100&at=0,24&cam=0,2,30,0,30,8",
+    act: furnitureReady,
+  },
+  {
+    // the blackout: signs, windows and lamps dark along the plaza, emergency
+    // lights flickering blue-white and the substation beacon (100 s in, at
+    // the bottom of the sag)
+    name: "city-blackout",
+    query:
+      "room=city&view=room&time=23:30&blackout=100&at=36,22&cam=30,5,30,44,3,14",
     act: furnitureReady,
   },
   {
@@ -4712,8 +4917,11 @@ if (process.argv[2] === "--matrix") {
     // the lineup page renders its still frames on its own: no tier flag
     // Keep city captures repeatable across calendar days.
     const params = new URLSearchParams(shot.query);
+    // (a held storm event brings its own weather, so it is left unpinned)
     const weather =
-      params.get("room") === "city" && !params.has("weather")
+      params.get("room") === "city" &&
+      !params.has("weather") &&
+      !params.has("storm")
         ? "&weather=clear"
         : "";
     const url = shot.lineup

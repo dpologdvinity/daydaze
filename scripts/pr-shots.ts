@@ -49,7 +49,12 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ApartmentPanel.tsx": ["apartment"],
   "CardTable.tsx": ["card-table"],
   "ChatBar.tsx": ["hud-mobile-chat", "hud-venue-nav"],
-  "CityEventPopup.tsx": ["city-heist-run", "city-flashmob"],
+  "CityEventPopup.tsx": [
+    "city-heist-run",
+    "city-flashmob",
+    "city-storm",
+    "city-blackout",
+  ],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
   "Collections.tsx": ["collections"],
@@ -129,9 +134,74 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  // the trophy displays are single room files, so rooms/ matching misses them
+  [
+    /^(src\/client\/rooms\/Karaoke\.tsx|public\/models\/meshy\/karaoke\/)/,
+    "karaoke-trophy",
+  ],
+  [
+    /^(src\/client\/rooms\/Speedway\.tsx|src\/game\/speedway\/layout\.ts|public\/models\/meshy\/the-speedway\/)/,
+    "speedway-trophy",
+  ],
+  [
+    /^(src\/client\/rooms\/BoardwalkArcade\.tsx|src\/game\/boardwalkArcade\.ts|public\/models\/meshy\/boardwalk-arcade\/)/,
+    "boardwalk-arcade-trophy",
+  ],
+  [
+    /^(src\/client\/rooms\/SurfShack\.tsx|src\/game\/surfShack\.ts|public\/models\/meshy\/surf-shack\/)/,
+    "surf-shack-trophy",
+  ],
+  [
+    /^(src\/client\/rooms\/Skatepark\.tsx|src\/game\/skatepark\.ts|public\/models\/meshy\/skatepark\/)/,
+    "skatepark-trophy",
+  ],
+  [
+    /^(src\/client\/rooms\/Catwalk\.tsx|src\/game\/catwalk\.ts|public\/models\/meshy\/the-catwalk\/)/,
+    "catwalk-trophy",
+  ],
+  // Little Manila's decor: Kamayan Hall, the bakery's window display and the
+  // Halo-Halo Haus crown on its facade
+  [
+    /^(src\/client\/rooms\/KamayanHall\.tsx|src\/game\/kamayanHall\.ts|public\/models\/meshy\/kamayan-hall\/)/,
+    ["kamayan-proscenium", "kamayan-centerpiece", "kamayan-cookoff-trophy"],
+  ],
+  [
+    /^(src\/client\/rooms\/food\/UbeBakery\.tsx|src\/game\/ubeBakery(\.test)?\.ts|public\/models\/meshy\/purple-pandesal-bakery\/)/,
+    ["purple-pandesal-ube", "ube-bakery-window-display"],
+  ],
+  [
+    /^(src\/client\/city\/FacadeCrowns\.tsx|src\/(client|game)\/city\/facadeCrowns(\.test)?\.ts|public\/models\/meshy\/halo-halo-haus\/)/,
+    "halo-halo-haus-crown",
+  ],
+  // the East District streets' decor: the food street's canopy and awning
+  [
+    /^(src\/client\/city\/MeshyDecor\.tsx|src\/game\/city\/meshyDecor(\.test)?\.ts|public\/models\/meshy\/little-manila-market-street\/)/,
+    [
+      "little-manila-market-street",
+      "little-manila-market-sidewalk",
+      "night-market-gate",
+      "east-district-finial",
+    ],
+  ],
+  [
+    /^public\/models\/meshy\/east-district-gate\//,
+    ["night-market-gate", "night-market-gate-sidewalk"],
+  ],
+  [
+    /^public\/models\/meshy\/east-district-roofline\//,
+    ["east-district-finial", "east-district-finial-far"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,
+    ["speedway-trophy", "catwalk-trophy"],
+  ],
   [
     /^src\/client\/city\/CrowdEvents\.tsx$/,
     ["city-flashmob", "city-celebrity"],
+  ],
+  [
+    /^src\/(client\/city\/GridEvents\.tsx|game\/city\/(storm|blackout)\.ts)$/,
+    ["city-storm", "city-blackout"],
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
@@ -141,6 +211,21 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/wardrobe/, "closet-wardrobe"],
   // the Green Haze couches the doll sits on (game/greenHaze.ts)
   [/^src\/game\/greenHaze\.ts$/, "green-haze-couch-sit"],
+  // the nightlife A clubs' Meshy decor (art/nightlife-a/README.md)
+  [
+    /^public\/models\/meshy\/(?:club-pulse|orbit|violet-hour|la-noche)\//,
+    [
+      "club-pulse-entry",
+      "club-pulse-booth",
+      "orbit-lounge",
+      "violet-hour-vitrine",
+      "la-noche-stage",
+    ],
+  ],
+  [
+    /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
+    ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [
