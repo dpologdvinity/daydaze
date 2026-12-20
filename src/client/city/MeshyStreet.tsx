@@ -28,12 +28,28 @@ import {
   waterTowerSpots,
 } from "./realFacade.ts";
 import { facadeProps } from "./RealBuildings.tsx";
+import {
+  SEAT_BLOCKERS,
+  SEAT_MODEL,
+  SEATS,
+  SHOWER_BLOCKERS,
+  SHOWER_MODEL,
+  SHOWERS,
+} from "../../game/city/beachsideDecor.ts";
+import { meshyDir } from "../../game/meshyModels.ts";
+import type { Vec2 } from "../../game/walk.ts";
+import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
+import { Footings } from "../rooms/shared/Footings.tsx";
 
 const DIR = "/models/meshy/street";
 
 type Spot = { x: number; y: number; z: number; yaw: number; flat?: boolean };
 type Prop = {
   file: string;
+  /** The folder of the GLB when it is not DIR (the models with their own, registered in meshyModels.ts). */
+  dir?: string;
+  /** Solid footprints the walker meets: a plain slab shows in their place while the model loads or if it fails. */
+  footings?: readonly (readonly Vec2[])[];
   height: number;
   spots: readonly Spot[];
   /** Hung on the facades as their chunks build (RealBuildings.facadeProps). */
@@ -54,6 +70,8 @@ const RANGE_CAPACITY = 3000;
  * all (2.9M triangles at the beach) left SwiftShader under 1 fps. */
 const LOW_RANGE = 60;
 const LIVE_CAPACITY = 8000;
+/** How far the deck's showers and seats draw, both tiers: each model is 7k triangles and a shower stands every 51 m, so a longer reach spends the low tier's 300k on them. */
+const BEACH_RANGE = 48;
 
 /** Corners of every crossing: the four sidewalk corners, each with the yaw
  * that faces the street. */
@@ -349,7 +367,30 @@ function props(): Prop[] {
       z: s.z,
       yaw: s.yaw,
     }));
+  // Beachside's Meshy conch showers by the beach accesses and shell seats
+  // beside the deck benches (game/city/beachsideDecor.ts); spots are drawn
+  // within BEACH_RANGE only (the deck runs 860 m, and each model is 7k triangles)
+  const onDeck = (s: { x: number; z: number; yaw: number }): Spot => ({
+    ...s,
+    y: 0,
+  });
   return [
+    {
+      file: "beachside-conch-shower",
+      dir: `/models/${meshyDir("beachside-conch-shower")}`,
+      height: SHOWER_MODEL.height,
+      spots: SHOWERS.map(onDeck),
+      range: BEACH_RANGE,
+      footings: SHOWER_BLOCKERS,
+    },
+    {
+      file: "beachside-shell-seat",
+      dir: `/models/${meshyDir("beachside-shell-seat")}`,
+      height: SEAT_MODEL.height,
+      spots: SEATS.map(onDeck),
+      range: BEACH_RANGE,
+      footings: SEAT_BLOCKERS,
+    },
     { file: "steam-stack", height: 6, spots: stacks },
     {
       file: "trash-bags",
@@ -447,7 +488,7 @@ const PROPS = props();
 
 function Prop({ prop, player }: { prop: Prop; player: Player }) {
   const scene = useThree((s) => s.scene);
-  const gltf = useGLTF(`${DIR}/${prop.file}.glb`);
+  const gltf = useGLTF(`${prop.dir ?? DIR}/${prop.file}.glb`);
   const live = facadeProps.use();
   const source: readonly Spot[] = prop.live ? live[prop.live] : prop.spots;
   // a ranged prop keeps the spots around the player, picked again once she
@@ -547,11 +588,17 @@ export function MeshyStreet({ player }: { player: Player }) {
   const detail = useDetail();
   return (
     <>
-      {PROPS.filter((p) => !p.highOnly || detail === "high").map((p) => (
-        <Prop key={p.file} prop={p} player={player} />
-      ))}
+      {PROPS.filter((p) => !p.highOnly || detail === "high").map((p) =>
+        p.footings ? (
+          <AssetSlot key={p.file} fallback={<Footings polygons={p.footings} />}>
+            <Prop prop={p} player={player} />
+          </AssetSlot>
+        ) : (
+          <Prop key={p.file} prop={p} player={player} />
+        ),
+      )}
     </>
   );
 }
 
-for (const p of PROPS) useGLTF.preload(`${DIR}/${p.file}.glb`);
+for (const p of PROPS) useGLTF.preload(`${p.dir ?? DIR}/${p.file}.glb`);

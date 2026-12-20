@@ -232,6 +232,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
+  // Beachside's Meshy decor on the boardwalk deck (art/waterfront/README.md)
+  [
+    /^(src\/client\/city\/MeshyStreet\.tsx|src\/game\/city\/(beachsideDecor|boardwalk)(\.test)?\.ts|public\/models\/meshy\/beachside\/)/,
+    ["beachside-conch-shower", "beachside-shell-seat", "beachside-deck-wide"],
+  ],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],
   // the closet's wardrobe pickers and the rules behind them
   [/^src\/game\/closet/, "closet-find"],
@@ -322,6 +327,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^(src\/client\/rooms\/video\/MeshyDecor\.tsx|src\/game\/videoStore\.ts|public\/models\/meshy\/rewind-video\/)/,
     ["video-store", "video-store-moon"],
+  // Lagoon Links' Meshy decor (art/waterfront/README.md)
+  [
+    /^(src\/client\/rooms\/MiniGolf\.tsx|src\/game\/lagoonLinks(\.test)?\.ts|public\/models\/meshy\/lagoon-links\/)/,
+    ["lagoon-links-pearl", "lagoon-links-shell-cup"],
   ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
