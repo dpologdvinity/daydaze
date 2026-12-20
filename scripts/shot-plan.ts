@@ -228,7 +228,19 @@ export function galleryMarkdown(
         : "";
       const url = escapeHtml(`${meta.base ?? ""}${f}`);
       const alt = escapeHtml(name);
-      return `<a href="${url}"><img src="${url}" alt="${alt}"></a><br>\`${name.slice(prefix.length)}\`${numbers}`;
+      const label = name.slice(prefix.length);
+      return [
+        '<a href="',
+        url,
+        '"><img src="',
+        url,
+        '" alt="',
+        alt,
+        '"></a><br>`',
+        label,
+        "`",
+        numbers,
+      ].join("");
     });
     for (let i = 0; i < cells.length; i += 2)
       lines.push(`| ${cells[i]} | ${cells[i + 1] ?? ""} |`);
