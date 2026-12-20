@@ -1,5 +1,13 @@
 // The 3D human doll: loads the skinned glTF body, then drives its clips, face
 // makeup, shoes, piercings and prosthetics from a `Look` and the current mood.
+import savedAppearance from "../appearance.json?raw";
+import { AppearanceEdits, type AppearancePart } from "../appearanceEdits.ts";
+import {
+  bodyWithBaseline,
+  parseAppearance,
+  EMPTY_APPEARANCE,
+  type AppearanceSettings,
+} from "../appearanceSettings.ts";
 import { useGLTF, useTexture } from "@react-three/drei";
 import { afterSceneReady } from "../../world/ready.ts";
 import { useFrame, useThree, type ThreeElements } from "@react-three/fiber";
@@ -34,6 +42,11 @@ import {
   type Play,
 } from "../../../game/dance/clips.ts";
 import {
+  DEFAULT_FACE,
+  FACE_SLIDERS,
+  encodeFace,
+  decodeFace,
+  bodyOf,
   modelSuffix,
   limbsOf,
   LIMB_SPOTS,
@@ -122,6 +135,8 @@ import { Jewelry, readAnchors } from "./Jewelry.tsx";
 import { WornJewelry } from "./WornJewelry.tsx";
 import { hairAnchorKey } from "./hairPieces.ts";
 import {
+  JEWELRY_SLOTS,
+  NO_JEWELRY,
   encodeJewelry,
   jewelryOf,
   seededJewelry,
@@ -264,7 +279,12 @@ export type WalkState = {
   react?: { id: string; n: number };
 };
 
+const SAVED_APPEARANCE = parseAppearance(savedAppearance) ?? EMPTY_APPEARANCE;
+
 type Props = {
+  /** Lab overrides replace the committed art settings for this preview. */
+  appearance?: AppearanceSettings;
+  onAppearanceParts?: ((parts: AppearancePart[]) => void) | undefined;
   /** Closet body sliders, 0 to 100 each. */
   body?: BodyShape | undefined;
   look: Look;
@@ -1499,7 +1519,7 @@ function buildPart(
 }
 
 export function HumanDoll({
-  look,
+  look: selectedLook,
   swim = null,
   mood,
   dance = "groove",
@@ -1513,10 +1533,40 @@ export function HumanDoll({
   own = false,
   joins = true,
   capture = false,
-  body: shape = DEFAULT_BODY,
+  body: selectedShape = DEFAULT_BODY,
+  appearance = SAVED_APPEARANCE,
+  onAppearanceParts,
   ...rest
 }: Props) {
   // NPC looks carry no face, so their seed picks one
+  const baseline = appearance.defaults?.[bodyOf(selectedLook)];
+  const shape = useMemo(
+    () =>
+      baseline && !onAppearanceParts
+        ? bodyWithBaseline(selectedShape, baseline.body)
+        : selectedShape,
+    [baseline, onAppearanceParts, selectedShape],
+  );
+  const look = useMemo(() => {
+    if (!baseline || onAppearanceParts) return selectedLook;
+    const base = decodeFace(baseline.face);
+    if (!base) return selectedLook;
+    const face = {
+      ...(selectedLook.face || !seed ? faceOf(selectedLook) : seededFace(seed)),
+    };
+    for (const slider of FACE_SLIDERS)
+      face[slider.id] = Math.max(
+        -1,
+        Math.min(
+          1,
+          Math.round(
+            (face[slider.id] + base[slider.id] - DEFAULT_FACE[slider.id]) * 10,
+          ) / 10,
+        ),
+      );
+    if (face.figure === DEFAULT_FACE.figure) face.figure = base.figure;
+    return { ...selectedLook, face: encodeFace(face) };
+  }, [baseline, onAppearanceParts, selectedLook, seed]);
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const heightScale = bodyScales(shape).height;
@@ -1583,6 +1633,27 @@ export function HumanDoll({
   );
   // stable while the look is, so the garments effect runs only on a change
   const parts = useMemo(() => partsFor(look, swim), [look, swim]);
+  const splitJewelry =
+    onAppearanceParts !== undefined ||
+    Object.keys(appearance.parts).some((key) => key.startsWith("jewelry:"));
+  const jewelrySets = useMemo(
+    () =>
+      splitJewelry
+        ? JEWELRY_SLOTS.flatMap(({ id }) => {
+            const worn = jewelry[id];
+            return worn
+              ? [
+                  {
+                    key: `jewelry:${id}:${worn.piece}${modelSuffix(look)}`,
+                    jewelry: { ...NO_JEWELRY, [id]: worn },
+                  },
+                ]
+              : [];
+          })
+        : [{ key: "jewelry", jewelry }],
+    [splitJewelry, jewelry, look],
+  );
+
   // how her right hand holds a carried bag, if she carries one
   const held = useMemo(
     () => (swim ? null : gripOf(wearOf(look).bag?.id)),
@@ -1591,9 +1662,27 @@ export function HumanDoll({
   const tuckKey = parts.tucks.join(",");
   // the garments remount when what she wears changes, not when it's dyed
   // Transparent tights keep their own draw call so the far atlas can stay opaque.
+  const editedGarments = useMemo(
+    () =>
+      new Set(
+        parts.garments
+          .filter((garment) => {
+            const key = `clothes:${garment.url.split("/").pop() ?? garment.key}`;
+            return Object.keys(appearance.parts).some(
+              (entry) => entry === key || entry.startsWith(`${key}/`),
+            );
+          })
+          .map((garment) => garment.key),
+      ),
+    [parts.garments, appearance.parts],
+  );
   const opaqueGarments = useMemo(
-    () => parts.garments.filter((garment) => garment.finish === "cloth"),
-    [parts.garments],
+    () =>
+      parts.garments.filter(
+        (garment) =>
+          garment.finish === "cloth" && !editedGarments.has(garment.key),
+      ),
+    [parts.garments, editedGarments],
   );
   const garmentUrls = opaqueGarments.map((g) => g.url).join(",");
   const tucks = useMemo(() => tuckKey.split(","), [tuckKey]);
@@ -1637,6 +1726,52 @@ export function HumanDoll({
     return rig;
   }, []);
   const bodyMeshes = useMemo(() => morphMeshes(body.scene), [body]);
+  const appearanceEdits = useMemo(() => new AppearanceEdits(), []);
+  const partsCallback = useRef(onAppearanceParts);
+  useEffect(() => {
+    partsCallback.current = onAppearanceParts;
+  }, [onAppearanceParts]);
+  const appearanceKeys = useMemo(() => {
+    const keys = new Map<string, string>();
+    const build = look.body === "masculine" ? "masculine" : "feminine";
+    keys.set("body", `body:${build}`);
+    keys.set("hair", `hair:${look.hairStyle}${modelSuffix(look)}`);
+    keys.set("shoes", `shoes:${shoesOf(look)}${modelSuffix(look)}`);
+    keys.set("jewelry", `jewelry:${jewelryCode}${modelSuffix(look)}`);
+    for (const g of parts.garments)
+      keys.set(g.key, `clothes:${g.url.split("/").pop() ?? g.key}`);
+    return keys;
+  }, [look, parts, jewelryCode]);
+  useEffect(() => {
+    appearanceEdits.update(appearance);
+    appearanceEdits.register(appearanceKeys.get("body") ?? "body", bodyMeshes);
+    for (const [key, meshes] of worn.current)
+      appearanceEdits.register(appearanceKeys.get(key) ?? key, meshes);
+    partsCallback.current?.(appearanceEdits.list());
+    return () => appearanceEdits.dispose();
+  }, [appearance, appearanceEdits, appearanceKeys, bodyMeshes]);
+  const boneOriginals = useMemo(
+    () =>
+      new Map(
+        [...body.bones.values()].map((bone) => [bone.name, bone.scale.clone()]),
+      ),
+    [body],
+  );
+  const boneEdits = useMemo(() => {
+    const build = look.body === "masculine" ? "masculine" : "feminine";
+    return [...body.bones.values()].map((bone) => ({
+      bone,
+      original: boneOriginals.get(bone.name) ?? bone.scale.clone(),
+      scale: appearance.bones[`${build}/${bone.name}`],
+    }));
+  }, [body, appearance.bones, look.body, boneOriginals]);
+  useEffect(
+    () => () => {
+      for (const edit of boneEdits) edit.bone.scale.copy(edit.original);
+    },
+    [boneEdits],
+  );
+
   const worn = useRef(new Map<string, THREE.Mesh[]>());
   const wornList = useRef<THREE.Mesh[]>([]);
   // every face and body key with its value (dollShapeKeys)
@@ -1696,13 +1831,17 @@ export function HumanDoll({
             ...bodyMeshes,
             ...[...worn.current.values()].flat(),
           ];
+          // Part load/unload callbacks run in effects, outside the frame loop.
+          const artKey = appearanceKeys.get(key) ?? key;
+          appearanceEdits.register(artKey, meshes);
+          partsCallback.current?.(appearanceEdits.list());
           invalidate();
         };
         made.set(key, fn);
       }
       return fn;
     };
-  }, [bodyMeshes, invalidate]);
+  }, [bodyMeshes, invalidate, appearanceKeys, appearanceEdits]);
 
   useEffect(() => {
     wornList.current = [...bodyMeshes, ...[...worn.current.values()].flat()];
@@ -1719,14 +1858,17 @@ export function HumanDoll({
     const ready = isDollReady(
       worn.current,
       parts,
-      shown.current ? undefined : jewelryCode,
+      shown.current || splitJewelry ? undefined : jewelryCode,
     );
-    if (ready) shown.current = true;
+    const jewelryReady =
+      !splitJewelry || jewelrySets.every((set) => worn.current.has(set.key));
+    if (ready && jewelryReady) shown.current = true;
     if (root.current) {
-      root.current.visible = ready;
+      root.current.visible = ready && jewelryReady;
       if (capture) {
         root.current.userData.captureReady =
           ready &&
+          jewelryReady &&
           body.skin.map !== null &&
           body.eye.map !== null &&
           (!captureClip || anim.current?.playing === captureClip.id) &&
@@ -2162,6 +2304,14 @@ export function HumanDoll({
       for (const [name, value] of shapeKeys)
         setMorph(wornList.current, name, value);
     }
+    for (const edit of boneEdits) {
+      if (edit.scale)
+        edit.bone.scale.set(
+          edit.original.x * edit.scale[0],
+          edit.original.y * edit.scale[1],
+          edit.original.z * edit.scale[2],
+        );
+    }
     if (tm > blinkAt.current + 0.14)
       blinkAt.current = tm + 2.2 + ((seed * 13.7 + tm) % 3.1);
   });
@@ -2175,25 +2325,25 @@ export function HumanDoll({
         bones={body.bones}
         restInverse={body.restInverse}
       />
-      {jewelryCode && (
-        <Suspense fallback={null}>
-          <WornJewelry
-            key={jewelryCode}
-            jewelry={jewelry}
-            suffix={modelSuffix(look)}
-            bones={body.bones}
-            restInverse={body.restInverse}
-            hairKey={hairAnchorKey(
-              look.hairStyle,
-              parts.hair,
-              modelSuffix(look),
-              !swim && Boolean(wearOf(look).hat),
-            )}
-            far={farParts}
-            onMeshes={track("jewelry")}
-          />
-        </Suspense>
-      )}
+      {jewelryCode &&
+        jewelrySets.map((set) => (
+          <Suspense key={set.key} fallback={null}>
+            <WornJewelry
+              jewelry={set.jewelry}
+              suffix={modelSuffix(look)}
+              bones={body.bones}
+              restInverse={body.restInverse}
+              hairKey={hairAnchorKey(
+                look.hairStyle,
+                parts.hair,
+                modelSuffix(look),
+                !swim && Boolean(wearOf(look).hat),
+              )}
+              far={farParts}
+              onMeshes={track(set.key)}
+            />
+          </Suspense>
+        ))}
       <ScubaGear
         on={own && gearOn}
         anchors={body.anchors}
@@ -2249,7 +2399,12 @@ export function HumanDoll({
         </Suspense>
       )}
       {parts.garments
-        .filter((garment) => own || garment.finish !== "cloth")
+        .filter(
+          (garment) =>
+            own ||
+            garment.finish !== "cloth" ||
+            editedGarments.has(garment.key),
+        )
         .map((g) => {
           const part = {
             url: g.url,

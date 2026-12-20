@@ -24,7 +24,8 @@ Imported GLBs support transforms, per-mesh editing, morph targets and attachment
 to the head, torso or floor. Provide orbit/zoom, camera presets, movement preview,
 reset, undo/redo, named local presets, settings import/export and screenshot.
 Save to code writes asset-specific transforms/materials and build-specific bone
-scales. Current look/body travel in lab presets, not the player's save.
+scales. Current look/body travel in lab presets, not the player's save. Saving to code
+also writes body and face art baselines while retaining player adjustments.
 
 ## Constraints
 

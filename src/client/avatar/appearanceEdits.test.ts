@@ -1,0 +1,110 @@
+// Appearance edits validate untrusted settings and leave cached assets intact.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as THREE from "three";
+import { cleanAppearance, defaultPartEdit } from "./appearanceSettings.ts";
+import { AppearanceEdits } from "./appearanceEdits.ts";
+
+test("appearance settings reject invalid values and prototype keys", () => {
+  assert.equal(
+    cleanAppearance({ version: 1, parts: {}, bones: {} })?.version,
+    1,
+  );
+  const part = defaultPartEdit();
+  for (const scale of [
+    [0, 1, 1],
+    [NaN, 1, 1],
+    [100, 1, 1],
+  ])
+    assert.equal(
+      cleanAppearance({
+        version: 1,
+        parts: { hair: { ...part, scale } },
+        bones: {},
+      }),
+      null,
+    );
+  assert.equal(
+    cleanAppearance(
+      JSON.parse('{"version":1,"parts":{"__proto__":{}},"bones":{}}'),
+    ),
+    null,
+  );
+  assert.equal(
+    cleanAppearance({ version: 1, parts: {}, bones: { bad: [1, 1, 1] } }),
+    null,
+  );
+});
+
+test("appearance edits move geometry around its center and restore originals", () => {
+  const geometry = new THREE.BoxGeometry(2, 2, 2);
+  const material = new THREE.MeshStandardMaterial({ color: "#ffffff" });
+  const mesh = new THREE.Mesh(geometry, material);
+  const edits = new AppearanceEdits();
+  edits.register("hair:test", [mesh]);
+  edits.update({
+    version: 1,
+    bones: {},
+    parts: {
+      "hair:test": {
+        ...defaultPartEdit(),
+        position: [1, 2, 3],
+        scale: [2, 1, 1],
+        color: "#ff0000",
+        opacity: 0.25,
+      },
+    },
+  });
+  assert.notEqual(mesh.geometry, geometry);
+  mesh.geometry.computeBoundingBox();
+  assert.equal(mesh.geometry.boundingBox?.max.x, 3);
+  assert.equal(mesh.geometry.boundingBox?.min.y, 1);
+  assert.equal(material.color.getHexString(), "ffffff");
+  assert.ok(mesh.material instanceof THREE.MeshStandardMaterial);
+  assert.equal(mesh.material.opacity, 0.25);
+  assert.equal(mesh.material.color.getHexString(), "ff0000");
+  edits.update({ version: 1, parts: {}, bones: {} });
+  assert.equal(mesh.geometry, geometry);
+  assert.equal(mesh.material, material);
+  edits.dispose();
+});
+
+test("late parts receive current edits; removal restores without touching another part", () => {
+  const edits = new AppearanceEdits();
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(),
+    new THREE.MeshStandardMaterial(),
+  );
+  edits.update({
+    version: 1,
+    bones: {},
+    parts: { shoes: { ...defaultPartEdit(), visible: false } },
+  });
+  edits.register("shoes", [mesh]);
+  assert.equal(mesh.visible, false);
+  edits.register("shoes", null);
+  assert.equal(mesh.visible, true);
+});
+
+test("quantized GLB positions remain editable beyond their original range", () => {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Int16BufferAttribute(
+      [-32767, 0, 0, 32767, 0, 0, 0, 32767, 0],
+      3,
+      true,
+    ),
+  );
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial());
+  const edits = new AppearanceEdits();
+  edits.register("hair:quantized", [mesh]);
+  edits.update({
+    version: 1,
+    bones: {},
+    parts: { "hair:quantized": { ...defaultPartEdit(), position: [3, 0, 0] } },
+  });
+  assert.equal(mesh.geometry.getAttribute("position").getX(1), 4);
+  assert.equal(geometry.getAttribute("position").getX(1), 1);
+  edits.dispose();
+});

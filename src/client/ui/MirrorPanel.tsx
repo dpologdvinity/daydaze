@@ -882,6 +882,16 @@ export function Mirror({
   };
   return (
     <>
+      {import.meta.env.DEV && (
+        <a
+          className="chip"
+          href="/?lab=character"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Open Character Lab — fit hair, clothes & jewelry
+        </a>
+      )}
       <div className="mirror-tabs" role="tablist" aria-label="Closet">
         {MIRROR_TABS.map((t) => (
           <button
