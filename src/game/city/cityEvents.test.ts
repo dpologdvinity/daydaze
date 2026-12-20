@@ -21,6 +21,8 @@ import {
   canJoin,
   cityEventAt,
   distanceTo,
+  pickOffer,
+  type CityEvent,
   stillJoinable,
 } from "./cityEvents.ts";
 
@@ -73,6 +75,34 @@ test("crowd events pay Fame and crime events pay Street", () => {
   assert.equal(CITY_EVENT_LADDER.celebrity, "fame");
   assert.equal(CITY_EVENT_LADDER.heist, "street");
   assert.equal(CITY_EVENT_LADDER.chase, "street");
+});
+
+test("overlapping events: the joinable one wins over a nearer-listed far one", () => {
+  const heist: CityEvent = {
+    kind: "heist",
+    slot: 1,
+    where: BANK_DOOR,
+    left: 9,
+  };
+  const mob: CityEvent = {
+    kind: "flashmob",
+    slot: 1,
+    where: [-26, 30],
+    left: 9,
+  };
+  const chase: CityEvent = {
+    kind: "chase",
+    slot: 1,
+    where: [-26, 90],
+    left: 9,
+  };
+  const inPlaza: [number, number] = [-24, 28];
+  // the heist comes first in kind order, but only the mob is in reach
+  assert.equal(pickOffer([heist, mob], inPlaza), mob);
+  assert.equal(pickOffer([mob, heist], inPlaza), mob);
+  // none in reach: the nearest, not the first
+  assert.equal(pickOffer([heist, chase], inPlaza), chase);
+  assert.equal(pickOffer([], inPlaza), null);
 });
 
 test("only someone within the join radius can join", () => {

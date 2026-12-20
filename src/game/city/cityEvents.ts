@@ -116,6 +116,27 @@ export function cityEventAt(kind: CityEventKind, t: number): CityEvent | null {
   };
 }
 
+/** Which of several live events to offer: the nearest one `at` can join, else
+ * the nearest of all, so a far-off heist never hides a flash mob you are
+ * standing in. Null for none. */
+export function pickOffer(
+  events: readonly CityEvent[],
+  at: Vec2,
+): CityEvent | null {
+  let best: CityEvent | null = null;
+  for (const event of events) {
+    if (best === null) {
+      best = event;
+      continue;
+    }
+    const nearer = distanceTo(event, at) < distanceTo(best, at);
+    const joinable = canJoin(event, at);
+    const bestJoinable = canJoin(best, at);
+    if (joinable !== bestJoinable ? joinable : nearer) best = event;
+  }
+  return best;
+}
+
 /** Meters from `at` to the event's action. */
 export function distanceTo(event: CityEvent, at: Vec2): number {
   return Math.hypot(at[0] - event.where[0], at[1] - event.where[1]);

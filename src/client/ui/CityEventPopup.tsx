@@ -16,6 +16,7 @@ import {
   canJoin,
   cityEventAt,
   distanceTo,
+  pickOffer,
   stillJoinable,
   type CityEvent,
 } from "../../game/city/cityEvents.ts";
@@ -76,22 +77,25 @@ function currentOffer(
   claimed: Progression["city"],
   dismissed: ReadonlySet<string>,
 ): Offer | null {
+  const live: CityEvent[] = [];
   for (const kind of CITY_EVENT_KINDS) {
     const event = cityEventAt(kind, CLOCKS[kind]());
     if (
-      !event ||
-      (claimed[kind] ?? -1) >= event.slot ||
-      dismissed.has(`${kind}:${event.slot}`)
+      event &&
+      (claimed[kind] ?? -1) < event.slot &&
+      !dismissed.has(`${kind}:${event.slot}`)
     )
-      continue;
-    const at: [number, number] = [playerSpot.x, playerSpot.z];
-    return {
-      event,
-      meters: Math.round(distanceTo(event, at) / 5) * 5,
-      near: canJoin(event, at),
-    };
+      live.push(event);
   }
-  return null;
+  const at: [number, number] = [playerSpot.x, playerSpot.z];
+  // the nearest one you can join, else the nearest (cityEvents.ts pickOffer)
+  const event = pickOffer(live, at);
+  if (!event) return null;
+  return {
+    event,
+    meters: Math.round(distanceTo(event, at) / 5) * 5,
+    near: canJoin(event, at),
+  };
 }
 
 /** Join only if the event is still live and the player still in range now;
