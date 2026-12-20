@@ -15,6 +15,10 @@ name: automerge
 # are skipped. Auto-merge never bypasses branch protection.
 # pull_request_target gives the job a token that can enable auto-merge; it
 # never checks out or runs the PR's code, and uses no third-party actions.
+# It arms auto-merge with LANDER_TOKEN when it can: GitHub merges as whoever
+# armed it, and a merge by GITHUB_TOKEN starts no push runs on main, which
+# left main unchecked for hours (#987). If that fails it arms with
+# GITHUB_TOKEN, and main-runs.yml's sweep covers the merge.
 on:
   pull_request_target:
     branches: [main]
@@ -35,12 +39,24 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
+          LANDER_TOKEN: ${{ secrets.LANDER_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           REPO: ${{ github.repository }}
         run: |
           reviews_ready() {
             [[ $1 == completed:success || $1 == completed:neutral || $1 == completed:skipped ]] &&
               [[ $2 == completed:success ]]
+          }
+          # Arms auto-merge bound to head $1. GitHub merges as whoever armed
+          # it, and a GITHUB_TOKEN merge starts no push runs on main (#987),
+          # so LANDER_TOKEN goes first; GITHUB_TOKEN is the fallback.
+          arm_reviewed() {
+            if [[ -n ${LANDER_TOKEN:-} ]] &&
+              GH_TOKEN=$LANDER_TOKEN gh pr merge --auto --merge --match-head-commit "$1" "$PR_URL"; then
+              return 0
+            fi
+            gh pr merge --auto --merge --match-head-commit "$1" "$PR_URL" || return 1
+            echo "::warning::Armed auto-merge with GITHUB_TOKEN, so main gets no push run for this merge (#987)."
           }
           deadline=$((SECONDS + 1800))
           while :; do
@@ -60,7 +76,7 @@ jobs:
             if reviews_ready "$coderabbit" "$sourcery"; then
               # Bind to the reviewed head: if a push moved it since the read,
               # GitHub refuses and the next pass waits for the new head.
-              gh pr merge --auto --merge --match-head-commit "$sha" "$PR_URL" && exit 0
+              if arm_reviewed "$sha"; then exit 0; fi
             fi
             # The deadline applies whatever the review state, so a bound enable
             # that keeps failing still ends in the fallback.
