@@ -19,7 +19,6 @@ import {
   cameraClearance,
   cityDirection,
   cityPoint,
-  interiorsToMount,
   localPoint,
   walkInFor,
   walkInVenueAt,
@@ -232,30 +231,4 @@ test("the map's directory still lists every walk-in, landing outside its door", 
     assert.ok(place, w.venue);
     assert.equal(walkInVenueAt(...place.spawn.position), null, w.venue);
   }
-});
-
-test("interiors mount nearest first within 60 m and let go past 70 m", () => {
-  const ramen = WALK_INS.find((w) => w.venue === "ramen-shop");
-  const sushi = WALK_INS.find((w) => w.venue === "sushi-bar");
-  assert.ok(ramen && sushi);
-  const at = (w: WalkIn, out: number) => outFrom(w, out);
-  // on the sidewalk outside Steam Ladle: it first, its neighbor second
-  assert.deepEqual(interiorsToMount(...at(ramen, 3), [], 1), ["ramen-shop"]);
-  assert.deepEqual([...interiorsToMount(...at(ramen, 3), [], 2)].sort(), [
-    "ramen-shop",
-    "sushi-bar",
-  ]);
-  // inside counts as nearest, whatever the aperture's distance
-  assert.deepEqual(interiorsToMount(...at(sushi, -4), [], 1), ["sushi-bar"]);
-  // 65 m out: nothing new mounts, but a mounted room stays
-  assert.deepEqual(interiorsToMount(...at(ramen, 65), [], 2), []);
-  assert.deepEqual(interiorsToMount(...at(ramen, 65), ["ramen-shop"], 2), [
-    "ramen-shop",
-  ]);
-  assert.deepEqual(interiorsToMount(...at(ramen, 75), ["ramen-shop"], 2), []);
-  // a shorter reach (the low tier's) mounts only up close
-  assert.deepEqual(interiorsToMount(...at(ramen, 30), [], 1, 25), []);
-  assert.deepEqual(interiorsToMount(...at(ramen, 20), [], 1, 25), [
-    "ramen-shop",
-  ]);
 });

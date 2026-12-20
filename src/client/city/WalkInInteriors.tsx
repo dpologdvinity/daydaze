@@ -8,8 +8,10 @@
 // it still mounts is switched off before it is drawn, so the city keeps
 // its light rig and its four-light cap, and its materials take the
 // interior fill (rooms/shared/interiorFill.ts), which lights it by the
-// city's hour instead. The low tier draws the contents when the camera can
-// see through an opening or is inside the shell.
+// city's hour instead. Which rooms mount is the camera's view
+// (game/city/interiorStream.ts): the room she is in, her doorway, then the
+// storefronts whose glass it faces, nearest first within a cap. The low tier
+// also hides a mounted room while the camera cannot see through an opening.
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   Suspense,
@@ -24,10 +26,11 @@ import {
 import * as THREE from "three";
 import type { RoomId } from "../../game/roomTypes.ts";
 import {
-  WALK_INS,
-  interiorsToMount,
-  walkInVenueAt,
-} from "../../game/city/walkIns.ts";
+  InteriorStreamer,
+  STREAM_MOUNT,
+  type StreamView,
+} from "../../game/city/interiorStream.ts";
+import { WALK_INS, walkInVenueAt } from "../../game/city/walkIns.ts";
 import { AssetBoundary } from "../rooms/shared/AssetBoundary.tsx";
 import { EmbeddedRoom } from "../rooms/shared/embedded.ts";
 import {
@@ -50,8 +53,9 @@ export const mountedInteriors = createStore<{ venues: readonly RoomId[] }>({
 const NO_INTERIORS =
   new URLSearchParams(location.search).get("interiors") === "0";
 
-/** The low tier mounts a room only this near (meters). */
-const LOW_REACH = 25;
+/** Higher tiers mount a storefront's room from this far (meters); the low
+ * tier uses STREAM_MOUNT. */
+const HIGH_REACH = 40;
 
 /** Frames between picks: a walk covers well under a meter between them. */
 const PICK_EVERY = 12;
@@ -118,6 +122,14 @@ function prepare(o: THREE.Object3D): void {
   else fillRoom(o);
 }
 
+/** Half the camera's diagonal field of view, radians (a safe cone for any
+ * aspect ratio); a non-perspective camera sees everything. */
+function halfDiagonalFov(camera: THREE.Camera): number {
+  if (!(camera instanceof THREE.PerspectiveCamera)) return Math.PI;
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  return Math.atan(t * Math.hypot(1, camera.aspect));
+}
+
 /** One venue's room at its placement, readied for the city each frame. */
 function Interior({
   venue,
@@ -146,8 +158,8 @@ function Interior({
   );
 }
 
-/** The nearest walk-in rooms: one within 25 m on the low tier, two within
- * 60 m otherwise. */
+/** The walk-in rooms the camera can plausibly see: one on the low tier, two
+ * otherwise. */
 export function WalkInInteriors({
   player,
   renderRoom,
@@ -159,6 +171,19 @@ export function WalkInInteriors({
   const max = NO_INTERIORS ? 0 : tier === "low" ? 1 : 2;
   const [venues, setVenues] = useState<readonly RoomId[]>([]);
   const frame = useRef(0);
+  const streamer = useMemo(() => new InteriorStreamer(), []);
+  const view = useRef<StreamView>({
+    x: 0,
+    y: 0,
+    z: 0,
+    fx: 0,
+    fy: 0,
+    fz: 1,
+    halfFov: 1,
+  });
+  const forward = useMemo(() => new THREE.Vector3(), []);
+  const feet = useRef<[number, number]>([0, 0]);
+  const camera = useThree((state) => state.camera);
   const scene = useThree((state) => state.scene);
   const rooms = useRef<THREE.Group>(null);
   const doll = useRef<THREE.Object3D | null>(null);
@@ -207,7 +232,7 @@ export function WalkInInteriors({
     },
     [],
   );
-  useFrame(() => {
+  useFrame((state) => {
     // inside a walk-in venue she takes its fill too, so she is no
     // silhouette against a lit room; on the street, none
     const inside =
@@ -218,15 +243,27 @@ export function WalkInInteriors({
     if (!doll.current?.parent)
       doll.current = scene.getObjectByName("player-doll") ?? null;
     doll.current?.traverse(fillPlayer);
-    const next = interiorsToMount(
-      player.pos.x,
-      player.pos.z,
-      venues,
+    camera.getWorldPosition(forward);
+    const v = view.current;
+    v.x = forward.x;
+    v.y = forward.y;
+    v.z = forward.z;
+    camera.getWorldDirection(forward);
+    v.fx = forward.x;
+    v.fy = forward.y;
+    v.fz = forward.z;
+    v.halfFov = halfDiagonalFov(camera);
+    feet.current[0] = player.pos.x;
+    feet.current[1] = player.pos.z;
+    const next = streamer.update(
+      v,
+      feet.current,
+      state.clock.elapsedTime,
       max,
       // the low tier pays for a room only up close
-      tier === "low" ? LOW_REACH : undefined,
+      tier === "low" ? STREAM_MOUNT : HIGH_REACH,
     );
-    if (next.join() === venues.join()) return;
+    if (next === venues) return;
     setVenues(next);
     mountedInteriors.set({ venues: next });
   });

@@ -412,48 +412,6 @@ export function walkInVenueAt(x: number, z: number): RoomId | null {
   return null;
 }
 
-/** A walk-in's contents mount when she is this near its building (#669)... */
-export const INTERIOR_MOUNT = 60;
-/** ...and stay mounted until she is this far, so the edge never flickers. */
-export const INTERIOR_RELEASE = 70;
-
-/** How far (x, z) is from a walk-in's building; 0 inside it. */
-function awayFrom(w: WalkIn, x: number, z: number): number {
-  const [a, , c] = w.footprint;
-  const dx = Math.max(Math.min(a[0], c[0]) - x, 0, x - Math.max(a[0], c[0]));
-  const dz = Math.max(Math.min(a[1], c[1]) - z, 0, z - Math.max(a[1], c[1]));
-  return Math.hypot(dx, dz);
-}
-
-/**
- * Which walk-in interiors to draw with her at (x, z): the nearest `max`
- * within `reach` (INTERIOR_MOUNT unless given), or 10 m beyond it for
- * those already in `current`. In registry order, so an unchanged pick compares equal.
- * shortcut: distance only; #666 adds the camera's view and a frame budget.
- */
-export function interiorsToMount(
-  x: number,
-  z: number,
-  current: readonly RoomId[],
-  max: number,
-  /** How near mounts; release is 10 m further. */
-  reach = INTERIOR_MOUNT,
-): RoomId[] {
-  const near = WALK_INS.map((w) => ({ w, d: awayFrom(w, x, z) }))
-    .filter(
-      ({ w, d }) =>
-        d <
-        (current.includes(w.venue)
-          ? reach + (INTERIOR_RELEASE - INTERIOR_MOUNT)
-          : reach),
-    )
-    .sort((a, b) => a.d - b.d)
-    .slice(0, max);
-  return WALK_INS.filter((w) => near.some((n) => n.w === w)).map(
-    (w) => w.venue,
-  );
-}
-
 /** Draw calls the client's shells cost (WalkInShells.tsx): walls, floor,
  * ceiling, glass, frames and the night spill, one merged mesh each, plus
  * the nearest venue's furnishing proxy. */
