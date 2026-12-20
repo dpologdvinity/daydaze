@@ -145,6 +145,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
     ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],
   ],
+  // the amusement park's Meshy decor (game/amusementParkDecor.ts)
+  [
+    /^src\/client\/rooms\/amusementpark\/MeshyDecor\.tsx$|^src\/game\/amusementParkDecor\.ts$|^public\/models\/meshy\/(starlight-coaster|fairground-midway|kiddie-land|starship-ride)\//,
+    ["starlight-station", "starlight-queue"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [

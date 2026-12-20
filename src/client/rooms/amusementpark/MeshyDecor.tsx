@@ -1,0 +1,140 @@
+// The Amusement Park's Meshy decor (src/game/amusementParkDecor.ts holds where
+// each piece stands and its footprint): the Starlight's station roof with its
+// crest, and the queue portal. Every model sits in its own AssetBoundary, with
+// a plain stand-in the size of its footprint, so a failed load never hides the
+// rest of the park or leaves an invisible blocker.
+
+import { Suspense, type ReactNode } from "react";
+import * as THREE from "three";
+import {
+  STARLIGHT_CREST,
+  STARLIGHT_PORTAL,
+  STARLIGHT_STATION,
+  type DecorSize,
+} from "../../../game/amusementParkDecor.ts";
+import { meshyDir, type MeshyProp } from "../../../game/meshyModels.ts";
+import { AssetBoundary } from "../shared/AssetBoundary.tsx";
+import { hdr } from "../shared/materials.ts";
+import { Prop } from "../shared/Prop.tsx";
+import { Boxes, type Box } from "./Instanced.tsx";
+
+/** A Meshy model fitted to `size`, standing at `position` (its base on y), turned
+ * by `yaw`, with `fallback` shown while it loads and if it fails. */
+function DecorProp({
+  model,
+  position,
+  yaw,
+  size,
+  fallback = null,
+}: {
+  model: MeshyProp;
+  position: readonly [number, number, number];
+  yaw: number;
+  size: DecorSize;
+  fallback?: ReactNode;
+}) {
+  return (
+    <AssetBoundary fallback={fallback}>
+      <Suspense fallback={fallback}>
+        <Prop
+          dir={meshyDir(model)}
+          model={model}
+          position={[...position]}
+          yaw={yaw}
+          {...size}
+        />
+      </Suspense>
+    </AssetBoundary>
+  );
+}
+
+const STEEL = "#2a1d3a";
+const GLOW_PINK = new THREE.MeshBasicMaterial({
+  color: hdr("#ff2f9a", 2),
+  toneMapped: false,
+});
+
+// The station roof: a deck and four posts, one instanced draw.
+const { roof, posts, postSide } = STARLIGHT_STATION;
+const ROOF_PARTS: readonly Box[] = [
+  {
+    position: [
+      (roof.x0 + roof.x1) / 2,
+      roof.under + roof.thick / 2,
+      (roof.z0 + roof.z1) / 2,
+    ],
+    size: [roof.x1 - roof.x0, roof.thick, roof.z1 - roof.z0],
+    yaw: 0,
+    color: STEEL,
+  },
+  ...posts.map(([x, z]): Box => ({
+    position: [x, roof.under / 2, z],
+    size: [postSide, roof.under, postSide],
+    yaw: 0,
+    color: STEEL,
+  })),
+];
+/** Glowing trim along the deck's front and rear edges, so the crest stands on a lit roof. */
+const ROOF_TRIM: readonly number[] = [roof.z1 + 0.03, roof.z0 - 0.03];
+
+/** The Starlight's station roof over the boarding straight, the crest on its
+ * front edge, and the queue portal the line walks under to the boarding ring. */
+function StarlightDecor() {
+  const { at, y, yaw, size, model } = STARLIGHT_CREST;
+  const portal = STARLIGHT_PORTAL;
+  const legWidth = portal.outer - portal.opening;
+  return (
+    <>
+      <Boxes items={ROOF_PARTS} />
+      {ROOF_TRIM.map((z) => (
+        <mesh
+          key={z}
+          position={[(roof.x0 + roof.x1) / 2, roof.under + 0.05, z]}
+          material={GLOW_PINK}
+        >
+          <boxGeometry args={[roof.x1 - roof.x0, 0.06, 0.06]} />
+        </mesh>
+      ))}
+      <DecorProp
+        model={model}
+        position={[at[0], y, at[1]]}
+        yaw={yaw}
+        size={size}
+      />
+      <DecorProp
+        model={portal.model}
+        position={[portal.at[0], 0, portal.at[1]]}
+        yaw={portal.yaw}
+        size={portal.size}
+        fallback={
+          <group position={[portal.at[0], 0, portal.at[1]]}>
+            {[-1, 1].map((side) => (
+              <mesh
+                key={side}
+                position={[
+                  side * (portal.opening + legWidth / 2),
+                  portal.size.height / 2,
+                  0,
+                ]}
+              >
+                <boxGeometry
+                  args={[legWidth, portal.size.height, portal.size.depth]}
+                />
+                <meshStandardMaterial color={STEEL} />
+              </mesh>
+            ))}
+          </group>
+        }
+      />
+    </>
+  );
+}
+
+/** The park's Meshy decor, venue by venue. */
+export function MeshyDecor() {
+  return (
+    <>
+      <StarlightDecor />
+    </>
+  );
+}

@@ -2112,6 +2112,16 @@ const SHOTS: {
     live: true,
   },
   {
+    // the Starlight's station roof and crest from the cobbled path, the queue portal below
+    name: "starlight-station",
+    query: "room=amusement-park&quality=low&cam=5.2,2.9,-27,-1.8,3.4,-36.5",
+  },
+  {
+    // through the queue portal to the boarding ring, the roof and crest over the track
+    name: "starlight-queue",
+    query: "room=amusement-park&quality=low&cam=-3.4,1.7,-29.4,-2.6,3.0,-36",
+  },
+  {
     // Kiddie Land from the east lot: the toy train on its oval, the station
     name: "kiddie-land",
     query: "room=amusement-park&quality=low&at=31,-14&cam=29,5.5,-9,40,0.6,-22",

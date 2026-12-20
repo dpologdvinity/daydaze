@@ -1,0 +1,95 @@
+// The Amusement Park's Meshy decor: where each model stands, the size it is
+// fitted to, and the solid footprint it adds to the walk area. A model and its
+// blocker come from the same numbers, so they cannot drift apart. Sizes are the
+// measured bounding boxes of the GLBs in public/models/meshy/<venue>/ (meters);
+// `at` is the model's center on the floor (x, z). Pure data: no React, no three.
+import type { Vec2 } from "./walk.ts";
+
+/** A model's fitted size in meters (the Prop helper's width x depth x height). */
+export type DecorSize = {
+  readonly width: number;
+  readonly depth: number;
+  readonly height: number;
+};
+
+/** An axis-aligned footprint as a four-corner polygon. */
+function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
+  return [
+    [x0, z0],
+    [x1, z0],
+    [x1, z1],
+    [x0, z1],
+  ];
+}
+
+/** A square footprint `side` meters across around `at`. */
+function square([x, z]: Vec2, side: number): Vec2[] {
+  return box(x - side / 2, z - side / 2, x + side / 2, z + side / 2);
+}
+
+// --- The Starlight coaster ------------------------------------------------
+
+/** The station roof over the Starlight's boarding straight: a flat deck on four
+ * posts above the track, with the roof crest standing on its front edge. The
+ * track runs along +x through it at z -37; the posts stand clear of the cars
+ * (0.9 m either side of the line), the front pair just outside the coaster's
+ * blocker at z -36.2, so they carry their own small blockers. */
+const STATION_POSTS: readonly Vec2[] = [
+  [-5.7, -35.7],
+  [0.8, -35.7],
+  [-5.7, -38.3],
+  [0.8, -38.3],
+];
+export const STARLIGHT_STATION = {
+  roof: { x0: -5.9, x1: 1, z0: -38.7, z1: -35.4, under: 3.6, thick: 0.25 },
+  /** The four posts' centers and the side of their square. */
+  posts: STATION_POSTS,
+  postSide: 0.3,
+} as const;
+
+/** The roof crest: a flat emblem, 4 m wide, standing on the roof's top face
+ * (its bottom at `y`), turned to face the approach from the arch (+z). */
+const CREST_AT: Vec2 = [-2.45, -36];
+export const STARLIGHT_CREST = {
+  model: "starlight-coaster-roof-crest",
+  at: CREST_AT,
+  y: STARLIGHT_STATION.roof.under + STARLIGHT_STATION.roof.thick,
+  yaw: 0,
+  size: { width: 4, depth: 0.353, height: 3.636 } satisfies DecorSize,
+} as const;
+
+/** The queue portal: a walk-through arch the queue passes under on its way to the
+ * boarding ring at (-3, -34). Two legs, each a flared base 0.87 m wide and
+ * 0.64 m deep, with a 1.76 m opening between them (measured from the GLB). */
+const PORTAL_AT: Vec2 = [-1.4, -31.8];
+export const STARLIGHT_PORTAL = {
+  model: "starlight-coaster-queue-portal",
+  at: PORTAL_AT,
+  yaw: 0,
+  size: { width: 3.5, depth: 0.634, height: 4.419 } satisfies DecorSize,
+  /** Distance from the center to the opening's edge, and to the legs' outer edge. */
+  opening: 0.88,
+  outer: 1.75,
+} as const;
+
+/** The portal's two legs as footprints, where the model's bases stand. */
+function portalLegs(): Vec2[][] {
+  const { at, opening, outer, size } = STARLIGHT_PORTAL;
+  const half = size.depth / 2;
+  return [-1, 1].map((side) =>
+    box(
+      at[0] + Math.min(side * opening, side * outer),
+      at[1] - half,
+      at[0] + Math.max(side * opening, side * outer),
+      at[1] + half,
+    ),
+  );
+}
+
+/** Everything the decor adds to the park's blockers (rooms.ts spreads it in). */
+export const PARK_DECOR_BLOCKERS: readonly (readonly Vec2[])[] = [
+  ...STARLIGHT_STATION.posts.map((at) =>
+    square(at, STARLIGHT_STATION.postSide),
+  ),
+  ...portalLegs(),
+];

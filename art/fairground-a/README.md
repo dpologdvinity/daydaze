@@ -1,0 +1,29 @@
+# Fairground A: Meshy decor for the amusement park
+
+Fairground A (Starlight Coaster, midway, Kiddie Land, Starship) is five Meshy-generated
+creative variants, byte-for-byte copies of the optimized GLBs in the
+[archived creative variants][variants] (`variants/creative/fair/`). They are committed under
+`public/models/meshy/<venue>/` and loaded by `src/client/rooms/amusementpark/MeshyDecor.tsx`.
+Where each stands, its size and its blocker are in `src/game/amusementParkDecor.ts`.
+
+Four of the five are a little over the 8000-triangle prop limit of `qa_glb.mjs` (8.1k to
+9.3k triangles; the star signal has 6.5k), so run it with `--max-tris 10000`. Each has two
+draws and one set of 1024 px textures.
+
+## Starlight Coaster (`public/models/meshy/starlight-coaster/`)
+
+- `starlight-coaster-roof-crest.glb`: Cobalt Comet (lit finish). Stands on a new station roof over the boarding straight.
+- `starlight-coaster-queue-portal.glb`: Night Launch (lit finish). A walk-through arch on the way to the boarding ring.
+
+To prove a checkout holds the archived files, run `sha256sum` in each folder and compare:
+
+```text
+f783bbd9acf84d5e9112a2c6cf9b682d586f5011f2cabbaf96d5fabbc7b0de6f  starlight-coaster-roof-crest.glb
+6165cc346ebb9e9524ca310fa6cc0dd06f613f57c87af2f86b4f0353f03ab4b6  starlight-coaster-queue-portal.glb
+```
+
+The archive also holds the variant generator and a manifest with the input and output
+checksums. [Creative variant sources][sources]
+
+[variants]: https://github.com/dpologdvinity/daydaze-archive/tree/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/variants/creative
+[sources]: https://github.com/dpologdvinity/daydaze-archive/tree/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/creative-review
