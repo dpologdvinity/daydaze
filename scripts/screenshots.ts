@@ -1975,6 +1975,22 @@ const SHOTS: {
       );
     },
   },
+  // a finished patrol: eight calls answered and the pay slip
+  {
+    name: "precinct-payslip",
+    query: "room=precinct",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Start patrol" }).click();
+      const panel = page.getByRole("region", { name: "Patrol" });
+      for (let i = 0; i < 8; i++) {
+        await expect(panel.getByLabel("Shift")).toContainText(`${i + 1}/8`);
+        await panel.getByRole("button", { name: /^Warn/ }).click();
+      }
+      await expect(
+        panel.getByRole("status").filter({ hasText: "Paid" }),
+      ).toContainText("Street XP");
+    },
+  },
   // the careers menu with the Police career opened (a patrol shift worked)
   {
     name: "careers-menu-police",
@@ -2004,8 +2020,10 @@ const SHOTS: {
       await page.getByRole("button", { name: "Menu", exact: true }).click();
       const cop = page.locator("details[data-career='cop']");
       await cop.locator("summary").click();
+      // open and showing its ranks, not just a visible summary
+      await expect(cop).toHaveAttribute("open", "");
+      await expect(cop).toContainText("Officer");
       await cop.scrollIntoViewIfNeeded();
-      await expect(cop).toBeVisible();
     },
   },
   { name: "hotel-rooftop", query: "room=hotel-rooftop" },
