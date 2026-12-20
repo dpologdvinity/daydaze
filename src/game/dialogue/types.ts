@@ -43,6 +43,8 @@ export const ROLE_IDS = [
   "pedestrian",
   "flash-mobber",
   "fan",
+  "storm-watcher",
+  "grid-crew",
   "nurse",
   "patient",
   "inmate",

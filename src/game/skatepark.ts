@@ -2,7 +2,7 @@
 // boulevard. The half-pipe (skate.ts) along the north, a bowl in the west, a
 // funbox with rails in the east, bleachers to the south. One layout, shared
 // by the room's floor and blockers (rooms.ts), its seats and the client.
-import { HALF_WIDTH } from "./skate.ts";
+import { HALF_WIDTH, LIP_Y } from "./skate.ts";
 import type { Vec2 } from "./walk.ts";
 
 export const FLOOR_BOUNDS = { x0: -14, x1: 14, z0: -9.5, z1: 9 } as const;
@@ -12,6 +12,15 @@ export const PIPE = { x: 0, z: -5.6, depth: 6 } as const;
 export function pipeToRoom(x: number): Vec2 {
   return [PIPE.x + x, PIPE.z];
 }
+/** Where the Tangerine Halfpipe trophy stands: on the east deck's top, at its
+ * south end (`y` is the deck's height). The deck is inside the half-pipe's
+ * blocker below, so the trophy needs none of its own; the drop-in ladder is on
+ * the west deck. */
+export const TROPHY_SPOT = {
+  x: PIPE.x + HALF_WIDTH + 0.6,
+  y: LIP_Y,
+  z: PIPE.z + PIPE.depth / 2 - 0.7,
+} as const;
 /** Where you stand to drop in: the west deck's ladder. */
 export const DROP_IN: Vec2 = [
   PIPE.x - HALF_WIDTH - 1,

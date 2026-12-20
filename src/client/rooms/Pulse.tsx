@@ -12,6 +12,7 @@ import { GamePad } from "./shared/GamePad.tsx";
 import { LedFloor } from "./shared/LedFloor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { ClubLights } from "./pulse/DanceFloor.tsx";
+import { PulseMeshyDecor } from "./pulse/MeshyDecor.tsx";
 import { MirrorBall, PulseSet } from "./pulse/Set.tsx";
 import { PulseCrowd, PulseNpcs } from "./pulse/Npcs.tsx";
 import { DANCE } from "./pulse/layout.ts";
@@ -65,6 +66,7 @@ export function Pulse({
         colors={["#d4106f", "#6a35d0", "#1fa0d0", "#2a22c0"]}
       />
       <PulseSet />
+      <PulseMeshyDecor />
       <MirrorBall />
       <PulseNpcs onDrink={onDrink} />
       <DanceOffSign />
