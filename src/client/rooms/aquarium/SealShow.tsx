@@ -56,7 +56,9 @@ export function SealShow() {
     const now = performance.now();
     sealShow.tick(now);
     const s = sealShow.store.get();
-    cameraHold.by = s.phase !== "off" ? "aquarium" : null;
+    // mounted in the city, other holders (a tour, a pool table) may own it
+    if (s.phase !== "off") cameraHold.by = "aquarium";
+    else if (cameraHold.by === "aquarium") cameraHold.by = null;
     const g = seal.current;
     if (!g) return;
     const t = sealShow.routineTime(now);

@@ -1761,7 +1761,7 @@ const UPTOWN_FRONT: readonly {
   },
   {
     x: MOTORS.MOTORS_DOOR.position[0],
-    w: 22,
+    w: 26,
     h: 14,
     north: false,
     color: "#e8e8f4",

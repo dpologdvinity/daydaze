@@ -79,7 +79,7 @@ function walk(from: Vec2, goal: Vec2, step = 0.15, n = 200): Vec2 {
   return pos;
 }
 
-test("exactly the pilot food shops and the clubs have placements, one per building", () => {
+test("exactly the pilot food shops, the clubs and the shops have placements, one per building", () => {
   assert.deepEqual(
     WALK_INS.map((w) => w.venue).sort(),
     [...PILOTS, ...CLUBS].sort(),

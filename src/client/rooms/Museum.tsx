@@ -43,6 +43,7 @@ import { disposeGroup } from "./food/real/kit.ts";
 import { buildMuseumShop, caseItems } from "./museum/shop.ts";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { useEmbedded } from "./shared/embedded.ts";
 
 const GOLD = "#ffd166";
 const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
@@ -409,6 +410,8 @@ export function Museum({
   onPick: PickHandler;
   player: Player;
 }): JSX.Element {
+  // inside its city building the NPC would greet from down the street
+  const embedded = useEmbedded();
   const dressing = useMemo(buildDressing, []);
   const fitout = useMemo(buildMuseumShop, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
@@ -520,7 +523,7 @@ export function Museum({
         at={[2.4, 0, 4.4]}
         rot={-Math.PI / 2}
         seed={333}
-        greet
+        greet={!embedded}
         context={{ venue: "museum", neighborhood: "little-manila" }}
       />
       <Guide player={player} />
