@@ -129,6 +129,11 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  // Glow Bowl is a single file, not a folder, so rooms/ matching misses it
+  [
+    /^(src\/client\/rooms\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
+    ["bowling", "bowling-trophy"],
+  ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],

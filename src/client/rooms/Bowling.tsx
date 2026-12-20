@@ -50,6 +50,9 @@ import { GLOSS, painted, poster, shelf } from "./shared/details.ts";
 import { surface } from "../city/worldTexture.ts";
 import { bowlCarpet, buildBowl } from "./bowling/build.ts";
 import { Kit } from "./food/real/kit.ts";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { Scatter } from "./zoo/Scatter.tsx";
+import type { Spot } from "../../game/zoo.ts";
 
 const WALL_X = 6;
 const FRONT_Z = 10.4;
@@ -581,6 +584,13 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
   );
 }
 
+/** The Strawberry Strike trophy (Meshy, 30 cm) on the shoe counter's glowing
+ * top at 2.2x, so it reads from the lanes. The counter is a solid blocker, so
+ * the display sits off the walkable floor. Counter top is y = 1.14. */
+const TROPHY: readonly Spot[] = [
+  { x: 4.4, y: 1.14, z: 8, yaw: Math.PI / 2, sx: 2.2, sy: 2.2, sz: 2.2 },
+];
+
 function Concourse() {
   return (
     <>
@@ -626,6 +636,14 @@ function Concourse() {
           ]}
         />
       </Suspense>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <Scatter
+            url="/models/meshy/glow-bowl/glow-bowl-celestial-strike.glb"
+            spots={TROPHY}
+          />
+        </Suspense>
+      </AssetBoundary>
       {/* the shoe counter, its cubbies glowing behind it */}
       <mesh
         position={[
