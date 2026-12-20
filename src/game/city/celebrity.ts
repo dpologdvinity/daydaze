@@ -55,10 +55,17 @@ export function nextCelebrityIn(t: number): number {
 }
 
 /** Where the star is `into` seconds into slot `slot`'s sighting: walking
- * her route, then standing at its end. */
-export function celebrityWhere(slot: number, into: number): Vec2 {
+ * her route, then standing at its end. Fills and returns `out`, so a frame
+ * loop can reuse one. */
+export function celebrityWhere(
+  slot: number,
+  into: number,
+  out: [number, number] = [0, 0],
+): [number, number] {
   const idx = Math.floor(hash(slot, 4.4) * CELEBRITY_ROUTES.length);
   const [from, to] = CELEBRITY_ROUTES[idx] ?? CELEBRITY_ROUTES[0];
   const k = Math.min(1, Math.max(0, into / CELEBRITY_WALK));
-  return [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k];
+  out[0] = from[0] + (to[0] - from[0]) * k;
+  out[1] = from[1] + (to[1] - from[1]) * k;
+  return out;
 }

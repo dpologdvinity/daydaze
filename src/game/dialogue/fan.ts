@@ -1,6 +1,8 @@
 // Handwritten lines for the fans crowding round a celebrity sighting
 // (game/city/celebrity.ts): starstruck, squeaky, phone held high. The star
-// is never named, so nobody real is impersonated. Read through `pickLine`,
+// is never named, so nobody real is impersonated. Only `idle` is shown so far
+// (the city event popup); the other situations are for tappable crowd NPCs
+// later. Read through `pickLine`,
 // never directly.
 
 import type { RoleBank } from "./types.ts";

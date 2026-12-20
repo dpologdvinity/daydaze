@@ -40,7 +40,12 @@ const SHIRTS = [
 ] as const;
 const SKINS = ["#f3d4c4", "#d9a88a", "#94603f", "#633c29"] as const;
 
-const scratch = { o: new THREE.Object3D(), c: new THREE.Color() };
+/** The star's place this frame (reused: nothing is allocated per frame). */
+const starAt: [number, number] = [0, 0];
+const scratch = {
+  o: new THREE.Object3D(),
+  c: new THREE.Color(),
+};
 
 /** Smooth 0..1 ramp. */
 const ramp = (k: number): number => {
@@ -216,6 +221,13 @@ function Celebrity() {
     head.translate(0, 1.5, 0);
     return { body, head };
   }, []);
+  useEffect(
+    () => () => {
+      star1.body.dispose();
+      star1.head.dispose();
+    },
+    [star1],
+  );
   useFrame(() => {
     const t = celebrityClock();
     const into = celebrityInto(t);
@@ -226,7 +238,7 @@ function Celebrity() {
       return;
     }
     const slot = Math.floor(t / CELEBRITY_SLOT);
-    const [cx, cz] = celebrityWhere(slot, into);
+    const [cx, cz] = celebrityWhere(slot, into, starAt);
     if (g) {
       g.visible = true;
       g.position.set(cx, 0, cz);

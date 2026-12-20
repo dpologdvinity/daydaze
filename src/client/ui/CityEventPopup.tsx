@@ -1,6 +1,6 @@
 // The popup for a city event that comes to you (src/game/city/cityEvents.ts):
 // a heist or a police chase under way downtown, how far away it is, and a
-// Join button once you are close enough. Joining pays Street or Fame XP once per
+// Join button once you are close enough. Joining pays that kind's ladder XP (Street or Fame) once per
 // occurrence (rewardCityEvent). Polled twice a second; only the city shows it.
 
 import { useEffect, useState } from "react";
@@ -145,7 +145,11 @@ export function CityEventPopup({
     >
       <strong>{def.title}</strong>
       <span>{def.blurb}</span>
-      <CrowdLine kind={event.kind} slot={event.slot} />
+      <CrowdLine
+        key={`${event.kind}:${event.slot}`}
+        kind={event.kind}
+        slot={event.slot}
+      />
       <span>
         {near ? "You're right there." : `${meters} m away.`} Join for{" "}
         {CITY_EVENT_XP[event.kind]}{" "}

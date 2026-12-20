@@ -916,6 +916,8 @@ export function App() {
               onJoin={(event) => {
                 setSave((s) => rewardCityEvent(s, event));
                 void reportCityEvent(event, adoptProgress);
+                // the mob is a dance: join in
+                if (event.kind === "flashmob") setMood("dance");
               }}
             />
           </LazyPanel>
