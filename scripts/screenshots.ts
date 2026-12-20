@@ -11,12 +11,10 @@
 // JSON line to that file (the gallery's numbers). The hair-* and doll-* shots
 // are the dev lineup page's (lineupShot below) and take the same tokens.
 import { appendFileSync, readdirSync, writeFileSync } from "node:fs";
-import { chromium, expect, type Page } from "@playwright/test";
-import { completeBaristaShift } from "../tests/barista.ts";
+import type { Page } from "@playwright/test";
 import { DEFAULT_LOOK } from "../src/game/look.ts";
 import { GARMENTS } from "../src/game/wardrobe.ts";
 import { createDefaultSave, serializeSave } from "../src/game/save.ts";
-import { dockAction } from "../tests/dock.ts";
 import { SEATS, homeSeats } from "../src/game/seats.ts";
 import { CHAT_GROUPS } from "../src/game/city/chatGroups.ts";
 import { yawTowards } from "../src/game/walk.ts";
@@ -46,6 +44,8 @@ declare global {
 }
 
 const BASE = process.env.BASE_URL ?? "http://localhost:5195";
+// Populated in the browser-capture branch so `--matrix` runs without node_modules.
+let expect: (typeof import("@playwright/test"))["expect"];
 /** Waits for the street furniture models and street pieces (CityFurniture sets data-furniture, StreetPieces data-street). */
 const furnitureReady = async (page: Page) => {
   await page.waitForFunction(
@@ -682,6 +682,7 @@ function wheelSheet(name: string): (typeof SHOTS)[number] {
       await expect(canvas).toHaveAttribute("data-city-car", "parked", {
         timeout: 300_000,
       });
+      const { dockAction } = await import("../tests/dock.ts");
       await (await dockAction(page, "Drive your car")).click();
       await expect(canvas).toHaveAttribute("data-city-car", "driving", {
         timeout: 120_000,
@@ -1896,6 +1897,7 @@ const SHOTS: {
       await panel
         .getByRole("button", { name: "Start a shift" })
         .click({ timeout: 150_000 });
+      const { completeBaristaShift } = await import("../tests/barista.ts");
       await completeBaristaShift(panel);
       await expect(panel).toContainText("Promoted to Cafe");
     },
@@ -4628,6 +4630,9 @@ if (process.argv[2] === "--matrix") {
         : [{ name, query, ...(viewport ? { viewport } : {}) }],
     ),
   ];
+  const { chromium, expect: playwrightExpect } =
+    await import("@playwright/test");
+  expect = playwrightExpect;
   const browser = await chromium.launch({
     args: [
       "--use-gl=angle",
@@ -4757,6 +4762,7 @@ if (process.argv[2] === "--matrix") {
     );
     if (process.env.SHOT_STATS) {
       const stats = {
+        quality: new URL(url).searchParams.get("quality") ?? "low",
         name: shot.name,
         frames: Number(last),
         calls,
