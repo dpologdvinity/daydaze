@@ -21,22 +21,122 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: scope
+        name: Detect changed file types
+        shell: bash
+        run: |
+          js=false
+          js_all=false
+          md=false
+          md_all=false
+          py=false
+          prettier=false
+          prettier_all=false
+
+          if ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            js=true
+            js_all=true
+            md=true
+            md_all=true
+            py=true
+            prettier=true
+            prettier_all=true
+          else
+            while IFS= read -r -d '' file; do
+              case "$file" in
+                eslint.config.*|*/eslint.config.*|tsconfig*|*/tsconfig*|package.json|*/package.json)
+                  js=true
+                  js_all=true
+                  ;;
+                *.js|*.jsx|*.mjs|*.cjs|*.ts|*.tsx)
+                  js=true
+                  ;;
+              esac
+              case "$file" in
+                .markdownlint-cli2.jsonc|.markdownlint*|*/.markdownlint*)
+                  md=true
+                  md_all=true
+                  ;;
+                *.md)
+                  md=true
+                  ;;
+              esac
+              case "$file" in
+                ruff.toml|*/ruff.toml|.ruff.toml|*/.ruff.toml|pyproject.toml|*/pyproject.toml|*.py)
+                  py=true
+                  ;;
+              esac
+              case "$file" in
+                .prettierignore|*/.prettierignore|.prettierrc*|*/.prettierrc*|prettier.config.*|*/prettier.config.*|package.json|*/package.json)
+                  prettier=true
+                  prettier_all=true
+                  ;;
+                *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.json|*.jsonc|*.yml|*.yaml|*.css|*.html|*.md)
+                  prettier=true
+                  ;;
+              esac
+            done < <(git diff --no-renames --name-only -z HEAD^1 HEAD)
+          fi
+
+          {
+            echo "js=$js"
+            echo "js_all=$js_all"
+            echo "md=$md"
+            echo "md_all=$md_all"
+            echo "py=$py"
+            echo "prettier=$prettier"
+            echo "prettier_all=$prettier_all"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
+        if: steps.scope.outputs.js == 'true' || steps.scope.outputs.prettier == 'true' || steps.scope.outputs.md == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - if: steps.scope.outputs.js == 'true' || steps.scope.outputs.prettier == 'true' || steps.scope.outputs.md == 'true'
+        run: npm ci
       - name: Prettier
-        run: npx prettier --write .
+        if: steps.scope.outputs.prettier == 'true'
+        shell: bash
+        env:
+          PRETTIER_ALL: ${{ steps.scope.outputs.prettier_all }}
+        run: |
+          if [ "$PRETTIER_ALL" = "true" ]; then
+            npx prettier --write .
+          else
+            git diff --name-only --diff-filter=d -z HEAD^1 HEAD \
+              | xargs -0 -r npx prettier --write --ignore-unknown
+          fi
       # --fix exits nonzero when errors remain that it cannot fix; those are
       # ci.yml's to report, so this step only collects the fixable part
       - name: ESLint fixes
-        run: npx eslint . --fix || true
-      # Markdown: Prettier skips *.md here (.prettierignore); markdownlint is
-      # what ci.yml checks them with
+        if: steps.scope.outputs.js == 'true'
+        shell: bash
+        env:
+          JS_ALL: ${{ steps.scope.outputs.js_all }}
+        run: |
+          if [ "$JS_ALL" = "true" ]; then
+            npx eslint . --fix || true
+          else
+            { git diff --name-only --diff-filter=d -z HEAD^1 HEAD | grep -zE '\.(js|jsx|mjs|cjs|ts|tsx)$' || true; } \
+              | xargs -0 -r npx eslint --fix --no-warn-ignored || true
+          fi
+      # Markdown: ci.yml checks docs with both Prettier and markdownlint-cli2
       - name: Markdownlint fixes
-        run: npx markdownlint-cli2 --fix || true
+        if: steps.scope.outputs.md == 'true'
+        shell: bash
+        env:
+          MD_ALL: ${{ steps.scope.outputs.md_all }}
+        run: |
+          if [ "$MD_ALL" = "true" ]; then
+            npx markdownlint-cli2 --fix || true
+          else
+            { git diff --name-only --diff-filter=d -z HEAD^1 HEAD | grep -zE '\.md$' || true; } \
+              | xargs -0 -r npx markdownlint-cli2 --fix --no-globs || true
+          fi
       # Python (art/ and scripts/): the same pinned Ruff as ci.yml, safe fixes only
       - name: Ruff fixes
+        if: steps.scope.outputs.py == 'true'
         run: pipx run ruff==0.17.2 check --fix . || true
       - uses: autofix-ci/action@c5b2d67aa2274e7b5a18224e8171550871fc7e4a # v1.3.4

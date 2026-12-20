@@ -26,7 +26,11 @@ does the heavy lifting. This folder is the playbook.
    approve the workflow run after the images meet the owner's quality bar.
 6. **Land on green.** [`scripts/land.sh`](scripts/land.sh) merges in `main`,
    pushes the branch, enables GitHub auto-merge, and removes the worktree
-   after GitHub merges the PR.
+   after GitHub merges the PR. To clean up stale `.worktrees/<name>`
+   directories and local branches whose PRs have already merged or closed (or
+   whose branches are already in `origin/main`), run
+   [`scripts/prune-worktrees.sh`](scripts/prune-worktrees.sh) (dry-run by
+   default; pass `--apply` to remove them, skipping dirty worktrees and `main`).
 7. **Hand off.** At the end of a session the lead writes the next handoff, so a
    fresh session picks up with no lost context.
 
@@ -44,12 +48,12 @@ passes with "Approval carried over from run N" and posts no new comment
 to compare against. If the lookup fails or anything is unsure, the PR gets a
 fresh capture and approval.
 
-1. Open the current PR screenshot run via the PR comment or the Checks tab
-   and confirm its head commit matches the PR. Open the gallery
-   link in the PR comment, confirm its head SHA matches the PR and inspect
-   every shot (JPEGs; the `screenshots` artifact or permanent copy has the
-   PNGs for pixel detail). Fork PRs have no gallery link: use the artifact.
-   If the capture failed or no copy is available, push a new commit.
+1. The PR comment shows every shot inline (the PNGs of the permanent copy;
+   the same grid is on the run's summary page) with the head SHA it was
+   taken at: confirm it matches the PR and inspect every shot. Its gallery
+   link opens the same shots as JPEGs on the `screenshots` branch. Fork PRs
+   have neither: download the `screenshots` artifact from the run. If the
+   capture failed or no copy is available, push a new commit.
 2. On the run page, select **Review deployments**, then **screenshot-review**.
    Approve only after the images pass review. The environment records the
    approval and has no deployment steps. The required check then reports
@@ -161,7 +165,7 @@ green PRs merge in parallel without breaking `main`. Do not bypass-merge
 | [`agent-rules.md`](agent-rules.md) | The brief every build agent gets: asset pipeline, budgets, CI commands, process safety |
 | [`workflow-log.md`](workflow-log.md) | The owner's workflow rules in the order they were learned, with the reason for each |
 | [`TOOLS.md`](TOOLS.md) | MCP servers, plugins, CLIs and API keys available to agents |
-| [`scripts/`](scripts/) | `setup-git.sh` (raise ref lock timeouts for parallel worktrees), `land.sh` (merge on green), `keepboth.sh` and `union_assets.py` (additive conflict helpers) |
+| [`scripts/`](scripts/) | `setup-git.sh` (raise ref lock timeouts for parallel worktrees), `land.sh` (merge on green), `prune-worktrees.sh` (remove clean merged/closed worktrees), `keepboth.sh` and `union_assets.py` (additive conflict helpers) |
 | [`investigations/opencode/`](investigations/opencode/) | A benchmark of free opencode models on small coding tasks |
 | [`../plans/`](../plans/) | Roadmap, dated plans, the running gotchas log and session handoffs |
 | [`../../.agents/skills/`](../../.agents/skills/) | Vendored third-party skills (sources in `NOTICE.md`) |

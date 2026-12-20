@@ -14,8 +14,9 @@
 //
 // For the workflow, `scripts/screenshots.ts --matrix "<tokens>" <shards>`
 // prints the shards (it owns the registry), and
-//   node --experimental-strip-types scripts/shot-plan.ts --gallery <dir> <ref> <sha>
-//     writes <dir>/README.md: a grid of <dir>/*.{png,jpg} with <dir>/stats.jsonl numbers
+//   node --experimental-strip-types scripts/shot-plan.ts --gallery <dir> <ref> <sha> [base]
+//     writes <dir>/README.md: a grid of <dir>/*.{png,jpg} with <dir>/stats.jsonl numbers;
+//     with a base URL, prints the grid with absolute links instead (run summary, PR comment)
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mayEnter } from "../src/game/age.ts";
 import { BUILDINGS } from "../src/game/city/layout.ts";
@@ -166,11 +167,34 @@ export function shard(
 /** Renderer numbers screenshots.ts logs per shot (stats.jsonl lines). */
 export type ShotStats = {
   name: string;
+  quality?: "low" | "high" | "ultra";
   frames: number;
   calls: number;
   triangles: number;
   seconds: number;
 };
+
+/** Low-tier render budget per shot (matching AGENTS.md: under 250 calls, 300k triangles). */
+export const LOW_CALL_BUDGET = 250;
+export const LOW_TRI_BUDGET = 300_000;
+
+/** Warning reasons for a shot: 0 frames on any tier, or over low-tier budget. */
+function shotWarnings(name: string, s: ShotStats): string[] {
+  const reasons: string[] = [];
+  if (s.frames === 0) reasons.push("0 frames");
+  const isLowTier =
+    s.quality === "low" ||
+    (s.quality === undefined &&
+      !name.includes("quality-high") &&
+      !name.includes("quality-ultra"));
+  if (isLowTier && s.calls >= LOW_CALL_BUDGET)
+    reasons.push(`${s.calls} calls (>=${LOW_CALL_BUDGET})`);
+  if (isLowTier && s.triangles >= LOW_TRI_BUDGET)
+    reasons.push(
+      `${Math.round(s.triangles / 1000)}k tris (>=${LOW_TRI_BUDGET / 1000}k)`,
+    );
+  return reasons;
+}
 
 const GROUPS: readonly { title: string; prefix: string }[] = [
   { title: "Rooms", prefix: "tour-room-" },
@@ -178,19 +202,53 @@ const GROUPS: readonly { title: string; prefix: string }[] = [
   { title: "Other shots", prefix: "" },
 ];
 
-/** The gallery README: a two-column grid of images per group, with numbers. */
+const HTML_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  '"': "&quot;",
+  "'": "&#39;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&"'<>]/g, (ch) => HTML_ESCAPES[ch] ?? ch);
+}
+
+/**
+ * The gallery README: a two-column grid of images per group, with numbers.
+ * `base` (a URL ending in `/`) makes the links absolute, for Markdown shown
+ * away from the files.
+ */
 export function galleryMarkdown(
   files: readonly string[],
   stats: readonly ShotStats[],
-  meta: { ref: string; sha: string; repo: string; time: string },
+  meta: { ref: string; sha: string; repo: string; time: string; base?: string },
 ): string {
   const byName = new Map(stats.map((s) => [s.name, s]));
   const images = files.filter((f) => /\.(png|jpg)$/.test(f)).sort();
+  const warningsByName = new Map<string, string[]>();
+  const warnings: { name: string; reasons: string[] }[] = [];
+  for (const f of images) {
+    const name = f.replace(/\.(png|jpg)$/, "");
+    const s = byName.get(name);
+    if (!s || warningsByName.has(name)) continue;
+    const reasons = shotWarnings(name, s);
+    if (reasons.length) {
+      warningsByName.set(name, reasons);
+      warnings.push({ name, reasons });
+    }
+  }
   const lines = [
     `# Screenshots: ${meta.ref}`,
     "",
     `Commit [\`${meta.sha.slice(0, 7)}\`](https://github.com/${meta.repo}/commit/${meta.sha}), taken ${meta.time}. ${images.length} images, low tier unless the name says otherwise.`,
   ];
+  if (warnings.length) {
+    const summary = warnings
+      .map((w) => `\`${w.name}\` (${w.reasons.join(", ")})`)
+      .join(", ");
+    lines.push("", `⚠️ **Warnings (${warnings.length}):** ${summary}`);
+  }
   const left = new Set(images);
   for (const { title, prefix } of GROUPS) {
     const group = images.filter((f) => left.has(f) && f.startsWith(prefix));
@@ -206,10 +264,26 @@ export function galleryMarkdown(
     const cells = group.map((f) => {
       const name = f.replace(/\.(png|jpg)$/, "");
       const s = byName.get(name);
+      const reasons = warningsByName.get(name);
+      const badge = reasons ? ` ⚠️ ${reasons.join(", ")}` : "";
       const numbers = s
-        ? `<br>${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles`
+        ? `<br>${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles${badge}`
         : "";
-      return `<a href="${f}"><img src="${f}" alt="${name}"></a><br>\`${name.slice(prefix.length)}\`${numbers}`;
+      const url = escapeHtml(`${meta.base ?? ""}${f}`);
+      const alt = escapeHtml(name);
+      const label = name.slice(prefix.length);
+      return [
+        '<a href="',
+        url,
+        '"><img src="',
+        url,
+        '" alt="',
+        alt,
+        '"></a><br>`',
+        escapeHtml(label),
+        "`",
+        escapeHtml(numbers).replace("&lt;br&gt;", "<br>"),
+      ].join("");
     });
     for (let i = 0; i < cells.length; i += 2)
       lines.push(`| ${cells[i]} | ${cells[i + 1] ?? ""} |`);
@@ -240,6 +314,10 @@ export function parseStats(text: string): ShotStats[] {
       )
         out.push({
           name: v.name,
+          ...("quality" in v &&
+          (v.quality === "low" || v.quality === "high" || v.quality === "ultra")
+            ? { quality: v.quality }
+            : {}),
           frames: v.frames,
           calls: v.calls,
           triangles: v.triangles,
@@ -253,7 +331,7 @@ export function parseStats(text: string): ShotStats[] {
 }
 
 if (import.meta.main) {
-  const [mode, a = "", b = "", c = ""] = process.argv.slice(2);
+  const [mode, a = "", b = "", c = "", base] = process.argv.slice(2);
   if (mode === "--gallery") {
     let stats = "";
     try {
@@ -261,17 +339,17 @@ if (import.meta.main) {
     } catch {
       // no stats: every shot failed before logging, show the images alone
     }
-    writeFileSync(
-      `${a}/README.md`,
-      galleryMarkdown(readdirSync(a), parseStats(stats), {
-        ref: b,
-        sha: c,
-        repo: process.env.GITHUB_REPOSITORY ?? "dpologdvinity/daydaze",
-        time: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
-      }),
-    );
+    const md = galleryMarkdown(readdirSync(a), parseStats(stats), {
+      ref: b,
+      sha: c,
+      repo: process.env.GITHUB_REPOSITORY ?? "dpologdvinity/daydaze",
+      time: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+      base,
+    });
+    if (base) process.stdout.write(md);
+    else writeFileSync(`${a}/README.md`, md);
   } else {
-    console.error("usage: shot-plan.ts --gallery <dir> <ref> <sha>");
+    console.error("usage: shot-plan.ts --gallery <dir> <ref> <sha> [base]");
     process.exit(2);
   }
 }
