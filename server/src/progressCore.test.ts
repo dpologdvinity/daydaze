@@ -637,3 +637,12 @@ test("an imported guest's city-event claim isn't paid again, and a newer one sta
   // the same live occurrence, joined again on the account, pays nothing
   assert.equal(applyCityEvent(merged, "heist", 7, at).xp, 0);
 });
+
+test("a patrol shift pays Street XP on the server", () => {
+  const r = applyShift(freshState(), "patrol", CLEAN, NOW);
+  assert.ok(r);
+  assert.equal(r.ladder, "street");
+  assert.equal(r.state.xp.street, r.xp);
+  assert.equal(r.state.xp.hustle, 0);
+  assert.equal(r.state.shifts.worked.patrol, 1);
+});

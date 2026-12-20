@@ -266,3 +266,15 @@ test("night shifts pay a higher wage on the city clock without changing XP", () 
   );
   assert.equal(empty.night, false);
 });
+
+test("a patrol shift pays Street XP and leaves the order jobs on Hustle", () => {
+  const start = createDefaultSave("Mango");
+  const now = Date.UTC(2026, 10, 20, 17);
+  const cop = finishShift(start, "patrol", { right: 8, tips: 6 }, now);
+  assert.equal(cop.save.progression.xp.street, cop.xp);
+  assert.equal(cop.save.progression.xp.hustle, 0);
+  assert.equal(cop.save.shifts.worked.patrol, 1);
+  const cook = finishShift(start, "ramen", { right: 8, tips: 6 }, now);
+  assert.equal(cook.save.progression.xp.hustle, cook.xp);
+  assert.equal(cook.save.progression.xp.street, 0);
+});

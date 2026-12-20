@@ -309,7 +309,7 @@ export function applyEventNight(
 }
 
 /**
- * A finished order-station shift pays its Hustle XP (full for the day's
+ * A finished shift pays its configured ladder XP (full for the day's
  * first FULL_PAY_SHIFTS, half after) under the daily cap, and counts toward
  * rank. A result no station can produce is refused (null). A shift arriving
  * within SHIFT_GAP_MS of the last paid one pays nothing and changes nothing.
@@ -326,15 +326,15 @@ export function applyShift(
   const day = Math.max(dayOf(now), state.day);
   const settled = settleShift(state.shifts, job, result, day);
   if (settled.shifts === state.shifts) return null;
-  if (now - state.shiftAt < SHIFT_GAP_MS)
-    return { state, ladder: "hustle", xp: 0 };
+  const ladder = GAME_LADDERS[job];
+  if (now - state.shiftAt < SHIFT_GAP_MS) return { state, ladder, xp: 0 };
   const paid = payCapped(
     { ...state, shifts: settled.shifts, shiftAt: now },
-    "hustle",
+    ladder,
     settled.xp,
     now,
   );
-  return { ...paid, ladder: "hustle" };
+  return { ...paid, ladder };
 }
 
 /**
