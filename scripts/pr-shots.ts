@@ -161,6 +161,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/(minigames\/trivia|game\/triviaTeams|client\/net\/triviaNight)/,
     ["trivia-night-round", "trivia-night-final", "trivia-night-scoreboard"],
   ],
+  // game-show night's host, pad and Buzzer & Wheel
+  [
+    /^src\/(minigames\/gameShow|game\/gameShow|client\/rooms\/shared\/GameShowHost)/,
+    ["game-show-night-hotel-rooftop", "game-show-night-round"],
+  ],
   // prizes
   [/^src\/game\/prizes/, "prize-card"],
   // online friends and account panels
