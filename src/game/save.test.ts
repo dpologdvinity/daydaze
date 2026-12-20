@@ -933,3 +933,14 @@ test("injury survives reload and invalid injury is discarded", () => {
     endsAt: null,
   });
 });
+
+test("full character snapshots persist with the rest of the save", () => {
+  const save = createDefaultSave("Kat");
+  save.closet = {
+    ...save.closet,
+    looks: [
+      { name: "Evening", look: save.look, body: save.body, swim: save.swim },
+    ],
+  };
+  assert.deepEqual(loadSave(serializeSave(save), "x"), save);
+});

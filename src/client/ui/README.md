@@ -23,6 +23,7 @@ The 2D HUD and panels over the 3D canvas. `Overlay.tsx` composes them; `App.tsx`
 | `cityMapRequest.ts`             | A one-bit request from the world (the bus stop's map board) for the city map                                                      |
 | `Dressing.tsx`                  | The dressing room drawer (a bottom sheet on phones)                                                                               |
 | `MirrorPanel.tsx`               | The closet's Mirror: face, makeup, hair, body and outfit tabs                                                                     |
+| `SavedLooks.tsx`                | Save, restore, replace and delete named full-character looks on every dressing tab                                                |
 | `WardrobePicker.tsx`            | Mix-and-match pickers, one row per wardrobe slot                                                                                  |
 | `BrowPicker.tsx`                | Eyebrow picker using the same curves as the painted brows                                                                         |
 | `controls.tsx`                  | Shared closet picker controls: swatches, tiles, chips, segmented buttons, sliders                                                 |

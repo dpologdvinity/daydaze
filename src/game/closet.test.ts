@@ -1,11 +1,15 @@
 // The closet's scaling tools: style tags, name search, favorites and saved
 // outfits, and the cleaning that keeps old or tampered saves loading.
+import { DEFAULT_BODY } from "./body.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   COLOR_FAMILIES,
   GARMENT_STYLES,
   MAX_OUTFITS,
+  MAX_LOOKS,
+  saveLook,
+  deleteLook,
   NO_CLOSET,
   STYLES,
   cleanCloset,
@@ -21,6 +25,8 @@ import {
 } from "./closet.ts";
 import { JEWELRY } from "./jewelry.ts";
 import {
+  DEFAULT_LOOK,
+  DEFAULT_SWIM,
   BINDIS,
   EYESHADOWS,
   GLASSES,
@@ -248,4 +254,89 @@ test("colorFamilyOf splits browns and oranges out of red, pink and gold", () => 
   }
   assert.ok(COLOR_FAMILIES.includes("brown"));
   assert.ok(COLOR_FAMILIES.includes("orange"));
+});
+
+test("saved looks copy the entire character, replace names and delete independently of outfits", () => {
+  const body = { ...DEFAULT_BODY, height: 72 };
+  const look = { ...DEFAULT_LOOK, hairColor: "#123456" };
+  const swim = { ...DEFAULT_SWIM, color: "#654321" };
+  const base = saveOutfit(NO_CLOSET, "Clothes", jeansWear);
+  const saved = saveLook(base, "  Evening  ", look, body, swim);
+  assert.deepEqual(saved.looks, [{ name: "Evening", look, body, swim }]);
+  look.hairColor = "#abcdef";
+  body.height = 20;
+  swim.color = "#abcdef";
+  assert.equal(saved.looks?.[0]?.look.hairColor, "#123456");
+  assert.equal(saved.looks?.[0]?.body.height, 72);
+  assert.equal(saved.looks?.[0]?.swim.color, "#654321");
+  const replaced = saveLook(saved, "evening", look, body, swim);
+  assert.equal(replaced.looks?.length, 1);
+  assert.deepEqual(replaced.looks?.[0], { name: "evening", look, body, swim });
+  const deleted = deleteLook(replaced, "EVENING");
+  assert.deepEqual(deleted.looks, []);
+  assert.deepEqual(deleted.outfits, base.outfits);
+});
+
+test("saved looks reject bad names and keep existing looks at capacity", () => {
+  let closet = NO_CLOSET;
+  for (let i = 0; i < MAX_LOOKS; i++) {
+    closet = saveLook(
+      closet,
+      `Look ${i}`,
+      DEFAULT_LOOK,
+      DEFAULT_BODY,
+      DEFAULT_SWIM,
+    );
+  }
+  assert.equal(
+    saveLook(closet, "Extra", DEFAULT_LOOK, DEFAULT_BODY, DEFAULT_SWIM),
+    closet,
+  );
+  assert.equal(
+    saveLook(closet, " ", DEFAULT_LOOK, DEFAULT_BODY, DEFAULT_SWIM),
+    closet,
+  );
+  assert.equal(
+    saveLook(closet, "x".repeat(25), DEFAULT_LOOK, DEFAULT_BODY, DEFAULT_SWIM),
+    closet,
+  );
+  const replaced = saveLook(
+    closet,
+    "look 0",
+    { ...DEFAULT_LOOK, hairColor: "#123456" },
+    DEFAULT_BODY,
+    DEFAULT_SWIM,
+  );
+  assert.equal(replaced.looks?.length, MAX_LOOKS);
+  assert.equal(replaced.looks?.[0]?.look.hairColor, "#123456");
+});
+
+test("saved looks survive serialization and clean corrupt records without losing other closet data", () => {
+  const saved = saveLook(
+    NO_CLOSET,
+    "Original",
+    DEFAULT_LOOK,
+    DEFAULT_BODY,
+    DEFAULT_SWIM,
+  );
+  assert.deepEqual(cleanCloset(JSON.parse(JSON.stringify(saved))), saved);
+  const valid = saved.looks?.[0];
+  const cleaned = cleanCloset({
+    ...saved,
+    looks: [
+      null,
+      3,
+      {},
+      { ...valid, name: " " },
+      { ...valid, look: {} },
+      { ...valid, swim: {} },
+      valid,
+      { ...valid, name: "ORIGINAL" },
+      { ...valid, name: "Body", body: { height: 500 } },
+    ],
+  });
+  assert.equal(cleaned.looks?.length, 2);
+  assert.deepEqual(cleaned.looks?.[0], valid);
+  assert.deepEqual(cleaned.looks?.[1]?.body, DEFAULT_BODY);
+  assert.deepEqual(cleanCloset({ ...saved, looks: "bad" }).looks, undefined);
 });

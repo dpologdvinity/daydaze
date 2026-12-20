@@ -1,8 +1,12 @@
 // The closet at scale: a style tag for every garment, name search and the
 // style and favorites filters, and the saved record (favorite garments and
-// named outfits) with the cleaning that keeps old or tampered saves loading.
+// named outfits and character looks) with the cleaning that keeps old or tampered saves loading.
 // Pure.
 import {
+  validateLook,
+  validateSwim,
+  type Look,
+  type SwimLook,
   BINDIS,
   BLUSHES,
   EYESHADOWS,
@@ -13,6 +17,7 @@ import {
   PIERCING_STYLES,
   SHOES,
 } from "./look.ts";
+import { cleanBody, type BodyShape } from "./body.ts";
 import { JEWELRY, type JewelryPiece } from "./jewelry.ts";
 import {
   decodeWear,
@@ -427,17 +432,27 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
   "wrap-scarf": ["formal", "winter"],
 };
 
-/** The most outfits one closet keeps, and the longest name. */
+/** The saved outfit and character limits, and the longest name. */
 export const MAX_OUTFITS = 12;
+export const MAX_LOOKS = 12;
 export const MAX_NAME = 24;
 
-/** A whole look put away: a name and its wear code (wardrobe.ts). */
+/** Clothing put away: a name and its wear code (wardrobe.ts). */
 export type SavedOutfit = { name: string; wear: string };
+
+/** A snapshot of every customization, independent of clothing-only outfits. */
+export type SavedLook = {
+  name: string;
+  look: Look;
+  body: BodyShape;
+  swim: SwimLook;
+};
 
 /** What the player keeps in the closet between sessions. */
 export type ClosetSave = {
   favorites: string[];
   outfits: SavedOutfit[];
+  looks?: SavedLook[];
 };
 
 export const NO_CLOSET: ClosetSave = { favorites: [], outfits: [] };
@@ -651,8 +666,43 @@ export function deleteOutfit(closet: ClosetSave, name: string): ClosetSave {
   };
 }
 
-/** The closet from storage: known unique favorites, and outfits with a valid
- * name and wear. Saves from before the closet, or malformed, start empty. */
+/** Save a full character snapshot; reuse a name to replace it, including at capacity. */
+export function saveLook(
+  closet: ClosetSave,
+  name: string,
+  look: Look,
+  body: BodyShape,
+  swim: SwimLook,
+): ClosetSave {
+  const clean = cleanName(name);
+  if (!clean) return closet;
+  const looks = closet.looks ?? [];
+  const exists = looks.some((entry) => sameName(entry.name, clean));
+  if (!exists && looks.length >= MAX_LOOKS) return closet;
+  const saved = {
+    name: clean,
+    look: { ...look },
+    body: { ...body },
+    swim: { ...swim },
+  };
+  return {
+    ...closet,
+    looks: exists
+      ? looks.map((entry) => (sameName(entry.name, clean) ? saved : entry))
+      : [...looks, saved],
+  };
+}
+
+/** Remove a named character while preserving clothing-only outfits and favorites. */
+export function deleteLook(closet: ClosetSave, name: string): ClosetSave {
+  return {
+    ...closet,
+    looks: (closet.looks ?? []).filter((entry) => !sameName(entry.name, name)),
+  };
+}
+
+/** The closet from storage: known favorites, valid outfits and character looks.
+ * Invalid records are dropped independently. Saves from before the closet, or malformed, start empty. */
 export function cleanCloset(value: unknown): ClosetSave {
   if (typeof value !== "object" || value === null) return { ...NO_CLOSET };
   const picks: unknown = Reflect.get(value, "favorites");
@@ -670,6 +720,24 @@ export function cleanCloset(value: unknown): ClosetSave {
     const next = saveOutfit(closet, name, wear);
     // keep the first of a repeated name
     if (next.outfits.length > closet.outfits.length) closet = next;
+  }
+  const looks: unknown = Reflect.get(value, "looks");
+  for (const entry of Array.isArray(looks) ? looks : []) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const name: unknown = Reflect.get(entry, "name");
+    const look: unknown = Reflect.get(entry, "look");
+    const swim: unknown = Reflect.get(entry, "swim");
+    if (typeof name !== "string" || !validateLook(look) || !validateSwim(swim))
+      continue;
+    if (closet.looks?.some((saved) => sameName(saved.name, name.trim())))
+      continue;
+    closet = saveLook(
+      closet,
+      name,
+      look,
+      cleanBody(Reflect.get(entry, "body")),
+      swim,
+    );
   }
   return closet;
 }
