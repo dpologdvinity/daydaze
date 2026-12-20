@@ -43,6 +43,8 @@ export const MESHY_PROPS = {
   "terrace-sundial": "museum",
   "twilight-ziggurat": "exchange-block",
   "golden-hour-cornice": "exchange-block",
+  "after-the-storm": "gallery-44",
+  "viridian-fold": "gallery-44",
 } as const satisfies Record<
   string,
   | "food"
@@ -68,6 +70,7 @@ export const MESHY_PROPS = {
   | "arcade-square"
   | "glass-tower"
   | "exchange-block"
+  | "gallery-44"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;
