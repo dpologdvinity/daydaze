@@ -59,6 +59,11 @@ test("heist clock calculations for held preview align with heistInto and outcome
   assert.equal(heistOutcome(Math.floor(t / HEIST_SLOT)), "caught");
 });
 
+test("DEV_EVENTS includes the crowd events", () => {
+  assert.ok(DEV_EVENTS.includes("flashmob"));
+  assert.ok(DEV_EVENTS.includes("celebrity"));
+});
+
 test("DEV_EVENTS includes chase", () => {
   assert.ok(DEV_EVENTS.includes("chase"));
 });

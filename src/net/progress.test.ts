@@ -57,6 +57,9 @@ test("a score outcome adds the grade, ladder and what was paid", () => {
 test("a visit outcome adds the ladder and what was paid", () => {
   const outcome = { ...progress, ladder: "street", gained: 30 };
   assert.deepEqual(parseVisitOutcome(outcome), outcome);
+  // event nights and the crowd city events pay Fame, which must parse too
+  const fame = { ...progress, ladder: "fame", gained: 50 };
+  assert.deepEqual(parseVisitOutcome(fame), fame);
   assert.equal(parseVisitOutcome(progress), null);
   assert.equal(parseVisitOutcome({ ...outcome, ladder: "x" }), null);
 });
