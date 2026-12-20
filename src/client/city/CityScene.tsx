@@ -17,6 +17,10 @@ import {
   POINT_LIGHTS,
   RELOAD_DISTANCE,
 } from "../../game/city/tuning.ts";
+import { lightningAt } from "../../game/city/storm.ts";
+import { emergencyFlicker } from "../../game/city/blackout.ts";
+import { wallSeconds } from "../../game/clock.ts";
+import { stormClock } from "./eventClocks.ts";
 import { KINDS, planCity, type Kind } from "../../game/city/plan.ts";
 import { baysWanted, planView } from "../../game/city/budget.ts";
 import { nearPlaneFor, NEAR_MIN } from "../../game/city/nearPlane.ts";
@@ -38,6 +42,7 @@ import { Fireworks } from "./Fireworks.tsx";
 import { Parade } from "./Parade.tsx";
 import { Heist } from "./Heist.tsx";
 import { CrowdEvents } from "./CrowdEvents.tsx";
+import { GridEvents } from "./GridEvents.tsx";
 import { PlayerPursuit } from "./PlayerPursuit.tsx";
 import { Chase } from "./Chase.tsx";
 import { BeachLife } from "./BeachLife.tsx";
@@ -59,7 +64,7 @@ import {
   disposeKindMeshes,
   writeKind,
 } from "./meshes.ts";
-import { useCityWeather, useDaylight } from "./daylight.ts";
+import { useCityPower, useCityWeather, useDaylight } from "./daylight.ts";
 import {
   hemiShareWithHdri,
   SUN_NOON_INTENSITY,
@@ -234,6 +239,13 @@ const WHOLE_CITY = planCity(ALL_CELLS, 0, [0, 0]);
 const capacity = (kind: Kind): number =>
   Math.max(1, WHOLE_CITY.instances[kind].length);
 
+/** How far a lightning flash lifts the hemisphere light over its steady
+ * level (hemisphere intensity runs about 0.2 to 1.6). */
+const LIGHTNING_BOOST = 2.2;
+/** The share of a sign light's full power it keeps as a flickering emergency
+ * light at the bottom of a blackout (flicker scales it 0.4 to 1). */
+const EMERGENCY_SHARE = 0.55;
+
 /**
  * The downtown slice. Cells within VIEW_RADIUS of the player are written into
  * one InstancedMesh per kind. The loaded set is rebuilt only after the player
@@ -328,6 +340,11 @@ export function CityScene({
     CITY_CLOCK.uMotion.value = reduced ? 0 : 1;
   }, [reduced]);
   const lights = useRef<(THREE.PointLight | null)[]>([]);
+  // each real light's full-power intensity (0: no sign there), the signs they
+  // sit at, and the grid's power, read by the blackout cue below
+  const lightBase = useRef<number[]>([]);
+  const lightSigns = useRef<readonly { color: string }[]>([]);
+  const powerNow = useRef(1);
   const loadedAt = useRef<Vec2 | null>(null);
   const wearsBays = useRef(false);
 
@@ -339,7 +356,9 @@ export function CityScene({
   // hemisphere dims only then, so a loading or failed panorama leaves it full
   const [hdriReady, setHdriReady] = useState(false);
   const hdriLit = hdriReady && !afterDark;
-  const { rain, quiet, kind } = useCityWeather();
+  const { rain, quiet, kind, storm } = useCityWeather();
+  // the grid: 1, less in a blackout; scales only lit things (lights, windows)
+  const power = useCityPower();
   useEffect(
     () =>
       setWetWeather(
@@ -349,6 +368,18 @@ export function CityScene({
     [rain, kind, day.neon, realistic],
   );
   const background = useMemo(() => new THREE.Color(), []);
+  // the grid changed: tint the lights emergency blue-white while it is down,
+  // and back to their signs' colors when it returns
+  useEffect(() => {
+    powerNow.current = power;
+    lights.current.forEach((light, i) => {
+      if (!light) return;
+      light.intensity = (lightBase.current[i] ?? 0) * power;
+      const sign = lightSigns.current[i];
+      if (power < 1) light.color.setRGB(0.62, 0.8, 1);
+      else if (sign) light.color.set(sign.color);
+    });
+  }, [power]);
   const fog = useRef<THREE.FogExp2>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
   const sunDir = useRef(new THREE.Vector3(0.5, 0.7, -0.2));
@@ -366,9 +397,24 @@ export function CityScene({
     l.target = sunTarget;
   });
   const hemi = useRef<THREE.HemisphereLight>(null);
+  // the hemisphere's steady intensity, which lightning flashes ride on top of
+  const hemiBase = useRef(0);
+  const stormNow = useRef(0);
+  useEffect(() => {
+    stormNow.current = storm;
+    // the storm is over: drop the last flash back to the steady light
+    if (storm === 0 && hemi.current) hemi.current.intensity = hemiBase.current;
+  }, [storm]);
   const night = useRef(day.neon);
   useEffect(() => {
     night.current = day.neon;
+    // the signs' lights follow the hour between stream-ins too
+    lights.current.forEach((light, i) => {
+      const lit = (lightBase.current[i] ?? 0) > 0;
+      if (!light || !lit) return;
+      lightBase.current[i] = LIGHT_INTENSITY * day.neon;
+      light.intensity = lightBase.current[i] * powerNow.current;
+    });
     background.setRGB(...day.horizon);
     if (fog.current) {
       fog.current.color.setRGB(...day.fog);
@@ -425,10 +471,11 @@ export function CityScene({
       // the daytime panorama carries the sky light, so the flat hemisphere
       // keeps only its hourly tint (hemiShareWithHdri)
       const share = hdriLit ? hemiShareWithHdri(day.neon) : 1;
-      hemi.current.intensity = day.hemi * share * (1 - 0.18 * rain);
+      hemiBase.current = day.hemi * share * (1 - 0.18 * rain);
+      hemi.current.intensity = hemiBase.current;
     }
-    dimForDay(meshes, day.neon);
-  }, [day, rain, kind, background, meshes, far, hdriLit]);
+    dimForDay(meshes, day.neon, power);
+  }, [day, rain, kind, background, meshes, far, hdriLit, power]);
 
   // Everything streamed into the city casts and receives the sun's shadow:
   // dolls, cars, trees, furniture and the El, as they mount. Surfaces only
@@ -491,12 +538,37 @@ export function CityScene({
         if (!light) return;
         const sign = plan.lights[i];
         // the signs' real lights fade out by day with the neon
-        light.intensity = sign ? LIGHT_INTENSITY * night.current : 0;
+        lightBase.current[i] = sign ? LIGHT_INTENSITY * night.current : 0;
+        light.intensity = lightBase.current[i] * powerNow.current;
         if (sign) {
           light.position.set(sign.x, sign.y, sign.z);
-          light.color.set(sign.color);
+          if (powerNow.current >= 1) light.color.set(sign.color);
         }
       });
+      lightSigns.current = plan.lights;
+    }
+    // a thunderstorm: lightning pulses the hemisphere light (no new lights);
+    // reduced motion keeps the storm's steady dark light with no flashes
+    if (stormNow.current > 0 && hemi.current) {
+      const flash = reduced ? 0 : lightningAt(stormClock());
+      hemi.current.intensity =
+        hemiBase.current + LIGHTNING_BOOST * flash * stormNow.current;
+    }
+    // a blackout: the sign lights sag with the grid and the few that stay
+    // lit run as flickering blue-white emergency lights (still the same real
+    // lights, so the budget holds); reduced motion makes them steady
+    if (powerNow.current < 1) {
+      const sag = 1 - powerNow.current;
+      const now = wallSeconds();
+      const rig = lights.current;
+      for (let i = 0; i < rig.length; i++) {
+        const light = rig[i];
+        if (!light) continue;
+        const flicker = reduced ? 0.8 : emergencyFlicker(now + i * 0.37);
+        light.intensity =
+          (lightBase.current[i] ?? 0) *
+          (powerNow.current + sag * EMERGENCY_SHARE * flicker);
+      }
     }
     // read by tests; World records the draw counts for every room
     const dom = gl.domElement.dataset;
@@ -628,7 +700,13 @@ export function CityScene({
       <Fishing player={player} spot="boardwalk" />
       {/* the horizon's ships, far twins, riding the swell past the surf */}
       <Suspense fallback={null}>
-        <Fleet fleet={CITY_FLEET} waterY={-0.05} night={day.neon} far />
+        <Fleet
+          fleet={CITY_FLEET}
+          waterY={-0.05}
+          night={day.neon}
+          power={power}
+          far
+        />
       </Suspense>
       <BeachLife />
       <VolleyCourt spot={BEACH_COURT} prize="volleyball" player={player} />
@@ -637,6 +715,7 @@ export function CityScene({
       <Heist />
       <Chase />
       <CrowdEvents />
+      <GridEvents />
       <PlayerPursuit player={player} />
       <SquareLife />
       <Parols />

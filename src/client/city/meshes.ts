@@ -643,8 +643,12 @@ const NIGHT_GLOW: readonly Kind[] = [
  * Dims the night for daylight (`night` 1 at night, 0 by day, from
  * src/game/city/daylight.ts): unlit neon is still colored glass, windows show
  * the sky instead of lamps, and the walls' and ground's night glow fades.
+ * `power` (1 normally, less in a blackout, blackout.ts) scales only what is
+ * lit: neon, signs, lamps, windows and the glow; the sky and fog stay on
+ * `night`.
  */
-export function dimForDay(meshes: KindMeshes, night: number): void {
+export function dimForDay(meshes: KindMeshes, night: number, power = 1): void {
+  const lit = night * power;
   awningNight(night);
   // street paint is flat-lit: white by day, dusky violet at night
   const lane = meshes.lane.material;
@@ -658,9 +662,7 @@ export function dimForDay(meshes: KindMeshes, night: number): void {
   for (const kind of NIGHT_LIT) {
     const m = meshes[kind].material;
     if (m instanceof THREE.MeshBasicMaterial)
-      m.color.setScalar(
-        kind === "window" ? 0.4 + 0.6 * night : 0.3 + 0.7 * night,
-      );
+      m.color.setScalar(kind === "window" ? 0.4 + 0.6 * lit : 0.3 + 0.7 * lit);
   }
   const glows: THREE.MeshStandardMaterial[] = [
     ...Object.values(facadeMaterials()),
@@ -673,6 +675,6 @@ export function dimForDay(meshes: KindMeshes, night: number): void {
     const base: unknown = m.userData.nightGlow;
     const full = typeof base === "number" ? base : m.emissiveIntensity;
     m.userData.nightGlow = full;
-    m.emissiveIntensity = full * night;
+    m.emissiveIntensity = full * lit;
   }
 }
