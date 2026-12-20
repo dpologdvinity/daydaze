@@ -208,6 +208,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
     ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],
   ],
+  // Lagoon Links' Meshy decor (art/waterfront/README.md)
+  [
+    /^(src\/client\/rooms\/MiniGolf\.tsx|src\/game\/lagoonLinks(\.test)?\.ts|public\/models\/meshy\/lagoon-links\/)/,
+    ["lagoon-links-pearl", "lagoon-links-shell-cup"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [

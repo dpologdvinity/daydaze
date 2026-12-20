@@ -2127,6 +2127,16 @@ const SHOTS: {
     query:
       "room=city&at=-314,131&view=room&cam=-316,1.7,128,-310,4.8,135.4&quality=low&time=15:00",
   },
+  // Lagoon Links' Meshy decor: the black-pearl shell on the concourse, and the
+  // copper shell cup on the scorecard, both seen from where a golfer stands
+  {
+    name: "lagoon-links-pearl",
+    query: "room=mini-golf&quality=low&cam=1.5,2.0,8.9,2.7,0.7,5.4",
+  },
+  {
+    name: "lagoon-links-shell-cup",
+    query: "room=mini-golf&quality=low&cam=3.0,1.7,8.7,4.0,1.3,7.4",
+  },
   { name: "drive-in", query: "room=drive-in" },
   { name: "wine-bar", query: "room=wine-bar" },
   { name: "video-store", query: "room=video-store" },
