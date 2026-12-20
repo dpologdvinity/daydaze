@@ -191,6 +191,19 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/meshy\/east-district-roofline\//,
     ["east-district-finial", "east-district-finial-far"],
   ],
+  // skyline B: the Vesper Hotel's canopy and roof planters, City Trust's grille
+  // and the Skydeck's roof pavilion
+  [
+    /^(src\/game\/city\/meshyDecor(SkylineB)?(\.test)?\.ts|public\/models\/meshy\/(vesper-hotel|city-trust|skydeck)\/)/,
+    [
+      "vesper-hotel-canopy",
+      "vesper-hotel-roof",
+      "city-trust-grille",
+      "city-trust-grille-close",
+      "skydeck-roof",
+      "skydeck-roof-dusk",
+    ],
+  ],
   [
     /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,
     ["speedway-trophy", "catwalk-trophy"],

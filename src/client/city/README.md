@@ -22,32 +22,32 @@ The open city: `CityScene.tsx` streams the ground, life and authored architectur
 
 ### Streets, buildings and instancing
 
-| File                                            | What it does                                                                       |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `meshes.ts`                                     | Builds the instanced meshes and materials, one per plan `Kind`                     |
-| `facades.ts`                                    | Building wall materials, one per facade family                                     |
-| `worldTexture.ts`                               | Loads the tiling surface texture sets and maps them onto boxes by world position   |
-| `sidewalkLook.ts`                               | How sidewalks look, shared by the strips and the corner blocks                     |
-| `labelAtlas.ts`                                 | Draws every sign and ad name into one atlas texture                                |
-| `shaders.ts`                                    | Shader patches that animate instanced materials (blink, flicker, steam, sway, bob) |
-| `bake.ts` (+ `bake.test.ts`)                    | Merges many copies of one small shape into a single geometry                       |
-| `contactPads.ts`                                | Baked ambient occlusion on Performance: soft dark pads under cars and furniture    |
-| `instancedProps.ts`                             | Places a downloaded model at a few spots as instanced meshes                       |
-| `dispose.ts`                                    | Teardown for instanced layers drawn from downloaded models                         |
-| `DreamBuildings.tsx`                            | The authored architecture, including distant silhouettes                           |
-| `DreamLandmarks.tsx`                            | Unique textured addresses as static glTF scenes                                    |
-| `dreamMeshes.ts` (+ `dreamMeshes.test.ts`)      | Static architectural instances that stream between districts                       |
-| `StreetPieces.tsx`                              | Street dressing from the Quaternius City MegaKit                                   |
-| `streetMerge.ts` (+ `streetMerge.test.ts`)      | Merges the street pieces in view into one geometry per material                    |
-| `CityFurniture.tsx`                             | Lamp posts, hydrants, bins, benches, mailboxes, meters, shelters and signs         |
-| `AvenueWear.tsx`                                | How Main Avenue wears under the El: tire tracks, stains, patches, drains, manholes |
-| `SeasonalDressing.tsx`                          | Seasonal dressing: fairy-light swags, the Plaza tree and more                      |
-| `SquareLife.tsx`                                | Downtown's square: fountain, benches, bus shelter with a map board                 |
-| `Parols.tsx`                                    | Little Manila's swaying parol lanterns                                             |
-| `NightMarket.tsx`                               | The night market: stalls, lanterns, steam and nearby vendors                       |
-| `MeshyDecor.tsx`                                | Meshy decor in the streets (food-street canopy and awning, moon gate, roof finial) |
-| `StreetFood.tsx` (+ `streetFoodModels.test.ts`) | Street-food carts, truck motion and nearby vendors                                 |
-| `FoodVendorPanel.tsx`, `foodVendors.ts`         | The walk-up food menus and their shared counter state                              |
+| File                                            | What it does                                                                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `meshes.ts`                                     | Builds the instanced meshes and materials, one per plan `Kind`                                                                                   |
+| `facades.ts`                                    | Building wall materials, one per facade family                                                                                                   |
+| `worldTexture.ts`                               | Loads the tiling surface texture sets and maps them onto boxes by world position                                                                 |
+| `sidewalkLook.ts`                               | How sidewalks look, shared by the strips and the corner blocks                                                                                   |
+| `labelAtlas.ts`                                 | Draws every sign and ad name into one atlas texture                                                                                              |
+| `shaders.ts`                                    | Shader patches that animate instanced materials (blink, flicker, steam, sway, bob)                                                               |
+| `bake.ts` (+ `bake.test.ts`)                    | Merges many copies of one small shape into a single geometry                                                                                     |
+| `contactPads.ts`                                | Baked ambient occlusion on Performance: soft dark pads under cars and furniture                                                                  |
+| `instancedProps.ts`                             | Places a downloaded model at a few spots as instanced meshes                                                                                     |
+| `dispose.ts`                                    | Teardown for instanced layers drawn from downloaded models                                                                                       |
+| `DreamBuildings.tsx`                            | The authored architecture, including distant silhouettes                                                                                         |
+| `DreamLandmarks.tsx`                            | Unique textured addresses as static glTF scenes                                                                                                  |
+| `dreamMeshes.ts` (+ `dreamMeshes.test.ts`)      | Static architectural instances that stream between districts                                                                                     |
+| `StreetPieces.tsx`                              | Street dressing from the Quaternius City MegaKit                                                                                                 |
+| `streetMerge.ts` (+ `streetMerge.test.ts`)      | Merges the street pieces in view into one geometry per material                                                                                  |
+| `CityFurniture.tsx`                             | Lamp posts, hydrants, bins, benches, mailboxes, meters, shelters and signs                                                                       |
+| `AvenueWear.tsx`                                | How Main Avenue wears under the El: tire tracks, stains, patches, drains, manholes                                                               |
+| `SeasonalDressing.tsx`                          | Seasonal dressing: fairy-light swags, the Plaza tree and more                                                                                    |
+| `SquareLife.tsx`                                | Downtown's square: fountain, benches, bus shelter with a map board                                                                               |
+| `Parols.tsx`                                    | Little Manila's swaying parol lanterns                                                                                                           |
+| `NightMarket.tsx`                               | The night market: stalls, lanterns, steam and nearby vendors                                                                                     |
+| `MeshyDecor.tsx`                                | Meshy decor in the streets (food-street canopy and awning, moon gate, roof finial, skyline B's hotel canopy, grille, roof planters and pavilion) |
+| `StreetFood.tsx` (+ `streetFoodModels.test.ts`) | Street-food carts, truck motion and nearby vendors                                                                                               |
+| `FoodVendorPanel.tsx`, `foodVendors.ts`         | The walk-up food menus and their shared counter state                                                                                            |
 
 ### Parks, beach and wildlife
 
