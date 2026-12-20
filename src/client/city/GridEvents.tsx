@@ -6,7 +6,7 @@
 // motion. The city's sagging signs and windows are in CityScene.tsx.
 
 import { useFrame } from "@react-three/fiber";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import * as THREE from "three";
 import {
   SUBSTATION,
@@ -24,7 +24,7 @@ const BEACON_HEIGHT = 9;
 const BEACON_RADIUS = 0.18;
 
 /** The substation cabinet and its beacon, present only during a blackout. */
-export function GridEvents(): JSX.Element | null {
+export function GridEvents(): ReactElement | null {
   const calm = useReducedMotion();
   const [on, setOn] = useState(false);
   const beacon = useRef<THREE.MeshBasicMaterial>(null);

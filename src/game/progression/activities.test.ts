@@ -269,7 +269,7 @@ test("a storm and a blackout pay Street XP once, and the claims survive a reload
   );
   assert.equal(joined.progression.xp.street, 40 + 60);
   assert.equal(rewardCityEvent(joined, rain), joined);
-  const reloaded = loadSave(serializeSave(joined));
+  const reloaded = loadSave(serializeSave(joined), "Guest");
   assert.deepEqual(reloaded.progression.city, { storm, blackout: night });
   assert.equal(rewardCityEvent(reloaded, dark), reloaded);
 });
