@@ -508,7 +508,8 @@ class Group3 {
     tex: readonly [number, number],
     uv: readonly [number, number] = [0, 0],
     /** Window glass: corner uvs 0..1 across the pane, and `tint` is a
-     * "#rrggbb" whose red is how lit the room is and green its blinds. A
+     * "#rrggbb" whose red is how lit the room is, green its blinds and blue
+     * a shop front's photo cell (see paneTint). A
      * [u0, v0, u1, v1] rect maps the quad's corners onto an atlas cell. */
     pane: boolean | readonly [number, number, number, number] = false,
   ) {
@@ -714,8 +715,9 @@ function facesOf(b: Building): Face[] {
 const METAL_DARK = "#1c1c1e";
 const METAL_RAIL = "#262626";
 /** The glass vertex color: red is how lit the room is, green picks its
- * blinds, blue holds the atlas cell (0-9) of the photographed shop interior behind a
- * shop front, a byte mid-bucket so RealBuildings reads it back stably. */
+ * blinds, blue holds the atlas cell (0-9) of the photographed shop interior
+ * behind a shop front, as a mid-bucket byte so RealBuildings reads it back
+ * stably (hashing the raw interpolated value flickers per pixel). */
 const paneTint = (lit: number, variant: number, cell = 0): string => {
   const c = (v: number) =>
     Math.round(Math.min(1, Math.max(0, v)) * 255)

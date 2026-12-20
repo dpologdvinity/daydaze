@@ -253,8 +253,9 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
 
 /** Window glass: a dark room behind reflective glass by day, with blinds or
  * curtains in some panes, and rooms lit one by one after dark. The pane's
- * vertex color carries how lit it is (red) and which dressing it has (green);
- * its uvs run 0..1 across the pane. */
+ * vertex color carries how lit it is (red), which dressing it has (green) and,
+ * on a shop front, which photographed interior shows through (blue: the atlas
+ * cell, 0-9, as a mid-bucket byte); its uvs run 0..1 across the pane. */
 /** The shop-sign atlas (layout in realFacade.ts): 512x64 cells, four to a
  * row. Trades come as dark lettering in a font picked by the cell on
  * white, so the vertex color tints the board, then as white lettering on
