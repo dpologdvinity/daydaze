@@ -393,3 +393,13 @@ next to it). If it needs the scene, read `canvas` from `store.ts`. If it
 must run inside the Canvas, add an entry to `actions` and fill it in
 `DevProbe.tsx`. Call `patch({})` after editing a live object so the panel
 redraws.
+
+## Character appearance editor
+
+Open **Open Character Lab** from the development wardrobe, or visit
+`/?lab=character` on the development server. Fit hair, clothing and independent
+jewelry slots, edit color/transparency/materials, adjust body and face
+proportions, and drop local GLBs into the studio. Presets and settings exports
+keep experiments; **Save to code** writes the validated appearance source file.
+See [Character Lab](character-lab.md) for controls, source-saving behavior and
+import limitations. The editor and its source writer are development-only.

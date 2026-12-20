@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { cityPoint, WALK_INS } from "../../src/game/city/walkIns.ts";
 import { DEFAULT_LOOK } from "../../src/game/look.ts";
 import { createDefaultSave } from "../../src/game/save.ts";
 import { createApi } from "../../src/net/client/api.ts";
@@ -61,9 +62,9 @@ async function guest(headers = {}) {
   return { ...identity, cookie: cookie.split(";")[0] };
 }
 
-function connect(player, headers = {}) {
+function connect(player, headers = {}, room = "plaza") {
   const socket = new WebSocket(
-    `${BASE.replace("http", "ws")}/ws/room/plaza/1`,
+    `${BASE.replace("http", "ws")}/ws/room/${room}/1`,
     {
       headers: { Cookie: player.cookie, ...headers },
     },
@@ -492,6 +493,7 @@ try {
     firstVisit.gained === 30 && secondVisit.gained === 0,
     "a first visit pays once",
   );
+
   check(
     (await api("progress/title", { title: "street:5" })).status === 422,
     "an unearned title is refused",
@@ -515,6 +517,77 @@ try {
     ).status === 403,
     "a cross-origin progress write is refused",
   );
+
+  // Walk-in venues: the server derives the venue from the accepted position,
+  // reports it to friends and counts, and pays its visit only once she is in.
+  // progress writes refill one per ten seconds; let two visit calls through
+  await sleep(20_000);
+  const walkIn = WALK_INS[0];
+  const [venueX, venueZ] = cityPoint(walkIn.floor, [0, 0]);
+  const walkerId = (await (await api("me")).json()).id;
+  const walker = await connect({ cookie: player }, {}, "city");
+  const watcher = await guest();
+  await fetch(`${BASE}/api/friend`, {
+    method: "POST",
+    headers: { Cookie: watcher.cookie },
+    body: JSON.stringify({ targetId: walkerId }),
+  });
+  await api("friend", { targetId: watcher.id });
+  const walkTo = (x, z) =>
+    walker.socket.send(
+      encodeClientMessage({
+        type: "update",
+        entity: {
+          id: walkerId,
+          x,
+          z,
+          yaw: 0,
+          action: "walk",
+          timestamp: Date.now(),
+        },
+      }),
+    );
+  const watching = async () =>
+    (
+      await (
+        await fetch(`${BASE}/api/friends`, {
+          headers: { Cookie: watcher.cookie },
+        })
+      ).json()
+    ).friends.find((f) => f.id === walkerId)?.room;
+  walkTo(0, 0);
+  await sleep(500);
+  check(
+    (await watching())?.venue === undefined &&
+      (await api("progress/visit", { roomId: walkIn.venue })).status === 409,
+    "on the street a friend sees no venue and a walk-in visit is refused",
+  );
+  walkTo(venueX, venueZ);
+  await sleep(500);
+  const inside = await watching();
+  check(
+    inside?.roomId === "city" && inside.venue === walkIn.venue,
+    "a friend's location changes as she walks into a venue, with no reconnect",
+  );
+  const cityListing = await (await fetch(`${BASE}/api/rooms/city`)).json();
+  check(
+    cityListing.copies.find((copy) => copy.copy === 1)?.venues?.[
+      walkIn.venue
+    ] === 1,
+    "the room listing counts the venue's occupants within the city copy",
+  );
+  check(
+    (await (await api("progress/visit", { roomId: walkIn.venue })).json())
+      .gained === 30,
+    "a walk-in venue's visit pays once she is inside",
+  );
+  walkTo(0, 0);
+  await sleep(500);
+  check(
+    (await watching())?.venue === undefined,
+    "walking back out clears the friend's venue",
+  );
+  walker.socket.close();
 
   // Password guessing: the 6th rapid attempt on one account is refused.
   const statuses = [];

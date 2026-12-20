@@ -7,6 +7,7 @@
     "index.html",
     "minigames.html",
     "src/client/avatar/lineup.tsx",
+    "src/client/avatar/lab/main.tsx",
     "src/client/rooms/shared/game3d/kit.tsx",
     "src/client/ui/kit/index.ts",
     "server/src/worker/index.ts",
