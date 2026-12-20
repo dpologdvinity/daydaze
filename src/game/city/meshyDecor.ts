@@ -16,6 +16,7 @@ const NATIVE = {
   "little-manila-tagpi-market-canopy": [3, 1.219, 0.542],
   "little-manila-sari-sari-corner-awning": [3.4, 1.312, 1.669],
   "east-district-jade-tile-moon-gate": [4.48, 3.19, 0.638],
+  "east-district-celestial-lantern-finial": [1.12, 4, 1.116],
 } as const satisfies Partial<
   Record<MeshyProp, readonly [number, number, number]>
 >;
@@ -176,8 +177,28 @@ const MOON_GATE: DecorPiece = (() => {
   };
 })();
 
+// Chinatown's avenue, north side: the Jade Tea House (x 202 to 226, z -38 to
+// -14, 22 m tall) is the first tower a walker meets from Nightlife Row. Its
+// roof slab is 0.14 m under its height (realFacade.ts), and its air
+// conditioner, dish and water tank stand 4 m or more from this spot.
+const TEA_HOUSE = { x: 208.5, z: -16.2, height: 22 } as const;
+/** The finial at 1.8 times its native size: 7.2 m tall, 2 m across, a landmark from down the avenue. */
+const FINIAL_SCALE = 1.8;
+
+const FINIAL: DecorPiece = {
+  id: "jade-tea-house-finial",
+  model: "east-district-celestial-lantern-finial",
+  scale: FINIAL_SCALE,
+  position: [TEA_HOUSE.x, TEA_HOUSE.height - 0.14, TEA_HOUSE.z],
+  // its four faces match: any yaw reads the same from the avenue
+  yaw: 0,
+  blockers: [],
+  // lit by its own baked lantern windows, and tall enough to show from far off
+  reach: { low: 140, high: 320 },
+};
+
 /** Every piece of decor, drawn by MeshyDecor.tsx. */
-export const DECOR: readonly DecorPiece[] = [CANOPY, AWNING, MOON_GATE];
+export const DECOR: readonly DecorPiece[] = [CANOPY, AWNING, MOON_GATE, FINIAL];
 
 /** Everything solid among the pieces, for layout.ts's walk rules. */
 export const DECOR_BLOCKERS: readonly (readonly Vec2[])[] = DECOR.flatMap(

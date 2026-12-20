@@ -2334,6 +2334,18 @@ const SHOTS: {
     query:
       "room=city&quality=low&time=12:00&at=313,53&cam=318,1.7,53,300,1.9,53",
   },
+  // the Jade Tea House's lantern finial at dusk: from its sidewalk, and from
+  // a hundred meters down the avenue (the distant view)
+  {
+    name: "east-district-finial",
+    query:
+      "room=city&quality=low&time=19:30&at=210,9&cam=210,1.7,9,208.5,22,-16",
+  },
+  {
+    name: "east-district-finial-far",
+    query:
+      "room=city&quality=low&time=19:30&at=120,-4&cam=120,1.8,-3,214,17,-17.5",
+  },
   { name: "city-street", query: "room=city&view=full&time=12:00&at=45,11" },
   // Fixed, human-scale compositions for the dream-city architecture review.
   ...[

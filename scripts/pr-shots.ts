@@ -166,11 +166,16 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "little-manila-market-street",
       "little-manila-market-sidewalk",
       "night-market-gate",
+      "east-district-finial",
     ],
   ],
   [
     /^public\/models\/meshy\/east-district-gate\//,
     ["night-market-gate", "night-market-gate-sidewalk"],
+  ],
+  [
+    /^public\/models\/meshy\/east-district-roofline\//,
+    ["east-district-finial", "east-district-finial-far"],
   ],
   [
     /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,

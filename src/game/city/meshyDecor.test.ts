@@ -17,6 +17,12 @@ const HEAD_CLEARANCE = 2;
 const isBlockedBy = (polygon: readonly Vec2[], at: Vec2): boolean =>
   isBlocked({ surfaces: [], blockers: [polygon], portals: [] }, at);
 
+/** The pieces hung over the Little Manila food street's sidewalk. */
+const WALL_HUNG = [
+  "carinderia-tagpi-canopy",
+  "turo-turo-mango-awning",
+] as const;
+
 const piece = (id: string) => {
   const found = DECOR.find((p) => p.id === id);
   assert.ok(found, `no piece ${id}`);
@@ -75,7 +81,7 @@ test("the market street's canopy and awning hang on their shops' fronts", () => 
 });
 
 test("overhead pieces keep head clearance and no solid footprint", () => {
-  for (const id of ["carinderia-tagpi-canopy", "turo-turo-mango-awning"]) {
+  for (const id of WALL_HUNG) {
     const p = piece(id);
     assert.ok(
       p.position[1] >= HEAD_CLEARANCE,
@@ -94,8 +100,9 @@ test("the Turo-Turo's door is still reachable from the sidewalk under its awning
   );
 });
 
-test("no solid sits under an overhead piece", () => {
-  for (const p of DECOR.filter((d) => d.blockers.length === 0)) {
+test("no solid sits under the wall-hung pieces", () => {
+  for (const id of WALL_HUNG) {
+    const p = piece(id);
     const [, , depth] = sizeOf(p);
     // the ground under the piece's middle, a body's width clear of the wall
     const under: Vec2 = [
