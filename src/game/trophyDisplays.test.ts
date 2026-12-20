@@ -9,8 +9,10 @@ import { areaOf, isBlocked } from "./area.ts";
 import { COUNTER, TROPHY_SPOT as ARCADE_TROPHY } from "./boardwalkArcade.ts";
 import { TROPHY_DISPLAY as CATWALK_TROPHY } from "./catwalk.ts";
 import { ROOMS, type RoomId } from "./rooms.ts";
-import { TROPHY_SPOT as SKATE_TROPHY } from "./skatepark.ts";
+import { MIC } from "./karaoke.ts";
+import { DROP_IN, TROPHY_SPOT as SKATE_TROPHY } from "./skatepark.ts";
 import { TROPHY_DISPLAY as SPEEDWAY_TROPHY } from "./speedway/layout.ts";
+import { SPEEDWAY_SPOTS } from "./speedway/spots.ts";
 import { SHACK, TROPHY_SPOT as SURF_TROPHY } from "./surfShack.ts";
 import type { Vec2 } from "./walk.ts";
 
@@ -98,5 +100,33 @@ for (const id of [
         `${id} to ${portal.id}: ${summary}`,
       );
     }
+  });
+}
+
+/** The interaction each room's trophy sits near: where the player stands to use it. */
+const INTERACTIONS: readonly [RoomId, string, Vec2][] = [
+  ["karaoke", "the mic", MIC],
+  ...SPEEDWAY_SPOTS.map((spot): [RoomId, string, Vec2] => [
+    "speedway",
+    spot.label,
+    spot.position,
+  ]),
+  [
+    "boardwalk-arcade",
+    "the prize counter",
+    [(COUNTER.x0 + COUNTER.x1) / 2, COUNTER.z1 + 0.7],
+  ],
+  // in front of the rental counter, facing its trophy
+  ["surf-shack", "the rental counter", [SHACK.x0 - 0.6, SURF_TROPHY.z]],
+  ["skatepark", "the drop-in ladder", DROP_IN],
+  // by the coat check, across the lobby from the plinth
+  ["catwalk", "the coat check", [3.8, 7.6]],
+];
+
+for (const [id, name, at] of INTERACTIONS) {
+  test(`${id}: ${name} is reachable at the player's body radius`, () => {
+    const room = ROOMS[id];
+    const { arrived, summary } = simulateWalk(room, room.spawn, at);
+    assert.ok(arrived, `${id} to ${name}: ${summary}`);
   });
 }
