@@ -160,9 +160,13 @@ sellPrice` for every crop.
   midnight UTC.
 - The phone's events list shows the next derby alongside club nights:
   `EventCalendar.tsx` today builds its rows only from `schedule()`, so the
-  derby slice changes it to concatenate `contestSchedule(nightClock())` rows
-  (same `ScheduleRow` shape, `where` "at Starboard Marina") before the
-  soonest-first sort. The harbormaster says the time too.
+  derby slice maps each `contestSchedule(nightClock())` row into the
+  calendar's display-row shape (`{ key, label, where: "at Starboard Marina",
+on, quick: false, wait }`, with `wait` the time left while a window is on
+  and the time until it opens otherwise, as `nights` does from `r.leftMs` and
+  `r.inMs`) and merges those with `quick` and `nights` before the
+  soonest-first sort. A test renders the calendar and finds a derby row with
+  its place and countdown. The harbormaster says the time too.
 
 ### Entry and play
 
@@ -175,7 +179,7 @@ sellPrice` for every crop.
   unfished (she says so on the button: "10 coins, fish before 11:00"), and
   Enter is disabled in the last `DERBY_LAST_CALL` (3) minutes of a window so
   nobody buys a ticket they cannot use.
-- Entering records `save.contests[windowId] = { entered: true, kg: null }`.
+- Entering records `save.contests.windows[windowId] = { entered: true, kg: null }`.
   Entry is idempotent per window: `enter(save, windowId)` returns the save
   unchanged (and charges nothing) when a record for that window already
   exists, whatever its `kg`, and the panel hides Enter once you are in, so a
@@ -200,7 +204,7 @@ sellPrice` for every crop.
   (`placing(kg, field)`, ties go to the player). Podium coins
   `DERBY_PRIZES = [120, 60, 30]`, then `DERBY_SHOWED_UP` (5) for finishing
   anywhere, so a win pays 125 and a finish 5. Paid once through `earn` when
-  the trip ends, in the same save write as `save.contests[windowId].kg`; a
+  the trip ends, in the same save write as `save.contests.windows[windowId].kg`; a
   reload can't pay twice because the kg is already set. Like every minigame
   prize, the payout goes through `earn` and stops at `MAX_COINS`; a wallet
   within 125 coins of 999,999 is the designed ceiling, not a bug. No derby XP
@@ -269,9 +273,10 @@ day, collected }`, a plain object (an array with extra properties would lose
 - Selling is on the wall clock: `sellsAt(piece) = listedAt + 30 min +
 rand(listedAt) × 60 min`, a pure function of `listedAt`, so a piece sells
   between 30 and 90 minutes after listing, online or offline, and a reload
-  cannot change when. `isSold(piece, now)` is `now >= sellsAt(piece)`; a
-  `listedAt` in the future (a clock set back) counts as `now`, so a newly
-  listed pot is never due early and never stalls.
+  cannot change when. `isSold(piece, now)` is `now >= sellsAt(piece)`. A
+  `listedAt` in the future (a clock set back) is kept in the save exactly as
+  written, never rewritten: for sale purposes `sellsAt` and `isSold` read it
+  as `min(listedAt, now)`, so the pot is not sold early (see "Timestamps").
 - **One payout model: collect at the desk.** Coins are paid only when the
   player taps the gallerist (`collect(save, now)`): each sold piece leaves
   `pieces` and its coins go through `earn` in the same save write, with a
@@ -280,10 +285,18 @@ rand(listedAt) × 60 min`, a pure function of `listedAt`, so a piece sells
   and the apartment shelf's card says "2 pieces sold at Gallery 44", so the
   gallery stays a place you go back to. Nothing is paid on room or apartment
   load, and a reload before collecting changes nothing, since sold is derived.
-  `collect` pays pieces oldest first and only while the wallet has room
-  (`coins + price <= MAX_COINS`); a piece that does not fit stays sold and
-  uncollected on its plinth until it does, so no earned coins are dropped at
-  the cap.
+  `collect` walks the sold pieces oldest first and, for each, works out the
+  actual payout first: the listed price while `consigned.collected` is under
+  `CONSIGN_FULL_PAY_SALES`, half of it (rounded down) after, counting the
+  pieces already paid in this same call, so the sixth piece pays in full and
+  the seventh at half. It pays that piece only if `coins + payout <=
+MAX_COINS`; a piece whose payout does not fit stays sold and uncollected on
+  its plinth, counts nothing against the allowance, and the walk goes on to
+  the next piece (a smaller half-price payout may still fit). So no earned
+  coins are dropped at the cap and a half-price piece is never held back by
+  the full price. Test: a wallet 40 coins under the cap with an 80-coin piece
+  (full-price slot) and a second 80-coin piece (half-price slot) pays the
+  second and leaves the first.
 - **Daily allowance:** the first `CONSIGN_FULL_PAY_SALES` (6) pieces collected
   in a UTC day pay their listed price; later ones pay half, rounded down
   (`consigned.day` and `consigned.collected`, validated like `shifts`). The
@@ -345,13 +358,24 @@ these loops grant no XP, nothing server-owned is exposed.
   non-negative integers and nothing else; they never clamp to `now`, because
   `parseSave` (below) compares the upload with its own `loadSave` and a
   clamp would make a save with a few seconds of clock skew fail validation.
-  The rules do the clamping instead: `plotGrowth`, `sellsAt` and `isSold`
-  treat a timestamp later than `now` as `now`, so a clock set back never
-  stalls a crop or a sale and never makes one due early. No deadline is ever
-  stored: `sellsAt` is derived. Tests: reload a just-listed pot with the
-  clock 10 minutes behind (not sold, sells at the normal time once the clock
-  catches up); `parseSave` accepts a save whose `listedAt` is one minute
-  ahead of the server.
+  The rules do the clamping instead, on every read and never written back:
+  `plotGrowth`, `sellsAt` and `isSold` read a timestamp later than `now` as
+  `now`, so a clock set back never makes a crop or a sale due early. No
+  deadline is ever stored: `sellsAt` is derived.
+  **Rollback handling.** Reading a future timestamp as `now` means a crop or
+  a listing made while the clock was ahead starts its timer from the moment
+  the clock is corrected, not from when the player did it: a rollback of N
+  minutes costs the player at most N minutes of waiting once. That is the
+  designed behavior (nothing is lost, nothing is early, and there is no
+  persisted rollback state to corrupt). To bound it, a timestamp more than
+  `MAX_FUTURE_SKEW` (24 hours) ahead of the load time is not valid and the
+  validator drops that row like any other bad row, so a clock set a year
+  ahead cannot park a crop for a year. Tests: a just-listed pot reloaded
+  with the clock 10 minutes behind is not sold and sells on its normal
+  schedule once the clock catches up; a 6-hour rollback delays a crop by
+  about 6 hours and no more; a row stamped 25 hours ahead is dropped;
+  `parseSave` accepts a save whose `listedAt` is one minute ahead of the
+  server.
 - **Save budget:** eight pots at about 330 bytes each, three consignments at
   about 380, eight contest windows at about 80 and the two ledgers add under
   4 KiB to a save, against `MAX_SAVE_BYTES` of 64 KiB. A test serializes a
@@ -359,19 +383,31 @@ these loops grant no XP, nothing server-owned is exposed.
 - **Cloud save and deploy.** `server/src/validation.ts` `parseSave` rejects
   any upload whose canonical form differs from `loadSave`'s, and
   `validation.test.ts` hard-lists the save keys, so every key change here is
-  a server change too. Decision (agent's call, after review): keep that rule
-  strict, as it was when `shifts` and every earlier field were added, and do
-  not merge:
-  - An upload from a cached old client lacks the new keys, so its canonical
-    form differs and `parseSave` rejects it; the stored save, with the newer
-    pots, consignments, contest history and produce ledger, stays untouched.
-    The old client keeps playing on its local save and uploads again after
-    its next reload, when the service worker has the new build and
-    `GET /api/save` has brought the stored version down. Rejecting is what
-    protects the newer record; accepting with defaults would erase it, and a
-    field-by-field server merge would need conflict rules this feature does
-    not justify. Test: an upload without `pots` is rejected and the stored
-    row is unchanged.
+  a server change too. Decision (agent's call, revised after review):
+  - **Rejecting an old client's upload loses its progress.** An earlier draft
+    kept `parseSave` strict and let the old client's upload fail. But
+    `useCloudSave` (`src/client/net/cloudSave.ts`) replaces the local save
+    with the fetched cloud save on the next load, so everything the old
+    client earned after its first rejected upload would vanish on reload (a
+    brand-new account whose first upload is rejected would reload to the
+    defaults). That is silent data loss, so the server fills the gap
+    instead.
+  - **Fill absent keys from the stored row, before the canonical check.** In
+    the save PUT handler, when the upload lacks `pots`, `consigned`,
+    `contests` or `farm.market`, the server copies those keys from the
+    stored row (or leaves them to default when no row exists), then runs
+    `parseSave`. There is no conflict to resolve: any key the upload has is
+    the client's own and wins exactly as today; only keys the old client
+    cannot know about come from the stored save. The one overlap is
+    `pottery`: when the stored row has `pots`, the upload's `pottery` is
+    ignored (a pot fired on an old client in that window is not carried over;
+    the stored pots stay), and the response's save comes back down on the
+    next load so the old client's other progress is kept. A first upload with
+    no stored row simply wraps `pottery` as usual. Tests in
+    `validation.test.ts`: an old-shape upload over a stored row with pots,
+    consignments and contests keeps those and takes the upload's own keys
+    (coins, farm, pottery rules above); an old-shape upload with no stored row is accepted with
+    defaults; an upload that has the new keys is unchanged by the fill.
   - For one release `loadSave` reads `pots` when present, else wraps
     `pottery`, and emits both (`pottery` mirrors the newest pot), so the
     canonical form is stable and a previous-release client still sees its one
@@ -476,8 +512,8 @@ Nothing to download; no Meshy or Tripo credits.
   `MAX_COINS`, slot cap, plinths clear of `BLOCKERS`), `save.test.ts`
   (round trip of `pottery` and `pots` both ways, ledger survives
   serialization, size budget), `server/src/validation.test.ts` (new keys;
-  an upload missing them is rejected and the stored row untouched; a
-  slightly future `listedAt` passes), `dialogue/content.test.ts` picks up the
+  an upload missing them is filled from the stored row; a slightly future
+  `listedAt` passes; a row 25 hours ahead is dropped), `dialogue/content.test.ts` picks up the
   new roles and situations automatically (ten-line rule).
 - Playwright (`tests/client.spec.ts`, `recordTestMap(test)`): sell at Skyline
   Supply and at a weekend stall (`?market=1`); enter the derby, fish, see a
@@ -509,8 +545,8 @@ Nothing to download; no Meshy or Tripo credits.
   reads as sold; `collect` pays on the next visit; no decay, no expiry.
 - **A second tab.** #909 (save layer).
 - **Old `pottery` field and old clients.** Resolved: both keys emitted for a
-  release; the server stays strict and rejects an old client's upload rather
-  than overwrite newer records; round-trip tests both ways.
+  release; the server fills the keys an old client's upload lacks from the
+  stored row, so neither side loses progress; round-trip tests both ways.
 - **Dialogue volume:** about 250 new handwritten lines (grocer 60,
   produce-vendor 10, harbormaster 80, angler 20, gallerist 70, potter 10).
   One slice writes them all, before the scenes; they must read like people,
@@ -535,8 +571,9 @@ prerequisite slices land first so the rest never collide.
    as `{ pieces, day, collected }`, `save.contests` as `{ windows, trophy }`
    with pruning, `farm.produce`; `cleanPots`, `cleanConsigned`,
    `cleanContests`, the `cleanFarm` extension (finite non-negative
-   timestamps, no clamping); `validation.test.ts` listing the new keys, with
-   the old-client upload rejected and the stored row untouched; the
+   timestamps, no clamping, `MAX_FUTURE_SKEW` drop); the save PUT handler's
+   fill of absent keys from the stored row; `validation.test.ts` listing the
+   new keys, with the old-client upload kept and filled; the
    round-trip and size-budget tests. Types only beyond the validators: no
    rules yet. Sonnet, medium. Tests: `save.test.ts`,
    `server/src/validation.test.ts`, `farm.test.ts` validator cases.
