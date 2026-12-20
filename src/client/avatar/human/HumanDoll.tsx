@@ -10,7 +10,12 @@ import {
 } from "../appearanceSettings.ts";
 import { useGLTF, useTexture } from "@react-three/drei";
 import { afterSceneReady } from "../../world/ready.ts";
-import { useFrame, useThree, type ThreeElements } from "@react-three/fiber";
+import {
+  useFrame,
+  useThree,
+  type RootState,
+  type ThreeElements,
+} from "@react-three/fiber";
 import { HIDDEN_BONES, Prosthetics } from "./Prosthetics.tsx";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -1904,8 +1909,7 @@ export function HumanDoll({
     invalidate();
   }, [body, bodyMeshes, tucks, invalidate]);
 
-  useFrame((state, rawDt) => {
-    const dt = rawDt * TIME_SCALE;
+  function updateVisibility(state: RootState) {
     // never show the body before its outfit (or swimsuit), hair, shoes and
     // jewelry have loaded: a doll stays hidden while they're still downloading
     // (jewelry only before she first shows, so a pick in the mirror never
@@ -1933,6 +1937,9 @@ export function HumanDoll({
         "avatar",
         ready ? "ready" : "loading",
       );
+  }
+
+  function updateLod(state: RootState) {
     // far dolls swap to the low-poly body; the gap is hysteresis
     if (root.current && body.far) {
       // last frame's world matrix is close enough for picking a LOD, and
@@ -1950,345 +1957,414 @@ export function HumanDoll({
       }
       farParts.current = isFar;
     }
-    const t = capture ? 0 : state.clock.elapsedTime + seed * 7.3;
-    const speed = walk?.current.speed ?? 0;
-    const moving = speed > MOVING;
-    // the built stride's phase, for the hand-made walk worn until the clips load
-    if (capture) phase.current = Math.PI / 2;
-    else
-      phase.current += dt * walkPhaseRate(speed, BUILT_STRIDE / gait.cadence);
-    // a seated NPC takes a seated hold, not a standing one lowered onto the seat
-    const seeded = mood === "sit" ? SIT_HOLDS : POSE_HOLDS;
-    const hold = picked ?? seeded[seed % seeded.length];
-    const a = anim.current;
-    // a far doll is a few pixels tall: pose its skeleton every third frame,
-    // with the time it owes, instead of every frame (mixer, built pose and
-    // fades are the doll's whole per-frame cost)
-    let animDt = dt;
-    if (!own && farParts.current) {
-      const o = owed.current;
-      o.dt += dt;
-      if (++o.tick % 3 === 0) {
-        animDt = o.dt;
-        o.dt = 0;
-      } else animDt = 0;
-    } else owed.current.dt = 0;
-    if (a && animDt > 0) {
-      const clips = clipsFor(body.key);
-      // (game time, so ?timescale slows the clips' windows with the clips)
-      const now = state.clock.elapsedTime * TIME_SCALE;
-      // the catalog's walk speeds are the woman's stride; his carries farther
-      const pace = body.key ? speed / MAN_STRIDE : speed;
-      const afloatNow = own && afloat.on;
-      // sitting down or standing up plays a joining clip once, then the
-      // posture's own loop; walking away cancels it
-      const posture = postureOf({
-        speed: pace,
-        mood,
-        seated: gait.seated,
-        afloat: afloatNow,
-      });
-      if (a.posture !== posture) {
-        const joining =
-          a.posture && joins ? pickTransition(a.posture, posture, seed) : null;
-        a.posture = posture;
-        a.since = now;
-        a.trans = null;
-        if (joining && clips) {
-          if (packsFor(body.key).has(joining.pack))
-            a.trans = {
-              id: joining.id,
-              until: now + joining.seconds,
-              rate: joining.rate,
-            };
-          else void loadPack(body.key, joining.pack);
-        }
-      }
-      if (a.trans && (now >= a.trans.until || posture === "move"))
-        a.trans = null;
-      // setting off, arriving and turning play a short clip over the loop
-      const around = stepLoco(a.loco, {
-        dt: animDt,
-        speed: pace,
-        yaw: walk?.current.yaw,
-        hurry: walk?.current.hurry === true,
-        man: body.key !== "",
-        // not while a held mood (dancing, posing, a pair's placing) owns her
-        busy:
-          a.trans !== null ||
-          gait.seated ||
-          afloatNow ||
-          posture === "sit" ||
-          !joins ||
-          (!moving && mood !== "idle"),
-      });
-      // read by tests: the last set-off, arrival or turn on the player's doll
-      if (around && own) state.gl.domElement.dataset.loco = around.id;
-      if (around && clips) {
-        if (packsFor(body.key).has(around.pack))
-          a.run = { ...around, until: now + around.seconds };
-        else void loadPack(body.key, around.pack);
-      }
-      // a jump plays the whole clip, in place: walking off ends it
-      const jumps = walk?.current.jump ?? 0;
-      if (a.jumped < 0) a.jumped = jumps;
-      else if (jumps !== a.jumped) {
-        a.jumped = jumps;
-        const jump = clipOf("jump");
-        if (jump && clips?.has("jump"))
-          a.run = {
-            id: "jump",
-            until: now + jump.period,
-            rate: 1,
-            fade: 0.15,
-            stay: true,
+  }
+
+  function updatePosture(
+    a: Anim,
+    now: number,
+    pace: number,
+    afloatNow: boolean,
+    clips: ReturnType<typeof clipsFor>,
+  ): Posture {
+    // sitting down or standing up plays a joining clip once, then the
+    // posture's own loop; walking away cancels it
+    const posture = postureOf({
+      speed: pace,
+      mood,
+      seated: gait.seated,
+      afloat: afloatNow,
+    });
+    if (a.posture !== posture) {
+      const joining =
+        a.posture && joins ? pickTransition(a.posture, posture, seed) : null;
+      a.posture = posture;
+      a.since = now;
+      a.trans = null;
+      if (joining && clips) {
+        if (packsFor(body.key).has(joining.pack))
+          a.trans = {
+            id: joining.id,
+            until: now + joining.seconds,
+            rate: joining.rate,
           };
+        else void loadPack(body.key, joining.pack);
       }
-      // a reaction (a flinch, a trip) plays its clip once, wherever she is
-      const react = walk?.current.react;
-      if (react) {
-        if (a.reacted < 0) a.reacted = react.n;
-        else if (react.n !== a.reacted) {
-          a.reacted = react.n;
-          const clip = clipOf(react.id);
-          if (clip && clips?.has(react.id))
-            a.run = {
-              id: react.id,
-              until: now + clip.period,
-              rate: 1,
-              fade: 0.12,
-            };
-          else if (clip) void loadPack(body.key, clip.pack);
-        }
-      }
-      if (a.run?.stay && moving) a.run = null;
-      // a clip's fade out is as short as its fade in
-      let fade = FADE;
-      let want: Play | null;
-      if (a.trans) {
-        a.run = null;
-        a.transPlay.id = a.trans.id;
-        a.transPlay.rate = a.trans.rate;
-        want = a.transPlay;
-      } else if (a.run && now < a.run.until) {
-        a.transPlay.id = a.run.id;
-        a.transPlay.rate = a.run.rate;
-        fade = a.run.fade;
-        want = a.transPlay;
-      } else {
-        if (a.run) {
-          fade = a.run.fade;
-          a.run = null;
-        }
-        // the player's idles count from when she stopped; a stranger's from
-        // the clock, offset by her seed, so a crowd changes out of step
-        const stood = own ? now - a.since : t;
-        const slot = idleSlot(stood);
-        want = pickClip({
-          loaded: clips !== null,
-          packs: packsFor(body.key),
-          own,
-          slot,
-          into: stood - slot * IDLE_SLOT_SECONDS,
-          speed: pace,
-          walk: gait.clip,
-          mood,
-          hold,
-          dance,
-          couple,
-          seed,
-          afloat: afloatNow,
-          seated: gait.seated,
-          carrying: held !== null,
-          // the player's own drinks and doses are known live; a peer's
-          // substance comes in their move action (their drinks don't)
-          body: own
-            ? bodyFor(getMeters(), getBuzz(), getHangover())
-            : under
-              ? peakBody(under)
-              : null,
-        });
-        if (want?.need) void loadPack(body.key, want.need);
-      }
-      const clip = want && want.id ? clips?.get(want.id) : undefined;
-      if (want && clip) {
-        const once = a.trans !== null || a.run !== null;
-        const isDance = !once && clipOf(want.id)?.kind === "dance";
-        let rate = want.rate;
-        if (isDance) {
-          readDanceClock(danceClockBuf, danceTempoBuf);
-          rate = danceRate(danceClockBuf.tempo, clip.duration);
-        }
-        if (a.playing !== want.id) {
-          const next = a.mixer.clipAction(clip);
-          next.reset();
-          next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
-          next.clampWhenFinished = once;
-          // a pair dances in step on the shared clock (the follow half a loop
-          // behind); everyone else starts their loop somewhere of their own
-          const from =
-            couple && clipOf(want.id)?.kind !== "walk"
-              ? state.clock.elapsedTime
-              : seed * 1.37;
-          // dances take their place and pace from the shared audio beat clock (sync.ts)
-          next.time = once
-            ? 0
-            : isDance
-              ? (syncOffset(
-                  danceClockBuf.now,
-                  danceClockBuf.tempo,
-                  clip.duration,
-                  rate,
-                ) +
-                  want.offset) %
-                clip.duration
-              : (from + want.offset) % clip.duration;
-          next.play();
-          if (a.action && a.action !== next) {
-            if (capture) a.action.stop();
-            else next.crossFadeFrom(a.action, fade, false);
-          }
-          a.action = next;
-          a.playing = want.id;
-          a.beatBpm = isDance ? (danceClockBuf.tempo?.bpm ?? 0) : -1;
-          a.beatStart = isDance ? (danceClockBuf.tempo?.startedAt ?? 0) : -1;
-        } else if (isDance && a.action) {
-          const bpm = danceClockBuf.tempo?.bpm ?? 0;
-          const startedAt = danceClockBuf.tempo?.startedAt ?? 0;
-          if (a.beatBpm !== bpm || a.beatStart !== startedAt) {
-            a.action.time =
-              (syncOffset(
-                danceClockBuf.now,
-                danceClockBuf.tempo,
-                clip.duration,
-                rate,
-              ) +
-                want.offset) %
-              clip.duration;
-            a.beatBpm = bpm;
-            a.beatStart = startedAt;
-          }
-        }
-        // walks match the ground (stride.ts); dances match the beat clock (sync.ts)
-        if (a.action) a.action.timeScale = rate;
-      }
-      // the built pose fades in where no clip plays (before the file loads, the
-      // hand-made dances and poses for two, the hip-pop) and out where one does
-      const built = want && clip ? 0 : 1;
-      if (capture) a.built = built;
-      else
-        a.built +=
-          Math.sign(built - a.built) *
-          Math.min(animDt / FADE, Math.abs(built - a.built));
-      // the mixer writes a bone only when its value changes: the look into
-      // the camera comes off first, so it never piles up under a held pose
-      if (gaze.on && body.head) body.head.quaternion.copy(gaze.kept);
-      gaze.on = false;
-      body.built.restore();
-      body.grip.release();
-      if (a.action) {
-        a.mixer.update(animDt);
-        if (capture && walk && clip && a.playing === clip.name) {
-          a.action.time = clip.duration / 4;
-          a.mixer.update(0);
-        }
-      }
-      kiss.current.on = false;
-      kiss.current.shut = false;
-      if (a.built > 0) {
-        const move = mood === "dance" && !moving ? danceMove(dance) : null;
-        const beatSync = move !== null && !move.synced && move.groove !== false;
-        if (beatSync) readDanceClock(danceClockBuf, danceTempoBuf);
-        // a kiss runs on the pair clock; dances run on the audio beat clock
-        const mt = move?.synced
-          ? pairNow()
-          : beatSync
-            ? danceTime(danceClockBuf.now, danceClockBuf.tempo, t)
-            : t;
-        kiss.current.on = move?.synced === true;
-        kiss.current.shut = move ? eyesShut(move, mt) : false;
-        const danced = !move
-          ? null
-          : couple
-            ? couplePoseAt(move, couple, mt, sampled)
-            : poseAt(move, mt, sampled);
-        if (danced && move?.synced && reach)
-          applyReach(danced, reach, leanIn(danced));
-        pose(
-          proxy,
-          gait.seated ? "sit" : moving ? "walk" : mood,
-          beatSync ? mt : t,
-          phase.current,
-          calm,
-          danced,
-          0,
-          gait,
-        );
-        body.built.apply(proxy, a.built);
-      }
-      // a carried bag closes her hand over the clip's (or the built) pose
-      if (held) body.grip.hold(held);
-      // a ponytail sways with the step, or idly; the clips leave it be
-      if (body.pony && a.built < 0.5) {
-        const ph =
-          moving && a.action
-            ? (a.action.time / a.action.getClip().duration) * Math.PI * 2
-            : 0;
-        sway.set(
-          moving ? 0.12 + Math.cos(ph) * 0.08 : Math.sin(t * 1.6) * 0.05,
-          0,
-          moving ? Math.sin(ph) * 0.12 : Math.sin(t * 1.1) * 0.06,
-        );
-        body.pony.quaternion
-          .copy(body.ponyRest)
-          .multiply(turn.setFromEuler(sway));
-      }
-      // her own doll, up close: she looks into the camera (cameraZoom.ts),
-      // whatever way the clip has her head, except mid-kiss
-      const head = body.head;
-      if (own && !kiss.current.on && head?.parent && root.current) {
-        const parent = head.parent;
-        head.getWorldPosition(headAt);
-        head.getWorldQuaternion(headQ);
-        headDir.copy(body.headFront).applyQuaternion(headQ);
-        toCamera.subVectors(state.camera.position, headAt);
-        const near = portraitAmount(toCamera.length());
-        toCamera.normalize();
-        front.setFromMatrixColumn(root.current.matrixWorld, 2).setY(0);
-        const side = Math.abs(
-          Math.atan2(toCamera.x, toCamera.z) - Math.atan2(front.x, front.z),
-        );
-        const off = headDir.angleTo(toCamera);
-        const by = gazeTurn(off, Math.min(side, Math.PI * 2 - side), near);
-        if (by > 1e-3) {
-          gaze.kept.copy(head.quaternion);
-          gaze.on = true;
-          // the turn in the world, carried into the head's parent's frame
-          gazeQ.setFromUnitVectors(headDir, toCamera);
-          gazeQ.slerp(turn.identity(), 1 - by / off);
-          parent.getWorldQuaternion(parentQ);
-          head.quaternion.premultiply(parentQ);
-          head.quaternion.premultiply(gazeQ);
-          head.quaternion.premultiply(parentQ.invert());
-        }
-      }
-      // the mixer writes a bone only when its value changes, so nothing is
-      // added onto bones here (a held pose would drift): the drink's sway
-      // and the soles' lift go on the model root, which nothing else moves
-      const wobble = buzzed ? liveDrunk.wobble : 0;
-      body.scene.rotation.set(
-        wobble * 0.05 * Math.sin(t * 0.9 + 1),
-        0,
-        wobble * 0.08 * Math.sin(t * 1.3),
-      );
-      body.scene.position.set(
-        wobble * 0.02 * Math.sin(t * 1.1),
-        lift.current,
-        0,
-      );
     }
-    // blink and molly's wide smile, on every mesh that carries the keys
-    const tm = capture ? 0 : state.clock.elapsedTime;
+    if (a.trans && (now >= a.trans.until || posture === "move")) a.trans = null;
+    return posture;
+  }
+
+  function updateLocomotion(
+    a: Anim,
+    state: RootState,
+    animDt: number,
+    now: number,
+    pace: number,
+    moving: boolean,
+    afloatNow: boolean,
+    posture: Posture,
+    clips: ReturnType<typeof clipsFor>,
+  ) {
+    // setting off, arriving and turning play a short clip over the loop
+    const around = stepLoco(a.loco, {
+      dt: animDt,
+      speed: pace,
+      yaw: walk?.current.yaw,
+      hurry: walk?.current.hurry === true,
+      man: body.key !== "",
+      // not while a held mood (dancing, posing, a pair's placing) owns her
+      busy:
+        a.trans !== null ||
+        gait.seated ||
+        afloatNow ||
+        posture === "sit" ||
+        !joins ||
+        (!moving && mood !== "idle"),
+    });
+    // read by tests: the last set-off, arrival or turn on the player's doll
+    if (around && own) state.gl.domElement.dataset.loco = around.id;
+    if (around && clips) {
+      if (packsFor(body.key).has(around.pack))
+        a.run = { ...around, until: now + around.seconds };
+      else void loadPack(body.key, around.pack);
+    }
+  }
+
+  function updateReactions(
+    a: Anim,
+    now: number,
+    moving: boolean,
+    clips: ReturnType<typeof clipsFor>,
+  ) {
+    // a jump plays the whole clip, in place: walking off ends it
+    const jumps = walk?.current.jump ?? 0;
+    if (a.jumped < 0) a.jumped = jumps;
+    else if (jumps !== a.jumped) {
+      a.jumped = jumps;
+      const jump = clipOf("jump");
+      if (jump && clips?.has("jump"))
+        a.run = {
+          id: "jump",
+          until: now + jump.period,
+          rate: 1,
+          fade: 0.15,
+          stay: true,
+        };
+    }
+    // a reaction (a flinch, a trip) plays its clip once, wherever she is
+    const react = walk?.current.react;
+    if (react) {
+      if (a.reacted < 0) a.reacted = react.n;
+      else if (react.n !== a.reacted) {
+        a.reacted = react.n;
+        const clip = clipOf(react.id);
+        if (clip && clips?.has(react.id))
+          a.run = {
+            id: react.id,
+            until: now + clip.period,
+            rate: 1,
+            fade: 0.12,
+          };
+        else if (clip) void loadPack(body.key, clip.pack);
+      }
+    }
+    if (a.run?.stay && moving) a.run = null;
+  }
+
+  function playClip(
+    a: Anim,
+    want: Play,
+    clip: THREE.AnimationClip,
+    fade: number,
+    elapsedTime: number,
+  ) {
+    const once = a.trans !== null || a.run !== null;
+    const isDance = !once && clipOf(want.id)?.kind === "dance";
+    let rate = want.rate;
+    if (isDance) {
+      readDanceClock(danceClockBuf, danceTempoBuf);
+      rate = danceRate(danceClockBuf.tempo, clip.duration);
+    }
+    if (a.playing !== want.id) {
+      const next = a.mixer.clipAction(clip);
+      next.reset();
+      next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+      next.clampWhenFinished = once;
+      // a pair dances in step on the shared clock (the follow half a loop
+      // behind); everyone else starts their loop somewhere of their own
+      const from =
+        couple && clipOf(want.id)?.kind !== "walk" ? elapsedTime : seed * 1.37;
+      // dances take their place and pace from the shared audio beat clock (sync.ts)
+      next.time = once
+        ? 0
+        : isDance
+          ? (syncOffset(
+              danceClockBuf.now,
+              danceClockBuf.tempo,
+              clip.duration,
+              rate,
+            ) +
+              want.offset) %
+            clip.duration
+          : (from + want.offset) % clip.duration;
+      next.play();
+      if (a.action && a.action !== next) {
+        if (capture) a.action.stop();
+        else next.crossFadeFrom(a.action, fade, false);
+      }
+      a.action = next;
+      a.playing = want.id;
+      a.beatBpm = isDance ? (danceClockBuf.tempo?.bpm ?? 0) : -1;
+      a.beatStart = isDance ? (danceClockBuf.tempo?.startedAt ?? 0) : -1;
+    } else if (isDance && a.action) {
+      syncDanceBeat(a, a.action, clip, rate, want.offset);
+    }
+    // walks match the ground (stride.ts); dances match the beat clock (sync.ts)
+    if (a.action) a.action.timeScale = rate;
+  }
+
+  function syncDanceBeat(
+    a: Anim,
+    action: THREE.AnimationAction,
+    clip: THREE.AnimationClip,
+    rate: number,
+    offset: number,
+  ) {
+    const bpm = danceClockBuf.tempo?.bpm ?? 0;
+    const startedAt = danceClockBuf.tempo?.startedAt ?? 0;
+    if (a.beatBpm !== bpm || a.beatStart !== startedAt) {
+      action.time =
+        (syncOffset(
+          danceClockBuf.now,
+          danceClockBuf.tempo,
+          clip.duration,
+          rate,
+        ) +
+          offset) %
+        clip.duration;
+      a.beatBpm = bpm;
+      a.beatStart = startedAt;
+    }
+  }
+
+  function applyBuiltPose(a: Anim, t: number, moving: boolean) {
+    if (a.built > 0) {
+      const move = mood === "dance" && !moving ? danceMove(dance) : null;
+      const beatSync = move !== null && !move.synced && move.groove !== false;
+      if (beatSync) readDanceClock(danceClockBuf, danceTempoBuf);
+      // a kiss runs on the pair clock; dances run on the audio beat clock
+      const mt = move?.synced
+        ? pairNow()
+        : beatSync
+          ? danceTime(danceClockBuf.now, danceClockBuf.tempo, t)
+          : t;
+      kiss.current.on = move?.synced === true;
+      kiss.current.shut = move ? eyesShut(move, mt) : false;
+      const danced = !move
+        ? null
+        : couple
+          ? couplePoseAt(move, couple, mt, sampled)
+          : poseAt(move, mt, sampled);
+      if (danced && move?.synced && reach)
+        applyReach(danced, reach, leanIn(danced));
+      pose(
+        proxy,
+        gait.seated ? "sit" : moving ? "walk" : mood,
+        beatSync ? mt : t,
+        phase.current,
+        calm,
+        danced,
+        0,
+        gait,
+      );
+      body.built.apply(proxy, a.built);
+    }
+  }
+
+  function updatePose(
+    a: Anim,
+    animDt: number,
+    t: number,
+    moving: boolean,
+    clip: THREE.AnimationClip | undefined,
+  ) {
+    // the built pose fades in where no clip plays (before the file loads, the
+    // hand-made dances and poses for two, the hip-pop) and out where one does
+    const built = clip ? 0 : 1;
+    if (capture) a.built = built;
+    else
+      a.built +=
+        Math.sign(built - a.built) *
+        Math.min(animDt / FADE, Math.abs(built - a.built));
+    // the mixer writes a bone only when its value changes: the look into
+    // the camera comes off first, so it never piles up under a held pose
+    if (gaze.on && body.head) body.head.quaternion.copy(gaze.kept);
+    gaze.on = false;
+    body.built.restore();
+    body.grip.release();
+    if (a.action) {
+      a.mixer.update(animDt);
+      if (capture && walk && clip && a.playing === clip.name) {
+        a.action.time = clip.duration / 4;
+        a.mixer.update(0);
+      }
+    }
+    kiss.current.on = false;
+    kiss.current.shut = false;
+    applyBuiltPose(a, t, moving);
+  }
+
+  function updateHeldPartAndHair(a: Anim, t: number, moving: boolean) {
+    // a carried bag closes her hand over the clip's (or the built) pose
+    if (held) body.grip.hold(held);
+    // a ponytail sways with the step, or idly; the clips leave it be
+    if (body.pony && a.built < 0.5) {
+      const ph =
+        moving && a.action
+          ? (a.action.time / a.action.getClip().duration) * Math.PI * 2
+          : 0;
+      sway.set(
+        moving ? 0.12 + Math.cos(ph) * 0.08 : Math.sin(t * 1.6) * 0.05,
+        0,
+        moving ? Math.sin(ph) * 0.12 : Math.sin(t * 1.1) * 0.06,
+      );
+      body.pony.quaternion
+        .copy(body.ponyRest)
+        .multiply(turn.setFromEuler(sway));
+    }
+  }
+
+  function updateGaze(state: RootState) {
+    // her own doll, up close: she looks into the camera (cameraZoom.ts),
+    // whatever way the clip has her head, except mid-kiss
+    const head = body.head;
+    if (own && !kiss.current.on && head?.parent && root.current) {
+      const parent = head.parent;
+      head.getWorldPosition(headAt);
+      head.getWorldQuaternion(headQ);
+      headDir.copy(body.headFront).applyQuaternion(headQ);
+      toCamera.subVectors(state.camera.position, headAt);
+      const near = portraitAmount(toCamera.length());
+      toCamera.normalize();
+      front.setFromMatrixColumn(root.current.matrixWorld, 2).setY(0);
+      const side = Math.abs(
+        Math.atan2(toCamera.x, toCamera.z) - Math.atan2(front.x, front.z),
+      );
+      const off = headDir.angleTo(toCamera);
+      const by = gazeTurn(off, Math.min(side, Math.PI * 2 - side), near);
+      if (by > 1e-3) {
+        gaze.kept.copy(head.quaternion);
+        gaze.on = true;
+        // the turn in the world, carried into the head's parent's frame
+        gazeQ.setFromUnitVectors(headDir, toCamera);
+        gazeQ.slerp(turn.identity(), 1 - by / off);
+        parent.getWorldQuaternion(parentQ);
+        head.quaternion.premultiply(parentQ);
+        head.quaternion.premultiply(gazeQ);
+        head.quaternion.premultiply(parentQ.invert());
+      }
+    }
+  }
+
+  function updateRootSway(t: number) {
+    // the mixer writes a bone only when its value changes, so nothing is
+    // added onto bones here (a held pose would drift): the drink's sway
+    // and the soles' lift go on the model root, which nothing else moves
+    const wobble = buzzed ? liveDrunk.wobble : 0;
+    body.scene.rotation.set(
+      wobble * 0.05 * Math.sin(t * 0.9 + 1),
+      0,
+      wobble * 0.08 * Math.sin(t * 1.3),
+    );
+    body.scene.position.set(wobble * 0.02 * Math.sin(t * 1.1), lift.current, 0);
+  }
+
+  function updateAnimation(
+    a: Anim,
+    state: RootState,
+    animDt: number,
+    t: number,
+    speed: number,
+    moving: boolean,
+    hold: string | undefined,
+  ) {
+    const clips = clipsFor(body.key);
+    // (game time, so ?timescale slows the clips' windows with the clips)
+    const now = state.clock.elapsedTime * TIME_SCALE;
+    // the catalog's walk speeds are the woman's stride; his carries farther
+    const pace = body.key ? speed / MAN_STRIDE : speed;
+    const afloatNow = own && afloat.on;
+    const posture = updatePosture(a, now, pace, afloatNow, clips);
+    updateLocomotion(
+      a,
+      state,
+      animDt,
+      now,
+      pace,
+      moving,
+      afloatNow,
+      posture,
+      clips,
+    );
+    updateReactions(a, now, moving, clips);
+    // a clip's fade out is as short as its fade in
+    let fade = FADE;
+    let want: Play | null;
+    if (a.trans) {
+      a.run = null;
+      a.transPlay.id = a.trans.id;
+      a.transPlay.rate = a.trans.rate;
+      want = a.transPlay;
+    } else if (a.run && now < a.run.until) {
+      a.transPlay.id = a.run.id;
+      a.transPlay.rate = a.run.rate;
+      fade = a.run.fade;
+      want = a.transPlay;
+    } else {
+      if (a.run) {
+        fade = a.run.fade;
+        a.run = null;
+      }
+      // the player's idles count from when she stopped; a stranger's from
+      // the clock, offset by her seed, so a crowd changes out of step
+      const stood = own ? now - a.since : t;
+      const slot = idleSlot(stood);
+      want = pickClip({
+        loaded: clips !== null,
+        packs: packsFor(body.key),
+        own,
+        slot,
+        into: stood - slot * IDLE_SLOT_SECONDS,
+        speed: pace,
+        walk: gait.clip,
+        mood,
+        hold,
+        dance,
+        couple,
+        seed,
+        afloat: afloatNow,
+        seated: gait.seated,
+        carrying: held !== null,
+        // the player's own drinks and doses are known live; a peer's
+        // substance comes in their move action (their drinks don't)
+        body: own
+          ? bodyFor(getMeters(), getBuzz(), getHangover())
+          : under
+            ? peakBody(under)
+            : null,
+      });
+      if (want?.need) void loadPack(body.key, want.need);
+    }
+    const clip = want && want.id ? clips?.get(want.id) : undefined;
+    if (want && clip) playClip(a, want, clip, fade, state.clock.elapsedTime);
+    updatePose(a, animDt, t, moving, clip);
+    updateHeldPartAndHair(a, t, moving);
+    updateGaze(state);
+    updateRootSway(t);
+  }
+
+  // Blink and smile on every mesh that carries the keys.
+  function updateExpressions(tm: number) {
     const closed = tm > blinkAt.current && tm < blinkAt.current + 0.14;
     // open eyes rest with the upper lid a little lowered, not wide and staring
     // only when it changes (or new meshes mount): a dictionary lookup per
@@ -2347,6 +2423,9 @@ export function HumanDoll({
       gurnMeshes.current = wornList.current;
       setMorph(wornList.current, "gurn", gurn);
     }
+  }
+
+  function updateShapeAndBlink(tm: number) {
     // face and body shape change rarely: set them only when they, or the
     // worn meshes (parts mount later), change, never every frame
     if (
@@ -2360,6 +2439,40 @@ export function HumanDoll({
     }
     if (tm > blinkAt.current + 0.14)
       blinkAt.current = tm + 2.2 + ((seed * 13.7 + tm) % 3.1);
+  }
+
+  useFrame((state, rawDt) => {
+    const dt = rawDt * TIME_SCALE;
+    updateVisibility(state);
+    updateLod(state);
+    const t = capture ? 0 : state.clock.elapsedTime + seed * 7.3;
+    const speed = walk?.current.speed ?? 0;
+    const moving = speed > MOVING;
+    // the built stride's phase, for the hand-made walk worn until the clips load
+    if (capture) phase.current = Math.PI / 2;
+    else
+      phase.current += dt * walkPhaseRate(speed, BUILT_STRIDE / gait.cadence);
+    // a seated NPC takes a seated hold, not a standing one lowered onto the seat
+    const seeded = mood === "sit" ? SIT_HOLDS : POSE_HOLDS;
+    const hold = picked ?? seeded[seed % seeded.length];
+    const a = anim.current;
+    // a far doll is a few pixels tall: pose its skeleton every third frame,
+    // with the time it owes, instead of every frame (mixer, built pose and
+    // fades are the doll's whole per-frame cost)
+    let animDt = dt;
+    if (!own && farParts.current) {
+      const o = owed.current;
+      o.dt += dt;
+      if (++o.tick % 3 === 0) {
+        animDt = o.dt;
+        o.dt = 0;
+      } else animDt = 0;
+    } else owed.current.dt = 0;
+    if (a && animDt > 0)
+      updateAnimation(a, state, animDt, t, speed, moving, hold);
+    const tm = capture ? 0 : state.clock.elapsedTime;
+    updateExpressions(tm);
+    updateShapeAndBlink(tm);
   });
 
   useFrame(() => {

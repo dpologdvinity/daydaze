@@ -135,6 +135,119 @@ function readPresets(): Record<string, LabSession> {
   }
 }
 
+function useAppearanceSource(
+  session: LabSession,
+  setNote: (message: string) => void,
+) {
+  const [source, setSource] = useState<string | null>(null);
+  const sourceRequest = useRef(0);
+  const [saving, setSaving] = useState(false);
+
+  const reloadSource = useCallback(async () => {
+    const request = ++sourceRequest.current;
+    try {
+      const response = await fetch("/__character-lab/appearance");
+      const data: unknown = await response.json();
+      if (!response.ok || !isRecord(data) || typeof data.source !== "string")
+        throw new Error(
+          "The source writer is only available on the development server.",
+        );
+      if (request === sourceRequest.current) setSource(data.source);
+    } catch (error) {
+      setNote(
+        error instanceof Error ? error.message : "Could not read source.",
+      );
+    }
+  }, [setNote]);
+  useEffect(() => {
+    void reloadSource();
+  }, [reloadSource]);
+
+  const gameSettings = sourceSettingsFor(session, source);
+  const saveCode = async () => {
+    if (source === null) return;
+    ++sourceRequest.current;
+    setSaving(true);
+    try {
+      const response = await fetch("/__character-lab/appearance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ previous: source, settings: gameSettings }),
+      });
+      const data: unknown = await response.json();
+      if (!response.ok || !isRecord(data) || typeof data.source !== "string")
+        throw new Error(
+          isRecord(data) && typeof data.error === "string"
+            ? data.error
+            : "Could not save appearance code.",
+        );
+      setSource(data.source);
+      setNote(
+        "Saved src/client/avatar/appearance.json. Game avatars now use these asset edits and proportion baselines. Imported GLBs remain local; export their settings.",
+      );
+    } catch (error) {
+      setNote(
+        error instanceof Error
+          ? error.message
+          : "Save failed; export settings to keep your work.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+  return { source, gameSettings, reloadSource, saveCode, saving };
+}
+
+function AppearanceSourceActions({
+  gameSettings,
+  sourceAvailable,
+  saving,
+  saveCode,
+  reloadSource,
+  reset,
+}: {
+  gameSettings: ReturnType<typeof sourceSettingsFor>;
+  sourceAvailable: boolean;
+  saving: boolean;
+  saveCode: () => Promise<void>;
+  reloadSource: () => Promise<void>;
+  reset: () => void;
+}) {
+  const [sourceOpen, setSourceOpen] = useState(false);
+  return (
+    <>
+      <div className="lab-save-row">
+        <button
+          className="lab-primary"
+          disabled={saving || !sourceAvailable}
+          onClick={() => void saveCode()}
+        >
+          {saving ? "Saving…" : "Save to code"}
+        </button>
+        <button onClick={() => setSourceOpen(!sourceOpen)}>
+          Review generated source
+        </button>
+        <button disabled={saving} onClick={() => void reloadSource()}>
+          Reload source revision
+        </button>
+        <button onClick={reset}>Reset lab to committed defaults</button>
+      </div>
+      <p className="lab-hint">
+        Writes only <code>src/client/avatar/appearance.json</code>. Saves
+        fitting, material and bone edits for matching game assets. Current body
+        and face proportions become art baselines. Wardrobe choices stay in lab
+        presets. Imported GLBs and their edits are included in exports, not
+        added to the game.
+      </p>
+      {sourceOpen && (
+        <pre aria-label="Generated appearance source">
+          {JSON.stringify(gameSettings, null, 2)}
+        </pre>
+      )}
+    </>
+  );
+}
+
 export function CharacterLab() {
   const [history, setHistory] = useState<{
     past: LabSession[];
@@ -169,10 +282,8 @@ export function CharacterLab() {
   const [compare, setCompare] = useState(false);
   const [presets, setPresets] = useState(readPresets);
   const [presetName, setPresetName] = useState("");
-  const [source, setSource] = useState<string | null>(null);
-  const sourceRequest = useRef(0);
-  const [saving, setSaving] = useState(false);
-  const [sourceOpen, setSourceOpen] = useState(false);
+  const { source, gameSettings, reloadSource, saveCode, saving } =
+    useAppearanceSource(session, setNote);
   const upload = useRef<HTMLInputElement>(null);
   const jsonUpload = useRef<HTMLInputElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -261,26 +372,6 @@ export function CharacterLab() {
     },
     [],
   );
-  const reloadSource = useCallback(async () => {
-    const request = ++sourceRequest.current;
-    try {
-      const response = await fetch("/__character-lab/appearance");
-      const data: unknown = await response.json();
-      if (!response.ok || !isRecord(data) || typeof data.source !== "string")
-        throw new Error(
-          "The source writer is only available on the development server.",
-        );
-      if (request === sourceRequest.current) setSource(data.source);
-    } catch (error) {
-      setNote(
-        error instanceof Error ? error.message : "Could not read source.",
-      );
-    }
-  }, []);
-  useEffect(() => {
-    void reloadSource();
-  }, [reloadSource]);
-
   const importFile = async (file: File) => {
     const request = ++generation.current;
     setLoading(true);
@@ -332,38 +423,20 @@ export function CharacterLab() {
     const prefix = categoryPrefix(value);
     setSelected(parts.find((p) => p.key.startsWith(prefix))?.key ?? "");
   };
-  const gameSettings = sourceSettingsFor(session, source);
-  const saveCode = async () => {
-    if (source === null) return;
-    ++sourceRequest.current;
-    setSaving(true);
-    try {
-      const response = await fetch("/__character-lab/appearance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ previous: source, settings: gameSettings }),
-      });
-      const data: unknown = await response.json();
-      if (!response.ok || !isRecord(data) || typeof data.source !== "string")
-        throw new Error(
-          isRecord(data) && typeof data.error === "string"
-            ? data.error
-            : "Could not save appearance code.",
-        );
-      setSource(data.source);
-      setNote(
-        "Saved src/client/avatar/appearance.json. Game avatars now use these asset edits and proportion baselines. Imported GLBs remain local; export their settings.",
-      );
-    } catch (error) {
-      setNote(
-        error instanceof Error
-          ? error.message
-          : "Save failed; export settings to keep your work.",
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
+  function selectPart(key: string) {
+    setSelected(key);
+    setCategory(
+      key.startsWith("hair:")
+        ? "Hair"
+        : key.startsWith("clothes:") || key.startsWith("shoes:")
+          ? "Clothes"
+          : key.startsWith("jewelry:")
+            ? "Jewelry"
+            : key.startsWith("imported:")
+              ? "Imported GLB"
+              : "Character",
+    );
+  }
   const savePreset = () => {
     const name = presetName.trim();
     if (!name || ["__proto__", "constructor", "prototype"].includes(name)) {
@@ -551,20 +624,7 @@ export function CharacterLab() {
               light={light}
               compare={compare}
               onParts={onParts}
-              onSelect={(key) => {
-                setSelected(key);
-                setCategory(
-                  key.startsWith("hair:")
-                    ? "Hair"
-                    : key.startsWith("clothes:") || key.startsWith("shoes:")
-                      ? "Clothes"
-                      : key.startsWith("jewelry:")
-                        ? "Jewelry"
-                        : key.startsWith("imported:")
-                          ? "Imported GLB"
-                          : "Character",
-                );
-              }}
+              onSelect={selectPart}
               onEdit={updateEdit}
               onBones={onBones}
             />
@@ -1126,36 +1186,14 @@ export function CharacterLab() {
               </div>
             ))}
           </div>
-          <div className="lab-save-row">
-            <button
-              className="lab-primary"
-              disabled={saving || source === null}
-              onClick={() => void saveCode()}
-            >
-              {saving ? "Saving…" : "Save to code"}
-            </button>
-            <button onClick={() => setSourceOpen(!sourceOpen)}>
-              Review generated source
-            </button>
-            <button disabled={saving} onClick={() => void reloadSource()}>
-              Reload source revision
-            </button>
-            <button onClick={() => change(INITIAL)}>
-              Reset lab to committed defaults
-            </button>
-          </div>
-          <p className="lab-hint">
-            Writes only <code>src/client/avatar/appearance.json</code>. Saves
-            fitting, material and bone edits for matching game assets. Current
-            body and face proportions become art baselines. Wardrobe choices
-            stay in lab presets. Imported GLBs and their edits are included in
-            exports, not added to the game.
-          </p>
-          {sourceOpen && (
-            <pre aria-label="Generated appearance source">
-              {JSON.stringify(gameSettings, null, 2)}
-            </pre>
-          )}
+          <AppearanceSourceActions
+            gameSettings={gameSettings}
+            sourceAvailable={source !== null}
+            saving={saving}
+            saveCode={saveCode}
+            reloadSource={reloadSource}
+            reset={() => change(INITIAL)}
+          />
         </Section>
       </footer>
     </main>
