@@ -173,6 +173,25 @@ export type ShotStats = {
   seconds: number;
 };
 
+/** Low-tier render budget per shot (matching AGENTS.md: under 250 calls, 300k triangles). */
+export const LOW_CALL_BUDGET = 250;
+export const LOW_TRI_BUDGET = 300_000;
+
+/** Warning reasons for a shot: 0 frames on any tier, or over low-tier budget. */
+function shotWarnings(name: string, s: ShotStats): string[] {
+  const reasons: string[] = [];
+  if (s.frames === 0) reasons.push("0 frames");
+  const isLowTier =
+    !name.includes("quality-high") && !name.includes("quality-ultra");
+  if (isLowTier && s.calls >= LOW_CALL_BUDGET)
+    reasons.push(`${s.calls} calls (>=${LOW_CALL_BUDGET})`);
+  if (isLowTier && s.triangles >= LOW_TRI_BUDGET)
+    reasons.push(
+      `${Math.round(s.triangles / 1000)}k tris (>=${LOW_TRI_BUDGET / 1000}k)`,
+    );
+  return reasons;
+}
+
 const GROUPS: readonly { title: string; prefix: string }[] = [
   { title: "Rooms", prefix: "tour-room-" },
   { title: "City spots", prefix: "tour-spot-" },
@@ -203,11 +222,29 @@ export function galleryMarkdown(
 ): string {
   const byName = new Map(stats.map((s) => [s.name, s]));
   const images = files.filter((f) => /\.(png|jpg)$/.test(f)).sort();
+  const warningsByName = new Map<string, string[]>();
+  const warnings: { name: string; reasons: string[] }[] = [];
+  for (const f of images) {
+    const name = f.replace(/\.(png|jpg)$/, "");
+    const s = byName.get(name);
+    if (!s) continue;
+    const reasons = shotWarnings(name, s);
+    if (reasons.length) {
+      warningsByName.set(name, reasons);
+      warnings.push({ name, reasons });
+    }
+  }
   const lines = [
     `# Screenshots: ${meta.ref}`,
     "",
     `Commit [\`${meta.sha.slice(0, 7)}\`](https://github.com/${meta.repo}/commit/${meta.sha}), taken ${meta.time}. ${images.length} images, low tier unless the name says otherwise.`,
   ];
+  if (warnings.length) {
+    const summary = warnings
+      .map((w) => `\`${w.name}\` (${w.reasons.join(", ")})`)
+      .join(", ");
+    lines.push("", `⚠️ **Warnings (${warnings.length}):** ${summary}`);
+  }
   const left = new Set(images);
   for (const { title, prefix } of GROUPS) {
     const group = images.filter((f) => left.has(f) && f.startsWith(prefix));
@@ -223,8 +260,10 @@ export function galleryMarkdown(
     const cells = group.map((f) => {
       const name = f.replace(/\.(png|jpg)$/, "");
       const s = byName.get(name);
+      const reasons = warningsByName.get(name);
+      const badge = reasons ? ` ⚠️ ${reasons.join(", ")}` : "";
       const numbers = s
-        ? `<br>${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles`
+        ? `<br>${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles${badge}`
         : "";
       const url = escapeHtml(`${meta.base ?? ""}${f}`);
       const alt = escapeHtml(name);
