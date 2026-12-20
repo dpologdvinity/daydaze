@@ -22,3 +22,31 @@ export function trackOrigin(id: string): Vec2 | null {
     ? TRACK_ORIGINS[id]
     : null;
 }
+
+/**
+ * The Comet Cup trophy's plinth on the pit apron, between the race spots and
+ * the grandstand: `x`, `z` at its center, `half` its half-width. The client
+ * builds the plinth from this and the room's blockers use the same square, so
+ * the two cannot drift apart.
+ */
+export const TROPHY_DISPLAY = { x: 2.6, z: -4.6, half: 0.5 } as const;
+
+/** The plinth's footprint as a blocker polygon. */
+export const TROPHY_BLOCKER: readonly Vec2[] = [
+  [
+    TROPHY_DISPLAY.x - TROPHY_DISPLAY.half,
+    TROPHY_DISPLAY.z - TROPHY_DISPLAY.half,
+  ],
+  [
+    TROPHY_DISPLAY.x + TROPHY_DISPLAY.half,
+    TROPHY_DISPLAY.z - TROPHY_DISPLAY.half,
+  ],
+  [
+    TROPHY_DISPLAY.x + TROPHY_DISPLAY.half,
+    TROPHY_DISPLAY.z + TROPHY_DISPLAY.half,
+  ],
+  [
+    TROPHY_DISPLAY.x - TROPHY_DISPLAY.half,
+    TROPHY_DISPLAY.z + TROPHY_DISPLAY.half,
+  ],
+];
