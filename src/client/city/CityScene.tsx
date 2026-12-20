@@ -37,6 +37,7 @@ import { CITY_LAND, Outskirts } from "./Outskirts.tsx";
 import { Fireworks } from "./Fireworks.tsx";
 import { Parade } from "./Parade.tsx";
 import { Heist } from "./Heist.tsx";
+import { CrowdEvents } from "./CrowdEvents.tsx";
 import { PlayerPursuit } from "./PlayerPursuit.tsx";
 import { Chase } from "./Chase.tsx";
 import { BeachLife } from "./BeachLife.tsx";
@@ -635,6 +636,7 @@ export function CityScene({
       <Parade />
       <Heist />
       <Chase />
+      <CrowdEvents />
       <PlayerPursuit player={player} />
       <SquareLife />
       <Parols />

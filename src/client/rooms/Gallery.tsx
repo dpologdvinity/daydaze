@@ -34,6 +34,7 @@ import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
+import { useEmbedded } from "./shared/embedded.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
@@ -525,6 +526,8 @@ const VISITOR: Look = {
  * player's own painting hangs.
  */
 export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
+  // inside its city building the NPC would greet from down the street
+  const embedded = useEmbedded();
   const calm = useReducedMotion();
   const atlas = useMemo(atlasTex, []);
   useEffect(() => () => atlas.dispose(), [atlas]);
@@ -625,7 +628,7 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
         at={[6.4, 0, 3.2]}
         rot={-2.2}
         seed={561}
-        greet
+        greet={!embedded}
         context={{ venue: "gallery", neighborhood: "arts-district" }}
       />
       <group ref={visitor} position={[0, 0, -3]} rotation-y={Math.PI}>
