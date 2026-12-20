@@ -2362,6 +2362,87 @@ const SHOTS: {
       await expect(page.locator(".bubble")).toBeVisible({ timeout: 150_000 });
     },
   },
+  // Little Manila's food street: the carinderia's patchwork canopy and the
+  // Turo-Turo's mango awning, from across the street and from the sidewalk
+  {
+    name: "little-manila-market-street",
+    query:
+      "room=city&quality=low&time=12:00&at=-327,56&cam=-326,2.2,50,-310,3.8,56",
+  },
+  {
+    name: "little-manila-market-sidewalk",
+    query:
+      "room=city&quality=low&time=12:00&at=-313,46&cam=-313.4,1.6,45,-310,3.4,54",
+  },
+  // the night market's moon gate: from across the street at dusk, and from the
+  // cross street's sidewalk looking down the lane through its opening
+  {
+    name: "night-market-gate",
+    query:
+      "room=city&quality=low&time=20:30&at=322,53&cam=322.5,2.4,45,308.8,1.9,53",
+  },
+  {
+    name: "night-market-gate-sidewalk",
+    query:
+      "room=city&quality=low&time=12:00&at=313,53&cam=318,1.7,53,300,1.9,53",
+  },
+  // the Jade Tea House's lantern finial at dusk: from its sidewalk, and from
+  // a hundred meters down the avenue (the distant view)
+  {
+    name: "east-district-finial",
+    query:
+      "room=city&quality=low&time=19:30&at=210,9&cam=210,1.7,9,208.5,22,-16",
+  },
+  {
+    name: "east-district-finial-far",
+    query:
+      "room=city&quality=low&time=19:30&at=120,-4&cam=120,1.8,-3,214,17,-17.5",
+  },
+  // Skyline A (#920 to #923): each building's Meshy accent. Every camera is
+  // pinned (the default follow camera is not repeatable between runs). The
+  // roof pieces are seen from up in the air: OrbitControls levels a pinned
+  // camera to its target's height, so those pins sit at roof height. The
+  // facade pieces and the sundial are seen from the sidewalk.
+  {
+    name: "arcade-square-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-24,38&cam=-30,24,6,-30,21,52",
+  },
+  {
+    name: "arcade-square-bay",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-30,38&cam=-38,1.7,37,-30,9,48",
+  },
+  {
+    name: "glass-tower-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-158,-9&cam=-165,76,-14,-165,72,33",
+  },
+  {
+    name: "glass-tower-skyline-far",
+    query:
+      "room=city&view=room&quality=low&time=19:30&at=-60,0&cam=-60,78,-12,-165,70,33",
+  },
+  {
+    name: "museum-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-255,-9&cam=-262,26,-14,-262,22,24",
+  },
+  {
+    name: "museum-sundial",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-255,8&cam=-245.4,2.4,5,-247.6,2.2,20",
+  },
+  {
+    name: "exchange-block-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-160,96&cam=-168,32,85,-168,30,110",
+  },
+  {
+    name: "exchange-block-frieze",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-152,96&cam=-156,1.7,95,-152,7,104",
+  },
   { name: "city-street", query: "room=city&view=full&time=12:00&at=45,11" },
   // Fixed, human-scale compositions for the dream-city architecture review.
   ...[
