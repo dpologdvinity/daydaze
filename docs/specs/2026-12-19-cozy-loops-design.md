@@ -146,10 +146,14 @@ sellPrice` for every crop.
 - One contest, the Marina Derby, in `src/game/contests.ts` (pure): a weekly
   window table like `CLUB_NIGHTS`, on the same real-time week helpers. Three
   windows a week so it stays an occasion (VISION: "variety beats
-  frequency"): Saturday and Sunday 10:00 to 11:00 and Wednesday 19:00 to
-  20:00, local time. `contestOn(id, ms)`, `contestSchedule(ms)` (rows like
-  `ScheduleRow`), `contestWindowId(id, ms)` (a stable key per occurrence,
-  for example `marina-derby:2026-12-20T10`).
+  frequency"). Like club nights the windows are on the UTC week
+  (`intoWeek`), spread so every time zone gets one at a decent hour:
+  Saturday 16:00 to 17:00 UTC (a late morning in the Americas), Sunday 22:00
+  to 23:00 UTC (an afternoon there), and Wednesday 02:00 to 03:00 UTC (a
+  Tuesday evening there). The board shows them in the player's local time.
+  `contestOn(id, ms)`, `contestSchedule(ms)` (rows like `ScheduleRow`),
+  `contestWindowId(id, ms)` (a stable key per occurrence, for example
+  `marina-derby:2026-12-19T16Z`).
 - `?contest=marina-derby` forces the window open (like `?night=`), for
   Playwright and screenshots. The dev panel gets a "Derby now" toggle.
 - The phone's events list (`schedule()` consumers) shows the next derby
@@ -182,8 +186,9 @@ sellPrice` for every crop.
   anywhere; hustle XP `DERBY_XP = [100, 70, 45]` and 25 for finishing. Paid
   once through `earn` and `rewardXp` when the trip ends, atomic with
   `save.contests[windowId].kg`; a reload can't pay twice because the kg is
-  already set. First place also adds a `records` entry `derby-trophy` (one,
-  not per win) that sits on the apartment shelf next to the pots.
+  already set. A first place puts a derby trophy on the apartment shelf next
+  to the pots: `hasDerbyTrophy(contests)` derives it from any window with
+  place 1, so no new save field (`records` is Vinyl Vault's, not for this).
 - The board: a panel listing the field and you, live during the window, then
   a result card ("3rd of 6, 9.4 kg, +30 coins") in the house card style
   (`docs/specs/2026-12-14-ui-redesign-design.md`).
@@ -309,9 +314,9 @@ New props, all instanced or merged into the existing room groups: a produce
 counter and grocer at Skyline Supply, a harbormaster and five anglers with
 rods on the marina docks, three consignment plinths and a gallerist chair at
 Gallery 44, up to eight pots on the apartment shelf. Budget: the marina adds
-six dolls (the far-LOD doll is in budget for the yacht crowd already), the
-gallery three plinths and three pot meshes, the market one counter; none adds a
-real light. `src/game/city/budget.test.ts` style low-tier checks run inside
+six NPC dolls during a window only (the yacht's crowd shows the marina can
+carry dolls; measure it), the gallery three plinths and three pot meshes, the
+market one counter; none adds a real light. `src/game/city/budget.test.ts` style low-tier checks run inside
 each room after the change.
 
 ## UI and HUD
@@ -388,9 +393,10 @@ Tripo credits.
   `plantedAt`; a half-grown carrot just takes longer).
 - **Derby windows on local time versus a weekly real-time table.** Club nights
   use `intoWeek` on epoch ms, which is UTC. Resolved: derbies use the same
-  helper for consistency with the phone's schedule, so the stated hours are
-  UTC; the label shows the player's local time. Local-time windows would need
-  a `Date` dependency in pure code.
+  helper for consistency with the phone's schedule, with the three UTC hours
+  above chosen for American evenings and weekends; the label shows the
+  player's local time. Local-time windows would need a `Date` dependency in
+  pure code and would let a clock change open a window twice.
 - **Reload during a derby trip.** Resolved: only a finished trip scores; an
   entry is a right to fish during the window, not a single attempt. Fee paid
   once.
