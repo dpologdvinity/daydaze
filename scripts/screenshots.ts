@@ -2092,6 +2092,11 @@ const SHOTS: {
     name: "kamayan-cookoff-trophy",
     query: "room=kamayan-hall&quality=low&cam=3.4,1.7,-2.6,5.4,1.2,-5.3",
   },
+  // seen from the sidewalk side of the missing front wall, the stand faces the street
+  {
+    name: "ube-bakery-window-display",
+    query: "room=ube-bakery&quality=low&cam=-2.0,1.5,7.8,-2.6,0.65,4.95",
+  },
   {
     name: "halo-halo-haus-crown",
     query:

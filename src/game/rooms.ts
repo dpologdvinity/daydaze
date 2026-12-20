@@ -88,6 +88,7 @@ import {
 } from "./lagoonLinks.ts";
 import * as DOME from "./dome.ts";
 import * as KAMAYAN from "./kamayanHall.ts";
+import * as UBE_BAKERY from "./ubeBakery.ts";
 import * as GALLERIA from "./galleria.ts";
 import * as RINK from "./rollerRink.ts";
 import * as SKATEPARK from "./skatepark.ts";
@@ -567,7 +568,10 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     "boba-matcha",
     "Jade Whisk Matcha and Pearl Ledger Boba",
   ),
-  "ube-bakery": foodRoom("ube-bakery", "Purple Pandesal Bakery"),
+  "ube-bakery": {
+    ...foodRoom("ube-bakery", "Purple Pandesal Bakery"),
+    blockers: UBE_BAKERY.BLOCKERS,
+  },
   // the sit-down restaurant: the food rooms' door, its own bigger floor
   "kamayan-hall": {
     ...foodRoom("kamayan-hall", "Lechon and Kamayan Hall"),

@@ -11,10 +11,19 @@
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { FOOD_VENUES } from "../../../game/food/venues.ts";
+import { meshyDir } from "../../../game/meshyModels.ts";
 import { FOOD_TABLES } from "../../../game/seats.ts";
+import {
+  DISPLAY_HEIGHT,
+  DISPLAY_TREADS,
+  WINDOW_DISPLAY,
+} from "../../../game/ubeBakery.ts";
+import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Bakes, type Bake } from "../shared/Bakes.tsx";
 import { Dishes, type DishAt } from "../shared/Dishes.tsx";
 import type { PickHandler } from "../shared/Floor.tsx";
+import { hdr } from "../shared/materials.ts";
+import { PropSet } from "../shared/Prop.tsx";
 import { FoodSet } from "./real/FoodSet.tsx";
 import {
   CONE,
@@ -439,6 +448,56 @@ function buildKit(): THREE.Group {
   return group;
 }
 
+/** Meshy's finishes are metallic, which goes black without an environment
+ * map in a room, so the display is drawn mostly matte and lifted a little. */
+const DISPLAY_METAL = 0.1;
+const DISPLAY_SHADE = hdr("#ffffff", 1.3);
+
+/** The sweets on the display's treads, two to a tread, front to back. */
+const DISPLAY_SWEETS: readonly DishAt[] = (
+  [
+    ["ensaymada", -0.22],
+    ["ube-halaya", 0.22],
+    ["pandesal", -0.22],
+    ["puto-bumbong", 0.22],
+    ["bibingka", -0.22],
+    ["puto-kutsinta", 0.22],
+  ] as const
+).map(([dish, dx], i) => {
+  const tread = DISPLAY_TREADS[Math.floor(i / 2)];
+  return {
+    dish,
+    x: WINDOW_DISPLAY.x + dx,
+    y: tread?.y ?? 0,
+    z: WINDOW_DISPLAY.z + (tread?.z ?? 0),
+  };
+});
+
+/** The window display (Meshy): a stepped stand against the front-left bay's
+ * glass, facing the street. Its own AssetSlot, so a failed load leaves the
+ * bay empty rather than the room broken. */
+function WindowDisplay(): JSX.Element {
+  const { x, z, halfX, halfZ } = WINDOW_DISPLAY;
+  return (
+    <>
+      <AssetSlot>
+        <PropSet
+          model="purple-pandesal-ube-display"
+          dir={meshyDir("purple-pandesal-ube-display")}
+          width={halfX * 2}
+          depth={halfZ * 2}
+          height={DISPLAY_HEIGHT}
+          at={[[x, 0, z, 0]]}
+          allParts
+          metalness={DISPLAY_METAL}
+          shade={DISPLAY_SHADE}
+        />
+      </AssetSlot>
+      <Dishes items={DISPLAY_SWEETS} scale={0.9} />
+    </>
+  );
+}
+
 function Fitout(): JSX.Element {
   const group = useMemo(buildKit, []);
   useEffect(() => () => disposeGroup(group), [group]);
@@ -454,6 +513,7 @@ function Fitout(): JSX.Element {
   return (
     <>
       <primitive object={group} />
+      <WindowDisplay />
       <Bakes items={TRAYS} />
       <Dishes items={SWEETS} scale={1.05} />
       <FoodSet
