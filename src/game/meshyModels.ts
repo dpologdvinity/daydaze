@@ -13,11 +13,27 @@ export const MESHY_PROPS = {
   "starboard-sail-monument": "starboard-marina",
   "starboard-tide-gauge": "starboard-marina",
   "daydaze-inshore-catch": "starboard-marina",
+  "karaoke-moonnote": "karaoke",
+  "starlight-race-comet-cup": "the-speedway",
+  "boardwalk-arcade-star-roll": "boardwalk-arcade",
+  "surf-shack-pearl-crest": "surf-shack",
+  "daydaze-skatepark-moonshot": "skatepark",
+  "daydaze-catwalk-golden-step": "the-catwalk",
   "after-the-storm": "gallery-44",
   "viridian-fold": "gallery-44",
 } as const satisfies Record<
   string,
-  "food" | "mango" | "museum" | "starboard-marina" | "gallery-44"
+  | "food"
+  | "mango"
+  | "museum"
+  | "starboard-marina"
+  | "karaoke"
+  | "the-speedway"
+  | "boardwalk-arcade"
+  | "surf-shack"
+  | "skatepark"
+  | "the-catwalk"
+  | "gallery-44"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;

@@ -111,8 +111,22 @@ export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x1,
   FLOOR_BOUNDS.z1,
 );
-/** The runway (only the show walks it) and the judges' table and chairs. */
+/**
+ * The Obsidian Runway trophy's plinth in the lobby by the door, against the
+ * west wall across from the coat check: `x`, `z` at its center, `half` its
+ * half-width. The client builds the plinth from this and BLOCKERS use the same
+ * square, so the two cannot drift apart.
+ */
+export const TROPHY_DISPLAY = { x: -7, z: 7.6, half: 0.45 } as const;
+
+/** The runway (only the show walks it), the judges' table and chairs, and the trophy's plinth. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(-RUNWAY.half, RUNWAY.z0, RUNWAY.half, RUNWAY.z1),
   box(JUDGES.x0, JUDGES.z0, JUDGES.x1, JUDGE_Z + 0.4),
+  box(
+    TROPHY_DISPLAY.x - TROPHY_DISPLAY.half,
+    TROPHY_DISPLAY.z - TROPHY_DISPLAY.half,
+    TROPHY_DISPLAY.x + TROPHY_DISPLAY.half,
+    TROPHY_DISPLAY.z + TROPHY_DISPLAY.half,
+  ),
 ];

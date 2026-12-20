@@ -129,6 +129,35 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  // the trophy displays are single room files, so rooms/ matching misses them
+  [
+    /^(src\/client\/rooms\/Karaoke\.tsx|public\/models\/meshy\/karaoke\/)/,
+    "karaoke-trophy",
+  ],
+  [
+    /^(src\/client\/rooms\/Speedway\.tsx|src\/game\/speedway\/layout\.ts|public\/models\/meshy\/the-speedway\/)/,
+    "speedway-trophy",
+  ],
+  [
+    /^(src\/client\/rooms\/BoardwalkArcade\.tsx|src\/game\/boardwalkArcade\.ts|public\/models\/meshy\/boardwalk-arcade\/)/,
+    "boardwalk-arcade-trophy",
+  ],
+  [
+    /^(src\/client\/rooms\/SurfShack\.tsx|src\/game\/surfShack\.ts|public\/models\/meshy\/surf-shack\/)/,
+    "surf-shack-trophy",
+  ],
+  [
+    /^(src\/client\/rooms\/Skatepark\.tsx|src\/game\/skatepark\.ts|public\/models\/meshy\/skatepark\/)/,
+    "skatepark-trophy",
+  ],
+  [
+    /^(src\/client\/rooms\/Catwalk\.tsx|src\/game\/catwalk\.ts|public\/models\/meshy\/the-catwalk\/)/,
+    "catwalk-trophy",
+  ],
+  [
+    /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,
+    ["speedway-trophy", "catwalk-trophy"],
+  ],
   [
     /^src\/client\/city\/CrowdEvents\.tsx$/,
     ["city-flashmob", "city-celebrity"],
