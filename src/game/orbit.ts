@@ -82,7 +82,32 @@ export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.z1,
 );
 
+/**
+ * The Meshy lounge island (Amethyst Ring) and the orrery pendant hung over it,
+ * in the lounge's open corner between the jukebox and the first table. The
+ * island model is 4 m across at its rim and 1 m tall, scaled down to fit the
+ * corner; `rim` is the rim's radius after scaling, which is the footprint a
+ * walker meets at hip height (the base under it is narrower).
+ */
+export const LOUNGE_ISLAND: { at: Vec2; scale: number; rim: number } = {
+  at: [-6, -3.05],
+  scale: 0.55,
+  rim: 2 * 0.55,
+};
+/** The pendant's scale: its rings fit inside the island's rim. */
+export const ORRERY_SCALE = 1.4;
+
+/** The island's rim as a 16-sided blocker, each corner on the rim's circle. */
+const ISLAND_BLOCKER: Vec2[] = Array.from({ length: 16 }, (_, i): Vec2 => {
+  const a = (i / 16) * 2 * Math.PI;
+  return [
+    LOUNGE_ISLAND.at[0] + Math.cos(a) * LOUNGE_ISLAND.rim,
+    LOUNGE_ISLAND.at[1] + Math.sin(a) * LOUNGE_ISLAND.rim,
+  ];
+});
+
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  ISLAND_BLOCKER,
   // the bar and the aisle behind it, up to the shelf
   box(BAR.front, BAR.z0, SHELF_X, BAR.z1),
   ...LOUNGE_TABLES.map(([x, z]) => box(x - 0.4, z - 0.4, x + 0.4, z + 0.4)),
