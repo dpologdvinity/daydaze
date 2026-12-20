@@ -402,10 +402,19 @@ export function CityScene({
   const stormNow = useRef(0);
   useEffect(() => {
     stormNow.current = storm;
+    // the storm is over: drop the last flash back to the steady light
+    if (storm === 0 && hemi.current) hemi.current.intensity = hemiBase.current;
   }, [storm]);
   const night = useRef(day.neon);
   useEffect(() => {
     night.current = day.neon;
+    // the signs' lights follow the hour between stream-ins too
+    lights.current.forEach((light, i) => {
+      const lit = (lightBase.current[i] ?? 0) > 0;
+      if (!light || !lit) return;
+      lightBase.current[i] = LIGHT_INTENSITY * day.neon;
+      light.intensity = lightBase.current[i] * powerNow.current;
+    });
     background.setRGB(...day.horizon);
     if (fog.current) {
       fog.current.color.setRGB(...day.fog);

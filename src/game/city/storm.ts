@@ -16,7 +16,7 @@ export const STORM_LENGTH = 240;
 export const STORM_CHANCE = 0.3;
 /** Seconds the weather takes to build up, and again to clear. */
 export const STORM_RAMP = 20;
-/** Where to ride it out: the plaza's middle, under the pavilion's cover. */
+/** Where to ride it out: the middle of Downtown Plaza, under cover. */
 export const STORM_SHELTER: Vec2 = [0, 28];
 
 /** Whether slot `slot` has a storm. */
