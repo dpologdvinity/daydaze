@@ -14,8 +14,9 @@
 //
 // For the workflow, `scripts/screenshots.ts --matrix "<tokens>" <shards>`
 // prints the shards (it owns the registry), and
-//   node --experimental-strip-types scripts/shot-plan.ts --gallery <dir> <ref> <sha>
-//     writes <dir>/README.md: a grid of <dir>/*.{png,jpg} with <dir>/stats.jsonl numbers
+//   node --experimental-strip-types scripts/shot-plan.ts --gallery <dir> <ref> <sha> [base]
+//     writes <dir>/README.md: a grid of <dir>/*.{png,jpg} with <dir>/stats.jsonl numbers;
+//     with a base URL, prints the grid with absolute links instead (run summary, PR comment)
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mayEnter } from "../src/game/age.ts";
 import { BUILDINGS } from "../src/game/city/layout.ts";
@@ -178,11 +179,27 @@ const GROUPS: readonly { title: string; prefix: string }[] = [
   { title: "Other shots", prefix: "" },
 ];
 
-/** The gallery README: a two-column grid of images per group, with numbers. */
+const HTML_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  '"': "&quot;",
+  "'": "&#39;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&"'<>]/g, (ch) => HTML_ESCAPES[ch] ?? ch);
+}
+
+/**
+ * The gallery README: a two-column grid of images per group, with numbers.
+ * `base` (a URL ending in `/`) makes the links absolute, for Markdown shown
+ * away from the files.
+ */
 export function galleryMarkdown(
   files: readonly string[],
   stats: readonly ShotStats[],
-  meta: { ref: string; sha: string; repo: string; time: string },
+  meta: { ref: string; sha: string; repo: string; time: string; base?: string },
 ): string {
   const byName = new Map(stats.map((s) => [s.name, s]));
   const images = files.filter((f) => /\.(png|jpg)$/.test(f)).sort();
@@ -209,7 +226,21 @@ export function galleryMarkdown(
       const numbers = s
         ? `<br>${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles`
         : "";
-      return `<a href="${f}"><img src="${f}" alt="${name}"></a><br>\`${name.slice(prefix.length)}\`${numbers}`;
+      const url = escapeHtml(`${meta.base ?? ""}${f}`);
+      const alt = escapeHtml(name);
+      const label = name.slice(prefix.length);
+      return [
+        '<a href="',
+        url,
+        '"><img src="',
+        url,
+        '" alt="',
+        alt,
+        '"></a><br>`',
+        label,
+        "`",
+        numbers,
+      ].join("");
     });
     for (let i = 0; i < cells.length; i += 2)
       lines.push(`| ${cells[i]} | ${cells[i + 1] ?? ""} |`);
@@ -253,7 +284,7 @@ export function parseStats(text: string): ShotStats[] {
 }
 
 if (import.meta.main) {
-  const [mode, a = "", b = "", c = ""] = process.argv.slice(2);
+  const [mode, a = "", b = "", c = "", base] = process.argv.slice(2);
   if (mode === "--gallery") {
     let stats = "";
     try {
@@ -261,17 +292,17 @@ if (import.meta.main) {
     } catch {
       // no stats: every shot failed before logging, show the images alone
     }
-    writeFileSync(
-      `${a}/README.md`,
-      galleryMarkdown(readdirSync(a), parseStats(stats), {
-        ref: b,
-        sha: c,
-        repo: process.env.GITHUB_REPOSITORY ?? "dpologdvinity/daydaze",
-        time: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
-      }),
-    );
+    const md = galleryMarkdown(readdirSync(a), parseStats(stats), {
+      ref: b,
+      sha: c,
+      repo: process.env.GITHUB_REPOSITORY ?? "dpologdvinity/daydaze",
+      time: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+      base,
+    });
+    if (base) process.stdout.write(md);
+    else writeFileSync(`${a}/README.md`, md);
   } else {
-    console.error("usage: shot-plan.ts --gallery <dir> <ref> <sha>");
+    console.error("usage: shot-plan.ts --gallery <dir> <ref> <sha> [base]");
     process.exit(2);
   }
 }
