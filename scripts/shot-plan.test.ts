@@ -148,4 +148,17 @@ test("the gallery groups images and shows their numbers", () => {
   // shards append stats; a killed one leaves a half line, which is skipped
   assert.equal(parseStats('{"name":"a"}\nnot json\n').length, 0);
   assert.doesNotMatch(md, /stats\.jsonl/);
+  assert.match(md, /<a href="yacht\.png"><img src="yacht\.png"/);
+  // a base URL makes the grid render away from the files: in a run summary or PR comment
+  const remote = galleryMarkdown(["yacht.png"], [], {
+    ref: "main",
+    sha: "abcdef0123",
+    repo: "o/r",
+    time: "2026-11-18T00:00Z",
+    base: "https://x.test/r/",
+  });
+  assert.match(
+    remote,
+    /<a href="https:\/\/x\.test\/r\/yacht\.png"><img src="https:\/\/x\.test\/r\/yacht\.png"/,
+  );
 });
