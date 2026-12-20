@@ -140,7 +140,12 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // the nightlife A clubs' Meshy decor (art/nightlife-a/README.md)
   [
     /^public\/models\/meshy\/(?:club-pulse|orbit|violet-hour|la-noche)\//,
-    ["club-pulse-entry"],
+    [
+      "club-pulse-entry",
+      "orbit-lounge",
+      "violet-hour-vitrine",
+      "la-noche-stage",
+    ],
   ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],

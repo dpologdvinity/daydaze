@@ -1302,6 +1302,21 @@ const SHOTS: {
     ),
   ),
   { name: "club-pulse", query: "room=pulse" },
+  // Orbit's Amethyst Ring lounge island and the orrery over it, from the dance floor
+  {
+    name: "orbit-lounge",
+    query: "room=orbit&quality=low&cam=-0.5,2.6,1.2,-6,0.8,-3.2",
+  },
+  // the Dark Iris vitrine against the east wall, from the dance floor
+  {
+    name: "violet-hour-vitrine",
+    query: "room=violet-hour&quality=low&cam=0.8,1.9,2.2,5.6,1.2,4",
+  },
+  // the Jade Marigold proscenium on the stage, from the dance floor
+  {
+    name: "la-noche-stage",
+    query: "room=la-noche&quality=low&cam=0,2.6,1.2,0,1.8,-5",
+  },
   // the Citrus Voltage portal over the street door, from the dance floor
   {
     name: "club-pulse-entry",
