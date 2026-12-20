@@ -138,7 +138,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 - **You own your PR until it merges.** Carry authorized issue work through the
   PR, checks, review, merge and cleanup; report a real blocker if one stops you.
   - If a check fails, fix it.
-  - If CodeRabbit comments, consider each suggestion: fix it, or reply why not.
+  - If Sourcery, Codacy or CodeRabbit opens a review thread, consider each
+    suggestion: fix it (or reply explaining why not, e.g. missing-`node_modules`
+    analyzer false positives) and resolve the thread.
   - Inspect every screenshot for the current head. For automatic PR shots,
     approve the `screenshot-review` environment on that run only after reviewing
     the artifact. GitHub requires that check again after each branch update.
@@ -171,8 +173,8 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   `docs/agents/agent-rules.md` as
   their brief.
 - CI does the heavy lifting so the owner's machine stays free:
-  - Pushing `ci/**` runs `npm run verify` (`verify.yml`). Pull request branches
-    run the parallel fast checks in `ci.yml`. Let CI run the full TypeScript
+  - Pushing `ci/**` without an open PR runs `npm run verify` (`verify.yml`).
+    Pull request branches run the parallel fast checks in `ci.yml`. Let CI run the full TypeScript
     typecheck; do not run `npm run typecheck` locally unless the owner
     explicitly asks. Run necessary local single checks under `nice -n 19`.
   - Browser tests: `gh workflow run browser-test.yml --ref <branch> -f grep="<test title>"`.
@@ -185,9 +187,10 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     Look at every screenshot. `tree/screenshots/main` is the whole game as of
     the last game-affecting push to `main`.
     PRs that change room, city, avatar or HUD code get the matching shots
-    automatically (`pr-screenshots.yml`, picked by `scripts/pr-shots.ts`) and a
-    comment showing them inline, with the artifact (kept 7 days) and the
-    permanent copy linked. When a PR merges,
+    automatically (`pr-screenshots.yml`, picked by `scripts/pr-shots.ts`): a
+    comment showing them inline, a `<pr>-<branch-with-dashes>` folder on the
+    `screenshots` branch, a `README.md` link in the PR description, the
+    artifact (kept 7 days) and the permanent copy linked. When a PR merges,
     `merged-shots.yml` commits its shots as JPEGs to
     `dpologdvinity/daydaze-artifacts`, browsable by week and PR at
     `https://github.com/dpologdvinity/daydaze-artifacts/tree/master/shots`
@@ -218,11 +221,12 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   The one exception is the bypass-merge above: a PR that meets all of its
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
-  draft (when it opens or is marked ready), once CodeRabbit has finished its
-  first review (or after 30 minutes, with a warning, if it hasn't). GitHub
+  draft (when it opens or is marked ready), once CodeRabbit's check finishes
+  (immediately when `SKIPPED` under 10 stars, or after 30 minutes with a
+  warning). GitHub
   holds the merge for the current head's required `screenshot-review` check.
   To turn on auto-merge by hand,
-  first wait for CodeRabbit's check on the head to complete, then
+  wait for CodeRabbit's check on the head to complete (including `SKIPPED`), then
   `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`, or
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,
   opens the PR, waits the same way for CodeRabbit, turns auto-merge on, waits for the merge and removes the
