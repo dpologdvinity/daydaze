@@ -173,7 +173,8 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   `docs/agents/agent-rules.md` as
   their brief.
 - CI does the heavy lifting so the owner's machine stays free:
-  - Pushing `ci/**` without an open PR runs `npm run verify` (`verify.yml`).
+  - Pushing `ci/**` runs `npm run verify` (`verify.yml`) unless an open
+    same-repository PR to `main` already covers that exact head commit.
     Pull request branches run the parallel fast checks in `ci.yml`. Let CI run the full TypeScript
     typecheck; do not run `npm run typecheck` locally unless the owner
     explicitly asks. Run necessary local single checks under `nice -n 19`.
@@ -186,7 +187,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     (JPEGs), and `gh run download <id> -n screenshots` gets the PNGs.
     Look at every screenshot. `tree/screenshots/main` is the whole game as of
     the last game-affecting push to `main`.
-    PRs that change room, city, avatar or HUD code get the matching shots
+    Same-repository PRs that change room, city, avatar or HUD code get the matching shots
     automatically (`pr-screenshots.yml`, picked by `scripts/pr-shots.ts`): a
     comment showing them inline, a `<pr>-<branch-with-dashes>` folder on the
     `screenshots` branch, a `README.md` link in the PR description, the
@@ -196,7 +197,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     `https://github.com/dpologdvinity/daydaze-artifacts/tree/master/shots`
     (README galleries; a sweep every 10 minutes catches auto-merged PRs; rerun
     one by hand with `-f pr=<n>`).
-    Every screenshot and recording run is also kept forever as a release on
+    With `ARTIFACTS_TOKEN` configured, every screenshot and recording run is also kept forever as a release on
     `dpologdvinity/daydaze-artifacts` (`scripts/archive-run.sh`; the PR
     comment and the run summary link it).
   - Screen recordings of any scene or minigame (MP4):
@@ -221,15 +222,16 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   The one exception is the bypass-merge above: a PR that meets all of its
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
-  draft (when it opens or is marked ready), once CodeRabbit's check finishes
-  (immediately when `SKIPPED` under 10 stars, or after 30 minutes with a
-  warning). GitHub
+  draft (when it opens or is marked ready), once CodeRabbit's check completes successfully, neutrally or as `SKIPPED`,
+  and Sourcery review succeeds on the current head. After 30 minutes without
+  those results, it warns and leaves auto-merge disabled. GitHub
   holds the merge for the current head's required `screenshot-review` check.
   To turn on auto-merge by hand,
-  wait for CodeRabbit's check on the head to complete (including `SKIPPED`), then
+  wait for CodeRabbit's check on the head to complete successfully, neutrally
+  or as `SKIPPED`, and for Sourcery review to succeed, then
   `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`, or
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,
-  opens the PR, waits the same way for CodeRabbit, turns auto-merge on, waits for the merge and removes the
+  opens the PR, waits the same way for both reviewers, turns auto-merge on, waits for the merge and removes the
   worktree and branch. Review automatic PR screenshots while it waits.
   PRs do not have to be up to date with `main` to merge, so green PRs that
   don't conflict merge in parallel instead of re-running CI one after another.
@@ -399,3 +401,5 @@ Each key and what it's for is in `docs/agents/TOOLS.md`.
 
 Focused Conventional Commits, for example `feat(net): add room copy directory`
 or `fix(audio): resume suspended context`.
+
+Fork PR screenshots remain downloadable Actions artifacts; fork runs do not publish gallery folders or PR comments. Permanent archives and inline image grids require `ARTIFACTS_TOKEN`.
