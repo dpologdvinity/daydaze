@@ -6,6 +6,7 @@
 // rules. Pure data; the rows are picked by index (the test checks each one
 // is clear of the other beach furniture and the sand's fixtures).
 import { BODY_RADIUS } from "../areaTypes.ts";
+import { FISHING_SPOTS } from "../fishing.ts";
 import type { Vec2 } from "../walk.ts";
 import {
   BEACH_ACCESS_XS,
@@ -29,7 +30,8 @@ const CART_ROWS: readonly number[] = [6, 13, 20, 27];
  * The seats stand 3 m west of a deck bench (the bench is 1.8 m wide, the seat
  * 2.5 m, which leaves a body's width between them), facing the sea as it does.
  * Every third row has one, except beside a cart and except where the seat
- * would stand across a beach access's 9 m opening.
+ * would stand across a beach access's 9 m opening or in the lane south of the
+ * pier's fishing spot (the walk back to the car leaves the spot along its x).
  */
 export const SEATS: readonly BeachSpot[] = BENCH_ROW_XS.flatMap(
   (row, i): BeachSpot[] => {
@@ -37,7 +39,10 @@ export const SEATS: readonly BeachSpot[] = BENCH_ROW_XS.flatMap(
     const inAccess = BEACH_ACCESS_XS.some(
       (gap) => Math.abs(x - gap) < 4.5 + SEAT_MODEL.halfX,
     );
-    return i % 3 === 0 && !CART_ROWS.includes(i) && !inAccess
+    const inFishingLane =
+      Math.abs(x - FISHING_SPOTS.boardwalk.position[0]) <
+      SEAT_MODEL.halfX + BODY_RADIUS;
+    return i % 3 === 0 && !CART_ROWS.includes(i) && !inAccess && !inFishingLane
       ? [{ x, z: SEA_BENCH_Z, yaw: 0 }]
       : [];
   },

@@ -2138,12 +2138,12 @@ const SHOTS: {
   {
     name: "beachside-shell-seat",
     query:
-      "room=city&at=10,296&view=room&cam=9.5,3.2,296,11,0.7,288.8&quality=low&time=15:30",
+      "room=city&at=82,296&view=room&cam=81.5,3.2,296,83,0.7,288.8&quality=low&time=15:30",
   },
   {
     name: "beachside-deck-wide",
     query:
-      "room=city&at=20,283.5&view=room&cam=22,3.2,281,6,0.8,289&quality=low&time=15:30",
+      "room=city&at=80,283.5&view=room&cam=82,3.2,281,66,0.8,289&quality=low&time=15:30",
   },
   // Lagoon Links' Meshy decor: the black-pearl shell on the concourse, and the
   // copper shell cup on the scorecard, both seen from where a golfer stands

@@ -24,6 +24,7 @@ import {
   SHOWER_MODEL,
   SHOWERS,
 } from "./beachsideDecor.ts";
+import { FISHING_SPOTS } from "../fishing.ts";
 import { FURNITURE } from "./dressing.ts";
 import { BONFIRES, CITY_AREA, PIER, PROPS, VOLLEYBALL } from "./layout.ts";
 
@@ -187,4 +188,11 @@ test("a walker reaches the front of every piece from the deck's lane, and walks 
       `lane past the ${at}`,
     );
   }
+});
+
+test("the walk back from the pier's fishing spot runs straight south across the deck", () => {
+  // The car approach leaves the spot along its own x (carRoute.ts), so a solid
+  // in that lane would pin the player on the deck (the fishing and driving test).
+  const [x, z] = FISHING_SPOTS.boardwalk.position;
+  assert.ok(walks([x, z], [x, SHOP_Z1 - 10]));
 });
