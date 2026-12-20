@@ -724,7 +724,10 @@ export function CharacterLab() {
                   label="Skin tone"
                   value={session.look.skin}
                   options={SKINS}
-                  onChange={(skin) => setLook({ skin })}
+                  onChange={(skin) => {
+                    const found = SKINS.find(({ id }) => id === skin);
+                    if (found) setLook({ skin: found.id });
+                  }}
                 />
                 {BODY_TRAITS.map((trait) => (
                   <NumberControl
