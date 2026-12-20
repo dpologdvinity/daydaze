@@ -1683,6 +1683,11 @@ const SHOTS: {
     query: "room=marina&quality=low&cam=1.5,2.2,0.8,-0.8,2,8.4",
   },
   {
+    // the sail monument beside the first promenade junction
+    name: "marina-monument",
+    query: "room=marina&quality=low&cam=0.4,2.4,0.9,-3.3,1.3,4.3",
+  },
+  {
     // the tide gauge and the inshore catch trophy beside the fishing spot
     name: "marina-dock-decor",
     query: "room=marina&quality=low&cam=0,1.7,-5.6,0,0.8,-10",

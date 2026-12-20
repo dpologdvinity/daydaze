@@ -2,7 +2,7 @@
 // walks from the gate to the bar, the benches and the end of the dock stay open.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaOf, isBlocked } from "./area.ts";
+import { areaOf, clampToArea, isBlocked } from "./area.ts";
 import {
   BAR_STOOLS,
   BENCH_SEATS,
@@ -18,6 +18,10 @@ import { GANGWAY_AT } from "./yacht.ts";
 
 const area = areaOf(ROOMS.marina);
 const blocked = (at: Vec2) => isBlocked(area, at);
+const onFloor = (at: Vec2) => {
+  const [x, z] = clampToArea(area, at);
+  return Math.hypot(x - at[0], z - at[1]) < 1e-6;
+};
 
 test("every decor piece blocks the player at its center", () => {
   const gz = MARINA_DECOR.gateway.at[1];
@@ -80,5 +84,58 @@ test("landing routes from spawn to the bar and benches clear the decor", () => {
         assert.ok(!blocked([x, z]), `${x.toFixed(2)},${z.toFixed(2)}`);
       }
     }
+  }
+});
+
+/** Flood fill over the walkable floor on a 0.2 m grid, using the walker's own
+ * radius-aware check, so a body-width walker must fit through every gap. */
+function reachable(from: Vec2): (to: Vec2) => boolean {
+  const step = 0.2;
+  const key = (i: number, j: number) => `${i},${j}`;
+  const seen = new Set<string>([
+    key(Math.round(from[0] / step), Math.round(from[1] / step)),
+  ]);
+  const queue: [number, number][] = [
+    [Math.round(from[0] / step), Math.round(from[1] / step)],
+  ];
+  while (queue.length > 0) {
+    const [i, j] = queue.pop() ?? [0, 0];
+    for (const [di, dj] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      const k = key(i + di, j + dj);
+      if (
+        seen.has(k) ||
+        !onFloor([(i + di) * step, (j + dj) * step]) ||
+        blocked([(i + di) * step, (j + dj) * step])
+      )
+        continue;
+      seen.add(k);
+      queue.push([i + di, j + dj]);
+    }
+  }
+  return (to) =>
+    seen.has(key(Math.round(to[0] / step), Math.round(to[1] / step)));
+}
+
+test("from the spawn a walker reaches every portal, the fishing spot, the bar and the benches", () => {
+  const canReach = reachable(SPAWN);
+  const targets: Vec2[] = [
+    FISH_SPOT,
+    ...BAR_STOOLS,
+    ...BENCH_SEATS,
+    ...ROOMS.marina.portals.map((p) => p.position),
+  ];
+  for (const at of targets) assert.ok(canReach(at), String(at));
+});
+
+test("no decor stands on the water route to the jet-ski course", () => {
+  // the Harbor Run starts from a HUD tab and drives over open water from
+  // z = -52 (client/rooms/marina/JetSkiRace.tsx); nothing in it is on foot
+  for (const { at } of [MARINA_DECOR.gauge, MARINA_DECOR.trophy]) {
+    assert.ok(at[1] > -12, "decor stays on the dock, clear of the course");
   }
 });
