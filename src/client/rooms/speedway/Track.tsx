@@ -72,7 +72,8 @@ export function RaceTrack({ track, origin }: { track: Track; origin: Vec2 }) {
     const line = track.centerline;
     const walls = trackWalls(track);
     const inner = half - KERB;
-    const bankAt = (p: Vec2, base: number) => base + bankHeight(track, p);
+    const bankAt = (p: Vec2, base: number) =>
+      base + bankHeight(track, p[0], p[1]);
 
     // dashed center line: three segments on, three off
     const dashes = strips(line, 1, -0.12, 0.12).filter((_, i) => i % 6 < 3);

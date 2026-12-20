@@ -64,16 +64,16 @@ for (const track of [...TRACKS, HARBOR_RUN]) {
 test("a banked turn lifts the road under a car, higher toward the outside", () => {
   const oval = TRACKS[0];
   // the oval's turn is centered on (60, 0) with the centerline 40 m out
-  assert.equal(bankHeight(oval, [0, -40]), 0);
-  const inside = bankHeight(oval, [100 - 7, 0]);
-  const middle = bankHeight(oval, [100, 0]);
-  const outside = bankHeight(oval, [100 + 7, 0]);
+  assert.equal(bankHeight(oval, 0, -40), 0);
+  const inside = bankHeight(oval, 100 - 7, 0);
+  const middle = bankHeight(oval, 100, 0);
+  const outside = bankHeight(oval, 100 + 7, 0);
   assert.ok(inside >= 0 && middle > inside && outside > middle);
   // it eases in over the straight's end, so a car never jumps
-  assert.ok(bankHeight(oval, [62, -40]) < bankHeight(oval, [74, -40]));
+  assert.ok(bankHeight(oval, 62, -40) < bankHeight(oval, 74, -40));
 });
 
 test("an unbanked track is flat everywhere", () => {
   for (const track of [TRACKS[1], HARBOR_RUN])
-    assert.equal(bankHeight(track, track.centerline[3]), 0);
+    assert.equal(bankHeight(track, ...track.centerline[3]), 0);
 });

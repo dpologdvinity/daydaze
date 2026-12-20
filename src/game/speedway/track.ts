@@ -22,7 +22,7 @@ export type Track = {
   /** Unit driving direction across each checkpoint. */
   checkpointForward: readonly Vec2[];
   grid: readonly { position: Vec2; yaw: number }[];
-  /** Bank angle on turns in radians, if banked. */
+  /** Bank angle on turns in radians, if banked (positive; Neon Oval only, see bankHeight). */
   banking?: number;
   /** Primary pit stop box coordinates and service radius. */
   pitBox?: PitBox;
@@ -191,15 +191,17 @@ export const HARBOR_RUN = build(
  * meters: 0 on the straights and the turn's inside edge, rising to the outside
  * edge. The geometry is the Neon Oval's (turns centered on x = ±60, 40 m out,
  * easing in between |x| = 50 and 75); the road mesh and every car and camera
- * on it read this one function, so none sinks into the asphalt.
+ * on it read this one function, so none sinks into the asphalt. Takes scalars
+ * so the per-frame car placement allocates nothing. `banking` must be positive
+ * and only the Neon Oval has the geometry for it; other tracks stay flat.
  */
-export function bankHeight(track: Track, p: Vec2): number {
+export function bankHeight(track: Track, x: number, z: number): number {
   const bank = track.banking ?? 0;
   if (bank <= 0) return 0;
-  const corner = Math.min(1, Math.max(0, (Math.abs(p[0]) - 50) / 25));
+  const corner = Math.min(1, Math.max(0, (Math.abs(x) - 50) / 25));
   if (corner <= 0) return 0;
-  const turnCenter = p[0] > 0 ? 60 : -60;
-  const rad = Math.hypot(p[0] - turnCenter, p[1]);
+  const turnCenter = x > 0 ? 60 : -60;
+  const rad = Math.hypot(x - turnCenter, z);
   const outerShare = Math.min(
     1,
     Math.max(0, (rad - (40 - track.width / 2)) / track.width),

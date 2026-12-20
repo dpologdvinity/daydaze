@@ -138,7 +138,7 @@ function place(
   group.position.set(
     origin[0] + x,
     // a banked turn lifts the road: ride on it, not under it
-    track ? bankHeight(track, [x, z]) : 0,
+    track ? bankHeight(track, x, z) : 0,
     origin[1] + z,
   );
   const turn = b.yaw - a.yaw;
