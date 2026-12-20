@@ -1251,9 +1251,11 @@ export function buildingGeometry(
           f.door !== null && f.door >= i * bayW && f.door < (i + 1) * bayW;
         const inset = 0.25;
         // each bay of each face looks into its own photographed shop
-        const photo = Math.floor(
-          r(Math.round(300 + i * 7 + f.n.x * 41 + f.n.z * 59)) * 10,
-        );
+        // a step of 3 through the ten cells, so neighboring bays never repeat
+        const photo =
+          (Math.floor(r(Math.round(300 + f.n.x * 41 + f.n.z * 59)) * 10) +
+            i * 3) %
+          10;
         // reveal sides
         wall.quad(
           [
