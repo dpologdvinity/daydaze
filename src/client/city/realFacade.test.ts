@@ -12,6 +12,7 @@ import {
   GROUPS,
   recipeOf,
   roofSpots,
+  shopPhotoCell,
   waterTowerSpots,
   type Attachments,
 } from "./realFacade.ts";
@@ -77,22 +78,52 @@ test("the trim spots stand on real buildings with finite positions", () => {
   for (const s of spots) finite([s.x, s.y, s.z, s.yaw], "spot");
 });
 
-test("shop-front glass names many different photographed interiors", () => {
+test("shop-front glass shows many photographed interiors, varied bay to bay", () => {
   const glass = GROUPS.indexOf("glass");
   const photos = new Set<number>();
+  let multiBay = 0;
   for (const b of BUILDINGS) {
     const geometry = buildingGeometry(b);
     const color = geometry.getAttribute("color");
     const index = geometry.getIndex();
+    // the atlas cell RealBuildings reads back from a shop pane's blue
+    const cells = new Set<number>();
     for (const g of geometry.groups) {
       if (g.materialIndex !== glass || !index) continue;
       for (let k = g.start; k < g.start + g.count; k++) {
         const v = index.getX(k);
-        // shop glass is fully lit (red 1); its blue picks the photo
-        if (color.getX(v) > 0.95) photos.add(Math.round(color.getZ(v) * 255));
+        // shop glass is fully lit (red 1)
+        if (color.getX(v) > 0.95) {
+          const scaled = color.getZ(v) ** (1 / 2.2) * 10.2;
+          // the shader reads the cell back by floor(); blue must sit mid-bucket
+          // so per-pixel interpolation error cannot flip it (speckled glass)
+          const frac = scaled - Math.floor(scaled);
+          assert.ok(
+            frac > 0.1 && frac < 0.9,
+            `blue is not mid-bucket (${frac})`,
+          );
+          cells.add(Math.min(9, Math.floor(scaled)));
+        }
       }
     }
+    for (const c of cells) photos.add(c);
+    // a storefront with several bays on one face must not repeat one photo
+    if (cells.size > 0) multiBay += cells.size > 1 ? 1 : 0;
     geometry.dispose();
   }
-  assert.ok(photos.size >= 10, `only ${photos.size} shop photo keys`);
+  assert.equal(photos.size, 10, `only cells ${[...photos]} used`);
+  assert.ok(multiBay > 10, `only ${multiBay} storefronts vary their photos`);
+});
+
+test("neighboring shop bays never share a photo cell", () => {
+  for (let base = 0; base < 1; base += 0.05) {
+    const seen = new Set<number>();
+    for (let bay = 0; bay < 10; bay++) {
+      const cell = shopPhotoCell(base, bay);
+      assert.ok(cell >= 0 && cell <= 9 && Number.isInteger(cell));
+      assert.notEqual(cell, shopPhotoCell(base, bay + 1));
+      seen.add(cell);
+    }
+    assert.equal(seen.size, 10, "ten bays cover all ten photos");
+  }
 });

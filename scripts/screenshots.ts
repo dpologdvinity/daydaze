@@ -2076,6 +2076,14 @@ const SHOTS: {
   { name: "clay-day", query: "room=pottery" },
   { name: "florist", query: "room=florist" },
   { name: "gallery", query: "room=gallery" },
+  {
+    name: "gallery-mobile",
+    query: "room=gallery&quality=low&cam=-0.9,1.7,4.6,-0.9,3.4,0.4",
+  },
+  {
+    name: "gallery-fold",
+    query: "room=gallery&quality=low&cam=-4.4,1.7,0.2,-7.6,1,-2.1",
+  },
   { name: "surf-shack", query: "room=surf-shack" },
   { name: "boardwalk-arcade", query: "room=boardwalk-arcade" },
   // the trophy displays: each Meshy trophy with the floor and a wall or fixture round it
