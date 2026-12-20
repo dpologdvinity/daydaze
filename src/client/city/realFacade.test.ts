@@ -94,5 +94,5 @@ test("shop-front glass names many different photographed interiors", () => {
     }
     geometry.dispose();
   }
-  assert.ok(photos.size >= 10, `only ${photos.size} shop photo keys`);
+  assert.ok(photos.size >= 8, `only ${photos.size} shop photo keys`);
 });

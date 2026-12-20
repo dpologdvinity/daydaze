@@ -714,13 +714,14 @@ function facesOf(b: Building): Face[] {
 const METAL_DARK = "#1c1c1e";
 const METAL_RAIL = "#262626";
 /** The glass vertex color: red is how lit the room is, green picks its
- * blinds, blue picks the photographed shop interior behind a shop front. */
-const paneTint = (lit: number, variant: number, photo = 0): string => {
+ * blinds, blue holds the atlas cell (0-9) of the photographed shop interior behind a
+ * shop front, a byte mid-bucket so RealBuildings reads it back stably. */
+const paneTint = (lit: number, variant: number, cell = 0): string => {
   const c = (v: number) =>
     Math.round(Math.min(1, Math.max(0, v)) * 255)
       .toString(16)
       .padStart(2, "0");
-  return `#${c(lit)}${c(variant)}${c(photo)}`;
+  return `#${c(lit)}${c(variant)}${c((cell * 25 + 12) / 255)}`;
 };
 
 /** The geometry of one building, grouped for RealBuildings' four materials. */
@@ -1248,7 +1249,9 @@ export function buildingGeometry(
           f.door !== null && f.door >= i * bayW && f.door < (i + 1) * bayW;
         const inset = 0.25;
         // each bay of each face looks into its own photographed shop
-        const photo = r(Math.round(300 + i * 7 + f.n.x * 41 + f.n.z * 59));
+        const photo = Math.floor(
+          r(Math.round(300 + i * 7 + f.n.x * 41 + f.n.z * 59)) * 10,
+        );
         // reveal sides
         wall.quad(
           [
