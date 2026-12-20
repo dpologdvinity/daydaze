@@ -28,7 +28,9 @@ import {
   type OpponentPose,
 } from "./shared/Opponent.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { PropSet } from "./shared/Prop.tsx";
+import { Prop, PropSet } from "./shared/Prop.tsx";
+import { VenueChats } from "./shared/VenueChats.tsx";
+import { VenuePeople } from "./shared/VenuePeople.tsx";
 import { Sparkles } from "./shared/Sparkles.tsx";
 import { laserTag, type TagGame } from "./lasertag/session.ts";
 
@@ -464,6 +466,18 @@ export function LaserTag({
           ]}
         />
       </Suspense>
+      <Suspense fallback={null}>
+        {/* the check-in desk by the door */}
+        <Prop
+          model="scifi-desk-medium"
+          width={1.8}
+          depth={0.7}
+          height={1.0}
+          position={[-5, 0, 7.65]}
+        />
+      </Suspense>
+      <VenuePeople room="laser-tag" />
+      <VenueChats room="laser-tag" />
       <Suspense fallback={null}>
         <Rivals game={laserTag} />
       </Suspense>
