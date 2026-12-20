@@ -1436,8 +1436,8 @@ export const NPC_LOOKS: readonly {
       shadow: "#7b4dff",
     },
     mood: "sit",
-    at: [5.0, 0, 1.0],
-    rot: -Math.PI / 2 - 0.25,
+    at: [3.0, 0, 1.9],
+    rot: 2.65,
   },
   {
     look: {
