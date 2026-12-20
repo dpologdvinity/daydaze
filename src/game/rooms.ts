@@ -1269,6 +1269,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "mermaid-cove",
     name: "Mermaid Cove",
     walkable: COVE.FLOOR,
+    blockers: COVE.BLOCKERS,
     spawn: { position: COVE.SPAWN, yaw: Math.PI },
     portals: [
       {

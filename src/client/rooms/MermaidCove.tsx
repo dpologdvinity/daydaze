@@ -4,7 +4,12 @@ import { Stars } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense } from "react";
 import type { Look } from "../../game/look.ts";
-import { COVE_ROCKS, LOG_SEATS, SAND } from "../../game/mermaidCove.ts";
+import {
+  COVE_DECOR,
+  COVE_ROCKS,
+  LOG_SEATS,
+  SAND,
+} from "../../game/mermaidCove.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { hash } from "../../game/city/hash.ts";
 import { Scatter } from "./zoo/Scatter.tsx";
@@ -62,6 +67,20 @@ const SAND_SHELLS = Array.from({ length: 7 }, (_, i) =>
     2.6,
   ),
 );
+
+const COVE_FEATURES = (
+  [
+    ["coral-after-rain", [COVE_DECOR.gate]],
+    ["pearl-of-dusk", [COVE_DECOR.throne]],
+    ["pink-tide", [COVE_DECOR.fountain]],
+    ["lanternfish", COVE_DECOR.lamps],
+  ] as const
+).map(([model, placements]) => ({
+  url: `/models/meshy/cove/${model}.glb`,
+  spots: placements.map(({ at: [x, z], yaw, scale }) =>
+    spotAt(x, 0, z, yaw, scale),
+  ),
+}));
 
 const DRIFTWOOD = surface("palm_bark", { scale: 1.5, color: "#d8c0a0" });
 import { hdr } from "./shared/materials.ts";
@@ -201,6 +220,11 @@ export function MermaidCove({ onPick }: { onPick: PickHandler }) {
         <Scatter url="/models/water/treasure_chest.glb" spots={CHEST} />
         <Scatter url="/models/water/lambis_shell.glb" spots={SAND_SHELLS} />
       </Suspense>
+      <Suspense fallback={null}>
+        {COVE_FEATURES.map(({ url, spots }) => (
+          <Scatter key={url} url={url} spots={spots} />
+        ))}
+      </Suspense>
       <Mermaid loop={0} tint="#bbfff0" singer />
       <Mermaid loop={1} tint="#f4ccff" />
       <Shells />
@@ -231,7 +255,7 @@ export function MermaidCove({ onPick }: { onPick: PickHandler }) {
         font={MARQUEE}
         width={4.6}
         k={3.2}
-        position={[0, 3.4, SAND.z1 - 0.1]}
+        position={[0, 3.75, SAND.z1 - 0.1]}
         rotation-y={Math.PI}
       />
       <TalkingNpc

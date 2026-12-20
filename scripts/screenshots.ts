@@ -1688,6 +1688,10 @@ const SHOTS: {
   { name: "catwalk", query: "room=catwalk" },
   { name: "mermaid-cove", query: "room=mermaid-cove" },
   {
+    name: "mermaid-cove-beach",
+    query: "room=mermaid-cove&quality=low&cam=0,4,-1.5,0,1.2,7",
+  },
+  {
     name: "mermaid-cove-rocks",
     query: "room=mermaid-cove&cam=-2,2.4,1.5,-6.5,1.1,-3.3",
   },
