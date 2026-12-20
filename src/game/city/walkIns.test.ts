@@ -22,6 +22,7 @@ import {
   interiorsToMount,
   localPoint,
   walkInFor,
+  venueFor,
   walkInVenueAt,
   type WalkIn,
 } from "./walkIns.ts";
@@ -258,4 +259,12 @@ test("interiors mount nearest first within 60 m and let go past 70 m", () => {
   assert.deepEqual(interiorsToMount(...at(ramen, 20), [], 1, 25), [
     "ramen-shop",
   ]);
+});
+
+test("venueFor keys the city by the walk-in she stands in and every other room by itself", () => {
+  assert.equal(venueFor("city", "ramen-shop"), "ramen-shop");
+  assert.equal(venueFor("city", null), "city");
+  assert.equal(venueFor("karaoke", null), "karaoke");
+  // a stale walk-in venue from a city visit never leaks into another room
+  assert.equal(venueFor("karaoke", "ramen-shop"), "karaoke");
 });

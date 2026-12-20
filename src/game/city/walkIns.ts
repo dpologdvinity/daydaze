@@ -412,6 +412,15 @@ export function walkInVenueAt(x: number, z: number): RoomId | null {
   return null;
 }
 
+/**
+ * The venue key for presence, visits, panels and audio: the room she is in,
+ * or in the city the walk-in venue she stands inside (else "city"). A walk-in
+ * venue never nests, so only the city room defers to the position lookup.
+ */
+export function venueFor(room: RoomId, walkIn: RoomId | null): RoomId {
+  return room === "city" ? (walkIn ?? room) : room;
+}
+
 /** A walk-in's contents mount when she is this near its building (#669)... */
 export const INTERIOR_MOUNT = 60;
 /** ...and stay mounted until she is this far, so the edge never flickers. */

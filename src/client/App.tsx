@@ -85,6 +85,7 @@ import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
 import { CityJoystick } from "./city/CityJoystick.tsx";
 import { CityNews } from "./city/CityNews.tsx";
+import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
@@ -326,21 +327,23 @@ export function App() {
     [],
   );
   const { me, cloudReady } = account.use();
-  // Discovery and real event visits commit their saved claim with the XP.
+  // Discovery and real event visits commit their saved claim with the XP. They
+  // key off the venue she stands in, so walking into a city venue counts (#668).
+  const venue = useVenue(here.room);
   useEffect(() => {
     const check = () => {
       const now = Date.now();
-      setSave((s) => rewardVisit(s, here.room, now, ADULT_OK));
-      void reportEventNights(here.room, now, adoptProgress);
+      setSave((s) => rewardVisit(s, venue, now, ADULT_OK));
+      void reportEventNights(venue, now, adoptProgress);
       void flushScores(adoptProgress);
     };
     // a place new to the album is also reported, once the account is ready
     if (
-      mayEnter(here.room, ADULT_OK) &&
-      ALBUM_PLACES.includes(here.room) &&
-      !latest.current.visited.includes(here.room)
+      mayEnter(venue, ADULT_OK) &&
+      ALBUM_PLACES.includes(venue) &&
+      !latest.current.visited.includes(venue)
     )
-      queueVisit(here.room);
+      queueVisit(venue);
     void flushVisits(adoptProgress);
     check();
     const onOnline = () => {
@@ -353,7 +356,7 @@ export function App() {
       window.removeEventListener("online", onOnline);
       window.clearInterval(timer);
     };
-  }, [here.room, me, cloudReady, adoptProgress]);
+  }, [venue, me, cloudReady, adoptProgress]);
   const [fading, setFading] = useState(false);
   const traveling = useRef(false);
   // Fade out, swap rooms behind the curtain, then fade back in.

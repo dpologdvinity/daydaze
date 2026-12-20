@@ -3,6 +3,7 @@
 // panels and audio read.
 import { useSyncExternalStore } from "react";
 import type { Neighborhood } from "../../game/city/layout.ts";
+import { venueFor } from "../../game/city/walkIns.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
 
 // The city neighborhood the player is walking through, for the HUD title.
@@ -77,4 +78,13 @@ export function useWalkInVenue(): RoomId | null {
     },
     () => venueNow,
   );
+}
+
+/**
+ * The venue she is in: the room itself, or in the city the walk-in interior
+ * she stands inside (else "city"), so per-venue panels, audio, visits and
+ * night looks key off one value (#668).
+ */
+export function useVenue(room: RoomId): RoomId {
+  return venueFor(room, useWalkInVenue());
 }
