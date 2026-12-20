@@ -118,12 +118,16 @@ export class RoomInstance extends DurableObject<Env> {
     if (!attachment || !core) return;
     const id = attachment.identity.id;
     const before = core.occupancy();
+    const venues = core.venueRevision();
     // Binary frames are not part of the protocol; "" counts as invalid.
     core.handle(id, typeof message === "string" ? message : "");
     const look = core.look(id);
     if (look && JSON.stringify(look) !== JSON.stringify(attachment.look))
       ws.serializeAttachment({ ...attachment, look });
-    if (core.occupancy() !== before) await this.reportOccupancy();
+    // a venue change reports too, so friends and counts follow a walk-in
+    // without a reconnect; movement is rate limited, which bounds this
+    if (core.occupancy() !== before || core.venueRevision() !== venues)
+      await this.reportOccupancy();
   }
 
   override async webSocketClose(ws: WebSocket): Promise<void> {
@@ -204,6 +208,7 @@ export class RoomInstance extends DurableObject<Env> {
         this.room.copy,
         this.core.occupancy(),
         this.core.ids(),
+        this.core.venues(),
       );
     } catch (error) {
       // A stale headcount only skews auto-pick; the room itself keeps working.

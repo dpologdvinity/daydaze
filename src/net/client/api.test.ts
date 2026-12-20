@@ -103,6 +103,21 @@ test("identities, saves and room lists are validated before use", async () => {
     ).fetch,
   });
   assert.equal((await rooms.rooms("plaza")).ok, false);
+  const venues = (v: unknown) =>
+    createApi({
+      fetch: fakeFetch(() =>
+        json({
+          copies: [{ copy: 1, count: 4, full: false, venues: v }],
+          pick: 1,
+        }),
+      ).fetch,
+    }).rooms("city");
+  const withVenues = await venues({ karaoke: 2 });
+  assert.ok(withVenues.ok);
+  assert.deepEqual(withVenues.value.copies[0]?.venues, { karaoke: 2 });
+  assert.equal((await venues({ moon: 2 })).ok, false);
+  assert.equal((await venues({ karaoke: 0 })).ok, false);
+  assert.equal((await venues([1])).ok, false);
   const save = createApi({
     fetch: fakeFetch(() => json({ version: 1, name: "Kai", look: "junk" }))
       .fetch,

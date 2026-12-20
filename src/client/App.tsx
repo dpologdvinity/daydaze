@@ -336,6 +336,8 @@ export function App() {
       setSave((s) => rewardVisit(s, venue, now, ADULT_OK));
       void reportEventNights(venue, now, adoptProgress);
       void flushScores(adoptProgress);
+      // a walk-in's visit waits for the server to see her inside: retry
+      void flushVisits(adoptProgress);
     };
     // a place new to the album is also reported, once the account is ready
     if (

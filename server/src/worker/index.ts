@@ -28,6 +28,7 @@ import {
   applyLift,
   applyShift,
   applyVisit,
+  visitVerified,
   DAILY_XP_CAP,
   progressionOf,
   type ProgressState,
@@ -279,7 +280,11 @@ async function friendsOf(env: Env, id: string) {
   const mutual = sentTo.filter((other) => received.has(other));
   const rooms = new Map<string, FriendRoom>(
     (await env.DIRECTORY.getByName(DIRECTORY_NAME).where(mutual)).map(
-      ({ id: other, roomId, copy }) => [other, { roomId, copy }],
+      ({ id: other, roomId, copy, venue }) => [
+        other,
+        // the venue only when it is a place inside the room (the city's walk-ins)
+        venue === roomId ? { roomId, copy } : { roomId, copy, venue },
+      ],
     ),
   );
   return friendLists(sentTo, receivedFrom, names, rooms);
@@ -521,6 +526,15 @@ async function handle(
         session.id,
       );
       if (limited) return limited;
+      // a walk-in venue's visit needs the server to have seen her go in; the
+      // client keeps it queued on this 409 and retries
+      if (visit) {
+        const [at] = await env.DIRECTORY.getByName(DIRECTORY_NAME).where([
+          session.id,
+        ]);
+        if (!visitVerified(visit.roomId, at?.venue))
+          return error(409, "not-in-venue");
+      }
       const outcome = await updateProgress(
         env.DB,
         session.id,

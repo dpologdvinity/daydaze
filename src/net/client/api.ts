@@ -43,7 +43,13 @@ export type RoomCopy = {
  * full, plus the copy the server suggests joining (`pick`).
  */
 export type RoomCopies = {
-  copies: { copy: number; count: number; full: boolean }[];
+  copies: {
+    copy: number;
+    count: number;
+    full: boolean;
+    /** How many are inside each walk-in venue; absent when none are. */
+    venues?: Partial<Record<RoomId, number>>;
+  }[];
   pick: number;
 };
 
@@ -61,6 +67,20 @@ function fields(value: unknown): Map<string, unknown> {
 }
 function isCopy(value: unknown): value is number {
   return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 99;
+}
+/** A copy's per-venue counts: undefined when absent, null when malformed. */
+function parseVenues(
+  value: unknown,
+): Partial<Record<RoomId, number>> | undefined | null {
+  if (value === undefined) return undefined;
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return null;
+  const out: Partial<Record<RoomId, number>> = {};
+  for (const [venue, n] of Object.entries(value)) {
+    if (!isRoomId(venue) || !Number.isInteger(n) || Number(n) < 1) return null;
+    out[venue] = Number(n);
+  }
+  return out;
 }
 function parseRoomCopies(text: string): RoomCopies | null {
   const f = fields(parseJson(text));
@@ -80,7 +100,14 @@ function parseRoomCopies(text: string): RoomCopies | null {
       typeof full !== "boolean"
     )
       return null;
-    copies.push({ copy, count: Number(count), full });
+    const venues = parseVenues(e.get("venues"));
+    if (venues === null) return null;
+    copies.push({
+      copy,
+      count: Number(count),
+      full,
+      ...(venues && { venues }),
+    });
   }
   return { copies, pick };
 }

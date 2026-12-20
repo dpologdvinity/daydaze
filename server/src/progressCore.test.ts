@@ -9,6 +9,7 @@ import {
   GAME_LADDERS,
   LIFT_XP,
 } from "../../src/game/progression/activities.ts";
+import { WALK_INS } from "../../src/game/city/walkIns.ts";
 import { CITY_EVENT_XP } from "../../src/game/city/cityEventKinds.ts";
 import { chaseStart } from "../../src/game/city/chase.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
@@ -30,6 +31,7 @@ import {
   applyShift,
   applyTitle,
   applyVisit,
+  visitVerified,
   CITY_JOIN_GRACE,
   DAILY_XP_CAP,
   freshState,
@@ -636,4 +638,13 @@ test("an imported guest's city-event claim isn't paid again, and a newer one sta
   assert.deepEqual(merged.city, { heist: 7, chase: 5 });
   // the same live occurrence, joined again on the account, pays nothing
   assert.equal(applyCityEvent(merged, "heist", 7, at).xp, 0);
+});
+
+test("a walk-in venue's visit needs presence there; other places are claimed as before", () => {
+  const venue = WALK_INS[0]?.venue;
+  assert.ok(venue);
+  assert.equal(visitVerified(venue, venue), true);
+  assert.equal(visitVerified(venue, "city"), false);
+  assert.equal(visitVerified(venue, undefined), false);
+  assert.equal(visitVerified("plaza", undefined), true);
 });

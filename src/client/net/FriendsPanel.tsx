@@ -90,7 +90,7 @@ export function FriendsPanel({
               <span>
                 {f.name}:{" "}
                 {f.room
-                  ? `${ROOMS[f.room.roomId].name} #${f.room.copy}`
+                  ? `${ROOMS[f.room.venue ?? f.room.roomId].name} #${f.room.copy}`
                   : "offline"}
               </span>
               {f.room && (

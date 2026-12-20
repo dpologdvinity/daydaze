@@ -1,7 +1,7 @@
 // Tests for server/src/directoryCore.ts: room copy assignment and listing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { listCopies } from "./directoryCore.ts";
+import { listCopies, withVenueCounts } from "./directoryCore.ts";
 
 test("an empty room lists copy 1 and picks it", () => {
   assert.deepEqual(listCopies([], 60), {
@@ -64,4 +64,19 @@ test("empty copies are hidden unless they are copy 1 or the pick", () => {
       pick: 2,
     },
   );
+});
+
+test("withVenueCounts adds each copy's venue subset and leaves full and pick alone", () => {
+  const listing = listCopies([{ copy: 1, count: 60 }], 60);
+  const out = withVenueCounts(listing, [
+    { copy: 1, venue: "ramen-shop", count: 3 },
+    { copy: 3, venue: "karaoke", count: 1 },
+    { copy: 1, venue: "pulse", count: 0 },
+  ]);
+  assert.deepEqual(out.copies[0]?.venues, { "ramen-shop": 3 });
+  // a copy without anyone in a venue has no venues field
+  assert.equal(out.copies[1]?.venues, undefined);
+  // a quiet venue in a full copy: the copy is still full
+  assert.equal(out.copies[0]?.full, true);
+  assert.equal(out.pick, listing.pick);
 });
