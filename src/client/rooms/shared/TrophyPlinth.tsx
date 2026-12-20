@@ -3,9 +3,10 @@
 // a ring of light on the floor. Its footprint is the same square the room's
 // blockers keep solid (`half` is the half-width), so the two share one
 // constant in the room's layout module. The trophy goes in as `children`,
-// standing on the cap; wrap the plinth in an AssetSlot so a failed GLB takes
-// the plinth with it instead of leaving it empty.
+// standing on the cap, inside its own AssetSlot: a failed or slow GLB leaves
+// the plinth standing, so the blocker is never invisible.
 import type { ReactNode } from "react";
+import { AssetSlot } from "./AssetBoundary.tsx";
 import { hdr } from "./materials.ts";
 
 /** Height of the plinth body, so callers can stand a model on the cap. */
@@ -58,7 +59,9 @@ export function TrophyPlinth({
           <meshBasicMaterial color={hdr(trim, 1.6)} toneMapped={false} />
         </mesh>
       )}
-      <group position-y={PLINTH_TOP}>{children}</group>
+      <group position-y={PLINTH_TOP}>
+        <AssetSlot>{children}</AssetSlot>
+      </group>
     </group>
   );
 }

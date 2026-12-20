@@ -62,7 +62,6 @@ import { StockCarMesh } from "./speedway/StockCarMesh.tsx";
 import { STOCK_LIVERIES } from "./speedway/stockCarArt.ts";
 import { pinkSlipDesk } from "./speedway/pinkSlipDesk.ts";
 import { RaceTrack } from "./speedway/Track.tsx";
-import { AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Prop } from "./shared/Prop.tsx";
 import { TrophyPlinth } from "./shared/TrophyPlinth.tsx";
 import { meshyDir } from "../../game/meshyModels.ts";
@@ -495,9 +494,7 @@ export function Speedway({
         origin={RACES["race-boardwalk"].origin}
       />
       <BumperArena />
-      <AssetSlot>
-        <TrophyPodium />
-      </AssetSlot>
+      <TrophyPodium />
       <Suspense fallback={null}>
         {pinkPlayer && (
           <CarMesh

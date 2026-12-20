@@ -29,7 +29,6 @@ import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { Batch } from "./shared/batch.ts";
 import { plant, poster } from "./shared/details.ts";
 import { GOLD } from "./shared/materials.ts";
-import { AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Prop } from "./shared/Prop.tsx";
 import { TrophyPlinth } from "./shared/TrophyPlinth.tsx";
 import { meshyDir } from "../../game/meshyModels.ts";
@@ -538,9 +537,7 @@ export function Catwalk({
           </mesh>
         </group>
       ))}
-      <AssetSlot>
-        <TrophyDisplay beam={beam} />
-      </AssetSlot>
+      <TrophyDisplay beam={beam} />
       <Flashes />
       <TalkingNpc
         name="Sloane"

@@ -91,10 +91,10 @@ for (const id of [
       assert.ok(leg.arrived, `${id} to ${via.join(", ")}: ${leg.summary}`);
     }
     for (const portal of room.portals) {
-      const { arrived, summary } = simulateWalk(room, start, portal.position);
-      // walking onto a portal pad leaves the room, which is arriving
+      const { summary } = simulateWalk(room, start, portal.position);
+      // the walk must fire this very portal: reaching its spot is not enough
       assert.ok(
-        arrived || summary.startsWith(`entered ${portal.id}`),
+        summary.startsWith(`entered ${portal.id}`),
         `${id} to ${portal.id}: ${summary}`,
       );
     }
