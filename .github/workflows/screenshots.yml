@@ -94,8 +94,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
       - id: plan
         run: |
           matrix=$(node --experimental-strip-types scripts/screenshots.ts --matrix "$SHOTS" "$SHARDS")
