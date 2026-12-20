@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { pointInPolygon, yawTowards, type Vec2 } from "../walk.ts";
 import { BUILDINGS, CITY_SURFACES, PROPS, type Building } from "./layout.ts";
 import { FURNITURE, PARKED_CARS } from "./dressing.ts";
+import { regulationPoles } from "./regulationPoles.ts";
 import { onSidewalk } from "./sidewalk.ts";
 import {
   CAMERA_OVER_KERB,
@@ -194,6 +195,7 @@ test("no pole, tree or lamp stands between a door spot's camera and its door", (
   const things: Vec2[] = [
     ...PROPS.map((p): Vec2 => [p.position[0], p.position[1]]),
     ...FURNITURE.map((f): Vec2 => [f.x, f.z]),
+    ...regulationPoles().map((p): Vec2 => [p.x, p.z]),
   ];
   const bad: string[] = [];
   for (const b of BUILDINGS) {
@@ -203,7 +205,11 @@ test("no pole, tree or lamp stands between a door spot's camera and its door", (
     for (const t of things)
       if (
         segmentGap(t, cam, b.door.position) < SPOT_PROP_MIN ||
-        segmentGap(t, cam, spot.position) < SPOT_PROP_MIN
+        // the ray on past the player too: a pole behind her crosses her on screen
+        segmentGap(t, cam, [
+          2 * spot.position[0] - cam[0],
+          2 * spot.position[1] - cam[1],
+        ]) < SPOT_PROP_MIN
       ) {
         bad.push(`${b.id}: ${t}`);
         break;

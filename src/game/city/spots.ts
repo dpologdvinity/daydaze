@@ -17,6 +17,7 @@ import {
 } from "./layout.ts";
 import { FURNITURE, PARKED_CARS, type ParkedSpot } from "./dressing.ts";
 import { onSidewalk } from "./sidewalk.ts";
+import { regulationPoles } from "./regulationPoles.ts";
 import { BODY_LENGTH } from "../driving/bodies.ts";
 
 /** Meters past the door's trigger radius, so no enter prompt shows. Small:
@@ -34,6 +35,7 @@ const nodes = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
 const THINGS: readonly Vec2[] = [
   ...FURNITURE.map((f): Vec2 => [f.x, f.z]),
   ...PROPS.map((p): Vec2 => [p.position[0], p.position[1]]),
+  ...regulationPoles().map((p): Vec2 => [p.x, p.z]),
 ];
 
 /** Whether `p` is on a road (the kerb lane included), not a pavement. */
@@ -102,11 +104,13 @@ function isClear(pos: Vec2, yaw: number, gap: number, look: Look): boolean {
     cam[1] - CAMERA_OVER_KERB * Math.cos(yaw),
   ];
   if (onRoad(cam) && onRoad(back)) return false;
+  const behind: Vec2 = [pos[0] + (pos[0] - cam[0]), pos[1] + (pos[1] - cam[1])];
   for (const t of gap > 0 ? THINGS : []) {
     if (Math.hypot(...sub(t, pos)) < gap) return false;
     // the line to the door and the line to the player (a sideways slide moves them apart)
     if (segmentGap(t, cam, look.target) < gap) return false;
-    if (segmentGap(t, cam, pos) < gap) return false;
+    // the ray on past the player: a pole behind her still crosses her on screen
+    if (segmentGap(t, cam, behind) < gap) return false;
   }
   // cars along the whole player-to-camera line, not just its ends
   for (const car of PARKED_CARS)
