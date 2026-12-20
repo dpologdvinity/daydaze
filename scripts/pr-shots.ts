@@ -137,6 +137,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/wardrobe/, "closet-wardrobe"],
   // the Green Haze couches the doll sits on (game/greenHaze.ts)
   [/^src\/game\/greenHaze\.ts$/, "green-haze-couch-sit"],
+  [
+    /^src\/client\/rooms\/Gallery\.tsx$|^src\/game\/gallery\.ts$|^public\/models\/meshy\/gallery-44\//,
+    ["gallery", "gallery-mobile", "gallery-fold"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [
