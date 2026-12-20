@@ -2214,6 +2214,32 @@ const SHOTS: {
     live: true,
   },
   {
+    // the Starlight's station roof and crest from the cobbled path, the queue portal below
+    name: "starlight-station",
+    query: "room=amusement-park&quality=low&cam=5.2,2.9,-27,-1.8,3.4,-36.5",
+  },
+  {
+    // through the queue portal to the boarding ring, the roof and crest over the track
+    name: "starlight-queue",
+    query: "room=amusement-park&quality=low&cam=-3.4,1.7,-29.4,-2.6,3.0,-36",
+  },
+  {
+    // the Mango Ube Comet cart in the west line of booths, from the midway's middle
+    name: "midway-cart",
+    query: "room=amusement-park&quality=low&cam=-3.6,2.4,-1.2,-10.9,1.1,-2",
+  },
+  {
+    // the star signal beside the lane to the toy train's station, from the lane's north end
+    name: "kiddie-signal",
+    query: "room=amusement-park&quality=low&cam=31.6,2.4,-11,30.3,1.2,-19",
+  },
+  {
+    // the marquee sculpture on its plinth, from the lane that runs to the Starship's ring
+    name: "starship-sculpture",
+    query:
+      "room=amusement-park&quality=low&cam=-16.4,2.6,-40.5,-17.35,1.4,-47.6",
+  },
+  {
     // Kiddie Land from the east lot: the toy train on its oval, the station
     name: "kiddie-land",
     query: "room=amusement-park&quality=low&at=31,-14&cam=29,5.5,-9,40,0.6,-22",

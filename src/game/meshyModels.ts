@@ -49,9 +49,14 @@ export const MESHY_PROPS = {
   "black-cherry-salon": "velvet-room",
   "champagne-eclipse": "velvet-room",
   "smoke-and-amber": "velvet-room",
+  "starlight-coaster-roof-crest": "starlight-coaster",
+  "starlight-coaster-queue-portal": "starlight-coaster",
+  "fairground-mango-comet-cart": "fairground-midway",
+  "kiddie-land-star-signal": "kiddie-land",
+  "starship-ride-marquee-sculpture": "starship-ride",
 } as const satisfies Record<
   string,
-   | "food" | "mango" | "museum" | "starboard-marina" | "karaoke" | "the-speedway" | "boardwalk-arcade" | "surf-shack" | "skatepark" | "the-catwalk" | "club-pulse" | "orbit" | "violet-hour" | "la-noche" | "kamayan-hall" | "halo-halo-haus" | "purple-pandesal-bakery" | "little-manila-market-street" | "east-district-gate" | "east-district-roofline" | "arcade-square" | "glass-tower" | "exchange-block" | "gallery-44" | "glow-bowl" | "velvet-room"
+   | "food" | "mango" | "museum" | "starboard-marina" | "karaoke" | "the-speedway" | "boardwalk-arcade" | "surf-shack" | "skatepark" | "the-catwalk" | "club-pulse" | "orbit" | "violet-hour" | "la-noche" | "kamayan-hall" | "halo-halo-haus" | "purple-pandesal-bakery" | "little-manila-market-street" | "east-district-gate" | "east-district-roofline" | "arcade-square" | "glass-tower" | "exchange-block" | "gallery-44" | "glow-bowl" | "velvet-room" | "fairground-midway" | "kiddie-land" | "starlight-coaster" | "starship-ride"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;
