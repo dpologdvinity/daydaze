@@ -2,7 +2,12 @@
 
 The Glow Bowl trophy is a byte-for-byte copy of the optimized GLB from the
 [archived creative variants][variants]. Copy the archived file to
-`public/models/meshy/glow-bowl/` under the same name to restore it.
+`public/models/meshy/glow-bowl/` under the same name to restore it, or rebuild
+it from the placement source GLB:
+
+```sh
+bash art/glow-bowl/build.sh path/to/glow-bowl-celestial-strike.glb
+```
 
 - `glow-bowl-celestial-strike.glb` ("Strawberry Strike"), from
   `variants/creative/trophies/`. Its placement source is
