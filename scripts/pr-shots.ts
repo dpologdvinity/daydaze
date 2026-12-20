@@ -194,6 +194,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
     ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],
   ],
+  // arts and shops B's Meshy decor (art/arts-b/README.md)
+  [
+    /^(src\/client\/rooms\/florist\/MeshyDecor\.tsx|src\/game\/floristShop\.ts|public\/models\/meshy\/petal-stem\/)/,
+    ["florist", "florist-fan"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [

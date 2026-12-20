@@ -26,6 +26,7 @@ export const MESHY_PROPS = {
   "orbit-orrery-pendant": "orbit",
   "violet-hour-vitrine": "violet-hour",
   "la-noche-marigold-proscenium": "la-noche",
+  "petal-parlor-botanical-fan": "petal-stem",
 } as const satisfies Record<
   string,
   | "food"
@@ -42,6 +43,7 @@ export const MESHY_PROPS = {
   | "orbit"
   | "violet-hour"
   | "la-noche"
+  | "petal-stem"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;

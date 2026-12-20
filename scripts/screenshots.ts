@@ -2075,6 +2075,11 @@ const SHOTS: {
   },
   { name: "clay-day", query: "room=pottery" },
   { name: "florist", query: "room=florist" },
+  // the Night-Bloom Fan on the counter, seen from where a shopper stands
+  {
+    name: "florist-fan",
+    query: "room=florist&quality=low&cam=0.4,1.9,0.2,1.0,1.4,-3.7",
+  },
   { name: "gallery", query: "room=gallery" },
   { name: "surf-shack", query: "room=surf-shack" },
   { name: "boardwalk-arcade", query: "room=boardwalk-arcade" },
