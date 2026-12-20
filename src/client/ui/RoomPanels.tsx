@@ -61,6 +61,10 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
       ),
     ],
   ),
+  precinct: panel(
+    () => import("../rooms/precinct/PatrolPanel.tsx"),
+    "PatrolPanel",
+  ),
   "haunted-house": panel(
     () => import("../rooms/haunted/EscapePanel.tsx"),
     "EscapePanel",

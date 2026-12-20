@@ -249,3 +249,30 @@ test("street vendors have ten usable lines per situation without venue context",
     assert.equal(seen.size, 10, situation);
   }
 });
+
+test("the Precinct desk sergeant has ten venue lines per situation", () => {
+  for (const situation of [
+    "greeting-first",
+    "tapped",
+    "idle",
+    "goodbye",
+  ] as const) {
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const line = pickLine({
+        role: "police",
+        situation,
+        bank: LINE_BANKS.police,
+        context: { venue: "precinct", name: "Mango" },
+        rng: () => i / 40,
+        tier: "teen",
+      });
+      if (line.text.length > 0) seen.add(line.text);
+    }
+    const venue = (LINE_BANKS.police[situation] ?? []).filter(
+      (l) => typeof l !== "string" && l.when?.venue === "precinct",
+    );
+    assert.ok(venue.length >= 10, `${situation}: ${venue.length} venue lines`);
+    assert.ok(seen.size >= 10, `${situation}: ${seen.size} distinct`);
+  }
+});

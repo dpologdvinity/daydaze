@@ -1,0 +1,84 @@
+// The precinct's patrol panel: the current call's text and four ways to
+// handle it. The shift's pay slip shows once the eighth call is settled.
+import type { JSX } from "react";
+import { ACTIONS, type Action } from "../../../game/police/patrol.ts";
+import { useNow } from "../shared/useNow.ts";
+import { shiftDesk } from "../../ui/shiftDesk.ts";
+import { patrolSession } from "./patrolSession.ts";
+
+const HINTS: Record<Action, string> = {
+  warn: "a friendly word, no paperwork",
+  ticket: "write it up",
+  escort: "walk them somewhere safe",
+  help: "answer or return something",
+};
+
+/** The patrol desk: read the call, pick warn, ticket, escort or help. */
+export function PatrolPanel(): JSX.Element {
+  const s = patrolSession.store.use();
+  const { slip } = shiftDesk.use();
+  const now = useNow(!s.on);
+  const wait = Math.max(0, Math.ceil((s.readyAt - now) / 1000));
+  if (!s.on)
+    return (
+      <section className="game-panel" aria-label="Patrol">
+        <p className="game-call">
+          Take a patrol shift: eight calls, and thanks for handling them well.
+        </p>
+        <button
+          type="button"
+          className="game-main"
+          disabled={wait > 0}
+          onClick={() => patrolSession.start()}
+        >
+          {wait > 0 ? `Next patrol in ${wait}s` : "Start patrol"}
+        </button>
+      </section>
+    );
+  const call = s.calls[s.judged.length];
+  const right = s.judged.filter((j) => j.right).length;
+  const thanks = s.judged.reduce((n, j) => n + j.thanks, 0);
+  return (
+    <section className="game-panel" aria-label="Patrol">
+      <p className="game-score" aria-label="Shift">
+        <span>{thanks} thanks</span>
+        <span>
+          {Math.min(s.judged.length + 1, s.calls.length)}/{s.calls.length}
+        </span>
+      </p>
+      {call ? (
+        <>
+          <p className="game-call" role="status">
+            {call.text}
+          </p>
+          {ACTIONS.map((a) => (
+            <button
+              key={a}
+              type="button"
+              title={HINTS[a]}
+              onClick={() => patrolSession.act(a)}
+            >
+              {a[0]?.toUpperCase()}
+              {a.slice(1)}
+              <small> {HINTS[a]}</small>
+            </button>
+          ))}
+        </>
+      ) : (
+        <>
+          <p className="game-call" role="status">
+            Shift done: {right} of {s.calls.length} right, {thanks} in thanks
+          </p>
+          {slip && slip.job === "patrol" && (
+            <p className="game-call" role="status">
+              Paid {slip.coins} coins and {slip.xp} Street XP
+            </p>
+          )}
+          <button type="button" onClick={() => patrolSession.leave()}>
+            Done
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
