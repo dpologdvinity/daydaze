@@ -9,6 +9,7 @@ import * as OPEN_WATER from "./openWater.ts";
 import * as REEF from "./dive.ts";
 import { CITY_AREA, CITY_BOUNDS, CITY_SPAWN } from "./city/layout.ts";
 import { PULSE_FLOOR, VELVET_ROOM_FLOOR } from "./clubFloors.ts";
+import { BLOCKERS as VELVET_BLOCKERS } from "./velvetRoom.ts";
 import { FOOD_ROOM_EXITS } from "./food/storefronts.ts";
 import {
   INTERIOR_EXIT,
@@ -371,6 +372,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "velvet-room",
     name: "The Velvet Room",
     walkable: VELVET_ROOM_FLOOR,
+    blockers: VELVET_BLOCKERS,
     spawn: { position: [0.9, 1.6], yaw: 0.25 },
     portals: [
       {

@@ -39,6 +39,10 @@ import { BENCH_SEATS } from "./bowlingAlley.ts";
 import { BOOTH_SEATS, MIC } from "./karaoke.ts";
 import * as WAREHOUSE from "./warehouse.ts";
 import * as ORBIT from "./orbit.ts";
+import {
+  STOOL_XS as VELVET_STOOL_XS,
+  STOOL_Z as VELVET_STOOL_Z,
+} from "./velvetRoom.ts";
 import { yawTowards, pointInPolygon, type Vec2 } from "./walk.ts";
 import { areaOf, isBlocked } from "./area.ts";
 import { ROOMS } from "./rooms.ts";
@@ -127,8 +131,8 @@ const foodSeats = FOOD_ROOMS.flatMap((room) =>
 );
 
 // Velvet Room bar stools face the bar
-const velvetStools = [-3.2, -2.3, -0.5, 0.5, 1.4].map((x, i) =>
-  seat(`velvet-stool-${i}`, "velvet-room", [x, -4.05], 0.8, [x, -5]),
+const velvetStools = VELVET_STOOL_XS.map((x, i) =>
+  seat(`velvet-stool-${i}`, "velvet-room", [x, VELVET_STOOL_Z], 0.8, [x, -5]),
 );
 
 // Pulse: two banquettes along the right wall (seat front at x = 5.85), facing into the club
