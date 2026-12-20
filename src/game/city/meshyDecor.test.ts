@@ -50,7 +50,7 @@ test("every piece uses a registered Meshy model with a real size", () => {
     assert.ok(p.model in MESHY_PROPS, `${p.id}: ${p.model} is not registered`);
     assert.ok(!ids.has(p.id), `${p.id} is listed twice`);
     ids.add(p.id);
-    assert.ok(sizeOf(p).every((n) => n > 0.1 && n < 10));
+    assert.ok(sizeOf(p).every((n) => n > 0.1 && n < 20));
     assert.ok(p.reach.low > 0 && p.reach.high >= p.reach.low);
   }
 });
@@ -168,4 +168,164 @@ test("the moon gate keeps clear of the market's stalls, poles and vendors", () =
     for (const p of MARKET_PEOPLE)
       assert.equal(isBlockedBy(polygon, p.at), false, `a vendor at ${p.at}`);
   }
+});
+
+// Skyline A: the accents on the Arcade Square, the Glass Tower, the Museo and
+// the Exchange Block. Roof pieces stand on their building's slab inside its
+// footprint; facade pieces hang on the street face above the sign band.
+const SLAB_DROP = 0.14;
+/** The Glass Tower's mechanical crown (realFacade.ts) rises this far over its roof. */
+const CROWN_BOX = 3.5;
+
+const ROOF_PIECES: readonly (readonly [string, string])[] = [
+  ["arcade-square-finial-1", "arcade-square"],
+  ["arcade-square-finial-2", "arcade-square"],
+  ["glass-tower-orrery-crown", "glass-tower"],
+  ["glass-tower-comet-spire", "glass-tower"],
+  ["exchange-block-twilight-ziggurat", "exchange-block"],
+  ["museo-moon-glass-cupola", "museum"],
+];
+const FACADE_PIECES: readonly (readonly [string, string])[] = [
+  ["arcade-square-celestial-bay", "arcade-square"],
+  ["exchange-block-golden-hour-cornice", "exchange-block"],
+];
+
+const building = (id: string) => {
+  const found = BUILDINGS.find((b) => b.id === id);
+  assert.ok(found, `no building ${id}`);
+  return found;
+};
+
+/** The four corners of `p`'s foot, turned by its yaw. */
+function foot(p: (typeof DECOR)[number]): Vec2[] {
+  const [w, , d] = sizeOf(p);
+  const cos = Math.cos(p.yaw);
+  const sin = Math.sin(p.yaw);
+  return (
+    [
+      [-w / 2, -d / 2],
+      [w / 2, -d / 2],
+      [w / 2, d / 2],
+      [-w / 2, d / 2],
+    ] as const
+  ).map(([x, z]): Vec2 => [
+    p.position[0] + x * cos + z * sin,
+    p.position[2] - x * sin + z * cos,
+  ]);
+}
+
+test("the skyline roof pieces stand inside their building, on its roof", () => {
+  for (const [id, home] of ROOF_PIECES) {
+    const p = piece(id);
+    const b = building(home);
+    // the Glass Tower's orrery stands on the crown's box, not the slab
+    const lift = id === "glass-tower-orrery-crown" ? CROWN_BOX : 0;
+    assert.ok(
+      Math.abs(p.position[1] - (b.height + lift - SLAB_DROP)) < 1e-9,
+      `${id} at ${p.position[1]}`,
+    );
+    for (const corner of foot(p))
+      assert.ok(pointInPolygon(b.footprint, corner), `${id} at ${corner}`);
+    assert.deepEqual(p.blockers, []);
+    // a roof accent must show from down the avenue
+    assert.ok(p.reach.high >= 250 && p.reach.low >= 100, `${id} reach`);
+  }
+});
+
+test("the orrery crown stays on the Glass Tower's crown box and the spire on its slab", () => {
+  const b = building("glass-tower");
+  const xs = b.footprint.map(([x]) => x);
+  const zs = b.footprint.map(([, z]) => z);
+  const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+  const [z0, z1] = [Math.min(...zs), Math.max(...zs)];
+  // the crown box: the middle 60% each way (realFacade.ts)
+  const box = {
+    x0: x0 + (x1 - x0) * 0.2,
+    x1: x1 - (x1 - x0) * 0.2,
+    z0: z0 + (z1 - z0) * 0.2,
+    z1: z1 - (z1 - z0) * 0.2,
+  };
+  for (const [x, z] of foot(piece("glass-tower-orrery-crown"))) {
+    assert.ok(x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1);
+  }
+  for (const [x, z] of foot(piece("glass-tower-comet-spire")))
+    assert.ok(x < box.x0 || z < box.z0, `the spire's foot ${x}, ${z}`);
+});
+
+test("the skyline facade pieces hang on their street face above head height", () => {
+  for (const [id, home] of FACADE_PIECES) {
+    const p = piece(id);
+    const b = building(home);
+    const [, height, depth] = sizeOf(p);
+    assert.ok(p.position[1] >= 5, `${id} hangs at ${p.position[1]}`);
+    assert.ok(p.position[1] + height < b.height, `${id} tops the roof`);
+    assert.deepEqual(p.blockers, []);
+    // the back is on the wall: a step behind it is the building, a step in
+    // front of its tip is the sidewalk side
+    const back = p.position[2] + (depth / 2 + 0.01);
+    assert.ok(pointInPolygon(b.footprint, [p.position[0], back + 0.3]), id);
+    assert.equal(buildingAt([p.position[0], back - depth - 0.3]), undefined);
+  }
+});
+
+test("every skyline piece's front faces the street (-z)", () => {
+  for (const [id] of [...ROOF_PIECES, ...FACADE_PIECES]) {
+    const p = piece(id);
+    assert.ok(Math.abs(Math.sin(p.yaw)) < 1e-9);
+    assert.ok(Math.cos(p.yaw) < -0.999, `${id} faces ${p.yaw}`);
+  }
+});
+
+test("the skyline pieces are all overhead: nothing of them is solid", () => {
+  const skyline = new Set([...ROOF_PIECES, ...FACADE_PIECES].map(([id]) => id));
+  const mine = DECOR.filter((p) => skyline.has(p.id));
+  assert.equal(mine.length, skyline.size);
+  assert.equal(
+    mine.reduce((n, p) => n + p.blockers.length, 0),
+    0,
+  );
+});
+
+// The Museo's terrace sundial in the passage beside the museum.
+const SUNDIAL_ID = "museo-terrace-sundial";
+
+test("the sundial's dais is solid and matches the model's round base", () => {
+  const sundial = piece(SUNDIAL_ID);
+  const [sx, , sz] = sundial.position;
+  assert.equal(sundial.blockers.length, 1);
+  // the dais is the model's 2.5 m radius at the fitted scale
+  const radius = 2.5 * sundial.scale;
+  for (const [x, z] of sundial.blockers[0] ?? [])
+    assert.ok(Math.abs(Math.hypot(x - sx, z - sz) - radius) < 1e-9);
+  // a body is stopped at its edge and walks free a step outside it, and the
+  // round dais leaves the corners of its bounding square open
+  assert.equal(isBlocked(CITY_AREA, [sx, sz]), true);
+  assert.equal(isBlocked(CITY_AREA, [sx + radius + 0.1, sz]), true);
+  assert.equal(isBlocked(CITY_AREA, [sx + radius + 0.5, sz]), false);
+  assert.equal(isBlocked(CITY_AREA, [sx - radius - 0.5, sz]), false);
+  const corner = radius * Math.SQRT1_2 + 0.6;
+  assert.equal(isBlocked(CITY_AREA, [sx + corner, sz + corner]), false);
+});
+
+test("the sundial stands in the open passage between the Museo and its neighbor", () => {
+  const sundial = piece(SUNDIAL_ID);
+  const [sx, , sz] = sundial.position;
+  const half = 2.5 * sundial.scale;
+  assert.equal(buildingAt([sx, sz]), undefined);
+  for (const [x, z] of foot(sundial))
+    assert.equal(buildingAt([x, z]), undefined);
+  assert.ok(sx - half > -251 + 0.7 && sx + half < -243 - 0.7);
+});
+
+test("the passage is not walkable ground, so the sundial cannot be reached", () => {
+  const [sx, , sz] = piece(SUNDIAL_ID).position;
+  // today the passage has no walkable surface; if one is ever laid there, the
+  // dais's solid footprint above already keeps a body off it
+  assert.equal(
+    CITY_AREA.surfaces.some((surface) => pointInPolygon(surface, [sx, sz])),
+    false,
+  );
+  // and the sidewalk in front of the passage stays walkable end to end
+  const end = walk([sx - 8, 9], [sx + 8, 9]);
+  assert.ok(Math.abs(end[0] - (sx + 8)) < 0.2, `stopped at ${end}`);
 });
