@@ -76,3 +76,23 @@ test("the trim spots stand on real buildings with finite positions", () => {
   assert.ok(spots.length > 0);
   for (const s of spots) finite([s.x, s.y, s.z, s.yaw], "spot");
 });
+
+test("shop-front glass names many different photographed interiors", () => {
+  const glass = GROUPS.indexOf("glass");
+  const photos = new Set<number>();
+  for (const b of BUILDINGS) {
+    const geometry = buildingGeometry(b);
+    const color = geometry.getAttribute("color");
+    const index = geometry.getIndex();
+    for (const g of geometry.groups) {
+      if (g.materialIndex !== glass || !index) continue;
+      for (let k = g.start; k < g.start + g.count; k++) {
+        const v = index.getX(k);
+        // shop glass is fully lit (red 1); its blue picks the photo
+        if (color.getX(v) > 0.95) photos.add(Math.round(color.getZ(v) * 255));
+      }
+    }
+    geometry.dispose();
+  }
+  assert.ok(photos.size >= 10, `only ${photos.size} shop photo keys`);
+});
