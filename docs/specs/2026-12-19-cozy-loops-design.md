@@ -158,21 +158,29 @@ sellPrice` for every crop.
   `marina-derby:2026-12-19T16Z`). UTC has no daylight saving; the tests cover
   the week wrap (Sunday into Monday), a year end, and a window that straddles
   midnight UTC.
-- The phone's events list (`schedule()` consumers) shows the next derby
-  alongside club nights; the harbormaster says it too.
+- The phone's events list shows the next derby alongside club nights:
+  `EventCalendar.tsx` today builds its rows only from `schedule()`, so the
+  derby slice changes it to concatenate `contestSchedule(nightClock())` rows
+  (same `ScheduleRow` shape, `where` "at Starboard Marina") before the
+  soonest-first sort. The harbormaster says the time too.
 
 ### Entry and play
 
 - A harbormaster NPC stands on the landing by the long dock
   (`marina.ts` gains `HARBORMASTER: Vec2`). Tapping her outside a window
   gives the next time; inside one, an Enter button. Entry costs
-  `DERBY_FEE` (10 coins) through `spend`; it is the only sink in these loops
+  `DERBY_FEE` (10 coins) through `spend`; it is the only new coin sink in
+  these loops (the farm's seed prices, 4 to 10 a plot, are the existing one)
   and keeps "enter" a decision. The fee is not refunded if the window passes
   unfished (she says so on the button: "10 coins, fish before 11:00"), and
   Enter is disabled in the last `DERBY_LAST_CALL` (3) minutes of a window so
   nobody buys a ticket they cannot use.
 - Entering records `save.contests[windowId] = { entered: true, kg: null }`.
-  The player then fishes the marina spot as usual (`Fishing.tsx`, unchanged):
+  Entry is idempotent per window: `enter(save, windowId)` returns the save
+  unchanged (and charges nothing) when a record for that window already
+  exists, whatever its `kg`, and the panel hides Enter once you are in, so a
+  second tap can never reset a score or buy a second attempt. The player
+  then fishes the marina spot as usual (`Fishing.tsx`, unchanged):
   the first trip finished inside the window becomes the score (`tripKg`). A
   trip that starts inside the window and ends after it still counts if it
   ends within `DERBY_GRACE` (3) minutes of the close (a five-cast trip takes
@@ -191,17 +199,20 @@ sellPrice` for every crop.
 - **Placing and prizes:** rank the player's kg against the field
   (`placing(kg, field)`, ties go to the player). Podium coins
   `DERBY_PRIZES = [120, 60, 30]`, then `DERBY_SHOWED_UP` (5) for finishing
-  anywhere. Paid once through `earn` when the trip ends, in the same save
-  write as `save.contests[windowId].kg`; a reload can't pay twice because the
-  kg is already set. No derby XP (the trip's own `award("fishing")` still
-  pays its graded XP). A first place puts a derby trophy on the apartment
-  shelf next to the pots: `hasDerbyTrophy(contests)` derives it from any
-  window with place 1, so no new save field (`records` is Vinyl Vault's, not
-  for this).
-- `save.contests` keeps only the last `CONTEST_HISTORY` (8) windows (pruned
-  on write, newest kept), so the save stays small and the trophy survives
-  eight weeks of derbies; `hasDerbyTrophy` also sets a one-byte
-  `contests.trophy: true` the first time so pruning never loses it.
+  anywhere, so a win pays 125 and a finish 5. Paid once through `earn` when
+  the trip ends, in the same save write as `save.contests[windowId].kg`; a
+  reload can't pay twice because the kg is already set. Like every minigame
+  prize, the payout goes through `earn` and stops at `MAX_COINS`; a wallet
+  within 125 coins of 999,999 is the designed ceiling, not a bug. No derby XP
+  (the trip's own `award("fishing")` still pays its graded XP).
+- `save.contests = { windows: Record<windowId, { entered, kg }>, trophy }`.
+  `windows` keeps only the last `CONTEST_HISTORY` (8) windows (pruned on
+  write, newest kept) so the save stays small. `trophy: boolean` is latched
+  to `true` in the same write that records a place-1 `kg`, before the prune
+  runs, so a win can never be pruned away; `hasDerbyTrophy(contests)` is
+  simply `contests.trophy`. A first place puts the derby trophy on the
+  apartment shelf next to the pots (`records` is Vinyl Vault's, not for
+  this).
 - The board: a panel listing the field and you, live during the window, then
   a result card ("3rd of 6, 9.4 kg, +30 coins") in the house card style
   (`docs/specs/2026-12-14-ui-redesign-design.md`).
@@ -243,32 +254,41 @@ sellPrice` for every crop.
 
 ### Consignment
 
-- `src/game/consign.ts` (pure): `Consignment = { pot, listedAt, price,
-sellsAt, sold }`, at most `CONSIGN_SLOTS` (3) at once in `save.consigned`.
-  Consigning moves the pot out of `pots` into `consigned`, so a player holds
+- `src/game/consign.ts` (pure): `save.consigned = { pieces: Consignment[],
+day, collected }`, a plain object (an array with extra properties would lose
+  them in `JSON.stringify`), where `Consignment = { pot, listedAt, price }`
+  and `pieces` holds at most `CONSIGN_SLOTS` (3). Nothing derived is stored:
+  the sale time and whether a piece has sold are computed from `listedAt`
+  (below), so the save never carries a future timestamp. Consigning moves the pot out of `pots` into `consigned`, so a player holds
   at most 8 + 3 pots; the shelf frees a slot the moment a piece goes to the
   gallery.
 - Price: `askingPrice(pot) = base[target] + round(score × scale[target])`,
   base 10 / 15 / 20 and scale 0.3 / 0.45 / 0.6 for mug / bowl / vase, so a
   perfect vase lists at 80 coins and a wobbly mug at 12. A glaze is a look, not
   a price (no "best glaze" grind).
-- Selling is on the wall clock: `sellsAt = listedAt + 30 min + rand(seed) ×
-60 min`, seed from `listedAt`, so a piece sells between 30 and 90 minutes
-  after listing, online or offline. `settle(consigned, now)` marks the pieces
-  due by `now` as `sold`.
+- Selling is on the wall clock: `sellsAt(piece) = listedAt + 30 min +
+rand(listedAt) × 60 min`, a pure function of `listedAt`, so a piece sells
+  between 30 and 90 minutes after listing, online or offline, and a reload
+  cannot change when. `isSold(piece, now)` is `now >= sellsAt(piece)`; a
+  `listedAt` in the future (a clock set back) counts as `now`, so a newly
+  listed pot is never due early and never stalls.
 - **One payout model: collect at the desk.** Coins are paid only when the
-  player taps the gallerist (`collect`): every `sold` piece leaves
-  `consigned` and its coins go through `earn` in the same save write, with a
+  player taps the gallerist (`collect(save, now)`): each sold piece leaves
+  `pieces` and its coins go through `earn` in the same save write, with a
   toast ("Your Sea glass vase sold for 64 coins") and the gallerist's
   `action-sold` line. Until then the plinth shows the piece with a SOLD card,
   and the apartment shelf's card says "2 pieces sold at Gallery 44", so the
   gallery stays a place you go back to. Nothing is paid on room or apartment
-  load. A reload between settle and collect changes nothing: `sold` is
-  derived from `sellsAt` and `now`, so settle is idempotent.
+  load, and a reload before collecting changes nothing, since sold is derived.
+  `collect` pays pieces oldest first and only while the wallet has room
+  (`coins + price <= MAX_COINS`); a piece that does not fit stays sold and
+  uncollected on its plinth until it does, so no earned coins are dropped at
+  the cap.
 - **Daily allowance:** the first `CONSIGN_FULL_PAY_SALES` (6) pieces collected
   in a UTC day pay their listed price; later ones pay half, rounded down
-  (`consigned.ledger = { day, collected }`). The slots and the 30-minute
-  floor already bound the hour; the allowance bounds the day.
+  (`consigned.day` and `consigned.collected`, validated like `shifts`). The
+  slots and the 30-minute floor already bound the hour; the allowance bounds
+  the day.
 - A gallerist NPC sits at the `DESK`; the consigned pieces stand on a new
   three-slot plinth row along the west wall (`gallery.ts` `CONSIGN_PLINTHS`
   at about x −7.6, z −3.5 / −1 / 1.5, clear of the sculpture plinth at
@@ -296,13 +316,13 @@ per hour of attention and a little more per day of patience. Figures below
 assume the worst case: a player who stands there and sells every bunch at a
 market the moment it ripens, seeds deducted, averages for yields.
 
-| Source                    | Coins                                       | Soft cap                                                      | Worst-case coins an hour                                             |
-| ------------------------- | ------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Produce (stand or market) | 12 / 15 / 18 / 30 a bunch, +25% at a market | 12 bunches a day at full price, then half the stand price     | carrot ~360, wheat ~410, tomato ~300, corn ~380 (one visit: ~300)    |
-| Fishing trip (exists)     | 40 / 25 / 12 / 5 by grade                   | one prize per finished trip                                   | unchanged                                                            |
-| Marina Derby podium       | 120 / 60 / 30, 5 for finishing; 10-coin fee | three windows a week, one entry each                          | at most 360 a week                                                   |
-| Pottery firing (exists)   | 40 / 25 / 12 / 5 by grade                   | one prize per pot                                             | unchanged                                                            |
-| Consigned pot collected   | 12 to 80 by target and score                | 3 listed at once, 30 to 90 min each; 6 full-price sales a day | ~480 if every piece is a perfect vase sold in 30 min; typically ~150 |
+| Source                    | Coins                                           | Soft cap                                                      | Worst-case coins an hour                                             |
+| ------------------------- | ----------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Produce (stand or market) | 12 / 15 / 18 / 30 a bunch, +25% at a market     | 12 bunches a day at full price, then half the stand price     | carrot ~360, wheat ~410, tomato ~300, corn ~380 (one visit: ~300)    |
+| Fishing trip (exists)     | 40 / 25 / 12 / 5 by grade                       | one prize per finished trip                                   | unchanged                                                            |
+| Marina Derby podium       | 120 / 60 / 30 plus 5 for finishing; 10-coin fee | three windows a week, one entry each                          | at most 375 gross a week (345 after fees)                            |
+| Pottery firing (exists)   | 40 / 25 / 12 / 5 by grade                       | one prize per pot                                             | unchanged                                                            |
+| Consigned pot collected   | 12 to 80 by target and score                    | 3 listed at once, 30 to 90 min each; 6 full-price sales a day | ~480 if every piece is a perfect vase sold in 30 min; typically ~150 |
 
 Worked example for wheat: six plots × 4 bunches every 30 minutes is 48
 bunches an hour; 12 × 18 at the market plus 36 × 7 after the allowance, less
@@ -318,23 +338,49 @@ these loops grant no XP, nothing server-owned is exposed.
 
 - Everything lives in `SaveV1` (`src/game/save.ts`), versioned and validated
   on load: `farm.produce`, `contests`, `pots`, `consigned`. Each validator
-  takes `unknown`, drops bad rows, clamps timestamps to `now` (a future
-  `listedAt` or `plantedAt` would otherwise stall or skip a sale) and returns
-  defaults for a missing field, so older saves open unchanged.
+  takes `unknown`, drops bad rows and returns defaults for a missing field,
+  so older saves open unchanged.
+- **Timestamps are stored as written and interpreted at read time.** The
+  validators check that `plantedAt`, `wateredAt` and `listedAt` are finite
+  non-negative integers and nothing else; they never clamp to `now`, because
+  `parseSave` (below) compares the upload with its own `loadSave` and a
+  clamp would make a save with a few seconds of clock skew fail validation.
+  The rules do the clamping instead: `plotGrowth`, `sellsAt` and `isSold`
+  treat a timestamp later than `now` as `now`, so a clock set back never
+  stalls a crop or a sale and never makes one due early. No deadline is ever
+  stored: `sellsAt` is derived. Tests: reload a just-listed pot with the
+  clock 10 minutes behind (not sold, sells at the normal time once the clock
+  catches up); `parseSave` accepts a save whose `listedAt` is one minute
+  ahead of the server.
 - **Save budget:** eight pots at about 330 bytes each, three consignments at
-  about 400, eight contest windows at about 80 and the two ledgers add under
+  about 380, eight contest windows at about 80 and the two ledgers add under
   4 KiB to a save, against `MAX_SAVE_BYTES` of 64 KiB. A test serializes a
   full cozy save and asserts the new fields stay under 6 KiB.
 - **Cloud save and deploy.** `server/src/validation.ts` `parseSave` rejects
-  any upload `loadSave` would repair, and `validation.test.ts` hard-lists the
-  save keys, so every key change here is a server change too:
-  - For one release the client writes both `pottery` (the newest pot, as
-    today) and `pots`, and `loadSave` accepts either; `parseSave` accepts a
-    save with or without each new key (`pots`, `consigned`, `contests`,
-    `farm.produce`) so a cached old client's upload is not rejected after the
-    deploy, and `validation.test.ts` lists them. `pottery` is dropped in a
-    later release once the deploy has settled (a follow-up issue when that
-    time comes).
+  any upload whose canonical form differs from `loadSave`'s, and
+  `validation.test.ts` hard-lists the save keys, so every key change here is
+  a server change too. Decision (agent's call, after review): keep that rule
+  strict, as it was when `shifts` and every earlier field were added, and do
+  not merge:
+  - An upload from a cached old client lacks the new keys, so its canonical
+    form differs and `parseSave` rejects it; the stored save, with the newer
+    pots, consignments, contest history and produce ledger, stays untouched.
+    The old client keeps playing on its local save and uploads again after
+    its next reload, when the service worker has the new build and
+    `GET /api/save` has brought the stored version down. Rejecting is what
+    protects the newer record; accepting with defaults would erase it, and a
+    field-by-field server merge would need conflict rules this feature does
+    not justify. Test: an upload without `pots` is rejected and the stored
+    row is unchanged.
+  - For one release `loadSave` reads `pots` when present, else wraps
+    `pottery`, and emits both (`pottery` mirrors the newest pot), so the
+    canonical form is stable and a previous-release client still sees its one
+    pot. Round-trip tests: a previous-release save loads with its pot in
+    `pots`; a new save read by the previous release's known keys keeps the
+    newest pot (the other pots live only in `pots`, the same exposure every
+    new save field has had); `validation.test.ts` lists the new keys.
+    `pottery` is dropped in a later release once the deploy has settled (a
+    follow-up issue when that time comes).
   - The save-keys slice below does all of this in one PR, so the logic slices
     never touch `save.ts` or the server.
 - Payments are atomic with the state that proves them: the contest kg, the
@@ -408,7 +454,7 @@ Nothing to download; no Meshy or Tripo credits.
 
 - URL flags: `?contest=marina-derby` (window open), `?market=1` (exists,
   farmers market open). Dev panel: "Derby now", "Ripen crops"
-  (`fastForwardFarm`), "Sell consignments now" (`settle` with a far `now`).
+  (`fastForwardFarm`), "Sell consignments now" (a dev-only clock offset so `isSold` reads true).
   All behind `import.meta.env.DEV`.
 - `data-*` attributes on the canvas or panels for Playwright: the farm's
   `data-plot-*` set exists; add `data-derby="open|closed|entered|done"`,
@@ -422,14 +468,17 @@ Nothing to download; no Meshy or Tripo credits.
   market pricing, no-arbitrage invariant, shared allowance and its UTC-day
   rollover, validator with bad and future timestamps), `contests.test.ts`
   (window math across the week wrap and a year end, stable field per window
-  id, placing and ties, grace at the close, prizes paid once, pruning to
-  eight windows with the trophy kept, validator), `consign.test.ts` (price by
-  target and score, sale time range and determinism, `settle` idempotence,
-  `collect` pays once and respects the daily allowance, slot cap, plinths
-  clear of `BLOCKERS`), `save.test.ts` (migration of `pottery` to `pots`
-  both ways, size budget), `server/src/validation.test.ts` (new keys,
-  present and absent), `dialogue/content.test.ts` picks up the new roles and
-  situations automatically (ten-line rule).
+  id, placing and ties, grace at the close, entry idempotent, prizes paid
+  once, pruning to eight windows with the trophy latched first, validator),
+  `consign.test.ts` (price by target and score, sale time range and
+  determinism from `listedAt`, a future `listedAt` reads as now, `collect`
+  pays once, oldest first, respects the daily allowance and stops at
+  `MAX_COINS`, slot cap, plinths clear of `BLOCKERS`), `save.test.ts`
+  (round trip of `pottery` and `pots` both ways, ledger survives
+  serialization, size budget), `server/src/validation.test.ts` (new keys;
+  an upload missing them is rejected and the stored row untouched; a
+  slightly future `listedAt` passes), `dialogue/content.test.ts` picks up the
+  new roles and situations automatically (ten-line rule).
 - Playwright (`tests/client.spec.ts`, `recordTestMap(test)`): sell at Skyline
   Supply and at a weekend stall (`?market=1`); enter the derby, fish, see a
   place (`?contest=marina-derby`); fire a pot, consign it, fast-forward,
@@ -456,16 +505,17 @@ Nothing to download; no Meshy or Tripo credits.
 - **Reload during a derby trip.** Resolved: only a finished trip scores; an
   entry is a right to fish during the window, not a single attempt. Fee paid
   once, not refunded, and not sold in the last three minutes.
-- **Consignment sale while offline for a week.** Resolved: `settle` marks
-  every due piece sold; `collect` pays on the next visit; no decay, no
-  expiry.
+- **Consignment sale while offline for a week.** Resolved: every due piece
+  reads as sold; `collect` pays on the next visit; no decay, no expiry.
 - **A second tab.** #909 (save layer).
-- **Old `pottery` field and old clients.** Resolved: both keys written for a
-  release; server accepts both; tests cover a save with and without each.
+- **Old `pottery` field and old clients.** Resolved: both keys emitted for a
+  release; the server stays strict and rejects an old client's upload rather
+  than overwrite newer records; round-trip tests both ways.
 - **Dialogue volume:** about 250 new handwritten lines (grocer 60,
   produce-vendor 10, harbormaster 80, angler 20, gallerist 70, potter 10).
   One slice writes them all, before the scenes; they must read like people,
-  not placeholders.
+  not placeholders, and the owner reads and approves every line before the
+  slice merges.
 - **Shared files.** `src/game/dialogue/types.ts` and `index.ts` are touched
   by every role, and `save.ts` plus the server validator by every new field.
   Resolved: two prerequisite slices own those files; the loop slices then
@@ -481,12 +531,14 @@ Model and effort follow the repo's routing rules (Sonnet default). The two
 prerequisite slices land first so the rest never collide.
 
 1. **`feat(save): cozy-loop save fields, migration and server validation`**
-   — `save.pots` (reads `pottery` or `pots`, writes both), `save.consigned`
-   with its ledger, `save.contests` with pruning and `trophy`,
-   `farm.produce`; `cleanPots`, `cleanConsigned`, `cleanContests`, the
-   `cleanFarm` extension; `parseSave` and `validation.test.ts` accepting each
-   new key present or absent; the size-budget test. Types only beyond the
-   validators: no rules yet. Sonnet, medium. Tests: `save.test.ts`,
+   — `save.pots` (reads `pottery` or `pots`, emits both), `save.consigned`
+   as `{ pieces, day, collected }`, `save.contests` as `{ windows, trophy }`
+   with pruning, `farm.produce`; `cleanPots`, `cleanConsigned`,
+   `cleanContests`, the `cleanFarm` extension (finite non-negative
+   timestamps, no clamping); `validation.test.ts` listing the new keys, with
+   the old-client upload rejected and the stored row untouched; the
+   round-trip and size-budget tests. Types only beyond the validators: no
+   rules yet. Sonnet, medium. Tests: `save.test.ts`,
    `server/src/validation.test.ts`, `farm.test.ts` validator cases.
 2. **`feat(dialogue): cozy-loop roles, situations and line banks`** —
    `ROLE_IDS` gains `grocer`, `harbormaster`, `angler`, `gallerist`;
@@ -494,8 +546,12 @@ prerequisite slices land first so the rest never collide.
    `action-nothing-to-sell`, `contest-won`, `contest-placed`, `contest-lost`,
    `event-marina-derby`; four new banks plus the `produce-vendor` and
    `potter` additions (about 250 lines), registered in `index.ts`. Pure data.
-   Sonnet, medium. Tests: `dialogue/content.test.ts` (ten-line rule, every
-   situation reachable), `pick.test.ts` if a placeholder is new.
+   The lines are written one at a time in the role's voice and read by the
+   owner before the PR merges (`needs owner` on #939 until she has); no
+   model call, template or bulk generation produces them at build time or
+   run time, and the tooling only registers, counts and picks them. Sonnet,
+   medium. Tests: `dialogue/content.test.ts` (ten-line rule, every situation
+   reachable), `pick.test.ts` if a placeholder is new.
 3. **`feat(farm): cozy crop timers and produce pricing`** (#878) — timers,
    `sellProduce(where)`, `marketSell`, the no-arbitrage test, the shared
    allowance rules on `farm.produce`, farm stand copy, eat-a-bunch button.
@@ -508,7 +564,7 @@ prerequisite slices land first so the rest never collide.
    sell at both buyers, screenshots looked at.
 5. **`feat(fishing): the Marina Derby rules`** (#883) — export the week
    helpers from `events.ts`; `contests.ts` (windows, field, placing, grace,
-   prizes, trophy), `?contest=` parsing beside `?night=`, phone schedule row.
+   prizes, trophy), `?contest=` parsing beside `?night=`, idempotent `enter`, the derby rows merged into `EventCalendar.tsx`.
    Pure logic plus the flag. Needs 1. Sonnet, medium. Tests:
    `contests.test.ts`, `events.test.ts` unchanged.
 6. **`feat(marina): harbormaster, anglers and the derby board`** (#887) —
@@ -521,7 +577,7 @@ prerequisite slices land first so the rest never collide.
    the wheel, apartment shelf for eight pots, full-shelf nudge. Needs 1 and 2. Sonnet, medium. Tests: `pottery.test.ts`, Playwright fire two pots and
    see both at home, `apartment` shot.
 8. **`feat(gallery): consign pots at Gallery 44`** (#892) — `consign.ts`
-   (price, `settle`, `collect`, allowance), gallerist NPC, `CONSIGN_PLINTHS`
+   (price, `sellsAt`, `isSold`, `collect`, allowance), gallerist NPC, `CONSIGN_PLINTHS`
    and cards, Collect at the desk, `consigned=demo` fixture,
    `gallery-consigned` shot, dev fast-forward. Needs 2 and 7. Sonnet, medium.
    Tests: `consign.test.ts`, Playwright consign, fast-forward and collect,
