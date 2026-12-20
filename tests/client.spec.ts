@@ -6076,3 +6076,20 @@ test("precinct: a patrol shift shows a call and four ways to handle it", async (
   await page.getByRole("button", { name: /^Warn/ }).click();
   await expect(page.getByLabel("Shift")).toContainText("2/8");
 });
+
+test("precinct: completing a patrol pays Street XP", async ({ page }) => {
+  test.setTimeout(330_000);
+  await page.goto(`${STILL}&room=precinct`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  await page.getByRole("button", { name: "Start patrol" }).click();
+  const panel = page.getByRole("region", { name: "Patrol" });
+  for (let i = 0; i < 8; i++) {
+    await expect(panel.getByLabel("Shift")).toContainText(`${i + 1}/8`);
+    await panel.getByRole("button", { name: /^Warn/ }).click();
+  }
+  await expect(
+    panel.getByRole("status").filter({ hasText: "Paid" }),
+  ).toContainText("Street XP");
+});

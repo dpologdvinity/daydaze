@@ -2,6 +2,7 @@
 // handle it. The shift's pay slip shows once the eighth call is settled.
 import type { JSX } from "react";
 import { ACTIONS, type Action } from "../../../game/police/patrol.ts";
+import { useNow } from "../shared/useNow.ts";
 import { shiftDesk } from "../../ui/shiftDesk.ts";
 import { patrolSession } from "./patrolSession.ts";
 
@@ -16,6 +17,8 @@ const HINTS: Record<Action, string> = {
 export function PatrolPanel(): JSX.Element {
   const s = patrolSession.store.use();
   const { slip } = shiftDesk.use();
+  const now = useNow(!s.on);
+  const wait = Math.max(0, Math.ceil((s.readyAt - now) / 1000));
   if (!s.on)
     return (
       <section className="game-panel" aria-label="Patrol">
@@ -25,9 +28,10 @@ export function PatrolPanel(): JSX.Element {
         <button
           type="button"
           className="game-main"
+          disabled={wait > 0}
           onClick={() => patrolSession.start()}
         >
-          Start patrol
+          {wait > 0 ? `Next patrol in ${wait}s` : "Start patrol"}
         </button>
       </section>
     );
@@ -67,7 +71,7 @@ export function PatrolPanel(): JSX.Element {
           </p>
           {slip && slip.job === "patrol" && (
             <p className="game-call" role="status">
-              Paid {slip.coins} coins and {slip.xp} Hustle XP
+              Paid {slip.coins} coins and {slip.xp} Street XP
             </p>
           )}
           <button type="button" onClick={() => patrolSession.leave()}>

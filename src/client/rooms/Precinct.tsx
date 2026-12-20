@@ -10,7 +10,7 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 
 const SERGEANT: Look = {
-  skin: "#c98f6b",
+  skin: "#c48d68",
   hairStyle: "bob",
   hairColor: "#1b1014",
   lips: "lips-hot-pink-glam",

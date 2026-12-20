@@ -153,7 +153,7 @@ export function finishPrize(
   return r && { ...r, save: applyPrize(s, game, r) };
 }
 
-/** A finished paid shift (shifts.ts): its wage and Hustle XP land in the save
+/** A finished paid shift (shifts.ts): its wage and job-ladder XP land in the save
  * together with the shift count, so a reload cannot replay it. The wage gets
  * the career rank's raise (careers.ts); the shift that earns a promotion also
  * pays its bonus, both in the returned `coins`. */
