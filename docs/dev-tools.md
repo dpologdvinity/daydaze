@@ -115,6 +115,7 @@ message counts by type and the last few messages, without the constant
 | `__dd.cam`                            | Active overview camera override string (`ex,ey,ez,lx,ly,lz`).    |
 | `__dd.setCam(...)`, `__dd.clearCam()` | Set live overview camera override (string, array or object).     |
 | `__dd.pinCam()`                       | Pin active overview camera override to current view.             |
+| `__dd.eye()`                          | The camera's world position as `[x, y, z]`.                      |
 | `$sel`, `$save`                       | Set by the inspector's and game section's log buttons.           |
 | `__ddNet`                             | Every online frame logged (the last 300).                        |
 
