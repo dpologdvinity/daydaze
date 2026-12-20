@@ -59,6 +59,7 @@ function buildDressing() {
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { hdr } from "./shared/materials.ts";
+import { useEmbedded } from "./shared/embedded.ts";
 
 const CONTEXT: DialogueContext = { venue: "aquarium", neighborhood: "uptown" };
 
@@ -184,6 +185,8 @@ function reef(pose: CreaturePose, t: number, i: number) {
  * kind is one instanced draw call.
  */
 export function Aquarium({ onPick }: { onPick: PickHandler }) {
+  // inside its city building the NPC would greet from down the street
+  const embedded = useEmbedded();
   const calm = useReducedMotion();
   const dressing = useMemo(buildDressing, []);
   const jellies = useRef<THREE.InstancedMesh>(null);
@@ -342,7 +345,7 @@ export function Aquarium({ onPick }: { onPick: PickHandler }) {
         at={[3.4, 0, 4.6]}
         rot={-Math.PI / 2}
         seed={57}
-        greet
+        greet={!embedded}
         situation="greeting-first"
         context={CONTEXT}
       />

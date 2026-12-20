@@ -7,6 +7,7 @@ import type { WalkArea } from "../areaTypes.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
 import { WALK_INS, walkInFor } from "./walkIns.ts";
 import { FOOD_BLOCKERS } from "./vendors.ts";
+import { DECOR_BLOCKERS } from "./meshyDecor.ts";
 import { MARKET, MARKET_BLOCKERS } from "./nightMarket.ts";
 import { DOG_PARK_BLOCKERS } from "./dogPark.ts";
 import { MARKET_BLOCKERS as FARMERS_BLOCKERS } from "./farmersMarket.ts";
@@ -799,6 +800,15 @@ const JAIL_DOOR: Door = {
   label: "Into City Jail",
   target: "jail",
   // The jail's own arrival point; see rooms.ts
+  targetSpawn: { position: [0, 2.6], yaw: Math.PI },
+};
+
+const PRECINCT_DOOR: Door = {
+  position: [-88, -14],
+  radius: 2,
+  label: "Into the Precinct",
+  target: "precinct",
+  // the precinct's own arrival point; see rooms.ts
   targetSpawn: { position: [0, 2.6], yaw: Math.PI },
 };
 
@@ -1761,7 +1771,7 @@ const UPTOWN_FRONT: readonly {
   },
   {
     x: MOTORS.MOTORS_DOOR.position[0],
-    w: 22,
+    w: 26,
     h: 14,
     north: false,
     color: "#e8e8f4",
@@ -2186,6 +2196,16 @@ export const BASE_BUILDINGS: readonly Building[] = [
     sign: { text: "CITY JAIL", color: "#ff5c5c" },
     door: JAIL_DOOR,
   },
+  {
+    // the precinct, across the avenue from the jail
+    id: "city-precinct",
+    neighborhood: "downtown",
+    footprint: rect(-96, -30, -80, -16),
+    height: 10,
+    style: "brick",
+    sign: { text: "PRECINCT", color: "#6fa8ff" },
+    door: PRECINCT_DOOR,
+  },
   // Nightlife Row, north of the avenue
   {
     id: "velvet-room",
@@ -2551,6 +2571,8 @@ export const BASE_SOLIDS: readonly (readonly Vec2[])[] = [
   ),
   ...MARKET_BLOCKERS,
   ...FOOD_BLOCKERS,
+  // Meshy decor with a foot on the ground (the night market's moon gate)
+  ...DECOR_BLOCKERS,
   ...PARK_BLOCKERS,
   ...DOG_PARK_BLOCKERS,
   ...FARMERS_BLOCKERS,

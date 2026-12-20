@@ -7,6 +7,9 @@ import { challengesFor, dayOf } from "../challenges.ts";
 import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
 import { cityEventAt } from "../city/cityEvents.ts";
 import { heistStart } from "../city/heist.ts";
+import { flashMobStart } from "../city/flashMob.ts";
+import { stormSlotFrom, stormStart } from "../city/storm.ts";
+import { blackoutSlotFrom, blackoutStart } from "../city/blackout.ts";
 import { CLEAN_BONUS, PASSING_ORDERS, WAGE_PER_ORDER } from "../shifts.ts";
 import { freshProgression, totalXp } from "./progression.ts";
 import {
@@ -244,6 +247,33 @@ test("joining a city event pays Street XP once per occurrence, across reloads", 
   assert.equal(rewardCityEvent(reloaded, next).progression.xp.street, 120);
 });
 
+test("a flash mob pays Fame XP, once per occurrence", () => {
+  const live = cityEventAt("flashmob", flashMobStart(1000) + 5);
+  assert.ok(live);
+  const joined = rewardCityEvent(createDefaultSave("Mango"), live);
+  assert.equal(joined.progression.xp.fame, 50);
+  assert.equal(joined.progression.xp.street, 0);
+  assert.equal(rewardCityEvent(joined, live), joined);
+  assert.deepEqual(joined.progression.city, { flashmob: 1000 });
+});
+
+test("a storm and a blackout pay Street XP once, and the claims survive a reload", () => {
+  const storm = stormSlotFrom(1000);
+  const night = blackoutSlotFrom(1000);
+  const rain = cityEventAt("storm", stormStart(storm) + 5);
+  const dark = cityEventAt("blackout", blackoutStart(night) + 5);
+  assert.ok(rain && dark);
+  const joined = rewardCityEvent(
+    rewardCityEvent(createDefaultSave("Mango"), rain),
+    dark,
+  );
+  assert.equal(joined.progression.xp.street, 40 + 60);
+  assert.equal(rewardCityEvent(joined, rain), joined);
+  const reloaded = loadSave(serializeSave(joined), "Guest");
+  assert.deepEqual(reloaded.progression.city, { storm, blackout: night });
+  assert.equal(rewardCityEvent(reloaded, dark), reloaded);
+});
+
 test("night shifts pay a higher wage on the city clock without changing XP", () => {
   const start = createDefaultSave("Mango");
   const result = { right: 8, tips: 6 };
@@ -265,4 +295,16 @@ test("night shifts pay a higher wage on the city clock without changing XP", () 
     Date.UTC(2026, 10, 21, 4),
   );
   assert.equal(empty.night, false);
+});
+
+test("a patrol shift pays Street XP and leaves the order jobs on Hustle", () => {
+  const start = createDefaultSave("Mango");
+  const now = Date.UTC(2026, 10, 20, 17);
+  const cop = finishShift(start, "patrol", { right: 8, tips: 6 }, now);
+  assert.equal(cop.save.progression.xp.street, cop.xp);
+  assert.equal(cop.save.progression.xp.hustle, 0);
+  assert.equal(cop.save.shifts.worked.patrol, 1);
+  const cook = finishShift(start, "ramen", { right: 8, tips: 6 }, now);
+  assert.equal(cook.save.progression.xp.hustle, cook.xp);
+  assert.equal(cook.save.progression.xp.street, 0);
 });

@@ -15,11 +15,15 @@ import { BOUNDS, STATIONS, stationNear } from "../../game/studio.ts";
 import { surface } from "../city/worldTexture.ts";
 import { Kit } from "./food/real/kit.ts";
 import { buildStudio } from "./studiobuild/build.ts";
-import { Prop } from "./shared/Prop.tsx";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { Prop, PropSet } from "./shared/Prop.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { Batch } from "./shared/batch.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
+import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { VenueChats } from "./shared/VenueChats.tsx";
+import { VenueFolk } from "./shared/VenueFolk.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { GOLD, hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText, SCRIPT } from "./shared/Neon.tsx";
@@ -52,6 +56,17 @@ const DRUM_SHELL = new THREE.MeshStandardMaterial({
   metalness: 0.4,
   roughness: 0.25,
 });
+
+const ENGINEER_LOOK: Look = {
+  skin: "#c48d68",
+  hairStyle: "bob",
+  hairColor: "#1b1014",
+  lips: "lips-nude-pink-gloss",
+  brows: "brows-sculpted-espresso",
+  outfit: "blouse",
+  outfitColor: "#2a2a3a",
+  shadow: "#ffb02e",
+};
 
 const BANDMATE: Look = {
   skin: "#94603f",
@@ -334,70 +349,117 @@ export function Studio({
       <primitive object={room} />
       <primitive object={shell} />
       <Playable />
-      <Suspense fallback={null}>
-        <Prop
-          model="Sofa_01"
-          dir="nightlife"
-          width={2.2}
-          depth={0.9}
-          height={0.9}
-          position={[0, 0, z0 - 3.4]}
-          shade="#a89484"
-        />
-        <Prop
-          model="office-chair"
-          dir="home"
-          width={0.6}
-          depth={0.6}
-          height={1.0}
-          yaw={Math.PI}
-          shade="#40404a"
-          position={[0.3, 0, z0 - 2.7]}
-        />
-        <Prop
-          model="metal_stool_01"
-          dir="nightlife"
-          width={0.4}
-          depth={0.4}
-          height={0.65}
-          position={[5.6, 0, -1.7]}
-        />
-        <Prop
-          model="mid_century_lounge_chair"
-          dir="nightlife"
-          width={0.9}
-          depth={0.9}
-          height={0.9}
-          yaw={Math.PI / 2 + 0.4}
-          position={[-6.3, 0, 2.2]}
-        />
-        <Prop
-          model="tool_cart"
-          dir="nightlife"
-          width={0.7}
-          depth={0.45}
-          height={0.9}
-          yaw={-Math.PI / 2}
-          position={[7.4, 0, 3.3]}
-        />
-        <Prop
-          model="Ukulele_01"
-          dir="nightlife"
-          width={0.5}
-          depth={0.1}
-          height={0.17}
-          yaw={Math.PI / 2}
-          position={[-7.85, 1.7, -1.5]}
-        />
-        <Prop
-          model="desk_lamp_arm_01"
-          dir="nightlife"
-          width={0.3}
-          depth={0.3}
-          height={0.45}
-          position={[-2.1, 0.92, z0 - 1.55]}
-        />
-      </Suspense>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <Prop
+            model="Sofa_01"
+            dir="nightlife"
+            width={2.2}
+            depth={0.9}
+            height={0.9}
+            position={[0, 0, z0 - 3.4]}
+            shade="#a89484"
+          />
+          <Prop
+            model="office-chair"
+            dir="home"
+            width={0.6}
+            depth={0.6}
+            height={1.0}
+            yaw={Math.PI}
+            shade="#40404a"
+            position={[0.3, 0, z0 - 2.7]}
+          />
+          <Prop
+            model="metal_stool_01"
+            dir="nightlife"
+            width={0.4}
+            depth={0.4}
+            height={0.65}
+            position={[5.6, 0, -1.7]}
+          />
+          <Prop
+            model="mid_century_lounge_chair"
+            dir="nightlife"
+            width={0.9}
+            depth={0.9}
+            height={0.9}
+            yaw={Math.PI / 2 + 0.4}
+            position={[-6.3, 0, 2.2]}
+          />
+          <Prop
+            model="tool_cart"
+            dir="nightlife"
+            width={0.7}
+            depth={0.45}
+            height={0.9}
+            yaw={-Math.PI / 2}
+            position={[7.4, 0, 3.3]}
+          />
+          <Prop
+            model="Ukulele_01"
+            dir="nightlife"
+            width={0.5}
+            depth={0.1}
+            height={0.17}
+            yaw={Math.PI / 2}
+            position={[-7.85, 1.7, -1.5]}
+          />
+          <PropSet
+            model="potted_plant_01"
+            dir="nightlife"
+            width={0.6}
+            depth={0.6}
+            height={1.1}
+            at={[
+              [-7.3, 0, 4.9, 0.3],
+              [7.3, 0, 5.0, 1.4],
+            ]}
+          />
+          <PropSet
+            model="wooden_crate_02"
+            dir="shops"
+            width={0.9}
+            depth={0.6}
+            height={0.6}
+            at={[
+              [7.3, 0, -2.3, 0.1],
+              [7.3, 0.6, -2.3, -0.2],
+              [-7.4, 0, -3.4, 0],
+            ]}
+          />
+          <Prop
+            model="boombox"
+            dir="shops"
+            width={0.5}
+            depth={0.2}
+            height={0.3}
+            yaw={-Math.PI / 2}
+            position={[7.4, 0.9, 3.3]}
+          />
+          <Prop
+            model="desk_lamp_arm_01"
+            dir="nightlife"
+            width={0.3}
+            depth={0.3}
+            height={0.45}
+            position={[-2.1, 0.92, z0 - 1.55]}
+          />
+        </Suspense>
+      </AssetBoundary>
+      <VenueFolk room="music-studio" />
+      <VenueChats room="music-studio" />
+      <TalkingNpc
+        name="Nell"
+        role="dj"
+        look={ENGINEER_LOOK}
+        mood="sit"
+        hold="sit-upright"
+        at={[0.3, 0.02, -8.7]}
+        rot={Math.PI}
+        seed={442}
+        context={{ venue: "music-studio" }}
+      />
       <NeonText
         text="LOFT STUDIOS"
         color="#ffe066"

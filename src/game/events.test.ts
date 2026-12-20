@@ -108,8 +108,8 @@ test("on every night, the regulars and the DJ have plenty to say about it", () =
       );
 });
 
-test("thirty-five nights, spread over the week, each with its own situation and a known venue", () => {
-  assert.ok(CLUB_NIGHTS.length >= 33, `${CLUB_NIGHTS.length} nights`);
+test("thirty-six nights, spread over the week, each with its own situation and a known venue", () => {
+  assert.ok(CLUB_NIGHTS.length >= 36, `${CLUB_NIGHTS.length} nights`);
   assert.equal(new Set(CLUB_NIGHTS.map((n) => n.id)).size, CLUB_NIGHTS.length);
   assert.equal(
     new Set(CLUB_NIGHTS.map((n) => n.situation)).size,

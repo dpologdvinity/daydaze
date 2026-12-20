@@ -12,6 +12,7 @@ export const ROOM_IDS = [
   "apartment",
   "jail",
   "hospital",
+  "precinct",
   "filipino-joint",
   "boba-matcha",
   "ube-bakery",

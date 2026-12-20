@@ -1,9 +1,11 @@
 name: main-runs
 # Makes sure every commit on main gets its full runs of ci.yml and
 # playwright.yml (#592). GitHub starts no workflow for a push made with
-# GITHUB_TOKEN, and that is how automerge.yml's pull requests land, so those
+# GITHUB_TOKEN, and that is how automerge.yml's pull requests landed, so those
 # merges got no push run and main could go red unseen (its full browser run is
-# also what records tests/test-map.ts). Events caused by GITHUB_TOKEN may still
+# also what records tests/test-map.ts). automerge.yml now arms with
+# LANDER_TOKEN (#987); this sweep covers its GITHUB_TOKEN fallback and
+# Dependabot merges. Events caused by GITHUB_TOKEN may still
 # start a workflow_dispatch, and a schedule has no such limit: every 10
 # minutes, if main's head has no run of a workflow, dispatch it. A merge by a
 # person already started the push runs, so nothing doubles. If several merges

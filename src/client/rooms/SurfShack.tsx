@@ -4,7 +4,7 @@
 // and puts her back on the sand.
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type JSX } from "react";
+import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
@@ -15,6 +15,7 @@ import {
   FACE_SCALE,
   RENTER,
   SHACK,
+  TROPHY_SPOT,
 } from "../../game/surfShack.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
@@ -28,7 +29,12 @@ import { gradientTex, hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { Palm } from "./shared/Palm.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { Prop, PropSet } from "./shared/Prop.tsx";
+import { meshyDir } from "../../game/meshyModels.ts";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { VenueChats } from "./shared/VenueChats.tsx";
+import { VenueFolk } from "./shared/VenueFolk.tsx";
 import { surfing, tick } from "./surf/session.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
@@ -51,6 +57,17 @@ const RENTER_LOOK: Look = {
   brows: "brows-feathered-honey",
   outfit: "cargo-crop",
   outfitColor: "#3fe0d0",
+  shadow: "#ffb02e",
+};
+
+const SURFER_LOOK: Look = {
+  skin: "#e6b48e",
+  hairStyle: "waves",
+  hairColor: "#c8a05a",
+  lips: "lips-nude-pink-gloss",
+  brows: "brows-feathered-honey",
+  outfit: "cargo-crop",
+  outfitColor: "#ff7a59",
   shadow: "#ffb02e",
 };
 
@@ -333,6 +350,66 @@ export function SurfShack({
       <Palm position={[-8.6, 0, 1]} scale={1.4} />
       <Palm position={[3.2, 0, 6]} scale={1.2} />
       <Models />
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <PropSet
+            model="towel"
+            dir="beach"
+            width={0.9}
+            depth={1.7}
+            height={0.3}
+            at={[
+              [-7.0, 0.01, 1.8, 0.2],
+              [2.0, 0.01, -0.6, -0.4],
+              [3.6, 0.01, -0.3, 0.9],
+            ]}
+          />
+          <Prop
+            model="sandcastle"
+            dir="beach"
+            width={0.8}
+            depth={0.8}
+            height={0.6}
+            position={[0.8, 0, -1.3]}
+          />
+          <Prop
+            model="boombox"
+            dir="shops"
+            width={0.5}
+            depth={0.2}
+            height={0.3}
+            yaw={0.5}
+            position={[-1.9, 0, -1.2]}
+          />
+        </Suspense>
+      </AssetBoundary>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          {/* the Sunset Barrel trophy (Meshy, 30 cm) fitted at 1.7x, on the counter */}
+          <Prop
+            model="surf-shack-pearl-crest"
+            dir={meshyDir("surf-shack-pearl-crest")}
+            width={0.22}
+            depth={0.22}
+            height={0.5}
+            yaw={-Math.PI / 2}
+            position={[TROPHY_SPOT.x, TROPHY_SPOT.y, TROPHY_SPOT.z]}
+          />
+        </Suspense>
+      </AssetBoundary>
+      <VenueFolk room="surf-shack" />
+      <VenueChats room="surf-shack" />
+      <TalkingNpc
+        name="Dune"
+        role="swimmer"
+        look={SURFER_LOOK}
+        mood="pose"
+        hold="pose-relaxed"
+        at={[-6.2, 0, 2.9]}
+        rot={0}
+        seed={572}
+        context={{ venue: "surf-shack", neighborhood: "beachside" }}
+      />
       <NeonText
         text="SWELL SURF CO."
         color="#3fe0d0"

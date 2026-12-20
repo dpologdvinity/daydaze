@@ -84,6 +84,7 @@ test("every room is registered under its own id", () => {
     "piercing",
     "plaza",
     "pottery",
+    "precinct",
     "pulse",
     "ramen-shop",
     "reef-dive",
@@ -632,4 +633,16 @@ test("hospital has a city entrance and return", () => {
   );
   assert.equal(isBlocked(areaOf(ROOMS.hospital), [-3, -2]), true);
   assert.equal(isBlocked(areaOf(ROOMS.hospital), [3, -2.7]), true);
+});
+
+test("precinct has a city entrance and return", () => {
+  assert.ok(ROOMS.city.portals.some((p) => p.target === "precinct"));
+  const exit = ROOMS.precinct.portals[0];
+  assert.equal(exit.target, "city");
+  assert.equal(isBlocked(areaOf(ROOMS.city), exit.targetSpawn.position), false);
+  assert.equal(
+    isBlocked(areaOf(ROOMS.precinct), ROOMS.precinct.spawn.position),
+    false,
+  );
+  assert.equal(isBlocked(areaOf(ROOMS.precinct), [0, -2.6]), true);
 });

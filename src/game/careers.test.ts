@@ -74,3 +74,10 @@ test("a job's shift never promotes a different career", () => {
   const before = { ramen: RANK_SHIFTS[1] - 1, boba: 0 };
   assert.equal(promotionFor(before, { ...before, boba: 1 }, "boba"), null);
 });
+
+test("patrol shifts are the police career and promote to Officer at three", () => {
+  assert.equal(careerOf("patrol"), "cop");
+  assert.equal(careerRank({ patrol: RANK_SHIFTS[1] - 1 }, "cop"), 0);
+  assert.equal(careerRank({ patrol: RANK_SHIFTS[1] }, "cop"), 1);
+  assert.equal(CAREER_DEFS.cop.ranks[1], "Officer");
+});

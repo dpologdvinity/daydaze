@@ -3,12 +3,35 @@
 // cleaning in progression.ts stays light. Add a kind here, in `CITY_EVENTS`
 // and in `cityEventAt`; a save's claims are keyed by it.
 
-export const CITY_EVENT_KINDS = ["heist", "chase"] as const;
+export const CITY_EVENT_KINDS = [
+  "heist",
+  "chase",
+  "flashmob",
+  "celebrity",
+  "storm",
+  "blackout",
+] as const;
 export type CityEventKind = (typeof CITY_EVENT_KINDS)[number];
 
-/** Street XP for joining each kind (here, not with the titles, so the save's
+/** XP for joining each kind (here, not with the titles, so the save's
  * reward code stays out of the scheduler's imports). */
 export const CITY_EVENT_XP: Record<CityEventKind, number> = {
   heist: 60,
   chase: 60,
+  flashmob: 50,
+  celebrity: 50,
+  storm: 40,
+  blackout: 60,
+};
+
+/** The ladder each kind pays into (a literal union, not progression.ts's
+ * Ladder, which would make an import cycle): crime, chaos, storms and blackouts pay Street, a crowd you
+ * join for the fun of it pays Fame. */
+export const CITY_EVENT_LADDER: Record<CityEventKind, "street" | "fame"> = {
+  heist: "street",
+  chase: "street",
+  flashmob: "fame",
+  celebrity: "fame",
+  storm: "street",
+  blackout: "street",
 };

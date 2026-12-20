@@ -4,11 +4,19 @@
 // agents: keep edits small and additive. A new room also needs its key in
 // rooms.test.ts, ROOM_HINTS, ROOM_SHOTS, SCENES and a city door.
 
+import * as PULSE_DECOR from "./pulseDecor.ts";
+import { BLOCKERS as VIOLET_HOUR_BLOCKERS } from "./violetHourDecor.ts";
 import * as LUNE from "./lune.ts";
 import * as OPEN_WATER from "./openWater.ts";
 import * as REEF from "./dive.ts";
 import { CITY_AREA, CITY_BOUNDS, CITY_SPAWN } from "./city/layout.ts";
-import { PULSE_FLOOR, VELVET_ROOM_FLOOR } from "./clubFloors.ts";
+import {
+  AQUARIUM_FLOOR,
+  POTTERY_BLOCKERS,
+  POTTERY_FLOOR,
+  PULSE_FLOOR,
+  VELVET_ROOM_FLOOR,
+} from "./clubFloors.ts";
 import { FOOD_ROOM_EXITS } from "./food/storefronts.ts";
 import {
   INTERIOR_EXIT,
@@ -82,9 +90,11 @@ import {
 } from "./lagoonLinks.ts";
 import * as DOME from "./dome.ts";
 import * as KAMAYAN from "./kamayanHall.ts";
+import * as UBE_BAKERY from "./ubeBakery.ts";
 import * as GALLERIA from "./galleria.ts";
 import * as RINK from "./rollerRink.ts";
 import * as SKATEPARK from "./skatepark.ts";
+import { TROPHY_BLOCKER as SPEEDWAY_TROPHY_BLOCKER } from "./speedway/layout.ts";
 import * as GRIDIRON from "./gridiron.ts";
 import * as RANGE from "./drivingRange.ts";
 import * as GYM from "./gym.ts";
@@ -286,15 +296,6 @@ const APARTMENT_FLOOR: readonly Vec2[] = [
 
 // Jail: a 12 m x 8 m cell block. The cells line the back, the yard is the
 // front strip and the guard's desk sits by the gate.
-// The Aquarium, behind its Park Avenue door in Uptown: a 16 m x 14 m hall.
-// The shark tunnel runs down the middle (z -6..1), the jellyfish room is the
-// left bay and the reef wall the right; the touch pool sits by the door.
-const AQUARIUM_FLOOR: readonly Vec2[] = [
-  [-8, -7],
-  [8, -7],
-  [8, 7],
-  [-8, 7],
-];
 
 /** Where the Aquarium's Park Avenue door stands and its exit lands. */
 export const AQUARIUM_DOOR = {
@@ -398,6 +399,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "pulse",
     name: "Pulse",
     walkable: PULSE_FLOOR,
+    blockers: PULSE_DECOR.BLOCKERS,
     spawn: { position: [0, 2.6], yaw: Math.PI },
     portals: [
       {
@@ -415,6 +417,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "violet-hour",
     name: "The Violet Hour",
     walkable: VIOLET_HOUR_FLOOR,
+    blockers: VIOLET_HOUR_BLOCKERS,
     spawn: { position: [0, 2.6], yaw: Math.PI },
     portals: [
       {
@@ -541,6 +544,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "speedway",
     name: "The Speedway",
     walkable: SPEEDWAY_FLOOR,
+    blockers: [SPEEDWAY_TROPHY_BLOCKER],
     spawn: { position: [-8, 0], yaw: Math.PI / 2 },
     portals: [
       {
@@ -568,7 +572,10 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     "boba-matcha",
     "Jade Whisk Matcha and Pearl Ledger Boba",
   ),
-  "ube-bakery": foodRoom("ube-bakery", "Purple Pandesal Bakery"),
+  "ube-bakery": {
+    ...foodRoom("ube-bakery", "Purple Pandesal Bakery"),
+    blockers: UBE_BAKERY.BLOCKERS,
+  },
   // the sit-down restaurant: the food rooms' door, its own bigger floor
   "kamayan-hall": {
     ...foodRoom("kamayan-hall", "Lechon and Kamayan Hall"),
@@ -780,20 +787,8 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
   pottery: {
     id: "pottery",
     name: "Clay Day",
-    walkable: [
-      [-6, -4.8],
-      [6, -4.8],
-      [6, 5],
-      [-6, 5],
-    ],
-    blockers: [
-      box(-4.8, -2.7, -3.2, -0.9),
-      box(2.2, -2.7, 3.8, -0.9),
-      box(-0.8, -2.7, 0.8, -0.9),
-      box(-5.9, -4.8, 1.8, -3.7),
-      box(3.8, -4.8, 5.8, -3),
-      box(4.25, 0.05, 5.35, 2.15),
-    ],
+    walkable: POTTERY_FLOOR,
+    blockers: POTTERY_BLOCKERS,
     spawn: { position: [0, 3.4], yaw: Math.PI },
     portals: [
       {
@@ -1660,6 +1655,24 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
         label: "Back to the city",
         target: "city",
         targetSpawn: { position: [-30, -11.5], yaw: 0 },
+      },
+    ],
+  },
+  precinct: {
+    id: "precinct",
+    name: "Daydaze Precinct",
+    walkable: JAIL_FLOOR,
+    // the front desk
+    blockers: [box(-1.6, -3.1, 1.6, -2.1)],
+    spawn: { position: [0, 2.6], yaw: Math.PI },
+    portals: [
+      {
+        id: "precinct-to-city",
+        position: [0, 3.6],
+        radius: 0.7,
+        label: "Back to the city",
+        target: "city",
+        targetSpawn: { position: [-88, -11.5], yaw: 0 },
       },
     ],
   },

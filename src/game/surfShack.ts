@@ -25,6 +25,9 @@ export const SURF_DOOR = {
 /** The shack on the east side, the board rack and the rental counter. */
 export const SHACK = { x0: 4.5, x1: 10, z0: 1.5, z1: 7 } as const;
 export const RACK = { x0: -9.6, x1: -6.4, z0: 3.6, z1: 4.4 } as const;
+/** The Sunset Barrel trophy stands on the rental counter's top, between the
+ * till and the shells; the counter is inside SHACK, which BLOCKERS keep solid. */
+export const TROPHY_SPOT = { x: SHACK.x0 + 0.3, y: 1.33, z: 4.45 } as const;
 export const RENTER: Vec2 = [5, 3];
 /** Two beach chairs on the sand, facing the water. */
 export const CHAIRS: readonly Vec2[] = [

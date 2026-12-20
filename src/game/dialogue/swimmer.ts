@@ -35,6 +35,56 @@ export const swimmerBank: RoleBank = {
     "Welcome back, swim buddy! Ready to float some more?",
   ],
   tapped: [
+    {
+      text: "I'm waxing up for the next set. The face is chest-deep and glassy today.",
+      when: { venue: "surf-shack" },
+      weight: 6,
+    },
+    {
+      text: "Rent the long board if you're new. A short board will humble you fast.",
+      when: { venue: "surf-shack" },
+      weight: 6,
+    },
+    {
+      text: "Kai's right about the pocket: stay in it and the wave does the work.",
+      when: { venue: "surf-shack" },
+      weight: 6,
+    },
+    {
+      text: "I wiped out three times this morning and honestly it was the best part.",
+      when: { venue: "surf-shack" },
+      weight: 6,
+    },
+    {
+      text: "Check the tide chart on the counter before you paddle. It changes everything.",
+      when: { venue: "surf-shack" },
+      weight: 6,
+    },
+    {
+      text: "Sunscreen on your nose first, then your shoulders. Trust the sunburned voice of experience.",
+      when: { venue: "surf-shack" },
+      weight: 6,
+    },
+    {
+      text: "That's the shop's old foam board by the rack. Everybody learns on it.",
+      when: { venue: "surf-shack" },
+      weight: 6,
+    },
+    {
+      text: "Salt in my hair, sand in my shoes, zero emails. This is the whole plan.",
+      when: { venue: "surf-shack" },
+      weight: 6,
+    },
+    {
+      text: "The cooler by the chairs has cold water in it. Help yourself, it's a community thing.",
+      when: { venue: "surf-shack" },
+      weight: 6,
+    },
+    {
+      text: "When the set rolls in, turn the board toward shore and paddle like you mean it.",
+      when: { venue: "surf-shack" },
+      weight: 6,
+    },
     "Hi! Yes, I'm swimming, but I can stop to chat for a sec.",
     "You poked me! I'm wet and happy, what's up?",
     "Need a pool buddy or just a friendly face? Both are good.",

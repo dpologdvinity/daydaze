@@ -16,11 +16,20 @@ import {
   type BumperSession,
   type Session,
 } from "../../game/speedway/session.ts";
-import { ARENA_ORIGIN, TRACK_ORIGINS } from "../../game/speedway/layout.ts";
+import {
+  ARENA_ORIGIN,
+  TRACK_ORIGINS,
+  TROPHY_DISPLAY,
+} from "../../game/speedway/layout.ts";
 import { startFriendRace } from "../../game/speedway/friendRace.ts";
 import { finishedFriendRace } from "../net/raceFriend.ts";
 import { SPEEDWAY_SPOTS } from "../../game/speedway/spots.ts";
-import { TRACKS, type Track } from "../../game/speedway/track.ts";
+import {
+  TRACKS,
+  bankHeight,
+  bankRoll,
+  type Track,
+} from "../../game/speedway/track.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import {
   driving,
@@ -58,6 +67,33 @@ import { StockCarMesh } from "./speedway/StockCarMesh.tsx";
 import { STOCK_LIVERIES } from "./speedway/stockCarArt.ts";
 import { pinkSlipDesk } from "./speedway/pinkSlipDesk.ts";
 import { RaceTrack } from "./speedway/Track.tsx";
+import { Prop } from "./shared/Prop.tsx";
+import { TrophyPlinth } from "./shared/TrophyPlinth.tsx";
+import { meshyDir } from "../../game/meshyModels.ts";
+
+/** The Turbine Trophy (Meshy, 34 cm) fitted at 2.6x on a podium plinth on the
+ * apron, between the race spots and the grandstand. */
+function TrophyPodium() {
+  return (
+    <TrophyPlinth
+      at={[TROPHY_DISPLAY.x, TROPHY_DISPLAY.z]}
+      half={TROPHY_DISPLAY.half}
+      body="#241d40"
+      band={NEON_HEX.cyan}
+      trim={NEON_HEX.pink}
+      pool
+    >
+      <Prop
+        model="starlight-race-comet-cup"
+        dir={meshyDir("starlight-race-comet-cup")}
+        width={0.9}
+        depth={0.45}
+        height={0.8}
+      />
+    </TrophyPlinth>
+  );
+}
+const NEON_HEX = { cyan: "#4fe3ff", pink: "#ff4fb3" } as const;
 
 type RaceSetup = { track: Track; origin: Vec2; skill: BotSkill };
 
@@ -129,16 +165,23 @@ function place(
   b: CarState,
   alpha: number,
   origin: Vec2,
+  track?: Track,
 ) {
   if (!group) return;
   group.visible = true;
+  const x = a.position[0] + (b.position[0] - a.position[0]) * alpha;
+  const z = a.position[1] + (b.position[1] - a.position[1]) * alpha;
   group.position.set(
-    origin[0] + a.position[0] + (b.position[0] - a.position[0]) * alpha,
-    0,
-    origin[1] + a.position[1] + (b.position[1] - a.position[1]) * alpha,
+    origin[0] + x,
+    // a banked turn lifts the road: ride on it, not under it
+    track ? bankHeight(track, x, z) : 0,
+    origin[1] + z,
   );
   const turn = b.yaw - a.yaw;
-  group.rotation.y = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
+  const yaw = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
+  group.rotation.y = yaw;
+  // lie on the banked road; bumper cars pass no track and stay level
+  group.rotation.z = track ? bankRoll(track, x, z, yaw) : 0;
 }
 
 type BumperSeat = NonNullable<Player["seat"]>;
@@ -362,6 +405,7 @@ export function Speedway({
           cars[i].state,
           alpha,
           origin.current,
+          session.track,
         );
       }
       for (let i = cars.length; i < active.length; i++) {
@@ -458,6 +502,7 @@ export function Speedway({
         origin={RACES["race-boardwalk"].origin}
       />
       <BumperArena />
+      <TrophyPodium />
       <Suspense fallback={null}>
         {pinkPlayer && (
           <CarMesh

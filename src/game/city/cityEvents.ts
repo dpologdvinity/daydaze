@@ -1,5 +1,6 @@
 // City events that come to you: a heist going off at City Trust, a police
-// chase tearing through downtown. This names the one that is live on the
+// chase tearing through downtown, a flash mob or a celebrity sighting in
+// Downtown Plaza, a storm or a blackout over the whole city. This names the one that is live on the
 // shared event clock, where it is, and who is close enough to join (joining
 // pays XP once per occurrence, see progression/activities.ts). The heist and
 // chase themselves are scheduled and animated by heist.ts and chase.ts, so
@@ -14,6 +15,25 @@ import {
   chaseFrame,
   chaseInto,
 } from "./chase.ts";
+import {
+  CELEBRITY_LENGTH,
+  CELEBRITY_SLOT,
+  celebrityInto,
+  celebrityWhere,
+} from "./celebrity.ts";
+import {
+  FLASHMOB_LENGTH,
+  FLASHMOB_SLOT,
+  flashMobInto,
+  flashMobSpot,
+} from "./flashMob.ts";
+import { STORM_LENGTH, STORM_SHELTER, STORM_SLOT, stormInto } from "./storm.ts";
+import {
+  BLACKOUT_LENGTH,
+  BLACKOUT_SLOT,
+  SUBSTATION,
+  blackoutInto,
+} from "./blackout.ts";
 import { BANK_DOOR, HEIST_LENGTH, HEIST_SLOT, heistInto } from "./heist.ts";
 
 /** How close, in meters, you must be to the action to join it. */
@@ -23,6 +43,8 @@ export type CityEventDef = {
   title: string;
   /** The popup's line while it is on. */
   blurb: string;
+  /** The Join button's label when it is not just "Join". */
+  join?: string;
 };
 
 export const CITY_EVENTS: Record<CityEventKind, CityEventDef> = {
@@ -34,6 +56,24 @@ export const CITY_EVENTS: Record<CityEventKind, CityEventDef> = {
   chase: {
     title: "Police chase",
     blurb: "Squad cars are tearing through downtown after a sports car.",
+  },
+  flashmob: {
+    title: "Flash mob",
+    blurb: "Strangers in Downtown Plaza just broke into the same dance.",
+  },
+  celebrity: {
+    title: "Celebrity sighting",
+    blurb: "Word is a star is strolling through Downtown Plaza. Find her.",
+  },
+  storm: {
+    title: "Thunderstorm",
+    blurb: "Thunder over the whole city. Duck under cover in Downtown Plaza.",
+    join: "Ride it out",
+  },
+  blackout: {
+    title: "Blackout",
+    blurb: "The grid is down. The crew at the plaza substation needs a hand.",
+    join: "Help out",
   },
 };
 
@@ -62,6 +102,48 @@ export function cityEventAt(kind: CityEventKind, t: number): CityEvent | null {
           left: HEIST_LENGTH - into,
         };
   }
+  if (kind === "flashmob") {
+    const into = flashMobInto(t);
+    if (into === null) return null;
+    const slot = Math.floor(t / FLASHMOB_SLOT);
+    return {
+      kind,
+      slot,
+      where: flashMobSpot(slot),
+      left: FLASHMOB_LENGTH - into,
+    };
+  }
+  if (kind === "celebrity") {
+    const into = celebrityInto(t);
+    if (into === null) return null;
+    const slot = Math.floor(t / CELEBRITY_SLOT);
+    return {
+      kind,
+      slot,
+      where: celebrityWhere(slot, into),
+      left: CELEBRITY_LENGTH - into,
+    };
+  }
+  if (kind === "storm") {
+    const into = stormInto(t);
+    if (into === null) return null;
+    return {
+      kind,
+      slot: Math.floor(t / STORM_SLOT),
+      where: STORM_SHELTER,
+      left: STORM_LENGTH - into,
+    };
+  }
+  if (kind === "blackout") {
+    const into = blackoutInto(t);
+    if (into === null) return null;
+    return {
+      kind,
+      slot: Math.floor(t / BLACKOUT_SLOT),
+      where: SUBSTATION,
+      left: BLACKOUT_LENGTH - into,
+    };
+  }
   const into = chaseInto(t);
   if (into === null || !chaseFrame(t, scratchChase)) return null;
   const { x, z } = scratchChase.fleeing;
@@ -71,6 +153,27 @@ export function cityEventAt(kind: CityEventKind, t: number): CityEvent | null {
     where: [x, z],
     left: CHASE_LENGTH - into,
   };
+}
+
+/** Which of several live events to offer: the nearest one `at` can join, else
+ * the nearest of all, so a far-off heist never hides a flash mob you are
+ * standing in. Null for none. */
+export function pickOffer(
+  events: readonly CityEvent[],
+  at: Vec2,
+): CityEvent | null {
+  let best: CityEvent | null = null;
+  for (const event of events) {
+    if (best === null) {
+      best = event;
+      continue;
+    }
+    const nearer = distanceTo(event, at) < distanceTo(best, at);
+    const joinable = canJoin(event, at);
+    const bestJoinable = canJoin(best, at);
+    if (joinable !== bestJoinable ? joinable : nearer) best = event;
+  }
+  return best;
 }
 
 /** Meters from `at` to the event's action. */

@@ -3983,6 +3983,33 @@ test("Trivia night: the host's pad opens a hosted round, and only on the night",
   expect(errors).toEqual([]);
 });
 
+test("Game-show night: the host's pad opens Buzzer & Wheel, and only on the night", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto(`${STILL}&room=hotel-rooftop&night=game-show-night`);
+  await page
+    .getByRole("button", { name: "Play Buzzer & Wheel with the host" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Buzzer & Wheel" });
+  await expect(dialog.getByText("Host:")).toBeVisible();
+  await dialog.getByRole("button", { name: "Play" }).click();
+  await expect(dialog.getByText("Round 1 of 8")).toBeVisible();
+  // buzz on the first clue, answer, and see the right one lit
+  await dialog.getByRole("button", { name: "Buzz in!" }).click();
+  await dialog.locator(".gs-answer").first().click();
+  await expect(dialog.locator('.gs-answer[data-state="right"]')).toBeVisible();
+  await dialog.getByRole("button", { name: "Close Buzzer & Wheel" }).click();
+  await expect(dialog).toBeHidden();
+  // another night on the same roof has no host and no button
+  await page.goto(`${STILL}&room=hotel-rooftop&night=stargazing`);
+  await expect(roomTitle(page)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Play Buzzer & Wheel with the host" }),
+  ).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 for (const room of [
   "rooftop-bar",
   "sugar-rush",
@@ -6061,4 +6088,37 @@ test("hospital treatment charges once and recovery survives reload", async ({
     .poll(async () => (await readSave(page)).injury?.endsAt)
     .toBe(treated?.endsAt);
   expect((await readSave(page)).coins).toBe(80);
+});
+
+test("precinct: a patrol shift shows a call and four ways to handle it", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.goto(`${STILL}&room=precinct`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  await expect(roomTitle(page)).toHaveText("Daydaze Precinct");
+  await page.getByRole("button", { name: "Start patrol" }).click();
+  for (const name of ["Warn", "Ticket", "Escort", "Help"])
+    await expect(page.getByRole("button", { name })).toBeVisible();
+  await page.getByRole("button", { name: /^Warn/ }).click();
+  await expect(page.getByLabel("Shift")).toContainText("2/8");
+});
+
+test("precinct: completing a patrol pays Street XP", async ({ page }) => {
+  test.setTimeout(330_000);
+  await page.goto(`${STILL}&room=precinct`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  await page.getByRole("button", { name: "Start patrol" }).click();
+  const panel = page.getByRole("region", { name: "Patrol" });
+  for (let i = 0; i < 8; i++) {
+    await expect(panel.getByLabel("Shift")).toContainText(`${i + 1}/8`);
+    await panel.getByRole("button", { name: /^Warn/ }).click();
+  }
+  await expect(
+    panel.getByRole("status").filter({ hasText: "Paid" }),
+  ).toContainText("Street XP");
 });

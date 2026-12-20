@@ -46,6 +46,7 @@ touches alcohol; the host and lines are all-ages.
 ## Follow-ups
 
 - A server-kept scoreboard that survives leaving the room, and team picking.
-- Game-show night: a buzzer-and-wheel format in the Hotel Rooftop.
+- Game-show night: a buzzer-and-wheel format in the Hotel Rooftop (done, see
+  [game-show night](2026-12-19-game-show-night.md)).
 - Murder-mystery night: a handwritten clue script, suspects as NPCs, an
   accusation at the end, in the Back Room.
