@@ -1,7 +1,7 @@
 // Development appearance workbench: edit the actual doll and save art settings.
 import { useCallback, useEffect, useRef, useState } from "react";
 import savedAppearance from "../appearance.json?raw";
-import { BODY_LABELS, BODY_TRAITS } from "../../../game/body.ts";
+import { BODY_LABELS, BODY_TRAITS, clampTrait } from "../../../game/body.ts";
 import {
   BODIES,
   bodyOf,
@@ -688,7 +688,7 @@ export function CharacterLab() {
                     onChange={(n) =>
                       change({
                         ...session,
-                        body: { ...session.body, [trait]: n },
+                        body: { ...session.body, [trait]: clampTrait(n) },
                       })
                     }
                   />

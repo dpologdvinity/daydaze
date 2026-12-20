@@ -130,3 +130,42 @@ test("edited materials follow delayed face maps while preserving their overrides
   assert.equal(mesh.material.opacity, 0.6);
   edits.dispose();
 });
+
+test("material edits preserve LOD visibility while explicit hiding survives a LOD update", () => {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(),
+    new THREE.MeshStandardMaterial(),
+  );
+  mesh.visible = false;
+  const edits = new AppearanceEdits();
+  edits.register("body:feminine", [mesh]);
+  const part = { ...defaultPartEdit(), opacity: 0.5 };
+  edits.update({ version: 1, bones: {}, parts: { "body:feminine": part } });
+  mesh.visible = true;
+  edits.synchronize();
+  assert.equal(mesh.visible, true);
+  edits.update({
+    version: 1,
+    bones: {},
+    parts: { "body:feminine": { ...part, visible: false } },
+  });
+  mesh.visible = true;
+  edits.synchronize();
+  assert.equal(mesh.visible, false);
+  edits.dispose();
+});
+
+test("unused art edits and material-only edits leave geometry unallocated", () => {
+  const geometry = new THREE.BoxGeometry();
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial());
+  const edits = new AppearanceEdits();
+  edits.register("body:feminine", [mesh]);
+  assert.equal(geometry.boundingBox, null);
+  edits.update({
+    version: 1,
+    bones: {},
+    parts: { "body:feminine": { ...defaultPartEdit(), opacity: 0.7 } },
+  });
+  assert.equal(mesh.geometry, geometry);
+  edits.dispose();
+});

@@ -1,6 +1,6 @@
 // First, so the content tier is set before any tier-dependent data builds.
 import "./adult.ts";
-import { StrictMode, Suspense, lazy } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { setConsoleFunction } from "three";
 import { loadDialogue } from "../game/dialogue/pick.ts";
@@ -55,24 +55,12 @@ afterSceneReady(
 // return visits load the game's files from the service worker's cache
 registerServiceWorker();
 
-const Entry =
-  import.meta.env.DEV &&
-  new URLSearchParams(location.search).get("lab") === "character"
-    ? lazy(() =>
-        import("./avatar/lab/CharacterLab.tsx").then((m) => ({
-          default: m.CharacterLab,
-        })),
-      )
-    : App;
-
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html is missing #root.");
 createRoot(root).render(
   <StrictMode>
     <ReloadBoundary>
-      <Suspense fallback={<p>Loading character studio…</p>}>
-        <Entry />
-      </Suspense>
+      <App />
     </ReloadBoundary>
   </StrictMode>,
 );

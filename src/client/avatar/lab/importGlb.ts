@@ -132,16 +132,24 @@ export function disposeImported(scene: THREE.Object3D) {
 /** Initial native fitting, kept with the imported asset. */
 export function nativeFit(scene: THREE.Object3D) {
   scene.updateWorldMatrix(true, true);
+  scene.updateMatrixWorld(true);
   const bounds = new THREE.Box3();
   const parentInverse = scene.parent
     ? scene.parent.matrixWorld.clone().invert()
     : new THREE.Matrix4();
   scene.traverse((node) => {
     if (!isMesh(node)) return;
-    node.geometry.computeBoundingBox();
-    if (node.geometry.boundingBox)
+    let localBounds: THREE.Box3 | null;
+    if (isSkinnedMesh(node)) {
+      node.computeBoundingBox();
+      localBounds = node.boundingBox;
+    } else {
+      node.geometry.computeBoundingBox();
+      localBounds = node.geometry.boundingBox;
+    }
+    if (localBounds)
       bounds.union(
-        node.geometry.boundingBox
+        localBounds
           .clone()
           .applyMatrix4(
             new THREE.Matrix4().multiplyMatrices(

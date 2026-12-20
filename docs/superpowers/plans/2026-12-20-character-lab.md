@@ -29,22 +29,35 @@ tracked JSON configuration, using a revision check.
 
 ## Task 1: Appearance settings and application
 
-- [ ] Add failing tests for validation, transforms, materials and restoration.
-- [ ] Implement settings types, tracked defaults and a reversible mesh adapter.
-- [ ] Integrate part registration and build-specific bone scales with HumanDoll.
-- [ ] Run focused Node tests and commit.
+- [x] Add failing tests for validation, transforms, materials and restoration.
+- [x] Implement settings types, tracked defaults and a reversible mesh adapter.
+- [x] Integrate part registration and build-specific bone scales with HumanDoll.
+- [x] Run focused Node tests and commit.
 
 ## Task 2: Editable studio
 
-- [ ] Build a lazy development entry and wardrobe link.
-- [ ] Add part/mesh selection, transforms, materials, body/face and bone controls.
-- [ ] Add local GLB loading, attachment, morph controls and lifecycle cleanup.
-- [ ] Add history, presets, import/export, camera views and screenshots.
+- [x] Build a standalone development entry and wardrobe link.
+- [x] Add part/mesh selection, transforms, materials, body/face and bone controls.
+- [x] Add local GLB loading, attachment, morph controls and lifecycle cleanup.
+- [x] Add history, presets, import/export, camera views and screenshots.
 
 ## Task 3: Source saving, instructions and verification
 
-- [ ] Test a development-only fixed-path writer with validation and revisions.
-- [ ] Add Save to code, conflict/error feedback and source diff preview.
-- [ ] Add in-app help and a repository usage guide.
-- [ ] Run focused browser checks, inspect screenshots, open draft PR.
+- [x] Test a development-only fixed-path writer with validation and revisions.
+- [x] Add Save to code, conflict/error feedback and source diff preview.
+- [x] Add in-app help and a repository usage guide.
+- [x] Run focused browser checks, inspect screenshots, open draft PR.
 - [ ] Address CI/reviews, review current-head screenshots and land the PR.
+
+## Review record
+
+Fresh reviewer found late face-texture synchronization and attachment-dependent
+import fitting bugs. Both received failing regression tests and fixes. Further
+checks cover compressed skinned bounds, LOD visibility, and avoiding geometry
+copies for unused/material-only edits. Thirteen focused Node tests pass; the
+focused browser interaction test passes. Studio and imported-hair screenshots
+were inspected. A production build passed without the editor entry.
+
+Remote validation and landing remain pending GitHub's hosted-runner backlog
+(issue #980). Do not merge before required checks and current-head screenshots
+are reviewed. No design rulings or deferred minor findings remain.

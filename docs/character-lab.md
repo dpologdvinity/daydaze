@@ -30,8 +30,8 @@ be edited independently: moving an earring does not move a necklace.
 ## Move and reshape pieces
 
 **Move, rotate & resize** provides sliders and numeric fields. X is left/right,
-Y up/down and Z front/back in model space. Game asset moves use meters;
-rotation uses degrees. Size 1 is original; 0.5 is half size and 2 is double.
+Y up/down and Z front/back in model space. Move values use the model’s local units; compressed models can have a
+different scale. Start with small moves. Rotation uses degrees. Size 1 is original; 0.5 is half size and 2 is double.
 **Uniform size** changes all three axes together. Individual **Size X/Y/Z**
 changes width, height and depth independently.
 

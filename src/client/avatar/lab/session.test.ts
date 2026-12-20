@@ -96,3 +96,27 @@ test("native import fitting does not include a previous attachment's transforms"
   assert.ok(Math.abs(after.scale - original.scale) < 1e-6);
   assert.ok(after.center.distanceTo(original.center) < 1e-6);
 });
+
+test("native fitting measures skinned positions after inverse-bind dequantization", () => {
+  const geometry = new THREE.BoxGeometry(1, 2, 1);
+  const count = geometry.getAttribute("position").count;
+  geometry.setAttribute(
+    "skinIndex",
+    new THREE.Uint16BufferAttribute(new Uint16Array(count * 4), 4),
+  );
+  const weights = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) weights[i * 4] = 1;
+  geometry.setAttribute("skinWeight", new THREE.BufferAttribute(weights, 4));
+  const bone = new THREE.Bone();
+  const mesh = new THREE.SkinnedMesh(
+    geometry,
+    new THREE.MeshStandardMaterial(),
+  );
+  mesh.bind(
+    new THREE.Skeleton([bone], [new THREE.Matrix4().makeScale(2, 2, 2)]),
+    new THREE.Matrix4(),
+  );
+  const scene = new THREE.Group();
+  scene.add(bone, mesh);
+  assert.ok(Math.abs(nativeFit(scene).scale - 0.175) < 1e-6);
+});

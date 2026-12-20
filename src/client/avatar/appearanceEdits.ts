@@ -111,18 +111,44 @@ function changeMaterial(material: THREE.Material, edit: PartEdit) {
   material.needsUpdate = true;
 }
 
-const MATERIAL_MAPS = [
-  "map",
-  "normalMap",
-  "alphaMap",
-  "roughnessMap",
-  "metalnessMap",
-  "aoMap",
-  "emissiveMap",
-  "bumpMap",
-  "displacementMap",
-  "envMap",
-] as const;
+function syncMaterialMaps(
+  copy: THREE.MeshStandardMaterial,
+  source: THREE.MeshStandardMaterial,
+) {
+  const changed =
+    copy.map !== source.map ||
+    copy.normalMap !== source.normalMap ||
+    copy.alphaMap !== source.alphaMap ||
+    copy.roughnessMap !== source.roughnessMap ||
+    copy.metalnessMap !== source.metalnessMap ||
+    copy.aoMap !== source.aoMap ||
+    copy.emissiveMap !== source.emissiveMap ||
+    copy.bumpMap !== source.bumpMap ||
+    copy.displacementMap !== source.displacementMap ||
+    copy.envMap !== source.envMap;
+  if (!changed) return;
+  copy.map = source.map;
+  copy.normalMap = source.normalMap;
+  copy.alphaMap = source.alphaMap;
+  copy.roughnessMap = source.roughnessMap;
+  copy.metalnessMap = source.metalnessMap;
+  copy.aoMap = source.aoMap;
+  copy.emissiveMap = source.emissiveMap;
+  copy.bumpMap = source.bumpMap;
+  copy.displacementMap = source.displacementMap;
+  copy.envMap = source.envMap;
+  copy.needsUpdate = true;
+}
+
+function hasTransformEdit(edit: PartEdit | undefined) {
+  return (
+    edit &&
+    (edit.position.some((n) => n !== 0) ||
+      edit.rotation.some((n) => n !== 0) ||
+      edit.scale.some((n) => n !== 1))
+  );
+}
+
 function hasMaterialEdit(edit: PartEdit | undefined) {
   return (
     edit &&
@@ -198,15 +224,8 @@ export class AppearanceEdits {
           !(copy instanceof THREE.MeshStandardMaterial)
         )
           continue;
-        let changed = false;
-        for (const key of MATERIAL_MAPS) {
-          if (copy[key] !== source[key]) {
-            copy[key] = source[key];
-            changed = true;
-          }
-        }
+        syncMaterialMaps(copy, source);
         if (!original.colorOverride) copy.color.copy(source.color);
-        if (changed) copy.needsUpdate = true;
       }
     }
   }
@@ -229,56 +248,73 @@ export class AppearanceEdits {
     original.materials = [];
   }
 
+  private shade(
+    original: Original,
+    partEdit: PartEdit | undefined,
+    meshEdit: PartEdit | undefined,
+  ) {
+    if (!hasMaterialEdit(partEdit) && !hasMaterialEdit(meshEdit)) return;
+    const sources = Array.isArray(original.material)
+      ? original.material
+      : [original.material];
+    original.colorOverride = Boolean(partEdit?.color || meshEdit?.color);
+    original.materials = sources.map((source) => {
+      const material = source.clone();
+      material.onBeforeCompile = source.onBeforeCompile;
+      material.customProgramCacheKey = source.customProgramCacheKey;
+      if (partEdit) changeMaterial(material, partEdit);
+      if (meshEdit) changeMaterial(material, meshEdit);
+      return material;
+    });
+    original.mesh.material = Array.isArray(original.material)
+      ? original.materials
+      : (original.materials[0] ?? original.material);
+    this.materialCopies.add(original);
+  }
+
   private apply(key: string, originals: Original[]) {
     const partEdit = this.settings.parts[key];
-    const bounds = new THREE.Box3();
-    for (const original of originals) {
-      original.geometry.computeBoundingBox();
-      if (original.geometry.boundingBox)
-        bounds.union(original.geometry.boundingBox);
+    const meshEdits = originals.map(
+      (original, index) =>
+        this.settings.parts[meshEditKey(key, original.mesh.name, index)],
+    );
+    if (!partEdit && !meshEdits.some(Boolean)) return;
+    const pivot = new THREE.Vector3();
+    if (hasTransformEdit(partEdit)) {
+      const bounds = new THREE.Box3();
+      for (const original of originals) {
+        if (!original.geometry.boundingBox)
+          original.geometry.computeBoundingBox();
+        if (original.geometry.boundingBox)
+          bounds.union(original.geometry.boundingBox);
+      }
+      if (!bounds.isEmpty()) bounds.getCenter(pivot);
     }
-    const pivot = bounds.isEmpty()
-      ? new THREE.Vector3()
-      : bounds.getCenter(new THREE.Vector3());
     originals.forEach((original, index) => {
-      const meshEdit =
-        this.settings.parts[meshEditKey(key, original.mesh.name, index)];
+      const meshEdit = meshEdits[index];
       if (!partEdit && !meshEdit) return;
-      const g = original.geometry.clone();
-      if (partEdit) transformGeometry(g, partEdit, pivot);
-      if (meshEdit) {
-        g.computeBoundingBox();
-        transformGeometry(
-          g,
-          meshEdit,
-          g.boundingBox?.getCenter(new THREE.Vector3()) ?? pivot,
-        );
+      if (hasTransformEdit(partEdit) || hasTransformEdit(meshEdit)) {
+        const g = original.geometry.clone();
+        if (partEdit && hasTransformEdit(partEdit))
+          transformGeometry(g, partEdit, pivot);
+        if (meshEdit && hasTransformEdit(meshEdit)) {
+          g.computeBoundingBox();
+          transformGeometry(
+            g,
+            meshEdit,
+            g.boundingBox?.getCenter(new THREE.Vector3()) ?? pivot,
+          );
+        }
+        original.mesh.geometry = g;
+        original.geometryCopy = g;
       }
-      original.mesh.geometry = g;
-      original.geometryCopy = g;
-      if (hasMaterialEdit(partEdit) || hasMaterialEdit(meshEdit)) {
-        const sources = Array.isArray(original.material)
-          ? original.material
-          : [original.material];
-        original.colorOverride = Boolean(partEdit?.color || meshEdit?.color);
-        original.materials = sources.map((source) => {
-          const material = source.clone();
-          material.onBeforeCompile = source.onBeforeCompile;
-          material.customProgramCacheKey = source.customProgramCacheKey;
-          if (partEdit) changeMaterial(material, partEdit);
-          if (meshEdit) changeMaterial(material, meshEdit);
-          return material;
-        });
-        original.mesh.material = Array.isArray(original.material)
-          ? original.materials
-          : (original.materials[0] ?? original.material);
-        this.materialCopies.add(original);
-      }
+      this.shade(original, partEdit, meshEdit);
       original.mesh.visible =
         original.visible &&
         (partEdit?.visible ?? true) &&
         (meshEdit?.visible ?? true);
-      if (!original.mesh.visible) this.hiddenMeshes.add(original.mesh);
+      if (partEdit?.visible === false || meshEdit?.visible === false)
+        this.hiddenMeshes.add(original.mesh);
     });
   }
 }

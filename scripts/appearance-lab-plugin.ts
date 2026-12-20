@@ -14,6 +14,15 @@ export function appearanceLabPlugin(): Plugin {
     configureServer(server) {
       const write = createAppearanceWriter(server.config.root);
       server.middlewares.use((req, res, next) => {
+        const url = new URL(req.url ?? "/", "http://localhost");
+        if (
+          url.pathname === "/" &&
+          url.searchParams.get("lab") === "character"
+        ) {
+          req.url = `/src/client/avatar/lab/index.html${url.search}`;
+          next();
+          return;
+        }
         if (req.url !== "/__character-lab/appearance") return next();
         res.setHeader("Content-Type", "application/json");
         res.setHeader("Cache-Control", "no-store");

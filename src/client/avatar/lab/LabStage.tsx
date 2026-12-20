@@ -15,7 +15,11 @@ import * as THREE from "three";
 import type { Look } from "../../../game/look.ts";
 import { HumanDoll } from "../human/HumanDoll.tsx";
 import { AppearanceEdits, type AppearancePart } from "../appearanceEdits.ts";
-import { defaultPartEdit, type PartEdit } from "../appearanceSettings.ts";
+import {
+  defaultPartEdit,
+  EMPTY_APPEARANCE,
+  type PartEdit,
+} from "../appearanceSettings.ts";
 import { isBone, isMesh } from "../../world/guards.ts";
 import type { ImportedGlb } from "./importGlb.ts";
 import type { LabSession } from "./session.ts";
@@ -73,11 +77,13 @@ function Imported({
   asset,
   session,
   onParts,
+  onSelect,
   doll,
 }: {
   asset: ImportedGlb;
   session: LabSession;
   onParts: (parts: AppearancePart[]) => void;
+  onSelect: (key: string) => void;
   doll: RefObject<THREE.Group | null>;
 }) {
   const attached = useRef<THREE.Group>(null);
@@ -143,7 +149,13 @@ function Imported({
   });
   const edit = session.appearance.parts[asset.key] ?? defaultPartEdit();
   return (
-    <group ref={attached}>
+    <group
+      ref={attached}
+      onPointerDown={(event) => {
+        event.stopPropagation();
+        onSelect(asset.key);
+      }}
+    >
       <group
         name="imported-fitting"
         visible={edit.visible}
@@ -247,6 +259,7 @@ function FittingGizmo({
 
 function Studio(props: Props) {
   const { onBones } = props;
+  const walking = useMemo(() => ({ current: { speed: 0.8 } }), []);
   const doll = useRef<THREE.Group>(null);
   const frames = useRef(0);
   const known = useRef("");
@@ -292,14 +305,24 @@ function Studio(props: Props) {
   }, [props.motion, props.session.look.body, onBones]);
   const scene = useThree((s) => s.scene);
   const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
   const compare = props.compare;
-  const previewLook: Look =
-    props.imported &&
-    props.session.attachment === "head" &&
-    props.session.hideGameHair &&
-    !compare
-      ? { ...props.session.look, hairStyle: "bald" }
-      : props.session.look;
+  const previewLook = useMemo<Look>(
+    () =>
+      props.imported &&
+      props.session.attachment === "head" &&
+      props.session.hideGameHair &&
+      !compare
+        ? { ...props.session.look, hairStyle: "bald" }
+        : props.session.look,
+    [
+      props.imported,
+      props.session.attachment,
+      props.session.hideGameHair,
+      props.session.look,
+      compare,
+    ],
+  );
   useFrame(({ camera }) => {
     frames.current++;
     if (props.motion === "still") {
@@ -313,6 +336,11 @@ function Studio(props: Props) {
       doll.current?.getObjectByName("lab-doll")?.userData.captureReady === true
         ? "true"
         : "false";
+    if (
+      props.motion === "still" &&
+      (gl.domElement.dataset.labReady !== "true" || frames.current < 12)
+    )
+      invalidate();
     gl.render(scene, camera);
   }, 1);
   return (
@@ -349,16 +377,12 @@ function Studio(props: Props) {
             look={previewLook}
             body={props.session.body}
             mood={props.motion === "dance" ? "dance" : "idle"}
-            walk={props.motion === "walk" ? { speed: 0.8 } : undefined}
+            walk={props.motion === "walk" ? walking : undefined}
             own
             joins={false}
-            capture
+            capture={props.motion === "still"}
             name="lab-doll"
-            appearance={
-              compare
-                ? { version: 1, parts: {}, bones: {} }
-                : props.session.appearance
-            }
+            appearance={compare ? EMPTY_APPEARANCE : props.session.appearance}
             onAppearanceParts={props.onParts}
           />
         </Suspense>
@@ -370,6 +394,7 @@ function Studio(props: Props) {
           session={props.session}
           doll={doll}
           onParts={props.onParts}
+          onSelect={props.onSelect}
         />
       )}
       {props.gizmo && props.selected && !compare && (
@@ -391,6 +416,7 @@ function Studio(props: Props) {
 export function LabStage(props: Props) {
   return (
     <Canvas
+      frameloop={props.motion === "still" ? "demand" : "always"}
       dpr={1}
       gl={{ antialias: true, preserveDrawingBuffer: true }}
       camera={{ position: [0, 1.05, 3.3], fov: 40, near: 0.02, far: 50 }}
