@@ -1,6 +1,6 @@
 // City events that come to you: a heist going off at City Trust, a police
 // chase tearing through downtown, a flash mob or a celebrity sighting in
-// Downtown Plaza. This names the one that is live on the
+// Downtown Plaza, a storm or a blackout over the whole city. This names the one that is live on the
 // shared event clock, where it is, and who is close enough to join (joining
 // pays XP once per occurrence, see progression/activities.ts). The heist and
 // chase themselves are scheduled and animated by heist.ts and chase.ts, so
@@ -27,6 +27,13 @@ import {
   flashMobInto,
   flashMobSpot,
 } from "./flashMob.ts";
+import { STORM_LENGTH, STORM_SHELTER, STORM_SLOT, stormInto } from "./storm.ts";
+import {
+  BLACKOUT_LENGTH,
+  BLACKOUT_SLOT,
+  SUBSTATION,
+  blackoutInto,
+} from "./blackout.ts";
 import { BANK_DOOR, HEIST_LENGTH, HEIST_SLOT, heistInto } from "./heist.ts";
 
 /** How close, in meters, you must be to the action to join it. */
@@ -36,6 +43,8 @@ export type CityEventDef = {
   title: string;
   /** The popup's line while it is on. */
   blurb: string;
+  /** The Join button's label when it is not just "Join". */
+  join?: string;
 };
 
 export const CITY_EVENTS: Record<CityEventKind, CityEventDef> = {
@@ -55,6 +64,16 @@ export const CITY_EVENTS: Record<CityEventKind, CityEventDef> = {
   celebrity: {
     title: "Celebrity sighting",
     blurb: "Word is a star is strolling through Downtown Plaza. Find her.",
+  },
+  storm: {
+    title: "Thunderstorm",
+    blurb: "Thunder over the whole city. Duck under cover in Downtown Plaza.",
+    join: "Ride it out",
+  },
+  blackout: {
+    title: "Blackout",
+    blurb: "The grid is down. The crew at the plaza substation needs a hand.",
+    join: "Help out",
   },
 };
 
@@ -103,6 +122,26 @@ export function cityEventAt(kind: CityEventKind, t: number): CityEvent | null {
       slot,
       where: celebrityWhere(slot, into),
       left: CELEBRITY_LENGTH - into,
+    };
+  }
+  if (kind === "storm") {
+    const into = stormInto(t);
+    if (into === null) return null;
+    return {
+      kind,
+      slot: Math.floor(t / STORM_SLOT),
+      where: STORM_SHELTER,
+      left: STORM_LENGTH - into,
+    };
+  }
+  if (kind === "blackout") {
+    const into = blackoutInto(t);
+    if (into === null) return null;
+    return {
+      kind,
+      slot: Math.floor(t / BLACKOUT_SLOT),
+      where: SUBSTATION,
+      left: BLACKOUT_LENGTH - into,
     };
   }
   const into = chaseInto(t);

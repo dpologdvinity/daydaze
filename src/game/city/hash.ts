@@ -12,6 +12,14 @@ export function hash(...n: number[]): number {
   return h;
 }
 
+/** `hash(a, b)` without the variadic array, for per-frame callers (the scene
+ * allocates nothing inside useFrame). Same value as `hash(a, b)`. */
+export function hash2(a: number, b: number): number {
+  let h = fract(Math.sin(0.37 * 91.3 + a * 17.7) * 43758.5453);
+  h = fract(Math.sin(h * 91.3 + b * 17.7) * 43758.5453);
+  return h;
+}
+
 export function pick<T>(list: readonly T[], r: number): T {
   return list[Math.min(list.length - 1, Math.floor(r * list.length))];
 }

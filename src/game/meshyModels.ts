@@ -26,6 +26,15 @@ export const MESHY_PROPS = {
   "orbit-orrery-pendant": "orbit",
   "violet-hour-vitrine": "violet-hour",
   "la-noche-marigold-proscenium": "la-noche",
+  "kamayan-hall-bamboo-proscenium": "kamayan-hall",
+  "kamayan-hall-feast-centerpiece": "kamayan-hall",
+  "daydaze-cookoff-golden-leaf": "kamayan-hall",
+  "halo-halo-haus-sundae-pediment": "halo-halo-haus",
+  "purple-pandesal-ube-display": "purple-pandesal-bakery",
+  "little-manila-tagpi-market-canopy": "little-manila-market-street",
+  "little-manila-sari-sari-corner-awning": "little-manila-market-street",
+  "east-district-jade-tile-moon-gate": "east-district-gate",
+  "east-district-celestial-lantern-finial": "east-district-roofline",
   "starlight-coaster-roof-crest": "starlight-coaster",
   "starlight-coaster-queue-portal": "starlight-coaster",
   "fairground-mango-comet-cart": "fairground-midway",
@@ -47,6 +56,12 @@ export const MESHY_PROPS = {
   | "orbit"
   | "violet-hour"
   | "la-noche"
+  | "kamayan-hall"
+  | "halo-halo-haus"
+  | "purple-pandesal-bakery"
+  | "little-manila-market-street"
+  | "east-district-gate"
+  | "east-district-roofline"
   | "fairground-midway"
   | "kiddie-land"
   | "starlight-coaster"
