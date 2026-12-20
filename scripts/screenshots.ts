@@ -3003,11 +3003,11 @@ const SHOTS: {
     act: furnitureReady,
   },
   {
-    // the thunderstorm: forced storm weather over Downtown Plaza, 100 s in
+    // the thunderstorm at midday: forced storm weather over Downtown Plaza, 100 s in
     // (full strength; held under a lightning-free moment is not guaranteed,
     // the steady storm lighting is what the shot judges)
     name: "city-storm",
-    query: "room=city&view=room&time=21:00&storm=100&at=0,24&cam=0,2,30,0,30,8",
+    query: "room=city&view=room&time=14:00&storm=100&at=0,24&cam=0,2,30,0,30,8",
     act: furnitureReady,
   },
   {
