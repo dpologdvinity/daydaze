@@ -113,9 +113,9 @@ function Reflections() {
 }
 
 // The moon crown: the Meshy ring laid flat over the dance floor, its tufted
-// face down, hung from the ceiling by four fine brass cables. The ring's
-// height becomes its depth (z) and its thickness its height (y), so the model's
-// bottom-center pivot sits at the ring's near edge.
+// face up toward the room's high camera, hung from the ceiling by four fine
+// brass cables. The ring's height becomes its depth (-z) and its thickness its
+// height (y), so the model's bottom-center pivot sits at the ring's south edge.
 function Crown() {
   const depth = CROWN_MODEL.h * CROWN_SCALE;
   const cables = useMemo(() => {
@@ -143,8 +143,8 @@ function Crown() {
         width={CROWN_MODEL.w * CROWN_SCALE}
         depth={CROWN_MODEL.d * CROWN_SCALE}
         height={depth}
-        position={[CROWN_AT[0], CROWN_Y, CROWN_AT[1] - depth / 2]}
-        rotation-x={Math.PI / 2}
+        position={[CROWN_AT[0], CROWN_Y, CROWN_AT[1] + depth / 2]}
+        rotation-x={-Math.PI / 2}
       />
       <primitive object={cables} />
     </>

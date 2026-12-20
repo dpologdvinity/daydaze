@@ -59,8 +59,8 @@ export const STOOL_XS: readonly number[] = [-2, -1.4, -0.8, -0.2, 0.4];
 export const STOOL_Z = -4.05;
 
 /**
- * The moon crown hangs flat over the dance floor like a halo, face down, so
- * the floor stays open and its underside clears every head. It is 0.66 scale:
+ * The moon crown hangs flat over the dance floor like a halo, tufted face up to
+ * the room's high camera, so the floor stays open and its underside clears every head. It is 0.66 scale:
  * 3.3 m across and 3.15 m deep, centered on the dance floor (x and z of DANCE
  * in the client's velvet/layout.ts), its middle CROWN_Y up under the 3.5 m ceiling.
  */
