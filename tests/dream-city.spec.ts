@@ -211,29 +211,51 @@ for (const venue of [
             { timeout: 200_000 },
           )
           .toBe(true);
-      // the room loads under Suspense and its materials compile over the
-      // next frames: sample the counters until two refreshes in a row agree
-      return canvas.evaluate(
-        (element) =>
+      // The room loads under Suspense and its materials compile over the
+      // next frames, so read the renderer's own counters (the canvas's
+      // data-calls refresh only every 30th frame, minutes apart on this
+      // software renderer) until they hold still for 8 s.
+      return page.evaluate(
+        () =>
           new Promise<{ calls: number; triangles: number }>((resolve) => {
-            let last = "";
-            let same = 0;
-            let refreshes = 0;
-            const observer = new MutationObserver(() => {
-              const now = `${element.dataset["calls"]}/${element.dataset["triangles"]}`;
-              same = now === last ? same + 1 : 0;
-              last = now;
-              if (same < 2 && ++refreshes < 40) return;
-              observer.disconnect();
-              resolve({
-                calls: Number(element.dataset["calls"]),
-                triangles: Number(element.dataset["triangles"]),
-              });
-            });
-            observer.observe(element, {
-              attributes: true,
-              attributeFilter: ["data-calls"],
-            });
+            const read = (): { calls: number; triangles: number } | null => {
+              const dd: unknown = Reflect.get(window, "__dd");
+              const gl: unknown =
+                typeof dd === "object" && dd ? Reflect.get(dd, "gl") : null;
+              const info: unknown =
+                typeof gl === "object" && gl ? Reflect.get(gl, "info") : null;
+              const render: unknown =
+                typeof info === "object" && info
+                  ? Reflect.get(info, "render")
+                  : null;
+              if (typeof render !== "object" || !render) return null;
+              const calls: unknown = Reflect.get(render, "calls");
+              const triangles: unknown = Reflect.get(render, "triangles");
+              return typeof calls === "number" && typeof triangles === "number"
+                ? { calls, triangles }
+                : null;
+            };
+            const start = performance.now();
+            let held = { calls: 0, triangles: 0 };
+            let since = start;
+            const tick = () => {
+              const now = performance.now();
+              const r = read();
+              if (
+                r &&
+                (r.calls !== held.calls || r.triangles !== held.triangles)
+              ) {
+                held = r;
+                since = now;
+              }
+              if (
+                (held.calls > 0 && now - since > 8_000) ||
+                now - start > 150_000
+              )
+                resolve(held);
+              else requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
           }),
       );
     };
