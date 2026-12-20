@@ -181,7 +181,7 @@ export function WalkInInteriors({
     fz: 1,
     halfFov: 1,
   });
-  const forward = useMemo(() => new THREE.Vector3(), []);
+  const scratch = useMemo(() => new THREE.Vector3(), []);
   const feet = useRef<[number, number]>([0, 0]);
   const camera = useThree((state) => state.camera);
   const scene = useThree((state) => state.scene);
@@ -243,15 +243,15 @@ export function WalkInInteriors({
     if (!doll.current?.parent)
       doll.current = scene.getObjectByName("player-doll") ?? null;
     doll.current?.traverse(fillPlayer);
-    camera.getWorldPosition(forward);
+    camera.getWorldPosition(scratch);
     const v = view.current;
-    v.x = forward.x;
-    v.y = forward.y;
-    v.z = forward.z;
-    camera.getWorldDirection(forward);
-    v.fx = forward.x;
-    v.fy = forward.y;
-    v.fz = forward.z;
+    v.x = scratch.x;
+    v.y = scratch.y;
+    v.z = scratch.z;
+    camera.getWorldDirection(scratch);
+    v.fx = scratch.x;
+    v.fy = scratch.y;
+    v.fz = scratch.z;
     v.halfFov = halfDiagonalFov(camera);
     feet.current[0] = player.pos.x;
     feet.current[1] = player.pos.z;

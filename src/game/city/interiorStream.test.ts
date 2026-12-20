@@ -26,17 +26,18 @@ const outFrom = (w: WalkIn, out: number, along = 0): Vec2 => {
 };
 
 /** A camera 1.7 m up at `from`, looking at the ground point `to`. */
-function look(from: Vec2, to: Vec2, halfFov = FOV): StreamView {
+function look(from: Vec2, to: Vec2, halfFov = FOV, pitch = 0): StreamView {
   const dx = to[0] - from[0],
     dz = to[1] - from[1];
   const len = Math.hypot(dx, dz) || 1;
+  const flat = Math.cos(pitch);
   return {
     x: from[0],
     y: 1.7,
     z: from[1],
-    fx: dx / len,
-    fy: 0,
-    fz: dz / len,
+    fx: (dx / len) * flat,
+    fy: Math.sin(pitch),
+    fz: (dz / len) * flat,
     halfFov,
   };
 }
@@ -156,7 +157,19 @@ test("a busy row mounts the nearest within the cap; the occupied room outranks a
   const both = new InteriorStreamer().update(wide, at, 0, 2, STREAM_MOUNT);
   assert.deepEqual([...both].sort(), ["ramen-shop", "sushi-bar"]);
   const one = new InteriorStreamer().update(wide, at, 0, 1, STREAM_MOUNT);
-  assert.equal(one.length, 1);
+  // the nearer door wins the one slot
+  const nearer =
+    Math.hypot(
+      at[0] - ramen.aperture.center[0],
+      at[1] - ramen.aperture.center[1],
+    ) <
+    Math.hypot(
+      at[0] - sushi.aperture.center[0],
+      at[1] - sushi.aperture.center[1],
+    )
+      ? "ramen-shop"
+      : "sushi-bar";
+  assert.deepEqual(one, [nearer]);
   // inside Steam Ladle, the camera looks out at its neighbor: she is pinned
   const inside = outFrom(ramen, -3);
   const outward = look(inside, outFrom(sushi, 6), (95 * Math.PI) / 180);
@@ -197,4 +210,121 @@ test("repeated passes keep the mounted set bounded by the cap", () => {
         assert.ok(mounted.length <= 2, `${w.venue} ${out}: ${mounted.length}`);
       }
     }
+});
+
+test("a mounted room keeps its slot against a neighbor that is only slightly nearer", () => {
+  const ramen = venue("ramen-shop");
+  const sushi = venue("sushi-bar");
+  const wide = (95 * Math.PI) / 180;
+  const [nx, nz] = ramen.aperture.normal;
+  const between: Vec2 = [
+    (ramen.aperture.center[0] + sushi.aperture.center[0]) / 2,
+    (ramen.aperture.center[1] + sushi.aperture.center[1]) / 2,
+  ];
+  const at = (shift: number): Vec2 => {
+    // slide along the row toward `sushi` by `shift` meters
+    const [ax, az] = [
+      sushi.aperture.center[0] - ramen.aperture.center[0],
+      sushi.aperture.center[1] - ramen.aperture.center[1],
+    ];
+    const len = Math.hypot(ax, az);
+    return [
+      between[0] + nx * 8 + (ax / len) * shift,
+      between[1] + nz * 8 + (az / len) * shift,
+    ];
+  };
+  const s = new InteriorStreamer();
+  // start nearer ramen, so it takes the one slot
+  const start = at(-1);
+  assert.deepEqual(
+    s.update(look(start, between, wide), start, 0, 1, STREAM_MOUNT),
+    ["ramen-shop"],
+  );
+  // a meter past the middle, sushi is nearer by a little: ramen holds on
+  const past = at(1);
+  assert.deepEqual(
+    s.update(look(past, between, wide), past, 0.5, 1, STREAM_MOUNT),
+    ["ramen-shop"],
+  );
+  // well past it, sushi is clearly nearer and takes over
+  const far = at(8);
+  assert.deepEqual(
+    s.update(look(far, between, wide), far, 1, 1, STREAM_MOUNT),
+    ["sushi-bar"],
+  );
+});
+
+test("a wide window seen close and from the side still mounts with a narrow lens", () => {
+  const w = venue("ramen-shop");
+  const narrow = (25 * Math.PI) / 180;
+  const window = w.openings.find((o) => o.kind === "window");
+  assert.ok(window);
+  // 2.5 m out from the window's middle, then 3 m along the facade, looking
+  // at the window's middle: the nearest edge is far off the lens's axis
+  const mid: Vec2 = [
+    (window.a[0] + window.b[0]) / 2,
+    (window.a[1] + window.b[1]) / 2,
+  ];
+  const [nx, nz] = w.aperture.normal;
+  const along = [-nz, nx];
+  const at: Vec2 = [
+    mid[0] + nx * 2.5 + along[0] * 3,
+    mid[1] + nz * 2.5 + along[1] * 3,
+  ];
+  const s = new InteriorStreamer();
+  assert.deepEqual(s.update(look(at, mid, narrow), at, 0, 1, STREAM_MOUNT), [
+    "ramen-shop",
+  ]);
+});
+
+test("a camera pitched at the sky or the ground does not see the glass", () => {
+  const w = venue("ramen-shop");
+  const at = outFrom(w, 8);
+  const up = new InteriorStreamer();
+  assert.deepEqual(
+    up.update(look(at, outFrom(w, 0), FOV / 2, 1.3), at, 0, 1, STREAM_MOUNT),
+    [],
+  );
+});
+
+test("a camera high over a footprint does not pin the room under it", () => {
+  const w = venue("ramen-shop");
+  const [a, , c] = w.footprint;
+  const over: Vec2 = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+  const view = { ...look(over, outFrom(w, 30)), y: 60 };
+  const away = outFrom(w, 40, 40);
+  assert.deepEqual(
+    new InteriorStreamer().update(view, away, 0, 1, STREAM_MOUNT),
+    [],
+  );
+});
+
+test("nothing mounts when the cap is zero, even inside a room", () => {
+  const w = venue("sushi-bar");
+  const at = outFrom(w, -4);
+  assert.deepEqual(
+    new InteriorStreamer().update(
+      look(at, outFrom(w, 0)),
+      at,
+      0,
+      0,
+      STREAM_MOUNT,
+    ),
+    [],
+  );
+});
+
+test("a room in its grace period gives its slot to one that is wanted now", () => {
+  const ramen = venue("ramen-shop");
+  const sushi = venue("sushi-bar");
+  const s = new InteriorStreamer();
+  const at = outFrom(ramen, 8);
+  assert.deepEqual(
+    s.update(look(at, outFrom(ramen, 0)), at, 0, 1, STREAM_MOUNT),
+    ["ramen-shop"],
+  );
+  // she turns, with a narrow lens, to Sushi Bar's glass: Steam Ladle is only
+  // in its grace period, so Sushi Bar takes the one slot at once
+  const toSushi = look(at, outFrom(sushi, 0), (8 * Math.PI) / 180);
+  assert.deepEqual(s.update(toSushi, at, 0.5, 1, STREAM_MOUNT), ["sushi-bar"]);
 });

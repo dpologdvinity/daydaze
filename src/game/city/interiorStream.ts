@@ -5,12 +5,13 @@
 //   1. the room she is inside, and the doorway she stands in, pinned even
 //      with the camera turned away;
 //   2. storefronts whose glass the camera faces from the street side,
-//      nearest first, within the tier's cap (the frame budget, proved in
-//      budget.test.ts).
+//      nearest first, within the tier's cap (the frame budget; budget.test.ts
+//      prices the capped set at the standing points).
 // A room that drops out of eligibility is kept for GRACE_SECONDS (and out
-// to STREAM_RELEASE meters), so a swinging camera or a step on the edge of
-// the range never mounts and unmounts it in a loop. Pure: the client feeds
-// it the camera and calls it a few times a second.
+// to STREAM_RELEASE meters), and a mounted room wins a near tie for a slot,
+// so a swinging camera or a step on the edge of the range never mounts and
+// unmounts it in a loop. Pure: the client feeds it the camera and calls it a
+// few times a second; it allocates only when the mounted set changes.
 import type { RoomId } from "../roomTypes.ts";
 import { WALK_INS, walkInVenueAt, type WalkIn } from "./walkIns.ts";
 
@@ -22,12 +23,19 @@ export const STREAM_RELEASE = 32;
 export const GRACE_SECONDS = 2;
 /** Standing this near the door's center counts as the doorway (m). */
 export const DOORWAY = 2.5;
+/** A mounted room outranks a room this much nearer for the same slot (m). */
+export const HOLD_BONUS = 3;
 /** Extra angle on the camera's cone so a room mounts just before it shows. */
 const VIEW_PAD = 0.15;
 /** The camera may sit this far behind the facade plane and still look in. */
 const FACADE_SLACK = 0.5;
 /** Within this of an opening the camera's near plane can cut it (m). */
 const CLOSE = 1.5;
+/** An opening is sampled at least this often along its span (m), so a wide
+ * window seen up close from the side still has a sample in the cone. */
+const SAMPLE_SPACING = 1;
+/** The camera counts as inside a shell below its roof plus this (m). */
+const ROOF_SLACK = 1;
 
 /** The camera, as the client samples it: world position, unit forward and
  * the half of its diagonal field of view in radians. */
@@ -41,28 +49,39 @@ export type StreamView = {
   halfFov: number;
 };
 
-/** One walk-in's precomputed test data. */
+/** One walk-in's precomputed test data and the streamer's per-pick scratch. */
 type Entry = {
   walkIn: WalkIn;
-  /** Flat x, y, z samples across every opening: both ends and the middle,
-   * at its sill and its lintel. */
+  /** Flat x, y, z samples across every opening, every SAMPLE_SPACING along
+   * its span, at its sill, middle and lintel. */
   samples: Float64Array;
-  /** Footprint bounds, for "the camera is inside the shell". */
+  /** Footprint bounds and roof height, for "the camera is inside the shell". */
   min: readonly [number, number];
   max: readonly [number, number];
+  roof: number;
   /** Seconds when it was last wanted and selected; -Infinity if never. */
   lastWanted: number;
   mounted: boolean;
+  /** This pick: 0 she is in it, 1 her doorway, 2 in view, 3 in its grace
+   * period, -1 not wanted. */
+  rank: number;
+  /** This pick's sort key within a rank: nearer first. */
+  key: number;
 };
-
-/** Pinned rank: 0 the room she is in, 1 the doorway, 2 a room in view. */
-type Wanted = { entry: Entry; rank: number; distance: number };
 
 function entryFor(walkIn: WalkIn): Entry {
   const points: number[] = [];
-  for (const { a, b, bottom, top } of walkIn.openings)
-    for (const [x, z] of [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b])
-      points.push(x, bottom, z, x, top, z);
+  for (const { a, b, bottom, top } of walkIn.openings) {
+    const steps = Math.max(
+      1,
+      Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / SAMPLE_SPACING),
+    );
+    for (let i = 0; i <= steps; i++) {
+      const x = a[0] + ((b[0] - a[0]) * i) / steps;
+      const z = a[1] + ((b[1] - a[1]) * i) / steps;
+      points.push(x, bottom, z, x, (bottom + top) / 2, z, x, top, z);
+    }
+  }
   const xs = walkIn.footprint.map((p) => p[0]);
   const zs = walkIn.footprint.map((p) => p[1]);
   return {
@@ -70,8 +89,11 @@ function entryFor(walkIn: WalkIn): Entry {
     samples: Float64Array.from(points),
     min: [Math.min(...xs), Math.min(...zs)],
     max: [Math.max(...xs), Math.max(...zs)],
+    roof: walkIn.floor.origin[1] + walkIn.shell.height + ROOF_SLACK,
     lastWanted: -Infinity,
     mounted: false,
+    rank: -1,
+    key: 0,
   };
 }
 
@@ -92,29 +114,32 @@ function seenDistance(e: Entry, v: StreamView): number {
       dy = s[i + 1] - v.y,
       dz = s[i + 2] - v.z;
     const flat = Math.hypot(dx, dz);
+    if (flat >= best) continue;
     const length = Math.hypot(flat, dy);
-    const close = flat < CLOSE;
-    if (!close && length > 0) {
+    // within CLOSE the near plane can cut the glass whatever way she looks
+    if (flat >= CLOSE && length > 0) {
       const cos = (dx * v.fx + dy * v.fy + dz * v.fz) / length;
       if (cos < limit) continue;
     }
-    if (flat < best) best = flat;
+    best = flat;
   }
   return best;
 }
 
 /**
  * The mount decision as a small state machine over the walk-in registry.
- * One per client. `update` is meant for a few calls a second, not every
- * frame: it makes a couple of small arrays each time.
+ * One per client. `update` is meant for a few calls a second.
  */
 export class InteriorStreamer {
   private readonly entries: Entry[];
-  private readonly wanted: Wanted[] = [];
+  /** The wanted entries of this pick, sorted in place (no per-pick arrays). */
+  private readonly order: Entry[];
+  private readonly next: RoomId[] = [];
   private mounted: readonly RoomId[] = [];
 
   constructor(walkIns: readonly WalkIn[] = WALK_INS) {
     this.entries = walkIns.map(entryFor);
+    this.order = new Array<Entry>(this.entries.length);
   }
 
   /**
@@ -131,8 +156,8 @@ export class InteriorStreamer {
     reach: number,
   ): readonly RoomId[] {
     const inside = walkInVenueAt(player[0], player[1]);
-    const wanted = this.wanted;
-    wanted.length = 0;
+    const order = this.order;
+    let count = 0;
     for (const e of this.entries) {
       const { center } = e.walkIn.aperture;
       const toDoor = Math.hypot(player[0] - center[0], player[1] - center[1]);
@@ -140,41 +165,57 @@ export class InteriorStreamer {
         view.x > e.min[0] &&
         view.x < e.max[0] &&
         view.z > e.min[1] &&
-        view.z < e.max[1];
-      let rank = -1;
-      let distance = toDoor;
-      if (e.walkIn.venue === inside) rank = 0;
-      else if (toDoor < DOORWAY || cameraIn) rank = 1;
+        view.z < e.max[1] &&
+        view.y < e.roof;
+      e.rank = -1;
+      e.key = toDoor;
+      if (e.walkIn.venue === inside) e.rank = 0;
+      else if (toDoor < DOORWAY || cameraIn) e.rank = 1;
       else {
         // a mounted room is held out to the release radius, a new one needs
         // the mount radius
         const radius = e.mounted
           ? reach + (STREAM_RELEASE - STREAM_MOUNT)
           : reach;
-        distance = seenDistance(e, view);
-        if (distance < radius) rank = 2;
+        const distance = seenDistance(e, view);
+        if (distance < radius) {
+          e.rank = 2;
+          // a mounted room wins a near tie, so two rooms at similar
+          // distances do not trade the slot back and forth
+          e.key = distance - (e.mounted ? HOLD_BONUS : 0);
+        } else if (e.mounted && now - e.lastWanted <= GRACE_SECONDS)
+          // in its grace period: after everything that is wanted right now
+          e.rank = 3;
       }
-      if (rank >= 0) wanted.push({ entry: e, rank, distance });
-      else if (e.mounted && now - e.lastWanted <= GRACE_SECONDS)
-        // in its grace period: after everything that is wanted right now
-        wanted.push({ entry: e, rank: 3, distance: toDoor });
+      if (e.rank < 0) continue;
+      // insertion sort by (rank, key): at most a dozen entries
+      let i = count++;
+      while (
+        i > 0 &&
+        (order[i - 1].rank > e.rank ||
+          (order[i - 1].rank === e.rank && order[i - 1].key > e.key))
+      ) {
+        order[i] = order[i - 1];
+        i--;
+      }
+      order[i] = e;
     }
-    wanted.sort((a, b) => a.rank - b.rank || a.distance - b.distance);
-    const pick = max > 0 ? wanted.slice(0, max) : [];
+    const take = Math.min(Math.max(max, 0), count);
     for (const e of this.entries) e.mounted = false;
-    for (const { entry, rank } of pick) {
-      entry.mounted = true;
-      if (rank < 3) entry.lastWanted = now;
+    for (let i = 0; i < take; i++) {
+      const e = order[i];
+      e.mounted = true;
+      if (e.rank < 3) e.lastWanted = now;
     }
-    const next = this.entries
-      .filter((e) => e.mounted)
-      .map((e) => e.walkIn.venue);
+    const next = this.next;
+    next.length = 0;
+    for (const e of this.entries) if (e.mounted) next.push(e.walkIn.venue);
     if (
       next.length === this.mounted.length &&
       next.every((venue, i) => venue === this.mounted[i])
     )
       return this.mounted;
-    this.mounted = next;
-    return next;
+    this.mounted = next.slice();
+    return this.mounted;
   }
 }
