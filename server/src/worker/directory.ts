@@ -37,9 +37,13 @@ export class Directory extends DurableObject<Env> {
     const columns = ctx.storage.sql
       .exec("PRAGMA table_info(presence)")
       .toArray()
-      .map((c) => c.name);
+      .flatMap((c) => (typeof c.name === "string" ? [c.name] : []));
     if (!columns.includes("venue"))
       ctx.storage.sql.exec("ALTER TABLE presence ADD COLUMN venue TEXT");
+    // the room listing counts venues per room copy
+    ctx.storage.sql.exec(
+      "CREATE INDEX IF NOT EXISTS presence_room_copy ON presence (room_id, copy, venue)",
+    );
   }
 
   /** A room copy's headcount and who it is; they replace its last report. */

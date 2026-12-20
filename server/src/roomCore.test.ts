@@ -945,3 +945,18 @@ test("a room other than the city is its own venue and a leave drops the entry", 
   room.leave("a");
   assert.deepEqual(room.venues(), {});
 });
+
+test("a restored occupant's venue is unknown until she moves, and the host is told", () => {
+  const { room } = setup(undefined, "city");
+  const before = room.venueRevision();
+  assert.equal(
+    room.restore(
+      { id: "a", name: "Name-a", isGuest: false, isAdmin: false, look },
+      () => undefined,
+      () => undefined,
+    ),
+    true,
+  );
+  assert.deepEqual(room.venues(), { a: "city" });
+  assert.equal(room.venueRevision(), before + 1);
+});

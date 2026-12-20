@@ -230,6 +230,9 @@ export class RoomCore {
     const occupant = this.admit(player, send, close);
     if (!occupant) return false;
     this.occupants.set(player.id, occupant);
+    // her position is gone, so her venue is unknown until she moves: the
+    // host reports it, so a venue the directory still holds can't go stale
+    this.venueChanges++;
     // positions are gone too, so assume everyone knew everyone, as on join
     for (const other of this.occupants.values())
       if (other !== occupant && this.visible(other, occupant)) {
