@@ -474,27 +474,26 @@ const DISPLAY_SWEETS: readonly DishAt[] = (
 });
 
 /** The window display (Meshy): a stepped stand against the front-left bay's
- * glass, facing the street. Its own AssetSlot, so a failed load leaves the
- * bay empty rather than the room broken. */
+ * glass, facing the street, with its sweets. They share one AssetSlot, so a
+ * stand that fails to load takes its sweets with it (none float in the
+ * window) and the room carries on. */
 function WindowDisplay(): JSX.Element {
   const { x, z, halfX, halfZ } = WINDOW_DISPLAY;
   return (
-    <>
-      <AssetSlot>
-        <PropSet
-          model="purple-pandesal-ube-display"
-          dir={meshyDir("purple-pandesal-ube-display")}
-          width={halfX * 2}
-          depth={halfZ * 2}
-          height={DISPLAY_HEIGHT}
-          at={[[x, 0, z, 0]]}
-          allParts
-          metalness={DISPLAY_METAL}
-          shade={DISPLAY_SHADE}
-        />
-      </AssetSlot>
+    <AssetSlot>
+      <PropSet
+        model="purple-pandesal-ube-display"
+        dir={meshyDir("purple-pandesal-ube-display")}
+        width={halfX * 2}
+        depth={halfZ * 2}
+        height={DISPLAY_HEIGHT}
+        at={[[x, 0, z, 0]]}
+        allParts
+        metalness={DISPLAY_METAL}
+        shade={DISPLAY_SHADE}
+      />
       <Dishes items={DISPLAY_SWEETS} scale={0.9} />
-    </>
+    </AssetSlot>
   );
 }
 
