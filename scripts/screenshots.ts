@@ -2483,6 +2483,30 @@ const SHOTS: {
     query:
       "room=city&quality=low&time=12:00&at=-313,46&cam=-313.4,1.6,45,-310,3.4,54",
   },
+  // Skyline B (#924, #925, #927): the Vesper Hotel's canopy and roof planters,
+  // City Trust's grille and the Skydeck's roof pavilion. Every camera is
+  // pinned. The street pieces are seen from the sidewalk; the roof pieces from
+  // up in the air, where OrbitControls levels a `view=room` camera to its
+  // target's height, so those pins sit at roof height.
+  {
+    name: "vesper-hotel-canopy",
+    query: "room=city&quality=low&time=12:00&at=32,36&cam=27,1.7,38,32,4,48",
+  },
+  {
+    name: "vesper-hotel-roof",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=32,36&cam=32,58,12,32,54,50",
+  },
+  {
+    name: "skydeck-roof",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=32,100&cam=32,40,98,32,36,114",
+  },
+  {
+    name: "skydeck-roof-dusk",
+    query:
+      "room=city&view=room&quality=low&time=19:30&at=60,100&cam=64,42,100,32,36,114",
+  },
   // the night market's moon gate: from across the street at dusk, and from the
   // cross street's sidewalk looking down the lane through its opening
   {

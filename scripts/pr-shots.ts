@@ -218,6 +218,17 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/meshy\/exchange-block\//,
     ["exchange-block-skyline", "exchange-block-frieze"],
   ],
+  // skyline B: the Vesper Hotel's canopy and roof planters and the Skydeck's
+  // roof pavilion
+  [
+    /^(src\/game\/city\/meshyDecor(SkylineB)?(\.test)?\.ts|public\/models\/meshy\/(vesper-hotel|skydeck)\/)/,
+    [
+      "vesper-hotel-canopy",
+      "vesper-hotel-roof",
+      "skydeck-roof",
+      "skydeck-roof-dusk",
+    ],
+  ],
   [
     /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,
     ["speedway-trophy", "catwalk-trophy"],
