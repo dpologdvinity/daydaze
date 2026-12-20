@@ -117,7 +117,11 @@ jobs:
           if-no-files-found: error
   browser:
     needs: plan
-    if: ${{ !cancelled() }}
+    # When plan succeeds with run=false (docs/workflow/dependency-only PR), all
+    # 4 browser runners skip at the job level without allocating VMs; if plan
+    # fails, browser still runs and fails loudly on step 1 so a broken plan
+    # cannot pass required checks.
+    if: ${{ !cancelled() && (needs.plan.result != 'success' || needs.plan.outputs.run == 'true') }}
     # Leave time for reporting and artifact uploads on slower SwiftShader runners.
     timeout-minutes: 60
     runs-on: ubuntu-24.04
