@@ -13,6 +13,7 @@ import {
   PROGRAM_SECONDS,
   RUNWAY,
   strutAt,
+  TROPHY_DISPLAY,
 } from "../../game/catwalk.ts";
 import type { DialogueContext } from "../../game/dialogue/types.ts";
 import type { Look } from "../../game/look.ts";
@@ -28,6 +29,10 @@ import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { Batch } from "./shared/batch.ts";
 import { plant, poster } from "./shared/details.ts";
 import { GOLD } from "./shared/materials.ts";
+import { AssetSlot } from "./shared/AssetBoundary.tsx";
+import { Prop } from "./shared/Prop.tsx";
+import { TrophyPlinth } from "./shared/TrophyPlinth.tsx";
+import { meshyDir } from "../../game/meshyModels.ts";
 import { groundMaps, surface } from "../city/worldTexture.ts";
 
 // velvet-draped walls, a lacquered judges' table
@@ -322,6 +327,37 @@ function RunwayShow({ player }: { player: Player }) {
  * with the photographers' pit in front of it. Walk the runway for the
  * judges: strut, pose and twirl on the cues.
  */
+const TROPHY_SHADE = hdr("#ffffff", 2.4);
+
+/** The Obsidian Runway trophy (Meshy, 27 cm) fitted at 3x on a lit plinth in
+ * the lobby, against the west wall. A faint cone of light falls on it (a glow,
+ * not a real light, like the runway's own). */
+function TrophyDisplay({ beam }: { beam: THREE.Material }) {
+  return (
+    <TrophyPlinth
+      at={[TROPHY_DISPLAY.x, TROPHY_DISPLAY.z]}
+      half={TROPHY_DISPLAY.half}
+      body="#3a2450"
+      band={PINK}
+      trim={PINK}
+      pool
+    >
+      <Prop
+        model="daydaze-catwalk-golden-step"
+        dir={meshyDir("daydaze-catwalk-golden-step")}
+        width={0.5}
+        depth={0.36}
+        height={0.8}
+        yaw={Math.PI / 2}
+        shade={TROPHY_SHADE}
+      />
+      <mesh position-y={1.2} material={beam}>
+        <coneGeometry args={[0.7, 2.4, 20, 1, true]} />
+      </mesh>
+    </TrophyPlinth>
+  );
+}
+
 export function Catwalk({
   onPick,
   player,
@@ -502,6 +538,9 @@ export function Catwalk({
           </mesh>
         </group>
       ))}
+      <AssetSlot>
+        <TrophyDisplay beam={beam} />
+      </AssetSlot>
       <Flashes />
       <TalkingNpc
         name="Sloane"
