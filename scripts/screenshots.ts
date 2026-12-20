@@ -2360,6 +2360,16 @@ const SHOTS: {
     query:
       "room=city&view=room&quality=low&time=12:00&at=32,36&cam=32,58,12,32,54,50",
   },
+  {
+    name: "city-trust-grille",
+    query:
+      "room=city&quality=low&time=12:00&at=-165,-4&cam=-158,1.7,-4,-165,7,-16",
+  },
+  {
+    name: "city-trust-grille-close",
+    query:
+      "room=city&quality=low&time=12:00&at=-165,-12&cam=-172,1.7,-11,-165,7.5,-16",
+  },
   // the night market's moon gate: from across the street at dusk, and from the
   // cross street's sidewalk looking down the lane through its opening
   {

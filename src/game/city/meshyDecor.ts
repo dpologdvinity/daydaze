@@ -19,6 +19,7 @@ const NATIVE = {
   "east-district-celestial-lantern-finial": [1.12, 4, 1.116],
   "copper-leaf-canopy": [5, 1.587, 1.84],
   "catalpa-roof-planter": [2.444, 3, 1.308],
+  "starwell-grille": [2, 1.108, 0.165],
 } as const satisfies Partial<
   Record<MeshyProp, readonly [number, number, number]>
 >;
@@ -206,11 +207,13 @@ const FINIAL: DecorPiece = {
 // the roof. Nothing here is solid: the canopy and grille hang over a walker's
 // head and the rest stand on roofs.
 const TOWER_SLAB = 0.14;
+const TOWER_GROUND = 5.5;
 /** A facade piece is seen from the sidewalk and the street; a roof piece from down the avenue. */
 const TOWER_FACADE_REACH = { low: 80, high: 160 } as const;
 const TOWER_ROOF_REACH = { low: 140, high: 320 } as const;
 /** The south and north faces' outward normals, and the yaw that turns a front to each. */
 const FACES_SOUTH: Vec2 = [0, -1];
+const FACES_NORTH: Vec2 = [0, 1];
 const YAW_SOUTH = Math.PI;
 
 // Vesper Hotel (x 18 to 46, z 48 to 96, 52 m), front on z 48 facing south.
@@ -245,6 +248,31 @@ const HOTEL_PLANTERS: readonly DecorPiece[] = [HOTEL.x0 + 4, HOTEL.x1 - 4].map(
   }),
 );
 
+// City Trust (x -184 to -146, z -60 to -16, 58 m), front on z -16 facing north
+// over Main Avenue, its door at x -165 (heist.ts). The starwell grille is
+// fitted 8 m across over the door, on the first floor above the 5.5 m ground
+// floor, clear of the heist's strobe at 4.2 m.
+const TRUST = { x0: -184, x1: -146, z1: -16 } as const;
+const TRUST_GRILLE: DecorPiece = (() => {
+  const base = {
+    id: "city-trust-starwell-grille",
+    model: "starwell-grille",
+    scale: 4,
+    blockers: [],
+    reach: TOWER_FACADE_REACH,
+  } as const;
+  const [, , depth] = sizeOf({ ...base, position: [0, 0, 0], yaw: 0 });
+  return {
+    ...base,
+    ...onWall(
+      [(TRUST.x0 + TRUST.x1) / 2, TRUST.z1],
+      FACES_NORTH,
+      depth,
+      TOWER_GROUND + 0.3,
+    ),
+  };
+})();
+
 /** Every piece of decor, drawn by MeshyDecor.tsx. */
 export const DECOR: readonly DecorPiece[] = [
   CANOPY,
@@ -253,6 +281,7 @@ export const DECOR: readonly DecorPiece[] = [
   FINIAL,
   HOTEL_CANOPY,
   ...HOTEL_PLANTERS,
+  TRUST_GRILLE,
 ];
 
 /** Everything solid among the pieces, for layout.ts's walk rules. */
