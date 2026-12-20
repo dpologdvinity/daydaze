@@ -2322,6 +2322,18 @@ const SHOTS: {
     query:
       "room=city&quality=low&time=12:00&at=-313,49&cam=-313.4,1.6,48.4,-310,4.4,56.5",
   },
+  // the night market's moon gate: from across the street at dusk, and from the
+  // cross street's sidewalk looking down the lane through its opening
+  {
+    name: "night-market-gate",
+    query:
+      "room=city&quality=low&time=20:30&at=322,53&cam=322.5,2.4,45,308.8,1.9,53",
+  },
+  {
+    name: "night-market-gate-sidewalk",
+    query:
+      "room=city&quality=low&time=12:00&at=313,53&cam=318,1.7,53,300,1.9,53",
+  },
   { name: "city-street", query: "room=city&view=full&time=12:00&at=45,11" },
   // Fixed, human-scale compositions for the dream-city architecture review.
   ...[

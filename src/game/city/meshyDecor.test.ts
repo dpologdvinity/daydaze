@@ -7,10 +7,15 @@ import { isBlocked, stepInArea } from "../area.ts";
 import { MESHY_PROPS } from "../meshyModels.ts";
 import { pointInPolygon, type Vec2 } from "../walk.ts";
 import { BUILDINGS, CITY_AREA } from "./layout.ts";
+import { MARKET_BLOCKERS, MARKET_PEOPLE } from "./nightMarket.ts";
 import { DECOR, DECOR_BLOCKERS, onWall, sizeOf } from "./meshyDecor.ts";
 
 /** Taller than the doll and her hair, so an overhead piece never meets a head. */
 const HEAD_CLEARANCE = 2;
+
+/** True if a body at `at` touches the single `polygon`. */
+const isBlockedBy = (polygon: readonly Vec2[], at: Vec2): boolean =>
+  isBlocked({ surfaces: [], blockers: [polygon], portals: [] }, at);
 
 const piece = (id: string) => {
   const found = DECOR.find((p) => p.id === id);
@@ -89,9 +94,8 @@ test("the Turo-Turo's door is still reachable from the sidewalk under its awning
   );
 });
 
-test("no solid is added under an overhead piece", () => {
-  assert.equal(DECOR_BLOCKERS.length, 0);
-  for (const p of DECOR) {
+test("no solid sits under an overhead piece", () => {
+  for (const p of DECOR.filter((d) => d.blockers.length === 0)) {
     const [, , depth] = sizeOf(p);
     // the ground under the piece's middle, a body's width clear of the wall
     const under: Vec2 = [
@@ -99,5 +103,62 @@ test("no solid is added under an overhead piece", () => {
       p.position[2] + Math.cos(p.yaw) * depth * 0.5,
     ];
     assert.equal(isBlocked(CITY_AREA, under), false, `${p.id} at ${under}`);
+  }
+});
+
+// The night market's moon gate: the opening runs west from the cross
+// street's sidewalk into the lane between the stall rows.
+const GATE_ID = "night-market-moon-gate";
+
+test("the moon gate leaves its opening and the lane around it walkable", () => {
+  const gate = piece(GATE_ID);
+  const [gx, , gz] = gate.position;
+  // through the opening, on the axis and a hand to either side
+  for (const dz of [0, 0.3, -0.3]) {
+    const end = walk([314, gz + dz], [296, gz + dz]);
+    assert.ok(Math.abs(end[0] - 296) < 0.2, `offset ${dz} stopped at ${end}`);
+  }
+  // round either pillar through the lane's open strips
+  for (const z of [48.6, 57.4]) {
+    const end = walk([314, z], [296, z]);
+    assert.ok(Math.abs(end[0] - 296) < 0.2, `lane z ${z} stopped at ${end}`);
+  }
+  assert.ok(gx > 300 && gx < 311, "the gate stands inside the square");
+});
+
+test("the moon gate's pillars are solid and its opening is the model's", () => {
+  const gate = piece(GATE_ID);
+  const [gx, , gz] = gate.position;
+  assert.equal(gate.blockers.length, 2);
+  // layout.ts folds every piece's blockers into the walk rules
+  assert.equal(
+    DECOR_BLOCKERS.length,
+    DECOR.reduce((n, p) => n + p.blockers.length, 0),
+  );
+  const [, , depth] = sizeOf(gate);
+  // the pillar's inner edge: 0.70 m from the axis at scale 1 (the model's
+  // narrowest opening, at its foot), and the body passes inside it
+  const inner = 0.7 * gate.scale;
+  for (const side of [1, -1]) {
+    const edge = gz + side * inner;
+    assert.equal(isBlocked(CITY_AREA, [gx, edge + side * 0.5]), true);
+    assert.equal(isBlocked(CITY_AREA, [gx, gz + side * (inner - 0.4)]), false);
+  }
+  // the blockers stay within the pillars' depth and their shoulders' reach
+  for (const polygon of gate.blockers)
+    for (const [x, z] of polygon) {
+      assert.ok(Math.abs(x - gx) <= depth / 2 + 1e-9, `x ${x}`);
+      assert.ok(Math.abs(z - gz) <= 2.24 * gate.scale + 1e-9, `z ${z}`);
+    }
+});
+
+test("the moon gate keeps clear of the market's stalls, poles and vendors", () => {
+  const gate = piece(GATE_ID);
+  for (const polygon of gate.blockers) {
+    for (const stall of MARKET_BLOCKERS)
+      for (const corner of stall)
+        assert.equal(pointInPolygon(polygon, corner), false);
+    for (const p of MARKET_PEOPLE)
+      assert.equal(isBlockedBy(polygon, p.at), false, `a vendor at ${p.at}`);
   }
 });

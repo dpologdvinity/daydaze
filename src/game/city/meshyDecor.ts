@@ -15,6 +15,7 @@ import type { Vec2 } from "../walk.ts";
 const NATIVE = {
   "little-manila-tagpi-market-canopy": [3, 1.219, 0.542],
   "little-manila-sari-sari-corner-awning": [3.4, 1.312, 1.669],
+  "east-district-jade-tile-moon-gate": [4.48, 3.19, 0.638],
 } as const satisfies Partial<
   Record<MeshyProp, readonly [number, number, number]>
 >;
@@ -32,6 +33,8 @@ export type DecorPiece = {
   yaw: number;
   /** Solid footprints in city meters; empty for a piece hung overhead. */
   blockers: readonly (readonly Vec2[])[];
+  /** Self-light strength (0 to 1), for a piece the night street leaves dull. */
+  glow?: number;
   /** Drawn only within this many meters of the player, per quality tier. */
   reach: { low: number; high: number };
 };
@@ -108,8 +111,73 @@ const AWNING: DecorPiece = (() => {
   };
 })();
 
+// The night market (nightMarket.ts) is a paved square off the west sidewalk of
+// the Chinatown and Koreatown cross street (x 320). Its lane runs west between
+// the two stall rows (open from z 47.6 to 58.4, middle z 53), and the lantern
+// poles stand at its mouth (x 310.6, z 50 and 56).
+const GATE_X = 308.8;
+const LANE_MIDDLE_Z = 53;
+/** The gate at 1.12 times its native size: 5 m across, 3.6 m tall, between the poles' strings. */
+const GATE_SCALE = 1.12;
+/** The front of the gate faces east, to the street; the opening runs along x. */
+const GATE_YAW = Math.PI / 2;
+/**
+ * A pillar's footprint in the model's own meters, measured from slices of the
+ * shipped GLB: the inner edge is the opening at its narrowest (0.70 m each
+ * side of the axis, at the foot), the depth is the pedestal's (0.319 m each
+ * side), and the outer edge sits a hand inside the 2.24 m reach of the
+ * shoulders, so a body is stopped before it meets the tile.
+ */
+const PILLAR = { inner: 0.7, outer: 1.95, half: 0.319 } as const;
+
+/** The footprint of a model-local rectangle (x across the front, z out of it) for a piece at `position` turned `yaw`. */
+function footprint(
+  position: readonly [number, number, number],
+  yaw: number,
+  scale: number,
+  [x0, z0, x1, z1]: readonly [number, number, number, number],
+): Vec2[] {
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  // three.js turns local (x, z) to (x cos + z sin, -x sin + z cos)
+  return (
+    [
+      [x0, z0],
+      [x1, z0],
+      [x1, z1],
+      [x0, z1],
+    ] as const
+  ).map(([x, z]): Vec2 => [
+    position[0] + (x * cos + z * sin) * scale,
+    position[2] + (-x * sin + z * cos) * scale,
+  ]);
+}
+
+const MOON_GATE: DecorPiece = (() => {
+  const position = [GATE_X, 0, LANE_MIDDLE_Z] as const;
+  return {
+    id: "night-market-moon-gate",
+    model: "east-district-jade-tile-moon-gate",
+    scale: GATE_SCALE,
+    position,
+    yaw: GATE_YAW,
+    // one pillar each side of the opening, kept with the model so they cannot drift apart
+    blockers: [1, -1].map((side) =>
+      footprint(position, GATE_YAW, GATE_SCALE, [
+        Math.min(side * PILLAR.inner, side * PILLAR.outer),
+        -PILLAR.half,
+        Math.max(side * PILLAR.inner, side * PILLAR.outer),
+        PILLAR.half,
+      ]),
+    ),
+    // the tiles read at dusk by their own light, as the market's lanterns do
+    glow: 0.2,
+    reach: { low: 80, high: 160 },
+  };
+})();
+
 /** Every piece of decor, drawn by MeshyDecor.tsx. */
-export const DECOR: readonly DecorPiece[] = [CANOPY, AWNING];
+export const DECOR: readonly DecorPiece[] = [CANOPY, AWNING, MOON_GATE];
 
 /** Everything solid among the pieces, for layout.ts's walk rules. */
 export const DECOR_BLOCKERS: readonly (readonly Vec2[])[] = DECOR.flatMap(

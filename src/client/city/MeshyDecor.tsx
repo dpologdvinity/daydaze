@@ -62,6 +62,7 @@ export function MeshyDecor({ player }: { player: Player }): JSX.Element {
               position={[...piece.position]}
               yaw={piece.yaw}
               metalness={METALNESS}
+              glow={piece.glow}
             />
           </AssetSlot>
         );

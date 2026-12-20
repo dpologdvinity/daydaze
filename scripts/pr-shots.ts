@@ -162,7 +162,15 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // the East District streets' decor: the food street's canopy and awning
   [
     /^(src\/client\/city\/MeshyDecor\.tsx|src\/game\/city\/meshyDecor(\.test)?\.ts|public\/models\/meshy\/little-manila-market-street\/)/,
-    ["little-manila-market-street", "little-manila-market-sidewalk"],
+    [
+      "little-manila-market-street",
+      "little-manila-market-sidewalk",
+      "night-market-gate",
+    ],
+  ],
+  [
+    /^public\/models\/meshy\/east-district-gate\//,
+    ["night-market-gate", "night-market-gate-sidewalk"],
   ],
   [
     /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,
