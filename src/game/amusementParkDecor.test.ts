@@ -19,18 +19,24 @@ import {
   STARLIGHT_STATION,
   STARSHIP_SCULPTURE,
 } from "./amusementParkDecor.ts";
-import { areaOf, isBlocked } from "./area.ts";
+import { areaOf, BODY_RADIUS, isBlocked } from "./area.ts";
 import { HOTSPOTS } from "./hotspots.ts";
 import { ROOMS } from "./rooms.ts";
 import { must } from "./typed.ts";
-import { pointInPolygon, type Vec2 } from "./walk.ts";
+import { nearestPointOnPolygon, pointInPolygon, type Vec2 } from "./walk.ts";
 
 const area = areaOf(ROOMS["amusement-park"]);
 const blocked = (at: Vec2) => isBlocked(area, at);
 
-/** True when a walker standing at `p` is inside one of the decor's own blockers. */
-const inDecor = (p: Vec2) =>
-  PARK_DECOR_BLOCKERS.some((b) => pointInPolygon(b, p));
+/** True when a walker standing at `p` touches one of the decor's own blockers
+ * (inside it, or within the body radius), leaving the rides' blockers out. */
+const touchesDecor = (p: Vec2) =>
+  PARK_DECOR_BLOCKERS.some((b) => {
+    const [nx, nz] = nearestPointOnPolygon(b, p);
+    return (
+      pointInPolygon(b, p) || Math.hypot(nx - p[0], nz - p[1]) < BODY_RADIUS
+    );
+  });
 
 /** Samples along a polyline of waypoints every ~0.1 m. */
 function along(waypoints: readonly Vec2[]): Vec2[] {
@@ -125,7 +131,7 @@ test("the roof's posts stand clear of the track's line and the boarding walk", (
   const ring = RIDES.starlight.spot;
   const seat = trackPose(STARLIGHT_TRACK, 0);
   for (const p of along([ring, [seat.x, seat.z]]))
-    assert.ok(!inDecor(p), String(p));
+    assert.ok(!touchesDecor(p), String(p));
 });
 
 test("the crest stands on the roof, centered over it and inside its width", () => {
@@ -159,16 +165,25 @@ test("the midway's main route, its game counter and the exit stay open past the 
   const counter = must(HOTSPOTS.find((h) => h.id === "carnival-midway"));
   const ports = room.portals.map((p) => p.position);
   // the west edge of the midway, where the cart stands beside, runs clear
-  for (const z of [7, 4, 1, -2, -5, -7.5])
-    for (const p of along([[-8.4, z]])) assert.ok(!blocked(p), String(p));
+  for (const p of along([
+    [-8.4, 7],
+    [-8.4, -7.5],
+  ]))
+    assert.ok(!blocked(p), String(p));
   for (const [tx, tz] of [counter.position, ...ports]) {
     for (const p of along([spawn, [tx, tz]]))
       assert.ok(!blocked(p), `${tx},${tz}: ${p}`);
   }
 });
 
-test("the star signal blocks the player at its footing, beside the lane", () => {
+test("the star signal blocks the player at its footing, flush to the Haunted House's wall", () => {
   assert.ok(blocked(KIDDIE_SIGNAL.at));
+  // the manor's east wall is at x 29 (its blocker in rooms.ts spans 21 to 29)
+  const west = KIDDIE_SIGNAL.at[0] - KIDDIE_SIGNAL.size.width / 2;
+  assert.ok(
+    west >= 29 && west < 29.15,
+    `the signal's west edge is at ${west.toFixed(2)}`,
+  );
   // a step to the east of the footing is the lane
   assert.ok(!blocked([KIDDIE_SIGNAL.at[0] + 1.2, KIDDIE_SIGNAL.at[1]]));
 });
@@ -176,10 +191,18 @@ test("the star signal blocks the player at its footing, beside the lane", () => 
 test("the lane to the toy train's station stays at least a body wide and reaches its ring", () => {
   const ring = RIDES["kiddie-train"].spot;
   const [, sz] = KIDDIE_SIGNAL.at;
-  // free width across the lane at the signal's own z, on a 5 cm grid
-  let free = 0;
-  for (let x = 29; x <= 34; x += 0.05) if (!blocked([x, sz])) free += 0.05;
-  assert.ok(free >= 1.4, `the lane is ${free.toFixed(2)} m wide at the signal`);
+  // the widest unbroken run of open floor across the lane at the signal's own
+  // z, on a 5 cm grid (separate gaps do not add up)
+  let run = 0;
+  let widest = 0;
+  for (let x = 29; x <= 34; x += 0.05) {
+    run = blocked([x, sz]) ? 0 : run + 0.05;
+    widest = Math.max(widest, run);
+  }
+  assert.ok(
+    widest >= 1.4,
+    `the lane is ${widest.toFixed(2)} m wide at the signal`,
+  );
   // from the lane's north end down to the ring, then onto the station platform
   for (const p of along([[31.4, -11], [31.4, -19], ring]))
     assert.ok(!blocked(p), String(p));

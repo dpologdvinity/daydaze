@@ -114,7 +114,7 @@ function cartFootprint(): Vec2[] {
 
 // --- Kiddie Land ----------------------------------------------------------
 
-const SIGNAL_AT: Vec2 = [29.9, -18.6];
+const SIGNAL_AT: Vec2 = [29.45, -18.6];
 /** The Sherbet Signal: a coral sun on a mint post over a low stone footing, 0.565
  * x 0.505 m at its widest and 1.8 m tall, shown at 1.4x so it reads across the
  * lot. It stands beside the way south to the toy train's station (the lane

@@ -28,13 +28,13 @@ function DecorProp({
   position,
   yaw,
   size,
-  fallback = null,
+  fallback,
 }: {
   model: MeshyProp;
   position: readonly [number, number, number];
   yaw: number;
   size: DecorSize;
-  fallback?: ReactNode;
+  fallback: ReactNode;
 }) {
   return (
     <AssetBoundary fallback={fallback}>
@@ -103,6 +103,21 @@ function StarlightDecor() {
         position={[at[0], y, at[1]]}
         yaw={yaw}
         size={size}
+        fallback={
+          <group position={[at[0], y, at[1]]}>
+            {/* a stepped plate and a taller center, in the roof's steel */}
+            <mesh position-y={size.height * 0.15}>
+              <boxGeometry args={[size.width, size.height * 0.3, size.depth]} />
+              <meshStandardMaterial color={STEEL} />
+            </mesh>
+            <mesh position-y={size.height * 0.55}>
+              <boxGeometry
+                args={[size.width * 0.35, size.height * 0.5, size.depth]}
+              />
+              <meshStandardMaterial color={STEEL} />
+            </mesh>
+          </group>
+        }
       />
       <DecorProp
         model={portal.model}
@@ -133,7 +148,7 @@ function StarlightDecor() {
   );
 }
 
-/** The Mango Ube Comet cart in the east line of booths: a plain cabinet stands in
+/** The Mango Ube Comet cart in the west line of booths: a plain cabinet stands in
  * for it while it loads or if it fails, so its blocker is never an invisible wall. */
 function MidwayDecor() {
   const { at, yaw, size, model } = MIDWAY_CART;
@@ -213,6 +228,19 @@ function StarshipDecor() {
         position={[at[0], plinth.height, at[1]]}
         yaw={yaw}
         size={size}
+        fallback={
+          <group position={[at[0], plinth.height, at[1]]}>
+            {/* a planet with its ring, on the plinth */}
+            <mesh position-y={size.height * 0.45}>
+              <sphereGeometry args={[size.height * 0.28, 16, 12]} />
+              <meshStandardMaterial color="#6a3fa0" />
+            </mesh>
+            <mesh position-y={size.height * 0.45} rotation-x={Math.PI / 2.4}>
+              <torusGeometry args={[size.height * 0.45, 0.04, 6, 32]} />
+              <meshStandardMaterial color="#ff9a4d" />
+            </mesh>
+          </group>
+        }
       />
     </>
   );
