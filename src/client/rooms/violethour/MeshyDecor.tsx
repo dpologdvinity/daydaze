@@ -1,0 +1,33 @@
+// The Violet Hour's Meshy decor: the Dark Iris vitrine against the east wall
+// by the entry. It is optional: AssetBoundary lets the room carry on if the
+// model fails to load.
+import { Color } from "three";
+import { meshyDir } from "../../../game/meshyModels.ts";
+import { VITRINE } from "../../../game/violetHourDecor.ts";
+import { AssetSlot } from "../shared/AssetBoundary.tsx";
+import { Prop } from "../shared/Prop.tsx";
+
+// The east wall is far from the room's three lights, so the plum lacquer and
+// gold read black: lift both (color multipliers above 1 are fine in linear
+// space), and lower the metal, which reflects nothing without an environment.
+const LIFT = new Color(2.6, 2.3, 2.6);
+
+/** The glass-fronted vitrine, turned to face the room. */
+export function VioletVitrine() {
+  const [x, z] = VITRINE.at;
+  return (
+    <AssetSlot>
+      <Prop
+        model="violet-hour-vitrine"
+        dir={meshyDir("violet-hour-vitrine")}
+        width={VITRINE.width}
+        depth={VITRINE.depth}
+        height={2.4}
+        yaw={VITRINE.yaw}
+        shade={LIFT}
+        metalness={0.25}
+        position={[x, 0, z]}
+      />
+    </AssetSlot>
+  );
+}

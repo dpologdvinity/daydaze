@@ -5,6 +5,7 @@
 // rooms.test.ts, ROOM_HINTS, ROOM_SHOTS, SCENES and a city door.
 
 import * as PULSE_DECOR from "./pulseDecor.ts";
+import { BLOCKERS as VIOLET_HOUR_BLOCKERS } from "./violetHourDecor.ts";
 import * as LUNE from "./lune.ts";
 import * as OPEN_WATER from "./openWater.ts";
 import * as REEF from "./dive.ts";
@@ -414,6 +415,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "violet-hour",
     name: "The Violet Hour",
     walkable: VIOLET_HOUR_FLOOR,
+    blockers: VIOLET_HOUR_BLOCKERS,
     spawn: { position: [0, 2.6], yaw: Math.PI },
     portals: [
       {
