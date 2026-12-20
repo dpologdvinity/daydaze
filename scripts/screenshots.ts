@@ -1941,6 +1941,11 @@ const SHOTS: {
   { name: "back-room", query: "room=back-room" },
   { name: "tiki-bar", query: "room=tiki-bar" },
   { name: "thrift-temple", query: "room=thrift-temple" },
+  // the Orchid Rail on the back wall, seen along the aisle between the round rack and the long rails
+  {
+    name: "thrift-temple-rail",
+    query: "room=thrift-temple&quality=low&cam=3.4,1.7,-2.2,3.6,1.0,-7.3",
+  },
   { name: "espresso-lab", query: "room=espresso-lab" },
   // a finished barista shift: empty cups count as wrong orders, so the shift
   // ends after eight and the panel shows the pay slip (game/shifts.ts)

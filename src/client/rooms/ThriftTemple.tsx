@@ -41,6 +41,7 @@ import {
   fabricTexture,
   spineMesh,
 } from "./real/shop.ts";
+import { OrchidRail } from "./thrift/MeshyDecor.tsx";
 import {
   GARMENT_PALETTE,
   SHOE_PALETTE,
@@ -238,6 +239,7 @@ export function ThriftTemple({ onPick }: { onPick: PickHandler }): JSX.Element {
       <PortalPads room={ROOMS["thrift-temple"]} color="#ff2f9a" />
       <primitive object={room} />
       <Furniture />
+      <OrchidRail />
       <NeonText
         text="thrift temple"
         color="#ff2f9a"

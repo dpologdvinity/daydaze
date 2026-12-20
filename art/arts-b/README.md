@@ -9,12 +9,16 @@ manifest][sources] records each file's source and checksums, and the
 
 - `petal-stem/petal-parlor-botanical-fan.glb`: Night-Bloom Fan
   (`variants/creative/arts/`), on the wrapping counter in Petal & Stem.
+- `thrift-temple/thrift-temple-rail.glb`: Orchid Rail
+  (`variants/creative/arts/`), on the back wall of Thrift Temple, hung with
+  the shop's own garments.
 
-To prove a checkout holds the archived files, run `sha256sum` in each folder
+To prove a checkout holds the archived files, run `sha256sum` on each file from `public/models/meshy`
 and compare:
 
 ```text
 be7efc54150d8407f12ddaa6cf24523803b07d833a581371f3993081bb694abe  petal-stem/petal-parlor-botanical-fan.glb
+2084702de5170f8ecb43497c6963dec7b7eecb92d2f92953f8a1ba4aedc08e67  thrift-temple/thrift-temple-rail.glb
 ```
 
 [variants]: https://github.com/dpologdvinity/daydaze-archive/tree/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/variants/creative/arts

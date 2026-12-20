@@ -27,6 +27,7 @@ export const MESHY_PROPS = {
   "violet-hour-vitrine": "violet-hour",
   "la-noche-marigold-proscenium": "la-noche",
   "petal-parlor-botanical-fan": "petal-stem",
+  "thrift-temple-rail": "thrift-temple",
 } as const satisfies Record<
   string,
   | "food"
@@ -44,6 +45,7 @@ export const MESHY_PROPS = {
   | "violet-hour"
   | "la-noche"
   | "petal-stem"
+  | "thrift-temple"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;
