@@ -3,7 +3,7 @@
 // to the app's reload boundary and unmounts the game, so wrap each Meshy asset
 // in this, around its Suspense, and the scene carries on with `fallback`.
 
-import { Component, type ReactNode } from "react";
+import { Component, Suspense, type JSX, type ReactNode } from "react";
 
 export class AssetBoundary extends Component<
   { children: ReactNode; fallback?: ReactNode },
@@ -21,4 +21,19 @@ export class AssetBoundary extends Component<
       ? (this.props.fallback ?? null)
       : this.props.children;
   }
+}
+
+/** Wraps an async asset in both `AssetBoundary` and `Suspense` with the same `fallback`. */
+export function AssetSlot({
+  children,
+  fallback = null,
+}: {
+  children: ReactNode;
+  fallback?: ReactNode;
+}): JSX.Element {
+  return (
+    <AssetBoundary fallback={fallback}>
+      <Suspense fallback={fallback}>{children}</Suspense>
+    </AssetBoundary>
+  );
 }

@@ -4,8 +4,8 @@
 // wall clock) instead of shipping a second copy. A failed load shows nothing
 // and the room carries on.
 
-import { Suspense, type ComponentProps, type JSX } from "react";
-import { AssetBoundary } from "../../shared/AssetBoundary.tsx";
+import { type ComponentProps, type JSX } from "react";
+import { AssetSlot } from "../../shared/AssetBoundary.tsx";
 import { PropSet } from "../../shared/Prop.tsx";
 
 type Props = Omit<ComponentProps<typeof PropSet>, "allParts" | "dir"> & {
@@ -16,10 +16,8 @@ type Props = Omit<ComponentProps<typeof PropSet>, "allParts" | "dir"> & {
 /** `at` is [x, y, z, yaw] for each copy; y is where its base stands. */
 export function ModelSet({ folder = "food", ...props }: Props): JSX.Element {
   return (
-    <AssetBoundary>
-      <Suspense fallback={null}>
-        <PropSet {...props} dir={folder} allParts />
-      </Suspense>
-    </AssetBoundary>
+    <AssetSlot>
+      <PropSet {...props} dir={folder} allParts />
+    </AssetSlot>
   );
 }
