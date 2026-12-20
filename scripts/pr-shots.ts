@@ -179,6 +179,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/(Galleria\.tsx|galleria\/)|^src\/game\/galleria\.ts$|^public\/models\/meshy\/starlight-galleria\//,
     ["galleria", "galleria-arch"],
   ],
+  // the Vinyl Vault's Meshy sound crown
+  [
+    /^src\/client\/rooms\/(VinylVault\.tsx|vinyl\/)|^src\/game\/vinylVault\.ts$|^public\/models\/meshy\/vinyl-vault\//,
+    ["vinyl-vault", "vinyl-vault-crown"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [

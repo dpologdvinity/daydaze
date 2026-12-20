@@ -20,5 +20,11 @@ below are the shipped (pre-fit) ones.
 | `starlight-galleria/galleria-celestial-runway-backdrop.glb`   | Black Orchid Show | 10,000    | `b955c3608efdd175e7cb121ec341c6d314df951c4cf76f173ddde22024186298` |
 | `starlight-galleria/galleria-halo-pedestal.glb`               | Pearl Sample Stand | 5,492    | `075a725d7a73a3bd38be2a1f424be96ee95610096e633d0535a99cb1c29b1d7c` |
 
+## Vinyl Vault (#914)
+
+| Shipped file (under `public/models/meshy/`)       | Name         | Triangles | sha256                                                             |
+| ------------------------------------------------- | ------------ | --------- | ------------------------------------------------------------------ |
+| `vinyl-vault/vinyl-vault-sound-crown.glb`         | Pressed Plum | 7,000     | `4d03b9d2c81a0fa748b0df7d3fb4225efc2e7f3c4a81ea1991e86ee8ece99d0c` |
+
 [variants]: https://github.com/dpologdvinity/daydaze-archive/tree/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/variants/creative/arts
 [manifest]: https://github.com/dpologdvinity/daydaze-archive/blob/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/creative-review/creative-manifest.json

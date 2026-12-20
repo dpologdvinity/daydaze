@@ -1918,6 +1918,11 @@ const SHOTS: {
   },
   { name: "jazz-club", query: "room=jazz-club" },
   { name: "vinyl-vault", query: "room=vinyl-vault" },
+  // the sound crown (Meshy) arching behind the counter's clerk, from the shop floor
+  {
+    name: "vinyl-vault-crown",
+    query: "room=vinyl-vault&cam=2.2,2.0,3.4,5.8,1.3,-2.7",
+  },
   { name: "back-room", query: "room=back-room" },
   { name: "tiki-bar", query: "room=tiki-bar" },
   { name: "thrift-temple", query: "room=thrift-temple" },

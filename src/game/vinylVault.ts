@@ -2,6 +2,8 @@
 // album covers framed up the walls, a listening booth and the counter with
 // two turntables. One layout, shared by the room's floor and blockers
 // (rooms.ts) and the client's scene.
+import { archLegs, fitArch } from "./meshyArch.ts";
+import { vec2 } from "./typed.ts";
 import type { Vec2 } from "./walk.ts";
 
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
@@ -32,6 +34,20 @@ export const CLERK: Vec2 = [5.8, -1.9];
 /** The listening booth in the back corner. */
 export const BOOTH = { x0: 5, x1: 8, z0: -6, z1: -3.6 } as const;
 
+/** The Meshy sound crown (public/models/meshy/vinyl-vault/): an arch standing
+ * behind the counter's clerk, its open front to the shop floor. Shipped it is
+ * 2.24 x 0.727 x 2.944 m with its legs 0.61 m either side of the middle at the
+ * narrowest, fitted to 2.5 m tall; the blockers take the same numbers. */
+const CROWN = fitArch(
+  { width: 2.24, depth: 0.727, height: 2.944, gap: 0.61 },
+  { height: 2.5 },
+);
+export const SOUND_CROWN = {
+  at: vec2(CLERK[0], -2.7),
+  fit: CROWN.fit,
+  opening: CROWN.opening,
+} as const;
+
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -43,4 +59,5 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...CRATES.map((c) => box(c.x - 0.5, c.z0, c.x + 0.5, c.z1)),
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   box(BOOTH.x0, BOOTH.z0, BOOTH.x1, BOOTH.z1),
+  ...archLegs(SOUND_CROWN.at, CROWN),
 ];

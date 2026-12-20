@@ -16,13 +16,28 @@ import {
   STORES,
 } from "./galleria.ts";
 import { ROOMS, type RoomId } from "./rooms.ts";
+import {
+  BOOTH,
+  CLERK as VAULT_CLERK,
+  CRATES,
+  EXIT as VAULT_EXIT,
+  SOUND_CROWN,
+} from "./vinylVault.ts";
 import type { Vec2 } from "./walk.ts";
 
-/** Walks from the room's spawn to `at`; the walker must arrive. */
-function assertWalks(id: RoomId, at: Vec2, what: string) {
-  const room = ROOMS[id];
-  const { arrived, summary } = simulateWalk(room, room.spawn, at);
-  assert.ok(arrived, `${id}: ${what} (${at.join(", ")}): ${summary}`);
+/** Walks from the room's spawn through each `via` point to `at` (the walker
+ * heads straight for its target, as a player's clicks do); each leg must arrive. */
+function assertWalks(id: RoomId, at: Vec2, what: string, via: Vec2[] = []) {
+  let position = ROOMS[id].spawn.position;
+  for (const goal of [...via, at]) {
+    const { arrived, summary } = simulateWalk(
+      ROOMS[id],
+      { position, yaw: 0 },
+      goal,
+    );
+    assert.ok(arrived, `${id}: ${what} (${goal.join(", ")}): ${summary}`);
+    position = goal;
+  }
 }
 
 test("galleria: the arch's legs and the pedestals are solid, the opening is not", () => {
@@ -69,4 +84,40 @@ test("galleria: the arch can be walked through and around", () => {
   assertWalks("galleria", [ax, az - reach], "behind the arch");
   assertWalks("galleria", [ax, az + reach], "in front of the arch");
   assertWalks("galleria", [ax + RUNWAY_ARCH.fit.width / 2 + 1, az], "its side");
+});
+
+test("vinyl vault: the sound crown's legs are solid, its opening and the clerk's floor are not", () => {
+  const area = areaOf(ROOMS["vinyl-vault"]);
+  const [cx, cz] = SOUND_CROWN.at;
+  const half = SOUND_CROWN.opening / 2;
+  const legMid = (SOUND_CROWN.fit.width / 2 + half) / 2;
+  for (const side of [-1, 1])
+    assert.equal(isBlocked(area, [cx + side * legMid, cz]), true, "a leg");
+  assert.ok(SOUND_CROWN.opening > 2 * BODY_RADIUS + 0.3, "wide enough to pass");
+  // through the arch's whole depth (the booth's glass shuts the back, 0.6 m on)
+  const reach = SOUND_CROWN.fit.depth / 2;
+  for (let dz = -reach; dz <= reach; dz += 0.1)
+    assert.equal(isBlocked(area, [cx, cz + dz]), false, `opening at ${dz}`);
+  // the clerk stands in front of the crown, on open floor
+  assert.equal(isBlocked(area, VAULT_CLERK), false);
+});
+
+test("vinyl vault: the crown leaves the crates, the booth's front, the clerk and the exit reachable", () => {
+  const room = ROOMS["vinyl-vault"];
+  for (const crate of CRATES)
+    assertWalks("vinyl-vault", [crate.x, crate.z1 + 0.7], "a crate bin");
+  // round the counter's west end into the clerk's side, then through the arch
+  const round: Vec2[] = [
+    [3.1, 1.8],
+    [3.1, VAULT_CLERK[1]],
+  ];
+  assertWalks("vinyl-vault", VAULT_CLERK, "the clerk's spot", round);
+  assertWalks(
+    "vinyl-vault",
+    [SOUND_CROWN.at[0], BOOTH.z1 + 0.5],
+    "through the arch to the booth's front",
+    [...round, VAULT_CLERK],
+  );
+  const { summary } = simulateWalk(room, room.spawn, VAULT_EXIT);
+  assert.ok(summary.startsWith("entered vinyl-vault-to-city"), summary);
 });
