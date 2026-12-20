@@ -14,9 +14,11 @@ import {
   dequeueScore,
   enqueueScore,
   isTransient,
+  NOT_IN_VENUE,
   retryBusy,
   scoreNote,
   type PendingScore,
+  visitsToSend,
 } from "../../net/client/progressSync.ts";
 import type { ServerProgress } from "../../net/progress.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";
@@ -157,21 +159,18 @@ export function queueVisit(room: RoomId): void {
   unreported.add(room);
 }
 
-/** Sends queued first visits, including ones queued while it runs. Only a
- * final refusal (a place the server doesn't count, or already counted) drops
+/** Sends queued first visits (a walk-in venue's only while `here` is it).
+ * Only a final refusal (a place the server doesn't count, or already counted) drops
  * a visit; a dead network, a rate limit or a server error keeps it queued
  * for the next flush. */
-export async function flushVisits(adopt: Adopt): Promise<void> {
+export async function flushVisits(adopt: Adopt, here: RoomId): Promise<void> {
   const session = onlineSession();
   const id = current();
   if (!session || !id || flushing) return;
   flushing = true;
   try {
-    for (
-      let room = unreported.values().next().value;
-      room !== undefined;
-      room = unreported.values().next().value
-    ) {
+    // a snapshot: a walk-in's visit that isn't ready yet must not hold up the rest
+    for (const room of visitsToSend(unreported, here)) {
       const visiting = room;
       const adoptNow = inOrder(adopt);
       const result = await forAccount(id, () =>
@@ -179,6 +178,8 @@ export async function flushVisits(adopt: Adopt): Promise<void> {
       );
       if (current() !== id) return;
       if (result.ok) adoptNow(result.value);
+      // the server hasn't seen her inside yet: keep it, try the next one
+      else if (result.error === NOT_IN_VENUE) continue;
       else if (isTransient(result)) return;
       unreported.delete(room);
     }

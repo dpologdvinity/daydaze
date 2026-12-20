@@ -38,7 +38,7 @@ import {
   type CityEventKind,
 } from "../../src/game/city/cityEventKinds.ts";
 import { cityEventAt } from "../../src/game/city/cityEvents.ts";
-import { WALK_INS } from "../../src/game/city/walkIns.ts";
+import { isWalkInVenue } from "../../src/game/city/walkIns.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
 import {
   CHALLENGE_XP,
@@ -240,7 +240,7 @@ export function applyScore(
  * place is claimed as before (#668).
  */
 export function visitVerified(room: RoomId, present: RoomId | undefined) {
-  return !WALK_INS.some((w) => w.venue === room) || present === room;
+  return !isWalkInVenue(room) || present === room;
 }
 
 /** The first visit to an album place pays Street XP; anything else nothing. */

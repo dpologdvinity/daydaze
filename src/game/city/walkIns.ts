@@ -412,6 +412,11 @@ export function walkInVenueAt(x: number, z: number): RoomId | null {
   return null;
 }
 
+/** Whether a room is a walk-in venue, entered by walking into the city. */
+export function isWalkInVenue(room: RoomId): boolean {
+  return WALK_INS.some((w) => w.venue === room);
+}
+
 /**
  * The venue key for presence, visits, panels and audio: the room she is in,
  * or in the city the walk-in venue she stands inside (else "city"). A walk-in

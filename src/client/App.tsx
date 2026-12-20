@@ -337,7 +337,7 @@ export function App() {
       void reportEventNights(venue, now, adoptProgress);
       void flushScores(adoptProgress);
       // a walk-in's visit waits for the server to see her inside: retry
-      void flushVisits(adoptProgress);
+      void flushVisits(adoptProgress, venue);
     };
     // a place new to the album is also reported, once the account is ready
     if (
@@ -346,15 +346,21 @@ export function App() {
       !latest.current.visited.includes(venue)
     )
       queueVisit(venue);
-    void flushVisits(adoptProgress);
+    void flushVisits(adoptProgress, venue);
     check();
     const onOnline = () => {
-      void flushVisits(adoptProgress);
+      void flushVisits(adoptProgress, venue);
       void flushScores(adoptProgress);
     };
     window.addEventListener("online", onOnline);
     const timer = window.setInterval(check, 30_000);
+    // the server needs a moment to see her step into a walk-in venue
+    const soon = window.setTimeout(
+      () => void flushVisits(adoptProgress, venue),
+      3000,
+    );
     return () => {
+      window.clearTimeout(soon);
       window.removeEventListener("online", onOnline);
       window.clearInterval(timer);
     };

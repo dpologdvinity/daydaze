@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PRIZE_TABLES } from "../../game/prizes.ts";
+import { WALK_INS } from "../../game/city/walkIns.ts";
 import { createDefaultSave } from "../../game/save.ts";
 import type { ScoreOutcome } from "../progress.ts";
 import type { ApiResult } from "./api.ts";
@@ -14,8 +15,10 @@ import {
   enqueueScore,
   isTransient,
   MAX_PENDING_SCORES,
+  NOT_IN_VENUE,
   retryBusy,
   scoreNote,
+  visitsToSend,
   weekCountdown,
   type PendingScore,
 } from "./progressSync.ts";
@@ -214,4 +217,31 @@ test("dequeueScore removes by identity so concurrent eviction does not drop anot
   assert.equal(after.length, MAX_PENDING_SCORES);
   assert.equal(after[0]?.score, 1);
   assert.equal(after[after.length - 1]?.score, 999);
+});
+
+test("a 409 that is not busy is not retried", async () => {
+  let calls = 0;
+  const result = await retryBusy(
+    () => {
+      calls++;
+      return Promise.resolve<ApiResult<number>>({
+        ok: false,
+        status: 409,
+        error: NOT_IN_VENUE,
+      });
+    },
+    () => Promise.resolve(),
+  );
+  assert.equal(result.ok, false);
+  assert.equal(calls, 1);
+});
+
+test("a walk-in venue's queued visit waits for her to be inside and never blocks the rest", () => {
+  const venue = WALK_INS[0]?.venue;
+  assert.ok(venue);
+  // on the street the walk-in's visit is held back; the plain place goes
+  assert.deepEqual(visitsToSend([venue, "plaza"], "city"), ["plaza"]);
+  // inside it, both go, in queue order
+  assert.deepEqual(visitsToSend([venue, "plaza"], venue), [venue, "plaza"]);
+  assert.deepEqual(visitsToSend([], venue), []);
 });
