@@ -2,7 +2,7 @@
 // with the architecture the low tier really draws, plus the street trees, the
 // furniture and the park's undergrowth, each costed from its shipped GLB.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { CHAT_GROUPS, nearestChatGroups } from "./chatGroups.ts";
 import { CHAT_DOLLS, CHAT_RADIUS } from "./tuning.ts";
@@ -30,6 +30,7 @@ import {
   baysWanted,
   liveCost,
   lowTierCost,
+  meshyStreetCost,
   MODEL_COST,
   modelsInBudget,
   NPC_DOLL_TRIS,
@@ -42,6 +43,7 @@ import {
 import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
 import { NEAR_BODY } from "./carDetail.ts";
 import { PARKED_CARS } from "./dressing.ts";
+import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./meshyStreet.ts";
 import type { Vec2 } from "../walk.ts";
 import { vec2 } from "../typed.ts";
 
@@ -263,12 +265,15 @@ test("traffic is priced from the shipped car bodies, more on a road than on a la
 // The far stand-in's 6k (standIn.ts, priced whole) comes on top of that, so
 // the two changes together put the gate at 286k (270k + 15k + 6k, rounded);
 // each alone fit 285k, both do not. 300k is still the budget.
-const GRID_CAP = 290_000;
+// The Meshy street props (#772) are now priced, as twins: up to 7k more near the
+// park, so the grid's cap is 294k; 300k is still the budget.
+const GRID_CAP = 294_000;
 
-test("the park gate, the dearest low-tier view, stays at or under 290k triangles", () => {
+test("the park gate, the dearest low-tier view, stays at or under 294k triangles", () => {
   const gate = lowTierCost([254, -270]);
   assert.ok(gate.triangles <= GRID_CAP, `${gate.triangles} triangles`);
-  assert.ok(gate.drawCalls <= 235, `${gate.drawCalls} draw calls`);
+  // 245 (budget 250): the Meshy street props' twins add about 6 draws here (#772)
+  assert.ok(gate.drawCalls <= 245, `${gate.drawCalls} draw calls`);
   // and every spot around it, on a fine grid (the dearest is a step off the gate)
   for (let x = 200; x <= 300; x += 8)
     for (let z = -320; z <= -230; z += 8) {
@@ -427,4 +432,73 @@ test("a kerb car within reach of her is priced as its full body, one beyond it a
   const aside = parkedCost([car.x, car.z + NEAR_BODY.low + 1]);
   assert.ok(aside.triangles < beside.triangles);
   assert.ok(twin < full);
+});
+
+const STREET_DIR = new URL(
+  "../../../public/models/meshy/street/",
+  import.meta.url,
+);
+
+test("MESHY_TWINS lists exactly the -lo twins shipped, each far lighter than its model", () => {
+  const files = readdirSync(STREET_DIR)
+    .filter((f) => f.endsWith("-lo.glb"))
+    .map((f) => f.replace("-lo.glb", ""));
+  // gas pumps, hydrants and the subway entrance are not MeshyStreet props
+  const used = files.filter(
+    (f) => !["gas-pump", "hydrant", "subway-entrance"].includes(f),
+  );
+  assert.deepEqual([...MESHY_TWINS].sort(), used.sort());
+  for (const name of MESHY_TWINS) {
+    const lo = glbCost(`meshy/street/${name}-lo`);
+    const full = glbCost(`meshy/street/${name}`);
+    assert.ok(lo.tris <= 900, `${name}-lo: ${lo.tris}`);
+    assert.ok(lo.tris < full.tris, name);
+    assert.equal(lo.parts, full.parts, name);
+  }
+});
+
+test("the beach's Meshy street props are priced and the beach stays in budget (the unpriced props drew 2.9M triangles)", () => {
+  const beach: Vec2 = [24, 290];
+  const priced = meshyStreetCost(beach);
+  assert.ok(priced.triangles > 0);
+  const cost = lowTierCost(beach);
+  assert.equal(cost.parts["meshy street"], priced.triangles);
+  assert.ok(cost.triangles < 300_000, `${cost.triangles}`);
+});
+
+test("the Meshy street props are priced per spot in range, twin triangles each", () => {
+  const spot = { x: 0, y: 0, z: 0, yaw: 0 };
+  const props = [
+    {
+      file: "cobra-light",
+      height: 9,
+      spots: [spot, spot, { ...spot, x: LOW_RANGE + 1 }],
+    },
+    { file: "cobra-light", height: 9, spots: [spot], highOnly: true },
+  ];
+  const lo = MODEL_COST["meshy/street/cobra-light-lo"];
+  assert.ok(lo);
+  assert.deepEqual(meshyStreetCost([0, 0], props), {
+    drawCalls: lo.parts,
+    triangles: 2 * lo.tris,
+    byModel: { "meshy/street/cobra-light-lo": 2 * lo.tris },
+  });
+  // a model with no twin costs its own triangles
+  const rack = MODEL_COST["meshy/street/post-mailbox"];
+  assert.ok(rack);
+  assert.equal(
+    meshyStreetCost(
+      [0, 0],
+      [{ file: "post-mailbox", height: 1, spots: [spot] }],
+    ).triangles,
+    rack.tris,
+  );
+});
+
+test("every street prop the low tier draws has a costed model", () => {
+  for (const p of STREET_PROPS) {
+    if (p.highOnly || p.live) continue;
+    const model = `meshy/street/${p.file}${MESHY_TWINS.has(p.file) ? "-lo" : ""}`;
+    assert.ok(MODEL_COST[model], model);
+  }
 });
