@@ -16,6 +16,7 @@ import {
   ROAD_NODES,
 } from "./layout.ts";
 import { FURNITURE, PARKED_CARS, type ParkedSpot } from "./dressing.ts";
+import { onSidewalk } from "./sidewalk.ts";
 import { BODY_LENGTH } from "../driving/bodies.ts";
 
 /** Meters past the door's trigger radius, so no enter prompt shows. Small:
@@ -85,12 +86,13 @@ const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
 /**
  * Whether a spot and its camera are clear: of kerb cars and the road always;
  * of props and furniture too when `gap` is set (a second pass may give those
- * up). The player stands off the road, the camera at most CAMERA_OVER_KERB
- * into it, and nothing stands within `gap` of the player or the camera's line
- * to the door.
+ * up). The player stands on a sidewalk off the road, the camera at most
+ * CAMERA_OVER_KERB into it, and nothing stands within `gap` of the player or
+ * the camera's line to the door.
  */
 function isClear(pos: Vec2, yaw: number, gap: number, look: Look): boolean {
-  if (isBlocked(CITY_AREA, pos) || onRoad(pos)) return false;
+  if (isBlocked(CITY_AREA, pos) || onRoad(pos) || !onSidewalk(pos[0], pos[1]))
+    return false;
   if (Math.hypot(...sub(pos, look.target)) < look.keepOut) return false;
   const cam = cameraFor(pos, yaw);
   if (isBlocked(CITY_AREA, cam)) return false;

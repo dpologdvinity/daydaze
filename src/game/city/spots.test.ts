@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { pointInPolygon, yawTowards, type Vec2 } from "../walk.ts";
 import { BUILDINGS, CITY_SURFACES, PROPS, type Building } from "./layout.ts";
 import { FURNITURE, PARKED_CARS } from "./dressing.ts";
+import { onSidewalk } from "./sidewalk.ts";
 import {
   CAMERA_OVER_KERB,
   SPOT_CAR_GAP,
@@ -127,6 +128,18 @@ function segmentGap(p: Vec2, a: Vec2, b: Vec2): number {
     : 0;
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dz));
 }
+
+test("every building spot stands on a sidewalk and off the road", () => {
+  const bad: string[] = [];
+  for (const b of BUILDINGS) {
+    const spot = spotFor(b.id);
+    if (!spot) continue;
+    if (!onSidewalk(spot.position[0], spot.position[1]))
+      bad.push(`${b.id}: not on a sidewalk`);
+    if (onRoad(spot.position)) bad.push(`${b.id}: in the road`);
+  }
+  assert.deepEqual(bad, []);
+});
 
 test("a door spot stands off the road and its camera is at most CAMERA_OVER_KERB over the kerb", () => {
   const bad: string[] = [];
