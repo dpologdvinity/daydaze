@@ -130,6 +130,15 @@
   z-index: 15;
 }
 
+/* The smoking prompt keeps its left-side anchor so it never covers the
+   right-hand game and network panels. */
+.ui-panel.game-panel.smoking-spot-panel {
+  top: 140px;
+  right: auto;
+  left: var(--gutter);
+  z-index: 20;
+}
+
 .ui-panel.game-panel .game-main {
   background: var(--accent);
   color: var(--accent-ink);

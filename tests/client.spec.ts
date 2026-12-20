@@ -5158,6 +5158,11 @@ test("the walkthrough keeps Skip and Next on screen on a short landscape phone",
     const box = await welcome.getByRole("button", { name }).boundingBox();
     expect(box, `${name} is laid out`).not.toBeNull();
     if (box) {
+      expect(box.x, `${name} past the left edge`).toBeGreaterThanOrEqual(0);
+      expect(
+        box.x + box.width,
+        `${name} past the right edge`,
+      ).toBeLessThanOrEqual(640);
       expect(box.y, `${name} below the top edge`).toBeGreaterThanOrEqual(0);
       expect(
         box.y + box.height,
