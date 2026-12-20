@@ -3746,13 +3746,32 @@ const SHOTS: {
         .click();
       // over the part of the picture the panel leaves free
       await page.mouse.move(300, 400);
-      for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -100);
-      await page.waitForFunction(
-        () =>
-          Number(document.querySelector("canvas")?.dataset.camDistance) < 1.1,
-        null,
-        { timeout: 120_000 },
+      // what the wheel lands on, for a zoom that never comes
+      console.log(
+        "zoom-dressing wheel target:",
+        await page.evaluate(() => {
+          const el = document.elementFromPoint(300, 400);
+          return `${el?.tagName}.${el?.className}`;
+        }),
       );
+      for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -100);
+      await page
+        .waitForFunction(
+          () =>
+            Number(document.querySelector("canvas")?.dataset.camDistance) < 1.1,
+          null,
+          { timeout: 120_000 },
+        )
+        .catch(async (error: unknown) => {
+          console.log(
+            "zoom-dressing camera:",
+            await page.evaluate(() => {
+              const d = document.querySelector("canvas")?.dataset;
+              return `${d?.camDistance}, frames ${d?.frames}`;
+            }),
+          );
+          throw error;
+        });
       console.log(
         "zoom-dressing elevation, degrees off her front:",
         await page.evaluate(() => {
