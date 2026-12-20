@@ -25,6 +25,31 @@ export const PATISSERIE_DOOR = {
 /** The pastry case along the back, and Colette behind it. */
 export const CASE = { x0: -4.5, x1: 4.5, z0: -4.4, z1: -3.6 } as const;
 export const BAKER: Vec2 = [1.5, -5.1];
+/** The Meshy ribbon counter (public/models/meshy/sucre-patisserie/), three
+ * modules end to end along the case, 9 m in all, as its visible face. Shipped
+ * each is 3 x 0.751 x 1.063 m (used as shipped) with a flat back, set a hand
+ * behind the case's front so the pink panels are hidden, and a front that
+ * curves in towards the ends: `RIBBON_FRONT` is that edge's half profile
+ * (x from the module's middle, z from its middle), measured from the model
+ * where the body is at its fullest. The blockers follow the same outline. */
+export const RIBBON_COUNTER = {
+  width: 3,
+  depth: 0.751,
+  height: 1.063,
+  /** Each module's center; the back plane sits 0.12 m behind the case front. */
+  at: [-3, 0, 3].map((x): Vec2 => [x, CASE.z1 - 0.12 + 0.751 / 2]),
+} as const;
+const RIBBON_FRONT: readonly (readonly [number, number])[] = [
+  [0, 0.38],
+  [0.3, 0.38],
+  [0.6, 0.36],
+  [0.9, 0.32],
+  [1.05, 0.29],
+  [1.2, 0.26],
+  [1.35, 0.2],
+  [1.5, 0.08],
+];
+
 /** The marble stand the macaron tower goes up on. */
 export const STAND: Vec2 = [-4.6, 0.2];
 /** Cafe tables, two chairs each. */
@@ -41,9 +66,22 @@ export const FLOOR: readonly Vec2[] = box(
   BOUNDS.z1,
 );
 
+/** One ribbon module's base: the flat back, then the front curve end to end. */
+function ribbonBase([cx, cz]: Vec2): Vec2[] {
+  const half = RIBBON_COUNTER.depth / 2;
+  const front = [...RIBBON_FRONT].reverse();
+  return [
+    [cx - RIBBON_COUNTER.width / 2, cz - half],
+    [cx + RIBBON_COUNTER.width / 2, cz - half],
+    ...front.map(([dx, dz]): Vec2 => [cx + dx, cz + dz]),
+    ...RIBBON_FRONT.slice(1).map(([dx, dz]): Vec2 => [cx - dx, cz + dz]),
+  ];
+}
+
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(CASE.x0, CASE.z0, CASE.x1, CASE.z1),
   box(CASE.x0, -6, CASE.x1, -5.6),
+  ...RIBBON_COUNTER.at.map(ribbonBase),
   box(STAND[0] - 0.5, STAND[1] - 0.5, STAND[0] + 0.5, STAND[1] + 0.5),
   ...TABLES.map(([x, z]) => box(x - 0.4, z - 0.4, x + 0.4, z + 0.4)),
 ];

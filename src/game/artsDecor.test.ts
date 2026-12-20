@@ -23,6 +23,13 @@ import {
   EXIT as ESPRESSO_EXIT,
   TABLES as ESPRESSO_TABLES,
 } from "./espressoLab.ts";
+import {
+  CASE as SUCRE_CASE,
+  EXIT as SUCRE_EXIT,
+  RIBBON_COUNTER,
+  STAND as SUCRE_STAND,
+  TABLES as SUCRE_TABLES,
+} from "./patisserie.ts";
 import { ROOMS, type RoomId } from "./rooms.ts";
 import {
   BOOTH,
@@ -158,4 +165,34 @@ test("espresso lab: the counter, the cafe tables and the exit stay reachable", (
   );
   const { summary } = simulateWalk(room, room.spawn, ESPRESSO_EXIT);
   assert.ok(summary.startsWith("entered espresso-lab-to-city"), summary);
+});
+
+test("sucre: the ribbon counter is solid along the case, with room to stand in front", () => {
+  const area = areaOf(ROOMS.patisserie);
+  for (const [x, z] of RIBBON_COUNTER.at) {
+    assert.equal(isBlocked(area, [x, z]), true, "a module");
+    // the body radius shows past the front edge, the next step does not
+    assert.equal(isBlocked(area, [x, z + 0.38 + BODY_RADIUS - 0.05]), true);
+    assert.equal(isBlocked(area, [x, z + 0.38 + BODY_RADIUS + 0.1]), false);
+  }
+  // the whole 9 m of case is faced: no gap a body could slip into
+  for (let x = SUCRE_CASE.x0 + 0.2; x < SUCRE_CASE.x1; x += 0.2)
+    assert.equal(isBlocked(area, [x, -3.4]), true, `behind the face at ${x}`);
+});
+
+test("sucre: the counter leaves the tower stand, every table and the exit reachable", () => {
+  const room = ROOMS.patisserie;
+  // where the player stands to build a tower: the stand's open side
+  assertWalks(
+    "patisserie",
+    [SUCRE_STAND[0] + 1.1, SUCRE_STAND[1]],
+    "the stand",
+  );
+  for (const [tx, tz] of SUCRE_TABLES) {
+    assertWalks("patisserie", [tx, tz + 1.1], "a table, from the south");
+  }
+  // along the counter's front, where the player orders
+  assertWalks("patisserie", [0, -2.4], "the counter's front");
+  const { summary } = simulateWalk(room, room.spawn, SUCRE_EXIT);
+  assert.ok(summary.startsWith("entered patisserie-to-city"), summary);
 });

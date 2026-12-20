@@ -33,5 +33,13 @@ below are the shipped (pre-fit) ones.
 | ------------------------------------------------------- | -------------- | --------- | ------------------------------------------------------------------ |
 | `espresso-lab/espresso-lab-celestial-roaster.glb`       | Astro Roast No. 2 | 8,962  | `24e273faff6d2fc9e2a8677bfed490a8cdb7380955b129ab4771a6fc5a531d0a` |
 
+## Sucre Patisserie (#916)
+
+| Shipped file (under `public/models/meshy/`)               | Name             | Triangles | sha256                                                             |
+| --------------------------------------------------------- | ---------------- | --------- | ------------------------------------------------------------------ |
+| `sucre-patisserie/sucre-patisserie-ribbon-counter.glb`    | Pistachio Ribbon | 8,758     | `972638897b7eb48b935b4f88f9e7530edd89d2106a6bbd4665b301fec50a89fe` |
+
+Three copies stand end to end along the 9 m pastry case.
+
 [variants]: https://github.com/dpologdvinity/daydaze-archive/tree/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/variants/creative/arts
 [manifest]: https://github.com/dpologdvinity/daydaze-archive/blob/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/creative-review/creative-manifest.json
