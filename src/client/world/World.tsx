@@ -144,6 +144,9 @@ const Apartment = lazy(() =>
 const Hospital = lazy(() =>
   import("../rooms/Hospital.tsx").then((m) => ({ default: m.Hospital })),
 );
+const Precinct = lazy(() =>
+  import("../rooms/Precinct.tsx").then((m) => ({ default: m.Precinct })),
+);
 const Jail = lazy(() =>
   import("../rooms/Jail.tsx").then((m) => ({ default: m.Jail })),
 );
@@ -673,6 +676,7 @@ const SCENES: Record<Exclude<RoomId, "city">, ComponentType<SceneProps>> = {
   apartment: Apartment,
   hospital: Hospital,
   jail: Jail,
+  precinct: Precinct,
   aquarium: Aquarium,
   "ice-rink": IceRink,
   "rooftop-bar": RooftopBar,
