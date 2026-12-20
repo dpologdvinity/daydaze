@@ -3,10 +3,18 @@
 // ids are null.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { yawTowards, type Vec2 } from "../walk.ts";
-import { BUILDINGS, type Building } from "./layout.ts";
-import { PARKED_CARS } from "./dressing.ts";
-import { SPOT_CAR_GAP, parkedClearance, spotFor } from "./spots.ts";
+import { pointInPolygon, yawTowards, type Vec2 } from "../walk.ts";
+import { BUILDINGS, CITY_SURFACES, PROPS, type Building } from "./layout.ts";
+import { FURNITURE, PARKED_CARS } from "./dressing.ts";
+import { onSidewalk } from "./sidewalk.ts";
+import {
+  CAMERA_OVER_KERB,
+  SPOT_CAR_GAP,
+  SPOT_PROP_MIN,
+  cameraFor,
+  parkedClearance,
+  spotFor,
+} from "./spots.ts";
 
 /** The heading straight away from `to`, within a hair. */
 const facesAway = (yaw: number, from: readonly number[], to: Vec2) => {
@@ -31,7 +39,7 @@ const inside = (b: Building, [x, z]: readonly number[]) => {
   );
 };
 
-test("a door spot stands outside the door's trigger, back to the door", () => {
+test("a door spot stands outside the door's trigger, out from the building", () => {
   for (const b of BUILDINGS) {
     if (!b.door) continue;
     const spot = spotFor(b.id);
@@ -39,8 +47,7 @@ test("a door spot stands outside the door's trigger, back to the door", () => {
     const door = b.door.position;
     assert.ok(dist(spot.position, door) > b.door.radius, b.id);
     // out from the building, not into it
-    assert.ok(dist(spot.position, centroid(b)) > dist(door, centroid(b)), b.id);
-    assert.ok(facesAway(spot.yaw, spot.position, door), b.id);
+    assert.ok(!inside(b, spot.position), b.id);
   }
 });
 
@@ -92,8 +99,13 @@ test("no spot or full camera stands inside or against a parked car", () => {
       x + 0.6 * Math.cos(spot.yaw) + 4.1 * Math.sin(spot.yaw),
       z - 0.6 * Math.sin(spot.yaw) + 4.1 * Math.cos(spot.yaw),
     ];
+    // samples along the whole player-to-camera line
+    const line = [0, 0.25, 0.5, 0.75, 1].map((k): Vec2 => [
+      x + (cam[0] - x) * k,
+      z + (cam[1] - z) * k,
+    ]);
     for (const car of PARKED_CARS) {
-      for (const p of [spot.position, cam]) {
+      for (const p of line) {
         const gap = parkedClearance(car, p);
         if (gap < SPOT_CAR_GAP)
           tight.push(`${b.id}: ${gap.toFixed(2)} m from a ${car.body}`);
@@ -101,4 +113,101 @@ test("no spot or full camera stands inside or against a parked car", () => {
     }
   }
   assert.deepEqual(tight, []);
+});
+
+const onRoad = (p: Vec2) =>
+  CITY_SURFACES.some((s) => s.kind === "road" && pointInPolygon(s.polygon, p));
+
+/** Meters from `p` to the segment a-b. */
+function segmentGap(p: Vec2, a: Vec2, b: Vec2): number {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len2 = dx * dx + dz * dz;
+  const t = len2
+    ? Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / len2))
+    : 0;
+  return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dz));
+}
+
+test("every building spot stands on a sidewalk and off the road", () => {
+  const bad: string[] = [];
+  for (const b of BUILDINGS) {
+    const spot = spotFor(b.id);
+    if (!spot) continue;
+    if (!onSidewalk(spot.position[0], spot.position[1]))
+      bad.push(`${b.id}: not on a sidewalk`);
+    if (onRoad(spot.position)) bad.push(`${b.id}: in the road`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("a door spot stands off the road and its camera is at most CAMERA_OVER_KERB over the kerb", () => {
+  const bad: string[] = [];
+  for (const b of BUILDINGS) {
+    const spot = b.door && spotFor(b.id);
+    if (!spot) continue;
+    const cam = cameraFor(spot.position, spot.yaw);
+    if (onRoad(spot.position)) bad.push(`${b.id}: player in the road`);
+    // CAMERA_OVER_KERB back along the view line from a camera in the road
+    const back: Vec2 = [
+      cam[0] - CAMERA_OVER_KERB * Math.sin(spot.yaw),
+      cam[1] - CAMERA_OVER_KERB * Math.cos(spot.yaw),
+    ];
+    if (onRoad(cam) && onRoad(back)) bad.push(`${b.id}: camera in the road`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("a door spot faces square out of its facade, not at an angle", () => {
+  const bad: string[] = [];
+  for (const b of BUILDINGS) {
+    const spot = b.door && spotFor(b.id);
+    if (!b.door || !spot) continue;
+    const xs = b.footprint.map((p) => p[0]);
+    const zs = b.footprint.map((p) => p[1]);
+    const [dx, dz] = b.door.position;
+    // the nearest face of the building's box, and its outward normal
+    const faces: readonly (readonly [number, Vec2])[] = [
+      [Math.abs(dx - Math.min(...xs)), [-1, 0]],
+      [Math.abs(dx - Math.max(...xs)), [1, 0]],
+      [Math.abs(dz - Math.min(...zs)), [0, -1]],
+      [Math.abs(dz - Math.max(...zs)), [0, 1]],
+    ];
+    const [, n] = faces.reduce((a, c) => (c[0] < a[0] ? c : a));
+    if (
+      Math.abs(Math.sin(spot.yaw) * n[0] + Math.cos(spot.yaw) * n[1] - 1) > 1e-6
+    )
+      bad.push(b.id);
+  }
+  assert.deepEqual(bad, []);
+});
+
+/** Doors with a bench, mailbox or tree right in front of them: no spot can
+ * see the door clear (#934). */
+const KNOWN_BLOCKED = new Set([
+  "arts-2",
+  "arts-11",
+  "food-drive-in-skate-diner",
+]);
+
+test("no pole, tree or lamp stands between a door spot's camera and its door", () => {
+  const things: Vec2[] = [
+    ...PROPS.map((p): Vec2 => [p.position[0], p.position[1]]),
+    ...FURNITURE.map((f): Vec2 => [f.x, f.z]),
+  ];
+  const bad: string[] = [];
+  for (const b of BUILDINGS) {
+    const spot = b.door && spotFor(b.id);
+    if (!b.door || !spot || KNOWN_BLOCKED.has(b.id)) continue;
+    const cam = cameraFor(spot.position, spot.yaw);
+    for (const t of things)
+      if (
+        segmentGap(t, cam, b.door.position) < SPOT_PROP_MIN ||
+        segmentGap(t, cam, spot.position) < SPOT_PROP_MIN
+      ) {
+        bad.push(`${b.id}: ${t}`);
+        break;
+      }
+  }
+  assert.deepEqual(bad, []);
 });

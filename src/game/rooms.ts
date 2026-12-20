@@ -1663,6 +1663,24 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
       },
     ],
   },
+  precinct: {
+    id: "precinct",
+    name: "Daydaze Precinct",
+    walkable: JAIL_FLOOR,
+    // the front desk
+    blockers: [box(-1.6, -3.1, 1.6, -2.1)],
+    spawn: { position: [0, 2.6], yaw: Math.PI },
+    portals: [
+      {
+        id: "precinct-to-city",
+        position: [0, 3.6],
+        radius: 0.7,
+        label: "Back to the city",
+        target: "city",
+        targetSpawn: { position: [-88, -11.5], yaw: 0 },
+      },
+    ],
+  },
   jail: {
     id: "jail",
     name: "City Jail, Block C",

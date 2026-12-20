@@ -44,6 +44,7 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
   nails: "hustle",
   boba: "hustle",
   "halo-halo": "hustle",
+  patrol: "street",
   ramen: "hustle",
   sushi: "hustle",
   safari: "fame",
@@ -60,6 +61,7 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
   "gem-glam": "fame",
   "star-siege": "street",
   trivia: "fame",
+  "game-show": "fame",
   "cook-off": "hustle",
   volleyball: "street",
   "range-pistol": "street",
@@ -152,7 +154,7 @@ export function finishPrize(
   return r && { ...r, save: applyPrize(s, game, r) };
 }
 
-/** A finished paid shift (shifts.ts): its wage and Hustle XP land in the save
+/** A finished paid shift (shifts.ts): its wage and job-ladder XP land in the save
  * together with the shift count, so a reload cannot replay it. The wage gets
  * the career rank's raise (careers.ts); the shift that earns a promotion also
  * pays its bonus, both in the returned `coins`. */
@@ -178,7 +180,7 @@ export function finishShift(
     coins,
     night: nightWage > w.coins,
     promotion,
-    save: rewardXp(paid, "hustle", w.xp),
+    save: rewardXp(paid, GAME_LADDERS[job], w.xp),
   };
 }
 
