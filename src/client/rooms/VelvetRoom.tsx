@@ -21,6 +21,7 @@ import {
   BANQUETTE_AT,
   BANQUETTE_MODEL,
   BANQUETTE_YAW,
+  BLOCKERS as CROWN_BLOCKERS,
   CROWN_AT,
   CROWN_MODEL,
   CROWN_SCALE,
@@ -110,6 +111,27 @@ function Reflections() {
   );
 }
 
+// Two plain plum slabs on the crown's footprint, drawn if its model cannot
+// load, so the blockers (game/velvetRoom.ts) never wall off a bare floor.
+function CrownStandIn() {
+  return (
+    <>
+      {CROWN_BLOCKERS.map((corners, i) => {
+        const xs = corners.map(([x]) => x);
+        const zs = corners.map(([, z]) => z);
+        const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+        const [z0, z1] = [Math.min(...zs), Math.max(...zs)];
+        return (
+          <mesh key={i} position={[(x0 + x1) / 2, 1.1, (z0 + z1) / 2]}>
+            <boxGeometry args={[x1 - x0, 2.2, z1 - z0]} />
+            <meshStandardMaterial color="#3a1c3f" roughness={0.6} />
+          </mesh>
+        );
+      })}
+    </>
+  );
+}
+
 // Background regulars use the cheap crowd figure; a full doll is about 57 calls.
 function Regulars() {
   return (
@@ -186,7 +208,7 @@ export function VelvetRoom({
           />
         </Suspense>
       </AssetBoundary>
-      <AssetBoundary>
+      <AssetBoundary fallback={<CrownStandIn />}>
         <Suspense fallback={null}>
           <Prop
             model="champagne-eclipse"

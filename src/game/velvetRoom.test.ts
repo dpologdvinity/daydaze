@@ -103,6 +103,7 @@ function flood(start: Vec2): Set<string> {
     Math.round(start[0] / G),
     Math.round(start[1] / G),
   ];
+  assert.ok(free(...first), `the flood starts on a blocked cell ${start}`);
   const queue: [number, number][] = [first];
   seen.add(key(...first));
   for (let q = 0; q < queue.length; q++) {
