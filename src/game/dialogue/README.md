@@ -13,14 +13,14 @@ Handwritten NPC line banks, one file per role, and the picker that chooses a lin
 
 The role banks, each `<role>.ts`:
 
-| Area               | Files                                                                                                                                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Bars and clubs     | `bartender.ts`, `bouncer.ts`, `regular.ts`, `club-dancer.ts`, `dj.ts`, `coat-check.ts`, `orbit.ts` (Orbit 9 club; spread into the role banks)                                                                      |
-| Weekly nights      | `eventNights.ts`, `eventNights2.ts` (regulars, DJs and hosts for the nights in `../events.ts`)                                                                                                                     |
-| Shops and food     | `cashier.ts`, `guard.ts`, `server.ts`, `florist.ts`, `stylist.ts`, `nail-tech.ts`, `street-food-vendor.ts`, `produce-vendor.ts`                                                                                    |
-| Parks and outdoors | `bandleader.ts`, `gardener.ts`, `hiker.ts`, `lifeguard.ts`, `swimmer.ts`, `snack-cashier.ts`, `ticket-cashier.ts`, `carnival-barker.ts`, `cotton-candy-vendor.ts`, `ride-operator.ts`, `potter.ts`                 |
-| Venue folk         | `venue-folk.ts` (nurse, patient, inmate, car and thrift shoppers, laser tag players; lines tagged by venue)                                                                                                        |
-| Streets and travel | `pedestrian.ts`, `motorist.ts`, `taxi-driver.ts`, `dealer.ts`, `police.ts`, `captain.ts`, `crew.ts` (yacht), `pit-crew.ts` (Speedway), `flash-mobber.ts` and `fan.ts` (the plaza flash mob and celebrity sighting) |
+| Area               | Files                                                                                                                                                                                                                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bars and clubs     | `bartender.ts`, `bouncer.ts`, `regular.ts`, `club-dancer.ts`, `dj.ts`, `coat-check.ts`, `orbit.ts` (Orbit 9 club; spread into the role banks)                                                                                                                                             |
+| Weekly nights      | `eventNights.ts`, `eventNights2.ts` (regulars, DJs and hosts for the nights in `../events.ts`)                                                                                                                                                                                            |
+| Shops and food     | `cashier.ts`, `guard.ts`, `server.ts`, `florist.ts`, `stylist.ts`, `nail-tech.ts`, `street-food-vendor.ts`, `produce-vendor.ts`                                                                                                                                                           |
+| Parks and outdoors | `bandleader.ts`, `gardener.ts`, `hiker.ts`, `lifeguard.ts`, `swimmer.ts`, `snack-cashier.ts`, `ticket-cashier.ts`, `carnival-barker.ts`, `cotton-candy-vendor.ts`, `ride-operator.ts`, `potter.ts`                                                                                        |
+| Venue folk         | `venue-folk.ts` (nurse, patient, inmate, car and thrift shoppers, laser tag players; lines tagged by venue)                                                                                                                                                                               |
+| Streets and travel | `pedestrian.ts`, `motorist.ts`, `taxi-driver.ts`, `dealer.ts`, `police.ts`, `captain.ts`, `crew.ts` (yacht), `pit-crew.ts` (Speedway), `flash-mobber.ts` and `fan.ts` (the plaza flash mob and celebrity sighting), `storm-watcher.ts` and `grid-crew.ts` (the thunderstorm and blackout) |
 
 ## Notes
 

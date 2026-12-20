@@ -45,6 +45,7 @@ The open city: `CityScene.tsx` streams the ground, life and authored architectur
 | `SquareLife.tsx`                                | Downtown's square: fountain, benches, bus shelter with a map board                 |
 | `Parols.tsx`                                    | Little Manila's swaying parol lanterns                                             |
 | `NightMarket.tsx`                               | The night market: stalls, lanterns, steam and nearby vendors                       |
+| `MeshyDecor.tsx`                                | Meshy decor in the streets (food-street canopy and awning, moon gate, roof finial) |
 | `StreetFood.tsx` (+ `streetFoodModels.test.ts`) | Street-food carts, truck motion and nearby vendors                                 |
 | `FoodVendorPanel.tsx`, `foodVendors.ts`         | The walk-up food menus and their shared counter state                              |
 
@@ -85,17 +86,18 @@ The open city: `CityScene.tsx` streams the ground, life and authored architectur
 
 ### People, crime and other panels
 
-| File                                  | What it does                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------ |
-| `Pedestrians.tsx`                     | Pedestrians and pets following scripted paths or reacting to cars        |
-| `ChatGroups.tsx`                      | Standing conversations on the sidewalks, nearest few as dolls            |
-| `QueueCrowd.tsx`                      | The people queuing outside the clubs                                     |
-| `Chase.tsx`, `PlayerPursuit.tsx`      | The police car chase and the local unit responding to player heat        |
-| `Heist.tsx`                           | The City Trust heist as seen on the street                               |
-| `CrowdEvents.tsx`                     | The plaza flash mob and the celebrity sighting, as instanced crowds      |
-| `StreetDealer.tsx`                    | The street dealer's corner; her shop opens only at 18+                   |
-| `SmokeWisps.tsx`, `SmokingPrompt.tsx` | Instanced smoke wisps and the outdoor smoking prompt (after dark at 18+) |
-| `RecordsPanel.tsx`                    | The Vinyl Vault panel: preview and buy records                           |
+| File                                  | What it does                                                                                 |
+| ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `Pedestrians.tsx`                     | Pedestrians and pets following scripted paths or reacting to cars                            |
+| `ChatGroups.tsx`                      | Standing conversations on the sidewalks, nearest few as dolls                                |
+| `QueueCrowd.tsx`                      | The people queuing outside the clubs                                                         |
+| `Chase.tsx`, `PlayerPursuit.tsx`      | The police car chase and the local unit responding to player heat                            |
+| `Heist.tsx`                           | The City Trust heist as seen on the street                                                   |
+| `CrowdEvents.tsx`                     | The plaza flash mob and the celebrity sighting, as instanced crowds                          |
+| `GridEvents.tsx`                      | The substation and its beacon while a blackout is on (sagging lights are in `CityScene.tsx`) |
+| `StreetDealer.tsx`                    | The street dealer's corner; her shop opens only at 18+                                       |
+| `SmokeWisps.tsx`, `SmokingPrompt.tsx` | Instanced smoke wisps and the outdoor smoking prompt (after dark at 18+)                     |
+| `RecordsPanel.tsx`                    | The Vinyl Vault panel: preview and buy records                                               |
 
 ## Notes
 

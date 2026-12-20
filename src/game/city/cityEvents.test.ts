@@ -11,6 +11,18 @@ import {
   celebrityWhere,
 } from "./celebrity.ts";
 import {
+  STORM_LENGTH,
+  STORM_SHELTER,
+  stormSlotFrom,
+  stormStart,
+} from "./storm.ts";
+import {
+  BLACKOUT_LENGTH,
+  SUBSTATION,
+  blackoutSlotFrom,
+  blackoutStart,
+} from "./blackout.ts";
+import {
   CITY_EVENT_KINDS,
   CITY_EVENT_LADDER,
   CITY_EVENT_XP,
@@ -132,4 +144,31 @@ test("a Join click counts only while the same event is live and you are still cl
   assert.ok(!stillJoinable(live, far, start + 5));
   assert.ok(!stillJoinable(live, near, start + HEIST_LENGTH));
   assert.ok(!stillJoinable(live, near, heistStart(1001) + 5));
+});
+
+test("a storm and a blackout are live citywide, then over", () => {
+  const slot = stormSlotFrom(1000);
+  const storm = cityEventAt("storm", stormStart(slot) + 10);
+  assert.ok(storm);
+  assert.equal(storm.slot, slot);
+  assert.deepEqual(storm.where, STORM_SHELTER);
+  assert.equal(Math.round(storm.left), STORM_LENGTH - 10);
+  assert.equal(cityEventAt("storm", stormStart(slot) + STORM_LENGTH), null);
+  const night = blackoutSlotFrom(1000);
+  const out = cityEventAt("blackout", blackoutStart(night) + 10);
+  assert.ok(out);
+  assert.equal(out.slot, night);
+  assert.deepEqual(out.where, SUBSTATION);
+  assert.equal(Math.round(out.left), BLACKOUT_LENGTH - 10);
+  assert.equal(cityEventAt("blackout", blackoutStart(night) - 1), null);
+});
+
+test("storms and blackouts pay Street XP and have popup copy", () => {
+  for (const kind of ["storm", "blackout"] as const) {
+    assert.equal(CITY_EVENT_LADDER[kind], "street");
+    assert.ok(CITY_EVENT_XP[kind] > 0);
+    assert.ok(CITY_EVENTS[kind].title && CITY_EVENTS[kind].blurb);
+  }
+  assert.ok(CITY_EVENT_KINDS.includes("storm"));
+  assert.ok(CITY_EVENT_KINDS.includes("blackout"));
 });

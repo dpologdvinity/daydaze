@@ -23,6 +23,18 @@ import {
   celebrityOffset,
   nextCelebrityIn,
 } from "../../game/city/celebrity.ts";
+import {
+  STORM_SLOT,
+  nextStormIn,
+  stormOffset,
+  stormSlotFrom,
+} from "../../game/city/storm.ts";
+import {
+  BLACKOUT_SLOT,
+  blackoutOffset,
+  blackoutSlotFrom,
+  nextBlackoutIn,
+} from "../../game/city/blackout.ts";
 import { heldClock, toNextStart, wallSeconds } from "../../game/clock.ts";
 import { PRIDE_EVERY } from "../../game/prideNight.ts";
 import { schedule } from "../../game/events.ts";
@@ -37,6 +49,8 @@ export const DEV_EVENTS = [
   "chase",
   "flashmob",
   "celebrity",
+  "storm",
+  "blackout",
 ] as const;
 export type DevEvent = (typeof DEV_EVENTS)[number];
 
@@ -49,6 +63,8 @@ const skew: Record<DevEvent, number> = {
   chase: 0,
   flashmob: 0,
   celebrity: 0,
+  storm: 0,
+  blackout: 0,
 };
 
 /** A schedule's clock: real, or held by its URL flag, plus any dev skip.
@@ -114,6 +130,25 @@ export const celebrityClock = clockFor(
   1000,
 );
 
+const stormSlot = stormSlotFrom(1000);
+/** The storm clock (`?storm=20` holds it 20 s into the first storm at or
+ * after slot 1000, rare as they are). */
+export const stormClock = clockFor(
+  "storm",
+  STORM_SLOT,
+  stormOffset(stormSlot),
+  stormSlot,
+);
+const blackoutSlot = blackoutSlotFrom(1000);
+/** The blackout clock (`?blackout=20` holds it 20 s into the first blackout
+ * at or after slot 1000). */
+export const blackoutClock = clockFor(
+  "blackout",
+  BLACKOUT_SLOT,
+  blackoutOffset(blackoutSlot),
+  blackoutSlot,
+);
+
 /** Each event's clock and the seconds from a time to its next start. */
 const CLOCKS: Record<
   DevEvent,
@@ -126,6 +161,8 @@ const CLOCKS: Record<
   chase: { read: chaseClock, toNext: nextChaseIn },
   flashmob: { read: flashMobClock, toNext: nextFlashMobIn },
   celebrity: { read: celebrityClock, toNext: nextCelebrityIn },
+  storm: { read: stormClock, toNext: nextStormIn },
+  blackout: { read: blackoutClock, toNext: nextBlackoutIn },
 };
 
 /** Dev panel: skip an event's clock to the start of its next run. */
