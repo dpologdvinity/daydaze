@@ -1717,6 +1717,11 @@ const SHOTS: {
   })),
   { name: "bowling", query: "room=bowling" },
   { name: "bowling-concourse", query: "room=bowling&cam=0,2.4,9.8,0,0.6,5" },
+  // the Meshy trophy on its plinth, the shoe counter and right wall behind it
+  {
+    name: "bowling-trophy",
+    query: "room=bowling&cam=-3.4,1.75,9.9,2.2,0.85,8.8",
+  },
   { name: "arcade-bar", query: "room=arcade-bar" },
   { name: "orbit", query: "room=orbit" },
   { name: "la-noche", query: "room=la-noche" },

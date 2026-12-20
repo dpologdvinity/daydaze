@@ -45,32 +45,10 @@ export const MESHY_PROPS = {
   "golden-hour-cornice": "exchange-block",
   "after-the-storm": "gallery-44",
   "viridian-fold": "gallery-44",
+  "glow-bowl-celestial-strike": "glow-bowl",
 } as const satisfies Record<
   string,
-  | "food"
-  | "mango"
-  | "museum"
-  | "starboard-marina"
-  | "karaoke"
-  | "the-speedway"
-  | "boardwalk-arcade"
-  | "surf-shack"
-  | "skatepark"
-  | "the-catwalk"
-  | "club-pulse"
-  | "orbit"
-  | "violet-hour"
-  | "la-noche"
-  | "kamayan-hall"
-  | "halo-halo-haus"
-  | "purple-pandesal-bakery"
-  | "little-manila-market-street"
-  | "east-district-gate"
-  | "east-district-roofline"
-  | "arcade-square"
-  | "glass-tower"
-  | "exchange-block"
-  | "gallery-44"
+   | "food" | "mango" | "museum" | "starboard-marina" | "karaoke" | "the-speedway" | "boardwalk-arcade" | "surf-shack" | "skatepark" | "the-catwalk" | "club-pulse" | "orbit" | "violet-hour" | "la-noche" | "kamayan-hall" | "halo-halo-haus" | "purple-pandesal-bakery" | "little-manila-market-street" | "east-district-gate" | "east-district-roofline" | "arcade-square" | "glass-tower" | "exchange-block" | "gallery-44" | "glow-bowl"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;
