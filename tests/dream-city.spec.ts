@@ -210,16 +210,20 @@ for (const [name, at, center, button] of [
     });
     await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
     const start = page.getByRole("button", { name: button }).first();
+    const before = await spot(page);
     await start.click({ timeout: 120_000 });
     // the player and the camera come round to the venue, not off at the
-    // city's origin; a miss reports where they were
+    // city's origin. A miss throws with where they were: expect.poll retries
+    // a throw until its timeout, so a transient sample does not fail it
     await expect
       .poll(
         async () => {
           const at = await spot(page);
           const ok =
             near(at.player, center[0], center[1], 40) &&
-            near(at.cam, center[0], center[1], 60);
+            near(at.cam, center[0], center[1], 60) &&
+            // the show or tour has taken the camera: it left where it was
+            Math.hypot(...at.cam.map((v, i) => v - before.cam[i])) > 0.5;
           if (!ok) throw new Error(JSON.stringify(at));
           return true;
         },
