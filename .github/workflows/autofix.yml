@@ -50,7 +50,7 @@ jobs:
                   js=true
                   js_all=true
                   ;;
-                *.js|*.mjs|*.cjs|*.ts|*.tsx)
+                *.js|*.jsx|*.mjs|*.cjs|*.ts|*.tsx)
                   js=true
                   ;;
               esac
@@ -64,20 +64,20 @@ jobs:
                   ;;
               esac
               case "$file" in
-                *.py)
+                ruff.toml|*/ruff.toml|.ruff.toml|*/.ruff.toml|pyproject.toml|*/pyproject.toml|*.py)
                   py=true
                   ;;
               esac
               case "$file" in
-                .prettierignore|.prettierrc*|prettier.config.*)
+                .prettierignore|*/.prettierignore|.prettierrc*|*/.prettierrc*|prettier.config.*|*/prettier.config.*|package.json|*/package.json)
                   prettier=true
                   prettier_all=true
                   ;;
-                *.ts|*.tsx|*.js|*.mjs|*.cjs|*.json|*.jsonc|*.yml|*.yaml|*.css|*.html|*.md)
+                *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.json|*.jsonc|*.yml|*.yaml|*.css|*.html|*.md)
                   prettier=true
                   ;;
               esac
-            done < <(git diff --name-only --diff-filter=d -z HEAD^1 HEAD)
+            done < <(git diff --name-only -z HEAD^1 HEAD)
           fi
 
           {
@@ -119,7 +119,7 @@ jobs:
           if [ "$JS_ALL" = "true" ]; then
             npx eslint . --fix || true
           else
-            { git diff --name-only --diff-filter=d -z HEAD^1 HEAD | grep -zE '\.(js|mjs|cjs|ts|tsx)$' || true; } \
+            { git diff --name-only --diff-filter=d -z HEAD^1 HEAD | grep -zE '\.(js|jsx|mjs|cjs|ts|tsx)$' || true; } \
               | xargs -0 -r npx eslint --fix --no-warn-ignored || true
           fi
       # Markdown: ci.yml checks docs with both Prettier and markdownlint-cli2
@@ -132,7 +132,7 @@ jobs:
           if [ "$MD_ALL" = "true" ]; then
             npx markdownlint-cli2 --fix || true
           else
-            { git diff --name-only --diff-filter=d -z HEAD^1 HEAD | grep -zE '^([^/]+\.md|(docs|\.github)/.*\.md)$' || true; } \
+            { git diff --name-only --diff-filter=d -z HEAD^1 HEAD | grep -zE '\.md$' || true; } \
               | xargs -0 -r npx markdownlint-cli2 --fix --no-globs || true
           fi
       # Python (art/ and scripts/): the same pinned Ruff as ci.yml, safe fixes only
