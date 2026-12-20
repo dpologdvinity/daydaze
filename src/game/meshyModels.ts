@@ -13,6 +13,12 @@ export const MESHY_PROPS = {
   "starboard-sail-monument": "starboard-marina",
   "starboard-tide-gauge": "starboard-marina",
   "daydaze-inshore-catch": "starboard-marina",
+  "karaoke-moonnote": "karaoke",
+  "starlight-race-comet-cup": "the-speedway",
+  "boardwalk-arcade-star-roll": "boardwalk-arcade",
+  "surf-shack-pearl-crest": "surf-shack",
+  "daydaze-skatepark-moonshot": "skatepark",
+  "daydaze-catwalk-golden-step": "the-catwalk",
   "starlight-coaster-roof-crest": "starlight-coaster",
   "starlight-coaster-queue-portal": "starlight-coaster",
   "fairground-mango-comet-cart": "fairground-midway",
@@ -20,12 +26,18 @@ export const MESHY_PROPS = {
   "starship-ride-marquee-sculpture": "starship-ride",
 } as const satisfies Record<
   string,
-  | "fairground-midway"
   | "food"
-  | "kiddie-land"
   | "mango"
   | "museum"
   | "starboard-marina"
+  | "karaoke"
+  | "the-speedway"
+  | "boardwalk-arcade"
+  | "surf-shack"
+  | "skatepark"
+  | "the-catwalk"
+  | "fairground-midway"
+  | "kiddie-land"
   | "starlight-coaster"
   | "starship-ride"
 >;
