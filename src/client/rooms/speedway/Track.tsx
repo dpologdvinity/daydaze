@@ -4,7 +4,11 @@
 
 import { useMemo } from "react";
 import * as THREE from "three";
-import { trackWalls, type Track } from "../../../game/speedway/track.ts";
+import {
+  bankHeight,
+  trackWalls,
+  type Track,
+} from "../../../game/speedway/track.ts";
 import type { Vec2 } from "../../../game/walk.ts";
 import { Boxes } from "./Boxes.tsx";
 import { useCanvasTexture } from "./canvasTextures.ts";
@@ -68,21 +72,8 @@ export function RaceTrack({ track, origin }: { track: Track; origin: Vec2 }) {
     const line = track.centerline;
     const walls = trackWalls(track);
     const inner = half - KERB;
-    const bank = track.banking ?? 0;
-
-    // Banking height for any track point: raises outer edge in turns
-    const bankAt = (p: Vec2, base: number) => {
-      if (bank <= 0) return base;
-      const corner = Math.min(1, Math.max(0, (Math.abs(p[0]) - 50) / 25));
-      if (corner <= 0) return base;
-      const turnCenter = p[0] > 0 ? 60 : -60;
-      const rad = Math.hypot(p[0] - turnCenter, p[1]);
-      const outerShare = Math.min(
-        1,
-        Math.max(0, (rad - (40 - half)) / track.width),
-      );
-      return base + outerShare * Math.sin(bank) * track.width * corner;
-    };
+    const bankAt = (p: Vec2, base: number) =>
+      base + bankHeight(track, p[0], p[1]);
 
     // dashed center line: three segments on, three off
     const dashes = strips(line, 1, -0.12, 0.12).filter((_, i) => i % 6 < 3);

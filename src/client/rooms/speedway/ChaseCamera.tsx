@@ -66,11 +66,11 @@ export function ChaseCamera({
       Math.sin(state.clock.elapsedTime * 31);
     if (driving.sideView) {
       // the right-hand side, which is (-fz, fx) for this heading
-      goal.set(x - fz * SIDE.out, SIDE.up, z + fx * SIDE.out);
-      aim.set(x, 1, z);
+      goal.set(x - fz * SIDE.out, y + SIDE.up, z + fx * SIDE.out);
+      aim.set(x, y + 1, z);
     } else {
-      goal.set(x - fx * back, up, z - fz * back);
-      aim.set(x + fx * 2, 1, z + fz * 2);
+      goal.set(x - fx * back, y + up, z - fz * back);
+      aim.set(x + fx * 2, y + 1, z + fz * 2);
     }
     goal.x += shake;
     const ease = 1 - Math.pow(1 - base.damping, dt * 60);

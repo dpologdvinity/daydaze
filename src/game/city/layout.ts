@@ -802,6 +802,15 @@ const JAIL_DOOR: Door = {
   targetSpawn: { position: [0, 2.6], yaw: Math.PI },
 };
 
+const PRECINCT_DOOR: Door = {
+  position: [-88, -14],
+  radius: 2,
+  label: "Into the Precinct",
+  target: "precinct",
+  // the precinct's own arrival point; see rooms.ts
+  targetSpawn: { position: [0, 2.6], yaw: Math.PI },
+};
+
 // The Aquarium's door, on a strip of pavement between Park Avenue's south
 // sidewalk and its glass front; see rooms.ts for where the exit lands.
 const AQUARIUM_CITY_DOOR: Door = {
@@ -1761,7 +1770,7 @@ const UPTOWN_FRONT: readonly {
   },
   {
     x: MOTORS.MOTORS_DOOR.position[0],
-    w: 22,
+    w: 26,
     h: 14,
     north: false,
     color: "#e8e8f4",
@@ -2185,6 +2194,16 @@ export const BASE_BUILDINGS: readonly Building[] = [
     style: "brick",
     sign: { text: "CITY JAIL", color: "#ff5c5c" },
     door: JAIL_DOOR,
+  },
+  {
+    // the precinct, across the avenue from the jail
+    id: "city-precinct",
+    neighborhood: "downtown",
+    footprint: rect(-96, -30, -80, -16),
+    height: 10,
+    style: "brick",
+    sign: { text: "PRECINCT", color: "#6fa8ff" },
+    door: PRECINCT_DOOR,
   },
   // Nightlife Row, north of the avenue
   {

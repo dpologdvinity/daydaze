@@ -34,6 +34,7 @@ import {
 } from "../../src/game/prizes.ts";
 import {
   CITY_EVENT_KINDS,
+  CITY_EVENT_LADDER,
   CITY_EVENT_XP,
   type CityEventKind,
 } from "../../src/game/city/cityEventKinds.ts";
@@ -246,7 +247,7 @@ export function applyVisit(
 }
 
 /**
- * Joining a city event pays its Street XP once per occurrence, and only while
+ * Joining a city event pays its XP (the kind's ladder) once per occurrence, and only while
  * that occurrence is live on the shared clock (or just ended, see
  * CITY_JOIN_GRACE). Anything else, including a slot at or below the last one
  * claimed, pays nothing and returns the state unchanged. shortcut: the
@@ -263,13 +264,14 @@ export function applyCityEvent(
     (back) => cityEventAt(kind, seconds - back)?.slot === slot,
   );
   if (!live || (state.city[kind] ?? -1) >= slot)
-    return { state, ladder: "street", xp: 0 };
+    return { state, ladder: CITY_EVENT_LADDER[kind], xp: 0 };
+  const ladder = CITY_EVENT_LADDER[kind];
   const paid = withXp(
     { ...state, city: { ...state.city, [kind]: slot } },
-    "street",
+    ladder,
     CITY_EVENT_XP[kind],
   );
-  return { ...paid, ladder: "street" };
+  return { ...paid, ladder };
 }
 
 /**
@@ -309,7 +311,7 @@ export function applyEventNight(
 }
 
 /**
- * A finished order-station shift pays its Hustle XP (full for the day's
+ * A finished shift pays its configured ladder XP (full for the day's
  * first FULL_PAY_SHIFTS, half after) under the daily cap, and counts toward
  * rank. A result no station can produce is refused (null). A shift arriving
  * within SHIFT_GAP_MS of the last paid one pays nothing and changes nothing.
@@ -326,15 +328,15 @@ export function applyShift(
   const day = Math.max(dayOf(now), state.day);
   const settled = settleShift(state.shifts, job, result, day);
   if (settled.shifts === state.shifts) return null;
-  if (now - state.shiftAt < SHIFT_GAP_MS)
-    return { state, ladder: "hustle", xp: 0 };
+  const ladder = GAME_LADDERS[job];
+  if (now - state.shiftAt < SHIFT_GAP_MS) return { state, ladder, xp: 0 };
   const paid = payCapped(
     { ...state, shifts: settled.shifts, shiftAt: now },
-    "hustle",
+    ladder,
     settled.xp,
     now,
   );
-  return { ...paid, ladder: "hustle" };
+  return { ...paid, ladder };
 }
 
 /**

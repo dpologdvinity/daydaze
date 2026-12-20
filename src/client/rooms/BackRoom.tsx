@@ -20,11 +20,14 @@ import { ROOMS } from "../../game/rooms.ts";
 import { Kit } from "./food/real/kit.ts";
 import { hexTileMap } from "./real/bar.ts";
 import { buildBackRoom, SHELVES } from "./backroom/build.ts";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Bottles } from "./shared/Bottles.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { VenueChats } from "./shared/VenueChats.tsx";
+import { VenueFolk } from "./shared/VenueFolk.tsx";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 
@@ -36,6 +39,17 @@ const BARTENDER_LOOK: Look = {
   brows: "brows-sculpted-espresso",
   outfit: "blouse",
   outfitColor: "#141018",
+  shadow: "#ffb02e",
+};
+
+const REGULAR_LOOK: Look = {
+  skin: "#e6b48e",
+  hairStyle: "bob",
+  hairColor: "#2a1a14",
+  lips: "lips-burgundy-cherry",
+  brows: "brows-sculpted-espresso",
+  outfit: "blouse",
+  outfitColor: "#3a1420",
   shadow: "#ffb02e",
 };
 
@@ -108,52 +122,97 @@ export function BackRoom({ onPick }: { onPick: PickHandler }): JSX.Element {
       <PortalPads room={ROOMS["back-room"]} color="#ff8a3d" />
       <primitive object={room} />
       <Bottles rows={SHELF_ROWS} seed={21} />
-      <Suspense fallback={null}>
-        <PropSet
-          model="bar_chair_round_01"
-          dir="food"
-          width={0.45}
-          depth={0.45}
-          height={1.0}
-          allParts
-          at={stools}
-        />
-        <PropSet
-          model="cafe-chair"
-          width={0.48}
-          depth={0.48}
-          height={0.9}
-          at={chairs}
-        />
-        <Prop
-          model="vintage_telephone_wall_clock"
-          dir="nightlife"
-          width={0.35}
-          depth={0.2}
-          height={0.6}
-          position={[4.0, 1.3, z0 + 0.12]}
-        />
-        <Prop
-          model="marble_bust_01"
-          dir="shops"
-          width={0.3}
-          depth={0.3}
-          height={0.4}
-          position={[x0 + 0.35, 1.34, -0.4]}
-        />
-        <PropSet
-          model="wine_barrel_01"
-          dir="nightlife"
-          width={0.8}
-          depth={0.8}
-          height={0.95}
-          allParts
-          at={[
-            [7.0, 0, -5.0, 0.4],
-            [-7.1, 0, -4.9, 1.2],
-          ]}
-        />
-      </Suspense>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <PropSet
+            model="bar_chair_round_01"
+            dir="food"
+            width={0.45}
+            depth={0.45}
+            height={1.0}
+            allParts
+            at={stools}
+          />
+          <PropSet
+            model="cafe-chair"
+            width={0.48}
+            depth={0.48}
+            height={0.9}
+            at={chairs}
+          />
+          <Prop
+            model="vintage_telephone_wall_clock"
+            dir="nightlife"
+            width={0.35}
+            depth={0.2}
+            height={0.6}
+            position={[4.0, 1.3, z0 + 0.12]}
+          />
+          <Prop
+            model="marble_bust_01"
+            dir="shops"
+            width={0.3}
+            depth={0.3}
+            height={0.4}
+            position={[x0 + 0.35, 1.34, -0.4]}
+          />
+          <PropSet
+            model="wine_barrel_01"
+            dir="nightlife"
+            width={0.8}
+            depth={0.8}
+            height={0.95}
+            allParts
+            at={[
+              [7.0, 0, -5.0, 0.4],
+              [-7.1, 0, -4.9, 1.2],
+            ]}
+          />
+          <PropSet
+            model="potted_plant_01"
+            dir="nightlife"
+            width={0.6}
+            depth={0.6}
+            height={1.1}
+            at={[
+              [-7.3, 0, 4.9, 0.3],
+              [7.2, 0, 4.9, 1.1],
+              [-7.2, 0, 2.8, 2.0],
+            ]}
+          />
+          <Prop
+            model="ArmChair_01"
+            dir="nightlife"
+            width={0.9}
+            depth={0.9}
+            height={0.9}
+            yaw={Math.PI / 2 + 0.5}
+            position={[-5.6, 0, 3.6]}
+          />
+          <Prop
+            model="vintage_suitcase"
+            dir="shops"
+            width={0.5}
+            depth={0.2}
+            height={0.35}
+            yaw={0.4}
+            position={[-6.7, 0, 3.4]}
+          />
+        </Suspense>
+      </AssetBoundary>
+      <VenueFolk room="back-room" />
+      <VenueChats room="back-room" />
+      <TalkingNpc
+        name="Marguerite"
+        role="regular"
+        look={REGULAR_LOOK}
+        mood="sit"
+        hold="sit-elbows"
+        at={[-1.4, 0.32, -3.7]}
+        rot={Math.PI}
+        seed={482}
+        context={{ venue: "back-room", neighborhood: "nightlife-row" }}
+      />
       <TalkingNpc
         name="Odette"
         role="bartender"
