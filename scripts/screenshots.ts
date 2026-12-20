@@ -1981,6 +1981,11 @@ const SHOTS: {
   },
   { name: "tiki-bar", query: "room=tiki-bar" },
   { name: "thrift-temple", query: "room=thrift-temple" },
+  // the Orchid Rail on the back wall, seen along the aisle between the round rack and the long rails
+  {
+    name: "thrift-temple-rail",
+    query: "room=thrift-temple&quality=low&cam=3.4,1.7,-2.2,3.6,1.0,-7.3",
+  },
   { name: "espresso-lab", query: "room=espresso-lab" },
   // the Meshy roaster on the back counter, over the bar from the cafe floor
   {
@@ -2120,6 +2125,11 @@ const SHOTS: {
   },
   { name: "clay-day", query: "room=pottery" },
   { name: "florist", query: "room=florist" },
+  // the Night-Bloom Fan on the counter, seen from where a shopper stands
+  {
+    name: "florist-fan",
+    query: "room=florist&quality=low&cam=0.4,1.9,0.2,1.0,1.4,-3.7",
+  },
   { name: "gallery", query: "room=gallery" },
   {
     name: "gallery-mobile",
@@ -2183,6 +2193,11 @@ const SHOTS: {
   { name: "drive-in", query: "room=drive-in" },
   { name: "wine-bar", query: "room=wine-bar" },
   { name: "video-store", query: "room=video-store" },
+  // the Laserdisc Crescent at the gondola's end, seen from the door side
+  {
+    name: "video-store-moon",
+    query: "room=video-store&quality=low&cam=1.6,2.3,5.7,-2.0,0.9,1.9",
+  },
   { name: "green-haze", query: "room=green-haze&adult=1" },
   { name: "piercing", query: "room=piercing" },
   // the jewelry case tab: a spot picked, the Earlobes' pieces with prices

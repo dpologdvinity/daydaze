@@ -28,6 +28,7 @@ import {
   StemCluster,
   type Placement,
 } from "./florist/BouquetModel.tsx";
+import { CounterFan } from "./florist/MeshyDecor.tsx";
 import { H, buildFlorist, ceilingMaterial } from "./florist/build.ts";
 import { counter } from "./florist/session.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
@@ -229,6 +230,7 @@ export function Florist({ onPick }: { onPick: PickHandler }): JSX.Element {
         <CounterBouquet />
       </Suspense>
       <Props />
+      <CounterFan />
       <NeonText
         text="petal & stem"
         color="#ff8ac8"

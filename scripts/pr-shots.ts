@@ -310,6 +310,18 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^src\/client\/rooms\/(Patisserie\.tsx|patisserie\/)|^src\/game\/patisserie\.ts$|^public\/models\/meshy\/sucre-patisserie\//,
     ["patisserie", "patisserie-case"],
+  // arts and shops B's Meshy decor (art/arts-b/README.md)
+  [
+    /^(src\/client\/rooms\/florist\/MeshyDecor\.tsx|src\/game\/floristShop\.ts|public\/models\/meshy\/petal-stem\/)/,
+    ["florist", "florist-fan"],
+  ],
+  [
+    /^(src\/client\/rooms\/thrift\/MeshyDecor\.tsx|src\/game\/thriftTemple\.ts|public\/models\/meshy\/thrift-temple\/)/,
+    ["thrift-temple", "thrift-temple-rail"],
+  ],
+  [
+    /^(src\/client\/rooms\/video\/MeshyDecor\.tsx|src\/game\/videoStore\.ts|public\/models\/meshy\/rewind-video\/)/,
+    ["video-store", "video-store-moon"],
   ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],

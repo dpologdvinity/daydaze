@@ -548,6 +548,7 @@ elvaerwyn
 elvs
 emelyarules
 emissivemap
+endcap
 enkarra
 enredo
 ensaymada
@@ -867,6 +868,7 @@ lambis
 langka
 lanoche
 larionov
+laserdisc
 lasertag
 lasqueti
 lassi
