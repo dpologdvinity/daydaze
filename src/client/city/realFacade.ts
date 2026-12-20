@@ -713,13 +713,14 @@ function facesOf(b: Building): Face[] {
 
 const METAL_DARK = "#1c1c1e";
 const METAL_RAIL = "#262626";
-/** The glass vertex color: red is how lit the room is, green picks its blinds. */
-const paneTint = (lit: number, variant: number): string => {
+/** The glass vertex color: red is how lit the room is, green picks its
+ * blinds, blue picks the photographed shop interior behind a shop front. */
+const paneTint = (lit: number, variant: number, photo = 0): string => {
   const c = (v: number) =>
     Math.round(Math.min(1, Math.max(0, v)) * 255)
       .toString(16)
       .padStart(2, "0");
-  return `#${c(lit)}${c(variant)}00`;
+  return `#${c(lit)}${c(variant)}${c(photo)}`;
 };
 
 /** The geometry of one building, grouped for RealBuildings' four materials. */
@@ -1246,6 +1247,8 @@ export function buildingGeometry(
         const isDoor =
           f.door !== null && f.door >= i * bayW && f.door < (i + 1) * bayW;
         const inset = 0.25;
+        // each bay of each face looks into its own photographed shop
+        const photo = r(Math.round(300 + i * 7 + f.n.x * 41 + f.n.z * 59));
         // reveal sides
         wall.quad(
           [
@@ -1291,7 +1294,7 @@ export function buildingGeometry(
               at(f, s0, top, -inset),
             ],
             f.n.clone(),
-            paneTint(1.0, 0.9),
+            paneTint(1.0, 0.9, photo),
             [0, 0],
             [0, 0],
             true,
@@ -1304,7 +1307,7 @@ export function buildingGeometry(
               at(f, dc + 1, top, -inset),
             ],
             f.n.clone(),
-            paneTint(1.0, 0.9),
+            paneTint(1.0, 0.9, photo),
             [0, 0],
             [0, 0],
             true,
@@ -1328,7 +1331,7 @@ export function buildingGeometry(
               at(f, dc - 0.9, top - 0.3, -inset - 0.08),
             ],
             f.n.clone(),
-            paneTint(1, 0.5),
+            paneTint(1, 0.5, photo),
             [0, 0],
             [0, 0],
             true,
@@ -1387,7 +1390,7 @@ export function buildingGeometry(
               at(f, s0, top, -inset),
             ],
             f.n.clone(),
-            paneTint(1.0, 0.9),
+            paneTint(1.0, 0.9, photo),
             [0, 0],
             [0, 0],
             true,

@@ -60,7 +60,7 @@ export default defineConfig(
       "test-map/",
       "art/",
       // early exploration builds, kept for reference
-      "prototypes/",
+      "archive/",
       "public/",
       "server/worker-configuration.d.ts",
       "server/.wrangler/",
