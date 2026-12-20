@@ -1,5 +1,5 @@
 // Handwritten lines for police officers: greetings, skipped bills, shoplifting
-// arrests and jail release. Read through `pickLine`, never directly.
+// arrests, jail release and the Precinct desk sergeant (`when: { venue: "precinct" }`). Read through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
@@ -17,6 +17,46 @@ export const policeBank: RoleBank = {
     "Evening! Sorry to bother you. The street lamp is broken and that's our business.",
     "Hi there! Officer, at your service. The coffee shop is closed, unfortunately.",
     "Hello! I'm doing a sidewalk check. You're passing it. Well done.",
+    {
+      text: "Welcome to the Precinct, {name}! Grab a badge from the tray and a clipboard from the hook.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Morning, rookie! The calls are stacking up, and the coffee is only slightly burnt.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "There you are. Tonight's patrol is quiet, and I mean quiet in a suspicious, pigeon way.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Good to see you, {name}. Warn when it's small, ticket when it's rule-breaking, help when someone's stuck.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Hi! Sign in at the desk. The pen is chained down because it keeps walking off.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Officer on the desk! Ready for a shift? Eight calls, no sirens, plenty of sidewalk.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Come on in. The radio is chatty today and the donut box is, sadly, empty.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Hey, {name}! New shift, same city. Let's keep it kind and keep it moving.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Welcome back. The chief says the more thank-yous you earn, the better the cookie.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Hello! Pick up the call sheet whenever you're ready. Take your time, nobody's chasing anyone.",
+      when: { venue: "precinct" },
+    },
   ],
   tapped: [
     "Yes? I'm listening, but I'm also keeping an eye on the crosswalk.",
@@ -31,6 +71,46 @@ export const policeBank: RoleBank = {
     "What's the situation? Quick version, please. The long version comes with paperwork.",
     "Oh! Hi. I thought you were the guy with the stolen bike. Carry on.",
     "Ask me away. The street is peaceful, and I'm feeling generous with my time.",
+    {
+      text: "Need the rules again? Warn the little stuff, ticket the parking, help the lost, walk the little ones home.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "The call sheet is right there, {name}. Read it twice, then decide once.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Yes? If it's about the radio, it only plays polka after midnight.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Tip from the desk: a smile costs nothing, and half the city runs on thank-yous.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Ask away. I've been at this desk long enough to know every meter on Palm Street.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Stuck on a call? Ask yourself what the person actually needs, then pick the button.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Tapping the sergeant, bold! Sure. What's up?",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "I could tell you all the answers, but then you'd miss the fun of being right.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "If a tourist asks for the marina, point. If a kid is lost, walk them. That's the whole secret.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Quick question or long story? Either way, the stool by the desk is yours.",
+      when: { venue: "precinct" },
+    },
   ],
   idle: [
     "Patrol is slow tonight. The pigeons are doing most of the work.",
@@ -45,6 +125,46 @@ export const policeBank: RoleBank = {
     "The lamp post is glowing. I'm glowing too, with pride in the sidewalk.",
     "Just keeping the peace, one sidewalk square at a time.",
     "Sometimes the most dangerous thing on this street is the cheese-stuffed pretzel.",
+    {
+      text: "The Precinct hums along. Somewhere a printer is arguing with itself.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Patrol sheets, paper cups, a very serious plant. This is the glamorous part of the job.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Heard on the radio: a duck crossed the avenue at the light. A model citizen.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Quiet shift so far. I'm guarding the last cinnamon roll with my life.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "The clock on the wall is six minutes fast. We all pretend it isn't.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Somebody left a lost umbrella again. The umbrella shelf is full of hopeful umbrellas.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "I filed a report on the vending machine. It ate my coin and gave me a pep talk.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Radio says the carousel is playing the same song again. Brave carousel.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Another sunny day in the city. I love when the biggest crime is a bad parking job.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Fun fact: the whistle on my desk has never been blown. It's more of a mood.",
+      when: { venue: "precinct" },
+    },
   ],
   goodbye: [
     "Okay, you're all set. Stay out of trouble, and stay out of the fountain.",
@@ -59,6 +179,46 @@ export const policeBank: RoleBank = {
     "Alright, back to my patrol. You enjoy the night, I'll enjoy the view.",
     "Have a great night, and watch your step. Those puddles look deep.",
     "See you! Oh, and nice shoes. I mean that in a sincerely professional way.",
+    {
+      text: "Good patrol, {name}. Hang up the badge and go be a citizen for a while.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Shift's done! Grab a snack on the way out, the bodega knows your name.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "See you next shift. Stay kind out there, and watch the crosswalks.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Nice work. The city is a little tidier because of you.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Off you go! Take your thank-yous and spend them somewhere delicious.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Clock out at the desk, friend. The coffee will be burnt again tomorrow.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Thanks for the help today. The sidewalks are safer and my clipboard is lighter.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Go on, you earned a night off. Don't jaywalk on the way home. I'm kidding. Mostly.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Done for the day? Good. Come back when the city needs you.",
+      when: { venue: "precinct" },
+    },
+    {
+      text: "Take care, {name}. Tell the pigeons the Precinct says hi.",
+      when: { venue: "precinct" },
+    },
   ],
   "action-leaving-without-paying": [
     "Hold on, sir, the lady at the counter wants a word about the bag.",

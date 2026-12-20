@@ -139,7 +139,9 @@ test("solid plants hug a wall or the curb, so the sidewalk's middle stays a lane
   const solid = PLANTINGS.filter((p) => SOLID_KINDS.has(p.kind));
   assert.ok(solid.length > 100);
   for (const p of solid) {
-    if ((p.y ?? SIDEWALK_TOP) > 0.5) {
+    // Window ivy can hang below 0.5 m and slightly inside a recessed facade.
+    // It still belongs at its wall, rather than in the ground planting lane.
+    if ((p.y ?? SIDEWALK_TOP) > 0.5 || p.family.startsWith("window-")) {
       assert.ok(
         nearWall(p.x, p.z, BASE_BAND) ||
           BUILDINGS.some((b) => {

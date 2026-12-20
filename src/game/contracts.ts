@@ -39,6 +39,7 @@ export const GAME_LADDER: Record<PrizeGame, ContractLadder> = {
   nails: "hustle",
   boba: "hustle",
   "halo-halo": "hustle",
+  patrol: "street",
   ramen: "hustle",
   sushi: "hustle",
   safari: "hustle",
