@@ -4,7 +4,12 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { UI_ALLOWLIST, knownShots, pickShots } from "./pr-shots.ts";
+import {
+  UI_ALLOWLIST,
+  knownShots,
+  pickShots,
+  pickableShots,
+} from "./pr-shots.ts";
 
 const KNOWN = ["aquarium", "club-pulse", "city-day", "plaza", "hud-city"];
 
@@ -309,4 +314,12 @@ test("every component under src/client/ui/ has a mapped shot or is explicitly al
       `${file} has no mapped shot and is not in UI_ALLOWLIST`,
     );
   }
+});
+
+test("pickableShots keeps the known names pickShots can attach", () => {
+  const got = pickableShots(
+    [...KNOWN, "walk-feminine-short"],
+    ["pulse", "plaza"],
+  );
+  assert.deepEqual(got.sort(), ["city-day", "club-pulse", "hud-city", "plaza"]);
 });

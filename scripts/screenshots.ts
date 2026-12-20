@@ -10,7 +10,7 @@
 // set, each shot appends its frames, draw calls, triangles and seconds as a
 // JSON line to that file (the gallery's numbers). The hair-* and doll-* shots
 // are the dev lineup page's (lineupShot below) and take the same tokens.
-import { appendFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readdirSync, writeFileSync } from "node:fs";
 import { chromium, expect, type Page } from "@playwright/test";
 import { completeBaristaShift } from "../tests/barista.ts";
 import { DEFAULT_LOOK } from "../src/game/look.ts";
@@ -26,6 +26,7 @@ import {
   placeFurniture,
   type Furniture,
 } from "../src/game/home/decor.ts";
+import { pickableShots } from "./pr-shots.ts";
 import { expandShots, shard } from "./shot-plan.ts";
 import { waitForFrames } from "./wait-for-frames.ts";
 
@@ -3210,7 +3211,7 @@ const SHOTS: {
                 {
                   id: "u_" + "b".repeat(20),
                   name: "Vela",
-                  room: "pulse",
+                  room: { roomId: "pulse", copy: 1 },
                 },
               ],
             }),
@@ -3230,6 +3231,10 @@ const SHOTS: {
         timeout: 120_000,
       });
       await expect(page.getByRole("region", { name: "Account" })).toBeVisible();
+      // the panel also renders while loading; a rejected fixture stays there
+      await expect(
+        page.getByRole("button", { name: "Go to Vela" }),
+      ).toBeVisible({ timeout: 30_000 });
     },
   },
   {
@@ -4657,20 +4662,27 @@ const SHOTS: {
 
 const registry = new Set(SHOTS.map((s) => s.name));
 const isRegistered = (n: string) => registry.has(n);
+// the tour also shoots every name pr-shots.ts can attach, so merged PRs find a "before"
+const tourExtra = pickableShots(
+  [...registry],
+  readdirSync("src/client/rooms", { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name),
+);
 
 if (process.argv[2] === "--matrix") {
   // the workflow's plan: `--matrix "<tokens>" <shards>` prints
   // [{"shard":0,"shots":"<tokens>"}, ...]; a bad token fails here, before a browser starts
   const tokens = (process.argv[3] ?? "").split(/\s+/).filter(Boolean);
   const chunks = shard(
-    expandShots(tokens, isRegistered),
+    expandShots(tokens, isRegistered, tourExtra),
     Number(process.argv[4]),
   );
   console.log(
     JSON.stringify(chunks.map((c, i) => ({ shard: i, shots: c.join(" ") }))),
   );
 } else {
-  const planned = expandShots(process.argv.slice(2), isRegistered);
+  const planned = expandShots(process.argv.slice(2), isRegistered, tourExtra);
   const only = planned.map((p) => p.name);
   // registry shots in SHOTS order (all of them when no tokens), then the queries
   const run: (typeof SHOTS)[number][] = [

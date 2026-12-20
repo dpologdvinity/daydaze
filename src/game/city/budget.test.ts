@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { CHAT_GROUPS, nearestChatGroups } from "./chatGroups.ts";
 import { CHAT_DOLLS, CHAT_RADIUS } from "./tuning.ts";
-import { CITY_SPAWN } from "./layout.ts";
+import { BUILDINGS, CITY_SPAWN } from "./layout.ts";
+import { standInTriangles } from "./standIn.ts";
 import { DREAM_KINDS, DREAM_LANDMARKS, type DreamSpot } from "./dream.ts";
 import { DREAM_LANDMARK_COST } from "./dreamLandmarkCosts.generated.ts";
 import { DREAM_MODEL_COST } from "./dreamCosts.generated.ts";
@@ -256,12 +257,15 @@ test("traffic is priced from the shipped car bodies, more on a road than on a la
   assert.ok(onLawn.triangles < dearestOwn);
 });
 
-// 285k since the kerb cars within 8 m wear their full bodies on the low tier
+// 290k: the kerb cars within 8 m wear their full bodies on the low tier
 // (carDetail.ts, #796): about 15k over the 270k the distance twins alone held
 // (the parked range pulled in 6 m to pay some of it back); 300k is the budget.
-const GRID_CAP = 285_000;
+// The far stand-in's 6k (standIn.ts, priced whole) comes on top of that, so
+// the two changes together put the gate at 286k (270k + 15k + 6k, rounded);
+// each alone fit 285k, both do not. 300k is still the budget.
+const GRID_CAP = 290_000;
 
-test("the park gate, the dearest low-tier view, stays at or under 285k triangles", () => {
+test("the park gate, the dearest low-tier view, stays at or under 290k triangles", () => {
   const gate = lowTierCost([254, -270]);
   assert.ok(gate.triangles <= GRID_CAP, `${gate.triangles} triangles`);
   assert.ok(gate.drawCalls <= 235, `${gate.drawCalls} draw calls`);
@@ -404,6 +408,12 @@ test("every pedestrian's doll fits the per-walker cap the low tier's budget pric
     assert.ok(cost.tris <= PED_DOLL_TRIS, `${i}: ${cost.tris} triangles`);
     assert.ok(cost.parts <= PED_DOLL_CALLS, `${i}: ${cost.parts} draw calls`);
   }
+});
+
+test("the low tier prices the far stand-in: every building's massing across its sectors", () => {
+  const cost = lowTierCost(CITY_SPAWN.position);
+  assert.equal(cost.parts.standIn, standInTriangles(BUILDINGS));
+  assert.ok(cost.parts.standIn > 0);
 });
 
 test("a kerb car within reach of her is priced as its full body, one beyond it as its twin", () => {

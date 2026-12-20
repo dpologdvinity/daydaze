@@ -236,6 +236,23 @@ export function knownShots(source: string): string[] {
   return [...shots];
 }
 
+/**
+ * Every shot `pickShots` can attach: main's tour shoots these too, so a merged
+ * PR's gallery finds a same-named "before" image. `roomDirs` are the folder
+ * names under src/client/rooms/.
+ */
+export function pickableShots(
+  known: readonly string[],
+  roomDirs: readonly string[],
+): string[] {
+  const names = new Set<string>([
+    ...roomDirs.map((d) => ROOM_SHOT_ALIASES[d] ?? d),
+    ...Object.values(UI_SHOTS).flat(),
+    ...AREA_SHOTS.flatMap(([, v]) => (typeof v === "string" ? [v] : v)),
+  ]);
+  return known.filter((k) => names.has(k));
+}
+
 /** The shots to attach for these changed files, deduplicated and capped. */
 export function pickShots(
   files: readonly string[],
