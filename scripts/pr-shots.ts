@@ -155,6 +155,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/(JazzClub\.tsx|jazz\/)|^src\/game\/jazzClub\.ts$|^public\/models\/meshy\/jazz-club\//,
     ["jazz-club", "jazz-club-stage", "jazz-club-seated"],
   ],
+  // The Back Room's sunburst fireplace in the west lounge
+  [
+    /^src\/client\/rooms\/(BackRoom\.tsx|backroom\/)|^src\/game\/backRoom\.ts$|^public\/models\/meshy\/back-room\//,
+    ["back-room", "back-room-fireplace", "back-room-lounge"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [

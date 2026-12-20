@@ -1930,6 +1930,15 @@ const SHOTS: {
   },
   { name: "vinyl-vault", query: "room=vinyl-vault" },
   { name: "back-room", query: "room=back-room" },
+  // the Meshy sunburst fireplace on the south wall of the west lounge
+  {
+    name: "back-room-fireplace",
+    query: "room=back-room&cam=-1,2.2,0,-6.3,1,6",
+  },
+  {
+    name: "back-room-lounge",
+    query: "room=back-room&cam=-3,3,-3,-6.3,1,5.5",
+  },
   { name: "tiki-bar", query: "room=tiki-bar" },
   { name: "thrift-temple", query: "room=thrift-temple" },
   { name: "espresso-lab", query: "room=espresso-lab" },
