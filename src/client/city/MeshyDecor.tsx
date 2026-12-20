@@ -1,5 +1,6 @@
-// The Meshy decor placed in the city streets (game/city/meshyDecor.ts): a
-// patchwork canopy and a pointed awning on Little Manila's food street. A
+// The Meshy decor placed in the city streets (game/city/meshyDecor.ts): the
+// East District streets' canopy, awning, moon gate and finial, and skyline A's
+// roof crowns, finials, facade bay and frieze and the Museo's sundial. A
 // piece is drawn only while the player is within its reach (nearer on the low
 // tier), so the street keeps its draw-call budget until she walks up to it,
 // and each sits in its own AssetSlot: a model that fails to load leaves the
