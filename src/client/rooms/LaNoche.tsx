@@ -20,6 +20,7 @@ import { ROOMS } from "../../game/rooms.ts";
 import { drink } from "../effects/drunk.ts";
 import { Kit } from "./food/real/kit.ts";
 import { buildNoche, HEIGHT, IN_X, IN_Z } from "./lanoche/build.ts";
+import { NocheProscenium } from "./lanoche/MeshyDecor.tsx";
 import { LaNocheNpcs } from "./lanoche/Npcs.tsx";
 import { MirrorBall } from "./pulse/Set.tsx";
 import { Bottles, type ShelfRow } from "./shared/Bottles.tsx";
@@ -160,6 +161,7 @@ export function LaNoche({ onPick }: { onPick: PickHandler }) {
         <Bottles rows={ROWS} seed={11} />
       </group>
       <Models />
+      <NocheProscenium />
       <NeonText
         text="La Noche"
         color={ORANGE}

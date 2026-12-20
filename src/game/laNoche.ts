@@ -52,7 +52,37 @@ export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.z1,
 );
 
+/**
+ * The Meshy proscenium (Jade Marigold) standing on the stage's front edge:
+ * its pivot is the middle of its base, on the stage deck. The model is 6 m
+ * wide, 5.45 m tall and 1.3 m deep; scaled to fit under the 4.4 m ceiling.
+ */
+export const PROSCENIUM: { at: Vec2; scale: number } = {
+  at: [0, -4.4],
+  scale: 0.7,
+};
+
+/**
+ * One plinth of the proscenium: an ellipse 1.88 m wide and 1.3 m deep in the
+ * model, its middle 2.05 m out from the pivot. A 12-sided hull, mirrored for
+ * the other side.
+ */
+function plinth(side: 1 | -1): Vec2[] {
+  const { at, scale } = PROSCENIUM;
+  return Array.from({ length: 12 }, (_, i): Vec2 => {
+    const a = (i / 12) * 2 * Math.PI;
+    return [
+      at[0] + side * (2.05 + Math.cos(a) * 0.94) * scale,
+      at[1] + Math.sin(a) * 0.65 * scale,
+    ];
+  });
+}
+
+/** The proscenium's two plinths, on the stage and out of the walkable floor. */
+export const PLINTHS: readonly (readonly Vec2[])[] = [plinth(1), plinth(-1)];
+
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BAR.front, BAR.z0, BAR.back, BAR.z1),
+  ...PLINTHS,
   ...TABLES.map(([x, z]) => box(x - 0.4, z - 0.4, x + 0.4, z + 0.4)),
 ];
