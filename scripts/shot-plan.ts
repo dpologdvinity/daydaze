@@ -179,13 +179,16 @@ const GROUPS: readonly { title: string; prefix: string }[] = [
   { title: "Other shots", prefix: "" },
 ];
 
+const HTML_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  '"': "&quot;",
+  "'": "&#39;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+
 function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+  return value.replace(/[&"'<>]/g, (ch) => HTML_ESCAPES[ch] ?? ch);
 }
 
 /**
