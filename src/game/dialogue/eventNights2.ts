@@ -3,7 +3,8 @@
 // brunch, sapphic speed-friending, J-pop idol night, salsa lessons, poetry
 // slam, karaoke battle, boardwalk talent show, rooftop stargazing, haunted
 // late night, pajama party, runway night, night market, the beach bonfire
-// singalong and the rooftop game show. Handwritten, ten or more a night for each role. The lead spreads
+// singalong and the rooftop game show. Handwritten, ten or more a night for
+// each role. The lead spreads
 // regularNightLines2 into regular.ts and djNightLines2 into dj.ts; the DJ bank
 // speaks as the night's host (DJ, emcee, instructor, guide or stage manager).
 
@@ -260,7 +261,7 @@ export const regularNightLines2: RoleBank = {
     "My friend yelled the answer at the pad and the host gave her a point anyway.",
     "Doubling your points is the best feeling and losing them is the funniest one.",
     "I love how loudly this roof can say 'ooh'.",
-    "Warm night, cold drinks and a buzzer. Somebody please let me press it.",
+    "Warm night, cold lemonade and a buzzer. Somebody please let me press it.",
   ],
 };
 

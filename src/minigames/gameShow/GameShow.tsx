@@ -3,7 +3,7 @@
 // clue every few seconds), the buzzer, the answer reveal, the wheel's sweep
 // and the host's patter. The best total of the visit is reported on close.
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CLUE_COUNT,
   ROUNDS,
@@ -12,6 +12,7 @@ import {
   newShow,
   over,
   playRound,
+  sweepPath,
   total,
   wedgeLabel,
   type Show,
@@ -30,26 +31,14 @@ type Props = {
 
 /** How long each clue shows before the next, ms. */
 const CLUE_MS = 3200;
+/** The slower clue clock for reduced motion, ms. */
+const CLUE_MS_SLOW = 7000;
 /** How long the right answer shows after a pick, ms. */
 const REVEAL_MS = 1400;
 /** One step of the wheel's sweep, ms (a reduced-motion sweep jumps instead). */
 const STEP_MS = 90;
 /** How long the landing wedge holds before the next round, ms. */
 const LAND_MS = 1500;
-
-/** The wedge indices the sweep lights up: a lap, then onward to each landing. */
-function sweepPath(landings: readonly number[], from: number): number[] {
-  const path: number[] = [];
-  let at = from;
-  for (const landing of landings) {
-    // a full lap, then on to the landing wedge
-    const steps =
-      WEDGES.length + ((landing - at + WEDGES.length) % WEDGES.length);
-    for (let i = 1; i <= steps; i++) path.push((at + i) % WEDGES.length);
-    at = landing;
-  }
-  return path;
-}
 
 /**
  * Buzzer & Wheel: eight prompts, three clues each. Buzz early for big points,
@@ -72,6 +61,9 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
   const [hostSays, setHostSays] = useState(() => hostLine("open", 0));
   const best = useRef<Result | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
+  const buzzRef = useRef<HTMLButtonElement>(null);
+  const answersRef = useRef<HTMLDivElement>(null);
+  const againRef = useRef<HTMLButtonElement>(null);
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
@@ -88,6 +80,15 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
   }, [show]);
 
   const card = show ? current(show) : null;
+  // the buzzer, the answers and the final buttons replace each other, so
+  // focus follows the one that appears
+  useEffect(() => {
+    if (!show) return;
+    if (over(show)) againRef.current?.focus();
+    else if (phase === "clues") buzzRef.current?.focus();
+    else if (phase === "answer")
+      answersRef.current?.querySelector("button")?.focus();
+  }, [show, phase]);
   const done = show !== null && over(show);
   const round = show ? show.results.length : 0;
 
@@ -95,7 +96,7 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
     setHostSays(hostLine(moment, n));
 
   /** Moves on after a round settles: the next prompt or the final tally. */
-  const advance = (next: Show) => {
+  const advance = useCallback((next: Show) => {
     setShow(next);
     setSeen(1);
     setPick(null);
@@ -108,17 +109,20 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
       if (!best.current || score > best.current.score)
         best.current = { score, grade: gradeFor("game-show", score) };
     }
-  };
+  }, []);
 
   // the clue clock: a new clue every few seconds, then a round nobody buzzed
   useEffect(() => {
     if (!show || done || phase !== "clues") return;
-    const id = window.setTimeout(() => {
-      if (seen < CLUE_COUNT) setSeen(seen + 1);
-      else advance(playRound(show, null));
-    }, CLUE_MS);
+    const id = window.setTimeout(
+      () => {
+        if (seen < CLUE_COUNT) setSeen(seen + 1);
+        else advance(playRound(show, null));
+      },
+      reducedMotion ? CLUE_MS_SLOW : CLUE_MS,
+    );
     return () => window.clearTimeout(id);
-  }, [show, seen, phase, done]);
+  }, [show, seen, phase, done, reducedMotion, advance]);
 
   const buzz = () => {
     if (phase !== "clues") return;
@@ -219,12 +223,17 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
             ))}
           </ol>
           {phase === "clues" && (
-            <button type="button" className="gs-buzz" onClick={buzz}>
+            <button
+              ref={buzzRef}
+              type="button"
+              className="gs-buzz"
+              onClick={buzz}
+            >
               Buzz in!
             </button>
           )}
           {phase !== "clues" && phase !== "wheel" && (
-            <div className="gs-answers">
+            <div ref={answersRef} className="gs-answers">
               {card.answers.map((a, i) => (
                 <button
                   key={a}
@@ -274,7 +283,12 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
             .
           </p>
           <div className="gs-actions">
-            <button type="button" className="gs-go" onClick={start}>
+            <button
+              ref={againRef}
+              type="button"
+              className="gs-go"
+              onClick={start}
+            >
               Play again
             </button>
             <button type="button" onClick={() => onClose(best.current)}>

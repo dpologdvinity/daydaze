@@ -14,9 +14,11 @@ import {
   settleWheel,
   spin,
   stakeFor,
+  sweepPath,
   total,
   wedgeLabel,
 } from "./gameShow.ts";
+import { gradeFor } from "./prizes.ts";
 import { CLUES, CLUE_CATEGORIES } from "./gameShowClues.ts";
 import { must } from "./typed.ts";
 
@@ -139,4 +141,24 @@ test("every wedge has its own readable face", () => {
   const faces = WEDGES.map(wedgeLabel);
   assert.equal(new Set(faces).size, WEDGES.length);
   assert.ok(faces.includes("+150") && faces.includes("Bankrupt"));
+});
+
+test("the wheel's sweep laps once and stops on each landing, in order", () => {
+  const path = sweepPath([3], 0);
+  assert.equal(path.length, WEDGES.length + 3);
+  assert.equal(path.at(-1), 3);
+  // a landing on the wedge it starts from still takes a full lap
+  assert.equal(sweepPath([0], 0).length, WEDGES.length);
+  // a free spin sweeps to the first landing, then on to the second
+  const free = wedge("free-spin");
+  const two = sweepPath([free, 2], 0);
+  assert.equal(two[WEDGES.length + free - 1], free);
+  assert.equal(two.at(-1), 2);
+});
+
+test("a show's total pays through the prize table", () => {
+  assert.equal(gradeFor("game-show", 2400), "S");
+  assert.equal(gradeFor("game-show", 1600), "A");
+  assert.equal(gradeFor("game-show", 800), "B");
+  assert.equal(gradeFor("game-show", 799), "C");
 });

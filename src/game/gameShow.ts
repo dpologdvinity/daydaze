@@ -196,3 +196,17 @@ export function wedgeLabel(wedge: Wedge): string {
       return "Free spin";
   }
 }
+
+/** The wedge indices the wheel's sweep lights up: a full lap, then on to each
+ * landing in turn, starting after wedge `from`. The last one is the landing. */
+export function sweepPath(landings: readonly number[], from: number): number[] {
+  const path: number[] = [];
+  let at = from;
+  for (const landing of landings) {
+    const steps =
+      WEDGES.length + ((landing - at + WEDGES.length) % WEDGES.length);
+    for (let i = 1; i <= steps; i++) path.push((at + i) % WEDGES.length);
+    at = landing;
+  }
+  return path;
+}
