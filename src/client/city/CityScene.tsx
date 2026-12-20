@@ -91,6 +91,7 @@ import { cityDream } from "./DreamBuildings.tsx";
 import { RealBuildings, cityReal } from "./RealBuildings.tsx";
 import { WalkInShells } from "./WalkInShells.tsx";
 import { WalkInInteriors } from "./WalkInInteriors.tsx";
+import { FacadeCrowns } from "./FacadeCrowns.tsx";
 import type { RoomId } from "../../game/roomTypes.ts";
 import { StreetSigns } from "./StreetSigns.tsx";
 import { TreePits } from "./TreePits.tsx";
@@ -677,6 +678,7 @@ export function CityScene({
       <RealBuildings />
       <WalkInShells />
       <WalkInInteriors player={player} renderRoom={renderRoom} />
+      <FacadeCrowns player={player} />
       <StreetSigns />
       <TreePits />
       <CurbRamps />
