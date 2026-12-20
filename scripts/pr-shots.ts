@@ -150,6 +150,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/(RooftopBar\.tsx|rooftop\/)|^src\/game\/rooftop\.ts$|^public\/models\/meshy\/the-skylark\//,
     ["rooftop-bar", "skylark-feather-bar", "skylark-star-pergola"],
   ],
+  // The Midnight Horn's brass wall sculpture behind the band
+  [
+    /^src\/client\/rooms\/(JazzClub\.tsx|jazz\/)|^src\/game\/jazzClub\.ts$|^public\/models\/meshy\/jazz-club\//,
+    ["jazz-club", "jazz-club-stage", "jazz-club-seated"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [

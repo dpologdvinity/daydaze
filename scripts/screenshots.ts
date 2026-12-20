@@ -1922,6 +1922,12 @@ const SHOTS: {
     query: "room=dealership&cam=11.8,3.2,6.8,10.6,0.7,0",
   },
   { name: "jazz-club", query: "room=jazz-club" },
+  // the Meshy brass wall sculpture behind the band: from the floor, and from a table
+  { name: "jazz-club-stage", query: "room=jazz-club&cam=0,2.2,0.5,0,1.5,-7" },
+  {
+    name: "jazz-club-seated",
+    query: "room=jazz-club&cam=-1,1.5,3,0.5,1.6,-7",
+  },
   { name: "vinyl-vault", query: "room=vinyl-vault" },
   { name: "back-room", query: "room=back-room" },
   { name: "tiki-bar", query: "room=tiki-bar" },
