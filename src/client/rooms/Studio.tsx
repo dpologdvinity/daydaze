@@ -15,11 +15,14 @@ import { BOUNDS, STATIONS, stationNear } from "../../game/studio.ts";
 import { surface } from "../city/worldTexture.ts";
 import { Kit } from "./food/real/kit.ts";
 import { buildStudio } from "./studiobuild/build.ts";
-import { Prop } from "./shared/Prop.tsx";
+import { Prop, PropSet } from "./shared/Prop.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { Batch } from "./shared/batch.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
+import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { VenueChats } from "./shared/VenueChats.tsx";
+import { VenueFolk } from "./shared/VenueFolk.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { GOLD, hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText, SCRIPT } from "./shared/Neon.tsx";
@@ -52,6 +55,17 @@ const DRUM_SHELL = new THREE.MeshStandardMaterial({
   metalness: 0.4,
   roughness: 0.25,
 });
+
+const ENGINEER_LOOK: Look = {
+  skin: "#c98f68",
+  hairStyle: "bob",
+  hairColor: "#1b1014",
+  lips: "lips-nude-pink-gloss",
+  brows: "brows-sculpted-espresso",
+  outfit: "blouse",
+  outfitColor: "#2a2a3a",
+  shadow: "#ffb02e",
+};
 
 const BANDMATE: Look = {
   skin: "#94603f",
@@ -389,6 +403,38 @@ export function Studio({
           yaw={Math.PI / 2}
           position={[-7.85, 1.7, -1.5]}
         />
+        <PropSet
+          model="potted_plant_01"
+          dir="nightlife"
+          width={0.6}
+          depth={0.6}
+          height={1.1}
+          at={[
+            [-7.3, 0, 4.9, 0.3],
+            [7.3, 0, 5.0, 1.4],
+          ]}
+        />
+        <PropSet
+          model="wooden_crate_02"
+          dir="shops"
+          width={0.9}
+          depth={0.6}
+          height={0.6}
+          at={[
+            [7.3, 0, -0.4, 0.1],
+            [7.3, 0.6, -0.4, -0.2],
+            [-7.4, 0, -3.4, 0],
+          ]}
+        />
+        <Prop
+          model="boombox"
+          dir="shops"
+          width={0.5}
+          depth={0.2}
+          height={0.3}
+          yaw={-Math.PI / 2}
+          position={[7.4, 0.9, 3.3]}
+        />
         <Prop
           model="desk_lamp_arm_01"
           dir="nightlife"
@@ -398,6 +444,19 @@ export function Studio({
           position={[-2.1, 0.92, z0 - 1.55]}
         />
       </Suspense>
+      <VenueFolk room="music-studio" />
+      <VenueChats room="music-studio" />
+      <TalkingNpc
+        name="Nell"
+        role="dj"
+        look={ENGINEER_LOOK}
+        mood="sit"
+        hold="sit-upright"
+        at={[0.3, 0.02, -8.7]}
+        rot={Math.PI}
+        seed={442}
+        context={{ venue: "music-studio" }}
+      />
       <NeonText
         text="LOFT STUDIOS"
         color="#ffe066"

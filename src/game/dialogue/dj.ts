@@ -27,6 +27,56 @@ export const djBank: RoleBank = {
     },
   ],
   tapped: [
+    {
+      text: "I'm tracking the room mics right now. Whisper and the whole console hears you.",
+      when: { venue: "music-studio" },
+      weight: 6,
+    },
+    {
+      text: "Loft Studios has the warmest floor piano in town, and I mean the actual wood.",
+      when: { venue: "music-studio" },
+      weight: 6,
+    },
+    {
+      text: "Take two! Walk up to the drums and hit them hard, the mics can take it.",
+      when: { venue: "music-studio" },
+      weight: 6,
+    },
+    {
+      text: "Gobos behind the kit keep the snare from bleeding into the piano mic. Old trick.",
+      when: { venue: "music-studio" },
+      weight: 6,
+    },
+    {
+      text: "The red light means we're rolling, so no sneezing in the live room.",
+      when: { venue: "music-studio" },
+      weight: 6,
+    },
+    {
+      text: "I mixed this loop forty times and the first take was the keeper. Always is.",
+      when: { venue: "music-studio" },
+      weight: 6,
+    },
+    {
+      text: "The marimba rings in a lovely way. I've got a reverb patch set up just for it.",
+      when: { venue: "music-studio" },
+      weight: 6,
+    },
+    {
+      text: "Step on the colored floor keys, and I'll loop whatever you play.",
+      when: { venue: "music-studio" },
+      weight: 6,
+    },
+    {
+      text: "Headphones on the stand are for guests. Test the cans before you sing.",
+      when: { venue: "music-studio" },
+      weight: 6,
+    },
+    {
+      text: "Good takes are about feel, not perfection. I can fix the rest in the mix.",
+      when: { venue: "music-studio" },
+      weight: 6,
+    },
     // Pulse: the main dance club on Nightlife Row
     {
       text: "Pulse requests are open, and the booth is listening. Got a song for the floor?",
