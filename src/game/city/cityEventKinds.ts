@@ -8,6 +8,8 @@ export const CITY_EVENT_KINDS = [
   "chase",
   "flashmob",
   "celebrity",
+  "storm",
+  "blackout",
 ] as const;
 export type CityEventKind = (typeof CITY_EVENT_KINDS)[number];
 
@@ -18,14 +20,18 @@ export const CITY_EVENT_XP: Record<CityEventKind, number> = {
   chase: 60,
   flashmob: 50,
   celebrity: 50,
+  storm: 40,
+  blackout: 60,
 };
 
 /** The ladder each kind pays into (a literal union, not progression.ts's
- * Ladder, which would make an import cycle): crime and chaos pay Street, a crowd you
+ * Ladder, which would make an import cycle): crime, chaos, storms and blackouts pay Street, a crowd you
  * join for the fun of it pays Fame. */
 export const CITY_EVENT_LADDER: Record<CityEventKind, "street" | "fame"> = {
   heist: "street",
   chase: "street",
   flashmob: "fame",
   celebrity: "fame",
+  storm: "street",
+  blackout: "street",
 };
