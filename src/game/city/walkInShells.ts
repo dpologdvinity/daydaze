@@ -8,6 +8,7 @@
 // these, and city/walkIns.ts places them.
 import { INTERIOR_FLOOR } from "../food/interiors.ts";
 import * as KAMAYAN from "../kamayanHall.ts";
+import * as UBE_BAKERY from "../ubeBakery.ts";
 import * as BOWLING from "../bowlingAlley.ts";
 import * as KARAOKE from "../karaoke.ts";
 import * as LA_NOCHE from "../laNoche.ts";
@@ -73,7 +74,10 @@ const DOOR = { width: 1.8, height: 2.7 } as const;
  * front of the counter, inner walls at x = +-4.1 and z = -2.1, under a
  * ceiling of `height` (each rebuilt room sets its own). The glass and the
  * door stop short of the ceiling. */
-function standard(height: number): ShellSpec {
+function standard(
+  height: number,
+  blockers: ShellSpec["blockers"] = [],
+): ShellSpec {
   return {
     bounds: { x0: -4.3, x1: 4.3, z0: -2.3, z1: 5.7 },
     wall: 0.2,
@@ -88,8 +92,9 @@ function standard(height: number): ShellSpec {
       top: Math.min(GLASS_TOP, height - 0.2),
     })),
     walk: INTERIOR_FLOOR,
-    // the walk floor's back edge is the counter's front, so it needs no blocker
-    blockers: [],
+    // the walk floor's back edge is the counter's front, so it needs no
+    // blocker of its own; a venue's own solids (the bakery's window display) come in
+    blockers,
     props: [[-3, -1.15, 3, -0.55, 1.1]],
   };
 }
@@ -303,7 +308,7 @@ export const WALK_IN_SHELLS: Partial<Record<RoomId, ShellSpec>> = {
   // its own 3.8 m hall
   "filipino-joint": standard(2.7),
   "boba-matcha": standard(2.8),
-  "ube-bakery": standard(2.7),
+  "ube-bakery": standard(2.7, UBE_BAKERY.BLOCKERS),
   "kamayan-hall": KAMAYAN_SHELL,
   "halo-halo-cafe": standard(2.8),
   "ramen-shop": standard(2.7),
