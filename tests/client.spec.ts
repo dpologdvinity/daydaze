@@ -266,6 +266,9 @@ test("saved character looks restore every customization after reload", async ({
       })),
     )
     .toEqual({ look: original.look, body: original.body, swim: original.swim });
+  await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
+    timeout: 150_000,
+  });
   await page.screenshot({ path: "test-results/saved-looks-desktop.png" });
   // Saving the same name replaces its snapshot without adding another entry.
   await page.getByRole("tab", { name: "Hair", exact: true }).click();
