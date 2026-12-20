@@ -61,6 +61,9 @@ export function parkedClearance(car: ParkedSpot, p: Vec2): number {
 /** Meters a door spot's player and camera line keep from a prop or furniture
  * (a pole is thin, but the doll and the lens need room). */
 export const SPOT_PROP_GAP = 1.0;
+/** The least a spot accepts when no place keeps SPOT_PROP_GAP: with kerb cars
+ * 2.7 m apart, the only camera spot in a gap can sit beside a bench. */
+export const SPOT_PROP_MIN = 0.5;
 
 /** Where the full-look camera stands relative to the player (CameraRig's CLOSE). */
 export const cameraFor = (pos: Vec2, yaw: number): Vec2 => [
@@ -88,7 +91,7 @@ const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
  */
 function isClear(pos: Vec2, yaw: number, gap: number, look: Look): boolean {
   if (isBlocked(CITY_AREA, pos) || onRoad(pos)) return false;
-  if (Math.hypot(...sub(pos, look.target)) <= look.keepOut) return false;
+  if (Math.hypot(...sub(pos, look.target)) < look.keepOut) return false;
   const cam = cameraFor(pos, yaw);
   if (isBlocked(CITY_AREA, cam)) return false;
   // camera over the kerb: the view line CAMERA_OVER_KERB nearer the player is on the pavement
@@ -99,12 +102,19 @@ function isClear(pos: Vec2, yaw: number, gap: number, look: Look): boolean {
   if (onRoad(cam) && onRoad(back)) return false;
   for (const t of gap > 0 ? THINGS : []) {
     if (Math.hypot(...sub(t, pos)) < gap) return false;
+    // the line to the door and the line to the player (a sideways slide moves them apart)
     if (segmentGap(t, cam, look.target) < gap) return false;
+    if (segmentGap(t, cam, pos) < gap) return false;
   }
-  const mid: Vec2 = [(pos[0] + cam[0]) / 2, (pos[1] + cam[1]) / 2];
+  // cars along the whole player-to-camera line, not just its ends
   for (const car of PARKED_CARS)
-    for (const p of [pos, cam, mid])
+    for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+      const p: Vec2 = [
+        pos[0] + (cam[0] - pos[0]) * k,
+        pos[1] + (cam[1] - pos[1]) * k,
+      ];
       if (parkedClearance(car, p) < SPOT_CAR_GAP) return false;
+    }
   return true;
 }
 
@@ -126,7 +136,7 @@ const NUDGES: readonly (readonly [number, number])[] = Array.from(
  * (a door spot faces square out of its facade wherever it slides to). */
 function clearSpot(base: Vec2, yawAt: (p: Vec2) => number, look: Look): Vec2 {
   // clear of everything first; failing that, at least of the road and cars
-  for (const gap of [SPOT_PROP_GAP, 0]) {
+  for (const gap of [SPOT_PROP_GAP, SPOT_PROP_MIN, 0]) {
     if (isClear(base, yawAt(base), gap, look)) return base;
     const yaw = yawAt(base);
     const right: Vec2 = [Math.cos(yaw), -Math.sin(yaw)];

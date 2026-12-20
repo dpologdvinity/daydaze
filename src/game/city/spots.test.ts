@@ -9,7 +9,7 @@ import { FURNITURE, PARKED_CARS } from "./dressing.ts";
 import {
   CAMERA_OVER_KERB,
   SPOT_CAR_GAP,
-  SPOT_PROP_GAP,
+  SPOT_PROP_MIN,
   cameraFor,
   parkedClearance,
   spotFor,
@@ -98,8 +98,13 @@ test("no spot or full camera stands inside or against a parked car", () => {
       x + 0.6 * Math.cos(spot.yaw) + 4.1 * Math.sin(spot.yaw),
       z - 0.6 * Math.sin(spot.yaw) + 4.1 * Math.cos(spot.yaw),
     ];
+    // samples along the whole player-to-camera line
+    const line = [0, 0.25, 0.5, 0.75, 1].map((k): Vec2 => [
+      x + (cam[0] - x) * k,
+      z + (cam[1] - z) * k,
+    ]);
     for (const car of PARKED_CARS) {
-      for (const p of [spot.position, cam]) {
+      for (const p of line) {
         const gap = parkedClearance(car, p);
         if (gap < SPOT_CAR_GAP)
           tight.push(`${b.id}: ${gap.toFixed(2)} m from a ${car.body}`);
@@ -183,7 +188,10 @@ test("no pole, tree or lamp stands between a door spot's camera and its door", (
     if (!b.door || !spot || KNOWN_BLOCKED.has(b.id)) continue;
     const cam = cameraFor(spot.position, spot.yaw);
     for (const t of things)
-      if (segmentGap(t, cam, b.door.position) < SPOT_PROP_GAP) {
+      if (
+        segmentGap(t, cam, b.door.position) < SPOT_PROP_MIN ||
+        segmentGap(t, cam, spot.position) < SPOT_PROP_MIN
+      ) {
         bad.push(`${b.id}: ${t}`);
         break;
       }
