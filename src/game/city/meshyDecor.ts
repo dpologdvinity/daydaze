@@ -20,6 +20,8 @@ const NATIVE = {
   "copper-leaf-canopy": [5, 1.587, 1.84],
   "catalpa-roof-planter": [2.444, 3, 1.308],
   "starwell-grille": [2, 1.108, 0.165],
+  "meteor-roof-pavilion": [5, 4.388, 4.985],
+  "celestial-roof-stone-blockout": [1.687, 3, 0.567],
 } as const satisfies Partial<
   Record<MeshyProp, readonly [number, number, number]>
 >;
@@ -208,6 +210,7 @@ const FINIAL: DecorPiece = {
 // head and the rest stand on roofs.
 const TOWER_SLAB = 0.14;
 const TOWER_GROUND = 5.5;
+const TOWER_CROWN = 3.5;
 /** A facade piece is seen from the sidewalk and the street; a roof piece from down the avenue. */
 const TOWER_FACADE_REACH = { low: 80, high: 160 } as const;
 const TOWER_ROOF_REACH = { low: 140, high: 320 } as const;
@@ -273,6 +276,31 @@ const TRUST_GRILLE: DecorPiece = (() => {
   };
 })();
 
+// Skydeck (x 18 to 46, z 104 to 132, 30 m), front on z 104 facing south. The
+// roof's front margin is only 5.6 m, so the pavilion stands on top of the
+// mechanical crown (x 23.6 to 40.4, z 109.6 to 126.4) like a roof terrace,
+// toward its front edge, with an obsidian bloom at its front-left corner.
+const DECK = { x0: 18, x1: 46, z0: 104, height: 30 } as const;
+const DECK_TOP = DECK.height + TOWER_CROWN - TOWER_SLAB;
+const DECK_PAVILION: DecorPiece = {
+  id: "skydeck-meteor-roof-pavilion",
+  model: "meteor-roof-pavilion",
+  scale: 1.3,
+  position: [(DECK.x0 + DECK.x1) / 2, DECK_TOP, DECK.z0 + 9.9],
+  yaw: YAW_SOUTH,
+  blockers: [],
+  reach: TOWER_ROOF_REACH,
+};
+const DECK_STONE: DecorPiece = {
+  id: "skydeck-celestial-roof-stone",
+  model: "celestial-roof-stone-blockout",
+  scale: 1.4,
+  position: [DECK.x0 + 8, DECK_TOP, DECK.z0 + 8.6],
+  yaw: YAW_SOUTH,
+  blockers: [],
+  reach: TOWER_ROOF_REACH,
+};
+
 /** Every piece of decor, drawn by MeshyDecor.tsx. */
 export const DECOR: readonly DecorPiece[] = [
   CANOPY,
@@ -282,6 +310,8 @@ export const DECOR: readonly DecorPiece[] = [
   HOTEL_CANOPY,
   ...HOTEL_PLANTERS,
   TRUST_GRILLE,
+  DECK_PAVILION,
+  DECK_STONE,
 ];
 
 /** Everything solid among the pieces, for layout.ts's walk rules. */

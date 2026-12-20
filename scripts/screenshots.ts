@@ -2370,6 +2370,16 @@ const SHOTS: {
     query:
       "room=city&quality=low&time=12:00&at=-165,-12&cam=-172,1.7,-11,-165,7.5,-16",
   },
+  {
+    name: "skydeck-roof",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=32,100&cam=32,40,98,32,36,114",
+  },
+  {
+    name: "skydeck-roof-dusk",
+    query:
+      "room=city&view=room&quality=low&time=19:30&at=60,100&cam=64,42,100,32,36,114",
+  },
   // the night market's moon gate: from across the street at dusk, and from the
   // cross street's sidewalk looking down the lane through its opening
   {

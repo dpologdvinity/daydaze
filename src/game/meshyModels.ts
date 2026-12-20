@@ -38,6 +38,8 @@ export const MESHY_PROPS = {
   "copper-leaf-canopy": "vesper-hotel",
   "catalpa-roof-planter": "vesper-hotel",
   "starwell-grille": "city-trust",
+  "meteor-roof-pavilion": "skydeck",
+  "celestial-roof-stone-blockout": "skydeck",
 } as const satisfies Record<
   string,
   | "food"
@@ -62,6 +64,7 @@ export const MESHY_PROPS = {
   | "east-district-roofline"
   | "vesper-hotel"
   | "city-trust"
+  | "skydeck"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;
