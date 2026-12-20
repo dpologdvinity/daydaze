@@ -49,3 +49,34 @@ test("the finial is drawn from the avenue's length", () => {
   // a 6 m accent must show down the avenue on the high tier and a block away on low
   assert.ok(finial.reach.high >= 250 && finial.reach.low >= 100);
 });
+
+// Skyline A's roof accents (the Arcade Square's finials, the Glass Tower's
+// crown and spire, the Exchange Block's ziggurat, the Museo's cupola) stand
+// clear of the roof units realFacade.ts puts on those roofs.
+const SKYLINE_ROOF_IDS = [
+  "arcade-square-finial-1",
+  "arcade-square-finial-2",
+  "glass-tower-orrery-crown",
+  "glass-tower-comet-spire",
+  "exchange-block-twilight-ziggurat",
+  "museo-moon-glass-cupola",
+] as const;
+
+test("the skyline roof accents are clear of every roof unit", () => {
+  const { hvac, dishes } = roofSpots();
+  // a tank's legs and an air handler reach about 2 m from their spot
+  const UNIT_REACH = 2;
+  for (const id of SKYLINE_ROOF_IDS) {
+    const p = DECOR.find((d) => d.id === id);
+    assert.ok(p, `no piece ${id}`);
+    const [width, , depth] = sizeOf(p);
+    const radius = Math.hypot(width, depth) / 2;
+    for (const unit of [...hvac, ...dishes, ...waterTowerSpots()]) {
+      const gap = Math.hypot(unit.x - p.position[0], unit.z - p.position[2]);
+      assert.ok(
+        gap > radius + UNIT_REACH,
+        `${id} is ${gap} m from a roof unit at ${unit.x}, ${unit.z}`,
+      );
+    }
+  }
+});

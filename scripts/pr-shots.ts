@@ -182,6 +182,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "little-manila-market-sidewalk",
       "night-market-gate",
       "east-district-finial",
+      "arcade-square-skyline",
+      "glass-tower-skyline",
+      "museum-skyline",
+      "museum-sundial",
+      "exchange-block-skyline",
     ],
   ],
   [
@@ -191,6 +196,23 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^public\/models\/meshy\/east-district-roofline\//,
     ["east-district-finial", "east-district-finial-far"],
+  ],
+  // skyline A: the accents on the Arcade Square, Glass Tower, Museo and Exchange Block
+  [
+    /^public\/models\/meshy\/arcade-square\//,
+    ["arcade-square-skyline", "arcade-square-bay"],
+  ],
+  [
+    /^public\/models\/meshy\/glass-tower\//,
+    ["glass-tower-skyline", "glass-tower-skyline-far"],
+  ],
+  [
+    /^public\/models\/meshy\/museum\/(moon|terrace)/,
+    ["museum-skyline", "museum-sundial"],
+  ],
+  [
+    /^public\/models\/meshy\/exchange-block\//,
+    ["exchange-block-skyline", "exchange-block-frieze"],
   ],
   [
     /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,
