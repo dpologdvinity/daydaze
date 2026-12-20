@@ -29,7 +29,7 @@ for (const [path, outputs] of [
       // Deleted paths must participate in detection; fail if diff excludes them.
       writeFileSync(
         join(dir, "git"),
-        '#!/bin/bash\nif [[ $1 == diff ]]; then\n  [[ "$*" != *--diff-filter* ]] || exit 1\n  printf "%s\\0" "$SCOPE_PATH"\nfi\n',
+        '#!/bin/bash\nif [[ $1 == diff ]]; then\n  [[ "$*" != *--diff-filter* && "$*" == *--no-renames* ]] || exit 1\n  printf "%s\\0" "$SCOPE_PATH"\nfi\n',
         { mode: 0o755 },
       );
       const output = join(dir, "output");
