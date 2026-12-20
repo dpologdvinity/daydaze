@@ -326,15 +326,15 @@ export function applyShift(
   const day = Math.max(dayOf(now), state.day);
   const settled = settleShift(state.shifts, job, result, day);
   if (settled.shifts === state.shifts) return null;
-  if (now - state.shiftAt < SHIFT_GAP_MS)
-    return { state, ladder: "hustle", xp: 0 };
+  const ladder = GAME_LADDERS[job];
+  if (now - state.shiftAt < SHIFT_GAP_MS) return { state, ladder, xp: 0 };
   const paid = payCapped(
     { ...state, shifts: settled.shifts, shiftAt: now },
-    "hustle",
+    ladder,
     settled.xp,
     now,
   );
-  return { ...paid, ladder: "hustle" };
+  return { ...paid, ladder };
 }
 
 /**

@@ -44,6 +44,7 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
   nails: "hustle",
   boba: "hustle",
   "halo-halo": "hustle",
+  patrol: "street",
   ramen: "hustle",
   sushi: "hustle",
   safari: "fame",
@@ -178,7 +179,7 @@ export function finishShift(
     coins,
     night: nightWage > w.coins,
     promotion,
-    save: rewardXp(paid, "hustle", w.xp),
+    save: rewardXp(paid, GAME_LADDERS[job], w.xp),
   };
 }
 

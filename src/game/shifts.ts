@@ -15,6 +15,7 @@ export const JOBS = [
   "ramen",
   "halo-halo",
   "feeding",
+  "patrol",
 ] as const;
 export type Job = (typeof JOBS)[number] & PrizeGame;
 
