@@ -185,11 +185,15 @@ for (const w of WALK_INS) {
         timeout: 200_000,
       });
       if (!extra)
-        await expect(canvas).toHaveAttribute(
-          "data-interiors",
-          new RegExp(`(^|,)${w.venue}(,|$)`),
-          { timeout: 200_000 },
-        );
+        await expect
+          .poll(
+            async () =>
+              (await canvas.getAttribute("data-interiors"))
+                ?.split(",")
+                .includes(w.venue),
+            { timeout: 200_000 },
+          )
+          .toBe(true);
       // let the room's materials compile and the counters refresh
       return canvas.evaluate(
         (element) =>
@@ -212,10 +216,9 @@ for (const w of WALK_INS) {
     };
     const withRoom = await read("");
     const without = await read("&interiors=0");
-    await expect(canvas).not.toHaveAttribute(
-      "data-interiors",
-      new RegExp(w.venue),
-    );
+    expect(
+      (await canvas.getAttribute("data-interiors"))?.split(",") ?? [],
+    ).not.toContain(w.venue);
     const calls = withRoom.calls - without.calls;
     const triangles = withRoom.triangles - without.triangles;
     console.log(
