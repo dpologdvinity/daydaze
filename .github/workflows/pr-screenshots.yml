@@ -66,6 +66,7 @@ jobs:
       contents: write
     with:
       shots: ${{ needs.pick.outputs.shots }}
+      pr: "${{ github.event.pull_request.number }}"
     secrets:
       ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
   comment:
@@ -116,6 +117,22 @@ jobs:
             gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@body.md > /dev/null
           else
             gh pr comment "$PR" --body-file body.md
+          fi
+          if [ -n "$GALLERY" ]; then
+            gh pr view "$PR" --repo "$GH_REPO" --json body --jq .body > old-pr-body.md
+            node -e '
+              const fs = require("fs");
+              const old = fs.readFileSync("old-pr-body.md", "utf8");
+              const start = "<!-- pr-screenshots-link -->";
+              const end = "<!-- /pr-screenshots-link -->";
+              const block = start + "\nScreenshots: [README.md](" + process.env.GALLERY + "/README.md)\n" + end;
+              const re = new RegExp(start + "[\\s\\S]*?" + end, "m");
+              const next = re.test(old)
+                ? old.replace(re, block)
+                : old.trimEnd() + "\n\n" + block + "\n";
+              fs.writeFileSync("new-pr-body.md", next);
+            '
+            gh pr edit "$PR" --repo "$GH_REPO" --body-file new-pr-body.md
           fi
 
   review:
