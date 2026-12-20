@@ -520,6 +520,8 @@ try {
 
   // Walk-in venues: the server derives the venue from the accepted position,
   // reports it to friends and counts, and pays its visit only once she is in.
+  // progress writes refill one per ten seconds; let two visit calls through
+  await sleep(20_000);
   const walkIn = WALK_INS[0];
   const [venueX, venueZ] = cityPoint(walkIn.floor, [0, 0]);
   const walkerId = (await (await api("me")).json()).id;
