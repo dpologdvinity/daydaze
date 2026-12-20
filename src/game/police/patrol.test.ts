@@ -46,6 +46,15 @@ test("every situation is well formed and never violent", () => {
     );
 });
 
+test("no single button passes a shift, whatever the seed", () => {
+  for (let seed = 0; seed < 500; seed++)
+    for (const a of ACTIONS)
+      assert.ok(
+        patrolCalls(seed).filter((c) => c.right === a).length < PASSING_ORDERS,
+        `${a} on seed ${seed}`,
+      );
+});
+
 test("only the right action is right, and only it earns thanks", () => {
   const call = SITUATIONS.find((s) => s.thanks > 0);
   assert.ok(call);

@@ -41,10 +41,10 @@ export const SITUATIONS: readonly Situation[] = [
     thanks: 1,
   },
   {
-    id: "loose-dog",
-    text: "A friendly dog is off its leash and chasing pigeons.",
-    right: "warn",
-    thanks: 1,
+    id: "lost-dog",
+    text: "A lost dog trots up wearing a tag with a phone number.",
+    right: "help",
+    thanks: 4,
   },
   {
     id: "litterer",
@@ -65,10 +65,10 @@ export const SITUATIONS: readonly Situation[] = [
     thanks: 0,
   },
   {
-    id: "scooter",
-    text: "A scooter is double-parked across the bike lane.",
-    right: "ticket",
-    thanks: 0,
+    id: "lost-scooter-kid",
+    text: "A kid on a scooter has lost the way home as the sun sets.",
+    right: "escort",
+    thanks: 5,
   },
   {
     id: "tourist",

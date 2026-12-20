@@ -20,7 +20,7 @@ shift at a Precinct, on the career model from the careers spec
 - A **patrol shift** is `TICKETS` (8) calls. Each call is one everyday,
   non-violent situation (a jaywalker, an expired meter, a lost child). The
   officer picks **warn**, **ticket**, **escort** or **help**; exactly one is
-  right. Kindness is thanked with a tip (help and escort, 4 to 5 coins),
+  right. Kindness is thanked (help and escort, 4 to 5 coins),
   warnings a little (1), tickets not at all.
 - The shift reports the same `{ right, tips }` as the order stations, so
   `settleShift` (wage, slow hours, lifetime `worked` count), the career ranks,
