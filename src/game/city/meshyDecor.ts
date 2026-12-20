@@ -17,6 +17,8 @@ const NATIVE = {
   "little-manila-sari-sari-corner-awning": [3.4, 1.312, 1.669],
   "east-district-jade-tile-moon-gate": [4.48, 3.19, 0.638],
   "east-district-celestial-lantern-finial": [1.12, 4, 1.116],
+  "copper-leaf-canopy": [5, 1.587, 1.84],
+  "catalpa-roof-planter": [2.444, 3, 1.308],
 } as const satisfies Partial<
   Record<MeshyProp, readonly [number, number, number]>
 >;
@@ -197,8 +199,61 @@ const FINIAL: DecorPiece = {
   reach: { low: 140, high: 320 },
 };
 
+// Skyline B (issues #924, #925 and #927): the Vesper Hotel's canopy and roof
+// planters, City Trust's grille and the Skydeck's roof pavilion. All three are
+// tower buildings (realFacade.ts): a 5.5 m ground floor, a roof slab 0.14 m
+// under the height, and a mechanical crown 3.5 m tall over the middle 60% of
+// the roof. Nothing here is solid: the canopy and grille hang over a walker's
+// head and the rest stand on roofs.
+const TOWER_SLAB = 0.14;
+/** A facade piece is seen from the sidewalk and the street; a roof piece from down the avenue. */
+const TOWER_FACADE_REACH = { low: 80, high: 160 } as const;
+const TOWER_ROOF_REACH = { low: 140, high: 320 } as const;
+/** The south and north faces' outward normals, and the yaw that turns a front to each. */
+const FACES_SOUTH: Vec2 = [0, -1];
+const YAW_SOUTH = Math.PI;
+
+// Vesper Hotel (x 18 to 46, z 48 to 96, 52 m), front on z 48 facing south.
+// The copper-leaf canopy hangs over the middle of the street face, its glass
+// drops 2.8 m up, clear of a walker's head, over the ground floor's glass.
+// A planter stands at each front corner of the roof, in the 9.6 m of roof
+// between the parapet and the mechanical crown.
+const HOTEL = { x0: 18, x1: 46, z0: 48, height: 52 } as const;
+const HOTEL_CANOPY: DecorPiece = (() => {
+  const base = {
+    id: "vesper-hotel-copper-leaf-canopy",
+    model: "copper-leaf-canopy",
+    scale: 1.1,
+    blockers: [],
+    reach: TOWER_FACADE_REACH,
+  } as const;
+  const [, , depth] = sizeOf({ ...base, position: [0, 0, 0], yaw: 0 });
+  return {
+    ...base,
+    ...onWall([(HOTEL.x0 + HOTEL.x1) / 2, HOTEL.z0], FACES_SOUTH, depth, 2.8),
+  };
+})();
+const HOTEL_PLANTERS: readonly DecorPiece[] = [HOTEL.x0 + 4, HOTEL.x1 - 4].map(
+  (x, i) => ({
+    id: `vesper-hotel-catalpa-planter-${i + 1}`,
+    model: "catalpa-roof-planter",
+    scale: 1.5,
+    position: [x, HOTEL.height - TOWER_SLAB, HOTEL.z0 + 3.2],
+    yaw: YAW_SOUTH,
+    blockers: [],
+    reach: TOWER_ROOF_REACH,
+  }),
+);
+
 /** Every piece of decor, drawn by MeshyDecor.tsx. */
-export const DECOR: readonly DecorPiece[] = [CANOPY, AWNING, MOON_GATE, FINIAL];
+export const DECOR: readonly DecorPiece[] = [
+  CANOPY,
+  AWNING,
+  MOON_GATE,
+  FINIAL,
+  HOTEL_CANOPY,
+  ...HOTEL_PLANTERS,
+];
 
 /** Everything solid among the pieces, for layout.ts's walk rules. */
 export const DECOR_BLOCKERS: readonly (readonly Vec2[])[] = DECOR.flatMap(
