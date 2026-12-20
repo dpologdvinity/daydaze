@@ -35,6 +35,14 @@ export const MESHY_PROPS = {
   "little-manila-sari-sari-corner-awning": "little-manila-market-street",
   "east-district-jade-tile-moon-gate": "east-district-gate",
   "east-district-celestial-lantern-finial": "east-district-roofline",
+  "botanical-finial": "arcade-square",
+  "celestial-bay": "arcade-square",
+  "orrery-crown": "glass-tower",
+  "comet-spire": "glass-tower",
+  "moon-glass-cupola": "museum",
+  "terrace-sundial": "museum",
+  "twilight-ziggurat": "exchange-block",
+  "golden-hour-cornice": "exchange-block",
 } as const satisfies Record<
   string,
   | "food"
@@ -57,6 +65,9 @@ export const MESHY_PROPS = {
   | "little-manila-market-street"
   | "east-district-gate"
   | "east-district-roofline"
+  | "arcade-square"
+  | "glass-tower"
+  | "exchange-block"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;
