@@ -11,8 +11,10 @@ import {
   DOCK,
   LANDING,
   MARINA_DECOR,
+  PEDESTAL_SIDE,
   YACHTS,
 } from "../../game/marina.ts";
+import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { MARINA_FLEET } from "../../game/ships.ts";
 import { Fleet } from "../city/Fleet.tsx";
@@ -118,6 +120,7 @@ import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { seaClock, seaMaterial } from "./shared/seaWater.ts";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { Prop } from "./shared/Prop.tsx";
 import { Scatter } from "./zoo/Scatter.tsx";
 
 const TEAL = "#3fe0d0";
@@ -176,41 +179,33 @@ function HarborKit() {
   );
 }
 
-const MARINA_MODELS = "/models/meshy/starboard-marina";
-const decorSpot = (
-  [x, z]: readonly [number, number],
-  yaw: number,
-  scale: number,
-  y = 0,
-) => [{ x, y, z, yaw, sx: scale, sy: scale, sz: scale }];
 const { gateway, monument, gauge, trophy } = MARINA_DECOR;
-const GATEWAY = decorSpot(gateway.at, gateway.yaw, gateway.scale);
-const MONUMENT = decorSpot(monument.at, monument.yaw, monument.scale);
-const GAUGE = decorSpot(gauge.at, gauge.yaw, gauge.scale);
-const TROPHY = decorSpot(trophy.at, trophy.yaw, trophy.scale, trophy.pedestal);
+const decorAt = ([x, z]: readonly [number, number], y = 0) =>
+  [x, y, z] as const;
 
 /** The Meshy decor: the boardwalk gateway at the exit, the sail monument by
- * the first promenade junction, a tide gauge and the inshore catch trophy on
- * a pedestal by the fishing spot. Optional, so a failed load leaves the dock. */
+ * the first promenade junction, a tide gauge and the inshore catch trophy by
+ * the fishing spot. Optional, so a failed load leaves the dock as it was. */
 function MeshyDecor() {
   return (
     <AssetBoundary>
       <Suspense fallback={null}>
-        <Scatter
-          url={`${MARINA_MODELS}/starboard-boardwalk-gateway.glb`}
-          spots={GATEWAY}
-        />
-        <Scatter
-          url={`${MARINA_MODELS}/starboard-sail-monument.glb`}
-          spots={MONUMENT}
-        />
-        <Scatter
-          url={`${MARINA_MODELS}/starboard-tide-gauge.glb`}
-          spots={GAUGE}
-        />
-        <Scatter
-          url={`${MARINA_MODELS}/daydaze-inshore-catch.glb`}
-          spots={TROPHY}
+        {[gateway, monument, gauge].map((d) => (
+          <Prop
+            key={d.model}
+            dir={meshyDir(d.model)}
+            model={d.model}
+            position={decorAt(d.at)}
+            yaw={d.yaw}
+            {...d.size}
+          />
+        ))}
+        <Prop
+          dir={meshyDir(trophy.model)}
+          model={trophy.model}
+          position={decorAt(trophy.at, trophy.pedestal)}
+          yaw={trophy.yaw}
+          {...trophy.size}
         />
       </Suspense>
     </AssetBoundary>
@@ -443,7 +438,7 @@ export function Marina({
         position={[trophy.at[0], trophy.pedestal / 2, trophy.at[1]]}
         material={TEAK}
       >
-        <boxGeometry args={[0.44, trophy.pedestal, 0.44]} />
+        <boxGeometry args={[PEDESTAL_SIDE, trophy.pedestal, PEDESTAL_SIDE]} />
       </mesh>
       <Pilings />
       <PortalPads room={ROOMS.marina} color={TEAL} />

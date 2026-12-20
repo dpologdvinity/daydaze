@@ -4,11 +4,20 @@ The marina decorations are byte-for-byte copies of the optimized GLBs from
 the [archived creative variants][variants]. Copy the archived files to
 `public/models/meshy/starboard-marina/` (same names) to restore them.
 
-- `starboard-boardwalk-gateway.glb`: Indigo Landfall, at the landing's exit.
-- `starboard-sail-monument.glb`: Sunset Regatta, by the promenade junction.
-- `starboard-tide-gauge.glb`: Tideglass, on the long dock.
+- `starboard-boardwalk-gateway.glb`: Indigo Landfall (`variants/creative/shore/`), at the landing's exit.
+- `starboard-sail-monument.glb`: Sunset Regatta (`variants/creative/shore/`), by the promenade junction.
+- `starboard-tide-gauge.glb`: Tideglass (`variants/creative/shore/`), on the long dock.
 - `daydaze-inshore-catch.glb`: Jade Flyer, the trophy by the fishing spot
   (from `variants/creative/trophies/`).
+
+To prove a checkout holds the archived files, run `sha256sum` in that folder and compare:
+
+```text
+b8d6407ac9b524b91adafac9e55b4e35d0d0de9eec0305ee8b9fca239ca593ae  daydaze-inshore-catch.glb
+55449f527722295fdc42587f91ebd9412fab46d27f851dddd8fc8d2ff83caa47  starboard-boardwalk-gateway.glb
+123cac88d4bb5211f68cb6edda8aae9607615500715d4936f7c57bad7b8d60a0  starboard-sail-monument.glb
+5e5640853be9fbaa78873927901363ef40904102e6f45b698de4768171cae6ab  starboard-tide-gauge.glb
+```
 
 The archive also holds the variant generator and a manifest with the input
 and output checksums. [Creative variant sources][sources]

@@ -88,34 +88,77 @@ export const FLOOR: readonly Vec2[] = [
   [LANDING.x1, LANDING.z1],
 ];
 
-/** The Meshy decor's placements (client/rooms/Marina.tsx draws them, the
- * blockers below keep the player out of them). Scales fit each model to the
- * landing: the gateway's two horn pillars (about +-1.95 m from center at
- * scale 1) frame the exit with a 1.6 m lane between their bases. */
+/** The Meshy decor: where each model stands and the size it is fitted to
+ * (its measured bounding box in meters at the shown scale). The blockers below
+ * come from the same numbers, so a model and its footprint cannot drift apart.
+ * Origins are on the deck (y = 0); `at` is the model's center. */
 export const MARINA_DECOR = {
-  gateway: { at: [0, 8.4], yaw: 0, scale: 0.7 },
-  monument: { at: [-3.3, 4.3], yaw: 0.5, scale: 0.4 },
-  gauge: { at: [1.3, -9.6], yaw: 0, scale: 0.6 },
-  /** The weigh-in pedestal; the trophy stands on its top. */
-  trophy: { at: [-1.3, -9.6], yaw: 0.35, scale: 2.4, pedestal: 0.8 },
+  /** Two horn pillars frame the exit; the opening between their bases is
+   * 1.76 m (inner edge 0.458 of the half width, measured from the GLB). */
+  gateway: {
+    model: "starboard-boardwalk-gateway",
+    at: [0, 8.4],
+    yaw: 0,
+    size: { width: 3.85, depth: 0.98, height: 3.76 },
+  },
+  /** A round plinth, 1.5 m across. */
+  monument: {
+    model: "starboard-sail-monument",
+    at: [-3.3, 4.3],
+    yaw: 0.5,
+    size: { width: 1.5, depth: 1.5, height: 2.8 },
+  },
+  /** A hexagonal footing, 0.5 m across. */
+  gauge: {
+    model: "starboard-tide-gauge",
+    at: [1.3, -9.6],
+    yaw: 0,
+    size: { width: 0.43, depth: 0.43, height: 1.8 },
+  },
+  /** The weigh-in trophy, on a pedestal 0.44 m square and `pedestal` tall. */
+  trophy: {
+    model: "daydaze-inshore-catch",
+    at: [-1.3, -9.6],
+    yaw: 0.35,
+    pedestal: 0.8,
+    size: { width: 0.39, depth: 0.29, height: 0.72 },
+  },
 } as const;
+export const PEDESTAL_SIDE = 0.44;
 
-/** The gateway's pillar centers from its middle, at its scale. */
-const GATE_PILLAR_X = 1.37;
+/** A regular octagon around `at`: a round footing's solid. */
+function disc([x, z]: Vec2, radius: number): Vec2[] {
+  return Array.from({ length: 8 }, (_, i): Vec2 => {
+    const a = (i + 0.5) * (Math.PI / 4);
+    return [x + Math.cos(a) * radius, z + Math.sin(a) * radius];
+  });
+}
+
+/** Each gateway pillar's base: x from the opening's edge to the outer edge. */
+const gatePillars = (): Vec2[][] => {
+  const { at, size } = MARINA_DECOR.gateway;
+  const outer = size.width / 2;
+  const inner = outer * 0.458;
+  const half = size.depth / 2;
+  return [-1, 1].map((side) =>
+    box(
+      at[0] + Math.min(side * inner, side * outer),
+      at[1] - half,
+      at[0] + Math.max(side * inner, side * outer),
+      at[1] + half,
+    ),
+  );
+};
 
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BAR.x0, BAR.z0, BAR.x1, BAR.z1),
-  ...[-GATE_PILLAR_X, GATE_PILLAR_X].map((dx) => {
-    const [x, z] = MARINA_DECOR.gateway.at;
-    return box(x + dx - 0.5, z - 0.35, x + dx + 0.5, z + 0.35);
-  }),
+  ...gatePillars(),
+  disc(MARINA_DECOR.monument.at, MARINA_DECOR.monument.size.width / 2),
+  disc(MARINA_DECOR.gauge.at, MARINA_DECOR.gauge.size.width / 2 + 0.02),
   box(
-    MARINA_DECOR.monument.at[0] - 0.7,
-    MARINA_DECOR.monument.at[1] - 0.7,
-    MARINA_DECOR.monument.at[0] + 0.7,
-    MARINA_DECOR.monument.at[1] + 0.7,
-  ),
-  ...[MARINA_DECOR.gauge.at, MARINA_DECOR.trophy.at].map(([x, z]) =>
-    box(x - 0.22, z - 0.22, x + 0.22, z + 0.22),
+    MARINA_DECOR.trophy.at[0] - PEDESTAL_SIDE / 2,
+    MARINA_DECOR.trophy.at[1] - PEDESTAL_SIDE / 2,
+    MARINA_DECOR.trophy.at[0] + PEDESTAL_SIDE / 2,
+    MARINA_DECOR.trophy.at[1] + PEDESTAL_SIDE / 2,
   ),
 ];
