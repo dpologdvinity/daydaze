@@ -4,13 +4,25 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BANK_DOOR, HEIST_LENGTH, heistStart } from "./heist.ts";
 import { CHASE_LENGTH, chaseStart } from "./chase.ts";
-import { CITY_EVENT_KINDS, CITY_EVENT_XP } from "./cityEventKinds.ts";
+import { FLASHMOB_LENGTH, flashMobSpot, flashMobStart } from "./flashMob.ts";
+import {
+  CELEBRITY_LENGTH,
+  celebrityStart,
+  celebrityWhere,
+} from "./celebrity.ts";
+import {
+  CITY_EVENT_KINDS,
+  CITY_EVENT_LADDER,
+  CITY_EVENT_XP,
+} from "./cityEventKinds.ts";
 import {
   CITY_EVENTS,
   JOIN_RADIUS,
   canJoin,
   cityEventAt,
   distanceTo,
+  pickOffer,
+  type CityEvent,
   stillJoinable,
 } from "./cityEvents.ts";
 
@@ -35,6 +47,62 @@ test("a chase's place follows the fleeing car", () => {
   assert.equal(early.slot, 1000);
   assert.notDeepEqual(early.where, later.where);
   assert.equal(cityEventAt("chase", start + CHASE_LENGTH), null);
+});
+
+test("a flash mob is live at its plaza spot, then over", () => {
+  const start = flashMobStart(1000);
+  assert.equal(cityEventAt("flashmob", start - 1), null);
+  const live = cityEventAt("flashmob", start + 10);
+  assert.ok(live);
+  assert.equal(live.slot, 1000);
+  assert.deepEqual(live.where, flashMobSpot(1000));
+  assert.equal(Math.round(live.left), FLASHMOB_LENGTH - 10);
+  assert.equal(cityEventAt("flashmob", start + FLASHMOB_LENGTH), null);
+});
+
+test("a celebrity's place follows her walk", () => {
+  const start = celebrityStart(1000);
+  const live = cityEventAt("celebrity", start + 20);
+  assert.ok(live);
+  assert.equal(live.slot, 1000);
+  assert.deepEqual(live.where, celebrityWhere(1000, 20));
+  assert.notDeepEqual(live.where, cityEventAt("celebrity", start + 21)?.where);
+  assert.equal(cityEventAt("celebrity", start + CELEBRITY_LENGTH), null);
+});
+
+test("crowd events pay Fame and crime events pay Street", () => {
+  assert.equal(CITY_EVENT_LADDER.flashmob, "fame");
+  assert.equal(CITY_EVENT_LADDER.celebrity, "fame");
+  assert.equal(CITY_EVENT_LADDER.heist, "street");
+  assert.equal(CITY_EVENT_LADDER.chase, "street");
+});
+
+test("overlapping events: the joinable one wins over a nearer-listed far one", () => {
+  const heist: CityEvent = {
+    kind: "heist",
+    slot: 1,
+    where: BANK_DOOR,
+    left: 9,
+  };
+  const mob: CityEvent = {
+    kind: "flashmob",
+    slot: 1,
+    where: [-26, 30],
+    left: 9,
+  };
+  const chase: CityEvent = {
+    kind: "chase",
+    slot: 1,
+    where: [-26, 90],
+    left: 9,
+  };
+  const inPlaza: [number, number] = [-24, 28];
+  // the heist comes first in kind order, but only the mob is in reach
+  assert.equal(pickOffer([heist, mob], inPlaza), mob);
+  assert.equal(pickOffer([mob, heist], inPlaza), mob);
+  // none in reach: the nearest, not the first
+  assert.equal(pickOffer([heist, chase], inPlaza), chase);
+  assert.equal(pickOffer([], inPlaza), null);
 });
 
 test("only someone within the join radius can join", () => {
