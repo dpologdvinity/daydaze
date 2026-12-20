@@ -41,6 +41,16 @@ export const ROLE_IDS = [
   "dealer",
   "motorist",
   "pedestrian",
+  "flash-mobber",
+  "fan",
+  "nurse",
+  "patient",
+  "inmate",
+  "car-shopper",
+  "thrift-shopper",
+  "tag-player",
+  "tag-attendant",
+  "salesperson",
 ] as const;
 
 /** One of ROLE_IDS. */
@@ -105,6 +115,7 @@ export const SITUATION_IDS = [
   "event-fashion-show",
   "event-night-market",
   "event-bonfire-singalong",
+  "event-game-show-night",
   "event-dance-off",
   "event-ride-ended",
   "action-dancing-nearby",

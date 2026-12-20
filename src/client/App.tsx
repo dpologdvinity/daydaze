@@ -700,7 +700,7 @@ export function App() {
         result.prize.grade === "S" ? 1 : result.prize.grade === "A" ? 0.6 : 0,
       );
   }, [pending, adoptProgress]);
-  // a finished paid shift pays its wage and Hustle XP, and posts the slip
+  // a finished paid shift pays its wage and XP on its ladder, and posts the slip
   const shiftPending = shiftDesk.use().pending;
   useEffect(() => {
     if (!shiftPending) return;
@@ -916,6 +916,8 @@ export function App() {
               onJoin={(event) => {
                 setSave((s) => rewardCityEvent(s, event));
                 void reportCityEvent(event, adoptProgress);
+                // the mob is a dance: join in
+                if (event.kind === "flashmob") setMood("dance");
               }}
             />
           </LazyPanel>

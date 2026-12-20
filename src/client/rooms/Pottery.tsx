@@ -20,6 +20,7 @@ import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { PotMesh } from "./pottery/PotMesh.tsx";
 import { pottery } from "./pottery/session.ts";
 import { DryingShelf, Kiln, Wheel } from "./pottery/PotteryProps.tsx";
+import { useEmbedded } from "./shared/embedded.ts";
 
 const CLAY = freshClay();
 /** Bisque tones for the unglazed ware drying on the shelves. */
@@ -38,6 +39,8 @@ export function Pottery({
   onPick: PickHandler;
   player: Player;
 }) {
+  // inside its city building the NPC would greet from down the street
+  const embedded = useEmbedded();
   const state = pottery.use();
   const built = useMemo(() => {
     const group = buildPotteryShop();
@@ -272,7 +275,7 @@ export function Pottery({
         at={[-2.4, 0, 1]}
         rot={0.25}
         seed={803}
-        greet
+        greet={!embedded}
         context={{ venue: "pottery", neighborhood: "arts-district" }}
       />
     </>

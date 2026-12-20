@@ -132,4 +132,11 @@ export default defineConfig(
       ],
     },
   },
+  {
+    // Surface overly complex render/game functions in reviews/IDEs without breaking CI.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      complexity: ["warn", 25],
+    },
+  },
 );
