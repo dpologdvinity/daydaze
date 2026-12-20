@@ -2785,6 +2785,11 @@ test("the player strolls in her walk style on a short trip and hurries when a ke
       new Promise<number>((resolve) => {
         const start = performance.now();
         let frames = 0;
+        // frames may stop altogether: a timer ends the wait too
+        setTimeout(
+          () => resolve(Number(el.getAttribute("data-pace"))),
+          150_000,
+        );
         const tick = () => {
           const shown = Number(el.getAttribute("data-pace"));
           if (

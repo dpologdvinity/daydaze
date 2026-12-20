@@ -86,7 +86,9 @@ test("the hurry follows frame time, not the frame count: a slow renderer's long 
   // must still hurry her by the second frame (tests/client.spec.ts waits on
   // frames, not wall time, because of this)
   const s = createPace(1);
-  stepPace(s, { ...idle, held: true }, 0.4);
+  // many short frames are no hurry until their seconds add up to HURRY_AFTER
+  for (let t = 0; t < HURRY_AFTER - 0.05; t += 1 / 60)
+    stepPace(s, { ...idle, held: true }, 1 / 60);
   assert.equal(s.hurry, false);
   stepPace(s, { ...idle, held: true }, 5);
   assert.equal(s.hurry, true);
