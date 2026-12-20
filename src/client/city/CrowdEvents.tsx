@@ -175,7 +175,7 @@ function FlashMob() {
     const f = floor.current;
     if (f) {
       f.visible = form > 0.1;
-      f.position.set(sx, 0.06, sz);
+      f.position.set(sx, 0.15, sz);
       f.scale.setScalar(form);
     }
   });
@@ -258,7 +258,7 @@ function Celebrity() {
       <primitive object={crowd.bodies} />
       <primitive object={crowd.heads} />
       <group ref={star} visible={false}>
-        <mesh geometry={star1.body} scale={1.12}>
+        <mesh geometry={star1.body} scale={1.3}>
           <meshStandardMaterial
             color="#ffd84f"
             emissive="#ffb000"
@@ -267,7 +267,7 @@ function Celebrity() {
             metalness={0.4}
           />
         </mesh>
-        <mesh geometry={star1.head} scale={1.12}>
+        <mesh geometry={star1.head} scale={1.3}>
           <meshStandardMaterial color="#f3d4c4" roughness={0.6} />
         </mesh>
         {/* the beam: an open cone of light over her, glowing not lit */}

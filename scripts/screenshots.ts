@@ -2855,7 +2855,7 @@ const SHOTS: {
     // Downtown Plaza (slot 1000's mob, 20 s in, fully gathered)
     name: "city-flashmob",
     query:
-      "room=city&view=room&time=20:00&flashmob=20&at=-22,18&cam=-21,2.8,19,-26,1,30",
+      "room=city&view=room&time=20:00&flashmob=20&at=-22,18&cam=-17,5,12,-26,0.8,30",
     act: furnitureReady,
   },
   {
@@ -2863,7 +2863,7 @@ const SHOTS: {
     // (slot 1000's sighting, 70 s in, standing at the end of her walk)
     name: "city-celebrity",
     query:
-      "room=city&view=room&time=20:00&celebrity=70&at=38,26&cam=38,2.8,26,30,1.2,18",
+      "room=city&view=room&time=20:00&celebrity=70&at=38,26&cam=43,5.5,31,30,0.8,18",
     act: furnitureReady,
   },
   {

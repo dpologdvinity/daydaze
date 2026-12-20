@@ -3,8 +3,6 @@
 // cleaning in progression.ts stays light. Add a kind here, in `CITY_EVENTS`
 // and in `cityEventAt`; a save's claims are keyed by it.
 
-import type { Ladder } from "../progression/progression.ts";
-
 export const CITY_EVENT_KINDS = [
   "heist",
   "chase",
@@ -22,9 +20,10 @@ export const CITY_EVENT_XP: Record<CityEventKind, number> = {
   celebrity: 50,
 };
 
-/** The ladder each kind pays into: crime and chaos pay Street, a crowd you
+/** The ladder each kind pays into (a literal union, not progression.ts's
+ * Ladder, which would make an import cycle): crime and chaos pay Street, a crowd you
  * join for the fun of it pays Fame. */
-export const CITY_EVENT_LADDER: Record<CityEventKind, Ladder> = {
+export const CITY_EVENT_LADDER: Record<CityEventKind, "street" | "fame"> = {
   heist: "street",
   chase: "street",
   flashmob: "fame",
