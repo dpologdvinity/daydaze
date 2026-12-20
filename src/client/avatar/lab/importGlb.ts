@@ -159,8 +159,11 @@ export function nativeFit(scene: THREE.Object3D) {
           ),
       );
   });
+  const size = bounds.getSize(new THREE.Vector3());
+  const scale = 0.35 / Math.max(size.x, 0.001);
   return {
     center: bounds.getCenter(new THREE.Vector3()),
-    scale: 0.35 / Math.max(bounds.getSize(new THREE.Vector3()).x, 0.001),
+    scale,
+    floorOffset: (size.y * scale) / 2,
   };
 }

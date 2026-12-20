@@ -1743,13 +1743,16 @@ export function HumanDoll({
     return rig;
   }, []);
   const bodyMeshes = useMemo(() => morphMeshes(body.scene), [body]);
+  const editParts =
+    Boolean(onAppearanceParts) || Object.keys(appearance.parts).length > 0;
   const bodyAppearanceMeshes = useMemo(() => {
+    if (!editParts) return [];
     const meshes: THREE.Mesh[] = [];
     body.scene.traverse((node) => {
       if (isMesh(node)) meshes.push(node);
     });
     return meshes;
-  }, [body]);
+  }, [body, editParts]);
   const appearanceEdits = useMemo(() => new AppearanceEdits(), []);
   const partsCallback = useRef(onAppearanceParts);
   useEffect(() => {
@@ -1767,17 +1770,26 @@ export function HumanDoll({
     return keys;
   }, [look, parts, jewelryCode]);
   useEffect(() => {
+    if (!editParts) return;
     appearanceEdits.update(appearance);
     appearanceEdits.register(
       appearanceKeys.get("body") ?? "body",
       bodyAppearanceMeshes,
+      body.scene,
     );
     for (const [key, meshes] of worn.current)
       if (meshes.length)
         appearanceEdits.register(appearanceKeys.get(key) ?? key, meshes);
     partsCallback.current?.(appearanceEdits.list());
     return () => appearanceEdits.dispose();
-  }, [appearance, appearanceEdits, appearanceKeys, bodyAppearanceMeshes]);
+  }, [
+    appearance,
+    appearanceEdits,
+    appearanceKeys,
+    editParts,
+    bodyAppearanceMeshes,
+    body.scene,
+  ]);
   const boneOriginals = useMemo(
     () =>
       new Map(
@@ -1825,6 +1837,7 @@ export function HumanDoll({
   // read by each worn part, to swap in its low-poly twin
   // start far, so nobody fetches full parts before their first LOD check
   const farParts = useRef(true);
+  const farBody = useRef(false);
   // her head's pose before she looked into the camera, put back each frame
   const gaze = useMemo(() => ({ kept: new THREE.Quaternion(), on: false }), []);
   const lidShown = useRef(-1);
@@ -1866,15 +1879,24 @@ export function HumanDoll({
           ];
           // Part load/unload callbacks run in effects, outside the frame loop.
           const artKey = appearanceKeys.get(key) ?? key;
-          appearanceEdits.register(artKey, meshes);
-          partsCallback.current?.(appearanceEdits.list());
+          if (editParts) {
+            appearanceEdits.register(artKey, meshes);
+            partsCallback.current?.(appearanceEdits.list());
+          }
           invalidate();
         };
         made.set(key, fn);
       }
       return fn;
     };
-  }, [bodyMeshes, invalidate, appearanceKeys, appearanceEdits, jewelrySets]);
+  }, [
+    bodyMeshes,
+    invalidate,
+    appearanceKeys,
+    appearanceEdits,
+    jewelrySets,
+    editParts,
+  ]);
 
   useEffect(() => {
     wornList.current = [...bodyMeshes, ...[...worn.current.values()].flat()];
@@ -1917,8 +1939,10 @@ export function HumanDoll({
       // reading it costs nothing (getWorldPosition re-walks every parent)
       worldPos.setFromMatrixPosition(root.current.matrixWorld);
       const d = worldPos.distanceTo(state.camera.position);
-      const isFar = d > (body.far.visible ? lodNear : lodFar);
-      if (isFar !== body.far.visible) {
+      const wasFar = editParts ? farBody.current : body.far.visible;
+      const isFar = d > (wasFar ? lodNear : lodFar);
+      if (isFar !== wasFar || editParts) {
+        farBody.current = isFar;
         body.far.visible = isFar;
         body.tuckBase.value = isFar ? body.tuck.farBase : 0;
         for (const m of body.near) m.visible = !isFar;

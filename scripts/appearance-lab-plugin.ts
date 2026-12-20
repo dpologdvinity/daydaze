@@ -44,15 +44,23 @@ export function appearanceLabPlugin(): Plugin {
             respond(405, { error: "Use GET or POST." });
             return;
           }
-          // JSON and same-origin checks keep other websites from editing source.
+          // Source edits are only for a browser on the development machine.
+          const address = req.socket.remoteAddress;
+          const loopback =
+            address === "::1" ||
+            address === "127.0.0.1" ||
+            address === "::ffff:127.0.0.1";
+          // Same-origin JSON keeps other browser tabs from sending writes.
+
           const origin = req.headers.origin;
           if (
+            !loopback ||
             !origin ||
             new URL(origin).host !== req.headers.host ||
             !req.headers["content-type"]?.startsWith("application/json")
           ) {
             respond(403, {
-              error: "Save from this development server's Character Lab.",
+              error: "Open Character Lab on localhost to save source.",
             });
             return;
           }

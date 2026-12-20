@@ -11,6 +11,7 @@ type Original = {
   geometry: THREE.BufferGeometry;
   material: THREE.Material | THREE.Material[];
   visible: boolean;
+  partMatrix: THREE.Matrix4;
   geometryCopy: THREE.BufferGeometry | null;
   materials: THREE.Material[];
   colorOverride: boolean;
@@ -21,12 +22,41 @@ export type AppearancePart = {
   meshes: { key: string; label: string }[];
 };
 
-/** Rest-space edits run before skinning, so clothes continue following the rig. */
-function transformGeometry(
-  g: THREE.BufferGeometry,
-  edit: PartEdit,
-  pivot: THREE.Vector3,
-) {
+function restBounds(geometry: THREE.BufferGeometry): THREE.Box3 {
+  const bounds = new THREE.Box3();
+  const point = new THREE.Vector3();
+  const position = geometry.getAttribute("position");
+  if (!position) return bounds;
+  for (let i = 0; i < position.count; i++)
+    bounds.expandByPoint(point.fromBufferAttribute(position, i));
+  return bounds;
+}
+
+function fittingMatrix(edit: PartEdit, pivot: THREE.Vector3): THREE.Matrix4 {
+  const q = new THREE.Quaternion().setFromEuler(
+    new THREE.Euler(
+      THREE.MathUtils.degToRad(edit.rotation[0]),
+      THREE.MathUtils.degToRad(edit.rotation[1]),
+      THREE.MathUtils.degToRad(edit.rotation[2]),
+    ),
+  );
+  return new THREE.Matrix4()
+    .makeTranslation(...edit.position)
+    .multiply(new THREE.Matrix4().makeTranslation(pivot.x, pivot.y, pivot.z))
+    .multiply(
+      new THREE.Matrix4().compose(
+        new THREE.Vector3(),
+        q,
+        new THREE.Vector3(...edit.scale),
+      ),
+    )
+    .multiply(
+      new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z),
+    );
+}
+
+/** Rest-space edits run before skinning so clothes follow the rig. */
+function transformGeometry(g: THREE.BufferGeometry, matrix: THREE.Matrix4) {
   // Optimized GLBs store normalized integers; edits need floating-point
   // attributes or moving a vertex outside [-1, 1] silently wraps/clips it.
   for (const name of ["position", "normal"]) {
@@ -40,33 +70,8 @@ function transformGeometry(
     }
     g.setAttribute(name, new THREE.BufferAttribute(values, 3));
   }
-  const q = new THREE.Quaternion().setFromEuler(
-    new THREE.Euler(
-      THREE.MathUtils.degToRad(edit.rotation[0]),
-      THREE.MathUtils.degToRad(edit.rotation[1]),
-      THREE.MathUtils.degToRad(edit.rotation[2]),
-    ),
-  );
-  const matrix = new THREE.Matrix4()
-    .makeTranslation(...edit.position)
-    .multiply(new THREE.Matrix4().makeTranslation(pivot.x, pivot.y, pivot.z))
-    .multiply(
-      new THREE.Matrix4().compose(
-        new THREE.Vector3(),
-        q,
-        new THREE.Vector3(...edit.scale),
-      ),
-    )
-    .multiply(
-      new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z),
-    );
   g.applyMatrix4(matrix);
-  // Relative morph deltas are vectors: translating them would distort the face.
-  const delta = g.morphTargetsRelative
-    ? new THREE.Matrix4()
-        .extractRotation(matrix)
-        .scale(new THREE.Vector3(...edit.scale))
-    : matrix;
+  // Relative morph deltas are vectors. Apply the linear transform only.
   const v = new THREE.Vector3();
   const morphs = g.morphAttributes.position ?? [];
   g.morphAttributes.position = morphs.map((attr) => {
@@ -78,12 +83,12 @@ function transformGeometry(
     }
     return new THREE.BufferAttribute(values, 3);
   });
-  const linear = new THREE.Matrix3().setFromMatrix4(delta);
+  const linear = new THREE.Matrix3().setFromMatrix4(matrix);
   for (const attr of g.morphAttributes.position) {
     for (let i = 0; i < attr.count; i++) {
       v.fromBufferAttribute(attr, i);
       if (g.morphTargetsRelative) v.applyMatrix3(linear);
-      else v.applyMatrix4(delta);
+      else v.applyMatrix4(matrix);
       attr.setXYZ(i, v.x, v.y, v.z);
     }
     attr.needsUpdate = true;
@@ -106,7 +111,7 @@ function changeMaterial(material: THREE.Material, edit: PartEdit) {
   if (material instanceof THREE.MeshStandardMaterial) {
     if (edit.roughness !== null) material.roughness = edit.roughness;
     if (edit.metalness !== null) material.metalness = edit.metalness;
-    material.wireframe = edit.wireframe;
+    if (edit.wireframe !== null) material.wireframe = edit.wireframe;
   }
   material.needsUpdate = true;
 }
@@ -158,7 +163,7 @@ function hasMaterialEdit(edit: PartEdit | undefined) {
       edit.metalness !== null ||
       edit.alphaTest !== null ||
       edit.doubleSided !== null ||
-      edit.wireframe)
+      edit.wireframe !== null)
   );
 }
 
@@ -169,19 +174,33 @@ export class AppearanceEdits {
   private materialCopies = new Set<Original>();
   private hiddenMeshes = new Set<THREE.Mesh>();
 
-  register(key: string, meshes: THREE.Mesh[] | null) {
+  register(
+    key: string,
+    meshes: THREE.Mesh[] | null,
+    space = meshes?.[0]?.parent,
+  ) {
     for (const old of this.parts.get(key) ?? []) this.restore(old);
     this.parts.delete(key);
     if (!meshes) return;
-    const originals = meshes.map((mesh) => ({
-      mesh,
-      geometry: mesh.geometry,
-      material: mesh.material,
-      visible: mesh.visible,
-      geometryCopy: null,
-      materials: [],
-      colorOverride: false,
-    }));
+    space?.updateWorldMatrix(true, false);
+    const inverse = new THREE.Matrix4();
+    if (space) inverse.copy(space.matrixWorld).invert();
+    const originals = meshes.map((mesh) => {
+      mesh.updateWorldMatrix(true, false);
+      return {
+        mesh,
+        geometry: mesh.geometry,
+        material: mesh.material,
+        visible: mesh.visible,
+        partMatrix: new THREE.Matrix4().multiplyMatrices(
+          inverse,
+          mesh.matrixWorld,
+        ),
+        geometryCopy: null,
+        materials: [],
+        colorOverride: false,
+      };
+    });
     originals.forEach(({ mesh }, index) => {
       mesh.userData.appearancePart = key;
       mesh.userData.appearanceKey = meshEditKey(key, mesh.name, index);
@@ -238,10 +257,11 @@ export class AppearanceEdits {
 
   private restore(original: Original) {
     this.materialCopies.delete(original);
-    this.hiddenMeshes.delete(original.mesh);
+    const wasHidden = this.hiddenMeshes.delete(original.mesh);
     original.mesh.geometry = original.geometry;
     original.mesh.material = original.material;
-    original.mesh.visible = original.visible;
+    if (wasHidden)
+      original.mesh.visible = original.mesh.visible || original.visible;
     original.geometryCopy?.dispose();
     original.geometryCopy = null;
     for (const material of original.materials) material.dispose();
@@ -283,10 +303,9 @@ export class AppearanceEdits {
     if (hasTransformEdit(partEdit)) {
       const bounds = new THREE.Box3();
       for (const original of originals) {
-        if (!original.geometry.boundingBox)
-          original.geometry.computeBoundingBox();
-        if (original.geometry.boundingBox)
-          bounds.union(original.geometry.boundingBox);
+        bounds.union(
+          restBounds(original.geometry).applyMatrix4(original.partMatrix),
+        );
       }
       if (!bounds.isEmpty()) bounds.getCenter(pivot);
     }
@@ -296,25 +315,32 @@ export class AppearanceEdits {
       if (hasTransformEdit(partEdit) || hasTransformEdit(meshEdit)) {
         const g = original.geometry.clone();
         if (partEdit && hasTransformEdit(partEdit))
-          transformGeometry(g, partEdit, pivot);
-        if (meshEdit && hasTransformEdit(meshEdit)) {
-          g.computeBoundingBox();
           transformGeometry(
             g,
-            meshEdit,
-            g.boundingBox?.getCenter(new THREE.Vector3()) ?? pivot,
+            original.partMatrix
+              .clone()
+              .invert()
+              .multiply(fittingMatrix(partEdit, pivot))
+              .multiply(original.partMatrix),
+          );
+        if (meshEdit && hasTransformEdit(meshEdit)) {
+          transformGeometry(
+            g,
+            fittingMatrix(
+              meshEdit,
+              restBounds(g).getCenter(new THREE.Vector3()),
+            ),
           );
         }
         original.mesh.geometry = g;
         original.geometryCopy = g;
       }
       this.shade(original, partEdit, meshEdit);
-      original.mesh.visible =
-        original.visible &&
-        (partEdit?.visible ?? true) &&
-        (meshEdit?.visible ?? true);
-      if (partEdit?.visible === false || meshEdit?.visible === false)
+      if (partEdit?.visible === false || meshEdit?.visible === false) {
+        original.visible = original.mesh.visible;
+        original.mesh.visible = false;
         this.hiddenMeshes.add(original.mesh);
+      }
     });
   }
 }

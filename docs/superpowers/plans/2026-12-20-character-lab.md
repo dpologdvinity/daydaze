@@ -21,7 +21,7 @@ tracked JSON configuration, using a revision check.
 
 ## Review Focus
 
-- Invalid, oversized or externally referenced GLBs fail recoverably.
+- Invalid, oversized or externally referenced GLBs report a clear error.
 - A stale load cannot replace a newer selection.
 - Editing, resetting and unmounting restore original resources.
 - Invalid presets and failed storage writes preserve current work.
@@ -54,10 +54,10 @@ tracked JSON configuration, using a revision check.
 Fresh reviewer found late face-texture synchronization and attachment-dependent
 import fitting bugs. Both received failing regression tests and fixes. Further
 checks cover compressed skinned bounds, LOD visibility, and avoiding geometry
-copies for unused/material-only edits. Thirteen focused Node tests pass; the
+copies for unused/material-only edits. Seventeen focused Node tests pass; the
 focused browser interaction test passes. Studio and imported-hair screenshots
 were inspected. A production build passed without the editor entry.
 
 Remote validation and landing remain pending GitHub's hosted-runner backlog
 (issue #980). Do not merge before required checks and current-head screenshots
-are reviewed. No design rulings or deferred minor findings remain.
+are reviewed. The review also checked file-write ownership, per-build saves, model-space fitting, and LOD visibility.

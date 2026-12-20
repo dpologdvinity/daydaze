@@ -8,7 +8,12 @@ import {
 } from "../appearanceSettings.ts";
 import { DEFAULT_BODY } from "../../../game/body.ts";
 import { DEFAULT_FACE, encodeFace } from "../../../game/look.ts";
-import { cleanSession, newSession } from "./session.ts";
+import {
+  cleanSession,
+  newSession,
+  sourceSettingsFor,
+  switchBuild,
+} from "./session.ts";
 import * as THREE from "three";
 import { checkGlb, nativeFit } from "./importGlb.ts";
 
@@ -94,6 +99,7 @@ test("native import fitting does not include a previous attachment's transforms"
   head.add(scene);
   const after = nativeFit(scene);
   assert.ok(Math.abs(after.scale - original.scale) < 1e-6);
+  assert.ok(Math.abs(after.floorOffset - 0.35) < 1e-6);
   assert.ok(after.center.distanceTo(original.center) < 1e-6);
 });
 
@@ -119,4 +125,36 @@ test("native fitting measures skinned positions after inverse-bind dequantizatio
   const scene = new THREE.Group();
   scene.add(bone, mesh);
   assert.ok(Math.abs(nativeFit(scene).scale - 0.175) < 1e-6);
+});
+
+test("saving one build keeps the other build's latest saved proportions", () => {
+  const session = newSession(EMPTY_APPEARANCE);
+  const feminine = sourceSettingsFor(
+    { ...session, body: { ...session.body, height: 70 } },
+    null,
+  );
+  const masculine = sourceSettingsFor(
+    {
+      ...session,
+      look: { ...session.look, body: "masculine" },
+      body: { ...session.body, height: 30 },
+    },
+    JSON.stringify(feminine),
+  );
+  assert.equal(masculine.defaults?.feminine?.body.height, 70);
+  assert.equal(masculine.defaults?.masculine?.body.height, 30);
+});
+
+test("switching builds loads the saved target proportions and retains the outgoing draft", () => {
+  const session = newSession(EMPTY_APPEARANCE);
+  const masculine = {
+    ...session,
+    look: { ...session.look, body: "masculine" },
+    body: { ...session.body, height: 80 },
+  } as const;
+  const source = JSON.stringify(sourceSettingsFor(masculine, null));
+  const edited = { ...session, body: { ...session.body, height: 35 } };
+  const switched = switchBuild(edited, "masculine", source);
+  assert.equal(switched.body.height, 80);
+  assert.equal(switchBuild(switched, "feminine", source).body.height, 35);
 });

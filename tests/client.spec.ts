@@ -6067,6 +6067,12 @@ test("character lab edits parts and proportions, imports GLBs and preserves the 
   page,
 }) => {
   const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "daydaze-save-v1",
+      JSON.stringify({ onboarded: true, coins: 417, wardrobe: ["hair-bob"] }),
+    );
+  });
   await page.goto("/?lab=character&quality=low");
   await expect(
     page.getByRole("heading", { name: "Character Lab", exact: true }),

@@ -20,7 +20,7 @@ export type PartEdit = {
   metalness: number | null;
   alphaTest: number | null;
   doubleSided: boolean | null;
-  wireframe: boolean;
+  wireframe: boolean | null;
 };
 export type AppearanceSettings = {
   version: 1;
@@ -49,7 +49,7 @@ export function defaultPartEdit(): PartEdit {
     metalness: null,
     alphaTest: null,
     doubleSided: null,
-    wireframe: false,
+    wireframe: null,
   };
 }
 
@@ -76,7 +76,7 @@ function isPartEdit(value: unknown): value is PartEdit {
     isTriple(value.rotation, -360, 360) &&
     isTriple(value.scale, 0.01, 20) &&
     typeof value.visible === "boolean" &&
-    typeof value.wireframe === "boolean" &&
+    (typeof value.wireframe === "boolean" || value.wireframe === null) &&
     (value.color === null ||
       (typeof value.color === "string" &&
         /^#[\da-f]{6}$/i.test(value.color))) &&
@@ -178,7 +178,7 @@ export function parseAppearance(source: string): AppearanceSettings | null {
   }
 }
 
-/** Stable submesh keys survive reloads without leaking random scene UUIDs. */
+/** Stable individual mesh keys survive reloads without leaking random scene UUIDs. */
 export function meshEditKey(
   part: string,
   meshName: string,

@@ -276,8 +276,10 @@ export function PartControls({
         <label>
           <input
             type="checkbox"
-            checked={edit.wireframe}
-            onChange={(e) => patch({ wireframe: e.target.checked })}
+            checked={edit.wireframe === true}
+            onChange={(e) =>
+              patch({ wireframe: e.target.checked ? true : null })
+            }
           />{" "}
           Show mesh wireframe
         </label>
@@ -290,7 +292,7 @@ export function PartControls({
               metalness: null,
               alphaTest: null,
               doubleSided: null,
-              wireframe: false,
+              wireframe: null,
             })
           }
         >

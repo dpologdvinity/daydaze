@@ -46,7 +46,13 @@ import {
   loadLocalGlb,
   type ImportedGlb,
 } from "./importGlb.ts";
-import { cleanSession, newSession, type LabSession } from "./session.ts";
+import {
+  cleanSession,
+  newSession,
+  sourceSettingsFor,
+  switchBuild,
+  type LabSession,
+} from "./session.ts";
 import {
   NumberControl,
   PartControls,
@@ -130,10 +136,6 @@ function readPresets(): Record<string, LabSession> {
 }
 
 export function CharacterLab() {
-  useEffect(() => {
-    document.getElementById("boot-veil")?.remove();
-    document.title = "Daydaze Character Lab";
-  }, []);
   const [history, setHistory] = useState<{
     past: LabSession[];
     present: LabSession;
@@ -168,6 +170,7 @@ export function CharacterLab() {
   const [presets, setPresets] = useState(readPresets);
   const [presetName, setPresetName] = useState("");
   const [source, setSource] = useState<string | null>(null);
+  const sourceRequest = useRef(0);
   const [saving, setSaving] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
   const upload = useRef<HTMLInputElement>(null);
@@ -259,6 +262,7 @@ export function CharacterLab() {
     [],
   );
   const reloadSource = useCallback(async () => {
+    const request = ++sourceRequest.current;
     try {
       const response = await fetch("/__character-lab/appearance");
       const data: unknown = await response.json();
@@ -266,7 +270,7 @@ export function CharacterLab() {
         throw new Error(
           "The source writer is only available on the development server.",
         );
-      setSource(data.source);
+      if (request === sourceRequest.current) setSource(data.source);
     } catch (error) {
       setNote(
         error instanceof Error ? error.message : "Could not read source.",
@@ -287,14 +291,7 @@ export function CharacterLab() {
         disposeImported(asset.scene);
         return;
       }
-      const old = importedRef.current;
-      importedRef.current = asset;
-      setImported(asset);
-      // Defer disposal until the previous primitive and its edit clones unmount.
-      if (old) window.setTimeout(() => disposeImported(old.scene), 0);
-      setParts((previous) =>
-        previous.filter((p) => !p.key.startsWith("imported:")),
-      );
+      replaceImport(asset);
       setSelected(asset.key);
       setCategory("Imported GLB");
       setNote(
@@ -311,16 +308,20 @@ export function CharacterLab() {
       if (request === generation.current) setLoading(false);
     }
   };
+  function replaceImport(asset: ImportedGlb | null) {
+    const old = importedRef.current;
+    importedRef.current = asset;
+    setImported(asset);
+    // Defer disposal until the previous primitive and its edit clones unmount.
+    if (old) window.setTimeout(() => disposeImported(old.scene), 0);
+    setParts((previous) =>
+      previous.filter((part) => !part.key.startsWith("imported:")),
+    );
+  }
   const removeImport = () => {
     generation.current++;
     setLoading(false);
-    const old = importedRef.current;
-    importedRef.current = null;
-    setImported(null);
-    if (old) window.setTimeout(() => disposeImported(old.scene), 0);
-    setParts((previous) =>
-      previous.filter((p) => !p.key.startsWith("imported:")),
-    );
+    replaceImport(null);
     setSelected("");
     setNote(
       "Imported model removed. Its settings remain in your draft/export.",
@@ -331,23 +332,10 @@ export function CharacterLab() {
     const prefix = categoryPrefix(value);
     setSelected(parts.find((p) => p.key.startsWith(prefix))?.key ?? "");
   };
-  const gameSettings = {
-    ...session.appearance,
-    defaults: {
-      ...session.appearance.defaults,
-      [bodyOf(session.look)]: {
-        body: session.body,
-        face: encodeFace(faceOf(session.look)),
-      },
-    },
-    parts: Object.fromEntries(
-      Object.entries(session.appearance.parts).filter(
-        ([key]) => !key.startsWith("imported:"),
-      ),
-    ),
-  };
+  const gameSettings = sourceSettingsFor(session, source);
   const saveCode = async () => {
     if (source === null) return;
+    ++sourceRequest.current;
     setSaving(true);
     try {
       const response = await fetch("/__character-lab/appearance", {
@@ -382,11 +370,12 @@ export function CharacterLab() {
       setNote("Enter a preset name.");
       return;
     }
-    if (!presets[name] && Object.keys(presets).length >= 30) {
+    const stored = readPresets();
+    if (!Object.hasOwn(stored, name) && Object.keys(stored).length >= 30) {
       setNote("The lab holds 30 presets. Delete one first.");
       return;
     }
-    const next = { ...presets, [name]: session };
+    const next = { ...stored, [name]: session };
     try {
       localStorage.setItem(PRESETS_KEY, JSON.stringify(next));
       setPresets(next);
@@ -465,8 +454,8 @@ export function CharacterLab() {
             <li>
               Drop a self-contained .glb anywhere in the studio, or choose a
               file. It starts fitted to the head. Choose torso or floor for
-              clothes and accessories. Fine fitting of submeshes uses the
-              model’s native units.
+              clothes and accessories. Fine fitting of individual meshes uses
+              the model’s native units.
             </li>
             <li>
               Try Still, Walk and Dance to check clipping. Imported models
@@ -656,7 +645,7 @@ export function CharacterLab() {
                   options={BODIES}
                   onChange={(body) => {
                     if (body === "feminine" || body === "masculine")
-                      setLook({ body });
+                      change(switchBuild(session, body, source));
                   }}
                 />
                 <SelectControl
@@ -837,9 +826,14 @@ export function CharacterLab() {
               ))}
               <SelectControl
                 label="Shoes"
-                value={session.look.shoes ?? "none"}
-                options={[{ id: "none", label: "Barefoot" }, ...SHOES]}
+                value={session.look.shoes ?? "outfit"}
+                options={[{ id: "outfit", label: "Outfit default" }, ...SHOES]}
                 onChange={(id) => {
+                  if (id === "outfit") {
+                    const { shoes: _shoes, ...look } = session.look;
+                    change({ ...session, look });
+                    return;
+                  }
                   const found = SHOES.find((s) => s.id === id);
                   if (found) setLook({ shoes: found.id });
                 }}
@@ -1008,7 +1002,7 @@ export function CharacterLab() {
             />
             {selectedPart && (
               <SelectControl
-                label="Whole piece or submesh"
+                label="Whole piece or individual mesh"
                 value={selected}
                 options={[
                   { id: selectedPart.key, label: "Whole piece" },
@@ -1115,7 +1109,7 @@ export function CharacterLab() {
                 <button
                   aria-label={`Delete preset ${name}`}
                   onClick={() => {
-                    const next = { ...presets };
+                    const next = readPresets();
                     delete next[name];
                     try {
                       localStorage.setItem(PRESETS_KEY, JSON.stringify(next));
@@ -1143,7 +1137,7 @@ export function CharacterLab() {
             <button onClick={() => setSourceOpen(!sourceOpen)}>
               Review generated source
             </button>
-            <button onClick={() => void reloadSource()}>
+            <button disabled={saving} onClick={() => void reloadSource()}>
               Reload source revision
             </button>
             <button onClick={() => change(INITIAL)}>

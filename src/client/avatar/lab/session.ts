@@ -1,9 +1,18 @@
 // Portable lab sessions are separate from gameplay saves and validate on import.
 import { DEFAULT_BODY, cleanBody, type BodyShape } from "../../../game/body.ts";
-import { DEFAULT_LOOK, validateLook, type Look } from "../../../game/look.ts";
+import {
+  DEFAULT_LOOK,
+  bodyOf,
+  encodeFace,
+  faceOf,
+  validateLook,
+  type Look,
+  type Body,
+} from "../../../game/look.ts";
 import {
   cleanAppearance,
   isRecord,
+  parseAppearance,
   type AppearanceSettings,
 } from "../appearanceSettings.ts";
 
@@ -83,5 +92,58 @@ export function cleanSession(value: unknown): LabSession | null {
         : value.attachment === "floor"
           ? "floor"
           : "head",
+  };
+}
+
+/** Save the edited build while retaining baselines from the source revision. */
+export function sourceSettingsFor(
+  session: LabSession,
+  source: string | null,
+): AppearanceSettings {
+  const saved = source === null ? null : parseAppearance(source);
+  return {
+    ...session.appearance,
+    defaults: {
+      ...session.appearance.defaults,
+      ...saved?.defaults,
+      [bodyOf(session.look)]: {
+        body: session.body,
+        face: encodeFace(faceOf(session.look)),
+      },
+    },
+    parts: Object.fromEntries(
+      Object.entries(session.appearance.parts).filter(
+        ([key]) => !key.startsWith("imported:"),
+      ),
+    ),
+  };
+}
+
+/** Load the chosen build's proportions and retain the outgoing draft. */
+export function switchBuild(
+  session: LabSession,
+  build: Body,
+  source: string | null,
+): LabSession {
+  const active = bodyOf(session.look);
+  if (active === build) return session;
+  const saved = source === null ? null : parseAppearance(source);
+  const target =
+    session.appearance.defaults?.[build] ?? saved?.defaults?.[build];
+  const { face: _face, ...look } = session.look;
+  return {
+    ...session,
+    body: target?.body ?? { ...DEFAULT_BODY },
+    look: { ...look, body: build, ...(target ? { face: target.face } : {}) },
+    appearance: {
+      ...session.appearance,
+      defaults: {
+        ...session.appearance.defaults,
+        [active]: {
+          body: session.body,
+          face: encodeFace(faceOf(session.look)),
+        },
+      },
+    },
   };
 }

@@ -15,7 +15,7 @@ use that port instead. The lab opens separately from your game save.
 
 Choose **Character**, **Hair**, **Clothes**, **Jewelry** or **Imported GLB**.
 Choose what to wear, then select **Piece** and, if needed, **Whole piece or
-submesh**. Clicking a piece in the studio also selects it. Jewelry slots can
+individual mesh**. Clicking a piece in the studio also selects it. Jewelry slots can
 be edited independently: moving an earring does not move a necklace.
 
 - Drag the studio background to orbit; scroll to zoom; right-drag to pan.
@@ -89,7 +89,7 @@ attachment; turn it off for earrings, hats and other additions. Choose
 - **Torso** for clothing and necklaces.
 - **Floor** for a whole character, shoes or an asset that should stand alone.
 
-Edit the whole import in studio meters. Its submeshes can be fitted separately
+Edit the whole import in studio meters. Its individual meshes can be fitted separately
 in their native model units. Any imported shape keys appear as **Morph**
 sliders. The model follows one attachment point; the lab does not retarget a
 foreign skeleton, add skin weights, or turn rigid clothes into fitted clothes.
@@ -98,7 +98,7 @@ current import. A failed load leaves the previous model available.
 
 ## Keep work and save to code
 
-Draft settings autosave separately from your game. **Save preset** stores up to
+This browser keeps one autosaved draft. Use named presets or exports to retain independent experiments across tabs. **Save preset** stores up to
 30 named experiments in this browser. Reusing a name replaces that preset.
 **Export settings** downloads a portable JSON file; **Import settings** loads
 one. Imported GLB bytes are not stored in presets: drop the same filename again
@@ -129,3 +129,9 @@ preview. Export your settings, inspect the changed source, then choose
 **Reload source revision** before intentionally replacing it. Failed disk writes
 do not clear your preview. **Reset lab to committed defaults** restores the
 settings loaded when this lab module started; it does not write source itself.
+
+Save to code works from a browser on the development machine. If a dev server
+was interrupted during a write, an abandoned `appearance.json.lab-tmp` can
+block later saves. Stop any dev servers for that checkout before removing the
+temporary file, then restart the server to resume editing. Keep
+`appearance.json`, which holds the last completed save.

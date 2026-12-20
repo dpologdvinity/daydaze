@@ -78,12 +78,22 @@ test("late parts receive current edits; removal restores without touching anothe
   edits.update({
     version: 1,
     bones: {},
-    parts: { shoes: { ...defaultPartEdit(), visible: false } },
+    parts: {
+      shoes: { ...defaultPartEdit(), visible: false },
+      hair: { ...defaultPartEdit(), visible: false },
+    },
   });
+  const sibling = new THREE.Mesh(
+    new THREE.BoxGeometry(),
+    new THREE.MeshStandardMaterial(),
+  );
+  edits.register("hair", [sibling]);
   edits.register("shoes", [mesh]);
   assert.equal(mesh.visible, false);
   edits.register("shoes", null);
   assert.equal(mesh.visible, true);
+  assert.equal(sibling.visible, false);
+  edits.dispose();
 });
 
 test("quantized GLB positions remain editable beyond their original range", () => {
@@ -167,5 +177,35 @@ test("unused art edits and material-only edits leave geometry unallocated", () =
     parts: { "body:feminine": { ...defaultPartEdit(), opacity: 0.7 } },
   });
   assert.equal(mesh.geometry, geometry);
+  edits.dispose();
+});
+
+test("whole-piece sizing respects mesh transforms and relative morph deltas", () => {
+  const group = new THREE.Group();
+  const left = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2));
+  const right = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2));
+  left.position.x = -3;
+  right.position.x = 3;
+  const deltas = new Float32Array(
+    right.geometry.getAttribute("position").count * 3,
+  );
+  deltas[0] = 0.5;
+  right.geometry.morphAttributes.position = [
+    new THREE.BufferAttribute(deltas, 3),
+  ];
+  right.geometry.morphTargetsRelative = true;
+  group.add(left, right);
+  const edits = new AppearanceEdits();
+  edits.register("hair", [left, right]);
+  edits.update({
+    version: 1,
+    bones: {},
+    parts: {
+      hair: { ...defaultPartEdit(), position: [1, 0, 0], scale: [2, 1, 1] },
+    },
+  });
+  const native = left.geometry.boundingBox;
+  assert.equal(native?.min.x, -4);
+  assert.equal(right.geometry.morphAttributes.position?.[0]?.getX(0), 1);
   edits.dispose();
 });

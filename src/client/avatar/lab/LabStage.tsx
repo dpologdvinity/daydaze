@@ -95,7 +95,7 @@ function Imported({
     return () => editor.dispose();
   }, [asset, editor, onParts]);
   useEffect(() => {
-    // Root fitting is a group transform in studio meters; submesh edits use
+    // Root fitting is a group transform in studio meters; individual mesh edits use
     // native model units and the same geometry adapter as game assets.
     const parts = { ...session.appearance.parts };
     const rootEdit = parts[asset.key];
@@ -158,6 +158,7 @@ function Imported({
     >
       <group
         name="imported-fitting"
+        userData={{ appearanceRoot: asset.key }}
         visible={edit.visible}
         position={edit.position}
         rotation={[
@@ -168,7 +169,15 @@ function Imported({
         scale={edit.scale}
       >
         <group
-          position={[0, session.attachment === "head" ? 0.06 : 0, 0]}
+          position={[
+            0,
+            session.attachment === "head"
+              ? 0.06
+              : session.attachment === "floor"
+                ? fitting.floorOffset
+                : 0,
+            0,
+          ]}
           scale={fitting.scale}
         >
           <group
@@ -180,6 +189,30 @@ function Imported({
       </group>
     </group>
   );
+}
+
+function findFittingSpace(scene: THREE.Scene, selected: string) {
+  const selection: { space: THREE.Object3D | null; bounds: THREE.Box3 } = {
+    space: null,
+    bounds: new THREE.Box3(),
+  };
+  scene.updateMatrixWorld(true);
+  scene.traverse((node) => {
+    if (node.userData.appearanceRoot === selected)
+      selection.space = node.parent;
+    if (!isMesh(node)) return;
+    if (node.userData.appearanceKey === selected) selection.space = node;
+    else if (node.userData.appearancePart === selected)
+      selection.space ??= node.parent;
+    else return;
+    selection.bounds.union(new THREE.Box3().setFromObject(node, true));
+  });
+  return selection.bounds.isEmpty()
+    ? null
+    : {
+        bounds: selection.bounds,
+        basis: selection.space?.matrixWorld ?? new THREE.Matrix4(),
+      };
 }
 
 function FittingGizmo({
@@ -196,34 +229,40 @@ function FittingGizmo({
   const scene = useThree((s) => s.scene);
   const control = useRef<TransformImpl>(null);
   const proxy = useMemo(() => new THREE.Group(), []);
-  const center = useMemo(() => {
-    const bounds = new THREE.Box3();
-    scene.updateMatrixWorld(true);
-    scene.traverse((node) => {
-      if (
-        isMesh(node) &&
-        (node.userData.appearancePart === selected ||
-          node.userData.appearanceKey === selected)
-      )
-        bounds.union(new THREE.Box3().setFromObject(node));
-    });
-    return bounds.isEmpty()
-      ? new THREE.Vector3(0, 1.4, 0)
-      : bounds.getCenter(new THREE.Vector3());
-  }, [scene, selected]);
+  const measure = useRef(true);
+  const frame = useMemo(
+    () => ({
+      origin: new THREE.Vector3(),
+      toLocal: new THREE.Matrix3(),
+      localRotation: new THREE.Quaternion(),
+    }),
+    [],
+  );
   useEffect(() => {
-    proxy.position.set(
-      center.x + edit.position[0],
-      center.y + edit.position[1],
-      center.z + edit.position[2],
+    measure.current = true;
+  }, [edit, selected]);
+  const syncProxy = () => {
+    if (!measure.current) return;
+    const selection = findFittingSpace(scene, selected);
+    if (!selection) return;
+    measure.current = false;
+    const { basis, bounds } = selection;
+    frame.toLocal.setFromMatrix4(basis).invert();
+    frame.localRotation.setFromRotationMatrix(
+      new THREE.Matrix4().extractRotation(basis),
     );
+    bounds.getCenter(frame.origin);
+    proxy.position.copy(frame.origin);
     proxy.rotation.set(
       THREE.MathUtils.degToRad(edit.rotation[0]),
       THREE.MathUtils.degToRad(edit.rotation[1]),
       THREE.MathUtils.degToRad(edit.rotation[2]),
     );
+    proxy.quaternion.premultiply(frame.localRotation);
     proxy.scale.set(...edit.scale);
-  }, [proxy, center, edit]);
+    proxy.updateMatrixWorld(true);
+  };
+  useFrame(syncProxy);
   return (
     <>
       <primitive object={proxy} />
@@ -233,24 +272,37 @@ function FittingGizmo({
         mode={mode}
         size={0.7}
         onMouseUp={() => {
-          onEdit({
-            ...edit,
-            position: [
-              THREE.MathUtils.clamp(proxy.position.x - center.x, -10, 10),
-              THREE.MathUtils.clamp(proxy.position.y - center.y, -10, 10),
-              THREE.MathUtils.clamp(proxy.position.z - center.z, -10, 10),
-            ],
-            rotation: [
-              THREE.MathUtils.radToDeg(proxy.rotation.x),
-              THREE.MathUtils.radToDeg(proxy.rotation.y),
-              THREE.MathUtils.radToDeg(proxy.rotation.z),
-            ],
-            scale: [
+          measure.current = true;
+          const next = { ...edit };
+          if (mode === "translate") {
+            const delta = proxy.position
+              .clone()
+              .sub(frame.origin)
+              .applyMatrix3(frame.toLocal);
+            next.position = [
+              THREE.MathUtils.clamp(edit.position[0] + delta.x, -10, 10),
+              THREE.MathUtils.clamp(edit.position[1] + delta.y, -10, 10),
+              THREE.MathUtils.clamp(edit.position[2] + delta.z, -10, 10),
+            ];
+          } else if (mode === "rotate") {
+            const q = frame.localRotation
+              .clone()
+              .invert()
+              .multiply(proxy.quaternion);
+            const e = new THREE.Euler().setFromQuaternion(q);
+            next.rotation = [
+              THREE.MathUtils.radToDeg(e.x),
+              THREE.MathUtils.radToDeg(e.y),
+              THREE.MathUtils.radToDeg(e.z),
+            ];
+          } else {
+            next.scale = [
               THREE.MathUtils.clamp(proxy.scale.x, 0.01, 20),
               THREE.MathUtils.clamp(proxy.scale.y, 0.01, 20),
               THREE.MathUtils.clamp(proxy.scale.z, 0.01, 20),
-            ],
-          });
+            ];
+          }
+          onEdit(next);
         }}
       />
     </>
@@ -331,7 +383,6 @@ function Studio(props: Props) {
         pose.bone.quaternion.copy(pose.quaternion);
       }
     }
-    gl.domElement.dataset.labFrames = String(frames.current);
     gl.domElement.dataset.labReady =
       doll.current?.getObjectByName("lab-doll")?.userData.captureReady === true
         ? "true"

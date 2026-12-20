@@ -1,5 +1,5 @@
 // Fixed-path development writer: validated JSON and optimistic concurrency.
-import { readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { open, readFile, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import {
   cleanAppearance,
@@ -31,7 +31,9 @@ export function createAppearanceWriter(root: string) {
           },
         };
       const path = join(root, APPEARANCE_PATH);
+      const source = JSON.stringify(settings, null, 2) + "\n";
       const previous = await readFile(path, "utf8");
+      if (source === previous) return { status: 200, body: { source } };
       if (previous !== input.previous)
         return {
           status: 409,
@@ -40,10 +42,22 @@ export function createAppearanceWriter(root: string) {
               "The source changed. Reload the source before saving; export your work first.",
           },
         };
-      const source = JSON.stringify(settings, null, 2) + "\n";
       const temporary = path + ".lab-tmp";
+      const file = await open(temporary, "wx").catch((error: unknown) => {
+        if (isRecord(error) && error.code === "EEXIST") return null;
+        throw error;
+      });
+      if (!file)
+        return {
+          status: 409,
+          body: { error: "Another appearance save is active. Try again." },
+        };
       try {
-        await writeFile(temporary, source, { flag: "wx" });
+        try {
+          await file.writeFile(source);
+        } finally {
+          await file.close();
+        }
         // Recheck after writing the temporary file, before replacing the source.
         if ((await readFile(path, "utf8")) !== previous)
           return {
