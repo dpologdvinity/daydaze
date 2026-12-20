@@ -209,6 +209,30 @@ export function bankHeight(track: Track, x: number, z: number): number {
   return outerShare * Math.sin(bank) * track.width * corner;
 }
 
+/**
+ * How far a car at a track-local point facing `yaw` (the car's forward is
+ * `(sin yaw, cos yaw)`) must roll about its forward axis to lie on the banked
+ * road, in radians; positive lifts its right side. Same geometry and scalar,
+ * allocation-free shape as `bankHeight`; level off the banked band.
+ */
+export function bankRoll(
+  track: Track,
+  x: number,
+  z: number,
+  yaw: number,
+): number {
+  const bank = track.banking ?? 0;
+  const corner = Math.min(1, Math.max(0, (Math.abs(x) - 50) / 25));
+  if (bank <= 0 || corner <= 0) return 0;
+  const rad = Math.hypot(x - (x > 0 ? 60 : -60), z);
+  if (Math.abs(rad - 40) >= track.width / 2) return 0;
+  // outward slope is sin(bank) per meter (see bankHeight); keep its
+  // component along the car's right axis (cos yaw, -sin yaw)
+  const across =
+    ((x - (x > 0 ? 60 : -60)) * Math.cos(yaw) - z * Math.sin(yaw)) / rad;
+  return Math.atan(Math.sin(bank) * corner * across);
+}
+
 /** Solid barrier quads along both edges of the road. */
 export function trackWalls(track: Track): readonly (readonly Vec2[])[] {
   const pts = track.centerline;

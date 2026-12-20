@@ -20,7 +20,12 @@ import { ARENA_ORIGIN, TRACK_ORIGINS } from "../../game/speedway/layout.ts";
 import { startFriendRace } from "../../game/speedway/friendRace.ts";
 import { finishedFriendRace } from "../net/raceFriend.ts";
 import { SPEEDWAY_SPOTS } from "../../game/speedway/spots.ts";
-import { TRACKS, bankHeight, type Track } from "../../game/speedway/track.ts";
+import {
+  TRACKS,
+  bankHeight,
+  bankRoll,
+  type Track,
+} from "../../game/speedway/track.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import {
   driving,
@@ -142,7 +147,10 @@ function place(
     origin[1] + z,
   );
   const turn = b.yaw - a.yaw;
-  group.rotation.y = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
+  const yaw = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
+  group.rotation.y = yaw;
+  // lie on the banked road; bumper cars pass no track and stay level
+  group.rotation.z = track ? bankRoll(track, x, z, yaw) : 0;
 }
 
 type BumperSeat = NonNullable<Player["seat"]>;

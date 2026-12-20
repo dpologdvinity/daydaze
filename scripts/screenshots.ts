@@ -1467,6 +1467,18 @@ const SHOTS: {
     },
   },
   { name: "precinct", query: "room=precinct" },
+  // the PRECINCT building and its door from the sidewalk
+  { name: "precinct-door", query: "spot=city-precinct&view=full" },
+  // a patrol shift under way: the call text, four handlers and the 2/8 count
+  {
+    name: "precinct-patrol",
+    query: "room=precinct",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Start patrol" }).click();
+      await page.getByRole("button", { name: /^Warn/ }).click();
+      await expect(page.getByLabel("Shift")).toContainText("2/8");
+    },
+  },
   {
     name: "hospital",
     query: "room=hospital",
@@ -1996,6 +2008,57 @@ const SHOTS: {
       await expect(page.locator("details[data-career='chef']")).toContainText(
         "Line cook",
       );
+    },
+  },
+  // a finished patrol: eight calls answered and the pay slip
+  {
+    name: "precinct-payslip",
+    query: "room=precinct",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Start patrol" }).click();
+      const panel = page.getByRole("region", { name: "Patrol" });
+      for (let i = 0; i < 8; i++) {
+        await expect(panel.getByLabel("Shift")).toContainText(`${i + 1}/8`);
+        await panel.getByRole("button", { name: /^Warn/ }).click();
+      }
+      await expect(
+        panel.getByRole("status").filter({ hasText: "Paid" }),
+      ).toContainText("Street XP");
+    },
+  },
+  // the careers menu with the Police career opened (a patrol shift worked)
+  {
+    name: "careers-menu-police",
+    query: "room=city&view=full",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            ...save,
+            shifts: { day: 0, today: 0, worked: { patrol: 4 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      const cop = page.locator("details[data-career='cop']");
+      await cop.locator("summary").click();
+      // open and showing its ranks, not just a visible summary
+      await expect(cop).toHaveAttribute("open", "");
+      await expect(cop).toContainText("Officer");
+      await cop.scrollIntoViewIfNeeded();
     },
   },
   { name: "hotel-rooftop", query: "room=hotel-rooftop" },
