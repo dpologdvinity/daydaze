@@ -13,6 +13,11 @@ import { WALK_INS } from "../../src/game/city/walkIns.ts";
 import { CITY_EVENT_XP } from "../../src/game/city/cityEventKinds.ts";
 import { flashMobStart } from "../../src/game/city/flashMob.ts";
 import { celebrityStart } from "../../src/game/city/celebrity.ts";
+import { stormSlotFrom, stormStart } from "../../src/game/city/storm.ts";
+import {
+  blackoutSlotFrom,
+  blackoutStart,
+} from "../../src/game/city/blackout.ts";
 import { chaseStart } from "../../src/game/city/chase.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
@@ -70,6 +75,26 @@ test("a flash mob and a celebrity pay Fame XP once, and only while live", () => 
   assert.equal(star.ladder, "fame");
   assert.equal(star.xp, CITY_EVENT_XP.celebrity);
   assert.deepEqual(star.state.city, { flashmob: 9, celebrity: 4 });
+});
+
+test("a storm and a blackout pay Street XP once, and only while live", () => {
+  const storm = stormSlotFrom(1000);
+  const stormAt = (stormStart(storm) + 10) * 1000;
+  const first = applyCityEvent(freshState(), "storm", storm, stormAt);
+  assert.equal(first.ladder, "street");
+  assert.equal(first.xp, CITY_EVENT_XP.storm);
+  assert.equal(applyCityEvent(first.state, "storm", storm, stormAt).xp, 0);
+  assert.equal(
+    applyCityEvent(freshState(), "storm", storm, stormAt + 600e3).xp,
+    0,
+  );
+  const night = blackoutSlotFrom(1000);
+  const outAt = (blackoutStart(night) + 10) * 1000;
+  const out = applyCityEvent(first.state, "blackout", night, outAt);
+  assert.equal(out.xp, CITY_EVENT_XP.blackout);
+  assert.deepEqual(out.state.city, { storm, blackout: night });
+  // a blackout slot with no outage pays nothing
+  assert.equal(applyCityEvent(freshState(), "blackout", night, 0).xp, 0);
 });
 
 test("weeks run Monday to Sunday in UTC", () => {

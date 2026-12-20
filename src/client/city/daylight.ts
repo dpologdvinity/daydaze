@@ -12,6 +12,9 @@ import {
   rainAt,
   weatherKindFor,
 } from "../../game/city/weather.ts";
+import { stormStrength } from "../../game/city/storm.ts";
+import { blackoutPower } from "../../game/city/blackout.ts";
+import { blackoutClock, stormClock } from "./eventClocks.ts";
 import { wallSeconds } from "../../game/clock.ts";
 import {
   colorGradeAt,
@@ -50,15 +53,45 @@ export const cityHour = (date?: Date) =>
 function readWeather() {
   const date = cityDate();
   const hour = cityHour(date);
+  const flag = parseWeatherFlag(locationSearch());
+  const base = flag ?? rainAt(cityTime(date), hour);
+  // a storm event (storm.ts) forces storm weather while it is live, building
+  // and clearing with its strength, over the date's own weather; an explicit
+  // `?weather=` preview wins, so a screenshot can still pin the weather
+  const storm =
+    flag === null ? Math.round(stormStrength(stormClock()) * 20) / 20 : 0;
   return {
-    rain: parseWeatherFlag(locationSearch()) ?? rainAt(cityTime(date), hour),
-    kind: weatherKindFor(locationSearch(), cityTime(date)),
+    rain: base + (1 - base) * storm,
+    kind:
+      storm > 0
+        ? ("storm" as const)
+        : weatherKindFor(locationSearch(), cityTime(date)),
     quiet: quietAt(hour),
+    storm,
   };
 }
 
-/** Outdoor weather and street activity follow the same hour as the sky. */
-export const useCityWeather = () => useCityClockReading(readWeather);
+type Weather = ReturnType<typeof readWeather>;
+
+/** Whether two readings are close enough to skip a re-render of the city. */
+const sameWeather = (a: Weather, b: Weather) =>
+  a.kind === b.kind &&
+  a.storm === b.storm &&
+  Math.abs(a.rain - b.rain) < 0.05 &&
+  Math.abs(a.quiet - b.quiet) < 0.05;
+
+/** Outdoor weather and street activity follow the same hour as the sky;
+ * checked every 5 s so a storm event shows up promptly, and only a real
+ * change re-renders. */
+export const useCityWeather = () =>
+  useCityClockReading(readWeather, 5000, sameWeather);
+
+/** The share of the city's power now, 0..1 (blackout.ts), in 0.05 steps so a
+ * sag or recovery re-renders the city a few times, not every second. */
+const readPower = () => Math.round(blackoutPower(blackoutClock()) * 20) / 20;
+
+/** The grid's power: 1 except during a blackout. Scales only lit things. */
+export const useCityPower = () => useCityClockReading(readPower, 1000);
 
 /** Sky colors, shared by the dome's shader (CitySky.tsx). */
 export const SKY_UNIFORMS = {
@@ -68,17 +101,24 @@ export const SKY_UNIFORMS = {
   uNeon: { value: 1 },
 };
 
-function useCityClockReading<T>(read: () => T): T {
+function useCityClockReading<T>(
+  read: () => T,
+  everyMs = 30_000,
+  same: (a: T, b: T) => boolean = Object.is,
+): T {
   const [value, setValue] = useState(read);
   useEffect(() => {
-    const refresh = () => setValue(read());
-    const id = window.setInterval(refresh, 30_000);
+    const refresh = () => {
+      const next = read();
+      setValue((prev) => (same(prev, next) ? prev : next));
+    };
+    const id = window.setInterval(refresh, everyMs);
     devListeners.add(refresh);
     return () => {
       window.clearInterval(id);
       devListeners.delete(refresh);
     };
-  }, [read]);
+  }, [read, everyMs, same]);
   return value;
 }
 

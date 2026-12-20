@@ -26,6 +26,35 @@ export const TABLE_SEATS: readonly { at: Vec2; facing: Vec2 }[] = [
  * offered to the player. */
 export const DINER_SEATS: readonly number[] = [3, 5, 9, 12, 16];
 
+/** The Meshy pandan centerpiece (0.7 x 0.5 m) on the leaf, between two sawsawan bowls. */
+export const CENTERPIECE = { x: -0.28, z: TABLE.z } as const;
+
+/**
+ * The Meshy bamboo proscenium across the table's east head, its span along z
+ * (the feast is framed from the aisle): `height` and `reach` (half the width
+ * over the curtains) are what it is fitted to; the curtains stand from
+ * `opening` to `reach` either side of the table's axis and `half` deep, so the
+ * clear way through is 2 x `opening` wide. BLOCKERS keep the two curtain
+ * posts solid from these same numbers, so the model and its footprint cannot
+ * drift apart.
+ */
+export const PROSCENIUM = {
+  x: 5.85,
+  z: TABLE.z,
+  height: 3.2,
+  reach: 1.6,
+  opening: 0.88,
+  half: 0.22,
+} as const;
+
+/**
+ * The Golden Leaf cook-off trophy's lit plinth, on the kitchen's spectator
+ * side, just east of the second stove: `half` is its half-width. With the
+ * trophy on it the display stands to the price board's lower edge (1.5 m) on
+ * the wall behind, no higher.
+ */
+export const COOKOFF_TROPHY = { x: 5.4, z: -5.2, half: 0.3 } as const;
+
 /** The carving station on the west wall, the server in front of it. */
 export const CARVING = { x0: -7, x1: -5.9, z0: -4.5, z1: 0.5 } as const;
 export const SERVER: Vec2 = [-5.4, -2];
@@ -85,6 +114,23 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
       x + ROUND_TABLE_HALF,
       z + ROUND_TABLE_HALF,
     ),
+  ),
+  // the proscenium's two curtain posts, either side of its opening
+  ...([-1, 1] as const).map((side) => {
+    const a = PROSCENIUM.z + side * PROSCENIUM.opening;
+    const b = PROSCENIUM.z + side * PROSCENIUM.reach;
+    return box(
+      PROSCENIUM.x - PROSCENIUM.half,
+      Math.min(a, b),
+      PROSCENIUM.x + PROSCENIUM.half,
+      Math.max(a, b),
+    );
+  }),
+  box(
+    COOKOFF_TROPHY.x - COOKOFF_TROPHY.half,
+    COOKOFF_TROPHY.z - COOKOFF_TROPHY.half,
+    COOKOFF_TROPHY.x + COOKOFF_TROPHY.half,
+    COOKOFF_TROPHY.z + COOKOFF_TROPHY.half,
   ),
   ...STOVES.map((s) =>
     box(

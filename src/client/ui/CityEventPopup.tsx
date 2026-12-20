@@ -26,6 +26,8 @@ import {
   chaseClock,
   flashMobClock,
   heistClock,
+  stormClock,
+  blackoutClock,
 } from "../city/eventClocks.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 
@@ -34,14 +36,18 @@ const CLOCKS = {
   chase: chaseClock,
   flashmob: flashMobClock,
   celebrity: celebrityClock,
+  storm: stormClock,
+  blackout: blackoutClock,
 };
 const LADDER_NAMES = { street: "Street", fame: "Fame", hustle: "Hustle" };
 
-/** The crowd the two plaza events draw, whose handwritten lines the popup
+/** The crowd each event draws, whose handwritten lines the popup
  * overhears (one fixed line per occurrence, so it never flickers). */
 const CROWD_ROLES: Partial<Record<CityEvent["kind"], DialogueRole>> = {
   flashmob: "flash-mobber",
   celebrity: "fan",
+  storm: "storm-watcher",
+  blackout: "grid-crew",
 };
 
 function CrowdLine({ kind, slot }: { kind: CityEvent["kind"]; slot: number }) {
@@ -165,7 +171,7 @@ export function CityEventPopup({
           disabled={!near}
           onClick={() => joinIfStill(event, onJoin)}
         >
-          Join
+          {def.join ?? "Join"}
         </button>
         <button
           type="button"
