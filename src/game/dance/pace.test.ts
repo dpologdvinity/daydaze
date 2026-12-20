@@ -81,6 +81,18 @@ test("held keys or stick start a stroll and hurry after a moment", () => {
   assert.equal(s.hurry, false);
 });
 
+test("the hurry follows frame time, not the frame count: a slow renderer's long frames get there in two", () => {
+  // a software renderer can draw one frame every few seconds; the held key
+  // must still hurry her by the second frame (tests/client.spec.ts waits on
+  // frames, not wall time, because of this)
+  const s = createPace(1);
+  stepPace(s, { ...idle, held: true }, 0.4);
+  assert.equal(s.hurry, false);
+  stepPace(s, { ...idle, held: true }, 5);
+  assert.equal(s.hurry, true);
+  assert.equal(s.pace, WALK_SPEED);
+});
+
 test("the pace ramps, never jumps", () => {
   const s = createPace(1);
   stepPace(s, { ...idle, remaining: 50 }, 1 / 60);
