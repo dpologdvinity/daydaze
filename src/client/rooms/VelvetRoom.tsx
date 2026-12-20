@@ -12,7 +12,7 @@
 // the oak inlay at the west.
 
 import { Environment, Lightformer } from "@react-three/drei";
-import { Suspense, useMemo } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
 import { DEFAULT_LOOK, NPC_LOOKS } from "../../game/look.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
@@ -29,7 +29,7 @@ import {
 import { Couple } from "../avatar/Couple.tsx";
 import { Doll } from "../avatar/Doll.tsx";
 import { useQuality } from "../world/quality.ts";
-import { Kit } from "./food/real/kit.ts";
+import { disposeGroup, Kit } from "./food/real/kit.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { GamePad } from "./shared/GamePad.tsx";
@@ -168,6 +168,7 @@ export function VelvetRoom({
     buildFurniture(kit);
     return kit.build();
   }, []);
+  useEffect(() => () => disposeGroup(shell), [shell]);
   return (
     <>
       <color attach="background" args={["#060302"]} />

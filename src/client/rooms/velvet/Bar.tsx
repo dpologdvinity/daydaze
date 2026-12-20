@@ -7,10 +7,10 @@
 // If the counter model fails to load, buildCounter's walnut counter with a
 // marble top and brass foot rail stands in.
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { surface } from "../../city/worldTexture.ts";
-import { BOX, GLASS, Kit } from "../food/real/kit.ts";
+import { BOX, disposeGroup, GLASS, Kit } from "../food/real/kit.ts";
 import {
   BRASS,
   candle,
@@ -220,6 +220,7 @@ function CounterTop() {
     coupe(kit, onTop(STOOL_XS[4] ?? BAR_X, 0.12));
     return kit.build();
   }, []);
+  useEffect(() => () => disposeGroup(items), [items]);
   return <primitive object={items} />;
 }
 
@@ -272,5 +273,6 @@ function CounterFallback() {
     buildCounter(kit);
     return kit.build();
   }, []);
+  useEffect(() => () => disposeGroup(counter), [counter]);
   return <primitive object={counter} />;
 }

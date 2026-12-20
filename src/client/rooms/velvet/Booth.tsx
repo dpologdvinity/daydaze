@@ -4,8 +4,9 @@
 // Salon", in VelvetRoom.tsx) fails to load. Geometry is in the booth's own
 // frame (inFrame); the cocktails are in room coordinates.
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { disposeGroup } from "../food/real/kit.ts";
 import { Batch } from "../shared/batch.ts";
 import { BOOTH } from "./layout.ts";
 import { Cocktails } from "./Props.tsx";
@@ -90,6 +91,7 @@ export function BoothSeat() {
 
     return batch.build();
   }, []);
+  useEffect(() => () => disposeGroup(parts), [parts]);
   return <primitive object={parts} />;
 }
 
@@ -120,6 +122,7 @@ export function BoothTable() {
 
     return batch.build();
   }, []);
+  useEffect(() => () => disposeGroup(parts), [parts]);
   return (
     <group>
       <primitive object={parts} />
