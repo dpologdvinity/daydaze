@@ -15,6 +15,7 @@ import {
   FACE_SCALE,
   RENTER,
   SHACK,
+  TROPHY_SPOT,
 } from "../../game/surfShack.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
@@ -30,6 +31,7 @@ import { Palm } from "./shared/Palm.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
+import { meshyDir } from "../../game/meshyModels.ts";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { VenueChats } from "./shared/VenueChats.tsx";
 import { VenueFolk } from "./shared/VenueFolk.tsx";
@@ -378,6 +380,20 @@ export function SurfShack({
             height={0.3}
             yaw={0.5}
             position={[-1.9, 0, -1.2]}
+          />
+        </Suspense>
+      </AssetBoundary>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          {/* the Sunset Barrel trophy (Meshy, 30 cm) fitted at 1.7x, on the counter */}
+          <Prop
+            model="surf-shack-pearl-crest"
+            dir={meshyDir("surf-shack-pearl-crest")}
+            width={0.22}
+            depth={0.22}
+            height={0.5}
+            yaw={-Math.PI / 2}
+            position={[TROPHY_SPOT.x, TROPHY_SPOT.y, TROPHY_SPOT.z]}
           />
         </Suspense>
       </AssetBoundary>

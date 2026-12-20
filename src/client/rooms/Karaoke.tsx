@@ -24,6 +24,9 @@ import { MirrorBall } from "./pulse/Set.tsx";
 import { NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Bottles, type ShelfRow } from "./shared/Bottles.tsx";
+import { AssetSlot } from "./shared/AssetBoundary.tsx";
+import { Prop } from "./shared/Prop.tsx";
+import { meshyDir } from "../../game/meshyModels.ts";
 
 const WALL_X = 5.8;
 const BACK_Z = -6;
@@ -152,6 +155,57 @@ function Stage() {
   );
 }
 
+/** The Sapphire Encore trophy (Meshy, 28 cm) fitted at 2x, on a deeper brass
+ * stretch of the east drinks ledge between the two booths, in front of a lit
+ * violet back panel. It all hangs on the wall over the banquettes, so
+ * nothing on the floor changes. */
+const SHELF = { x: WALL_X - 0.2, y: 1.165, z: 0.5, w: 0.4, len: 0.7 } as const;
+const BRASS_SLAB = new THREE.MeshStandardMaterial({
+  color: "#9a7a3c",
+  metalness: 0.5,
+  roughness: 0.4,
+});
+const SLAB_GLOW = new THREE.MeshBasicMaterial({
+  color: hdr("#ffb070", 1.8),
+  toneMapped: false,
+});
+const BACK_GLOW = new THREE.MeshBasicMaterial({
+  color: hdr(VIOLET, 0.7),
+  toneMapped: false,
+});
+const TROPHY_SHADE = hdr("#ffffff", 1.8);
+
+function TrophyShelf() {
+  return (
+    <group position={[SHELF.x, SHELF.y, SHELF.z]}>
+      <mesh material={BRASS_SLAB}>
+        <boxGeometry args={[SHELF.w, 0.04, SHELF.len]} />
+      </mesh>
+      {/* a warm strip along the slab's front edge lights the trophy's base */}
+      <mesh position={[-SHELF.w / 2 - 0.004, 0, 0]} material={SLAB_GLOW}>
+        <boxGeometry args={[0.008, 0.012, SHELF.len - 0.04]} />
+      </mesh>
+      {/* the back panel: a violet glow behind the trophy, brass-capped */}
+      <mesh position={[SHELF.w / 2 - 0.025, 0.4, 0]} material={BACK_GLOW}>
+        <boxGeometry args={[0.03, 0.76, SHELF.len - 0.1]} />
+      </mesh>
+      <mesh position={[SHELF.w / 2 - 0.035, 0.785, 0]} material={BRASS_SLAB}>
+        <boxGeometry args={[0.05, 0.03, SHELF.len - 0.06]} />
+      </mesh>
+      <Prop
+        model="karaoke-moonnote"
+        dir={meshyDir("karaoke-moonnote")}
+        width={0.3}
+        depth={0.3}
+        height={0.56}
+        yaw={-Math.PI / 2}
+        shade={TROPHY_SHADE}
+        position={[-0.03, 0.02, 0]}
+      />
+    </group>
+  );
+}
+
 function Walls() {
   const shell = useMemo(() => {
     const kit = new Kit();
@@ -162,6 +216,9 @@ function Walls() {
     <>
       <primitive object={shell} />
       <Bottles rows={ROWS} seed={19} />
+      <AssetSlot>
+        <TrophyShelf />
+      </AssetSlot>
       <NeonText
         text="Karaoke"
         color={VIOLET}
