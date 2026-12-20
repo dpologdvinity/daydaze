@@ -1,6 +1,6 @@
-// The walkable floors of two clubs, shared by their rooms (rooms.ts) and
-// their walk-in shells in the city (city/walkInShells.ts), which cannot
-// import rooms.ts without a cycle through city/layout.ts.
+// The walkable floors of two clubs, Clay Day and the Aquarium, shared by their
+// rooms (rooms.ts) and their walk-in shells in the city (city/walkInShells.ts),
+// which cannot import rooms.ts without a cycle through city/layout.ts.
 import type { Vec2 } from "./walk.ts";
 
 // Velvet Room (prototype lounge): walls at x = +-6 and z = -6, open towards the
@@ -32,3 +32,29 @@ export const PULSE_FLOOR: readonly Vec2[] = [
   [5.4, 5.6],
   [-5.4, 5.6],
 ];
+
+function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
+  return [
+    [x0, z0],
+    [x1, z0],
+    [x1, z1],
+    [x0, z1],
+  ];
+}
+
+// Clay Day: a 12 m x 9.8 m studio with the wheels along the middle, the kiln
+// bench on the back wall and the glaze shelf on the east side.
+export const POTTERY_FLOOR: readonly Vec2[] = box(-6, -4.8, 6, 5);
+export const POTTERY_BLOCKERS: readonly (readonly Vec2[])[] = [
+  box(-4.8, -2.7, -3.2, -0.9),
+  box(2.2, -2.7, 3.8, -0.9),
+  box(-0.8, -2.7, 0.8, -0.9),
+  box(-5.9, -4.8, 1.8, -3.7),
+  box(3.8, -4.8, 5.8, -3),
+  box(4.25, 0.05, 5.35, 2.15),
+];
+
+// The Aquarium: a 16 m x 14 m hall. The shark tunnel runs down the middle
+// (z -6..1), the jellyfish room is the left bay and the reef wall the right;
+// the touch pool sits by the door.
+export const AQUARIUM_FLOOR: readonly Vec2[] = box(-8, -7, 8, 7);
