@@ -32,6 +32,7 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { spineMesh } from "./real/shop.ts";
+import { useEmbedded } from "./shared/embedded.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
@@ -211,6 +212,8 @@ function Props() {
  * and a till on the counter, Ines at the register and Marmalade asleep.
  */
 export function Bookshop({ onPick }: { onPick: PickHandler }): JSX.Element {
+  // inside its city building the NPC would greet from down the street
+  const embedded = useEmbedded();
   const calm = useReducedMotion();
   const room = useRoom();
   const fire = useRef<THREE.PointLight>(null);
@@ -268,7 +271,7 @@ export function Bookshop({ onPick }: { onPick: PickHandler }): JSX.Element {
         at={[CLERK[0], 0, CLERK[1]]}
         rot={-Math.PI / 2}
         seed={541}
-        greet
+        greet={!embedded}
         context={{ venue: "bookshop", neighborhood: "uptown" }}
       />
       <group position={[0.3, 0, -2.4]} rotation-y={Math.PI / 2}>
