@@ -7,6 +7,7 @@ import {
   newPose,
   RIDES,
   STARLIGHT_TRACK,
+  STARSHIP_AT,
   trackPose,
 } from "./amusementPark.ts";
 import {
@@ -16,6 +17,7 @@ import {
   STARLIGHT_CREST,
   STARLIGHT_PORTAL,
   STARLIGHT_STATION,
+  STARSHIP_SCULPTURE,
 } from "./amusementParkDecor.ts";
 import { areaOf, isBlocked } from "./area.ts";
 import { HOTSPOTS } from "./hotspots.ts";
@@ -196,4 +198,37 @@ test("the star signal stands clear of the toy train's sweep and its boarding rin
   assert.ok(nearest > 3, `the track passes ${nearest.toFixed(2)} m away`);
   const ring = RIDES["kiddie-train"].spot;
   assert.ok(Math.hypot(ring[0] - sx, ring[1] - sz) > 2);
+});
+
+test("the Starship sculpture's plinth blocks the player and clears the rotor", () => {
+  const { at, plinth } = STARSHIP_SCULPTURE;
+  assert.ok(blocked(at));
+  // the rotor's pad is 3.4 m in radius (rooms.ts blocks it as such): the
+  // plinth's nearest corner stays at least 0.4 m outside it
+  const [rx, rz] = STARSHIP_AT;
+  let nearest = Infinity;
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1])
+      nearest = Math.min(
+        nearest,
+        Math.hypot(
+          at[0] + (sx * plinth.width) / 2 - rx,
+          at[1] + (sz * plinth.depth) / 2 - rz,
+        ),
+      );
+  assert.ok(
+    nearest > 3.4 + 0.4,
+    `${nearest.toFixed(2)} m from the rotor's center`,
+  );
+});
+
+test("the lane and the stair slot to the Starship's ring stay open past the sculpture", () => {
+  const ring = RIDES.starship.spot;
+  // down the lane between the flume's lift and the Starlight, then west along
+  // the 1.1 m slot between the flume's edge and the rotor to the ring
+  for (const p of along([[-16.5, -38], [-16.5, -44.4], ring]))
+    assert.ok(!blocked(p), String(p));
+  // the sculpture stands a body clear of the slot, so it never narrows it
+  const [, sz] = STARSHIP_SCULPTURE.at;
+  assert.ok(sz + STARSHIP_SCULPTURE.plinth.depth / 2 < -44.4 - 1);
 });

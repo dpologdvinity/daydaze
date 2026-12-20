@@ -17,6 +17,7 @@ export const MESHY_PROPS = {
   "starlight-coaster-queue-portal": "starlight-coaster",
   "fairground-mango-comet-cart": "fairground-midway",
   "kiddie-land-star-signal": "kiddie-land",
+  "starship-ride-marquee-sculpture": "starship-ride",
 } as const satisfies Record<
   string,
   | "fairground-midway"
@@ -26,6 +27,7 @@ export const MESHY_PROPS = {
   | "museum"
   | "starboard-marina"
   | "starlight-coaster"
+  | "starship-ride"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;

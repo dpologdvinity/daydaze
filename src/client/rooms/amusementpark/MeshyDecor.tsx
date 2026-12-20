@@ -12,6 +12,7 @@ import {
   STARLIGHT_CREST,
   STARLIGHT_PORTAL,
   STARLIGHT_STATION,
+  STARSHIP_SCULPTURE,
   type DecorSize,
 } from "../../../game/amusementParkDecor.ts";
 import { meshyDir, type MeshyProp } from "../../../game/meshyModels.ts";
@@ -181,6 +182,42 @@ function KiddieDecor() {
   );
 }
 
+const GLOW_APRICOT = new THREE.MeshBasicMaterial({
+  color: hdr("#ff9a4d", 2),
+  toneMapped: false,
+});
+
+/** The Starship's marquee sculpture on its lit plinth, on the fixed side of the
+ * ride. The plinth is solid and drawn whether or not the model loads. */
+function StarshipDecor() {
+  const { at, yaw, size, model, plinth } = STARSHIP_SCULPTURE;
+  return (
+    <>
+      <mesh position={[at[0], plinth.height / 2, at[1]]}>
+        <boxGeometry args={[plinth.width, plinth.height, plinth.depth]} />
+        <meshStandardMaterial color="#20103a" roughness={0.6} />
+      </mesh>
+      {/* a glowing band round the plinth's top edge */}
+      <mesh
+        position={[
+          at[0],
+          plinth.height - 0.02,
+          at[1] + plinth.depth / 2 + 0.01,
+        ]}
+        material={GLOW_APRICOT}
+      >
+        <boxGeometry args={[plinth.width, 0.05, 0.03]} />
+      </mesh>
+      <DecorProp
+        model={model}
+        position={[at[0], plinth.height, at[1]]}
+        yaw={yaw}
+        size={size}
+      />
+    </>
+  );
+}
+
 /** The park's Meshy decor, venue by venue. */
 export function MeshyDecor() {
   return (
@@ -188,6 +225,7 @@ export function MeshyDecor() {
       <StarlightDecor />
       <MidwayDecor />
       <KiddieDecor />
+      <StarshipDecor />
     </>
   );
 }

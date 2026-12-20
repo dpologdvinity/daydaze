@@ -134,6 +134,39 @@ export const KIDDIE_SIGNAL = {
   footing: { half: 0.26 * 1.4, halfDepth: 0.253 * 1.4 },
 } as const;
 
+// --- The Starship ---------------------------------------------------------
+
+const SCULPTURE_AT: Vec2 = [-17.35, -47.6];
+const SCULPTURE_SCALE = 0.8;
+/** The Starship Apricot marquee sculpture: a rocket looping a plum planet, 3 x
+ * 2.32 m at its base and 2.75 m tall, shown at 0.8x on a low lit plinth. It
+ * stands on the fixed side of the ride, in the pocket east of the rotor
+ * (x -19.1 to -15.5) just south of the lane that runs to the boarding ring, so
+ * riders walking in see it ahead; the rotor, its stair and the ring stay clear. */
+export const STARSHIP_SCULPTURE = {
+  model: "starship-ride-marquee-sculpture",
+  at: SCULPTURE_AT,
+  yaw: 0,
+  /** The plinth under it (its top is where the model's base stands). */
+  plinth: { width: 2.5, depth: 1.9, height: 0.3 },
+  size: {
+    width: 3 * SCULPTURE_SCALE,
+    depth: 2.321 * SCULPTURE_SCALE,
+    height: 2.75 * SCULPTURE_SCALE,
+  } satisfies DecorSize,
+} as const;
+
+/** The plinth is the sculpture's solid footprint. */
+function sculptureFootprint(): Vec2[] {
+  const { at, plinth } = STARSHIP_SCULPTURE;
+  return box(
+    at[0] - plinth.width / 2,
+    at[1] - plinth.depth / 2,
+    at[0] + plinth.width / 2,
+    at[1] + plinth.depth / 2,
+  );
+}
+
 /** Everything the decor adds to the park's blockers (rooms.ts spreads it in). */
 export const PARK_DECOR_BLOCKERS: readonly (readonly Vec2[])[] = [
   ...STARLIGHT_STATION.posts.map((at) =>
@@ -141,6 +174,7 @@ export const PARK_DECOR_BLOCKERS: readonly (readonly Vec2[])[] = [
   ),
   ...portalLegs(),
   cartFootprint(),
+  sculptureFootprint(),
   box(
     KIDDIE_SIGNAL.at[0] - KIDDIE_SIGNAL.footing.half,
     KIDDIE_SIGNAL.at[1] - KIDDIE_SIGNAL.footing.halfDepth,

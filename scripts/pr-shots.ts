@@ -148,7 +148,13 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // the amusement park's Meshy decor (game/amusementParkDecor.ts)
   [
     /^src\/client\/rooms\/amusementpark\/MeshyDecor\.tsx$|^src\/game\/amusementParkDecor\.ts$|^public\/models\/meshy\/(starlight-coaster|fairground-midway|kiddie-land|starship-ride)\//,
-    ["starlight-station", "starlight-queue", "midway-cart", "kiddie-signal"],
+    [
+      "starlight-station",
+      "starlight-queue",
+      "midway-cart",
+      "kiddie-signal",
+      "starship-sculpture",
+    ],
   ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],

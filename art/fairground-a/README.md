@@ -38,6 +38,14 @@ dcab3c90fc232dd55433f72fa9a0e17130fbe7c23d86d2c0a8512dff766d23df  fairground-man
 536333b115ae7b76f010ea9eb05db10a84e2812e6a2680db0d15d04bffda4b02  kiddie-land-star-signal.glb
 ```
 
+## Starship ride (`public/models/meshy/starship-ride/`)
+
+- `starship-ride-marquee-sculpture.glb`: Starship Apricot (enamel finish). Shown at 0.8x on a lit plinth on the fixed side of the ride.
+
+```text
+5be7e3a1ff31eb88484cd1350b9ec969eae137faf1009f6ca70b367f5299f448  starship-ride-marquee-sculpture.glb
+```
+
 The archive also holds the variant generator and a manifest with the input and output
 checksums. [Creative variant sources][sources]
 

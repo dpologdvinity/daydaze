@@ -2132,6 +2132,12 @@ const SHOTS: {
     query: "room=amusement-park&quality=low&cam=31.6,2.4,-11,30.3,1.2,-19",
   },
   {
+    // the marquee sculpture on its plinth, from the lane that runs to the Starship's ring
+    name: "starship-sculpture",
+    query:
+      "room=amusement-park&quality=low&cam=-16.4,2.6,-40.5,-17.35,1.4,-47.6",
+  },
+  {
     // Kiddie Land from the east lot: the toy train on its oval, the station
     name: "kiddie-land",
     query: "room=amusement-park&quality=low&at=31,-14&cam=29,5.5,-9,40,0.6,-22",
