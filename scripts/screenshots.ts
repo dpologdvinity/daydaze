@@ -2851,6 +2851,22 @@ const SHOTS: {
     act: furnitureReady,
   },
   {
+    // the flash mob: sixteen dancers in a block on the glowing floor in
+    // Downtown Plaza (slot 1000's mob, 20 s in, fully gathered)
+    name: "city-flashmob",
+    query:
+      "room=city&view=room&time=20:00&flashmob=20&at=-22,18&cam=-21,2.8,19,-26,1,30",
+    act: furnitureReady,
+  },
+  {
+    // the celebrity sighting: the star under her beam with fans ringed round
+    // (slot 1000's sighting, 70 s in, standing at the end of her walk)
+    name: "city-celebrity",
+    query:
+      "room=city&view=room&time=20:00&celebrity=70&at=38,26&cam=38,2.8,26,30,1.2,18",
+    act: furnitureReady,
+  },
+  {
     // police chase: squad cars in pursuit of a fleeing sports car through Gallery Row
     name: "city-chase-run",
     query:

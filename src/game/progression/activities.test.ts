@@ -7,6 +7,7 @@ import { challengesFor, dayOf } from "../challenges.ts";
 import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
 import { cityEventAt } from "../city/cityEvents.ts";
 import { heistStart } from "../city/heist.ts";
+import { flashMobStart } from "../city/flashMob.ts";
 import { CLEAN_BONUS, PASSING_ORDERS, WAGE_PER_ORDER } from "../shifts.ts";
 import { freshProgression, totalXp } from "./progression.ts";
 import {
@@ -242,6 +243,16 @@ test("joining a city event pays Street XP once per occurrence, across reloads", 
   const next = cityEventAt("heist", heistStart(1001) + 5);
   assert.ok(next);
   assert.equal(rewardCityEvent(reloaded, next).progression.xp.street, 120);
+});
+
+test("a flash mob pays Fame XP, once per occurrence", () => {
+  const live = cityEventAt("flashmob", flashMobStart(1000) + 5);
+  assert.ok(live);
+  const joined = rewardCityEvent(createDefaultSave("Mango"), live);
+  assert.equal(joined.progression.xp.fame, 50);
+  assert.equal(joined.progression.xp.street, 0);
+  assert.equal(rewardCityEvent(joined, live), joined);
+  assert.deepEqual(joined.progression.city, { flashmob: 1000 });
 });
 
 test("night shifts pay a higher wage on the city clock without changing XP", () => {

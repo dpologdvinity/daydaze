@@ -41,6 +41,8 @@ export const ROLE_IDS = [
   "dealer",
   "motorist",
   "pedestrian",
+  "flash-mobber",
+  "fan",
 ] as const;
 
 /** One of ROLE_IDS. */
