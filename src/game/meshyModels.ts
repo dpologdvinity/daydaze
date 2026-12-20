@@ -13,6 +13,12 @@ export const MESHY_PROPS = {
   "starboard-sail-monument": "starboard-marina",
   "starboard-tide-gauge": "starboard-marina",
   "daydaze-inshore-catch": "starboard-marina",
+  "karaoke-moonnote": "karaoke",
+  "starlight-race-comet-cup": "the-speedway",
+  "boardwalk-arcade-star-roll": "boardwalk-arcade",
+  "surf-shack-pearl-crest": "surf-shack",
+  "daydaze-skatepark-moonshot": "skatepark",
+  "daydaze-catwalk-golden-step": "the-catwalk",
   "skylark-feather-bar": "the-skylark",
   "skylark-star-pergola": "the-skylark",
   "jazz-club-brass-wall-sculpture": "jazz-club",
@@ -23,6 +29,12 @@ export const MESHY_PROPS = {
   | "mango"
   | "museum"
   | "starboard-marina"
+  | "karaoke"
+  | "the-speedway"
+  | "boardwalk-arcade"
+  | "surf-shack"
+  | "skatepark"
+  | "the-catwalk"
   | "the-skylark"
   | "jazz-club"
   | "back-room"
