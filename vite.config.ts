@@ -1,3 +1,4 @@
+import { appearanceLabPlugin } from "./scripts/appearance-lab-plugin.ts";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
@@ -11,7 +12,7 @@ const workerPort = process.env.WORKER_PORT ?? "8787";
 
 // `npm run dev -- --port <n>` overrides the default port.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), appearanceLabPlugin()],
   // worktrees share node_modules (a symlink), so two dev servers fight over
   // its .vite dependency cache: `VITE_CACHE_DIR=/tmp/vite-<port>` gives one its own
   cacheDir: process.env.VITE_CACHE_DIR ?? "node_modules/.vite",

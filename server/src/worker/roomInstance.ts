@@ -43,6 +43,10 @@ function parseJson(text: string | null): unknown {
 /** One room copy. A thin socket host around RoomCore. */
 export class RoomInstance extends DurableObject<Env> {
   private core: RoomCore | null = null;
+  private reporting: Promise<void> | null = null;
+  private reportDirty = false;
+  /** When the last directory report failed; null while the last one landed. */
+  private reportFailedAt: number | null = null;
   private room: RoomCopy | null = null;
   /** An apartment copy's owner; apartments aren't listed in the Directory. */
   private home: string | null = null;
@@ -118,12 +122,20 @@ export class RoomInstance extends DurableObject<Env> {
     if (!attachment || !core) return;
     const id = attachment.identity.id;
     const before = core.occupancy();
+    const venues = core.venueRevision();
     // Binary frames are not part of the protocol; "" counts as invalid.
     core.handle(id, typeof message === "string" ? message : "");
     const look = core.look(id);
     if (look && JSON.stringify(look) !== JSON.stringify(attachment.look))
       ws.serializeAttachment({ ...attachment, look });
-    if (core.occupancy() !== before) await this.reportOccupancy();
+    // a venue change reports too, so friends and counts follow a walk-in
+    // without a reconnect; movement is rate limited, which bounds this
+    if (
+      core.occupancy() !== before ||
+      core.venueRevision() !== venues ||
+      this.retryReport()
+    )
+      await this.reportOccupancy();
   }
 
   override async webSocketClose(ws: WebSocket): Promise<void> {
@@ -196,18 +208,47 @@ export class RoomInstance extends DurableObject<Env> {
         core.block(blocker_id, blocked_id);
   }
 
-  private async reportOccupancy(): Promise<void> {
-    if (!this.core || !this.room || this.home) return;
-    try {
-      await this.env.DIRECTORY.getByName(DIRECTORY_NAME).report(
-        this.room.roomId,
-        this.room.copy,
-        this.core.occupancy(),
-        this.core.ids(),
-      );
-    } catch (error) {
-      // A stale headcount only skews auto-pick; the room itself keeps working.
-      console.error("directory report failed", error);
+  /**
+   * Reports who is here and in which venue. One report is in flight at a
+   * time and changes made during it fold into one fresh follow-up, so reports
+   * land in order (an older one never overwrites a newer) and a player
+   * crossing a venue boundary back and forth costs at most two writes.
+   */
+  private reportOccupancy(): Promise<void> {
+    this.reportDirty = true;
+    this.reporting ??= this.drainReports().finally(() => {
+      this.reporting = null;
+    });
+    return this.reporting;
+  }
+
+  private async drainReports(): Promise<void> {
+    while (this.reportDirty) {
+      this.reportDirty = false;
+      if (!this.core || !this.room || this.home) return;
+      try {
+        await this.env.DIRECTORY.getByName(DIRECTORY_NAME).report(
+          this.room.roomId,
+          this.room.copy,
+          this.core.occupancy(),
+          this.core.ids(),
+          this.core.venues(),
+        );
+        this.reportFailedAt = null;
+      } catch (error) {
+        // The room keeps working; the next message retries (see
+        // retryReport) so friends and visit claims don't stay stale.
+        console.error("directory report failed", error);
+        this.reportFailedAt = Date.now();
+        return;
+      }
     }
+  }
+
+  /** Whether a failed report is due another try (at most one per 5 s). */
+  private retryReport(): boolean {
+    return (
+      this.reportFailedAt !== null && Date.now() - this.reportFailedAt > 5000
+    );
   }
 }

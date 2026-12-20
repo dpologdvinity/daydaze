@@ -16,6 +16,7 @@ import {
   PINBALL_Z,
   PINBALLS,
   SHELVES,
+  TROPHY_SPOT,
 } from "../../game/boardwalkArcade.ts";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
@@ -30,6 +31,9 @@ import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { VendingMachines } from "./shared/VendingMachines.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { AssetSlot } from "./shared/AssetBoundary.tsx";
+import { Prop } from "./shared/Prop.tsx";
+import { meshyDir } from "../../game/meshyModels.ts";
 import { ROLL_TIME, skee, tick } from "./boardwalk/session.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
@@ -352,6 +356,33 @@ function Ball() {
   );
 }
 
+const TROPHY_SHADE = hdr("#ffffff", 1.6);
+const TROPHY_PAD = new THREE.MeshBasicMaterial({
+  color: hdr("#4fe3ff", 1.8),
+  toneMapped: false,
+});
+
+/** The Blacklight Roll trophy (Meshy, 28 cm) fitted at 2x, on a glowing pad
+ * on the prize counter's glass case, at the lane end of the counter. */
+function Trophy() {
+  return (
+    <group position={[TROPHY_SPOT.x, TROPHY_SPOT.y, TROPHY_SPOT.z]}>
+      <mesh position-y={0.004} rotation-x={-Math.PI / 2} material={TROPHY_PAD}>
+        <ringGeometry args={[0.2, 0.25, 32]} />
+      </mesh>
+      <Prop
+        model="boardwalk-arcade-star-roll"
+        dir={meshyDir("boardwalk-arcade-star-roll")}
+        width={0.3}
+        depth={0.36}
+        height={0.56}
+        yaw={Math.PI / 2}
+        shade={TROPHY_SHADE}
+      />
+    </group>
+  );
+}
+
 /**
  * The Boardwalk Arcade on Shore Boulevard: confetti carpet under neon, three
  * Skee-Ball lanes with glowing ring boards (play the middle one), a claw
@@ -399,6 +430,9 @@ export function BoardwalkArcade({
         <VendingMachines room="boardwalk-arcade" />
       </Suspense>
       <primitive object={room} />
+      <AssetSlot>
+        <Trophy />
+      </AssetSlot>
       <group position={[LANES[1] ?? 0, 0, 0]}>
         <Ball />
       </group>

@@ -9,6 +9,11 @@ import {
 } from "../../src/net/networkProtocol.ts";
 import { DEFAULT_LOOK } from "../../src/game/look.ts";
 import {
+  WALK_INS,
+  cityPoint,
+  walkInVenueAt,
+} from "../../src/game/city/walkIns.ts";
+import {
   INTEREST_RADIUS,
   MAX_INVALID_MESSAGES,
   RoomCore,
@@ -892,4 +897,66 @@ test("flipping lights is rate limited per person", () => {
   // the owner is limited separately: their own flip still works
   room.handle("owner", use("wall-neon@4,0"));
   assert.equal(offs(owner.received).length, flips + 1);
+});
+
+// the middle of the first walk-in's floor, in city meters
+const inside = (() => {
+  const w = WALK_INS[0];
+  assert.ok(w);
+  const [x, z] = cityPoint(w.floor, [0, 0]);
+  assert.equal(walkInVenueAt(x, z), w.venue);
+  return { venue: w.venue, x, z };
+})();
+
+test("a city occupant's venue comes from the accepted position, not the client", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  join("a");
+  assert.deepEqual(room.venues(), { a: "city" });
+  const before = room.venueRevision();
+  clock.t = 100;
+  room.handle("a", update(entity("a", { x: inside.x, z: inside.z })));
+  assert.deepEqual(room.venues(), { a: inside.venue });
+  assert.equal(room.venueRevision(), before + 1);
+  // staying put changes nothing
+  clock.t = 200;
+  room.handle(
+    "a",
+    update(entity("a", { x: inside.x, z: inside.z, timestamp: 1 })),
+  );
+  assert.equal(room.venueRevision(), before + 1);
+  // walking back out onto the street
+  clock.t = 300;
+  room.handle("a", update(entity("a", { x: 0, z: 0, timestamp: 2 })));
+  assert.deepEqual(room.venues(), { a: "city" });
+  assert.equal(room.venueRevision(), before + 2);
+});
+
+test("a position outside the city's bounds is clamped before the venue is read", () => {
+  const { room, join } = setup(undefined, "city");
+  join("a");
+  room.handle("a", update(entity("a", { x: 99_999, z: 99_999 })));
+  assert.deepEqual(room.venues(), { a: "city" });
+});
+
+test("a room other than the city is its own venue and a leave drops the entry", () => {
+  const { room, join } = setup(undefined, "plaza");
+  join("a");
+  assert.deepEqual(room.venues(), { a: "plaza" });
+  room.leave("a");
+  assert.deepEqual(room.venues(), {});
+});
+
+test("a restored occupant's venue is unknown until she moves, and the host is told", () => {
+  const { room } = setup(undefined, "city");
+  const before = room.venueRevision();
+  assert.equal(
+    room.restore(
+      { id: "a", name: "Name-a", isGuest: false, isAdmin: false, look },
+      () => undefined,
+      () => undefined,
+    ),
+    true,
+  );
+  assert.deepEqual(room.venues(), { a: "city" });
+  assert.equal(room.venueRevision(), before + 1);
 });

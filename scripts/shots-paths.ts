@@ -2,7 +2,8 @@
 // so the main gallery (`tree/screenshots/main`) needs a fresh tour. These are
 // the same paths as the `push` trigger of screenshots.yml (a test keeps them
 // equal). main-runs.yml reads the changed files from stdin, because merges
-// made by auto-merge (GITHUB_TOKEN) start no push run:
+// armed with GITHUB_TOKEN (automerge.yml's fallback, Dependabot) start no
+// push run:
 //
 //   gh api repos/<repo>/compare/<old>...<new> --jq '.files[].filename' | node --experimental-strip-types scripts/shots-paths.ts
 //
