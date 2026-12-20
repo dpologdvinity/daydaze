@@ -349,17 +349,6 @@ export function SurfShack({
       <Models />
       <Suspense fallback={null}>
         <PropSet
-          model="umbrella-blue"
-          dir="beach"
-          width={2.2}
-          depth={2.2}
-          height={2.4}
-          at={[
-            [-7.6, 0, 1.2, 0.3],
-            [2.8, 0, -1.2, 1.0],
-          ]}
-        />
-        <PropSet
           model="towel"
           dir="beach"
           width={0.9}

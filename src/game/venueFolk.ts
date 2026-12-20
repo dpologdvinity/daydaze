@@ -127,7 +127,6 @@ export const VENUE_FOLK: Partial<Record<RoomId, readonly Folk[]>> = {
       seed: 51,
       hold: "pose-looking-away",
     },
-    { at: [2.6, -3.2], rot: -Math.PI / 2, seed: 52, hold: "pose-thinking" },
     // waiting at the end of the counter
     { at: [3.2, 0.1], rot: Math.PI / 2, seed: 53, hold: "pose-waiting" },
   ],
