@@ -309,7 +309,7 @@ export function applyEventNight(
 }
 
 /**
- * A finished order-station shift pays its Hustle XP (full for the day's
+ * A finished shift pays its configured ladder XP (full for the day's
  * first FULL_PAY_SHIFTS, half after) under the daily cap, and counts toward
  * rank. A result no station can produce is refused (null). A shift arriving
  * within SHIFT_GAP_MS of the last paid one pays nothing and changes nothing.

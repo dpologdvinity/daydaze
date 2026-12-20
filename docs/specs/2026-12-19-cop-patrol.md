@@ -49,3 +49,12 @@ shift at a Precinct, on the career model from the careers spec
 
 Chases (a fleeing NPC, a short pursuit), open-city patrol, a boss NPC with
 promotion scenes, and the cop side of wanted levels.
+
+## Release order and settlement limits
+
+Release the Worker support for the `patrol` job before publishing the client;
+older Workers reject the new job ID. Deployment still requires owner approval.
+Patrols wait 10 seconds after settlement before another can start. Cross-tab
+spacing and safe retries for all paid jobs remain tracked in #960. Results
+remain client-reported under the existing bounded trust model in
+`docs/security.md`; this slice does not add server replay of minigames.
