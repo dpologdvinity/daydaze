@@ -514,8 +514,8 @@ Nothing to download; no Meshy or Tripo credits.
 - **Dialogue volume:** about 250 new handwritten lines (grocer 60,
   produce-vendor 10, harbormaster 80, angler 20, gallerist 70, potter 10).
   One slice writes them all, before the scenes; they must read like people,
-  not placeholders, and the owner reads and approves every line before the
-  slice merges.
+  not placeholders. No owner read-through is required (owner call,
+  2026-12-19); the normal review applies.
 - **Shared files.** `src/game/dialogue/types.ts` and `index.ts` are touched
   by every role, and `save.ts` plus the server validator by every new field.
   Resolved: two prerequisite slices own those files; the loop slices then
@@ -546,10 +546,10 @@ prerequisite slices land first so the rest never collide.
    `action-nothing-to-sell`, `contest-won`, `contest-placed`, `contest-lost`,
    `event-marina-derby`; four new banks plus the `produce-vendor` and
    `potter` additions (about 250 lines), registered in `index.ts`. Pure data.
-   The lines are written one at a time in the role's voice and read by the
-   owner before the PR merges (`needs owner` on #939 until she has); no
-   model call, template or bulk generation produces them at build time or
-   run time, and the tooling only registers, counts and picks them. Sonnet,
+   The lines are written one at a time in the role's voice, as in every other
+   dialogue PR; no model call, template or bulk generation produces them at
+   build time or run time, and the tooling only registers, counts and picks
+   them. Sonnet,
    medium. Tests: `dialogue/content.test.ts` (ten-line rule, every situation
    reachable), `pick.test.ts` if a placeholder is new.
 3. **`feat(farm): cozy crop timers and produce pricing`** (#878) — timers,
