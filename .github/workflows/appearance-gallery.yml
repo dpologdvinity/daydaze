@@ -6,7 +6,8 @@ on:
 permissions:
   contents: read
 env:
-  APPEARANCE_SHARD_COUNT: 24
+  # Keep shard count within GitHub's 20-runner free concurrency limit so other PRs don't starve.
+  APPEARANCE_SHARD_COUNT: 8
 concurrency:
   group: character-appearance-${{ github.event.pull_request.number }}
   cancel-in-progress: true
