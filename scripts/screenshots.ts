@@ -1302,6 +1302,11 @@ const SHOTS: {
     ),
   ),
   { name: "club-pulse", query: "room=pulse" },
+  // the Citrus Voltage portal over the street door, from the dance floor
+  {
+    name: "club-pulse-entry",
+    query: "room=pulse&quality=low&cam=0,2.4,1.4,0,1.5,5.2",
+  },
   {
     name: "apartment",
     query: "room=apartment",

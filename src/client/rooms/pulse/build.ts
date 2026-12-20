@@ -179,14 +179,7 @@ export function buildPulse(kit: Kit) {
 
   // ---- the DJ booth: a desk with a lit front, two decks, a mixer ----
   const dj = DJ_BOOTH;
-  kit.box("matte", "#0c0c10", [dj.x, 0.52, dj.z - 0.35], [3.2, 1.04, 0.7]);
-  kit.box("matte", "#17171c", [dj.x, 1.06, dj.z - 0.35], [3.3, 0.04, 0.8]);
-  kit.box(
-    "glow",
-    glow(MAGENTA, 1.2),
-    [dj.x, 0.52, dj.z + 0.004],
-    [2.6, 0.5, 0.01],
-  );
+  // the desk itself is the Meshy booth (./MeshyDecor.tsx); the decks stand on it
   // a taped-up setlist on the front
   kit.mat(
     sign("pl-setlist", 96, 128, (ctx, w, h) => {
