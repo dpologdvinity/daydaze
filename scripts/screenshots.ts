@@ -1942,7 +1942,7 @@ const SHOTS: {
   { name: "gallery", query: "room=gallery" },
   {
     name: "gallery-mobile",
-    query: "room=gallery&quality=low&cam=0,1.7,4.6,0,3.4,0.4",
+    query: "room=gallery&quality=low&cam=-0.9,1.7,4.6,-0.9,3.4,0.4",
   },
   {
     name: "gallery-fold",
