@@ -12,7 +12,7 @@ on:
       - "docs/**"
       - "art/**"
       - "public/**"
-      - "prototypes/**"
+      - "archive/**"
       - ".vscode/**"
       - "LICENSE*"
       - "NOTICE*"
