@@ -1,4 +1,5 @@
 name: Screenshots
+run-name: "Screenshots: ${{ github.head_ref || github.ref_name }} (${{ inputs.shots || 'tour' }})"
 # Take screenshots on any branch and publish them to the `screenshots` branch,
 # one folder per branch with a README grid that renders on a phone:
 #   https://github.com/<repo>/tree/screenshots/<branch-with-dashes>
@@ -38,6 +39,9 @@ on:
       archive:
         description: URL of the run's permanent release on the artifacts repo
         value: ${{ jobs.gallery.outputs.archive }}
+      gallery:
+        description: Markdown grid of the shots, linked to the permanent release
+        value: ${{ jobs.gallery.outputs.gallery }}
       gallery-url:
         description: URL of the in-browser gallery on the screenshots branch (empty when not published)
         value: ${{ jobs.gallery.outputs.gallery-url }}
@@ -151,6 +155,7 @@ jobs:
     outputs:
       archive: ${{ steps.archive.outputs.url }}
       gallery-url: ${{ steps.publish.outputs.url }}
+      gallery: ${{ steps.gallery.outputs.gallery }}
       artifact-url: ${{ steps.upload.outputs.artifact-url }}
     steps:
       - uses: actions/checkout@v7
@@ -250,3 +255,17 @@ jobs:
             sleep $((attempt * 10))
           done
           exit 1
+      # the shots themselves on the run page and, through the `gallery`
+      # output, in the PR comment: no artifact to download and unzip. The
+      # images are the permanent copy's PNGs, so the grid outlives the branch.
+      - id: gallery
+        if: ${{ !cancelled() && steps.archive.outputs.url != '' }}
+        env:
+          REF: ${{ github.head_ref || github.ref_name }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          ARCHIVE: ${{ steps.archive.outputs.url }}
+        run: |
+          base="${ARCHIVE/\/releases\/tag\//\/releases\/download\/}/"
+          node --experimental-strip-types scripts/shot-plan.ts --gallery shots "$REF" "$SHA" "$base" > gallery.md
+          cat gallery.md >> "$GITHUB_STEP_SUMMARY"
+          { echo "gallery<<__GALLERY__"; cat gallery.md; echo "__GALLERY__"; } >> "$GITHUB_OUTPUT"
