@@ -212,9 +212,13 @@ pr-shots}.ts`, `.github/workflows/pr-screenshots.yml`, `package.json`,
   posted by the workflow's `GITHUB_TOKEN` (the GitHub Actions app). Keep
   `strict` off.
 - `LANDER_TOKEN` (the owner's fine-grained PAT, which already exists) is used
-  only for `update-branch`. Pushes made with `GITHUB_TOKEN` start no CI.
-- `automerge.yml`, `land.sh` and `dependabot-automerge.yml` are unchanged in
-  behavior: they arm auto-merge, and the train releases the merge.
+  for `update-branch`, and since #987 `automerge.yml` arms auto-merge with it
+  (falling back to `GITHUB_TOKEN` with a warning), so those merges start push
+  runs on main. Pushes and merges made with `GITHUB_TOKEN` start no CI.
+- `automerge.yml`, `land.sh` and `dependabot-automerge.yml` otherwise keep
+  their behavior: they arm auto-merge, and the train releases the merge.
+  Dependabot's PRs get no `LANDER_TOKEN` (they see only Dependabot secrets),
+  so their merges rely on `main-runs.yml`'s sweep.
 
 ### Example
 
