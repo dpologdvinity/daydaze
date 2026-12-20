@@ -3739,11 +3739,8 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      // not just ten frames: the click times out while the city streams in
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
