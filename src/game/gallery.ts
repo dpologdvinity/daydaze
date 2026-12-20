@@ -44,8 +44,14 @@ export const OPEN_WALL = { x: 1.2, y: 2.4, size: 1.8 } as const;
  * left wall, between the two hung pieces there.
  */
 export const DECOR = {
-  mobile: { at: [-0.9, 4.98, 0.4], yaw: 0, scale: 1 },
-  fold: { at: [-7.4, -2.1], yaw: Math.PI / 2, scale: 1 },
+  mobile: { at: [-0.9, 4.98, 0.4], width: 2, depth: 0.382, height: 2.303 },
+  fold: {
+    at: [-7.4, -2.1],
+    yaw: Math.PI / 2,
+    width: 0.549,
+    depth: 0.563,
+    height: 1.8,
+  },
 } as const;
 /** Half the Viridian Fold's square foot, with a little slack. */
 const FOLD_HALF = 0.3;

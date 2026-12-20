@@ -35,7 +35,8 @@ import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
-import { Scatter } from "./zoo/Scatter.tsx";
+import { Prop } from "./shared/Prop.tsx";
+import { meshyDir } from "../../game/meshyModels.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
@@ -64,31 +65,6 @@ const TRACK = new THREE.MeshStandardMaterial({
   color: "#2a2a30",
   roughness: 0.5,
 });
-
-// Meshy decor: the mobile over the bench and the sculpture in the left bay
-// (art/gallery-44/README.md). One spot each, so Scatter draws them as is.
-const MODELS = "/models/meshy/gallery-44";
-const MOBILE = [
-  {
-    x: DECOR.mobile.at[0],
-    y: DECOR.mobile.at[1],
-    z: DECOR.mobile.at[2],
-    yaw: DECOR.mobile.yaw,
-    sx: DECOR.mobile.scale,
-    sy: DECOR.mobile.scale,
-    sz: DECOR.mobile.scale,
-  },
-];
-const FOLD = [
-  {
-    x: DECOR.fold.at[0],
-    z: DECOR.fold.at[1],
-    yaw: DECOR.fold.yaw,
-    sx: DECOR.fold.scale,
-    sy: DECOR.fold.scale,
-    sz: DECOR.fold.scale,
-  },
-];
 
 /** The six pieces on show: where each hangs, its size and how it's made. */
 type Piece = {
@@ -637,8 +613,28 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
       ))}
       <AssetBoundary>
         <Suspense fallback={null}>
-          <Scatter url={`${MODELS}/after-the-storm.glb`} spots={MOBILE} />
-          <Scatter url={`${MODELS}/viridian-fold.glb`} spots={FOLD} />
+          <Prop
+            dir={meshyDir("after-the-storm")}
+            model="after-the-storm"
+            width={DECOR.mobile.width}
+            depth={DECOR.mobile.depth}
+            height={DECOR.mobile.height}
+            // the model hangs below its origin; Prop stands it on y = 0
+            position={[
+              DECOR.mobile.at[0],
+              DECOR.mobile.at[1] - DECOR.mobile.height,
+              DECOR.mobile.at[2],
+            ]}
+          />
+          <Prop
+            dir={meshyDir("viridian-fold")}
+            model="viridian-fold"
+            width={DECOR.fold.width}
+            depth={DECOR.fold.depth}
+            height={DECOR.fold.height}
+            yaw={DECOR.fold.yaw}
+            position={[DECOR.fold.at[0], 0, DECOR.fold.at[1]]}
+          />
         </Suspense>
       </AssetBoundary>
       <OpenWall />

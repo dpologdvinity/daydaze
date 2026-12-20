@@ -9,7 +9,9 @@ export const MESHY_PROPS = {
   jeepney: "museum",
   banig: "museum",
   "sari-sari": "museum",
-} as const satisfies Record<string, "food" | "mango" | "museum">;
+  "after-the-storm": "gallery-44",
+  "viridian-fold": "gallery-44",
+} as const satisfies Record<string, "food" | "mango" | "museum" | "gallery-44">;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;
 
