@@ -108,7 +108,7 @@ export const HOST_LINES: Record<HostMoment, readonly string[]> = {
     "Oh no! The wheel has taken this round's points. It has no shame.",
     "Bankrupt-lite! A small tragedy and a big gasp.",
     "Ooh, the bankrupt wedge! Everyone make a sad face.",
-    "The wheel giveth and the wheel taketh. Chin up!",
+    "The wheel gives and the wheel takes. Chin up!",
     "Not the wedge you wanted, but there's more game ahead.",
     "Bankrupt! Your earlier rounds are still yours, so don't panic.",
     "That one hurt. Breathe. The next round is a fresh start.",

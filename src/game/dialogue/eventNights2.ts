@@ -259,7 +259,7 @@ export const regularNightLines2: RoleBank = {
     "The city looks like a set tonight and we're all contestants.",
     "My friend yelled the answer at the pad and the host gave her a point anyway.",
     "Doubling your points is the best feeling and losing them is the funniest one.",
-    "I love how loudly this roof can say 'oooh'.",
+    "I love how loudly this roof can say 'ooh'.",
     "Warm night, cold drinks and a buzzer. Somebody please let me press it.",
   ],
 };
