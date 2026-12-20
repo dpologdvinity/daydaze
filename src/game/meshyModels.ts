@@ -9,6 +9,10 @@ export const MESHY_PROPS = {
   jeepney: "museum",
   banig: "museum",
   "sari-sari": "museum",
+  "starboard-boardwalk-gateway": "starboard-marina",
+  "starboard-sail-monument": "starboard-marina",
+  "starboard-tide-gauge": "starboard-marina",
+  "daydaze-inshore-catch": "starboard-marina",
   "karaoke-moonnote": "karaoke",
   "starlight-race-comet-cup": "the-speedway",
   "boardwalk-arcade-star-roll": "boardwalk-arcade",
@@ -20,6 +24,7 @@ export const MESHY_PROPS = {
   | "food"
   | "mango"
   | "museum"
+  | "starboard-marina"
   | "karaoke"
   | "the-speedway"
   | "boardwalk-arcade"
