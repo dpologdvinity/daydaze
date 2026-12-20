@@ -15,6 +15,7 @@ import {
   FUNBOX,
   PIPE,
   pipeToRoom,
+  TROPHY_SPOT,
 } from "../../game/skatepark.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
@@ -30,6 +31,9 @@ import { RoofSky } from "./real/RoofSky.tsx";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { buildSkatepark } from "./skatepark/build.ts";
 import { Batch } from "./shared/batch.ts";
+import { AssetSlot } from "./shared/AssetBoundary.tsx";
+import { Prop } from "./shared/Prop.tsx";
+import { meshyDir } from "../../game/meshyModels.ts";
 import { GLOSS, painted, plant } from "./shared/details.ts";
 import { groundMaps, surface } from "../city/worldTexture.ts";
 
@@ -197,6 +201,27 @@ function HalfPipe() {
           <meshBasicMaterial color={hdr(LIME, 2.4)} toneMapped={false} />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+/** The Tangerine Halfpipe trophy (Meshy, 27 cm) fitted at 3x, standing on a
+ * lime-lit pad on the half-pipe's east deck, at the south end where the
+ * bleachers and the spawn can see it. */
+function Trophy() {
+  return (
+    <group position={[TROPHY_SPOT.x, TROPHY_SPOT.y, TROPHY_SPOT.z]}>
+      <mesh position-y={0.01} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[0.38, 0.45, 32]} />
+        <meshBasicMaterial color={hdr(LIME, 2.4)} toneMapped={false} />
+      </mesh>
+      <Prop
+        model="daydaze-skatepark-moonshot"
+        dir={meshyDir("daydaze-skatepark-moonshot")}
+        width={0.62}
+        depth={0.4}
+        height={0.82}
+      />
     </group>
   );
 }
@@ -481,6 +506,9 @@ export function Skatepark({
         onPick={onPick}
       />
       <PortalPads room={ROOMS.skatepark} color={LIME} />
+      <AssetSlot>
+        <Trophy />
+      </AssetSlot>
       <HalfPipe />
       {/* the bowl: a ring of coping round a sunken concrete dish */}
       <group position={[BOWL.x, 0, BOWL.z]}>
