@@ -286,7 +286,7 @@ function SafariTracker({ player }: { player: Player }) {
 }
 
 const KEEPER_LOOK: Look = {
-  skin: "#a8744f",
+  skin: "#a97154",
   hairStyle: "low-pony",
   hairColor: "#3a2416",
   lips: "lips-nude-pink-gloss",

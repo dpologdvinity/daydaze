@@ -63,7 +63,7 @@ const BROWSER: Look = {
 
 const JUN_LOOK: Look = {
   ...BROWSER,
-  skin: "#8a5a3a",
+  skin: "#835b48",
   hairStyle: "waves",
   hairColor: "#1b1014",
   outfitColor: "#c0392b",

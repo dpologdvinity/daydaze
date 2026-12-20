@@ -59,7 +59,7 @@ const RENTER_LOOK: Look = {
 };
 
 const SURFER_LOOK: Look = {
-  skin: "#e0ac84",
+  skin: "#e6b48e",
   hairStyle: "waves",
   hairColor: "#c8a05a",
   lips: "lips-nude-pink-gloss",

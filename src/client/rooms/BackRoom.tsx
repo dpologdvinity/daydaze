@@ -43,7 +43,7 @@ const BARTENDER_LOOK: Look = {
 };
 
 const REGULAR_LOOK: Look = {
-  skin: "#e2b894",
+  skin: "#e6b48e",
   hairStyle: "bob",
   hairColor: "#2a1a14",
   lips: "lips-burgundy-cherry",

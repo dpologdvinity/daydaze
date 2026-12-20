@@ -58,7 +58,7 @@ const DRUM_SHELL = new THREE.MeshStandardMaterial({
 });
 
 const ENGINEER_LOOK: Look = {
-  skin: "#c98f68",
+  skin: "#c48d68",
   hairStyle: "bob",
   hairColor: "#1b1014",
   lips: "lips-nude-pink-gloss",
