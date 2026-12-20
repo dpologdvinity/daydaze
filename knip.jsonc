@@ -16,7 +16,7 @@
     "playwright*.config.ts",
     "**/*.test.ts",
   ],
-  // art/, docs/, public/ and prototypes/ are outside this list on purpose.
+  // art/, docs/, public/ and archive/ are outside this list on purpose.
   "project": [
     "src/**",
     "server/src/**",
