@@ -64,6 +64,9 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
   const [lit, setLit] = useState<number | null>(null);
   const [landed, setLanded] = useState(false);
   const [hostSays, setHostSays] = useState(() => hostLine("open", 0));
+  // Cycle the opening and closing banks by play, independently of the random
+  // seed used for prompts and wheel landings.
+  const playCount = useRef(0);
   const best = useRef<Result | null>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const buzzRef = useRef<HTMLButtonElement>(null);
@@ -110,7 +113,7 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
     setPhase("clues");
     if (over(next)) {
       const score = total(next);
-      setHostSays(hostLine(hostClosing(score), next.seed));
+      setHostSays(hostLine(hostClosing(score), playCount.current - 1));
       if (!best.current || score > best.current.score)
         best.current = { score, grade: gradeFor("game-show", score) };
     }
@@ -180,7 +183,8 @@ export function GameShow({ onClose, reducedMotion = false }: Props) {
     setLit(null);
     setLanded(false);
     setPhase("clues");
-    setHostSays(hostLine("open", freshSeed()));
+    setHostSays(hostLine("open", playCount.current));
+    playCount.current += 1;
   };
 
   return (
