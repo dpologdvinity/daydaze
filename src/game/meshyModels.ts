@@ -19,6 +19,13 @@ export const MESHY_PROPS = {
   "surf-shack-pearl-crest": "surf-shack",
   "daydaze-skatepark-moonshot": "skatepark",
   "daydaze-catwalk-golden-step": "the-catwalk",
+  "pulse-ribbon-dj-booth": "club-pulse",
+  "pulse-faceted-portal": "club-pulse",
+  "pulse-suspended-light-crown": "club-pulse",
+  "orbit-saturn-lounge-island": "orbit",
+  "orbit-orrery-pendant": "orbit",
+  "violet-hour-vitrine": "violet-hour",
+  "la-noche-marigold-proscenium": "la-noche",
   "starlight-coaster-roof-crest": "starlight-coaster",
   "starlight-coaster-queue-portal": "starlight-coaster",
   "fairground-mango-comet-cart": "fairground-midway",
@@ -36,6 +43,10 @@ export const MESHY_PROPS = {
   | "surf-shack"
   | "skatepark"
   | "the-catwalk"
+  | "club-pulse"
+  | "orbit"
+  | "violet-hour"
+  | "la-noche"
   | "fairground-midway"
   | "kiddie-land"
   | "starlight-coaster"
