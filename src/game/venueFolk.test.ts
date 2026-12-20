@@ -9,7 +9,7 @@ import { mix } from "./dance/idlePlan.ts";
 import { areaOf, isBlocked } from "./area.ts";
 import { MOCAP_SOURCES } from "./dance/mocapSources.ts";
 import { isRoomId, ROOMS } from "./rooms.ts";
-import { VENUE_FOLK } from "./venueFolk.ts";
+import { SEATED_HOLDS, STANDING_HOLDS, VENUE_FOLK } from "./venueFolk.ts";
 import { pointInPolygon } from "./walk.ts";
 
 test("every venue's folk are on the floor, in real poses, and the standing ones unblocked", () => {
@@ -21,6 +21,12 @@ test("every venue's folk are on the floor, in real poses, and the standing ones 
     for (const f of list ?? []) {
       n++;
       assert.ok(f.hold in MOCAP_SOURCES, `${id} ${f.hold}`);
+      const holds: readonly string[] =
+        f.seat === undefined ? STANDING_HOLDS : SEATED_HOLDS;
+      assert.ok(
+        holds.includes(f.hold),
+        `${id} ${f.hold} is not ${f.seat === undefined ? "a standing" : "a seated"} hold`,
+      );
       if (f.beyond) continue;
       assert.ok(pointInPolygon(room.walkable, f.at), `${id} ${f.at} off floor`);
       // a sitter shares her seat's blocker; seated means a seat height

@@ -8,18 +8,48 @@
 import type { RoomId } from "./rooms.ts";
 import type { Vec2 } from "./walk.ts";
 
-export type Folk = {
+/** The standing holds venue folk use, all STILL_CLIPS ids. */
+export const STANDING_HOLDS = [
+  "pose-waiting",
+  "pose-phone",
+  "pose-thinking",
+  "pose-looking-away",
+  "pose-lean-back",
+  "pose-relaxed",
+] as const;
+
+/** The seated holds venue folk use, all STILL_CLIPS ids. */
+export const SEATED_HOLDS = [
+  "sit-chatting",
+  "sit-at-table",
+  "sit-upright",
+  "sit-lean-back",
+  "sit-reclined",
+  "sit-elbows",
+] as const;
+
+type Placed = {
   at: Vec2;
   /** Yaw in radians: 0 faces +z (south, toward the camera), PI faces north. */
   rot: number;
   seed: number;
-  /** A STILL_CLIPS id: a pose-* standing or a sit-* seated hold. */
-  hold: string;
-  /** Seat height (m) when seated; absent when standing. */
-  seat?: number;
   /** Out of reach, such as behind the studio's glass: skips the floor checks. */
   beyond?: true;
 };
+
+/** Someone on her feet, held in a standing pose. */
+export type StandingFolk = Placed & {
+  hold: (typeof STANDING_HOLDS)[number];
+  seat?: undefined;
+};
+
+/** Someone on a seat `seat` meters high, held in a sitting pose. */
+export type SeatedFolk = Placed & {
+  hold: (typeof SEATED_HOLDS)[number];
+  seat: number;
+};
+
+export type Folk = StandingFolk | SeatedFolk;
 
 const STOOL = 0.8;
 const BENCH = 0.45;
