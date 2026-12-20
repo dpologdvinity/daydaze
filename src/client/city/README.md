@@ -92,6 +92,7 @@ The open city: `CityScene.tsx` streams the ground, life and authored architectur
 | `QueueCrowd.tsx`                      | The people queuing outside the clubs                                     |
 | `Chase.tsx`, `PlayerPursuit.tsx`      | The police car chase and the local unit responding to player heat        |
 | `Heist.tsx`                           | The City Trust heist as seen on the street                               |
+| `CrowdEvents.tsx`                     | The plaza flash mob and the celebrity sighting, as instanced crowds      |
 | `StreetDealer.tsx`                    | The street dealer's corner; her shop opens only at 18+                   |
 | `SmokeWisps.tsx`, `SmokingPrompt.tsx` | Instanced smoke wisps and the outdoor smoking prompt (after dark at 18+) |
 | `RecordsPanel.tsx`                    | The Vinyl Vault panel: preview and buy records                           |

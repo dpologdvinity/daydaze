@@ -1,8 +1,8 @@
-// The weekly nights: thirty-five of them (Y2K, Latin, chiptune, disco, house,
+// The weekly nights: thirty-six of them (Y2K, Latin, chiptune, disco, house,
 // rave, K-pop, drag, goth, speakeasy and luau, then mall raves, UV glow, skate
 // battles, a silent disco, drag brunch, speed-friending, talent shows,
-// stargazing and more), at set venues on set evenings (a few by day), every
-// night of the week. Every player sees the
+// stargazing, a rooftop game show and more), at set venues on set evenings
+// (a few by day), every night of the week. Every player sees the
 // same moment: the schedule runs on UTC, the evenings placed over American
 // nights (23:00 to 05:00 UTC). On its night a
 // club plays the night's music, glows its color and its people talk about
@@ -59,7 +59,8 @@ export type ClubNight = {
     | "pajama-party"
     | "fashion-show"
     | "night-market"
-    | "bonfire-singalong";
+    | "bonfire-singalong"
+    | "game-show-night";
   label: string;
   /** The clubs that host it. */
   clubs: readonly RoomId[];
@@ -435,6 +436,16 @@ export const CLUB_NIGHTS: readonly ClubNight[] = [
     color: "#ff8a3d",
     situation: "event-bonfire-singalong",
     decor: "embers",
+  },
+  {
+    id: "game-show-night",
+    label: "Game-show night",
+    clubs: ["hotel-rooftop"],
+    days: [3],
+    track: "carnival-calliope",
+    color: "#ffd166",
+    situation: "event-game-show-night",
+    decor: "spotlights",
   },
 ];
 

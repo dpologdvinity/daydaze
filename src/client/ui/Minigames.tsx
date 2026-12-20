@@ -43,6 +43,12 @@ const StarSiege = lazy(() =>
   })),
 );
 
+const GameShow = lazy(() =>
+  import("../../minigames/gameShow/GameShow.tsx").then((m) => ({
+    default: m.GameShow,
+  })),
+);
+
 const Trivia = lazy(() =>
   import("../../minigames/trivia/Trivia.tsx").then((m) => ({
     default: m.Trivia,
@@ -77,6 +83,7 @@ const PRIZES: Partial<Record<MinigameId, PrizeGame>> = {
   "gem-glam": "gem-glam",
   "star-siege": "star-siege",
   trivia: "trivia",
+  "game-show": "game-show",
 };
 
 /** The open minigame as a modal dialog over the world; closing it returns to the room. */
@@ -123,6 +130,8 @@ export function GameOverlay({
           hosted={hosted}
           theme={theme}
         />
+      ) : game === "game-show" ? (
+        <GameShow onClose={done} reducedMotion={reducedMotion} />
       ) : game === "star-siege" ? (
         <StarSiege onClose={done} reducedMotion={reducedMotion} />
       ) : (

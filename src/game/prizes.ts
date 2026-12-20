@@ -36,6 +36,7 @@ export const PRIZE_GAMES = [
   "safari",
   "curling",
   "feeding",
+  "patrol",
   "reef",
   "speedway",
   "jet-ski",
@@ -47,6 +48,7 @@ export const PRIZE_GAMES = [
   "gem-glam",
   "star-siege",
   "trivia",
+  "game-show",
   "cook-off",
   "volleyball",
   "range-pistol",
@@ -208,6 +210,12 @@ export const PRIZE_TABLES: Record<PrizeGame, Table> = {
     grades: [100, 75, 50],
     format: plain("points"),
   },
+  "game-show": {
+    label: "Buzzer & Wheel",
+    room: "hotel-rooftop",
+    grades: [2400, 1600, 800],
+    format: plain("points"),
+  },
   trivia: {
     label: "Trivia",
     room: "arcade-bar",
@@ -358,6 +366,12 @@ export const PRIZE_TABLES: Record<PrizeGame, Table> = {
     label: "Ramen Rush",
     room: "ramen-shop",
     grades: [100, 75, 50],
+    format: plain("points"),
+  },
+  patrol: {
+    label: "Patrol shift",
+    room: "precinct",
+    grades: [90, 70, 50],
     format: plain("points"),
   },
   "halo-halo": {
