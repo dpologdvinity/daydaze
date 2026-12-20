@@ -10,6 +10,8 @@ const DIRECTORIES = [
   "src/client/effects/",
 ];
 
+// src/client/ui/ is deliberately absent: the gallery loads avatar/lineup.html,
+// whose import graph reaches no UI file (only src/client/world/*, listed below).
 const FILES = new Set([
   ".github/workflows/appearance-gallery.yml",
   "package.json",
@@ -32,24 +34,15 @@ const FILES = new Set([
     "shop",
   ].map((name) => `src/game/${name}.ts`),
   ...[
-    "MirrorPanel",
-    "Dressing",
-    "WardrobePicker",
-    "Onboarding",
-    "LookChip",
-    "BrowPicker",
-    "JewelryCounter",
-    "PiercingPanel",
-    "GraphicsPanel",
-    "controls",
-  ].map((name) => `src/client/ui/${name}.tsx`),
-  ...[
     "World.tsx",
     "CreatorFrame.tsx",
     "AutoExposure.tsx",
     "Effects.tsx",
+    "dataset.ts",
+    "guards.ts",
     "quality.ts",
     "ready.ts",
+    "view.ts",
   ].map((name) => `src/client/world/${name}`),
   "scripts/optimize-doll.sh",
   "scripts/pruneMorphs.ts",
