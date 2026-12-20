@@ -28,6 +28,7 @@ export const MESHY_PROPS = {
   "la-noche-marigold-proscenium": "la-noche",
   "petal-parlor-botanical-fan": "petal-stem",
   "thrift-temple-rail": "thrift-temple",
+  "rewind-video-moon-display": "rewind-video",
 } as const satisfies Record<
   string,
   | "food"
@@ -46,6 +47,7 @@ export const MESHY_PROPS = {
   | "la-noche"
   | "petal-stem"
   | "thrift-temple"
+  | "rewind-video"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;

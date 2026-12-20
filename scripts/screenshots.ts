@@ -2116,6 +2116,11 @@ const SHOTS: {
   { name: "drive-in", query: "room=drive-in" },
   { name: "wine-bar", query: "room=wine-bar" },
   { name: "video-store", query: "room=video-store" },
+  // the Laserdisc Crescent at the gondola's end, seen from the door side
+  {
+    name: "video-store-moon",
+    query: "room=video-store&quality=low&cam=1.6,2.3,5.7,-2.0,0.9,1.9",
+  },
   { name: "green-haze", query: "room=green-haze&adult=1" },
   { name: "piercing", query: "room=piercing" },
   // the jewelry case tab: a spot picked, the Earlobes' pieces with prices
