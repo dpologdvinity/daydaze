@@ -57,16 +57,20 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
   // the low tier every prop is ranged, the live ones included
   const [picked, setPicked] = useState<Picked>(NOTHING);
   const pickedAt = useRef(new THREE.Vector3(Infinity, 0, Infinity));
-  // new spots (a chunk's windows just built) pick again on the next frame
+  // new spots (a chunk's windows just built) or another tier's reach pick
+  // again on the next frame, so a tier switch keeps no stale selection
   useEffect(() => {
     pickedAt.current.set(Infinity, 0, Infinity);
-  }, [source]);
+  }, [source, low, reach]);
   useFrame(() => {
     if (reach === Infinity) return;
     const p = player.pos;
     if (p.distanceTo(pickedAt.current) < reach / 4) return;
     pickedAt.current.copy(p);
-    const out2 = (range ?? Infinity) ** 2;
+    // on the low tier she may walk reach / 4 before the next pick, so pick
+    // that much short of the range: nothing is drawn past it, as the budget
+    // prices (budget.ts meshyStreetCost)
+    const out2 = ((range ?? Infinity) - (low ? reach / 4 : 0)) ** 2;
     const near2 = NEAR_FULL ** 2;
     const full: Spot[] = [];
     const twin: Spot[] = [];
