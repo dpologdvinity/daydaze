@@ -160,6 +160,9 @@ export function TalkingNpc({
           look={look}
           dance={mood === "dance"}
           move={dance}
+          // only sitting is forwarded: other crowd moods stay idle as before
+          mood={mood === "sit" ? "sit" : undefined}
+          hold={hold}
           floor={floor}
           seed={seed}
         />

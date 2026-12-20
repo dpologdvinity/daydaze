@@ -1,0 +1,6 @@
+# GitHub supports concurrency queues; actionlint 1.7.12 predates this key.
+# Keep the compatibility exception limited to the capture lane workflow.
+paths:
+  .github/workflows/appearance-gallery.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section\.'

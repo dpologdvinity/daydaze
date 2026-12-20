@@ -1,10 +1,16 @@
 #!/bin/bash
 # land.sh <branch> <worktree-name> <message>: push the branch, open its PR (reusing one
-# that exists) and, once CodeRabbit has reviewed it, turn on GitHub's auto-merge. main merges a PR once it has no
+# that exists) and, once CodeRabbit and Sourcery have reviewed it, turn on GitHub's auto-merge. main merges a PR once it has no
 # conflicts with main and every required check passes (browser suites included); it need
 # not be up to date, so green PRs merge in parallel. This waits for that merge, then removes the worktree and the
 # local and remote branch. No local verify: the owner's machine stays free.
+set -o pipefail
 b=$1; w=$2; msg=$3; M=${DAYDAZE_MAIN:-$HOME/git/daydaze}; d=$M/.worktrees/$w
+# Coordinate with prune-worktrees.sh; keep the checkout reserved until landing ends.
+cleanup_dir=$(git -C "$M" rev-parse --path-format=absolute --git-common-dir)
+cleanup_key=$(printf '%s' "$d" | sha256sum | cut -c1-16)
+exec 9>"$cleanup_dir/daydaze-cleanup-$cleanup_key.lock"
+flock -n 9 || { echo "Another landing or cleanup is active; retry later."; exit 1; }
 # gh finds the repo from the cwd, which another landing of the same PR can delete
 export GH_REPO=${GH_REPO:-$(git -C "$M" remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')}
 [ -d "$d" ] || git -C "$M" worktree add -q "$d" "$b"
@@ -26,20 +32,25 @@ Landed with "'`docs/agents/scripts/land.sh`.' | grep -o '[0-9]*$')
 "$M/docs/agents/scripts/rename-session.sh" "PR #$pr" 2>/dev/null || true
 rename-session "PR #$pr" 2>/dev/null || true
 gh pr ready "$pr" > /dev/null 2>&1
-# Like automerge.yml (#554): CodeRabbit isn't a required check, so wait up to 30 min
-# for its review of the head before enabling auto-merge, bound to that head.
+# Like automerge.yml (#554): CodeRabbit and Sourcery aren't required checks,
+# so wait up to 30 min for their review of the head before enabling auto-merge, bound to that head.
+reviews_ready() {
+  [[ $1 == completed:success || $1 == completed:neutral || $1 == completed:skipped ]] &&
+    [[ $2 == completed:success ]]
+}
 enabled=
 for _ in $(seq 1 60); do
   sha=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
-  review=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=CodeRabbit" -q '.check_runs[0].status // "missing"')
-  [ "$review" = completed ] && gh pr merge "$pr" --auto --merge --match-head-commit "$sha" > /dev/null 2>&1 && { enabled=1; break; }
+  coderabbit=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=CodeRabbit" -q '(.check_runs[0] // {}) | (.status // "missing") + ":" + (.conclusion // "missing")' 2>/dev/null || echo missing)
+  sourcery=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=Sourcery%20review" -q '(.check_runs[0] // {}) | (.status // "missing") + ":" + (.conclusion // "missing")' 2>/dev/null || echo missing)
+  reviews_ready "$coderabbit" "$sourcery" && gh pr merge "$pr" --auto --merge --match-head-commit "$sha" > /dev/null 2>&1 && { enabled=1; break; }
   sleep 30
 done
-[ -n "$enabled" ] || { echo "$w NO-REVIEW: no auto-merge on a reviewed head of PR #$pr after 30 min (CodeRabbit: $review); enabling anyway"
-  gh pr merge "$pr" --auto --merge > /dev/null || { echo "$w AUTO-MERGE-REFUSED on PR #$pr"; exit 1; }; }
+[ -n "$enabled" ] || { echo "$w NO-REVIEW: CodeRabbit: $coderabbit, Sourcery: $sourcery; auto-merge remains disabled"; exit 1; }
 echo "$w QUEUED PR #$pr (auto-merge on)"
 echo "For mapped visual changes, inspect and approve the current run's screenshots: gh pr checks $pr."
 review_link=
+last_threads=
 # a full browser run is ~35 min, and the line is one PR at a time: poll for up to 4 hours
 for _ in $(seq 1 240); do
   state=$(gh pr view "$pr" --json state,mergeStateStatus,autoMergeRequest -q '"\(.state) \(.mergeStateStatus) \(.autoMergeRequest != null)"')
@@ -65,6 +76,16 @@ for _ in $(seq 1 240); do
       echo "$w SCREENSHOT REVIEW on PR #$pr: $pending_review"
       review_link=$pending_review
     fi
+  fi
+  if threads=$(gh api graphql --paginate -F owner="${GH_REPO%%/*}" -F name="${GH_REPO#*/}" -F pr="$pr" \
+    -f query='query($owner:String!,$name:String!,$pr:Int!,$endCursor:String){repository(owner:$owner,name:$name){pullRequest(number:$pr){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}nodes{id isResolved}}}}}' \
+    | jq -cs '[.[].data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved == false) | .id] | sort'); then
+    if [ "$threads" != "$last_threads" ] && [ "$threads" != '[]' ]; then
+      echo "$w REVIEW THREADS on PR #$pr: $threads unresolved (fix or reply and resolve)"
+    fi
+    last_threads=$threads
+  else
+    echo "$w REVIEW LOOKUP FAILED on PR #$pr; thread status is unknown" >&2
   fi
   sleep 60
 done
