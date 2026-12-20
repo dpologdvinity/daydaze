@@ -22,6 +22,14 @@ f783bbd9acf84d5e9112a2c6cf9b682d586f5011f2cabbaf96d5fabbc7b0de6f  starlight-coas
 6165cc346ebb9e9524ca310fa6cc0dd06f613f57c87af2f86b4f0353f03ab4b6  starlight-coaster-queue-portal.glb
 ```
 
+## Fairground midway (`public/models/meshy/fairground-midway/`)
+
+- `fairground-mango-comet-cart.glb`: Mango Ube Comet (enamel finish). A cart in the west line of booths, beside RING TOSS.
+
+```text
+dcab3c90fc232dd55433f72fa9a0e17130fbe7c23d86d2c0a8512dff766d23df  fairground-mango-comet-cart.glb
+```
+
 The archive also holds the variant generator and a manifest with the input and output
 checksums. [Creative variant sources][sources]
 

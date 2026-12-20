@@ -2122,6 +2122,11 @@ const SHOTS: {
     query: "room=amusement-park&quality=low&cam=-3.4,1.7,-29.4,-2.6,3.0,-36",
   },
   {
+    // the Mango Ube Comet cart in the west line of booths, from the midway's middle
+    name: "midway-cart",
+    query: "room=amusement-park&quality=low&cam=-3.6,2.4,-1.2,-10.9,1.1,-2",
+  },
+  {
     // Kiddie Land from the east lot: the toy train on its oval, the station
     name: "kiddie-land",
     query: "room=amusement-park&quality=low&at=31,-14&cam=29,5.5,-9,40,0.6,-22",

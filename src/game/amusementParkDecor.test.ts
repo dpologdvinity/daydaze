@@ -4,13 +4,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { newPose, RIDES, STARLIGHT_TRACK, trackPose } from "./amusementPark.ts";
 import {
+  MIDWAY_CART,
   PARK_DECOR_BLOCKERS,
   STARLIGHT_CREST,
   STARLIGHT_PORTAL,
   STARLIGHT_STATION,
 } from "./amusementParkDecor.ts";
 import { areaOf, isBlocked } from "./area.ts";
+import { HOTSPOTS } from "./hotspots.ts";
 import { ROOMS } from "./rooms.ts";
+import { must } from "./typed.ts";
 import { pointInPolygon, type Vec2 } from "./walk.ts";
 
 const area = areaOf(ROOMS["amusement-park"]);
@@ -123,4 +126,34 @@ test("the crest stands on the roof, centered over it and inside its width", () =
   assert.ok(STARLIGHT_CREST.at[0] - half >= roof.x0);
   assert.ok(STARLIGHT_CREST.at[0] + half <= roof.x1);
   assert.ok(STARLIGHT_CREST.at[1] > roof.z0 && STARLIGHT_CREST.at[1] < roof.z1);
+});
+
+test("the midway cart blocks the player, outside the walkable midway", () => {
+  const { at, size } = MIDWAY_CART;
+  assert.ok(blocked(at));
+  const { walkable } = ROOMS["amusement-park"];
+  // none of the cart's corners (nor its middle) stands on the midway's floor
+  for (const dx of [-0.5, 0, 0.5])
+    for (const dz of [-1, 0, 1])
+      assert.ok(
+        !pointInPolygon(walkable, [
+          at[0] + dx * size.depth,
+          at[1] + dz * size.width,
+        ]),
+        `${dx},${dz}`,
+      );
+});
+
+test("the midway's main route, its game counter and the exit stay open past the cart", () => {
+  const room = ROOMS["amusement-park"];
+  const spawn = room.spawn.position;
+  const counter = must(HOTSPOTS.find((h) => h.id === "carnival-midway"));
+  const ports = room.portals.map((p) => p.position);
+  // the west edge of the midway, where the cart stands beside, runs clear
+  for (const z of [7, 4, 1, -2, -5, -7.5])
+    for (const p of along([[-8.4, z]])) assert.ok(!blocked(p), String(p));
+  for (const [tx, tz] of [counter.position, ...ports]) {
+    for (const p of along([spawn, [tx, tz]]))
+      assert.ok(!blocked(p), `${tx},${tz}: ${p}`);
+  }
 });

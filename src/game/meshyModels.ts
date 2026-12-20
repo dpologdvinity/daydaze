@@ -15,9 +15,15 @@ export const MESHY_PROPS = {
   "daydaze-inshore-catch": "starboard-marina",
   "starlight-coaster-roof-crest": "starlight-coaster",
   "starlight-coaster-queue-portal": "starlight-coaster",
+  "fairground-mango-comet-cart": "fairground-midway",
 } as const satisfies Record<
   string,
-  "food" | "mango" | "museum" | "starboard-marina" | "starlight-coaster"
+  | "fairground-midway"
+  | "food"
+  | "mango"
+  | "museum"
+  | "starboard-marina"
+  | "starlight-coaster"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;

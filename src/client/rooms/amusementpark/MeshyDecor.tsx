@@ -7,6 +7,7 @@
 import { Suspense, type ReactNode } from "react";
 import * as THREE from "three";
 import {
+  MIDWAY_CART,
   STARLIGHT_CREST,
   STARLIGHT_PORTAL,
   STARLIGHT_STATION,
@@ -130,11 +131,33 @@ function StarlightDecor() {
   );
 }
 
+/** The Mango Ube Comet cart in the east line of booths: a plain cabinet stands in
+ * for it while it loads or if it fails, so its blocker is never an invisible wall. */
+function MidwayDecor() {
+  const { at, yaw, size, model } = MIDWAY_CART;
+  const position = [at[0], 0, at[1]] as const;
+  return (
+    <DecorProp
+      model={model}
+      position={position}
+      yaw={yaw}
+      size={size}
+      fallback={
+        <mesh position={[at[0], size.height / 4, at[1]]} rotation-y={yaw}>
+          <boxGeometry args={[size.width, size.height / 2, size.depth]} />
+          <meshStandardMaterial color="#8a4fd0" />
+        </mesh>
+      }
+    />
+  );
+}
+
 /** The park's Meshy decor, venue by venue. */
 export function MeshyDecor() {
   return (
     <>
       <StarlightDecor />
+      <MidwayDecor />
     </>
   );
 }

@@ -86,10 +86,37 @@ function portalLegs(): Vec2[][] {
   );
 }
 
+// --- The midway -----------------------------------------------------------
+
+const CART_AT: Vec2 = [-10.9, -2];
+/** The Mango Ube Comet cart: a 2 x 0.95 m cabinet on wheels, 1.97 m to the top
+ * of its topper, standing in the west line of booths (x -11.5) beyond the
+ * midway's edge, in the 2.6 m gap between RING TOSS and STEP RIGHT UP on the
+ * fairground's blacktop, its counter turned to the midway like the booths (yaw
+ * pi/2, so its length runs along z). */
+export const MIDWAY_CART = {
+  model: "fairground-mango-comet-cart",
+  at: CART_AT,
+  yaw: Math.PI / 2,
+  size: { width: 2, depth: 0.95, height: 1.966 } satisfies DecorSize,
+} as const;
+
+/** The cart's footprint: its length lies along z once turned a quarter. */
+function cartFootprint(): Vec2[] {
+  const { at, size } = MIDWAY_CART;
+  return box(
+    at[0] - size.depth / 2,
+    at[1] - size.width / 2,
+    at[0] + size.depth / 2,
+    at[1] + size.width / 2,
+  );
+}
+
 /** Everything the decor adds to the park's blockers (rooms.ts spreads it in). */
 export const PARK_DECOR_BLOCKERS: readonly (readonly Vec2[])[] = [
   ...STARLIGHT_STATION.posts.map((at) =>
     square(at, STARLIGHT_STATION.postSide),
   ),
   ...portalLegs(),
+  cartFootprint(),
 ];
