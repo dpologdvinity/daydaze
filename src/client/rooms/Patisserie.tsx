@@ -9,19 +9,38 @@
 // tables, baker) are the game's, in game/patisserie.ts.
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
+import {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type JSX,
+} from "react";
 import * as THREE from "three";
 import { height, WIDTH } from "../../game/macaronTower.ts";
 import type { Look } from "../../game/look.ts";
-import { BAKER, BOUNDS, CASE, STAND, TABLES } from "../../game/patisserie.ts";
+import { meshyDir } from "../../game/meshyModels.ts";
+import {
+  BAKER,
+  BOUNDS,
+  CASE,
+  RIBBON_BASES,
+  RIBBON_COUNTER,
+  STAND,
+  TABLES,
+} from "../../game/patisserie.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { FootprintFallback } from "./shared/FootprintFallback.tsx";
 import { Bakes, type Bake } from "./shared/Bakes.tsx";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
 import { NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { PropSet } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { sliderNow, tower } from "./patisserie/session.ts";
 import { FoodSet } from "./food/real/FoodSet.tsx";
@@ -937,6 +956,42 @@ const CASE_BAKES: readonly Bake[] = Array.from({ length: 14 }, (_, i) => ({
   yaw: i * 1.3,
 })).filter((_, i) => !CAKE_SLOTS.has(i));
 
+/** The Meshy ribbon counter, three modules along the pastry case as its
+ * visible face (optional decor, so a failed load leaves the plain case). Metal
+ * is lowered: the room's light has little for it to reflect. */
+function RibbonCounter(): JSX.Element {
+  const at = useMemo(
+    () => RIBBON_COUNTER.at.map(([x, z]) => [x, 0, z, 0] as const),
+    [],
+  );
+  const { width, depth, height } = RIBBON_COUNTER;
+  // a failed load leaves plain boxes over the blockers, not invisible walls
+  return (
+    <AssetBoundary
+      fallback={
+        <FootprintFallback
+          footprints={RIBBON_BASES}
+          height={height}
+          color="#d9e4d2"
+        />
+      }
+    >
+      <Suspense fallback={null}>
+        <PropSet
+          model="sucre-patisserie-ribbon-counter"
+          dir={meshyDir("sucre-patisserie-ribbon-counter")}
+          at={at}
+          allParts
+          metalness={0.2}
+          width={width}
+          depth={depth}
+          height={height}
+        />
+      </Suspense>
+    </AssetBoundary>
+  );
+}
+
 /** The salon's furnishings: instanced models and the room kit. */
 function Fitout(): JSX.Element {
   const group = useMemo(buildKit, []);
@@ -952,6 +1007,7 @@ function Fitout(): JSX.Element {
   return (
     <>
       <primitive object={group} />
+      <RibbonCounter />
       <Macarons />
       <Bakes items={CASE_BAKES} />
       <FoodSet

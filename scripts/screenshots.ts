@@ -1756,6 +1756,11 @@ const SHOTS: {
     query: "room=kamayan-hall&time=23:00&cam=0,1.7,1,0,2,-6",
   },
   { name: "galleria", query: "room=galleria" },
+  // the atrium's runway arch and halo pedestals (Meshy), from the concourse
+  {
+    name: "galleria-arch",
+    query: "room=galleria&cam=-0.5,3.4,6.5,8,1.8,-4",
+  },
   { name: "roller-rink", query: "room=roller-rink" },
   { name: "skatepark", query: "room=skatepark" },
   { name: "gridiron", query: "room=gridiron" },
@@ -1959,6 +1964,11 @@ const SHOTS: {
     query: "room=jazz-club&cam=-1,1.5,3,0.5,1.6,-7",
   },
   { name: "vinyl-vault", query: "room=vinyl-vault" },
+  // the sound crown (Meshy) arching behind the counter's clerk, from the shop floor
+  {
+    name: "vinyl-vault-crown",
+    query: "room=vinyl-vault&cam=2.2,2.0,3.4,5.8,1.3,-2.7",
+  },
   { name: "back-room", query: "room=back-room" },
   // the Meshy sunburst fireplace on the south wall of the west lounge
   {
@@ -1972,6 +1982,11 @@ const SHOTS: {
   { name: "tiki-bar", query: "room=tiki-bar" },
   { name: "thrift-temple", query: "room=thrift-temple" },
   { name: "espresso-lab", query: "room=espresso-lab" },
+  // the Meshy roaster on the back counter, over the bar from the cafe floor
+  {
+    name: "espresso-lab-roaster",
+    query: "room=espresso-lab&cam=-1.2,2.3,1.4,1,1.5,-5.6",
+  },
   // a finished barista shift: empty cups count as wrong orders, so the shift
   // ends after eight and the panel shows the pay slip (game/shifts.ts)
   {

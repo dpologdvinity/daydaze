@@ -291,6 +291,25 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^src\/client\/rooms\/(BackRoom\.tsx|backroom\/)|^src\/game\/backRoom\.ts$|^public\/models\/meshy\/back-room\//,
     ["back-room", "back-room-fireplace", "back-room-lounge"],
+  // the Starlight Galleria's Meshy runway arch and halo pedestals
+  [
+    /^src\/client\/rooms\/(Galleria\.tsx|galleria\/)|^src\/game\/galleria\.ts$|^public\/models\/meshy\/starlight-galleria\//,
+    "galleria-arch",
+  ],
+  // the Vinyl Vault's Meshy sound crown
+  [
+    /^src\/client\/rooms\/(VinylVault\.tsx|vinyl\/)|^src\/game\/vinylVault\.ts$|^public\/models\/meshy\/vinyl-vault\//,
+    "vinyl-vault-crown",
+  ],
+  // the Espresso Lab's Meshy roaster
+  [
+    /^src\/client\/rooms\/(EspressoLab\.tsx|espresso\/)|^src\/game\/espressoLab\.ts$|^public\/models\/meshy\/espresso-lab\//,
+    "espresso-lab-roaster",
+  ],
+  // Sucre's Meshy ribbon counter, the face of the pastry case
+  [
+    /^src\/client\/rooms\/(Patisserie\.tsx|patisserie\/)|^src\/game\/patisserie\.ts$|^public\/models\/meshy\/sucre-patisserie\//,
+    ["patisserie", "patisserie-case"],
   ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],

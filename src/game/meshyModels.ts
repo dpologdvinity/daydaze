@@ -58,9 +58,14 @@ export const MESHY_PROPS = {
   "skylark-star-pergola": "the-skylark",
   "jazz-club-brass-wall-sculpture": "jazz-club",
   "back-room-sunburst-fireplace": "back-room",
+  "galleria-celestial-runway-backdrop": "starlight-galleria",
+  "galleria-halo-pedestal": "starlight-galleria",
+  "vinyl-vault-sound-crown": "vinyl-vault",
+  "espresso-lab-celestial-roaster": "espresso-lab",
+  "sucre-patisserie-ribbon-counter": "sucre-patisserie",
 } as const satisfies Record<
   string,
-   | "food" | "mango" | "museum" | "starboard-marina" | "karaoke" | "the-speedway" | "boardwalk-arcade" | "surf-shack" | "skatepark" | "the-catwalk" | "club-pulse" | "orbit" | "violet-hour" | "la-noche" | "kamayan-hall" | "halo-halo-haus" | "purple-pandesal-bakery" | "little-manila-market-street" | "east-district-gate" | "east-district-roofline" | "arcade-square" | "glass-tower" | "exchange-block" | "gallery-44" | "glow-bowl" | "velvet-room" | "fairground-midway" | "kiddie-land" | "starlight-coaster" | "starship-ride" | "the-skylark" | "jazz-club" | "back-room"
+   | "food" | "mango" | "museum" | "starboard-marina" | "karaoke" | "the-speedway" | "boardwalk-arcade" | "surf-shack" | "skatepark" | "the-catwalk" | "club-pulse" | "orbit" | "violet-hour" | "la-noche" | "kamayan-hall" | "halo-halo-haus" | "purple-pandesal-bakery" | "little-manila-market-street" | "east-district-gate" | "east-district-roofline" | "arcade-square" | "glass-tower" | "exchange-block" | "gallery-44" | "glow-bowl" | "velvet-room" | "fairground-midway" | "kiddie-land" | "starlight-coaster" | "starship-ride" | "the-skylark" | "jazz-club" | "back-room" | "starlight-galleria" | "vinyl-vault" | "espresso-lab" | "sucre-patisserie"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;
