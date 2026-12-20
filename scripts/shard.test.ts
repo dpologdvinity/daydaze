@@ -22,6 +22,8 @@ test("extractTestTitles reads test titles in definition order", () => {
     "real city: Nightlife Row renders within the low-tier budget",
     "real city: beach renders within the low-tier budget",
     "real city: park gate renders within the low-tier budget",
+    "walk-in: the aquarium's seal show keeps the camera by the venue",
+    "walk-in: the museum's tour keeps the camera by the venue",
   ]);
 });
 
