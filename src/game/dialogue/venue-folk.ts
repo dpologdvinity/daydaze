@@ -4,14 +4,26 @@
 // written for its venue and tagged `when: { venue }` where a role serves two
 // rooms. Read through `pickLine`, never directly.
 
-import type { LineEntry, RoleBank } from "./types.ts";
+import { isOneOf } from "../typed.ts";
+import { SITUATION_IDS, type LineEntry, type RoleBank } from "./types.ts";
+
+/** Tags every plain line of `bank` with `venue`, so it is said only there. */
+function tagged(venue: string, bank: RoleBank): RoleBank {
+  const out: RoleBank = {};
+  for (const [situation, entries] of Object.entries(bank))
+    if (isOneOf(SITUATION_IDS, situation))
+      out[situation] = entries.map((e) =>
+        typeof e === "string" ? { text: e, when: { venue } } : e,
+      );
+  return out;
+}
 
 /** Tags each line of `lines` with a venue. */
 function at(venue: string, lines: readonly string[]): LineEntry[] {
   return lines.map((text) => ({ text, when: { venue } }));
 }
 
-export const nurseBank: RoleBank = {
+export const nurseBank: RoleBank = tagged("hospital", {
   "greeting-first": [
     "Hi there. Sign the clipboard, take a seat, and we'll call your name soon.",
     "Welcome to Daydaze Hospital. Is it a sprain, a sniffle, or a very dramatic fall?",
@@ -29,7 +41,7 @@ export const nurseBank: RoleBank = {
   tapped: [
     "I'm checking a chart. Give me one second, I'm almost at the good part.",
     "Need something? Blankets are in the cabinet, bad jokes are free.",
-    "The doctor is on rounds. She'll be back as soon as she finds her pen.",
+    "Someone will see you soon. Please wait where I can see you.",
     "Water is at the cooler. Drink some, you look like you've been running.",
     "Yes, the monitor beeps like that. No, it does not mean anything.",
     "Press the call button if you need me. Press it once. It counts.",
@@ -92,9 +104,9 @@ export const nurseBank: RoleBank = {
     "Long night, short staff, big hearts. We'll manage.",
     "The moon looks nice through the window. Take a second.",
   ],
-};
+});
 
-export const patientBank: RoleBank = {
+export const patientBank: RoleBank = tagged("hospital", {
   "greeting-first": [
     "Oh hi. Don't mind the wristband, it's more of a fashion statement.",
     "Hey. First time here? The sofa is lumpy, the magazines are old.",
@@ -151,9 +163,9 @@ export const patientBank: RoleBank = {
     "That's me. Off to a very long, very good nap.",
     "Goodbye! Don't forget your wristband, it's a keepsake.",
   ],
-};
+});
 
-export const inmateBank: RoleBank = {
+export const inmateBank: RoleBank = tagged("jail", {
   "greeting-first": [
     "Hey, new face. Take the bunk by the wall, the one by the door snores.",
     "Oh, you're in for a short one? Lucky. Pull up a bench.",
@@ -161,7 +173,7 @@ export const inmateBank: RoleBank = {
     "You play cards? Good. We're a bored table and a deck.",
     "Don't mind the staring. We're just surprised by new people.",
     "Hey. Rule one, don't touch the toilet paper stash. Rule two, see rule one.",
-    "Hi. I'm Tay. I know every crack in this ceiling by name.",
+    "Hi. I know every crack in this ceiling by name.",
     "Welcome. The TV only gets two channels and one is the weather.",
     "Hello, new guest. Sit, relax, and don't tap the bars. It's rude.",
     "Hey there. First day? You'll be fine, just keep your shoes on.",
@@ -210,7 +222,7 @@ export const inmateBank: RoleBank = {
     "Catch you later. Maybe over a real meal.",
     "Be good, be kind, be quick. Out you go.",
   ],
-};
+});
 
 export const carShopperBank: RoleBank = {
   "greeting-first": at("dealership", [
@@ -221,7 +233,7 @@ export const carShopperBank: RoleBank = {
     "Welcome to the showroom! I've been touching all the doors. Don't tell Gia.",
     "Hey. I came for a test drive and stayed for the turntables.",
     "Hi. My budget says hatchback, my heart says convertible.",
-    "Oh, hello. Don't mind me, I'm checking the cupholders. Very important.",
+    "Oh, hello. Don't mind me, I'm checking the cup holders. Very important.",
     "Hey, friend. Have you sat in the purple one? The seats hug back.",
     "Hello! I'm shopping with my sister. She says no, I say yes.",
     "Hi. I just want a car with a good radio and a cooler color.",
@@ -260,7 +272,7 @@ export const carShopperBank: RoleBank = {
     "Good luck with your pick, {name}. Name it something fun.",
     "See you on the road, hopefully in the red one.",
     "I'm off to think. And snack. Mostly snack.",
-    "Take care! Don't let them upsell you on mats.",
+    "Take care! Don't let them sell you floor mats.",
     "Heading out. The test drive can wait until tomorrow.",
     "Drive safe, wave at me if you see a purple one.",
     "Bye. If I buy it, you're my first passenger.",
@@ -330,7 +342,7 @@ export const thriftShopperBank: RoleBank = {
   ]),
 };
 
-export const tagPlayerBank: RoleBank = {
+export const tagPlayerBank: RoleBank = tagged("laser-tag", {
   "greeting-first": [
     "Oh, new recruit! Grab a vest from the rack and pick a color.",
     "Hey! Rule one, don't run. Rule two, you totally can run a little.",
@@ -362,7 +374,7 @@ export const tagPlayerBank: RoleBank = {
   idle: [
     "Wiping my hands on my pants. Sweaty palms, steady aim.",
     "Peeking around the pillar. Nobody. Nobody. Wait. Nobody.",
-    "Bzzt. My vest says I'm ready. I say I'm ready too.",
+    "Beep. My vest says I'm ready. I say I'm ready too.",
     "Stretching my trigger finger, a very serious warm-up.",
     "Neon everywhere. Even my shoelaces are glowing.",
     "I can hear the sound effects in my sleep.",
@@ -387,4 +399,122 @@ export const tagPlayerBank: RoleBank = {
     "Take care. Hydrate and stretch, it's the pro tip.",
     "See you on the field. I'll be the glowing one.",
   ],
-};
+});
+
+export const tagAttendantBank: RoleBank = tagged("laser-tag", {
+  "greeting-first": [
+    "Welcome to Photon Zone! Pick a vest from the rack and check in with me.",
+    "First round? I'll hand you a vest, a color and the three golden rules.",
+    "Hi there! Sixty seconds, black light, neon cover. You're going to love it.",
+    "Check-in is right here. Name, team color and a big dramatic nod.",
+    "Hey, recruit. Vests are on the left, lockers are behind you, fun is ahead.",
+    "Welcome in. Rule one, no running. Rule two, aim only at vests. Rule three, laugh.",
+    "Hi! The next briefing starts when the bench fills up. Grab a spot.",
+    "Good timing. We just reset the scoreboard, so everyone starts even.",
+    "Hello! Tie your shoes, tighten the strap, and try not to glow too hard.",
+    "Hey there. Teams are pink, cyan, lime and gold. Pick one and own it.",
+    "Welcome to the zone. Your blaster recharges fast, your nerves do not.",
+    "Hi! Bring your best strategy and your worst poker face.",
+  ],
+  tapped: [
+    "Blasters are checked, vests are charged, and the scoreboard is warm.",
+    "A round is sixty seconds. After that, I blow the whistle and hand out gloating rights.",
+    "Lost your vest strap? Try the floor by the rack. They fall off a lot.",
+    "Need a tip? Pillars are your friends. Corners are traps.",
+    "Yes, the floor really glows. No, it does not come off on your shoes.",
+    "Next group starts in a minute. Stretch your trigger finger.",
+    "The target range is just past the desk if you want to warm up first.",
+    "Don't tag the staff, please. We're wearing the plain black vests.",
+    "Water's by the bench. Hydrate before you play, not after you wheeze.",
+    "Everyone's welcome. First-timers usually win a round by accident.",
+    "If your vest buzzes, you've been hit. Shake it off and pop back out.",
+    "Questions, {name}? I have answers, and also a very comfy stool.",
+  ],
+  idle: [
+    "Wiping down the vests. Every one of them has a story and a sticker.",
+    "Counting recharges. Forty, forty-one. The blasters are hungry tonight.",
+    "The black light makes my name tag glow. I check it a lot.",
+    "Restacking the vest rack, color by color. It never stays done.",
+    "I can hear the arena from here. Pew, pew, and a very proud scream.",
+    "Sorting wristbands into little piles. The pile of pink is winning.",
+    "Another round starts soon. I love the five seconds of silence before it.",
+    "Somebody left a glow stick on the desk. Finders keepers, I guess.",
+    "Checking the scoreboard. Cyan is ahead, and the cyan team knows it.",
+    "I hum the countdown jingle all day. It follows me home.",
+    "Sneakers squeak, vests beep, and somebody is laughing. Good night.",
+    "Fixing a loose strap with my teeth. Do not tell my manager.",
+  ],
+  goodbye: [
+    "Thanks for playing! Drop your vest on the rack and take a sticker.",
+    "Good game. Come back for the next round, and bring friends to beat.",
+    "See you next time, {name}. Practice your corners.",
+    "Vests back on the hooks, please. Everyone gets a top score in my heart.",
+    "Bye! Hydrate, stretch, and tell the cyan team they were great.",
+    "Thanks for coming. Don't forget your phone, it's glowing under the bench.",
+    "Come back soon! Weekend rounds fill up fast.",
+    "Great round. Your aim got better in the last ten seconds.",
+    "Out you go! The sidewalk is dark and not at all glowing. Be careful.",
+    "See ya. The scoreboard remembers you, and so do I.",
+    "Take care! Wear sneakers next time, the floor loves a good slide.",
+    "Thanks, recruit. Go brag to someone who wasn't there.",
+  ],
+});
+
+export const salespersonBank: RoleBank = tagged("dealership", {
+  "greeting-first": [
+    "Welcome to Daydaze Motors! Look around, sit in anything, and ask me anything.",
+    "Hi there. Looking for something sporty, sensible, or shiny?",
+    "Welcome in. Coffee's free, test drives are free, and opinions are free.",
+    "Hello! Every car here has a story, and I know most of the endings.",
+    "Hey, shopper. Do you have a favorite color, or are you open to love at first sight?",
+    "Good to see you. Take your time. The turntables aren't going anywhere.",
+    "Hi! Trade-ins are welcome, and so are your questions about cup holders.",
+    "Welcome! Mention the year-end event and I'll pretend I just thought of the discount.",
+    "Hello, hello. Want to start with the red one, or with a coffee?",
+    "Hi! The saloon and the concept car are showpieces, but I'll let you stare.",
+    "Hey there. Budget first, dreams second. Then we find the middle.",
+    "Welcome to the floor. Doors open, seats adjust, nothing bites.",
+  ],
+  tapped: [
+    "The blue one has the best mileage, the purple one has the best mood.",
+    "Sure, climb in. Adjust the mirror, hold the wheel and look serious.",
+    "Financing talk is easy. Gia handles the desk, I handle the charm.",
+    "That one just came off the turntable. It's still showing off.",
+    "Ask about the warranty. I love explaining it with my hands.",
+    "A test drive is twenty minutes. You'll know in five.",
+    "The window stickers tell you everything, except how it feels.",
+    "I only recommend cars I'd park in front of my own place.",
+    "We keep it honest here. If it's not for you, I'll say so.",
+    "Trunk space, seat comfort or speed. Pick two, and I'll find the third.",
+    "I can see you eyeing the exotic one. It's a bold choice, {name}.",
+    "Coffee corner is by the west wall. Cream is cold, sugar is generous.",
+  ],
+  idle: [
+    "Straightening the price cards. Even a crooked card can lose a sale.",
+    "Dusting the hood of the red one. It looks good on dust, too.",
+    "I know every turntable by its squeak. That one hums a note.",
+    "Watching the aisle for a hopeful look. That is a lot of what I do.",
+    "Polishing a mirror with my sleeve. Do not tell Gia.",
+    "Counting cars. Eleven for sale, two on plinths, one in my dreams.",
+    "Humming along to the showroom radio. It only knows one song.",
+    "Checking my clipboard for a name I already know.",
+    "Waiting for the noon rush. It usually arrives at three.",
+    "Fixing a banner that never hangs straight. A fine hobby.",
+    "Tapping a tire with my shoe. It's a ritual, not a test.",
+    "Sipping cold coffee and watching a family pick a color.",
+  ],
+  goodbye: [
+    "Thanks for stopping by. Come back whenever the car bug bites.",
+    "Take a card, {name}. Call me when you decide, or even before.",
+    "Drive safe out there. Wave if you see me on the road.",
+    "Think it over. The cars will wait, and so will I.",
+    "Appreciate you coming. Bring a friend for a second opinion.",
+    "See you soon. The coffee will still be hot-ish.",
+    "Good luck with the decision. Trust your gut and your budget.",
+    "Take the brochure. It has pictures, and I drew the arrows.",
+    "Bye! Give that blue one a second thought tonight.",
+    "Thanks for visiting. May your next ride be a good one.",
+    "Come back for a test drive, even if you only come for the coffee.",
+    "See you around. Parking is always free for you.",
+  ],
+});

@@ -2,15 +2,27 @@
 // tappable TalkingNpc speaking from its role's lines, so a quiet room has
 // people at their posts, waiting, browsing and chatting.
 
-import { VENUE_CONTEXT, VENUE_PEOPLE } from "../../../game/venuePeople.ts";
+import {
+  VENUE_CONTEXT,
+  VENUE_PEOPLE,
+  type VenuePerson,
+} from "../../../game/venuePeople.ts";
+import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import type { RoomId } from "../../../game/rooms.ts";
+import type { JSX } from "react";
 import { TalkingNpc } from "./TalkingNpc.tsx";
 
-export function VenuePeople({ room }: { room: RoomId }) {
-  const context = VENUE_CONTEXT[room] ?? {};
+/**
+ * Draws every person `VENUE_PEOPLE` lists for `room`, each a tappable
+ * TalkingNpc (full doll up front, cheap figure behind) that speaks as their
+ * role in the room's context. Renders nothing for a room with no entry.
+ */
+export function VenuePeople({ room }: { room: RoomId }): JSX.Element {
+  const context: DialogueContext = VENUE_CONTEXT[room] ?? {};
+  const people: readonly VenuePerson[] = VENUE_PEOPLE[room] ?? [];
   return (
     <>
-      {(VENUE_PEOPLE[room] ?? []).map((p) => (
+      {people.map((p): JSX.Element => (
         <TalkingNpc
           key={p.seed}
           name={p.name}

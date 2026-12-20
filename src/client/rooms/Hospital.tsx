@@ -133,7 +133,7 @@ export function Hospital({ onPick }: { onPick: PickHandler }) {
           depth={0.45}
           height={0.85}
           yaw={Math.PI}
-          position={[0.4, 0, -3.6]}
+          position={[1.4, 0, -3.6]}
         />
         <Prop
           model="plant"

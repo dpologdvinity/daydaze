@@ -41,7 +41,9 @@ import {
   inmateBank,
   nurseBank,
   patientBank,
+  tagAttendantBank,
   tagPlayerBank,
+  salespersonBank,
   thriftShopperBank,
 } from "./venue-folk.ts";
 import type { DialogueRole, RoleBank } from "./types.ts";
@@ -92,4 +94,6 @@ export const LINE_BANKS: Record<DialogueRole, RoleBank> = {
   "car-shopper": carShopperBank,
   "thrift-shopper": thriftShopperBank,
   "tag-player": tagPlayerBank,
+  "tag-attendant": tagAttendantBank,
+  salesperson: salespersonBank,
 };

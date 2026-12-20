@@ -42,7 +42,7 @@ export const VENUE_CONTEXT: Partial<Record<RoomId, DialogueContext>> = {
 const SCRUBS = "#3aa6a0";
 const ORANGE = "#e8772e";
 const COAT = "#eef2f2";
-const SIT = { mood: "sit" } as const;
+const SIT = { mood: "sit", hold: "sit-upright" } as const;
 const CHAT = { move: "chatting" } as const;
 const FRONT = { figure: "doll" } as const;
 
@@ -148,7 +148,7 @@ export const VENUE_PEOPLE: Partial<Record<RoomId, readonly VenuePerson[]>> = {
       [-5.2, 0.05, 2.9],
       H,
       9105,
-      { ...SIT, hold: "sit-idle" },
+      { ...SIT, hold: "sit-crossed" },
     ),
     p(
       "Lena",
@@ -343,7 +343,7 @@ export const VENUE_PEOPLE: Partial<Record<RoomId, readonly VenuePerson[]>> = {
       FRONT,
     ),
     p(
-      "Joon",
+      "Jonah",
       "car-shopper",
       {
         hairStyle: "mop",
@@ -373,7 +373,7 @@ export const VENUE_PEOPLE: Partial<Record<RoomId, readonly VenuePerson[]>> = {
       9306,
     ),
     p(
-      "Theo",
+      "Thomas",
       "car-shopper",
       {
         hairStyle: "textured",
@@ -391,7 +391,7 @@ export const VENUE_PEOPLE: Partial<Record<RoomId, readonly VenuePerson[]>> = {
   "thrift-temple": [
     // a friend waiting on the sofa, a queue at the counter, browsers at the racks
     p(
-      "Odie",
+      "Ollie",
       "thrift-shopper",
       {
         hairStyle: "shag",
