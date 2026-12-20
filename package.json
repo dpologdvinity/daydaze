@@ -34,32 +34,32 @@
     "prepare": "lefthook install || true"
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=22.19.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@elevenlabs/elevenlabs-js": "^2.82.0",
+    "@elevenlabs/elevenlabs-js": "^2.84.0",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^24.19.4",
-    "@types/react": "^19.3.3",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "cspell": "^10.7.0",
     "dependency-cruiser": "^18.9.1",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
-    "knip": "^6.55.0",
-    "lefthook": "^2.3.2",
+    "knip": "^6.56.2",
+    "lefthook": "^2.3.3",
     "markdownlint-cli2": "^0.24.2",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.75.0",
-    "vite": "^8.4.2",
-    "wrangler": "^4.172.1"
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "wrangler": "^4.175.0"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
