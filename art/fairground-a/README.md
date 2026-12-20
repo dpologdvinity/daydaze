@@ -30,6 +30,14 @@ f783bbd9acf84d5e9112a2c6cf9b682d586f5011f2cabbaf96d5fabbc7b0de6f  starlight-coas
 dcab3c90fc232dd55433f72fa9a0e17130fbe7c23d86d2c0a8512dff766d23df  fairground-mango-comet-cart.glb
 ```
 
+## Kiddie Land (`public/models/meshy/kiddie-land/`)
+
+- `kiddie-land-star-signal.glb`: Sherbet Signal (enamel finish). Shown at 1.4x beside the lane to the toy train's station.
+
+```text
+536333b115ae7b76f010ea9eb05db10a84e2812e6a2680db0d15d04bffda4b02  kiddie-land-star-signal.glb
+```
+
 The archive also holds the variant generator and a manifest with the input and output
 checksums. [Creative variant sources][sources]
 

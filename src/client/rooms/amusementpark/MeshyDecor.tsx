@@ -7,6 +7,7 @@
 import { Suspense, type ReactNode } from "react";
 import * as THREE from "three";
 import {
+  KIDDIE_SIGNAL,
   MIDWAY_CART,
   STARLIGHT_CREST,
   STARLIGHT_PORTAL,
@@ -152,12 +153,41 @@ function MidwayDecor() {
   );
 }
 
+/** The Sherbet Signal by the lane to the toy train's station: a plain post and
+ * disc stand in for it while it loads or if it fails, on the same footing. */
+function KiddieDecor() {
+  const { at, yaw, size, model, footing } = KIDDIE_SIGNAL;
+  return (
+    <DecorProp
+      model={model}
+      position={[at[0], 0, at[1]]}
+      yaw={yaw}
+      size={size}
+      fallback={
+        <group position={[at[0], 0, at[1]]}>
+          <mesh position-y={0.12}>
+            <boxGeometry
+              args={[footing.half * 2, 0.24, footing.halfDepth * 2]}
+            />
+            <meshStandardMaterial color="#cfc6dc" />
+          </mesh>
+          <mesh position-y={size.height / 2}>
+            <cylinderGeometry args={[0.05, 0.05, size.height, 8]} />
+            <meshStandardMaterial color="#9fe3c4" />
+          </mesh>
+        </group>
+      }
+    />
+  );
+}
+
 /** The park's Meshy decor, venue by venue. */
 export function MeshyDecor() {
   return (
     <>
       <StarlightDecor />
       <MidwayDecor />
+      <KiddieDecor />
     </>
   );
 }

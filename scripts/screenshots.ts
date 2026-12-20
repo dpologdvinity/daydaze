@@ -2127,6 +2127,11 @@ const SHOTS: {
     query: "room=amusement-park&quality=low&cam=-3.6,2.4,-1.2,-10.9,1.1,-2",
   },
   {
+    // the star signal beside the lane to the toy train's station, from the lane's north end
+    name: "kiddie-signal",
+    query: "room=amusement-park&quality=low&cam=31.6,2.4,-11,30.3,1.2,-19",
+  },
+  {
     // Kiddie Land from the east lot: the toy train on its oval, the station
     name: "kiddie-land",
     query: "room=amusement-park&quality=low&at=31,-14&cam=29,5.5,-9,40,0.6,-22",

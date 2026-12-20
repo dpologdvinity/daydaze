@@ -16,10 +16,12 @@ export const MESHY_PROPS = {
   "starlight-coaster-roof-crest": "starlight-coaster",
   "starlight-coaster-queue-portal": "starlight-coaster",
   "fairground-mango-comet-cart": "fairground-midway",
+  "kiddie-land-star-signal": "kiddie-land",
 } as const satisfies Record<
   string,
   | "fairground-midway"
   | "food"
+  | "kiddie-land"
   | "mango"
   | "museum"
   | "starboard-marina"

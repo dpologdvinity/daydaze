@@ -112,6 +112,28 @@ function cartFootprint(): Vec2[] {
   );
 }
 
+// --- Kiddie Land ----------------------------------------------------------
+
+const SIGNAL_AT: Vec2 = [29.9, -18.6];
+/** The Sherbet Signal: a coral sun on a mint post over a low stone footing, 0.565
+ * x 0.505 m at its widest and 1.8 m tall, shown at 1.4x so it reads across the
+ * lot. It stands beside the way south to the toy train's station (the lane
+ * between the Haunted House's east wall at x 29 and the track's oval), facing
+ * the walkers who come down it. The footing, 0.52 m across, is the solid part. */
+export const KIDDIE_SIGNAL = {
+  model: "kiddie-land-star-signal",
+  at: SIGNAL_AT,
+  yaw: 0,
+  scale: 1.4,
+  size: {
+    width: 0.565 * 1.4,
+    depth: 0.505 * 1.4,
+    height: 1.8 * 1.4,
+  } satisfies DecorSize,
+  /** The footing's half width and half depth after scaling. */
+  footing: { half: 0.26 * 1.4, halfDepth: 0.253 * 1.4 },
+} as const;
+
 /** Everything the decor adds to the park's blockers (rooms.ts spreads it in). */
 export const PARK_DECOR_BLOCKERS: readonly (readonly Vec2[])[] = [
   ...STARLIGHT_STATION.posts.map((at) =>
@@ -119,4 +141,10 @@ export const PARK_DECOR_BLOCKERS: readonly (readonly Vec2[])[] = [
   ),
   ...portalLegs(),
   cartFootprint(),
+  box(
+    KIDDIE_SIGNAL.at[0] - KIDDIE_SIGNAL.footing.half,
+    KIDDIE_SIGNAL.at[1] - KIDDIE_SIGNAL.footing.halfDepth,
+    KIDDIE_SIGNAL.at[0] + KIDDIE_SIGNAL.footing.half,
+    KIDDIE_SIGNAL.at[1] + KIDDIE_SIGNAL.footing.halfDepth,
+  ),
 ];

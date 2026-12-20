@@ -2,8 +2,15 @@
 // walks to the rides it stands beside (and the rides' own sweeps) stay clear.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { newPose, RIDES, STARLIGHT_TRACK, trackPose } from "./amusementPark.ts";
 import {
+  KIDDIE_TRACK,
+  newPose,
+  RIDES,
+  STARLIGHT_TRACK,
+  trackPose,
+} from "./amusementPark.ts";
+import {
+  KIDDIE_SIGNAL,
   MIDWAY_CART,
   PARK_DECOR_BLOCKERS,
   STARLIGHT_CREST,
@@ -156,4 +163,37 @@ test("the midway's main route, its game counter and the exit stay open past the 
     for (const p of along([spawn, [tx, tz]]))
       assert.ok(!blocked(p), `${tx},${tz}: ${p}`);
   }
+});
+
+test("the star signal blocks the player at its footing, beside the lane", () => {
+  assert.ok(blocked(KIDDIE_SIGNAL.at));
+  // a step to the east of the footing is the lane
+  assert.ok(!blocked([KIDDIE_SIGNAL.at[0] + 1.2, KIDDIE_SIGNAL.at[1]]));
+});
+
+test("the lane to the toy train's station stays at least a body wide and reaches its ring", () => {
+  const ring = RIDES["kiddie-train"].spot;
+  const [, sz] = KIDDIE_SIGNAL.at;
+  // free width across the lane at the signal's own z, on a 5 cm grid
+  let free = 0;
+  for (let x = 29; x <= 34; x += 0.05) if (!blocked([x, sz])) free += 0.05;
+  assert.ok(free >= 1.4, `the lane is ${free.toFixed(2)} m wide at the signal`);
+  // from the lane's north end down to the ring, then onto the station platform
+  for (const p of along([[31.4, -11], [31.4, -19], ring]))
+    assert.ok(!blocked(p), String(p));
+  assert.ok(!blocked(ring));
+});
+
+test("the star signal stands clear of the toy train's sweep and its boarding ring", () => {
+  const [sx, sz] = KIDDIE_SIGNAL.at;
+  const pose = newPose();
+  let nearest = Infinity;
+  for (let d = 0; d < KIDDIE_TRACK.length; d += 0.1) {
+    trackPose(KIDDIE_TRACK, d, pose);
+    nearest = Math.min(nearest, Math.hypot(pose.x - sx, pose.z - sz));
+  }
+  // the engine is about 1.2 m wide at this scale: a meter and a half is clear
+  assert.ok(nearest > 3, `the track passes ${nearest.toFixed(2)} m away`);
+  const ring = RIDES["kiddie-train"].spot;
+  assert.ok(Math.hypot(ring[0] - sx, ring[1] - sz) > 2);
 });
