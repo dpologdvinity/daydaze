@@ -726,6 +726,12 @@ const paneTint = (lit: number, variant: number, cell = 0): string => {
   return `#${c(lit)}${c(variant)}${c((cell * 25 + 12) / 255)}`;
 };
 
+/** The atlas cell (0-9) of bay `bay`'s shop interior on a face whose seeded
+ * random is `base` (0..1): a step of 3 through the ten cells, so neighboring
+ * bays never repeat and a face covers up to ten photos. */
+export const shopPhotoCell = (base: number, bay: number): number =>
+  (Math.floor(base * 10) + bay * 3) % 10;
+
 /** The geometry of one building, grouped for RealBuildings' four materials. */
 /** A spot for a Meshy prop hung on a facade (MeshyStreet.tsx): world
  * position at street level 0 and the yaw that faces the wall's normal. */
@@ -1251,11 +1257,10 @@ export function buildingGeometry(
           f.door !== null && f.door >= i * bayW && f.door < (i + 1) * bayW;
         const inset = 0.25;
         // each bay of each face looks into its own photographed shop
-        // a step of 3 through the ten cells, so neighboring bays never repeat
-        const photo =
-          (Math.floor(r(Math.round(300 + f.n.x * 41 + f.n.z * 59)) * 10) +
-            i * 3) %
-          10;
+        const photo = shopPhotoCell(
+          r(Math.round(300 + f.n.x * 41 + f.n.z * 59)),
+          i,
+        );
         // reveal sides
         wall.quad(
           [
