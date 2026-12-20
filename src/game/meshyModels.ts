@@ -9,6 +9,10 @@ export const MESHY_PROPS = {
   jeepney: "museum",
   banig: "museum",
   "sari-sari": "museum",
+  "starboard-boardwalk-gateway": "starboard-marina",
+  "starboard-sail-monument": "starboard-marina",
+  "starboard-tide-gauge": "starboard-marina",
+  "daydaze-inshore-catch": "starboard-marina",
   "pulse-ribbon-dj-booth": "club-pulse",
   "pulse-faceted-portal": "club-pulse",
   "pulse-suspended-light-crown": "club-pulse",
@@ -21,6 +25,7 @@ export const MESHY_PROPS = {
   | "food"
   | "mango"
   | "museum"
+  | "starboard-marina"
   | "club-pulse"
   | "orbit"
   | "violet-hour"

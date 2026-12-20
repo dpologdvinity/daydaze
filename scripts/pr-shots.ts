@@ -151,6 +151,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "la-noche-stage",
     ],
   ],
+  [
+    /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
+    ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [

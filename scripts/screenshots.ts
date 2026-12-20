@@ -1730,6 +1730,21 @@ const SHOTS: {
   { name: "driving-range", query: "room=driving-range" },
   { name: "marina", query: "room=marina" },
   {
+    // from the promenade junction back to the gateway and the sail monument
+    name: "marina-gateway",
+    query: "room=marina&quality=low&cam=1.5,2.2,0.8,-0.8,2,8.4",
+  },
+  {
+    // the sail monument beside the first promenade junction
+    name: "marina-monument",
+    query: "room=marina&quality=low&cam=0.4,2.4,0.9,-3.3,1.3,4.3",
+  },
+  {
+    // the tide gauge and the inshore catch trophy beside the fishing spot
+    name: "marina-dock-decor",
+    query: "room=marina&quality=low&cam=0,1.7,-5.6,0,0.8,-10",
+  },
+  {
     // out past the dock end: the liner on the horizon, the tall ships beside the course
     name: "marina-fleet",
     query: "room=marina&view=room&cam=0,3.2,-8,0,5,-38",
