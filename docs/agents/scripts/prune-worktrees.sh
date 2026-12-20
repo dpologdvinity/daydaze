@@ -1,182 +1,100 @@
 #!/bin/bash
-# prune-worktrees.sh [--apply]: remove clean .worktrees/<name> directories and
-# delete their local branches when the branch has no open PR and either its
-# latest PR is MERGED/CLOSED or the branch is already an ancestor of
-# origin/main. Dry-run by default; pass --apply to remove anything.
+# Prune inactive clean worktrees, preserving ignored data and unrepresented commits.
+# Dry-run by default. --apply removes eligible worktrees and their local branches.
 set -euo pipefail
-
 apply=0
-while (($# > 0)); do
-  case "$1" in
-    --apply)
-      apply=1
-      ;;
-    -h|--help)
-      cat <<'EOF'
-Usage: prune-worktrees.sh [--apply]
-
-List (dry-run by default) or remove clean .worktrees/<name> directories whose
-branch has no open PR and either its latest PR is MERGED or CLOSED, or the
-branch is already an ancestor of origin/main, then delete each local branch.
-
-Options:
-  --apply    Actually remove eligible worktrees and delete their local branches.
-  -h, --help Show this help message.
-EOF
-      exit 0
-      ;;
-    *)
-      echo "Unknown option: $1" >&2
-      echo "Usage: prune-worktrees.sh [--apply]" >&2
-      exit 2
-      ;;
-  esac
-  shift
-done
-
-for cmd in git gh jq; do
-  if ! command -v "$cmd" >/dev/null 2>&1; then
-    echo "ERROR: required command not found: $cmd" >&2
-    exit 1
-  fi
-done
-
-if [[ -n "${DAYDAZE_MAIN:-}" ]]; then
-  M=$(cd "$DAYDAZE_MAIN" && pwd -P)
-else
-  script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
-  common_dir=$(git -C "$script_dir" rev-parse --path-format=absolute --git-common-dir)
-  M=$(cd "$(dirname "$common_dir")" && pwd -P)
-fi
-
-if [[ ! -d "$M/.git" && ! -f "$M/.git" ]]; then
-  echo "ERROR: $M is not a git repository" >&2
-  exit 1
-fi
-
-cd "$M"
+case "${1:-}" in
+  --apply) apply=1 ;;
+  -h|--help) echo 'Usage: prune-worktrees.sh [--apply] (dry-run by default)'; exit 0 ;;
+  '') ;;
+  *) echo 'Usage: prune-worktrees.sh [--apply]' >&2; exit 2 ;;
+esac
+(($# <= 1)) || exit 2
+for cmd in git gh jq flock; do command -v "$cmd" >/dev/null || exit 1; done
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+common_dir=$(git -C "$script_dir" rev-parse --path-format=absolute --git-common-dir)
+M=${DAYDAZE_MAIN:-$(dirname "$common_dir")}
+M=$(cd "$M" && pwd -P)
+common_dir=$(git -C "$M" rev-parse --path-format=absolute --git-common-dir)
 export GH_REPO=${GH_REPO:-$(git -C "$M" remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')}
+git -C "$M" fetch -q origin '+refs/heads/main:refs/remotes/origin/main'
+errors=0
 
-git -C "$M" fetch -q origin main
-
-pruned=0
-skipped_dirty=0
-kept=0
-
-process_worktree() {
-  local wt_path=$1
-  local branch=$2
-  local locked=$3
-  local name
-
-  [[ -n "$wt_path" ]] || return 0
-  # Never touch the main checkout or anything outside .worktrees/
-  [[ "$wt_path" != "$M" ]] || return 0
-  [[ "$wt_path" == "$M/.worktrees/"* ]] || return 0
-
-  name=${wt_path#"$M/.worktrees/"}
-
-  if [[ "$locked" == "1" ]]; then
-    printf 'LOCKED: skipping %s\n' "$name"
-    return 0
-  fi
-
-  if [[ -z "$branch" ]]; then
-    printf 'DETACHED: skipping %s\n' "$name"
-    return 0
-  fi
-
-  # Never touch main
-  if [[ "$branch" == "main" ]]; then
-    printf 'PROTECTED: skipping %s (%s)\n' "$name" "$branch"
-    return 0
-  fi
-
-  if [[ ! -d "$wt_path" ]]; then
-    printf 'MISSING: skipping %s (%s)\n' "$name" "$branch"
-    return 0
-  fi
-
-  if [[ -n "$(git -C "$wt_path" status --porcelain)" ]]; then
-    printf 'DIRTY: skipping %s (%s)\n' "$name" "$branch"
-    skipped_dirty=$((skipped_dirty + 1))
-    return 0
-  fi
-
-  local prs
-  if ! prs=$(gh pr list --head "$branch" --state all --limit 50 --json number,state,updatedAt); then
-    printf 'ERROR: gh pr list failed for %s (%s); skipping\n' "$name" "$branch" >&2
-    return 0
-  fi
-
-  local has_open
-  has_open=$(jq -r 'any(.[]; .state == "OPEN")' <<< "$prs")
-  if [[ "$has_open" == "true" ]]; then
-    kept=$((kept + 1))
-    return 0
-  fi
-
-  local latest latest_state="" latest_num=""
-  latest=$(jq -r 'sort_by(.updatedAt) | reverse | .[0] | if . then "\(.state) \(.number)" else "" end' <<< "$prs")
-  if [[ -n "$latest" ]]; then
-    latest_state=${latest%% *}
-    latest_num=${latest#* }
-  fi
-
-  local reason=""
-  if [[ "$latest_state" == "MERGED" || "$latest_state" == "CLOSED" ]]; then
-    reason="PR #$latest_num $latest_state"
-  elif git -C "$M" merge-base --is-ancestor "refs/heads/$branch" "refs/remotes/origin/main" 2>/dev/null; then
-    reason="ancestor of origin/main"
-  else
-    kept=$((kept + 1))
-    return 0
-  fi
-
-  if ((apply == 1)); then
-    printf 'PRUNING: %s (%s) [%s]\n' "$name" "$branch" "$reason"
-    if git -C "$M" worktree remove --force "$wt_path"; then
-      git -C "$M" branch -D "$branch" >/dev/null
-      pruned=$((pruned + 1))
-    else
-      printf 'ERROR: failed to remove worktree %s; keeping branch %s\n' "$wt_path" "$branch" >&2
-    fi
-  else
-    printf 'WOULD PRUNE: %s (%s) [%s]\n' "$name" "$branch" "$reason"
-    pruned=$((pruned + 1))
-  fi
+clean_worktree() {
+  local status ignored file
+  if ! status=$(git -C "$1" status --porcelain); then return 1; fi
+  [[ -z "$status" ]] || return 1
+  if ! ignored=$(git -C "$1" ls-files --others --ignored --exclude-standard); then return 1; fi
+  while IFS= read -r file; do
+    [[ -n "$file" ]] || continue
+    # Only the standard shared dependency/cache symlinks are disposable.
+    if [[ ( "$file" == node_modules || "$file" == .cache ) && -L "$1/$file" ]] &&
+       [[ $(readlink -f "$1/$file") == "$M/$file" ]]; then continue; fi
+    return 1
+  done <<< "$ignored"
 }
 
-wt_path=""
-branch=""
-locked=0
-while IFS= read -r line; do
-  if [[ -z "$line" ]]; then
-    process_worktree "$wt_path" "$branch" "$locked"
-    wt_path=""
-    branch=""
-    locked=0
-    continue
+eligible() {
+  local branch=$1 tip=$2 prs
+  # Explicit pagination and repository identity prevent fork/name collisions.
+  if ! prs=$(gh api --paginate --slurp \
+    "repos/$GH_REPO/pulls?state=all&head=${GH_REPO%%/*}:$branch&per_page=100"); then
+    echo "ERROR: PR lookup failed for $branch" >&2
+    return 2
   fi
+  if jq -e --arg repo "$GH_REPO" --arg branch "$branch" \
+    'any(.[][]; .head.repo.full_name == $repo and .head.ref == $branch and .state == "open")' \
+    <<< "$prs" >/dev/null; then return 1; fi
+  if git -C "$M" merge-base --is-ancestor "$tip" origin/main; then return 0; fi
+  # A squash-merged or explicitly closed PR can cover a non-ancestor tip.
+  jq -e --arg repo "$GH_REPO" --arg branch "$branch" --arg tip "$tip" \
+    'any(.[][]; .head.repo.full_name == $repo and .head.ref == $branch and .head.sha == $tip and .state == "closed")' \
+    <<< "$prs" >/dev/null
+}
+
+prune_worktree() {
+  local wt_path=$1 branch=$2 locked=$3 tip result
+  [[ "$wt_path" == "$M/.worktrees/"* && "$wt_path" != "$M" ]] || return 0
+  [[ -n "$branch" && "$branch" != main && "$locked" == 0 && -d "$wt_path" ]] || return 0
+  if ! clean_worktree "$wt_path"; then echo "KEEP: $wt_path (dirty, ignored data, or unknown status)"; return 0; fi
+  if ! tip=$(git -C "$wt_path" rev-parse HEAD); then errors=1; return 0; fi
+  if eligible "$branch" "$tip"; then :; else
+    result=$?; ((result != 2)) || errors=1
+    echo "KEEP: $wt_path ($branch)"; return 0
+  fi
+  if ((apply == 0)); then echo "WOULD PRUNE: $wt_path ($branch)"; return 0; fi
+  # Repeat checks after network I/O. Never force removal: Git checks again.
+  if ! clean_worktree "$wt_path" || [[ $(git -C "$wt_path" rev-parse HEAD) != "$tip" ]] ||
+     [[ $(git -C "$wt_path" symbolic-ref --short HEAD) != "$branch" ]]; then
+    echo "KEEP: $wt_path (changed during lookup)"; return 0
+  fi
+  if eligible "$branch" "$tip"; then :; else
+    result=$?; ((result != 2)) || errors=1; return 0
+  fi
+  if git -C "$M" worktree remove "$wt_path"; then
+    # Compare-and-delete cannot remove new commits made since eligibility checks.
+    if git -C "$M" update-ref -d "refs/heads/$branch" "$tip"; then
+      echo "PRUNED: $wt_path ($branch)"
+    else errors=1; fi
+  else errors=1; fi
+}
+
+process_worktree() {
+  local lock_fd lock_key
+  lock_key=$(printf '%s' "$1" | sha256sum | cut -c1-16)
+  exec {lock_fd}>"$common_dir/daydaze-cleanup-$lock_key.lock"
+  if flock -n "$lock_fd"; then prune_worktree "$@"; else echo "KEEP: $1 (active landing)"; fi
+  exec {lock_fd}>&-
+}
+
+wt_path=''; branch=''; locked=0
+while IFS= read -r line; do
   case "$line" in
-    worktree\ *)
-      wt_path=${line#worktree }
-      ;;
-    branch\ refs/heads/*)
-      branch=${line#branch refs/heads/}
-      ;;
-    locked|locked\ *)
-      locked=1
-      ;;
+    '') process_worktree "$wt_path" "$branch" "$locked"; wt_path=''; branch=''; locked=0 ;;
+    worktree\ *) wt_path=${line#worktree } ;;
+    branch\ refs/heads/*) branch=${line#branch refs/heads/} ;;
+    locked|locked\ *) locked=1 ;;
   esac
 done < <(git -C "$M" worktree list --porcelain)
-
-if [[ -n "$wt_path" ]]; then
-  process_worktree "$wt_path" "$branch" "$locked"
-fi
-
-if ((apply == 1)); then
-  printf 'Done: pruned %d worktree(s), kept %d, skipped %d dirty.\n' "$pruned" "$kept" "$skipped_dirty"
-else
-  printf 'Dry-run: %d worktree(s) eligible to prune, %d kept, %d dirty. Re-run with --apply to remove.\n' "$pruned" "$kept" "$skipped_dirty"
-fi
+[[ -z "$wt_path" ]] || process_worktree "$wt_path" "$branch" "$locked"
+exit "$errors"
