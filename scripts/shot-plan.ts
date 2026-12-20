@@ -167,6 +167,7 @@ export function shard(
 /** Renderer numbers screenshots.ts logs per shot (stats.jsonl lines). */
 export type ShotStats = {
   name: string;
+  quality?: "low" | "high" | "ultra";
   frames: number;
   calls: number;
   triangles: number;
@@ -182,7 +183,10 @@ function shotWarnings(name: string, s: ShotStats): string[] {
   const reasons: string[] = [];
   if (s.frames === 0) reasons.push("0 frames");
   const isLowTier =
-    !name.includes("quality-high") && !name.includes("quality-ultra");
+    s.quality === "low" ||
+    (s.quality === undefined &&
+      !name.includes("quality-high") &&
+      !name.includes("quality-ultra"));
   if (isLowTier && s.calls >= LOW_CALL_BUDGET)
     reasons.push(`${s.calls} calls (>=${LOW_CALL_BUDGET})`);
   if (isLowTier && s.triangles >= LOW_TRI_BUDGET)
@@ -227,7 +231,7 @@ export function galleryMarkdown(
   for (const f of images) {
     const name = f.replace(/\.(png|jpg)$/, "");
     const s = byName.get(name);
-    if (!s) continue;
+    if (!s || warningsByName.has(name)) continue;
     const reasons = shotWarnings(name, s);
     if (reasons.length) {
       warningsByName.set(name, reasons);
@@ -276,9 +280,9 @@ export function galleryMarkdown(
         '" alt="',
         alt,
         '"></a><br>`',
-        label,
+        escapeHtml(label),
         "`",
-        numbers,
+        escapeHtml(numbers).replace("&lt;br&gt;", "<br>"),
       ].join("");
     });
     for (let i = 0; i < cells.length; i += 2)
@@ -310,6 +314,10 @@ export function parseStats(text: string): ShotStats[] {
       )
         out.push({
           name: v.name,
+          ...("quality" in v &&
+          (v.quality === "low" || v.quality === "high" || v.quality === "ultra")
+            ? { quality: v.quality }
+            : {}),
           frames: v.frames,
           calls: v.calls,
           triangles: v.triangles,

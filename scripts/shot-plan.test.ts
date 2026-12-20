@@ -254,13 +254,61 @@ test("gallery flags over-budget and 0-frame low-tier shots but skips quality-hig
   assert.match(md, /`ok-room`<br>120 calls, 46k triangles \|/);
   assert.match(
     md,
-    /`heavy-calls`<br>250 calls, 50k triangles ⚠️ 250 calls \(>=250\)/,
+    /`heavy-calls`<br>250 calls, 50k triangles ⚠️ 250 calls \(&gt;=250\)/,
   );
   assert.match(
     md,
-    /`heavy-tris`<br>100 calls, 300k triangles ⚠️ 300k tris \(>=300k\)/,
+    /`heavy-tris`<br>100 calls, 300k triangles ⚠️ 300k tris \(&gt;=300k\)/,
   );
   assert.match(md, /`zero-frames`<br>10 calls, 1k triangles ⚠️ 0 frames/);
   assert.match(md, /`city-quality-high`<br>420 calls, 800k triangles \|/);
   assert.match(md, /`city-quality-ultra`<br>600 calls, 1200k triangles \|/);
+});
+
+test("requested quality overrides names and duplicate formats count once", () => {
+  const md = galleryMarkdown(
+    ["hero.png", "hero.jpg", "quality-high.png"],
+    [
+      {
+        name: "hero",
+        quality: "high",
+        frames: 10,
+        calls: 500,
+        triangles: 900000,
+        seconds: 2,
+      },
+      {
+        name: "quality-high",
+        quality: "low",
+        frames: 10,
+        calls: 500,
+        triangles: 900000,
+        seconds: 2,
+      },
+    ],
+    { ref: "main", sha: "1234567", repo: "o/r", time: "now" },
+  );
+  assert.match(md, /Warnings \(1\)/);
+  assert.doesNotMatch(md.split("\n## ")[0] ?? "", /`hero`/);
+  const duplicate = galleryMarkdown(
+    ["hero.png", "hero.jpg"],
+    [
+      {
+        name: "hero",
+        quality: "low",
+        frames: 0,
+        calls: 0,
+        triangles: 0,
+        seconds: 2,
+      },
+    ],
+    { ref: "main", sha: "1234567", repo: "o/r", time: "now" },
+  );
+  assert.match(duplicate, /Warnings \(1\)/);
+  assert.equal(
+    parseStats(
+      '{"name":"hero","quality":"ultra","frames":1,"calls":500,"triangles":900000,"seconds":1}',
+    )[0]?.quality,
+    "ultra",
+  );
 });
