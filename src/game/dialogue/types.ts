@@ -43,6 +43,14 @@ export const ROLE_IDS = [
   "pedestrian",
   "flash-mobber",
   "fan",
+  "nurse",
+  "patient",
+  "inmate",
+  "car-shopper",
+  "thrift-shopper",
+  "tag-player",
+  "tag-attendant",
+  "salesperson",
 ] as const;
 
 /** One of ROLE_IDS. */

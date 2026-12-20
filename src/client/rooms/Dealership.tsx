@@ -29,7 +29,10 @@ import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { Prop } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { VenueChats } from "./shared/VenueChats.tsx";
+import { VenuePeople } from "./shared/VenuePeople.tsx";
 import { CarMesh } from "./speedway/CarMesh.tsx";
 
 const { x0, x1, z0, z1 } = BOUNDS;
@@ -313,6 +316,35 @@ export function Dealership({ onPick }: { onPick: PickHandler }): JSX.Element {
         greet
         context={{ venue: "dealership", neighborhood: "uptown" }}
       />
+      <Suspense fallback={null}>
+        {/* plants either side of the door, a bin by the sales desk */}
+        <Prop
+          model="plant-tall"
+          dir="home"
+          width={0.7}
+          depth={0.7}
+          height={1.6}
+          position={[-3.5, 0, 7.2]}
+        />
+        <Prop
+          model="plant-tall"
+          dir="home"
+          width={0.7}
+          depth={0.7}
+          height={1.6}
+          position={[3.5, 0, 7.2]}
+        />
+        <Prop
+          model="trash"
+          dir="home"
+          width={0.35}
+          depth={0.35}
+          height={0.5}
+          position={[7.6, 0, 5.6]}
+        />
+      </Suspense>
+      <VenuePeople room="dealership" />
+      <VenueChats room="dealership" />
     </>
   );
 }
