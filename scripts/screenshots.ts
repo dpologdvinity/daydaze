@@ -1683,7 +1683,7 @@ const SHOTS: {
   // the Meshy trophy on its plinth, the shoe counter and right wall behind it
   {
     name: "bowling-trophy",
-    query: "room=bowling&cam=-1.6,1.7,9.9,2.4,1.15,8.6",
+    query: "room=bowling&cam=-3.4,1.75,9.9,2.2,0.85,8.8",
   },
   { name: "arcade-bar", query: "room=arcade-bar" },
   { name: "orbit", query: "room=orbit" },
