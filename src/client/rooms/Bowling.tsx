@@ -706,6 +706,29 @@ function Concourse() {
           args={[COUNTER.x1 - COUNTER.x0, 1.1, COUNTER.z1 - COUNTER.z0]}
         />
       </mesh>
+      {/* cyan underglow along the counter's foot and a pink band under the
+          top, so the body reads at night on the faces the room looks at */}
+      {[
+        {
+          at: [(COUNTER.x0 + COUNTER.x1) / 2, COUNTER.z1 + 0.01],
+          len: COUNTER.x1 - COUNTER.x0,
+          yaw: 0,
+        },
+        {
+          at: [COUNTER.x0 - 0.01, (COUNTER.z0 + COUNTER.z1) / 2],
+          len: COUNTER.z1 - COUNTER.z0,
+          yaw: Math.PI / 2,
+        },
+      ].map(({ at: [x, z], len, yaw }) => (
+        <group key={yaw} position={[x, 0, z]} rotation-y={yaw}>
+          <mesh position-y={0.05} material={PLINTH_CYAN}>
+            <boxGeometry args={[len, 0.05, 0.02]} />
+          </mesh>
+          <mesh position-y={0.98} material={PLINTH_PINK}>
+            <boxGeometry args={[len, 0.04, 0.02]} />
+          </mesh>
+        </group>
+      ))}
       <mesh
         position={[
           (COUNTER.x0 + COUNTER.x1) / 2,
