@@ -1,30 +1,30 @@
-name: Review threads
 # Post a `review-threads` commit status on PR heads reflecting unresolved
 # review threads. Because resolving a thread in the GitHub UI does not emit a
 # webhook event, a 15-minute schedule sweeps all open non-draft PRs so the
 # status flips green shortly after threads are resolved. This status is not in
 # main's required checks, so it surfaces red in `gh pr checks` without
 # deadlocking auto-merge.
+name: Review threads
 on:
-  pull_request_review:
-    types: [submitted, edited, dismissed]
-  pull_request_review_comment:
-    types: [created, edited, deleted]
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+  # Fork review events have read-only tokens. A separate signal workflow
+  # completes first; this default-branch workflow never runs PR code.
+  workflow_run:
+    workflows: [Review thread events]
+    types: [completed]
   schedule:
     - cron: "11,26,41,56 * * * *"
   workflow_dispatch:
 concurrency:
-  group: review-threads-${{ github.event.pull_request.number || 'sweep' }}
-  cancel-in-progress: true
+  group: review-threads
+  cancel-in-progress: false
 permissions:
   statuses: write
   pull-requests: read
 jobs:
   review-threads:
-    if: >-
-      github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch' ||
-      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -32,7 +32,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # Every run sweeps all PRs: a replaced pending run loses no events.
+          PR_NUMBER: ""
         run: |
           set -euo pipefail
 
@@ -64,8 +65,9 @@ jobs:
           # Emit tab-separated fields per PR:
           #   number, headRefOid, hasNextPage, unresolvedCount, currentState, currentDescription
           jq_filter=$(cat <<'EOF'
-            .headRefOid as $sha
-            | ([.commits.nodes[0].commit? | select(. != null and .oid == $sha) | .status.context] | .[0] // null) as $ctx
+            .number as $pr
+            | .headRefOid as $sha
+            | ([.commits.nodes[0].commit? | select(. != null and .oid == $sha) | .status.contexts[]? | select(.context == ("review-threads/" + ($pr | tostring)))] | .[0] // null) as $ctx
             | [
                 .number,
                 $sha,
@@ -90,7 +92,8 @@ jobs:
                         commit {
                           oid
                           status {
-                            context(name: "review-threads") {
+                            contexts {
+                              context
                               state
                               description
                             }
@@ -126,7 +129,8 @@ jobs:
                           commit {
                             oid
                             status {
-                              context(name: "review-threads") {
+                              contexts {
+                              context
                                 state
                                 description
                               }
@@ -170,7 +174,7 @@ jobs:
             fi
             echo "PR #$pr ($sha): $state — $desc"
             gh api -X POST "repos/$GH_REPO/statuses/$sha" \
-              -f context="review-threads" \
+              -f context="review-threads/$pr" \
               -f state="$state" \
               -f description="$desc" > /dev/null
           done <<< "$rows"
