@@ -1,8 +1,15 @@
 # Starboard Marina models
 
-The marina decorations are byte-for-byte copies of the optimized GLBs from
-the [archived creative variants][variants]. Copy the archived files to
-`public/models/meshy/starboard-marina/` (same names) to restore them.
+The four marina decorations are Meshy-generated creative variants (byte-for-byte
+copies of the optimized GLBs from the [archived creative variants][variants]).
+They are committed under `public/models/meshy/starboard-marina/`. To restore or
+verify them from the pinned archive commit (or a local `ARCHIVE_DIR` checkout),
+run:
+
+```sh
+node art/marina/fetch_starboard.mjs           # restore missing files and verify SHA-256
+node art/marina/fetch_starboard.mjs --verify  # verify existing files only
+```
 
 - `starboard-boardwalk-gateway.glb`: Indigo Landfall (`variants/creative/shore/`), at the landing's exit.
 - `starboard-sail-monument.glb`: Sunset Regatta (`variants/creative/shore/`), by the promenade junction.

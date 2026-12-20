@@ -2,7 +2,7 @@
 // a fleet of boats on the water.
 import { Stars, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import {
   BAR,
@@ -183,32 +183,130 @@ const { gateway, monument, gauge, trophy } = MARINA_DECOR;
 const decorAt = ([x, z]: readonly [number, number], y = 0) =>
   [x, y, z] as const;
 
-/** The Meshy decor: the boardwalk gateway at the exit, the sail monument by
- * the first promenade junction, a tide gauge and the inshore catch trophy by
- * the fishing spot. Optional, so a failed load leaves the dock as it was. */
-function MeshyDecor() {
+function GatewayFallback() {
+  const { at, size } = gateway;
+  const outer = size.width / 2;
+  const inner = outer * 0.458;
+  const pillarW = outer - inner;
+  const pillarX = (outer + inner) / 2;
   return (
-    <AssetBoundary>
-      <Suspense fallback={null}>
-        {[gateway, monument, gauge].map((d) => (
-          <Prop
-            key={d.model}
-            dir={meshyDir(d.model)}
-            model={d.model}
-            position={decorAt(d.at)}
-            yaw={d.yaw}
-            {...d.size}
-          />
-        ))}
+    <group position={[at[0], 0, at[1]]}>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[side * pillarX, size.height / 2, 0]}
+          material={TEAK}
+        >
+          <boxGeometry args={[pillarW, size.height, size.depth]} />
+        </mesh>
+      ))}
+      <mesh position={[0, size.height - 0.15, 0]} material={TEAK}>
+        <boxGeometry args={[size.width, 0.3, size.depth * 0.6]} />
+      </mesh>
+    </group>
+  );
+}
+
+function MonumentFallback() {
+  const { at, size } = monument;
+  const r = size.width / 2;
+  const plinthH = 0.4;
+  return (
+    <group position={[at[0], 0, at[1]]}>
+      <mesh position={[0, plinthH / 2, 0]} material={TEAK}>
+        <cylinderGeometry args={[r, r, plinthH, 12]} />
+      </mesh>
+      <mesh
+        position={[0, plinthH + (size.height - plinthH) / 2, 0]}
+        material={NAVY}
+      >
+        <cylinderGeometry
+          args={[r * 0.25, r * 0.4, size.height - plinthH, 10]}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+function GaugeFallback() {
+  const { at, size } = gauge;
+  const r = size.width / 2;
+  return (
+    <mesh position={[at[0], size.height / 2, at[1]]} material={NAVY}>
+      <cylinderGeometry args={[r, r, size.height, 8]} />
+    </mesh>
+  );
+}
+
+function DecorProp({
+  model,
+  position,
+  yaw,
+  size,
+  fallback,
+}: {
+  model: (typeof MARINA_DECOR)[keyof typeof MARINA_DECOR]["model"];
+  position: readonly [number, number, number];
+  yaw: number;
+  size: {
+    readonly width: number;
+    readonly depth: number;
+    readonly height: number;
+  };
+  fallback: ReactNode;
+}) {
+  return (
+    <AssetBoundary fallback={fallback}>
+      <Suspense fallback={fallback}>
         <Prop
-          dir={meshyDir(trophy.model)}
-          model={trophy.model}
-          position={decorAt(trophy.at, trophy.pedestal)}
-          yaw={trophy.yaw}
-          {...trophy.size}
+          dir={meshyDir(model)}
+          model={model}
+          position={position}
+          yaw={yaw}
+          {...size}
         />
       </Suspense>
     </AssetBoundary>
+  );
+}
+
+/** The Meshy decor: the boardwalk gateway at the exit, the sail monument by
+ * the first promenade junction, a tide gauge and the inshore catch trophy by
+ * the fishing spot. Each prop is isolated in its own error boundary with
+ * footprint-matched fallback geometry so a failed load never hides other props
+ * or leaves an invisible blocker. */
+function MeshyDecor() {
+  return (
+    <>
+      <DecorProp
+        model={gateway.model}
+        position={decorAt(gateway.at)}
+        yaw={gateway.yaw}
+        size={gateway.size}
+        fallback={<GatewayFallback />}
+      />
+      <DecorProp
+        model={monument.model}
+        position={decorAt(monument.at)}
+        yaw={monument.yaw}
+        size={monument.size}
+        fallback={<MonumentFallback />}
+      />
+      <DecorProp
+        model={gauge.model}
+        position={decorAt(gauge.at)}
+        yaw={gauge.yaw}
+        size={gauge.size}
+        fallback={<GaugeFallback />}
+      />
+      <DecorProp
+        model={trophy.model}
+        position={decorAt(trophy.at, trophy.pedestal)}
+        yaw={trophy.yaw}
+        size={trophy.size}
+        fallback={null}
+      />
+    </>
   );
 }
 const WATER_Y = -0.5;
