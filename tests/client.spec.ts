@@ -219,9 +219,11 @@ test("saved character looks restore every customization after reload", async ({
     exact: true,
   });
   await saveButton.click();
-  await expect(page.getByRole("status")).toContainText(
-    "Give the look a name first.",
-  );
+  await expect(
+    page
+      .getByRole("region", { name: "Saved looks", exact: true })
+      .getByRole("status"),
+  ).toContainText("Give the look a name first.");
   await page.getByRole("tab", { name: "Hair", exact: true }).click();
   const hair = page.getByRole("textbox", {
     name: "Hair color hex",
