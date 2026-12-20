@@ -6,6 +6,8 @@ import { ADULT_ROOMS } from "../src/game/age.ts";
 import { BUILDINGS } from "../src/game/city/layout.ts";
 import { spotFor } from "../src/game/city/spots.ts";
 import {
+  LOW_CALL_BUDGET,
+  LOW_TRI_BUDGET,
   expandShots,
   galleryMarkdown,
   parseStats,
@@ -172,5 +174,141 @@ test("the gallery groups images and shows their numbers", () => {
   assert.match(
     escaped,
     /<a href="https:\/\/x\.test\/r\?x=1&amp;y=2\/a&amp;b&quot;c&lt;d&gt;\.png"><img src="https:\/\/x\.test\/r\?x=1&amp;y=2\/a&amp;b&quot;c&lt;d&gt;\.png" alt="a&amp;b&quot;c&lt;d&gt;">/,
+  );
+  // normal low-tier shot gets no warning
+  assert.doesNotMatch(md, /⚠️/);
+});
+
+test("gallery flags over-budget and 0-frame low-tier shots but skips quality-high/ultra budgets", () => {
+  const meta = {
+    ref: "feat/test",
+    sha: "abcdef0123",
+    repo: "o/r",
+    time: "2026-11-18T00:00Z",
+  };
+  const md = galleryMarkdown(
+    [
+      "ok-room.png",
+      "heavy-calls.png",
+      "heavy-tris.png",
+      "zero-frames.png",
+      "city-quality-high.png",
+      "city-quality-ultra.png",
+    ],
+    [
+      {
+        name: "ok-room",
+        frames: 10,
+        calls: 120,
+        triangles: 46_000,
+        seconds: 5,
+      },
+      {
+        name: "heavy-calls",
+        frames: 10,
+        calls: LOW_CALL_BUDGET,
+        triangles: 50_000,
+        seconds: 5,
+      },
+      {
+        name: "heavy-tris",
+        frames: 10,
+        calls: 100,
+        triangles: LOW_TRI_BUDGET,
+        seconds: 5,
+      },
+      {
+        name: "zero-frames",
+        frames: 0,
+        calls: 10,
+        triangles: 1000,
+        seconds: 2,
+      },
+      {
+        name: "city-quality-high",
+        frames: 10,
+        calls: 420,
+        triangles: 800_000,
+        seconds: 9,
+      },
+      {
+        name: "city-quality-ultra",
+        frames: 10,
+        calls: 600,
+        triangles: 1_200_000,
+        seconds: 12,
+      },
+    ],
+    meta,
+  );
+
+  // header summary lists only the 3 flagged shots before the image sections
+  const header = md.split("\n## ")[0] ?? "";
+  assert.match(header, /⚠️ \*\*Warnings \(3\):\*\*/);
+  assert.match(header, /`heavy-calls` \(250 calls \(>=250\)\)/);
+  assert.match(header, /`heavy-tris` \(300k tris \(>=300k\)\)/);
+  assert.match(header, /`zero-frames` \(0 frames\)/);
+  assert.doesNotMatch(header, /ok-room|quality-high|quality-ultra/);
+
+  // cells show badges only for the flagged shots
+  assert.match(md, /`ok-room`<br>120 calls, 46k triangles \|/);
+  assert.match(
+    md,
+    /`heavy-calls`<br>250 calls, 50k triangles ⚠️ 250 calls \(&gt;=250\)/,
+  );
+  assert.match(
+    md,
+    /`heavy-tris`<br>100 calls, 300k triangles ⚠️ 300k tris \(&gt;=300k\)/,
+  );
+  assert.match(md, /`zero-frames`<br>10 calls, 1k triangles ⚠️ 0 frames/);
+  assert.match(md, /`city-quality-high`<br>420 calls, 800k triangles \|/);
+  assert.match(md, /`city-quality-ultra`<br>600 calls, 1200k triangles \|/);
+});
+
+test("requested quality overrides names and duplicate formats count once", () => {
+  const md = galleryMarkdown(
+    ["hero.png", "hero.jpg", "quality-high.png"],
+    [
+      {
+        name: "hero",
+        quality: "high",
+        frames: 10,
+        calls: 500,
+        triangles: 900000,
+        seconds: 2,
+      },
+      {
+        name: "quality-high",
+        quality: "low",
+        frames: 10,
+        calls: 500,
+        triangles: 900000,
+        seconds: 2,
+      },
+    ],
+    { ref: "main", sha: "1234567", repo: "o/r", time: "now" },
+  );
+  assert.match(md, /Warnings \(1\)/);
+  assert.doesNotMatch(md.split("\n## ")[0] ?? "", /`hero`/);
+  const duplicate = galleryMarkdown(
+    ["hero.png", "hero.jpg"],
+    [
+      {
+        name: "hero",
+        quality: "low",
+        frames: 0,
+        calls: 0,
+        triangles: 0,
+        seconds: 2,
+      },
+    ],
+    { ref: "main", sha: "1234567", repo: "o/r", time: "now" },
+  );
+  assert.match(duplicate, /Warnings \(1\)/);
+  assert.equal(
+    parseStats(
+      '{"name":"hero","quality":"ultra","frames":1,"calls":500,"triangles":900000,"seconds":1}',
+    )[0]?.quality,
+    "ultra",
   );
 });

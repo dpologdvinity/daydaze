@@ -13,6 +13,8 @@ import { buildHospital } from "./hospital/build.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop } from "./shared/Prop.tsx";
+import { VenueChats } from "./shared/VenueChats.tsx";
+import { VenuePeople } from "./shared/VenuePeople.tsx";
 
 /** Daydaze Hospital, with its sign, ward bed, nurses' station and waiting area. */
 export function Hospital({ onPick }: { onPick: PickHandler }) {
@@ -123,7 +125,36 @@ export function Hospital({ onPick }: { onPick: PickHandler }) {
           height={0.03}
           position={[3.55, 1.19, -2.45]}
         />
+        {/* a supply cart by the double doors, a second plant at the bed end */}
+        <Prop
+          model="tool_cart"
+          dir="nightlife"
+          width={0.7}
+          depth={0.45}
+          height={0.85}
+          yaw={Math.PI}
+          position={[1.4, 0, -3.6]}
+        />
+        <Prop
+          model="plant"
+          dir="home"
+          width={0.5}
+          depth={0.5}
+          height={1.0}
+          position={[-5.4, 0, -3.5]}
+        />
+        <Prop
+          model="trash"
+          dir="home"
+          width={0.3}
+          depth={0.3}
+          height={0.45}
+          shade="#8fb4b8"
+          position={[4.2, 0, 2.6]}
+        />
       </Suspense>
+      <VenuePeople room="hospital" />
+      <VenueChats room="hospital" />
     </>
   );
 }

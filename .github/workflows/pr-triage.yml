@@ -1,0 +1,410 @@
+# Hourly triage of open non-draft PRs:
+# - Ensures a single conflict marker comment exists when a PR conflicts with
+#   main, and removes it once the PR becomes mergeable again.
+# - Updates mergeable PRs whose `PR screenshots` `pick` job was cancelled
+#   (leaving `screenshot-review` failed), capped at 3 per run to avoid
+#   flooding the runner queue.
+name: PR triage
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: pr-triage
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: write
+
+jobs:
+  triage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Triage open pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LANDER_TOKEN: ${{ secrets.LANDER_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          node - <<'EOF'
+          "use strict";
+
+          const { execFileSync } = require("node:child_process");
+
+          const MARKER = "<!-- pr-triage-conflict -->";
+          const MAX_UPDATES = 3;
+          const repo = process.env.GH_REPO || "";
+          const [owner, name] = repo.split("/");
+          if (!owner || !name) {
+            throw new Error(`Invalid GH_REPO: ${repo}`);
+          }
+
+          const QUERY = `query($owner: String!, $name: String!, $after: String) {
+            repository(owner: $owner, name: $name) {
+              pullRequests(states: OPEN, baseRefName: "main", first: 30, after: $after) {
+                pageInfo { hasNextPage endCursor }
+                nodes {
+                  number
+                  headRefName
+                  isDraft
+                  isCrossRepository
+                  mergeable
+                  headRefOid
+                  comments(last: 100) {
+                    pageInfo { hasPreviousPage }
+                    nodes {
+                      databaseId
+                      author { login }
+                      body
+                    }
+                  }
+                  commits(last: 1) {
+                    nodes {
+                      commit {
+                        oid
+                        statusCheckRollup {
+                          contexts(first: 100) {
+                            pageInfo { hasNextPage endCursor }
+                            nodes {
+                              __typename
+                              ... on CheckRun {
+                                name
+                                status
+                                conclusion
+                                databaseId
+                                checkSuite {
+                                  workflowRun {
+                                    databaseId
+                                    workflow {
+                                      name
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }`;
+
+          function gh(args, { input, env } = {}) {
+            const attempts = args[0] === "api" && !args.includes("--method") ? 3 : 1;
+            for (let attempt = 1; ; attempt++) {
+              try {
+                return execFileSync("gh", args, {
+                  encoding: "utf8",
+                  input,
+                  env: env || process.env,
+                  maxBuffer: 20 * 1024 * 1024,
+                });
+              } catch (error) {
+                if (attempt >= attempts) throw error;
+                Atomics.wait(
+                  new Int32Array(new SharedArrayBuffer(4)),
+                  0,
+                  0,
+                  attempt * 1000,
+                );
+              }
+            }
+          }
+
+          function allContexts(pr, connection) {
+            const contexts = [...(connection?.nodes || [])];
+            let page = connection?.pageInfo;
+            while (page?.hasNextPage) {
+              const query = `query($owner:String!,$name:String!,$sha:GitObjectID!,$after:String!){
+                repository(owner:$owner,name:$name){object(oid:$sha){... on Commit{
+                  statusCheckRollup{contexts(first:100,after:$after){
+                    pageInfo{hasNextPage endCursor}
+                    nodes {
+                              __typename
+                              ... on CheckRun {
+                                name
+                                status
+                                conclusion
+                                databaseId
+                                checkSuite {
+                                  workflowRun {
+                                    databaseId
+                                    workflow {
+                                      name
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                  }}
+                }}}
+              }`;
+              const res = JSON.parse(
+                gh([
+                  "api",
+                  "graphql",
+                  "-f",
+                  `query=${query}`,
+                  "-f",
+                  `owner=${owner}`,
+                  "-f",
+                  `name=${name}`,
+                  "-f",
+                  `sha=${pr.headRefOid}`,
+                  "-f",
+                  `after=${page.endCursor}`,
+                ]),
+              );
+              const next = res.data?.repository?.object?.statusCheckRollup?.contexts;
+              if (!next) throw new Error("Check pagination returned no connection");
+              contexts.push(...next.nodes);
+              page = next.pageInfo;
+            }
+            return contexts;
+          }
+
+          function fetchOpenPrs() {
+            const prs = [];
+            let after = null;
+            while (true) {
+              const args = [
+                "api",
+                "graphql",
+                "-f",
+                `query=${QUERY}`,
+                "-f",
+                `owner=${owner}`,
+                "-f",
+                `name=${name}`,
+              ];
+              if (after) args.push("-f", `after=${after}`);
+              const res = JSON.parse(gh(args));
+              const conn = res?.data?.repository?.pullRequests;
+              if (!conn) throw new Error("PR query returned no connection");
+              prs.push(...(conn.nodes || []));
+              if (!conn.pageInfo?.hasNextPage) break;
+              after = conn.pageInfo.endCursor;
+            }
+            return prs;
+          }
+
+          function findMarkerComments(pr) {
+            let comments;
+            if (pr.comments?.pageInfo?.hasPreviousPage) {
+              comments = JSON.parse(
+                gh([
+                  "api",
+                  `repos/${repo}/issues/${pr.number}/comments`,
+                  "--paginate",
+                  "--slurp",
+                ]),
+              )
+                .flat()
+                .map((comment) => ({
+                  databaseId: comment.id,
+                  body: comment.body,
+                  author: comment.user,
+                }));
+            } else {
+              comments = pr.comments?.nodes || [];
+            }
+            return comments.filter(
+              (c) =>
+                c.author?.login === "github-actions[bot]" &&
+                typeof c.body === "string" &&
+                c.body.includes(MARKER),
+            );
+          }
+
+          function latestCheckRun(contexts, predicate) {
+            const matches = contexts
+              .filter((c) => c?.__typename === "CheckRun" && predicate(c))
+              .sort((a, b) => b.databaseId - a.databaseId);
+            return matches[0] || null;
+          }
+
+          const prs = fetchOpenPrs().filter((pr) => pr && !pr.isDraft);
+          console.log(`Found ${prs.length} open non-draft PR(s).`);
+
+          let updated = 0;
+          let failures = 0;
+          for (const pr of prs) {
+            try {
+              const markerComments = findMarkerComments(pr);
+
+              if (pr.mergeable === "CONFLICTING") {
+                const body = [
+                  MARKER,
+                  `Branch \`${pr.headRefName}\` has conflicts with \`main\`. Please merge \`main\` and resolve the conflicts so checks can run.`,
+                ].join("\n");
+
+                if (markerComments.length === 0) {
+                  gh(
+                    [
+                      "api",
+                      "--method",
+                      "POST",
+                      `repos/${repo}/issues/${pr.number}/comments`,
+                      "--input",
+                      "-",
+                    ],
+                    { input: JSON.stringify({ body }) },
+                  );
+                  console.log(`#${pr.number}: posted conflict comment.`);
+                } else {
+                  const [first, ...extras] = markerComments;
+                  if (first.body !== body) {
+                    gh(
+                      [
+                        "api",
+                        "--method",
+                        "PATCH",
+                        `repos/${repo}/issues/comments/${first.databaseId}`,
+                        "--input",
+                        "-",
+                      ],
+                      { input: JSON.stringify({ body }) },
+                    );
+                    console.log(`#${pr.number}: updated conflict comment.`);
+                  } else {
+                    console.log(`#${pr.number}: conflict comment already present.`);
+                  }
+                  for (const extra of extras) {
+                    gh([
+                      "api",
+                      "--method",
+                      "DELETE",
+                      `repos/${repo}/issues/comments/${extra.databaseId}`,
+                    ]);
+                    console.log(
+                      `#${pr.number}: deleted duplicate conflict comment ${extra.databaseId}.`,
+                    );
+                  }
+                }
+                continue;
+              }
+
+              if (pr.mergeable !== "MERGEABLE") {
+                console.log(`#${pr.number}: mergeable=${pr.mergeable}; skipping.`);
+                continue;
+              }
+
+              for (const comment of markerComments) {
+                gh([
+                  "api",
+                  "--method",
+                  "DELETE",
+                  `repos/${repo}/issues/comments/${comment.databaseId}`,
+                ]);
+                console.log(
+                  `#${pr.number}: removed resolved conflict comment ${comment.databaseId}.`,
+                );
+              }
+
+              const headCommit = pr.commits?.nodes?.[0]?.commit;
+              if (!headCommit || headCommit.oid !== pr.headRefOid) continue;
+              const contexts = allContexts(pr, headCommit.statusCheckRollup?.contexts);
+
+              const pickRun = latestCheckRun(
+                contexts,
+                (c) =>
+                  c.name === "pick" &&
+                  c.checkSuite?.workflowRun?.workflow?.name === "PR screenshots",
+              );
+              const reviewRun = latestCheckRun(
+                contexts,
+                (c) =>
+                  c.name === "screenshot-review" &&
+                  c.checkSuite?.workflowRun?.workflow?.name === "PR screenshots",
+              );
+
+              if (
+                pickRun?.conclusion === "CANCELLED" &&
+                reviewRun?.conclusion === "FAILURE"
+              ) {
+                if (pr.isCrossRepository) {
+                  console.log(`#${pr.number}: skipping update-branch on fork PR.`);
+                  continue;
+                }
+                if (updated >= MAX_UPDATES) {
+                  console.log(
+                    `#${pr.number}: needs branch update (PR screenshots pick CANCELLED, screenshot-review FAILURE), deferred by cap (${MAX_UPDATES}).`,
+                  );
+                  continue;
+                }
+                const updateToken = process.env.LANDER_TOKEN;
+                if (!updateToken)
+                  throw new Error(
+                    "LANDER_TOKEN is required to trigger replacement checks",
+                  );
+                // Count attempts, including failures, so recovery cannot flood runners.
+                updated++;
+                try {
+                  gh(
+                    [
+                      "api",
+                      "--method",
+                      "PUT",
+                      `repos/${repo}/pulls/${pr.number}/update-branch`,
+                      "-f",
+                      `expected_head_sha=${pr.headRefOid}`,
+                    ],
+                    {
+                      env: { ...process.env, GH_TOKEN: updateToken },
+                    },
+                  );
+                  console.log(
+                    `#${pr.number}: updated branch to re-run cancelled PR screenshots.`,
+                  );
+                } catch (err) {
+                  const msg = err instanceof Error ? err.message : String(err);
+                  if (!/no new commits|already up.to.date|not behind/i.test(msg))
+                    throw err;
+                  const current = gh([
+                    "pr",
+                    "view",
+                    String(pr.number),
+                    "--json",
+                    "headRefOid",
+                    "--jq",
+                    ".headRefOid",
+                  ]).trim();
+                  if (current !== pr.headRefOid) {
+                    console.log(`#${pr.number}: head changed; deferring recovery.`);
+                    continue;
+                  }
+                  const run = pickRun.checkSuite.workflowRun.databaseId;
+                  gh(
+                    [
+                      "api",
+                      "--method",
+                      "POST",
+                      `repos/${repo}/actions/runs/${run}/rerun`,
+                    ],
+                    {
+                      env: { ...process.env, GH_TOKEN: updateToken },
+                    },
+                  );
+                  console.log(`#${pr.number}: reran screenshot workflow ${run}.`);
+                }
+              }
+            } catch (error) {
+              failures++;
+              console.error(
+                `::error::PR #${pr.number}: ${error instanceof Error ? error.message : String(error)}`,
+              );
+            }
+          }
+          if (failures) process.exitCode = 1;
+
+          console.log(`Triage complete. Branches updated: ${updated}/${MAX_UPDATES}.`);
+          EOF
