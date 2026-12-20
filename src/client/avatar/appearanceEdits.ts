@@ -13,6 +13,7 @@ type Original = {
   visible: boolean;
   geometryCopy: THREE.BufferGeometry | null;
   materials: THREE.Material[];
+  colorOverride: boolean;
 };
 export type AppearancePart = {
   key: string;
@@ -40,7 +41,11 @@ function transformGeometry(
     g.setAttribute(name, new THREE.BufferAttribute(values, 3));
   }
   const q = new THREE.Quaternion().setFromEuler(
-    new THREE.Euler(...edit.rotation.map(THREE.MathUtils.degToRad)),
+    new THREE.Euler(
+      THREE.MathUtils.degToRad(edit.rotation[0]),
+      THREE.MathUtils.degToRad(edit.rotation[1]),
+      THREE.MathUtils.degToRad(edit.rotation[2]),
+    ),
   );
   const matrix = new THREE.Matrix4()
     .makeTranslation(...edit.position)
@@ -106,10 +111,37 @@ function changeMaterial(material: THREE.Material, edit: PartEdit) {
   material.needsUpdate = true;
 }
 
+const MATERIAL_MAPS = [
+  "map",
+  "normalMap",
+  "alphaMap",
+  "roughnessMap",
+  "metalnessMap",
+  "aoMap",
+  "emissiveMap",
+  "bumpMap",
+  "displacementMap",
+  "envMap",
+] as const;
+function hasMaterialEdit(edit: PartEdit | undefined) {
+  return (
+    edit &&
+    (edit.color !== null ||
+      edit.opacity !== null ||
+      edit.roughness !== null ||
+      edit.metalness !== null ||
+      edit.alphaTest !== null ||
+      edit.doubleSided !== null ||
+      edit.wireframe)
+  );
+}
+
 /** A doll owns one registry, updated when a part mounts or an editor changes. */
 export class AppearanceEdits {
   private settings: AppearanceSettings = { version: 1, parts: {}, bones: {} };
   private parts = new Map<string, Original[]>();
+  private materialCopies = new Set<Original>();
+  private hiddenMeshes = new Set<THREE.Mesh>();
 
   register(key: string, meshes: THREE.Mesh[] | null) {
     for (const old of this.parts.get(key) ?? []) this.restore(old);
@@ -122,6 +154,7 @@ export class AppearanceEdits {
       visible: mesh.visible,
       geometryCopy: null,
       materials: [],
+      colorOverride: false,
     }));
     originals.forEach(({ mesh }, index) => {
       mesh.userData.appearancePart = key;
@@ -150,6 +183,34 @@ export class AppearanceEdits {
     }
   }
 
+  /** Face paint arrives asynchronously after a body mounts. Keep texture
+   * pointers current without overwriting the artist's material overrides. */
+  synchronize() {
+    for (const mesh of this.hiddenMeshes) mesh.visible = false;
+    for (const original of this.materialCopies) {
+      for (let index = 0; index < original.materials.length; index++) {
+        const copy = original.materials[index];
+        const source = Array.isArray(original.material)
+          ? original.material[index]
+          : original.material;
+        if (
+          !(source instanceof THREE.MeshStandardMaterial) ||
+          !(copy instanceof THREE.MeshStandardMaterial)
+        )
+          continue;
+        let changed = false;
+        for (const key of MATERIAL_MAPS) {
+          if (copy[key] !== source[key]) {
+            copy[key] = source[key];
+            changed = true;
+          }
+        }
+        if (!original.colorOverride) copy.color.copy(source.color);
+        if (changed) copy.needsUpdate = true;
+      }
+    }
+  }
+
   dispose() {
     for (const originals of this.parts.values())
       for (const original of originals) this.restore(original);
@@ -157,6 +218,8 @@ export class AppearanceEdits {
   }
 
   private restore(original: Original) {
+    this.materialCopies.delete(original);
+    this.hiddenMeshes.delete(original.mesh);
     original.mesh.geometry = original.geometry;
     original.mesh.material = original.material;
     original.mesh.visible = original.visible;
@@ -193,24 +256,29 @@ export class AppearanceEdits {
       }
       original.mesh.geometry = g;
       original.geometryCopy = g;
-      const sources = Array.isArray(original.material)
-        ? original.material
-        : [original.material];
-      original.materials = sources.map((source) => {
-        const material = source.clone();
-        material.onBeforeCompile = source.onBeforeCompile;
-        material.customProgramCacheKey = source.customProgramCacheKey;
-        if (partEdit) changeMaterial(material, partEdit);
-        if (meshEdit) changeMaterial(material, meshEdit);
-        return material;
-      });
-      original.mesh.material = Array.isArray(original.material)
-        ? original.materials
-        : (original.materials[0] ?? original.material);
+      if (hasMaterialEdit(partEdit) || hasMaterialEdit(meshEdit)) {
+        const sources = Array.isArray(original.material)
+          ? original.material
+          : [original.material];
+        original.colorOverride = Boolean(partEdit?.color || meshEdit?.color);
+        original.materials = sources.map((source) => {
+          const material = source.clone();
+          material.onBeforeCompile = source.onBeforeCompile;
+          material.customProgramCacheKey = source.customProgramCacheKey;
+          if (partEdit) changeMaterial(material, partEdit);
+          if (meshEdit) changeMaterial(material, meshEdit);
+          return material;
+        });
+        original.mesh.material = Array.isArray(original.material)
+          ? original.materials
+          : (original.materials[0] ?? original.material);
+        this.materialCopies.add(original);
+      }
       original.mesh.visible =
         original.visible &&
         (partEdit?.visible ?? true) &&
         (meshEdit?.visible ?? true);
+      if (!original.mesh.visible) this.hiddenMeshes.add(original.mesh);
     });
   }
 }

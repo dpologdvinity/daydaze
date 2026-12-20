@@ -80,7 +80,9 @@ must be self-contained GLB version 2, with embedded textures, under 80 MB.
 Meshopt compression is supported. For an unsupported compressed file, export
 an uncompressed self-contained GLB and try again.
 
-The lab starts the model at 35 cm wide, centered near the head. Choose
+The lab starts the model at 35 cm wide, centered near the head.
+**Hide game hair** removes the existing hairstyle while fitting a head
+attachment; turn it off for earrings, hats and other additions. Choose
 **Attach to**:
 
 - **Head** for hair, hats, earrings and face accessories.

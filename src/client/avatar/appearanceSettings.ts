@@ -69,6 +69,45 @@ const safeKey = (key: string) =>
   key.length <= 2048 &&
   !["__proto__", "constructor", "prototype"].includes(key);
 
+function isPartEdit(value: unknown): value is PartEdit {
+  if (!isRecord(value)) return false;
+  return (
+    isTriple(value.position, -10, 10) &&
+    isTriple(value.rotation, -360, 360) &&
+    isTriple(value.scale, 0.01, 20) &&
+    typeof value.visible === "boolean" &&
+    typeof value.wireframe === "boolean" &&
+    (value.color === null ||
+      (typeof value.color === "string" &&
+        /^#[\da-f]{6}$/i.test(value.color))) &&
+    (value.doubleSided === null || typeof value.doubleSided === "boolean") &&
+    [value.opacity, value.roughness, value.metalness, value.alphaTest].every(
+      (n) => n === null || finite(n, 0, 1),
+    )
+  );
+}
+function cleanDefaults(value: unknown): AppearanceSettings["defaults"] | null {
+  if (value === undefined) return {};
+  if (!isRecord(value)) return null;
+  const defaults: NonNullable<AppearanceSettings["defaults"]> = {};
+  for (const [build, baseline] of Object.entries(value)) {
+    if (
+      (build !== "feminine" && build !== "masculine") ||
+      !isRecord(baseline) ||
+      !isRecord(baseline.body) ||
+      typeof baseline.face !== "string" ||
+      !decodeFace(baseline.face)
+    )
+      return null;
+    const sourceBody = baseline.body;
+    const body = cleanBody(sourceBody);
+    if (BODY_TRAITS.some((trait) => body[trait] !== sourceBody[trait]))
+      return null;
+    defaults[build] = { body, face: baseline.face };
+  }
+  return defaults;
+}
+
 /** Reject a bad document as a whole rather than silently losing someone's edits. */
 export function cleanAppearance(value: unknown): AppearanceSettings | null {
   if (
@@ -84,43 +123,20 @@ export function cleanAppearance(value: unknown): AppearanceSettings | null {
   )
     return null;
   const parts: Record<string, PartEdit> = {};
-  for (const [key, p] of Object.entries(value.parts)) {
-    if (
-      !safeKey(key) ||
-      !isRecord(p) ||
-      !isTriple(p.position, -10, 10) ||
-      !isTriple(p.rotation, -360, 360) ||
-      !isTriple(p.scale, 0.01, 20) ||
-      typeof p.visible !== "boolean" ||
-      typeof p.wireframe !== "boolean"
-    )
-      return null;
-    if (
-      p.color !== null &&
-      (typeof p.color !== "string" || !/^#[\da-f]{6}$/i.test(p.color))
-    )
-      return null;
-    if (p.doubleSided !== null && typeof p.doubleSided !== "boolean")
-      return null;
-    if (
-      ![p.opacity, p.roughness, p.metalness, p.alphaTest].every(
-        (n) => n === null || finite(n, 0, 1),
-      )
-    )
-      return null;
-    // The checks above validate the fields; build a fresh object without extra keys.
+  for (const [key, part] of Object.entries(value.parts)) {
+    if (!safeKey(key) || !isPartEdit(part)) return null;
     parts[key] = {
-      position: [...p.position],
-      rotation: [...p.rotation],
-      scale: [...p.scale],
-      visible: p.visible,
-      wireframe: p.wireframe,
-      color: typeof p.color === "string" ? p.color : null,
-      opacity: typeof p.opacity === "number" ? p.opacity : null,
-      roughness: typeof p.roughness === "number" ? p.roughness : null,
-      metalness: typeof p.metalness === "number" ? p.metalness : null,
-      alphaTest: typeof p.alphaTest === "number" ? p.alphaTest : null,
-      doubleSided: typeof p.doubleSided === "boolean" ? p.doubleSided : null,
+      position: [...part.position],
+      rotation: [...part.rotation],
+      scale: [...part.scale],
+      visible: part.visible,
+      color: part.color,
+      opacity: part.opacity,
+      roughness: part.roughness,
+      metalness: part.metalness,
+      alphaTest: part.alphaTest,
+      doubleSided: part.doubleSided,
+      wireframe: part.wireframe,
     };
   }
   const bones: Record<string, Triple> = {};
@@ -132,37 +148,11 @@ export function cleanAppearance(value: unknown): AppearanceSettings | null {
       return null;
     bones[key] = [...scale];
   }
-  const defaults: NonNullable<AppearanceSettings["defaults"]> = {};
-  if (value.defaults !== undefined) {
-    if (!isRecord(value.defaults)) return null;
-    for (const [build, baseline] of Object.entries(value.defaults)) {
-      if (
-        (build !== "feminine" && build !== "masculine") ||
-        !isRecord(baseline) ||
-        !isRecord(baseline.body) ||
-        typeof baseline.face !== "string" ||
-        !decodeFace(baseline.face)
-      )
-        return null;
-      const sourceBody = baseline.body;
-      const body = cleanBody(sourceBody);
-      if (BODY_TRAITS.some((trait) => body[trait] !== sourceBody[trait]))
-        return null;
-      defaults[build] = { body, face: baseline.face };
-    }
-  }
+  const defaults = cleanDefaults(value.defaults);
+  if (!defaults) return null;
   return Object.keys(defaults).length
     ? { version: 1, parts, bones, defaults }
     : { version: 1, parts, bones };
-}
-
-/** Stable submesh keys survive reloads without leaking random scene UUIDs. */
-export function meshEditKey(
-  part: string,
-  meshName: string,
-  index: number,
-): string {
-  return `${part}/mesh:${index}:${meshName}`;
 }
 
 /** Art baselines shift the neutral shape while preserving player adjustments. */
@@ -186,4 +176,13 @@ export function parseAppearance(source: string): AppearanceSettings | null {
   } catch {
     return null;
   }
+}
+
+/** Stable submesh keys survive reloads without leaking random scene UUIDs. */
+export function meshEditKey(
+  part: string,
+  meshName: string,
+  index: number,
+): string {
+  return `${part}/mesh:${index}:${meshName}`;
 }

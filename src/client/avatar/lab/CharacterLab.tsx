@@ -4,6 +4,7 @@ import savedAppearance from "../appearance.json?raw";
 import { BODY_LABELS, BODY_TRAITS } from "../../../game/body.ts";
 import {
   BODIES,
+  bodyOf,
   FACE_SLIDERS,
   FIGURES,
   HAIR_STYLES,
@@ -73,6 +74,16 @@ const BONE_GROUPS = [
   { label: "Lower legs", bones: ["LeftLeg", "RightLeg"] },
   { label: "Feet", bones: ["LeftFoot", "RightFoot"] },
 ];
+
+const CATEGORY_PREFIX: Readonly<Record<string, string>> = {
+  Hair: "hair:",
+  Clothes: "clothes:",
+  Jewelry: "jewelry:",
+  "Imported GLB": "imported:",
+};
+function categoryPrefix(category: string): string {
+  return CATEGORY_PREFIX[category] ?? "body:";
+}
 
 function pieceLabel(key: string): string {
   const [kind, id, piece] = key.split(":");
@@ -317,23 +328,14 @@ export function CharacterLab() {
   };
   const chooseCategory = (value: string) => {
     setCategory(value);
-    const prefix =
-      value === "Hair"
-        ? "hair:"
-        : value === "Clothes"
-          ? "clothes:"
-          : value === "Jewelry"
-            ? "jewelry:"
-            : value === "Imported GLB"
-              ? "imported:"
-              : "body:";
+    const prefix = categoryPrefix(value);
     setSelected(parts.find((p) => p.key.startsWith(prefix))?.key ?? "");
   };
   const gameSettings = {
     ...session.appearance,
     defaults: {
       ...session.appearance.defaults,
-      [session.look.body === "masculine" ? "masculine" : "feminine"]: {
+      [bodyOf(session.look)]: {
         body: session.body,
         face: encodeFace(faceOf(session.look)),
       },
@@ -398,23 +400,14 @@ export function CharacterLab() {
   const selectedPart = parts.find(
     (p) => p.key === selected || p.meshes.some((m) => m.key === selected),
   );
-  const prefix =
-    category === "Hair"
-      ? "hair:"
-      : category === "Clothes"
-        ? "clothes:"
-        : category === "Jewelry"
-          ? "jewelry:"
-          : category === "Imported GLB"
-            ? "imported:"
-            : "body:";
+  const prefix = categoryPrefix(category);
   const shown = parts.filter(
     (p) =>
       p.key.startsWith(prefix) ||
       (category === "Clothes" && p.key.startsWith("shoes:")),
   );
   const face = faceOf(session.look);
-  const build = session.look.body === "masculine" ? "masculine" : "feminine";
+  const build = bodyOf(session.look);
   const boneKey = `${build}/${bone}`;
   const boneScale = session.appearance.bones[boneKey] ?? [1, 1, 1];
 
@@ -966,6 +959,16 @@ export function CharacterLab() {
                         change({ ...session, attachment: v });
                     }}
                   />
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={session.hideGameHair}
+                      onChange={(e) =>
+                        change({ ...session, hideGameHair: e.target.checked })
+                      }
+                    />{" "}
+                    Hide game hair while fitting a head attachment
+                  </label>
                   {imported.skinned && (
                     <p className="lab-hint">
                       This file has a skeleton. It keeps its own rest shape and
@@ -999,7 +1002,7 @@ export function CharacterLab() {
               value={selectedPart?.key ?? ""}
               options={[
                 { id: "", label: "Choose a piece" },
-                ...shown.map((p) => ({ id: p.key, label: p.key })),
+                ...shown.map((p) => ({ id: p.key, label: pieceLabel(p.key) })),
               ]}
               onChange={setSelected}
             />

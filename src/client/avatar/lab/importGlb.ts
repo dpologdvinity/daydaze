@@ -50,6 +50,7 @@ export type ImportedGlb = {
   morphs: string[];
   triangles: number;
   skinned: boolean;
+  fit: ReturnType<typeof nativeFit>;
 };
 export async function loadLocalGlb(file: File): Promise<ImportedGlb> {
   if (!/\.glb$/i.test(file.name)) throw new Error("Choose a .glb file.");
@@ -66,6 +67,12 @@ export async function loadLocalGlb(file: File): Promise<ImportedGlb> {
   });
   const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder());
   const gltf = await loader.parseAsync(bytes, "");
+  const extras: THREE.Object3D[] = [];
+  gltf.scene.traverse((node) => {
+    if (node instanceof THREE.Light || node instanceof THREE.Camera)
+      extras.push(node);
+  });
+  for (const node of extras) node.removeFromParent();
   const meshes: THREE.Mesh[] = [];
   const morphs = new Set<string>();
   let triangles = 0;
@@ -94,6 +101,7 @@ export async function loadLocalGlb(file: File): Promise<ImportedGlb> {
     morphs: [...morphs],
     triangles,
     skinned,
+    fit: nativeFit(gltf.scene),
   };
 }
 
@@ -119,4 +127,32 @@ export function disposeImported(scene: THREE.Object3D) {
   for (const material of materials) material.dispose();
   for (const texture of textures) texture.dispose();
   for (const skeleton of skeletons) skeleton.dispose();
+}
+
+/** Initial native fitting, kept with the imported asset. */
+export function nativeFit(scene: THREE.Object3D) {
+  scene.updateWorldMatrix(true, true);
+  const bounds = new THREE.Box3();
+  const parentInverse = scene.parent
+    ? scene.parent.matrixWorld.clone().invert()
+    : new THREE.Matrix4();
+  scene.traverse((node) => {
+    if (!isMesh(node)) return;
+    node.geometry.computeBoundingBox();
+    if (node.geometry.boundingBox)
+      bounds.union(
+        node.geometry.boundingBox
+          .clone()
+          .applyMatrix4(
+            new THREE.Matrix4().multiplyMatrices(
+              parentInverse,
+              node.matrixWorld,
+            ),
+          ),
+      );
+  });
+  return {
+    center: bounds.getCenter(new THREE.Vector3()),
+    scale: 0.35 / Math.max(bounds.getSize(new THREE.Vector3()).x, 0.001),
+  };
 }

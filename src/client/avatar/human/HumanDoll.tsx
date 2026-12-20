@@ -1518,6 +1518,23 @@ function buildPart(
   }
 }
 
+function applyArtBoneScales(
+  edits: readonly {
+    bone: THREE.Bone;
+    original: THREE.Vector3;
+    scale: readonly number[] | undefined;
+  }[],
+) {
+  for (const edit of edits) {
+    if (edit.scale)
+      edit.bone.scale.set(
+        edit.original.x * (edit.scale[0] ?? 1),
+        edit.original.y * (edit.scale[1] ?? 1),
+        edit.original.z * (edit.scale[2] ?? 1),
+      );
+  }
+}
+
 export function HumanDoll({
   look: selectedLook,
   swim = null,
@@ -1726,6 +1743,13 @@ export function HumanDoll({
     return rig;
   }, []);
   const bodyMeshes = useMemo(() => morphMeshes(body.scene), [body]);
+  const bodyAppearanceMeshes = useMemo(() => {
+    const meshes: THREE.Mesh[] = [];
+    body.scene.traverse((node) => {
+      if (isMesh(node)) meshes.push(node);
+    });
+    return meshes;
+  }, [body]);
   const appearanceEdits = useMemo(() => new AppearanceEdits(), []);
   const partsCallback = useRef(onAppearanceParts);
   useEffect(() => {
@@ -1744,12 +1768,16 @@ export function HumanDoll({
   }, [look, parts, jewelryCode]);
   useEffect(() => {
     appearanceEdits.update(appearance);
-    appearanceEdits.register(appearanceKeys.get("body") ?? "body", bodyMeshes);
+    appearanceEdits.register(
+      appearanceKeys.get("body") ?? "body",
+      bodyAppearanceMeshes,
+    );
     for (const [key, meshes] of worn.current)
-      appearanceEdits.register(appearanceKeys.get(key) ?? key, meshes);
+      if (meshes.length)
+        appearanceEdits.register(appearanceKeys.get(key) ?? key, meshes);
     partsCallback.current?.(appearanceEdits.list());
     return () => appearanceEdits.dispose();
-  }, [appearance, appearanceEdits, appearanceKeys, bodyMeshes]);
+  }, [appearance, appearanceEdits, appearanceKeys, bodyAppearanceMeshes]);
   const boneOriginals = useMemo(
     () =>
       new Map(
@@ -1826,6 +1854,11 @@ export function HumanDoll({
         fn = (meshes, up) => {
           if (meshes) worn.current.set(key, meshes);
           else worn.current.delete(key);
+          if (key.startsWith("jewelry:")) {
+            if (jewelrySets.every((set) => worn.current.has(set.key)))
+              worn.current.set("jewelry", []);
+            else worn.current.delete("jewelry");
+          }
           if (key === "shoes") lift.current = up;
           wornList.current = [
             ...bodyMeshes,
@@ -1841,7 +1874,7 @@ export function HumanDoll({
       }
       return fn;
     };
-  }, [bodyMeshes, invalidate, appearanceKeys, appearanceEdits]);
+  }, [bodyMeshes, invalidate, appearanceKeys, appearanceEdits, jewelrySets]);
 
   useEffect(() => {
     wornList.current = [...bodyMeshes, ...[...worn.current.values()].flat()];
@@ -1858,17 +1891,14 @@ export function HumanDoll({
     const ready = isDollReady(
       worn.current,
       parts,
-      shown.current || splitJewelry ? undefined : jewelryCode,
+      shown.current ? undefined : jewelryCode,
     );
-    const jewelryReady =
-      !splitJewelry || jewelrySets.every((set) => worn.current.has(set.key));
-    if (ready && jewelryReady) shown.current = true;
+    if (ready) shown.current = true;
     if (root.current) {
-      root.current.visible = ready && jewelryReady;
+      root.current.visible = ready;
       if (capture) {
         root.current.userData.captureReady =
           ready &&
-          jewelryReady &&
           body.skin.map !== null &&
           body.eye.map !== null &&
           (!captureClip || anim.current?.playing === captureClip.id) &&
@@ -2304,16 +2334,13 @@ export function HumanDoll({
       for (const [name, value] of shapeKeys)
         setMorph(wornList.current, name, value);
     }
-    for (const edit of boneEdits) {
-      if (edit.scale)
-        edit.bone.scale.set(
-          edit.original.x * edit.scale[0],
-          edit.original.y * edit.scale[1],
-          edit.original.z * edit.scale[2],
-        );
-    }
     if (tm > blinkAt.current + 0.14)
       blinkAt.current = tm + 2.2 + ((seed * 13.7 + tm) % 3.1);
+  });
+
+  useFrame(() => {
+    appearanceEdits.synchronize();
+    applyArtBoneScales(boneEdits);
   });
 
   return (

@@ -108,3 +108,25 @@ test("quantized GLB positions remain editable beyond their original range", () =
   assert.equal(geometry.getAttribute("position").getX(1), 1);
   edits.dispose();
 });
+
+test("edited materials follow delayed face maps while preserving their overrides", () => {
+  const source = new THREE.MeshStandardMaterial({ color: "#ffffff" });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(), source);
+  const edits = new AppearanceEdits();
+  edits.register("body:feminine", [mesh]);
+  edits.update({
+    version: 1,
+    bones: {},
+    parts: {
+      "body:feminine": { ...defaultPartEdit(), color: "#ff0000", opacity: 0.6 },
+    },
+  });
+  const face = new THREE.Texture();
+  source.map = face;
+  edits.synchronize();
+  assert.ok(mesh.material instanceof THREE.MeshStandardMaterial);
+  assert.equal(mesh.material.map, face);
+  assert.equal(mesh.material.color.getHexString(), "ff0000");
+  assert.equal(mesh.material.opacity, 0.6);
+  edits.dispose();
+});

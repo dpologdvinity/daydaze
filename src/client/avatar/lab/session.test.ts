@@ -9,7 +9,8 @@ import {
 import { DEFAULT_BODY } from "../../../game/body.ts";
 import { DEFAULT_FACE, encodeFace } from "../../../game/look.ts";
 import { cleanSession, newSession } from "./session.ts";
-import { checkGlb } from "./importGlb.ts";
+import * as THREE from "three";
+import { checkGlb, nativeFit } from "./importGlb.ts";
 
 function glb(json: unknown): ArrayBuffer {
   const raw = JSON.stringify(json);
@@ -80,4 +81,18 @@ test("art baselines preserve player adjustments and clamp combined proportions",
     }),
     null,
   );
+});
+
+test("native import fitting does not include a previous attachment's transforms", () => {
+  const scene = new THREE.Group();
+  scene.add(new THREE.Mesh(new THREE.BoxGeometry(2, 4, 1)));
+  const original = nativeFit(scene);
+  const head = new THREE.Group();
+  head.position.set(0, 1.6, 0);
+  head.scale.setScalar(0.175);
+  head.rotation.z = 0.2;
+  head.add(scene);
+  const after = nativeFit(scene);
+  assert.ok(Math.abs(after.scale - original.scale) < 1e-6);
+  assert.ok(after.center.distanceTo(original.center) < 1e-6);
 });

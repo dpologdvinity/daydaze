@@ -13,6 +13,7 @@ export type LabSession = {
   body: BodyShape;
   appearance: AppearanceSettings;
   attachment: "head" | "torso" | "floor";
+  hideGameHair: boolean;
   morphs: Record<string, number>;
 };
 export function newSession(appearance: AppearanceSettings): LabSession {
@@ -27,6 +28,7 @@ export function newSession(appearance: AppearanceSettings): LabSession {
     body: { ...(appearance.defaults?.feminine?.body ?? DEFAULT_BODY) },
     appearance,
     attachment: "head",
+    hideGameHair: true,
     morphs: {},
   };
 }
@@ -37,6 +39,11 @@ export function cleanSession(value: unknown): LabSession | null {
     !validateLook(value.look) ||
     !isRecord(value.body) ||
     !isRecord(value.morphs)
+  )
+    return null;
+  if (
+    value.hideGameHair !== undefined &&
+    typeof value.hideGameHair !== "boolean"
   )
     return null;
   const appearance = cleanAppearance(value.appearance);
@@ -69,6 +76,7 @@ export function cleanSession(value: unknown): LabSession | null {
     body,
     appearance,
     morphs,
+    hideGameHair: value.hideGameHair !== false,
     attachment:
       value.attachment === "torso"
         ? "torso"

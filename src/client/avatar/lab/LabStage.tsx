@@ -12,6 +12,7 @@ import type {
   TransformControls as TransformImpl,
 } from "three-stdlib";
 import * as THREE from "three";
+import type { Look } from "../../../game/look.ts";
 import { HumanDoll } from "../human/HumanDoll.tsx";
 import { AppearanceEdits, type AppearancePart } from "../appearanceEdits.ts";
 import { defaultPartEdit, type PartEdit } from "../appearanceSettings.ts";
@@ -81,14 +82,7 @@ function Imported({
 }) {
   const attached = useRef<THREE.Group>(null);
   const editor = useMemo(() => new AppearanceEdits(), []);
-  const fitting = useMemo(() => {
-    asset.scene.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(asset.scene);
-    const center = bounds.getCenter(new THREE.Vector3());
-    const size = bounds.getSize(new THREE.Vector3());
-    const scale = 0.35 / Math.max(size.x, 0.001);
-    return { center, scale };
-  }, [asset]);
+  const fitting = asset.fit;
   useEffect(() => {
     editor.register(asset.key, asset.meshes);
     onParts(editor.list());
@@ -181,13 +175,11 @@ function FittingGizmo({
   edit,
   mode,
   onEdit,
-  imported,
 }: {
   selected: string;
   edit: PartEdit;
   mode: GizmoMode;
   onEdit: (edit: PartEdit) => void;
-  imported: ImportedGlb | null;
 }) {
   const scene = useThree((s) => s.scene);
   const control = useRef<TransformImpl>(null);
@@ -229,45 +221,24 @@ function FittingGizmo({
         mode={mode}
         size={0.7}
         onMouseUp={() => {
-          if (imported?.key === selected) {
-            // The imported group's own fitting remains independent of its attachment.
-            onEdit({
-              ...edit,
-              position: [
-                proxy.position.x - center.x,
-                proxy.position.y - center.y,
-                proxy.position.z - center.z,
-              ],
-              rotation: [
-                THREE.MathUtils.radToDeg(proxy.rotation.x),
-                THREE.MathUtils.radToDeg(proxy.rotation.y),
-                THREE.MathUtils.radToDeg(proxy.rotation.z),
-              ],
-              scale: [
-                Math.max(0.01, proxy.scale.x),
-                Math.max(0.01, proxy.scale.y),
-                Math.max(0.01, proxy.scale.z),
-              ],
-            });
-          } else
-            onEdit({
-              ...edit,
-              position: [
-                proxy.position.x - center.x,
-                proxy.position.y - center.y,
-                proxy.position.z - center.z,
-              ],
-              rotation: [
-                THREE.MathUtils.radToDeg(proxy.rotation.x),
-                THREE.MathUtils.radToDeg(proxy.rotation.y),
-                THREE.MathUtils.radToDeg(proxy.rotation.z),
-              ],
-              scale: [
-                Math.max(0.01, proxy.scale.x),
-                Math.max(0.01, proxy.scale.y),
-                Math.max(0.01, proxy.scale.z),
-              ],
-            });
+          onEdit({
+            ...edit,
+            position: [
+              THREE.MathUtils.clamp(proxy.position.x - center.x, -10, 10),
+              THREE.MathUtils.clamp(proxy.position.y - center.y, -10, 10),
+              THREE.MathUtils.clamp(proxy.position.z - center.z, -10, 10),
+            ],
+            rotation: [
+              THREE.MathUtils.radToDeg(proxy.rotation.x),
+              THREE.MathUtils.radToDeg(proxy.rotation.y),
+              THREE.MathUtils.radToDeg(proxy.rotation.z),
+            ],
+            scale: [
+              THREE.MathUtils.clamp(proxy.scale.x, 0.01, 20),
+              THREE.MathUtils.clamp(proxy.scale.y, 0.01, 20),
+              THREE.MathUtils.clamp(proxy.scale.z, 0.01, 20),
+            ],
+          });
         }}
       />
     </>
@@ -322,6 +293,13 @@ function Studio(props: Props) {
   const scene = useThree((s) => s.scene);
   const gl = useThree((s) => s.gl);
   const compare = props.compare;
+  const previewLook: Look =
+    props.imported &&
+    props.session.attachment === "head" &&
+    props.session.hideGameHair &&
+    !compare
+      ? { ...props.session.look, hairStyle: "bald" }
+      : props.session.look;
   useFrame(({ camera }) => {
     frames.current++;
     if (props.motion === "still") {
@@ -368,7 +346,7 @@ function Studio(props: Props) {
       >
         <Suspense fallback={null}>
           <HumanDoll
-            look={props.session.look}
+            look={previewLook}
             body={props.session.body}
             mood={props.motion === "dance" ? "dance" : "idle"}
             walk={props.motion === "walk" ? { speed: 0.8 } : undefined}
@@ -403,7 +381,6 @@ function Studio(props: Props) {
           }
           mode={props.mode}
           onEdit={props.onEdit}
-          imported={props.imported}
         />
       )}
       <Camera view={props.view} />
