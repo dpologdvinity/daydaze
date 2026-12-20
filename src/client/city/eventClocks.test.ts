@@ -16,6 +16,7 @@ import {
   chaseOffset,
   chaseStart,
 } from "../../game/city/chase.ts";
+import { cityEventAt } from "../../game/city/cityEvents.ts";
 import {
   DEV_EVENTS,
   chaseClock,
@@ -27,6 +28,8 @@ import {
   paradeClock,
   prideClock,
   showClock,
+  blackoutClock,
+  stormClock,
 } from "./eventClocks.ts";
 
 test("heistPreviewConfig defaults to slot 1000's escape heist", () => {
@@ -62,6 +65,18 @@ test("heist clock calculations for held preview align with heistInto and outcome
 test("DEV_EVENTS includes the crowd events", () => {
   assert.ok(DEV_EVENTS.includes("flashmob"));
   assert.ok(DEV_EVENTS.includes("celebrity"));
+});
+
+test("DEV_EVENTS includes the weather and grid events", () => {
+  assert.ok(DEV_EVENTS.includes("storm"));
+  assert.ok(DEV_EVENTS.includes("blackout"));
+});
+
+test("the dev panel can skip to a storm and to a blackout", () => {
+  devStartEvent("storm");
+  assert.ok(cityEventAt("storm", stormClock()));
+  devStartEvent("blackout");
+  assert.ok(cityEventAt("blackout", blackoutClock()));
 });
 
 test("DEV_EVENTS includes chase", () => {
