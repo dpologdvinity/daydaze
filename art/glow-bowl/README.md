@@ -12,6 +12,8 @@ bash art/glow-bowl/build.sh path/to/glow-bowl-celestial-strike.glb
 - `glow-bowl-celestial-strike.glb` ("Strawberry Strike"), from
   `variants/creative/trophies/`. Its placement source is
   `variants/placement/trophies/glow-bowl-celestial-strike.glb`.
+  Check a checkout with `sha256sum`; the shipped file is
+  `58be385ca5ab9fceda4685cea8e25e699486843725ae9fed7970f46c3ce8d2a6`.
 
 The archive's creative manifest records the input and output checksums.
 [Creative variant sources][sources]

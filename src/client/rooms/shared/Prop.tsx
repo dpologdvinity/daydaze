@@ -165,6 +165,7 @@ export function Prop({
   shade,
   paint,
   screen,
+  metalness,
   ...rest
 }: {
   model: string;
@@ -178,10 +179,12 @@ export function Prop({
   tint?: number | undefined;
   /** A picture for the model's "screen" material (a TV showing something). */
   screen?: THREE.Texture | undefined;
+  /** Overrides every material's metalness (see `useShaded`). */
+  metalness?: number | undefined;
 } & Fit &
   Omit<ThreeElements["group"], "children">) {
   const fitted0 = useFittedParts(model, { width, depth, height }, dir);
-  const fitted = useShaded(fitted0, shade, paint);
+  const fitted = useShaded(fitted0, shade, paint, metalness);
   const parts = useTinted(fitted, tint, screen);
   return (
     <group {...rest}>
