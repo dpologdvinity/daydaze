@@ -2,7 +2,7 @@
 ignore:
   - art/**
   - docs/agents/**
-  - prototypes/**
+  - archive/**
   - public/art/**
   - public/audio/**
   - public/closet/**
