@@ -88,6 +88,34 @@ export const FLOOR: readonly Vec2[] = [
   [LANDING.x1, LANDING.z1],
 ];
 
+/** The Meshy decor's placements (client/rooms/Marina.tsx draws them, the
+ * blockers below keep the player out of them). Scales fit each model to the
+ * landing: the gateway's two horn pillars (about +-1.95 m from center at
+ * scale 1) frame the exit with a 1.6 m lane between their bases. */
+export const MARINA_DECOR = {
+  gateway: { at: [0, 8.4], yaw: 0, scale: 0.7 },
+  monument: { at: [-3.3, 4.3], yaw: 0.5, scale: 0.4 },
+  gauge: { at: [1.3, -9.6], yaw: 0, scale: 0.6 },
+  /** The weigh-in pedestal; the trophy stands on its top. */
+  trophy: { at: [-1.3, -9.6], yaw: 0.35, scale: 2.4, pedestal: 0.8 },
+} as const;
+
+/** The gateway's pillar centers from its middle, at its scale. */
+const GATE_PILLAR_X = 1.37;
+
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BAR.x0, BAR.z0, BAR.x1, BAR.z1),
+  ...[-GATE_PILLAR_X, GATE_PILLAR_X].map((dx) => {
+    const [x, z] = MARINA_DECOR.gateway.at;
+    return box(x + dx - 0.5, z - 0.35, x + dx + 0.5, z + 0.35);
+  }),
+  box(
+    MARINA_DECOR.monument.at[0] - 0.7,
+    MARINA_DECOR.monument.at[1] - 0.7,
+    MARINA_DECOR.monument.at[0] + 0.7,
+    MARINA_DECOR.monument.at[1] + 0.7,
+  ),
+  ...[MARINA_DECOR.gauge.at, MARINA_DECOR.trophy.at].map(([x, z]) =>
+    box(x - 0.22, z - 0.22, x + 0.22, z + 0.22),
+  ),
 ];

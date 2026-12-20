@@ -10,6 +10,7 @@ import {
   CROSS,
   DOCK,
   LANDING,
+  MARINA_DECOR,
   YACHTS,
 } from "../../game/marina.ts";
 import { ROOMS } from "../../game/rooms.ts";
@@ -116,6 +117,7 @@ import { hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { seaClock, seaMaterial } from "./shared/seaWater.ts";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Scatter } from "./zoo/Scatter.tsx";
 
 const TEAL = "#3fe0d0";
@@ -171,6 +173,47 @@ function HarborKit() {
         ]}
       />
     </>
+  );
+}
+
+const MARINA_MODELS = "/models/meshy/starboard-marina";
+const decorSpot = (
+  [x, z]: readonly [number, number],
+  yaw: number,
+  scale: number,
+  y = 0,
+) => [{ x, y, z, yaw, sx: scale, sy: scale, sz: scale }];
+const { gateway, monument, gauge, trophy } = MARINA_DECOR;
+const GATEWAY = decorSpot(gateway.at, gateway.yaw, gateway.scale);
+const MONUMENT = decorSpot(monument.at, monument.yaw, monument.scale);
+const GAUGE = decorSpot(gauge.at, gauge.yaw, gauge.scale);
+const TROPHY = decorSpot(trophy.at, trophy.yaw, trophy.scale, trophy.pedestal);
+
+/** The Meshy decor: the boardwalk gateway at the exit, the sail monument by
+ * the first promenade junction, a tide gauge and the inshore catch trophy on
+ * a pedestal by the fishing spot. Optional, so a failed load leaves the dock. */
+function MeshyDecor() {
+  return (
+    <AssetBoundary>
+      <Suspense fallback={null}>
+        <Scatter
+          url={`${MARINA_MODELS}/starboard-boardwalk-gateway.glb`}
+          spots={GATEWAY}
+        />
+        <Scatter
+          url={`${MARINA_MODELS}/starboard-sail-monument.glb`}
+          spots={MONUMENT}
+        />
+        <Scatter
+          url={`${MARINA_MODELS}/starboard-tide-gauge.glb`}
+          spots={GAUGE}
+        />
+        <Scatter
+          url={`${MARINA_MODELS}/daydaze-inshore-catch.glb`}
+          spots={TROPHY}
+        />
+      </Suspense>
+    </AssetBoundary>
   );
 }
 const WATER_Y = -0.5;
@@ -395,6 +438,13 @@ export function Marina({
       <Suspense fallback={null}>
         <HarborKit />
       </Suspense>
+      <MeshyDecor />
+      <mesh
+        position={[trophy.at[0], trophy.pedestal / 2, trophy.at[1]]}
+        material={TEAK}
+      >
+        <boxGeometry args={[0.44, trophy.pedestal, 0.44]} />
+      </mesh>
       <Pilings />
       <PortalPads room={ROOMS.marina} color={TEAL} />
       <NeonText
@@ -467,7 +517,7 @@ export function Marina({
         font={MARQUEE}
         width={5}
         k={3.2}
-        position={[0, 3.2, LANDING.z1 - 0.1]}
+        position={[0, 4.4, LANDING.z1 - 0.1]}
         rotation-y={Math.PI}
       />
       <MarinaNpcs />
