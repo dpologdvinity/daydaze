@@ -188,17 +188,17 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // the Starlight Galleria's Meshy runway arch and halo pedestals
   [
     /^src\/client\/rooms\/(Galleria\.tsx|galleria\/)|^src\/game\/galleria\.ts$|^public\/models\/meshy\/starlight-galleria\//,
-    ["galleria", "galleria-arch"],
+    "galleria-arch",
   ],
   // the Vinyl Vault's Meshy sound crown
   [
     /^src\/client\/rooms\/(VinylVault\.tsx|vinyl\/)|^src\/game\/vinylVault\.ts$|^public\/models\/meshy\/vinyl-vault\//,
-    ["vinyl-vault", "vinyl-vault-crown"],
+    "vinyl-vault-crown",
   ],
   // the Espresso Lab's Meshy roaster
   [
     /^src\/client\/rooms\/(EspressoLab\.tsx|espresso\/)|^src\/game\/espressoLab\.ts$|^public\/models\/meshy\/espresso-lab\//,
-    ["espresso-lab", "espresso-lab-roaster"],
+    "espresso-lab-roaster",
   ],
   // Sucre's Meshy ribbon counter, the face of the pastry case
   [
