@@ -4760,6 +4760,7 @@ if (process.argv[2] === "--matrix") {
     );
     if (process.env.SHOT_STATS) {
       const stats = {
+        quality: new URL(url).searchParams.get("quality") ?? "low",
         name: shot.name,
         frames: Number(last),
         calls,
