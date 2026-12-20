@@ -13,7 +13,7 @@ import { GamePad } from "./GamePad.tsx";
 import { TalkingNpc } from "./TalkingNpc.tsx";
 
 const HOST_LOOK: Look = {
-  skin: "#8d5a3b",
+  skin: "#94603f",
   hairStyle: "waves",
   hairColor: "#1c1210",
   lips: "lips-burgundy-cherry",
