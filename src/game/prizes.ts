@@ -47,6 +47,7 @@ export const PRIZE_GAMES = [
   "gem-glam",
   "star-siege",
   "trivia",
+  "game-show",
   "cook-off",
   "volleyball",
   "range-pistol",
@@ -206,6 +207,12 @@ export const PRIZE_TABLES: Record<PrizeGame, Table> = {
     label: "Cook-off",
     room: "kamayan-hall",
     grades: [100, 75, 50],
+    format: plain("points"),
+  },
+  "game-show": {
+    label: "Buzzer & Wheel",
+    room: "hotel-rooftop",
+    grades: [2400, 1600, 800],
     format: plain("points"),
   },
   trivia: {
