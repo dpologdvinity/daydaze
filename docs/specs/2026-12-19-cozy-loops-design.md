@@ -470,7 +470,8 @@ the other's final push.
 
 Labels per `AGENTS.md`: one `area:`, `model:`, `effort:`, `priority:`,
 `size:`; `enhancement`; `defer: after launch` carried from #215; assign the
-owner. All are 13+.
+owner. "Blocked by" means a dependency link (`.../dependencies/blocked_by`),
+not a label. All are 13+.
 
 1. `feat(farm): cozy crop timers and market pricing` — `area: minigames`,
    `model: sonnet-5.5`, `effort: medium`, `priority: ★★`, `size: S`,
@@ -496,7 +497,7 @@ owner. All are 13+.
    `model: haiku`, `effort: low`, `priority: ★`, `size: XS`.
 9. `feat(net): shared Marina Derby board for players in the same window` —
    `area: net`, `security`, `model: sonnet-5.5`, `effort: high`,
-   `priority: ★`, `size: L`, `blocked` by the server-owned economy
+   `priority: ★`, `size: L`, a "Blocked by" link to the server-owned economy
    (security.md A5).
 10. `feat(net): show a player's consigned pots to others in Gallery 44` —
     `area: net`, `model: sonnet-5.5`, `effort: medium`, `priority: ★`,
