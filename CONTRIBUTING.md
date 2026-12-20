@@ -35,8 +35,10 @@ Run these before you push; CI (`.github/workflows/ci.yml`) runs the same on
 every push and pull request to `main` and fails fast. A pull request merges
 once it has no conflicts with `main` and every required check passes; turn
 on auto-merge (the `automerge` workflow does it for every PR that is not a
-draft, once CodeRabbit has finished its first review or after 30 minutes if it
-hasn't; by hand, wait for CodeRabbit's check to complete, then
+draft, once CodeRabbit's check completes successfully, neutrally or as `SKIPPED`
+and Sourcery review succeeds on the current head. After 30 minutes without
+those results, it warns and leaves auto-merge disabled; by hand, wait for
+the same outcomes on both checks, then
 `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`). It does not
 have to be up to date with `main`, so green PRs merge in parallel; `main` runs
 the full suite after every merge. The merge train (`merge-train.yml`) runs in

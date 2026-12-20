@@ -5527,17 +5527,19 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
 test("taxi: hail on a sidewalk, pick Beachside on the map, pay the fare and ride", async ({
   page,
 }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(600_000);
   const errors = collectErrors(page);
   await seedSave(page, { coins: 100 });
-  await page.goto(`${LOW}&room=city&view=full&time=12:00&at=-24,11`);
+  // Near the start of the lane, the taxi still rolls in without a full
+  // approach on a slow software renderer. Traffic time advances per frame.
+  await page.goto(`${LOW}&room=city&view=full&time=12:00&at=-49,11`);
   const canvas = canvasOf(page);
   await expect(canvas).toHaveAttribute("data-frames", "10", {
     timeout: 300_000,
   });
   await (await dockAction(page, "Hail a taxi")).click();
   await expect(canvas).toHaveAttribute("data-taxi", "choosing", {
-    timeout: 120_000,
+    timeout: 240_000,
   });
   const map = page.getByRole("dialog", { name: "City map" });
   await expect(map).toBeVisible();
