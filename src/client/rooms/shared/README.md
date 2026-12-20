@@ -42,16 +42,17 @@ Pieces shared by many rooms: the floor, portals, batching helpers, neon, crowds 
 
 ### People
 
-| File              | What it does                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| `TalkingNpc.tsx`  | The standard talking NPC: a doll or a cheap `CrowdFigure`, a tap target and a speech bubble |
-| `CrowdFigure.tsx` | A background doll for club crowds, dancing or idling                                        |
-| `useCrowdMove.ts` | The move a venue's dancer is doing right now                                                |
-| `ChatGroup.tsx`   | A standing conversation of two to four dolls                                                |
-| `VenueChats.tsx`  | A venue's standing conversations from `game/chatSpots.ts`                                   |
-| `Opponent.tsx`    | One Paintball or Laser Tag opponent in a team kit                                           |
-| `Stands.tsx`      | Bleachers with their crowds, shared by the arenas                                           |
-| `TriviaHost.tsx`  | Trivia night's host and floor pad while the night is on                                     |
+| File               | What it does                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `TalkingNpc.tsx`   | The standard talking NPC: a doll or a cheap `CrowdFigure`, a tap target and a speech bubble |
+| `CrowdFigure.tsx`  | A background doll for club crowds, dancing or idling                                        |
+| `useCrowdMove.ts`  | The move a venue's dancer is doing right now                                                |
+| `ChatGroup.tsx`    | A standing conversation of two to four dolls                                                |
+| `VenueChats.tsx`   | A venue's standing conversations from `game/chatSpots.ts`                                   |
+| `Opponent.tsx`     | One Paintball or Laser Tag opponent in a team kit                                           |
+| `Stands.tsx`       | Bleachers with their crowds, shared by the arenas                                           |
+| `GameShowHost.tsx` | Game-show night's host and floor pad on the Hotel Rooftop while the night is on             |
+| `TriviaHost.tsx`   | Trivia night's host and floor pad while the night is on                                     |
 
 ### Props, food and sessions
 

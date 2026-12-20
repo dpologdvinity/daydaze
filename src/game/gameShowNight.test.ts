@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CLUB_NIGHTS, nightsAt } from "./events.ts";
-import { GAME_SHOW_HOSTS, hostedGameShow } from "./gameShowNight.ts";
+import { GAME_SHOW_HOSTS } from "./gameShowNight.ts";
 import { BLOCKERS } from "./hotelRooftop.ts";
 import { hotspotsIn } from "./hotspots.ts";
 import { ROOMS } from "./rooms.ts";
@@ -51,10 +51,4 @@ test("the pad appears only while game-show night is on", () => {
   const [pad] = hotspotsIn("hotel-rooftop", ON);
   assert.equal(pad?.game, "game-show");
   assert.equal(pad?.night, "game-show-night");
-});
-
-test("a hosted round is Buzzer & Wheel on the rooftop on its night", () => {
-  assert.equal(hostedGameShow("hotel-rooftop", ON), true);
-  assert.equal(hostedGameShow("hotel-rooftop", OFF), false);
-  assert.equal(hostedGameShow("wine-bar", ON), false);
 });

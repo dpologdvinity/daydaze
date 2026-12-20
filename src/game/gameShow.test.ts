@@ -15,6 +15,7 @@ import {
   spin,
   stakeFor,
   total,
+  wedgeLabel,
 } from "./gameShow.ts";
 import { CLUES, CLUE_CATEGORIES } from "./gameShowClues.ts";
 import { must } from "./typed.ts";
@@ -132,4 +133,10 @@ test("a flawless early-buzz show can top two thousand points", () => {
   for (let i = 0; i < ROUNDS; i++)
     show = playRound(show, { at: 1, pick: must(current(show)).right });
   assert.ok(total(show) >= 2000, `${total(show)}`);
+});
+
+test("every wedge has its own readable face", () => {
+  const faces = WEDGES.map(wedgeLabel);
+  assert.equal(new Set(faces).size, WEDGES.length);
+  assert.ok(faces.includes("+150") && faces.includes("Bankrupt"));
 });

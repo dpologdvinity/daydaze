@@ -180,3 +180,19 @@ export const total = (s: Show): number =>
     0,
     s.results.reduce((sum, r) => sum + r.score, 0),
   );
+
+/** A wedge's face on the wheel: "+150", "x2", "Bankrupt", "Free spin". */
+export function wedgeLabel(wedge: Wedge): string {
+  switch (wedge.kind) {
+    case "cash":
+      return `+${wedge.value}`;
+    case "bonus":
+      return `Bonus +${wedge.value}`;
+    case "double":
+      return "Double";
+    case "bankrupt":
+      return "Bankrupt";
+    case "free-spin":
+      return "Free spin";
+  }
+}
