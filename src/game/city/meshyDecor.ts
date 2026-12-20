@@ -69,8 +69,8 @@ export function onWall(
 
 // Little Manila's food street (x -320) has its shops on the east side, fronts
 // on the plane x = -310 facing -x (food/storefronts.ts). Hung from the
-// carinderia and the Turo-Turo, the pieces stay off the 4 m sidewalk's head
-// height and out of the shop names' boards (realFacade.ts's band, 3.1 to 3.85 m).
+// carinderia and the Turo-Turo, the pieces stay above a walker's head over the
+// 4 m sidewalk and clear of the shop names' boards (3.1 to 3.85 m up).
 const FOOD_FRONT_X = -310;
 const FOOD_FRONT_NORMAL: Vec2 = [-1, 0];
 
