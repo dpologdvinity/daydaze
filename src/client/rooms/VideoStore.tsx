@@ -24,6 +24,8 @@ import { HdriLight } from "./shared/HdriLight.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { VenueChats } from "./shared/VenueChats.tsx";
+import { VenueFolk } from "./shared/VenueFolk.tsx";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { spineMesh } from "./real/shop.ts";
 import {
@@ -57,6 +59,15 @@ const BROWSER: Look = {
   outfit: "jeans",
   outfitColor: "#141018",
   shadow: "#ff2f9a",
+};
+
+const JUN_LOOK: Look = {
+  ...BROWSER,
+  skin: "#835b48",
+  hairStyle: "waves",
+  hairColor: "#1b1014",
+  outfitColor: "#c0392b",
+  shadow: "#ff8a3d",
 };
 
 /** The merged store, its cases, its ceiling, floor map and the CRT picture. */
@@ -178,6 +189,34 @@ export function VideoStore({
         height={0.4}
         at={clock}
       />
+      <ShopSet
+        model="plastic_crate_02"
+        width={0.6}
+        depth={0.45}
+        height={0.35}
+        at={[
+          [7.3, 0, 2.6, 0.1],
+          [7.3, 0.35, 2.6, -0.2],
+          [7.3, 0, 3.3, 0.3],
+        ]}
+      />
+      <ShopSet
+        model="mid_century_lounge_chair"
+        width={0.9}
+        depth={0.9}
+        height={0.9}
+        at={[[-6.9, 0, 3.8, Math.PI / 2 + 0.3]]}
+      />
+      <ShopSet
+        model="planter_pot_clay"
+        width={0.5}
+        depth={0.5}
+        height={0.6}
+        at={[
+          [-7.3, 0, 5.3, 0],
+          [7.3, 0, 5.3, 1],
+        ]}
+      />
       <NeonText
         text="REWIND"
         color="#ffd84f"
@@ -195,6 +234,19 @@ export function VideoStore({
         rot={0}
         seed={491}
         greet
+        context={{ venue: "video-store", neighborhood: "suburbia" }}
+      />
+      <VenueFolk room="video-store" />
+      <VenueChats room="video-store" />
+      <TalkingNpc
+        name="Jun"
+        role="regular"
+        look={JUN_LOOK}
+        mood="pose"
+        hold="pose-thinking"
+        at={[-3.0, 0, 0.5]}
+        rot={-Math.PI / 2}
+        seed={493}
         context={{ venue: "video-store", neighborhood: "suburbia" }}
       />
       <group position={[-3.5, 0, -2]} rotation-y={-Math.PI / 2}>
