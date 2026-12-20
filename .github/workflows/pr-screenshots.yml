@@ -89,6 +89,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           ARCHIVE: ${{ needs.shots.outputs.archive }}
           GALLERY: ${{ needs.shots.outputs.gallery-url }}
+          GRID: ${{ needs.shots.outputs.gallery }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           marker='<!-- pr-screenshots -->'
@@ -99,6 +100,8 @@ jobs:
             echo "Shots: \`$SHOTS\`"
             echo
             if [ -n "$GALLERY" ]; then echo "Review in the browser (no download): $GALLERY"; echo; fi
+            # the shots inline, without the grid's own title line
+            if [ -n "$GRID" ]; then printf '%s\n' "$GRID" | tail -n +2; echo; fi
             echo "Fallback: download the \`screenshots\` artifact from [this run]($RUN_URL#artifacts) (kept 7 days), or \`gh run download ${RUN_URL##*/} -n screenshots\`."
             if [ -n "$ARCHIVE" ]; then echo "Permanent copy: $ARCHIVE"; fi
             echo "PR head: $HEAD_SHA."
