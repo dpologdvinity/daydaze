@@ -2127,6 +2127,23 @@ const SHOTS: {
     query:
       "room=city&at=-314,131&view=room&cam=-316,1.7,128,-310,4.8,135.4&quality=low&time=15:00",
   },
+  // Beachside's Meshy decor on the deck: a conch shower at a beach access, a
+  // shell seat beside a bench, and both from the sand (the widest view)
+  {
+    name: "beachside-conch-shower",
+    query:
+      "room=city&at=-1,296&view=room&cam=0.2,1.7,296,-1.2,1.3,289.4&quality=low&time=15:00",
+  },
+  {
+    name: "beachside-shell-seat",
+    query:
+      "room=city&at=10,296&view=room&cam=9.5,1.7,295,11,0.8,288.8&quality=low&time=15:00",
+  },
+  {
+    name: "beachside-deck-wide",
+    query:
+      "room=city&at=20,283.5&view=room&cam=20,1.9,283,6,1,289&quality=low&time=15:00",
+  },
   // Lagoon Links' Meshy decor: the black-pearl shell on the concourse, and the
   // copper shell cup on the scorecard, both seen from where a golfer stands
   {
