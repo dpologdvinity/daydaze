@@ -178,13 +178,16 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   - Browser tests: `gh workflow run browser-test.yml --ref <branch> -f grep="<test title>"`.
   - Screenshots: `gh workflow run screenshots.yml --ref <branch> -f shots="<tokens>"`
     (registry names, raw queries like `room=city&at=10,5&turn=4`, `spot=<building>`,
-    or `tour`; see `docs/dev-tools.md`), then `gh run download <id> -n screenshots`
-    or open `https://github.com/dpologdvinity/daydaze/tree/screenshots/<branch-with-dashes>`.
+    or `tour`; see `docs/dev-tools.md`). The run's summary page shows every
+    shot inline; so does
+    `https://github.com/dpologdvinity/daydaze/tree/screenshots/<branch-with-dashes>`
+    (JPEGs), and `gh run download <id> -n screenshots` gets the PNGs.
     Look at every screenshot. `tree/screenshots/main` is the whole game as of
     the last game-affecting push to `main`.
     PRs that change room, city, avatar or HUD code get the matching shots
     automatically (`pr-screenshots.yml`, picked by `scripts/pr-shots.ts`) and a
-    comment linking the artifact, kept 7 days. When a PR merges,
+    comment showing them inline, with the artifact (kept 7 days) and the
+    permanent copy linked. When a PR merges,
     `merged-shots.yml` commits its shots as JPEGs to
     `dpologdvinity/daydaze-artifacts`, browsable by week and PR at
     `https://github.com/dpologdvinity/daydaze-artifacts/tree/master/shots`
