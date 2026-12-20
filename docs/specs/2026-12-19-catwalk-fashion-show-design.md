@@ -101,7 +101,8 @@ UTC). Dev override: `?theme=<id>` in `src/client/city/eventClocks.ts` next to
   matches if `GARMENT_STYLES[id]` (`src/game/closet.ts`) shares a style with
   the theme, or the id is a hero, or (all black) `colorFamilyOf(color)` is the
   theme's color family.
-- Match = matching slots / worn slots, plus 0.25 if any hero is worn, clamped
+- Match = matching slots / worn slots (an empty `wear` is defined as 0, never
+  a divide by zero, so the score stays finite), plus 0.25 if any hero is worn, clamped
   to 1. A dress counts as one slot (`isWearValid` already allows dress or top
   plus bottom).
 - Jewelry (`JEWELRY_STYLES`) is a later slice; the function takes `wear`
@@ -139,7 +140,9 @@ to an integer 0 to 100. Grades for `fit-check`: S 85, A 70, B 55; coins through
 figures plus the three judges (seven voters) with a seeded hash (`seed` is the
 walk's start time), each voting Slay with probability `0.15 + 0.7 × theme`,
 else Cute with probability `0.5 + 0.4 × timing`, else abstaining. Pure and
-deterministic for tests; the session calls it once at the end of the walk.
+deterministic for tests; the session calls it once at walk start and
+reveals the votes on a time ramp over the last four seconds of the walk (the
+final tally is the same verdict), so the room reacts before the card does.
 
 ### Online: votes through `RoomCore`
 
@@ -152,18 +155,27 @@ already names.
 New messages in `src/net/networkProtocol.ts`, decoded and encoded like
 `street`:
 
-| Direction | Type      | Fields                                          | Rule on the server                                                                                                                                                                                                                                                                                                          |
-| --------- | --------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C to S    | `walk`    | `on: boolean`                                   | One open walk per player; opening one while open is ignored; `on: false` or leaving the room closes it. A walk also closes itself 30 s after it opened (`PROGRAM_SECONDS` plus slack). Rate: `WALK_LIMIT` (cap 2, refill 1 per 20 s).                                                                                       |
-| S to C    | `walk`    | `id, on, walk` (walk number)                    | Broadcast to everyone who can see the walker (`RoomCore.visible`), so their HUD shows or removes the strip.                                                                                                                                                                                                                 |
-| C to S    | `vote`    | `id` (walker), `walk`, `mark: "slay" \| "cute"` | Refused (`refuse`, counting toward the ten-strikes disconnect) if `mark` is not one of the two or `id` is not a network id. Dropped silently if: voter is the walker; no open walk `walk` for `id`; voter already voted on this walk; voter and walker cannot see each other. Rate: `VOTE_LIMIT` (cap 4, refill 1 per 2 s). |
-| S to C    | `verdict` | `id, walk, slay, cute, voters`                  | Sent to the walker and everyone who can see them when the walk closes. `voters` is the number of distinct players who could see the walker when it opened, so abstains count in the denominator.                                                                                                                            |
+| Direction | Type      | Fields                                          | Rule on the server                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------- | --------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C to S    | `walk`    | `on: boolean`                                   | One open walk per player; opening one while open is ignored; `on: false` or leaving the room closes it (the client sends `on: false` the moment the routine reaches `over`, so a finished walk never stays open while the player stays in the Catwalk). A walk also closes itself 30 s after it opened (`PROGRAM_SECONDS` plus slack). Rate: `WALK_LIMIT` (cap 2, refill 1 per 20 s).                                                              |
+| S to C    | `walk`    | `id, on, walk` (walk number)                    | Broadcast to everyone who can see the walker (`RoomCore.visible`), so their HUD shows or removes the strip. Leaving the room while a walk is open also broadcasts `walk off`; the client store clears that walker on the existing leave event too. A player who joins or becomes visible after the open is not eligible and gets no strip.                                                                                                         |
+| C to S    | `vote`    | `id` (walker), `walk`, `mark: "slay" \| "cute"` | Refused (`refuse`, counting toward the ten-strikes disconnect) if `mark` is not one of the two or `id` is not a network id. Dropped silently if: voter is the walker; no open walk `walk` for `id`; voter already voted on this walk; voter is not in the walk's opening `eligible` snapshot (late joiners and anyone not visible at the open cannot vote, so `slay + cute <= voters` always holds). Rate: `VOTE_LIMIT` (cap 4, refill 1 per 2 s). |
+| S to C    | `verdict` | `id, walk, slay, cute, voters`                  | Sent to the walker and everyone who can see them when the walk closes. `voters` is the number of distinct players who could see the walker when it opened, so abstains count in the denominator.                                                                                                                                                                                                                                                   |
+| S to C    | `tally`   | `id, walk, slay, cute`                          | Running aggregate counts sent to the walker and the eligible voters after each accepted vote (bounded by `VOTE_LIMIT`), so the crowd can cheer before the walk closes. It never names who voted, so voter privacy holds.                                                                                                                                                                                                                           |
 
 The tally is a `Map<walkerId, { walk, openedAt, voted: Set<id>, slay, cute, eligible: Set<id> }>`
 on `RoomCore`, dropped when the walker leaves. Nothing is persisted on the
-server. The walker's client takes the `verdict` event from `OnlineSession`
-(new `SessionEvents` entry) and computes `fitScore` with its own theme match
-and judges' score; offline it calls `npcVerdict` instead. **My call:** when
+server. **My call:** a Durable Object hibernation mid-walk loses the tally
+(walks last 30 s at most, and persisting them is not worth a storage write per
+vote). Recovery is client-side: the walker waits for the verdict with a 3 s
+timeout and then falls back to the NPC verdict, and a voter's strip expires
+locally 30 s after it appeared. Expiry on the server is lazy (checked on the
+next message or leave) because the walker's own `walk off` or disconnect
+already closes every walk that matters. When the routine ends the walker's client sends `walk off`, shows "Counting votes" and awaits the `verdict` event from `OnlineSession` (new
+`SessionEvents` entry), then computes `fitScore` with its own theme match and
+judges' score and awards `fit-check`. If no verdict arrives within 3 s, it
+uses the NPC verdict; offline it uses `npcVerdict` directly. The award waits
+for the verdict so an online player is paid for the crowd's vote, not the NPCs'. **My call:** when
 online but `voters` is 0 (nobody else in the room), the client falls back to
 the NPC verdict so an empty room is not a dead room.
 
@@ -171,10 +183,12 @@ Trust: everything from the network passes `decodeClientMessage` /
 `decodeServerMessage` and the `RoomCore` rules above; the only client-trusted
 number is the final fit score the client posts for coins, which is the same
 trust level as every other prize today (`docs/security.md`: coins are
-client-owned). Fame XP from fit scores goes through `applyScore` in
-`server/src/progressCore.ts`, which already clamps with `isPlausibleScore`
-(`fit-check` has `grades`, so 0 to 85 × `PLAUSIBLE_FACTOR` is the plausible
-range) and pays once per event.
+client-owned). **Fame XP is not paid for `fit-check`:** the progress endpoint only sees
+the client's number, and `parseScoreSubmission` and `isPlausibleScore` accept
+any finite score up to 85 × `PLAUSIBLE_FACTOR`, so a forged 85 would earn S-grade
+Fame without a walk. `applyScore` therefore records the best and the daily
+challenge but owes no Fame XP for `fit-check`; Fame from the catwalk keeps
+coming from `runway`.
 
 ## Rewards and progression
 
@@ -182,8 +196,8 @@ range) and pays once per event.
   room `catwalk`, grades `[85, 70, 55]`, `format: (s) => String(s)`) and so
   the prize desk, daily challenges (`src/game/challenges.ts`) and the weekly
   score board get it for free.
-- Fame XP: `applyScore` pays a graded game on the Fame ladder as it does for
-  `runway`; the progression spec already lists "catwalk" and "best-dressed
+- Fame XP: `runway` pays on the Fame ladder as before; `fit-check` has a
+  ladder entry (the type needs one) but pays no Fame XP (see Trust); the progression spec already lists "catwalk" and "best-dressed
   votes" as Fame sources.
 - Runway night: `nightsAt("catwalk", nightClock())` non-empty doubles the
   coin prize client-side (same pattern as the trivia host's hosted round) and
@@ -195,6 +209,11 @@ range) and pays once per event.
 - Save: only `bests["fit-check"]` (existing `Bests` map, cleaned by
   `cleanBests` in `src/game/save.ts`). No new save fields, no migration.
 - Server: no D1 change. The tally is in-memory per room and per walk.
+- Rollout: a stale tab from before this ships drops `bests["fit-check"]`
+  in `cleanBests` when it loads and saves. Accepted: ship the server and client
+  together (the client is a static bundle), and the loss is one best a player
+  re-earns; unknown keys are not preserved because `cleanBests` is the
+  trust boundary for save data.
 - Reload or disconnect mid-walk: the routine session is memory-only today and
   resets to `off`; the server closes the walk when the socket leaves, voters'
   strips disappear on the `walk off` broadcast, and no verdict is sent. The
@@ -234,8 +253,10 @@ range) and pays once per event.
 
 ## Age gating
 
-None needed: all ages, positive-only votes, no text. Muted or blocked players
-cannot vote on each other (the `visible` rule), and names on strips come from
+None needed: all ages, positive-only votes, no text. Blocked players
+cannot vote on each other (the `visible` rule). Mutes are local to the
+client, so the vote strip hides locally muted walkers (client-side only; the
+server does not know mutes), and names on strips come from
 the existing moderated name tags.
 
 ## Testing
