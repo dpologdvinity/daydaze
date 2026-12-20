@@ -2900,6 +2900,24 @@ const SHOTS: {
     act: furnitureReady,
   },
   {
+    // the thunderstorm: forced storm weather over Downtown Plaza, 100 s in
+    // (full strength; held under a lightning-free moment is not guaranteed,
+    // the steady storm lighting is what the shot judges)
+    name: "city-storm",
+    query:
+      "room=city&view=room&time=21:00&storm=100&at=0,24&cam=0,5,36,0,2.5,12",
+    act: furnitureReady,
+  },
+  {
+    // the blackout: signs, windows and lamps dark along the plaza, emergency
+    // lights flickering blue-white and the substation beacon (100 s in, at
+    // the bottom of the sag)
+    name: "city-blackout",
+    query:
+      "room=city&view=room&time=23:30&blackout=100&at=36,22&cam=30,5,30,44,3,14",
+    act: furnitureReady,
+  },
+  {
     // police chase: squad cars in pursuit of a fleeing sports car through Gallery Row
     name: "city-chase-run",
     query:
