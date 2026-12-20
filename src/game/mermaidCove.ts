@@ -51,7 +51,7 @@ export const BLOCKERS = [
   footprint(COVE_DECOR.throne.at, 0.9, 0.72),
   footprint(COVE_DECOR.fountain.at, 1.04, 1.04),
   ...[-1.25, 1.25].map((dx) =>
-    footprint([COVE_DECOR.gate.at[0] + dx, COVE_DECOR.gate.at[1]], 0.46, 0.32),
+    footprint([COVE_DECOR.gate.at[0] + dx, COVE_DECOR.gate.at[1]], 0.44, 0.32),
   ),
   ...COVE_DECOR.lamps.map(({ at }) => footprint(at, 0.15, 0.11)),
 ];

@@ -2,6 +2,7 @@
 // swimPose fills the object it is given, and the singer sits by the shells.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { areaOf, isBlocked } from "./area.ts";
 import {
   COVE_ROCKS,
   EXIT,
@@ -14,7 +15,7 @@ import {
   swimPose,
 } from "./mermaidCove.ts";
 import { ROOMS } from "./rooms.ts";
-import { pointInPolygon, type Vec2 } from "./walk.ts";
+import type { Vec2 } from "./walk.ts";
 
 const near = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) < eps;
 
@@ -73,9 +74,8 @@ test("the singer comes in to sing in the water, in front of the shells", () => {
 });
 
 test("cove decorations have blockers and leave the entry and singing shells clear", () => {
-  const blockers = ROOMS["mermaid-cove"].blockers ?? [];
-  const blocked = (at: Vec2) =>
-    blockers.some((footprint) => pointInPolygon(footprint, at));
+  const area = areaOf(ROOMS["mermaid-cove"]);
+  const blocked = (at: Vec2) => isBlocked(area, at);
 
   // The throne and fountain both occupy the sand.
   assert.ok(blocked([-4.8, 5.1]));

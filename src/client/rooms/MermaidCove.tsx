@@ -20,6 +20,7 @@ import { Lagoon, type Waterline } from "./cove/Lagoon.tsx";
 import { Mermaid } from "./cove/Mermaid.tsx";
 import { Shells } from "./cove/Shells.tsx";
 import { usePart } from "./ocean/ReefProps.tsx";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { surface } from "../city/worldTexture.ts";
 
@@ -225,21 +226,23 @@ export function MermaidCove({ onPick }: { onPick: PickHandler }) {
         <Scatter url="/models/water/treasure_chest.glb" spots={CHEST} />
         <Scatter url="/models/water/lambis_shell.glb" spots={SAND_SHELLS} />
       </Suspense>
-      <Suspense fallback={null}>
-        <Scatter
-          url={`${COVE_MODELS}/coral-after-rain.glb`}
-          spots={CORAL_GATE}
-        />
-        <Scatter
-          url={`${COVE_MODELS}/pearl-of-dusk.glb`}
-          spots={SHELL_THRONE}
-        />
-        <Scatter url={`${COVE_MODELS}/pink-tide.glb`} spots={WAVE_FOUNTAIN} />
-        <Scatter
-          url={`${COVE_MODELS}/pearl-lantern.glb`}
-          spots={PEARL_LANTERNS}
-        />
-      </Suspense>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <Scatter
+            url={`${COVE_MODELS}/coral-after-rain.glb`}
+            spots={CORAL_GATE}
+          />
+          <Scatter
+            url={`${COVE_MODELS}/pearl-of-dusk.glb`}
+            spots={SHELL_THRONE}
+          />
+          <Scatter url={`${COVE_MODELS}/pink-tide.glb`} spots={WAVE_FOUNTAIN} />
+          <Scatter
+            url={`${COVE_MODELS}/pearl-lantern.glb`}
+            spots={PEARL_LANTERNS}
+          />
+        </Suspense>
+      </AssetBoundary>
       <Mermaid loop={0} tint="#bbfff0" singer />
       <Mermaid loop={1} tint="#f4ccff" />
       <Shells />
