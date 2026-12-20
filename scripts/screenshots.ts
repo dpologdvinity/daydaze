@@ -1473,7 +1473,10 @@ const SHOTS: {
   },
   { name: "precinct", query: "room=precinct" },
   // the PRECINCT building and its door from the sidewalk
-  { name: "precinct-door", query: "spot=city-precinct&view=full" },
+  {
+    name: "precinct-door",
+    query: "spot=city-precinct&view=full&dist=12&pitch=10",
+  },
   // a patrol shift under way: the call text, four handlers and the 2/8 count
   {
     name: "precinct-patrol",
