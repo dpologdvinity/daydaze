@@ -22,6 +22,8 @@ export function reachableFrom(
     Math.round(from[0] / STEP),
     Math.round(from[1] / STEP),
   ];
+  // a start that is blocked or off the floor reaches nothing, not its neighbors
+  if (!open(...start)) return () => false;
   const seen = new Set<string>([key(...start)]);
   const queue: [number, number][] = [start];
   for (let next = queue.pop(); next; next = queue.pop()) {

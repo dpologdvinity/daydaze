@@ -3,7 +3,7 @@
 // the floor stays walkable from the entrance to the bar, booths and lounge.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaOf, isBlocked } from "./area.ts";
+import { areaOf, BODY_RADIUS, isBlocked } from "./area.ts";
 import {
   ARMCHAIR,
   BAR,
@@ -28,6 +28,14 @@ test("the fireplace stands against the south wall and blocks the player along it
   const z = BOUNDS.z1 - FIREPLACE.depth / 2;
   for (const x of [FIREPLACE.x - half + 0.05, FIREPLACE.x, FIREPLACE.x + half])
     assert.ok(isBlocked(area, [x, z]), `${x}`);
+  // the blocker is the surround's full width, not narrower: a probe just past
+  // each end is still within a body's radius of it, one a body and more past is not
+  for (const side of [-1, 1]) {
+    assert.ok(isBlocked(area, [FIREPLACE.x + side * (half + 0.2), z]));
+    assert.ok(
+      !isBlocked(area, [FIREPLACE.x + side * (half + BODY_RADIUS + 0.2), z]),
+    );
+  }
   // the hearth rug in front of it is open floor
   assert.ok(!isBlocked(area, [FIREPLACE.x, BOUNDS.z1 - FIREPLACE.depth - 0.6]));
   assert.ok(FIREPLACE.x - half >= BOUNDS.x0 && FIREPLACE.x + half <= BOUNDS.x1);

@@ -202,7 +202,7 @@ export function buildRoof(kit: Kit) {
       [0.05, 1.2, 0.05],
       [0, 0, dx * 0.12],
     );
-  kit.box("matte", "#3a2a1c", [2.7, 1.5, -4.55], [0.9, 0.05, 0.05]);
+  kit.box("matte", "#3a2a1c", [MENU_X, 1.5, -4.55], [0.9, 0.05, 0.05]);
   for (const [x, text] of [
     [6.4, "NO SMOKING"],
     [-6.8, "PLEASE KEEP IT DOWN"],

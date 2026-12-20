@@ -207,7 +207,8 @@ export function BackRoom({ onPick }: { onPick: PickHandler }): JSX.Element {
       </AssetBoundary>
       {/* the Meshy sunburst fireplace on the south wall of the west lounge, its
           front (+z in the model) turned north to the room; its copper is
-          toned down so the Edison bulbs light it instead of leaving it black */}
+          toned down so the Edison bulbs light it instead of leaving it black.
+          The fire sits in the same slot, so it never floats without its surround */}
       <AssetSlot>
         <Prop
           model="back-room-sunburst-fireplace"
@@ -219,36 +220,36 @@ export function BackRoom({ onPick }: { onPick: PickHandler }): JSX.Element {
           yaw={Math.PI}
           position={[FIREPLACE.x, 0, z1 - FIREPLACE.depth / 2]}
         />
+        {/* a fire in the firebox: a bed of coals, two logs and flames, all
+            unlit meshes (no real light) */}
+        <group position={[FIREPLACE.x, 0.22, z1 - 0.3]}>
+          <mesh>
+            <boxGeometry args={[0.8, 0.08, 0.3]} />
+            <meshBasicMaterial color={hdr("#b8400f", 1.3)} toneMapped={false} />
+          </mesh>
+          {[-0.08, 0.08].map((z) => (
+            <mesh key={z} position={[0, 0.1, z]} rotation-z={Math.PI / 2}>
+              <cylinderGeometry args={[0.06, 0.06, 0.7, 8]} />
+              <meshStandardMaterial color="#2a1a10" roughness={0.9} />
+            </mesh>
+          ))}
+          {[
+            [-0.18, 0.32],
+            [0.02, 0.44],
+            [0.2, 0.3],
+          ].map(([x, h]) => (
+            <mesh key={x} position={[x, 0.16 + (h ?? 0) / 2, 0]}>
+              <coneGeometry args={[0.1, h ?? 0.3, 8]} />
+              <meshBasicMaterial
+                color={hdr(x === 0.02 ? "#ffb02e" : "#ff6a2a", 2.2)}
+                toneMapped={false}
+                transparent
+                opacity={0.92}
+              />
+            </mesh>
+          ))}
+        </group>
       </AssetSlot>
-      {/* a fire in the firebox: a bed of coals, two logs and flames, all
-          unlit meshes (no real light) */}
-      <group position={[FIREPLACE.x, 0.22, z1 - 0.3]}>
-        <mesh>
-          <boxGeometry args={[0.8, 0.08, 0.3]} />
-          <meshBasicMaterial color={hdr("#b8400f", 1.3)} toneMapped={false} />
-        </mesh>
-        {[-0.08, 0.08].map((z) => (
-          <mesh key={z} position={[0, 0.1, z]} rotation-z={Math.PI / 2}>
-            <cylinderGeometry args={[0.06, 0.06, 0.7, 8]} />
-            <meshStandardMaterial color="#2a1a10" roughness={0.9} />
-          </mesh>
-        ))}
-        {[
-          [-0.18, 0.32],
-          [0.02, 0.44],
-          [0.2, 0.3],
-        ].map(([x, h]) => (
-          <mesh key={x} position={[x, 0.16 + (h ?? 0) / 2, 0]}>
-            <coneGeometry args={[0.1, h ?? 0.3, 8]} />
-            <meshBasicMaterial
-              color={hdr(x === 0.02 ? "#ffb02e" : "#ff6a2a", 2.2)}
-              toneMapped={false}
-              transparent
-              opacity={0.92}
-            />
-          </mesh>
-        ))}
-      </group>
       <VenueFolk room="back-room" />
       <VenueChats room="back-room" />
       <TalkingNpc
