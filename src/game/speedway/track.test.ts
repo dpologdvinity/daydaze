@@ -73,7 +73,7 @@ test("a banked turn lifts the road under a car, higher toward the outside", () =
   assert.ok(bankHeight(oval, 62, -40) < bankHeight(oval, 74, -40));
 });
 
-test("an unbanked track is flat everywhere", () => {
+test("a track without banking is flat everywhere", () => {
   for (const track of [TRACKS[1], HARBOR_RUN])
     assert.equal(bankHeight(track, ...track.centerline[3]), 0);
 });
