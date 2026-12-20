@@ -6060,3 +6060,19 @@ test("hospital treatment charges once and recovery survives reload", async ({
     .toBe(treated?.endsAt);
   expect((await readSave(page)).coins).toBe(80);
 });
+
+test("precinct: a patrol shift shows a call and four ways to handle it", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.goto(`${STILL}&room=precinct`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  await expect(roomTitle(page)).toHaveText("Daydaze Precinct");
+  await page.getByRole("button", { name: "Start patrol" }).click();
+  for (const name of ["Warn", "Ticket", "Escort", "Help"])
+    await expect(page.getByRole("button", { name })).toBeVisible();
+  await page.getByRole("button", { name: /^Warn/ }).click();
+  await expect(page.getByLabel("Shift")).toContainText("2/8");
+});

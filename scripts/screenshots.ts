@@ -1445,6 +1445,7 @@ const SHOTS: {
       await expect(page.getByRole("timer")).toContainText("Time left");
     },
   },
+  { name: "precinct", query: "room=precinct" },
   {
     name: "hospital",
     query: "room=hospital",
