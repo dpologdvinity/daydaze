@@ -2370,11 +2370,11 @@ const SHOTS: {
     query:
       "room=city&quality=low&time=19:30&at=120,-4&cam=120,1.8,-3,214,17,-17.5",
   },
-  // Skyline A (#920 to #923): each building's Meshy accent. The roof pieces
-  // are seen from up in the air (the city camera orbits above the roofline;
-  // OrbitControls levels a pinned camera to its target's height, so the pins
-  // sit at roof height) or from the default follow camera over the player,
-  // the facade pieces from the sidewalk, and the sundial down its passage.
+  // Skyline A (#920 to #923): each building's Meshy accent. Every camera is
+  // pinned (the default follow camera is not repeatable between runs). The
+  // roof pieces are seen from up in the air: OrbitControls levels a pinned
+  // camera to its target's height, so those pins sit at roof height. The
+  // facade pieces and the sundial are seen from the sidewalk.
   {
     name: "arcade-square-skyline",
     query:
@@ -2387,15 +2387,18 @@ const SHOTS: {
   },
   {
     name: "glass-tower-skyline",
-    query: "room=city&quality=low&time=12:00&at=-165,-9",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-158,-9&cam=-165,76,-14,-165,72,33",
   },
   {
     name: "glass-tower-skyline-far",
-    query: "room=city&quality=low&time=19:30&at=-60,0",
+    query:
+      "room=city&view=room&quality=low&time=19:30&at=-60,0&cam=-60,78,-12,-165,70,33",
   },
   {
     name: "museum-skyline",
-    query: "room=city&quality=low&time=12:00&at=-262,-9",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-255,-9&cam=-262,26,-14,-262,22,24",
   },
   {
     name: "museum-sundial",
