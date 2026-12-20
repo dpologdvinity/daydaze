@@ -159,6 +159,20 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^(src\/client\/rooms\/Catwalk\.tsx|src\/game\/catwalk\.ts|public\/models\/meshy\/the-catwalk\/)/,
     "catwalk-trophy",
   ],
+  // Little Manila's decor: Kamayan Hall, the bakery's window display and the
+  // Halo-Halo Haus crown on its facade
+  [
+    /^(src\/client\/rooms\/KamayanHall\.tsx|src\/game\/kamayanHall\.ts|public\/models\/meshy\/kamayan-hall\/)/,
+    ["kamayan-proscenium", "kamayan-centerpiece", "kamayan-cookoff-trophy"],
+  ],
+  [
+    /^(src\/client\/rooms\/food\/UbeBakery\.tsx|src\/game\/ubeBakery(\.test)?\.ts|public\/models\/meshy\/purple-pandesal-bakery\/)/,
+    ["purple-pandesal-ube", "ube-bakery-window-display"],
+  ],
+  [
+    /^(src\/client\/city\/FacadeCrowns\.tsx|src\/(client|game)\/city\/facadeCrowns(\.test)?\.ts|public\/models\/meshy\/halo-halo-haus\/)/,
+    "halo-halo-haus-crown",
+  ],
   // the East District streets' decor: the food street's canopy and awning
   [
     /^(src\/client\/city\/MeshyDecor\.tsx|src\/game\/city\/meshyDecor(\.test)?\.ts|public\/models\/meshy\/little-manila-market-street\/)/,
