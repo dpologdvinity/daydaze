@@ -34,6 +34,7 @@ import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { VenueChats } from "./shared/VenueChats.tsx";
 import { VenuePeople } from "./shared/VenuePeople.tsx";
 import { CarMesh } from "./speedway/CarMesh.tsx";
+import { useEmbedded } from "./shared/embedded.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
@@ -256,6 +257,8 @@ function Showpieces() {
  * desk. Buy a car from the panel; it joins your garage and waits at the curb.
  */
 export function Dealership({ onPick }: { onPick: PickHandler }): JSX.Element {
+  // inside its city building the NPC would greet from down the street
+  const embedded = useEmbedded();
   const showroom = useShowroom();
   const fitout = useMemo(buildDealership, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
@@ -313,7 +316,7 @@ export function Dealership({ onPick }: { onPick: PickHandler }): JSX.Element {
         at={[SALES[0], 0, SALES[1]]}
         rot={0}
         seed={451}
-        greet
+        greet={!embedded}
         context={{ venue: "dealership", neighborhood: "uptown" }}
       />
       <Suspense fallback={null}>

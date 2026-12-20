@@ -49,7 +49,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ApartmentPanel.tsx": ["apartment"],
   "CardTable.tsx": ["card-table"],
   "ChatBar.tsx": ["hud-mobile-chat", "hud-venue-nav"],
-  "CityEventPopup.tsx": ["city-heist-run"],
+  "CityEventPopup.tsx": ["city-heist-run", "city-flashmob"],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
   "Collections.tsx": ["collections"],
@@ -157,6 +157,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,
     ["speedway-trophy", "catwalk-trophy"],
+  ],
+  [
+    /^src\/client\/city\/CrowdEvents\.tsx$/,
+    ["city-flashmob", "city-celebrity"],
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],

@@ -24,7 +24,7 @@ import {
 import { startFriendRace } from "../../game/speedway/friendRace.ts";
 import { finishedFriendRace } from "../net/raceFriend.ts";
 import { SPEEDWAY_SPOTS } from "../../game/speedway/spots.ts";
-import { TRACKS, type Track } from "../../game/speedway/track.ts";
+import { TRACKS, bankHeight, type Track } from "../../game/speedway/track.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import {
   driving,
@@ -161,13 +161,17 @@ function place(
   b: CarState,
   alpha: number,
   origin: Vec2,
+  track?: Track,
 ) {
   if (!group) return;
   group.visible = true;
+  const x = a.position[0] + (b.position[0] - a.position[0]) * alpha;
+  const z = a.position[1] + (b.position[1] - a.position[1]) * alpha;
   group.position.set(
-    origin[0] + a.position[0] + (b.position[0] - a.position[0]) * alpha,
-    0,
-    origin[1] + a.position[1] + (b.position[1] - a.position[1]) * alpha,
+    origin[0] + x,
+    // a banked turn lifts the road: ride on it, not under it
+    track ? bankHeight(track, x, z) : 0,
+    origin[1] + z,
   );
   const turn = b.yaw - a.yaw;
   group.rotation.y = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
@@ -394,6 +398,7 @@ export function Speedway({
           cars[i].state,
           alpha,
           origin.current,
+          session.track,
         );
       }
       for (let i = cars.length; i < active.length; i++) {

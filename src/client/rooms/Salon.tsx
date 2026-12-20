@@ -20,6 +20,7 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { H, buildSalon, ceilingMaterial } from "./salon/build.ts";
+import { useEmbedded } from "./shared/embedded.ts";
 
 const PINK = "#ff4fb3";
 const { bounds } = SALON;
@@ -94,6 +95,8 @@ function useRoom() {
  * chair to see yourself in the mirror.
  */
 export function Salon({ onPick }: { onPick: PickHandler }): JSX.Element {
+  // inside its city building the NPC would greet from down the street
+  const embedded = useEmbedded();
   const shop = () => openShop("salon", "The Blowout Bar");
   const room = useRoom();
   const chairs = useMemo(
@@ -169,7 +172,7 @@ export function Salon({ onPick }: { onPick: PickHandler }): JSX.Element {
         at={[SALON.stylist[0], 0, SALON.stylist[1]]}
         rot={Math.PI / 2}
         seed={352}
-        greet
+        greet={!embedded}
         context={{ venue: "salon", neighborhood: "arts-district" }}
         onTap={shop}
       />
