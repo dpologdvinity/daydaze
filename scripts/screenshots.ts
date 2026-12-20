@@ -1447,6 +1447,18 @@ const SHOTS: {
     },
   },
   { name: "precinct", query: "room=precinct" },
+  // the PRECINCT building and its door from the sidewalk
+  { name: "precinct-door", query: "spot=city-precinct&view=full" },
+  // a patrol shift under way: the call text, four handlers and the 2/8 count
+  {
+    name: "precinct-patrol",
+    query: "room=precinct",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Start patrol" }).click();
+      await page.getByRole("button", { name: /^Warn/ }).click();
+      await expect(page.getByLabel("Shift")).toContainText("2/8");
+    },
+  },
   {
     name: "hospital",
     query: "room=hospital",
@@ -1961,6 +1973,39 @@ const SHOTS: {
       await expect(page.locator("details[data-career='chef']")).toContainText(
         "Line cook",
       );
+    },
+  },
+  // the careers menu with the Police career opened (a patrol shift worked)
+  {
+    name: "careers-menu-police",
+    query: "room=city&view=full",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            ...save,
+            shifts: { day: 0, today: 0, worked: { patrol: 4 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      const cop = page.locator("details[data-career='cop']");
+      await cop.locator("summary").click();
+      await cop.scrollIntoViewIfNeeded();
+      await expect(cop).toBeVisible();
     },
   },
   { name: "hotel-rooftop", query: "room=hotel-rooftop" },
