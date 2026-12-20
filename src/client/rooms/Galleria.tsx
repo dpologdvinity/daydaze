@@ -38,7 +38,8 @@ import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { canvasTex, hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
-import { AssetSlot } from "./shared/AssetBoundary.tsx";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { FootprintFallback } from "./shared/FootprintFallback.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { Batch } from "./shared/batch.ts";
 import { plant, poster, tableSetting } from "./shared/details.ts";
@@ -442,27 +443,48 @@ function PresentationArea() {
     () => HALO_PEDESTALS.at.map(([x, z]) => [x, 0, z, 0] as const),
     [],
   );
+  // a failed load leaves plain boxes over the blockers, not invisible walls
   return (
     <>
-      <AssetSlot>
-        <Prop
-          model="galleria-celestial-runway-backdrop"
-          dir={meshyDir("galleria-celestial-runway-backdrop")}
-          position={[ax, 0, az]}
-          metalness={0.25}
-          {...RUNWAY_ARCH.fit}
-        />
-      </AssetSlot>
-      <AssetSlot>
-        <PropSet
-          model="galleria-halo-pedestal"
-          dir={meshyDir("galleria-halo-pedestal")}
-          at={pedestals}
-          allParts
-          metalness={0.25}
-          {...HALO_PEDESTALS.fit}
-        />
-      </AssetSlot>
+      <AssetBoundary
+        fallback={
+          <FootprintFallback
+            footprints={RUNWAY_ARCH.legs}
+            height={2.4}
+            color="#cbb8dc"
+          />
+        }
+      >
+        <Suspense fallback={null}>
+          <Prop
+            model="galleria-celestial-runway-backdrop"
+            dir={meshyDir("galleria-celestial-runway-backdrop")}
+            position={[ax, 0, az]}
+            metalness={0.25}
+            {...RUNWAY_ARCH.fit}
+          />
+        </Suspense>
+      </AssetBoundary>
+      <AssetBoundary
+        fallback={
+          <FootprintFallback
+            footprints={HALO_PEDESTALS.bases}
+            height={HALO_PEDESTALS.fit.height}
+            color="#2f3550"
+          />
+        }
+      >
+        <Suspense fallback={null}>
+          <PropSet
+            model="galleria-halo-pedestal"
+            dir={meshyDir("galleria-halo-pedestal")}
+            at={pedestals}
+            allParts
+            metalness={0.25}
+            {...HALO_PEDESTALS.fit}
+          />
+        </Suspense>
+      </AssetBoundary>
     </>
   );
 }

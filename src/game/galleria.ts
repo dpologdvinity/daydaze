@@ -122,21 +122,35 @@ const ARCH = fitArch(
   { width: 6, depth: 1.842, height: 5.304, gap: 1.31 },
   { width: 5 },
 );
+const ARCH_AT = vec2(8, -4.6);
 export const RUNWAY_ARCH = {
-  at: vec2(8, -4.6),
+  at: ARCH_AT,
   fit: ARCH.fit,
   /** The clear walk-through between the legs. */
   opening: ARCH.opening,
+  /** The legs' footprints: blockers, and the stand-in if the model fails. */
+  legs: archLegs(ARCH_AT, ARCH),
 } as const;
 const PEDESTAL_SHIPPED = { width: 0.701, depth: 0.577, height: 1.4 };
 const PEDESTAL_SCALE = 1.15 / PEDESTAL_SHIPPED.height;
+const PEDESTAL_AT = [vec2(6, -3.1), vec2(10, -3.1)];
+const PEDESTAL_FIT = {
+  width: PEDESTAL_SHIPPED.width * PEDESTAL_SCALE,
+  depth: PEDESTAL_SHIPPED.depth * PEDESTAL_SCALE,
+  height: PEDESTAL_SHIPPED.height * PEDESTAL_SCALE,
+};
 export const HALO_PEDESTALS = {
-  at: [vec2(6, -3.1), vec2(10, -3.1)],
-  fit: {
-    width: PEDESTAL_SHIPPED.width * PEDESTAL_SCALE,
-    depth: PEDESTAL_SHIPPED.depth * PEDESTAL_SCALE,
-    height: PEDESTAL_SHIPPED.height * PEDESTAL_SCALE,
-  },
+  at: PEDESTAL_AT,
+  fit: PEDESTAL_FIT,
+  /** Each pedestal's footprint: blockers, and the stand-in if the model fails. */
+  bases: PEDESTAL_AT.map(([x, z]) =>
+    box(
+      x - PEDESTAL_FIT.width / 2,
+      z - PEDESTAL_FIT.depth / 2,
+      x + PEDESTAL_FIT.width / 2,
+      z + PEDESTAL_FIT.depth / 2,
+    ),
+  ),
 } as const;
 
 export const EXIT: Vec2 = [0, 9.2];
@@ -163,22 +177,9 @@ export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.z1,
 );
 
-/** The arch's two legs (the opening between them stays walkable) and the
- * pedestals, each the model's base footprint. */
-const ARCH_LEGS = archLegs(RUNWAY_ARCH.at, ARCH);
-const PEDESTAL_BASES: readonly (readonly Vec2[])[] = HALO_PEDESTALS.at.map(
-  ([x, z]) =>
-    box(
-      x - HALO_PEDESTALS.fit.width / 2,
-      z - HALO_PEDESTALS.fit.depth / 2,
-      x + HALO_PEDESTALS.fit.width / 2,
-      z + HALO_PEDESTALS.fit.depth / 2,
-    ),
-);
-
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
-  ...ARCH_LEGS,
-  ...PEDESTAL_BASES,
+  ...RUNWAY_ARCH.legs,
+  ...HALO_PEDESTALS.bases,
   Array.from({ length: 8 }, (_, i): Vec2 => {
     const a = (i / 8) * Math.PI * 2;
     return [

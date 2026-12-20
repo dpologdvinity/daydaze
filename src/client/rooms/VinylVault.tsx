@@ -6,7 +6,7 @@
 // (vinyl/build.ts) and the sleeves are one instanced mesh.
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type JSX } from "react";
+import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
@@ -15,7 +15,8 @@ import { BOOTH, BOUNDS, CLERK, SOUND_CROWN } from "../../game/vinylVault.ts";
 import { useReducedMotion } from "../motion.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
-import { AssetSlot } from "./shared/AssetBoundary.tsx";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { FootprintFallback } from "./shared/FootprintFallback.tsx";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
@@ -172,16 +173,27 @@ function Props() {
  * light has little for it to reflect and it would render near black. */
 function SoundCrown(): JSX.Element {
   const [x, z] = SOUND_CROWN.at;
+  // a failed load leaves plain boxes over the blockers, not invisible walls
   return (
-    <AssetSlot>
-      <Prop
-        model="vinyl-vault-sound-crown"
-        dir={meshyDir("vinyl-vault-sound-crown")}
-        position={[x, 0, z]}
-        metalness={0.3}
-        {...SOUND_CROWN.fit}
-      />
-    </AssetSlot>
+    <AssetBoundary
+      fallback={
+        <FootprintFallback
+          footprints={SOUND_CROWN.legs}
+          height={2}
+          color="#5a3d78"
+        />
+      }
+    >
+      <Suspense fallback={null}>
+        <Prop
+          model="vinyl-vault-sound-crown"
+          dir={meshyDir("vinyl-vault-sound-crown")}
+          position={[x, 0, z]}
+          metalness={0.3}
+          {...SOUND_CROWN.fit}
+        />
+      </Suspense>
+    </AssetBoundary>
   );
 }
 

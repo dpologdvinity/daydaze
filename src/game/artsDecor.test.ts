@@ -26,6 +26,7 @@ import {
 import {
   CASE as SUCRE_CASE,
   EXIT as SUCRE_EXIT,
+  RIBBON_BASES,
   RIBBON_COUNTER,
   STAND as SUCRE_STAND,
   TABLES as SUCRE_TABLES,
@@ -195,4 +196,17 @@ test("sucre: the counter leaves the tower stand, every table and the exit reacha
   assertWalks("patisserie", [0, -2.4], "the counter's front");
   const { summary } = simulateWalk(room, room.spawn, SUCRE_EXIT);
   assert.ok(summary.startsWith("entered patisserie-to-city"), summary);
+});
+
+test("the footprints the client draws as a failed-load stand-in are the room's blockers", () => {
+  const rooms: readonly [RoomId, readonly (readonly Vec2[])[]][] = [
+    ["galleria", [...RUNWAY_ARCH.legs, ...HALO_PEDESTALS.bases]],
+    ["vinyl-vault", SOUND_CROWN.legs],
+    ["patisserie", RIBBON_BASES],
+  ];
+  for (const [id, footprints] of rooms) {
+    assert.ok(footprints.length > 0, id);
+    for (const poly of footprints)
+      assert.ok(ROOMS[id].blockers.includes(poly), `${id} blocks its decor`);
+  }
 });

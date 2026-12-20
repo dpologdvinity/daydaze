@@ -78,10 +78,14 @@ function ribbonBase([cx, cz]: Vec2): Vec2[] {
   ];
 }
 
+/** The modules' footprints: blockers, and the stand-in if the model fails. */
+export const RIBBON_BASES: readonly (readonly Vec2[])[] =
+  RIBBON_COUNTER.at.map(ribbonBase);
+
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(CASE.x0, CASE.z0, CASE.x1, CASE.z1),
   box(CASE.x0, -6, CASE.x1, -5.6),
-  ...RIBBON_COUNTER.at.map(ribbonBase),
+  ...RIBBON_BASES,
   box(STAND[0] - 0.5, STAND[1] - 0.5, STAND[0] + 0.5, STAND[1] + 0.5),
   ...TABLES.map(([x, z]) => box(x - 0.4, z - 0.4, x + 0.4, z + 0.4)),
 ];

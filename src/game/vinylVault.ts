@@ -42,10 +42,13 @@ const CROWN = fitArch(
   { width: 2.24, depth: 0.727, height: 2.944, gap: 0.61 },
   { height: 2.5 },
 );
+const CROWN_AT = vec2(CLERK[0], -2.7);
 export const SOUND_CROWN = {
-  at: vec2(CLERK[0], -2.7),
+  at: CROWN_AT,
   fit: CROWN.fit,
   opening: CROWN.opening,
+  /** The legs' footprints: blockers, and the stand-in if the model fails. */
+  legs: archLegs(CROWN_AT, CROWN),
 } as const;
 
 export const FLOOR: readonly Vec2[] = box(
@@ -59,5 +62,5 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...CRATES.map((c) => box(c.x - 0.5, c.z0, c.x + 0.5, c.z1)),
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   box(BOOTH.x0, BOOTH.z0, BOOTH.x1, BOOTH.z1),
-  ...archLegs(SOUND_CROWN.at, CROWN),
+  ...SOUND_CROWN.legs,
 ];

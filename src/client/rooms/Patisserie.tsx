@@ -9,7 +9,14 @@
 // tables, baker) are the game's, in game/patisserie.ts.
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
+import {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type JSX,
+} from "react";
 import * as THREE from "three";
 import { height, WIDTH } from "../../game/macaronTower.ts";
 import type { Look } from "../../game/look.ts";
@@ -18,13 +25,15 @@ import {
   BAKER,
   BOUNDS,
   CASE,
+  RIBBON_BASES,
   RIBBON_COUNTER,
   STAND,
   TABLES,
 } from "../../game/patisserie.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
-import { AssetSlot } from "./shared/AssetBoundary.tsx";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { FootprintFallback } from "./shared/FootprintFallback.tsx";
 import { Bakes, type Bake } from "./shared/Bakes.tsx";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
@@ -956,19 +965,30 @@ function RibbonCounter(): JSX.Element {
     [],
   );
   const { width, depth, height } = RIBBON_COUNTER;
+  // a failed load leaves plain boxes over the blockers, not invisible walls
   return (
-    <AssetSlot>
-      <PropSet
-        model="sucre-patisserie-ribbon-counter"
-        dir={meshyDir("sucre-patisserie-ribbon-counter")}
-        at={at}
-        allParts
-        metalness={0.2}
-        width={width}
-        depth={depth}
-        height={height}
-      />
-    </AssetSlot>
+    <AssetBoundary
+      fallback={
+        <FootprintFallback
+          footprints={RIBBON_BASES}
+          height={height}
+          color="#d9e4d2"
+        />
+      }
+    >
+      <Suspense fallback={null}>
+        <PropSet
+          model="sucre-patisserie-ribbon-counter"
+          dir={meshyDir("sucre-patisserie-ribbon-counter")}
+          at={at}
+          allParts
+          metalness={0.2}
+          width={width}
+          depth={depth}
+          height={height}
+        />
+      </Suspense>
+    </AssetBoundary>
   );
 }
 
