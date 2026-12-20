@@ -30,7 +30,7 @@ export const CHAT_SPOTS: Partial<Record<RoomId, readonly ChatSpot[]>> = {
   ],
   // a family at the savanna fence and a couple at the elephants'
   zoo: [
-    { at: [-11, -2], seed: 64, size: 3 },
+    { at: [-11, -2], seed: 68, size: 3 },
     { at: [11.5, -2], seed: 65, size: 2 },
   ],
   // the band between takes

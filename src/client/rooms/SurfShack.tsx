@@ -28,6 +28,7 @@ import { gradientTex, hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { Palm } from "./shared/Palm.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { VenueChats } from "./shared/VenueChats.tsx";
@@ -347,37 +348,39 @@ export function SurfShack({
       <Palm position={[-8.6, 0, 1]} scale={1.4} />
       <Palm position={[3.2, 0, 6]} scale={1.2} />
       <Models />
-      <Suspense fallback={null}>
-        <PropSet
-          model="towel"
-          dir="beach"
-          width={0.9}
-          depth={1.7}
-          height={0.3}
-          at={[
-            [-7.0, 0.01, 1.8, 0.2],
-            [2.0, 0.01, -0.6, -0.4],
-            [3.6, 0.01, -0.3, 0.9],
-          ]}
-        />
-        <Prop
-          model="sandcastle"
-          dir="beach"
-          width={0.8}
-          depth={0.8}
-          height={0.6}
-          position={[0.8, 0, -1.3]}
-        />
-        <Prop
-          model="boombox"
-          dir="shops"
-          width={0.5}
-          depth={0.2}
-          height={0.3}
-          yaw={0.5}
-          position={[-1.9, 0, -1.2]}
-        />
-      </Suspense>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <PropSet
+            model="towel"
+            dir="beach"
+            width={0.9}
+            depth={1.7}
+            height={0.3}
+            at={[
+              [-7.0, 0.01, 1.8, 0.2],
+              [2.0, 0.01, -0.6, -0.4],
+              [3.6, 0.01, -0.3, 0.9],
+            ]}
+          />
+          <Prop
+            model="sandcastle"
+            dir="beach"
+            width={0.8}
+            depth={0.8}
+            height={0.6}
+            position={[0.8, 0, -1.3]}
+          />
+          <Prop
+            model="boombox"
+            dir="shops"
+            width={0.5}
+            depth={0.2}
+            height={0.3}
+            yaw={0.5}
+            position={[-1.9, 0, -1.2]}
+          />
+        </Suspense>
+      </AssetBoundary>
       <VenueFolk room="surf-shack" />
       <VenueChats room="surf-shack" />
       <TalkingNpc

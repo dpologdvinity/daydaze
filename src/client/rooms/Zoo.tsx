@@ -30,6 +30,7 @@ import {
 import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Batch } from "./shared/batch.ts";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { VenueChats } from "./shared/VenueChats.tsx";
@@ -365,49 +366,51 @@ export function Zoo({
         url="/models/nature/grass-common-tall.glb"
         spots={[...WOODS_DRESSING.grass, ...BIGCATS_DRESSING.grass]}
       />
-      <Suspense fallback={null}>
-        <PropSet
-          model="painted_wooden_bench"
-          dir="shops"
-          width={1.8}
-          depth={0.6}
-          height={0.9}
-          at={[
-            [-4.0, 0, 11.6, Math.PI],
-            [4.4, 0, 11.6, Math.PI],
-          ]}
-        />
-        <PropSet
-          model="wooden_bucket_01"
-          dir="shops"
-          width={0.4}
-          depth={0.4}
-          height={0.4}
-          at={[
-            [2.6, 0, 9.4, 0],
-            [3.9, 0, 9.5, 1],
-          ]}
-        />
-        <PropSet
-          model="wooden_crate_01"
-          dir="shops"
-          width={0.6}
-          depth={0.6}
-          height={0.5}
-          at={[
-            [4.8, 0, 9.5, 0.3],
-            [5.3, 0, 9.5, -0.2],
-          ]}
-        />
-        <Prop
-          model="potted_plant_01"
-          dir="nightlife"
-          width={0.7}
-          depth={0.7}
-          height={1.2}
-          position={[-1.6, 0, 13.2]}
-        />
-      </Suspense>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <PropSet
+            model="painted_wooden_bench"
+            dir="shops"
+            width={1.8}
+            depth={0.6}
+            height={0.9}
+            at={[
+              [-4.0, 0, 11.6, Math.PI],
+              [4.4, 0, 11.6, Math.PI],
+            ]}
+          />
+          <PropSet
+            model="wooden_bucket_01"
+            dir="shops"
+            width={0.4}
+            depth={0.4}
+            height={0.4}
+            at={[
+              [2.6, 0, 9.4, 0],
+              [3.9, 0, 9.5, 1],
+            ]}
+          />
+          <PropSet
+            model="wooden_crate_01"
+            dir="shops"
+            width={0.6}
+            depth={0.6}
+            height={0.5}
+            at={[
+              [4.8, 0, 9.5, 0.3],
+              [5.3, 0, 9.5, -0.2],
+            ]}
+          />
+          <Prop
+            model="potted_plant_01"
+            dir="nightlife"
+            width={0.7}
+            depth={0.7}
+            height={1.2}
+            position={[-1.6, 0, 13.2]}
+          />
+        </Suspense>
+      </AssetBoundary>
       <VenueFolk room="zoo" />
       <VenueChats room="zoo" />
       <TalkingNpc
