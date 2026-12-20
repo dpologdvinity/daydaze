@@ -475,6 +475,20 @@ export function walkInVenueAt(x: number, z: number): RoomId | null {
   return null;
 }
 
+/** Whether a room is a walk-in venue, entered by walking into the city. */
+export function isWalkInVenue(room: RoomId): boolean {
+  return WALK_INS.some((w) => w.venue === room);
+}
+
+/**
+ * The venue key for presence, visits, panels and audio: the room she is in,
+ * or in the city the walk-in venue she stands inside (else "city"). A walk-in
+ * venue never nests, so only the city room defers to the position lookup.
+ */
+export function venueFor(room: RoomId, walkIn: RoomId | null): RoomId {
+  return room === "city" ? (walkIn ?? room) : room;
+}
+
 /** Draw calls the client's shells cost (WalkInShells.tsx): walls, floor,
  * ceiling, glass, frames and the night spill, one merged mesh each, plus
  * the nearest venue's furnishing proxy. */

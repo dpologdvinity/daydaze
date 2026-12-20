@@ -22,6 +22,7 @@ import {
   localPoint,
   pointOutFrom as outFrom,
   walkInFor,
+  venueFor,
   walkInVenueAt,
   type WalkIn,
 } from "./walkIns.ts";
@@ -223,4 +224,12 @@ test("the map's directory still lists every walk-in, landing outside its door", 
     assert.ok(place, w.venue);
     assert.equal(walkInVenueAt(...place.spawn.position), null, w.venue);
   }
+});
+
+test("venueFor keys the city by the walk-in she stands in and every other room by itself", () => {
+  assert.equal(venueFor("city", "ramen-shop"), "ramen-shop");
+  assert.equal(venueFor("city", null), "city");
+  assert.equal(venueFor("karaoke", null), "karaoke");
+  // a stale walk-in venue from a city visit never leaks into another room
+  assert.equal(venueFor("karaoke", "ramen-shop"), "karaoke");
 });

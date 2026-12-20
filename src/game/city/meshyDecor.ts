@@ -1,7 +1,9 @@
 // Meshy decor placed in the city streets (the East District streets group,
-// issues #901, #908 and #910): a patchwork canopy and a pointed awning on
-// Little Manila's food street, then the night market's moon gate and a lantern
-// finial on a Chinatown roof. Each piece is a registered Meshy model (see
+// issues #901, #908 and #910: a patchwork canopy and a pointed awning on
+// Little Manila's food street, the night market's moon gate and a lantern
+// finial on a Chinatown roof; and the skyline A group, issues #920 to #923:
+// crowns, finials, a facade bay and a frieze on the Arcade Square, the Glass
+// Tower, the Museo and the Exchange Block). Each piece is a registered Meshy model (see
 // meshyModels.ts), fitted by one uniform scale from its native size, standing
 // at a pose in city meters. A piece that walkers can touch lists its solid
 // footprint beside it, so the model and its blockers cannot drift apart;
@@ -17,6 +19,14 @@ const NATIVE = {
   "little-manila-sari-sari-corner-awning": [3.4, 1.312, 1.669],
   "east-district-jade-tile-moon-gate": [4.48, 3.19, 0.638],
   "east-district-celestial-lantern-finial": [1.12, 4, 1.116],
+  "botanical-finial": [2.31, 4, 0.638],
+  "celestial-bay": [3.081, 6, 0.93],
+  "orrery-crown": [6.714, 7.118, 4.436],
+  "comet-spire": [3.208, 12.339, 2.287],
+  "moon-glass-cupola": [8, 7.23, 7.505],
+  "terrace-sundial": [5, 4.442, 5.004],
+  "twilight-ziggurat": [8, 9.238, 6.421],
+  "golden-hour-cornice": [3, 1.211, 0.237],
 } as const satisfies Partial<
   Record<MeshyProp, readonly [number, number, number]>
 >;
@@ -197,8 +207,187 @@ const FINIAL: DecorPiece = {
   reach: { low: 140, high: 320 },
 };
 
+// The skyline A buildings all front onto an east-west avenue from the south
+// (their street faces are the z-min walls, facing -z), so every piece turns
+// its +z front to -z. The roof slab of a building is 0.14 m under its height.
+const SOUTH_YAW = Math.PI;
+const SOUTH: Vec2 = [0, -1];
+/** The roof slab's drop under a building's height (realFacade.ts). */
+const SLAB = 0.14;
+/** A piece visible as a skyline accent: from down the avenue on the high tier, a block away on low. */
+const SKYLINE_REACH = { low: 140, high: 320 } as const;
+/** A facade piece is seen from the sidewalk and the street. */
+const FACADE_REACH = { low: 80, high: 160 } as const;
+
+/** A roof piece: no solid footprint (nothing a walker can reach). */
+const roofPiece = (
+  id: string,
+  model: DecorModel,
+  scale: number,
+  position: readonly [number, number, number],
+): DecorPiece => ({
+  id,
+  model,
+  scale,
+  position,
+  yaw: SOUTH_YAW,
+  blockers: [],
+  reach: SKYLINE_REACH,
+});
+
+// Arcade Square (x -46 to -14, z 48 to 84, 18 m): a botanical finial at each
+// front corner of the parapet, and a celestial bay on the street face over
+// the ground floor's sign band (its 5 m ground floor, then the second and
+// third floors' windows). The roof's air conditioners stand at x -36 to -32
+// (z 50 to 53) and its stair bulkhead at x -20 to -16 (z 68 to 71).
+const ARCADE = { x0: -46, x1: -14, z0: 48, height: 18 } as const;
+const ARCADE_FINIAL_SCALE = 1.5;
+const ARCADE_FINIALS = [ARCADE.x0 + 2, ARCADE.x1 - 2].map((x, i) =>
+  roofPiece(
+    `arcade-square-finial-${i + 1}`,
+    "botanical-finial",
+    ARCADE_FINIAL_SCALE,
+    [x, ARCADE.height - SLAB, ARCADE.z0 + 1.6],
+  ),
+);
+const ARCADE_BAY: DecorPiece = (() => {
+  const base = {
+    id: "arcade-square-celestial-bay",
+    model: "celestial-bay",
+    scale: 1.15,
+    blockers: [],
+    reach: FACADE_REACH,
+  } as const;
+  const [, , depth] = sizeOf({ ...base, position: [0, 0, 0], yaw: 0 });
+  return {
+    ...base,
+    ...onWall([(ARCADE.x0 + ARCADE.x1) / 2, ARCADE.z0], SOUTH, depth, 5.3),
+  };
+})();
+
+// Glass Tower (x -184 to -146, z 14 to 52, 64 m): its mechanical crown is a
+// box 3.5 m tall over the middle 60% of the roof (realFacade.ts), and the
+// orrery crown stands on its top. The comet spire takes the lower tier, the
+// roof slab beside the crown at its front corner.
+const TOWER = { x0: -184, x1: -146, z0: 14, z1: 52, height: 64 } as const;
+const CROWN_BOX_HEIGHT = 3.5;
+const TOWER_ORRERY = roofPiece(
+  "glass-tower-orrery-crown",
+  "orrery-crown",
+  1.2,
+  [
+    (TOWER.x0 + TOWER.x1) / 2,
+    TOWER.height + CROWN_BOX_HEIGHT - SLAB,
+    (TOWER.z0 + TOWER.z1) / 2,
+  ],
+);
+const TOWER_SPIRE = roofPiece("glass-tower-comet-spire", "comet-spire", 1, [
+  TOWER.x0 + 4.5,
+  TOWER.height - SLAB,
+  TOWER.z0 + 5,
+]);
+
+// Exchange Block (x -184 to -120, z 104 to 150, 28 m): a stepped ziggurat on
+// the front of the roof, clear of the roof's water tank (x -147, z 114), air
+// handler (x -127, z 131) and stair bulkhead (x -160, z 144), and a frieze on
+// the street face centered over its cafe sign.
+const EXCHANGE = { x0: -184, x1: -120, z0: 104, height: 28 } as const;
+const EXCHANGE_ZIGGURAT = roofPiece(
+  "exchange-block-twilight-ziggurat",
+  "twilight-ziggurat",
+  0.8,
+  [
+    (EXCHANGE.x0 + EXCHANGE.x1) / 2 - 12,
+    EXCHANGE.height - SLAB,
+    EXCHANGE.z0 + 6,
+  ],
+);
+const EXCHANGE_FRIEZE: DecorPiece = (() => {
+  const base = {
+    id: "exchange-block-golden-hour-cornice",
+    model: "golden-hour-cornice",
+    scale: 3,
+    blockers: [],
+    reach: FACADE_REACH,
+  } as const;
+  const [, , depth] = sizeOf({ ...base, position: [0, 0, 0], yaw: 0 });
+  return {
+    ...base,
+    ...onWall(
+      [(EXCHANGE.x0 + EXCHANGE.x1) / 2, EXCHANGE.z0],
+      SOUTH,
+      depth,
+      5.3,
+    ),
+  };
+})();
+
+// The Museo ng Little Manila (x -273 to -251, z 14 to 38, 18 m): the moon
+// glass cupola on the front half of the roof, clear of its air conditioners
+// (z 25 and 28), water tank (x -256, z 30) and stair bulkhead (z 34).
+const MUSEO = { x0: -273, x1: -251, z0: 14, height: 18 } as const;
+const MUSEO_CUPOLA = roofPiece(
+  "museo-moon-glass-cupola",
+  "moon-glass-cupola",
+  0.9,
+  [(MUSEO.x0 + MUSEO.x1) / 2, MUSEO.height - SLAB, MUSEO.z0 + 6.5],
+);
+
+// The terrace sundial stands in the 7 m passage between the Museo and the
+// Halo-Halo building (x -251 to -243, open from the avenue's sidewalk at z 14
+// down to the cross street at z 39), a short way in from the sidewalk so it
+// shows from the avenue. Its base is a round dais 5 m across (measured from
+// the shipped GLB: every vertex up to 0.89 m lies within 2.5 m of the axis,
+// and the dial and gnomon above stay inside it), so the whole dais is solid,
+// as a 16-sided polygon, and a body passes either side.
+const SUNDIAL_DAIS_RADIUS = 2.5;
+const SUNDIAL_SCALE = 0.6;
+/** Sides of the polygon that stands for the round dais. */
+const DAIS_SIDES = 16;
+
+/** A regular polygon of `radius` (model meters) about `position`, turned and scaled like a piece. */
+function disc(
+  position: readonly [number, number, number],
+  scale: number,
+  radius: number,
+): Vec2[] {
+  return Array.from({ length: DAIS_SIDES }, (_, i): Vec2 => {
+    const a = (i / DAIS_SIDES) * Math.PI * 2;
+    return [
+      position[0] + Math.cos(a) * radius * scale,
+      position[2] + Math.sin(a) * radius * scale,
+    ];
+  });
+}
+
+const MUSEO_SUNDIAL: DecorPiece = (() => {
+  const position = [-247, 0, 20] as const;
+  return {
+    id: "museo-terrace-sundial",
+    model: "terrace-sundial",
+    scale: SUNDIAL_SCALE,
+    position,
+    yaw: SOUTH_YAW,
+    blockers: [disc(position, SUNDIAL_SCALE, SUNDIAL_DAIS_RADIUS)],
+    reach: FACADE_REACH,
+  };
+})();
+
 /** Every piece of decor, drawn by MeshyDecor.tsx. */
-export const DECOR: readonly DecorPiece[] = [CANOPY, AWNING, MOON_GATE, FINIAL];
+export const DECOR: readonly DecorPiece[] = [
+  CANOPY,
+  AWNING,
+  MOON_GATE,
+  FINIAL,
+  ...ARCADE_FINIALS,
+  ARCADE_BAY,
+  TOWER_ORRERY,
+  TOWER_SPIRE,
+  EXCHANGE_ZIGGURAT,
+  EXCHANGE_FRIEZE,
+  MUSEO_CUPOLA,
+  MUSEO_SUNDIAL,
+];
 
 /** Everything solid among the pieces, for layout.ts's walk rules. */
 export const DECOR_BLOCKERS: readonly (readonly Vec2[])[] = DECOR.flatMap(

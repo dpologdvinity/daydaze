@@ -9,6 +9,8 @@ import { AccountPanel } from "./AccountPanel.tsx";
 import { RoomCopies } from "./RoomCopies.tsx";
 import { ReportsPanel } from "./ReportsPanel.tsx";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
+import { mayEnter } from "../../game/age.ts";
+import { ADULT_OK } from "../adult.ts";
 import { friends, refreshFriends } from "./friends.ts";
 import { joinCopy, onlineSession } from "./online.ts";
 import { visitFriend } from "./home.ts";
@@ -17,6 +19,11 @@ const REFRESH_MS = 20_000;
 
 /** Your friends and where they are, with a way to go to them, and the
  * requests waiting on you or on them. */
+/** A friend's venue, except an 18+ one this player's tier can't enter. */
+function shownVenue({ roomId, venue }: { roomId: RoomId; venue?: RoomId }) {
+  return venue && mayEnter(venue, ADULT_OK) ? venue : roomId;
+}
+
 export function FriendsPanel({
   onGo,
   strictChat,
@@ -90,7 +97,7 @@ export function FriendsPanel({
               <span>
                 {f.name}:{" "}
                 {f.room
-                  ? `${ROOMS[f.room.roomId].name} #${f.room.copy}`
+                  ? `${ROOMS[shownVenue(f.room)].name} #${f.room.copy}`
                   : "offline"}
               </span>
               {f.room && (

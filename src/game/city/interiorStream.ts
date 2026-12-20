@@ -128,6 +128,47 @@ function seenDistance(e: Entry, v: StreamView): number {
 }
 
 /**
+ * Sets `e.rank` and `e.key` for this pick: 0 she is in it, 1 her doorway or
+ * the camera inside its shell, 2 in view within reach (a mounted room is held
+ * out to the release radius and wins a near tie), 3 in its grace period,
+ * -1 not wanted.
+ */
+function rank(
+  e: Entry,
+  view: StreamView,
+  player: readonly [number, number],
+  inside: RoomId | null,
+  now: number,
+  reach: number,
+): void {
+  const { center } = e.walkIn.aperture;
+  const toDoor = Math.hypot(player[0] - center[0], player[1] - center[1]);
+  const cameraIn =
+    view.x > e.min[0] &&
+    view.x < e.max[0] &&
+    view.z > e.min[1] &&
+    view.z < e.max[1] &&
+    view.y < e.roof;
+  e.rank = -1;
+  e.key = toDoor;
+  if (e.walkIn.venue === inside) {
+    e.rank = 0;
+    return;
+  }
+  if (toDoor < DOORWAY || cameraIn) {
+    e.rank = 1;
+    return;
+  }
+  // a new room needs the mount radius, a mounted one holds to the release
+  const radius = e.mounted ? reach + (STREAM_RELEASE - STREAM_MOUNT) : reach;
+  const distance = seenDistance(e, view);
+  if (distance < radius) {
+    e.rank = 2;
+    e.key = distance - (e.mounted ? HOLD_BONUS : 0);
+  } else if (e.mounted && now - e.lastWanted <= GRACE_SECONDS) e.rank = 3;
+}
+
+/**
  * The mount decision as a small state machine over the walk-in registry.
  * One per client. `update` is meant for a few calls a second.
  */
@@ -160,34 +201,7 @@ export class InteriorStreamer {
     const order = this.order;
     let count = 0;
     for (const e of this.entries) {
-      const { center } = e.walkIn.aperture;
-      const toDoor = Math.hypot(player[0] - center[0], player[1] - center[1]);
-      const cameraIn =
-        view.x > e.min[0] &&
-        view.x < e.max[0] &&
-        view.z > e.min[1] &&
-        view.z < e.max[1] &&
-        view.y < e.roof;
-      e.rank = -1;
-      e.key = toDoor;
-      if (e.walkIn.venue === inside) e.rank = 0;
-      else if (toDoor < DOORWAY || cameraIn) e.rank = 1;
-      else {
-        // a mounted room is held out to the release radius, a new one needs
-        // the mount radius
-        const radius = e.mounted
-          ? reach + (STREAM_RELEASE - STREAM_MOUNT)
-          : reach;
-        const distance = seenDistance(e, view);
-        if (distance < radius) {
-          e.rank = 2;
-          // a mounted room wins a near tie, so two rooms at similar
-          // distances do not trade the slot back and forth
-          e.key = distance - (e.mounted ? HOLD_BONUS : 0);
-        } else if (e.mounted && now - e.lastWanted <= GRACE_SECONDS)
-          // in its grace period: after everything that is wanted right now
-          e.rank = 3;
-      }
+      rank(e, view, player, inside, now, reach);
       if (e.rank < 0) continue;
       // insertion sort by (rank, key): at most a dozen entries
       let i = count++;
