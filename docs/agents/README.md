@@ -44,12 +44,12 @@ passes with "Approval carried over from run N" and posts no new comment
 to compare against. If the lookup fails or anything is unsure, the PR gets a
 fresh capture and approval.
 
-1. Open the current PR screenshot run via the PR comment or the Checks tab
-   and confirm its head commit matches the PR. Open the gallery
-   link in the PR comment, confirm its head SHA matches the PR and inspect
-   every shot (JPEGs; the `screenshots` artifact or permanent copy has the
-   PNGs for pixel detail). Fork PRs have no gallery link: use the artifact.
-   If the capture failed or no copy is available, push a new commit.
+1. The PR comment shows every shot inline (the PNGs of the permanent copy;
+   the same grid is on the run's summary page) with the head SHA it was
+   taken at: confirm it matches the PR and inspect every shot. Its gallery
+   link opens the same shots as JPEGs on the `screenshots` branch. Fork PRs
+   have neither: download the `screenshots` artifact from the run. If the
+   capture failed or no copy is available, push a new commit.
 2. On the run page, select **Review deployments**, then **screenshot-review**.
    Approve only after the images pass review. The environment records the
    approval and has no deployment steps. The required check then reports
