@@ -1415,6 +1415,10 @@ test("a vending machine in Skyline Supply sells a soda for coins", async ({
   });
   const panel = page.getByRole("region", { name: "Vending machine" });
   await expect(panel).toBeVisible({ timeout: 60_000 });
+  await expect(panel).toHaveCSS("position", "fixed");
+  await expect(
+    panel.getByRole("heading", { name: "Vending machine", exact: true }),
+  ).toBeVisible();
   await panel.getByRole("button", { name: /Mango Moon Soda/ }).click();
   await expect(panel.getByRole("status")).toHaveText("Mango Moon Soda dropped");
   // the room header and the panel both show the wallet
@@ -4590,7 +4594,8 @@ test("jail: the sentence counts down, push-ups shorten it, cards deal a hand, an
 
 test("shoplifting: the suspicion meter fills and a caught player is penalized", async ({
   page,
-}) => {
+}, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${VELVET}&debug=1`);
   await page.getByRole("button", { name: "Go to Apartment" }).click();
   await page.getByRole("button", { name: "Practice at the shelf" }).click();
@@ -4602,7 +4607,20 @@ test("shoplifting: the suspicion meter fills and a caught player is penalized", 
     if ((await run.count()) === 0) break;
     await run.click();
   }
-  await expect(page.getByRole("alert", { name: "Arrest" })).toBeVisible();
+  const arrest = page.getByRole("alert", { name: "Arrest" });
+  await expect(arrest).toBeVisible();
+  const bounds = await arrest.evaluate((element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    return { left, right, top, bottom };
+  });
+  expect(bounds.left).toBeGreaterThanOrEqual(0);
+  expect(bounds.right).toBeLessThanOrEqual(390);
+  expect(bounds.top).toBeGreaterThanOrEqual(0);
+  expect(bounds.bottom).toBeLessThanOrEqual(844);
+  expect(Math.abs((bounds.left + bounds.right) / 2 - 195)).toBeLessThanOrEqual(
+    1,
+  );
+  await page.screenshot({ path: testInfo.outputPath("arrest-phone.png") });
   await expect(page.getByText(/a warning, and a day's ban/)).toBeVisible({
     timeout: 20_000,
   });
@@ -6271,7 +6289,10 @@ test("panel kit: the apartment grid keeps every column inside its frame", async 
     name: "Decorate your apartment",
   });
   await expect(apartment).toBeVisible();
-  for (const grid of await apartment.locator(".home-grid").all()) {
+  const grids = apartment.locator(".home-grid");
+  expect(await grids.count()).toBeGreaterThan(0);
+  for (const grid of await grids.all()) {
+    expect(await grid.getByRole("button").count()).toBeGreaterThan(0);
     expect(
       await grid.evaluate((element) => {
         const bounds = element.getBoundingClientRect();
@@ -6444,13 +6465,15 @@ test("panel kit: selected Farm and Garden tabs retain the frame text contrast", 
     });
     const selected = tabs.locator('button[aria-pressed="true"]');
     await expect(selected).toBeVisible();
-    const colors = await selected.evaluate((button) => ({
-      text: getComputedStyle(button).color,
-      frame: getComputedStyle(
-        document.querySelector(".room-game-panel") ?? button,
-      ).color,
-    }));
-    expect(colors.text).toBe(colors.frame);
+    const frame = page.locator(".room-game-panel");
+    await expect(frame).toBeVisible();
+    const frameColor = await frame.evaluate(
+      (element) => getComputedStyle(element).color,
+    );
+    const textColor = await selected.evaluate(
+      (button) => getComputedStyle(button).color,
+    );
+    expect(textColor).toBe(frameColor);
     await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
     await page.screenshot({ path: `test-results/panel-kit-${room}-tabs.png` });
   }

@@ -323,3 +323,10 @@ test("pickableShots keeps the known names pickShots can attach", () => {
   );
   assert.deepEqual(got.sort(), ["city-day", "club-pulse", "hud-city", "plaza"]);
 });
+
+test("the vending menu maps to a capture standing at the machine", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(pickShots(["src/client/vending/VendingMenu.tsx"], known), [
+    "vending-menu",
+  ]);
+});

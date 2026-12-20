@@ -1889,6 +1889,15 @@ const SHOTS: {
   { name: "salon", query: "room=salon" },
   { name: "laser-tag", query: "room=laser-tag" },
   { name: "market", query: "room=market" },
+  {
+    name: "vending-menu",
+    query: "room=market&at=7,-2.8",
+    act: async (page) => {
+      await expect(
+        page.getByRole("region", { name: "Vending machine" }),
+      ).toBeVisible({ timeout: 150_000 });
+    },
+  },
   { name: "paintball", query: "room=paintball" },
   { name: "music-studio", query: "room=music-studio" },
   { name: "zoo", query: "room=zoo" },
