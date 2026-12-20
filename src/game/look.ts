@@ -1436,8 +1436,10 @@ export const NPC_LOOKS: readonly {
       shadow: "#7b4dff",
     },
     mood: "sit",
-    at: [3.0, 0, 1.9],
-    rot: 2.65,
+    // on the Velvet Room banquette's cushion (game/velvetRoom.ts): hips 0.48 m
+    // above her origin, so the origin is the cushion's 0.55 m less that
+    at: [5.1, 0.07, 1.45],
+    rot: -Math.PI / 2,
   },
   {
     look: {

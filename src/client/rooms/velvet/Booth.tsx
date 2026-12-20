@@ -32,8 +32,9 @@ function arc(r: number, y: number, a0: number, a1: number, n: number) {
   });
 }
 
-/** The table's offset from BOOTH.x: out in front of the seat's open side. */
-const TABLE_DX = -0.55;
+/** The table's offset from BOOTH.x: inside the banquette's crescent, its
+ * stem and foot clear of the cushions' front edge. */
+const TABLE_DX = -0.05;
 
 /** The tufted half-round seat, drawn when the banquette model cannot load. */
 export function BoothSeat() {

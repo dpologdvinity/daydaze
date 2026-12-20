@@ -140,7 +140,12 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // the Velvet Room's Meshy bar, banquette and moon crown
   [
     /^src\/client\/rooms\/(VelvetRoom\.tsx|velvet\/)|^src\/game\/velvetRoom|^public\/models\/meshy\/velvet-room\//,
-    ["velvet-room", "velvet-room-bar", "velvet-room-banquette"],
+    [
+      "velvet-room",
+      "velvet-room-bar",
+      "velvet-room-crown",
+      "velvet-room-banquette",
+    ],
   ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],

@@ -1980,6 +1980,11 @@ const SHOTS: {
     query: "room=velvet-room&quality=low&cam=-1.4,1.9,3.9,-1.6,1.2,-3",
   },
   {
+    // the moon crown hung over the dance floor, seen from the south
+    name: "velvet-room-crown",
+    query: "room=velvet-room&quality=low&cam=-2.4,1.5,5.2,-2.4,2.8,1.5",
+  },
+  {
     // the crescent banquette on the east wall, from the dance floor
     name: "velvet-room-banquette",
     query: "room=velvet-room&quality=low&cam=1.2,1.9,3.8,5,0.7,0.7",

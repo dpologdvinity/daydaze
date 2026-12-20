@@ -58,46 +58,20 @@ export function barFrontZ(x: number): number | null {
 export const STOOL_XS: readonly number[] = [-2, -1.4, -0.8, -0.2, 0.4];
 export const STOOL_Z = -4.05;
 
-/** The moon crown: a 3.15 m arch standing on the dance floor's north edge,
- * centered on the dance floor (x = DANCE.x in the client's velvet/layout.ts). */
-export const CROWN_SCALE = 0.66;
-export const CROWN_AT: Vec2 = [-2.4, -0.45];
-
-function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
-  return [
-    [x0, z0],
-    [x1, z0],
-    [x1, z1],
-    [x0, z1],
-  ];
-}
-
 /**
- * Where each crescent of the crown stands, in the model's own x from its
- * middle: from the outer edge at head height in to the tip that curls down
- * near the floor (measured from the mesh). The tips are only CROWN_TIP_GAP
- * apart, narrower than the player, so the crown is a wall to walk around.
+ * The moon crown hangs flat over the dance floor like a halo, face down, so
+ * the floor stays open and its underside clears every head. It is 0.66 scale:
+ * 3.3 m across and 3.15 m deep, centered on the dance floor (x and z of DANCE
+ * in the client's velvet/layout.ts), its middle CROWN_Y up under the 3.5 m ceiling.
  */
-export const CROWN_CRESCENTS = {
-  left: [-2.5, -0.18],
-  right: [0.46, 2.5],
-} as const;
-export const CROWN_TIP_GAP =
-  (CROWN_CRESCENTS.right[0] - CROWN_CRESCENTS.left[1]) * CROWN_SCALE;
-
-/** The crown's two crescent footprints, at the scale and place it is drawn. */
-export const BLOCKERS: readonly (readonly Vec2[])[] = [
-  CROWN_CRESCENTS.left,
-  CROWN_CRESCENTS.right,
-].map(([x0, x1]) =>
-  box(
-    CROWN_AT[0] + x0 * CROWN_SCALE,
-    CROWN_AT[1] - (CROWN_MODEL.d * CROWN_SCALE) / 2,
-    CROWN_AT[0] + x1 * CROWN_SCALE,
-    CROWN_AT[1] + (CROWN_MODEL.d * CROWN_SCALE) / 2,
-  ),
-);
+export const CROWN_SCALE = 0.66;
+export const CROWN_AT: Vec2 = [-2.4, 1.5];
+export const CROWN_Y = 3.05;
+/** The crown's underside, in meters: above a tall player's head. */
+export const CROWN_CLEARANCE = CROWN_Y - (CROWN_MODEL.d * CROWN_SCALE) / 2;
 
 /** The banquette's center: its back against the east wall, opening west. */
 export const BANQUETTE_AT: Vec2 = [4.85, 0.7];
 export const BANQUETTE_YAW = -Math.PI / 2;
+/** The top of its cushions, measured from the mesh. */
+export const BANQUETTE_SEAT_Y = 0.55;

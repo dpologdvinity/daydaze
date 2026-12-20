@@ -10,7 +10,7 @@ from the [archived creative variants][variants]. Copy the archived files to
 
 Measured native sizes (width x height x depth, meters) live in
 `src/game/velvetRoom.ts`. The banquette is 3.2 x 1.08 x 2.08, its back toward
--z and open toward +z. The crown is 5.0 x 4.77 x 0.39. The bar is 4.0 x 1.30 x
+-z and open toward +z. The crown is 5.0 x 4.77 x 0.39; the room hangs it flat, face down, over the dance floor. The bar is 4.0 x 1.30 x
 1.36 with its scalloped front toward +z.
 
 Each file is the creative variant built from a source variant. The bar and

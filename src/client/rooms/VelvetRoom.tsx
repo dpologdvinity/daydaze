@@ -6,7 +6,7 @@
 // and plants are Poly Haven models. Three Meshy models dress it, each in an
 // AssetBoundary so the room works without them: the scalloped bar (Bar.tsx),
 // the crescent banquette on the east wall ("Black Cherry Salon") and the moon
-// crown over the dance floor ("Champagne Eclipse"; art/velvet-room/README.md).
+// crown hung over the dance floor ("Champagne Eclipse"; art/velvet-room/README.md).
 // Stays at four real lights (a fill and three warm points); the reflections
 // come from a one-frame Environment of amber lightformers. A couple dances on
 // the oak inlay at the west.
@@ -21,15 +21,16 @@ import {
   BANQUETTE_AT,
   BANQUETTE_MODEL,
   BANQUETTE_YAW,
-  BLOCKERS as CROWN_BLOCKERS,
   CROWN_AT,
   CROWN_MODEL,
   CROWN_SCALE,
+  CROWN_Y,
 } from "../../game/velvetRoom.ts";
 import { Couple } from "../avatar/Couple.tsx";
 import { Doll } from "../avatar/Doll.tsx";
 import { useQuality } from "../world/quality.ts";
 import { disposeGroup, Kit } from "./food/real/kit.ts";
+import { BRASS } from "./real/bar.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { GamePad } from "./shared/GamePad.tsx";
@@ -111,28 +112,47 @@ function Reflections() {
   );
 }
 
-// Two plain plum slabs on the crown's footprint, drawn if its model cannot
-// load, so the blockers (game/velvetRoom.ts) never wall off a bare floor.
-function CrownStandIn() {
+// The moon crown: the Meshy ring laid flat over the dance floor, its tufted
+// face down, hung from the ceiling by four fine brass cables. The ring's
+// height becomes its depth (z) and its thickness its height (y), so the model's
+// bottom-center pivot sits at the ring's near edge.
+function Crown() {
+  const depth = CROWN_MODEL.h * CROWN_SCALE;
+  const cables = useMemo(() => {
+    const kit = new Kit();
+    const top = CROWN_Y + (CROWN_MODEL.d * CROWN_SCALE) / 2;
+    const length = HEIGHT - top;
+    // on the crescents' bands, either side of the gap at the ring's ends
+    for (const dx of [-1.2, 1.2])
+      for (const dz of [-0.6, 0.6])
+        kit.cyl(
+          "metal",
+          BRASS,
+          [CROWN_AT[0] + dx, top + length / 2, CROWN_AT[1] + dz],
+          0.02,
+          length,
+        );
+    return kit.build();
+  }, []);
+  useEffect(() => () => disposeGroup(cables), [cables]);
   return (
     <>
-      {CROWN_BLOCKERS.map((corners, i) => {
-        const xs = corners.map(([x]) => x);
-        const zs = corners.map(([, z]) => z);
-        const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
-        const [z0, z1] = [Math.min(...zs), Math.max(...zs)];
-        return (
-          <mesh key={i} position={[(x0 + x1) / 2, 1.1, (z0 + z1) / 2]}>
-            <boxGeometry args={[x1 - x0, 2.2, z1 - z0]} />
-            <meshStandardMaterial color="#3a1c3f" roughness={0.6} />
-          </mesh>
-        );
-      })}
+      <Prop
+        model="champagne-eclipse"
+        dir={meshyDir("champagne-eclipse")}
+        width={CROWN_MODEL.w * CROWN_SCALE}
+        depth={CROWN_MODEL.d * CROWN_SCALE}
+        height={depth}
+        position={[CROWN_AT[0], CROWN_Y, CROWN_AT[1] - depth / 2]}
+        rotation-x={Math.PI / 2}
+      />
+      <primitive object={cables} />
     </>
   );
 }
 
 // Background regulars use the cheap crowd figure; a full doll is about 57 calls.
+// The one whose mood is "sit" sits on the banquette's cushion; the rest dance.
 function Regulars() {
   return (
     <>
@@ -142,7 +162,11 @@ function Regulars() {
           position={[n.at[0], n.at[1], n.at[2]]}
           rotation-y={n.rot}
         >
-          <CrowdFigure look={n.look} dance seed={i + 1} />
+          {n.mood === "sit" ? (
+            <CrowdFigure look={n.look} mood="sit" seed={i + 1} />
+          ) : (
+            <CrowdFigure look={n.look} dance seed={i + 1} />
+          )}
         </group>
       ))}
     </>
@@ -209,16 +233,9 @@ export function VelvetRoom({
           />
         </Suspense>
       </AssetBoundary>
-      <AssetBoundary fallback={<CrownStandIn />}>
+      <AssetBoundary>
         <Suspense fallback={null}>
-          <Prop
-            model="champagne-eclipse"
-            dir={meshyDir("champagne-eclipse")}
-            width={CROWN_MODEL.w * CROWN_SCALE}
-            depth={CROWN_MODEL.d * CROWN_SCALE}
-            height={CROWN_MODEL.h * CROWN_SCALE}
-            position={[CROWN_AT[0], 0, CROWN_AT[1]]}
-          />
+          <Crown />
         </Suspense>
       </AssetBoundary>
       <Suspense fallback={null}>

@@ -1,27 +1,29 @@
 // The Velvet Room's Meshy decor: the bar's front edge follows the curve, the
-// stools sit at a bar-stool's distance from it, the moon crown is solid, and
+// stools sit at a bar-stool's distance from it, the moon crown hangs clear over
+// the open dance floor, and
 // the walk from the street door to every stool, the bar game, the dance floor
 // and the way back to the plaza stays open for the player's body.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaOf, BODY_RADIUS, isBlocked } from "./area.ts";
+import { areaOf, isBlocked } from "./area.ts";
 import { hotspotsIn } from "./hotspots.ts";
+import { NPC_LOOKS } from "./look.ts";
 import { ROOMS } from "./rooms.ts";
 import { seatsIn } from "./seats.ts";
 import { pointInPolygon, type Vec2 } from "./walk.ts";
 import {
   BANQUETTE_AT,
+  BANQUETTE_SEAT_Y,
   BAR_MODEL,
   BAR_SCALE,
   BAR_X,
   barFrontZ,
-  BLOCKERS,
   COUNTER_FRONT_Z,
   CROWN_AT,
-  CROWN_CRESCENTS,
+  CROWN_CLEARANCE,
   CROWN_MODEL,
   CROWN_SCALE,
-  CROWN_TIP_GAP,
+  CROWN_Y,
   STOOL_XS,
   STOOL_Z,
 } from "./velvetRoom.ts";
@@ -57,26 +59,30 @@ test("the stool seats and the scene's stools use the same x", () => {
   assert.deepEqual(seats, [...STOOL_XS]);
 });
 
-test("each crescent of the crown is solid and the gap between their tips is shut", () => {
+test("the crown hangs over the open dance floor, clear of every head", () => {
+  // nothing in the room blocks the floor: the crown has no footprint
+  assert.equal(room.blockers, undefined);
   const area = areaOf(room);
-  assert.deepEqual(room.blockers, BLOCKERS);
-  for (const [x0, x1] of [CROWN_CRESCENTS.left, CROWN_CRESCENTS.right]) {
-    const mid = CROWN_AT[0] + ((x0 + x1) / 2) * CROWN_SCALE;
-    assert.equal(isBlocked(area, [mid, CROWN_AT[1]]), true);
-  }
-  // the tips are closer than a body is wide, so nobody walks between them
-  assert.ok(CROWN_TIP_GAP < 2 * BODY_RADIUS, `${CROWN_TIP_GAP} m is a gate`);
-  assert.equal(isBlocked(area, CROWN_AT), true);
-  // a body's width past the outer edge, and in front of the crown, is open
-  const outer = CROWN_AT[0] + CROWN_CRESCENTS.right[1] * CROWN_SCALE;
-  assert.equal(isBlocked(area, [outer + 0.4, CROWN_AT[1]]), false);
-  assert.equal(isBlocked(area, [CROWN_AT[0], CROWN_AT[1] + 0.8]), false);
+  assert.equal(isBlocked(area, [CROWN_AT[0], CROWN_AT[1]]), false);
+  assert.ok(CROWN_CLEARANCE >= 2.5, `underside ${CROWN_CLEARANCE} m is low`);
+  // its top stays under the 3.5 m ceiling, with room for the cables
+  const top = CROWN_Y + (CROWN_MODEL.d * CROWN_SCALE) / 2;
+  assert.ok(top < 3.5 - 0.1, `top ${top} m meets the ceiling`);
 });
 
-test("the crown stands inside the room under the ceiling", () => {
-  assert.ok(CROWN_MODEL.h * CROWN_SCALE < 3.5);
-  const half = (CROWN_MODEL.w * CROWN_SCALE) / 2;
-  assert.ok(CROWN_AT[0] - half > -6 && CROWN_AT[0] + half < 6);
+test("the crown's footprint stays inside the room, over the dance floor", () => {
+  const halfW = (CROWN_MODEL.w * CROWN_SCALE) / 2;
+  const halfD = (CROWN_MODEL.h * CROWN_SCALE) / 2;
+  for (const [dx, dz] of [
+    [-halfW, -halfD],
+    [halfW, -halfD],
+    [halfW, halfD],
+    [-halfW, halfD],
+  ] as const)
+    assert.ok(
+      pointInPolygon(room.walkable, [CROWN_AT[0] + dx, CROWN_AT[1] + dz]),
+      "a corner of the crown is off the floor",
+    );
 });
 
 test("the banquette is clear of the walkable floor", () => {
@@ -140,10 +146,13 @@ test("the street door reaches the bar, the stools, the dance floor and the plaza
     assert.ok(reached(p.position), `${p.id} is cut off`);
 });
 
-test("the walk past the crown's west end keeps a body's width", () => {
-  // the corridor between the crown and the west wall is the street door's
-  // shortest way onto the dance floor, so it must stay wider than the body
-  const west = CROWN_AT[0] + CROWN_CRESCENTS.left[0] * CROWN_SCALE;
-  const corridor = west - -5.3;
-  assert.ok(corridor > 2 * BODY_RADIUS, `corridor is only ${corridor} m`);
+test("the regular who sits at the banquette sits on its cushion", () => {
+  const sitters = NPC_LOOKS.filter((n) => n.mood === "sit");
+  assert.equal(sitters.length, 1);
+  const [x, y, z] = sitters[0]?.at ?? [NaN, NaN, NaN];
+  // the sit pose puts her hips 0.48 m above her origin
+  assert.ok(Math.abs(y + 0.48 - BANQUETTE_SEAT_Y) < 0.03, `y ${y} floats`);
+  // over the cushions: from the backrest's front edge out to the seat's edge
+  assert.ok(x >= BANQUETTE_AT[0] - 0.5 && x <= BANQUETTE_AT[0] + 0.6, `x ${x}`);
+  assert.ok(Math.abs(z - BANQUETTE_AT[1]) <= 1.2, `z ${z}`);
 });
