@@ -19,5 +19,20 @@ parameters and a manifest with input and output checksums
 | Violet Hour  | `violet-hour/violet-hour-vitrine.glb`                        | Dark Iris      | `fd2a0b7b092647e92841c09331048969b84bc7d78b6cb376c476acd11b3045cf` |
 | La Noche     | `la-noche/la-noche-marigold-proscenium.glb`                  | Jade Marigold  | `28c63d2a3766aba3813d18b265da328fac916777d27d1ed6298945c5fdbd733c` |
 
+## Variants compared
+
+Each id also has a `variants/placement/nightlife/` file (the same shape scaled to
+its target meters: 3 m booth, 4 m portal and island, 6 m proscenium, 2.4 m
+vitrine) and the portal has a `variants/night-material/` file (blue base with a
+magenta light channel, 1 draw). The shipped creative variants are those
+placement shapes restyled by the archive's generator (the crown also gains
+jewel drops), so floor footprints, pivots and the portal's measured opening
+(1.28 m clear at the floor, in `review/opening-checks.json`) match. No geometry
+variant exists for these ids. The creative files were chosen because the issues
+name them, they add emissive accents the room's night lighting needs, and the
+portal's green and amber sit with Pulse's cyan and pink. The placement and
+night-material files were compared from the manifests and review sheets, not
+rendered in the game.
+
 [variants]: https://github.com/dpologdvinity/daydaze-archive/tree/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/variants/creative/nightlife
 [sources]: https://github.com/dpologdvinity/daydaze-archive/tree/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/creative-review

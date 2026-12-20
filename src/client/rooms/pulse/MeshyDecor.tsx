@@ -1,10 +1,12 @@
 // Pulse's Meshy decor: the Ion Ribbon DJ booth, the Citrus Voltage portal over
 // the street door and the Cherry Circuit light crown above the dance floor.
-// Each model is optional: AssetBoundary lets the room carry on without it, and
-// the booth falls back to a plain desk so the decks never float.
-import { PULSE_DECOR } from "../../../game/pulseDecor.ts";
+// Each model is optional: AssetBoundary lets the room carry on without it. The
+// booth falls back to a plain desk so the decks never float, and the portal to
+// plain footings so its blockers are never invisible.
+import { BLOCKERS, PULSE_DECOR } from "../../../game/pulseDecor.ts";
 import { meshyDir } from "../../../game/meshyModels.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
+import { Footings } from "../shared/Footings.tsx";
 import { Prop } from "../shared/Prop.tsx";
 
 /** The crown model's height, from the top of its hanging rods to the jewels. */
@@ -12,9 +14,11 @@ const CROWN_HEIGHT = 1.62;
 
 /** A plain desk in the booth's place while its model loads or if it fails. */
 function Desk() {
-  const [x, z] = PULSE_DECOR.booth.at;
+  // the old counter's place (front at z = -5.3), where the decks and the
+  // taped setlist in build.ts still sit
+  const [x] = PULSE_DECOR.booth.at;
   return (
-    <group position={[x, 0, z]}>
+    <group position={[x, 0, -5.65]}>
       <mesh position-y={0.52}>
         <boxGeometry args={[3.2, 1.04, 0.7]} />
         <meshStandardMaterial color="#0c0c10" roughness={0.8} />
@@ -42,7 +46,7 @@ export function PulseMeshyDecor() {
           position={[booth.at[0], booth.y, booth.at[1]]}
         />
       </AssetSlot>
-      <AssetSlot>
+      <AssetSlot fallback={<Footings polygons={BLOCKERS} />}>
         <Prop
           model="pulse-faceted-portal"
           dir={meshyDir("pulse-faceted-portal")}

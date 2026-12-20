@@ -1,11 +1,20 @@
 // Orbit 9's Meshy decor: the Amethyst Ring lounge island in the lounge's open
 // corner and the Copper Europa orrery pendant hung from the ceiling over it.
-// Each is optional: AssetBoundary lets the room carry on if a model fails.
-import { LOUNGE_ISLAND, ORRERY_SCALE } from "../../../game/orbit.ts";
+// Each is optional: AssetBoundary lets the room carry on if a model fails, and
+// the island falls back to a plain slab so its blocker is never invisible.
+import {
+  ISLAND_BLOCKER,
+  LOUNGE_ISLAND,
+  ORRERY_SCALE,
+} from "../../../game/orbit.ts";
 import { meshyDir } from "../../../game/meshyModels.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
+import { Footings } from "../shared/Footings.tsx";
 import { Prop } from "../shared/Prop.tsx";
 import { CEILING_Y } from "./build.ts";
+
+/** The island's footprint as a list, stable across renders (Footings memoizes on it). */
+const ISLAND_FOOTINGS = [ISLAND_BLOCKER];
 
 /** The pendant model's height, from the top of its stem to the lowest ring. */
 const ORRERY_HEIGHT = 1.35;
@@ -15,7 +24,11 @@ export function OrbitMeshyDecor() {
   const [x, z] = LOUNGE_ISLAND.at;
   return (
     <>
-      <AssetSlot>
+      <AssetSlot
+        fallback={
+          <Footings polygons={ISLAND_FOOTINGS} height={0.45} color="#2b1d3d" />
+        }
+      >
         <Prop
           model="orbit-saturn-lounge-island"
           dir={meshyDir("orbit-saturn-lounge-island")}

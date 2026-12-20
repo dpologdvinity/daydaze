@@ -98,13 +98,16 @@ export const LOUNGE_ISLAND: { at: Vec2; scale: number; rim: number } = {
 export const ORRERY_SCALE = 1.4;
 
 /** The island's rim as a 16-sided blocker, each corner on the rim's circle. */
-const ISLAND_BLOCKER: Vec2[] = Array.from({ length: 16 }, (_, i): Vec2 => {
-  const a = (i / 16) * 2 * Math.PI;
-  return [
-    LOUNGE_ISLAND.at[0] + Math.cos(a) * LOUNGE_ISLAND.rim,
-    LOUNGE_ISLAND.at[1] + Math.sin(a) * LOUNGE_ISLAND.rim,
-  ];
-});
+export const ISLAND_BLOCKER: Vec2[] = Array.from(
+  { length: 16 },
+  (_, i): Vec2 => {
+    const a = (i / 16) * 2 * Math.PI;
+    return [
+      LOUNGE_ISLAND.at[0] + Math.cos(a) * LOUNGE_ISLAND.rim,
+      LOUNGE_ISLAND.at[1] + Math.sin(a) * LOUNGE_ISLAND.rim,
+    ];
+  },
+);
 
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ISLAND_BLOCKER,
