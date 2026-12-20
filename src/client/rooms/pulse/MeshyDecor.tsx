@@ -4,10 +4,16 @@
 // booth falls back to a plain desk so the decks never float, and the portal to
 // plain footings so its blockers are never invisible.
 import { BLOCKERS, PULSE_DECOR } from "../../../game/pulseDecor.ts";
+import { Color } from "three";
 import { meshyDir } from "../../../game/meshyModels.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Footings } from "../shared/Footings.tsx";
 import { Prop } from "../shared/Prop.tsx";
+
+// The portal's bottle-green panels and nickel read black in Pulse's dark room
+// (no environment map): lift the color (multipliers above 1 are fine in linear
+// space) and lower the metal.
+const PORTAL_LIFT = new Color(3.2, 3.2, 3.2);
 
 /** The crown model's height, from the top of its hanging rods to the jewels. */
 const CROWN_HEIGHT = 1.62;
@@ -53,6 +59,8 @@ export function PulseMeshyDecor() {
           width={4}
           depth={1.3}
           height={3.6}
+          shade={PORTAL_LIFT}
+          metalness={0.1}
           scale={portal.scale}
           position={[portal.at[0], portal.y, portal.at[1]]}
         />

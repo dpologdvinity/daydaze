@@ -1317,10 +1317,15 @@ const SHOTS: {
     name: "la-noche-stage",
     query: "room=la-noche&quality=low&cam=0,2.6,1.2,0,1.8,-5",
   },
+  // the Ion Ribbon booth and the Cherry Circuit crown over the dance floor, from the door
+  {
+    name: "club-pulse-booth",
+    query: "room=pulse&quality=low&cam=-5.6,3.8,4.4,1.4,2.5,-3",
+  },
   // the Citrus Voltage portal over the street door, from the dance floor
   {
     name: "club-pulse-entry",
-    query: "room=pulse&quality=low&cam=0,2.4,1.4,0,1.5,5.2",
+    query: "room=pulse&quality=low&cam=0,2.4,-1.8,0,1.5,5",
   },
   {
     name: "apartment",

@@ -146,6 +146,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/meshy\/(?:club-pulse|orbit|violet-hour|la-noche)\//,
     [
       "club-pulse-entry",
+      "club-pulse-booth",
       "orbit-lounge",
       "violet-hour-vitrine",
       "la-noche-stage",
