@@ -2,7 +2,7 @@
 // outcome the player can reach settles as a valid paid shift.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_TIP, TICKETS } from "../orders.ts";
+import { MAX_TIP, ORDER_POINTS, TICKETS } from "../orders.ts";
 import { NO_SHIFTS, PASSING_ORDERS, settleShift } from "../shifts.ts";
 import {
   ACTIONS,
@@ -74,11 +74,19 @@ test("a whole shift settles for the best and the worst patrol", () => {
   );
   assert.equal(best.right, TICKETS);
   assert.deepEqual(worst, { right: 0, tips: 0 });
-  for (const r of [best, worst]) assert.ok(prizeScore(r) >= 0);
+  assert.equal(prizeScore(worst), 0);
+  assert.equal(prizeScore(best), TICKETS * ORDER_POINTS + best.tips);
   const paid = settleShift(NO_SHIFTS, "barista", best, 1);
   assert.ok(paid.coins > 0);
   assert.equal(paid.shifts.worked.barista, 1);
   const failed = settleShift(NO_SHIFTS, "barista", worst, 1);
   assert.equal(failed.shifts.worked.barista, undefined);
   assert.ok(PASSING_ORDERS > 0);
+});
+
+test("an unfinished patrol cannot be reported as a shift", () => {
+  const calls = patrolCalls(3);
+  const four = calls.slice(0, PASSING_ORDERS).map((c) => judge(c, c.right));
+  assert.throws(() => shiftResult(four), RangeError);
+  assert.throws(() => shiftResult([]), RangeError);
 });

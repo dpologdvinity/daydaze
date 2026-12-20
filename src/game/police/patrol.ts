@@ -12,13 +12,13 @@ export const ACTIONS = ["warn", "ticket", "escort", "help"] as const;
 export type Action = (typeof ACTIONS)[number];
 
 export type Situation = {
-  id: string;
+  readonly id: string;
   /** What the officer sees, one line. */
-  text: string;
+  readonly text: string;
   /** The one action that settles it. */
-  right: Action;
+  readonly right: Action;
   /** Tip for handling it right: kindness is thanked, tickets are not. */
-  thanks: number;
+  readonly thanks: number;
 };
 
 export const SITUATIONS: readonly Situation[] = [
@@ -97,7 +97,7 @@ export const SITUATIONS: readonly Situation[] = [
 ];
 
 /** The shift's calls: TICKETS different situations in a seeded order. */
-export function patrolCalls(seed: number): Situation[] {
+export function patrolCalls(seed: number): readonly Situation[] {
   const rand = seeded(seed);
   const deck = [...SITUATIONS];
   // Fisher-Yates: every call is different within a shift
@@ -118,6 +118,9 @@ export function judge(call: Situation, action: Action): Judged {
 
 /** The shift's report, as every station sends it. */
 export function shiftResult(judged: readonly Judged[]): ShiftResult {
+  // an unfinished patrol must not settle as a worked shift
+  if (judged.length !== TICKETS)
+    throw new RangeError(`a patrol is ${TICKETS} calls, got ${judged.length}`);
   return {
     right: judged.filter((j) => j.right).length,
     tips: judged.reduce((n, j) => n + j.thanks, 0),
