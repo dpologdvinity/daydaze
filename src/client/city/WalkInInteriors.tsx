@@ -60,6 +60,9 @@ const HIGH_REACH = 40;
 /** Frames between picks: a walk covers well under a meter between them. */
 const PICK_EVERY = 12;
 
+/** A turn of more than about 10 degrees since the last pick picks at once. */
+const TURN_COS = Math.cos((10 * Math.PI) / 180);
+
 /**
  * The room's contents a touch inside the shell (0.4% smaller across the
  * floor), so its wall boxes' outer faces clear the facade planes they
@@ -241,7 +244,14 @@ export function WalkInInteriors({
       walkInVenueAt(player.pos.x, player.pos.z) !== null && !NO_INTERIORS;
     if (inside) PLAYER_FILL.value.copy(INTERIOR_FILL.value);
     else PLAYER_FILL.value.setRGB(0, 0, 0);
-    if (frame.current++ % PICK_EVERY) return;
+    // a quick turn toward a storefront picks at once instead of waiting for
+    // the next sample; `view` still holds the last pick's forward
+    camera.getWorldDirection(scratch);
+    const last = view.current;
+    const turned =
+      scratch.x * last.fx + scratch.y * last.fy + scratch.z * last.fz <
+      TURN_COS;
+    if (!turned && frame.current++ % PICK_EVERY) return;
     if (!doll.current?.parent)
       doll.current = scene.getObjectByName("player-doll") ?? null;
     doll.current?.traverse(fillPlayer);

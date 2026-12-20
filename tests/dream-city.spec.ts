@@ -194,13 +194,19 @@ for (const w of WALK_INS) {
             { timeout: 200_000 },
           )
           .toBe(true);
-      // let the room's materials compile and the counters refresh
+      // the room loads under Suspense and its materials compile over the
+      // next frames: sample the counters until two refreshes in a row agree
       return canvas.evaluate(
         (element) =>
           new Promise<{ calls: number; triangles: number }>((resolve) => {
-            let seen = 0;
+            let last = "";
+            let same = 0;
+            let refreshes = 0;
             const observer = new MutationObserver(() => {
-              if (++seen < 3) return;
+              const now = `${element.dataset["calls"]}/${element.dataset["triangles"]}`;
+              same = now === last ? same + 1 : 0;
+              last = now;
+              if (same < 2 && ++refreshes < 40) return;
               observer.disconnect();
               resolve({
                 calls: Number(element.dataset["calls"]),

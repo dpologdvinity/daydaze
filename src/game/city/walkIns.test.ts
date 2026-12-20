@@ -20,6 +20,7 @@ import {
   cityDirection,
   cityPoint,
   localPoint,
+  pointOutFrom as outFrom,
   walkInFor,
   walkInVenueAt,
   type WalkIn,
@@ -40,15 +41,6 @@ const CLUBS: readonly string[] = CLUB_LOTS.map((l) => l.venue);
 
 const near = (a: Vec2, b: Vec2, eps = 1e-6) =>
   Math.abs(a[0] - b[0]) < eps && Math.abs(a[1] - b[1]) < eps;
-
-/** A point `out` meters out from the door's center (negative: inside). */
-const outFrom = (w: WalkIn, out: number, along = 0): Vec2 => {
-  const [nx, nz] = w.aperture.normal;
-  return [
-    w.aperture.center[0] + nx * out - nz * along,
-    w.aperture.center[1] + nz * out + nx * along,
-  ];
-};
 
 /** How far p stands out of a walk-in's facade, along its normal. */
 const outOf = (w: WalkIn, p: Vec2) =>

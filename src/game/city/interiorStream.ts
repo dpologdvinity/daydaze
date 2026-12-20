@@ -116,8 +116,9 @@ function seenDistance(e: Entry, v: StreamView): number {
     const flat = Math.hypot(dx, dz);
     if (flat >= best) continue;
     const length = Math.hypot(flat, dy);
-    // within CLOSE the near plane can cut the glass whatever way she looks
-    if (flat >= CLOSE && length > 0) {
+    // within CLOSE (in 3D, so a camera high overhead does not count) the near
+    // plane can cut the glass whatever way she looks
+    if (length >= CLOSE) {
       const cos = (dx * v.fx + dy * v.fy + dz * v.fz) / length;
       if (cos < limit) continue;
     }

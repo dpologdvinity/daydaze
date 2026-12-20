@@ -12,18 +12,9 @@ import {
   STREAM_RELEASE,
   type StreamView,
 } from "./interiorStream.ts";
-import { WALK_INS, type WalkIn } from "./walkIns.ts";
+import { WALK_INS, pointOutFrom as outFrom, type WalkIn } from "./walkIns.ts";
 
 const FOV = (70 * Math.PI) / 180;
-
-/** A point `out` meters out from the door's center (negative: inside). */
-const outFrom = (w: WalkIn, out: number, along = 0): Vec2 => {
-  const [nx, nz] = w.aperture.normal;
-  return [
-    w.aperture.center[0] + nx * out - nz * along,
-    w.aperture.center[1] + nz * out + nx * along,
-  ];
-};
 
 /** A camera 1.7 m up at `from`, looking at the ground point `to`. */
 function look(from: Vec2, to: Vec2, halfFov = FOV, pitch = 0): StreamView {
@@ -327,4 +318,15 @@ test("a room in its grace period gives its slot to one that is wanted now", () =
   // in its grace period, so Sushi Bar takes the one slot at once
   const toSushi = look(at, outFrom(sushi, 0), (8 * Math.PI) / 180);
   assert.deepEqual(s.update(toSushi, at, 0.5, 1, STREAM_MOUNT), ["sushi-bar"]);
+});
+
+test("a camera far above a door does not take the near-plane exception", () => {
+  const w = venue("ramen-shop");
+  const above = outFrom(w, 1);
+  const view = { ...look(above, outFrom(w, 40, 40)), y: 30 };
+  const away = outFrom(w, 40, 40);
+  assert.deepEqual(
+    new InteriorStreamer().update(view, away, 0, 1, STREAM_MOUNT),
+    [],
+  );
 });

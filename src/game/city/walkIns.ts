@@ -380,6 +380,18 @@ export const WALK_INS: readonly WalkIn[] = [
   }),
 ];
 
+/**
+ * A point `out` meters out from a walk-in's door along its outward normal
+ * (negative: inside), `along` meters sideways down the facade.
+ */
+export function pointOutFrom(w: WalkIn, out: number, along = 0): Vec2 {
+  const [nx, nz] = w.aperture.normal;
+  return [
+    w.aperture.center[0] + nx * out - nz * along,
+    w.aperture.center[1] + nz * out + nx * along,
+  ];
+}
+
 /** The walk-in a building houses, if any. */
 export function walkInFor(building: string): WalkIn | undefined {
   return WALK_INS.find((w) => w.building === building);
