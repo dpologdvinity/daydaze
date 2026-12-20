@@ -93,6 +93,7 @@ import * as KAMAYAN from "./kamayanHall.ts";
 import * as GALLERIA from "./galleria.ts";
 import * as RINK from "./rollerRink.ts";
 import * as SKATEPARK from "./skatepark.ts";
+import { TROPHY_BLOCKER as SPEEDWAY_TROPHY_BLOCKER } from "./speedway/layout.ts";
 import * as GRIDIRON from "./gridiron.ts";
 import * as RANGE from "./drivingRange.ts";
 import * as GYM from "./gym.ts";
@@ -542,6 +543,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "speedway",
     name: "The Speedway",
     walkable: SPEEDWAY_FLOOR,
+    blockers: [SPEEDWAY_TROPHY_BLOCKER],
     spawn: { position: [-8, 0], yaw: Math.PI / 2 },
     portals: [
       {

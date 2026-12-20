@@ -2078,6 +2078,31 @@ const SHOTS: {
   { name: "gallery", query: "room=gallery" },
   { name: "surf-shack", query: "room=surf-shack" },
   { name: "boardwalk-arcade", query: "room=boardwalk-arcade" },
+  // the trophy displays: each Meshy trophy with the floor and a wall or fixture round it
+  {
+    name: "karaoke-trophy",
+    query: "room=karaoke&quality=low&cam=1.0,1.8,3.9,5.5,1.2,0.5",
+  },
+  {
+    name: "speedway-trophy",
+    query: "room=speedway&quality=low&cam=-1.5,2.6,3.8,2.6,1.0,-4.6",
+  },
+  {
+    name: "boardwalk-arcade-trophy",
+    query: "room=boardwalk-arcade&quality=low&cam=5.4,1.7,5.6,6.05,1.2,2.1",
+  },
+  {
+    name: "surf-shack-trophy",
+    query: "room=surf-shack&quality=low&cam=2.2,1.9,5.8,4.8,1.45,4.45",
+  },
+  {
+    name: "skatepark-trophy",
+    query: "room=skatepark&quality=low&cam=1.0,4.6,4.5,4.7,2.9,-3.3",
+  },
+  {
+    name: "catwalk-trophy",
+    query: "room=catwalk&quality=low&cam=-1.2,1.9,5.2,-7,1.0,7.6",
+  },
   { name: "drive-in", query: "room=drive-in" },
   { name: "wine-bar", query: "room=wine-bar" },
   { name: "video-store", query: "room=video-store" },
