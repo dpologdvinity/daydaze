@@ -238,6 +238,16 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/wardrobe/, "closet-wardrobe"],
   // the Green Haze couches the doll sits on (game/greenHaze.ts)
   [/^src\/game\/greenHaze\.ts$/, "green-haze-couch-sit"],
+  // the Velvet Room's Meshy bar, banquette and moon crown
+  [
+    /^src\/client\/rooms\/(VelvetRoom\.tsx|velvet\/)|^src\/game\/velvetRoom|^public\/models\/meshy\/velvet-room\//,
+    [
+      "velvet-room",
+      "velvet-room-bar",
+      "velvet-room-crown",
+      "velvet-room-banquette",
+    ],
+  ],
   // the nightlife A clubs' Meshy decor (art/nightlife-a/README.md)
   [
     /^public\/models\/meshy\/(?:club-pulse|orbit|violet-hour|la-noche)\//,

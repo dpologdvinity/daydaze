@@ -2170,6 +2170,21 @@ const SHOTS: {
   { name: "stadium", query: "room=stadium" },
   { name: "velvet-room-full-look", query: "room=velvet-room&view=full" },
   { name: "velvet-room-detail", query: "room=velvet-room&view=detail" },
+  {
+    // the scalloped bar with its stools, and the moon crown behind the dancers
+    name: "velvet-room-bar",
+    query: "room=velvet-room&quality=low&cam=-1.4,1.9,3.9,-1.6,1.2,-3",
+  },
+  {
+    // the moon crown hung over the dance floor, seen from above and the south
+    name: "velvet-room-crown",
+    query: "room=velvet-room&quality=low&cam=-2.4,5.2,5.6,-2.4,2.4,1.5",
+  },
+  {
+    // the crescent banquette on the east wall, from the dance floor
+    name: "velvet-room-banquette",
+    query: "room=velvet-room&quality=low&cam=1.2,1.9,3.8,5,0.7,0.7",
+  },
   { name: "club-pulse-detail", query: "room=pulse&view=detail" },
   { name: "lesbian-bar-detail", query: "room=violet-hour&view=detail" },
   { name: "plaza-detail", query: "room=plaza&view=detail" },

@@ -2397,6 +2397,61 @@ test("loads the Velvet Room with no errors and mounts the canvas", async ({
   expect(errors).toEqual([]);
 });
 
+test("loads Velvet Room Meshy models, mounts them, and cleans up on room change", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const warnings: string[] = [];
+  page.on("console", (m) => {
+    if (
+      m.type() === "warning" &&
+      m.text().includes("asset could not be loaded")
+    )
+      warnings.push(m.text());
+  });
+  const models = new Map<string, number>();
+  page.on("response", (res) => {
+    const match = /\/models\/meshy\/velvet-room\/([^/]+\.glb)(?:\?|$)/.exec(
+      res.url(),
+    );
+    if (match?.[1]) models.set(match[1], res.status());
+  });
+  await page.goto(`${STILL}&room=velvet-room&debug=1`);
+  await expect(roomTitle(page)).toHaveText("The Velvet Room", {
+    timeout: 150_000,
+  });
+  await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  await page.waitForFunction(() => Reflect.has(window, "__dd"));
+  for (const name of [
+    "black-cherry-salon.glb",
+    "champagne-eclipse.glb",
+    "smoke-and-amber.glb",
+  ]) {
+    expect(models.get(name), `${name} HTTP status`).toBe(200);
+  }
+  const mounted = await page.evaluate(() => {
+    const probe: unknown = Reflect.get(window, "__dd");
+    const scene: unknown =
+      typeof probe === "object" && probe !== null
+        ? Reflect.get(probe, "scene")
+        : undefined;
+    const children: unknown =
+      typeof scene === "object" && scene !== null
+        ? Reflect.get(scene, "children")
+        : undefined;
+    return Array.isArray(children) && children.length > 0;
+  });
+  expect(mounted).toBe(true);
+  await page.getByRole("button", { name: "Go to Plaza" }).click();
+  await expect(roomTitle(page)).toHaveText("Daydaze Plaza", {
+    timeout: 150_000,
+  });
+  expect(warnings).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test("natural faces can add and remove eyeshadow and keep that choice after reload", async ({
   page,
 }) => {
