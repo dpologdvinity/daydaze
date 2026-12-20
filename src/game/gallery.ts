@@ -37,6 +37,25 @@ export const DESK = { x0: 5.4, x1: 7.4, z0: 1.9, z1: 2.6 } as const;
 export const EASEL: Vec2 = [-2.2, -4.7];
 export const OPEN_WALL = { x: 1.2, y: 2.4, size: 1.8 } as const;
 
+/**
+ * Meshy decor. The mobile hangs from the ceiling over the bench (its origin
+ * is its top, so `y` is where the cord meets the ceiling) and takes no floor
+ * space. The Viridian Fold stands on its own square foot in a bay on the
+ * left wall, between the two hung pieces there.
+ */
+export const DECOR = {
+  mobile: { at: [-0.9, 4.98, 0.4], width: 2, depth: 0.382, height: 2.303 },
+  fold: {
+    at: [-7.4, -2.1],
+    yaw: Math.PI / 2,
+    width: 0.549,
+    depth: 0.563,
+    height: 1.8,
+  },
+} as const;
+/** Half the Viridian Fold's square foot, with a little slack. */
+const FOLD_HALF = 0.3;
+
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -49,4 +68,10 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...PLINTHS.map(([x, z]) => box(x - 0.4, z - 0.4, x + 0.4, z + 0.4)),
   box(EASEL[0] - 0.4, EASEL[1] - 0.3, EASEL[0] + 0.4, EASEL[1] + 0.3),
   box(DESK.x0, DESK.z0, DESK.x1, DESK.z1),
+  box(
+    DECOR.fold.at[0] - FOLD_HALF,
+    DECOR.fold.at[1] - FOLD_HALF,
+    DECOR.fold.at[0] + FOLD_HALF,
+    DECOR.fold.at[1] + FOLD_HALF,
+  ),
 ];
