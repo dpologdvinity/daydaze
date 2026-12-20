@@ -18,7 +18,10 @@ import { windowSky } from "../../game/city/daylight.ts";
 import { FOOD_VENUES } from "../../game/food/venues.ts";
 import {
   CARVING,
+  CENTERPIECE,
+  COOKOFF_TROPHY,
   FLOOR_BOUNDS,
+  PROSCENIUM,
   ROUND_TABLES,
   SOFA,
   TABLE,
@@ -56,13 +59,14 @@ import {
 } from "./food/real/kit.ts";
 import { DISC_DOWN } from "./food/wave2/fixtures.ts";
 import { drawExit } from "./food/wave2/signs.ts";
-import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { AssetBoundary, AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Dishes, type DishAt } from "./shared/Dishes.tsx";
 import type { PickHandler } from "./shared/Floor.tsx";
 import { ImagePiece } from "./shared/ImagePiece.tsx";
 import { GOLD, canvasTex, hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PropSet } from "./shared/Prop.tsx";
+import { TrophyPlinth } from "./shared/TrophyPlinth.tsx";
 import { bunting } from "./shared/details.ts";
 import type { Player } from "../world/PlayerController.tsx";
 
@@ -690,6 +694,74 @@ const LECHON: readonly DishAt[] = [
   },
 ];
 
+/** Meshy's finishes are metallic, which goes black without an environment
+ * map in a room, so they are drawn mostly matte. */
+const DECOR_METAL = 0.1;
+/** Their baked colors were graded for a lit metal, so the room's warm light
+ * needs a lift to bring the brass and pandan green back. */
+const DECOR_SHADE = hdr("#ffffff", 1.3);
+
+/**
+ * The Meshy decor: the bamboo proscenium across the table's east head, the
+ * pandan centerpiece on the leaf, and the cook-off's Golden Leaf trophy on a
+ * lit plinth east of the stoves. Each is its own AssetSlot, so a model that
+ * fails to load leaves the room (and the trophy's plinth, which is solid)
+ * standing.
+ */
+function MeshyDecor(): JSX.Element {
+  return (
+    <>
+      <AssetSlot>
+        <PropSet
+          model="kamayan-hall-bamboo-proscenium"
+          dir={meshyDir("kamayan-hall-bamboo-proscenium")}
+          width={PROSCENIUM.reach * 2}
+          depth={0.5}
+          height={PROSCENIUM.height}
+          // the span runs along z, its front toward the table
+          at={[[PROSCENIUM.x, 0, PROSCENIUM.z, -Math.PI / 2]]}
+          allParts
+          metalness={DECOR_METAL}
+          shade={DECOR_SHADE}
+        />
+      </AssetSlot>
+      <AssetSlot>
+        <PropSet
+          model="kamayan-hall-feast-centerpiece"
+          dir={meshyDir("kamayan-hall-feast-centerpiece")}
+          width={0.7}
+          depth={0.5}
+          height={0.77}
+          at={[[CENTERPIECE.x, 0.8, CENTERPIECE.z, 0]]}
+          allParts
+          metalness={DECOR_METAL}
+          shade={DECOR_SHADE}
+        />
+      </AssetSlot>
+      <TrophyPlinth
+        at={[COOKOFF_TROPHY.x, COOKOFF_TROPHY.z]}
+        half={COOKOFF_TROPHY.half}
+        body="#3a2418"
+        band="#ffd84f"
+        trim="#ff8f45"
+        pool
+      >
+        <PropSet
+          model="daydaze-cookoff-golden-leaf"
+          dir={meshyDir("daydaze-cookoff-golden-leaf")}
+          width={0.45}
+          depth={0.4}
+          height={0.55}
+          at={[[0, 0, 0, 0]]}
+          allParts
+          metalness={DECOR_METAL}
+          shade={DECOR_SHADE}
+        />
+      </TrophyPlinth>
+    </>
+  );
+}
+
 /** Everything the hall adds to the shell. */
 function Fitout(): JSX.Element {
   const group = useMemo(buildKit, []);
@@ -715,6 +787,7 @@ function Fitout(): JSX.Element {
       <Windows />
       <Parols />
       <Videoke />
+      <MeshyDecor />
       {/* the boodle table: the Meshy feast, and the sawsawan and bananas on it */}
       <AssetBoundary>
         <Suspense fallback={null}>

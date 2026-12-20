@@ -91,9 +91,15 @@ function useShaded(
   shade: THREE.ColorRepresentation | undefined,
   paint?: THREE.ColorRepresentation,
   metalness?: number,
+  glow?: number,
 ) {
   const shaded = useMemo(() => {
-    if (shade === undefined && paint === undefined && metalness === undefined)
+    if (
+      shade === undefined &&
+      paint === undefined &&
+      metalness === undefined &&
+      glow === undefined
+    )
       return parts;
     return parts.map(({ geometry, material }) => {
       const copy = material.clone();
@@ -104,10 +110,16 @@ function useShaded(
         if (shade !== undefined) copy.color.multiply(new THREE.Color(shade));
         // a metal with no environment map to reflect renders black: lower it
         if (metalness !== undefined) copy.metalness = metalness;
+        // lit by its own colors so a night street does not leave it dull
+        if (glow !== undefined && copy.map && !copy.emissiveMap) {
+          copy.emissiveMap = copy.map;
+          copy.emissive.set("#ffffff");
+          copy.emissiveIntensity = glow;
+        }
       }
       return { geometry, material: copy };
     });
-  }, [parts, shade, paint, metalness]);
+  }, [parts, shade, paint, metalness, glow]);
   useEffect(
     () => () => {
       if (shaded !== parts) for (const p of shaded) p.material.dispose();
@@ -166,6 +178,7 @@ export function Prop({
   paint,
   screen,
   metalness,
+  glow,
   ...rest
 }: {
   model: string;
@@ -181,10 +194,12 @@ export function Prop({
   screen?: THREE.Texture | undefined;
   /** Overrides every material's metalness (see `useShaded`). */
   metalness?: number | undefined;
+  /** Self-lights each textured material by its own colors at this strength (see `useShaded`). */
+  glow?: number | undefined;
 } & Fit &
   Omit<ThreeElements["group"], "children">) {
   const fitted0 = useFittedParts(model, { width, depth, height }, dir);
-  const fitted = useShaded(fitted0, shade, paint, metalness);
+  const fitted = useShaded(fitted0, shade, paint, metalness, glow);
   const parts = useTinted(fitted, tint, screen);
   return (
     <group {...rest}>

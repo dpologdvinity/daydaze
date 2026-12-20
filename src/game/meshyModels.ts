@@ -26,6 +26,23 @@ export const MESHY_PROPS = {
   "orbit-orrery-pendant": "orbit",
   "violet-hour-vitrine": "violet-hour",
   "la-noche-marigold-proscenium": "la-noche",
+  "kamayan-hall-bamboo-proscenium": "kamayan-hall",
+  "kamayan-hall-feast-centerpiece": "kamayan-hall",
+  "daydaze-cookoff-golden-leaf": "kamayan-hall",
+  "halo-halo-haus-sundae-pediment": "halo-halo-haus",
+  "purple-pandesal-ube-display": "purple-pandesal-bakery",
+  "little-manila-tagpi-market-canopy": "little-manila-market-street",
+  "little-manila-sari-sari-corner-awning": "little-manila-market-street",
+  "east-district-jade-tile-moon-gate": "east-district-gate",
+  "east-district-celestial-lantern-finial": "east-district-roofline",
+  "botanical-finial": "arcade-square",
+  "celestial-bay": "arcade-square",
+  "orrery-crown": "glass-tower",
+  "comet-spire": "glass-tower",
+  "moon-glass-cupola": "museum",
+  "terrace-sundial": "museum",
+  "twilight-ziggurat": "exchange-block",
+  "golden-hour-cornice": "exchange-block",
   "glow-bowl-celestial-strike": "glow-bowl",
 } as const satisfies Record<
   string,
@@ -43,6 +60,15 @@ export const MESHY_PROPS = {
   | "orbit"
   | "violet-hour"
   | "la-noche"
+  | "kamayan-hall"
+  | "halo-halo-haus"
+  | "purple-pandesal-bakery"
+  | "little-manila-market-street"
+  | "east-district-gate"
+  | "east-district-roofline"
+  | "arcade-square"
+  | "glass-tower"
+  | "exchange-block"
   | "glow-bowl"
 >;
 

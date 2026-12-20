@@ -5378,7 +5378,8 @@ test("13+ bars serve mocktails: no drink button, no buzz", async ({ page }) => {
 test("the park's wildlife appears near the park, and the doe only on the high tier", async ({
   page,
 }) => {
-  test.setTimeout(330_000);
+  // two page loads that may each wait 240 s on SwiftShader under shard load
+  test.setTimeout(540_000);
   const errors = collectErrors(page);
   // the low tier keeps one deer, one rabbit and the fox (wildlifeFor)
   await page.goto("/?quality=low&room=city&at=268,-279");
