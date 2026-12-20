@@ -7,7 +7,7 @@
 // shared clock, so every player has the same outage.
 import type { Vec2 } from "../walk.ts";
 import { secondsSince } from "../clock.ts";
-import { hash } from "./hash.ts";
+import { hash, hash2 } from "./hash.ts";
 
 /** Seconds in each slot: one UTC day. */
 export const BLACKOUT_SLOT = 86400;
@@ -88,5 +88,5 @@ const FLICKER_STEP = 0.18;
  * flicker, pure and allocation-free (the scene reads it every frame).
  */
 export function emergencyFlicker(t: number): number {
-  return 0.4 + 0.6 * hash(Math.floor(t / FLICKER_STEP), 4.61);
+  return 0.4 + 0.6 * hash2(Math.floor(t / FLICKER_STEP), 4.61);
 }

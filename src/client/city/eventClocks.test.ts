@@ -16,6 +16,8 @@ import {
   chaseOffset,
   chaseStart,
 } from "../../game/city/chase.ts";
+import { STORM_LENGTH } from "../../game/city/storm.ts";
+import { BLACKOUT_LENGTH } from "../../game/city/blackout.ts";
 import { cityEventAt } from "../../game/city/cityEvents.ts";
 import {
   DEV_EVENTS,
@@ -73,10 +75,13 @@ test("DEV_EVENTS includes the weather and grid events", () => {
 });
 
 test("the dev panel can skip to a storm and to a blackout", () => {
+  // the skip lands on the very start of the next one: it has just begun
   devStartEvent("storm");
-  assert.ok(cityEventAt("storm", stormClock()));
+  const storm = cityEventAt("storm", stormClock());
+  assert.ok(storm && storm.left > STORM_LENGTH - 5);
   devStartEvent("blackout");
-  assert.ok(cityEventAt("blackout", blackoutClock()));
+  const dark = cityEventAt("blackout", blackoutClock());
+  assert.ok(dark && dark.left > BLACKOUT_LENGTH - 5);
 });
 
 test("DEV_EVENTS includes chase", () => {

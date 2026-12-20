@@ -6,7 +6,7 @@
 // storm, and the server can tell whether one was live.
 import type { Vec2 } from "../walk.ts";
 import { secondsSince } from "../clock.ts";
-import { hash } from "./hash.ts";
+import { hash, hash2 } from "./hash.ts";
 
 /** Seconds in each slot; a storm breaks in some of them. */
 export const STORM_SLOT = 10800;
@@ -79,8 +79,8 @@ const FLASH_WINDOW = 6;
  */
 export function lightningAt(t: number): number {
   const window = Math.floor(t / FLASH_WINDOW);
-  if (hash(window, 6.02) > 0.55) return 0;
-  const at = secondsSince(t, window * FLASH_WINDOW + hash(window, 1.9) * 4);
+  if (hash2(window, 6.02) > 0.55) return 0;
+  const at = secondsSince(t, window * FLASH_WINDOW + hash2(window, 1.9) * 4);
   if (at < 0) return 0;
   if (at < 0.12) return 1 - at / 0.12;
   if (at >= 0.25 && at < 0.5) return 0.6 * (1 - (at - 0.25) / 0.25);

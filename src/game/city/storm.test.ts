@@ -2,6 +2,7 @@
 // ramp at each end and lightning that flashes only briefly.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { hash, hash2 } from "./hash.ts";
 import {
   STORM_LENGTH,
   STORM_RAMP,
@@ -27,7 +28,7 @@ test("a storm is rare, and starts inside its slot", () => {
     assert.ok(o >= 0 && o + STORM_LENGTH <= STORM_SLOT);
     assert.equal(stormOffset(slot), o);
   }
-  assert.ok(storms > 40 && storms < 200, `${storms} storms in 400 slots`);
+  assert.ok(storms > 90 && storms < 150, `${storms} storms in 400 slots`);
   assert.ok(STORM_LENGTH / STORM_SLOT < 0.05);
 });
 
@@ -77,4 +78,9 @@ test("lightning is brief and bright, in some windows only", () => {
   assert.ok(peak > 0.9);
   assert.ok(lit > 0 && lit / n < 0.1, `flashing ${lit / n} of the time`);
   assert.equal(lightningAt(123.4), lightningAt(123.4));
+});
+
+test("hash2 is hash without the rest array", () => {
+  for (let i = 0; i < 50; i++)
+    assert.equal(hash2(i * 1.7, 6.02), hash(i * 1.7, 6.02));
 });

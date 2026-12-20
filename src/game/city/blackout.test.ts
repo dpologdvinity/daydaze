@@ -29,7 +29,7 @@ test("a blackout is rare and falls between 22:00 and 04:00 New York", () => {
     assert.ok(o >= 3 * 3600 && o + BLACKOUT_LENGTH <= 8 * 3600);
     assert.equal(blackoutOffset(slot), o);
   }
-  assert.ok(nights > 40 && nights < 140, `${nights} in 400 days`);
+  assert.ok(nights > 55 && nights < 105, `${nights} in 400 days`);
   assert.ok(BLACKOUT_LENGTH / BLACKOUT_SLOT < 0.01);
 });
 

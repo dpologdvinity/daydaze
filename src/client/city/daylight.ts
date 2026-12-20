@@ -53,14 +53,15 @@ export const cityHour = (date?: Date) =>
 function readWeather() {
   const date = cityDate();
   const hour = cityHour(date);
+  const flag = parseWeatherFlag(locationSearch());
+  const base = flag ?? rainAt(cityTime(date), hour);
   // a storm event (storm.ts) forces storm weather while it is live, building
-  // and clearing with its strength; otherwise the date's own weather stands
-  const storm = Math.round(stormStrength(stormClock()) * 20) / 20;
+  // and clearing with its strength, over the date's own weather; an explicit
+  // `?weather=` preview wins, so a screenshot can still pin the weather
+  const storm =
+    flag === null ? Math.round(stormStrength(stormClock()) * 20) / 20 : 0;
   return {
-    rain: Math.max(
-      parseWeatherFlag(locationSearch()) ?? rainAt(cityTime(date), hour),
-      storm,
-    ),
+    rain: base + (1 - base) * storm,
     kind:
       storm > 0
         ? ("storm" as const)
