@@ -180,6 +180,17 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "velvet-room-banquette",
     ],
   ],
+  // the nightlife A clubs' Meshy decor (art/nightlife-a/README.md)
+  [
+    /^public\/models\/meshy\/(?:club-pulse|orbit|violet-hour|la-noche)\//,
+    [
+      "club-pulse-entry",
+      "club-pulse-booth",
+      "orbit-lounge",
+      "violet-hour-vitrine",
+      "la-noche-stage",
+    ],
+  ],
   [
     /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
     ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],

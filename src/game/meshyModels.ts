@@ -19,6 +19,13 @@ export const MESHY_PROPS = {
   "surf-shack-pearl-crest": "surf-shack",
   "daydaze-skatepark-moonshot": "skatepark",
   "daydaze-catwalk-golden-step": "the-catwalk",
+  "pulse-ribbon-dj-booth": "club-pulse",
+  "pulse-faceted-portal": "club-pulse",
+  "pulse-suspended-light-crown": "club-pulse",
+  "orbit-saturn-lounge-island": "orbit",
+  "orbit-orrery-pendant": "orbit",
+  "violet-hour-vitrine": "violet-hour",
+  "la-noche-marigold-proscenium": "la-noche",
   "black-cherry-salon": "velvet-room",
   "champagne-eclipse": "velvet-room",
   "smoke-and-amber": "velvet-room",
@@ -34,6 +41,10 @@ export const MESHY_PROPS = {
   | "surf-shack"
   | "skatepark"
   | "the-catwalk"
+  | "club-pulse"
+  | "orbit"
+  | "violet-hour"
+  | "la-noche"
   | "velvet-room"
 >;
 
