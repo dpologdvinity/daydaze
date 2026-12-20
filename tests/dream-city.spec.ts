@@ -209,21 +209,19 @@ for (const [name, at, center, button] of [
     await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
     const start = page.getByRole("button", { name: button }).first();
     await start.click({ timeout: 120_000 });
+    // the player and the camera come round to the venue, not off at the
+    // city's origin; a miss reports where they were
     await expect
       .poll(
-        async () => near((await spot(page)).player, center[0], center[1], 40),
-        {
-          timeout: 30_000,
+        async () => {
+          const at = await spot(page);
+          const ok =
+            near(at.player, center[0], center[1], 40) &&
+            near(at.cam, center[0], center[1], 60);
+          if (!ok) throw new Error(JSON.stringify(at));
+          return true;
         },
-      )
-      .toBe(true);
-    // the camera has come round by the venue, not off at the city's origin
-    await expect
-      .poll(
-        async () => near((await spot(page)).cam, center[0], center[1], 60),
-        {
-          timeout: 30_000,
-        },
+        { timeout: 40_000 },
       )
       .toBe(true);
   });
