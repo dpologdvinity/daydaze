@@ -6,11 +6,11 @@ name: automerge
 # (scripts/main-merged-only.sh). Drafts wait until they are marked ready.
 # The required screenshot-review check applies on every head, even if
 # auto-merge is already enabled or CodeRabbit times out.
-# It first waits for CodeRabbit to finish reviewing the PR's head (up to 30
-# minutes, then it goes ahead with a warning): CodeRabbit isn't a required
-# check, so a PR whose checks finish first could otherwise merge unreviewed
-# (#554). Only this first enable waits; later catch-up merges don't, which a
-# required check would force on every catch-up push.
+# It first waits for CodeRabbit and Sourcery review to finish reviewing the
+# PR's head (up to 30 minutes, then it goes ahead with a warning): neither is
+# a required check, so a PR whose checks finish first could otherwise merge
+# unreviewed (#554). Only this first enable waits; later catch-up merges don't,
+# which a required check would force on every catch-up push.
 # Dependabot has its own, stricter rule (dependabot-automerge.yml), and forks
 # are skipped. Auto-merge never bypasses branch protection.
 # pull_request_target gives the job a token that can enable auto-merge; it
@@ -47,11 +47,13 @@ jobs:
               echo "PR is $state (draft: $draft); not enabling auto-merge."
               exit 0
             fi
-            # Re-read the head each pass: a new push cancels CodeRabbit's
-            # review of the old head and starts one on the new head.
-            review=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=CodeRabbit" \
+            # Re-read the head each pass: a new push cancels reviews on the old
+            # head and starts new ones on the new head.
+            coderabbit=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=CodeRabbit" \
               --jq '.check_runs[0].status // "missing"')
-            if [[ $review == completed ]]; then
+            sourcery=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=Sourcery%20review" \
+              --jq '.check_runs[0].status // "missing"')
+            if [[ $coderabbit == completed && $sourcery == completed ]]; then
               # Bind to the reviewed head: if a push moved it since the read,
               # GitHub refuses and the next pass waits for the new head.
               gh pr merge --auto --merge --match-head-commit "$sha" "$PR_URL" && exit 0
@@ -59,7 +61,7 @@ jobs:
             # The deadline applies whatever the review state, so a bound enable
             # that keeps failing still ends in the fallback.
             if ((SECONDS >= deadline)); then
-              echo "::warning::No auto-merge on a reviewed head after 30 minutes (CodeRabbit on $sha: $review); enabling anyway."
+              echo "::warning::No auto-merge on a reviewed head after 30 minutes (CodeRabbit on $sha: $coderabbit, Sourcery: $sourcery); enabling anyway."
               exec gh pr merge --auto --merge "$PR_URL"
             fi
             sleep 30
