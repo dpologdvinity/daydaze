@@ -24,25 +24,24 @@ const AT = [[0, 0, 0, 0]] as const;
 
 export function FacadeCrowns({ player }: { player: Player }): JSX.Element {
   const reach = useQuality() === "low" ? REACH.low : REACH.other;
-  // which crowns are drawn, as indexes into PLACED_CROWNS
-  const [near, setNear] = useState<readonly number[]>([]);
+  // which crowns are drawn: bit i is PLACED_CROWNS[i] (a mask, so the check
+  // allocates nothing; a street has far fewer than 31 crowns)
+  const [near, setNear] = useState(0);
   const frame = useRef(0);
   useFrame(() => {
     if (frame.current++ % CHECK_EVERY) return;
-    const next: number[] = [];
-    PLACED_CROWNS.forEach(({ pose }, i) => {
-      const [x, , z] = pose.position;
-      if (Math.hypot(player.pos.x - x, player.pos.z - z) <= reach) next.push(i);
-    });
-    if (next.join() !== near.join()) setNear(next);
+    let next = 0;
+    for (let i = 0; i < PLACED_CROWNS.length; i++) {
+      const [x, , z] = PLACED_CROWNS[i]?.pose.position ?? [Infinity, 0, 0];
+      if (Math.hypot(player.pos.x - x, player.pos.z - z) <= reach)
+        next |= 1 << i;
+    }
+    if (next !== near) setNear(next);
   });
   return (
     <>
-      {near.map((i) => {
-        const placed = PLACED_CROWNS[i];
-        if (!placed) return null;
-        const { crown, pose } = placed;
-        return (
+      {PLACED_CROWNS.map(({ crown, pose }, i) =>
+        near & (1 << i) ? (
           <group
             key={crown.venue}
             name={`facade-crown-${crown.venue}`}
@@ -62,8 +61,8 @@ export function FacadeCrowns({ player }: { player: Player }): JSX.Element {
               />
             </AssetSlot>
           </group>
-        );
-      })}
+        ) : null,
+      )}
     </>
   );
 }
