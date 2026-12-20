@@ -1447,6 +1447,18 @@ const SHOTS: {
     },
   },
   { name: "precinct", query: "room=precinct" },
+  // the PRECINCT building and its door from the sidewalk
+  { name: "precinct-door", query: "spot=city-precinct&view=full" },
+  // a patrol shift under way: the call text, four handlers and the 2/8 count
+  {
+    name: "precinct-patrol",
+    query: "room=precinct",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Start patrol" }).click();
+      await page.getByRole("button", { name: /^Warn/ }).click();
+      await expect(page.getByLabel("Shift")).toContainText("2/8");
+    },
+  },
   {
     name: "hospital",
     query: "room=hospital",
@@ -1710,6 +1722,21 @@ const SHOTS: {
   { name: "driving-range", query: "room=driving-range" },
   { name: "marina", query: "room=marina" },
   {
+    // from the promenade junction back to the gateway and the sail monument
+    name: "marina-gateway",
+    query: "room=marina&quality=low&cam=1.5,2.2,0.8,-0.8,2,8.4",
+  },
+  {
+    // the sail monument beside the first promenade junction
+    name: "marina-monument",
+    query: "room=marina&quality=low&cam=0.4,2.4,0.9,-3.3,1.3,4.3",
+  },
+  {
+    // the tide gauge and the inshore catch trophy beside the fishing spot
+    name: "marina-dock-decor",
+    query: "room=marina&quality=low&cam=0,1.7,-5.6,0,0.8,-10",
+  },
+  {
     // out past the dock end: the liner on the horizon, the tall ships beside the course
     name: "marina-fleet",
     query: "room=marina&view=room&cam=0,3.2,-8,0,5,-38",
@@ -1961,6 +1988,57 @@ const SHOTS: {
       await expect(page.locator("details[data-career='chef']")).toContainText(
         "Line cook",
       );
+    },
+  },
+  // a finished patrol: eight calls answered and the pay slip
+  {
+    name: "precinct-payslip",
+    query: "room=precinct",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Start patrol" }).click();
+      const panel = page.getByRole("region", { name: "Patrol" });
+      for (let i = 0; i < 8; i++) {
+        await expect(panel.getByLabel("Shift")).toContainText(`${i + 1}/8`);
+        await panel.getByRole("button", { name: /^Warn/ }).click();
+      }
+      await expect(
+        panel.getByRole("status").filter({ hasText: "Paid" }),
+      ).toContainText("Street XP");
+    },
+  },
+  // the careers menu with the Police career opened (a patrol shift worked)
+  {
+    name: "careers-menu-police",
+    query: "room=city&view=full",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            ...save,
+            shifts: { day: 0, today: 0, worked: { patrol: 4 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      const cop = page.locator("details[data-career='cop']");
+      await cop.locator("summary").click();
+      // open and showing its ranks, not just a visible summary
+      await expect(cop).toHaveAttribute("open", "");
+      await expect(cop).toContainText("Officer");
+      await cop.scrollIntoViewIfNeeded();
     },
   },
   { name: "hotel-rooftop", query: "room=hotel-rooftop" },
