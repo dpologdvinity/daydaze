@@ -26,6 +26,11 @@ export const MESHY_PROPS = {
   "orbit-orrery-pendant": "orbit",
   "violet-hour-vitrine": "violet-hour",
   "la-noche-marigold-proscenium": "la-noche",
+  "kamayan-hall-bamboo-proscenium": "kamayan-hall",
+  "kamayan-hall-feast-centerpiece": "kamayan-hall",
+  "daydaze-cookoff-golden-leaf": "kamayan-hall",
+  "halo-halo-haus-sundae-pediment": "halo-halo-haus",
+  "purple-pandesal-ube-display": "purple-pandesal-bakery",
   "galleria-celestial-runway-backdrop": "starlight-galleria",
   "galleria-halo-pedestal": "starlight-galleria",
   "vinyl-vault-sound-crown": "vinyl-vault",
@@ -47,6 +52,9 @@ export const MESHY_PROPS = {
   | "orbit"
   | "violet-hour"
   | "la-noche"
+  | "kamayan-hall"
+  | "halo-halo-haus"
+  | "purple-pandesal-bakery"
   | "starlight-galleria"
   | "vinyl-vault"
   | "espresso-lab"

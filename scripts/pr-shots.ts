@@ -49,7 +49,12 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ApartmentPanel.tsx": ["apartment"],
   "CardTable.tsx": ["card-table"],
   "ChatBar.tsx": ["hud-mobile-chat", "hud-venue-nav"],
-  "CityEventPopup.tsx": ["city-heist-run", "city-flashmob"],
+  "CityEventPopup.tsx": [
+    "city-heist-run",
+    "city-flashmob",
+    "city-storm",
+    "city-blackout",
+  ],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
   "Collections.tsx": ["collections"],
@@ -154,6 +159,20 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^(src\/client\/rooms\/Catwalk\.tsx|src\/game\/catwalk\.ts|public\/models\/meshy\/the-catwalk\/)/,
     "catwalk-trophy",
   ],
+  // Little Manila's decor: Kamayan Hall, the bakery's window display and the
+  // Halo-Halo Haus crown on its facade
+  [
+    /^(src\/client\/rooms\/KamayanHall\.tsx|src\/game\/kamayanHall\.ts|public\/models\/meshy\/kamayan-hall\/)/,
+    ["kamayan-proscenium", "kamayan-centerpiece", "kamayan-cookoff-trophy"],
+  ],
+  [
+    /^(src\/client\/rooms\/food\/UbeBakery\.tsx|src\/game\/ubeBakery(\.test)?\.ts|public\/models\/meshy\/purple-pandesal-bakery\/)/,
+    ["purple-pandesal-ube", "ube-bakery-window-display"],
+  ],
+  [
+    /^(src\/client\/city\/FacadeCrowns\.tsx|src\/(client|game)\/city\/facadeCrowns(\.test)?\.ts|public\/models\/meshy\/halo-halo-haus\/)/,
+    "halo-halo-haus-crown",
+  ],
   [
     /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,
     ["speedway-trophy", "catwalk-trophy"],
@@ -161,6 +180,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^src\/client\/city\/CrowdEvents\.tsx$/,
     ["city-flashmob", "city-celebrity"],
+  ],
+  [
+    /^src\/(client\/city\/GridEvents\.tsx|game\/city\/(storm|blackout)\.ts)$/,
+    ["city-storm", "city-blackout"],
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
