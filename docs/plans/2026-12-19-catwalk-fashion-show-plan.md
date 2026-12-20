@@ -24,12 +24,14 @@ Labels: `model: sonnet`, `effort: medium`, `priority: **`, `size: S`.
 
 - Move `weekOf` and `weekStartMs` from `server/src/progressCore.ts`
   (l.132-140) into `src/game/challenges.ts` next to `dayOf`; the server
-  imports them. Existing `progressCore.test.ts` cases keep passing.
+  imports them, and `progressCore.test.ts` (which imports them from
+  `progressCore.ts`) is updated to import from `src/game/challenges.ts`, or
+  `progressCore.ts` re-exports them. Existing cases keep passing.
 - New `src/game/fashionShow.test.ts`, red first: `themeOfWeek` changes
   between Sunday 23:59:59 and Monday 00:00 UTC and not across a Saturday
   night; `THEMES` has eight unique ids, every `styles` entry is in `STYLES`
   and every hero is a `GarmentId`; `themeMatch` returns 1 for a hero-only
-  dress, 0 for a fully off-theme fit, 0.5 for one of two matching slots, and
+  dress, 0 for a fully off-theme fit, 0.5 for one of two matching slots, 0 (finite, not `NaN`) for an empty `wear`, and
   the all-black theme matches by `colorFamilyOf`.
 - New `src/game/fashionShow.ts`: `FashionTheme`, `THEMES`, `themeOfWeek`,
   `themeMatch` (spec section "The weekly theme"). Header comment like its
@@ -47,10 +49,16 @@ Labels: `model: sonnet`, `effort: medium`, `priority: **`, `size: S`.
   more Slays on average over 100 seeds.
 - `src/game/prizes.test.ts`: `fit-check` grades S at 85, A at 70, B at 55,
   C below; `server/src/progressCore.test.ts`: `isPlausibleScore("fit-check", 100)`
-  is true and `1e4` is false.
+  is true and `1e4` is false; `applyScore` for `fit-check` records the best
+  but pays no Fame XP (a forged 100 through `parseScoreSubmission` earns none).
 - Add `Verdict`, `fitScore`, `npcVerdict` to `src/game/fashionShow.ts`; add
   `"fit-check"` to `PRIZE_GAMES` and `PRIZE_TABLES` in `src/game/prizes.ts`
-  (label "Fit check", room `catwalk`, grades `[85, 70, 55]`). Check
+  (label "Fit check", room `catwalk`, grades `[85, 70, 55]`), plus a
+  `fit-check` entry in the exhaustive `GAME_LADDERS`
+  (`src/game/progression/activities.ts`, same ladder as `runway`) and
+  `GAME_LADDER` (`src/game/contracts.ts`) maps, or the type check fails and
+  `applyPrize` reads an undefined ladder. In `applyScore`
+  (`server/src/progressCore.ts`) skip the Fame payout for `fit-check`. Check
   `src/game/challenges.ts` and the weekly board accept the new game without
   edits (they iterate `PRIZE_GAMES`).
 - Acceptance: the three test files green.
@@ -59,12 +67,18 @@ Labels: `model: sonnet`, `effort: medium`, `priority: **`, `size: S`.
 
 Labels: `model: sonnet`, `effort: medium`, `priority: **`, `size: M`.
 
+- `src/client/ui/prizeDesk.ts` first (test first): `pending` is a single slot,
+  so `award("runway")` then `award("fit-check")` back to back would lose
+  one. Make `pending` a FIFO queue (`award` appends, `postPrize` shifts) and
+  test two awards in a row both post.
+
 - `src/client/city/eventClocks.ts`: `?theme=<id>` override, exported as
   `themeNow(): FashionTheme`, documented in `docs/dev-tools.md`.
 - `src/client/rooms/catwalk/session.ts`: wrap `createRoutineSession` so that
   when the routine reaches `over` it records `{ theme, verdict, match, fit }`
-  in the session store (theme read at `start`), calls `npcVerdict` with the
-  walk's start time as seed, and awards `fit-check` with `fitScore` next to
+  in the session store (theme read at `start`), calls `npcVerdict` at walk start with the
+  walk's start time as seed (revealing it in the last four seconds, see task
+  4), and awards `fit-check` with `fitScore` next to
   the existing `runway` award. Do not change `routineSession.ts` behavior for
   the gym and the rink; add an optional `onOver` hook if needed.
 - `src/client/rooms/catwalk/RunwayPanel.tsx`: theme banner in `intro`, the
@@ -86,9 +100,10 @@ Labels: `model: sonnet`, `effort: medium`, `priority: **`, `size: M`.
 Labels: `model: sonnet`, `effort: medium`, `priority: *`, `size: S`.
 
 - `src/client/rooms/Catwalk.tsx`: the audience `CrowdFigure`s take the
-  `cheer` pose and `Flashes.burst` fires as the verdict lands (offline: ramp
-  the seven NPC votes over the last four seconds of the walk so the room
-  reacts before the card does). `playCheer(level)` with level from
+  `cheer` pose and `Flashes.burst` fires as the verdict lands (offline: the verdict is computed at walk start;
+  ramp its seven NPC votes in over the last four seconds of the walk so the
+  room reacts before the card does and the final tally is that same verdict;
+  online: react to each `tally` message). `playCheer(level)` with level from
   `(2 * slay + cute) / (2 * voters)`. Read the store with a ref inside
   `useFrame`; no per-frame allocation.
 - Runway night: when `nightsAt("catwalk", nightClock())` is non-empty at walk
@@ -102,11 +117,12 @@ Labels: `model: sonnet`, `effort: medium`, `priority: *`, `size: S`.
 Labels: `model: sonnet`, `effort: medium`, `priority: *`, `size: S`.
 
 - `src/net/networkProtocol.test.ts` first: round-trip of each message,
-  rejection of a bad `mark`, a non-network `id`, a non-boolean `on`, and
+  rejection of a bad `mark` (`tally` included), a non-network `id`, a non-boolean `on`, and
   negative counts in `verdict`.
 - `src/net/networkProtocol.ts`: add `WalkMessage`, `VoteMessage` to
   `ClientMessage`; `WalkBroadcast`, `VerdictMessage` to `ServerMessage`;
-  decode and encode cases.
+  decode and encode cases; add `TallyBroadcast` (`id, walk, slay, cute`, no
+  voter ids) to `ServerMessage` with a `tally` entry in `SessionEvents`.
 - `src/net/client/OnlineSession.ts`: `sendWalk(on)`, `sendVote(id, walk, mark)`,
   and `walk`, `verdict` entries in `SessionEvents`; tests in
   `src/net/client/*.test.ts` where the other send methods are covered.
@@ -119,17 +135,21 @@ Labels: `model: sonnet`, `effort: high`, `priority: *`, `size: M`.
 - `server/src/rateLimit.ts`: `WALK_LIMIT` (cap 2, refill 1 per 20 s) and
   `VOTE_LIMIT` (cap 4, refill 1 per 2 s), tested like `STREET_LIMIT`.
 - `server/src/roomCore.test.ts` first: open walk broadcasts to visible
-  occupants only; a second open is ignored; self-vote, duplicate vote,
+  occupants only and snapshots them as `eligible`; a vote from a player who
+  joined or became visible after the open is dropped (`slay + cute <= voters`
+  always); a `tally` goes to the walker and eligible voters after each
+  accepted vote and carries no voter ids; leave broadcasts `walk off`; a second open is ignored; self-vote, duplicate vote,
   vote on a closed or unknown walk, vote across a blocked pair are dropped
   without a refusal; a malformed vote counts a refusal; `verdict` carries the
   right `slay`, `cute`, and `voters` (visible occupants at open); the walk
-  closes on `on: false`, on leave, and 30 s after open via the existing tick
-  or `now` argument; limiters apply.
+  closes on `on: false`, on leave, and 30 s after open, lazily on the next message (`now` argument, no alarm); limiters apply.
 - `server/src/roomCore.ts`: the tally map and the three cases, modeled on
   `"street"` (`parse`, `refuse`, limiter `take`, `broadcast`). Drop the
   entry on `leave`.
 - `server/src/worker/roomInstance.ts`: nothing new if `RoomCore` already
-  receives every decoded message; verify with the type check CI runs.
+  receives every decoded message; verify with the type check CI runs. The
+  tally is not persisted across hibernation (spec: Online); add a note to the
+  test list that a missing walk is dropped silently.
 - `docs/security.md`: one paragraph on the vote: what the server checks,
   what a forged vote can and cannot do.
 - Acceptance: `server/src` tests green; `npm run smoke:server` still passes.
@@ -142,15 +162,20 @@ Labels: `model: sonnet`, `effort: medium`, `priority: *`, `size: M`.
   a store of open walks in the room from `walk` events, `vote(id, walk, mark)`
   that sends once and marks "Voted" locally, and the walker's pending
   `verdict`. The catwalk session sends `sendWalk(true)` at start and
-  `sendWalk(false)` on leave; when online and a `verdict` with `voters > 0`
-  arrives it replaces the NPC verdict, otherwise the NPC verdict stands.
+  `sendWalk(false)` as soon as the routine reaches `over` (and on leave). It
+  then shows "Counting votes", awaits the `verdict`, and awards `fit-check`
+  only after it resolves: a `verdict` with `voters > 0` is used, and a
+  `voters` of 0 or a 3 s timeout (also covers hibernation) falls back to the
+  NPC verdict. The store clears a walker on `walk off` and on the existing
+  leave event, and expires an entry 30 s after it appeared.
 - `src/client/rooms/catwalk/VoteStrip.tsx`: `role="group"`,
-  `aria-label="Rate the fit"`, one row per open walker (max three), buttons
-  "Slay" and "Cute", hidden offline; register with the catwalk panel in
+  `aria-label="Rate the fit"`, one row per open walker (no row cap, scrolls past three),
+  buttons "Slay" and "Cute", hidden offline, locally muted walkers filtered
+  out; register with the catwalk panel in
   `src/client/ui/RoomPanels.tsx`.
 - `tests/online.spec.ts`: two players in `room=catwalk`; player A walks;
   player B sees the strip naming A and taps Slay; A's card shows `1 Slay`
-  and a fit score. Call `recordTestMap(test)` like the other tests.
+  and a fit score; a third player who joins after A starts has no strip. Call `recordTestMap(test)` like the other tests.
 - Acceptance: the online spec green on CI
   (`gh workflow run browser-test.yml --ref <branch> -f grep="rate the fit"`),
   offline Catwalk tests unchanged.
@@ -160,7 +185,9 @@ Labels: `model: sonnet`, `effort: medium`, `priority: *`, `size: M`.
 Labels: `model: sonnet`, `effort: low`, `priority: *`, `size: XS`.
 
 - `src/game/dialogue/`: a `runway-theme` situation with at least 10
-  handwritten, theme-agnostic lines, `when: { venue: "catwalk" }`; Sloane's
+  handwritten lines, `when: { venue: "catwalk" }`, at least four of them
+  using a `{theme}` token (the dialogue engine already fills `{name}`; add
+  `{theme}` there, test-first, filled with `themeNow().label`); Sloane's
   `TalkingNpc` in `Catwalk.tsx` draws from it on greet. The dialogue tests
   that count lines per situation must pass.
 - Acceptance: dialogue tests green; one screenshot with the speech bubble.
