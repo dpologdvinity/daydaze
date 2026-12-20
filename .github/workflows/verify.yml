@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
+  pull-requests: read
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -24,16 +25,26 @@ jobs:
           GH_REPO: ${{ github.repository }}
           REF_NAME: ${{ github.ref_name }}
           EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
         run: |
-          if [ "$EVENT" = "push" ] && [ -n "$(gh pr list --repo "$GH_REPO" --head "$REF_NAME" --state open --json number --jq '.[0].number // empty')" ]; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Open PR exists for $REF_NAME; ci.yml already runs these checks."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
+          # Fail open: only a successful, exact match can suppress Verify.
+          run=true
+          if [ "$EVENT" = push ]; then
+            if prs=$(gh pr list --repo "$GH_REPO" --base main --head "$REF_NAME" --state open \
+              --json headRepositoryOwner,headRepository,headRefOid); then
+              if jq -e --arg repo "$GH_REPO" --arg sha "$SHA" \
+                'any(.[]; ((.headRepositoryOwner.login + "/" + .headRepository.name) == $repo) and .headRefOid == $sha)' \
+                <<< "$prs" > /dev/null; then
+                run=false
+              fi
+            else
+              echo "::warning::PR lookup failed; running Verify."
+            fi
           fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
   verify:
     needs: check
-    if: needs.check.outputs.run == 'true'
+    if: ${{ !cancelled() && needs.check.outputs.run != 'false' }}
     timeout-minutes: 25
     runs-on: ubuntu-24.04
     steps:
