@@ -32,6 +32,11 @@ export const BENCH_SEATS: readonly Vec2[] = BENCH_XS.flatMap((x) =>
 /** The shoe counter by the door. */
 export const COUNTER = { x0: 3.6, x1: 5.8, z0: 7.6, z1: 8.4 } as const;
 
+/** The trophy display on the concourse: a square plinth, x and z at its
+ * center, `half` its half-width. The client builds the plinth from this and
+ * BLOCKERS use the same footprint, so the two cannot drift apart. */
+export const TROPHY_DISPLAY = { x: 2.1, z: 9, half: 0.4 } as const;
+
 export const EXIT: Vec2 = [-4.6, 9.6];
 export const SPAWN: Vec2 = [-4.6, 8.4];
 export const BOWLING_DOOR = {
@@ -59,4 +64,10 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   // the benches: thin, so both sides stay a body's width clear to walk
   ...BENCH_XS.map((x) => box(x - 0.9, BENCH_Z - 0.1, x + 0.9, BENCH_Z + 0.1)),
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
+  box(
+    TROPHY_DISPLAY.x - TROPHY_DISPLAY.half,
+    TROPHY_DISPLAY.z - TROPHY_DISPLAY.half,
+    TROPHY_DISPLAY.x + TROPHY_DISPLAY.half,
+    TROPHY_DISPLAY.z + TROPHY_DISPLAY.half,
+  ),
 ];
