@@ -2370,6 +2370,51 @@ const SHOTS: {
     query:
       "room=city&quality=low&time=19:30&at=120,-4&cam=120,1.8,-3,214,17,-17.5",
   },
+  // Skyline A (#920 to #923): each building's Meshy accent. Every camera is
+  // pinned (the default follow camera is not repeatable between runs). The
+  // roof pieces are seen from up in the air: OrbitControls levels a pinned
+  // camera to its target's height, so those pins sit at roof height. The
+  // facade pieces and the sundial are seen from the sidewalk.
+  {
+    name: "arcade-square-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-24,38&cam=-30,24,6,-30,21,52",
+  },
+  {
+    name: "arcade-square-bay",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-30,38&cam=-38,1.7,37,-30,9,48",
+  },
+  {
+    name: "glass-tower-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-158,-9&cam=-165,76,-14,-165,72,33",
+  },
+  {
+    name: "glass-tower-skyline-far",
+    query:
+      "room=city&view=room&quality=low&time=19:30&at=-60,0&cam=-60,78,-12,-165,70,33",
+  },
+  {
+    name: "museum-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-255,-9&cam=-262,26,-14,-262,22,24",
+  },
+  {
+    name: "museum-sundial",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-255,8&cam=-245.4,2.4,5,-247.6,2.2,20",
+  },
+  {
+    name: "exchange-block-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-160,96&cam=-168,32,85,-168,30,110",
+  },
+  {
+    name: "exchange-block-frieze",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-152,96&cam=-156,1.7,95,-152,7,104",
+  },
   { name: "city-street", query: "room=city&view=full&time=12:00&at=45,11" },
   // Fixed, human-scale compositions for the dream-city architecture review.
   ...[
