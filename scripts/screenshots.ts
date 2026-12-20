@@ -4832,8 +4832,11 @@ if (process.argv[2] === "--matrix") {
     // the lineup page renders its still frames on its own: no tier flag
     // Keep city captures repeatable across calendar days.
     const params = new URLSearchParams(shot.query);
+    // (a held storm event brings its own weather, so it is left unpinned)
     const weather =
-      params.get("room") === "city" && !params.has("weather")
+      params.get("room") === "city" &&
+      !params.has("weather") &&
+      !params.has("storm")
         ? "&weather=clear"
         : "";
     const url = shot.lineup
