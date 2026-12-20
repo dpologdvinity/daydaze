@@ -174,6 +174,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
     ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],
   ],
+  // the Starlight Galleria's Meshy runway arch and halo pedestals
+  [
+    /^src\/client\/rooms\/(Galleria\.tsx|galleria\/)|^src\/game\/galleria\.ts$|^public\/models\/meshy\/starlight-galleria\//,
+    ["galleria", "galleria-arch"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [

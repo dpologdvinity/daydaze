@@ -248,7 +248,7 @@ export const CREDITS: readonly {
         license: "Per Meshy terms for paid plans",
         url: "https://www.meshy.ai/terms-of-use",
         usedFor:
-          "Generated for Daydaze: Filipino food, museum pieces, mangos, festival props, merch, paintings and posters, and Starboard Marina's boardwalk gateway, sail monument, tide gauge and inshore catch trophy, and the trophy displays in Karaoke, the Speedway, the Boardwalk Arcade, Surf Shack, the Skatepark and the Catwalk; the textures of the barong, Filipiniana top, football jersey, track, bomber and varsity jackets, painted onto free closet garments (art/doll/blender/src/meshy/).",
+          "Generated for Daydaze: Filipino food, museum pieces, mangos, festival props, merch, paintings and posters, and Starboard Marina's boardwalk gateway, sail monument, tide gauge and inshore catch trophy, and the trophy displays in Karaoke, the Speedway, the Boardwalk Arcade, Surf Shack, the Skatepark and the Catwalk, and decor in the Starlight Galleria (a runway arch and halo pedestals); the textures of the barong, Filipiniana top, football jersey, track, bomber and varsity jackets, painted onto free closet garments (art/doll/blender/src/meshy/).",
       },
       {
         title: "Animated Flying Fluttering Butterfly Loop",

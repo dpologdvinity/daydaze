@@ -1716,6 +1716,11 @@ const SHOTS: {
     query: "room=kamayan-hall&time=23:00&cam=0,1.7,1,0,2,-6",
   },
   { name: "galleria", query: "room=galleria" },
+  // the atrium's runway arch and halo pedestals (Meshy), from the concourse
+  {
+    name: "galleria-arch",
+    query: "room=galleria&cam=-0.5,3.4,6.5,8,1.8,-4",
+  },
   { name: "roller-rink", query: "room=roller-rink" },
   { name: "skatepark", query: "room=skatepark" },
   { name: "gridiron", query: "room=gridiron" },

@@ -164,6 +164,7 @@ export function Prop({
   tint = 0,
   shade,
   paint,
+  metalness,
   screen,
   ...rest
 }: {
@@ -174,6 +175,8 @@ export function Prop({
   shade?: THREE.ColorRepresentation | undefined;
   /** A color every material is set to, keeping its maps (before `shade`). */
   paint?: THREE.ColorRepresentation | undefined;
+  /** Overrides every material's metalness (see `useShaded`). */
+  metalness?: number | undefined;
   /** A furniture look (game/home/palette.ts); 0 keeps the model's colors. */
   tint?: number | undefined;
   /** A picture for the model's "screen" material (a TV showing something). */
@@ -181,7 +184,7 @@ export function Prop({
 } & Fit &
   Omit<ThreeElements["group"], "children">) {
   const fitted0 = useFittedParts(model, { width, depth, height }, dir);
-  const fitted = useShaded(fitted0, shade, paint);
+  const fitted = useShaded(fitted0, shade, paint, metalness);
   const parts = useTinted(fitted, tint, screen);
   return (
     <group {...rest}>
