@@ -8,6 +8,7 @@ import { LAST_CALL_SPOT, PLAYABLE, playSpot } from "./arcadeBar.ts";
 import { TRIVIA_SPOT as REWIND_TRIVIA } from "./videoStore.ts";
 import { nightsAt, type ClubNight } from "./events.ts";
 import { TRIVIA_HOSTS } from "./triviaNight.ts";
+import { GAME_SHOW_HOSTS } from "./gameShowNight.ts";
 
 export const MINIGAME_IDS = [
   "bassline",
@@ -16,6 +17,7 @@ export const MINIGAME_IDS = [
   "gem-glam",
   "star-siege",
   "trivia",
+  "game-show",
 ] as const;
 
 export type MinigameId = (typeof MINIGAME_IDS)[number];
@@ -175,6 +177,22 @@ export const HOTSPOTS: readonly Hotspot[] = [
             position: host.spot,
             radius: 0.9,
             night: "trivia-night" as const,
+          },
+        ]
+      : [],
+  ),
+  // Game-show night's Buzzer & Wheel, in front of the host
+  ...Object.entries(GAME_SHOW_HOSTS).flatMap(([room, host]) =>
+    isRoomId(room)
+      ? [
+          {
+            id: `game-show-night-${room}`,
+            room,
+            game: "game-show" as const,
+            label: "Play Buzzer & Wheel with the host",
+            position: host.spot,
+            radius: 0.9,
+            night: "game-show-night" as const,
           },
         ]
       : [],

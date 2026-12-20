@@ -37,6 +37,7 @@ const MUSIC: Partial<Record<RoomId, TrackId>> = {
   "filipino-joint": "canopy-lofi",
   "boba-matcha": "canopy-lofi",
   "ube-bakery": "canopy-lofi",
+  precinct: "canopy-lofi",
   "ice-rink": "waterhole-twilight",
   "rooftop-bar": "canopy-lofi",
   "sugar-rush": "sugar-rush-pop",

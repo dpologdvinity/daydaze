@@ -298,6 +298,8 @@ const ROOM_HINTS: Record<RoomId, string> = {
   aquarium:
     "Uptown Aquarium. Walk the shark tunnel, watch the jellyfish, count fish at the reef in Reef Spotter, and say hi at the desk.",
   hospital: "Daydaze Hospital. Get treatment and take a moment to recover.",
+  precinct:
+    "Daydaze Precinct. Work a patrol shift: warn, ticket, escort or help.",
   jail: "City Jail. Wait out the sentence, play cards with the guard, or talk to Officer Dee.",
 };
 

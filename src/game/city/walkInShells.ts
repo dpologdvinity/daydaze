@@ -12,7 +12,19 @@ import * as BOWLING from "../bowlingAlley.ts";
 import * as KARAOKE from "../karaoke.ts";
 import * as LA_NOCHE from "../laNoche.ts";
 import * as WAREHOUSE from "../warehouse.ts";
-import { PULSE_FLOOR, VELVET_ROOM_FLOOR } from "../clubFloors.ts";
+import * as BOOKS from "../bookshop.ts";
+import * as MOTORS from "../dealership.ts";
+import * as GALLERY from "../gallery.ts";
+import * as MUSEUM from "../museum.ts";
+import { SALON_BLOCKERS, SALON_FLOOR } from "../salon.ts";
+import {
+  AQUARIUM_FLOOR,
+  POTTERY_BLOCKERS,
+  POTTERY_FLOOR,
+  PULSE_FLOOR,
+  VELVET_ROOM_FLOOR,
+} from "../clubFloors.ts";
+import { POOL_BLOCKER } from "../sealShow.ts";
 import type { RoomId } from "../roomTypes.ts";
 import type { Vec2 } from "../walk.ts";
 
@@ -118,9 +130,9 @@ const KAMAYAN_SHELL: ShellSpec = {
 };
 
 /**
- * A club, karaoke bar or alley (#670): its room's walls stand `outer` from
- * the middle on either side and `back` behind, its open front (where the
- * standalone camera looks in) at `front`. In the city that front becomes a
+ * A club, karaoke bar, alley or shop (#670, #671): its room's walls stand
+ * `outer` from the middle on either side and `back` behind, its open front
+ * (where the standalone camera looks in) at `front`. In the city that front becomes a
  * 0.3 m wall with a 2 m door at `door` and no glass: a club shows a lit
  * doorway, not a window. The walk floor and furniture are the room's own.
  */
@@ -129,6 +141,8 @@ function club(o: {
   back: number;
   front: number;
   height: number;
+  /** Side and back wall thickness (default 0.2 m). */
+  wall?: number;
   door?: number;
   walk: readonly Vec2[];
   blockers?: readonly (readonly Vec2[])[];
@@ -137,7 +151,7 @@ function club(o: {
   const walkFront = Math.max(...zs);
   return {
     bounds: { x0: -o.outer, x1: o.outer, z0: o.back, z1: o.front + 0.3 },
-    wall: 0.2,
+    wall: o.wall ?? 0.2,
     front: 0.3,
     height: o.height,
     entrance: [o.door ?? 0, o.front],
@@ -210,10 +224,80 @@ const CLUB_SHELLS: Partial<Record<RoomId, ShellSpec>> = {
     walk: WAREHOUSE.FLOOR,
     blockers: WAREHOUSE.BLOCKERS,
   }),
+  // The Arts District and street-front shops (#671), as their rooms build
+  // them; their doors are at x = 0. salon/build.ts: 0.3 m walls, H 3
+  salon: club({
+    outer: 6.3,
+    back: -5.3,
+    front: 5,
+    height: 3,
+    wall: 0.3,
+    walk: SALON_FLOOR,
+    blockers: SALON_BLOCKERS,
+  }),
+  // pottery/shop.ts: 0.15 m walls centered on x = +-6 and z = -5, H 3.4
+  pottery: club({
+    outer: 6.075,
+    back: -5.15,
+    front: 5,
+    height: 3.4,
+    wall: 0.15,
+    walk: POTTERY_FLOOR,
+    blockers: POTTERY_BLOCKERS,
+  }),
+  // Gallery.tsx: 0.3 m walls, H 5
+  gallery: club({
+    outer: 9.3,
+    back: -7.3,
+    front: 6,
+    height: 5,
+    wall: 0.3,
+    walk: GALLERY.FLOOR,
+    blockers: GALLERY.BLOCKERS,
+  }),
+  // bookshop/build.ts: 0.3 m walls, H 3.4
+  bookshop: club({
+    outer: 8.3,
+    back: -7.3,
+    front: 6,
+    height: 3.4,
+    wall: 0.3,
+    walk: BOOKS.FLOOR,
+    blockers: BOOKS.BLOCKERS,
+  }),
+  // dealership/build.ts: 0.3 m walls, H 5; its lot is widened to 26 m
+  dealership: club({
+    outer: 12.3,
+    back: -9.3,
+    front: 8,
+    height: 5,
+    wall: 0.3,
+    walk: MOTORS.FLOOR,
+    blockers: MOTORS.BLOCKERS,
+  }),
+  // The hall has no walls of its own (the tanks line the sides): these are
+  // 0.2 m walls just outside its floor, under the 6 m tank lids
+  aquarium: club({
+    outer: 8.2,
+    back: -7.2,
+    front: 7,
+    height: 6,
+    walk: AQUARIUM_FLOOR,
+    blockers: [POOL_BLOCKER],
+  }),
+  // museum/shop.ts: 0.2 m walls, ceiling 4.2
+  museum: club({
+    outer: 8.2,
+    back: -6.2,
+    front: 6,
+    height: 4.2,
+    walk: MUSEUM.FLOOR,
+    blockers: MUSEUM.BLOCKERS,
+  }),
 };
 
 /** The walk-in venues and their shells: the seven FOOD_ROOM_EXITS pilots
- * of #665 and the clubs of #670. Rooms not listed keep their teleport door. */
+ * of #665, the clubs of #670 and the shops of #671. Rooms not listed keep their teleport door. */
 export const WALK_IN_SHELLS: Partial<Record<RoomId, ShellSpec>> = {
   // ceilings as the rebuilt rooms set them (their `H`); Kamayan Hall's is
   // its own 3.8 m hall

@@ -6,7 +6,7 @@
 // SafariTracker feeds the player's view to it each frame.
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type JSX } from "react";
+import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import { ROOMS } from "../../game/rooms.ts";
 import {
@@ -30,6 +30,12 @@ import {
 import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Batch } from "./shared/batch.ts";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { Prop, PropSet } from "./shared/Prop.tsx";
+import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { VenueChats } from "./shared/VenueChats.tsx";
+import { VenueFolk } from "./shared/VenueFolk.tsx";
+import type { Look } from "../../game/look.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { canvasTex } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
@@ -279,6 +285,17 @@ function SafariTracker({ player }: { player: Player }) {
   return null;
 }
 
+const KEEPER_LOOK: Look = {
+  skin: "#a97154",
+  hairStyle: "low-pony",
+  hairColor: "#3a2416",
+  lips: "lips-nude-pink-gloss",
+  brows: "brows-sculpted-espresso",
+  outfit: "cargo-crop",
+  outfitColor: "#2d6a4f",
+  shadow: "#ffb02e",
+};
+
 /**
  * The Zoo scene. `player` is read every frame so the safari photo hunt knows
  * where the player stands and faces.
@@ -348,6 +365,63 @@ export function Zoo({
       <Scatter
         url="/models/nature/grass-common-tall.glb"
         spots={[...WOODS_DRESSING.grass, ...BIGCATS_DRESSING.grass]}
+      />
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <PropSet
+            model="painted_wooden_bench"
+            dir="shops"
+            width={1.8}
+            depth={0.6}
+            height={0.9}
+            at={[
+              [-4.0, 0, 11.6, Math.PI],
+              [4.4, 0, 11.6, Math.PI],
+            ]}
+          />
+          <PropSet
+            model="wooden_bucket_01"
+            dir="shops"
+            width={0.4}
+            depth={0.4}
+            height={0.4}
+            at={[
+              [2.6, 0, 9.4, 0],
+              [3.9, 0, 9.5, 1],
+            ]}
+          />
+          <PropSet
+            model="wooden_crate_01"
+            dir="shops"
+            width={0.6}
+            depth={0.6}
+            height={0.5}
+            at={[
+              [4.8, 0, 9.5, 0.3],
+              [5.3, 0, 9.5, -0.2],
+            ]}
+          />
+          <Prop
+            model="potted_plant_01"
+            dir="nightlife"
+            width={0.7}
+            depth={0.7}
+            height={1.2}
+            position={[-1.6, 0, 13.2]}
+          />
+        </Suspense>
+      </AssetBoundary>
+      <VenueFolk room="zoo" />
+      <VenueChats room="zoo" />
+      <TalkingNpc
+        name="Rosa"
+        role="gardener"
+        look={KEEPER_LOOK}
+        mood="idle"
+        at={[3.4, 0, 10.2]}
+        rot={Math.PI}
+        seed={601}
+        context={{ venue: "zoo" }}
       />
       <Animals player={player} />
       <Farm player={player} />

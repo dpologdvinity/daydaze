@@ -146,6 +146,51 @@ export const CLUB_LOTS: readonly (Omit<Lot, "fill"> & { venue: RoomId })[] = [
     rect: { x0: 136, z0: 48, x1: 176, z1: 90 },
     door: [134.2, 60],
   },
+  // the Arts District and street-front shops (#671)
+  {
+    venue: "salon",
+    building: "arts-11",
+    rect: { x0: -42, z0: -298, x1: -12, z1: -268 },
+    door: [-27, -266.4],
+  },
+  {
+    venue: "pottery",
+    building: "arts-13",
+    rect: { x0: 85, z0: -298, x1: 115, z1: -268 },
+    door: [100, -266.5],
+  },
+  {
+    venue: "gallery",
+    building: "arts-5",
+    rect: { x0: 22, z0: -244, x1: 50, z1: -204 },
+    door: [36, -245.5],
+  },
+  {
+    venue: "bookshop",
+    building: "bookshop",
+    rect: { x0: 340, z0: -298, x1: 362, z1: -268 },
+    door: [351, -266.4],
+  },
+  {
+    venue: "dealership",
+    building: "dealership",
+    rect: { x0: 417, z0: -244, x1: 443, z1: -204 },
+    door: [430, -245.5],
+  },
+  {
+    venue: "aquarium",
+    building: "aquarium",
+    rect: { x0: 228, z0: -244, x1: 248, z1: -204 },
+    door: [238, -244.6],
+  },
+  {
+    venue: "museum",
+    building: "museum",
+    rect: { x0: -273, z0: 14, x1: -251, z1: 38 },
+    door: [-262, 12.5],
+    // its sidewalk starts 3 m out from the face (z = 11)
+    out: 3.2,
+  },
 ];
 
 /** Rounded to the millimeter, so cardinal turns give exact corners. */
@@ -160,7 +205,10 @@ function rect(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
-/** How far the threshold strip runs out past the facade onto the sidewalk. */
+/** How far the threshold strip runs out past the facade onto the sidewalk, at
+ * least; it also reaches 0.7 m past the door marker, so a front set back
+ * from its sidewalk (the Arts District's, 2 m) is still joined to it. A lot
+ * whose sidewalk is farther gives its own `out`. */
 const THRESHOLD_OUT = 1.3;
 /** How far it runs in past the front wall's inner face, onto the floor. */
 const THRESHOLD_IN = 0.2;
@@ -174,6 +222,9 @@ type Lot = {
   rect: { x0: number; z0: number; x1: number; z1: number };
   door: Vec2;
   fill: "exact" | "inside";
+  /** How far the threshold strip runs out from the facade, if more than the
+   * default reaches the sidewalk. */
+  out?: number;
 };
 
 /** The parts of rectangle `b` outside rectangle `s` (s inside b): up to
@@ -328,7 +379,7 @@ function place(venue: RoomId, shell: ShellSpec, lot: Lot): WalkIn {
           d0,
           inner - (shell.thresholdIn ?? THRESHOLD_IN),
           d1,
-          z1 + THRESHOLD_OUT,
+          z1 + (lot.out ?? Math.max(THRESHOLD_OUT, face.gap + 0.7)),
         ),
       ),
     ],
