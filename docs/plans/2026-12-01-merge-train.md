@@ -25,7 +25,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 - Scripts run as `node --experimental-strip-types scripts/...`; tests are `scripts/**/*.test.ts` (picked up by `npm test`).
 - Reuse `selectTests`, `specImportClosure`, `readMap` (export it) from `scripts/select-tests.ts`, `isDocsOnly` from `scripts/docs-only.ts`, and `pickShots`/`knownShots` from `scripts/pr-shots.ts`. Don't copy their rules.
 - The required check posted by the train is named exactly `merge-train`, created as a **check run** with the workflow's `GITHUB_TOKEN` (`checks: write`).
-- `update-branch` uses `secrets.LANDER_TOKEN` (pushes by `GITHUB_TOKEN` start no CI). Nothing else uses it.
+- `update-branch` uses `secrets.LANDER_TOKEN` (pushes by `GITHUB_TOKEN` start no CI). `automerge.yml` also arms auto-merge with it, so merges start push runs on main (#987).
 - Exact independent-set search up to **20** candidates; greedy above.
 - The group check runs the commands of the required `ci` jobs: `npm ci`, the `lint` job's steps, `npm run test:coverage`, `npm run build` and `npm run perf:budget` (not `npm run verify`). `check-group.sh` lists them and a test reads `ci.yml` to catch drift.
 - A tick that hits a GitHub API error posts nothing and exits non-zero.
