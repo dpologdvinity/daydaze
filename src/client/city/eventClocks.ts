@@ -13,6 +13,16 @@ import {
   type HeistOutcome,
 } from "../../game/city/heist.ts";
 import { CHASE_SLOT, chaseOffset, nextChaseIn } from "../../game/city/chase.ts";
+import {
+  FLASHMOB_SLOT,
+  flashMobOffset,
+  nextFlashMobIn,
+} from "../../game/city/flashMob.ts";
+import {
+  CELEBRITY_SLOT,
+  celebrityOffset,
+  nextCelebrityIn,
+} from "../../game/city/celebrity.ts";
 import { heldClock, toNextStart, wallSeconds } from "../../game/clock.ts";
 import { PRIDE_EVERY } from "../../game/prideNight.ts";
 import { schedule } from "../../game/events.ts";
@@ -25,6 +35,8 @@ export const DEV_EVENTS = [
   "pride",
   "heist",
   "chase",
+  "flashmob",
+  "celebrity",
 ] as const;
 export type DevEvent = (typeof DEV_EVENTS)[number];
 
@@ -35,6 +47,8 @@ const skew: Record<DevEvent, number> = {
   pride: 0,
   heist: 0,
   chase: 0,
+  flashmob: 0,
+  celebrity: 0,
 };
 
 /** A schedule's clock: real, or held by its URL flag, plus any dev skip.
@@ -85,6 +99,21 @@ const chaseLead = chaseOffset(1000);
 /** The chase clock (`?chase=20` holds it 20 s into slot 1000's chase). */
 export const chaseClock = clockFor("chase", CHASE_SLOT, chaseLead, 1000);
 
+/** The flash mob clock (`?flashmob=20` holds it 20 s into slot 1000's mob). */
+export const flashMobClock = clockFor(
+  "flashmob",
+  FLASHMOB_SLOT,
+  flashMobOffset(1000),
+  1000,
+);
+/** The celebrity clock (`?celebrity=20` holds it 20 s into slot 1000's sighting). */
+export const celebrityClock = clockFor(
+  "celebrity",
+  CELEBRITY_SLOT,
+  celebrityOffset(1000),
+  1000,
+);
+
 /** Each event's clock and the seconds from a time to its next start. */
 const CLOCKS: Record<
   DevEvent,
@@ -95,6 +124,8 @@ const CLOCKS: Record<
   pride: { read: prideClock, toNext: (t) => toNextStart(t, PRIDE_EVERY) },
   heist: { read: heistClock, toNext: nextHeistIn },
   chase: { read: chaseClock, toNext: nextChaseIn },
+  flashmob: { read: flashMobClock, toNext: nextFlashMobIn },
+  celebrity: { read: celebrityClock, toNext: nextCelebrityIn },
 };
 
 /** Dev panel: skip an event's clock to the start of its next run. */

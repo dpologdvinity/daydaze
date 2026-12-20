@@ -36,6 +36,7 @@ const SEAL = "#4a4a58";
 export function SealShow() {
   const calm = useReducedMotion();
   const camera = useThree((st) => st.camera);
+  const root = useRef<THREE.Group>(null);
   const seal = useRef<THREE.Group>(null);
   const flipper = useRef<THREE.Mesh>(null);
   const ball = useRef<THREE.Mesh>(null);
@@ -45,6 +46,9 @@ export function SealShow() {
     () => new THREE.Vector3(SEAL_SPOT[0], 1, SEAL_SPOT[1]),
     [],
   );
+  // eye and look are room coordinates; in the city the room is placed and turned
+  const worldEye = useMemo(() => new THREE.Vector3(), []);
+  const worldLook = useMemo(() => new THREE.Vector3(), []);
   useEffect(
     () => () => {
       sealShow.leave();
@@ -56,7 +60,12 @@ export function SealShow() {
     const now = performance.now();
     sealShow.tick(now);
     const s = sealShow.store.get();
-    cameraHold.by = s.phase !== "off" ? "aquarium" : null;
+    // mounted in the city, another activity may own the camera: never take
+    // it from them, and release only our own hold
+    const mine = cameraHold.by === "aquarium";
+    if (s.phase === "off") {
+      if (mine) cameraHold.by = null;
+    } else if (mine || cameraHold.by === null) cameraHold.by = "aquarium";
     const g = seal.current;
     if (!g) return;
     const t = sealShow.routineTime(now);
@@ -114,14 +123,19 @@ export function SealShow() {
         g.rotation.x = arc * 0.7;
         break;
     }
-    if (s.phase === "off") return;
-    camera.position.lerp(eye, calm ? 1 : 1 - Math.exp(-dt * 2.5));
-    camera.lookAt(look);
+    // steer only while the hold is ours
+    if (s.phase === "off" || cameraHold.by !== "aquarium" || !root.current)
+      return;
+    root.current.updateWorldMatrix(true, false);
+    root.current.localToWorld(worldEye.copy(eye));
+    root.current.localToWorld(worldLook.copy(look));
+    camera.position.lerp(worldEye, calm ? 1 : 1 - Math.exp(-dt * 2.5));
+    camera.lookAt(worldLook);
   });
   const cx = (POOL.x0 + POOL.x1) / 2;
   const cz = (POOL.z0 + POOL.z1) / 2;
   return (
-    <>
+    <group ref={root}>
       {/* the pool: a rim a step up, the water, and Pepper's rock */}
       <mesh position={[cx, 0.3, cz]}>
         <boxGeometry args={[POOL.x1 - POOL.x0, 0.6, POOL.z1 - POOL.z0]} />
@@ -201,6 +215,6 @@ export function SealShow() {
       >
         <CrowdFigure look={TRAINER_LOOK} seed={291} />
       </group>
-    </>
+    </group>
   );
 }
