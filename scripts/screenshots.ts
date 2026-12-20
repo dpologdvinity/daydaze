@@ -1521,6 +1521,16 @@ const SHOTS: {
   { name: "velvet-room", query: "room=velvet-room" },
   { name: "rooftop-bar", query: "room=rooftop-bar" },
   { name: "rooftop-lounge", query: "room=rooftop-bar&cam=-1,2.4,4.5,-7,0.8,1" },
+  // the Meshy feather bar east of the wooden bar, and the star pergola over
+  // the picnic table, at night (they are judged under night lighting)
+  {
+    name: "skylark-feather-bar",
+    query: "room=rooftop-bar&time=22:00&cam=2.8,1.7,1.4,3.5,1,-5",
+  },
+  {
+    name: "skylark-star-pergola",
+    query: "room=rooftop-bar&time=22:00&cam=5,3.2,9,2.6,1,4.3",
+  },
   { name: "sugar-rush", query: "room=sugar-rush" },
   { name: "warehouse", query: "room=warehouse" },
   { name: "karaoke", query: "room=karaoke" },
@@ -1942,8 +1952,23 @@ const SHOTS: {
     query: "room=dealership&cam=11.8,3.2,6.8,10.6,0.7,0",
   },
   { name: "jazz-club", query: "room=jazz-club" },
+  // the Meshy brass wall sculpture behind the band: from the floor, and from a table
+  { name: "jazz-club-stage", query: "room=jazz-club&cam=0,2.2,0.5,0,1.5,-7" },
+  {
+    name: "jazz-club-seated",
+    query: "room=jazz-club&cam=-1,1.5,3,0.5,1.6,-7",
+  },
   { name: "vinyl-vault", query: "room=vinyl-vault" },
   { name: "back-room", query: "room=back-room" },
+  // the Meshy sunburst fireplace on the south wall of the west lounge
+  {
+    name: "back-room-fireplace",
+    query: "room=back-room&cam=-1,2.2,0,-6.3,1,6",
+  },
+  {
+    name: "back-room-lounge",
+    query: "room=back-room&cam=-3,3,-3,-6.3,1,5.5",
+  },
   { name: "tiki-bar", query: "room=tiki-bar" },
   { name: "thrift-temple", query: "room=thrift-temple" },
   { name: "espresso-lab", query: "room=espresso-lab" },

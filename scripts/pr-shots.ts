@@ -277,6 +277,20 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "kiddie-signal",
       "starship-sculpture",
     ],
+  // The Skylark's feather bar and star pergola
+  [
+    /^src\/client\/rooms\/(RooftopBar\.tsx|rooftop\/)|^src\/game\/rooftop\.ts$|^public\/models\/meshy\/the-skylark\//,
+    ["rooftop-bar", "skylark-feather-bar", "skylark-star-pergola"],
+  ],
+  // The Midnight Horn's brass wall sculpture behind the band
+  [
+    /^src\/client\/rooms\/(JazzClub\.tsx|jazz\/)|^src\/game\/jazzClub\.ts$|^public\/models\/meshy\/jazz-club\//,
+    ["jazz-club", "jazz-club-stage", "jazz-club-seated"],
+  ],
+  // The Back Room's sunburst fireplace in the west lounge
+  [
+    /^src\/client\/rooms\/(BackRoom\.tsx|backroom\/)|^src\/game\/backRoom\.ts$|^public\/models\/meshy\/back-room\//,
+    ["back-room", "back-room-fireplace", "back-room-lounge"],
   ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
