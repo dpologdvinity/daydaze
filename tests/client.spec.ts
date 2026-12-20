@@ -5114,6 +5114,33 @@ test("a new player gets the walkthrough, and a skip keeps it away", async ({
   await context.close();
 });
 
+test("the walkthrough keeps Skip and Next on screen on a short landscape phone", async ({
+  browser,
+}) => {
+  test.setTimeout(330_000);
+  const context = await browser.newContext({
+    viewport: { width: 640, height: 360 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await page.goto(VELVET);
+  const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
+  await expect(welcome).toBeVisible({ timeout: 150_000 });
+  for (const name of ["Skip", "Next"]) {
+    const box = await welcome.getByRole("button", { name }).boundingBox();
+    expect(box, `${name} is laid out`).not.toBeNull();
+    if (box) {
+      expect(box.y, `${name} below the top edge`).toBeGreaterThanOrEqual(0);
+      expect(
+        box.y + box.height,
+        `${name} above the bottom edge`,
+      ).toBeLessThanOrEqual(360);
+    }
+  }
+  await context.close();
+});
+
 test("the walkthrough names you, dresses you and shows you around", async ({
   browser,
 }) => {

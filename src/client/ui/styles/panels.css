@@ -119,6 +119,17 @@
   color: var(--text);
 }
 
+/* Street food counters keep their own bottom-left anchor so they never sit
+   on the party and game invites that share the top-right of game panels. */
+.ui-panel.game-panel.food-vendor-panel {
+  top: auto;
+  right: auto;
+  bottom: 5rem;
+  left: var(--gutter);
+  width: min(25rem, calc(100vw - 2 * var(--gutter)));
+  z-index: 15;
+}
+
 .ui-panel.game-panel .game-main {
   background: var(--accent);
   color: var(--accent-ink);
@@ -331,9 +342,11 @@
 }
 
 @media (pointer: coarse) {
+  /* clear the touch controls, but never collapse the card or push its top
+     off a short landscape phone: keep a floor height and clamp the offset */
   .ui-panel.onboarding {
-    bottom: 330px;
-    max-height: calc(100dvh - 354px);
+    bottom: min(330px, calc(100dvh - 176px));
+    max-height: max(160px, calc(100dvh - 354px));
   }
 }
 
