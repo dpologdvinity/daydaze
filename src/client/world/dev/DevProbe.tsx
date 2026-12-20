@@ -123,6 +123,8 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       getCam: () => getCamOverride(),
       setCam: (spec: unknown) => setCamOverride(spec),
       clearCam: () => clearCamOverride(),
+      /** The camera's world position, for tests and the console. */
+      eye: () => get().camera.position.toArray(),
       pinCam: () => {
         const { camera, controls } = get();
         const eye = camera.position;

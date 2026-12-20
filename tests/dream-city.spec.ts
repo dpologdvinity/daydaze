@@ -163,31 +163,29 @@ for (const [spot, at, triangleLimit] of [
 // so both must land by the venue, not at the city's origin (#874).
 type Spot = { player: [number, number, number]; cam: [number, number, number] };
 
-/** The player's and camera's world positions (dev build: `__dd`, and the
- * canvas's `camera()` accessor from the dev probe). */
+/** The player's and camera's world positions (dev build: `__dd`). */
 async function spot(page: Page): Promise<Spot> {
-  return page
-    .getByRole("img", { name: "3D room view" })
-    .evaluate((canvasEl) => {
-      const get = (o: unknown, k: string): unknown =>
-        typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined;
-      const toArray = (v: unknown): [number, number, number] => {
-        const f = get(v, "toArray");
-        const a: unknown =
-          typeof f === "function" ? Reflect.apply(f, v, []) : undefined;
-        const n = (i: number) => Number(get(a, String(i)));
-        return [n(0), n(1), n(2)];
-      };
-      const cam = get(canvasEl, "camera");
-      const camera: unknown =
-        typeof cam === "function"
-          ? Reflect.apply(cam, undefined, [])
-          : undefined;
-      return {
-        player: toArray(get(get(Reflect.get(window, "__dd"), "player"), "pos")),
-        cam: toArray(get(camera, "position")),
-      };
-    });
+  return page.evaluate(() => {
+    const get = (o: unknown, k: string): unknown =>
+      typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined;
+    const triple = (a: unknown): [number, number, number] => [
+      Number(get(a, "0")),
+      Number(get(a, "1")),
+      Number(get(a, "2")),
+    ];
+    const dd: unknown = Reflect.get(window, "__dd");
+    const pos = get(get(dd, "player"), "pos");
+    const toArray = get(pos, "toArray");
+    const eye = get(dd, "eye");
+    return {
+      player: triple(
+        typeof toArray === "function" ? Reflect.apply(toArray, pos, []) : null,
+      ),
+      cam: triple(
+        typeof eye === "function" ? Reflect.apply(eye, dd, []) : null,
+      ),
+    };
+  });
 }
 
 const near = (a: [number, number, number], x: number, z: number, r: number) =>
