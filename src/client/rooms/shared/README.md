@@ -11,7 +11,7 @@ Pieces shared by many rooms: the floor, portals, batching helpers, neon, crowds 
 | `Floor.tsx`         | The walkable floor: turns a click into a walk order; mirrored with `MeshReflectorMaterial` when reflections are on |
 | `PortalPads.tsx`    | The breathing floor ring at every portal, placed from the room's portal data                                       |
 | `GamePad.tsx`       | The glowing floor ring that opens a minigame when tapped                                                           |
-| `AssetBoundary.tsx` | Error boundary for a model or image that fails to load (Suspense covers only the wait)                             |
+| `AssetBoundary.tsx` | Error boundary for a model or image that fails to load (`AssetSlot` pairs it with `Suspense`)                      |
 | `store.ts`          | A tiny module-level store: `get` for frame loops, `use` for components                                             |
 | `useNow.ts`         | `performance.now()` re-read each frame for panels with live meters                                                 |
 

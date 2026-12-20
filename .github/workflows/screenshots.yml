@@ -1,4 +1,5 @@
 name: Screenshots
+run-name: "Screenshots: ${{ github.head_ref || github.ref_name }} (${{ inputs.shots || 'tour' }})"
 # Take screenshots on any branch and publish them to the `screenshots` branch,
 # one folder per branch with a README grid that renders on a phone:
 #   https://github.com/<repo>/tree/screenshots/<branch-with-dashes>
@@ -31,6 +32,10 @@ on:
         required: false
         default: 2
         type: number
+      pr:
+        required: false
+        default: ""
+        type: string
     secrets:
       ARTIFACTS_TOKEN:
         required: false
@@ -38,6 +43,9 @@ on:
       archive:
         description: URL of the run's permanent release on the artifacts repo
         value: ${{ jobs.gallery.outputs.archive }}
+      gallery:
+        description: Markdown grid of the shots, linked to the permanent release
+        value: ${{ jobs.gallery.outputs.gallery }}
       gallery-url:
         description: URL of the in-browser gallery on the screenshots branch (empty when not published)
         value: ${{ jobs.gallery.outputs.gallery-url }}
@@ -86,8 +94,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
       - id: plan
         run: |
           matrix=$(node --experimental-strip-types scripts/screenshots.ts --matrix "$SHOTS" "$SHARDS")
@@ -113,7 +119,14 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: npx playwright install chromium
       # one shot per process (a fresh browser each), against a local dev server;
       # a failed shot is reported and the rest still run
       - run: |
@@ -151,6 +164,7 @@ jobs:
     outputs:
       archive: ${{ steps.archive.outputs.url }}
       gallery-url: ${{ steps.publish.outputs.url }}
+      gallery: ${{ steps.gallery.outputs.gallery }}
       artifact-url: ${{ steps.upload.outputs.artifact-url }}
     steps:
       - uses: actions/checkout@v7
@@ -192,13 +206,15 @@ jobs:
       - id: publish
         if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         env:
+          PR: ${{ inputs.pr || github.event.pull_request.number }}
           REF: ${{ github.head_ref || github.ref_name }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           REPO: ${{ github.repository }}
         run: |
           python3 -m venv /tmp/pil && /tmp/pil/bin/pip install -q pillow
           slugify() { tr '/' '-' | tr -c 'A-Za-z0-9._\n-' '-'; }
-          slug=$(printf '%s\n' "$REF" | slugify)
+          branch_slug=$(printf '%s\n' "$REF" | slugify)
+          slug=${PR:+$PR-}$branch_slug
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # each publish is one orphan commit pushed with a lease, so the branch
@@ -227,7 +243,8 @@ jobs:
             branches=$(git ls-remote --heads origin | sed 's|.*refs/heads/||' | slugify)
             for dir in site/*/; do
               name=$(basename "$dir")
-              printf '%s\n' "$branches" | grep -qxF "$name" || rm -rf "$dir"
+              branch=$(printf '%s\n' "$name" | sed -E 's/^[0-9]+-//')
+              printf '%s\n' "$branches" | grep -qxF "$branch" || rm -rf "$dir"
             done
             {
               echo "# Daydaze screenshots"
@@ -250,3 +267,17 @@ jobs:
             sleep $((attempt * 10))
           done
           exit 1
+      # the shots themselves on the run page and, through the `gallery`
+      # output, in the PR comment: no artifact to download and unzip. The
+      # images are the permanent copy's PNGs, so the grid outlives the branch.
+      - id: gallery
+        if: ${{ !cancelled() && steps.archive.outputs.url != '' }}
+        env:
+          REF: ${{ github.head_ref || github.ref_name }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          ARCHIVE: ${{ steps.archive.outputs.url }}
+        run: |
+          base="${ARCHIVE/\/releases\/tag\//\/releases\/download\/}/"
+          node --experimental-strip-types scripts/shot-plan.ts --gallery shots "$REF" "$SHA" "$base" > gallery.md
+          cat gallery.md >> "$GITHUB_STEP_SUMMARY"
+          { echo "gallery<<__GALLERY__"; cat gallery.md; echo "__GALLERY__"; } >> "$GITHUB_OUTPUT"
