@@ -1,5 +1,5 @@
 name: Screenshots
-run-name: "Screenshots: ${{ github.ref_name }} (${{ inputs.shots || 'tour' }})"
+run-name: "Screenshots: ${{ github.head_ref || github.ref_name }} (${{ inputs.shots || 'tour' }})"
 # Take screenshots on any branch and publish them to the `screenshots` branch,
 # one folder per branch with a README grid that renders on a phone:
 #   https://github.com/<repo>/tree/screenshots/<branch-with-dashes>

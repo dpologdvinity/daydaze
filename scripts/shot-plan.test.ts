@@ -161,4 +161,16 @@ test("the gallery groups images and shows their numbers", () => {
     remote,
     /<a href="https:\/\/x\.test\/r\/yacht\.png"><img src="https:\/\/x\.test\/r\/yacht\.png"/,
   );
+  // HTML special characters in filenames and base URLs are escaped without breaking links
+  const escaped = galleryMarkdown(['a&b"c<d>.png'], [], {
+    ref: "main",
+    sha: "abcdef0123",
+    repo: "o/r",
+    time: "2026-11-18T00:00Z",
+    base: "https://x.test/r?x=1&y=2/",
+  });
+  assert.match(
+    escaped,
+    /<a href="https:\/\/x\.test\/r\?x=1&amp;y=2\/a&amp;b&quot;c&lt;d&gt;\.png"><img src="https:\/\/x\.test\/r\?x=1&amp;y=2\/a&amp;b&quot;c&lt;d&gt;\.png" alt="a&amp;b&quot;c&lt;d&gt;">/,
+  );
 });

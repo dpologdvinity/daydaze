@@ -179,6 +179,15 @@ const GROUPS: readonly { title: string; prefix: string }[] = [
   { title: "Other shots", prefix: "" },
 ];
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
 /**
  * The gallery README: a two-column grid of images per group, with numbers.
  * `base` (a URL ending in `/`) makes the links absolute, for Markdown shown
@@ -214,8 +223,9 @@ export function galleryMarkdown(
       const numbers = s
         ? `<br>${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles`
         : "";
-      const url = `${meta.base ?? ""}${f}`;
-      return `<a href="${url}"><img src="${url}" alt="${name}"></a><br>\`${name.slice(prefix.length)}\`${numbers}`;
+      const url = escapeHtml(`${meta.base ?? ""}${f}`);
+      const alt = escapeHtml(name);
+      return `<a href="${url}"><img src="${url}" alt="${alt}"></a><br>\`${name.slice(prefix.length)}\`${numbers}`;
     });
     for (let i = 0; i < cells.length; i += 2)
       lines.push(`| ${cells[i]} | ${cells[i + 1] ?? ""} |`);
