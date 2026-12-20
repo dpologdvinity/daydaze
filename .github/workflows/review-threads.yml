@@ -1,0 +1,176 @@
+name: Review threads
+# Post a `review-threads` commit status on PR heads reflecting unresolved
+# review threads. Because resolving a thread in the GitHub UI does not emit a
+# webhook event, a 15-minute schedule sweeps all open non-draft PRs so the
+# status flips green shortly after threads are resolved. This status is not in
+# main's required checks, so it surfaces red in `gh pr checks` without
+# deadlocking auto-merge.
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  pull_request_review_comment:
+    types: [created, edited, deleted]
+  schedule:
+    - cron: "11,26,41,56 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: review-threads-${{ github.event.pull_request.number || 'sweep' }}
+  cancel-in-progress: true
+permissions:
+  statuses: write
+  pull-requests: read
+jobs:
+  review-threads:
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Update review-threads commit status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          owner="${GH_REPO%/*}"
+          name="${GH_REPO#*/}"
+
+          count_unresolved_paginated() {
+            local pr="$1"
+            local query
+            query=$(cat <<'EOF'
+              query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
+                repository(owner: $owner, name: $name) {
+                  pullRequest(number: $pr) {
+                    reviewThreads(first: 100, after: $endCursor) {
+                      pageInfo { hasNextPage endCursor }
+                      nodes { isResolved }
+                    }
+                  }
+                }
+              }
+          EOF
+            )
+            gh api graphql --paginate \
+              -f owner="$owner" -f name="$name" -F pr="$pr" \
+              -f query="$query" |
+              jq -s '[.[].data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved == false)] | length'
+          }
+
+          # Emit tab-separated fields per PR:
+          #   number, headRefOid, hasNextPage, unresolvedCount, currentState, currentDescription
+          jq_filter=$(cat <<'EOF'
+            .headRefOid as $sha
+            | ([.commits.nodes[0].commit? | select(. != null and .oid == $sha) | .status.context] | .[0] // null) as $ctx
+            | [
+                .number,
+                $sha,
+                .reviewThreads.pageInfo.hasNextPage,
+                ([.reviewThreads.nodes[] | select(.isResolved == false)] | length),
+                (($ctx.state // "none") | ascii_downcase),
+                (($ctx.description // "") | gsub("[\\t\\r\\n]"; " "))
+              ]
+            | @tsv
+          EOF
+          )
+
+          if [ -n "$PR_NUMBER" ]; then
+            pr_query=$(cat <<'EOF'
+              query($owner: String!, $name: String!, $pr: Int!) {
+                repository(owner: $owner, name: $name) {
+                  pullRequest(number: $pr) {
+                    number
+                    headRefOid
+                    commits(last: 1) {
+                      nodes {
+                        commit {
+                          oid
+                          status {
+                            context(name: "review-threads") {
+                              state
+                              description
+                            }
+                          }
+                        }
+                      }
+                    }
+                    reviewThreads(first: 100) {
+                      pageInfo { hasNextPage }
+                      nodes { isResolved }
+                    }
+                  }
+                }
+              }
+          EOF
+            )
+            rows=$(gh api graphql \
+              -f owner="$owner" -f name="$name" -F pr="$PR_NUMBER" \
+              -f query="$pr_query" |
+              jq -r ".data.repository.pullRequest | select(. != null) | $jq_filter")
+          else
+            sweep_query=$(cat <<'EOF'
+              query($owner: String!, $name: String!, $endCursor: String) {
+                repository(owner: $owner, name: $name) {
+                  pullRequests(states: OPEN, first: 50, after: $endCursor) {
+                    pageInfo { hasNextPage endCursor }
+                    nodes {
+                      number
+                      isDraft
+                      headRefOid
+                      commits(last: 1) {
+                        nodes {
+                          commit {
+                            oid
+                            status {
+                              context(name: "review-threads") {
+                                state
+                                description
+                              }
+                            }
+                          }
+                        }
+                      }
+                      reviewThreads(first: 100) {
+                        pageInfo { hasNextPage }
+                        nodes { isResolved }
+                      }
+                    }
+                  }
+                }
+              }
+          EOF
+            )
+            rows=$(gh api graphql --paginate \
+              -f owner="$owner" -f name="$name" \
+              -f query="$sweep_query" |
+              jq -r ".data.repository.pullRequests.nodes[] | select(.isDraft | not) | $jq_filter")
+          fi
+
+          [ -n "$rows" ] || { echo "No matching pull requests."; exit 0; }
+
+          while IFS=$'\t' read -r pr sha has_more unresolved cur_state cur_desc; do
+            [ -n "$pr" ] || continue
+            if [ "$has_more" = true ]; then
+              unresolved=$(count_unresolved_paginated "$pr")
+            fi
+            if [ "$unresolved" -eq 0 ]; then
+              state="success"
+              desc="All review threads resolved"
+            else
+              state="failure"
+              desc="${unresolved} unresolved review thread(s)"
+            fi
+            if [ "$cur_state" = "$state" ] && [ "$cur_desc" = "$desc" ]; then
+              echo "PR #$pr ($sha): already $state ($desc)"
+              continue
+            fi
+            echo "PR #$pr ($sha): $state — $desc"
+            gh api -X POST "repos/$GH_REPO/statuses/$sha" \
+              -f context="review-threads" \
+              -f state="$state" \
+              -f description="$desc" > /dev/null
+          done <<< "$rows"
