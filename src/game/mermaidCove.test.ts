@@ -79,7 +79,7 @@ test("cove decorations have blockers and leave the entry and singing shells clea
 
   // The throne and fountain both occupy the sand.
   assert.ok(blocked([-4.8, 5.1]));
-  assert.ok(blocked([3.9, 5.35]));
+  assert.ok(blocked([6, 3.65]));
   assert.ok(blocked([1.25, 8.5]));
 
   // The center aisle and the strip in front of the shells stay connected.

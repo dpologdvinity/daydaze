@@ -27,7 +27,7 @@ export const COVE_DOOR = {
 export const COVE_DECOR = {
   gate: { at: [0, 8.5], yaw: Math.PI, scale: 0.78 },
   throne: { at: [-4.8, 5.1], yaw: 0.35, scale: 0.85 },
-  fountain: { at: [3.9, 5.35], yaw: -0.4, scale: 0.51 },
+  fountain: { at: [6, 3.65], yaw: -0.4, scale: 0.45 },
   lamps: [
     { at: [-2.45, 7.55], yaw: 0, scale: 0.65 },
     { at: [2.45, 7.55], yaw: 0, scale: 0.65 },
@@ -49,11 +49,11 @@ function footprint(
 
 export const BLOCKERS = [
   footprint(COVE_DECOR.throne.at, 0.9, 0.72),
-  footprint(COVE_DECOR.fountain.at, 1.16, 1.16),
+  footprint(COVE_DECOR.fountain.at, 1.04, 1.04),
   ...[-1.25, 1.25].map((dx) =>
     footprint([COVE_DECOR.gate.at[0] + dx, COVE_DECOR.gate.at[1]], 0.46, 0.32),
   ),
-  ...COVE_DECOR.lamps.map(({ at }) => footprint(at, 0.48, 0.48)),
+  ...COVE_DECOR.lamps.map(({ at }) => footprint(at, 0.15, 0.11)),
 ];
 
 export const FLOOR: readonly Vec2[] = [

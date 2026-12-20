@@ -11,6 +11,7 @@ import {
   SAND,
 } from "../../game/mermaidCove.ts";
 import { ROOMS } from "../../game/rooms.ts";
+import type { Vec2 } from "../../game/walk.ts";
 import { hash } from "../../game/city/hash.ts";
 import { Scatter } from "./zoo/Scatter.tsx";
 import { useReducedMotion } from "../motion.ts";
@@ -68,19 +69,23 @@ const SAND_SHELLS = Array.from({ length: 7 }, (_, i) =>
   ),
 );
 
-const COVE_FEATURES = (
-  [
-    ["coral-after-rain", [COVE_DECOR.gate]],
-    ["pearl-of-dusk", [COVE_DECOR.throne]],
-    ["pink-tide", [COVE_DECOR.fountain]],
-    ["lanternfish", COVE_DECOR.lamps],
-  ] as const
-).map(([model, placements]) => ({
-  url: `/models/meshy/cove/${model}.glb`,
-  spots: placements.map(({ at: [x, z], yaw, scale }) =>
-    spotAt(x, 0, z, yaw, scale),
-  ),
-}));
+const COVE_MODELS = "/models/meshy/cove";
+function decorSpot({
+  at: [x, z],
+  yaw,
+  scale,
+}: {
+  at: Vec2;
+  yaw: number;
+  scale: number;
+}) {
+  return spotAt(x, 0, z, yaw, scale);
+}
+
+const CORAL_GATE = [decorSpot(COVE_DECOR.gate)];
+const SHELL_THRONE = [decorSpot(COVE_DECOR.throne)];
+const WAVE_FOUNTAIN = [decorSpot(COVE_DECOR.fountain)];
+const PEARL_LANTERNS = COVE_DECOR.lamps.map(decorSpot);
 
 const DRIFTWOOD = surface("palm_bark", { scale: 1.5, color: "#d8c0a0" });
 import { hdr } from "./shared/materials.ts";
@@ -221,9 +226,19 @@ export function MermaidCove({ onPick }: { onPick: PickHandler }) {
         <Scatter url="/models/water/lambis_shell.glb" spots={SAND_SHELLS} />
       </Suspense>
       <Suspense fallback={null}>
-        {COVE_FEATURES.map(({ url, spots }) => (
-          <Scatter key={url} url={url} spots={spots} />
-        ))}
+        <Scatter
+          url={`${COVE_MODELS}/coral-after-rain.glb`}
+          spots={CORAL_GATE}
+        />
+        <Scatter
+          url={`${COVE_MODELS}/pearl-of-dusk.glb`}
+          spots={SHELL_THRONE}
+        />
+        <Scatter url={`${COVE_MODELS}/pink-tide.glb`} spots={WAVE_FOUNTAIN} />
+        <Scatter
+          url={`${COVE_MODELS}/pearl-lantern.glb`}
+          spots={PEARL_LANTERNS}
+        />
       </Suspense>
       <Mermaid loop={0} tint="#bbfff0" singer />
       <Mermaid loop={1} tint="#f4ccff" />
