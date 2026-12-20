@@ -36,6 +36,7 @@ export const PRIZE_GAMES = [
   "safari",
   "curling",
   "feeding",
+  "patrol",
   "reef",
   "speedway",
   "jet-ski",
@@ -358,6 +359,12 @@ export const PRIZE_TABLES: Record<PrizeGame, Table> = {
     label: "Ramen Rush",
     room: "ramen-shop",
     grades: [100, 75, 50],
+    format: plain("points"),
+  },
+  patrol: {
+    label: "Patrol shift",
+    room: "precinct",
+    grades: [90, 70, 50],
     format: plain("points"),
   },
   "halo-halo": {

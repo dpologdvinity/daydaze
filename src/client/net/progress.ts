@@ -236,7 +236,7 @@ export async function reportEventNights(
   if (current() === id && result.ok) adoptNow(result.value);
 }
 
-/** A finished shift: the server judges the result, pays the Hustle XP (half
+/** A finished shift: the server judges the result, pays the job-ladder XP (half
  * past the day's third shift) and spaces shifts apart. Paid locally first; a
  * shift that can't be sent is lost and the next save sync drops its XP. Not
  * retried: a second send of the same shift would be refused as too soon, or
