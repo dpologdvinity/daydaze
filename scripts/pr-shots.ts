@@ -173,6 +173,24 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^(src\/client\/city\/FacadeCrowns\.tsx|src\/(client|game)\/city\/facadeCrowns(\.test)?\.ts|public\/models\/meshy\/halo-halo-haus\/)/,
     "halo-halo-haus-crown",
   ],
+  // the East District streets' decor: the food street's canopy and awning
+  [
+    /^(src\/client\/city\/MeshyDecor\.tsx|src\/game\/city\/meshyDecor(\.test)?\.ts|public\/models\/meshy\/little-manila-market-street\/)/,
+    [
+      "little-manila-market-street",
+      "little-manila-market-sidewalk",
+      "night-market-gate",
+      "east-district-finial",
+    ],
+  ],
+  [
+    /^public\/models\/meshy\/east-district-gate\//,
+    ["night-market-gate", "night-market-gate-sidewalk"],
+  ],
+  [
+    /^public\/models\/meshy\/east-district-roofline\//,
+    ["east-district-finial", "east-district-finial-far"],
+  ],
   [
     /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,
     ["speedway-trophy", "catwalk-trophy"],

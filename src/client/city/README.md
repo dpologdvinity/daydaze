@@ -45,6 +45,7 @@ The open city: `CityScene.tsx` streams the ground, life and authored architectur
 | `SquareLife.tsx`                                | Downtown's square: fountain, benches, bus shelter with a map board                 |
 | `Parols.tsx`                                    | Little Manila's swaying parol lanterns                                             |
 | `NightMarket.tsx`                               | The night market: stalls, lanterns, steam and nearby vendors                       |
+| `MeshyDecor.tsx`                                | Meshy decor in the streets (food-street canopy and awning, moon gate, roof finial) |
 | `StreetFood.tsx` (+ `streetFoodModels.test.ts`) | Street-food carts, truck motion and nearby vendors                                 |
 | `FoodVendorPanel.tsx`, `foodVendors.ts`         | The walk-up food menus and their shared counter state                              |
 

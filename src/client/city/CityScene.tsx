@@ -103,6 +103,7 @@ import { TreePits } from "./TreePits.tsx";
 import { CurbRamps } from "./CurbRamps.tsx";
 import { RegulationSigns } from "./RegulationSigns.tsx";
 import { MeshyStreet } from "./MeshyStreet.tsx";
+import { MeshyDecor } from "./MeshyDecor.tsx";
 import { Wires } from "./Wires.tsx";
 import { StreetPieces, cityStreet } from "./StreetPieces.tsx";
 import { ElLine, ElLineBoundary } from "./ElLine.tsx";
@@ -769,6 +770,7 @@ export function CityScene({
       <AvenueWear />
       <ElRide player={player} />
       <NightMarket player={player} />
+      <MeshyDecor player={player} />
     </>
   );
 }
