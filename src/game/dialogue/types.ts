@@ -113,6 +113,7 @@ export const SITUATION_IDS = [
   "event-fashion-show",
   "event-night-market",
   "event-bonfire-singalong",
+  "event-game-show-night",
   "event-dance-off",
   "event-ride-ended",
   "action-dancing-nearby",
