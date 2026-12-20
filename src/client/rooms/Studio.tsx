@@ -15,6 +15,7 @@ import { BOUNDS, STATIONS, stationNear } from "../../game/studio.ts";
 import { surface } from "../city/worldTexture.ts";
 import { Kit } from "./food/real/kit.ts";
 import { buildStudio } from "./studiobuild/build.ts";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { useReducedMotion } from "../motion.ts";
@@ -348,102 +349,104 @@ export function Studio({
       <primitive object={room} />
       <primitive object={shell} />
       <Playable />
-      <Suspense fallback={null}>
-        <Prop
-          model="Sofa_01"
-          dir="nightlife"
-          width={2.2}
-          depth={0.9}
-          height={0.9}
-          position={[0, 0, z0 - 3.4]}
-          shade="#a89484"
-        />
-        <Prop
-          model="office-chair"
-          dir="home"
-          width={0.6}
-          depth={0.6}
-          height={1.0}
-          yaw={Math.PI}
-          shade="#40404a"
-          position={[0.3, 0, z0 - 2.7]}
-        />
-        <Prop
-          model="metal_stool_01"
-          dir="nightlife"
-          width={0.4}
-          depth={0.4}
-          height={0.65}
-          position={[5.6, 0, -1.7]}
-        />
-        <Prop
-          model="mid_century_lounge_chair"
-          dir="nightlife"
-          width={0.9}
-          depth={0.9}
-          height={0.9}
-          yaw={Math.PI / 2 + 0.4}
-          position={[-6.3, 0, 2.2]}
-        />
-        <Prop
-          model="tool_cart"
-          dir="nightlife"
-          width={0.7}
-          depth={0.45}
-          height={0.9}
-          yaw={-Math.PI / 2}
-          position={[7.4, 0, 3.3]}
-        />
-        <Prop
-          model="Ukulele_01"
-          dir="nightlife"
-          width={0.5}
-          depth={0.1}
-          height={0.17}
-          yaw={Math.PI / 2}
-          position={[-7.85, 1.7, -1.5]}
-        />
-        <PropSet
-          model="potted_plant_01"
-          dir="nightlife"
-          width={0.6}
-          depth={0.6}
-          height={1.1}
-          at={[
-            [-7.3, 0, 4.9, 0.3],
-            [7.3, 0, 5.0, 1.4],
-          ]}
-        />
-        <PropSet
-          model="wooden_crate_02"
-          dir="shops"
-          width={0.9}
-          depth={0.6}
-          height={0.6}
-          at={[
-            [7.3, 0, -2.3, 0.1],
-            [7.3, 0.6, -2.3, -0.2],
-            [-7.4, 0, -3.4, 0],
-          ]}
-        />
-        <Prop
-          model="boombox"
-          dir="shops"
-          width={0.5}
-          depth={0.2}
-          height={0.3}
-          yaw={-Math.PI / 2}
-          position={[7.4, 0.9, 3.3]}
-        />
-        <Prop
-          model="desk_lamp_arm_01"
-          dir="nightlife"
-          width={0.3}
-          depth={0.3}
-          height={0.45}
-          position={[-2.1, 0.92, z0 - 1.55]}
-        />
-      </Suspense>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <Prop
+            model="Sofa_01"
+            dir="nightlife"
+            width={2.2}
+            depth={0.9}
+            height={0.9}
+            position={[0, 0, z0 - 3.4]}
+            shade="#a89484"
+          />
+          <Prop
+            model="office-chair"
+            dir="home"
+            width={0.6}
+            depth={0.6}
+            height={1.0}
+            yaw={Math.PI}
+            shade="#40404a"
+            position={[0.3, 0, z0 - 2.7]}
+          />
+          <Prop
+            model="metal_stool_01"
+            dir="nightlife"
+            width={0.4}
+            depth={0.4}
+            height={0.65}
+            position={[5.6, 0, -1.7]}
+          />
+          <Prop
+            model="mid_century_lounge_chair"
+            dir="nightlife"
+            width={0.9}
+            depth={0.9}
+            height={0.9}
+            yaw={Math.PI / 2 + 0.4}
+            position={[-6.3, 0, 2.2]}
+          />
+          <Prop
+            model="tool_cart"
+            dir="nightlife"
+            width={0.7}
+            depth={0.45}
+            height={0.9}
+            yaw={-Math.PI / 2}
+            position={[7.4, 0, 3.3]}
+          />
+          <Prop
+            model="Ukulele_01"
+            dir="nightlife"
+            width={0.5}
+            depth={0.1}
+            height={0.17}
+            yaw={Math.PI / 2}
+            position={[-7.85, 1.7, -1.5]}
+          />
+          <PropSet
+            model="potted_plant_01"
+            dir="nightlife"
+            width={0.6}
+            depth={0.6}
+            height={1.1}
+            at={[
+              [-7.3, 0, 4.9, 0.3],
+              [7.3, 0, 5.0, 1.4],
+            ]}
+          />
+          <PropSet
+            model="wooden_crate_02"
+            dir="shops"
+            width={0.9}
+            depth={0.6}
+            height={0.6}
+            at={[
+              [7.3, 0, -2.3, 0.1],
+              [7.3, 0.6, -2.3, -0.2],
+              [-7.4, 0, -3.4, 0],
+            ]}
+          />
+          <Prop
+            model="boombox"
+            dir="shops"
+            width={0.5}
+            depth={0.2}
+            height={0.3}
+            yaw={-Math.PI / 2}
+            position={[7.4, 0.9, 3.3]}
+          />
+          <Prop
+            model="desk_lamp_arm_01"
+            dir="nightlife"
+            width={0.3}
+            depth={0.3}
+            height={0.45}
+            position={[-2.1, 0.92, z0 - 1.55]}
+          />
+        </Suspense>
+      </AssetBoundary>
       <VenueFolk room="music-studio" />
       <VenueChats room="music-studio" />
       <TalkingNpc
