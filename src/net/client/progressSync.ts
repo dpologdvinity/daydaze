@@ -13,6 +13,8 @@ import {
   selectTitle,
   type Ladder,
 } from "../../game/progression/progression.ts";
+import { isWalkInVenue } from "../../game/city/walkIns.ts";
+import type { RoomId } from "../../game/rooms.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { ScoreOutcome, ServerProgress } from "../progress.ts";
 import type { ApiFailure, ApiResult } from "./api.ts";
@@ -51,7 +53,7 @@ export async function retryBusy<T>(
 ): Promise<ApiResult<T>> {
   let result = await call();
   for (let tries = 1; tries < BUSY_TRIES; tries++) {
-    if (result.ok || result.status !== 409) break;
+    if (result.ok || result.status !== 409 || result.error !== "busy") break;
     await sleep(BUSY_WAIT_MS);
     result = await call();
   }
@@ -65,6 +67,19 @@ export function isTransient(failure: ApiFailure): boolean {
   return (
     failure.status === 0 || failure.status === 409 || failure.status >= 429
   );
+}
+
+/** The server's answer to a walk-in venue's visit before it has seen her inside. */
+export const NOT_IN_VENUE = "not-in-venue";
+
+/**
+ * The queued first visits worth sending now, in order. A walk-in venue's
+ * visit is only sent while she is inside it (the server refuses it
+ * otherwise), so one she has left waits, unsent, for her next entry; it never
+ * holds up the visits behind it.
+ */
+export function visitsToSend(queued: Iterable<RoomId>, here: RoomId): RoomId[] {
+  return [...queued].filter((room) => room === here || !isWalkInVenue(room));
 }
 
 /** A score waiting to reach the server after a transient failure. */

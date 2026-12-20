@@ -75,11 +75,7 @@ import type { MirrorTab } from "./MirrorPanel.tsx";
 
 import { seatsIn } from "../../game/seats.ts";
 import { seatRequest } from "../world/Seats.tsx";
-import {
-  NEIGHBORHOOD_NAMES,
-  useNeighborhood,
-  useWalkInVenue,
-} from "../city/here.ts";
+import { NEIGHBORHOOD_NAMES, useNeighborhood, useVenue } from "../city/here.ts";
 import { FoodHud } from "./phone/FoodHud.tsx";
 import { Segmented } from "./controls.tsx";
 import { VenueGames } from "./Minigames.tsx";
@@ -415,8 +411,9 @@ export function Overlay({
   onBuyRecord: (id: string) => void;
 }) {
   const neighborhood = useNeighborhood();
-  // inside a walk-in venue's shell, its panels show as in its own room
-  const walkInVenue = useWalkInVenue();
+  // inside a walk-in venue's shell, its panels, HUD and games show as in its
+  // own room; `room` stays the transport room for city-only UI
+  const venue = useVenue(room);
   const [phone, setPhone] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   // the top-right cluster, where the dressing room button is portaled into
@@ -540,7 +537,7 @@ export function Overlay({
         onSteal={onSteal}
         onCaught={onCaught}
       />
-      <RoomPanel room={room === "city" ? (walkInVenue ?? room) : room} />
+      <RoomPanel room={venue} />
       {room === "city" && <FuelStop coins={coins} onSpend={onSpend} />}
       {room === "city" && (
         <>
@@ -589,7 +586,7 @@ export function Overlay({
             onBuy={onBuy}
           />
         )}
-        {room === "pulse" && <DanceOffHud dancing={mood === "dance"} />}
+        {venue === "pulse" && <DanceOffHud dancing={mood === "dance"} />}
 
         {mapOpen && room === "city" && (
           <CityMap
@@ -654,13 +651,13 @@ export function Overlay({
                 Ride a slide
               </button>
             )}
-            {(room === "velvet-room" ||
-              room === "back-room" ||
-              room === "tiki-bar" ||
-              room === "hotel-rooftop" ||
-              room === "drive-in" ||
-              room === "wine-bar" ||
-              room === "yacht") && (
+            {(venue === "velvet-room" ||
+              venue === "back-room" ||
+              venue === "tiki-bar" ||
+              venue === "hotel-rooftop" ||
+              venue === "drive-in" ||
+              venue === "wine-bar" ||
+              venue === "yacht") && (
               <button
                 type="button"
                 className="drink"
@@ -757,7 +754,7 @@ export function Overlay({
         </div>
         {/* the room's games and shops: compact chips at the bottom right */}
         <div className="dock-nav">
-          <VenueGames room={room} onPlay={onPlayGame} />
+          <VenueGames room={venue} onPlay={onPlayGame} />
           {(room === "thrift-temple" || room === "salon") && (
             <nav className="venue-games" aria-label="Shops in this room">
               <button
