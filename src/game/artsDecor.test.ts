@@ -15,6 +15,14 @@ import {
   RUNWAY_ARCH,
   STORES,
 } from "./galleria.ts";
+import {
+  BACK_COUNTER,
+  BACK_SHELF_Y,
+  COUNTER as ESPRESSO_COUNTER,
+  COUNTER_ROASTER,
+  EXIT as ESPRESSO_EXIT,
+  TABLES as ESPRESSO_TABLES,
+} from "./espressoLab.ts";
 import { ROOMS, type RoomId } from "./rooms.ts";
 import {
   BOOTH,
@@ -120,4 +128,34 @@ test("vinyl vault: the crown leaves the crates, the booth's front, the clerk and
   );
   const { summary } = simulateWalk(room, room.spawn, VAULT_EXIT);
   assert.ok(summary.startsWith("entered vinyl-vault-to-city"), summary);
+});
+
+test("espresso lab: the roaster stands inside the back counter's solid and under its shelf", () => {
+  const area = areaOf(ROOMS["espresso-lab"]);
+  const [x, z] = COUNTER_ROASTER.at;
+  const { width, depth, height } = COUNTER_ROASTER.fit;
+  for (const dx of [-width / 2, width / 2])
+    for (const dz of [-depth / 2, depth / 2]) {
+      assert.ok(x + dx > BACK_COUNTER.x0 && x + dx < BACK_COUNTER.x1);
+      assert.ok(z + dz > BACK_COUNTER.z0 && z + dz < BACK_COUNTER.z1);
+    }
+  assert.equal(isBlocked(area, [x, z]), true);
+  assert.ok(BACK_COUNTER.top + height < BACK_SHELF_Y - 0.1, "clears the shelf");
+});
+
+test("espresso lab: the counter, the cafe tables and the exit stay reachable", () => {
+  const room = ROOMS["espresso-lab"];
+  for (const [tx, tz] of ESPRESSO_TABLES)
+    assertWalks("espresso-lab", [tx, tz + 0.9], "a cafe table");
+  // the bar's front, where the player orders and starts a shift
+  assertWalks(
+    "espresso-lab",
+    [
+      (ESPRESSO_COUNTER.x0 + ESPRESSO_COUNTER.x1) / 2,
+      ESPRESSO_COUNTER.z1 + 0.8,
+    ],
+    "the bar",
+  );
+  const { summary } = simulateWalk(room, room.spawn, ESPRESSO_EXIT);
+  assert.ok(summary.startsWith("entered espresso-lab-to-city"), summary);
 });

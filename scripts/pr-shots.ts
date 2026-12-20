@@ -184,6 +184,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/(VinylVault\.tsx|vinyl\/)|^src\/game\/vinylVault\.ts$|^public\/models\/meshy\/vinyl-vault\//,
     ["vinyl-vault", "vinyl-vault-crown"],
   ],
+  // the Espresso Lab's Meshy roaster
+  [
+    /^src\/client\/rooms\/(EspressoLab\.tsx|espresso\/)|^src\/game\/espressoLab\.ts$|^public\/models\/meshy\/espresso-lab\//,
+    ["espresso-lab", "espresso-lab-roaster"],
+  ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
   [

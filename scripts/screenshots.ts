@@ -1927,6 +1927,11 @@ const SHOTS: {
   { name: "tiki-bar", query: "room=tiki-bar" },
   { name: "thrift-temple", query: "room=thrift-temple" },
   { name: "espresso-lab", query: "room=espresso-lab" },
+  // the Meshy roaster on the back counter, over the bar from the cafe floor
+  {
+    name: "espresso-lab-roaster",
+    query: "room=espresso-lab&cam=-1.2,2.3,1.4,1,1.5,-5.6",
+  },
   // a finished barista shift: empty cups count as wrong orders, so the shift
   // ends after eight and the panel shows the pay slip (game/shifts.ts)
   {

@@ -22,6 +22,7 @@ export const MESHY_PROPS = {
   "galleria-celestial-runway-backdrop": "starlight-galleria",
   "galleria-halo-pedestal": "starlight-galleria",
   "vinyl-vault-sound-crown": "vinyl-vault",
+  "espresso-lab-celestial-roaster": "espresso-lab",
 } as const satisfies Record<
   string,
   | "food"
@@ -36,6 +37,7 @@ export const MESHY_PROPS = {
   | "the-catwalk"
   | "starlight-galleria"
   | "vinyl-vault"
+  | "espresso-lab"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;

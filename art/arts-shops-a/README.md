@@ -8,9 +8,10 @@ To restore one, copy the archived file to the path below and check it with
 source and checksum. The shipped copies need no rebuild step: nothing here is
 converted or re-optimized.
 
-The runway arch is 10,000 triangles (`qa_glb.mjs --max-tris 10000`); its
-placement and geometry variants are the same mesh, so there is no lighter
-choice. The room code fits each model to a size in meters, so the numbers
+The runway arch (10,000 triangles) and the roaster and ribbon counter (about
+9,000) pass `qa_glb.mjs` only with `--max-tris 10000`, over its 8,000 default
+per prop; their placement variants are as heavy, so there is no lighter choice
+of the same model. The room code fits each model to a size in meters, so the numbers
 below are the shipped (pre-fit) ones.
 
 ## Starlight Galleria (#912)
@@ -25,6 +26,12 @@ below are the shipped (pre-fit) ones.
 | Shipped file (under `public/models/meshy/`)       | Name         | Triangles | sha256                                                             |
 | ------------------------------------------------- | ------------ | --------- | ------------------------------------------------------------------ |
 | `vinyl-vault/vinyl-vault-sound-crown.glb`         | Pressed Plum | 7,000     | `4d03b9d2c81a0fa748b0df7d3fb4225efc2e7f3c4a81ea1991e86ee8ece99d0c` |
+
+## Espresso Lab (#915)
+
+| Shipped file (under `public/models/meshy/`)             | Name           | Triangles | sha256                                                             |
+| ------------------------------------------------------- | -------------- | --------- | ------------------------------------------------------------------ |
+| `espresso-lab/espresso-lab-celestial-roaster.glb`       | Astro Roast No. 2 | 8,962  | `24e273faff6d2fc9e2a8677bfed490a8cdb7380955b129ab4771a6fc5a531d0a` |
 
 [variants]: https://github.com/dpologdvinity/daydaze-archive/tree/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/variants/creative/arts
 [manifest]: https://github.com/dpologdvinity/daydaze-archive/blob/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/creative-review/creative-manifest.json
