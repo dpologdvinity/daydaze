@@ -41,7 +41,7 @@ export const swimmerBank: RoleBank = {
       weight: 6,
     },
     {
-      text: "Rent the longboard if you're new. The shortboard will humble you fast.",
+      text: "Rent the long board if you're new. A short board will humble you fast.",
       when: { venue: "surf-shack" },
       weight: 6,
     },

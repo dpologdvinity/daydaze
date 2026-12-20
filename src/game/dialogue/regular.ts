@@ -150,7 +150,7 @@ export const regularBank: RoleBank = {
       weight: 6,
     },
     {
-      text: "I'm on my third rewatch of the one with the talking car. Don't judge me.",
+      text: "I'm on my third time through of the one with the talking car. Don't judge me.",
       when: { venue: "video-store" },
       weight: 6,
     },
