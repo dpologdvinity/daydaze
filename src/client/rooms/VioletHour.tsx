@@ -8,6 +8,7 @@ import { Doll } from "../avatar/Doll.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { VioletShell } from "./violethour/Decor.tsx";
+import { VioletVitrine } from "./violethour/MeshyDecor.tsx";
 import { VioletNpcs } from "./violethour/Npcs.tsx";
 import {
   BAR_CENTER_X,
@@ -128,6 +129,7 @@ export function VioletHour({
       />
       <PortalPads room={ROOMS["violet-hour"]} color="#ffb070" />
       <VioletShell />
+      <VioletVitrine />
       <DanceFloorPair />
       <VioletNpcs onDrink={onDrink} />
     </>

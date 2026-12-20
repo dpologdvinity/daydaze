@@ -35,6 +35,7 @@ import { hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop } from "./shared/Prop.tsx";
+import { OrbitMeshyDecor } from "./orbit/MeshyDecor.tsx";
 import { OrbitNpcs } from "./orbit/Npcs.tsx";
 import { buildOrbit, spaceCarpet } from "./orbit/build.ts";
 import { Kit } from "./food/real/kit.ts";
@@ -425,6 +426,7 @@ export function Orbit({ onPick }: { onPick: PickHandler }) {
       />
       <Bar />
       <Lounge />
+      <OrbitMeshyDecor />
       <Suspense fallback={null}>
         <Prop
           model="dj-booth"
