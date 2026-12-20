@@ -3072,11 +3072,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3760,11 +3756,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3803,11 +3795,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3839,11 +3827,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3874,11 +3858,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3933,11 +3913,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3955,11 +3931,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3993,11 +3965,7 @@ const SHOTS: {
         );
       });
       await page.reload();
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -4023,11 +3991,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -4055,11 +4019,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
