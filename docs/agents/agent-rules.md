@@ -22,7 +22,7 @@
 - Code-review subagents you dispatch report to the lead (team-lead), not back to you. Run the `superpowers:requesting-code-review` checklist yourself inline on your diff (read the diff against its checklist) or message team-lead for the findings.
 - (2026-11-04) Owner downloads live in ~/git/daydaze/local-assets/downloads/game/ (animals in ~/git/daydaze/local-assets/downloads/game/animals/). Mixamo clips in ~/git/daydaze/mixamo/ are named Name_Description with dashes for spaces: check there before asking for a download. Meshy and Tripo cost credits: use them only for something no free download covers, and ask the owner first.
 - Merging `main`: after resolving conflicts, `grep -rn "^<<<<<<<" .` must be empty before `git add`; never `git add -A` over unresolved code files. Use `git merge origin/main` (no rebase).
-- Before reporting: merge `origin/main`, push your branch so GitHub CI and targeted `browser-test.yml` / `screenshots.yml` runs are green, look at the screenshots, and open your PR and see it through to the merge ("You own your PR until it merges" in AGENTS.md). Never push to main.
+- Before reporting: merge `origin/main`, push your branch and open its draft PR, then wait until GitHub CI and targeted `browser-test.yml` / `screenshots.yml` runs are green, look at the screenshots, mark the PR ready, and see it through to the merge ("You own your PR until it merges" in AGENTS.md). Never push to main.
 
 ## Browser tests on GitHub (preferred, 2026-11-07)
 
@@ -62,7 +62,7 @@ git push origin <branch>    # if the remote branch was rebased (force needed), p
 id=$(gh run list --workflow verify.yml --branch <pushed-ref> -L 1 --json databaseId -q '.[0].databaseId'); gh run watch $id --interval 60 --exit-status; gh run view $id --log-failed
 ```
 
-Don't run the full `npm run verify` locally. For quick local checks of one file use `nice -n 19` (e.g. `nice -n 19 npx tsc --noEmit`, `nice -n 19 node --test <file>`). Never run local browser renders (screenshots/profiling) except as a last resort, and then under `nice -n 19`. Stop every dev server you start as soon as you're done with it.
+Don't run the full `npm run verify` locally. For quick local checks of one file use `nice -n 19` (e.g. `nice -n 19 node --test <file>`). Never run local browser renders (screenshots/profiling) except as a last resort, and then under `nice -n 19`. Stop every dev server you start as soon as you're done with it.
 
 ## Processes (hard rule, 2026-11-07)
 
