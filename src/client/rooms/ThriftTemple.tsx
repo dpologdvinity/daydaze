@@ -31,6 +31,8 @@ import { HdriLight } from "./shared/HdriLight.tsx";
 import { NeonText, SCRIPT } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { VenueChats } from "./shared/VenueChats.tsx";
+import { VenuePeople } from "./shared/VenuePeople.tsx";
 import { ShopSet } from "./real/ShopSet.tsx";
 import {
   GARMENT_GEO,
@@ -266,6 +268,8 @@ export function ThriftTemple({ onPick }: { onPick: PickHandler }): JSX.Element {
       <group ref={shopper} position={[-5, 0, 0.35]} rotation-y={Math.PI}>
         <CrowdFigure look={SHOPPER} move="chatting" seed={503} />
       </group>
+      <VenuePeople room="thrift-temple" />
+      <VenueChats room="thrift-temple" />
     </>
   );
 }
