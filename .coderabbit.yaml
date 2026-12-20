@@ -9,6 +9,9 @@ reviews:
   profile: chill
   request_changes_workflow: false
   high_level_summary: true
+  # No "review skipped" notes: this repo is under CodeRabbit's 10-star line, so
+  # it posts only that note on every pull request.
+  review_status: false
   poem: false
   in_progress_fortune: false
   sequence_diagrams: false
