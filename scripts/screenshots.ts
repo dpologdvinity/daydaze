@@ -3088,11 +3088,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3755,44 +3751,17 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      // not just ten frames: the click times out while the city streams in
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
-      // over the part of the picture the panel leaves free
-      await page.mouse.move(300, 400);
-      for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -100);
+      // the studio replaces the world camera (CameraRig is unmounted), and
+      // the open Face tab already frames her face: no wheel zoom to wait on
       await page.waitForFunction(
-        () =>
-          Number(document.querySelector("canvas")?.dataset.camDistance) < 1.1,
+        () => document.querySelector("canvas")?.dataset.studio === "ready",
         null,
-        { timeout: 120_000 },
-      );
-      console.log(
-        "zoom-dressing elevation, degrees off her front:",
-        await page.evaluate(() => {
-          const d = document.querySelector("canvas")?.dataset;
-          return `${d?.camElevation}, ${d?.camFront}`;
-        }),
-      );
-      // the glide and the swing settle after the zoom itself
-      await page
-        .waitForFunction(
-          () => Number(document.querySelector("canvas")?.dataset.camFront) < 15,
-          null,
-          { timeout: 20_000 },
-        )
-        .catch(() => console.log("zoom-dressing: the camera is not in front"));
-      console.log(
-        "zoom-dressing after:",
-        await page.evaluate(() => {
-          const d = document.querySelector("canvas")?.dataset;
-          return `${d?.camElevation}, ${d?.camFront}`;
-        }),
+        { timeout: 300_000 },
       );
     },
   },
@@ -3803,11 +3772,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3846,11 +3811,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3882,11 +3843,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3917,11 +3874,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3976,11 +3929,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -3998,11 +3947,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -4036,11 +3981,7 @@ const SHOTS: {
         );
       });
       await page.reload();
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -4066,11 +4007,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
@@ -4098,11 +4035,7 @@ const SHOTS: {
     query: "room=city&view=full",
     live: true,
     act: async (page: Page) => {
-      await page.waitForFunction(
-        () => document.querySelector("canvas")?.dataset.frames === "10",
-        null,
-        { timeout: 300_000 },
-      );
+      await cityReady(page);
       await page
         .getByRole("button", { name: "Dressing room", exact: true })
         .click();
