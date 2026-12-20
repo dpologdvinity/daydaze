@@ -2344,7 +2344,7 @@ const SHOTS: {
   {
     name: "little-manila-market-sidewalk",
     query:
-      "room=city&quality=low&time=12:00&at=-313,49&cam=-313.4,1.6,48.4,-310,4.4,56.5",
+      "room=city&quality=low&time=12:00&at=-313,46&cam=-313.4,1.6,45,-310,3.4,54",
   },
   // the night market's moon gate: from across the street at dusk, and from the
   // cross street's sidewalk looking down the lane through its opening
