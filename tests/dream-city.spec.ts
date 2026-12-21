@@ -182,6 +182,8 @@ async function spot(page: Page): Promise<Spot> {
     const toArray = get(pos, "toArray");
     const eye = get(dd, "eye");
     const hold = get(dd, "hold");
+    const held: unknown =
+      typeof hold === "function" ? Reflect.apply(hold, dd, []) : "?";
     return {
       player: triple(
         typeof toArray === "function" ? Reflect.apply(toArray, pos, []) : null,
@@ -189,7 +191,7 @@ async function spot(page: Page): Promise<Spot> {
       cam: triple(
         typeof eye === "function" ? Reflect.apply(eye, dd, []) : null,
       ),
-      hold: typeof hold === "function" ? Reflect.apply(hold, dd, []) : "?",
+      hold: held,
     };
   });
 }
