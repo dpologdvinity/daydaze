@@ -2568,7 +2568,7 @@ test("a hair style picked in the closet survives a reload", async ({
     .click();
   await page.getByRole("tab", { name: "Hair" }).click();
   const hair = page.getByRole("radiogroup", { name: "Hair style" });
-  const buns = hair.getByRole("radio", { name: "Space buns" });
+  const buns = hair.getByRole("radio", { name: "Double buns" });
   await expect(buns).toHaveAttribute("aria-checked", "false");
   await buns.click();
   await expect(buns).toHaveAttribute("aria-checked", "true");
@@ -2581,7 +2581,7 @@ test("a hair style picked in the closet survives a reload", async ({
   await expect(
     page
       .getByRole("radiogroup", { name: "Hair style" })
-      .getByRole("radio", { name: "Space buns" }),
+      .getByRole("radio", { name: "Double buns" }),
   ).toHaveAttribute("aria-checked", "true");
 });
 
@@ -2733,7 +2733,7 @@ test("chat and the closet work while the room is still loading", async ({
   await page.getByRole("tab", { name: "Hair" }).click();
   const buns = page
     .getByRole("radiogroup", { name: "Hair style" })
-    .getByRole("radio", { name: "Space buns" });
+    .getByRole("radio", { name: "Double buns" });
   await buns.click();
   await expect(buns).toHaveAttribute("aria-checked", "true");
   // all of that happened before the world drew its tenth frame

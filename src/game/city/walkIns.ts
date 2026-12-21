@@ -14,7 +14,7 @@
 // lots but not layout.ts, so layout.ts can import this without a cycle.
 import { FOOD_ROOM_EXITS, FOOD_STOREFRONTS } from "../food/storefronts.ts";
 import { FOOD_VENUES } from "../food/venues.ts";
-import type { RoomId } from "../roomTypes.ts";
+import type { RoomId, Spawn } from "../roomTypes.ts";
 import { pointInPolygon, type Vec2 } from "../walk.ts";
 import { WALK_IN_SHELLS, type ShellSpec } from "./walkInShells.ts";
 
@@ -473,6 +473,31 @@ export function walkInVenueAt(x: number, z: number): RoomId | null {
       return w.venue;
   }
   return null;
+}
+
+/** How far past the doorway a friend-join lands, the same step the walk test takes. */
+const ARRIVAL_DEPTH = 1.6;
+
+/**
+ * Where "Go to friend" puts you for a friend inside a walk-in: in the city,
+ * just inside the doorway and facing in. Undefined for any other venue, and
+ * whenever the friend's room is not the city: a standalone room can share a
+ * walk-in's id (karaoke) but has its own floor.
+ */
+export function walkInArrival(room: RoomId, venue: RoomId): Spawn | undefined {
+  if (room !== "city") return undefined;
+  const w = WALK_INS.find((p) => p.venue === venue);
+  if (!w) return undefined;
+  const { entrance, facing } = w.floor;
+  const local: Vec2 = [
+    entrance[0] - facing[0] * ARRIVAL_DEPTH,
+    entrance[1] - facing[1] * ARRIVAL_DEPTH,
+  ];
+  const into = cityDirection(w.floor, [-facing[0], -facing[1]]);
+  return {
+    position: cityPoint(w.floor, local),
+    yaw: Math.atan2(into[0], into[1]),
+  };
 }
 
 /** Whether a room is a walk-in venue, entered by walking into the city. */

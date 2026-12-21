@@ -10,6 +10,11 @@
   width: min(280px, calc(100vw - 32px));
 }
 
+/* the do-together row wraps inside the card instead of widening it past the viewport edge */
+.peer-card .game-row {
+  flex-wrap: wrap;
+}
+
 .home-panel.friends-panel {
   /* opened on purpose, so it sits over a game panel (a card table) */
   z-index: 6;
