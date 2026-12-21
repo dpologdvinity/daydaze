@@ -3711,7 +3711,7 @@ test("open water: cast and leave fishing", async ({ page }) => {
 test("city fishing and driving do not take the player at the same time", async ({
   page,
 }) => {
-  test.setTimeout(1_080_000);
+  test.setTimeout(600_000);
   // Follow view at noon avoids rendering the wide night overview across city
   // blocks on SwiftShader while walking ~160 m from the pier past z = 230.
   await page.goto(`${LOW}&room=city&view=full&time=12:00`);
@@ -3749,18 +3749,24 @@ test("city fishing and driving do not take the player at the same time", async (
       timeout: 120_000,
     })
     .toBeGreaterThan(300);
-  // The player walks toward the car past the Coconut Grove door (z 244.5)
-  // without entering it (#356); every room title seen on the way is kept.
+  // The walk to the car is ~160 m, and the sim's per-frame step is capped, so
+  // on a loaded SwiftShader shard it ran past any budget (#1122). The
+  // pier-to-car route clearing every venue door is proven by the pure
+  // walker test in src/game/city/carRoute.test.ts; here we put her on the
+  // route just before the Coconut Grove door (z 244.5) and check the live
+  // walk rounds the corner at (24, 256) toward x 64 without entering it
+  // (#356); every room title seen on the way is kept.
+  await placeInCity(page, [24, 262]);
   const titles = new Set<string>();
   await expect
     .poll(
       async () => {
         titles.add(await roomTitle(page).innerText());
-        return Number(await canvas.getAttribute("data-player-z"));
+        return Number(await canvas.getAttribute("data-player-x"));
       },
-      { timeout: 780_000 },
+      { timeout: 300_000 },
     )
-    .toBeLessThan(230);
+    .toBeGreaterThan(40);
   expect([...titles]).not.toContain("The Coconut Grove");
 });
 
@@ -5363,6 +5369,12 @@ test("the haunted house: losing your nerve ends the run with a prize", async ({
 }) => {
   const errors = collectErrors(page);
   await page.goto(`${STILL}&room=haunted-house`);
+  // the house's first shader compile is synchronous on SwiftShader (no
+  // parallel-compile extension) and blocks the page, and with it the run's
+  // timers, for tens of seconds: begin only once the scene has really rendered
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
   await page
     .getByRole("button", { name: "Step inside" })
     .click({ timeout: 150_000 });
@@ -5380,7 +5392,8 @@ test("the haunted house: losing your nerve ends the run with a prize", async ({
   const ready = async () =>
     over.test((await status.textContent()) ?? "")
       ? "over"
-      : (await doors.getByRole("button").first().isEnabled())
+      : // a count, not isEnabled: the doors leave the page when the run ends
+        (await doors.locator("button:enabled").count()) > 0
         ? "choose"
         : "busy";
   for (let i = 0; i < 30; i++) {
