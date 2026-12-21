@@ -198,16 +198,17 @@ STYLES: dict[str, dict] = {
     # 4 x 3 grid but ships only three of its scalp caps, so each cut is
     # fitted by hair12's cap moved to its place (`shift`); the two fades
     # keep their own caps as the shaved sides and fit by them
-    "flow": vpm2("hair01_", -1.2, 0.0),
-    "modern-mullet": vpm2("hair02_", -0.8, 0.0),
-    "textured-fringe": vpm2("hair03_", -0.4, 0.0),
-    "french-crop": vpm2("hair4_", 0.0, 0.0),
-    "messy-quiff": vpm2("hair05_", -1.2, -0.5),
-    "side-quiff": vpm2("hair06_", -0.8, -0.5),
+    "tousled-flow": vpm2("hair01_", -1.2, 0.0),
+    "shag-mullet": vpm2("hair02_", -0.8, 0.0),
+    "textured-crop": vpm2("hair03_", -0.4, 0.0),
+    "brushed-up": vpm2("hair4_", 0.0, 0.0),
+    # its 52.7k-triangle sculpt, decimated to 24k: four times the other cuts
+    "messy-quiff": {**vpm2("hair05_", -1.2, -0.5), "tris": 24000},
+    "slick-side-part": vpm2("hair06_", -0.8, -0.5),
     "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
-    "bowl-cut": vpm2("hair08_", 0.0, -0.5),
-    "crop-fade": {"src": VPM2, "keep": ["hair09_", "hair9cap"], "ref": ["hair9cap"], "strands": True, "tris": FULL, "lift": 0.003},
-    "quiff-fade": {"src": VPM2, "keep": ["hair10_", "hair10cap"], "ref": ["hair10cap"], "strands": True, "tris": FULL, "lift": 0.003},
+    "messy-crop": vpm2("hair08_", 0.0, -0.5),
+    "slick-undercut": {"src": VPM2, "keep": ["hair09_", "hair9cap"], "ref": ["hair9cap"], "strands": True, "tris": FULL, "lift": 0.003},
+    "french-crop-fade": {"src": VPM2, "keep": ["hair10_", "hair10cap"], "ref": ["hair10cap"], "strands": True, "tris": FULL, "lift": 0.003},
     "long-slick": vpm2("hair11_", -0.4, -1.0),
     # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
     # scene (cm, y up, no head). Each style keeps one mesh by its glTF object

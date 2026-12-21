@@ -4866,6 +4866,26 @@ const SHOTS: {
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d&${BEHIND}`,
     ),
   ]),
+  // Vincent Page's "FREE Male Fashion Hair collection 02" (refit_hair.py),
+  // front and back on men, then a few on women (the feminine build)
+  ...[
+    "tousled-flow,shag-mullet,textured-crop,brushed-up",
+    "messy-quiff,slick-side-part,swoop-fringe,messy-crop",
+    "slick-undercut,french-crop-fade,long-slick,man-bun",
+  ].flatMap((styles, i) => [
+    lineupShot(
+      `hair-vpm2-${i + 1}`,
+      `men=1&styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff`,
+    ),
+    lineupShot(
+      `hair-vpm2-${i + 1}-back`,
+      `men=1&styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff&${BEHIND}`,
+    ),
+  ]),
+  lineupShot(
+    "hair-vpm2-women",
+    "styles=tousled-flow,shag-mullet,swoop-fringe,long-slick&colors=4a2a1c,1b1014,ff8a3d,3a6bff",
+  ),
   // the MakeHuman community styles (doll_hair.py COMMUNITY), front and back
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",

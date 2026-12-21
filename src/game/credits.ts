@@ -2357,7 +2357,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
         usedFor:
-          "The Man bun hairstyle: one of its cuts, hair sculpted without a texture, fitted to our heads by its own crown, combed with the strand image and grown from the scalp (art/doll/blender/refit_hair.py).",
+          "Twelve hairstyles, all of its cuts: the Man bun, fitted to our heads by its own crown, and eleven more (tousled flow, shaggy mullet, textured crop, brushed-up crop, messy quiff, slick side part, side-swept fringe, messy crop, slicked-back undercut, French crop fade, long slicked back), fitted by the scalp cap they were sculpted on; hair sculpted without a texture, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
       },
       {
         title: "12 Real-time woman Hairstyles collection 09",
