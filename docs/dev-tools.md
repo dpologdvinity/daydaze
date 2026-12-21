@@ -224,9 +224,12 @@ An unknown name or a bad token fails the run before a browser starts.
 Before adding a registry entry for a new `spot=` or door shot, try two or three
 framings in one dispatch as raw queries (vary `dist`, `pitch`, `fov` and
 `height`; see `src/client/flags.ts`), e.g.
-`spot=city-precinct&dist=14&pitch=0.2 spot=city-precinct&dist=20&fov=50`.
+`spot=city-precinct&view=full&dist=12&pitch=10 spot=city-precinct&view=full&dist=20&pitch=15&fov=50`
+(`dist`, `pitch` and `height` only apply with a close-up `view=`; the default
+`room` view ignores them, and `pitch` is in degrees).
 Keep the one that shows the whole facade, sign and door, with the avatar not
-covering it. `view=full` puts the camera on the avatar and can cut the sign off.
+covering it. `view=full` with no `dist` puts the camera on the avatar and can cut
+the sign off.
 
 ```bash
 gh workflow run screenshots.yml --ref feat/x -f shots="spot=pulse&turn=8 room=pulse&w=1920&h=1080&quality=high"
