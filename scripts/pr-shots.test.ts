@@ -41,7 +41,7 @@ test("city, avatar and UI code each map to one representative shot", () => {
   assert.deepEqual(
     pickShots(
       [
-        "src/game/city/layout.ts",
+        "src/client/city/CityScene.tsx",
         "src/client/avatar/Doll.tsx",
         "src/client/ui/Hud.tsx",
       ],
@@ -324,10 +324,11 @@ test("pickableShots keeps the known names pickShots can attach", () => {
   assert.deepEqual(got.sort(), ["city-day", "club-pulse", "hud-city", "plaza"]);
 });
 
-test("a change to spot placement attaches the spot shots", () => {
-  const spots = ["spot-pulse", "spot-aquarium", "city-day"];
-  assert.deepEqual(pickShots(["src/game/city/spots.ts"], spots), [
-    "spot-pulse",
-    "spot-aquarium",
-  ]);
+test("a change to spot placement attaches the registered spot shots", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  for (const file of ["spots", "layout", "poles", "clutter", "streetPieces"]) {
+    const got = pickShots([`src/game/city/${file}.ts`], known);
+    assert.ok(got.includes("spot-pulse"), file);
+    assert.ok(got.includes("spot-arcade-square"), file);
+  }
 });
