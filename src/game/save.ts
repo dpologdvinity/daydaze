@@ -284,6 +284,39 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   };
 }
 
+/**
+ * The save another tab just wrote (a `storage` event's new value), or null when
+ * there is nothing to adopt: the key was cleared or it matches `current`. A tab
+ * that adopts before its next write never overwrites the other tab's progress.
+ */
+export function adoptStoredSave(
+  current: SaveV1,
+  raw: string | null,
+  fallbackName: string,
+): SaveV1 | null {
+  if (raw === null || raw === serializeSave(current)) return null;
+  return loadSave(raw, fallbackName);
+}
+
+/**
+ * What a tab does before saving `current`: adopt the save another tab stored
+ * since this one last read or wrote (`lastKnown`), or write its own. Reading the
+ * stored value at write time means a late or reordered `storage` event can
+ * never bring back an older snapshot.
+ */
+export function planPersist(
+  current: SaveV1,
+  stored: string | null,
+  lastKnown: string | null,
+  fallbackName: string,
+): { adopt: SaveV1 } | { write: string } {
+  if (stored !== null && stored !== lastKnown) {
+    const adopt = adoptStoredSave(current, stored, fallbackName);
+    if (adopt) return { adopt };
+  }
+  return { write: serializeSave(current) };
+}
+
 /** The save as JSON for localStorage. */
 export function serializeSave(save: SaveV1): string {
   return JSON.stringify(save);

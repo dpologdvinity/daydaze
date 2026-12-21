@@ -4,6 +4,8 @@
 // agents: keep edits small and additive. A new room also needs its key in
 // rooms.test.ts, ROOM_HINTS, ROOM_SHOTS, SCENES and a city door.
 
+import * as PULSE_DECOR from "./pulseDecor.ts";
+import { BLOCKERS as VIOLET_HOUR_BLOCKERS } from "./violetHourDecor.ts";
 import * as LUNE from "./lune.ts";
 import * as OPEN_WATER from "./openWater.ts";
 import * as REEF from "./dive.ts";
@@ -88,14 +90,17 @@ import {
 } from "./lagoonLinks.ts";
 import * as DOME from "./dome.ts";
 import * as KAMAYAN from "./kamayanHall.ts";
+import * as UBE_BAKERY from "./ubeBakery.ts";
 import * as GALLERIA from "./galleria.ts";
 import * as RINK from "./rollerRink.ts";
 import * as SKATEPARK from "./skatepark.ts";
+import { TROPHY_BLOCKER as SPEEDWAY_TROPHY_BLOCKER } from "./speedway/layout.ts";
 import * as GRIDIRON from "./gridiron.ts";
 import * as RANGE from "./drivingRange.ts";
 import * as GYM from "./gym.ts";
 import * as STADIUM from "./stadium.ts";
 import * as MARINA from "./marina.ts";
+import { PARK_DECOR_BLOCKERS } from "./amusementParkDecor.ts";
 import * as COURTSIDE from "./courtside.ts";
 import * as CATWALK from "./catwalk.ts";
 import * as COVE from "./mermaidCove.ts";
@@ -257,6 +262,8 @@ const AMUSEMENT_PARK_BLOCKERS: readonly (readonly Vec2[])[] = [
   // food carts at the midway's back corners
   box(-12.4, -10.3, -10.6, -8.7),
   box(10.6, -10.3, 12.4, -8.7),
+  // the Meshy decor: the Starlight's station posts and queue portal
+  ...PARK_DECOR_BLOCKERS,
 ];
 
 // Water Park: a sunny deck in front of the wave pool (x -10..3, z -9.5..-1.5).
@@ -395,6 +402,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "pulse",
     name: "Pulse",
     walkable: PULSE_FLOOR,
+    blockers: PULSE_DECOR.BLOCKERS,
     spawn: { position: [0, 2.6], yaw: Math.PI },
     portals: [
       {
@@ -412,6 +420,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "violet-hour",
     name: "The Violet Hour",
     walkable: VIOLET_HOUR_FLOOR,
+    blockers: VIOLET_HOUR_BLOCKERS,
     spawn: { position: [0, 2.6], yaw: Math.PI },
     portals: [
       {
@@ -538,6 +547,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "speedway",
     name: "The Speedway",
     walkable: SPEEDWAY_FLOOR,
+    blockers: [SPEEDWAY_TROPHY_BLOCKER],
     spawn: { position: [-8, 0], yaw: Math.PI / 2 },
     portals: [
       {
@@ -565,7 +575,10 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     "boba-matcha",
     "Jade Whisk Matcha and Pearl Ledger Boba",
   ),
-  "ube-bakery": foodRoom("ube-bakery", "Purple Pandesal Bakery"),
+  "ube-bakery": {
+    ...foodRoom("ube-bakery", "Purple Pandesal Bakery"),
+    blockers: UBE_BAKERY.BLOCKERS,
+  },
   // the sit-down restaurant: the food rooms' door, its own bigger floor
   "kamayan-hall": {
     ...foodRoom("kamayan-hall", "Lechon and Kamayan Hall"),

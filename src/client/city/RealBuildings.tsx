@@ -14,7 +14,7 @@ import { FACADE_RADIUS } from "../../game/city/standIn.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useDetail, useQuality } from "../world/quality.ts";
-import { useDaylight } from "./daylight.ts";
+import { useCityPower, useDaylight } from "./daylight.ts";
 import { createFarStandIn } from "./farStandIn.ts";
 import {
   type Attach,
@@ -253,8 +253,9 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
 
 /** Window glass: a dark room behind reflective glass by day, with blinds or
  * curtains in some panes, and rooms lit one by one after dark. The pane's
- * vertex color carries how lit it is (red) and which dressing it has (green);
- * its uvs run 0..1 across the pane. */
+ * vertex color carries how lit it is (red), which dressing it has (green) and,
+ * on a shop front, which photographed interior shows through (blue: the atlas
+ * cell, 0-9, as a mid-bucket byte); its uvs run 0..1 across the pane. */
 /** The shop-sign atlas (layout in realFacade.ts): 512x64 cells, four to a
  * row. Trades come as dark lettering in a font picked by the cell on
  * white, so the vertex color tints the board, then as white lettering on
@@ -432,7 +433,6 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
           "uniform float uNight;",
           "uniform sampler2D uShops;",
           "varying vec2 vWin;",
-          "float rcHash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
           "void main() {",
         ].join("\n"),
       )
@@ -454,9 +454,10 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
           // shop fronts (lit 1.0): shelves of goods against a lit back wall
           "float rcShop = step(0.95, rcLit);",
           // the photographed interior behind a shop front: one of ten cells
-          // by bay (the glass's blue, set per bay in realFacade.ts), a little parallax from the pane's center, dimmer toward
-          // the floor where the sill cuts it off
-          "float rcCellI = floor(rcHash2(vec2(vColor.b * 997.0, 1.0)) * 10.0);",
+          // by bay (the glass's blue holds the cell, set in realFacade.ts), a
+          // little parallax from the pane's center, dimmer toward the floor
+          // where the sill cuts it off
+          "float rcCellI = min(9.0, floor(pow(vColor.b, 1.0 / 2.2) * 10.2));",
           "vec2 rcPhotoUv = clamp(vWin * 0.84 + 0.08, 0.0, 1.0);",
           "vec2 rcAtlasUv = vec2((mod(rcCellI, 5.0) + rcPhotoUv.x) / 5.0, 1.0 - (floor(rcCellI / 5.0) + 1.0 - rcPhotoUv.y) / 2.0);",
           "vec3 rcShopWall = texture2D(uShops, rcAtlasUv).rgb * (0.55 + 0.45 * smoothstep(0.0, 0.25, vWin.y));",
@@ -490,8 +491,10 @@ export function RealBuildings() {
   const detail = useDetail();
   const realistic = useQuality() === "ultra";
   const day = useDaylight();
+  // the grid's power (1; less in a blackout) scales the lit windows and boards
+  const power = useCityPower();
   const night = useMemo(() => ({ value: 0 }), []);
-  night.value = day.neon;
+  night.value = day.neon * power;
   const [arrays, setArrays] = useState<Arrays | null>(null);
   useEffect(() => {
     let live = true;
@@ -540,7 +543,7 @@ export function RealBuildings() {
   }, [arrays, night]);
   // the boards light up with the neon
   const signs = materials?.[4];
-  if (signs) signs.emissiveIntensity = 0.5 * day.neon;
+  if (signs) signs.emissiveIntensity = 0.5 * day.neon * power;
   const group = useMemo(() => new THREE.Group(), []);
   // the low tier's far stand-in; the high tier's radius covers the city
   const standIn = useMemo(

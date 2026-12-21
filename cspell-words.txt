@@ -223,6 +223,7 @@ backsplash
 baglioni
 bago
 bahay
+balayage
 banca
 banchan
 banderitas
@@ -289,6 +290,7 @@ blenderkurt
 blendswap
 blindsaypatten
 blocklisted
+blockout
 blowdown
 bluetang
 bluewhale
@@ -548,6 +550,7 @@ elvaerwyn
 elvs
 emelyarules
 emissivemap
+endcap
 enkarra
 enredo
 ensaymada
@@ -670,6 +673,7 @@ hakata
 hakyong
 halaya
 halden
+halfpipe
 hamanzz
 hana
 hanbok
@@ -866,6 +870,7 @@ lambis
 langka
 lanoche
 larionov
+laserdisc
 lasertag
 lasqueti
 lassi
@@ -1010,6 +1015,7 @@ monolid
 monstera
 montrose
 montuno
+moonnote
 moorishidol
 morada
 morphtarget
@@ -1419,6 +1425,7 @@ sychra
 syrsly
 tableditabc
 tagine
+tagpi
 tahian
 taho
 tamago

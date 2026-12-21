@@ -1,4 +1,6 @@
-// Both merge entry points must reject pending or unsuccessful Sourcery reviews.
+// Both merge entry points must reject pending or failed Sourcery reviews and
+// accept a skipped one (its review limit, #1012),
+// and automerge.yml must arm with LANDER_TOKEN before GITHUB_TOKEN (#987).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -29,9 +31,8 @@ for (const file of [
         "missing",
         "in_progress:missing",
       ]) {
-        const expected =
-          ["completed:success", "completed:skipped"].includes(rabbit) &&
-          sourcery === "completed:success";
+        const done = ["completed:success", "completed:skipped"];
+        const expected = done.includes(rabbit) && done.includes(sourcery);
         const result = execFileSync(
           "bash",
           [
@@ -53,3 +54,45 @@ for (const file of [
     assert.doesNotMatch(source, /enabling anyway/);
   });
 }
+
+// GitHub merges as whoever armed auto-merge, and a GITHUB_TOKEN merge starts no
+// push runs on main, so LANDER_TOKEN must be tried first. A stub `gh` records
+// the token of each call and fails for tokens starting with "bad".
+test("automerge.yml arms with LANDER_TOKEN, then GITHUB_TOKEN", () => {
+  const source = readFileSync(
+    new URL("../.github/workflows/automerge.yml", import.meta.url),
+    "utf8",
+  ).replace(/^ {10}/gm, "");
+  const fn = source.match(/arm_reviewed\(\) \{[\s\S]*?^\}/m)?.[0];
+  assert.ok(fn);
+  const warning = "::warning::Armed auto-merge with GITHUB_TOKEN";
+  for (const [lander, app, calls, rc, warns] of [
+    ["lander", "app", "lander", 0, false],
+    ["bad-lander", "app", "bad-lander app", 0, true],
+    ["", "app", "app", 0, true],
+    ["bad-lander", "bad-app", "bad-lander bad-app", 1, false],
+  ] as const) {
+    const out: string = execFileSync(
+      "bash",
+      [
+        "-c",
+        `${fn}
+calls=()
+gh() { [[ $* == *"--match-head-commit abc u" ]] || return 2; calls+=("$GH_TOKEN"); [[ $GH_TOKEN != bad* ]]; }
+arm_reviewed abc; echo "rc=$? calls=\${calls[*]}"`,
+      ],
+      {
+        env: {
+          ...process.env,
+          BASH_ENV: "/dev/null",
+          GH_TOKEN: app,
+          LANDER_TOKEN: lander,
+          PR_URL: "u",
+        },
+        encoding: "utf8",
+      },
+    );
+    assert.match(out, new RegExp(`rc=${rc} calls=${calls}\n$`), lander);
+    assert.equal(out.includes(warning), warns, lander);
+  }
+});

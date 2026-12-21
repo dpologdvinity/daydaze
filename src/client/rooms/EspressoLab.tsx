@@ -13,14 +13,18 @@ import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { ESPRESSO } from "../../game/barista.ts";
 import {
+  BACK_COUNTER,
+  BACK_SHELF_Y,
   BARISTA,
   BOUNDS,
   COUNTER,
+  COUNTER_ROASTER,
   MACHINE_X,
   ROASTER,
   TABLES,
   WINDOW_BAR,
 } from "../../game/espressoLab.ts";
+import { meshyDir } from "../../game/meshyModels.ts";
 import { windowSky } from "../../game/city/daylight.ts";
 import type { Look } from "../../game/look.ts";
 import { useDaylight } from "../city/daylight.ts";
@@ -48,10 +52,12 @@ import { tipJar } from "./food/wave2/fixtures.ts";
 import { CHALKBOARD, drawBoard, drawNotice } from "./food/wave3/boards.ts";
 import { Hall, type HallSpec } from "./food/wave3/Hall.tsx";
 import { ModelSet } from "./food/wave3/ModelSet.tsx";
+import { AssetSlot } from "./shared/AssetBoundary.tsx";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import type { PickHandler } from "./shared/Floor.tsx";
 import { canvasTex } from "./shared/materials.ts";
 import { NeonText, SCRIPT } from "./shared/Neon.tsx";
+import { Prop } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 
 const { x0, x1, z0, z1 } = BOUNDS;
@@ -253,7 +259,7 @@ function buildKit(): THREE.Group {
     kit.box("metal", "#b8bdc2", [fx, 0.45, -5.49], [0.74, 0.84, 0.02]);
   // plywood shelves over the back counter: bags, jars, cups and a plant
   for (const [y, from, to] of [
-    [2.3, -0.2, 4.3],
+    [BACK_SHELF_Y, -0.2, 4.3],
     [2.8, -0.2, 4.3],
   ] as const) {
     kit.mat(PLY, BOX, [(from + to) / 2, y, z0 + 0.16], [to - from, 0.035, 0.3]);
@@ -817,6 +823,24 @@ function Models(): JSX.Element {
   );
 }
 
+/** The Meshy roaster on the back counter, behind the service line (optional
+ * decor, so a failed load leaves the counter bare). Metal is lowered: the
+ * room's light has little for it to reflect and it would render near black. */
+function CounterRoaster(): JSX.Element {
+  const [x, z] = COUNTER_ROASTER.at;
+  return (
+    <AssetSlot>
+      <Prop
+        model="espresso-lab-celestial-roaster"
+        dir={meshyDir("espresso-lab-celestial-roaster")}
+        position={[x, BACK_COUNTER.top, z]}
+        metalness={0.3}
+        {...COUNTER_ROASTER.fit}
+      />
+    </AssetSlot>
+  );
+}
+
 /**
  * Espresso Lab on Gallery Row: a bright third-wave roaster cafe, white
  * plaster and plywood under painted ducts, a three-group machine and a
@@ -832,6 +856,7 @@ export function EspressoLab({ onPick }: { onPick: PickHandler }): JSX.Element {
       <primitive object={group} />
       <Panes />
       <Models />
+      <CounterRoaster />
       <NeonText
         text="espresso lab"
         color="#ffd166"

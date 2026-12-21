@@ -25,7 +25,7 @@ import {
   type Furniture,
 } from "../src/game/home/decor.ts";
 import { pickableShots } from "./pr-shots.ts";
-import { expandShots, shard } from "./shot-plan.ts";
+import { expandShots, shard, spotIds } from "./shot-plan.ts";
 import { waitForFrames } from "./wait-for-frames.ts";
 
 // `?debug=1` puts this on the page (src/client/world/reaction.ts).
@@ -136,6 +136,25 @@ const blocksReady = async (page: Page) => {
     { timeout: 300_000 },
   );
 };
+/**
+ * Makes the page load as a first visit. An init script runs before the app
+ * reads its save on the one navigation, so no reload is needed. (Rewriting
+ * the save in the live page and then reloading raced the app's own save
+ * writes, which could put `onboarded: true` back and leave the walkthrough
+ * never shown: #844.) Added after the runner's own init script, so it wins.
+ */
+async function firstVisit(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const key = "daydaze-save-v1";
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+    const save: Record<string, unknown> =
+      typeof parsed === "object" && parsed !== null
+        ? Object.fromEntries(Object.entries(parsed))
+        : {};
+    localStorage.setItem(key, JSON.stringify({ ...save, onboarded: false }));
+  });
+}
+
 /** A shot with a saved pet: seeds the save, reloads and waits for the pet. */
 function petShot(
   name: string,
@@ -210,6 +229,41 @@ const at = (
   variant > 0
     ? { id, cell: [c, r], rotation, variant }
     : { id, cell: [c, r], rotation };
+
+/** A city shot with one online invite panel open: the store in
+ * `src/client/net/<file>.ts` is filled directly, so no second player is needed. */
+function inviteShot(
+  name: string,
+  file: string,
+  store: string,
+  state: string,
+  panel: string,
+) {
+  return {
+    name,
+    query: "room=city&view=full&online=1",
+    viewport: { width: 1280, height: 1000 },
+    before: async (page: Page) => {
+      await page.route("**/api/**", (route) =>
+        route.fulfill({ status: 404, body: "{}" }),
+      );
+    },
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      // a string, so the dynamic import of a client module stays untyped here
+      await page.evaluate(
+        `import("/src/client/net/${file}.ts").then((m) => { const who = { id: "u_" + "a".repeat(20), name: "Vela" }; m.${store}.set(${state}); })`,
+      );
+      await expect(page.getByRole("region", { name: panel })).toBeVisible({
+        timeout: 60_000,
+      });
+    },
+  };
+}
 
 /** A shot of the apartment with this furniture already saved. */
 function homeShot(name: string, furniture: readonly Furniture[], cam?: string) {
@@ -1302,6 +1356,31 @@ const SHOTS: {
     ),
   ),
   { name: "club-pulse", query: "room=pulse" },
+  // Orbit's Amethyst Ring lounge island and the orrery over it, from the dance floor
+  {
+    name: "orbit-lounge",
+    query: "room=orbit&quality=low&cam=-0.5,2.6,1.2,-6,0.8,-3.2",
+  },
+  // the Dark Iris vitrine against the east wall, from the dance floor
+  {
+    name: "violet-hour-vitrine",
+    query: "room=violet-hour&quality=low&cam=0.8,1.9,2.2,5.6,1.2,4",
+  },
+  // the Jade Marigold proscenium on the stage, from the dance floor
+  {
+    name: "la-noche-stage",
+    query: "room=la-noche&quality=low&cam=0,2.6,1.2,0,1.8,-5",
+  },
+  // the Ion Ribbon booth and the Cherry Circuit crown over the dance floor, from the door
+  {
+    name: "club-pulse-booth",
+    query: "room=pulse&quality=low&cam=-5.6,3.8,4.4,1.4,2.5,-3",
+  },
+  // the Citrus Voltage portal over the street door, from the dance floor
+  {
+    name: "club-pulse-entry",
+    query: "room=pulse&quality=low&cam=0,2.4,-1.8,0,1.5,5",
+  },
   {
     name: "apartment",
     query: "room=apartment",
@@ -1446,7 +1525,39 @@ const SHOTS: {
       await expect(page.getByRole("timer")).toContainText("Time left");
     },
   },
+  // storefront windows from the sidewalk, so facade PRs show their glass
+  {
+    name: "storefront-skylark",
+    query: "spot=skylark&view=full&dist=12&pitch=10",
+  },
+  {
+    name: "storefront-galleria",
+    query: "spot=galleria&view=full&dist=12&pitch=10",
+  },
   { name: "precinct", query: "room=precinct" },
+  // the PRECINCT building and its door from the sidewalk
+  {
+    name: "precinct-door",
+    query: "spot=city-precinct&view=full&dist=12&pitch=10",
+  },
+  // spot placement: facades and street props seen from the sidewalk
+  ...(
+    ["patisserie", "pulse", "velvet-room", "aquarium", "arcade-square"] as const
+  ).map((id) => ({
+    name: `spot-${id}`,
+    // wide and tilted up so the facade and props fit, as precinct-door
+    query: `spot=${id}&view=full&dist=12&pitch=10`,
+  })),
+  // a patrol shift under way: the call text, four handlers and the 2/8 count
+  {
+    name: "precinct-patrol",
+    query: "room=precinct",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Start patrol" }).click();
+      await page.getByRole("button", { name: /^Warn/ }).click();
+      await expect(page.getByLabel("Shift")).toContainText("2/8");
+    },
+  },
   {
     name: "hospital",
     query: "room=hospital",
@@ -1484,6 +1595,16 @@ const SHOTS: {
   { name: "velvet-room", query: "room=velvet-room" },
   { name: "rooftop-bar", query: "room=rooftop-bar" },
   { name: "rooftop-lounge", query: "room=rooftop-bar&cam=-1,2.4,4.5,-7,0.8,1" },
+  // the Meshy feather bar east of the wooden bar, and the star pergola over
+  // the picnic table, at night (they are judged under night lighting)
+  {
+    name: "skylark-feather-bar",
+    query: "room=rooftop-bar&time=22:00&cam=2.8,1.7,1.4,3.5,1,-5",
+  },
+  {
+    name: "skylark-star-pergola",
+    query: "room=rooftop-bar&time=22:00&cam=5,3.2,9,2.6,1,4.3",
+  },
   { name: "sugar-rush", query: "room=sugar-rush" },
   { name: "warehouse", query: "room=warehouse" },
   { name: "karaoke", query: "room=karaoke" },
@@ -1680,6 +1801,11 @@ const SHOTS: {
   })),
   { name: "bowling", query: "room=bowling" },
   { name: "bowling-concourse", query: "room=bowling&cam=0,2.4,9.8,0,0.6,5" },
+  // the Meshy trophy on its plinth, the shoe counter and right wall behind it
+  {
+    name: "bowling-trophy",
+    query: "room=bowling&cam=-3.4,1.75,9.9,2.2,0.85,8.8",
+  },
   { name: "arcade-bar", query: "room=arcade-bar" },
   { name: "orbit", query: "room=orbit" },
   { name: "la-noche", query: "room=la-noche" },
@@ -1704,11 +1830,31 @@ const SHOTS: {
     query: "room=kamayan-hall&time=23:00&cam=0,1.7,1,0,2,-6",
   },
   { name: "galleria", query: "room=galleria" },
+  // the atrium's runway arch and halo pedestals (Meshy), from the concourse
+  {
+    name: "galleria-arch",
+    query: "room=galleria&cam=-0.5,3.4,6.5,8,1.8,-4",
+  },
   { name: "roller-rink", query: "room=roller-rink" },
   { name: "skatepark", query: "room=skatepark" },
   { name: "gridiron", query: "room=gridiron" },
   { name: "driving-range", query: "room=driving-range" },
   { name: "marina", query: "room=marina" },
+  {
+    // from the promenade junction back to the gateway and the sail monument
+    name: "marina-gateway",
+    query: "room=marina&quality=low&cam=1.5,2.2,0.8,-0.8,2,8.4",
+  },
+  {
+    // the sail monument beside the first promenade junction
+    name: "marina-monument",
+    query: "room=marina&quality=low&cam=0.4,2.4,0.9,-3.3,1.3,4.3",
+  },
+  {
+    // the tide gauge and the inshore catch trophy beside the fishing spot
+    name: "marina-dock-decor",
+    query: "room=marina&quality=low&cam=0,1.7,-5.6,0,0.8,-10",
+  },
   {
     // out past the dock end: the liner on the horizon, the tall ships beside the course
     name: "marina-fleet",
@@ -1889,11 +2035,41 @@ const SHOTS: {
     query: "room=dealership&cam=11.8,3.2,6.8,10.6,0.7,0",
   },
   { name: "jazz-club", query: "room=jazz-club" },
+  // the Meshy brass wall sculpture behind the band: from the floor, and from a table
+  { name: "jazz-club-stage", query: "room=jazz-club&cam=0,2.2,0.5,0,1.5,-7" },
+  {
+    name: "jazz-club-seated",
+    query: "room=jazz-club&cam=-1,1.5,3,0.5,1.6,-7",
+  },
   { name: "vinyl-vault", query: "room=vinyl-vault" },
+  // the sound crown (Meshy) arching behind the counter's clerk, from the shop floor
+  {
+    name: "vinyl-vault-crown",
+    query: "room=vinyl-vault&cam=2.2,2.0,3.4,5.8,1.3,-2.7",
+  },
   { name: "back-room", query: "room=back-room" },
+  // the Meshy sunburst fireplace on the south wall of the west lounge
+  {
+    name: "back-room-fireplace",
+    query: "room=back-room&cam=-1,2.2,0,-6.3,1,6",
+  },
+  {
+    name: "back-room-lounge",
+    query: "room=back-room&cam=-3,3,-3,-6.3,1,5.5",
+  },
   { name: "tiki-bar", query: "room=tiki-bar" },
   { name: "thrift-temple", query: "room=thrift-temple" },
+  // the Orchid Rail on the back wall, seen along the aisle between the round rack and the long rails
+  {
+    name: "thrift-temple-rail",
+    query: "room=thrift-temple&quality=low&cam=3.4,1.7,-2.2,3.6,1.0,-7.3",
+  },
   { name: "espresso-lab", query: "room=espresso-lab" },
+  // the Meshy roaster on the back counter, over the bar from the cafe floor
+  {
+    name: "espresso-lab-roaster",
+    query: "room=espresso-lab&cam=-1.2,2.3,1.4,1,1.5,-5.6",
+  },
   // a finished barista shift: empty cups count as wrong orders, so the shift
   // ends after eight and the panel shows the pay slip (game/shifts.ts)
   {
@@ -1967,6 +2143,57 @@ const SHOTS: {
       );
     },
   },
+  // a finished patrol: eight calls answered and the pay slip
+  {
+    name: "precinct-payslip",
+    query: "room=precinct",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Start patrol" }).click();
+      const panel = page.getByRole("region", { name: "Patrol" });
+      for (let i = 0; i < 8; i++) {
+        await expect(panel.getByLabel("Shift")).toContainText(`${i + 1}/8`);
+        await panel.getByRole("button", { name: /^Warn/ }).click();
+      }
+      await expect(
+        panel.getByRole("status").filter({ hasText: "Paid" }),
+      ).toContainText("Street XP");
+    },
+  },
+  // the careers menu with the Police career opened (a patrol shift worked)
+  {
+    name: "careers-menu-police",
+    query: "room=city&view=full",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            ...save,
+            shifts: { day: 0, today: 0, worked: { patrol: 4 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      const cop = page.locator("details[data-career='cop']");
+      await cop.locator("summary").click();
+      // open and showing its ranks, not just a visible summary
+      await expect(cop).toHaveAttribute("open", "");
+      await expect(cop).toContainText("Officer");
+      await cop.scrollIntoViewIfNeeded();
+    },
+  },
   { name: "hotel-rooftop", query: "room=hotel-rooftop" },
   { name: "bookshop", query: "room=bookshop" },
   { name: "patisserie", query: "room=patisserie" },
@@ -1976,12 +2203,107 @@ const SHOTS: {
   },
   { name: "clay-day", query: "room=pottery" },
   { name: "florist", query: "room=florist" },
+  // the Night-Bloom Fan on the counter, seen from where a shopper stands
+  {
+    name: "florist-fan",
+    query: "room=florist&quality=low&cam=0.4,1.9,0.2,1.0,1.4,-3.7",
+  },
   { name: "gallery", query: "room=gallery" },
+  {
+    name: "gallery-mobile",
+    query: "room=gallery&quality=low&cam=-0.9,1.7,4.6,-0.9,3.4,0.4",
+  },
+  {
+    name: "gallery-fold",
+    query: "room=gallery&quality=low&cam=-4.4,1.7,0.2,-7.6,1,-2.1",
+  },
   { name: "surf-shack", query: "room=surf-shack" },
   { name: "boardwalk-arcade", query: "room=boardwalk-arcade" },
+  // the trophy displays: each Meshy trophy with the floor and a wall or fixture round it
+  {
+    name: "karaoke-trophy",
+    query: "room=karaoke&quality=low&cam=1.0,1.8,3.9,5.5,1.2,0.5",
+  },
+  {
+    name: "speedway-trophy",
+    query: "room=speedway&quality=low&cam=-1.5,2.6,3.8,2.6,1.0,-4.6",
+  },
+  {
+    name: "boardwalk-arcade-trophy",
+    query: "room=boardwalk-arcade&quality=low&cam=5.4,1.7,5.6,6.05,1.2,2.1",
+  },
+  {
+    name: "surf-shack-trophy",
+    query: "room=surf-shack&quality=low&cam=2.2,1.9,5.8,4.8,1.45,4.45",
+  },
+  {
+    name: "skatepark-trophy",
+    query: "room=skatepark&quality=low&cam=1.0,4.6,4.5,4.7,2.9,-3.3",
+  },
+  {
+    name: "catwalk-trophy",
+    query: "room=catwalk&quality=low&cam=-1.2,1.9,5.2,-7,1.0,7.6",
+  },
+  // Little Manila's Meshy decor: Kamayan Hall's proscenium, centerpiece and cook-off trophy,
+  // and the Halo-Halo Haus crown over its door (seen from the sidewalk across the street)
+  {
+    name: "kamayan-proscenium",
+    query: "room=kamayan-hall&quality=low&cam=1.2,1.7,2.8,5.85,1.5,-2.2",
+  },
+  {
+    name: "kamayan-centerpiece",
+    query: "room=kamayan-hall&quality=low&cam=-2.6,2.0,0.9,-0.28,0.9,-1.6",
+  },
+  {
+    name: "kamayan-cookoff-trophy",
+    query: "room=kamayan-hall&quality=low&cam=3.4,1.7,-2.6,5.4,1.2,-5.3",
+  },
+  // seen from the sidewalk side of the missing front wall, the stand faces the street
+  {
+    name: "ube-bakery-window-display",
+    query: "room=ube-bakery&quality=low&cam=-2.0,1.5,7.8,-2.6,0.65,4.95",
+  },
+  {
+    name: "halo-halo-haus-crown",
+    query:
+      "room=city&at=-314,131&view=room&cam=-316,1.7,128,-310,4.8,135.4&quality=low&time=15:00",
+  },
+  // Beachside's Meshy decor on the deck: a conch shower at a beach access, a
+  // shell seat beside a bench, and both on the deck (the widest view); 15:30,
+  // not 15:00, because the parade sets off every 1.5 h from midnight and fills the lane
+  {
+    name: "beachside-conch-shower",
+    query:
+      "room=city&at=-1,296&view=room&cam=0.2,1.7,296,-1.2,1.3,289.4&quality=low&time=15:30",
+  },
+  {
+    name: "beachside-shell-seat",
+    query:
+      "room=city&at=82,296&view=room&cam=81.5,3.2,296,83,0.7,288.8&quality=low&time=15:30",
+  },
+  {
+    name: "beachside-deck-wide",
+    query:
+      "room=city&at=80,283.5&view=room&cam=82,3.2,281,66,0.8,289&quality=low&time=15:30",
+  },
+  // Lagoon Links' Meshy decor: the black-pearl shell on the concourse, and the
+  // copper shell cup on the scorecard, both seen from where a golfer stands
+  {
+    name: "lagoon-links-pearl",
+    query: "room=mini-golf&quality=low&cam=1.5,2.0,8.9,2.7,0.7,5.4",
+  },
+  {
+    name: "lagoon-links-shell-cup",
+    query: "room=mini-golf&quality=low&cam=3.0,1.7,8.7,4.0,1.3,7.4",
+  },
   { name: "drive-in", query: "room=drive-in" },
   { name: "wine-bar", query: "room=wine-bar" },
   { name: "video-store", query: "room=video-store" },
+  // the Laserdisc Crescent at the gondola's end, seen from the door side
+  {
+    name: "video-store-moon",
+    query: "room=video-store&quality=low&cam=1.6,2.3,5.7,-2.0,0.9,1.9",
+  },
   { name: "green-haze", query: "room=green-haze&adult=1" },
   { name: "piercing", query: "room=piercing" },
   // the jewelry case tab: a spot picked, the Earlobes' pieces with prices
@@ -2009,6 +2331,21 @@ const SHOTS: {
   { name: "stadium", query: "room=stadium" },
   { name: "velvet-room-full-look", query: "room=velvet-room&view=full" },
   { name: "velvet-room-detail", query: "room=velvet-room&view=detail" },
+  {
+    // the scalloped bar with its stools, and the moon crown behind the dancers
+    name: "velvet-room-bar",
+    query: "room=velvet-room&quality=low&cam=-1.4,1.9,3.9,-1.6,1.2,-3",
+  },
+  {
+    // the moon crown hung over the dance floor, seen from above and the south
+    name: "velvet-room-crown",
+    query: "room=velvet-room&quality=low&cam=-2.4,5.2,5.6,-2.4,2.4,1.5",
+  },
+  {
+    // the crescent banquette on the east wall, from the dance floor
+    name: "velvet-room-banquette",
+    query: "room=velvet-room&quality=low&cam=1.2,1.9,3.8,5,0.7,0.7",
+  },
   { name: "club-pulse-detail", query: "room=pulse&view=detail" },
   { name: "lesbian-bar-detail", query: "room=violet-hour&view=detail" },
   { name: "plaza-detail", query: "room=plaza&view=detail" },
@@ -2036,6 +2373,32 @@ const SHOTS: {
     name: "amusement-park-coaster",
     query: "room=amusement-park&ride=coaster",
     live: true,
+  },
+  {
+    // the Starlight's station roof and crest from the cobbled path, the queue portal below
+    name: "starlight-station",
+    query: "room=amusement-park&quality=low&cam=5.2,2.9,-27,-1.8,3.4,-36.5",
+  },
+  {
+    // through the queue portal to the boarding ring, the roof and crest over the track
+    name: "starlight-queue",
+    query: "room=amusement-park&quality=low&cam=-3.4,1.7,-29.4,-2.6,3.0,-36",
+  },
+  {
+    // the Mango Ube Comet cart in the west line of booths, from the midway's middle
+    name: "midway-cart",
+    query: "room=amusement-park&quality=low&cam=-3.6,2.4,-1.2,-10.9,1.1,-2",
+  },
+  {
+    // the star signal beside the lane to the toy train's station, from the lane's north end
+    name: "kiddie-signal",
+    query: "room=amusement-park&quality=low&cam=31.6,2.4,-11,30.3,1.2,-19",
+  },
+  {
+    // the marquee sculpture on its plinth, from the lane that runs to the Starship's ring
+    name: "starship-sculpture",
+    query:
+      "room=amusement-park&quality=low&cam=-16.4,2.6,-40.5,-17.35,1.4,-47.6",
   },
   {
     // Kiddie Land from the east lot: the toy train on its oval, the station
@@ -2185,6 +2548,111 @@ const SHOTS: {
       await page.reload();
       await expect(page.locator(".bubble")).toBeVisible({ timeout: 150_000 });
     },
+  },
+  // Little Manila's food street: the carinderia's patchwork canopy and the
+  // Turo-Turo's mango awning, from across the street and from the sidewalk
+  {
+    name: "little-manila-market-street",
+    query:
+      "room=city&quality=low&time=12:00&at=-327,56&cam=-326,2.2,50,-310,3.8,56",
+  },
+  {
+    name: "little-manila-market-sidewalk",
+    query:
+      "room=city&quality=low&time=12:00&at=-313,46&cam=-313.4,1.6,45,-310,3.4,54",
+  },
+  // Skyline B (#924, #925, #927): the Vesper Hotel's canopy and roof planters,
+  // City Trust's grille and the Skydeck's roof pavilion. Every camera is
+  // pinned. The street pieces are seen from the sidewalk; the roof pieces from
+  // up in the air, where OrbitControls levels a `view=room` camera to its
+  // target's height, so those pins sit at roof height.
+  {
+    name: "vesper-hotel-canopy",
+    query: "room=city&quality=low&time=12:00&at=32,36&cam=27,1.7,38,32,4,48",
+  },
+  {
+    name: "vesper-hotel-roof",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=32,36&cam=32,58,12,32,54,50",
+  },
+  {
+    name: "skydeck-roof",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=32,100&cam=32,40,98,32,36,114",
+  },
+  {
+    name: "skydeck-roof-dusk",
+    query:
+      "room=city&view=room&quality=low&time=19:30&at=60,100&cam=64,42,100,32,36,114",
+  },
+  // the night market's moon gate: from across the street at dusk, and from the
+  // cross street's sidewalk looking down the lane through its opening
+  {
+    name: "night-market-gate",
+    query:
+      "room=city&quality=low&time=20:30&at=322,53&cam=322.5,2.4,45,308.8,1.9,53",
+  },
+  {
+    name: "night-market-gate-sidewalk",
+    query:
+      "room=city&quality=low&time=12:00&at=313,53&cam=318,1.7,53,300,1.9,53",
+  },
+  // the Jade Tea House's lantern finial at dusk: from its sidewalk, and from
+  // a hundred meters down the avenue (the distant view)
+  {
+    name: "east-district-finial",
+    query:
+      "room=city&quality=low&time=19:30&at=210,9&cam=210,1.7,9,208.5,22,-16",
+  },
+  {
+    name: "east-district-finial-far",
+    query:
+      "room=city&quality=low&time=19:30&at=120,-4&cam=120,1.8,-3,214,17,-17.5",
+  },
+  // Skyline A (#920 to #923): each building's Meshy accent. Every camera is
+  // pinned (the default follow camera is not repeatable between runs). The
+  // roof pieces are seen from up in the air: OrbitControls levels a pinned
+  // camera to its target's height, so those pins sit at roof height. The
+  // facade pieces and the sundial are seen from the sidewalk.
+  {
+    name: "arcade-square-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-24,38&cam=-30,24,6,-30,21,52",
+  },
+  {
+    name: "arcade-square-bay",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-30,38&cam=-38,1.7,37,-30,9,48",
+  },
+  {
+    name: "glass-tower-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-158,-9&cam=-165,76,-14,-165,72,33",
+  },
+  {
+    name: "glass-tower-skyline-far",
+    query:
+      "room=city&view=room&quality=low&time=19:30&at=-60,0&cam=-60,78,-12,-165,70,33",
+  },
+  {
+    name: "museum-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-255,-9&cam=-262,26,-14,-262,22,24",
+  },
+  {
+    name: "museum-sundial",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-255,8&cam=-245.4,2.4,5,-247.6,2.2,20",
+  },
+  {
+    name: "exchange-block-skyline",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-160,96&cam=-168,32,85,-168,30,110",
+  },
+  {
+    name: "exchange-block-frieze",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=-152,96&cam=-156,1.7,95,-152,7,104",
   },
   { name: "city-street", query: "room=city&view=full&time=12:00&at=45,11" },
   // Fixed, human-scale compositions for the dream-city architecture review.
@@ -2904,6 +3372,23 @@ const SHOTS: {
     act: furnitureReady,
   },
   {
+    // the thunderstorm at midday: forced storm weather over Downtown Plaza, 100 s in
+    // (full strength; held under a lightning-free moment is not guaranteed,
+    // the steady storm lighting is what the shot judges)
+    name: "city-storm",
+    query: "room=city&view=room&time=14:00&storm=100&at=0,24&cam=0,2,30,0,30,8",
+    act: furnitureReady,
+  },
+  {
+    // the blackout: signs, windows and lamps dark along the plaza, emergency
+    // lights flickering blue-white and the substation beacon (100 s in, at
+    // the bottom of the sag)
+    name: "city-blackout",
+    query:
+      "room=city&view=room&time=23:30&blackout=100&at=36,22&cam=30,5,30,44,3,14",
+    act: furnitureReady,
+  },
+  {
     // police chase: squad cars in pursuit of a fleeing sports car through Gallery Row
     name: "city-chase-run",
     query:
@@ -3172,7 +3657,7 @@ const SHOTS: {
       await expect(page.getByRole("dialog", { name: "City map" })).toBeVisible({
         timeout: 120_000,
       });
-      const cal = page.locator(".city-calendar");
+      const cal = page.getByRole("region", { name: "Events", exact: true });
       await expect(cal).toBeVisible();
       await cal.scrollIntoViewIfNeeded();
     },
@@ -3286,6 +3771,84 @@ const SHOTS: {
       ).toBeVisible({ timeout: 30_000 });
     },
   },
+  inviteShot(
+    "party-invite",
+    "party",
+    "party",
+    "{ invite: who }",
+    "Party invite",
+  ),
+  inviteShot(
+    "duel-invite",
+    "duel",
+    "duel",
+    "{ invite: { ...who, seed: 1 } }",
+    "Card game invite",
+  ),
+  inviteShot(
+    "race-invite",
+    "raceFriend",
+    "raceFriend",
+    '{ ask: { ...who, track: "neon-oval" } }',
+    "Race invite",
+  ),
+  inviteShot("ride-invite", "ride", "ride", "{ offer: who }", "Ride offer"),
+  inviteShot(
+    "together-invite",
+    "together",
+    "pairUp",
+    '{ invite: { ...who, e: "hug" } }',
+    "Emote invite",
+  ),
+  inviteShot(
+    "cook-off-invite",
+    "cookOff",
+    "cookOff",
+    "{ invite: { ...who, seed: 1 } }",
+    "Cook-off invite",
+  ),
+  {
+    // a friend's card: race, do-together and report/block menus
+    name: "peer-card",
+    query: "room=city&view=full&online=1",
+    viewport: { width: 1280, height: 1000 },
+    before: async (page) => {
+      await page.route("**/api/**", (route) =>
+        route.fulfill({ status: 404, body: "{}" }),
+      );
+    },
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/net/peerCard.ts').then((m) => m.peerCard.set({ open: { id: 'u_' + 'a'.repeat(20), name: 'Vela' } }))",
+      );
+      await expect(
+        page.getByRole("region", { name: "Vela's card" }),
+      ).toBeVisible({ timeout: 60_000 });
+    },
+  },
+  {
+    // 18+ dev preview: dispensary menu with the pouch opened after a buy
+    name: "weed-shop-panel",
+    query: "room=green-haze&adult=1",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      const shop = page.getByRole("region", { name: "Dispensary" });
+      await shop.getByRole("button", { name: "Buy Sativa joint" }).click();
+      await page.getByRole("button", { name: "Pouch (1)" }).click();
+      await expect(
+        page.getByRole("button", { name: /^Use Sativa joint/ }),
+      ).toBeVisible({ timeout: 60_000 });
+    },
+  },
   {
     // crazy eights card table against an NPC
     name: "card-table",
@@ -3317,9 +3880,9 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.getByRole("button", { name: "Practice at the shelf" }).click();
-      await expect(page.locator(".shoplift-panel")).toBeVisible({
-        timeout: 120_000,
-      });
+      await expect(
+        page.getByRole("region", { name: "Practice shelf", exact: true }),
+      ).toBeVisible();
     },
   },
   {
@@ -3342,20 +3905,8 @@ const SHOTS: {
     // first-visit walkthrough card
     name: "onboarding",
     query: "room=city",
+    before: firstVisit,
     act: async (page) => {
-      await page.evaluate(() => {
-        const key = "daydaze-save-v1";
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-        const save: Record<string, unknown> =
-          typeof parsed === "object" && parsed !== null
-            ? Object.fromEntries(Object.entries(parsed))
-            : {};
-        localStorage.setItem(
-          key,
-          JSON.stringify({ ...save, onboarded: false }),
-        );
-      });
-      await page.reload();
       await expect(
         page.getByRole("dialog", { name: "Welcome to Daydaze" }),
       ).toBeVisible({ timeout: 120_000 });
@@ -3365,20 +3916,8 @@ const SHOTS: {
     // the walkthrough's look step: the starter grid
     name: "onboarding-looks",
     query: "room=city",
+    before: firstVisit,
     act: async (page) => {
-      await page.evaluate(() => {
-        const key = "daydaze-save-v1";
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-        const save: Record<string, unknown> =
-          typeof parsed === "object" && parsed !== null
-            ? Object.fromEntries(Object.entries(parsed))
-            : {};
-        localStorage.setItem(
-          key,
-          JSON.stringify({ ...save, onboarded: false }),
-        );
-      });
-      await page.reload();
       const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
       await welcome
         .getByRole("button", { name: "Next" })
@@ -3644,6 +4183,14 @@ const SHOTS: {
     name: "hud-city",
     query: "room=city&view=full&time=12:00",
     live: true,
+    act: cityReady,
+  },
+  // standing inside the karaoke walk-in (walkIns.ts): the HUD, venue audio
+  // and visit rules there differ from the street
+  {
+    name: "city-walk-in-karaoke",
+    live: true,
+    query: "room=city&view=full&time=12:00&at=119.8,66",
     act: cityReady,
   },
   {
@@ -4656,7 +5203,10 @@ const tourExtra = pickableShots(
     .map((d) => d.name),
 );
 
-if (process.argv[2] === "--matrix") {
+if (process.argv[2] === "--list-spots") {
+  // valid `spot=<id>` values, so callers can check ids before dispatching the workflow
+  console.log(spotIds().join("\n"));
+} else if (process.argv[2] === "--matrix") {
   // the workflow's plan: `--matrix "<tokens>" <shards>` prints
   // [{"shard":0,"shots":"<tokens>"}, ...]; a bad token fails here, before a browser starts
   const tokens = (process.argv[3] ?? "").split(/\s+/).filter(Boolean);
@@ -4681,7 +5231,9 @@ if (process.argv[2] === "--matrix") {
   ];
   const { chromium, expect: playwrightExpect } =
     await import("@playwright/test");
-  expect = playwrightExpect;
+  // SwiftShader can hold the main thread for tens of seconds on a full city
+  // frame, past Playwright's 5 s expect and 30 s action defaults
+  expect = playwrightExpect.configure({ timeout: 120_000 });
   const browser = await chromium.launch({
     args: [
       "--use-gl=angle",
@@ -4696,6 +5248,7 @@ if (process.argv[2] === "--matrix") {
       isMobile: shot.touch ?? false,
       hasTouch: shot.touch ?? false,
     });
+    page.setDefaultTimeout(120_000);
     page.on("pageerror", (e) => console.error("page error:", e.message));
     // a fresh save would show the first-visit walkthrough in every shot
     await page.addInitScript(() => {
@@ -4716,8 +5269,11 @@ if (process.argv[2] === "--matrix") {
     // the lineup page renders its still frames on its own: no tier flag
     // Keep city captures repeatable across calendar days.
     const params = new URLSearchParams(shot.query);
+    // (a held storm event brings its own weather, so it is left unpinned)
     const weather =
-      params.get("room") === "city" && !params.has("weather")
+      params.get("room") === "city" &&
+      !params.has("weather") &&
+      !params.has("storm")
         ? "&weather=clear"
         : "";
     const url = shot.lineup

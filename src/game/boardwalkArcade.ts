@@ -31,6 +31,10 @@ export const CLAW = { x0: -8.6, x1: -7.2, z0: -3, z1: -1.6 } as const;
 export const PINBALLS: readonly number[] = [-6.4, -4.8];
 export const PINBALL_Z = { z0: 1.4, z1: 2.8 } as const;
 export const COUNTER = { x0: 5.6, x1: 8.6, z0: 1.6, z1: 2.6 } as const;
+/** Where the Blacklight Roll trophy stands: on the glass case, at the counter's
+ * lane end (`y` is the case's top). It sits inside COUNTER's footprint, which
+ * BLOCKERS keep solid, so it needs no blocker of its own. */
+export const TROPHY_SPOT = { x: 6.05, z: 2.1, y: 1.2 } as const;
 /** The attendant stands behind the counter, the prize shelves behind her. */
 export const ATTENDANT: Vec2 = [7.1, 1];
 export const SHELVES = { x0: 5.6, x1: 8.6, z0: -0.3, z1: 0.2 } as const;

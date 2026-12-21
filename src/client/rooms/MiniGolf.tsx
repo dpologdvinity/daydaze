@@ -9,8 +9,11 @@ import {
   HOLE_XS,
   holeToRoom,
   HUT,
+  PEARL_SHELL,
+  SCORE_CUP,
   TEE_Z,
 } from "../../game/lagoonLinks.ts";
+import { meshyDir } from "../../game/meshyModels.ts";
 import {
   BALL_RADIUS,
   CUP_RADIUS,
@@ -29,11 +32,13 @@ import { buildLinks, HUB } from "./minigolf/build.ts";
 import { distantSkyline, WINDOWS } from "./real/outdoor.ts";
 import { RoofSky } from "./real/RoofSky.tsx";
 import { ShopSet } from "./real/ShopSet.tsx";
+import { AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { hdr } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { Palm } from "./shared/Palm.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { Prop } from "./shared/Prop.tsx";
 import { Batch } from "./shared/batch.ts";
 import { plant, stringLights } from "./shared/details.ts";
 import { surface } from "../city/worldTexture.ts";
@@ -283,6 +288,39 @@ function Torches() {
   );
 }
 
+/**
+ * The Meshy decor: a black-pearl shell by the scorecard (solid, see
+ * PEARL_SHELL) and the copper shell cup on the card. Each is its own
+ * AssetSlot, so a model that fails to load leaves the course and the
+ * pearl's blocker standing.
+ */
+function MeshyDecor() {
+  return (
+    <>
+      <AssetSlot>
+        <Prop
+          model="lagoon-links-pearl-obstacle"
+          dir={meshyDir("lagoon-links-pearl-obstacle")}
+          position={[PEARL_SHELL.x, 0, PEARL_SHELL.z]}
+          width={PEARL_SHELL.width}
+          depth={PEARL_SHELL.depth}
+          height={PEARL_SHELL.height}
+        />
+      </AssetSlot>
+      <AssetSlot>
+        <Prop
+          model="lagoon-links-shell-cup"
+          dir={meshyDir("lagoon-links-shell-cup")}
+          position={[SCORE_CUP.x, SCORE_CUP.y, SCORE_CUP.z]}
+          width={SCORE_CUP.width}
+          depth={SCORE_CUP.depth}
+          height={SCORE_CUP.height}
+        />
+      </AssetSlot>
+    </>
+  );
+}
+
 /** The ball, the aim line and the camera for the hole in play. While a
  * round is on this holds the camera: behind the ball along the aim, then
  * riding after it as it rolls. */
@@ -467,6 +505,7 @@ export function MiniGolf({ onPick }: { onPick: PickHandler }) {
         />
       ))}
       <Torches />
+      <MeshyDecor />
       <Play />
       {/* the bench and the starter's hut */}
       <mesh position={[BENCH[0], 0.42, BENCH[1]]} material={TEAK}>

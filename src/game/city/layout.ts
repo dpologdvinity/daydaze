@@ -7,6 +7,8 @@ import type { WalkArea } from "../areaTypes.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
 import { WALK_INS, walkInFor } from "./walkIns.ts";
 import { FOOD_BLOCKERS } from "./vendors.ts";
+import { BEACHSIDE_DECOR_BLOCKERS } from "./beachsideDecor.ts";
+import { DECOR_BLOCKERS } from "./meshyDecor.ts";
 import { MARKET, MARKET_BLOCKERS } from "./nightMarket.ts";
 import { DOG_PARK_BLOCKERS } from "./dogPark.ts";
 import { MARKET_BLOCKERS as FARMERS_BLOCKERS } from "./farmersMarket.ts";
@@ -2570,10 +2572,14 @@ export const BASE_SOLIDS: readonly (readonly Vec2[])[] = [
   ),
   ...MARKET_BLOCKERS,
   ...FOOD_BLOCKERS,
+  // Meshy decor with a foot on the ground (the night market's moon gate)
+  ...DECOR_BLOCKERS,
   ...PARK_BLOCKERS,
   ...DOG_PARK_BLOCKERS,
   ...FARMERS_BLOCKERS,
   ...BOARDWALK_BLOCKERS,
+  // Meshy conch showers and shell seats on the deck
+  ...BEACHSIDE_DECOR_BLOCKERS,
   // gas station mini-marts and pump islands
   ...GAS_BLOCKERS,
 ];

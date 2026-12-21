@@ -7,7 +7,7 @@ the product and its rules, [docs/VISION.md](docs/VISION.md).
 
 ## Setup
 
-- Node.js 22.18 or newer (`.nvmrc` pins 26; `nvm use` picks it up).
+- Node.js 22.19 or newer (`.nvmrc` pins 26; `nvm use` picks it up).
 - `npm install`
 - For the browser tests, once: `npx playwright install chromium`.
 - For online play locally:
@@ -36,7 +36,7 @@ every push and pull request to `main` and fails fast. A pull request merges
 once it has no conflicts with `main` and every required check passes; turn
 on auto-merge (the `automerge` workflow does it for every PR that is not a
 draft, once CodeRabbit's check completes successfully, neutrally or as `SKIPPED`
-and Sourcery review succeeds on the current head. After 30 minutes without
+and Sourcery review succeeds or is skipped (its review limit) on the current head. After 30 minutes without
 those results, it warns and leaves auto-merge disabled; by hand, wait for
 the same outcomes on both checks, then
 `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`). It does not
@@ -91,15 +91,16 @@ the matching floor in the same commit (round down, then take one point off),
 never lower one to get a change through; to lower a floor, say why in the
 pull request.
 
-### Pre-commit hook
+### Git hooks
 
-`npm install` installs a [lefthook](https://lefthook.dev) pre-commit hook
-(`lefthook.yml`; it also works in git worktrees). On staged files only, in
-parallel, it runs Prettier `--check` (fix with `npm run format`), ESLint on
-`*.{js,mjs,ts,tsx}`, `gitleaks git --staged` and actionlint on staged
-workflows. The last two are skipped with a message if the binary is not
-installed. It runs no typecheck or tests: CI runs the full checks anyway. In an
-emergency, skip it with `LEFTHOOK=0 git commit` or `git commit --no-verify`.
+`npm install` installs [lefthook](https://lefthook.dev) hooks
+(`lefthook.yml`; they also work in git worktrees). On commit, on staged files
+only, in parallel, it runs Prettier `--check` (fix with `npm run format`),
+`gitleaks git --staged` and actionlint on staged workflows. The last two are
+skipped with a message if the binary is not installed. ESLint (75-180 s,
+type-aware) runs once per push on the pushed files, not on every commit. No
+typecheck or tests: CI runs the full checks anyway. In an emergency, skip the
+hooks with `LEFTHOOK=0 git commit` / `git push` or `--no-verify`.
 
 Browser and server suites are slower; run the parts you touched:
 

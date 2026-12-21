@@ -12,6 +12,7 @@ import {
   galleryMarkdown,
   parseStats,
   shard,
+  spotIds,
 } from "./shot-plan.ts";
 
 const known = (n: string) => n === "yacht" || n === "club-pulse";
@@ -68,6 +69,20 @@ test("a bad query is rejected before any browser starts", () => {
     "spot=nowhere",
   ])
     assert.throws(() => expandShots([bad], known), /bad shots/, bad);
+});
+
+test("an unknown spot id lists close building ids", () => {
+  const [id] = spotIds();
+  assert.ok(id);
+  const part = id.slice(0, 4);
+  assert.throws(() => expandShots([`spot=${part}`], known), /did you mean/);
+  assert.throws(
+    () => expandShots([`spot=${id}zz`], known),
+    (e: Error) =>
+      e.message.split("did you mean: ")[1]?.split(", ").includes(id) === true ||
+      e.message.includes(`${id}?`),
+  );
+  assert.throws(() => expandShots(["spot=qqqq"], known), /--list-spots/);
 });
 
 test("turn=N gives N evenly spaced headings named -NN", () => {

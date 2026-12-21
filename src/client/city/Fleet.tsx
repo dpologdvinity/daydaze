@@ -54,11 +54,14 @@ export function Fleet({
   fleet,
   waterY,
   night,
+  power = 1,
   far = false,
 }: {
   fleet: readonly ShipSpec[];
   waterY: number;
   night: number;
+  /** The grid's power (1; less in a blackout): scales the lit windows only. */
+  power?: number;
   far?: boolean;
 }): JSX.Element {
   const calm = useReducedMotion();
@@ -90,9 +93,9 @@ export function Fleet({
     for (const parts of hulls.values())
       for (const { material } of parts) {
         material.color.setScalar(1 - NIGHT_DIM * night);
-        material.emissiveIntensity = night * NIGHT_GLOW;
+        material.emissiveIntensity = night * power * NIGHT_GLOW;
       }
-  }, [hulls, night]);
+  }, [hulls, night, power]);
   // browser tests and the screenshot script wait for the ships to be in
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {

@@ -134,23 +134,23 @@ shows `data-car-hit` (the outcome), `data-walker-hit` (her index) and
 
 These work in any build, without the panel:
 
-| Flag                                                                                                                          | What it does                                                                                                                                                                             |
-| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `?room=<id>`                                                                                                                  | Start in a room (ids in `src/game/rooms.ts`).                                                                                                                                            |
-| `?at=x,z&yaw=r`                                                                                                               | Start at a spot in that room.                                                                                                                                                            |
-| `?spot=<building-id>`                                                                                                         | Start in the city in front of that building, back to its door so `view=full` frames it (ids in `src/game/city/layout.ts`; `spots.ts`). `&yaw=r` still turns you.                         |
-| `?view=room\|full\|face\|detail`                                                                                              | Start with that camera view.                                                                                                                                                             |
-| `?time=HH:MM`                                                                                                                 | Pin the city's hour (and the sky in indoor windows). The city runs on New York time for every player, so `HH:MM` is New York time. Shift pay uses the real city clock even in a preview. |
-| `?weather=rain\|storm\|snow\|clear`                                                                                           | Force an outdoor weather state at any city hour.                                                                                                                                         |
-| `?night=<id>`                                                                                                                 | Start an hour into a club night (ids in `src/game/events.ts`).                                                                                                                           |
-| `?fireworks=<s>`, `?parade=<s>`, `?pride=<s>`, `?danceoff=<s>`, `?heist=<s>`, `?chase=<s>`, `?flashmob=<s>`, `?celebrity=<s>` | Hold that event's clock `s` seconds into a run.                                                                                                                                          |
-| `?heistend=caught\|escape`                                                                                                    | Selects how a held preview heist ends (`eventClocks.ts`).                                                                                                                                |
-| `?quality=low\|high\|ultra`                                                                                                   | Force a quality tier.                                                                                                                                                                    |
-| `?still=1`                                                                                                                    | Render a few frames and stop (for screenshots).                                                                                                                                          |
-| `?timescale=0.1`                                                                                                              | Slow the player and every doll (for frame strips).                                                                                                                                       |
-| `?debug=1`                                                                                                                    | Room jump buttons (used by the Playwright tests).                                                                                                                                        |
-| `?online=1`                                                                                                                   | Online play (needs `npm run dev:server`).                                                                                                                                                |
-| `?adult=1`                                                                                                                    | Dev-only preview of the 18+ venues.                                                                                                                                                      |
+| Flag                                                                                                                                                         | What it does                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `?room=<id>`                                                                                                                                                 | Start in a room (ids in `src/game/rooms.ts`).                                                                                                                                            |
+| `?at=x,z&yaw=r`                                                                                                                                              | Start at a spot in that room.                                                                                                                                                            |
+| `?spot=<building-id>`                                                                                                                                        | Start in the city in front of that building, back to its door so `view=full` frames it (ids in `src/game/city/layout.ts`; `spots.ts`). `&yaw=r` still turns you.                         |
+| `?view=room\|full\|face\|detail`                                                                                                                             | Start with that camera view.                                                                                                                                                             |
+| `?time=HH:MM`                                                                                                                                                | Pin the city's hour (and the sky in indoor windows). The city runs on New York time for every player, so `HH:MM` is New York time. Shift pay uses the real city clock even in a preview. |
+| `?weather=rain\|storm\|snow\|clear`                                                                                                                          | Force an outdoor weather state at any city hour.                                                                                                                                         |
+| `?night=<id>`                                                                                                                                                | Start an hour into a club night (ids in `src/game/events.ts`).                                                                                                                           |
+| `?fireworks=<s>`, `?parade=<s>`, `?pride=<s>`, `?danceoff=<s>`, `?heist=<s>`, `?chase=<s>`, `?storm=<s>`, `?blackout=<s>`, `?flashmob=<s>`, `?celebrity=<s>` | Hold that event's clock `s` seconds into a run.                                                                                                                                          |
+| `?heistend=caught\|escape`                                                                                                                                   | Selects how a held preview heist ends (`eventClocks.ts`).                                                                                                                                |
+| `?quality=low\|high\|ultra`                                                                                                                                  | Force a quality tier.                                                                                                                                                                    |
+| `?still=1`                                                                                                                                                   | Render a few frames and stop (for screenshots).                                                                                                                                          |
+| `?timescale=0.1`                                                                                                                                             | Slow the player and every doll (for frame strips).                                                                                                                                       |
+| `?debug=1`                                                                                                                                                   | Room jump buttons (used by the Playwright tests).                                                                                                                                        |
+| `?online=1`                                                                                                                                                  | Online play (needs `npm run dev:server`).                                                                                                                                                |
+| `?adult=1`                                                                                                                                                   | Dev-only preview of the 18+ venues.                                                                                                                                                      |
 
 ### Test and screenshot flags
 
@@ -213,16 +213,32 @@ list of tokens (the language is in `scripts/shot-plan.ts`):
 | ------------------------------------------------- | ------------------------------------------------------------------- |
 | `yacht`                                           | A named shot from the `SHOTS` registry in `scripts/screenshots.ts`. |
 | `room=city&at=10,5&yaw=1.57&view=full&time=21:00` | Any URL flags above; named by its slug (`room-city-at-10-5-...`).   |
-| `spot=pulse&view=full`                            | In front of a building.                                             |
+| `spot=pulse&view=full`                            | In front of a building, the full look the tour uses.                |
 | `all-rooms`, `all-spots`, `tour`                  | Every all-ages room; every building with a door; both.              |
 
 A query token can also carry `name=<slug>` (the file name), `turn=N` (N
 headings evenly around, named `-00` to `-NN`; needs `at=` or `spot=`) and
 `w=1920&h=1080` (the viewport; add `quality=high` for docs and store pages).
-An unknown name or a bad token fails the run before a browser starts.
+Always add `view=full` to a `spot=` token: without it the shot uses the default
+camera, not the full-facade framing the tour uses (`spot=<id>&view=full`).
+Tune the framing with `dist`, `pitch`, `fov` and `height` as needed.
+An unknown name or a bad token fails the run before a browser starts. List
+the valid `spot=` ids first with
+`node --experimental-strip-types scripts/screenshots.ts --list-spots`; an
+unknown id's error names the close ones.
+
+Before adding a registry entry for a new `spot=` or door shot, try two or three
+framings in one dispatch as raw queries (vary `dist`, `pitch`, `fov` and
+`height`; see `src/client/flags.ts`), e.g.
+`spot=city-precinct&view=full&dist=12&pitch=10 spot=city-precinct&view=full&dist=20&pitch=15&fov=50`
+(`dist`, `pitch` and `height` only apply with a close-up `view=`; the default
+`room` view ignores them, and `pitch` is in degrees).
+Keep the one that shows the whole facade, sign and door, with the avatar not
+covering it. `view=full` with no `dist` puts the camera on the avatar and can cut
+the sign off.
 
 ```bash
-gh workflow run screenshots.yml --ref feat/x -f shots="spot=pulse&turn=8 room=pulse&w=1920&h=1080&quality=high"
+gh workflow run screenshots.yml --ref feat/x -f shots="spot=pulse&view=full&turn=8 room=pulse&w=1920&h=1080&quality=high"
 ```
 
 Each run publishes its branch's folder to the `screenshots` branch, a README
@@ -393,3 +409,13 @@ next to it). If it needs the scene, read `canvas` from `store.ts`. If it
 must run inside the Canvas, add an entry to `actions` and fill it in
 `DevProbe.tsx`. Call `patch({})` after editing a live object so the panel
 redraws.
+
+## Character appearance editor
+
+Open **Open Character Lab** from the development wardrobe, or visit
+`/?lab=character` on the development server. Fit hair, clothing and independent
+jewelry slots, edit color/transparency/materials, adjust body and face
+proportions, and drop local GLBs into the studio. Presets and settings exports
+keep experiments; **Save to code** writes the validated appearance source file.
+See [Character Lab](character-lab.md) for controls, source-saving behavior and
+import limitations. The editor and its source writer are development-only.

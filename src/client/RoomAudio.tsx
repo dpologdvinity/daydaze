@@ -22,7 +22,7 @@ import { submergedView } from "./world/submerged.ts";
 import { preloadSounds, setFileAmbience } from "../audio/soundFiles.ts";
 import { cityHour } from "./city/daylight.ts";
 import type { RoomId } from "../game/rooms.ts";
-import { useInPark, useNeighborhood } from "./city/here.ts";
+import { useInPark, useNeighborhood, useVenue } from "./city/here.ts";
 import { musicPick } from "./musicPick.ts";
 import { carExtras } from "./city/carExtras.ts";
 
@@ -116,7 +116,15 @@ const AMBIENCE: Partial<Record<RoomId, Ambience>> = {
  * and the master mute. Browsers only start audio from a gesture, so nothing
  * plays until the first tap or key press.
  */
-export function RoomAudio({ room, muted }: { room: RoomId; muted: boolean }) {
+export function RoomAudio({
+  room: transportRoom,
+  muted,
+}: {
+  room: RoomId;
+  muted: boolean;
+}) {
+  // walking into a city venue plays that venue's music and sounds (#668)
+  const room = useVenue(transportRoom);
   const [unlocked, setUnlocked] = useState(false);
   const neighborhood = useNeighborhood();
   const inPark = useInPark();

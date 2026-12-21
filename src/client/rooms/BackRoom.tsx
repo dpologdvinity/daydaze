@@ -4,24 +4,29 @@
 // bare Edison bulbs and candles, and Odette the bartender. The shell, bar,
 // booths and piano are one merged Kit (./backroom/build.ts); stools, chairs,
 // barrels, the rotary phone and a marble bust are Poly Haven models. Bounds
-// come from the room's game module.
+// come from the room's game module. The west lounge's south wall carries a
+// Meshy sunburst fireplace.
 
 import { Suspense, useMemo, type JSX } from "react";
 import {
+  ARMCHAIR,
   BAR,
   BARTENDER,
   BOOTHS,
   BOUNDS,
+  FIREPLACE,
   STOOL_XS,
   STOOL_Z,
 } from "../../game/backRoom.ts";
 import type { Look } from "../../game/look.ts";
+import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Kit } from "./food/real/kit.ts";
 import { hexTileMap } from "./real/bar.ts";
 import { buildBackRoom, SHELVES } from "./backroom/build.ts";
-import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { AssetBoundary, AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Bottles } from "./shared/Bottles.tsx";
+import { hdr } from "./shared/materials.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
@@ -186,8 +191,8 @@ export function BackRoom({ onPick }: { onPick: PickHandler }): JSX.Element {
             width={0.9}
             depth={0.9}
             height={0.9}
-            yaw={Math.PI / 2 + 0.5}
-            position={[-5.6, 0, 3.6]}
+            yaw={ARMCHAIR.yaw}
+            position={[ARMCHAIR.at[0], 0, ARMCHAIR.at[1]]}
           />
           <Prop
             model="vintage_suitcase"
@@ -200,6 +205,51 @@ export function BackRoom({ onPick }: { onPick: PickHandler }): JSX.Element {
           />
         </Suspense>
       </AssetBoundary>
+      {/* the Meshy sunburst fireplace on the south wall of the west lounge, its
+          front (+z in the model) turned north to the room; its copper is
+          toned down so the Edison bulbs light it instead of leaving it black.
+          The fire sits in the same slot, so it never floats without its surround */}
+      <AssetSlot>
+        <Prop
+          model="back-room-sunburst-fireplace"
+          dir={meshyDir("back-room-sunburst-fireplace")}
+          width={FIREPLACE.width}
+          depth={FIREPLACE.depth}
+          height={FIREPLACE.height}
+          metalness={0.3}
+          yaw={Math.PI}
+          position={[FIREPLACE.x, 0, z1 - FIREPLACE.depth / 2]}
+        />
+        {/* a fire in the firebox: a bed of coals, two logs and flames, all
+            unlit meshes (no real light) */}
+        <group position={[FIREPLACE.x, 0.22, z1 - 0.3]}>
+          <mesh>
+            <boxGeometry args={[0.8, 0.08, 0.3]} />
+            <meshBasicMaterial color={hdr("#b8400f", 1.3)} toneMapped={false} />
+          </mesh>
+          {[-0.08, 0.08].map((z) => (
+            <mesh key={z} position={[0, 0.1, z]} rotation-z={Math.PI / 2}>
+              <cylinderGeometry args={[0.06, 0.06, 0.7, 8]} />
+              <meshStandardMaterial color="#2a1a10" roughness={0.9} />
+            </mesh>
+          ))}
+          {[
+            [-0.18, 0.32],
+            [0.02, 0.44],
+            [0.2, 0.3],
+          ].map(([x, h]) => (
+            <mesh key={x} position={[x, 0.16 + (h ?? 0) / 2, 0]}>
+              <coneGeometry args={[0.1, h ?? 0.3, 8]} />
+              <meshBasicMaterial
+                color={hdr(x === 0.02 ? "#ffb02e" : "#ff6a2a", 2.2)}
+                toneMapped={false}
+                transparent
+                opacity={0.92}
+              />
+            </mesh>
+          ))}
+        </group>
+      </AssetSlot>
       <VenueFolk room="back-room" />
       <VenueChats room="back-room" />
       <TalkingNpc
