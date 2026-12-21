@@ -5,12 +5,19 @@ import { simulateWalk } from "../../scripts/walk-sim.ts";
 import { ROOMS, type RoomDefinition, type Spawn } from "./rooms.ts";
 import { SEATS, type Seat } from "./seats.ts";
 
-function assertReachable(room: RoomDefinition, seat: Seat, spawn: Spawn) {
+function assertReachable(
+  room: RoomDefinition,
+  seat: Seat,
+  spawn: Spawn,
+  known?: { todo: (message: string) => void; reason: string },
+) {
   const { arrived, summary } = simulateWalk(room, spawn, seat.approach);
-  assert.ok(
-    arrived,
-    `${room.id}/${seat.id} ${summary} heading for (${seat.approach.join(", ")})`,
-  );
+  const message = `${room.id}/${seat.id} ${summary} heading for (${seat.approach.join(", ")})`;
+  // A known failure is marked todo from inside the body instead of with the
+  // `todo` option: the option still emits a <failure> in the JUnit report,
+  // which Codecov counts as a failing test on every PR.
+  if (!arrived && known) return known.todo(`${known.reason}: ${message}`);
+  assert.ok(arrived, message);
 }
 
 const knownFailures = new Map([
@@ -28,13 +35,15 @@ const knownFailures = new Map([
 for (const seat of SEATS) {
   if (seat.room === "city") continue;
   const room = ROOMS[seat.room];
-  test(
-    `${room.id}/${seat.id} is reachable from spawn`,
-    { todo: knownFailures.get(seat.id) ?? false },
-    () => {
-      assertReachable(room, seat, room.spawn);
-    },
-  );
+  test(`${room.id}/${seat.id} is reachable from spawn`, (t) => {
+    const reason = knownFailures.get(seat.id);
+    assertReachable(
+      room,
+      seat,
+      room.spawn,
+      reason === undefined ? undefined : { todo: (m) => t.todo(m), reason },
+    );
+  });
 }
 
 const city = ROOMS.city;
