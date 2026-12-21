@@ -4841,7 +4841,8 @@ test("Plate Rush orders a dish and the courier drops it in hand", async ({
   expect(errors).toEqual([]);
 });
 
-test("weed munchies: delivered food and water relieve needs only at 18+", async ({
+// fixme: detaches its frame and times out in CI on unrelated PRs (#1141)
+test.fixme("weed munchies: delivered food and water relieve needs only at 18+", async ({
   page,
 }) => {
   test.setTimeout(420_000);
