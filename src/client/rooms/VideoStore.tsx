@@ -28,6 +28,7 @@ import { VenueChats } from "./shared/VenueChats.tsx";
 import { VenueFolk } from "./shared/VenueFolk.tsx";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { spineMesh } from "./real/shop.ts";
+import { MoonDisplay } from "./video/MeshyDecor.tsx";
 import {
   CASE_COLORS,
   H,
@@ -167,6 +168,7 @@ export function VideoStore({
       />
       <PortalPads room={ROOMS["video-store"]} color="#4fe3ff" />
       <primitive object={store.group} />
+      <MoonDisplay />
       <ShopSet
         model="Television_01"
         width={0.62}

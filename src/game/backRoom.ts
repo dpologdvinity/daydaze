@@ -35,6 +35,22 @@ export const BOOTHS: readonly { table: Vec2 }[] = [
 /** The piano in the west corner. */
 export const PIANO = { x0: -7.8, x1: -6.2, z0: -1, z1: 1.2 } as const;
 
+/** The sunburst fireplace (Meshy "Cinder Rose") against the south wall in the
+ * west lounge, its front toward the room. The surround is 2.4 m wide and
+ * `depth` deep at the floor, 1.87 m tall, and stands clear of the bookcase
+ * door to its east and the armchair, which turns to face the hearth. */
+export const FIREPLACE = {
+  x: -6.3,
+  width: 2.4,
+  depth: 0.611,
+  height: 1.868,
+} as const;
+/** The lounge armchair and the way it faces (the hearth, south-south-west). */
+export const ARMCHAIR: { at: Vec2; yaw: number } = {
+  at: [-5.6, 3.6],
+  yaw: -0.3,
+};
+
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -45,5 +61,11 @@ export const FLOOR: readonly Vec2[] = box(
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BAR.x0, BAR.z0, BAR.x1, BAR.z1),
   box(PIANO.x0, PIANO.z0, PIANO.x1, PIANO.z1),
+  box(
+    FIREPLACE.x - FIREPLACE.width / 2,
+    BOUNDS.z1 - FIREPLACE.depth,
+    FIREPLACE.x + FIREPLACE.width / 2,
+    BOUNDS.z1,
+  ),
   ...BOOTHS.map(({ table: [x, z] }) => box(x - 0.6, z - 0.5, x + 1.6, z + 0.5)),
 ];

@@ -122,8 +122,10 @@ jobs:
   browser:
     needs: plan
     if: ${{ !cancelled() }}
-    # Leave time for reporting and artifact uploads on slower SwiftShader runners.
-    timeout-minutes: 60
+    # A loaded SwiftShader runner took 60+ min for a shard that normally takes
+    # 32-45 (#1094). The test step has its own, shorter limit, so a slow shard
+    # still has time left to upload its report.
+    timeout-minutes: 90
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -153,6 +155,7 @@ jobs:
           name: shard-test-map
           path: /tmp/test-map
       - if: needs.plan.outputs.run == 'true'
+        timeout-minutes: 10
         run: npm ci
       - uses: actions/cache@v6
         if: needs.plan.outputs.run == 'true'
@@ -166,15 +169,17 @@ jobs:
       # Headless WebGL runs on SwiftShader, so these are slow but real. With a
       # selection, a shard can be left with no tests; that's a pass.
       - if: needs.plan.outputs.run == 'true'
+        timeout-minutes: 70
         env:
           PW_GREP: ${{ needs.plan.outputs.pw_grep }}
           TEST_MAP_DIR: ${{ needs.plan.outputs.has_map == 'true' && '/tmp/test-map' || '' }}
         run: npm run test:e2e:client -- --pass-with-no-tests
       - uses: actions/upload-artifact@v7
-        if: ${{ failure() }}
+        if: ${{ failure() || cancelled() }}
         with:
           name: playwright-report-${{ matrix.shard }}
           path: test-results/
+          if-no-files-found: ignore
           retention-days: 14
       - uses: actions/upload-artifact@v7
         if: ${{ always() && env.RECORD_TEST_MAP == '1' }}

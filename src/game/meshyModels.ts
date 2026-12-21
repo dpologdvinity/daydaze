@@ -45,6 +45,35 @@ export const MESHY_PROPS = {
   "golden-hour-cornice": "exchange-block",
   "after-the-storm": "gallery-44",
   "viridian-fold": "gallery-44",
+  "glow-bowl-celestial-strike": "glow-bowl",
+  "black-cherry-salon": "velvet-room",
+  "champagne-eclipse": "velvet-room",
+  "smoke-and-amber": "velvet-room",
+  "starlight-coaster-roof-crest": "starlight-coaster",
+  "starlight-coaster-queue-portal": "starlight-coaster",
+  "fairground-mango-comet-cart": "fairground-midway",
+  "kiddie-land-star-signal": "kiddie-land",
+  "starship-ride-marquee-sculpture": "starship-ride",
+  "skylark-feather-bar": "the-skylark",
+  "skylark-star-pergola": "the-skylark",
+  "jazz-club-brass-wall-sculpture": "jazz-club",
+  "back-room-sunburst-fireplace": "back-room",
+  "galleria-celestial-runway-backdrop": "starlight-galleria",
+  "galleria-halo-pedestal": "starlight-galleria",
+  "vinyl-vault-sound-crown": "vinyl-vault",
+  "espresso-lab-celestial-roaster": "espresso-lab",
+  "sucre-patisserie-ribbon-counter": "sucre-patisserie",
+  "petal-parlor-botanical-fan": "petal-stem",
+  "thrift-temple-rail": "thrift-temple",
+  "rewind-video-moon-display": "rewind-video",
+  "beachside-conch-shower": "beachside",
+  "beachside-shell-seat": "beachside",
+  "lagoon-links-pearl-obstacle": "lagoon-links",
+  "lagoon-links-shell-cup": "lagoon-links",
+  "copper-leaf-canopy": "vesper-hotel",
+  "catalpa-roof-planter": "vesper-hotel",
+  "meteor-roof-pavilion": "skydeck",
+  "celestial-roof-stone-blockout": "skydeck",
 } as const satisfies Record<
   string,
   | "food"
@@ -71,6 +100,26 @@ export const MESHY_PROPS = {
   | "glass-tower"
   | "exchange-block"
   | "gallery-44"
+  | "glow-bowl"
+  | "velvet-room"
+  | "fairground-midway"
+  | "kiddie-land"
+  | "starlight-coaster"
+  | "starship-ride"
+  | "the-skylark"
+  | "jazz-club"
+  | "back-room"
+  | "starlight-galleria"
+  | "vinyl-vault"
+  | "espresso-lab"
+  | "sucre-patisserie"
+  | "petal-stem"
+  | "thrift-temple"
+  | "rewind-video"
+  | "beachside"
+  | "lagoon-links"
+  | "vesper-hotel"
+  | "skydeck"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;

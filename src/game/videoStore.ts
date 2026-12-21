@@ -38,6 +38,30 @@ export const WALL_SHELF = 0.4;
 export const BACK_SHELF_END = 3.4;
 export const WEST_SHELF_END = 4.6;
 
+/**
+ * The Meshy Laserdisc Crescent: a curved display tower, 1.04 m wide, 1.6 m
+ * tall and 0.46 m deep, its pivot the middle of its base. Scaled 1.2, it caps
+ * the south end of the middle-left gondola, facing the door.
+ */
+export const MOON_DISPLAY: { at: Vec2; scale: number } = {
+  at: [-2, 1.95],
+  scale: 1.2,
+};
+
+/** The display's footprint: an oval 1.0 m by 0.45 m in the model (a 12-sided hull). */
+export const MOON_DISPLAY_BLOCKERS: readonly (readonly Vec2[])[] = (() => {
+  const {
+    at: [x, z],
+    scale: s,
+  } = MOON_DISPLAY;
+  return [
+    Array.from({ length: 12 }, (_, i): Vec2 => {
+      const a = (i / 12) * 2 * Math.PI;
+      return [x + Math.cos(a) * 0.5 * s, z + Math.sin(a) * 0.225 * s];
+    }),
+  ];
+})();
+
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -50,4 +74,5 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   box(BOUNDS.x0, BOUNDS.z0, BACK_SHELF_END, BOUNDS.z0 + WALL_SHELF),
   box(BOUNDS.x0, BOUNDS.z0, BOUNDS.x0 + WALL_SHELF, WEST_SHELF_END),
+  ...MOON_DISPLAY_BLOCKERS,
 ];
