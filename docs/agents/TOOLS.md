@@ -47,6 +47,8 @@ threejs-shaders, threejs-3d-generator (Tripo), threejs-audio-generator
 
 ## Other tools
 
+- `docs/agents/scripts/gh-retry.sh <gh args>`: runs `gh`, waits out a
+  GitHub rate limit (shared 5000/hour) and retries; see `agent-rules.md`.
 - `.venv/bin/polydown`: Poly Haven downloads (`hdris`, `textures`,
   `models -mf gltf`, `-s 1k`, `-f <folder>`).
 - `blender` 5.x at `blender` (batch: `--background --factory-startup --python-exit-code 1 --python`).
