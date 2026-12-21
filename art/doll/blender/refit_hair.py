@@ -45,6 +45,9 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
+#   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
+#           only the loose islands whose middle lies in one of them, to cut
+#           one head of hair out of a mesh that merged several
 #   drop:   name fragments of meshes or materials to leave out (a mannequin's
 #           eyes, a stray backdrop card)
 #   cap:    name fragments of scalp-cap meshes: a matte, opaque material
@@ -72,6 +75,19 @@ VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
 # over as hair-<id>[-m]-lo.glb) makes a hand-built far twin for the two densest
 # sculpts, whose automatic fifth would cost 6.4k and 3.1k triangles per doll
 FULL = int(os.environ.get("HAIR_FULL", "40000"))
+V09 = "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--a2464"
+
+
+def v09(x, back=False):
+    """Collection 09's heads stand in two rows of six, 0.3 m apart along x
+    (front row at y 0, its hair below z 1.69; back row at y 0.3). Seven of
+    its twelve cuts share one merged mesh, hair13; these boxes pick the
+    islands of the head at `x`."""
+    if back:
+        return [((x - 0.15, 0.2, 0.0), (x + 0.15, 1.0, 3.0)), ((x - 0.15, -1.0, 1.69), (x + 0.15, 1.0, 3.0))]
+    return [((x - 0.15, -1.0, 0.0), (x + 0.15, 0.2, 1.69))]
+
+
 STYLES: dict[str, dict] = {
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
@@ -143,6 +159,15 @@ STYLES: dict[str, dict] = {
     "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "strands": True, "tris": FULL},
     "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "strands": True, "tris": FULL},
     "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "strands": True, "tris": FULL},
+    # Vincent Page, CC-BY: five of the dense sculpts in "12 Real-time woman
+    # Hairstyles collection 09", same recipe (whole sculpt, strand image).
+    # Its other seven are skipped: five are untextured cards whose jagged
+    # edges show without their alpha maps, two repeat bobs we have
+    "temple-braids": {"src": V09, "keep": ["hair13"], "boxes": v09(-1.2), "strands": True, "tris": FULL},
+    "curl-locks": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.9), "strands": True, "tris": FULL},
+    "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL},
+    "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL},
+    "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL},
     # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
     # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
     # name; Object_16 is a bare 64-vertex stub, left out
@@ -399,12 +424,22 @@ def load(src, opts):
             if not polys or (mat is not None and _matches(mat.name, opts.get("drop", ()))):
                 continue
             faces = [list(p.vertices) for p in polys]
+            piece_co = co
+            if "boxes" in opts:
+                polys = [polys[n] for n in in_boxes(co, faces, opts["boxes"])]
+                if not polys:
+                    continue
+                # only this head's vertices, or the other heads would set the fit
+                used = np.unique(np.concatenate([p.vertices[:] for p in polys]))
+                index = {int(v): n for n, v in enumerate(used)}
+                faces = [[index[v] for v in p.vertices] for p in polys]
+                piece_co = co[used]
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
             is_ref = _matches(ob.name, opts.get("ref", ()))
             img = None if opts.get("flat") or opts.get("strands") else _image_of(mat)
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
-            pieces.append((co, faces, loops, img, cap, is_ref))
+            pieces.append((piece_co, faces, loops, img, cap, is_ref))
     images = {id(p[3]): _pixels(p[3]) for p in pieces if p[3] is not None}
     pieces = [(co, f, uv, None if img is None else images[id(img)], cap, whole) for co, f, uv, img, cap, whole in pieces]
     for ob in added:
@@ -447,9 +482,9 @@ def bend(ctx, co, below, degrees):
     return out
 
 
-def thin(faces, keep_share, seed):
-    """Drops a share of the loose islands (strand cards), evenly at random,
-    so a dense card head keeps its outline on fewer triangles."""
+def islands(faces):
+    """Each face's loose island (a strand card, or a whole sculpt): the
+    root vertex of the faces it connects to."""
     parent = {}
 
     def root(i):
@@ -461,10 +496,30 @@ def thin(faces, keep_share, seed):
     for f in faces:
         for i in f[1:]:
             parent[root(i)] = root(f[0])
+    return [root(f[0]) for f in faces]
+
+
+def thin(faces, keep_share, seed):
+    """Drops a share of the loose islands (strand cards), evenly at random,
+    so a dense card head keeps its outline on fewer triangles."""
+    roots = islands(faces)
     rng = np.random.default_rng(seed)
-    islands = sorted({root(f[0]) for f in faces})
-    kept = {i for i in islands if rng.random() < keep_share}
-    return [n for n, f in enumerate(faces) if root(f[0]) in kept]
+    kept = {i for i in sorted(set(roots)) if rng.random() < keep_share}
+    return [n for n, r in enumerate(roots) if r in kept]
+
+
+def in_boxes(co, faces, boxes):
+    """Indices of the faces whose island's middle (the mean of its face
+    corners) lies inside any of `boxes`, each a (min, max) corner pair."""
+    roots = islands(faces)
+    total, count = {}, {}
+    for f, r in zip(faces, roots):
+        total[r] = total.get(r, 0) + co[f].sum(axis=0)
+        count[r] = count.get(r, 0) + len(f)
+    inside = {
+        r for r in total if any(np.all(total[r] / count[r] >= lo) and np.all(total[r] / count[r] <= hi) for lo, hi in boxes)
+    }
+    return [n for n, r in enumerate(roots) if r in inside]
 
 
 def build_style(ctx, sid, opts):
