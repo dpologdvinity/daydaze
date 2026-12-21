@@ -748,6 +748,8 @@ const SCENES: Record<Exclude<RoomId, "city">, ComponentType<SceneProps>> = {
 
 export type WorldProps = {
   dressing: boolean;
+  /** Holds the dressing-room doll's pose still. */
+  dollFrozen: boolean;
   room: RoomId;
   arrival: Spawn;
   look: Look;
@@ -796,6 +798,7 @@ const DevProbe = import.meta.env.DEV
 
 export function World({
   dressing,
+  dollFrozen,
   room,
   arrival,
   look,
@@ -1074,6 +1077,7 @@ export function World({
                 body={body}
                 swim={swimFor(def, swim)}
                 view={view}
+                frozen={dollFrozen}
               />
             </Suspense>
           )}

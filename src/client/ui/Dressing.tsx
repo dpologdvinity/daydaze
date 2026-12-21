@@ -25,11 +25,16 @@ const isInVehicle = () =>
 export function Dressing({
   open,
   onOpenChange,
+  frozen,
+  onFrozenChange,
   toggleHost,
   children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Whether the preview doll's pose is held still, and the button that flips it. */
+  frozen: boolean;
+  onFrozenChange: (frozen: boolean) => void;
   /** The top-right cluster the toggle button is drawn into; null until it mounts. */
   toggleHost: HTMLElement | null;
   children: ReactNode;
@@ -100,6 +105,15 @@ export function Dressing({
       {open && (
         <p className="dressing-hint">
           Drag to rotate · Scroll or pinch to zoom · Arrow keys to pan
+          <button
+            type="button"
+            className="ui-button"
+            data-variant="ghost"
+            aria-pressed={frozen}
+            onClick={() => onFrozenChange(!frozen)}
+          >
+            {frozen ? "Resume movement" : "Freeze pose"}
+          </button>
         </p>
       )}
 

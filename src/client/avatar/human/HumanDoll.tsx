@@ -318,6 +318,8 @@ type Props = {
   /** Only calm idles (breathing, a weight shift): no fidgets, for a preview
    * that must hold still, like the dressing room. */
   still?: boolean | undefined;
+  /** Holds the doll in the pose it has: no clip, sway or fade advances. */
+  frozen?: boolean | undefined;
   /** No garments, shoes or tucks: the bare body (the character lab's check of
    * the body and of how it sits under clothes). Hair and jewelry stay. */
   bare?: boolean | undefined;
@@ -1568,6 +1570,7 @@ export function HumanDoll({
   own = false,
   joins = true,
   still = false,
+  frozen = false,
   bare = false,
   capture = false,
   body: selectedShape = DEFAULT_BODY,
@@ -2494,7 +2497,7 @@ export function HumanDoll({
         o.dt = 0;
       } else animDt = 0;
     } else owed.current.dt = 0;
-    if (a && animDt > 0)
+    if (a && animDt > 0 && !frozen)
       updateAnimation(a, state, animDt, t, speed, moving, hold);
     const tm = capture ? 0 : state.clock.elapsedTime;
     updateExpressions(tm);
