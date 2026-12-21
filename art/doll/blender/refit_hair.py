@@ -188,9 +188,9 @@ STYLES: dict[str, dict] = {
     # wholly in its alpha-cut texture on a 1.5k-triangle cap
     "coily-crop": {"src": "hair-sketchfab-comfdespl-low-poly-hair-88abf", "textures": True, "lift": 0.003},
     # Cinemorph.org (Slimysupz), CC-BY: "Realistic Brown 3D Hair", layered
-    # shoulder-length cards with wispy bangs; its diffuse is turned 90 degrees
+    # shoulder-length cards with choppy bangs; its diffuse is turned 90 degrees
     # (KHR_texture_transform, moved into the UVs by _mapped)
-    "wispy-layers": {
+    "choppy-layers": {
         "src": "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084",
         "textures": True,
         "lift": 0.003,
