@@ -1,5 +1,6 @@
 // The museum guide overlay: lists the exhibits and steps the tour between
 // them, with the keyboard or the buttons.
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { EXHIBITS } from "../../../game/museum.ts";
 import { useEndOnUnmount } from "../shared/useNow.ts";
@@ -22,7 +23,11 @@ export function ExhibitsPanel(): JSX.Element {
   }, [focus]);
   const exhibit = focus === null ? null : EXHIBITS[focus];
   return (
-    <section className="game-panel museum-panel" aria-label="Exhibits">
+    <Panel
+      title="Exhibits"
+      className="game-panel museum-panel"
+      aria-label="Exhibits"
+    >
       {exhibit && focus !== null ? (
         <>
           <p className="game-call">
@@ -71,6 +76,6 @@ export function ExhibitsPanel(): JSX.Element {
           </ul>
         </>
       )}
-    </section>
+    </Panel>
   );
 }

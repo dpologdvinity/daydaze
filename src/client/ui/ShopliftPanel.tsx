@@ -1,5 +1,6 @@
 // The shoplifting test panel: a stub shelf from two real stores, with the
 // suspicion meter. Prices are placeholders until the Shops milestone.
+import { Panel } from "./kit/index.ts";
 import { useState } from "react";
 import {
   START,
@@ -61,7 +62,11 @@ export function ShopliftPanel({
 
   if (shelf === null) {
     return (
-      <section className="home-panel" aria-label="Practice shelf">
+      <Panel
+        title="Practice shelf"
+        className="home-panel"
+        aria-label="Practice shelf"
+      >
         <p>Test shelf (stub). Pick a store to try a pocket.</p>
         {STUB_SHELF.map((entry) => {
           const banned = isBanned(crime, entry.store.id, now);
@@ -80,7 +85,7 @@ export function ShopliftPanel({
         <button type="button" onClick={onClose}>
           Leave the shelf
         </button>
-      </section>
+      </Panel>
     );
   }
 
@@ -95,7 +100,11 @@ export function ShopliftPanel({
   };
 
   return (
-    <section className="home-panel" aria-label={`Shoplifting at ${store.name}`}>
+    <Panel
+      title={`Shoplifting at ${store.name}`}
+      className="home-panel"
+      aria-label={`Shoplifting at ${store.name}`}
+    >
       <p>
         {store.name}: {shelf.item} (${shelf.price}). Watchers facing the floor:{" "}
         {facing} of {store.watchers.length}.
@@ -129,6 +138,6 @@ export function ShopliftPanel({
           Close
         </button>
       )}
-    </section>
+    </Panel>
   );
 }

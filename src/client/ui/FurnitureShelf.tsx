@@ -3,6 +3,7 @@
 // out of the first download. The purchase rule is
 // src/game/home/furnitureShop.ts.
 
+import { Panel } from "./kit/index.ts";
 import { useState, type JSX } from "react";
 import { FURNITURE_CATALOG } from "../../game/home/decor.ts";
 import {
@@ -25,11 +26,11 @@ export function FurnitureShelf({
 }): JSX.Element {
   const [note, setNote] = useState("");
   return (
-    <section
+    <Panel
+      title="Thrift Temple furniture"
       className="home-panel furniture-shelf"
       aria-label="Thrift Temple furniture"
     >
-      <h2>Furniture</h2>
       <ul className="shop-items">
         {THRIFT_FURNITURE.map((id) => {
           const { name } = FURNITURE_CATALOG[id];
@@ -65,6 +66,6 @@ export function FurnitureShelf({
       <p role="status" className="home-note">
         {note}
       </p>
-    </section>
+    </Panel>
   );
 }

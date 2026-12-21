@@ -1,4 +1,5 @@
 // Recovery status and hospital treatment.
+import { Panel } from "./kit/index.ts";
 import { useEffect, useState } from "react";
 import {
   isInjured,
@@ -26,7 +27,11 @@ export function InjuryHud({
   const left = Math.max(0, (injury.endsAt ?? 0) - now);
   if (!hospital && !isInjured(injury, now)) return null;
   return (
-    <section className="home-panel injury-hud" aria-label="Recovery">
+    <Panel
+      title="Recovery"
+      className="home-panel injury-hud"
+      aria-label="Recovery"
+    >
       <p role="timer" aria-live="off">
         {left > 0
           ? `Recovering: ${Math.ceil(left / 1000)} seconds remaining. Movement is slower.`
@@ -44,6 +49,6 @@ export function InjuryHud({
       {hospital && left > TREATMENT_MS && coins < TREATMENT_COST && (
         <p>Recovery continues over time without treatment.</p>
       )}
-    </section>
+    </Panel>
   );
 }

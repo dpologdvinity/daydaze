@@ -936,6 +936,17 @@ test("injury survives reload and invalid injury is discarded", () => {
   });
 });
 
+test("full character snapshots persist with the rest of the save", () => {
+  const save = createDefaultSave("Kat");
+  save.closet = {
+    ...save.closet,
+    looks: [
+      { name: "Evening", look: save.look, body: save.body, swim: save.swim },
+    ],
+  };
+  assert.deepEqual(loadSave(serializeSave(save), "x"), save);
+});
+
 test("a second tab's write is adopted, so the first tab never overwrites it", () => {
   const mine = createDefaultSave("Mine");
   const theirs = { ...mine, coins: mine.coins + 500 };

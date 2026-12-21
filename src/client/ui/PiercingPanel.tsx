@@ -3,6 +3,7 @@
 // case (JewelryCounter.tsx). Purchases go through onBuy; failed purchases show
 // a reason and leave the look as it was.
 
+import { Panel } from "./kit/index.ts";
 import { lazy, useState, type JSX } from "react";
 import {
   PIERCING_SPOTS,
@@ -39,7 +40,8 @@ export function PiercingPanel(props: {
 }): JSX.Element {
   const [tab, setTab] = useState<(typeof COUNTERS)[number]["id"]>("piercing");
   return (
-    <section
+    <Panel
+      title={tab === "piercing" ? "Piercing counter" : "Jewelry case"}
       className="game-panel parlor-panel"
       aria-label={tab === "piercing" ? "Piercing counter" : "Jewelry case"}
     >
@@ -51,7 +53,7 @@ export function PiercingPanel(props: {
           <JewelryCounter {...props} />
         </LazyPanel>
       )}
-    </section>
+    </Panel>
   );
 }
 

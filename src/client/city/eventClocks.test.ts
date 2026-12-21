@@ -1,7 +1,7 @@
 // Tests for event clocks: preview holding with URL flags and heist ending selection.
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import {
   HEIST_SLOT,
   heistInto,
@@ -74,7 +74,10 @@ test("DEV_EVENTS includes the weather and grid events", () => {
   assert.ok(DEV_EVENTS.includes("blackout"));
 });
 
-test("the dev panel can skip to a storm and to a blackout", () => {
+test("the dev panel can skip to a storm and to a blackout", (t) => {
+  // pin Date so a slot boundary or a slow runner cannot move the clocks
+  mock.timers.enable({ apis: ["Date"], now: 1_700_000_000_000 });
+  t.after(() => mock.timers.reset());
   // the skip lands on the very start of the next one: it has just begun
   devStartEvent("storm");
   const storm = cityEventAt("storm", stormClock());
