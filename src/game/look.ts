@@ -9,6 +9,7 @@ import { isGait } from "./gaits.ts";
 import { isColor } from "./color.ts";
 import { OUTFITS, decodeWear, type Outfit } from "./wardrobe.ts";
 import { decodeJewelry } from "./jewelry.ts";
+import { decodeHair } from "./hairCode.ts";
 
 export { isColor, OUTFITS, type Outfit };
 
@@ -45,24 +46,24 @@ export const SKINS = [
 export const HAIR_STYLES = [
   { id: "waves", label: "Glossy waves" },
   { id: "ponytail", label: "Snatched pony" },
-  { id: "buns", label: "Space buns" },
+  { id: "buns", label: "Double buns" },
   // Salon styles: sold by the stylist, see shop.ts.
   { id: "sleek-bob", label: "Sleek bob" },
   { id: "curl-cloud", label: "Curl cloud" },
   { id: "bob", label: "Bob with bangs" },
   { id: "braids", label: "Knotless braids" },
-  { id: "afro", label: "Afro puff" },
-  { id: "long-straight", label: "Long and sleek" },
+  { id: "afro", label: "Afro" },
+  { id: "long-straight", label: "Sleek layers with bangs" },
   { id: "long-curly", label: "Long curls" },
-  { id: "mid-straight", label: "Shoulder-length" },
+  { id: "mid-straight", label: "Long straight layers" },
   { id: "mid-wavy", label: "Shoulder waves" },
   { id: "mid-curly", label: "Shoulder curls" },
   { id: "pixie", label: "Pixie" },
   { id: "mermaid", label: "Mermaid waves" },
   { id: "shag", label: "Shaggy bob" },
-  { id: "coils", label: "Coils" },
-  { id: "low-pony", label: "Low pony" },
-  { id: "pigtails", label: "Braided pigtails" },
+  { id: "coils", label: "Loose curls" },
+  { id: "low-pony", label: "Twisted tie-back" },
+  { id: "pigtails", label: "Side braid" },
   { id: "top-knot", label: "Braided top knot" },
   // textured styles
   { id: "locs", label: "Locs" },
@@ -88,12 +89,12 @@ export const HAIR_STYLES = [
   { id: "fringe", label: "Fringe" },
   // close-cropped: a buzz cut, shaved sides over a short top, bald (no hair
   // model at all), and slicked edges with baby hairs along the hairline
-  { id: "buzz", label: "Buzz cut" },
+  { id: "buzz", label: "Rounded crop" },
   { id: "shaved-sides", label: "Shaved sides" },
   { id: "bald", label: "Bald" },
-  { id: "edges", label: "Slicked edges" },
+  { id: "edges", label: "Edge-up" },
   // long and mid-length, ponytails and a bun, bobs
-  { id: "rapunzel", label: "Rapunzel" },
+  { id: "rapunzel", label: "Long half-up knot" },
   { id: "long-waves", label: "Long waves" },
   { id: "fishtail", label: "French braid" },
   { id: "layered-long", label: "Layered waves" },
@@ -103,11 +104,11 @@ export const HAIR_STYLES = [
   { id: "lob", label: "Curled-under bob" },
   { id: "blunt-bob", label: "Blunt bob" },
   { id: "sidebob", label: "Inverted bob" },
-  { id: "side-fringe", label: "Fringed lob" },
+  { id: "side-fringe", label: "Fringed bob" },
   { id: "messy-bun", label: "Sleek bun" },
   // and the short cuts and a mohawk
   { id: "quiff", label: "Quiff" },
-  { id: "side-part", label: "Messy side part" },
+  { id: "side-part", label: "Messy curly crop" },
   { id: "tousled", label: "Tousled" },
   { id: "messy-curls", label: "Messy shag" },
   { id: "crew", label: "Crew cut" },
@@ -115,13 +116,13 @@ export const HAIR_STYLES = [
   { id: "mop", label: "Mop top" },
   { id: "pompadour", label: "Pompadour" },
   { id: "mohawk", label: "Mohawk" },
-  { id: "spiky-crop", label: "Spiky crop" },
+  { id: "spiky-crop", label: "Spiky twin tufts" },
   // the cuts people ask for now (art/doll/blender/doll_hair.py COMMUNITY
   // and refit_hair.py): bobs, layers and updos
   { id: "italian-bob", label: "Italian bob" },
   { id: "french-bob", label: "French bob" },
   { id: "butterfly", label: "Butterfly cut" },
-  { id: "wolf-cut", label: "Wolf cut" },
+  { id: "wolf-cut", label: "Micro-bang crop" },
   { id: "bixie", label: "Bixie" },
   { id: "collarbone-lob", label: "Collarbone lob" },
   { id: "claw-clip", label: "Claw-clip updo" },
@@ -129,14 +130,14 @@ export const HAIR_STYLES = [
   { id: "low-bun", label: "Low bun" },
   { id: "slick-pony", label: "Slick-back pony" },
   { id: "half-up-pony", label: "Half-up pony" },
-  { id: "two-braids", label: "Two cornrow braids" },
+  { id: "two-braids", label: "Boxer braids" },
   { id: "short-curls", label: "Short curls" },
   // miccall's "Female hairs" (refit_hair.py): hair-card styles
   { id: "wavy-fringe", label: "Wavy fringe long" },
   { id: "swept-waves", label: "Swept short waves" },
   { id: "face-frame", label: "Face-framing long" },
   { id: "curl-updo", label: "Curled half updo" },
-  { id: "side-pony", label: "Side ponytail" },
+  { id: "side-pony", label: "Swept-back waves" },
   { id: "hime-cut", label: "Hime cut" },
   { id: "high-bun-pony", label: "High bun and tail" },
   { id: "straight-bangs", label: "Straight with bangs" },
@@ -146,16 +147,22 @@ export const HAIR_STYLES = [
   { id: "choppy-half-bun", label: "Choppy half-up bun" },
   { id: "pony-bangs", label: "Long ponytail with bangs" },
   { id: "bangs-bob", label: "Bob with blunt bangs" },
-  { id: "braid-tail", label: "Braided tail with bangs" },
+  { id: "braid-tail", label: "Curled high pony" },
   { id: "layered-bangs", label: "Long layers with bangs" },
   { id: "rolled-updo", label: "Rolled low updo" },
-  { id: "wavy-bob", label: "Wavy bob with long bangs" },
+  { id: "wavy-bob", label: "Half-up knot bob" },
   { id: "bangs-top-knot", label: "Bangs and top knot" },
   { id: "choppy-crop", label: "Choppy crop" },
-  { id: "swept-curls", label: "Side-swept curls" },
-  { id: "side-tail", label: "Side-swept twist tail" },
+  { id: "swept-curls", label: "Long side-swept layers" },
+  { id: "side-tail", label: "Low side tail" },
   { id: "center-waves", label: "Center-part waves" },
   { id: "curled-ends", label: "Long with curled ends" },
+  // five sculpts from his "12 Real-time woman Hairstyles collection 09"
+  { id: "temple-braids", label: "Long with temple braids" },
+  { id: "curl-locks", label: "Layered flip with curls" },
+  { id: "crown-braid-curls", label: "Braided crown curls" },
+  { id: "ringlets", label: "Ringlets with side bangs" },
+  { id: "bubble-pigtails", label: "Bubble pigtails" },
   // and short cuts, locs and a man bun
   { id: "curtains", label: "Curtain bangs" },
   { id: "messy-fringe", label: "Messy fringe" },
@@ -1176,6 +1183,9 @@ export type Look = {
   /** encodeWear's code (wardrobe.ts): the garments worn, slot by slot;
    * looks without one wear their outfit's top and bottom. */
   wear?: string;
+  /** encodeHair's code (hair.ts): curl, length, part, fringe and color
+   * technique; looks without one wear their style's own hair. */
+  hair?: string;
 };
 
 /** The two builds: separate dolls, each with its own body, skeleton and
@@ -1251,6 +1261,7 @@ const LOOK_CATALOGS: {
       | "beard"
       | "limbs"
       | "wear"
+      | "hair"
     >
   ]: readonly {
     readonly id: Look[K];
@@ -1294,6 +1305,7 @@ export function validateLook(value: unknown): value is Look {
   const hasBeard = fields.has("beard");
   const hasLimbs = fields.has("limbs");
   const hasWear = fields.has("wear");
+  const hasHair = fields.has("hair");
   return (
     fields.size ===
       catalogs.length +
@@ -1309,8 +1321,10 @@ export function validateLook(value: unknown): value is Look {
         (hasBody ? 1 : 0) +
         (hasBeard ? 1 : 0) +
         (hasLimbs ? 1 : 0) +
-        (hasWear ? 1 : 0) &&
+        (hasWear ? 1 : 0) +
+        (hasHair ? 1 : 0) &&
     (!hasWear || decodeWear(fields.get("wear")) !== null) &&
+    (!hasHair || decodeHair(fields.get("hair")) !== null) &&
     (!hasBrowColor || isColor(fields.get("browColor"))) &&
     (!hasLimbs || decodeLimbs(fields.get("limbs")) !== null) &&
     (!hasBody || isId(BODIES, fields.get("body"))) &&

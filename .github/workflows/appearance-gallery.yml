@@ -6,8 +6,9 @@ on:
 permissions:
   contents: read
 env:
-  # Eight shared capture lanes leave runner capacity for other PR checks.
-  APPEARANCE_SHARD_COUNT: 8
+  # Split the catalog into short jobs and reuse eight shared runner lanes.
+  APPEARANCE_SHARD_COUNT: 24
+  APPEARANCE_LANE_COUNT: 8
 concurrency:
   group: character-appearance-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -19,12 +20,12 @@ jobs:
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           sparse-checkout: scripts
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - name: Select gallery shards
@@ -33,7 +34,9 @@ jobs:
         run: |
           selection=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node scripts/appearance-paths.ts)
           if [[ "$selection" == true ]]; then
-            matrix=$(jq -cn --arg count "$APPEARANCE_SHARD_COUNT" '[range(0; ($count | tonumber))]')
+            matrix=$(jq -cn --argjson shards "$APPEARANCE_SHARD_COUNT" \
+              --argjson lanes "$APPEARANCE_LANE_COUNT" \
+              '{include: [range($shards) | {shard: ., lane: (. % $lanes)}]}')
             printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
           fi
 
@@ -41,7 +44,7 @@ jobs:
     name: Capture shard ${{ matrix.shard }}
     # A lane is shared by every PR. Queue captures without replacing other PRs.
     concurrency:
-      group: character-appearance-lane-${{ matrix.shard }}
+      group: character-appearance-lane-${{ matrix.lane }}
       queue: max
     needs: pick
     if: needs.pick.outputs.matrix != ''
@@ -50,14 +53,13 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 8
-      matrix:
-        shard: ${{ fromJSON(needs.pick.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.pick.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -77,7 +79,7 @@ jobs:
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
             --output /dev/null "$BASE_URL/src/client/avatar/lineup.html"
           node scripts/appearance-shots.ts
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: appearance-shard-${{ matrix.shard }}
@@ -89,20 +91,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: appearance-shard-*
           path: appearance-shards
       - name: Verify coverage and assemble gallery
         run: node scripts/appearance-gallery.ts
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
         with:
           name: character-appearance

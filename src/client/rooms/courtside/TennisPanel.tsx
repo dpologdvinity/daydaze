@@ -2,6 +2,7 @@
 // swing button timed to the incoming ball. Match state lives in ./session.ts;
 // the ball meter assumes a 1.5 s flight.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { POINTS, pointsWon } from "../../../game/tennis.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
@@ -21,7 +22,7 @@ export function TennisPanel(): JSX.Element {
   usePressKeys(playing, (t) => press(t), leave);
   if (!playing)
     return (
-      <section className="game-panel" aria-label="Tennis">
+      <Panel title="Tennis" className="game-panel" aria-label="Tennis">
         <p className="game-call">
           Seven points against the club pro. Swing as the ball reaches you.
         </p>
@@ -32,7 +33,7 @@ export function TennisPanel(): JSX.Element {
         >
           Play a match
         </button>
-      </section>
+      </Panel>
     );
   const won = pointsWon(s.match);
   const lost = s.match.points.length - won;
@@ -41,7 +42,7 @@ export function TennisPanel(): JSX.Element {
       ? Math.max(0, Math.min(1, 1 - (s.arrives - now) / 1500))
       : 0;
   return (
-    <section className="game-panel" aria-label="Tennis">
+    <Panel title="Tennis" className="game-panel" aria-label="Tennis">
       <p className="game-score" aria-label="Score">
         <span>
           You {won} · Pro {lost}
@@ -76,6 +77,6 @@ export function TennisPanel(): JSX.Element {
       <button type="button" className="game-leave" onClick={leave}>
         Leave the court
       </button>
-    </section>
+    </Panel>
   );
 }

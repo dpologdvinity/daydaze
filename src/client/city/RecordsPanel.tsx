@@ -1,5 +1,6 @@
 // The Vinyl Vault panel: preview a record on the jukebox and buy it for the
 // record player at home.
+import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { JUKEBOX_TRACKS } from "../../audio/proceduralJukebox.ts";
 import { RECORD_PRICE } from "../../game/records.ts";
@@ -17,7 +18,7 @@ export function RecordsPanel({
 }): JSX.Element {
   const playing = musicPick.use().track;
   return (
-    <section className="game-panel" aria-label="Records">
+    <Panel title="Records" className="game-panel" aria-label="Records">
       <p className="game-call">
         Every record is {RECORD_PRICE} coins. Yours play on the record player at
         home.
@@ -50,7 +51,7 @@ export function RecordsPanel({
           );
         })}
       </ul>
-    </section>
+    </Panel>
   );
 }
 

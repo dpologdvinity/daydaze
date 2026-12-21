@@ -4,10 +4,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pointInPolygon, yawTowards, type Vec2 } from "../walk.ts";
-import { BUILDINGS, CITY_SURFACES, PROPS, type Building } from "./layout.ts";
+import {
+  BUILDINGS,
+  CITY_SURFACES,
+  PROPS,
+  ROAD_NODES,
+  type Building,
+} from "./layout.ts";
 import { FURNITURE, PARKED_CARS } from "./dressing.ts";
 import { regulationPoles } from "./regulationPoles.ts";
 import { onSidewalk } from "./sidewalk.ts";
+import { POLES } from "./poles.ts";
+import {
+  crossings,
+  lightSpots,
+  signalSpot,
+  streetPolePoints,
+  streetSignCorners,
+} from "./streetPoles.ts";
 import {
   CAMERA_OVER_KERB,
   SPOT_CAR_GAP,
@@ -200,6 +214,8 @@ const KNOWN_BLOCKED = new Set([
   "arts-2",
   "arts-11",
   "food-drive-in-skate-diner",
+  // a street pole stands 0.4 m from the door itself (#1044)
+  "food-bistro-rue",
 ]);
 
 test("no pole, tree or lamp stands between a door spot's camera and its door", () => {
@@ -207,6 +223,14 @@ test("no pole, tree or lamp stands between a door spot's camera and its door", (
     ...PROPS.map((p): Vec2 => [p.position[0], p.position[1]]),
     ...FURNITURE.map((f): Vec2 => [f.x, f.z]),
     ...regulationPoles().map((p): Vec2 => [p.x, p.z]),
+    // each rendered pole category named here, not through the aggregate
+    ...streetSignCorners().map((c): Vec2 => [c.x, c.z]),
+    ...lightSpots().map((l): Vec2 => [l.x, l.z]),
+    ...POLES.map((p): Vec2 => [p.x, p.z]),
+    ...crossings().map((c): Vec2 => {
+      const nw = signalSpot(c.corners[1] ?? { x: c.x, y: 0, z: c.z, yaw: 0 });
+      return [nw.x, nw.z];
+    }),
   ];
   const bad: string[] = [];
   for (const b of BUILDINGS) {
@@ -225,4 +249,14 @@ test("no pole, tree or lamp stands between a door spot's camera and its door", (
       }
   }
   assert.deepEqual(bad, []);
+});
+
+test("streetPolePoints lists every rendered pole category", () => {
+  const all = new Set(streetPolePoints().map((p) => p.join(",")));
+  for (const p of POLES) assert.ok(all.has(`${p.x},${p.z}`), "utility pole");
+  for (const l of lightSpots()) assert.ok(all.has(`${l.x},${l.z}`), "light");
+  for (const c of streetSignCorners())
+    assert.ok(all.has(`${c.x},${c.z}`), "street-name pole");
+  // nodes where only one road meets carry no street-name pole
+  assert.ok(streetSignCorners().length < ROAD_NODES.length);
 });

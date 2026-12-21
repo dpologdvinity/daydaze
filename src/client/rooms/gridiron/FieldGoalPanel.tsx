@@ -3,6 +3,7 @@
 // ./session.ts; this only reads and presses. Distances are meters, shown in
 // yards.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import {
   AIM_LIMIT,
@@ -42,7 +43,11 @@ export function FieldGoalPanel(): JSX.Element {
   usePressKeys(playing, press, leave);
   if (!playing)
     return (
-      <section className="game-panel" aria-label="Field goals">
+      <Panel
+        title="Field goals"
+        className="game-panel"
+        aria-label="Field goals"
+      >
         <p className="game-call">
           Five field goals, each further out. Mind the wind.
         </p>
@@ -53,12 +58,12 @@ export function FieldGoalPanel(): JSX.Element {
         >
           Kick field goals
         </button>
-      </section>
+      </Panel>
     );
   const { distance, wind } = current();
   const last = s.series.results[s.series.results.length - 1];
   return (
-    <section className="game-panel" aria-label="Field goals">
+    <Panel title="Field goals" className="game-panel" aria-label="Field goals">
       <p className="game-score" aria-label="Kicks">
         {KICKS.map((_, i) => {
           const r = s.series.results[i];
@@ -108,6 +113,6 @@ export function FieldGoalPanel(): JSX.Element {
       <button type="button" className="game-leave" onClick={leave}>
         Leave the field
       </button>
-    </section>
+    </Panel>
   );
 }

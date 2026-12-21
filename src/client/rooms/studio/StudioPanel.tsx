@@ -2,6 +2,7 @@
 // button or the 1 to 8 keys. The key listener is always on while the panel is
 // mounted, except while typing in a field.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import {
   DRUM_LABELS,
@@ -28,7 +29,7 @@ export function StudioPanel(): JSX.Element {
   }, []);
   const labels = station === "drums" ? DRUM_LABELS : NOTE_NAMES;
   return (
-    <section className="game-panel" aria-label="Instruments">
+    <Panel title="Instruments" className="game-panel" aria-label="Instruments">
       <div className="venue-games" role="group" aria-label="Instrument">
         {Object.keys(STATIONS)
           .filter(isStation)
@@ -51,6 +52,6 @@ export function StudioPanel(): JSX.Element {
         ))}
       </div>
       <p className="game-call">Keys 1 to 8 play too.</p>
-    </section>
+    </Panel>
   );
 }

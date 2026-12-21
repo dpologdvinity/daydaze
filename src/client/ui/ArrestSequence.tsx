@@ -3,6 +3,7 @@
 // src/game/police/arrest.ts. It calls onDone when the sequence ends so the
 // caller applies the penalty.
 
+import { Panel } from "./kit/index.ts";
 import { useEffect, useState } from "react";
 import { loadDialogue, pickLine } from "../../game/dialogue/pick.ts";
 import {
@@ -52,10 +53,15 @@ export function ArrestSequence({ onDone }: { onDone: () => void }) {
   }, [started, onDone]);
 
   return (
-    <section className="home-panel arrest" role="alert" aria-label="Arrest">
+    <Panel
+      title="Arrest"
+      className="home-panel arrest"
+      role="alert"
+      aria-label="Arrest"
+    >
       <p className="arrest-line">
         {stepId === "warn" ? line : STEP_TEXT[stepId]}
       </p>
-    </section>
+    </Panel>
   );
 }

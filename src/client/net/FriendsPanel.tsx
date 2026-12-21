@@ -3,6 +3,7 @@
 // them and a visit to their place; sent). Refreshes every 20 seconds while
 // open; renders nothing offline.
 
+import { Panel } from "../ui/kit/index.ts";
 import { useEffect, type Dispatch, type JSX, type SetStateAction } from "react";
 import type { SaveV1 } from "../../game/save.ts";
 import { AccountPanel } from "./AccountPanel.tsx";
@@ -10,6 +11,8 @@ import { RoomCopies } from "./RoomCopies.tsx";
 import { ReportsPanel } from "./ReportsPanel.tsx";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { mayEnter } from "../../game/age.ts";
+import { walkInArrival } from "../../game/city/walkIns.ts";
+import type { Spawn } from "../../game/roomTypes.ts";
 import { ADULT_OK } from "../adult.ts";
 import { friends, refreshFriends } from "./friends.ts";
 import { joinCopy, onlineSession } from "./online.ts";
@@ -31,7 +34,7 @@ export function FriendsPanel({
   save,
   onSave,
 }: {
-  onGo: (room: RoomId) => void;
+  onGo: (room: RoomId, spawn?: Spawn) => void;
   /** Mask swearing in others' chat, not just slurs. */
   strictChat: boolean;
   onStrictChat: (on: boolean) => void;
@@ -53,8 +56,13 @@ export function FriendsPanel({
     void done.then(() => refreshFriends()).catch(() => undefined);
   };
   return (
-    <section className="home-panel friends-panel" aria-label="Friends">
-      <h2>Friends</h2>
+    <Panel
+      title="Friends"
+      onClose={() => friends.set({ open: false })}
+      closeLabel="Close"
+      className="home-panel friends-panel"
+      aria-label="Friends"
+    >
       <AccountPanel save={save} onSave={onSave} />
       <RoomCopies />
       <ReportsPanel />
@@ -114,7 +122,9 @@ export function FriendsPanel({
                     }
                     joinCopy.room = at.roomId;
                     joinCopy.copy = at.copy;
-                    onGo(at.roomId);
+                    // a friend inside a walk-in: land inside its doorway
+                    const venue = shownVenue(at);
+                    onGo(at.roomId, walkInArrival(at.roomId, venue));
                   }}
                 >
                   Go to {f.name}
@@ -145,9 +155,6 @@ export function FriendsPanel({
           ))}
         </ul>
       )}
-      <button type="button" onClick={() => friends.set({ open: false })}>
-        Close
-      </button>
-    </section>
+    </Panel>
   );
 }

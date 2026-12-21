@@ -103,6 +103,8 @@ for (const [spot, at, triangleLimit] of [
     });
 
     // MeshyStreet mounts in a separate Suspense boundary from StreetPieces.
+    // Range culling can leave loaded meshes with zero instances at the park;
+    // wait for their mount, rather than requiring a nearby visible prop.
     await page.waitForFunction(
       () => {
         const probe: unknown = Reflect.get(window, "__dd");
@@ -122,7 +124,7 @@ for (const [spot, at, triangleLimit] of [
               mesh.name.startsWith("meshy ") &&
               "count" in mesh &&
               typeof mesh.count === "number" &&
-              mesh.count > 0,
+              mesh.count >= 0,
           )
         );
       },
@@ -155,5 +157,98 @@ for (const [spot, at, triangleLimit] of [
     expect(calls).toBeGreaterThan(0);
     expect.soft(triangles).toBeLessThan(triangleLimit);
     expect.soft(calls).toBeLessThan(250);
+  });
+}
+
+// The museum's guided tour steers the camera in
+// room coordinates; inside their city buildings the room is placed and turned,
+// so both must land by the venue, not at the city's origin (#874).
+type Spot = {
+  player: [number, number, number];
+  cam: [number, number, number];
+  hold: unknown;
+};
+
+/** The player's and camera's world positions (dev build: `__dd`). */
+async function spot(page: Page): Promise<Spot> {
+  return page.evaluate(() => {
+    const get = (o: unknown, k: string): unknown =>
+      typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined;
+    const triple = (a: unknown): [number, number, number] => [
+      Number(get(a, "0")),
+      Number(get(a, "1")),
+      Number(get(a, "2")),
+    ];
+    const dd: unknown = Reflect.get(window, "__dd");
+    const pos = get(get(dd, "player"), "pos");
+    const toArray = get(pos, "toArray");
+    const eye = get(dd, "eye");
+    const hold = get(dd, "hold");
+    const held: unknown =
+      typeof hold === "function" ? Reflect.apply(hold, dd, []) : "?";
+    return {
+      player: triple(
+        typeof toArray === "function" ? Reflect.apply(toArray, pos, []) : null,
+      ),
+      cam: triple(
+        typeof eye === "function" ? Reflect.apply(eye, dd, []) : null,
+      ),
+      hold: held,
+    };
+  });
+}
+
+const near = (a: [number, number, number], x: number, z: number, r: number) =>
+  Math.hypot(a[0] - x, a[2] - z) < r;
+
+for (const [name, at, center, button] of [
+  ["the museum's tour", "-262,17", [-262, 20], "The bahay kubo"],
+] as const) {
+  test(`walk-in: ${name} keeps the camera by the venue`, async ({ page }) => {
+    // the tour does not take the camera inside the city yet: #1116
+    test.fixme(
+      true,
+      "the Museo tour does not take the camera in the city, #1116",
+    );
+    test.setTimeout(420_000);
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "daydaze-save-v1",
+        JSON.stringify({ onboarded: true }),
+      );
+    });
+    await page.goto(`/?room=city&quality=low&at=${at}&time=14:00`);
+    const canvas = page.getByRole("img", { name: "3D room view" });
+    await expect(canvas).toHaveAttribute("data-frames", "10", {
+      timeout: 200_000,
+    });
+    await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
+    const start = page.getByRole("button", { name: button }).first();
+    const before = await spot(page);
+    await start.click({ timeout: 120_000 });
+    // the player and the camera come round to the venue, not off at the
+    // city's origin. A miss throws with where they were: expect.poll retries
+    // a throw until its timeout, so a transient sample does not fail it
+    await expect
+      .poll(
+        async () => {
+          const at = await spot(page);
+          const ok =
+            near(at.player, center[0], center[1], 40) &&
+            near(at.cam, center[0], center[1], 60) &&
+            at.hold === "museum" &&
+            // the show or tour has taken the camera: it left where it was
+            Math.hypot(...at.cam.map((v, i) => v - before.cam[i])) > 0.5;
+          if (!ok) {
+            const touring = await page
+              .getByRole("button", { name: "Back to the hall" })
+              .count();
+            throw new Error(JSON.stringify({ at, before, touring }));
+          }
+          return true;
+        },
+        { timeout: 90_000 },
+      )
+      .toBe(true);
   });
 }

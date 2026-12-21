@@ -3,6 +3,7 @@
 // and the Dig/Spike button (Space or Enter); the rally itself plays on the
 // court (VolleyCourt.tsx).
 
+import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import { VOLLEYBALL } from "../../game/city/layout.ts";
 import type { PrizeGame } from "../../game/prizes.ts";
@@ -63,7 +64,7 @@ export function VolleyGame({
   usePressKeys(playing, (t) => press(t), leave);
   if (!playing)
     return (
-      <section className="game-panel" aria-label={label}>
+      <Panel title={label} className="game-panel" aria-label={label}>
         <p className="game-call">
           First to {TO_WIN} against the pair across the net. Dig it as it
           reaches you, then spike the set at the top.
@@ -75,11 +76,11 @@ export function VolleyGame({
         >
           Play {label.toLowerCase()}
         </button>
-      </section>
+      </Panel>
     );
   const { you, them, touch } = s.match;
   return (
-    <section className="game-panel" aria-label={label}>
+    <Panel title={label} className="game-panel" aria-label={label}>
       <p className="game-score" aria-label="Score">
         <span>
           You {you} · Them {them}
@@ -114,6 +115,6 @@ export function VolleyGame({
       <button type="button" className="game-leave" onClick={leave}>
         Leave the court
       </button>
-    </section>
+    </Panel>
   );
 }

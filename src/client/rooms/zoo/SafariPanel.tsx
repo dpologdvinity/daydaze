@@ -2,6 +2,7 @@
 // list of animals still to shoot, and snap. Aiming and scoring live in
 // session.ts and src/game/safari.ts; this panel only renders them.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { huntScore, SPECIES } from "../../../game/safari.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
@@ -16,7 +17,11 @@ export function SafariPanel(): JSX.Element {
   usePressKeys(s.on && !s.over, (t) => press(t), leave);
   if (!s.on)
     return (
-      <section className="game-panel" aria-label="Safari photo hunt">
+      <Panel
+        title="Safari photo hunt"
+        className="game-panel"
+        aria-label="Safari photo hunt"
+      >
         <p className="game-call">
           Four animals, two minutes. Walk the paths, face an animal on your list
           and snap. Closer shots score more.
@@ -28,12 +33,16 @@ export function SafariPanel(): JSX.Element {
         >
           Start a photo hunt
         </button>
-      </section>
+      </Panel>
     );
   const shot = new Set(s.hunt.shots.map((x) => x.kind));
   const left = Math.max(0, Math.ceil(secondsLeft(now)));
   return (
-    <section className="game-panel" aria-label="Safari photo hunt">
+    <Panel
+      title="Safari photo hunt"
+      className="game-panel"
+      aria-label="Safari photo hunt"
+    >
       <p className="game-score" aria-label="Score">
         <span>{huntScore(s.hunt)} points</span>
         <span>{s.over ? "Done" : `${left} s`}</span>
@@ -65,6 +74,6 @@ export function SafariPanel(): JSX.Element {
           {s.over ? "Done" : "Stop"}
         </button>
       </div>
-    </section>
+    </Panel>
   );
 }

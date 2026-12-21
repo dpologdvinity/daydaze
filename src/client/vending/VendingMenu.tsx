@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type JSX } from "react";
 import { playCanDrop } from "../../audio/worldSounds.ts";
 import { DRINKS, buyDrink } from "../../game/vending.ts";
 import { consumeFood } from "../food/store.ts";
+import { Panel } from "../ui/kit/index.ts";
 import { vendingNear } from "./vendingNear.ts";
 
 export function VendingMenu({
@@ -27,7 +28,8 @@ export function VendingMenu({
   }, [near]);
   if (!near) return null;
   return (
-    <section
+    <Panel
+      title="Vending machine"
       className="game-panel food-vendor-panel"
       aria-label="Vending machine"
       data-vending="open"
@@ -59,6 +61,6 @@ export function VendingMenu({
           </button>
         ))}
       </div>
-    </section>
+    </Panel>
   );
 }
