@@ -31,6 +31,9 @@ does the heavy lifting. This folder is the playbook.
    whose branches are already in `origin/main`), run
    [`scripts/prune-worktrees.sh`](scripts/prune-worktrees.sh) (dry-run by
    default; pass `--apply` to remove them, skipping dirty worktrees and `main`).
+   Never poll `gh` for status (the shared API limit gets hit): block once with
+   `gh event listen` (or `gh pr checks <n> --watch`) and read review threads
+   when a new head arrives, in parallel with CI.
 7. **Hand off.** At the end of a session the lead writes the next handoff, so a
    fresh session picks up with no lost context.
 

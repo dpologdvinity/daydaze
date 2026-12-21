@@ -22,7 +22,8 @@ cd "$d" || exit 1
 [ -z "$(git status --porcelain)" ] || { echo "$w DIRTY: $(git status --porcelain | head -3 | tr '\n' ' ')"; exit 1; }
 # bots add commits to PR branches: take them first
 git pull -q --no-rebase --no-edit origin "$b" 2>/dev/null
-git fetch origin main && git merge --no-edit origin/main || exit 1
+# No catch-up merge: each one restarts CI and resets screenshot-review. Only stop on a real conflict.
+git fetch origin main && { git merge-tree --write-tree HEAD origin/main >/dev/null || { echo "$w CONFLICT with main: merge origin/main into $b, fix, rerun"; exit 1; }; }
 git push -q origin "HEAD:refs/heads/$b" || exit 1
 pr=$(gh pr list --head "$b" --state open --json number -q '.[0].number')
 [ -n "$pr" ] || pr=$(gh pr create --draft --base main --head "$b" --assignee dpologdvinity --title "$(git log -1 --format=%s)" --body "$msg
