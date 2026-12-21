@@ -191,21 +191,19 @@ STYLES: dict[str, dict] = {
     # miccall, CC-BY: "Female hairs", nine sculpted heads of hair in one
     # scene (cm, y up, no head), each with its own baked color texture (no
     # alpha, no normal map). Each style keeps one mesh by its glTF object
-    # name; Object_16 is a bare 64-vertex stub, left out. The hime cut and
-    # straight bangs keep the whole sculpt and its texture (`textures`),
-    # lifted off our brow (`lift`)
-    "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
-    "swept-waves": {"src": MICCALL, "keep": ["Object_12"], "grow": 1.22},
-    "face-frame": {"src": MICCALL, "keep": ["Object_14"], "grow": 1.22},
-    "curl-updo": {"src": MICCALL, "keep": ["Object_18"], "grow": 1.22},
-    "side-pony": {"src": MICCALL, "keep": ["Object_20"]},
-    "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "lift": 0.003},
-    "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
-    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
-    "v-hbf": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_6"], "fringe": 0.045},
-    "v-hbf2": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_6"], "offset": (0.0, 0.0, 0.01), "fringe": 0.045},
-    "v-cuf": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.16, "fringe": 0.05},
-    "v-spf": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.15, "fringe": 0.045},
+    # name, whole and with its texture (`textures`), lifted off our brow
+    # (`lift`); Object_16 is a bare 64-vertex stub, left out. The face-frame
+    # and updo sculpts are a little thicker than our crown (`grow`) and sit
+    # 1.5 cm higher, so their front band covers our hairline; bangs cut to
+    # the nose stop above the eyes (`fringe`) or sweep past them (`eyes`)
+    "wavy-fringe": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_10"]},
+    "swept-waves": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.15, "fringe": 0.045},
+    "face-frame": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_14"], "grow": 1.08, "offset": (0.0, 0.0, 0.015)},
+    "curl-updo": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.16, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
+    "side-pony": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_20"]},
+    "hime-cut": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_4"]},
+    "high-bun-pony": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_6"], "fringe": 0.045, "swing": (0.0, 0.07, 0.07)},
+    "straight-bangs": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_8"]},
 }
 
 TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))
