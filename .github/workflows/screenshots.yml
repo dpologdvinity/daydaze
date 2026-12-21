@@ -132,7 +132,7 @@ jobs:
       - run: |
           npx vite --port 5195 --strictPort > /tmp/vite.log 2>&1 &
           for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:5195 && break; sleep 1; done
-          mkdir -p shots-out && touch /tmp/started
+          rm -rf shots-out && mkdir shots-out && touch /tmp/started
           failed=0
           for s in $SHOTS; do
             node --experimental-strip-types scripts/screenshots.ts "$s" || { echo "::error::shot failed: $s"; failed=1; }
