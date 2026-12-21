@@ -76,6 +76,7 @@ import { afloat, scuba } from "./avatar/human/afloat.ts";
 import { ROOMS, type RoomId, type Spawn } from "../game/rooms.ts";
 import {
   generateGuestName,
+  adoptStoredSave,
   loadSave,
   SAVE_KEY,
   serializeSave,
@@ -267,6 +268,20 @@ export function App() {
     latest.current = save;
     writeStorage(save);
   }, [save]);
+  // another tab saved: take its progress before our next write replaces it
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== SAVE_KEY) return;
+      const next = adoptStoredSave(
+        latest.current,
+        e.newValue,
+        latest.current.name,
+      );
+      if (next) setSave(next);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
   useEffect(() => {
     pinkSlipDesk.set({ garage: save.garage });
   }, [save.garage]);

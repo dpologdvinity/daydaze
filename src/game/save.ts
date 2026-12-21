@@ -284,6 +284,20 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   };
 }
 
+/**
+ * The save another tab just wrote (a `storage` event's new value), or null when
+ * there is nothing to adopt: the key was cleared or it matches `current`. A tab
+ * that adopts before its next write never overwrites the other tab's progress.
+ */
+export function adoptStoredSave(
+  current: SaveV1,
+  raw: string | null,
+  fallbackName: string,
+): SaveV1 | null {
+  if (raw === null || raw === serializeSave(current)) return null;
+  return loadSave(raw, fallbackName);
+}
+
 /** The save as JSON for localStorage. */
 export function serializeSave(save: SaveV1): string {
   return JSON.stringify(save);

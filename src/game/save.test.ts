@@ -16,6 +16,7 @@ import {
   createDefaultSave,
   generateGuestName,
   isValidDisplayName,
+  adoptStoredSave,
   loadSave,
   serializeSave,
   type SaveV1,
@@ -932,4 +933,17 @@ test("injury survives reload and invalid injury is discarded", () => {
   assert.deepEqual(loadSave('{"injury":{"endsAt":"bad"}}', "Guest").injury, {
     endsAt: null,
   });
+});
+
+test("a second tab's write is adopted, so the first tab never overwrites it", () => {
+  const mine = createDefaultSave("Mine");
+  const theirs = { ...mine, coins: mine.coins + 500 };
+  const adopted = adoptStoredSave(mine, serializeSave(theirs), "Guest");
+  assert.equal(adopted?.coins, theirs.coins);
+});
+
+test("adoptStoredSave ignores our own echo, a cleared key and nothing new", () => {
+  const mine = createDefaultSave("Mine");
+  assert.equal(adoptStoredSave(mine, serializeSave(mine), "Guest"), null);
+  assert.equal(adoptStoredSave(mine, null, "Guest"), null);
 });
