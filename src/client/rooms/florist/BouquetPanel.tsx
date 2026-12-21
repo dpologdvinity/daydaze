@@ -1,6 +1,7 @@
 // Petal & Stem's bouquet builder: tap stems to add them to the counter,
 // pick a wrap and ribbon, then buy. Every control is a labeled button, so the
 // keyboard reaches all of it.
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import "./florist.css";
 import {
@@ -34,7 +35,11 @@ export function BouquetPanel(): JSX.Element {
   const affordable = price <= coins;
   const full = draft.stems.length >= MAX_STEMS;
   return (
-    <section className="game-panel" aria-label="Bouquet builder">
+    <Panel
+      title="Bouquet builder"
+      className="game-panel"
+      aria-label="Bouquet builder"
+    >
       <p className="game-call" role="status">
         {status === "bought"
           ? "Wrapped and paid. They're in the vase at your apartment."
@@ -104,6 +109,6 @@ export function BouquetPanel(): JSX.Element {
       >
         {complete ? `Buy bouquet · ${price} coins` : `Add ${missing} more`}
       </button>
-    </section>
+    </Panel>
   );
 }

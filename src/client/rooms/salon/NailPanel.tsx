@@ -1,5 +1,6 @@
 // The nail station's panel: pick a polish and finish, then paint each nail to
 // match the client's wanted set.
+import { Panel } from "../../ui/kit/index.ts";
 import { useState, type CSSProperties, type JSX } from "react";
 import {
   CLIENTS,
@@ -45,7 +46,11 @@ export function NailPanel(): JSX.Element {
   const [finish, setFinish] = useState<Finish>("cream");
   if (!s.on)
     return (
-      <section className="game-panel nail-panel" aria-label="Nail station">
+      <Panel
+        title="Nail station"
+        className="game-panel nail-panel"
+        aria-label="Nail station"
+      >
         <p className="game-call">
           Take the nail station: five clients, each with a set in mind. Match
           every nail for a tip.
@@ -57,12 +62,16 @@ export function NailPanel(): JSX.Element {
         >
           Do some nails
         </button>
-      </section>
+      </Panel>
     );
   const over = sessionOver(s.session);
   const want = over ? [] : wantedSet(s.session.seed, s.session.served);
   return (
-    <section className="game-panel nail-panel" aria-label="Nail station">
+    <Panel
+      title="Nail station"
+      className="game-panel nail-panel"
+      aria-label="Nail station"
+    >
       <p className="game-score" aria-label="Nails">
         <span>{s.session.points} points</span>
         <span>
@@ -142,6 +151,6 @@ export function NailPanel(): JSX.Element {
       >
         {over ? "Another shift" : "Close the station"}
       </button>
-    </section>
+    </Panel>
   );
 }

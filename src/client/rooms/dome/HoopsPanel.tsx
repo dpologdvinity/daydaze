@@ -2,6 +2,7 @@
 // meters on one button. State and timing live in ./session.ts; shot spots come
 // from src/game/hoops.ts.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { AIM_LIMIT, spotFor } from "../../../game/hoops.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
@@ -42,7 +43,7 @@ export function HoopsPanel(): JSX.Element {
 
   if (!playing)
     return (
-      <section className="game-panel" aria-label="Hot Shots">
+      <Panel title="Hot Shots" className="game-panel" aria-label="Hot Shots">
         <p className="game-call">
           Hot Shots: 60 seconds, two points a basket, three from the money spot.
         </p>
@@ -53,13 +54,13 @@ export function HoopsPanel(): JSX.Element {
         >
           Start the clock
         </button>
-      </section>
+      </Panel>
     );
 
   const spot = spotFor(s.game);
   const seconds = Math.ceil(timeLeft(now));
   return (
-    <section className="game-panel" aria-label="Hot Shots">
+    <Panel title="Hot Shots" className="game-panel" aria-label="Hot Shots">
       <p className="game-score" aria-label="Score">
         <span>{s.game.points} pts</span>
         <span>
@@ -109,6 +110,6 @@ export function HoopsPanel(): JSX.Element {
       <button type="button" className="game-leave" onClick={leave}>
         Leave the court
       </button>
-    </section>
+    </Panel>
   );
 }

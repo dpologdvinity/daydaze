@@ -2,6 +2,7 @@
 // the stone slides; six stones an end. State lives in ./curling.ts; this reads
 // it and forwards presses.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { endScore, STONES } from "../../../game/curling.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
@@ -31,7 +32,7 @@ export function CurlingPanel(): JSX.Element {
   usePressKeys(playing && s.phase !== "over", (t) => press(t), leave);
   if (!playing)
     return (
-      <section className="game-panel" aria-label="Curling">
+      <Panel title="Curling" className="game-panel" aria-label="Curling">
         <p className="game-call">
           Six stones down the sheet. Set the aim, then the weight; while it
           slides, sweep to carry it further. Closest to the button scores most.
@@ -43,13 +44,13 @@ export function CurlingPanel(): JSX.Element {
         >
           Throw some stones
         </button>
-      </section>
+      </Panel>
     );
   const aim = s.phase === "aim" ? aimNow(now) : s.aim;
   const weight = s.phase === "weight" ? weightNow(now) : s.weight;
   const last = s.end.stones.at(-1);
   return (
-    <section className="game-panel" aria-label="Curling">
+    <Panel title="Curling" className="game-panel" aria-label="Curling">
       <p className="game-score" aria-label="Score">
         <span>{endScore(s.end)} points</span>
         <span>
@@ -93,6 +94,6 @@ export function CurlingPanel(): JSX.Element {
           {s.phase === "over" ? "Done" : "Stop"}
         </button>
       </div>
-    </section>
+    </Panel>
   );
 }

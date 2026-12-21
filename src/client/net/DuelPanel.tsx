@@ -3,6 +3,7 @@
 // State lives in the duel store (duel.ts); App listens for invites, so one
 // that lands before this lazy chunk loads still shows.
 
+import { Panel } from "../ui/kit/index.ts";
 import { useState, type JSX } from "react";
 import {
   label,
@@ -22,7 +23,11 @@ export function DuelPanel(): JSX.Element | null {
   const [eight, setEight] = useState<number | null>(null);
   if (s.invite)
     return (
-      <section className="game-panel" aria-label="Card game invite">
+      <Panel
+        title="Card game invite"
+        className="game-panel"
+        aria-label="Card game invite"
+      >
         <p className="game-call">{s.invite.name} wants to play Crazy Eights.</p>
         <div className="game-row">
           <button
@@ -36,18 +41,22 @@ export function DuelPanel(): JSX.Element | null {
             Not now
           </button>
         </div>
-      </section>
+      </Panel>
     );
   if (s.asked)
     return (
-      <section className="game-panel" aria-label="Card game invite">
+      <Panel
+        title="Card game invite"
+        className="game-panel"
+        aria-label="Card game invite"
+      >
         <p className="game-call" role="status">
           Waiting for {s.asked.name} to answer…
         </p>
         <button type="button" onClick={leaveTable}>
           Never mind
         </button>
-      </section>
+      </Panel>
     );
   if (!s.game)
     return s.note ? (
@@ -61,7 +70,11 @@ export function DuelPanel(): JSX.Element | null {
   const mine = table.turn === seat;
   const top = topCard(table);
   return (
-    <section className="game-panel card-table" aria-label="Crazy Eights">
+    <Panel
+      title="Crazy Eights"
+      className="game-panel card-table"
+      aria-label="Crazy Eights"
+    >
       <p className="game-score">
         <span>
           Top: {label(top)}
@@ -127,6 +140,6 @@ export function DuelPanel(): JSX.Element | null {
           {table.winner ? "Done" : "Leave the table"}
         </button>
       </div>
-    </section>
+    </Panel>
   );
 }

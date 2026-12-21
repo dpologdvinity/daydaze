@@ -2,6 +2,7 @@
 // direction locked by a press, then a power meter where too hard goes over the
 // bar. Rules live in game/penalty.ts and the state in ./session.ts.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { goals, KICKS, type Outcome } from "../../../game/penalty.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
@@ -50,7 +51,7 @@ export function PenaltyPanel(): JSX.Element {
 
   if (!playing)
     return (
-      <section className="game-panel" aria-label="Penalties">
+      <Panel title="Penalties" className="game-panel" aria-label="Penalties">
         <p className="game-call">Five penalties against the keeper.</p>
         <button
           type="button"
@@ -59,13 +60,13 @@ export function PenaltyPanel(): JSX.Element {
         >
           Take penalties
         </button>
-      </section>
+      </Panel>
     );
 
   const last = s.game.results[s.game.results.length - 1];
   const scored = goals(s.game);
   return (
-    <section className="game-panel" aria-label="Penalties">
+    <Panel title="Penalties" className="game-panel" aria-label="Penalties">
       <p className="game-score" aria-label="Kicks">
         {Array.from({ length: KICKS }, (_, i) => {
           const r = s.game.results[i];
@@ -115,6 +116,6 @@ export function PenaltyPanel(): JSX.Element {
       <button type="button" className="game-leave" onClick={leave}>
         Leave the pitch
       </button>
-    </section>
+    </Panel>
   );
 }

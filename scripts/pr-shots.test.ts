@@ -379,6 +379,13 @@ test("a change to spot placement attaches the registered spot shots", () => {
   }
 });
 
+test("the vending menu maps to a capture standing at the machine", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(pickShots(["src/client/vending/VendingMenu.tsx"], known), [
+    "vending-menu",
+  ]);
+});
+
 test("real facade code adds storefront window shots", () => {
   const known = [...KNOWN, "storefront-skylark", "storefront-galleria"];
   assert.deepEqual(pickShots(["src/client/city/realFacade.ts"], known), [
