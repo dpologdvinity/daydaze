@@ -1479,11 +1479,13 @@ function buildPart(
         g.setAttribute("hairTangent", t);
         g.deleteAttribute("tangent");
       }
-      // a belt's buckle, rings and studs keep their metal, whatever the dye
+      // a belt's buckle, rings and studs (and a braid's beads) keep their
+      // metal, whatever the dye
       const hardware = HARDWARE[old?.name ?? ""];
       const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
-      const mat =
-        tint.kind === "hair"
+      const mat = hardware
+        ? new THREE.MeshStandardMaterial(hardware)
+        : tint.kind === "hair"
           ? hairMaterial(
               tint.color,
               old?.map ?? null,
@@ -1492,27 +1494,23 @@ function buildPart(
               cutout,
               strands,
             )
-          : hardware
-            ? new THREE.MeshStandardMaterial(hardware)
-            : new THREE.MeshStandardMaterial({
-                map: old?.map ?? null,
-                color: tint.kind === "keep" ? "#ffffff" : tint.color,
-                roughness: tint.kind === "gloss" ? 0.22 : 0.8,
-                ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
-                ...(tint.kind === "cloth" && maps
-                  ? fabricLook(maps)
-                  : undefined),
-                ...(tint.kind === "sheer"
-                  ? { transparent: true, opacity: 0.4, depthWrite: false }
-                  : undefined),
-                ...(tint.kind === "fishnet"
-                  ? {
-                      alphaMap: tint.alphaMap ?? null,
-                      alphaTest: 0.35,
-                      alphaToCoverage: true,
-                    }
-                  : undefined),
-              });
+          : new THREE.MeshStandardMaterial({
+              map: old?.map ?? null,
+              color: tint.kind === "keep" ? "#ffffff" : tint.color,
+              roughness: tint.kind === "gloss" ? 0.22 : 0.8,
+              ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
+              ...(tint.kind === "cloth" && maps ? fabricLook(maps) : undefined),
+              ...(tint.kind === "sheer"
+                ? { transparent: true, opacity: 0.4, depthWrite: false }
+                : undefined),
+              ...(tint.kind === "fishnet"
+                ? {
+                    alphaMap: tint.alphaMap ?? null,
+                    alphaTest: 0.35,
+                    alphaToCoverage: true,
+                  }
+                : undefined),
+            });
       if (maps && mat instanceof THREE.MeshStandardMaterial && !hardware)
         keepDetail(mat, old?.map ?? null);
       materials.push(mat);
