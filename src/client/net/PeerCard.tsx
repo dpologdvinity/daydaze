@@ -2,6 +2,7 @@
 // to a party, a ride or a race (friends only), a karaoke duet, cards, a dance or a cook-off, mute, block,
 // report and (for admins) ban.
 
+import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import { activeTier } from "../../game/age.ts";
 import { askToPlay } from "./duel.ts";
@@ -53,11 +54,13 @@ export function PeerCard(): JSX.Element | null {
   const muted = mutes.includes(open.id);
   const pronouns = session?.remotePlayers.get(open.id)?.look?.pronouns;
   return (
-    <section
+    <Panel
+      title={`${open.name}'s card`}
+      onClose={close}
+      closeLabel="Close"
       className="home-panel peer-card"
       aria-label={`${open.name}'s card`}
     >
-      <h2>{open.name}</h2>
       {pronouns && <p className="pronouns">{pronouns}</p>}
       <FriendButton
         status={friendship(list, open.id)}
@@ -261,10 +264,7 @@ export function PeerCard(): JSX.Element | null {
       <p role="status" className="home-note">
         {note}
       </p>
-      <button type="button" onClick={close}>
-        Close
-      </button>
-    </section>
+    </Panel>
   );
 }
 

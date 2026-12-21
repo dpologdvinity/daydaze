@@ -1,6 +1,7 @@
 // The Sunny Acres Farm HUD panel: plot actions (plant, water, harvest),
 // farm stand sales, and animal feeding.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useState, type JSX } from "react";
 import {
   CROP_IDS,
@@ -68,7 +69,8 @@ export function FarmPanel(): JSX.Element {
   };
 
   return (
-    <div
+    <Panel
+      title="Sunny Acres Farm"
       className="room-game-panel farm-panel"
       role="region"
       aria-label="Sunny Acres Farm"
@@ -345,6 +347,6 @@ export function FarmPanel(): JSX.Element {
           </div>
         </div>
       )}
-    </div>
+    </Panel>
   );
 }

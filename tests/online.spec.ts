@@ -433,6 +433,74 @@ test("a guest signs up, logs out and logs back in, keeping their progress", asyn
   );
 });
 
+/** Puts her at a point in the city (dev build: `__dd`), as the dev teleport
+ * does; the server then sees her walk in from the sidewalk without a
+ * reconnect. */
+async function placeInCity(page: Page, [x, z]: readonly [number, number]) {
+  await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
+  await page.evaluate(
+    ([px, pz]) => {
+      const get = (o: unknown, k: string): unknown =>
+        typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined;
+      const player = get(Reflect.get(window, "__dd"), "player");
+      const walk = get(player, "walk");
+      const before = get(player, "before");
+      const pos = get(player, "pos");
+      const set = get(pos, "set");
+      if (
+        typeof player !== "object" ||
+        player === null ||
+        typeof walk !== "object" ||
+        walk === null ||
+        typeof before !== "object" ||
+        before === null ||
+        typeof set !== "function"
+      )
+        throw new Error("no dev player");
+      Reflect.set(walk, "pos", [px, pz]);
+      Reflect.set(before, "pos", [px, pz]);
+      Reflect.apply(set, pos, [px, 0, pz]);
+      Reflect.set(player, "acc", 0);
+    },
+    [x, z] as const,
+  );
+}
+
+// Keep this above the invite-link test: that one leaves Plaza copy 2 open,
+// and the least-full join would then split this pair across two copies.
+test("a friend's location follows them into a walk-in venue, and Go to lands inside", async ({
+  browser,
+}) => {
+  test.setTimeout(1_200_000);
+  const { a, b } = await friends(browser);
+  // A leaves the Plaza for the sidewalk outside the Velvet Room, in the city
+  await a.goto("/?online=1&quality=low&room=city&at=112,-8&debug=1");
+  await expect(a.locator("canvas")).toHaveAttribute("data-frames", "10", {
+    timeout: 480_000,
+  });
+  await (await fromMenu(b, "Friends")).click();
+  const list = b.getByRole("list", { name: "Your friends" });
+  await expect(list).toContainText("Downtown and Nightlife Row #1", {
+    timeout: 120_000,
+  });
+  // she walks in: the same socket, so no reconnect, yet her venue changes
+  await placeInCity(a, [112, -18]);
+  await expect(list).toContainText("The Velvet Room #1", { timeout: 120_000 });
+  // B goes to her and lands inside the club, not out on the street
+  await list.getByRole("button", { name: /^Go to / }).click();
+  await expect(b.locator("canvas")).toHaveAttribute(
+    "data-walk-in",
+    "velvet-room",
+    { timeout: 240_000 },
+  );
+  // and she steps back out: the friend list follows
+  await placeInCity(a, [112, -8]);
+  await (await fromMenu(b, "Friends")).click();
+  await expect(list).toContainText("Downtown and Nightlife Row #1", {
+    timeout: 120_000,
+  });
+});
+
 test("an invite link brings a friend into the same room copy", async ({
   browser,
 }) => {

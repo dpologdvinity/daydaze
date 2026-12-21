@@ -3,6 +3,7 @@
 // time the drawer opens, so the first load stays small.
 
 import { encodeWear, recolor, wearOf } from "../../game/wardrobe.ts";
+import { SavedLooks } from "./SavedLooks.tsx";
 import { WardrobePicker } from "./WardrobePicker.tsx";
 import {
   COLOR_FAMILIES,
@@ -913,6 +914,17 @@ export function Mirror({
         role="tabpanel"
         aria-labelledby={`mirror-tab-${tab}`}
       >
+        <SavedLooks
+          closet={closet}
+          setCloset={setCloset}
+          look={look}
+          setLook={setLook}
+          body={body}
+          setBody={setBody}
+          swim={swim}
+          setSwim={setSwim}
+          wardrobe={wardrobe}
+        />
         {tabs[tab]}
       </div>
     </>

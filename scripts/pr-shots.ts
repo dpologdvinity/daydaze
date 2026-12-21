@@ -48,6 +48,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
   "ApartmentPanel.tsx": ["apartment"],
   "CardTable.tsx": ["card-table"],
+  "kit/Card.tsx": ["prize-card"],
   "ChatBar.tsx": ["hud-mobile-chat", "hud-venue-nav"],
   "CityEventPopup.tsx": [
     "city-heist-run",
@@ -84,6 +85,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
     "closet-glasses",
   ],
   "BrowPicker.tsx": ["closet-mirror"],
+  "SavedLooks.tsx": ["closet-mirror"],
   "Onboarding.tsx": ["onboarding", "onboarding-looks"],
   "LookChip.tsx": ["onboarding-looks"],
   "JewelryCounter.tsx": ["jewelry-counter"],
@@ -298,6 +300,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
     ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],
   ],
+  [/^src\/client\/vending\//, "vending-menu"],
   // the amusement park's Meshy decor (game/amusementParkDecor.ts)
   [
     /^src\/client\/rooms\/amusementpark\/MeshyDecor\.tsx$|^src\/game\/amusementParkDecor\.ts$|^public\/models\/meshy\/(starlight-coaster|fairground-midway|kiddie-land|starship-ride)\//,
