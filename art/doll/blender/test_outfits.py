@@ -371,13 +371,20 @@ toes = np.array([[0.1, -0.14, 0.035], [-0.1, -0.14, 0.035]])  # skin on top of e
 low_box = np.array([[sx * 0.1 + dx, -0.14 + dy, z] for sx in (1, -1) for dx in (-0.01, 0.01) for dy in (-0.01, 0.01) for z in (-0.055, -0.015)])
 moved = toes + footwear.tuck_foot(foot_ctx, toes, low_box)
 for p, side in zip(moved, (1, -1)):
-    # onto the axis from the ankle to the box's middle, which runs inside the boot
-    ankle, box = np.array([side * 0.1, 0.0, 0.07]), np.array([side * 0.1, -0.14, -0.035])
+    # onto the axis from the ankle to a third of the way up the box, inside the boot
+    ankle, box = np.array([side * 0.1, 0.0, 0.07]), np.array([side * 0.1, -0.14, -0.055 + 0.04 / 3])
     axis = box - ankle
     off = np.linalg.norm(p - (ankle + (p - ankle) @ axis / (axis @ axis) * axis))
     assert off < 0.002, f"toe skin left {off * 1000:.1f} mm off the axis into a low toe box"
-# a flat shoe's box around the joint leaves the pull as it was
-flat_box = low_box + (0, 0, 0.06)
-assert np.allclose(footwear.tuck_foot(foot_ctx, toes, flat_box), footwear.tuck_foot(foot_ctx, toes)), "a flat shoe moved the toe axis"
+# a flat shoe's box around the joint, or one under 1 cm low (sneakers, the
+# platform boots), or a column of under 3 vertices, leaves the pull as it was
+for box, why in ((low_box + (0, 0, 0.06), "a flat shoe"), (low_box + (0, 0, 0.046), "a toe box 9 mm low"),
+                 (low_box[::4], "a sparse column")):
+    assert np.allclose(footwear.tuck_foot(foot_ctx, toes, box), footwear.tuck_foot(foot_ctx, toes)), f"{why} moved the toe axis"
+# the stronger pull fades in under the ankle: skin just above and just
+# below the ankle's height, well forward of it, moves about the same
+pair = np.array([[0.1, -0.08, 0.07005], [0.1, -0.08, 0.06995]])
+step = footwear.tuck_foot(foot_ctx, pair, low_box)
+assert np.linalg.norm(step[0] - step[1]) < 0.002, f"the pull jumps {np.linalg.norm(step[0] - step[1]) * 1000:.1f} mm at the ankle's height"
 
 print("test_outfits: ok")
