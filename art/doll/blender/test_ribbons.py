@@ -68,4 +68,19 @@ co2, _, _ = ribbons.simplify(co, faces, loops(faces, uv), tol=0.001, widen=2.0)
 assert np.allclose(co2[1::2, 0] - co2[0::2, 0], 0.008), "rows not widened"
 assert np.allclose((co2[1::2] + co2[0::2]) / 2, line), "rows moved off the strand"
 
+# a straight hexagonal tube (seam column doubled at u 1) becomes a
+# triangular one: two rows, three quads round
+rings, cols = 8, 7
+ang = np.linspace(0, 2 * np.pi, cols)
+co = np.array([(0.002 * np.cos(a), 0.002 * np.sin(a), z) for z in np.linspace(0, 0.1, rings) for a in ang])
+uv = np.array([(c / (cols - 1), r / (rings - 1)) for r in range(rings) for c in range(cols)])
+faces = []
+for r in range(rings - 1):
+    for c in range(cols - 1):
+        a, b = r * cols + c, (r + 1) * cols + c
+        faces += [[a, a + 1, b + 1], [a, b + 1, b]]
+_, faces2, _ = ribbons.simplify(co, faces, loops(faces, uv), tol=0.001, sides=2)
+assert len(faces2) == 6, f"tube kept {len(faces2)} faces"
+assert sorted({i % cols for f in faces2 for i in f}) == [0, 2, 4, 6], "tube kept the wrong columns"
+
 print("ribbons: ok")

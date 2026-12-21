@@ -2,9 +2,9 @@
 runs it in plain Python).
 
 A ZBrush FiberMesh export (the MotionStudioArts hair) is thousands of
-ribbons: loose strips two vertices wide, a row of two per step along the
-strand, its texture's v running from root to tip across rows and u from 0
-to 1 across the strip. A curl needs its rows where the strand turns and
+ribbons: loose strips two vertices wide (or tubes, a ring of columns), a row
+per step along the strand, its texture's v running from root to tip across
+rows and u from 0 to 1 across the strip or round the tube. A curl needs its rows where the strand turns and
 few where it runs straight, so each ribbon's middle line is simplified with
 Douglas-Peucker: a row goes when the line through the rows kept on either
 side passes within `tol` metres of it. Decimating the mesh instead collapses
@@ -54,25 +54,31 @@ def keep_rows(points, tol):
     return np.flatnonzero(keep)
 
 
-def _rows(verts, uv):
-    """A ribbon's vertices as (rows, 2) [u-low, u-high] ids ordered along v,
-    or None when the island isn't a two-wide strip."""
+def _rows(verts, uv, faces):
+    """A strand's vertices as (rows, columns) ids, rows ordered along v and
+    columns along u, or None when the island isn't such a grid of rows (every
+    face spanning two neighboring rows)."""
     v = np.round(uv[verts, 1], 4)
-    order = np.argsort(v, kind="stable")
-    verts, v = verts[order], v[order]
-    if len(verts) % 2 or len(verts) < 6 or np.any(v[0::2] != v[1::2]) or np.any(np.diff(v[0::2]) == 0):
+    levels, row_of, count = np.unique(v, return_inverse=True, return_counts=True)
+    if len(levels) < 3 or count.min() != count.max() or count[0] < 2:
         return None
-    pairs = verts.reshape(-1, 2)
-    low = uv[pairs[:, 0], 0] > uv[pairs[:, 1], 0]
-    pairs[low] = pairs[low][:, ::-1]
-    return pairs
+    grid = np.empty((len(levels), count[0]), np.int64)
+    for r in range(len(levels)):
+        ids = verts[row_of == r]
+        grid[r] = ids[np.argsort(uv[ids, 0], kind="stable")]
+    row = dict(zip(grid.ravel().tolist(), np.repeat(np.arange(len(levels)), count[0]).tolist()))
+    if any(max(row[i] for i in f) - min(row[i] for i in f) != 1 for f in faces):
+        return None
+    return grid
 
 
-def simplify(co, faces, loop_uv, tol, widen=1.0):
+def simplify(co, faces, loop_uv, tol, widen=1.0, sides=1):
     """Ribbons of the mesh (co, faces, per-loop uvs) on fewer rows, each kept
     row spread `widen` times as wide about its middle (fewer strands drawn
-    wider keep the cover when cards are thinned too). Faces of any island
-    that isn't a two-wide strip pass through untouched.
+    wider keep the cover when cards are thinned too). A tube (a ring of
+    columns per row) keeps every `sides`-th column and its seam: 2 turns a
+    hexagonal tube into a triangular one. Faces of any island that isn't a
+    grid of rows pass through untouched.
 
     Returns (co, faces, loop_uv); dropped vertices stay in co, unused."""
     co = co.copy()
@@ -84,18 +90,19 @@ def simplify(co, faces, loop_uv, tol, widen=1.0):
     out = []
     for members in by_island.values():
         verts = np.unique(np.concatenate([faces[n] for n in members]))
-        pairs = _rows(verts, uv)
-        if pairs is None:
+        grid = _rows(verts, uv, [faces[n] for n in members])
+        if grid is None:
             out += [faces[n] for n in members]
             continue
-        mid = co[pairs].mean(axis=1)
+        mid = co[grid].mean(axis=1)
         if widen != 1.0:
-            for side in (0, 1):
-                co[pairs[:, side]] = mid + (co[pairs[:, side]] - mid) * widen
-        pairs = pairs[keep_rows(mid, tol)]
+            co[grid] = mid[:, None] + (co[grid] - mid[:, None]) * widen
+        cols = sorted({*range(0, grid.shape[1], sides), grid.shape[1] - 1})
+        grid = grid[keep_rows(mid, tol)][:, cols]
         tris = []
-        for (a0, a1), (b0, b1) in zip(pairs[:-1], pairs[1:]):
-            tris += [[a0, a1, b1], [a0, b1, b0]]
+        for a, b in zip(grid[:-1], grid[1:]):
+            for c in range(len(cols) - 1):
+                tris += [[a[c], a[c + 1], b[c + 1]], [a[c], b[c + 1], b[c]]]
         # face the same way as the source ribbon, so its normals don't flip
         f0 = faces[members[0]]
         n_src = np.cross(co[f0[1]] - co[f0[0]], co[f0[2]] - co[f0[0]])
