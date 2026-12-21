@@ -11,6 +11,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Euler, Vector
+from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 import hair_built
@@ -110,6 +111,12 @@ CONTRAST = {"pigtails": 0.12, "fishtail": 0.12}
 # textures with a highlight band painted across them (flatten_rows): where the
 # crown's cards map onto it, it shows as a pale patch in light colours (#371)
 FLAT_ROWS = {"mid-straight"}
+# community styles whose front locks hang across the eyes: clear_eyes sweeps
+# them round past the outer eye corners, as if tucked back (#1102); the
+# rest keep their bangs. The value: how far above the eyes' middle the sweep
+# starts, under the blunt fringe long-straight keeps, at the hairline for
+# mid-wavy's center-parted curtain
+CLEAR_EYES = {"long-straight": 0.035, "mid-wavy": 0.06}
 
 
 def diffuse(path):
@@ -534,7 +541,82 @@ def proxy_hair(ctx, style):
     ob = proxies.build(ctx, f"Hair_{style}", path, mat, ratio=RATIO.get(style, 1.0))
     if style in SWING:
         swing(ctx, ob, ctx.JB["head"] + np.array(SWING[style]))
+    if style in CLEAR_EYES:
+        clear_eyes(ctx, ob, CLEAR_EYES[style])
     return ob
+
+
+def clear_eyes(ctx, ob, top, clear=np.radians(58), reach=np.radians(115)):
+    """Sweeps the locks that hang across the eyes round the head to past the
+    outer eye corners, as if tucked back. Each lock (a mesh island) turns
+    about the head's vertical axis toward its own side, no further off the
+    skin than it was (so a fringe that stood off the brow doesn't flare out
+    at the temple): angles from straight ahead up to `reach` squeeze into
+    `clear` .. `reach`. The sweep eases in from `top` (metres over the eyes'
+    middle) down to their upper edge and back out below the chin, so the
+    part, the hairline and the lengths over the chest stay where the model
+    put them, and nothing is cut or thinned: the locks only bend.
+    test_clear_eyes.py checks the shipped models."""
+    me = ob.data
+    n = len(me.vertices)
+    co = np.empty(n * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(n, 3)
+    # each lock's side: the sign of its mean x (the islands, by union-find)
+    parent = np.arange(n)
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for e in me.edges:
+        a, b = root(e.vertices[0]), root(e.vertices[1])
+        if a != b:
+            parent[a] = b
+    lock = np.array([root(i) for i in range(n)])
+    sums = np.bincount(lock, weights=co[:, 0], minlength=n)
+    side = np.where(sums[lock] < 0, -1.0, 1.0)
+    head = ctx.JB["head"]
+    eye_z = ctx.JB["lEye"][2]
+    x, y = co[:, 0] - head[0], co[:, 1] - head[1]
+    r = np.hypot(x, y)
+    # angle from straight ahead (-y), toward the lock's own side
+    a = np.arctan2(x, -y) * side
+    # (a lock's tip that strays past the middle turns with it, unsqueezed)
+    squeezed = np.where(a < 0, clear + a, clear + a * (reach - clear) / reach)
+    z = co[:, 2]
+    # all of it from the top of the eyes (16 mm over their middle) to the
+    # lower lids, easing back to the model by the shoulders
+    w = hair_roots._smooth((eye_z + top - z) / (top - 0.016)) * (1 - hair_roots._smooth((eye_z - 0.03 - z) / 0.13))
+    a2 = np.where(a < reach, a + w * (squeezed - a), a) * side
+    moved = co.copy()
+    moved[:, 0] = head[0] + r * np.sin(a2)
+    moved[:, 1] = head[1] - r * np.cos(a2)
+    # back to the height over the skin the vertex had (never into it): the
+    # nearest skin, so it eases over an ear where a ray's hit would jump
+    bvh = BVHTree.FromPolygons([tuple(p) for p in ctx.PB], [tuple(f) for f in ctx.FACES["body"]])
+
+    def over(p):
+        loc, normal, _, dist = bvh.find_nearest(Vector(p))
+        out = (Vector(p) - loc) / max(dist, 1e-9)
+        return loc, (out if out.dot(normal) >= 0 else -out), dist * (1 if out.dot(normal) >= 0 else -1)
+
+    for i in np.flatnonzero(np.abs(moved - co).max(axis=1) > 1e-5):
+        gap = over(co[i])[2]
+        loc, out, now = over(moved[i])
+        moved[i] = loc + out * max(min(now, gap), 0.003)
+    flat = (moved - co).ravel()
+    # the shape keys hold whole positions: move them with the basis
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks:
+            cur = np.empty(n * 3)
+            kb.data.foreach_get("co", cur)
+            kb.data.foreach_set("co", cur + flat)
+    me.vertices.foreach_set("co", moved.ravel())
+    me.update()
+    print(f"clear_eyes {ob.name}: {int((np.abs(flat.reshape(n, 3)).max(1) > 0.001).sum())} vertices moved", flush=True)
 
 
 def _ubc_buzz(ctx, solid):
