@@ -91,15 +91,16 @@ the matching floor in the same commit (round down, then take one point off),
 never lower one to get a change through; to lower a floor, say why in the
 pull request.
 
-### Pre-commit hook
+### Git hooks
 
-`npm install` installs a [lefthook](https://lefthook.dev) pre-commit hook
-(`lefthook.yml`; it also works in git worktrees). On staged files only, in
-parallel, it runs Prettier `--check` (fix with `npm run format`), ESLint on
-`*.{js,mjs,ts,tsx}`, `gitleaks git --staged` and actionlint on staged
-workflows. The last two are skipped with a message if the binary is not
-installed. It runs no typecheck or tests: CI runs the full checks anyway. In an
-emergency, skip it with `LEFTHOOK=0 git commit` or `git commit --no-verify`.
+`npm install` installs [lefthook](https://lefthook.dev) hooks
+(`lefthook.yml`; they also work in git worktrees). On commit, on staged files
+only, in parallel, it runs Prettier `--check` (fix with `npm run format`),
+`gitleaks git --staged` and actionlint on staged workflows. The last two are
+skipped with a message if the binary is not installed. ESLint (75-180 s,
+type-aware) runs once per push on the pushed files, not on every commit. No
+typecheck or tests: CI runs the full checks anyway. In an emergency, skip the
+hooks with `LEFTHOOK=0 git commit` / `git push` or `--no-verify`.
 
 Browser and server suites are slower; run the parts you touched:
 

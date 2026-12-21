@@ -22,7 +22,9 @@ cd "$d" || exit 1
 [ -z "$(git status --porcelain)" ] || { echo "$w DIRTY: $(git status --porcelain | head -3 | tr '\n' ' ')"; exit 1; }
 # bots add commits to PR branches: take them first
 git pull -q --no-rebase --no-edit origin "$b" 2>/dev/null
-git fetch origin main && git merge --no-edit origin/main || exit 1
+# No catch-up merge: each one restarts CI and resets screenshot-review. Only stop on a real conflict.
+git fetch origin main || exit 1
+git merge-tree --write-tree HEAD origin/main >/dev/null || { echo "$w CONFLICT with main: merge origin/main into $b, fix, rerun"; exit 1; }
 git push -q origin "HEAD:refs/heads/$b" || exit 1
 pr=$(gh pr list --head "$b" --state open --json number -q '.[0].number')
 [ -n "$pr" ] || pr=$(gh pr create --draft --base main --head "$b" --assignee dpologdvinity --title "$(git log -1 --format=%s)" --body "$msg
@@ -43,7 +45,9 @@ for _ in $(seq 1 60); do
   sha=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
   coderabbit=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=CodeRabbit" -q '(.check_runs[0] // {}) | (.status // "missing") + ":" + (.conclusion // "missing")' 2>/dev/null || echo missing)
   sourcery=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=Sourcery%20review" -q '(.check_runs[0] // {}) | (.status // "missing") + ":" + (.conclusion // "missing")' 2>/dev/null || echo missing)
-  reviews_ready "$coderabbit" "$sourcery" && gh pr merge "$pr" --auto --merge --match-head-commit "$sha" > /dev/null 2>&1 && { enabled=1; break; }
+  # Like automerge.yml: wait for every review thread to be resolved (>100 counts as open).
+  open_threads=$(gh api graphql -F owner="${GH_REPO%/*}" -F name="${GH_REPO#*/}" -F num="$pr" -f query='query($owner:String!,$name:String!,$num:Int!){repository(owner:$owner,name:$name){pullRequest(number:$num){reviewThreads(first:100){totalCount nodes{isResolved}}}}}' -q '.data.repository.pullRequest.reviewThreads | if .totalCount > 100 then 1 else [.nodes[] | select(.isResolved|not)] | length end' 2>/dev/null || echo 1)
+  reviews_ready "$coderabbit" "$sourcery" && [[ $open_threads == 0 ]] && gh pr merge "$pr" --auto --merge --match-head-commit "$sha" > /dev/null 2>&1 && { enabled=1; break; }
   sleep 30
 done
 [ -n "$enabled" ] || { echo "$w NO-REVIEW: CodeRabbit: $coderabbit, Sourcery: $sourcery; auto-merge remains disabled"; exit 1; }

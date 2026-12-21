@@ -124,10 +124,14 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 - **Run `docs/agents/scripts/setup-git.sh` once per clone.** Worktrees share
   the remote refs, so parallel fetches otherwise fail with `cannot lock ref`
   after git's 100 ms default lock timeout.
-- **Keep your branch current.** Right before every push, including the one
-  that opens the PR, run `git fetch origin main && git merge origin/main`
-  (merge, no rebase), so the checks run against the latest `main`. Push early
-  and open the PR as a draft once the first slice works, so CI starts. Batch
+- **Do not merge `main` into your branch by default.** PRs need not be up to
+  date to merge, and every new head restarts CI (browser jobs run 13-17 min)
+  and resets `screenshot-review`. Merge `origin/main` (merge, no rebase) only
+  to resolve a conflict, or when a failure on your branch is already fixed on
+  `main`. Never use GitHub's Update branch for anything else. Push early
+  and open the PR as a draft once the first slice works, so CI starts. Keep it
+  a draft until follow-up pushes are done: auto-merge arms when it is marked
+  ready, and a merge at the first commit forces a second PR (#869, #981). Batch
   related fixes into a coherent push when practical; do not defer needed
   feedback or combine unrelated work just to reduce CI runs.
 - Before the first implementation push, review the changed paths for risks
