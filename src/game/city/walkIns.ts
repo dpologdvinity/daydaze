@@ -468,9 +468,12 @@ const ARRIVAL_DEPTH = 1.6;
 
 /**
  * Where "Go to friend" puts you for a friend inside a walk-in: in the city,
- * just inside the doorway and facing in. Undefined for any other venue.
+ * just inside the doorway and facing in. Undefined for any other venue, and
+ * whenever the friend's room is not the city: a standalone room can share a
+ * walk-in's id (karaoke) but has its own floor.
  */
-export function walkInArrival(venue: RoomId): Spawn | undefined {
+export function walkInArrival(room: RoomId, venue: RoomId): Spawn | undefined {
+  if (room !== "city") return undefined;
   const w = WALK_INS.find((p) => p.venue === venue);
   if (!w) return undefined;
   const { entrance, facing } = w.floor;

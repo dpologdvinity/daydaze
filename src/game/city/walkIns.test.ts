@@ -272,7 +272,7 @@ test("venueFor keys the city by the walk-in she stands in and every other room b
 
 test("a friend join lands inside each walk-in's doorway, facing in, and nowhere for other rooms", () => {
   for (const w of WALK_INS) {
-    const at = walkInArrival(w.venue);
+    const at = walkInArrival("city", w.venue);
     assert.ok(at, w.venue);
     assert.equal(walkInVenueAt(...at.position), w.venue);
     // facing opposite the facade's outward normal, so she looks into the room
@@ -281,6 +281,8 @@ test("a friend join lands inside each walk-in's doorway, facing in, and nowhere 
       Math.cos(at.yaw) * w.aperture.normal[1];
     assert.ok(dot < -0.99, `${w.venue} faces ${dot}`);
   }
-  assert.equal(walkInArrival("amusement-park"), undefined);
-  assert.equal(walkInArrival("city"), undefined);
+  assert.equal(walkInArrival("city", "amusement-park"), undefined);
+  assert.equal(walkInArrival("city", "city"), undefined);
+  // a friend in the standalone room that shares a walk-in's id gets no city spot
+  assert.equal(walkInArrival("karaoke", "karaoke"), undefined);
 });

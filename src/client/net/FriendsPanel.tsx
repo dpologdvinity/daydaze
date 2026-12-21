@@ -118,7 +118,7 @@ export function FriendsPanel({
                     joinCopy.copy = at.copy;
                     // a friend inside a walk-in: land inside its doorway
                     const venue = shownVenue(at);
-                    onGo(at.roomId, walkInArrival(venue));
+                    onGo(at.roomId, walkInArrival(at.roomId, venue));
                   }}
                 >
                   Go to {f.name}

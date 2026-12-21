@@ -430,8 +430,6 @@ test("a guest signs up, logs out and logs back in, keeping their progress", asyn
   );
 });
 
-// Keep this above the invite-link test: that one leaves Plaza copy 2 open,
-// and the least-full join would then split this pair across two copies.
 /** Puts her at a point in the city (dev build: `__dd`), as the dev teleport
  * does; the server then sees her walk in from the sidewalk without a
  * reconnect. */
@@ -465,6 +463,8 @@ async function placeInCity(page: Page, [x, z]: readonly [number, number]) {
   );
 }
 
+// Keep this above the invite-link test: that one leaves Plaza copy 2 open,
+// and the least-full join would then split this pair across two copies.
 test("a friend's location follows them into a walk-in venue, and Go to lands inside", async ({
   browser,
 }) => {
