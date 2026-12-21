@@ -10,14 +10,9 @@
   width: min(280px, calc(100vw - 32px));
 }
 
-/* long labels and the emote row wrap inside the card instead of running past its edge */
+/* the do-together row wraps inside the card instead of widening it past the viewport edge */
 .peer-card .game-row {
   flex-wrap: wrap;
-}
-
-.peer-card button {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .home-panel.friends-panel {
