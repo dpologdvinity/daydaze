@@ -4856,6 +4856,24 @@ const SHOTS: {
       `styles=${styles}&colors=${HAIR_COLORS}&${BEHIND}`,
     ),
   ]),
+  // the styles doll_hair.py sweeps back off the eyes (CLEAR_EYES, #1102),
+  // close up from the front and three-quarters, on both builds: both eyes
+  // must show
+  ...["long-straight", "mid-wavy"].flatMap((style) =>
+    [
+      ["", 1.53],
+      ["-men", 1.65],
+    ].flatMap(([men, eye]) => [
+      lineupShot(
+        `hair-eyes-${style}${men}`,
+        `${men ? "men=1&" : ""}styles=${style}&colors=4a2a1c&cam=0,${eye},0.75&target=0,${eye},0`,
+      ),
+      lineupShot(
+        `hair-eyes-${style}${men}-3q`,
+        `${men ? "men=1&" : ""}styles=${style}&colors=4a2a1c&cam=0.48,${eye},0.58&target=0,${eye},0`,
+      ),
+    ]),
+  ),
   // Shoulder-length hair's crown in light and dark colors (palette colors only:
   // the lineup rejects others, there is no pure white), from the front and
   // from above (#371): the crown must stay covered, never pale
