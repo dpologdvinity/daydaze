@@ -152,6 +152,7 @@ import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { setData } from "../../world/dataset.ts";
 import { isDollReady } from "./dollReady.ts";
 import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
+import { keptNormal, type KeptNormal } from "./hairNormal.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -937,6 +938,8 @@ function hairMaterial(
   cutout: boolean,
   /** Strand cards shine; a pack style's scalp cap (`*_cap`) stays matte. */
   shine: boolean,
+  /** A source's own normal map, kept by refit_hair.py's `textures`. */
+  normal: KeptNormal,
 ) {
   // hair over the back is seen edge-on: without anisotropic filtering the
   // blurred mip's alpha breaks into specks at the cut-out threshold
@@ -950,6 +953,7 @@ function hairMaterial(
   if (hsl.l < 0.1) base.setHSL(0.07, 0.6, 0.08);
   const material = new THREE.MeshStandardMaterial({
     map,
+    ...normal,
     color: base,
     vertexColors: shaded,
     // the shine comes from the bands; the base lighting stays soft (the
@@ -1459,6 +1463,7 @@ function buildPart(
       if (
         tint.kind === "hair" &&
         strands &&
+        cutout &&
         old?.map &&
         !g.getAttribute("hairTangent") &&
         g.index &&
@@ -1494,6 +1499,7 @@ function buildPart(
               rich,
               cutout,
               strands,
+              keptNormal(old),
             )
           : hardware
             ? new THREE.MeshStandardMaterial(hardware)

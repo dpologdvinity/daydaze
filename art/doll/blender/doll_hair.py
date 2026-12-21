@@ -781,7 +781,9 @@ def builders():
 
 def _finish(ctx, parts, scalp):
     """Roots for every near model (hair_roots.py), then the root-to-tip
-    shading every style gets but the SOURCE_TEXTURES ones."""
+    shading every style gets but one that keeps its source's textures
+    (refit_hair's `textures`, or SOURCE_TEXTURES here): their own light is
+    baked in already."""
     out = []
     for ob in parts:
         sid = ob.name.split("_", 1)[1]
@@ -790,7 +792,8 @@ def _finish(ctx, parts, scalp):
             print(f"roots {sid}: settled {shift * 1000:.1f} mm", flush=True)
         out.append(ob)
     for ob in out:
-        if ob.name.split("_", 1)[1] not in SOURCE_TEXTURES:
+        sid = ob.name.split("_", 1)[1]
+        if sid not in SOURCE_TEXTURES and not refit_hair.STYLES.get(sid, {}).get("textures"):
             shade_strands(ctx, ob)
     return out
 
