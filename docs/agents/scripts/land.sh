@@ -36,7 +36,7 @@ gh pr ready "$pr" > /dev/null 2>&1
 # so wait up to 30 min for their review of the head before enabling auto-merge, bound to that head.
 reviews_ready() {
   [[ $1 == completed:success || $1 == completed:neutral || $1 == completed:skipped ]] &&
-    [[ $2 == completed:success ]]
+    [[ $2 == completed:success || $2 == completed:skipped ]]
 }
 enabled=
 for _ in $(seq 1 60); do

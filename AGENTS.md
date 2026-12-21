@@ -223,12 +223,12 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
   draft (when it opens or is marked ready), once CodeRabbit's check completes successfully, neutrally or as `SKIPPED`,
-  and Sourcery review succeeds on the current head. After 30 minutes without
+  and Sourcery review succeeds or is skipped (its review limit) on the current head. After 30 minutes without
   those results, it warns and leaves auto-merge disabled. GitHub
   holds the merge for the current head's required `screenshot-review` check.
   To turn on auto-merge by hand,
   wait for CodeRabbit's check on the head to complete successfully, neutrally
-  or as `SKIPPED`, and for Sourcery review to succeed, then
+  or as `SKIPPED`, and for Sourcery review to succeed or be skipped, then
   `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`, or
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,
   opens the PR, waits the same way for both reviewers, turns auto-merge on, waits for the merge and removes the

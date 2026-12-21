@@ -6,7 +6,7 @@ name: automerge
 # (scripts/main-merged-only.sh). Drafts wait until they are marked ready.
 # The required screenshot-review check applies on every head, even if
 # auto-merge is already enabled or CodeRabbit times out.
-# It first waits for CodeRabbit and Sourcery review to finish reviewing the
+# It first waits for CodeRabbit and Sourcery review to finish (or skip, as Sourcery does at its review limit, #1012) reviewing the
 # PR's head (up to 30 minutes, then it stops with a warning): neither is
 # a required check, so a PR whose checks finish first could otherwise merge
 # unreviewed (#554). Only this first enable waits; later catch-up merges don't,
@@ -45,7 +45,7 @@ jobs:
         run: |
           reviews_ready() {
             [[ $1 == completed:success || $1 == completed:neutral || $1 == completed:skipped ]] &&
-              [[ $2 == completed:success ]]
+              [[ $2 == completed:success || $2 == completed:skipped ]]
           }
           # Arms auto-merge bound to head $1. GitHub merges as whoever armed
           # it, and a GITHUB_TOKEN merge starts no push runs on main (#987),
