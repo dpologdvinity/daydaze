@@ -13,18 +13,10 @@ import {
   readTestDurations,
 } from "./shard.ts";
 
-test("extractTestTitles reads test titles in definition order", () => {
+test("extractTestTitles reads the real spec's titles, non-empty and unique", () => {
   const titles = extractTestTitles("tests/dream-city.spec.ts");
-  assert.deepEqual(titles, [
-    "real city: facades build across distinct streets",
-    "real city: the Velvet Room's room stands inside its storefront",
-    "real city: downtown spawn renders within the low-tier budget",
-    "real city: Nightlife Row renders within the low-tier budget",
-    "real city: beach renders within the low-tier budget",
-    "real city: park gate renders within the low-tier budget",
-    "walk-in: the aquarium's seal show keeps the camera by the venue",
-    "walk-in: the museum's tour keeps the camera by the venue",
-  ]);
+  assert.ok(titles.length > 0);
+  assert.equal(new Set(titles).size, titles.length);
 });
 
 /** Runs extractTestTitles over `source` written to a throwaway spec file. */
@@ -38,6 +30,13 @@ function titlesOf(source: string): string[] {
     rmSync(dir, { recursive: true });
   }
 }
+
+test("extractTestTitles reads titles in definition order", () => {
+  assert.deepEqual(titlesOf('test("b", () => {});\ntest("a", () => {});\n'), [
+    "b",
+    "a",
+  ]);
+});
 
 test("extractTestTitles reads backtick titles without substitutions", () => {
   assert.deepEqual(titlesOf("test(`plain backtick`, () => {});\n"), [
