@@ -1,15 +1,13 @@
 # Git hooks (lefthook): fast checks on staged files only, run in parallel.
 # Full lint, typecheck and tests stay in CI (`npm run verify`). Installed by
-# `npm install` (the "prepare" script). Skip in an emergency with
+# `npm install` (the "prepare" script). Type-aware ESLint takes 75-180 s, so it
+# runs once per push (pre-push), not on every commit (#1034). Skip in an emergency with
 # `LEFTHOOK=0 git commit` or `git commit --no-verify`. See CONTRIBUTING.md.
 pre-commit:
   parallel: true
   jobs:
     - name: prettier
       run: npx prettier --check --ignore-unknown {staged_files} || { echo "Prettier - run 'npm run format', then re-stage."; exit 1; }
-    - name: eslint
-      glob: "*.{js,mjs,ts,tsx}"
-      run: npx eslint --no-warn-ignored {staged_files}
     - name: gitleaks
       # Optional tool: CI and other machines may not have it.
       run: if command -v gitleaks >/dev/null; then gitleaks git --staged --no-banner --redact; else echo "gitleaks not installed - skipping secret scan"; fi
@@ -19,3 +17,9 @@ pre-commit:
     - name: cspell-words
       glob: "cspell-words.txt"
       run: node --experimental-strip-types scripts/check-cspell-words.ts
+
+pre-push:
+  jobs:
+    - name: eslint
+      glob: "*.{js,mjs,ts,tsx}"
+      run: npx eslint --no-warn-ignored {push_files}
