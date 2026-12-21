@@ -169,6 +169,21 @@ export const HAIR_STYLES = [
   { id: "ivy-league", label: "Ivy League" },
   { id: "short-locs", label: "Short locs, taper" },
   { id: "man-bun", label: "Man bun" },
+  // fourteen men's cuts from his "FREE Male Fashion Hair collection 01"
+  { id: "faux-hawk", label: "Faux hawk" },
+  { id: "mop-fringe", label: "Shaggy mop" },
+  { id: "wavy-side-part", label: "Wavy side part" },
+  { id: "middle-part-flow", label: "Middle-part flow" },
+  { id: "bowl-cut", label: "Bowl cut" },
+  { id: "center-curtains", label: "Center-part curtains" },
+  { id: "slick-half-tail", label: "Slicked-back half tail" },
+  { id: "swept-side-part", label: "Swept side part" },
+  { id: "fade-crop", label: "Skin fade crop" },
+  { id: "undercut-swoop", label: "Undercut swoop" },
+  { id: "fade-quiff", label: "Quiff with fade" },
+  { id: "textured-fade", label: "Textured crop fade" },
+  { id: "tousled-fringe", label: "Tousled fringe" },
+  { id: "curly-top", label: "Curly top" },
 ] as const;
 
 /** Hair colors as hex ids; the Blowout Bar's are locked until bought. */
