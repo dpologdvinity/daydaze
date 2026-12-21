@@ -372,7 +372,7 @@ export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
   return {
     // Hats replace the hair mesh to keep it inside the crown.
     hair:
-      look.hairStyle === "bald" || (!swim && wear.hat)
+      look.hairStyle === "bald" || (!swim && !bare && wear.hat)
         ? null
         : `${MODELS}/hair-${HAIR[look.hairStyle] ?? look.hairStyle}${m}.glb`,
     garments,
