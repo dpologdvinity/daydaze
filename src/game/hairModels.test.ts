@@ -1,36 +1,61 @@
 // Every hair style in the closet has its 3D model: the feminine and masculine
-// builds, each with a low-poly twin. The two salon styles wear a neighbor's.
+// builds, each with a low-poly twin. The two salon styles wear a neighbor's,
+// and archived styles wear their replacement's (their own models are in
+// archive/hair/).
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { HAIR_STYLES } from "./look.ts";
-
-const WORN_AS: Record<string, string> = {
-  "sleek-bob": "bob",
-  "curl-cloud": "mid-curly",
-};
+import {
+  ARCHIVED_HAIR,
+  CLOSET_HAIR_STYLES,
+  HAIR_MODEL,
+  HAIR_STYLES,
+  hairModelOf,
+} from "./look.ts";
 
 test("every hair style has all four model files", () => {
   const missing: string[] = [];
   // bald wears no model at all
   for (const { id } of HAIR_STYLES.filter((h) => h.id !== "bald"))
     for (const suffix of ["", "-m", "-lo", "-m-lo"]) {
-      const file = `public/models/doll/hair-${WORN_AS[id] ?? id}${suffix}.glb`;
+      const file = `public/models/doll/hair-${hairModelOf(id)}${suffix}.glb`;
       if (!existsSync(file)) missing.push(file);
     }
   assert.deepEqual(missing, []);
 });
 
-test("the textured styles are in the closet", () => {
-  const ids: string[] = HAIR_STYLES.map((h) => h.id);
-  for (const id of [
-    "locs",
+test("archived styles leave the closet but still load, as their replacement", () => {
+  const closet: string[] = CLOSET_HAIR_STYLES.map((h) => h.id);
+  for (const [id, replacement] of Object.entries(ARCHIVED_HAIR)) {
+    // still a valid id, so saves and online looks that wear it stay valid
+    assert.ok(
+      HAIR_STYLES.some((h) => h.id === id),
+      id,
+    );
+    assert.ok(!closet.includes(id), `${id} is still in the closet`);
+    assert.ok(closet.includes(replacement), `${replacement} must be offered`);
+    assert.equal(hairModelOf(id), hairModelOf(replacement));
+    // its own models are archived, not shipped
+    for (const suffix of ["", "-m", "-lo", "-m-lo"]) {
+      assert.ok(!existsSync(`public/models/doll/hair-${id}${suffix}.glb`));
+      assert.ok(existsSync(`archive/hair/models/hair-${id}${suffix}.glb`));
+    }
+    assert.ok(!existsSync(`public/closet/hair-${id}.webp`));
+  }
+  assert.deepEqual(Object.keys(ARCHIVED_HAIR).sort(), [
     "box-braids",
-    "cornrows",
-    "bantu-knots",
-    "twist-out",
-    "puffs",
-  ])
+    "braids",
+    "locs",
+    "ponytail",
+  ]);
+  // a model alias never points at another alias or an archived style
+  for (const model of Object.values(HAIR_MODEL))
+    assert.equal(hairModelOf(model), model);
+});
+
+test("the textured styles are in the closet", () => {
+  const ids: string[] = CLOSET_HAIR_STYLES.map((h) => h.id);
+  for (const id of ["cornrows", "bantu-knots", "twist-out", "puffs"])
     assert.ok(ids.includes(id), id);
 });
 

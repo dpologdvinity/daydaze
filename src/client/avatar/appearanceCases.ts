@@ -40,7 +40,7 @@ import {
   GLASSES,
   GLOSSES,
   HAIR_COLORS,
-  HAIR_STYLES,
+  CLOSET_HAIR_STYLES,
   HEARING_AIDS,
   HIGHLIGHTERS,
   LENSES,
@@ -244,7 +244,7 @@ export function appearanceCases(): AppearanceCase[] {
       "head-wrap",
       "turban",
     ];
-    options("Hair style", "hair", HAIR_STYLES, (hairStyle) => ({
+    options("Hair style", "hair", CLOSET_HAIR_STYLES, (hairStyle) => ({
       look: { hairStyle, hairColor: "#4a2a1c" },
       framing: frontHair.includes(hairStyle) ? "hair-front" : "hair",
     }));

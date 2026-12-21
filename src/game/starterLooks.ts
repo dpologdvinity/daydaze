@@ -114,7 +114,7 @@ const row = (
 export const STARTER_LOOKS: readonly StarterLook[] = [
   row("Night out", "coily", {
     skin: "#633c29",
-    hairStyle: "braids",
+    hairStyle: "braid-pony",
     lips: "lips-burgundy-cherry",
     outfit: "mini",
     outfitColor: "#9b5cff",
@@ -283,9 +283,9 @@ export const STARTER_LOOKS: readonly StarterLook[] = [
     face: face({ figure: "plus", eyeColor: "#3a2216" }),
     makeup: makeup({ hearing: "teal" }),
   }),
-  row("Locs", "coily", {
+  row("Short locs", "coily", {
     skin: "#6c5049",
-    hairStyle: "locs",
+    hairStyle: "short-locs",
     lips: "lips-mocha",
     outfit: "blouse",
     outfitColor: "#ffb02e",
