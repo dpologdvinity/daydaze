@@ -232,6 +232,8 @@ def flatten_light(lum, radius, spread=None):
     detail finer than `radius` stays. `spread` caps the standard deviation
     of what is left in log space (detail_texture's `contrast`); texels darker
     than a quarter of the mean count as that.
+    For opaque textures: it ignores alpha, so a cut-out card atlas's clear
+    texels would drag its edges' averages down.
     `lum`: (rows, columns) brightness; returns the same shape, same mean."""
     # a near-black texture's darkest texels hold no strand detail, only the
     # painted shadow: floor them at a quarter of the mean

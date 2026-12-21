@@ -98,7 +98,7 @@ RATIO = {
     # under half (its far twin would otherwise be 7k)
     "spiky-pony": 0.45,
     "slick-back": 0.65,
-    # the 2026 cuts authored past the near budget (about 8k triangles)
+    # the 2026 cuts, authored far denser than the hair around them
     "butterfly": 0.55,
     "bixie": 0.5,
     "slick-pony": 0.55,
@@ -113,12 +113,13 @@ RATIO = {
 SWING = {"slick-pony": (0.0, 0.05, 0.0), "half-up-pony": (0.0, 0.05, 0.07)}
 # community styles that keep their source's look: every triangle, the
 # diffuse greyed at its full detail with clean card edges
-# (refit_hair.grey_atlas), cut out only where the texture has alpha, and no
-# root-to-tip shading over the light painted into it (_finish)
+# (refit_hair.grey_atlas), and no root-to-tip shading over the light
+# painted into it (_finish)
 SOURCE_TEXTURES = {"pigtails", "messy-french-braid", "fishtail", "layered-long", "spiky-pony"}
 # of those, the ones whose diffuse paints its light in broad bands and
-# patches (MakeHuman's braid01, near-black): proxies.flatten_light (radius
-# in texels at 1024, log spread) levels it, or a light tint shows camouflage
+# patches (MakeHuman's braid01, near-black): proxies.flatten_light levels
+# it, or a light tint shows camouflage. (radius in texels of the 1024 px
+# copy refit_hair._pixels makes, log spread)
 LEVEL_LIGHT = {s: (16, 0.35) for s in ("pigtails", "messy-french-braid", "fishtail")}
 # textures with a highlight band painted across them (flatten_rows): where the
 # crown's cards map onto it, it shows as a pale patch in light colours (#371)
@@ -550,16 +551,9 @@ def proxy_hair(ctx, style):
             lum = px[..., :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32)
             px[..., :3] = proxies.flatten_light(lum, *LEVEL_LIGHT[style])[..., None]
         img = refit_hair.grey_atlas(px, f"hair_{style}")
-        # cut out only if a texel the mesh uses is see-through (culturalibre's
-        # textures are clear around their islands: blending a solid sculpt
-        # would only cost sorting). shortcut: samples the UVs at the vertices,
-        # not across the faces; fine for sculpts and for cards whose corners
-        # sit in their clear margin
-        clo = proxies.read_mhclo(os.path.join(proxies.ASSETS, path))
-        uv = np.array(proxies.read_obj(os.path.join(clo["dir"], clo["obj"]))[0]) % 1.0
-        h, w = px.shape[:2]
-        used = px[(uv[:, 1] * h).astype(int).clip(0, h - 1), (uv[:, 0] * w).astype(int).clip(0, w - 1), 3]
-        mat = proxies.textured(f"hair_{style}", img, alpha=bool((used < 0.99).any()))
+        # a cut-out material like every community style's, opaque texels or
+        # not: the client gives hair its strand shine only on cut-out maps
+        mat = proxies.textured(f"hair_{style}", img, alpha=True)
     else:
         # community textures range from near-black to two-tone: cap their
         # contrast so a tint doesn't break into dark and bright patches
