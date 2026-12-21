@@ -3,6 +3,7 @@
 // friend's card (PeerCard). App listens to the relay, so an invite that lands
 // before this lazy chunk loads still shows.
 
+import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { answerParty, leaveParty, party } from "./party.ts";
 
@@ -10,7 +11,11 @@ export function PartyPanel(): JSX.Element | null {
   const s = party.use();
   if (s.invite)
     return (
-      <section className="game-panel" aria-label="Party invite">
+      <Panel
+        title="Party invite"
+        className="game-panel"
+        aria-label="Party invite"
+      >
         <p className="game-call">
           {s.invite.name} invited you to their party. You'll follow them through
           doors.
@@ -27,13 +32,13 @@ export function PartyPanel(): JSX.Element | null {
             Not now
           </button>
         </div>
-      </section>
+      </Panel>
     );
   if (s.leader !== null) {
     const leading = s.members.every((m) => m.id !== s.leader);
     const names = s.members.map((m) => m.name).join(", ");
     return (
-      <section className="game-panel" aria-label="Party">
+      <Panel title="Party" className="game-panel" aria-label="Party">
         <p className="game-call" role="status">
           {leading
             ? `Your party: ${names}. They follow you through doors.`
@@ -43,7 +48,7 @@ export function PartyPanel(): JSX.Element | null {
         <button type="button" onClick={leaveParty}>
           Leave party
         </button>
-      </section>
+      </Panel>
     );
   }
   if (s.asked.length)

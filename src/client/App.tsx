@@ -815,16 +815,18 @@ export function App() {
     <ReducedMotionContext.Provider value={reducedMotion}>
       <main className="app">
         <LoadingVeil />
-        <PrizeCard />
-        <RankMoment
-          key={restores}
-          progression={save.progression}
-          muted={save.settings.muted}
-        />
+        <div className="status-cards">
+          <PrizeCard />
+          <RankMoment
+            key={restores}
+            progression={save.progression}
+            muted={save.settings.muted}
+          />
+          <UpdatePrompt />
+        </div>
         <LazyPanel>
           <StreakPanel streak={save.streak} />
         </LazyPanel>
-        <UpdatePrompt />
         <Collections
           visited={save.visited}
           wardrobe={save.wardrobe}
@@ -905,7 +907,7 @@ export function App() {
           <>
             <LazyPanel>
               <FriendsPanel
-                onGo={(room) => travel(room, ROOMS[room].spawn)}
+                onGo={(room, spawn) => travel(room, spawn ?? ROOMS[room].spawn)}
                 strictChat={save.settings.strictChat}
                 onStrictChat={setStrictChat}
                 save={save}

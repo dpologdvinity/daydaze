@@ -2,6 +2,7 @@
 // handle it. The shift's pay slip shows once the eighth call is settled.
 import type { JSX } from "react";
 import { ACTIONS, type Action } from "../../../game/police/patrol.ts";
+import { Panel } from "../../ui/kit/index.ts";
 import { useNow } from "../shared/useNow.ts";
 import { shiftDesk } from "../../ui/shiftDesk.ts";
 import { patrolSession } from "./patrolSession.ts";
@@ -21,7 +22,7 @@ export function PatrolPanel(): JSX.Element {
   const wait = Math.max(0, Math.ceil((s.readyAt - now) / 1000));
   if (!s.on)
     return (
-      <section className="game-panel" aria-label="Patrol">
+      <Panel title="Patrol" className="game-panel" aria-label="Patrol">
         <p className="game-call">
           Take a patrol shift: eight calls, and thanks for handling them well.
         </p>
@@ -33,13 +34,13 @@ export function PatrolPanel(): JSX.Element {
         >
           {wait > 0 ? `Next patrol in ${wait}s` : "Start patrol"}
         </button>
-      </section>
+      </Panel>
     );
   const call = s.calls[s.judged.length];
   const right = s.judged.filter((j) => j.right).length;
   const thanks = s.judged.reduce((n, j) => n + j.thanks, 0);
   return (
-    <section className="game-panel" aria-label="Patrol">
+    <Panel title="Patrol" className="game-panel" aria-label="Patrol">
       <p className="game-score" aria-label="Shift">
         <span>{thanks} thanks</span>
         <span>
@@ -79,6 +80,6 @@ export function PatrolPanel(): JSX.Element {
           </button>
         </>
       )}
-    </section>
+    </Panel>
   );
 }

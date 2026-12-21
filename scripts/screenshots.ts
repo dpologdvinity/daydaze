@@ -1866,6 +1866,10 @@ const SHOTS: {
   { name: "catwalk", query: "room=catwalk" },
   { name: "mermaid-cove", query: "room=mermaid-cove" },
   {
+    name: "mermaid-cove-beach",
+    query: "room=mermaid-cove&quality=low&cam=0,4.5,-5.2,0,1.25,6.5",
+  },
+  {
     name: "mermaid-cove-rocks",
     query: "room=mermaid-cove&cam=-2,2.4,1.5,-6.5,1.1,-3.3",
   },
@@ -1983,6 +1987,15 @@ const SHOTS: {
   { name: "salon", query: "room=salon" },
   { name: "laser-tag", query: "room=laser-tag" },
   { name: "market", query: "room=market" },
+  {
+    name: "vending-menu",
+    query: "room=market&at=7,-2.8",
+    act: async (page) => {
+      await expect(
+        page.getByRole("region", { name: "Vending machine" }),
+      ).toBeVisible({ timeout: 150_000 });
+    },
+  },
   { name: "paintball", query: "room=paintball" },
   { name: "music-studio", query: "room=music-studio" },
   { name: "zoo", query: "room=zoo" },
@@ -4580,6 +4593,34 @@ const SHOTS: {
       await metal.scrollIntoViewIfNeeded();
     },
   },
+  // the closet's Hair tab scrolled to the style tiles for the cuts added
+  // last (every one needs its picture, not a blank square)
+  {
+    name: "closet-hair-tiles",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await cityReady(page);
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Hair", exact: true }).click();
+      const last = page
+        .getByRole("radiogroup", { name: "Hair style", exact: true })
+        .getByRole("radio", { name: "Long with curled ends", exact: true });
+      await last.scrollIntoViewIfNeeded();
+      // a broken tile URL leaves naturalWidth at 0, so `complete` alone is not enough
+      await expect
+        .poll(() =>
+          last
+            .locator("img")
+            .evaluate((el) =>
+              el instanceof HTMLImageElement ? el.naturalWidth : 0,
+            ),
+        )
+        .toBeGreaterThan(0);
+    },
+  },
   // the closet's hair pieces: a padded headband in sapphire, so the mirror
   // shows it on the doll and the fabric piece's Color swatches
   {
@@ -4842,6 +4883,21 @@ const SHOTS: {
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff&${BEHIND}`,
     ),
   ]),
+  // Vincent Page's "12 Real-time woman Hairstyles collection 09"
+  // (refit_hair.py), front and back
+  ...[
+    "temple-braids,curl-locks,crown-braid-curls",
+    "ringlets,bubble-pigtails",
+  ].flatMap((styles, i) => [
+    lineupShot(
+      `hair-v09-${i + 1}`,
+      `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d`,
+    ),
+    lineupShot(
+      `hair-v09-${i + 1}-back`,
+      `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d&${BEHIND}`,
+    ),
+  ]),
   // the MakeHuman community styles (doll_hair.py COMMUNITY), front and back
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",
@@ -4856,6 +4912,24 @@ const SHOTS: {
       `styles=${styles}&colors=${HAIR_COLORS}&${BEHIND}`,
     ),
   ]),
+  // the styles doll_hair.py sweeps back off the eyes (CLEAR_EYES, #1102),
+  // close up from the front and three-quarters, on both builds: both eyes
+  // must show
+  ...["long-straight", "mid-wavy"].flatMap((style) =>
+    [
+      ["", 1.53],
+      ["-men", 1.65],
+    ].flatMap(([men, eye]) => [
+      lineupShot(
+        `hair-eyes-${style}${men}`,
+        `${men ? "men=1&" : ""}styles=${style}&colors=4a2a1c&cam=0,${eye},0.75&target=0,${eye},0`,
+      ),
+      lineupShot(
+        `hair-eyes-${style}${men}-3q`,
+        `${men ? "men=1&" : ""}styles=${style}&colors=4a2a1c&cam=0.48,${eye},0.58&target=0,${eye},0`,
+      ),
+    ]),
+  ),
   // Shoulder-length hair's crown in light and dark colors (palette colors only:
   // the lineup rejects others, there is no pure white), from the front and
   // from above (#371): the crown must stay covered, never pale

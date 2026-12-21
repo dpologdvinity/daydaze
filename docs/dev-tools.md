@@ -115,6 +115,8 @@ message counts by type and the last few messages, without the constant
 | `__dd.cam`                            | Active overview camera override string (`ex,ey,ez,lx,ly,lz`).    |
 | `__dd.setCam(...)`, `__dd.clearCam()` | Set live overview camera override (string, array or object).     |
 | `__dd.pinCam()`                       | Pin active overview camera override to current view.             |
+| `__dd.eye()`                          | The camera's world position as `[x, y, z]`.                      |
+| `__dd.hold()`                         | Which room holds the camera (its `cameraHold` owner), or `null`. |
 | `$sel`, `$save`                       | Set by the inspector's and game section's log buttons.           |
 | `__ddNet`                             | Every online frame logged (the last 300).                        |
 
@@ -344,6 +346,7 @@ filtering):
 The game canvas publishes `data-calls` and `data-triangles` from the most
 recent render during its first 10 ready frames, then refreshes both every 30
 frames. The city browser tests check both counters on the low tier.
+`data-interiors` lists the walk-in rooms mounted in the city (comma-separated venue ids; set on the first change, `WalkInInteriors.tsx`).
 
 `scripts/probe.ts` opens a URL query in full Chromium (SwiftShader, onboarded
 save), waits for `data-frames` 10 (and `data-street` ready when `room=city`),

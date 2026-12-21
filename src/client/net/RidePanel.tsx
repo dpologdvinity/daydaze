@@ -3,6 +3,7 @@
 // friend's card (PeerCard) while you're behind the wheel. App listens to the
 // relay, so an offer that lands before this lazy chunk loads still shows.
 
+import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { answerRide, endRide, ride } from "./ride.ts";
 
@@ -10,7 +11,7 @@ export function RidePanel(): JSX.Element | null {
   const s = ride.use();
   if (s.offer)
     return (
-      <section className="game-panel" aria-label="Ride offer">
+      <Panel title="Ride offer" className="game-panel" aria-label="Ride offer">
         <p className="game-call">{s.offer.name} offers you a ride.</p>
         <div className="game-row">
           <button
@@ -24,11 +25,11 @@ export function RidePanel(): JSX.Element | null {
             Not now
           </button>
         </div>
-      </section>
+      </Panel>
     );
   if (s.driver || s.passenger)
     return (
-      <section className="game-panel" aria-label="Ride">
+      <Panel title="Ride" className="game-panel" aria-label="Ride">
         <p className="game-call" role="status">
           {s.driver
             ? `Riding with ${s.driver.name}.`
@@ -37,7 +38,7 @@ export function RidePanel(): JSX.Element | null {
         <button type="button" onClick={endRide}>
           {s.driver ? "Get out" : "Let them out"}
         </button>
-      </section>
+      </Panel>
     );
   if (s.offered)
     return (

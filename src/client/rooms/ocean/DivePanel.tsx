@@ -2,6 +2,7 @@
 // sea life she can spot (the goal is five kinds; the wreck counts for two).
 // Everything comes from the dive store; the scene fills it in.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import {
   AIR_SECONDS,
@@ -18,7 +19,11 @@ export function DivePanel(): JSX.Element {
   const gauge = gaugeOf(s.air);
   const found = s.log.seen.length;
   return (
-    <section className="game-panel dive-panel" aria-label="Reef dive">
+    <Panel
+      title="Reef dive"
+      className="game-panel dive-panel"
+      aria-label="Reef dive"
+    >
       <p className="game-score" aria-label="Dive">
         <span>Depth {s.depth.toFixed(0)} m</span>
         <span>Score {scoreOf(s.log)}</span>
@@ -55,6 +60,6 @@ export function DivePanel(): JSX.Element {
         ))}
         <li data-seen={s.log.wreck}>The wreck</li>
       </ul>
-    </section>
+    </Panel>
   );
 }

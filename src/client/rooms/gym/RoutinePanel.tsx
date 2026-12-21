@@ -2,6 +2,7 @@
 // it stuck, near or missed. RoutineCard works over any RoutineSession and is
 // shared by other routine games; RoutinePanel is the gym's floor routine.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { judgesScore, LEAD, type Mark } from "../../../game/gymnastics.ts";
 import type { RoutineSession } from "../shared/routineSession.ts";
@@ -38,7 +39,11 @@ export function RoutineCard({
   usePressKeys(playing, press, leave);
   if (!playing)
     return (
-      <section className="game-panel" aria-label={words.region}>
+      <Panel
+        title={words.region}
+        className="game-panel"
+        aria-label={words.region}
+      >
         <p className="game-call">{words.intro}</p>
         <button
           type="button"
@@ -47,7 +52,7 @@ export function RoutineCard({
         >
           {words.begin}
         </button>
-      </section>
+      </Panel>
     );
   const t = routineTime(now);
   const next = program.findIndex(
@@ -59,7 +64,11 @@ export function RoutineCard({
   const lastIndex = s.routine.marks.reduce((at, m, i) => (m ? i : at), -1);
   const lastMark = lastIndex >= 0 ? s.routine.marks[lastIndex] : null;
   return (
-    <section className="game-panel" aria-label={words.region}>
+    <Panel
+      title={words.region}
+      className="game-panel"
+      aria-label={words.region}
+    >
       <p className="game-score" aria-label="Score">
         <span>{judgesScore(s.routine, program).toFixed(3)}</span>
         <span>
@@ -96,7 +105,7 @@ export function RoutineCard({
       <button type="button" className="game-leave" onClick={leave}>
         {words.leave}
       </button>
-    </section>
+    </Panel>
   );
 }
 
