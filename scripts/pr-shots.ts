@@ -227,6 +227,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
+  [
+    /^src\/client\/city\/(realFacade|RealBuildings)\.tsx?$/,
+    ["city-day", "storefront-skylark", "storefront-galleria"],
+  ],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],
   // the closet's wardrobe pickers and the rules behind them
   [/^src\/game\/closet/, "closet-find"],
@@ -243,6 +247,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "violet-hour-vitrine",
       "la-noche-stage",
     ],
+  ],
+  [
+    /^src\/client\/rooms\/Gallery\.tsx$|^src\/game\/gallery\.ts$|^public\/models\/meshy\/gallery-44\//,
+    ["gallery", "gallery-mobile", "gallery-fold"],
   ],
   [
     /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,

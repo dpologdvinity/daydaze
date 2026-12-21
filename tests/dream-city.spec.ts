@@ -167,20 +167,15 @@ for (const [spot, at, triangleLimit] of [
  * logged as `walk-in-cost`; src/game/city/budget.test.ts prices each room
  * with these numbers, so refresh its table from the log when a room changes.
  */
-// Literal IDs let scripts/shard.ts enumerate these tests without importing game code.
+// Literal IDs let scripts/shard.ts enumerate these tests without importing game
+// code; five stand for the walk-ins (a food shop, the biggest hall, a club, a
+// big club and a warehouse), because every venue at 7 minutes a test ran past
+// the job's hour.
 for (const venue of [
-  "filipino-joint",
-  "ube-bakery",
-  "boba-matcha",
   "ramen-shop",
-  "sushi-bar",
   "kamayan-hall",
-  "halo-halo-cafe",
   "velvet-room",
   "pulse",
-  "la-noche",
-  "karaoke",
-  "bowling",
   "warehouse",
 ] as const) {
   test(`real city: ${venue}'s room mounts at its doorway and costs a bounded frame`, async ({
