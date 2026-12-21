@@ -31,8 +31,37 @@ does the heavy lifting. This folder is the playbook.
    whose branches are already in `origin/main`), run
    [`scripts/prune-worktrees.sh`](scripts/prune-worktrees.sh) (dry-run by
    default; pass `--apply` to remove them, skipping dirty worktrees and `main`).
+   Never poll `gh` for status (the shared API limit gets hit): block once with
+   `gh pr checks <n> --watch --interval 60` (`gh event listen` is not enabled
+   for this account) and read review threads
+   when a new head arrives, in parallel with CI.
 7. **Hand off.** At the end of a session the lead writes the next handoff, so a
    fresh session picks up with no lost context.
+
+## First ten minutes of a PR
+
+Before the first push of a new test file, run it explicitly
+(`node --test <path>`; `node --test scripts/*.test.ts` covers only top-level
+script tests).
+
+Right after a PR opens, in this order:
+
+- Read every review thread and bot comment now. Fix or reply, and resolve
+  the thread in the same push.
+- Look at the PR's screenshots the moment capture finishes, not when the whole
+  workflow run does (it pauses for `screenshot-review` approval) and not at
+  merge time. A poor shot is cheaper to fix before merge.
+- Wait on checks with one blocking command: `gh pr checks <n> --watch
+  --interval 60`. If you use a single long `sleep` plus one check instead,
+  repeat it until nothing is pending. `gh event listen` is not enabled for
+  this account (it exits with `EventSubscription. not_enabled`). Never idle
+  turns or short polls. In Claude Code, a hook
+  ([`scripts/gh-watch-guard.sh`](scripts/gh-watch-guard.sh)) blocks
+  `gh pr checks --watch` and `gh run watch` without an `--interval` of at
+  least 60: their 10 s and 3 s defaults drain the shared API limit.
+- Before cleanup, run `git ls-remote --heads origin <branch>`. Auto-merge
+  usually deletes the remote branch, so `git push origin --delete` would
+  error.
 
 ## Screenshot review
 
@@ -53,7 +82,14 @@ fresh capture and approval.
    taken at: confirm it matches the PR and inspect every shot. Its gallery
    link opens the same shots as JPEGs on the `screenshots` branch. Fork PRs
    have neither: download the `screenshots` artifact from the run. If the
-   capture failed or no copy is available, push a new commit.
+   capture failed or no copy is available, re-run the failed jobs of the PR
+   screenshots run (`gh run rerun <run-id> --failed`): it recaptures on the
+   same test merge commit, replaces the failed shard's artifact and the merged
+   `screenshots` artifact, and updates the comment, so the new capture needs
+   its own approval like any other. Re-running a run whose head the PR has
+   since left fails (no gallery or comment is published for it); use the run
+   for the current head. If the gallery job reports a missing or expired shard artifact, re-run all
+   jobs instead. Push a new commit only when the code needs to change.
 2. On the run page, select **Review deployments**, then **screenshot-review**.
    Approve only after the images pass review. The environment records the
    approval and has no deployment steps. The required check then reports
@@ -66,6 +102,11 @@ an authorized reviewer can use the
 with the run ID and the `screenshot-review` environment ID from that run's
 `pending_deployments` response. Supplemental captures from a separate
 `screenshots.yml` run are available for diagnosis.
+
+For a new `spot=` or door shot, don't guess the camera: dispatch two or three
+raw-query framings in one `screenshots.yml` run before adding the registry
+entry, and pick the one that shows the whole facade, sign and door with the
+avatar not covering it. Include `view=full` or the framing flags do nothing ([framing tips](../dev-tools.md#screenshot-tokens)).
 
 Once a PR merges, `merged-shots.yml` commits its approved shots as JPEGs to the
 artifacts repo, grouped by ISO week and PR, with README galleries: the PR's

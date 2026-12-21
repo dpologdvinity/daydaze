@@ -77,6 +77,7 @@ import { ROOMS, type RoomId, type Spawn } from "../game/rooms.ts";
 import {
   generateGuestName,
   loadSave,
+  planPersist,
   SAVE_KEY,
   serializeSave,
   type SaveV1,
@@ -85,6 +86,7 @@ import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
 import { CityJoystick } from "./city/CityJoystick.tsx";
 import { CityNews } from "./city/CityNews.tsx";
+import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
@@ -136,18 +138,32 @@ import { pinkSlipDesk } from "./rooms/speedway/pinkSlipDesk.ts";
 const FADE_MS = 300;
 const BUBBLE_MS = 6000;
 
+/** The raw save this tab last read or wrote; a different stored value is another tab's. */
+let lastKnownRaw: string | null = null;
+
 function readStorage() {
   try {
-    return localStorage.getItem(SAVE_KEY);
+    lastKnownRaw = localStorage.getItem(SAVE_KEY);
+    return lastKnownRaw;
   } catch {
     // storage blocked (private mode, sandboxed iframe): start fresh
     return null;
   }
 }
 
+function peekStorage(): string | null {
+  try {
+    return localStorage.getItem(SAVE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function writeStorage(save: SaveV1): boolean {
   try {
-    localStorage.setItem(SAVE_KEY, serializeSave(save));
+    const raw = serializeSave(save);
+    localStorage.setItem(SAVE_KEY, raw);
+    lastKnownRaw = raw;
     return true;
   } catch {
     // storage full or blocked; the session still works, it just won't persist
@@ -262,10 +278,32 @@ export function App() {
     return loaded;
   });
   const latest = useRef(save);
+  // Cross-tab: before each write take whatever another tab stored since we last
+  // looked (the stored value is read now, so a late event can't be stale).
+  const syncFromOtherTab = useCallback((): boolean => {
+    const stored = peekStorage();
+    const step = planPersist(
+      latest.current,
+      stored,
+      lastKnownRaw,
+      latest.current.name,
+    );
+    if (!("adopt" in step)) return false;
+    lastKnownRaw = stored;
+    setSave(step.adopt);
+    return true;
+  }, []);
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === SAVE_KEY) syncFromOtherTab();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [syncFromOtherTab]);
   useEffect(() => {
     latest.current = save;
-    writeStorage(save);
-  }, [save]);
+    if (!syncFromOtherTab()) writeStorage(save);
+  }, [save, syncFromOtherTab]);
   useEffect(() => {
     pinkSlipDesk.set({ garage: save.garage });
   }, [save.garage]);
@@ -326,34 +364,44 @@ export function App() {
     [],
   );
   const { me, cloudReady } = account.use();
-  // Discovery and real event visits commit their saved claim with the XP.
+  // Discovery and real event visits commit their saved claim with the XP. They
+  // key off the venue she stands in, so walking into a city venue counts (#668).
+  const venue = useVenue(here.room);
   useEffect(() => {
     const check = () => {
       const now = Date.now();
-      setSave((s) => rewardVisit(s, here.room, now, ADULT_OK));
-      void reportEventNights(here.room, now, adoptProgress);
+      setSave((s) => rewardVisit(s, venue, now, ADULT_OK));
+      void reportEventNights(venue, now, adoptProgress);
       void flushScores(adoptProgress);
+      // a walk-in's visit waits for the server to see her inside: retry
+      void flushVisits(adoptProgress, venue);
     };
     // a place new to the album is also reported, once the account is ready
     if (
-      mayEnter(here.room, ADULT_OK) &&
-      ALBUM_PLACES.includes(here.room) &&
-      !latest.current.visited.includes(here.room)
+      mayEnter(venue, ADULT_OK) &&
+      ALBUM_PLACES.includes(venue) &&
+      !latest.current.visited.includes(venue)
     )
-      queueVisit(here.room);
-    void flushVisits(adoptProgress);
+      queueVisit(venue);
+    void flushVisits(adoptProgress, venue);
     check();
     const onOnline = () => {
-      void flushVisits(adoptProgress);
+      void flushVisits(adoptProgress, venue);
       void flushScores(adoptProgress);
     };
     window.addEventListener("online", onOnline);
     const timer = window.setInterval(check, 30_000);
+    // the server needs a moment to see her step into a walk-in venue
+    const soon = window.setTimeout(
+      () => void flushVisits(adoptProgress, venue),
+      3000,
+    );
     return () => {
+      window.clearTimeout(soon);
       window.removeEventListener("online", onOnline);
       window.clearInterval(timer);
     };
-  }, [here.room, me, cloudReady, adoptProgress]);
+  }, [venue, me, cloudReady, adoptProgress]);
   const [fading, setFading] = useState(false);
   const traveling = useRef(false);
   // Fade out, swap rooms behind the curtain, then fade back in.

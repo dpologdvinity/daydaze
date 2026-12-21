@@ -155,6 +155,8 @@ export const MODEL_COST: Readonly<
   "meshy/street/vendor-table-lo": { tris: 349, parts: 1 },
   "meshy/street/water-tank-lo": { tris: 346, parts: 1 },
   "meshy/street/wifi-kiosk-lo": { tris: 350, parts: 1 },
+  "meshy/beachside/beachside-conch-shower": { tris: 7158, parts: 2 },
+  "meshy/beachside/beachside-shell-seat": { tris: 7258, parts: 2 },
   "street/hydrant-lo": { tris: 636, parts: 1 },
   "street/trashcan": { tris: 249, parts: 2 },
   "street/bench": { tris: 350, parts: 2 },
@@ -292,7 +294,7 @@ export function modelsInBudget(): string[] {
         k.startsWith("cars/") ||
         k.startsWith("animals/") ||
         k.startsWith("park/band-") ||
-        k.startsWith("meshy/street/") ||
+        k.startsWith("meshy/") ||
         k === "park/lawn-chair",
     ),
     "butterfly/butterfly",
@@ -458,6 +460,12 @@ export function parkedCost(at: Vec2): { drawCalls: number; triangles: number } {
  * spots are fixed. `props` are the layout's STREET_PROPS plus, in the client's
  * test, the facade-derived ones that live in src/client.
  */
+/** The model a street prop draws on the low tier (its twin, if it has one), keyed as in MODEL_COST. */
+export function streetPropModel(prop: Prop): string {
+  const folder = prop.dir?.replace(/^\/models\//, "") ?? "meshy/street";
+  return `${folder}/${prop.file}${MESHY_TWINS.has(prop.file) ? "-lo" : ""}`;
+}
+
 export function meshyStreetCost(
   at: Vec2,
   props: readonly Prop[] = STREET_PROPS,
@@ -472,7 +480,7 @@ export function meshyStreetCost(
     for (const s of prop.spots)
       if ((s.x - at[0]) ** 2 + (s.z - at[1]) ** 2 < r2) n++;
     if (n === 0) continue;
-    const model = `meshy/street/${prop.file}${MESHY_TWINS.has(prop.file) ? "-lo" : ""}`;
+    const model = streetPropModel(prop);
     const cost = costOf(model);
     drawCalls += cost.parts;
     triangles += cost.tris * n;

@@ -32,6 +32,7 @@ import {
   lowTierCost,
   meshyStreetCost,
   MODEL_COST,
+  streetPropModel,
   modelsInBudget,
   NPC_DOLL_TRIS,
   parkedCost,
@@ -495,7 +496,7 @@ test("the Meshy street props are priced per spot in range, twin triangles each",
 test("every street prop the low tier draws has a costed model", () => {
   for (const p of STREET_PROPS) {
     if (p.highOnly || p.live) continue;
-    const model = `meshy/street/${p.file}${MESHY_TWINS.has(p.file) ? "-lo" : ""}`;
+    const model = streetPropModel(p);
     assert.ok(MODEL_COST[model], model);
   }
 });

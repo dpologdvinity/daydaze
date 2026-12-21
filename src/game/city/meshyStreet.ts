@@ -14,6 +14,16 @@ import {
 } from "./layout.ts";
 import { POLES } from "./poles.ts";
 import { FURNITURE, facingOf } from "./dressing.ts";
+import {
+  SEAT_BLOCKERS,
+  SEAT_MODEL,
+  SEATS,
+  SHOWER_BLOCKERS,
+  SHOWER_MODEL,
+  SHOWERS,
+} from "./beachsideDecor.ts";
+import { meshyDir } from "../meshyModels.ts";
+import type { Vec2 } from "../walk.ts";
 
 export type Spot = {
   x: number;
@@ -24,6 +34,10 @@ export type Spot = {
 };
 export type Prop = {
   file: string;
+  /** The folder of the GLB when it is not the street's (the models with their own, registered in meshyModels.ts). */
+  dir?: string;
+  /** Solid footprints the walker meets: a plain slab shows in their place while the model loads or if it fails. */
+  footings?: readonly (readonly Vec2[])[];
   height: number;
   spots: readonly Spot[];
   /** Hung on the facades as their chunks build (RealBuildings.facadeProps). */
@@ -47,6 +61,8 @@ export const LOW_RANGE = 30;
 /** Within this many meters a prop with a twin wears its full model on the
  * high tier; beyond it, the twin. The low tier only ever draws twins. */
 export const NEAR_FULL = 50;
+/** How far the deck's showers and seats draw on the high tier: each model is 7k triangles and a shower stands every 51 m, so a longer reach spends the budget on them. */
+const BEACH_RANGE = 48;
 /** The props with a `<file>-lo.glb` twin (art/meshy/street-lo.sh builds one for
  * every model over 700 triangles); a test checks this against the files. */
 export const MESHY_TWINS: ReadonlySet<string> = new Set([
@@ -376,7 +392,30 @@ function props(): Prop[] {
       z: s.z,
       yaw: s.yaw,
     }));
+  // Beachside's Meshy conch showers by the beach accesses and shell seats
+  // beside the deck benches (beachsideDecor.ts); spots are drawn within
+  // BEACH_RANGE only (the deck runs 860 m, and each model is 7k triangles)
+  const onDeck = (s: { x: number; z: number; yaw: number }): Spot => ({
+    ...s,
+    y: 0,
+  });
   return [
+    {
+      file: "beachside-conch-shower",
+      dir: `/models/${meshyDir("beachside-conch-shower")}`,
+      height: SHOWER_MODEL.height,
+      spots: SHOWERS.map(onDeck),
+      range: BEACH_RANGE,
+      footings: SHOWER_BLOCKERS,
+    },
+    {
+      file: "beachside-shell-seat",
+      dir: `/models/${meshyDir("beachside-shell-seat")}`,
+      height: SEAT_MODEL.height,
+      spots: SEATS.map(onDeck),
+      range: BEACH_RANGE,
+      footings: SEAT_BLOCKERS,
+    },
     { file: "steam-stack", height: 6, spots: stacks },
     {
       file: "trash-bags",

@@ -508,7 +508,8 @@ class Group3 {
     tex: readonly [number, number],
     uv: readonly [number, number] = [0, 0],
     /** Window glass: corner uvs 0..1 across the pane, and `tint` is a
-     * "#rrggbb" whose red is how lit the room is and green its blinds. A
+     * "#rrggbb" whose red is how lit the room is, green its blinds and blue
+     * a shop front's photo cell (see paneTint). A
      * [u0, v0, u1, v1] rect maps the quad's corners onto an atlas cell. */
     pane: boolean | readonly [number, number, number, number] = false,
   ) {
@@ -714,14 +715,22 @@ function facesOf(b: Building): Face[] {
 const METAL_DARK = "#1c1c1e";
 const METAL_RAIL = "#262626";
 /** The glass vertex color: red is how lit the room is, green picks its
- * blinds, blue picks the photographed shop interior behind a shop front. */
-const paneTint = (lit: number, variant: number, photo = 0): string => {
+ * blinds, blue holds the atlas cell (0-9) of the photographed shop interior
+ * behind a shop front, as a mid-bucket byte so RealBuildings reads it back
+ * stably (hashing the raw interpolated value flickers per pixel). */
+const paneTint = (lit: number, variant: number, cell = 0): string => {
   const c = (v: number) =>
     Math.round(Math.min(1, Math.max(0, v)) * 255)
       .toString(16)
       .padStart(2, "0");
-  return `#${c(lit)}${c(variant)}${c(photo)}`;
+  return `#${c(lit)}${c(variant)}${c((cell * 25 + 12) / 255)}`;
 };
+
+/** The atlas cell (0-9) of bay `bay`'s shop interior on a face whose seeded
+ * random is `base` (0..1): a step of 3 through the ten cells, so neighboring
+ * bays never repeat and a face covers up to ten photos. */
+export const shopPhotoCell = (base: number, bay: number): number =>
+  (Math.floor(base * 10) + bay * 3) % 10;
 
 /** The geometry of one building, grouped for RealBuildings' four materials. */
 /** A spot for a Meshy prop hung on a facade (MeshyStreet.tsx): world
@@ -1248,7 +1257,10 @@ export function buildingGeometry(
           f.door !== null && f.door >= i * bayW && f.door < (i + 1) * bayW;
         const inset = 0.25;
         // each bay of each face looks into its own photographed shop
-        const photo = r(Math.round(300 + i * 7 + f.n.x * 41 + f.n.z * 59));
+        const photo = shopPhotoCell(
+          r(Math.round(300 + f.n.x * 41 + f.n.z * 59)),
+          i,
+        );
         // reveal sides
         wall.quad(
           [

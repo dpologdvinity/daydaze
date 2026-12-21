@@ -2,6 +2,8 @@
 // the copies a player can choose from and pick the one to join. Copies are
 // numbered from 1; copy 1 is always listed.
 
+import type { RoomId } from "../../src/game/rooms.ts";
+
 /** How many players one room copy reported. */
 export type CopyCount = { copy: number; count: number };
 /**
@@ -9,9 +11,35 @@ export type CopyCount = { copy: number; count: number };
  * join by default.
  */
 export type CopyListing = {
-  copies: (CopyCount & { full: boolean })[];
+  copies: (CopyCount & { full: boolean; venues?: VenueCounts })[];
   pick: number;
 };
+
+/** How many of a copy's players are in each walk-in venue (never "city"). */
+export type VenueCounts = Partial<Record<RoomId, number>>;
+
+/**
+ * Adds each copy's per-venue headcount to a listing. Only the subset in a
+ * venue is counted here; `full` and `pick` stay on the whole copy's count, so
+ * a quiet venue in a full copy is still full for new arrivals (#668).
+ */
+export function withVenueCounts(
+  listing: CopyListing,
+  rows: readonly { copy: number; venue: RoomId; count: number }[],
+): CopyListing {
+  return {
+    ...listing,
+    copies: listing.copies.map((entry) => {
+      const mine = rows.filter((r) => r.copy === entry.copy && r.count > 0);
+      return mine.length === 0
+        ? entry
+        : {
+            ...entry,
+            venues: Object.fromEntries(mine.map((r) => [r.venue, r.count])),
+          };
+    }),
+  };
+}
 
 /** Lists live copies and picks the least-full one with space, or opens a new one. */
 export function listCopies(

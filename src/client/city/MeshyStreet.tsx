@@ -21,6 +21,8 @@ import {
 import type { Prop, Spot } from "../../game/city/meshyStreet.ts";
 import { facadeStreetProps } from "./meshyFacadeProps.ts";
 import { facadeProps } from "./RealBuildings.tsx";
+import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
+import { Footings } from "../rooms/shared/Footings.tsx";
 
 const DIR = "/models/meshy/street";
 
@@ -123,7 +125,7 @@ function Instances({
   capacity: number;
 }) {
   const scene = useThree((s) => s.scene);
-  const gltf = useGLTF(`${DIR}/${file}.glb`);
+  const gltf = useGLTF(`${prop.dir ?? DIR}/${file}.glb`);
   const meshes = useMemo(() => {
     // normalize: real height, base on the ground, centered on its footprint
     const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -193,14 +195,20 @@ export function MeshyStreet({ player }: { player: Player }) {
   const detail = useDetail();
   return (
     <>
-      {PROPS.filter((p) => !p.highOnly || detail === "high").map((p) => (
-        <PropDraw key={p.file} prop={p} player={player} />
-      ))}
+      {PROPS.filter((p) => !p.highOnly || detail === "high").map((p) =>
+        p.footings ? (
+          <AssetSlot key={p.file} fallback={<Footings polygons={p.footings} />}>
+            <PropDraw prop={p} player={player} />
+          </AssetSlot>
+        ) : (
+          <PropDraw key={p.file} prop={p} player={player} />
+        ),
+      )}
     </>
   );
 }
 
 for (const p of PROPS) {
-  useGLTF.preload(`${DIR}/${p.file}.glb`);
+  useGLTF.preload(`${p.dir ?? DIR}/${p.file}.glb`);
   if (MESHY_TWINS.has(p.file)) useGLTF.preload(`${DIR}/${p.file}-lo.glb`);
 }

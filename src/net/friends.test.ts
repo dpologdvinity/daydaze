@@ -55,3 +55,16 @@ test("parseFriends takes a room copy object and rejects a bare room id", () => {
   assert.ok(parseFriends(lists({ roomId: "pulse", copy: 1 })));
   assert.equal(parseFriends(lists("pulse")), null);
 });
+
+test("a friend's venue inside the city comes through, and a bad venue is refused", () => {
+  const friend = { id: "u_" + "b".repeat(20), name: "Vela" };
+  const lists = (room: unknown) => ({
+    incoming: [],
+    sent: [],
+    friends: [{ ...friend, room }],
+  });
+  const at = { roomId: "city", copy: 3, venue: "karaoke" };
+  assert.deepEqual(parseFriends(lists(at))?.friends[0]?.room, at);
+  assert.equal(parseFriends(lists({ ...at, venue: "moon" })), null);
+  assert.equal(parseFriends(lists({ ...at, venue: 4 })), null);
+});

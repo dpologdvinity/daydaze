@@ -317,6 +317,100 @@ test("dressing room isolates the character and saves unrestricted colors", async
   expect(errors).toEqual([]);
 });
 
+test("character lab edits parts and proportions, imports GLBs and preserves the game save", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "daydaze-save-v1",
+      JSON.stringify({ onboarded: true, coins: 417, wardrobe: ["hair-bob"] }),
+    );
+  });
+  await page.goto("/?lab=character&quality=low");
+  await expect(
+    page.getByRole("heading", { name: "Character Lab", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("#boot-veil")).toHaveCount(0);
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "data-lab-ready",
+    "true",
+  );
+  await page.screenshot({
+    path: test.info().outputPath("character-lab-studio.png"),
+  });
+  const gameSave = await page.evaluate(() =>
+    localStorage.getItem("daydaze-save-v1"),
+  );
+  await page.getByRole("button", { name: "Hair", exact: true }).click();
+  await expect(page.getByLabel("Piece", { exact: true })).not.toHaveValue("");
+  await page.getByLabel("Move X value", { exact: true }).fill("0.04");
+  await page
+    .getByLabel("Adjust opacity (0 = invisible)", { exact: true })
+    .check();
+  await page
+    .getByLabel("Opacity (0 = invisible) value", { exact: true })
+    .fill("0.4");
+  await page
+    .getByRole("button", { name: "Review generated source", exact: true })
+    .click();
+  await expect(page.getByLabel("Generated appearance source")).toContainText(
+    '"opacity": 0.4',
+  );
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(
+    page.getByLabel("Opacity (0 = invisible) value", { exact: true }),
+  ).toHaveValue("1");
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await expect(
+    page.getByLabel("Opacity (0 = invisible) value", { exact: true }),
+  ).toHaveValue("0.4");
+  await page.getByRole("button", { name: "Character", exact: true }).click();
+  await page.getByText("Extra body proportions", { exact: true }).click();
+  await page.getByLabel("Head size value", { exact: true }).fill("1.15");
+  await expect(page.getByLabel("Generated appearance source")).toContainText(
+    "mixamorigHead",
+  );
+  await page.getByRole("button", { name: "Jewelry", exact: true }).click();
+  await page
+    .getByLabel("Left earlobe", { exact: true })
+    .selectOption("hoop-small");
+  await expect(
+    page.getByLabel("Piece", { exact: true }).locator("option"),
+  ).toContainText(["Choose a piece", "Left earlobe: Small hoop"]);
+  await page
+    .getByLabel("Piece", { exact: true })
+    .selectOption("jewelry:lobeL:hoop-small");
+  await page.getByLabel("Size X value", { exact: true }).fill("1.2");
+  await page.getByRole("button", { name: "Imported GLB", exact: true }).click();
+  await page
+    .getByLabel("Import GLB", { exact: true })
+    .setInputFiles("public/models/doll/hair-bob.glb");
+  await expect(page.getByRole("status")).toContainText("hair-bob.glb:");
+  await page.getByLabel("Move Y value", { exact: true }).fill("0.05");
+  await page.getByLabel("Override original color", { exact: true }).check();
+  await page.getByLabel("Piece color", { exact: true }).fill("#bb55ff");
+  await page.getByLabel("Preset name", { exact: true }).fill("Hair experiment");
+  await page.getByRole("button", { name: "Save preset", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Saved preset");
+  const draft = await page.evaluate(() =>
+    localStorage.getItem("daydaze:character-lab:presets:v1"),
+  );
+  expect(draft).toContain("#bb55ff");
+  expect(
+    await page.evaluate(() => localStorage.getItem("daydaze-save-v1")),
+  ).toBe(gameSave);
+  await page.getByRole("button", { name: "How to use", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "A small character editor" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "How to use", exact: true }).click();
+  await page.screenshot({
+    path: test.info().outputPath("character-lab-imported-hair.png"),
+  });
+  expect(errors).toEqual([]);
+});
+
 test("the closet mixes garments slot by slot, and a one-piece replaces top and bottom", async ({
   page,
 }) => {
@@ -1719,6 +1813,10 @@ test("curling at the ice rink: aim, weight, and the stone slides", async ({
   test.setTimeout(330_000);
   const errors = collectErrors(page);
   await page.goto(`${LOW}&room=ice-rink`);
+  // CurlingSheet resets the end on unmount, so wait for settled frames first
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
   await page
     .getByRole("group", { name: "Games here" })
     .getByRole("button", { name: "Curling" })
@@ -2303,6 +2401,61 @@ test("loads the Velvet Room with no errors and mounts the canvas", async ({
   expect(errors).toEqual([]);
 });
 
+test("loads Velvet Room Meshy models, mounts them, and cleans up on room change", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const warnings: string[] = [];
+  page.on("console", (m) => {
+    if (
+      m.type() === "warning" &&
+      m.text().includes("asset could not be loaded")
+    )
+      warnings.push(m.text());
+  });
+  const models = new Map<string, number>();
+  page.on("response", (res) => {
+    const match = /\/models\/meshy\/velvet-room\/([^/]+\.glb)(?:\?|$)/.exec(
+      res.url(),
+    );
+    if (match?.[1]) models.set(match[1], res.status());
+  });
+  await page.goto(`${STILL}&room=velvet-room&debug=1`);
+  await expect(roomTitle(page)).toHaveText("The Velvet Room", {
+    timeout: 150_000,
+  });
+  await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  await page.waitForFunction(() => Reflect.has(window, "__dd"));
+  for (const name of [
+    "black-cherry-salon.glb",
+    "champagne-eclipse.glb",
+    "smoke-and-amber.glb",
+  ]) {
+    expect(models.get(name), `${name} HTTP status`).toBe(200);
+  }
+  const mounted = await page.evaluate(() => {
+    const probe: unknown = Reflect.get(window, "__dd");
+    const scene: unknown =
+      typeof probe === "object" && probe !== null
+        ? Reflect.get(probe, "scene")
+        : undefined;
+    const children: unknown =
+      typeof scene === "object" && scene !== null
+        ? Reflect.get(scene, "children")
+        : undefined;
+    return Array.isArray(children) && children.length > 0;
+  });
+  expect(mounted).toBe(true);
+  await page.getByRole("button", { name: "Go to Plaza" }).click();
+  await expect(roomTitle(page)).toHaveText("Daydaze Plaza", {
+    timeout: 150_000,
+  });
+  expect(warnings).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test("natural faces can add and remove eyeshadow and keep that choice after reload", async ({
   page,
 }) => {
@@ -2774,9 +2927,35 @@ test("the player strolls in her walk style on a short trip and hurries when a ke
   await page.mouse.click(800, 540);
   await expect.poll(pace).toBeGreaterThan(0);
   expect(await pace()).toBeLessThan(2.4);
-  // a key held past a second: she hurries
+  // a key held past a second: she hurries. Bound the wait in drawn frames, not
+  // wall time: on the shared runner one software-rendered frame can block the
+  // page for 20 s (a cold chunk of city), which ate the old 30 s poll whole
+  // before the hurry (2.6) showed. It needs a second of frame time held, so
+  // give up only after 60 frames and 5 s.
   await page.keyboard.down("KeyD");
-  await expect.poll(pace, { timeout: 30_000 }).toBeGreaterThanOrEqual(2.6);
+  const hurried = await view.evaluate(
+    (el) =>
+      new Promise<number>((resolve) => {
+        const start = performance.now();
+        let frames = 0;
+        // frames may stop altogether: a timer ends the wait too
+        setTimeout(
+          () => resolve(Number(el.getAttribute("data-pace"))),
+          150_000,
+        );
+        const tick = () => {
+          const shown = Number(el.getAttribute("data-pace"));
+          if (
+            shown >= 2.6 ||
+            (++frames >= 60 && performance.now() - start > 5000)
+          )
+            resolve(shown);
+          else requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+  );
+  expect(hurried).toBeGreaterThanOrEqual(2.6);
   await page.keyboard.up("KeyD");
   expect(errors).toEqual([]);
 });
@@ -5378,7 +5557,8 @@ test("13+ bars serve mocktails: no drink button, no buzz", async ({ page }) => {
 test("the park's wildlife appears near the park, and the doe only on the high tier", async ({
   page,
 }) => {
-  test.setTimeout(330_000);
+  // two page loads that may each wait 240 s on SwiftShader under shard load
+  test.setTimeout(540_000);
   const errors = collectErrors(page);
   // the low tier keeps one deer, one rabbit and the fox (wildlifeFor)
   await page.goto("/?quality=low&room=city&at=268,-279");

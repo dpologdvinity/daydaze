@@ -134,6 +134,11 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  // Glow Bowl is a single file, not a folder, so rooms/ matching misses it
+  [
+    /^(src\/client\/rooms\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
+    ["bowling", "bowling-trophy"],
+  ],
   // the trophy displays are single room files, so rooms/ matching misses them
   [
     /^(src\/client\/rooms\/Karaoke\.tsx|public\/models\/meshy\/karaoke\/)/,
@@ -181,6 +186,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "little-manila-market-sidewalk",
       "night-market-gate",
       "east-district-finial",
+      "arcade-square-skyline",
+      "glass-tower-skyline",
+      "museum-skyline",
+      "museum-sundial",
+      "exchange-block-skyline",
     ],
   ],
   [
@@ -190,6 +200,34 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^public\/models\/meshy\/east-district-roofline\//,
     ["east-district-finial", "east-district-finial-far"],
+  ],
+  // skyline A: the accents on the Arcade Square, Glass Tower, Museo and Exchange Block
+  [
+    /^public\/models\/meshy\/arcade-square\//,
+    ["arcade-square-skyline", "arcade-square-bay"],
+  ],
+  [
+    /^public\/models\/meshy\/glass-tower\//,
+    ["glass-tower-skyline", "glass-tower-skyline-far"],
+  ],
+  [
+    /^public\/models\/meshy\/museum\/(moon|terrace)/,
+    ["museum-skyline", "museum-sundial"],
+  ],
+  [
+    /^public\/models\/meshy\/exchange-block\//,
+    ["exchange-block-skyline", "exchange-block-frieze"],
+  ],
+  // skyline B: the Vesper Hotel's canopy and roof planters and the Skydeck's
+  // roof pavilion
+  [
+    /^(src\/game\/city\/meshyDecor(SkylineB)?(\.test)?\.ts|public\/models\/meshy\/(vesper-hotel|skydeck)\/)/,
+    [
+      "vesper-hotel-canopy",
+      "vesper-hotel-roof",
+      "skydeck-roof",
+      "skydeck-roof-dusk",
+    ],
   ],
   [
     /^src\/client\/rooms\/shared\/TrophyPlinth\.tsx$/,
@@ -205,12 +243,42 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
+  // spot placement, regulation poles, dressing and street props
+  [
+    /^src\/(game\/city\/(spots|layout|poles|regulationPoles|clutter|streetPieces|dressing|furniture)(\.test)?\.ts|client\/city\/(CityFurniture|RegulationSigns)\.tsx)$/,
+    [
+      "spot-patisserie",
+      "spot-pulse",
+      "spot-velvet-room",
+      "spot-aquarium",
+      "spot-arcade-square",
+    ],
+  ],
+  // walk-in venue rules and what the HUD and audio show inside one
+  [
+    /^src\/(game\/city\/walkIns|client\/(RoomAudio|ui\/Overlay))\.tsx?$/,
+    ["city-walk-in-karaoke", "hud-city"],
+  ],
+  [
+    /^src\/client\/city\/(realFacade|RealBuildings)\.tsx?$/,
+    ["city-day", "storefront-skylark", "storefront-galleria"],
+  ],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],
   // the closet's wardrobe pickers and the rules behind them
   [/^src\/game\/closet/, "closet-find"],
   [/^src\/game\/wardrobe/, "closet-wardrobe"],
   // the Green Haze couches the doll sits on (game/greenHaze.ts)
   [/^src\/game\/greenHaze\.ts$/, "green-haze-couch-sit"],
+  // the Velvet Room's Meshy bar, banquette and moon crown
+  [
+    /^src\/client\/rooms\/(VelvetRoom\.tsx|velvet\/)|^src\/game\/velvetRoom|^public\/models\/meshy\/velvet-room\//,
+    [
+      "velvet-room",
+      "velvet-room-bar",
+      "velvet-room-crown",
+      "velvet-room-banquette",
+    ],
+  ],
   // the nightlife A clubs' Meshy decor (art/nightlife-a/README.md)
   [
     /^public\/models\/meshy\/(?:club-pulse|orbit|violet-hour|la-noche)\//,
@@ -223,8 +291,81 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ],
   ],
   [
+    /^src\/client\/rooms\/Gallery\.tsx$|^src\/game\/gallery\.ts$|^public\/models\/meshy\/gallery-44\//,
+    ["gallery", "gallery-mobile", "gallery-fold"],
+  ],
+  [
     /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
     ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],
+  ],
+  // the amusement park's Meshy decor (game/amusementParkDecor.ts)
+  [
+    /^src\/client\/rooms\/amusementpark\/MeshyDecor\.tsx$|^src\/game\/amusementParkDecor\.ts$|^public\/models\/meshy\/(starlight-coaster|fairground-midway|kiddie-land|starship-ride)\//,
+    [
+      "starlight-station",
+      "starlight-queue",
+      "midway-cart",
+      "kiddie-signal",
+      "starship-sculpture",
+    ],
+  ],
+  // The Skylark's feather bar and star pergola
+  [
+    /^src\/client\/rooms\/(RooftopBar\.tsx|rooftop\/)|^src\/game\/rooftop\.ts$|^public\/models\/meshy\/the-skylark\//,
+    ["rooftop-bar", "skylark-feather-bar", "skylark-star-pergola"],
+  ],
+  // The Midnight Horn's brass wall sculpture behind the band
+  [
+    /^src\/client\/rooms\/(JazzClub\.tsx|jazz\/)|^src\/game\/jazzClub\.ts$|^public\/models\/meshy\/jazz-club\//,
+    ["jazz-club", "jazz-club-stage", "jazz-club-seated"],
+  ],
+  // The Back Room's sunburst fireplace in the west lounge
+  [
+    /^src\/client\/rooms\/(BackRoom\.tsx|backroom\/)|^src\/game\/backRoom\.ts$|^public\/models\/meshy\/back-room\//,
+    ["back-room", "back-room-fireplace", "back-room-lounge"],
+  ],
+  // the Starlight Galleria's Meshy runway arch and halo pedestals
+  [
+    /^src\/client\/rooms\/(Galleria\.tsx|galleria\/)|^src\/game\/galleria\.ts$|^public\/models\/meshy\/starlight-galleria\//,
+    "galleria-arch",
+  ],
+  // the Vinyl Vault's Meshy sound crown
+  [
+    /^src\/client\/rooms\/(VinylVault\.tsx|vinyl\/)|^src\/game\/vinylVault\.ts$|^public\/models\/meshy\/vinyl-vault\//,
+    "vinyl-vault-crown",
+  ],
+  // the Espresso Lab's Meshy roaster
+  [
+    /^src\/client\/rooms\/(EspressoLab\.tsx|espresso\/)|^src\/game\/espressoLab\.ts$|^public\/models\/meshy\/espresso-lab\//,
+    "espresso-lab-roaster",
+  ],
+  // Sucre's Meshy ribbon counter, the face of the pastry case
+  [
+    /^src\/client\/rooms\/(Patisserie\.tsx|patisserie\/)|^src\/game\/patisserie\.ts$|^public\/models\/meshy\/sucre-patisserie\//,
+    ["patisserie", "patisserie-case"],
+  ],
+  // arts and shops B's Meshy decor (art/arts-b/README.md)
+  [
+    /^(src\/client\/rooms\/florist\/MeshyDecor\.tsx|src\/game\/floristShop\.ts|public\/models\/meshy\/petal-stem\/)/,
+    ["florist", "florist-fan"],
+  ],
+  [
+    /^(src\/client\/rooms\/thrift\/MeshyDecor\.tsx|src\/game\/thriftTemple\.ts|public\/models\/meshy\/thrift-temple\/)/,
+    ["thrift-temple", "thrift-temple-rail"],
+  ],
+  [
+    /^(src\/client\/rooms\/video\/MeshyDecor\.tsx|src\/game\/videoStore\.ts|public\/models\/meshy\/rewind-video\/)/,
+    ["video-store", "video-store-moon"],
+  ],
+  // Beachside's Meshy decor on the boardwalk deck (art/waterfront/README.md)
+  [
+    /^(src\/client\/city\/MeshyStreet\.tsx|src\/game\/city\/(beachsideDecor|boardwalk)(\.test)?\.ts|public\/models\/meshy\/beachside\/)/,
+    ["beachside-conch-shower", "beachside-shell-seat", "beachside-deck-wide"],
+  ],
+  // Lagoon Links' Meshy decor (art/waterfront/README.md)
+  [
+    /^(src\/client\/rooms\/MiniGolf\.tsx|src\/game\/lagoonLinks(\.test)?\.ts|public\/models\/meshy\/lagoon-links\/)/,
+    ["lagoon-links-pearl", "lagoon-links-shell-cup"],
   ],
   // the hunger and thirst HUD
   [/^src\/(game\/food\/needs|client\/food\/)/, "hungry-hud"],
@@ -259,6 +400,16 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/prizes/, "prize-card"],
   // online friends and account panels
   [/^src\/client\/net\/(AccountPanel|FriendsPanel|friends)/, "friends-panel"],
+  // invite panels for party, card duel, race, ride, emote and cook-off
+  [/^src\/client\/net\/PartyPanel/, "party-invite"],
+  [/^src\/client\/net\/DuelPanel/, "duel-invite"],
+  [/^src\/client\/net\/RacePanel/, "race-invite"],
+  [/^src\/client\/net\/RidePanel/, "ride-invite"],
+  [/^src\/client\/net\/TogetherPanel/, "together-invite"],
+  [/^src\/client\/net\/CookOffInvite/, "cook-off-invite"],
+  [/^src\/client\/net\/(PeerCard|peerCard)/, "peer-card"],
+  // the dispensary menu and the pouch
+  [/^src\/client\/inventory\/(Pouch|WeedShop)Panel/, "weed-shop-panel"],
   // the weekly boards in the game menu and the server calls that feed them
   [/^src\/net\/client\/progressSync/, "weekly-board"],
   [/^src\/client\/ui\//, "hud-city"],
@@ -273,6 +424,7 @@ const SHOT_HELPERS = [
   "actionStrip",
   "firefightStrip",
   "homeShot",
+  "inviteShot",
   "jeepneyRoll",
   "lineupShot",
   "petShot",

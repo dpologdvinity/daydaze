@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { pointInPolygon, yawTowards, type Vec2 } from "../walk.ts";
 import { BUILDINGS, CITY_SURFACES, PROPS, type Building } from "./layout.ts";
 import { FURNITURE, PARKED_CARS } from "./dressing.ts";
+import { regulationPoles } from "./regulationPoles.ts";
 import { onSidewalk } from "./sidewalk.ts";
 import {
   CAMERA_OVER_KERB,
@@ -182,6 +183,17 @@ test("a door spot faces square out of its facade, not at an angle", () => {
   assert.deepEqual(bad, []);
 });
 
+/** Where the view ray from `cam` through the player reaches the door's wall. */
+function behindThe(door: Vec2, pos: Vec2, cam: Vec2): Vec2 {
+  const reach =
+    Math.max(Math.hypot(pos[0] - door[0], pos[1] - door[1]), 3) + 0.5;
+  const len = Math.hypot(pos[0] - cam[0], pos[1] - cam[1]) || 1;
+  return [
+    pos[0] + ((pos[0] - cam[0]) / len) * reach,
+    pos[1] + ((pos[1] - cam[1]) / len) * reach,
+  ];
+}
+
 /** Doors with a bench, mailbox or tree right in front of them: no spot can
  * see the door clear (#934). */
 const KNOWN_BLOCKED = new Set([
@@ -194,6 +206,7 @@ test("no pole, tree or lamp stands between a door spot's camera and its door", (
   const things: Vec2[] = [
     ...PROPS.map((p): Vec2 => [p.position[0], p.position[1]]),
     ...FURNITURE.map((f): Vec2 => [f.x, f.z]),
+    ...regulationPoles().map((p): Vec2 => [p.x, p.z]),
   ];
   const bad: string[] = [];
   for (const b of BUILDINGS) {
@@ -203,7 +216,9 @@ test("no pole, tree or lamp stands between a door spot's camera and its door", (
     for (const t of things)
       if (
         segmentGap(t, cam, b.door.position) < SPOT_PROP_MIN ||
-        segmentGap(t, cam, spot.position) < SPOT_PROP_MIN
+        // the view ray on to the wall behind her: a pole there crosses her on screen
+        segmentGap(t, cam, behindThe(b.door.position, spot.position, cam)) <
+          SPOT_PROP_MIN
       ) {
         bad.push(`${b.id}: ${t}`);
         break;

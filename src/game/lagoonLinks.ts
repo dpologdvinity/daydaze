@@ -30,6 +30,34 @@ export const HUT = { x0: 5, x1: 8, z0: 6.2, z1: 8.6 } as const;
 export const WINDMILL = { x0: -4.9, x1: -3.5, z0: -3.7, z1: -2.3 } as const;
 export const SCORE_POST = { x0: 3.8, x1: 4.2, z0: 7.2, z1: 7.6 } as const;
 
+/**
+ * The Meshy black-pearl shell (1.3 x 1.0 m, 1.36 m tall, mouth to the
+ * concourse), set between the second green's tee and the scorecard, well off
+ * every ball path. `halfX` and `halfZ` are its solid footprint around
+ * (`x`, `z`): the shell's widest reach, which the body also meets, so
+ * BLOCKERS and the model are fitted from the same numbers.
+ */
+export const PEARL_SHELL = {
+  x: 2.7,
+  z: 5.4,
+  width: 1.3,
+  depth: 1.02,
+  height: 1.36,
+  halfX: 0.62,
+  halfZ: 0.5,
+} as const;
+
+/** The Meshy copper shell cup on the scorecard: it stands on the card's top
+ * edge (`y`, from the post's card in build.ts), over the solid post. */
+export const SCORE_CUP = {
+  x: (SCORE_POST.x0 + SCORE_POST.x1) / 2,
+  y: 1.375,
+  z: (SCORE_POST.z0 + SCORE_POST.z1) / 2 - 0.04,
+  width: 0.3,
+  depth: 0.22,
+  height: 0.42,
+} as const;
+
 export const EXIT: Vec2 = [0, 8.6];
 export const SPAWN: Vec2 = [0, 7.4];
 export const LINKS_DOOR = {
@@ -73,4 +101,10 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(HUT.x0, HUT.z0, HUT.x1, HUT.z1),
   box(WINDMILL.x0, WINDMILL.z0, WINDMILL.x1, WINDMILL.z1),
   box(SCORE_POST.x0, SCORE_POST.z0, SCORE_POST.x1, SCORE_POST.z1),
+  box(
+    PEARL_SHELL.x - PEARL_SHELL.halfX,
+    PEARL_SHELL.z - PEARL_SHELL.halfZ,
+    PEARL_SHELL.x + PEARL_SHELL.halfX,
+    PEARL_SHELL.z + PEARL_SHELL.halfZ,
+  ),
 ];
