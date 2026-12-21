@@ -323,3 +323,12 @@ test("pickableShots keeps the known names pickShots can attach", () => {
   );
   assert.deepEqual(got.sort(), ["city-day", "club-pulse", "hud-city", "plaza"]);
 });
+
+test("real facade code adds storefront window shots", () => {
+  const known = [...KNOWN, "storefront-skylark", "storefront-galleria"];
+  assert.deepEqual(pickShots(["src/client/city/realFacade.ts"], known), [
+    "city-day",
+    "storefront-skylark",
+    "storefront-galleria",
+  ]);
+});

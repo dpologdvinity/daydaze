@@ -1471,9 +1471,21 @@ const SHOTS: {
       await expect(page.getByRole("timer")).toContainText("Time left");
     },
   },
+  // storefront windows from the sidewalk, so facade PRs show their glass
+  {
+    name: "storefront-skylark",
+    query: "spot=skylark&view=full&dist=12&pitch=10",
+  },
+  {
+    name: "storefront-galleria",
+    query: "spot=galleria&view=full&dist=12&pitch=10",
+  },
   { name: "precinct", query: "room=precinct" },
   // the PRECINCT building and its door from the sidewalk
-  { name: "precinct-door", query: "spot=city-precinct&view=full" },
+  {
+    name: "precinct-door",
+    query: "spot=city-precinct&view=full&dist=12&pitch=10",
+  },
   // a patrol shift under way: the call text, four handlers and the 2/8 count
   {
     name: "precinct-patrol",

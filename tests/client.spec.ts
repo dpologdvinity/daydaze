@@ -2923,9 +2923,35 @@ test("the player strolls in her walk style on a short trip and hurries when a ke
   await page.mouse.click(800, 540);
   await expect.poll(pace).toBeGreaterThan(0);
   expect(await pace()).toBeLessThan(2.4);
-  // a key held past a second: she hurries
+  // a key held past a second: she hurries. Bound the wait in drawn frames, not
+  // wall time: on the shared runner one software-rendered frame can block the
+  // page for 20 s (a cold chunk of city), which ate the old 30 s poll whole
+  // before the hurry (2.6) showed. It needs a second of frame time held, so
+  // give up only after 60 frames and 5 s.
   await page.keyboard.down("KeyD");
-  await expect.poll(pace, { timeout: 30_000 }).toBeGreaterThanOrEqual(2.6);
+  const hurried = await view.evaluate(
+    (el) =>
+      new Promise<number>((resolve) => {
+        const start = performance.now();
+        let frames = 0;
+        // frames may stop altogether: a timer ends the wait too
+        setTimeout(
+          () => resolve(Number(el.getAttribute("data-pace"))),
+          150_000,
+        );
+        const tick = () => {
+          const shown = Number(el.getAttribute("data-pace"));
+          if (
+            shown >= 2.6 ||
+            (++frames >= 60 && performance.now() - start > 5000)
+          )
+            resolve(shown);
+          else requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+  );
+  expect(hurried).toBeGreaterThanOrEqual(2.6);
   await page.keyboard.up("KeyD");
   expect(errors).toEqual([]);
 });

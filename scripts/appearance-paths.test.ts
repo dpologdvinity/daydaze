@@ -12,8 +12,11 @@ test("selects changed appearance inputs, including deleted paths", () => {
     "public/closet/eye-round.webp",
     "src/game/wardrobe.ts",
     "src/game/gaits.ts",
-    "src/client/ui/MirrorPanel.tsx",
-    "src/client/ui/PiercingPanel.tsx",
+    "src/client/world/quality.ts",
+    "src/client/world/view.ts",
+    "src/client/world/dataset.ts",
+    "src/client/world/guards.ts",
+    "src/client/world/ready.ts",
     "src/game/dance/clips.ts",
     "src/game/dance/stride.ts",
     "src/game/dance/mocap.ts",
@@ -40,4 +43,16 @@ test("unrelated and test-only changes skip rendering", () => {
     ]),
     false,
   );
+});
+
+test("UI frame-only changes skip the doll lab gallery", () => {
+  // The gallery loads avatar/lineup.html, which imports nothing under src/client/ui.
+  for (const path of [
+    "src/client/ui/Onboarding.tsx",
+    "src/client/ui/PiercingPanel.tsx",
+    "src/client/ui/MirrorPanel.tsx",
+    "src/client/ui/kit/Panel.tsx",
+    "src/client/ui/styles/panels.css",
+  ])
+    assert.equal(affectsAppearance([path]), false, path);
 });

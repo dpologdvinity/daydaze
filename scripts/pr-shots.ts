@@ -248,6 +248,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^(src\/client\/city\/MeshyStreet\.tsx|src\/game\/city\/(beachsideDecor|boardwalk)(\.test)?\.ts|public\/models\/meshy\/beachside\/)/,
     ["beachside-conch-shower", "beachside-shell-seat", "beachside-deck-wide"],
   ],
+  [
+    /^src\/client\/city\/(realFacade|RealBuildings)\.tsx?$/,
+    ["city-day", "storefront-skylark", "storefront-galleria"],
+  ],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],
   // the closet's wardrobe pickers and the rules behind them
   [/^src\/game\/closet/, "closet-find"],
