@@ -4,11 +4,29 @@ import { OrbitControls } from "@react-three/drei";
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { bodyScales, type BodyShape } from "../../game/body.ts";
 import { faceHeightOf } from "../../game/cameraZoom.ts";
 import { bodyOf, type Look, type SwimLook } from "../../game/look.ts";
 import type { View } from "../world/CameraRig.tsx";
+import { ignoresKeys } from "../world/keyTargets.ts";
 import { HumanDoll } from "./human/HumanDoll.tsx";
+
+/** Arrow keys pan the view: the camera's (right, up) share of the pan speed. */
+const PAN_KEYS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
+/** Pan speed, as a share of the camera's distance from its target per second. */
+const PAN_SPEED = 0.8;
+/** How far (meters) the view may pan from where the doll was framed. */
+const PAN_LIMIT = 1.5;
+const panRight = new THREE.Vector3();
+const panUp = new THREE.Vector3();
+const panDelta = new THREE.Vector3();
+const panFrom = new THREE.Vector3();
 
 function PreviewReady() {
   const gl = useThree((s) => s.gl);
@@ -41,6 +59,8 @@ export function DressingStudio({
   const get = useThree((s) => s.get);
   const invalidate = useThree((s) => s.invalidate);
   const stage = useRef({ width: 1, height: 1, bottom: 0 });
+  const controls = useRef<OrbitControlsImpl>(null);
+  const panning = useRef(new Set<string>());
   const close = view === "face" || view === "detail";
   const height = bodyScales(body).height;
   const targetY = close
@@ -57,6 +77,56 @@ export function DressingStudio({
     camera.updateProjectionMatrix();
     invalidate();
   }, [camera, close, height, targetY, invalidate]);
+
+  const home = useMemo(() => new THREE.Vector3(...target), [target]);
+
+  // Arrow keys pan the view; sliders and pickers keep their own arrow keys.
+  useEffect(() => {
+    const held = panning.current;
+    const down = (e: KeyboardEvent) => {
+      if (!(e.code in PAN_KEYS) || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (ignoresKeys(e.target, e.code)) return;
+      held.add(e.code);
+      e.preventDefault();
+    };
+    const up = (e: KeyboardEvent) => held.delete(e.code);
+    const clear = () => held.clear();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
+      held.clear();
+    };
+  }, []);
+
+  useFrame((_, dt) => {
+    const orbit = controls.current;
+    if (!orbit || panning.current.size === 0) return;
+    let x = 0;
+    let y = 0;
+    for (const code of panning.current) {
+      x += PAN_KEYS[code]?.[0] ?? 0;
+      y += PAN_KEYS[code]?.[1] ?? 0;
+    }
+    const step = camera.position.distanceTo(orbit.target) * PAN_SPEED * dt;
+    panRight.setFromMatrixColumn(camera.matrixWorld, 0);
+    panUp.setFromMatrixColumn(camera.matrixWorld, 1);
+    panFrom.copy(orbit.target);
+    panDelta
+      .set(0, 0, 0)
+      .addScaledVector(panRight, x * step)
+      .addScaledVector(panUp, y * step);
+    // keep the doll in reach: the target stays within PAN_LIMIT of its home
+    orbit.target.add(panDelta);
+    panDelta.subVectors(orbit.target, home).clampLength(0, PAN_LIMIT);
+    orbit.target.copy(home).add(panDelta);
+    camera.position.add(panDelta.subVectors(orbit.target, panFrom));
+    orbit.update();
+    gl.domElement.dataset.studioPan = `${(orbit.target.x - home.x).toFixed(2)},${(orbit.target.y - home.y).toFixed(2)}`;
+  });
 
   useEffect(() => {
     const enabled = get().events.enabled;
@@ -133,6 +203,7 @@ export function DressingStudio({
         <PreviewReady />
       </Suspense>
       <OrbitControls
+        ref={controls}
         camera={camera}
         domElement={gl.domElement}
         target={target}

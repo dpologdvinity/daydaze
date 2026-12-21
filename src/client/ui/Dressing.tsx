@@ -99,7 +99,7 @@ export function Dressing({
 
       {open && (
         <p className="dressing-hint">
-          Drag to rotate · Scroll or pinch to zoom
+          Drag to rotate · Scroll or pinch to zoom · Arrow keys to pan
         </p>
       )}
 

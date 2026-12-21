@@ -372,6 +372,34 @@ test("saved character looks restore every customization after reload", async ({
   ).toContainText("No saved looks yet.");
 });
 
+test("arrow keys pan the dressing room view, but not while a slider has focus", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors = collectErrors(page);
+  await page.goto(VELVET);
+  await page
+    .getByRole("button", { name: "Dressing room", exact: true })
+    .click();
+  await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
+    timeout: 150_000,
+  });
+  const panOf = () =>
+    canvasOf(page).evaluate((c) => c.dataset.studioPan ?? "0,0");
+  await page.keyboard.down("ArrowUp");
+  await expect
+    .poll(async () => Number((await panOf()).split(",")[1]))
+    .toBeGreaterThan(0);
+  await page.keyboard.up("ArrowUp");
+  // a focused slider keeps its arrow keys
+  const slider = page.getByRole("slider", { name: "Nose length", exact: true });
+  await slider.focus();
+  const before = await panOf();
+  await page.keyboard.press("ArrowDown");
+  expect(await panOf()).toBe(before);
+  expect(errors).toEqual([]);
+});
+
 test("dressing room isolates the character and saves unrestricted colors", async ({
   page,
 }) => {
