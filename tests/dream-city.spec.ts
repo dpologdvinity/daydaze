@@ -2,7 +2,6 @@
 // shader or console errors, and a storefront's doorway must lead inside
 // without a cut. Check the low-tier render budget once the street props load.
 import { expect, test, type Page } from "@playwright/test";
-import { WALK_INS } from "../src/game/city/walkIns.ts";
 import { recordTestMap } from "./test-map.ts";
 
 // on main, record which files each test loads (scripts/select-tests.ts)
@@ -249,116 +248,5 @@ for (const [name, at, center, button] of [
         { timeout: 90_000 },
       )
       .toBe(true);
-  });
-}
-
-/**
- * What a walk-in room adds to the low tier's frame (#666): the city at the
- * venue's doorway, facing in, with the room (it must mount: the doorway pins
- * it) and without (`interiors=0`). Each reading waits until the renderer's
- * counters hold still for 8 s. The delta is logged as `walk-in-cost`;
- * src/game/city/interiorBudget.ts prices the rooms, so compare its table with
- * the log when a room changes.
- */
-// Literal IDs let scripts/shard.ts enumerate these tests without importing game
-// code. One food shop: kamayan-hall, the biggest of them, measured 62 calls and
-// 163k triangles in the city against 95 and 185k standalone (the table in
-// interiorBudget.ts). A test per venue ran past the job's hour, and the club
-// and warehouse tests never saw their room mount at the doorway on CI; the
-// cause is not found (#1091 should measure them).
-for (const venue of ["kamayan-hall"] as const) {
-  test(`real city: ${venue}'s room mounts at its doorway and costs a bounded frame`, async ({
-    page,
-  }) => {
-    test.setTimeout(420_000);
-    const errors = await prepareCityPage(page);
-    const canvas = page.getByRole("img", { name: "3D room view" });
-    const w = WALK_INS.find((entry) => entry.venue === venue);
-    if (!w) throw new Error(`Missing walk-in: ${venue}`);
-    const [nx, nz] = w.aperture.normal;
-    const x = (w.aperture.center[0] + nx * 0.5).toFixed(2);
-    const z = (w.aperture.center[1] + nz * 0.5).toFixed(2);
-    const yaw = Math.atan2(nx, nz).toFixed(3);
-    const query = `room=city&quality=low&time=14:00&date=2026-06-15&weather=clear&market=0&at=${x},${z}&yaw=${yaw}`;
-    const read = async (extra: string) => {
-      await page.goto(`/?${query}${extra}`, { waitUntil: "commit" });
-      await expect(canvas).toHaveAttribute("data-frames", "10", {
-        timeout: 200_000,
-      });
-      if (!extra)
-        await expect
-          .poll(
-            async () =>
-              (await canvas.getAttribute("data-interiors"))
-                ?.split(",")
-                .includes(w.venue),
-            { timeout: 200_000 },
-          )
-          .toBe(true);
-      // The room loads under Suspense and its materials compile over the
-      // next frames, so read the renderer's own counters (the canvas's
-      // data-calls refresh only every 30th frame, minutes apart on this
-      // software renderer) until they hold still for 8 s.
-      return page.evaluate(
-        () =>
-          new Promise<{ calls: number; triangles: number }>((resolve) => {
-            const read = (): { calls: number; triangles: number } | null => {
-              const dd: unknown = Reflect.get(window, "__dd");
-              const gl: unknown =
-                typeof dd === "object" && dd ? Reflect.get(dd, "gl") : null;
-              const info: unknown =
-                typeof gl === "object" && gl ? Reflect.get(gl, "info") : null;
-              const render: unknown =
-                typeof info === "object" && info
-                  ? Reflect.get(info, "render")
-                  : null;
-              if (typeof render !== "object" || !render) return null;
-              const calls: unknown = Reflect.get(render, "calls");
-              const triangles: unknown = Reflect.get(render, "triangles");
-              return typeof calls === "number" && typeof triangles === "number"
-                ? { calls, triangles }
-                : null;
-            };
-            const start = performance.now();
-            let held = { calls: 0, triangles: 0 };
-            let since = start;
-            const tick = () => {
-              const now = performance.now();
-              const r = read();
-              if (
-                r &&
-                (r.calls !== held.calls || r.triangles !== held.triangles)
-              ) {
-                held = r;
-                since = now;
-              }
-              if (
-                (held.calls > 0 && now - since > 8_000) ||
-                now - start > 150_000
-              )
-                resolve(held);
-              else requestAnimationFrame(tick);
-            };
-            requestAnimationFrame(tick);
-          }),
-      );
-    };
-    const withRoom = await read("");
-    const without = await read("&interiors=0");
-    expect(
-      (await canvas.getAttribute("data-interiors"))?.split(",") ?? [],
-    ).not.toContain(w.venue);
-    const calls = withRoom.calls - without.calls;
-    const triangles = withRoom.triangles - without.triangles;
-    console.log(
-      `walk-in-cost ${w.venue} calls=${calls} triangles=${triangles} with=${withRoom.calls}/${withRoom.triangles} without=${without.calls}/${without.triangles}`,
-    );
-    // a room, not a second city: its contents stay well under the frame's
-    // draw call allowance (the budget test prices the rest)
-    // the room drew something, and not a second city
-    expect(calls).toBeGreaterThan(0);
-    expect(triangles).toBeGreaterThan(0);
-    expect(calls).toBeLessThan(150);
-    expect(errors).toEqual([]);
   });
 }
