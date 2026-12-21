@@ -2,7 +2,9 @@
 // copy they're in (null when offline), requests waiting on you, and requests
 // you've sent. Shared by the Worker, which builds it, and the client, which
 // validates it.
+import { walkInArrival } from "../game/city/walkIns.ts";
 import { isRoomId, type RoomId } from "../game/rooms.ts";
+import type { Spawn } from "../game/roomTypes.ts";
 import { isValidDisplayName } from "../game/save.ts";
 import { isNetworkId } from "./networkProtocol.ts";
 
@@ -14,6 +16,34 @@ export type Friends = {
   incoming: { id: string; name: string }[];
   sent: { id: string; name: string }[];
 };
+
+/** What "Go to friend" does: switch room copy, then travel (with a spawn). */
+export type FriendTrip = {
+  /** The player is already in the friend's room, so a copy switch is enough to meet. */
+  switchCopy: boolean;
+  /** Where to travel, if anywhere: a walk-in's doorway when the friend is inside one. */
+  travel?: { room: RoomId; spawn?: Spawn };
+};
+
+/**
+ * The trip to a friend. `here` is the player's current room and `venue` the
+ * place to show for the friend (their walk-in, or the room). In the same
+ * room only the copy changes, unless the friend is inside a walk-in: then the
+ * player is also put inside its doorway.
+ */
+export function friendTrip(
+  here: RoomId | undefined,
+  at: FriendRoom,
+  venue: RoomId,
+): FriendTrip {
+  const spawn = walkInArrival(at.roomId, venue);
+  if (here !== at.roomId)
+    return { switchCopy: false, travel: { room: at.roomId, spawn } };
+  return {
+    switchCopy: true,
+    travel: spawn ? { room: at.roomId, spawn } : undefined,
+  };
+}
 
 /** At most this many of each list go out, so one reply stays small. */
 export const MAX_FRIENDS = 200;

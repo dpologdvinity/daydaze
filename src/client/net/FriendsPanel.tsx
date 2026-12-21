@@ -10,10 +10,10 @@ import { RoomCopies } from "./RoomCopies.tsx";
 import { ReportsPanel } from "./ReportsPanel.tsx";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { mayEnter } from "../../game/age.ts";
-import { walkInArrival } from "../../game/city/walkIns.ts";
 import type { Spawn } from "../../game/roomTypes.ts";
 import { ADULT_OK } from "../adult.ts";
 import { friends, refreshFriends } from "./friends.ts";
+import { friendTrip } from "../../net/friends.ts";
 import { joinCopy, onlineSession } from "./online.ts";
 import { visitFriend } from "./home.ts";
 
@@ -109,16 +109,23 @@ export function FriendsPanel({
                     const at = f.room;
                     if (!at) return;
                     friends.set({ open: false });
-                    // same room, another copy: no trip, just a switch
-                    if (session.room()?.roomId === at.roomId) {
-                      void session.switchCopy(at.copy);
-                      return;
+                    const trip = friendTrip(
+                      session.room()?.roomId,
+                      at,
+                      shownVenue(at),
+                    );
+                    if (!trip.switchCopy) {
+                      joinCopy.room = at.roomId;
+                      joinCopy.copy = at.copy;
                     }
-                    joinCopy.room = at.roomId;
-                    joinCopy.copy = at.copy;
-                    // a friend inside a walk-in: land inside its doorway
-                    const venue = shownVenue(at);
-                    onGo(at.roomId, walkInArrival(at.roomId, venue));
+                    const { travel } = trip;
+                    // a friend inside a walk-in lands inside its doorway
+                    const go = () => travel && onGo(travel.room, travel.spawn);
+                    if (trip.switchCopy)
+                      void session
+                        .switchCopy(at.copy)
+                        .then((out) => out.ok && go());
+                    else go();
                   }}
                 >
                   Go to {f.name}
