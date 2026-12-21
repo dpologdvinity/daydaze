@@ -83,8 +83,8 @@ export function regionOfBone(name: string): Region {
   if (/^(head|neck)/.test(n)) return "Head & neck";
   if (/^left(shoulder|arm|forearm|hand)/.test(n)) return "Left arm";
   if (/^right(shoulder|arm|forearm|hand)/.test(n)) return "Right arm";
-  if (/^left(upleg|leg|foot|toe)/.test(n)) return "Left leg";
-  if (/^right(upleg|leg|foot|toe)/.test(n)) return "Right leg";
+  if (/^left(up)?(leg|foot|toe)/.test(n)) return "Left leg";
+  if (/^right(up)?(leg|foot|toe)/.test(n)) return "Right leg";
   if (n.startsWith("hips")) return "Hips";
   if (n.startsWith("spine")) return "Torso";
   return "Other";
