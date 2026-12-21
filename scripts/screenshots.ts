@@ -3500,7 +3500,7 @@ const SHOTS: {
       await expect(page.getByRole("dialog", { name: "City map" })).toBeVisible({
         timeout: 120_000,
       });
-      const cal = page.locator(".city-calendar");
+      const cal = page.getByRole("region", { name: "Events", exact: true });
       await expect(cal).toBeVisible();
       await cal.scrollIntoViewIfNeeded();
     },
@@ -3723,9 +3723,9 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.getByRole("button", { name: "Practice at the shelf" }).click();
-      await expect(page.locator(".shoplift-panel")).toBeVisible({
-        timeout: 120_000,
-      });
+      await expect(
+        page.getByRole("region", { name: "Practice shelf", exact: true }),
+      ).toBeVisible();
     },
   },
   {
@@ -5074,7 +5074,9 @@ if (process.argv[2] === "--list-spots") {
   ];
   const { chromium, expect: playwrightExpect } =
     await import("@playwright/test");
-  expect = playwrightExpect;
+  // SwiftShader can hold the main thread for tens of seconds on a full city
+  // frame, past Playwright's 5 s expect and 30 s action defaults
+  expect = playwrightExpect.configure({ timeout: 120_000 });
   const browser = await chromium.launch({
     args: [
       "--use-gl=angle",
@@ -5089,6 +5091,7 @@ if (process.argv[2] === "--list-spots") {
       isMobile: shot.touch ?? false,
       hasTouch: shot.touch ?? false,
     });
+    page.setDefaultTimeout(120_000);
     page.on("pageerror", (e) => console.error("page error:", e.message));
     // a fresh save would show the first-visit walkthrough in every shot
     await page.addInitScript(() => {
