@@ -372,6 +372,44 @@ test("saved character looks restore every customization after reload", async ({
   ).toContainText("No saved looks yet.");
 });
 
+test("arrow keys pan the dressing room view, but not while a slider has focus", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors = collectErrors(page);
+  await page.goto(VELVET);
+  await page
+    .getByRole("button", { name: "Dressing room", exact: true })
+    .click();
+  await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
+    timeout: 150_000,
+  });
+  const panOf = () => canvasOf(page).evaluate((c) => c.dataset.keyPan ?? "0,0");
+  await page.keyboard.down("ArrowUp");
+  await expect
+    .poll(async () => Number((await panOf()).split(",")[1]))
+    .toBeGreaterThan(0);
+  await page.keyboard.up("ArrowUp");
+  // a focused slider keeps its arrow keys
+  const slider = page.getByRole("slider", { name: "Nose length", exact: true });
+  await slider.focus();
+  const before = await panOf();
+  // hold the key across several frames: the view must not move
+  await page.keyboard.down("ArrowDown");
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        let frames = 0;
+        const tick = () =>
+          ++frames < 5 ? requestAnimationFrame(tick) : done();
+        requestAnimationFrame(tick);
+      }),
+  );
+  await page.keyboard.up("ArrowDown");
+  expect(await panOf()).toBe(before);
+  expect(errors).toEqual([]);
+});
+
 test("the dressing room can freeze and resume the doll's movement", async ({
   page,
 }) => {
@@ -510,6 +548,27 @@ test("dressing room isolates the character and saves unrestricted colors", async
     .getByRole("button", { name: "Close dressing room", exact: true })
     .click();
   await expect(canvasOf(page)).not.toHaveAttribute("data-studio");
+  expect(errors).toEqual([]);
+});
+
+test("arrow keys pan the character lab view", async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors = collectErrors(page);
+  await page.goto("/?lab=character&quality=low");
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "data-lab-ready",
+    "true",
+    { timeout: 150_000 },
+  );
+  await page.keyboard.down("ArrowUp");
+  await expect
+    .poll(() =>
+      page
+        .locator("canvas")
+        .evaluate((c) => Number((c.dataset.keyPan ?? "0,0").split(",")[1])),
+    )
+    .toBeGreaterThan(0);
+  await page.keyboard.up("ArrowUp");
   expect(errors).toEqual([]);
 });
 
