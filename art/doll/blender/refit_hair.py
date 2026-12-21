@@ -42,8 +42,8 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 # Style id -> options:
 #   src:    the download folder under DOWNLOADS (its extracted/scene.gltf)
 #   head:   name fragment of the model's own head mesh, to fit by (and drop)
-#   ref:    name fragments of kept meshes to fit by instead (a scalp cap
-#           that hugs the skull it was made on)
+#   ref:    name fragments of kept meshes (or their materials) to fit by
+#           instead (a scalp cap that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
 #   lift:   metres of clearance every vertex keeps above the skin, measured
 #           along the skin's normal and eased into the vertices around it,
@@ -90,6 +90,25 @@ def v09(x, back=False):
     if back:
         return [((x - 0.15, 0.2, 0.0), (x + 0.15, 1.0, 3.0)), ((x - 0.15, -1.0, 1.69), (x + 0.15, 1.0, 3.0))]
     return [((x - 0.15, -1.0, 0.0), (x + 0.15, 0.2, 1.69))]
+
+
+
+
+def msa(folder, **extra):
+    """A MotionStudioArts head of hair (CC-BY): ZBrush FiberMesh strand layers
+    on one spec-gloss atlas (Blender's importer wires its diffuse to Base
+    Color), cm, y up, grown on a `Sclup` scalp mesh. The scalp hugs the skull
+    they were made on, so it fits them to ours, and stays under the curls as
+    an opaque cap in its own root texture. Kept dense (`FULL`) and lifted
+    3 mm off the skin."""
+    return {
+        "src": f"hair-sketchfab-motionstudioarts-{folder}",
+        "ref": ["Sclup"],
+        "cap": ["Sclup"],
+        "tris": FULL,
+        "lift": 0.003,
+        **extra,
+    }
 
 
 STYLES: dict[str, dict] = {
@@ -173,6 +192,11 @@ STYLES: dict[str, dict] = {
     "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
+    # MotionStudioArts, CC-BY: four curly cuts (msa())
+    "curl-shag": msa("free-curly-hairs-01-b075e"),
+    "spiral-curls": msa("small-brown-curly-hairs-05-5d92e"),
+    "curl-halo": msa("black-short-curl-hairs-06-0f77a"),
+    "frizz-curls": msa("curly-hairs-brown-04-3b343"),
     # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
     # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
     # name; Object_16 is a bare 64-vertex stub, left out
@@ -402,13 +426,16 @@ def lift_cap(ctx, ob, clearance=0.003, rounds=30, index=1):
 
 
 def _image_of(material):
-    """The base-colour image of an imported glTF material, if it has one."""
+    """The base-colour image of an imported glTF material, if it has one: the
+    one wired to Base Color, else the first image (a spec-gloss material
+    imports four, its specular and normal maps among them)."""
     if not material or not material.node_tree:
         return None
-    for n in material.node_tree.nodes:
-        if n.type == "TEX_IMAGE" and n.image:
+    images = [n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
+    for n in images:
+        if any(link.to_socket.name == "Base Color" for out in n.outputs for link in out.links):
             return n.image
-    return None
+    return images[0].image if images else None
 
 
 def _pixels(img, size=1024):
@@ -459,7 +486,11 @@ def load(src, opts):
             continue
         if _matches(ob.name, opts.get("drop", ())):
             continue
-        if _matches(ob.name, opts.get("ref", ())):
+        # a ref is named by its mesh or by its material (a scalp)
+        is_ref = _matches(ob.name, opts.get("ref", ())) or any(
+            m is not None and _matches(m.name, opts.get("ref", ())) for m in me.materials
+        )
+        if is_ref:
             ref.append(co)
         uvs = np.array([lp.uv[:] for lp in me.uv_layers.active.data]) if me.uv_layers.active else None
         # one piece per material, so a mesh's cards and cap stay apart
@@ -479,7 +510,6 @@ def load(src, opts):
                 faces = [[index[v] for v in p.vertices] for p in polys]
                 piece_co = co[used]
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
-            is_ref = _matches(ob.name, opts.get("ref", ()))
             img = None if opts.get("flat") or opts.get("strands") else _image_of(mat)
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
