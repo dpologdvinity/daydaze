@@ -4,9 +4,9 @@ way Blender's glTF importer builds them:
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/test_refit_textures.py
 
 _maps finds the base color through nodes between it and the shader and the
-normal map through its Normal Map node, never takes a metal-rough map for
-the base color, and falls back to the only image of a material without a
-Principled shader; with_normal_map wires a normal map so the glTF export
+normal map through its Normal Map node, takes no other image (metal-rough,
+occlusion) for the base color, says whether the alpha is used, and falls
+back to the only image of a material without a Principled shader; with_normal_map wires a normal map so the glTF export
 carries it; grey_atlas keeps a source's alpha where it has any.
 """
 
@@ -49,7 +49,10 @@ nm = nt.nodes.new("ShaderNodeNormalMap")
 nt.links.new(tex(nt, normal).outputs["Color"], nm.inputs["Color"])
 nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
 nt.links.new(tex(nt, gloss).outputs["Color"], bsdf.inputs["Roughness"])
-assert refit._maps(m) == (base, normal), refit._maps(m)
+assert refit._maps(m) == (base, normal, False), refit._maps(m)
+# a cut-out (alphaMode MASK or BLEND): the diffuse's alpha feeds Alpha
+nt.links.new(nt.nodes["Image Texture"].outputs["Alpha"], bsdf.inputs["Alpha"])
+assert refit._maps(m) == (base, normal, True), refit._maps(m)
 
 # metal-rough and normal only: no base color, and the metal-rough map is not one
 m, nt, bsdf = material("no-base")
@@ -58,13 +61,12 @@ nrm = image("normal-only")
 nm = nt.nodes.new("ShaderNodeNormalMap")
 nt.links.new(tex(nt, nrm).outputs["Color"], nm.inputs["Color"])
 nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
-assert refit._maps(m) == (None, nrm), refit._maps(m)
+assert refit._maps(m) == (None, nrm, False), refit._maps(m)
 
-# an unlinked image is still the base color when nothing else uses it
-m, nt, bsdf = material("loose")
-loose = image("loose")
-tex(nt, loose)
-assert refit._maps(m) == (loose, None), refit._maps(m)
+# an image linked to nothing on the shader (the importer's occlusion map) isn't one
+m, nt, bsdf = material("occlusion")
+tex(nt, image("occlusion"))
+assert refit._maps(m) == (None, None, False), refit._maps(m)
 
 # no Principled shader at all: its first image
 m = bpy.data.materials.new("emit")
@@ -73,8 +75,8 @@ nt = m.node_tree
 nt.nodes.remove(nt.nodes["Principled BSDF"])
 only = image("only")
 tex(nt, only)
-assert refit._maps(m) == (only, None), refit._maps(m)
-assert refit._maps(None) == (None, None)
+assert refit._maps(m) == (only, None, True), refit._maps(m)
+assert refit._maps(None) == (None, None, True)
 
 # with_normal_map: a Non-Color image through a Normal Map node into Normal
 m, nt, bsdf = material("wired")
