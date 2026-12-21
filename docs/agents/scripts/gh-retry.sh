@@ -21,8 +21,15 @@ trap 'rm -rf "$tmp"' EXIT
 # Read stdin only when gh is told to (`--input -`, `--body-file -`, `-F f=@-`):
 # an agent shell's open pipe never closes, so an unconditional `cat` would hang.
 : >"$tmp/in"
+prev=
 for a in "$@"; do
-  case "$a" in - | *=@- | @-) cat >"$tmp/in"; break ;; esac # a pipe is read once, so keep it for the retries
+  case "$prev $a" in
+    --input\ - | --*-file\ -) ;;                 # `--input -`, `--body-file -`
+    *\ --input=- | *\ --*-file=- | *\ *=@-) ;; # `--input=-`, `-F f=@-`
+    *) prev=$a; continue ;;                      # a literal `-` (`--title -`) is not stdin
+  esac
+  cat >"$tmp/in" # a pipe is read once, so keep it for the retries
+  break
 done
 
 # Quota that the call draws from, for the reset lookup.

@@ -156,17 +156,40 @@ test("a stdin pipe is replayed on every attempt", async (t) => {
   assert.equal(r.calls, 2);
 });
 
-test("a command that takes no stdin does not wait for it", async (t) => {
+for (const args of [
+  ["pr", "list"],
+  ["pr", "create", "--title", "-"],
+]) {
+  test(`no stdin wait: gh ${args.join(" ")}`, async (t) => {
+    await noStdin(t, args);
+  });
+}
+
+test("equals-form stdin options are replayed", async (t) => {
+  const r = await run(
+    t,
+    { limited: 1, stderr: "HTTP 429" },
+    ["api", "x", "--input=-"],
+    { input: "payload" },
+  );
+  assert.equal(r.calls, 2);
+});
+
+async function noStdin(t: test.TestContext, args: string[]) {
   const dir = await mkdtemp(join(tmpdir(), "gh-retry-pipe-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeFile(join(dir, "gh"), "#!/usr/bin/env bash\necho ok\n");
   await chmod(join(dir, "gh"), 0o755);
   // An open pipe that never closes, like an agent shell's stdin.
-  const r = spawnSync("bash", ["-c", `bash ${script} pr list < <(sleep 30)`], {
-    encoding: "utf8",
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
-    timeout: 10_000,
-  });
+  const r = spawnSync(
+    "bash",
+    ["-c", `bash ${script} ${args.join(" ")} < <(sleep 30)`],
+    {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+      timeout: 10_000,
+    },
+  );
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "ok\n");
-});
+}
