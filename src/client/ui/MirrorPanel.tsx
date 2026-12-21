@@ -139,7 +139,7 @@ const HIGH_AUDIO_CHIPS = [
 ] as const;
 
 /**
- * The closet's tabs, in order. Face and makeup frame the camera on the face;
+ * The closet's tabs, in order. Face, makeup and hair frame the camera on the head;
  * the rest show the full doll.
  */
 export const MIRROR_TABS = [
