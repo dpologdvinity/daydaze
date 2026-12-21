@@ -1,0 +1,71 @@
+"""Self-check for ribbons.py (plain Python with numpy, no Blender needed):
+
+    python art/doll/blender/test_ribbons.py
+
+A straight ribbon keeps only its two end rows, a bent one keeps its corner,
+a mesh that isn't a two-wide strip passes through untouched, widening
+spreads each row about its middle, and the simplified ribbon faces the
+same way as its source.
+"""
+
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ribbons  # noqa: E402
+
+
+def strip(centers, width=0.004, start=0):
+    """A ribbon along `centers` (rows, 3) in the x-z plane: per row a vertex
+    at u 0 (left) and u 1 (right), v rising along the strand, quads split
+    the way FiberMesh exports them."""
+    n = len(centers)
+    co = np.concatenate([[c - (width / 2, 0, 0), c + (width / 2, 0, 0)] for c in centers])
+    uv = np.array([(u, r / (n - 1)) for r in range(n) for u in (0.0, 1.0)])
+    faces = []
+    for r in range(n - 1):
+        a, b = start + 2 * r, start + 2 * r + 2
+        faces += [[a, a + 1, b + 1], [a, b + 1, b]]
+    return co, faces, uv
+
+
+def loops(faces, uv, start=0):
+    return np.concatenate([uv[np.array(f) - start] for f in faces])
+
+
+def normal(co, f):
+    return np.cross(co[f[1]] - co[f[0]], co[f[2]] - co[f[0]])
+
+
+# a straight strand: every row between the ends goes
+line = np.array([(0, 0, z) for z in np.linspace(0, 0.1, 10)], float)
+co, faces, uv = strip(line)
+co2, faces2, uv2 = ribbons.simplify(co, faces, loops(faces, uv), tol=0.001)
+assert len(faces2) == 2, f"straight ribbon kept {len(faces2)} faces"
+assert sorted({i for f in faces2 for i in f}) == [0, 1, 18, 19], "kept the wrong rows"
+assert np.allclose(uv2, loops(faces2, uv)), "uvs no longer follow their vertices"
+assert float(normal(co, faces[0]) @ normal(co2, faces2[0])) > 0, "ribbon flipped"
+
+# a bend: the corner row stays, the rows along each straight leg go
+bent = np.array([(0, 0, z) for z in np.linspace(0, 0.05, 6)] + [(0, y, 0.05) for y in np.linspace(0.01, 0.05, 5)], float)
+co, faces, uv = strip(bent)
+_, faces2, _ = ribbons.simplify(co, faces, loops(faces, uv), tol=0.001)
+kept_rows = sorted({i // 2 for f in faces2 for i in f})
+assert kept_rows == [0, 5, 10], f"bent ribbon kept rows {kept_rows}"
+
+# a loose quad that isn't a strip passes through as it was
+odd_co = np.array([(1, 0, 0), (1.1, 0, 0), (1, 0.1, 0), (1, 0, 0.1)], float)
+odd_faces = [[0, 1, 2], [0, 2, 3], [0, 3, 1]]
+odd_uv = np.array([(0.2, 0.1), (0.4, 0.1), (0.2, 0.3), (0.3, 0.5)])
+_, faces2, _ = ribbons.simplify(odd_co, odd_faces, loops(odd_faces, odd_uv), tol=0.001)
+assert faces2 == odd_faces, "a non-strip island changed"
+
+# widening doubles each row's width about its middle
+co, faces, uv = strip(line, width=0.004)
+co2, _, _ = ribbons.simplify(co, faces, loops(faces, uv), tol=0.001, widen=2.0)
+assert np.allclose(co2[1::2, 0] - co2[0::2, 0], 0.008), "rows not widened"
+assert np.allclose((co2[1::2] + co2[0::2]) / 2, line), "rows moved off the strand"
+
+print("ribbons: ok")
