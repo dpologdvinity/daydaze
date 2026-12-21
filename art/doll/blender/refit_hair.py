@@ -193,10 +193,10 @@ STYLES: dict[str, dict] = {
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
     # MotionStudioArts, CC-BY: four curly cuts (msa())
-    "curl-shag": msa("free-curly-hairs-01-b075e"),
-    "spiral-curls": msa("small-brown-curly-hairs-05-5d92e"),
-    "curl-halo": msa("black-short-curl-hairs-06-0f77a"),
-    "frizz-curls": msa("curly-hairs-brown-04-3b343"),
+    "curl-shag": msa("free-curly-hairs-01-b075e", thin=0.78, tris=20000),
+    "spiral-curls": msa("small-brown-curly-hairs-05-5d92e", thin=0.75, tris=20000),
+    "curl-halo": msa("black-short-curl-hairs-06-0f77a", thin=0.81, tris=20000),
+    "frizz-curls": msa("curly-hairs-brown-04-3b343", thin=0.89, tris=20000),
     # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
     # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
     # name; Object_16 is a bare 64-vertex stub, left out
