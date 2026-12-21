@@ -154,6 +154,9 @@ STYLES: dict[str, dict] = {
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"]},
     "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"]},
+    # joan8ied, CC-BY: two long plaits from a side-parted crown, hand-painted;
+    # fitted by the mannequin head it was made on (Object_6), every triangle kept
+    "braided-pigtails": {"src": "hair-joan8ied-pigtails", "head": "Object_6", "keep": ["Object_4"], "tris": FULL},
 }
 
 TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))
