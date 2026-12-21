@@ -2246,22 +2246,33 @@ export function HumanDoll({
 
   function updateGaze(state: RootState) {
     // her own doll, up close: she looks into the camera (cameraZoom.ts),
-    // whatever way the clip has her head, except mid-kiss or when still
+    // whatever way the clip has her head, except mid-kiss. A still doll (the
+    // dressing room) does not follow the orbiting camera: its head just comes
+    // up level, so an idle clip's lowered gaze never hides the face.
     const head = body.head;
-    if (own && !still && !kiss.current.on && head?.parent && root.current) {
+    if (own && !kiss.current.on && head?.parent && root.current) {
       const parent = head.parent;
       head.getWorldPosition(headAt);
       head.getWorldQuaternion(headQ);
       headDir.copy(body.headFront).applyQuaternion(headQ);
-      toCamera.subVectors(state.camera.position, headAt);
-      const near = portraitAmount(toCamera.length());
-      toCamera.normalize();
-      front.setFromMatrixColumn(root.current.matrixWorld, 2).setY(0);
-      const side = Math.abs(
-        Math.atan2(toCamera.x, toCamera.z) - Math.atan2(front.x, front.z),
-      );
-      const off = headDir.angleTo(toCamera);
-      const by = gazeTurn(off, Math.min(side, Math.PI * 2 - side), near);
+      let off: number;
+      let by: number;
+      if (still) {
+        toCamera.set(headDir.x, 0, headDir.z);
+        if (toCamera.lengthSq() < 1e-6) return;
+        toCamera.normalize();
+        off = by = headDir.angleTo(toCamera);
+      } else {
+        toCamera.subVectors(state.camera.position, headAt);
+        const near = portraitAmount(toCamera.length());
+        toCamera.normalize();
+        front.setFromMatrixColumn(root.current.matrixWorld, 2).setY(0);
+        const side = Math.abs(
+          Math.atan2(toCamera.x, toCamera.z) - Math.atan2(front.x, front.z),
+        );
+        off = headDir.angleTo(toCamera);
+        by = gazeTurn(off, Math.min(side, Math.PI * 2 - side), near);
+      }
       if (by > 1e-3) {
         gaze.kept.copy(head.quaternion);
         gaze.on = true;
