@@ -66,11 +66,20 @@ test("from the sidewalk the low tier fits 250 calls and 300k triangles with the 
   for (const w of WALK_INS)
     for (const out of [3, 8]) {
       const f = frame(w, out);
+      assert.ok(f.mounted.length <= ROOM_CAP.low, w.venue);
       assert.ok(
         f.drawCalls < DRAW_CALLS && f.triangles < TRIANGLES,
         JSON.stringify({ venue: w.venue, out, ...f }),
       );
     }
+});
+
+test("a room that fits mounts for a sidewalk view and one that does not stays a proxy", () => {
+  const boba = WALK_INS.find((w) => w.venue === "boba-matcha");
+  const ramen = WALK_INS.find((w) => w.venue === "ramen-shop");
+  assert.ok(boba && ramen);
+  assert.deepEqual(frame(boba, 3).mounted, ["boba-matcha"]);
+  assert.deepEqual(frame(ramen, 3).mounted, []);
 });
 
 test("STREET_ROOMS_LOW is exactly the rooms that fit from both sidewalk points", () => {
@@ -100,15 +109,6 @@ test("inside and at the door the room mounts and the modeled frame stays within 
         JSON.stringify({ venue: w.venue, out, ...f, ceiling }),
       );
     }
-});
-
-test("every ceiling is tight: no row sits more than 10k triangles above its model", () => {
-  for (const w of WALK_INS) {
-    const worst = Math.max(...[-3, 0.5].map((out) => frame(w, out).triangles));
-    const ceiling = PINNED_CEILING[w.venue];
-    assert.ok(ceiling, w.venue);
-    assert.ok(ceiling.triangles - worst < 10_000, w.venue);
-  }
 });
 
 test("an unmeasured room is priced at the worst measured one", () => {

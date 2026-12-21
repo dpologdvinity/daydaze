@@ -5,7 +5,7 @@
 //   1. the room she is inside, and the doorway she stands in, pinned even
 //      with the camera turned away;
 //   2. storefronts whose glass the camera faces from the street side,
-//      nearest first, within the tier's cap (the frame budget; budget.test.ts
+//      nearest first, within the tier's cap (the frame budget; interiorBudget.test.ts
 //      prices the capped set at the standing points).
 // A room that drops out of eligibility is kept for GRACE_SECONDS (and out
 // to STREAM_RELEASE meters), and a mounted room wins a near tie for a slot,
@@ -246,11 +246,10 @@ export class InteriorStreamer {
     const next = this.next;
     next.length = 0;
     for (const e of this.entries) if (e.mounted) next.push(e.walkIn.venue);
-    if (
-      next.length === this.mounted.length &&
-      next.every((venue, i) => venue === this.mounted[i])
-    )
-      return this.mounted;
+    let same = next.length === this.mounted.length;
+    for (let i = 0; same && i < next.length; i++)
+      same = next[i] === this.mounted[i];
+    if (same) return this.mounted;
     this.mounted = next.slice();
     return this.mounted;
   }

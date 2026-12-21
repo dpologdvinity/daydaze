@@ -170,9 +170,9 @@ for (const [spot, at, triangleLimit] of [
 // Literal IDs let scripts/shard.ts enumerate these tests without importing game
 // code. One food shop: kamayan-hall, the biggest of them, measured 62 calls and
 // 163k triangles in the city against 95 and 185k standalone (the table in
-// interiorBudget.ts). The club and warehouse rooms did not mount at their
-// doorway on CI (the 18+ gate is the likely reason; not checked), and a test
-// per venue ran past the job's hour.
+// interiorBudget.ts). A test per venue ran past the job's hour, and the club
+// and warehouse tests never saw their room mount at the doorway on CI; the
+// cause is not found (#1091 should measure them).
 for (const venue of ["kamayan-hall"] as const) {
   test(`real city: ${venue}'s room mounts at its doorway and costs a bounded frame`, async ({
     page,

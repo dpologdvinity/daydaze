@@ -52,7 +52,7 @@ export function isMeasured(venue: RoomId): boolean {
  * The rooms that fit the low tier's frame (250 draw calls, 300k triangles)
  * from the sidewalk, 3 and 8 m out from the door, on top of the city and the
  * shells. Every other room keeps its furnished proxy from the street and
- * mounts only for the room she is in and her doorway. budget.test.ts checks
+ * mounts only for the room she is in and her doorway. interiorBudget.test.ts checks
  * this list against the model, so a re-measure that changes it fails there.
  */
 export const STREET_ROOMS_LOW: ReadonlySet<RoomId> = new Set<RoomId>([
