@@ -76,7 +76,12 @@ test("an unknown spot id lists close building ids", () => {
   assert.ok(id);
   const part = id.slice(0, 4);
   assert.throws(() => expandShots([`spot=${part}`], known), /did you mean/);
-  assert.throws(() => expandShots([`spot=${id}zz`], known), new RegExp(id));
+  assert.throws(
+    () => expandShots([`spot=${id}zz`], known),
+    (e: Error) =>
+      e.message.split("did you mean: ")[1]?.split(", ").includes(id) === true ||
+      e.message.includes(`${id}?`),
+  );
   assert.throws(() => expandShots(["spot=qqqq"], known), /--list-spots/);
 });
 
