@@ -228,7 +228,15 @@ for (const [name, at, center, button] of [
             const touring = await page
               .getByRole("button", { name: "Back to the hall" })
               .count();
-            throw new Error(JSON.stringify({ at, before, touring }));
+            const hold = await page.evaluate(() => {
+              const dd: unknown = Reflect.get(window, "__dd");
+              const f =
+                typeof dd === "object" && dd !== null
+                  ? Reflect.get(dd, "hold")
+                  : null;
+              return typeof f === "function" ? Reflect.apply(f, dd, []) : "?";
+            });
+            throw new Error(JSON.stringify({ at, before, touring, hold }));
           }
           return true;
         },
