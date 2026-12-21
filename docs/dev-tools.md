@@ -213,12 +213,15 @@ list of tokens (the language is in `scripts/shot-plan.ts`):
 | ------------------------------------------------- | ------------------------------------------------------------------- |
 | `yacht`                                           | A named shot from the `SHOTS` registry in `scripts/screenshots.ts`. |
 | `room=city&at=10,5&yaw=1.57&view=full&time=21:00` | Any URL flags above; named by its slug (`room-city-at-10-5-...`).   |
-| `spot=pulse&view=full`                            | In front of a building.                                             |
+| `spot=pulse&view=full`                            | In front of a building, the full look the tour uses.                |
 | `all-rooms`, `all-spots`, `tour`                  | Every all-ages room; every building with a door; both.              |
 
 A query token can also carry `name=<slug>` (the file name), `turn=N` (N
 headings evenly around, named `-00` to `-NN`; needs `at=` or `spot=`) and
 `w=1920&h=1080` (the viewport; add `quality=high` for docs and store pages).
+Always add `view=full` to a `spot=` token: without it the shot uses the default
+camera, not the full-facade framing the tour uses (`spot=<id>&view=full`).
+Tune the framing with `dist`, `pitch`, `fov` and `height` as needed.
 An unknown name or a bad token fails the run before a browser starts.
 
 Before adding a registry entry for a new `spot=` or door shot, try two or three
@@ -232,7 +235,7 @@ covering it. `view=full` with no `dist` puts the camera on the avatar and can cu
 the sign off.
 
 ```bash
-gh workflow run screenshots.yml --ref feat/x -f shots="spot=pulse&turn=8 room=pulse&w=1920&h=1080&quality=high"
+gh workflow run screenshots.yml --ref feat/x -f shots="spot=pulse&view=full&turn=8 room=pulse&w=1920&h=1080&quality=high"
 ```
 
 Each run publishes its branch's folder to the `screenshots` branch, a README

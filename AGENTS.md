@@ -187,7 +187,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     explicitly asks. Run necessary local single checks under `nice -n 19`.
   - Browser tests: `gh workflow run browser-test.yml --ref <branch> -f grep="<test title>"`.
   - Screenshots: `gh workflow run screenshots.yml --ref <branch> -f shots="<tokens>"`
-    (registry names, raw queries like `room=city&at=10,5&turn=4`, `spot=<building>`,
+    (registry names, raw queries like `room=city&at=10,5&turn=4`, `spot=<building>&view=full`,
     or `tour`; see `docs/dev-tools.md`). The run's summary page shows every
     shot inline; so does
     `https://github.com/dpologdvinity/daydaze/tree/screenshots/<branch-with-dashes>`
