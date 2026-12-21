@@ -243,8 +243,8 @@ test("a split mesh hides behind pieces that move on their own, and merges back",
     bones: {},
     splits: { [splitKey]: "islands" as const },
     parts: {
-      // move the second piece only: its key follows the part's own mesh
-      "hair:test/mesh:2:Cards · piece 2": {
+      // move the second piece only: its key comes from its source mesh, not its place in the list
+      "hair:test/mesh:0:Cards/piece 2": {
         ...defaultPartEdit(),
         position: moved,
       },
@@ -304,4 +304,36 @@ test("splits are validated like the rest of the settings", () => {
       cleanAppearance({ version: 1, parts: {}, bones: {}, splits }),
       null,
     );
+});
+
+test("a piece starts from its source mesh's edits, and a failed split can be told apart", () => {
+  const root = new THREE.Group();
+  const mesh = twoQuads();
+  root.add(mesh);
+  const edits = new AppearanceEdits();
+  edits.update({
+    version: 1,
+    bones: {},
+    splits: { "hair:test/mesh:0:Cards": "regions" },
+    parts: {},
+  });
+  edits.register("hair:test", [mesh]);
+  // no skin weights: regions cannot split it
+  assert.equal(edits.list()[0]?.meshes[0]?.splitFailed, true);
+  assert.equal(root.children.length, 1);
+  assert.equal(mesh.visible, true);
+  // the same mesh split into loose pieces keeps the source's own move
+  edits.update({
+    version: 1,
+    bones: {},
+    splits: { "hair:test/mesh:0:Cards": "islands" },
+    parts: {
+      "hair:test/mesh:0:Cards": { ...defaultPartEdit(), position: [0, 2, 0] },
+    },
+  });
+  const piece = root.children[1];
+  assert.ok(isMesh(piece));
+  piece.geometry.computeBoundingBox();
+  assert.equal(piece.geometry.boundingBox?.min.y, 2);
+  edits.dispose();
 });

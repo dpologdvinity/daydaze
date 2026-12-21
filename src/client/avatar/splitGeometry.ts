@@ -184,6 +184,36 @@ export function extractGroup(
   return out;
 }
 
+/** Each triangle's piece number, and the pieces' labels. */
+type Grouping = { ids: number[]; labels: string[] };
+
+/** Loose pieces, largest first; the smallest past MAX_PIECES join the last one. */
+function islandGrouping(geometry: THREE.BufferGeometry): Grouping {
+  const islands = islandsOf(geometry);
+  const count = islands.reduce((most, id) => Math.max(most, id + 1), 0);
+  const last = Math.min(count, MAX_PIECES) - 1;
+  return {
+    ids: islands.map((id) => Math.min(id, last)),
+    labels: Array.from({ length: last + 1 }, (_, i) =>
+      count > MAX_PIECES && i === last ? "remaining pieces" : `piece ${i + 1}`,
+    ),
+  };
+}
+
+/** One piece per body region the geometry has triangles in, or null without skin weights. */
+function regionGrouping(
+  geometry: THREE.BufferGeometry,
+  boneNames: readonly string[],
+): Grouping | null {
+  const regions = regionsOf(geometry, boneNames);
+  if (!regions) return null;
+  const present = REGIONS.map((_, i) => i).filter((i) => regions.includes(i));
+  return {
+    ids: regions.map((r) => present.indexOf(r)),
+    labels: present.map((i) => (REGIONS[i] ?? "Other").toLowerCase()),
+  };
+}
+
 /**
  * The pieces of `geometry` for `mode`, or null when it cannot be split that way:
  * several materials (draw groups), no skin weights for regions, or fewer than
@@ -195,27 +225,13 @@ export function splitGeometry(
   boneNames: readonly string[],
 ): SplitPiece[] | null {
   if (geometry.groups.length > 1) return null;
-  let ids: number[];
-  let labels: string[];
-  if (mode === "islands") {
-    ids = islandsOf(geometry);
-    const count = ids.reduce((m, id) => Math.max(m, id + 1), 0);
-    // the smallest islands past the limit join the last piece
-    const last = Math.min(count, MAX_PIECES) - 1;
-    ids = ids.map((id) => Math.min(id, last));
-    labels = Array.from({ length: last + 1 }, (_, i) =>
-      count > MAX_PIECES && i === last ? "remaining pieces" : `piece ${i + 1}`,
-    );
-  } else {
-    const regions = regionsOf(geometry, boneNames);
-    if (!regions) return null;
-    const present = REGIONS.map((_, i) => i).filter((i) => regions.includes(i));
-    ids = regions.map((r) => present.indexOf(r));
-    labels = present.map((i) => (REGIONS[i] ?? "Other").toLowerCase());
-  }
-  if (labels.length < 2) return null;
-  return labels.map((label, group) => ({
+  const grouping =
+    mode === "islands"
+      ? islandGrouping(geometry)
+      : regionGrouping(geometry, boneNames);
+  if (!grouping || grouping.labels.length < 2) return null;
+  return grouping.labels.map((label, group) => ({
     label,
-    geometry: extractGroup(geometry, ids, group),
+    geometry: extractGroup(geometry, grouping.ids, group),
   }));
 }

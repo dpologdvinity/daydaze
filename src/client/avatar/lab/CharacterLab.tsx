@@ -473,7 +473,7 @@ export function CharacterLab() {
     change({ ...session, appearance: { ...session.appearance, splits } });
     setNote(
       mode
-        ? "Split. Choose a piece under “Whole piece or individual mesh”. If no pieces appear, this mesh is one connected piece, has several materials, or has no skin for body regions."
+        ? "Split. Choose a piece under “Whole piece or individual mesh”. A mesh that is one connected piece, has several materials, or has no skin for body regions cannot be split; clear the request then."
         : "Merged the pieces back.",
     );
   };
@@ -1107,9 +1107,11 @@ export function CharacterLab() {
                   <p className="lab-selection">
                     A piece of a split mesh: move, turn and resize it below.
                   </p>
-                ) : selectedMesh.split ? (
+                ) : selectedMesh.split || selectedMesh.splitFailed ? (
                   <button onClick={() => setSplit(selectedMesh.key, null)}>
-                    Merge the pieces back
+                    {selectedMesh.splitFailed
+                      ? "Couldn’t split this mesh: clear the split"
+                      : "Merge the pieces back"}
                   </button>
                 ) : (
                   SPLIT_MODES.map((m) => (
