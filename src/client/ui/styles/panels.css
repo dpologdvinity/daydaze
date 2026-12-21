@@ -48,6 +48,11 @@
   width: min(320px, calc(100vw - 2 * var(--gutter)));
 }
 
+/* The do-together row wraps inside the card instead of widening it past the viewport edge. */
+.peer-card .game-row {
+  flex-wrap: wrap;
+}
+
 .ui-panel.home-panel.furniture-shelf {
   max-height: max(0px, min(60dvh, calc(100dvh - 260px)));
 }
