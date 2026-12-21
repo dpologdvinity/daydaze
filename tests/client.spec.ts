@@ -5708,7 +5708,8 @@ test("13+ bars serve mocktails: no drink button, no buzz", async ({ page }) => {
   ).toHaveCount(0);
 });
 
-test("the park's wildlife appears near the park, and the doe only on the high tier", async ({
+// fixme: fails on loaded CI shards on unrelated PRs (#1093)
+test.fixme("the park's wildlife appears near the park, and the doe only on the high tier", async ({
   page,
 }) => {
   // two page loads that may each wait 240 s on SwiftShader under shard load
