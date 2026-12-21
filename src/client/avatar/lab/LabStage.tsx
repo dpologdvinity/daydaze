@@ -1,5 +1,12 @@
 // The character studio shares HumanDoll, with local imports and camera/gizmo tools.
-import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  type MutableRefObject,
+  type RefObject,
+} from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Environment,
@@ -24,6 +31,7 @@ import {
 import { isBone, isMesh } from "../../world/guards.ts";
 import type { ImportedGlb } from "./importGlb.ts";
 import type { LabSession } from "./session.ts";
+import { ViewTools, type ViewMode } from "./viewTools.ts";
 
 export type View = {
   angle: "front" | "side" | "back";
@@ -41,6 +49,14 @@ type Props = {
   view: View;
   background: string;
   light: number;
+  /** Draws the doll in a debug look (wireframe, X-ray, normals). */
+  viewMode: ViewMode;
+  /** Shows only the selected piece. */
+  isolate: boolean;
+  /** Spins the doll slowly. */
+  turntable: boolean;
+  /** Filled by the stage: a PNG data URL of the doll on a transparent background. */
+  capture: MutableRefObject<(() => string) | null>;
   compare: boolean;
   bare: boolean;
   onParts: (parts: AppearancePart[]) => void;
@@ -363,7 +379,46 @@ function Studio(props: Props) {
   const scene = useThree((s) => s.scene);
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
+  const get = useThree((s) => s.get);
   const compare = props.compare;
+  const tools = useMemo(() => new ViewTools(), []);
+  useEffect(() => () => tools.dispose(), [tools]);
+  const only = props.isolate && props.selected ? props.selected : null;
+  // an on-demand canvas draws again when a view tool changes
+  useEffect(() => invalidate(), [props.viewMode, only, tools, invalidate]);
+  useFrame((_, dt) => {
+    const root = doll.current;
+    if (!root) return;
+    tools.apply(root, props.viewMode, only);
+    if (props.turntable) root.rotation.y += dt * 0.8;
+    else root.rotation.y = 0;
+    // after the doll's own frame hook (it resets the body's visibility in the
+    // lab), before the render at priority 1
+  }, 0.5);
+  const { capture } = props;
+  const grid = useRef<THREE.GridHelper>(null);
+  useEffect(() => {
+    capture.current = () => {
+      // the studio background and floor grid stay out of the shot
+      const background = scene.background;
+      const clear = gl.getClearColor(new THREE.Color());
+      const alpha = gl.getClearAlpha();
+      const gridShown = grid.current?.visible ?? false;
+      scene.background = null;
+      if (grid.current) grid.current.visible = false;
+      gl.setClearColor(0x000000, 0);
+      gl.render(scene, get().camera);
+      const url = gl.domElement.toDataURL("image/png");
+      scene.background = background;
+      if (grid.current) grid.current.visible = gridShown;
+      gl.setClearColor(clear, alpha);
+      invalidate();
+      return url;
+    };
+    return () => {
+      capture.current = null;
+    };
+  }, [capture, scene, gl, get, invalidate]);
   const previewLook = useMemo<Look>(
     () =>
       props.imported &&
@@ -417,7 +472,7 @@ function Studio(props: Props) {
       <ambientLight intensity={0.5 * props.light} />
       <directionalLight position={[2, 4, 4]} intensity={1.3 * props.light} />
       <directionalLight position={[-3, 2, -2]} intensity={0.5 * props.light} />
-      <gridHelper args={[6, 24, "#5a5b6e", "#373846"]} />
+      <gridHelper ref={grid} args={[6, 24, "#5a5b6e", "#373846"]} />
       <group
         ref={doll}
         onPointerDown={(event) => {
@@ -473,7 +528,9 @@ function Studio(props: Props) {
 export function LabStage(props: Props) {
   return (
     <Canvas
-      frameloop={props.motion === "still" ? "demand" : "always"}
+      frameloop={
+        props.motion === "still" && !props.turntable ? "demand" : "always"
+      }
       dpr={1}
       gl={{ antialias: true, preserveDrawingBuffer: true }}
       camera={{ position: [0, 1.05, 3.3], fov: 40, near: 0.02, far: 50 }}

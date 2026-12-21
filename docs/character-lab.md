@@ -28,7 +28,14 @@ be edited independently: moving an earring does not move a necklace.
 - **Hide clothes (bare body)** takes off every garment and the shoes, and
   drops the body's tucks under them, so you see the body alone. Hair and
   jewelry stay. It changes only the preview, never the saved look.
+- **View** draws the character as Wireframe, X-ray or Normals (surface
+  direction); Shaded is the normal look. **Show only the selected piece** hides
+  everything but the piece chosen under Selected piece, and **Turntable** spins
+  the character slowly. They change only the preview; nothing is saved or
+  exported, and imported GLBs keep their own look.
 - **Screenshot** downloads the studio view as a PNG.
+- **Screenshot (transparent)** downloads the character on a transparent
+  background (the studio floor grid and background color are left out).
 - **Studio lighting & background** changes the inspection environment.
 
 ## Move and reshape pieces
