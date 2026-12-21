@@ -238,6 +238,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "spot-arcade-square",
     ],
   ],
+  // walk-in venue rules and what the HUD and audio show inside one
+  [
+    /^src\/(game\/city\/walkIns|client\/(RoomAudio|ui\/Overlay))\.tsx?$/,
+    ["city-walk-in-karaoke", "hud-city"],
+  ],
   [
     /^src\/client\/city\/(realFacade|RealBuildings)\.tsx?$/,
     ["city-day", "storefront-skylark", "storefront-galleria"],
