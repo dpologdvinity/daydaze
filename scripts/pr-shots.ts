@@ -229,7 +229,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
   // spot placement, regulation poles, dressing and street props
   [
-    /^src\/(game\/city\/(spots|layout|poles|clutter|streetPieces|dressing|furniture)(\.test)?\.ts|client\/city\/(CityFurniture|RegulationSigns)\.tsx)$/,
+    /^src\/(game\/city\/(spots|layout|poles|regulationPoles|clutter|streetPieces|dressing|furniture)(\.test)?\.ts|client\/city\/(CityFurniture|RegulationSigns)\.tsx)$/,
     [
       "spot-patisserie",
       "spot-pulse",
