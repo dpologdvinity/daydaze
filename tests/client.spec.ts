@@ -1326,6 +1326,9 @@ async function placeInCity(page: Page, [x, z]: readonly [number, number]) {
       )
         throw new Error("no dev player");
       Reflect.set(walk, "pos", [px, pz]);
+      // drop any walk in flight, or she keeps walking to the old target and
+      // the position read below races the walker (#1172)
+      Reflect.set(walk, "target", null);
       Reflect.set(before, "pos", [px, pz]);
       Reflect.apply(set, pos, [px, 0, pz]);
       Reflect.set(player, "acc", 0);
@@ -3833,6 +3836,9 @@ test("city fishing and driving do not take the player at the same time", async (
   // walk rounds the corner at (24, 256) toward x 64 without entering it
   // (#356); every room title seen on the way is kept.
   await placeInCity(page, [24, 262]);
+  // the teleport cancelled the pier's approach; ask for the car again so the
+  // route is planned from her new spot
+  await (await dockAction(page, "Drive your car")).click();
   const titles = new Set<string>();
   await expect
     .poll(
