@@ -227,6 +227,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
+  // walk-in venue rules and what the HUD and audio show inside one
+  [
+    /^src\/(game\/city\/walkIns|client\/(RoomAudio|ui\/Overlay))\.tsx?$/,
+    ["city-walkin-karaoke", "hud-city"],
+  ],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],
   // the closet's wardrobe pickers and the rules behind them
   [/^src\/game\/closet/, "closet-find"],
