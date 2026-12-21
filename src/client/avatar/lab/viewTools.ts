@@ -19,10 +19,19 @@ export const isViewMode = (value: string): value is ViewMode =>
   VIEW_MODES.some((m) => m.id === value);
 
 export class ViewTools {
-  /** What each touched mesh had before we changed it. */
+  /**
+   * What each touched mesh had before we changed it, and what we last wrote
+   * (a different value later means something else changed it: its edits, its
+   * LOD, "Show this piece", and that is the new original).
+   */
   private readonly saved = new Map<
     THREE.Mesh,
-    { material: THREE.Mesh["material"]; visible: boolean }
+    {
+      material: THREE.Mesh["material"];
+      visible: boolean;
+      wroteMaterial: THREE.Mesh["material"];
+      wroteVisible: boolean;
+    }
   >();
   private readonly overrides = new Map<ViewMode, THREE.Material>();
 
@@ -61,15 +70,25 @@ export class ViewTools {
       if (!isMesh(o)) return;
       let was = this.saved.get(o);
       if (!was) {
-        was = { material: o.material, visible: o.visible };
+        was = {
+          material: o.material,
+          visible: o.visible,
+          wroteMaterial: o.material,
+          wroteVisible: o.visible,
+        };
         this.saved.set(o, was);
       }
-      o.material = mode === "shaded" ? was.material : this.override(mode);
-      o.visible =
-        only === null ||
-        (was.visible &&
-          (o.userData.appearancePart === only ||
-            o.userData.appearanceKey === only));
+      if (o.material !== was.wroteMaterial) was.material = o.material;
+      if (o.visible !== was.wroteVisible) was.visible = o.visible;
+      was.wroteMaterial =
+        mode === "shaded" ? was.material : this.override(mode);
+      was.wroteVisible =
+        was.visible &&
+        (only === null ||
+          o.userData.appearancePart === only ||
+          o.userData.appearanceKey === only);
+      o.material = was.wroteMaterial;
+      o.visible = was.wroteVisible;
     });
   }
 

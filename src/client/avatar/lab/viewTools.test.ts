@@ -53,6 +53,27 @@ test("isolating a piece hides the rest, and restores what was hidden before", ()
   tools.dispose();
 });
 
+test("a debug view never reveals a piece that was already hidden", () => {
+  const { root, hidden } = rig();
+  const tools = new ViewTools();
+  tools.apply(root, "xray", null);
+  assert.equal(hidden.visible, false);
+  tools.dispose();
+});
+
+test("a change made while a tool is on (Show this piece) survives turning it off", () => {
+  const { root, hair, hidden } = rig();
+  const tools = new ViewTools();
+  tools.apply(root, "wireframe", null);
+  hair.visible = false;
+  hidden.visible = true;
+  tools.apply(root, "wireframe", null);
+  assert.deepEqual([hair.visible, hidden.visible], [false, true]);
+  tools.apply(root, "shaded", null);
+  assert.deepEqual([hair.visible, hidden.visible], [false, true]);
+  tools.dispose();
+});
+
 test("meshes that appear later are picked up, then restored", () => {
   const { root } = rig();
   const tools = new ViewTools();

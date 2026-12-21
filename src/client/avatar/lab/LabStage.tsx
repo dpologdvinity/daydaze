@@ -391,14 +391,22 @@ function Studio(props: Props) {
     // lab), before the render at priority 1
   }, 0.5);
   const { capture } = props;
+  const grid = useRef<THREE.GridHelper>(null);
   useEffect(() => {
     capture.current = () => {
+      // the studio background and floor grid stay out of the shot
       const background = scene.background;
+      const clear = gl.getClearColor(new THREE.Color());
+      const alpha = gl.getClearAlpha();
+      const gridShown = grid.current?.visible ?? false;
       scene.background = null;
+      if (grid.current) grid.current.visible = false;
       gl.setClearColor(0x000000, 0);
       gl.render(scene, get().camera);
       const url = gl.domElement.toDataURL("image/png");
       scene.background = background;
+      if (grid.current) grid.current.visible = gridShown;
+      gl.setClearColor(clear, alpha);
       invalidate();
       return url;
     };
@@ -459,7 +467,7 @@ function Studio(props: Props) {
       <ambientLight intensity={0.5 * props.light} />
       <directionalLight position={[2, 4, 4]} intensity={1.3 * props.light} />
       <directionalLight position={[-3, 2, -2]} intensity={0.5 * props.light} />
-      <gridHelper args={[6, 24, "#5a5b6e", "#373846"]} />
+      <gridHelper ref={grid} args={[6, 24, "#5a5b6e", "#373846"]} />
       <group
         ref={doll}
         onPointerDown={(event) => {
