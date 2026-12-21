@@ -564,7 +564,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         ),
       );
     };
-    skin.customProgramCacheKey = () => "doll-skin-shin-scatter-tuckhide";
+    skin.customProgramCacheKey = () => "doll-skin-shin-scatter-tuck-hide";
     // shadow maps draw with depth (and point-light distance) materials, which
     // don't share the skin's patch: hide the covered skin there too, or it
     // would shade the clothes over it
@@ -581,11 +581,11 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     };
     const skinDepth = tucked(
       new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }),
-      "doll-skin-depth-tuckhide",
+      "doll-skin-depth-tuck-hide",
     );
     const skinDistance = tucked(
       new THREE.MeshDistanceMaterial(),
-      "doll-skin-distance-tuckhide",
+      "doll-skin-distance-tuck-hide",
     );
     const lashes = new THREE.MeshStandardMaterial({
       color: "#0d0609",
