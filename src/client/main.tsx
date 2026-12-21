@@ -4,11 +4,15 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { setConsoleFunction } from "three";
 import { loadDialogue } from "../game/dialogue/pick.ts";
+import { unlockAllShoes } from "../game/shop.ts";
 import { afterSceneReady } from "./world/ready.ts";
 import { App } from "./App.tsx";
 import { ReloadBoundary } from "./ui/ReloadBoundary.tsx";
 import { registerServiceWorker } from "./serviceWorker.ts";
 import "./styles.css";
+
+// Development builds list every shoe in the dressing room (not just owned ones).
+if (import.meta.env.DEV) unlockAllShoes(true);
 
 // R3F 9 builds a THREE.Clock for `state.clock`, and three r183+ warns that
 // Clock is deprecated. Our code reads R3F's clock and never makes one, so the
