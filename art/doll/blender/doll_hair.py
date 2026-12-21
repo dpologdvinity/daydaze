@@ -546,7 +546,7 @@ def proxy_hair(ctx, style):
     return ob
 
 
-def clear_eyes(ctx, ob, top, clear=np.radians(58), reach=np.radians(115)):
+def clear_eyes(ctx, ob, top, clear=np.radians(44), reach=np.radians(115)):
     """Sweeps the locks that hang across the eyes round the head to past the
     outer eye corners, as if tucked back. Each lock (a mesh island) turns
     about the head's vertical axis toward its own side, no further off the
