@@ -1,9 +1,12 @@
-// The Velvet Room's half-round tufted oxblood booth with brass piping and
-// buttons and a dark wood table, placed at BOOTH from layout.ts. Booth geometry
-// is in the booth's own frame (inFrame); the cocktails are in room coordinates.
+// The Velvet Room's booth table and its cocktails, placed at BOOTH from
+// layout.ts, and BoothSeat, the half-round tufted oxblood seat with brass
+// piping and buttons that stands in if the Meshy banquette ("Black Cherry
+// Salon", in VelvetRoom.tsx) fails to load. Geometry is in the booth's own
+// frame (inFrame); the cocktails are in room coordinates.
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { disposeGroup } from "../food/real/kit.ts";
 import { Batch } from "../shared/batch.ts";
 import { BOOTH } from "./layout.ts";
 import { Cocktails } from "./Props.tsx";
@@ -29,8 +32,12 @@ function arc(r: number, y: number, a0: number, a1: number, n: number) {
   });
 }
 
-// Tufted velvet booth in a half-round, with piped seams and rose buttons.
-export function Booth() {
+/** The table's offset from BOOTH.x: inside the banquette's crescent, its
+ * stem and foot clear of the cushions' front edge. */
+const TABLE_DX = -0.05;
+
+/** The tufted half-round seat, drawn when the banquette model cannot load. */
+export function BoothSeat() {
   const parts = useMemo(() => {
     const ext = (shape: THREE.Shape, depth: number, bevel: number) => {
       const g = new THREE.ExtrudeGeometry(shape, {
@@ -83,8 +90,20 @@ export function Booth() {
       rotation: [-Math.PI / 2, 0, 0],
     });
 
+    return batch.build();
+  }, []);
+  useEffect(() => () => disposeGroup(parts), [parts]);
+  return <primitive object={parts} />;
+}
+
+/** The lacquer table with its tealights, and two cocktails. */
+export function BoothTable() {
+  const parts = useMemo(() => {
+    const batch = new Batch();
+    const at = inFrame(batch, { x: BOOTH.x, z: BOOTH.z });
+
     // table: gold stem, lacquer top with a gold rim, two tealights
-    const table = [-0.25, 0, 0] as const;
+    const table = [TABLE_DX, 0, 0] as const;
     at.add(new THREE.CylinderGeometry(0.05, 0.16, 0.72, 16), BRASS_METAL, {
       position: [table[0], 0.36, table[2]],
     });
@@ -100,22 +119,31 @@ export function Booth() {
       [-0.18, 0.05],
       [-0.05, -0.05],
     ])
-      at.add(tealight, CANDLE_GLOW, { position: [x - 0.25, 0.76, z] });
+      at.add(tealight, CANDLE_GLOW, { position: [x + TABLE_DX, 0.76, z] });
 
     return batch.build();
   }, []);
+  useEffect(() => () => disposeGroup(parts), [parts]);
   return (
     <group>
       <primitive object={parts} />
       <Cocktails
         items={[
           {
-            position: [BOOTH.x - 0.1, BOOTH.y + 0.75, BOOTH.z + 0.18],
+            position: [
+              BOOTH.x + TABLE_DX + 0.15,
+              BOOTH.y + 0.75,
+              BOOTH.z + 0.18,
+            ],
             color: "#8a2a1a",
             scale: 0.85,
           },
           {
-            position: [BOOTH.x - 0.15, BOOTH.y + 0.75, BOOTH.z - 0.22],
+            position: [
+              BOOTH.x + TABLE_DX + 0.1,
+              BOOTH.y + 0.75,
+              BOOTH.z - 0.22,
+            ],
             color: "#c9a45a",
             scale: 0.85,
           },

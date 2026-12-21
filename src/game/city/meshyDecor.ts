@@ -3,7 +3,9 @@
 // Little Manila's food street, the night market's moon gate and a lantern
 // finial on a Chinatown roof; and the skyline A group, issues #920 to #923:
 // crowns, finials, a facade bay and a frieze on the Arcade Square, the Glass
-// Tower, the Museo and the Exchange Block). Each piece is a registered Meshy model (see
+// Tower, the Museo and the Exchange Block; and the skyline B group, issues
+// #924 and #927: a canopy, roof planters and a roof pavilion on the Vesper
+// Hotel and the Skydeck). Each piece is a registered Meshy model (see
 // meshyModels.ts), fitted by one uniform scale from its native size, standing
 // at a pose in city meters. A piece that walkers can touch lists its solid
 // footprint beside it, so the model and its blockers cannot drift apart;
@@ -27,6 +29,10 @@ const NATIVE = {
   "terrace-sundial": [5, 4.442, 5.004],
   "twilight-ziggurat": [8, 9.238, 6.421],
   "golden-hour-cornice": [3, 1.211, 0.237],
+  "copper-leaf-canopy": [5, 1.587, 1.84],
+  "catalpa-roof-planter": [2.444, 3, 1.308],
+  "meteor-roof-pavilion": [5, 4.388, 4.985],
+  "celestial-roof-stone-blockout": [1.687, 3, 0.567],
 } as const satisfies Partial<
   Record<MeshyProp, readonly [number, number, number]>
 >;
@@ -373,6 +379,61 @@ const MUSEO_SUNDIAL: DecorPiece = (() => {
   };
 })();
 
+// Skyline B (issues #924 and #927): the Vesper Hotel's canopy and roof
+// planters and the Skydeck's roof pavilion. Both are tower buildings
+// (realFacade.ts): a roof slab 0.14 m under the height, and a mechanical crown
+// 3.5 m tall over the middle 60% of the roof. Nothing here is solid: the
+// canopy hangs over a walker's head and the rest stand on roofs. Both front
+// south like skyline A's buildings.
+
+// Vesper Hotel (x 18 to 46, z 48 to 96, 52 m), front on z 48 facing south.
+// The copper-leaf canopy hangs over the middle of the street face, its glass
+// drops 2.8 m up, clear of a walker's head, over the ground floor's glass.
+// A planter stands at each front corner of the roof, in the 9.6 m of roof
+// between the parapet and the mechanical crown.
+const HOTEL = { x0: 18, x1: 46, z0: 48, height: 52 } as const;
+const HOTEL_CANOPY: DecorPiece = (() => {
+  const base = {
+    id: "vesper-hotel-copper-leaf-canopy",
+    model: "copper-leaf-canopy",
+    scale: 1.1,
+    blockers: [],
+    reach: FACADE_REACH,
+  } as const;
+  const [, , depth] = sizeOf({ ...base, position: [0, 0, 0], yaw: 0 });
+  return {
+    ...base,
+    ...onWall([(HOTEL.x0 + HOTEL.x1) / 2, HOTEL.z0], SOUTH, depth, 2.8),
+  };
+})();
+const HOTEL_PLANTERS = [HOTEL.x0 + 4, HOTEL.x1 - 4].map((x, i) =>
+  roofPiece(
+    `vesper-hotel-catalpa-planter-${i + 1}`,
+    "catalpa-roof-planter",
+    1.5,
+    [x, HOTEL.height - SLAB, HOTEL.z0 + 3.2],
+  ),
+);
+
+// Skydeck (x 18 to 46, z 104 to 132, 30 m), front on z 104 facing south. The
+// roof's front margin is only 5.6 m, so the pavilion stands on top of the
+// mechanical crown (x 23.6 to 40.4, z 109.6 to 126.4) like a roof terrace,
+// toward its front edge, with an obsidian bloom at its front-left corner.
+const DECK = { x0: 18, x1: 46, z0: 104, height: 30 } as const;
+const DECK_TOP = DECK.height + CROWN_BOX_HEIGHT - SLAB;
+const DECK_PAVILION = roofPiece(
+  "skydeck-meteor-roof-pavilion",
+  "meteor-roof-pavilion",
+  1.3,
+  [(DECK.x0 + DECK.x1) / 2, DECK_TOP, DECK.z0 + 9.9],
+);
+const DECK_STONE = roofPiece(
+  "skydeck-celestial-roof-stone",
+  "celestial-roof-stone-blockout",
+  1.4,
+  [DECK.x0 + 8, DECK_TOP, DECK.z0 + 8.6],
+);
+
 /** Every piece of decor, drawn by MeshyDecor.tsx. */
 export const DECOR: readonly DecorPiece[] = [
   CANOPY,
@@ -387,6 +448,10 @@ export const DECOR: readonly DecorPiece[] = [
   EXCHANGE_FRIEZE,
   MUSEO_CUPOLA,
   MUSEO_SUNDIAL,
+  HOTEL_CANOPY,
+  ...HOTEL_PLANTERS,
+  DECK_PAVILION,
+  DECK_STONE,
 ];
 
 /** Everything solid among the pieces, for layout.ts's walk rules. */

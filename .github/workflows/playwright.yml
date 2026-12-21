@@ -66,8 +66,12 @@ jobs:
               if [ "$(bash scripts/main-merged-only.sh "$HEAD_SHA")" = true ]; then
                 echo "Browser tests passed before the merge from main: checking catch-up selection."
                 pick=$(bash scripts/catch-up-pick.sh "$HEAD_SHA" /tmp/test-map "$GITHUB_SHA")
+                { echo '### Browser test selection (catch-up)'; echo "Only the tests both this PR and the newly merged main reach: \`$(echo "$pick" | cut -c1-200)\`"; } >> "$GITHUB_STEP_SUMMARY"
               else
-                pick=$(BASE_REV=HEAD^1 node --experimental-strip-types scripts/select-tests.ts /tmp/test-map < /tmp/changed.txt)
+                pick=$(BASE_REV=HEAD^1 node --experimental-strip-types scripts/select-tests.ts /tmp/test-map < /tmp/changed.txt 2> /tmp/why.txt)
+                # which tests run and why, on the run's summary page
+                cat /tmp/why.txt
+                { echo '### Browser test selection'; echo '```'; cat /tmp/why.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
               fi
               case "$pick" in
                 none) run=false; echo "No browser test loads the changed files." ;;

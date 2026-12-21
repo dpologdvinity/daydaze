@@ -28,6 +28,7 @@ import { Bulbs } from "./amusementpark/Bulbs.tsx";
 import { Fairground } from "./amusementpark/Fairground.tsx";
 import { KiddieLand } from "./amusementpark/KiddieLand.tsx";
 import { Midway } from "./amusementpark/Midway.tsx";
+import { MeshyDecor } from "./amusementpark/MeshyDecor.tsx";
 import { PARK_NPCS, ParkNpc } from "./amusementpark/Npcs.tsx";
 import { ENTRANCE_Z } from "./amusementpark/layout.ts";
 import {
@@ -321,6 +322,7 @@ export function AmusementPark({
       <Carousel />
       <Coaster />
       <Starlight />
+      <MeshyDecor />
       <PirateShip />
       <HauntedFacade />
       <LogFlume />
