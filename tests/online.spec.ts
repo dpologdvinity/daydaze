@@ -1,5 +1,6 @@
 // Playwright end-to-end tests for multiplayer rooms against a local Worker.
 import { dockAction } from "./dock.ts";
+import { capRetryTimeout } from "./test-map.ts";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 // Two players in one Plaza copy, each in their own browser context (their
@@ -42,6 +43,8 @@ async function player(browser: Browser): Promise<Page> {
 
 // each test opens its own contexts; close them, pass or fail, so their
 // SwiftShader canvases don't keep eating the CPU the next test needs
+capRetryTimeout(test);
+
 test.afterEach(async ({ browser }) => {
   for (const context of browser.contexts()) await context.close();
 });

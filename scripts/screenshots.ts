@@ -136,6 +136,25 @@ const blocksReady = async (page: Page) => {
     { timeout: 300_000 },
   );
 };
+/**
+ * Makes the page load as a first visit. An init script runs before the app
+ * reads its save on the one navigation, so no reload is needed. (Rewriting
+ * the save in the live page and then reloading raced the app's own save
+ * writes, which could put `onboarded: true` back and leave the walkthrough
+ * never shown: #844.) Added after the runner's own init script, so it wins.
+ */
+async function firstVisit(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const key = "daydaze-save-v1";
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+    const save: Record<string, unknown> =
+      typeof parsed === "object" && parsed !== null
+        ? Object.fromEntries(Object.entries(parsed))
+        : {};
+    localStorage.setItem(key, JSON.stringify({ ...save, onboarded: false }));
+  });
+}
+
 /** A shot with a saved pet: seeds the save, reloads and waits for the pet. */
 function petShot(
   name: string,
@@ -210,6 +229,41 @@ const at = (
   variant > 0
     ? { id, cell: [c, r], rotation, variant }
     : { id, cell: [c, r], rotation };
+
+/** A city shot with one online invite panel open: the store in
+ * `src/client/net/<file>.ts` is filled directly, so no second player is needed. */
+function inviteShot(
+  name: string,
+  file: string,
+  store: string,
+  state: string,
+  panel: string,
+) {
+  return {
+    name,
+    query: "room=city&view=full&online=1",
+    viewport: { width: 1280, height: 1000 },
+    before: async (page: Page) => {
+      await page.route("**/api/**", (route) =>
+        route.fulfill({ status: 404, body: "{}" }),
+      );
+    },
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      // a string, so the dynamic import of a client module stays untyped here
+      await page.evaluate(
+        `import("/src/client/net/${file}.ts").then((m) => { const who = { id: "u_" + "a".repeat(20), name: "Vela" }; m.${store}.set(${state}); })`,
+      );
+      await expect(page.getByRole("region", { name: panel })).toBeVisible({
+        timeout: 60_000,
+      });
+    },
+  };
+}
 
 /** A shot of the apartment with this furniture already saved. */
 function homeShot(name: string, furniture: readonly Furniture[], cam?: string) {
@@ -1486,6 +1540,14 @@ const SHOTS: {
     name: "precinct-door",
     query: "spot=city-precinct&view=full&dist=12&pitch=10",
   },
+  // spot placement: facades and street props seen from the sidewalk
+  ...(
+    ["patisserie", "pulse", "velvet-room", "aquarium", "arcade-square"] as const
+  ).map((id) => ({
+    name: `spot-${id}`,
+    // wide and tilted up so the facade and props fit, as precinct-door
+    query: `spot=${id}&view=full&dist=12&pitch=10`,
+  })),
   // a patrol shift under way: the call text, four handlers and the 2/8 count
   {
     name: "precinct-patrol",
@@ -3552,6 +3614,84 @@ const SHOTS: {
       ).toBeVisible({ timeout: 30_000 });
     },
   },
+  inviteShot(
+    "party-invite",
+    "party",
+    "party",
+    "{ invite: who }",
+    "Party invite",
+  ),
+  inviteShot(
+    "duel-invite",
+    "duel",
+    "duel",
+    "{ invite: { ...who, seed: 1 } }",
+    "Card game invite",
+  ),
+  inviteShot(
+    "race-invite",
+    "raceFriend",
+    "raceFriend",
+    '{ ask: { ...who, track: "neon-oval" } }',
+    "Race invite",
+  ),
+  inviteShot("ride-invite", "ride", "ride", "{ offer: who }", "Ride offer"),
+  inviteShot(
+    "together-invite",
+    "together",
+    "pairUp",
+    '{ invite: { ...who, e: "hug" } }',
+    "Emote invite",
+  ),
+  inviteShot(
+    "cook-off-invite",
+    "cookOff",
+    "cookOff",
+    "{ invite: { ...who, seed: 1 } }",
+    "Cook-off invite",
+  ),
+  {
+    // a friend's card: race, do-together and report/block menus
+    name: "peer-card",
+    query: "room=city&view=full&online=1",
+    viewport: { width: 1280, height: 1000 },
+    before: async (page) => {
+      await page.route("**/api/**", (route) =>
+        route.fulfill({ status: 404, body: "{}" }),
+      );
+    },
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/net/peerCard.ts').then((m) => m.peerCard.set({ open: { id: 'u_' + 'a'.repeat(20), name: 'Vela' } }))",
+      );
+      await expect(
+        page.getByRole("region", { name: "Vela's card" }),
+      ).toBeVisible({ timeout: 60_000 });
+    },
+  },
+  {
+    // 18+ dev preview: dispensary menu with the pouch opened after a buy
+    name: "weed-shop-panel",
+    query: "room=green-haze&adult=1",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      const shop = page.getByRole("region", { name: "Dispensary" });
+      await shop.getByRole("button", { name: "Buy Sativa joint" }).click();
+      await page.getByRole("button", { name: "Pouch (1)" }).click();
+      await expect(
+        page.getByRole("button", { name: /^Use Sativa joint/ }),
+      ).toBeVisible({ timeout: 60_000 });
+    },
+  },
   {
     // crazy eights card table against an NPC
     name: "card-table",
@@ -3608,20 +3748,8 @@ const SHOTS: {
     // first-visit walkthrough card
     name: "onboarding",
     query: "room=city",
+    before: firstVisit,
     act: async (page) => {
-      await page.evaluate(() => {
-        const key = "daydaze-save-v1";
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-        const save: Record<string, unknown> =
-          typeof parsed === "object" && parsed !== null
-            ? Object.fromEntries(Object.entries(parsed))
-            : {};
-        localStorage.setItem(
-          key,
-          JSON.stringify({ ...save, onboarded: false }),
-        );
-      });
-      await page.reload();
       await expect(
         page.getByRole("dialog", { name: "Welcome to Daydaze" }),
       ).toBeVisible({ timeout: 120_000 });
@@ -3631,20 +3759,8 @@ const SHOTS: {
     // the walkthrough's look step: the starter grid
     name: "onboarding-looks",
     query: "room=city",
+    before: firstVisit,
     act: async (page) => {
-      await page.evaluate(() => {
-        const key = "daydaze-save-v1";
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-        const save: Record<string, unknown> =
-          typeof parsed === "object" && parsed !== null
-            ? Object.fromEntries(Object.entries(parsed))
-            : {};
-        localStorage.setItem(
-          key,
-          JSON.stringify({ ...save, onboarded: false }),
-        );
-      });
-      await page.reload();
       const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
       await welcome
         .getByRole("button", { name: "Next" })
@@ -3910,6 +4026,14 @@ const SHOTS: {
     name: "hud-city",
     query: "room=city&view=full&time=12:00",
     live: true,
+    act: cityReady,
+  },
+  // standing inside the karaoke walk-in (walkIns.ts): the HUD, venue audio
+  // and visit rules there differ from the street
+  {
+    name: "city-walk-in-karaoke",
+    live: true,
+    query: "room=city&view=full&time=12:00&at=119.8,66",
     act: cityReady,
   },
   {

@@ -32,7 +32,8 @@ does the heavy lifting. This folder is the playbook.
    [`scripts/prune-worktrees.sh`](scripts/prune-worktrees.sh) (dry-run by
    default; pass `--apply` to remove them, skipping dirty worktrees and `main`).
    Never poll `gh` for status (the shared API limit gets hit): block once with
-   `gh event listen` (or `gh pr checks <n> --watch`) and read review threads
+   `gh pr checks <n> --watch --interval 60` (`gh event listen` is not enabled
+   for this account) and read review threads
    when a new head arrives, in parallel with CI.
 7. **Hand off.** At the end of a session the lead writes the next handoff, so a
    fresh session picks up with no lost context.
@@ -54,7 +55,10 @@ Right after a PR opens, in this order:
   --interval 60`. If you use a single long `sleep` plus one check instead,
   repeat it until nothing is pending. `gh event listen` is not enabled for
   this account (it exits with `EventSubscription. not_enabled`). Never idle
-  turns or short polls.
+  turns or short polls. In Claude Code, a hook
+  ([`scripts/gh-watch-guard.sh`](scripts/gh-watch-guard.sh)) blocks
+  `gh pr checks --watch` and `gh run watch` without an `--interval` of at
+  least 60: their 10 s and 3 s defaults drain the shared API limit.
 - Before cleanup, run `git ls-remote --heads origin <branch>`. Auto-merge
   usually deletes the remote branch, so `git push origin --delete` would
   error.
