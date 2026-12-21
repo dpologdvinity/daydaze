@@ -1813,6 +1813,10 @@ test("curling at the ice rink: aim, weight, and the stone slides", async ({
   test.setTimeout(330_000);
   const errors = collectErrors(page);
   await page.goto(`${LOW}&room=ice-rink`);
+  // CurlingSheet resets the end on unmount, so wait for settled frames first
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
   await page
     .getByRole("group", { name: "Games here" })
     .getByRole("button", { name: "Curling" })
