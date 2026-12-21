@@ -211,6 +211,41 @@ const at = (
     ? { id, cell: [c, r], rotation, variant }
     : { id, cell: [c, r], rotation };
 
+/** A city shot with one online invite panel open: the store in
+ * `src/client/net/<file>.ts` is filled directly, so no second player is needed. */
+function inviteShot(
+  name: string,
+  file: string,
+  store: string,
+  state: string,
+  panel: string,
+) {
+  return {
+    name,
+    query: "room=city&view=full&online=1",
+    viewport: { width: 1280, height: 1000 },
+    before: async (page: Page) => {
+      await page.route("**/api/**", (route) =>
+        route.fulfill({ status: 404, body: "{}" }),
+      );
+    },
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      // a string, so the dynamic import of a client module stays untyped here
+      await page.evaluate(
+        `import("/src/client/net/${file}.ts").then((m) => { const who = { id: "u_" + "a".repeat(20), name: "Vela" }; m.${store}.set(${state}); })`,
+      );
+      await expect(page.getByRole("region", { name: panel })).toBeVisible({
+        timeout: 60_000,
+      });
+    },
+  };
+}
+
 /** A shot of the apartment with this furniture already saved. */
 function homeShot(name: string, furniture: readonly Furniture[], cam?: string) {
   return {
@@ -3552,54 +3587,42 @@ const SHOTS: {
       ).toBeVisible({ timeout: 30_000 });
     },
   },
-  {
-    // every online invite panel at once: party, card game, race, ride, emote
-    // and cook-off, each filled through its store so no second player is needed
-    name: "net-invites",
-    query: "room=city&view=full&online=1",
-    viewport: { width: 1280, height: 1000 },
-    before: async (page) => {
-      await page.route("**/api/**", (route) =>
-        route.fulfill({ status: 404, body: "{}" }),
-      );
-    },
-    act: async (page) => {
-      await page.waitForFunction(
-        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
-        null,
-        { timeout: 300_000 },
-      );
-      // a string, so the dynamic imports of client modules stay untyped here
-      await page.evaluate(`(async () => {
-        const who = (n) => ({ id: "u_" + n.repeat(20), name: "Vela" });
-        const [party, duel, race, ride, together, cook] = await Promise.all([
-          import("/src/client/net/party.ts"),
-          import("/src/client/net/duel.ts"),
-          import("/src/client/net/raceFriend.ts"),
-          import("/src/client/net/ride.ts"),
-          import("/src/client/net/together.ts"),
-          import("/src/client/net/cookOff.ts"),
-        ]);
-        party.party.set({ invite: who("a") });
-        duel.duel.set({ invite: { ...who("b"), seed: 1 } });
-        race.raceFriend.set({ ask: { ...who("c"), track: "neon-oval" } });
-        ride.ride.set({ offer: who("d") });
-        together.pairUp.set({ invite: { ...who("e"), e: "hug" } });
-        cook.cookOff.set({ invite: { ...who("f"), seed: 1 } });
-      })()`);
-      for (const name of [
-        "Party invite",
-        "Card game invite",
-        "Race invite",
-        "Ride offer",
-        "Emote invite",
-        "Cook-off invite",
-      ])
-        await expect(page.getByRole("region", { name })).toBeVisible({
-          timeout: 60_000,
-        });
-    },
-  },
+  inviteShot(
+    "party-invite",
+    "party",
+    "party",
+    "{ invite: who }",
+    "Party invite",
+  ),
+  inviteShot(
+    "duel-invite",
+    "duel",
+    "duel",
+    "{ invite: { ...who, seed: 1 } }",
+    "Card game invite",
+  ),
+  inviteShot(
+    "race-invite",
+    "raceFriend",
+    "raceFriend",
+    '{ ask: { ...who, track: "neon-oval" } }',
+    "Race invite",
+  ),
+  inviteShot("ride-invite", "ride", "ride", "{ offer: who }", "Ride offer"),
+  inviteShot(
+    "together-invite",
+    "together",
+    "pairUp",
+    '{ invite: { ...who, e: "hug" } }',
+    "Emote invite",
+  ),
+  inviteShot(
+    "cook-off-invite",
+    "cookOff",
+    "cookOff",
+    "{ invite: { ...who, seed: 1 } }",
+    "Cook-off invite",
+  ),
   {
     // a friend's card: race, do-together and report/block menus
     name: "peer-card",
