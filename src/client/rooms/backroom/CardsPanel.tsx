@@ -1,5 +1,6 @@
 // The backroom's Crazy Eights overlay: a start button that opens the shared
 // card table against Odette.
+import { Panel } from "../../ui/kit/index.ts";
 import { useState, type JSX } from "react";
 import { CardTable } from "../../ui/CardTable.tsx";
 
@@ -15,7 +16,11 @@ export function CardsPanel(): JSX.Element {
       />
     );
   return (
-    <section className="game-panel" aria-label="Crazy Eights">
+    <Panel
+      title="Crazy Eights"
+      className="game-panel"
+      aria-label="Crazy Eights"
+    >
       <p className="game-call">
         Five cards each. Match the suit or the rank; eights are wild.
       </p>
@@ -26,6 +31,6 @@ export function CardsPanel(): JSX.Element {
       >
         Deal in with Odette
       </button>
-    </section>
+    </Panel>
   );
 }

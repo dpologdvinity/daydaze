@@ -2,6 +2,7 @@
 // longer each round. Keys 1 to 4 play the shells while it's the player's turn;
 // state lives in ./session.ts.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { SHELLS } from "../../../game/sirenSong.ts";
 import { typing } from "../shared/useNow.ts";
@@ -27,7 +28,7 @@ export function SirenPanel(): JSX.Element {
   }, [s.phase]);
   if (!playing)
     return (
-      <section className="game-panel" aria-label="Siren Song">
+      <Panel title="Siren Song" className="game-panel" aria-label="Siren Song">
         <p className="game-call">
           The mermaids sing on the shells. Sing it back, one note longer each
           round.
@@ -39,10 +40,10 @@ export function SirenPanel(): JSX.Element {
         >
           Sing with the mermaids
         </button>
-      </section>
+      </Panel>
     );
   return (
-    <section className="game-panel" aria-label="Siren Song">
+    <Panel title="Siren Song" className="game-panel" aria-label="Siren Song">
       <p className="game-score" aria-label="Rounds">
         <span>{s.song.rounds} rounds</span>
       </p>
@@ -81,6 +82,6 @@ export function SirenPanel(): JSX.Element {
       <button type="button" className="game-leave" onClick={leave}>
         Leave the shells
       </button>
-    </section>
+    </Panel>
   );
 }
