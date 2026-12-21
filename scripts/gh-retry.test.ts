@@ -20,6 +20,7 @@ async function run(
     resetIn?: number; // seconds until the quota resets
   },
   args: string[] = ["pr", "list"],
+  opts: { input?: string; env?: Record<string, string> } = {},
 ) {
   const dir = await mkdtemp(join(tmpdir(), "gh-retry-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -29,6 +30,7 @@ async function run(
     join(dir, "gh"),
     `#!/usr/bin/env bash
 if [ "$1" = api ] && [ "$2" = rate_limit ]; then echo $(( $(date +%s) + ${fake.resetIn ?? -100} )); exit 0; fi
+[ "$1" = api ] && [ "$2" = x ] && [ "$(cat)" != payload ] && { echo "stdin lost" >&2; exit 9; }
 n=$(( $(cat ${count}) + 1 )); echo $n > ${count}
 if [ $n -le ${fake.limited} ]; then
   printf '%s' ${JSON.stringify(fake.stdout ?? "")}; echo ${JSON.stringify(fake.stderr ?? "")} >&2; exit ${fake.rc ?? 1}
@@ -49,7 +51,9 @@ echo ok; echo warning >&2
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
       GH_RETRY_TRIES: "3",
+      ...opts.env,
     },
+    input: opts.input,
   });
   const sleeps = (await readFile(join(dir, "sleeps"), "utf8").catch(() => ""))
     .split("\n")
@@ -118,4 +122,36 @@ test("a reset beyond the max wait fails at once with the original error", async 
   assert.equal(r.calls, 1);
   assert.equal(r.sleeps.length, 0);
   assert.match(r.stderr, /rate limit exceeded/);
+});
+
+test("a successful call whose output mentions a rate limit is not retried", async (t) => {
+  const r = await run(t, { limited: 0 }, [
+    "api",
+    "graphql",
+    "-f",
+    "query=rate limit",
+  ]);
+  assert.equal(r.calls, 1);
+  assert.equal(r.status, 0);
+});
+
+test("GH_RETRY_TRIES must be a positive integer", async (t) => {
+  const r = await run(t, { limited: 0 }, ["pr", "list"], {
+    env: { GH_RETRY_TRIES: "0" },
+  });
+  assert.equal(r.status, 2);
+  assert.equal(r.calls, 0);
+});
+
+test("a stdin pipe is replayed on every attempt", async (t) => {
+  const r = await run(
+    t,
+    { limited: 1, stderr: "HTTP 429" },
+    ["api", "x", "--input", "-"],
+    {
+      input: "payload",
+    },
+  );
+  assert.equal(r.status, 0);
+  assert.equal(r.calls, 2);
 });
