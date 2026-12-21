@@ -1657,7 +1657,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/hair01.html",
         usedFor:
-          "The Braided pigtails hairstyle, fitted to our heads as a MakeHuman proxy (art/doll/blender/doll_hair.py).",
+          "The Twin braids hairstyle, fitted to our heads as a MakeHuman proxy with its own braid texture greyed for tinting (art/doll/blender/doll_hair.py).",
       },
       {
         title: "Hair Bun Brown",
@@ -1684,12 +1684,12 @@ export const CREDITS: readonly {
           "The Blunt bob hairstyle, fitted to our heads as a MakeHuman proxy (art/doll/blender/doll_hair.py).",
       },
       {
-        title: "French Braid Variation",
+        title: "French Braid Variation and Unkempt French Braid",
         author: "Elvaerwyn",
         license: "CC0 1.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/hair01.html",
         usedFor:
-          "The French braid hairstyle, fitted to our heads as a MakeHuman proxy (art/doll/blender/doll_hair.py).",
+          "The French braid and Messy French braid hairstyles, fitted to our heads as MakeHuman proxies with their own braid texture greyed for tinting (art/doll/blender/doll_hair.py).",
       },
       {
         title: "BobCut Hair",
@@ -1722,6 +1722,14 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/hair03.html",
         usedFor:
           "The Layered waves and Fringed lob hairstyles, fitted to our heads as MakeHuman proxies (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Hair 13 (after ucupumar)",
+        author: "culturalibre, after ucupumar",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/hair03.html",
+        usedFor:
+          "The Spiky high pony hairstyle, fitted to our heads as a MakeHuman proxy (art/doll/blender/doll_hair.py); original model by ucupumar on BlendSwap (https://www.blendswap.com/blend/15262, CC-BY).",
       },
       {
         title: "French Bob (Blonde)",
