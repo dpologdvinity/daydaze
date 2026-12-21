@@ -181,18 +181,17 @@ STYLES: dict[str, dict] = {
     # haircard", twelve cuts on twelve mannequins, split apart by
     # split_vp08.py (hair_<n> and the head it was made on, head_<n>). Its
     # card atlas didn't ship, so each card wears the strand image (`cards`).
-    # Five are left out as near repeats of styles we have: 02 (Long straight
-    # layers), 04 (Shoulder waves), 07 (Messy shag), 09 (Ivy League) and 10
-    # (Messy fringe)
+    # Seven are left out as near repeats of styles we have: 02 (Long straight
+    # layers), 04 (Shoulder waves), 07 (Messy shag), 09 (Ivy League), 10
+    # (Messy fringe), 05 (collection 01's undercut swoop) and 08 (its
+    # curly top)
     **{
         sid: {"src": VP08, "file": "split/cuts.glb", "keep": [f"hair_{n}"], "head": f"head_{n}", "cards": True, "tris": FULL, "lift": 0.003}
         for sid, n in (
             ("braided-mohawk", "00"),
             ("long-half-up", "01"),
             ("viking-undercut", "03"),
-            ("undercut-sweep", "05"),
             ("curly-taper", "06"),
-            ("curly-fringe", "08"),
             ("slicked-flow", "11"),
         )
     },
