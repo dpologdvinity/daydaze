@@ -3912,6 +3912,14 @@ const SHOTS: {
     live: true,
     act: cityReady,
   },
+  // standing inside the karaoke walk-in (walkIns.ts): the HUD, venue audio
+  // and visit rules there differ from the street
+  {
+    name: "city-walk-in-karaoke",
+    live: true,
+    query: "room=city&view=full&time=12:00&at=119.8,66",
+    act: cityReady,
+  },
   {
     name: "hud-el",
     live: true,
