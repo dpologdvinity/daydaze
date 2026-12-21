@@ -10,6 +10,16 @@
   width: min(280px, calc(100vw - 32px));
 }
 
+/* long labels and the emote row wrap inside the card instead of running past its edge */
+.peer-card .game-row {
+  flex-wrap: wrap;
+}
+
+.peer-card button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .home-panel.friends-panel {
   /* opened on purpose, so it sits over a game panel (a card table) */
   z-index: 6;
