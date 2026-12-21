@@ -1,7 +1,10 @@
 # Codacy settings. Codacy runs ESLint without the generated Worker types
 # (server/worker-configuration.d.ts, produced by `npm run lint`), so the
 # runtime adapters report false "unsafe ... on a type that cannot be resolved"
-# alerts. `npm run lint` in CI checks them with the types, so skip them here.
+# alerts. `npm run lint` in CI checks them with the types, so skip only ESLint
+# here and keep Codacy's other tools running on them.
 ---
-exclude_paths:
-  - "server/src/worker/**"
+engines:
+  eslint-9:
+    exclude_paths:
+      - "server/src/worker/**"
