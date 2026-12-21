@@ -9,7 +9,7 @@ import { isGait } from "./gaits.ts";
 import { isColor } from "./color.ts";
 import { OUTFITS, decodeWear, type Outfit } from "./wardrobe.ts";
 import { decodeJewelry } from "./jewelry.ts";
-import { decodeHair } from "./hair.ts";
+import { decodeHair } from "./hairCode.ts";
 
 export { isColor, OUTFITS, type Outfit };
 

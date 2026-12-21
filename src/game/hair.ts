@@ -9,82 +9,37 @@
 // hairColor) in one optional short code, `Look.hair`; a look without one wears
 // its style's own hair, so every look from before this stays exactly as it was.
 import { isColor } from "./color.ts";
+import {
+  CURLS,
+  DENSITIES,
+  FRINGES,
+  FRIZZ,
+  LENGTHS,
+  PARTS,
+  TECHNIQUES,
+  decodeHair,
+  packHair,
+  type Curl,
+  type Density,
+  type Fringe,
+  type Frizz,
+  type Length,
+  type Part,
+  type Technique,
+} from "./hairCode.ts";
 import type { HairStyle, Look } from "./look.ts";
 
-/** Curl types, Andre Walker's scale: 1 straight, 2 wavy, 3 curly, 4 coily. */
-export const CURLS = [
-  { id: "1", label: "Straight" },
-  { id: "2a", label: "2A loose waves" },
-  { id: "2b", label: "2B waves" },
-  { id: "2c", label: "2C deep waves" },
-  { id: "3a", label: "3A loose curls" },
-  { id: "3b", label: "3B curls" },
-  { id: "3c", label: "3C tight curls" },
-  { id: "4a", label: "4A coils" },
-  { id: "4b", label: "4B coils" },
-  { id: "4c", label: "4C coils" },
-] as const;
-
-/** How much hair: strand count, and with it volume. */
-export const DENSITIES = [
-  { id: "fine", label: "Fine" },
-  { id: "medium", label: "Medium" },
-  { id: "thick", label: "Thick" },
-] as const;
-
-/** Frizz and flyaways over the silhouette. */
-export const FRIZZ = [
-  { id: "none", label: "Smooth" },
-  { id: "light", label: "Some flyaways" },
-  { id: "wild", label: "Frizzy" },
-] as const;
-
-/** Lengths, shortest first; a style reaches the ones next to its own. */
-export const LENGTHS = [
-  { id: "short", label: "Short" },
-  { id: "chin", label: "Chin" },
-  { id: "shoulder", label: "Shoulder" },
-  { id: "mid-back", label: "Mid-back" },
-  { id: "waist", label: "Waist" },
-] as const;
-
-export const PARTS = [
-  { id: "middle", label: "Middle part" },
-  { id: "left", label: "Left part" },
-  { id: "right", label: "Right part" },
-  { id: "none", label: "No part" },
-] as const;
-
-export const FRINGES = [
-  { id: "none", label: "No bangs" },
-  { id: "curtain", label: "Curtain bangs" },
-  { id: "blunt", label: "Blunt bangs" },
-  { id: "side-swept", label: "Side-swept bangs" },
-  { id: "wispy", label: "Wispy bangs" },
-  { id: "curly", label: "Curly bangs" },
-] as const;
-
-/** Color techniques: the accent color goes where each one says. */
-export const TECHNIQUES = [
-  { id: "solid", label: "One color" },
-  { id: "roots", label: "Dark roots" },
-  { id: "highlights", label: "Highlights" },
-  { id: "balayage", label: "Balayage" },
-  { id: "ombre", label: "Ombre" },
-  { id: "money-piece", label: "Money piece" },
-  { id: "split-dye", label: "Split dye" },
-  { id: "peekaboo", label: "Peekaboo" },
-  { id: "tips", label: "Dipped tips" },
-] as const;
-
-type IdOf<T extends readonly { id: string }[]> = T[number]["id"];
-export type Curl = IdOf<typeof CURLS>;
-export type Density = IdOf<typeof DENSITIES>;
-export type Frizz = IdOf<typeof FRIZZ>;
-export type Length = IdOf<typeof LENGTHS>;
-export type Part = IdOf<typeof PARTS>;
-export type Fringe = IdOf<typeof FRINGES>;
-export type Technique = IdOf<typeof TECHNIQUES>;
+export {
+  CURLS,
+  DENSITIES,
+  FRINGES,
+  FRIZZ,
+  LENGTHS,
+  PARTS,
+  TECHNIQUES,
+  decodeHair,
+  type HairCode,
+} from "./hairCode.ts";
 
 /** A doll's whole hair: the style, its dimensions and its color work. */
 export type HairLook = {
@@ -307,25 +262,6 @@ export function fitHair(hair: HairLook): HairLook {
   };
 }
 
-// The code is one digit per part, each the option's index in its catalog
-// (in the order of decodeHair), then "|#rrggbb" for the accent when the
-// technique isn't solid.
-const PARTS_OF_CODE = [
-  ["curl", CURLS],
-  ["density", DENSITIES],
-  ["frizz", FRIZZ],
-  ["length", LENGTHS],
-  ["part", PARTS],
-  ["fringe", FRINGES],
-  ["technique", TECHNIQUES],
-] as const;
-
-/** Everything in a hair code: the hair less its style and base color. */
-export type HairCode = Omit<HairLook, "style" | "color"> & {
-  technique: Technique;
-  accent?: string;
-};
-
 /** Packs a hair look into its `Look.hair` code, fitted to its style. */
 export function encodeHair(look: HairLook): string {
   // Fitted first and an unusable accent dropped, so every code written decodes
@@ -335,35 +271,17 @@ export function encodeHair(look: HairLook): string {
       ? look
       : { ...look, color: nativeHair(look.style, look.color.base).color },
   );
-  const values = { ...hair, technique: hair.color.technique };
-  const code = PARTS_OF_CODE.map(([key, list]) =>
-    Math.max(0, ids<string>(list).indexOf(values[key])),
-  ).join("");
-  return hair.color.technique === "solid"
-    ? code
-    : `${code}|${hair.color.accent}`;
-}
-
-/** The hair a code describes; null when malformed (from storage or the network). */
-export function decodeHair(value: unknown): HairCode | null {
-  // the longest code is 7 digits, "|" and an accent
-  if (typeof value !== "string" || value.length > 15) return null;
-  const [digits = "", accent, ...rest] = value.split("|");
-  if (!/^[0-9]{7}$/.test(digits) || rest.length) return null;
-  const at = (i: number) => Number(digits[i]);
-  const curl = CURLS[at(0)]?.id;
-  const density = DENSITIES[at(1)]?.id;
-  const frizz = FRIZZ[at(2)]?.id;
-  const length = LENGTHS[at(3)]?.id;
-  const part = PARTS[at(4)]?.id;
-  const fringe = FRINGES[at(5)]?.id;
-  const technique = TECHNIQUES[at(6)]?.id;
-  if (!curl || !density || !frizz || !length || !part || !fringe || !technique)
-    return null;
-  // a solid color has no accent; every other technique needs one
-  if ((technique === "solid") !== (accent === undefined)) return null;
-  if (accent !== undefined && !isColor(accent)) return null;
-  return { curl, density, frizz, length, part, fringe, technique, accent };
+  const { curl, density, frizz, length, part, fringe, color } = hair;
+  return packHair({
+    curl,
+    density,
+    frizz,
+    length,
+    part,
+    fringe,
+    technique: color.technique,
+    accent: color.accent,
+  });
 }
 
 /** A look's hair: its code fitted to its style, or the style's own hair. */
