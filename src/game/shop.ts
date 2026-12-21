@@ -322,10 +322,19 @@ export function buyItem(
   return { ok: true, state: { coins, wardrobe: [...state.wardrobe, id] } };
 }
 
+let anyShoe = false;
+
+/** Dev builds only (client/main.tsx): counts every shoe as owned, so any pair
+ * can be tried on without Platform Palace. Real players buy their shoes. */
+export function unlockAllShoes(on: boolean): void {
+  anyShoe = on;
+}
+
 /** Shop items the wardrobe does not own; free catalog options are never locked. */
 function locked(id: string, wardrobe: readonly string[]): boolean {
   // Character colors are freely selectable; the wardrobe gates items.
   if (isColor(id)) return false;
+  if (anyShoe && isShoe(id)) return false;
   return shopItem(id) !== undefined && !wardrobe.includes(id);
 }
 

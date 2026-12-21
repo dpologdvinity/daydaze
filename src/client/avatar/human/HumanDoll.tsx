@@ -318,6 +318,9 @@ type Props = {
   /** Only calm idles (breathing, a weight shift): no fidgets, for a preview
    * that must hold still, like the dressing room. */
   still?: boolean | undefined;
+  /** No garments, shoes or tucks: the bare body (the character lab's check of
+   * the body and of how it sits under clothes). Hair and jewelry stay. */
+  bare?: boolean | undefined;
 } & Omit<ThreeElements["group"], "children">;
 
 /** The part files a look wears, by kind. */
@@ -327,55 +330,56 @@ const HAIR: Partial<Record<Look["hairStyle"], string>> = {
   "curl-cloud": "mid-curly",
 };
 
-export function partsFor(look: Look, swim: SwimLook | null) {
+export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
   // a man wears the parts fitted to the man's body
   const m = modelSuffix(look);
   const wear = wearOf(look);
   // one model per worn garment (wardrobe.ts), each tracked under its slot;
   // in swimwear rooms the swimsuit alone
-  const garments = swim
-    ? [
-        {
-          key: "swim",
-          url: `${MODELS}/swim-${swim.style}${m}.glb`,
-          color: swim.color,
-          fabric: undefined,
-          tuck: `tuck_${swim.style}`,
-          finish: "cloth" as const,
-        },
-      ]
-    : SLOTS.flatMap((slot) => {
-        const worn = wear[slot];
-        if (!worn) return [];
-        const { model, tuck } = garmentAsset(slot, worn.id);
-        const finish: "cloth" | "sheer" | "fishnet" =
-          worn.id === "fishnet-tights"
-            ? "fishnet"
-            : worn.id === "sheer-tights"
-              ? "sheer"
-              : "cloth";
-        return [
+  const garments =
+    swim && !bare
+      ? [
           {
-            key: slot,
-            url: `${MODELS}/${model}${m}.glb`,
-            color: worn.color,
-            fabric: worn.fabric,
-            tuck,
-            finish,
+            key: "swim",
+            url: `${MODELS}/swim-${swim.style}${m}.glb`,
+            color: swim.color,
+            fabric: undefined,
+            tuck: `tuck_${swim.style}`,
+            finish: "cloth" as const,
           },
-        ];
-      });
+        ]
+      : SLOTS.flatMap((slot) => {
+          const worn = wear[slot];
+          if (!worn || bare) return [];
+          const { model, tuck } = garmentAsset(slot, worn.id);
+          const finish: "cloth" | "sheer" | "fishnet" =
+            worn.id === "fishnet-tights"
+              ? "fishnet"
+              : worn.id === "sheer-tights"
+                ? "sheer"
+                : "cloth";
+          return [
+            {
+              key: slot,
+              url: `${MODELS}/${model}${m}.glb`,
+              color: worn.color,
+              fabric: worn.fabric,
+              tuck,
+              finish,
+            },
+          ];
+        });
   return {
     // Hats replace the hair mesh to keep it inside the crown.
     hair:
-      look.hairStyle === "bald" || (!swim && wear.hat)
+      look.hairStyle === "bald" || (!swim && !bare && wear.hat)
         ? null
         : `${MODELS}/hair-${HAIR[look.hairStyle] ?? look.hairStyle}${m}.glb`,
     garments,
-    shoes: swim ? null : `${MODELS}/shoes-${shoesOf(look)}${m}.glb`,
+    shoes: swim || bare ? null : `${MODELS}/shoes-${shoesOf(look)}${m}.glb`,
     tucks: [
       ...garments.flatMap((g) => (g.tuck ? [g.tuck] : [])),
-      ...(swim ? [] : [`tuck_${shoesOf(look)}`]),
+      ...(swim || bare ? [] : [`tuck_${shoesOf(look)}`]),
     ],
   };
 }
@@ -1564,6 +1568,7 @@ export function HumanDoll({
   own = false,
   joins = true,
   still = false,
+  bare = false,
   capture = false,
   body: selectedShape = DEFAULT_BODY,
   appearance = SAVED_APPEARANCE,
@@ -1664,7 +1669,7 @@ export function HumanDoll({
     [jewelryCode],
   );
   // stable while the look is, so the garments effect runs only on a change
-  const parts = useMemo(() => partsFor(look, swim), [look, swim]);
+  const parts = useMemo(() => partsFor(look, swim, bare), [look, swim, bare]);
   const splitJewelry =
     onAppearanceParts !== undefined ||
     Object.keys(appearance.parts).some((key) => key.startsWith("jewelry:"));
@@ -1688,8 +1693,8 @@ export function HumanDoll({
 
   // how her right hand holds a carried bag, if she carries one
   const held = useMemo(
-    () => (swim ? null : gripOf(wearOf(look).bag?.id)),
-    [look, swim],
+    () => (swim || bare ? null : gripOf(wearOf(look).bag?.id)),
+    [look, swim, bare],
   );
   const tuckKey = parts.tucks.join(",");
   // the garments remount when what she wears changes, not when it's dyed
