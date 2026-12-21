@@ -55,20 +55,37 @@ def keep_rows(points, tol):
 
 
 def _rows(verts, uv, faces):
-    """A strand's vertices as (rows, columns) ids, rows ordered along v and
-    columns along u, or None when the island isn't such a grid of rows (every
-    face spanning two neighboring rows)."""
+    """A strand's vertices as (rows, columns) ids, or None when the island
+    isn't such a grid. A row is the vertices sharing one texture v, its
+    columns ordered along u; rows are ordered by the faces joining them, end
+    to end (not by v: FiberMesh gives the end rows v values outside 0..1)."""
     v = np.round(uv[verts, 1], 4)
     levels, row_of, count = np.unique(v, return_inverse=True, return_counts=True)
     if len(levels) < 3 or count.min() != count.max() or count[0] < 2:
         return None
-    grid = np.empty((len(levels), count[0]), np.int64)
-    for r in range(len(levels)):
-        ids = verts[row_of == r]
-        grid[r] = ids[np.argsort(uv[ids, 0], kind="stable")]
-    row = dict(zip(grid.ravel().tolist(), np.repeat(np.arange(len(levels)), count[0]).tolist()))
-    if any(max(row[i] for i in f) - min(row[i] for i in f) != 1 for f in faces):
+    row = dict(zip(verts.tolist(), row_of.tolist()))
+    links = {r: set() for r in range(len(levels))}
+    for f in faces:
+        rs = {row[i] for i in f}
+        if len(rs) != 2:
+            return None
+        r0, r1 = rs
+        links[r0].add(r1)
+        links[r1].add(r0)
+    ends = [r for r, n in links.items() if len(n) == 1]
+    if len(ends) != 2 or any(len(n) > 2 for n in links.values()):
         return None
+    order, prev = [ends[0]], None
+    while len(order) < len(levels):
+        nxt = [r for r in links[order[-1]] if r != prev]
+        if len(nxt) != 1:
+            return None
+        prev = order[-1]
+        order.append(nxt[0])
+    grid = np.empty((len(levels), count[0]), np.int64)
+    for n, r in enumerate(order):
+        ids = verts[row_of == r]
+        grid[n] = ids[np.argsort(uv[ids, 0], kind="stable")]
     return grid
 
 

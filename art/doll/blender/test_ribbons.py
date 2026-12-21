@@ -48,6 +48,12 @@ assert sorted({i for f in faces2 for i in f}) == [0, 1, 18, 19], "kept the wrong
 assert np.allclose(uv2, loops(faces2, uv)), "uvs no longer follow their vertices"
 assert float(normal(co, faces[0]) @ normal(co2, faces2[0])) > 0, "ribbon flipped"
 
+# FiberMesh's end rows sit at v 2 (root) and -1 (tip): rows follow the faces
+uv_ends = uv.copy()
+uv_ends[:2, 1], uv_ends[-2:, 1] = 2.0, -1.0
+_, faces2, _ = ribbons.simplify(co, faces, loops(faces, uv_ends), tol=0.001)
+assert len(faces2) == 2, f"ribbon with out-of-range end rows kept {len(faces2)} faces"
+
 # a bend: the corner row stays, the rows along each straight leg go
 bent = np.array([(0, 0, z) for z in np.linspace(0, 0.05, 6)] + [(0, y, 0.05) for y in np.linspace(0.01, 0.05, 5)], float)
 co, faces, uv = strip(bent)
