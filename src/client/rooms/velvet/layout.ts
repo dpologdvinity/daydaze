@@ -13,5 +13,4 @@ export const DANCE = new THREE.Vector3(-2.4, 0, 1.5);
 export const BAR_CX = -0.8;
 export const BAR_LEN = 6.2;
 export const BAR_Z = -4.7;
-/** The bar stools' x; the seats in seats.ts stand at z = -4.05. */
-export const STOOL_XS: readonly number[] = [-3.2, -2.3, -0.5, 0.5, 1.4];
+export { STOOL_XS, STOOL_Z } from "../../../game/velvetRoom.ts";

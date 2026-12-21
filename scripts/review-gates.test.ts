@@ -1,4 +1,5 @@
-// Both merge entry points must reject pending or unsuccessful Sourcery reviews,
+// Both merge entry points must reject pending or failed Sourcery reviews and
+// accept a skipped one (its review limit, #1012),
 // and automerge.yml must arm with LANDER_TOKEN before GITHUB_TOKEN (#987).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -30,9 +31,8 @@ for (const file of [
         "missing",
         "in_progress:missing",
       ]) {
-        const expected =
-          ["completed:success", "completed:skipped"].includes(rabbit) &&
-          sourcery === "completed:success";
+        const done = ["completed:success", "completed:skipped"];
+        const expected = done.includes(rabbit) && done.includes(sourcery);
         const result = execFileSync(
           "bash",
           [

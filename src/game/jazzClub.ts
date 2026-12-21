@@ -34,6 +34,18 @@ export const BAND: readonly {
   { at: [3.3, -5.2], part: "horn" },
 ];
 
+/** The brass wall sculpture (Meshy "Blue Note Brass") hung on the back wall
+ * behind the band: 3 x 1.45 m, standing `depth` out from the wall with its
+ * lower edge `bottom` above the floor, clear of the neon sign above it. It
+ * hangs over the stage, so the stage blocker already keeps the floor clear. */
+export const SCULPTURE = {
+  x: 0,
+  width: 3,
+  depth: 0.375,
+  height: 1.446,
+  bottom: 0.8,
+} as const;
+
 /** Round two-top tables on the floor. */
 export const TABLES: readonly Vec2[] = [
   [-6, -1.5],

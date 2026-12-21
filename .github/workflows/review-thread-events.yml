@@ -6,6 +6,12 @@ on:
   pull_request_review_comment:
     types: [created, edited, deleted]
 permissions: {}
+# One running signal plus one pending: GitHub cancels older pending runs before
+# they get a runner, so a burst costs two runner jobs and the last one still
+# follows the latest event.
+concurrency:
+  group: review-thread-events
+  cancel-in-progress: false
 jobs:
   signal:
     runs-on: ubuntu-24.04
