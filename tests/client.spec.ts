@@ -5363,6 +5363,12 @@ test("the haunted house: losing your nerve ends the run with a prize", async ({
 }) => {
   const errors = collectErrors(page);
   await page.goto(`${STILL}&room=haunted-house`);
+  // the house's first shader compile is synchronous on SwiftShader (no
+  // parallel-compile extension) and blocks the page, and with it the run's
+  // timers, for tens of seconds: begin only once the scene has really rendered
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
   await page
     .getByRole("button", { name: "Step inside" })
     .click({ timeout: 150_000 });
@@ -5380,7 +5386,8 @@ test("the haunted house: losing your nerve ends the run with a prize", async ({
   const ready = async () =>
     over.test((await status.textContent()) ?? "")
       ? "over"
-      : (await doors.getByRole("button").first().isEnabled())
+      : // a count, not isEnabled: the doors leave the page when the run ends
+        (await doors.locator("button:enabled").count()) > 0
         ? "choose"
         : "busy";
   for (let i = 0; i < 30; i++) {
