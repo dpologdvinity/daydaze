@@ -384,8 +384,7 @@ test("arrow keys pan the dressing room view, but not while a slider has focus", 
   await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
     timeout: 150_000,
   });
-  const panOf = () =>
-    canvasOf(page).evaluate((c) => c.dataset.studioPan ?? "0,0");
+  const panOf = () => canvasOf(page).evaluate((c) => c.dataset.keyPan ?? "0,0");
   await page.keyboard.down("ArrowUp");
   await expect
     .poll(async () => Number((await panOf()).split(",")[1]))
@@ -513,6 +512,27 @@ test("dressing room isolates the character and saves unrestricted colors", async
     .getByRole("button", { name: "Close dressing room", exact: true })
     .click();
   await expect(canvasOf(page)).not.toHaveAttribute("data-studio");
+  expect(errors).toEqual([]);
+});
+
+test("arrow keys pan the character lab view", async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors = collectErrors(page);
+  await page.goto("/?lab=character&quality=low");
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "data-lab-ready",
+    "true",
+    { timeout: 150_000 },
+  );
+  await page.keyboard.down("ArrowUp");
+  await expect
+    .poll(() =>
+      page
+        .locator("canvas")
+        .evaluate((c) => Number((c.dataset.keyPan ?? "0,0").split(",")[1])),
+    )
+    .toBeGreaterThan(0);
+  await page.keyboard.up("ArrowUp");
   expect(errors).toEqual([]);
 });
 
