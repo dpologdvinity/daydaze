@@ -6264,8 +6264,13 @@ test("hospital treatment charges once and recovery survives reload", async ({
 // Shared frames must keep their title and dismissal reachable while a tall
 // station scrolls, and preserve dialog names across the phone breakpoint.
 async function openPanelRoom(page: Page, buttonName: string) {
+  // On a narrow phone the canvas covers the debug room buttons, so click
+  // them at desktop width and then restore the test's viewport.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`${VELVET}&debug=1`);
   await page.getByRole("button", { name: buttonName, exact: true }).click();
+  if (size) await page.setViewportSize(size);
 }
 
 test("panel kit: a tall station scrolls within its frame", async ({ page }) => {
