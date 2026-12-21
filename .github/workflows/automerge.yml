@@ -12,6 +12,9 @@ name: automerge
 # unreviewed (#554). Only this first enable waits; later catch-up merges don't,
 # which a required check would force on every catch-up push.
 # It also waits for every review thread to be resolved (#1034).
+# A push (synchronize) starts a new run and cancels the old one, and a run
+# started by a push first waits SETTLE_SECONDS: the run's start is the push
+# time, so a head that keeps changing is never armed mid-burst (#1067).
 # Dependabot has its own, stricter rule (dependabot-automerge.yml), and forks
 # are skipped. Auto-merge never bypasses branch protection.
 # pull_request_target gives the job a token that can enable auto-merge; it
@@ -23,7 +26,10 @@ name: automerge
 on:
   pull_request_target:
     branches: [main]
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review, synchronize]
+concurrency:
+  group: automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 permissions: {}
 jobs:
   automerge:
@@ -32,7 +38,7 @@ jobs:
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 40
     permissions:
       checks: read
       contents: write
@@ -43,6 +49,8 @@ jobs:
           LANDER_TOKEN: ${{ secrets.LANDER_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           REPO: ${{ github.repository }}
+          SETTLE_SECONDS: 300
+          EVENT_ACTION: ${{ github.event.action }}
         run: |
           reviews_ready() {
             [[ $1 == completed:success || $1 == completed:neutral || $1 == completed:skipped ]] &&
@@ -59,6 +67,11 @@ jobs:
             gh pr merge --auto --merge --match-head-commit "$1" "$PR_URL" || return 1
             echo "::warning::Armed auto-merge with GITHUB_TOKEN, so main gets no push run for this merge (#987)."
           }
+          # Pushes (and a fresh PR) settle first; marking ready or reopening
+          # does not move the head, so it need not wait.
+          if [[ $EVENT_ACTION == synchronize || $EVENT_ACTION == opened ]]; then
+            sleep "$SETTLE_SECONDS"
+          fi
           deadline=$((SECONDS + 1800))
           while :; do
             read -r state draft sha < <(gh pr view "$PR_URL" \
