@@ -333,13 +333,17 @@ def lift_off_skin(ctx, co, faces, clearance, rounds=10):
     src, dst = np.array(src), np.array(dst)
     degree = np.maximum(np.bincount(src, minlength=len(co)), 1)[:, None]
     need_len = np.linalg.norm(need, axis=1)
+    normal = need / np.maximum(need_len, 1e-12)[:, None]
     move = need.copy()
     for _ in range(rounds):
         avg = np.zeros_like(co)
         np.add.at(avg, src, move[dst])
         avg /= degree
-        # each vertex keeps its own need, or follows its neighbors if they move more
+        # each vertex follows its neighbors where they move more, topped up
+        # along its own skin normal wherever that leaves it short of its need
         move = np.where((np.linalg.norm(avg, axis=1) > need_len)[:, None], avg, need)
+        short = np.maximum(need_len - np.einsum("ij,ij->i", move, normal), 0.0)
+        move += normal * short[:, None]
     print(f"  lift: {int((need_len > 0).sum())} vertices within {clearance * 1000:.0f} mm of skin")
     return co + move
 
