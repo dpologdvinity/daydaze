@@ -147,6 +147,10 @@ export function isDependencyOnly(
 /** What the map can't say, read from the PR's tree. Both are optional: without
  * them a file the map has never seen, or an edited spec, runs the full suite. */
 export interface RepoContext {
+  /** Allow the smoke set for city files every test loads. Only the browser
+   * workflow's selection asks for it: the merge train and catch-up footprints
+   * must keep every test a change could interact with. */
+  smoke?: boolean;
   /** The src/ and server/ modules that import `file`. */
   importers?: (file: string) => readonly string[];
   /** The specs whose own imports reach `file` (a spec can call into game
@@ -156,6 +160,10 @@ export interface RepoContext {
    * when its titles can't be read statically. */
   specTitles?: (file: string) => readonly string[] | undefined;
 }
+
+/** src/ and server/ modules: what the importer lookup can see. */
+const inGameCode = (f: string): boolean =>
+  f.startsWith("src/") || f.startsWith("server/");
 
 /** Tests that load a file no recorded test loaded (a new module, or one added
  * since main's map): those of the modules that import it, found through the
@@ -168,7 +176,7 @@ function viaImporters(
   specImports: ReadonlySet<string>,
   importers: RepoContext["importers"],
 ): Set<string> | undefined {
-  if (!importers || !/^(src|server)\//.test(file)) return undefined;
+  if (!importers || !inGameCode(file)) return undefined;
   const titles = new Set<string>();
   const seen = new Set([file]);
   const queue = [file];
@@ -176,7 +184,7 @@ function viaImporters(
     for (const g of importers(f)) {
       if (seen.has(g) || /\.test\.tsx?$/.test(g)) continue;
       seen.add(g);
-      if (specImports.has(g) || !/^(src|server)\//.test(g)) return undefined;
+      if (specImports.has(g) || !inGameCode(g)) return undefined;
       const users = map.filter((t) => t.files.includes(g));
       for (const t of users) titles.add(t.title);
       if (users.length === 0) queue.push(g); // new too: look one level up
@@ -256,7 +264,7 @@ export function selectTests(
     const area = SMOKE_AREAS.find((dirs) =>
       broad.every((f) => dirs.some((d) => f.startsWith(d))),
     );
-    if (!area)
+    if (!ctx.smoke || !area)
       return {
         kind: "all",
         reason: `most tests load ${broad[0]}, outside a smoke area`,
@@ -264,7 +272,9 @@ export function selectTests(
     // rank by how much of the area a test loads: those that walk the city
     const reach = (t: TestMapEntry) =>
       t.files.filter((f) => area.some((d) => f.startsWith(d))).length;
-    const smoke = [...map]
+    // candidates: tests that load a changed broad file at all
+    const smoke = map
+      .filter((t) => broad.some((f) => t.files.includes(f)))
       .sort((a, b) => reach(b) - reach(a) || a.title.localeCompare(b.title))
       .slice(0, SMOKE_SIZE);
     for (const t of smoke) titles.add(t.title);
@@ -311,12 +321,13 @@ export function specImportClosure(
  * Undefined when a test call has a title that can't be read or is too short
  * to name it. */
 export function specTitlesOf(source: string): string[] | undefined {
-  const call = /(?<![.\w])test(?:\.(?:only|fixme|skip))?\(/;
-  const title =
-    /(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|`((?:\\.|[^`\\])*)`)/;
-  const calls = [...source.matchAll(new RegExp(call, "g"))].length;
+  const calls = [
+    ...source.matchAll(/(?<![.\w])test(?:\.(?:only|fixme|skip|fail))?\(/g),
+  ].length;
   const titled = [
-    ...source.matchAll(new RegExp(`${call.source}\\s*${title.source}`, "g")),
+    ...source.matchAll(
+      /(?<![.\w])test(?:\.(?:only|fixme|skip|fail))?\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|`((?:\\.|[^`\\])*)`)/g,
+    ),
   ];
   if (titled.length !== calls) return undefined;
   const out = new Set<string>();
@@ -465,6 +476,7 @@ if (import.meta.main) {
     {
       specsImporting: (f) =>
         specs.filter((spec) => specClosures.get(spec)?.has(f)),
+      smoke: true,
       importers: importersIn(() => moduleFiles(["src", "server"]), read),
       specTitles: (f) => {
         const text = read(f);

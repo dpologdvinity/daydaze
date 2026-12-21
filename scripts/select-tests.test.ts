@@ -471,7 +471,14 @@ test("a city change every test loads runs a smoke set of the tests that reach mo
     title: `t${String(i).padStart(2, "0")}`,
     files: files(i),
   }));
-  const pick = selectTests(["src/client/city/Core.tsx"], map, none, false);
+  const pick = selectTests(["src/client/city/Core.tsx"], map, none, false, {
+    smoke: true,
+  });
+  // without the opt-in (merge train, catch-up) every test stays in play
+  assert.equal(
+    selectTests(["src/client/city/Core.tsx"], map, none, false).kind,
+    "all",
+  );
   assert.equal(pick.kind, "some");
   assert.deepEqual(pick.kind === "some" ? pick.titles.length : 0, 25);
   // the deepest city tests, not the shallow ones
