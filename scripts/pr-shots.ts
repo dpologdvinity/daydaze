@@ -227,6 +227,17 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
+  // spot placement, regulation poles, dressing and street props
+  [
+    /^src\/(game\/city\/(spots|layout|poles|regulationPoles|clutter|streetPieces|dressing|furniture)(\.test)?\.ts|client\/city\/(CityFurniture|RegulationSigns)\.tsx)$/,
+    [
+      "spot-patisserie",
+      "spot-pulse",
+      "spot-velvet-room",
+      "spot-aquarium",
+      "spot-arcade-square",
+    ],
+  ],
   // walk-in venue rules and what the HUD and audio show inside one
   [
     /^src\/(game\/city\/walkIns|client\/(RoomAudio|ui\/Overlay))\.tsx?$/,
