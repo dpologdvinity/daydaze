@@ -305,6 +305,16 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/prizes/, "prize-card"],
   // online friends and account panels
   [/^src\/client\/net\/(AccountPanel|FriendsPanel|friends)/, "friends-panel"],
+  // invite panels for party, card duel, race, ride, emote and cook-off
+  [/^src\/client\/net\/PartyPanel/, "party-invite"],
+  [/^src\/client\/net\/DuelPanel/, "duel-invite"],
+  [/^src\/client\/net\/RacePanel/, "race-invite"],
+  [/^src\/client\/net\/RidePanel/, "ride-invite"],
+  [/^src\/client\/net\/TogetherPanel/, "together-invite"],
+  [/^src\/client\/net\/CookOffInvite/, "cook-off-invite"],
+  [/^src\/client\/net\/(PeerCard|peerCard)/, "peer-card"],
+  // the dispensary menu and the pouch
+  [/^src\/client\/inventory\/(Pouch|WeedShop)Panel/, "weed-shop-panel"],
   // the weekly boards in the game menu and the server calls that feed them
   [/^src\/net\/client\/progressSync/, "weekly-board"],
   [/^src\/client\/ui\//, "hud-city"],
@@ -319,6 +329,7 @@ const SHOT_HELPERS = [
   "actionStrip",
   "firefightStrip",
   "homeShot",
+  "inviteShot",
   "jeepneyRoll",
   "lineupShot",
   "petShot",
