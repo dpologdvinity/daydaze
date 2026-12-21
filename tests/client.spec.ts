@@ -4841,8 +4841,10 @@ test("Plate Rush orders a dish and the courier drops it in hand", async ({
   expect(errors).toEqual([]);
 });
 
-// fixme: detaches its frame and times out in CI on unrelated PRs (#1141)
-test.fixme("weed munchies: delivered food and water relieve needs only at 18+", async ({
+// No page.screenshot here: the first capture after each page.clock.pauseAt takes
+// 30-60 s on an idle runner and 3x that under shard load, which blew the test
+// timeout (#1141). The layout is asserted with toBeInViewport instead.
+test("weed munchies: delivered food and water relieve needs only at 18+", async ({
   page,
 }) => {
   test.setTimeout(420_000);
@@ -4887,16 +4889,10 @@ test.fixme("weed munchies: delivered food and water relieve needs only at 18+", 
   await expect
     .poll(async () => Number(await hunger.getAttribute("value")))
     .toBeGreaterThan(initialHunger);
-  // Freeze time for screenshots, then resume it for the lazy-loaded dialog.
+  // Freeze time, then resume it for the lazy-loaded dialog.
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000));
-  await page.screenshot({
-    path: test.info().outputPath("weed-needs-desktop.png"),
-  });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(needs).toBeInViewport();
-  await page.screenshot({
-    path: test.info().outputPath("weed-needs-mobile.png"),
-  });
   await page.clock.resume();
   await (await fromMenu(page, "Plate Rush")).click();
   const app = page.getByRole("dialog", { name: "Plate Rush" });
@@ -4907,13 +4903,10 @@ test.fixme("weed munchies: delivered food and water relieve needs only at 18+", 
     })
     .click();
   await page.keyboard.press("Escape");
-  // Delivery is complete; freeze announcements through the remaining captures.
+  // Delivery is complete; freeze announcements through the remaining checks.
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000));
   await call(food, "tickDeliveries", [Date.now() + 120_000]);
   const held = page.getByRole("region", { name: "Held food" });
-  await page.screenshot({
-    path: test.info().outputPath("weed-food-tray-mobile.png"),
-  });
   await page.setViewportSize({ width: 568, height: 320 });
   await expect(page.locator(".food-tray")).toBeInViewport({ ratio: 1 });
   const courier = page
@@ -4929,9 +4922,6 @@ test.fixme("weed munchies: delivered food and water relieve needs only at 18+", 
   await held.getByRole("button", { name: "Eat it" }).scrollIntoViewIfNeeded();
   await expect(held.getByRole("button", { name: "Eat it" })).toBeInViewport({
     ratio: 1,
-  });
-  await page.screenshot({
-    path: test.info().outputPath("weed-food-tray-landscape.png"),
   });
   await held.getByRole("button", { name: "Eat it" }).click();
   await expect(
