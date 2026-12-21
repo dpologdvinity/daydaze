@@ -394,7 +394,18 @@ test("arrow keys pan the dressing room view, but not while a slider has focus", 
   const slider = page.getByRole("slider", { name: "Nose length", exact: true });
   await slider.focus();
   const before = await panOf();
-  await page.keyboard.press("ArrowDown");
+  // hold the key across several frames: the view must not move
+  await page.keyboard.down("ArrowDown");
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        let frames = 0;
+        const tick = () =>
+          ++frames < 5 ? requestAnimationFrame(tick) : done();
+        requestAnimationFrame(tick);
+      }),
+  );
+  await page.keyboard.up("ArrowDown");
   expect(await panOf()).toBe(before);
   expect(errors).toEqual([]);
 });
