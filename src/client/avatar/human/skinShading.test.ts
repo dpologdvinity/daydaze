@@ -3,7 +3,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
+import {
+  addLashCoverage,
+  addSkinScatter,
+  addTuck,
+  addTuckHide,
+} from "./skinShading.ts";
 
 const standard = THREE.ShaderLib.standard.fragmentShader;
 const standardVertex = THREE.ShaderLib.standard.vertexShader;
@@ -42,23 +47,36 @@ function inOrder(shader: string, ...snippets: string[]) {
   }
 }
 
-const TUCK_LINE = "transformed += texelFetch( uTuck";
+const TUCK_LINE = "vTuckHide = step( uTuckHide, length( texelFetch( uTuck";
 
-test("the tuck is added after begin_vertex, before morphs and skinning", () => {
+test("the tuck flags covered skin after begin_vertex, before morphs and skinning", () => {
+  const out = addTuck(standardVertex);
   inOrder(
-    addTuck(standardVertex),
+    out,
     "uniform highp sampler2D uTuck;",
     "uniform int uTuckBase;",
+    "varying float vTuckHide;",
     "void main()",
     "#include <begin_vertex>",
     TUCK_LINE,
     "#include <morphtarget_vertex>",
     "#include <skinning_vertex>",
   );
+  // the body itself never moves for a garment: the cloth fits the body
+  assert.doesNotMatch(out, /transformed \+= texelFetch/);
 });
 
-test("the shadow passes' depth and distance shaders take the tuck too", () => {
-  for (const lib of [THREE.ShaderLib.depth, THREE.ShaderLib.distance])
+test("the fragment shader drops the skin a worn garment covers", () => {
+  inOrder(
+    addTuckHide(standard),
+    "varying float vTuckHide;",
+    "void main() {",
+    "if ( vTuckHide > 0.5 ) discard;",
+  );
+});
+
+test("the shadow passes' depth and distance shaders hide the tuck too", () => {
+  for (const lib of [THREE.ShaderLib.depth, THREE.ShaderLib.distance]) {
     inOrder(
       addTuck(lib.vertexShader),
       "uniform highp sampler2D uTuck;",
@@ -67,10 +85,13 @@ test("the shadow passes' depth and distance shaders take the tuck too", () => {
       TUCK_LINE,
       "#include <morphtarget_vertex>",
     );
+    inOrder(addTuckHide(lib.fragmentShader), "void main() {", "discard;");
+  }
 });
 
 test("a shader without the anchor is refused, not passed through", () => {
   assert.throws(() => addSkinScatter("void main() {}"));
   assert.throws(() => addLashCoverage("void main() {}"));
   assert.throws(() => addTuck("void main() {}"));
+  assert.throws(() => addTuckHide("vec4 x;"));
 });
