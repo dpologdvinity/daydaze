@@ -42,6 +42,8 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 # Style id -> options:
 #   src:    the download folder under DOWNLOADS (its extracted/scene.gltf)
 #   head:   name fragment of the model's own head mesh, to fit by (and drop)
+#   row:    the head mesh holds a whole row of mannequins (a collection's
+#           scene): fit by the one under the kept hair
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
@@ -72,6 +74,18 @@ VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
 # over as hair-<id>[-m]-lo.glb) makes a hand-built far twin for the two densest
 # sculpts, whose automatic fifth would cost 6.4k and 3.1k triangles per doll
 FULL = int(os.environ.get("HAIR_FULL", "40000"))
+
+
+def vp21(mesh, **more):
+    """One cut of "FREE 21 Realtime man Hairstyles collection", kept by its
+    glTF object name. The sculpts come untextured (the Sketchfab scene and
+    the author's 21Fles.fbx alike: same meshes, no images), so they are
+    combed with the strand image. Each is fitted by the mannequin it was
+    sculpted on (`row`), not by its own crown: a bun or top knot would set
+    the crown's middle and slide the whole cut forward over the face, and
+    its back into the skull. The near model keeps every triangle (`FULL`)."""
+    return {"src": VP21, "keep": [mesh], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, **more}
+
 STYLES: dict[str, dict] = {
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
@@ -124,25 +138,21 @@ STYLES: dict[str, dict] = {
     },
     # Vincent Page again: the other fourteen cuts of "FREE 21 Realtime man
     # Hairstyles collection" (women's cuts despite its title; Hair04 and
-    # Hair08 are the wolf cut and low bun above). Same recipe, but the near
-    # model keeps every triangle of the sculpt (`FULL`: no decimation; the
-    # -lo twin optimize-doll.sh makes stays cheap). Each keeps one mesh by
-    # its glTF object name; ff7_ZBrushPolyMesh3D (a base-head mesh) and the
-    # basemesh heads are left out
-    "tousled-pony": {"src": VP21, "keep": ["hair01_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, -0.05)},
-    "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "strands": True, "tris": FULL},
-    "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, 0.0)},
-    "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "strands": True, "tris": FULL},
-    "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, -0.05)},
-    "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "strands": True, "tris": FULL},
-    "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "strands": True, "tris": FULL},
-    "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "strands": True, "tris": FULL},
-    "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "strands": True, "tris": FULL},
-    "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "strands": True, "tris": FULL},
-    "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "strands": True, "tris": FULL},
-    "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "strands": True, "tris": FULL},
-    "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "strands": True, "tris": FULL},
-    "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "strands": True, "tris": FULL},
+    # Hair08 are the wolf cut and low bun above). See vp21()
+    "tousled-pony": vp21("hair01_Hair18", swing=(0.0, 0.07, -0.05)),
+    "choppy-half-bun": vp21("Hair02_Hair18"),
+    "pony-bangs": vp21("Hair03_Hair18", swing=(0.0, 0.07, 0.0)),
+    "bangs-bob": vp21("Hair05_Hair18"),
+    "braid-tail": vp21("Hair06_Hair18", swing=(0.0, 0.07, -0.05)),
+    "layered-bangs": vp21("Hair07_Hair18"),
+    "rolled-updo": vp21("Hair09_Hair18"),
+    "wavy-bob": vp21("Hair10_Hair18"),
+    "bangs-top-knot": vp21("Hair11_Hair18"),
+    "choppy-crop": vp21("Hair12_Hair18"),
+    "swept-curls": vp21("Hair13_Hair18"),
+    "side-tail": vp21("Hair14_Hair18"),
+    "center-waves": vp21("Hair15_Hair18"),
+    "curled-ends": vp21("hair20_Hair18"),
     # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
     # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
     # name; Object_16 is a bare 64-vertex stub, left out
@@ -410,7 +420,18 @@ def load(src, opts):
     for ob in added:
         bpy.data.objects.remove(ob)
     fit_by = head or ref
+    if head and opts.get("row") and pieces:
+        fit_by = [under(np.concatenate(head), np.concatenate([p[0] for p in pieces]))]
     return pieces, (np.concatenate(fit_by) if fit_by else None)
+
+
+def under(head, hair, reach=0.15, depth=0.1):
+    """The points of `head` within `reach` metres (across, not up) of the
+    middle of the top `depth` of `hair`: the one mannequin it was made on,
+    out of a scene that stands many in rows."""
+    top = hair[hair[:, 2] > hair[:, 2].max() - depth]
+    middle = (top[:, :2].min(axis=0) + top[:, :2].max(axis=0)) / 2
+    return head[np.linalg.norm(head[:, :2] - middle, axis=1) < reach]
 
 
 def fit(ctx, co, ref, opts):
