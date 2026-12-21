@@ -189,6 +189,7 @@ async function spot(page: Page): Promise<Spot> {
       cam: triple(
         typeof eye === "function" ? Reflect.apply(eye, dd, []) : null,
       ),
+      hold: typeof hold === "function" ? Reflect.apply(hold, dd, []) : "?",
     };
   });
 }
