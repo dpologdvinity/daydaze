@@ -268,16 +268,13 @@ header.venue {
   color: #eee7f2;
   font-size: 13px;
   z-index: 6;
-}
-
-/* the hint ignores the pointer; its freeze button takes it back */
-.dressing-hint {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
 }
 
+/* the hint ignores the pointer; its freeze button takes it back */
 .dressing-hint .ui-button {
   pointer-events: auto;
 }
