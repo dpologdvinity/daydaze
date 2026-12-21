@@ -135,6 +135,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   reload, failed writes and concurrent changes; for rendered scenes, asset
   loading, mounting and cleanup. Use test-first rules and test the behaviors
   that matter, not just the implementation.
+- **First ten minutes of a PR:** read review threads, look at the shots, and wait
+  with one blocking command; see
+  [docs/agents/README.md](docs/agents/README.md#first-ten-minutes-of-a-pr).
 - **You own your PR until it merges.** Carry authorized issue work through the
   PR, checks, review, merge and cleanup; report a real blocker if one stops you.
   - If a check fails, fix it.

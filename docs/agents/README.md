@@ -34,6 +34,23 @@ does the heavy lifting. This folder is the playbook.
 7. **Hand off.** At the end of a session the lead writes the next handoff, so a
    fresh session picks up with no lost context.
 
+## First ten minutes of a PR
+
+Right after a PR opens, in this order:
+
+- Read every review thread and bot comment now. Fix or reply, and resolve
+  the thread in the same push.
+- Look at the PR's screenshots as soon as the first run finishes, not at
+  merge time. A poor shot is cheaper to fix before merge.
+- Before the first push of a new test file, run `node --test scripts/*.test.ts`.
+- Wait on checks with one blocking command: `gh pr checks <n> --watch`, or a
+  single long `sleep` plus one check. `gh event listen` is not enabled for
+  this account (it exits with `EventSubscription. not_enabled`). Never idle
+  turns or short polls.
+- Before cleanup, run `git ls-remote --heads origin <branch>`. Auto-merge
+  usually deletes the remote branch, so `git push origin --delete` would
+  error.
+
 ## Screenshot review
 
 The required `screenshot-review` check runs on every PR to `main`. A PR with
