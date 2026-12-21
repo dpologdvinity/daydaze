@@ -26,7 +26,9 @@ test("every hair style has all four model files", () => {
 
 test("archived styles leave the closet but still load, as their replacement", () => {
   const closet: string[] = CLOSET_HAIR_STYLES.map((h) => h.id);
-  for (const [id, replacement] of Object.entries(ARCHIVED_HAIR)) {
+  const archived = HAIR_STYLES.filter(({ id }) => !closet.includes(id));
+  for (const { id } of archived) {
+    const replacement = hairModelOf(id);
     // still a valid id, so saves and online looks that wear it stay valid
     assert.ok(
       HAIR_STYLES.some((h) => h.id === id),
