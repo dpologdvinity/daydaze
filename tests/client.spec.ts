@@ -35,6 +35,8 @@ const SAVE = "daydaze-save-v1";
 
 /** The fields of the save that the tests read back; every one is optional. */
 interface SavedGame {
+  body?: Record<string, number>;
+  swim?: { style: string; color: string };
   coins?: number;
   injury?: { endsAt: number | null };
   npcs?: Record<string, unknown>;
@@ -199,6 +201,107 @@ test("city event popup hides while full-screen panels are open", async ({
   await expect(popup).toBeHidden({ timeout: 5_000 });
   await phone.getByRole("button", { name: "Close Plate Rush" }).click();
   await expect(popup).toBeVisible();
+});
+
+test("saved character looks restore every customization after reload", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await page.goto(VELVET);
+  await page
+    .getByRole("button", { name: "Dressing room", exact: true })
+    .click();
+  await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
+    timeout: 150_000,
+  });
+  const saveButton = page.getByRole("button", {
+    name: "Save this look",
+    exact: true,
+  });
+  await saveButton.click();
+  await expect(
+    page
+      .getByRole("region", { name: "Saved looks", exact: true })
+      .getByRole("status"),
+  ).toContainText("Give the look a name first.");
+  await page.getByRole("tab", { name: "Hair", exact: true }).click();
+  const hair = page.getByRole("textbox", {
+    name: "Hair color hex",
+    exact: true,
+  });
+  await hair.fill("#123456");
+  await expect
+    .poll(() => readSave(page).then((s) => s.look?.hairColor))
+    .toBe("#123456");
+  await page.getByRole("tab", { name: "Body", exact: true }).click();
+  await page.getByRole("slider", { name: "Height", exact: true }).press("End");
+  await expect.poll(() => readSave(page).then((s) => s.body?.height)).toBe(100);
+  const original = await readSave(page);
+  await page
+    .getByRole("textbox", { name: "Look name", exact: true })
+    .fill("Evening");
+  await saveButton.click();
+  await expect(
+    page.getByRole("button", { name: "Load look Evening", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("slider", { name: "Height", exact: true }).press("Home");
+  await page.getByRole("tab", { name: "Hair", exact: true }).click();
+  await hair.fill("#abcdef");
+  await expect
+    .poll(() => readSave(page).then((s) => s.look?.hairColor))
+    .toBe("#abcdef");
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Load look Evening", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Load look Evening", exact: true })
+    .click();
+  await expect
+    .poll(() =>
+      readSave(page).then((s) => ({
+        look: s.look,
+        body: s.body,
+        swim: s.swim,
+      })),
+    )
+    .toEqual({ look: original.look, body: original.body, swim: original.swim });
+  await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
+    timeout: 150_000,
+  });
+  await page.screenshot({ path: "test-results/saved-looks-desktop.png" });
+  // Saving the same name replaces its snapshot without adding another entry.
+  await page.getByRole("tab", { name: "Hair", exact: true }).click();
+  await hair.fill("#654321");
+  await page
+    .getByRole("textbox", { name: "Look name", exact: true })
+    .fill("evening");
+  await saveButton.click();
+  await expect(
+    page
+      .getByRole("region", { name: "Saved looks", exact: true })
+      .getByRole("listitem"),
+  ).toHaveCount(1);
+  await hair.fill("#abcdef");
+  await page
+    .getByRole("button", { name: "Load look evening", exact: true })
+    .click();
+  await expect(hair).toHaveValue("#654321");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole("button", { name: "Load look evening", exact: true })
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/saved-looks-phone.png" });
+  await page
+    .getByRole("button", { name: "Delete look evening", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Load look evening", exact: true }),
+  ).toHaveCount(0);
+  await page.reload();
+  await expect(
+    page.getByRole("region", { name: "Saved looks", exact: true }),
+  ).toContainText("No saved looks yet.");
 });
 
 test("dressing room isolates the character and saves unrestricted colors", async ({
