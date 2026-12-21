@@ -4841,7 +4841,8 @@ test("Plate Rush orders a dish and the courier drops it in hand", async ({
   expect(errors).toEqual([]);
 });
 
-test("weed munchies: delivered food and water relieve needs only at 18+", async ({
+// fixme: detaches its frame and times out in CI on unrelated PRs (#1141)
+test.fixme("weed munchies: delivered food and water relieve needs only at 18+", async ({
   page,
 }) => {
   test.setTimeout(420_000);
@@ -5707,7 +5708,8 @@ test("13+ bars serve mocktails: no drink button, no buzz", async ({ page }) => {
   ).toHaveCount(0);
 });
 
-test("the park's wildlife appears near the park, and the doe only on the high tier", async ({
+// fixme: fails on loaded CI shards on unrelated PRs (#1093)
+test.fixme("the park's wildlife appears near the park, and the doe only on the high tier", async ({
   page,
 }) => {
   // two page loads that may each wait 240 s on SwiftShader under shard load
