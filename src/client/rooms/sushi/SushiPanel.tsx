@@ -2,6 +2,7 @@
 // grabs on a press. The round's clock is ticked by SushiBelt in the scene, not
 // by this panel.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import {
   inReach,
@@ -21,7 +22,11 @@ export function SushiPanel(): JSX.Element {
   usePressKeys(s.on && !s.over, (t) => press(t), leave);
   if (!s.on)
     return (
-      <section className="game-panel" aria-label="Sushi Catch">
+      <Panel
+        title="Sushi Catch"
+        className="game-panel"
+        aria-label="Sushi Catch"
+      >
         <p className="game-call">
           Plates ride the belt past you, faster all the time. Grab the three
           your ticket wants; a wrong plate costs you. One minute.
@@ -33,13 +38,13 @@ export function SushiPanel(): JSX.Element {
         >
           Catch some sushi
         </button>
-      </section>
+      </Panel>
     );
   const t = secondsIn(now);
   const n = inReach(s.round, t);
   const left = Math.max(0, Math.ceil(ROUND_SECONDS - t));
   return (
-    <section className="game-panel" aria-label="Sushi Catch">
+    <Panel title="Sushi Catch" className="game-panel" aria-label="Sushi Catch">
       <p className="game-score" aria-label="Score">
         <span>{s.round.score} points</span>
         <span>{s.over ? "Time!" : `${left} s`}</span>
@@ -76,6 +81,6 @@ export function SushiPanel(): JSX.Element {
           {s.over ? "Done" : "Stop"}
         </button>
       </div>
-    </section>
+    </Panel>
   );
 }

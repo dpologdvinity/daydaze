@@ -2,6 +2,7 @@
 // Times are in tenths of a second; the race state lives in slideSession.ts and
 // this panel only renders it and forwards presses.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { BENDS, finishTenths } from "../../../game/speedSlide.ts";
 import { useNow, useEndOnUnmount, usePressKeys } from "../shared/useNow.ts";
@@ -26,7 +27,11 @@ export function SlidePanel(): JSX.Element {
   usePressKeys(s.phase === "sliding", (t) => press(t), leave);
   if (s.phase === "off")
     return (
-      <section className="game-panel" aria-label="Speed slide">
+      <Panel
+        title="Speed slide"
+        className="game-panel"
+        aria-label="Speed slide"
+      >
         <p className="game-call">
           Race the twin speed slides. Tuck as you hit each of the {BENDS} bends
           to cut the corner.
@@ -38,12 +43,12 @@ export function SlidePanel(): JSX.Element {
         >
           Race the slide
         </button>
-      </section>
+      </Panel>
     );
   const mine = finishTenths(s.run);
   const rival = rivalNow();
   return (
-    <section className="game-panel" aria-label="Speed slide">
+    <Panel title="Speed slide" className="game-panel" aria-label="Speed slide">
       <p className="game-score" aria-label="Score">
         <span>
           Bend {Math.min(s.run.length + (s.phase === "over" ? 0 : 1), BENDS)}/
@@ -84,6 +89,6 @@ export function SlidePanel(): JSX.Element {
       <button type="button" onClick={leave}>
         Climb out
       </button>
-    </section>
+    </Panel>
   );
 }

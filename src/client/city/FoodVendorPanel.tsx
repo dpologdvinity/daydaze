@@ -1,4 +1,5 @@
 // Accessible street-food menus use the existing saved wallet purchase callback.
+import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useRef, useState } from "react";
 import {
   FOOD_MENUS,
@@ -53,7 +54,8 @@ export function FoodVendorPanel({
   }, [near]);
   if (!near) return null;
   return (
-    <section
+    <Panel
+      title={FOOD_NAMES[near]}
       className="game-panel food-vendor-panel"
       aria-label={FOOD_NAMES[near]}
       data-food-counter={near}
@@ -88,6 +90,6 @@ export function FoodVendorPanel({
           </button>
         ))}
       </div>
-    </section>
+    </Panel>
   );
 }

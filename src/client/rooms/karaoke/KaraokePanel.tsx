@@ -3,6 +3,7 @@
 // stage (./Stage.tsx). Also ticks the session from its own animation-frame
 // clock, so the song runs even when the 3D view is paused.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { ONLINE } from "../../net/online.ts";
 import { answerDuet, duetAsk, listenForDuets } from "../../net/karaokeDuet.ts";
 import { useEffect, type JSX } from "react";
@@ -111,7 +112,7 @@ export function KaraokePanel(): JSX.Element {
   const yours = mine(s.song.length);
   if (ask.ask && (s.phase === "off" || s.phase === "over"))
     return (
-      <section className="game-panel" aria-label="Karaoke">
+      <Panel title="Karaoke" className="game-panel" aria-label="Karaoke">
         <p className="game-call" role="status">
           {ask.ask.name} wants to sing{" "}
           {songById(ask.ask.song)?.title ?? "a song"} with you. You&apos;ll
@@ -129,11 +130,11 @@ export function KaraokePanel(): JSX.Element {
             Not now
           </button>
         </div>
-      </section>
+      </Panel>
     );
   if (s.phase === "off")
     return (
-      <section className="game-panel" aria-label="Karaoke">
+      <Panel title="Karaoke" className="game-panel" aria-label="Karaoke">
         {(ask.asked || ask.note) && (
           <p className="game-call" role="status">
             {ask.asked ? `Waiting for ${ask.asked.name} to answer…` : ask.note}
@@ -147,10 +148,10 @@ export function KaraokePanel(): JSX.Element {
         <button type="button" className="game-main" onClick={start}>
           Sing a song
         </button>
-      </section>
+      </Panel>
     );
   return (
-    <section className="game-panel" aria-label="Karaoke">
+    <Panel title="Karaoke" className="game-panel" aria-label="Karaoke">
       <p className="game-score" aria-label="Score">
         <span>
           {score} points{duet ? ` · duet with ${duet.partner.name}` : ""}
@@ -206,6 +207,6 @@ export function KaraokePanel(): JSX.Element {
       <button type="button" onClick={leave}>
         Put the mic down
       </button>
-    </section>
+    </Panel>
   );
 }

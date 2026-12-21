@@ -1,4 +1,5 @@
 // Pointer/touch profile shaping with equivalent labeled keyboard sliders.
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   GLAZES,
@@ -39,7 +40,11 @@ export function PotteryPanel() {
   };
   if (state.phase === "idle" || state.phase === "done")
     return (
-      <section className="game-panel" aria-label="Clay Day pottery">
+      <Panel
+        title="Clay Day pottery"
+        className="game-panel"
+        aria-label="Clay Day pottery"
+      >
         <p className="game-call" role="status">
           {state.phase === "done"
             ? `Fired! ${state.saved?.score ?? 0}/100. Your latest piece is on your apartment shelf.`
@@ -64,11 +69,15 @@ export function PotteryPanel() {
         >
           Throw a pot
         </button>
-      </section>
+      </Panel>
     );
   const guide = TARGETS[state.target];
   return (
-    <section className="game-panel pottery-panel" aria-label="Clay Day pottery">
+    <Panel
+      title="Clay Day pottery"
+      className="game-panel pottery-panel"
+      aria-label="Clay Day pottery"
+    >
       <p className="game-call">
         Target: {state.target} · {result.score}/100 · symmetry {result.symmetry}
         % · wall {(result.thickness * 1000).toFixed(1)} mm
@@ -249,6 +258,6 @@ export function PotteryPanel() {
       <button type="button" onClick={() => pottery.set({ phase: "idle" })}>
         Leave the wheel
       </button>
-    </section>
+    </Panel>
   );
 }

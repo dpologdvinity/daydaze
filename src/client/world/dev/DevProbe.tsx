@@ -22,6 +22,7 @@ import {
   objectBox,
   objectPath,
 } from "./sceneUtil.ts";
+import { cameraHold } from "../cameraHold.ts";
 import {
   actions,
   canvas,
@@ -123,6 +124,10 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       getCam: () => getCamOverride(),
       setCam: (spec: unknown) => setCamOverride(spec),
       clearCam: () => clearCamOverride(),
+      /** The camera's world position, for tests and the console. */
+      eye: () => get().camera.position.toArray(),
+      /** Who holds the camera (a room's shot), or null. */
+      hold: () => cameraHold.by,
       pinCam: () => {
         const { camera, controls } = get();
         const eye = camera.position;
