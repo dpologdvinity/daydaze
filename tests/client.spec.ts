@@ -949,21 +949,29 @@ test("the plus and minus keys and the wheel zoom from the wide view in to her fa
   await expect(canvas).toHaveAttribute("data-frames", "10", {
     timeout: 150_000,
   });
-  const distance = async () =>
-    Number(await canvas.getAttribute("data-cam-distance"));
+  // The rig writes data-cam-* only while a zoom glides, so before the first
+  // frame after a key it is absent (NaN, never "close"), and mid-glide it is
+  // a transient value that can already satisfy a one-sided bound.
+  const reading = async (name: string) =>
+    Number((await canvas.getAttribute(name)) ?? NaN);
+  const distance = () => reading("data-cam-distance");
   // + closes in, one press at a time, until her face fills the picture
   for (let i = 0; i < 12; i++) await page.keyboard.press("+");
-  await expect.poll(distance, { timeout: 60_000 }).toBeLessThan(1);
+  // the glide is over once a rendered frame later the distance has not moved
+  let last = { frames: -1, d: NaN };
+  const settled = async () => {
+    const next = { frames: await reading("data-frames"), d: await distance() };
+    const done = next.frames > last.frames && next.d === last.d;
+    last = next;
+    return done ? next.d : NaN;
+  };
+  await expect.poll(settled, { timeout: 60_000 }).toBeLessThan(1);
   await expect.poll(distance).toBeGreaterThan(0.5);
   // it comes round to her front at about eye level for the portrait
   await expect
-    .poll(async () => Number(await canvas.getAttribute("data-cam-front")), {
-      timeout: 30_000,
-    })
+    .poll(() => reading("data-cam-front"), { timeout: 30_000 })
     .toBeLessThan(20);
-  expect(Number(await canvas.getAttribute("data-cam-elevation"))).toBeLessThan(
-    15,
-  );
+  await expect.poll(() => reading("data-cam-elevation")).toBeLessThan(15);
   // typing a plus into the chat bar does not zoom
   const before = await distance();
   await page.getByPlaceholder("Say something").click();
