@@ -868,7 +868,7 @@ export function App() {
           <>
             <LazyPanel>
               <FriendsPanel
-                onGo={(room) => travel(room, ROOMS[room].spawn)}
+                onGo={(room, spawn) => travel(room, spawn ?? ROOMS[room].spawn)}
                 strictChat={save.settings.strictChat}
                 onStrictChat={setStrictChat}
                 save={save}

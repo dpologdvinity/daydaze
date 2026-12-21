@@ -10,6 +10,8 @@ import { RoomCopies } from "./RoomCopies.tsx";
 import { ReportsPanel } from "./ReportsPanel.tsx";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { mayEnter } from "../../game/age.ts";
+import { walkInArrival } from "../../game/city/walkIns.ts";
+import type { Spawn } from "../../game/roomTypes.ts";
 import { ADULT_OK } from "../adult.ts";
 import { friends, refreshFriends } from "./friends.ts";
 import { joinCopy, onlineSession } from "./online.ts";
@@ -31,7 +33,7 @@ export function FriendsPanel({
   save,
   onSave,
 }: {
-  onGo: (room: RoomId) => void;
+  onGo: (room: RoomId, spawn?: Spawn) => void;
   /** Mask swearing in others' chat, not just slurs. */
   strictChat: boolean;
   onStrictChat: (on: boolean) => void;
@@ -114,7 +116,9 @@ export function FriendsPanel({
                     }
                     joinCopy.room = at.roomId;
                     joinCopy.copy = at.copy;
-                    onGo(at.roomId);
+                    // a friend inside a walk-in: land inside its doorway
+                    const venue = shownVenue(at);
+                    onGo(at.roomId, walkInArrival(venue));
                   }}
                 >
                   Go to {f.name}

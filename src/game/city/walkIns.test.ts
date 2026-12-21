@@ -21,6 +21,7 @@ import {
   cityPoint,
   interiorsToMount,
   localPoint,
+  walkInArrival,
   walkInFor,
   venueFor,
   walkInVenueAt,
@@ -267,4 +268,19 @@ test("venueFor keys the city by the walk-in she stands in and every other room b
   assert.equal(venueFor("karaoke", null), "karaoke");
   // a stale walk-in venue from a city visit never leaks into another room
   assert.equal(venueFor("karaoke", "ramen-shop"), "karaoke");
+});
+
+test("a friend join lands inside each walk-in's doorway, facing in, and nowhere for other rooms", () => {
+  for (const w of WALK_INS) {
+    const at = walkInArrival(w.venue);
+    assert.ok(at, w.venue);
+    assert.equal(walkInVenueAt(...at.position), w.venue);
+    // facing opposite the facade's outward normal, so she looks into the room
+    const dot =
+      Math.sin(at.yaw) * w.aperture.normal[0] +
+      Math.cos(at.yaw) * w.aperture.normal[1];
+    assert.ok(dot < -0.99, `${w.venue} faces ${dot}`);
+  }
+  assert.equal(walkInArrival("amusement-park"), undefined);
+  assert.equal(walkInArrival("city"), undefined);
 });
