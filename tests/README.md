@@ -22,6 +22,7 @@ PRs run only the browser tests their changes can reach. On `main`, the Tests wor
 ## Notes
 
 - A new spec file in the client suite must call `recordTestMap(test)` like `client.spec.ts` and `dream-city.spec.ts` do.
+  It also caps a retry's timeout at 180 s (a first-attempt timeout is not retried at full budget).
 - Do not use `waitForTimeout`; wait on `data-*` attributes on the canvas (`data-frames` reaches `10`), and use role locators and the `?debug=1` room buttons.
 - Run only the tests you need locally (for example `npx playwright test -g "<title>"`), or use `gh workflow run browser-test.yml --ref <branch> -f grep="<title>"`. A cold first-run failure is usually a flake; rerun once.
 - Stop dev servers and delete `test-results/` when done.

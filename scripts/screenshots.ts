@@ -136,6 +136,25 @@ const blocksReady = async (page: Page) => {
     { timeout: 300_000 },
   );
 };
+/**
+ * Makes the page load as a first visit. An init script runs before the app
+ * reads its save on the one navigation, so no reload is needed. (Rewriting
+ * the save in the live page and then reloading raced the app's own save
+ * writes, which could put `onboarded: true` back and leave the walkthrough
+ * never shown: #844.) Added after the runner's own init script, so it wins.
+ */
+async function firstVisit(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const key = "daydaze-save-v1";
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+    const save: Record<string, unknown> =
+      typeof parsed === "object" && parsed !== null
+        ? Object.fromEntries(Object.entries(parsed))
+        : {};
+    localStorage.setItem(key, JSON.stringify({ ...save, onboarded: false }));
+  });
+}
+
 /** A shot with a saved pet: seeds the save, reloads and waits for the pet. */
 function petShot(
   name: string,
@@ -1486,6 +1505,14 @@ const SHOTS: {
     name: "precinct-door",
     query: "spot=city-precinct&view=full&dist=12&pitch=10",
   },
+  // spot placement: facades and street props seen from the sidewalk
+  ...(
+    ["patisserie", "pulse", "velvet-room", "aquarium", "arcade-square"] as const
+  ).map((id) => ({
+    name: `spot-${id}`,
+    // wide and tilted up so the facade and props fit, as precinct-door
+    query: `spot=${id}&view=full&dist=12&pitch=10`,
+  })),
   // a patrol shift under way: the call text, four handlers and the 2/8 count
   {
     name: "precinct-patrol",
@@ -3761,20 +3788,8 @@ const SHOTS: {
     // first-visit walkthrough card
     name: "onboarding",
     query: "room=city",
+    before: firstVisit,
     act: async (page) => {
-      await page.evaluate(() => {
-        const key = "daydaze-save-v1";
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-        const save: Record<string, unknown> =
-          typeof parsed === "object" && parsed !== null
-            ? Object.fromEntries(Object.entries(parsed))
-            : {};
-        localStorage.setItem(
-          key,
-          JSON.stringify({ ...save, onboarded: false }),
-        );
-      });
-      await page.reload();
       await expect(
         page.getByRole("dialog", { name: "Welcome to Daydaze" }),
       ).toBeVisible({ timeout: 120_000 });
@@ -3784,20 +3799,8 @@ const SHOTS: {
     // the walkthrough's look step: the starter grid
     name: "onboarding-looks",
     query: "room=city",
+    before: firstVisit,
     act: async (page) => {
-      await page.evaluate(() => {
-        const key = "daydaze-save-v1";
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-        const save: Record<string, unknown> =
-          typeof parsed === "object" && parsed !== null
-            ? Object.fromEntries(Object.entries(parsed))
-            : {};
-        localStorage.setItem(
-          key,
-          JSON.stringify({ ...save, onboarded: false }),
-        );
-      });
-      await page.reload();
       const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
       await welcome
         .getByRole("button", { name: "Next" })

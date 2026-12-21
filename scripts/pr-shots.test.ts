@@ -48,7 +48,7 @@ test("city, avatar and UI code each map to one representative shot", () => {
   assert.deepEqual(
     pickShots(
       [
-        "src/game/city/layout.ts",
+        "src/client/city/CityScene.tsx",
         "src/client/avatar/Doll.tsx",
         "src/client/ui/Hud.tsx",
       ],
@@ -347,6 +347,15 @@ test("walk-in rules, Overlay and RoomAudio attach the in-venue shot", () => {
     "src/client/RoomAudio.tsx",
   ]) {
     assert.ok(pickShots([f], real).includes("city-walk-in-karaoke"), f);
+  }
+});
+
+test("a change to spot placement attaches the registered spot shots", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  for (const file of ["spots", "layout", "poles", "clutter", "streetPieces"]) {
+    const got = pickShots([`src/game/city/${file}.ts`], known);
+    assert.ok(got.includes("spot-pulse"), file);
+    assert.ok(got.includes("spot-arcade-square"), file);
   }
 });
 

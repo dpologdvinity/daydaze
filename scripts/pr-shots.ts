@@ -243,10 +243,16 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
-  // Beachside's Meshy decor on the boardwalk deck (art/waterfront/README.md)
+  // spot placement, regulation poles, dressing and street props
   [
-    /^(src\/client\/city\/MeshyStreet\.tsx|src\/game\/city\/(beachsideDecor|boardwalk)(\.test)?\.ts|public\/models\/meshy\/beachside\/)/,
-    ["beachside-conch-shower", "beachside-shell-seat", "beachside-deck-wide"],
+    /^src\/(game\/city\/(spots|layout|poles|regulationPoles|clutter|streetPieces|dressing|furniture)(\.test)?\.ts|client\/city\/(CityFurniture|RegulationSigns)\.tsx)$/,
+    [
+      "spot-patisserie",
+      "spot-pulse",
+      "spot-velvet-room",
+      "spot-aquarium",
+      "spot-arcade-square",
+    ],
   ],
   // walk-in venue rules and what the HUD and audio show inside one
   [
@@ -350,6 +356,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^(src\/client\/rooms\/video\/MeshyDecor\.tsx|src\/game\/videoStore\.ts|public\/models\/meshy\/rewind-video\/)/,
     ["video-store", "video-store-moon"],
+  ],
+  // Beachside's Meshy decor on the boardwalk deck (art/waterfront/README.md)
+  [
+    /^(src\/client\/city\/MeshyStreet\.tsx|src\/game\/city\/(beachsideDecor|boardwalk)(\.test)?\.ts|public\/models\/meshy\/beachside\/)/,
+    ["beachside-conch-shower", "beachside-shell-seat", "beachside-deck-wide"],
   ],
   // Lagoon Links' Meshy decor (art/waterfront/README.md)
   [
