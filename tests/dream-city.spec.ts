@@ -224,7 +224,12 @@ for (const [name, at, center, button] of [
             near(at.cam, center[0], center[1], 60) &&
             // the show or tour has taken the camera: it left where it was
             Math.hypot(...at.cam.map((v, i) => v - before.cam[i])) > 0.5;
-          if (!ok) throw new Error(JSON.stringify(at));
+          if (!ok) {
+            const touring = await page
+              .getByRole("button", { name: "Back to the hall" })
+              .count();
+            throw new Error(JSON.stringify({ at, before, touring }));
+          }
           return true;
         },
         { timeout: 40_000 },
