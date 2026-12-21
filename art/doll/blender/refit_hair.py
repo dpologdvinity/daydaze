@@ -184,6 +184,15 @@ STYLES: dict[str, dict] = {
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"]},
     "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"]},
+    # _polybit_ (formerly Digital 3D Vision), CC-BY: strand ribbons made on
+    # a head (headMesh, 29 pieces, dropped after fitting by it)
+    "polybit-waves": {"src": "hair-sketchfab-polybit-long-wavy-hair-e4be2", "head": "headMesh", "tris": FULL},
+    "polybit-pony": {
+        "src": "hair-sketchfab-polybit-elegant-ponytail-b2d82",
+        "head": "headMesh",
+        "tris": FULL,
+        "swing": (0.0, 0.07, -0.05),
+    },
 }
 
 TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))
