@@ -27,6 +27,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 outfits = importlib.import_module("doll_outfits")
+footwear = importlib.import_module("footwear")
 
 # a unit square on the XY plane, one quad, weights one bone per corner pair
 pos = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], dtype=float)
@@ -356,5 +357,35 @@ for poly in cyl.data.polygons:
 for loop in cyl.data.loops:
     assert np.isclose(uvs[loop.index].uv[1], cyl.data.vertices[loop.vertex_index].co.z, atol=1e-5), "v is not the height"
 bpy.data.objects.remove(cyl, do_unlink=True)
+
+# a heeled shoe's foot pose points the foot down: tuck_foot pulls the posed
+# skin toward the POSED foot's axis, never back up toward the flat rest
+# foot's (which lifted the toes out through a knee-high boot's instep, #769)
+foot_bones = {
+    f"mixamorig:{side}{bone}": SimpleNamespace(head_local=(x, y, z))
+    for side, x in (("Left", 0.1), ("Right", -0.1))
+    for bone, y, z in (("Foot", 0.0, 0.08), ("ToeBase", -0.14, 0.02))
+}
+foot_ctx = SimpleNamespace(rig=SimpleNamespace(data=SimpleNamespace(bones=foot_bones)))
+# skin along the left foot's top, the ankle down to the toes, 1 cm above its axis
+ankle, toe = np.array([0.1, 0.0, 0.08]), np.array([0.1, -0.14, 0.02])
+rest = np.array([ankle + t * (toe - ankle) + (0, 0, 0.01) for t in np.linspace(0.2, 1.0, 9)])
+# the heel pose: the foot turned 20 degrees toes-down about the ankle
+a = np.radians(-20)
+turn = np.array([[1, 0, 0], [0, np.cos(a), np.sin(a)], [0, -np.sin(a), np.cos(a)]])
+posed = ankle + (rest - ankle) @ turn.T
+posed_toe = ankle + (toe - ankle) @ turn.T
+moved = posed + footwear.tuck_foot(foot_ctx, posed, rest)
+axis = posed_toe - ankle
+def off_axis(p):
+    t = (p - ankle) @ axis / (axis @ axis)
+    return np.linalg.norm(p - (ankle + t * axis))
+
+
+# the pull fades in below the ankle: no skin ends further off the posed
+# axis than it began, and the toes (pulled in full) end close to it
+for p in moved:
+    assert off_axis(p) <= 0.0101, f"tuck_foot drew posed skin {off_axis(p) * 1000:.1f} mm off the posed foot's axis"
+assert off_axis(moved[-1]) < 0.004, f"the toes stayed {off_axis(moved[-1]) * 1000:.1f} mm off the posed foot's axis"
 
 print("test_outfits: ok")

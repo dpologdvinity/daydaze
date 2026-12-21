@@ -16,13 +16,31 @@ def closed(name):
     return name not in OPEN
 
 
-def tuck_foot(ctx, coords):
-    """Move the part below the ankle toward the foot's lengthwise axis."""
+def tuck_foot(ctx, coords, rest=None):
+    """Move the part below the ankle toward the foot's lengthwise axis.
+
+    `rest` is `coords` before a heeled shoe's foot pose, if one was applied:
+    the ankle and toe joints then move as the rest point nearest each does,
+    so the skin is pulled toward the pointed foot's axis, not the flat rest
+    foot's (that lifted the toes out through a boot's instep, #769)."""
     bones = ctx.rig.data.bones
     move = np.zeros_like(coords)
+    tree = None
+    if rest is not None:
+        tree = KDTree(len(rest))
+        for i, p in enumerate(rest):
+            tree.insert(p, i)
+        tree.balance()
+
+    def posed(joint):
+        if tree is None:
+            return joint
+        _co, i, _d = tree.find(joint)
+        return joint + coords[i] - rest[i]
+
     for side, selected in (("Left", coords[:, 0] > 0), ("Right", coords[:, 0] <= 0)):
-        ankle = np.array(bones[f"mixamorig:{side}Foot"].head_local)
-        toe = np.array(bones[f"mixamorig:{side}ToeBase"].head_local)
+        ankle = posed(np.array(bones[f"mixamorig:{side}Foot"].head_local))
+        toe = posed(np.array(bones[f"mixamorig:{side}ToeBase"].head_local))
         points = coords[selected]
         axis = toe - ankle
         along = np.clip((points - ankle) @ axis / (axis @ axis), 0.12, 1.0)

@@ -515,8 +515,9 @@ def tuck(ctx, body, body_src, garment, name, pose=None):
             far, _n, _f, thick = inside.ray_cast(Vector(co[i] - normals[i] * 1e-3), Vector(-normals[i]))
             sink[i] = TUCK if far is None else min(TUCK, DEPTH * thick)
         behind[hidden] = True
+    rest = None
     if pose is not None:
-        co = co + pose
+        rest, co = co, co + pose
     bvh = BVHTree.FromObject(garment, bpy.context.evaluated_depsgraph_get())
     is_shoe = garment.name.startswith("Shoes")
     floor = min(v.co.z for v in garment.data.vertices) if not is_shoe else -1.0
@@ -557,7 +558,7 @@ def tuck(ctx, body, body_src, garment, name, pose=None):
     # carried collapsed skin out through the far side of the shin
     move = -normals * (sink * (1 - pulled / share))[:, None] + pull
     if is_shoe and footwear.closed(name):
-        foot = footwear.tuck_foot(ctx, co)
+        foot = footwear.tuck_foot(ctx, co, rest)
         lower = np.linalg.norm(foot, axis=1) > 0
         move[lower] = foot[lower]
     sk = body.shape_key_add(name=f"tuck_{name}", from_mix=False)
@@ -1566,7 +1567,7 @@ def into_shoes(ctx, garment, shoes):
                 push = np.maximum(push, total / degree)
             move = rays * push[:, None]
         if garment.name.startswith("Legwear") and footwear.closed(shoe):
-            foot = footwear.tuck_foot(ctx, co)
+            foot = footwear.tuck_foot(ctx, co, None if pose is None else base)
             lower = np.linalg.norm(foot, axis=1) > 0
             move[lower] = foot[lower]
         sk = garment.shape_key_add(name=f"in_{shoe}", from_mix=False)
