@@ -14,6 +14,7 @@ import type {
 import * as THREE from "three";
 import type { Look } from "../../../game/look.ts";
 import { HumanDoll } from "../human/HumanDoll.tsx";
+import { useKeyPan } from "../useKeyPan.ts";
 import { AppearanceEdits, type AppearancePart } from "../appearanceEdits.ts";
 import {
   defaultPartEdit,
@@ -50,6 +51,7 @@ type Props = {
 function Camera({ view }: { view: View }) {
   const controls = useRef<OrbitImpl>(null);
   const camera = useThree((s) => s.camera);
+  const home = useMemo(() => new THREE.Vector3(0, 1.05, 0), []);
   useEffect(() => {
     const portrait = view.framing === "face";
     const distance = portrait ? 0.95 : 3.3;
@@ -59,9 +61,11 @@ function Camera({ view }: { view: View }) {
       y,
       view.angle === "back" ? -distance : view.angle === "side" ? 0 : distance,
     );
-    controls.current?.target.set(0, y, 0);
+    home.set(0, y, 0);
+    controls.current?.target.copy(home);
     controls.current?.update();
-  }, [view, camera]);
+  }, [view, camera, home]);
+  useKeyPan(controls, camera, home);
   return (
     <OrbitControls
       ref={controls}
