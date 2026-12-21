@@ -100,6 +100,7 @@ import * as RANGE from "./drivingRange.ts";
 import * as GYM from "./gym.ts";
 import * as STADIUM from "./stadium.ts";
 import * as MARINA from "./marina.ts";
+import { PARK_DECOR_BLOCKERS } from "./amusementParkDecor.ts";
 import * as COURTSIDE from "./courtside.ts";
 import * as CATWALK from "./catwalk.ts";
 import * as COVE from "./mermaidCove.ts";
@@ -261,6 +262,8 @@ const AMUSEMENT_PARK_BLOCKERS: readonly (readonly Vec2[])[] = [
   // food carts at the midway's back corners
   box(-12.4, -10.3, -10.6, -8.7),
   box(10.6, -10.3, 12.4, -8.7),
+  // the Meshy decor: the Starlight's station posts and queue portal
+  ...PARK_DECOR_BLOCKERS,
 ];
 
 // Water Park: a sunny deck in front of the wave pool (x -10..3, z -9.5..-1.5).

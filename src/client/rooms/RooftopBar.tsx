@@ -14,13 +14,17 @@ import type { Vec3 } from "../../game/amusementPark.ts";
 import {
   BAR,
   DJ_BOOTH,
+  FEATHER_BAR,
   FIRE,
   KIOSK,
   LOUNGE_CHAIRS,
+  PERGOLA,
+  PICNIC_AT,
   SOFA,
   STOOL_XS,
   STOOL_Z,
 } from "../../game/rooftop.ts";
+import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useDaylight } from "../city/daylight.ts";
 import { drink } from "../effects/drunk.ts";
@@ -37,6 +41,7 @@ import {
   RAIL_Z,
   STREET_Y,
 } from "./rooftop/build.ts";
+import { AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { hdr } from "./shared/materials.ts";
 import { NeonText, SCRIPT } from "./shared/Neon.tsx";
@@ -198,6 +203,40 @@ function FirePit() {
   );
 }
 
+/** The Meshy feather bar and star pergola, each in its own asset slot so a
+ * failed load leaves the deck as it was. Satin metals go black at night with
+ * no environment map to reflect, so their metalness is lowered. */
+function Decor() {
+  const [bx, bz] = FEATHER_BAR.at;
+  const [px, pz] = PERGOLA.at;
+  return (
+    <>
+      <AssetSlot>
+        <Prop
+          model="skylark-feather-bar"
+          dir={meshyDir("skylark-feather-bar")}
+          width={FEATHER_BAR.width}
+          depth={FEATHER_BAR.depth}
+          height={FEATHER_BAR.height}
+          metalness={0.2}
+          position={[bx, 0, bz]}
+        />
+      </AssetSlot>
+      <AssetSlot>
+        <Prop
+          model="skylark-star-pergola"
+          dir={meshyDir("skylark-star-pergola")}
+          width={2.57}
+          depth={2.11}
+          height={PERGOLA.height}
+          metalness={0.2}
+          position={[px, 0, pz]}
+        />
+      </AssetSlot>
+    </>
+  );
+}
+
 function Furniture() {
   const stools = useMemo(
     () => STOOL_XS.map((x) => [x, 0, STOOL_Z - 0.05, Math.PI] as const),
@@ -253,8 +292,7 @@ function Furniture() {
         width={1.8}
         depth={1.6}
         height={0.8}
-        position={[2.2, 0, 4.6]}
-        yaw={0.3}
+        position={[PICNIC_AT[0], 0, PICNIC_AT[1]]}
       />
       <Prop
         model="outdoor_table_chair_set_01"
@@ -275,7 +313,7 @@ function Furniture() {
           [-7.6, 0, -3.6, Math.PI / 2],
           [7.6, 0, -1.2, Math.PI / 2],
           [7.6, 0, 3.6, Math.PI / 2],
-          [2.4, 0, -5.5, 0],
+          [7.6, 0, -4.4, Math.PI / 2],
           [-4.4, 0, 6.4, 0],
         ]}
       />
@@ -344,6 +382,7 @@ export function RooftopBar({ onPick }: { onPick: PickHandler }) {
           </lineSegments>
         </>
       )}
+      <Decor />
       <SkylarkNpcs onDrink={orderCocktail} />
     </>
   );

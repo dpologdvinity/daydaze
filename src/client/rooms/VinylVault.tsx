@@ -6,19 +6,23 @@
 // (vinyl/build.ts) and the sleeves are one instanced mesh.
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type JSX } from "react";
+import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { BOOTH, BOUNDS, CLERK } from "../../game/vinylVault.ts";
+import { meshyDir } from "../../game/meshyModels.ts";
+import { BOOTH, BOUNDS, CLERK, SOUND_CROWN } from "../../game/vinylVault.ts";
 import { useReducedMotion } from "../motion.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { FootprintFallback } from "./shared/FootprintFallback.tsx";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { Prop } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { sleeveTexture, spineMesh } from "./real/shop.ts";
@@ -164,6 +168,35 @@ function Props() {
   );
 }
 
+/** The Meshy sound crown: an arch behind the counter's clerk (optional decor,
+ * so a failed load leaves the shop as it was). Metal is lowered: the room's
+ * light has little for it to reflect and it would render near black. */
+function SoundCrown(): JSX.Element {
+  const [x, z] = SOUND_CROWN.at;
+  // a failed load leaves plain boxes over the blockers, not invisible walls
+  return (
+    <AssetBoundary
+      fallback={
+        <FootprintFallback
+          footprints={SOUND_CROWN.legs}
+          height={2}
+          color="#5a3d78"
+        />
+      }
+    >
+      <Suspense fallback={null}>
+        <Prop
+          model="vinyl-vault-sound-crown"
+          dir={meshyDir("vinyl-vault-sound-crown")}
+          position={[x, 0, z]}
+          metalness={0.3}
+          {...SOUND_CROWN.fit}
+        />
+      </Suspense>
+    </AssetBoundary>
+  );
+}
+
 /**
  * Vinyl Vault on Gallery Row: charcoal walls under gig flyers, bins of
  * records to dig through, covers racked on the walls, a counter with two
@@ -208,6 +241,7 @@ export function VinylVault({ onPick }: { onPick: PickHandler }): JSX.Element {
       <PortalPads room={ROOMS["vinyl-vault"]} color="#ffe066" />
       <primitive object={shop} />
       <Props />
+      <SoundCrown />
       {/* a record spinning on the left deck */}
       <mesh ref={platter} position={[DECK_X[0], DECK_TOP + 0.02, DECK_Z]}>
         <cylinderGeometry args={[0.18, 0.18, 0.012, 32]} />
