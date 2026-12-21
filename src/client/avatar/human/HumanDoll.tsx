@@ -937,6 +937,8 @@ function hairMaterial(
   cutout: boolean,
   /** Strand cards shine; a pack style's scalp cap (`*_cap`) stays matte. */
   shine: boolean,
+  /** A source's own normal map, kept by refit_hair.py's `textures`. */
+  normalMap: THREE.Texture | null,
 ) {
   // hair over the back is seen edge-on: without anisotropic filtering the
   // blurred mip's alpha breaks into specks at the cut-out threshold
@@ -950,6 +952,7 @@ function hairMaterial(
   if (hsl.l < 0.1) base.setHSL(0.07, 0.6, 0.08);
   const material = new THREE.MeshStandardMaterial({
     map,
+    normalMap,
     color: base,
     vertexColors: shaded,
     // the shine comes from the bands; the base lighting stays soft (the
@@ -1494,6 +1497,7 @@ function buildPart(
               rich,
               cutout,
               strands,
+              old?.normalMap ?? null,
             )
           : hardware
             ? new THREE.MeshStandardMaterial(hardware)
