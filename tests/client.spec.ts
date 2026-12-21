@@ -5713,6 +5713,8 @@ test("the park's wildlife appears near the park, and the doe only on the high ti
   // two page loads that may each wait 240 s on SwiftShader under shard load
   test.setTimeout(540_000);
   const errors = collectErrors(page);
+  // data-wildlife is the count ParkWildlife decides to draw, set as soon as
+  // the player is near; it must not wait for the animals' models (#1093)
   // the low tier keeps one deer, one rabbit and the fox (wildlifeFor)
   await page.goto("/?quality=low&room=city&at=268,-279");
   await expect(page.locator("canvas")).toHaveAttribute("data-wildlife", "3", {
