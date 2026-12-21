@@ -128,3 +128,84 @@ test("bone names map to regions; split modes are recognized", () => {
   assert.equal(isSplitMode("regions"), true);
   assert.equal(isSplitMode("plane"), false);
 });
+
+test("a strip of connected quads is one piece beside a separate quad", () => {
+  const position: number[] = [];
+  const index: number[] = [];
+  // six quads sharing edges (one island), then one far away
+  for (let q = 0; q < 6; q++) {
+    const x = q;
+    position.push(x, 0, 0, x + 1, 0, 0, x + 1, 1, 0, x, 1, 0);
+    const b = q * 4;
+    index.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  position.push(50, 0, 0, 51, 0, 0, 51, 1, 0, 50, 1, 0);
+  index.push(24, 25, 26, 24, 26, 27);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  g.setIndex(index);
+  const pieces = splitGeometry(g, "islands", []);
+  assert.ok(pieces);
+  assert.deepEqual(
+    pieces.map((p) => triangles(p.geometry)),
+    [12, 2],
+  );
+});
+
+test("regions read the strongest of all four bone weights, and non-indexed meshes split too", () => {
+  // three triangles, no index; each follows a different one of the last slots
+  const g = new THREE.BufferGeometry();
+  const spots = [
+    [0, 0, 0, 1, 0, 0, 0, 1, 0],
+    [5, 0, 0, 6, 0, 0, 5, 1, 0],
+    [9, 0, 0, 10, 0, 0, 9, 1, 0],
+  ].flat();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(spots, 3));
+  const slots = [2, 3, 0];
+  const skinIndex: number[] = [];
+  const skinWeight: number[] = [];
+  for (const slot of slots)
+    for (let v = 0; v < 3; v++) {
+      skinIndex.push(0, 0, 0, 0);
+      skinIndex[skinIndex.length - 4 + slot] = slot;
+      skinWeight.push(0, 0, 0, 0);
+      skinWeight[skinWeight.length - 4 + slot] = 1;
+    }
+  g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skinIndex, 4));
+  g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(skinWeight, 4));
+  const pieces = splitGeometry(g, "regions", [
+    "mixamorigHips",
+    "mixamorigLeftArm",
+    "mixamorigHead",
+    "mixamorigRightLeg",
+  ]);
+  assert.ok(pieces);
+  assert.deepEqual(
+    pieces.map((p) => p.label),
+    ["head & neck", "hips", "right leg"],
+  );
+});
+
+test("a long chain of triangles joined newest-first is still one island", () => {
+  // each triangle (a_k, b_k, b_{k-1}) hangs the previous root under a new one
+  const position: number[] = [];
+  const index: number[] = [];
+  const steps = 10;
+  for (let k = 0; k < steps; k++) position.push(k, 0, 0, k, 1, 0);
+  for (let k = 1; k < steps; k++) index.push(2 * k, 2 * k + 1, 2 * (k - 1) + 1);
+  index.push(0, 1, 2); // a triangle on the first vertices, joined to the chain
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  g.setIndex(index);
+  // merge the chain and one far triangle into a single geometry
+  const merged = new THREE.BufferGeometry();
+  const all = [...position, 90, 0, 0, 91, 0, 0, 90, 1, 0];
+  merged.setAttribute("position", new THREE.Float32BufferAttribute(all, 3));
+  merged.setIndex([...index, 2 * steps, 2 * steps + 1, 2 * steps + 2]);
+  const pieces = splitGeometry(merged, "islands", []);
+  assert.ok(pieces);
+  assert.deepEqual(
+    pieces.map((p) => triangles(p.geometry)),
+    [steps, 1],
+  );
+});

@@ -337,3 +337,54 @@ test("a piece starts from its source mesh's edits, and a failed split can be tol
   assert.equal(piece.geometry.boundingBox?.min.y, 2);
   edits.dispose();
 });
+
+test("a skinned mesh splits into skinned pieces that share its skeleton and morph targets", () => {
+  const head = new THREE.Bone();
+  head.name = "mixamorigHead";
+  const arm = new THREE.Bone();
+  arm.name = "mixamorigLeftArm";
+  const geometry = twoQuads().geometry;
+  geometry.setAttribute(
+    "skinIndex",
+    new THREE.Uint16BufferAttribute(
+      [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+        1, 0, 0, 0, 1, 0, 0, 0,
+      ],
+      4,
+    ),
+  );
+  geometry.setAttribute(
+    "skinWeight",
+    new THREE.Float32BufferAttribute(new Array(8).fill([1, 0, 0, 0]).flat(), 4),
+  );
+  const mesh = new THREE.SkinnedMesh(
+    geometry,
+    new THREE.MeshStandardMaterial(),
+  );
+  mesh.name = "Shirt";
+  mesh.add(head, arm);
+  mesh.bind(new THREE.Skeleton([head, arm]));
+  const root = new THREE.Group();
+  root.add(mesh);
+  const edits = new AppearanceEdits();
+  edits.update({
+    version: 1,
+    bones: {},
+    splits: { "clothes:shirt/mesh:0:Shirt": "regions" },
+    parts: {},
+  });
+  edits.register("clothes:shirt", [mesh]);
+  const pieces = root.children.slice(1);
+  assert.deepEqual(
+    pieces.map((p) => p.name),
+    ["Shirt · head & neck", "Shirt · left arm"],
+  );
+  for (const piece of pieces) {
+    assert.ok(piece instanceof THREE.SkinnedMesh);
+    assert.equal(piece.skeleton, mesh.skeleton);
+    assert.equal(piece.morphTargetInfluences, mesh.morphTargetInfluences);
+  }
+  edits.dispose();
+  assert.equal(root.children.length, 1);
+});
