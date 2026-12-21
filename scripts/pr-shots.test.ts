@@ -332,3 +332,12 @@ test("a change to spot placement attaches the registered spot shots", () => {
     assert.ok(got.includes("spot-arcade-square"), file);
   }
 });
+
+test("real facade code adds storefront window shots", () => {
+  const known = [...KNOWN, "storefront-skylark", "storefront-galleria"];
+  assert.deepEqual(pickShots(["src/client/city/realFacade.ts"], known), [
+    "city-day",
+    "storefront-skylark",
+    "storefront-galleria",
+  ]);
+});

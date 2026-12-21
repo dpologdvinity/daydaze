@@ -1471,6 +1471,15 @@ const SHOTS: {
       await expect(page.getByRole("timer")).toContainText("Time left");
     },
   },
+  // storefront windows from the sidewalk, so facade PRs show their glass
+  {
+    name: "storefront-skylark",
+    query: "spot=skylark&view=full&dist=12&pitch=10",
+  },
+  {
+    name: "storefront-galleria",
+    query: "spot=galleria&view=full&dist=12&pitch=10",
+  },
   { name: "precinct", query: "room=precinct" },
   // the PRECINCT building and its door from the sidewalk
   {
