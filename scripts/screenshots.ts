@@ -4866,6 +4866,19 @@ const SHOTS: {
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d&${BEHIND}`,
     ),
   ]),
+  // pocolov's Hair 17 and Hair 16 with their own textures (refit_hair.py):
+  // front, back, on the man, and on the low tier for the cards' alpha sorting
+  ...[
+    ["", ""],
+    ["-back", `&${BEHIND}`],
+    ["-men", "&men=1"],
+    ["-low", "&quality=low"],
+  ].map(([suffix, extra]) =>
+    lineupShot(
+      `hair-pocolov${suffix}`,
+      `styles=mermaid,wispy-layers,mermaid,wispy-layers&colors=4a2a1c,1b1014,ff8a3d,d8c39a${extra}`,
+    ),
+  ),
   // the MakeHuman community styles (doll_hair.py COMMUNITY), front and back
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",
