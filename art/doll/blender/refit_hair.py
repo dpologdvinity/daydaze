@@ -184,6 +184,17 @@ STYLES: dict[str, dict] = {
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"]},
     "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"]},
+    # ComfDespL, CC-BY: "Low poly hair", a short coily crop drawn almost
+    # wholly in its alpha-cut texture on a 1.5k-triangle cap
+    "coily-crop": {"src": "hair-sketchfab-comfdespl-low-poly-hair-88abf", "textures": True, "lift": 0.003},
+    # Cinemorph.org (Slimysupz), CC-BY: "Realistic Brown 3D Hair", layered
+    # shoulder-length cards with wispy bangs; its diffuse is turned 90 degrees
+    # (KHR_texture_transform, moved into the UVs by _mapped)
+    "wispy-layers": {
+        "src": "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084",
+        "textures": True,
+        "lift": 0.003,
+    },
 }
 
 TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))
@@ -411,6 +422,22 @@ def _image_of(material):
     return None
 
 
+def _mapped(material, uvs):
+    """Per-loop UVs moved by the material's Mapping node, the importer's
+    form of KHR_texture_transform (a diffuse turned 90 degrees, say): the
+    exported hair has no such node, so the transform goes into the UVs."""
+    node = next((n for n in material.node_tree.nodes if n.type == "MAPPING"), None)
+    if node is None:
+        return uvs
+    if node.vector_type != "POINT":
+        raise ValueError(f"{material.name}: unsupported {node.vector_type} mapping")
+    loc, scale = (np.array(node.inputs[k].default_value[:2]) for k in ("Location", "Scale"))
+    angle = float(node.inputs["Rotation"].default_value[2])
+    c, s = math.cos(angle), math.sin(angle)
+    scaled = uvs * scale
+    return np.stack([c * scaled[:, 0] - s * scaled[:, 1], s * scaled[:, 0] + c * scaled[:, 1]], axis=1) + loc
+
+
 def _pixels(img, size=1024):
     """An image's RGBA texels, top row last, shrunk to at most `size` square
     (the client loads hair at 1024 px, and greying a 4K atlas takes minutes)."""
@@ -481,6 +508,8 @@ def load(src, opts):
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
             is_ref = _matches(ob.name, opts.get("ref", ()))
             img = None if opts.get("flat") or opts.get("strands") else _image_of(mat)
+            if img is not None and loops is not None:
+                loops = _mapped(mat, loops)
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
             pieces.append((piece_co, faces, loops, img, cap, is_ref))
