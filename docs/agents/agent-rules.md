@@ -39,6 +39,8 @@ bash scripts/trace-frames.sh <id> [test-title-grep]
 # Then Read the printed /tmp/trace-<id>/<title>/frame-*.jpg paths to see where the player stood.
 ```
 
+Rate limits: check `gh api rate_limit -q .resources.core` before a burst. Prefix dispatch and review reads with `bash docs/agents/scripts/gh-retry.sh` (e.g. `... gh-retry.sh workflow run ...`), which waits for the reset on a 403/429 and retries. Read a PR's threads, checks and reviews with one `gh pr view <n> --json ...` or one GraphQL query, not one call per item. When the quota is gone, do local work (code, local tests) until the reset instead of retrying.
+
 If a client browser shard is canceled right after its last test passes, check
 whether the job reached its 60-minute cap before publishing its results. If it
 did, rerun the failed jobs with `gh run rerun <id> --failed`.
