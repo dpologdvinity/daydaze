@@ -61,7 +61,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   tilt:   degrees about the left-right axis (positive tips the crown back)
 #   tris:   near-model triangle budget (default TRI_BUDGET)
 #   thin:   share of strand cards (loose mesh islands) to drop before decimating
-#   ribbons: (tolerance metres, widen, sides) for FiberMesh strand ribbons
+#   ribbons: (tolerance meters, widen, sides) for FiberMesh strand ribbons
 #           and tubes: each strand keeps only the rows its curl needs
 #           (ribbons.py), its kept rows `widen` times as wide, a tube every
 #           `sides`-th column; runs before `thin`, which then drops whole strands
@@ -579,7 +579,7 @@ def build_style(ctx, sid, opts):
                 m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.0
             mat_of[key] = len(materials)
             materials.append(m)
-        if "ribbons" in opts and not cap and not whole:
+        if "ribbons" in opts and uv is not None and not cap and not whole:
             fitted, fs, uv = ribbons.simplify(fitted, fs, uv, *opts["ribbons"])
         if opts.get("thin") and not cap and not whole:
             idx = thin(fs, 1 - opts["thin"], n)
