@@ -31,15 +31,15 @@ The local browser lock is a bottleneck (one CPU-rendered browser at a time). For
 ```bash
 git push -u origin <branch>      # feature branches may be pushed; never push main yourself
 # every gh call counts against one 5000-an-hour account limit shared by all agents: watch with --interval 60, never poll in a loop
-gh workflow run browser-test.yml --ref <branch> -f grep="<exact test title fragment>"
-gh run list --workflow browser-test.yml --branch <branch> -L 1   # then: gh run watch <id> --interval 60 --exit-status
+bash docs/agents/scripts/gh-retry.sh workflow run browser-test.yml --ref <branch> -f grep="<exact test title fragment>"
+bash docs/agents/scripts/gh-retry.sh run list --workflow browser-test.yml --branch <branch> -L 1   # then: gh run watch <id> --interval 60 --exit-status
 gh run view <id> --log-failed     # on failure; artifacts: gh run download <id>
 # Diagnose a red browser test (samples screencast frames + data-* lines from error-context.md):
 bash scripts/trace-frames.sh <id> [test-title-grep]
 # Then Read the printed /tmp/trace-<id>/<title>/frame-*.jpg paths to see where the player stood.
 ```
 
-Rate limits: check `gh api rate_limit -q .resources.core` before a burst. Prefix dispatch and review reads with `bash docs/agents/scripts/gh-retry.sh` (e.g. `... gh-retry.sh workflow run ...`), which waits for the reset on a 403/429 and retries. Read a PR's threads, checks and reviews with one `gh pr view <n> --json ...` or one GraphQL query, not one call per item. When the quota is gone, do local work (code, local tests) until the reset instead of retrying.
+Rate limits: check `gh api rate_limit -q .resources.core` before a burst. Prefix dispatch and review reads with `bash docs/agents/scripts/gh-retry.sh` (e.g. `... gh-retry.sh workflow run ...`), which waits for the reset on a 403/429 and retries. Read a PR's review threads, checks and reviews with one GraphQL query (`gh api graphql`; `gh pr view --json` has no review threads), not one call per item. When the quota is gone, do local work (code, local tests) until the reset instead of retrying.
 
 If a client browser shard is canceled right after its last test passes, check
 whether the job reached its 60-minute cap before publishing its results. If it
