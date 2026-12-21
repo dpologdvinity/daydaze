@@ -157,6 +157,12 @@ export const HAIR_STYLES = [
   { id: "side-tail", label: "Low side tail" },
   { id: "center-waves", label: "Center-part waves" },
   { id: "curled-ends", label: "Long with curled ends" },
+  // five sculpts from his "12 Real-time woman Hairstyles collection 09"
+  { id: "temple-braids", label: "Long with temple braids" },
+  { id: "curl-locks", label: "Layered flip with curls" },
+  { id: "crown-braid-curls", label: "Braided crown curls" },
+  { id: "ringlets", label: "Ringlets with side bangs" },
+  { id: "bubble-pigtails", label: "Bubble pigtails" },
   // and short cuts, locs and a man bun
   { id: "curtains", label: "Curtain bangs" },
   { id: "messy-fringe", label: "Messy fringe" },
