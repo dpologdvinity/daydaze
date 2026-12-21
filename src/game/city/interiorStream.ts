@@ -163,7 +163,8 @@ function rank(
     e.rank = 1;
     return;
   }
-  // a new room needs the mount radius, a mounted one holds to the release
+  // a new room needs the mount radius, a mounted one holds 8 m further (the
+  // release radius: 32 m on the low tier, whose reach is STREAM_MOUNT)
   const radius = e.mounted ? reach + (STREAM_RELEASE - STREAM_MOUNT) : reach;
   const distance = seenDistance(e, view);
   if (street && distance < radius) {

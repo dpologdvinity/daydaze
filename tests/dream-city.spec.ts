@@ -262,6 +262,9 @@ for (const venue of ["kamayan-hall"] as const) {
     );
     // a room, not a second city: its contents stay well under the frame's
     // draw call allowance (the budget test prices the rest)
+    // the room drew something, and not a second city
+    expect(calls).toBeGreaterThan(0);
+    expect(triangles).toBeGreaterThan(0);
     expect(calls).toBeLessThan(150);
     expect(errors).toEqual([]);
   });

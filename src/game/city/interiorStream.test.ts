@@ -33,6 +33,9 @@ function look(from: Vec2, to: Vec2, halfFov = FOV, pitch = 0): StreamView {
   };
 }
 
+/** The same view with the camera lifted to height `y`. */
+const raised = (v: StreamView, y: number): StreamView => ({ ...v, y });
+
 const venue = (id: string): WalkIn => {
   const w = WALK_INS.find((p) => p.venue === id);
   assert.ok(w, id);
@@ -282,7 +285,7 @@ test("a camera high over a footprint does not pin the room under it", () => {
   const w = venue("ramen-shop");
   const [a, , c] = w.footprint;
   const over: Vec2 = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
-  const view = { ...look(over, outFrom(w, 30)), y: 60 };
+  const view = raised(look(over, outFrom(w, 30)), 60);
   const away = outFrom(w, 40, 40);
   assert.deepEqual(
     new InteriorStreamer().update(view, away, 0, 1, STREAM_MOUNT),
@@ -323,7 +326,7 @@ test("a room in its grace period gives its slot to one that is wanted now", () =
 test("a camera far above a door does not take the near-plane exception", () => {
   const w = venue("ramen-shop");
   const above = outFrom(w, 1);
-  const view = { ...look(above, outFrom(w, 40, 40)), y: 30 };
+  const view = raised(look(above, outFrom(w, 40, 40)), 30);
   const away = outFrom(w, 40, 40);
   assert.deepEqual(
     new InteriorStreamer().update(view, away, 0, 1, STREAM_MOUNT),

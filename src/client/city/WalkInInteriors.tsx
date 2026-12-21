@@ -45,8 +45,8 @@ import type { Player } from "../world/PlayerController.tsx";
 import { useQuality } from "../world/quality.ts";
 import { walkInVisibility } from "./walkInVisibility.ts";
 
-/** The venues whose rooms are drawn right now; WalkInShells hides their
- * furnishing proxies. */
+/** The venues whose rooms have loaded and are drawn right now; WalkInShells
+ * hides their furnishing proxies (RoomReady). */
 export const mountedInteriors = createStore<{ venues: readonly RoomId[] }>({
   venues: [],
 });
@@ -135,6 +135,22 @@ function halfDiagonalFov(camera: THREE.Camera): number {
   return Math.atan(t * Math.hypot(1, camera.aspect));
 }
 
+/**
+ * Rendered inside a room's Suspense boundary, so its effect runs only once
+ * the room's contents have loaded: it tells `mountedInteriors` the room is
+ * drawn, and only then does WalkInShells hide the venue's furnishing proxy.
+ * A room still loading, or one that failed, leaves the proxy up.
+ */
+function RoomReady({ venue }: { venue: RoomId }): null {
+  useEffect(() => {
+    const others = () =>
+      mountedInteriors.get().venues.filter((v) => v !== venue);
+    mountedInteriors.set({ venues: [...others(), venue] });
+    return () => mountedInteriors.set({ venues: others() });
+  }, [venue]);
+  return null;
+}
+
 /** One venue's room at its placement, readied for the city each frame. */
 function Interior({
   venue,
@@ -157,7 +173,10 @@ function Interior({
       scale={[...INSET]}
     >
       <AssetBoundary>
-        <Suspense fallback={null}>{children}</Suspense>
+        <Suspense fallback={null}>
+          {children}
+          <RoomReady venue={venue} />
+        </Suspense>
       </AssetBoundary>
     </group>
   );
@@ -285,7 +304,6 @@ export function WalkInInteriors({
     );
     if (next === venues) return;
     setVenues(next);
-    mountedInteriors.set({ venues: next });
     // tests read which rooms are mounted (data-interiors)
     canvas.dataset.interiors = next.join(",");
   });
