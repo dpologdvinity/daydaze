@@ -330,3 +330,12 @@ test("the vending menu maps to a capture standing at the machine", () => {
     "vending-menu",
   ]);
 });
+
+test("real facade code adds storefront window shots", () => {
+  const known = [...KNOWN, "storefront-skylark", "storefront-galleria"];
+  assert.deepEqual(pickShots(["src/client/city/realFacade.ts"], known), [
+    "city-day",
+    "storefront-skylark",
+    "storefront-galleria",
+  ]);
+});
