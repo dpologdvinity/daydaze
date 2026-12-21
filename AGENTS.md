@@ -100,6 +100,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   synthesis falls short.
 - Record every downloaded 3D model, texture, animation or sound in
   `docs/assets.md` and `src/game/credits.ts` (a test checks they match).
+- Clothes fit the body, never the other way around: no garment may move,
+  shrink or reshape the doll's skin. Fit the garment to the body in Blender
+  (ease, weights) and hide the skin it covers (`tucks.ts`, `TUCK_HIDE`).
 - Render budget on the low tier: under 250 draw calls, under 300k triangles,
   at most 4 real lights. Instance; allocate nothing inside `useFrame`.
 - Every new place needs a `RoomId`, `ROOMS` and its key in `rooms.test.ts`,
