@@ -90,8 +90,10 @@ def vp21(mesh, **more):
     combed with the strand image. Each is fitted by the mannequin it was
     sculpted on (`row`), not by its own crown: a bun or top knot would set
     the crown's middle and slide the whole cut forward over the face, and
-    its back into the skull. The near model keeps every triangle (`FULL`)."""
-    return {"src": VP21, "keep": [mesh], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, **more}
+    its back into the skull. The near model keeps every triangle (`FULL`),
+    and every vertex stays 3 mm off our skin (`lift`), so no scalp shows."""
+    opts = {"src": VP21, "keep": [mesh], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003}
+    return opts | more
 
 
 V09 = "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--a2464"
