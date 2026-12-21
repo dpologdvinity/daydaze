@@ -1987,6 +1987,15 @@ const SHOTS: {
   { name: "salon", query: "room=salon" },
   { name: "laser-tag", query: "room=laser-tag" },
   { name: "market", query: "room=market" },
+  {
+    name: "vending-menu",
+    query: "room=market&at=7,-2.8",
+    act: async (page) => {
+      await expect(
+        page.getByRole("region", { name: "Vending machine" }),
+      ).toBeVisible({ timeout: 150_000 });
+    },
+  },
   { name: "paintball", query: "room=paintball" },
   { name: "music-studio", query: "room=music-studio" },
   { name: "zoo", query: "room=zoo" },
@@ -4844,6 +4853,21 @@ const SHOTS: {
     lineupShot(
       `hair-vp21-${i + 1}-back`,
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,3a6bff&${BEHIND}`,
+    ),
+  ]),
+  // Vincent Page's "12 Real-time woman Hairstyles collection 09"
+  // (refit_hair.py), front and back
+  ...[
+    "temple-braids,curl-locks,crown-braid-curls",
+    "ringlets,bubble-pigtails",
+  ].flatMap((styles, i) => [
+    lineupShot(
+      `hair-v09-${i + 1}`,
+      `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d`,
+    ),
+    lineupShot(
+      `hair-v09-${i + 1}-back`,
+      `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d&${BEHIND}`,
     ),
   ]),
   // the MakeHuman community styles (doll_hair.py COMMUNITY), front and back

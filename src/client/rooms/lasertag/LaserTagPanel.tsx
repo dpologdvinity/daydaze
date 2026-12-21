@@ -2,6 +2,7 @@
 // either TagGame session from ./session.ts, with each venue's own words. A
 // round is sixty seconds; a hit on you stuns you for a moment.
 
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import {
   ROUND_SECONDS,
@@ -36,7 +37,7 @@ function TagPanel({
   const { round } = s;
   if (s.phase === "off")
     return (
-      <section className="game-panel" aria-label={label}>
+      <Panel title={label} className="game-panel" aria-label={label}>
         <p className="game-call">{intro}</p>
         <button
           type="button"
@@ -46,11 +47,11 @@ function TagPanel({
         >
           {suitUp}
         </button>
-      </section>
+      </Panel>
     );
   const stunned = round.t < round.stunUntil;
   return (
-    <section className="game-panel" aria-label={label}>
+    <Panel title={label} className="game-panel" aria-label={label}>
       <p className="game-score" aria-label="Score">
         <span>{roundScore(round)} points</span>
         <span>{Math.ceil(ROUND_SECONDS - round.t)}s</span>
@@ -80,7 +81,7 @@ function TagPanel({
       <button type="button" onClick={game.leave}>
         Done
       </button>
-    </section>
+    </Panel>
   );
 }
 

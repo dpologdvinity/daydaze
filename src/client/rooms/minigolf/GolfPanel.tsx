@@ -3,6 +3,7 @@
 // Keeps its own copies of `typing` and `useNow` rather than the ones in
 // shared/useNow.ts.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import { HOLES, holeIndex, totals } from "../../../game/minigolf.ts";
 import {
@@ -128,11 +129,11 @@ export function GolfPanel(): JSX.Element {
 
   if (course.phase === "off")
     return (
-      <section className="game-panel" aria-label="Mini golf">
+      <Panel title="Mini golf" className="game-panel" aria-label="Mini golf">
         <button type="button" className="game-main" onClick={startRound}>
           Play a round
         </button>
-      </section>
+      </Panel>
     );
 
   const i = holeIndex(course.round);
@@ -148,7 +149,7 @@ export function GolfPanel(): JSX.Element {
   return (
     <>
       <Card />
-      <section className="game-panel" aria-label="Mini golf">
+      <Panel title="Mini golf" className="game-panel" aria-label="Mini golf">
         <p className="game-call" role="status">
           {course.phase === "rolling" ? "" : call}
         </p>
@@ -193,7 +194,7 @@ export function GolfPanel(): JSX.Element {
         <button type="button" className="game-leave" onClick={leaveCourse}>
           Leave the course
         </button>
-      </section>
+      </Panel>
     </>
   );
 }

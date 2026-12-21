@@ -450,7 +450,9 @@ export function Overlay({
   useEffect(() => {
     if (panelOpen) {
       before.current ??= viewNow.current;
-      setView(tab === "face" || tab === "makeup" ? "face" : "full");
+      setView(
+        tab === "face" || tab === "makeup" || tab === "hair" ? "face" : "full",
+      );
     } else if (before.current) {
       setView(before.current);
       before.current = null;

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSceneReady } from "../world/ready.ts";
 
-/** How long the CSS fade runs before the veil leaves the page. */
+/** Cleanup grace period after the token-controlled CSS fade. */
 const FADE_MS = 600;
 
 /** Covers the canvas while a room loads and compiles, then fades away and

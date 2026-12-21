@@ -1,6 +1,7 @@
 // The carried pouch: a toggle that opens the list of what she holds, with a
 // "Use" button per item. 18+ only, and only when the pouch is not empty.
 
+import { Panel } from "../ui/kit/index.ts";
 import { useState, type JSX } from "react";
 import { activeTier } from "../../game/age.ts";
 import { ITEMS, totalOf, usable } from "../../game/inventory.ts";
@@ -11,7 +12,8 @@ export function PouchPanel(): JSX.Element | null {
   const [open, setOpen] = useState(false);
   if (!usable(activeTier(), inventory)) return null;
   return (
-    <section
+    <Panel
+      title="Pouch"
       className="game-panel pouch-panel"
       aria-label="Pouch"
       data-pouch="open"
@@ -37,6 +39,6 @@ export function PouchPanel(): JSX.Element | null {
           ))}
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
