@@ -3553,6 +3553,95 @@ const SHOTS: {
     },
   },
   {
+    // every online invite panel at once: party, card game, race, ride, emote
+    // and cook-off, each filled through its store so no second player is needed
+    name: "net-invites",
+    query: "room=city&view=full&online=1",
+    viewport: { width: 1280, height: 1000 },
+    before: async (page) => {
+      await page.route("**/api/**", (route) =>
+        route.fulfill({ status: 404, body: "{}" }),
+      );
+    },
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(async () => {
+        const who = (n: string) => ({ id: "u_" + n.repeat(20), name: "Vela" });
+        const [party, duel, race, ride, together, cook] = await Promise.all([
+          import("/src/client/net/party.ts"),
+          import("/src/client/net/duel.ts"),
+          import("/src/client/net/raceFriend.ts"),
+          import("/src/client/net/ride.ts"),
+          import("/src/client/net/together.ts"),
+          import("/src/client/net/cookOff.ts"),
+        ]);
+        party.party.set({ invite: who("a") });
+        duel.duel.set({ invite: { ...who("b"), seed: 1 } });
+        race.raceFriend.set({ ask: { ...who("c"), track: "neon-oval" } });
+        ride.ride.set({ offer: who("d") });
+        together.pairUp.set({ invite: { ...who("e"), e: "hug" } });
+        cook.cookOff.set({ invite: { ...who("f"), seed: 1 } });
+      });
+      for (const name of [
+        "Party invite",
+        "Card game invite",
+        "Race invite",
+        "Ride offer",
+        "Emote invite",
+        "Cook-off invite",
+      ])
+        await expect(page.getByRole("region", { name })).toBeVisible({
+          timeout: 60_000,
+        });
+    },
+  },
+  {
+    // a friend's card: race, do-together and report/block menus
+    name: "peer-card",
+    query: "room=city&view=full&online=1",
+    viewport: { width: 1280, height: 1000 },
+    before: async (page) => {
+      await page.route("**/api/**", (route) =>
+        route.fulfill({ status: 404, body: "{}" }),
+      );
+    },
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/net/peerCard.ts').then((m) => m.peerCard.set({ open: { id: 'u_' + 'a'.repeat(20), name: 'Vela' } }))",
+      );
+      await expect(
+        page.getByRole("region", { name: "Vela's card" }),
+      ).toBeVisible({ timeout: 60_000 });
+    },
+  },
+  {
+    // 18+ dev preview: dispensary menu with the pouch opened after a buy
+    name: "weed-shop-panel",
+    query: "room=green-haze&adult=1",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      const shop = page.getByRole("region", { name: "Dispensary" });
+      await shop.getByRole("button", { name: "Buy Sativa joint" }).click();
+      await page.getByRole("button", { name: "Pouch (1)" }).click();
+      await expect(
+        page.getByRole("button", { name: /^Use Sativa joint/ }),
+      ).toBeVisible({ timeout: 60_000 });
+    },
+  },
+  {
     // crazy eights card table against an NPC
     name: "card-table",
     query: "room=jail",

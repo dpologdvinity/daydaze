@@ -245,7 +245,22 @@ test("on-demand UI panels map to their respective shots", () => {
     "friends-panel",
     "card-table",
     "shoplift-panel",
+    "net-invites",
+    "peer-card",
+    "weed-shop-panel",
   ];
+  for (const [file, shot] of [
+    ["src/client/net/PartyPanel.tsx", "net-invites"],
+    ["src/client/net/DuelPanel.tsx", "net-invites"],
+    ["src/client/net/RacePanel.tsx", "net-invites"],
+    ["src/client/net/RidePanel.tsx", "net-invites"],
+    ["src/client/net/TogetherPanel.tsx", "net-invites"],
+    ["src/client/net/CookOffInvite.tsx", "net-invites"],
+    ["src/client/net/PeerCard.tsx", "peer-card"],
+    ["src/client/inventory/PouchPanel.tsx", "weed-shop-panel"],
+    ["src/client/inventory/WeedShopPanel.tsx", "weed-shop-panel"],
+  ] as const)
+    assert.deepEqual(pickShots([file], known), [shot]);
   assert.deepEqual(pickShots(["src/client/ui/CityMap.tsx"], known), [
     "city-map",
   ]);
