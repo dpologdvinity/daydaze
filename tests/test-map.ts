@@ -48,7 +48,8 @@ function watch(context: BrowserContext) {
  * to the timeout already active and wraps later calls.
  */
 export function capRetryTimeout(test: typeof base) {
-  test.beforeEach((_fixtures, info) => {
+  test.beforeEach(() => {
+    const info = test.info();
     if (info.retry === 0) return;
     const set = info.setTimeout.bind(info);
     set(retryTimeout(info.timeout));
