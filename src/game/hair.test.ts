@@ -41,6 +41,8 @@ test("loose cuts take the whole curl scale; braids and wraps keep their own", ()
   // a waist-length cut can be cut to mid-back, not to a crop
   assert.ok(hairFit("rapunzel").lengths.includes("mid-back"));
   assert.ok(!hairFit("rapunzel").lengths.includes("short"));
+  // miccall's hime cut is a shoulder-length bob, not a waist-length cut
+  assert.equal(nativeHair("hime-cut", "#000000").length, "shoulder");
 });
 
 test("a look without a hair code wears its style's own hair", () => {

@@ -159,7 +159,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "face-frame": ["1", "mid-back", "middle", "curtain", "loose"],
   "curl-updo": ["3a", "mid-back", "middle", "none", "tied"],
   "side-pony": ["1", "mid-back", "left", "none", "tied"],
-  "hime-cut": ["1", "waist", "none", "blunt", "loose"],
+  "hime-cut": ["1", "shoulder", "none", "blunt", "loose"],
   "high-bun-pony": ["1", "mid-back", "none", "none", "tied"],
   "straight-bangs": ["1", "mid-back", "none", "blunt", "loose"],
   "tousled-pony": ["2a", "mid-back", "none", "wispy", "tied"],
