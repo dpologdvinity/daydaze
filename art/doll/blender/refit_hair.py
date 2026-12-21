@@ -42,9 +42,18 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 # Style id -> options:
 #   src:    the download folder under DOWNLOADS (its extracted/scene.gltf)
 #   head:   name fragment of the model's own head mesh, to fit by (and drop)
+#   shift:  metres added to the `head` mesh's points: the same head stands
+#           at every place of a scene laid out as a grid, so one cap fits all
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
+#   lift:   metres of clearance every vertex keeps above the skin, measured
+#           along the skin's normal and eased into the vertices around it,
+#           for fringes sculpted to lie on another forehead (clear_of_skin's
+#           radial push misses a brow the hair hangs in front of)
+#   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
+#           only the loose islands whose middle lies in one of them, to cut
+#           one head of hair out of a mesh that merged several
 #   drop:   name fragments of meshes or materials to leave out (a mannequin's
 #           eyes, a stray backdrop card)
 #   cap:    name fragments of scalp-cap meshes: a matte, opaque material
@@ -72,6 +81,36 @@ VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
 # over as hair-<id>[-m]-lo.glb) makes a hand-built far twin for the two densest
 # sculpts, whose automatic fifth would cost 6.4k and 3.1k triangles per doll
 FULL = int(os.environ.get("HAIR_FULL", "40000"))
+V09 = "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--a2464"
+
+
+def v09(x, back=False):
+    """Collection 09's heads stand in two rows of six, 0.3 m apart along x
+    (front row at y 0, its hair below z 1.69; back row at y 0.3). Seven of
+    its twelve cuts share one merged mesh, hair13; these boxes pick the
+    islands of the head at `x`."""
+    if back:
+        return [((x - 0.15, 0.2, 0.0), (x + 0.15, 1.0, 3.0)), ((x - 0.15, -1.0, 1.69), (x + 0.15, 1.0, 3.0))]
+    return [((x - 0.15, -1.0, 0.0), (x + 0.15, 0.2, 1.69))]
+
+
+VPM2 = "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c"
+
+
+def vpm2(mesh, x, y):
+    """A cut of the male collection 02 standing at (x, y) in its scene,
+    fitted by hair12's scalp cap (at x 0, y -1) moved there."""
+    return {
+        "src": VPM2,
+        "keep": [mesh],
+        "head": "hair12cap",
+        "shift": (x, y + 1.0, 0.0),
+        "strands": True,
+        "tris": FULL,
+        "lift": 0.003,
+    }
+
+
 STYLES: dict[str, dict] = {
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
@@ -118,7 +157,7 @@ STYLES: dict[str, dict] = {
         "strands": True,
     },
     "man-bun": {
-        "src": "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c",
+        "src": VPM2,
         "keep": ["hair12_hair12"],
         "strands": True,
     },
@@ -143,6 +182,33 @@ STYLES: dict[str, dict] = {
     "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "strands": True, "tris": FULL},
     "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "strands": True, "tris": FULL},
     "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "strands": True, "tris": FULL},
+    # Vincent Page, CC-BY: five of the dense sculpts in "12 Real-time woman
+    # Hairstyles collection 09", same recipe (whole sculpt, strand image),
+    # its fringes lifted 3 mm off our brow (`lift`).
+    # Its other seven are skipped: five are untextured cards whose jagged
+    # edges show without their alpha maps, two repeat bobs we have
+    "temple-braids": {"src": V09, "keep": ["hair13"], "boxes": v09(-1.2), "strands": True, "tris": FULL, "lift": 0.003},
+    "curl-locks": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.9), "strands": True, "tris": FULL, "lift": 0.003},
+    "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
+    "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
+    "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
+    # Vincent Page, CC-BY: eleven more cuts of "FREE Male Fashion Hair
+    # collection 02" (hair12 is the man bun above), the same recipe as the
+    # 21-hairstyles cuts plus `lift`. The scene stands one head per cut in a
+    # 4 x 3 grid but ships only three of its scalp caps, so each cut is
+    # fitted by hair12's cap moved to its place (`shift`); the two fades
+    # keep their own caps as the shaved sides and fit by them
+    "flow": vpm2("hair01_", -1.2, 0.0),
+    "modern-mullet": vpm2("hair02_", -0.8, 0.0),
+    "textured-fringe": vpm2("hair03_", -0.4, 0.0),
+    "french-crop": vpm2("hair4_", 0.0, 0.0),
+    "messy-quiff": vpm2("hair05_", -1.2, -0.5),
+    "side-quiff": vpm2("hair06_", -0.8, -0.5),
+    "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
+    "bowl-cut": vpm2("hair08_", 0.0, -0.5),
+    "crop-fade": {"src": VPM2, "keep": ["hair09_", "hair9cap"], "ref": ["hair9cap"], "strands": True, "tris": FULL, "lift": 0.003},
+    "quiff-fade": {"src": VPM2, "keep": ["hair10_", "hair10cap"], "ref": ["hair10cap"], "strands": True, "tris": FULL, "lift": 0.003},
+    "long-slick": vpm2("hair11_", -0.4, -1.0),
     # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
     # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
     # name; Object_16 is a bare 64-vertex stub, left out
@@ -279,6 +345,41 @@ def clear_of_body(ctx, co, clearance=0.004):
     return out
 
 
+def lift_off_skin(ctx, co, faces, clearance, rounds=10):
+    """Moves hair that sits closer than `clearance` to the skin (or under it)
+    out along the skin's normal, and eases the move into the vertices
+    around it over `rounds` rings, so a fringe lifts off the brow as one
+    piece instead of crumpling where only its inner side was pushed."""
+    body = [tuple(int(i) for i in f) for f in ctx.FACES["body"]]
+    bvh = BVHTree.FromPolygons([tuple(p) for p in ctx.PB], body)
+    need = np.zeros_like(co)
+    for n, v in enumerate(co):
+        hit = bvh.find_nearest(Vector(v), 0.03)
+        if hit[0] is None:
+            continue
+        gap = (Vector(v) - hit[0]).dot(hit[1])
+        if gap < clearance:
+            need[n] = np.array(hit[1]) * (clearance - gap)
+    # neighbors along the mesh's edges
+    src, dst = [], []
+    for f in faces:
+        for a, b in zip(f, f[1:] + f[:1]):
+            src += [a, b]
+            dst += [b, a]
+    src, dst = np.array(src), np.array(dst)
+    degree = np.maximum(np.bincount(src, minlength=len(co)), 1)[:, None]
+    need_len = np.linalg.norm(need, axis=1)
+    move = need.copy()
+    for _ in range(rounds):
+        avg = np.zeros_like(co)
+        np.add.at(avg, src, move[dst])
+        avg /= degree
+        # each vertex keeps its own need, or follows its neighbors if they move more
+        move = np.where((np.linalg.norm(avg, axis=1) > need_len)[:, None], avg, need)
+    print(f"  lift: {int((need_len > 0).sum())} vertices within {clearance * 1000:.0f} mm of skin")
+    return co + move
+
+
 # where a cap triangle is probed for skin poking through (barycentric): its
 # middle, the middle of each edge, and a point near each corner
 PROBES = np.array(
@@ -384,7 +485,7 @@ def load(src, opts):
         co = np.array([(rot @ (mw @ v.co))[:] for v in posed.vertices])
         ob.evaluated_get(deps).to_mesh_clear()
         if head_frag and _matches(ob.name, [head_frag]):
-            head.append(co)
+            head.append(co + np.array(opts.get("shift", (0.0, 0.0, 0.0))))
             continue
         if keep is not None and not _matches(ob.name, keep):
             continue
@@ -399,12 +500,22 @@ def load(src, opts):
             if not polys or (mat is not None and _matches(mat.name, opts.get("drop", ()))):
                 continue
             faces = [list(p.vertices) for p in polys]
+            piece_co = co
+            if "boxes" in opts:
+                polys = [polys[n] for n in in_boxes(co, faces, opts["boxes"])]
+                if not polys:
+                    continue
+                # only this head's vertices, or the other heads would set the fit
+                used = np.unique(np.concatenate([p.vertices[:] for p in polys]))
+                index = {int(v): n for n, v in enumerate(used)}
+                faces = [[index[v] for v in p.vertices] for p in polys]
+                piece_co = co[used]
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
             is_ref = _matches(ob.name, opts.get("ref", ()))
             img = None if opts.get("flat") or opts.get("strands") else _image_of(mat)
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
-            pieces.append((co, faces, loops, img, cap, is_ref))
+            pieces.append((piece_co, faces, loops, img, cap, is_ref))
     images = {id(p[3]): _pixels(p[3]) for p in pieces if p[3] is not None}
     pieces = [(co, f, uv, None if img is None else images[id(img)], cap, whole) for co, f, uv, img, cap, whole in pieces]
     for ob in added:
@@ -447,9 +558,9 @@ def bend(ctx, co, below, degrees):
     return out
 
 
-def thin(faces, keep_share, seed):
-    """Drops a share of the loose islands (strand cards), evenly at random,
-    so a dense card head keeps its outline on fewer triangles."""
+def islands(faces):
+    """Each face's loose island (a strand card, or a whole sculpt): the
+    root vertex of the faces it connects to."""
     parent = {}
 
     def root(i):
@@ -461,10 +572,30 @@ def thin(faces, keep_share, seed):
     for f in faces:
         for i in f[1:]:
             parent[root(i)] = root(f[0])
+    return [root(f[0]) for f in faces]
+
+
+def thin(faces, keep_share, seed):
+    """Drops a share of the loose islands (strand cards), evenly at random,
+    so a dense card head keeps its outline on fewer triangles."""
+    roots = islands(faces)
     rng = np.random.default_rng(seed)
-    islands = sorted({root(f[0]) for f in faces})
-    kept = {i for i in islands if rng.random() < keep_share}
-    return [n for n, f in enumerate(faces) if root(f[0]) in kept]
+    kept = {i for i in sorted(set(roots)) if rng.random() < keep_share}
+    return [n for n, r in enumerate(roots) if r in kept]
+
+
+def in_boxes(co, faces, boxes):
+    """Indices of the faces whose island's middle (the mean of its face
+    corners) lies inside any of `boxes`, each a (min, max) corner pair."""
+    roots = islands(faces)
+    total, count = {}, {}
+    for f, r in zip(faces, roots):
+        total[r] = total.get(r, 0) + co[f].sum(axis=0)
+        count[r] = count.get(r, 0) + len(f)
+    inside = {
+        r for r in total if any(np.all(total[r] / count[r] >= lo) and np.all(total[r] / count[r] <= hi) for lo, hi in boxes)
+    }
+    return [n for n, r in enumerate(roots) if r in inside]
 
 
 def build_style(ctx, sid, opts):
@@ -507,6 +638,8 @@ def build_style(ctx, sid, opts):
     if "bend" in opts:
         co = bend(ctx, co, *opts["bend"])
     co = clear_of_body(ctx, clear_of_skin(ctx, co))
+    if "lift" in opts:
+        co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)
     for m in materials:
         ob.data.materials.append(m)
