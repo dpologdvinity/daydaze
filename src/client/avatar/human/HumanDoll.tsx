@@ -69,6 +69,7 @@ import {
   type SwimLook,
 } from "../../../game/look.ts";
 import { garmentAsset, gripOf, SLOTS, wearOf } from "../../../game/wardrobe.ts";
+import { tieColor } from "../../../game/hair.ts";
 import { HandGrip } from "./grip.ts";
 import { getBuzz, getHangover, liveDrunk } from "../../effects/drunk.ts";
 import { getMeters } from "../../effects/high.ts";
@@ -971,6 +972,8 @@ type Tint = {
   alphaMap?: THREE.Texture | undefined;
   /** A cloth's fabric id (src/game/fabrics.ts); none keeps its own weave. */
   fabric?: string | undefined;
+  /** Hair only: the color of its bow or hair tie (its `_tie` material). */
+  tie?: string | undefined;
 };
 
 /** How a cloth catches light, by the Blender material it was cut from: its
@@ -1065,16 +1068,16 @@ function Part({
   const gltfLo = useGLTF(full ? url : lodOf(url));
   const rich = useQuality() !== "low";
   const { shadows } = useGraphics();
-  const { color, kind, alphaMap, fabric } = tint;
+  const { color, kind, alphaMap, fabric, tie } = tint;
   const lo = useMemo(
     () =>
       buildPart(
         gltfLo.scene,
         bones,
-        { color, kind, alphaMap, fabric },
+        { color, kind, alphaMap, fabric, tie },
         full && rich,
       ),
-    [gltfLo, bones, color, kind, alphaMap, fabric, full, rich],
+    [gltfLo, bones, color, kind, alphaMap, fabric, tie, full, rich],
   );
   // the full model, once it has been wanted and has loaded
   const [wantNear, setWantNear] = useState(false);
@@ -1143,10 +1146,16 @@ function NearPart({
   // the glossy hair shading and its soft-edge pass are for capable GPUs
   const rich = useQuality() !== "low";
   const { shadows } = useGraphics();
-  const { color, kind, alphaMap, fabric } = tint;
+  const { color, kind, alphaMap, fabric, tie } = tint;
   const part = useMemo(
-    () => buildPart(gltf.scene, bones, { color, kind, alphaMap, fabric }, rich),
-    [gltf, bones, color, kind, alphaMap, fabric, rich],
+    () =>
+      buildPart(
+        gltf.scene,
+        bones,
+        { color, kind, alphaMap, fabric, tie },
+        rich,
+      ),
+    [gltf, bones, color, kind, alphaMap, fabric, tie, rich],
   );
   useEffect(() => {
     castShadows(part.group, shadows);
@@ -1481,9 +1490,15 @@ function buildPart(
       }
       // a belt's buckle, rings and studs keep their metal, whatever the dye
       const hardware = HARDWARE[old?.name ?? ""];
+      // a hairstyle's bow or hair tie is dyed apart from the hair
+      const tie = tint.kind === "hair" && Boolean(old?.name.endsWith("_tie"));
       const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
-      const mat =
-        tint.kind === "hair"
+      const mat = tie
+        ? new THREE.MeshStandardMaterial({
+            color: tint.tie ?? tint.color,
+            roughness: 0.55,
+          })
+        : tint.kind === "hair"
           ? hairMaterial(
               tint.color,
               old?.map ?? null,
@@ -2555,7 +2570,11 @@ export function HumanDoll({
             key={parts.hair}
             url={parts.hair}
             bones={body.bones}
-            tint={{ color: look.hairColor, kind: "hair" }}
+            tint={{
+              color: look.hairColor,
+              kind: "hair",
+              tie: tieColor(look),
+            }}
             far={farParts}
             full={own}
             onMeshes={track("hair")}

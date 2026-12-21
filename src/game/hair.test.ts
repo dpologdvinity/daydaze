@@ -8,6 +8,7 @@ import {
   DENSITIES,
   FRINGES,
   FRIZZ,
+  HAIR_TIES,
   LENGTHS,
   PARTS,
   TECHNIQUES,
@@ -17,6 +18,7 @@ import {
   hairFit,
   hairOf,
   nativeHair,
+  tieColor,
   type HairLook,
 } from "./hair.ts";
 import { DEFAULT_LOOK, HAIR_STYLES, validateLook } from "./look.ts";
@@ -174,4 +176,19 @@ test("a code a style can't wear is refitted to the style", () => {
     nativeHair("hijab", "#000000"),
   );
   assert.equal(decodeHair(`${code}${"0".repeat(20)}`), null);
+});
+
+test("a style's bow or hair tie has its own color, its default until picked", () => {
+  assert.equal(HAIR_TIES["bow-braids"], "Bow color");
+  assert.equal(HAIR_TIES.waves, undefined);
+  const look = { ...DEFAULT_LOOK, hairStyle: "bow-braids" as const };
+  assert.match(tieColor(look), /^#[0-9a-f]{6}$/);
+  assert.notEqual(tieColor(look), look.hairColor);
+  assert.equal(tieColor({ ...look, tieColor: "#3a6bff" }), "#3a6bff");
+});
+
+test("looks carry an optional tie color through validateLook", () => {
+  assert.ok(validateLook({ ...DEFAULT_LOOK, tieColor: "#3a6bff" }));
+  assert.ok(!validateLook({ ...DEFAULT_LOOK, tieColor: "blue" }));
+  assert.ok(!validateLook({ ...DEFAULT_LOOK, tieColor: undefined }));
 });
