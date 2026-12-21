@@ -41,22 +41,22 @@ reviews_ready() {
     [[ $2 == completed:success || $2 == completed:skipped ]]
 }
 enabled=
-for _ in $(seq 1 60); do
+for _ in $(seq 1 30); do
   sha=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
   coderabbit=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=CodeRabbit" -q '(.check_runs[0] // {}) | (.status // "missing") + ":" + (.conclusion // "missing")' 2>/dev/null || echo missing)
   sourcery=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=Sourcery%20review" -q '(.check_runs[0] // {}) | (.status // "missing") + ":" + (.conclusion // "missing")' 2>/dev/null || echo missing)
   # Like automerge.yml: wait for every review thread to be resolved (>100 counts as open).
   open_threads=$(gh api graphql -F owner="${GH_REPO%/*}" -F name="${GH_REPO#*/}" -F num="$pr" -f query='query($owner:String!,$name:String!,$num:Int!){repository(owner:$owner,name:$name){pullRequest(number:$num){reviewThreads(first:100){totalCount nodes{isResolved}}}}}' -q '.data.repository.pullRequest.reviewThreads | if .totalCount > 100 then 1 else [.nodes[] | select(.isResolved|not)] | length end' 2>/dev/null || echo 1)
   reviews_ready "$coderabbit" "$sourcery" && [[ $open_threads == 0 ]] && gh pr merge "$pr" --auto --merge --match-head-commit "$sha" > /dev/null 2>&1 && { enabled=1; break; }
-  sleep 30
+  sleep 60
 done
 [ -n "$enabled" ] || { echo "$w NO-REVIEW: CodeRabbit: $coderabbit, Sourcery: $sourcery; auto-merge remains disabled"; exit 1; }
 echo "$w QUEUED PR #$pr (auto-merge on)"
 echo "For mapped visual changes, inspect and approve the current run's screenshots: gh pr checks $pr."
 review_link=
 last_threads=
-# a full browser run is ~35 min, and the line is one PR at a time: poll for up to 4 hours
-for _ in $(seq 1 240); do
+# a full browser run is ~35 min: check every 3 min (agents share one API limit) for up to 4 hours
+for _ in $(seq 1 80); do
   state=$(gh pr view "$pr" --json state,mergeStateStatus,autoMergeRequest -q '"\(.state) \(.mergeStateStatus) \(.autoMergeRequest != null)"')
   case $state in
     MERGED*) break ;;
@@ -91,7 +91,7 @@ for _ in $(seq 1 240); do
   else
     echo "$w REVIEW LOOKUP FAILED on PR #$pr; thread status is unknown" >&2
   fi
-  sleep 60
+  sleep 180
 done
 if [ "$(gh pr view "$pr" --json state -q .state)" = MERGED ]; then
   echo "$w MERGED PR #$pr"
