@@ -71,7 +71,7 @@ test("new eye and lip presets deform both bodies at both detail levels", () => {
 });
 
 // Every wardrobe garment ships for both builds at both detail levels, and
-// each body carries the tuck key marking the skin it covers (hidden, not moved).
+// each body carries the tuck key that sinks the skin under it.
 test("every garment ships fitted to both bodies, with its tuck key", () => {
   for (const m of ["", "-m"]) {
     for (const lo of ["", "-lo"]) {
