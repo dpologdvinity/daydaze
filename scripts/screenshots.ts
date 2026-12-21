@@ -141,7 +141,7 @@ const blocksReady = async (page: Page) => {
  * reads its save on the one navigation, so no reload is needed. (Rewriting
  * the save in the live page and then reloading raced the app's own save
  * writes, which could put `onboarded: true` back and leave the walkthrough
- * unshown: #844.) Added after the runner's own init script, so it wins.
+ * never shown: #844.) Added after the runner's own init script, so it wins.
  */
 async function firstVisit(page: Page): Promise<void> {
   await page.addInitScript(() => {
