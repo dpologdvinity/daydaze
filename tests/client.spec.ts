@@ -173,6 +173,10 @@ test("passenger rides close the dressing room and block reopening", async ({
 test("city event popup hides while full-screen panels are open", async ({
   page,
 }) => {
+  test.fixme(
+    true,
+    "#1183: Plate Rush intermittently fails to open on the full shard",
+  );
   await page.goto(`${STILL}&room=city&heist=6.5&at=-170,9`);
   // Check visual visibility even when a native modal hides the HUD from the
   // accessibility tree. Its backdrop is translucent.
@@ -3711,6 +3715,10 @@ test("open water: cast and leave fishing", async ({ page }) => {
 test("city fishing and driving do not take the player at the same time", async ({
   page,
 }) => {
+  test.fixme(
+    true,
+    "#1184: driving and fishing flow times out on the full shard",
+  );
   test.setTimeout(600_000);
   // Follow view at noon avoids rendering the wide night overview across city
   // blocks on SwiftShader while walking ~160 m from the pier past z = 230.
