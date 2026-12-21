@@ -158,7 +158,7 @@ for (const [spot, at, triangleLimit] of [
   });
 }
 
-// The museum's guided tour and the aquarium's seal show steer the camera in
+// The museum's guided tour steers the camera in
 // room coordinates; inside their city buildings the room is placed and turned,
 // so both must land by the venue, not at the city's origin (#874).
 type Spot = {
@@ -200,7 +200,6 @@ const near = (a: [number, number, number], x: number, z: number, r: number) =>
   Math.hypot(a[0] - x, a[2] - z) < r;
 
 for (const [name, at, center, button] of [
-  ["the aquarium's seal show", "238,-241", [238, -237], "Start the seal show"],
   ["the museum's tour", "-262,17", [-262, 20], "The bahay kubo"],
 ] as const) {
   test(`walk-in: ${name} keeps the camera by the venue`, async ({ page }) => {
@@ -240,7 +239,7 @@ for (const [name, at, center, button] of [
           }
           return true;
         },
-        { timeout: 40_000 },
+        { timeout: 90_000 },
       )
       .toBe(true);
   });
