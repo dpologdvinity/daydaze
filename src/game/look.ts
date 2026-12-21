@@ -58,6 +58,7 @@ export const HAIR_STYLES = [
   { id: "mid-straight", label: "Long straight layers" },
   { id: "mid-wavy", label: "Shoulder waves" },
   { id: "mid-curly", label: "Shoulder curls" },
+  { id: "curly-bob", label: "Fluffy curly bob" },
   { id: "pixie", label: "Pixie" },
   { id: "mermaid", label: "Mermaid waves" },
   { id: "shag", label: "Shaggy bob" },

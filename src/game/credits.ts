@@ -2325,7 +2325,15 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/89ed2c07a0d9418d9d6b231bedf2772a",
         usedFor:
-          "The Shoulder curls hairstyle, refitted to our heads by its hair cap (art/doll/blender/refit_hair.py).",
+          "The Shoulder curls hairstyle: hair cards refitted to our heads by their hair cap, with their own textures (the color greyed so hair color tints it, alpha and normal map) (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Curly Hair 2 (Angel)",
+        author: "continuumreed",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/a0f33a6307934f789cfc6d9e831e5852",
+        usedFor:
+          "The Fluffy curly bob hairstyle: hair cards refitted to our heads by their hair cap, with their own textures (the color greyed so hair color tints it, alpha and normal map) (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Pocolov Hair 17",

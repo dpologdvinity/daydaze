@@ -118,8 +118,22 @@ STYLES: dict[str, dict] = {
         "strands": True,
         "swing": (0.0, 0.07, -0.05),
     },
-    # continuumreed, CC-BY: shoulder-length spiral curls, fitted by their cap
-    "mid-curly": {"src": "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2", "ref": ["HairCap"]},
+    # continuumreed, CC-BY: hair cards over a scalp cap, each with its own
+    # textures (`textures`), fitted by the cap. Shoulder-length spiral curls
+    # (Curly Hair 1, "Beatrice") and a voluminous curly bob (Curly Hair 2,
+    # "Angel"), lifted off our brow
+    "mid-curly": {
+        "src": "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2",
+        "ref": ["HairCap"],
+        "textures": True,
+        "lift": 0.003,
+    },
+    "curly-bob": {
+        "src": "hair-sketchfab-continuumreed-curly-hair-2-angel-character-h-a0f33",
+        "ref": ["HAIRcap"],
+        "textures": True,
+        "lift": 0.003,
+    },
     # pocolov, CC-BY: long waves with a fringe
     "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_"},
     # Vincent Page (VincentFreelance), CC-BY: three cuts from two of his

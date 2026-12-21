@@ -4896,7 +4896,7 @@ const SHOTS: {
   // the styles refitted from Sketchfab hair (refit_hair.py STYLES), front and back
   ...[
     "twin-tails,buns,bantu-knots,hijab,turban",
-    "pixie,low-pony,mid-curly,mermaid",
+    "pixie,low-pony,mid-curly,curly-bob,mermaid",
   ].flatMap((styles, i) => [
     lineupShot(`hair-refit-${i + 1}`, `styles=${styles}&colors=${HAIR_COLORS}`),
     lineupShot(
