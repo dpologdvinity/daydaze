@@ -221,6 +221,13 @@ headings evenly around, named `-00` to `-NN`; needs `at=` or `spot=`) and
 `w=1920&h=1080` (the viewport; add `quality=high` for docs and store pages).
 An unknown name or a bad token fails the run before a browser starts.
 
+Before adding a registry entry for a new `spot=` or door shot, try two or three
+framings in one dispatch as raw queries (vary `dist`, `pitch`, `fov` and
+`height`; see `src/client/flags.ts`), e.g.
+`spot=city-precinct&dist=14&pitch=0.2 spot=city-precinct&dist=20&fov=50`.
+Keep the one that shows the whole facade, sign and door, with the avatar not
+covering it. `view=full` puts the camera on the avatar and can cut the sign off.
+
 ```bash
 gh workflow run screenshots.yml --ref feat/x -f shots="spot=pulse&turn=8 room=pulse&w=1920&h=1080&quality=high"
 ```

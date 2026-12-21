@@ -67,6 +67,11 @@ with the run ID and the `screenshot-review` environment ID from that run's
 `pending_deployments` response. Supplemental captures from a separate
 `screenshots.yml` run are available for diagnosis.
 
+For a new `spot=` or door shot, don't guess the camera: dispatch two or three
+raw-query framings in one `screenshots.yml` run before adding the registry
+entry, and pick the one that shows the whole facade, sign and door with the
+avatar not covering it ([framing tips](../dev-tools.md#screenshot-tokens)).
+
 Once a PR merges, `merged-shots.yml` commits its approved shots as JPEGs to the
 artifacts repo, grouped by ISO week and PR, with README galleries: the PR's
 description and linked issues, before/after pairs where `main`'s tour has a
