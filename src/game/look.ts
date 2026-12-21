@@ -136,7 +136,7 @@ export const HAIR_STYLES = [
   { id: "swept-waves", label: "Swept short waves" },
   { id: "face-frame", label: "Face-framing long" },
   { id: "curl-updo", label: "Curled half updo" },
-  { id: "side-pony", label: "Side-swept waves" },
+  { id: "side-pony", label: "Swept-back waves" },
   { id: "hime-cut", label: "Hime cut" },
   { id: "high-bun-pony", label: "High bun and tail" },
   { id: "straight-bangs", label: "Straight with bangs" },
