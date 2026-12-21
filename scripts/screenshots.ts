@@ -4866,6 +4866,18 @@ const SHOTS: {
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d&${BEHIND}`,
     ),
   ]),
+  // createaccess's "Braided Tied-back Short Hair" (refit_hair.py), front and
+  // back, on women and men
+  ...["", "men=1&"].flatMap((men) => [
+    lineupShot(
+      `hair-braided-tieback${men ? "-men" : ""}`,
+      `${men}styles=braided-tieback,braided-tieback,braided-tieback&colors=1b1014,4a2a1c,ff4fb3`,
+    ),
+    lineupShot(
+      `hair-braided-tieback${men ? "-men" : ""}-back`,
+      `${men}styles=braided-tieback,braided-tieback,braided-tieback&colors=1b1014,4a2a1c,ff4fb3&${BEHIND}`,
+    ),
+  ]),
   // the MakeHuman community styles (doll_hair.py COMMUNITY), front and back
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",
