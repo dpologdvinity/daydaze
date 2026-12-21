@@ -501,7 +501,11 @@ def tuck(ctx, body, body_src, garment, name, pose=None):
     pose it slides a centimeter or two off the skin beneath, and skin only
     4 mm behind it shows through. Any other skin near the cloth sinks just
     far enough to sit CLEAR behind its surface. Leg skin under cloth is also
-    drawn in toward the leg's axis (leg_pull)."""
+    drawn in toward the leg's axis (leg_pull).
+
+    The client never moves the skin by this key: it hides the vertices
+    whose offset is at least TUCK_HIDE (skinShading.ts), so the key is a
+    cover mask and the depths only decide what counts as covered."""
     co = np.array([v.co[:] for v in body.data.vertices])
     normals = np.array([v.normal[:] for v in body.data.vertices])
     sink = np.zeros(len(co))

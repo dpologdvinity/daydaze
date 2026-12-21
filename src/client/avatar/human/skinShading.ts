@@ -58,10 +58,14 @@ export function addLashCoverage(fragmentShader: string): string {
   return insert(fragmentShader, "#include <alphatest_fragment>", COVERAGE);
 }
 
-/** A garment's tuck is the body skin it covers (tucks.ts): a vertex whose
- * summed tuck offset is at least this long (meters) is hidden. The bodies'
- * keys fade to zero over the centimeter inside a garment's edge, so the
- * skin there stays, and only skin well under the cloth goes. */
+/** A garment's tuck marks the body skin it covers (tucks.ts): a vertex whose
+ * summed tuck offset is at least this long (meters) is hidden. The keys hold
+ * the old sink depth: 3 cm for skin the garment hides, up to 8 mm for skin
+ * at the cloth, fading to zero over the centimeter past its edge (so skin
+ * right past a hem that touches the body still carries a few mm). This is
+ * above the 2 mm quantization noise and below the sink at the cloth.
+ * shortcut: a depth threshold, not a true cover mask; replace when the
+ * bodies export a covered set (#1100). */
 export const TUCK_HIDE = 0.004;
 
 /* The body never moves to fit a garment: the garment is fitted to the
