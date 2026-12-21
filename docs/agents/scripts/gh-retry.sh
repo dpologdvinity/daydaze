@@ -8,7 +8,8 @@
 # a successful GraphQL response carrying a structured RATE_LIMITED error. Waits
 # get 0-14 s of jitter so agents do not retry in step and never pass
 # GH_RETRY_MAX_WAIT (900 s); a reset farther away fails at once with the original
-# error. Output is replayed byte for byte; stdin is replayed on every attempt.
+# error. Output is replayed byte for byte; stdin, read only when an arg asks for
+# it, is replayed on every attempt.
 # Env: GH_RETRY_TRIES (positive integer, default 4).
 set -u
 tries=${GH_RETRY_TRIES:-4}
@@ -17,8 +18,12 @@ max_wait=${GH_RETRY_MAX_WAIT:-900}
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-[ -t 0 ] || cat >"$tmp/in" # a pipe is read once, so keep it for the retries
-[ -t 0 ] && : >"$tmp/in" && interactive=1 || interactive=0
+# Read stdin only when gh is told to (`--input -`, `--body-file -`, `-F f=@-`):
+# an agent shell's open pipe never closes, so an unconditional `cat` would hang.
+: >"$tmp/in"
+for a in "$@"; do
+  case "$a" in - | *=@- | @-) cat >"$tmp/in"; break ;; esac # a pipe is read once, so keep it for the retries
+done
 
 # Quota that the call draws from, for the reset lookup.
 resource=core
@@ -27,7 +32,7 @@ for a in "$@"; do
 done
 
 for ((i = 1; i <= tries; i++)); do
-  if ((interactive)); then gh "$@" >"$tmp/out" 2>"$tmp/err"; else gh "$@" <"$tmp/in" >"$tmp/out" 2>"$tmp/err"; fi
+  gh "$@" <"$tmp/in" >"$tmp/out" 2>"$tmp/err"
   rc=$?
   limited=0
   if ((rc != 0)); then
