@@ -380,4 +380,14 @@ for p, side in zip(moved, (1, -1)):
 flat_box = low_box + (0, 0, 0.06)
 assert np.allclose(footwear.tuck_foot(foot_ctx, toes, flat_box), footwear.tuck_foot(foot_ctx, toes)), "a flat shoe moved the toe axis"
 
+# skin a cut shell covers sinks like the skin a downloaded garment hides
+# (#591: 8 mm wasn't enough once the cloth slid in a pose), fading out to
+# nothing at the cloth's edge so no hem opens a gap (#747)
+T = outfits.TUCK
+assert np.isclose(outfits.covered_sink(-0.002, -0.02, 0.3), T), "well-covered skin didn't sink in full"
+assert outfits.covered_sink(-0.002, 0.0, 0.3) == 0.0, "skin at the cloth's edge sank"
+assert np.isclose(outfits.covered_sink(-0.002, -outfits.EDGE / 2, 0.3), T / 2), "the sink doesn't fade over EDGE"
+assert np.isclose(outfits.covered_sink(-0.002, -0.02, 0.02), outfits.DEPTH * 0.02), "a thin limb sank past DEPTH of its thickness"
+assert outfits.covered_sink(0.02, -0.02, 0.3) == 0.0, "skin standing clear in front of the cloth sank"
+
 print("test_outfits: ok")

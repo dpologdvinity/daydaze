@@ -493,6 +493,18 @@ def leg_pull(ctx, body, co, covered, floor, share=LEG_PULL, ceil=np.inf):
     return pull, pulled
 
 
+def covered_sink(outside, aside, thick):
+    """How far skin a garment cut from a helper shell covers sinks: as far
+    as the skin a downloaded garment hides (TUCK, at most DEPTH of the body's
+    `thick`ness there), since shell cloth slides as far off the skin in a
+    pose (#591, #372). `outside` is the skin's height over the cloth along
+    its normal and `aside` how far past the cloth's edge it lies (tuck); the
+    sink fades out over EDGE to nothing at the edge, so a hem opens no gap."""
+    if outside >= CLEAR:
+        return 0.0
+    return min(TUCK, DEPTH * thick) * float(np.clip(-aside / EDGE, 0, 1))
+
+
 def tuck(ctx, body, body_src, garment, name, pose=None):
     """A body shape key sinking the skin a garment covers.
 
@@ -500,12 +512,15 @@ def tuck(ctx, body, body_src, garment, name, pose=None):
     body: the cloth's bone weights are a blend of its neighbors', so in a
     pose it slides a centimeter or two off the skin beneath, and skin only
     4 mm behind it shows through. Any other skin near the cloth sinks just
-    far enough to sit CLEAR behind its surface. Leg skin under cloth is also
-    drawn in toward the leg's axis (leg_pull)."""
+    far enough to sit CLEAR behind its surface, or, under cloth cut from a
+    helper shell (which hides no skin by list), as deep as hidden skin
+    (covered_sink). Leg skin under cloth is also drawn in toward the leg's
+    axis (leg_pull)."""
     co = np.array([v.co[:] for v in body.data.vertices])
     normals = np.array([v.normal[:] for v in body.data.vertices])
     sink = np.zeros(len(co))
     behind = np.zeros(len(co), bool)  # skin the cloth wraps
+    rest_co, inside = co, None
     if "deleted" in garment:
         hidden = np.where(np.isin(body_src, np.array(garment["deleted"], int)))[0]
         inside = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
@@ -519,6 +534,9 @@ def tuck(ctx, body, body_src, garment, name, pose=None):
         co = co + pose
     bvh = BVHTree.FromObject(garment, bpy.context.evaluated_depsgraph_get())
     is_shoe = garment.name.startswith("Shoes")
+    # cloth cut from a helper shell hides no skin by list: what it covers
+    # sinks by covered_sink instead
+    shell_cloth = "deleted" not in garment and not is_shoe
     floor = min(v.co.z for v in garment.data.vertices) if not is_shoe else -1.0
     # legwear may end on the leg: the skin above its top edge stays bare
     ceil = max(v.co.z for v in garment.data.vertices) if garment.name.startswith("Legwear") else np.inf
@@ -544,6 +562,10 @@ def tuck(ctx, body, body_src, garment, name, pose=None):
         aside = float(np.linalg.norm(p - np.array(loc) - outside * normals[i])) - abs(outside)
         if dist <= SNUG and outside > -CLEAR:
             sink[i] = max(sink[i], min(outside + CLEAR, 0.03) * float(np.clip(1 - aside / EDGE, 0, 1)))
+        if shell_cloth and dist <= SNUG and aside < 0:
+            inside = inside or BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
+            far, _n, _f, thick = inside.ray_cast(Vector(rest_co[i] - normals[i] * 1e-3), Vector(-normals[i]))
+            sink[i] = max(sink[i], covered_sink(outside, aside, TUCK / DEPTH if far is None else thick))
     # shoes ride on the same body next to the trousers and their keys add up:
     # a pull from the sole up would collapse the ankle the hem leaves bare
     # leg skin under cloth is drawn in to its leg's axis (its share of the
