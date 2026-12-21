@@ -547,6 +547,52 @@ test("arrow keys pan the character lab view", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("character lab view tools draw wireframe, isolate a piece, spin and save a transparent shot", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors = collectErrors(page);
+  await page.goto("/?lab=character&quality=low");
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "data-lab-ready",
+    "true",
+    { timeout: 150_000 },
+  );
+  await page.getByLabel("View", { exact: true }).selectOption("wireframe");
+  await page.getByLabel("Turntable").check();
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+  await page.locator("canvas").screenshot({
+    path: test.info().outputPath("character-lab-wireframe.png"),
+  });
+  await page.getByLabel("Turntable").uncheck();
+  await page.getByLabel("View", { exact: true }).selectOption("shaded");
+  await page.getByRole("button", { name: "Hair", exact: true }).click();
+  await expect(page.getByLabel("Piece", { exact: true })).not.toHaveValue("");
+  await page.getByLabel("Show only the selected piece").check();
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+  await page.locator("canvas").screenshot({
+    path: test.info().outputPath("character-lab-isolated.png"),
+  });
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Screenshot (transparent)", exact: true })
+    .click();
+  expect((await download).suggestedFilename()).toBe(
+    "daydaze-character-lab-transparent.png",
+  );
+  expect(errors).toEqual([]);
+});
+
 test("character lab splits a hair mesh into pieces and merges them back", async ({
   page,
 }) => {

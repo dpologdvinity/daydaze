@@ -63,6 +63,7 @@ import {
   VectorControl,
 } from "./LabControls.tsx";
 import { LabStage, type GizmoMode, type View } from "./LabStage.tsx";
+import { isViewMode, VIEW_MODES, type ViewMode } from "./viewTools.ts";
 import "./lab.css";
 
 const INITIAL = newSession(
@@ -280,6 +281,10 @@ export function CharacterLab() {
   const [background, setBackground] = useState("#242530");
   const [light, setLight] = useState(1);
   const [gizmo, setGizmo] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>("shaded");
+  const [isolate, setIsolate] = useState(false);
+  const [turntable, setTurntable] = useState(false);
+  const capture = useRef<(() => string) | null>(null);
   const [mode, setMode] = useState<GizmoMode>("translate");
   const [compare, setCompare] = useState(false);
   const [bare, setBare] = useState(false);
@@ -633,6 +638,10 @@ export function CharacterLab() {
               selected={selected}
               mode={mode}
               gizmo={gizmo}
+              viewMode={viewMode}
+              isolate={isolate}
+              turntable={turntable}
+              capture={capture}
               motion={motion}
               view={view}
               background={background}
@@ -695,6 +704,46 @@ export function CharacterLab() {
               }}
             >
               Screenshot
+            </button>
+          </div>
+          <div className="lab-toolbar">
+            <SelectControl
+              label="View"
+              value={viewMode}
+              options={VIEW_MODES}
+              onChange={(v) => {
+                if (isViewMode(v)) setViewMode(v);
+              }}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={isolate}
+                disabled={!selected}
+                onChange={(e) => setIsolate(e.target.checked)}
+              />{" "}
+              Show only the selected piece
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={turntable}
+                onChange={(e) => setTurntable(e.target.checked)}
+              />{" "}
+              Turntable
+            </label>
+            <button
+              onClick={() => {
+                const url = capture.current?.();
+                if (url) {
+                  const a = document.createElement("a");
+                  a.download = "daydaze-character-lab-transparent.png";
+                  a.href = url;
+                  a.click();
+                }
+              }}
+            >
+              Screenshot (transparent)
             </button>
           </div>
           <p role="status" className="lab-status">
