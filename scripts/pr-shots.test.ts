@@ -11,7 +11,14 @@ import {
   pickableShots,
 } from "./pr-shots.ts";
 
-const KNOWN = ["aquarium", "club-pulse", "city-day", "plaza", "hud-city"];
+const KNOWN = [
+  "city-walk-in-karaoke",
+  "aquarium",
+  "club-pulse",
+  "city-day",
+  "plaza",
+  "hud-city",
+];
 
 test("the picker reads both NUL-delimited and newline-delimited paths on stdin", () => {
   for (const delimiter of ["\0", "\n"]) {
@@ -321,7 +328,26 @@ test("pickableShots keeps the known names pickShots can attach", () => {
     [...KNOWN, "walk-feminine-short"],
     ["pulse", "plaza"],
   );
-  assert.deepEqual(got.sort(), ["city-day", "club-pulse", "hud-city", "plaza"]);
+  assert.deepEqual(got.sort(), [
+    "city-day",
+    "city-walk-in-karaoke",
+    "club-pulse",
+    "hud-city",
+    "plaza",
+  ]);
+});
+
+test("walk-in rules, Overlay and RoomAudio attach the in-venue shot", () => {
+  // the shot must really exist, or the CLI filters it out
+  const real = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.ok(real.includes("city-walk-in-karaoke"));
+  for (const f of [
+    "src/game/city/walkIns.ts",
+    "src/client/ui/Overlay.tsx",
+    "src/client/RoomAudio.tsx",
+  ]) {
+    assert.ok(pickShots([f], real).includes("city-walk-in-karaoke"), f);
+  }
 });
 
 test("real facade code adds storefront window shots", () => {

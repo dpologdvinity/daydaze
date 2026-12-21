@@ -222,7 +222,10 @@ headings evenly around, named `-00` to `-NN`; needs `at=` or `spot=`) and
 Always add `view=full` to a `spot=` token: without it the shot uses the default
 camera, not the full-facade framing the tour uses (`spot=<id>&view=full`).
 Tune the framing with `dist`, `pitch`, `fov` and `height` as needed.
-An unknown name or a bad token fails the run before a browser starts.
+An unknown name or a bad token fails the run before a browser starts. List
+the valid `spot=` ids first with
+`node --experimental-strip-types scripts/screenshots.ts --list-spots`; an
+unknown id's error names the close ones.
 
 Before adding a registry entry for a new `spot=` or door shot, try two or three
 framings in one dispatch as raw queries (vary `dist`, `pitch`, `fov` and
