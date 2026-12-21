@@ -6263,9 +6263,14 @@ test("hospital treatment charges once and recovery survives reload", async ({
 
 // Shared frames must keep their title and dismissal reachable while a tall
 // station scrolls, and preserve dialog names across the phone breakpoint.
+async function openPanelRoom(page: Page, buttonName: string) {
+  await page.goto(`${VELVET}&debug=1`);
+  await page.getByRole("button", { name: buttonName, exact: true }).click();
+}
+
 test("panel kit: a tall station scrolls within its frame", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
-  await page.goto(`${STILL}&room=espresso-lab`);
+  await openPanelRoom(page, "Go to Espresso Lab");
   const station = page.getByRole("region", { name: "Barista station" });
   await station.getByRole("button", { name: "Start a shift" }).click();
   const leave = station.getByRole("button", { name: "Clock out" });
@@ -6310,7 +6315,7 @@ test("panel kit: the apartment grid keeps every column inside its frame", async 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${STILL}&room=apartment`);
+  await openPanelRoom(page, "Go to Apartment");
   const apartment = page.getByRole("region", {
     name: "Decorate your apartment",
   });
@@ -6331,6 +6336,30 @@ test("panel kit: the apartment grid keeps every column inside its frame", async 
   }
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
   await page.screenshot({ path: "test-results/panel-kit-apartment-phone.png" });
+  await page.setViewportSize({ width: 640, height: 220 });
+  const shortBounds = await apartment.evaluate((element) => {
+    const { top, bottom, height } = element.getBoundingClientRect();
+    return { top, bottom, height };
+  });
+  expect(shortBounds.top).toBeGreaterThanOrEqual(0);
+  expect(shortBounds.bottom).toBeLessThanOrEqual(220);
+  expect(shortBounds.height).toBeGreaterThan(
+    await apartment
+      .locator(".ui-panel-head")
+      .evaluate((head) => head.getBoundingClientRect().height),
+  );
+  expect(
+    await apartment
+      .locator(".ui-panel-body")
+      .evaluate((body) => body.clientHeight),
+  ).toBeGreaterThan(0);
+  await apartment
+    .getByRole("button", { name: "Door: locked", exact: true })
+    .click();
+  await expect(
+    apartment.getByRole("button", { name: "Door: unlocked", exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: "test-results/panel-kit-apartment-short.png" });
 });
 
 test("panel kit: a failed apartment panel keeps Reload inside the viewport", async ({
@@ -6340,7 +6369,7 @@ test("panel kit: a failed apartment panel keeps Reload inside the viewport", asy
   await page.route("**/src/client/ui/ApartmentPanel.tsx*", (route) =>
     route.abort(),
   );
-  await page.goto(`${STILL}&room=apartment`);
+  await openPanelRoom(page, "Go to Apartment");
   const warning = page.getByRole("alert");
   await expect(warning).toContainText("didn't load");
   const reload = warning.getByRole("button", { name: "Reload", exact: true });
@@ -6377,7 +6406,7 @@ test("panel kit: the guard's card table stays clear of the jail frame", async ({
 test("panel kit: painting swatches keep their compact geometry on a phone", async ({
   page,
 }) => {
-  await page.goto(`${STILL}&room=gallery`);
+  await openPanelRoom(page, "Go to Gallery 44");
   const easel = page.getByRole("region", { name: "Easel" });
   await easel.getByRole("button", { name: "Paint at the easel" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -6454,7 +6483,7 @@ test("panel kit: an update and a prize keep both controls reachable", async ({
 test("panel kit: Garden tabs reserve space above controls at desktop and phone widths", async ({
   page,
 }) => {
-  await page.goto(`${STILL}&room=garden`);
+  await openPanelRoom(page, "Go to Community Garden");
   const panel = page.getByRole("region", { name: "Community Garden" });
   const tabs = page.getByRole("group", { name: "Garden options" });
   await expect(panel).toBeVisible();
@@ -6485,7 +6514,10 @@ test("panel kit: selected Farm and Garden tabs retain the frame text contrast", 
   page,
 }) => {
   for (const room of ["farm", "garden"]) {
-    await page.goto(`${STILL}&room=${room}`);
+    await openPanelRoom(
+      page,
+      room === "farm" ? "Go to Sunny Acres Farm" : "Go to Community Garden",
+    );
     const tabs = page.getByRole("group", {
       name: room === "farm" ? "Farm options" : "Garden options",
     });
