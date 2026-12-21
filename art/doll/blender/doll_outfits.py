@@ -557,7 +557,7 @@ def tuck(ctx, body, body_src, garment, name, pose=None):
     # carried collapsed skin out through the far side of the shin
     move = -normals * (sink * (1 - pulled / share))[:, None] + pull
     if is_shoe and footwear.closed(name):
-        foot = footwear.tuck_foot(ctx, co)
+        foot = footwear.tuck_foot(ctx, co, np.array([v.co[:] for v in garment.data.vertices]))
         lower = np.linalg.norm(foot, axis=1) > 0
         move[lower] = foot[lower]
     sk = body.shape_key_add(name=f"tuck_{name}", from_mix=False)

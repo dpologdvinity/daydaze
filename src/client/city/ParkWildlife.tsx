@@ -1,10 +1,13 @@
 // The park's wandering animals (game/city/parkWildlife.ts), reusing the zoo's
 // WanderingCreature. They exist only while the player is near the park, so
 // the city's draw budget elsewhere is untouched; the textured doe is skipped
-// on the low tier.
+// on the low tier. CityScene mounts this outside its big park Suspense, and the
+// models load behind their own boundary here: the count in canvas[data-wildlife]
+// then never waits on the trees, furniture or crowds (nor the models), which
+// under a loaded CI shard took minutes.
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useState, type JSX } from "react";
+import { Suspense, useEffect, useState, type JSX } from "react";
 import {
   wildlifeFor,
   WILDLIFE_Y,
@@ -33,7 +36,7 @@ export function ParkWildlife({
   }, [shown.length]);
   if (!near) return null;
   return (
-    <>
+    <Suspense fallback={null}>
       {shown.map((w, i) => (
         <WanderingCreature
           key={i}
@@ -46,6 +49,6 @@ export function ParkWildlife({
           player={player}
         />
       ))}
-    </>
+    </Suspense>
   );
 }

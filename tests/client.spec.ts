@@ -150,6 +150,66 @@ const roomTitle = (page: Page) => page.getByRole("heading", { level: 1 });
 const canvasOf = (page: Page) =>
   page.getByRole("img", { name: "3D room view" });
 
+/** Records what a page logs and fails to fetch, for `studioReady`; call it
+ * before `page.goto` so the load itself is on the record. */
+function watchPage(page: Page): string[] {
+  const seen: string[] = [];
+  page.on("console", (m) => seen.push(`${m.type()}: ${m.text()}`));
+  // cspell:disable-next-line
+  page.on("requestfailed", (r) =>
+    seen.push(`request failed: ${r.url()} ${r.failure()?.errorText ?? ""}`),
+  );
+  return seen;
+}
+
+/**
+ * Waits for the dressing room's preview to render ten frames. A hang here
+ * (#1151: `data-studio` stuck on "loading" for the whole timeout, then fine on
+ * the retry) leaves no trace, so on a timeout the failure prints what the
+ * page saw (`seen`, from `watchPage`): every console line and failed request,
+ * whether the WebGL context was lost, and how many animation frames fire in a
+ * second (0 means the render loop is dead).
+ */
+async function studioReady(page: Page, seen: string[], timeout = 150_000) {
+  try {
+    await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
+      timeout,
+    });
+  } catch (cause) {
+    const state = await page
+      .evaluate(async () => {
+        const canvas = document.querySelector("canvas");
+        const gl =
+          canvas?.getContext("webgl2") ?? canvas?.getContext("webgl") ?? null;
+        // counted on a plain timer, so a stopped frame loop still reports 0
+        let frames = 0;
+        const tick = () => {
+          frames++;
+          id = requestAnimationFrame(tick);
+        };
+        let id = requestAnimationFrame(tick);
+        await new Promise((done) => setTimeout(done, 1000));
+        cancelAnimationFrame(id);
+        return {
+          contextLost: gl?.isContextLost() ?? "no context",
+          visibility: document.visibilityState,
+          framesPerSecond: frames,
+          attributes: Object.fromEntries(
+            Object.entries(canvas?.dataset ?? {}).filter(([k]) =>
+              /studio|frames|avatar|calls/.test(k),
+            ),
+          ),
+        };
+      })
+      .catch((e: unknown) => `evaluate failed: ${String(e)}`);
+    throw new Error(
+      `the dressing room never became ready: ${JSON.stringify(state)}\n` +
+        seen.slice(-40).join("\n"),
+      { cause },
+    );
+  }
+}
+
 test("passenger rides close the dressing room and block reopening", async ({
   page,
 }) => {
@@ -173,11 +233,15 @@ test("passenger rides close the dressing room and block reopening", async ({
 test("city event popup hides while full-screen panels are open", async ({
   page,
 }) => {
-  test.fixme(
-    true,
-    "#1183: Plate Rush intermittently fails to open on the full shard",
-  );
+  // a cold city load plus three panels is over the default 180 s on a busy CPU
+  test.setTimeout(330_000);
   await page.goto(`${STILL}&room=city&heist=6.5&at=-170,9`);
+  // the city's first shader compile is synchronous on SwiftShader (no
+  // parallel-compile extension) and freezes the page, so a panel opened
+  // meanwhile (the lazy city map) renders only when it ends: wait for it
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
   // Check visual visibility even when a native modal hides the HUD from the
   // accessibility tree. Its backdrop is translucent.
   const popup = page.getByText("Heist at City Trust", { exact: true });
@@ -683,13 +747,12 @@ test("the closet shows unowned garments dimmed with shop price and opens the sho
 }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
+  const seen = watchPage(page);
   await page.goto(VELVET);
   await page
     .getByRole("button", { name: "Dressing room", exact: true })
     .click();
-  await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
-    timeout: 150_000,
-  });
+  await studioReady(page, seen);
   await page.getByRole("tab", { name: "Outfit", exact: true }).click();
   // an unowned boutique garment is visible in its row with price and shop link
   const shopButton = page.getByRole("button", {
@@ -721,13 +784,12 @@ test("the closet shows unowned whole outfits dimmed with shop price and opens th
 }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
+  const seen = watchPage(page);
   await page.goto(VELVET);
   await page
     .getByRole("button", { name: "Dressing room", exact: true })
     .click();
-  await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
-    timeout: 150_000,
-  });
+  await studioReady(page, seen);
   await page.getByRole("tab", { name: "Outfit", exact: true }).click();
   // an unowned boutique whole outfit is visible in the Outfit radiogroup with price and shop link
   const outfitButton = page
@@ -953,21 +1015,31 @@ test("the plus and minus keys and the wheel zoom from the wide view in to her fa
   await expect(canvas).toHaveAttribute("data-frames", "10", {
     timeout: 150_000,
   });
-  const distance = async () =>
-    Number(await canvas.getAttribute("data-cam-distance"));
+  // The rig writes data-cam-* only while a zoom glides, so before the first
+  // frame after a key it is absent (NaN, never "close"), and mid-glide it is
+  // a transient value that can already satisfy a one-sided bound.
+  const reading = async (name: string) =>
+    Number((await canvas.getAttribute(name)) ?? NaN);
+  const distance = () => reading("data-cam-distance");
   // + closes in, one press at a time, until her face fills the picture
   for (let i = 0; i < 12; i++) await page.keyboard.press("+");
-  await expect.poll(distance, { timeout: 60_000 }).toBeLessThan(1);
+  // the glide is over once three reads in a row (spread over some
+  // hundred ms) agree; data-frames stops counting at 10, so it cannot gate this
+  let last = NaN;
+  let same = 0;
+  const settled = async () => {
+    const d = await distance();
+    same = d === last ? same + 1 : 0;
+    last = d;
+    return same >= 2 ? d : NaN;
+  };
+  await expect.poll(settled, { timeout: 60_000 }).toBeLessThan(1);
   await expect.poll(distance).toBeGreaterThan(0.5);
   // it comes round to her front at about eye level for the portrait
   await expect
-    .poll(async () => Number(await canvas.getAttribute("data-cam-front")), {
-      timeout: 30_000,
-    })
+    .poll(() => reading("data-cam-front"), { timeout: 30_000 })
     .toBeLessThan(20);
-  expect(Number(await canvas.getAttribute("data-cam-elevation"))).toBeLessThan(
-    15,
-  );
+  await expect.poll(() => reading("data-cam-elevation")).toBeLessThan(15);
   // typing a plus into the chat bar does not zoom
   const before = await distance();
   await page.getByPlaceholder("Say something").click();
@@ -1254,6 +1326,9 @@ async function placeInCity(page: Page, [x, z]: readonly [number, number]) {
       )
         throw new Error("no dev player");
       Reflect.set(walk, "pos", [px, pz]);
+      // drop any walk in flight, or she keeps walking to the old target and
+      // the position read below races the walker (#1172)
+      Reflect.set(walk, "target", null);
       Reflect.set(before, "pos", [px, pz]);
       Reflect.apply(set, pos, [px, 0, pz]);
       Reflect.set(player, "acc", 0);
@@ -3765,6 +3840,9 @@ test("city fishing and driving do not take the player at the same time", async (
   // walk rounds the corner at (24, 256) toward x 64 without entering it
   // (#356); every room title seen on the way is kept.
   await placeInCity(page, [24, 262]);
+  // the teleport cancelled the pier's approach; ask for the car again so the
+  // route is planned from her new spot
+  await (await dockAction(page, "Drive your car")).click();
   const titles = new Set<string>();
   await expect
     .poll(
@@ -4855,8 +4933,10 @@ test("Plate Rush orders a dish and the courier drops it in hand", async ({
   expect(errors).toEqual([]);
 });
 
-// fixme: detaches its frame and times out in CI on unrelated PRs (#1141)
-test.fixme("weed munchies: delivered food and water relieve needs only at 18+", async ({
+// No page.screenshot here: the first capture after each page.clock.pauseAt takes
+// 30-60 s on an idle runner and 3x that under shard load, which blew the test
+// timeout (#1141). The layout is asserted with toBeInViewport instead.
+test("weed munchies: delivered food and water relieve needs only at 18+", async ({
   page,
 }) => {
   test.setTimeout(420_000);
@@ -4901,16 +4981,10 @@ test.fixme("weed munchies: delivered food and water relieve needs only at 18+", 
   await expect
     .poll(async () => Number(await hunger.getAttribute("value")))
     .toBeGreaterThan(initialHunger);
-  // Freeze time for screenshots, then resume it for the lazy-loaded dialog.
+  // Freeze time, then resume it for the lazy-loaded dialog.
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000));
-  await page.screenshot({
-    path: test.info().outputPath("weed-needs-desktop.png"),
-  });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(needs).toBeInViewport();
-  await page.screenshot({
-    path: test.info().outputPath("weed-needs-mobile.png"),
-  });
   await page.clock.resume();
   await (await fromMenu(page, "Plate Rush")).click();
   const app = page.getByRole("dialog", { name: "Plate Rush" });
@@ -4921,13 +4995,10 @@ test.fixme("weed munchies: delivered food and water relieve needs only at 18+", 
     })
     .click();
   await page.keyboard.press("Escape");
-  // Delivery is complete; freeze announcements through the remaining captures.
+  // Delivery is complete; freeze announcements through the remaining checks.
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000));
   await call(food, "tickDeliveries", [Date.now() + 120_000]);
   const held = page.getByRole("region", { name: "Held food" });
-  await page.screenshot({
-    path: test.info().outputPath("weed-food-tray-mobile.png"),
-  });
   await page.setViewportSize({ width: 568, height: 320 });
   await expect(page.locator(".food-tray")).toBeInViewport({ ratio: 1 });
   const courier = page
@@ -4943,9 +5014,6 @@ test.fixme("weed munchies: delivered food and water relieve needs only at 18+", 
   await held.getByRole("button", { name: "Eat it" }).scrollIntoViewIfNeeded();
   await expect(held.getByRole("button", { name: "Eat it" })).toBeInViewport({
     ratio: 1,
-  });
-  await page.screenshot({
-    path: test.info().outputPath("weed-food-tray-landscape.png"),
   });
   await held.getByRole("button", { name: "Eat it" }).click();
   await expect(
@@ -5729,13 +5797,14 @@ test("13+ bars serve mocktails: no drink button, no buzz", async ({ page }) => {
   ).toHaveCount(0);
 });
 
-// fixme: fails on loaded CI shards on unrelated PRs (#1093)
-test.fixme("the park's wildlife appears near the park, and the doe only on the high tier", async ({
+test("the park's wildlife appears near the park, and the doe only on the high tier", async ({
   page,
 }) => {
   // two page loads that may each wait 240 s on SwiftShader under shard load
   test.setTimeout(540_000);
   const errors = collectErrors(page);
+  // data-wildlife is the count ParkWildlife decides to draw, set as soon as
+  // the player is near; it must not wait for the animals' models (#1093)
   // the low tier keeps one deer, one rabbit and the fox (wildlifeFor)
   await page.goto("/?quality=low&room=city&at=268,-279");
   await expect(page.locator("canvas")).toHaveAttribute("data-wildlife", "3", {
