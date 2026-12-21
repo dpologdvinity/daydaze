@@ -38,7 +38,6 @@ export {
   PARTS,
   TECHNIQUES,
   decodeHair,
-  type HairCode,
 } from "./hairCode.ts";
 
 /** A doll's whole hair: the style, its dimensions and its color work. */
