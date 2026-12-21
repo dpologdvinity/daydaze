@@ -25,7 +25,7 @@ import {
   type Furniture,
 } from "../src/game/home/decor.ts";
 import { pickableShots } from "./pr-shots.ts";
-import { expandShots, shard } from "./shot-plan.ts";
+import { expandShots, shard, spotIds } from "./shot-plan.ts";
 import { waitForFrames } from "./wait-for-frames.ts";
 
 // `?debug=1` puts this on the page (src/client/world/reaction.ts).
@@ -4922,7 +4922,10 @@ const tourExtra = pickableShots(
     .map((d) => d.name),
 );
 
-if (process.argv[2] === "--matrix") {
+if (process.argv[2] === "--list-spots") {
+  // valid `spot=<id>` values, so callers can check ids before dispatching the workflow
+  console.log(spotIds().join("\n"));
+} else if (process.argv[2] === "--matrix") {
   // the workflow's plan: `--matrix "<tokens>" <shards>` prints
   // [{"shard":0,"shots":"<tokens>"}, ...]; a bad token fails here, before a browser starts
   const tokens = (process.argv[3] ?? "").split(/\s+/).filter(Boolean);
