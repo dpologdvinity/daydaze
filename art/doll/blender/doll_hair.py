@@ -39,6 +39,7 @@ COMMUNITY = {
     "sidebob": "toigo_inverted_bob",
     # Elvaerwyn, CC0
     "pigtails": "elvs_double_mh_braid",
+    "messy-french-braid": "elvs_unkempt_french_braid",
     # RehmanPolanski, CC0
     "messy-bun": "rehmanpolanski_hair_bun_brown",
     # Elvaerwyn, CC-BY
@@ -65,6 +66,8 @@ COMMUNITY = {
     # culturalibre after miccall, CC-BY
     "layered-long": "culturalibre_hair_17",
     "side-fringe": "culturalibre_hair_18",
+    # culturalibre after ucupumar's BlendSwap model, CC-BY
+    "spiky-pony": "culturalibre_hair_13",
     # the 2026 cuts (hair_roots.py grows them from the scalp), pinned one by
     # one in src/hair-community.json. brkurt, Faydaen, Umongus, Cortu and
     # culturalibre, CC0
@@ -91,9 +94,11 @@ PROXY |= {style: f"hair/{name}/{name}.mhclo" for style, name in COMMUNITY.items(
 RATIO = {
     "cornrows": 0.25,
     "top-knot": 0.4,
-    "layered-long": 0.6,
+    # ucupumar's sculpt is 34k triangles, smooth enough to keep its shape at
+    # under half (its far twin would otherwise be 7k)
+    "spiky-pony": 0.45,
     "slick-back": 0.65,
-    # the 2026 cuts authored past the near budget (about 8k triangles)
+    # the 2026 cuts, authored far denser than the hair around them
     "butterfly": 0.55,
     "bixie": 0.5,
     "slick-pony": 0.55,
@@ -106,8 +111,16 @@ RATIO = {
 # tail leaves the head, from the head joint (x, y back, z up), as
 # refit_hair.py's `swing`; it also gives the tie its hair-anchors.json ring
 SWING = {"slick-pony": (0.0, 0.05, 0.0), "half-up-pony": (0.0, 0.05, 0.07)}
-# texture contrast caps (proxy_hair) below the community default
-CONTRAST = {"pigtails": 0.12, "fishtail": 0.12}
+# community styles that keep their source's look: every triangle, the
+# diffuse greyed at its full detail with clean card edges
+# (refit_hair.grey_atlas), and no root-to-tip shading over the light
+# painted into it (_finish)
+SOURCE_TEXTURES = {"pigtails", "messy-french-braid", "fishtail", "layered-long", "spiky-pony"}
+# of those, the ones whose diffuse paints its light in broad bands and
+# patches (MakeHuman's braid01, near-black): proxies.flatten_light levels
+# it, or a light tint shows camouflage. (radius in texels of the 1024 px
+# copy refit_hair._pixels makes, log spread)
+LEVEL_LIGHT = {s: (16, 0.35) for s in ("pigtails", "messy-french-braid", "fishtail")}
 # textures with a highlight band painted across them (flatten_rows): where the
 # crown's cards map onto it, it shows as a pale patch in light colours (#371)
 FLAT_ROWS = {"mid-straight"}
@@ -532,12 +545,21 @@ def proxy_hair(ctx, style):
     that isn't a style but is a fetched MakeHuman hair (`hair/<name>/`) builds
     that hair as Hair_<name>, to try a model on before it gets a style id."""
     path = PROXY.get(style, f"hair/{style}/{style}.mhclo")
-    # community textures range from near-black to two-tone: cap their
-    # contrast so a tint doesn't break into dark and bright patches (the
-    # braids' crowns are painted in broad highlight bands: flatter still)
-    contrast = CONTRAST.get(style, 0.35 if style in COMMUNITY or style not in PROXY else None)
-    img = proxies.detail_texture(diffuse(path), 1024, contrast=contrast, flat_rows=style in FLAT_ROWS)
-    mat = proxies.textured(f"hair_{style}", img, alpha=True)
+    if style in SOURCE_TEXTURES:
+        px = refit_hair._pixels(bpy.data.images.load(os.path.join(proxies.ASSETS, diffuse(path))))
+        if style in LEVEL_LIGHT:
+            lum = px[..., :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+            px[..., :3] = proxies.flatten_light(lum, *LEVEL_LIGHT[style])[..., None]
+        img = refit_hair.grey_atlas(px, f"hair_{style}")
+        # a cut-out material like every community style's, opaque texels or
+        # not: the client gives hair its strand shine only on cut-out maps
+        mat = proxies.textured(f"hair_{style}", img, alpha=True)
+    else:
+        # community textures range from near-black to two-tone: cap their
+        # contrast so a tint doesn't break into dark and bright patches
+        contrast = 0.35 if style in COMMUNITY or style not in PROXY else None
+        img = proxies.detail_texture(diffuse(path), 1024, contrast=contrast, flat_rows=style in FLAT_ROWS)
+        mat = proxies.textured(f"hair_{style}", img, alpha=True)
     ob = proxies.build(ctx, f"Hair_{style}", path, mat, ratio=RATIO.get(style, 1.0))
     if style in SWING:
         swing(ctx, ob, ctx.JB["head"] + np.array(SWING[style]))
@@ -760,7 +782,8 @@ def builders():
 def _finish(ctx, parts, scalp):
     """Roots for every near model (hair_roots.py), then the root-to-tip
     shading every style gets but one that keeps its source's textures
-    (refit_hair's `textures`): their own light is baked in already."""
+    (refit_hair's `textures`, or SOURCE_TEXTURES here): their own light is
+    baked in already."""
     out = []
     for ob in parts:
         sid = ob.name.split("_", 1)[1]
@@ -769,7 +792,8 @@ def _finish(ctx, parts, scalp):
             print(f"roots {sid}: settled {shift * 1000:.1f} mm", flush=True)
         out.append(ob)
     for ob in out:
-        if not refit_hair.STYLES.get(ob.name.split("_", 1)[1], {}).get("textures"):
+        sid = ob.name.split("_", 1)[1]
+        if sid not in SOURCE_TEXTURES and not refit_hair.STYLES.get(sid, {}).get("textures"):
             shade_strands(ctx, ob)
     return out
 
