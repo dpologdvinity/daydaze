@@ -67,3 +67,12 @@ Don't run the full `npm run verify` locally. For quick local checks of one file 
 ## Processes (hard rule, 2026-11-07)
 
 Only ever kill PIDs you started yourself and recorded (capture `$!` at launch). Never kill by name or pattern (`pkill -f`), and never kill something because it uses CPU: the owner works on this machine, and an agent killed one of the owner's own jobs ("pt_main") on 2026-11-07.
+
+## PR speed (2026-12-20, from the #864 and #943 retros)
+
+1. Read Sourcery's review as soon as it posts and fix everything in one push, before CI runs again.
+2. Split a PR by slice (client, server, schema) so each gets few review comments and few CI restarts. Land a finished slice as its own PR instead of waiting on the rest, and keep a PR draft until the issue's "done when" is met.
+3. Never poll with `gh pr checks --watch`: it hits the API rate limit and blocks reading comments. Use `gh event listen` or one long sleep.
+4. Run `npm run types:server` once in each new worktree, and again before a merge commit (it runs the eslint hook over every file merged in from `main`). The type-aware eslint pre-commit hook fails the first commit without it, and takes 2 to 4 minutes, so batch commits.
+5. Measure on CI, not locally, when the machine is loaded. Check `uptime` first: a load average near 40 (other agents) makes local browser measurements useless.
+6. Try a new Playwright spec once against a local build before pushing it. A spec that waits on a counter refreshing every 30 frames times out on CI's software renderer and costs a full browser cycle.
