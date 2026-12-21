@@ -161,7 +161,11 @@ for (const [spot, at, triangleLimit] of [
 // The museum's guided tour and the aquarium's seal show steer the camera in
 // room coordinates; inside their city buildings the room is placed and turned,
 // so both must land by the venue, not at the city's origin (#874).
-type Spot = { player: [number, number, number]; cam: [number, number, number] };
+type Spot = {
+  player: [number, number, number];
+  cam: [number, number, number];
+  hold: unknown;
+};
 
 /** The player's and camera's world positions (dev build: `__dd`). */
 async function spot(page: Page): Promise<Spot> {
@@ -177,6 +181,7 @@ async function spot(page: Page): Promise<Spot> {
     const pos = get(get(dd, "player"), "pos");
     const toArray = get(pos, "toArray");
     const eye = get(dd, "eye");
+    const hold = get(dd, "hold");
     return {
       player: triple(
         typeof toArray === "function" ? Reflect.apply(toArray, pos, []) : null,
@@ -228,15 +233,7 @@ for (const [name, at, center, button] of [
             const touring = await page
               .getByRole("button", { name: "Back to the hall" })
               .count();
-            const hold = await page.evaluate(() => {
-              const dd: unknown = Reflect.get(window, "__dd");
-              const f =
-                typeof dd === "object" && dd !== null
-                  ? Reflect.get(dd, "hold")
-                  : null;
-              return typeof f === "function" ? Reflect.apply(f, dd, []) : "?";
-            });
-            throw new Error(JSON.stringify({ at, before, touring, hold }));
+            throw new Error(JSON.stringify({ at, before, touring }));
           }
           return true;
         },
