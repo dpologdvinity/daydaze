@@ -1,0 +1,21 @@
+# Installs Playwright's Chromium plus its system packages, tolerating a flaky
+# apt mirror (issue #841: packages.microsoft.com answered 403 and failed a shard).
+# Nothing the browser needs comes from the Microsoft repository, so the runner's
+# copy of it is removed before apt runs; the install is then retried a few times.
+name: Install Chromium
+description: Playwright chromium with --with-deps, immune to unrelated apt repository outages.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+          /etc/apt/sources.list.d/microsoft-prod.sources \
+          /etc/apt/sources.list.d/azure-cli.list \
+          /etc/apt/sources.list.d/azure-cli.sources
+        for attempt in 1 2 3; do
+          if npx playwright install --with-deps chromium; then exit 0; fi
+          echo "::warning::playwright install failed (attempt $attempt of 3)"
+          if [ "$attempt" -lt 3 ]; then sleep $((attempt * 15)); fi
+        done
+        exit 1
