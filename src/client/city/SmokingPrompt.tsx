@@ -2,6 +2,7 @@
 // spot (boardwalk bench, beach fire, rooftop) after dark at 18+, offers a prompt
 // to smoke a joint or take a puff from a vape if in inventory or available.
 
+import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import { activeTier, allows } from "../../game/age.ts";
 import type { RoomId } from "../../game/rooms.ts";
@@ -83,7 +84,8 @@ export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
   };
 
   return (
-    <section
+    <Panel
+      title={`Smoking Spot: ${spot.name}`}
       className="game-panel smoking-spot-panel"
       aria-label={`Smoking Spot: ${spot.name}`}
       data-smoking-spot={spot.id}
@@ -127,6 +129,6 @@ export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
           </button>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }

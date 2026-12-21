@@ -3,6 +3,7 @@
 // them and a visit to their place; sent). Refreshes every 20 seconds while
 // open; renders nothing offline.
 
+import { Panel } from "../ui/kit/index.ts";
 import { useEffect, type Dispatch, type JSX, type SetStateAction } from "react";
 import type { SaveV1 } from "../../game/save.ts";
 import { AccountPanel } from "./AccountPanel.tsx";
@@ -55,8 +56,13 @@ export function FriendsPanel({
     void done.then(() => refreshFriends()).catch(() => undefined);
   };
   return (
-    <section className="home-panel friends-panel" aria-label="Friends">
-      <h2>Friends</h2>
+    <Panel
+      title="Friends"
+      onClose={() => friends.set({ open: false })}
+      closeLabel="Close"
+      className="home-panel friends-panel"
+      aria-label="Friends"
+    >
       <AccountPanel save={save} onSave={onSave} />
       <RoomCopies />
       <ReportsPanel />
@@ -149,9 +155,6 @@ export function FriendsPanel({
           ))}
         </ul>
       )}
-      <button type="button" onClick={() => friends.set({ open: false })}>
-        Close
-      </button>
-    </section>
+    </Panel>
   );
 }

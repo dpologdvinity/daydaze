@@ -1,5 +1,6 @@
 // The gallery easel overlay: a small paint canvas (mouse or touch) whose
 // picture can be hung on the open wall.
+import { Panel } from "../../ui/kit/index.ts";
 import {
   useEffect,
   useRef,
@@ -43,7 +44,7 @@ export function PaintPanel(): JSX.Element {
 
   if (!easel)
     return (
-      <section className="game-panel" aria-label="Easel">
+      <Panel title="Easel" className="game-panel" aria-label="Easel">
         <p className="game-call">
           Paint something for the open wall. It stays up till you paint over it.
         </p>
@@ -54,7 +55,7 @@ export function PaintPanel(): JSX.Element {
         >
           Paint at the easel
         </button>
-      </section>
+      </Panel>
     );
 
   const at = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -93,7 +94,7 @@ export function PaintPanel(): JSX.Element {
     );
   };
   return (
-    <section className="game-panel easel" aria-label="Easel">
+    <Panel title="Easel" className="game-panel easel" aria-label="Easel">
       <canvas
         ref={canvas}
         className="easel-canvas"
@@ -151,6 +152,6 @@ export function PaintPanel(): JSX.Element {
       <p className="game-call" role="status">
         {note}
       </p>
-    </section>
+    </Panel>
   );
 }

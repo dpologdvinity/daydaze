@@ -815,16 +815,18 @@ export function App() {
     <ReducedMotionContext.Provider value={reducedMotion}>
       <main className="app">
         <LoadingVeil />
-        <PrizeCard />
-        <RankMoment
-          key={restores}
-          progression={save.progression}
-          muted={save.settings.muted}
-        />
+        <div className="status-cards">
+          <PrizeCard />
+          <RankMoment
+            key={restores}
+            progression={save.progression}
+            muted={save.settings.muted}
+          />
+          <UpdatePrompt />
+        </div>
         <LazyPanel>
           <StreakPanel streak={save.streak} />
         </LazyPanel>
-        <UpdatePrompt />
         <Collections
           visited={save.visited}
           wardrobe={save.wardrobe}

@@ -2,6 +2,7 @@
 // (claim, plant seeds, water, harvest), produce storage inventory,
 // and neighbor gardener interactions.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useState, type JSX } from "react";
 import {
   GARDEN_CROP_IDS,
@@ -61,7 +62,8 @@ export function GardenPanel(): JSX.Element {
   };
 
   return (
-    <div
+    <Panel
+      title="Community Garden"
       className="room-game-panel garden-panel"
       role="region"
       aria-label="Community Garden"
@@ -468,6 +470,6 @@ export function GardenPanel(): JSX.Element {
           </div>
         </div>
       )}
-    </div>
+    </Panel>
   );
 }

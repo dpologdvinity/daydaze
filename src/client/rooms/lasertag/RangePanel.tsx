@@ -3,6 +3,7 @@
 // on the arena's north wall (Range.tsx): aim with the mouse over the wall,
 // a tap, the arrow keys or the pad; fire with a click, tap, Space or Fire.
 
+import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import type { Gun } from "../../../game/targetRange.ts";
 import {
@@ -60,7 +61,11 @@ export function RangePanel(): JSX.Element {
   }, [playing]);
   if (!playing)
     return (
-      <section className="game-panel" aria-label="Target range">
+      <Panel
+        title="Target range"
+        className="game-panel"
+        aria-label="Target range"
+      >
         <p className="game-call" role="status">
           {s.phase === "over"
             ? `${s.drill.gun === "rifle" ? "Rifle" : "Pistol"} drill: ${s.drill.score} points.`
@@ -82,11 +87,15 @@ export function RangePanel(): JSX.Element {
             Holster it
           </button>
         )}
-      </section>
+      </Panel>
     );
   const lit = s.shot?.lit;
   return (
-    <section className="game-panel" aria-label="Target range">
+    <Panel
+      title="Target range"
+      className="game-panel"
+      aria-label="Target range"
+    >
       <p className="game-score" aria-label="Score">
         <span>{s.drill.score} points</span>
         <span>
@@ -124,6 +133,6 @@ export function RangePanel(): JSX.Element {
       <button type="button" onClick={leave}>
         Holster it
       </button>
-    </section>
+    </Panel>
   );
 }

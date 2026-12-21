@@ -1,0 +1,118 @@
+// Named snapshots of the whole character, available on every dressing tab.
+import { useState } from "react";
+import {
+  deleteLook,
+  MAX_LOOKS,
+  MAX_NAME,
+  saveLook,
+  type ClosetSave,
+} from "../../game/closet.ts";
+import type { BodyShape } from "../../game/body.ts";
+import type { Look, SwimLook } from "../../game/look.ts";
+import { unlockedLook } from "../../game/shop.ts";
+
+export function SavedLooks({
+  closet,
+  setCloset,
+  look,
+  setLook,
+  body,
+  setBody,
+  swim,
+  setSwim,
+  wardrobe,
+}: {
+  closet: ClosetSave;
+  setCloset: (closet: ClosetSave) => void;
+  look: Look;
+  setLook: (look: Look) => void;
+  body: BodyShape;
+  setBody: (body: BodyShape) => void;
+  swim: SwimLook;
+  setSwim: (swim: SwimLook) => void;
+  wardrobe: readonly string[];
+}) {
+  const [name, setName] = useState("");
+  const [note, setNote] = useState("");
+  const looks = closet.looks ?? [];
+  return (
+    <section className="closet-outfits" aria-label="Saved looks">
+      <h3>Saved looks</h3>
+      <p className="closet-empty">
+        Keep your face, hair, makeup, body, clothes and swimwear together. Reuse
+        a name to replace a look.
+      </p>
+      <form
+        className="row"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const next = saveLook(closet, name, look, body, swim);
+          if (next === closet) {
+            setNote(
+              name.trim() === ""
+                ? "Give the look a name first."
+                : `You can keep ${MAX_LOOKS} looks. Delete one or reuse a name to replace it.`,
+            );
+            return;
+          }
+          setCloset(next);
+          setName("");
+          setNote(`Look “${name.trim()}” added to your saved looks.`);
+        }}
+      >
+        <input
+          type="text"
+          aria-label="Look name"
+          placeholder="Name this look"
+          maxLength={MAX_NAME}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <button type="submit" className="chip">
+          Save this look
+        </button>
+      </form>
+      {note && (
+        <p role="status" className="closet-empty">
+          {note}
+        </p>
+      )}
+      {looks.length === 0 ? (
+        <p className="closet-empty">
+          No saved looks yet. Keep up to {MAX_LOOKS}.
+        </p>
+      ) : (
+        <ul className="closet-saved">
+          {looks.map((saved) => (
+            <li key={saved.name}>
+              <button
+                type="button"
+                className="chip"
+                aria-label={`Load look ${saved.name}`}
+                onClick={() => {
+                  setLook(unlockedLook({ ...saved.look }, wardrobe));
+                  setBody({ ...saved.body });
+                  setSwim({ ...saved.swim });
+                  setNote(`Look “${saved.name}” loaded.`);
+                }}
+              >
+                {saved.name}
+              </button>
+              <button
+                type="button"
+                className="chip"
+                aria-label={`Delete look ${saved.name}`}
+                onClick={() => {
+                  setCloset(deleteLook(closet, saved.name));
+                  setNote(`Look “${saved.name}” deleted.`);
+                }}
+              >
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

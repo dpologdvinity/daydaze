@@ -3,6 +3,7 @@
 // (PeerCard) in the Speedway. App listens to the relay, so
 // an ask that lands before this lazy chunk loads still shows.
 
+import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { TRACKS } from "../../game/speedway/track.ts";
 import { answerRace, raceFriend, raceResult } from "./raceFriend.ts";
@@ -14,7 +15,11 @@ export function RacePanel(): JSX.Element | null {
   const s = raceFriend.use();
   if (s.ask)
     return (
-      <section className="game-panel" aria-label="Race invite">
+      <Panel
+        title="Race invite"
+        className="game-panel"
+        aria-label="Race invite"
+      >
         <p className="game-call">
           {s.ask.name} wants to race you on {trackName(s.ask.track)}.
         </p>
@@ -30,7 +35,7 @@ export function RacePanel(): JSX.Element | null {
             Not now
           </button>
         </div>
-      </section>
+      </Panel>
     );
   const result = raceResult(s);
   if (s.rival)

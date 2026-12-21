@@ -1,5 +1,6 @@
 // The dealership's price list panel: shows the cars on display with prices and
 // lets the player buy one. The purchase rules are in `game/garage.ts`.
+import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { DISPLAY } from "../../game/dealership.ts";
 import { carById } from "../../game/driving/roster.ts";
@@ -21,7 +22,11 @@ export function DealershipPanel({
 }): JSX.Element {
   const repair = repairPrice(damage);
   return (
-    <section className="game-panel" aria-label="Cars for sale">
+    <Panel
+      title="Cars for sale"
+      className="game-panel"
+      aria-label="Cars for sale"
+    >
       <p className="game-call">
         Daydaze Motors. Buy one and it waits at the curb.
       </p>
@@ -57,6 +62,6 @@ export function DealershipPanel({
           );
         })}
       </ul>
-    </section>
+    </Panel>
   );
 }

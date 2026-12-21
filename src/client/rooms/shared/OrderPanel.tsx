@@ -1,5 +1,6 @@
 // The panel shared by the order stations (espresso bar, boba bar): read the
 // ticket, build the order from the station's ingredients, hand it over.
+import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { score, shiftOver, ticket, TICKETS } from "../../../game/orders.ts";
 import { shiftDesk } from "../../ui/shiftDesk.ts";
@@ -39,7 +40,7 @@ export function OrderPanel({
     station.ingredients.find((i) => i.id === id)?.label ?? id;
   if (!s.on)
     return (
-      <section className="game-panel" aria-label={title}>
+      <Panel title={title} className="game-panel" aria-label={title}>
         <p className="game-call">{intro}</p>
         <button
           type="button"
@@ -48,12 +49,12 @@ export function OrderPanel({
         >
           {startLabel}
         </button>
-      </section>
+      </Panel>
     );
   const over = shiftOver(s.shift);
   const order = over ? null : ticket(station, s.shift.seed, s.shift.served);
   return (
-    <section className="game-panel" aria-label={title}>
+    <Panel title={title} className="game-panel" aria-label={title}>
       <p className="game-score" aria-label="Shift">
         <span>{score(s.shift)} points</span>
         <span>
@@ -128,6 +129,6 @@ export function OrderPanel({
       >
         {over ? "Work another shift" : "Clock out"}
       </button>
-    </section>
+    </Panel>
   );
 }

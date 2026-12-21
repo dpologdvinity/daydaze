@@ -1,5 +1,6 @@
 // The popup for a cook-off challenge from another player; accepting sends you
 // to the match at Kamayan Hall.
+import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { answerCook, cookOff, endCookOff } from "./cookOff.ts";
 
@@ -9,7 +10,11 @@ export function CookOffInvite(): JSX.Element | null {
   const s = cookOff.use();
   if (s.invite)
     return (
-      <section className="game-panel" aria-label="Cook-off invite">
+      <Panel
+        title="Cook-off invite"
+        className="game-panel"
+        aria-label="Cook-off invite"
+      >
         <p className="game-call">
           {s.invite.name} challenges you to a cook-off at Kamayan Hall.
         </p>
@@ -25,18 +30,22 @@ export function CookOffInvite(): JSX.Element | null {
             Not now
           </button>
         </div>
-      </section>
+      </Panel>
     );
   if (s.asked)
     return (
-      <section className="game-panel" aria-label="Cook-off invite">
+      <Panel
+        title="Cook-off invite"
+        className="game-panel"
+        aria-label="Cook-off invite"
+      >
         <p className="game-call" role="status">
           Waiting for {s.asked.name} to answer…
         </p>
         <button type="button" onClick={endCookOff}>
           Never mind
         </button>
-      </section>
+      </Panel>
     );
   return s.note ? (
     <p className="notice" role="status">
