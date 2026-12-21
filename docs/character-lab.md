@@ -24,6 +24,13 @@ be edited independently: moving an earring does not move a necklace.
   clipping and how fitted parts follow the skeleton.
 - **Compare original fit** temporarily removes art overrides and the local
   import. It keeps your wardrobe selection and body/face sliders.
+- **View** draws the character as Wireframe, X-ray or Normals (surface
+  direction); Shaded is the normal look. **Show only the selected piece** hides
+  everything but the piece chosen under Selected piece, and **Turntable** spins
+  the character slowly. They change only the preview; nothing is saved or
+  exported, and imported GLBs keep their own look.
+- **Screenshot (transparent)** downloads the character on a transparent
+  background (the studio floor grid and background color are left out).
 - **Screenshot** downloads the studio view as a PNG.
 - **Studio lighting & background** changes the inspection environment.
 
