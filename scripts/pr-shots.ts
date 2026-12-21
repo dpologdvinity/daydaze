@@ -83,6 +83,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
     "closet-jewelry",
     "closet-hair-pieces",
     "closet-glasses",
+    "closet-hair-tiles",
   ],
   "BrowPicker.tsx": ["closet-mirror"],
   "SavedLooks.tsx": ["closet-mirror"],
@@ -271,6 +272,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/game\/wardrobe/, "closet-wardrobe"],
   // the Green Haze couches the doll sits on (game/greenHaze.ts)
   [/^src\/game\/greenHaze\.ts$/, "green-haze-couch-sit"],
+  [
+    /^src\/client\/rooms\/MermaidCove\.tsx$|^public\/models\/meshy\/cove\//,
+    ["mermaid-cove", "mermaid-cove-beach"],
+  ],
   // the Velvet Room's Meshy bar, banquette and moon crown
   [
     /^src\/client\/rooms\/(VelvetRoom\.tsx|velvet\/)|^src\/game\/velvetRoom|^public\/models\/meshy\/velvet-room\//,

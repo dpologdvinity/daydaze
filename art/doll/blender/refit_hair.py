@@ -34,6 +34,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 import proxies
+import ribbons
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the downloads (git-ignored), one folder per model; fetch_hair.sh fills it
@@ -60,6 +61,10 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   tilt:   degrees about the left-right axis (positive tips the crown back)
 #   tris:   near-model triangle budget (default TRI_BUDGET)
 #   thin:   share of strand cards (loose mesh islands) to drop before decimating
+#   ribbons: (tolerance meters, widen, sides) for FiberMesh strand ribbons
+#           and tubes: each strand keeps only the rows its curl needs
+#           (ribbons.py), its kept rows `widen` times as wide, a tube every
+#           `sides`-th column; runs before `thin`, which then drops whole strands
 #   swing:  offset from the head joint where a tail starts to sway (pony bone)
 #   bend:   (metres below the crown, degrees): hair hanging below that height
 #           swings back about it by up to that angle, so tails cut for a
@@ -526,27 +531,10 @@ def bend(ctx, co, below, degrees):
     return out
 
 
-def islands(faces):
-    """Each face's loose island (a strand card, or a whole sculpt): the
-    root vertex of the faces it connects to."""
-    parent = {}
-
-    def root(i):
-        while parent.setdefault(i, i) != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    for f in faces:
-        for i in f[1:]:
-            parent[root(i)] = root(f[0])
-    return [root(f[0]) for f in faces]
-
-
 def thin(faces, keep_share, seed):
     """Drops a share of the loose islands (strand cards), evenly at random,
     so a dense card head keeps its outline on fewer triangles."""
-    roots = islands(faces)
+    roots = ribbons.islands(faces)
     rng = np.random.default_rng(seed)
     kept = {i for i in sorted(set(roots)) if rng.random() < keep_share}
     return [n for n, r in enumerate(roots) if r in kept]
@@ -555,7 +543,7 @@ def thin(faces, keep_share, seed):
 def in_boxes(co, faces, boxes):
     """Indices of the faces whose island's middle (the mean of its face
     corners) lies inside any of `boxes`, each a (min, max) corner pair."""
-    roots = islands(faces)
+    roots = ribbons.islands(faces)
     total, count = {}, {}
     for f, r in zip(faces, roots):
         total[r] = total.get(r, 0) + co[f].sum(axis=0)
@@ -591,6 +579,8 @@ def build_style(ctx, sid, opts):
                 m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.0
             mat_of[key] = len(materials)
             materials.append(m)
+        if "ribbons" in opts and uv is not None and not cap and not whole:
+            fitted, fs, uv = ribbons.simplify(fitted, fs, uv, *opts["ribbons"])
         if opts.get("thin") and not cap and not whole:
             idx = thin(fs, 1 - opts["thin"], n)
             loop_starts = np.cumsum([0] + [len(f) for f in fs])
