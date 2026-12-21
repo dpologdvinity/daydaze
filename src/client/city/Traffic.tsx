@@ -45,6 +45,7 @@ import { carIsFar } from "../../game/city/carDetail.ts";
 import { blankHeist, COPS, heistFrame } from "../../game/city/heist.ts";
 import { blankChase, CHASE_COPS, chaseFrame } from "../../game/city/chase.ts";
 import { chaseClock, heistClock } from "./eventClocks.ts";
+import { readFlags } from "../flags.ts";
 import { useDetail } from "../world/quality.ts";
 import {
   JEEPNEY_CHROME,
@@ -183,6 +184,11 @@ function placePart(
   );
   mesh.setMatrixAt(index, partMatrix.premultiply(carMatrix));
 }
+
+// A `?still=1` shot at a chosen spot hides moving traffic, so a bus passing the
+// lens at the instant of capture can't change the frame (parked cars stay).
+const FLAGS = readFlags();
+export const HIDE_FOR_SHOT = FLAGS.still && FLAGS.at !== null;
 
 export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
   const tier = useDetail();
@@ -527,7 +533,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         remoteWalkers,
       );
       // CarHits.tsx knocks her down and lets the driver shout
-      if (hit) streetHits.hit ??= hit;
+      if (hit && !HIDE_FOR_SHOT) streetHits.hit ??= hit;
       if (city) stepSession(city, driving.input);
     });
     if (city) city.trafficAlpha = alpha;
@@ -749,7 +755,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
   }, -1);
 
   return (
-    <>
+    <group visible={!HIDE_FOR_SHOT}>
       {crashVisuals.meshes.map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
@@ -759,6 +765,6 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
       {Object.entries(meshes).map(([name, mesh]) => (
         <primitive key={name} object={mesh} />
       ))}
-    </>
+    </group>
   );
 }

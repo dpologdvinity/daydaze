@@ -70,6 +70,31 @@ export const FURNITURE: readonly {
   { kind: "suitcases", x: 7.3, z: 5.4, w: 0.8, d: 0.6 },
 ];
 
+/**
+ * The Meshy Orchid Rail on the back wall's east half, under the neon sign: two
+ * brass posts on base plates with a bar between them. The model's pivot is the
+ * middle of its base; it is 1.53 m wide, 1.8 m tall and 0.81 m deep, with a
+ * plate 0.15 m wide at each end (0.6 to 0.75 m out) and a 0.2 m bar. Scaled
+ * 1.2 to read as a boutique fixture in a nave this size.
+ */
+export const ORCHID_RAIL: { at: Vec2; scale: number } = {
+  at: [3.6, -7.3],
+  scale: 1.2,
+};
+
+/** The rail's blockers: both base plates, and the bar the shoppers can't duck under. */
+export const ORCHID_RAIL_BLOCKERS: readonly (readonly Vec2[])[] = (() => {
+  const {
+    at: [x, z],
+    scale: s,
+  } = ORCHID_RAIL;
+  return [
+    box(x - 0.75 * s, z - 0.406 * s, x - 0.6 * s, z + 0.406 * s),
+    box(x + 0.6 * s, z - 0.406 * s, x + 0.75 * s, z + 0.406 * s),
+    box(x - 0.75 * s, z - 0.1 * s, x + 0.75 * s, z + 0.1 * s),
+  ];
+})();
+
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -101,4 +126,5 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...FURNITURE.map(({ x, z, w, d }) =>
     box(x - d / 2, z - w / 2, x + d / 2, z + w / 2),
   ),
+  ...ORCHID_RAIL_BLOCKERS,
 ];

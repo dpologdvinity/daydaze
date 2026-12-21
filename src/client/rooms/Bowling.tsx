@@ -27,6 +27,7 @@ import {
   PINS_Z,
   PIT_END_Z,
   PLAY_LANE,
+  TROPHY_DISPLAY,
 } from "../../game/bowlingAlley.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { playBowlRoll, playPinCrash } from "../../audio/worldSounds.ts";
@@ -50,6 +51,8 @@ import { GLOSS, painted, poster, shelf } from "./shared/details.ts";
 import { surface } from "../city/worldTexture.ts";
 import { bowlCarpet, buildBowl } from "./bowling/build.ts";
 import { Kit } from "./food/real/kit.ts";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
+import { meshyDir } from "../../game/meshyModels.ts";
 
 const WALL_X = 6;
 const FRONT_Z = 10.4;
@@ -581,6 +584,65 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
   );
 }
 
+/** The Strawberry Strike trophy (Meshy, 30 cm), fitted at 2.2x so it reads
+ * from the lanes, on a lit plinth in the concourse. The plinth footprint is
+ * TROPHY_DISPLAY (game/bowlingAlley.ts), the same square BLOCKERS keeps solid. */
+const TROPHY = { width: 0.37, depth: 0.34, height: 0.66 } as const;
+const TROPHY_SHADE = hdr("#ffffff", 1.8);
+const PLINTH_H = 0.9;
+const PLINTH = new THREE.MeshStandardMaterial({
+  color: "#5a3f86",
+  emissive: "#1c0e38",
+  roughness: 0.45,
+});
+const PLINTH_PINK = new THREE.MeshBasicMaterial({
+  color: hdr(PINK, 1.8),
+  toneMapped: false,
+});
+const PLINTH_CYAN = new THREE.MeshBasicMaterial({
+  color: hdr(CYAN, 1.6),
+  toneMapped: false,
+});
+
+/** The trophy on a plinth with a glowing band, a cap and a pool of light on
+ * the carpet. Wrapped in an AssetBoundary by the caller: if the GLB fails the
+ * plinth goes too, instead of standing empty. */
+function TrophyDisplay() {
+  const { x, z, half } = TROPHY_DISPLAY;
+  const w = half * 2;
+  return (
+    <group position={[x, 0, z]}>
+      <mesh position-y={PLINTH_H / 2} material={PLINTH}>
+        <boxGeometry args={[w, PLINTH_H, w]} />
+      </mesh>
+      {/* the glowing band, a cap slab above it, and a base trim */}
+      <mesh position-y={PLINTH_H - 0.12} material={PLINTH_PINK}>
+        <boxGeometry args={[w + 0.02, 0.04, w + 0.02]} />
+      </mesh>
+      <mesh position-y={PLINTH_H + 0.025} material={PLINTH}>
+        <boxGeometry args={[w + 0.1, 0.05, w + 0.1]} />
+      </mesh>
+      <mesh position-y={0.03} material={PLINTH_CYAN}>
+        <boxGeometry args={[w + 0.02, 0.06, w + 0.02]} />
+      </mesh>
+      <mesh position-y={0.012} rotation-x={-Math.PI / 2} material={PLINTH_PINK}>
+        <ringGeometry args={[half * 1.5, half * 1.5 + 0.06, 40]} />
+      </mesh>
+      <Prop
+        model="glow-bowl-celestial-strike"
+        dir={meshyDir("glow-bowl-celestial-strike")}
+        {...TROPHY}
+        yaw={Math.PI / 2}
+        // the room has no environment map, so the enamel's metal would
+        // render near black; lift it so the pink reads under blacklight
+        metalness={0.1}
+        shade={TROPHY_SHADE}
+        position-y={PLINTH_H + 0.05}
+      />
+    </group>
+  );
+}
+
 function Concourse() {
   return (
     <>
@@ -626,6 +688,11 @@ function Concourse() {
           ]}
         />
       </Suspense>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <TrophyDisplay />
+        </Suspense>
+      </AssetBoundary>
       {/* the shoe counter, its cubbies glowing behind it */}
       <mesh
         position={[
@@ -639,6 +706,29 @@ function Concourse() {
           args={[COUNTER.x1 - COUNTER.x0, 1.1, COUNTER.z1 - COUNTER.z0]}
         />
       </mesh>
+      {/* cyan underglow along the counter's foot and a pink band under the
+          top, so the body reads at night on the faces the room looks at */}
+      {[
+        {
+          at: [(COUNTER.x0 + COUNTER.x1) / 2, COUNTER.z1 + 0.01],
+          len: COUNTER.x1 - COUNTER.x0,
+          yaw: 0,
+        },
+        {
+          at: [COUNTER.x0 - 0.01, (COUNTER.z0 + COUNTER.z1) / 2],
+          len: COUNTER.z1 - COUNTER.z0,
+          yaw: Math.PI / 2,
+        },
+      ].map(({ at: [x, z], len, yaw }) => (
+        <group key={yaw} position={[x, 0, z]} rotation-y={yaw}>
+          <mesh position-y={0.05} material={PLINTH_CYAN}>
+            <boxGeometry args={[len, 0.05, 0.02]} />
+          </mesh>
+          <mesh position-y={0.98} material={PLINTH_PINK}>
+            <boxGeometry args={[len, 0.04, 0.02]} />
+          </mesh>
+        </group>
+      ))}
       <mesh
         position={[
           (COUNTER.x0 + COUNTER.x1) / 2,

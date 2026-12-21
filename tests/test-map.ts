@@ -6,6 +6,7 @@
 // test-map/<shard>-<worker>.jsonl.
 
 import { appendFileSync, mkdirSync } from "node:fs";
+import { retryTimeout } from "../scripts/retry-timeout.ts";
 import type { Browser, BrowserContext, test as base } from "@playwright/test";
 
 /** The repo path a dev-server URL serves, or null for anything else. */
@@ -41,8 +42,24 @@ function watch(context: BrowserContext) {
   });
 }
 
-/** Hooks the recorder into a spec's tests when RECORD_TEST_MAP=1. */
+/**
+ * Caps every retry's timeout (see scripts/retry-timeout.ts). Specs call
+ * test.setTimeout inside the test body, after beforeEach, so the cap applies
+ * to the timeout already active and wraps later calls.
+ */
+export function capRetryTimeout(test: typeof base) {
+  test.beforeEach(() => {
+    const info = test.info();
+    if (info.retry === 0) return;
+    const set = info.setTimeout.bind(info);
+    set(retryTimeout(info.timeout));
+    info.setTimeout = (ms) => set(retryTimeout(ms));
+  });
+}
+
+/** Hooks the recorder into a spec's tests when RECORD_TEST_MAP=1, and caps retry budgets. */
 export function recordTestMap(test: typeof base) {
+  capRetryTimeout(test);
   if (process.env.RECORD_TEST_MAP !== "1") return;
   test.beforeEach(({ context, browser }) => {
     loaded = new Set();

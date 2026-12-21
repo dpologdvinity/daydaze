@@ -48,7 +48,7 @@ test("city, avatar and UI code each map to one representative shot", () => {
   assert.deepEqual(
     pickShots(
       [
-        "src/game/city/layout.ts",
+        "src/client/city/CityScene.tsx",
         "src/client/avatar/Doll.tsx",
         "src/client/ui/Hud.tsx",
       ],
@@ -252,7 +252,27 @@ test("on-demand UI panels map to their respective shots", () => {
     "friends-panel",
     "card-table",
     "shoplift-panel",
+    "party-invite",
+    "duel-invite",
+    "race-invite",
+    "ride-invite",
+    "together-invite",
+    "cook-off-invite",
+    "peer-card",
+    "weed-shop-panel",
   ];
+  for (const [file, shot] of [
+    ["src/client/net/PartyPanel.tsx", "party-invite"],
+    ["src/client/net/DuelPanel.tsx", "duel-invite"],
+    ["src/client/net/RacePanel.tsx", "race-invite"],
+    ["src/client/net/RidePanel.tsx", "ride-invite"],
+    ["src/client/net/TogetherPanel.tsx", "together-invite"],
+    ["src/client/net/CookOffInvite.tsx", "cook-off-invite"],
+    ["src/client/net/PeerCard.tsx", "peer-card"],
+    ["src/client/inventory/PouchPanel.tsx", "weed-shop-panel"],
+    ["src/client/inventory/WeedShopPanel.tsx", "weed-shop-panel"],
+  ] as const)
+    assert.deepEqual(pickShots([file], known), [shot]);
   assert.deepEqual(pickShots(["src/client/ui/CityMap.tsx"], known), [
     "city-map",
   ]);
@@ -347,6 +367,15 @@ test("walk-in rules, Overlay and RoomAudio attach the in-venue shot", () => {
     "src/client/RoomAudio.tsx",
   ]) {
     assert.ok(pickShots([f], real).includes("city-walk-in-karaoke"), f);
+  }
+});
+
+test("a change to spot placement attaches the registered spot shots", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  for (const file of ["spots", "layout", "poles", "clutter", "streetPieces"]) {
+    const got = pickShots([`src/game/city/${file}.ts`], known);
+    assert.ok(got.includes("spot-pulse"), file);
+    assert.ok(got.includes("spot-arcade-square"), file);
   }
 });
 

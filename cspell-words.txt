@@ -223,6 +223,7 @@ backsplash
 baglioni
 bago
 bahay
+balayage
 banca
 banchan
 banderitas
@@ -289,6 +290,7 @@ blenderkurt
 blendswap
 blindsaypatten
 blocklisted
+blockout
 blowdown
 bluetang
 bluewhale
@@ -548,6 +550,7 @@ elvaerwyn
 elvs
 emelyarules
 emissivemap
+endcap
 enkarra
 enredo
 ensaymada
@@ -867,6 +870,7 @@ lambis
 langka
 lanoche
 larionov
+laserdisc
 lasertag
 lasqueti
 lassi

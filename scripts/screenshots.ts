@@ -136,6 +136,25 @@ const blocksReady = async (page: Page) => {
     { timeout: 300_000 },
   );
 };
+/**
+ * Makes the page load as a first visit. An init script runs before the app
+ * reads its save on the one navigation, so no reload is needed. (Rewriting
+ * the save in the live page and then reloading raced the app's own save
+ * writes, which could put `onboarded: true` back and leave the walkthrough
+ * never shown: #844.) Added after the runner's own init script, so it wins.
+ */
+async function firstVisit(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const key = "daydaze-save-v1";
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+    const save: Record<string, unknown> =
+      typeof parsed === "object" && parsed !== null
+        ? Object.fromEntries(Object.entries(parsed))
+        : {};
+    localStorage.setItem(key, JSON.stringify({ ...save, onboarded: false }));
+  });
+}
+
 /** A shot with a saved pet: seeds the save, reloads and waits for the pet. */
 function petShot(
   name: string,
@@ -210,6 +229,41 @@ const at = (
   variant > 0
     ? { id, cell: [c, r], rotation, variant }
     : { id, cell: [c, r], rotation };
+
+/** A city shot with one online invite panel open: the store in
+ * `src/client/net/<file>.ts` is filled directly, so no second player is needed. */
+function inviteShot(
+  name: string,
+  file: string,
+  store: string,
+  state: string,
+  panel: string,
+) {
+  return {
+    name,
+    query: "room=city&view=full&online=1",
+    viewport: { width: 1280, height: 1000 },
+    before: async (page: Page) => {
+      await page.route("**/api/**", (route) =>
+        route.fulfill({ status: 404, body: "{}" }),
+      );
+    },
+    act: async (page: Page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      // a string, so the dynamic import of a client module stays untyped here
+      await page.evaluate(
+        `import("/src/client/net/${file}.ts").then((m) => { const who = { id: "u_" + "a".repeat(20), name: "Vela" }; m.${store}.set(${state}); })`,
+      );
+      await expect(page.getByRole("region", { name: panel })).toBeVisible({
+        timeout: 60_000,
+      });
+    },
+  };
+}
 
 /** A shot of the apartment with this furniture already saved. */
 function homeShot(name: string, furniture: readonly Furniture[], cam?: string) {
@@ -1486,6 +1540,14 @@ const SHOTS: {
     name: "precinct-door",
     query: "spot=city-precinct&view=full&dist=12&pitch=10",
   },
+  // spot placement: facades and street props seen from the sidewalk
+  ...(
+    ["patisserie", "pulse", "velvet-room", "aquarium", "arcade-square"] as const
+  ).map((id) => ({
+    name: `spot-${id}`,
+    // wide and tilted up so the facade and props fit, as precinct-door
+    query: `spot=${id}&view=full&dist=12&pitch=10`,
+  })),
   // a patrol shift under way: the call text, four handlers and the 2/8 count
   {
     name: "precinct-patrol",
@@ -1533,6 +1595,16 @@ const SHOTS: {
   { name: "velvet-room", query: "room=velvet-room" },
   { name: "rooftop-bar", query: "room=rooftop-bar" },
   { name: "rooftop-lounge", query: "room=rooftop-bar&cam=-1,2.4,4.5,-7,0.8,1" },
+  // the Meshy feather bar east of the wooden bar, and the star pergola over
+  // the picnic table, at night (they are judged under night lighting)
+  {
+    name: "skylark-feather-bar",
+    query: "room=rooftop-bar&time=22:00&cam=2.8,1.7,1.4,3.5,1,-5",
+  },
+  {
+    name: "skylark-star-pergola",
+    query: "room=rooftop-bar&time=22:00&cam=5,3.2,9,2.6,1,4.3",
+  },
   { name: "sugar-rush", query: "room=sugar-rush" },
   { name: "warehouse", query: "room=warehouse" },
   { name: "karaoke", query: "room=karaoke" },
@@ -1729,6 +1801,11 @@ const SHOTS: {
   })),
   { name: "bowling", query: "room=bowling" },
   { name: "bowling-concourse", query: "room=bowling&cam=0,2.4,9.8,0,0.6,5" },
+  // the Meshy trophy on its plinth, the shoe counter and right wall behind it
+  {
+    name: "bowling-trophy",
+    query: "room=bowling&cam=-3.4,1.75,9.9,2.2,0.85,8.8",
+  },
   { name: "arcade-bar", query: "room=arcade-bar" },
   { name: "orbit", query: "room=orbit" },
   { name: "la-noche", query: "room=la-noche" },
@@ -1753,6 +1830,11 @@ const SHOTS: {
     query: "room=kamayan-hall&time=23:00&cam=0,1.7,1,0,2,-6",
   },
   { name: "galleria", query: "room=galleria" },
+  // the atrium's runway arch and halo pedestals (Meshy), from the concourse
+  {
+    name: "galleria-arch",
+    query: "room=galleria&cam=-0.5,3.4,6.5,8,1.8,-4",
+  },
   { name: "roller-rink", query: "room=roller-rink" },
   { name: "skatepark", query: "room=skatepark" },
   { name: "gridiron", query: "room=gridiron" },
@@ -1949,11 +2031,41 @@ const SHOTS: {
     query: "room=dealership&cam=11.8,3.2,6.8,10.6,0.7,0",
   },
   { name: "jazz-club", query: "room=jazz-club" },
+  // the Meshy brass wall sculpture behind the band: from the floor, and from a table
+  { name: "jazz-club-stage", query: "room=jazz-club&cam=0,2.2,0.5,0,1.5,-7" },
+  {
+    name: "jazz-club-seated",
+    query: "room=jazz-club&cam=-1,1.5,3,0.5,1.6,-7",
+  },
   { name: "vinyl-vault", query: "room=vinyl-vault" },
+  // the sound crown (Meshy) arching behind the counter's clerk, from the shop floor
+  {
+    name: "vinyl-vault-crown",
+    query: "room=vinyl-vault&cam=2.2,2.0,3.4,5.8,1.3,-2.7",
+  },
   { name: "back-room", query: "room=back-room" },
+  // the Meshy sunburst fireplace on the south wall of the west lounge
+  {
+    name: "back-room-fireplace",
+    query: "room=back-room&cam=-1,2.2,0,-6.3,1,6",
+  },
+  {
+    name: "back-room-lounge",
+    query: "room=back-room&cam=-3,3,-3,-6.3,1,5.5",
+  },
   { name: "tiki-bar", query: "room=tiki-bar" },
   { name: "thrift-temple", query: "room=thrift-temple" },
+  // the Orchid Rail on the back wall, seen along the aisle between the round rack and the long rails
+  {
+    name: "thrift-temple-rail",
+    query: "room=thrift-temple&quality=low&cam=3.4,1.7,-2.2,3.6,1.0,-7.3",
+  },
   { name: "espresso-lab", query: "room=espresso-lab" },
+  // the Meshy roaster on the back counter, over the bar from the cafe floor
+  {
+    name: "espresso-lab-roaster",
+    query: "room=espresso-lab&cam=-1.2,2.3,1.4,1,1.5,-5.6",
+  },
   // a finished barista shift: empty cups count as wrong orders, so the shift
   // ends after eight and the panel shows the pay slip (game/shifts.ts)
   {
@@ -2087,6 +2199,11 @@ const SHOTS: {
   },
   { name: "clay-day", query: "room=pottery" },
   { name: "florist", query: "room=florist" },
+  // the Night-Bloom Fan on the counter, seen from where a shopper stands
+  {
+    name: "florist-fan",
+    query: "room=florist&quality=low&cam=0.4,1.9,0.2,1.0,1.4,-3.7",
+  },
   { name: "gallery", query: "room=gallery" },
   {
     name: "gallery-mobile",
@@ -2147,9 +2264,42 @@ const SHOTS: {
     query:
       "room=city&at=-314,131&view=room&cam=-316,1.7,128,-310,4.8,135.4&quality=low&time=15:00",
   },
+  // Beachside's Meshy decor on the deck: a conch shower at a beach access, a
+  // shell seat beside a bench, and both on the deck (the widest view); 15:30,
+  // not 15:00, because the parade sets off every 1.5 h from midnight and fills the lane
+  {
+    name: "beachside-conch-shower",
+    query:
+      "room=city&at=-1,296&view=room&cam=0.2,1.7,296,-1.2,1.3,289.4&quality=low&time=15:30",
+  },
+  {
+    name: "beachside-shell-seat",
+    query:
+      "room=city&at=82,296&view=room&cam=81.5,3.2,296,83,0.7,288.8&quality=low&time=15:30",
+  },
+  {
+    name: "beachside-deck-wide",
+    query:
+      "room=city&at=80,283.5&view=room&cam=82,3.2,281,66,0.8,289&quality=low&time=15:30",
+  },
+  // Lagoon Links' Meshy decor: the black-pearl shell on the concourse, and the
+  // copper shell cup on the scorecard, both seen from where a golfer stands
+  {
+    name: "lagoon-links-pearl",
+    query: "room=mini-golf&quality=low&cam=1.5,2.0,8.9,2.7,0.7,5.4",
+  },
+  {
+    name: "lagoon-links-shell-cup",
+    query: "room=mini-golf&quality=low&cam=3.0,1.7,8.7,4.0,1.3,7.4",
+  },
   { name: "drive-in", query: "room=drive-in" },
   { name: "wine-bar", query: "room=wine-bar" },
   { name: "video-store", query: "room=video-store" },
+  // the Laserdisc Crescent at the gondola's end, seen from the door side
+  {
+    name: "video-store-moon",
+    query: "room=video-store&quality=low&cam=1.6,2.3,5.7,-2.0,0.9,1.9",
+  },
   { name: "green-haze", query: "room=green-haze&adult=1" },
   { name: "piercing", query: "room=piercing" },
   // the jewelry case tab: a spot picked, the Earlobes' pieces with prices
@@ -2177,6 +2327,21 @@ const SHOTS: {
   { name: "stadium", query: "room=stadium" },
   { name: "velvet-room-full-look", query: "room=velvet-room&view=full" },
   { name: "velvet-room-detail", query: "room=velvet-room&view=detail" },
+  {
+    // the scalloped bar with its stools, and the moon crown behind the dancers
+    name: "velvet-room-bar",
+    query: "room=velvet-room&quality=low&cam=-1.4,1.9,3.9,-1.6,1.2,-3",
+  },
+  {
+    // the moon crown hung over the dance floor, seen from above and the south
+    name: "velvet-room-crown",
+    query: "room=velvet-room&quality=low&cam=-2.4,5.2,5.6,-2.4,2.4,1.5",
+  },
+  {
+    // the crescent banquette on the east wall, from the dance floor
+    name: "velvet-room-banquette",
+    query: "room=velvet-room&quality=low&cam=1.2,1.9,3.8,5,0.7,0.7",
+  },
   { name: "club-pulse-detail", query: "room=pulse&view=detail" },
   { name: "lesbian-bar-detail", query: "room=violet-hour&view=detail" },
   { name: "plaza-detail", query: "room=plaza&view=detail" },
@@ -2204,6 +2369,32 @@ const SHOTS: {
     name: "amusement-park-coaster",
     query: "room=amusement-park&ride=coaster",
     live: true,
+  },
+  {
+    // the Starlight's station roof and crest from the cobbled path, the queue portal below
+    name: "starlight-station",
+    query: "room=amusement-park&quality=low&cam=5.2,2.9,-27,-1.8,3.4,-36.5",
+  },
+  {
+    // through the queue portal to the boarding ring, the roof and crest over the track
+    name: "starlight-queue",
+    query: "room=amusement-park&quality=low&cam=-3.4,1.7,-29.4,-2.6,3.0,-36",
+  },
+  {
+    // the Mango Ube Comet cart in the west line of booths, from the midway's middle
+    name: "midway-cart",
+    query: "room=amusement-park&quality=low&cam=-3.6,2.4,-1.2,-10.9,1.1,-2",
+  },
+  {
+    // the star signal beside the lane to the toy train's station, from the lane's north end
+    name: "kiddie-signal",
+    query: "room=amusement-park&quality=low&cam=31.6,2.4,-11,30.3,1.2,-19",
+  },
+  {
+    // the marquee sculpture on its plinth, from the lane that runs to the Starship's ring
+    name: "starship-sculpture",
+    query:
+      "room=amusement-park&quality=low&cam=-16.4,2.6,-40.5,-17.35,1.4,-47.6",
   },
   {
     // Kiddie Land from the east lot: the toy train on its oval, the station
@@ -2365,6 +2556,30 @@ const SHOTS: {
     name: "little-manila-market-sidewalk",
     query:
       "room=city&quality=low&time=12:00&at=-313,46&cam=-313.4,1.6,45,-310,3.4,54",
+  },
+  // Skyline B (#924, #925, #927): the Vesper Hotel's canopy and roof planters,
+  // City Trust's grille and the Skydeck's roof pavilion. Every camera is
+  // pinned. The street pieces are seen from the sidewalk; the roof pieces from
+  // up in the air, where OrbitControls levels a `view=room` camera to its
+  // target's height, so those pins sit at roof height.
+  {
+    name: "vesper-hotel-canopy",
+    query: "room=city&quality=low&time=12:00&at=32,36&cam=27,1.7,38,32,4,48",
+  },
+  {
+    name: "vesper-hotel-roof",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=32,36&cam=32,58,12,32,54,50",
+  },
+  {
+    name: "skydeck-roof",
+    query:
+      "room=city&view=room&quality=low&time=12:00&at=32,100&cam=32,40,98,32,36,114",
+  },
+  {
+    name: "skydeck-roof-dusk",
+    query:
+      "room=city&view=room&quality=low&time=19:30&at=60,100&cam=64,42,100,32,36,114",
   },
   // the night market's moon gate: from across the street at dusk, and from the
   // cross street's sidewalk looking down the lane through its opening
@@ -3438,7 +3653,7 @@ const SHOTS: {
       await expect(page.getByRole("dialog", { name: "City map" })).toBeVisible({
         timeout: 120_000,
       });
-      const cal = page.locator(".city-calendar");
+      const cal = page.getByRole("region", { name: "Events", exact: true });
       await expect(cal).toBeVisible();
       await cal.scrollIntoViewIfNeeded();
     },
@@ -3552,6 +3767,84 @@ const SHOTS: {
       ).toBeVisible({ timeout: 30_000 });
     },
   },
+  inviteShot(
+    "party-invite",
+    "party",
+    "party",
+    "{ invite: who }",
+    "Party invite",
+  ),
+  inviteShot(
+    "duel-invite",
+    "duel",
+    "duel",
+    "{ invite: { ...who, seed: 1 } }",
+    "Card game invite",
+  ),
+  inviteShot(
+    "race-invite",
+    "raceFriend",
+    "raceFriend",
+    '{ ask: { ...who, track: "neon-oval" } }',
+    "Race invite",
+  ),
+  inviteShot("ride-invite", "ride", "ride", "{ offer: who }", "Ride offer"),
+  inviteShot(
+    "together-invite",
+    "together",
+    "pairUp",
+    '{ invite: { ...who, e: "hug" } }',
+    "Emote invite",
+  ),
+  inviteShot(
+    "cook-off-invite",
+    "cookOff",
+    "cookOff",
+    "{ invite: { ...who, seed: 1 } }",
+    "Cook-off invite",
+  ),
+  {
+    // a friend's card: race, do-together and report/block menus
+    name: "peer-card",
+    query: "room=city&view=full&online=1",
+    viewport: { width: 1280, height: 1000 },
+    before: async (page) => {
+      await page.route("**/api/**", (route) =>
+        route.fulfill({ status: 404, body: "{}" }),
+      );
+    },
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/net/peerCard.ts').then((m) => m.peerCard.set({ open: { id: 'u_' + 'a'.repeat(20), name: 'Vela' } }))",
+      );
+      await expect(
+        page.getByRole("region", { name: "Vela's card" }),
+      ).toBeVisible({ timeout: 60_000 });
+    },
+  },
+  {
+    // 18+ dev preview: dispensary menu with the pouch opened after a buy
+    name: "weed-shop-panel",
+    query: "room=green-haze&adult=1",
+    act: async (page) => {
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      const shop = page.getByRole("region", { name: "Dispensary" });
+      await shop.getByRole("button", { name: "Buy Sativa joint" }).click();
+      await page.getByRole("button", { name: "Pouch (1)" }).click();
+      await expect(
+        page.getByRole("button", { name: /^Use Sativa joint/ }),
+      ).toBeVisible({ timeout: 60_000 });
+    },
+  },
   {
     // crazy eights card table against an NPC
     name: "card-table",
@@ -3583,9 +3876,9 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.getByRole("button", { name: "Practice at the shelf" }).click();
-      await expect(page.locator(".shoplift-panel")).toBeVisible({
-        timeout: 120_000,
-      });
+      await expect(
+        page.getByRole("region", { name: "Practice shelf", exact: true }),
+      ).toBeVisible();
     },
   },
   {
@@ -3608,20 +3901,8 @@ const SHOTS: {
     // first-visit walkthrough card
     name: "onboarding",
     query: "room=city",
+    before: firstVisit,
     act: async (page) => {
-      await page.evaluate(() => {
-        const key = "daydaze-save-v1";
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-        const save: Record<string, unknown> =
-          typeof parsed === "object" && parsed !== null
-            ? Object.fromEntries(Object.entries(parsed))
-            : {};
-        localStorage.setItem(
-          key,
-          JSON.stringify({ ...save, onboarded: false }),
-        );
-      });
-      await page.reload();
       await expect(
         page.getByRole("dialog", { name: "Welcome to Daydaze" }),
       ).toBeVisible({ timeout: 120_000 });
@@ -3631,20 +3912,8 @@ const SHOTS: {
     // the walkthrough's look step: the starter grid
     name: "onboarding-looks",
     query: "room=city",
+    before: firstVisit,
     act: async (page) => {
-      await page.evaluate(() => {
-        const key = "daydaze-save-v1";
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-        const save: Record<string, unknown> =
-          typeof parsed === "object" && parsed !== null
-            ? Object.fromEntries(Object.entries(parsed))
-            : {};
-        localStorage.setItem(
-          key,
-          JSON.stringify({ ...save, onboarded: false }),
-        );
-      });
-      await page.reload();
       const welcome = page.getByRole("dialog", { name: "Welcome to Daydaze" });
       await welcome
         .getByRole("button", { name: "Next" })
@@ -4973,7 +5242,9 @@ if (process.argv[2] === "--list-spots") {
   ];
   const { chromium, expect: playwrightExpect } =
     await import("@playwright/test");
-  expect = playwrightExpect;
+  // SwiftShader can hold the main thread for tens of seconds on a full city
+  // frame, past Playwright's 5 s expect and 30 s action defaults
+  expect = playwrightExpect.configure({ timeout: 120_000 });
   const browser = await chromium.launch({
     args: [
       "--use-gl=angle",
@@ -4988,6 +5259,7 @@ if (process.argv[2] === "--list-spots") {
       isMobile: shot.touch ?? false,
       hasTouch: shot.touch ?? false,
     });
+    page.setDefaultTimeout(120_000);
     page.on("pageerror", (e) => console.error("page error:", e.message));
     // a fresh save would show the first-visit walkthrough in every shot
     await page.addInitScript(() => {

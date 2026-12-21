@@ -30,6 +30,19 @@ export const CLERK: Vec2 = [0, -4.5];
 export const BOUQUET_SPOT: Vec2 = [0, -3.5];
 export const COUNTER_TOP = 1;
 
+/**
+ * The Meshy Night-Bloom Fan: a free-standing botanical fan, 2.4 m wide, 1.64 m
+ * tall and 0.22 m deep, its pivot the middle of its base. Half size, it stands
+ * on the counter top behind the bouquet, between the cuttings and the kraft
+ * spindle. The counter is solid, so the fan needs no blocker of its own.
+ */
+export const FAN: {
+  at: Vec2;
+  width: number;
+  depth: number;
+  height: number;
+} = { at: [1.0, -3.74], width: 1.2, depth: 0.11, height: 0.82 };
+
 /** A bucket of each stem: four down the west wall, four down the east wall. */
 export const BUCKETS: readonly { stem: Stem; at: Vec2 }[] = [
   { stem: "rose", at: [-4.1, -2.4] },
