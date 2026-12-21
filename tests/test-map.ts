@@ -41,8 +41,18 @@ function watch(context: BrowserContext) {
   });
 }
 
-/** Hooks the recorder into a spec's tests when RECORD_TEST_MAP=1. */
+/** A retry may run at most this long, however long its first attempt was allowed. */
+export const RETRY_TIMEOUT_MS = 180_000;
+
+/** Hooks the recorder into a spec's tests when RECORD_TEST_MAP=1, and caps retry budgets. */
 export function recordTestMap(test: typeof base) {
+  // Specs call test.setTimeout(300_000+) inside the test body, after beforeEach, so
+  // wrap setTimeout: a test that timed out must not burn the same budget again.
+  test.beforeEach((_fixtures, info) => {
+    if (info.retry === 0) return;
+    const set = info.setTimeout.bind(info);
+    info.setTimeout = (ms) => set(Math.min(ms, RETRY_TIMEOUT_MS));
+  });
   if (process.env.RECORD_TEST_MAP !== "1") return;
   test.beforeEach(({ context, browser }) => {
     loaded = new Set();
