@@ -3569,8 +3569,9 @@ const SHOTS: {
         null,
         { timeout: 300_000 },
       );
-      await page.evaluate(async () => {
-        const who = (n: string) => ({ id: "u_" + n.repeat(20), name: "Vela" });
+      // a string, so the dynamic imports of client modules stay untyped here
+      await page.evaluate(`(async () => {
+        const who = (n) => ({ id: "u_" + n.repeat(20), name: "Vela" });
         const [party, duel, race, ride, together, cook] = await Promise.all([
           import("/src/client/net/party.ts"),
           import("/src/client/net/duel.ts"),
@@ -3585,7 +3586,7 @@ const SHOTS: {
         ride.ride.set({ offer: who("d") });
         together.pairUp.set({ invite: { ...who("e"), e: "hug" } });
         cook.cookOff.set({ invite: { ...who("f"), seed: 1 } });
-      });
+      })()`);
       for (const name of [
         "Party invite",
         "Card game invite",
