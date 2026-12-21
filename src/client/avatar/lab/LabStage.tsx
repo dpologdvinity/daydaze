@@ -41,6 +41,7 @@ type Props = {
   background: string;
   light: number;
   compare: boolean;
+  bare: boolean;
   onParts: (parts: AppearancePart[]) => void;
   onSelect: (key: string) => void;
   onEdit: (edit: PartEdit) => void;
@@ -432,6 +433,7 @@ function Studio(props: Props) {
             own
             joins={false}
             capture={props.motion === "still"}
+            bare={props.bare}
             name="lab-doll"
             appearance={compare ? EMPTY_APPEARANCE : props.session.appearance}
             onAppearanceParts={props.onParts}
