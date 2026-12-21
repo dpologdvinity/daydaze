@@ -279,6 +279,11 @@ export function App() {
     return loaded;
   });
   const latest = useRef(save);
+  // a doll opened later starts moving: the freeze ends with the dressing room
+  const dressingOpen = save.settings.panelOpen;
+  useEffect(() => {
+    if (!dressingOpen) setDollFrozen(false);
+  }, [dressingOpen]);
   // Cross-tab: before each write take whatever another tab stored since we last
   // looked (the stored value is read now, so a late event can't be stale).
   const syncFromOtherTab = useCallback((): boolean => {
