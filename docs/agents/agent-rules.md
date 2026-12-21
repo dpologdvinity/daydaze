@@ -31,15 +31,15 @@ The local browser lock is a bottleneck (one CPU-rendered browser at a time). For
 ```bash
 git push -u origin <branch>      # feature branches may be pushed; never push main yourself
 # every gh call counts against one 5000-an-hour account limit shared by all agents: watch with --interval 60, never poll in a loop
-gh workflow run browser-test.yml --ref <branch> -f grep="<exact test title fragment>"
-gh run list --workflow browser-test.yml --branch <branch> -L 1   # then: gh run watch <id> --interval 60 --exit-status
-gh run view <id> --log-failed     # on failure; artifacts: gh run download <id>
+bash docs/agents/scripts/gh-retry.sh workflow run browser-test.yml --ref <branch> -f grep="<exact test title fragment>"
+bash docs/agents/scripts/gh-retry.sh run list --workflow browser-test.yml --branch <branch> -L 5 --json databaseId,createdAt   # pick the run created after your dispatch, then: gh-retry.sh run watch <id> --interval 60 --exit-status
+bash docs/agents/scripts/gh-retry.sh run view <id> --log-failed     # on failure; artifacts: gh-retry.sh run download <id>
 # Diagnose a red browser test (samples screencast frames + data-* lines from error-context.md):
 bash scripts/trace-frames.sh <id> [test-title-grep]
 # Then Read the printed /tmp/trace-<id>/<title>/frame-*.jpg paths to see where the player stood.
 ```
 
-Rate limits: check `gh api rate_limit -q .resources.core` before a burst. Prefix dispatch and review reads with `bash docs/agents/scripts/gh-retry.sh` (e.g. `... gh-retry.sh workflow run ...`), which waits for the reset on a 403/429 and retries. Read a PR's threads, checks and reviews with one `gh pr view <n> --json ...` or one GraphQL query, not one call per item. When the quota is gone, do local work (code, local tests) until the reset instead of retrying.
+Rate limits: check `gh api rate_limit -q .resources.core` before a burst. Prefix dispatch and review reads with `bash docs/agents/scripts/gh-retry.sh` (e.g. `... gh-retry.sh workflow run ...`), which waits for the reset on a 403/429 and retries. Read a PR's review threads, checks and reviews with one GraphQL query (`gh api graphql`; `gh pr view --json` has no review threads), not one call per item. When the quota is gone, do local work (code, local tests) until the reset instead of retrying.
 
 If a client browser shard is canceled right after its last test passes, check
 whether the job reached its 60-minute cap before publishing its results. If it
@@ -74,7 +74,7 @@ Only ever kill PIDs you started yourself and recorded (capture `$!` at launch). 
 
 1. Read Sourcery's review as soon as it posts and fix everything in one push, before CI runs again.
 2. Split a PR by slice (client, server, schema) so each gets few review comments and few CI restarts. Keep a PR draft until its own slice is done, then mark it ready and merge it without waiting for the other slices of the issue.
-3. Never poll with `gh pr checks --watch`: it hits the API rate limit and blocks reading comments. Use one long `sleep` then a single check (`gh event listen` where event subscriptions are enabled; it returned 403 on the owner account on 2026-12-20).
+3. Never poll with `gh pr checks --watch`: it hits the API rate limit and blocks reading comments. Use one long `sleep` then a single check (`gh event listen` is not enabled for the owner account; fall back to `gh pr checks <n> --watch --interval 60` once, never in a loop).
 4. Run `npm run types:server` once in each new worktree, and again before a merge commit (it runs the eslint hook over every file merged in from `main`). The type-aware eslint pre-commit hook fails the first commit without it, and takes 2 to 4 minutes, so batch commits.
 5. Measure on CI, not locally, when the machine is loaded. Check `uptime` first: a load average near 40 (other agents) makes local browser measurements useless.
 6. Try a new Playwright spec once (one test, `nice -n 19`, per the last-resort rule above) against a local build before pushing it. A spec that waits on a counter refreshing every 30 frames times out on CI's software renderer and costs a full browser cycle.

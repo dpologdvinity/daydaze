@@ -65,6 +65,9 @@ env:
   REQUIRED_CHECKS: setup,lint,test,build,browser (1),browser (2),browser (3),browser (4),minigames,screenshot-review
 jobs:
   plan:
+    # The 5-minute tick only matters once the train is live; until then the
+    # runs after ci, Tests and PR screenshots still log the dry-run decisions.
+    if: github.event_name != 'schedule' || vars.MERGE_TRAIN_LIVE == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
