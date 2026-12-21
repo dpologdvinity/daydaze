@@ -3,6 +3,9 @@ per hair style and face preset, on the built doll, so the character creator
 shows options instead of words.
 
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/thumbs.py [-- outfits hair figures garments]
+    ... -- hair crop buzz    renders only those hair tiles (the ids come from
+    HAIR_STYLES in src/game/look.ts; DOLL_OUT=public/models/doll reads the
+    published GLBs, which have every style, instead of the build cache)
 
 Run after build_doll.py, then convert to WebP (192 px) with sharp, as the
 commit that added it did; the client loads `/closet/<group>-<id>.webp`. Hair tiles are three-quarter views in a warm brown;
@@ -14,6 +17,7 @@ with Blender 5.3 or newer and writes the final 192 px WebPs directly.
 
 import math
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -26,20 +30,21 @@ from carried import BAGS as CARRIED  # noqa: E402
 OUT = os.environ.get("DOLL_OUT", os.path.join(HERE, ".cache", "out"))
 DEST = os.path.join(HERE, "..", "..", "..", "public", "closet")
 
-HAIR = [
-    "waves", "ponytail", "buns", "bob", "braids", "afro", "long-straight",
-    "long-curly", "mid-straight", "mid-wavy", "mid-curly", "pixie",
-    "mermaid", "shag", "coils", "low-pony", "pigtails", "top-knot",
-    "locs", "box-braids", "cornrows", "bantu-knots", "twist-out", "puffs",
-    "hijab", "head-wrap", "turban",
-    # hair_built.py's braids (#396)
-    "knotless", "knotless-waist", "jumbo-box", "goddess", "braid-pony",
-    # the 2026 cuts
-    "italian-bob", "french-bob", "butterfly", "wolf-cut", "bixie",
-    "collarbone-lob", "claw-clip", "messy-top-bun", "low-bun", "slick-pony",
-    "half-up-pony", "two-braids", "short-curls", "curtains", "messy-fringe",
-    "ivy-league", "short-locs", "man-bun",
-]
+LOOK_TS = Path(HERE).parents[2] / "src" / "game" / "look.ts"
+
+
+def hair_styles():
+    """The hair ids, in order, read from HAIR_STYLES in src/game/look.ts so a
+    new style gets a tile without touching this script."""
+    text = LOOK_TS.read_text()
+    start = text.index("export const HAIR_STYLES = [")
+    return re.findall(r'\{ id: "([^"]+)"', text[start : text.index("\n] as const", start)])
+
+
+HAIR = hair_styles()
+# salon styles wearing another style's model (WORN_AS in HumanDoll.tsx); the
+# bald style has no hair model, so its tile is the bare head
+WORN_AS = {"sleek-bob": "bob", "curl-cloud": "mid-curly"}
 PRESETS = {
     "eye": ["almond", "round", "hooded", "upturned", "downturned"],
     "nose": ["straight", "button", "narrow", "wide", "roman"],
@@ -316,9 +321,10 @@ def main():
             camera((0, -3.3, 0.95), (0, 0, 0.88), 30)
             render(f"swim-{style}")
     if not only or "hair" in only:
-        for style in os.environ.get("HAIR_ONLY", "").split(",") if os.environ.get("HAIR_ONLY") else HAIR:
+        # `-- hair crop buzz` renders just those ids; plain `-- hair` all of them
+        for style in [a for a in only if a in HAIR] or HAIR:
             reset()
-            load("body", f"hair-{style}")
+            load("body", *([] if style == "bald" else [f"hair-{WORN_AS.get(style, style)}"]))
             camera((0.55, -0.95, 1.6), (0, 0, 1.47), 34)
             render(f"hair-{style}")
     if only and "figures" not in only:

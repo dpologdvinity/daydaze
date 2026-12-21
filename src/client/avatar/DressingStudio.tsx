@@ -123,6 +123,7 @@ export function DressingStudio({
       <Suspense fallback={null}>
         <HumanDoll
           own
+          still
           look={look}
           body={body}
           swim={swim}
