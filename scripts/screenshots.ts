@@ -4596,7 +4596,10 @@ const SHOTS: {
         .getByRole("radiogroup", { name: "Hair style", exact: true })
         .getByRole("radio", { name: "Long with curled ends", exact: true });
       await last.scrollIntoViewIfNeeded();
-      await expect(last.locator("img")).toHaveJSProperty("complete", true);
+      // a broken tile URL leaves naturalWidth at 0, so `complete` alone is not enough
+      await expect
+        .poll(() => last.locator("img").evaluate((el) => el.naturalWidth))
+        .toBeGreaterThan(0);
     },
   },
   // the closet's hair pieces: a padded headband in sapphire, so the mirror
