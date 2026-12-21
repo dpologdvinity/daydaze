@@ -484,7 +484,7 @@ test("a friend's location follows them into a walk-in venue, and Go to lands ins
   await placeInCity(a, [112, -18]);
   await expect(list).toContainText("The Velvet Room #1", { timeout: 120_000 });
   // B goes to her and lands inside the club, not out on the street
-  await b.getByRole("button", { name: /^Go to / }).click();
+  await list.getByRole("button", { name: /^Go to / }).click();
   await expect(b.locator("canvas")).toHaveAttribute(
     "data-walk-in",
     "velvet-room",
