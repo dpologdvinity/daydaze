@@ -124,14 +124,14 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 - **Run `docs/agents/scripts/setup-git.sh` once per clone.** Worktrees share
   the remote refs, so parallel fetches otherwise fail with `cannot lock ref`
   after git's 100 ms default lock timeout.
-- **Keep your branch current only when needed.** Before the push that opens
-  the PR, run `git fetch origin main && git merge origin/main` (merge, no
-  rebase). After that, merge `main` only to resolve a real conflict or to
-  recover a failed or cancelled required check (disarm auto-merge first if it
-  is armed), never while the PR is green and mergeable: each merge restarts
-  every check, and PRs need not be up to date to merge. Do not press "Update branch" or call `gh pr update-branch` / the
-  `update_pull_request_branch` tool for the same reason. Push early
-  and open the PR as a draft once the first slice works, so CI starts. Batch
+- **Do not merge `main` into your branch by default.** PRs need not be up to
+  date to merge, and every new head restarts CI (browser jobs run 13-17 min)
+  and resets `screenshot-review`. Merge `origin/main` (merge, no rebase) only
+  to resolve a conflict, or when a failure on your branch is already fixed on
+  `main`. Never use GitHub's Update branch for anything else. Push early
+  and open the PR as a draft once the first slice works, so CI starts. Keep it
+  a draft until follow-up pushes are done: auto-merge arms when it is marked
+  ready, and a merge at the first commit forces a second PR (#869, #981). Batch
   related fixes into a coherent push when practical; do not defer needed
   feedback or combine unrelated work just to reduce CI runs.
 - Before the first implementation push, review the changed paths for risks
@@ -139,6 +139,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   reload, failed writes and concurrent changes; for rendered scenes, asset
   loading, mounting and cleanup. Use test-first rules and test the behaviors
   that matter, not just the implementation.
+- **First ten minutes of a PR:** read review threads, look at the shots, and wait
+  with one blocking command; see
+  [docs/agents/README.md](docs/agents/README.md#first-ten-minutes-of-a-pr).
 - **You own your PR until it merges.** Carry authorized issue work through the
   PR, checks, review, merge and cleanup; report a real blocker if one stops you.
   - If a check fails, fix it.
