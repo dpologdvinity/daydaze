@@ -89,4 +89,37 @@ _, faces2, _ = ribbons.simplify(co, faces, loops(faces, uv), tol=0.001, sides=2)
 assert len(faces2) == 6, f"tube kept {len(faces2)} faces"
 assert sorted({i % cols for f in faces2 for i in f}) == [0, 2, 4, 6], "tube kept the wrong columns"
 
+
+def outward(co, fs):
+    """Each face's normal dotted with its middle's radial direction."""
+    return [float(normal(co, f) @ (co[f].mean(axis=0) * (1, 1, 0))) for f in fs]
+
+
+# every face of the tube keeps facing the way the source does where it sits,
+# even when the source's first face lies on the far side of the tube
+src_side = np.sign(outward(co, faces))
+assert len(set(src_side)) == 1, "test tube is not consistently wound"
+rolled = faces[6:] + faces[:6]
+_, faces2, _ = ribbons.simplify(co, rolled, loops(rolled, uv), tol=0.001, sides=2)
+assert set(np.sign(outward(co, faces2))) == {src_side[0]}, "tube faces flipped"
+
+# sides that don't leave a ring of three or more keep every column: 3 on a
+# hexagon would make a flat sheet, 6 zero-area triangles
+for sides in (3, 6, 7):
+    _, faces2, _ = ribbons.simplify(co, faces, loops(faces, uv), tol=0.001, sides=sides)
+    assert len(faces2) == 12, f"sides={sides} kept {len(faces2)} faces"
+
+# a strand missing a triangle passes through instead of being patched
+co, faces, uv = strip(line)
+holed = faces[:6] + faces[7:]
+_, faces2, _ = ribbons.simplify(co, holed, loops(holed, uv), tol=0.001)
+assert faces2 == holed, "a strand with a hole was rebuilt"
+
+# an island with a uv seam (one vertex, two uvs) keeps its faces and loop uvs
+co, faces, uv = strip(line)
+seam_uv = loops(faces, uv)
+seam_uv[0] = (0.5, 0.5)
+_, faces2, uv2 = ribbons.simplify(co, faces, seam_uv, tol=0.001)
+assert faces2 == faces and np.allclose(uv2, seam_uv), "a seamed island changed"
+
 print("ribbons: ok")

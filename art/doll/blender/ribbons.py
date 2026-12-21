@@ -63,6 +63,9 @@ def _rows(verts, uv, faces):
     levels, row_of, count = np.unique(v, return_inverse=True, return_counts=True)
     if len(levels) < 3 or count.min() != count.max() or count[0] < 2:
         return None
+    # every quad between neighboring rows present, or the strand has holes
+    if len(faces) != 2 * (len(levels) - 1) * (count[0] - 1):
+        return None
     row = dict(zip(verts.tolist(), row_of.tolist()))
     links = {r: set() for r in range(len(levels))}
     for f in faces:
@@ -93,39 +96,49 @@ def simplify(co, faces, loop_uv, tol, widen=1.0, sides=1):
     """Ribbons of the mesh (co, faces, per-loop uvs) on fewer rows, each kept
     row spread `widen` times as wide about its middle (fewer strands drawn
     wider keep the cover when cards are thinned too). A tube (a ring of
-    columns per row) keeps every `sides`-th column and its seam: 2 turns a
-    hexagonal tube into a triangular one. Faces of any island that isn't a
+    columns per row) keeps every `sides`-th column when that splits it
+    evenly into three or more sides: 2 turns a hexagonal tube into a
+    triangular one. Faces of any island that isn't a
     grid of rows pass through untouched.
 
     Returns (co, faces, loop_uv); dropped vertices stay in co, unused."""
     co = co.copy()
+    flat = np.concatenate(faces)
     uv = np.zeros((len(co), 2))
-    uv[np.concatenate(faces)] = loop_uv
+    uv[flat] = loop_uv
+    # a vertex whose loops disagree on its uv sits on a seam: its island is
+    # no FiberMesh strand, and keeps its own loop uvs
+    seam = set(flat[~np.all(np.isclose(uv[flat], loop_uv), axis=1)].tolist())
+    starts = np.cumsum([0] + [len(f) for f in faces])
     by_island = {}
     for n, r in enumerate(islands(faces)):
         by_island.setdefault(r, []).append(n)
-    out = []
+    out, out_uv = [], []
     for members in by_island.values():
         verts = np.unique(np.concatenate([faces[n] for n in members]))
-        grid = _rows(verts, uv, [faces[n] for n in members])
+        grid = None if seam.intersection(verts.tolist()) else _rows(verts, uv, [faces[n] for n in members])
         if grid is None:
             out += [faces[n] for n in members]
+            out_uv += [loop_uv[starts[n] : starts[n + 1]] for n in members]
             continue
+        # which way round the source's faces turn in (column, row) terms: a
+        # new triangle (c, r), (c+1, r), (c+1, r+1) turns counterclockwise
+        cell = {int(i): (c, r) for r, row in enumerate(grid) for c, i in enumerate(row)}
+        (x0, y0), (x1, y1), (x2, y2) = (cell[int(i)] for i in faces[members[0]][:3])
+        flip = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0) < 0
         mid = co[grid].mean(axis=1)
         if widen != 1.0:
             co[grid] = mid[:, None] + (co[grid] - mid[:, None]) * widen
-        cols = sorted({*range(0, grid.shape[1], sides), grid.shape[1] - 1})
+        # fewer sides only when they split the ring evenly into three or more
+        # (a 7-column hexagon at sides 3 would be a flat, z-fighting sheet)
+        quads = grid.shape[1] - 1
+        step = sides if sides > 1 and quads % sides == 0 and quads // sides >= 3 else 1
+        cols = list(range(0, grid.shape[1], step))
         grid = grid[keep_rows(mid, tol)][:, cols]
-        tris = []
         for a, b in zip(grid[:-1], grid[1:]):
             for c in range(len(cols) - 1):
-                tris += [[a[c], a[c + 1], b[c + 1]], [a[c], b[c + 1], b[c]]]
-        # face the same way as the source ribbon, so its normals don't flip
-        f0 = faces[members[0]]
-        n_src = np.cross(co[f0[1]] - co[f0[0]], co[f0[2]] - co[f0[0]])
-        n_new = np.cross(co[tris[0][1]] - co[tris[0][0]], co[tris[0][2]] - co[tris[0][0]])
-        if float(n_src @ n_new) < 0:
-            tris = [t[::-1] for t in tris]
-        out += tris
-    out = [[int(i) for i in f] for f in out]
-    return co, out, np.concatenate([uv[f] for f in out]) if out else loop_uv[:0]
+                for t in ([a[c], a[c + 1], b[c + 1]], [a[c], b[c + 1], b[c]]):
+                    t = [int(i) for i in (t[::-1] if flip else t)]
+                    out.append(t)
+                    out_uv.append(uv[t])
+    return co, out, np.concatenate(out_uv) if out_uv else loop_uv[:0]
