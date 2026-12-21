@@ -25,6 +25,9 @@ be edited independently: moving an earring does not move a necklace.
   clipping and how fitted parts follow the skeleton.
 - **Compare original fit** temporarily removes art overrides and the local
   import. It keeps your wardrobe selection and body/face sliders.
+- **Hide clothes (bare body)** takes off every garment and the shoes, and
+  drops the body's tucks under them, so you see the body alone. Hair and
+  jewelry stay. It changes only the preview, never the saved look.
 - **Screenshot** downloads the studio view as a PNG.
 - **Studio lighting & background** changes the inspection environment.
 
