@@ -957,13 +957,15 @@ test("the plus and minus keys and the wheel zoom from the wide view in to her fa
   const distance = () => reading("data-cam-distance");
   // + closes in, one press at a time, until her face fills the picture
   for (let i = 0; i < 12; i++) await page.keyboard.press("+");
-  // the glide is over once a rendered frame later the distance has not moved
-  let last = { frames: -1, d: NaN };
+  // the glide is over once three reads in a row (spread over some
+  // hundred ms) agree; data-frames stops counting at 10, so it cannot gate this
+  let last = NaN;
+  let same = 0;
   const settled = async () => {
-    const next = { frames: await reading("data-frames"), d: await distance() };
-    const done = next.frames > last.frames && next.d === last.d;
-    last = next;
-    return done ? next.d : NaN;
+    const d = await distance();
+    same = d === last ? same + 1 : 0;
+    last = d;
+    return same >= 2 ? d : NaN;
   };
   await expect.poll(settled, { timeout: 60_000 }).toBeLessThan(1);
   await expect.poll(distance).toBeGreaterThan(0.5);
