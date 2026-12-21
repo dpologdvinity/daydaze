@@ -372,6 +372,31 @@ test("saved character looks restore every customization after reload", async ({
   ).toContainText("No saved looks yet.");
 });
 
+test("the dressing room can freeze and resume the doll's movement", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors = collectErrors(page);
+  await page.goto(VELVET);
+  await page
+    .getByRole("button", { name: "Dressing room", exact: true })
+    .click();
+  await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
+    timeout: 150_000,
+  });
+  await page.getByRole("button", { name: "Freeze pose", exact: true }).click();
+  const resume = page.getByRole("button", {
+    name: "Resume movement",
+    exact: true,
+  });
+  await expect(resume).toHaveAttribute("aria-pressed", "true");
+  await resume.click();
+  await expect(
+    page.getByRole("button", { name: "Freeze pose", exact: true }),
+  ).toHaveAttribute("aria-pressed", "false");
+  expect(errors).toEqual([]);
+});
+
 test("dressing room isolates the character and saves unrestricted colors", async ({
   page,
 }) => {

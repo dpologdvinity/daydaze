@@ -270,6 +270,18 @@ header.venue {
   z-index: 6;
 }
 
+/* the hint ignores the pointer; its freeze button takes it back */
+.dressing-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.dressing-hint .ui-button {
+  pointer-events: auto;
+}
+
 /* the level chip and its 64 px XP bar (src/client/ui/Progression.tsx) */
 .level-hud {
   gap: var(--s2);

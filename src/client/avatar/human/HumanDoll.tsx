@@ -318,6 +318,8 @@ type Props = {
   /** Only calm idles (breathing, a weight shift): no fidgets, for a preview
    * that must hold still, like the dressing room. */
   still?: boolean | undefined;
+  /** Holds the doll in the pose it has: no clip, sway or fade advances. */
+  frozen?: boolean | undefined;
 } & Omit<ThreeElements["group"], "children">;
 
 /** The part files a look wears, by kind. */
@@ -1564,6 +1566,7 @@ export function HumanDoll({
   own = false,
   joins = true,
   still = false,
+  frozen = false,
   capture = false,
   body: selectedShape = DEFAULT_BODY,
   appearance = SAVED_APPEARANCE,
@@ -2478,7 +2481,7 @@ export function HumanDoll({
         o.dt = 0;
       } else animDt = 0;
     } else owed.current.dt = 0;
-    if (a && animDt > 0)
+    if (a && animDt > 0 && !frozen)
       updateAnimation(a, state, animDt, t, speed, moving, hold);
     const tm = capture ? 0 : state.clock.elapsedTime;
     updateExpressions(tm);

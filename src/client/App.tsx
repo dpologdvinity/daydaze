@@ -268,6 +268,7 @@ export function App() {
     [],
   );
   const reducedMotion = usePrefersReducedMotion();
+  const [dollFrozen, setDollFrozen] = useState(false);
   const [save, setSave] = useState(() => {
     const loaded = loadSave(readStorage(), generateGuestName(Math.random));
     // the player's own doll parts start downloading with the page (a cached
@@ -857,6 +858,7 @@ export function App() {
         <RoomAudio room={here.room} muted={save.settings.muted} />
         <World
           dressing={save.settings.panelOpen}
+          dollFrozen={dollFrozen}
           room={here.room}
           arrival={here.arrival}
           look={save.look}
@@ -973,6 +975,8 @@ export function App() {
           </LazyPanel>
         )}
         <Overlay
+          dollFrozen={dollFrozen}
+          setDollFrozen={setDollFrozen}
           room={here.room}
           roomName={
             here.room === "apartment" && visiting.owner

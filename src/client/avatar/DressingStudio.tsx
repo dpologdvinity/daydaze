@@ -24,11 +24,14 @@ export function DressingStudio({
   body,
   swim,
   view,
+  frozen,
 }: {
   look: Look;
   body: BodyShape;
   swim: SwimLook | null;
   view: View;
+  /** Holds the doll's pose still (the drawer's "Freeze pose" button). */
+  frozen: boolean;
 }) {
   const scene = useMemo(() => new THREE.Scene(), []);
   const camera = useMemo(
@@ -124,6 +127,7 @@ export function DressingStudio({
         <HumanDoll
           own
           still
+          frozen={frozen}
           look={look}
           body={body}
           swim={swim}
