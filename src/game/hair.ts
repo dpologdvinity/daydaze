@@ -117,7 +117,7 @@ export type HairFit = {
 // - set: braids, locs, twists and knots; the braid is its own texture and
 //   part, only braids past the shoulder change length
 // - crop: short cuts; any curl, part and fringe, always short
-// - shaved: buzzes, fades and mohawks; only the curl and the color change
+// - shaved: buzzes, fades and mohawks; the length, part and fringe stay
 // - covered: wraps and bald; one cloth or skin, so nothing but the base color
 type Family = "loose" | "tied" | "bun" | "set" | "crop" | "shaved" | "covered";
 
@@ -326,8 +326,15 @@ export type HairCode = Omit<HairLook, "style" | "color"> & {
   accent?: string;
 };
 
-/** Packs a hair look into its `Look.hair` code. */
-export function encodeHair(hair: HairLook): string {
+/** Packs a hair look into its `Look.hair` code, fitted to its style. */
+export function encodeHair(look: HairLook): string {
+  // Fitted first and an unusable accent dropped, so every code written decodes
+  // to the same hair (a code validateLook rejects would cost a save its look).
+  const hair = fitHair(
+    isColor(look.color.accent)
+      ? look
+      : { ...look, color: nativeHair(look.style, look.color.base).color },
+  );
   const values = { ...hair, technique: hair.color.technique };
   const code = PARTS_OF_CODE.map(([key, list]) =>
     Math.max(0, ids<string>(list).indexOf(values[key])),
@@ -339,7 +346,8 @@ export function encodeHair(hair: HairLook): string {
 
 /** The hair a code describes; null when malformed (from storage or the network). */
 export function decodeHair(value: unknown): HairCode | null {
-  if (typeof value !== "string") return null;
+  // the longest code is 7 digits, "|" and an accent
+  if (typeof value !== "string" || value.length > 15) return null;
   const [digits = "", accent, ...rest] = value.split("|");
   if (!/^[0-9]{7}$/.test(digits) || rest.length) return null;
   const at = (i: number) => Number(digits[i]);

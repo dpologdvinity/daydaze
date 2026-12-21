@@ -5,7 +5,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   CURLS,
+  DENSITIES,
   FRINGES,
+  FRIZZ,
   LENGTHS,
   PARTS,
   TECHNIQUES,
@@ -127,6 +129,8 @@ test("looks carry an optional hair code through validateLook", () => {
 test("catalog ids are unique", () => {
   const lists: readonly (readonly { id: string }[])[] = [
     CURLS,
+    DENSITIES,
+    FRIZZ,
     LENGTHS,
     PARTS,
     FRINGES,
@@ -135,5 +139,39 @@ test("catalog ids are unique", () => {
   for (const list of lists) {
     const ids = list.map(({ id }) => id);
     assert.equal(new Set(ids).size, list.length);
+    // one digit per part in the code
+    assert.ok(list.length <= 10, ids.join());
   }
+});
+
+test("every code encodeHair writes decodes, already fitted to its style", () => {
+  for (const { id } of HAIR_STYLES)
+    for (const technique of TECHNIQUES.map((t) => t.id)) {
+      const hair: HairLook = {
+        ...nativeHair(id, "#102030"),
+        curl: "4b",
+        length: "waist",
+        fringe: "curly",
+        // a bad accent from a buggy caller falls back to one color
+        color: { base: "#102030", technique, accent: "not a color" },
+      };
+      const code = encodeHair(hair);
+      assert.ok(decodeHair(code), `${id} ${technique}`);
+      const look = { hairStyle: id, hairColor: "#102030", hair: code };
+      assert.equal(encodeHair(hairOf(look)), code);
+    }
+});
+
+test("a code a style can't wear is refitted to the style", () => {
+  const code = encodeHair({
+    ...nativeHair("long-straight", "#000000"),
+    curl: "4c",
+    fringe: "curtain",
+    color: { base: "#000000", technique: "ombre", accent: "#ff0000" },
+  });
+  assert.deepEqual(
+    hairOf({ hairStyle: "hijab", hairColor: "#000000", hair: code }),
+    nativeHair("hijab", "#000000"),
+  );
+  assert.equal(decodeHair(`${code}${"0".repeat(20)}`), null);
 });
