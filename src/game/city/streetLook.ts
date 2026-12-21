@@ -676,7 +676,7 @@ export const LO_COST: Readonly<
   "hair:fishtail": { tris: 1765, parts: 2 },
   "hair:layered-long": { tris: 2776, parts: 2 },
   "hair:messy-french-braid": { tris: 1775, parts: 2 },
-  "hair:spiky-pony": { tris: 2584, parts: 2 },
+  "hair:spiky-pony": { tris: 2585, parts: 2 },
   "hair:sleek-side": { tris: 2012, parts: 2 },
   "hair:high-pony": { tris: 1434, parts: 3 },
   "hair:lob": { tris: 706, parts: 2 },
