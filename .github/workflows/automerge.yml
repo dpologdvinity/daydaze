@@ -11,6 +11,7 @@ name: automerge
 # a required check, so a PR whose checks finish first could otherwise merge
 # unreviewed (#554). Only this first enable waits; later catch-up merges don't,
 # which a required check would force on every catch-up push.
+# It also waits for every review thread to be resolved (#1034).
 # Dependabot has its own, stricter rule (dependabot-automerge.yml), and forks
 # are skipped. Auto-merge never bypasses branch protection.
 # pull_request_target gives the job a token that can enable auto-merge; it
@@ -73,7 +74,13 @@ jobs:
               --jq '(.check_runs[0] // {}) | (.status // "missing") + ":" + (.conclusion // "missing")' 2>/dev/null || echo missing)
             sourcery=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=Sourcery%20review" \
               --jq '(.check_runs[0] // {}) | (.status // "missing") + ":" + (.conclusion // "missing")' 2>/dev/null || echo missing)
-            if reviews_ready "$coderabbit" "$sourcery"; then
+            # Wait out unresolved review threads. More than 100 threads counts as
+            # unresolved, so the one-page query can never miss one.
+            # shellcheck disable=SC2016  # $owner etc. are GraphQL variables
+            open_threads=$(gh api graphql -F owner="${REPO%/*}" -F name="${REPO#*/}" -F num="${PR_URL##*/}" \
+              -f query='query($owner:String!,$name:String!,$num:Int!){repository(owner:$owner,name:$name){pullRequest(number:$num){reviewThreads(first:100){totalCount nodes{isResolved}}}}}' \
+              --jq '.data.repository.pullRequest.reviewThreads | if .totalCount > 100 then 1 else [.nodes[] | select(.isResolved|not)] | length end' 2>/dev/null || echo 1)
+            if reviews_ready "$coderabbit" "$sourcery" && [[ $open_threads == 0 ]]; then
               # Bind to the reviewed head: if a push moved it since the read,
               # GitHub refuses and the next pass waits for the new head.
               if arm_reviewed "$sha"; then exit 0; fi

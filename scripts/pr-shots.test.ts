@@ -349,3 +349,12 @@ test("walk-in rules, Overlay and RoomAudio attach the in-venue shot", () => {
     assert.ok(pickShots([f], real).includes("city-walk-in-karaoke"), f);
   }
 });
+
+test("real facade code adds storefront window shots", () => {
+  const known = [...KNOWN, "storefront-skylark", "storefront-galleria"];
+  assert.deepEqual(pickShots(["src/client/city/realFacade.ts"], known), [
+    "city-day",
+    "storefront-skylark",
+    "storefront-galleria",
+  ]);
+});
