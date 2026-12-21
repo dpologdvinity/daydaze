@@ -16,6 +16,6 @@ runs:
         for attempt in 1 2 3; do
           if npx playwright install --with-deps chromium; then exit 0; fi
           echo "::warning::playwright install failed (attempt $attempt of 3)"
-          sleep $((attempt * 15))
+          if [ "$attempt" -lt 3 ]; then sleep $((attempt * 15)); fi
         done
         exit 1
