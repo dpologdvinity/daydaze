@@ -219,7 +219,10 @@ list of tokens (the language is in `scripts/shot-plan.ts`):
 A query token can also carry `name=<slug>` (the file name), `turn=N` (N
 headings evenly around, named `-00` to `-NN`; needs `at=` or `spot=`) and
 `w=1920&h=1080` (the viewport; add `quality=high` for docs and store pages).
-An unknown name or a bad token fails the run before a browser starts.
+An unknown name or a bad token fails the run before a browser starts. List
+the valid `spot=` ids first with
+`node --experimental-strip-types scripts/screenshots.ts --list-spots`; an
+unknown id's error names the close ones.
 
 ```bash
 gh workflow run screenshots.yml --ref feat/x -f shots="spot=pulse&turn=8 room=pulse&w=1920&h=1080&quality=high"

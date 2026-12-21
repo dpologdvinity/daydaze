@@ -63,6 +63,20 @@ const slug = (query: string) =>
 const join = (params: ReadonlyMap<string, string>) =>
   [...params].map(([k, v]) => `${k}=${v}`).join("&");
 
+/** Every building id a `spot=` token accepts, sorted. */
+export const spotIds = (): string[] => BUILDINGS.map((b) => b.id).sort();
+
+/** The error for an unknown `spot=` id, naming the ids that contain it or are contained by it. */
+export function unknownSpot(id: string): string {
+  const close = spotIds().filter(
+    (s) => id && (s.includes(id) || id.includes(s)),
+  );
+  const hint = close.length
+    ? `did you mean: ${close.join(", ")}?`
+    : "list ids with `node --experimental-strip-types scripts/screenshots.ts --list-spots`";
+  return `no building with id "${id}"; ${hint}`;
+}
+
 /** Expands one query token; throws with the reason it is rejected. */
 function expandQuery(token: string): PlannedShot[] {
   if (!QUERY_CHARS.test(token))
@@ -81,7 +95,8 @@ function expandQuery(token: string): PlannedShot[] {
   const query = join(params);
   if (!query) throw new Error("no client flags");
   const spot = params.has("spot") ? spotFor(params.get("spot") ?? "") : null;
-  if (params.has("spot") && !spot) throw new Error("no building with that id");
+  if (params.has("spot") && !spot)
+    throw new Error(unknownSpot(params.get("spot") ?? ""));
   if (name !== undefined && !NAME.test(name))
     throw new Error(`name must be [a-z0-9-]`);
   let viewport: PlannedShot["viewport"];
