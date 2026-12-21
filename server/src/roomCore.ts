@@ -12,6 +12,7 @@ import {
   toggled,
 } from "../../src/game/home/pieceUses.ts";
 import { validateLook, type Look } from "../../src/game/look.ts";
+import { walkInVenueAt } from "../../src/game/city/walkIns.ts";
 import { isRoomId, ROOMS, type RoomId } from "../../src/game/rooms.ts";
 import { isValidDisplayName } from "../../src/game/save.ts";
 import { clampToWalkable, type Vec2 } from "../../src/game/walk.ts";
@@ -105,6 +106,8 @@ type Occupant = {
   send: (message: string) => void;
   close: (reason: CloseReason) => void;
   entity: EntityDelta | null;
+  /** The venue the accepted position is in (see RoomCore.venues). */
+  venue: RoomId;
   invalid: number;
   /** Who this occupant's client knows about: sent a profile, no leave since. */
   seen: Set<string>;
@@ -117,6 +120,7 @@ export class RoomCore {
   private readonly walkable: readonly Vec2[];
   private readonly now: () => number;
   private readonly occupants = new Map<string, Occupant>();
+  private venueChanges = 0;
   // shortcut: blocks and bans live as long as the room copy; the gateway re-applies stored ones on join.
   private readonly blocked = new Set<string>();
   private readonly banned = new Set<string>();
@@ -226,6 +230,9 @@ export class RoomCore {
     const occupant = this.admit(player, send, close);
     if (!occupant) return false;
     this.occupants.set(player.id, occupant);
+    // her position is gone, so her venue is unknown until she moves: the
+    // host reports it, so a venue the directory still holds can't go stale
+    this.venueChanges++;
     // positions are gone too, so assume everyone knew everyone, as on join
     for (const other of this.occupants.values())
       if (other !== occupant && this.visible(other, occupant)) {
@@ -289,6 +296,7 @@ export class RoomCore {
           message.entity.z,
         ]);
         occupant.entity = { ...message.entity, id, x, z };
+        this.enter(occupant, x, z);
         // coming into range sends the delta along with the profile
         const shown = new Set<Occupant>();
         for (const other of this.occupants.values()) {
@@ -481,6 +489,22 @@ export class RoomCore {
     return this.occupants.size;
   }
 
+  /**
+   * Where each occupant is, as a venue: the room itself, or in the city the
+   * walk-in venue the accepted (clamped) position is inside. The server
+   * derives it; a client never sends one (#668).
+   */
+  venues(): Record<string, RoomId> {
+    return Object.fromEntries(
+      [...this.occupants].map(([id, { venue }]) => [id, venue]),
+    );
+  }
+
+  /** Counts up whenever an occupant's venue changes, so the host reports it. */
+  venueRevision(): number {
+    return this.venueChanges;
+  }
+
   /** Who is here, for friends' presence. */
   ids(): string[] {
     return [...this.occupants.keys()];
@@ -514,9 +538,19 @@ export class RoomCore {
       send,
       close,
       entity: null,
+      venue: this.roomId,
       invalid: 0,
       seen: new Set(),
     };
+  }
+
+  /** Moves an occupant to the venue at an accepted position. */
+  private enter(occupant: Occupant, x: number, z: number): void {
+    const venue =
+      this.roomId === "city" ? (walkInVenueAt(x, z) ?? "city") : this.roomId;
+    if (venue === occupant.venue) return;
+    occupant.venue = venue;
+    this.venueChanges++;
   }
 
   private profile({ id, name, look }: Occupant): ProfileMessage {

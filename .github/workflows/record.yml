@@ -56,7 +56,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/install-chromium
       - run: sudo apt-get install -y --no-install-recommends ffmpeg
       # the inputs go in through env vars and are validated by scripts/record.ts
       - run: |

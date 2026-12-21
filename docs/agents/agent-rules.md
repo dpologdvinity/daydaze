@@ -12,7 +12,7 @@
 - Browser runs (screenshots and Playwright) use SwiftShader. Start your own Vite dev server on your assigned port (`npm run dev -- --port <PORT> > /tmp/vite-<PORT>.log 2>&1 &`), and run screenshots with `BASE_URL=http://localhost:<PORT> node --experimental-strip-types scripts/screenshots.ts <shot>` (one shot per process; it prints draw calls and triangles; add a shot to scripts/screenshots.ts if you need a new view). LOOK at every screenshot (Read the PNG) and judge it honestly against the owner's verdict. Stop your dev server by PID when done (find it with `ss -ltnp | grep <PORT>`); never `pkill -f`.
 - Before finishing: run targeted unit tests (`nice -n 19 node --experimental-strip-types --test <file>`) and `npx prettier --write` on your files; do not run `npm run verify` locally (CI runs lint, tests, typecheck and build on GitHub). Commit on your branch with Conventional Commits, small and logical. Never commit secrets: .mcp.json, .codex/config.toml, .env, .claude/settings.local.json and .superpowers/ stay git-excluded. Never push to `main` and never deploy.
 - Final report (your last message): what you built, before/after screenshots paths and their draw calls/triangles on low, commit SHAs, test results, anything unfinished or that the owner must download (Sketchfab/itch need the owner).
-- Credits: every downloaded asset gets a row in docs/assets.md (5 columns: Title | Author | License | URL | Used for, in the right group table) AND an identical entry in src/game/credits.ts; src/game/credits.test.ts fails if they differ. Merge `origin/main` first to get these files.
+- Credits: every downloaded asset gets a row in docs/assets.md (5 columns: Title | Author | License | URL | Used for, in the right group table) AND an identical entry in src/game/credits.ts; src/game/credits.test.ts fails if they differ. Get these files from `origin/main` (merge only if you have a conflict).
 - Sketchfab downloads are now scriptable: SKETCHFAB_API_TOKEN is in the main checkout's `.env` (never print it). `GET https://api.sketchfab.com/v3/models/<uid>/download` with header `Authorization: Token $SKETCHFAB_API_TOKEN` returns a temporary glTF/GLB zip URL. Only CC0 / CC-BY (check the model's `license` field via /v3/models/`<uid>`); never NC, ND, "Standard" or "Free Standard". Search: /v3/search?type=models&q=...&downloadable=true&animated=true. Run any command that needs a key through `bash scripts/with-env.sh <command>` (from your worktree; it loads the main checkout's .env; never read, cat or echo .env or the keys).
 - Poly Pizza API: POLYPIZZA_API_KEY is in the main checkout's `.env` (never print it). Search with `GET https://api.poly.pizza/v1.1/search/<query>` (header `x-auth-token: $POLYPIZZA_API_KEY`); each result has Title, Creator, Licence (CC0 or CC-BY) and a Download URL for the GLB. Model details: `/v1.1/model/<id>`. Faster and more reliable than scraping the site.
 - Freesound API: FREESOUND_API_KEY in the main checkout's `.env`. Search `GET https://freesound.org/apiv2/search/text/?query=<q>&filter=license:"Creative Commons 0"&fields=id,name,username,license,previews,duration&token=$FREESOUND_API_KEY`; use the HQ preview MP3 (`previews.preview-hq-mp3`) or OGG for CC0 sounds (original-file downloads need OAuth). Prefer CC0; CC-BY needs credits. Prefer real recordings from Freesound over generated ElevenLabs sounds when one fits; use ElevenLabs when nothing fits.
@@ -21,8 +21,8 @@
 - Code review: before reporting a feature done, run the `superpowers:requesting-code-review` skill on your branch (BASE = `git merge-base main HEAD`), fix Critical/Important findings with a test each, and list Minor ones in your report.
 - Code-review subagents you dispatch report to the lead (team-lead), not back to you. Run the `superpowers:requesting-code-review` checklist yourself inline on your diff (read the diff against its checklist) or message team-lead for the findings.
 - (2026-11-04) Owner downloads live in ~/git/daydaze/local-assets/downloads/game/ (animals in ~/git/daydaze/local-assets/downloads/game/animals/). Mixamo clips in ~/git/daydaze/mixamo/ are named Name_Description with dashes for spaces: check there before asking for a download. Meshy and Tripo cost credits: use them only for something no free download covers, and ask the owner first.
-- Merging `main`: after resolving conflicts, `grep -rn "^<<<<<<<" .` must be empty before `git add`; never `git add -A` over unresolved code files. Use `git merge origin/main` (no rebase).
-- Before reporting: merge `origin/main`, push your branch and open its draft PR, then wait until GitHub CI and targeted `browser-test.yml` / `screenshots.yml` runs are green, look at the screenshots, mark the PR ready, and see it through to the merge ("You own your PR until it merges" in AGENTS.md). Never push to main.
+- Merging `main` (only to resolve a conflict, or when a failure on your branch is already fixed on `main`): after resolving conflicts, `grep -rn "^<<<<<<<" .` must be empty before `git add`; never `git add -A` over unresolved code files. Use `git merge origin/main` (no rebase).
+- Before reporting: push your branch and open its draft PR, then wait until GitHub CI and targeted `browser-test.yml` / `screenshots.yml` runs are green, look at the screenshots, mark the PR ready, and see it through to the merge ("You own your PR until it merges" in AGENTS.md). Never push to main.
 
 ## Browser tests on GitHub (preferred, 2026-11-07)
 
@@ -31,13 +31,15 @@ The local browser lock is a bottleneck (one CPU-rendered browser at a time). For
 ```bash
 git push -u origin <branch>      # feature branches may be pushed; never push main yourself
 # every gh call counts against one 5000-an-hour account limit shared by all agents: watch with --interval 60, never poll in a loop
-gh workflow run browser-test.yml --ref <branch> -f grep="<exact test title fragment>"
-gh run list --workflow browser-test.yml --branch <branch> -L 1   # then: gh run watch <id> --interval 60 --exit-status
-gh run view <id> --log-failed     # on failure; artifacts: gh run download <id>
+bash docs/agents/scripts/gh-retry.sh workflow run browser-test.yml --ref <branch> -f grep="<exact test title fragment>"
+bash docs/agents/scripts/gh-retry.sh run list --workflow browser-test.yml --branch <branch> -L 5 --json databaseId,createdAt   # pick the run created after your dispatch, then: gh-retry.sh run watch <id> --interval 60 --exit-status
+bash docs/agents/scripts/gh-retry.sh run view <id> --log-failed     # on failure; artifacts: gh-retry.sh run download <id>
 # Diagnose a red browser test (samples screencast frames + data-* lines from error-context.md):
 bash scripts/trace-frames.sh <id> [test-title-grep]
 # Then Read the printed /tmp/trace-<id>/<title>/frame-*.jpg paths to see where the player stood.
 ```
+
+Rate limits: check `gh api rate_limit -q .resources.core` before a burst. Prefix dispatch and review reads with `bash docs/agents/scripts/gh-retry.sh` (e.g. `... gh-retry.sh workflow run ...`), which waits for the reset on a 403/429 and retries. Read a PR's review threads, checks and reviews with one GraphQL query (`gh api graphql`; `gh pr view --json` has no review threads), not one call per item. When the quota is gone, do local work (code, local tests) until the reset instead of retrying.
 
 If a client browser shard is canceled right after its last test passes, check
 whether the job reached its 60-minute cap before publishing its results. If it
@@ -67,3 +69,12 @@ Don't run the full `npm run verify` locally. For quick local checks of one file 
 ## Processes (hard rule, 2026-11-07)
 
 Only ever kill PIDs you started yourself and recorded (capture `$!` at launch). Never kill by name or pattern (`pkill -f`), and never kill something because it uses CPU: the owner works on this machine, and an agent killed one of the owner's own jobs ("pt_main") on 2026-11-07.
+
+## PR speed (2026-12-20, from the #864 and #943 retros)
+
+1. Read Sourcery's review as soon as it posts and fix everything in one push, before CI runs again.
+2. Split a PR by slice (client, server, schema) so each gets few review comments and few CI restarts. Keep a PR draft until its own slice is done, then mark it ready and merge it without waiting for the other slices of the issue.
+3. Never poll with `gh pr checks --watch`: it hits the API rate limit and blocks reading comments. Use one long `sleep` then a single check (`gh event listen` is not enabled for the owner account; fall back to `gh pr checks <n> --watch --interval 60` once, never in a loop).
+4. Run `npm run types:server` once in each new worktree, and again before a merge commit (it runs the eslint hook over every file merged in from `main`). The type-aware eslint pre-commit hook fails the first commit without it, and takes 2 to 4 minutes, so batch commits.
+5. Measure on CI, not locally, when the machine is loaded. Check `uptime` first: a load average near 40 (other agents) makes local browser measurements useless.
+6. Try a new Playwright spec once (one test, `nice -n 19`, per the last-resort rule above) against a local build before pushing it. A spec that waits on a counter refreshing every 30 frames times out on CI's software renderer and costs a full browser cycle.

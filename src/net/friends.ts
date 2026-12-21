@@ -6,7 +6,8 @@ import { isRoomId, type RoomId } from "../game/rooms.ts";
 import { isValidDisplayName } from "../game/save.ts";
 import { isNetworkId } from "./networkProtocol.ts";
 
-export type FriendRoom = { roomId: RoomId; copy: number };
+/** `venue` is the walk-in venue inside that room (the city), when in one. */
+export type FriendRoom = { roomId: RoomId; copy: number; venue?: RoomId };
 export type Friend = { id: string; name: string; room: FriendRoom | null };
 export type Friends = {
   friends: Friend[];
@@ -73,12 +74,16 @@ function room(value: unknown): FriendRoom | null | undefined {
   const f = fields(value);
   const roomId = f.get("roomId");
   const copy = f.get("copy");
-  return isRoomId(roomId) &&
-    Number.isInteger(copy) &&
-    Number(copy) >= 1 &&
-    Number(copy) <= 99
-    ? { roomId, copy: Number(copy) }
-    : undefined;
+  const venue = f.get("venue");
+  if (
+    !isRoomId(roomId) ||
+    !Number.isInteger(copy) ||
+    Number(copy) < 1 ||
+    Number(copy) > 99
+  )
+    return undefined;
+  if (venue === undefined) return { roomId, copy: Number(copy) };
+  return isRoomId(venue) ? { roomId, copy: Number(copy), venue } : undefined;
 }
 
 function people(value: unknown): { id: string; name: string }[] | null {

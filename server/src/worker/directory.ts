@@ -3,7 +3,11 @@
 import { DurableObject } from "cloudflare:workers";
 import { isRoomId, type RoomId } from "../../../src/game/rooms.ts";
 import { isNetworkId } from "../../../src/net/networkProtocol.ts";
-import { listCopies, type CopyListing } from "../directoryCore.ts";
+import {
+  listCopies,
+  withVenueCounts,
+  type CopyListing,
+} from "../directoryCore.ts";
 import { ROOM_CAPACITY } from "../roomCore.ts";
 import { parseCopy } from "../routes.ts";
 import { roomObjectName } from "./roomInstance.ts";
@@ -25,8 +29,20 @@ export class Directory extends DurableObject<Env> {
       `CREATE TABLE IF NOT EXISTS presence (
         player_id TEXT PRIMARY KEY,
         room_id TEXT NOT NULL,
-        copy INTEGER NOT NULL
+        copy INTEGER NOT NULL,
+        venue TEXT
       )`,
+    );
+    // presence rows from before venues existed lack the column (#668)
+    const columns = ctx.storage.sql
+      .exec("PRAGMA table_info(presence)")
+      .toArray()
+      .flatMap((c) => (typeof c.name === "string" ? [c.name] : []));
+    if (!columns.includes("venue"))
+      ctx.storage.sql.exec("ALTER TABLE presence ADD COLUMN venue TEXT");
+    // the room listing counts venues per room copy
+    ctx.storage.sql.exec(
+      "CREATE INDEX IF NOT EXISTS presence_room_copy ON presence (room_id, copy, venue)",
     );
   }
 
@@ -36,6 +52,7 @@ export class Directory extends DurableObject<Env> {
     copy: number,
     count: number,
     ids: string[] = [],
+    venues: Record<string, string> = {},
   ): void {
     if (!isRoomId(roomId) || !parseCopy(copy)) return;
     if (!Number.isInteger(count) || count < 0) return;
@@ -56,30 +73,43 @@ export class Directory extends DurableObject<Env> {
     for (const id of ids.slice(0, ROOM_CAPACITY))
       if (isNetworkId(id))
         sql.exec(
-          `INSERT INTO presence (player_id, room_id, copy) VALUES (?, ?, ?)
+          `INSERT INTO presence (player_id, room_id, copy, venue)
+           VALUES (?, ?, ?, ?)
            ON CONFLICT (player_id) DO UPDATE
-             SET room_id = excluded.room_id, copy = excluded.copy`,
+             SET room_id = excluded.room_id, copy = excluded.copy,
+                 venue = excluded.venue`,
           id,
           roomId,
           copy,
+          // the room's own id unless the server derived a walk-in venue
+          isRoomId(venues[id]) ? venues[id] : roomId,
         );
   }
 
   /** Where each of these players is, if they're in a room. */
-  where(ids: string[]): { id: string; roomId: RoomId; copy: number }[] {
+  where(
+    ids: string[],
+  ): { id: string; roomId: RoomId; copy: number; venue: RoomId }[] {
     if (ids.length === 0) return [];
     return this.ctx.storage.sql
       .exec(
-        `SELECT player_id, room_id, copy FROM presence
+        `SELECT player_id, room_id, copy, venue FROM presence
          WHERE player_id IN (SELECT value FROM json_each(?))`,
         JSON.stringify(ids),
       )
       .toArray()
-      .flatMap(({ player_id, room_id, copy }) =>
+      .flatMap(({ player_id, room_id, copy, venue }) =>
         typeof player_id === "string" &&
         isRoomId(room_id) &&
         typeof copy === "number"
-          ? [{ id: player_id, roomId: room_id, copy }]
+          ? [
+              {
+                id: player_id,
+                roomId: room_id,
+                copy,
+                venue: isRoomId(venue) ? venue : room_id,
+              },
+            ]
           : [],
       );
   }
@@ -105,13 +135,30 @@ export class Directory extends DurableObject<Env> {
     const rows = this.ctx.storage.sql
       .exec("SELECT copy, count FROM copies WHERE room_id = ?", roomId)
       .toArray();
-    return listCopies(
+    const listing = listCopies(
       rows.flatMap(({ copy, count }) =>
         typeof copy === "number" && typeof count === "number"
           ? [{ copy, count }]
           : [],
       ),
       ROOM_CAPACITY,
+    );
+    // who is inside a walk-in venue of this room, per copy
+    const venues = this.ctx.storage.sql
+      .exec(
+        `SELECT copy, venue, COUNT(*) AS n FROM presence
+         WHERE room_id = ? AND venue IS NOT NULL AND venue != room_id
+         GROUP BY copy, venue`,
+        roomId,
+      )
+      .toArray();
+    return withVenueCounts(
+      listing,
+      venues.flatMap(({ copy, venue, n }) =>
+        typeof copy === "number" && isRoomId(venue) && typeof n === "number"
+          ? [{ copy, venue, count: n }]
+          : [],
+      ),
     );
   }
 }

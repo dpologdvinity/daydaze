@@ -56,6 +56,66 @@ export const SKYLARK_DOOR = {
   landing: [172, -9] as const,
 };
 
+/** Meshy decor and where it stands. Each model is fitted by `Prop` to its
+ * `width` (meters) and the footprints below are the model's own outline scaled
+ * by the same factor, so the blockers cannot drift from the model. */
+
+/** The feather bar: a D-shaped counter faced in copper feathers, flat side to
+ * the north rail and its curve bulging out onto the deck, east of the wooden
+ * bar. `at` is the center of its 4.5 x 2.66 m footprint (model meters). */
+export const FEATHER_BAR: {
+  at: Vec2;
+  width: number;
+  depth: number;
+  height: number;
+} = {
+  at: [3.7, -4.86],
+  width: 3,
+  depth: 1.775,
+  height: 1,
+};
+const FEATHER_SCALE = FEATHER_BAR.width / 4.5;
+/** The model's footprint hull in model meters (x right, z toward the deck). */
+const FEATHER_HULL: readonly Vec2[] = [
+  [-2.01, -1.3],
+  [2.01, -1.3],
+  [2.13, -1.14],
+  [2.24, -0.5],
+  [2.1, 0.03],
+  [1.79, 0.54],
+  [1.23, 1.0],
+  [0.55, 1.27],
+  [0, 1.33],
+  [-0.54, 1.27],
+  [-1.15, 1.05],
+  [-1.78, 0.55],
+  [-2.1, 0.04],
+  [-2.24, -0.49],
+  [-2.13, -1.15],
+];
+export const FEATHER_FOOTPRINT: readonly Vec2[] = FEATHER_HULL.map(([x, z]) => [
+  FEATHER_BAR.at[0] + x * FEATHER_SCALE,
+  FEATHER_BAR.at[1] + z * FEATHER_SCALE,
+]);
+
+/** The star pergola over the terrace seating: three columns under a copper
+ * canopy, at natural size (2.57 x 2.11 x 3 m) around the picnic table. */
+export const PERGOLA: { at: Vec2; height: number } = {
+  at: [2.6, 4.3],
+  height: 3,
+};
+/** Its column centers, relative to `PERGOLA.at`, from the model's base. */
+const PERGOLA_COLUMNS: readonly Vec2[] = [
+  [-1.2, 0.5],
+  [1.2, 0.5],
+  [0, -0.93],
+];
+export const PERGOLA_COLUMN_AT: readonly Vec2[] = PERGOLA_COLUMNS.map(
+  ([x, z]) => [PERGOLA.at[0] + x, PERGOLA.at[1] + z],
+);
+/** The picnic table under the canopy, between the columns. */
+export const PICNIC_AT: Vec2 = [PERGOLA.at[0], PERGOLA.at[1] + 0.15];
+
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -78,4 +138,8 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...HIGH_TABLES.map(([x, z]) => box(x - 0.35, z - 0.35, x + 0.35, z + 0.35)),
   box(DJ_BOOTH.x0, DJ_BOOTH.z0, DJ_BOOTH.x1, DJ_BOOTH.z1),
   box(KIOSK.x0, KIOSK.front, KIOSK.x1, DECK.z1 + 0.3),
+  FEATHER_FOOTPRINT,
+  ...PERGOLA_COLUMN_AT.map(([x, z]) =>
+    box(x - 0.15, z - 0.15, x + 0.15, z + 0.15),
+  ),
 ];

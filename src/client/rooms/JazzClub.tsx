@@ -5,7 +5,7 @@
 // with a wall of bottles. The shell, stage, band gear and bar are one merged
 // Kit (./jazz/build.ts); tables, chairs, stools and a radio are Poly Haven
 // models. Positions come from src/game/jazzClub.ts. Only the candle glow
-// light animates.
+// light animates. The back wall carries a Meshy brass sculpture behind the band.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type JSX } from "react";
@@ -14,16 +14,19 @@ import {
   BAND,
   BAR,
   BOUNDS,
+  SCULPTURE,
   STAGE,
   STOOL_X,
   STOOL_ZS,
   TABLES,
 } from "../../game/jazzClub.ts";
 import type { Look } from "../../game/look.ts";
+import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Kit } from "./food/real/kit.ts";
 import { buildJazz } from "./jazz/build.ts";
+import { AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Bottles } from "./shared/Bottles.tsx";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
@@ -199,6 +202,19 @@ export function JazzClub({ onPick }: { onPick: PickHandler }): JSX.Element {
           position={[x1 - 0.2, 1.3, 2.2]}
         />
       </Suspense>
+      {/* the Meshy brass sculpture behind the band; its brass is toned down
+          so the amber spots light it instead of leaving it black */}
+      <AssetSlot>
+        <Prop
+          model="jazz-club-brass-wall-sculpture"
+          dir={meshyDir("jazz-club-brass-wall-sculpture")}
+          width={SCULPTURE.width}
+          depth={SCULPTURE.depth}
+          height={SCULPTURE.height}
+          metalness={0.3}
+          position={[SCULPTURE.x, SCULPTURE.bottom, z0 + SCULPTURE.depth / 2]}
+        />
+      </AssetSlot>
       {BAND.map((m, i) => (
         <group
           key={m.part}

@@ -124,10 +124,14 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 - **Run `docs/agents/scripts/setup-git.sh` once per clone.** Worktrees share
   the remote refs, so parallel fetches otherwise fail with `cannot lock ref`
   after git's 100 ms default lock timeout.
-- **Keep your branch current.** Right before every push, including the one
-  that opens the PR, run `git fetch origin main && git merge origin/main`
-  (merge, no rebase), so the checks run against the latest `main`. Push early
-  and open the PR as a draft once the first slice works, so CI starts. Batch
+- **Do not merge `main` into your branch by default.** PRs need not be up to
+  date to merge, and every new head restarts CI (browser jobs run 13-17 min)
+  and resets `screenshot-review`. Merge `origin/main` (merge, no rebase) only
+  to resolve a conflict, or when a failure on your branch is already fixed on
+  `main`. Never use GitHub's Update branch for anything else. Push early
+  and open the PR as a draft once the first slice works, so CI starts. Keep it
+  a draft until follow-up pushes are done: auto-merge arms when it is marked
+  ready, and a merge at the first commit forces a second PR (#869, #981). Batch
   related fixes into a coherent push when practical; do not defer needed
   feedback or combine unrelated work just to reduce CI runs.
 - Before the first implementation push, review the changed paths for risks
@@ -135,6 +139,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   reload, failed writes and concurrent changes; for rendered scenes, asset
   loading, mounting and cleanup. Use test-first rules and test the behaviors
   that matter, not just the implementation.
+- **First ten minutes of a PR:** read review threads, look at the shots, and wait
+  with one blocking command; see
+  [docs/agents/README.md](docs/agents/README.md#first-ten-minutes-of-a-pr).
 - **You own your PR until it merges.** Carry authorized issue work through the
   PR, checks, review, merge and cleanup; report a real blocker if one stops you.
   - If a check fails, fix it.
@@ -180,7 +187,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     explicitly asks. Run necessary local single checks under `nice -n 19`.
   - Browser tests: `gh workflow run browser-test.yml --ref <branch> -f grep="<test title>"`.
   - Screenshots: `gh workflow run screenshots.yml --ref <branch> -f shots="<tokens>"`
-    (registry names, raw queries like `room=city&at=10,5&turn=4`, `spot=<building>`,
+    (registry names, raw queries like `room=city&at=10,5&turn=4`, `spot=<building>&view=full`,
     or `tour`; see `docs/dev-tools.md`). The run's summary page shows every
     shot inline; so does
     `https://github.com/dpologdvinity/daydaze/tree/screenshots/<branch-with-dashes>`
@@ -223,12 +230,12 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a
   draft (when it opens or is marked ready), once CodeRabbit's check completes successfully, neutrally or as `SKIPPED`,
-  and Sourcery review succeeds on the current head. After 30 minutes without
+  and Sourcery review succeeds or is skipped (its review limit) on the current head. After 30 minutes without
   those results, it warns and leaves auto-merge disabled. GitHub
   holds the merge for the current head's required `screenshot-review` check.
   To turn on auto-merge by hand,
   wait for CodeRabbit's check on the head to complete successfully, neutrally
-  or as `SKIPPED`, and for Sourcery review to succeed, then
+  or as `SKIPPED`, and for Sourcery review to succeed or be skipped, then
   `gh pr merge <n> --auto --merge --match-head-commit <head-sha>`, or
   `docs/agents/scripts/land.sh <branch> <worktree> "<message>"`, which pushes,
   opens the PR, waits the same way for both reviewers, turns auto-merge on, waits for the merge and removes the

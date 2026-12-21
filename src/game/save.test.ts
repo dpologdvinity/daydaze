@@ -16,7 +16,9 @@ import {
   createDefaultSave,
   generateGuestName,
   isValidDisplayName,
+  adoptStoredSave,
   loadSave,
+  planPersist,
   serializeSave,
   type SaveV1,
 } from "./save.ts";
@@ -943,4 +945,36 @@ test("full character snapshots persist with the rest of the save", () => {
     ],
   };
   assert.deepEqual(loadSave(serializeSave(save), "x"), save);
+});
+
+test("a second tab's write is adopted, so the first tab never overwrites it", () => {
+  const mine = createDefaultSave("Mine");
+  const theirs = { ...mine, coins: mine.coins + 500 };
+  const adopted = adoptStoredSave(mine, serializeSave(theirs), "Guest");
+  assert.equal(adopted?.coins, theirs.coins);
+});
+
+test("adoptStoredSave ignores our own echo, a cleared key and nothing new", () => {
+  const mine = createDefaultSave("Mine");
+  assert.equal(adoptStoredSave(mine, serializeSave(mine), "Guest"), null);
+  assert.equal(adoptStoredSave(mine, null, "Guest"), null);
+});
+
+test("a tab that saves after another tab wrote adopts it instead of overwriting", () => {
+  const a = createDefaultSave("Tab");
+  const loaded = serializeSave(a);
+  // tab B earns coins and stores them; tab A (unaware yet) goes to save
+  const b = serializeSave({ ...a, coins: a.coins + 500 });
+  const step = planPersist({ ...a, onboarded: true }, b, loaded, "Guest");
+  assert.ok("adopt" in step);
+  assert.equal(step.adopt.coins, a.coins + 500);
+});
+
+test("planPersist writes when storage is unchanged, empty or our own", () => {
+  const a = createDefaultSave("Tab");
+  const raw = serializeSave(a);
+  for (const stored of [raw, null]) {
+    const step = planPersist(a, stored, raw, "Guest");
+    assert.deepEqual(step, { write: raw });
+  }
 });
