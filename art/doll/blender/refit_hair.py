@@ -72,6 +72,9 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           shaded by the geometry alone
 #   strands: an untextured sculpt gets the strand image combed from the crown
 #           (strands.comb_cap), so it reads as hair rather than plastic
+#   cards:  untextured strand cards (their atlas didn't ship) get the strand
+#           image with its soft alpha laid along each card (card_uvs), so
+#           their edges and tips feather instead of cutting off hard
 MICCALL = "hair-sketchfab-miccall-female-hairs-0a391"
 VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
 # no near-model triangle cap: above any single mesh of the 21-hairstyles scene.
@@ -80,6 +83,7 @@ VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
 # sculpts, whose automatic fifth would cost 6.4k and 3.1k triangles per doll
 FULL = int(os.environ.get("HAIR_FULL", "40000"))
 V09 = "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--a2464"
+VP08 = "hair-sketchfab-vincentfreelance-male-fashion-hair-collection-0-a6007"
 
 
 def v09(x, back=False):
@@ -173,6 +177,25 @@ STYLES: dict[str, dict] = {
     "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
+    # Vincent Page, CC-BY: "Male Fashion Hair collection 08 lowpoly
+    # haircard", twelve cuts on twelve mannequins, split apart by
+    # split_vp08.py (hair_<n> and the head it was made on, head_<n>). Its
+    # card atlas didn't ship, so each card wears the strand image (`cards`).
+    # Five are left out as near repeats of styles we have: 02 (Long straight
+    # layers), 04 (Shoulder waves), 07 (Messy shag), 09 (Ivy League) and 10
+    # (Messy fringe)
+    **{
+        sid: {"src": VP08, "file": "split/cuts.glb", "keep": [f"hair_{n}"], "head": f"head_{n}", "cards": True, "tris": FULL, "lift": 0.003}
+        for sid, n in (
+            ("braided-mohawk", "00"),
+            ("long-half-up", "01"),
+            ("viking-undercut", "03"),
+            ("undercut-sweep", "05"),
+            ("curly-taper", "06"),
+            ("curly-fringe", "08"),
+            ("slicked-flow", "11"),
+        )
+    },
     # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
     # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
     # name; Object_16 is a bare 64-vertex stub, left out
@@ -480,7 +503,7 @@ def load(src, opts):
                 piece_co = co[used]
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
             is_ref = _matches(ob.name, opts.get("ref", ()))
-            img = None if opts.get("flat") or opts.get("strands") else _image_of(mat)
+            img = None if opts.get("flat") or opts.get("strands") or opts.get("cards") else _image_of(mat)
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
             pieces.append((piece_co, faces, loops, img, cap, is_ref))
@@ -566,6 +589,32 @@ def in_boxes(co, faces, boxes):
     return [n for n, r in enumerate(roots) if r in inside]
 
 
+def card_uvs(co, faces, uv, centre):
+    """UVs that lay the strand image once along each strand card: each loose
+    island's own UV rectangle stretched to the whole image, with the roots
+    (the end nearer `centre`, the head's middle) at the top, as
+    strands.build lays its cards. For hair cards whose atlas didn't ship:
+    the image's soft edges and tips then feather every card."""
+    loops = np.concatenate([[(n, i) for i in f] for n, f in enumerate(faces)])
+    roots = np.array(islands(faces))[loops[:, 0]]
+    dist = np.linalg.norm(co[loops[:, 1]] - centre, axis=1)
+    out = np.empty_like(uv)
+    for r in np.unique(roots):
+        sel = roots == r
+        part = uv[sel]
+        lo, span = part.min(axis=0), np.ptp(part, axis=0)
+        norm = (part - lo) / np.maximum(span, 1e-9)
+        d = dist[sel]
+        # the UV axis that runs from root to tip is the one the distance
+        # from the head follows; its sign says which end is the root
+        corr = [np.corrcoef(norm[:, k], d)[0, 1] if span[k] > 1e-9 and np.ptp(d) > 0 else 0.0 for k in (0, 1)]
+        corr = np.nan_to_num(corr)
+        along = int(abs(corr[1]) >= abs(corr[0]))
+        t = norm[:, along] if corr[along] >= 0 else 1 - norm[:, along]
+        out[sel] = np.stack([norm[:, 1 - along], 1 - t], axis=1)
+    return out
+
+
 def build_style(ctx, sid, opts):
     pieces, head = load(opts["src"], opts)
     hair = np.concatenate([p[0] for p in pieces])
@@ -612,7 +661,16 @@ def build_style(ctx, sid, opts):
     for m in materials:
         ob.data.materials.append(m)
     ob.data.polygons.foreach_set("material_index", np.array(mat_idx, np.int32))
-    if opts.get("strands"):
+    if opts.get("cards"):
+        import strands
+
+        ob.data.materials.clear()
+        ob.data.materials.append(strands.material(f"hair_{sid}"))
+        ob.data.polygons.foreach_set("material_index", np.zeros(len(ob.data.polygons), np.int32))
+        lo, hi = head_box(ctx)
+        uv_layer = ob.data.uv_layers.new(name="UVMap")
+        uv_layer.data.foreach_set("uv", card_uvs(co, faces, np.concatenate(uvs), (lo + hi) / 2).ravel())
+    elif opts.get("strands"):
         import strands
 
         ob.data.materials.clear()
