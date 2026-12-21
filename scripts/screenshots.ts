@@ -4874,6 +4874,8 @@ const SHOTS: {
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",
     "long-straight,mid-wavy,mid-straight,puffs,cornrows,quiff",
+    // the ones that keep their source's texture (SOURCE_TEXTURES, #1156)
+    "pigtails,fishtail,messy-french-braid,layered-long,spiky-pony",
   ].flatMap((styles, i) => [
     lineupShot(
       `hair-community-${i + 1}`,
