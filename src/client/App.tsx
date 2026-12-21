@@ -76,8 +76,8 @@ import { afloat, scuba } from "./avatar/human/afloat.ts";
 import { ROOMS, type RoomId, type Spawn } from "../game/rooms.ts";
 import {
   generateGuestName,
-  adoptStoredSave,
   loadSave,
+  planPersist,
   SAVE_KEY,
   serializeSave,
   type SaveV1,
@@ -138,18 +138,32 @@ import { pinkSlipDesk } from "./rooms/speedway/pinkSlipDesk.ts";
 const FADE_MS = 300;
 const BUBBLE_MS = 6000;
 
+/** The raw save this tab last read or wrote; a different stored value is another tab's. */
+let lastKnownRaw: string | null = null;
+
 function readStorage() {
   try {
-    return localStorage.getItem(SAVE_KEY);
+    lastKnownRaw = localStorage.getItem(SAVE_KEY);
+    return lastKnownRaw;
   } catch {
     // storage blocked (private mode, sandboxed iframe): start fresh
     return null;
   }
 }
 
+function peekStorage(): string | null {
+  try {
+    return localStorage.getItem(SAVE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function writeStorage(save: SaveV1): boolean {
   try {
-    localStorage.setItem(SAVE_KEY, serializeSave(save));
+    const raw = serializeSave(save);
+    localStorage.setItem(SAVE_KEY, raw);
+    lastKnownRaw = raw;
     return true;
   } catch {
     // storage full or blocked; the session still works, it just won't persist
@@ -264,24 +278,32 @@ export function App() {
     return loaded;
   });
   const latest = useRef(save);
-  useEffect(() => {
-    latest.current = save;
-    writeStorage(save);
-  }, [save]);
-  // another tab saved: take its progress before our next write replaces it
+  // Cross-tab: before each write take whatever another tab stored since we last
+  // looked (the stored value is read now, so a late event can't be stale).
+  const syncFromOtherTab = useCallback((): boolean => {
+    const stored = peekStorage();
+    const step = planPersist(
+      latest.current,
+      stored,
+      lastKnownRaw,
+      latest.current.name,
+    );
+    if (!("adopt" in step)) return false;
+    lastKnownRaw = stored;
+    setSave(step.adopt);
+    return true;
+  }, []);
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== SAVE_KEY) return;
-      const next = adoptStoredSave(
-        latest.current,
-        e.newValue,
-        latest.current.name,
-      );
-      if (next) setSave(next);
+      if (e.key === SAVE_KEY) syncFromOtherTab();
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  }, [syncFromOtherTab]);
+  useEffect(() => {
+    latest.current = save;
+    if (!syncFromOtherTab()) writeStorage(save);
+  }, [save, syncFromOtherTab]);
   useEffect(() => {
     pinkSlipDesk.set({ garage: save.garage });
   }, [save.garage]);
