@@ -16,37 +16,36 @@ def closed(name):
     return name not in OPEN
 
 
-def tuck_foot(ctx, coords, rest=None):
+def tuck_foot(ctx, coords, shoe=None):
     """Move the part below the ankle toward the foot's lengthwise axis.
 
-    `rest` is `coords` before a heeled shoe's foot pose, if one was applied:
-    the ankle and toe joints then move as the rest point nearest each does,
-    so the skin is pulled toward the pointed foot's axis, not the flat rest
-    foot's (that lifted the toes out through a boot's instep, #769)."""
+    `shoe` (its vertices) lowers the axis's toe end to the middle of the
+    shoe's toe box where that box sits lower than the toe joint: a heeled
+    boot's does, and the toes pulled toward the flat foot's joint stayed
+    out through its instep (#769)."""
     bones = ctx.rig.data.bones
     move = np.zeros_like(coords)
-    tree = None
-    if rest is not None:
-        tree = KDTree(len(rest))
-        for i, p in enumerate(rest):
-            tree.insert(p, i)
-        tree.balance()
-
-    def posed(joint):
-        if tree is None:
-            return joint
-        _co, i, _d = tree.find(joint)
-        return joint + coords[i] - rest[i]
-
     for side, selected in (("Left", coords[:, 0] > 0), ("Right", coords[:, 0] <= 0)):
-        ankle = posed(np.array(bones[f"mixamorig:{side}Foot"].head_local))
-        toe = posed(np.array(bones[f"mixamorig:{side}ToeBase"].head_local))
+        ankle = np.array(bones[f"mixamorig:{side}Foot"].head_local)
+        toe = np.array(bones[f"mixamorig:{side}ToeBase"].head_local)
+        lowered = False
+        if shoe is not None:
+            # the shoe's column straight above and below the toe joint
+            column = shoe[np.hypot(shoe[:, 0] - toe[0], shoe[:, 1] - toe[1]) < 0.015, 2]
+            if len(column) and (column.min() + column.max()) / 2 < toe[2]:
+                toe[2], lowered = (column.min() + column.max()) / 2, True
         points = coords[selected]
         axis = toe - ankle
         along = np.clip((points - ankle) @ axis / (axis @ axis), 0.12, 1.0)
         center = ankle + along[:, None] * axis
-        fade = np.clip((ankle[2] - points[:, 2]) / 0.05, 0, 1)
-        move[selected] = (center - points) * (0.8 * fade[:, None])
+        pull = 0.8 * np.clip((ankle[2] - points[:, 2]) / 0.05, 0, 1)
+        if lowered:
+            # the top of the foot is only a few cm under the ankle: in a low
+            # toe box it goes all the way onto the axis (inside the box) from
+            # mid-foot on, or it stays out through the instep
+            ramp = np.clip((along - 0.25) / 0.25, 0, 1) * (points[:, 2] < ankle[2])
+            pull = np.maximum(pull, ramp)
+        move[selected] = (center - points) * pull[:, None]
     return move
 
 
