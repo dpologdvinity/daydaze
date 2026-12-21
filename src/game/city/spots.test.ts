@@ -8,6 +8,7 @@ import { BUILDINGS, CITY_SURFACES, PROPS, type Building } from "./layout.ts";
 import { FURNITURE, PARKED_CARS } from "./dressing.ts";
 import { regulationPoles } from "./regulationPoles.ts";
 import { onSidewalk } from "./sidewalk.ts";
+import { streetPolePoints } from "./streetPoles.ts";
 import {
   CAMERA_OVER_KERB,
   SPOT_CAR_GAP,
@@ -200,6 +201,8 @@ const KNOWN_BLOCKED = new Set([
   "arts-2",
   "arts-11",
   "food-drive-in-skate-diner",
+  // a street pole stands 0.4 m from the door itself (#1044)
+  "food-bistro-rue",
 ]);
 
 test("no pole, tree or lamp stands between a door spot's camera and its door", () => {
@@ -207,6 +210,7 @@ test("no pole, tree or lamp stands between a door spot's camera and its door", (
     ...PROPS.map((p): Vec2 => [p.position[0], p.position[1]]),
     ...FURNITURE.map((f): Vec2 => [f.x, f.z]),
     ...regulationPoles().map((p): Vec2 => [p.x, p.z]),
+    ...streetPolePoints(),
   ];
   const bad: string[] = [];
   for (const b of BUILDINGS) {

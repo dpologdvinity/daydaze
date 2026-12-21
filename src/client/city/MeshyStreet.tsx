@@ -9,14 +9,15 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import {
-  BUILDINGS,
-  ROAD_EDGES,
-  ROAD_NODES,
-  SQUARE_BUS_STOP,
-} from "../../game/city/layout.ts";
+import { BUILDINGS, SQUARE_BUS_STOP } from "../../game/city/layout.ts";
 import { hash } from "../../game/city/hash.ts";
 import { POLES } from "../../game/city/poles.ts";
+import {
+  crossings,
+  lightSpots,
+  signalSpot,
+  type Spot,
+} from "../../game/city/streetPoles.ts";
 import { partsOf } from "./CityFurniture.tsx";
 import { useDetail } from "../world/quality.ts";
 import type { Player } from "../world/PlayerController.tsx";
@@ -31,7 +32,6 @@ import { facadeProps } from "./RealBuildings.tsx";
 
 const DIR = "/models/meshy/street";
 
-type Spot = { x: number; y: number; z: number; yaw: number; flat?: boolean };
 type Prop = {
   file: string;
   height: number;
@@ -55,60 +55,6 @@ const RANGE_CAPACITY = 3000;
 const LOW_RANGE = 60;
 const LIVE_CAPACITY = 8000;
 
-/** Corners of every crossing: the four sidewalk corners, each with the yaw
- * that faces the street. */
-function crossings(): { x: number; z: number; corners: Spot[] }[] {
-  const out: { x: number; z: number; corners: Spot[] }[] = [];
-  for (const n of ROAD_NODES) {
-    const [x, z] = n.position;
-    const d = 8.6;
-    out.push({
-      x,
-      z,
-      corners: [
-        { x: x + d, y: 0, z: z - d, yaw: Math.PI * 1.25 },
-        { x: x - d, y: 0, z: z - d, yaw: Math.PI * 0.75 },
-        { x: x - d, y: 0, z: z + d, yaw: Math.PI * 0.25 },
-        { x: x + d, y: 0, z: z + d, yaw: Math.PI * 1.75 },
-      ],
-    });
-  }
-  return out;
-}
-
-/** Street lights every 28 m down both sides of each road, turned to the curb. */
-function lightSpots(): Spot[] {
-  const at = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
-  const out: Spot[] = [];
-  for (const e of ROAD_EDGES) {
-    const a = at.get(e.from);
-    const b = at.get(e.to);
-    if (!a || !b) continue;
-    const dx = b[0] - a[0];
-    const dz = b[1] - a[1];
-    const len = Math.hypot(dx, dz);
-    if (len < 30) continue;
-    const ux = dx / len;
-    const uz = dz / len;
-    // the curb line: half the asphalt plus a step onto the sidewalk
-    const off = e.width / 2 + 0.7;
-    for (let s = 14; s < len - 12; s += 28) {
-      for (const side of [1, -1]) {
-        const x = a[0] + ux * s - uz * off * side;
-        const z = a[1] + uz * s + ux * off * side;
-        // the arm reaches over the road: face the centerline
-        out.push({
-          x,
-          y: 0,
-          z,
-          yaw: Math.atan2(uz * side, ux * side) + Math.PI,
-        });
-      }
-    }
-  }
-  return out;
-}
-
 function props(): Prop[] {
   const xs = crossings();
   const pick = (i: number, salt: number) => hash(i * 7.1, salt);
@@ -123,7 +69,7 @@ function props(): Prop[] {
     const [ne, nw, sw, se] = c.corners;
     if (!ne || !nw || !sw || !se) return;
     baskets.push({ ...ne, x: ne.x + 1.2 }, { ...sw, x: sw.x - 1.2 });
-    signals.push({ ...nw, x: nw.x - 0.4, z: nw.z - 0.4, yaw: 0 });
+    signals.push(signalSpot(nw));
     if (pick(i, 1) < 0.3)
       newsstands.push({
         ...se,

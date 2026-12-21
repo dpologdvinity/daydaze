@@ -18,6 +18,7 @@ import {
 import { FURNITURE, PARKED_CARS, type ParkedSpot } from "./dressing.ts";
 import { onSidewalk } from "./sidewalk.ts";
 import { regulationPoles } from "./regulationPoles.ts";
+import { streetPolePoints } from "./streetPoles.ts";
 import { BODY_LENGTH } from "../driving/bodies.ts";
 
 /** Meters past the door's trigger radius, so no enter prompt shows. Small:
@@ -36,6 +37,7 @@ const THINGS: readonly Vec2[] = [
   ...FURNITURE.map((f): Vec2 => [f.x, f.z]),
   ...PROPS.map((p): Vec2 => [p.position[0], p.position[1]]),
   ...regulationPoles().map((p): Vec2 => [p.x, p.z]),
+  ...streetPolePoints(),
 ];
 
 /** Whether `p` is on a road (the kerb lane included), not a pavement. */

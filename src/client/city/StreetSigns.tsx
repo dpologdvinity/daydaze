@@ -7,6 +7,7 @@ import { useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { ROAD_EDGES, ROAD_NODES } from "../../game/city/layout.ts";
+import { signCorner } from "../../game/city/streetPoles.ts";
 import { isMesh } from "../world/guards.ts";
 
 const BLADE_W = 0.9;
@@ -49,7 +50,8 @@ function corners(): { x: number; z: number; names: [string, string] }[] {
     const [a, b] = list;
     if (a === undefined || b === undefined) continue;
     // the north-east corner of the crossing, on the sidewalk
-    out.push({ x: p[0] + 8.2, z: p[1] - 8.2, names: [a, b] });
+    const [x, z] = signCorner(p);
+    out.push({ x, z, names: [a, b] });
   }
   return out;
 }
