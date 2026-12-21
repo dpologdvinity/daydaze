@@ -13,7 +13,8 @@ on:
     branches: [main]
 concurrency:
   group: pr-screenshots-${{ github.ref }}
-  cancel-in-progress: true
+  # a re-run (of any head) queues instead of cancelling the current head's run
+  cancel-in-progress: ${{ github.run_attempt == 1 }}
 permissions:
   contents: read
 jobs:

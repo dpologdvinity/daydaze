@@ -84,7 +84,7 @@ jobs:
     needs: hash
     concurrency:
       group: screenshots-plan-${{ github.ref }}-${{ needs.hash.outputs.shots-key }}
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.run_attempt == 1 }}
     timeout-minutes: 10
     runs-on: ubuntu-24.04
     outputs:
@@ -105,7 +105,7 @@ jobs:
     needs: [hash, plan]
     concurrency:
       group: screenshots-shots-${{ github.ref }}-${{ matrix.shard }}-${{ needs.hash.outputs.shots-key }}
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.run_attempt == 1 }}
     timeout-minutes: 90
     runs-on: ubuntu-24.04
     strategy:
@@ -161,7 +161,7 @@ jobs:
     needs: [hash, plan, shots]
     concurrency:
       group: screenshots-gallery-${{ github.ref }}-${{ needs.hash.outputs.shots-key }}
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.run_attempt == 1 }}
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     timeout-minutes: 15
     runs-on: ubuntu-24.04
@@ -311,5 +311,5 @@ jobs:
           EXPECTED: ${{ join(fromJSON(needs.plan.outputs.matrix).*.shard, ' ') }}
         run: |
           for n in $EXPECTED; do
-            [ -e "shots/shard-$n.done" ] || { echo "::error::shard $n has no finished capture; re-run the failed jobs"; exit 1; }
+            [ -e "shots/shard-$n.done" ] || { echo "::error::shard $n has no finished capture (failed or its artifact expired); re-run all jobs"; exit 1; }
           done

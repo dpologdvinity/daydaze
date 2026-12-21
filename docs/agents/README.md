@@ -59,7 +59,8 @@ fresh capture and approval.
    `screenshots` artifact, and updates the comment, so the new capture needs
    its own approval like any other. Re-running a run whose head the PR has
    since left fails (no gallery or comment is published for it); use the run
-   for the current head. Push a new commit only when the code needs to change.
+   for the current head. If the gallery job reports a missing or expired shard artifact, re-run all
+   jobs instead. Push a new commit only when the code needs to change.
 2. On the run page, select **Review deployments**, then **screenshot-review**.
    Approve only after the images pass review. The environment records the
    approval and has no deployment steps. The required check then reports
