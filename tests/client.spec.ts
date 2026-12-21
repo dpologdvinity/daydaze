@@ -150,6 +150,58 @@ const roomTitle = (page: Page) => page.getByRole("heading", { level: 1 });
 const canvasOf = (page: Page) =>
   page.getByRole("img", { name: "3D room view" });
 
+/**
+ * Waits for the dressing room's preview to render ten frames. A hang here
+ * (#1151: `data-studio` stuck on "loading" for the whole timeout, then fine on
+ * the retry) leaves no trace, so on a timeout the failure prints what the
+ * page saw: every console line and failed request, whether the WebGL context
+ * was lost, and how many animation frames fire in a second.
+ */
+async function studioReady(page: Page, timeout = 150_000) {
+  const seen: string[] = [];
+  page.on("console", (m) => seen.push(`${m.type()}: ${m.text()}`));
+  page.on("requestfailed", (r) =>
+    seen.push(`requestfailed: ${r.url()} ${r.failure()?.errorText ?? ""}`),
+  );
+  try {
+    await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
+      timeout,
+    });
+  } catch (cause) {
+    const state = await page
+      .evaluate(async () => {
+        const canvas = document.querySelector("canvas");
+        const gl =
+          canvas?.getContext("webgl2") ?? canvas?.getContext("webgl") ?? null;
+        const rafs = await new Promise<number>((done) => {
+          let n = 0;
+          const t0 = performance.now();
+          const tick = () =>
+            performance.now() - t0 > 1000
+              ? done(n)
+              : (n++, requestAnimationFrame(tick));
+          requestAnimationFrame(tick);
+        });
+        return {
+          contextLost: gl?.isContextLost() ?? "no context",
+          visibility: document.visibilityState,
+          rafsPerSecond: rafs,
+          attributes: Object.fromEntries(
+            Object.entries(canvas?.dataset ?? {}).filter(([k]) =>
+              /studio|frames|avatar|calls/.test(k),
+            ),
+          ),
+        };
+      })
+      .catch((e: unknown) => `evaluate failed: ${String(e)}`);
+    throw new Error(
+      `the dressing room never became ready: ${JSON.stringify(state)}\n` +
+        seen.slice(-40).join("\n"),
+      { cause },
+    );
+  }
+}
+
 test("passenger rides close the dressing room and block reopening", async ({
   page,
 }) => {
@@ -683,9 +735,7 @@ test("the closet shows unowned garments dimmed with shop price and opens the sho
   await page
     .getByRole("button", { name: "Dressing room", exact: true })
     .click();
-  await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
-    timeout: 150_000,
-  });
+  await studioReady(page);
   await page.getByRole("tab", { name: "Outfit", exact: true }).click();
   // an unowned boutique garment is visible in its row with price and shop link
   const shopButton = page.getByRole("button", {
@@ -721,9 +771,7 @@ test("the closet shows unowned whole outfits dimmed with shop price and opens th
   await page
     .getByRole("button", { name: "Dressing room", exact: true })
     .click();
-  await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
-    timeout: 150_000,
-  });
+  await studioReady(page);
   await page.getByRole("tab", { name: "Outfit", exact: true }).click();
   // an unowned boutique whole outfit is visible in the Outfit radiogroup with price and shop link
   const outfitButton = page
