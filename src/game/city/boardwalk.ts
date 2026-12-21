@@ -104,6 +104,30 @@ const box = (cx: number, cz: number, hx: number, hz: number): Vec2[] => [
   [cx - hx, cz + hz],
 ];
 
+/** The beach's access gaps in the deck rail: one every `RAIL_GAP_EVERY` m, 9 m wide. */
+const RAIL_GAP_EVERY = 51;
+const RAIL_GAP_HALF = 4.5;
+const railGapAt = (x: number): boolean =>
+  Math.abs(((x + SHOP_EDGE) % RAIL_GAP_EVERY) - 25) < RAIL_GAP_HALF;
+
+/**
+ * The x of each beach access's middle, west to east. The rail's posts stand
+ * every 3 m from -SHOP_EDGE and each is 3 m wide, so the three left out of a
+ * gap open 9 m, centered on the middle one.
+ */
+export const BEACH_ACCESS_XS: readonly number[] = Array.from(
+  { length: Math.floor((2 * SHOP_EDGE) / RAIL_GAP_EVERY) + 1 },
+  (_, k) => -SHOP_EDGE + 24 + k * RAIL_GAP_EVERY,
+).filter((x) => x <= SHOP_EDGE);
+/** The x of every row of deck benches: each row puts a bench 6 m on and a trash can 12 m on. */
+export const BENCH_ROW_XS: readonly number[] = Array.from(
+  { length: Math.floor((2 * SHOP_EDGE - 12) / 24) + 1 },
+  (_, i) => -SHOP_EDGE + 6 + i * 24,
+);
+/** Where a row's sea-side bench stands: its z, and its x from the row's (`benchX`). */
+export const SEA_BENCH_Z = DECK.z1 - 2.2;
+export const benchX = (rowX: number): number => rowX + 6;
+
 /** What stops the walk: the carousel and the Ferris wheel's base. */
 export const BOARDWALK_BLOCKERS: readonly (readonly Vec2[])[] = [
   octagon(CAROUSEL.x, CAROUSEL.z, CAROUSEL.r),
@@ -140,15 +164,14 @@ export function boardwalkFurniture(
   const out: FurnitureSpot[] = [];
   // the rail along the deck's sea edge, with a gap every 51 m for the beach
   for (let x = -SHOP_EDGE; x <= SHOP_EDGE; x += 3) {
-    if (Math.abs(((x + SHOP_EDGE) % 51) - 25) < 4.5 || skip(x, DECK.z1 - 0.2))
-      continue;
+    if (railGapAt(x) || skip(x, DECK.z1 - 0.2)) continue;
     // 1.4x, so the rail is thick enough to read from 100 m
     out.push(spot("rail", x, DECK.z1 - 0.2, 0, 1.4));
   }
   // benches facing the sea, in front of the shops' south wall and by the rail
-  for (let x = -SHOP_EDGE + 6; x <= SHOP_EDGE - 6; x += 24) {
+  for (const x of BENCH_ROW_XS) {
     if (skip(x, DECK.z1 - 2)) continue;
-    out.push(spot("boardbench", x + 6, DECK.z1 - 2.2, 0));
+    out.push(spot("boardbench", benchX(x), SEA_BENCH_Z, 0));
     out.push(spot("boardbench", x + 18, SHOP_Z1 + 1.2, 0));
     // a trash can at the end of each row of benches
     out.push(spot("trashcan", x + 12, DECK.z1 - 1.6, 0));

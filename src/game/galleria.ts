@@ -6,6 +6,7 @@
 // the room's floor and blockers (rooms.ts), its seats and the client.
 import type { ShopId } from "./shop.ts";
 import type { Vec2 } from "./walk.ts";
+import { archLegs, fitArch } from "./meshyArch.ts";
 import { vec2 } from "./typed.ts";
 
 export const FLOOR_BOUNDS = { x0: -14, x1: 14, z0: -9.4, z1: 9.6 } as const;
@@ -109,6 +110,49 @@ export const SEATING_ISLAND = { x0: 1, x1: 3.2, z0: -5.5, z1: -3.5 } as const;
 /** The yellow "wet floor" sign left by the fountain. */
 export const WET_FLOOR: Vec2 = [-7.5, 3.5];
 
+/** The Meshy runway arch (public/models/meshy/starlight-galleria/) standing
+ * in the concourse's north-east atrium, its open front to the south, and the
+ * two halo pedestals at the front corners of that presentation area. `fit` is
+ * the shipped model (6 x 1.842 x 5.304 m, legs 1.31 to 3 m either side of
+ * the middle, 0.92 m to the front and back) scaled to `width`; the legs'
+ * footprints below are the same numbers, so the model and its blockers
+ * cannot drift apart. The shoppers' ellipse (galleria/Npcs.tsx) and the
+ * seating island stay clear of it. */
+const ARCH = fitArch(
+  { width: 6, depth: 1.842, height: 5.304, gap: 1.31 },
+  { width: 5 },
+);
+const ARCH_AT = vec2(8, -4.6);
+export const RUNWAY_ARCH = {
+  at: ARCH_AT,
+  fit: ARCH.fit,
+  /** The clear walk-through between the legs. */
+  opening: ARCH.opening,
+  /** The legs' footprints: blockers, and the stand-in if the model fails. */
+  legs: archLegs(ARCH_AT, ARCH),
+} as const;
+const PEDESTAL_SHIPPED = { width: 0.701, depth: 0.577, height: 1.4 };
+const PEDESTAL_SCALE = 1.15 / PEDESTAL_SHIPPED.height;
+const PEDESTAL_AT = [vec2(6, -3.1), vec2(10, -3.1)];
+const PEDESTAL_FIT = {
+  width: PEDESTAL_SHIPPED.width * PEDESTAL_SCALE,
+  depth: PEDESTAL_SHIPPED.depth * PEDESTAL_SCALE,
+  height: PEDESTAL_SHIPPED.height * PEDESTAL_SCALE,
+};
+export const HALO_PEDESTALS = {
+  at: PEDESTAL_AT,
+  fit: PEDESTAL_FIT,
+  /** Each pedestal's footprint: blockers, and the stand-in if the model fails. */
+  bases: PEDESTAL_AT.map(([x, z]) =>
+    box(
+      x - PEDESTAL_FIT.width / 2,
+      z - PEDESTAL_FIT.depth / 2,
+      x + PEDESTAL_FIT.width / 2,
+      z + PEDESTAL_FIT.depth / 2,
+    ),
+  ),
+} as const;
+
 export const EXIT: Vec2 = [0, 9.2];
 export const SPAWN: Vec2 = [0, 8];
 export const GALLERIA_DOOR = {
@@ -134,6 +178,8 @@ export const FLOOR: readonly Vec2[] = box(
 );
 
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  ...RUNWAY_ARCH.legs,
+  ...HALO_PEDESTALS.bases,
   Array.from({ length: 8 }, (_, i): Vec2 => {
     const a = (i / 8) * Math.PI * 2;
     return [

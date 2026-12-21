@@ -1,14 +1,16 @@
 // The Velvet Room's bar along the north wall, built like a hotel lounge's:
-// a paneled walnut counter under a dark marble top with a leather armrest and
-// a brass foot rail, and a three-tier back bar of bottles in front of an
-// antique mirror, lit by warm LED tape under each shelf. The counter, mirror
-// and fittings go into the room's Kit; the bottles, stools and till are
-// models and instanced bottles that need their own components.
+// the Meshy "Smoke & Amber" scalloped counter (a plum lacquer front inlaid
+// with amber moon phases, a smoky pink top) with glasses and candles on it,
+// in front of a three-tier back bar of bottles and an antique mirror, lit by
+// warm LED tape under each shelf. The back bar, mirror and fittings go into
+// the room's Kit; the counter model, bottles, stools and till are components.
+// If the counter model fails to load, buildCounter's walnut counter with a
+// marble top and brass foot rail stands in.
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { surface } from "../../city/worldTexture.ts";
-import { BOX, GLASS, Kit } from "../food/real/kit.ts";
+import { BOX, disposeGroup, GLASS, Kit } from "../food/real/kit.ts";
 import {
   BRASS,
   candle,
@@ -20,7 +22,16 @@ import {
 } from "../real/bar.ts";
 import { Bottles } from "../shared/Bottles.tsx";
 import { Prop, PropSet } from "../shared/Prop.tsx";
-import { BAR_CX, BAR_LEN, BAR_Z, HEIGHT, STOOL_XS } from "./layout.ts";
+import { meshyDir } from "../../../game/meshyModels.ts";
+import {
+  BAR_MODEL,
+  BAR_SCALE,
+  BAR_X,
+  BAR_Z as MODEL_Z,
+  barFrontZ,
+} from "../../../game/velvetRoom.ts";
+import { AssetBoundary } from "../shared/AssetBoundary.tsx";
+import { BAR_CX, BAR_LEN, BAR_Z, HEIGHT, STOOL_XS, STOOL_Z } from "./layout.ts";
 import { MIRROR } from "./materials.ts";
 
 const SHELVES = [1.4, 1.95, 2.5] as const;
@@ -51,8 +62,9 @@ const ROWS = SHELVES.map((y) => ({
   count: 26,
 }));
 
-/** The bar's counter, back bar, mirror, fittings and what stands on them. */
-export function buildBar(kit: Kit) {
+/** The walnut counter, marble top and work-side clutter that stand in for the
+ * scalloped counter model if it fails to load. */
+function buildCounter(kit: Kit) {
   const L = BAR_LEN;
   const f = BAR_Z + 0.31; // the counter's front face
 
@@ -108,6 +120,31 @@ export function buildBar(kit: Kit) {
       0.2,
     );
 
+  // on the counter: candles, glasses, napkins, a menu card and an ice bucket
+  for (const x of [-3.0, -1.4, 0.2, 1.6]) {
+    candle(kit, [x, 1.07, BAR_Z + 0.0]);
+    napkin(kit, [x + 0.3, 1.07, BAR_Z + 0.22], 0.3);
+  }
+  tumbler(kit, [-3.2, 1.07, BAR_Z + 0.2], "#9a5a1c");
+  tumbler(kit, [-2.35, 1.07, BAR_Z + 0.24]);
+  coupe(kit, [-0.5, 1.07, BAR_Z + 0.2], "#e8d38a");
+  coupe(kit, [0.5, 1.07, BAR_Z + 0.26]);
+  tumbler(kit, [1.4, 1.07, BAR_Z + 0.2], "#7a2a1a");
+  kit.cyl("metal", "#b9bbb8", [-1.0, 1.15, BAR_Z - 0.1], 0.2, 0.2);
+  kit.cyl("gloss", "#2a3a22", [-1.0, 1.3, BAR_Z - 0.1], 0.08, 0.26);
+  // a tip jar by the till
+  kit.mat(GLASS, BOX, [BAR_CX + 1.5, 1.14, BAR_Z - 0.2], [0.13, 0.13, 0.13]);
+  kit.box(
+    "matte",
+    "#5a7a4a",
+    [BAR_CX + 1.5, 1.11, BAR_Z - 0.2],
+    [0.1, 0.07, 0.1],
+  );
+}
+
+/** The back bar, its mirror and shelves, and the pendants over the stools. */
+export function buildBar(kit: Kit) {
+  const L = BAR_LEN;
   // back bar: a low walnut cabinet with a marble top, then the mirror
   kit.mat(WALNUT, BOX, [BAR_CX, 0.5, -5.76], [L, 1.0, 0.36]);
   for (let x = BAR_CX - L / 2 + 0.5; x < BAR_CX + L / 2 - 0.3; x += 1.0)
@@ -153,37 +190,58 @@ export function buildBar(kit: Kit) {
       [0.05, 2.2, 0.3],
     );
 
-  // on the counter: candles, glasses, napkins, a menu card and an ice bucket
-  for (const x of [-3.0, -1.4, 0.2, 1.6]) {
-    candle(kit, [x, 1.07, BAR_Z + 0.0]);
-    napkin(kit, [x + 0.3, 1.07, BAR_Z + 0.22], 0.3);
-  }
-  tumbler(kit, [-3.2, 1.07, BAR_Z + 0.2], "#9a5a1c");
-  tumbler(kit, [-2.35, 1.07, BAR_Z + 0.24]);
-  coupe(kit, [-0.5, 1.07, BAR_Z + 0.2], "#e8d38a");
-  coupe(kit, [0.5, 1.07, BAR_Z + 0.26]);
-  tumbler(kit, [1.4, 1.07, BAR_Z + 0.2], "#7a2a1a");
-  kit.cyl("metal", "#b9bbb8", [-1.0, 1.15, BAR_Z - 0.1], 0.2, 0.2);
-  kit.cyl("gloss", "#2a3a22", [-1.0, 1.3, BAR_Z - 0.1], 0.08, 0.26);
-  // a tip jar by the till
-  kit.mat(GLASS, BOX, [BAR_CX + 1.5, 1.14, BAR_Z - 0.2], [0.13, 0.13, 0.13]);
-  kit.box(
-    "matte",
-    "#5a7a4a",
-    [BAR_CX + 1.5, 1.11, BAR_Z - 0.2],
-    [0.1, 0.07, 0.1],
-  );
-
   // pendants over the stools
-  for (const x of [-2.6, -0.8, 1.0])
+  for (const x of [-1.8, -0.8, 0.2])
     pendant(kit, [x, HEIGHT, BAR_Z + 0.1], 1.1, { shade: "#2a2118" });
 }
 
-/** The models on and around the bar: stools, a till and the bottles. */
+/** Where the scalloped counter's top is, in meters. */
+const COUNTER_TOP = BAR_MODEL.h * BAR_SCALE;
+
+// Candles and glasses on the scalloped counter's top, along its curve: the top
+// band runs about 0.2 m behind the front edge, so each item is placed from
+// barFrontZ. Built with the model so that, if it fails to load, none float.
+function CounterTop() {
+  const items = useMemo(() => {
+    const kit = new Kit();
+    const onTop = (x: number, back: number): [number, number, number] => [
+      x,
+      COUNTER_TOP,
+      (barFrontZ(x) ?? MODEL_Z) - back,
+    ];
+    for (const dx of [-1.1, -0.35, 0.4, 1.0]) {
+      const x = BAR_X + dx;
+      candle(kit, onTop(x, 0.22));
+      napkin(kit, onTop(x + 0.28, 0.14), 0.3);
+    }
+    tumbler(kit, onTop(STOOL_XS[0] ?? BAR_X, 0.12), "#9a5a1c");
+    tumbler(kit, onTop(STOOL_XS[1] ?? BAR_X, 0.12));
+    coupe(kit, onTop(STOOL_XS[3] ?? BAR_X, 0.12), "#e8d38a");
+    coupe(kit, onTop(STOOL_XS[4] ?? BAR_X, 0.12));
+    return kit.build();
+  }, []);
+  useEffect(() => () => disposeGroup(items), [items]);
+  return <primitive object={items} />;
+}
+
+/** The models on and around the bar: counter, stools, a till and the bottles. */
 export function BarModels() {
   return (
     <>
       <Bottles rows={ROWS} seed={3} />
+      <AssetBoundary fallback={<CounterFallback />}>
+        <Suspense fallback={null}>
+          <Prop
+            model="smoke-and-amber"
+            dir={meshyDir("smoke-and-amber")}
+            width={BAR_MODEL.w * BAR_SCALE}
+            depth={BAR_MODEL.d * BAR_SCALE}
+            height={COUNTER_TOP}
+            position={[BAR_X, 0, MODEL_Z]}
+          />
+          <CounterTop />
+        </Suspense>
+      </AssetBoundary>
       <Suspense fallback={null}>
         <PropSet
           model="bar_chair_round_01"
@@ -192,7 +250,7 @@ export function BarModels() {
           depth={0.45}
           height={1.0}
           allParts
-          at={STOOL_XS.map((x) => [x, 0, -4.05, Math.PI] as const)}
+          at={STOOL_XS.map((x) => [x, 0, STOOL_Z, Math.PI] as const)}
         />
         <Prop
           model="CashRegister_01"
@@ -201,9 +259,20 @@ export function BarModels() {
           depth={0.34}
           height={0.3}
           yaw={0.2}
-          position={[BAR_CX + 2.15, 1.07, BAR_Z - 0.12]}
+          position={[BAR_CX + 1.6, 1.05, -5.7]}
         />
       </Suspense>
     </>
   );
+}
+
+/** The walnut counter drawn when the scalloped one cannot be loaded. */
+function CounterFallback() {
+  const counter = useMemo(() => {
+    const kit = new Kit();
+    buildCounter(kit);
+    return kit.build();
+  }, []);
+  useEffect(() => () => disposeGroup(counter), [counter]);
+  return <primitive object={counter} />;
 }

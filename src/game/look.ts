@@ -9,6 +9,7 @@ import { isGait } from "./gaits.ts";
 import { isColor } from "./color.ts";
 import { OUTFITS, decodeWear, type Outfit } from "./wardrobe.ts";
 import { decodeJewelry } from "./jewelry.ts";
+import { decodeHair } from "./hairCode.ts";
 
 export { isColor, OUTFITS, type Outfit };
 
@@ -1176,6 +1177,9 @@ export type Look = {
   /** encodeWear's code (wardrobe.ts): the garments worn, slot by slot;
    * looks without one wear their outfit's top and bottom. */
   wear?: string;
+  /** encodeHair's code (hair.ts): curl, length, part, fringe and color
+   * technique; looks without one wear their style's own hair. */
+  hair?: string;
 };
 
 /** The two builds: separate dolls, each with its own body, skeleton and
@@ -1251,6 +1255,7 @@ const LOOK_CATALOGS: {
       | "beard"
       | "limbs"
       | "wear"
+      | "hair"
     >
   ]: readonly {
     readonly id: Look[K];
@@ -1294,6 +1299,7 @@ export function validateLook(value: unknown): value is Look {
   const hasBeard = fields.has("beard");
   const hasLimbs = fields.has("limbs");
   const hasWear = fields.has("wear");
+  const hasHair = fields.has("hair");
   return (
     fields.size ===
       catalogs.length +
@@ -1309,8 +1315,10 @@ export function validateLook(value: unknown): value is Look {
         (hasBody ? 1 : 0) +
         (hasBeard ? 1 : 0) +
         (hasLimbs ? 1 : 0) +
-        (hasWear ? 1 : 0) &&
+        (hasWear ? 1 : 0) +
+        (hasHair ? 1 : 0) &&
     (!hasWear || decodeWear(fields.get("wear")) !== null) &&
+    (!hasHair || decodeHair(fields.get("hair")) !== null) &&
     (!hasBrowColor || isColor(fields.get("browColor"))) &&
     (!hasLimbs || decodeLimbs(fields.get("limbs")) !== null) &&
     (!hasBody || isId(BODIES, fields.get("body"))) &&
@@ -1421,7 +1429,7 @@ export const NPC_LOOKS: readonly {
       shadow: "#ffb02e",
     },
     mood: "lean",
-    at: [-1.4, 0, -3.95],
+    at: [2.9, 0, -3.8],
     rot: 0.35,
   },
   {
@@ -1436,8 +1444,10 @@ export const NPC_LOOKS: readonly {
       shadow: "#7b4dff",
     },
     mood: "sit",
-    at: [5.35, 0, 1.0],
-    rot: -Math.PI / 2 - 0.25,
+    // on the Velvet Room banquette's cushion (game/velvetRoom.ts): hips 0.48 m
+    // above her origin, so the origin is the cushion's 0.55 m less that
+    at: [5.1, 0.07, 1.45],
+    rot: -Math.PI / 2,
   },
   {
     look: {
