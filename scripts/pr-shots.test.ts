@@ -12,7 +12,7 @@ import {
 } from "./pr-shots.ts";
 
 const KNOWN = [
-  "city-walkin-karaoke",
+  "city-walk-in-karaoke",
   "aquarium",
   "club-pulse",
   "city-day",
@@ -330,7 +330,7 @@ test("pickableShots keeps the known names pickShots can attach", () => {
   );
   assert.deepEqual(got.sort(), [
     "city-day",
-    "city-walkin-karaoke",
+    "city-walk-in-karaoke",
     "club-pulse",
     "hud-city",
     "plaza",
@@ -338,11 +338,14 @@ test("pickableShots keeps the known names pickShots can attach", () => {
 });
 
 test("walk-in rules, Overlay and RoomAudio attach the in-venue shot", () => {
+  // the shot must really exist, or the CLI filters it out
+  const real = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.ok(real.includes("city-walk-in-karaoke"));
   for (const f of [
     "src/game/city/walkIns.ts",
     "src/client/ui/Overlay.tsx",
     "src/client/RoomAudio.tsx",
   ]) {
-    assert.ok(pickShots([f], KNOWN).includes("city-walkin-karaoke"), f);
+    assert.ok(pickShots([f], real).includes("city-walk-in-karaoke"), f);
   }
 });
