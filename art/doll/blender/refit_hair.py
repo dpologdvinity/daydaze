@@ -45,6 +45,10 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
+#   lift:   metres of clearance every vertex keeps above the skin, measured
+#           along the skin's normal and eased into the vertices around it,
+#           for fringes sculpted to lie on another forehead (clear_of_skin's
+#           radial push misses a brow the hair hangs in front of)
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
 #           only the loose islands whose middle lies in one of them, to cut
 #           one head of hair out of a mesh that merged several
@@ -160,14 +164,15 @@ STYLES: dict[str, dict] = {
     "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "strands": True, "tris": FULL},
     "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "strands": True, "tris": FULL},
     # Vincent Page, CC-BY: five of the dense sculpts in "12 Real-time woman
-    # Hairstyles collection 09", same recipe (whole sculpt, strand image).
+    # Hairstyles collection 09", same recipe (whole sculpt, strand image),
+    # its fringes lifted 3 mm off our brow (`lift`).
     # Its other seven are skipped: five are untextured cards whose jagged
     # edges show without their alpha maps, two repeat bobs we have
-    "temple-braids": {"src": V09, "keep": ["hair13"], "boxes": v09(-1.2), "strands": True, "tris": FULL},
-    "curl-locks": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.9), "strands": True, "tris": FULL},
-    "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL},
-    "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL},
-    "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL},
+    "temple-braids": {"src": V09, "keep": ["hair13"], "boxes": v09(-1.2), "strands": True, "tris": FULL, "lift": 0.003},
+    "curl-locks": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.9), "strands": True, "tris": FULL, "lift": 0.003},
+    "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
+    "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
+    "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
     # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
     # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
     # name; Object_16 is a bare 64-vertex stub, left out
@@ -302,6 +307,41 @@ def clear_of_body(ctx, co, clearance=0.004):
             moved += 1
     print(f"  {moved} hair vertices were inside the body")
     return out
+
+
+def lift_off_skin(ctx, co, faces, clearance, rounds=10):
+    """Moves hair that sits closer than `clearance` to the skin (or under it)
+    out along the skin's normal, and eases the move into the vertices
+    around it over `rounds` rings, so a fringe lifts off the brow as one
+    piece instead of crumpling where only its inner side was pushed."""
+    body = [tuple(int(i) for i in f) for f in ctx.FACES["body"]]
+    bvh = BVHTree.FromPolygons([tuple(p) for p in ctx.PB], body)
+    need = np.zeros_like(co)
+    for n, v in enumerate(co):
+        hit = bvh.find_nearest(Vector(v), 0.03)
+        if hit[0] is None:
+            continue
+        gap = (Vector(v) - hit[0]).dot(hit[1])
+        if gap < clearance:
+            need[n] = np.array(hit[1]) * (clearance - gap)
+    # neighbors along the mesh's edges
+    src, dst = [], []
+    for f in faces:
+        for a, b in zip(f, f[1:] + f[:1]):
+            src += [a, b]
+            dst += [b, a]
+    src, dst = np.array(src), np.array(dst)
+    degree = np.maximum(np.bincount(src, minlength=len(co)), 1)[:, None]
+    need_len = np.linalg.norm(need, axis=1)
+    move = need.copy()
+    for _ in range(rounds):
+        avg = np.zeros_like(co)
+        np.add.at(avg, src, move[dst])
+        avg /= degree
+        # each vertex keeps its own need, or follows its neighbors if they move more
+        move = np.where((np.linalg.norm(avg, axis=1) > need_len)[:, None], avg, need)
+    print(f"  lift: {int((need_len > 0).sum())} vertices within {clearance * 1000:.0f} mm of skin")
+    return co + move
 
 
 # where a cap triangle is probed for skin poking through (barycentric): its
@@ -562,6 +602,8 @@ def build_style(ctx, sid, opts):
     if "bend" in opts:
         co = bend(ctx, co, *opts["bend"])
     co = clear_of_body(ctx, clear_of_skin(ctx, co))
+    if "lift" in opts:
+        co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)
     for m in materials:
         ob.data.materials.append(m)
