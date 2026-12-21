@@ -147,6 +147,8 @@ export function isDependencyOnly(
 /** What the map can't say, read from the PR's tree. Both are optional: without
  * them a file the map has never seen, or an edited spec, runs the full suite. */
 export interface RepoContext {
+  /** Called with one line per changed file saying which tests it reaches. */
+  log?: (line: string) => void;
   /** Allow the smoke set for city files every test loads. Only the browser
    * workflow's selection asks for it: the merge train and catch-up footprints
    * must keep every test a change could interact with. */
@@ -169,15 +171,17 @@ const inGameCode = (f: string): boolean =>
  * since main's map): those of the modules that import it, found through the
  * import graph. Undefined when it can't be vouched for: an asset (referenced by
  * string, not import), no way to list importers, or an importer a spec or
- * non-game file imports. An unimported file is loaded by nothing: empty. */
+ * non-game file imports. An unimported file is loaded by nothing: empty. An
+ * importer most tests load is returned in `broad`, not expanded to titles. */
 function viaImporters(
   file: string,
   map: readonly TestMapEntry[],
   specImports: ReadonlySet<string>,
   importers: RepoContext["importers"],
-): Set<string> | undefined {
+): { titles: Set<string>; broad: string[] } | undefined {
   if (!importers || !inGameCode(file)) return undefined;
   const titles = new Set<string>();
+  const broad: string[] = [];
   const seen = new Set([file]);
   const queue = [file];
   for (let f = queue.pop(); f !== undefined; f = queue.pop()) {
@@ -186,11 +190,12 @@ function viaImporters(
       seen.add(g);
       if (specImports.has(g) || !inGameCode(g)) return undefined;
       const users = map.filter((t) => t.files.includes(g));
-      for (const t of users) titles.add(t.title);
+      if (users.length > map.length * MOST) broad.push(g);
+      else for (const t of users) titles.add(t.title);
       if (users.length === 0) queue.push(g); // new too: look one level up
     }
   }
-  return titles;
+  return { titles, broad };
 }
 
 /** The tests a change needs, given the map and the files the specs import.
@@ -219,6 +224,7 @@ export function selectTests(
           reason: `${f} declares tests the map can't list`,
         };
       for (const t of own) titles.add(t);
+      ctx.log?.(`${f}: edited spec, runs its ${own.length} test titles`);
       continue;
     }
     if (isTestInfra(f))
@@ -250,15 +256,27 @@ export function selectTests(
     const isServer = f.startsWith("server/");
     if (!isServer && !f.startsWith("src/") && !f.startsWith("public/"))
       return { kind: "all", reason: `${f} is not game code` };
-    if (users.length === 0 && !isServer) {
+    if (users.length === 0) {
+      // the map has never seen it (a new module): follow its importers. A
+      // server/ file nothing browser-side imports can't change a test.
       const via = viaImporters(f, map, specImports, ctx.importers);
-      if (via === undefined)
-        return { kind: "all", reason: `no recorded test loaded ${f}` };
-      for (const t of via) titles.add(t);
+      if (via === undefined) {
+        if (!isServer)
+          return { kind: "all", reason: `no recorded test loaded ${f}` };
+        ctx.log?.(`${f}: no browser test loads it`);
+        continue;
+      }
+      for (const t of via.titles) titles.add(t);
+      broad.push(...via.broad);
+      ctx.log?.(
+        `${f}: not in the map; its importers reach ${via.titles.size} tests` +
+          (via.broad.length > 0 ? ` and ${via.broad.join(", ")}` : ""),
+      );
       continue;
     }
     if (users.length > map.length * MOST) broad.push(f);
     else for (const t of users) titles.add(t.title);
+    ctx.log?.(`${f}: loaded by ${users.length} of ${map.length} tests`);
   }
   if (broad.length > 0) {
     const area = SMOKE_AREAS.find((dirs) =>
@@ -278,6 +296,9 @@ export function selectTests(
       .sort((a, b) => reach(b) - reach(a) || a.title.localeCompare(b.title))
       .slice(0, SMOKE_SIZE);
     for (const t of smoke) titles.add(t.title);
+    ctx.log?.(
+      `${broad.join(", ")}: loaded by most tests; smoke set of the ${smoke.length} that reach most of the city`,
+    );
   }
   if (titles.size === 0) return { kind: "none" };
   if (titles.size > map.length * MOST)
@@ -322,19 +343,20 @@ export function specImportClosure(
  * to name it. */
 export function specTitlesOf(source: string): string[] | undefined {
   const calls = [
-    ...source.matchAll(/(?<![.\w])test(?:\.(?:only|fixme|skip|fail))?\(/g),
+    ...source.matchAll(/(?<![.\w])test(?:\.(?:only|fixme|skip|fail))?\s*\(/g),
   ].length;
   const titled = [
     ...source.matchAll(
-      /(?<![.\w])test(?:\.(?:only|fixme|skip|fail))?\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|`((?:\\.|[^`\\])*)`)/g,
+      /(?<![.\w])test(?:\.(?:only|fixme|skip|fail))?\s*\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|`((?:\\.|[^`\\])*)`)/g,
     ),
   ];
-  if (titled.length !== calls) return undefined;
+  if (calls === 0 || titled.length !== calls) return undefined;
   const out = new Set<string>();
   for (const m of titled) {
-    const parts = (m[1] ?? m[2] ?? m[3] ?? "")
-      .replace(/\\(.)/g, "$1")
-      .split(/\$\{[^}]*\}/);
+    const raw = m[1] ?? m[2] ?? m[3] ?? "";
+    // an escape would not match the runtime title as written
+    if (raw.includes("\\")) return undefined;
+    const parts = raw.split(/\$\{[^}]*\}/);
     const part = parts.reduce((a, b) => (b.length > a.length ? b : a), "");
     if (part.length < 8) return undefined;
     out.add(part);
@@ -396,7 +418,7 @@ export function importersIn(
         for (const m of (read(path) ?? "").matchAll(
           /(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g,
         )) {
-          const target = normalize(join(dirname(path), m[1]));
+          const target = normalize(join(dirname(path), m[1].split("?")[0]));
           graph.set(target, [...(graph.get(target) ?? []), path]);
         }
       }
@@ -477,6 +499,7 @@ if (import.meta.main) {
       specsImporting: (f) =>
         specs.filter((spec) => specClosures.get(spec)?.has(f)),
       smoke: true,
+      log: (line) => console.error(`select-tests: ${line}`),
       importers: importersIn(() => moduleFiles(["src", "server"]), read),
       specTitles: (f) => {
         const text = read(f);

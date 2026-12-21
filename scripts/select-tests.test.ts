@@ -504,3 +504,72 @@ test("a city change every test loads runs a smoke set of the tests that reach mo
     "all",
   );
 });
+
+test("a new server module follows its importers like a src one", () => {
+  const ctx = {
+    importers: importersOf({
+      "server/src/newFilter.ts": ["src/game/zoo.ts"],
+      "server/src/workerOnly.ts": ["server/src/worker/index.ts"],
+    }),
+  };
+  assert.deepEqual(
+    selectTests(["server/src/newFilter.ts"], MAP, none, false, ctx),
+    { kind: "some", titles: ["the zoo's gate"] },
+  );
+  assert.deepEqual(
+    selectTests(["server/src/workerOnly.ts"], MAP, none, false, ctx),
+    { kind: "none" },
+  );
+});
+
+test("a new city module under an importer every test loads runs the smoke set", () => {
+  const map = Array.from({ length: 40 }, (_, i) => ({
+    title: `t${String(i).padStart(2, "0")}`,
+    files: [
+      "src/client/city/Core.tsx",
+      ...Array.from({ length: i }, (_, j) => `src/game/city/lazy${j}.ts`),
+    ],
+  }));
+  const ctx = {
+    smoke: true,
+    importers: importersOf({
+      "src/game/city/new.ts": ["src/client/city/Core.tsx"],
+    }),
+  };
+  const pick = selectTests(["src/game/city/new.ts"], map, none, false, ctx);
+  assert.equal(pick.kind === "some" ? pick.titles.length : 0, 25);
+});
+
+test("selection says why, one line per changed file", () => {
+  const lines: string[] = [];
+  selectTests(["src/game/zoo.ts", "src/game/ramen.ts"], MAP, none, false, {
+    log: (l) => lines.push(l),
+  });
+  assert.deepEqual(lines, [
+    "src/game/zoo.ts: loaded by 1 of 4 tests",
+    "src/game/ramen.ts: loaded by 1 of 4 tests",
+  ]);
+});
+
+test("specTitlesOf gives up on escapes, spaced calls it can't count, and empty specs", () => {
+  assert.equal(
+    specTitlesOf(`test("it's a \\"quoted\\" title", async () => {});`),
+    undefined,
+  );
+  assert.deepEqual(specTitlesOf(`test ("spaced out title", async () => {});`), [
+    "spaced out title",
+  ]);
+  assert.equal(specTitlesOf(`test\n("two\\nlines", () => {});`), undefined);
+  assert.equal(specTitlesOf("export const x = 1;"), undefined);
+});
+
+test("importersIn drops an import query", () => {
+  const files: Record<string, string> = {
+    "src/a.ts": `import raw from "./b.ts?raw";`,
+  };
+  const importers = importersIn(
+    () => Object.keys(files),
+    (p) => files[p],
+  );
+  assert.deepEqual(importers("src/b.ts"), ["src/a.ts"]);
+});
