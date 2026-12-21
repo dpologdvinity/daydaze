@@ -6,8 +6,9 @@ on:
 permissions:
   contents: read
 env:
-  # Eight shared capture lanes leave runner capacity for other PR checks.
-  APPEARANCE_SHARD_COUNT: 8
+  # Split the catalog into short jobs and reuse eight shared runner lanes.
+  APPEARANCE_SHARD_COUNT: 24
+  APPEARANCE_LANE_COUNT: 8
 concurrency:
   group: character-appearance-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -33,7 +34,9 @@ jobs:
         run: |
           selection=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node scripts/appearance-paths.ts)
           if [[ "$selection" == true ]]; then
-            matrix=$(jq -cn --arg count "$APPEARANCE_SHARD_COUNT" '[range(0; ($count | tonumber))]')
+            matrix=$(jq -cn --argjson shards "$APPEARANCE_SHARD_COUNT" \
+              --argjson lanes "$APPEARANCE_LANE_COUNT" \
+              '{include: [range($shards) | {shard: ., lane: (. % $lanes)}]}')
             printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
           fi
 
@@ -41,7 +44,7 @@ jobs:
     name: Capture shard ${{ matrix.shard }}
     # A lane is shared by every PR. Queue captures without replacing other PRs.
     concurrency:
-      group: character-appearance-lane-${{ matrix.shard }}
+      group: character-appearance-lane-${{ matrix.lane }}
       queue: max
     needs: pick
     if: needs.pick.outputs.matrix != ''
@@ -50,8 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 8
-      matrix:
-        shard: ${{ fromJSON(needs.pick.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.pick.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
         with:
