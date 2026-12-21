@@ -173,7 +173,15 @@ test("passenger rides close the dressing room and block reopening", async ({
 test("city event popup hides while full-screen panels are open", async ({
   page,
 }) => {
+  // a cold city load plus three panels is over the default 180 s on a busy CPU
+  test.setTimeout(330_000);
   await page.goto(`${STILL}&room=city&heist=6.5&at=-170,9`);
+  // the city's first shader compile is synchronous on SwiftShader (no
+  // parallel-compile extension) and freezes the page, so a panel opened
+  // meanwhile (the lazy city map) renders only when it ends: wait for it
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
   // Check visual visibility even when a native modal hides the HUD from the
   // accessibility tree. Its backdrop is translucent.
   const popup = page.getByText("Heist at City Trust", { exact: true });
