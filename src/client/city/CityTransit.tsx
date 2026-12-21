@@ -3,6 +3,7 @@
 import { Html, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
+import { HIDE_FOR_SHOT } from "./Traffic.tsx";
 import * as THREE from "three";
 import {
   BUS_STOPS,
@@ -262,9 +263,11 @@ export function CityTransit({ player }: { player: Player }) {
       {BUS_STOPS.map((_, i) => (
         <Rider key={`leave-${i}`} stop={i} leaving origin={origin} />
       ))}
-      {all.map((mesh) => (
-        <primitive key={mesh.uuid} object={mesh} />
-      ))}
+      <group visible={!HIDE_FOR_SHOT}>
+        {all.map((mesh) => (
+          <primitive key={mesh.uuid} object={mesh} />
+        ))}
+      </group>
       {stop && !shown.riding && (
         <Html
           position={[stop.at[0], 3.6, stop.at[1]]}

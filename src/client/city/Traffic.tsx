@@ -188,7 +188,7 @@ function placePart(
 // A `?still=1` shot at a chosen spot hides moving traffic, so a bus passing the
 // lens at the instant of capture can't change the frame (parked cars stay).
 const FLAGS = readFlags();
-const HIDE_FOR_SHOT = FLAGS.still && FLAGS.at !== null;
+export const HIDE_FOR_SHOT = FLAGS.still && FLAGS.at !== null;
 
 export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
   const tier = useDetail();
@@ -533,7 +533,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         remoteWalkers,
       );
       // CarHits.tsx knocks her down and lets the driver shout
-      if (hit) streetHits.hit ??= hit;
+      if (hit && !HIDE_FOR_SHOT) streetHits.hit ??= hit;
       if (city) stepSession(city, driving.input);
     });
     if (city) city.trafficAlpha = alpha;
