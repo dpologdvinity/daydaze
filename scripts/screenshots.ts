@@ -4593,6 +4593,34 @@ const SHOTS: {
       await metal.scrollIntoViewIfNeeded();
     },
   },
+  // the closet's Hair tab scrolled to the style tiles for the cuts added
+  // last (every one needs its picture, not a blank square)
+  {
+    name: "closet-hair-tiles",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await cityReady(page);
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Hair", exact: true }).click();
+      const last = page
+        .getByRole("radiogroup", { name: "Hair style", exact: true })
+        .getByRole("radio", { name: "Long with curled ends", exact: true });
+      await last.scrollIntoViewIfNeeded();
+      // a broken tile URL leaves naturalWidth at 0, so `complete` alone is not enough
+      await expect
+        .poll(() =>
+          last
+            .locator("img")
+            .evaluate((el) =>
+              el instanceof HTMLImageElement ? el.naturalWidth : 0,
+            ),
+        )
+        .toBeGreaterThan(0);
+    },
+  },
   // the closet's hair pieces: a padded headband in sapphire, so the mirror
   // shows it on the doll and the fabric piece's Color swatches
   {
