@@ -584,13 +584,14 @@ def clear_eyes(ctx, ob, top, clear=np.radians(58), reach=np.radians(115)):
     r = np.hypot(x, y)
     # angle from straight ahead (-y), toward the lock's own side
     a = np.arctan2(x, -y) * side
-    # (a lock's tip that strays past the middle turns with it, unsqueezed)
-    squeezed = np.where(a < 0, clear + a, clear + a * (reach - clear) / reach)
     z = co[:, 2]
     # all of it from the top of the eyes (16 mm over their middle) to the
     # lower lids, easing back to the model by the shoulders
     w = hair_roots._smooth((eye_z + top - z) / (top - 0.016)) * (1 - hair_roots._smooth((eye_z - 0.03 - z) / 0.13))
-    a2 = np.where(a < reach, a + w * (squeezed - a), a) * side
+    # the turn: `clear` straight ahead, none from `reach` round, so the angles
+    # ahead squeeze into clear .. reach; a tip that strays past the middle
+    # turns with its lock, and a lock wrapping round the back stays whole
+    a2 = (a + w * clear * np.clip(1 - np.abs(a) / reach, 0, None)) * side
     moved = co.copy()
     moved[:, 0] = head[0] + r * np.sin(a2)
     moved[:, 1] = head[1] - r * np.cos(a2)
