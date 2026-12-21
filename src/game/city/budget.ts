@@ -77,6 +77,8 @@ import {
 } from "./tuning.ts";
 import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
 import { PARKED_CARS, parkedRange } from "./dressing.ts";
+import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./meshyStreet.ts";
+import type { Prop } from "./meshyStreet.ts";
 import { NEAR_BODY, carIsFar } from "./carDetail.ts";
 import { GLOW_DRAWS, GLOW_TRIS_PER_CAR } from "../driving/lamps.ts";
 import {
@@ -128,6 +130,33 @@ export const MODEL_COST: Readonly<
   "nature/rock-medium-1-lo": { tris: 50, parts: 1 },
   "street/lamp": { tris: 350, parts: 3 },
   "street/hydrant": { tris: 1492, parts: 1 },
+  // the Meshy street props the low tier draws: the -lo twin where there is one
+  "meshy/street/basketball-hoop-lo": { tris: 350, parts: 1 },
+  "meshy/street/beach-umbrella-lo": { tris: 349, parts: 1 },
+  "meshy/street/bike-dock-lo": { tris: 579, parts: 1 },
+  "meshy/street/box-truck-lo": { tris: 345, parts: 1 },
+  "meshy/street/bus-shelter-lo": { tris: 351, parts: 1 },
+  "meshy/street/bus-stop-sign": { tris: 411, parts: 1 },
+  "meshy/street/cobra-light-lo": { tris: 250, parts: 1 },
+  "meshy/street/dumpster-lo": { tris: 348, parts: 1 },
+  "meshy/street/food-truck-lo": { tris: 360, parts: 1 },
+  "meshy/street/fruit-stand-lo": { tris: 359, parts: 1 },
+  "meshy/street/halal-cart-lo": { tris: 350, parts: 1 },
+  "meshy/street/hotdog-cart-lo": { tris: 347, parts: 1 },
+  "meshy/street/lifeguard-stand-lo": { tris: 350, parts: 1 },
+  "meshy/street/litter-basket-lo": { tris: 350, parts: 1 },
+  "meshy/street/mast-signal-lo": { tris: 300, parts: 1 },
+  "meshy/street/newspaper-boxes-lo": { tris: 348, parts: 1 },
+  "meshy/street/newsstand-lo": { tris: 429, parts: 1 },
+  "meshy/street/post-mailbox": { tris: 571, parts: 1 },
+  "meshy/street/sidewalk-shed-lo": { tris: 803, parts: 1 },
+  "meshy/street/steam-stack-lo": { tris: 348, parts: 1 },
+  "meshy/street/usps-mailbox-lo": { tris: 350, parts: 1 },
+  "meshy/street/vendor-table-lo": { tris: 349, parts: 1 },
+  "meshy/street/water-tank-lo": { tris: 346, parts: 1 },
+  "meshy/street/wifi-kiosk-lo": { tris: 350, parts: 1 },
+  "meshy/beachside/beachside-conch-shower": { tris: 7158, parts: 2 },
+  "meshy/beachside/beachside-shell-seat": { tris: 7258, parts: 2 },
   "street/hydrant-lo": { tris: 636, parts: 1 },
   "street/trashcan": { tris: 249, parts: 2 },
   "street/bench": { tris: 350, parts: 2 },
@@ -265,6 +294,7 @@ export function modelsInBudget(): string[] {
         k.startsWith("cars/") ||
         k.startsWith("animals/") ||
         k.startsWith("park/band-") ||
+        k.startsWith("meshy/") ||
         k === "park/lawn-chair",
     ),
     "butterfly/butterfly",
@@ -421,6 +451,42 @@ export function parkedCost(at: Vec2): { drawCalls: number; triangles: number } {
   const draws = far.size + near.size;
   const wheels = (far.size > 0 ? 1 : 0) + (near.size > 0 ? 1 : 0);
   return { drawCalls: draws > 0 ? draws + wheels + 1 : 0, triangles };
+}
+
+/**
+ * The Meshy street props within LOW_RANGE of `at` on the low tier (the client
+ * draws each prop's twin there, or its model where it has none): one draw per
+ * model with a spot in range, every spot its model's triangles. Exact: the
+ * spots are fixed. `props` are the layout's STREET_PROPS plus, in the client's
+ * test, the facade-derived ones that live in src/client.
+ */
+/** The model a street prop draws on the low tier (its twin, if it has one), keyed as in MODEL_COST. */
+export function streetPropModel(prop: Prop): string {
+  const folder = prop.dir?.replace(/^\/models\//, "") ?? "meshy/street";
+  return `${folder}/${prop.file}${MESHY_TWINS.has(prop.file) ? "-lo" : ""}`;
+}
+
+export function meshyStreetCost(
+  at: Vec2,
+  props: readonly Prop[] = STREET_PROPS,
+): { drawCalls: number; triangles: number; byModel: Record<string, number> } {
+  const r2 = LOW_RANGE * LOW_RANGE;
+  let drawCalls = 0;
+  let triangles = 0;
+  const byModel: Record<string, number> = {};
+  for (const prop of props) {
+    if (prop.highOnly || prop.live) continue;
+    let n = 0;
+    for (const s of prop.spots)
+      if ((s.x - at[0]) ** 2 + (s.z - at[1]) ** 2 < r2) n++;
+    if (n === 0) continue;
+    const model = streetPropModel(prop);
+    const cost = costOf(model);
+    drawCalls += cost.parts;
+    triangles += cost.tris * n;
+    byModel[model] = cost.tris * n;
+  }
+  return { drawCalls, triangles, byModel };
 }
 
 /** A contact pad is one flat quad (contactPads.ts). */
@@ -694,6 +760,8 @@ export function lowTierCost(
   at: Vec2,
   /** `false` prices the overview, where the plan drops the bays. */
   bays = true,
+  /** Street props that live outside src/game (see meshyStreetCost). */
+  extraProps: readonly Prop[] = [],
 ): {
   drawCalls: number;
   triangles: number;
@@ -835,6 +903,10 @@ export function lowTierCost(
   drawCalls += kerb.drawCalls;
   triangles += kerb.triangles;
   tally("kerb", kerb.triangles);
+  const meshy = meshyStreetCost(at, [...STREET_PROPS, ...extraProps]);
+  drawCalls += meshy.drawCalls;
+  triangles += meshy.triangles;
+  tally("meshy street", meshy.triangles);
   // the park's pond bank, water, pads, worn earth and plaza
   const toPark = Math.hypot(
     Math.max(PARK.x0 - at[0], 0, at[0] - PARK.x1),

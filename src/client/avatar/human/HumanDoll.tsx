@@ -314,6 +314,9 @@ type Props = {
   /** False where sitting down or standing up must not play a clip (a ride
    * that carries her seated). */
   joins?: boolean | undefined;
+  /** Only calm idles (breathing, a weight shift): no fidgets, for a preview
+   * that must hold still, like the dressing room. */
+  still?: boolean | undefined;
 } & Omit<ThreeElements["group"], "children">;
 
 /** The part files a look wears, by kind. */
@@ -1554,6 +1557,7 @@ export function HumanDoll({
   seed = 0,
   own = false,
   joins = true,
+  still = false,
   capture = false,
   body: selectedShape = DEFAULT_BODY,
   appearance = SAVED_APPEARANCE,
@@ -2236,9 +2240,9 @@ export function HumanDoll({
 
   function updateGaze(state: RootState) {
     // her own doll, up close: she looks into the camera (cameraZoom.ts),
-    // whatever way the clip has her head, except mid-kiss
+    // whatever way the clip has her head, except mid-kiss or when still
     const head = body.head;
-    if (own && !kiss.current.on && head?.parent && root.current) {
+    if (own && !still && !kiss.current.on && head?.parent && root.current) {
       const parent = head.parent;
       head.getWorldPosition(headAt);
       head.getWorldQuaternion(headQ);
@@ -2344,7 +2348,7 @@ export function HumanDoll({
         seed,
         afloat: afloatNow,
         seated: gait.seated,
-        carrying: held !== null,
+        carrying: held !== null || still,
         // the player's own drinks and doses are known live; a peer's
         // substance comes in their move action (their drinks don't)
         body: own
