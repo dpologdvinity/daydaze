@@ -225,7 +225,7 @@ Tune the framing with `dist`, `pitch`, `fov` and `height` as needed.
 An unknown name or a bad token fails the run before a browser starts.
 
 ```bash
-gh workflow run screenshots.yml --ref feat/x -f shots="spot=pulse&turn=8 room=pulse&w=1920&h=1080&quality=high"
+gh workflow run screenshots.yml --ref feat/x -f shots="spot=pulse&view=full&turn=8 room=pulse&w=1920&h=1080&quality=high"
 ```
 
 Each run publishes its branch's folder to the `screenshots` branch, a README
