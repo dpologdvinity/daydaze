@@ -4598,7 +4598,13 @@ const SHOTS: {
       await last.scrollIntoViewIfNeeded();
       // a broken tile URL leaves naturalWidth at 0, so `complete` alone is not enough
       await expect
-        .poll(() => last.locator("img").evaluate((el) => el.naturalWidth))
+        .poll(() =>
+          last
+            .locator("img")
+            .evaluate((el) =>
+              el instanceof HTMLImageElement ? el.naturalWidth : 0,
+            ),
+        )
         .toBeGreaterThan(0);
     },
   },
