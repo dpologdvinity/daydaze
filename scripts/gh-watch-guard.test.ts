@@ -35,6 +35,17 @@ const cases: [string | undefined, number][] = [
   ["gh run watch 123 --interval=90 --exit-status", 0],
   ["ls && gh run watch 1 -i 5; echo done", 2],
   ["gh pr checks 5 --watch -i 60 && gh run watch 1", 2],
+  ["nice -n 19 gh pr checks 5 --watch", 2],
+  ["id=$(gh run watch 1)", 2],
+  ["GH_REPO=o/r gh run watch 1", 2],
+  ["gh -R o/r pr checks 5 --watch", 2],
+  ["gh --repo o/r run watch 1 -i 90", 0],
+  ["gh pr checks 5 --watch -i60", 0],
+  ["gh pr checks 5 --watch \\\n  --interval 120", 0],
+  // Mentions in text are not commands.
+  ['git commit -m "docs: stop using gh run watch in land"', 0],
+  ['grep -rn "gh pr checks 5 --watch " docs', 0],
+  ["cat <<'EOF' > /tmp/body.md\nSee the gh run watch notes.\nEOF", 0],
 ];
 
 for (const [command, expected] of cases) {

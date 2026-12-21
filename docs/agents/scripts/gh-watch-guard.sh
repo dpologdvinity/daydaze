@@ -10,14 +10,24 @@ set -o pipefail
 cmd=$(jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
 # Fast path: most Bash calls never mention a watcher.
 [[ $cmd == *"gh "* && $cmd == *watch* ]] || exit 0
+# Join backslash-continued lines so a wrapped watcher keeps its flags.
+cmd=${cmd//$'\\\n'/ }
+# A watcher where a command starts: at a line start or after ; & | ( or $(,
+# behind optional VAR=value, a wrapper like timeout or nice, and -R/--repo.
+# Mentions inside quotes (commit messages, grep patterns) do not match.
+# shortcut: a heredoc line that starts with a watcher still matches; write
+# that text to a file another way if it ever trips.
+start='(^|[;&|(])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
+wrap='((timeout|nice|nohup|env|time|command|exec)([[:space:]]+[^[:space:];&|]+)*[[:space:]]+)?'
+watcher='gh[[:space:]]+((-R|--repo)[=[:space:]]*[^[:space:]]+[[:space:]]+)?(pr[[:space:]]+checks|run[[:space:]]+watch)[^;&|]*'
 # One segment per watcher, split at ; & | so each is judged on its own flags.
 while IFS= read -r seg; do
-  [[ $seg =~ (^|[[:space:]])--watch([[:space:]=]|$) || $seg == *"run "*watch* ]] || continue
-  secs=$(grep -oE -- '(--interval[= ]+|-i +)[0-9]+' <<< "$seg" | grep -oE '[0-9]+$' | tail -1)
-  if [[ -z $secs || $secs -lt 60 ]]; then
+  [[ $seg =~ (^|[[:space:]])--watch([[:space:]=]|$) || $seg =~ run[[:space:]]+watch ]] || continue
+  secs=$(grep -oE -- '(--interval[= ]+|-i *)[0-9]+' <<< "$seg" | grep -oE '[0-9]+$' | tail -1)
+  if [[ -z $secs ]] || (( 10#$secs < 60 )); then
     echo "Blocked: '$seg' polls GitHub every few seconds and drains the shared API limit." >&2
     echo "Add --interval 120 (60 at least), or use one long sleep and a single check." >&2
     exit 2
   fi
-done < <(grep -oE 'gh +(pr +checks|run +watch)[^;&|]*' <<< "$cmd")
+done < <(grep -oE "$start$wrap$watcher" <<< "$cmd")
 exit 0
