@@ -4,9 +4,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   grepFor,
+  importersIn,
   isDependencyOnly,
   selectTests,
   specImportClosure,
+  specTitlesOf,
   toolchainChanged,
   toolchainMovedSince,
   type TestMapEntry,
@@ -324,5 +326,174 @@ test("toolchainMovedSince fails safe when it cannot compare", () => {
   assert.equal(
     toolchainMovedSince(dep, "HEAD^1", reader(same.lock, bumped.lock)),
     true,
+  );
+});
+
+// a module no recorded test loaded (new since main's map): its importers decide
+const importersOf =
+  (graph: Record<string, string[]>) =>
+  (f: string): string[] =>
+    graph[f] ?? [];
+
+test("a new module runs the tests of the modules that import it", () => {
+  const ctx = {
+    importers: importersOf({
+      "src/game/new.ts": ["src/game/zoo.ts"],
+    }),
+  };
+  assert.deepEqual(selectTests(["src/game/new.ts"], MAP, none, false, ctx), {
+    kind: "some",
+    titles: ["the zoo's gate"],
+  });
+});
+
+test("a new module looks through new importers, and nobody importing it runs nothing", () => {
+  const ctx = {
+    importers: importersOf({
+      "src/game/a.ts": ["src/game/b.ts"],
+      "src/game/b.ts": ["src/game/ramen.ts"],
+    }),
+  };
+  assert.deepEqual(selectTests(["src/game/a.ts"], MAP, none, false, ctx), {
+    kind: "some",
+    titles: ["Ramen Rush: a shift"],
+  });
+  assert.deepEqual(selectTests(["src/game/orphan.ts"], MAP, none, false, ctx), {
+    kind: "none",
+  });
+});
+
+test("a new module still runs the full suite when it can't be vouched for", () => {
+  const ctx = { importers: importersOf({ "src/game/a.ts": ["tests/x.ts"] }) };
+  // an importer outside the game code, or one a spec imports
+  assert.equal(
+    selectTests(["src/game/a.ts"], MAP, none, false, ctx).kind,
+    "all",
+  );
+  assert.equal(
+    selectTests(["src/game/b.ts"], MAP, new Set(["src/game/s.ts"]), false, {
+      importers: importersOf({ "src/game/b.ts": ["src/game/s.ts"] }),
+    }).kind,
+    "all",
+  );
+  // an asset is referenced by string, not import; no importer lookup at all
+  assert.equal(
+    selectTests(["public/models/new.glb"], MAP, none, false, ctx).kind,
+    "all",
+  );
+  assert.equal(selectTests(["src/game/a.ts"], MAP, none, false).kind, "all");
+});
+
+test("an edited browser spec runs its own tests plus the mapped ones", () => {
+  const ctx = { specTitles: () => ["a brand new test"] };
+  assert.deepEqual(
+    selectTests(
+      ["tests/dream-city.spec.ts", "src/game/zoo.ts"],
+      MAP,
+      none,
+      false,
+      ctx,
+    ),
+    { kind: "some", titles: ["a brand new test", "the zoo's gate"] },
+  );
+  // unreadable titles, or another spec or helper: the full suite
+  assert.equal(
+    selectTests(["tests/client.spec.ts"], MAP, none, false).kind,
+    "all",
+  );
+  assert.equal(
+    selectTests(["tests/test-map.ts"], MAP, none, false, ctx).kind,
+    "all",
+  );
+});
+
+test("specTitlesOf lists literal titles and the fixed part of template ones", () => {
+  const src = [
+    `test("real city: facades build", async () => {});`,
+    `  test.skip('single quoted title', async () => {});`,
+    "  test(`${room}: the game starts from its panel`, async () => {});",
+    `  expect(/x/.test(url)).toBe(true); test.beforeEach(() => {});`,
+  ].join("\n");
+  assert.deepEqual(specTitlesOf(src), [
+    "real city: facades build",
+    "single quoted title",
+    ": the game starts from its panel",
+  ]);
+  // a title built at run time, or one too short to name it, can't be listed
+  assert.equal(specTitlesOf(`test(name, async () => {});`), undefined);
+  assert.equal(specTitlesOf("test(`${a}`, async () => {});"), undefined);
+});
+
+test("importersIn maps relative imports to the modules that make them", () => {
+  const files: Record<string, string> = {
+    "src/a.ts": `import { b } from "./b.ts";`,
+    "src/sub/c.tsx": `export * from "../b.ts"; const x = import("../d.ts");`,
+  };
+  const importers = importersIn(
+    () => Object.keys(files),
+    (p) => files[p],
+  );
+  assert.deepEqual(importers("src/b.ts").sort(), ["src/a.ts", "src/sub/c.tsx"]);
+  assert.deepEqual(importers("src/d.ts"), ["src/sub/c.tsx"]);
+  assert.deepEqual(importers("src/zzz.ts"), []);
+});
+
+test("a file a browser spec imports runs that spec's tests and the page users'", () => {
+  const specImports = new Set(["src/game/zoo.ts"]);
+  const ctx = {
+    specsImporting: () => ["tests/dream-city.spec.ts"],
+    specTitles: () => ["a dream city test"],
+  };
+  assert.deepEqual(
+    selectTests(["src/game/zoo.ts"], MAP, specImports, false, ctx),
+    { kind: "some", titles: ["a dream city test", "the zoo's gate"] },
+  );
+  // imported by a spec outside the selection, or no way to tell: full suite
+  assert.equal(
+    selectTests(["src/game/zoo.ts"], MAP, specImports, false, {
+      ...ctx,
+      specsImporting: () => ["tests/online.spec.ts"],
+    }).kind,
+    "all",
+  );
+  assert.equal(
+    selectTests(["src/game/zoo.ts"], MAP, specImports, false).kind,
+    "all",
+  );
+});
+
+test("a city change every test loads runs a smoke set of the tests that reach most of the city", () => {
+  const files = (n: number) => [
+    "src/client/city/Core.tsx",
+    ...Array.from({ length: n }, (_, i) => `src/game/city/lazy${i}.ts`),
+  ];
+  const map = Array.from({ length: 40 }, (_, i) => ({
+    title: `t${String(i).padStart(2, "0")}`,
+    files: files(i),
+  }));
+  const pick = selectTests(["src/client/city/Core.tsx"], map, none, false);
+  assert.equal(pick.kind, "some");
+  assert.deepEqual(pick.kind === "some" ? pick.titles.length : 0, 25);
+  // the deepest city tests, not the shallow ones
+  assert.ok(pick.kind === "some" && pick.titles.includes("t39"));
+  assert.ok(pick.kind === "some" && !pick.titles.includes("t00"));
+  // a core file outside the city area still runs everything
+  const wide = map.map((t) => ({
+    ...t,
+    files: [...t.files, "src/client/App.tsx"],
+  }));
+  assert.equal(
+    selectTests(["src/client/App.tsx"], wide, none, false).kind,
+    "all",
+  );
+  // mixing a core city file with other code is not confined to the area
+  assert.equal(
+    selectTests(
+      ["src/client/city/Core.tsx", "src/client/App.tsx"],
+      wide,
+      none,
+      false,
+    ).kind,
+    "all",
   );
 });

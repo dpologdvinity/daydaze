@@ -7,10 +7,14 @@
 //
 // It prints "all", "none", or a regular expression for Playwright's grep
 // (PW_GREP in playwright.config.ts). Anything the map can't vouch for runs the
-// full suite: no map, a changed file outside src/, public/ and server/, a src/
-// or public/ file no recorded test loaded, a file a spec imports itself, and
-// test infrastructure (tests/, the Playwright configs and workflow). Two kinds
-// of change are exempt: package.json and package-lock.json (the same policy as
+// full suite: no map, a changed file outside src/, public/ and server/, a
+// public/ file no recorded test loaded, a src/ file none loaded and no
+// importer vouches for, a file a spec outside the selection imports, and test
+// infrastructure (tests/, the Playwright configs and workflow). Three things
+// narrow it: a new src/ module runs the tests of the modules that import it; an
+// edited client or dream-city spec runs its own tests; a file the app mounts
+// for every test but few exercise (src/{client,game}/city/) runs a smoke set of
+// the tests that load most of the city. Two kinds of change are exempt: package.json and package-lock.json (the same policy as
 // Dependabot PRs) unless a package that runs the tests changed version, and
 // server/ files no test loaded. main always runs the full suite, so a test a
 // selection misses still fails right after the merge.
@@ -40,9 +44,21 @@ export type Selection =
 /** Past this share of the suite a selection saves little; run everything. */
 const MOST = 0.7;
 
+/** Areas whose code every test loads (the app mounts the city eagerly) but few
+ * exercise. A change confined to one runs a smoke set, not the full suite. */
+const SMOKE_AREAS: readonly (readonly string[])[] = [
+  ["src/client/city/", "src/game/city/"],
+];
+
+/** How many tests a smoke set holds: the ones that load most of the area. */
+const SMOKE_SIZE = 25;
+
 /** Dependency manifests: a bump rarely changes what the browser renders. */
 const isDependencyFile = (f: string): boolean =>
   f === "package.json" || f === "package-lock.json";
+
+/** The specs the selection greps (playwright.config.ts testMatch). */
+const BROWSER_SPEC = /^tests\/(client|dream-city)\.spec\.ts$/;
 
 /** What runs or configures the browser tests: always worth the full suite. */
 const isTestInfra = (f: string): boolean =>
@@ -128,6 +144,47 @@ export function isDependencyOnly(
   );
 }
 
+/** What the map can't say, read from the PR's tree. Both are optional: without
+ * them a file the map has never seen, or an edited spec, runs the full suite. */
+export interface RepoContext {
+  /** The src/ and server/ modules that import `file`. */
+  importers?: (file: string) => readonly string[];
+  /** The specs whose own imports reach `file` (a spec can call into game
+   * code directly, which no browser request records). */
+  specsImporting?: (file: string) => readonly string[];
+  /** Grep fragments covering every test a browser spec declares; undefined
+   * when its titles can't be read statically. */
+  specTitles?: (file: string) => readonly string[] | undefined;
+}
+
+/** Tests that load a file no recorded test loaded (a new module, or one added
+ * since main's map): those of the modules that import it, found through the
+ * import graph. Undefined when it can't be vouched for: an asset (referenced by
+ * string, not import), no way to list importers, or an importer a spec or
+ * non-game file imports. An unimported file is loaded by nothing: empty. */
+function viaImporters(
+  file: string,
+  map: readonly TestMapEntry[],
+  specImports: ReadonlySet<string>,
+  importers: RepoContext["importers"],
+): Set<string> | undefined {
+  if (!importers || !/^(src|server)\//.test(file)) return undefined;
+  const titles = new Set<string>();
+  const seen = new Set([file]);
+  const queue = [file];
+  for (let f = queue.pop(); f !== undefined; f = queue.pop()) {
+    for (const g of importers(f)) {
+      if (seen.has(g) || /\.test\.tsx?$/.test(g)) continue;
+      seen.add(g);
+      if (specImports.has(g) || !/^(src|server)\//.test(g)) return undefined;
+      const users = map.filter((t) => t.files.includes(g));
+      for (const t of users) titles.add(t.title);
+      if (users.length === 0) queue.push(g); // new too: look one level up
+    }
+  }
+  return titles;
+}
+
 /** The tests a change needs, given the map and the files the specs import.
  * toolchainMoved: package.json or the lockfile moves Playwright or Vite. */
 export function selectTests(
@@ -135,28 +192,82 @@ export function selectTests(
   map: readonly TestMapEntry[],
   specImports: ReadonlySet<string>,
   toolchainMoved: boolean,
+  ctx: RepoContext = {},
 ): Selection {
   const titles = new Set<string>();
+  const broad: string[] = []; // files so many tests load that the map can't narrow them
   for (const f of browserRelevant(changed)) {
     if (isDependencyFile(f)) {
       if (toolchainMoved)
         return { kind: "all", reason: `${f} moves the test toolchain` };
       continue; // like a Dependabot PR: main's full run catches a break
     }
+    if (BROWSER_SPEC.test(f)) {
+      // an edited spec runs all of its own tests, new titles included
+      const own = ctx.specTitles?.(f);
+      if (own === undefined)
+        return {
+          kind: "all",
+          reason: `${f} declares tests the map can't list`,
+        };
+      for (const t of own) titles.add(t);
+      continue;
+    }
     if (isTestInfra(f))
       return { kind: "all", reason: `${f} is test infrastructure` };
     if (map.length === 0) return { kind: "all", reason: "no test map" };
-    if (specImports.has(f))
-      return { kind: "all", reason: `${f} is imported by a spec` };
+    if (specImports.has(f)) {
+      // the spec runs it in Node: every test of the specs that import it, and
+      // below, the tests whose pages load it
+      const owners = ctx.specsImporting?.(f) ?? [];
+      const own = owners.map((o) => ctx.specTitles?.(o));
+      if (
+        owners.length === 0 ||
+        !owners.every((o) => BROWSER_SPEC.test(o)) ||
+        own.includes(undefined)
+      )
+        return { kind: "all", reason: `${f} is imported by a spec` };
+      // a smoke-area file every test loads: a spec bigger than a smoke set is
+      // represented by the smoke set, not run whole
+      const smoky =
+        map.filter((t) => t.files.includes(f)).length > map.length * MOST &&
+        SMOKE_AREAS.some((dirs) => dirs.some((d) => f.startsWith(d)));
+      for (const list of own)
+        if (list && !(smoky && list.length > SMOKE_SIZE))
+          for (const t of list) titles.add(t);
+    }
     const users = map.filter((t) => t.files.includes(f));
     // the Worker is not served to the browser: unless a test loaded the file
     // (the client imports server/src/chatFilter.ts), it cannot change a test
     const isServer = f.startsWith("server/");
     if (!isServer && !f.startsWith("src/") && !f.startsWith("public/"))
       return { kind: "all", reason: `${f} is not game code` };
-    if (users.length === 0 && !isServer)
-      return { kind: "all", reason: `no recorded test loaded ${f}` };
-    for (const t of users) titles.add(t.title);
+    if (users.length === 0 && !isServer) {
+      const via = viaImporters(f, map, specImports, ctx.importers);
+      if (via === undefined)
+        return { kind: "all", reason: `no recorded test loaded ${f}` };
+      for (const t of via) titles.add(t);
+      continue;
+    }
+    if (users.length > map.length * MOST) broad.push(f);
+    else for (const t of users) titles.add(t.title);
+  }
+  if (broad.length > 0) {
+    const area = SMOKE_AREAS.find((dirs) =>
+      broad.every((f) => dirs.some((d) => f.startsWith(d))),
+    );
+    if (!area)
+      return {
+        kind: "all",
+        reason: `most tests load ${broad[0]}, outside a smoke area`,
+      };
+    // rank by how much of the area a test loads: those that walk the city
+    const reach = (t: TestMapEntry) =>
+      t.files.filter((f) => area.some((d) => f.startsWith(d))).length;
+    const smoke = [...map]
+      .sort((a, b) => reach(b) - reach(a) || a.title.localeCompare(b.title))
+      .slice(0, SMOKE_SIZE);
+    for (const t of smoke) titles.add(t.title);
   }
   if (titles.size === 0) return { kind: "none" };
   if (titles.size > map.length * MOST)
@@ -195,6 +306,31 @@ export function specImportClosure(
   return seen;
 }
 
+/** Grep fragments for the tests a spec declares: each literal title, and for a
+ * template title its longest fixed part (it over-selects, never misses).
+ * Undefined when a test call has a title that can't be read or is too short
+ * to name it. */
+export function specTitlesOf(source: string): string[] | undefined {
+  const call = /(?<![.\w])test(?:\.(?:only|fixme|skip))?\(/;
+  const title =
+    /(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|`((?:\\.|[^`\\])*)`)/;
+  const calls = [...source.matchAll(new RegExp(call, "g"))].length;
+  const titled = [
+    ...source.matchAll(new RegExp(`${call.source}\\s*${title.source}`, "g")),
+  ];
+  if (titled.length !== calls) return undefined;
+  const out = new Set<string>();
+  for (const m of titled) {
+    const parts = (m[1] ?? m[2] ?? m[3] ?? "")
+      .replace(/\\(.)/g, "$1")
+      .split(/\$\{[^}]*\}/);
+    const part = parts.reduce((a, b) => (b.length > a.length ? b : a), "");
+    if (part.length < 8) return undefined;
+    out.add(part);
+  }
+  return [...out];
+}
+
 /** True for a parsed line of the map's JSONL. */
 function isEntry(v: unknown): v is TestMapEntry {
   if (typeof v !== "object" || v === null) return false;
@@ -223,6 +359,39 @@ export function readMap(dir: string): TestMapEntry[] {
     }
   }
   return [...byTitle].map(([title, files]) => ({ title, files: [...files] }));
+}
+
+/** The non-test .ts/.tsx modules under the given directories. */
+export function moduleFiles(dirs: readonly string[]): string[] {
+  return dirs.filter(existsSync).flatMap((dir) =>
+    readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter((n) => /\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n))
+      .filter((n) => !n.split("/").includes("node_modules"))
+      .map((n) => join(dir, n)),
+  );
+}
+
+/** `importers` for a set of modules: who imports a file by a relative path.
+ * Built on first use. */
+export function importersIn(
+  files: () => readonly string[],
+  read: (path: string) => string | undefined,
+): (file: string) => string[] {
+  let graph: Map<string, string[]> | undefined;
+  return (file) => {
+    if (!graph) {
+      graph = new Map();
+      for (const path of files()) {
+        for (const m of (read(path) ?? "").matchAll(
+          /(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g,
+        )) {
+          const target = normalize(join(dirname(path), m[1]));
+          graph.set(target, [...(graph.get(target) ?? []), path]);
+        }
+      }
+    }
+    return graph.get(file) ?? [];
+  };
 }
 
 /** Parsed JSON of a repo file at a git revision, or undefined if unreadable. */
@@ -285,11 +454,23 @@ if (import.meta.main) {
     .map((f) => `tests/${f}`);
   const read = (p: string) =>
     existsSync(p) ? readFileSync(p, "utf8") : undefined;
+  const specClosures = new Map(
+    specs.map((spec) => [spec, specImportClosure([spec], read)]),
+  );
   const pick = selectTests(
     changed,
     readMap(process.argv[2] ?? "test-map"),
     specImportClosure(specs, read),
     toolchainMovedSince(changed, process.env.BASE_REV),
+    {
+      specsImporting: (f) =>
+        specs.filter((spec) => specClosures.get(spec)?.has(f)),
+      importers: importersIn(() => moduleFiles(["src", "server"]), read),
+      specTitles: (f) => {
+        const text = read(f);
+        return text === undefined ? undefined : specTitlesOf(text);
+      },
+    },
   );
   if (pick.kind === "all")
     console.error(`select-tests: full suite (${pick.reason})`);
