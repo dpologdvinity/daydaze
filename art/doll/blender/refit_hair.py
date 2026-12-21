@@ -449,21 +449,17 @@ def _upstream_image(socket):
 
 def _maps(material):
     """The base-color and normal-map images of an imported glTF material
-    (either may be None). The base color is whatever image feeds the
-    shader's Base Color, else the first image that feeds no other input
-    (not the normal, metal-rough or specular map)."""
+    (either may be None), and whether its alpha is used (its alphaMode isn't
+    OPAQUE). The base color is whatever image feeds the shader's Base Color:
+    the importer links every base color there (a spec-gloss diffuse too), and
+    any other image may be the occlusion map in its glTF Material Output."""
     if not material or not material.node_tree:
-        return None, None
+        return None, None, True
     nodes = material.node_tree.nodes
     bsdf = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
     if bsdf is None:
-        return next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.image), None), None
-    normal = _upstream_image(bsdf.inputs["Normal"])
-    base = _upstream_image(bsdf.inputs["Base Color"])
-    if base is None:
-        other = {_upstream_image(i) for i in bsdf.inputs if i.name != "Base Color"}
-        base = next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.image and n.image not in other), None)
-    return base, normal
+        return next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.image), None), None, True
+    return _upstream_image(bsdf.inputs["Base Color"]), _upstream_image(bsdf.inputs["Normal"]), bsdf.inputs["Alpha"].is_linked
 
 
 def _pixels(img, size=1024):
@@ -497,6 +493,8 @@ def load(src, opts):
     head_frag = opts.get("head")
     keep = opts.get("keep")
     pieces, head, ref = [], [], []
+    # ids of base-color images whose material is OPAQUE (see _maps)
+    opaque = set()
     deps = bpy.context.evaluated_depsgraph_get()
     for ob in added:
         if ob.type != "MESH":
@@ -535,20 +533,27 @@ def load(src, opts):
                 piece_co = co[used]
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
             is_ref = _matches(ob.name, opts.get("ref", ()))
-            img, nrm = (None, None) if opts.get("flat") or opts.get("strands") else _maps(mat)
+            img, nrm, cut = (None, None, True) if opts.get("flat") or opts.get("strands") else _maps(mat)
             if not opts.get("textures"):
                 nrm = None
+            elif img is not None and not cut:
+                # an OPAQUE source: its texels' alpha is left over, not a cut-out
+                opaque.add(id(img))
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
             pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm))
     images = {id(i): _pixels(i) for p in pieces for i in (p[3], p[6]) if i is not None}
+    for i in opaque:
+        images[i][..., 3] = 1.0
     pieces = [
         (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)))
         for co, f, uv, img, cap, whole, nrm in pieces
     ]
     # a normal map without a color map gets a plain white one to carry it
+    # (one per normal map, so pieces sharing it share a material)
+    white = {}
     pieces = [
-        (co, f, uv, np.ones_like(nrm) if px is None and nrm is not None else px, cap, whole, nrm)
+        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm)
         for co, f, uv, px, cap, whole, nrm in pieces
     ]
     for ob in added:
