@@ -330,3 +330,42 @@ test("a camera far above a door does not take the near-plane exception", () => {
     [],
   );
 });
+
+test("a room barred from the street still mounts inside and at the door, not for a sidewalk view", () => {
+  const w = venue("ramen-shop");
+  const none = () => false;
+  const sidewalk = outFrom(w, 8);
+  const toGlass = look(sidewalk, outFrom(w, 0));
+  assert.deepEqual(
+    new InteriorStreamer(WALK_INS, none).update(
+      toGlass,
+      sidewalk,
+      0,
+      1,
+      STREAM_MOUNT,
+    ),
+    [],
+  );
+  const door = outFrom(w, 0.5);
+  assert.deepEqual(
+    new InteriorStreamer(WALK_INS, none).update(
+      look(door, outFrom(w, -5)),
+      door,
+      0,
+      1,
+      STREAM_MOUNT,
+    ),
+    ["ramen-shop"],
+  );
+  const inside = outFrom(w, -3);
+  assert.deepEqual(
+    new InteriorStreamer(WALK_INS, none).update(
+      look(inside, outFrom(w, 30)),
+      inside,
+      0,
+      1,
+      STREAM_MOUNT,
+    ),
+    ["ramen-shop"],
+  );
+});

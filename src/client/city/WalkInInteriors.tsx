@@ -25,8 +25,10 @@ import {
 } from "react";
 import * as THREE from "three";
 import type { RoomId } from "../../game/roomTypes.ts";
+import { streetRoomFits } from "../../game/city/interiorBudget.ts";
 import {
   InteriorStreamer,
+  ROOM_CAP,
   STREAM_MOUNT,
   type StreamView,
 } from "../../game/city/interiorStream.ts";
@@ -171,10 +173,16 @@ export function WalkInInteriors({
   renderRoom: (venue: RoomId) => ReactNode;
 }): JSX.Element {
   const tier = useQuality();
-  const max = NO_INTERIORS ? 0 : tier === "low" ? 1 : 2;
+  const max = NO_INTERIORS ? 0 : tier === "low" ? ROOM_CAP.low : ROOM_CAP.high;
   const [venues, setVenues] = useState<readonly RoomId[]>([]);
   const frame = useRef(0);
-  const streamer = useMemo(() => new InteriorStreamer(), []);
+  // on the low tier only rooms that fit the frame mount for a view from the
+  // street; the others keep their proxy (game/city/interiorBudget.ts)
+  const streamer = useMemo(
+    () =>
+      new InteriorStreamer(WALK_INS, tier === "low" ? streetRoomFits : null),
+    [tier],
+  );
   const view = useRef<StreamView>({
     x: 0,
     y: 0,
