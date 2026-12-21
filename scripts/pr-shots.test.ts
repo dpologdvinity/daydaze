@@ -323,3 +323,11 @@ test("pickableShots keeps the known names pickShots can attach", () => {
   );
   assert.deepEqual(got.sort(), ["city-day", "club-pulse", "hud-city", "plaza"]);
 });
+
+test("a change to spot placement attaches the spot shots", () => {
+  const spots = ["spot-pulse", "spot-aquarium", "city-day"];
+  assert.deepEqual(pickShots(["src/game/city/spots.ts"], spots), [
+    "spot-pulse",
+    "spot-aquarium",
+  ]);
+});

@@ -1477,6 +1477,13 @@ const SHOTS: {
     name: "precinct-door",
     query: "spot=city-precinct&view=full&dist=12&pitch=10",
   },
+  // spot placement: facades and street props seen from the sidewalk
+  ...(["patisserie", "pulse", "velvet-room", "aquarium"] as const).map(
+    (id) => ({
+      name: `spot-${id}`,
+      query: `spot=${id}&view=full`,
+    }),
+  ),
   // a patrol shift under way: the call text, four handlers and the 2/8 count
   {
     name: "precinct-patrol",
