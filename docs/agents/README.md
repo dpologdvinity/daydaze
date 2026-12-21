@@ -55,7 +55,10 @@ Right after a PR opens, in this order:
   --interval 60`. If you use a single long `sleep` plus one check instead,
   repeat it until nothing is pending. `gh event listen` is not enabled for
   this account (it exits with `EventSubscription. not_enabled`). Never idle
-  turns or short polls.
+  turns or short polls. In Claude Code, a hook
+  ([`scripts/gh-watch-guard.sh`](scripts/gh-watch-guard.sh)) blocks
+  `gh pr checks --watch` and `gh run watch` without an `--interval` of at
+  least 60: their 10 s and 3 s defaults drain the shared API limit.
 - Before cleanup, run `git ls-remote --heads origin <branch>`. Auto-merge
   usually deletes the remote branch, so `git push origin --delete` would
   error.
