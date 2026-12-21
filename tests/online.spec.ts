@@ -430,44 +430,8 @@ test("a guest signs up, logs out and logs back in, keeping their progress", asyn
   );
 });
 
-test("an invite link brings a friend into the same room copy", async ({
-  browser,
-}) => {
-  // A starts in Plaza copy 2, so a plain join (the least-full copy, 1)
-  // would put B somewhere else
-  const open = async (url: string) => {
-    const context = await browser.newContext({
-      viewport: { width: 900, height: 600 },
-    });
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await context.addInitScript(ONBOARDED);
-    const page = await context.newPage();
-    await page.goto(url);
-    await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
-      timeout: 480_000,
-    });
-    return page;
-  };
-  const a = await open("/?join=plaza.2&quality=low");
-  await (await fromMenu(a, "Copy invite link", 120_000)).click();
-  const note = a.getByRole("status").filter({ hasText: "invite link" });
-  await expect(note).toContainText("/?join=plaza.2");
-  const link = /https?:\/\/\S+/.exec((await note.textContent()) ?? "")?.[0];
-  expect(link).toBeTruthy();
-  const b = await open(`${link}&quality=low`);
-  // each sees the other: the same copy
-  await expect(a.locator(".peer-tag .nametag")).toHaveCount(1, {
-    timeout: 120_000,
-  });
-  await expect(b.locator(".peer-tag .nametag")).toHaveCount(1, {
-    timeout: 120_000,
-  });
-  await (await fromMenu(b, "Copy invite link")).click();
-  await expect(
-    b.getByRole("status").filter({ hasText: "invite link" }),
-  ).toContainText("/?join=plaza.2");
-});
-
+// Keep this above the invite-link test: that one leaves Plaza copy 2 open,
+// and the least-full join would then split this pair across two copies.
 /** Puts her at a point in the city (dev build: `__dd`), as the dev teleport
  * does; the server then sees her walk in from the sidewalk without a
  * reconnect. */
@@ -532,4 +496,42 @@ test("a friend's location follows them into a walk-in venue, and Go to lands ins
   await expect(list).toContainText("Downtown and Nightlife Row #1", {
     timeout: 120_000,
   });
+});
+
+test("an invite link brings a friend into the same room copy", async ({
+  browser,
+}) => {
+  // A starts in Plaza copy 2, so a plain join (the least-full copy, 1)
+  // would put B somewhere else
+  const open = async (url: string) => {
+    const context = await browser.newContext({
+      viewport: { width: 900, height: 600 },
+    });
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await context.addInitScript(ONBOARDED);
+    const page = await context.newPage();
+    await page.goto(url);
+    await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
+      timeout: 480_000,
+    });
+    return page;
+  };
+  const a = await open("/?join=plaza.2&quality=low");
+  await (await fromMenu(a, "Copy invite link", 120_000)).click();
+  const note = a.getByRole("status").filter({ hasText: "invite link" });
+  await expect(note).toContainText("/?join=plaza.2");
+  const link = /https?:\/\/\S+/.exec((await note.textContent()) ?? "")?.[0];
+  expect(link).toBeTruthy();
+  const b = await open(`${link}&quality=low`);
+  // each sees the other: the same copy
+  await expect(a.locator(".peer-tag .nametag")).toHaveCount(1, {
+    timeout: 120_000,
+  });
+  await expect(b.locator(".peer-tag .nametag")).toHaveCount(1, {
+    timeout: 120_000,
+  });
+  await (await fromMenu(b, "Copy invite link")).click();
+  await expect(
+    b.getByRole("status").filter({ hasText: "invite link" }),
+  ).toContainText("/?join=plaza.2");
 });
