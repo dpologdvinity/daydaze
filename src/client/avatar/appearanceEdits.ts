@@ -4,7 +4,9 @@ import {
   meshEditKey,
   type AppearanceSettings,
   type PartEdit,
+  type SplitMode,
 } from "./appearanceSettings.ts";
+import { splitGeometry } from "./splitGeometry.ts";
 
 type Original = {
   mesh: THREE.Mesh;
@@ -19,8 +21,43 @@ type Original = {
 export type AppearancePart = {
   key: string;
   label: string;
-  meshes: { key: string; label: string }[];
+  meshes: {
+    key: string;
+    label: string;
+    /** Set on a mesh that was split: how, and so that it can be merged back. */
+    split?: SplitMode;
+    /** A mesh made by splitting another (it cannot be split again). */
+    piece?: true;
+  }[];
 };
+
+/** A mesh for one piece of `source`: same skeleton, material, transform and morph targets. */
+function pieceMesh(
+  source: THREE.Mesh,
+  geometry: THREE.BufferGeometry,
+  label: string,
+): THREE.Mesh {
+  let piece: THREE.Mesh;
+  if (source instanceof THREE.SkinnedMesh) {
+    const skinned = new THREE.SkinnedMesh(geometry, source.material);
+    skinned.bind(source.skeleton, source.bindMatrix);
+    skinned.bindMode = source.bindMode;
+    piece = skinned;
+  } else piece = new THREE.Mesh(geometry, source.material);
+  piece.name = `${source.name} · ${label}`;
+  piece.position.copy(source.position);
+  piece.quaternion.copy(source.quaternion);
+  piece.scale.copy(source.scale);
+  piece.frustumCulled = source.frustumCulled;
+  piece.renderOrder = source.renderOrder;
+  piece.castShadow = source.castShadow;
+  piece.receiveShadow = source.receiveShadow;
+  piece.layers.mask = source.layers.mask;
+  piece.morphTargetDictionary = source.morphTargetDictionary;
+  piece.morphTargetInfluences = source.morphTargetInfluences;
+  source.parent?.add(piece);
+  return piece;
+}
 
 function restBounds(geometry: THREE.BufferGeometry): THREE.Box3 {
   const bounds = new THREE.Box3();
@@ -173,19 +210,22 @@ export class AppearanceEdits {
   private parts = new Map<string, Original[]>();
   private materialCopies = new Set<Original>();
   private hiddenMeshes = new Set<THREE.Mesh>();
+  /** The meshes made by splitting, and the split ones they came from. */
+  private pieces = new Set<THREE.Mesh>();
+  private splitSources = new Map<THREE.Mesh, SplitMode>();
 
   register(
     key: string,
     meshes: THREE.Mesh[] | null,
     space = meshes?.[0]?.parent,
   ) {
-    for (const old of this.parts.get(key) ?? []) this.restore(old);
+    for (const old of this.parts.get(key) ?? []) this.discard(old);
     this.parts.delete(key);
     if (!meshes) return;
     space?.updateWorldMatrix(true, false);
     const inverse = new THREE.Matrix4();
     if (space) inverse.copy(space.matrixWorld).invert();
-    const originals = meshes.map((mesh) => {
+    const original = (mesh: THREE.Mesh): Original => {
       mesh.updateWorldMatrix(true, false);
       return {
         mesh,
@@ -200,7 +240,32 @@ export class AppearanceEdits {
         materials: [],
         colorOverride: false,
       };
-    });
+    };
+    const originals = meshes.map(original);
+    // split meshes hide and their pieces follow the part's own meshes, so the
+    // keys of the meshes that were there stay put
+    const count = originals.length;
+    for (let index = 0; index < count; index++) {
+      const source = originals[index]?.mesh;
+      const mode = source
+        ? this.settings.splits?.[meshEditKey(key, source.name, index)]
+        : undefined;
+      if (!source || !mode) continue;
+      const bones =
+        source instanceof THREE.SkinnedMesh
+          ? source.skeleton.bones.map((bone) => bone.name)
+          : [];
+      const made = splitGeometry(source.geometry, mode, bones);
+      if (!made || Array.isArray(source.material)) continue;
+      for (const { label, geometry } of made) {
+        const piece = pieceMesh(source, geometry, label);
+        this.pieces.add(piece);
+        originals.push(original(piece));
+      }
+      source.visible = false;
+      this.hiddenMeshes.add(source);
+      this.splitSources.set(source, mode);
+    }
     originals.forEach(({ mesh }, index) => {
       mesh.userData.appearancePart = key;
       mesh.userData.appearanceKey = meshEditKey(key, mesh.name, index);
@@ -213,10 +278,15 @@ export class AppearanceEdits {
     return [...this.parts].map(([key, originals]) => ({
       key,
       label: key,
-      meshes: originals.map(({ mesh }, i) => ({
-        key: meshEditKey(key, mesh.name, i),
-        label: mesh.name || `Mesh ${i + 1}`,
-      })),
+      meshes: originals.map(({ mesh }, i) => {
+        const split = this.splitSources.get(mesh);
+        return {
+          key: meshEditKey(key, mesh.name, i),
+          label: mesh.name || `Mesh ${i + 1}`,
+          ...(split ? { split } : {}),
+          ...(this.pieces.has(mesh) ? { piece: true as const } : {}),
+        };
+      }),
     }));
   }
 
@@ -251,8 +321,17 @@ export class AppearanceEdits {
 
   dispose() {
     for (const originals of this.parts.values())
-      for (const original of originals) this.restore(original);
+      for (const original of originals) this.discard(original);
     this.parts.clear();
+  }
+
+  /** Restores a mesh, and removes it if splitting made it. */
+  private discard(original: Original) {
+    this.splitSources.delete(original.mesh);
+    this.restore(original);
+    if (!this.pieces.delete(original.mesh)) return;
+    original.mesh.removeFromParent();
+    original.mesh.geometry.dispose();
   }
 
   private restore(original: Original) {
@@ -262,6 +341,11 @@ export class AppearanceEdits {
     original.mesh.material = original.material;
     if (wasHidden)
       original.mesh.visible = original.mesh.visible || original.visible;
+    // a split mesh stays hidden behind its pieces
+    if (this.splitSources.has(original.mesh)) {
+      original.mesh.visible = false;
+      this.hiddenMeshes.add(original.mesh);
+    }
     original.geometryCopy?.dispose();
     original.geometryCopy = null;
     for (const material of original.materials) material.dispose();

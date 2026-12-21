@@ -1700,13 +1700,14 @@ export function HumanDoll({
         parts.garments
           .filter((garment) => {
             const key = `clothes:${garment.url.split("/").pop() ?? garment.key}`;
-            return Object.keys(appearance.parts).some(
-              (entry) => entry === key || entry.startsWith(`${key}/`),
-            );
+            return [
+              ...Object.keys(appearance.parts),
+              ...Object.keys(appearance.splits ?? {}),
+            ].some((entry) => entry === key || entry.startsWith(`${key}/`));
           })
           .map((garment) => garment.key),
       ),
-    [parts.garments, appearance.parts],
+    [parts.garments, appearance.parts, appearance.splits],
   );
   const opaqueGarments = useMemo(
     () =>

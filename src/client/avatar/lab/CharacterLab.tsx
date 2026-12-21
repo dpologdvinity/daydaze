@@ -37,7 +37,9 @@ import {
   defaultPartEdit,
   EMPTY_APPEARANCE,
   isRecord,
+  SPLIT_MODES,
   type PartEdit,
+  type SplitMode,
   type Triple,
 } from "../appearanceSettings.ts";
 import type { AppearancePart } from "../appearanceEdits.ts";
@@ -462,6 +464,18 @@ export function CharacterLab() {
   const selectedPart = parts.find(
     (p) => p.key === selected || p.meshes.some((m) => m.key === selected),
   );
+  const selectedMesh = selectedPart?.meshes.find((m) => m.key === selected);
+  const setSplit = (meshKey: string, mode: SplitMode | null) => {
+    const splits = { ...session.appearance.splits };
+    if (mode) splits[meshKey] = mode;
+    else delete splits[meshKey];
+    change({ ...session, appearance: { ...session.appearance, splits } });
+    setNote(
+      mode
+        ? "Split. Choose a piece under “Whole piece or individual mesh”. If no pieces appear, this mesh is one connected piece, has several materials, or has no skin for body regions."
+        : "Merged the pieces back.",
+    );
+  };
   const prefix = categoryPrefix(category);
   const shown = parts.filter(
     (p) =>
@@ -1076,6 +1090,28 @@ export function CharacterLab() {
                 ]}
                 onChange={setSelected}
               />
+            )}
+            {selectedMesh && (
+              <div className="lab-toolbar">
+                {selectedMesh.piece ? (
+                  <p className="lab-selection">
+                    A piece of a split mesh: move, turn and resize it below.
+                  </p>
+                ) : selectedMesh.split ? (
+                  <button onClick={() => setSplit(selectedMesh.key, null)}>
+                    Merge the pieces back
+                  </button>
+                ) : (
+                  SPLIT_MODES.map((m) => (
+                    <button
+                      key={m.id}
+                      onClick={() => setSplit(selectedMesh.key, m.id)}
+                    >
+                      Split: {m.label.toLowerCase()}
+                    </button>
+                  ))
+                )}
+              </div>
             )}
             {selected && (
               <>

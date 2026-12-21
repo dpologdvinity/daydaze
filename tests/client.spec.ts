@@ -488,6 +488,49 @@ test("dressing room isolates the character and saves unrestricted colors", async
   expect(errors).toEqual([]);
 });
 
+test("character lab splits a hair mesh into pieces and merges them back", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors = collectErrors(page);
+  await page.goto("/?lab=character&quality=low");
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "data-lab-ready",
+    "true",
+    { timeout: 150_000 },
+  );
+  await page.getByRole("button", { name: "Hair", exact: true }).click();
+  await expect(page.getByLabel("Piece", { exact: true })).not.toHaveValue("");
+  const meshes = page.getByLabel("Whole piece or individual mesh", {
+    exact: true,
+  });
+  const before = await meshes.locator("option").count();
+  await meshes.selectOption({ index: 1 });
+  await page
+    .getByRole("button", { name: "Split: loose pieces", exact: true })
+    .click();
+  await expect
+    .poll(() => meshes.locator("option").count())
+    .toBeGreaterThan(before);
+  await expect(
+    page.getByRole("button", { name: "Merge the pieces back", exact: true }),
+  ).toBeVisible();
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+  await page.locator("canvas").screenshot({
+    path: test.info().outputPath("character-lab-split.png"),
+  });
+  await page
+    .getByRole("button", { name: "Merge the pieces back", exact: true })
+    .click();
+  await expect.poll(() => meshes.locator("option").count()).toBe(before);
+  expect(errors).toEqual([]);
+});
+
 test("character lab edits parts and proportions, imports GLBs and preserves the game save", async ({
   page,
 }) => {
