@@ -22,9 +22,10 @@ cd "$d" || exit 1
 [ -z "$(git status --porcelain)" ] || { echo "$w DIRTY: $(git status --porcelain | head -3 | tr '\n' ' ')"; exit 1; }
 # bots add commits to PR branches: take them first
 git pull -q --no-rebase --no-edit origin "$b" 2>/dev/null
-git fetch origin main && git merge --no-edit origin/main || exit 1
-git push -q origin "HEAD:refs/heads/$b" || exit 1
 pr=$(gh pr list --head "$b" --state open --json number -q '.[0].number')
+# Only the first push takes main: every later merge restarts every check on a PR that need not be current (#1026).
+[ -n "$pr" ] || { git fetch origin main && git merge --no-edit origin/main || exit 1; }
+git push -q origin "HEAD:refs/heads/$b" || exit 1
 [ -n "$pr" ] || pr=$(gh pr create --draft --base main --head "$b" --assignee dpologdvinity --title "$(git log -1 --format=%s)" --body "$msg
 
 Landed with "'`docs/agents/scripts/land.sh`.' | grep -o '[0-9]*$')

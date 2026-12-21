@@ -124,9 +124,13 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 - **Run `docs/agents/scripts/setup-git.sh` once per clone.** Worktrees share
   the remote refs, so parallel fetches otherwise fail with `cannot lock ref`
   after git's 100 ms default lock timeout.
-- **Keep your branch current.** Right before every push, including the one
-  that opens the PR, run `git fetch origin main && git merge origin/main`
-  (merge, no rebase), so the checks run against the latest `main`. Push early
+- **Keep your branch current only when needed.** Before the push that opens
+  the PR, run `git fetch origin main && git merge origin/main` (merge, no
+  rebase). After that, merge `main` only for a real conflict or a failed or
+  cancelled required check, never while the PR is green or has auto-merge
+  armed: each merge restarts every check, and PRs need not be up to date to
+  merge. Do not press "Update branch" or call `gh pr update-branch` / the
+  `update_pull_request_branch` tool for the same reason. Push early
   and open the PR as a draft once the first slice works, so CI starts. Batch
   related fixes into a coherent push when practical; do not defer needed
   feedback or combine unrelated work just to reduce CI runs.
