@@ -27,6 +27,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 outfits = importlib.import_module("doll_outfits")
+footwear = importlib.import_module("footwear")
 
 # a unit square on the XY plane, one quad, weights one bone per corner pair
 pos = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], dtype=float)
@@ -356,5 +357,34 @@ for poly in cyl.data.polygons:
 for loop in cyl.data.loops:
     assert np.isclose(uvs[loop.index].uv[1], cyl.data.vertices[loop.vertex_index].co.z, atol=1e-5), "v is not the height"
 bpy.data.objects.remove(cyl, do_unlink=True)
+
+# a heeled boot's toe box sits below the flat foot's toe joint: tuck_foot
+# pulls the toes in toward the box's middle, not up to the joint (which
+# left them out through the knee-high boots' instep, #769)
+foot_bones = {
+    f"mixamorig:{side}{bone}": SimpleNamespace(head_local=(x, y, z))
+    for side, x in (("Left", 0.1), ("Right", -0.1))
+    for bone, y, z in (("Foot", 0.0, 0.07), ("ToeBase", -0.14, 0.02))
+}
+foot_ctx = SimpleNamespace(rig=SimpleNamespace(data=SimpleNamespace(bones=foot_bones)))
+toes = np.array([[0.1, -0.14, 0.035], [-0.1, -0.14, 0.035]])  # skin on top of each toe joint
+low_box = np.array([[sx * 0.1 + dx, -0.14 + dy, z] for sx in (1, -1) for dx in (-0.01, 0.01) for dy in (-0.01, 0.01) for z in (-0.055, -0.015)])
+moved = toes + footwear.tuck_foot(foot_ctx, toes, low_box)
+for p, side in zip(moved, (1, -1)):
+    # onto the axis from the ankle to a third of the way up the box, inside the boot
+    ankle, box = np.array([side * 0.1, 0.0, 0.07]), np.array([side * 0.1, -0.14, -0.055 + 0.04 / 3])
+    axis = box - ankle
+    off = np.linalg.norm(p - (ankle + (p - ankle) @ axis / (axis @ axis) * axis))
+    assert off < 0.002, f"toe skin left {off * 1000:.1f} mm off the axis into a low toe box"
+# a flat shoe's box around the joint, or one under 1 cm low (sneakers, the
+# platform boots), or a column of under 3 vertices, leaves the pull as it was
+for box, why in ((low_box + (0, 0, 0.06), "a flat shoe"), (low_box + (0, 0, 0.046), "a toe box 9 mm low"),
+                 (low_box[::4], "a sparse column")):
+    assert np.allclose(footwear.tuck_foot(foot_ctx, toes, box), footwear.tuck_foot(foot_ctx, toes)), f"{why} moved the toe axis"
+# the stronger pull fades in under the ankle: skin just above and just
+# below the ankle's height, well forward of it, moves about the same
+pair = np.array([[0.1, -0.08, 0.07005], [0.1, -0.08, 0.06995]])
+step = footwear.tuck_foot(foot_ctx, pair, low_box)
+assert np.linalg.norm(step[0] - step[1]) < 0.002, f"the pull jumps {np.linalg.norm(step[0] - step[1]) * 1000:.1f} mm at the ankle's height"
 
 print("test_outfits: ok")

@@ -1,6 +1,6 @@
 // Reusable fishing presentation for all spots (marina, boardwalk, farm, forest, open-water).
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useCallback, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { playClick } from "../../../audio/worldSounds.ts";
 import { FISHING_SPOTS, type FishingSpotId } from "../../../game/fishing.ts";
@@ -11,6 +11,7 @@ import { placePlayer, type Player } from "../../world/PlayerController.tsx";
 import { cameraHold } from "../../world/cameraHold.ts";
 import { FLIGHT, fishing, leave, tick } from "../marina/session.ts";
 import { useGameClip } from "./game3d/gameClip.ts";
+import { useEndOnUnmount } from "./useNow.ts";
 import { hdr } from "./materials.ts";
 
 const CATCH_MODELS: Record<string, FishKind> = {
@@ -78,14 +79,15 @@ export function Fishing({
   }, [tip]);
   const splashed = useRef(0);
   const seat = useRef<Player["seat"]>(null);
-  useEffect(
-    () => () => {
-      leave();
-      if (player.seat === seat.current) player.seat = null;
-      if (cameraHold.by === "fishing") cameraHold.by = null;
-    },
-    [player],
-  );
+  // Ends the trip only when the scene is really gone: dev StrictMode re-runs
+  // effects when Suspense reveals the room again after a slow load, and a plain
+  // cleanup then wiped a cast made in between (#1169).
+  const end = useCallback(() => {
+    leave();
+    if (player.seat === seat.current) player.seat = null;
+    if (cameraHold.by === "fishing") cameraHold.by = null;
+  }, [player]);
+  useEndOnUnmount(end);
   useFrame(({ clock }, dt) => {
     const now = performance.now();
     tick(now);

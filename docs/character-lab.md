@@ -18,13 +18,24 @@ Choose what to wear, then select **Piece** and, if needed, **Whole piece or
 individual mesh**. Clicking a piece in the studio also selects it. Jewelry slots can
 be edited independently: moving an earring does not move a necklace.
 
-- Drag the studio background to orbit; scroll to zoom; right-drag to pan.
+- Drag the studio background to orbit; scroll to zoom; right-drag to pan or use the arrow keys
+  (Up moves the view up; they keep their usual job in sliders and menus).
 - **front**, **side**, **back** and **Face close-up** reset the camera.
 - **Still** holds a pose for fitting. **Idle**, **Walk** and **Dance** reveal
   clipping and how fitted parts follow the skeleton.
 - **Compare original fit** temporarily removes art overrides and the local
   import. It keeps your wardrobe selection and body/face sliders.
+- **Hide clothes (bare body)** takes off every garment and the shoes, and
+  drops the body's tucks under them, so you see the body alone. Hair and
+  jewelry stay. It changes only the preview, never the saved look.
+- **View** draws the character as Wireframe, X-ray or Normals (surface
+  direction); Shaded is the normal look. **Show only the selected piece** hides
+  everything but the piece chosen under Selected piece, and **Turntable** spins
+  the character slowly. They change only the preview; nothing is saved or
+  exported, and imported GLBs keep their own look.
 - **Screenshot** downloads the studio view as a PNG.
+- **Screenshot (transparent)** downloads the character on a transparent
+  background (the studio floor grid and background color are left out).
 - **Studio lighting & background** changes the inspection environment.
 
 ## Move and reshape pieces
@@ -40,6 +51,16 @@ Drag an axis or ring, then release to apply the fit. For precise fitting use
 the numeric fields. Fit changes happen in rest space before skinning, so game
 clothing continues to bend with its original skeleton. Extreme edits can
 stretch or clip; inspect multiple angles and motion previews.
+
+**Split: loose pieces** (with an individual mesh chosen) cuts a mesh into its
+disconnected islands: hair cards, bows, straps. **Split: body regions** cuts a
+skinned mesh by the bone each vertex follows most: head and neck, torso, hips,
+arms, legs. Each piece then appears in the mesh list ("Hair · piece 2",
+"Shirt · left arm") to move, turn, resize, recolor or hide like any mesh, and
+**Merge the pieces back** undoes it. A split keeps up to 32 pieces (the
+smallest loose ones join the last). A mesh with several materials, one connected
+piece, or no skin weights cannot be split that way. Splits are saved with the
+other edits in `appearance.json`.
 
 **Show this piece** toggles visibility. **Reset fitting** restores position,
 rotation and size; **Reset selected piece completely** also clears material

@@ -49,7 +49,7 @@ marked **my call** is the planner's and can be overruled.
    `playCheer` in `src/audio/worldSounds.ts`, and the photographers'
    `Flashes.burst`). Online, every other player in the room gets a "Rate the
    fit" strip on their HUD with two buttons, **Slay** and **Cute**, for each
-   player currently walking (at most three strips). One tap, then the strip
+   player currently walking (in a scrollable list). One tap, then the strip
    shows "Voted". No tap is an abstain.
 4. **Results.** When the music ends the card shows: judges' timing score (as
    today), crowd verdict (`n` Slays, `m` Cutes out of `k` voters), theme match
@@ -140,9 +140,9 @@ to an integer 0 to 100. Grades for `fit-check`: S 85, A 70, B 55; coins through
 figures plus the three judges (seven voters) with a seeded hash (`seed` is the
 walk's start time), each voting Slay with probability `0.15 + 0.7 × theme`,
 else Cute with probability `0.5 + 0.4 × timing`, else abstaining. Pure and
-deterministic for tests; the session calls it once at walk start and
-reveals the votes on a time ramp over the last four seconds of the walk (the
-final tally is the same verdict), so the room reacts before the card does.
+deterministic for tests; the session computes the final verdict once the
+judges' score is complete (after the final cue) so timing affects the vote,
+and uses a theme-only preview for any early reaction ramp.
 
 ### Online: votes through `RoomCore`
 
@@ -155,13 +155,13 @@ already names.
 New messages in `src/net/networkProtocol.ts`, decoded and encoded like
 `street`:
 
-| Direction | Type      | Fields                                          | Rule on the server                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| --------- | --------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C to S    | `walk`    | `on: boolean`                                   | One open walk per player; opening one while open is ignored; `on: false` or leaving the room closes it (the client sends `on: false` the moment the routine reaches `over`, so a finished walk never stays open while the player stays in the Catwalk). A walk also closes itself 30 s after it opened (`PROGRAM_SECONDS` plus slack). Rate: `WALK_LIMIT` (cap 2, refill 1 per 20 s).                                                              |
-| S to C    | `walk`    | `id, on, walk` (walk number)                    | Broadcast to everyone who can see the walker (`RoomCore.visible`), so their HUD shows or removes the strip. Leaving the room while a walk is open also broadcasts `walk off`; the client store clears that walker on the existing leave event too. A player who joins or becomes visible after the open is not eligible and gets no strip.                                                                                                         |
-| C to S    | `vote`    | `id` (walker), `walk`, `mark: "slay" \| "cute"` | Refused (`refuse`, counting toward the ten-strikes disconnect) if `mark` is not one of the two or `id` is not a network id. Dropped silently if: voter is the walker; no open walk `walk` for `id`; voter already voted on this walk; voter is not in the walk's opening `eligible` snapshot (late joiners and anyone not visible at the open cannot vote, so `slay + cute <= voters` always holds). Rate: `VOTE_LIMIT` (cap 4, refill 1 per 2 s). |
-| S to C    | `verdict` | `id, walk, slay, cute, voters`                  | Sent to the walker and everyone who can see them when the walk closes. `voters` is the number of distinct players who could see the walker when it opened, so abstains count in the denominator.                                                                                                                                                                                                                                                   |
-| S to C    | `tally`   | `id, walk, slay, cute`                          | Running aggregate counts sent to the walker and the eligible voters after each accepted vote (bounded by `VOTE_LIMIT`), so the crowd can cheer before the walk closes. It never names who voted, so voter privacy holds.                                                                                                                                                                                                                           |
+| Direction | Type      | Fields                                          | Rule on the server                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------- | --------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C to S    | `walk`    | `on: boolean`                                   | One open walk per player; opening one while open is ignored; `on: false` or leaving the room closes it (the client sends `on: false` the moment the routine reaches `over`, so a finished walk never stays open while the player stays in the Catwalk). A walk also closes itself 30 s after it opened (`PROGRAM_SECONDS` plus slack). Rate: `WALK_LIMIT` (cap 2, refill 1 per 20 s).                                                                                                              |
+| S to C    | `walk`    | `id, on, walk` (walk number)                    | Broadcast to everyone who can see the walker (`RoomCore.visible`), so their HUD shows or removes the strip. Leaving the room while a walk is open also broadcasts `walk off`; the client store clears that walker on the existing leave event too. A player who joins or becomes visible after the open is not eligible and gets no strip.                                                                                                                                                         |
+| C to S    | `vote`    | `id` (walker), `walk`, `mark: "slay" \| "cute"` | Refused (`refuse`, counting toward the ten-strikes disconnect) if `mark` is not one of the two or `id` is not a network id. Dropped silently if: voter is the walker; no open walk `walk` for `id`; voter already voted on this walk; voter is not currently visible to the walker or not in the walk's opening `eligible` snapshot (excludes the walker, late joiners, and anyone blocked after the open, so `slay + cute <= voters` always holds). Rate: `VOTE_LIMIT` (cap 4, refill 1 per 2 s). |
+| S to C    | `verdict` | `id, walk, slay, cute, voters`                  | Sent to the walker and everyone who can currently see them when the walk closes. `voters` is the number of distinct other players (excluding the walker) who could see the walker when it opened, so abstains count in the denominator.                                                                                                                                                                                                                                                            |
+| S to C    | `tally`   | `id, walk, slay, cute, voters`                  | Running aggregate counts sent to the walker and currently visible eligible voters after each accepted vote (bounded by `VOTE_LIMIT`), so the crowd can cheer before the walk closes. When `eligible.size < 2`, omit exact live counts until the verdict so a sole eligible voter's choice is not exposed mid-walk.                                                                                                                                                                                 |
 
 The tally is a `Map<walkerId, { walk, openedAt, voted: Set<id>, slay, cute, eligible: Set<id> }>`
 on `RoomCore`, dropped when the walker leaves. Nothing is persisted on the
@@ -186,9 +186,10 @@ trust level as every other prize today (`docs/security.md`: coins are
 client-owned). **Fame XP is not paid for `fit-check`:** the progress endpoint only sees
 the client's number, and `parseScoreSubmission` and `isPlausibleScore` accept
 any finite score up to 85 × `PLAUSIBLE_FACTOR`, so a forged 85 would earn S-grade
-Fame without a walk. `applyScore` therefore records the best and the daily
-challenge but owes no Fame XP for `fit-check`; Fame from the catwalk keeps
-coming from `runway`.
+Fame without a walk. `applyScore` therefore records the best and the daily challenge but owes no
+Fame XP (neither prize XP nor `CHALLENGE_XP`) for `fit-check`; offline
+`scorePrize` and `applyPrize` likewise skip Fame XP for `fit-check`. Fame from
+the catwalk keeps coming from `runway`.
 
 ## Rewards and progression
 

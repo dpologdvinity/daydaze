@@ -40,6 +40,10 @@ import { flashMobberBank } from "./flash-mobber.ts";
 import { fanBank } from "./fan.ts";
 import { stormWatcherBank } from "./storm-watcher.ts";
 import { gridCrewBank } from "./grid-crew.ts";
+import { grocerBank } from "./grocer.ts";
+import { harbormasterBank } from "./harbormaster.ts";
+import { anglerBank } from "./angler.ts";
+import { galleristBank } from "./gallerist.ts";
 import {
   carShopperBank,
   inmateBank,
@@ -104,4 +108,8 @@ export const LINE_BANKS: Record<DialogueRole, RoleBank> = {
   "tag-player": tagPlayerBank,
   "tag-attendant": tagAttendantBank,
   salesperson: salespersonBank,
+  grocer: grocerBank,
+  harbormaster: harbormasterBank,
+  angler: anglerBank,
+  gallerist: galleristBank,
 };

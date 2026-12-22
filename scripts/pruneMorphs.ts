@@ -50,6 +50,7 @@ interface Node {
 }
 
 interface Mesh {
+  name?: string;
   weights?: number[];
   extras?: { targetNames?: string[] };
   primitives: Primitive[];

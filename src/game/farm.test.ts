@@ -240,5 +240,25 @@ test("cleanFarm salvages a damaged save without throwing", () => {
   assert.equal(bad.groceries.corn, 2);
   assert.equal(bad.groceries.wheat, 0);
   assert.deepEqual(bad.animalsFedAt, { cow: 5 });
+  assert.deepEqual(bad.produce, { day: 0, sold: 0 });
   assert.deepEqual(cleanFarm("nope"), createDefaultFarm());
+});
+
+test("cleanFarm validates produce ledger and preserves finite future timestamps without clamping", () => {
+  const future = Date.now() + 60_000;
+  const cleaned = cleanFarm({
+    plots: [{ crop: "carrot", plantedAt: future, wateredAt: future }],
+    groceries: {},
+    animalsFedAt: {},
+    produce: { day: 20_100, sold: 7 },
+  });
+  assert.equal(cleaned.plots[0]?.plantedAt, future);
+  assert.equal(cleaned.plots[0]?.wateredAt, future);
+  assert.deepEqual(cleaned.produce, { day: 20_100, sold: 7 });
+
+  const invalid = cleanFarm({
+    plots: [],
+    produce: { day: -1, sold: 2.5 },
+  });
+  assert.deepEqual(invalid.produce, { day: 0, sold: 0 });
 });

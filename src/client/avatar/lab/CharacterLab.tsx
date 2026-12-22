@@ -7,6 +7,7 @@ import {
   bodyOf,
   FACE_SLIDERS,
   FIGURES,
+  CLOSET_HAIR_STYLES,
   HAIR_STYLES,
   OUTFITS,
   SHOES,
@@ -37,7 +38,9 @@ import {
   defaultPartEdit,
   EMPTY_APPEARANCE,
   isRecord,
+  SPLIT_MODES,
   type PartEdit,
+  type SplitMode,
   type Triple,
 } from "../appearanceSettings.ts";
 import type { AppearancePart } from "../appearanceEdits.ts";
@@ -61,6 +64,7 @@ import {
   VectorControl,
 } from "./LabControls.tsx";
 import { LabStage, type GizmoMode, type View } from "./LabStage.tsx";
+import { isViewMode, VIEW_MODES, type ViewMode } from "./viewTools.ts";
 import "./lab.css";
 
 const INITIAL = newSession(
@@ -278,8 +282,13 @@ export function CharacterLab() {
   const [background, setBackground] = useState("#242530");
   const [light, setLight] = useState(1);
   const [gizmo, setGizmo] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>("shaded");
+  const [isolate, setIsolate] = useState(false);
+  const [turntable, setTurntable] = useState(false);
+  const capture = useRef<(() => string) | null>(null);
   const [mode, setMode] = useState<GizmoMode>("translate");
   const [compare, setCompare] = useState(false);
+  const [bare, setBare] = useState(false);
   const [presets, setPresets] = useState(readPresets);
   const [presetName, setPresetName] = useState("");
   const { source, gameSettings, reloadSource, saveCode, saving } =
@@ -462,6 +471,18 @@ export function CharacterLab() {
   const selectedPart = parts.find(
     (p) => p.key === selected || p.meshes.some((m) => m.key === selected),
   );
+  const selectedMesh = selectedPart?.meshes.find((m) => m.key === selected);
+  const setSplit = (meshKey: string, mode: SplitMode | null) => {
+    const splits = { ...session.appearance.splits };
+    if (mode) splits[meshKey] = mode;
+    else delete splits[meshKey];
+    change({ ...session, appearance: { ...session.appearance, splits } });
+    setNote(
+      mode
+        ? "Split. Choose a piece under “Whole piece or individual mesh”. A mesh that is one connected piece, has several materials, or has no skin for body regions cannot be split; clear the request then."
+        : "Merged the pieces back.",
+    );
+  };
   const prefix = categoryPrefix(category);
   const shown = parts.filter(
     (p) =>
@@ -618,11 +639,16 @@ export function CharacterLab() {
               selected={selected}
               mode={mode}
               gizmo={gizmo}
+              viewMode={viewMode}
+              isolate={isolate}
+              turntable={turntable}
+              capture={capture}
               motion={motion}
               view={view}
               background={background}
               light={light}
               compare={compare}
+              bare={bare}
               onParts={onParts}
               onSelect={selectPart}
               onEdit={updateEdit}
@@ -642,6 +668,14 @@ export function CharacterLab() {
                 onChange={(e) => setGizmo(e.target.checked)}
               />{" "}
               On-screen handles
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={bare}
+                onChange={(e) => setBare(e.target.checked)}
+              />{" "}
+              Hide clothes (bare body)
             </label>
             <SelectControl
               label="Handle mode"
@@ -671,6 +705,46 @@ export function CharacterLab() {
               }}
             >
               Screenshot
+            </button>
+          </div>
+          <div className="lab-toolbar">
+            <SelectControl
+              label="View"
+              value={viewMode}
+              options={VIEW_MODES}
+              onChange={(v) => {
+                if (isViewMode(v)) setViewMode(v);
+              }}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={isolate}
+                disabled={!selected}
+                onChange={(e) => setIsolate(e.target.checked)}
+              />{" "}
+              Show only the selected piece
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={turntable}
+                onChange={(e) => setTurntable(e.target.checked)}
+              />{" "}
+              Turntable
+            </label>
+            <button
+              onClick={() => {
+                const url = capture.current?.();
+                if (url) {
+                  const a = document.createElement("a");
+                  a.download = "daydaze-character-lab-transparent.png";
+                  a.href = url;
+                  a.click();
+                }
+              }}
+            >
+              Screenshot (transparent)
             </button>
           </div>
           <p role="status" className="lab-status">
@@ -837,7 +911,7 @@ export function CharacterLab() {
               <SelectControl
                 label="Hairstyle"
                 value={session.look.hairStyle}
-                options={HAIR_STYLES}
+                options={CLOSET_HAIR_STYLES}
                 onChange={(hairStyle) => {
                   const found = HAIR_STYLES.find((h) => h.id === hairStyle);
                   if (found) setLook({ hairStyle: found.id });
@@ -1076,6 +1150,30 @@ export function CharacterLab() {
                 ]}
                 onChange={setSelected}
               />
+            )}
+            {selectedMesh && (
+              <div className="lab-toolbar">
+                {selectedMesh.piece ? (
+                  <p className="lab-selection">
+                    A piece of a split mesh: move, turn and resize it below.
+                  </p>
+                ) : selectedMesh.split || selectedMesh.splitFailed ? (
+                  <button onClick={() => setSplit(selectedMesh.key, null)}>
+                    {selectedMesh.splitFailed
+                      ? "Couldn’t split this mesh: clear the split"
+                      : "Merge the pieces back"}
+                  </button>
+                ) : (
+                  SPLIT_MODES.map((m) => (
+                    <button
+                      key={m.id}
+                      onClick={() => setSplit(selectedMesh.key, m.id)}
+                    >
+                      Split: {m.label.toLowerCase()}
+                    </button>
+                  ))
+                )}
+              </div>
             )}
             {selected && (
               <>

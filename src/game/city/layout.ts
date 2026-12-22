@@ -2481,6 +2481,15 @@ function buildProps(): Prop[] {
       const last = 240;
       for (let z = first; z <= last; z += 60) {
         if (Math.abs(z) < 11) continue;
+        if (
+          BUILDINGS.some(
+            (b) =>
+              b.door &&
+              Math.abs(x - b.door.position[0]) < 1.8 &&
+              Math.abs(z - b.door.position[1]) < 5,
+          )
+        )
+          continue;
         props.push({ kind: "tree", position: [x, z] });
       }
     }

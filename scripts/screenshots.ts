@@ -12,7 +12,12 @@
 // are the dev lineup page's (lineupShot below) and take the same tokens.
 import { appendFileSync, readdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { DEFAULT_LOOK } from "../src/game/look.ts";
+import {
+  DEFAULT_FACE,
+  DEFAULT_LOOK,
+  encodeFace,
+  type Face,
+} from "../src/game/look.ts";
 import { GARMENTS } from "../src/game/wardrobe.ts";
 import { createDefaultSave, serializeSave } from "../src/game/save.ts";
 import { SEATS, homeSeats } from "../src/game/seats.ts";
@@ -1714,6 +1719,23 @@ const SHOTS: {
     },
   },
   {
+    // game-show night: the wheel and Buzzer & Wheel prize card after cashing out
+    name: "game-show-night-payout",
+    query: "room=hotel-rooftop&night=game-show-night&quality=low&time=23:30",
+    act: async (page: Page) => {
+      await avatarReady(page);
+      await page
+        .getByRole("button", { name: "Play Buzzer & Wheel with the host" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Buzzer & Wheel" });
+      await expect(dialog).toBeVisible({ timeout: 120_000 });
+      await dialog.getByRole("button", { name: "Play" }).click();
+      await dialog.getByRole("button", { name: "Buzz in!" }).click();
+      await dialog.locator(".gs-answer").first().click();
+      await dialog.getByRole("button", { name: "Collect and leave" }).click();
+    },
+  },
+  {
     // trivia night: the hosted round open, the host's welcome and a first answer
     name: "trivia-night-round",
     query: "room=skate-diner&night=trivia-night&quality=low&time=23:30",
@@ -1865,6 +1887,10 @@ const SHOTS: {
   { name: "courtside", query: "room=courtside" },
   { name: "catwalk", query: "room=catwalk" },
   { name: "mermaid-cove", query: "room=mermaid-cove" },
+  {
+    name: "mermaid-cove-beach",
+    query: "room=mermaid-cove&quality=low&cam=0,4.5,-5.2,0,1.25,6.5",
+  },
   {
     name: "mermaid-cove-rocks",
     query: "room=mermaid-cove&cam=-2,2.4,1.5,-6.5,1.1,-3.3",
@@ -4589,6 +4615,34 @@ const SHOTS: {
       await metal.scrollIntoViewIfNeeded();
     },
   },
+  // the closet's Hair tab scrolled to the style tiles for the cuts added
+  // last (every one needs its picture, not a blank square)
+  {
+    name: "closet-hair-tiles",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await cityReady(page);
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Hair", exact: true }).click();
+      const last = page
+        .getByRole("radiogroup", { name: "Hair style", exact: true })
+        .getByRole("radio", { name: "Long with curled ends", exact: true });
+      await last.scrollIntoViewIfNeeded();
+      // a broken tile URL leaves naturalWidth at 0, so `complete` alone is not enough
+      await expect
+        .poll(() =>
+          last
+            .locator("img")
+            .evaluate((el) =>
+              el instanceof HTMLImageElement ? el.naturalWidth : 0,
+            ),
+        )
+        .toBeGreaterThan(0);
+    },
+  },
   // the closet's hair pieces: a padded headband in sapphire, so the mirror
   // shows it on the doll and the fabric piece's Color swatches
   {
@@ -4645,6 +4699,22 @@ const SHOTS: {
         .getByRole("radio", { name: "Gold mirror", exact: true })
         .click();
       await lenses.scrollIntoViewIfNeeded();
+    },
+  },
+  // Character Lab (?lab=character)
+  {
+    name: "character-lab",
+    query: "lab=character&quality=low",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForSelector("main.character-lab", { timeout: 60_000 });
+      await page.waitForFunction(
+        () =>
+          document.querySelector("canvas")?.dataset.labReady === "true" ||
+          Number(document.querySelector("canvas")?.dataset.frames) >= 10,
+        null,
+        { timeout: 120_000 },
+      );
     },
   },
   {
@@ -4883,6 +4953,8 @@ const SHOTS: {
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",
     "long-straight,mid-wavy,mid-straight,puffs,cornrows,quiff",
+    // the ones that keep their source's texture (SOURCE_TEXTURES, #1156)
+    "pigtails,fishtail,messy-french-braid,layered-long,spiky-pony",
   ].flatMap((styles, i) => [
     lineupShot(
       `hair-community-${i + 1}`,
@@ -4893,6 +4965,24 @@ const SHOTS: {
       `styles=${styles}&colors=${HAIR_COLORS}&${BEHIND}`,
     ),
   ]),
+  // the styles doll_hair.py sweeps back off the eyes (CLEAR_EYES, #1102),
+  // close up from the front and three-quarters, on both builds: both eyes
+  // must show
+  ...["long-straight", "mid-wavy"].flatMap((style) =>
+    [
+      ["", 1.53],
+      ["-men", 1.65],
+    ].flatMap(([men, eye]) => [
+      lineupShot(
+        `hair-eyes-${style}${men}`,
+        `${men ? "men=1&" : ""}styles=${style}&colors=4a2a1c&cam=0,${eye},0.75&target=0,${eye},0`,
+      ),
+      lineupShot(
+        `hair-eyes-${style}${men}-3q`,
+        `${men ? "men=1&" : ""}styles=${style}&colors=4a2a1c&cam=0.48,${eye},0.58&target=0,${eye},0`,
+      ),
+    ]),
+  ),
   // Shoulder-length hair's crown in light and dark colors (palette colors only:
   // the lineup rejects others, there is no pure white), from the front and
   // from above (#371): the crown must stay covered, never pale
@@ -4971,12 +5061,33 @@ const SHOTS: {
   lineupShot("hair-pieces-men-back", "men=1", "hair-pieces-2-back"),
   lineupShot("doll-face", "", "face"),
   // skin and eye shading on deep skin, the masculine face and the eyes up close
-  lineupShot("doll-face-deep", "skin=18", "face"),
+  lineupShot("doll-face-deep", "skin=29", "face"),
   lineupShot("doll-face-men", "men=1", "face"),
   lineupShot("doll-eyes", "", "eyetile"),
-  lineupShot("doll-eyes-deep", "skin=18", "eyetile"),
+  lineupShot("doll-eyes-deep", "skin=29", "eyetile"),
   // the lashes' curl from three-quarters, where a flat card shows
   lineupShot("doll-face-3q", "cam=0.85,1.6,0.3", "face"),
+  // each fine face slider at both ends, on the face camera
+  ...(
+    [
+      ["faceWidth", "face-width"],
+      ["lipCorners", "lip-corners"],
+      ["upperLip", "upper-lip"],
+      ["lowerLip", "lower-lip"],
+      ["eyeSpacing", "eye-spacing"],
+      ["eyeHeight", "eye-height"],
+      ["foreheadHeight", "forehead"],
+      ["cheekFullness", "cheek-fullness"],
+    ] as const satisfies readonly (readonly [keyof Face, string])[]
+  ).flatMap(([id, slug]) =>
+    ([-1, 1] as const).map((v) =>
+      lineupShot(
+        `doll-face-${slug}-${v < 0 ? "minus" : "plus"}`,
+        `face=${encodeURIComponent(encodeFace({ ...DEFAULT_FACE, [id]: v }))}`,
+        "face",
+      ),
+    ),
+  ),
   lineupShot("doll-lips", "", "lips"),
   // #304 re-check: jaw, lips, neck, thumbs, forearms and hips up close, one
   // doll centered per frame on the six-doll lineup (porcelain to deep skin; waves,
@@ -5232,7 +5343,7 @@ const isRegistered = (n: string) => registry.has(n);
 const tourExtra = pickableShots(
   [...registry],
   readdirSync("src/client/rooms", { withFileTypes: true })
-    .filter((d) => d.isDirectory())
+    .filter((d) => d.isDirectory() || /^[A-Z].*\.tsx$/.test(d.name))
     .map((d) => d.name),
 );
 
@@ -5256,10 +5367,17 @@ if (process.argv[2] === "--list-spots") {
   // registry shots in SHOTS order (all of them when no tokens), then the queries
   const run: (typeof SHOTS)[number][] = [
     ...SHOTS.filter((s) => !only.length || only.includes(s.name)),
-    ...planned.flatMap(({ name, query, viewport }) =>
+    ...planned.flatMap(({ name, query, viewport, lineup }) =>
       query === undefined
         ? []
-        : [{ name, query, ...(viewport ? { viewport } : {}) }],
+        : [
+            {
+              name,
+              query,
+              ...(viewport ? { viewport } : {}),
+              ...(lineup ? { lineup: true } : {}),
+            },
+          ],
     ),
   ];
   const { chromium, expect: playwrightExpect } =

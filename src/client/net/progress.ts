@@ -6,7 +6,7 @@ import type { CityEvent } from "../../game/city/cityEvents.ts";
 import { mayEnter } from "../../game/age.ts";
 import { schedule } from "../../game/events.ts";
 import type { PrizeGame } from "../../game/prizes.ts";
-import type { RoomId } from "../../game/rooms.ts";
+import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import type { Job, ShiftResult } from "../../game/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
@@ -150,13 +150,42 @@ export async function flushScores(adopt: Adopt): Promise<void> {
   }
 }
 
+const PENDING_VISITS_STORAGE = "daydaze.pendingVisits.v1";
+
+function isRoomId(v: unknown): v is RoomId {
+  return typeof v === "string" && Object.hasOwn(ROOMS, v);
+}
+
+function loadUnreported(): Set<RoomId> {
+  try {
+    const raw = localStorage.getItem(PENDING_VISITS_STORAGE);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter(isRoomId));
+  } catch {
+    return new Set();
+  }
+}
+
+function saveUnreported(set: ReadonlySet<RoomId>): void {
+  try {
+    if (set.size === 0) localStorage.removeItem(PENDING_VISITS_STORAGE);
+    else localStorage.setItem(PENDING_VISITS_STORAGE, JSON.stringify([...set]));
+  } catch {
+    // ignore storage failures (e.g. private mode or quota)
+  }
+}
+
 /** Rooms first entered whose first-visit XP the server hasn't heard of yet:
- * a visit made before sign-in or while offline is sent on a later flush. */
-const unreported = new Set<RoomId>();
+ * a visit made before sign-in or while offline is sent on a later flush.
+ * Persisted in localStorage so a reload before retry succeeds keeps it. */
+const unreported = loadUnreported();
 let flushing = false;
 
 export function queueVisit(room: RoomId): void {
   unreported.add(room);
+  saveUnreported(unreported);
 }
 
 /** Sends queued first visits (a walk-in venue's only while `here` is it).
@@ -182,6 +211,7 @@ export async function flushVisits(adopt: Adopt, here: RoomId): Promise<void> {
       else if (result.error === NOT_IN_VENUE) continue;
       else if (isTransient(result)) return;
       unreported.delete(room);
+      saveUnreported(unreported);
     }
   } finally {
     flushing = false;

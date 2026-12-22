@@ -59,8 +59,8 @@ STYLES = {
 # pieces that are coloured accessories, not hair
 ACCESSORIES = ("HairTie", "HairBand", "Hairband", "HairBeads")
 
-# triangle budget of a near-LOD style; the -lo twin is a fifth of it (about 1.6k)
-TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "6500"))
+# Full detail by default; an explicit budget can generate a distant twin.
+TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else float("inf")
 
 ALPHA_LEVELS = int(os.environ.get("HAIR_ALPHA_LEVELS", "15"))
 
@@ -330,7 +330,7 @@ def build_style(ctx, sid, pack, num, opts, mat_cache):
     uv_layer.data.foreach_set("uv", np.concatenate(uvs).ravel())
     for p in ob.data.polygons:
         p.use_smooth = True
-    # every style fits the triangle budget (download size, far fewer vertices to skin)
+    # Reduce only when an explicit build budget or ratio was requested.
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     ratio = opts.get("ratio") or min(1.0, TRI_BUDGET / tris)
     print(f"hair {sid}: {tris} tris, ratio {ratio:.2f}")
