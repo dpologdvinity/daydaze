@@ -762,6 +762,7 @@ export function seededMakeup(seed: number): Makeup {
     lowerLiner: "none",
     linerColor: "black",
     lashColor: "black",
+    lowerLashes: "none",
   };
 }
 
@@ -821,6 +822,14 @@ export const LASH_COLORS = [
   { id: "green", label: "Green", swatch: "#1a7a4a" },
   { id: "pink", label: "Hot pink", swatch: "#ff4fa3" },
   { id: "white", label: "White", swatch: "#e8e0e0" },
+] as const;
+
+/** Lower lashes, painted under the lower lid (the lash card is upper only). */
+export const LOWER_LASHES = [
+  { id: "none", label: "None" },
+  { id: "soft", label: "Soft" },
+  { id: "doll", label: "Doll" },
+  { id: "spiky", label: "Spiky" },
 ] as const;
 
 /** Lash looks: the card texture every doll wears (natural is the one every
@@ -1063,6 +1072,7 @@ export type Makeup = {
   lowerLiner: IdOf<typeof LOWER_LINERS>;
   linerColor: IdOf<typeof LINER_COLORS>;
   lashColor: IdOf<typeof LASH_COLORS>;
+  lowerLashes: IdOf<typeof LOWER_LASHES>;
 };
 
 /** Makeup for looks without a makeup code. */
@@ -1092,6 +1102,7 @@ export const DEFAULT_MAKEUP: Makeup = {
   lowerLiner: "none",
   linerColor: "black",
   lashColor: "black",
+  lowerLashes: "none",
 };
 
 // Makeup travels as one short code, like the face: one digit per choice,
@@ -1123,6 +1134,7 @@ const MAKEUP_PARTS = [
   ["lowerLiner", LOWER_LINERS],
   ["linerColor", LINER_COLORS],
   ["lashColor", LASH_COLORS],
+  ["lowerLashes", LOWER_LASHES],
 ] as const;
 /** Where the frame color sits in the code, and the colors the frames came in
  * before it did. */
