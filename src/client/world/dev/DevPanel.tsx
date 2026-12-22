@@ -729,7 +729,7 @@ export function DevPanel({
   const activeTab: DevTab = s.tab === "net" && !hasNet ? "go" : s.tab;
   const fpsStatus = fpsTone(s.fps);
   const callStatus = budgetTone(s.calls, 250, false);
-  const triStatus = budgetTone(s.triangles, 300_000, false);
+  const triStatus = budgetTone(s.triangles, 600_000, false);
   const lightStatus = budgetTone(s.lights, 4, true);
 
   return (
@@ -808,7 +808,7 @@ export function DevPanel({
                 <span className="dp-stat-value">{s.calls}</span>
               </div>
               <div className="dp-stat" data-tone={triStatus}>
-                <span className="dp-stat-label">Tris /300k</span>
+                <span className="dp-stat-label">Tris /600k</span>
                 <span className="dp-stat-value">
                   {(s.triangles / 1000).toFixed(0)}k
                 </span>
