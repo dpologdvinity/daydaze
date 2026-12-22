@@ -64,7 +64,7 @@ test("themeMatch scores hero dresses, off-theme fits, half fits, color families 
     themeMatch(
       {
         top: { id: "classic-tee", color: "#111111" },
-        bottom: { id: "jeans", color: "#eeeeee" },
+        bottom: { id: "track-pants", color: "#eeeeee" },
       },
       allBlack,
     ),
@@ -76,7 +76,7 @@ test("themeMatch scores hero dresses, off-theme fits, half fits, color families 
     themeMatch(
       {
         top: { id: "classic-tee", color: "#101010" },
-        bottom: { id: "jeans", color: "#0a0a0a" },
+        bottom: { id: "track-pants", color: "#0a0a0a" },
       },
       allBlack,
     ),
