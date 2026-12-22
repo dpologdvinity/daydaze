@@ -395,6 +395,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^public\/models\/doll\/.+-m(?:-lo)?\.glb$/, "doll-wear-men"],
   // women's doll garments, shoes and accessories
   [/^public\/models\/doll\/.+\.glb$/, "doll-wear-mix"],
+  [/^src\/client\/avatar\/lab\//, "character-lab"],
   [/^src\/client\/avatar\//, "plaza"],
   // the karaoke songbook's genre shelves
   [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],
@@ -416,7 +417,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // game-show night's host, pad and Buzzer & Wheel
   [
     /^src\/(minigames\/gameShow|game\/gameShow|client\/rooms\/shared\/GameShowHost)/,
-    ["game-show-night-hotel-rooftop", "game-show-night-round"],
+    [
+      "game-show-night-hotel-rooftop",
+      "game-show-night-round",
+      "game-show-night-payout",
+    ],
   ],
   // prizes
   [/^src\/game\/prizes/, "prize-card"],
@@ -434,6 +439,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/client\/inventory\/(Pouch|WeedShop)Panel/, "weed-shop-panel"],
   // the weekly boards in the game menu and the server calls that feed them
   [/^src\/net\/client\/progressSync/, "weekly-board"],
+  // shared panel styles (peer card, friends panel, HUD panels)
+  [
+    /^src\/client\/ui\/styles\/panels\.css$/,
+    ["peer-card", "friends-panel", "hud-city"],
+  ],
   [/^src\/client\/ui\//, "hud-city"],
   [
     /^src\/(game\/shifts|client\/rooms\/shared\/(Order|order))/,

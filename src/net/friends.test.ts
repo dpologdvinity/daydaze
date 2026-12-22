@@ -2,7 +2,7 @@
 // reply with anything off is refused.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { friendLists, parseFriends } from "./friends.ts";
+import { friendLists, friendTrip, parseFriends } from "./friends.ts";
 
 const names = new Map([
   ["u_a", "Ana"],
@@ -67,4 +67,29 @@ test("a friend's venue inside the city comes through, and a bad venue is refused
   assert.deepEqual(parseFriends(lists(at))?.friends[0]?.room, at);
   assert.equal(parseFriends(lists({ ...at, venue: "moon" })), null);
   assert.equal(parseFriends(lists({ ...at, venue: 4 })), null);
+});
+
+test("a friend in a walk-in is reached inside its doorway, in the city or from another room", () => {
+  const at = { roomId: "city", copy: 2, venue: "velvet-room" } as const;
+  // from another room: join their copy and land inside the club
+  const away = friendTrip("plaza", at, "velvet-room");
+  assert.equal(away.switchCopy, false);
+  assert.equal(away.travel?.room, "city");
+  assert.ok(away.travel?.spawn);
+  // already in the city: switch copy, then walk in too
+  const here = friendTrip("city", at, "velvet-room");
+  assert.equal(here.switchCopy, true);
+  assert.deepEqual(here.travel, away.travel);
+});
+
+test("a friend on the street, or in a room of their own, needs no doorway spot", () => {
+  // same room, nothing but the copy changes
+  assert.deepEqual(friendTrip("city", { roomId: "city", copy: 2 }, "city"), {
+    switchCopy: true,
+  });
+  // a standalone room that shares a walk-in's id gets no city spawn
+  assert.deepEqual(
+    friendTrip("plaza", { roomId: "karaoke", copy: 1 }, "karaoke"),
+    { switchCopy: false, travel: { room: "karaoke" } },
+  );
 });
