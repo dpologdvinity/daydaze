@@ -222,13 +222,15 @@ function bankGradient(
   if (bank <= 0 || corner <= 0) return false;
   const dx = x - (x > 0 ? 60 : -60);
   const rad = Math.hypot(dx, z);
-  const outerShare = (rad - (40 - track.width / 2)) / track.width;
-  if (outerShare <= 0 || outerShare >= 1) return false;
+  const rawOuterShare = (rad - (40 - track.width / 2)) / track.width;
+  if (rawOuterShare <= 0) return false;
+  const outerShare = Math.min(1, rawOuterShare);
   const sinBank = Math.sin(bank);
   const dCornerDx = ax > 50 && ax < 75 ? Math.sign(x) / 25 : 0;
-  out.gx =
-    sinBank * (corner * (dx / rad) + outerShare * track.width * dCornerDx);
-  out.gz = sinBank * corner * (z / rad);
+  const dOuterDx = rawOuterShare < 1 ? dx / rad : 0;
+  const dOuterDz = rawOuterShare < 1 ? z / rad : 0;
+  out.gx = sinBank * (corner * dOuterDx + outerShare * track.width * dCornerDx);
+  out.gz = sinBank * corner * dOuterDz;
   return true;
 }
 

@@ -182,6 +182,7 @@ function place(
   const yaw = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
   group.rotation.y = yaw;
   // lie on the banked road; bumper cars pass no track and stay level
+  group.rotation.order = "YXZ";
   group.rotation.x = track ? -bankPitch(track, x, z, yaw) : 0;
   group.rotation.z = track ? bankRoll(track, x, z, yaw) : 0;
 }
