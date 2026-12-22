@@ -329,6 +329,8 @@ export const ARCHIVED_HAIR = {
   braids: "braid-pony",
   "box-braids": "two-braids",
   locs: "short-locs",
+  // the same MakeHuman model as layered-long (#1157)
+  butterfly: "layered-long",
 } as const satisfies Partial<Record<HairStyle, HairStyle>>;
 
 /** The styles the closet offers: every style but the archived ones. */

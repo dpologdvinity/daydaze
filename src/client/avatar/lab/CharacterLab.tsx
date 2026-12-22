@@ -281,6 +281,7 @@ export function CharacterLab() {
   const [gizmo, setGizmo] = useState(false);
   const [mode, setMode] = useState<GizmoMode>("translate");
   const [compare, setCompare] = useState(false);
+  const [bare, setBare] = useState(false);
   const [presets, setPresets] = useState(readPresets);
   const [presetName, setPresetName] = useState("");
   const { source, gameSettings, reloadSource, saveCode, saving } =
@@ -624,6 +625,7 @@ export function CharacterLab() {
               background={background}
               light={light}
               compare={compare}
+              bare={bare}
               onParts={onParts}
               onSelect={selectPart}
               onEdit={updateEdit}
@@ -643,6 +645,14 @@ export function CharacterLab() {
                 onChange={(e) => setGizmo(e.target.checked)}
               />{" "}
               On-screen handles
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={bare}
+                onChange={(e) => setBare(e.target.checked)}
+              />{" "}
+              Hide clothes (bare body)
             </label>
             <SelectControl
               label="Handle mode"

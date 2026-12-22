@@ -18,12 +18,16 @@ Choose what to wear, then select **Piece** and, if needed, **Whole piece or
 individual mesh**. Clicking a piece in the studio also selects it. Jewelry slots can
 be edited independently: moving an earring does not move a necklace.
 
-- Drag the studio background to orbit; scroll to zoom; right-drag to pan.
+- Drag the studio background to orbit; scroll to zoom; right-drag to pan or use the arrow keys
+  (Up moves the view up; they keep their usual job in sliders and menus).
 - **front**, **side**, **back** and **Face close-up** reset the camera.
 - **Still** holds a pose for fitting. **Idle**, **Walk** and **Dance** reveal
   clipping and how fitted parts follow the skeleton.
 - **Compare original fit** temporarily removes art overrides and the local
   import. It keeps your wardrobe selection and body/face sliders.
+- **Hide clothes (bare body)** takes off every garment and the shoes, and
+  drops the body's tucks under them, so you see the body alone. Hair and
+  jewelry stay. It changes only the preview, never the saved look.
 - **Screenshot** downloads the studio view as a PNG.
 - **Studio lighting & background** changes the inspection environment.
 

@@ -47,6 +47,7 @@ test("archived styles leave the closet but still load, as their replacement", ()
   assert.deepEqual(Object.keys(ARCHIVED_HAIR).sort(), [
     "box-braids",
     "braids",
+    "butterfly",
     "locs",
     "ponytail",
   ]);
