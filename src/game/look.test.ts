@@ -751,15 +751,18 @@ test("strangers wear a spread of glasses: frames, colors and sunglasses", () => 
 // The fine sliders grew from 6 to 14 letters; saves from before keep decoding
 // with the newer sliders at 0, and trailing zeros are not written.
 test("a face code with the older, shorter fine sliders still decodes", () => {
-  const old = `${encodeFace(DEFAULT_FACE)}~mkkkkk`;
+  const old = `${encodeFace(DEFAULT_FACE)}~m${"k".repeat(5)}`;
   assert.deepEqual(decodeFace(old), { ...DEFAULT_FACE, noseLength: 0.2 });
-  const padded = `${encodeFace(DEFAULT_FACE)}~mkkkkkkkkkkkkk`;
+  const padded = `${encodeFace(DEFAULT_FACE)}~m${"k".repeat(13)}`;
   assert.deepEqual(decodeFace(padded), decodeFace(old));
   assert.equal(
     decodeFace(`${encodeFace(DEFAULT_FACE)}~${"k".repeat(15)}`),
     null,
   );
-  assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}~mkkkkv`), null);
+  assert.equal(
+    decodeFace(`${encodeFace(DEFAULT_FACE)}~m${"k".repeat(4)}v`),
+    null,
+  );
 });
 
 test("every face slider round-trips and the code stays within the wire limit", () => {
