@@ -509,8 +509,8 @@ export function runGallery(argv: readonly string[]): boolean {
       sha: c,
       repo: process.env.GITHUB_REPOSITORY ?? "dpologdvinity/daydaze",
       time: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
-      base,
-      diff,
+      ...(base === undefined ? {} : { base }),
+      ...(diff === undefined ? {} : { diff }),
     });
     if (base) process.stdout.write(md);
     else writeFileSync(`${a}/README.md`, md);
