@@ -1,6 +1,6 @@
 // The dev panel's inspector: what shift+click (or the scene tree) selected,
 // with its transform, visibility and first material open for live edits.
-// Edits only touch the running scene; "copy JSX" hands a transform back for
+// Edits only touch the running scene; "Copy JSX" hands a transform back for
 // the source. Development only.
 import * as THREE from "three";
 import { objectPath } from "./sceneUtil.ts";
@@ -11,10 +11,11 @@ import {
   writeTransform,
   type TransformPart,
 } from "./transform.ts";
-import { Section } from "./widgets.tsx";
+import { CopyButton, Section, SliderRow } from "./widgets.tsx";
 
 const PARTS: readonly TransformPart[] = ["position", "rotation", "scale"];
 const AXES = [0, 1, 2] as const;
+const AXIS_LABELS = ["X", "Y", "Z"] as const;
 
 /** The first material of a mesh, line or points; null for anything else. */
 function materialOf(o: THREE.Object3D): THREE.Material | null {
@@ -32,87 +33,115 @@ function materialOf(o: THREE.Object3D): THREE.Material | null {
 /** A color picker bound to a material's color (or emissive). */
 function ColorField({ label, color }: { label: string; color: THREE.Color }) {
   return (
-    <label style={{ marginRight: 8 }}>
-      {label}{" "}
+    <label className="dp-chip" style={{ gap: 6 }}>
       <input
         type="color"
+        className="dp-color"
         value={`#${color.getHexString()}`}
         onChange={(e) => {
           color.set(e.target.value);
           patch({});
         }}
       />
-    </label>
-  );
-}
-
-/** A 0..1 slider bound to a numeric material field. */
-function UnitField({
-  label,
-  value,
-  set,
-}: {
-  label: string;
-  value: number;
-  set: (v: number) => void;
-}) {
-  return (
-    <label style={{ marginRight: 8 }}>
-      {label}{" "}
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.01}
-        value={value}
-        onChange={(e) => {
-          set(Number(e.target.value));
-          patch({});
-        }}
-        style={{ width: 70, verticalAlign: "middle" }}
-      />
+      <span>{label}</span>
+      <span className="dp-mono dp-muted" style={{ fontSize: 10 }}>
+        #{color.getHexString()}
+      </span>
     </label>
   );
 }
 
 function MaterialFields({ material }: { material: THREE.Material }) {
   return (
-    <div>
-      <div>
-        material {material.type}
-        {material.name ? ` "${material.name}"` : ""}
-        {/* shared materials change every mesh that uses them */}
-        <span style={{ color: "#999" }}> (edits every mesh sharing it)</span>
+    <div className="dp-card">
+      <div className="dp-row" style={{ justifyContent: "space-between" }}>
+        <span style={{ fontWeight: 600 }}>
+          {material.type}
+          {material.name ? ` “${material.name}”` : ""}
+        </span>
+        <span className="dp-muted" style={{ fontSize: 10 }}>
+          Shared material
+        </span>
       </div>
-      {"color" in material && material.color instanceof THREE.Color && (
-        <ColorField label="color" color={material.color} />
-      )}
-      {"emissive" in material && material.emissive instanceof THREE.Color && (
-        <ColorField label="emissive" color={material.emissive} />
-      )}
+      <div className="dp-row">
+        {"color" in material && material.color instanceof THREE.Color && (
+          <ColorField label="Color" color={material.color} />
+        )}
+        {"emissive" in material && material.emissive instanceof THREE.Color && (
+          <ColorField label="Emissive" color={material.emissive} />
+        )}
+      </div>
       {material instanceof THREE.MeshStandardMaterial && (
         <>
-          <UnitField
-            label="rough"
+          <SliderRow
+            label="Roughness"
+            min={0}
+            max={1}
+            step={0.01}
             value={material.roughness}
-            set={(v) => (material.roughness = v)}
+            onChange={(v) => {
+              material.roughness = v;
+              patch({});
+            }}
           />
-          <UnitField
-            label="metal"
+          <SliderRow
+            label="Metalness"
+            min={0}
+            max={1}
+            step={0.01}
             value={material.metalness}
-            set={(v) => (material.metalness = v)}
+            onChange={(v) => {
+              material.metalness = v;
+              patch({});
+            }}
           />
         </>
       )}
-      <UnitField
-        label="opacity"
+      <SliderRow
+        label="Opacity"
+        min={0}
+        max={1}
+        step={0.01}
         value={material.opacity}
-        set={(v) => {
+        onChange={(v) => {
           material.opacity = v;
           material.transparent = v < 1 || material.transparent;
           material.needsUpdate = true;
+          patch({});
         }}
       />
+      <div className="dp-row">
+        {"wireframe" in material && typeof material.wireframe === "boolean" && (
+          <label className="dp-chip" data-checked={material.wireframe}>
+            <input
+              type="checkbox"
+              checked={material.wireframe}
+              onChange={(e) => {
+                material.wireframe = e.target.checked;
+                patch({});
+              }}
+            />
+            <span>Wireframe</span>
+          </label>
+        )}
+        <label
+          className="dp-chip"
+          data-checked={material.side === THREE.DoubleSide}
+        >
+          <input
+            type="checkbox"
+            checked={material.side === THREE.DoubleSide}
+            onChange={(e) => {
+              material.side = e.target.checked
+                ? THREE.DoubleSide
+                : THREE.FrontSide;
+              material.needsUpdate = true;
+              patch({});
+            }}
+          />
+          <span>Double-sided</span>
+        </label>
+      </div>
     </div>
   );
 }
@@ -120,70 +149,104 @@ function MaterialFields({ material }: { material: THREE.Material }) {
 function SelectionFields({ sel }: { sel: Selection }) {
   const t = readTransform(sel);
   const material = materialOf(sel.object);
+  const path = objectPath(sel.object);
   return (
     <>
-      <div style={{ wordBreak: "break-all" }}>
-        {objectPath(sel.object)}
-        {sel.instanceId !== null && ` · instance ${sel.instanceId}`}
-      </div>
-      {PARTS.map((part) => (
-        <div key={part}>
-          <span style={{ display: "inline-block", width: 64 }}>{part}</span>
-          {AXES.map((axis) => (
-            <input
-              key={axis}
-              type="number"
-              aria-label={`${part} ${"xyz"[axis]}`}
-              step={part === "rotation" ? 5 : 0.1}
-              value={t[part][axis]}
-              onChange={(e) => {
-                writeTransform(sel, part, axis, e.target.valueAsNumber);
-                patch({});
-              }}
-              style={{ width: 64, marginRight: 4 }}
-            />
-          ))}
+      <div className="dp-card">
+        <div
+          className="dp-mono"
+          style={{ wordBreak: "break-all", fontSize: 10.5 }}
+        >
+          {path}
+          {sel.instanceId !== null && (
+            <span className="dp-muted"> · instance {sel.instanceId}</span>
+          )}
         </div>
-      ))}
-      <div>
-        {sel.instanceId === null && (
-          <label style={{ marginRight: 8 }}>
-            <input
-              type="checkbox"
-              checked={sel.object.visible}
-              onChange={(e) => {
-                sel.object.visible = e.target.checked;
-                patch({});
-              }}
-            />{" "}
-            visible
-          </label>
-        )}
-        <button type="button" onClick={() => actions.focus?.()}>
-          look at
-        </button>{" "}
-        <button
-          type="button"
-          onClick={() => {
-            const jsx = transformJsx(t);
-            console.log("[dev jsx]", jsx);
-            void navigator.clipboard?.writeText(jsx).catch(() => {});
-          }}
-        >
-          copy JSX
-        </button>{" "}
-        <button
-          type="button"
-          onClick={() => {
-            Object.assign(window, { $sel: sel.object });
-            console.log("[dev] $sel =", sel.object);
-          }}
-        >
-          log as $sel
-        </button>{" "}
-        <button type="button" onClick={() => patch({ selection: null })}>
-          clear
-        </button>
+        {PARTS.map((part) => (
+          <div key={part} className="dp-transform-row">
+            <span className="dp-label" style={{ textTransform: "capitalize" }}>
+              {part}
+            </span>
+            {AXES.map((axis) => (
+              <label key={axis} className="dp-axis-field">
+                <span className="dp-axis-tag" data-axis={axis}>
+                  {AXIS_LABELS[axis]}
+                </span>
+                <input
+                  type="number"
+                  className="dp-axis-input"
+                  aria-label={`${part} ${"xyz"[axis]}`}
+                  step={part === "rotation" ? 5 : 0.1}
+                  value={t[part][axis]}
+                  onChange={(e) => {
+                    writeTransform(sel, part, axis, e.target.valueAsNumber);
+                    patch({});
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        ))}
+        <div className="dp-row" style={{ marginTop: 2 }}>
+          {sel.instanceId === null && (
+            <label className="dp-chip" data-checked={sel.object.visible}>
+              <input
+                type="checkbox"
+                checked={sel.object.visible}
+                onChange={(e) => {
+                  sel.object.visible = e.target.checked;
+                  patch({});
+                }}
+              />
+              <span>Visible</span>
+            </label>
+          )}
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => actions.focus?.()}
+          >
+            Look at
+          </button>
+          <CopyButton
+            label="Copy JSX"
+            getText={() => {
+              const jsx = transformJsx(t);
+              console.log("[dev jsx]", jsx);
+              return jsx;
+            }}
+          />
+          <CopyButton label="Copy path" getText={() => path} />
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => {
+              writeTransform(sel, "scale", 0, 1);
+              writeTransform(sel, "scale", 1, 1);
+              writeTransform(sel, "scale", 2, 1);
+              patch({});
+            }}
+          >
+            Reset scale
+          </button>
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => {
+              Object.assign(window, { $sel: sel.object });
+              console.log("[dev] $sel =", sel.object);
+            }}
+          >
+            Log $sel
+          </button>
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => patch({ selection: null })}
+          >
+            Clear
+          </button>
+        </div>
       </div>
       {material && <MaterialFields material={material} />}
     </>
@@ -193,11 +256,14 @@ function SelectionFields({ sel }: { sel: Selection }) {
 export function Inspector() {
   const { selection } = useDev();
   return (
-    <Section title="inspect">
+    <Section title="Inspector">
       {selection ? (
         <SelectionFields sel={selection} />
       ) : (
-        <div style={{ color: "#999" }}>shift+click something to inspect it</div>
+        <div className="dp-muted" style={{ fontSize: 11 }}>
+          Shift+click any object in the 3D view or pick one from the scene graph
+          above to inspect it.
+        </div>
       )}
     </Section>
   );

@@ -75,6 +75,8 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       textures: gl.info.memory.textures,
       lights: countLights(scene),
       objects: countObjects(scene),
+      player: `${player.pos.x.toFixed(2)}, ${player.pos.z.toFixed(2)}`,
+      playerYaw: Number(player.yaw.toFixed(2)),
     });
     t.frames = 0;
     t.since = now;

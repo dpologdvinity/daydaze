@@ -1,9 +1,11 @@
-// The dev panel itself, outside the Canvas: live readouts on a draggable
-// header, then fold-away sections. Press ` (backquote) to show or hide it;
-// where it sits, what is folded and the view switches are remembered.
-// Development only; see DevTools.tsx.
+// The dev panel itself, outside the Canvas: compact draggable header with
+// live low-tier budget readouts, minimized pill mode, and tabbed sections.
+// Press ` (backquote) to show or hide it; position, tab, minimized state,
+// folded sections and view switches are remembered. Development only; see
+// DevTools.tsx.
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -25,6 +27,7 @@ import {
 import { devStartDanceOff } from "../../rooms/pulse/danceOffClock.ts";
 import { CLUB_NIGHTS } from "../../../game/events.ts";
 import { MINIGAME_IDS, type MinigameId } from "../../../game/hotspots.ts";
+import { REACTIONS, type ReactionId } from "../../../game/reactions.ts";
 import { ROOMS, isRoomId, type RoomId } from "../../../game/rooms.ts";
 import {
   clearCamOverride,
@@ -33,43 +36,132 @@ import {
   setCamOverride,
   subscribeCamOverride,
 } from "../camOverride.ts";
+import { react } from "../reaction.ts";
 import { Inspector } from "./Inspector.tsx";
 import { RenderSection } from "./RenderSection.tsx";
 import { SceneTree } from "./SceneTree.tsx";
-import { actions, canvas, devState, patch, useDev } from "./store.ts";
-import { Pick, Section, Toggle, formatHour } from "./widgets.tsx";
+import {
+  actions,
+  canvas,
+  devState,
+  patch,
+  resetPrefs,
+  useDev,
+  type DevTab,
+} from "./store.ts";
+import {
+  CopyButton,
+  Pick,
+  Section,
+  SliderRow,
+  Toggle,
+  budgetTone,
+  formatHour,
+  fpsTone,
+} from "./widgets.tsx";
+import "./devPanel.css";
 
-/** The movement stream (12 Hz out, constant in); hidden from the recent list. */
+/** The movement stream (12 Hz out, constant in); hidden unless requested. */
 const NOISY = new Set(["update", "delta"]);
 
-/** Online frames (`?online=1`): counts by type, then the latest few. */
+const HOUR_PRESETS = [
+  { label: "Dawn", hour: 6 },
+  { label: "Noon", hour: 12 },
+  { label: "Golden", hour: 18.5 },
+  { label: "Night", hour: 22 },
+] as const;
+
+const REACTION_IDS = Object.keys(REACTIONS).filter(
+  (k): k is ReactionId => k in REACTIONS,
+);
+
+const BASE_TABS: readonly { id: DevTab; label: string }[] = [
+  { id: "go", label: "Go" },
+  { id: "view", label: "View" },
+  { id: "player", label: "Player" },
+  { id: "render", label: "Render" },
+  { id: "scene", label: "Scene" },
+];
+
+/** Online frames (`?online=1`): counts by type, noise toggle and recent list. */
 function NetLog() {
   useSyncExternalStore(subscribeNetLog, netLogVersion);
+  const [showNoisy, setShowNoisy] = useState(false);
   const counts = [...netCounts()];
-  if (counts.length === 0) return null;
-  const recent = netFrames()
-    .filter((f) => !NOISY.has(f.type))
-    .slice(-6);
+  const all = netFrames();
+  const recent = (showNoisy ? all : all.filter((f) => !NOISY.has(f.type)))
+    .slice(-16)
+    .reverse();
+
   return (
-    <Section title="network">
-      <div>{counts.map(([k, n]) => `${k} ${n}`).join(" · ")}</div>
-      {recent.map((f) => (
-        <div
-          key={`${f.at}-${f.dir}-${f.text.length}-${f.type}`}
-          style={{
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {f.dir === "in" ? "←" : "→"} {f.text}
+    <Section
+      title="Network traffic"
+      count={all.length}
+      right={
+        <CopyButton
+          label="Copy log"
+          getText={() => JSON.stringify(recent, null, 2)}
+        />
+      }
+    >
+      {counts.length === 0 ? (
+        <div className="dp-muted">
+          No online frames yet. Load with <code>?online=1</code> to capture.
         </div>
-      ))}
+      ) : (
+        <>
+          <div className="dp-row" style={{ gap: 4 }}>
+            {counts.map(([k, n]) => (
+              <span
+                key={k}
+                className="dp-mono"
+                style={{
+                  padding: "2px 6px",
+                  borderRadius: 5,
+                  background: "var(--dp-surface)",
+                  border: "1px solid var(--dp-border-soft)",
+                  fontSize: 10.5,
+                }}
+              >
+                {k} <span className="dp-muted">{n}</span>
+              </span>
+            ))}
+          </div>
+          <label className="dp-chip" data-checked={showNoisy}>
+            <input
+              type="checkbox"
+              checked={showNoisy}
+              onChange={(e) => setShowNoisy(e.target.checked)}
+            />
+            <span>Include update / delta stream</span>
+          </label>
+          <div className="dp-net-list">
+            {recent.map((f) => (
+              <div
+                key={`${f.at}-${f.dir}-${f.text.length}-${f.type}`}
+                className="dp-net-row"
+                title={f.text}
+              >
+                <span
+                  style={{
+                    color:
+                      f.dir === "in" ? "var(--dp-accent)" : "var(--dp-warn)",
+                    marginRight: 4,
+                  }}
+                >
+                  {f.dir === "in" ? "←" : "→"}
+                </span>
+                {f.text}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </Section>
   );
 }
 
-/** Rooms, games, events, the hour and the teleport. */
+/** Rooms, games, events, the city hour presets and teleport/position URL. */
 function GoSection({
   onGo,
   onGame,
@@ -77,73 +169,144 @@ function GoSection({
   onGo: (room: RoomId) => void;
   onGame: (game: MinigameId) => void;
 }) {
-  // the dev hour pin; null follows ?time= or the real clock
+  const { player, playerYaw } = useDev();
   const [hour, setHour] = useState<number | null>(null);
+  const [roomQuery, setRoomQuery] = useState("");
+  const roomIds = useMemo(() => {
+    const all = Object.keys(ROOMS);
+    const q = roomQuery.trim().toLowerCase();
+    return q ? all.filter((id) => id.toLowerCase().includes(q)) : all;
+  }, [roomQuery]);
+
+  const currentHour = hour ?? cityHour();
+
   return (
-    <Section title="go">
-      <div>
-        <Pick
-          label="room"
-          options={Object.keys(ROOMS)}
-          onPick={(v) => isRoomId(v) && onGo(v)}
-        />
-        <Pick
-          label="game"
-          options={MINIGAME_IDS}
-          onPick={(v) => {
-            const g = MINIGAME_IDS.find((id) => id === v);
-            if (g) onGame(g);
-          }}
-        />
-        <Pick
-          label="event night"
-          options={CLUB_NIGHTS.map((n) => n.id)}
-          onPick={devStartNight}
-        />
-        <Pick
-          label="start event"
-          options={[...DEV_EVENTS, "dance-off"]}
-          onPick={(v) => {
-            if (v === "dance-off") devStartDanceOff();
-            const e = DEV_EVENTS.find((id) => id === v);
-            if (e) devStartEvent(e);
-          }}
-        />
-      </div>
-      <div>
-        <label>
-          hour{" "}
+    <>
+      <Section title="Jump">
+        <div className="dp-field">
           <input
-            type="range"
-            min={0}
-            max={23.75}
-            step={0.25}
-            value={hour ?? cityHour()}
-            onChange={(e) => {
-              const h = Number(e.target.value);
-              setHour(h);
-              setDevHour(h);
+            type="search"
+            className="dp-input"
+            aria-label="Filter rooms"
+            placeholder="Filter rooms…"
+            value={roomQuery}
+            onChange={(e) => setRoomQuery(e.target.value)}
+          />
+          {roomQuery.trim() && roomIds.length > 0 && roomIds.length <= 12 && (
+            <div className="dp-row" style={{ gap: 4, marginTop: 2 }}>
+              {roomIds.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="dp-btn dp-btn-sm"
+                  onClick={() => isRoomId(id) && onGo(id)}
+                >
+                  {id}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="dp-grid-2">
+          <Pick
+            label="room"
+            options={roomIds}
+            onPick={(v) => isRoomId(v) && onGo(v)}
+          />
+          <Pick
+            label="game"
+            options={MINIGAME_IDS}
+            onPick={(v) => {
+              const g = MINIGAME_IDS.find((id) => id === v);
+              if (g) onGame(g);
             }}
-            style={{ width: 200, verticalAlign: "middle" }}
-          />{" "}
-          {formatHour(hour ?? cityHour())}
-        </label>{" "}
-        {hour !== null && (
+          />
+          <Pick
+            label="event night"
+            options={CLUB_NIGHTS.map((n) => n.id)}
+            onPick={devStartNight}
+          />
+          <Pick
+            label="start event"
+            options={[...DEV_EVENTS, "dance-off"]}
+            onPick={(v) => {
+              if (v === "dance-off") devStartDanceOff();
+              const e = DEV_EVENTS.find((id) => id === v);
+              if (e) devStartEvent(e);
+            }}
+          />
+        </div>
+      </Section>
+
+      <Section title="City clock">
+        <SliderRow
+          label="Hour"
+          min={0}
+          max={23.75}
+          step={0.25}
+          value={currentHour}
+          display={formatHour(currentHour)}
+          onChange={(h) => {
+            setHour(h);
+            setDevHour(h);
+          }}
+        />
+        <div className="dp-row" style={{ gap: 4 }}>
+          {HOUR_PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              className="dp-btn dp-btn-sm"
+              data-active={hour === p.hour}
+              onClick={() => {
+                setHour(p.hour);
+                setDevHour(p.hour);
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
           <button
             type="button"
+            className="dp-btn dp-btn-sm"
+            data-active={hour === null}
             onClick={() => {
               setHour(null);
               setDevHour(null);
             }}
           >
-            real clock
+            Real
           </button>
-        )}
-      </div>
-      <button type="button" onClick={() => actions.teleport?.()}>
-        teleport here
-      </button>
-    </Section>
+        </div>
+      </Section>
+
+      <Section title="Position">
+        <div className="dp-row" style={{ justifyContent: "space-between" }}>
+          <span className="dp-mono dp-muted" style={{ fontSize: 10.5 }}>
+            {player
+              ? `at ${player} · yaw ${playerYaw.toFixed(2)}`
+              : "Waiting for player…"}
+          </span>
+        </div>
+        <div className="dp-row">
+          <button
+            type="button"
+            className="dp-btn dp-btn-accent"
+            onClick={() => actions.teleport?.()}
+          >
+            Teleport to view
+          </button>
+          {player && (
+            <CopyButton
+              label="Copy ?at=&yaw="
+              getText={() =>
+                `at=${player.replace(/\s+/g, "")}&yaw=${playerYaw.toFixed(2)}`
+              }
+            />
+          )}
+        </div>
+      </Section>
+    </>
   );
 }
 
@@ -205,8 +368,8 @@ function useDrag(): {
   return { at: dragAt ?? saved, onPointerDown };
 }
 
-/** Coins and the save: hand out money, or dump the save to the console. */
-function GameSection({
+/** Coins, reactions, save inspection and panel preferences. */
+function PlayerSection({
   coins,
   save,
   onCoins,
@@ -216,34 +379,81 @@ function GameSection({
   onCoins: (n: number) => void;
 }) {
   return (
-    <Section title="game">
-      {coins} coins{" "}
-      <button type="button" onClick={() => onCoins(100)}>
-        +100
-      </button>{" "}
-      <button type="button" onClick={() => onCoins(1000)}>
-        +1000
-      </button>{" "}
-      <button
-        type="button"
-        onClick={() => {
-          Object.assign(window, { $save: save });
-          console.log("[dev] $save =", save);
-        }}
-      >
-        log save as $save
-      </button>{" "}
-      <button
-        type="button"
-        onClick={() => {
-          void navigator.clipboard
-            ?.writeText(JSON.stringify(save, null, 2))
-            .catch(() => {});
-        }}
-      >
-        copy save JSON
-      </button>
-    </Section>
+    <>
+      <Section title="Coins & save">
+        <div className="dp-row" style={{ justifyContent: "space-between" }}>
+          <span>
+            Balance:{" "}
+            <strong className="dp-mono" style={{ color: "var(--dp-accent)" }}>
+              {coins.toLocaleString()}
+            </strong>{" "}
+            <span className="dp-muted">coins</span>
+          </span>
+        </div>
+        <div className="dp-row">
+          <button type="button" className="dp-btn" onClick={() => onCoins(100)}>
+            +100
+          </button>
+          <button
+            type="button"
+            className="dp-btn"
+            onClick={() => onCoins(1000)}
+          >
+            +1,000
+          </button>
+          <button
+            type="button"
+            className="dp-btn"
+            onClick={() => onCoins(5000)}
+          >
+            +5,000
+          </button>
+        </div>
+        <div className="dp-row">
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => {
+              Object.assign(window, { $save: save });
+              console.log("[dev] $save =", save);
+            }}
+          >
+            Log $save
+          </button>
+          <CopyButton
+            label="Copy save JSON"
+            getText={() => JSON.stringify(save, null, 2)}
+          />
+        </div>
+      </Section>
+
+      <Section title="Reactions">
+        <div className="dp-grid-3">
+          {REACTION_IDS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="dp-btn dp-btn-sm"
+              onClick={() => react(id)}
+            >
+              {id}
+            </button>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Panel">
+        <div className="dp-row">
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => resetPrefs()}
+          >
+            Reset panel layout & switches
+          </button>
+        </div>
+      </Section>
+    </>
   );
 }
 
@@ -258,6 +468,17 @@ function CamOverrideControl() {
       setText(formatCamOverride(shot));
     });
   }, []);
+
+  const currentCamString = () => {
+    if (text.trim()) return text.trim();
+    const camera = canvas.camera();
+    if (!camera) return "";
+    const eye = camera.position;
+    const look = canvas.lookTarget() ?? new THREE.Vector3(0, 0, 0);
+    return [eye.x, eye.y, eye.z, look.x, look.y, look.z]
+      .map((n) => n.toFixed(2))
+      .join(",");
+  };
 
   const pinCurrent = () => {
     const camera = canvas.camera();
@@ -276,48 +497,60 @@ function CamOverrideControl() {
   };
 
   return (
-    <div
-      style={{ marginTop: 4, display: "flex", gap: 6, alignItems: "center" }}
-    >
-      <label style={{ display: "flex", gap: 4, alignItems: "center", flex: 1 }}>
-        <span style={{ color: "#aaa" }}>cam:</span>
+    <div className="dp-field">
+      <span className="dp-label">Camera override (ex,ey,ez,lx,ly,lz)</span>
+      <div className="dp-row" style={{ flexWrap: "nowrap" }}>
         <input
+          className="dp-input dp-mono"
           value={text}
           placeholder="ex,ey,ez,lx,ly,lz"
-          style={{
-            flex: 1,
-            minWidth: 0,
-            background: "#111",
-            color: "#0f0",
-            border: "1px solid #333",
-            borderRadius: 3,
-            padding: "2px 4px",
-            font: "inherit",
-          }}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") submit();
           }}
           onBlur={submit}
         />
-      </label>
-      <button
-        type="button"
-        onClick={pinCurrent}
-        title="Pin current camera framing"
-      >
-        pin
-      </button>
-      {override && (
         <button
           type="button"
-          onClick={() => clearCamOverride()}
-          title="Clear camera override"
+          className="dp-btn dp-btn-sm"
+          onClick={pinCurrent}
+          title="Pin current camera framing"
         >
-          clear
+          Pin
         </button>
-      )}
+        {override && (
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => clearCamOverride()}
+            title="Clear camera override"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+      <div className="dp-row">
+        <CopyButton
+          label="Copy ?cam="
+          getText={() => {
+            const cam = currentCamString();
+            return cam ? `cam=${cam}` : "";
+          }}
+        />
+      </div>
     </div>
+  );
+}
+
+/** Whether the keyboard event target is a text input control. */
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    target.isContentEditable
   );
 }
 
@@ -335,76 +568,183 @@ export function DevPanel({
 }) {
   const s = useDev();
   const drag = useDrag();
+  useSyncExternalStore(subscribeNetLog, netLogVersion);
+  const hasNet = netCounts().size > 0;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === "Backquote") patch({ open: !devState().open });
+      if (e.code === "Backquote" && !isEditableTarget(e.target)) {
+        patch({ open: !devState().open });
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
   if (!s.open) return null;
+
+  const tabs = hasNet
+    ? [...BASE_TABS, { id: "net" as const, label: "Net" }]
+    : BASE_TABS;
+  const activeTab: DevTab = s.tab === "net" && !hasNet ? "go" : s.tab;
+  const fpsStatus = fpsTone(s.fps);
+  const callStatus = budgetTone(s.calls, 250);
+  const triStatus = budgetTone(s.triangles, 300_000);
+  const lightStatus = budgetTone(s.lights, 4);
+
   return (
     <div
       data-dev-panel
-      style={{
-        position: "fixed",
-        // default top center: the game's HUD owns the corners
-        ...(drag.at
+      data-minimized={s.minimized}
+      style={
+        drag.at
           ? { left: drag.at[0], top: drag.at[1] }
-          : { top: 8, left: "50%", transform: "translateX(-50%)" }),
-        zIndex: 9999,
-        maxHeight: "90vh",
-        maxWidth: 560,
-        overflowY: "auto",
-        padding: "6px 10px",
-        font: "12px monospace",
-        color: "#0f0",
-        background: "rgba(0,0,0,0.75)",
-        borderRadius: 6,
-      }}
+          : { top: 8, left: "50%", transform: "translateX(-50%)" }
+      }
     >
       <div
+        className="dp-header"
         onPointerDown={drag.onPointerDown}
-        title="drag to move; ` hides"
-        style={{ cursor: "move", userSelect: "none" }}
+        title="Drag to move · ` hides"
       >
-        <div>
-          {s.fps} fps · {s.calls} calls · {(s.triangles / 1000).toFixed(0)}k
-          tris
+        <div className="dp-title">
+          <span className="dp-dot" data-tone={fpsStatus} />
+          <span>Dev</span>
+          {s.minimized && (
+            <span className="dp-pill-stat">
+              {s.fps} fps · {s.calls} calls · {(s.triangles / 1000).toFixed(0)}k
+            </span>
+          )}
+        </div>
+        <div
+          className="dp-header-actions"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
           {drag.at && (
             <button
               type="button"
-              onPointerDown={(e) => e.stopPropagation()}
+              className="dp-icon-btn"
+              title="Re-center panel"
               onClick={() => patch({ at: null })}
-              style={{ marginLeft: 8 }}
             >
-              re-center
+              ⌖
             </button>
           )}
-        </div>
-        <div>cam {s.camera}</div>
-        <div>
-          {s.geometries} geo · {s.textures} tex · {s.lights} lights ·{" "}
-          {s.objects} objects
+          <button
+            type="button"
+            className="dp-icon-btn"
+            aria-label={s.minimized ? "Expand dev panel" : "Minimize dev panel"}
+            title={s.minimized ? "Expand" : "Minimize"}
+            onClick={() => patch({ minimized: !s.minimized })}
+          >
+            {s.minimized ? "+" : "–"}
+          </button>
+          <button
+            type="button"
+            className="dp-icon-btn"
+            aria-label="Close dev panel"
+            title="Close (`)"
+            onClick={() => patch({ open: false })}
+          >
+            ×
+          </button>
         </div>
       </div>
-      <GoSection onGo={onGo} onGame={onGame} />
-      <Section title="view">
-        <Toggle name="wireframe" label="wireframe" />
-        <Toggle name="freeCam" label="free cam" />
-        <Toggle name="helpers" label="grid + axes" />
-        <Toggle name="halfRes" label="half res" />
-        <Toggle name="paused" label="pause" />
-        <button type="button" onClick={screenshot}>
-          screenshot
-        </button>
-        <CamOverrideControl />
-      </Section>
-      <GameSection coins={save.coins} save={save} onCoins={onCoins} />
-      <RenderSection />
-      <SceneTree />
-      <Inspector />
-      <NetLog />
+
+      {!s.minimized && (
+        <>
+          <div
+            className="dp-stats"
+            onPointerDown={drag.onPointerDown}
+            title="Drag to move · budgets shown for low tier"
+          >
+            <div className="dp-stat-grid">
+              <div className="dp-stat" data-tone={fpsStatus}>
+                <span className="dp-stat-label">FPS</span>
+                <span className="dp-stat-value">{s.fps}</span>
+              </div>
+              <div className="dp-stat" data-tone={callStatus}>
+                <span className="dp-stat-label">Calls /250</span>
+                <span className="dp-stat-value">{s.calls}</span>
+              </div>
+              <div className="dp-stat" data-tone={triStatus}>
+                <span className="dp-stat-label">Tris /300k</span>
+                <span className="dp-stat-value">
+                  {(s.triangles / 1000).toFixed(0)}k
+                </span>
+              </div>
+              <div className="dp-stat" data-tone={lightStatus}>
+                <span className="dp-stat-label">Lights /4</span>
+                <span className="dp-stat-value">{s.lights}</span>
+              </div>
+            </div>
+            <div className="dp-meta-line">
+              <span>cam {s.camera || "—"}</span>
+              <span>
+                {s.geometries} geo · {s.textures} tex · {s.objects} obj
+              </span>
+            </div>
+          </div>
+
+          <nav className="dp-tabs" aria-label="Dev panel sections">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="dp-tab"
+                data-active={activeTab === t.id}
+                onClick={() => patch({ tab: t.id })}
+              >
+                <span>{t.label}</span>
+                {t.id === "scene" && s.selection && (
+                  <span className="dp-badge" title="Object selected" />
+                )}
+              </button>
+            ))}
+          </nav>
+
+          <div className="dp-body">
+            {activeTab === "go" && <GoSection onGo={onGo} onGame={onGame} />}
+            {activeTab === "view" && (
+              <>
+                <Section title="Display & camera">
+                  <div className="dp-row">
+                    <Toggle name="wireframe" label="Wireframe" />
+                    <Toggle name="freeCam" label="Free cam" />
+                    <Toggle name="helpers" label="Grid + axes" />
+                    <Toggle name="halfRes" label="Half res" />
+                    <Toggle name="paused" label="Pause" />
+                  </div>
+                  <div className="dp-row">
+                    <button
+                      type="button"
+                      className="dp-btn dp-btn-accent"
+                      onClick={screenshot}
+                    >
+                      Screenshot PNG
+                    </button>
+                    <CopyButton label="Copy cam pos" getText={() => s.camera} />
+                  </div>
+                </Section>
+                <Section title="Camera framing">
+                  <CamOverrideControl />
+                </Section>
+              </>
+            )}
+            {activeTab === "player" && (
+              <PlayerSection coins={save.coins} save={save} onCoins={onCoins} />
+            )}
+            {activeTab === "render" && <RenderSection />}
+            {activeTab === "scene" && (
+              <>
+                <SceneTree />
+                <Inspector />
+              </>
+            )}
+            {activeTab === "net" && <NetLog />}
+          </div>
+        </>
+      )}
     </div>
   );
 }

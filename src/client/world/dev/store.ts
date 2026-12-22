@@ -5,6 +5,21 @@
 import { useSyncExternalStore } from "react";
 import type * as THREE from "three";
 
+export type DevTab = "go" | "view" | "player" | "render" | "scene" | "net";
+
+export const DEV_TABS: readonly DevTab[] = [
+  "go",
+  "view",
+  "player",
+  "render",
+  "scene",
+  "net",
+];
+
+function isDevTab(value: unknown): value is DevTab {
+  return typeof value === "string" && DEV_TABS.some((t) => t === value);
+}
+
 /** Readouts the probe samples twice a second. */
 export type DevStats = {
   fps: number;
@@ -15,11 +30,15 @@ export type DevStats = {
   textures: number;
   lights: number;
   objects: number;
+  player: string;
+  playerYaw: number;
 };
 
 /** Switches and layout, all remembered across reloads. */
 export type DevPrefs = {
   open: boolean;
+  minimized: boolean;
+  tab: DevTab;
   wireframe: boolean;
   freeCam: boolean;
   helpers: boolean;
@@ -43,10 +62,12 @@ export type DevState = DevStats &
     selection: Selection | null;
   };
 
-const PREFS_KEY = "daydaze:dev-panel";
+export const PREFS_KEY = "daydaze:dev-panel";
 
-const DEFAULT_PREFS: DevPrefs = {
+export const DEFAULT_PREFS: DevPrefs = {
   open: false,
+  minimized: false,
+  tab: "go",
   wireframe: false,
   freeCam: false,
   helpers: false,
@@ -66,11 +87,20 @@ export function parsePrefs(raw: string | null): DevPrefs {
     return prefs;
   }
   if (typeof parsed !== "object" || parsed === null) return prefs;
-  const flags = ["open", "wireframe", "freeCam", "helpers", "halfRes"] as const;
+  const flags = [
+    "open",
+    "minimized",
+    "wireframe",
+    "freeCam",
+    "helpers",
+    "halfRes",
+  ] as const;
   for (const key of flags) {
     const v: unknown = Reflect.get(parsed, key);
     if (typeof v === "boolean") prefs[key] = v;
   }
+  const tab: unknown = Reflect.get(parsed, "tab");
+  if (isDevTab(tab)) prefs.tab = tab;
   const closed: unknown = Reflect.get(parsed, "closed");
   if (Array.isArray(closed)) {
     prefs.closed = closed.filter((c): c is string => typeof c === "string");
@@ -110,6 +140,8 @@ const initialState = (): DevState => ({
   textures: 0,
   lights: 0,
   objects: 0,
+  player: "",
+  playerYaw: 0,
 });
 const listeners = new Set<() => void>();
 
@@ -123,12 +155,24 @@ export function patch(next: Partial<DevState>): void {
   state = { ...devState(), ...next };
   // the stats tick (twice a second) touches no prefs, so it never writes
   if (Object.keys(next).some((k) => PREF_KEYS.has(k))) {
-    const { open, wireframe, freeCam, helpers, halfRes, closed, at } = state;
+    const {
+      open,
+      minimized,
+      tab,
+      wireframe,
+      freeCam,
+      helpers,
+      halfRes,
+      closed,
+      at,
+    } = state;
     try {
       localStorage.setItem(
         PREFS_KEY,
         JSON.stringify({
           open,
+          minimized,
+          tab,
           wireframe,
           freeCam,
           helpers,
@@ -142,6 +186,15 @@ export function patch(next: Partial<DevState>): void {
     }
   }
   for (const fn of listeners) fn();
+}
+
+/** Resets layout, tab and view switches back to defaults (keeping panel open). */
+export function resetPrefs(): void {
+  patch({
+    ...DEFAULT_PREFS,
+    open: true,
+    paused: false,
+  });
 }
 
 export function subscribe(fn: () => void): () => void {

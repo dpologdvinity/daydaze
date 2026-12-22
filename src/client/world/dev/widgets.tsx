@@ -1,7 +1,10 @@
-// Small building blocks for the dev panel: a fold-away section, a dropdown
-// that fires on choosing, and the hour format. Development only.
-import type { ReactNode } from "react";
+// Small building blocks for the dev panel: fold-away section, dropdown,
+// toggle chip, slider, copy button, hour format and budget status tones.
+// Development only.
+import { useEffect, useState, type ReactNode } from "react";
 import { devState, patch, useDev } from "./store.ts";
+
+export type Tone = "good" | "warn" | "bad" | "neutral";
 
 /** 21.5 as "21:30". */
 export function formatHour(h: number): string {
@@ -9,42 +12,64 @@ export function formatHour(h: number): string {
   return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
+/** Color tone for a readout against the low-tier performance budget. */
+export function fpsTone(fps: number): Tone {
+  if (fps <= 0) return "neutral";
+  if (fps >= 55) return "good";
+  if (fps >= 30) return "warn";
+  return "bad";
+}
+
+export function budgetTone(value: number, limit: number): Tone {
+  if (value <= 0) return "neutral";
+  if (value > limit * 1.25) return "bad";
+  if (value > limit) return "warn";
+  return "good";
+}
+
 /** A titled block that folds shut on a click; folded titles are remembered. */
 export function Section({
   title,
+  count,
+  right,
   children,
 }: {
   title: string;
+  count?: number;
+  right?: ReactNode;
   children: ReactNode;
 }) {
   const { closed } = useDev();
   const open = !closed.includes(title);
   return (
-    <section style={{ marginTop: 4 }}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => {
-          const now = devState().closed;
-          patch({
-            closed: open ? [...now, title] : now.filter((t) => t !== title),
-          });
-        }}
-        style={{
-          all: "unset",
-          cursor: "pointer",
-          color: "#8f8",
-          fontWeight: "bold",
-        }}
+    <section className="dp-section">
+      <div
+        className="dp-row"
+        style={{ justifyContent: "space-between", flexWrap: "nowrap" }}
       >
-        {open ? "▾" : "▸"} {title}
-      </button>
-      {open && <div style={{ paddingLeft: 12 }}>{children}</div>}
+        <button
+          type="button"
+          className="dp-section-toggle"
+          aria-expanded={open}
+          onClick={() => {
+            const now = devState().closed;
+            patch({
+              closed: open ? [...now, title] : now.filter((t) => t !== title),
+            });
+          }}
+        >
+          <span>{open ? "▾" : "▸"}</span>
+          <span>{title}</span>
+          {count !== undefined && <span className="dp-muted">({count})</span>}
+        </button>
+        {right}
+      </div>
+      {open && <div className="dp-section-body">{children}</div>}
     </section>
   );
 }
 
-/** A dropdown that fires on choosing, then resets to its label. */
+/** A labeled dropdown that fires on choosing, then resets to its prompt. */
 export function Pick({
   label,
   options,
@@ -55,21 +80,28 @@ export function Pick({
   onPick: (value: string) => void;
 }) {
   return (
-    <select
-      aria-label={label}
-      value=""
-      onChange={(e) => onPick(e.target.value)}
-      style={{ marginRight: 8, maxWidth: 110 }}
-    >
-      <option value="">{label}…</option>
-      {options.map((o) => (
-        <option key={o}>{o}</option>
-      ))}
-    </select>
+    <label className="dp-field">
+      <span className="dp-label">{label}</span>
+      <select
+        aria-label={label}
+        className="dp-select"
+        value=""
+        onChange={(e) => {
+          if (e.target.value) onPick(e.target.value);
+        }}
+      >
+        <option value="">Choose {label}…</option>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
-/** A checkbox bound to one of the panel's boolean switches. */
+/** A checkbox chip bound to one of the panel's boolean switches. */
 export function Toggle({
   name,
   label,
@@ -77,15 +109,90 @@ export function Toggle({
   name: "wireframe" | "freeCam" | "helpers" | "halfRes" | "paused";
   label: string;
 }) {
-  const s = useDev();
+  const checked = useDev()[name];
   return (
-    <label style={{ marginRight: 8 }}>
+    <label className="dp-chip" data-checked={checked}>
       <input
         type="checkbox"
-        checked={s[name]}
+        checked={checked}
         onChange={(e) => patch({ [name]: e.target.checked })}
-      />{" "}
-      {label}
+      />
+      <span>{label}</span>
     </label>
+  );
+}
+
+/** A clean labeled slider row with tabular numeric readout. */
+export function SliderRow({
+  label,
+  min,
+  max,
+  step,
+  value,
+  display,
+  onChange,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  display?: string;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <label className="dp-slider-row">
+      <span className="dp-label">{label}</span>
+      <input
+        type="range"
+        className="dp-range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      <span className="dp-mono" style={{ textAlign: "right", fontSize: 10.5 }}>
+        {display ?? value.toFixed(2)}
+      </span>
+    </label>
+  );
+}
+
+/** Copies text returned by `getText` and flashes "Copied" briefly. */
+export function CopyButton({
+  label,
+  title,
+  className = "dp-btn dp-btn-sm",
+  getText,
+}: {
+  label: string;
+  title?: string;
+  className?: string;
+  getText: () => string;
+}) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1200);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      className={className}
+      data-active={copied}
+      title={title}
+      onClick={() => {
+        const text = getText();
+        if (!text) return;
+        void navigator.clipboard
+          ?.writeText(text)
+          .then(() => setCopied(true))
+          .catch(() => {});
+      }}
+    >
+      {copied ? "Copied" : label}
+    </button>
   );
 }
