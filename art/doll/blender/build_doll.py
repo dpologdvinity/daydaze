@@ -240,13 +240,16 @@ if SEX == "female":
 
 def _eye_spacing():
     """MakeHuman has no sideways eye target: move the skin around each eye
-    outward (+x for the left eye), easing out with its distance to the helper
-    eyeball's center, so +1 sets the eyes wider and -1 closer. The helper
-    eyeball's vertices move with it, which build_eyes reads for the real ones."""
+    outward (+x for the left eye), so +1 sets the eyes wider and -1 closer.
+    Everything within 3 cm of the eye (lids, lashes) moves rigidly, and
+    build_eyes gives the eyeballs the skin's shift."""
     out = np.zeros_like(P)
     for side, sign in (("l", 1.0), ("r", -1.0)):
         eye = sorted({i for f in FACES[f"helper-{side}-eye"] for i in f})
-        out[:, 0] += sign * 0.06 * _falloff(P, P[eye].mean(axis=0), 0.8)
+        # rigid within 3 cm (lids, lashes, the helper eyeball), easing out to 8
+        d = np.linalg.norm(P - P[eye].mean(axis=0), axis=1)
+        t = np.clip((d - 0.3) / 0.5, 0, 1)
+        out[:, 0] += sign * 0.06 * (1 - t * t * (3 - 2 * t))
     return out
 
 
@@ -265,9 +268,9 @@ KEYS = {
     "chinHeight": -target("chin/chin-height-decr.target") * 0.65,
     "chinDepth": -target("chin/chin-prominent-decr.target") * 0.65,
     "faceWidth": -target("head/head-scale-horiz-decr.target") * 0.5,
-    "lipCorners": target("mouth/mouth-angles-up.target") * 0.7,
-    "upperLip": target("mouth/mouth-upperlip-volume-incr.target") * 0.7,
-    "lowerLip": target("mouth/mouth-lowerlip-volume-incr.target") * 0.7,
+    "lipCorners": target("mouth/mouth-angles-up.target"),
+    "upperLip": target("mouth/mouth-upperlip-volume-incr.target"),
+    "lowerLip": target("mouth/mouth-lowerlip-volume-incr.target"),
     "eyeSpacing": _eye_spacing(),
     "eyeHeight": pair("eyes/{s}-eye-trans-up.target") * 0.7,
     "foreheadHeight": -target("forehead/forehead-scale-vert-decr.target") * 0.65,
@@ -951,7 +954,7 @@ def shape_keys(ob, src):
         k.data.foreach_set("co", (base + d[src]).ravel())
 
 
-def build_eyes():
+def build_eyes(body):
     """Eyeballs (iris painted on a front planar UV) and glossy corneas.
     One mesh, skinned to lEye/rEye, so both eyes are two draw calls."""
     bm = bmesh.new()
@@ -990,16 +993,21 @@ def build_eyes():
     for v in me.vertices:
         (gl if v.co.x > 0 else gr).add([v.index], 1.0, "REPLACE")
     # The eyeballs follow the face keys that move the eye sockets, rigidly:
-    # each ball takes the shift of its helper eyeball (build_doll's KEYS).
+    # each ball takes the shift of the lids around it (the body's own keys).
     ob.shape_key_add(name="Basis")
+    skin = np.array([v.co[:] for v in body.data.vertices])
     for name in ("eyeSpacing", "eyeHeight"):
         k = ob.shape_key_add(name=name, from_mix=False)
         k.slider_min = -1
         k.value = 0
+        delta = np.array([c.co[:] for c in body.data.shape_keys.key_blocks[name].data]) - skin
+        # the lids carry the full shift; the socket skin around them less
+        mag = np.linalg.norm(delta, axis=1)
         shift = {}
-        for side in "lr":
-            helper = sorted({i for f in FACES[f"helper-{side}-eye"] for i in f})
-            shift[side == "l"] = KB[name][helper].mean(axis=0)
+        for eye in ("lEye", "rEye"):
+            near = np.linalg.norm(skin - np.array(JB[eye]), axis=1) < 0.016
+            lids = near & (mag > 0.8 * mag[near].max())
+            shift[eye == "lEye"] = delta[lids].mean(axis=0)
         k.data.foreach_set(
             "co",
             np.array([v.co[:] + shift[v.co.x > 0] for v in me.vertices]).ravel(),
@@ -1119,7 +1127,7 @@ def main():
     if os.environ.get("SKIN_ONLY"):
         return
     smooth(body)
-    eyes = build_eyes()
+    eyes = build_eyes(body)
     bind(body, rig)
     bind(eyes, rig)
     meta = {
@@ -1146,6 +1154,13 @@ def main():
             bind(ob, rig)
             kind, name = ob.name.split("_", 1)
             export(rig, [ob], f"{kind.lower()}-{name}{SUFFIX}")
+        return
+    if os.environ.get("BODY_ONLY"):
+        # the near body and its eyes alone (not the far body, whose tuck keys
+        # need every outfit built): for a quick look at a face-key change
+        body["doll"] = json.dumps(meta)
+        os.makedirs(OUT_DIR, exist_ok=True)
+        export(rig, [body, eyes], f"body{SUFFIX}")
         return
     hair_only = bool(os.environ.get("HAIR_ONLY"))
     # OUTFIT_ONLY=1 rebuilds the body and outfits without the (slow) hair

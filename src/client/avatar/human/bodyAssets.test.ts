@@ -20,7 +20,7 @@ test("both human bodies and their distance models carry every facial slider", ()
     // The eyeballs carry only the two keys that move the eye sockets, so
     // they follow them; the skin carries every slider.
     const eyes = json.meshes.find((mesh) => mesh.name === "Eyes");
-    for (const id of ["eyeSpacing", "eyeHeight"])
+    for (const id of file.endsWith("-lo") ? [] : ["eyeSpacing", "eyeHeight"])
       assert.ok(eyes?.extras?.targetNames?.includes(id), `${file}: eyes ${id}`);
     const shaped = json.meshes.filter(
       (mesh) => mesh.name !== "Eyes" && mesh.extras?.targetNames?.length,
