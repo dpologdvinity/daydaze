@@ -134,7 +134,13 @@ import {
   releaseIris,
   sharedLashes,
 } from "./faceCanvas.ts";
-import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
+import {
+  addLashCoverage,
+  addSkinScatter,
+  addTuck,
+  addTuckHide,
+  TUCK_HIDE,
+} from "./skinShading.ts";
 import { takeTucks, TuckField, type Tucks } from "./tucks.ts";
 import { Jewelry, readAnchors } from "./Jewelry.tsx";
 import { WornJewelry } from "./WornJewelry.tsx";
@@ -548,37 +554,44 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       shader.uniforms.uHideShin = shinHide;
       shader.uniforms.uTuck = { value: tuck.texture };
       shader.uniforms.uTuckBase = tuckBase;
+      shader.uniforms.uTuckHide = { value: TUCK_HIDE };
       shader.vertexShader = addTuck(shader.vertexShader).replace(
         "void main() {",
         "attribute vec2 aShin;\nvarying vec2 vShin;\nvoid main() {\nvShin = aShin;",
       );
-      shader.fragmentShader = addSkinScatter(
-        shader.fragmentShader.replace(
-          "void main() {",
-          "varying vec2 vShin;\nuniform vec2 uHideShin;\nvoid main() {\nif (dot(vShin, uHideShin) > 0.25) discard;",
+      // the skin a worn garment covers is dropped, never moved: clothes fit
+      // the body, the body keeps its shape under them
+      shader.fragmentShader = addTuckHide(
+        addSkinScatter(
+          shader.fragmentShader.replace(
+            "void main() {",
+            "varying vec2 vShin;\nuniform vec2 uHideShin;\nvoid main() {\nif (dot(vShin, uHideShin) > 0.25) discard;",
+          ),
         ),
       );
     };
-    skin.customProgramCacheKey = () => "doll-skin-shin-scatter-tuck";
+    skin.customProgramCacheKey = () => "doll-skin-shin-scatter-tuck-hide";
     // shadow maps draw with depth (and point-light distance) materials, which
-    // don't share the skin's patch: give them the tuck too, or untucked skin
-    // poking past the cloth would shade the clothes over it
+    // don't share the skin's patch: hide the covered skin there too, or it
+    // would shade the clothes over it
     const tucked = <M extends THREE.Material>(material: M, key: string): M => {
       material.onBeforeCompile = (shader) => {
         shader.uniforms.uTuck = { value: tuck.texture };
         shader.uniforms.uTuckBase = tuckBase;
+        shader.uniforms.uTuckHide = { value: TUCK_HIDE };
         shader.vertexShader = addTuck(shader.vertexShader);
+        shader.fragmentShader = addTuckHide(shader.fragmentShader);
       };
       material.customProgramCacheKey = () => key;
       return material;
     };
     const skinDepth = tucked(
       new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }),
-      "doll-skin-depth-tuck",
+      "doll-skin-depth-tuck-hide",
     );
     const skinDistance = tucked(
       new THREE.MeshDistanceMaterial(),
-      "doll-skin-distance-tuck",
+      "doll-skin-distance-tuck-hide",
     );
     const lashes = new THREE.MeshStandardMaterial({
       color: "#0d0609",

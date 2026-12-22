@@ -58,26 +58,49 @@ export function addLashCoverage(fragmentShader: string): string {
   return insert(fragmentShader, "#include <alphatest_fragment>", COVERAGE);
 }
 
-/** The worn garments' tucks (tucks.ts `TuckField`): one texel per vertex,
- * the body shown starting at texel `uTuckBase`, added before morphs and
- * skinning as the tuck morph targets were. */
+/** A garment's tuck key marks the body skin it covers (doll_outfits.py
+ * `tuck`: covered skin sits `TUCK`, 3 cm, along its inward normal; nothing
+ * else moves). A vertex whose summed offset is at least this long (meters)
+ * is hidden; the threshold only has to clear the 2 mm quantization. */
+export const TUCK_HIDE = 0.01;
+
+/* The body never moves to fit a garment: the garment is fitted to the
+ * body in Blender, and the skin it covers is dropped in the fragment
+ * shader. The vertex shader reads the vertex's summed tuck from the
+ * texture (texel gl_VertexID + uTuckBase, the body shown) and flags it. */
 const TUCK_PARS = `uniform highp sampler2D uTuck;
 uniform int uTuckBase;
+uniform float uTuckHide;
+varying float vTuckHide;
 `;
 const TUCK = `
 {
   int tuckTexel = gl_VertexID + uTuckBase;
   int tuckWidth = textureSize( uTuck, 0 ).x;
-  transformed += texelFetch( uTuck, ivec2( tuckTexel % tuckWidth, tuckTexel / tuckWidth ), 0 ).xyz;
+  vTuckHide = step( uTuckHide, length( texelFetch( uTuck, ivec2( tuckTexel % tuckWidth, tuckTexel / tuckWidth ), 0 ).xyz ) );
 }
 `;
+const TUCK_HIDE_PARS = `varying float vTuckHide;
+`;
+const TUCK_HIDE_FRAG = `
+if ( vTuckHide > 0.5 ) discard;`;
 
-/** Adds the worn tucks to a standard material's vertex shader. */
+/** Flags the skin the worn garments cover in a material's vertex shader. */
 export function addTuck(vertexShader: string): string {
   return insert(
     insert(vertexShader, "#include <common>", TUCK_PARS),
     "#include <begin_vertex>",
     "",
     TUCK,
+  );
+}
+
+/** Drops that skin in the matching fragment shader (color, depth, distance). */
+export function addTuckHide(fragmentShader: string): string {
+  return insert(
+    insert(fragmentShader, "void main() {", TUCK_HIDE_PARS),
+    "void main() {",
+    "",
+    TUCK_HIDE_FRAG,
   );
 }

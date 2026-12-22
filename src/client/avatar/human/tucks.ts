@@ -1,14 +1,16 @@
 /**
  * Garment tucks without morph targets (#590).
  *
- * Each garment's `tuck_<garment>` shape key sinks the skin it covers
- * (doll_outfits.py `tuck`). As morph targets they all sat in the body's morph
+ * Each garment's `tuck_<garment>` shape key marks the skin it covers
+ * (doll_outfits.py `tuck`: covered vertices sit 3 cm in, the rest stay). As morph targets they all sat in the body's morph
  * texture, which three.js uploads whole, worn or not: 118 tucks made it
  * ~72 MB, growing with every garment. Instead the tucks leave the body's
  * morph attributes when it loads (`takeTucks`, once per geometry, kept as
  * sparse CPU arrays), and each doll sums the few it wears into one small
- * float texture (`TuckField`) that the skin shader adds before skinning
- * (skinShading.ts `addTuck`). The sum is what the morph influences of 1 did.
+ * float texture (`TuckField`). The skin shader does not move the skin by
+ * it: a garment never changes the body. It drops the skin whose summed
+ * offset is at least `TUCK_HIDE` long (skinShading.ts `addTuck`,
+ * `addTuckHide`), so only the garment shows there.
  */
 import * as THREE from "three";
 

@@ -3,9 +3,8 @@
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/test_outfits.py
 
 Arm holes and hems are cut where a field crosses a limit (clip), so they are
-smooth curves and flat lines instead of rows of teeth; the leg skin that
-garments draw in to the leg's axis (LEG_SHARE) must never be drawn past it
-by the garments worn together. Under a jacket every top is pressed in to
+smooth curves and flat lines instead of rows of teeth; a garment's tuck key
+only marks the skin it covers (the body never moves for it). Under a jacket every top is pressed in to
 UNDER and every jacket stands OVER off the skin (layer), a downloaded
 bottom's waistband sits within BELT of the skin in every body shape, cloth
 staying over a shoe clears it by OVER_SHOE (over_shoe), straight jeans
@@ -62,11 +61,6 @@ assert ends == {(1.5, 0.0, 0.0), (1.5, 1.0, 0.0)}, f"shared cut edge was split: 
 push = outfits.roomy(0.7, 0.9, 0.022, 0.01)
 assert np.isclose(push(0.5), 0.022) and np.isclose(push(1.0), 0.01) and 0.01 < push(0.8) < 0.022
 
-# the leg-pull shares of garments that can be worn on the same skin stay under 1
-share = outfits.LEG_SHARE
-for stack in (("Bottom", "Legwear", "Shoes"), ("Bottom", "Legwear", "Top", "Outer"), ("Dress", "Legwear", "Shoes")):
-    total = sum(share[k] for k in stack)
-    assert total < 1, f"{stack} draws the skin {total} of the way in: past the axis it shows through"
 # the skirt's thigh weights ease across the midline: a hem point on the left
 # edge stays on the left thigh, one on the midline shares, and the leg total
 # is never changed
@@ -386,5 +380,55 @@ for box, why in ((low_box + (0, 0, 0.06), "a flat shoe"), (low_box + (0, 0, 0.04
 pair = np.array([[0.1, -0.08, 0.07005], [0.1, -0.08, 0.06995]])
 step = footwear.tuck_foot(foot_ctx, pair, low_box)
 assert np.linalg.norm(step[0] - step[1]) < 0.002, f"the pull jumps {np.linalg.norm(step[0] - step[1]) * 1000:.1f} mm at the ankle's height"
+
+# A garment's tuck key marks the skin it covers and moves nothing else: a band
+# of cloth round a ball body covers the skin under it (cloth 8 mm off the
+# skin, or 5 mm inside it where the body pokes through), not the skin past
+# its edges, nor the ring within MARGIN inside them; a MakeHuman "deleted"
+# vertex with no cloth near it stays. Marked skin carries exactly TUCK along
+# its inward normal (the client hides it, skinShading.ts TUCK_HIDE).
+def band(name, radius, low, high):
+    bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=high - low, location=(0, 0, (low + high) / 2), end_fill_type="NOTHING")
+    ob = bpy.context.active_object
+    bpy.ops.object.transform_apply(location=True)
+    ob.name = name
+    return ob
+
+
+def marked(body, name):
+    basis = np.array([v.co[:] for v in body.data.vertices])
+    key = outfits.read_key(body.data.shape_keys.key_blocks[f"tuck_{name}"], len(basis))
+    return np.linalg.norm(key - basis, axis=1)
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+skin = ball("Body", 0.15, keys=True)
+heights = np.array([v.co.z for v in skin.data.vertices]) - 1.2
+src = np.arange(len(skin.data.vertices))
+wide = band("Top_wide", 0.158, 1.15, 1.25)  # covers the equator ring and the next ring up and down
+outfits.tuck(None, skin, src, wide, "wide")
+got = marked(skin, "wide")
+under = np.abs(heights) < 0.035  # equator and the rings 2.9 cm from it: 2.1 cm inside the band's edges
+past = np.abs(heights) > 0.055
+assert np.allclose(got[under], outfits.TUCK, atol=outfits.GRID * 2), f"skin under the band not marked: {got[under]}"
+assert (got[past] == 0).all(), f"skin past the band's edge marked: {got[past][got[past] > 0]}"
+tight = band("Top_tight", 0.158, 1.16, 1.24)  # the rings 2.9 cm out are now 1.1 cm inside the edges: within MARGIN
+outfits.tuck(None, skin, src, tight, "tight")
+got = marked(skin, "tight")
+rim = (np.abs(heights) > 0.02) & (np.abs(heights) < 0.035)
+assert (got[np.abs(heights) < 0.01] > 0).all(), "the equator under the tight band is not marked"
+assert (got[rim] == 0).all(), f"skin within MARGIN of the band's edge marked: {got[rim][got[rim] > 0]}"
+inside = band("Top_inside", 0.145, 1.15, 1.25)  # cloth 5 mm inside the skin: the skin pokes through, so it is covered
+outfits.tuck(None, skin, src, inside, "inside")
+assert (marked(skin, "inside")[np.abs(heights) < 0.01] > 0).all(), "skin poking through the cloth is not marked"
+pole = int(np.argmax(heights))
+wide["deleted"] = [int(src[pole])]
+outfits.tuck(None, skin, src, wide, "wide-deleted")
+assert marked(skin, "wide-deleted")[pole] == 0, "a deleted vertex with no cloth near it was hidden"
+for name in ("wide", "tight", "inside", "wide-deleted"):
+    key = outfits.read_key(skin.data.shape_keys.key_blocks[f"tuck_{name}"], len(heights))
+    basis = np.array([v.co[:] for v in skin.data.vertices])
+    out = np.linalg.norm(key - (0, 0, 1.2), axis=1) - np.linalg.norm(basis - (0, 0, 1.2), axis=1)
+    assert (out <= outfits.GRID).all(), f"tuck_{name} moved skin outward"
 
 print("test_outfits: ok")
