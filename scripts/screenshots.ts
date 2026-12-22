@@ -5372,142 +5372,168 @@ if (process.argv[2] === "--list-spots") {
       "--enable-unsafe-swiftshader",
     ],
   });
-  for (const shot of run) {
-    // a phone shot needs touch on, so the stick shows and pointer:coarse matches
-    const page = await browser.newPage({
-      viewport: shot.viewport ?? { width: 1280, height: 800 },
-      isMobile: shot.touch ?? false,
-      hasTouch: shot.touch ?? false,
-    });
-    page.setDefaultTimeout(120_000);
-    page.on("pageerror", (e) => console.error("page error:", e.message));
-    // a fresh save would show the first-visit walkthrough in every shot
-    await page.addInitScript(() => {
-      const key = "daydaze-save-v1";
-      const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-      const save: Record<string, unknown> =
-        typeof parsed === "object" && parsed !== null
-          ? Object.fromEntries(Object.entries(parsed))
-          : {};
-      if (!("onboarded" in save))
-        localStorage.setItem(key, JSON.stringify({ ...save, onboarded: true }));
-    });
-    const started = Date.now();
-    await page.setViewportSize(shot.viewport ?? { width: 1280, height: 800 });
-    const still = shot.live ? "" : "&still=1";
-    // the low tier unless the shot picks its own (quality=high)
-    const tier = shot.query.includes("quality=") ? "" : "quality=low";
-    // the lineup page renders its still frames on its own: no tier flag
-    // Keep city captures repeatable across calendar days.
-    const params = new URLSearchParams(shot.query);
-    // (a held storm event brings its own weather, so it is left unpinned)
-    const weather =
-      params.get("room") === "city" &&
-      !params.has("weather") &&
-      !params.has("storm")
-        ? "&weather=clear"
-        : "";
-    const url = shot.lineup
-      ? `${BASE}/src/client/avatar/lineup.html?human=1&still=1&${shot.query}`
-      : `${BASE}/?${tier}${still}&${shot.query}${weather}`;
-    if (shot.before) await shot.before(page);
-    await page.goto(url, { timeout: 300_000 });
-    if (shot.act) await shot.act(page);
-    const canvas = page.getByRole("img", { name: "3D room view" });
-    let last = "";
-    let calls: number;
-    let triangles: number;
-    if (shot.lineup) {
-      // models load lazily; the page flags itself once every doll is drawn
-      await page.waitForFunction(
-        () => document.body.dataset.ready === "true",
-        null,
-        { timeout: 600_000 },
-      );
-      last = await page.evaluate(() => document.body.dataset.frames ?? "");
-      const scene = sceneStats(
-        await page.evaluate(() => document.body.dataset.stats ?? ""),
-      );
-      calls = scene.calls;
-      triangles = scene.tris;
-    } else {
-      await expect(canvas).toHaveAttribute("data-frames", /\d+/, {
-        timeout: 600_000,
+  const failed: string[] = [];
+  try {
+    for (const shot of run) {
+      // a fresh context per shot keeps cookies, storage and permissions isolated;
+      // a phone shot needs touch on, so the stick shows and pointer:coarse matches
+      const context = await browser.newContext({
+        viewport: shot.viewport ?? { width: 1280, height: 800 },
+        isMobile: shot.touch ?? false,
+        hasTouch: shot.touch ?? false,
       });
-      if (await page.locator("canvas[data-avatar]").count()) {
-        await expect(page.locator("canvas")).toHaveAttribute(
-          "data-avatar",
-          "ready",
-          { timeout: 300_000 },
-        );
-      }
-      // wait until the demand loop has rendered and then gone quiet for 8 s
-      let quietSince = Date.now();
-      while (Date.now() - quietSince < 8000) {
-        await page.waitForTimeout(1000);
-        const frames =
-          (await page
-            .locator("canvas")
-            .getAttribute("data-frames")
-            .catch(() => null)) ?? "";
-        if (frames !== last) {
-          last = frames;
-          quietSince = Date.now();
-        }
-        if (Date.now() - started > 600_000) break;
-      }
-      // renderer stats for the first frames: draw calls and triangles
-      calls = Number(await canvas.getAttribute("data-calls"));
-      triangles = Number(await canvas.getAttribute("data-triangles"));
-    }
-    if (shot.name.startsWith("closet-")) {
-      // Native lazy loading follows the drawer's scroll position. Give the
-      // visible tiles time to load before capturing the final pose.
-      await page.waitForFunction(
-        () => {
-          const drawer = document.querySelector(".dressing");
-          if (!drawer) return true;
-          const { top, bottom } = drawer.getBoundingClientRect();
-          return Array.from(
-            drawer.querySelectorAll<HTMLImageElement>(
-              '[data-tiles="garment"] img',
-            ),
-          ).every((img) => {
-            const tile = img.closest("button")?.getBoundingClientRect();
-            return (
-              !tile ||
-              tile.height === 0 ||
-              tile.bottom <= top ||
-              tile.top >= bottom ||
-              (img.complete && img.naturalWidth > 0)
+      try {
+        const page = await context.newPage();
+        page.setDefaultTimeout(120_000);
+        page.on("pageerror", (e) => console.error("page error:", e.message));
+        // a fresh save would show the first-visit walkthrough in every shot
+        await page.addInitScript(() => {
+          const key = "daydaze-save-v1";
+          const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+          const save: Record<string, unknown> =
+            typeof parsed === "object" && parsed !== null
+              ? Object.fromEntries(Object.entries(parsed))
+              : {};
+          if (!("onboarded" in save))
+            localStorage.setItem(
+              key,
+              JSON.stringify({ ...save, onboarded: true }),
             );
+        });
+        const started = Date.now();
+        await page.setViewportSize(
+          shot.viewport ?? { width: 1280, height: 800 },
+        );
+        const still = shot.live ? "" : "&still=1";
+        // the low tier unless the shot picks its own (quality=high)
+        const tier = shot.query.includes("quality=") ? "" : "quality=low";
+        // the lineup page renders its still frames on its own: no tier flag
+        // Keep city captures repeatable across calendar days.
+        const params = new URLSearchParams(shot.query);
+        // (a held storm event brings its own weather, so it is left unpinned)
+        const weather =
+          params.get("room") === "city" &&
+          !params.has("weather") &&
+          !params.has("storm")
+            ? "&weather=clear"
+            : "";
+        const url = shot.lineup
+          ? `${BASE}/src/client/avatar/lineup.html?human=1&still=1&${shot.query}`
+          : `${BASE}/?${tier}${still}&${shot.query}${weather}`;
+        if (shot.before) await shot.before(page);
+        await page.goto(url, { timeout: 300_000 });
+        if (shot.act) await shot.act(page);
+        const canvas = page.getByRole("img", { name: "3D room view" });
+        let last = "";
+        let calls: number;
+        let triangles: number;
+        if (shot.lineup) {
+          // models load lazily; the page flags itself once every doll is drawn
+          await page.waitForFunction(
+            () => document.body.dataset.ready === "true",
+            null,
+            { timeout: 600_000 },
+          );
+          last = await page.evaluate(() => document.body.dataset.frames ?? "");
+          const scene = sceneStats(
+            await page.evaluate(() => document.body.dataset.stats ?? ""),
+          );
+          calls = scene.calls;
+          triangles = scene.tris;
+        } else {
+          await expect(canvas).toHaveAttribute("data-frames", /\d+/, {
+            timeout: 600_000,
           });
-        },
-        null,
-        { timeout: 120_000 },
-      );
+          if (await page.locator("canvas[data-avatar]").count()) {
+            await expect(page.locator("canvas")).toHaveAttribute(
+              "data-avatar",
+              "ready",
+              { timeout: 300_000 },
+            );
+          }
+          // wait until the demand loop has rendered and then gone quiet for 8 s
+          let quietSince = Date.now();
+          while (Date.now() - quietSince < 8000) {
+            await page.waitForTimeout(1000);
+            const frames =
+              (await page
+                .locator("canvas")
+                .getAttribute("data-frames")
+                .catch(() => null)) ?? "";
+            if (frames !== last) {
+              last = frames;
+              quietSince = Date.now();
+            }
+            if (Date.now() - started > 600_000) break;
+          }
+          // renderer stats for the first frames: draw calls and triangles
+          calls = Number(await canvas.getAttribute("data-calls"));
+          triangles = Number(await canvas.getAttribute("data-triangles"));
+        }
+        if (shot.name.startsWith("closet-")) {
+          // Native lazy loading follows the drawer's scroll position. Give the
+          // visible tiles time to load before capturing the final pose.
+          await page.waitForFunction(
+            () => {
+              const drawer = document.querySelector(".dressing");
+              if (!drawer) return true;
+              const { top, bottom } = drawer.getBoundingClientRect();
+              return Array.from(
+                drawer.querySelectorAll<HTMLImageElement>(
+                  '[data-tiles="garment"] img',
+                ),
+              ).every((img) => {
+                const tile = img.closest("button")?.getBoundingClientRect();
+                return (
+                  !tile ||
+                  tile.height === 0 ||
+                  tile.bottom <= top ||
+                  tile.top >= bottom ||
+                  (img.complete && img.naturalWidth > 0)
+                );
+              });
+            },
+            null,
+            { timeout: 120_000 },
+          );
+        }
+        // a live frame loop can make the capture wait a long time on SwiftShader
+        await page.screenshot({
+          path: `docs/screenshots/${shot.name}.png`,
+          timeout: 180_000,
+        });
+        const seconds = Math.round((Date.now() - started) / 1000);
+        console.log(
+          `${shot.name}: ${last} frames, ${calls} draw calls, ${triangles} triangles, ${seconds} s`,
+        );
+        if (process.env.SHOT_STATS) {
+          const stats = {
+            quality: new URL(url).searchParams.get("quality") ?? "low",
+            name: shot.name,
+            frames: Number(last),
+            calls,
+            triangles,
+            seconds,
+          };
+          appendFileSync(process.env.SHOT_STATS, `${JSON.stringify(stats)}\n`);
+        }
+      } catch (err) {
+        failed.push(shot.name);
+        const msg = err instanceof Error ? err.message : String(err);
+        if (process.env.GITHUB_ACTIONS) {
+          console.error(`::error::shot failed: ${shot.name}: ${msg}`);
+        } else {
+          console.error(`shot failed: ${shot.name}: ${msg}`);
+        }
+      } finally {
+        await context.close().catch(() => {});
+      }
     }
-    // a live frame loop can make the capture wait a long time on SwiftShader
-    await page.screenshot({
-      path: `docs/screenshots/${shot.name}.png`,
-      timeout: 180_000,
-    });
-    const seconds = Math.round((Date.now() - started) / 1000);
-    console.log(
-      `${shot.name}: ${last} frames, ${calls} draw calls, ${triangles} triangles, ${seconds} s`,
-    );
-    if (process.env.SHOT_STATS) {
-      const stats = {
-        quality: new URL(url).searchParams.get("quality") ?? "low",
-        name: shot.name,
-        frames: Number(last),
-        calls,
-        triangles,
-        seconds,
-      };
-      appendFileSync(process.env.SHOT_STATS, `${JSON.stringify(stats)}\n`);
-    }
-    await page.close();
+  } finally {
+    await browser.close();
   }
-  await browser.close();
+  if (failed.length > 0) {
+    console.error(`${failed.length} shot(s) failed: ${failed.join(", ")}`);
+    process.exitCode = 1;
+  }
 }
