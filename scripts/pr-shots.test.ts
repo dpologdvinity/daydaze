@@ -1,7 +1,14 @@
 // Tests for choosing which screenshot shots a pull request attaches.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
@@ -10,6 +17,7 @@ import {
   pickShots,
   pickSpotsFromDiff,
   pickableShots,
+  shotsForInput,
 } from "./pr-shots.ts";
 
 const KNOWN = [
@@ -346,7 +354,7 @@ test("every component under src/client/ui/ has a mapped shot or is explicitly al
 
 test("pickableShots keeps the known names pickShots can attach", () => {
   const got = pickableShots(
-    [...KNOWN, "unpickable-shot-example"],
+    [...KNOWN, "unmapped-shot-example"],
     ["pulse", "plaza", "Aquarium.tsx"],
   );
   assert.deepEqual(got.sort(), [
@@ -444,6 +452,41 @@ test("doll body GLBs and build scripts pick shots matching their asset category"
     pickShots(["art/doll/blender/test_refit_detail.py"], known),
     [],
   );
+});
+
+test("specialized doll build scripts select the shots for their asset category", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  for (const [script, expected] of [
+    [
+      "jewelry.py",
+      ["jewelry-sets", "jewelry-sets-men", "jewelry-necks", "jewelry-ears"],
+    ],
+    ["eyewear.py", ["glasses-1", "glasses-2", "glasses-men", "closet-glasses"]],
+    ["fitted_hats.py", ["doll-headwear", "doll-brimmed-hats"]],
+    [
+      "carried.py",
+      ["doll-bags", "doll-bags-men", "doll-carried-1", "doll-carried-men"],
+    ],
+    [
+      "mocap.py",
+      [
+        "walk-feminine-short",
+        "walk-swagger-short",
+        "doll-wear-dance",
+        "move-start",
+      ],
+    ],
+    [
+      "skin_detail.py",
+      ["doll-face", "doll-face-3q", "doll-face-men", "doll-face-deep"],
+    ],
+  ] as const) {
+    assert.deepEqual(
+      pickShots([`art/doll/blender/${script}`], known),
+      expected,
+      script,
+    );
+  }
 });
 
 test("other doll GLBs pick category-specific shots instead of generic wear lineups", () => {
@@ -603,4 +646,33 @@ test("pickSpotsFromDiff emits spot query tokens for changed city building ids", 
   assert.deepEqual(pickSpotsFromDiff(diff, ["bakery-ube", "patisserie-main"]), [
     "spot=bakery-ube&view=full",
   ]);
+});
+
+test("diff-aware selection puts changed city spots first and falls back without a match", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "daydaze-picker-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "city.diff");
+  const input = "src/game/city/layout.ts\0src/client/ui/CityMap.tsx\0";
+  const base = shotsForInput(input);
+
+  assert.deepEqual(shotsForInput(input, file), base);
+  writeFileSync(
+    file,
+    [
+      "diff --git a/src/game/city/layout.ts b/src/game/city/layout.ts",
+      '+  { id: "unknown-building" },',
+    ].join("\n"),
+  );
+  assert.deepEqual(shotsForInput(input, file), base);
+
+  writeFileSync(
+    file,
+    [
+      "diff --git a/src/game/city/layout.ts b/src/game/city/layout.ts",
+      '+  { id: "pixel-arcade" },',
+    ].join("\n"),
+  );
+  const withSpot = shotsForInput(input, file);
+  assert.equal(withSpot[0], "spot=pixel-arcade&view=full");
+  assert.deepEqual(withSpot.slice(1), base.slice(0, 5));
 });

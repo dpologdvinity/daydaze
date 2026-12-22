@@ -318,7 +318,7 @@ export function galleryMarkdown(
     const rawDetail = s
       ? `${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles${delta}${badge}`
       : delta.slice(3);
-    const detail = rawDetail ? `<br>${escapeHtml(rawDetail)}` : "";
+    const detail = rawDetail ? ["<br>", escapeHtml(rawDetail)].join("") : "";
     const url = escapeHtml(`${meta.base ?? ""}${f}`);
     const alt = escapeHtml(name);
     const label = escapeHtml(name.slice(prefix.length));
@@ -479,8 +479,9 @@ function parseDiff(text: string): ShotDiff | undefined {
   return undefined;
 }
 
-if (import.meta.main) {
-  const args = process.argv.slice(2);
+/** Render a gallery to README.md, or print it when links use a remote base. */
+export function runGallery(argv: readonly string[]): boolean {
+  const args = [...argv];
   let diffPath: string | undefined;
   const diffIdx = args.indexOf("--diff");
   if (diffIdx !== -1) {
@@ -513,10 +514,14 @@ if (import.meta.main) {
     });
     if (base) process.stdout.write(md);
     else writeFileSync(`${a}/README.md`, md);
-  } else {
-    console.error(
-      "usage: shot-plan.ts --gallery <dir> <ref> <sha> [base] [--diff <diff.json>]",
-    );
-    process.exit(2);
+    return true;
   }
+  return false;
+}
+
+if (import.meta.main && !runGallery(process.argv.slice(2))) {
+  console.error(
+    "usage: shot-plan.ts --gallery <dir> <ref> <sha> [base] [--diff <diff.json>]",
+  );
+  process.exit(2);
 }

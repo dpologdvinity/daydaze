@@ -934,7 +934,7 @@ export function pickSpotsFromDiff(
   return found.slice(0, MAX_SHOTS);
 }
 
-/** The shots to attach for these changed files, round-robined across files, deduplicated and capped. */
+/** The shots to attach for these changed files, selected round-robin, deduplicated and capped. */
 export function pickShots(
   files: readonly string[],
   known: readonly string[],
@@ -992,11 +992,8 @@ export function pickShots(
   return [...picked];
 }
 
-if (import.meta.main) {
-  const args = process.argv.slice(2);
-  const diffIdx = args.indexOf("--diff-file");
-  const diffPath = diffIdx !== -1 ? args[diffIdx + 1] : undefined;
-  const input = readFileSync(0, "utf8");
+/** Select shots from the CLI's path list and optional unified diff. */
+export function shotsForInput(input: string, diffPath?: string): string[] {
   const files = input.split(input.includes("\0") ? "\0" : "\n");
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   const picked = pickShots(files, known);
@@ -1013,16 +1010,18 @@ if (import.meta.main) {
       ].filter(Boolean);
       const diffSpots = pickSpotsFromDiff(diffText, spotIds);
       if (diffSpots.length) {
-        const merged = [...new Set([...diffSpots, ...picked])].slice(
-          0,
-          MAX_SHOTS,
-        );
-        console.log(merged.join(" "));
-        process.exit(0);
+        return [...new Set([...diffSpots, ...picked])].slice(0, MAX_SHOTS);
       }
     } catch {
       // fall back to file-based selection
     }
   }
-  console.log(picked.join(" "));
+  return picked;
+}
+
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  const diffIdx = args.indexOf("--diff-file");
+  const diffPath = diffIdx !== -1 ? args[diffIdx + 1] : undefined;
+  console.log(shotsForInput(readFileSync(0, "utf8"), diffPath).join(" "));
 }
