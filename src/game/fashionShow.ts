@@ -1,6 +1,4 @@
-// Weekly Catwalk fashion show themes: rotation on Monday 00:00 UTC weeks
-// and matching a player's Wear against the active theme. Pure.
-
+// Catwalk fashion show themes, weekly rotation and outfit matching. Pure.
 import { weekOf } from "./challenges.ts";
 import {
   colorFamilyOf,
@@ -8,7 +6,7 @@ import {
   type ColorFamily,
   type Style,
 } from "./closet.ts";
-import type { GarmentId, Wear } from "./wardrobe.ts";
+import type { GarmentId, Wear, Worn } from "./wardrobe.ts";
 
 export type FashionTheme = {
   id: string;
@@ -16,99 +14,96 @@ export type FashionTheme = {
   blurb: string;
   styles: readonly Style[];
   heroes: readonly GarmentId[];
+  /** When set, a worn piece matches by its color family instead of styles. */
   colorFamily?: ColorFamily;
 };
 
+/** Eight rotating weekly runway themes (Monday 00:00 UTC boundary). */
 export const THEMES: readonly FashionTheme[] = [
   {
     id: "thrift-flip",
     label: "Thrift flip",
-    blurb: "Secondhand finds remixed into something fresh.",
+    blurb: "Make something secondhand look straight off the rack.",
     styles: ["casual", "cultural"],
-    heroes: ["vintage-sweater-dress", "denim-jacket"],
+    heroes: ["vintage-sweater-dress", "denim-jacket", "plaid-mini"],
   },
   {
     id: "y2k",
     label: "Y2K",
-    blurb: "Early-2000s velour, track sets, and throwback energy.",
+    blurb: "Velour, sparkle and early-2000s energy.",
     styles: ["street"],
-    heroes: ["velour-hoodie", "track-pants"],
+    heroes: ["velour-hoodie", "track-pants", "sequin-butterfly-top"],
   },
   {
     id: "all-black",
     label: "All black",
-    blurb: "Keep every piece dark and sharp from head to toe.",
+    blurb: "Head-to-toe black — let the silhouette do the talking.",
     styles: [],
-    heroes: ["goth-jacket"],
+    heroes: [],
     colorFamily: "black",
   },
   {
     id: "neon-night",
     label: "Neon night",
-    blurb: "Party sparkle and glow built for the lights.",
+    blurb: "Dress like the lights are out and the strobes are on.",
     styles: ["festive", "glam"],
-    heroes: ["flapper-dress"],
+    heroes: ["sequin-halter", "sequin-bodycon"],
   },
   {
     id: "streetwear",
     label: "Streetwear",
-    blurb: "Relaxed layers with city-block attitude.",
+    blurb: "Fresh off the sidewalk, built to move.",
     styles: ["street", "sporty"],
-    heroes: ["cropped-hoodie", "track-pants"],
+    heroes: ["cargo-pants", "zip-hoodie", "cropped-hoodie"],
   },
   {
     id: "red-carpet",
     label: "Red carpet",
-    blurb: "Dress like every camera in the room is watching.",
+    blurb: "Tonight is for the cameras — go full formal or full glam.",
     styles: ["formal", "glam"],
-    heroes: ["cocktail-dress"],
+    heroes: ["sequin-gown"],
   },
   {
     id: "beach-day",
     label: "Beach day",
-    blurb: "Sun-ready silhouettes and easy warm-weather staples.",
+    blurb: "Warm sun, light layers and zero stress.",
     styles: ["summer"],
-    heroes: ["cutoff-shorts", "bikini-bottom-one"],
+    heroes: ["denim-shorts", "tube-top"],
   },
   {
     id: "cozy-winter",
     label: "Cozy winter",
-    blurb: "Warm knits and heavy coats for crisp nights out.",
+    blurb: "Bundle up and still own the runway.",
     styles: ["winter"],
-    heroes: ["cable-sweater", "duffle-coat"],
+    heroes: ["vintage-sweater-dress", "hoodie-dress"],
   },
 ];
 
-/** The theme for the Monday-to-Sunday UTC week containing `ms`. */
+/** The theme active for the UTC week containing `ms`. */
 export function themeOfWeek(ms: number): FashionTheme {
-  const idx = ((weekOf(ms) % THEMES.length) + THEMES.length) % THEMES.length;
-  return THEMES[idx];
+  const index = ((weekOf(ms) % THEMES.length) + THEMES.length) % THEMES.length;
+  return THEMES[index];
 }
 
-/** How well `wear` matches `theme`, from 0 (off theme) to 1 (fully on theme). */
-export function themeMatch(wear: Wear, theme: FashionTheme): number {
-  const slots = Object.values(wear).filter((s) => s !== undefined);
-  if (slots.length === 0) return 0;
-
-  let matched = 0;
-  let hasHero = false;
-
-  for (const piece of slots) {
-    const isHero = theme.heroes.includes(piece.id);
-    if (isHero) hasHero = true;
-
-    const styles = GARMENT_STYLES[piece.id];
-    const matchesStyle =
-      theme.styles.length > 0 && styles.some((s) => theme.styles.includes(s));
-    const matchesColor =
-      theme.colorFamily !== undefined &&
-      colorFamilyOf(piece.color) === theme.colorFamily;
-
-    if (isHero || matchesStyle || matchesColor) {
-      matched += 1;
-    }
+function wornMatches(item: Worn, theme: FashionTheme): boolean {
+  if (theme.heroes.includes(item.id)) return true;
+  if (theme.colorFamily !== undefined) {
+    return colorFamilyOf(item.color) === theme.colorFamily;
   }
+  const styles = GARMENT_STYLES[item.id];
+  return styles.some((s) => theme.styles.includes(s));
+}
 
-  const base = matched / slots.length;
-  return Math.min(1, base + (hasHero ? 0.25 : 0));
+/** How well an outfit matches a theme, from 0 to 1. Empty wear is 0. */
+export function themeMatch(wear: Wear, theme: FashionTheme): number {
+  const worn = Object.values(wear).filter((v): v is Worn => v !== undefined);
+  if (worn.length === 0) return 0;
+  let hits = 0;
+  let hasHero = false;
+  for (const item of worn) {
+    if (theme.heroes.includes(item.id)) hasHero = true;
+    if (wornMatches(item, theme)) hits++;
+  }
+  const score = hits / worn.length + (hasHero ? 0.25 : 0);
+  return Math.min(1, score);
 }

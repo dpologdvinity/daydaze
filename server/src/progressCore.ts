@@ -13,6 +13,7 @@ import {
   weekStartMs,
   type ChallengeSave,
 } from "../../src/game/challenges.ts";
+export { weekOf, weekStartMs };
 import { schedule, type ClubNight } from "../../src/game/events.ts";
 import {
   cleanShifts,
@@ -130,8 +131,6 @@ export function freshState(): ProgressState {
     dayXp: 0,
   };
 }
-
-export { weekOf, weekStartMs };
 
 /**
  * Whether a score could come from real play: finite, and not better than the
