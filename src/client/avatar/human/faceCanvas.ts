@@ -524,21 +524,13 @@ function paintLowerLiner(
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  if (style === "waterline" || style === "full-rim") {
-    // tightlined: a crisp dark line right at the lower lid's edge
+  if (style !== "inner-corner" && style !== "inner-wing") {
+    // tightlined: a crisp line right at the lower lid's edge, in the liner's
+    // ink, or pale to widen the eye
+    const pale = style === "white-waterline";
     ctx.filter = "blur(0.8px)";
-    ctx.strokeStyle = rgba(ink, 0.9);
-    ctx.lineWidth = 0.003 * SIZE;
-    path(
-      ctx,
-      lower.map(([x, y]): [number, number] => [x, y - 0.002]),
-    );
-    ctx.stroke();
-  } else if (style === "white-waterline") {
-    // a pale waterline widens the eye
-    ctx.filter = "blur(0.8px)";
-    ctx.strokeStyle = "rgba(244,234,232,0.85)";
-    ctx.lineWidth = 0.0032 * SIZE;
+    ctx.strokeStyle = pale ? "rgba(244,234,232,0.85)" : rgba(ink, 0.9);
+    ctx.lineWidth = (pale ? 0.0032 : 0.003) * SIZE;
     path(
       ctx,
       lower.map(([x, y]): [number, number] => [x, y - 0.002]),
