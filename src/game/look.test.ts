@@ -355,7 +355,7 @@ test("freckles and glasses ride in the makeup code; 6-digit codes still decode",
     glasses: "cat-eye" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 25);
+  assert.equal(code.length, 26);
   assert.deepEqual(decodeMakeup(code), m);
   // a code from before freckles and glasses: the same makeup, none of either
   const old = code.slice(0, 6);
@@ -487,7 +487,7 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
     lipStyle: "ombre" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 25);
+  assert.equal(code.length, 26);
   assert.deepEqual(decodeMakeup(code), m);
   assert.deepEqual(decodeMakeup(code.slice(0, 12)), {
     ...m,
@@ -526,11 +526,12 @@ test("lashes, cheek styles, bronzer, contour, aegyo sal, lower liner and liner a
     lowerLiner: "inner-wing" as const,
     linerColor: "cobalt" as const,
     lashColor: "burgundy" as const,
+    lowerLashes: "doll" as const,
     freckles: "bridge" as const,
     birthmark: "mole-lip-l" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 25);
+  assert.equal(code.length, 26);
   assert.deepEqual(decodeMakeup(code), m);
   // a code saved before the choices: natural lashes, apples, classic
   // highlight, no bronzer and the soft contour every face wore
@@ -545,6 +546,7 @@ test("lashes, cheek styles, bronzer, contour, aegyo sal, lower liner and liner a
     lowerLiner: "none",
     linerColor: "black",
     lashColor: "black",
+    lowerLashes: "none",
   });
   assert.equal(decodeMakeup(`${code.slice(0, 20)}9`), null);
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);

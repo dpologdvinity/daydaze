@@ -68,6 +68,7 @@ import {
   LOWER_LINERS,
   LINER_COLORS,
   LASH_COLORS,
+  LOWER_LASHES,
   LASHES,
   AEGYO_SAL,
   BLUSH_STYLES,
@@ -482,6 +483,13 @@ export function Mirror({
             value={makeup.lashes}
             onPick={(lashes) => setMakeup({ ...makeup, lashes })}
             tiles="lashes"
+          />
+          <Segmented
+            label="Lower lashes"
+            options={LOWER_LASHES}
+            value={makeup.lowerLashes}
+            onPick={(lowerLashes) => setMakeup({ ...makeup, lowerLashes })}
+            className="strength"
           />
           <Swatches
             label="Mascara color"

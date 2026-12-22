@@ -50,6 +50,7 @@ import {
   LOWER_LINERS,
   LINER_COLORS,
   LASH_COLORS,
+  LOWER_LASHES,
   LASHES,
   AEGYO_SAL,
   BLUSH_STYLES,
@@ -229,6 +230,7 @@ export function appearanceCases(): AppearanceCase[] {
     makeup("Liner color", "linerColor", LINER_COLORS, { liner: "winged" });
     makeup("Lashes", "lashes", LASHES);
     makeup("Mascara color", "lashColor", LASH_COLORS, { lashes: "full" });
+    makeup("Lower lashes", "lowerLashes", LOWER_LASHES);
     makeup("Aegyo sal", "aegyoSal", AEGYO_SAL);
     const lipstick = { lips: "lips-hot-pink-glam" };
     makeup("Lip finish", "gloss", GLOSSES, {}, lipstick);

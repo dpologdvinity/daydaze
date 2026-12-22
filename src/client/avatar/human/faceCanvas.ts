@@ -509,6 +509,53 @@ function paintLiner(
   ctx.restore();
 }
 
+// [strand count, length, width px] per lower lash style
+const LOWER_LASH: Record<
+  Exclude<Makeup["lowerLashes"], "none">,
+  [number, number, number]
+> = {
+  soft: [12, 0.009, 1.2],
+  doll: [16, 0.014, 1.5],
+  spiky: [8, 0.016, 2],
+};
+
+/** Lower lashes: short strands fanning down from the lower lid, longer
+ * toward the outer corner, the same fan for the same face. */
+function paintLowerLashes(
+  ctx: CanvasRenderingContext2D,
+  lower: readonly [number, number][],
+  style: Makeup["lowerLashes"],
+  ink: readonly number[],
+) {
+  if (style === "none") return;
+  const [count, length, width] = LOWER_LASH[style];
+  const n = lower.length;
+  const out = Math.sign(lower[n - 1][0] - lower[0][0]) || 1;
+  let seed = 515;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineWidth = width;
+  for (let i = 0; i < count; i++) {
+    // along the lid, skipping the inner corner where lashes are sparse
+    const t = 0.2 + (i + rand() * 0.6) / count;
+    const at = lower[Math.min(n - 1, Math.floor(t * (n - 1)))];
+    const len = length * (0.6 + 0.4 * t) * (0.8 + rand() * 0.4);
+    ctx.strokeStyle = rgba(ink, 0.55 + rand() * 0.35);
+    ctx.beginPath();
+    ctx.moveTo(at[0] * SIZE, (at[1] + 0.001) * SIZE);
+    ctx.lineTo(
+      (at[0] + out * len * (0.15 + 0.45 * t)) * SIZE,
+      (at[1] + 0.001 + len) * SIZE,
+    );
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** Lower-lid liner: along the waterline, into the inner corner, or both. */
 function paintLowerLiner(
   ctx: CanvasRenderingContext2D,
@@ -527,13 +574,15 @@ function paintLowerLiner(
   if (style !== "inner-corner" && style !== "inner-wing") {
     // tightlined: a crisp line right at the lower lid's edge, in the liner's
     // ink, or pale to widen the eye
+    // drawn just below the lid's edge: above it is the eye opening, where
+    // the eyeball hides the skin texture
     const pale = style === "white-waterline";
     ctx.filter = "blur(0.8px)";
-    ctx.strokeStyle = pale ? "rgba(244,234,232,0.85)" : rgba(ink, 0.9);
-    ctx.lineWidth = (pale ? 0.0032 : 0.003) * SIZE;
+    ctx.strokeStyle = pale ? "rgba(244,234,232,0.9)" : rgba(ink, 0.92);
+    ctx.lineWidth = (pale ? 0.005 : 0.0045) * SIZE;
     path(
       ctx,
-      lower.map(([x, y]): [number, number] => [x, y - 0.002]),
+      lower.map(([x, y]): [number, number] => [x, y + 0.0025]),
     );
     ctx.stroke();
   }
@@ -1112,10 +1161,11 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   const linerInk = hexRgb(
     LINER_COLORS.find((c) => c.id === makeup.linerColor)?.swatch ?? "#0e060a",
   );
+  // (lighter with no liner, so a bare eye does not read as lined)
   ctx.save();
   ctx.filter = "blur(1.5px)";
-  ctx.strokeStyle = rgba(lashInk, 0.55);
-  ctx.lineWidth = 0.0035 * SIZE;
+  ctx.strokeStyle = rgba(lashInk, makeup.liner === "none" ? 0.3 : 0.55);
+  ctx.lineWidth = (makeup.liner === "none" ? 0.0025 : 0.0035) * SIZE;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (const lid of [marks.lLidUpper, marks.rLidUpper]) {
@@ -1128,6 +1178,8 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   const { lowerLiner } = makeup;
   paintLowerLiner(ctx, marks.lLidUpper, marks.lLidLower, lowerLiner, linerInk);
   paintLowerLiner(ctx, marks.rLidUpper, marks.rLidLower, lowerLiner, linerInk);
+  paintLowerLashes(ctx, marks.lLidLower, makeup.lowerLashes, lashInk);
+  paintLowerLashes(ctx, marks.rLidLower, makeup.lowerLashes, lashInk);
 
   let seed = 1234;
   const rand = () => {
