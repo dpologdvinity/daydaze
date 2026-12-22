@@ -6,13 +6,18 @@
 // ids (shop.ts).
 
 import { isGait } from "./gaits.ts";
-import { BROW_TUNES, DEFAULT_BROW_TUNE, type BrowTune } from "./brows.ts";
+import {
+  BROWS,
+  BROW_TUNES,
+  DEFAULT_BROW_TUNE,
+  type BrowTune,
+} from "./brows.ts";
 import { isColor } from "./color.ts";
 import { OUTFITS, decodeWear, type Outfit } from "./wardrobe.ts";
 import { decodeJewelry } from "./jewelry.ts";
 import { decodeHair } from "./hairCode.ts";
 
-export { isColor, OUTFITS, type Outfit };
+export { BROWS, isColor, OUTFITS, type Outfit };
 
 /** Skin tones; each id is the hex color the doll is tinted. */
 export const SKINS = [
@@ -185,6 +190,7 @@ export const HAIR_STYLES = [
   { id: "ivy-league", label: "Ivy League" },
   { id: "short-locs", label: "Short locs, taper" },
   { id: "man-bun", label: "Man bun" },
+  { id: "brushed-up", label: "Brushed-up crop" },
 ] as const;
 
 /** Hair colors as hex ids; the Blowout Bar's are locked until bought. */
@@ -267,26 +273,6 @@ export const LIPS = [
   { id: "lips-gold-leaf", label: "Gold leaf", swatch: "#c9a24a" },
   { id: "lips-silver", label: "Silver", swatch: "#b8b8c4" },
   { id: "lips-jet-black", label: "Jet black", swatch: "#15101a" },
-] as const;
-
-/** Eyebrow styles. */
-export const BROWS = [
-  { id: "brows-y2k-thin", label: "Y2K thin" },
-  { id: "brows-fox-snatched", label: "Fox" },
-  { id: "brows-sculpted-espresso", label: "Sculpted" },
-  { id: "brows-feathered-honey", label: "Feathered" },
-  { id: "brows-natural-straight", label: "Natural straight" },
-  { id: "brows-soft-arch", label: "Soft arch" },
-  { id: "brows-full-straight", label: "Full straight" },
-  { id: "brows-rounded", label: "Rounded" },
-  { id: "brows-high-arch", label: "High arch" },
-  { id: "brows-angled", label: "Angled" },
-  { id: "brows-bleached", label: "Bleached" },
-  { id: "brows-pencil", label: "Pencil thin" },
-  { id: "brows-bushy", label: "Bushy" },
-  { id: "brows-boxy", label: "Boxy bold" },
-  { id: "brows-downturned", label: "Downturned" },
-  { id: "brows-upswept", label: "Upswept" },
 ] as const;
 
 /** Outfit tints as hex ids; the Thrift Temple dyes are locked until bought. */
@@ -481,6 +467,15 @@ const FINE_FACE_SLIDERS = [
   { id: "mouthWidth", label: "Mouth width" },
   { id: "chinHeight", label: "Chin height" },
   { id: "chinDepth", label: "Chin depth" },
+  // appended later: never reorder, saved codes are positional
+  { id: "faceWidth", label: "Face width" },
+  { id: "lipCorners", label: "Lip corners" },
+  { id: "upperLip", label: "Upper lip" },
+  { id: "lowerLip", label: "Lower lip" },
+  { id: "eyeSpacing", label: "Eye spacing" },
+  { id: "eyeHeight", label: "Eye height" },
+  { id: "foreheadHeight", label: "Forehead" },
+  { id: "cheekFullness", label: "Cheek fullness" },
 ] as const;
 
 /** Face sliders, -1..1; ids are the doll model's shape-key names. */
@@ -574,6 +569,14 @@ export const DEFAULT_FACE: Face = {
   mouthWidth: 0,
   chinHeight: 0,
   chinDepth: 0,
+  faceWidth: 0,
+  lipCorners: 0,
+  upperLip: 0,
+  lowerLip: 0,
+  eyeSpacing: 0,
+  eyeHeight: 0,
+  foreheadHeight: 0,
+  cheekFullness: 0,
   figure: "classic",
   eyeColor: "#6b3f22",
   eyeShape: "almond",
@@ -609,11 +612,18 @@ export function encodeFace(face: Face): string {
         g.options.findIndex((o) => o.id === face[g.field]),
       ),
     ).join("") +
-    (FINE_FACE_SLIDERS.some((s) => face[s.id] !== 0)
-      ? `~${FINE_FACE_SLIDERS.map((s) => slider(face[s.id])).join("")}`
-      : "") +
+    fineCode(face, slider) +
     (EYE_COLORS.some((c) => c.id === face.eyeColor) ? "" : `|${face.eyeColor}`)
   );
+}
+
+/** `~` and the fine slider letters up to the last nonzero one ("" when all
+ * are 0): trailing zeros stay off the wire, decode treats them as missing. */
+function fineCode(face: Face, slider: (v: number) => string): string {
+  const letters = FINE_FACE_SLIDERS.map((s) => slider(face[s.id]));
+  while (letters.length && letters[letters.length - 1] === STEPS[10])
+    letters.pop();
+  return letters.length ? `~${letters.join("")}` : "";
 }
 
 /** The brow sliders as one letter each (a-u, like the face sliders). */
@@ -645,7 +655,8 @@ export function decodeFace(value: unknown): Face | null {
   if (
     tail.length ||
     (fine !== undefined &&
-      (fine.length !== FINE_FACE_SLIDERS.length || !/^[a-u]+$/.test(fine)))
+      // older saves wrote fewer fine sliders: the rest stay 0
+      (fine.length > FINE_FACE_SLIDERS.length || !/^[a-u]+$/.test(fine)))
   )
     return null;
   if (extra.length || (color !== undefined && !isColor(color))) return null;
@@ -667,8 +678,8 @@ export function decodeFace(value: unknown): Face | null {
   const eye = EYE_COLORS[Number(code[BASE_FACE_SLIDERS.length + 1])];
   if (!body || !eye) return null;
   if (fine)
-    for (const [i, slider] of FINE_FACE_SLIDERS.entries())
-      face[slider.id] = (STEPS.indexOf(fine[i]) - 10) / 10;
+    for (const [i, letter] of [...fine].entries())
+      face[FINE_FACE_SLIDERS[i].id] = (STEPS.indexOf(letter) - 10) / 10;
   face.figure = body.id;
   face.eyeColor = color ?? eye.id;
   for (const [i, g] of FACE_PRESETS.entries()) {
