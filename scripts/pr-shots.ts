@@ -17,11 +17,15 @@ export const MAX_SHOTS = 6;
 /** Room folders and single-file room stems whose shot has a different name. */
 const ROOM_SHOT_ALIASES: Readonly<Record<string, string>> = {
   amusementpark: "amusement-park-wide",
+  apartmentbuild: "apartment",
   arcadebar: "arcade-bar",
   backroom: "back-room",
   boardwalk: "city-boardwalk",
   cove: "mermaid-cove",
+  greenhaze: "green-haze",
   haunted: "haunted-house",
+  hauntedhouse: "haunted-house",
+  hotel: "hotel-rooftop",
   icerink: "ice-rink",
   kamayan: "kamayan-hall",
   lanoche: "la-noche",
@@ -31,14 +35,21 @@ const ROOM_SHOT_ALIASES: Readonly<Record<string, string>> = {
   pottery: "clay-day",
   pulse: "club-pulse",
   range: "driving-range",
+  rollerrink: "roller-rink",
   rooftop: "rooftop-bar",
   speedway: "speedway-grid",
   studio: "music-studio",
+  studiobuild: "music-studio",
   sugarrush: "sugar-rush",
   surf: "surf-shack",
+  sushi: "sushi-bar",
+  thrift: "thrift-temple",
+  tikibar: "tiki-bar",
   velvet: "velvet-room",
+  video: "video-store",
   violethour: "violet-hour-vitrine",
   waterpark: "water-park-wide",
+  winebar: "wine-bar",
 };
 
 /** Test-only files never change a rendered frame. */
@@ -620,6 +631,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/ui\/styles\/hud\.css$/,
     ["hud-city", "hud-room", "hud-mobile"],
   ],
+  // shared panel styles (peer card, friends panel, HUD panels)
   [
     /^src\/client\/ui\/styles\/panels\.css$/,
     ["peer-card", "friends-panel", "hud-city"],
@@ -628,10 +640,121 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/ui\/styles\/(?:base|kit|motion)\.css$/,
     ["hud-city", "city-menu", "closet-mirror"],
   ],
+  // previously uncovered model, texture, room-folder and client visual paths
+  [
+    /^public\/models\/doll-(?:face|skin-detail|skin-surface)(?:-m)?\.png$/,
+    ["doll-face", "doll-face-3q", "doll-face-men", "doll-face-deep"],
+  ],
+  [
+    /^public\/models\/cars\//,
+    ["cars-lineup", "cars-lineup-mods", "dealership"],
+  ],
+  [/^public\/models\/speedway\//, ["speedway-grid", "speedway-bumper"]],
+  [
+    /^public\/models\/(?:transit|el)\//,
+    ["transit-bus-stop", "el-manila-stairs", "hud-el"],
+  ],
+  [
+    /^public\/models\/animals\//,
+    ["zoo", "zoo-savanna", "zoo-elephants", "park-deer"],
+  ],
+  [/^public\/models\/zoo\//, ["zoo", "zoo-bigcats", "zoo-woods"]],
+  [
+    /^public\/models\/home\//,
+    ["apartment", "apartment-furnished", "apartment-lit"],
+  ],
+  [
+    /^public\/models\/nightlife\//,
+    ["club-pulse", "velvet-room", "rooftop-bar"],
+  ],
+  [
+    /^public\/models\/garden\//,
+    ["garden", "garden-square-day", "garden-hotel-day"],
+  ],
+  [/^public\/models\/forest\//, ["forest", "forest-path", "forest-creek"]],
+  [/^public\/models\/park\//, ["city-park", "park-wide", "city-park-pond"]],
+  [/^public\/models\/beach(?:side)?\//, ["city-beach", "beachside-deck-wide"]],
+  [
+    /^public\/models\/(?:water|ocean|cove)\//,
+    ["open-water", "reef-dive", "mermaid-cove"],
+  ],
+  [/^public\/models\/farm\//, ["farm", "farm-fence", "farmers-market"]],
+  [/^public\/models\/fair\//, ["amusement-park-wide", "midway-cart"]],
+  [/^public\/models\/bakery\//, ["patisserie", "ube-bakery-counter"]],
+  [/^public\/models\/florist\//, ["florist", "florist-fan"]],
+  [/^public\/models\/(?:marina|ships)\//, ["marina", "marina-fleet", "yacht"]],
+  [
+    /^public\/models\/(?:crowd|opponents)\//,
+    ["crowd-queue", "city-sidewalk", "city-flashmob"],
+  ],
+  [
+    /^public\/models\/butterfly\//,
+    ["butterflies-garden", "butterflies-meadow"],
+  ],
+  [
+    /^public\/models\/showroom\//,
+    ["dealership", "dealership-saloon", "dealership-concept"],
+  ],
+  [
+    /^public\/models\/(?:street|vendors|props|suburbia|yards|city-dream|nature|seasons|shops|food)\//,
+    ["city-day", "city-sidewalk", "market", "park-wide"],
+  ],
+  [
+    /^public\/models\/meshy\/street\//,
+    ["little-manila-market-street", "city-sidewalk", "city-day"],
+  ],
+  [
+    /^public\/models\/meshy\/food\//,
+    ["little-manila-market-street", "ramen-shop", "bistro"],
+  ],
+  [/^public\/models\/meshy\/culture\//, ["museum", "kamayan-hall"]],
+  [
+    /^public\/models\/meshy\/fiesta\//,
+    ["city-parade-float", "little-manila-market-street"],
+  ],
+  [
+    /^public\/models\/meshy\/museum\//,
+    ["museum", "museum-skyline", "museum-sundial"],
+  ],
+  [
+    /^public\/models\/meshy\/(?:mango|brand)\//,
+    ["city-day", "storefront-skylark"],
+  ],
+  [
+    /^src\/client\/rooms\/food\//,
+    ["bistro", "ramen-shop", "sushi-bar", "patisserie"],
+  ],
+  [/^src\/client\/effects\//, ["city-night", "city-neon-rain", "club-pulse"]],
+  [/^src\/client\/creatures\//, ["reef-dive", "zoo", "butterflies-garden"]],
+  [/^src\/client\/inventory\//, "weed-shop-panel"],
+  [/^src\/client\/net\//, ["friends-panel", "peer-card"]],
+  [/^src\/client\/styles\.css$/, ["hud-city", "city-menu", "closet-mirror"]],
+  [/^public\/models\/doll\/fishnet-mask\.webp$/, "doll-tights"],
+  [
+    /^public\/models\/space-(?:planet|stars)\.glb$/,
+    ["city-night", "city-horizon-night"],
+  ],
+  [
+    /^src\/client\/rooms\/HomeUses\.tsx$|^src\/client\/rooms\/homeUses\.ts$/,
+    "apartment-furnished",
+  ],
+  [
+    /^src\/client\/rooms\/Night(?:Decor|Signature)\.tsx$/,
+    ["club-pulse", "velvet-room"],
+  ],
+  [/^src\/client\/rooms\/StarDome\.tsx$/, "dome"],
+  [
+    /^src\/client\/rooms\/real\//,
+    ["rooftop-bar", "storefront-skylark", "city-day"],
+  ],
   [/^src\/client\/ui\//, "hud-city"],
   [
     /^src\/(game\/shifts|client\/rooms\/shared\/(Order|order))/,
     "barista-pay-slip",
+  ],
+  [
+    /^src\/client\/rooms\/shared\//,
+    ["club-pulse", "city-walk-in-karaoke", "hud-city"],
   ],
 ];
 

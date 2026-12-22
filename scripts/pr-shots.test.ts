@@ -553,3 +553,23 @@ test("test-only files do not attach screenshots", () => {
   assert.deepEqual(pickShots(["src/game/ubeBakery.test.ts"], known), []);
   assert.deepEqual(pickShots(["art/doll/blender/test_outfits.py"], known), []);
 });
+
+test("model, room and client visual directories are covered by PR screenshots", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  for (const [file, expected] of [
+    ["public/models/doll-face.png", "doll-face"],
+    ["public/models/doll/fishnet-mask.webp", "doll-tights"],
+    ["public/models/cars/sedan.glb", "cars-lineup"],
+    ["public/models/animals/deer.glb", "zoo"],
+    ["public/models/meshy/street/lamp.glb", "little-manila-market-street"],
+    ["src/client/rooms/food/RamenShop.tsx", "bistro"],
+    ["src/client/rooms/shared/Lighting.tsx", "club-pulse"],
+    ["src/client/rooms/real/RoofSky.tsx", "rooftop-bar"],
+    ["src/client/effects/Glow.tsx", "city-night"],
+    ["src/client/creatures/Fish.tsx", "reef-dive"],
+    ["src/client/styles.css", "hud-city"],
+  ] as const) {
+    const got = pickShots([file], known);
+    assert.ok(got.includes(expected), `${file} -> [${got.join(", ")}]`);
+  }
+});

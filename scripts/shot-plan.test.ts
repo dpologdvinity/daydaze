@@ -327,3 +327,34 @@ test("requested quality overrides names and duplicate formats count once", () =>
     "ultra",
   );
 });
+
+test("galleryMarkdown hides unchanged shots and labels changed/new ones when diff is set", () => {
+  const md = galleryMarkdown(["changed.png", "same.png", "fresh.png"], [], {
+    ref: "fix/test",
+    sha: "abcdef1234567",
+    repo: "dpologdvinity/daydaze",
+    time: "2026-12-22T00:00:00Z",
+    diff: {
+      changed: { changed: 12.5 },
+      unchanged: ["same"],
+      added: ["fresh"],
+    },
+  });
+  assert.ok(md.includes("2 changed/new of 3 captured (1 unchanged, hidden)"));
+  assert.ok(md.includes('src="changed.png"'));
+  assert.ok(md.includes("12.5% changed"));
+  assert.ok(md.includes('src="fresh.png"'));
+  assert.ok(md.includes("new"));
+  assert.ok(!md.includes('src="same.png"'));
+  assert.ok(md.includes("Unchanged (identical to `main`, hidden): `same`."));
+
+  const allSame = galleryMarkdown(["same.png"], [], {
+    ref: "fix/test",
+    sha: "abcdef1234567",
+    repo: "dpologdvinity/daydaze",
+    time: "2026-12-22T00:00:00Z",
+    diff: { changed: {}, unchanged: ["same"], added: [] },
+  });
+  assert.ok(!allSame.includes("<img "));
+  assert.ok(allSame.includes("No visual change detected versus `main`."));
+});
