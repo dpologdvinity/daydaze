@@ -103,6 +103,8 @@ test("a car rolls with the bank: level on straights and flat tracks, tilted to t
   // on the easing ramp (50 < |x| < 75), a car climbing +x has positive pitch
   assert.ok(bankPitch(oval, 65, -40, Math.PI / 2) > 0);
   assert.equal(bankPitch(oval, 0, -40, Math.PI / 2), 0);
+  // outer edge of the easing ramp (outerShare >= 1) still pitches along the ramp
+  assert.ok(bankPitch(oval, 65, -50, Math.PI / 2) > 0);
   // flat track in a turn region stays level
   assert.equal(bankRoll(TRACKS[1], 100, 0, 0), 0);
   assert.equal(bankPitch(TRACKS[1], 100, 0, 0), 0);
