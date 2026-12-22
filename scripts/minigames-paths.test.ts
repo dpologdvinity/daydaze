@@ -1,6 +1,7 @@
 // Tests scripts/minigames-paths.ts, which decides whether a PR needs to run
 // the 2D minigames Playwright suite.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { affectsMinigames } from "./minigames-paths.ts";
 
@@ -50,6 +51,21 @@ test("fails safe when the changed list is empty or an entry cannot be read", () 
   assert.equal(affectsMinigames([], read), true);
   assert.equal(
     affectsMinigames(["src/client/city/City.tsx"], () => undefined),
+    true,
+  );
+});
+
+test("CLI reads changed paths from stdin against the real repo", () => {
+  const run = (input: string) =>
+    execFileSync(
+      process.execPath,
+      ["--experimental-strip-types", "scripts/minigames-paths.ts"],
+      { input, encoding: "utf8" },
+    ).trim();
+  assert.equal(run("public/models/doll/hair-braid-tail.glb\n"), "false");
+  assert.equal(run("src/minigames/bassline/Bassline.tsx\n"), "true");
+  assert.equal(
+    affectsMinigames(["src/minigames/fixture.tsx", "does/not/exist.ts"]),
     true,
   );
 });
