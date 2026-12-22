@@ -1719,6 +1719,23 @@ const SHOTS: {
     },
   },
   {
+    // game-show night: the wheel and Buzzer & Wheel prize card after cashing out
+    name: "game-show-night-payout",
+    query: "room=hotel-rooftop&night=game-show-night&quality=low&time=23:30",
+    act: async (page: Page) => {
+      await avatarReady(page);
+      await page
+        .getByRole("button", { name: "Play Buzzer & Wheel with the host" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Buzzer & Wheel" });
+      await expect(dialog).toBeVisible({ timeout: 120_000 });
+      await dialog.getByRole("button", { name: "Play" }).click();
+      await dialog.getByRole("button", { name: "Buzz in!" }).click();
+      await dialog.locator(".gs-answer").first().click();
+      await dialog.getByRole("button", { name: "Collect and leave" }).click();
+    },
+  },
+  {
     // trivia night: the hosted round open, the host's welcome and a first answer
     name: "trivia-night-round",
     query: "room=skate-diner&night=trivia-night&quality=low&time=23:30",
@@ -4684,6 +4701,22 @@ const SHOTS: {
       await lenses.scrollIntoViewIfNeeded();
     },
   },
+  // Character Lab (?lab=character)
+  {
+    name: "character-lab",
+    query: "lab=character&quality=low",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForSelector("main.character-lab", { timeout: 60_000 });
+      await page.waitForFunction(
+        () =>
+          document.querySelector("canvas")?.dataset.labReady === "true" ||
+          Number(document.querySelector("canvas")?.dataset.frames) >= 10,
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
   {
     name: "zoom-room",
     query: "room=salon",
@@ -5015,10 +5048,10 @@ const SHOTS: {
   lineupShot("hair-pieces-men-back", "men=1", "hair-pieces-2-back"),
   lineupShot("doll-face", "", "face"),
   // skin and eye shading on deep skin, the masculine face and the eyes up close
-  lineupShot("doll-face-deep", "skin=18", "face"),
+  lineupShot("doll-face-deep", "skin=29", "face"),
   lineupShot("doll-face-men", "men=1", "face"),
   lineupShot("doll-eyes", "", "eyetile"),
-  lineupShot("doll-eyes-deep", "skin=18", "eyetile"),
+  lineupShot("doll-eyes-deep", "skin=29", "eyetile"),
   // the lashes' curl from three-quarters, where a flat card shows
   lineupShot("doll-face-3q", "cam=0.85,1.6,0.3", "face"),
   // each fine face slider at both ends, on the face camera

@@ -10,6 +10,9 @@ import { freshProgression } from "./progression/progression.ts";
 import { STARTING_COINS } from "./wallet.ts";
 import { createDefaultFarm } from "./farm.ts";
 import { createDefaultGarden } from "./garden.ts";
+import { freshClay, GLAZES, scorePot } from "./pottery.ts";
+import { cleanConsigned } from "./consign.ts";
+import { cleanContests } from "./contests.ts";
 import { changeAdvanced, defaultGraphics, presetGraphics } from "./graphics.ts";
 import {
   SAVE_KEY,
@@ -69,6 +72,9 @@ test("createDefaultSave uses the default look and auto quality", () => {
     pet: null,
     farm: createDefaultFarm(),
     pottery: null,
+    pots: [],
+    consigned: { pieces: [], day: 0, collected: 0 },
+    contests: { windows: {}, trophy: false },
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -136,6 +142,9 @@ test("a save round-trips through serializeSave and loadSave", () => {
     pet: { kind: "cat", name: "Mochi", adoptedAt: 5, fedAt: 9 },
     farm: createDefaultFarm(),
     pottery: null,
+    pots: [],
+    consigned: { pieces: [], day: 0, collected: 0 },
+    contests: { windows: {}, trophy: false },
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -247,6 +256,9 @@ test("a save from before the swimsuit slot still loads", () => {
     pet: null,
     farm: createDefaultFarm(),
     pottery: null,
+    pots: [],
+    consigned: { pieces: [], day: 0, collected: 0 },
+    contests: { windows: {}, trophy: false },
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -331,6 +343,9 @@ test("loadSave keeps a valid name when the look is bad", () => {
     pet: null,
     farm: createDefaultFarm(),
     pottery: null,
+    pots: [],
+    consigned: { pieces: [], day: 0, collected: 0 },
+    contests: { windows: {}, trophy: false },
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -388,6 +403,9 @@ test("loadSave keeps a valid look when the name is bad", () => {
     pet: null,
     farm: createDefaultFarm(),
     pottery: null,
+    pots: [],
+    consigned: { pieces: [], day: 0, collected: 0 },
+    contests: { windows: {}, trophy: false },
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -586,6 +604,9 @@ test("loadSave salvages valid fields from a wrong version", () => {
     pet: null,
     farm: createDefaultFarm(),
     pottery: null,
+    pots: [],
+    consigned: { pieces: [], day: 0, collected: 0 },
+    contests: { windows: {}, trophy: false },
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -977,4 +998,139 @@ test("planPersist writes when storage is unchanged, empty or our own", () => {
     const step = planPersist(a, stored, raw, "Guest");
     assert.deepEqual(step, { write: raw });
   }
+});
+
+function samplePot(glaze: string) {
+  const clay = freshClay();
+  const res = scorePot(clay, "bowl");
+  return { clay, target: "bowl" as const, glaze, score: res.score };
+}
+
+test("pots and legacy pottery round-trip both ways", () => {
+  const pot1 = samplePot(GLAZES[0].color);
+  const pot2 = samplePot(GLAZES[1].color);
+
+  // Legacy single pottery wraps into pots and keeps pottery mirroring newest.
+  const legacyRaw = JSON.stringify({
+    ...createDefaultSave("Kai"),
+    pots: undefined,
+    pottery: pot1,
+  });
+  const fromLegacy = loadSave(legacyRaw, "Fallback");
+  assert.deepEqual(fromLegacy.pots, [pot1]);
+  assert.deepEqual(fromLegacy.pottery, pot1);
+
+  // Multiple pots emit both, with pottery mirroring the newest (last).
+  const multiRaw = JSON.stringify({
+    ...createDefaultSave("Kai"),
+    pots: [pot1, pot2],
+    pottery: pot1,
+  });
+  const fromMulti = loadSave(multiRaw, "Fallback");
+  assert.deepEqual(fromMulti.pots, [pot1, pot2]);
+  assert.deepEqual(fromMulti.pottery, pot2);
+
+  // Truncates past SHELF_CAP (8), keeping newest last.
+  const ten = Array.from({ length: 10 }, (_, i) =>
+    samplePot(i === 9 ? pot2.glaze : pot1.glaze),
+  );
+  const capped = loadSave(
+    JSON.stringify({ ...createDefaultSave("Kai"), pots: ten }),
+    "Fallback",
+  );
+  assert.equal(capped.pots.length, 8);
+  assert.deepEqual(capped.pottery, pot2);
+});
+
+test("cleanConsigned and cleanContests drop malformed inputs cleanly", () => {
+  assert.deepEqual(cleanConsigned(null), { pieces: [], day: 0, collected: 0 });
+  assert.deepEqual(cleanConsigned([]), { pieces: [], day: 0, collected: 0 });
+  assert.deepEqual(
+    cleanConsigned({ pieces: [null, {}], day: -1, collected: 1.5 }),
+    {
+      pieces: [],
+      day: 0,
+      collected: 0,
+    },
+  );
+  const pot = samplePot(GLAZES[0].color);
+  assert.equal(
+    cleanConsigned({
+      pieces: Array.from({ length: 5 }, (_, i) => ({
+        pot,
+        listedAt: 1000 + i,
+        price: 20,
+      })),
+      day: 1,
+      collected: 1,
+    }).pieces.length,
+    3,
+  );
+
+  assert.deepEqual(cleanContests(null), { windows: {}, trophy: false });
+  assert.deepEqual(cleanContests([]), { windows: {}, trophy: false });
+  assert.deepEqual(
+    cleanContests({
+      windows: {
+        "": { entered: true, kg: 1 },
+        bad1: null,
+        bad2: { entered: "yes", kg: 1 },
+        bad3: { entered: true, kg: -5 },
+        ok: { entered: true, kg: null },
+      },
+      trophy: false,
+    }),
+    { windows: { ok: { entered: true, kg: null } }, trophy: false },
+  );
+});
+
+test("consigned ledger survives JSON.stringify and contests prunes to 8 with trophy latched", () => {
+  const pot = samplePot(GLAZES[0].color);
+  const consigned = cleanConsigned({
+    pieces: [{ pot, listedAt: Date.now() + 60_000, price: 42, sold: true }],
+    day: 20_000,
+    collected: 3,
+  });
+  const round: unknown = JSON.parse(JSON.stringify(consigned));
+  assert.deepEqual(cleanConsigned(round), consigned);
+  assert.equal("sold" in consigned.pieces[0], false);
+
+  const windows: Record<string, { entered: boolean; kg: number | null }> = {};
+  for (let i = 0; i < 12; i++) {
+    windows[`marina-derby:2026-12-${String(i + 1).padStart(2, "0")}T16Z`] = {
+      entered: true,
+      kg: i,
+    };
+  }
+  const contests = cleanContests({ windows, trophy: true });
+  assert.equal(Object.keys(contests.windows).length, 8);
+  assert.equal(contests.trophy, true);
+  assert.ok("marina-derby:2026-12-12T16Z" in contests.windows);
+  assert.equal("marina-derby:2026-12-01T16Z" in contests.windows, false);
+});
+
+test("full cozy-loop fields stay well under 6 KiB of MAX_SAVE_BYTES", () => {
+  const pot = samplePot(GLAZES[0].color);
+  const pots = Array.from({ length: 8 }, () => pot);
+  const pieces = Array.from({ length: 3 }, (_, i) => ({
+    pot,
+    listedAt: 1_700_000_000_000 + i,
+    price: 50,
+  }));
+  const windows: Record<string, { entered: boolean; kg: number }> = {};
+  for (let i = 0; i < 8; i++) {
+    windows[`marina-derby:2026-12-${String(i + 1).padStart(2, "0")}T16Z`] = {
+      entered: true,
+      kg: 12.5,
+    };
+  }
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({
+      pots,
+      consigned: { pieces, day: 20_000, collected: 4 },
+      contests: { windows, trophy: true },
+      produce: { day: 20_000, sold: 10 },
+    }),
+  ).length;
+  assert.ok(bytes < 6144, `cozy fields were ${bytes} bytes (>= 6144)`);
 });

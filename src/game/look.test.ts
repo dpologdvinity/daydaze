@@ -3,6 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  browTuneOf,
+  decodeBrowTune,
+  encodeBrowTune,
   NATURAL_LIMBS,
   decodeLimbs,
   encodeLimbs,
@@ -353,7 +356,7 @@ test("freckles and glasses ride in the makeup code; 6-digit codes still decode",
     glasses: "cat-eye" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 16);
+  assert.equal(code.length, 26);
   assert.deepEqual(decodeMakeup(code), m);
   // a code from before freckles and glasses: the same makeup, none of either
   const old = code.slice(0, 6);
@@ -485,7 +488,7 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
     lipStyle: "ombre" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 16);
+  assert.equal(code.length, 26);
   assert.deepEqual(decodeMakeup(code), m);
   assert.deepEqual(decodeMakeup(code.slice(0, 12)), {
     ...m,
@@ -498,14 +501,56 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
 });
 
-test("the longest makeup code fits the 32-character wire value", () => {
+test("the longest makeup code fits the 48-character wire value", () => {
   const code = encodeMakeup({
     ...DEFAULT_MAKEUP,
     blush: "#123456",
     highlight: "#abcdef",
     lipLiner: "contrast",
+    contour: "chiseled",
+    lashColor: "white",
   });
-  assert.ok(code.length <= 32, `${code.length} chars`);
+  assert.ok(code.length <= 48, `${code.length} chars`);
+});
+
+test("lashes, cheek styles, bronzer, contour, aegyo sal, lower liner and liner and lash colors ride at the end of the makeup code; 16-digit codes still decode", () => {
+  const m = {
+    ...DEFAULT_MAKEUP,
+    liner: "puppy" as const,
+    lipStyle: "two-tone" as const,
+    lashes: "doll" as const,
+    blushStyle: "draped" as const,
+    highlightStyle: "beam" as const,
+    bronzer: "warm" as const,
+    contour: "sculpted" as const,
+    aegyoSal: "defined" as const,
+    lowerLiner: "inner-wing" as const,
+    linerColor: "cobalt" as const,
+    lashColor: "burgundy" as const,
+    lowerLashes: "doll" as const,
+    freckles: "bridge" as const,
+    birthmark: "mole-lip-l" as const,
+  };
+  const code = encodeMakeup(m);
+  assert.equal(code.length, 26);
+  assert.deepEqual(decodeMakeup(code), m);
+  // a code saved before the choices: natural lashes, apples, classic
+  // highlight, no bronzer and the soft contour every face wore
+  assert.deepEqual(decodeMakeup(code.slice(0, 16)), {
+    ...m,
+    lashes: "natural",
+    blushStyle: "apples",
+    highlightStyle: "classic",
+    bronzer: "none",
+    contour: "soft",
+    aegyoSal: "none",
+    lowerLiner: "none",
+    linerColor: "black",
+    lashColor: "black",
+    lowerLashes: "none",
+  });
+  assert.equal(decodeMakeup(`${code.slice(0, 20)}9`), null);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
 });
 
 test("face presets ride in the code; 8-character codes still decode", () => {
@@ -775,9 +820,27 @@ test("every face slider round-trips and the code stays within the wire limit", (
     encodeFace({ ...DEFAULT_FACE, noseLength: 0.2 }),
     `${encodeFace(DEFAULT_FACE)}~m`,
   );
-  // a custom iris color still fits unless the last three sliders are used too
+  // trailing zeros also shorten a face code with a custom iris color
   const iris = { ...face, eyeColor: "#123abc", cheekFullness: 0 };
   iris.eyeHeight = 0;
   iris.foreheadHeight = 0;
   assert.ok(encodeFace(iris).length <= 32);
+});
+
+test("brow sliders ride as a four-letter code; looks without one wear the design as drawn", () => {
+  const tune = { height: 0.5, tilt: -1, fullness: 0.2, length: 1 };
+  const code = encodeBrowTune(tune);
+  assert.equal(code.length, 4);
+  assert.deepEqual(decodeBrowTune(code), tune);
+  assert.deepEqual(browTuneOf({}), {
+    height: 0,
+    tilt: 0,
+    fullness: 0,
+    length: 0,
+  });
+  for (const bad of ["", "abc", "abcde", "abcz", "ab1d", 4, null])
+    assert.equal(decodeBrowTune(bad), null, String(bad));
+  assert.equal(validateLook({ ...DEFAULT_LOOK, browTune: code }), true);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, browTune: "zzzz" }), false);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, browTune: undefined }), false);
 });

@@ -559,8 +559,10 @@ try {
   await sleep(500);
   check(
     (await watching())?.venue === undefined &&
-      (await api("progress/visit", { roomId: walkIn.venue })).status === 409,
-    "on the street a friend sees no venue and a walk-in visit is refused",
+      (await api("progress/visit", { roomId: walkIn.venue })).status === 409 &&
+      (await api("progress/event-night", { roomId: walkIn.venue })).status ===
+        409,
+    "on the street a friend sees no venue and walk-in visit/event-night claims are refused",
   );
   walkTo(venueX, venueZ);
   await sleep(500);
@@ -580,6 +582,11 @@ try {
     (await (await api("progress/visit", { roomId: walkIn.venue })).json())
       .gained === 30,
     "a walk-in venue's visit pays once she is inside",
+  );
+  check(
+    (await api("progress/event-night", { roomId: walkIn.venue })).status ===
+      200,
+    "a walk-in venue's event-night claim is accepted once she is inside",
   );
   walkTo(0, 0);
   await sleep(500);

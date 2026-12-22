@@ -52,6 +52,7 @@ import {
   encodeFace,
   decodeFace,
   bodyOf,
+  hairModelOf,
   modelSuffix,
   limbsOf,
   LIMB_SPOTS,
@@ -62,6 +63,7 @@ import {
   encodeMakeup,
   type Face,
   makeupOf,
+  LASH_COLORS,
   type Look,
   shoesOf,
   SHOES,
@@ -127,12 +129,13 @@ import { ScubaGear } from "./ScubaGear.tsx";
 import {
   acquireFace,
   acquireIris,
+  acquireLashes,
   IRIS_R,
   PUPIL_R,
   readMarks,
   releaseFace,
   releaseIris,
-  sharedLashes,
+  releaseLashes,
 } from "./faceCanvas.ts";
 import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
 import { takeTucks, TuckField, type Tucks } from "./tucks.ts";
@@ -327,11 +330,6 @@ type Props = {
 
 /** The part files a look wears, by kind. */
 // salon styles wear the closest 3D hair until they get models of their own
-const HAIR: Partial<Record<Look["hairStyle"], string>> = {
-  "sleek-bob": "bob",
-  "curl-cloud": "mid-curly",
-};
-
 export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
   // a man wears the parts fitted to the man's body
   const m = modelSuffix(look);
@@ -376,7 +374,7 @@ export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
     hair:
       look.hairStyle === "bald" || (!swim && !bare && wear.hat)
         ? null
-        : `${MODELS}/hair-${HAIR[look.hairStyle] ?? look.hairStyle}${m}.glb`,
+        : `${MODELS}/hair-${hairModelOf(look.hairStyle)}${m}.glb`,
     garments,
     shoes: swim || bare ? null : `${MODELS}/shoes-${shoesOf(look)}${m}.glb`,
     tucks: [
@@ -582,7 +580,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     );
     const lashes = new THREE.MeshStandardMaterial({
       color: "#0d0609",
-      map: sharedLashes(),
+      // until the lash-style effect runs; natural stays cached
+      map: acquireLashes("natural"),
       alphaTest: 0.4,
       // under MSAA each strand's edge resolves to partial coverage instead
       // of a stair-stepped cutout (three sharpens alpha around alphaTest)
@@ -718,6 +717,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       anchors: readAnchors(meta),
       restInverse,
       skin,
+      lashes,
       eye,
       pupil,
       redness,
@@ -747,6 +747,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     body: build,
     face: faceCode,
     browColor,
+    browTune,
   } = look;
   // the man's clip file loads only once a man is in the scene
   useEffect(() => {
@@ -777,6 +778,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         body: build,
         face: faceCode,
         browColor,
+        browTune,
       },
       marks,
       body.key,
@@ -811,6 +813,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     build,
     faceCode,
     browColor,
+    browTune,
     invalidate,
   ]);
   useEffect(() => {
@@ -819,6 +822,16 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     invalidate();
     return () => releaseIris(eyeColor);
   }, [body, eyeColor, invalidate]);
+  const { lashes: lashStyle, lashColor } = makeupOf({ makeup });
+  useEffect(() => {
+    body.lashes.map = acquireLashes(lashStyle);
+    body.lashes.color.set(
+      LASH_COLORS.find((c) => c.id === lashColor)?.swatch ?? "#0d0609",
+    );
+    body.lashes.needsUpdate = true;
+    invalidate();
+    return () => releaseLashes(lashStyle);
+  }, [body, lashStyle, lashColor, invalidate]);
   return body;
 }
 
@@ -950,13 +963,12 @@ function hairMaterial(
   // hair over the back is seen edge-on: without anisotropic filtering the
   // blurred mip's alpha breaks into specks at the cut-out threshold
   if (map) map.anisotropy = 8;
-  // no hair is truly black: in daylight it is a very dark warm brown, and
-  // pure black would swallow every strand and highlight, so the darkest
-  // dyes are lifted to that floor
+  // pure black would swallow every strand and highlight, so only lightness
+  // is floored, keeping the dye's own hue (a brown floor made Ink read brown)
   const base = new THREE.Color(color);
   const hsl = { h: 0, s: 0, l: 0 };
   base.getHSL(hsl);
-  if (hsl.l < 0.1) base.setHSL(0.07, 0.6, 0.08);
+  if (hsl.l < 0.05) base.setHSL(hsl.h, hsl.s, 0.05);
   const material = new THREE.MeshStandardMaterial({
     map,
     ...normal,

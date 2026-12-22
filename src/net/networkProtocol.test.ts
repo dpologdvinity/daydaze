@@ -107,11 +107,13 @@ test("look shapes are plain string records with bounded keys and values", () => 
     ["bob"],
     new Date(),
     { hair: 1 },
-    { hair: "x".repeat(33) },
+    { hair: "x".repeat(49) },
     { ["k".repeat(33)]: "v" },
     { ...full, extra: "v" },
   ])
     assert.equal(isLookShape(value), false);
+  // the longest makeup code (26 digits and two RGB colors) is 42 chars
+  assert.equal(isLookShape({ makeup: "m".repeat(42) }), true);
 });
 
 test("a look with every optional field is valid and fits the wire limit (client and server share both checks)", () => {
@@ -415,12 +417,8 @@ test("a face with every slider set and a custom iris color is a valid look field
   const face = { ...DEFAULT_FACE, eyeColor: "#123abc" };
   for (const s of FACE_SLIDERS) face[s.id] = 0.9;
   const code = encodeFace(face);
-  assert.ok(code.length > 32, "longer than an ordinary field");
+  assert.ok(code.length > 32, "exceeds the former value limit");
   assert.deepEqual(decodeFace(code), face);
   assert.equal(isLookShape({ ...DEFAULT_LOOK, face: code }), true);
   assert.equal(isLookShape({ ...DEFAULT_LOOK, face: `${code}${code}` }), false);
-  assert.equal(
-    isLookShape({ ...DEFAULT_LOOK, hairStyle: "x".repeat(33) }),
-    false,
-  );
 });

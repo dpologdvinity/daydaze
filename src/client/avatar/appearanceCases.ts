@@ -40,13 +40,23 @@ import {
   GLASSES,
   GLOSSES,
   HAIR_COLORS,
-  HAIR_STYLES,
+  CLOSET_HAIR_STYLES,
   HEARING_AIDS,
   HIGHLIGHTERS,
   LENSES,
   LIMB_SPOTS,
   LIMB_STYLES,
   LINERS,
+  LOWER_LINERS,
+  LINER_COLORS,
+  LASH_COLORS,
+  LOWER_LASHES,
+  LASHES,
+  AEGYO_SAL,
+  BLUSH_STYLES,
+  HIGHLIGHT_STYLES,
+  BRONZERS,
+  CONTOURS,
   LIPS,
   LIP_LINERS,
   LIP_STYLES,
@@ -216,6 +226,12 @@ export function appearanceCases(): AppearanceCase[] {
       { shadow: "#7457ca" },
     );
     makeup("Eyeliner", "liner", LINERS);
+    makeup("Lower liner", "lowerLiner", LOWER_LINERS, { liner: "thin" });
+    makeup("Liner color", "linerColor", LINER_COLORS, { liner: "winged" });
+    makeup("Lashes", "lashes", LASHES);
+    makeup("Mascara color", "lashColor", LASH_COLORS, { lashes: "full" });
+    makeup("Lower lashes", "lowerLashes", LOWER_LASHES);
+    makeup("Aegyo sal", "aegyoSal", AEGYO_SAL);
     const lipstick = { lips: "lips-hot-pink-glam" };
     makeup("Lip finish", "gloss", GLOSSES, {}, lipstick);
     makeup("Lip liner", "lipLiner", LIP_LINERS, {}, lipstick);
@@ -223,6 +239,15 @@ export function appearanceCases(): AppearanceCase[] {
     makeup("Blush color", "blush", BLUSHES, { blushStrength: "medium" });
     makeup("Blush strength", "blushStrength", STRENGTHS, { blush: "rose" });
     makeup("Highlighter", "highlight", HIGHLIGHTERS);
+    makeup("Blush style", "blushStyle", BLUSH_STYLES, {
+      blush: "rose",
+      blushStrength: "medium",
+    });
+    makeup("Highlighter style", "highlightStyle", HIGHLIGHT_STYLES, {
+      highlight: "champagne",
+    });
+    makeup("Bronzer", "bronzer", BRONZERS);
+    makeup("Contour", "contour", CONTOURS);
     makeup("Freckles", "freckles", FRECKLES);
     makeup("Vitiligo", "vitiligo", VITILIGO);
     makeup("Birthmarks", "birthmark", BIRTHMARKS);
@@ -244,7 +269,7 @@ export function appearanceCases(): AppearanceCase[] {
       "head-wrap",
       "turban",
     ];
-    options("Hair style", "hair", HAIR_STYLES, (hairStyle) => ({
+    options("Hair style", "hair", CLOSET_HAIR_STYLES, (hairStyle) => ({
       look: { hairStyle, hairColor: "#4a2a1c" },
       framing: frontHair.includes(hairStyle) ? "hair-front" : "hair",
     }));
