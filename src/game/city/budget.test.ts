@@ -31,6 +31,7 @@ import {
   liveCost,
   lowTierCost,
   meshyStreetCost,
+  FAR_HAIR_TRIS,
   MODEL_COST,
   streetPropModel,
   modelsInBudget,
@@ -83,6 +84,19 @@ function glbCost(path: string, name?: string): { tris: number; parts: number } {
   }
   return { tris: Math.round(tris), parts };
 }
+
+test("no hairstyle's far twin costs more than the street budget prices", () => {
+  const twins = readdirSync(
+    new URL("../../../public/models/doll/", import.meta.url),
+  ).filter((f) => /^hair-.+-lo\.glb$/.test(f));
+  assert.ok(twins.length > 100);
+  // already past it when this test came, until #1167 rebuilds them
+  const over = /^hair-(locs|box-braids|crown-braid-curls)(-m)?-lo\.glb$/;
+  for (const f of twins.filter((t) => !over.test(t))) {
+    const { tris } = glbCost(`doll/${f.slice(0, -4)}`);
+    assert.ok(tris <= FAR_HAIR_TRIS, `${f}: ${tris} triangles`);
+  }
+});
 
 test("the budget's model costs match the shipped GLBs", () => {
   for (const path of modelsInBudget())

@@ -268,6 +268,7 @@ export function App() {
     [],
   );
   const reducedMotion = usePrefersReducedMotion();
+  const [dollFrozen, setDollFrozen] = useState(false);
   const [save, setSave] = useState(() => {
     const loaded = loadSave(readStorage(), generateGuestName(Math.random));
     // the player's own doll parts start downloading with the page (a cached
@@ -278,6 +279,11 @@ export function App() {
     return loaded;
   });
   const latest = useRef(save);
+  // a doll opened later starts moving: the freeze ends with the dressing room
+  const dressingOpen = save.settings.panelOpen;
+  useEffect(() => {
+    if (!dressingOpen) setDollFrozen(false);
+  }, [dressingOpen]);
   // Cross-tab: before each write take whatever another tab stored since we last
   // looked (the stored value is read now, so a late event can't be stale).
   const syncFromOtherTab = useCallback((): boolean => {
@@ -857,6 +863,7 @@ export function App() {
         <RoomAudio room={here.room} muted={save.settings.muted} />
         <World
           dressing={save.settings.panelOpen}
+          dollFrozen={dollFrozen}
           room={here.room}
           arrival={here.arrival}
           look={save.look}
@@ -973,6 +980,8 @@ export function App() {
           </LazyPanel>
         )}
         <Overlay
+          dollFrozen={dollFrozen}
+          setDollFrozen={setDollFrozen}
           room={here.room}
           roomName={
             here.room === "apartment" && visiting.owner

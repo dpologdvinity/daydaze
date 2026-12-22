@@ -345,6 +345,8 @@ export function Overlay({
   setView,
   panelOpen,
   setPanelOpen,
+  dollFrozen,
+  setDollFrozen,
   challenges,
   car,
   setCar,
@@ -396,6 +398,9 @@ export function Overlay({
   setView: (view: View) => void;
   panelOpen: boolean;
   setPanelOpen: (open: boolean) => void;
+  /** The dressing-room doll's pose is held still. */
+  dollFrozen: boolean;
+  setDollFrozen: (frozen: boolean) => void;
   challenges: ChallengeSave;
   /** Your car in the city, and its picker's changes. */
   car: ParkedCar;
@@ -503,6 +508,8 @@ export function Overlay({
       <Dressing
         open={panelOpen}
         onOpenChange={setPanelOpen}
+        frozen={dollFrozen}
+        onFrozenChange={setDollFrozen}
         toggleHost={clusterHost}
       >
         {closetOpened && (

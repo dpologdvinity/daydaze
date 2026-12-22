@@ -381,6 +381,20 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/doll\/bottom-straight-jeans(?:-m)?(?:-lo)?\.glb$/,
     ["doll-straight-jeans-boots", "doll-straight-jeans-boots-pose"],
   ],
+  // doll bodies and Blender build scripts affect fit across all outfits
+  [
+    /^(?:public\/models\/doll\/body(?:-m)?(?:-lo)?\.glb|art\/doll\/blender\/.*\.py)$/,
+    [
+      "doll-straight-jeans-boots",
+      "jewelry-sets-men",
+      "doll-wear-men",
+      "doll-wear-mix",
+    ],
+  ],
+  // men's doll garments, shoes and accessories (-m or -m-lo)
+  [/^public\/models\/doll\/.+-m(?:-lo)?\.glb$/, "doll-wear-men"],
+  // women's doll garments, shoes and accessories
+  [/^public\/models\/doll\/.+\.glb$/, "doll-wear-mix"],
   [/^src\/client\/avatar\//, "plaza"],
   // the karaoke songbook's genre shelves
   [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],

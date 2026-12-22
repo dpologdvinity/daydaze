@@ -30,6 +30,7 @@ import {
   startFinish,
   shopItem,
   thriftFind,
+  unlockAllShoes,
   unlockedLook,
   wearable,
   wearableGarments,
@@ -283,6 +284,22 @@ test("shoes: the outfit's own by default, Platform Palace's once bought", () => 
     "sneakers",
   );
   assert.equal(validateLook({ ...DEFAULT_LOOK, shoes: "heels" }), false);
+});
+
+test("dev builds can unlock every shoe without buying it", () => {
+  const boots = { ...DEFAULT_LOOK, shoes: "stiletto-booties" } as const;
+  assert.equal("shoes" in unlockedLook(boots, []), false);
+  assert.equal(wearable(SHOES, []).length < SHOES.length, true);
+  unlockAllShoes(true);
+  try {
+    assert.equal(unlockedLook(boots, []).shoes, "stiletto-booties");
+    assert.equal(wearable(SHOES, []).length, SHOES.length);
+    // only shoes: outfits stay locked
+    assert.equal(wearable(OUTFITS, []).length < OUTFITS.length, true);
+  } finally {
+    unlockAllShoes(false);
+  }
+  assert.equal("shoes" in unlockedLook(boots, []), false);
 });
 
 test("garments split from a boutique outfit are locked until it is bought", () => {
