@@ -47,6 +47,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 # Style id -> options:
 #   src:    the download folder under DOWNLOADS (its extracted/scene.gltf)
 #   head:   name fragment of the model's own head mesh, to fit by (and drop)
+#   row:    select the mannequin under the hair from a collection of heads
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
@@ -163,20 +164,20 @@ STYLES: dict[str, dict] = {
     # -lo twin optimize-doll.sh makes stays cheap). Each keeps one mesh by
     # its glTF object name; ff7_ZBrushPolyMesh3D (a base-head mesh) and the
     # basemesh heads are left out
-    "tousled-pony": {"src": VP21, "keep": ["hair01_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, -0.05)},
+    "tousled-pony": {"src": VP21, "keep": ["hair01_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
     "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "strands": True, "tris": FULL},
-    "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, 0.0)},
-    "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "strands": True, "tris": FULL},
+    "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003, "swing": (0.0, 0.07, 0.0)},
+    "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
     "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, -0.05)},
-    "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "strands": True, "tris": FULL},
-    "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "strands": True, "tris": FULL},
-    "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "strands": True, "tris": FULL},
+    "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
+    "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
+    "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
     "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "strands": True, "tris": FULL},
-    "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "strands": True, "tris": FULL},
-    "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "strands": True, "tris": FULL},
-    "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "strands": True, "tris": FULL},
-    "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "strands": True, "tris": FULL},
-    "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "strands": True, "tris": FULL},
+    "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
+    "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
+    "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
+    "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
+    "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
     # Vincent Page, CC-BY: five of the dense sculpts in "12 Real-time woman
     # Hairstyles collection 09", same recipe (whole sculpt, strand image),
     # its fringes lifted 3 mm off our brow (`lift`).
@@ -559,7 +560,16 @@ def load(src, opts):
     for ob in added:
         bpy.data.objects.remove(ob)
     fit_by = head or ref
+    if head and opts.get("row") and pieces:
+        fit_by = [under(np.concatenate(head), np.concatenate([p[0] for p in pieces]))]
     return pieces, (np.concatenate(fit_by) if fit_by else None)
+
+
+def under(head, hair, reach=0.15, depth=0.1):
+    """Select the mannequin under this hair from a scene of several heads."""
+    top = hair[hair[:, 2] > hair[:, 2].max() - depth]
+    middle = (top[:, :2].min(axis=0) + top[:, :2].max(axis=0)) / 2
+    return head[np.linalg.norm(head[:, :2] - middle, axis=1) < reach]
 
 
 def fit(ctx, co, ref, opts):
