@@ -758,6 +758,7 @@ export function seededMakeup(seed: number): Makeup {
     highlightStyle: "classic",
     bronzer: "none",
     contour: "soft",
+    aegyoSal: "none",
   };
 }
 
@@ -900,6 +901,16 @@ export const FRECKLES = [
   { id: "none", label: "None" },
   { id: "light", label: "A few" },
   { id: "lots", label: "Lots" },
+  { id: "bridge", label: "Nose bridge" },
+  { id: "scattered", label: "Scattered" },
+  { id: "dense", label: "Dense" },
+] as const;
+
+/** Aegyo sal: the soft puff under the eye lit up, with its crease below. */
+export const AEGYO_SAL = [
+  { id: "none", label: "None" },
+  { id: "soft", label: "Soft" },
+  { id: "defined", label: "Defined" },
 ] as const;
 
 /** Vitiligo: patches of skin without pigment, painted on the face. */
@@ -915,6 +926,12 @@ export const BIRTHMARKS = [
   { id: "port-wine", label: "Port-wine stain" },
   { id: "cafe-au-lait", label: "Café-au-lait patch" },
   { id: "moles", label: "Beauty marks" },
+  { id: "mole-lip-l", label: "Lip mole · left" },
+  { id: "mole-lip-r", label: "Lip mole · right" },
+  { id: "mole-eye", label: "Under-eye mole" },
+  { id: "mole-cheek", label: "Cheek mole" },
+  { id: "mole-chin", label: "Chin mole" },
+  { id: "mole-brow", label: "Brow mole" },
 ] as const;
 
 /** Glasses frames (art/doll/blender/eyewear.py fits each to the doll; one
@@ -1000,6 +1017,7 @@ export type Makeup = {
   highlightStyle: IdOf<typeof HIGHLIGHT_STYLES>;
   bronzer: IdOf<typeof BRONZERS>;
   contour: IdOf<typeof CONTOURS>;
+  aegyoSal: IdOf<typeof AEGYO_SAL>;
 };
 
 /** Makeup for looks without a makeup code. */
@@ -1025,6 +1043,7 @@ export const DEFAULT_MAKEUP: Makeup = {
   highlightStyle: "classic",
   bronzer: "none",
   contour: "soft",
+  aegyoSal: "none",
 };
 
 // Makeup travels as one short code, like the face: one digit per choice,
@@ -1052,6 +1071,7 @@ const MAKEUP_PARTS = [
   ["highlightStyle", HIGHLIGHT_STYLES],
   ["bronzer", BRONZERS],
   ["contour", CONTOURS],
+  ["aegyoSal", AEGYO_SAL],
 ] as const;
 /** Where the frame color sits in the code, and the colors the frames came in
  * before it did. */

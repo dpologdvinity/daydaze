@@ -66,6 +66,7 @@ import {
   HEARING_AIDS,
   LINERS,
   LASHES,
+  AEGYO_SAL,
   BLUSH_STYLES,
   HIGHLIGHT_STYLES,
   BRONZERS,
@@ -464,6 +465,13 @@ export function Mirror({
             onPick={(lashes) => setMakeup({ ...makeup, lashes })}
             tiles="lashes"
           />
+          <Segmented
+            label="Aegyo sal"
+            options={AEGYO_SAL}
+            value={makeup.aegyoSal}
+            onPick={(aegyoSal) => setMakeup({ ...makeup, aegyoSal })}
+            className="strength"
+          />
           <p className="tiles-label">Brows</p>
           <BrowPicker
             value={look.brows}
@@ -530,12 +538,12 @@ export function Mirror({
             onPick={(contour) => setMakeup({ ...makeup, contour })}
             tiles="contour"
           />
-          <Segmented
+          <Tiles
             label="Freckles"
             options={FRECKLES}
             value={makeup.freckles}
             onPick={(freckles) => setMakeup({ ...makeup, freckles })}
-            className="strength"
+            tiles="freckles"
           />
         </section>
         <section>
