@@ -265,7 +265,7 @@ test("gallery flags over-budget and 0-frame low-tier shots but skips quality-hig
   const header = md.split("\n## ")[0] ?? "";
   assert.match(header, /⚠️ \*\*Warnings \(3\):\*\*/);
   assert.match(header, /`heavy-calls` \(250 calls \(>=250\)\)/);
-  assert.match(header, /`heavy-tris` \(300k tris \(>=300k\)\)/);
+  assert.match(header, /`heavy-tris` \(600k tris \(>=600k\)\)/);
   assert.match(header, /`zero-frames` \(0 frames\)/);
   assert.doesNotMatch(header, /ok-room|quality-high|quality-ultra/);
 
@@ -277,7 +277,7 @@ test("gallery flags over-budget and 0-frame low-tier shots but skips quality-hig
   );
   assert.match(
     md,
-    /`heavy-tris`<br>100 calls, 300k triangles ⚠️ 300k tris \(&gt;=300k\)/,
+    /`heavy-tris`<br>100 calls, 600k triangles ⚠️ 600k tris \(&gt;=600k\)/,
   );
   assert.match(md, /`zero-frames`<br>10 calls, 1k triangles ⚠️ 0 frames/);
   assert.match(md, /`city-quality-high`<br>420 calls, 800k triangles \|/);

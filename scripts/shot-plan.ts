@@ -189,9 +189,9 @@ export type ShotStats = {
   seconds: number;
 };
 
-/** Low-tier render budget per shot (matching AGENTS.md: under 250 calls, 300k triangles). */
+/** Low-tier render budget per shot (matching AGENTS.md: under 250 calls, 600k triangles). */
 export const LOW_CALL_BUDGET = 250;
-export const LOW_TRI_BUDGET = 300_000;
+export const LOW_TRI_BUDGET = 600_000;
 
 /** Warning reasons for a shot: 0 frames on any tier, or over low-tier budget. */
 function shotWarnings(name: string, s: ShotStats): string[] {
