@@ -208,8 +208,24 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       if (!p) return;
       placePlayer(player, ...clampToArea(area, [p.x, p.z]));
     };
+    actions.teleportTo = (x, z, yaw) => {
+      if (
+        player.seat ||
+        player.ride ||
+        !Number.isFinite(x) ||
+        !Number.isFinite(z)
+      )
+        return;
+      placePlayer(player, ...clampToArea(area, [x, z]));
+      if (yaw !== undefined && Number.isFinite(yaw)) {
+        player.walk.yaw = yaw;
+        player.yaw = yaw;
+        player.before.yaw = yaw;
+      }
+    };
     return () => {
       actions.teleport = null;
+      actions.teleportTo = null;
     };
   }, [player, area, get]);
   // look at: free cam on, orbiting the selection from a little way off

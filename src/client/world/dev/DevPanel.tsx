@@ -13,7 +13,12 @@ import {
 } from "react";
 import * as THREE from "three";
 import { ADULT_OK } from "../../adult.ts";
-import { cityHour, setDevHour } from "../../city/daylight.ts";
+import {
+  cityHour,
+  setDevHour,
+  setDevWeather,
+  type DevWeather,
+} from "../../city/daylight.ts";
 import {
   DEV_EVENTS,
   devStartEvent,
@@ -33,6 +38,8 @@ import {
   subscribeNetLog,
 } from "../../net/devNetLog.ts";
 import { devStartDanceOff } from "../../rooms/pulse/danceOffClock.ts";
+import { BUILDINGS } from "../../../game/city/layout.ts";
+import { spotFor } from "../../../game/city/spots.ts";
 import { CLUB_NIGHTS } from "../../../game/events.ts";
 import {
   DOSES,
@@ -86,6 +93,16 @@ const HOUR_PRESETS = [
   { label: "Golden", hour: 18.5 },
   { label: "Night", hour: 22 },
 ] as const;
+
+const WEATHER_OPTIONS: readonly { label: string; value: DevWeather }[] = [
+  { label: "Auto", value: null },
+  { label: "Clear", value: "clear" },
+  { label: "Rain", value: "rain" },
+  { label: "Storm", value: "storm" },
+  { label: "Snow", value: "snow" },
+];
+
+const SPOT_IDS: readonly string[] = BUILDINGS.map((b) => b.id).sort();
 
 const REACTION_IDS = Object.keys(REACTIONS).filter(
   (k): k is ReactionId => k in REACTIONS,
@@ -187,8 +204,10 @@ function GoSection({
   onGo: (room: RoomId) => void;
   onGame: (game: MinigameId) => void;
 }) {
-  const { player, playerYaw, devHour: hour } = useDev();
+  const { player, playerYaw, devHour: hour, devWeather: weather } = useDev();
   const [roomQuery, setRoomQuery] = useState("");
+  const [tpX, setTpX] = useState("0");
+  const [tpZ, setTpZ] = useState("0");
   const roomIds = useMemo(() => {
     const all = Object.keys(ROOMS);
     const q = roomQuery.trim().toLowerCase();
@@ -297,7 +316,26 @@ function GoSection({
         </div>
       </Section>
 
-      <Section title="Position">
+      <Section title="Weather">
+        <div className="dp-row" style={{ gap: 4 }}>
+          {WEATHER_OPTIONS.map((w) => (
+            <button
+              key={w.label}
+              type="button"
+              className="dp-btn dp-btn-sm"
+              data-active={weather === w.value}
+              onClick={() => {
+                patch({ devWeather: w.value });
+                setDevWeather(w.value);
+              }}
+            >
+              {w.label}
+            </button>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Teleport">
         <div className="dp-row" style={{ justifyContent: "space-between" }}>
           <span className="dp-mono dp-muted" style={{ fontSize: 10.5 }}>
             {player
@@ -326,6 +364,59 @@ function GoSection({
             />
           )}
         </div>
+        <div className="dp-row" style={{ flexWrap: "nowrap" }}>
+          <label className="dp-axis-field" style={{ flex: 1 }}>
+            <span className="dp-axis-tag" data-axis={0}>
+              X
+            </span>
+            <input
+              type="number"
+              className="dp-axis-input"
+              aria-label="Teleport X"
+              step={1}
+              value={tpX}
+              onChange={(e) => setTpX(e.target.value)}
+            />
+          </label>
+          <label className="dp-axis-field" style={{ flex: 1 }}>
+            <span className="dp-axis-tag" data-axis={2}>
+              Z
+            </span>
+            <input
+              type="number"
+              className="dp-axis-input"
+              aria-label="Teleport Z"
+              step={1}
+              value={tpZ}
+              onChange={(e) => setTpZ(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => {
+              const x = Number(tpX);
+              const z = Number(tpZ);
+              actions.teleportTo?.(x, z);
+            }}
+          >
+            Go
+          </button>
+        </div>
+        <Pick
+          label="city spot"
+          options={SPOT_IDS}
+          onPick={(id) => {
+            const spot = spotFor(id);
+            if (spot) {
+              actions.teleportTo?.(
+                spot.position[0],
+                spot.position[1],
+                spot.yaw,
+              );
+            }
+          }}
+        />
       </Section>
     </>
   );

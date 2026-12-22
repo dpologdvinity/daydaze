@@ -4,6 +4,7 @@
 // Development only; see DevTools.tsx.
 import { useSyncExternalStore } from "react";
 import type * as THREE from "three";
+import type { DevWeather } from "../../city/daylight.ts";
 
 export type DevTab = "go" | "view" | "player" | "render" | "scene" | "net";
 
@@ -62,6 +63,8 @@ export type DevState = DevStats &
     selection: Selection | null;
     /** Active city clock override in hours, or null for the real clock. */
     devHour: number | null;
+    /** Active city weather override, or null for auto/URL flag. */
+    devWeather: DevWeather;
   };
 
 export const PREFS_KEY = "daydaze:dev-panel";
@@ -135,6 +138,7 @@ const initialState = (): DevState => ({
   paused: false,
   selection: null,
   devHour: null,
+  devWeather: null,
   fps: 0,
   camera: "",
   calls: 0,
@@ -235,6 +239,8 @@ export const canvas: {
 /** Panel buttons that act inside the Canvas; the probe fills them in. */
 export const actions: {
   teleport: (() => void) | null;
+  /** Places the player at room/world coordinates (clamped to the walkable area). */
+  teleportTo: ((x: number, z: number, yaw?: number) => void) | null;
   /** Turns the free camera on and points it at the selection. */
   focus: (() => void) | null;
-} = { teleport: null, focus: null };
+} = { teleport: null, teleportTo: null, focus: null };
