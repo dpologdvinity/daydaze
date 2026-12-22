@@ -65,7 +65,12 @@ import {
   BINDIS,
   HEARING_AIDS,
   LINERS,
+  LOWER_LINERS,
+  LINER_COLORS,
+  LASH_COLORS,
+  LOWER_LASHES,
   LASHES,
+  AEGYO_SAL,
   BLUSH_STYLES,
   HIGHLIGHT_STYLES,
   BRONZERS,
@@ -458,11 +463,44 @@ export function Mirror({
             tiles="liner"
           />
           <Tiles
+            label="Lower liner"
+            options={LOWER_LINERS}
+            value={makeup.lowerLiner}
+            onPick={(lowerLiner) => setMakeup({ ...makeup, lowerLiner })}
+            tiles="lower-liner"
+          />
+          <Swatches
+            label="Liner color"
+            options={LINER_COLORS}
+            value={makeup.linerColor}
+            onPick={(linerColor) => setMakeup({ ...makeup, linerColor })}
+          />
+          <Tiles
             label="Lashes"
             options={LASHES}
             value={makeup.lashes}
             onPick={(lashes) => setMakeup({ ...makeup, lashes })}
             tiles="lashes"
+          />
+          <Segmented
+            label="Lower lashes"
+            options={LOWER_LASHES}
+            value={makeup.lowerLashes}
+            onPick={(lowerLashes) => setMakeup({ ...makeup, lowerLashes })}
+            className="strength"
+          />
+          <Swatches
+            label="Mascara color"
+            options={LASH_COLORS}
+            value={makeup.lashColor}
+            onPick={(lashColor) => setMakeup({ ...makeup, lashColor })}
+          />
+          <Segmented
+            label="Aegyo sal"
+            options={AEGYO_SAL}
+            value={makeup.aegyoSal}
+            onPick={(aegyoSal) => setMakeup({ ...makeup, aegyoSal })}
+            className="strength"
           />
           <p className="tiles-label">Brows</p>
           <BrowPicker
@@ -530,12 +568,12 @@ export function Mirror({
             onPick={(contour) => setMakeup({ ...makeup, contour })}
             tiles="contour"
           />
-          <Segmented
+          <Tiles
             label="Freckles"
             options={FRECKLES}
             value={makeup.freckles}
             onPick={(freckles) => setMakeup({ ...makeup, freckles })}
-            className="strength"
+            tiles="freckles"
           />
         </section>
         <section>

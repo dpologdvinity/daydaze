@@ -62,6 +62,7 @@ import {
   encodeMakeup,
   type Face,
   makeupOf,
+  LASH_COLORS,
   type Look,
   shoesOf,
   SHOES,
@@ -822,13 +823,16 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     invalidate();
     return () => releaseIris(eyeColor);
   }, [body, eyeColor, invalidate]);
-  const lashStyle = makeupOf({ makeup }).lashes;
+  const { lashes: lashStyle, lashColor } = makeupOf({ makeup });
   useEffect(() => {
     body.lashes.map = acquireLashes(lashStyle);
+    body.lashes.color.set(
+      LASH_COLORS.find((c) => c.id === lashColor)?.swatch ?? "#0d0609",
+    );
     body.lashes.needsUpdate = true;
     invalidate();
     return () => releaseLashes(lashStyle);
-  }, [body, lashStyle, invalidate]);
+  }, [body, lashStyle, lashColor, invalidate]);
   return body;
 }
 
