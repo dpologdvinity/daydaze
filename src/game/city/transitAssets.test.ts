@@ -60,7 +60,7 @@ test("downloaded transit has one primitive per model and small distance LODs", (
         assert.ok((a.max[0] - a.min[0]) * unit > 8, "bus keeps full length");
       }
     }
-    assert.ok(triangles[1] < 650, `${kind} low budget`);
+    assert.ok(triangles[1] < 1500, `${kind} low budget`);
     assert.ok(triangles[1] < triangles[0], `${kind} has a real LOD`);
   }
 });

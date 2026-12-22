@@ -15,8 +15,8 @@ For every style in STYLES this module
   * greys each texture so the client can tint it with look.hairColor (and
     floods the colour of opaque texels into the transparent ones, so no
     stray fringe rings the strand cards),
-  * thins and decimates it to the near-model budget (optimize-doll.sh then
-    makes the -lo twin from it),
+  * keeps the full sculpt by default; explicit budgets can make a separate
+    distant model (optimize-doll.sh normally makes the -lo twin),
   * or, for a style that opts in with `textures`, keeps the source as it is:
     every triangle, its own texture set (grayed base color, its alpha only
     where it has any, its normal map) and no strand shading over its baked
@@ -48,23 +48,25 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   src:    the download folder under DOWNLOADS (its extracted/scene.gltf)
 #   head:   name fragment of the model's own head mesh, to fit by (and drop)
 #   row:    select the mannequin under the hair from a collection of heads
+#   shift:  metres added to the fitted reference head points
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
-#   lift:   metres of clearance every vertex keeps above the skin, measured
+#   lift:   meters of clearance every vertex keeps above the skin, measured
 #           along the skin's normal and eased into the vertices around it,
 #           for fringes sculpted to lie on another forehead (clear_of_skin's
 #           radial push misses a brow the hair hangs in front of)
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
 #           only the loose islands whose middle lies in one of them, to cut
-#           one head of hair out of a mesh that merged several
+#           one head of hair out of a mesh that merged several (filters kept
+#           pieces only, not head/ref meshes used for fitting)
 #   drop:   name fragments of meshes or materials to leave out (a mannequin's
 #           eyes, a stray backdrop card)
 #   cap:    name fragments of scalp-cap meshes: a matte, opaque material
 #   scale:  multiplies the fitted size; offset: metres (x right, y back, z up)
 #   turn:   degrees about the vertical before fitting (a model facing +y: 180)
 #   tilt:   degrees about the left-right axis (positive tips the crown back)
-#   tris:   near-model triangle budget (default TRI_BUDGET)
+#   tris:   explicit triangle budget, e.g. for a separate distant build
 #   thin:   share of strand cards (loose mesh islands) to drop before decimating
 #   ribbons: (tolerance meters, widen, sides) for FiberMesh strand ribbons
 #           and tubes: each strand keeps only the rows its curl needs
@@ -89,11 +91,11 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           (`tris` still caps it if set), and no root-to-tip shading
 MICCALL = "hair-sketchfab-miccall-female-hairs-0a391"
 VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
-# no near-model triangle cap: above any single mesh of the 21-hairstyles scene.
+# No automatic near-model triangle cap.
 # HAIR_FULL=2000 (build into another DOLL_OUT, then copy each hair-<id>[-m].glb
 # over as hair-<id>[-m]-lo.glb) makes a hand-built far twin for the two densest
 # sculpts, whose automatic fifth would cost 6.4k and 3.1k triangles per doll
-FULL = int(os.environ.get("HAIR_FULL", "40000"))
+FULL = int(os.environ["HAIR_FULL"]) if "HAIR_FULL" in os.environ else math.inf
 V09 = "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--a2464"
 
 
@@ -168,13 +170,13 @@ STYLES: dict[str, dict] = {
     "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "strands": True, "tris": FULL},
     "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003, "swing": (0.0, 0.07, 0.0)},
     "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
-    "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, -0.05)},
+    "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
     "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
     "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
     "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
-    "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "strands": True, "tris": FULL},
+    "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003},
     "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
-    "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
+    "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "strands": True, "tris": FULL},
     "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
     "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
     "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": math.inf, "lift": 0.003},
@@ -188,6 +190,9 @@ STYLES: dict[str, dict] = {
     "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
+    # Brushed-up crop from Vincent Page's Male Fashion Hair collection 02.
+    # Its reference cap is one grid row behind this sculpt.
+    "brushed-up": {"src": "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c", "keep": ["hair4_"], "head": "hair12cap", "shift": (0.0, 1.0, 0.0), "strands": True, "tris": FULL, "lift": 0.003},
     # miccall, CC-BY: "Female hairs", nine sculpted heads of hair in one
     # scene (cm, y up, no head), each with its own baked color texture (no
     # alpha, no normal map). Each style keeps one mesh by its glTF object
@@ -204,7 +209,7 @@ STYLES: dict[str, dict] = {
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
 }
 
-TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))
+TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf
 ALPHA_LEVELS = 15
 # the band of the crown that fits a model to our head, metres from the top
 CROWN = 0.07
@@ -507,7 +512,7 @@ def load(src, opts):
         co = np.array([(rot @ (mw @ v.co))[:] for v in posed.vertices])
         ob.evaluated_get(deps).to_mesh_clear()
         if head_frag and _matches(ob.name, [head_frag]):
-            head.append(co)
+            head.append(co + np.array(opts.get("shift", (0.0, 0.0, 0.0))))
             continue
         if keep is not None and not _matches(ob.name, keep):
             continue
@@ -629,6 +634,12 @@ def in_boxes(co, faces, boxes):
     return [n for n, r in enumerate(roots) if r in inside]
 
 
+def decimation_ratio(tris, opts):
+    """Keep all near triangles unless a build explicitly requests a budget."""
+    budget = opts.get("tris", FULL if opts.get("textures") else TRI_BUDGET)
+    return min(1.0, budget / tris)
+
+
 def build_style(ctx, sid, opts):
     pieces, head = load(opts["src"], opts)
     hair = np.concatenate([p[0] for p in pieces])
@@ -703,7 +714,7 @@ def build_style(ctx, sid, opts):
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if not tris:
         raise ValueError(f"hair {sid}: thinning left no faces")
-    ratio = min(1.0, opts.get("tris", FULL if opts.get("textures") else TRI_BUDGET) / tris)
+    ratio = decimation_ratio(tris, opts)
     print(f"hair {sid}: {tris} tris, ratio {ratio:.2f}")
     if ratio < 1.0:
         mod = ob.modifiers.new("decimate", "DECIMATE")

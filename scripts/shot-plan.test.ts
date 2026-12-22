@@ -1,6 +1,9 @@
 // The screenshot token language: registry names, raw queries, presets, turns,
 // viewport sizes, the hard error on bad tokens, sharding and the gallery README.
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { ADULT_ROOMS } from "../src/game/age.ts";
 import { BUILDINGS } from "../src/game/city/layout.ts";
@@ -11,6 +14,7 @@ import {
   expandShots,
   galleryMarkdown,
   parseStats,
+  runGallery,
   shard,
   spotIds,
 } from "./shot-plan.ts";
@@ -47,6 +51,25 @@ test("heist and heistend pass through query", () => {
     known,
   );
   assert.equal(shot?.query, "room=city&heist=30&heistend=caught&at=-170,9");
+});
+
+test("lineup=1 sets lineup flag, strips it from query, and preserves it in token", () => {
+  const [shot] = expandShots(
+    [
+      "name=item-top-baby-tee-front&lineup=1&shot=body&wears=baby-tee~d8d4e0&studio=1&cam=0,1.15,2.1&target=0,1.10,0",
+    ],
+    known,
+  );
+  assert.equal(shot?.lineup, true);
+  assert.equal(
+    shot?.query,
+    "shot=body&wears=baby-tee~d8d4e0&studio=1&cam=0,1.15,2.1&target=0,1.10,0",
+  );
+  assert.deepEqual(expandShots([shot?.token ?? ""], known), [shot]);
+  assert.throws(
+    () => expandShots(["name=bad&lineup=2&shot=body"], known),
+    /lineup must be 1/,
+  );
 });
 
 test("chase passes through query", () => {
@@ -261,7 +284,7 @@ test("gallery flags over-budget and 0-frame low-tier shots but skips quality-hig
   const header = md.split("\n## ")[0] ?? "";
   assert.match(header, /⚠️ \*\*Warnings \(3\):\*\*/);
   assert.match(header, /`heavy-calls` \(250 calls \(>=250\)\)/);
-  assert.match(header, /`heavy-tris` \(300k tris \(>=300k\)\)/);
+  assert.match(header, /`heavy-tris` \(600k tris \(>=600k\)\)/);
   assert.match(header, /`zero-frames` \(0 frames\)/);
   assert.doesNotMatch(header, /ok-room|quality-high|quality-ultra/);
 
@@ -273,7 +296,7 @@ test("gallery flags over-budget and 0-frame low-tier shots but skips quality-hig
   );
   assert.match(
     md,
-    /`heavy-tris`<br>100 calls, 300k triangles ⚠️ 300k tris \(&gt;=300k\)/,
+    /`heavy-tris`<br>100 calls, 600k triangles ⚠️ 600k tris \(&gt;=600k\)/,
   );
   assert.match(md, /`zero-frames`<br>10 calls, 1k triangles ⚠️ 0 frames/);
   assert.match(md, /`city-quality-high`<br>420 calls, 800k triangles \|/);
@@ -326,4 +349,90 @@ test("requested quality overrides names and duplicate formats count once", () =>
     )[0]?.quality,
     "ultra",
   );
+});
+
+test("galleryMarkdown hides unchanged shots and labels changed/new ones when diff is set", () => {
+  const md = galleryMarkdown(["changed.png", "same.png", "fresh.png"], [], {
+    ref: "fix/test",
+    sha: "abcdef1234567",
+    repo: "dpologdvinity/daydaze",
+    time: "2026-12-22T00:00:00Z",
+    diff: {
+      changed: { changed: 12.5 },
+      unchanged: ["same"],
+      added: ["fresh"],
+    },
+  });
+  assert.ok(md.includes("2 changed/new of 3 captured (1 unchanged, hidden)"));
+  assert.ok(md.includes('src="changed.png"'));
+  assert.ok(md.includes("12.5% changed"));
+  assert.ok(md.includes('src="fresh.png"'));
+  assert.ok(md.includes("new"));
+  assert.ok(!md.includes('src="same.png"'));
+  assert.ok(md.includes("Unchanged (identical to `main`, hidden): `same`."));
+
+  const allSame = galleryMarkdown(["same.png"], [], {
+    ref: "fix/test",
+    sha: "abcdef1234567",
+    repo: "dpologdvinity/daydaze",
+    time: "2026-12-22T00:00:00Z",
+    diff: { changed: {}, unchanged: ["same"], added: [] },
+  });
+  assert.ok(!allSame.includes("<img "));
+  assert.ok(allSame.includes("No visual change detected versus `main`."));
+
+  const paired = galleryMarkdown(["changed.png"], [], {
+    ref: "fix/test",
+    sha: "abcdef1234567",
+    repo: "dpologdvinity/daydaze",
+    time: "2026-12-22T00:00:00Z",
+    diff: {
+      changed: { changed: 8.2 },
+      unchanged: [],
+      added: [],
+      baselines: { changed: "tour-room-changed.jpg" },
+    },
+  });
+  assert.ok(paired.includes("| Before (`main`) | After (PR) |"));
+  assert.ok(
+    paired.includes(
+      "https://raw.githubusercontent.com/dpologdvinity/daydaze/screenshots/main/tour-room-changed.jpg",
+    ),
+  );
+});
+
+test("the gallery command reads visual diffs and falls back to all images if unavailable", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "daydaze-gallery-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const name of ["changed", "same", "fresh"]) {
+    writeFileSync(join(dir, name + ".png"), "");
+  }
+  const diffFile = join(dir, "diff.json");
+  const args = ["--gallery", dir, "fix/test", "abcdef123", "--diff", diffFile];
+  const readGallery = () => readFileSync(join(dir, "README.md"), "utf8");
+
+  writeFileSync(
+    diffFile,
+    JSON.stringify({
+      changed: { changed: 8.2, fresh: "invalid" },
+      unchanged: ["same", null],
+      added: ["fresh", false],
+      baselines: { changed: "tour-room-changed.jpg", fresh: 1 },
+    }),
+  );
+  runGallery(args);
+  const markdown = readGallery();
+  assert.ok(markdown.includes("| Before (`main`) | After (PR) |"));
+  assert.match(markdown, /tour-room-changed\.jpg/);
+  assert.match(markdown, /8\.2% changed/);
+  assert.match(markdown, /\*\(new shot\)\*.*fresh\.png/);
+  assert.doesNotMatch(markdown, /src="same\.png"/);
+
+  for (const diff of ["{", "[]", undefined]) {
+    if (diff === undefined) rmSync(diffFile);
+    else writeFileSync(diffFile, diff);
+    runGallery(args);
+    assert.match(readGallery(), /3 images/);
+    assert.match(readGallery(), /src="same\.png"/);
+  }
 });

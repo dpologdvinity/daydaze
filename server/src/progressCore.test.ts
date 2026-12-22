@@ -703,3 +703,18 @@ test("a patrol shift pays Street XP on the server", () => {
   assert.equal(r.state.xp.hustle, 0);
   assert.equal(r.state.shifts.worked.patrol, 1);
 });
+
+test("fit-check accepts plausible scores, records the best, and pays no Fame XP", () => {
+  assert.equal(isPlausibleScore("fit-check", 100), true);
+  assert.equal(isPlausibleScore("fit-check", 1e4), false);
+
+  const r = applyScore(freshState(), "fit-check", 100, NOW);
+  assert.ok(r);
+  assert.equal(r.grade, "S");
+  assert.equal(r.ladder, "fame");
+  assert.equal(r.xp, 0);
+  assert.equal(r.capped, false);
+  assert.equal(r.best, true);
+  assert.equal(r.state.bests["fit-check"], 100);
+  assert.equal(r.state.xp.fame, 0);
+});

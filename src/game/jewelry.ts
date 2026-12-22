@@ -8,8 +8,10 @@
 // the piece's place in its kind's list (0 for an empty slot) and its finish,
 // metal * STONES.length + stone (4 metals x 9 stones fill one digit exactly).
 // Slots are only ever added at the end and trailing empty slots are dropped,
-// so older, shorter codes still decode. A look value travels in at most 32
-// characters (networkProtocol.ts), room for 16 slots.
+// so older, shorter codes still decode. Custom RGB metal or stone colors ride
+// after `|` as comma-separated `<slot><metal>:<stone>` entries (the slot's
+// base digit uses index 0 for each custom side).
+import { isColor } from "./color.ts";
 
 /** Where a piece is worn; each slot takes pieces of one kind. */
 export type JewelryKind =
@@ -256,8 +258,12 @@ export type Metal = (typeof METALS)[number]["id"];
 /** One of STONES' ids. */
 export type Stone = (typeof STONES)[number]["id"];
 
-/** What one slot holds: a piece in a metal and stone. */
-export type Worn = { piece: JewelryPiece; metal: Metal; stone: Stone };
+/** What one slot holds: a piece in a metal and stone (preset id or RGB color). */
+export type Worn = {
+  piece: JewelryPiece;
+  metal: string;
+  stone: string;
+};
 /** Every slot's piece, or null when it's empty. */
 export type Jewelry = Record<JewelrySlot, Worn | null>;
 
@@ -289,39 +295,54 @@ const digit = (i: number): string => i.toString(36);
 
 /** Packs jewelry into its code (empty when nothing is worn). */
 export function encodeJewelry(j: Jewelry): string {
-  const parts = JEWELRY_SLOTS.map((slot) => {
+  const custom: string[] = [];
+  const parts = JEWELRY_SLOTS.map((slot, slotIdx) => {
     const worn = j[slot.id];
     if (!worn) return "00";
     const i = piecesFor(slot.kind).findIndex((p) => p.id === worn.piece);
     if (i < 0) return "00";
-    const metal = Math.max(
-      0,
-      METALS.findIndex((m) => m.id === worn.metal),
-    );
-    const stone = Math.max(
-      0,
-      STONES.findIndex((s) => s.id === worn.stone),
-    );
+    const metalColor = isColor(worn.metal) ? worn.metal : "";
+    const stoneColor = isColor(worn.stone) ? worn.stone : "";
+    const metal = metalColor
+      ? 0
+      : Math.max(
+          0,
+          METALS.findIndex((m) => m.id === worn.metal),
+        );
+    const stone = stoneColor
+      ? 0
+      : Math.max(
+          0,
+          STONES.findIndex((s) => s.id === worn.stone),
+        );
+    if (metalColor || stoneColor)
+      custom.push(`${digit(slotIdx)}${metalColor}:${stoneColor}`);
     return digit(i + 1) + digit(metal * STONES.length + stone);
   });
   while (parts.at(-1) === "00") parts.pop();
-  return parts.join("");
+  const base = parts.join("");
+  return custom.length ? `${base}|${custom.join(",")}` : base;
 }
 
 /**
  * The jewelry a code describes; null unless it is whole two-digit slots, no
  * more than there are slots, each a real piece and finish (an empty slot is
- * exactly "00").
+ * exactly "00"), with optional canonical custom RGB overrides after `|`.
  */
 export function decodeJewelry(code: unknown): Jewelry | null {
-  if (typeof code !== "string" || !/^[0-9a-z]*$/.test(code)) return null;
-  if (code.length % 2 !== 0 || code.length > JEWELRY_SLOTS.length * 2)
+  if (typeof code !== "string") return null;
+  const segments = code.split("|");
+  if (segments.length > 2) return null;
+  const [base, extra] = segments;
+  if (typeof base !== "string" || !/^[0-9a-z]*$/.test(base)) return null;
+  if (base.length % 2 !== 0 || base.length > JEWELRY_SLOTS.length * 2)
     return null;
   const out: Jewelry = { ...NO_JEWELRY };
+  const finishes = new Map<number, number>();
   for (const [i, slot] of JEWELRY_SLOTS.entries()) {
-    if (i * 2 >= code.length) break;
-    const p = parseInt(code.charAt(i * 2), 36);
-    const finish = parseInt(code.charAt(i * 2 + 1), 36);
+    if (i * 2 >= base.length) break;
+    const p = parseInt(base.charAt(i * 2), 36);
+    const finish = parseInt(base.charAt(i * 2 + 1), 36);
     if (p === 0) {
       if (finish !== 0) return null;
       continue;
@@ -331,6 +352,35 @@ export function decodeJewelry(code: unknown): Jewelry | null {
     const stone = STONES[finish % STONES.length];
     if (!piece || !metal || !stone) return null;
     out[slot.id] = { piece: piece.id, metal: metal.id, stone: stone.id };
+    finishes.set(i, finish);
+  }
+  if (extra !== undefined) {
+    if (!extra) return null;
+    const seen = new Set<number>();
+    for (const entry of extra.split(",")) {
+      if (!/^[0-9a-z]/.test(entry)) return null;
+      const slotIdx = parseInt(entry.charAt(0), 36);
+      const slot = JEWELRY_SLOTS[slotIdx];
+      const worn = slot ? out[slot.id] : null;
+      const finish = finishes.get(slotIdx);
+      if (!slot || !worn || finish === undefined || seen.has(slotIdx))
+        return null;
+      const colors = entry.slice(1).split(":");
+      if (colors.length !== 2) return null;
+      const [metalColor = "", stoneColor = ""] = colors;
+      if (!metalColor && !stoneColor) return null;
+      if (metalColor && !isColor(metalColor)) return null;
+      if (stoneColor && !isColor(stoneColor)) return null;
+      // canonical encoding: a custom color uses base index 0 on that axis
+      if (metalColor && Math.floor(finish / STONES.length) !== 0) return null;
+      if (stoneColor && finish % STONES.length !== 0) return null;
+      seen.add(slotIdx);
+      out[slot.id] = {
+        ...worn,
+        metal: metalColor || worn.metal,
+        stone: stoneColor || worn.stone,
+      };
+    }
   }
   return out;
 }
@@ -352,12 +402,16 @@ export function wearPiece(
   if (!worn) return { ...j, [slot]: null };
   const kind = JEWELRY_SLOTS.find((s) => s.id === slot)?.kind;
   const piece = JEWELRY.find((p) => p.id === worn.piece && p.kind === kind);
-  const metal = METALS.find((m) => m.id === worn.metal);
-  const stone = STONES.find((s) => s.id === worn.stone);
+  const metal = isColor(worn.metal)
+    ? worn.metal
+    : METALS.find((m) => m.id === worn.metal)?.id;
+  const stone = isColor(worn.stone)
+    ? worn.stone
+    : STONES.find((s) => s.id === worn.stone)?.id;
   if (!piece || !metal || !stone) return j;
   return {
     ...j,
-    [slot]: { piece: piece.id, metal: metal.id, stone: stone.id },
+    [slot]: { piece: piece.id, metal, stone },
   };
 }
 

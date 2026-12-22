@@ -9,8 +9,11 @@ import {
   cleanChallenges,
   completeChallenge,
   dayOf,
+  weekOf,
+  weekStartMs,
   type ChallengeSave,
 } from "../../src/game/challenges.ts";
+export { weekOf, weekStartMs };
 import { schedule, type ClubNight } from "../../src/game/events.ts";
 import {
   cleanShifts,
@@ -83,7 +86,6 @@ export const CITY_JOIN_GRACE = 30;
 export const SHIFT_GAP_MS = 10_000;
 /** Most lifted item ids kept per account (the catalog is far smaller). */
 const MAX_LIFTED = 200;
-const DAY_MS = 86_400_000;
 /** A score past this many times the S bar is a forgery, not a good run. */
 const PLAUSIBLE_FACTOR = 10;
 
@@ -128,17 +130,6 @@ export function freshState(): ProgressState {
     day: 0,
     dayXp: 0,
   };
-}
-
-/** The Monday-to-Sunday UTC week a time falls in, as a whole number. */
-export function weekOf(now: number): number {
-  // 1970-01-01 was a Thursday, so shift three days to start weeks on Monday.
-  return Math.floor((dayOf(now) + 3) / 7);
-}
-
-/** When a week begins, in ms: the inverse of `weekOf`. */
-export function weekStartMs(week: number): number {
-  return (week * 7 - 3) * DAY_MS;
 }
 
 /**
@@ -216,8 +207,12 @@ export function applyScore(
     state.challenges.day > day
       ? { save: state.challenges, coins: 0 }
       : completeChallenge(state.challenges, day, game, score);
+  // fit-check scores are client-computed from outfits/votes and easily forged,
+  // so they record the best and daily challenge without paying Fame XP.
   const owed =
-    prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? CHALLENGE_XP : 0);
+    game === "fit-check"
+      ? 0
+      : prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? CHALLENGE_XP : 0);
   const ladder = GAME_LADDERS[game];
   const paid = payCapped(state, ladder, owed, now);
   return {

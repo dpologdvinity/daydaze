@@ -63,6 +63,8 @@ import {
   encodeMakeup,
   type Face,
   makeupOf,
+  LASH_COLORS,
+  isColor,
   type Look,
   shoesOf,
   SHOES,
@@ -128,12 +130,13 @@ import { ScubaGear } from "./ScubaGear.tsx";
 import {
   acquireFace,
   acquireIris,
+  acquireLashes,
   IRIS_R,
   PUPIL_R,
   readMarks,
   releaseFace,
   releaseIris,
-  sharedLashes,
+  releaseLashes,
 } from "./faceCanvas.ts";
 import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
 import { takeTucks, TuckField, type Tucks } from "./tucks.ts";
@@ -153,6 +156,7 @@ import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { setData } from "../../world/dataset.ts";
 import { isDollReady } from "./dollReady.ts";
 import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
+import { hairDye } from "./hairDye.ts";
 import { keptNormal, type KeptNormal } from "./hairNormal.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
@@ -578,7 +582,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     );
     const lashes = new THREE.MeshStandardMaterial({
       color: "#0d0609",
-      map: sharedLashes(),
+      // until the lash-style effect runs; natural stays cached
+      map: acquireLashes("natural"),
       alphaTest: 0.4,
       // under MSAA each strand's edge resolves to partial coverage instead
       // of a stair-stepped cutout (three sharpens alpha around alphaTest)
@@ -714,6 +719,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       anchors: readAnchors(meta),
       restInverse,
       skin,
+      lashes,
       eye,
       pupil,
       redness,
@@ -743,6 +749,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     body: build,
     face: faceCode,
     browColor,
+    browTune,
   } = look;
   // the man's clip file loads only once a man is in the scene
   useEffect(() => {
@@ -773,6 +780,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         body: build,
         face: faceCode,
         browColor,
+        browTune,
       },
       marks,
       body.key,
@@ -807,6 +815,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     build,
     faceCode,
     browColor,
+    browTune,
     invalidate,
   ]);
   useEffect(() => {
@@ -815,6 +824,18 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     invalidate();
     return () => releaseIris(eyeColor);
   }, [body, eyeColor, invalidate]);
+  const { lashes: lashStyle, lashColor } = makeupOf({ makeup });
+  useEffect(() => {
+    body.lashes.map = acquireLashes(lashStyle);
+    body.lashes.color.set(
+      isColor(lashColor)
+        ? lashColor
+        : (LASH_COLORS.find((c) => c.id === lashColor)?.swatch ?? "#0d0609"),
+    );
+    body.lashes.needsUpdate = true;
+    invalidate();
+    return () => releaseLashes(lashStyle);
+  }, [body, lashStyle, lashColor, invalidate]);
   return body;
 }
 
@@ -946,17 +967,10 @@ function hairMaterial(
   // hair over the back is seen edge-on: without anisotropic filtering the
   // blurred mip's alpha breaks into specks at the cut-out threshold
   if (map) map.anisotropy = 8;
-  // no hair is truly black: in daylight it is a very dark warm brown, and
-  // pure black would swallow every strand and highlight, so the darkest
-  // dyes are lifted to that floor
-  const base = new THREE.Color(color);
-  const hsl = { h: 0, s: 0, l: 0 };
-  base.getHSL(hsl);
-  if (hsl.l < 0.1) base.setHSL(0.07, 0.6, 0.08);
   const material = new THREE.MeshStandardMaterial({
     map,
     ...normal,
-    color: base,
+    color: hairDye(color),
     vertexColors: shaded,
     // the shine comes from the bands; the base lighting stays soft (the
     // noon sun is 8: at 0.5 its own highlight silvered dark hair)

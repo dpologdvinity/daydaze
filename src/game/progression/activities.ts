@@ -34,6 +34,7 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
   "ice-show": "fame",
   "seal-show": "fame",
   runway: "fame",
+  "fit-check": "fame",
   "laser-tag": "street",
   paintball: "street",
   barista: "hustle",

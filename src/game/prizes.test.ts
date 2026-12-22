@@ -100,3 +100,13 @@ test("Clay Day uses the prize and personal-best tables", () => {
   assert.equal(gradeFor("pottery", 95), "S");
   assert.equal(prizeFor("pottery", 80, 70).best, true);
 });
+
+test("fit-check grades S at 85, A at 70, B at 55 and C below", () => {
+  assert.ok(PRIZE_GAMES.includes("fit-check"));
+  assert.equal(PRIZE_TABLES["fit-check"].label, "Fit check");
+  assert.equal(PRIZE_TABLES["fit-check"].room, "catwalk");
+  assert.equal(gradeFor("fit-check", 85), "S");
+  assert.equal(gradeFor("fit-check", 70), "A");
+  assert.equal(gradeFor("fit-check", 55), "B");
+  assert.equal(gradeFor("fit-check", 54), "C");
+});

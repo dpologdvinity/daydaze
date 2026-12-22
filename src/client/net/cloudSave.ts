@@ -1,9 +1,13 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
-import { createSaveSync, mayPush } from "../../net/client/saveSync.ts";
+import {
+  createSaveSync,
+  mayPush,
+  mergeCloudSave,
+} from "../../net/client/saveSync.ts";
 import { account } from "./account.ts";
 import { onlineSession } from "./online.ts";
 
@@ -18,7 +22,7 @@ const RETRY_MS = 15_000;
  */
 export function useCloudSave(
   save: SaveV1,
-  onSave: (save: SaveV1) => void,
+  onSave: (next: SaveV1 | ((current: SaveV1) => SaveV1)) => void,
   onProgress: Adopt,
 ) {
   const { me, cloudReady, busy } = account.use();
@@ -44,11 +48,18 @@ export function useCloudSave(
       }),
     [onProgress],
   );
+  const latestSaveRef = useRef(save);
+  useEffect(() => {
+    latestSaveRef.current = save;
+  }, [save]);
   // an account whose save hasn't come down yet: fetch it, retrying
   const loadAs = me && !me.isGuest && !cloudReady && !busy ? me.name : null;
   useEffect(() => {
     if (loadAs === null) return;
     let live = true;
+    // Preserve the initial pre-fetch baseline across retries so edits made
+    // during a failed fetch or retry delay are still merged when it succeeds.
+    const base = latestSaveRef.current;
     const load = async () => {
       const cloud = await onlineSession()
         ?.cloudSave(loadAs)
@@ -56,7 +67,16 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
-        onSave(cloud.value);
+        onSave((current) => {
+          const { save: next, dirty } = mergeCloudSave(
+            base,
+            current,
+            cloud.value,
+            ["progression"],
+          );
+          if (dirty) sync.push(next);
+          return next;
+        });
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
     };
@@ -65,7 +85,7 @@ export function useCloudSave(
       live = false;
       window.clearTimeout(timer);
     };
-  }, [loadAs, onSave]);
+  }, [loadAs, onSave, sync]);
   const pushing = mayPush(me, cloudReady);
   useEffect(() => {
     if (pushing) sync.push(save);
