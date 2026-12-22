@@ -188,6 +188,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "ivy-league": ["1", "short", "left", "none", "crop"],
   "short-locs": ["4c", "short", "none", "none", "set"],
   "man-bun": ["1", "shoulder", "none", "none", "bun"],
+  "slick-undercut": ["1", "short", "none", "none", "shaved"],
 };
 
 const ids = <T extends string>(list: readonly { id: T }[]): readonly T[] =>

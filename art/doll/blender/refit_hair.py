@@ -156,6 +156,8 @@ STYLES: dict[str, dict] = {
         "keep": ["hair12_hair12"],
         "strands": True,
     },
+    # Keep the source cap as the shaved sides; fit by that same cap.
+    "slick-undercut": {"src": "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c", "keep": ["hair09_", "hair9cap"], "ref": ["hair9cap"], "strands": True, "tris": FULL, "lift": 0.003},
     # Vincent Page again: the other fourteen cuts of "FREE 21 Realtime man
     # Hairstyles collection" (women's cuts despite its title; Hair04 and
     # Hair08 are the wolf cut and low bun above). Same recipe, but the near
