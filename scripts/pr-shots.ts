@@ -417,7 +417,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // game-show night's host, pad and Buzzer & Wheel
   [
     /^src\/(minigames\/gameShow|game\/gameShow|client\/rooms\/shared\/GameShowHost)/,
-    ["game-show-night-hotel-rooftop", "game-show-night-round"],
+    [
+      "game-show-night-hotel-rooftop",
+      "game-show-night-round",
+      "game-show-night-payout",
+    ],
   ],
   // prizes
   [/^src\/game\/prizes/, "prize-card"],
