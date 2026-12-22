@@ -60,6 +60,8 @@ export type DevState = DevStats &
   DevPrefs & {
     paused: boolean;
     selection: Selection | null;
+    /** Active city clock override in hours, or null for the real clock. */
+    devHour: number | null;
   };
 
 export const PREFS_KEY = "daydaze:dev-panel";
@@ -132,6 +134,7 @@ const initialState = (): DevState => ({
   ...loadPrefs(),
   paused: false,
   selection: null,
+  devHour: null,
   fps: 0,
   camera: "",
   calls: 0,
@@ -219,7 +222,15 @@ export const canvas: {
   camera: () => THREE.Camera | null;
   /** Where the orbit controls look, when the rig has them. */
   lookTarget: () => THREE.Vector3 | null;
-} = { scene: null, gl: null, camera: () => null, lookTarget: () => null };
+  /** Live player pose, read on demand so copy buttons are never stale. */
+  playerPose: () => { pos: string; yaw: number } | null;
+} = {
+  scene: null,
+  gl: null,
+  camera: () => null,
+  lookTarget: () => null,
+  playerPose: () => null,
+};
 
 /** Panel buttons that act inside the Canvas; the probe fills them in. */
 export const actions: {

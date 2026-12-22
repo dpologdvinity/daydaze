@@ -147,6 +147,10 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       const { controls } = get();
       return controls instanceof OrbitControlsImpl ? controls.target : null;
     };
+    canvas.playerPose = () => ({
+      pos: `${player.pos.x.toFixed(2)},${player.pos.z.toFixed(2)}`,
+      yaw: player.yaw,
+    });
     // the extension's hook is an EventTarget on window; it takes the object
     const hook: unknown = Reflect.get(window, "__THREE_DEVTOOLS__");
     if (hook instanceof EventTarget) {
@@ -187,7 +191,10 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       );
     };
     el.addEventListener("pointerdown", onDown);
-    return () => el.removeEventListener("pointerdown", onDown);
+    return () => {
+      el.removeEventListener("pointerdown", onDown);
+      canvas.playerPose = () => null;
+    };
   }, [scene, box, gl, get, player]);
   // teleport: put the doll where the middle of the view meets the floor
   // (y 0), clamped to the room's walkable area; not while seated or riding

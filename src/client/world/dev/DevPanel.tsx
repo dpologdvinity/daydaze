@@ -187,8 +187,7 @@ function GoSection({
   onGo: (room: RoomId) => void;
   onGame: (game: MinigameId) => void;
 }) {
-  const { player, playerYaw } = useDev();
-  const [hour, setHour] = useState<number | null>(null);
+  const { player, playerYaw, devHour: hour } = useDev();
   const [roomQuery, setRoomQuery] = useState("");
   const roomIds = useMemo(() => {
     const all = Object.keys(ROOMS);
@@ -265,7 +264,7 @@ function GoSection({
           value={currentHour}
           display={formatHour(currentHour)}
           onChange={(h) => {
-            setHour(h);
+            patch({ devHour: h });
             setDevHour(h);
           }}
         />
@@ -277,7 +276,7 @@ function GoSection({
               className="dp-btn dp-btn-sm"
               data-active={hour === p.hour}
               onClick={() => {
-                setHour(p.hour);
+                patch({ devHour: p.hour });
                 setDevHour(p.hour);
               }}
             >
@@ -289,7 +288,7 @@ function GoSection({
             className="dp-btn dp-btn-sm"
             data-active={hour === null}
             onClick={() => {
-              setHour(null);
+              patch({ devHour: null });
               setDevHour(null);
             }}
           >
@@ -317,9 +316,13 @@ function GoSection({
           {player && (
             <CopyButton
               label="Copy ?at=&yaw="
-              getText={() =>
-                `at=${player.replace(/\s+/g, "")}&yaw=${playerYaw.toFixed(2)}`
-              }
+              getText={() => {
+                const live = canvas.playerPose();
+                if (live) {
+                  return `at=${live.pos}&yaw=${live.yaw.toFixed(2)}`;
+                }
+                return `at=${player.replace(/\s+/g, "")}&yaw=${playerYaw.toFixed(2)}`;
+              }}
             />
           )}
         </div>
@@ -725,9 +728,9 @@ export function DevPanel({
     : BASE_TABS;
   const activeTab: DevTab = s.tab === "net" && !hasNet ? "go" : s.tab;
   const fpsStatus = fpsTone(s.fps);
-  const callStatus = budgetTone(s.calls, 250);
-  const triStatus = budgetTone(s.triangles, 300_000);
-  const lightStatus = budgetTone(s.lights, 4);
+  const callStatus = budgetTone(s.calls, 250, false);
+  const triStatus = budgetTone(s.triangles, 300_000, false);
+  const lightStatus = budgetTone(s.lights, 4, true);
 
   return (
     <div

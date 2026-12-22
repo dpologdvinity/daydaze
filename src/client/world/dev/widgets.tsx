@@ -20,10 +20,14 @@ export function fpsTone(fps: number): Tone {
   return "bad";
 }
 
-export function budgetTone(value: number, limit: number): Tone {
+export function budgetTone(
+  value: number,
+  limit: number,
+  inclusive = true,
+): Tone {
   if (value <= 0) return "neutral";
   if (value > limit * 1.25) return "bad";
-  if (value > limit) return "warn";
+  if (inclusive ? value > limit : value >= limit) return "warn";
   return "good";
 }
 
