@@ -345,7 +345,7 @@ test("every component under src/client/ui/ has a mapped shot or is explicitly al
 
 test("pickableShots keeps the known names pickShots can attach", () => {
   const got = pickableShots(
-    [...KNOWN, "walk-feminine-short"],
+    [...KNOWN, "unpickable-shot-example"],
     ["pulse", "plaza"],
   );
   assert.deepEqual(got.sort(), [
@@ -395,9 +395,9 @@ test("real facade code adds storefront window shots", () => {
   ]);
 });
 
-test("doll body GLBs and build scripts pick the doll lineup and fit shots", () => {
+test("doll body GLBs and build scripts pick shots matching their asset category", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
-  const expected = [
+  const bodyExpected = [
     "doll-straight-jeans-boots",
     "jewelry-sets-men",
     "doll-wear-men",
@@ -408,25 +408,148 @@ test("doll body GLBs and build scripts pick the doll lineup and fit shots", () =
     "public/models/doll/body-m.glb",
     "public/models/doll/body-lo.glb",
     "public/models/doll/body-m-lo.glb",
-    "art/doll/blender/doll_outfits.py",
-    "art/doll/blender/footwear.py",
+    "art/doll/blender/build_doll.py",
   ]) {
-    assert.deepEqual(pickShots([file], known), expected, file);
+    assert.deepEqual(pickShots([file], known), bodyExpected, file);
   }
+  assert.deepEqual(pickShots(["art/doll/blender/refit_hair.py"], known), [
+    "hair-women-1",
+    "hair-women-1-back",
+    "hair-men-1",
+    "hair-men-1-back",
+    "closet-hair-tiles",
+  ]);
+  assert.deepEqual(pickShots(["art/doll/blender/pack_hair.py"], known), [
+    "hair-women-1",
+    "hair-women-1-back",
+    "hair-men-1",
+    "hair-men-1-back",
+    "closet-hair-tiles",
+  ]);
+  assert.deepEqual(pickShots(["art/doll/blender/doll_outfits.py"], known), [
+    "doll-wear-mix",
+    "doll-wear-men",
+    "doll-straight-jeans-boots",
+    "doll-tights",
+  ]);
+  assert.deepEqual(pickShots(["art/doll/blender/footwear.py"], known), [
+    "doll-footwear-walk",
+    "doll-footwear-men",
+    "doll-straight-jeans-boots",
+    "doll-straight-jeans-boots-pose",
+  ]);
+  assert.deepEqual(
+    pickShots(["art/doll/blender/test_refit_detail.py"], known),
+    [],
+  );
 });
 
-test("other doll garment and shoe GLBs pick matching men's or women's lineup shots", () => {
+test("other doll GLBs pick category-specific shots instead of generic wear lineups", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   assert.deepEqual(
+    pickShots(["public/models/doll/hair-bangs-top-knot.glb"], known),
+    ["hair-women-1", "hair-women-1-back", "hair-close-women-back"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/doll/hair-bangs-top-knot-m.glb"], known),
+    ["hair-men-1", "hair-men-1-back", "hair-close-men-back"],
+  );
+  assert.deepEqual(pickShots(["public/models/doll/jewelry-hoops.glb"], known), [
+    "jewelry-sets",
+    "jewelry-ears",
+    "jewelry-necks",
+  ]);
+  assert.deepEqual(pickShots(["public/models/doll/glasses-round.glb"], known), [
+    "glasses-1",
+    "glasses-2",
+    "closet-glasses",
+  ]);
+  assert.deepEqual(pickShots(["public/models/doll/hat-beanie.glb"], known), [
+    "doll-headwear",
+    "doll-brimmed-hats",
+  ]);
+  assert.deepEqual(pickShots(["public/models/doll/bag-tote.glb"], known), [
+    "doll-bags",
+    "doll-bags-back",
+    "doll-carried-1",
+  ]);
+  assert.deepEqual(
+    pickShots(["public/models/doll/legwear-fishnet.glb"], known),
+    ["doll-tights"],
+  );
+  assert.deepEqual(
     pickShots(["public/models/doll/top-baby-tee-m.glb"], known),
-    ["doll-wear-men"],
+    ["doll-tops-men"],
   );
   assert.deepEqual(
     pickShots(["public/models/doll/shoes-knee-high-boots.glb"], known),
-    ["doll-wear-mix"],
+    ["doll-footwear-walk", "doll-footwear-sit"],
   );
   assert.deepEqual(
     pickShots(["public/models/doll/bottom-straight-jeans.glb"], known),
     ["doll-straight-jeans-boots", "doll-straight-jeans-boots-pose"],
   );
+  assert.deepEqual(pickShots(["public/closet/hair-bob.webp"], known), [
+    "closet-hair-tiles",
+  ]);
+});
+
+test("single-file room components map to their room shots", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(pickShots(["src/client/rooms/Aquarium.tsx"], known), [
+    "aquarium",
+  ]);
+  assert.deepEqual(pickShots(["src/client/rooms/ArcadeBar.tsx"], known), [
+    "arcade-bar",
+  ]);
+  assert.deepEqual(pickShots(["src/client/rooms/Pulse.tsx"], known), [
+    "club-pulse",
+  ]);
+  assert.deepEqual(pickShots(["src/client/rooms/Studio.tsx"], known), [
+    "music-studio",
+  ]);
+  assert.deepEqual(pickShots(["src/client/rooms/AmusementPark.tsx"], known), [
+    "amusement-park-wide",
+  ]);
+  assert.deepEqual(pickShots(["src/client/rooms/Skatepark.tsx"], known), [
+    "skatepark",
+    "skatepark-trophy",
+  ]);
+  assert.deepEqual(pickShots(["src/game/skatepark.ts"], known), [
+    "skatepark",
+    "skatepark-trophy",
+  ]);
+});
+
+test("UI stylesheets and avatar sub-areas map to what they style or render", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(pickShots(["src/client/ui/styles/closet.css"], known), [
+    "closet-mirror",
+    "closet-wardrobe",
+  ]);
+  assert.deepEqual(pickShots(["src/client/ui/styles/menu.css"], known), [
+    "city-menu",
+    "hud-menu-settings",
+  ]);
+  assert.deepEqual(pickShots(["src/client/avatar/faceTexture.ts"], known), [
+    "doll-face",
+    "doll-face-3q",
+    "doll-face-men",
+    "plaza-face",
+  ]);
+  assert.deepEqual(pickShots(["src/client/avatar/DressingStudio.tsx"], known), [
+    "closet-mirror",
+    "closet-wardrobe",
+  ]);
+  assert.deepEqual(pickShots(["src/client/avatar/pose.ts"], known), [
+    "doll-wear-pose",
+    "dance-pulse",
+  ]);
+});
+
+test("test-only files do not attach screenshots", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(pickShots(["src/game/city/spots.test.ts"], known), []);
+  assert.deepEqual(pickShots(["src/game/ubeBakery.test.ts"], known), []);
+  assert.deepEqual(pickShots(["art/doll/blender/test_outfits.py"], known), []);
 });

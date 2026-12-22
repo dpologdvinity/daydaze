@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 /** Most shots a PR attaches: each one costs minutes on the CPU renderer. */
 export const MAX_SHOTS = 6;
 
-/** Room folders whose shot has a different name (folder -> shot). */
+/** Room folders and single-file room stems whose shot has a different name. */
 const ROOM_SHOT_ALIASES: Readonly<Record<string, string>> = {
   amusementpark: "amusement-park-wide",
   arcadebar: "arcade-bar",
@@ -37,8 +37,18 @@ const ROOM_SHOT_ALIASES: Readonly<Record<string, string>> = {
   sugarrush: "sugar-rush",
   surf: "surf-shack",
   velvet: "velvet-room",
+  violethour: "violet-hour-vitrine",
   waterpark: "water-park-wide",
 };
+
+/** Test-only files never change a rendered frame. */
+const TEST_FILE =
+  /(?:\.test\.(?:ts|tsx|js|mjs)|^art\/doll\/blender\/test_.*\.py)$/;
+
+/** Convert PascalCase room component filename stem to kebab-case. */
+function toKebab(stem: string): string {
+  return stem.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+}
 
 /**
  * File-level map for UI components, menus, panels, cards and stores under
@@ -142,30 +152,30 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^(src\/client\/rooms\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
     ["bowling", "bowling-trophy"],
   ],
-  // the trophy displays are single room files, so rooms/ matching misses them
+  // the trophy displays are single room files: show both the room and the trophy
   [
     /^(src\/client\/rooms\/Karaoke\.tsx|public\/models\/meshy\/karaoke\/)/,
-    "karaoke-trophy",
+    ["karaoke", "karaoke-trophy"],
   ],
   [
     /^(src\/client\/rooms\/Speedway\.tsx|src\/game\/speedway\/layout\.ts|public\/models\/meshy\/the-speedway\/)/,
-    "speedway-trophy",
+    ["speedway-grid", "speedway-trophy"],
   ],
   [
     /^(src\/client\/rooms\/BoardwalkArcade\.tsx|src\/game\/boardwalkArcade\.ts|public\/models\/meshy\/boardwalk-arcade\/)/,
-    "boardwalk-arcade-trophy",
+    ["boardwalk-arcade", "boardwalk-arcade-trophy"],
   ],
   [
     /^(src\/client\/rooms\/SurfShack\.tsx|src\/game\/surfShack\.ts|public\/models\/meshy\/surf-shack\/)/,
-    "surf-shack-trophy",
+    ["surf-shack", "surf-shack-trophy"],
   ],
   [
     /^(src\/client\/rooms\/Skatepark\.tsx|src\/game\/skatepark\.ts|public\/models\/meshy\/skatepark\/)/,
-    "skatepark-trophy",
+    ["skatepark", "skatepark-trophy"],
   ],
   [
     /^(src\/client\/rooms\/Catwalk\.tsx|src\/game\/catwalk\.ts|public\/models\/meshy\/the-catwalk\/)/,
-    "catwalk-trophy",
+    ["catwalk", "catwalk-trophy"],
   ],
   // Little Manila's decor: Kamayan Hall, the bakery's window display and the
   // Halo-Halo Haus crown on its facade
@@ -381,9 +391,67 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/doll\/bottom-straight-jeans(?:-m)?(?:-lo)?\.glb$/,
     ["doll-straight-jeans-boots", "doll-straight-jeans-boots-pose"],
   ],
-  // doll bodies and Blender build scripts affect fit across all outfits
+  // doll Blender build scripts mapped to the asset category they build
   [
-    /^(?:public\/models\/doll\/body(?:-m)?(?:-lo)?\.glb|art\/doll\/blender\/.*\.py)$/,
+    /^art\/doll\/blender\/(?:refit_hair|pack_hair|doll_hair|hair_.*|strands|ribbons|braid_strip|source_strip|pin_community)\.py$|^art\/doll\/blender\/fetch_hair\.sh$/,
+    [
+      "hair-women-1",
+      "hair-women-1-back",
+      "hair-men-1",
+      "hair-men-1-back",
+      "closet-hair-tiles",
+    ],
+  ],
+  [
+    /^art\/doll\/blender\/jewelry.*\.py$/,
+    ["jewelry-sets", "jewelry-sets-men", "jewelry-necks", "jewelry-ears"],
+  ],
+  [
+    /^art\/doll\/blender\/eyewear\.py$/,
+    ["glasses-1", "glasses-2", "glasses-men", "closet-glasses"],
+  ],
+  [
+    /^art\/doll\/blender\/fitted_hats\.py$/,
+    ["doll-headwear", "doll-brimmed-hats"],
+  ],
+  [
+    /^art\/doll\/blender\/carried\.py$/,
+    ["doll-bags", "doll-bags-men", "doll-carried-1", "doll-carried-men"],
+  ],
+  [
+    /^art\/doll\/blender\/(?:fetch_)?footwear\.py$/,
+    [
+      "doll-footwear-walk",
+      "doll-footwear-men",
+      "doll-straight-jeans-boots",
+      "doll-straight-jeans-boots-pose",
+    ],
+  ],
+  [
+    /^art\/doll\/blender\/(?:mocap.*|walk_.*|anim_strip)\.py$/,
+    [
+      "walk-feminine-short",
+      "walk-swagger-short",
+      "doll-wear-dance",
+      "move-start",
+    ],
+  ],
+  [
+    /^art\/doll\/blender\/(?:skin_detail|fetch_skin|skin_check)\.py$/,
+    ["doll-face", "doll-face-3q", "doll-face-men", "doll-face-deep"],
+  ],
+  [
+    /^art\/doll\/blender\/(?:garments|doll_outfits|pack_fishnet)\.py$/,
+    [
+      "doll-wear-mix",
+      "doll-wear-men",
+      "doll-straight-jeans-boots",
+      "doll-tights",
+    ],
+  ],
+  // doll bodies and core rig/body build scripts affect fit across all outfits
+  [
+    /^(?:public\/models\/doll\/body(?:-m)?(?:-lo)?\.glb|art\/doll\/blender\/(?:build_doll|proxies|prosthesis|wheelchair)\.py)$/,
     [
       "doll-straight-jeans-boots",
       "jewelry-sets-men",
@@ -391,11 +459,105 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "doll-wear-mix",
     ],
   ],
+  // hair anchors and category-specific doll GLBs
+  [
+    /^public\/models\/doll\/hair-anchors\.json$/,
+    [
+      "hair-women-1",
+      "hair-men-1",
+      "hair-close-women-back",
+      "hair-close-men-back",
+    ],
+  ],
+  [
+    /^public\/models\/doll\/hair-.+-m(?:-lo)?\.glb$/,
+    ["hair-men-1", "hair-men-1-back", "hair-close-men-back"],
+  ],
+  [
+    /^public\/models\/doll\/hair-.+\.glb$/,
+    ["hair-women-1", "hair-women-1-back", "hair-close-women-back"],
+  ],
+  [
+    /^public\/models\/doll\/jewelry-.+-m(?:-lo)?\.glb$/,
+    ["jewelry-sets-men", "jewelry-ears-men", "jewelry-necks-men"],
+  ],
+  [
+    /^public\/models\/doll\/jewelry-.+\.glb$/,
+    ["jewelry-sets", "jewelry-ears", "jewelry-necks"],
+  ],
+  [
+    /^public\/models\/doll\/glasses-.+-m(?:-lo)?\.glb$/,
+    ["glasses-men", "closet-glasses"],
+  ],
+  [
+    /^public\/models\/doll\/glasses-.+\.glb$/,
+    ["glasses-1", "glasses-2", "closet-glasses"],
+  ],
+  [
+    /^public\/models\/doll\/hat-.+\.glb$/,
+    ["doll-headwear", "doll-brimmed-hats"],
+  ],
+  [
+    /^public\/models\/doll\/bag-.+-m(?:-lo)?\.glb$/,
+    ["doll-bags-men", "doll-carried-men"],
+  ],
+  [
+    /^public\/models\/doll\/bag-.+\.glb$/,
+    ["doll-bags", "doll-bags-back", "doll-carried-1"],
+  ],
+  [
+    /^public\/models\/doll\/(?:belt|scarf)-.+-m(?:-lo)?\.glb$/,
+    "doll-belts-scarves-men",
+  ],
+  [/^public\/models\/doll\/belt-.+\.glb$/, ["doll-belts-1", "doll-belts-2"]],
+  [/^public\/models\/doll\/scarf-.+\.glb$/, "doll-scarves"],
+  [/^public\/models\/doll\/legwear-.+\.glb$/, "doll-tights"],
+  [/^public\/models\/doll\/shoes-.+-m(?:-lo)?\.glb$/, "doll-footwear-men"],
+  [
+    /^public\/models\/doll\/shoes-.+\.glb$/,
+    ["doll-footwear-walk", "doll-footwear-sit"],
+  ],
+  [/^public\/models\/doll\/top-.+-m(?:-lo)?\.glb$/, "doll-tops-men"],
+  [/^public\/models\/doll\/bottom-.+-m(?:-lo)?\.glb$/, "doll-bottoms-men"],
+  [/^public\/models\/doll\/outer-.+-m(?:-lo)?\.glb$/, "doll-outer-men"],
+  [
+    /^public\/models\/doll\/outer-.+\.glb$/,
+    ["doll-outer-dance", "doll-outer-sit"],
+  ],
+  [
+    /^public\/models\/doll\/dress-.+\.glb$/,
+    ["doll-dresses-pose", "doll-dresses-sit"],
+  ],
+  [
+    /^public\/models\/doll\/anims-.+\.glb$/,
+    ["walk-feminine-short", "walk-swagger-short", "doll-wear-dance"],
+  ],
+  [/^public\/models\/doll\/swim-.+\.glb$/, "water-park-swimsuit"],
   // men's doll garments, shoes and accessories (-m or -m-lo)
   [/^public\/models\/doll\/.+-m(?:-lo)?\.glb$/, "doll-wear-men"],
   // women's doll garments, shoes and accessories
   [/^public\/models\/doll\/.+\.glb$/, "doll-wear-mix"],
+  // closet thumbnails
+  [/^public\/closet\/hair-.+\.webp$/, "closet-hair-tiles"],
+  [/^public\/closet\/.+\.webp$/, "closet-wardrobe"],
+  // avatar face, studio, pose and geometry code
   [/^src\/client\/avatar\/lab\//, "character-lab"],
+  [
+    /^src\/client\/avatar\/(?:faceTexture\.ts|appearance(?:\.json|(?:Cases|Edits|Settings)\.ts))$/,
+    ["doll-face", "doll-face-3q", "doll-face-men", "plaza-face"],
+  ],
+  [
+    /^src\/client\/avatar\/DressingStudio\.tsx$/,
+    ["closet-mirror", "closet-wardrobe"],
+  ],
+  [
+    /^src\/client\/avatar\/(?:pose|danceClock|pairClock)\.ts$/,
+    ["doll-wear-pose", "dance-pulse"],
+  ],
+  [
+    /^src\/client\/avatar\/(?:dollParts|dollGeometry|toon)\.ts$/,
+    ["doll-wear-mix", "doll-wear-men", "plaza-face"],
+  ],
   [/^src\/client\/avatar\//, "plaza"],
   // the karaoke songbook's genre shelves
   [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],
@@ -439,10 +601,32 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/client\/inventory\/(Pouch|WeedShop)Panel/, "weed-shop-panel"],
   // the weekly boards in the game menu and the server calls that feed them
   [/^src\/net\/client\/progressSync/, "weekly-board"],
-  // shared panel styles (peer card, friends panel, HUD panels)
+  // UI stylesheets map to the surfaces they style
+  [
+    /^src\/client\/ui\/styles\/closet\.css$/,
+    ["closet-mirror", "closet-wardrobe"],
+  ],
+  [
+    /^src\/client\/ui\/styles\/dressing\.css$/,
+    ["closet-wardrobe", "closet-mirror"],
+  ],
+  [/^src\/client\/ui\/styles\/menu\.css$/, ["city-menu", "hud-menu-settings"]],
+  [/^src\/client\/ui\/styles\/dock\.css$/, ["hud-el-more", "hud-mobile"]],
+  [
+    /^src\/client\/ui\/styles\/games\.css$/,
+    ["minigame-from-world", "card-table"],
+  ],
+  [
+    /^src\/client\/ui\/styles\/hud\.css$/,
+    ["hud-city", "hud-room", "hud-mobile"],
+  ],
   [
     /^src\/client\/ui\/styles\/panels\.css$/,
     ["peer-card", "friends-panel", "hud-city"],
+  ],
+  [
+    /^src\/client\/ui\/styles\/(?:base|kit|motion)\.css$/,
+    ["hud-city", "city-menu", "closet-mirror"],
   ],
   [/^src\/client\/ui\//, "hud-city"],
   [
@@ -544,7 +728,9 @@ export function pickShots(
     }
   };
 
-  for (const file of files.map((f) => f.trim())) {
+  for (const raw of files) {
+    const file = raw.trim();
+    if (!file || TEST_FILE.test(file)) continue;
     const uiMatch = /^src\/client\/ui\/(.+)$/.exec(file);
     if (uiMatch?.[1]) {
       const rel = uiMatch[1];
@@ -556,12 +742,20 @@ export function pickShots(
       }
     }
     const dir = /^src\/client\/rooms\/([^/]+)\//.exec(file)?.[1];
+    const roomFile = /^src\/client\/rooms\/([A-Z][^/]+)\.tsx$/.exec(file)?.[1];
     // area patterns first: rooms/shared holds code no single room owns
     const match = AREA_SHOTS.find(([re]) => re.test(file))?.[1];
     if (match) {
       addShots(match);
     } else if (dir) {
       addShots(ROOM_SHOT_ALIASES[dir] ?? dir);
+    } else if (roomFile) {
+      const compact = roomFile.toLowerCase();
+      const kebab = toKebab(roomFile);
+      const aliased = ROOM_SHOT_ALIASES[compact] ?? ROOM_SHOT_ALIASES[kebab];
+      if (aliased) addShots(aliased);
+      else if (known.includes(kebab)) addShots(kebab);
+      else if (known.includes(compact)) addShots(compact);
     }
   }
   return [...picked].slice(0, MAX_SHOTS);
