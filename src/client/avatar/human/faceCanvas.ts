@@ -12,6 +12,7 @@ import {
   isColor,
   decodeFace,
   makeupOf,
+  browTuneOf,
   type Look,
   type Makeup,
 } from "../../../game/look.ts";
@@ -19,6 +20,7 @@ import { beardStrokes } from "../../../game/beard.ts";
 import {
   BROW_DESIGNS,
   browColor,
+  tunedBrow,
   browRise,
   type BrowDesign,
 } from "../../../game/brows.ts";
@@ -611,8 +613,10 @@ function paintBrow(
   const outer = lid[n - 1];
   const out = Math.sign(outer[0] - inner[0]) || 1;
   // brow line: from just above the inner corner, arching, past the outer end
+  const reach = shape.reach ?? 1;
   const pt = (t: number): [number, number] => {
-    const x = inner[0] - out * 0.012 + (outer[0] - inner[0] + out * 0.03) * t;
+    const x =
+      inner[0] - out * 0.012 + (outer[0] - inner[0] + out * 0.03) * reach * t;
     const lidY = inner[1] + (outer[1] - inner[1]) * t;
     return [x, lidY - browRise(shape, t)];
   };
@@ -822,6 +826,7 @@ type FaceFields = Pick<
   "skin" | "lips" | "brows" | "shadow" | "hairColor"
 > & {
   browColor?: Look["browColor"] | undefined;
+  browTune?: Look["browTune"] | undefined;
   makeup?: Look["makeup"] | undefined;
   beard?: Look["beard"] | undefined;
   body?: Look["body"] | undefined;
@@ -1182,8 +1187,9 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     return seed / 2147483647;
   };
   const browInk = browColor(look);
-  paintBrow(ctx, marks.lLidUpper, BROW_DESIGNS[look.brows], rand, browInk);
-  paintBrow(ctx, marks.rLidUpper, BROW_DESIGNS[look.brows], rand, browInk);
+  const brow = tunedBrow(BROW_DESIGNS[look.brows], browTuneOf(look));
+  paintBrow(ctx, marks.lLidUpper, brow, rand, browInk);
+  paintBrow(ctx, marks.rLidUpper, brow, rand, browInk);
 
   paintSkinMarks(ctx, marks, skin, makeup);
 

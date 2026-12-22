@@ -3,6 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  browTuneOf,
+  decodeBrowTune,
+  encodeBrowTune,
   NATURAL_LIMBS,
   decodeLimbs,
   encodeLimbs,
@@ -787,4 +790,22 @@ test("strangers wear a spread of glasses: frames, colors and sunglasses", () => 
   assert.ok(frames.size >= 6, `${frames.size} frames`);
   assert.ok(colors.size >= 6, `${colors.size} frame colors`);
   assert.ok(shades >= 20, `${shades} strangers in sunglasses`);
+});
+
+test("brow sliders ride as a four-letter code; looks without one wear the design as drawn", () => {
+  const tune = { height: 0.5, tilt: -1, fullness: 0.2, length: 1 };
+  const code = encodeBrowTune(tune);
+  assert.equal(code.length, 4);
+  assert.deepEqual(decodeBrowTune(code), tune);
+  assert.deepEqual(browTuneOf({}), {
+    height: 0,
+    tilt: 0,
+    fullness: 0,
+    length: 0,
+  });
+  for (const bad of ["", "abc", "abcde", "abcz", "ab1d", 4, null])
+    assert.equal(decodeBrowTune(bad), null, String(bad));
+  assert.equal(validateLook({ ...DEFAULT_LOOK, browTune: code }), true);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, browTune: "zzzz" }), false);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, browTune: undefined }), false);
 });
