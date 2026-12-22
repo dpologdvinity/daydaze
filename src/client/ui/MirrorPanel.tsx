@@ -66,6 +66,8 @@ import {
   HEARING_AIDS,
   LINERS,
   LOWER_LINERS,
+  LINER_COLORS,
+  LASH_COLORS,
   LASHES,
   AEGYO_SAL,
   BLUSH_STYLES,
@@ -466,12 +468,24 @@ export function Mirror({
             onPick={(lowerLiner) => setMakeup({ ...makeup, lowerLiner })}
             tiles="lower-liner"
           />
+          <Swatches
+            label="Liner color"
+            options={LINER_COLORS}
+            value={makeup.linerColor}
+            onPick={(linerColor) => setMakeup({ ...makeup, linerColor })}
+          />
           <Tiles
             label="Lashes"
             options={LASHES}
             value={makeup.lashes}
             onPick={(lashes) => setMakeup({ ...makeup, lashes })}
             tiles="lashes"
+          />
+          <Swatches
+            label="Mascara color"
+            options={LASH_COLORS}
+            value={makeup.lashColor}
+            onPick={(lashColor) => setMakeup({ ...makeup, lashColor })}
           />
           <Segmented
             label="Aegyo sal"

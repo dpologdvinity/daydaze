@@ -5,6 +5,8 @@ import {
   BLUSHES,
   BRONZERS,
   LASHES,
+  LASH_COLORS,
+  LINER_COLORS,
   HIGHLIGHTERS,
   LIPS,
   isColor,
@@ -472,11 +474,12 @@ function paintLiner(
   lid: readonly [number, number][],
   lower: readonly [number, number][],
   style: Makeup["liner"],
+  ink: readonly number[],
 ) {
   if (style === "none") return;
   const [width, wing, blur] = LINER[style];
   ctx.save();
-  ctx.strokeStyle = "rgba(14,6,10,0.95)";
+  ctx.strokeStyle = rgba(ink, 0.95);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.filter = `blur(${blur}px)`;
@@ -510,6 +513,7 @@ function paintLowerLiner(
   upper: readonly [number, number][],
   lower: readonly [number, number][],
   style: Makeup["lowerLiner"],
+  ink: readonly number[],
 ) {
   if (style === "none") return;
   const [ix, iy] = upper[0];
@@ -521,7 +525,7 @@ function paintLowerLiner(
   if (style === "waterline" || style === "full-rim") {
     // tightlined: a crisp dark line right at the lower lid's edge
     ctx.filter = "blur(0.8px)";
-    ctx.strokeStyle = "rgba(14,6,10,0.9)";
+    ctx.strokeStyle = rgba(ink, 0.9);
     ctx.lineWidth = 0.003 * SIZE;
     path(
       ctx,
@@ -544,7 +548,7 @@ function paintLowerLiner(
     // nose, dipping down; the wing carries it farther
     const reach = style === "inner-wing" ? 0.022 : 0.011;
     ctx.filter = "blur(0.8px)";
-    ctx.strokeStyle = "rgba(14,6,10,0.92)";
+    ctx.strokeStyle = rgba(ink, 0.92);
     ctx.lineWidth = 0.004 * SIZE;
     path(ctx, [upper[1], [ix, iy], [ix + inward * reach, iy + reach * 0.55]]);
     ctx.stroke();
@@ -1105,9 +1109,15 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   }
   // the lash line on every face: dense lash roots darken the upper lid's
   // edge, which the lash card, foreshortened from the front, can't show
+  const lashInk = hexRgb(
+    LASH_COLORS.find((c) => c.id === makeup.lashColor)?.swatch ?? "#0d0609",
+  );
+  const linerInk = hexRgb(
+    LINER_COLORS.find((c) => c.id === makeup.linerColor)?.swatch ?? "#0e060a",
+  );
   ctx.save();
   ctx.filter = "blur(1.5px)";
-  ctx.strokeStyle = "rgba(22,10,12,0.55)";
+  ctx.strokeStyle = rgba(lashInk, 0.55);
   ctx.lineWidth = 0.0035 * SIZE;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -1116,10 +1126,11 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     ctx.stroke();
   }
   ctx.restore();
-  paintLiner(ctx, marks.lLidUpper, marks.lLidLower, makeup.liner);
-  paintLiner(ctx, marks.rLidUpper, marks.rLidLower, makeup.liner);
-  paintLowerLiner(ctx, marks.lLidUpper, marks.lLidLower, makeup.lowerLiner);
-  paintLowerLiner(ctx, marks.rLidUpper, marks.rLidLower, makeup.lowerLiner);
+  paintLiner(ctx, marks.lLidUpper, marks.lLidLower, makeup.liner, linerInk);
+  paintLiner(ctx, marks.rLidUpper, marks.rLidLower, makeup.liner, linerInk);
+  const { lowerLiner } = makeup;
+  paintLowerLiner(ctx, marks.lLidUpper, marks.lLidLower, lowerLiner, linerInk);
+  paintLowerLiner(ctx, marks.rLidUpper, marks.rLidLower, lowerLiner, linerInk);
 
   let seed = 1234;
   const rand = () => {
@@ -1288,7 +1299,8 @@ function paintLashes(style: Makeup["lashes"]) {
   const [count, share, rootWidth, perClump, flick] = LASH[style];
   const { canvas, ctx } = makeCanvas(W, H);
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "rgba(10,5,8,1)";
+  // white strands: the lash material's color is the mascara
+  ctx.fillStyle = "#ffffff";
   let seed = 77;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;

@@ -760,6 +760,8 @@ export function seededMakeup(seed: number): Makeup {
     contour: "soft",
     aegyoSal: "none",
     lowerLiner: "none",
+    linerColor: "black",
+    lashColor: "black",
   };
 }
 
@@ -791,6 +793,34 @@ export const LOWER_LINERS = [
   { id: "inner-corner", label: "Inner corner" },
   { id: "inner-wing", label: "Inner corner wing" },
   { id: "full-rim", label: "Waterline + inner corner" },
+] as const;
+
+/** Eyeliner colors, for the upper and lower liner; `swatch` is the closet
+ * chip. Black is the ink every liner wore before the choice. */
+export const LINER_COLORS = [
+  { id: "black", label: "Black", swatch: "#0e060a" },
+  { id: "brown", label: "Brown", swatch: "#4a2a1c" },
+  { id: "white", label: "White", swatch: "#f4eae8" },
+  { id: "navy", label: "Navy", swatch: "#1a2050" },
+  { id: "cobalt", label: "Cobalt", swatch: "#2a3fbf" },
+  { id: "emerald", label: "Emerald", swatch: "#1a7a4a" },
+  { id: "purple", label: "Purple", swatch: "#6a2fbf" },
+  { id: "burgundy", label: "Burgundy", swatch: "#6a1830" },
+  { id: "pink", label: "Hot pink", swatch: "#ff4fa3" },
+  { id: "silver", label: "Silver", swatch: "#b8b8c4" },
+] as const;
+
+/** Mascara colors for the lash cards; black is what every doll wore. */
+export const LASH_COLORS = [
+  { id: "black", label: "Black", swatch: "#0d0609" },
+  { id: "brown", label: "Brown", swatch: "#4a2a1c" },
+  { id: "navy", label: "Navy", swatch: "#1a2050" },
+  { id: "burgundy", label: "Burgundy", swatch: "#6a1830" },
+  { id: "blue", label: "Electric blue", swatch: "#2a6fdf" },
+  { id: "purple", label: "Purple", swatch: "#6a2fbf" },
+  { id: "green", label: "Green", swatch: "#1a7a4a" },
+  { id: "pink", label: "Hot pink", swatch: "#ff4fa3" },
+  { id: "white", label: "White", swatch: "#e8e0e0" },
 ] as const;
 
 /** Lash looks: the card texture every doll wears (natural is the one every
@@ -1031,6 +1061,8 @@ export type Makeup = {
   contour: IdOf<typeof CONTOURS>;
   aegyoSal: IdOf<typeof AEGYO_SAL>;
   lowerLiner: IdOf<typeof LOWER_LINERS>;
+  linerColor: IdOf<typeof LINER_COLORS>;
+  lashColor: IdOf<typeof LASH_COLORS>;
 };
 
 /** Makeup for looks without a makeup code. */
@@ -1058,6 +1090,8 @@ export const DEFAULT_MAKEUP: Makeup = {
   contour: "soft",
   aegyoSal: "none",
   lowerLiner: "none",
+  linerColor: "black",
+  lashColor: "black",
 };
 
 // Makeup travels as one short code, like the face: one digit per choice,
@@ -1087,6 +1121,8 @@ const MAKEUP_PARTS = [
   ["contour", CONTOURS],
   ["aegyoSal", AEGYO_SAL],
   ["lowerLiner", LOWER_LINERS],
+  ["linerColor", LINER_COLORS],
+  ["lashColor", LASH_COLORS],
 ] as const;
 /** Where the frame color sits in the code, and the colors the frames came in
  * before it did. */
