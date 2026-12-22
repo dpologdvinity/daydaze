@@ -610,7 +610,11 @@ test("unmapped public/models/doll/ assets run the avatar smoke set when smoke is
     })),
   ];
   const pick = selectTests(
-    ["art/doll/blender/refit_hair.py", "public/models/doll/hair-new.glb"],
+    [
+      "art/doll/blender/refit_hair.py",
+      "public/models/doll/hair-new.glb",
+      "public/closet/hair-new.webp",
+    ],
     avatarMap,
     none,
     false,

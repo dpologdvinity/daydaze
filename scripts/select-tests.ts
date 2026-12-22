@@ -15,8 +15,8 @@
 // an edited client or dream-city spec runs its own tests; a file the app
 // mounts for every test but few exercise (src/{client,game}/city/) runs a
 // smoke set of the tests that load most of the city; and unmapped
-// public/models/doll/ assets run a small avatar smoke set when smoke selection
-// is on. Three kinds of change are exempt: package.json and package-lock.json
+// public/models/doll/ and public/closet/ assets run a small avatar smoke set
+// when smoke selection is on. Three kinds of change are exempt: package.json and package-lock.json
 // (the same policy as Dependabot PRs) unless a package that runs the tests
 // changed version, server/ files no test loaded, and art/ files (offline build
 // scripts) no test loaded. main always runs the full suite, so a test a
@@ -56,9 +56,12 @@ const SMOKE_AREAS: readonly (readonly string[])[] = [
 /** How many tests a smoke set holds: the ones that load most of the area. */
 const SMOKE_SIZE = 25;
 
-/** Directory of shipped doll/garment/hair assets; unmapped ones run the
- * avatar smoke set instead of forcing the entire suite. */
-const DOLL_ASSETS = "public/models/doll/";
+/** Directories of shipped doll/garment/hair assets and closet thumbnails;
+ * unmapped ones run the avatar smoke set instead of forcing the entire suite. */
+const AVATAR_ASSET_DIRS: readonly string[] = [
+  "public/models/doll/",
+  "public/closet/",
+];
 
 /** Source directory used to pick the avatar smoke set. */
 const AVATAR_SMOKE_DIR = "src/client/avatar/";
@@ -286,7 +289,7 @@ export function selectTests(
           ctx.log?.(`${f}: no browser test loads it`);
           continue;
         }
-        if (ctx.smoke && f.startsWith(DOLL_ASSETS)) {
+        if (ctx.smoke && AVATAR_ASSET_DIRS.some((d) => f.startsWith(d))) {
           unmappedDoll.push(f);
           continue;
         }
