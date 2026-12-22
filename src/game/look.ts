@@ -429,6 +429,15 @@ const FINE_FACE_SLIDERS = [
   { id: "mouthWidth", label: "Mouth width" },
   { id: "chinHeight", label: "Chin height" },
   { id: "chinDepth", label: "Chin depth" },
+  // appended later: never reorder, saved codes are positional
+  { id: "faceWidth", label: "Face width" },
+  { id: "lipCorners", label: "Lip corners" },
+  { id: "upperLip", label: "Upper lip" },
+  { id: "lowerLip", label: "Lower lip" },
+  { id: "eyeSpacing", label: "Eye spacing" },
+  { id: "eyeHeight", label: "Eye height" },
+  { id: "foreheadHeight", label: "Forehead" },
+  { id: "cheekFullness", label: "Cheek fullness" },
 ] as const;
 
 /** Face sliders, -1..1; ids are the doll model's shape-key names. */
@@ -522,6 +531,14 @@ export const DEFAULT_FACE: Face = {
   mouthWidth: 0,
   chinHeight: 0,
   chinDepth: 0,
+  faceWidth: 0,
+  lipCorners: 0,
+  upperLip: 0,
+  lowerLip: 0,
+  eyeSpacing: 0,
+  eyeHeight: 0,
+  foreheadHeight: 0,
+  cheekFullness: 0,
   figure: "classic",
   eyeColor: "#6b3f22",
   eyeShape: "almond",
@@ -557,11 +574,18 @@ export function encodeFace(face: Face): string {
         g.options.findIndex((o) => o.id === face[g.field]),
       ),
     ).join("") +
-    (FINE_FACE_SLIDERS.some((s) => face[s.id] !== 0)
-      ? `~${FINE_FACE_SLIDERS.map((s) => slider(face[s.id])).join("")}`
-      : "") +
+    fineCode(face, slider) +
     (EYE_COLORS.some((c) => c.id === face.eyeColor) ? "" : `|${face.eyeColor}`)
   );
+}
+
+/** `~` and the fine slider letters up to the last nonzero one ("" when all
+ * are 0): trailing zeros stay off the wire, decode treats them as missing. */
+function fineCode(face: Face, slider: (v: number) => string): string {
+  const letters = FINE_FACE_SLIDERS.map((s) => slider(face[s.id]));
+  while (letters.length && letters[letters.length - 1] === STEPS[10])
+    letters.pop();
+  return letters.length ? `~${letters.join("")}` : "";
 }
 
 /** The face a look's code describes; null when the code is malformed. */
@@ -572,7 +596,8 @@ export function decodeFace(value: unknown): Face | null {
   if (
     tail.length ||
     (fine !== undefined &&
-      (fine.length !== FINE_FACE_SLIDERS.length || !/^[a-u]+$/.test(fine)))
+      // older saves wrote fewer fine sliders: the rest stay 0
+      (fine.length > FINE_FACE_SLIDERS.length || !/^[a-u]+$/.test(fine)))
   )
     return null;
   if (extra.length || (color !== undefined && !isColor(color))) return null;
@@ -594,8 +619,8 @@ export function decodeFace(value: unknown): Face | null {
   const eye = EYE_COLORS[Number(code[BASE_FACE_SLIDERS.length + 1])];
   if (!body || !eye) return null;
   if (fine)
-    for (const [i, slider] of FINE_FACE_SLIDERS.entries())
-      face[slider.id] = (STEPS.indexOf(fine[i]) - 10) / 10;
+    for (const [i, letter] of [...fine].entries())
+      face[FINE_FACE_SLIDERS[i].id] = (STEPS.indexOf(letter) - 10) / 10;
   face.figure = body.id;
   face.eyeColor = color ?? eye.id;
   for (const [i, g] of FACE_PRESETS.entries()) {
