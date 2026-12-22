@@ -17,6 +17,10 @@ For every style in STYLES this module
     stray fringe rings the strand cards),
   * thins and decimates it to the near-model budget (optimize-doll.sh then
     makes the -lo twin from it),
+  * or, for a style that opts in with `textures`, keeps the source as it is:
+    every triangle, its own texture set (grayed base color, its alpha only
+    where it has any, its normal map) and no strand shading over its baked
+    light (doll_hair._finish),
   * rides every vertex on its nearest head-skin vertex for bones and shape
     keys, with a ponytail's tail on the pony bone so it swings.
 
@@ -34,6 +38,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 import proxies
+import ribbons
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the downloads (git-ignored), one folder per model; fetch_hair.sh fills it
@@ -65,6 +70,10 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   tilt:   degrees about the left-right axis (positive tips the crown back)
 #   tris:   near-model triangle budget (default TRI_BUDGET)
 #   thin:   share of strand cards (loose mesh islands) to drop before decimating
+#   ribbons: (tolerance meters, widen, sides) for FiberMesh strand ribbons
+#           and tubes: each strand keeps only the rows its curl needs
+#           (ribbons.py), its kept rows `widen` times as wide, a tube every
+#           `sides`-th column; runs before `thin`, which then drops whole strands
 #   swing:  offset from the head joint where a tail starts to sway (pony bone)
 #   bend:   (metres below the crown, degrees): hair hanging below that height
 #           swings back about it by up to that angle, so tails cut for a
@@ -77,6 +86,11 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           shaded by the geometry alone
 #   strands: an untextured sculpt gets the strand image combed from the crown
 #           (strands.comb_cap), so it reads as hair rather than plastic
+#   textures: keep the source's look: its base color grayed for the tint
+#           (grey_atlas; a second color or a mask can be painted over the
+#           same gray later), its alpha only if it has any (opaque otherwise:
+#           no cut-out, no strand shine), its normal map, every triangle
+#           (`tris` still caps it if set), and no root-to-tip shading
 MICCALL = "hair-sketchfab-miccall-female-hairs-0a391"
 VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
 # no near-model triangle cap: above any single mesh of the 21-hairstyles scene.
@@ -209,17 +223,20 @@ STYLES: dict[str, dict] = {
     "textured-fade": {"src": VPM, "file": FBX01, "boxes": vpm(4, 1), "skull": 2000, "strands": True, "tris": FULL, "lift": 0.003},
     "tousled-fringe": {"src": VPM, "file": FBX01, "boxes": vpm(5, 1), "skull": 2000, "strands": True, "tris": FULL, "lift": 0.003},
     "curly-top": {"src": VPM, "file": FBX01, "boxes": vpm(6, 1), "skull": 2000, "strands": True, "tris": FULL, "lift": 0.003},
-    # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
-    # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
-    # name; Object_16 is a bare 64-vertex stub, left out
+    # miccall, CC-BY: "Female hairs", nine sculpted heads of hair in one
+    # scene (cm, y up, no head), each with its own baked color texture (no
+    # alpha, no normal map). Each style keeps one mesh by its glTF object
+    # name; Object_16 is a bare 64-vertex stub, left out. The hime cut and
+    # straight bangs keep the whole sculpt and its texture (`textures`),
+    # lifted off our brow (`lift`)
     "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
     "swept-waves": {"src": MICCALL, "keep": ["Object_12"], "grow": 1.22},
     "face-frame": {"src": MICCALL, "keep": ["Object_14"], "grow": 1.22},
     "curl-updo": {"src": MICCALL, "keep": ["Object_18"], "grow": 1.22},
     "side-pony": {"src": MICCALL, "keep": ["Object_20"]},
-    "hime-cut": {"src": MICCALL, "keep": ["Object_4"]},
+    "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "lift": 0.003},
     "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
-    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"]},
+    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
 }
 
 TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))
@@ -291,6 +308,22 @@ def grey_atlas(px, name, solid_mask=None):
     im.pixels.foreach_set(out.ravel())
     im.pack()
     return im
+
+
+def with_normal_map(material, px, name):
+    """Adds a source's tangent-space normal map (texels as loaded) to a
+    material, so the glTF export carries it as the normal texture."""
+    h, w = px.shape[:2]
+    im = bpy.data.images.new(name, w, h, alpha=False)
+    im.colorspace_settings.name = "Non-Color"
+    im.pixels.foreach_set(px.ravel())
+    im.pack()
+    nt = material.node_tree
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = im
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nt.links.new(tex.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
 
 
 def clear_of_skin(ctx, co, clearance=0.002, reach=0.03):
@@ -437,14 +470,32 @@ def lift_cap(ctx, ob, clearance=0.003, rounds=30, index=1):
     print(f"  cap lift: {first} cap vertices touched skin, {last} after {rnd + 1} rounds")
 
 
-def _image_of(material):
-    """The base-colour image of an imported glTF material, if it has one."""
-    if not material or not material.node_tree:
-        return None
-    for n in material.node_tree.nodes:
-        if n.type == "TEX_IMAGE" and n.image:
-            return n.image
+def _upstream_image(socket):
+    """The first image texture feeding `socket`, through any nodes between."""
+    for link in socket.links:
+        node = link.from_node
+        if node.type == "TEX_IMAGE" and node.image:
+            return node.image
+        for inp in node.inputs:
+            img = _upstream_image(inp)
+            if img:
+                return img
     return None
+
+
+def _maps(material):
+    """The base-color and normal-map images of an imported glTF material
+    (either may be None), and whether its alpha is used (its alphaMode isn't
+    OPAQUE). The base color is whatever image feeds the shader's Base Color:
+    the importer links every base color there (a spec-gloss diffuse too), and
+    any other image may be the occlusion map in its glTF Material Output."""
+    if not material or not material.node_tree:
+        return None, None, True
+    nodes = material.node_tree.nodes
+    bsdf = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        return next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.image), None), None, True
+    return _upstream_image(bsdf.inputs["Base Color"]), _upstream_image(bsdf.inputs["Normal"]), bsdf.inputs["Alpha"].is_linked
 
 
 def _pixels(img, size=1024):
@@ -467,9 +518,9 @@ def _matches(name, fragments):
 def load(src, opts):
     """The model's kept meshes as world-space pieces, and its head's points.
 
-    Each piece is (verts, faces, per-loop uvs or None, image or None, is_cap,
-    is_ref);
-    the import is removed again afterwards."""
+    Each piece is (verts, faces, per-loop uvs or None, base-color texels or
+    None, is_cap, is_ref, normal-map texels or None); the import is removed
+    again afterwards."""
     path = os.path.join(DOWNLOADS, src, opts.get("file", os.path.join("extracted", "scene.gltf")))
     before = set(bpy.data.objects)
     if path.lower().endswith(".fbx"):
@@ -481,6 +532,8 @@ def load(src, opts):
     head_frag = opts.get("head")
     keep = opts.get("keep")
     pieces, head, ref = [], [], []
+    # ids of base-color images whose material is OPAQUE (see _maps)
+    opaque = set()
     deps = bpy.context.evaluated_depsgraph_get()
     for ob in added:
         if ob.type != "MESH":
@@ -523,12 +576,29 @@ def load(src, opts):
                 faces, piece_co = subset(co, polys)
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
             is_ref = _matches(ob.name, opts.get("ref", ()))
-            img = None if opts.get("flat") or opts.get("strands") else _image_of(mat)
+            img, nrm, cut = (None, None, True) if opts.get("flat") or opts.get("strands") else _maps(mat)
+            if not opts.get("textures"):
+                nrm = None
+            elif img is not None and not cut:
+                # an OPAQUE source: its texels' alpha is left over, not a cut-out
+                opaque.add(id(img))
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
-            pieces.append((piece_co, faces, loops, img, cap, is_ref))
-    images = {id(p[3]): _pixels(p[3]) for p in pieces if p[3] is not None}
-    pieces = [(co, f, uv, None if img is None else images[id(img)], cap, whole) for co, f, uv, img, cap, whole in pieces]
+            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm))
+    images = {id(i): _pixels(i) for p in pieces for i in (p[3], p[6]) if i is not None}
+    for i in opaque:
+        images[i][..., 3] = 1.0
+    pieces = [
+        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)))
+        for co, f, uv, img, cap, whole, nrm in pieces
+    ]
+    # a normal map without a color map gets a plain white one to carry it
+    # (one per normal map, so pieces sharing it share a material)
+    white = {}
+    pieces = [
+        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm)
+        for co, f, uv, px, cap, whole, nrm in pieces
+    ]
     for ob in added:
         bpy.data.objects.remove(ob)
     fit_by = head or ref
@@ -569,27 +639,10 @@ def bend(ctx, co, below, degrees):
     return out
 
 
-def islands(faces):
-    """Each face's loose island (a strand card, or a whole sculpt): the
-    root vertex of the faces it connects to."""
-    parent = {}
-
-    def root(i):
-        while parent.setdefault(i, i) != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    for f in faces:
-        for i in f[1:]:
-            parent[root(i)] = root(f[0])
-    return [root(f[0]) for f in faces]
-
-
 def thin(faces, keep_share, seed):
     """Drops a share of the loose islands (strand cards), evenly at random,
     so a dense card head keeps its outline on fewer triangles."""
-    roots = islands(faces)
+    roots = ribbons.islands(faces)
     rng = np.random.default_rng(seed)
     kept = {i for i in sorted(set(roots)) if rng.random() < keep_share}
     return [n for n, r in enumerate(roots) if r in kept]
@@ -619,7 +672,7 @@ def big_islands(faces, size):
 def in_boxes(co, faces, boxes):
     """Indices of the faces whose island's middle (the mean of its face
     corners) lies inside any of `boxes`, each a (min, max) corner pair."""
-    roots = islands(faces)
+    roots = ribbons.islands(faces)
     total, count = {}, {}
     for f, r in zip(faces, roots):
         total[r] = total.get(r, 0) + co[f].sum(axis=0)
@@ -637,16 +690,21 @@ def build_style(ctx, sid, opts):
     materials, mat_of = [], {}
     verts, faces, uvs, mat_idx, base = [], [], [], [], 0
     offset = 0
-    for n, (co, fs, uv, px, cap, whole) in enumerate(pieces):
+    for n, (co, fs, uv, px, cap, whole, nrm) in enumerate(pieces):
         count = len(co)
         fitted = co_all[offset : offset + count]
         offset += count
-        key = (id(px) if px is not None else None, cap)
+        key = (id(px) if px is not None else None, cap, id(nrm) if nrm is not None else None)
         if key not in mat_of:
             mname = f"hair_{sid}_cap" if cap else f"hair_{sid}" + (f"_{len(materials)}" if materials else "")
             if px is not None:
                 img = grey_atlas(px, mname)
-                m = proxies.textured(mname, img, alpha=not cap)
+                # a kept texture cuts out only where its source has alpha: an
+                # opaque sculpt stays opaque (no cut-out edge, no strand shine)
+                alpha = not cap and (not opts.get("textures") or bool((px[..., 3] < 0.99).any()))
+                m = proxies.textured(mname, img, alpha=alpha)
+                if nrm is not None:
+                    with_normal_map(m, nrm, f"{mname}_normal")
             else:
                 m = bpy.data.materials.new(mname)
             if cap:
@@ -655,6 +713,8 @@ def build_style(ctx, sid, opts):
                 m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.0
             mat_of[key] = len(materials)
             materials.append(m)
+        if "ribbons" in opts and uv is not None and not cap and not whole:
+            fitted, fs, uv = ribbons.simplify(fitted, fs, uv, *opts["ribbons"])
         if opts.get("thin") and not cap and not whole:
             idx = thin(fs, 1 - opts["thin"], n)
             loop_starts = np.cumsum([0] + [len(f) for f in fs])
@@ -697,7 +757,7 @@ def build_style(ctx, sid, opts):
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if not tris:
         raise ValueError(f"hair {sid}: thinning left no faces")
-    ratio = min(1.0, opts.get("tris", TRI_BUDGET) / tris)
+    ratio = min(1.0, opts.get("tris", FULL if opts.get("textures") else TRI_BUDGET) / tris)
     print(f"hair {sid}: {tris} tris, ratio {ratio:.2f}")
     if ratio < 1.0:
         mod = ob.modifiers.new("decimate", "DECIMATE")

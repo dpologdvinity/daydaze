@@ -216,6 +216,35 @@ def flatten_rows(lum, solid):
     return lum / np.maximum(mean, 1e-3)[:, None] * overall
 
 
+def box_blur(x, radius):
+    """Mean of each texel's (2 radius + 1) square, wrapping at the borders."""
+    for axis in (0, 1):
+        c = np.cumsum(np.concatenate([x.take(range(-radius - 1, 0), axis), x, x.take(range(radius), axis)], axis), axis)
+        n = x.shape[axis]
+        x = (c.take(range(2 * radius + 1, n + 2 * radius + 1), axis) - c.take(range(n), axis)) / (2 * radius + 1)
+    return x
+
+
+def flatten_light(lum, radius, spread=None):
+    """Divides out a texture's broad light: each texel over the (geometric)
+    mean of the `radius` texels around it, so painted highlight bands and
+    shadow patches can't tint into blotches, while the strand-to-strand
+    detail finer than `radius` stays. `spread` caps the standard deviation
+    of what is left in log space (detail_texture's `contrast`); texels darker
+    than a quarter of the mean count as that.
+    For opaque textures: it ignores alpha, so a cut-out card atlas's clear
+    texels would drag its edges' averages down.
+    `lum`: (rows, columns) brightness; returns the same shape, same mean."""
+    # a near-black texture's darkest texels hold no strand detail, only the
+    # painted shadow: floor them at a quarter of the mean
+    log = np.log(np.maximum(lum, max(float(lum.mean()) / 4, 1e-3)))
+    fine = log - box_blur(log, radius)
+    if spread is not None:
+        fine *= min(1.0, spread / max(float(fine.std()), 1e-6))
+    out = np.exp(fine)
+    return out * (lum.mean() / out.mean())
+
+
 def detail_texture(rel_path, size=1024, keep_colour=False, blank=(), contrast=None, flat_rows=False):
     """Loads a proxy texture, shrinks it and (unless keep_colour) turns it
     into a light grey detail map the client tints with the chosen colour.

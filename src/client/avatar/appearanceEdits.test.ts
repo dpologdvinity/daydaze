@@ -2,7 +2,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { cleanAppearance, defaultPartEdit } from "./appearanceSettings.ts";
+import {
+  cleanAppearance,
+  defaultPartEdit,
+  type Triple,
+} from "./appearanceSettings.ts";
+import { isMesh } from "../world/guards.ts";
 import { AppearanceEdits } from "./appearanceEdits.ts";
 
 test("appearance settings reject invalid values and prototype keys", () => {
@@ -208,4 +213,178 @@ test("whole-piece sizing respects mesh transforms and relative morph deltas", ()
   assert.equal(native?.min.x, -4);
   assert.equal(right.geometry.morphAttributes.position?.[0]?.getX(0), 1);
   edits.dispose();
+});
+
+/** Two quads far apart: two loose pieces. */
+function twoQuads(): THREE.Mesh {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(
+      [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 5, 0, 0, 6, 0, 0, 6, 1, 0, 5, 1, 0],
+      3,
+    ),
+  );
+  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial());
+  mesh.name = "Cards";
+  return mesh;
+}
+
+const moved: Triple = [0, 3, 0];
+
+test("a split mesh hides behind pieces that move on their own, and merges back", () => {
+  const root = new THREE.Group();
+  const mesh = twoQuads();
+  root.add(mesh);
+  const splitKey = "hair:test/mesh:0:Cards";
+  const settings = {
+    version: 1 as const,
+    bones: {},
+    splits: { [splitKey]: "islands" as const },
+    parts: {
+      // move the second piece only: its key comes from its source mesh, not its place in the list
+      "hair:test/mesh:0:Cards/piece 2": {
+        ...defaultPartEdit(),
+        position: moved,
+      },
+    },
+  };
+  const edits = new AppearanceEdits();
+  edits.update(settings);
+  edits.register("hair:test", [mesh]);
+  const listed = edits.list()[0]?.meshes ?? [];
+  assert.deepEqual(
+    listed.map((m) => m.label),
+    ["Cards", "Cards · piece 1", "Cards · piece 2"],
+  );
+  assert.equal(listed[0]?.split, "islands");
+  assert.equal(listed[1]?.piece, true);
+  assert.equal(root.children.length, 3);
+  edits.synchronize();
+  assert.equal(mesh.visible, false);
+  const one = root.children[1];
+  const two = root.children[2];
+  assert.ok(isMesh(one) && isMesh(two));
+  assert.equal(one.visible && two.visible, true);
+  two.geometry.computeBoundingBox();
+  assert.equal(two.geometry.boundingBox?.min.y, 3);
+  // an update keeps the original hidden behind its pieces
+  edits.update(settings);
+  edits.synchronize();
+  assert.equal(mesh.visible, false);
+  // registering again without the split merges it back
+  edits.update({ version: 1, bones: {}, parts: {} });
+  edits.register("hair:test", [mesh]);
+  assert.equal(root.children.length, 1);
+  assert.equal(mesh.visible, true);
+  assert.equal(edits.list()[0]?.meshes.length, 1);
+  edits.dispose();
+});
+
+test("splits are validated like the rest of the settings", () => {
+  const good = cleanAppearance({
+    version: 1,
+    parts: {},
+    bones: {},
+    splits: { "hair:a/mesh:0:Hair": "regions" },
+  });
+  assert.deepEqual(good?.splits, { "hair:a/mesh:0:Hair": "regions" });
+  assert.equal(
+    "splits" in (cleanAppearance({ version: 1, parts: {}, bones: {} }) ?? {}),
+    false,
+  );
+  for (const splits of [
+    { "hair:a": "plane" },
+    { __proto__x: 1 },
+    "islands",
+    { "": "islands" },
+  ])
+    assert.equal(
+      cleanAppearance({ version: 1, parts: {}, bones: {}, splits }),
+      null,
+    );
+});
+
+test("a piece starts from its source mesh's edits, and a failed split can be told apart", () => {
+  const root = new THREE.Group();
+  const mesh = twoQuads();
+  root.add(mesh);
+  const edits = new AppearanceEdits();
+  edits.update({
+    version: 1,
+    bones: {},
+    splits: { "hair:test/mesh:0:Cards": "regions" },
+    parts: {},
+  });
+  edits.register("hair:test", [mesh]);
+  // no skin weights: regions cannot split it
+  assert.equal(edits.list()[0]?.meshes[0]?.splitFailed, true);
+  assert.equal(root.children.length, 1);
+  assert.equal(mesh.visible, true);
+  // the same mesh split into loose pieces keeps the source's own move
+  edits.update({
+    version: 1,
+    bones: {},
+    splits: { "hair:test/mesh:0:Cards": "islands" },
+    parts: {
+      "hair:test/mesh:0:Cards": { ...defaultPartEdit(), position: [0, 2, 0] },
+    },
+  });
+  const piece = root.children[1];
+  assert.ok(isMesh(piece));
+  piece.geometry.computeBoundingBox();
+  assert.equal(piece.geometry.boundingBox?.min.y, 2);
+  edits.dispose();
+});
+
+test("a skinned mesh splits into skinned pieces that share its skeleton and morph targets", () => {
+  const head = new THREE.Bone();
+  head.name = "mixamorigHead";
+  const arm = new THREE.Bone();
+  arm.name = "mixamorigLeftArm";
+  const geometry = twoQuads().geometry;
+  geometry.setAttribute(
+    "skinIndex",
+    new THREE.Uint16BufferAttribute(
+      [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+        1, 0, 0, 0, 1, 0, 0, 0,
+      ],
+      4,
+    ),
+  );
+  geometry.setAttribute(
+    "skinWeight",
+    new THREE.Float32BufferAttribute(new Array(8).fill([1, 0, 0, 0]).flat(), 4),
+  );
+  const mesh = new THREE.SkinnedMesh(
+    geometry,
+    new THREE.MeshStandardMaterial(),
+  );
+  mesh.name = "Shirt";
+  mesh.add(head, arm);
+  mesh.bind(new THREE.Skeleton([head, arm]));
+  const root = new THREE.Group();
+  root.add(mesh);
+  const edits = new AppearanceEdits();
+  edits.update({
+    version: 1,
+    bones: {},
+    splits: { "clothes:shirt/mesh:0:Shirt": "regions" },
+    parts: {},
+  });
+  edits.register("clothes:shirt", [mesh]);
+  const pieces = root.children.slice(1);
+  assert.deepEqual(
+    pieces.map((p) => p.name),
+    ["Shirt · head & neck", "Shirt · left arm"],
+  );
+  for (const piece of pieces) {
+    assert.ok(piece instanceof THREE.SkinnedMesh);
+    assert.equal(piece.skeleton, mesh.skeleton);
+    assert.equal(piece.morphTargetInfluences, mesh.morphTargetInfluences);
+  }
+  edits.dispose();
+  assert.equal(root.children.length, 1);
 });

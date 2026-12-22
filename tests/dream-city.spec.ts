@@ -103,6 +103,8 @@ for (const [spot, at, triangleLimit] of [
     });
 
     // MeshyStreet mounts in a separate Suspense boundary from StreetPieces.
+    // Range culling can leave loaded meshes with zero instances at the park;
+    // wait for their mount, rather than requiring a nearby visible prop.
     await page.waitForFunction(
       () => {
         const probe: unknown = Reflect.get(window, "__dd");
@@ -122,7 +124,7 @@ for (const [spot, at, triangleLimit] of [
               mesh.name.startsWith("meshy ") &&
               "count" in mesh &&
               typeof mesh.count === "number" &&
-              mesh.count > 0,
+              mesh.count >= 0,
           )
         );
       },
