@@ -8,6 +8,18 @@ import {
 } from "../../game/body.ts";
 import { decodeFace } from "../../game/look.ts";
 
+/** How a mesh is split into pieces: its disconnected islands, or body regions. */
+export type SplitMode = "islands" | "regions";
+
+export const SPLIT_MODES: readonly { id: SplitMode; label: string }[] = [
+  { id: "islands", label: "Loose pieces" },
+  { id: "regions", label: "Body regions" },
+];
+
+/** Whether a value is one of SPLIT_MODES' ids. */
+export const isSplitMode = (value: unknown): value is SplitMode =>
+  SPLIT_MODES.some((m) => m.id === value);
+
 export type Triple = [number, number, number];
 export type PartEdit = {
   position: Triple;
@@ -26,6 +38,9 @@ export type AppearanceSettings = {
   version: 1;
   parts: Record<string, PartEdit>;
   bones: Record<string, Triple>;
+  /** Meshes split into pieces, by the mesh's edit key (meshEditKey): each piece
+   * is then a mesh of its own to move and resize (splitGeometry.ts). */
+  splits?: Record<string, SplitMode>;
   defaults?: Partial<
     Record<"feminine" | "masculine", { body: BodyShape; face: string }>
   >;
@@ -85,6 +100,16 @@ function isPartEdit(value: unknown): value is PartEdit {
       (n) => n === null || finite(n, 0, 1),
     )
   );
+}
+function cleanSplits(value: unknown): Record<string, SplitMode> | null {
+  if (value === undefined) return {};
+  if (!isRecord(value) || Object.keys(value).length > 64) return null;
+  const splits: Record<string, SplitMode> = {};
+  for (const [key, mode] of Object.entries(value)) {
+    if (!safeKey(key) || !isSplitMode(mode)) return null;
+    splits[key] = mode;
+  }
+  return splits;
 }
 function cleanDefaults(value: unknown): AppearanceSettings["defaults"] | null {
   if (value === undefined) return {};
@@ -148,11 +173,17 @@ export function cleanAppearance(value: unknown): AppearanceSettings | null {
       return null;
     bones[key] = [...scale];
   }
+  const splits = cleanSplits(value.splits);
+  if (!splits) return null;
   const defaults = cleanDefaults(value.defaults);
   if (!defaults) return null;
-  return Object.keys(defaults).length
-    ? { version: 1, parts, bones, defaults }
-    : { version: 1, parts, bones };
+  return {
+    version: 1,
+    parts,
+    bones,
+    ...(Object.keys(splits).length ? { splits } : {}),
+    ...(Object.keys(defaults).length ? { defaults } : {}),
+  };
 }
 
 /** Art baselines shift the neutral shape while preserving player adjustments. */

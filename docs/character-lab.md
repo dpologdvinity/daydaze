@@ -52,6 +52,16 @@ the numeric fields. Fit changes happen in rest space before skinning, so game
 clothing continues to bend with its original skeleton. Extreme edits can
 stretch or clip; inspect multiple angles and motion previews.
 
+**Split: loose pieces** (with an individual mesh chosen) cuts a mesh into its
+disconnected islands: hair cards, bows, straps. **Split: body regions** cuts a
+skinned mesh by the bone each vertex follows most: head and neck, torso, hips,
+arms, legs. Each piece then appears in the mesh list ("Hair · piece 2",
+"Shirt · left arm") to move, turn, resize, recolor or hide like any mesh, and
+**Merge the pieces back** undoes it. A split keeps up to 32 pieces (the
+smallest loose ones join the last). A mesh with several materials, one connected
+piece, or no skin weights cannot be split that way. Splits are saved with the
+other edits in `appearance.json`.
+
 **Show this piece** toggles visibility. **Reset fitting** restores position,
 rotation and size; **Reset selected piece completely** also clears material
 changes. **Undo** and **Redo** retain the last 80 editing steps.
