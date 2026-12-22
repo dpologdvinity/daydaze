@@ -586,10 +586,13 @@ export function seasonalCost(at: Vec2): {
   );
 }
 
+/** The dearest far twin of any hairstyle (budget.test.ts holds every
+ * shipped `hair-*-lo` file to it). */
+export const FAR_HAIR_TRIS = 2_844;
 /** A far NPC's doll on the low tier: the far body (3,168) in the dearest
- * far twins of hair (2,844), outfit (837) and shoes (1,286), which any doll
- * past 4.6 m wears. Its eyes hide with the far body (HumanDoll). About six
- * draw calls a doll. */
+ * far twins of hair (FAR_HAIR_TRIS), outfit (837) and shoes (1,286), which
+ * any doll past 4.6 m wears. Its eyes hide with the far body (HumanDoll).
+ * About six draw calls a doll. */
 export const NPC_DOLL_TRIS = 8_300;
 const NPC_DOLL_CALLS = 6;
 /** A crowd figure: a far-tier baked walker's ceiling (src/game/crowd.ts). */

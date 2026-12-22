@@ -394,3 +394,39 @@ test("real facade code adds storefront window shots", () => {
     "storefront-galleria",
   ]);
 });
+
+test("doll body GLBs and build scripts pick the doll lineup and fit shots", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const expected = [
+    "doll-straight-jeans-boots",
+    "jewelry-sets-men",
+    "doll-wear-men",
+    "doll-wear-mix",
+  ];
+  for (const file of [
+    "public/models/doll/body.glb",
+    "public/models/doll/body-m.glb",
+    "public/models/doll/body-lo.glb",
+    "public/models/doll/body-m-lo.glb",
+    "art/doll/blender/doll_outfits.py",
+    "art/doll/blender/footwear.py",
+  ]) {
+    assert.deepEqual(pickShots([file], known), expected, file);
+  }
+});
+
+test("other doll garment and shoe GLBs pick matching men's or women's lineup shots", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(["public/models/doll/top-baby-tee-m.glb"], known),
+    ["doll-wear-men"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/doll/shoes-knee-high-boots.glb"], known),
+    ["doll-wear-mix"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/doll/bottom-straight-jeans.glb"], known),
+    ["doll-straight-jeans-boots", "doll-straight-jeans-boots-pose"],
+  );
+});
