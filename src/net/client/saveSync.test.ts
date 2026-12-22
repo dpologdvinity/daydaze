@@ -118,3 +118,13 @@ test("mergeCloudSave keeps cloud cleanly if only server-owned keys changed", () 
   assert.deepEqual(res.save, cloud);
   assert.equal(res.dirty, false);
 });
+
+test("mergeCloudSave preserves local key deletions made during fetch", () => {
+  const base: Record<string, unknown> = { coins: 10, temp: "old" };
+  const current: Record<string, unknown> = { coins: 10 };
+  const cloud: Record<string, unknown> = { coins: 50, temp: "cloud" };
+  const res = mergeCloudSave(base, current, cloud);
+  assert.deepEqual(res.save, { coins: 50 });
+  assert.equal("temp" in res.save, false);
+  assert.equal(res.dirty, true);
+});

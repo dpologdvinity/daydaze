@@ -77,13 +77,23 @@ export function mergeCloudSave<T extends object>(
     return { save: cloud, dirty: false };
   }
   const merged: T = { ...cloud };
+  const keys = new Set([
+    ...Object.keys(base),
+    ...Object.keys(current),
+    ...Object.keys(cloud),
+  ]);
   let dirty = false;
-  for (const key of Object.keys(current)) {
+  for (const key of keys) {
     if (serverOwned.includes(key)) continue;
-    const before = JSON.stringify(Reflect.get(base, key));
-    const now = JSON.stringify(Reflect.get(current, key));
+    const hadBefore = Object.hasOwn(base, key);
+    const hasNow = Object.hasOwn(current, key);
+    const before = hadBefore
+      ? JSON.stringify(Reflect.get(base, key))
+      : undefined;
+    const now = hasNow ? JSON.stringify(Reflect.get(current, key)) : undefined;
     if (now !== before) {
-      Reflect.set(merged, key, Reflect.get(current, key));
+      if (hasNow) Reflect.set(merged, key, Reflect.get(current, key));
+      else Reflect.deleteProperty(merged, key);
       dirty = true;
     }
   }

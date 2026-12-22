@@ -22,7 +22,7 @@ const RETRY_MS = 15_000;
  */
 export function useCloudSave(
   save: SaveV1,
-  onSave: (save: SaveV1) => void,
+  onSave: (next: SaveV1 | ((current: SaveV1) => SaveV1)) => void,
   onProgress: Adopt,
 ) {
   const { me, cloudReady, busy } = account.use();
@@ -57,23 +57,27 @@ export function useCloudSave(
   useEffect(() => {
     if (loadAs === null) return;
     let live = true;
+    // Preserve the initial pre-fetch baseline across retries so edits made
+    // during a failed fetch or retry delay are still merged when it succeeds.
+    const base = latestSaveRef.current;
     const load = async () => {
-      const base = latestSaveRef.current;
       const cloud = await onlineSession()
         ?.cloudSave(loadAs)
         // a rejected fetch is retried like a failed one
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
-        const { save: next, dirty } = mergeCloudSave(
-          base,
-          latestSaveRef.current,
-          cloud.value,
-          ["progression"],
-        );
-        onSave(next);
+        onSave((current) => {
+          const { save: next, dirty } = mergeCloudSave(
+            base,
+            current,
+            cloud.value,
+            ["progression"],
+          );
+          if (dirty) sync.push(next);
+          return next;
+        });
         account.set({ cloudReady: true });
-        if (dirty) sync.push(next);
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
     };
     let timer = window.setTimeout(() => void load(), 0);
