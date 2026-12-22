@@ -70,12 +70,6 @@ test("fixture trophies stand inside a solid footprint", () => {
   assert.equal(isBlocked(deck, [SKATE_TROPHY.x, SKATE_TROPHY.z]), true);
 });
 
-/** Rooms whose exit pad sits behind a solid, so the walk goes round it. */
-const VIA: Partial<Record<RoomId, Vec2>> = {
-  // the bleachers' back rows stand between the spawn and the gate
-  skatepark: [4.2, 7.4],
-};
-
 for (const id of [
   "karaoke",
   "speedway",
@@ -86,14 +80,8 @@ for (const id of [
 ] as const) {
   test(`${id}: the spawn still reaches every exit`, () => {
     const room = ROOMS[id];
-    const via = VIA[id];
-    const start = via ? { position: via, yaw: 0 } : room.spawn;
-    if (via) {
-      const leg = simulateWalk(room, room.spawn, via);
-      assert.ok(leg.arrived, `${id} to ${via.join(", ")}: ${leg.summary}`);
-    }
     for (const portal of room.portals) {
-      const { summary } = simulateWalk(room, start, portal.position);
+      const { summary } = simulateWalk(room, room.spawn, portal.position);
       // the walk must fire this very portal: reaching its spot is not enough
       assert.ok(
         summary.startsWith(`entered ${portal.id}`),
