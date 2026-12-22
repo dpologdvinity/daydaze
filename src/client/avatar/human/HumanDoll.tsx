@@ -950,13 +950,12 @@ function hairMaterial(
   // hair over the back is seen edge-on: without anisotropic filtering the
   // blurred mip's alpha breaks into specks at the cut-out threshold
   if (map) map.anisotropy = 8;
-  // no hair is truly black: in daylight it is a very dark warm brown, and
-  // pure black would swallow every strand and highlight, so the darkest
-  // dyes are lifted to that floor
+  // pure black would swallow every strand and highlight, so only lightness
+  // is floored, keeping the dye's own hue (a brown floor made Ink read brown)
   const base = new THREE.Color(color);
   const hsl = { h: 0, s: 0, l: 0 };
   base.getHSL(hsl);
-  if (hsl.l < 0.1) base.setHSL(0.07, 0.6, 0.08);
+  if (hsl.l < 0.05) base.setHSL(hsl.h, hsl.s, 0.05);
   const material = new THREE.MeshStandardMaterial({
     map,
     ...normal,
