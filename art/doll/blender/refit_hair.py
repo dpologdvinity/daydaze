@@ -168,7 +168,7 @@ STYLES: dict[str, dict] = {
     "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "strands": True, "tris": FULL},
     "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, 0.0)},
     "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "strands": True, "tris": FULL},
-    "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, -0.05)},
+    "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
     "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "strands": True, "tris": FULL},
     "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "strands": True, "tris": FULL},
     "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "strands": True, "tris": FULL},
