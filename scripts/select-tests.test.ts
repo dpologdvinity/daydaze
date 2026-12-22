@@ -635,9 +635,15 @@ test("unmapped doll and closet assets run the avatar smoke set when smoke is on"
   assert.deepEqual(lines, [
     "public/models/doll/hair-new.glb, public/closet/hair-new.webp: not in the map; avatar smoke set of 10 tests",
   ]);
-  // public/closet/ alone also uses the avatar smoke set when smoke is on
+  // public/closet/ and public/doll/ alone also use the avatar smoke set when smoke is on
   assert.equal(
     selectTests(["public/closet/hair-new.webp"], avatarMap, none, false, {
+      smoke: true,
+    }).kind,
+    "some",
+  );
+  assert.equal(
+    selectTests(["public/doll/lips-new.png"], avatarMap, none, false, {
       smoke: true,
     }).kind,
     "some",

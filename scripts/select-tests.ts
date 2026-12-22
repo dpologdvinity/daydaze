@@ -15,8 +15,8 @@
 // runs the tests of the modules that import it; an edited client or dream-city
 // spec runs its own tests; a file the app mounts for every test but few
 // exercise (src/{client,game}/city/) runs a smoke set of the tests that load
-// most of the city; and unmapped public/models/doll/ and public/closet/ assets
-// run a small avatar smoke set when smoke selection is on. Two kinds of change
+// most of the city; and unmapped public/models/doll/, public/doll/, and
+// public/closet/ assets run a small avatar smoke set when smoke selection is
 // are exempt: package.json and package-lock.json (the same policy as Dependabot
 // PRs) unless a package that runs the tests changed version, and server/ files
 // no test loaded. (art/ and .py files are already excluded by docs-only.ts.)
@@ -61,6 +61,7 @@ const SMOKE_SIZE = 25;
  * unmapped ones run the avatar smoke set instead of forcing the entire suite. */
 const AVATAR_ASSET_DIRS: readonly string[] = [
   "public/models/doll/",
+  "public/doll/",
   "public/closet/",
 ];
 
