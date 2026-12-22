@@ -47,6 +47,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 # Style id -> options:
 #   src:    the download folder under DOWNLOADS (its extracted/scene.gltf)
 #   head:   name fragment of the model's own head mesh, to fit by (and drop)
+#   row:    select the mannequin under the hair from a collection of heads
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
@@ -171,7 +172,7 @@ STYLES: dict[str, dict] = {
     "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "strands": True, "tris": FULL},
     "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "strands": True, "tris": FULL},
     "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "strands": True, "tris": FULL},
-    "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "strands": True, "tris": FULL},
+    "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003},
     "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "strands": True, "tris": FULL},
     "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "strands": True, "tris": FULL},
     "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "strands": True, "tris": FULL},
@@ -559,7 +560,16 @@ def load(src, opts):
     for ob in added:
         bpy.data.objects.remove(ob)
     fit_by = head or ref
+    if head and opts.get("row") and pieces:
+        fit_by = [under(np.concatenate(head), np.concatenate([p[0] for p in pieces]))]
     return pieces, (np.concatenate(fit_by) if fit_by else None)
+
+
+def under(head, hair, reach=0.15, depth=0.1):
+    """Select the mannequin under this hair from a scene of several heads."""
+    top = hair[hair[:, 2] > hair[:, 2].max() - depth]
+    middle = (top[:, :2].min(axis=0) + top[:, :2].max(axis=0)) / 2
+    return head[np.linalg.norm(head[:, :2] - middle, axis=1) < reach]
 
 
 def fit(ctx, co, ref, opts):
