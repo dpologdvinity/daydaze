@@ -207,8 +207,10 @@ STYLES: dict[str, dict] = {
     "slick-side-part": vpm2("hair06_", -0.8, -0.5),
     "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
     "messy-crop": vpm2("hair08_", 0.0, -0.5),
-    "slick-undercut": {"src": VPM2, "keep": ["hair09_", "hair9cap"], "ref": ["hair9cap"], "strands": True, "tris": FULL, "lift": 0.003},
-    "french-crop-fade": {"src": VPM2, "keep": ["hair10_", "hair10cap"], "ref": ["hair10cap"], "strands": True, "tris": FULL, "lift": 0.003},
+    # The source caps extend below the hairline onto the neck; use them as
+    # mannequin references only. The doll grows the shaved scalp itself.
+    "slick-undercut": {"src": VPM2, "keep": ["hair09_"], "head": "hair9cap", "strands": True, "tris": FULL, "lift": 0.003},
+    "french-crop-fade": {"src": VPM2, "keep": ["hair10_"], "head": "hair10cap", "strands": True, "tris": FULL, "lift": 0.003},
     "long-slick": vpm2("hair11_", -0.4, -1.0),
     # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
     # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
