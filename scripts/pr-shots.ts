@@ -434,6 +434,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/client\/inventory\/(Pouch|WeedShop)Panel/, "weed-shop-panel"],
   // the weekly boards in the game menu and the server calls that feed them
   [/^src\/net\/client\/progressSync/, "weekly-board"],
+  // shared panel styles (peer card, friends panel, HUD panels)
+  [
+    /^src\/client\/ui\/styles\/panels\.css$/,
+    ["peer-card", "friends-panel", "hud-city"],
+  ],
   [/^src\/client\/ui\//, "hud-city"],
   [
     /^src\/(game\/shifts|client\/rooms\/shared\/(Order|order))/,
