@@ -1,6 +1,9 @@
 // The screenshot token language: registry names, raw queries, presets, turns,
 // viewport sizes, the hard error on bad tokens, sharding and the gallery README.
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { ADULT_ROOMS } from "../src/game/age.ts";
 import { BUILDINGS } from "../src/game/city/layout.ts";
@@ -11,6 +14,7 @@ import {
   expandShots,
   galleryMarkdown,
   parseStats,
+  runGallery,
   shard,
   spotIds,
 } from "./shot-plan.ts";
@@ -326,4 +330,90 @@ test("requested quality overrides names and duplicate formats count once", () =>
     )[0]?.quality,
     "ultra",
   );
+});
+
+test("galleryMarkdown hides unchanged shots and labels changed/new ones when diff is set", () => {
+  const md = galleryMarkdown(["changed.png", "same.png", "fresh.png"], [], {
+    ref: "fix/test",
+    sha: "abcdef1234567",
+    repo: "dpologdvinity/daydaze",
+    time: "2026-12-22T00:00:00Z",
+    diff: {
+      changed: { changed: 12.5 },
+      unchanged: ["same"],
+      added: ["fresh"],
+    },
+  });
+  assert.ok(md.includes("2 changed/new of 3 captured (1 unchanged, hidden)"));
+  assert.ok(md.includes('src="changed.png"'));
+  assert.ok(md.includes("12.5% changed"));
+  assert.ok(md.includes('src="fresh.png"'));
+  assert.ok(md.includes("new"));
+  assert.ok(!md.includes('src="same.png"'));
+  assert.ok(md.includes("Unchanged (identical to `main`, hidden): `same`."));
+
+  const allSame = galleryMarkdown(["same.png"], [], {
+    ref: "fix/test",
+    sha: "abcdef1234567",
+    repo: "dpologdvinity/daydaze",
+    time: "2026-12-22T00:00:00Z",
+    diff: { changed: {}, unchanged: ["same"], added: [] },
+  });
+  assert.ok(!allSame.includes("<img "));
+  assert.ok(allSame.includes("No visual change detected versus `main`."));
+
+  const paired = galleryMarkdown(["changed.png"], [], {
+    ref: "fix/test",
+    sha: "abcdef1234567",
+    repo: "dpologdvinity/daydaze",
+    time: "2026-12-22T00:00:00Z",
+    diff: {
+      changed: { changed: 8.2 },
+      unchanged: [],
+      added: [],
+      baselines: { changed: "tour-room-changed.jpg" },
+    },
+  });
+  assert.ok(paired.includes("| Before (`main`) | After (PR) |"));
+  assert.ok(
+    paired.includes(
+      "https://raw.githubusercontent.com/dpologdvinity/daydaze/screenshots/main/tour-room-changed.jpg",
+    ),
+  );
+});
+
+test("the gallery command reads visual diffs and falls back to all images if unavailable", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "daydaze-gallery-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const name of ["changed", "same", "fresh"]) {
+    writeFileSync(join(dir, name + ".png"), "");
+  }
+  const diffFile = join(dir, "diff.json");
+  const args = ["--gallery", dir, "fix/test", "abcdef123", "--diff", diffFile];
+  const readGallery = () => readFileSync(join(dir, "README.md"), "utf8");
+
+  writeFileSync(
+    diffFile,
+    JSON.stringify({
+      changed: { changed: 8.2, fresh: "invalid" },
+      unchanged: ["same", null],
+      added: ["fresh", false],
+      baselines: { changed: "tour-room-changed.jpg", fresh: 1 },
+    }),
+  );
+  runGallery(args);
+  const markdown = readGallery();
+  assert.ok(markdown.includes("| Before (`main`) | After (PR) |"));
+  assert.match(markdown, /tour-room-changed\.jpg/);
+  assert.match(markdown, /8\.2% changed/);
+  assert.match(markdown, /\*\(new shot\)\*.*fresh\.png/);
+  assert.doesNotMatch(markdown, /src="same\.png"/);
+
+  for (const diff of ["{", "[]", undefined]) {
+    if (diff === undefined) rmSync(diffFile);
+    else writeFileSync(diffFile, diff);
+    runGallery(args);
+    assert.match(readGallery(), /3 images/);
+    assert.match(readGallery(), /src="same\.png"/);
+  }
 });

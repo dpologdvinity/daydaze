@@ -6,37 +6,56 @@
 // ids (shop.ts).
 
 import { isGait } from "./gaits.ts";
+import {
+  BROWS,
+  BROW_TUNES,
+  DEFAULT_BROW_TUNE,
+  type BrowTune,
+} from "./brows.ts";
 import { isColor } from "./color.ts";
 import { OUTFITS, decodeWear, type Outfit } from "./wardrobe.ts";
 import { decodeJewelry } from "./jewelry.ts";
 import { decodeHair } from "./hairCode.ts";
 
-export { isColor, OUTFITS, type Outfit };
+export { BROWS, isColor, OUTFITS, type Outfit };
 
 /** Skin tones; each id is the hex color the doll is tinted. */
 export const SKINS = [
   { id: "#f8e4dc", label: "Very fair · neutral" },
   { id: "#f1d8d2", label: "Very fair · cool" },
+  { id: "#f9dccf", label: "Very fair · pink" },
   { id: "#f3d4c4", label: "Porcelain" },
+  { id: "#f5dab8", label: "Ivory" },
   { id: "#efd0b1", label: "Fair · warm" },
   { id: "#e7bfb0", label: "Fair · cool" },
+  { id: "#f0c9a6", label: "Peach" },
   { id: "#dfbba0", label: "Light · neutral" },
   { id: "#e6b48e", label: "Golden" },
+  { id: "#d9b596", label: "Sand" },
   { id: "#d4ac8a", label: "Light · olive" },
+  { id: "#cdb089", label: "Light · green olive" },
   { id: "#c99b84", label: "Medium · cool" },
   { id: "#c49b72", label: "Medium · olive" },
+  { id: "#d19b6d", label: "Honey" },
   { id: "#c48d68", label: "Caramel" },
+  { id: "#b98a6c", label: "Medium · neutral" },
   { id: "#af7e63", label: "Tan · neutral" },
   { id: "#a97154", label: "Tan · warm" },
+  { id: "#b57a4f", label: "Copper" },
   { id: "#9c6e60", label: "Brown · cool" },
   { id: "#94603f", label: "Mocha" },
+  { id: "#8b5a3c", label: "Bronze" },
   { id: "#835b48", label: "Brown · neutral" },
+  { id: "#7d4a37", label: "Mahogany" },
   { id: "#79513f", label: "Deep · warm" },
   { id: "#6c5049", label: "Deep · cool" },
+  { id: "#5f3f31", label: "Cocoa" },
   { id: "#633c29", label: "Espresso" },
   { id: "#523b31", label: "Very deep · neutral" },
+  { id: "#4b3326", label: "Umber" },
   { id: "#46342e", label: "Very deep · cool" },
   { id: "#38271f", label: "Very deep · warm" },
+  { id: "#2e2220", label: "Ebony" },
 ] as const;
 
 /**
@@ -171,6 +190,7 @@ export const HAIR_STYLES = [
   { id: "ivy-league", label: "Ivy League" },
   { id: "short-locs", label: "Short locs, taper" },
   { id: "man-bun", label: "Man bun" },
+  { id: "brushed-up", label: "Brushed-up crop" },
 ] as const;
 
 /** Hair colors as hex ids; the Blowout Bar's are locked until bought. */
@@ -253,20 +273,6 @@ export const LIPS = [
   { id: "lips-gold-leaf", label: "Gold leaf", swatch: "#c9a24a" },
   { id: "lips-silver", label: "Silver", swatch: "#b8b8c4" },
   { id: "lips-jet-black", label: "Jet black", swatch: "#15101a" },
-] as const;
-
-/** Eyebrow styles. */
-export const BROWS = [
-  { id: "brows-y2k-thin", label: "Y2K thin" },
-  { id: "brows-fox-snatched", label: "Fox" },
-  { id: "brows-sculpted-espresso", label: "Sculpted" },
-  { id: "brows-feathered-honey", label: "Feathered" },
-  { id: "brows-natural-straight", label: "Natural straight" },
-  { id: "brows-soft-arch", label: "Soft arch" },
-  { id: "brows-full-straight", label: "Full straight" },
-  { id: "brows-rounded", label: "Rounded" },
-  { id: "brows-high-arch", label: "High arch" },
-  { id: "brows-angled", label: "Angled" },
 ] as const;
 
 /** Outfit tints as hex ids; the Thrift Temple dyes are locked until bought. */
@@ -461,6 +467,15 @@ const FINE_FACE_SLIDERS = [
   { id: "mouthWidth", label: "Mouth width" },
   { id: "chinHeight", label: "Chin height" },
   { id: "chinDepth", label: "Chin depth" },
+  // appended later: never reorder, saved codes are positional
+  { id: "faceWidth", label: "Face width" },
+  { id: "lipCorners", label: "Lip corners" },
+  { id: "upperLip", label: "Upper lip" },
+  { id: "lowerLip", label: "Lower lip" },
+  { id: "eyeSpacing", label: "Eye spacing" },
+  { id: "eyeHeight", label: "Eye height" },
+  { id: "foreheadHeight", label: "Forehead" },
+  { id: "cheekFullness", label: "Cheek fullness" },
 ] as const;
 
 /** Face sliders, -1..1; ids are the doll model's shape-key names. */
@@ -554,6 +569,14 @@ export const DEFAULT_FACE: Face = {
   mouthWidth: 0,
   chinHeight: 0,
   chinDepth: 0,
+  faceWidth: 0,
+  lipCorners: 0,
+  upperLip: 0,
+  lowerLip: 0,
+  eyeSpacing: 0,
+  eyeHeight: 0,
+  foreheadHeight: 0,
+  cheekFullness: 0,
   figure: "classic",
   eyeColor: "#6b3f22",
   eyeShape: "almond",
@@ -589,11 +612,39 @@ export function encodeFace(face: Face): string {
         g.options.findIndex((o) => o.id === face[g.field]),
       ),
     ).join("") +
-    (FINE_FACE_SLIDERS.some((s) => face[s.id] !== 0)
-      ? `~${FINE_FACE_SLIDERS.map((s) => slider(face[s.id])).join("")}`
-      : "") +
+    fineCode(face, slider) +
     (EYE_COLORS.some((c) => c.id === face.eyeColor) ? "" : `|${face.eyeColor}`)
   );
+}
+
+/** `~` and the fine slider letters up to the last nonzero one ("" when all
+ * are 0): trailing zeros stay off the wire, decode treats them as missing. */
+function fineCode(face: Face, slider: (v: number) => string): string {
+  const letters = FINE_FACE_SLIDERS.map((s) => slider(face[s.id]));
+  while (letters.length && letters[letters.length - 1] === STEPS[10])
+    letters.pop();
+  return letters.length ? `~${letters.join("")}` : "";
+}
+
+/** The brow sliders as one letter each (a-u, like the face sliders). */
+export function encodeBrowTune(tune: BrowTune): string {
+  return BROW_TUNES.map(
+    (s) => STEPS[Math.round((Math.max(-1, Math.min(1, tune[s.id])) + 1) * 10)],
+  ).join("");
+}
+
+/** The brow sliders a code describes; null when malformed. */
+export function decodeBrowTune(value: unknown): BrowTune | null {
+  if (typeof value !== "string" || !/^[a-u]{4}$/.test(value)) return null;
+  const tune: BrowTune = { ...DEFAULT_BROW_TUNE };
+  for (const [i, s] of BROW_TUNES.entries())
+    tune[s.id] = (STEPS.indexOf(value[i]) - 10) / 10;
+  return tune;
+}
+
+/** A look's brow sliders, or none for looks that never touched them. */
+export function browTuneOf(look: { browTune?: string | undefined }): BrowTune {
+  return decodeBrowTune(look.browTune) ?? DEFAULT_BROW_TUNE;
 }
 
 /** The face a look's code describes; null when the code is malformed. */
@@ -604,7 +655,8 @@ export function decodeFace(value: unknown): Face | null {
   if (
     tail.length ||
     (fine !== undefined &&
-      (fine.length !== FINE_FACE_SLIDERS.length || !/^[a-u]+$/.test(fine)))
+      // older saves wrote fewer fine sliders: the rest stay 0
+      (fine.length > FINE_FACE_SLIDERS.length || !/^[a-u]+$/.test(fine)))
   )
     return null;
   if (extra.length || (color !== undefined && !isColor(color))) return null;
@@ -626,8 +678,8 @@ export function decodeFace(value: unknown): Face | null {
   const eye = EYE_COLORS[Number(code[BASE_FACE_SLIDERS.length + 1])];
   if (!body || !eye) return null;
   if (fine)
-    for (const [i, slider] of FINE_FACE_SLIDERS.entries())
-      face[slider.id] = (STEPS.indexOf(fine[i]) - 10) / 10;
+    for (const [i, letter] of [...fine].entries())
+      face[FINE_FACE_SLIDERS[i].id] = (STEPS.indexOf(letter) - 10) / 10;
   face.figure = body.id;
   face.eyeColor = color ?? eye.id;
   for (const [i, g] of FACE_PRESETS.entries()) {
@@ -762,6 +814,20 @@ export function seededMakeup(seed: number): Makeup {
         "gold-mirror",
       ] as const
     )[(more >>> 3) % 8],
+    // strangers wear natural lashes, cheeks and contour; the choices are
+    // for players at the mirror
+    lashes: (["natural", "natural", "wispy", "full"] as const)[
+      (more >>> 6) % 4
+    ],
+    blushStyle: "apples",
+    highlightStyle: "classic",
+    bronzer: "none",
+    contour: "soft",
+    aegyoSal: "none",
+    lowerLiner: "none",
+    linerColor: "black",
+    lashColor: "black",
+    lowerLashes: "none",
   };
 }
 
@@ -777,6 +843,69 @@ export const LINERS = [
   { id: "winged", label: "Winged" },
   { id: "smoky", label: "Smoky" },
   { id: "graphic", label: "Graphic" },
+  { id: "bold", label: "Bold" },
+  { id: "cat", label: "Cat eye" },
+  { id: "puppy", label: "Puppy" },
+  { id: "rimmed", label: "Rimmed" },
+  { id: "floating", label: "Floating" },
+] as const;
+
+/** Liner on the lower lid: the waterline (dark, or white to open the eye)
+ * and the inner corner, worn with or without an upper liner. */
+export const LOWER_LINERS = [
+  { id: "none", label: "None" },
+  { id: "waterline", label: "Dark waterline" },
+  { id: "white-waterline", label: "White waterline" },
+  { id: "inner-corner", label: "Inner corner" },
+  { id: "inner-wing", label: "Inner corner wing" },
+  { id: "full-rim", label: "Waterline + inner corner" },
+] as const;
+
+/** Eyeliner colors, for the upper and lower liner; `swatch` is the closet
+ * chip. Black is the ink every liner wore before the choice. */
+export const LINER_COLORS = [
+  { id: "black", label: "Black", swatch: "#0e060a" },
+  { id: "brown", label: "Brown", swatch: "#4a2a1c" },
+  { id: "white", label: "White", swatch: "#f4eae8" },
+  { id: "navy", label: "Navy", swatch: "#1a2050" },
+  { id: "cobalt", label: "Cobalt", swatch: "#2a3fbf" },
+  { id: "emerald", label: "Emerald", swatch: "#1a7a4a" },
+  { id: "purple", label: "Purple", swatch: "#6a2fbf" },
+  { id: "burgundy", label: "Burgundy", swatch: "#6a1830" },
+  { id: "pink", label: "Hot pink", swatch: "#ff4fa3" },
+  { id: "silver", label: "Silver", swatch: "#b8b8c4" },
+] as const;
+
+/** Mascara colors for the lash cards; black is what every doll wore. */
+export const LASH_COLORS = [
+  { id: "black", label: "Black", swatch: "#0d0609" },
+  { id: "brown", label: "Brown", swatch: "#4a2a1c" },
+  { id: "navy", label: "Navy", swatch: "#1a2050" },
+  { id: "burgundy", label: "Burgundy", swatch: "#6a1830" },
+  { id: "blue", label: "Electric blue", swatch: "#2a6fdf" },
+  { id: "purple", label: "Purple", swatch: "#6a2fbf" },
+  { id: "green", label: "Green", swatch: "#1a7a4a" },
+  { id: "pink", label: "Hot pink", swatch: "#ff4fa3" },
+  { id: "white", label: "White", swatch: "#e8e0e0" },
+] as const;
+
+/** Lower lashes, painted under the lower lid (the lash card is upper only). */
+export const LOWER_LASHES = [
+  { id: "none", label: "None" },
+  { id: "soft", label: "Soft" },
+  { id: "doll", label: "Doll" },
+  { id: "spiky", label: "Spiky" },
+] as const;
+
+/** Lash looks: the card texture every doll wears (natural is the one every
+ * look wore before the choice). */
+export const LASHES = [
+  { id: "natural", label: "Natural" },
+  { id: "wispy", label: "Wispy" },
+  { id: "full", label: "Full volume" },
+  { id: "doll", label: "Doll" },
+  { id: "cat", label: "Cat flick" },
+  { id: "spiky", label: "Spiky" },
 ] as const;
 
 /** Lip finishes. */
@@ -805,6 +934,47 @@ export const LIP_STYLES = [
   { id: "full", label: "Full" },
   { id: "ombre", label: "Ombre" },
   { id: "blurred", label: "Blurred" },
+  { id: "gradient", label: "Gradient" },
+  { id: "two-tone", label: "Two-tone" },
+  { id: "dark-edge", label: "Dark edge" },
+] as const;
+
+/** Where blush sits; apples is the cheek mask every look wore before the
+ * choice. */
+export const BLUSH_STYLES = [
+  { id: "apples", label: "Apples" },
+  { id: "draped", label: "Draped" },
+  { id: "lifted", label: "Lifted" },
+  { id: "sunburn", label: "Sunburn" },
+  { id: "doll", label: "Doll circles" },
+] as const;
+
+/** Where highlighter sits; classic is the placement every look wore before
+ * the choice. */
+export const HIGHLIGHT_STYLES = [
+  { id: "classic", label: "Classic" },
+  { id: "beam", label: "Cheekbone beam" },
+  { id: "glazed", label: "Glazed" },
+  { id: "inner-glow", label: "Inner glow" },
+] as const;
+
+/** Bronzer shades, warmed at the temples, under the cheekbones and along
+ * the jaw; `swatch` is the closet chip, transparent for none. */
+export const BRONZERS = [
+  { id: "none", label: "No bronzer", swatch: "#00000000" },
+  { id: "golden", label: "Golden", swatch: "#c98a52" },
+  { id: "warm", label: "Warm tan", swatch: "#a8663c" },
+  { id: "deep", label: "Deep", swatch: "#7a4426" },
+  { id: "rosy", label: "Rosy bronze", swatch: "#b86a4e" },
+] as const;
+
+/** How hard the cheek, nose and jaw contour is sculpted; soft is the
+ * contour every look wore before the choice. */
+export const CONTOURS = [
+  { id: "soft", label: "Soft" },
+  { id: "none", label: "None" },
+  { id: "sculpted", label: "Sculpted" },
+  { id: "chiseled", label: "Chiseled" },
 ] as const;
 
 /** Blush colors; `swatch` is the closet chip, transparent for none. */
@@ -847,6 +1017,16 @@ export const FRECKLES = [
   { id: "none", label: "None" },
   { id: "light", label: "A few" },
   { id: "lots", label: "Lots" },
+  { id: "bridge", label: "Nose bridge" },
+  { id: "scattered", label: "Scattered" },
+  { id: "dense", label: "Dense" },
+] as const;
+
+/** Aegyo sal: the soft puff under the eye lit up, with its crease below. */
+export const AEGYO_SAL = [
+  { id: "none", label: "None" },
+  { id: "soft", label: "Soft" },
+  { id: "defined", label: "Defined" },
 ] as const;
 
 /** Vitiligo: patches of skin without pigment, painted on the face. */
@@ -862,6 +1042,12 @@ export const BIRTHMARKS = [
   { id: "port-wine", label: "Port-wine stain" },
   { id: "cafe-au-lait", label: "Café-au-lait patch" },
   { id: "moles", label: "Beauty marks" },
+  { id: "mole-lip-l", label: "Lip mole · left" },
+  { id: "mole-lip-r", label: "Lip mole · right" },
+  { id: "mole-eye", label: "Under-eye mole" },
+  { id: "mole-cheek", label: "Cheek mole" },
+  { id: "mole-chin", label: "Chin mole" },
+  { id: "mole-brow", label: "Brow mole" },
 ] as const;
 
 /** Glasses frames (art/doll/blender/eyewear.py fits each to the doll; one
@@ -942,6 +1128,16 @@ export type Makeup = {
   lipStyle: IdOf<typeof LIP_STYLES>;
   frameColor: IdOf<typeof FRAME_COLORS>;
   lens: IdOf<typeof LENSES>;
+  lashes: IdOf<typeof LASHES>;
+  blushStyle: IdOf<typeof BLUSH_STYLES>;
+  highlightStyle: IdOf<typeof HIGHLIGHT_STYLES>;
+  bronzer: IdOf<typeof BRONZERS>;
+  contour: IdOf<typeof CONTOURS>;
+  aegyoSal: IdOf<typeof AEGYO_SAL>;
+  lowerLiner: IdOf<typeof LOWER_LINERS>;
+  linerColor: IdOf<typeof LINER_COLORS>;
+  lashColor: IdOf<typeof LASH_COLORS>;
+  lowerLashes: IdOf<typeof LOWER_LASHES>;
 };
 
 /** Makeup for looks without a makeup code. */
@@ -962,6 +1158,16 @@ export const DEFAULT_MAKEUP: Makeup = {
   lipStyle: "full",
   frameColor: "black",
   lens: "clear",
+  lashes: "natural",
+  blushStyle: "apples",
+  highlightStyle: "classic",
+  bronzer: "none",
+  contour: "soft",
+  aegyoSal: "none",
+  lowerLiner: "none",
+  linerColor: "black",
+  lashColor: "black",
+  lowerLashes: "none",
 };
 
 // Makeup travels as one short code, like the face: one digit per choice,
@@ -984,6 +1190,16 @@ const MAKEUP_PARTS = [
   ["lipStyle", LIP_STYLES],
   ["frameColor", FRAME_COLORS],
   ["lens", LENSES],
+  ["lashes", LASHES],
+  ["blushStyle", BLUSH_STYLES],
+  ["highlightStyle", HIGHLIGHT_STYLES],
+  ["bronzer", BRONZERS],
+  ["contour", CONTOURS],
+  ["aegyoSal", AEGYO_SAL],
+  ["lowerLiner", LOWER_LINERS],
+  ["linerColor", LINER_COLORS],
+  ["lashColor", LASH_COLORS],
+  ["lowerLashes", LOWER_LASHES],
 ] as const;
 /** Where the frame color sits in the code, and the colors the frames came in
  * before it did. */
@@ -1193,6 +1409,9 @@ export type Look = {
   face?: string;
   /** Custom RGB eyebrow color; looks without one use the brow design's ink. */
   browColor?: string;
+  /** encodeBrowTune's code for the brow sliders; looks without one wear the
+   * design as drawn. */
+  browTune?: string;
   /** encodeMakeup's code; looks without one wear DEFAULT_MAKEUP. */
   makeup?: string;
   /** encodePiercings' code; looks without one have none. */
@@ -1284,6 +1503,7 @@ const LOOK_CATALOGS: {
       keyof Look,
       | "face"
       | "browColor"
+      | "browTune"
       | "makeup"
       | "piercings"
       | "jewelry"
@@ -1328,6 +1548,7 @@ export function validateLook(value: unknown): value is Look {
   const catalogs = Object.entries(LOOK_CATALOGS);
   const hasFace = fields.has("face");
   const hasBrowColor = fields.has("browColor");
+  const hasBrowTune = fields.has("browTune");
   const hasMakeup = fields.has("makeup");
   const hasPiercings = fields.has("piercings");
   const hasJewelry = fields.has("jewelry");
@@ -1345,6 +1566,7 @@ export function validateLook(value: unknown): value is Look {
       catalogs.length +
         (hasFace ? 1 : 0) +
         (hasBrowColor ? 1 : 0) +
+        (hasBrowTune ? 1 : 0) +
         (hasMakeup ? 1 : 0) +
         (hasPiercings ? 1 : 0) +
         (hasJewelry ? 1 : 0) +
@@ -1360,6 +1582,7 @@ export function validateLook(value: unknown): value is Look {
     (!hasWear || decodeWear(fields.get("wear")) !== null) &&
     (!hasHair || decodeHair(fields.get("hair")) !== null) &&
     (!hasBrowColor || isColor(fields.get("browColor"))) &&
+    (!hasBrowTune || decodeBrowTune(fields.get("browTune")) !== null) &&
     (!hasLimbs || decodeLimbs(fields.get("limbs")) !== null) &&
     (!hasBody || isId(BODIES, fields.get("body"))) &&
     (!hasBeard || isId(BEARDS, fields.get("beard"))) &&

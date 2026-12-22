@@ -1,14 +1,23 @@
 // Tests for choosing which screenshot shots a pull request attaches.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
   UI_ALLOWLIST,
   knownShots,
   pickShots,
+  pickSpotsFromDiff,
   pickableShots,
+  shotsForInput,
 } from "./pr-shots.ts";
 
 const KNOWN = [
@@ -345,10 +354,11 @@ test("every component under src/client/ui/ has a mapped shot or is explicitly al
 
 test("pickableShots keeps the known names pickShots can attach", () => {
   const got = pickableShots(
-    [...KNOWN, "walk-feminine-short"],
-    ["pulse", "plaza"],
+    [...KNOWN, "unmapped-shot-example"],
+    ["pulse", "plaza", "Aquarium.tsx"],
   );
   assert.deepEqual(got.sort(), [
+    "aquarium",
     "city-day",
     "city-walk-in-karaoke",
     "club-pulse",
@@ -395,9 +405,9 @@ test("real facade code adds storefront window shots", () => {
   ]);
 });
 
-test("doll body GLBs and build scripts pick the doll lineup and fit shots", () => {
+test("doll body GLBs and build scripts pick shots matching their asset category", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
-  const expected = [
+  const bodyExpected = [
     "doll-straight-jeans-boots",
     "jewelry-sets-men",
     "doll-wear-men",
@@ -408,25 +418,261 @@ test("doll body GLBs and build scripts pick the doll lineup and fit shots", () =
     "public/models/doll/body-m.glb",
     "public/models/doll/body-lo.glb",
     "public/models/doll/body-m-lo.glb",
-    "art/doll/blender/doll_outfits.py",
-    "art/doll/blender/footwear.py",
+    "art/doll/blender/build_doll.py",
   ]) {
-    assert.deepEqual(pickShots([file], known), expected, file);
+    assert.deepEqual(pickShots([file], known), bodyExpected, file);
+  }
+  assert.deepEqual(pickShots(["art/doll/blender/refit_hair.py"], known), [
+    "hair-women-1",
+    "hair-women-1-back",
+    "hair-men-1",
+    "hair-men-1-back",
+    "closet-hair-tiles",
+  ]);
+  assert.deepEqual(pickShots(["art/doll/blender/pack_hair.py"], known), [
+    "hair-women-1",
+    "hair-women-1-back",
+    "hair-men-1",
+    "hair-men-1-back",
+    "closet-hair-tiles",
+  ]);
+  assert.deepEqual(pickShots(["art/doll/blender/doll_outfits.py"], known), [
+    "doll-wear-mix",
+    "doll-wear-men",
+    "doll-straight-jeans-boots",
+    "doll-tights",
+  ]);
+  assert.deepEqual(pickShots(["art/doll/blender/footwear.py"], known), [
+    "doll-footwear-walk",
+    "doll-footwear-men",
+    "doll-straight-jeans-boots",
+    "doll-straight-jeans-boots-pose",
+  ]);
+  assert.deepEqual(
+    pickShots(["art/doll/blender/test_refit_detail.py"], known),
+    [],
+  );
+});
+
+test("specialized doll build scripts select the shots for their asset category", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  for (const [script, expected] of [
+    [
+      "jewelry.py",
+      ["jewelry-sets", "jewelry-sets-men", "jewelry-necks", "jewelry-ears"],
+    ],
+    ["eyewear.py", ["glasses-1", "glasses-2", "glasses-men", "closet-glasses"]],
+    ["fitted_hats.py", ["doll-headwear", "doll-brimmed-hats"]],
+    [
+      "carried.py",
+      ["doll-bags", "doll-bags-men", "doll-carried-1", "doll-carried-men"],
+    ],
+    [
+      "mocap.py",
+      [
+        "walk-feminine-short",
+        "walk-swagger-short",
+        "doll-wear-dance",
+        "move-start",
+      ],
+    ],
+    [
+      "skin_detail.py",
+      ["doll-face", "doll-face-3q", "doll-face-men", "doll-face-deep"],
+    ],
+  ] as const) {
+    assert.deepEqual(
+      pickShots([`art/doll/blender/${script}`], known),
+      expected,
+      script,
+    );
   }
 });
 
-test("other doll garment and shoe GLBs pick matching men's or women's lineup shots", () => {
+test("other doll GLBs pick category-specific shots instead of generic wear lineups", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   assert.deepEqual(
+    pickShots(["public/models/doll/hair-bangs-top-knot.glb"], known),
+    ["hair-women-1", "hair-women-1-back", "hair-close-women-back"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/doll/hair-bangs-top-knot-m.glb"], known),
+    ["hair-men-1", "hair-men-1-back", "hair-close-men-back"],
+  );
+  assert.deepEqual(pickShots(["public/models/doll/jewelry-hoops.glb"], known), [
+    "jewelry-sets",
+    "jewelry-ears",
+    "jewelry-necks",
+  ]);
+  assert.deepEqual(pickShots(["public/models/doll/glasses-round.glb"], known), [
+    "glasses-1",
+    "glasses-2",
+    "closet-glasses",
+  ]);
+  assert.deepEqual(pickShots(["public/models/doll/hat-beanie.glb"], known), [
+    "doll-headwear",
+    "doll-brimmed-hats",
+  ]);
+  assert.deepEqual(pickShots(["public/models/doll/bag-tote.glb"], known), [
+    "doll-bags",
+    "doll-bags-back",
+    "doll-carried-1",
+  ]);
+  assert.deepEqual(
+    pickShots(["public/models/doll/legwear-fishnet.glb"], known),
+    ["doll-tights"],
+  );
+  assert.deepEqual(
     pickShots(["public/models/doll/top-baby-tee-m.glb"], known),
-    ["doll-wear-men"],
+    ["doll-tops-men"],
   );
   assert.deepEqual(
     pickShots(["public/models/doll/shoes-knee-high-boots.glb"], known),
-    ["doll-wear-mix"],
+    ["doll-footwear-walk", "doll-footwear-sit"],
   );
   assert.deepEqual(
     pickShots(["public/models/doll/bottom-straight-jeans.glb"], known),
     ["doll-straight-jeans-boots", "doll-straight-jeans-boots-pose"],
   );
+  assert.deepEqual(pickShots(["public/closet/hair-bob.webp"], known), [
+    "closet-hair-tiles",
+  ]);
+});
+
+test("single-file room components map to their room shots", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(pickShots(["src/client/rooms/Aquarium.tsx"], known), [
+    "aquarium",
+  ]);
+  assert.deepEqual(pickShots(["src/client/rooms/ArcadeBar.tsx"], known), [
+    "arcade-bar",
+  ]);
+  assert.deepEqual(pickShots(["src/client/rooms/Pulse.tsx"], known), [
+    "club-pulse",
+  ]);
+  assert.deepEqual(pickShots(["src/client/rooms/Studio.tsx"], known), [
+    "music-studio",
+  ]);
+  assert.deepEqual(pickShots(["src/client/rooms/AmusementPark.tsx"], known), [
+    "amusement-park-wide",
+  ]);
+  assert.deepEqual(pickShots(["src/client/rooms/Skatepark.tsx"], known), [
+    "skatepark",
+    "skatepark-trophy",
+  ]);
+  assert.deepEqual(pickShots(["src/game/skatepark.ts"], known), [
+    "skatepark",
+    "skatepark-trophy",
+  ]);
+});
+
+test("UI stylesheets and avatar sub-areas map to what they style or render", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(pickShots(["src/client/ui/styles/closet.css"], known), [
+    "closet-mirror",
+    "closet-wardrobe",
+  ]);
+  assert.deepEqual(pickShots(["src/client/ui/styles/menu.css"], known), [
+    "city-menu",
+    "hud-menu-settings",
+  ]);
+  assert.deepEqual(pickShots(["src/client/avatar/faceTexture.ts"], known), [
+    "doll-face",
+    "doll-face-3q",
+    "doll-face-men",
+    "plaza-face",
+  ]);
+  assert.deepEqual(pickShots(["src/client/avatar/DressingStudio.tsx"], known), [
+    "closet-mirror",
+    "closet-wardrobe",
+  ]);
+  assert.deepEqual(pickShots(["src/client/avatar/pose.ts"], known), [
+    "doll-wear-pose",
+    "dance-pulse",
+  ]);
+});
+
+test("test-only files do not attach screenshots", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(pickShots(["src/game/city/spots.test.ts"], known), []);
+  assert.deepEqual(pickShots(["src/game/ubeBakery.test.ts"], known), []);
+  assert.deepEqual(pickShots(["art/doll/blender/test_outfits.py"], known), []);
+});
+
+test("model, room and client visual directories are covered by PR screenshots", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  for (const [file, expected] of [
+    ["public/models/doll-face.png", "doll-face"],
+    ["public/models/doll/fishnet-mask.webp", "doll-tights"],
+    ["public/models/cars/sedan.glb", "cars-lineup"],
+    ["public/models/animals/deer.glb", "zoo"],
+    ["public/models/meshy/street/lamp.glb", "little-manila-market-street"],
+    ["src/client/rooms/food/RamenShop.tsx", "bistro"],
+    ["src/client/rooms/shared/LedFloor.tsx", "club-pulse"],
+    ["src/client/rooms/shared/Bottles.tsx", "rooftop-bar"],
+    ["src/client/rooms/shared/Dishes.tsx", "bistro"],
+    ["src/client/rooms/shared/TriviaHost.tsx", "trivia-night-round"],
+    ["src/client/rooms/shared/game3d/Ball.tsx", "minigame-from-world"],
+    ["src/client/rooms/real/RoofSky.tsx", "rooftop-bar"],
+    ["src/client/effects/Glow.tsx", "city-night"],
+    ["src/client/creatures/Fish.tsx", "reef-dive"],
+    ["src/client/styles.css", "hud-city"],
+  ] as const) {
+    const got = pickShots([file], known);
+    assert.ok(got.includes(expected), `${file} -> [${got.join(", ")}]`);
+  }
+});
+
+test("pickShots round-robins across files so one file does not crowd out another", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const got = pickShots(
+    ["src/game/city/layout.ts", "src/client/rooms/Aquarium.tsx"],
+    known,
+  );
+  assert.ok(got.includes("aquarium"), got.join(", "));
+  assert.equal(got.length, 6);
+});
+
+test("pickSpotsFromDiff emits spot query tokens for changed city building ids", () => {
+  const diff = [
+    "diff --git a/src/game/city/layout.ts b/src/game/city/layout.ts",
+    "@@ -10,2 +10,2 @@",
+    '-  { id: "bakery-ube", x: 1, z: 2 },',
+    '+  { id: "bakery-ube", x: 3, z: 4 },',
+    '+  { id: "unknown-id", x: 0, z: 0 },',
+    "diff --git a/src/client/ui/Hud.tsx b/src/client/ui/Hud.tsx",
+    '+  { id: "patisserie-main" }',
+  ].join("\n");
+  assert.deepEqual(pickSpotsFromDiff(diff, ["bakery-ube", "patisserie-main"]), [
+    "spot=bakery-ube&view=full",
+  ]);
+});
+
+test("diff-aware selection puts changed city spots first and falls back without a match", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "daydaze-picker-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "city.diff");
+  const input = "src/game/city/layout.ts\0src/client/ui/CityMap.tsx\0";
+  const base = shotsForInput(input);
+
+  assert.deepEqual(shotsForInput(input, file), base);
+  writeFileSync(
+    file,
+    [
+      "diff --git a/src/game/city/layout.ts b/src/game/city/layout.ts",
+      '+  { id: "unknown-building" },',
+    ].join("\n"),
+  );
+  assert.deepEqual(shotsForInput(input, file), base);
+
+  writeFileSync(
+    file,
+    [
+      "diff --git a/src/game/city/layout.ts b/src/game/city/layout.ts",
+      '+  { id: "pixel-arcade" },',
+    ].join("\n"),
+  );
+  const withSpot = shotsForInput(input, file);
+  assert.equal(withSpot[0], "spot=pixel-arcade&view=full");
+  assert.deepEqual(withSpot.slice(1), base.slice(0, 5));
 });
