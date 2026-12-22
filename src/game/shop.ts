@@ -373,12 +373,13 @@ export function unlockedLook(look: Look, wardrobe: readonly string[]): Look {
   };
 }
 
-/** Whether the wardrobe owns a jewelry part (free ones are always owned). */
+/** Whether the wardrobe owns a jewelry part (free ones and custom RGB colors are always owned). */
 export function ownsJewel(
   part: JewelryPart,
   id: string,
   wardrobe: readonly string[],
 ): boolean {
+  if (isColor(id)) return true;
   return !locked(jewelId(part, id), wardrobe);
 }
 
@@ -433,18 +434,22 @@ export function startFinish(
   wardrobe: readonly string[],
   worn: { metal: string; stone: string } | null,
   takesStone: boolean | "color",
-): { metal: Metal; stone: Stone } {
+): { metal: string; stone: string } {
   const metalId = worn?.metal ?? "gold";
   const stoneId = worn && worn.stone !== "none" ? worn.stone : "diamond";
-  const metal = METALS.find(
-    (m) => m.id === metalId && ownsJewel("metal", m.id, wardrobe),
-  );
-  const stone = STONES.find(
-    (s) => s.id === stoneId && ownsJewel("stone", s.id, wardrobe),
-  );
+  const metal = isColor(metalId)
+    ? metalId
+    : (METALS.find(
+        (m) => m.id === metalId && ownsJewel("metal", m.id, wardrobe),
+      )?.id ?? "silver");
+  const stone = isColor(stoneId)
+    ? stoneId
+    : (STONES.find(
+        (s) => s.id === stoneId && ownsJewel("stone", s.id, wardrobe),
+      )?.id ?? "none");
   return {
-    metal: metal?.id ?? "silver",
-    stone: takesStone === true && stone ? stone.id : "none",
+    metal,
+    stone: takesStone === true ? stone : "none",
   };
 }
 
