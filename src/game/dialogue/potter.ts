@@ -51,6 +51,18 @@ export const potterBank: RoleBank = {
     "Don't reach into the kiln. I'll handle the hot part for you.",
     "We call that a wobble. Every potter has a few on their shelf.",
   ],
+  "action-nothing-to-sell": [
+    "No finished pots on hand yet—pull up a wheel when you're ready.",
+    "Looks like your kiln shelf is empty right now.",
+    "Nothing glazed to take to the gallery just yet.",
+    "Fire a piece first and I'll pack it up safely for you.",
+    "Empty hands today! Plenty of fresh clay waiting here.",
+    "Nothing to wrap right now. Want to throw a quick bowl?",
+    "You'll need a finished piece before the gallery can list it.",
+    "No pottery ready for drop-off this visit.",
+    "Once your next piece cools, bring it straight to the counter.",
+    "Nothing sitting on the drying rack yet—give the wheel a spin.",
+  ],
 };
 export const potteryRegularBank: RoleBank = {
   "greeting-first": [
