@@ -155,6 +155,7 @@ import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { setData } from "../../world/dataset.ts";
 import { isDollReady } from "./dollReady.ts";
 import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
+import { hairDye } from "./hairDye.ts";
 import { keptNormal, type KeptNormal } from "./hairNormal.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
@@ -963,16 +964,10 @@ function hairMaterial(
   // hair over the back is seen edge-on: without anisotropic filtering the
   // blurred mip's alpha breaks into specks at the cut-out threshold
   if (map) map.anisotropy = 8;
-  // pure black would swallow every strand and highlight, so only lightness
-  // is floored, keeping the dye's own hue (a brown floor made Ink read brown)
-  const base = new THREE.Color(color);
-  const hsl = { h: 0, s: 0, l: 0 };
-  base.getHSL(hsl);
-  if (hsl.l < 0.05) base.setHSL(hsl.h, hsl.s, 0.05);
   const material = new THREE.MeshStandardMaterial({
     map,
     ...normal,
-    color: base,
+    color: hairDye(color),
     vertexColors: shaded,
     // the shine comes from the bands; the base lighting stays soft (the
     // noon sun is 8: at 0.5 its own highlight silvered dark hair)
