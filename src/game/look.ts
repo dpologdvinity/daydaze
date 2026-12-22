@@ -6,6 +6,7 @@
 // ids (shop.ts).
 
 import { isGait } from "./gaits.ts";
+import { BROW_TUNES, DEFAULT_BROW_TUNE, type BrowTune } from "./brows.ts";
 import { isColor } from "./color.ts";
 import { OUTFITS, decodeWear, type Outfit } from "./wardrobe.ts";
 import { decodeJewelry } from "./jewelry.ts";
@@ -581,6 +582,27 @@ export function encodeFace(face: Face): string {
       : "") +
     (EYE_COLORS.some((c) => c.id === face.eyeColor) ? "" : `|${face.eyeColor}`)
   );
+}
+
+/** The brow sliders as one letter each (a-u, like the face sliders). */
+export function encodeBrowTune(tune: BrowTune): string {
+  return BROW_TUNES.map(
+    (s) => STEPS[Math.round((Math.max(-1, Math.min(1, tune[s.id])) + 1) * 10)],
+  ).join("");
+}
+
+/** The brow sliders a code describes; null when malformed. */
+export function decodeBrowTune(value: unknown): BrowTune | null {
+  if (typeof value !== "string" || !/^[a-u]{4}$/.test(value)) return null;
+  const tune: BrowTune = { ...DEFAULT_BROW_TUNE };
+  for (const [i, s] of BROW_TUNES.entries())
+    tune[s.id] = (STEPS.indexOf(value[i]) - 10) / 10;
+  return tune;
+}
+
+/** A look's brow sliders, or none for looks that never touched them. */
+export function browTuneOf(look: { browTune?: string | undefined }): BrowTune {
+  return decodeBrowTune(look.browTune) ?? DEFAULT_BROW_TUNE;
 }
 
 /** The face a look's code describes; null when the code is malformed. */
@@ -1332,6 +1354,9 @@ export type Look = {
   face?: string;
   /** Custom RGB eyebrow color; looks without one use the brow design's ink. */
   browColor?: string;
+  /** encodeBrowTune's code for the brow sliders; looks without one wear the
+   * design as drawn. */
+  browTune?: string;
   /** encodeMakeup's code; looks without one wear DEFAULT_MAKEUP. */
   makeup?: string;
   /** encodePiercings' code; looks without one have none. */
@@ -1423,6 +1448,7 @@ const LOOK_CATALOGS: {
       keyof Look,
       | "face"
       | "browColor"
+      | "browTune"
       | "makeup"
       | "piercings"
       | "jewelry"
@@ -1467,6 +1493,7 @@ export function validateLook(value: unknown): value is Look {
   const catalogs = Object.entries(LOOK_CATALOGS);
   const hasFace = fields.has("face");
   const hasBrowColor = fields.has("browColor");
+  const hasBrowTune = fields.has("browTune");
   const hasMakeup = fields.has("makeup");
   const hasPiercings = fields.has("piercings");
   const hasJewelry = fields.has("jewelry");
@@ -1484,6 +1511,7 @@ export function validateLook(value: unknown): value is Look {
       catalogs.length +
         (hasFace ? 1 : 0) +
         (hasBrowColor ? 1 : 0) +
+        (hasBrowTune ? 1 : 0) +
         (hasMakeup ? 1 : 0) +
         (hasPiercings ? 1 : 0) +
         (hasJewelry ? 1 : 0) +
@@ -1499,6 +1527,7 @@ export function validateLook(value: unknown): value is Look {
     (!hasWear || decodeWear(fields.get("wear")) !== null) &&
     (!hasHair || decodeHair(fields.get("hair")) !== null) &&
     (!hasBrowColor || isColor(fields.get("browColor"))) &&
+    (!hasBrowTune || decodeBrowTune(fields.get("browTune")) !== null) &&
     (!hasLimbs || decodeLimbs(fields.get("limbs")) !== null) &&
     (!hasBody || isId(BODIES, fields.get("body"))) &&
     (!hasBeard || isId(BEARDS, fields.get("beard"))) &&

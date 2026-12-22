@@ -1,7 +1,14 @@
 // Shared eyebrow curves must preserve existing faces while supporting new arches.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BROW_COLORS, BROW_DESIGNS, browColor, browRise } from "./brows.ts";
+import {
+  BROW_COLORS,
+  BROW_DESIGNS,
+  DEFAULT_BROW_TUNE,
+  browColor,
+  browRise,
+  tunedBrow,
+} from "./brows.ts";
 
 test("existing sculpted brows keep their original curve", () => {
   const brow = BROW_DESIGNS["brows-sculpted-espresso"];
@@ -65,4 +72,24 @@ test("natural eyebrow color presets are valid RGB colors", () => {
     assert.match(preset.id, /^#[0-9a-fA-F]{6}$/);
     assert.ok(preset.label.length > 0);
   }
+});
+
+test("brow sliders lift, tilt, thicken and lengthen a design without touching it at zero", () => {
+  const base = BROW_DESIGNS["brows-soft-arch"];
+  const same = tunedBrow(base, DEFAULT_BROW_TUNE);
+  for (const t of [0, 0.5, 1])
+    assert.ok(Math.abs(browRise(same, t) - browRise(base, t)) < 1e-12);
+  assert.equal(same.thickness, base.thickness);
+  const up = tunedBrow(base, { ...DEFAULT_BROW_TUNE, height: 1 });
+  assert.ok(browRise(up, 0.3) > browRise(base, 0.3));
+  const tilted = tunedBrow(base, { ...DEFAULT_BROW_TUNE, tilt: -1 });
+  assert.ok(browRise(tilted, 0.95) < browRise(base, 0.95));
+  assert.ok(Math.abs(browRise(tilted, 0) - browRise(base, 0)) < 1e-12);
+  assert.ok(
+    tunedBrow(base, { ...DEFAULT_BROW_TUNE, fullness: 1 }).thickness >
+      base.thickness,
+  );
+  assert.ok(
+    (tunedBrow(base, { ...DEFAULT_BROW_TUNE, length: -1 }).reach ?? 1) < 1,
+  );
 });

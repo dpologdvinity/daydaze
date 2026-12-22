@@ -751,6 +751,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     body: build,
     face: faceCode,
     browColor,
+    browTune,
   } = look;
   // the man's clip file loads only once a man is in the scene
   useEffect(() => {
@@ -781,6 +782,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         body: build,
         face: faceCode,
         browColor,
+        browTune,
       },
       marks,
       body.key,
@@ -815,6 +817,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     build,
     faceCode,
     browColor,
+    browTune,
     invalidate,
   ]);
   useEffect(() => {

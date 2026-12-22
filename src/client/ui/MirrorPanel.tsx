@@ -84,6 +84,8 @@ import {
   FACE_SLIDERS,
   encodeFace,
   faceOf,
+  browTuneOf,
+  encodeBrowTune,
   type Face,
   HAIR_COLORS,
   HAIR_STYLES,
@@ -131,7 +133,7 @@ import {
   Tiles,
 } from "./controls.tsx";
 import { BrowPicker } from "./BrowPicker.tsx";
-import { BROW_COLORS, browColor } from "../../game/brows.ts";
+import { BROW_COLORS, BROW_TUNES, browColor } from "../../game/brows.ts";
 
 const PRONOUN_CHIPS = [
   { id: "", label: "None shown" },
@@ -506,6 +508,22 @@ export function Mirror({
             value={browColor(look)}
             onPick={(color) => setLook({ ...look, browColor: color })}
           />
+          {BROW_TUNES.map((s) => (
+            <Slider
+              key={s.id}
+              label={s.label}
+              value={browTuneOf(look)[s.id]}
+              min={-1}
+              max={1}
+              step={0.1}
+              onChange={(v) =>
+                setLook({
+                  ...look,
+                  browTune: encodeBrowTune({ ...browTuneOf(look), [s.id]: v }),
+                })
+              }
+            />
+          ))}
         </section>
         <section>
           <h3>Cheeks</h3>
