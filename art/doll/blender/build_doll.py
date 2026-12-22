@@ -238,8 +238,22 @@ def refine(P):
 if SEX == "female":
     P = refine(P)
 
+def _eye_spacing():
+    """MakeHuman has no sideways eye target: move the skin around each eye
+    outward (+x for the left eye), easing out with its distance to the helper
+    eyeball's center, so +1 sets the eyes wider and -1 closer. The helper
+    eyeball's vertices move with it, which build_eyes reads for the real ones."""
+    out = np.zeros_like(P)
+    for side, sign in (("l", 1.0), ("r", -1.0)):
+        eye = sorted({i for f in FACES[f"helper-{side}-eye"] for i in f})
+        out[:, 0] += sign * 0.06 * _falloff(P, P[eye].mean(axis=0), 0.8)
+    return out
+
+
 # Shape keys the client drives. Face sliders run -1..1, so a negative influence
-# undoes the target; body keys run 0..1.
+# undoes the target; body keys run 0..1. MakeHuman ships only one direction of
+# several targets (head width, cheek volume, forehead height), so those keys
+# are the negated "decr" target: +1 widens, fills out or lengthens.
 KEYS = {
     "eyeSize": pair("eyes/{s}-eye-scale-incr.target") * 0.8,
     "eyeTilt": pair("eyes/{s}-eye-corner2-up.target") * 0.8,
@@ -250,6 +264,14 @@ KEYS = {
     "mouthWidth": target("mouth/mouth-scale-horiz-incr.target") * 0.65,
     "chinHeight": -target("chin/chin-height-decr.target") * 0.65,
     "chinDepth": -target("chin/chin-prominent-decr.target") * 0.65,
+    "faceWidth": -target("head/head-scale-horiz-decr.target") * 0.5,
+    "lipCorners": target("mouth/mouth-angles-up.target") * 0.7,
+    "upperLip": target("mouth/mouth-upperlip-volume-incr.target") * 0.7,
+    "lowerLip": target("mouth/mouth-lowerlip-volume-incr.target") * 0.7,
+    "eyeSpacing": _eye_spacing(),
+    "eyeHeight": pair("eyes/{s}-eye-trans-up.target") * 0.7,
+    "foreheadHeight": -target("forehead/forehead-scale-vert-decr.target") * 0.65,
+    "cheekFullness": -pair("cheek/{s}-cheek-volume-decr.target") * 0.7,
     "lips": (
         target("mouth/mouth-upperlip-volume-incr.target")
         + target("mouth/mouth-lowerlip-volume-incr.target")
@@ -967,6 +989,21 @@ def build_eyes():
     gr = ob.vertex_groups.new(name="rEye")
     for v in me.vertices:
         (gl if v.co.x > 0 else gr).add([v.index], 1.0, "REPLACE")
+    # The eyeballs follow the face keys that move the eye sockets, rigidly:
+    # each ball takes the shift of its helper eyeball (build_doll's KEYS).
+    ob.shape_key_add(name="Basis")
+    for name in ("eyeSpacing", "eyeHeight"):
+        k = ob.shape_key_add(name=name, from_mix=False)
+        k.slider_min = -1
+        k.value = 0
+        shift = {}
+        for side in "lr":
+            helper = sorted({i for f in FACES[f"helper-{side}-eye"] for i in f})
+            shift[side == "l"] = KB[name][helper].mean(axis=0)
+        k.data.foreach_set(
+            "co",
+            np.array([v.co[:] + shift[v.co.x > 0] for v in me.vertices]).ravel(),
+        )
     return ob
 
 

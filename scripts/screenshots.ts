@@ -12,7 +12,12 @@
 // are the dev lineup page's (lineupShot below) and take the same tokens.
 import { appendFileSync, readdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { DEFAULT_LOOK } from "../src/game/look.ts";
+import {
+  DEFAULT_FACE,
+  DEFAULT_LOOK,
+  encodeFace,
+  type Face,
+} from "../src/game/look.ts";
 import { GARMENTS } from "../src/game/wardrobe.ts";
 import { createDefaultSave, serializeSave } from "../src/game/save.ts";
 import { SEATS, homeSeats } from "../src/game/seats.ts";
@@ -5016,6 +5021,27 @@ const SHOTS: {
   lineupShot("doll-eyes-deep", "skin=18", "eyetile"),
   // the lashes' curl from three-quarters, where a flat card shows
   lineupShot("doll-face-3q", "cam=0.85,1.6,0.3", "face"),
+  // each fine face slider at both ends, on the face camera
+  ...(
+    [
+      ["faceWidth", "face-width"],
+      ["lipCorners", "lip-corners"],
+      ["upperLip", "upper-lip"],
+      ["lowerLip", "lower-lip"],
+      ["eyeSpacing", "eye-spacing"],
+      ["eyeHeight", "eye-height"],
+      ["foreheadHeight", "forehead"],
+      ["cheekFullness", "cheek-fullness"],
+    ] as const satisfies readonly (readonly [keyof Face, string])[]
+  ).flatMap(([id, slug]) =>
+    ([-1, 1] as const).map((v) =>
+      lineupShot(
+        `doll-face-${slug}-${v < 0 ? "minus" : "plus"}`,
+        `face=${encodeURIComponent(encodeFace({ ...DEFAULT_FACE, [id]: v }))}`,
+        "face",
+      ),
+    ),
+  ),
   lineupShot("doll-lips", "", "lips"),
   // #304 re-check: jaw, lips, neck, thumbs, forearms and hips up close, one
   // doll centered per frame on the six-doll lineup (porcelain to deep skin; waves,
