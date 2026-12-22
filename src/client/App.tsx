@@ -537,10 +537,13 @@ export function App() {
   // A restored account save remounts the rank-up watcher, so ranks it brings
   // back aren't celebrated as new ones.
   const [restores, setRestores] = useState(0);
-  const restoreSave = useCallback((next: SaveV1) => {
-    setSave(next);
-    setRestores((n) => n + 1);
-  }, []);
+  const restoreSave = useCallback(
+    (next: SaveV1 | ((current: SaveV1) => SaveV1)) => {
+      setSave(next);
+      setRestores((n) => n + 1);
+    },
+    [],
+  );
   useCloudSave(save, restoreSave, adoptProgress);
   // the strict chat filter: set in the Friends panel, read by the chat
   const setStrictChat = (strictChat: boolean) =>
