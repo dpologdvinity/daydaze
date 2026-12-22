@@ -2,7 +2,12 @@
 // day clock, and letting go hands both back to ?time= or the real clock.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cityHour, devDaySeconds, setDevHour } from "./daylight.ts";
+import {
+  cityHour,
+  devDaySeconds,
+  setDevHour,
+  setDevWeather,
+} from "./daylight.ts";
 
 test("a dev hour pins the city hour and runs the day clock on from it", () => {
   setDevHour(21.5);
@@ -15,4 +20,13 @@ test("a dev hour pins the city hour and runs the day clock on from it", () => {
   const hour = cityHour();
   assert.equal(typeof hour, "number");
   assert.ok(hour >= 0 && hour <= 24);
+});
+
+test("setDevWeather is a safe no-op outside dev builds", () => {
+  assert.doesNotThrow(() => {
+    setDevWeather("rain");
+    setDevWeather("storm");
+    setDevWeather("clear");
+    setDevWeather(null);
+  });
 });

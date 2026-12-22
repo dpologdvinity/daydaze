@@ -220,8 +220,8 @@ const alwaysFalse = () => false;
 /** Whether the free camera is on, so World can pause its own camera rig. */
 export function useFreeCam(): boolean {
   return useSyncExternalStore(
-    import.meta.env.DEV ? subscribe : subscribeNoop,
-    import.meta.env.DEV ? () => devState().freeCam : alwaysFalse,
+    import.meta.env?.DEV ? subscribe : subscribeNoop,
+    import.meta.env?.DEV ? () => devState().freeCam : alwaysFalse,
   );
 }
 

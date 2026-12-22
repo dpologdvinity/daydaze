@@ -57,7 +57,7 @@ let devWeather: DevWeather = null;
 
 /** Dev panel: pin the weather live, or null to follow the clock / URL flag. */
 export function setDevWeather(weather: DevWeather): void {
-  if (!import.meta.env.DEV) return;
+  if (!import.meta.env?.DEV) return;
   devWeather = weather;
   for (const fn of devListeners) fn();
 }
@@ -65,7 +65,7 @@ export function setDevWeather(weather: DevWeather): void {
 function readWeather() {
   const date = cityDate();
   const hour = cityHour(date);
-  if (import.meta.env.DEV && devWeather !== null) {
+  if (import.meta.env?.DEV && devWeather !== null) {
     const rain = devWeather === "clear" ? 0 : 1;
     const storm = devWeather === "storm" ? 1 : 0;
     const kind: WeatherKind =
