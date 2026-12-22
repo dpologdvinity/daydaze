@@ -60,3 +60,42 @@ export function stillReady(
 ): boolean {
   return ready && !!before && !!after && before.id === after.id;
 }
+
+/**
+ * Merges a fetched cloud save with any local edits made while the fetch was
+ * pending. Any top-level key changed between `base` (captured before fetch)
+ * and `current` wins over `cloud`, except `serverOwned` keys which always
+ * come from `cloud`.
+ */
+export function mergeCloudSave<T extends object>(
+  base: T,
+  current: T,
+  cloud: T,
+  serverOwned: readonly string[] = [],
+): { save: T; dirty: boolean } {
+  if (JSON.stringify(current) === JSON.stringify(base)) {
+    return { save: cloud, dirty: false };
+  }
+  const merged: T = { ...cloud };
+  const keys = new Set([
+    ...Object.keys(base),
+    ...Object.keys(current),
+    ...Object.keys(cloud),
+  ]);
+  let dirty = false;
+  for (const key of keys) {
+    if (serverOwned.includes(key)) continue;
+    const hadBefore = Object.hasOwn(base, key);
+    const hasNow = Object.hasOwn(current, key);
+    const before = hadBefore
+      ? JSON.stringify(Reflect.get(base, key))
+      : undefined;
+    const now = hasNow ? JSON.stringify(Reflect.get(current, key)) : undefined;
+    if (now !== before) {
+      if (hasNow) Reflect.set(merged, key, Reflect.get(current, key));
+      else Reflect.deleteProperty(merged, key);
+      dirty = true;
+    }
+  }
+  return { save: merged, dirty };
+}

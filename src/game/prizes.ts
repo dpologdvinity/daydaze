@@ -21,6 +21,7 @@ export const PRIZE_GAMES = [
   "ice-show",
   "seal-show",
   "runway",
+  "fit-check",
   "laser-tag",
   "paintball",
   "barista",
@@ -313,6 +314,12 @@ export const PRIZE_TABLES: Record<PrizeGame, Table> = {
     room: "catwalk",
     grades: [11, 10, 9],
     format: (s) => s.toFixed(3),
+  },
+  "fit-check": {
+    label: "Fit check",
+    room: "catwalk",
+    grades: [85, 70, 55],
+    format: (s) => String(s),
   },
   "laser-tag": {
     label: "Laser tag",

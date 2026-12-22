@@ -1,5 +1,26 @@
 // Eyebrow designs shared by the avatar's face painter and dressing-room previews.
-import type { Look } from "./look.ts";
+
+/** Eyebrow styles. */
+export const BROWS = [
+  { id: "brows-y2k-thin", label: "Y2K thin" },
+  { id: "brows-fox-snatched", label: "Fox" },
+  { id: "brows-sculpted-espresso", label: "Sculpted" },
+  { id: "brows-feathered-honey", label: "Feathered" },
+  { id: "brows-natural-straight", label: "Natural straight" },
+  { id: "brows-soft-arch", label: "Soft arch" },
+  { id: "brows-full-straight", label: "Full straight" },
+  { id: "brows-rounded", label: "Rounded" },
+  { id: "brows-high-arch", label: "High arch" },
+  { id: "brows-angled", label: "Angled" },
+  { id: "brows-bleached", label: "Bleached" },
+  { id: "brows-pencil", label: "Pencil thin" },
+  { id: "brows-bushy", label: "Bushy" },
+  { id: "brows-boxy", label: "Boxy bold" },
+  { id: "brows-downturned", label: "Downturned" },
+  { id: "brows-upswept", label: "Upswept" },
+] as const;
+
+type BrowId = (typeof BROWS)[number]["id"];
 
 export type BrowDesign = {
   thickness: number;
@@ -8,9 +29,42 @@ export type BrowDesign = {
   color: string;
   /** Optional peak along the inner 70% of the brow; legacy curves peak at 0.35. */
   peak?: number;
+  /** Extra height above the eye along the whole brow (a slider's tweak). */
+  lift?: number;
+  /** Length as a share of the design's: 1 is as drawn. */
+  reach?: number;
 };
 
-export const BROW_DESIGNS: Record<Look["brows"], BrowDesign> = {
+/** The brow sliders, -1..1 each, applied on top of the chosen design. */
+export const BROW_TUNES = [
+  { id: "height", label: "Brow height" },
+  { id: "tilt", label: "Brow tilt" },
+  { id: "fullness", label: "Brow fullness" },
+  { id: "length", label: "Brow length" },
+] as const;
+
+export type BrowTune = Record<(typeof BROW_TUNES)[number]["id"], number>;
+
+export const DEFAULT_BROW_TUNE: BrowTune = {
+  height: 0,
+  tilt: 0,
+  fullness: 0,
+  length: 0,
+};
+
+/** A design with the sliders applied: height lifts the whole brow, tilt
+ * raises or drops the tail, fullness thickens, length reaches farther. */
+export function tunedBrow(design: BrowDesign, tune: BrowTune): BrowDesign {
+  return {
+    ...design,
+    thickness: design.thickness * (1 + 0.5 * tune.fullness),
+    tail: design.tail + 0.02 * tune.tilt,
+    lift: 0.02 * tune.height,
+    reach: 1 + 0.2 * tune.length,
+  };
+}
+
+export const BROW_DESIGNS: Record<BrowId, BrowDesign> = {
   "brows-y2k-thin": {
     thickness: 0.009,
     arch: 0.024,
@@ -73,6 +127,44 @@ export const BROW_DESIGNS: Record<Look["brows"], BrowDesign> = {
     color: "#302019",
     peak: 0.55,
   },
+  "brows-bleached": {
+    thickness: 0.013,
+    arch: 0.014,
+    tail: 0.002,
+    color: "#e2cfb0",
+  },
+  "brows-pencil": {
+    thickness: 0.006,
+    arch: 0.034,
+    tail: 0.004,
+    color: "#1e100c",
+    peak: 0.5,
+  },
+  "brows-bushy": {
+    thickness: 0.03,
+    arch: 0.014,
+    tail: 0.004,
+    color: "#2b1a13",
+  },
+  "brows-boxy": {
+    thickness: 0.034,
+    arch: 0.006,
+    tail: 0.002,
+    color: "#1a110d",
+  },
+  "brows-downturned": {
+    thickness: 0.016,
+    arch: 0.006,
+    tail: -0.014,
+    color: "#35231d",
+  },
+  "brows-upswept": {
+    thickness: 0.012,
+    arch: 0.008,
+    tail: 0.04,
+    color: "#2a1811",
+    peak: 0.6,
+  },
 };
 
 /** Natural eyebrow shade presets. Custom RGB colors are also supported. */
@@ -91,7 +183,7 @@ export const BROW_COLORS = [
 
 /** Resolves brow color: uses custom browColor if provided, else design default ink. */
 export function browColor(look: {
-  brows: Look["brows"];
+  brows: BrowId;
   browColor?: string | undefined;
 }): string {
   return look.browColor ?? BROW_DESIGNS[look.brows]?.color ?? "#302019";
@@ -109,6 +201,10 @@ export function browRise(brow: BrowDesign, t: number): number {
           ? Math.cos(((Math.PI / 2) * (t - peak)) / (0.7 - peak))
           : 0;
   return (
-    0.046 + brow.arch * arch + brow.tail * t - (t > 0.7 ? (t - 0.7) * 0.05 : 0)
+    0.046 +
+    (brow.lift ?? 0) +
+    brow.arch * arch +
+    brow.tail * t -
+    (t > 0.7 ? (t - 0.7) * 0.05 : 0)
   );
 }

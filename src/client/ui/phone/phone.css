@@ -152,6 +152,37 @@
   pointer-events: none;
 }
 
+.food-needs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.food-needs-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #b5d990;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.food-needs-close:hover {
+  background: rgba(181, 217, 144, 0.2);
+}
+
+.food-needs-close:focus-visible {
+  outline: 3px solid #ffd84f;
+  outline-offset: 2px;
+}
+
 .food-needs label {
   display: flex;
   justify-content: space-between;

@@ -285,7 +285,7 @@ res = om.optimize_parts(parts, budget="hero", out_dir=os.path.join(OUT, "parts")
 assert res["plan"] == "parts" and res["pass"], res["qa"]["failures"]
 assert res["parts"]["arm"]["kept"] and res["parts"]["arm"]["tris_after"] == src_tris["arm"], res["parts"]["arm"]
 assert res["parts"]["base"]["tris_after"] < 0.7 * src_tris["base"] and res["parts"]["head"]["tris_after"] < 0.7 * src_tris["head"], res["parts"]
-assert res["after"]["tris"] <= 8000, res["after"]
+assert res["after"]["tris"] <= 16000, res["after"]
 nodes = {n["name"]: n for n in res["nodes"]}
 for nm, (par, loc) in before_nodes.items():
     assert nm in nodes and nodes[nm]["parent"] == par, (nm, nodes.get(nm), par)

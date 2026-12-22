@@ -122,6 +122,7 @@ import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
 import { petDesk } from "./rooms/zoo/petDesk.ts";
+import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
@@ -268,6 +269,7 @@ export function App() {
     [],
   );
   const reducedMotion = usePrefersReducedMotion();
+  const [dollFrozen, setDollFrozen] = useState(false);
   const [save, setSave] = useState(() => {
     const loaded = loadSave(readStorage(), generateGuestName(Math.random));
     // the player's own doll parts start downloading with the page (a cached
@@ -278,6 +280,11 @@ export function App() {
     return loaded;
   });
   const latest = useRef(save);
+  // a doll opened later starts moving: the freeze ends with the dressing room
+  const dressingOpen = save.settings.panelOpen;
+  useEffect(() => {
+    if (!dressingOpen) setDollFrozen(false);
+  }, [dressingOpen]);
   // Cross-tab: before each write take whatever another tab stored since we last
   // looked (the stored value is read now, so a late event can't be stale).
   const syncFromOtherTab = useCallback((): boolean => {
@@ -530,10 +537,13 @@ export function App() {
   // A restored account save remounts the rank-up watcher, so ranks it brings
   // back aren't celebrated as new ones.
   const [restores, setRestores] = useState(0);
-  const restoreSave = useCallback((next: SaveV1) => {
-    setSave(next);
-    setRestores((n) => n + 1);
-  }, []);
+  const restoreSave = useCallback(
+    (next: SaveV1 | ((current: SaveV1) => SaveV1)) => {
+      setSave(next);
+      setRestores((n) => n + 1);
+    },
+    [],
+  );
   useCloudSave(save, restoreSave, adoptProgress);
   // the strict chat filter: set in the Friends panel, read by the chat
   const setStrictChat = (strictChat: boolean) =>
@@ -572,7 +582,12 @@ export function App() {
   useEffect(() => pottery.set({ saved: save.pottery }), [save.pottery]);
   useEffect(() => {
     pottery.set({
-      commit: (piece) => setSave((s) => ({ ...s, pottery: piece })),
+      commit: (piece) =>
+        setSave((s) => ({
+          ...s,
+          pottery: piece,
+          pots: piece ? [...s.pots.slice(-(SHELF_CAP - 1)), piece] : s.pots,
+        })),
     });
     return () => pottery.set({ commit: null });
   }, []);
@@ -857,6 +872,7 @@ export function App() {
         <RoomAudio room={here.room} muted={save.settings.muted} />
         <World
           dressing={save.settings.panelOpen}
+          dollFrozen={dollFrozen}
           room={here.room}
           arrival={here.arrival}
           look={save.look}
@@ -973,6 +989,8 @@ export function App() {
           </LazyPanel>
         )}
         <Overlay
+          dollFrozen={dollFrozen}
+          setDollFrozen={setDollFrozen}
           room={here.room}
           roomName={
             here.room === "apartment" && visiting.owner
@@ -1110,7 +1128,7 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "apartment" && !visiting.owner && (
+        {here.room === "apartment" && !visiting.owner && !shopping && (
           <LazyPanel>
             <ApartmentPanel
               home={save.home}

@@ -3,12 +3,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  JEWELRY_SLOTS,
+  NO_JEWELRY,
+  decodeJewelry,
+  encodeJewelry,
+  piecesFor,
+  wearPiece,
+} from "../game/jewelry.ts";
+import {
   DEFAULT_FACE,
   DEFAULT_LOOK,
   DEFAULT_MAKEUP,
   NATURAL_LIMBS,
   NO_PIERCINGS,
+  decodeFace,
   encodeFace,
+  FACE_SLIDERS,
   encodeLimbs,
   encodeMakeup,
   encodePiercings,
@@ -105,11 +115,13 @@ test("look shapes are plain string records with bounded keys and values", () => 
     ["bob"],
     new Date(),
     { hair: 1 },
-    { hair: "x".repeat(33) },
+    { hair: "x".repeat(49) },
     { ["k".repeat(33)]: "v" },
     { ...full, extra: "v" },
   ])
     assert.equal(isLookShape(value), false);
+  // the longest makeup code (26 digits and two RGB colors) is 42 chars
+  assert.equal(isLookShape({ makeup: "m".repeat(42) }), true);
 });
 
 test("a look with every optional field is valid and fits the wire limit (client and server share both checks)", () => {
@@ -407,4 +419,59 @@ test("a snapshot's server time is kept only when it is a plausible date", () => 
     ...base,
     time: 5,
   });
+});
+
+test("a face with every slider set and a custom iris color is a valid look field", () => {
+  const face = { ...DEFAULT_FACE, eyeColor: "#123abc" };
+  for (const s of FACE_SLIDERS) face[s.id] = 0.9;
+  const code = encodeFace(face);
+  assert.ok(code.length > 32, "exceeds the former value limit");
+  assert.deepEqual(decodeFace(code), face);
+  assert.equal(isLookShape({ ...DEFAULT_LOOK, face: code }), true);
+  assert.equal(isLookShape({ ...DEFAULT_LOOK, face: `${code}${code}` }), false);
+});
+
+test("makeup with all four custom RGB colors is a valid look field", () => {
+  const code = encodeMakeup({
+    ...DEFAULT_MAKEUP,
+    blush: "#112233",
+    highlight: "#445566",
+    linerColor: "#778899",
+    lashColor: "#aabbcc",
+  });
+  assert.ok(code.length > 48, "exceeds ordinary field limit");
+  assert.equal(isLookShape({ ...DEFAULT_LOOK, makeup: code }), true);
+  assert.equal(
+    isLookShape({ ...DEFAULT_LOOK, makeup: `${code}${code}` }),
+    false,
+  );
+  assert.equal(
+    isLookShape({ ...DEFAULT_LOOK, hairStyle: "x".repeat(49) }),
+    false,
+  );
+});
+
+test("full jewelry with custom RGB colors on every slot is a valid look field", () => {
+  let all = NO_JEWELRY;
+  for (const slot of JEWELRY_SLOTS) {
+    const last = piecesFor(slot.kind).at(-1);
+    assert.ok(last);
+    all = wearPiece(all, slot.id, {
+      piece: last.id,
+      metal: "#123456",
+      stone: "#abcdef",
+    });
+  }
+  const code = encodeJewelry(all);
+  assert.ok(code.length > 48, "exceeds ordinary field limit");
+  assert.deepEqual(decodeJewelry(code), all);
+  assert.equal(isLookShape({ ...DEFAULT_LOOK, jewelry: code }), true);
+  assert.equal(
+    isLookShape({ ...DEFAULT_LOOK, jewelry: `${code}${code}` }),
+    false,
+  );
+  assert.equal(
+    isLookShape({ ...DEFAULT_LOOK, hairStyle: "x".repeat(49) }),
+    false,
+  );
 });

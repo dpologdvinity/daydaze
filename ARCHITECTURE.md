@@ -139,6 +139,11 @@ Opening a venue keeps the street visible and the loading veil down. The city
 owns sky, fog, clock and the frame budget for the combined view. Public venues
 keep the city socket and derive venue from accepted position and floor.
 Standalone trips keep their scene and loading path.
+Which venue rooms mount is the camera's view (`src/game/city/interiorStream.ts`):
+the room she is in and her doorway first, then storefronts whose glass the
+camera faces, within a tier cap. On the low tier only rooms that fit the frame
+from the street mount for a street view (`interiorBudget.ts`); the rest keep
+their furnished proxy.
 [Walk-in Interiors Design](docs/specs/2026-12-04-walk-in-interiors-design.md)
 
 ## Game logic (`src/game`)
