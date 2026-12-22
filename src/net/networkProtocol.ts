@@ -177,9 +177,11 @@ function coordinate(value: unknown): value is number {
 export function normalizeYaw(yaw: number): number {
   return yaw - 2 * Math.PI * Math.ceil((yaw - Math.PI) / (2 * Math.PI));
 }
+/** Longest value of the `jewelry` field: 30 base chars plus up to 15 custom
+ * `<slot>#rrggbb:#rrggbb` entries separated by commas (285 chars total). */
+const MAX_JEWELRY_CODE = 320;
 /** A plain object with at most 24 string entries, keys up to 32 characters,
- * and values up to 48. This fits the makeup code with two RGB colors and the
- * full face code with all sliders and a custom iris color. */
+ * and values up to 48 (jewelry up to 320). */
 export function isLookShape(value: unknown): value is LookShape {
   if (!record(value)) return false;
   const proto: unknown = Object.getPrototypeOf(value);
@@ -189,7 +191,9 @@ export function isLookShape(value: unknown): value is LookShape {
     entries.length <= 24 &&
     entries.every(
       ([key, item]) =>
-        key.length <= 32 && typeof item === "string" && item.length <= 48,
+        key.length <= 32 &&
+        typeof item === "string" &&
+        item.length <= (key === "jewelry" ? MAX_JEWELRY_CODE : 48),
     )
   );
 }

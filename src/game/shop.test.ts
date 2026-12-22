@@ -460,3 +460,24 @@ test("a fabric hair piece's color is free: no stone to buy", () => {
   // a tiara's stones are real stones, bought at the case
   assert.equal(ownsFinish("tiara", "ruby", []), false);
 });
+
+test("custom RGB jewelry colors are free and kept when switching pieces", () => {
+  assert.equal(ownsJewel("metal", "#ff00aa", []), true);
+  assert.equal(ownsJewel("stone", "#00cc88", []), true);
+  assert.equal(ownsFinish("tiara", "#00cc88", []), true);
+  assert.deepEqual(
+    startFinish([], { metal: "#ff00aa", stone: "#00cc88" }, true),
+    { metal: "#ff00aa", stone: "#00cc88" },
+  );
+  const j = wearPiece(NO_JEWELRY, "lobeL", {
+    piece: "stud",
+    metal: "#ff00aa",
+    stone: "#00cc88",
+  });
+  const look: Look = { ...DEFAULT_LOOK, jewelry: encodeJewelry(j) };
+  assert.deepEqual(jewelryOf(unlockedLook(look, [])).lobeL, {
+    piece: "stud",
+    metal: "#ff00aa",
+    stone: "#00cc88",
+  });
+});
