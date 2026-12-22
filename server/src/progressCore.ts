@@ -289,9 +289,10 @@ export function applyCityEvent(
  * Being at a club on one of its nights pays Fame XP once per night, whenever
  * in the night the player first checks in. The claim is the night's end on
  * the server's clock, so a replay, or a lower time, pays nothing. Rooms 18+
- * pay nothing. shortcut: the server only knows the room the client names,
- * not where the player stands, so a script can claim any club that has a
- * night on; the claim limit is one per night.
+ * pay nothing. Walk-in venues require the server-derived venue to match
+ * (`visitVerified`). shortcut: for non-walk-in clubs the server only knows
+ * the room the client names, not which room socket the player holds; the
+ * claim limit is one per night.
  */
 export function applyEventNight(
   state: ProgressState,
