@@ -205,11 +205,6 @@ for (const [name, at, center, button] of [
   ["the museum's tour", "-262,17", [-262, 20], "The bahay kubo"],
 ] as const) {
   test(`walk-in: ${name} keeps the camera by the venue`, async ({ page }) => {
-    // the tour does not take the camera inside the city yet: #1116
-    test.fixme(
-      true,
-      "the Museo tour does not take the camera in the city, #1116",
-    );
     test.setTimeout(420_000);
     await page.addInitScript(() => {
       localStorage.setItem(
