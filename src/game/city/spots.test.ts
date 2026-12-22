@@ -208,12 +208,9 @@ function behindThe(door: Vec2, pos: Vec2, cam: Vec2): Vec2 {
   ];
 }
 
-/** Doors with a bench, mailbox or tree right in front of them: no spot can
- * see the door clear (#934). */
+/** Doors with a street pole right in front of them: no spot can
+ * see the door clear (#1044). */
 const KNOWN_BLOCKED = new Set([
-  "arts-2",
-  "arts-11",
-  "food-drive-in-skate-diner",
   // a street pole stands 0.4 m from the door itself (#1044)
   "food-bistro-rue",
 ]);
