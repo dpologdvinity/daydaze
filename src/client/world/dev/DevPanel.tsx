@@ -12,12 +12,20 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import * as THREE from "three";
+import { ADULT_OK } from "../../adult.ts";
 import { cityHour, setDevHour } from "../../city/daylight.ts";
 import {
   DEV_EVENTS,
   devStartEvent,
   devStartNight,
 } from "../../city/eventClocks.ts";
+import {
+  clearDoses,
+  dosesOnboard,
+  getMeters,
+  skipAhead,
+  take,
+} from "../../effects/high.ts";
 import {
   netCounts,
   netFrames,
@@ -26,6 +34,14 @@ import {
 } from "../../net/devNetLog.ts";
 import { devStartDanceOff } from "../../rooms/pulse/danceOffClock.ts";
 import { CLUB_NIGHTS } from "../../../game/events.ts";
+import {
+  DOSES,
+  STRAINS,
+  SUBSTANCES,
+  isDose,
+  type Dose,
+  type Strain,
+} from "../../../game/effects/substances.ts";
 import { MINIGAME_IDS, type MinigameId } from "../../../game/hotspots.ts";
 import { REACTIONS, type ReactionId } from "../../../game/reactions.ts";
 import { ROOMS, isRoomId, type RoomId } from "../../../game/rooms.ts";
@@ -74,6 +90,8 @@ const HOUR_PRESETS = [
 const REACTION_IDS = Object.keys(REACTIONS).filter(
   (k): k is ReactionId => k in REACTIONS,
 );
+
+const DOSE_IDS: readonly Dose[] = Object.keys(DOSES).filter(isDose);
 
 const BASE_TABS: readonly { id: DevTab; label: string }[] = [
   { id: "go", label: "Go" },
@@ -368,6 +386,123 @@ function useDrag(): {
   return { at: dragAt ?? saved, onPointerDown };
 }
 
+/** Adult-mode only: dose triggers, strain picker, live meters and time skip. */
+function SubstancesSection() {
+  const [strain, setStrain] = useState<Strain>("hybrid");
+  const meters = getMeters();
+  const count = dosesOnboard();
+
+  return (
+    <Section
+      title="Substances (18+)"
+      count={count}
+      right={
+        <div className="dp-row" style={{ gap: 4 }}>
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => {
+              skipAhead(60);
+              patch({});
+            }}
+          >
+            +1 min
+          </button>
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => {
+              clearDoses();
+              patch({});
+            }}
+          >
+            Clear
+          </button>
+        </div>
+      }
+    >
+      <label className="dp-field">
+        <span className="dp-label">Weed strain (joint, vape, edible)</span>
+        <select
+          className="dp-select"
+          aria-label="Weed strain"
+          value={strain}
+          onChange={(e) => {
+            const next = STRAINS.find((s) => s === e.target.value);
+            if (next) setStrain(next);
+          }}
+        >
+          {STRAINS.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="dp-grid-3">
+        {DOSE_IDS.map((dose) => (
+          <button
+            key={dose}
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => {
+              take(dose, DOSES[dose].substance === "high" ? strain : undefined);
+              patch({});
+            }}
+          >
+            {dose}
+          </button>
+        ))}
+      </div>
+
+      <div className="dp-card" style={{ gap: 4 }}>
+        {SUBSTANCES.map((id) => {
+          const m = meters[id];
+          const pct = Math.round(m.level * 100);
+          return (
+            <div
+              key={id}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "58px minmax(0, 1fr) 74px",
+                alignItems: "center",
+                gap: 6,
+                fontSize: 10.5,
+              }}
+            >
+              <span className="dp-label">{id}</span>
+              <div
+                style={{
+                  height: 5,
+                  borderRadius: 999,
+                  background: "rgba(255, 255, 255, 0.1)",
+                  overflow: "hidden",
+                }}
+              >
+                <div
+                  style={{
+                    width: `${pct}%`,
+                    height: "100%",
+                    borderRadius: 999,
+                    background: "var(--dp-accent)",
+                  }}
+                />
+              </div>
+              <span
+                className="dp-mono dp-muted"
+                style={{ textAlign: "right", fontSize: 10 }}
+              >
+                {pct}%{m.phase ? ` ${m.phase}` : ""}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </Section>
+  );
+}
+
 /** Coins, reactions, save inspection and panel preferences. */
 function PlayerSection({
   coins,
@@ -441,6 +576,8 @@ function PlayerSection({
           ))}
         </div>
       </Section>
+
+      {ADULT_OK && <SubstancesSection />}
 
       <Section title="Panel">
         <div className="dp-row">
