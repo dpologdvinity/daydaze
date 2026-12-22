@@ -573,3 +573,65 @@ test("importersIn drops an import query", () => {
   );
   assert.deepEqual(importers("src/b.ts"), ["src/a.ts"]);
 });
+
+test("art/ scripts not loaded by any test run no browser tests", () => {
+  assert.deepEqual(
+    selectTests(["art/doll/blender/refit_hair.py"], MAP, none, false, {
+      smoke: true,
+    }),
+    { kind: "none" },
+  );
+  // paired with a game file, only the game file selects tests
+  assert.deepEqual(
+    selectTests(
+      ["art/doll/blender/refit_hair.py", "src/game/ramen.ts"],
+      MAP,
+      none,
+      false,
+      { smoke: true },
+    ),
+    { kind: "some", titles: ["Ramen Rush: a shift"] },
+  );
+});
+
+test("unmapped public/models/doll/ assets run the avatar smoke set when smoke is on", () => {
+  const avatarMap: TestMapEntry[] = [
+    ...Array.from({ length: 12 }, (_, i) => ({
+      title: `avatar test ${String(i).padStart(2, "0")}`,
+      files: [
+        "src/client/App.tsx",
+        "src/client/avatar/human/HumanDoll.tsx",
+        ...(i < 3 ? ["src/client/avatar/human/hair.ts"] : []),
+      ],
+    })),
+    ...Array.from({ length: 8 }, (_, i) => ({
+      title: `weed munchies: unrelated test ${i}`,
+      files: ["src/client/App.tsx", "src/game/weed.ts"],
+    })),
+  ];
+  const pick = selectTests(
+    ["art/doll/blender/refit_hair.py", "public/models/doll/hair-new.glb"],
+    avatarMap,
+    none,
+    false,
+    { smoke: true },
+  );
+  assert.equal(pick.kind, "some");
+  assert.equal(pick.titles.length, 10);
+  // highest avatar reach comes first, unrelated test is excluded
+  assert.ok(pick.titles.includes("avatar test 00"));
+  assert.ok(!pick.titles.includes("weed munchies: unrelated test 0"));
+  // without smoke enabled, unmapped doll assets still fall back to all
+  assert.equal(
+    selectTests(["public/models/doll/hair-new.glb"], avatarMap, none, false)
+      .kind,
+    "all",
+  );
+  // without any avatar tests in the map, smoke falls back to all
+  assert.equal(
+    selectTests(["public/models/doll/hair-new.glb"], MAP, none, false, {
+      smoke: true,
+    }).kind,
+    "all",
+  );
+});

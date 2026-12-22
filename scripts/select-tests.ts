@@ -10,13 +10,16 @@
 // full suite: no map, a changed file outside src/, public/ and server/, a
 // public/ file no recorded test loaded, a src/ file none loaded and no
 // importer vouches for, a file a spec outside the selection imports, and test
-// infrastructure (tests/, the Playwright configs and workflow). Three things
-// narrow it: a new src/ module runs the tests of the modules that import it; an
-// edited client or dream-city spec runs its own tests; a file the app mounts
-// for every test but few exercise (src/{client,game}/city/) runs a smoke set of
-// the tests that load most of the city. Two kinds of change are exempt: package.json and package-lock.json (the same policy as
-// Dependabot PRs) unless a package that runs the tests changed version, and
-// server/ files no test loaded. main always runs the full suite, so a test a
+// infrastructure (tests/, the Playwright configs and workflow). Four things
+// narrow it: a new src/ module runs the tests of the modules that import it;
+// an edited client or dream-city spec runs its own tests; a file the app
+// mounts for every test but few exercise (src/{client,game}/city/) runs a
+// smoke set of the tests that load most of the city; and unmapped
+// public/models/doll/ assets run a small avatar smoke set when smoke selection
+// is on. Three kinds of change are exempt: package.json and package-lock.json
+// (the same policy as Dependabot PRs) unless a package that runs the tests
+// changed version, server/ files no test loaded, and art/ files (offline build
+// scripts) no test loaded. main always runs the full suite, so a test a
 // selection misses still fails right after the merge.
 //
 // With BASE_REV set (the PR's base commit), the CLI reads package.json and
@@ -52,6 +55,16 @@ const SMOKE_AREAS: readonly (readonly string[])[] = [
 
 /** How many tests a smoke set holds: the ones that load most of the area. */
 const SMOKE_SIZE = 25;
+
+/** Directory of shipped doll/garment/hair assets; unmapped ones run the
+ * avatar smoke set instead of forcing the entire suite. */
+const DOLL_ASSETS = "public/models/doll/";
+
+/** Source directory used to pick the avatar smoke set. */
+const AVATAR_SMOKE_DIR = "src/client/avatar/";
+
+/** How many avatar smoke tests run for unmapped public/models/doll/ assets. */
+const AVATAR_SMOKE_SIZE = 10;
 
 /** Dependency manifests: a bump rarely changes what the browser renders. */
 const isDependencyFile = (f: string): boolean =>
@@ -209,6 +222,7 @@ export function selectTests(
 ): Selection {
   const titles = new Set<string>();
   const broad: string[] = []; // files so many tests load that the map can't narrow them
+  const unmappedDoll: string[] = [];
   for (const f of browserRelevant(changed)) {
     if (isDependencyFile(f)) {
       if (toolchainMoved)
@@ -251,20 +265,32 @@ export function selectTests(
           for (const t of list) titles.add(t);
     }
     const users = map.filter((t) => t.files.includes(f));
-    // the Worker is not served to the browser: unless a test loaded the file
-    // (the client imports server/src/chatFilter.ts), it cannot change a test
+    // the Worker and offline art scripts are not served to the browser: unless
+    // a test loaded the file (the client imports server/src/chatFilter.ts), it
+    // cannot change a test
     const isServer = f.startsWith("server/");
-    if (!isServer && !f.startsWith("src/") && !f.startsWith("public/"))
+    const isArt = f.startsWith("art/");
+    if (
+      !isServer &&
+      !isArt &&
+      !f.startsWith("src/") &&
+      !f.startsWith("public/")
+    )
       return { kind: "all", reason: `${f} is not game code` };
     if (users.length === 0) {
       // the map has never seen it (a new module): follow its importers. A
-      // server/ file nothing browser-side imports can't change a test.
+      // server/ or art/ file nothing browser-side imports can't change a test.
       const via = viaImporters(f, map, specImports, ctx.importers);
       if (via === undefined) {
-        if (!isServer)
-          return { kind: "all", reason: `no recorded test loaded ${f}` };
-        ctx.log?.(`${f}: no browser test loads it`);
-        continue;
+        if (isServer || isArt) {
+          ctx.log?.(`${f}: no browser test loads it`);
+          continue;
+        }
+        if (ctx.smoke && f.startsWith(DOLL_ASSETS)) {
+          unmappedDoll.push(f);
+          continue;
+        }
+        return { kind: "all", reason: `no recorded test loaded ${f}` };
       }
       for (const t of via.titles) titles.add(t);
       broad.push(...via.broad);
@@ -277,6 +303,23 @@ export function selectTests(
     if (users.length > map.length * MOST) broad.push(f);
     else for (const t of users) titles.add(t.title);
     ctx.log?.(`${f}: loaded by ${users.length} of ${map.length} tests`);
+  }
+  if (unmappedDoll.length > 0) {
+    const reach = (t: TestMapEntry) =>
+      t.files.filter((f) => f.startsWith(AVATAR_SMOKE_DIR)).length;
+    const smoke = map
+      .filter((t) => reach(t) > 0)
+      .sort((a, b) => reach(b) - reach(a) || a.title.localeCompare(b.title))
+      .slice(0, AVATAR_SMOKE_SIZE);
+    if (smoke.length === 0)
+      return {
+        kind: "all",
+        reason: `no recorded test loaded ${unmappedDoll[0]} or ${AVATAR_SMOKE_DIR}`,
+      };
+    for (const t of smoke) titles.add(t.title);
+    ctx.log?.(
+      `${unmappedDoll.join(", ")}: not in the map; avatar smoke set of ${smoke.length} tests`,
+    );
   }
   if (broad.length > 0) {
     const area = SMOKE_AREAS.find((dirs) =>
