@@ -1,9 +1,13 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
-import { createSaveSync, mayPush } from "../../net/client/saveSync.ts";
+import {
+  createSaveSync,
+  mayPush,
+  mergeCloudSave,
+} from "../../net/client/saveSync.ts";
 import { account } from "./account.ts";
 import { onlineSession } from "./online.ts";
 
@@ -44,20 +48,32 @@ export function useCloudSave(
       }),
     [onProgress],
   );
+  const latestSaveRef = useRef(save);
+  useEffect(() => {
+    latestSaveRef.current = save;
+  }, [save]);
   // an account whose save hasn't come down yet: fetch it, retrying
   const loadAs = me && !me.isGuest && !cloudReady && !busy ? me.name : null;
   useEffect(() => {
     if (loadAs === null) return;
     let live = true;
     const load = async () => {
+      const base = latestSaveRef.current;
       const cloud = await onlineSession()
         ?.cloudSave(loadAs)
         // a rejected fetch is retried like a failed one
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
-        onSave(cloud.value);
+        const { save: next, dirty } = mergeCloudSave(
+          base,
+          latestSaveRef.current,
+          cloud.value,
+          ["progression"],
+        );
+        onSave(next);
         account.set({ cloudReady: true });
+        if (dirty) sync.push(next);
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
     };
     let timer = window.setTimeout(() => void load(), 0);
@@ -65,7 +81,7 @@ export function useCloudSave(
       live = false;
       window.clearTimeout(timer);
     };
-  }, [loadAs, onSave]);
+  }, [loadAs, onSave, sync]);
   const pushing = mayPush(me, cloudReady);
   useEffect(() => {
     if (pushing) sync.push(save);

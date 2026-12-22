@@ -2,7 +2,12 @@
 // and saves go up only for an account whose cloud save has loaded.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createSaveSync, mayPush, stillReady } from "./saveSync.ts";
+import {
+  createSaveSync,
+  mayPush,
+  mergeCloudSave,
+  stillReady,
+} from "./saveSync.ts";
 
 function fakeTimers() {
   let now = 0;
@@ -78,4 +83,38 @@ test("a refresh as the same account keeps the save loaded; a new one starts over
   assert.equal(stillReady(a, true, { id: "u_b" }), false);
   assert.equal(stillReady(a, true, null), false);
   assert.equal(stillReady(null, false, a), false);
+});
+
+test("mergeCloudSave returns cloud untouched when no local edits happened", () => {
+  const base = { coins: 10, closet: ["a"], progression: { xp: 1 } };
+  const cloud = { coins: 50, closet: ["b"], progression: { xp: 9 } };
+  const res = mergeCloudSave(base, base, cloud, ["progression"]);
+  assert.equal(res.save, cloud);
+  assert.equal(res.dirty, false);
+});
+
+test("mergeCloudSave preserves local edits made while the cloud fetch was pending", () => {
+  const base = { coins: 10, closet: ["a"], progression: { xp: 1 } };
+  const current = {
+    coins: 10,
+    closet: ["a", "new-look"],
+    progression: { xp: 99 },
+  };
+  const cloud = { coins: 50, closet: ["b"], progression: { xp: 9 } };
+  const res = mergeCloudSave(base, current, cloud, ["progression"]);
+  assert.deepEqual(res.save, {
+    coins: 50,
+    closet: ["a", "new-look"],
+    progression: { xp: 9 },
+  });
+  assert.equal(res.dirty, true);
+});
+
+test("mergeCloudSave keeps cloud cleanly if only server-owned keys changed", () => {
+  const base = { coins: 10, progression: { xp: 1 } };
+  const current = { coins: 10, progression: { xp: 5 } };
+  const cloud = { coins: 50, progression: { xp: 9 } };
+  const res = mergeCloudSave(base, current, cloud, ["progression"]);
+  assert.deepEqual(res.save, cloud);
+  assert.equal(res.dirty, false);
 });
