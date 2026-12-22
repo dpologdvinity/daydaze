@@ -171,6 +171,7 @@ export const HAIR_STYLES = [
   { id: "ivy-league", label: "Ivy League" },
   { id: "short-locs", label: "Short locs, taper" },
   { id: "man-bun", label: "Man bun" },
+  { id: "brushed-up", label: "Brushed-up crop" },
 ] as const;
 
 /** Hair colors as hex ids; the Blowout Bar's are locked until bought. */

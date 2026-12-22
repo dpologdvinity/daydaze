@@ -47,6 +47,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 # Style id -> options:
 #   src:    the download folder under DOWNLOADS (its extracted/scene.gltf)
 #   head:   name fragment of the model's own head mesh, to fit by (and drop)
+#   shift:  metres added to the fitted reference head points
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
@@ -187,6 +188,9 @@ STYLES: dict[str, dict] = {
     "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
+    # Brushed-up crop from Vincent Page's Male Fashion Hair collection 02.
+    # Its reference cap is one grid row behind this sculpt.
+    "brushed-up": {"src": "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c", "keep": ["hair4_"], "head": "hair12cap", "shift": (0.0, 1.0, 0.0), "strands": True, "tris": FULL, "lift": 0.003},
     # miccall, CC-BY: "Female hairs", nine sculpted heads of hair in one
     # scene (cm, y up, no head), each with its own baked color texture (no
     # alpha, no normal map). Each style keeps one mesh by its glTF object
@@ -506,7 +510,7 @@ def load(src, opts):
         co = np.array([(rot @ (mw @ v.co))[:] for v in posed.vertices])
         ob.evaluated_get(deps).to_mesh_clear()
         if head_frag and _matches(ob.name, [head_frag]):
-            head.append(co)
+            head.append(co + np.array(opts.get("shift", (0.0, 0.0, 0.0))))
             continue
         if keep is not None and not _matches(ob.name, keep):
             continue
