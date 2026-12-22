@@ -934,6 +934,59 @@ export function pickSpotsFromDiff(
   return found.slice(0, MAX_SHOTS);
 }
 
+/** Camera framing (x=0, y, z distance, target y) for targeted doll item close-ups. */
+const DOLL_ITEM_FRAMING: Readonly<
+  Record<string, { y: number; dist: number; targetY: number }>
+> = {
+  hair: { y: 1.5, dist: 1.25, targetY: 1.45 },
+  hat: { y: 1.55, dist: 1.3, targetY: 1.5 },
+  scarf: { y: 1.35, dist: 1.5, targetY: 1.3 },
+  top: { y: 1.15, dist: 2.1, targetY: 1.1 },
+  outer: { y: 1.15, dist: 2.1, targetY: 1.1 },
+  belt: { y: 0.95, dist: 1.9, targetY: 0.95 },
+  bag: { y: 1.0, dist: 2.3, targetY: 0.95 },
+  bottom: { y: 0.65, dist: 2.3, targetY: 0.6 },
+  legwear: { y: 0.65, dist: 2.3, targetY: 0.6 },
+  shoes: { y: 0.45, dist: 1.8, targetY: 0.3 },
+  dress: { y: 0.95, dist: 2.8, targetY: 0.9 },
+  swim: { y: 0.95, dist: 2.8, targetY: 0.9 },
+};
+
+const DOLL_ITEM_FILE =
+  /^public\/models\/doll\/(hair|hat|scarf|top|outer|belt|bag|bottom|legwear|shoes|dress|swim)-([a-z0-9-]+?)(-m)?(?:-lo)?\.glb$/;
+
+/** Build front and back lineup close-up tokens for one specific doll asset GLB. */
+export function dollAssetShots(file: string): string[] | null {
+  // Keep dedicated boots-fit regression shots for straight-jeans.
+  if (
+    /^public\/models\/doll\/bottom-straight-jeans(?:-m)?(?:-lo)?\.glb$/.test(
+      file,
+    )
+  ) {
+    return null;
+  }
+  const match = DOLL_ITEM_FILE.exec(file);
+  if (!match) return null;
+  const [, category = "", id = "", menFlag] = match;
+  const framing = DOLL_ITEM_FRAMING[category];
+  if (!framing || !id) return null;
+  const men = menFlag === "-m";
+  const lift = men ? 0.08 : 0;
+  const camY = (framing.y + lift).toFixed(2);
+  const tgtY = (framing.targetY + lift).toFixed(2);
+  const suffix = men ? "-m" : "";
+  const menQuery = men ? "&men=1" : "";
+  const equip =
+    category === "hair"
+      ? `shot=portrait&hair=${id}`
+      : category === "shoes"
+        ? `shot=body&shoes=${id}`
+        : `shot=body&wears=${id}~d8d4e0`;
+  const make = (side: "front" | "back", z: number) =>
+    `name=item-${category}-${id}${suffix}-${side}&lineup=1&${equip}${menQuery}&studio=1&cam=0,${camY},${z}&target=0,${tgtY},0`;
+  return [make("front", framing.dist), make("back", -framing.dist)];
+}
+
 /** The shots to attach for these changed files, selected round-robin, deduplicated and capped. */
 export function pickShots(
   files: readonly string[],
@@ -950,7 +1003,8 @@ export function pickShots(
       const items =
         typeof shotOrShots === "string" ? [shotOrShots] : shotOrShots;
       for (const s of items) {
-        if (known.includes(s) && !list.includes(s)) list.push(s);
+        if ((s.includes("=") || known.includes(s)) && !list.includes(s))
+          list.push(s);
       }
     };
 
@@ -964,6 +1018,12 @@ export function pickShots(
         if (list.length) perFile.push(list);
         continue;
       }
+    }
+    const itemShots = dollAssetShots(file);
+    if (itemShots) {
+      addShots(itemShots);
+      if (list.length) perFile.push(list);
+      continue;
     }
     const dir = /^src\/client\/rooms\/([^/]+)\//.exec(file)?.[1];
     const roomFile = /^src\/client\/rooms\/([A-Z][^/]+)\.tsx$/.exec(file)?.[1];

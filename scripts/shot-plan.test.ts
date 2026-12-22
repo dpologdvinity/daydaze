@@ -53,6 +53,25 @@ test("heist and heistend pass through query", () => {
   assert.equal(shot?.query, "room=city&heist=30&heistend=caught&at=-170,9");
 });
 
+test("lineup=1 sets lineup flag, strips it from query, and preserves it in token", () => {
+  const [shot] = expandShots(
+    [
+      "name=item-top-baby-tee-front&lineup=1&shot=body&wears=baby-tee~d8d4e0&studio=1&cam=0,1.15,2.1&target=0,1.10,0",
+    ],
+    known,
+  );
+  assert.equal(shot?.lineup, true);
+  assert.equal(
+    shot?.query,
+    "shot=body&wears=baby-tee~d8d4e0&studio=1&cam=0,1.15,2.1&target=0,1.10,0",
+  );
+  assert.deepEqual(expandShots([shot?.token ?? ""], known), [shot]);
+  assert.throws(
+    () => expandShots(["name=bad&lineup=2&shot=body"], known),
+    /lineup must be 1/,
+  );
+});
+
 test("chase passes through query", () => {
   const [shot] = expandShots(["room=city&chase=32&at=55,10"], known);
   assert.equal(shot?.query, "room=city&chase=32&at=55,10");

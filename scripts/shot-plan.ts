@@ -31,10 +31,12 @@ export type PlannedShot = {
   /** Client URL flags, script-only params removed; absent for registry shots. */
   query?: string;
   viewport?: { width: number; height: number } | undefined;
+  /** Render via the dev lineup page (lineup.html) instead of the main app. */
+  lineup?: boolean | undefined;
 };
 
 /** Characters a query token may use: no spaces, quotes or shell globs. */
-const QUERY_CHARS = /^[a-z0-9=&,.:_-]+$/;
+const QUERY_CHARS = /^[a-z0-9=&,.:_~-]+$/;
 const NAME = /^[a-z0-9-]+$/;
 const MAX_TURN = 36;
 
@@ -91,7 +93,11 @@ function expandQuery(token: string): PlannedShot[] {
   const turn = params.get("turn");
   const w = params.get("w");
   const h = params.get("h");
-  for (const k of ["name", "turn", "w", "h"]) params.delete(k);
+  const lineupRaw = params.get("lineup");
+  if (lineupRaw !== undefined && lineupRaw !== "1")
+    throw new Error("lineup must be 1");
+  const lineup = lineupRaw === "1";
+  for (const k of ["name", "turn", "w", "h", "lineup"]) params.delete(k);
   const query = join(params);
   if (!query) throw new Error("no client flags");
   const spot = params.has("spot") ? spotFor(params.get("spot") ?? "") : null;
@@ -109,10 +115,17 @@ function expandQuery(token: string): PlannedShot[] {
     viewport = { width, height };
   }
   const size = viewport ? `&w=${viewport.width}&h=${viewport.height}` : "";
+  const lineupFlag = lineup ? "&lineup=1" : "";
   const base = name ?? slug(query);
   if (turn === undefined)
     return [
-      { name: base, token: `name=${base}&${query}${size}`, query, viewport },
+      {
+        name: base,
+        token: `name=${base}${lineupFlag}&${query}${size}`,
+        query,
+        viewport,
+        ...(lineup ? { lineup: true } : {}),
+      },
     ];
   const n = Number(turn);
   if (!Number.isInteger(n) || n < 1 || n > MAX_TURN)
@@ -130,9 +143,10 @@ function expandQuery(token: string): PlannedShot[] {
     const shotName = `${base}-${String(i).padStart(2, "0")}`;
     return {
       name: shotName,
-      token: `name=${shotName}&${q}${size}`,
+      token: `name=${shotName}${lineupFlag}&${q}${size}`,
       query: q,
       viewport,
+      ...(lineup ? { lineup: true } : {}),
     };
   });
 }
