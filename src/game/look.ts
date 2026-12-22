@@ -6,13 +6,18 @@
 // ids (shop.ts).
 
 import { isGait } from "./gaits.ts";
-import { BROW_TUNES, DEFAULT_BROW_TUNE, type BrowTune } from "./brows.ts";
+import {
+  BROWS,
+  BROW_TUNES,
+  DEFAULT_BROW_TUNE,
+  type BrowTune,
+} from "./brows.ts";
 import { isColor } from "./color.ts";
 import { OUTFITS, decodeWear, type Outfit } from "./wardrobe.ts";
 import { decodeJewelry } from "./jewelry.ts";
 import { decodeHair } from "./hairCode.ts";
 
-export { isColor, OUTFITS, type Outfit };
+export { BROWS, isColor, OUTFITS, type Outfit };
 
 /** Skin tones; each id is the hex color the doll is tinted. */
 export const SKINS = [
@@ -268,26 +273,6 @@ export const LIPS = [
   { id: "lips-gold-leaf", label: "Gold leaf", swatch: "#c9a24a" },
   { id: "lips-silver", label: "Silver", swatch: "#b8b8c4" },
   { id: "lips-jet-black", label: "Jet black", swatch: "#15101a" },
-] as const;
-
-/** Eyebrow styles. */
-export const BROWS = [
-  { id: "brows-y2k-thin", label: "Y2K thin" },
-  { id: "brows-fox-snatched", label: "Fox" },
-  { id: "brows-sculpted-espresso", label: "Sculpted" },
-  { id: "brows-feathered-honey", label: "Feathered" },
-  { id: "brows-natural-straight", label: "Natural straight" },
-  { id: "brows-soft-arch", label: "Soft arch" },
-  { id: "brows-full-straight", label: "Full straight" },
-  { id: "brows-rounded", label: "Rounded" },
-  { id: "brows-high-arch", label: "High arch" },
-  { id: "brows-angled", label: "Angled" },
-  { id: "brows-bleached", label: "Bleached" },
-  { id: "brows-pencil", label: "Pencil thin" },
-  { id: "brows-bushy", label: "Bushy" },
-  { id: "brows-boxy", label: "Boxy bold" },
-  { id: "brows-downturned", label: "Downturned" },
-  { id: "brows-upswept", label: "Upswept" },
 ] as const;
 
 /** Outfit tints as hex ids; the Thrift Temple dyes are locked until bought. */
