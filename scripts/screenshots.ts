@@ -1866,6 +1866,10 @@ const SHOTS: {
   { name: "catwalk", query: "room=catwalk" },
   { name: "mermaid-cove", query: "room=mermaid-cove" },
   {
+    name: "mermaid-cove-beach",
+    query: "room=mermaid-cove&quality=low&cam=0,4.5,-5.2,0,1.25,6.5",
+  },
+  {
     name: "mermaid-cove-rocks",
     query: "room=mermaid-cove&cam=-2,2.4,1.5,-6.5,1.1,-3.3",
   },
@@ -4589,6 +4593,34 @@ const SHOTS: {
       await metal.scrollIntoViewIfNeeded();
     },
   },
+  // the closet's Hair tab scrolled to the style tiles for the cuts added
+  // last (every one needs its picture, not a blank square)
+  {
+    name: "closet-hair-tiles",
+    query: "room=city&view=full",
+    live: true,
+    act: async (page: Page) => {
+      await cityReady(page);
+      await page
+        .getByRole("button", { name: "Dressing room", exact: true })
+        .click();
+      await page.getByRole("tab", { name: "Hair", exact: true }).click();
+      const last = page
+        .getByRole("radiogroup", { name: "Hair style", exact: true })
+        .getByRole("radio", { name: "Long with curled ends", exact: true });
+      await last.scrollIntoViewIfNeeded();
+      // a broken tile URL leaves naturalWidth at 0, so `complete` alone is not enough
+      await expect
+        .poll(() =>
+          last
+            .locator("img")
+            .evaluate((el) =>
+              el instanceof HTMLImageElement ? el.naturalWidth : 0,
+            ),
+        )
+        .toBeGreaterThan(0);
+    },
+  },
   // the closet's hair pieces: a padded headband in sapphire, so the mirror
   // shows it on the doll and the fabric piece's Color swatches
   {
@@ -4882,6 +4914,8 @@ const SHOTS: {
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",
     "long-straight,mid-wavy,mid-straight,puffs,cornrows,quiff",
+    // the ones that keep their source's texture (SOURCE_TEXTURES, #1156)
+    "pigtails,fishtail,messy-french-braid,layered-long,spiky-pony",
   ].flatMap((styles, i) => [
     lineupShot(
       `hair-community-${i + 1}`,
@@ -4892,6 +4926,24 @@ const SHOTS: {
       `styles=${styles}&colors=${HAIR_COLORS}&${BEHIND}`,
     ),
   ]),
+  // the styles doll_hair.py sweeps back off the eyes (CLEAR_EYES, #1102),
+  // close up from the front and three-quarters, on both builds: both eyes
+  // must show
+  ...["long-straight", "mid-wavy"].flatMap((style) =>
+    [
+      ["", 1.53],
+      ["-men", 1.65],
+    ].flatMap(([men, eye]) => [
+      lineupShot(
+        `hair-eyes-${style}${men}`,
+        `${men ? "men=1&" : ""}styles=${style}&colors=4a2a1c&cam=0,${eye},0.75&target=0,${eye},0`,
+      ),
+      lineupShot(
+        `hair-eyes-${style}${men}-3q`,
+        `${men ? "men=1&" : ""}styles=${style}&colors=4a2a1c&cam=0.48,${eye},0.58&target=0,${eye},0`,
+      ),
+    ]),
+  ),
   // Shoulder-length hair's crown in light and dark colors (palette colors only:
   // the lineup rejects others, there is no pure white), from the front and
   // from above (#371): the crown must stay covered, never pale

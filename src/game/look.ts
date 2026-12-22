@@ -63,7 +63,7 @@ export const HAIR_STYLES = [
   { id: "shag", label: "Shaggy bob" },
   { id: "coils", label: "Loose curls" },
   { id: "low-pony", label: "Twisted tie-back" },
-  { id: "pigtails", label: "Side braid" },
+  { id: "pigtails", label: "Twin braids" },
   { id: "top-knot", label: "Braided top knot" },
   // textured styles
   { id: "locs", label: "Locs" },
@@ -99,6 +99,8 @@ export const HAIR_STYLES = [
   { id: "rapunzel", label: "Long half-up knot" },
   { id: "long-waves", label: "Long waves" },
   { id: "fishtail", label: "French braid" },
+  { id: "messy-french-braid", label: "Messy French braid" },
+  { id: "spiky-pony", label: "Spiky high pony" },
   { id: "layered-long", label: "Layered waves" },
   { id: "sleek-side", label: "Side-swept long" },
   { id: "high-pony", label: "High ponytail" },
