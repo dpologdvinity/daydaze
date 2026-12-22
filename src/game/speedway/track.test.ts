@@ -7,6 +7,7 @@ import {
   HARBOR_RUN,
   TRACKS,
   bankHeight,
+  bankPitch,
   bankRoll,
   trackWalls,
 } from "./track.ts";
@@ -92,10 +93,17 @@ test("a car rolls with the bank: level on straights and flat tracks, tilted to t
   // at (100, 0) the outside is +x: a car facing +z has its right side high,
   // and the same car facing -z has its left side high
   const forward = bankRoll(oval, 100, 0, 0);
-  assert.ok(forward > 0 && forward < Math.PI / 4);
+  const expected = Math.atan(Math.sin(oval.banking ?? 0));
+  assert.ok(Math.abs(forward - expected) < 1e-9);
   assert.ok(Math.abs(bankRoll(oval, 100, 0, Math.PI) + forward) < 1e-9);
   // driving along the bank (facing the turn's center) leaves the car level
   assert.ok(Math.abs(bankRoll(oval, 100, 0, -Math.PI / 2)) < 1e-9);
   // the left turn (x < 0) mirrors the right one
   assert.ok(Math.abs(bankRoll(oval, -100, 0, 0) + forward) < 1e-9);
+  // on the easing ramp (50 < |x| < 75), a car climbing +x has positive pitch
+  assert.ok(bankPitch(oval, 65, -40, Math.PI / 2) > 0);
+  assert.equal(bankPitch(oval, 0, -40, Math.PI / 2), 0);
+  // unbanked track in a turn region stays level
+  assert.equal(bankRoll(TRACKS[1], 100, 0, 0), 0);
+  assert.equal(bankPitch(TRACKS[1], 100, 0, 0), 0);
 });

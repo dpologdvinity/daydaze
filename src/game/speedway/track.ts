@@ -209,11 +209,36 @@ export function bankHeight(track: Track, x: number, z: number): number {
   return outerShare * Math.sin(bank) * track.width * corner;
 }
 
+/** Gradient (dh/dx, dh/dz) of `bankHeight` at (x, z), allocation-free. */
+function bankGradient(
+  track: Track,
+  x: number,
+  z: number,
+  out: { gx: number; gz: number },
+): boolean {
+  const bank = track.banking ?? 0;
+  const ax = Math.abs(x);
+  const corner = Math.min(1, Math.max(0, (ax - 50) / 25));
+  if (bank <= 0 || corner <= 0) return false;
+  const dx = x - (x > 0 ? 60 : -60);
+  const rad = Math.hypot(dx, z);
+  const outerShare = (rad - (40 - track.width / 2)) / track.width;
+  if (outerShare <= 0 || outerShare >= 1) return false;
+  const sinBank = Math.sin(bank);
+  const dCornerDx = ax > 50 && ax < 75 ? Math.sign(x) / 25 : 0;
+  out.gx =
+    sinBank * (corner * (dx / rad) + outerShare * track.width * dCornerDx);
+  out.gz = sinBank * corner * (z / rad);
+  return true;
+}
+
+const gradScratch = { gx: 0, gz: 0 };
+
 /**
  * How far a car at a track-local point facing `yaw` (the car's forward is
  * `(sin yaw, cos yaw)`) must roll about its forward axis to lie on the banked
- * road, in radians; positive lifts its right side. Same geometry and scalar,
- * allocation-free shape as `bankHeight`; level off the banked band.
+ * road, in radians; positive lifts its right side. Uses the full `bankHeight`
+ * gradient, including the easing ramp (50 < |x| < 75).
  */
 export function bankRoll(
   track: Track,
@@ -221,16 +246,28 @@ export function bankRoll(
   z: number,
   yaw: number,
 ): number {
-  const bank = track.banking ?? 0;
-  const corner = Math.min(1, Math.max(0, (Math.abs(x) - 50) / 25));
-  if (bank <= 0 || corner <= 0) return 0;
-  const rad = Math.hypot(x - (x > 0 ? 60 : -60), z);
-  if (Math.abs(rad - 40) >= track.width / 2) return 0;
-  // outward slope is sin(bank) per meter (see bankHeight); keep its
-  // component along the car's right axis (cos yaw, -sin yaw)
-  const across =
-    ((x - (x > 0 ? 60 : -60)) * Math.cos(yaw) - z * Math.sin(yaw)) / rad;
-  return Math.atan(Math.sin(bank) * corner * across);
+  if (!bankGradient(track, x, z, gradScratch)) return 0;
+  // component of gradient along the car's right axis (cos yaw, -sin yaw)
+  return Math.atan(
+    gradScratch.gx * Math.cos(yaw) - gradScratch.gz * Math.sin(yaw),
+  );
+}
+
+/**
+ * How far a car at a track-local point facing `yaw` pitches along the banked
+ * road, in radians; positive means climbing (nose up).
+ */
+export function bankPitch(
+  track: Track,
+  x: number,
+  z: number,
+  yaw: number,
+): number {
+  if (!bankGradient(track, x, z, gradScratch)) return 0;
+  // component of gradient along the car's forward axis (sin yaw, cos yaw)
+  return Math.atan(
+    gradScratch.gx * Math.sin(yaw) + gradScratch.gz * Math.cos(yaw),
+  );
 }
 
 /** Solid barrier quads along both edges of the road. */
