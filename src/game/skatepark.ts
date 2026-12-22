@@ -47,7 +47,7 @@ export const BENCHES = [
   { x0: 13.2, x1: 13.8, z0: 6.4, z1: 8 },
 ] as const;
 
-export const EXIT: Vec2 = [0, 8.6];
+export const EXIT: Vec2 = [6.2, 8.6];
 export const SPAWN: Vec2 = [0, 5.6];
 export const SKATEPARK_DOOR = {
   position: [-371, 244.4] as const,
