@@ -150,7 +150,7 @@ export const galleristBank: RoleBank = {
       text: "Bring something fired and glazed when you're ready.",
       when: GALLERY,
     },
-    { text: "No unconsigned pottery found on your visit.", when: GALLERY },
+    { text: "No unlisted pottery found on your visit.", when: GALLERY },
     {
       text: "Drop by again after your next session at the wheel.",
       when: GALLERY,
