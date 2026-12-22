@@ -953,10 +953,12 @@ const DOLL_ITEM_FRAMING: Readonly<
 };
 
 const DOLL_ITEM_FILE =
-  /^public\/models\/doll\/(hair|hat|scarf|top|outer|belt|bag|bottom|legwear|shoes|dress|swim)-([a-z0-9-]+?)(-m)?(?:-lo)?\.glb$/;
+  /^public\/models\/doll\/(hair|hat|scarf|top|outer|belt|bag|bottom|legwear|shoes|dress|swim)-([a-z0-9-]+?)(-m)?\.glb$/;
 
 /** Build front and back lineup close-up tokens for one specific doll asset GLB. */
 export function dollAssetShots(file: string): string[] | null {
+  // Low-detail twins do not yet have a dedicated lineup selector; fall back to AREA_SHOTS.
+  if (file.endsWith("-lo.glb")) return null;
   // Keep dedicated boots-fit regression shots for straight-jeans.
   if (
     /^public\/models\/doll\/bottom-straight-jeans(?:-m)?(?:-lo)?\.glb$/.test(
@@ -1022,6 +1024,11 @@ export function pickShots(
     const itemShots = dollAssetShots(file);
     if (itemShots) {
       addShots(itemShots);
+      // Keep pose-specific clipping shots (walk/sit/men) alongside targeted shoe views.
+      if (/^public\/models\/doll\/shoes-/.test(file)) {
+        const poseMatch = AREA_SHOTS.find(([re]) => re.test(file))?.[1];
+        addShots(poseMatch);
+      }
       if (list.length) perFile.push(list);
       continue;
     }

@@ -79,6 +79,19 @@ export function unknownSpot(id: string): string {
   return `no building with id "${id}"; ${hint}`;
 }
 
+function formatShotQuery(
+  name: string,
+  query: string,
+  lineup: boolean,
+  size: string,
+): string {
+  const parts = [`name=${name}`];
+  if (lineup) parts.push("lineup=1");
+  parts.push(query);
+  if (size) parts.push(size.slice(1));
+  return parts.join("&");
+}
+
 /** Expands one query token; throws with the reason it is rejected. */
 function expandQuery(token: string): PlannedShot[] {
   if (!QUERY_CHARS.test(token))
@@ -115,13 +128,12 @@ function expandQuery(token: string): PlannedShot[] {
     viewport = { width, height };
   }
   const size = viewport ? `&w=${viewport.width}&h=${viewport.height}` : "";
-  const lineupFlag = lineup ? "&lineup=1" : "";
   const base = name ?? slug(query);
   if (turn === undefined)
     return [
       {
         name: base,
-        token: `name=${base}${lineupFlag}&${query}${size}`,
+        token: formatShotQuery(base, query, lineup, size),
         query,
         viewport,
         ...(lineup ? { lineup: true } : {}),
@@ -143,7 +155,7 @@ function expandQuery(token: string): PlannedShot[] {
     const shotName = `${base}-${String(i).padStart(2, "0")}`;
     return {
       name: shotName,
-      token: `name=${shotName}${lineupFlag}&${q}${size}`,
+      token: formatShotQuery(shotName, q, lineup, size),
       query: q,
       viewport,
       ...(lineup ? { lineup: true } : {}),
