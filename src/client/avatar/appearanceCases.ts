@@ -47,6 +47,11 @@ import {
   LIMB_SPOTS,
   LIMB_STYLES,
   LINERS,
+  LASHES,
+  BLUSH_STYLES,
+  HIGHLIGHT_STYLES,
+  BRONZERS,
+  CONTOURS,
   LIPS,
   LIP_LINERS,
   LIP_STYLES,
@@ -216,6 +221,7 @@ export function appearanceCases(): AppearanceCase[] {
       { shadow: "#7457ca" },
     );
     makeup("Eyeliner", "liner", LINERS);
+    makeup("Lashes", "lashes", LASHES);
     const lipstick = { lips: "lips-hot-pink-glam" };
     makeup("Lip finish", "gloss", GLOSSES, {}, lipstick);
     makeup("Lip liner", "lipLiner", LIP_LINERS, {}, lipstick);
@@ -223,6 +229,15 @@ export function appearanceCases(): AppearanceCase[] {
     makeup("Blush color", "blush", BLUSHES, { blushStrength: "medium" });
     makeup("Blush strength", "blushStrength", STRENGTHS, { blush: "rose" });
     makeup("Highlighter", "highlight", HIGHLIGHTERS);
+    makeup("Blush style", "blushStyle", BLUSH_STYLES, {
+      blush: "rose",
+      blushStrength: "medium",
+    });
+    makeup("Highlighter style", "highlightStyle", HIGHLIGHT_STYLES, {
+      highlight: "champagne",
+    });
+    makeup("Bronzer", "bronzer", BRONZERS);
+    makeup("Contour", "contour", CONTOURS);
     makeup("Freckles", "freckles", FRECKLES);
     makeup("Vitiligo", "vitiligo", VITILIGO);
     makeup("Birthmarks", "birthmark", BIRTHMARKS);

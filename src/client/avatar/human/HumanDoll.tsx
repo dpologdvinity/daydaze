@@ -127,12 +127,13 @@ import { ScubaGear } from "./ScubaGear.tsx";
 import {
   acquireFace,
   acquireIris,
+  acquireLashes,
   IRIS_R,
   PUPIL_R,
   readMarks,
   releaseFace,
   releaseIris,
-  sharedLashes,
+  releaseLashes,
 } from "./faceCanvas.ts";
 import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
 import { takeTucks, TuckField, type Tucks } from "./tucks.ts";
@@ -582,7 +583,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     );
     const lashes = new THREE.MeshStandardMaterial({
       color: "#0d0609",
-      map: sharedLashes(),
+      // until the lash-style effect runs; natural stays cached
+      map: acquireLashes("natural"),
       alphaTest: 0.4,
       // under MSAA each strand's edge resolves to partial coverage instead
       // of a stair-stepped cutout (three sharpens alpha around alphaTest)
@@ -718,6 +720,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       anchors: readAnchors(meta),
       restInverse,
       skin,
+      lashes,
       eye,
       pupil,
       redness,
@@ -819,6 +822,13 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     invalidate();
     return () => releaseIris(eyeColor);
   }, [body, eyeColor, invalidate]);
+  const lashStyle = makeupOf({ makeup }).lashes;
+  useEffect(() => {
+    body.lashes.map = acquireLashes(lashStyle);
+    body.lashes.needsUpdate = true;
+    invalidate();
+    return () => releaseLashes(lashStyle);
+  }, [body, lashStyle, invalidate]);
   return body;
 }
 

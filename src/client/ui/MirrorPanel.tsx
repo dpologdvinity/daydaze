@@ -65,6 +65,11 @@ import {
   BINDIS,
   HEARING_AIDS,
   LINERS,
+  LASHES,
+  BLUSH_STYLES,
+  HIGHLIGHT_STYLES,
+  BRONZERS,
+  CONTOURS,
   SHADOW_STYLES,
   STRENGTHS,
   encodeMakeup,
@@ -452,6 +457,13 @@ export function Mirror({
             onPick={(liner) => setMakeup({ ...makeup, liner })}
             tiles="liner"
           />
+          <Tiles
+            label="Lashes"
+            options={LASHES}
+            value={makeup.lashes}
+            onPick={(lashes) => setMakeup({ ...makeup, lashes })}
+            tiles="lashes"
+          />
           <p className="tiles-label">Brows</p>
           <BrowPicker
             value={look.brows}
@@ -481,6 +493,13 @@ export function Mirror({
             onPick={(blushStrength) => setMakeup({ ...makeup, blushStrength })}
             className="strength"
           />
+          <Tiles
+            label="Blush style"
+            options={BLUSH_STYLES}
+            value={makeup.blushStyle}
+            onPick={(blushStyle) => setMakeup({ ...makeup, blushStyle })}
+            tiles="blush-style"
+          />
           <ColorPicker
             label="Highlighter"
             options={find("highlight", HIGHLIGHTERS, makeup.highlight)}
@@ -488,6 +507,29 @@ export function Mirror({
             onPick={(highlight) => setMakeup({ ...makeup, highlight })}
           />
           {favBtn("highlight", makeup.highlight, "highlighter")}
+          <Tiles
+            label="Highlighter style"
+            options={HIGHLIGHT_STYLES}
+            value={makeup.highlightStyle}
+            onPick={(highlightStyle) =>
+              setMakeup({ ...makeup, highlightStyle })
+            }
+            tiles="highlight-style"
+          />
+          <Tiles
+            label="Bronzer"
+            options={BRONZERS}
+            value={makeup.bronzer}
+            onPick={(bronzer) => setMakeup({ ...makeup, bronzer })}
+            tiles="bronzer"
+          />
+          <Tiles
+            label="Contour"
+            options={CONTOURS}
+            value={makeup.contour}
+            onPick={(contour) => setMakeup({ ...makeup, contour })}
+            tiles="contour"
+          />
           <Segmented
             label="Freckles"
             options={FRECKLES}

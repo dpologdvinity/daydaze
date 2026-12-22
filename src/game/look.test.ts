@@ -352,7 +352,7 @@ test("freckles and glasses ride in the makeup code; 6-digit codes still decode",
     glasses: "cat-eye" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 16);
+  assert.equal(code.length, 21);
   assert.deepEqual(decodeMakeup(code), m);
   // a code from before freckles and glasses: the same makeup, none of either
   const old = code.slice(0, 6);
@@ -484,7 +484,7 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
     lipStyle: "ombre" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 16);
+  assert.equal(code.length, 21);
   assert.deepEqual(decodeMakeup(code), m);
   assert.deepEqual(decodeMakeup(code.slice(0, 12)), {
     ...m,
@@ -497,14 +497,43 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
 });
 
-test("the longest makeup code fits the 32-character wire value", () => {
+test("the longest makeup code fits the 40-character wire value", () => {
   const code = encodeMakeup({
     ...DEFAULT_MAKEUP,
     blush: "#123456",
     highlight: "#abcdef",
     lipLiner: "contrast",
+    contour: "chiseled",
   });
-  assert.ok(code.length <= 32, `${code.length} chars`);
+  assert.ok(code.length <= 40, `${code.length} chars`);
+});
+
+test("lashes, cheek styles, bronzer and contour ride at the end of the makeup code; 16-digit codes still decode", () => {
+  const m = {
+    ...DEFAULT_MAKEUP,
+    liner: "puppy" as const,
+    lipStyle: "two-tone" as const,
+    lashes: "doll" as const,
+    blushStyle: "draped" as const,
+    highlightStyle: "beam" as const,
+    bronzer: "warm" as const,
+    contour: "sculpted" as const,
+  };
+  const code = encodeMakeup(m);
+  assert.equal(code.length, 21);
+  assert.deepEqual(decodeMakeup(code), m);
+  // a code saved before the choices: natural lashes, apples, classic
+  // highlight, no bronzer and the soft contour every face wore
+  assert.deepEqual(decodeMakeup(code.slice(0, 16)), {
+    ...m,
+    lashes: "natural",
+    blushStyle: "apples",
+    highlightStyle: "classic",
+    bronzer: "none",
+    contour: "soft",
+  });
+  assert.equal(decodeMakeup(`${code.slice(0, 20)}9`), null);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
 });
 
 test("face presets ride in the code; 8-character codes still decode", () => {
