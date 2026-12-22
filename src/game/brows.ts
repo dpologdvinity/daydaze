@@ -73,6 +73,44 @@ export const BROW_DESIGNS: Record<Look["brows"], BrowDesign> = {
     color: "#302019",
     peak: 0.55,
   },
+  "brows-bleached": {
+    thickness: 0.013,
+    arch: 0.014,
+    tail: 0.002,
+    color: "#e2cfb0",
+  },
+  "brows-pencil": {
+    thickness: 0.006,
+    arch: 0.034,
+    tail: 0.004,
+    color: "#1e100c",
+    peak: 0.5,
+  },
+  "brows-bushy": {
+    thickness: 0.03,
+    arch: 0.014,
+    tail: 0.004,
+    color: "#2b1a13",
+  },
+  "brows-boxy": {
+    thickness: 0.034,
+    arch: 0.006,
+    tail: 0.002,
+    color: "#1a110d",
+  },
+  "brows-downturned": {
+    thickness: 0.016,
+    arch: 0.006,
+    tail: -0.014,
+    color: "#35231d",
+  },
+  "brows-upswept": {
+    thickness: 0.012,
+    arch: 0.008,
+    tail: 0.04,
+    color: "#2a1811",
+    peak: 0.6,
+  },
 };
 
 /** Natural eyebrow shade presets. Custom RGB colors are also supported. */
