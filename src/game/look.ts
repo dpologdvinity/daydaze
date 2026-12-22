@@ -759,6 +759,7 @@ export function seededMakeup(seed: number): Makeup {
     bronzer: "none",
     contour: "soft",
     aegyoSal: "none",
+    lowerLiner: "none",
   };
 }
 
@@ -779,6 +780,17 @@ export const LINERS = [
   { id: "puppy", label: "Puppy" },
   { id: "rimmed", label: "Rimmed" },
   { id: "floating", label: "Floating" },
+] as const;
+
+/** Liner on the lower lid: the waterline (dark, or white to open the eye)
+ * and the inner corner, worn with or without an upper liner. */
+export const LOWER_LINERS = [
+  { id: "none", label: "None" },
+  { id: "waterline", label: "Dark waterline" },
+  { id: "white-waterline", label: "White waterline" },
+  { id: "inner-corner", label: "Inner corner" },
+  { id: "inner-wing", label: "Inner corner wing" },
+  { id: "full-rim", label: "Waterline + inner corner" },
 ] as const;
 
 /** Lash looks: the card texture every doll wears (natural is the one every
@@ -1018,6 +1030,7 @@ export type Makeup = {
   bronzer: IdOf<typeof BRONZERS>;
   contour: IdOf<typeof CONTOURS>;
   aegyoSal: IdOf<typeof AEGYO_SAL>;
+  lowerLiner: IdOf<typeof LOWER_LINERS>;
 };
 
 /** Makeup for looks without a makeup code. */
@@ -1044,6 +1057,7 @@ export const DEFAULT_MAKEUP: Makeup = {
   bronzer: "none",
   contour: "soft",
   aegyoSal: "none",
+  lowerLiner: "none",
 };
 
 // Makeup travels as one short code, like the face: one digit per choice,
@@ -1072,6 +1086,7 @@ const MAKEUP_PARTS = [
   ["bronzer", BRONZERS],
   ["contour", CONTOURS],
   ["aegyoSal", AEGYO_SAL],
+  ["lowerLiner", LOWER_LINERS],
 ] as const;
 /** Where the frame color sits in the code, and the colors the frames came in
  * before it did. */

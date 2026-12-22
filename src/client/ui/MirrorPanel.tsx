@@ -65,6 +65,7 @@ import {
   BINDIS,
   HEARING_AIDS,
   LINERS,
+  LOWER_LINERS,
   LASHES,
   AEGYO_SAL,
   BLUSH_STYLES,
@@ -457,6 +458,13 @@ export function Mirror({
             value={makeup.liner}
             onPick={(liner) => setMakeup({ ...makeup, liner })}
             tiles="liner"
+          />
+          <Tiles
+            label="Lower liner"
+            options={LOWER_LINERS}
+            value={makeup.lowerLiner}
+            onPick={(lowerLiner) => setMakeup({ ...makeup, lowerLiner })}
+            tiles="lower-liner"
           />
           <Tiles
             label="Lashes"

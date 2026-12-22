@@ -504,6 +504,54 @@ function paintLiner(
   ctx.restore();
 }
 
+/** Lower-lid liner: along the waterline, into the inner corner, or both. */
+function paintLowerLiner(
+  ctx: CanvasRenderingContext2D,
+  upper: readonly [number, number][],
+  lower: readonly [number, number][],
+  style: Makeup["lowerLiner"],
+) {
+  if (style === "none") return;
+  const [ix, iy] = upper[0];
+  // inward is toward the face's center
+  const inward = Math.sign(0.5 - ix) || 1;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  if (style === "waterline" || style === "full-rim") {
+    // tightlined: a crisp dark line right at the lower lid's edge
+    ctx.filter = "blur(0.8px)";
+    ctx.strokeStyle = "rgba(14,6,10,0.9)";
+    ctx.lineWidth = 0.003 * SIZE;
+    path(
+      ctx,
+      lower.map(([x, y]): [number, number] => [x, y - 0.002]),
+    );
+    ctx.stroke();
+  } else if (style === "white-waterline") {
+    // a pale waterline widens the eye
+    ctx.filter = "blur(0.8px)";
+    ctx.strokeStyle = "rgba(244,234,232,0.85)";
+    ctx.lineWidth = 0.0032 * SIZE;
+    path(
+      ctx,
+      lower.map(([x, y]): [number, number] => [x, y - 0.002]),
+    );
+    ctx.stroke();
+  }
+  if (style !== "waterline" && style !== "white-waterline") {
+    // the inner corner: the lash line carried past the corner toward the
+    // nose, dipping down; the wing carries it farther
+    const reach = style === "inner-wing" ? 0.022 : 0.011;
+    ctx.filter = "blur(0.8px)";
+    ctx.strokeStyle = "rgba(14,6,10,0.92)";
+    ctx.lineWidth = 0.004 * SIZE;
+    path(ctx, [upper[1], [ix, iy], [ix + inward * reach, iy + reach * 0.55]]);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function paintBrow(
   ctx: CanvasRenderingContext2D,
   lid: readonly [number, number][],
@@ -1070,6 +1118,8 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   ctx.restore();
   paintLiner(ctx, marks.lLidUpper, marks.lLidLower, makeup.liner);
   paintLiner(ctx, marks.rLidUpper, marks.rLidLower, makeup.liner);
+  paintLowerLiner(ctx, marks.lLidUpper, marks.lLidLower, makeup.lowerLiner);
+  paintLowerLiner(ctx, marks.rLidUpper, marks.rLidLower, makeup.lowerLiner);
 
   let seed = 1234;
   const rand = () => {

@@ -47,6 +47,7 @@ import {
   LIMB_SPOTS,
   LIMB_STYLES,
   LINERS,
+  LOWER_LINERS,
   LASHES,
   AEGYO_SAL,
   BLUSH_STYLES,
@@ -222,6 +223,7 @@ export function appearanceCases(): AppearanceCase[] {
       { shadow: "#7457ca" },
     );
     makeup("Eyeliner", "liner", LINERS);
+    makeup("Lower liner", "lowerLiner", LOWER_LINERS, { liner: "thin" });
     makeup("Lashes", "lashes", LASHES);
     makeup("Aegyo sal", "aegyoSal", AEGYO_SAL);
     const lipstick = { lips: "lips-hot-pink-glam" };
