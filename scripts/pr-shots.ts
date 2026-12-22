@@ -14,14 +14,18 @@ import { readFileSync } from "node:fs";
 /** Most shots a PR attaches: each one costs minutes on the CPU renderer. */
 export const MAX_SHOTS = 6;
 
-/** Room folders whose shot has a different name (folder -> shot). */
+/** Room folders and single-file room stems whose shot has a different name. */
 const ROOM_SHOT_ALIASES: Readonly<Record<string, string>> = {
   amusementpark: "amusement-park-wide",
+  apartmentbuild: "apartment",
   arcadebar: "arcade-bar",
   backroom: "back-room",
   boardwalk: "city-boardwalk",
   cove: "mermaid-cove",
+  greenhaze: "green-haze",
   haunted: "haunted-house",
+  hauntedhouse: "haunted-house",
+  hotel: "hotel-rooftop",
   icerink: "ice-rink",
   kamayan: "kamayan-hall",
   lanoche: "la-noche",
@@ -31,14 +35,31 @@ const ROOM_SHOT_ALIASES: Readonly<Record<string, string>> = {
   pottery: "clay-day",
   pulse: "club-pulse",
   range: "driving-range",
+  rollerrink: "roller-rink",
   rooftop: "rooftop-bar",
   speedway: "speedway-grid",
   studio: "music-studio",
+  studiobuild: "music-studio",
   sugarrush: "sugar-rush",
   surf: "surf-shack",
+  sushi: "sushi-bar",
+  thrift: "thrift-temple",
+  tikibar: "tiki-bar",
   velvet: "velvet-room",
+  video: "video-store",
+  violethour: "violet-hour-vitrine",
   waterpark: "water-park-wide",
+  winebar: "wine-bar",
 };
+
+/** Test-only files never change a rendered frame. */
+const TEST_FILE =
+  /(?:\.test\.(?:ts|tsx|js|mjs)|^art\/doll\/blender\/test_.*\.py)$/;
+
+/** Convert PascalCase room component filename stem to kebab-case. */
+function toKebab(stem: string): string {
+  return stem.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+}
 
 /**
  * File-level map for UI components, menus, panels, cards and stores under
@@ -142,30 +163,30 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^(src\/client\/rooms\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
     ["bowling", "bowling-trophy"],
   ],
-  // the trophy displays are single room files, so rooms/ matching misses them
+  // the trophy displays are single room files: show both the room and the trophy
   [
     /^(src\/client\/rooms\/Karaoke\.tsx|public\/models\/meshy\/karaoke\/)/,
-    "karaoke-trophy",
+    ["karaoke", "karaoke-trophy"],
   ],
   [
     /^(src\/client\/rooms\/Speedway\.tsx|src\/game\/speedway\/layout\.ts|public\/models\/meshy\/the-speedway\/)/,
-    "speedway-trophy",
+    ["speedway-grid", "speedway-trophy"],
   ],
   [
     /^(src\/client\/rooms\/BoardwalkArcade\.tsx|src\/game\/boardwalkArcade\.ts|public\/models\/meshy\/boardwalk-arcade\/)/,
-    "boardwalk-arcade-trophy",
+    ["boardwalk-arcade", "boardwalk-arcade-trophy"],
   ],
   [
     /^(src\/client\/rooms\/SurfShack\.tsx|src\/game\/surfShack\.ts|public\/models\/meshy\/surf-shack\/)/,
-    "surf-shack-trophy",
+    ["surf-shack", "surf-shack-trophy"],
   ],
   [
     /^(src\/client\/rooms\/Skatepark\.tsx|src\/game\/skatepark\.ts|public\/models\/meshy\/skatepark\/)/,
-    "skatepark-trophy",
+    ["skatepark", "skatepark-trophy"],
   ],
   [
     /^(src\/client\/rooms\/Catwalk\.tsx|src\/game\/catwalk\.ts|public\/models\/meshy\/the-catwalk\/)/,
-    "catwalk-trophy",
+    ["catwalk", "catwalk-trophy"],
   ],
   // Little Manila's decor: Kamayan Hall, the bakery's window display and the
   // Halo-Halo Haus crown on its facade
@@ -381,9 +402,67 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/doll\/bottom-straight-jeans(?:-m)?(?:-lo)?\.glb$/,
     ["doll-straight-jeans-boots", "doll-straight-jeans-boots-pose"],
   ],
-  // doll bodies and Blender build scripts affect fit across all outfits
+  // doll Blender build scripts mapped to the asset category they build
   [
-    /^(?:public\/models\/doll\/body(?:-m)?(?:-lo)?\.glb|art\/doll\/blender\/.*\.py)$/,
+    /^art\/doll\/blender\/(?:refit_hair|pack_hair|doll_hair|hair_.*|strands|ribbons|braid_strip|source_strip|pin_community)\.py$|^art\/doll\/blender\/fetch_hair\.sh$/,
+    [
+      "hair-women-1",
+      "hair-women-1-back",
+      "hair-men-1",
+      "hair-men-1-back",
+      "closet-hair-tiles",
+    ],
+  ],
+  [
+    /^art\/doll\/blender\/jewelry.*\.py$/,
+    ["jewelry-sets", "jewelry-sets-men", "jewelry-necks", "jewelry-ears"],
+  ],
+  [
+    /^art\/doll\/blender\/eyewear\.py$/,
+    ["glasses-1", "glasses-2", "glasses-men", "closet-glasses"],
+  ],
+  [
+    /^art\/doll\/blender\/fitted_hats\.py$/,
+    ["doll-headwear", "doll-brimmed-hats"],
+  ],
+  [
+    /^art\/doll\/blender\/carried\.py$/,
+    ["doll-bags", "doll-bags-men", "doll-carried-1", "doll-carried-men"],
+  ],
+  [
+    /^art\/doll\/blender\/(?:fetch_)?footwear\.py$/,
+    [
+      "doll-footwear-walk",
+      "doll-footwear-men",
+      "doll-straight-jeans-boots",
+      "doll-straight-jeans-boots-pose",
+    ],
+  ],
+  [
+    /^art\/doll\/blender\/(?:mocap.*|walk_.*|anim_strip)\.py$/,
+    [
+      "walk-feminine-short",
+      "walk-swagger-short",
+      "doll-wear-dance",
+      "move-start",
+    ],
+  ],
+  [
+    /^art\/doll\/blender\/(?:skin_detail|fetch_skin|skin_check)\.py$/,
+    ["doll-face", "doll-face-3q", "doll-face-men", "doll-face-deep"],
+  ],
+  [
+    /^art\/doll\/blender\/(?:garments|doll_outfits|pack_fishnet)\.py$/,
+    [
+      "doll-wear-mix",
+      "doll-wear-men",
+      "doll-straight-jeans-boots",
+      "doll-tights",
+    ],
+  ],
+  // doll bodies and core rig/body build scripts affect fit across all outfits
+  [
+    /^(?:public\/models\/doll\/body(?:-m)?(?:-lo)?\.glb|art\/doll\/blender\/(?:build_doll|proxies|prosthesis|wheelchair)\.py)$/,
     [
       "doll-straight-jeans-boots",
       "jewelry-sets-men",
@@ -391,11 +470,105 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "doll-wear-mix",
     ],
   ],
+  // hair anchors and category-specific doll GLBs
+  [
+    /^public\/models\/doll\/hair-anchors\.json$/,
+    [
+      "hair-women-1",
+      "hair-men-1",
+      "hair-close-women-back",
+      "hair-close-men-back",
+    ],
+  ],
+  [
+    /^public\/models\/doll\/hair-.+-m(?:-lo)?\.glb$/,
+    ["hair-men-1", "hair-men-1-back", "hair-close-men-back"],
+  ],
+  [
+    /^public\/models\/doll\/hair-.+\.glb$/,
+    ["hair-women-1", "hair-women-1-back", "hair-close-women-back"],
+  ],
+  [
+    /^public\/models\/doll\/jewelry-.+-m(?:-lo)?\.glb$/,
+    ["jewelry-sets-men", "jewelry-ears-men", "jewelry-necks-men"],
+  ],
+  [
+    /^public\/models\/doll\/jewelry-.+\.glb$/,
+    ["jewelry-sets", "jewelry-ears", "jewelry-necks"],
+  ],
+  [
+    /^public\/models\/doll\/glasses-.+-m(?:-lo)?\.glb$/,
+    ["glasses-men", "closet-glasses"],
+  ],
+  [
+    /^public\/models\/doll\/glasses-.+\.glb$/,
+    ["glasses-1", "glasses-2", "closet-glasses"],
+  ],
+  [
+    /^public\/models\/doll\/hat-.+\.glb$/,
+    ["doll-headwear", "doll-brimmed-hats"],
+  ],
+  [
+    /^public\/models\/doll\/bag-.+-m(?:-lo)?\.glb$/,
+    ["doll-bags-men", "doll-carried-men"],
+  ],
+  [
+    /^public\/models\/doll\/bag-.+\.glb$/,
+    ["doll-bags", "doll-bags-back", "doll-carried-1"],
+  ],
+  [
+    /^public\/models\/doll\/(?:belt|scarf)-.+-m(?:-lo)?\.glb$/,
+    "doll-belts-scarves-men",
+  ],
+  [/^public\/models\/doll\/belt-.+\.glb$/, ["doll-belts-1", "doll-belts-2"]],
+  [/^public\/models\/doll\/scarf-.+\.glb$/, "doll-scarves"],
+  [/^public\/models\/doll\/legwear-.+\.glb$/, "doll-tights"],
+  [/^public\/models\/doll\/shoes-.+-m(?:-lo)?\.glb$/, "doll-footwear-men"],
+  [
+    /^public\/models\/doll\/shoes-.+\.glb$/,
+    ["doll-footwear-walk", "doll-footwear-sit"],
+  ],
+  [/^public\/models\/doll\/top-.+-m(?:-lo)?\.glb$/, "doll-tops-men"],
+  [/^public\/models\/doll\/bottom-.+-m(?:-lo)?\.glb$/, "doll-bottoms-men"],
+  [/^public\/models\/doll\/outer-.+-m(?:-lo)?\.glb$/, "doll-outer-men"],
+  [
+    /^public\/models\/doll\/outer-.+\.glb$/,
+    ["doll-outer-dance", "doll-outer-sit"],
+  ],
+  [
+    /^public\/models\/doll\/dress-.+\.glb$/,
+    ["doll-dresses-pose", "doll-dresses-sit"],
+  ],
+  [
+    /^public\/models\/doll\/anims-.+\.glb$/,
+    ["walk-feminine-short", "walk-swagger-short", "doll-wear-dance"],
+  ],
+  [/^public\/models\/doll\/swim-.+\.glb$/, "water-park-swimsuit"],
   // men's doll garments, shoes and accessories (-m or -m-lo)
   [/^public\/models\/doll\/.+-m(?:-lo)?\.glb$/, "doll-wear-men"],
   // women's doll garments, shoes and accessories
   [/^public\/models\/doll\/.+\.glb$/, "doll-wear-mix"],
+  // closet thumbnails
+  [/^public\/closet\/hair-.+\.webp$/, "closet-hair-tiles"],
+  [/^public\/closet\/.+\.webp$/, "closet-wardrobe"],
+  // avatar face, studio, pose and geometry code
   [/^src\/client\/avatar\/lab\//, "character-lab"],
+  [
+    /^src\/client\/avatar\/(?:faceTexture\.ts|appearance(?:\.json|(?:Cases|Edits|Settings)\.ts))$/,
+    ["doll-face", "doll-face-3q", "doll-face-men", "plaza-face"],
+  ],
+  [
+    /^src\/client\/avatar\/DressingStudio\.tsx$/,
+    ["closet-mirror", "closet-wardrobe"],
+  ],
+  [
+    /^src\/client\/avatar\/(?:pose|danceClock|pairClock)\.ts$/,
+    ["doll-wear-pose", "dance-pulse"],
+  ],
+  [
+    /^src\/client\/avatar\/(?:dollParts|dollGeometry|toon)\.ts$/,
+    ["doll-wear-mix", "doll-wear-men", "plaza-face"],
+  ],
   [/^src\/client\/avatar\//, "plaza"],
   // the karaoke songbook's genre shelves
   [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],
@@ -439,15 +612,192 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/client\/inventory\/(Pouch|WeedShop)Panel/, "weed-shop-panel"],
   // the weekly boards in the game menu and the server calls that feed them
   [/^src\/net\/client\/progressSync/, "weekly-board"],
+  // UI stylesheets map to the surfaces they style
+  [
+    /^src\/client\/ui\/styles\/closet\.css$/,
+    ["closet-mirror", "closet-wardrobe"],
+  ],
+  [
+    /^src\/client\/ui\/styles\/dressing\.css$/,
+    ["closet-wardrobe", "closet-mirror"],
+  ],
+  [/^src\/client\/ui\/styles\/menu\.css$/, ["city-menu", "hud-menu-settings"]],
+  [/^src\/client\/ui\/styles\/dock\.css$/, ["hud-el-more", "hud-mobile"]],
+  [
+    /^src\/client\/ui\/styles\/games\.css$/,
+    ["minigame-from-world", "card-table"],
+  ],
+  [
+    /^src\/client\/ui\/styles\/hud\.css$/,
+    ["hud-city", "hud-room", "hud-mobile"],
+  ],
   // shared panel styles (peer card, friends panel, HUD panels)
   [
     /^src\/client\/ui\/styles\/panels\.css$/,
     ["peer-card", "friends-panel", "hud-city"],
   ],
+  [
+    /^src\/client\/ui\/styles\/(?:base|kit|motion)\.css$/,
+    ["hud-city", "city-menu", "closet-mirror"],
+  ],
+  // previously uncovered model, texture, room-folder and client visual paths
+  [
+    /^public\/models\/doll-(?:face|skin-detail|skin-surface)(?:-m)?\.png$/,
+    ["doll-face", "doll-face-3q", "doll-face-men", "doll-face-deep"],
+  ],
+  [
+    /^public\/models\/cars\//,
+    ["cars-lineup", "cars-lineup-mods", "dealership"],
+  ],
+  [/^public\/models\/speedway\//, ["speedway-grid", "speedway-bumper"]],
+  [
+    /^public\/models\/(?:transit|el)\//,
+    ["transit-bus-stop", "el-manila-stairs", "hud-el"],
+  ],
+  [
+    /^public\/models\/animals\//,
+    ["zoo", "zoo-savanna", "zoo-elephants", "park-deer"],
+  ],
+  [/^public\/models\/zoo\//, ["zoo", "zoo-bigcats", "zoo-woods"]],
+  [
+    /^public\/models\/home\//,
+    ["apartment", "apartment-furnished", "apartment-lit"],
+  ],
+  [
+    /^public\/models\/nightlife\//,
+    ["club-pulse", "velvet-room", "rooftop-bar"],
+  ],
+  [
+    /^public\/models\/garden\//,
+    ["garden", "garden-square-day", "garden-hotel-day"],
+  ],
+  [/^public\/models\/forest\//, ["forest", "forest-path", "forest-creek"]],
+  [/^public\/models\/park\//, ["city-park", "park-wide", "city-park-pond"]],
+  [/^public\/models\/beach(?:side)?\//, ["city-beach", "beachside-deck-wide"]],
+  [
+    /^public\/models\/(?:water|ocean|cove)\//,
+    ["open-water", "reef-dive", "mermaid-cove"],
+  ],
+  [/^public\/models\/farm\//, ["farm", "farm-fence", "farmers-market"]],
+  [/^public\/models\/fair\//, ["amusement-park-wide", "midway-cart"]],
+  [/^public\/models\/bakery\//, ["patisserie", "ube-bakery-counter"]],
+  [/^public\/models\/florist\//, ["florist", "florist-fan"]],
+  [/^public\/models\/(?:marina|ships)\//, ["marina", "marina-fleet", "yacht"]],
+  [
+    /^public\/models\/(?:crowd|opponents)\//,
+    ["crowd-queue", "city-sidewalk", "city-flashmob"],
+  ],
+  [
+    /^public\/models\/butterfly\//,
+    ["butterflies-garden", "butterflies-meadow"],
+  ],
+  [
+    /^public\/models\/showroom\//,
+    ["dealership", "dealership-saloon", "dealership-concept"],
+  ],
+  [
+    /^public\/models\/(?:street|vendors|props|suburbia|yards|city-dream|nature|seasons|shops|food)\//,
+    ["city-day", "city-sidewalk", "market", "park-wide"],
+  ],
+  [
+    /^public\/models\/meshy\/street\//,
+    ["little-manila-market-street", "city-sidewalk", "city-day"],
+  ],
+  [
+    /^public\/models\/meshy\/food\//,
+    ["little-manila-market-street", "ramen-shop", "bistro"],
+  ],
+  [/^public\/models\/meshy\/culture\//, ["museum", "kamayan-hall"]],
+  [
+    /^public\/models\/meshy\/fiesta\//,
+    ["city-parade-float", "little-manila-market-street"],
+  ],
+  [
+    /^public\/models\/meshy\/museum\//,
+    ["museum", "museum-skyline", "museum-sundial"],
+  ],
+  [
+    /^public\/models\/meshy\/(?:mango|brand)\//,
+    ["city-day", "storefront-skylark"],
+  ],
+  [
+    /^src\/client\/rooms\/food\//,
+    ["bistro", "ramen-shop", "sushi-bar", "patisserie"],
+  ],
+  [/^src\/client\/effects\//, ["city-night", "city-neon-rain", "club-pulse"]],
+  [/^src\/client\/creatures\//, ["reef-dive", "zoo", "butterflies-garden"]],
+  [/^src\/client\/inventory\//, "weed-shop-panel"],
+  [/^src\/client\/net\//, ["friends-panel", "peer-card"]],
+  [/^src\/client\/styles\.css$/, ["hud-city", "city-menu", "closet-mirror"]],
+  [/^public\/models\/doll\/fishnet-mask\.webp$/, "doll-tights"],
+  [
+    /^public\/models\/space-(?:planet|stars)\.glb$/,
+    ["city-night", "city-horizon-night"],
+  ],
+  [
+    /^src\/client\/rooms\/HomeUses\.tsx$|^src\/client\/rooms\/homeUses\.ts$/,
+    "apartment-furnished",
+  ],
+  [
+    /^src\/client\/rooms\/Night(?:Decor|Signature)\.tsx$/,
+    ["club-pulse", "velvet-room"],
+  ],
+  [/^src\/client\/rooms\/StarDome\.tsx$/, "dome"],
+  [
+    /^src\/client\/rooms\/real\//,
+    ["rooftop-bar", "storefront-skylark", "city-day"],
+  ],
   [/^src\/client\/ui\//, "hud-city"],
   [
     /^src\/(game\/shifts|client\/rooms\/shared\/(Order|order))/,
     "barista-pay-slip",
+  ],
+  // shared room helpers mapped by what they visually affect
+  [
+    /^src\/client\/rooms\/shared\/(?:Bottles|Cocktail|BarStools)\.tsx$/,
+    ["rooftop-bar", "velvet-room"],
+  ],
+  [/^src\/client\/rooms\/shared\/Dishes\.tsx$/, ["bistro", "ramen-shop"]],
+  [
+    /^src\/client\/rooms\/shared\/(?:LedFloor|Beams|Neon|Sparkles)\.tsx$|^src\/client\/rooms\/shared\/(?:blacklight|nightSprites)\.ts$/,
+    ["club-pulse", "velvet-room"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/Fishing\.tsx$|^src\/client\/rooms\/shared\/(?:seaWater|beachProps)\.ts$|^src\/client\/rooms\/shared\/Palm\.tsx$/,
+    ["open-water", "city-beach"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/(?:Jumbotron|Stands)\.tsx$/,
+    ["stadium", "courtside"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/TriviaHost\.tsx$/,
+    ["trivia-night-round", "trivia-night-scoreboard"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/VendingMachines\.tsx$/,
+    ["vending-menu", "vending-street-day"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/(?:ImagePiece\.tsx|artTexture\.ts)$/,
+    ["gallery", "museum"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/(?:TalkingNpc|VenueChats|VenueFolk|VenuePeople|ChatGroup|CrowdFigure)\.tsx$|^src\/client\/rooms\/shared\/useCrowdMove\.ts$/,
+    ["crowd-queue", "npc-returning", "city-walk-in-karaoke"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/(?:DaySky|RoomSky|HdriLight)\.tsx$|^src\/client\/rooms\/shared\/interiorFill\.ts$/,
+    ["window-sky-apartment-noon", "window-sky-kamayan-night", "city-day"],
+  ],
+  [/^src\/client\/rooms\/shared\/RealTrees\.tsx$/, ["city-park", "forest"]],
+  [
+    /^src\/client\/rooms\/shared\/game3d\//,
+    ["minigame-from-world", "bowling", "arcade-bar"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\//,
+    ["club-pulse", "city-walk-in-karaoke", "hud-city"],
   ],
 ];
 
@@ -513,38 +863,97 @@ export function knownShots(source: string): string[] {
   return [...shots];
 }
 
+/** Resolve a single-file room component stem to its shot name, if known. */
+function roomFileShot(
+  stem: string,
+  known: readonly string[],
+): string | undefined {
+  const compact = stem.toLowerCase();
+  const kebab = toKebab(stem);
+  const aliased = ROOM_SHOT_ALIASES[compact] ?? ROOM_SHOT_ALIASES[kebab];
+  if (aliased) return aliased;
+  if (known.includes(kebab)) return kebab;
+  if (known.includes(compact)) return compact;
+  return undefined;
+}
+
 /**
  * Every shot `pickShots` can attach: main's tour shoots these too, so a merged
- * PR's gallery finds a same-named "before" image. `roomDirs` are the folder
- * names under src/client/rooms/.
+ * PR's gallery finds a same-named "before" image. `roomEntries` are folder
+ * names or single-file component names (`Aquarium.tsx`) under src/client/rooms/.
  */
 export function pickableShots(
   known: readonly string[],
-  roomDirs: readonly string[],
+  roomEntries: readonly string[],
 ): string[] {
   const names = new Set<string>([
-    ...roomDirs.map((d) => ROOM_SHOT_ALIASES[d] ?? d),
     ...Object.values(UI_SHOTS).flat(),
     ...AREA_SHOTS.flatMap(([, v]) => (typeof v === "string" ? [v] : v)),
   ]);
+  for (const entry of roomEntries) {
+    if (entry.endsWith(".tsx")) {
+      const stem = entry.slice(0, -4);
+      const shot = roomFileShot(stem, known);
+      if (shot) names.add(shot);
+    } else {
+      names.add(ROOM_SHOT_ALIASES[entry] ?? entry);
+    }
+  }
   return known.filter((k) => names.has(k));
 }
 
-/** The shots to attach for these changed files, deduplicated and capped. */
+/**
+ * Extract changed building IDs from a unified git diff of city layout/spot/dressing
+ * files, returning `spot=<id>&view=full` query tokens for matching doors.
+ */
+export function pickSpotsFromDiff(
+  diffText: string,
+  knownSpotIds: readonly string[],
+): string[] {
+  const spotSet = new Set(knownSpotIds);
+  const found: string[] = [];
+  const seen = new Set<string>();
+  let inCityFile = false;
+
+  for (const line of diffText.split(/\r?\n/)) {
+    if (line.startsWith("diff --git ")) {
+      inCityFile =
+        /b\/src\/game\/city\/(?:layout|spots|dressing|poles|regulationPoles|clutter|streetPieces|furniture)\.ts$/.test(
+          line,
+        );
+      continue;
+    }
+    if (!inCityFile || !/^[+-][^+-]/.test(line)) continue;
+    for (const m of line.matchAll(/["']([a-z0-9]+(?:-[a-z0-9]+)+)["']/g)) {
+      const id = m[1];
+      if (!id || seen.has(id) || !spotSet.has(id)) continue;
+      seen.add(id);
+      found.push(`spot=${id}&view=full`);
+    }
+  }
+  return found.slice(0, MAX_SHOTS);
+}
+
+/** The shots to attach for these changed files, selected round-robin, deduplicated and capped. */
 export function pickShots(
   files: readonly string[],
   known: readonly string[],
 ): string[] {
-  const picked = new Set<string>();
-  const addShots = (shotOrShots: string | readonly string[] | undefined) => {
-    if (!shotOrShots) return;
-    const list = typeof shotOrShots === "string" ? [shotOrShots] : shotOrShots;
-    for (const s of list) {
-      if (known.includes(s)) picked.add(s);
-    }
-  };
+  const perFile: string[][] = [];
 
-  for (const file of files.map((f) => f.trim())) {
+  for (const raw of files) {
+    const file = raw.trim();
+    if (!file || TEST_FILE.test(file)) continue;
+    const list: string[] = [];
+    const addShots = (shotOrShots: string | readonly string[] | undefined) => {
+      if (!shotOrShots) return;
+      const items =
+        typeof shotOrShots === "string" ? [shotOrShots] : shotOrShots;
+      for (const s of items) {
+        if (known.includes(s) && !list.includes(s)) list.push(s);
+      }
+    };
+
     const uiMatch = /^src\/client\/ui\/(.+)$/.exec(file);
     if (uiMatch?.[1]) {
       const rel = uiMatch[1];
@@ -552,24 +961,67 @@ export function pickShots(
       const shots = UI_SHOTS[rel] ?? UI_SHOTS[base];
       if (shots) {
         addShots(shots);
+        if (list.length) perFile.push(list);
         continue;
       }
     }
     const dir = /^src\/client\/rooms\/([^/]+)\//.exec(file)?.[1];
+    const roomFile = /^src\/client\/rooms\/([A-Z][^/]+)\.tsx$/.exec(file)?.[1];
     // area patterns first: rooms/shared holds code no single room owns
     const match = AREA_SHOTS.find(([re]) => re.test(file))?.[1];
     if (match) {
       addShots(match);
     } else if (dir) {
       addShots(ROOM_SHOT_ALIASES[dir] ?? dir);
+    } else if (roomFile) {
+      addShots(roomFileShot(roomFile, known));
+    }
+    if (list.length) perFile.push(list);
+  }
+
+  // Round-robin across files so one file with many mapped shots does not crowd out another
+  const picked = new Set<string>();
+  const maxLen = perFile.reduce((m, list) => Math.max(m, list.length), 0);
+  for (let i = 0; i < maxLen && picked.size < MAX_SHOTS; i++) {
+    for (const list of perFile) {
+      const shot = list[i];
+      if (shot) picked.add(shot);
+      if (picked.size >= MAX_SHOTS) break;
     }
   }
-  return [...picked].slice(0, MAX_SHOTS);
+  return [...picked];
+}
+
+/** Select shots from the CLI's path list and optional unified diff. */
+export function shotsForInput(input: string, diffPath?: string): string[] {
+  const files = input.split(input.includes("\0") ? "\0" : "\n");
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const picked = pickShots(files, known);
+  if (diffPath) {
+    try {
+      const diffText = readFileSync(diffPath, "utf8");
+      const layoutSrc = readFileSync("src/game/city/layout.ts", "utf8");
+      const spotIds = [
+        ...new Set(
+          [...layoutSrc.matchAll(/\bid:\s*"([a-z0-9-]+)"/g)].map(
+            (m) => m[1] ?? "",
+          ),
+        ),
+      ].filter(Boolean);
+      const diffSpots = pickSpotsFromDiff(diffText, spotIds);
+      if (diffSpots.length) {
+        return [...new Set([...diffSpots, ...picked])].slice(0, MAX_SHOTS);
+      }
+    } catch {
+      // fall back to file-based selection
+    }
+  }
+  return picked;
 }
 
 if (import.meta.main) {
-  const input = readFileSync(0, "utf8");
-  const files = input.split(input.includes("\0") ? "\0" : "\n");
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
-  console.log(pickShots(files, known).join(" "));
+  const args = process.argv.slice(2);
+  const diffIdx = args.indexOf("--diff-file");
+  const diffPath = diffIdx !== -1 ? args[diffIdx + 1] : undefined;
+  console.log(shotsForInput(readFileSync(0, "utf8"), diffPath).join(" "));
 }
