@@ -207,7 +207,7 @@ export function applyScore(
     state.challenges.day > day
       ? { save: state.challenges, coins: 0 }
       : completeChallenge(state.challenges, day, game, score);
-  // fit-check scores are client-computed from outfits/votes and forgeable,
+  // fit-check scores are client-computed from outfits/votes and easily forged,
   // so they record the best and daily challenge without paying Fame XP.
   const owed =
     game === "fit-check"
