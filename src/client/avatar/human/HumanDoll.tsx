@@ -64,6 +64,7 @@ import {
   type Face,
   makeupOf,
   LASH_COLORS,
+  isColor,
   type Look,
   shoesOf,
   SHOES,
@@ -826,7 +827,9 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
   useEffect(() => {
     body.lashes.map = acquireLashes(lashStyle);
     body.lashes.color.set(
-      LASH_COLORS.find((c) => c.id === lashColor)?.swatch ?? "#0d0609",
+      isColor(lashColor)
+        ? lashColor
+        : (LASH_COLORS.find((c) => c.id === lashColor)?.swatch ?? "#0d0609"),
     );
     body.lashes.needsUpdate = true;
     invalidate();

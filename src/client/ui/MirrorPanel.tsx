@@ -472,7 +472,7 @@ export function Mirror({
             onPick={(lowerLiner) => setMakeup({ ...makeup, lowerLiner })}
             tiles="lower-liner"
           />
-          <Swatches
+          <ColorPicker
             label="Liner color"
             options={LINER_COLORS}
             value={makeup.linerColor}
@@ -492,7 +492,7 @@ export function Mirror({
             onPick={(lowerLashes) => setMakeup({ ...makeup, lowerLashes })}
             className="strength"
           />
-          <Swatches
+          <ColorPicker
             label="Mascara color"
             options={LASH_COLORS}
             value={makeup.lashColor}
