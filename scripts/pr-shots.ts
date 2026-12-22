@@ -395,6 +395,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^public\/models\/doll\/.+-m(?:-lo)?\.glb$/, "doll-wear-men"],
   // women's doll garments, shoes and accessories
   [/^public\/models\/doll\/.+\.glb$/, "doll-wear-mix"],
+  [/^src\/client\/avatar\/lab\//, "character-lab"],
   [/^src\/client\/avatar\//, "plaza"],
   // the karaoke songbook's genre shelves
   [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],
