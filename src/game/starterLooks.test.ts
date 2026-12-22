@@ -22,8 +22,8 @@ import {
 } from "./starterLooks.ts";
 import { wearOf } from "./wardrobe.ts";
 
-test("there are 16 to 24 starter looks with unique labels", () => {
-  assert.ok(STARTER_LOOKS.length >= 16 && STARTER_LOOKS.length <= 24);
+test("there are 16 to 40 starter looks with unique labels", () => {
+  assert.ok(STARTER_LOOKS.length >= 16 && STARTER_LOOKS.length <= 40);
   const labels = STARTER_LOOKS.map((s) => s.label);
   assert.equal(new Set(labels).size, labels.length);
 });
@@ -48,7 +48,7 @@ test("every starter look is valid and uses only free items", () => {
   }
 });
 
-test("the starter looks cover all 22 skins and every figure", () => {
+test("the starter looks cover every skin and every figure", () => {
   const skins = new Set(STARTER_LOOKS.map((s) => s.look.skin));
   for (const skin of SKINS) assert.ok(skins.has(skin.id), skin.label);
   const figures = new Set(

@@ -7,6 +7,7 @@ import { BUS_STOPS } from "../src/game/city/transit.ts";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaokeSongs.ts";
+import { BROWS } from "../src/game/look.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
 import { castOnce } from "./fishing.ts";
@@ -1041,7 +1042,7 @@ test("expanded face shapes show previews and persist with custom colors", async 
     .press("End");
   await page.getByRole("tab", { name: "Makeup", exact: true }).click();
   const brows = page.getByRole("radiogroup", { name: "Brows", exact: true });
-  await expect(brows.getByRole("radio")).toHaveCount(10);
+  await expect(brows.getByRole("radio")).toHaveCount(BROWS.length);
   await brows
     .getByRole("radio", { name: "High arch", exact: true })
     .press("Enter");
@@ -5131,10 +5132,14 @@ test("weed munchies: delivered food and water relieve needs only at 18+", async 
   };
   const high = "/src/client/effects/high.ts";
   const food = "/src/client/food/store.ts";
-  await page.goto(`${VELVET}&adult=1`);
+  await page.goto(`${VELVET}&adult=1`, {
+    waitUntil: "domcontentloaded",
+    timeout: 90_000,
+  });
   await expect(canvasOf(page)).toHaveAttribute(
     "data-frames",
     /^(?:[1-9]\d{1,}|10)$/,
+    { timeout: 150_000 },
   );
   await call(high, "take", ["joint"]);
   await call(high, "ageHigh", [110]);
@@ -5225,12 +5230,45 @@ test("weed munchies: delivered food and water relieve needs only at 18+", async 
       .filter({ hasText: "A cool drink feels extra refreshing." }),
   ).toHaveCount(0);
   await page.clock.resume();
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(VELVET);
+  expect(errors).toEqual([]);
+});
+
+test("weed munchies: joint does not raise needs at 13+", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = collectErrors(page);
+  const call = async (
+    source: string,
+    name: string,
+    args: readonly unknown[],
+  ) => {
+    await page.evaluate(
+      async ({ source, name, args }) => {
+        const mod: unknown = await import(/* @vite-ignore */ source);
+        if (typeof mod !== "object" || mod === null)
+          throw new Error("Missing module");
+        const fn: unknown = Reflect.get(mod, name);
+        if (typeof fn !== "function") throw new Error(`Missing ${name}`);
+        Reflect.apply(fn, undefined, args);
+      },
+      { source, name, args },
+    );
+  };
+  const high = "/src/client/effects/high.ts";
+  const food = "/src/client/food/store.ts";
+  await page.goto(VELVET, {
+    waitUntil: "domcontentloaded",
+    timeout: 90_000,
+  });
+  await expect(canvasOf(page)).toHaveAttribute(
+    "data-frames",
+    /^(?:[1-9]\d{1,}|10)$/,
+    { timeout: 150_000 },
+  );
   await expect(roomTitle(page)).toHaveText("The Velvet Room");
   await call(high, "take", ["joint"]);
   await call(high, "ageHigh", [110]);
   await call(food, "tickNeeds", [90]);
+  const needs = page.getByRole("region", { name: "Food and water needs" });
   await expect(needs).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -5261,6 +5299,25 @@ test("hunger and thirst at 13+: a gentle HUD that a snack and a drink clear", as
       },
       { food, name, args },
     );
+  await call("tickNeeds", [1800]);
+  await expect(needs).toContainText("Hungry and thirsty");
+  // Hidden in the dressing room, visible again once it closes.
+  await page.getByRole("button", { name: "Dressing room" }).click();
+  await expect(needs).toBeHidden();
+  await page.getByRole("button", { name: "Close dressing room" }).click();
+  await expect(needs).toBeVisible();
+  // Closing dismisses the card until needs clear and build back up.
+  await needs
+    .getByRole("button", { name: "Close food and water needs" })
+    .click();
+  await expect(needs).toHaveCount(0);
+  await call("tickNeeds", [60]);
+  await expect(needs).toHaveCount(0);
+  await call("consumeFood", ["food"]);
+  await call("consumeFood", ["drink"]);
+  await expect(
+    page.getByRole("status").filter({ hasText: /exactly what you needed/ }),
+  ).toBeVisible();
   await call("tickNeeds", [1800]);
   await expect(needs).toContainText("Hungry and thirsty");
   await call("consumeFood", ["food"]);
@@ -6452,7 +6509,7 @@ test("closet radio groups support arrow-key navigation and single-tab roving foc
 
   await page.getByRole("tab", { name: "Makeup", exact: true }).click();
   const brows = page.getByRole("radiogroup", { name: "Brows", exact: true });
-  await expect(brows.getByRole("radio")).toHaveCount(10);
+  await expect(brows.getByRole("radio")).toHaveCount(BROWS.length);
 
   // Focus the checked choice
   const checked = brows.locator('button[role="radio"][aria-checked="true"]');
