@@ -23,6 +23,24 @@ test("straight brows stay flat across the inner brow and angled brows peak farth
   assert.ok(BROW_DESIGNS["brows-full-straight"].thickness > straight.thickness);
 });
 
+test("new brow designs stay within the painter's range and differ from the old", () => {
+  const bushy = BROW_DESIGNS["brows-bushy"];
+  const pencil = BROW_DESIGNS["brows-pencil"];
+  assert.ok(bushy.thickness > BROW_DESIGNS["brows-full-straight"].thickness);
+  assert.ok(pencil.thickness < BROW_DESIGNS["brows-y2k-thin"].thickness);
+  // the tails: downturned drops below its inner end, upswept climbs past it
+  const down = BROW_DESIGNS["brows-downturned"];
+  const up = BROW_DESIGNS["brows-upswept"];
+  assert.ok(browRise(down, 0.95) < browRise(down, 0.05));
+  assert.ok(browRise(up, 0.95) > browRise(up, 0.05));
+  for (const design of Object.values(BROW_DESIGNS)) {
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const rise = browRise(design, t);
+      assert.ok(rise > 0 && rise < 0.12, `${rise} at ${t}`);
+    }
+  }
+});
+
 test("browColor resolves custom color when provided and falls back to design color", () => {
   assert.equal(
     browColor({ brows: "brows-sculpted-espresso" }),

@@ -5043,10 +5043,10 @@ const SHOTS: {
   lineupShot("hair-pieces-men-back", "men=1", "hair-pieces-2-back"),
   lineupShot("doll-face", "", "face"),
   // skin and eye shading on deep skin, the masculine face and the eyes up close
-  lineupShot("doll-face-deep", "skin=18", "face"),
+  lineupShot("doll-face-deep", "skin=29", "face"),
   lineupShot("doll-face-men", "men=1", "face"),
   lineupShot("doll-eyes", "", "eyetile"),
-  lineupShot("doll-eyes-deep", "skin=18", "eyetile"),
+  lineupShot("doll-eyes-deep", "skin=29", "eyetile"),
   // the lashes' curl from three-quarters, where a flat card shows
   lineupShot("doll-face-3q", "cam=0.85,1.6,0.3", "face"),
   lineupShot("doll-lips", "", "lips"),

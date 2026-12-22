@@ -3,6 +3,10 @@
 import * as THREE from "three";
 import {
   BLUSHES,
+  BRONZERS,
+  LASHES,
+  LASH_COLORS,
+  LINER_COLORS,
   HIGHLIGHTERS,
   LIPS,
   isColor,
@@ -239,11 +243,12 @@ function path(ctx: CanvasRenderingContext2D, pts: readonly [number, number][]) {
 function winged(
   lid: readonly [number, number][],
   wing: number,
+  lift = 0.75,
 ): [number, number][] {
   const a = lid[lid.length - 2];
   const b = lid[lid.length - 1];
   const out = Math.sign(b[0] - a[0]) || 1;
-  return [...lid, [b[0] + out * wing, b[1] - wing * 0.75]];
+  return [...lid, [b[0] + out * wing, b[1] - wing * lift]];
 }
 
 // [lift above the lash line, width, opacity] bands per shadow style
@@ -375,15 +380,41 @@ function paintSkinMarks(
       rand,
       2,
     );
-  } else if (makeup.birthmark === "moles") {
+  } else if (makeup.birthmark !== "none") {
     const dot = mixRgb(skin, [60, 34, 26], 0.75);
-    for (const [x, y, r] of [
-      [lCheek[0] - side(lCheek) * 0.01, lCheek[1] - 0.02, 0.0042],
-      [rEye[0] + side(rEye) * 0.05, rEye[1] + 0.02, 0.0032],
-      [0.5 + 0.03, lEye[1] - 0.06, 0.0034],
-      [mouthL[0] + 0.01, mouthL[1] + 0.05, 0.0036],
-    ] as const)
+    // the beauty-mark set, or one mole where it is placed
+    const moles: Record<
+      Exclude<Makeup["birthmark"], "none" | "port-wine" | "cafe-au-lait">,
+      readonly (readonly [number, number, number])[]
+    > = {
+      moles: [
+        [lCheek[0] - side(lCheek) * 0.01, lCheek[1] - 0.02, 0.0042],
+        [rEye[0] + side(rEye) * 0.05, rEye[1] + 0.02, 0.0032],
+        [0.5 + 0.03, lEye[1] - 0.06, 0.0034],
+        [mouthL[0] + 0.01, mouthL[1] + 0.05, 0.0036],
+      ],
+      "mole-lip-l": [[mouthL[0] - 0.014, mouthL[1] - 0.022, 0.0046]],
+      "mole-lip-r": [[mouthR[0] + 0.014, mouthR[1] - 0.022, 0.0046]],
+      "mole-eye": [[rEye[0] + side(rEye) * 0.03, rEye[1] + 0.05, 0.0038]],
+      "mole-cheek": [
+        [lCheek[0] + side(lCheek) * 0.02, lCheek[1] + 0.03, 0.0046],
+      ],
+      "mole-chin": [[0.52, mouthL[1] + 0.09, 0.004]],
+      "mole-brow": [[rEye[0] + side(rEye) * 0.01, rEye[1] - 0.075, 0.0036]],
+    };
+    for (const [x, y, r] of moles[makeup.birthmark]) {
       blob(ctx, x, y, r, r, dot, 0.9);
+      // a raised mole is darkest at its center
+      blob(
+        ctx,
+        x,
+        y,
+        r * 0.5,
+        r * 0.5,
+        dot.map((v) => v * 0.8),
+        0.9,
+      );
+    }
   }
 }
 
@@ -431,30 +462,136 @@ const LINER: Record<
   winged: [0.0055, 0.022, 1.5],
   smoky: [0.011, 0.012, 5],
   graphic: [0.012, 0.045, 0.5],
+  bold: [0.009, 0.018, 1],
+  cat: [0.007, 0.042, 1],
+  puppy: [0.006, 0.02, 1],
+  rimmed: [0.005, 0.008, 1],
+  floating: [0.005, 0.03, 0.5],
 };
 
 function paintLiner(
   ctx: CanvasRenderingContext2D,
   lid: readonly [number, number][],
+  lower: readonly [number, number][],
   style: Makeup["liner"],
+  ink: readonly number[],
 ) {
   if (style === "none") return;
   const [width, wing, blur] = LINER[style];
   ctx.save();
-  ctx.strokeStyle = "rgba(14,6,10,0.95)";
+  ctx.strokeStyle = rgba(ink, 0.95);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.filter = `blur(${blur}px)`;
   ctx.lineWidth = width * SIZE;
-  path(ctx, winged(lid, wing));
-  ctx.stroke();
-  // graphic: a floating line above the crease, echoing the wing
-  if (style === "graphic") {
-    ctx.lineWidth = 0.004 * SIZE;
+  // puppy liner's wing follows the lower lid down instead of flicking up;
+  // the floating line has no lash-line stroke at all
+  if (style !== "floating") {
+    path(ctx, winged(lid, wing, style === "puppy" ? -0.5 : 0.75));
+    ctx.stroke();
+  }
+  // rimmed: the lower lash line too, meeting the upper at the outer corner
+  if (style === "rimmed") {
+    path(ctx, lower);
+    ctx.stroke();
+  }
+  // graphic and floating: a line above the crease, echoing the wing
+  if (style === "graphic" || style === "floating") {
+    ctx.lineWidth = (style === "graphic" ? 0.004 : width) * SIZE;
     path(
       ctx,
       winged(lid, wing).map(([x, y]): [number, number] => [x, y - 0.03]),
     );
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// [strand count, length, width px] per lower lash style
+const LOWER_LASH: Record<
+  Exclude<Makeup["lowerLashes"], "none">,
+  [number, number, number]
+> = {
+  soft: [12, 0.009, 1.2],
+  doll: [16, 0.014, 1.5],
+  spiky: [8, 0.016, 2],
+};
+
+/** Lower lashes: short strands fanning down from the lower lid, longer
+ * toward the outer corner, the same fan for the same face. */
+function paintLowerLashes(
+  ctx: CanvasRenderingContext2D,
+  lower: readonly [number, number][],
+  style: Makeup["lowerLashes"],
+  ink: readonly number[],
+) {
+  if (style === "none") return;
+  const [count, length, width] = LOWER_LASH[style];
+  const n = lower.length;
+  const out = Math.sign(lower[n - 1][0] - lower[0][0]) || 1;
+  let seed = 515;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineWidth = width;
+  for (let i = 0; i < count; i++) {
+    // along the lid, skipping the inner corner where lashes are sparse
+    const t = 0.2 + (i + rand() * 0.6) / count;
+    const at = lower[Math.min(n - 1, Math.floor(t * (n - 1)))];
+    const len = length * (0.6 + 0.4 * t) * (0.8 + rand() * 0.4);
+    ctx.strokeStyle = rgba(ink, 0.55 + rand() * 0.35);
+    ctx.beginPath();
+    ctx.moveTo(at[0] * SIZE, (at[1] + 0.001) * SIZE);
+    ctx.lineTo(
+      (at[0] + out * len * (0.15 + 0.45 * t)) * SIZE,
+      (at[1] + 0.001 + len) * SIZE,
+    );
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Lower-lid liner: along the waterline, into the inner corner, or both. */
+function paintLowerLiner(
+  ctx: CanvasRenderingContext2D,
+  upper: readonly [number, number][],
+  lower: readonly [number, number][],
+  style: Makeup["lowerLiner"],
+  ink: readonly number[],
+) {
+  if (style === "none") return;
+  const [ix, iy] = upper[0];
+  // inward is toward the face's center
+  const inward = Math.sign(0.5 - ix) || 1;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  if (style !== "inner-corner" && style !== "inner-wing") {
+    // tightlined: a crisp line right at the lower lid's edge, in the liner's
+    // ink, or pale to widen the eye
+    // drawn just below the lid's edge: above it is the eye opening, where
+    // the eyeball hides the skin texture
+    const pale = style === "white-waterline";
+    ctx.filter = "blur(0.8px)";
+    ctx.strokeStyle = pale ? "rgba(244,234,232,0.9)" : rgba(ink, 0.92);
+    ctx.lineWidth = (pale ? 0.005 : 0.0045) * SIZE;
+    path(
+      ctx,
+      lower.map(([x, y]): [number, number] => [x, y + 0.0025]),
+    );
+    ctx.stroke();
+  }
+  if (style !== "waterline" && style !== "white-waterline") {
+    // the inner corner: the lash line carried past the corner toward the
+    // nose, dipping down; the wing carries it farther
+    const reach = style === "inner-wing" ? 0.022 : 0.011;
+    ctx.filter = "blur(0.8px)";
+    ctx.strokeStyle = rgba(ink, 0.92);
+    ctx.lineWidth = 0.004 * SIZE;
+    path(ctx, [upper[1], [ix, iy], [ix + inward * reach, iy + reach * 0.55]]);
     ctx.stroke();
   }
   ctx.restore();
@@ -586,14 +723,21 @@ function paintLips(
   ctx.save();
   ctx.filter = "blur(2px)";
   const fill = channel(img, 0, base);
-  if (makeup.lipStyle === "blurred") {
-    // a stain: thin all over, full color pressed into the middle
-    ctx.globalAlpha = bare ? 0.3 : 0.35;
-    aboutMouth(ctx, mouth, 0.9, 0.85);
+  const style = makeup.lipStyle;
+  if (style === "blurred" || style === "gradient") {
+    // a stain: thin all over, full color pressed into the middle; the
+    // gradient lip fades out to bare skin at the edge and deepens inside
+    const gradient = style === "gradient";
+    ctx.globalAlpha = bare ? 0.3 : gradient ? 0.18 : 0.35;
+    aboutMouth(ctx, mouth, gradient ? 0.8 : 0.9, gradient ? 0.75 : 0.85);
     ctx.drawImage(fill, 0, 0);
     ctx.globalAlpha = 1;
     ctx.drawImage(
-      onLips(img, (c) => blob(c, mx, my, width * 0.3, 0.02, hexRgb(base), 0.9)),
+      onLips(img, (c) => {
+        const r = gradient ? 0.36 : 0.3;
+        blob(c, mx, my, width * r, gradient ? 0.026 : 0.02, hexRgb(base), 0.9);
+        if (gradient) blob(c, mx, my, width * 0.2, 0.012, hexRgb(deeper), 0.7);
+      }),
       0,
       0,
     );
@@ -602,13 +746,29 @@ function paintLips(
     ctx.globalAlpha = bare ? 0.6 : 0.85;
     if (overlined) aboutMouth(ctx, mouth, 1.04, 1.04);
     else aboutMouth(ctx, mouth, 0.97, 0.94);
-    ctx.drawImage(fill, 0, 0);
-    if (makeup.lipStyle === "ombre") {
+    // dark edge: the deeper shade everywhere, the lipstick itself inside
+    ctx.drawImage(style === "dark-edge" ? channel(img, 0, deeper) : fill, 0, 0);
+    if (style === "ombre" || style === "dark-edge") {
       // the center lifts toward a lighter shade of the same color
-      const light = mixRgb(hexRgb(base), [255, 226, 220], 0.45);
+      const light =
+        style === "ombre"
+          ? mixRgb(hexRgb(base), [255, 226, 220], 0.45)
+          : hexRgb(base);
+      const r = style === "ombre" ? 0.32 : 0.36;
       ctx.globalAlpha = 1;
       ctx.drawImage(
-        onLips(img, (c) => blob(c, mx, my, width * 0.32, 0.018, light, 0.85)),
+        onLips(img, (c) => blob(c, mx, my, width * r, 0.018, light, 0.85)),
+        0,
+        0,
+      );
+    } else if (style === "two-tone") {
+      // the upper lip in the deeper shade, the lower in the lipstick
+      ctx.globalAlpha = 0.8;
+      ctx.drawImage(
+        onLips(img, (c) => {
+          c.fillStyle = deeper;
+          c.fillRect(0, 0, SIZE, my * SIZE);
+        }),
         0,
         0,
       );
@@ -700,6 +860,50 @@ export function releaseFace(key: string): void {
   faces.release(key);
 }
 
+// [count, spread across the face, spread down the face, size] per freckle
+// style; the band between the cheeks is 1 across, 0.07 tall
+const FRECKLE_SPREAD: Record<
+  Exclude<Makeup["freckles"], "none">,
+  [number, number, number, number]
+> = {
+  light: [45, 1.1, 0.07, 1],
+  lots: [120, 1.1, 0.07, 1],
+  // just the nose bridge and under the eyes
+  bridge: [60, 0.55, 0.04, 1],
+  // sparse over the whole face, forehead to chin
+  scattered: [90, 1.5, 0.4, 1],
+  dense: [240, 1.3, 0.12, 1.3],
+};
+
+// [shadow opacity, hollow height] per contour depth; a sharper contour is a
+// shorter, darker hollow under the cheekbone
+const CONTOUR: Record<Makeup["contour"], [number, number]> = {
+  none: [0, 0.08],
+  soft: [0.2, 0.08],
+  sculpted: [0.4, 0.055],
+  chiseled: [0.55, 0.045],
+};
+
+// placed blush, per style: [outward x, y, rx, ry, strength] spots about
+// each cheek (apples uses the painted cheek mask instead)
+const BLUSH_SPOTS: Record<
+  Exclude<Makeup["blushStyle"], "apples">,
+  [number, number, number, number, number][]
+> = {
+  // swept from the apple up the cheekbone toward the temple
+  draped: [
+    [0, 0, 0.06, 0.04, 1.6],
+    [0.035, -0.045, 0.05, 0.035, 1.4],
+    [0.06, -0.09, 0.035, 0.03, 1.1],
+  ],
+  // high on the cheekbone, out toward the ear
+  lifted: [[0.02, -0.03, 0.07, 0.03, 1.6]],
+  // the tops of the cheeks, joined across the nose below
+  sunburn: [[-0.01, -0.02, 0.06, 0.035, 1.6]],
+  // round, right on the apple
+  doll: [[0, 0.01, 0.045, 0.045, 1.8]],
+};
+
 /** The face texture: skin, contour, blush, shadow, liner, brows, lips, and
  * any beard. */
 export async function paintFace(look: FaceFields, marks: Marks) {
@@ -762,10 +966,25 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     0.08,
   );
   blob(ctx, 0.5, 0.74, 0.03, 0.02, light, 0.12);
+  const [depth, hollow] = CONTOUR[makeup.contour];
+  const shade = makeup.contour === "soft" ? dark : skin.map((v) => v * 0.8);
   for (const c of [lCheek, rCheek]) {
     const out = c[0] > 0.5 ? 1 : -1;
-    blob(ctx, c[0] + out * 0.04, c[1] + 0.05, 0.05, 0.08, dark, 0.2);
+    blob(ctx, c[0] + out * 0.04, c[1] + 0.05, 0.05, hollow, shade, depth);
     blob(ctx, c[0] - out * 0.01, c[1] - 0.045, 0.04, 0.018, light, 0.12);
+    if (makeup.contour === "chiseled") {
+      // the jaw's edge and the sides of the nose too
+      blob(ctx, c[0] + out * 0.03, c[1] + 0.15, 0.05, 0.025, shade, 0.3);
+      blob(
+        ctx,
+        noseTip[0] - out * 0.022,
+        noseTip[1] - 0.06,
+        0.008,
+        0.05,
+        shade,
+        0.3,
+      );
+    }
   }
 
   // blush in the chosen color, a touch deeper on deeper skin
@@ -780,13 +999,39 @@ export async function paintFace(look: FaceFields, marks: Marks) {
       1,
       `#${tone.map((v) => (v | 0).toString(16).padStart(2, "0")).join("")}`,
     );
-    ctx.save();
-    ctx.globalAlpha = { soft: 0.16, medium: 0.28, bold: 0.42 }[
+    const strength = { soft: 0.16, medium: 0.28, bold: 0.42 }[
       makeup.blushStrength
     ];
-    ctx.filter = "blur(22px)";
-    ctx.drawImage(cheekMask, 0, 0);
-    ctx.restore();
+    if (makeup.blushStyle === "apples") {
+      ctx.save();
+      ctx.globalAlpha = strength;
+      ctx.filter = "blur(22px)";
+      ctx.drawImage(cheekMask, 0, 0);
+      ctx.restore();
+    } else {
+      // placed blush: soft spots about each cheek instead of the cheek mask,
+      // which is diffuse, so a little stronger to read the same
+      for (const c of [lCheek, rCheek]) {
+        const out = c[0] > 0.5 ? 1 : -1;
+        for (const [dx, dy, rx, ry, k] of BLUSH_SPOTS[makeup.blushStyle])
+          blob(ctx, c[0] + out * dx, c[1] + dy, rx, ry, tone, strength * k);
+      }
+      if (makeup.blushStyle === "sunburn")
+        blob(ctx, noseTip[0], noseTip[1] - 0.035, 0.07, 0.02, tone, strength);
+    }
+  }
+
+  // bronzer: where the sun would hit, warmed into the skin
+  const bronze = BRONZERS.find((b) => b.id === makeup.bronzer)?.swatch;
+  if (makeup.bronzer !== "none" && bronze) {
+    const tone = mixRgb(hexRgb(bronze), skin, 0.3);
+    for (const c of [lCheek, rCheek]) {
+      const out = c[0] > 0.5 ? 1 : -1;
+      blob(ctx, c[0] + out * 0.06, c[1] - 0.12, 0.05, 0.06, tone, 0.3); // temple
+      blob(ctx, c[0] + out * 0.045, c[1] + 0.04, 0.055, 0.035, tone, 0.3); // under the cheekbone
+      blob(ctx, c[0] + out * 0.03, c[1] + 0.14, 0.05, 0.03, tone, 0.24); // jaw
+    }
+    blob(ctx, 0.5, 0.2, 0.14, 0.05, tone, 0.18); // hairline
   }
 
   // freckles: a sprinkle across the nose bridge and the tops of the cheeks,
@@ -798,13 +1043,13 @@ export async function paintFace(look: FaceFields, marks: Marks) {
       f = (f * 16807) % 2147483647;
       return f / 2147483647;
     };
-    const count = makeup.freckles === "lots" ? 120 : 45;
+    const [count, across, tall, size] = FRECKLE_SPREAD[makeup.freckles];
     for (let i = 0; i < count; i++) {
       // spread across the band between the cheeks, thickest over the nose
       const t = rand() * 2 - 1;
-      const x = noseTip[0] + t * (Math.abs(lCheek[0] - rCheek[0]) / 2) * 1.1;
-      const y = noseTip[1] - 0.05 + (rand() - 0.5) * 0.07 + Math.abs(t) * 0.02;
-      const r = 0.0022 + rand() * 0.0028;
+      const x = noseTip[0] + t * (Math.abs(lCheek[0] - rCheek[0]) / 2) * across;
+      const y = noseTip[1] - 0.05 + (rand() - 0.5) * tall + Math.abs(t) * 0.02;
+      const r = (0.0022 + rand() * 0.0028) * size;
       blob(ctx, x, y, r, r * (0.8 + rand() * 0.4), fleck, 0.35 + rand() * 0.3);
     }
   }
@@ -826,20 +1071,60 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     : HIGHLIGHTERS.find((h) => h.id === makeup.highlight)?.swatch;
   if (makeup.highlight !== "none" && glow) {
     const g = hexRgb(glow);
+    const hs = makeup.highlightStyle;
+    // glazed: everything brighter and broader, a wet sheen over the whole face
+    const k = hs === "glazed" ? 1.5 : 1;
     for (const c of [lCheek, rCheek]) {
       const out = c[0] > 0.5 ? 1 : -1;
-      blob(ctx, c[0] - out * 0.005, c[1] - 0.05, 0.055, 0.02, g, 0.32);
+      if (hs === "beam")
+        blob(ctx, c[0] + out * 0.01, c[1] - 0.05, 0.08, 0.014, g, 0.65);
+      else blob(ctx, c[0] - out * 0.005, c[1] - 0.05, 0.055, 0.02, g, 0.32 * k);
+      // inner glow: a lit inner eye corner
+      if (hs === "inner-glow") {
+        const [ix, iy] = out > 0 ? marks.rLidUpper[0] : marks.lLidUpper[0];
+        blob(ctx, ix - out * 0.004, iy + 0.004, 0.012, 0.01, g, 0.6);
+      }
     }
-    blob(ctx, noseTip[0], noseTip[1] - 0.09, 0.009, 0.06, g, 0.3);
-    blob(
-      ctx,
-      (mouthL[0] + mouthR[0]) / 2,
-      mouthL[1] - 0.035,
-      0.012,
-      0.006,
-      g,
-      0.6,
-    );
+    if (hs !== "beam") {
+      blob(ctx, noseTip[0], noseTip[1] - 0.09, 0.009, 0.06, g, 0.3 * k);
+      blob(
+        ctx,
+        (mouthL[0] + mouthR[0]) / 2,
+        mouthL[1] - 0.035,
+        0.012,
+        0.006,
+        g,
+        0.6,
+      );
+    }
+    if (hs === "glazed") {
+      blob(ctx, 0.5, 0.2, 0.1, 0.05, g, 0.25);
+      blob(ctx, 0.5, 0.73, 0.03, 0.02, g, 0.3);
+    }
+  }
+
+  // aegyo sal: the soft puff under the eye lit up, with its crease below
+  if (makeup.aegyoSal !== "none") {
+    const defined = makeup.aegyoSal === "defined";
+    const puff = mixRgb(skin, [255, 240, 232], defined ? 0.5 : 0.35);
+    const crease = skin.map((v) => v * (defined ? 0.78 : 0.86));
+    ctx.save();
+    ctx.lineCap = "round";
+    for (const lid of [marks.lLidLower, marks.rLidLower]) {
+      const below = (d: number) =>
+        lid.map(([x, y]): [number, number] => [x, y + d]);
+      ctx.filter = "blur(4px)";
+      ctx.strokeStyle = rgba(puff, defined ? 0.8 : 0.6);
+      ctx.lineWidth = (defined ? 0.016 : 0.013) * SIZE;
+      path(ctx, below(0.012));
+      ctx.stroke();
+      ctx.filter = "blur(2px)";
+      ctx.strokeStyle = rgba(crease, defined ? 0.45 : 0.3);
+      ctx.lineWidth = 0.004 * SIZE;
+      path(ctx, below(0.024));
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   const shadowStyle =
@@ -865,10 +1150,17 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   }
   // the lash line on every face: dense lash roots darken the upper lid's
   // edge, which the lash card, foreshortened from the front, can't show
+  const lashInk = hexRgb(
+    LASH_COLORS.find((c) => c.id === makeup.lashColor)?.swatch ?? "#0d0609",
+  );
+  const linerInk = hexRgb(
+    LINER_COLORS.find((c) => c.id === makeup.linerColor)?.swatch ?? "#0e060a",
+  );
+  // (lighter with no liner, so a bare eye does not read as lined)
   ctx.save();
   ctx.filter = "blur(1.5px)";
-  ctx.strokeStyle = "rgba(22,10,12,0.55)";
-  ctx.lineWidth = 0.0035 * SIZE;
+  ctx.strokeStyle = rgba(lashInk, makeup.liner === "none" ? 0.3 : 0.55);
+  ctx.lineWidth = (makeup.liner === "none" ? 0.0025 : 0.0035) * SIZE;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (const lid of [marks.lLidUpper, marks.rLidUpper]) {
@@ -876,8 +1168,13 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     ctx.stroke();
   }
   ctx.restore();
-  paintLiner(ctx, marks.lLidUpper, makeup.liner);
-  paintLiner(ctx, marks.rLidUpper, makeup.liner);
+  paintLiner(ctx, marks.lLidUpper, marks.lLidLower, makeup.liner, linerInk);
+  paintLiner(ctx, marks.rLidUpper, marks.rLidLower, makeup.liner, linerInk);
+  const { lowerLiner } = makeup;
+  paintLowerLiner(ctx, marks.lLidUpper, marks.lLidLower, lowerLiner, linerInk);
+  paintLowerLiner(ctx, marks.rLidUpper, marks.rLidLower, lowerLiner, linerInk);
+  paintLowerLashes(ctx, marks.lLidLower, makeup.lowerLashes, lashInk);
+  paintLowerLashes(ctx, marks.rLidLower, makeup.lowerLashes, lashInk);
 
   let seed = 1234;
   const rand = () => {
@@ -936,12 +1233,20 @@ export function releaseIris(color: string): void {
   irises.release(color);
 }
 
-let lashTexture: THREE.Texture | null = null;
+const lashTextures = new RefCache<THREE.Texture, Makeup["lashes"]>(
+  (_key, style) => paintLashes(style),
+  (t) => t.dispose(),
+  LASHES.length,
+);
 
-/** The one lash texture every doll shares (it never changes). */
-export function sharedLashes(): THREE.Texture {
-  lashTexture ??= paintLashes();
-  return lashTexture;
+/** The lash card texture for a lash style, shared by every doll wearing it;
+ * pair with `releaseLashes`. */
+export function acquireLashes(style: Makeup["lashes"]): THREE.Texture {
+  return lashTextures.acquire(style, style);
+}
+
+export function releaseLashes(style: Makeup["lashes"]): void {
+  lashTextures.release(style);
 }
 
 /** The painted iris's and pupil's radii, in UVs from the texture's center
@@ -1019,13 +1324,27 @@ function paintIris(color: string) {
   return tex;
 }
 
+// [strand count, length share of the card, root width px, strands a clump,
+// extra length toward the outer corner] per lash style
+const LASH: Record<Makeup["lashes"], [number, number, number, number, number]> =
+  {
+    natural: [120, 0.62, 2.0, 4, 0],
+    wispy: [70, 0.7, 1.6, 3, 0.1],
+    full: [200, 0.7, 2.6, 5, 0],
+    doll: [150, 0.85, 2.4, 4, 0],
+    cat: [130, 0.58, 2.0, 4, 0.55],
+    spiky: [60, 0.8, 3.0, 6, 0],
+  };
+
 /** Lash strands: roots at the bottom of the card, tips at the top. */
-function paintLashes() {
+function paintLashes(style: Makeup["lashes"]) {
   const W = 512,
     H = 64;
+  const [count, share, rootWidth, perClump, flick] = LASH[style];
   const { canvas, ctx } = makeCanvas(W, H);
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "rgba(10,5,8,1)";
+  // white strands: the lash material's color is the mascara
+  ctx.fillStyle = "#ffffff";
   let seed = 77;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
@@ -1036,17 +1355,16 @@ function paintLashes() {
   // add_lashes) is short at the inner corner and long at the outer, so the
   // strands only vary a little around most of the card's length; two cards,
   // offset half a strand, fill each other's gaps (x grows to the outer corner)
-  const count = 120;
   for (let i = 0; i < count; i++) {
     const u = (i + rand() * 0.8) / count;
     const x = u * W;
-    const len = H * (0.62 + 0.33 * rand());
-    const clump = Math.floor(i / 4) * 4 + 1.5;
+    const len = Math.min(H, H * (share + 0.33 * rand()) * (1 + flick * u));
+    const clump = Math.floor(i / perClump) * perClump + perClump * 0.4;
     const tipX = x + (clump * (W / count) - x) * 0.6 + (u - 0.25) * 26;
     const tipY = H - len * (0.85 + rand() * 0.15);
     // far wider than a real lash: on screen the card shrinks about 2x, and a
     // strand under a texel wide averages away below the alpha test
-    const root = 2.0 + rand() * 1.0;
+    const root = rootWidth + rand() * 1.0;
     // a tapered curve: the root's width narrowing to a point at the tip
     ctx.beginPath();
     ctx.moveTo(x - root, H);
