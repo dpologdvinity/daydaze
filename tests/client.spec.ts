@@ -5301,6 +5301,25 @@ test("hunger and thirst at 13+: a gentle HUD that a snack and a drink clear", as
     );
   await call("tickNeeds", [1800]);
   await expect(needs).toContainText("Hungry and thirsty");
+  // Hidden in the dressing room, visible again once it closes.
+  await page.getByRole("button", { name: "Dressing room" }).click();
+  await expect(needs).toBeHidden();
+  await page.getByRole("button", { name: "Close dressing room" }).click();
+  await expect(needs).toBeVisible();
+  // Closing dismisses the card until needs clear and build back up.
+  await needs
+    .getByRole("button", { name: "Close food and water needs" })
+    .click();
+  await expect(needs).toHaveCount(0);
+  await call("tickNeeds", [60]);
+  await expect(needs).toHaveCount(0);
+  await call("consumeFood", ["food"]);
+  await call("consumeFood", ["drink"]);
+  await expect(
+    page.getByRole("status").filter({ hasText: /exactly what you needed/ }),
+  ).toBeVisible();
+  await call("tickNeeds", [1800]);
+  await expect(needs).toContainText("Hungry and thirsty");
   await call("consumeFood", ["food"]);
   await call("consumeFood", ["drink"]);
   await expect(needs).toHaveCount(0);

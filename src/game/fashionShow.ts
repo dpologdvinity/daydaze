@@ -6,6 +6,7 @@ import {
   type ColorFamily,
   type Style,
 } from "./closet.ts";
+import { PRIZE_TABLES } from "./prizes.ts";
 import type { GarmentId, Wear, Worn } from "./wardrobe.ts";
 
 export type FashionTheme = {
@@ -106,4 +107,53 @@ export function themeMatch(wear: Wear, theme: FashionTheme): number {
   }
   const score = hits / worn.length + (hasHero ? 0.25 : 0);
   return Math.min(1, score);
+}
+
+/** Crowd vote tally for a Runway Walk. */
+export type Verdict = { slay: number; cute: number; voters: number };
+
+const NPC_VOTERS = 7;
+
+/** Fit score from 0 to 100: 50 crowd, 35 theme match, 15 judges' timing. */
+export function fitScore(
+  verdict: Verdict,
+  match: number,
+  judges: number,
+): number {
+  const denom = 2 * Math.max(verdict.voters, 3);
+  const crowd = Math.max(
+    0,
+    Math.min(1, (2 * verdict.slay + verdict.cute) / denom),
+  );
+  const theme = Math.max(0, Math.min(1, match));
+  const ceiling = PRIZE_TABLES.runway.grades[0];
+  const timing = Math.max(0, Math.min(1, judges / ceiling));
+  return Math.round(50 * crowd + 35 * theme + 15 * timing);
+}
+
+function seededUnit(seed: number, index: number): number {
+  const v = Math.sin((seed + index * 127.1) * 12.9898) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/** Deterministic offline verdict from the four audience figures and three judges. */
+export function npcVerdict(
+  match: number,
+  judges: number,
+  seed: number,
+): Verdict {
+  const theme = Math.max(0, Math.min(1, match));
+  const timing = Math.max(
+    0,
+    Math.min(1, judges / PRIZE_TABLES.runway.grades[0]),
+  );
+  const pSlay = 0.15 + 0.7 * theme;
+  const pCute = 0.5 + 0.4 * timing;
+  let slay = 0;
+  let cute = 0;
+  for (let i = 0; i < NPC_VOTERS; i++) {
+    if (seededUnit(seed, i * 2) < pSlay) slay++;
+    else if (seededUnit(seed, i * 2 + 1) < pCute) cute++;
+  }
+  return { slay, cute, voters: NPC_VOTERS };
 }

@@ -842,7 +842,7 @@ def braid_style(ctx, v, rows=8, seed=11):
 
 
 # triangles a near hair model may have (the far ones about a fifth)
-BUDGET = 7900
+BUDGET = 16000
 
 
 def braid_ribbons(ctx, name, paths, centre, ribbon, locks, tolerance, ridged):

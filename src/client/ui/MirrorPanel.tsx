@@ -37,6 +37,7 @@ import {
   FABRIC_NONE,
   METAL_COLORS,
   STONE_COLORS,
+  metalColor,
 } from "../avatar/human/jewelryParts.ts";
 import { Fragment, useState, type ReactNode } from "react";
 import {
@@ -717,7 +718,7 @@ export function Mirror({
           {worn && (
             <>
               <p className="tiles-label">Metal</p>
-              <Swatches
+              <ColorPicker
                 label="Metal"
                 options={METALS.filter((m) =>
                   ownsJewel("metal", m.id, wardrobe),
@@ -731,7 +732,7 @@ export function Mirror({
               {stoned && stonedPiece?.stone && (
                 <>
                   <p className="tiles-label">{stoneLabel}</p>
-                  <Swatches
+                  <ColorPicker
                     label={
                       stoneLabel === "Color"
                         ? `${jewelGroupInfo?.label ?? "Piece"} color`
@@ -746,7 +747,7 @@ export function Mirror({
                           ? STONE_COLORS[st.id]
                           : stonedPiece.stone === "color"
                             ? FABRIC_NONE
-                            : METAL_COLORS[stoned.metal],
+                            : metalColor(stoned.metal),
                     }))}
                     value={stoned.stone}
                     onPick={(stone) => finish({ stone })}

@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STYLES } from "./closet.ts";
 import { GARMENTS } from "./wardrobe.ts";
-import { THEMES, themeMatch, themeOfWeek } from "./fashionShow.ts";
+import {
+  fitScore,
+  npcVerdict,
+  THEMES,
+  themeMatch,
+  themeOfWeek,
+} from "./fashionShow.ts";
 
 const GARMENT_IDS = new Set<string>(GARMENTS.map((g) => g.id));
 const STYLE_SET = new Set<string>(STYLES);
@@ -93,5 +99,35 @@ test("themeMatch scores hero dress, off-theme fit, half match, and all-black", (
       allBlack,
     ),
     0.5,
+  );
+});
+
+test("fitScore covers zero, max, and the three-voter floor", () => {
+  assert.equal(fitScore({ slay: 0, cute: 0, voters: 0 }, 0, 0), 0);
+  assert.equal(fitScore({ slay: 7, cute: 0, voters: 7 }, 1, 11), 100);
+
+  // One Slay from one voter scores as if three voted (2 / 6 = 1/3 -> 50/3 ≈ 17).
+  const oneVoter = fitScore({ slay: 1, cute: 0, voters: 1 }, 0, 0);
+  const threeVoters = fitScore({ slay: 1, cute: 0, voters: 3 }, 0, 0);
+  assert.equal(oneVoter, threeVoters);
+  assert.equal(oneVoter, 17);
+});
+
+test("npcVerdict is deterministic with 7 voters and favors higher theme match", () => {
+  const a = npcVerdict(0.8, 9, 12345);
+  const b = npcVerdict(0.8, 9, 12345);
+  assert.deepEqual(a, b);
+  assert.equal(a.voters, 7);
+  assert.ok(a.slay + a.cute <= 7);
+
+  let lowSlays = 0;
+  let highSlays = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    lowSlays += npcVerdict(0.1, 9, seed).slay;
+    highSlays += npcVerdict(0.9, 9, seed).slay;
+  }
+  assert.ok(
+    highSlays > lowSlays,
+    `expected highSlays (${highSlays}) > lowSlays (${lowSlays})`,
   );
 });

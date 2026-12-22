@@ -5,6 +5,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import "./phone.css";
 import { needLabel } from "../../../game/food/needs.ts";
+import { CloseIcon } from "../icons.tsx";
 import {
   clearToast,
   eatHeld,
@@ -26,6 +27,7 @@ export function FoodHud() {
   const food = useSyncExternalStore(onFoodChange, getFoodState);
   // the high meter publishes nothing as it fades, so the timer samples it
   const [weedy, setWeedy] = useState(weedFelt);
+  const [dismissed, setDismissed] = useState(false);
 
   // Couriers land while the phone is closed too, so the clock runs here.
   useEffect(() => {
@@ -52,14 +54,26 @@ export function FoodHud() {
 
   const held = food.held;
   const heading = needLabel(food.needs, weedy);
+  // Once needs clear, let the next round of hunger or thirst announce itself.
+  if (heading === null && dismissed) setDismissed(false);
   return (
     <div className="food-tray">
       <p className="food-toast" role="status" aria-live="polite">
         {food.toast ?? ""}
       </p>
-      {heading && (
+      {heading && !dismissed && (
         <section className="food-needs" aria-label="Food and water needs">
-          <strong>{heading}</strong>
+          <div className="food-needs-head">
+            <strong>{heading}</strong>
+            <button
+              type="button"
+              className="food-needs-close"
+              aria-label="Close food and water needs"
+              onClick={() => setDismissed(true)}
+            >
+              <CloseIcon />
+            </button>
+          </div>
           <label>
             Hunger{" "}
             <meter

@@ -227,38 +227,30 @@ for (const [name, at, center, button] of [
     const start = page.getByRole("button", { name: button }).first();
     const before = await spot(page);
     await start.click({ timeout: 120_000 });
-    // the player and the camera come round to the venue, not off at the
-    // city's origin. A miss throws with where they were: expect.poll retries
-    // a throw until its timeout, so a transient sample does not fail it
-    await expect
-      .poll(
-        async () => {
-          const at = await spot(page);
-          const ok =
-            near(at.player, center[0], center[1], 40) &&
-            near(at.cam, center[0], center[1], 60) &&
-            at.hold === "museum" &&
-            // the show or tour has taken the camera: it left where it was
-            Math.hypot(...at.cam.map((v, i) => v - before.cam[i])) > 0.5;
-          if (!ok) {
-            const touring = await page
-              .getByRole("button", { name: "Back to the hall" })
-              .count();
-            const interiors = await canvas.getAttribute("data-interiors");
-            throw new Error(
-              JSON.stringify({
-                at,
-                before,
-                touring,
-                interiors,
-                warnings: warnings.slice(-8),
-              }),
-            );
-          }
-          return true;
-        },
-        { timeout: 90_000 },
-      )
-      .toBe(true);
+    // The exhibit panel can open before the camera takes its first tour
+    // frame. Retry the assertion and keep the final state if it times out.
+    await expect(async () => {
+      const at = await spot(page);
+      const ok =
+        near(at.player, center[0], center[1], 40) &&
+        near(at.cam, center[0], center[1], 60) &&
+        at.hold === "museum" &&
+        Math.hypot(...at.cam.map((v, i) => v - before.cam[i])) > 0.5;
+      if (!ok) {
+        const touring = await page
+          .getByRole("button", { name: "Back to the hall" })
+          .count();
+        const interiors = await canvas.getAttribute("data-interiors");
+        throw new Error(
+          JSON.stringify({
+            at,
+            before,
+            touring,
+            interiors,
+            warnings: warnings.slice(-8),
+          }),
+        );
+      }
+    }).toPass({ timeout: 90_000 });
   });
 }

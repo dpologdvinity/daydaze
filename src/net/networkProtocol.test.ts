@@ -3,6 +3,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  JEWELRY_SLOTS,
+  NO_JEWELRY,
+  decodeJewelry,
+  encodeJewelry,
+  piecesFor,
+  wearPiece,
+} from "../game/jewelry.ts";
+import {
   DEFAULT_FACE,
   DEFAULT_LOOK,
   DEFAULT_MAKEUP,
@@ -435,6 +443,31 @@ test("makeup with all four custom RGB colors is a valid look field", () => {
   assert.equal(isLookShape({ ...DEFAULT_LOOK, makeup: code }), true);
   assert.equal(
     isLookShape({ ...DEFAULT_LOOK, makeup: `${code}${code}` }),
+    false,
+  );
+  assert.equal(
+    isLookShape({ ...DEFAULT_LOOK, hairStyle: "x".repeat(49) }),
+    false,
+  );
+});
+
+test("full jewelry with custom RGB colors on every slot is a valid look field", () => {
+  let all = NO_JEWELRY;
+  for (const slot of JEWELRY_SLOTS) {
+    const last = piecesFor(slot.kind).at(-1);
+    assert.ok(last);
+    all = wearPiece(all, slot.id, {
+      piece: last.id,
+      metal: "#123456",
+      stone: "#abcdef",
+    });
+  }
+  const code = encodeJewelry(all);
+  assert.ok(code.length > 48, "exceeds ordinary field limit");
+  assert.deepEqual(decodeJewelry(code), all);
+  assert.equal(isLookShape({ ...DEFAULT_LOOK, jewelry: code }), true);
+  assert.equal(
+    isLookShape({ ...DEFAULT_LOOK, jewelry: `${code}${code}` }),
     false,
   );
   assert.equal(
