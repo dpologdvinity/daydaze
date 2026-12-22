@@ -803,7 +803,7 @@ test("brow sliders ride as a four-letter code; looks without one wear the design
     fullness: 0,
     length: 0,
   });
-  for (const bad of ["", "abc", "abcde", "abcz", "ab1d", 4, null])
+  for (const bad of ["", "abc", "abcde", "buzz", "ab1d", 4, null])
     assert.equal(decodeBrowTune(bad), null, String(bad));
   assert.equal(validateLook({ ...DEFAULT_LOOK, browTune: code }), true);
   assert.equal(validateLook({ ...DEFAULT_LOOK, browTune: "zzzz" }), false);
