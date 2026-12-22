@@ -50,13 +50,14 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
-#   lift:   metres of clearance every vertex keeps above the skin, measured
+#   lift:   meters of clearance every vertex keeps above the skin, measured
 #           along the skin's normal and eased into the vertices around it,
 #           for fringes sculpted to lie on another forehead (clear_of_skin's
 #           radial push misses a brow the hair hangs in front of)
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
 #           only the loose islands whose middle lies in one of them, to cut
-#           one head of hair out of a mesh that merged several
+#           one head of hair out of a mesh that merged several (filters kept
+#           pieces only, not head/ref meshes used for fitting)
 #   drop:   name fragments of meshes or materials to leave out (a mannequin's
 #           eyes, a stray backdrop card)
 #   cap:    name fragments of scalp-cap meshes: a matte, opaque material
