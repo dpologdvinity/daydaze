@@ -31,6 +31,7 @@ import {
   EYE_COLORS,
   decodeFace,
   encodeFace,
+  FACE_SLIDERS,
   faceOf,
   seededFace,
   seededMakeup,
@@ -91,7 +92,7 @@ test("individual nose, mouth and chin adjustments round-trip with custom eyes", 
   const code = encodeFace(face);
   assert.deepEqual(decodeFace(code), face);
   assert.ok(code.length <= 32, "fits the multiplayer field limit");
-  assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}~abc`), null);
+  assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}~`), null);
   assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}~abcdef~abcdef`), null);
 });
 
@@ -790,6 +791,40 @@ test("strangers wear a spread of glasses: frames, colors and sunglasses", () => 
   assert.ok(frames.size >= 6, `${frames.size} frames`);
   assert.ok(colors.size >= 6, `${colors.size} frame colors`);
   assert.ok(shades >= 20, `${shades} strangers in sunglasses`);
+});
+
+// The fine sliders grew from 6 to 14 letters; saves from before keep decoding
+// with the newer sliders at 0, and trailing zeros are not written.
+test("a face code with the older, shorter fine sliders still decodes", () => {
+  const old = `${encodeFace(DEFAULT_FACE)}~m${"k".repeat(5)}`;
+  assert.deepEqual(decodeFace(old), { ...DEFAULT_FACE, noseLength: 0.2 });
+  const padded = `${encodeFace(DEFAULT_FACE)}~m${"k".repeat(13)}`;
+  assert.deepEqual(decodeFace(padded), decodeFace(old));
+  assert.equal(
+    decodeFace(`${encodeFace(DEFAULT_FACE)}~${"k".repeat(15)}`),
+    null,
+  );
+  assert.equal(
+    decodeFace(`${encodeFace(DEFAULT_FACE)}~m${"k".repeat(4)}v`),
+    null,
+  );
+});
+
+test("every face slider round-trips and the code stays within the wire limit", () => {
+  const face = { ...DEFAULT_FACE };
+  for (const [i, s] of FACE_SLIDERS.entries()) face[s.id] = i % 2 ? -0.7 : 0.9;
+  assert.deepEqual(decodeFace(encodeFace(face)), face);
+  assert.ok(encodeFace(face).length <= 32);
+  // zeros after the last used slider are dropped
+  assert.equal(
+    encodeFace({ ...DEFAULT_FACE, noseLength: 0.2 }),
+    `${encodeFace(DEFAULT_FACE)}~m`,
+  );
+  // trailing zeros also shorten a face code with a custom iris color
+  const iris = { ...face, eyeColor: "#123abc", cheekFullness: 0 };
+  iris.eyeHeight = 0;
+  iris.foreheadHeight = 0;
+  assert.ok(encodeFace(iris).length <= 32);
 });
 
 test("brow sliders ride as a four-letter code; looks without one wear the design as drawn", () => {
