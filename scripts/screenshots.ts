@@ -4679,6 +4679,22 @@ const SHOTS: {
       await lenses.scrollIntoViewIfNeeded();
     },
   },
+  // Character Lab (?lab=character)
+  {
+    name: "character-lab",
+    query: "lab=character&quality=low",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForSelector("main.character-lab", { timeout: 60_000 });
+      await page.waitForFunction(
+        () =>
+          document.querySelector("canvas")?.dataset.labReady === "true" ||
+          Number(document.querySelector("canvas")?.dataset.frames) >= 10,
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
   {
     name: "zoom-room",
     query: "room=salon",
