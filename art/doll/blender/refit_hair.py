@@ -92,7 +92,7 @@ VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
 # HAIR_FULL=2000 (build into another DOLL_OUT, then copy each hair-<id>[-m].glb
 # over as hair-<id>[-m]-lo.glb) makes a hand-built far twin for the two densest
 # sculpts, whose automatic fifth would cost 6.4k and 3.1k triangles per doll
-FULL = int(os.environ.get("HAIR_FULL", "40000"))
+FULL = int(os.environ["HAIR_FULL"]) if "HAIR_FULL" in os.environ else math.inf
 V09 = "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--a2464"
 
 
@@ -113,15 +113,15 @@ def msa(folder, **extra):
     on one spec-gloss atlas (Blender's importer wires its diffuse to Base
     Color), cm, y up, grown on a `Sclup` scalp mesh. The scalp hugs the skull
     they were made on, so it fits them to ours, and stays under the curls as
-    an opaque cap in its own root texture. Each strand keeps its turns on
-    fewer rows (`ribbons`), and it is lifted 3 mm off the skin."""
+    an opaque cap in its own root texture. Each strand keeps all its rows,
+    and it is lifted 3 mm off the skin."""
     return {
         "src": f"hair-sketchfab-motionstudioarts-{folder}",
         "ref": ["Sclup"],
         "cap": ["Sclup"],
         "tris": FULL,
         "lift": 0.003,
-        "ribbons": (0.002, 1.0, 1),
+        "textures": True,
         **extra,
     }
 
@@ -208,10 +208,10 @@ STYLES: dict[str, dict] = {
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
     # MotionStudioArts, CC-BY: four curly cuts (msa())
-    "curl-shag": msa("free-curly-hairs-01-b075e", thin=0.25, tris=24000),
-    "spiral-curls": msa("small-brown-curly-hairs-05-5d92e", thin=0.2, tris=24000),
-    "curl-halo": msa("black-short-curl-hairs-06-0f77a", thin=0.35, tris=24000),
-    "frizz-curls": msa("curly-hairs-brown-04-3b343", thin=0.6, tris=24000),
+    "curl-shag": msa("free-curly-hairs-01-b075e"),
+    "spiral-curls": msa("small-brown-curly-hairs-05-5d92e"),
+    "curl-halo": msa("black-short-curl-hairs-06-0f77a"),
+    "frizz-curls": msa("curly-hairs-brown-04-3b343"),
     # miccall, CC-BY: "Female hairs", nine sculpted heads of hair in one
     # scene (cm, y up, no head), each with its own baked color texture (no
     # alpha, no normal map). Each style keeps one mesh by its glTF object
@@ -228,7 +228,7 @@ STYLES: dict[str, dict] = {
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
 }
 
-TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))
+TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf
 ALPHA_LEVELS = 15
 # the band of the crown that fits a model to our head, metres from the top
 CROWN = 0.07
