@@ -4,11 +4,16 @@ import { OrbitControls } from "@react-three/drei";
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { bodyScales, type BodyShape } from "../../game/body.ts";
 import { faceHeightOf } from "../../game/cameraZoom.ts";
 import { bodyOf, type Look, type SwimLook } from "../../game/look.ts";
 import type { View } from "../world/CameraRig.tsx";
 import { HumanDoll } from "./human/HumanDoll.tsx";
+import { useKeyPan } from "./useKeyPan.ts";
+
+/** How far (meters) the view may pan from where the doll was framed. */
+const PAN_LIMIT = 1.5;
 
 function PreviewReady() {
   const gl = useThree((s) => s.gl);
@@ -24,11 +29,14 @@ export function DressingStudio({
   body,
   swim,
   view,
+  frozen,
 }: {
   look: Look;
   body: BodyShape;
   swim: SwimLook | null;
   view: View;
+  /** Holds the doll's pose still (the drawer's "Freeze pose" button). */
+  frozen: boolean;
 }) {
   const scene = useMemo(() => new THREE.Scene(), []);
   const camera = useMemo(
@@ -41,6 +49,7 @@ export function DressingStudio({
   const get = useThree((s) => s.get);
   const invalidate = useThree((s) => s.invalidate);
   const stage = useRef({ width: 1, height: 1, bottom: 0 });
+  const controls = useRef<OrbitControlsImpl>(null);
   const close = view === "face" || view === "detail";
   const height = bodyScales(body).height;
   const targetY = close
@@ -57,6 +66,10 @@ export function DressingStudio({
     camera.updateProjectionMatrix();
     invalidate();
   }, [camera, close, height, targetY, invalidate]);
+
+  const home = useMemo(() => new THREE.Vector3(...target), [target]);
+
+  useKeyPan(controls, camera, home, PAN_LIMIT);
 
   useEffect(() => {
     const enabled = get().events.enabled;
@@ -123,6 +136,8 @@ export function DressingStudio({
       <Suspense fallback={null}>
         <HumanDoll
           own
+          still
+          frozen={frozen}
           look={look}
           body={body}
           swim={swim}
@@ -132,6 +147,7 @@ export function DressingStudio({
         <PreviewReady />
       </Suspense>
       <OrbitControls
+        ref={controls}
         camera={camera}
         domElement={gl.domElement}
         target={target}

@@ -248,7 +248,7 @@ export const CREDITS: readonly {
         license: "Per Meshy terms for paid plans",
         url: "https://www.meshy.ai/terms-of-use",
         usedFor:
-          "Generated for Daydaze: Filipino food, museum pieces, mangos, festival props, merch, paintings and posters, and Starboard Marina's boardwalk gateway, sail monument, tide gauge and inshore catch trophy, the Glow Bowl trophy, the Velvet Room's scalloped bar, crescent banquette and moon crown (art/velvet-room/), the amusement park's Starlight Coaster roof crest and queue portal, midway mango comet cart, Kiddie Land star signal and Starship marquee sculpture, the feather bar, star pergola, brass wall sculpture and sunburst fireplace of The Skylark, Jazz Club and Back Room, decor in the Starlight Galleria (a runway arch and halo pedestals), the Vinyl Vault (a sound crown), the Espresso Lab (a roaster) and Sucre (a ribbon counter), the decor of Petal & Stem, Thrift Temple and Rewind Video (botanical fan, clothing rail and laserdisc display), the waterfront (Beachside's conch showers and shell seats on the boardwalk deck, and Lagoon Links' black-pearl shell and copper shell cup), skyline B's towers (the Vesper Hotel's copper-leaf canopy and catalpa roof planters, the Skydeck's roof pavilion and obsidian bloom), Gallery 44's hanging mobile and sculpture, and the decor of Club Pulse, Orbit, The Violet Hour and La Noche (DJ booth, entry portal, light crown, lounge island, orrery pendant, vitrine and stage proscenium), and the trophy displays in Karaoke, the Speedway, the Boardwalk Arcade, Surf Shack, the Skatepark and the Catwalk, and the decor of Little Manila's venues (Kamayan Hall's bamboo proscenium, feast centerpiece and cook-off trophy, the Halo-Halo Haus facade crown and the Purple Pandesal window display), and the East District streets (a patchwork canopy and a pointed awning on Little Manila's food street, the night market's moon gate and a lantern finial on the Jade Tea House roof), and skyline A's rooftops and facades (the Arcade Square's botanical finials and celestial bay, the Glass Tower's orrery crown and comet spire, the Museo's moon glass cupola and terrace sundial, the Exchange Block's ziggurat and frieze); the textures of the barong, Filipiniana top, football jersey, track, bomber and varsity jackets, painted onto free closet garments (art/doll/blender/src/meshy/).",
+          "Generated for Daydaze: Filipino food, museum pieces, mangos, festival props, merch, paintings and posters, Mermaid Cove's coral gate, shell throne, wave fountain and pearl lanterns, and Starboard Marina's boardwalk gateway, sail monument, tide gauge and inshore catch trophy, the Glow Bowl trophy, the Velvet Room's scalloped bar, crescent banquette and moon crown (art/velvet-room/), the amusement park's Starlight Coaster roof crest and queue portal, midway mango comet cart, Kiddie Land star signal and Starship marquee sculpture, the feather bar, star pergola, brass wall sculpture and sunburst fireplace of The Skylark, Jazz Club and Back Room, decor in the Starlight Galleria (a runway arch and halo pedestals), the Vinyl Vault (a sound crown), the Espresso Lab (a roaster) and Sucre (a ribbon counter), the decor of Petal & Stem, Thrift Temple and Rewind Video (botanical fan, clothing rail and laserdisc display), the waterfront (Beachside's conch showers and shell seats on the boardwalk deck, and Lagoon Links' black-pearl shell and copper shell cup), skyline B's towers (the Vesper Hotel's copper-leaf canopy and catalpa roof planters, the Skydeck's roof pavilion and obsidian bloom), Gallery 44's hanging mobile and sculpture, and the decor of Club Pulse, Orbit, The Violet Hour and La Noche (DJ booth, entry portal, light crown, lounge island, orrery pendant, vitrine and stage proscenium), and the trophy displays in Karaoke, the Speedway, the Boardwalk Arcade, Surf Shack, the Skatepark and the Catwalk, and the decor of Little Manila's venues (Kamayan Hall's bamboo proscenium, feast centerpiece and cook-off trophy, the Halo-Halo Haus facade crown and the Purple Pandesal window display), and the East District streets (a patchwork canopy and a pointed awning on Little Manila's food street, the night market's moon gate and a lantern finial on the Jade Tea House roof), and skyline A's rooftops and facades (the Arcade Square's botanical finials and celestial bay, the Glass Tower's orrery crown and comet spire, the Museo's moon glass cupola and terrace sundial, the Exchange Block's ziggurat and frieze); the textures of the barong, Filipiniana top, football jersey, track, bomber and varsity jackets, painted onto free closet garments (art/doll/blender/src/meshy/).",
       },
       {
         title: "Animated Flying Fluttering Butterfly Loop",
@@ -1657,7 +1657,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/hair01.html",
         usedFor:
-          "The Braided pigtails hairstyle, fitted to our heads as a MakeHuman proxy (art/doll/blender/doll_hair.py).",
+          "The Twin braids hairstyle, fitted to our heads as a MakeHuman proxy with its own braid texture greyed for tinting (art/doll/blender/doll_hair.py).",
       },
       {
         title: "Hair Bun Brown",
@@ -1684,12 +1684,12 @@ export const CREDITS: readonly {
           "The Blunt bob hairstyle, fitted to our heads as a MakeHuman proxy (art/doll/blender/doll_hair.py).",
       },
       {
-        title: "French Braid Variation",
+        title: "French Braid Variation and Unkempt French Braid",
         author: "Elvaerwyn",
         license: "CC0 1.0",
         url: "https://static.makehumancommunity.org/assets/assetpacks/hair01.html",
         usedFor:
-          "The French braid hairstyle, fitted to our heads as a MakeHuman proxy (art/doll/blender/doll_hair.py).",
+          "The French braid and Messy French braid hairstyles, fitted to our heads as MakeHuman proxies with their own braid texture greyed for tinting (art/doll/blender/doll_hair.py).",
       },
       {
         title: "BobCut Hair",
@@ -1722,6 +1722,14 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/hair03.html",
         usedFor:
           "The Layered waves and Fringed lob hairstyles, fitted to our heads as MakeHuman proxies (art/doll/blender/doll_hair.py).",
+      },
+      {
+        title: "Hair 13 (after ucupumar)",
+        author: "culturalibre, after ucupumar",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/hair03.html",
+        usedFor:
+          "The Spiky high pony hairstyle, fitted to our heads as a MakeHuman proxy (art/doll/blender/doll_hair.py); original model by ucupumar on BlendSwap (https://www.blendswap.com/blend/15262, CC-BY).",
       },
       {
         title: "French Bob (Blonde)",
@@ -2341,7 +2349,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/female-hairs-0a391b6508a241f4b0b399f403ee4602",
         usedFor:
-          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair cards fitted to our heads, the atlas greyed so hair color tints it (art/doll/blender/refit_hair.py).",
+          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads, the texture grayed so hair color tints it; the hime cut and straight with bangs keep the whole sculpt and its own baked texture (art/doll/blender/refit_hair.py).",
       },
       {
         title: "FREE 21 Realtime man Hairstyles collection",
