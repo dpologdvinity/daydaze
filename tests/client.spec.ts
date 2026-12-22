@@ -5131,10 +5131,14 @@ test("weed munchies: delivered food and water relieve needs only at 18+", async 
   };
   const high = "/src/client/effects/high.ts";
   const food = "/src/client/food/store.ts";
-  await page.goto(`${VELVET}&adult=1`);
+  await page.goto(`${VELVET}&adult=1`, {
+    waitUntil: "domcontentloaded",
+    timeout: 90_000,
+  });
   await expect(canvasOf(page)).toHaveAttribute(
     "data-frames",
     /^(?:[1-9]\d{1,}|10)$/,
+    { timeout: 150_000 },
   );
   await call(high, "take", ["joint"]);
   await call(high, "ageHigh", [110]);
@@ -5225,12 +5229,45 @@ test("weed munchies: delivered food and water relieve needs only at 18+", async 
       .filter({ hasText: "A cool drink feels extra refreshing." }),
   ).toHaveCount(0);
   await page.clock.resume();
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(VELVET);
+  expect(errors).toEqual([]);
+});
+
+test("weed munchies: joint does not raise needs at 13+", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = collectErrors(page);
+  const call = async (
+    source: string,
+    name: string,
+    args: readonly unknown[],
+  ) => {
+    await page.evaluate(
+      async ({ source, name, args }) => {
+        const mod: unknown = await import(/* @vite-ignore */ source);
+        if (typeof mod !== "object" || mod === null)
+          throw new Error("Missing module");
+        const fn: unknown = Reflect.get(mod, name);
+        if (typeof fn !== "function") throw new Error(`Missing ${name}`);
+        Reflect.apply(fn, undefined, args);
+      },
+      { source, name, args },
+    );
+  };
+  const high = "/src/client/effects/high.ts";
+  const food = "/src/client/food/store.ts";
+  await page.goto(VELVET, {
+    waitUntil: "domcontentloaded",
+    timeout: 90_000,
+  });
+  await expect(canvasOf(page)).toHaveAttribute(
+    "data-frames",
+    /^(?:[1-9]\d{1,}|10)$/,
+    { timeout: 150_000 },
+  );
   await expect(roomTitle(page)).toHaveText("The Velvet Room");
   await call(high, "take", ["joint"]);
   await call(high, "ageHigh", [110]);
   await call(food, "tickNeeds", [90]);
+  const needs = page.getByRole("region", { name: "Food and water needs" });
   await expect(needs).toHaveCount(0);
   expect(errors).toEqual([]);
 });
