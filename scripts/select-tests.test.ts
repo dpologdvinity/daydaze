@@ -574,7 +574,7 @@ test("importersIn drops an import query", () => {
   assert.deepEqual(importers("src/b.ts"), ["src/a.ts"]);
 });
 
-test("art/ scripts not loaded by any test run no browser tests", () => {
+test("art/ scripts are excluded by docs-only filtering", () => {
   assert.deepEqual(
     selectTests(["art/doll/blender/refit_hair.py"], MAP, none, false, {
       smoke: true,
@@ -594,14 +594,17 @@ test("art/ scripts not loaded by any test run no browser tests", () => {
   );
 });
 
-test("unmapped public/models/doll/ assets run the avatar smoke set when smoke is on", () => {
+test("unmapped doll and closet assets run the avatar smoke set when smoke is on", () => {
   const avatarMap: TestMapEntry[] = [
     ...Array.from({ length: 12 }, (_, i) => ({
       title: `avatar test ${String(i).padStart(2, "0")}`,
       files: [
         "src/client/App.tsx",
         "src/client/avatar/human/HumanDoll.tsx",
-        ...(i < 3 ? ["src/client/avatar/human/hair.ts"] : []),
+        // tests 10 and 11 load the most doll/closet assets (ranked first)
+        ...(i >= 10
+          ? ["public/models/doll/body.glb", "public/closet/hair-a.webp"]
+          : []),
       ],
     })),
     ...Array.from({ length: 8 }, (_, i) => ({
@@ -609,6 +612,7 @@ test("unmapped public/models/doll/ assets run the avatar smoke set when smoke is
       files: ["src/client/App.tsx", "src/game/weed.ts"],
     })),
   ];
+  const lines: string[] = [];
   const pick = selectTests(
     [
       "art/doll/blender/refit_hair.py",
@@ -618,17 +622,45 @@ test("unmapped public/models/doll/ assets run the avatar smoke set when smoke is
     avatarMap,
     none,
     false,
-    { smoke: true },
+    { smoke: true, log: (l) => lines.push(l) },
   );
-  assert.equal(pick.kind, "some");
+  if (pick.kind !== "some") assert.fail(`expected some, got ${pick.kind}`);
   assert.equal(pick.titles.length, 10);
-  // highest avatar reach comes first, unrelated test is excluded
-  assert.ok(pick.titles.includes("avatar test 00"));
+  // tests with the most doll/closet assets win; unrelated tests are excluded
+  assert.ok(pick.titles.includes("avatar test 10"));
+  assert.ok(pick.titles.includes("avatar test 11"));
+  assert.ok(!pick.titles.includes("avatar test 08"));
+  assert.ok(!pick.titles.includes("avatar test 09"));
   assert.ok(!pick.titles.includes("weed munchies: unrelated test 0"));
-  // without smoke enabled, unmapped doll assets still fall back to all
+  assert.deepEqual(lines, [
+    "public/models/doll/hair-new.glb, public/closet/hair-new.webp: not in the map; avatar smoke set of 10 tests",
+  ]);
+  // public/closet/ alone also uses the avatar smoke set when smoke is on
+  assert.equal(
+    selectTests(["public/closet/hair-new.webp"], avatarMap, none, false, {
+      smoke: true,
+    }).kind,
+    "some",
+  );
+  // without smoke enabled, unmapped doll and closet assets fall back to all
   assert.equal(
     selectTests(["public/models/doll/hair-new.glb"], avatarMap, none, false)
       .kind,
+    "all",
+  );
+  assert.equal(
+    selectTests(["public/closet/hair-new.webp"], avatarMap, none, false).kind,
+    "all",
+  );
+  // mixed with an unmapped non-avatar public/ file, falls back to all
+  assert.equal(
+    selectTests(
+      ["public/models/doll/hair-new.glb", "public/models/unknown.glb"],
+      avatarMap,
+      none,
+      false,
+      { smoke: true },
+    ).kind,
     "all",
   );
   // without any avatar tests in the map, smoke falls back to all

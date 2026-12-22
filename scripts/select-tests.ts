@@ -8,19 +8,20 @@
 // It prints "all", "none", or a regular expression for Playwright's grep
 // (PW_GREP in playwright.config.ts). Anything the map can't vouch for runs the
 // full suite: no map, a changed file outside src/, public/ and server/, a
-// public/ file no recorded test loaded, a src/ file none loaded and no
-// importer vouches for, a file a spec outside the selection imports, and test
-// infrastructure (tests/, the Playwright configs and workflow). Four things
-// narrow it: a new src/ module runs the tests of the modules that import it;
-// an edited client or dream-city spec runs its own tests; a file the app
-// mounts for every test but few exercise (src/{client,game}/city/) runs a
-// smoke set of the tests that load most of the city; and unmapped
-// public/models/doll/ and public/closet/ assets run a small avatar smoke set
-// when smoke selection is on. Three kinds of change are exempt: package.json and package-lock.json
-// (the same policy as Dependabot PRs) unless a package that runs the tests
-// changed version, server/ files no test loaded, and art/ files (offline build
-// scripts) no test loaded. main always runs the full suite, so a test a
-// selection misses still fails right after the merge.
+// public/ file no recorded test loaded (except unmapped avatar assets when
+// smoke is on), a src/ file none loaded and no importer vouches for, a file a
+// spec outside the selection imports, and test infrastructure (tests/, the
+// Playwright configs and workflow). Four things narrow it: a new src/ module
+// runs the tests of the modules that import it; an edited client or dream-city
+// spec runs its own tests; a file the app mounts for every test but few
+// exercise (src/{client,game}/city/) runs a smoke set of the tests that load
+// most of the city; and unmapped public/models/doll/ and public/closet/ assets
+// run a small avatar smoke set when smoke selection is on. Two kinds of change
+// are exempt: package.json and package-lock.json (the same policy as Dependabot
+// PRs) unless a package that runs the tests changed version, and server/ files
+// no test loaded. (art/ and .py files are already excluded by docs-only.ts.)
+// main always runs the full suite, so a test a selection misses still fails
+// right after the merge.
 //
 // With BASE_REV set (the PR's base commit), the CLI reads package.json and
 // package-lock.json at that revision to see whether the toolchain moved.
@@ -63,11 +64,24 @@ const AVATAR_ASSET_DIRS: readonly string[] = [
   "public/closet/",
 ];
 
-/** Source directory used to pick the avatar smoke set. */
+/** Source directory whose presence makes a test eligible for avatar smoke. */
 const AVATAR_SMOKE_DIR = "src/client/avatar/";
 
-/** How many avatar smoke tests run for unmapped public/models/doll/ assets. */
+/** How many avatar smoke tests run for unmapped doll/closet assets. */
 const AVATAR_SMOKE_SIZE = 10;
+
+/** Returns up to `limit` candidates ranked by loaded-file count under `dirs`. */
+function topByReach(
+  candidates: readonly TestMapEntry[],
+  dirs: readonly string[],
+  limit: number,
+): TestMapEntry[] {
+  const reach = (t: TestMapEntry) =>
+    t.files.filter((f) => dirs.some((d) => f.startsWith(d))).length;
+  return [...candidates]
+    .sort((a, b) => reach(b) - reach(a) || a.title.localeCompare(b.title))
+    .slice(0, limit);
+}
 
 /** Dependency manifests: a bump rarely changes what the browser renders. */
 const isDependencyFile = (f: string): boolean =>
@@ -165,9 +179,9 @@ export function isDependencyOnly(
 export interface RepoContext {
   /** Called with one line per changed file saying which tests it reaches. */
   log?: (line: string) => void;
-  /** Allow the smoke set for city files every test loads. Only the browser
-   * workflow's selection asks for it: the merge train and catch-up footprints
-   * must keep every test a change could interact with. */
+  /** Allow smoke sets for broad city files and unmapped doll/closet assets.
+   * Only the browser workflow's selection asks for it: the merge train and
+   * catch-up footprints must keep every test a change could interact with. */
   smoke?: boolean;
   /** The src/ and server/ modules that import `file`. */
   importers?: (file: string) => readonly string[];
@@ -268,24 +282,17 @@ export function selectTests(
           for (const t of list) titles.add(t);
     }
     const users = map.filter((t) => t.files.includes(f));
-    // the Worker and offline art scripts are not served to the browser: unless
-    // a test loaded the file (the client imports server/src/chatFilter.ts), it
-    // cannot change a test
+    // the Worker is not served to the browser: unless a test loaded the file
+    // (the client imports server/src/chatFilter.ts), it cannot change a test
     const isServer = f.startsWith("server/");
-    const isArt = f.startsWith("art/");
-    if (
-      !isServer &&
-      !isArt &&
-      !f.startsWith("src/") &&
-      !f.startsWith("public/")
-    )
+    if (!isServer && !f.startsWith("src/") && !f.startsWith("public/"))
       return { kind: "all", reason: `${f} is not game code` };
     if (users.length === 0) {
       // the map has never seen it (a new module): follow its importers. A
-      // server/ or art/ file nothing browser-side imports can't change a test.
+      // server/ file nothing browser-side imports can't change a test.
       const via = viaImporters(f, map, specImports, ctx.importers);
       if (via === undefined) {
-        if (isServer || isArt) {
+        if (isServer) {
           ctx.log?.(`${f}: no browser test loads it`);
           continue;
         }
@@ -308,12 +315,12 @@ export function selectTests(
     ctx.log?.(`${f}: loaded by ${users.length} of ${map.length} tests`);
   }
   if (unmappedDoll.length > 0) {
-    const reach = (t: TestMapEntry) =>
-      t.files.filter((f) => f.startsWith(AVATAR_SMOKE_DIR)).length;
-    const smoke = map
-      .filter((t) => reach(t) > 0)
-      .sort((a, b) => reach(b) - reach(a) || a.title.localeCompare(b.title))
-      .slice(0, AVATAR_SMOKE_SIZE);
+    // Eligible tests must mount the avatar; rank by doll/closet asset count so
+    // wardrobe-heavy tests win instead of tying on static HumanDoll imports.
+    const eligible = map.filter((t) =>
+      t.files.some((f) => f.startsWith(AVATAR_SMOKE_DIR)),
+    );
+    const smoke = topByReach(eligible, AVATAR_ASSET_DIRS, AVATAR_SMOKE_SIZE);
     if (smoke.length === 0)
       return {
         kind: "all",
@@ -333,14 +340,12 @@ export function selectTests(
         kind: "all",
         reason: `most tests load ${broad[0]}, outside a smoke area`,
       };
-    // rank by how much of the area a test loads: those that walk the city
-    const reach = (t: TestMapEntry) =>
-      t.files.filter((f) => area.some((d) => f.startsWith(d))).length;
-    // candidates: tests that load a changed broad file at all
-    const smoke = map
-      .filter((t) => broad.some((f) => t.files.includes(f)))
-      .sort((a, b) => reach(b) - reach(a) || a.title.localeCompare(b.title))
-      .slice(0, SMOKE_SIZE);
+    // candidates: tests that load a changed broad file at all; rank by how much
+    // of the area a test loads (those that walk the city)
+    const candidates = map.filter((t) =>
+      broad.some((f) => t.files.includes(f)),
+    );
+    const smoke = topByReach(candidates, area, SMOKE_SIZE);
     for (const t of smoke) titles.add(t.title);
     ctx.log?.(
       `${broad.join(", ")}: loaded by most tests; smoke set of the ${smoke.length} that reach most of the city`,
