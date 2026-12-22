@@ -80,7 +80,7 @@ VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
 # HAIR_FULL=2000 (build into another DOLL_OUT, then copy each hair-<id>[-m].glb
 # over as hair-<id>[-m]-lo.glb) makes a hand-built far twin for the two densest
 # sculpts, whose automatic fifth would cost 6.4k and 3.1k triangles per doll
-FULL = int(os.environ.get("HAIR_FULL", "40000"))
+FULL = int(os.environ["HAIR_FULL"]) if "HAIR_FULL" in os.environ else math.inf
 V09 = "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--a2464"
 
 
@@ -202,8 +202,8 @@ STYLES: dict[str, dict] = {
     "shag-mullet": vpm2("hair02_", -0.8, 0.0),
     "textured-crop": vpm2("hair03_", -0.4, 0.0),
     "brushed-up": vpm2("hair4_", 0.0, 0.0),
-    # its 52.7k-triangle sculpt, decimated to 24k: four times the other cuts
-    "messy-quiff": {**vpm2("hair05_", -1.2, -0.5), "tris": 24000},
+    # Keep all 52.7k source triangles in the near sculpt.
+    "messy-quiff": vpm2("hair05_", -1.2, -0.5),
     "slick-side-part": vpm2("hair06_", -0.8, -0.5),
     "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
     "messy-crop": vpm2("hair08_", 0.0, -0.5),
@@ -223,7 +223,7 @@ STYLES: dict[str, dict] = {
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"]},
 }
 
-TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))
+TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf
 ALPHA_LEVELS = 15
 # the band of the crown that fits a model to our head, metres from the top
 CROWN = 0.07
