@@ -78,7 +78,7 @@ test("the starter looks include the represented features", () => {
   assert.ok(STARTER_LOOKS.some((s) => s.look.hairStyle === "hijab"));
   assert.ok(STARTER_LOOKS.some((s) => s.look.hairStyle === "head-wrap"));
   assert.ok(STARTER_LOOKS.some((s) => (s.look.beard ?? "none") !== "none"));
-  for (const id of ["locs", "braids", "afro", "cornrows"])
+  for (const id of ["short-locs", "braid-pony", "afro", "cornrows"])
     assert.ok(
       STARTER_LOOKS.some((s) => s.look.hairStyle === id),
       id,

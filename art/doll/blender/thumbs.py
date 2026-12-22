@@ -34,15 +34,20 @@ LOOK_TS = Path(HERE).parents[2] / "src" / "game" / "look.ts"
 
 
 def hair_styles():
-    """The hair ids, in order, read from HAIR_STYLES in src/game/look.ts so a
-    new style gets a tile without touching this script."""
+    """The closet's hair ids, in order, read from HAIR_STYLES in
+    src/game/look.ts so a new style gets a tile without touching this script.
+    Archived styles (ARCHIVED_HAIR) are skipped: their tiles live in
+    archive/hair/."""
     text = LOOK_TS.read_text()
     start = text.index("export const HAIR_STYLES = [")
-    return re.findall(r'\{ id: "([^"]+)"', text[start : text.index("\n] as const", start)])
+    ids = re.findall(r'\{ id: "([^"]+)"', text[start : text.index("\n] as const", start)])
+    arc = text.index("export const ARCHIVED_HAIR = {")
+    archived = set(re.findall(r'^ {2}"?([a-z-]+)"?:', text[arc : text.index("\n}", arc)], re.M))
+    return [i for i in ids if i not in archived]
 
 
 HAIR = hair_styles()
-# salon styles wearing another style's model (WORN_AS in HumanDoll.tsx); the
+# salon styles wearing another style's model (HAIR_MODEL in look.ts); the
 # bald style has no hair model, so its tile is the bare head
 WORN_AS = {"sleek-bob": "bob", "curl-cloud": "mid-curly"}
 PRESETS = {

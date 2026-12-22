@@ -77,7 +77,7 @@ import {
   faceOf,
   type Face,
   HAIR_COLORS,
-  HAIR_STYLES,
+  CLOSET_HAIR_STYLES,
   LIPS,
   LIP_LINERS,
   LIP_STYLES,
@@ -667,7 +667,7 @@ export function Mirror({
           <h3>Style</h3>
           <Tiles
             label="Hair style"
-            options={wearable(HAIR_STYLES, wardrobe)}
+            options={wearable(CLOSET_HAIR_STYLES, wardrobe)}
             value={look.hairStyle}
             onPick={(hairStyle) => setLook({ ...look, hairStyle })}
             tiles="hair"

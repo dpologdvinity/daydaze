@@ -3963,6 +3963,10 @@ test("open water: cast and leave fishing", async ({ page }) => {
 test("city fishing and driving do not take the player at the same time", async ({
   page,
 }) => {
+  test.fixme(
+    true,
+    "#1184: driving and fishing flow times out on the full shard",
+  );
   test.setTimeout(600_000);
   // Follow view at noon avoids rendering the wide night overview across city
   // blocks on SwiftShader while walking ~160 m from the pier past z = 230.

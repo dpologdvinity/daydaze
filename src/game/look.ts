@@ -318,6 +318,38 @@ type IdOf<T extends readonly Option[]> = T[number]["id"];
 /** One of HAIR_STYLES' ids. */
 export type HairStyle = IdOf<typeof HAIR_STYLES>;
 
+/**
+ * Styles taken out of the closet because their models were beyond saving, and
+ * the style each now wears. The ids stay valid, so saves and online looks that
+ * wear one keep working; their models are kept in archive/hair/ in case they
+ * can be improved later.
+ */
+export const ARCHIVED_HAIR = {
+  ponytail: "pony-bangs",
+  braids: "braid-pony",
+  "box-braids": "two-braids",
+  locs: "short-locs",
+  // the same MakeHuman model as layered-long (#1157)
+  butterfly: "layered-long",
+} as const satisfies Partial<Record<HairStyle, HairStyle>>;
+
+/** The styles the closet offers: every style but the archived ones. */
+export const CLOSET_HAIR_STYLES = HAIR_STYLES.filter(
+  ({ id }) => !Object.hasOwn(ARCHIVED_HAIR, id),
+);
+
+/** Styles that wear another style's model: the two salon styles share their
+ * neighbor's, and archived styles wear their replacement's. */
+export const HAIR_MODEL: Partial<Record<HairStyle, HairStyle>> = {
+  "sleek-bob": "bob",
+  "curl-cloud": "mid-curly",
+  ...ARCHIVED_HAIR,
+};
+
+/** The style whose model file (`hair-<id>.glb`) a style wears. */
+export const hairModelOf = (style: HairStyle): HairStyle =>
+  HAIR_MODEL[style] ?? style;
+
 /** Shoes: sneakers for everyone, the rest from Platform Palace. */
 export const SHOES = [
   { id: "sneakers", label: "Sneakers" },

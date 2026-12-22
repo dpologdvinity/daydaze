@@ -52,6 +52,7 @@ import {
   encodeFace,
   decodeFace,
   bodyOf,
+  hairModelOf,
   modelSuffix,
   limbsOf,
   LIMB_SPOTS,
@@ -327,11 +328,6 @@ type Props = {
 
 /** The part files a look wears, by kind. */
 // salon styles wear the closest 3D hair until they get models of their own
-const HAIR: Partial<Record<Look["hairStyle"], string>> = {
-  "sleek-bob": "bob",
-  "curl-cloud": "mid-curly",
-};
-
 export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
   // a man wears the parts fitted to the man's body
   const m = modelSuffix(look);
@@ -376,7 +372,7 @@ export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
     hair:
       look.hairStyle === "bald" || (!swim && !bare && wear.hat)
         ? null
-        : `${MODELS}/hair-${HAIR[look.hairStyle] ?? look.hairStyle}${m}.glb`,
+        : `${MODELS}/hair-${hairModelOf(look.hairStyle)}${m}.glb`,
     garments,
     shoes: swim || bare ? null : `${MODELS}/shoes-${shoesOf(look)}${m}.glb`,
     tucks: [
