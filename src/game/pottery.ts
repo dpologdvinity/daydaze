@@ -105,6 +105,9 @@ export function scorePot(clay: Clay, target: PotTarget) {
   return { score, symmetry, thickness, collapsed };
 }
 
+/** Most fired pots kept on the apartment shelf, newest last. */
+export const SHELF_CAP = 8;
+
 /** Salvage only finished, safe pieces; recalculate rather than trust a score. */
 export function cleanPot(value: unknown): FiredPot | null {
   if (!value || typeof value !== "object") return null;
@@ -131,4 +134,18 @@ export function cleanPot(value: unknown): FiredPot | null {
         glaze,
         score: result.score,
       };
+}
+
+/** Validates the shelf of pots (or wraps a legacy single `pottery` value). */
+export function cleanPots(value: unknown, legacy?: unknown): FiredPot[] {
+  if (Array.isArray(value)) {
+    const out: FiredPot[] = [];
+    for (const item of value) {
+      const pot = cleanPot(item);
+      if (pot) out.push(pot);
+    }
+    return out.length > SHELF_CAP ? out.slice(-SHELF_CAP) : out;
+  }
+  const single = cleanPot(legacy);
+  return single ? [single] : [];
 }
