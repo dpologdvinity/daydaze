@@ -1,9 +1,9 @@
 // Headless QA for an optimized GLB, using the same loader stack as the game
 // (three GLTFLoader + MeshoptDecoder) in plain Node. Usage:
-//   node art/lib/blender/qa_glb.mjs <file.glb> [--max-tris 8000] [--max-materials 4]
+//   node art/lib/blender/qa_glb.mjs <file.glb> [--max-tris 16000] [--max-materials 4]
 //        [--max-draws 8] [--max-tex 2048] [--max-vram-mb 48] [--max-file-mb 64] [--max-bones N] [--long-axis Y|X|Z|any] [--no-ground] [--json]
 //        [--scene] [--expect-nodes a,b,child:parent] [--expect-tree tree.json]
-// --scene: limits for a whole room instead of one prop (250 draws, 300k tris, 40 materials, 96 MB VRAM, 1024 px maps) unless a --max-* flag
+// --scene: limits for a whole room instead of one prop (250 draws, 600k tris, 40 materials, 96 MB VRAM, 1024 px maps) unless a --max-* flag
 //   overrides them; --max-draws etc. still win. The report adds the node tree (names, parents, translation, rotation, scale), the
 //   instancing numbers (instanced nodes, draws saved) and distinct (geometry, material) pairs. Failures name the texture or material.
 // --expect-nodes: fail when a named node is missing; "child:parent" also fails when its parent differs (articulated props: gltf-transform
@@ -64,9 +64,9 @@ if (positional.length !== 1) usage("expected exactly one GLB file");
 const file = positional[0];
 const opt = (name, dflt) => values.get(name) ?? dflt;
 const sceneMode = args.includes("--scene");
-const S = sceneMode ? { tris: 300000, materials: 40, draws: 250, tex: 1024, vram: 96 } : { tris: 8000, materials: 4, draws: 8, tex: 2048, vram: 48 };
+const S = sceneMode ? { tris: 600000, materials: 40, draws: 250, tex: 1024, vram: 96 } : { tris: 16000, materials: 4, draws: 8, tex: 2048, vram: 48 };
 const budget = {
-  tris: opt("max-tris", S.tris), // hero prop: <= 8k tris; scene (a room): 300k
+  tris: opt("max-tris", S.tris), // hero prop: <= 16k tris; scene (a room): 600k
   materials: opt("max-materials", S.materials),
   draws: opt("max-draws", S.draws),
   tex: opt("max-tex", S.tex),

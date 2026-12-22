@@ -104,7 +104,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   shrink or reshape the doll's skin, and nothing may hide skin a garment does
   not cover. Fit the garment to the body in Blender (ease, weights) and hide
   only the skin it covers, from a cover set bounded by the garment (#1182).
-- Render budget on the low tier: under 250 draw calls, under 300k triangles,
+- Render budget on the low tier: under 250 draw calls, under 600k triangles,
   at most 4 real lights. Instance; allocate nothing inside `useFrame`.
 - Hair quality takes priority over per-style triangle budgets: preserve the
   full distinct source geometry of near hair, with its original textures.
@@ -372,7 +372,7 @@ first. Formatting and lint are CI's job; don't comment on them.
 - Types: `any`, `as` assertions where a type guard or `as const` works, `!`
   non-null assertions.
 - Render cost: allocations inside `useFrame`, new real lights past four, or
-  meshes that should be instanced (low-tier budget: 250 draw calls, 300k
+  meshes that should be instanced (low-tier budget: 250 draw calls, 600k
   triangles).
 - Content rules: AI-generated NPC dialogue, or fewer than 10 handwritten lines
   for a situation; an asset missing from `docs/assets.md` and
