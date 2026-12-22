@@ -1119,7 +1119,7 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "apartment" && !visiting.owner && (
+        {here.room === "apartment" && !visiting.owner && !shopping && (
           <LazyPanel>
             <ApartmentPanel
               home={save.home}
