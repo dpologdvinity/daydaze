@@ -201,13 +201,13 @@ STYLES: dict[str, dict] = {
     # and updo sit 1.5 cm higher to cover the hairline. A neutral crown fit
     # preserves the sculpt; lift supplies local clearance. Bangs cut to
     # the nose stop above the eyes (`fringe`) or sweep past them (`eyes`)
-    "wavy-fringe": {"src": MICCALL, "textures": True, "grow": 1.0, "lift": 0.003, "keep": ["Object_10"]},
-    "swept-waves": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "fringe": 0.045},
-    "face-frame": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_14"], "grow": 1.0, "offset": (0.0, 0.0, 0.015)},
-    "curl-updo": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
-    "side-pony": {"src": MICCALL, "textures": True, "grow": 1.0, "lift": 0.003, "keep": ["Object_20"]},
+    "wavy-fringe": {"src": MICCALL, "textures": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_10"]},
+    "swept-waves": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
+    "face-frame": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_14"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015)},
+    "curl-updo": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
+    "side-pony": {"src": MICCALL, "textures": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
     "hime-cut": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_4"]},
-    "high-bun-pony": {"src": MICCALL, "textures": True, "grow": 1.0, "lift": 0.003, "keep": ["Object_6"], "fringe": 0.045, "swing": (0.0, 0.07, 0.07)},
+    "high-bun-pony": {"src": MICCALL, "textures": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_6"], "fringe": 0.045, "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_8"]},
 }
 
@@ -587,6 +587,20 @@ def fit(ctx, co, ref, opts):
     return out + np.array(opts.get("offset", (0.0, 0.0, 0.0)))
 
 
+def ease_crown(ctx, co, ease):
+    """Give a crown clearance without scaling the curls or tail below it.
+
+    Fade the expansion in from the jaw to the eye line, so the upper hair
+    keeps its sculpted thickness and lower locks retain their source spread.
+    """
+    lo, hi = head_box(ctx)
+    center = (lo + hi) / 2
+    eye_z = ctx.JB["lEye"][2]
+    weight = np.clip((co[:, 2] - (eye_z - 0.07)) / 0.07, 0, 1)
+    weight = weight * weight * (3 - 2 * weight)
+    return center + (co - center) * (1 + ease * weight[:, None])
+
+
 def shorten_fringe(ctx, co, top, clear=0.016, reach=0.05):
     """Shortens a fringe that hangs over the eyes: hair in front of the eyes
     from `top` metres over their middle down to `reach` under it is squeezed
@@ -694,9 +708,15 @@ def build_style(ctx, sid, opts):
     co = np.concatenate(verts)
     if "bend" in opts:
         co = bend(ctx, co, *opts["bend"])
+    if "crown_ease" in opts:
+        co = ease_crown(ctx, co, opts["crown_ease"])
     if "fringe" in opts:
         co = shorten_fringe(ctx, co, opts["fringe"])
-    co = clear_of_body(ctx, clear_of_skin(ctx, co))
+    # Crown ease supplies room for the scalp before the smoothed local lift.
+    # Avoid projecting separate crown vertices onto the skull, which folds
+    # and flattens the sculpted locks.
+    if "crown_ease" not in opts:
+        co = clear_of_body(ctx, clear_of_skin(ctx, co))
     if "lift" in opts:
         co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)
