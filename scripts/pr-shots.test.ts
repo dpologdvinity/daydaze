@@ -347,9 +347,10 @@ test("every component under src/client/ui/ has a mapped shot or is explicitly al
 test("pickableShots keeps the known names pickShots can attach", () => {
   const got = pickableShots(
     [...KNOWN, "unpickable-shot-example"],
-    ["pulse", "plaza"],
+    ["pulse", "plaza", "Aquarium.tsx"],
   );
   assert.deepEqual(got.sort(), [
+    "aquarium",
     "city-day",
     "city-walk-in-karaoke",
     "club-pulse",

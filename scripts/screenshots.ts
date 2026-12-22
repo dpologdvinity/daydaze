@@ -5304,7 +5304,7 @@ const isRegistered = (n: string) => registry.has(n);
 const tourExtra = pickableShots(
   [...registry],
   readdirSync("src/client/rooms", { withFileTypes: true })
-    .filter((d) => d.isDirectory())
+    .filter((d) => d.isDirectory() || /^[A-Z].*\.tsx$/.test(d.name))
     .map((d) => d.name),
 );
 

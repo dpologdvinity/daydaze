@@ -863,20 +863,42 @@ export function knownShots(source: string): string[] {
   return [...shots];
 }
 
+/** Resolve a single-file room component stem to its shot name, if known. */
+function roomFileShot(
+  stem: string,
+  known: readonly string[],
+): string | undefined {
+  const compact = stem.toLowerCase();
+  const kebab = toKebab(stem);
+  const aliased = ROOM_SHOT_ALIASES[compact] ?? ROOM_SHOT_ALIASES[kebab];
+  if (aliased) return aliased;
+  if (known.includes(kebab)) return kebab;
+  if (known.includes(compact)) return compact;
+  return undefined;
+}
+
 /**
  * Every shot `pickShots` can attach: main's tour shoots these too, so a merged
- * PR's gallery finds a same-named "before" image. `roomDirs` are the folder
- * names under src/client/rooms/.
+ * PR's gallery finds a same-named "before" image. `roomEntries` are folder
+ * names or single-file component names (`Aquarium.tsx`) under src/client/rooms/.
  */
 export function pickableShots(
   known: readonly string[],
-  roomDirs: readonly string[],
+  roomEntries: readonly string[],
 ): string[] {
   const names = new Set<string>([
-    ...roomDirs.map((d) => ROOM_SHOT_ALIASES[d] ?? d),
     ...Object.values(UI_SHOTS).flat(),
     ...AREA_SHOTS.flatMap(([, v]) => (typeof v === "string" ? [v] : v)),
   ]);
+  for (const entry of roomEntries) {
+    if (entry.endsWith(".tsx")) {
+      const stem = entry.slice(0, -4);
+      const shot = roomFileShot(stem, known);
+      if (shot) names.add(shot);
+    } else {
+      names.add(ROOM_SHOT_ALIASES[entry] ?? entry);
+    }
+  }
   return known.filter((k) => names.has(k));
 }
 
@@ -952,12 +974,7 @@ export function pickShots(
     } else if (dir) {
       addShots(ROOM_SHOT_ALIASES[dir] ?? dir);
     } else if (roomFile) {
-      const compact = roomFile.toLowerCase();
-      const kebab = toKebab(roomFile);
-      const aliased = ROOM_SHOT_ALIASES[compact] ?? ROOM_SHOT_ALIASES[kebab];
-      if (aliased) addShots(aliased);
-      else if (known.includes(kebab)) addShots(kebab);
-      else if (known.includes(compact)) addShots(compact);
+      addShots(roomFileShot(roomFile, known));
     }
     if (list.length) perFile.push(list);
   }

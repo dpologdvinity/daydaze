@@ -303,6 +303,38 @@ export function galleryMarkdown(
       .join(", ");
     lines.push("", `⚠️ **Warnings (${warnings.length}):** ${summary}`);
   }
+  const renderShotCell = (f: string, prefix: string) => {
+    const name = f.replace(/\.(png|jpg)$/, "");
+    const s = byName.get(name);
+    const reasons = warningsByName.get(name);
+    const badge = reasons ? ` ⚠️ ${reasons.join(", ")}` : "";
+    const pct = meta.diff?.changed[name];
+    const delta =
+      pct !== undefined
+        ? ` · ${pct}% changed`
+        : meta.diff?.added.includes(name)
+          ? " · new"
+          : "";
+    const rawDetail = s
+      ? `${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles${delta}${badge}`
+      : delta.slice(3);
+    const detail = rawDetail ? `<br>${escapeHtml(rawDetail)}` : "";
+    const url = escapeHtml(`${meta.base ?? ""}${f}`);
+    const alt = escapeHtml(name);
+    const label = escapeHtml(name.slice(prefix.length));
+    return [
+      '<a href="',
+      url,
+      '"><img src="',
+      url,
+      '" alt="',
+      alt,
+      '"></a><br>`',
+      label,
+      "`",
+      detail,
+    ].join("");
+  };
   const left = new Set(images);
   const baselineBase = meta.diff?.baselines
     ? `https://raw.githubusercontent.com/${meta.repo}/screenshots/main/`
@@ -324,41 +356,22 @@ export function galleryMarkdown(
       );
       for (const f of group) {
         const name = f.replace(/\.(png|jpg)$/, "");
-        const s = byName.get(name);
-        const reasons = warningsByName.get(name);
-        const badge = reasons ? ` ⚠️ ${reasons.join(", ")}` : "";
-        const pct = meta.diff?.changed[name];
-        const delta =
-          pct !== undefined
-            ? ` · ${pct}% changed`
-            : meta.diff?.added.includes(name)
-              ? " · new"
-              : "";
-        const numbers = s
-          ? `<br>${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles${delta}${badge}`
-          : delta
-            ? `<br>${delta.slice(3)}`
-            : "";
-        const url = escapeHtml(`${meta.base ?? ""}${f}`);
-        const alt = escapeHtml(name);
-        const label = name.slice(prefix.length);
-        const afterCell = [
-          '<a href="',
-          url,
-          '"><img src="',
-          url,
-          '" alt="',
-          alt,
-          '"></a><br>`',
-          escapeHtml(label),
-          "`",
-          escapeHtml(numbers).replace("&lt;br&gt;", "<br>"),
-        ].join("");
         const bFile = meta.diff?.baselines?.[name];
+        const beforeUrl = bFile ? escapeHtml(baselineBase + bFile) : "";
         const beforeCell = bFile
-          ? `<a href="${escapeHtml(baselineBase + bFile)}"><img src="${escapeHtml(baselineBase + bFile)}" alt="${alt} (before)"></a><br>\`${escapeHtml(label)}\` (main)`
+          ? [
+              '<a href="',
+              beforeUrl,
+              '"><img src="',
+              beforeUrl,
+              '" alt="',
+              escapeHtml(name),
+              ' (before)"></a><br>`',
+              escapeHtml(name.slice(prefix.length)),
+              "` (main)",
+            ].join("")
           : "*(new shot)*";
-        lines.push(`| ${beforeCell} | ${afterCell} |`);
+        lines.push(`| ${beforeCell} | ${renderShotCell(f, prefix)} |`);
       }
       continue;
     }
@@ -369,39 +382,7 @@ export function galleryMarkdown(
       "| | |",
       "| --- | --- |",
     );
-    const cells = group.map((f) => {
-      const name = f.replace(/\.(png|jpg)$/, "");
-      const s = byName.get(name);
-      const reasons = warningsByName.get(name);
-      const badge = reasons ? ` ⚠️ ${reasons.join(", ")}` : "";
-      const pct = meta.diff?.changed[name];
-      const delta =
-        pct !== undefined
-          ? ` · ${pct}% changed`
-          : meta.diff?.added.includes(name)
-            ? " · new"
-            : "";
-      const numbers = s
-        ? `<br>${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles${delta}${badge}`
-        : delta
-          ? `<br>${delta.slice(3)}`
-          : "";
-      const url = escapeHtml(`${meta.base ?? ""}${f}`);
-      const alt = escapeHtml(name);
-      const label = name.slice(prefix.length);
-      return [
-        '<a href="',
-        url,
-        '"><img src="',
-        url,
-        '" alt="',
-        alt,
-        '"></a><br>`',
-        escapeHtml(label),
-        "`",
-        escapeHtml(numbers).replace("&lt;br&gt;", "<br>"),
-      ].join("");
-    });
+    const cells = group.map((f) => renderShotCell(f, prefix));
     for (let i = 0; i < cells.length; i += 2)
       lines.push(`| ${cells[i]} | ${cells[i + 1] ?? ""} |`);
   }
