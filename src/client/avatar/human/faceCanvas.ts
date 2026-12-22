@@ -1156,10 +1156,16 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   // the lash line on every face: dense lash roots darken the upper lid's
   // edge, which the lash card, foreshortened from the front, can't show
   const lashInk = hexRgb(
-    LASH_COLORS.find((c) => c.id === makeup.lashColor)?.swatch ?? "#0d0609",
+    isColor(makeup.lashColor)
+      ? makeup.lashColor
+      : (LASH_COLORS.find((c) => c.id === makeup.lashColor)?.swatch ??
+          "#0d0609"),
   );
   const linerInk = hexRgb(
-    LINER_COLORS.find((c) => c.id === makeup.linerColor)?.swatch ?? "#0e060a",
+    isColor(makeup.linerColor)
+      ? makeup.linerColor
+      : (LINER_COLORS.find((c) => c.id === makeup.linerColor)?.swatch ??
+          "#0e060a"),
   );
   // (lighter with no liner, so a bare eye does not read as lined)
   ctx.save();

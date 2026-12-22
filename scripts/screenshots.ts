@@ -5354,10 +5354,17 @@ if (process.argv[2] === "--list-spots") {
   // registry shots in SHOTS order (all of them when no tokens), then the queries
   const run: (typeof SHOTS)[number][] = [
     ...SHOTS.filter((s) => !only.length || only.includes(s.name)),
-    ...planned.flatMap(({ name, query, viewport }) =>
+    ...planned.flatMap(({ name, query, viewport, lineup }) =>
       query === undefined
         ? []
-        : [{ name, query, ...(viewport ? { viewport } : {}) }],
+        : [
+            {
+              name,
+              query,
+              ...(viewport ? { viewport } : {}),
+              ...(lineup ? { lineup: true } : {}),
+            },
+          ],
     ),
   ];
   const { chromium, expect: playwrightExpect } =

@@ -13,12 +13,14 @@ import { join } from "node:path";
 import { test } from "node:test";
 import {
   UI_ALLOWLIST,
+  dollAssetShots,
   knownShots,
   pickShots,
   pickSpotsFromDiff,
   pickableShots,
   shotsForInput,
 } from "./pr-shots.ts";
+import { expandShots } from "./shot-plan.ts";
 
 const KNOWN = [
   "city-walk-in-karaoke",
@@ -489,16 +491,38 @@ test("specialized doll build scripts select the shots for their asset category",
   }
 });
 
-test("other doll GLBs pick category-specific shots instead of generic wear lineups", () => {
+test("specific doll GLBs emit targeted front and back lineup shots", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
-  assert.deepEqual(
-    pickShots(["public/models/doll/hair-bangs-top-knot.glb"], known),
-    ["hair-women-1", "hair-women-1-back", "hair-close-women-back"],
+  const hair = pickShots(["public/models/doll/hair-bangs-top-knot.glb"], known);
+  assert.deepEqual(hair, [
+    "name=item-hair-bangs-top-knot-front&lineup=1&shot=portrait&hair=bangs-top-knot&studio=1&cam=0,1.50,1.25&target=0,1.45,0",
+    "name=item-hair-bangs-top-knot-back&lineup=1&shot=portrait&hair=bangs-top-knot&studio=1&cam=0,1.50,-1.25&target=0,1.45,0",
+  ]);
+  const hairM = pickShots(
+    ["public/models/doll/hair-bangs-top-knot-m.glb"],
+    known,
   );
-  assert.deepEqual(
-    pickShots(["public/models/doll/hair-bangs-top-knot-m.glb"], known),
-    ["hair-men-1", "hair-men-1-back", "hair-close-men-back"],
-  );
+  assert.deepEqual(hairM, [
+    "name=item-hair-bangs-top-knot-m-front&lineup=1&shot=portrait&hair=bangs-top-knot&men=1&studio=1&cam=0,1.58,1.25&target=0,1.53,0",
+    "name=item-hair-bangs-top-knot-m-back&lineup=1&shot=portrait&hair=bangs-top-knot&men=1&studio=1&cam=0,1.58,-1.25&target=0,1.53,0",
+  ]);
+  for (const file of [
+    "public/models/doll/hat-beanie.glb",
+    "public/models/doll/bag-tote.glb",
+    "public/models/doll/legwear-fishnet.glb",
+    "public/models/doll/top-baby-tee-m.glb",
+    "public/models/doll/shoes-knee-high-boots.glb",
+  ]) {
+    const tokens = dollAssetShots(file);
+    assert.ok(tokens && tokens.length === 2, file);
+    const expanded = expandShots(tokens, (n) => known.includes(n));
+    assert.equal(expanded.length, 2, file);
+    assert.ok(
+      expanded.every((s) => s.lineup === true),
+      file,
+    );
+  }
+  // jewelry, glasses and straight-jeans keep their dedicated category/regression shots
   assert.deepEqual(pickShots(["public/models/doll/jewelry-hoops.glb"], known), [
     "jewelry-sets",
     "jewelry-ears",
@@ -509,31 +533,35 @@ test("other doll GLBs pick category-specific shots instead of generic wear lineu
     "glasses-2",
     "closet-glasses",
   ]);
-  assert.deepEqual(pickShots(["public/models/doll/hat-beanie.glb"], known), [
-    "doll-headwear",
-    "doll-brimmed-hats",
-  ]);
-  assert.deepEqual(pickShots(["public/models/doll/bag-tote.glb"], known), [
-    "doll-bags",
-    "doll-bags-back",
-    "doll-carried-1",
-  ]);
-  assert.deepEqual(
-    pickShots(["public/models/doll/legwear-fishnet.glb"], known),
-    ["doll-tights"],
-  );
-  assert.deepEqual(
-    pickShots(["public/models/doll/top-baby-tee-m.glb"], known),
-    ["doll-tops-men"],
-  );
-  assert.deepEqual(
-    pickShots(["public/models/doll/shoes-knee-high-boots.glb"], known),
-    ["doll-footwear-walk", "doll-footwear-sit"],
-  );
   assert.deepEqual(
     pickShots(["public/models/doll/bottom-straight-jeans.glb"], known),
     ["doll-straight-jeans-boots", "doll-straight-jeans-boots-pose"],
   );
+  // shoe GLBs keep their pose-specific clipping shots alongside front/back views
+  assert.deepEqual(
+    pickShots(["public/models/doll/shoes-knee-high-boots.glb"], known),
+    [
+      "name=item-shoes-knee-high-boots-front&lineup=1&shot=body&shoes=knee-high-boots&studio=1&cam=0,0.45,1.8&target=0,0.30,0",
+      "name=item-shoes-knee-high-boots-back&lineup=1&shot=body&shoes=knee-high-boots&studio=1&cam=0,0.45,-1.8&target=0,0.30,0",
+      "doll-footwear-walk",
+      "doll-footwear-sit",
+    ],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/doll/shoes-biker-boots-m.glb"], known),
+    [
+      "name=item-shoes-biker-boots-m-front&lineup=1&shot=body&shoes=biker-boots&men=1&studio=1&cam=0,0.53,1.8&target=0,0.38,0",
+      "name=item-shoes-biker-boots-m-back&lineup=1&shot=body&shoes=biker-boots&men=1&studio=1&cam=0,0.53,-1.8&target=0,0.38,0",
+      "doll-footwear-men",
+    ],
+  );
+  // low-detail (-lo) twins do not reuse full-detail close-up tokens
+  assert.equal(dollAssetShots("public/models/doll/hair-bob-lo.glb"), null);
+  assert.deepEqual(pickShots(["public/models/doll/hair-bob-lo.glb"], known), [
+    "hair-women-1",
+    "hair-women-1-back",
+    "hair-close-women-back",
+  ]);
   assert.deepEqual(pickShots(["public/closet/hair-bob.webp"], known), [
     "closet-hair-tiles",
   ]);
