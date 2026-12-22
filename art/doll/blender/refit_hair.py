@@ -15,8 +15,8 @@ For every style in STYLES this module
   * greys each texture so the client can tint it with look.hairColor (and
     floods the colour of opaque texels into the transparent ones, so no
     stray fringe rings the strand cards),
-  * thins and decimates it to the near-model budget (optimize-doll.sh then
-    makes the -lo twin from it),
+  * keeps the full sculpt by default; explicit budgets can make a separate
+    distant model (optimize-doll.sh normally makes the -lo twin),
   * or, for a style that opts in with `textures`, keeps the source as it is:
     every triangle, its own texture set (grayed base color, its alpha only
     where it has any, its normal map) and no strand shading over its baked
@@ -64,7 +64,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   scale:  multiplies the fitted size; offset: metres (x right, y back, z up)
 #   turn:   degrees about the vertical before fitting (a model facing +y: 180)
 #   tilt:   degrees about the left-right axis (positive tips the crown back)
-#   tris:   near-model triangle budget (default TRI_BUDGET)
+#   tris:   explicit triangle budget, e.g. for a separate distant build
 #   thin:   share of strand cards (loose mesh islands) to drop before decimating
 #   ribbons: (tolerance meters, widen, sides) for FiberMesh strand ribbons
 #           and tubes: each strand keeps only the rows its curl needs
@@ -89,11 +89,11 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           (`tris` still caps it if set), and no root-to-tip shading
 MICCALL = "hair-sketchfab-miccall-female-hairs-0a391"
 VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
-# no near-model triangle cap: above any single mesh of the 21-hairstyles scene.
+# No automatic near-model triangle cap.
 # HAIR_FULL=2000 (build into another DOLL_OUT, then copy each hair-<id>[-m].glb
 # over as hair-<id>[-m]-lo.glb) makes a hand-built far twin for the two densest
 # sculpts, whose automatic fifth would cost 6.4k and 3.1k triangles per doll
-FULL = int(os.environ.get("HAIR_FULL", "40000"))
+FULL = int(os.environ["HAIR_FULL"]) if "HAIR_FULL" in os.environ else math.inf
 V09 = "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--a2464"
 
 
@@ -204,7 +204,7 @@ STYLES: dict[str, dict] = {
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
 }
 
-TRI_BUDGET = int(os.environ.get("HAIR_TRIS", "8000"))
+TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf
 ALPHA_LEVELS = 15
 # the band of the crown that fits a model to our head, metres from the top
 CROWN = 0.07
@@ -629,6 +629,12 @@ def in_boxes(co, faces, boxes):
     return [n for n, r in enumerate(roots) if r in inside]
 
 
+def decimation_ratio(tris, opts):
+    """Keep all near triangles unless a build explicitly requests a budget."""
+    budget = opts.get("tris", FULL if opts.get("textures") else TRI_BUDGET)
+    return min(1.0, budget / tris)
+
+
 def build_style(ctx, sid, opts):
     pieces, head = load(opts["src"], opts)
     hair = np.concatenate([p[0] for p in pieces])
@@ -703,7 +709,7 @@ def build_style(ctx, sid, opts):
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if not tris:
         raise ValueError(f"hair {sid}: thinning left no faces")
-    ratio = min(1.0, opts.get("tris", FULL if opts.get("textures") else TRI_BUDGET) / tris)
+    ratio = decimation_ratio(tris, opts)
     print(f"hair {sid}: {tris} tris, ratio {ratio:.2f}")
     if ratio < 1.0:
         mod = ob.modifiers.new("decimate", "DECIMATE")
