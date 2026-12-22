@@ -8,7 +8,9 @@ import {
   DEFAULT_MAKEUP,
   NATURAL_LIMBS,
   NO_PIERCINGS,
+  decodeFace,
   encodeFace,
+  FACE_SLIDERS,
   encodeLimbs,
   encodeMakeup,
   encodePiercings,
@@ -407,4 +409,18 @@ test("a snapshot's server time is kept only when it is a plausible date", () => 
     ...base,
     time: 5,
   });
+});
+
+test("a face with every slider set and a custom iris color is a valid look field", () => {
+  const face = { ...DEFAULT_FACE, eyeColor: "#123abc" };
+  for (const s of FACE_SLIDERS) face[s.id] = 0.9;
+  const code = encodeFace(face);
+  assert.ok(code.length > 32, "longer than an ordinary field");
+  assert.deepEqual(decodeFace(code), face);
+  assert.equal(isLookShape({ ...DEFAULT_LOOK, face: code }), true);
+  assert.equal(isLookShape({ ...DEFAULT_LOOK, face: `${code}${code}` }), false);
+  assert.equal(
+    isLookShape({ ...DEFAULT_LOOK, hairStyle: "x".repeat(33) }),
+    false,
+  );
 });

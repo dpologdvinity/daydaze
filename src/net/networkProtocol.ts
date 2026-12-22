@@ -177,7 +177,10 @@ function coordinate(value: unknown): value is number {
 export function normalizeYaw(yaw: number): number {
   return yaw - 2 * Math.PI * Math.ceil((yaw - Math.PI) / (2 * Math.PI));
 }
-/** Plain object of at most 24 string entries (a look is 8 required fields and up to 10 optional ones), keys and values ≤ 32 chars. */
+/** Longest value of the `face` field: 12 characters of base face, `~` and 14
+ * fine sliders, and `|#rrggbb` for a custom iris color is 35, so it has room. */
+const MAX_FACE_CODE = 48;
+/** Plain object of at most 24 string entries (a look is 8 required fields and up to 10 optional ones), keys ≤ 32 chars and values ≤ 32 chars (a face code ≤ 48). */
 export function isLookShape(value: unknown): value is LookShape {
   if (!record(value)) return false;
   const proto: unknown = Object.getPrototypeOf(value);
@@ -187,7 +190,9 @@ export function isLookShape(value: unknown): value is LookShape {
     entries.length <= 24 &&
     entries.every(
       ([key, item]) =>
-        key.length <= 32 && typeof item === "string" && item.length <= 32,
+        key.length <= 32 &&
+        typeof item === "string" &&
+        item.length <= (key === "face" ? MAX_FACE_CODE : 32),
     )
   );
 }
