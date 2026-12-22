@@ -1,5 +1,26 @@
 // Eyebrow designs shared by the avatar's face painter and dressing-room previews.
-import type { Look } from "./look.ts";
+
+/** Eyebrow styles. */
+export const BROWS = [
+  { id: "brows-y2k-thin", label: "Y2K thin" },
+  { id: "brows-fox-snatched", label: "Fox" },
+  { id: "brows-sculpted-espresso", label: "Sculpted" },
+  { id: "brows-feathered-honey", label: "Feathered" },
+  { id: "brows-natural-straight", label: "Natural straight" },
+  { id: "brows-soft-arch", label: "Soft arch" },
+  { id: "brows-full-straight", label: "Full straight" },
+  { id: "brows-rounded", label: "Rounded" },
+  { id: "brows-high-arch", label: "High arch" },
+  { id: "brows-angled", label: "Angled" },
+  { id: "brows-bleached", label: "Bleached" },
+  { id: "brows-pencil", label: "Pencil thin" },
+  { id: "brows-bushy", label: "Bushy" },
+  { id: "brows-boxy", label: "Boxy bold" },
+  { id: "brows-downturned", label: "Downturned" },
+  { id: "brows-upswept", label: "Upswept" },
+] as const;
+
+type BrowId = (typeof BROWS)[number]["id"];
 
 export type BrowDesign = {
   thickness: number;
@@ -43,7 +64,7 @@ export function tunedBrow(design: BrowDesign, tune: BrowTune): BrowDesign {
   };
 }
 
-export const BROW_DESIGNS: Record<Look["brows"], BrowDesign> = {
+export const BROW_DESIGNS: Record<BrowId, BrowDesign> = {
   "brows-y2k-thin": {
     thickness: 0.009,
     arch: 0.024,
@@ -162,7 +183,7 @@ export const BROW_COLORS = [
 
 /** Resolves brow color: uses custom browColor if provided, else design default ink. */
 export function browColor(look: {
-  brows: Look["brows"];
+  brows: BrowId;
   browColor?: string | undefined;
 }): string {
   return look.browColor ?? BROW_DESIGNS[look.brows]?.color ?? "#302019";
