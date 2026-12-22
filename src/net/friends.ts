@@ -37,12 +37,9 @@ export function friendTrip(
   venue: RoomId,
 ): FriendTrip {
   const spawn = walkInArrival(at.roomId, venue);
-  if (here !== at.roomId)
-    return { switchCopy: false, travel: { room: at.roomId, spawn } };
-  return {
-    switchCopy: true,
-    travel: spawn ? { room: at.roomId, spawn } : undefined,
-  };
+  const travel = spawn ? { room: at.roomId, spawn } : { room: at.roomId };
+  if (here !== at.roomId) return { switchCopy: false, travel };
+  return spawn ? { switchCopy: true, travel } : { switchCopy: true };
 }
 
 /** At most this many of each list go out, so one reply stays small. */

@@ -86,11 +86,10 @@ test("a friend on the street, or in a room of their own, needs no doorway spot",
   // same room, nothing but the copy changes
   assert.deepEqual(friendTrip("city", { roomId: "city", copy: 2 }, "city"), {
     switchCopy: true,
-    travel: undefined,
   });
   // a standalone room that shares a walk-in's id gets no city spawn
   assert.deepEqual(
     friendTrip("plaza", { roomId: "karaoke", copy: 1 }, "karaoke"),
-    { switchCopy: false, travel: { room: "karaoke", spawn: undefined } },
+    { switchCopy: false, travel: { room: "karaoke" } },
   );
 });
