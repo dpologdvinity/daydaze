@@ -357,4 +357,23 @@ test("galleryMarkdown hides unchanged shots and labels changed/new ones when dif
   });
   assert.ok(!allSame.includes("<img "));
   assert.ok(allSame.includes("No visual change detected versus `main`."));
+
+  const paired = galleryMarkdown(["changed.png"], [], {
+    ref: "fix/test",
+    sha: "abcdef1234567",
+    repo: "dpologdvinity/daydaze",
+    time: "2026-12-22T00:00:00Z",
+    diff: {
+      changed: { changed: 8.2 },
+      unchanged: [],
+      added: [],
+      baselines: { changed: "tour-room-changed.jpg" },
+    },
+  });
+  assert.ok(paired.includes("| Before (`main`) | After (PR) |"));
+  assert.ok(
+    paired.includes(
+      "https://raw.githubusercontent.com/dpologdvinity/daydaze/screenshots/main/tour-room-changed.jpg",
+    ),
+  );
 });

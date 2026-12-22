@@ -237,6 +237,8 @@ export interface ShotDiff {
   unchanged: readonly string[];
   /** Shots with no matching baseline image on main. */
   added: readonly string[];
+  /** Shot name -> matched baseline filename on main's screenshots branch. */
+  baselines?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -302,10 +304,64 @@ export function galleryMarkdown(
     lines.push("", `⚠️ **Warnings (${warnings.length}):** ${summary}`);
   }
   const left = new Set(images);
+  const baselineBase = meta.diff?.baselines
+    ? `https://raw.githubusercontent.com/${meta.repo}/screenshots/main/`
+    : undefined;
   for (const { title, prefix } of GROUPS) {
     const group = images.filter((f) => left.has(f) && f.startsWith(prefix));
     if (!group.length) continue;
     group.forEach((f) => left.delete(f));
+    const hasPairs =
+      baselineBase !== undefined &&
+      group.some((f) => meta.diff?.baselines?.[f.replace(/\.(png|jpg)$/, "")]);
+    if (hasPairs && baselineBase) {
+      lines.push(
+        "",
+        `## ${title} (${group.length})`,
+        "",
+        "| Before (`main`) | After (PR) |",
+        "| --- | --- |",
+      );
+      for (const f of group) {
+        const name = f.replace(/\.(png|jpg)$/, "");
+        const s = byName.get(name);
+        const reasons = warningsByName.get(name);
+        const badge = reasons ? ` ⚠️ ${reasons.join(", ")}` : "";
+        const pct = meta.diff?.changed[name];
+        const delta =
+          pct !== undefined
+            ? ` · ${pct}% changed`
+            : meta.diff?.added.includes(name)
+              ? " · new"
+              : "";
+        const numbers = s
+          ? `<br>${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles${delta}${badge}`
+          : delta
+            ? `<br>${delta.slice(3)}`
+            : "";
+        const url = escapeHtml(`${meta.base ?? ""}${f}`);
+        const alt = escapeHtml(name);
+        const label = name.slice(prefix.length);
+        const afterCell = [
+          '<a href="',
+          url,
+          '"><img src="',
+          url,
+          '" alt="',
+          alt,
+          '"></a><br>`',
+          escapeHtml(label),
+          "`",
+          escapeHtml(numbers).replace("&lt;br&gt;", "<br>"),
+        ].join("");
+        const bFile = meta.diff?.baselines?.[name];
+        const beforeCell = bFile
+          ? `<a href="${escapeHtml(baselineBase + bFile)}"><img src="${escapeHtml(baselineBase + bFile)}" alt="${alt} (before)"></a><br>\`${escapeHtml(label)}\` (main)`
+          : "*(new shot)*";
+        lines.push(`| ${beforeCell} | ${afterCell} |`);
+      }
+      continue;
+    }
     lines.push(
       "",
       `## ${title} (${group.length})`,
@@ -419,7 +475,22 @@ function parseDiff(text: string): ShotDiff | undefined {
         (x): x is string => typeof x === "string",
       );
       const added = v.added.filter((x): x is string => typeof x === "string");
-      return { changed, unchanged, added };
+      const baselines: Record<string, string> = {};
+      if (
+        "baselines" in v &&
+        typeof v.baselines === "object" &&
+        v.baselines !== null
+      ) {
+        for (const [k, val] of Object.entries(v.baselines)) {
+          if (typeof val === "string") baselines[k] = val;
+        }
+      }
+      return {
+        changed,
+        unchanged,
+        added,
+        ...(Object.keys(baselines).length ? { baselines } : {}),
+      };
     }
   } catch {
     // malformed diff file: show all shots instead of dropping them

@@ -69,6 +69,7 @@ def main() -> int:
     changed: dict[str, float] = {}
     unchanged: list[str] = []
     added: list[str] = []
+    baselines: dict[str, str] = {}
 
     if shots_dir.is_dir():
         for path in sorted(shots_dir.iterdir()):
@@ -79,13 +80,22 @@ def main() -> int:
             if baseline is None:
                 added.append(name)
                 continue
+            baselines[name] = baseline.name
             pct = changed_percent(path, baseline)
             if pct >= MIN_CHANGED_PERCENT:
                 changed[name] = pct
             else:
                 unchanged.append(name)
 
-    json.dump({"changed": changed, "unchanged": unchanged, "added": added}, sys.stdout)
+    json.dump(
+        {
+            "changed": changed,
+            "unchanged": unchanged,
+            "added": added,
+            "baselines": baselines,
+        },
+        sys.stdout,
+    )
     sys.stdout.write("\n")
     return 0
 

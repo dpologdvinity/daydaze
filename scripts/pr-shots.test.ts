@@ -8,6 +8,7 @@ import {
   UI_ALLOWLIST,
   knownShots,
   pickShots,
+  pickSpotsFromDiff,
   pickableShots,
 } from "./pr-shots.ts";
 
@@ -563,7 +564,11 @@ test("model, room and client visual directories are covered by PR screenshots", 
     ["public/models/animals/deer.glb", "zoo"],
     ["public/models/meshy/street/lamp.glb", "little-manila-market-street"],
     ["src/client/rooms/food/RamenShop.tsx", "bistro"],
-    ["src/client/rooms/shared/Lighting.tsx", "club-pulse"],
+    ["src/client/rooms/shared/LedFloor.tsx", "club-pulse"],
+    ["src/client/rooms/shared/Bottles.tsx", "rooftop-bar"],
+    ["src/client/rooms/shared/Dishes.tsx", "bistro"],
+    ["src/client/rooms/shared/TriviaHost.tsx", "trivia-night-round"],
+    ["src/client/rooms/shared/game3d/Ball.tsx", "minigame-from-world"],
     ["src/client/rooms/real/RoofSky.tsx", "rooftop-bar"],
     ["src/client/effects/Glow.tsx", "city-night"],
     ["src/client/creatures/Fish.tsx", "reef-dive"],
@@ -572,4 +577,29 @@ test("model, room and client visual directories are covered by PR screenshots", 
     const got = pickShots([file], known);
     assert.ok(got.includes(expected), `${file} -> [${got.join(", ")}]`);
   }
+});
+
+test("pickShots round-robins across files so one file does not crowd out another", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const got = pickShots(
+    ["src/game/city/layout.ts", "src/client/rooms/Aquarium.tsx"],
+    known,
+  );
+  assert.ok(got.includes("aquarium"), got.join(", "));
+  assert.equal(got.length, 6);
+});
+
+test("pickSpotsFromDiff emits spot query tokens for changed city building ids", () => {
+  const diff = [
+    "diff --git a/src/game/city/layout.ts b/src/game/city/layout.ts",
+    "@@ -10,2 +10,2 @@",
+    '-  { id: "bakery-ube", x: 1, z: 2 },',
+    '+  { id: "bakery-ube", x: 3, z: 4 },',
+    '+  { id: "unknown-id", x: 0, z: 0 },',
+    "diff --git a/src/client/ui/Hud.tsx b/src/client/ui/Hud.tsx",
+    '+  { id: "patisserie-main" }',
+  ].join("\n");
+  assert.deepEqual(pickSpotsFromDiff(diff, ["bakery-ube", "patisserie-main"]), [
+    "spot=bakery-ube&view=full",
+  ]);
 });

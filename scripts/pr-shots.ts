@@ -752,6 +752,49 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/(game\/shifts|client\/rooms\/shared\/(Order|order))/,
     "barista-pay-slip",
   ],
+  // shared room helpers mapped by what they visually affect
+  [
+    /^src\/client\/rooms\/shared\/(?:Bottles|Cocktail|BarStools)\.tsx$/,
+    ["rooftop-bar", "velvet-room"],
+  ],
+  [/^src\/client\/rooms\/shared\/Dishes\.tsx$/, ["bistro", "ramen-shop"]],
+  [
+    /^src\/client\/rooms\/shared\/(?:LedFloor|Beams|Neon|Sparkles)\.tsx$|^src\/client\/rooms\/shared\/(?:blacklight|nightSprites)\.ts$/,
+    ["club-pulse", "velvet-room"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/Fishing\.tsx$|^src\/client\/rooms\/shared\/(?:seaWater|beachProps)\.ts$|^src\/client\/rooms\/shared\/Palm\.tsx$/,
+    ["open-water", "city-beach"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/(?:Jumbotron|Stands)\.tsx$/,
+    ["stadium", "courtside"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/TriviaHost\.tsx$/,
+    ["trivia-night-round", "trivia-night-scoreboard"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/VendingMachines\.tsx$/,
+    ["vending-menu", "vending-street-day"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/(?:ImagePiece\.tsx|artTexture\.ts)$/,
+    ["gallery", "museum"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/(?:TalkingNpc|VenueChats|VenueFolk|VenuePeople|ChatGroup|CrowdFigure)\.tsx$|^src\/client\/rooms\/shared\/useCrowdMove\.ts$/,
+    ["crowd-queue", "npc-returning", "city-walk-in-karaoke"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/(?:DaySky|RoomSky|HdriLight)\.tsx$|^src\/client\/rooms\/shared\/interiorFill\.ts$/,
+    ["window-sky-apartment-noon", "window-sky-kamayan-night", "city-day"],
+  ],
+  [/^src\/client\/rooms\/shared\/RealTrees\.tsx$/, ["city-park", "forest"]],
+  [
+    /^src\/client\/rooms\/shared\/game3d\//,
+    ["minigame-from-world", "bowling", "arcade-bar"],
+  ],
   [
     /^src\/client\/rooms\/shared\//,
     ["club-pulse", "city-walk-in-karaoke", "hud-city"],
@@ -837,23 +880,58 @@ export function pickableShots(
   return known.filter((k) => names.has(k));
 }
 
-/** The shots to attach for these changed files, deduplicated and capped. */
+/**
+ * Extract changed building IDs from a unified git diff of city layout/spot/dressing
+ * files, returning `spot=<id>&view=full` query tokens for matching doors.
+ */
+export function pickSpotsFromDiff(
+  diffText: string,
+  knownSpotIds: readonly string[],
+): string[] {
+  const spotSet = new Set(knownSpotIds);
+  const found: string[] = [];
+  const seen = new Set<string>();
+  let inCityFile = false;
+
+  for (const line of diffText.split(/\r?\n/)) {
+    if (line.startsWith("diff --git ")) {
+      inCityFile =
+        /b\/src\/game\/city\/(?:layout|spots|dressing|poles|regulationPoles|clutter|streetPieces|furniture)\.ts$/.test(
+          line,
+        );
+      continue;
+    }
+    if (!inCityFile || !/^[+-][^+-]/.test(line)) continue;
+    for (const m of line.matchAll(/["']([a-z0-9]+(?:-[a-z0-9]+)+)["']/g)) {
+      const id = m[1];
+      if (!id || seen.has(id) || !spotSet.has(id)) continue;
+      seen.add(id);
+      found.push(`spot=${id}&view=full`);
+    }
+  }
+  return found.slice(0, MAX_SHOTS);
+}
+
+/** The shots to attach for these changed files, round-robined across files, deduplicated and capped. */
 export function pickShots(
   files: readonly string[],
   known: readonly string[],
 ): string[] {
-  const picked = new Set<string>();
-  const addShots = (shotOrShots: string | readonly string[] | undefined) => {
-    if (!shotOrShots) return;
-    const list = typeof shotOrShots === "string" ? [shotOrShots] : shotOrShots;
-    for (const s of list) {
-      if (known.includes(s)) picked.add(s);
-    }
-  };
+  const perFile: string[][] = [];
 
   for (const raw of files) {
     const file = raw.trim();
     if (!file || TEST_FILE.test(file)) continue;
+    const list: string[] = [];
+    const addShots = (shotOrShots: string | readonly string[] | undefined) => {
+      if (!shotOrShots) return;
+      const items =
+        typeof shotOrShots === "string" ? [shotOrShots] : shotOrShots;
+      for (const s of items) {
+        if (known.includes(s) && !list.includes(s)) list.push(s);
+      }
+    };
+
     const uiMatch = /^src\/client\/ui\/(.+)$/.exec(file);
     if (uiMatch?.[1]) {
       const rel = uiMatch[1];
@@ -861,6 +939,7 @@ export function pickShots(
       const shots = UI_SHOTS[rel] ?? UI_SHOTS[base];
       if (shots) {
         addShots(shots);
+        if (list.length) perFile.push(list);
         continue;
       }
     }
@@ -880,13 +959,53 @@ export function pickShots(
       else if (known.includes(kebab)) addShots(kebab);
       else if (known.includes(compact)) addShots(compact);
     }
+    if (list.length) perFile.push(list);
   }
-  return [...picked].slice(0, MAX_SHOTS);
+
+  // Round-robin across files so one file with many mapped shots does not crowd out another
+  const picked = new Set<string>();
+  const maxLen = perFile.reduce((m, list) => Math.max(m, list.length), 0);
+  for (let i = 0; i < maxLen && picked.size < MAX_SHOTS; i++) {
+    for (const list of perFile) {
+      const shot = list[i];
+      if (shot) picked.add(shot);
+      if (picked.size >= MAX_SHOTS) break;
+    }
+  }
+  return [...picked];
 }
 
 if (import.meta.main) {
+  const args = process.argv.slice(2);
+  const diffIdx = args.indexOf("--diff-file");
+  const diffPath = diffIdx !== -1 ? args[diffIdx + 1] : undefined;
   const input = readFileSync(0, "utf8");
   const files = input.split(input.includes("\0") ? "\0" : "\n");
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
-  console.log(pickShots(files, known).join(" "));
+  const picked = pickShots(files, known);
+  if (diffPath) {
+    try {
+      const diffText = readFileSync(diffPath, "utf8");
+      const layoutSrc = readFileSync("src/game/city/layout.ts", "utf8");
+      const spotIds = [
+        ...new Set(
+          [...layoutSrc.matchAll(/\bid:\s*"([a-z0-9-]+)"/g)].map(
+            (m) => m[1] ?? "",
+          ),
+        ),
+      ].filter(Boolean);
+      const diffSpots = pickSpotsFromDiff(diffText, spotIds);
+      if (diffSpots.length) {
+        const merged = [...new Set([...diffSpots, ...picked])].slice(
+          0,
+          MAX_SHOTS,
+        );
+        console.log(merged.join(" "));
+        process.exit(0);
+      }
+    } catch {
+      // fall back to file-based selection
+    }
+  }
+  console.log(picked.join(" "));
 }

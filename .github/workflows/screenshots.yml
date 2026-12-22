@@ -52,6 +52,9 @@ on:
       artifact-url:
         description: URL of the immutable screenshots artifact
         value: ${{ jobs.gallery.outputs.artifact-url }}
+      all-unchanged:
+        description: "'true' when every captured PR shot matched main's baseline"
+        value: ${{ jobs.gallery.outputs.all-unchanged }}
   push:
     branches: [main]
     # only what can change a frame; docs, server, tests and CI take no shots
@@ -172,6 +175,7 @@ jobs:
       gallery-url: ${{ steps.publish.outputs.url }}
       gallery: ${{ steps.gallery.outputs.gallery }}
       artifact-url: ${{ steps.upload.outputs.artifact-url }}
+      all-unchanged: ${{ steps.gallery.outputs.all-unchanged }}
     steps:
       # A re-run replays the old event. Never publish a capture for a head
       # the PR has left (refs/pull/N/head is public: no token permission).
@@ -309,6 +313,12 @@ jobs:
             git archive FETCH_HEAD main 2>/dev/null | tar -x -C /tmp/baseline --strip-components=1 2>/dev/null || true
             if /tmp/pil/bin/python scripts/shot-diff.py shots /tmp/baseline > shots/diff.json; then
               diff_args=(--diff shots/diff.json)
+              all_unchanged=$(node -e '
+                const d = JSON.parse(require("fs").readFileSync("shots/diff.json", "utf8"));
+                const none = Object.keys(d.changed).length === 0 && d.added.length === 0 && d.unchanged.length > 0;
+                process.stdout.write(none ? "true" : "false");
+              ')
+              echo "all-unchanged=$all_unchanged" >> "$GITHUB_OUTPUT"
             fi
           fi
           node --experimental-strip-types scripts/shot-plan.ts --gallery shots "$REF" "$SHA" "$base" "${diff_args[@]}" > gallery.md
