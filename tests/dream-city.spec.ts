@@ -206,6 +206,12 @@ for (const [name, at, center, button] of [
 ] as const) {
   test(`walk-in: ${name} keeps the camera by the venue`, async ({ page }) => {
     test.setTimeout(420_000);
+    const warnings: string[] = [];
+    page.on("console", (m) => {
+      if (m.type() === "warning" || m.type() === "error") {
+        warnings.push(`${m.type()}: ${m.text()}`);
+      }
+    });
     await page.addInitScript(() => {
       localStorage.setItem(
         "daydaze-save-v1",
@@ -238,7 +244,16 @@ for (const [name, at, center, button] of [
             const touring = await page
               .getByRole("button", { name: "Back to the hall" })
               .count();
-            throw new Error(JSON.stringify({ at, before, touring }));
+            const interiors = await canvas.getAttribute("data-interiors");
+            throw new Error(
+              JSON.stringify({
+                at,
+                before,
+                touring,
+                interiors,
+                warnings: warnings.slice(-8),
+              }),
+            );
           }
           return true;
         },
