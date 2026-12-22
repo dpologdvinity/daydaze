@@ -422,3 +422,23 @@ test("a face with every slider set and a custom iris color is a valid look field
   assert.equal(isLookShape({ ...DEFAULT_LOOK, face: code }), true);
   assert.equal(isLookShape({ ...DEFAULT_LOOK, face: `${code}${code}` }), false);
 });
+
+test("makeup with all four custom RGB colors is a valid look field", () => {
+  const code = encodeMakeup({
+    ...DEFAULT_MAKEUP,
+    blush: "#112233",
+    highlight: "#445566",
+    linerColor: "#778899",
+    lashColor: "#aabbcc",
+  });
+  assert.ok(code.length > 48, "exceeds ordinary field limit");
+  assert.equal(isLookShape({ ...DEFAULT_LOOK, makeup: code }), true);
+  assert.equal(
+    isLookShape({ ...DEFAULT_LOOK, makeup: `${code}${code}` }),
+    false,
+  );
+  assert.equal(
+    isLookShape({ ...DEFAULT_LOOK, hairStyle: "x".repeat(49) }),
+    false,
+  );
+});
