@@ -214,8 +214,6 @@ const KNOWN_BLOCKED = new Set([
   "arts-2",
   "arts-11",
   "food-drive-in-skate-diner",
-  // a street pole stands 0.4 m from the door itself (#1044)
-  "food-bistro-rue",
 ]);
 
 test("no pole, tree or lamp stands between a door spot's camera and its door", () => {
