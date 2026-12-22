@@ -1135,8 +1135,8 @@ export type Makeup = {
   contour: IdOf<typeof CONTOURS>;
   aegyoSal: IdOf<typeof AEGYO_SAL>;
   lowerLiner: IdOf<typeof LOWER_LINERS>;
-  linerColor: IdOf<typeof LINER_COLORS>;
-  lashColor: IdOf<typeof LASH_COLORS>;
+  linerColor: string;
+  lashColor: string;
   lowerLashes: IdOf<typeof LOWER_LASHES>;
 };
 
@@ -1212,7 +1212,8 @@ const MAKEUP_V1 = 6;
 
 /**
  * Packs makeup into its code: one digit per catalog part, followed by optional
- * RGB blush and highlighter values. Older catalog-only codes stay readable.
+ * RGB blush and highlighter values (and optional liner and mascara RGB values).
+ * Older catalog-only and 2-color codes stay readable.
  */
 export function encodeMakeup(m: Makeup): string {
   const code = MAKEUP_PARTS.map(([key, list]) =>
@@ -1221,9 +1222,13 @@ export function encodeMakeup(m: Makeup): string {
       list.findIndex((o) => o.id === m[key]),
     ),
   ).join("");
-  return isColor(m.blush) || isColor(m.highlight)
-    ? `${code}|${isColor(m.blush) ? m.blush : ""}|${isColor(m.highlight) ? m.highlight : ""}`
-    : code;
+  const blush = isColor(m.blush) ? m.blush : "";
+  const highlight = isColor(m.highlight) ? m.highlight : "";
+  const liner = isColor(m.linerColor) ? m.linerColor : "";
+  const lash = isColor(m.lashColor) ? m.lashColor : "";
+  if (liner || lash) return `${code}|${blush}|${highlight}|${liner}|${lash}`;
+  if (blush || highlight) return `${code}|${blush}|${highlight}`;
+  return code;
 }
 
 /**
@@ -1236,7 +1241,8 @@ export function decodeMakeup(value: unknown): Makeup | null {
   const [code, ...colors] = value.split("|");
   if (
     colors.length !== 0 &&
-    (colors.length !== 2 || colors.some((c) => c !== "" && !isColor(c)))
+    ((colors.length !== 2 && colors.length !== 4) ||
+      colors.some((c) => c !== "" && !isColor(c)))
   )
     return null;
   if (
@@ -1254,6 +1260,8 @@ export function decodeMakeup(value: unknown): Makeup | null {
   }
   if (colors[0]) out.blush = colors[0];
   if (colors[1]) out.highlight = colors[1];
+  if (colors[2]) out.linerColor = colors[2];
+  if (colors[3]) out.lashColor = colors[3];
   // codes from before frame colors: the old frames keep the color they were
   // made in (gold rounds, pink cat-eyes)
   if (code.length <= FRAME_COLOR_AT)

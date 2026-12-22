@@ -53,6 +53,10 @@ export const ROLE_IDS = [
   "tag-player",
   "tag-attendant",
   "salesperson",
+  "grocer",
+  "harbormaster",
+  "angler",
+  "gallerist",
 ] as const;
 
 /** One of ROLE_IDS. */
@@ -127,6 +131,13 @@ export const SITUATION_IDS = [
   "action-hit-walker",
   "action-knocked-down",
   "action-saw-hit",
+  "action-selling",
+  "action-sold",
+  "action-nothing-to-sell",
+  "contest-won",
+  "contest-placed",
+  "contest-lost",
+  "event-marina-derby",
   "goodbye",
 ] as const;
 

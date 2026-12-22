@@ -553,6 +553,49 @@ test("lashes, cheek styles, bronzer, contour, aegyo sal, lower liner and liner a
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
 });
 
+test("custom RGB eyeliner and mascara colors round-trip and stay backward compatible", () => {
+  const legacy = encodeMakeup({
+    ...DEFAULT_MAKEUP,
+    blush: "#123456",
+    highlight: "#abcdef",
+  });
+  assert.equal(legacy.split("|").length, 3);
+  assert.deepEqual(decodeMakeup(legacy), {
+    ...DEFAULT_MAKEUP,
+    blush: "#123456",
+    highlight: "#abcdef",
+  });
+
+  const both = {
+    ...DEFAULT_MAKEUP,
+    linerColor: "#ff00aa",
+    lashColor: "#00cc88",
+  };
+  const code = encodeMakeup(both);
+  assert.deepEqual(decodeMakeup(code), both);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
+
+  const allFour = {
+    ...DEFAULT_MAKEUP,
+    blush: "#112233",
+    highlight: "#445566",
+    linerColor: "#778899",
+    lashColor: "#aabbcc",
+  };
+  const fullCode = encodeMakeup(allFour);
+  assert.ok(fullCode.length <= 64, `${fullCode.length} chars`);
+  assert.deepEqual(decodeMakeup(fullCode), allFour);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: fullCode }), true);
+
+  // reject malformed 3- or 5-part color tails and invalid hex
+  assert.equal(decodeMakeup(`${code.slice(0, 26)}|#112233||#445566`), null);
+  assert.equal(decodeMakeup(`${code.slice(0, 26)}|||#xyz|`), null);
+  assert.equal(
+    decodeMakeup(`${code.slice(0, 26)}|#112233|#223344|#334455|#445566|`),
+    null,
+  );
+});
+
 test("face presets ride in the code; 8-character codes still decode", () => {
   const face = {
     ...DEFAULT_FACE,
