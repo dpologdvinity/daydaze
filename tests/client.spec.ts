@@ -7,6 +7,7 @@ import { BUS_STOPS } from "../src/game/city/transit.ts";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaokeSongs.ts";
+import { BROWS } from "../src/game/look.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
 import { castOnce } from "./fishing.ts";
@@ -1041,7 +1042,7 @@ test("expanded face shapes show previews and persist with custom colors", async 
     .press("End");
   await page.getByRole("tab", { name: "Makeup", exact: true }).click();
   const brows = page.getByRole("radiogroup", { name: "Brows", exact: true });
-  await expect(brows.getByRole("radio")).toHaveCount(10);
+  await expect(brows.getByRole("radio")).toHaveCount(BROWS.length);
   await brows
     .getByRole("radio", { name: "High arch", exact: true })
     .press("Enter");
@@ -6452,7 +6453,7 @@ test("closet radio groups support arrow-key navigation and single-tab roving foc
 
   await page.getByRole("tab", { name: "Makeup", exact: true }).click();
   const brows = page.getByRole("radiogroup", { name: "Brows", exact: true });
-  await expect(brows.getByRole("radio")).toHaveCount(10);
+  await expect(brows.getByRole("radio")).toHaveCount(BROWS.length);
 
   // Focus the checked choice
   const checked = brows.locator('button[role="radio"][aria-checked="true"]');
