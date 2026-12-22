@@ -198,16 +198,16 @@ STYLES: dict[str, dict] = {
     # alpha, no normal map). Each style keeps one mesh by its glTF object
     # name, whole and with its texture (`textures`), lifted off our brow
     # (`lift`); Object_16 is a bare 64-vertex stub, left out. The face-frame
-    # and updo sculpts are a little thicker than our crown (`grow`) and sit
-    # 1.5 cm higher, so their front band covers our hairline; bangs cut to
+    # and updo sit 1.5 cm higher to cover the hairline. A neutral crown fit
+    # preserves the sculpt; lift supplies local clearance. Bangs cut to
     # the nose stop above the eyes (`fringe`) or sweep past them (`eyes`)
-    "wavy-fringe": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_10"]},
-    "swept-waves": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.15, "fringe": 0.045},
-    "face-frame": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_14"], "grow": 1.08, "offset": (0.0, 0.0, 0.015)},
-    "curl-updo": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.16, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
-    "side-pony": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_20"]},
+    "wavy-fringe": {"src": MICCALL, "textures": True, "grow": 1.0, "lift": 0.003, "keep": ["Object_10"]},
+    "swept-waves": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "fringe": 0.045},
+    "face-frame": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_14"], "grow": 1.0, "offset": (0.0, 0.0, 0.015)},
+    "curl-updo": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
+    "side-pony": {"src": MICCALL, "textures": True, "grow": 1.0, "lift": 0.003, "keep": ["Object_20"]},
     "hime-cut": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_4"]},
-    "high-bun-pony": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_6"], "fringe": 0.045, "swing": (0.0, 0.07, 0.07)},
+    "high-bun-pony": {"src": MICCALL, "textures": True, "grow": 1.0, "lift": 0.003, "keep": ["Object_6"], "fringe": 0.045, "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_8"]},
 }
 
