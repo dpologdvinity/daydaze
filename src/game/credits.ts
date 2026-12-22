@@ -2357,7 +2357,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/6a876007572c464da5184eb99af0c5f7",
         usedFor:
-          "Fourteen more hairstyles (tousled low ponytail, choppy half-up bun, long ponytail with bangs, bob with blunt bangs, braided tail with bangs, long layers with bangs, rolled low updo, wavy bob with long bangs, bangs and top knot, choppy crop, side-swept curls, side-swept twist tail, center-part waves, long with curled ends) plus the Wolf cut and Low bun: sixteen of its women's cuts, hair sculpted without a texture, fitted to our heads by its own crown, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
+          "Fourteen more hairstyles (tousled low ponytail, choppy half-up bun, long ponytail with bangs, bob with blunt bangs, braided tail with bangs, long layers with bangs, rolled low updo, wavy bob with long bangs, bangs and top knot, choppy crop, side-swept curls, side-swept twist tail, center-part waves, long with curled ends) plus the Wolf cut and Low bun: sixteen of its women's cuts, hair sculpted without a texture and combed with the strand image; the braided tail is fitted by its source mannequin, while the other cuts are fitted by their crowns (art/doll/blender/refit_hair.py).",
       },
       {
         title: "FREE Male Fashion Hair collection 02 lowpoly",
