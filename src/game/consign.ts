@@ -18,7 +18,7 @@ export type ConsignedSave = {
   collected: number;
 };
 
-export const NO_CONSIGNED: ConsignedSave = { pieces: [], day: 0, collected: 0 };
+const NO_CONSIGNED: ConsignedSave = { pieces: [], day: 0, collected: 0 };
 
 function nonNegInt(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
@@ -27,7 +27,7 @@ function nonNegInt(value: unknown): value is number {
 /** Validates stored consignment state. Timestamps are never clamped; derived fields are dropped. */
 export function cleanConsigned(value: unknown): ConsignedSave {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return { pieces: [], day: 0, collected: 0 };
+    return { ...NO_CONSIGNED, pieces: [] };
   }
   const rawPieces: unknown = Reflect.get(value, "pieces");
   const rawDay: unknown = Reflect.get(value, "day");

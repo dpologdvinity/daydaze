@@ -110,6 +110,17 @@ function fieldsOf(value: unknown): Record<string, unknown> {
     : {};
 }
 
+function nonNegInt(value: unknown): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0
+    ? value
+    : 0;
+}
+
+function cleanProduce(raw: unknown): FarmProduce {
+  const pr = fieldsOf(raw);
+  return { day: nonNegInt(pr.day), sold: nonNegInt(pr.sold) };
+}
+
 /**
  * Validates and salvages stored farm state from localStorage JSON.
  */
@@ -125,18 +136,8 @@ export function cleanFarm(raw: unknown): FarmSave {
       const p = fieldsOf(stored[i]);
       if (stored[i] && typeof stored[i] === "object") {
         const crop = isCropId(p.crop) ? p.crop : null;
-        const plantedAt =
-          typeof p.plantedAt === "number" &&
-          Number.isInteger(p.plantedAt) &&
-          p.plantedAt >= 0
-            ? p.plantedAt
-            : 0;
-        const wateredAt =
-          typeof p.wateredAt === "number" &&
-          Number.isInteger(p.wateredAt) &&
-          p.wateredAt > 0
-            ? p.wateredAt
-            : null;
+        const plantedAt = nonNegInt(p.plantedAt);
+        const wateredAt = nonNegInt(p.wateredAt) || null;
         plots.push({ crop, plantedAt, wateredAt });
       } else {
         plots.push({ crop: null, plantedAt: 0, wateredAt: null });
@@ -164,19 +165,12 @@ export function cleanFarm(raw: unknown): FarmSave {
       animalsFedAt[k] = v;
   }
 
-  const pr = fieldsOf(data.produce);
-  const produce: FarmProduce = {
-    day:
-      typeof pr.day === "number" && Number.isInteger(pr.day) && pr.day >= 0
-        ? pr.day
-        : 0,
-    sold:
-      typeof pr.sold === "number" && Number.isInteger(pr.sold) && pr.sold >= 0
-        ? pr.sold
-        : 0,
+  return {
+    plots,
+    groceries,
+    animalsFedAt,
+    produce: cleanProduce(data.produce),
   };
-
-  return { plots, groceries, animalsFedAt, produce };
 }
 
 /** Plants a seed on a designated empty plot. */

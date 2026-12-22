@@ -1029,6 +1029,59 @@ test("pots and legacy pottery round-trip both ways", () => {
   const fromMulti = loadSave(multiRaw, "Fallback");
   assert.deepEqual(fromMulti.pots, [pot1, pot2]);
   assert.deepEqual(fromMulti.pottery, pot2);
+
+  // Truncates past SHELF_CAP (8), keeping newest last.
+  const ten = Array.from({ length: 10 }, (_, i) =>
+    samplePot(i === 9 ? pot2.glaze : pot1.glaze),
+  );
+  const capped = loadSave(
+    JSON.stringify({ ...createDefaultSave("Kai"), pots: ten }),
+    "Fallback",
+  );
+  assert.equal(capped.pots.length, 8);
+  assert.deepEqual(capped.pottery, pot2);
+});
+
+test("cleanConsigned and cleanContests drop malformed inputs cleanly", () => {
+  assert.deepEqual(cleanConsigned(null), { pieces: [], day: 0, collected: 0 });
+  assert.deepEqual(cleanConsigned([]), { pieces: [], day: 0, collected: 0 });
+  assert.deepEqual(
+    cleanConsigned({ pieces: [null, {}], day: -1, collected: 1.5 }),
+    {
+      pieces: [],
+      day: 0,
+      collected: 0,
+    },
+  );
+  const pot = samplePot(GLAZES[0].color);
+  assert.equal(
+    cleanConsigned({
+      pieces: Array.from({ length: 5 }, (_, i) => ({
+        pot,
+        listedAt: 1000 + i,
+        price: 20,
+      })),
+      day: 1,
+      collected: 1,
+    }).pieces.length,
+    3,
+  );
+
+  assert.deepEqual(cleanContests(null), { windows: {}, trophy: false });
+  assert.deepEqual(cleanContests([]), { windows: {}, trophy: false });
+  assert.deepEqual(
+    cleanContests({
+      windows: {
+        "": { entered: true, kg: 1 },
+        bad1: null,
+        bad2: { entered: "yes", kg: 1 },
+        bad3: { entered: true, kg: -5 },
+        ok: { entered: true, kg: null },
+      },
+      trophy: false,
+    }),
+    { windows: { ok: { entered: true, kg: null } }, trophy: false },
+  );
 });
 
 test("consigned ledger survives JSON.stringify and contests prunes to 8 with trophy latched", () => {

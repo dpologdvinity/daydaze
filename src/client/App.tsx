@@ -122,6 +122,7 @@ import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
 import { petDesk } from "./rooms/zoo/petDesk.ts";
+import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
@@ -578,7 +579,12 @@ export function App() {
   useEffect(() => pottery.set({ saved: save.pottery }), [save.pottery]);
   useEffect(() => {
     pottery.set({
-      commit: (piece) => setSave((s) => ({ ...s, pottery: piece })),
+      commit: (piece) =>
+        setSave((s) => ({
+          ...s,
+          pottery: piece,
+          pots: piece ? [...s.pots.slice(-(SHELF_CAP - 1)), piece] : s.pots,
+        })),
     });
     return () => pottery.set({ commit: null });
   }, []);

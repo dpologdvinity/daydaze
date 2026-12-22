@@ -13,12 +13,12 @@ export type ContestsSave = {
   trophy: boolean;
 };
 
-export const NO_CONTESTS: ContestsSave = { windows: {}, trophy: false };
+const NO_CONTESTS: ContestsSave = { windows: {}, trophy: false };
 
 /** Validates stored contest state, pruning `windows` to the last 8 after preserving `trophy`. */
 export function cleanContests(value: unknown): ContestsSave {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return { windows: {}, trophy: false };
+    return { ...NO_CONTESTS, windows: {} };
   }
   const rawWindows: unknown = Reflect.get(value, "windows");
   const trophy = Reflect.get(value, "trophy") === true;
