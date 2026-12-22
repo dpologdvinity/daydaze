@@ -67,10 +67,19 @@ export type PlotState = {
   wateredAt: number | null;
 };
 
+/** Daily allowance ledger for produce sold across the farm stand and markets. */
+export type FarmProduce = {
+  day: number;
+  sold: number;
+};
+
+export const NO_FARM_PRODUCE: FarmProduce = { day: 0, sold: 0 };
+
 export type FarmSave = {
   plots: PlotState[];
   groceries: Record<CropId, number>;
   animalsFedAt: Record<string, number>;
+  produce: FarmProduce;
 };
 
 export const PLOT_COUNT = 6;
@@ -90,6 +99,7 @@ export function createDefaultFarm(): FarmSave {
       wheat: 0,
     },
     animalsFedAt: {},
+    produce: { ...NO_FARM_PRODUCE },
   };
 }
 
@@ -116,9 +126,15 @@ export function cleanFarm(raw: unknown): FarmSave {
       if (stored[i] && typeof stored[i] === "object") {
         const crop = isCropId(p.crop) ? p.crop : null;
         const plantedAt =
-          typeof p.plantedAt === "number" && p.plantedAt > 0 ? p.plantedAt : 0;
+          typeof p.plantedAt === "number" &&
+          Number.isInteger(p.plantedAt) &&
+          p.plantedAt >= 0
+            ? p.plantedAt
+            : 0;
         const wateredAt =
-          typeof p.wateredAt === "number" && p.wateredAt > 0
+          typeof p.wateredAt === "number" &&
+          Number.isInteger(p.wateredAt) &&
+          p.wateredAt > 0
             ? p.wateredAt
             : null;
         plots.push({ crop, plantedAt, wateredAt });
@@ -144,10 +160,23 @@ export function cleanFarm(raw: unknown): FarmSave {
 
   const animalsFedAt: Record<string, number> = {};
   for (const [k, v] of Object.entries(fieldsOf(data.animalsFedAt))) {
-    if (typeof v === "number" && v > 0) animalsFedAt[k] = v;
+    if (typeof v === "number" && Number.isFinite(v) && v > 0)
+      animalsFedAt[k] = v;
   }
 
-  return { plots, groceries, animalsFedAt };
+  const pr = fieldsOf(data.produce);
+  const produce: FarmProduce = {
+    day:
+      typeof pr.day === "number" && Number.isInteger(pr.day) && pr.day >= 0
+        ? pr.day
+        : 0,
+    sold:
+      typeof pr.sold === "number" && Number.isInteger(pr.sold) && pr.sold >= 0
+        ? pr.sold
+        : 0,
+  };
+
+  return { plots, groceries, animalsFedAt, produce };
 }
 
 /** Plants a seed on a designated empty plot. */
