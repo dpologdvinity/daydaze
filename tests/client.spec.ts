@@ -5931,10 +5931,14 @@ test("city audio files load only after a gesture", async ({ page }) => {
       timeout: 60_000,
     })
     .toBe(true);
-  // the city loads its own bed and footsteps/bus doors, nothing from other rooms
-  expect(requests.every((url) => /city-day|step-|bus-door/.test(url))).toBe(
-    true,
-  );
+  // The city's own bed, footsteps, transit and nearby food vendors.
+  expect(
+    requests.every((url) =>
+      /city-day|step-|bus-door|street-grill|street-coffee|street-popcorn|ice-cream-jingle/.test(
+        url,
+      ),
+    ),
+  ).toBe(true);
 });
 
 // Board a real scheduled bus, travel, and leave only when its doors reopen.
