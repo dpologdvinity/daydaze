@@ -92,3 +92,9 @@ test("full power from the open-water boat can hook a swordfish", () => {
   ).find((fish) => fish.species === "Swordfish");
   assert.ok(caught && caught.outcome === "landed");
 });
+
+test("a fish out of cast reach has zero full-cast bite odds", () => {
+  const fish = FISHING_SPOTS.farm.species[0];
+  assert.ok(fish);
+  assert.equal(fullCastOdds("farm", { ...fish, reach: 1000 }), 0);
+});

@@ -1,7 +1,7 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
 import { useEffect, useMemo, useRef } from "react";
-import { mergeFishJournals } from "../../game/fishJournal.ts";
+import { mergeFishJournals, type FishJournal } from "../../game/fishJournal.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -27,6 +27,10 @@ export function useCloudSave(
   onProgress: Adopt,
 ) {
   const { me, cloudReady, busy } = account.use();
+  const confirmedJournal = useRef<FishJournal>({});
+  useEffect(() => {
+    confirmedJournal.current = {};
+  }, [me?.id]);
   const sync = useMemo(
     () =>
       createSaveSync<SaveV1>({
@@ -37,8 +41,23 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok && sent === account.get().me?.id)
+              if (r.ok && sent === account.get().me?.id) {
+                confirmedJournal.current = mergeFishJournals(
+                  confirmedJournal.current,
+                  r.value.fishJournal,
+                );
                 onProgress(r.value.progression);
+                onSave((current) => {
+                  if (current.name !== r.value.name) return current;
+                  const fishJournal = mergeFishJournals(
+                    current.fishJournal,
+                    r.value.fishJournal,
+                  );
+                  return fishJournal === current.fishJournal
+                    ? current
+                    : { ...current, fishJournal };
+                });
+              }
             });
         },
         delayMs: 4000,
@@ -47,7 +66,7 @@ export function useCloudSave(
           clear: (id) => window.clearTimeout(id),
         },
       }),
-    [onProgress],
+    [onProgress, onSave],
   );
   const latestSaveRef = useRef(save);
   useEffect(() => {
@@ -68,6 +87,7 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
+        confirmedJournal.current = cloud.value.fishJournal;
         onSave((current) => {
           const { save: next, dirty } = mergeCloudSave(
             base,
@@ -102,6 +122,18 @@ export function useCloudSave(
   useEffect(() => {
     if (pushing) sync.push(save);
   }, [save, pushing, sync]);
+  useEffect(() => {
+    if (!pushing) return;
+    const timer = window.setInterval(() => {
+      const local = latestSaveRef.current;
+      if (
+        mergeFishJournals(confirmedJournal.current, local.fishJournal) !==
+        confirmedJournal.current
+      )
+        sync.push(local);
+    }, RETRY_MS);
+    return () => window.clearInterval(timer);
+  }, [pushing, sync]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();

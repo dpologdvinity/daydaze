@@ -1194,3 +1194,15 @@ test("two tabs keep their best caught species when adopting each other's saves",
     farm: { Minnow: 0.1 },
   });
 });
+
+test("a different local player name does not inherit the previous fishing journal", () => {
+  const current = {
+    ...createDefaultSave("Ana"),
+    fishJournal: { marina: { Sardine: 0.3 } },
+  };
+  const other = createDefaultSave("Mango");
+  assert.deepEqual(
+    adoptStoredSave(current, serializeSave(other), current.name)?.fishJournal,
+    {},
+  );
+});

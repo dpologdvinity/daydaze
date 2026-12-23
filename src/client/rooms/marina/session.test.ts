@@ -1,4 +1,5 @@
 // Fishing must cancel a pending request to enter a city car.
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { driving } from "../../world/driving.ts";
@@ -62,5 +63,15 @@ test("casting, water-entry, early reeling and a missed bite advance the session"
     assert.equal(fishing.get().last?.outcome, "lost");
   } finally {
     leave();
+  }
+});
+
+test("every fishing action recording ships as an Ogg Opus file", () => {
+  for (const id of ["cast", "lure", "reel", "land", "rare"]) {
+    const data = readFileSync(
+      new URL(`../../../../public/audio/fish-${id}.ogg`, import.meta.url),
+    );
+    assert.equal(data.subarray(0, 4).toString(), "OggS");
+    assert.ok(data.includes("OpusHead"));
   }
 });

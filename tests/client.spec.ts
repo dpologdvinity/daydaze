@@ -3887,11 +3887,34 @@ test("Pulse: dance through a dance-off and the floor pays a prize", async ({
 test("the marina: cast, strike, and the catch is called", async ({ page }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
+  const fishAudio = new Set<string>();
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/audio/fish-")) fishAudio.add(path);
+  });
+  await seedSave(page, { fishJournal: { marina: { Sardine: 0.2 } } });
   await page.goto(`${LOW}&room=marina`);
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
   const panel = page.getByRole("region", { name: "Fishing" });
+  await expect(panel).toContainText("Species discovered: 1/");
+  await panel.getByRole("button", { name: "Fishing journal" }).click();
+  const journal = page.getByRole("dialog", { name: "Collections" });
+  await expect(
+    journal.getByRole("button", { name: "Fishing", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    journal.getByText("Best 0.2 kg", { exact: false }),
+  ).toBeVisible();
+  await journal.getByRole("button", { name: "Close", exact: true }).click();
   await panel.getByRole("button", { name: "Go fishing" }).click();
   await castOnce(panel);
+  await expect
+    .poll(() =>
+      ["cast", "lure", "reel"].every((id) =>
+        fishAudio.has(`/audio/fish-${id}.ogg`),
+      ),
+    )
+    .toBe(true);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
