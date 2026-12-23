@@ -45,10 +45,19 @@ import {
   STOOL_Z as VELVET_STOOL_Z,
 } from "./velvetRoom.ts";
 import { yawTowards, pointInPolygon, type Vec2 } from "./walk.ts";
-import { areaOf, isBlocked } from "./area.ts";
+import { areaOf, BODY_RADIUS, isBlocked } from "./area.ts";
+import { CITY_SOLIDS } from "./city/citySolids.ts";
+import { groundHeightAt } from "./city/ground.ts";
 import { ROOMS } from "./rooms.ts";
 import { APPROACH_RADIUS, openApproach } from "./seatApproach.ts";
 import { portalAt } from "./portals.ts";
+import {
+  BODY_HEIGHT,
+  KNEE_HEIGHT,
+  circleVsSolidMtv,
+  queryNearbySolids,
+  type SolidVolume,
+} from "./solids.ts";
 
 /**
  * Chairs, stools and sofas a player can sit on. Tapping one walks the player
@@ -617,6 +626,31 @@ function walkClear(a: Vec2, b: Vec2, stand: (p: Vec2) => boolean): boolean {
   return true;
 }
 
+const EMPTY_DYNAMICS: readonly SolidVolume[] = [];
+const _cityNearby: SolidVolume[] = [];
+const _cityMtv = { x: 0, z: 0, depth: 0 };
+
+function blockedByCitySolids(p: Vec2): boolean {
+  const floorY = groundHeightAt(p[0], p[1]);
+  const bandMin = floorY + KNEE_HEIGHT;
+  const bandMax = floorY + BODY_HEIGHT;
+  const count = queryNearbySolids(
+    CITY_SOLIDS,
+    EMPTY_DYNAMICS,
+    p[0],
+    p[1],
+    BODY_RADIUS,
+    _cityNearby,
+  );
+  for (let i = 0; i < count; i++) {
+    const solid = _cityNearby[i];
+    if (solid.role === "seat") continue;
+    if (solid.topY <= bandMin || solid.baseY >= bandMax) continue;
+    if (circleVsSolidMtv(p[0], p[1], BODY_RADIUS, solid, _cityMtv)) return true;
+  }
+  return false;
+}
+
 function withOpenApproach(
   seats: readonly Seat[],
   /** More floor she can't stand on: the apartment's furniture. */
@@ -632,6 +666,7 @@ function withOpenApproach(
       pointInPolygon(room.walkable, p) &&
       !isBlocked(area, p) &&
       !portalAt(area, p) &&
+      !(s.room === "city" && blockedByCitySolids(p)) &&
       !covered(p, s);
     // the walker steers straight, so a spot is only any use if it is a clear
     // walk from the seat's own approach (which every room's tests reach)
