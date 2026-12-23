@@ -39,10 +39,10 @@ export const CREDITS: readonly {
           "Occasional popping corn at the street popcorn carts. Trimmed, level-matched and encoded for playback.",
       },
       {
-        title: "Improved Ice Cream Truck",
-        author: "Kevin MacLeod",
-        license: "CC0 1.0",
-        url: "https://freepd.cn/music/track/improved-ice-cream-truck",
+        title: "icecreamtruck.mp3",
+        author: "morgantj",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/morgantj/sounds/60608/",
         usedFor:
           "The moving ice cream truck's distance-faded jingle. Level-matched and encoded for playback.",
       },
