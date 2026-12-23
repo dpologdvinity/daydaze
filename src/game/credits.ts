@@ -1594,7 +1594,7 @@ export const CREDITS: readonly {
         license: "CC-BY 3.0",
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/373576589/motorcyclejacket.mhclo",
         usedFor:
-          "Moto jacket, fitted to both doll rigs with a grayscale detail map for tinting; the same cloth repainted by Meshy as the track jacket and bomber jacket.",
+          "Moto jacket, fitted to both doll rigs with a grayscale detail map for tinting; the same cloth repainted by Meshy as the track jacket and bomber jacket, and adapted by Daydaze as the exclusive Night runner jacket.",
       },
       {
         title: "EMT Uniform Jacket~Ladies",

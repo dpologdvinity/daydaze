@@ -1494,6 +1494,48 @@ test("a saved courier contract resumes in the city on reload", async ({
   ).toBeDisabled();
 });
 
+test("an adopted courier contract survives outside the city and resumes on return", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.clock.install();
+  await seedSave(page, { coins: 100 });
+  await page.goto(`${STILL}&room=apartment&debug=1`);
+  await expect(roomTitle(page)).toHaveText("Your apartment", {
+    timeout: 150_000,
+  });
+  const run = { drop: 0, endsAt: Date.now() + 300_000, health: 75 };
+  // Simulate a save written by a city tab on this origin.
+  await page.evaluate(
+    ([key, active]) => {
+      const oldValue = localStorage.getItem(key);
+      const value: unknown = JSON.parse(oldValue ?? "{}");
+      if (typeof value !== "object" || value === null)
+        throw new Error("No save");
+      const newValue = JSON.stringify({
+        ...value,
+        coins: 50,
+        courier: { run: active, result: null, reputation: 0 },
+      });
+      localStorage.setItem(key, newValue);
+      window.dispatchEvent(
+        new StorageEvent("storage", { key, oldValue, newValue }),
+      );
+    },
+    [SAVE, run] as const,
+  );
+  await expect(page.getByLabel("50 coins", { exact: true })).toBeVisible();
+  await page.clock.runFor(1000);
+  expect((await readSave(page)).courier?.run).toEqual(run);
+  await page.getByRole("button", { name: "Go to City", exact: true }).click();
+  await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
+  await expect(
+    page.getByRole("region", { name: "Courier contract" }),
+  ).toContainText("Cargo 75%");
+  expect((await readSave(page)).coins).toBe(50);
+  expect((await readSave(page)).courier?.run).toEqual(run);
+});
+
 test("a car low on gas fills up at a pump for coins", async ({ page }) => {
   test.setTimeout(420_000);
   const errors = collectErrors(page);

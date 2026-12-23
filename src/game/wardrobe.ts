@@ -545,6 +545,12 @@ export const GARMENTS = [
   { id: "moto-jacket", slot: "outer", label: "Moto jacket", from: null },
   { id: "track-jacket", slot: "outer", label: "Track jacket", from: null },
   { id: "bomber", slot: "outer", label: "Bomber jacket", from: null },
+  {
+    id: "courier-jacket",
+    slot: "outer",
+    label: "Night runner jacket",
+    from: COURIER_OUTFIT,
+  },
   { id: "windbreaker", slot: "outer", label: "Windbreaker", from: null },
   { id: "blazer", slot: "outer", label: "Blazer", from: null },
   {
@@ -645,6 +651,7 @@ const SHARED_TUCK: Partial<Record<GarmentId, GarmentId>> = {
   "football-jersey": "boat-neck-tee",
   "track-jacket": "moto-jacket",
   bomber: "moto-jacket",
+  "courier-jacket": "moto-jacket",
   "varsity-jacket": "denim-jacket",
 };
 
@@ -720,7 +727,7 @@ export const OUTFIT_WEAR: Record<Outfit, readonly GarmentId[]> = {
   "white-tee": ["white-tee", "straight-jeans"],
   suit: ["suit-jacket", "suit-trousers"],
   overalls: ["overalls"],
-  [COURIER_OUTFIT]: ["classic-tee", "cargo-pants", "bomber"],
+  [COURIER_OUTFIT]: ["classic-tee", "cargo-pants", "courier-jacket"],
 };
 
 /** An outfit's garments, all in one color. */

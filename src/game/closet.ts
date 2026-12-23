@@ -249,6 +249,7 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
   "moto-jacket": ["street", "glam"],
   "track-jacket": ["sporty", "street"],
   bomber: ["street", "casual"],
+  "courier-jacket": ["street", "sporty"],
   windbreaker: ["sporty", "street"],
   blazer: ["formal"],
   "double-breasted-blazer": ["formal", "glam"],

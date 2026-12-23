@@ -60,7 +60,14 @@ export function CourierHud({
   const lastDistrict = useRef<ReturnType<typeof neighborhoodAt> | null>(null);
 
   useEffect(() => {
-    courierDesk.set({ run });
+    courierDesk.set({ run: inCity ? run : null });
+    // A save can be restored in a different room or received from another tab.
+    // Only actual city travel should abandon the cargo.
+    if (!inCity) {
+      previousRun.current = run;
+      lastDistrict.current = null;
+      return;
+    }
     if (run) {
       courierHeat();
       if (!previousRun.current || previousRun.current.endsAt !== run.endsAt) {
@@ -80,17 +87,18 @@ export function CourierHud({
     }
     if (!run || !previousRun.current) lastDistrict.current = null;
     previousRun.current = run;
-  }, [run, result]);
+  }, [inCity, run, result]);
 
   useEffect(() => {
+    if (!inCity) return;
     courierImpact.report = (damage) => setSave((s) => damageCourier(s, damage));
     return () => {
       courierImpact.report = null;
     };
-  }, [setSave]);
+  }, [inCity, setSave]);
 
   useEffect(() => {
-    if (!inCity && !run) return;
+    if (!inCity) return;
     const tick = () => {
       const time = Date.now();
       setNow(time);
@@ -99,10 +107,6 @@ export function CourierHud({
         setSave((s) =>
           s.courier.run?.endsAt === run.endsAt ? failCourier(s, "expired") : s,
         );
-        return;
-      }
-      if (!inCity) {
-        setSave((s) => failCourier(s, "abandoned"));
         return;
       }
       if (fading) return;

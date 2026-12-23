@@ -3,8 +3,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync } from "node:fs";
 import { createDefaultSave, loadSave } from "../save.ts";
-import { ownsOutfit } from "../shop.ts";
-import { COURIER_OUTFIT } from "../wardrobe.ts";
+import { ownsGarment, ownsOutfit, unlockedLook } from "../shop.ts";
+import {
+  COURIER_OUTFIT,
+  encodeWear,
+  garment,
+  outfitWear,
+} from "../wardrobe.ts";
 import { NOT_WANTED, starsOf } from "../wanted/wanted.ts";
 import { onRoad } from "./drive.ts";
 import { CITY_AREA, COURIER_PHONES } from "./layout.ts";
@@ -96,6 +101,15 @@ test("timely delivery pays integrity-adjusted coins, street XP and an exclusive 
   assert.equal(paid.courier.result, "delivered");
   assert.equal(ownsOutfit(COURIER_OUTFIT, []), false);
   assert.equal(ownsOutfit(COURIER_OUTFIT, paid.wardrobe), true);
+  const jacket = garment("courier-jacket");
+  assert.ok(jacket);
+  assert.equal(ownsGarment(jacket, []), false);
+  assert.equal(ownsGarment(jacket, paid.wardrobe), true);
+  const wear = outfitWear(COURIER_OUTFIT, "#eeeeee");
+  assert.equal(wear.outer?.id, jacket.id);
+  const look = { ...paid.look, wear: encodeWear(wear) };
+  assert.equal(unlockedLook(look, []).wear, undefined);
+  assert.equal(unlockedLook(look, paid.wardrobe).wear, look.wear);
   assert.equal(finishCourier(paid, drop, 0, now + 1000), paid);
   assert.ok(
     loadSave(JSON.stringify(paid), "Runner").wardrobe.includes(COURIER_OUTFIT),

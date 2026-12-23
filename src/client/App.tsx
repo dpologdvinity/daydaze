@@ -452,7 +452,7 @@ export function App() {
       }
       if (traveling.current) return false;
       traveling.current = true;
-      setSave((s) => failCourier(s, "abandoned"));
+      if (here.room === "city") setSave((s) => failCourier(s, "abandoned"));
       void playSoundFile("door");
       setFading(true);
       window.setTimeout(() => {
@@ -462,7 +462,7 @@ export function App() {
       }, FADE_MS);
       return true;
     },
-    [],
+    [here.room],
   );
 
   // following a party leader through a door; a sentence in the cells
