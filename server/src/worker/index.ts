@@ -459,10 +459,13 @@ async function handle(
       const raw = await readText(request, MAX_SAVE_BYTES);
       const save = raw === null ? null : parseSave(raw, session.name);
       if (!save) return error(400, "invalid-save");
+      const hobbiesOnly =
+        new URL(request.url).searchParams.get("hobbies") === "1";
       // A first upload is a guest signing up: their local progress is imported
       // once, capped. After that the client's XP and title are ignored for the
       // server's.
       if (
+        !hobbiesOnly &&
         !(await importFirstUpload(
           env.DB,
           session.id,
@@ -478,6 +481,7 @@ async function handle(
         session.name,
         save,
         Date.now(),
+        hobbiesOnly,
       );
       return owned === "busy" ? error(409, "busy") : json(owned);
     }

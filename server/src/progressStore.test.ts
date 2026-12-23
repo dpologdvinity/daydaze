@@ -890,5 +890,24 @@ test("concurrent hobby saves preserve both crops and their paid claims", async (
   assert.deepEqual(merged.farm.mastery.carrot, { harvests: 1, rare: 0 });
   assert.deepEqual(merged.garden.mastery.herb, { harvests: 1, rare: 1 });
   assert.equal(merged.progression.xp.hustle, 90);
+
+  await persistAccountSave(
+    db,
+    "harvester",
+    "Mango Fan",
+    { ...merged, coins: 4321 },
+    NOW + 2,
+  );
+  const retry = await persistAccountSave(
+    db,
+    "harvester",
+    "Mango Fan",
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.coins, 4321);
+  assert.equal(retry.progression.xp.hustle, 90);
   sqlite.close();
 });

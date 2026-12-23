@@ -113,11 +113,20 @@ export function useCloudSave(
         earnedHobbyMilestones(current).some(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )
-      )
-        sync.push(current);
+      ) {
+        const sent = account.get().me?.id;
+        void onlineSession()
+          ?.storeSave(current, true)
+          .then((r) => {
+            if (r.ok && sent === account.get().me?.id)
+              for (const id of r.value.progression.hobbies)
+                confirmedHobbies.current.add(id);
+          })
+          .catch(() => undefined);
+      }
     }, RETRY_MS);
     return () => window.clearInterval(timer);
-  }, [pushing, sync]);
+  }, [pushing]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();

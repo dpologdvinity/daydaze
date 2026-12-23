@@ -417,6 +417,7 @@ export async function persistAccountSave(
   name: string,
   save: SaveV1,
   now: number,
+  hobbiesOnly = false,
 ): Promise<SaveV1 | "busy"> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const from = await loadProgress(db, userId, name);
@@ -426,40 +427,28 @@ export async function persistAccountSave(
       .first();
     const stored =
       typeof row?.data === "string" ? loadSave(row.data, name) : null;
-    const combined = stored ? mergeCropRecords(save, stored) : save;
+    if (hobbiesOnly && !stored) return "busy";
+    const combined = stored
+      ? hobbiesOnly
+        ? mergeCropRecords(stored, save)
+        : mergeCropRecords(save, stored)
+      : save;
     const paid = applyHobbyMilestones(from.state, combined);
     const owned = { ...combined, progression: progressionOf(paid.state) };
-    const newRecords = !stored || mergeCropRecords(stored, save) !== stored;
-    if (newRecords || paid.state !== from.state) {
-      if (
-        await write(
-          db,
-          userId,
-          from,
-          paid.state,
-          {
-            xp: { ladder: "hustle", amount: paid.xp },
-            save: owned,
-          },
-          now,
-        )
+    if (
+      await write(
+        db,
+        userId,
+        from,
+        paid.state,
+        {
+          ...(paid.xp > 0 ? { xp: { ladder: "hustle", amount: paid.xp } } : {}),
+          save: owned,
+        },
+        now,
       )
-        return owned;
-      continue;
-    }
-    // A normal save must not replace a journal that was filled by a new
-    // progress revision after the above read.
-    const [result] = await db.batch([
-      db
-        .prepare(
-          `INSERT INTO saves (user_id, data, updated_at)
-         SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM progress WHERE user_id = ? AND rev = ?)
-         ON CONFLICT (user_id) DO UPDATE
-           SET data = excluded.data, updated_at = excluded.updated_at`,
-        )
-        .bind(userId, serializeSave(owned), now, userId, from.rev),
-    ]);
-    if (result?.meta.changes === 1) return owned;
+    )
+      return owned;
   }
   return "busy";
 }
