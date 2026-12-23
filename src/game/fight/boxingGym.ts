@@ -2,8 +2,8 @@
 import type { Vec2 } from "../walk.ts";
 
 export const BOXING_BUILDING = "boxing-gym";
-export const BOXING_LOT = { x0: 136, x1: 176, z0: -96, z1: -64 } as const;
-export const BOXING_DOOR: Vec2 = [156, -62.5];
+export const BOXING_LOT = { x0: 136, x1: 176, z0: -96, z1: -70 } as const;
+export const BOXING_DOOR: Vec2 = [156, -68.5];
 export const BOXING_FLOOR: readonly Vec2[] = [
   [-6.7, -5.7],
   [6.7, -5.7],

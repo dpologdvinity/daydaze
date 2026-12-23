@@ -7078,7 +7078,7 @@ test("boxing trainer sparring starts and ends without street heat or injury", as
   page,
 }) => {
   test.setTimeout(330_000);
-  await page.goto(`${LOW}&room=city&at=156,-69.9&debug=1`);
+  await page.goto(`${LOW}&room=city&at=156,-75.9&debug=1`);
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
     timeout: 240_000,
   });

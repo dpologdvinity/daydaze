@@ -2359,14 +2359,14 @@ const SHOTS: {
   { name: "lune", query: "room=lune" },
   { name: "bistro", query: "room=bistro" },
   { name: "gym", query: "room=gym" },
-  { name: "boxing-gym", query: "room=city&at=156,-69.9&turn=12" },
+  { name: "boxing-gym", query: "room=city&at=156,-75.9&turn=12" },
   {
     name: "boxing-gym-door",
     query: "spot=boxing-gym&view=full&dist=12&pitch=10",
   },
   {
     name: "boxing-sparring",
-    query: "room=city&at=156,-69.9",
+    query: "room=city&at=156,-75.9",
     act: async (page) => {
       await page.getByRole("button", { name: "Spar with trainer" }).click();
       await expect(
