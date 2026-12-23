@@ -1421,6 +1421,7 @@ test("courier contact takes one deposit and starts a wanted contract", async ({
     timeout: 120_000,
   });
   const contract = page.getByRole("region", { name: "Courier contract" });
+  await expect(contract).toContainText("Downtown street contact");
   await contract.getByRole("button", { name: "Accept courier run" }).click();
   await expect.poll(async () => (await readSave(page)).coins).toBe(50);
   await expect
@@ -1477,6 +1478,19 @@ test("a saved courier contract resumes in the city on reload", async ({
     .poll(async () => (await readSave(page)).courier?.run)
     .toEqual(run);
   expect((await readSave(page)).coins).toBe(50);
+  const contract = page.getByRole("region", { name: "Courier contract" });
+  await expect(contract).toContainText("Courier · Uptown");
+  await expect(contract).toContainText(/Time \d+:\d{2} · Cargo 75%/);
+  await expect(contract).toContainText("Get back in your car");
+  await (await fromMenu(page, "City map")).click();
+  const map = page.getByRole("dialog", { name: "City map" });
+  await expect(map.getByText("Drop", { exact: true })).toHaveAttribute(
+    "title",
+    "Uptown",
+  );
+  await expect(
+    map.getByRole("button", { name: "Uptown", exact: true }),
+  ).toBeDisabled();
 });
 
 test("a car low on gas fills up at a pump for coins", async ({ page }) => {

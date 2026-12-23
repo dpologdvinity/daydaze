@@ -65,6 +65,7 @@ test("acceptance escrows a deposit once and rejects distant or broke players", (
   assert.equal(acceptCourier(broke, COURIER_PICKUPS[0].at, now, 0), broke);
   const active = start();
   assert.equal(active.coins, fresh.coins - COURIER_DEPOSIT);
+  assert.equal(active.courier.run?.endsAt, now + 150_000);
   assert.equal(active.courier.run?.health, 100);
   assert.equal(acceptCourier(active, COURIER_PICKUPS[0].at, now, 0), active);
 });
