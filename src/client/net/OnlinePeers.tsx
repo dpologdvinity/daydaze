@@ -223,6 +223,7 @@ function PeerDoll({
   const car = doing.car ? carById(doing.car.id) : null;
   const buzz = shownBuzz(doing.buzz, activeTier());
   const under = shownUnder(doing.under, activeTier());
+  const peerNext = session.remotePlayers.get(peer.id)?.next;
   return (
     <group
       ref={group}
@@ -252,8 +253,8 @@ function PeerDoll({
           hold={doing.seat?.pose === "lie" ? LAY_HOLD : doing.seat?.hold}
           dance={doing.dance}
           boxing={Boolean(
-            peer.next &&
-            walkInVenueAt(peer.next.x, peer.next.z) === "boxing-gym" &&
+            peerNext &&
+            walkInVenueAt(peerNext.x, peerNext.z) === "boxing-gym" &&
             (doing.dance === "fight-stance" ||
               doing.react?.startsWith("fight-")),
           )}
