@@ -4,7 +4,8 @@
 // they're at ("sit@38", in centimeters), since moves carry only x and z, and
 // for a sitter what her hands do ("sit@38:seat-clap");
 // behind the wheel, the paint, the rims, underglow, tint and wrap packed in two
-// base-36 characters, and the car ("c:ff4fb30kpebble"); after a few
+// base-36 characters (with room for a courier activity flag), and the car
+// ("c:ff4fb30kpebble"); after a few
 // drinks, how buzzed ("idle~2"); in an emote with someone, which and which
 // side ("pair:hug:f"); riding in someone's car, just "ride"; mid-jump, just
 // "jump" (a few seconds, so others see the hop too); flinching or tripping,
@@ -45,6 +46,8 @@ export type Driven = {
   id: string;
   color: string;
   mods?: CarMods | undefined;
+  /** Carrying a courier contract. Shares the car mod code's spare range. */
+  courier?: true;
 };
 
 const MOD_LISTS = [
@@ -136,7 +139,9 @@ function describe(
       ),
     0,
   );
-  const mods = code.toString(36).padStart(2, "0");
+  const mods = (code + (car?.courier ? COMBOS : 0))
+    .toString(36)
+    .padStart(2, "0");
   const driven = paint && `c:${paint.toLowerCase()}${mods}${car.id}`;
   if (driven && driven.length <= limit) return driven;
   if (seat) {
@@ -205,6 +210,8 @@ function decodeBody(action: string): Doing {
   if (car) {
     const mods: CarMods = {};
     let code = parseInt(car[2], 36);
+    const courier = code >= COMBOS && code < COMBOS * 2;
+    if (courier) code -= COMBOS;
     if (code < COMBOS)
       for (const [key, list] of MOD_LISTS) {
         const mod = list[code % list.length];
@@ -212,7 +219,15 @@ function decodeBody(action: string): Doing {
         if (mod && mod !== list[0]) mods[key] = mod.id;
       }
     return carById(car[3])
-      ? { mood: "idle", car: { id: car[3], color: `#${car[1]}`, mods } }
+      ? {
+          mood: "idle",
+          car: {
+            id: car[3],
+            color: `#${car[1]}`,
+            mods,
+            ...(courier ? { courier: true } : {}),
+          },
+        }
       : { mood: "idle" };
   }
   const held = /^(sit|lay|up|rise)@(-?\d{1,4})(?::([a-z0-9-]{1,16}))?$/.exec(

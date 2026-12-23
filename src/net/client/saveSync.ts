@@ -1,5 +1,7 @@
 // A signed-in player's save goes up to the server a few seconds after the
 // last change, so a burst of edits (dressing up, decorating) is one upload.
+import { mergeStrainCollections } from "../../game/inventory.ts";
+import type { SaveV1 } from "../../game/save.ts";
 
 type Timers = {
   set: (fn: () => void, ms: number) => number;
@@ -59,4 +61,74 @@ export function stillReady(
   after: { id: string } | null,
 ): boolean {
   return ready && !!before && !!after && before.id === after.id;
+}
+
+/**
+ * Merges a fetched cloud save with any local edits made while the fetch was
+ * pending. Any top-level key changed between `base` (captured before fetch)
+ * and `current` wins over `cloud`, except `serverOwned` keys which always
+ * come from `cloud`.
+ */
+export function mergeCloudSave<T extends object>(
+  base: T,
+  current: T,
+  cloud: T,
+  serverOwned: readonly string[] = [],
+): { save: T; dirty: boolean } {
+  if (JSON.stringify(current) === JSON.stringify(base)) {
+    return { save: cloud, dirty: false };
+  }
+  const merged: T = { ...cloud };
+  const keys = new Set([
+    ...Object.keys(base),
+    ...Object.keys(current),
+    ...Object.keys(cloud),
+  ]);
+  let dirty = false;
+  for (const key of keys) {
+    if (serverOwned.includes(key)) continue;
+    const hadBefore = Object.hasOwn(base, key);
+    const hasNow = Object.hasOwn(current, key);
+    const before = hadBefore
+      ? JSON.stringify(Reflect.get(base, key))
+      : undefined;
+    const now = hasNow ? JSON.stringify(Reflect.get(current, key)) : undefined;
+    if (now !== before) {
+      if (hasNow) Reflect.set(merged, key, Reflect.get(current, key));
+      else Reflect.deleteProperty(merged, key);
+      dirty = true;
+    }
+  }
+  return { save: merged, dirty };
+}
+
+/** Newly collected strains are additive. Retain unconfirmed discoveries for
+ * the same player, and only discoveries during the fetch on an account switch. */
+export function mergePlayerCloudSave(
+  base: SaveV1,
+  current: SaveV1,
+  cloud: SaveV1,
+): { save: SaveV1; dirty: boolean } {
+  const merged = mergeCloudSave(base, current, cloud, [
+    "progression",
+    "strainCollection",
+  ]);
+  const added =
+    current.name === cloud.name
+      ? current.strainCollection
+      : current.strainCollection.filter(
+          (id) => !base.strainCollection.includes(id),
+        );
+  const strainCollection = mergeStrainCollections(
+    cloud.strainCollection,
+    added,
+  );
+  if (strainCollection === cloud.strainCollection) return merged;
+  return {
+    save: {
+      ...merged.save,
+      strainCollection,
+    },
+    dirty: true,
+  };
 }

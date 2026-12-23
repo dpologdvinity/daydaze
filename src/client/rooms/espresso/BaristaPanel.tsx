@@ -7,7 +7,7 @@ import { ESPRESSO } from "../../../game/barista.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 import { OrderPanel } from "../shared/OrderPanel.tsx";
 
-const session = createOrderSession(ESPRESSO, "barista");
+const session = createOrderSession(ESPRESSO, "barista", "espresso-lab");
 
 /** The barista station: read the ticket, build the drink, hand it over. */
 export function BaristaPanel(): JSX.Element {

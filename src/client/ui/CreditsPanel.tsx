@@ -1,6 +1,7 @@
 // The source ledger in a scrollable menu sheet; the native dialog owns keyboard focus.
 import { useEffect, useRef, type JSX } from "react";
-import { CREDITS } from "../../game/credits.ts";
+import { activeTier } from "../../game/age.ts";
+import { creditsFor } from "../../game/credits.ts";
 
 export function CreditsPanel({
   onClose,
@@ -37,7 +38,7 @@ export function CreditsPanel({
         <p>Made possible by these artists and open-source communities.</p>
         <p>Procedural music and generated sound effects</p>
         <p>Mixamo animations (Adobe), used under Mixamo&apos;s terms</p>
-        {CREDITS.map((group) => (
+        {creditsFor(activeTier()).map((group) => (
           <section key={group.title} aria-label={group.title}>
             <h3>{group.title}</h3>
             <ul>

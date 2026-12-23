@@ -97,7 +97,7 @@ export const CROWD_PEOPLE: Record<CrowdLook, CrowdPerson> = {
   "female-d": {
     look: {
       skin: "#f3d4c4",
-      hairStyle: "ponytail",
+      hairStyle: "pony-bangs",
       hairColor: "#b77a3e",
       lips: "lips-peach-fizz",
       brows: "brows-feathered-honey",

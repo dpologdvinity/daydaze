@@ -1,0 +1,414 @@
+// Where the Meshy street props stand (public/models/meshy/street/, drawn by
+// src/client/city/MeshyStreet.tsx): cobra-head lights along the avenues,
+// signals, baskets, stands and carts at the crossings, sheds and bags before
+// the tenements, the beach's stands and umbrellas. Pure, so the low-tier
+// budget (budget.ts) prices every spot the client will draw. The props whose
+// spots come from the facade recipes (roof clutter, water tanks, cornices,
+// doors, window units) are listed by the client and priced in its test.
+import { hash } from "./hash.ts";
+import { BUILDINGS, SQUARE_BUS_STOP } from "./layout.ts";
+import { POLES } from "./poles.ts";
+import { crossings, lightSpots, signalSpot } from "./streetPoles.ts";
+import type { Spot } from "./streetPoles.ts";
+import { FURNITURE, facingOf } from "./dressing.ts";
+import {
+  SEAT_BLOCKERS,
+  SEAT_MODEL,
+  SEATS,
+  SHOWER_BLOCKERS,
+  SHOWER_MODEL,
+  SHOWERS,
+} from "./beachsideDecor.ts";
+import { meshyDir } from "../meshyModels.ts";
+import type { Vec2 } from "../walk.ts";
+
+export type { Spot };
+export type Prop = {
+  file: string;
+  /** The folder of the GLB when it is not the street's (the models with their own, registered in meshyModels.ts). */
+  dir?: string;
+  /** Solid footprints the walker meets: a plain slab shows in their place while the model loads or if it fails. */
+  footings?: readonly (readonly Vec2[])[];
+  height: number;
+  spots: readonly Spot[];
+  /** Hung on the facades as their chunks build (RealBuildings.facadeProps). */
+  live?: "ac" | "escape";
+  /** The lift of a live prop's base above its spot (a landing's stair hangs below it). */
+  lift?: number;
+  /** A color and roughness over the model's own (the bags came out brown). */
+  tint?: { color: string; roughness: number };
+  /** Draw only the spots within this many meters of the player (many spots). */
+  range?: number;
+  /** Skip on the low tier (its budget is spent on the walls themselves). */
+  highOnly?: boolean;
+};
+
+/** How far the low tier draws any prop: the Meshy models run 1.5k to 7k
+ * triangles each and the street lights alone have 300 spots, so drawing them
+ * all (2.9M triangles at the beach) left SwiftShader under 1 fps. 30 m is what
+ * keeps the park gate inside its 235-draw, 290k-triangle caps (budget.test.ts)
+ * with every prop priced as its twin. */
+export const LOW_RANGE = 30;
+/** Within this many meters a prop with a twin wears its full model on the
+ * high tier; beyond it, the twin. The low tier only ever draws twins. */
+export const NEAR_FULL = 50;
+/** How far the deck's showers and seats draw on the high tier: each model is 7k triangles and a shower stands every 51 m, so a longer reach spends the budget on them. */
+const BEACH_RANGE = 48;
+/** The props with a `<file>-lo.glb` twin (art/meshy/street-lo.sh builds one for
+ * every model over 700 triangles); a test checks this against the files. */
+export const MESHY_TWINS: ReadonlySet<string> = new Set([
+  "basketball-hoop",
+  "beach-umbrella",
+  "bike-dock",
+  "box-truck",
+  "bus-shelter",
+  "cellar-doors",
+  "cobra-light",
+  "delivery-ebike",
+  "dumpster",
+  "fire-alarm-box",
+  "fire-escape",
+  "food-truck",
+  "fruit-stand",
+  "halal-cart",
+  "hotdog-cart",
+  "lifeguard-stand",
+  "litter-basket",
+  "mast-signal",
+  "newspaper-boxes",
+  "newsstand",
+  "pigeon",
+  "rooftop-hvac",
+  "satellite-dishes",
+  "sidewalk-shed",
+  "standpipe",
+  "steam-stack",
+  "traffic-drum",
+  "trash-bags",
+  "usps-mailbox",
+  "vendor-table",
+  "water-tank",
+  "wifi-kiosk",
+]);
+
+function props(): Prop[] {
+  const xs = crossings();
+  const pick = (i: number, salt: number) => hash(i * 7.1, salt);
+  const baskets: Spot[] = [];
+  const signals: Spot[] = [];
+  const newsstands: Spot[] = [];
+  const carts: Spot[] = [];
+  const shelters: Spot[] = [
+    { x: SQUARE_BUS_STOP[0], y: 0, z: SQUARE_BUS_STOP[1] - 1.2, yaw: Math.PI },
+  ];
+  xs.forEach((c, i) => {
+    const [ne, nw, sw, se] = c.corners;
+    if (!ne || !nw || !sw || !se) return;
+    baskets.push({ ...ne, x: ne.x + 1.2 }, { ...sw, x: sw.x - 1.2 });
+    signals.push(signalSpot(nw));
+    if (pick(i, 1) < 0.3)
+      newsstands.push({
+        ...se,
+        x: se.x + 2.2,
+        z: se.z + 2.2,
+        yaw: Math.PI * 1.25,
+      });
+    if (pick(i, 2) < 0.25)
+      carts.push({
+        ...ne,
+        x: ne.x + 2.6,
+        z: ne.z - 1.0,
+        yaw: pick(i, 3) * Math.PI * 2,
+      });
+    if (pick(i, 4) < 0.18)
+      shelters.push({ ...sw, x: sw.x - 6, z: sw.z + 1.0, yaw: Math.PI });
+  });
+  // sidewalk sheds in front of a share of tenement fronts, along the wall
+  const sheds: Spot[] = [];
+  BUILDINGS.forEach((b, i) => {
+    if (
+      b.neighborhood === "downtown" ||
+      b.neighborhood === "beachside" ||
+      b.neighborhood === "suburbia"
+    )
+      return;
+    if (hash(i, 9) > 0.07 || b.height < 12) return;
+    const bx = b.footprint.map(([x]) => x);
+    const bz = b.footprint.map(([, z]) => z);
+    const cx = (Math.min(...bx) + Math.max(...bx)) / 2;
+    const z1 = Math.max(...bz);
+    const z0 = Math.min(...bz);
+    // on the south face if it is nearer an avenue (z0 side when cz > 0)
+    const south = (z0 + z1) / 2 > 0;
+    sheds.push({ x: cx, y: 0, z: south ? z0 - 2.2 : z1 + 2.2, yaw: 0 });
+  });
+  // dumpsters beside the sheds and at a few corners; standpipes and cellar
+  // doors along the fronts of tenement blocks (fronts along x only, where the
+  // facing frame is the world's)
+  const dumpsters: Spot[] = sheds.map((s) => ({
+    ...s,
+    x: s.x + 3.2,
+    z: s.z + (s.z > 0 ? 0.6 : -0.6),
+    yaw: Math.PI / 2,
+  }));
+  xs.forEach((c, i) => {
+    const [, nw] = c.corners;
+    if (nw && pick(i, 5) < 0.12)
+      dumpsters.push({
+        ...nw,
+        x: nw.x - 2.5,
+        z: nw.z + 2.5,
+        yaw: pick(i, 6) * Math.PI,
+      });
+  });
+  const standpipes: Spot[] = [];
+  const cellars: Spot[] = [];
+  BUILDINGS.forEach((b, i) => {
+    if (
+      b.neighborhood === "beachside" ||
+      b.neighborhood === "suburbia" ||
+      b.neighborhood === "fairground"
+    )
+      return;
+    const { front: f, yaw } = facingOf(b);
+    if (yaw !== 0 || f.w < 12) return;
+    const out = f.out1;
+    if (hash(i, 11) < 0.35)
+      standpipes.push({
+        x: f.cx + f.w * 0.3,
+        y: 0,
+        z: f.faceZ + out * 0.55,
+        yaw: out > 0 ? 0 : Math.PI,
+      });
+    if (hash(i, 12) < 0.25)
+      cellars.push({
+        x: f.cx - f.w * 0.25,
+        y: 0,
+        z: f.faceZ + out * 1.4,
+        yaw: 0,
+        flat: true,
+      });
+  });
+  // a few delivery trucks at the curb, along the lights' roads
+  const lights = lightSpots();
+  const curbside = (l: Spot): Spot => ({
+    x: l.x + Math.cos(l.yaw) * -2.6,
+    y: 0,
+    z: l.z - Math.sin(l.yaw) * -2.6,
+    yaw: l.yaw + Math.PI / 2,
+  });
+  const trucks: Spot[] = lights.filter((_, i) => i % 23 === 7).map(curbside);
+  const foodTrucks: Spot[] = lights
+    .filter((_, i) => i % 37 === 11)
+    .map(curbside);
+  // corner furniture at a share of crossings: mailboxes, kiosks, bike docks
+  // and racks, fire alarm boxes, e-bikes, pigeons; steam stacks in the road
+  const mailboxes: Spot[] = [];
+  const halal: Spot[] = [];
+  const papers: Spot[] = [];
+  const tables: Spot[] = [];
+  const kiosks: Spot[] = [];
+  const docks: Spot[] = [];
+  const racks: Spot[] = [];
+  const alarms: Spot[] = [];
+  const ebikes: Spot[] = [];
+  const pigeons: Spot[] = [];
+  const stacks: Spot[] = [];
+  xs.forEach((c, i) => {
+    const [ne, nw, sw, se] = c.corners;
+    if (!ne || !nw || !sw || !se) return;
+    if (pick(i, 70) < 0.18) halal.push({ ...nw, x: nw.x - 3.5, z: nw.z - 1.2 });
+    if (pick(i, 71) < 0.3)
+      papers.push({ ...sw, x: sw.x - 3, z: sw.z + 0.5, yaw: Math.PI });
+    if (pick(i, 72) < 0.14)
+      tables.push({ ...se, x: se.x + 1.5, z: se.z + 4.5, yaw: Math.PI * 0.5 });
+    if (pick(i, 22) < 0.3)
+      mailboxes.push({ ...se, x: se.x + 1.0, z: se.z + 0.6 });
+    if (pick(i, 23) < 0.2) kiosks.push({ ...ne, x: ne.x + 4, yaw: 0 });
+    if (pick(i, 24) < 0.12)
+      docks.push({ ...sw, x: sw.x - 6, z: sw.z + 0.3, yaw: 0 });
+    if (pick(i, 25) < 0.4)
+      racks.push({ ...nw, x: nw.x - 4, z: nw.z - 0.5, yaw: 0 });
+    if (pick(i, 29) < 0.2) alarms.push({ ...ne, x: ne.x + 2.5, z: ne.z - 2.5 });
+    if (pick(i, 27) < 0.35)
+      ebikes.push({
+        ...se,
+        x: se.x + 0.5,
+        z: se.z + 3.5,
+        yaw: pick(i, 30) * 6.3,
+      });
+    if (pick(i, 28) < 0.5) {
+      const n = 3 + Math.floor(pick(i, 31) * 3);
+      for (let k = 0; k < n; k++)
+        pigeons.push({
+          x: ne.x + 1.5 + pick(i, 40 + k) * 3,
+          y: 0,
+          z: ne.z - 1 - pick(i, 50 + k) * 3,
+          yaw: pick(i, 60 + k) * 6.3,
+        });
+    }
+    if (pick(i, 20) < 0.1)
+      stacks.push({ x: c.x + 5.5, y: -0.14, z: c.z + 16, yaw: 0 });
+  });
+  // garbage bags at the curb in front of tenement blocks, pigeons at them
+  const bags: Spot[] = [];
+  BUILDINGS.forEach((b, i) => {
+    if (
+      b.neighborhood === "beachside" ||
+      b.neighborhood === "suburbia" ||
+      b.neighborhood === "fairground" ||
+      b.neighborhood === "downtown"
+    )
+      return;
+    const { front: f, yaw } = facingOf(b);
+    if (yaw !== 0 || f.w < 10 || hash(i, 21) > 0.4) return;
+    const x = f.cx - f.w * 0.4;
+    const z = f.faceZ + f.out1 * 3.2;
+    bags.push({ x, y: 0, z, yaw: hash(i, 32) * 6.3 });
+    pigeons.push({ x: x + 1.2, y: 0, z: z - 0.8, yaw: hash(i, 33) * 6.3 });
+  });
+  // construction clutter with each sidewalk shed
+  const drums: Spot[] = [];
+  const barriers: Spot[] = [];
+  for (const s of sheds) {
+    const out = s.z > 0 ? 1 : -1;
+    drums.push(
+      { ...s, x: s.x - 4.5, z: s.z + out * 1.6 },
+      { ...s, x: s.x + 5.2, z: s.z + out * 1.9 },
+    );
+    barriers.push({ ...s, x: s.x - 6.5, z: s.z + out * 2.4, yaw: 0 });
+  }
+  // fruit stands along a share of shop fronts (fronts along x)
+  const fruit: Spot[] = [];
+  BUILDINGS.forEach((b, i) => {
+    if (
+      !b.door ||
+      b.neighborhood === "suburbia" ||
+      b.neighborhood === "fairground"
+    )
+      return;
+    const { front: f, yaw } = facingOf(b);
+    if (yaw !== 0 || f.w < 14 || hash(i, 35) > 0.07) return;
+    fruit.push({
+      x: f.cx + f.w * 0.3,
+      y: 0,
+      z: f.faceZ + f.out1 * 1.3,
+      yaw: f.out1 > 0 ? 0 : Math.PI,
+    });
+  });
+  // a bus stop sign beside every shelter
+  const stopSigns: Spot[] = shelters.map((s) => ({ ...s, x: s.x + 3.2 }));
+  // suburbia: a mailbox at the curb and a driveway hoop at a share of houses
+  const postBoxes: Spot[] = [];
+  const hoops: Spot[] = [];
+  BUILDINGS.forEach((b, i) => {
+    if (b.neighborhood !== "suburbia") return;
+    const { front: f, yaw } = facingOf(b);
+    if (yaw !== 0) return;
+    const out = f.out1;
+    postBoxes.push({
+      x: f.cx + f.w * 0.35,
+      y: 0,
+      z: f.faceZ + out * 4.5,
+      yaw: out > 0 ? Math.PI : 0,
+    });
+    if (hash(i, 34) < 0.3)
+      hoops.push({
+        x: f.cx - f.w * 0.45,
+        y: 0,
+        z: f.faceZ + out * 2.5,
+        yaw: out > 0 ? Math.PI : 0,
+      });
+  });
+  // the beach: the kit's lifeguard stands and umbrellas (boardwalk.ts) are
+  // hidden in CityFurniture and drawn here from the same spots
+  const beach = (kinds: string[]): Spot[] =>
+    FURNITURE.filter((s) => kinds.includes(s.kind)).map((s) => ({
+      x: s.x,
+      y: (s.y ?? 0.14) - 0.14,
+      z: s.z,
+      yaw: s.yaw,
+    }));
+  // Beachside's Meshy conch showers by the beach accesses and shell seats
+  // beside the deck benches (beachsideDecor.ts); spots are drawn within
+  // BEACH_RANGE only (the deck runs 860 m, and each model is 7k triangles)
+  const onDeck = (s: { x: number; z: number; yaw: number }): Spot => ({
+    ...s,
+    y: 0,
+  });
+  return [
+    {
+      file: "beachside-conch-shower",
+      dir: `/models/${meshyDir("beachside-conch-shower")}`,
+      height: SHOWER_MODEL.height,
+      spots: SHOWERS.map(onDeck),
+      range: BEACH_RANGE,
+      footings: SHOWER_BLOCKERS,
+    },
+    {
+      file: "beachside-shell-seat",
+      dir: `/models/${meshyDir("beachside-shell-seat")}`,
+      height: SEAT_MODEL.height,
+      spots: SEATS.map(onDeck),
+      range: BEACH_RANGE,
+      footings: SEAT_BLOCKERS,
+    },
+    { file: "steam-stack", height: 6, spots: stacks },
+    {
+      file: "trash-bags",
+      height: 1.1,
+      spots: bags,
+      highOnly: true,
+      tint: { color: "#2a2a2c", roughness: 0.35 },
+    },
+    { file: "usps-mailbox", height: 1.3, spots: mailboxes },
+    { file: "wifi-kiosk", height: 2.9, spots: kiosks },
+    { file: "bike-dock", height: 1.1, spots: docks },
+    // construction and alarm clutter is high-tier only: a draw call apiece for little
+    { file: "traffic-drum", height: 1.1, spots: drums, highOnly: true },
+    { file: "jersey-barrier", height: 0.8, spots: barriers, highOnly: true },
+    // the street-level odds and ends (racks, bags, e-bikes, standpipes, cellar doors)
+    // are high-tier only: the low tier's draw calls go to what reads from afar
+    { file: "bike-rack", height: 0.85, spots: racks, highOnly: true },
+    { file: "fire-alarm-box", height: 1.6, spots: alarms, highOnly: true },
+    { file: "delivery-ebike", height: 1.15, spots: ebikes, highOnly: true },
+    // pigeons are a high-tier garnish: a draw call each for a few pixels
+    { file: "pigeon", height: 0.3, spots: pigeons, highOnly: true },
+    { file: "post-mailbox", height: 1.2, spots: postBoxes },
+    { file: "basketball-hoop", height: 3.3, spots: hoops },
+    { file: "food-truck", height: 3.2, spots: foodTrucks },
+    { file: "lifeguard-stand", height: 3.0, spots: beach(["lifeguard"]) },
+    {
+      file: "beach-umbrella",
+      height: 2.2,
+      spots: beach(["umbrella-red", "umbrella-blue"]),
+    },
+    { file: "cobra-light", height: 9, spots: lights },
+    { file: "dumpster", height: 1.35, spots: dumpsters },
+    { file: "standpipe", height: 0.95, spots: standpipes, highOnly: true },
+    { file: "cellar-doors", height: 1.8, spots: cellars, highOnly: true },
+    { file: "box-truck", height: 3.4, spots: trucks },
+    { file: "mast-signal", height: 6, spots: signals },
+    { file: "litter-basket", height: 1.05, spots: baskets },
+    { file: "newsstand", height: 2.6, spots: newsstands },
+    { file: "hotdog-cart", height: 2.3, spots: carts },
+    { file: "bus-shelter", height: 2.7, spots: shelters },
+    { file: "sidewalk-shed", height: 4.2, spots: sheds },
+    { file: "halal-cart", height: 2.4, spots: halal },
+    { file: "fruit-stand", height: 2.3, spots: fruit },
+    { file: "newspaper-boxes", height: 1.2, spots: papers },
+    { file: "vendor-table", height: 2.2, spots: tables },
+    { file: "bus-stop-sign", height: 3.2, spots: stopSigns },
+    // the side streets' utility poles (poles.ts; Wires.tsx hangs the lines)
+    {
+      file: "utility-pole",
+      height: 11,
+      spots: POLES.map((p) => ({ ...p, y: 0 })),
+      lift: -0.14,
+      highOnly: true,
+    },
+  ];
+}
+
+/** Every prop whose spots come from the layout alone. */
+export const STREET_PROPS: readonly Prop[] = props();

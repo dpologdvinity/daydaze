@@ -9,7 +9,7 @@
 // too: the US restored their copyright in 1996 for 95 years from publication,
 // and that has run out for everything published in 1929 or earlier.
 
-import type { KaraokeSong } from "../karaokeTypes.ts";
+import type { KaraokeSong } from "../karaoke/karaokeTypes.ts";
 
 export const TANGO: readonly KaraokeSong[] = [
   // source: trillian.mit.edu/~jc/music/abc/Argentina/tango/Choclo_Am/0000

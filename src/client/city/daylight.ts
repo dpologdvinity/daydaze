@@ -3,14 +3,21 @@
 // uniforms the sky dome reads. CityScene applies the rest (fog, lights, how
 // lit the neon is) whenever the light changes, about every half minute.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import * as THREE from "three";
+import {
+  nextOpening,
+  serviceOpen,
+  type ServiceId,
+} from "../../game/city/schedules.ts";
+import { parseDateFlag } from "../../game/city/season.ts";
 import { cityTime } from "../../game/city/cityClock.ts";
 import {
   parseWeatherFlag,
   quietAt,
   rainAt,
   weatherKindFor,
+  type WeatherKind,
 } from "../../game/city/weather.ts";
 import { stormStrength } from "../../game/city/storm.ts";
 import { blackoutPower } from "../../game/city/blackout.ts";
@@ -50,9 +57,41 @@ const cityDate = () => new Date(wallSeconds() * 1000);
 export const cityHour = (date?: Date) =>
   devHour ?? parseTimeFlag(locationSearch()) ?? hourOf(date ?? cityDate());
 
+/** Live weather override from the dev panel (development only); null is auto. */
+export type DevWeather = "clear" | WeatherKind | null;
+let devWeather: DevWeather = null;
+
+/** Dev panel: pin the weather live, or null to follow the clock / URL flag. */
+export function setDevWeather(weather: DevWeather): void {
+  if (!import.meta.env?.DEV) return;
+  devWeather = weather;
+  for (const fn of devListeners) fn();
+}
+
+/** Computes the weather override reading for a non-null dev weather pin. */
+export function devWeatherReading(
+  weather: Exclude<DevWeather, null>,
+  hour: number,
+  fallbackKind: WeatherKind,
+) {
+  return {
+    rain: weather === "clear" ? 0 : 1,
+    kind: weather === "clear" ? fallbackKind : weather,
+    quiet: quietAt(hour),
+    storm: weather === "storm" ? 1 : 0,
+  };
+}
+
 function readWeather() {
   const date = cityDate();
   const hour = cityHour(date);
+  if (import.meta.env?.DEV && devWeather !== null) {
+    return devWeatherReading(
+      devWeather,
+      hour,
+      weatherKindFor(locationSearch(), cityTime(date)),
+    );
+  }
   const flag = parseWeatherFlag(locationSearch());
   const base = flag ?? rainAt(cityTime(date), hour);
   // a storm event (storm.ts) forces storm weather while it is live, building
@@ -103,7 +142,7 @@ export const SKY_UNIFORMS = {
 
 function useCityClockReading<T>(
   read: () => T,
-  everyMs = 30_000,
+  everyMs: number | null = 30_000,
   same: (a: T, b: T) => boolean = Object.is,
 ): T {
   const [value, setValue] = useState(read);
@@ -112,6 +151,8 @@ function useCityClockReading<T>(
       const next = read();
       setValue((prev) => (same(prev, next) ? prev : next));
     };
+    refresh();
+    if (everyMs === null) return;
     const id = window.setInterval(refresh, everyMs);
     devListeners.add(refresh);
     return () => {
@@ -123,6 +164,9 @@ function useCityClockReading<T>(
 }
 
 const readDaylight = () => daylightAt(cityHour());
+
+const readCityHour = () => cityHour();
+export const useCityHour = () => useCityClockReading(readCityHour, 1000);
 
 /** The light now, refreshed every 30 s and whenever the dev pin moves. */
 export function useDaylight(): Daylight {
@@ -140,3 +184,27 @@ const readColorGrade = () => colorGradeAt(cityHour());
 
 /** The Realistic-look per-hour color grade, refreshed with the city clock. */
 export const useColorGrade = () => useCityClockReading(readColorGrade);
+
+/** Staffed service availability follows the same clock as the street. */
+export function serviceIsOpen(id: ServiceId): boolean {
+  const date = cityDate();
+  const day = cityTime(parseDateFlag(locationSearch()) ?? date).weekday;
+  return serviceOpen(id, day, cityHour(date));
+}
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** A counter's status, with its next opening when closed. */
+export function serviceStatus(id: ServiceId): string | null {
+  const date = cityDate();
+  const day = cityTime(parseDateFlag(locationSearch()) ?? date).weekday;
+  const hour = cityHour(date);
+  if (serviceOpen(id, day, hour)) return null;
+  const next = nextOpening(id, day, hour);
+  const time = `${next.hour % 12 || 12} ${next.hour < 12 ? "AM" : "PM"}`;
+  return `Closed · opens ${next.weekday === day ? "today" : DAYS[next.weekday]} at ${time}`;
+}
+
+export function useServiceStatus(id: ServiceId | null): string | null {
+  const read = useCallback(() => (id ? serviceStatus(id) : null), [id]);
+  return useCityClockReading(read, id === null ? null : 1000);
+}
