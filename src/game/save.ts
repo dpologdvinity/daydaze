@@ -20,6 +20,7 @@ import {
 } from "./crime/record.ts";
 import { DEFAULT_HOME, validateHome, type HomeSave } from "./home/home.ts";
 import { STARTER_STASH, validateStash, type Stash } from "./home/stash.ts";
+import { DEFAULT_COLD, validateCold, type ColdSave } from "./cold.ts";
 import { DEFAULT_INJURY, validateInjury, type Injury } from "./injury.ts";
 import { DEFAULT_JAIL, validateJail, type JailSave } from "./jail/jail.ts";
 import {
@@ -88,6 +89,7 @@ export type SaveV1 = {
   stash: Stash;
   jail: JailSave;
   injury: Injury;
+  cold: ColdSave;
   crime: CrimeSave;
   /** Each game's personal best. */
   bests: Bests;
@@ -164,6 +166,7 @@ export function createDefaultSave(name: string): SaveV1 {
     stash: { ...STARTER_STASH },
     jail: { ...DEFAULT_JAIL },
     injury: { ...DEFAULT_INJURY },
+    cold: { ...DEFAULT_COLD },
     crime: { ...DEFAULT_CRIME, bans: {}, stolen: {} },
     bests: {},
     challenges: { ...NO_CHALLENGES, done: [] },
@@ -266,6 +269,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     stash: validateStash(save.get("stash"), home.furniture),
     jail: validateJail(save.get("jail")),
     injury: validateInjury(save.get("injury")),
+    cold: validateCold(save.get("cold")),
     crime: validateCrime(save.get("crime")),
     bests: cleanBests(save.get("bests")),
     challenges: cleanChallenges(save.get("challenges")),

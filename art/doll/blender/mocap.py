@@ -342,7 +342,20 @@ def open_source(rel):
         if slots and len(slots):
             src.animation_data.action_slot = slots[0]
         return src, act, lambda: None
-    if rel.startswith("meshy:"):
+    if rel.startswith("local:"):
+        src, imported = import_clip(os.path.join(ROOT, rel[6:]))
+        # UE5 Mannequin rigs (e.g. MotionSmith) have spine_01..05 and neck_01..02;
+        # rename onto Mixamo's spine/neck slots while leaving extra segments unmatched.
+        if "spine_04" in src.data.bones:
+            for old, new in (
+                ("spine_03", "__ue5_skip_spine03"),
+                ("spine_04", "Spine2"),
+                ("spine_05", "__ue5_skip_spine05"),
+                ("neck_02", "__ue5_skip_neck02"),
+            ):
+                if old in src.data.bones:
+                    src.data.bones[old].name = new
+    elif rel.startswith("meshy:"):
         src, imported = import_clip(os.path.join(HERE, ".cache", "meshy", rel[6:] + ".fbx"))
         # Meshy Prime exports an SMPL-H skeleton. Rename it before retargeting;
         # temporary names prevent collisions between the numbered spine bones.
@@ -515,7 +528,7 @@ def bake(rig, tgt_rest, cid, rel, kind):
         "id": cid,
         "kind": kind,
         "label": CLIP_LABEL[cid],
-        "source": ("Meshy " if rel.startswith("meshy:") else "UAL " if rel.startswith("ual") else "Mixamo ") + os.path.basename(rel).replace("ual1:", "").replace("ual2:", "").replace("meshy:", ""),
+        "source": ("Local " if rel.startswith("local:") else "Meshy " if rel.startswith("meshy:") else "UAL " if rel.startswith("ual") else "Mixamo ") + os.path.basename(rel).replace("ual1:", "").replace("ual2:", "").replace("meshy:", "").replace("local:", ""),
         "period": period,
         "pack": PACK_OF[cid],
     }

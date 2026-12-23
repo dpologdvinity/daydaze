@@ -52,9 +52,27 @@ import {
 } from "./net/progress.ts";
 import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
+import { ColdHud } from "./ui/ColdHud.tsx";
 import { InjuryHud } from "./ui/InjuryHud.tsx";
+import {
+  DEFAULT_COLD,
+  coldStage,
+  drinkForCold,
+  exposeToCold,
+  markSneezed,
+  setResting,
+  shouldSneeze,
+  sneezeInfectionChance,
+  startColdNow,
+  stepCold,
+  takeMedicine,
+  toggleMask,
+} from "../game/cold.ts";
 import { injure, treatInjury } from "../game/injury.ts";
+import { coldDesk } from "./world/cold.ts";
 import { injuryDesk } from "./world/injury.ts";
+import { playerSpot } from "./world/playerSpot.ts";
+import { react } from "./world/reaction.ts";
 import { isJailed, jailAllowsTravel } from "../game/jail/jail.ts";
 import { loadDialogue, pickLine } from "../game/dialogue/pick.ts";
 import { jailAfterArrest } from "../game/police/arrest.ts";
@@ -337,6 +355,9 @@ export function App() {
       injuryDesk.onImpact = null;
     };
   }, []);
+  useEffect(() => {
+    coldDesk.cold = save.cold;
+  }, [save.cold]);
   const previousCoins = useRef(save.coins);
   useEffect(() => {
     if (save.coins > previousCoins.current) void playSoundFile("coin");
@@ -419,6 +440,95 @@ export function App() {
     const id = window.setTimeout(() => setNotice(null), 4000);
     return () => window.clearTimeout(id);
   }, [notice]);
+  useEffect(() => {
+    coldDesk.onExpose = ({ fromPos, fromYaw, sneezerMasked }) => {
+      const chance = sneezeInfectionChance({
+        fromPos,
+        fromYaw,
+        toPos: [playerSpot.x, playerSpot.z],
+        targetMasked: coldDesk.cold.masked,
+        sneezerMasked,
+      });
+      if (coldDesk.cold.masked) {
+        const unmaskedChance = sneezeInfectionChance({
+          fromPos,
+          fromYaw,
+          toPos: [playerSpot.x, playerSpot.z],
+          targetMasked: false,
+          sneezerMasked,
+        });
+        if (unmaskedChance > 0) setNotice("Good thing you had a mask on.");
+        return;
+      }
+      if (chance <= 0) return;
+      react("sneezed-on");
+      setNotice("Someone sneezed right next to you!");
+      if (Math.random() < chance) {
+        setSave((s) => ({
+          ...s,
+          cold: exposeToCold(s.cold, Date.now(), Math.random(), Math.random()),
+        }));
+      }
+    };
+    coldDesk.onDrink = () =>
+      setSave((s) => ({ ...s, cold: drinkForCold(s.cold, Date.now()) }));
+    coldDesk.onSneeze = () => {
+      if (react("sneeze")) {
+        setSave((s) => ({ ...s, cold: markSneezed(s.cold, Date.now()) }));
+      }
+    };
+    coldDesk.onDebugStart = (severity) =>
+      setSave((s) => ({
+        ...s,
+        cold: startColdNow(s.cold, Date.now(), severity),
+      }));
+    coldDesk.onDebugClear = () =>
+      setSave((s) => ({
+        ...s,
+        cold: { ...DEFAULT_COLD, masked: s.cold.masked },
+      }));
+    return () => {
+      coldDesk.onExpose = null;
+      coldDesk.onDrink = null;
+      coldDesk.onSneeze = null;
+      coldDesk.onDebugStart = null;
+      coldDesk.onDebugClear = null;
+    };
+  }, []);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      let msg: string | null = null;
+      setSave((s) => {
+        const moving = s.cold.resting ? false : coldDesk.moving;
+        const inBed = here.room === "apartment";
+        const { cold, event } = stepCold(s.cold, now, 1, { moving, inBed });
+        if (event === "passed-out") {
+          react("trip-fall");
+          msg = "You ran out of energy and passed out!";
+        } else if (event === "forced-rest") {
+          msg = "This cold wiped you out. Rest until you recover some energy.";
+        } else if (event === "symptoms") {
+          msg = "You feel a cold coming on...";
+        } else if (event === "recovered") {
+          msg = "Your cold cleared up!";
+        } else if (event === "woke-up") {
+          msg = "You caught your breath and can get back up.";
+        }
+        if (
+          !cold.resting &&
+          shouldSneeze(cold, now, Math.random) &&
+          react("sneeze")
+        ) {
+          return { ...s, cold: markSneezed(cold, now) };
+        }
+        if (cold === s.cold) return s;
+        return { ...s, cold };
+      });
+      if (msg) setNotice(msg);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [here.room]);
   const travel = useCallback(
     (room: RoomId, spawn: Spawn, releasing = false) => {
       if (
@@ -971,6 +1081,49 @@ export function App() {
               return result
                 ? { ...s, injury: result.injury, coins: result.coins }
                 : s;
+            });
+          }}
+        />
+        <ColdHud
+          cold={save.cold}
+          hospital={here.room === "hospital"}
+          apartment={here.room === "apartment"}
+          coins={save.coins}
+          onMedicine={() => {
+            setSave((s) => {
+              const result = takeMedicine(s.cold, Date.now(), s.coins);
+              if (!result) return s;
+              setNotice("You took cold medicine.");
+              return { ...s, cold: result.cold, coins: result.coins };
+            });
+          }}
+          onDrink={() => {
+            setSave((s) => {
+              setNotice("You drank some water.");
+              return { ...s, cold: drinkForCold(s.cold, Date.now()) };
+            });
+          }}
+          onToggleRest={() => {
+            setSave((s) => {
+              const now = Date.now();
+              const next = setResting(s.cold, !s.cold.resting, now);
+              if (next.resting !== s.cold.resting) {
+                setNotice(
+                  next.resting
+                    ? coldStage(next, now) !== "healthy"
+                      ? "You lie down to rest and cough it out."
+                      : "You take a quick rest."
+                    : "You get back up.",
+                );
+              }
+              return { ...s, cold: next };
+            });
+          }}
+          onToggleMask={() => {
+            setSave((s) => {
+              const next = toggleMask(s.cold);
+              setNotice(next.masked ? "Mask on." : "Mask off.");
+              return { ...s, cold: next };
             });
           }}
         />

@@ -413,6 +413,11 @@ MOVES = {
     "react-trip-fall": ("reactions/Tripping_Walk-To-Tripping-And-Falling", "trans", "Trip and fall"),
     "react-get-up": ("standing-up/Standing-Up_Standing-Up-From-A-Soccer-Fall", "trans", "Get up"),
     "react-hard-landing": ("reactions/Hard-Landing_Mid-Air-Falling-To-A-Hard-Landing", "trans", "Hard landing"),
+    # colds (game/cold.ts): sneezing, reacting to a sneeze, laying down coughing
+    "react-sneeze": ("local:local-assets/animations/MotionSmith_sneeze_take3.fbx", "trans", "Sneeze"),
+    "react-sneezed-on": ("reactions/Spit-Reaction", "trans", "Sneezed on"),
+    "lay-cough-mild": ("coughing/Laying-Mild-Cough", "emote", "Coughing (mild)"),
+    "lay-cough-severe": ("coughing/Laying-Severe-Cough", "emote", "Coughing (severe)"),
 }
 
 PACKS = {

@@ -5787,6 +5787,14 @@ export const CREDITS: readonly {
         usedFor: "Nose-wipe motion retargeted to the doll skeleton.",
       },
       {
+        title: "MotionSmith sneeze motion",
+        author: "MotionSmith (local library)",
+        license: "Local asset license",
+        url: "https://www.daydaze.local/",
+        usedFor:
+          "Sneeze motion retargeted to the doll skeleton (`MotionSmith_sneeze_take3.fbx`).",
+      },
+      {
         title: "Mixamo animations",
         author: "Adobe",
         license: "Mixamo terms",

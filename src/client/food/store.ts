@@ -22,6 +22,7 @@ import {
   type Needs,
 } from "../../game/food/needs.ts";
 import { getMeters, hasMolly, setDoseToastListener } from "../effects/high.ts";
+import { coldDesk } from "../world/cold.ts";
 
 export type FoodState = {
   held: MenuItem | null;
@@ -77,6 +78,7 @@ export function eatHeld(): void {
  * changes the high meter. */
 export function consumeFood(kind: "food" | "drink"): void {
   relieve(kind);
+  if (kind === "drink") coldDesk.onDrink?.();
   const need = kind === "food" ? state.needs.hunger : state.needs.thirst;
   const weedy = weedFelt();
   // a quiet meal says nothing; a hungry or high one gets a line

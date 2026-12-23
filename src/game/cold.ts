@@ -1,0 +1,477 @@
+// Colds: NPC prevalence, realistic sneeze-cone transmission, mask protection,
+// incubation, mild vs severe symptoms, sneezing, energy drain, pass-out/forced
+// bed rest, and care actions (medicine, water/tea, resting in bed). Pure.
+
+import { isRecord } from "./typed.ts";
+import { turnBetween } from "./walker.ts";
+import { yawTowards, type Vec2 } from "./walk.ts";
+import { spend } from "./wallet.ts";
+
+export type ColdSeverity = "mild" | "severe";
+export type ColdStage = "healthy" | "incubating" | "mild" | "severe";
+
+export type ColdSave = {
+  /** Wall-clock ms when infected; null when healthy. */
+  infectedAt: number | null;
+  /** Wall-clock ms when symptoms begin; null when healthy. */
+  symptomsAt: number | null;
+  /** Wall-clock ms when the cold resolves; null when healthy. */
+  endsAt: number | null;
+  /** Severity once symptoms start. */
+  severity: ColdSeverity | null;
+  /** Player energy, 0..100. Reaching 0 makes the player pass out and fall. */
+  energy: number;
+  /** True while resting (voluntarily or forced by severe cold / pass-out). */
+  resting: boolean;
+  /** True while passed out from 0 energy until energy recovers. */
+  passedOut: boolean;
+  /** Wearing a face mask blocks incoming and outgoing sneeze droplets. */
+  masked: boolean;
+  /** Last time cold medicine was taken (wall-clock ms). */
+  lastMedicineAt: number | null;
+  /** Hydration boost expiry (wall-clock ms) from drinking water/tea/drinks. */
+  hydratedUntil: number | null;
+  /** Last time the player sneezed (wall-clock ms). */
+  lastSneezeAt: number | null;
+};
+
+export const DEFAULT_COLD: ColdSave = {
+  infectedAt: null,
+  symptomsAt: null,
+  endsAt: null,
+  severity: null,
+  energy: 100,
+  resting: false,
+  passedOut: false,
+  masked: false,
+  lastMedicineAt: null,
+  hydratedUntil: null,
+  lastSneezeAt: null,
+};
+
+/** Share of NPCs with a cold in a given hour bucket (~8%, realistic seasonal rate). */
+export const NPC_COLD_CHANCE = 0.08;
+
+/** Realistic droplet reach for a sneeze in meters. */
+export const SNEEZE_MAX_DIST = 2.6;
+/** Half-angle of the forward sneeze spray cone (35 deg each side = 70 deg cone). */
+export const SNEEZE_HALF_ANGLE = (35 * Math.PI) / 180;
+/** Peak infection chance face-to-face at point-blank range (unmasked). */
+export const SNEEZE_PEAK_CHANCE = 0.65;
+
+/** Incubation window before symptoms appear (wall-clock ms, ~1-3 game days). */
+export const INCUBATION_MIN_MS = 90_000;
+export const INCUBATION_MAX_MS = 180_000;
+
+/** Natural duration of a mild cold (resolves on its own) and a bad cold. */
+export const MILD_COLD_MS = 480_000;
+export const SEVERE_COLD_MS = 1_080_000;
+
+/** Chance a newly caught cold is severe rather than mild. */
+export const SEVERE_COLD_CHANCE = 0.3;
+
+/** Typical gap between sneezes while symptomatic (ms). */
+export const SNEEZE_INTERVAL_MILD_MS = 42_000;
+export const SNEEZE_INTERVAL_SEVERE_MS = 15_000;
+
+/** Care tuning. */
+export const MEDICINE_COST = 15;
+export const MEDICINE_COOLDOWN_MS = 90_000;
+export const MEDICINE_REDUCTION_MS = 240_000;
+export const MEDICINE_ENERGY_BOOST = 20;
+
+export const WATER_ENERGY_BOOST = 10;
+export const WATER_HYDRATE_MS = 180_000;
+export const WATER_REDUCTION_MS = 60_000;
+
+/** Energy thresholds. */
+export const FORCED_REST_ENERGY = 15;
+export const WAKE_ENERGY = 40;
+export const SLOW_ENERGY_FROM = 50;
+export const LOW_ENERGY_PACE = 0.72;
+
+// Energy change per second.
+const HEALTHY_RECOVERY_PER_S = 1.2;
+const MILD_DRAIN_PER_S = 0.55;
+const SEVERE_DRAIN_PER_S = 1.8;
+const MOVING_DRAIN_MULT = 1.35;
+const HYDRATED_DRAIN_MULT = 0.65;
+const REST_RECOVERY_PER_S = 3.2;
+const BED_REST_RECOVERY_PER_S = 5.0;
+// Extra cold-duration reduction (ms shaved per real second) while resting/hydrated.
+const REST_HEAL_RATE = 2.0; // 2x faster (shaves 2 extra s per s)
+const BED_REST_HEAL_RATE = 3.0; // 3x faster in a bed
+const HYDRATED_HEAL_RATE = 0.5;
+
+function hashString(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967296;
+}
+
+/** Deterministic check for whether an NPC has a cold in this hour bucket. */
+export function npcHasCold(npcId: string, hourBucket: number): boolean {
+  return hashString(`cold:${npcId}:${hourBucket}`) < NPC_COLD_CHANCE;
+}
+
+/**
+ * Chance (0..1) that a sneeze from `fromPos` facing `fromYaw` infects someone
+ * at `toPos`. Masks on either person block droplets. Beyond 2.6 m or outside
+ * the 70-degree forward cone, chance is 0.
+ */
+export function sneezeInfectionChance(params: {
+  fromPos: Vec2;
+  fromYaw: number;
+  toPos: Vec2;
+  targetMasked: boolean;
+  sneezerMasked: boolean;
+}): number {
+  const { fromPos, fromYaw, toPos, targetMasked, sneezerMasked } = params;
+  if (targetMasked || sneezerMasked) return 0;
+  const dx = toPos[0] - fromPos[0];
+  const dz = toPos[1] - fromPos[1];
+  const dist = Math.hypot(dx, dz);
+  if (!Number.isFinite(dist) || !Number.isFinite(fromYaw)) return 0;
+  if (dist > SNEEZE_MAX_DIST) return 0;
+  if (dist > 0.05) {
+    const angle = Math.abs(turnBetween(fromYaw, yawTowards(fromPos, toPos)));
+    if (angle > SNEEZE_HALF_ANGLE) return 0;
+    const distFactor = Math.max(0, 1 - dist / SNEEZE_MAX_DIST);
+    const angleFactor = Math.max(0, 1 - angle / SNEEZE_HALF_ANGLE);
+    // Slightly gentler angle falloff than linear so near-face sneezes still hit.
+    return SNEEZE_PEAK_CHANCE * distFactor * Math.sqrt(angleFactor);
+  }
+  return SNEEZE_PEAK_CHANCE;
+}
+
+/** Current stage of the player's cold at wall-clock time `now`. */
+export function coldStage(cold: ColdSave, now: number): ColdStage {
+  if (
+    cold.infectedAt === null ||
+    cold.symptomsAt === null ||
+    cold.endsAt === null
+  )
+    return "healthy";
+  if (now >= cold.endsAt) return "healthy";
+  if (now < cold.symptomsAt) return "incubating";
+  return cold.severity ?? "mild";
+}
+
+export function isSick(cold: ColdSave, now: number): boolean {
+  const stage = coldStage(cold, now);
+  return stage === "mild" || stage === "severe";
+}
+
+export function isForcedDown(cold: ColdSave, now: number): boolean {
+  return (
+    cold.passedOut ||
+    (cold.resting &&
+      coldStage(cold, now) === "severe" &&
+      cold.energy < WAKE_ENERGY)
+  );
+}
+
+/** Walk-speed multiplier from cold/energy (1 when healthy and rested). */
+export function coldPaceMultiplier(cold: ColdSave, now: number): number {
+  const stage = coldStage(cold, now);
+  let mult = 1;
+  if (cold.energy < SLOW_ENERGY_FROM) {
+    const t = 1 - Math.max(0, cold.energy) / SLOW_ENERGY_FROM;
+    mult *= 1 - (1 - LOW_ENERGY_PACE) * t;
+  }
+  if (stage === "mild") mult *= 0.92;
+  else if (stage === "severe") mult *= 0.8;
+  return mult;
+}
+
+/** Infects a healthy player (starts incubation). No-op if already infected or masked. */
+export function exposeToCold(
+  cold: ColdSave,
+  now: number,
+  incubationRoll = 0.5,
+  severityRoll = 0.5,
+): ColdSave {
+  if (cold.masked || coldStage(cold, now) !== "healthy") return cold;
+  const inc =
+    INCUBATION_MIN_MS +
+    Math.max(0, Math.min(1, incubationRoll)) *
+      (INCUBATION_MAX_MS - INCUBATION_MIN_MS);
+  const severity: ColdSeverity =
+    severityRoll < SEVERE_COLD_CHANCE ? "severe" : "mild";
+  const duration = severity === "severe" ? SEVERE_COLD_MS : MILD_COLD_MS;
+  const symptomsAt = now + inc;
+  return {
+    ...cold,
+    infectedAt: now,
+    symptomsAt,
+    endsAt: symptomsAt + duration,
+    severity,
+    lastSneezeAt: null,
+  };
+}
+
+/** Immediately starts a cold (for debug/testing). */
+export function startColdNow(
+  cold: ColdSave,
+  now: number,
+  severity: ColdSeverity = "mild",
+): ColdSave {
+  const duration = severity === "severe" ? SEVERE_COLD_MS : MILD_COLD_MS;
+  return {
+    ...cold,
+    infectedAt: now - INCUBATION_MIN_MS,
+    symptomsAt: now,
+    endsAt: now + duration,
+    severity,
+    lastSneezeAt: null,
+  };
+}
+
+/** Whether the player should sneeze right now based on severity and timing. */
+export function shouldSneeze(
+  cold: ColdSave,
+  now: number,
+  random: () => number,
+): boolean {
+  const stage = coldStage(cold, now);
+  if (stage !== "mild" && stage !== "severe") return false;
+  if (cold.passedOut) return false;
+  const base =
+    stage === "severe" ? SNEEZE_INTERVAL_SEVERE_MS : SNEEZE_INTERVAL_MILD_MS;
+  const last = cold.lastSneezeAt ?? cold.symptomsAt ?? now;
+  const elapsed = now - last;
+  if (elapsed < base * 0.55) return false;
+  // Smoothly climb toward guaranteed sneeze past 1.4x the base interval.
+  if (elapsed >= base * 1.4) return true;
+  const p = (elapsed - base * 0.55) / (base * 0.85);
+  return random() < p * 0.35;
+}
+
+export function markSneezed(cold: ColdSave, now: number): ColdSave {
+  return {
+    ...cold,
+    lastSneezeAt: now,
+    energy: Math.max(
+      0,
+      cold.energy - (coldStage(cold, now) === "severe" ? 3 : 1),
+    ),
+  };
+}
+
+export type ColdEvent =
+  "symptoms" | "passed-out" | "forced-rest" | "recovered" | "woke-up" | null;
+
+/** Advances cold progression, energy, resting recovery, and hydration. */
+export function stepCold(
+  cold: ColdSave,
+  now: number,
+  dtSeconds: number,
+  opts: { moving: boolean; inBed: boolean },
+): { cold: ColdSave; event: ColdEvent } {
+  if (!Number.isFinite(dtSeconds) || dtSeconds <= 0)
+    return { cold, event: null };
+  const dt = Math.min(dtSeconds, 5);
+  let next = cold;
+  let event: ColdEvent = null;
+
+  const prevStage = coldStage(cold, now - dt * 1000);
+  let stage = coldStage(cold, now);
+
+  // Clear expired cold metadata once resolved.
+  if (cold.infectedAt !== null && stage === "healthy") {
+    next = {
+      ...next,
+      infectedAt: null,
+      symptomsAt: null,
+      endsAt: null,
+      severity: null,
+      lastSneezeAt: null,
+    };
+    event = "recovered";
+  } else if (
+    prevStage === "incubating" &&
+    (stage === "mild" || stage === "severe")
+  ) {
+    event = "symptoms";
+  }
+
+  // Accelerate cold recovery when resting or hydrated.
+  if ((stage === "mild" || stage === "severe") && next.endsAt !== null) {
+    let extraRate = 0;
+    if (next.resting)
+      extraRate += opts.inBed ? BED_REST_HEAL_RATE : REST_HEAL_RATE;
+    if (next.hydratedUntil !== null && next.hydratedUntil > now)
+      extraRate += HYDRATED_HEAL_RATE;
+    if (extraRate > 0) {
+      const endsAt = next.endsAt - dt * 1000 * extraRate;
+      if (endsAt <= now) {
+        next = {
+          ...next,
+          infectedAt: null,
+          symptomsAt: null,
+          endsAt: null,
+          severity: null,
+          lastSneezeAt: null,
+        };
+        stage = "healthy";
+        event = "recovered";
+      } else {
+        next = { ...next, endsAt };
+      }
+    }
+  }
+
+  // Energy dynamics.
+  let energy = next.energy;
+  if (next.resting || next.passedOut) {
+    const rate = opts.inBed ? BED_REST_RECOVERY_PER_S : REST_RECOVERY_PER_S;
+    energy = Math.min(100, energy + rate * dt);
+  } else if (stage === "severe") {
+    const hydrated = next.hydratedUntil !== null && next.hydratedUntil > now;
+    const drain =
+      SEVERE_DRAIN_PER_S *
+      (opts.moving ? MOVING_DRAIN_MULT : 1) *
+      (hydrated ? HYDRATED_DRAIN_MULT : 1);
+    energy = Math.max(0, energy - drain * dt);
+  } else if (stage === "mild") {
+    const hydrated = next.hydratedUntil !== null && next.hydratedUntil > now;
+    const drain =
+      MILD_DRAIN_PER_S *
+      (opts.moving ? MOVING_DRAIN_MULT : 1) *
+      (hydrated ? HYDRATED_DRAIN_MULT : 1);
+    energy = Math.max(0, energy - drain * dt);
+  } else {
+    energy = Math.min(100, energy + HEALTHY_RECOVERY_PER_S * dt);
+  }
+
+  let { resting, passedOut } = next;
+  if (!passedOut && energy <= 0) {
+    passedOut = true;
+    resting = true;
+    event = "passed-out";
+  } else if (
+    !resting &&
+    stage === "severe" &&
+    energy < FORCED_REST_ENERGY &&
+    !passedOut
+  ) {
+    resting = true;
+    event = "forced-rest";
+  } else if ((passedOut || resting) && energy >= WAKE_ENERGY && passedOut) {
+    passedOut = false;
+    resting = false;
+    event = "woke-up";
+  }
+
+  if (
+    energy !== next.energy ||
+    resting !== next.resting ||
+    passedOut !== next.passedOut
+  ) {
+    next = { ...next, energy, resting, passedOut };
+  }
+
+  return { cold: next, event };
+}
+
+/** Takes cold medicine (costs coins): eases severe->mild, shortens duration, boosts energy. */
+export function takeMedicine(
+  cold: ColdSave,
+  now: number,
+  coins: number,
+): { cold: ColdSave; coins: number } | null {
+  if (!isSick(cold, now)) return null;
+  if (
+    cold.lastMedicineAt !== null &&
+    now - cold.lastMedicineAt < MEDICINE_COOLDOWN_MS
+  )
+    return null;
+  const left = spend(coins, MEDICINE_COST);
+  if (left === null) return null;
+  const endsAt =
+    cold.endsAt !== null
+      ? Math.max(now + 15_000, cold.endsAt - MEDICINE_REDUCTION_MS)
+      : null;
+  return {
+    coins: left,
+    cold: {
+      ...cold,
+      severity: cold.severity === "severe" ? "mild" : cold.severity,
+      endsAt,
+      energy: Math.min(100, cold.energy + MEDICINE_ENERGY_BOOST),
+      lastMedicineAt: now,
+      passedOut: false,
+    },
+  };
+}
+
+/** Drinking water/tea/drinks helps hydration, boosts energy, and speeds healing slightly. */
+export function drinkForCold(cold: ColdSave, now: number): ColdSave {
+  const hydratedUntil =
+    Math.max(cold.hydratedUntil ?? now, now) + WATER_HYDRATE_MS;
+  const endsAt =
+    isSick(cold, now) && cold.endsAt !== null
+      ? Math.max(now + 5_000, cold.endsAt - WATER_REDUCTION_MS)
+      : cold.endsAt;
+  return {
+    ...cold,
+    hydratedUntil,
+    endsAt,
+    energy: Math.min(100, cold.energy + WATER_ENERGY_BOOST),
+  };
+}
+
+export function toggleMask(cold: ColdSave): ColdSave {
+  return { ...cold, masked: !cold.masked };
+}
+
+export function setResting(
+  cold: ColdSave,
+  resting: boolean,
+  now: number,
+): ColdSave {
+  if (!resting && isForcedDown(cold, now)) return cold;
+  return { ...cold, resting };
+}
+
+export function coldLabel(cold: ColdSave, now: number): string {
+  const stage = coldStage(cold, now);
+  if (cold.passedOut) return "Passed out";
+  if (stage === "severe")
+    return cold.resting ? "Resting (bad cold)" : "Bad cold";
+  if (stage === "mild")
+    return cold.resting ? "Resting (mild cold)" : "Mild cold";
+  return "Feeling well";
+}
+
+function finiteOrNull(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+export function validateCold(value: unknown): ColdSave {
+  if (!isRecord(value)) return DEFAULT_COLD;
+  const severity =
+    value.severity === "mild" || value.severity === "severe"
+      ? value.severity
+      : null;
+  const energy =
+    typeof value.energy === "number" && Number.isFinite(value.energy)
+      ? Math.max(0, Math.min(100, value.energy))
+      : DEFAULT_COLD.energy;
+  return {
+    infectedAt: finiteOrNull(value.infectedAt),
+    symptomsAt: finiteOrNull(value.symptomsAt),
+    endsAt: finiteOrNull(value.endsAt),
+    severity,
+    energy,
+    resting: value.resting === true,
+    passedOut: value.passedOut === true,
+    masked: value.masked === true,
+    lastMedicineAt: finiteOrNull(value.lastMedicineAt),
+    hydratedUntil: finiteOrNull(value.hydratedUntil),
+    lastSneezeAt: finiteOrNull(value.lastSneezeAt),
+  };
+}

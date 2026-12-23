@@ -1,6 +1,8 @@
 // Moves the player's doll: taps and keys feed a fixed-step walker (see
 // `src/game/walker.ts`) and the drawn pose is interpolated between steps.
+import { coldPaceMultiplier } from "../../game/cold.ts";
 import { isInjured, limpAngle } from "../../game/injury.ts";
+import { coldDesk } from "./cold.ts";
 import { injuryDesk } from "./injury.ts";
 import { useFrame } from "@react-three/fiber";
 import { playerSpot } from "./playerSpot.ts";
@@ -508,8 +510,8 @@ export function PlayerController({
     } else if (player.seat) {
       // seated: the pose is the seat's, and the walker holds still
       player.acc = 0;
-    } else if (reacting) {
-      // knocked or tripped: she stays put, whatever keys are down
+    } else if (reacting || coldDesk.cold.resting || coldDesk.cold.passedOut) {
+      // knocked, tripped, sneezing, or resting sick: she stays put
       player.acc = 0;
       player.walk.target = null;
     } else if (lift > 0) {
@@ -560,7 +562,8 @@ export function PlayerController({
             ? SKATE_SPEED
             : groundSpeed(pace.current.pace, quick, !!carried) / WALK_SPEED) *
             paceIn(stateIn(water, player.walk.pos)) *
-            (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1),
+            (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1) *
+            coldPaceMultiplier(coldDesk.cold, Date.now()),
         );
         moving = moving || step.moved;
         if (step.portal) {
@@ -612,6 +615,8 @@ export function PlayerController({
       }
     }
     lastPos.current.copy(player.pos);
+    coldDesk.moving = moving;
+    coldDesk.yaw = player.yaw;
 
     // only the start of a walk matters, so the state is set once, not per frame
     if (moving !== walking.current) {
@@ -626,7 +631,8 @@ export function PlayerController({
         ? skates.get().on
           ? WALK_SPEED * 0.3
           : groundSpeed(pace.current.pace, quick, !!carried) *
-            (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1)
+            (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1) *
+            coldPaceMultiplier(coldDesk.cold, Date.now())
         : 0,
       18,
       dt,

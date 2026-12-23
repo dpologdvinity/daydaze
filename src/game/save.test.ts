@@ -3,6 +3,7 @@
 import { STARTER_STASH } from "./home/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { DEFAULT_COLD } from "./cold.ts";
 import { DEFAULT_LOOK, DEFAULT_SWIM, type Look } from "./look.ts";
 import { DEFAULT_BODY } from "./body.ts";
 import { encodeWear, outfitWear } from "./wardrobe.ts";
@@ -59,6 +60,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     injury: { endsAt: null },
+    cold: { ...DEFAULT_COLD },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -123,6 +125,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
     stash: { sofa: 2, lamp: 3 },
     jail: { endsAt: 1_900_000_000_000 },
     injury: { endsAt: 1_900_000_001_000 },
+    cold: { ...DEFAULT_COLD },
     crime: { offences: 3, bans: { bodega: 1_900_000_000_000 }, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -243,6 +246,7 @@ test("a save from before the swimsuit slot still loads", () => {
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     injury: { endsAt: null },
+    cold: { ...DEFAULT_COLD },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -330,6 +334,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     injury: { endsAt: null },
+    cold: { ...DEFAULT_COLD },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
@@ -390,6 +395,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     injury: { endsAt: null },
+    cold: { ...DEFAULT_COLD },
     crime: { offences: 0, bans: {}, stolen: {} },
     bests: {},
     challenges: { day: 0, done: [] },
