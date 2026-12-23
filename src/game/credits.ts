@@ -213,6 +213,30 @@ export const CREDITS: readonly {
     title: "3D models",
     entries: [
       {
+        title: "Vietnamese Red Plastic Stool - Game Ready PBR",
+        author: "Saigon Sidewalk Assets",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/vietnamese-red-plastic-stool-game-ready-pbr-f07bfecbffa648c3b61227760901942b",
+        usedFor:
+          "Red plastic seating beside drinks carts, optimized with full close geometry (art/street/import_vendor_details.py).",
+      },
+      {
+        title: "Cooler Box",
+        author: "Guy in a Poncho",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cooler-box-2d02192c6be8434f9bb74de4e8a67ca4",
+        usedFor:
+          "Open ice coolers beside food vendors, converted with PBR textures and distance geometry (art/street/import_vendor_details.py).",
+      },
+      {
+        title: "Wooden Vegetable Crate",
+        author: "Aurel3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/wooden-vegetable-crate-3cd5e9c8e7e4438db89169445afd7ccd",
+        usedFor:
+          "Deep and shallow wooden crates beside vendors, separated and converted with source textures (art/street/import_vendor_details.py).",
+      },
+      {
         title: "Street Food Vendor Challenge - Kokorec",
         author: "Berk Gedik",
         license: "CC-BY 4.0",

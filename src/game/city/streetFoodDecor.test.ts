@@ -20,6 +20,10 @@ const models = [
   ["menu-board-1-b", 0.45, 0.35, 2, null],
   ["menu-board-2-a", 0.45, 0.35, 2, null],
   ["menu-board-2-b", 0.45, 0.35, 2, null],
+  ["vendor-stool", 0.35, 0.35, 6, null],
+  ["vendor-cooler", 0.42, 0.59, 4, null],
+  ["vendor-produce-crate", 0.43, 0.31, 4, null],
+  ["vendor-shallow-crate", 0.43, 0.31, 4, null],
 ] as const;
 
 for (const [file, width, depth, count, oldFile] of models) {

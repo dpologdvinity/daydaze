@@ -736,6 +736,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["street-food-vietnam", "street-food-vietnam-high"],
   ],
   [
+    /^public\/models\/meshy\/street\/vendor-(?:stool|cooler|produce-crate|shallow-crate)(?:-lo)?\.glb$/,
+    ["street-food-vendor-details", "street-food-vendor-details-high"],
+  ],
+  [
     /^public\/models\/meshy\/street\/popcorn-vendor(?:-lo)?\.glb$/,
     ["street-food-popcorn", "street-food-popcorn-high"],
   ],

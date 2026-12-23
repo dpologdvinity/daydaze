@@ -3249,6 +3249,20 @@ const SHOTS: {
     "vietnam-drinks-cart",
   ),
   streetFoodShot(
+    "street-food-vendor-details",
+    "low",
+    "34.5,-10.5",
+    "31.5,1.75,-7.5,35.5,0.8,-10.5",
+    "vendor-stool",
+  ),
+  streetFoodShot(
+    "street-food-vendor-details-high",
+    "high",
+    "34.5,-10.5",
+    "31.5,1.75,-7.5,35.5,0.8,-10.5",
+    "vendor-stool",
+  ),
+  streetFoodShot(
     "street-food-popcorn",
     "low",
     "143,269",
