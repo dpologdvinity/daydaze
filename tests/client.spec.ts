@@ -6469,24 +6469,37 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
   expect(errors).toEqual([]);
 });
 
-test("a missing imported hot dog model leaves the original vendor working", async ({
+test("missing street food models leave the original vendor working", async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   await seedSave(page, { coins: 100 });
-  await page.route("**/models/meshy/street/ny-hotdog-cart.glb", (route) =>
-    route.abort(),
+  const missing = [
+    "ny-hotdog-cart.glb",
+    "coffee-cart.glb",
+    "coffee-cart-lo.glb",
+  ];
+  for (const file of missing)
+    await page.route(`**/models/meshy/street/${file}`, (route) =>
+      route.abort(),
+    );
+  const failures = Promise.all(
+    missing.map((file) =>
+      // cspell:disable-next-line
+      page.waitForEvent("requestfailed", {
+        predicate: (request) => request.url().endsWith(`/${file}`),
+        timeout: 360_000,
+      }),
+    ),
   );
-  // cspell:disable-next-line
-  const brokenModel = page.waitForEvent("requestfailed", {
-    predicate: (request) => request.url().endsWith("/ny-hotdog-cart.glb"),
-    timeout: 180_000,
-  });
-  await page.goto(`${LOW}&room=city&time=12:00&at=-18,15.6`);
-  await brokenModel;
+  // High exercises the coffee cart's full model and its distance fallback.
+  await page.goto(
+    `/?quality=high&still=1&prizehold=1&room=city&time=12:00&at=-18,15.6`,
+  );
+  await failures;
   const canvas = canvasOf(page);
   await expect(canvas).toHaveAttribute("data-hotdog-model", "fallback", {
-    timeout: 180_000,
+    timeout: 360_000,
   });
   const vendor = page.getByRole("region", { name: "Hot dogs", exact: true });
   await vendor

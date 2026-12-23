@@ -7,7 +7,7 @@
 // y=0, centered, scaled to its real height) and drawn as instanced parts.
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { partsOf } from "./CityFurniture.tsx";
 import { disposeInstanced } from "./dispose.ts";
@@ -99,14 +99,14 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
     if (!prop.stream) return instances;
     const fallback =
       twinned && file === prop.file ? (
-        <Suspense fallback={null}>
+        <AssetSlot>
           <Instances
             prop={prop}
             file={`${prop.file}-lo`}
             spots={spots}
             capacity={capacity}
           />
-        </Suspense>
+        </AssetSlot>
       ) : null;
     return (
       <AssetSlot key={file} fallback={fallback}>
