@@ -200,10 +200,7 @@ export function coldRoll(): number {
 }
 
 /** Realistic NPC cold prevalence multiplier from hour of day (0..23) and rain. */
-export function npcColdRateMultiplier(
-  hourOfDay = 12,
-  raining = false,
-): number {
+export function npcColdRateMultiplier(hourOfDay = 12, raining = false): number {
   const h = ((hourOfDay % 24) + 24) % 24;
   // Cooler night/early-morning hours bump rate slightly; sunny afternoon dips slightly.
   const timeMult = h >= 21 || h < 6 ? 1.25 : h >= 12 && h < 17 ? 0.85 : 1;
@@ -274,11 +271,7 @@ export function sneezeInfectionChance(params: {
     // Slightly gentler angle falloff than linear so near-face sneezes still hit.
     return Math.min(
       1,
-      SNEEZE_PEAK_CHANCE *
-        distFactor *
-        Math.sqrt(angleFactor) *
-        envMult *
-        leak,
+      SNEEZE_PEAK_CHANCE * distFactor * Math.sqrt(angleFactor) * envMult * leak,
     );
   }
   return Math.min(1, SNEEZE_PEAK_CHANCE * envMult * leak);
@@ -356,8 +349,7 @@ export function feverPatchActive(cold: ColdSave, now: number): boolean {
 export function coughSuppressChance(cold: ColdSave, now: number): number {
   if (!coughSuppressed(cold, now)) return 0;
   const stage = coldStage(cold, now);
-  const base =
-    stage === "flu" ? 0.45 : stage === "severe" ? 0.65 : 0.85;
+  const base = stage === "flu" ? 0.45 : stage === "severe" ? 0.65 : 0.85;
   const feverPenalty = feverLevel(cold, now) * 0.1;
   return Math.max(0.25, Math.min(0.9, base - feverPenalty));
 }
@@ -534,8 +526,7 @@ export function shouldSneeze(
         : SNEEZE_INTERVAL_MILD_MS;
   const phase = symptomPhase(cold, now);
   const fever = feverLevel(cold, now);
-  const phaseScale =
-    phase === "onset" ? 1.4 : phase === "tapering" ? 1.7 : 1;
+  const phaseScale = phase === "onset" ? 1.4 : phase === "tapering" ? 1.7 : 1;
   const scaled = (base * phaseScale) / (1 + fever * 0.45);
   const last = cold.lastSneezeAt ?? cold.symptomsAt ?? now;
   const elapsed = now - last;

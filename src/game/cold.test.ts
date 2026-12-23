@@ -206,7 +206,10 @@ test("cold never makes you pass out, while flu does at 0 energy and recovers aft
   assert.equal(stillUp.cold.resting, false);
 
   // Flu hitting 0 energy DOES pass out.
-  const fluAlmostOut = { ...startColdNow(DEFAULT_COLD, t0, "flu"), energy: 0.5 };
+  const fluAlmostOut = {
+    ...startColdNow(DEFAULT_COLD, t0, "flu"),
+    energy: 0.5,
+  };
   const out = stepCold(fluAlmostOut, t0 + 1000, 1, {
     moving: false,
     inBed: false,

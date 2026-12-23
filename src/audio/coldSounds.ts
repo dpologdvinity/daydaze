@@ -8,7 +8,11 @@ import { burst, sfx } from "./worldSounds.ts";
 
 const SNEEZE_IDS = ["sneeze-a", "sneeze-b", "sneeze-c", "sneeze-f"] as const;
 const COUGH_MILD_IDS = ["cough-mild", "cough-mild-b"] as const;
-const COUGH_SEVERE_IDS = ["cough-severe", "cough-severe-b", "cough-wet"] as const;
+const COUGH_SEVERE_IDS = [
+  "cough-severe",
+  "cough-severe-b",
+  "cough-wet",
+] as const;
 
 function distanceScale(distance: number): number {
   if (!Number.isFinite(distance) || distance <= 0) return 1;
@@ -29,7 +33,10 @@ function voicedPuff(
   const gain = ctx.createGain();
   osc.type = "triangle";
   osc.frequency.setValueAtTime(startHz, now);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(60, endHz), now + seconds);
+  osc.frequency.exponentialRampToValueAtTime(
+    Math.max(60, endHz),
+    now + seconds,
+  );
   gain.gain.setValueAtTime(level, now);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
   osc.connect(gain).connect(dest);
@@ -78,7 +85,9 @@ export function playCough(severe = false, distance = 0): void {
   if (vol < 0.05) return;
   const pool = severe ? COUGH_SEVERE_IDS : COUGH_MILD_IDS;
   const id = pool[Math.floor(coldRoll() * pool.length)] ?? pool[0];
-  if (playCachedSound(id, (severe ? 0.85 : 0.65) * vol, 0.95 + coldRoll() * 0.1)) {
+  if (
+    playCachedSound(id, (severe ? 0.85 : 0.65) * vol, 0.95 + coldRoll() * 0.1)
+  ) {
     return;
   }
   const audio = sfx();
@@ -91,16 +100,7 @@ export function playCough(severe = false, distance = 0): void {
     const pitch = severe ? 210 - i * 18 : 240;
     voicedPuff(ctx, dest, pitch, pitch * 0.65, level * 0.32, 0.12, offset);
     burst(ctx, dest, "bandpass", severe ? 580 : 720, level, 0.17, offset, 2.1);
-    burst(
-      ctx,
-      dest,
-      "bandpass",
-      1550,
-      level * 0.5,
-      0.12,
-      offset + 0.02,
-      1.35,
-    );
+    burst(ctx, dest, "bandpass", 1550, level * 0.5, 0.12, offset + 0.02, 1.35);
   }
 }
 

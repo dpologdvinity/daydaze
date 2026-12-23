@@ -38,11 +38,7 @@ export function SneezeArgHud({
           </button>
         ) : (
           arg.choices.map((c) => (
-            <button
-              key={c.label}
-              type="button"
-              onClick={() => choose(c.tone)}
-            >
+            <button key={c.label} type="button" onClick={() => choose(c.tone)}>
               {c.label}
             </button>
           ))

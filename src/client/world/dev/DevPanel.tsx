@@ -402,10 +402,7 @@ function ColdSection() {
           type="button"
           className="dp-btn dp-btn-sm"
           onClick={() =>
-            playCough(
-              cold.severity === "severe" || cold.severity === "flu",
-              0,
-            )
+            playCough(cold.severity === "severe" || cold.severity === "flu", 0)
           }
         >
           Cough SFX

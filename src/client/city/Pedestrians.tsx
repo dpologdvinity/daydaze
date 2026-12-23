@@ -179,7 +179,10 @@ function Walker({ index }: { index: number }) {
           -3.2,
           Math.min(3.2, avoidZ.current + (dz / dist) * push),
         );
-        if (t - lastSickLine.current > 25 && coldRoll() < 0.02 * avoid.speedMult) {
+        if (
+          t - lastSickLine.current > 25 &&
+          coldRoll() < 0.02 * avoid.speedMult
+        ) {
           lastSickLine.current = t;
           const line =
             NPC_VISIBLE_SICK_LINES[

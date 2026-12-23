@@ -160,7 +160,7 @@ export function stepSneezeArg(
   lineRoll?: number,
 ): SneezeArg {
   if (arg.done) return arg;
-  const replyRoll = lineRoll ?? ((roll * 997.3) % 1 + 1) % 1;
+  const replyRoll = lineRoll ?? (((roll * 997.3) % 1) + 1) % 1;
   if (tone === "calm") {
     return {
       ...arg,

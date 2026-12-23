@@ -781,13 +781,16 @@ export function App() {
           msg = msg ?? "Your medicine wore off — symptoms are rebounding!";
         }
         if (
-          (stageNow === "mild" || stageNow === "severe" || stageNow === "flu") &&
+          (stageNow === "mild" ||
+            stageNow === "severe" ||
+            stageNow === "flu") &&
           !symptomsSuppressed(nextCold, now)
         ) {
           if (nextCold.resting || nextCold.passedOut) {
             if (
               !coughBlockedByDrop(nextCold, now, coldRoll()) &&
-              coldRoll() < (stageNow === "severe" || stageNow === "flu" ? 0.35 : 0.18)
+              coldRoll() <
+                (stageNow === "severe" || stageNow === "flu" ? 0.35 : 0.18)
             ) {
               const bad = stageNow === "severe" || stageNow === "flu";
               playCough(bad, 0);
@@ -802,7 +805,8 @@ export function App() {
             }
           } else {
             if (
-              coldRoll() < (stageNow === "severe" || stageNow === "flu" ? 0.12 : 0.06)
+              coldRoll() <
+              (stageNow === "severe" || stageNow === "flu" ? 0.12 : 0.06)
             ) {
               playSniffle(0);
             }
@@ -1418,7 +1422,11 @@ export function App() {
           onToggleRest={() => {
             setSave((s) => {
               const now = Date.now();
-              if (!s.cold.resting && !coldDesk.onBedOrCouch && here.room !== "hospital") {
+              if (
+                !s.cold.resting &&
+                !coldDesk.onBedOrCouch &&
+                here.room !== "hospital"
+              ) {
                 setNotice("Sit or lie on a bed or couch to rest.");
                 return s;
               }
