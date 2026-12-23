@@ -8,6 +8,18 @@ import { clipOf } from "../../game/dance/clips.ts";
 
 export type JumpClipId = "jump" | "jump-run" | "jump-sprint";
 
+export type JumpGateInput = {
+  isJumpKey: boolean;
+  repeat: boolean;
+  modified: boolean;
+  spaceClaimed: boolean;
+  inVehicle: boolean;
+  targetIgnored: boolean;
+  seatedOrRiding: boolean;
+  afloat: boolean;
+  alreadyJumping: boolean;
+};
+
 /** How long a standing jump lasts, seconds: the clip's own length. */
 export const JUMP_SECONDS = clipOf("jump")?.period ?? 2.4;
 
@@ -23,6 +35,16 @@ export function jumpClipFor(
 ): JumpClipId {
   if (!moving) return "jump";
   return runMode === "sprint" ? "jump-sprint" : "jump-run";
+}
+
+/** Pure gate deciding whether a keypress may trigger a world jump. */
+export function canTriggerJump(input: JumpGateInput): boolean {
+  if (!input.isJumpKey || input.repeat || input.modified) return false;
+  if (input.spaceClaimed || input.inVehicle || input.targetIgnored)
+    return false;
+  if (input.seatedOrRiding || input.afloat || input.alreadyJumping)
+    return false;
+  return true;
 }
 
 let until = 0;

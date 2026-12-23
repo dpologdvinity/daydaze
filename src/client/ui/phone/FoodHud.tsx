@@ -5,7 +5,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import "./phone.css";
 import { needLabel } from "../../../game/food/needs.ts";
-import { maxStamina } from "../../../game/stamina.ts";
+import { staminaHudView } from "../../../game/stamina.ts";
 import { getStaminaSnapshot, onStaminaChange } from "../../world/stamina.ts";
 import { CloseIcon } from "../icons.tsx";
 import {
@@ -57,11 +57,7 @@ export function FoodHud() {
 
   const held = food.held;
   const heading = needLabel(food.needs, weedy);
-  const staminaCap = maxStamina(stamina.energy, food.needs);
-  const showStamina =
-    stamina.exhausted ||
-    stamina.level < staminaCap - 0.01 ||
-    stamina.energy < 0.75;
+  const staminaHud = staminaHudView(stamina, food.needs);
   // Once needs clear, let the next round of hunger or thirst announce itself.
   if (heading === null && dismissed) setDismissed(false);
   return (
@@ -69,16 +65,10 @@ export function FoodHud() {
       <p className="food-toast" role="status" aria-live="polite">
         {food.toast ?? ""}
       </p>
-      {showStamina && (
+      {staminaHud.visible && (
         <section className="food-needs" aria-label="Stamina and energy">
           <label>
-            {stamina.exhausted
-              ? "Catching breath"
-              : stamina.mode === "sprint"
-                ? "Sprinting"
-                : stamina.mode === "run"
-                  ? "Running"
-                  : "Stamina"}{" "}
+            {staminaHud.label}{" "}
             <meter
               aria-label="Stamina"
               min={0}

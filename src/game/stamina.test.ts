@@ -8,16 +8,25 @@ import { freshNeeds } from "./food/needs.ts";
 import {
   canJump,
   canSprint,
+  createShiftSprintState,
+  DOUBLE_SHIFT_MS,
   drainMultiplier,
   freshStamina,
+  LOW_ENERGY_HUD_AT,
   maxStamina,
+  onShiftDown,
+  onShiftUp,
   RECOVER_AT,
   recoveryMultiplier,
+  resetShiftSprint,
+  resolveRunMode,
   restoreEnergy,
   RUN_SPEED,
   spendJump,
   SPRINT_SPEED,
+  staminaHudView,
   stepStamina,
+  stepStaminaInPlace,
 } from "./stamina.ts";
 
 test("running lasts at least 30 seconds straight, then exhausts and blocks until recovered", () => {
@@ -167,4 +176,120 @@ test("invalid elapsed time leaves stamina state unchanged", () => {
     assert.deepEqual(res.state, s);
     assert.equal(res.mode, "walk");
   }
+});
+
+test("stepStaminaInPlace matches stepStamina and recovers faster while resting than walking", () => {
+  const needs = freshNeeds();
+  const base = { level: 0.4, energy: 0.7, exhausted: false };
+  const pure = stepStamina(base, { mode: "walk", moving: false, needs }, 2);
+  const mut = { ...base };
+  const mutMode = stepStaminaInPlace(mut, "walk", false, needs, 2);
+  assert.equal(mutMode, pure.mode);
+  assert.deepEqual(mut, pure.state);
+
+  const walking = stepStamina(
+    base,
+    { mode: "walk", moving: true, needs },
+    2,
+  ).state;
+  assert.ok(pure.state.energy > walking.energy);
+  assert.ok(pure.state.level > walking.level);
+});
+
+test("double-Shift arms sprint only within window, requires forward key, and resets cleanly", () => {
+  const s = createShiftSprintState();
+  // First press does not arm sprint
+  onShiftDown(s, 1000, false);
+  assert.equal(s.armed, false);
+  // Key repeat never arms sprint
+  onShiftDown(s, 1100, true);
+  assert.equal(s.armed, false);
+  // Second press outside window does not arm sprint
+  onShiftDown(s, 1000 + DOUBLE_SHIFT_MS + 1, false);
+  assert.equal(s.armed, false);
+  // Second press within window arms sprint
+  onShiftDown(s, 1000 + DOUBLE_SHIFT_MS + 200, false);
+  assert.equal(s.armed, true);
+
+  // Releasing one Shift key while the other remains held keeps sprint armed
+  onShiftUp(s, new Set(["ShiftRight"]));
+  assert.equal(s.armed, true);
+  // Releasing both disarms sprint
+  onShiftUp(s, new Set(["KeyW"]));
+  assert.equal(s.armed, false);
+
+  // Reset clears both arming and timing
+  onShiftDown(s, 2000, false);
+  resetShiftSprint(s);
+  assert.equal(s.armed, false);
+  assert.equal(s.lastShiftAt, 0);
+
+  // resolveRunMode requires Shift, forward key for sprint, and empty hands
+  assert.equal(resolveRunMode(new Set(["KeyW"]), true, false), "walk");
+  assert.equal(
+    resolveRunMode(new Set(["ShiftLeft", "KeyW"]), false, false),
+    "run",
+  );
+  assert.equal(
+    resolveRunMode(new Set(["ShiftLeft", "KeyS"]), true, false),
+    "run",
+  );
+  assert.equal(
+    resolveRunMode(new Set(["ShiftLeft", "KeyW"]), true, false),
+    "sprint",
+  );
+  assert.equal(
+    resolveRunMode(new Set(["ShiftRight", "ArrowUp"]), true, false),
+    "sprint",
+  );
+  assert.equal(
+    resolveRunMode(new Set(["ShiftLeft", "KeyW"]), true, true),
+    "walk",
+  );
+});
+
+test("staminaHudView computes visibility thresholds and mode/exhaustion labels", () => {
+  const fed = freshNeeds();
+  assert.deepEqual(
+    staminaHudView(
+      { level: 1, energy: 1, exhausted: false, mode: "walk" },
+      fed,
+    ),
+    { visible: false, label: "Stamina" },
+  );
+  assert.deepEqual(
+    staminaHudView(
+      { level: 0.9, energy: 1, exhausted: false, mode: "run" },
+      fed,
+    ),
+    { visible: true, label: "Running" },
+  );
+  assert.deepEqual(
+    staminaHudView(
+      { level: 0.8, energy: 1, exhausted: false, mode: "sprint" },
+      fed,
+    ),
+    { visible: true, label: "Sprinting" },
+  );
+  assert.deepEqual(
+    staminaHudView(
+      { level: 0.1, energy: 0.9, exhausted: true, mode: "walk" },
+      fed,
+    ),
+    { visible: true, label: "Catching breath" },
+  );
+  // Low energy alone keeps HUD visible even at cap stamina
+  const lowEnergy = LOW_ENERGY_HUD_AT - 0.05;
+  assert.deepEqual(
+    staminaHudView(
+      {
+        level: maxStamina(lowEnergy, fed),
+        energy: lowEnergy,
+        exhausted: false,
+        mode: "walk",
+      },
+      fed,
+    ),
+    { visible: true, label: "Stamina" },
+  );
 });

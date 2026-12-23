@@ -1,10 +1,12 @@
-// Jump timer, clip selection, and Space claim guard: standing Space jumps
-// cancel on walk, moving jumps pick the running/sprinting clip and play
-// through, and minigame claims block world jumps until released.
+// Jump timer, gating, clip selection, and Space claim guard: standing Space
+// jumps cancel on walk, moving jumps pick the running/sprinting clip and play
+// through, blocked states prevent jumping, and minigame claims block world
+// jumps until released.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { clipOf } from "../../game/dance/clips.ts";
 import {
+  canTriggerJump,
   claimSpace,
   endJump,
   isJumpClip,
@@ -13,7 +15,33 @@ import {
   jumping,
   spaceClaimed,
   startJump,
+  type JumpGateInput,
 } from "./jump.ts";
+
+const ready: JumpGateInput = {
+  isJumpKey: true,
+  repeat: false,
+  modified: false,
+  spaceClaimed: false,
+  inVehicle: false,
+  targetIgnored: false,
+  seatedOrRiding: false,
+  afloat: false,
+  alreadyJumping: false,
+};
+
+test("canTriggerJump allows unclaimed on-foot Space and blocks vehicles, seats, minigames, and repeats", () => {
+  assert.equal(canTriggerJump(ready), true);
+  assert.equal(canTriggerJump({ ...ready, isJumpKey: false }), false);
+  assert.equal(canTriggerJump({ ...ready, repeat: true }), false);
+  assert.equal(canTriggerJump({ ...ready, modified: true }), false);
+  assert.equal(canTriggerJump({ ...ready, spaceClaimed: true }), false);
+  assert.equal(canTriggerJump({ ...ready, inVehicle: true }), false);
+  assert.equal(canTriggerJump({ ...ready, targetIgnored: true }), false);
+  assert.equal(canTriggerJump({ ...ready, seatedOrRiding: true }), false);
+  assert.equal(canTriggerJump({ ...ready, afloat: true }), false);
+  assert.equal(canTriggerJump({ ...ready, alreadyJumping: true }), false);
+});
 
 test("standing jumps cancel on walk, moving jumps play through", () => {
   startJump(1000, true, "jump");

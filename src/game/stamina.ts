@@ -1,8 +1,8 @@
 // Stamina and energy for running (Shift), sprinting (tap Shift, then Shift +
-// W/Up), and jumping (Q, /, or Space in the city). Pure logic, no React or
-// three.js. Low energy, hunger and thirst reduce the stamina cap, slow
-// recovery, and raise exertion cost, while never soft-locking normal walking.
-// State lives in memory, like hunger and thirst.
+// W/Up), and jumping (Space in any room when no minigame claims it). Pure
+// logic, no React or three.js. Low energy, hunger and thirst reduce the
+// stamina cap, slow recovery, and raise exertion cost, while never
+// soft-locking normal walking. State lives in memory, like hunger and thirst.
 import { freshNeeds, type Needs } from "./food/needs.ts";
 
 export type RunMode = "walk" | "run" | "sprint";
@@ -14,6 +14,17 @@ export type StaminaState = {
   energy: number;
   /** True after hitting 0; stays exhausted until recovered past `RECOVER_AT`. */
   exhausted: boolean;
+};
+
+/** Tracks double-Shift timing and whether sprint mode is currently armed. */
+export type ShiftSprintState = {
+  armed: boolean;
+  lastShiftAt: number;
+};
+
+export type StaminaHudView = {
+  visible: boolean;
+  label: "Catching breath" | "Sprinting" | "Running" | "Stamina";
 };
 
 /** Ground speed when running with Shift held, m/s (versus WALK_SPEED = 2.6). */
@@ -50,6 +61,8 @@ export const JUMP_MIN_STAMINA = 0.12;
 
 /** Once exhausted, stamina must recover to at least this fraction of cap before running or jumping again. */
 export const RECOVER_AT = 0.25;
+/** Energy level below which the HUD stays visible even when stamina is full. */
+export const LOW_ENERGY_HUD_AT = 0.75;
 
 /** Needs begin reducing stamina once hunger or thirst passes this mark. */
 const NEED_IMPACT_FROM = 0.3;
@@ -74,6 +87,57 @@ export const freshStamina = (): StaminaState => ({
   energy: 1,
   exhausted: false,
 });
+
+export const createShiftSprintState = (): ShiftSprintState => ({
+  armed: false,
+  lastShiftAt: 0,
+});
+
+/** Records a Shift keydown; two distinct presses within `DOUBLE_SHIFT_MS` arm sprint. */
+export function onShiftDown(
+  s: ShiftSprintState,
+  nowMs: number,
+  repeat: boolean,
+): void {
+  if (repeat || !Number.isFinite(nowMs)) return;
+  if (
+    s.lastShiftAt > 0 &&
+    nowMs >= s.lastShiftAt &&
+    nowMs - s.lastShiftAt <= DOUBLE_SHIFT_MS
+  ) {
+    s.armed = true;
+  }
+  s.lastShiftAt = nowMs;
+}
+
+/** Disarms sprint once neither Shift key remains held. */
+export function onShiftUp(
+  s: ShiftSprintState,
+  held: ReadonlySet<string>,
+): void {
+  if (!held.has("ShiftLeft") && !held.has("ShiftRight")) {
+    s.armed = false;
+  }
+}
+
+/** Resets double-Shift tracking (e.g. on window blur). */
+export function resetShiftSprint(s: ShiftSprintState): void {
+  s.armed = false;
+  s.lastShiftAt = 0;
+}
+
+/** Resolves desired run mode from currently held keys and carry state. */
+export function resolveRunMode(
+  held: ReadonlySet<string>,
+  sprintArmed: boolean,
+  carrying: boolean,
+): RunMode {
+  if (carrying) return "walk";
+  const shiftHeld = held.has("ShiftLeft") || held.has("ShiftRight");
+  if (!shiftHeld) return "walk";
+  const forwardHeld = held.has("KeyW") || held.has("ArrowUp");
+  return sprintArmed && forwardHeld ? "sprint" : "run";
+}
 
 /** Maximum reachable stamina (0.25..1) given current energy and needs. */
 export function maxStamina(
@@ -128,8 +192,69 @@ export function canJump(
 }
 
 /**
- * Advances stamina and energy by `seconds`. Returns the updated state and
- * the active movement mode (`walk`, `run`, or `sprint`) for this step.
+ * Mutates `state` in place with zero allocations (safe inside `useFrame`).
+ * Returns the active movement mode (`walk`, `run`, or `sprint`) for this step.
+ */
+export function stepStaminaInPlace(
+  state: StaminaState,
+  mode: RunMode,
+  moving: boolean,
+  needs: Needs,
+  seconds: number,
+): RunMode {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "walk";
+
+  const activeMode: RunMode =
+    mode !== "walk" && moving && canSprint(state, needs) ? mode : "walk";
+
+  // Energy ticks down slowly with play, faster while running/sprinting, and recovers gently at rest.
+  let energy = state.energy;
+  if (activeMode === "sprint") {
+    energy = clamp01(
+      energy -
+        seconds * (SPRINT_ENERGY_DRAIN_PER_SEC + PASSIVE_ENERGY_DRAIN_PER_SEC),
+    );
+  } else if (activeMode === "run") {
+    energy = clamp01(
+      energy -
+        seconds * (RUN_ENERGY_DRAIN_PER_SEC + PASSIVE_ENERGY_DRAIN_PER_SEC),
+    );
+  } else if (moving) {
+    energy = clamp01(energy - seconds * PASSIVE_ENERGY_DRAIN_PER_SEC);
+  } else {
+    energy = clamp01(energy + seconds * REST_ENERGY_RECOVER_PER_SEC);
+  }
+
+  const cap = maxStamina(energy, needs);
+  let level = state.level;
+  let exhausted = state.exhausted;
+  if (activeMode !== "walk") {
+    const baseDrain =
+      activeMode === "sprint"
+        ? SPRINT_STAMINA_DRAIN_PER_SEC
+        : RUN_STAMINA_DRAIN_PER_SEC;
+    const cost = baseDrain * drainMultiplier(energy, needs) * seconds;
+    level = Math.max(0, level - cost);
+    if (level === 0) exhausted = true;
+  } else {
+    const baseRate = moving ? STAMINA_RECOVER_WALK : STAMINA_RECOVER_IDLE;
+    const gain = baseRate * recoveryMultiplier(energy, needs) * seconds;
+    level = Math.min(cap, level + gain);
+    if (exhausted && level >= cap * RECOVER_AT) exhausted = false;
+  }
+
+  // Clamp down cleanly if cap shrank due to hunger/thirst/energy.
+  if (level > cap) level = cap;
+
+  state.level = level;
+  state.energy = energy;
+  state.exhausted = exhausted;
+  return activeMode;
+}
+
+/**
+ * Pure wrapper around `stepStaminaInPlace`. Advances stamina and energy by
+ * `seconds`, returning the updated state and active movement mode.
  */
 export function stepStamina(
   state: StaminaState,
@@ -143,54 +268,19 @@ export function stepStamina(
   if (!Number.isFinite(seconds) || seconds <= 0) {
     return { state, mode: "walk" };
   }
-  const { needs } = input;
-  let { energy, level, exhausted } = state;
-
-  const activeMode: RunMode =
-    input.mode !== "walk" && input.moving && canSprint(state, needs)
-      ? input.mode
-      : "walk";
-
-  // Energy ticks down slowly with play, faster while running/sprinting, and recovers gently at rest.
-  if (activeMode === "sprint") {
-    energy = clamp01(
-      energy -
-        seconds * (SPRINT_ENERGY_DRAIN_PER_SEC + PASSIVE_ENERGY_DRAIN_PER_SEC),
-    );
-  } else if (activeMode === "run") {
-    energy = clamp01(
-      energy -
-        seconds * (RUN_ENERGY_DRAIN_PER_SEC + PASSIVE_ENERGY_DRAIN_PER_SEC),
-    );
-  } else if (input.moving) {
-    energy = clamp01(energy - seconds * PASSIVE_ENERGY_DRAIN_PER_SEC);
-  } else {
-    energy = clamp01(energy + seconds * REST_ENERGY_RECOVER_PER_SEC);
-  }
-
-  const cap = maxStamina(energy, needs);
-  if (activeMode !== "walk") {
-    const baseDrain =
-      activeMode === "sprint"
-        ? SPRINT_STAMINA_DRAIN_PER_SEC
-        : RUN_STAMINA_DRAIN_PER_SEC;
-    const cost = baseDrain * drainMultiplier(energy, needs) * seconds;
-    level = Math.max(0, level - cost);
-    if (level === 0) exhausted = true;
-  } else {
-    const baseRate = input.moving ? STAMINA_RECOVER_WALK : STAMINA_RECOVER_IDLE;
-    const gain = baseRate * recoveryMultiplier(energy, needs) * seconds;
-    level = Math.min(cap, level + gain);
-    if (exhausted && level >= cap * RECOVER_AT) exhausted = false;
-  }
-
-  // Clamp down cleanly if cap shrank due to hunger/thirst/energy.
-  if (level > cap) level = cap;
-
-  return {
-    state: { level, energy, exhausted },
-    mode: activeMode,
+  const next: StaminaState = {
+    level: state.level,
+    energy: state.energy,
+    exhausted: state.exhausted,
   };
+  const mode = stepStaminaInPlace(
+    next,
+    input.mode,
+    input.moving,
+    input.needs,
+    seconds,
+  );
+  return { state: next, mode };
 }
 
 /**
@@ -224,4 +314,24 @@ export function restoreEnergy(
     energy,
     exhausted: state.exhausted,
   };
+}
+
+/** Computes whether the stamina/energy HUD should show and which heading to display. */
+export function staminaHudView(
+  snapshot: StaminaState & { mode: RunMode },
+  needs: Needs,
+): StaminaHudView {
+  const cap = maxStamina(snapshot.energy, needs);
+  const visible =
+    snapshot.exhausted ||
+    snapshot.level < cap - 0.01 ||
+    snapshot.energy < LOW_ENERGY_HUD_AT;
+  const label = snapshot.exhausted
+    ? "Catching breath"
+    : snapshot.mode === "sprint"
+      ? "Sprinting"
+      : snapshot.mode === "run"
+        ? "Running"
+        : "Stamina";
+  return { visible, label };
 }
