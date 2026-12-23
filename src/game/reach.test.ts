@@ -4,46 +4,38 @@ import { test } from "node:test";
 import { simulateWalk } from "../../scripts/walk-sim.ts";
 import { ROOMS, type RoomDefinition, type Spawn } from "./rooms.ts";
 import { SEATS, type Seat } from "./seats.ts";
+import { WALK_IN_SEATS } from "./city/walkInSeats.ts";
+import { walkInArrival } from "./city/walkIns.ts";
 
-function assertReachable(
-  room: RoomDefinition,
-  seat: Seat,
-  spawn: Spawn,
-  known?: { todo: (message: string) => void; reason: string },
-) {
+function assertReachable(room: RoomDefinition, seat: Seat, spawn: Spawn) {
   const { arrived, summary } = simulateWalk(room, spawn, seat.approach);
   const message = `${room.id}/${seat.id} ${summary} heading for (${seat.approach.join(", ")})`;
-  // A known failure is marked todo from inside the body instead of with the
-  // `todo` option: the option still emits a <failure> in the JUnit report,
-  // which Codecov counts as a failing test on every PR.
-  if (!arrived && known) return known.todo(`${known.reason}: ${message}`);
   assert.ok(arrived, message);
 }
-
-const knownFailures = new Map([
-  ["gallery-bench-n0", "Gallery bench blocks the far side (#801)"],
-  ["gallery-bench-n1", "Gallery bench blocks the far side (#801)"],
-  ...[0, 1, 2, 4, 6, 7, 8].map(
-    (i) =>
-      [
-        `kamayan-bench-${i}`,
-        "Boodle table blocks the far side (#802)",
-      ] as const,
-  ),
-]);
 
 for (const seat of SEATS) {
   if (seat.room === "city") continue;
   const room = ROOMS[seat.room];
-  test(`${room.id}/${seat.id} is reachable from spawn`, (t) => {
-    const reason = knownFailures.get(seat.id);
-    assertReachable(
-      room,
-      seat,
-      room.spawn,
-      reason === undefined ? undefined : { todo: (m) => t.todo(m), reason },
-    );
+  test(`${room.id}/${seat.id} is reachable from spawn`, () => {
+    assertReachable(room, seat, room.spawn);
   });
+}
+
+// Both venues are also walk-ins: their placed seats use the city walker.
+for (const venue of ["gallery", "kamayan-hall"] as const) {
+  const spawn = walkInArrival("city", venue);
+  assert.ok(spawn);
+  for (const seat of WALK_IN_SEATS.filter((s) => s.room === venue)) {
+    test(`city/${seat.id} is reachable from the venue arrival`, () => {
+      assertReachable(ROOMS.city, seat, spawn);
+      const back = simulateWalk(
+        ROOMS.city,
+        { position: seat.approach, yaw: seat.yaw },
+        spawn.position,
+      );
+      assert.ok(back.arrived, `${seat.id} back to arrival: ${back.summary}`);
+    });
+  }
 }
 
 const city = ROOMS.city;

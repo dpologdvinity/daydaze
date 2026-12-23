@@ -6,6 +6,7 @@
 import { CITY_AREA } from "./city/layout.ts";
 import { BODY_RADIUS, type WalkArea } from "./areaTypes.ts";
 import type { RoomDefinition } from "./roomTypes.ts";
+import { ROOM_WAYPOINTS } from "./roomWaypoints.ts";
 import {
   nearestPointOnPolygon,
   pointInPolygon,
@@ -20,10 +21,12 @@ export { BODY_RADIUS, type WalkArea };
  * blockers (none if unset) and its portals.
  */
 export function roomArea(room: RoomDefinition): WalkArea {
+  const waypoints = ROOM_WAYPOINTS[room.id];
   return {
     surfaces: [room.walkable],
     blockers: room.blockers ?? [],
     portals: room.portals,
+    routes: waypoints ? [{ floor: room.walkable, waypoints }] : [],
   };
 }
 

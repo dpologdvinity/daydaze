@@ -5,7 +5,8 @@
 import { byTier } from "../age.ts";
 import type { WalkArea } from "../areaTypes.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
-import { WALK_INS, walkInFor } from "./walkIns.ts";
+import { WALK_INS, cityPoint, walkInFor } from "./walkIns.ts";
+import { ROOM_WAYPOINTS } from "../roomWaypoints.ts";
 import { FOOD_BLOCKERS } from "./vendors.ts";
 import { BEACHSIDE_DECOR_BLOCKERS } from "./beachsideDecor.ts";
 import { DECOR_BLOCKERS } from "./meshyDecor.ts";
@@ -2611,6 +2612,17 @@ export const CITY_AREA: WalkArea = {
     ...WALK_INS.flatMap((w) => w.surfaces),
   ],
   blockers: CITY_BLOCKERS,
+  routes: WALK_INS.flatMap((w) => {
+    const waypoints = ROOM_WAYPOINTS[w.venue];
+    return waypoints
+      ? [
+          {
+            floor: w.floor.walk.map((p) => cityPoint(w.floor, p)),
+            waypoints: waypoints.map((p) => cityPoint(w.floor, p)),
+          },
+        ]
+      : [];
+  }),
   // a walk-in venue's building keeps its door marker (facade, map) but its
   // way in is the open doorway, not a teleport
   portals: BUILDINGS.flatMap((b) =>
