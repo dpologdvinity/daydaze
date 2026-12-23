@@ -2,7 +2,7 @@
 import { Color, SRGBColorSpace } from "three";
 
 export function hairDye(color: string): Color {
-  const base = new Color(color);
+  const base = new Color(color === "original" ? "#1b1014" : color);
   const hsl = { h: 0, s: 0, l: 0 };
   // A small floor keeps detail in pure black. Measure it in the same color
   // space as the swatch so it doesn't lift Ink and other dark dyes.

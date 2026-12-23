@@ -24,6 +24,32 @@ the site; the site's license is the one credited (`docs/assets.md`).
 own UVs for the pieces no free download has (barong, Filipiniana top,
 football jersey, track, bomber and varsity jackets).
 
+### Importing from a MakeHuman asset-pack `.zip`
+
+`../import_zip_pack.py` extracts a downloaded MakeHuman clothes pack (only
+`.mhclo`, `.obj`, `.mhmat`, and the diffuse texture) into
+`../.cache/mhassets/clothes/`, optionally registers entries in
+`garments.json`, `src/game/wardrobe.ts`, `src/game/closet.ts`,
+`docs/assets.md`, and `src/game/credits.ts`, and can trigger the Blender
+build, GLB optimization, and closet thumbnail render:
+
+```bash
+# Preview entries without extracting
+python3 art/doll/blender/import_zip_pack.py local-assets/makehuman/underwear01_cc0.zip
+
+# Extract, register, build both rigs, optimize GLBs, and render thumbnails
+python3 art/doll/blender/import_zip_pack.py local-assets/makehuman/underwear01_cc0.zip \
+  --apply --register --build
+
+# Filter to specific folders
+python3 art/doll/blender/import_zip_pack.py local-assets/makehuman/dress01_cc0.zip \
+  --apply --register --only='mini|wrap'
+```
+
+After running, verify each guessed `slot` (`Top`, `Bottom`, `Dress`, `Outer`)
+and closet style tag, then run
+`node --experimental-strip-types --test src/game/credits.test.ts`.
+
 ## Notes
 
 - Part of the [doll pipeline](../../README.md).

@@ -17,6 +17,7 @@ import { BOUNDS, CLERK, COUNTER } from "../../game/videoStore.ts";
 import { useReducedMotion } from "../motion.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
+import { useServiceStatus } from "../city/daylight.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { GamePad } from "./shared/GamePad.tsx";
@@ -138,6 +139,7 @@ export function VideoStore({
     [ccz],
   );
   const clock = useMemo(() => [[2.5, 2.35, z0 + 0.04, 0]] as const, []);
+  const closed = useServiceStatus("video-store");
   return (
     <>
       <color attach="background" args={["#0a1430"]} />
@@ -251,9 +253,11 @@ export function VideoStore({
         seed={493}
         context={{ venue: "video-store", neighborhood: "suburbia" }}
       />
-      <group position={[-3.5, 0, -2]} rotation-y={-Math.PI / 2}>
-        <CrowdFigure look={BROWSER} move="chatting" seed={492} />
-      </group>
+      {!closed && (
+        <group position={[-3.5, 0, -2]} rotation-y={-Math.PI / 2}>
+          <CrowdFigure look={BROWSER} move="chatting" seed={492} />
+        </group>
+      )}
       {hotspotsIn("video-store").map((spot) => (
         <GamePad key={spot.id} spot={spot} onGame={onGame} />
       ))}

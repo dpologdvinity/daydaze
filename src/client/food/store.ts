@@ -22,6 +22,7 @@ import {
   type Needs,
 } from "../../game/food/needs.ts";
 import { getMeters, hasMolly, setDoseToastListener } from "../effects/high.ts";
+import { restorePlayerEnergy } from "../world/stamina.ts";
 
 export type FoodState = {
   held: MenuItem | null;
@@ -81,10 +82,12 @@ export function consumeFood(kind: "food" | "drink"): void {
   const weedy = weedFelt();
   // a quiet meal says nothing; a hungry or high one gets a line
   const feelsBetter = (weedy && need > 0) || need >= NEED_PECKISH;
+  const nextNeeds = satisfyNeed(state.needs, kind);
+  restorePlayerEnergy(kind === "food" ? 0.25 : 0.15, nextNeeds);
   set(
     {
       ...state,
-      needs: satisfyNeed(state.needs, kind),
+      needs: nextNeeds,
       toast: feelsBetter
         ? weedy
           ? kind === "food"

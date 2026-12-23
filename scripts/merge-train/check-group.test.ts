@@ -225,7 +225,11 @@ describe("check-group.sh", () => {
     const log = join(root, "ran.log");
     assert.equal(run([main, clean], { STUB_LOG: log }).status, 0);
     const ran = readFileSync(log, "utf8");
-    for (const cmd of wanted) assert.ok(ran.includes(cmd), `not run: ${cmd}`);
+    for (const cmd of wanted)
+      assert.ok(
+        ran.includes(cmd.replace(/\s*>\s*\/dev\/null$/, "")),
+        `not run: ${cmd}`,
+      );
     assert.doesNotMatch(ran, /run verify/);
   });
 

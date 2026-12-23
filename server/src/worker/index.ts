@@ -75,6 +75,7 @@ import {
   ladderBoard,
   importFirstUpload,
   loadProgress,
+  persistAccountSave,
   scoreBoard,
   updateProgress,
 } from "../progressStore.ts";
@@ -458,10 +459,13 @@ async function handle(
       const raw = await readText(request, MAX_SAVE_BYTES);
       const save = raw === null ? null : parseSave(raw, session.name);
       if (!save) return error(400, "invalid-save");
+      const hobbiesOnly =
+        new URL(request.url).searchParams.get("hobbies") === "1";
       // A first upload is a guest signing up: their local progress is imported
       // once, capped. After that the client's XP and title are ignored for the
       // server's.
       if (
+        !hobbiesOnly &&
         !(await importFirstUpload(
           env.DB,
           session.id,
@@ -471,16 +475,15 @@ async function handle(
         ))
       )
         return error(409, "busy");
-      const { state } = await loadProgress(env.DB, session.id, session.name);
-      const owned = { ...save, progression: progressionOf(state) };
-      await env.DB.prepare(
-        `INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, ?)
-         ON CONFLICT (user_id) DO UPDATE
-           SET data = excluded.data, updated_at = excluded.updated_at`,
-      )
-        .bind(session.id, serializeSave(owned), Date.now())
-        .run();
-      return json(owned);
+      const owned = await persistAccountSave(
+        env.DB,
+        session.id,
+        session.name,
+        save,
+        Date.now(),
+        hobbiesOnly,
+      );
+      return owned === "busy" ? error(409, "busy") : json(owned);
     }
     case "progress":
     case "progress-score":

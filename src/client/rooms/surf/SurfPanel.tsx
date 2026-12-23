@@ -4,6 +4,7 @@ import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { RIDE, surfScore } from "../../../game/surf.ts";
 import { typing } from "../shared/useNow.ts";
+import { claimSpace } from "../../world/jump.ts";
 import { leave, setLean, start, surfing, tryTrick } from "./session.ts";
 
 /** Paddle out, then lean to stay in the wave's pocket. */
@@ -12,6 +13,7 @@ export function SurfPanel(): JSX.Element {
   const riding = s.on && s.surf.state === "riding";
   useEffect(() => {
     if (!riding) return;
+    const releaseSpace = claimSpace();
     const held = new Set<string>();
     const lean = () =>
       setLean(
@@ -42,6 +44,7 @@ export function SurfPanel(): JSX.Element {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       setLean(0);
+      releaseSpace();
     };
   }, [riding]);
   if (!s.on)

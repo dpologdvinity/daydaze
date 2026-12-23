@@ -1,5 +1,6 @@
 // The dealership's price list panel: shows the cars on display with prices and
 // lets the player buy one. The purchase rules are in `game/garage.ts`.
+import { serviceIsOpen, useServiceStatus } from "./daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { DISPLAY } from "../../game/dealership.ts";
@@ -21,12 +22,14 @@ export function DealershipPanel({
   onRepair: () => void;
 }): JSX.Element {
   const repair = repairPrice(damage);
+  const closed = useServiceStatus("dealership");
   return (
     <Panel
       title="Cars for sale"
       className="game-panel"
       aria-label="Cars for sale"
     >
+      {closed && <p role="status">{closed}</p>}
       <p className="game-call">
         Daydaze Motors. Buy one and it waits at the curb.
       </p>
@@ -48,8 +51,10 @@ export function DealershipPanel({
               </span>
               <button
                 type="button"
-                disabled={owned || coins < price}
-                onClick={() => onBuy(id)}
+                disabled={!!closed || owned || coins < price}
+                onClick={() => {
+                  if (serviceIsOpen("dealership")) onBuy(id);
+                }}
                 aria-label={
                   owned
                     ? `${car.name}: owned`
