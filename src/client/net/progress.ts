@@ -24,6 +24,11 @@ import type { ServerProgress } from "../../net/progress.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";
 import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
 import { account } from "./account.ts";
+import {
+  acknowledgeHobbyScore,
+  pendingHobbyScores,
+  queueHobbyScore,
+} from "./hobbyScoreQueue.ts";
 import { onlineSession } from "./session.ts";
 
 /** Puts the server's XP and title into the local save. */
@@ -94,20 +99,28 @@ export async function reportScore(
   score: number,
   at: number,
   adopt: Adopt,
+  operationId?: string,
 ): Promise<void> {
   const session = onlineSession();
   const id = current();
-  if (!session || !id) return;
+  if (!id) return;
+  const receipt = operationId
+    ? { accountId: id, game, score, operationId }
+    : null;
+  if (receipt) queueHobbyScore(receipt);
+  if (!session) return;
   const adoptNow = inOrder(adopt);
   const result = await forAccount(id, () =>
-    session.progress.submitScore(game, score),
+    session.progress.submitScore(game, score, operationId),
   );
+  if (receipt && (result.ok || !isTransient(result)))
+    acknowledgeHobbyScore(receipt);
   if (current() !== id) return;
   if (result.ok) {
     adoptNow(result.value);
     notifyScoreLanded();
     if (pendingScores.length > 0) void flushScores(adopt);
-  } else if (isTransient(result)) {
+  } else if (!receipt && isTransient(result)) {
     pendingScores = enqueueScore(pendingScores, { accountId: id, game, score });
   }
   // a newer prize owns the card by now
@@ -125,9 +138,25 @@ export async function reportScore(
 export async function flushScores(adopt: Adopt): Promise<void> {
   const session = onlineSession();
   const id = current();
-  if (!session || !id || flushingScores || pendingScores.length === 0) return;
+  if (!session || !id || flushingScores) return;
   flushingScores = true;
   try {
+    for (const entry of pendingHobbyScores(id)) {
+      const adoptNow = inOrder(adopt);
+      const result = await forAccount(id, () =>
+        session.progress.submitScore(
+          entry.game,
+          entry.score,
+          entry.operationId,
+        ),
+      );
+      if (result.ok || !isTransient(result)) acknowledgeHobbyScore(entry);
+      if (current() !== id) return;
+      if (result.ok) {
+        adoptNow(result.value);
+        notifyScoreLanded();
+      } else if (isTransient(result)) return;
+    }
     while (pendingScores.length > 0) {
       const next = pendingScores[0];
       if (next.accountId !== id) {

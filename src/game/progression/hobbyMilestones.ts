@@ -26,7 +26,7 @@ export const CROP_MILESTONES = [
   { id: "rare", harvests: 0, xp: 50 },
 ] as const;
 
-type HobbyMilestone = { id: string; xp: number };
+type HobbyMilestone = { id: string; xp: number; ladder: "hustle" | "fame" };
 
 const knownClaims = new Set(
   [
@@ -66,6 +66,7 @@ function cropMilestones<T extends CropId | GardenCropId>(
         result.push({
           id: `${venue}:${crop}:${milestone.id}`,
           xp: milestone.xp,
+          ladder: "hustle",
         });
     }
   }

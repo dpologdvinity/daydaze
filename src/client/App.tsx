@@ -124,6 +124,7 @@ import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
 import { petDesk } from "./rooms/zoo/petDesk.ts";
+import { usePetShowCompletion } from "./rooms/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/marina/fishJournalDesk.ts";
 import { SHELF_CAP } from "../game/pottery.ts";
@@ -275,7 +276,9 @@ export function App() {
   const reducedMotion = usePrefersReducedMotion();
   const [dollFrozen, setDollFrozen] = useState(false);
   const [save, setSave] = useState(() => {
-    const loaded = loadSave(readStorage(), generateGuestName(Math.random));
+    const loaded = payHobbyMilestones(
+      loadSave(readStorage(), generateGuestName(Math.random)),
+    );
     // the player's own doll parts start downloading with the page (a cached
     // fetch, so StrictMode's second call costs nothing)
     void import("./avatar/human/HumanDoll.tsx").then((m) =>
@@ -578,7 +581,11 @@ export function App() {
     return () => fishJournalDesk.set({ record: null });
   }, []);
   // the Zoo's adoption panel reads the saved pet and changes it through `act`
-  useEffect(() => petDesk.set({ pet: save.pet }), [save.pet]);
+  useEffect(
+    () => petDesk.set({ pet: save.pet, name: save.name }),
+    [save.pet, save.name],
+  );
+  usePetShowCompletion(save, latest, setSave, adoptProgress);
   useEffect(
     () =>
       petDesk.set({
