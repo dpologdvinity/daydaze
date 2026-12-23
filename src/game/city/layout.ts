@@ -621,6 +621,10 @@ export const CITY_SURFACES: readonly Surface[] = [
   { kind: "square", polygon: SQUARE },
   { kind: "sidewalk", polygon: FORECOURT_SOUTH },
   { kind: "sidewalk", polygon: FORECOURT_NORTH },
+  // A paved court in front of the boxing gym and the alley connecting it to
+  // the avenue between the speakeasy and Skylark.
+  { kind: "sidewalk", polygon: rect(136, -70, 176, -60) },
+  { kind: "sidewalk", polygon: rect(166, -60, 168, -14) },
   { kind: "sidewalk", polygon: BASSLINE_ALLEY },
   // Palm Court: the lane behind Beachside's beach front, with sidewalks
   ...PALM_COURT_RUNS.flatMap(([x0, x1]): Surface[] => [
