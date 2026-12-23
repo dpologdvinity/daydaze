@@ -133,6 +133,8 @@ export type Player = {
   before: { pos: Vec2; yaw: number; y: number };
   /** Frame time not yet simulated, in seconds. */
   acc: number;
+  /** Incremented by `placePlayer` so PlayerController resets step damping and queued jumps. */
+  placeSeq: number;
   /** Set while a ride carries the doll; walking pauses and the seat wins. */
   seat: {
     position: THREE.Vector3;
@@ -170,6 +172,7 @@ export function createPlayer(spawn: Spawn): Player {
     walk,
     before: { pos: walk.pos, yaw: walk.yaw, y: walk.y },
     acc: 0,
+    placeSeq: 0,
     seat: null,
     sitting: false,
     seatMove: null,
@@ -190,6 +193,7 @@ export function placePlayer(player: Player, x: number, z: number) {
   player.before.y = 0;
   player.pos.set(x, 0, z);
   player.acc = 0;
+  player.placeSeq++;
 }
 
 /** Puts the player at the top of a slide. Ignored mid-ride or mid-portal. */
@@ -420,10 +424,17 @@ export function PlayerController({
   }>({ el: null, shown: false, x: NaN, y: NaN });
   const stepDist = useRef(0);
   const swimY = useRef(0);
-  const visualYRef = useRef(player.pos.y);
   const stepOffsetRef = useRef(0);
   const jumpPressed = useRef(false);
+  const seenPlaceSeq = useRef(player.placeSeq);
+  const liftRef = useRef(lift);
+  const waterRef = useRef(water);
   const lastPos = useRef(new THREE.Vector3().copy(player.pos));
+
+  useEffect(() => {
+    liftRef.current = lift;
+    waterRef.current = water;
+  }, [lift, water]);
 
   // Space and JUMP_CODES (KeyQ / Slash) jump or climb in the city, even
   // while walking (WASD / Shift held). Other rooms keep Space for their games.
@@ -439,14 +450,14 @@ export function PlayerController({
         (isSpace && e.target instanceof HTMLButtonElement)
       )
         return;
-      // not while seated, riding, afloat, airborne, mid-climb, or already queued
+      // not while seated, riding, reacting, leaving, carried, in water, airborne, mid-climb, or already queued
       if (player.seat || player.sitting || player.ride || afloat.on) return;
+      if (reactingNow() || player.walk.leaving || liftRef.current > 0) return;
+      if (stateIn(waterRef.current, player.walk.pos) !== "dry") return;
       if (jumpPressed.current || !player.walk.grounded || player.walk.climb)
         return;
       e.preventDefault();
       jumpPressed.current = true;
-      startJump(performance.now());
-      gait.current.jump = (gait.current.jump ?? 0) + 1;
     };
     window.addEventListener("keydown", key);
     return () => {
@@ -541,6 +552,19 @@ export function PlayerController({
     let quick = 1;
     let wet: WaterState = "dry";
     const inCity = area === CITY_AREA;
+    // Clear step damping and queued jumps after any external placePlayer call,
+    // and snap directly to the destination ground height in the city.
+    if (player.placeSeq !== seenPlaceSeq.current) {
+      seenPlaceSeq.current = player.placeSeq;
+      stepOffsetRef.current = 0;
+      jumpPressed.current = false;
+      if (inCity) {
+        const groundY = groundHeightAt(player.walk.pos[0], player.walk.pos[1]);
+        player.walk.y = groundY;
+        player.before.y = groundY;
+        player.pos.y = groundY;
+      }
+    }
     if (rideMood) {
       // the slide drew the pose; the walker waits for the splash to end
       player.acc = 0;
@@ -613,7 +637,8 @@ export function PlayerController({
           const prevY = player.walk.y;
           const wasGrounded = player.walk.grounded;
           const wasClimbing = player.walk.climb !== null;
-          cityStepOptions.jumpPressed = jumpPressed.current;
+          cityStepOptions.jumpPressed =
+            jumpPressed.current && stateIn(water, player.walk.pos) === "dry";
           jumpPressed.current = false;
           const step3d = stepWalker3D(
             player.walk,
@@ -625,7 +650,11 @@ export function PlayerController({
           );
           movedStep = step3d.moved;
           portal = step3d.portal;
-          if (step3d.jumped || step3d.climbed) justJumped = true;
+          if (step3d.jumped || step3d.climbed) {
+            justJumped = true;
+            startJump(performance.now());
+            gait.current.jump = (gait.current.jump ?? 0) + 1;
+          }
           if (step3d.landed || (wasClimbing && !player.walk.climb)) endJump();
           if (
             wasGrounded &&
@@ -673,18 +702,19 @@ export function PlayerController({
       swimY.current = calm
         ? rise
         : THREE.MathUtils.damp(swimY.current, rise, 5, dt);
+      let visualY: number;
       if (wet !== "dry" || !inCity) {
         stepOffsetRef.current = 0;
-        visualYRef.current = swimY.current;
+        visualY = swimY.current;
       } else {
         const interpY = player.before.y + (player.walk.y - player.before.y) * a;
         stepOffsetRef.current = calm
           ? 0
           : THREE.MathUtils.damp(stepOffsetRef.current, 0, 18, dt);
         if (Math.abs(stepOffsetRef.current) < 1e-4) stepOffsetRef.current = 0;
-        visualYRef.current = interpY + stepOffsetRef.current;
+        visualY = interpY + stepOffsetRef.current;
       }
-      player.pos.set(bx + (x - bx) * a, visualYRef.current, bz + (z - bz) * a);
+      player.pos.set(bx + (x - bx) * a, visualY, bz + (z - bz) * a);
       afloat.on = wet === "swim";
       player.yaw =
         player.before.yaw + turnBetween(player.before.yaw, player.walk.yaw) * a;
