@@ -191,20 +191,20 @@ export const HAIR_STYLES = [
   { id: "short-locs", label: "Short locs, taper" },
   { id: "man-bun", label: "Man bun" },
   // fourteen men's cuts from his "FREE Male Fashion Hair collection 01"
-  { id: "faux-hawk", label: "Faux hawk" },
-  { id: "mop-fringe", label: "Shaggy mop" },
-  { id: "wavy-side-part", label: "Wavy side part" },
-  { id: "middle-part-flow", label: "Middle-part flow" },
-  { id: "bowl-cut", label: "Bowl cut" },
-  { id: "center-curtains", label: "Center-part curtains" },
-  { id: "slick-half-tail", label: "Slicked-back half tail" },
-  { id: "swept-side-part", label: "Swept side part" },
-  { id: "fade-crop", label: "Skin fade crop" },
-  { id: "undercut-swoop", label: "Undercut swoop" },
-  { id: "fade-quiff", label: "Quiff with fade" },
-  { id: "textured-fade", label: "Textured crop fade" },
-  { id: "tousled-fringe", label: "Tousled fringe" },
-  { id: "curly-top", label: "Curly top" },
+  { id: "faux-hawk", sourceColor: true, label: "Faux hawk" },
+  { id: "mop-fringe", sourceColor: true, label: "Shaggy mop" },
+  { id: "wavy-side-part", sourceColor: true, label: "Wavy side part" },
+  { id: "middle-part-flow", sourceColor: true, label: "Middle-part flow" },
+  { id: "bowl-cut", sourceColor: true, label: "Bowl cut" },
+  { id: "center-curtains", sourceColor: true, label: "Center-part curtains" },
+  { id: "slick-half-tail", sourceColor: true, label: "Slicked-back half tail" },
+  { id: "swept-side-part", sourceColor: true, label: "Swept side part" },
+  { id: "fade-crop", sourceColor: true, label: "Skin fade crop" },
+  { id: "undercut-swoop", sourceColor: true, label: "Undercut swoop" },
+  { id: "fade-quiff", sourceColor: true, label: "Quiff with fade" },
+  { id: "textured-fade", sourceColor: true, label: "Textured crop fade" },
+  { id: "tousled-fringe", sourceColor: true, label: "Tousled fringe" },
+  { id: "curly-top", sourceColor: true, label: "Curly top" },
   { id: "textured-crop", label: "Textured crop" },
   { id: "slick-side-part", label: "Slick side part" },
   { id: "swoop-fringe", label: "Side-swept fringe" },
@@ -375,6 +375,20 @@ export const HAIR_MODEL: Partial<Record<HairStyle, HairStyle>> = {
 /** The style whose model file (`hair-<id>.glb`) a style wears. */
 export const hairModelOf = (style: HairStyle): HairStyle =>
   HAIR_MODEL[style] ?? style;
+
+/** Original-color selection follows the actual source-backed model, including aliases. */
+export function hasOriginalHairColor(style: HairStyle): boolean {
+  return HAIR_STYLES.some(
+    (entry) => entry.id === hairModelOf(style) && "sourceColor" in entry,
+  );
+}
+
+/** A saved original-color selection has a dye fallback on a model without it. */
+export function hairColorForStyle(style: HairStyle, color: string): string {
+  return color === "original" && !hasOriginalHairColor(style)
+    ? "#1b1014"
+    : color;
+}
 
 /** Shoes: sneakers for everyone, the rest from Platform Palace. */
 export const SHOES = [
