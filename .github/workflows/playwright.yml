@@ -29,6 +29,7 @@ jobs:
       actions: read
     outputs:
       run: ${{ steps.scope.outputs.run }}
+      run_minigames: ${{ steps.scope.outputs.run_minigames }}
       pw_grep: ${{ steps.scope.outputs.pw_grep }}
       has_map: ${{ steps.scope.outputs.has_map }}
     steps:
@@ -50,17 +51,27 @@ jobs:
           PR_USER: ${{ github.event.pull_request.user.login }}
         run: |
           run=true
+          run_minigames=true
           has_map=false
           if [ -n "$PR" ]; then
             # its own command, so under bash -e a failed listing fails the step
             bash scripts/pr-files.sh "$PR" > /tmp/changed.txt
             if [ "$PR_USER" = "dependabot[bot]" ] || [ "${{ github.actor }}" = "dependabot[bot]" ]; then
               run=false
+              run_minigames=false
               echo "Dependabot PR: skipping browser tests on PR branch; will run on main after merge."
             elif [ "$(node --experimental-strip-types scripts/docs-only.ts < /tmp/changed.txt)" = true ]; then
               run=false
+              run_minigames=false
               echo "Docs-only change: skipping the browser tests."
             else
+              if [ "$(BASE_REV=HEAD^1 node --experimental-strip-types scripts/select-tests.ts --deps-only < /tmp/changed.txt)" = true ]; then
+                run_minigames=false
+                echo "Dependency-only change: skipping the minigames suite; main's full run covers it."
+              elif [ "$(node --experimental-strip-types scripts/minigames-paths.ts < /tmp/changed.txt)" = false ]; then
+                run_minigames=false
+                echo "No minigames file changed: skipping the minigames suite; main's full run covers it."
+              fi
               map_run=$(gh run list --workflow Tests --branch main --status success -L 20 --json databaseId,event -q '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].databaseId // empty')
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
               if [ "$(bash scripts/main-merged-only.sh "$HEAD_SHA")" = true ]; then
@@ -89,8 +100,11 @@ jobs:
               has_map=true
             fi
           fi
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-          echo "has_map=$has_map" >> "$GITHUB_OUTPUT"
+          {
+            echo "run=$run"
+            echo "run_minigames=$run_minigames"
+            echo "has_map=$has_map"
+          } >> "$GITHUB_OUTPUT"
       # The main this run tested the PR against (the test-merge commit's first
       # parent): the merge train reads it to know what a later catch-up merge
       # added on top.
@@ -189,63 +203,30 @@ jobs:
           retention-days: 30
           if-no-files-found: ignore
   minigames:
+    needs: plan
+    if: ${{ !cancelled() && (needs.plan.result != 'success' || needs.plan.outputs.run_minigames == 'true') }}
     timeout-minutes: 20
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      pull-requests: read
-      actions: read
     steps:
+      - if: needs.plan.result != 'success'
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      # A change that only touches docs, editor/lint config or dependencies
-      # (not Playwright or Vite) cannot break a browser test: report green
-      # without the slow steps. The job still runs, so the required check
-      # names (browser (1..4), minigames) always report.
-      - id: scope
-        name: Docs-only, dependency-only, or only main merged in?
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_USER: ${{ github.event.pull_request.user.login }}
-        run: |
-          run=true
-          # its own command, so under bash -e a failed listing fails the step
-          if [ -n "$PR" ]; then bash scripts/pr-files.sh "$PR" > /tmp/changed.txt; fi
-          if [ -n "$PR" ] && { [ "$PR_USER" = "dependabot[bot]" ] || [ "${{ github.actor }}" = "dependabot[bot]" ]; }; then
-            run=false
-            echo "Dependabot PR: skipping browser tests on PR branch; will run on main after merge."
-          elif [ -n "$PR" ] && [ "$(node --experimental-strip-types scripts/docs-only.ts < /tmp/changed.txt)" = true ]; then
-            run=false
-            echo "Docs-only change: skipping the browser tests."
-          elif [ -n "$PR" ] && [ "$(BASE_REV=HEAD^1 node --experimental-strip-types scripts/select-tests.ts --deps-only < /tmp/changed.txt)" = true ]; then
-            run=false
-            echo "Dependency-only change: skipping the browser tests; main's full run covers it."
-          elif [ -n "$PR" ] && [ "$(node --experimental-strip-types scripts/minigames-paths.ts < /tmp/changed.txt)" = false ]; then
-            run=false
-            echo "No minigames file changed: skipping the minigames suite; main's full run covers it."
-          fi
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-      - if: steps.scope.outputs.run == 'true'
-        run: npm ci
+      - run: npm ci
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.scope.outputs.run == 'true'
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - if: steps.scope.outputs.run == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 5
         run: npx playwright install chromium
-      - if: steps.scope.outputs.run == 'true'
-        run: npm run test:e2e
+      - run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
         with:
