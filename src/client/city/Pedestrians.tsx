@@ -23,7 +23,11 @@ import {
   reactionSeconds,
   type ReactionId,
 } from "../../game/reactions.ts";
-import { npcHasCold, sneezeInfectionChance } from "../../game/cold.ts";
+import {
+  coldRoll,
+  npcHasCold,
+  sneezeInfectionChance,
+} from "../../game/cold.ts";
 import { coldDesk, infectedNpcs } from "../world/cold.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import { useDetail } from "../world/quality.ts";
@@ -99,7 +103,7 @@ function Walker({ index }: { index: number }) {
         sneezerMasked: coldDesk.cold.masked,
       });
       if (chance > 0) {
-        if (Math.random() < chance) infectedNpcs.set(npcId, Date.now());
+        if (coldRoll() < chance) infectedNpcs.set(npcId, Date.now());
         if (!now.reaction) {
           walking.current.react = {
             id: reactionClip("sneezed-on"),

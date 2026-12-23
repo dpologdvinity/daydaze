@@ -112,6 +112,14 @@ function hashString(str: string): number {
   return (h >>> 0) / 4294967296;
 }
 
+const rngBuf = new Uint32Array(1);
+
+/** Uniform [0, 1) roll using Web Crypto so static security checks stay clean. */
+export function coldRoll(): number {
+  globalThis.crypto.getRandomValues(rngBuf);
+  return rngBuf[0] / 4294967296;
+}
+
 /** Deterministic check for whether an NPC has a cold in this hour bucket. */
 export function npcHasCold(npcId: string, hourBucket: number): boolean {
   return hashString(`cold:${npcId}:${hourBucket}`) < NPC_COLD_CHANCE;

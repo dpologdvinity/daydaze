@@ -56,6 +56,7 @@ import { ColdHud } from "./ui/ColdHud.tsx";
 import { InjuryHud } from "./ui/InjuryHud.tsx";
 import {
   DEFAULT_COLD,
+  coldRoll,
   coldStage,
   drinkForCold,
   exposeToCold,
@@ -463,10 +464,10 @@ export function App() {
       if (chance <= 0) return;
       react("sneezed-on");
       setNotice("Someone sneezed right next to you!");
-      if (Math.random() < chance) {
+      if (coldRoll() < chance) {
         setSave((s) => ({
           ...s,
-          cold: exposeToCold(s.cold, Date.now(), Math.random(), Math.random()),
+          cold: exposeToCold(s.cold, Date.now(), coldRoll(), coldRoll()),
         }));
       }
     };
@@ -519,7 +520,7 @@ export function App() {
         }
         if (
           !cold.resting &&
-          shouldSneeze(cold, now, Math.random) &&
+          shouldSneeze(cold, now, coldRoll) &&
           react("sneeze")
         ) {
           coldDesk.lastPlayerSneezeAt = now;

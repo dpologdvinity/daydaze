@@ -9,6 +9,7 @@ import {
   SNEEZE_MAX_DIST,
   WAKE_ENERGY,
   coldPaceMultiplier,
+  coldRoll,
   coldStage,
   drinkForCold,
   exposeToCold,
@@ -202,4 +203,11 @@ test("validateCold salvages valid fields and clamps energy", () => {
   assert.equal(cleaned.lastMedicineAt, null);
   assert.equal(cleaned.hydratedUntil, null);
   assert.deepEqual(validateCold(null), DEFAULT_COLD);
+});
+
+test("coldRoll returns a number in [0, 1)", () => {
+  for (let i = 0; i < 16; i++) {
+    const r = coldRoll();
+    assert.ok(Number.isFinite(r) && r >= 0 && r < 1);
+  }
 });
