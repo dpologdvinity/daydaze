@@ -57,9 +57,11 @@ import { SneezeArgHud } from "./ui/SneezeArgHud.tsx";
 import { startSneezeArg, type SneezeArg } from "../game/coldArgs.ts";
 import { InjuryHud } from "./ui/InjuryHud.tsx";
 import {
+  applyFeverPatch,
   buyCoughDrops,
+  buyFeverPatches,
   buyTissues,
-  coughSuppressed,
+  coughBlockedByDrop,
   DEFAULT_COLD,
   coldRoll,
   coldStage,
@@ -588,6 +590,30 @@ export function App() {
         setNotice("You bought a pack of cough drops.");
         return { ...s, cold: r.cold, coins: r.coins };
       });
+    coldDesk.onFeverPatch = () =>
+      setSave((s) => {
+        const next = applyFeverPatch(s.cold, Date.now());
+        if (!next) {
+          setNotice(
+            s.cold.feverPatches < 1
+              ? "No fever patches left."
+              : "You already have a fever patch on.",
+          );
+          return s;
+        }
+        setNotice("Cooling fever patch applied — fever easing.");
+        return { ...s, cold: next };
+      });
+    coldDesk.onBuyFeverPatches = () =>
+      setSave((s) => {
+        const r = buyFeverPatches(s.cold, s.coins);
+        if (!r) {
+          setNotice("Can't buy fever patches right now.");
+          return s;
+        }
+        setNotice("You bought a pack of fever patches.");
+        return { ...s, cold: r.cold, coins: r.coins };
+      });
     coldDesk.onFluTest = () =>
       setSave((s) => {
         const r = runFluTest(s.cold, Date.now(), s.coins);
@@ -724,12 +750,12 @@ export function App() {
         }
         const stageNow = coldStage(cold, now);
         if (
-          (stageNow === "mild" || stageNow === "severe") &&
+          (stageNow === "mild" || stageNow === "severe" || stageNow === "flu") &&
           !symptomsSuppressed(cold, now)
         ) {
           if (cold.resting || cold.passedOut) {
             if (
-              !coughSuppressed(cold, now) &&
+              !coughBlockedByDrop(cold, now, coldRoll()) &&
               coldRoll() < (stageNow === "severe" || stageNow === "flu" ? 0.35 : 0.18)
             ) {
               playCough(stageNow === "severe" || stageNow === "flu", 0);

@@ -71,6 +71,7 @@ import {
   coldStage,
   coughSuppressed,
   feverLevel,
+  feverPatchActive,
   feverTempF,
   isImmune,
   sickAvoidance,
@@ -164,6 +165,7 @@ function ColdSection() {
         {tissueReady(cold, now) ? " · Tissue ready" : ""}
         {symptomsSuppressed(cold, now) ? " · Eased" : ""}
         {coughSuppressed(cold, now) ? " · Drops" : ""}
+        {feverPatchActive(cold, now) ? " · Patch" : ""}
         {isImmune(cold, now) ? " · Immune" : ""}
         {fever >= 0.2
           ? ` · Fever ${tempF.toFixed(1)}°F (${Math.round(fever * 100)}%)`
@@ -350,6 +352,20 @@ function ColdSection() {
           onClick={() => coldDesk.onBuyCoughDrops?.()}
         >
           Buy drops
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onFeverPatch?.()}
+        >
+          Fever patch ({cold.feverPatches})
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onBuyFeverPatches?.()}
+        >
+          Buy patches
         </button>
         <button
           type="button"

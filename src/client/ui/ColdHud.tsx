@@ -5,10 +5,14 @@ import { useEffect, useState } from "react";
 import {
   COUGH_DROP_COST,
   COUGH_DROP_MAX,
+  FEVER_PATCH_COST,
+  FEVER_PATCH_MAX,
   FLU_TEST_COST,
   coldLabel,
   coldStage,
   coughSuppressed,
+  feverPatchActive,
+  feverTempF,
   isForcedDown,
   isImmune,
   isSick,
@@ -73,6 +77,8 @@ export function ColdHud({
   const energy = Math.round(cold.energy);
   const eased = symptomsSuppressed(cold, now);
   const dropOn = coughSuppressed(cold, now);
+  const patchOn = feverPatchActive(cold, now);
+  const tempF = feverTempF(cold, now);
   const immune = isImmune(cold, now);
   const phase = symptomPhase(cold, now);
   const buildingUp = now < coldDesk.sneezeBuildUpUntil;
@@ -97,6 +103,8 @@ export function ColdHud({
       </p>
       <p>
         Energy: {energy}%{cold.masked ? " · Mask on" : ""}
+        {sick && tempF > 98.8 ? ` · ${tempF.toFixed(1)}°F` : ""}
+        {patchOn ? " (cooling)" : ""}
       </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
         {buildingUp && !coldDesk.pendingSneezeCovered && (
@@ -142,6 +150,26 @@ export function ColdHud({
             onClick={() => coldDesk.onBuyCoughDrops?.()}
           >
             Buy drops ({COUGH_DROP_COST} coins)
+          </button>
+        )}
+        {sick && (
+          <button
+            type="button"
+            disabled={cold.feverPatches < 1 || patchOn}
+            onClick={() => coldDesk.onFeverPatch?.()}
+          >
+            {patchOn ? "Patch on" : `Fever patch (${cold.feverPatches})`}
+          </button>
+        )}
+        {(sick || hospital) && (
+          <button
+            type="button"
+            disabled={
+              coins < FEVER_PATCH_COST || cold.feverPatches >= FEVER_PATCH_MAX
+            }
+            onClick={() => coldDesk.onBuyFeverPatches?.()}
+          >
+            Buy patches ({FEVER_PATCH_COST} coins)
           </button>
         )}
         {hospital && (

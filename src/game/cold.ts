@@ -37,6 +37,10 @@ export type ColdSave = {
   coughDrops: number;
   /** Temporary cough suppression expiry from a cough drop (wall-clock ms). */
   coughDropUntil: number | null;
+  /** Cooling fever patches in your pocket. */
+  feverPatches: number;
+  /** Active fever patch expiry (wall-clock ms). */
+  feverPatchUntil: number | null;
   /** Short post-recovery immunity window expiry (wall-clock ms). */
   immuneUntil: number | null;
   /** Result of a hospital check-up/flu test for the current illness. */
@@ -65,6 +69,8 @@ export const DEFAULT_COLD: ColdSave = {
   suppressedUntil: null,
   coughDrops: 2,
   coughDropUntil: null,
+  feverPatches: 2,
+  feverPatchUntil: null,
   immuneUntil: null,
   diagnosed: false,
   tissues: 3,
@@ -117,6 +123,10 @@ export const COUGH_DROP_COST = 5;
 export const COUGH_DROP_PACK = 5;
 export const COUGH_DROP_MAX = 10;
 export const COUGH_DROP_MS = 90_000;
+export const FEVER_PATCH_COST = 4;
+export const FEVER_PATCH_PACK = 3;
+export const FEVER_PATCH_MAX = 6;
+export const FEVER_PATCH_MS = 180_000;
 export const FLU_TEST_COST = 10;
 export const IMMUNITY_MS = 300_000;
 
@@ -272,9 +282,37 @@ export function symptomPhase(cold: ColdSave, now: number): SymptomPhase {
   return "peak";
 }
 
-/** True while a cough drop is soothing your throat (suppresses coughing). */
+/** True while a cough drop is soothing your throat. */
 export function coughSuppressed(cold: ColdSave, now: number): boolean {
   return cold.coughDropUntil !== null && cold.coughDropUntil > now;
+}
+
+/** True while a cooling fever patch is reducing fever. */
+export function feverPatchActive(cold: ColdSave, now: number): boolean {
+  return cold.feverPatchUntil !== null && cold.feverPatchUntil > now;
+}
+
+/**
+ * Probability (0..0.9) that an active cough drop suppresses a cough right now.
+ * Higher severity and fever make coughs harder to hold back.
+ */
+export function coughSuppressChance(cold: ColdSave, now: number): number {
+  if (!coughSuppressed(cold, now)) return 0;
+  const stage = coldStage(cold, now);
+  const base =
+    stage === "flu" ? 0.45 : stage === "severe" ? 0.65 : 0.85;
+  const feverPenalty = feverLevel(cold, now) * 0.1;
+  return Math.max(0.25, Math.min(0.9, base - feverPenalty));
+}
+
+/** Whether a cough drop blocks this specific cough roll. */
+export function coughBlockedByDrop(
+  cold: ColdSave,
+  now: number,
+  roll: number,
+): boolean {
+  const chance = coughSuppressChance(cold, now);
+  return chance > 0 && roll < chance;
 }
 
 /** True during the short post-recovery immunity window. */
@@ -305,7 +343,8 @@ export function feverLevel(cold: ColdSave, now: number): number {
   const fatigue = (1 - Math.max(0, Math.min(100, cold.energy)) / 100) * 0.28;
   const phase = symptomPhase(cold, now);
   const phaseMult = phase === "onset" ? 0.72 : phase === "tapering" ? 0.55 : 1;
-  return Math.max(0, Math.min(1, (base + fatigue) * phaseMult));
+  const patchMult = feverPatchActive(cold, now) ? 0.45 : 1;
+  return Math.max(0, Math.min(1, (base + fatigue) * phaseMult * patchMult));
 }
 
 /** Approximate body temperature in degrees Fahrenheit derived from feverLevel (98.6..104.2°F). */
@@ -710,6 +749,36 @@ export function buyCoughDrops(
   };
 }
 
+/** Applies a cooling fever patch to bring down fever for a few minutes. */
+export function applyFeverPatch(cold: ColdSave, now: number): ColdSave | null {
+  if (cold.feverPatches < 1 || feverPatchActive(cold, now)) return null;
+  return {
+    ...cold,
+    feverPatches: cold.feverPatches - 1,
+    feverPatchUntil: now + FEVER_PATCH_MS,
+  };
+}
+
+/** Buys a pack of fever patches (capped); null when broke or full. */
+export function buyFeverPatches(
+  cold: ColdSave,
+  coins: number,
+): { cold: ColdSave; coins: number } | null {
+  if (cold.feverPatches >= FEVER_PATCH_MAX) return null;
+  const left = spend(coins, FEVER_PATCH_COST);
+  if (left === null) return null;
+  return {
+    cold: {
+      ...cold,
+      feverPatches: Math.min(
+        FEVER_PATCH_MAX,
+        cold.feverPatches + FEVER_PATCH_PACK,
+      ),
+    },
+    coins: left,
+  };
+}
+
 /** Hospital check-up / flu test: reveals exact severity (cold vs. flu). */
 export function runFluTest(
   cold: ColdSave,
@@ -952,6 +1021,13 @@ export function validateCold(value: unknown): ColdSave {
         ? Math.min(COUGH_DROP_MAX, Math.floor(value.coughDrops))
         : DEFAULT_COLD.coughDrops,
     coughDropUntil: finiteOrNull(value.coughDropUntil),
+    feverPatches:
+      typeof value.feverPatches === "number" &&
+      Number.isFinite(value.feverPatches) &&
+      value.feverPatches >= 0
+        ? Math.min(FEVER_PATCH_MAX, Math.floor(value.feverPatches))
+        : DEFAULT_COLD.feverPatches,
+    feverPatchUntil: finiteOrNull(value.feverPatchUntil),
     immuneUntil: finiteOrNull(value.immuneUntil),
     diagnosed: value.diagnosed === true,
     tissues:

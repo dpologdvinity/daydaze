@@ -7,6 +7,8 @@ import {
   COUGH_DROP_MS,
   COUGH_MAX_DIST,
   DEFAULT_COLD,
+  FEVER_PATCH_MAX,
+  FEVER_PATCH_MS,
   FLU_TEST_COST,
   IMMUNITY_MS,
   INCUBATION_MIN_MS,
@@ -23,9 +25,14 @@ import {
   NPC_COVER_CHANCE,
   TISSUE_MAX,
   TISSUE_READY_MS,
+  applyFeverPatch,
   buyCoughDrops,
+  buyFeverPatches,
   buyTissues,
+  coughBlockedByDrop,
+  coughSuppressChance,
   coughSuppressed,
+  feverPatchActive,
   grabTissue,
   isImmune,
   npcCoversSneeze,
@@ -610,4 +617,31 @@ test("higher fever worsens visuals and slows movement", () => {
   const suppressed = takeMedicine(flu, tPeak, 50);
   assert.ok(suppressed);
   assert.equal(feverLevel(suppressed.cold, tPeak), 0);
+});
+
+test("cough drops suppress probabilistically and fever patches lower fever", () => {
+  const t0 = 6_000_000;
+  const mild = startColdNow(DEFAULT_COLD, t0, "mild");
+  const flu = { ...startColdNow(DEFAULT_COLD, t0, "flu"), energy: 25 };
+  assert.equal(coughSuppressChance(mild, t0), 0);
+  assert.equal(coughBlockedByDrop(mild, t0, 0), false);
+
+  const mildDrop = takeCoughDrop(mild, t0);
+  const fluDrop = takeCoughDrop(flu, t0);
+  assert.ok(mildDrop && fluDrop);
+  const mildChance = coughSuppressChance(mildDrop, t0);
+  const fluChance = coughSuppressChance(fluDrop, t0);
+  assert.ok(mildChance > fluChance && fluChance > 0);
+  assert.equal(coughBlockedByDrop(mildDrop, t0, mildChance - 0.01), true);
+  assert.equal(coughBlockedByDrop(mildDrop, t0, mildChance + 0.01), false);
+
+  const patched = applyFeverPatch(flu, t0);
+  assert.ok(patched);
+  assert.equal(feverPatchActive(patched, t0), true);
+  assert.equal(feverPatchActive(patched, t0 + FEVER_PATCH_MS + 1), false);
+  assert.ok(feverLevel(patched, t0) < feverLevel(flu, t0));
+  assert.ok(feverTempF(patched, t0) < feverTempF(flu, t0));
+  assert.equal(applyFeverPatch(patched, t0), null);
+  const bought = buyFeverPatches({ ...patched, feverPatches: 5 }, 20);
+  assert.equal(bought?.cold.feverPatches, FEVER_PATCH_MAX);
 });

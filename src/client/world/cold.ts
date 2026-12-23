@@ -61,6 +61,8 @@ export const coldDesk: {
   onBuyTissues: (() => void) | null;
   onCoughDrop: (() => void) | null;
   onBuyCoughDrops: (() => void) | null;
+  onFeverPatch: (() => void) | null;
+  onBuyFeverPatches: (() => void) | null;
   onFluTest: (() => void) | null;
 } = {
   cold: DEFAULT_COLD,
@@ -92,6 +94,8 @@ export const coldDesk: {
   onBuyTissues: null,
   onCoughDrop: null,
   onBuyCoughDrops: null,
+  onFeverPatch: null,
+  onBuyFeverPatches: null,
   onFluTest: null,
 };
 
