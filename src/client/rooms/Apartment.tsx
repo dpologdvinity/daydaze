@@ -4,6 +4,8 @@
 // floor) plus the furniture, art and pottery they placed, drawn from the home
 // save. The shell's fittings are one merged Kit (./apartmentbuild/build.ts);
 // the furniture, carry and hotspot logic below is unchanged.
+import { ADULT_OK } from "../adult.ts";
+import { GrowStation } from "./apartmentbuild/GrowStation.tsx";
 import { useThree } from "@react-three/fiber";
 import { pottery } from "./pottery/session.ts";
 import { PotMesh } from "./pottery/PotMesh.tsx";
@@ -158,6 +160,7 @@ export function Apartment({
         <boxGeometry args={[0.9, 2.2, 0.5]} />
         <meshStandardMaterial color="#8a6a4a" roughness={0.7} />
       </mesh>
+      {ADULT_OK && onHome && <GrowStation />}
       {/* the second window, in the west wall, with an air conditioner on its sill */}
       <mesh position={[-3.945, 1.6, 2]} rotation-y={Math.PI / 2}>
         <planeGeometry args={[1.4, 1.2]} />

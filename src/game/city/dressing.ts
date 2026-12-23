@@ -32,6 +32,7 @@ import {
   pickBody,
   type BodyKey,
 } from "../driving/bodies.ts";
+import { TRANSIT_MACHINES } from "./transit.ts";
 import type { FurnitureKind, FurnitureSpot } from "./furniture.ts";
 import { parkFurniture } from "./park.ts";
 import { boardwalkFurniture } from "./boardwalk.ts";
@@ -1091,6 +1092,13 @@ function furnitureSpots(): FurnitureSpot[] {
 
 export const FURNITURE: readonly FurnitureSpot[] = [
   ...furnitureSpots(),
+  ...TRANSIT_MACHINES.map(({ kind, at, yaw }) => ({
+    kind,
+    x: at[0],
+    z: at[1],
+    yaw,
+    scale: 1,
+  })),
   ...YARD_FURNITURE,
   // Set the arches back in the plaza, clear of its sidewalk and the
   // landmarks' projecting steps. Boxes frame each passage at ground level.

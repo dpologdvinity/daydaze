@@ -43,6 +43,7 @@ import { Parade } from "./Parade.tsx";
 import { Heist } from "./Heist.tsx";
 import { CrowdEvents } from "./CrowdEvents.tsx";
 import { GridEvents } from "./GridEvents.tsx";
+import { CourierMarkers } from "./CourierMarkers.tsx";
 import { PlayerPursuit } from "./PlayerPursuit.tsx";
 import { Chase } from "./Chase.tsx";
 import { BeachLife } from "./BeachLife.tsx";
@@ -798,6 +799,7 @@ export function CityScene({
       <CrowdEvents />
       <GridEvents />
       <PlayerPursuit player={player} />
+      <CourierMarkers />
       <SquareLife />
       <Parols />
       {KINDS.map((kind) => (
