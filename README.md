@@ -98,6 +98,17 @@ next up is [`docs/plans/2026-11-14-next.md`](docs/plans/2026-11-14-next.md).
   `` ` `` in `npm run dev`), console handles and every URL flag.
 - [CHANGELOG.md](CHANGELOG.md): what changed, newest first.
 - [docs/README.md](docs/README.md): an index of everything under `docs/`.
+
+## Asset folders
+
+| Folder          | What lives here                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `public/`       | Exported runtime files (`.glb`, `.png`, `.ogg`, `.woff2`) served to the browser at `/`.    |
+| `art/`          | Source files (Blender scripts, recipes, build tools) used to generate assets in `public/`. |
+| `assets/`       | Shared raw/reference assets used by scripts and tooling.                                   |
+| `local-assets/` | Local-only downloaded assets kept out of the browser bundle.                               |
+| `archive/`      | Historical files kept for reference (see PRs removing unused prototypes).                  |
+
 - `docs/specs/`: design specs.
 - [docs/agents/](docs/agents/README.md): how the game is built with
   parallel AI coding agents (workflow, agent brief, merge scripts, the
