@@ -12,7 +12,14 @@ export type Challenge = {
 
 export type FightMessage =
   | { k: "fight-invite" | "fight-accept" | "fight-stop"; bout: string }
-  | { k: "fight-move"; bout: string; n: number; at: number; move: FightMove };
+  | {
+      k: "fight-move";
+      bout: string;
+      n: number;
+      at: number;
+      move: FightMove;
+      inRange: boolean;
+    };
 
 export function parseFightMessage(data: string): FightMessage | null {
   if (data.length > MAX_GAME_DATA) return null;
@@ -23,7 +30,7 @@ export function parseFightMessage(data: string): FightMessage | null {
     return null;
   }
   if (!isRecord(value)) return null;
-  const { k, bout, n, at, move } = value;
+  const { k, bout, n, at, move, inRange } = value;
   if (typeof bout !== "string" || !/^[a-z0-9-]{1,48}$/.test(bout)) return null;
   if (k === "fight-invite" || k === "fight-accept" || k === "fight-stop")
     return { k, bout };
@@ -35,10 +42,11 @@ export function parseFightMessage(data: string): FightMessage | null {
     typeof at !== "number" ||
     !Number.isSafeInteger(at) ||
     at < 0 ||
-    !isFightMove(move)
+    !isFightMove(move) ||
+    typeof inRange !== "boolean"
   )
     return null;
-  return { k, bout, n, at, move };
+  return { k, bout, n, at, move, inRange };
 }
 
 export function receiveChallenge(
