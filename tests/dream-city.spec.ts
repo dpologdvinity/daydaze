@@ -103,6 +103,8 @@ for (const [spot, at, triangleLimit] of [
     });
 
     // MeshyStreet mounts in a separate Suspense boundary from StreetPieces.
+    // Range culling can leave loaded meshes with zero instances at the park;
+    // wait for their mount, rather than requiring a nearby visible prop.
     await page.waitForFunction(
       () => {
         const probe: unknown = Reflect.get(window, "__dd");
@@ -122,7 +124,7 @@ for (const [spot, at, triangleLimit] of [
               mesh.name.startsWith("meshy ") &&
               "count" in mesh &&
               typeof mesh.count === "number" &&
-              mesh.count > 0,
+              mesh.count >= 0,
           )
         );
       },
@@ -203,12 +205,13 @@ for (const [name, at, center, button] of [
   ["the museum's tour", "-262,17", [-262, 20], "The bahay kubo"],
 ] as const) {
   test(`walk-in: ${name} keeps the camera by the venue`, async ({ page }) => {
-    // the tour does not take the camera inside the city yet: #1116
-    test.fixme(
-      true,
-      "the Museo tour does not take the camera in the city, #1116",
-    );
     test.setTimeout(420_000);
+    const warnings: string[] = [];
+    page.on("console", (m) => {
+      if (m.type() === "warning" || m.type() === "error") {
+        warnings.push(`${m.type()}: ${m.text()}`);
+      }
+    });
     await page.addInitScript(() => {
       localStorage.setItem(
         "daydaze-save-v1",
@@ -224,29 +227,30 @@ for (const [name, at, center, button] of [
     const start = page.getByRole("button", { name: button }).first();
     const before = await spot(page);
     await start.click({ timeout: 120_000 });
-    // the player and the camera come round to the venue, not off at the
-    // city's origin. A miss throws with where they were: expect.poll retries
-    // a throw until its timeout, so a transient sample does not fail it
-    await expect
-      .poll(
-        async () => {
-          const at = await spot(page);
-          const ok =
-            near(at.player, center[0], center[1], 40) &&
-            near(at.cam, center[0], center[1], 60) &&
-            at.hold === "museum" &&
-            // the show or tour has taken the camera: it left where it was
-            Math.hypot(...at.cam.map((v, i) => v - before.cam[i])) > 0.5;
-          if (!ok) {
-            const touring = await page
-              .getByRole("button", { name: "Back to the hall" })
-              .count();
-            throw new Error(JSON.stringify({ at, before, touring }));
-          }
-          return true;
-        },
-        { timeout: 90_000 },
-      )
-      .toBe(true);
+    // The exhibit panel can open before the camera takes its first tour
+    // frame. Retry the assertion and keep the final state if it times out.
+    await expect(async () => {
+      const at = await spot(page);
+      const ok =
+        near(at.player, center[0], center[1], 40) &&
+        near(at.cam, center[0], center[1], 60) &&
+        at.hold === "museum" &&
+        Math.hypot(...at.cam.map((v, i) => v - before.cam[i])) > 0.5;
+      if (!ok) {
+        const touring = await page
+          .getByRole("button", { name: "Back to the hall" })
+          .count();
+        const interiors = await canvas.getAttribute("data-interiors");
+        throw new Error(
+          JSON.stringify({
+            at,
+            before,
+            touring,
+            interiors,
+            warnings: warnings.slice(-8),
+          }),
+        );
+      }
+    }).toPass({ timeout: 90_000 });
   });
 }

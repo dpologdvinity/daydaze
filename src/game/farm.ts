@@ -67,10 +67,19 @@ export type PlotState = {
   wateredAt: number | null;
 };
 
+/** Daily allowance ledger for produce sold across the farm stand and markets. */
+export type FarmProduce = {
+  day: number;
+  sold: number;
+};
+
+export const NO_FARM_PRODUCE: FarmProduce = { day: 0, sold: 0 };
+
 export type FarmSave = {
   plots: PlotState[];
   groceries: Record<CropId, number>;
   animalsFedAt: Record<string, number>;
+  produce: FarmProduce;
 };
 
 export const PLOT_COUNT = 6;
@@ -90,6 +99,7 @@ export function createDefaultFarm(): FarmSave {
       wheat: 0,
     },
     animalsFedAt: {},
+    produce: { ...NO_FARM_PRODUCE },
   };
 }
 
@@ -98,6 +108,17 @@ function fieldsOf(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null
     ? Object.fromEntries(Object.entries(value))
     : {};
+}
+
+function nonNegInt(value: unknown): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0
+    ? value
+    : 0;
+}
+
+function cleanProduce(raw: unknown): FarmProduce {
+  const pr = fieldsOf(raw);
+  return { day: nonNegInt(pr.day), sold: nonNegInt(pr.sold) };
 }
 
 /**
@@ -115,12 +136,8 @@ export function cleanFarm(raw: unknown): FarmSave {
       const p = fieldsOf(stored[i]);
       if (stored[i] && typeof stored[i] === "object") {
         const crop = isCropId(p.crop) ? p.crop : null;
-        const plantedAt =
-          typeof p.plantedAt === "number" && p.plantedAt > 0 ? p.plantedAt : 0;
-        const wateredAt =
-          typeof p.wateredAt === "number" && p.wateredAt > 0
-            ? p.wateredAt
-            : null;
+        const plantedAt = nonNegInt(p.plantedAt);
+        const wateredAt = nonNegInt(p.wateredAt) || null;
         plots.push({ crop, plantedAt, wateredAt });
       } else {
         plots.push({ crop: null, plantedAt: 0, wateredAt: null });
@@ -144,10 +161,16 @@ export function cleanFarm(raw: unknown): FarmSave {
 
   const animalsFedAt: Record<string, number> = {};
   for (const [k, v] of Object.entries(fieldsOf(data.animalsFedAt))) {
-    if (typeof v === "number" && v > 0) animalsFedAt[k] = v;
+    if (typeof v === "number" && Number.isFinite(v) && v > 0)
+      animalsFedAt[k] = v;
   }
 
-  return { plots, groceries, animalsFedAt };
+  return {
+    plots,
+    groceries,
+    animalsFedAt,
+    produce: cleanProduce(data.produce),
+  };
 }
 
 /** Plants a seed on a designated empty plot. */

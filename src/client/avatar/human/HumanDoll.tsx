@@ -52,6 +52,7 @@ import {
   encodeFace,
   decodeFace,
   bodyOf,
+  hairModelOf,
   modelSuffix,
   limbsOf,
   LIMB_SPOTS,
@@ -62,6 +63,8 @@ import {
   encodeMakeup,
   type Face,
   makeupOf,
+  LASH_COLORS,
+  isColor,
   type Look,
   shoesOf,
   SHOES,
@@ -127,12 +130,13 @@ import { ScubaGear } from "./ScubaGear.tsx";
 import {
   acquireFace,
   acquireIris,
+  acquireLashes,
   IRIS_R,
   PUPIL_R,
   readMarks,
   releaseFace,
   releaseIris,
-  sharedLashes,
+  releaseLashes,
 } from "./faceCanvas.ts";
 import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
 import { takeTucks, TuckField, type Tucks } from "./tucks.ts";
@@ -152,6 +156,8 @@ import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { setData } from "../../world/dataset.ts";
 import { isDollReady } from "./dollReady.ts";
 import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
+import { hairDye } from "./hairDye.ts";
+import { keptNormal, type KeptNormal } from "./hairNormal.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -314,64 +320,68 @@ type Props = {
   /** False where sitting down or standing up must not play a clip (a ride
    * that carries her seated). */
   joins?: boolean | undefined;
+  /** Only calm idles (breathing, a weight shift): no fidgets, for a preview
+   * that must hold still, like the dressing room. */
+  still?: boolean | undefined;
+  /** Holds the doll in the pose it has: no clip, sway or fade advances. */
+  frozen?: boolean | undefined;
+  /** No garments, shoes or tucks: the bare body (the character lab's check of
+   * the body and of how it sits under clothes). Hair and jewelry stay. */
+  bare?: boolean | undefined;
 } & Omit<ThreeElements["group"], "children">;
 
 /** The part files a look wears, by kind. */
 // salon styles wear the closest 3D hair until they get models of their own
-const HAIR: Partial<Record<Look["hairStyle"], string>> = {
-  "sleek-bob": "bob",
-  "curl-cloud": "mid-curly",
-};
-
-export function partsFor(look: Look, swim: SwimLook | null) {
+export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
   // a man wears the parts fitted to the man's body
   const m = modelSuffix(look);
   const wear = wearOf(look);
   // one model per worn garment (wardrobe.ts), each tracked under its slot;
   // in swimwear rooms the swimsuit alone
-  const garments = swim
-    ? [
-        {
-          key: "swim",
-          url: `${MODELS}/swim-${swim.style}${m}.glb`,
-          color: swim.color,
-          fabric: undefined,
-          tuck: `tuck_${swim.style}`,
-          finish: "cloth" as const,
-        },
-      ]
-    : SLOTS.flatMap((slot) => {
-        const worn = wear[slot];
-        if (!worn) return [];
-        const { model, tuck } = garmentAsset(slot, worn.id);
-        const finish: "cloth" | "sheer" | "fishnet" =
-          worn.id === "fishnet-tights"
-            ? "fishnet"
-            : worn.id === "sheer-tights"
-              ? "sheer"
-              : "cloth";
-        return [
+  const garments =
+    swim && !bare
+      ? [
           {
-            key: slot,
-            url: `${MODELS}/${model}${m}.glb`,
-            color: worn.color,
-            fabric: worn.fabric,
-            tuck,
-            finish,
+            key: "swim",
+            url: `${MODELS}/swim-${swim.style}${m}.glb`,
+            color: swim.color,
+            fabric: undefined,
+            tuck: `tuck_${swim.style}`,
+            finish: "cloth" as const,
           },
-        ];
-      });
+        ]
+      : SLOTS.flatMap((slot) => {
+          const worn = wear[slot];
+          if (!worn || bare) return [];
+          const { model, tuck } = garmentAsset(slot, worn.id);
+          const finish: "cloth" | "sheer" | "fishnet" =
+            worn.id === "fishnet-tights"
+              ? "fishnet"
+              : worn.id === "sheer-tights"
+                ? "sheer"
+                : "cloth";
+          return [
+            {
+              key: slot,
+              url: `${MODELS}/${model}${m}.glb`,
+              color: worn.color,
+              fabric: worn.fabric,
+              tuck,
+              finish,
+            },
+          ];
+        });
   return {
     // Hats replace the hair mesh to keep it inside the crown.
     hair:
-      look.hairStyle === "bald" || (!swim && wear.hat)
+      look.hairStyle === "bald" || (!swim && !bare && wear.hat)
         ? null
-        : `${MODELS}/hair-${HAIR[look.hairStyle] ?? look.hairStyle}${m}.glb`,
+        : `${MODELS}/hair-${hairModelOf(look.hairStyle)}${m}.glb`,
     garments,
-    shoes: swim ? null : `${MODELS}/shoes-${shoesOf(look)}${m}.glb`,
+    shoes: swim || bare ? null : `${MODELS}/shoes-${shoesOf(look)}${m}.glb`,
     tucks: [
       ...garments.flatMap((g) => (g.tuck ? [g.tuck] : [])),
-      ...(swim ? [] : [`tuck_${shoesOf(look)}`]),
+      ...(swim || bare ? [] : [`tuck_${shoesOf(look)}`]),
     ],
   };
 }
@@ -572,7 +582,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     );
     const lashes = new THREE.MeshStandardMaterial({
       color: "#0d0609",
-      map: sharedLashes(),
+      // until the lash-style effect runs; natural stays cached
+      map: acquireLashes("natural"),
       alphaTest: 0.4,
       // under MSAA each strand's edge resolves to partial coverage instead
       // of a stair-stepped cutout (three sharpens alpha around alphaTest)
@@ -708,6 +719,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       anchors: readAnchors(meta),
       restInverse,
       skin,
+      lashes,
       eye,
       pupil,
       redness,
@@ -737,6 +749,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     body: build,
     face: faceCode,
     browColor,
+    browTune,
   } = look;
   // the man's clip file loads only once a man is in the scene
   useEffect(() => {
@@ -767,6 +780,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         body: build,
         face: faceCode,
         browColor,
+        browTune,
       },
       marks,
       body.key,
@@ -801,6 +815,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     build,
     faceCode,
     browColor,
+    browTune,
     invalidate,
   ]);
   useEffect(() => {
@@ -809,6 +824,18 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     invalidate();
     return () => releaseIris(eyeColor);
   }, [body, eyeColor, invalidate]);
+  const { lashes: lashStyle, lashColor } = makeupOf({ makeup });
+  useEffect(() => {
+    body.lashes.map = acquireLashes(lashStyle);
+    body.lashes.color.set(
+      isColor(lashColor)
+        ? lashColor
+        : (LASH_COLORS.find((c) => c.id === lashColor)?.swatch ?? "#0d0609"),
+    );
+    body.lashes.needsUpdate = true;
+    invalidate();
+    return () => releaseLashes(lashStyle);
+  }, [body, lashStyle, lashColor, invalidate]);
   return body;
 }
 
@@ -934,20 +961,16 @@ function hairMaterial(
   cutout: boolean,
   /** Strand cards shine; a pack style's scalp cap (`*_cap`) stays matte. */
   shine: boolean,
+  /** A source's own normal map, kept by refit_hair.py's `textures`. */
+  normal: KeptNormal,
 ) {
   // hair over the back is seen edge-on: without anisotropic filtering the
   // blurred mip's alpha breaks into specks at the cut-out threshold
   if (map) map.anisotropy = 8;
-  // no hair is truly black: in daylight it is a very dark warm brown, and
-  // pure black would swallow every strand and highlight, so the darkest
-  // dyes are lifted to that floor
-  const base = new THREE.Color(color);
-  const hsl = { h: 0, s: 0, l: 0 };
-  base.getHSL(hsl);
-  if (hsl.l < 0.1) base.setHSL(0.07, 0.6, 0.08);
   const material = new THREE.MeshStandardMaterial({
     map,
-    color: base,
+    ...normal,
+    color: hairDye(color),
     vertexColors: shaded,
     // the shine comes from the bands; the base lighting stays soft (the
     // noon sun is 8: at 0.5 its own highlight silvered dark hair)
@@ -1456,6 +1479,7 @@ function buildPart(
       if (
         tint.kind === "hair" &&
         strands &&
+        cutout &&
         old?.map &&
         !g.getAttribute("hairTangent") &&
         g.index &&
@@ -1491,6 +1515,7 @@ function buildPart(
               rich,
               cutout,
               strands,
+              keptNormal(old),
             )
           : hardware
             ? new THREE.MeshStandardMaterial(hardware)
@@ -1554,6 +1579,9 @@ export function HumanDoll({
   seed = 0,
   own = false,
   joins = true,
+  still = false,
+  frozen = false,
+  bare = false,
   capture = false,
   body: selectedShape = DEFAULT_BODY,
   appearance = SAVED_APPEARANCE,
@@ -1654,7 +1682,7 @@ export function HumanDoll({
     [jewelryCode],
   );
   // stable while the look is, so the garments effect runs only on a change
-  const parts = useMemo(() => partsFor(look, swim), [look, swim]);
+  const parts = useMemo(() => partsFor(look, swim, bare), [look, swim, bare]);
   const splitJewelry =
     onAppearanceParts !== undefined ||
     Object.keys(appearance.parts).some((key) => key.startsWith("jewelry:"));
@@ -1678,8 +1706,8 @@ export function HumanDoll({
 
   // how her right hand holds a carried bag, if she carries one
   const held = useMemo(
-    () => (swim ? null : gripOf(wearOf(look).bag?.id)),
-    [look, swim],
+    () => (swim || bare ? null : gripOf(wearOf(look).bag?.id)),
+    [look, swim, bare],
   );
   const tuckKey = parts.tucks.join(",");
   // the garments remount when what she wears changes, not when it's dyed
@@ -1690,13 +1718,14 @@ export function HumanDoll({
         parts.garments
           .filter((garment) => {
             const key = `clothes:${garment.url.split("/").pop() ?? garment.key}`;
-            return Object.keys(appearance.parts).some(
-              (entry) => entry === key || entry.startsWith(`${key}/`),
-            );
+            return [
+              ...Object.keys(appearance.parts),
+              ...Object.keys(appearance.splits ?? {}),
+            ].some((entry) => entry === key || entry.startsWith(`${key}/`));
           })
           .map((garment) => garment.key),
       ),
-    [parts.garments, appearance.parts],
+    [parts.garments, appearance.parts, appearance.splits],
   );
   const opaqueGarments = useMemo(
     () =>
@@ -2236,22 +2265,33 @@ export function HumanDoll({
 
   function updateGaze(state: RootState) {
     // her own doll, up close: she looks into the camera (cameraZoom.ts),
-    // whatever way the clip has her head, except mid-kiss
+    // whatever way the clip has her head, except mid-kiss. A still doll (the
+    // dressing room) does not follow the orbiting camera: its head just comes
+    // up level, so an idle clip's lowered gaze never hides the face.
     const head = body.head;
     if (own && !kiss.current.on && head?.parent && root.current) {
       const parent = head.parent;
       head.getWorldPosition(headAt);
       head.getWorldQuaternion(headQ);
       headDir.copy(body.headFront).applyQuaternion(headQ);
-      toCamera.subVectors(state.camera.position, headAt);
-      const near = portraitAmount(toCamera.length());
-      toCamera.normalize();
-      front.setFromMatrixColumn(root.current.matrixWorld, 2).setY(0);
-      const side = Math.abs(
-        Math.atan2(toCamera.x, toCamera.z) - Math.atan2(front.x, front.z),
-      );
-      const off = headDir.angleTo(toCamera);
-      const by = gazeTurn(off, Math.min(side, Math.PI * 2 - side), near);
+      let off: number;
+      let by: number;
+      if (still) {
+        toCamera.set(headDir.x, 0, headDir.z);
+        if (toCamera.lengthSq() < 1e-6) return;
+        toCamera.normalize();
+        off = by = headDir.angleTo(toCamera);
+      } else {
+        toCamera.subVectors(state.camera.position, headAt);
+        const near = portraitAmount(toCamera.length());
+        toCamera.normalize();
+        front.setFromMatrixColumn(root.current.matrixWorld, 2).setY(0);
+        const side = Math.abs(
+          Math.atan2(toCamera.x, toCamera.z) - Math.atan2(front.x, front.z),
+        );
+        off = headDir.angleTo(toCamera);
+        by = gazeTurn(off, Math.min(side, Math.PI * 2 - side), near);
+      }
       if (by > 1e-3) {
         gaze.kept.copy(head.quaternion);
         gaze.on = true;
@@ -2344,7 +2384,7 @@ export function HumanDoll({
         seed,
         afloat: afloatNow,
         seated: gait.seated,
-        carrying: held !== null,
+        carrying: held !== null || still,
         // the player's own drinks and doses are known live; a peer's
         // substance comes in their move action (their drinks don't)
         body: own
@@ -2468,7 +2508,7 @@ export function HumanDoll({
         o.dt = 0;
       } else animDt = 0;
     } else owed.current.dt = 0;
-    if (a && animDt > 0)
+    if (a && animDt > 0 && !frozen)
       updateAnimation(a, state, animDt, t, speed, moving, hold);
     const tm = capture ? 0 : state.clock.elapsedTime;
     updateExpressions(tm);

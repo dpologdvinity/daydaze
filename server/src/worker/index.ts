@@ -526,13 +526,14 @@ async function handle(
         session.id,
       );
       if (limited) return limited;
-      // a walk-in venue's visit needs the server to have seen her go in; the
-      // client keeps it queued on this 409 and retries
-      if (visit) {
+      // a walk-in venue's visit or event-night claim needs the server to have
+      // seen her go in; the client keeps it queued (or retries) on this 409
+      const claim = visit || eventNight;
+      if (claim) {
         const [at] = await env.DIRECTORY.getByName(DIRECTORY_NAME).where([
           session.id,
         ]);
-        if (!visitVerified(visit.roomId, at?.venue))
+        if (!visitVerified(claim.roomId, at?.venue))
           return error(409, "not-in-venue");
       }
       const outcome = await updateProgress(

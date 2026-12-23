@@ -30,6 +30,7 @@ import {
   startFinish,
   shopItem,
   thriftFind,
+  unlockAllShoes,
   unlockedLook,
   wearable,
   wearableGarments,
@@ -285,6 +286,22 @@ test("shoes: the outfit's own by default, Platform Palace's once bought", () => 
   assert.equal(validateLook({ ...DEFAULT_LOOK, shoes: "heels" }), false);
 });
 
+test("dev builds can unlock every shoe without buying it", () => {
+  const boots = { ...DEFAULT_LOOK, shoes: "stiletto-booties" } as const;
+  assert.equal("shoes" in unlockedLook(boots, []), false);
+  assert.equal(wearable(SHOES, []).length < SHOES.length, true);
+  unlockAllShoes(true);
+  try {
+    assert.equal(unlockedLook(boots, []).shoes, "stiletto-booties");
+    assert.equal(wearable(SHOES, []).length, SHOES.length);
+    // only shoes: outfits stay locked
+    assert.equal(wearable(OUTFITS, []).length < OUTFITS.length, true);
+  } finally {
+    unlockAllShoes(false);
+  }
+  assert.equal("shoes" in unlockedLook(boots, []), false);
+});
+
 test("garments split from a boutique outfit are locked until it is bought", () => {
   const corset = shopItem("corset-maxi");
   assert.ok(corset, "the corset outfit is a shop item");
@@ -442,4 +459,25 @@ test("a fabric hair piece's color is free: no stone to buy", () => {
   assert.equal(ownsFinish("scrunchie", "ruby", []), true);
   // a tiara's stones are real stones, bought at the case
   assert.equal(ownsFinish("tiara", "ruby", []), false);
+});
+
+test("custom RGB jewelry colors are free and kept when switching pieces", () => {
+  assert.equal(ownsJewel("metal", "#ff00aa", []), true);
+  assert.equal(ownsJewel("stone", "#00cc88", []), true);
+  assert.equal(ownsFinish("tiara", "#00cc88", []), true);
+  assert.deepEqual(
+    startFinish([], { metal: "#ff00aa", stone: "#00cc88" }, true),
+    { metal: "#ff00aa", stone: "#00cc88" },
+  );
+  const j = wearPiece(NO_JEWELRY, "lobeL", {
+    piece: "stud",
+    metal: "#ff00aa",
+    stone: "#00cc88",
+  });
+  const look: Look = { ...DEFAULT_LOOK, jewelry: encodeJewelry(j) };
+  assert.deepEqual(jewelryOf(unlockedLook(look, [])).lobeL, {
+    piece: "stud",
+    metal: "#ff00aa",
+    stone: "#00cc88",
+  });
 });

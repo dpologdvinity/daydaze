@@ -745,7 +745,6 @@ export function CityScene({
         <QueueCrowd />
         <SeasonalDressing active={activeDressings} />
         <BoardwalkFerris />
-        <ParkWildlife player={player} />
         <ParkButterflies player={player} />
         <DogPark player={player} />
         <FarmersMarket player={player} />
@@ -755,6 +754,7 @@ export function CityScene({
           <ElLine />
         </ElLineBoundary>
       </Suspense>
+      <ParkWildlife player={player} />
       <RealBuildings />
       <WalkInShells />
       <WalkInInteriors player={player} renderRoom={renderRoom} />
