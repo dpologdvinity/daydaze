@@ -6,10 +6,10 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-for (const file of [
-  "../.github/workflows/automerge.yml",
-  "../docs/agents/scripts/land.sh",
-]) {
+for (const [file, hasRabbit] of [
+  ["../.github/workflows/automerge.yml", false],
+  ["../docs/agents/scripts/land.sh", true],
+] as const) {
   test(`review gate in ${file}`, () => {
     const source = readFileSync(new URL(file, import.meta.url), "utf8").replace(
       /^ {10}/gm,
@@ -17,12 +17,16 @@ for (const file of [
     );
     const fn = source.match(/reviews_ready\(\) \{[\s\S]*?^\}/m)?.[0];
     assert.ok(fn);
-    for (const rabbit of [
-      "completed:success",
-      "completed:skipped",
-      "in_progress:missing",
-      "completed:failure",
-    ]) {
+    const done = ["completed:success", "completed:skipped"];
+    const rabbits = hasRabbit
+      ? [
+          "completed:success",
+          "completed:skipped",
+          "in_progress:missing",
+          "completed:failure",
+        ]
+      : ["unused"];
+    for (const rabbit of rabbits) {
       for (const sourcery of [
         "completed:success",
         "completed:skipped",
@@ -31,13 +35,16 @@ for (const file of [
         "missing",
         "in_progress:missing",
       ]) {
-        const done = ["completed:success", "completed:skipped"];
-        const expected = done.includes(rabbit) && done.includes(sourcery);
+        const expected = hasRabbit
+          ? done.includes(rabbit) && done.includes(sourcery)
+          : done.includes(sourcery);
         const result = execFileSync(
           "bash",
           [
             "-c",
-            `${fn}\nif reviews_ready "$1" "$2"; then echo yes; else echo no; fi`,
+            hasRabbit
+              ? `${fn}\nif reviews_ready "$1" "$2"; then echo yes; else echo no; fi`
+              : `${fn}\nif reviews_ready "$2"; then echo yes; else echo no; fi`,
             "gate",
             rabbit,
             sourcery,
@@ -47,7 +54,7 @@ for (const file of [
         assert.equal(
           result,
           expected ? "yes" : "no",
-          `${rabbit} / ${sourcery}`,
+          hasRabbit ? `${rabbit} / ${sourcery}` : sourcery,
         );
       }
     }
