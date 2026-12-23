@@ -159,6 +159,7 @@ import { isDollReady } from "./dollReady.ts";
 import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
 import { hairDye } from "./hairDye.ts";
 import { keptNormal, type KeptNormal } from "./hairNormal.ts";
+import { dyeSourceHair } from "./sourceHairDye.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -1550,7 +1551,7 @@ function buildPart(
         old?.name.startsWith("hair_original_") &&
         mat instanceof THREE.MeshStandardMaterial
       ) {
-        mat.color.multiply(hairDye(tint.color));
+        dyeSourceHair(mat, tint.color);
       }
       if (maps && mat instanceof THREE.MeshStandardMaterial && !hardware)
         keepDetail(mat, old?.map ?? null);

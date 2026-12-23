@@ -717,6 +717,11 @@ def build_style(ctx, sid, opts):
             if original_material is not None:
                 m = original_material.copy()
                 m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
+                if px is not None:
+                    luminance = px[..., :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+                    visible = px[..., 3] > 0.5
+                    mean = float(luminance[visible].mean()) if visible.any() else float(luminance.mean())
+                    m["hair_source_luminance"] = max(mean, 0.01)
                 if m.node_tree:
                     for node in m.node_tree.nodes:
                         if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
