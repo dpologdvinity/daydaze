@@ -51,7 +51,8 @@ export function SealShow() {
   const worldLook = useMemo(() => new THREE.Vector3(), []);
   useEffect(
     () => () => {
-      sealShow.leave();
+      // not sealShow.leave(): the scene may re-suspend and remount mid-show
+      // (a late asset), and that must not cancel the show; the panel ends it
       if (cameraHold.by === "aquarium") cameraHold.by = null;
     },
     [],

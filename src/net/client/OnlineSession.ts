@@ -217,8 +217,8 @@ export class OnlineSession {
     return this.api.getSave(fallbackName);
   }
 
-  storeSave(save: SaveV1): Promise<ApiResult<SaveV1>> {
-    return this.api.putSave(save);
+  storeSave(save: SaveV1, hobbiesOnly = false): Promise<ApiResult<SaveV1>> {
+    return this.api.putSave(save, hobbiesOnly);
   }
 
   /** The account's server-owned progress calls (accounts only; guests get a

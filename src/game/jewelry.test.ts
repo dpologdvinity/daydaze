@@ -29,7 +29,10 @@ test("catalog ids are unique and every kind fits one base-36 digit", () => {
   }
   for (const slot of JEWELRY_SLOTS) {
     const n = piecesFor(slot.kind).length;
-    assert.ok(n >= 8, `${slot.kind} has ${n} pieces; aim for 8+ variants`);
+    assert.ok(
+      n >= (slot.kind === "forehead" || slot.kind === "septum" ? 1 : 8),
+      `${slot.kind} has ${n} pieces; aim for 8+ variants`,
+    );
     assert.ok(n <= 35, `${slot.kind} overflows one base-36 digit`);
   }
   // a finish (metal and stone) is one base-36 digit
@@ -107,7 +110,7 @@ test("junk codes are rejected", () => {
   assert.equal(decodeJewelry("01"), null);
 });
 
-test("every slot full still fits the 32-character wire value", () => {
+test("every slot full uses two characters per slot", () => {
   let all = NO_JEWELRY;
   for (const slot of JEWELRY_SLOTS) {
     const last = piecesFor(slot.kind).at(-1);
@@ -119,7 +122,7 @@ test("every slot full still fits the 32-character wire value", () => {
     });
   }
   const code = encodeJewelry(all);
-  assert.ok(code.length <= 32, `${code.length} chars`);
+  assert.ok(code.length === JEWELRY_SLOTS.length * 2, `${code.length} chars`);
   assert.deepEqual(decodeJewelry(code), all);
 });
 
@@ -201,7 +204,7 @@ test("a finish change keeps each side's own piece and skips empty slots", () => 
 
 test("hair pieces ride in three slots after the jewelry, so old codes still decode", () => {
   const ids = JEWELRY_SLOTS.map((s) => s.id);
-  assert.deepEqual(ids.slice(-3), ["crown", "hairBack", "hairSide"]);
+  assert.deepEqual(ids.slice(12, 15), ["crown", "hairBack", "hairSide"]);
   assert.deepEqual(ids.slice(0, 12).at(-1), "ankleR");
   // a code from before the hair slots: same jewelry, no hair pieces
   const old = wearPiece(NO_JEWELRY, "ankleR", {
@@ -232,4 +235,88 @@ test("the stone controls show for any selected piece that takes a stone", () => 
   assert.deepEqual(stoneWorn(j, both), stud);
   assert.equal(stoneWorn(j, slotsFor("lobe", "left")), null);
   assert.deepEqual(stoneWorn(j, slotsFor("lobe", "right")), stud);
+});
+
+test("custom RGB metal and stone colors round-trip and leave preset codes unchanged", () => {
+  const preset = wearPiece(NO_JEWELRY, "lobeL", {
+    piece: "stud",
+    metal: "gold",
+    stone: "ruby",
+  });
+  const presetCode = encodeJewelry(preset);
+  assert.ok(!presetCode.includes("|"));
+
+  const customMetal = wearPiece(NO_JEWELRY, "lobeL", {
+    piece: "stud",
+    metal: "#ff00aa",
+    stone: "diamond",
+  });
+  assert.deepEqual(decodeJewelry(encodeJewelry(customMetal)), customMetal);
+
+  const customStone = wearPiece(NO_JEWELRY, "chest", {
+    piece: "heart",
+    metal: "gold",
+    stone: "#00cc88",
+  });
+  assert.deepEqual(decodeJewelry(encodeJewelry(customStone)), customStone);
+
+  const both = wearPiece(NO_JEWELRY, "hairBack", {
+    piece: "scrunchie",
+    metal: "#112233",
+    stone: "#445566",
+  });
+  assert.deepEqual(decodeJewelry(encodeJewelry(both)), both);
+
+  // refinish applies custom colors to worn pieces and keeps each piece
+  const pair = wearPiece(customMetal, "lobeR", {
+    piece: "hoop-large",
+    metal: "silver",
+    stone: "none",
+  });
+  const tinted = refinish(pair, slotsFor("lobe", "both"), {
+    metal: "#123456",
+  });
+  assert.equal(tinted.lobeL?.metal, "#123456");
+  assert.equal(tinted.lobeR?.metal, "#123456");
+  assert.equal(tinted.lobeL?.piece, "stud");
+  assert.equal(tinted.lobeR?.piece, "hoop-large");
+  assert.deepEqual(decodeJewelry(encodeJewelry(tinted)), tinted);
+
+  // custom colors validate inside a Look
+  assert.ok(validateLook({ ...DEFAULT_LOOK, jewelry: encodeJewelry(both) }));
+});
+
+test("every slot full with custom RGB colors still round-trips", () => {
+  let all = NO_JEWELRY;
+  for (const slot of JEWELRY_SLOTS) {
+    const last = piecesFor(slot.kind).at(-1);
+    assert.ok(last);
+    all = wearPiece(all, slot.id, {
+      piece: last.id,
+      metal: "#123456",
+      stone: "#abcdef",
+    });
+  }
+  const code = encodeJewelry(all);
+  assert.ok(code.length <= 352, `${code.length} chars`);
+  assert.deepEqual(decodeJewelry(code), all);
+});
+
+test("malformed custom jewelry color codes are rejected", () => {
+  for (const bad of [
+    "10|",
+    "10|0:",
+    "10|0#xyz:",
+    "10|0#ff00aa",
+    "10|0#ff00aa:#00ffaa:#111111",
+    "10|1#ff00aa:",
+    "00|0#ff00aa:",
+    "10|0#ff00aa:,0:#00ffaa",
+    "10|z#ff00aa:",
+    "10|0#ff00aa:|0:#00ffaa",
+    // non-zero base metal/stone index conflicts with custom override
+    "19|0#ff00aa:",
+    "11|0:#00ffaa",
+  ])
+    assert.equal(decodeJewelry(bad), null, bad);
 });

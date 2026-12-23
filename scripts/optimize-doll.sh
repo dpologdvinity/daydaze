@@ -57,6 +57,11 @@ for src in "${files[@]}"; do
   if [[ "$name" == hair-*-lo || "$name" == body*-lo ]]; then continue; fi
   node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$src" "$f" $flag
   near_opts=("${OPTS[@]}")
+  # Preserve near hair maps at their authored dimensions and encoding.
+  # The distant model alone uses the reduced atlas.
+  if [[ "$name" == hair-* ]]; then
+    near_opts+=(--texture-compress false --texture-size 65536)
+  fi
   npx -y @gltf-transform/cli@4.5.1 optimize "$f" "$OUT/$name.glb" "${near_opts[@]}"
   # worn parts get a low-poly twin for far-off dolls: the same vertices'
   # attributes (skin weights, shape keys) on about a fifth of the triangles
@@ -83,7 +88,11 @@ for src in "${files[@]}"; do
       # over jeans) and notches a skirt's edge
       lock=(--lock-border true)
       [ -n "$flag" ] && lock=()
-      npx -y @gltf-transform/cli@4.5.1 simplify "$f" "$LO/$name.glb" --ratio 0.2 --error "$err" "${lock[@]}"
+      ratio=0.2
+      # the spiky pony's sculpt is 16k triangles: a fifth would pass the
+      # far hair the street budget prices (FAR_HAIR_TRIS, src/game/city/budget.ts)
+      case "$name" in hair-spiky-pony | hair-spiky-pony-m) ratio=0.16 ;; esac
+      npx -y @gltf-transform/cli@4.5.1 simplify "$f" "$LO/$name.glb" --ratio "$ratio" --error "$err" "${lock[@]}"
       lo_opts=("${OPTS[@]}")
       # far hair: no head-shape keys, a 128 px atlas
       if [ -n "$flag" ]; then

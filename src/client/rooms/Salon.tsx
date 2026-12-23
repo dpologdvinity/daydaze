@@ -97,7 +97,7 @@ function useRoom() {
 export function Salon({ onPick }: { onPick: PickHandler }): JSX.Element {
   // inside its city building the NPC would greet from down the street
   const embedded = useEmbedded();
-  const shop = () => openShop("salon", "The Blowout Bar");
+  const shop = () => openShop("salon", "The Blowout Bar", "salon");
   const room = useRoom();
   const chairs = useMemo(
     () => SALON.chairs.map(([x, z]) => [x, 0, z, Math.PI] as const),

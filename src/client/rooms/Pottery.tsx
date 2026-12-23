@@ -1,7 +1,7 @@
 // Clay Day, a Brooklyn pottery studio: white plaster over sealed concrete,
 // wheels and drying racks, a kiln and a glaze bar, shelves of bisque ware. The
 // static fit-out is one merged group (pottery/shop.ts); the pots are PotMesh.
-import { Suspense, useEffect, useMemo } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { DEFAULT_LOOK } from "../../game/look.ts";
@@ -18,6 +18,7 @@ import { Prop } from "./shared/Prop.tsx";
 import { NeonText, MARQUEE } from "./shared/Neon.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { PotMesh } from "./pottery/PotMesh.tsx";
+import { wheelSeatWorld } from "./pottery/seat.ts";
 import { pottery } from "./pottery/session.ts";
 import { DryingShelf, Kiln, Wheel } from "./pottery/PotteryProps.tsx";
 import { useEmbedded } from "./shared/embedded.ts";
@@ -64,10 +65,11 @@ export function Pottery({
     [built],
   );
   const { gl, invalidate } = useThree();
+  const room = useRef<THREE.Group>(null);
   const seat = useMemo(
     () => ({
-      position: new THREE.Vector3(0, 0.07, -0.45),
-      yaw: Math.PI,
+      position: new THREE.Vector3(),
+      yaw: 0,
       sit: true,
     }),
     [],
@@ -76,6 +78,10 @@ export function Pottery({
   const collapsed = scorePot(state.clay, state.target).collapsed;
   useEffect(() => {
     if (!throwing) return;
+    const g = room.current;
+    if (!g) return;
+    g.updateWorldMatrix(true, false);
+    seat.yaw = wheelSeatWorld(g.matrixWorld, seat.position).yaw;
     player.walk.target = null;
     player.seat = seat;
     player.sitting = false;
@@ -93,6 +99,7 @@ export function Pottery({
   useEffect(() => () => pottery.set({ phase: "idle" }), []);
   return (
     <>
+      <group ref={room} />
       <color attach="background" args={["#392d29"]} />
       <hemisphereLight args={["#fff2d4", "#8f7e70", 2.4]} />
       <directionalLight position={[2, 6, 4]} color="#ffdda9" intensity={2} />

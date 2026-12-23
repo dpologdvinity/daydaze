@@ -316,7 +316,8 @@
 .app:has(.dressing[data-open="true"]) .venue-games,
 .app:has(.dressing[data-open="true"]) .game-tabs,
 .app:has(.dressing[data-open="true"]) .game-panel,
-.app:has(.dressing[data-open="true"]) .views {
+.app:has(.dressing[data-open="true"]) .views,
+.app:has(.dressing[data-open="true"]) .food-needs {
   visibility: hidden;
 }
 
@@ -752,6 +753,15 @@
 .peer-buzz {
   font-size: 14px;
   line-height: 1;
+}
+
+.peer-courier {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e6b45f;
+  color: #20152d;
+  font-size: 11px;
+  line-height: 1.2;
 }
 
 .friends-panel ul {

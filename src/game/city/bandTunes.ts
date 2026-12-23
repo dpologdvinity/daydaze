@@ -9,7 +9,7 @@ import {
   parseMelody,
   songById,
   type KaraokeSong,
-} from "../karaokeSongs.ts";
+} from "../karaoke/karaokeSongs.ts";
 
 export type BandEvent = {
   /** Beats from the tune's first beat. */

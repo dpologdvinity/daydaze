@@ -32,7 +32,7 @@ writes 192 px WebPs to `public/closet/`.
 | `compositor.html` | Standalone browser page that stacks the 2D layers (`bases/`, `modular/`, `traits/transparent/`) on `template-doll-golden.png`. |
 | `template-doll-golden.png` | The golden 2D base doll that the other layers register to. |
 
-No code under `src/` loads the 2D folders; they feed `compositor.html` and the [2D lounge prototype](../../archive/prototypes/2d-lounge/README.md).
+No code under `src/` loads the 2D folders; they feed `compositor.html` and the former 2D lounge prototype (removed from `archive/prototypes/2d-lounge/`).
 
 ## Scripts in `blender/`
 
@@ -51,7 +51,7 @@ No code under `src/` loads the 2D folders; they feed `compositor.html` and the [
 | `mocap.py`, `mocap_clips.py` | Bake clips onto the rig; `mocap_clips.py` is the clip tables. |
 | `thumbs.py` | Renders the character creator's picture tiles into `public/closet/`. |
 | `preview.py`, `anim_strip.py`, `source_strip.py`, `walk_strip.py`, `walk_check.py` | Dev-only renders and gait checks. |
-| `skin_check.py`, `test_outfits.py`, `test_skin_detail.py`, `test_pin_community.py` | Dev-only self-checks, run in Blender (`test_pin_community.py` in plain Python). |
+| `skin_check.py`, `test_outfits.py`, `test_skin_detail.py`, `test_pin_community.py`, `test_clear_eyes.py` | Dev-only self-checks, run in Blender (`test_pin_community.py` in plain Python). `test_clear_eyes.py` checks that no hair hides the eyes on the styles `doll_hair.py` sweeps back (`CLEAR_EYES`). |
 | `src/` | Rendered braid, twist and curl strips the built hair styles share; the footwear and garment source lists and Meshy-painted garment textures (`src/README.md`). |
 
 ## Subfolders

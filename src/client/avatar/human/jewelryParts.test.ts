@@ -8,6 +8,7 @@ import {
   STONE_COLORS,
   hairWorn,
   jewelryFiles,
+  jewelryUrl,
   partTint,
 } from "./jewelryParts.ts";
 
@@ -73,4 +74,38 @@ test("hair pieces are built, not loaded, and fabric takes the chosen color", () 
     color: STONE_COLORS.sapphire,
   });
   assert.equal(partTint("fabric", "gold", "none")?.bucket, "matte");
+});
+
+test("custom RGB metal, stone and fabric colors tint directly", () => {
+  assert.deepEqual(partTint("metal", "#ff00aa", "none"), {
+    bucket: "shine",
+    color: "#ff00aa",
+  });
+  assert.deepEqual(partTint("stone", "#ff00aa", "none"), {
+    bucket: "shine",
+    color: "#ff00aa",
+  });
+  assert.deepEqual(partTint("stone", "gold", "#00cc88"), {
+    bucket: "gem",
+    color: "#00cc88",
+  });
+  assert.deepEqual(partTint("fabric", "silver", "#2244ff"), {
+    bucket: "matte",
+    color: "#2244ff",
+  });
+});
+
+test("Realistic uses source-density jewelry where a detailed model exists", () => {
+  assert.equal(
+    jewelryUrl("diamond-ring-01", "handR", "-m", true),
+    "/models/doll/jewelry-diamond-ring-01-r-m-hi.glb",
+  );
+  assert.equal(
+    jewelryUrl("diamond-ring-01", "handR", "-m"),
+    "/models/doll/jewelry-diamond-ring-01-r-m.glb",
+  );
+  assert.equal(
+    jewelryUrl("stud", "lobeL", "", true),
+    "/models/doll/jewelry-stud-l.glb",
+  );
 });
