@@ -1118,8 +1118,9 @@ function Part({
     if (near && near.group.visible === showLo) near.group.visible = !showLo;
   });
   useEffect(() => {
+    lo.group.userData.reviewModelUrl = full ? url : lodOf(url);
     castShadows(lo.group, shadows);
-  }, [lo, shadows]);
+  }, [lo, shadows, full, url]);
   useEffect(() => {
     onMeshes(
       near
@@ -1183,12 +1184,13 @@ function NearPart({
   useEffect(() => {
     // hidden until Part decides, so it never shows alongside the twin
     part.group.visible = false;
+    part.group.userData.reviewModelUrl = url;
     onBuilt(part);
     return () => {
       onBuilt(null);
       part.materials.forEach((m) => m.dispose());
     };
-  }, [part, onBuilt]);
+  }, [part, onBuilt, url]);
   return <primitive object={part.group} />;
 }
 
