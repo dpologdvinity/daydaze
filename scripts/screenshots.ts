@@ -3863,7 +3863,7 @@ const SHOTS: {
     },
   },
   {
-    // 18+ dev preview: dispensary menu with the pouch opened after a buy
+    // 18+ dev preview: named dispensary menu and the collection after a buy
     name: "weed-shop-panel",
     query: "room=green-haze&adult=1",
     act: async (page) => {
@@ -3873,11 +3873,17 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       const shop = page.getByRole("region", { name: "Dispensary" });
-      await shop.getByRole("button", { name: "Buy Sativa joint" }).click();
+      await shop.getByText("Named strains", { exact: true }).click();
+      await shop
+        .getByRole("button", { name: "Buy Mango Mosaic joint" })
+        .click();
       await page.getByRole("button", { name: "Pouch (1)" }).click();
       await expect(
-        page.getByRole("button", { name: /^Use Sativa joint/ }),
+        page.getByRole("button", { name: /^Use Mango Mosaic joint/ }),
       ).toBeVisible({ timeout: 60_000 });
+      await expect(
+        page.getByRole("region", { name: "Strain collection" }),
+      ).toBeVisible();
     },
   },
   {
