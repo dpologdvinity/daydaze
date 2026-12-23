@@ -63,9 +63,19 @@ import {
   playCough,
   playNoseBlow,
   playSneeze,
+  playSneezeBuildUp,
   playSniffle,
 } from "../../../audio/coldSounds.ts";
-import { coldLabel, coldStage } from "../../../game/cold.ts";
+import {
+  coldLabel,
+  coldStage,
+  coughSuppressed,
+  isImmune,
+  sickAvoidance,
+  symptomPhase,
+  symptomsSuppressed,
+  tissueReady,
+} from "../../../game/cold.ts";
 import { coldDesk, infectNearestNpc, simulateSneezeOnPlayer } from "../cold.ts";
 import { react } from "../reaction.ts";
 import { isEditableTarget } from "./format.ts";
@@ -136,12 +146,24 @@ function ColdSection() {
   }, []);
   const cold = coldDesk.cold;
   const stage = coldStage(cold, now);
+  const phase = symptomPhase(cold, now);
+  const avoid = sickAvoidance(cold, now);
+  const feverOn = stage === "flu" && !symptomsSuppressed(cold, now);
   const left = cold.endsAt !== null ? Math.max(0, cold.endsAt - now) : 0;
   return (
     <Section title="Cold & health">
       <div className="dp-muted" style={{ marginBottom: 6 }}>
-        {coldLabel(cold, now)} ({stage}) · Energy {Math.round(cold.energy)}%
-        {cold.masked ? " · Mask on" : ""}
+        {coldLabel(cold, now)} ({stage}
+        {phase !== "none" ? `/${phase}` : ""}) · Energy{" "}
+        {Math.round(cold.energy)}%
+        {cold.exposures > 0 ? ` · Exp ${cold.exposures}` : ""}
+        {cold.masked ? " · Mask" : ""}
+        {tissueReady(cold, now) ? " · Tissue ready" : ""}
+        {symptomsSuppressed(cold, now) ? " · Eased" : ""}
+        {coughSuppressed(cold, now) ? " · Drops" : ""}
+        {isImmune(cold, now) ? " · Immune" : ""}
+        {feverOn ? " · Fever blur" : ""}
+        {avoid.radius > 0 ? ` · Avoid ${avoid.radius}m` : ""}
         {left > 0 ? ` · ${Math.ceil(left / 1000)}s left` : ""}
       </div>
       <div className="dp-grid-3">
@@ -183,9 +205,43 @@ function ColdSection() {
         <button
           type="button"
           className="dp-btn dp-btn-sm"
-          onClick={() => simulateSneezeOnPlayer(false)}
+          onClick={() => simulateSneezeOnPlayer(false, "mild")}
         >
-          Sneezed on
+          Sneezed on (mild)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => simulateSneezeOnPlayer(false, "flu")}
+        >
+          Sneezed on (flu)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            playSneezeBuildUp(0);
+            coldDesk.sneezeBuildUpUntil = Date.now() + 1800;
+            coldDesk.pendingSneezeCovered = false;
+            window.setTimeout(() => {
+              coldDesk.sneezeBuildUpUntil = 0;
+              coldDesk.onSneeze?.();
+            }, 1800);
+            setNow(Date.now());
+          }}
+        >
+          Build-up sneeze
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.pendingSneezeCovered = true;
+            coldDesk.onNotice?.("Covered pending sneeze!");
+            setNow(Date.now());
+          }}
+        >
+          Cover sneeze
         </button>
         <button
           type="button"
@@ -286,9 +342,27 @@ function ColdSection() {
         <button
           type="button"
           className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onBuyCoughDrops?.()}
+        >
+          Buy drops
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
           onClick={() => coldDesk.onFluTest?.()}
         >
           Flu test
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.onDebugClear?.();
+            coldDesk.cold = { ...coldDesk.cold, immuneUntil: null };
+            setNow(Date.now());
+          }}
+        >
+          Clear immunity
         </button>
         <button
           type="button"
@@ -300,7 +374,19 @@ function ColdSection() {
         <button
           type="button"
           className="dp-btn dp-btn-sm"
-          onClick={() => playCough(cold.severity === "severe", 0)}
+          onClick={() => playSneezeBuildUp(0)}
+        >
+          Build-up SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() =>
+            playCough(
+              cold.severity === "severe" || cold.severity === "flu",
+              0,
+            )
+          }
         >
           Cough SFX
         </button>
