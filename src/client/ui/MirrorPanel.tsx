@@ -2,6 +2,7 @@
 // dressing room drawer. Split out of Overlay.tsx and loaded with the first
 // time the drawer opens, so the first load stays small.
 
+import { HAIR_TIES } from "../../game/hair.ts";
 import { encodeWear, recolor, wearOf } from "../../game/wardrobe.ts";
 import { SavedLooks } from "./SavedLooks.tsx";
 import { WardrobePicker } from "./WardrobePicker.tsx";
@@ -809,6 +810,27 @@ export function Mirror({
             onPick={(hairColor) => setLook({ ...look, hairColor })}
           />
         </section>
+        {HAIR_TIES[look.hairStyle] && (
+          <section>
+            <h3>Bow color</h3>
+            <ColorPicker
+              label="Bow color"
+              options={[
+                { id: "original", label: "Original color", swatch: "#d15462" },
+                ...HAIR_COLORS,
+              ]}
+              value={look.tieColor ?? "original"}
+              onPick={(color) => {
+                if (color === "original") {
+                  const { tieColor: _tieColor, ...rest } = look;
+                  setLook(rest);
+                } else {
+                  setLook({ ...look, tieColor: color });
+                }
+              }}
+            />
+          </section>
+        )}
       </>
     ),
     body: (

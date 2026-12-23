@@ -2625,6 +2625,22 @@ export const CREDITS: readonly {
           "The Low pony hairstyle, refitted to our heads by the head it was made on and combed with our strand texture (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "braids",
+        author: "teacherap123",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/braids-5f4e4ae2c6bb40aebfaf509c50b72029",
+        usedFor:
+          "Braids with bows, fitted from the source hair with its normal map and independently recolorable bows (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Victorian Afro hairstyle (Without Uvs)",
+        author: "Tijerín Art Studio",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/victorian-afro-hairstyle-without-uvs-c24fec4d976341c9a709b9be98a69e77",
+        usedFor:
+          "Ringlet afro, fitted from the source hair and its original untextured material (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Curly Hair 1 (Beatrice)",
         author: "continuumreed",
         license: "CC-BY 4.0",

@@ -189,6 +189,8 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "ivy-league": ["1", "short", "left", "none", "crop"],
   "short-locs": ["4c", "short", "none", "none", "set"],
   "man-bun": ["1", "shoulder", "none", "none", "bun"],
+  "bow-braids": ["1", "mid-back", "middle", "wispy", "set"],
+  "ringlet-afro": ["3c", "shoulder", "none", "none", "bun"],
   "textured-crop": ["1", "short", "none", "none", "crop"],
   "slick-side-part": ["1", "short", "right", "none", "crop"],
   "swoop-fringe": ["1", "short", "none", "side-swept", "crop"],
@@ -315,3 +317,14 @@ export function hairOf(
     },
   });
 }
+
+/** Styles whose bow or hair tie is its own part (a `_tie` material in the
+ * model), colored apart from the hair: the closet's label for its color. */
+export const HAIR_TIES: Partial<Record<HairStyle, string>> = {
+  "bow-braids": "Bow color",
+};
+
+/** A look's bow or hair tie color: its own pick, else a rose red (the bows'
+ * color in teacherap123's model). */
+export const tieColor = (look: { tieColor?: string | undefined }): string =>
+  look.tieColor ?? "#d15462";

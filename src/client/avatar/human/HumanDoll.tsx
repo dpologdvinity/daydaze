@@ -1000,6 +1000,8 @@ type Tint = {
   alphaMap?: THREE.Texture | undefined;
   /** A cloth's fabric id (src/game/fabrics.ts); none keeps its own weave. */
   fabric?: string | undefined;
+  /** Hair only: the color of its bow or hair tie (its `_tie` material). */
+  tie?: string | undefined;
 };
 
 /** How a cloth catches light, by the Blender material it was cut from: its
@@ -1094,16 +1096,16 @@ function Part({
   const gltfLo = useGLTF(full ? url : lodOf(url));
   const rich = useQuality() !== "low";
   const { shadows } = useGraphics();
-  const { color, kind, alphaMap, fabric } = tint;
+  const { color, kind, alphaMap, fabric, tie } = tint;
   const lo = useMemo(
     () =>
       buildPart(
         gltfLo.scene,
         bones,
-        { color, kind, alphaMap, fabric },
+        { color, kind, alphaMap, fabric, tie },
         full && rich,
       ),
-    [gltfLo, bones, color, kind, alphaMap, fabric, full, rich],
+    [gltfLo, bones, color, kind, alphaMap, fabric, tie, full, rich],
   );
   // the full model, once it has been wanted and has loaded
   const [wantNear, setWantNear] = useState(false);
@@ -1172,10 +1174,16 @@ function NearPart({
   // the glossy hair shading and its soft-edge pass are for capable GPUs
   const rich = useQuality() !== "low";
   const { shadows } = useGraphics();
-  const { color, kind, alphaMap, fabric } = tint;
+  const { color, kind, alphaMap, fabric, tie } = tint;
   const part = useMemo(
-    () => buildPart(gltf.scene, bones, { color, kind, alphaMap, fabric }, rich),
-    [gltf, bones, color, kind, alphaMap, fabric, rich],
+    () =>
+      buildPart(
+        gltf.scene,
+        bones,
+        { color, kind, alphaMap, fabric, tie },
+        rich,
+      ),
+    [gltf, bones, color, kind, alphaMap, fabric, tie, rich],
   );
   useEffect(() => {
     castShadows(part.group, shadows);
@@ -1523,45 +1531,53 @@ function buildPart(
       }
       // a belt's buckle, rings and studs keep their metal, whatever the dye
       const hardware = HARDWARE[old?.name ?? ""];
+      // a hairstyle's bow or hair tie is dyed apart from the hair
+      const tie = tint.kind === "hair" && Boolean(old?.name.endsWith("_tie"));
       const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
       const mat =
-        tint.kind === "hair" && old && sourceHair
+        tie && old
           ? old.clone()
-          : tint.kind === "hair"
-            ? hairMaterial(
-                tint.color === "original" && sourceColor
-                  ? sourceColor
-                  : tint.color,
-                old?.map ?? null,
-                hasShade,
-                rich,
-                cutout,
-                strands,
-                keptNormal(old),
-              )
-            : hardware
-              ? new THREE.MeshStandardMaterial(hardware)
-              : new THREE.MeshStandardMaterial({
-                  map: old?.map ?? null,
-                  color: tint.kind === "keep" ? "#ffffff" : tint.color,
-                  roughness: tint.kind === "gloss" ? 0.22 : 0.8,
-                  ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
-                  ...(tint.kind === "cloth" && maps
-                    ? fabricLook(maps)
-                    : undefined),
-                  ...(tint.kind === "sheer"
-                    ? { transparent: true, opacity: 0.4, depthWrite: false }
-                    : undefined),
-                  ...(tint.kind === "fishnet"
-                    ? {
-                        alphaMap: tint.alphaMap ?? null,
-                        alphaTest: 0.35,
-                        alphaToCoverage: true,
-                      }
-                    : undefined),
-                });
+          : tint.kind === "hair" && old && sourceHair
+            ? old.clone()
+            : tint.kind === "hair"
+              ? hairMaterial(
+                  tint.color === "original" && sourceColor
+                    ? sourceColor
+                    : tint.color,
+                  old?.map ?? null,
+                  hasShade,
+                  rich,
+                  cutout,
+                  strands,
+                  keptNormal(old),
+                )
+              : hardware
+                ? new THREE.MeshStandardMaterial(hardware)
+                : new THREE.MeshStandardMaterial({
+                    map: old?.map ?? null,
+                    color: tint.kind === "keep" ? "#ffffff" : tint.color,
+                    roughness: tint.kind === "gloss" ? 0.22 : 0.8,
+                    ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
+                    ...(tint.kind === "cloth" && maps
+                      ? fabricLook(maps)
+                      : undefined),
+                    ...(tint.kind === "sheer"
+                      ? { transparent: true, opacity: 0.4, depthWrite: false }
+                      : undefined),
+                    ...(tint.kind === "fishnet"
+                      ? {
+                          alphaMap: tint.alphaMap ?? null,
+                          alphaTest: 0.35,
+                          alphaToCoverage: true,
+                        }
+                      : undefined),
+                  });
+      if (tie && tint.tie && mat instanceof THREE.MeshStandardMaterial) {
+        mat.color.set(tint.tie);
+      }
       if (
         tint.kind === "hair" &&
+        !tie &&
         sourceHair &&
         mat instanceof THREE.MeshStandardMaterial
       ) {
@@ -2627,7 +2643,11 @@ export function HumanDoll({
             key={parts.hair}
             url={parts.hair}
             bones={body.bones}
-            tint={{ color: look.hairColor, kind: "hair" }}
+            tint={{
+              color: look.hairColor,
+              kind: "hair",
+              tie: look.tieColor,
+            }}
             far={farParts}
             full={own}
             onMeshes={track("hair")}

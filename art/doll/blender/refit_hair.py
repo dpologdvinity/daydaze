@@ -235,6 +235,10 @@ STYLES: dict[str, dict] = {
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "lift": 0.003},
     "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
+    # teacherap123's bow is a distinct material; retain its normal-mapped hair.
+    "bow-braids": {"src": "hair-sketchfab-teacherap123-braids-5f4e4", "keep": ["Object_34", "Object_37"], "textures": True, "original_maps": True, "lift": 0.003},
+    # tijerin_art's untextured curl sculpt and source mannequin.
+    "ringlet-afro": {"src": "hair-sketchfab-tijerin-art-victorian-afro-hairstyle-witho-c24fe", "head": "Object_11", "keep": ["Object_2", "Object_3", "Object_4", "Object_5", "Object_6", "Object_7", "Object_8", "Object_9", "Object_10"], "textures": True, "original_maps": True, "lift": 0.003},
 }
 
 TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf
@@ -733,6 +737,8 @@ def build_style(ctx, sid, opts):
             if original_material is not None:
                 m = original_material.copy()
                 m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
+                if sid == "bow-braids" and original_material.name.split(".", 1)[0] == "NoColor":
+                    m.name += "_tie"
                 if px is not None:
                     set_source_luminance(m, px)
                 if m.node_tree:

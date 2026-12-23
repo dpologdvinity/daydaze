@@ -196,6 +196,8 @@ export const HAIR_STYLES = [
   { id: "ivy-league", label: "Ivy League" },
   { id: "short-locs", label: "Short locs, taper" },
   { id: "man-bun", label: "Man bun" },
+  { id: "bow-braids", sourceColor: true, label: "Braids with bows" },
+  { id: "ringlet-afro", sourceColor: true, label: "Ringlet afro" },
   { id: "textured-crop", label: "Textured crop" },
   { id: "slick-side-part", label: "Slick side part" },
   { id: "swoop-fringe", label: "Side-swept fringe" },
@@ -1482,6 +1484,9 @@ export type Look = {
   /** encodeHair's code (hair.ts): curl, length, part, fringe and color
    * technique; looks without one wear their style's own hair. */
   hair?: string;
+  /** RGB color of a style's bow or hair tie (hair.ts HAIR_TIES); looks
+   * without one wear tieColor's default. */
+  tieColor?: string;
 };
 
 /** The two builds: separate dolls, each with its own body, skeleton and
@@ -1604,6 +1609,7 @@ export function validateLook(value: unknown): value is Look {
   const hasLimbs = fields.has("limbs");
   const hasWear = fields.has("wear");
   const hasHair = fields.has("hair");
+  const hasTieColor = fields.has("tieColor");
   return (
     fields.size ===
       catalogs.length +
@@ -1621,10 +1627,12 @@ export function validateLook(value: unknown): value is Look {
         (hasBeard ? 1 : 0) +
         (hasLimbs ? 1 : 0) +
         (hasWear ? 1 : 0) +
-        (hasHair ? 1 : 0) &&
+        (hasHair ? 1 : 0) +
+        (hasTieColor ? 1 : 0) &&
     (!hasWear || decodeWear(fields.get("wear")) !== null) &&
     (!hasHair || decodeHair(fields.get("hair")) !== null) &&
     (!hasBrowColor || isColor(fields.get("browColor"))) &&
+    (!hasTieColor || isColor(fields.get("tieColor"))) &&
     (!hasBrowTune || decodeBrowTune(fields.get("browTune")) !== null) &&
     (!hasLimbs || decodeLimbs(fields.get("limbs")) !== null) &&
     (!hasBody || isId(BODIES, fields.get("body"))) &&
