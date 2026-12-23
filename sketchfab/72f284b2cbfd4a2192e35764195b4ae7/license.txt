@@ -1,0 +1,11 @@
+Model Information:
+* title:	Heirloom Tomato
+* source:	https://sketchfab.com/3d-models/heirloom-tomato-72f284b2cbfd4a2192e35764195b4ae7
+* author:	Abby Crawford (https://sketchfab.com/abby)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Heirloom Tomato" (https://sketchfab.com/3d-models/heirloom-tomato-72f284b2cbfd4a2192e35764195b4ae7) by Abby Crawford (https://sketchfab.com/abby) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
