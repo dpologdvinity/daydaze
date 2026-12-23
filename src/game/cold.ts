@@ -199,9 +199,25 @@ export function coldRoll(): number {
   return rngBuf[0] / 4294967296;
 }
 
+/** Realistic NPC cold prevalence multiplier from hour of day (0..23) and rain. */
+export function npcColdRateMultiplier(
+  hourOfDay = 12,
+  raining = false,
+): number {
+  const h = ((hourOfDay % 24) + 24) % 24;
+  // Cooler night/early-morning hours bump rate slightly; sunny afternoon dips slightly.
+  const timeMult = h >= 21 || h < 6 ? 1.25 : h >= 12 && h < 17 ? 0.85 : 1;
+  return timeMult * (raining ? 1.3 : 1);
+}
+
 /** Deterministic check for whether an NPC has a cold in this hour bucket. */
-export function npcHasCold(npcId: string, hourBucket: number): boolean {
-  return hashString(`cold:${npcId}:${hourBucket}`) < NPC_COLD_CHANCE;
+export function npcHasCold(
+  npcId: string,
+  hourBucket: number,
+  rateMult = 1,
+): boolean {
+  const chance = Math.max(0, Math.min(0.6, NPC_COLD_CHANCE * rateMult));
+  return hashString(`cold:${npcId}:${hourBucket}`) < chance;
 }
 
 /** Deterministic severity for a sick NPC in this hour bucket (rare flu, severe, or mild). */

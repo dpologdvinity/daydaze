@@ -56,6 +56,7 @@ import {
   feverTempF,
   markSneezed,
   npcAngerReaction,
+  npcColdRateMultiplier,
   npcColdSeverity,
   npcHasCold,
   pickSneezeLine,
@@ -663,4 +664,18 @@ test("indoor/outdoor air and incomplete elbow vs tissue cover scale transmission
   const none = sneezeInfectionChance({ ...base, coverKind: "none" });
   assert.ok(none > elbow && elbow > tissue && tissue > 0);
   assert.equal(coverLeakChance("none"), 1);
+});
+
+test("time-of-day and rain raise NPC cold prevalence realistically", () => {
+  const sunny = npcColdRateMultiplier(14, false);
+  const night = npcColdRateMultiplier(23, false);
+  const rainyNight = npcColdRateMultiplier(23, true);
+  assert.ok(sunny < night && night < rainyNight);
+  let baseCount = 0;
+  let rainyCount = 0;
+  for (let i = 0; i < 400; i++) {
+    if (npcHasCold(`npc-${i}`, 10, sunny)) baseCount++;
+    if (npcHasCold(`npc-${i}`, 10, rainyNight)) rainyCount++;
+  }
+  assert.ok(rainyCount > baseCount);
 });
