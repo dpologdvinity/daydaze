@@ -818,5 +818,253 @@
   "pajama-set": {
     "slot": "Dress",
     "source": "jpujolar-male-pajamas"
+  },
+  "kwnet-at-pantyhose01": {
+    "slot": "Bottom",
+    "source": "kwnet_at_pantyhose01"
+  },
+  "marco-105-armsleeve02": {
+    "slot": "Top",
+    "source": "marco_105_armsleeve02"
+  },
+  "marco-105-stocking01": {
+    "slot": "Bottom",
+    "source": "marco_105_stocking01"
+  },
+  "marco-105-stocking02": {
+    "slot": "Bottom",
+    "source": "marco_105_stocking02"
+  },
+  "punkduck-strappy-lace-thong": {
+    "slot": "Bottom",
+    "source": "punkduck_strappy_lace_thong"
+  },
+  "v0rt3x-armsleeves-black-fishnet-large": {
+    "slot": "Top",
+    "source": "v0rt3x_armsleeves_black_fishnet_large"
+  },
+  "v0rt3x-armsleeves-black-fishnet-medium": {
+    "slot": "Top",
+    "source": "v0rt3x_armsleeves_black_fishnet_medium"
+  },
+  "v0rt3x-armsleeves-black-fishnet-small": {
+    "slot": "Top",
+    "source": "v0rt3x_armsleeves_black_fishnet_small"
+  },
+  "v0rt3x-armsleeves-white-fishnet-large": {
+    "slot": "Top",
+    "source": "v0rt3x_armsleeves_white_fishnet_large"
+  },
+  "v0rt3x-armsleeves-white-fishnet-medium": {
+    "slot": "Top",
+    "source": "v0rt3x_armsleeves_white_fishnet_medium"
+  },
+  "v0rt3x-armsleeves-white-fishnet-small": {
+    "slot": "Top",
+    "source": "v0rt3x_armsleeves_white_fishnet_small"
+  },
+  "v0rt3x-stockings-black-fishnet-large": {
+    "slot": "Bottom",
+    "source": "v0rt3x_stockings_black_fishnet_large"
+  },
+  "v0rt3x-stockings-black-fishnet-medium": {
+    "slot": "Bottom",
+    "source": "v0rt3x_stockings_black_fishnet_medium"
+  },
+  "v0rt3x-stockings-black-fishnet-small": {
+    "slot": "Bottom",
+    "source": "v0rt3x_stockings_black_fishnet_small"
+  },
+  "v0rt3x-stockings-white-fishnet-large": {
+    "slot": "Bottom",
+    "source": "v0rt3x_stockings_white_fishnet_large"
+  },
+  "v0rt3x-stockings-white-fishnet-medium": {
+    "slot": "Bottom",
+    "source": "v0rt3x_stockings_white_fishnet_medium"
+  },
+  "v0rt3x-stockings-white-fishnet-small": {
+    "slot": "Bottom",
+    "source": "v0rt3x_stockings_white_fishnet_small"
+  },
+  "wolgade-female-panties-01": {
+    "slot": "Bottom",
+    "source": "wolgade_female_panties_01"
+  },
+  "wolgade-female-top-01": {
+    "slot": "Top",
+    "source": "wolgade_female_top_01"
+  },
+  "elvs-bow-bottom-panty": {
+    "slot": "Bottom",
+    "source": "elvs_bow_bottom_panty"
+  },
+  "elvs-bow-front-bra": {
+    "slot": "Top",
+    "source": "elvs_bow_front_bra"
+  },
+  "elvs-crude-bootyshorts": {
+    "slot": "Bottom",
+    "source": "elvs_crude_bootyshorts"
+  },
+  "elvs-lace-panty": {
+    "slot": "Bottom",
+    "source": "elvs_lace_panty"
+  },
+  "jaldmic-stockings": {
+    "slot": "Bottom",
+    "source": "jaldmic_stockings"
+  },
+  "mindfront-bikini-01": {
+    "slot": "Top",
+    "source": "mindfront_bikini_01"
+  },
+  "punkduck-babydoll": {
+    "slot": "Dress",
+    "source": "punkduck_babydoll"
+  },
+  "punkduck-bandeau-bikini-bra": {
+    "slot": "Top",
+    "source": "punkduck_bandeau_bikini_bra"
+  },
+  "punkduck-bandeau-bikini-slip": {
+    "slot": "Bottom",
+    "source": "punkduck_bandeau_bikini_slip"
+  },
+  "punkduck-bandeau-bra": {
+    "slot": "Top",
+    "source": "punkduck_bandeau_bra"
+  },
+  "punkduck-bikini02-bra": {
+    "slot": "Top",
+    "source": "punkduck_bikini02_bra"
+  },
+  "punkduck-bikini02-slip": {
+    "slot": "Bottom",
+    "source": "punkduck_bikini02_slip"
+  },
+  "punkduck-brazilian-bikini-bra": {
+    "slot": "Top",
+    "source": "punkduck_brazilian_bikini_bra"
+  },
+  "punkduck-brazilian-bikini-slip": {
+    "slot": "Bottom",
+    "source": "punkduck_brazilian_bikini_slip"
+  },
+  "punkduck-french-lingerie-bra": {
+    "slot": "Top",
+    "source": "punkduck_french_lingerie_bra"
+  },
+  "punkduck-french-lingerie-mini-briefs": {
+    "slot": "Bottom",
+    "source": "punkduck_french_lingerie_mini_briefs"
+  },
+  "punkduck-french-lingerie-stockings": {
+    "slot": "Bottom",
+    "source": "punkduck_french_lingerie_stockings"
+  },
+  "punkduck-french-lingerie-suspender-belt": {
+    "slot": "Bottom",
+    "source": "punkduck_french_lingerie_suspender_belt"
+  },
+  "punkduck-french-lingerie-thong": {
+    "slot": "Bottom",
+    "source": "punkduck_french_lingerie_thong"
+  },
+  "punkduck-frill-bikini-bottom": {
+    "slot": "Bottom",
+    "source": "punkduck_frill_bikini_bottom"
+  },
+  "punkduck-frill-bikini-top": {
+    "slot": "Top",
+    "source": "punkduck_frill_bikini_top"
+  },
+  "punkduck-sport-bra": {
+    "slot": "Top",
+    "source": "punkduck_sport_bra"
+  },
+  "punkduck-sport-briefs": {
+    "slot": "Bottom",
+    "source": "punkduck_sport_briefs"
+  },
+  "punkduck-string-2": {
+    "slot": "Bottom",
+    "source": "punkduck_string_2"
+  },
+  "punkduck-string-4": {
+    "slot": "Bottom",
+    "source": "punkduck_string_4"
+  },
+  "punkduck-string-5": {
+    "slot": "Bottom",
+    "source": "punkduck_string_5"
+  },
+  "punkduck-teddy-erotic-lingerie": {
+    "slot": "Dress",
+    "source": "punkduck_teddy_erotic_lingerie"
+  },
+  "punkduck-transparent-bra": {
+    "slot": "Top",
+    "source": "punkduck_transparent_bra"
+  },
+  "elvs-all-tied-up-bikini": {
+    "slot": "Top",
+    "source": "elvs_all_tied_up_bikini"
+  },
+  "elvs-bandeau-swimwear-top-1": {
+    "slot": "Top",
+    "source": "elvs_bandeau_swimwear_top_1"
+  },
+  "elvs-camisole1": {
+    "slot": "Top",
+    "source": "elvs_camisole1"
+  },
+  "elvs-swimwear-micro-shorts": {
+    "slot": "Bottom",
+    "source": "elvs_swimwear_micro_shorts"
+  },
+  "elvs-vintage-swimwear1-50s-strapless": {
+    "slot": "Top",
+    "source": "elvs_vintage_swimwear1_50s_strapless"
+  },
+  "joepal-plain-bra": {
+    "slot": "Top",
+    "source": "joepal_plain_bra"
+  },
+  "mindfront-f-one-piece-swimsuit-01": {
+    "slot": "Dress",
+    "source": "mindfront_f_one-piece_swimsuit_01"
+  },
+  "punkduck-female-strapless-bodysuit": {
+    "slot": "Dress",
+    "source": "punkduck_female_strapless_bodysuit"
+  },
+  "punkduck-halterneck-romper": {
+    "slot": "Dress",
+    "source": "punkduck_halterneck_romper"
+  },
+  "punkduck-one-piece-bikini01": {
+    "slot": "Top",
+    "source": "punkduck_one_piece_bikini01"
+  },
+  "punkduck-shapewear": {
+    "slot": "Top",
+    "source": "punkduck_shapewear"
+  },
+  "joepal-crude-high-socks": {
+    "slot": "Top",
+    "source": "joepal_crude_high_socks"
+  },
+  "joepal-crude-low-socks": {
+    "slot": "Top",
+    "source": "joepal_crude_low_socks"
+  },
+  "toigo-lace-frill-socks": {
+    "slot": "Top",
+    "source": "toigo_lace_frill_socks"
+  },
+  "toigo-leg-warmer-socks": {
+    "slot": "Top",
+    "source": "toigo_leg_warmer_socks"
   }
 }

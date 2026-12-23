@@ -4312,6 +4312,502 @@ export const CREDITS: readonly {
           "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Kwnet at pantyhose01",
+        author: "kwnet",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Kwnet at pantyhose01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Marco 105 armsleeve02",
+        author: "FGH",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Marco 105 armsleeve02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Marco 105 stocking01",
+        author: "FGH",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Marco 105 stocking01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Marco 105 stocking02",
+        author: "FGH",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Marco 105 stocking02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck strappy lace thong",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Punkduck strappy lace thong, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x armsleeves black fishnet large",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x armsleeves black fishnet large, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x armsleeves black fishnet medium",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x armsleeves black fishnet medium, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x armsleeves black fishnet small",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x armsleeves black fishnet small, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x armsleeves white fishnet large",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x armsleeves white fishnet large, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x armsleeves white fishnet medium",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x armsleeves white fishnet medium, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x armsleeves white fishnet small",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x armsleeves white fishnet small, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x stockings black fishnet large",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x stockings black fishnet large, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x stockings black fishnet medium",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x stockings black fishnet medium, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x stockings black fishnet small",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x stockings black fishnet small, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x stockings white fishnet large",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x stockings white fishnet large, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x stockings white fishnet medium",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x stockings white fishnet medium, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V0rt3x stockings white fishnet small",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "V0rt3x stockings white fishnet small, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Wolgade female panties 01",
+        author: "wolgade",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Wolgade female panties 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Wolgade female top 01",
+        author: "wolgade",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Wolgade female top 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs bow bottom panty",
+        author: "Elvaerwyn",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Elvs bow bottom panty, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs bow front bra",
+        author: "Elvaerwyn",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Elvs bow front bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs crude bootyshorts",
+        author: "Elvaerwyn",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Elvs crude bootyshorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs lace panty",
+        author: "Elvaerwyn",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Elvs lace panty, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Jaldmic stockings",
+        author: "JALdMIC",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Jaldmic stockings, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront bikini 01",
+        author: "Mindfront (Sweden)",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Mindfront bikini 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck babydoll",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck babydoll, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck bandeau bikini bra",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck bandeau bikini bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck bandeau bikini slip",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck bandeau bikini slip, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck bandeau bra",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck bandeau bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck bikini02 bra",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck bikini02 bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck bikini02 slip",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck bikini02 slip, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck brazilian bikini bra",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck brazilian bikini bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck brazilian bikini slip",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck brazilian bikini slip, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck french lingerie bra",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck french lingerie bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck french lingerie mini briefs",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck french lingerie mini briefs, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck french lingerie stockings",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck french lingerie stockings, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck french lingerie suspender belt",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck french lingerie suspender belt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck french lingerie thong",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck french lingerie thong, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck frill bikini bottom",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck frill bikini bottom, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck frill bikini top",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck frill bikini top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck sport bra",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck sport bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck sport briefs",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck sport briefs, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck string 2",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck string 2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck string 4",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck string 4, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck string 5",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck string 5, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck teddy erotic lingerie",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck teddy erotic lingerie, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck transparent bra",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Punkduck transparent bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs all tied up bikini",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Elvs all tied up bikini, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs bandeau swimwear top 1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Elvs bandeau swimwear top 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs camisole1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Elvs camisole1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs swimwear micro shorts",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Elvs swimwear micro shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs vintage swimwear1 50s strapless",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Elvs vintage swimwear1 50s strapless, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Joepal plain bra",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Joepal plain bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f one piece swimsuit 01",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Mindfront f one piece swimsuit 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck female strapless bodysuit",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Punkduck female strapless bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck halterneck romper",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Punkduck halterneck romper, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck one piece bikini01",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Punkduck one piece bikini01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck shapewear",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Punkduck shapewear, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Joepal crude high socks",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear04.html",
+        usedFor:
+          "Joepal crude high socks, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Joepal crude low socks",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear04.html",
+        usedFor:
+          "Joepal crude low socks, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo lace frill socks",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear04.html",
+        usedFor:
+          "Toigo lace frill socks, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo leg warmer socks",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear04.html",
+        usedFor:
+          "Toigo leg warmer socks, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
         title: "Corset raw",
         author: "grinsegold",
         license: "CC-BY",
