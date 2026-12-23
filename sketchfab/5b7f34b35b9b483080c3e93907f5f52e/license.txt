@@ -1,0 +1,11 @@
+Model Information:
+* title:	Golden Fields: Wheat 3D for Game
+* source:	https://sketchfab.com/3d-models/golden-fields-wheat-3d-for-game-5b7f34b35b9b483080c3e93907f5f52e
+* author:	Doran (https://sketchfab.com/karankumarkk123)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Golden Fields: Wheat 3D for Game" (https://sketchfab.com/3d-models/golden-fields-wheat-3d-for-game-5b7f34b35b9b483080c3e93907f5f52e) by Doran (https://sketchfab.com/karankumarkk123) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

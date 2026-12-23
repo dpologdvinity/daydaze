@@ -1,0 +1,11 @@
+Model Information:
+* title:	Carrot photogrammetry | Game ready asset
+* source:	https://sketchfab.com/3d-models/carrot-photogrammetry-game-ready-asset-00a7fb2929b14f0a82a745ce5454dbb5
+* author:	Photogrammetry Guy (https://sketchfab.com/alexey_ra)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Carrot photogrammetry | Game ready asset" (https://sketchfab.com/3d-models/carrot-photogrammetry-game-ready-asset-00a7fb2929b14f0a82a745ce5454dbb5) by Photogrammetry Guy (https://sketchfab.com/alexey_ra) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
