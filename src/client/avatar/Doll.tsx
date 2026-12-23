@@ -219,6 +219,8 @@ export type WalkState = {
   hurry?: boolean;
   /** Counts jumps: each new count plays the jump clip. */
   jump?: number;
+  /** Which baked jump clip to play for the latest jump (default "jump"). */
+  jumpClip?: "jump" | "jump-run" | "jump-sprint";
   /** True when a standing jump should cancel if she walks off (default true). */
   jumpStay?: boolean;
   /** A reaction (a flinch, a trip): each new `n` plays the baked clip `id`

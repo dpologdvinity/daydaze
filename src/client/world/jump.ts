@@ -1,12 +1,29 @@
-// The player's jump: Space plays the baked jump clip on her doll and tells
-// the room, so others see it too (peerAction's "jump"). Standing Space jumps
-// cancel when she walks off; moving jumps play through. Active room minigames
-// call `claimSpace()` so Space keeps driving them instead of jumping.
+// The player's jump: Space plays a baked jump clip on her doll (`jump` standing,
+// `jump-run` walking/running, `jump-sprint` sprinting) and tells the room so
+// others see it too (peerAction's "jump"). Standing Space jumps cancel when she
+// walks off; moving jumps play through. Active room minigames call
+// `claimSpace()` so Space keeps driving them instead of jumping.
 
 import { clipOf } from "../../game/dance/clips.ts";
 
-/** How long a jump lasts, seconds: the clip's own length. */
+export type JumpClipId = "jump" | "jump-run" | "jump-sprint";
+
+/** How long a standing jump lasts, seconds: the clip's own length. */
 export const JUMP_SECONDS = clipOf("jump")?.period ?? 2.4;
+
+/** True when `id` is any of the player's baked jump clips. */
+export function isJumpClip(id: string | undefined): id is JumpClipId {
+  return id === "jump" || id === "jump-run" || id === "jump-sprint";
+}
+
+/** Picks the jump clip matching current movement. */
+export function jumpClipFor(
+  moving: boolean,
+  runMode: "walk" | "run" | "sprint",
+): JumpClipId {
+  if (!moving) return "jump";
+  return runMode === "sprint" ? "jump-sprint" : "jump-run";
+}
 
 let until = 0;
 let cancelOnMove = true;
@@ -28,9 +45,14 @@ export function spaceClaimed(): boolean {
   return spaceClaimers > 0;
 }
 
-/** Starts a jump at `now` (ms). */
-export function startJump(now: number, stopOnMove = true): void {
-  until = now + JUMP_SECONDS * 1000;
+/** Starts a jump at `now` (ms), lasting for `clipId`'s baked duration. */
+export function startJump(
+  now: number,
+  stopOnMove = true,
+  clipId: JumpClipId = "jump",
+): void {
+  const seconds = clipOf(clipId)?.period ?? JUMP_SECONDS;
+  until = now + seconds * 1000;
   cancelOnMove = stopOnMove;
 }
 

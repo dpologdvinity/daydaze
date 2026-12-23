@@ -68,7 +68,13 @@ import { pickTransition } from "../../game/dance/transitions.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
 import { reactingNow, tickReactionClock } from "./reaction.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
-import { endJump, jumping, spaceClaimed, startJump } from "./jump.ts";
+import {
+  endJump,
+  jumpClipFor,
+  jumping,
+  spaceClaimed,
+  startJump,
+} from "./jump.ts";
 import {
   getStaminaSnapshot,
   spendJumpStamina,
@@ -449,9 +455,12 @@ export function PlayerController({
       if (!spendJumpStamina(getFoodState().needs)) return;
       e.preventDefault();
       // Standing Space jumps still cancel on walk; moving Space jumps play through
-      const stopOnMove = !walking.current && !player.walk.target;
-      startJump(performance.now(), stopOnMove);
+      const movingNow = walking.current || Boolean(player.walk.target);
+      const stopOnMove = !movingNow;
+      const clipId = jumpClipFor(movingNow, getStaminaSnapshot().mode);
+      startJump(performance.now(), stopOnMove, clipId);
       gait.current.jumpStay = stopOnMove;
+      gait.current.jumpClip = clipId;
       gait.current.jump = (gait.current.jump ?? 0) + 1;
     };
     window.addEventListener("keydown", key);
