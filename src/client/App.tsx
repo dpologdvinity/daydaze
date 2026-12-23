@@ -720,87 +720,109 @@ export function App() {
     };
   }, []);
   useEffect(() => {
+    let prevNow = Date.now();
+    let buildUpTimer: number | null = null;
+    let doubleCoughTimer: number | null = null;
     const timer = window.setInterval(() => {
       const now = Date.now();
+      const dt = Math.max(0.1, Math.min(5, (now - prevNow) / 1000));
+      const cur = latest.current.cold;
+      const moving = cur.resting ? false : coldDesk.moving;
+      const inBed = coldDesk.onBedOrCouch || here.room === "hospital";
+      const stepped = stepCold(cur, now, dt, { moving, inBed });
+      let nextCold = stepped.cold;
+      const event = stepped.event;
       let msg: string | null = null;
-      setSave((s) => {
-        const moving = s.cold.resting ? false : coldDesk.moving;
-        const inBed = coldDesk.onBedOrCouch || here.room === "hospital";
-        const { cold, event } = stepCold(s.cold, now, 1, { moving, inBed });
-        if (event === "passed-out") {
-          react("pass-out");
-          msg = "You ran out of energy and passed out!";
-        } else if (event === "forced-rest") {
-          msg = "This cold wiped you out. Rest until you recover some energy.";
-        } else if (event === "symptoms") {
-          msg = "You feel a cold coming on...";
-        } else if (event === "recovered") {
-          msg = "Your cold cleared up!";
-        } else if (event === "woke-up") {
-          msg = "You caught your breath and can get back up.";
+
+      if (event === "passed-out") {
+        react("pass-out");
+        msg = "You ran out of energy and passed out!";
+      } else if (event === "forced-rest") {
+        msg = "This cold wiped you out. Rest until you recover some energy.";
+      } else if (event === "symptoms") {
+        msg = "You feel a cold coming on...";
+      } else if (event === "recovered") {
+        msg = "Your cold cleared up!";
+      } else if (event === "woke-up") {
+        msg = "You caught your breath and can get back up.";
+      }
+
+      if (!nextCold.resting && shouldSneeze(nextCold, now, coldRoll)) {
+        if (coldRoll() < 0.8) {
+          playSneezeBuildUp(0);
+          coldDesk.sneezeBuildUpUntil = now + 1800;
+          coldDesk.pendingSneezeCovered = tissueReady(nextCold, now);
+          msg = "Achoo... cover it!";
+          if (buildUpTimer !== null) window.clearTimeout(buildUpTimer);
+          buildUpTimer = window.setTimeout(() => {
+            buildUpTimer = null;
+            coldDesk.sneezeBuildUpUntil = 0;
+            if (react("sneeze")) {
+              coldDesk.lastSneezeCovered = coldDesk.pendingSneezeCovered;
+              coldDesk.pendingSneezeCovered = false;
+              coldDesk.lastPlayerSneezeAt = Date.now();
+              playSneeze(0);
+            }
+          }, 1800);
+          nextCold = markSneezed(nextCold, now);
+        } else if (react("sneeze")) {
+          coldDesk.lastPlayerSneezeAt = now;
+          coldDesk.lastSneezeCovered = tissueReady(nextCold, now);
+          playSneeze(0);
+          nextCold = markSneezed(nextCold, now);
         }
-        if (!cold.resting && shouldSneeze(cold, now, coldRoll)) {
-          if (coldRoll() < 0.8) {
-            playSneezeBuildUp(0);
-            coldDesk.sneezeBuildUpUntil = now + 1800;
-            coldDesk.pendingSneezeCovered = tissueReady(cold, now);
-            msg = "Achoo... cover it!";
-            window.setTimeout(() => {
-              coldDesk.sneezeBuildUpUntil = 0;
-              if (react("sneeze")) {
-                coldDesk.lastSneezeCovered = coldDesk.pendingSneezeCovered;
-                coldDesk.pendingSneezeCovered = false;
-                coldDesk.lastPlayerSneezeAt = Date.now();
-                playSneeze(0);
-              }
-            }, 1800);
-            return { ...s, cold: markSneezed(cold, now) };
-          }
-          if (react("sneeze")) {
-            coldDesk.lastPlayerSneezeAt = now;
-            coldDesk.lastSneezeCovered = tissueReady(cold, now);
-            playSneeze(0);
-            return { ...s, cold: markSneezed(cold, now) };
-          }
-        }
-        if (shouldStumble(cold, now, moving, coldRoll())) {
+      } else {
+        if (shouldStumble(nextCold, now, moving, coldRoll())) {
           react("stumble");
         }
-        const stageNow = coldStage(cold, now);
-        if (shouldReboundAfterMedicine(cold, now - 1000, now, coldRoll())) {
-          cold = { ...cold, energy: Math.max(0, cold.energy - 5) };
+        const stageNow = coldStage(nextCold, now);
+        if (shouldReboundAfterMedicine(nextCold, prevNow, now, coldRoll())) {
+          nextCold = { ...nextCold, energy: Math.max(0, nextCold.energy - 5) };
           msg = msg ?? "Your medicine wore off — symptoms are rebounding!";
         }
         if (
           (stageNow === "mild" || stageNow === "severe" || stageNow === "flu") &&
-          !symptomsSuppressed(cold, now)
+          !symptomsSuppressed(nextCold, now)
         ) {
-          if (cold.resting || cold.passedOut) {
+          if (nextCold.resting || nextCold.passedOut) {
             if (
-              !coughBlockedByDrop(cold, now, coldRoll()) &&
+              !coughBlockedByDrop(nextCold, now, coldRoll()) &&
               coldRoll() < (stageNow === "severe" || stageNow === "flu" ? 0.35 : 0.18)
             ) {
               const bad = stageNow === "severe" || stageNow === "flu";
               playCough(bad, 0);
-              if (shouldDoubleCough(cold, now, coldRoll())) {
-                window.setTimeout(() => playCough(bad, 0), 650);
+              if (shouldDoubleCough(nextCold, now, coldRoll())) {
+                if (doubleCoughTimer !== null)
+                  window.clearTimeout(doubleCoughTimer);
+                doubleCoughTimer = window.setTimeout(() => {
+                  doubleCoughTimer = null;
+                  playCough(bad, 0);
+                }, 650);
               }
             }
           } else {
-            if (coldRoll() < (stageNow === "severe" || stageNow === "flu" ? 0.12 : 0.06)) {
+            if (
+              coldRoll() < (stageNow === "severe" || stageNow === "flu" ? 0.12 : 0.06)
+            ) {
               playSniffle(0);
             }
-            if (shouldShiver(cold, now, coldRoll())) {
+            if (shouldShiver(nextCold, now, coldRoll())) {
               msg = msg ?? "You shiver with fever chills.";
             }
           }
         }
-        if (cold === s.cold) return s;
-        return { ...s, cold };
-      });
+      }
+      prevNow = now;
+      if (nextCold !== cur) {
+        setSave((s) => (s.cold === cur ? { ...s, cold: nextCold } : s));
+      }
       if (msg) setNotice(msg);
     }, 1000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      if (buildUpTimer !== null) window.clearTimeout(buildUpTimer);
+      if (doubleCoughTimer !== null) window.clearTimeout(doubleCoughTimer);
+    };
   }, [here.room]);
   const travel = useCallback(
     (room: RoomId, spawn: Spawn, releasing = false) => {
@@ -1344,27 +1366,7 @@ export function App() {
         )}
         <WantedHud inCity={here.room === "city"} />
         {here.room === "city" && <CityNews />}
-        {(() => {
-          const fever = feverLevel(save.cold, Date.now());
-          if (fever < 0.2) return null;
-          const blurPx = (0.35 + fever * 2.8).toFixed(2);
-          const edgeAlpha = (fever * 0.3).toFixed(3);
-          const innerStop = Math.round(62 - fever * 24);
-          return (
-            <div
-              aria-hidden="true"
-              style={{
-                position: "fixed",
-                inset: 0,
-                pointerEvents: "none",
-                zIndex: 5,
-                backdropFilter: `blur(${blurPx}px)`,
-                WebkitBackdropFilter: `blur(${blurPx}px)`,
-                background: `radial-gradient(circle, rgba(255,140,90,0) ${innerStop}%, rgba(255,95,55,${edgeAlpha}) 100%)`,
-              }}
-            />
-          );
-        })()}
+        <FeverOverlay cold={save.cold} />
         <InjuryHud
           injury={save.injury}
           hospital={here.room === "hospital"}
@@ -1665,5 +1667,33 @@ export function App() {
         )}
       </main>
     </ReducedMotionContext.Provider>
+  );
+}
+
+/** Subtle fever camera blur/warm vignette driven by its own 1 s clock. */
+function FeverOverlay({ cold }: { cold: Save["cold"] }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const fever = feverLevel(cold, now);
+  if (fever < 0.2) return null;
+  const blurPx = (0.35 + fever * 2.8).toFixed(2);
+  const edgeAlpha = (fever * 0.3).toFixed(3);
+  const innerStop = Math.round(62 - fever * 24);
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        position: "fixed",
+        inset: 0,
+        pointerEvents: "none",
+        zIndex: 5,
+        backdropFilter: `blur(${blurPx}px)`,
+        WebkitBackdropFilter: `blur(${blurPx}px)`,
+        background: `radial-gradient(circle, rgba(255,140,90,0) ${innerStop}%, rgba(255,95,55,${edgeAlpha}) 100%)`,
+      }}
+    />
   );
 }

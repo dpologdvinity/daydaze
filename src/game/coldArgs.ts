@@ -157,14 +157,16 @@ export function stepSneezeArg(
   arg: SneezeArg,
   tone: ArgChoiceTone,
   roll: number,
+  lineRoll?: number,
 ): SneezeArg {
   if (arg.done) return arg;
+  const replyRoll = lineRoll ?? ((roll * 997.3) % 1 + 1) % 1;
   if (tone === "calm") {
     return {
       ...arg,
       npcLine: pickLine(
         roll < 0.75 ? NPC_CALM_REPLIES : NPC_WALK_REPLIES,
-        roll,
+        replyRoll,
       ),
       done: roll < 0.75 ? "calm" : "walk",
     };
@@ -174,21 +176,21 @@ export function stepSneezeArg(
     if (goHit) {
       return {
         ...arg,
-        npcLine: pickLine(NPC_HIT_REPLIES, roll),
+        npcLine: pickLine(NPC_HIT_REPLIES, replyRoll),
         done: "hit",
       };
     }
     if (tone === "firm" && roll < 0.45) {
       return {
         ...arg,
-        npcLine: pickLine(NPC_WALK_REPLIES, roll),
+        npcLine: pickLine(NPC_WALK_REPLIES, replyRoll),
         done: "walk",
       };
     }
     return {
       ...arg,
       stage: 2,
-      npcLine: pickLine(NPC_ESCALATE_REPLIES, roll),
+      npcLine: pickLine(NPC_ESCALATE_REPLIES, replyRoll),
       choices: CHOICES_STAGE_2,
     };
   }
@@ -196,13 +198,13 @@ export function stepSneezeArg(
   if (tone === "heated" ? roll < 0.8 : roll < 0.35) {
     return {
       ...arg,
-      npcLine: pickLine(NPC_HIT_REPLIES, roll),
+      npcLine: pickLine(NPC_HIT_REPLIES, replyRoll),
       done: "hit",
     };
   }
   return {
     ...arg,
-    npcLine: pickLine(NPC_WALK_REPLIES, roll),
+    npcLine: pickLine(NPC_WALK_REPLIES, replyRoll),
     done: "walk",
   };
 }
