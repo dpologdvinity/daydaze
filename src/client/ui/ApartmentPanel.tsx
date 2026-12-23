@@ -5,6 +5,8 @@
 
 import { Panel } from "./kit/index.ts";
 import { collectionsBook } from "./Collections.tsx";
+import { ADULT_OK } from "../adult.ts";
+import { GrowPanel } from "../rooms/apartmentbuild/GrowPanel.tsx";
 import { useState } from "react";
 import {
   FURNITURE_CATALOG,
@@ -47,6 +49,7 @@ export function ApartmentPanel({
   onChange: (home: HomeSave) => void;
   onShelf: () => void;
 }) {
+  const [growing, setGrowing] = useState(false);
   const [choice, setChoice] = useState<FurnitureId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [moving, setMoving] = useState(false);
@@ -126,6 +129,9 @@ export function ApartmentPanel({
   // a group with nothing in the stash is left off the list
   const ownedIds = FURNITURE_IDS.filter((id) => ownedCount(stash, id) > 0);
 
+  if (ADULT_OK && growing)
+    return <GrowPanel onClose={() => setGrowing(false)} />;
+
   return (
     <Panel
       title="Decorate your apartment"
@@ -155,6 +161,11 @@ export function ApartmentPanel({
       >
         Photo album
       </button>
+      {ADULT_OK && (
+        <button type="button" onClick={() => setGrowing(true)}>
+          Grow garden
+        </button>
+      )}
       <fieldset>
         <legend>Furniture</legend>
         <p>Buy more at the Thrift Temple.</p>

@@ -28,6 +28,7 @@ async function fromMenu(page: Page, name: string | RegExp, timeout = 150_000) {
 
 async function player(
   browser: Browser,
+  time = "",
   roomQuery = "room=plaza",
 ): Promise<Page> {
   // a smaller canvas: two SwiftShader pages share the CPU
@@ -36,7 +37,7 @@ async function player(
   });
   await context.addInitScript(ONBOARDED);
   const page = await context.newPage();
-  await page.goto(`/?online=1&quality=low&${roomQuery}&debug=1`);
+  await page.goto(`/?online=1&quality=low&${roomQuery}&debug=1${time}`);
   await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
     timeout: 480_000,
   });
@@ -88,8 +89,8 @@ test("two players meet in the Plaza, talk, become friends and play cards", async
 }) => {
   // chat, cards, emotes and a cook-off on two SwiftShader pages
   test.setTimeout(1_800_000);
-  const a = await player(browser);
-  const b = await player(browser);
+  const a = await player(browser, "&time=12:00");
+  const b = await player(browser, "&time=12:00");
   logErrors(a, b);
   const tagOnA = a.locator(".peer-tag .nametag");
   const tagOnB = b.locator(".peer-tag .nametag");
@@ -568,8 +569,8 @@ test("two friends take a photo booth polaroid and both receive it", async ({
 }) => {
   test.setTimeout(1_800_000);
   const query = "room=amusement-park&at=-7.9,-7.4";
-  const a = await player(browser, query);
-  const b = await player(browser, query);
+  const a = await player(browser, "", query);
+  const b = await player(browser, "", query);
   logErrors(a, b);
   await expect(a.locator(".peer-tag .nametag")).toHaveCount(1, {
     timeout: 120_000,
