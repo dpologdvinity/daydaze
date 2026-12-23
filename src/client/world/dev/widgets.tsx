@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { devState, patch, useDev } from "./store.ts";
 
-export { budgetTone, formatHour, fpsTone, type Tone } from "./format.ts";
+export { budgetTone, formatHour, fpsTone } from "./format.ts";
 
 /** A titled block that folds shut on a click; folded titles are remembered. */
 export function Section({
