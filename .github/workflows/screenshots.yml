@@ -52,6 +52,9 @@ on:
       artifact-url:
         description: URL of the immutable screenshots artifact
         value: ${{ jobs.gallery.outputs.artifact-url }}
+      all-unchanged:
+        description: "'true' when every captured PR shot matched main's baseline"
+        value: ${{ jobs.gallery.outputs.all-unchanged }}
   push:
     branches: [main]
     # only what can change a frame; docs, server, tests and CI take no shots
@@ -127,16 +130,18 @@ jobs:
       - if: steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 5
         run: npx playwright install chromium
-      # one shot per process (a fresh browser each), against a local dev server;
-      # a failed shot is reported and the rest still run
+      # all shard shots in one process (one browser, fresh context/page per
+      # shot), against a local dev server; a failed shot is reported and the
+      # rest still run
       - run: |
           npx vite --port 5195 --strictPort > /tmp/vite.log 2>&1 &
           for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:5195 && break; sleep 1; done
           rm -rf shots-out && mkdir shots-out && touch /tmp/started
+          read -r -a shot_args <<< "$SHOTS"
           failed=0
-          for s in $SHOTS; do
-            node --experimental-strip-types scripts/screenshots.ts "$s" || { echo "::error::shot failed: $s"; failed=1; }
-          done
+          if [ "${#shot_args[@]}" -gt 0 ]; then
+            node --experimental-strip-types scripts/screenshots.ts "${shot_args[@]}" || failed=1
+          fi
           # every PNG this run wrote, strips and lineup shots included
           find docs/screenshots -name '*.png' -newer /tmp/started -exec cp {} shots-out/ \;
           # proof this shard finished clean, checked by the gallery job
@@ -172,6 +177,7 @@ jobs:
       gallery-url: ${{ steps.publish.outputs.url }}
       gallery: ${{ steps.gallery.outputs.gallery }}
       artifact-url: ${{ steps.upload.outputs.artifact-url }}
+      all-unchanged: ${{ steps.gallery.outputs.all-unchanged }}
     steps:
       # A re-run replays the old event. Never publish a capture for a head
       # the PR has left (refs/pull/N/head is public: no token permission).
@@ -292,15 +298,32 @@ jobs:
       # the shots themselves on the run page and, through the `gallery`
       # output, in the PR comment: no artifact to download and unzip. The
       # images are the permanent copy's PNGs, so the grid outlives the branch.
+      # For pull requests, compare against main's baseline shots and hide
+      # images that are visually identical.
       - id: gallery
         if: ${{ !cancelled() && steps.archive.outputs.url != '' }}
         env:
           REF: ${{ github.head_ref || github.ref_name }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           ARCHIVE: ${{ steps.archive.outputs.url }}
+          IS_PR: ${{ inputs.pr != '' }}
         run: |
           base="${ARCHIVE/\/releases\/tag\//\/releases\/download\/}/"
-          node --experimental-strip-types scripts/shot-plan.ts --gallery shots "$REF" "$SHA" "$base" > gallery.md
+          diff_args=()
+          if [ "$IS_PR" = "true" ] && [ -d /tmp/pil ] && git fetch --depth 1 origin screenshots 2>/dev/null; then
+            rm -rf /tmp/baseline && mkdir -p /tmp/baseline
+            git archive FETCH_HEAD main 2>/dev/null | tar -x -C /tmp/baseline --strip-components=1 2>/dev/null || true
+            if /tmp/pil/bin/python scripts/shot-diff.py shots /tmp/baseline > shots/diff.json; then
+              diff_args=(--diff shots/diff.json)
+              all_unchanged=$(node -e '
+                const d = JSON.parse(require("fs").readFileSync("shots/diff.json", "utf8"));
+                const none = Object.keys(d.changed).length === 0 && d.added.length === 0 && d.unchanged.length > 0;
+                process.stdout.write(none ? "true" : "false");
+              ')
+              echo "all-unchanged=$all_unchanged" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          node --experimental-strip-types scripts/shot-plan.ts --gallery shots "$REF" "$SHA" "$base" "${diff_args[@]}" > gallery.md
           cat gallery.md >> "$GITHUB_STEP_SUMMARY"
           { echo "gallery<<__GALLERY__"; cat gallery.md; echo "__GALLERY__"; } >> "$GITHUB_OUTPUT"
       # A PR re-run reuses shard artifacts from the earlier attempt. If one

@@ -29,6 +29,7 @@ export const GAME_LADDER: Record<PrizeGame, ContractLadder> = {
   "ice-show": "fame",
   "seal-show": "fame",
   runway: "fame",
+  "fit-check": "fame",
   "laser-tag": "street",
   paintball: "street",
   barista: "hustle",

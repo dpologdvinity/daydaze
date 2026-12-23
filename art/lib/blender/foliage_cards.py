@@ -166,7 +166,7 @@ def _card_groups(cards: Sequence[Any]) -> list[tuple[Any, list[Any]]]:
     return out
 
 
-def make_far_lod(cards: Sequence[Any], max_tris: int = 1500, trunk: Any | None = None, trunk_tris: int = 300, name: str = "far_lod",
+def make_far_lod(cards: Sequence[Any], max_tris: int = 3000, trunk: Any | None = None, trunk_tris: int = 600, name: str = "far_lod",
                  on_trunk_stall: str = "warn") -> list[Any]:
     """Far LOD from card objects: keep every Nth CARD (grown to match), plus a cut-down trunk.
 

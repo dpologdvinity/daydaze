@@ -5,6 +5,7 @@
 // The slot's metal and stone pick their colors, and the roles fall into four
 // buckets (shine, gem, pearl, matte) that WornJewelry merges into one mesh
 // each, so a doll's whole set costs at most four draw calls.
+import { isColor } from "../../../game/color.ts";
 import {
   JEWELRY_SLOTS,
   type Jewelry,
@@ -43,6 +44,23 @@ export const STONE_COLORS: Record<Stone, string> = {
   turquoise: "#38bdb6",
 };
 
+const METAL_COLOR_MAP = new Map<string, string>(Object.entries(METAL_COLORS));
+const STONE_COLOR_MAP = new Map<string, string>(Object.entries(STONE_COLORS));
+
+/** A metal's sRGB color: a custom RGB color as-is, else its preset hex. */
+export function metalColor(metal: string): string {
+  return isColor(metal)
+    ? metal
+    : (METAL_COLOR_MAP.get(metal) ?? METAL_COLORS.silver);
+}
+
+/** A stone's sRGB color: a custom RGB color as-is, else its preset hex. */
+export function stoneColor(stone: string): string {
+  return isColor(stone)
+    ? stone
+    : (STONE_COLOR_MAP.get(stone) ?? STONE_COLORS.none);
+}
+
 /** Parts whose color never changes. */
 const FIXED: Record<string, { bucket: JewelryBucket; color: string }> = {
   pearl: { bucket: "pearl", color: "#f2ebe0" },
@@ -56,8 +74,8 @@ export type WornFile = {
   slot: JewelrySlot;
   piece: JewelryPiece;
   url: string;
-  metal: Metal;
-  stone: Stone;
+  metal: string;
+  stone: string;
 };
 
 /** A slot's side on the doll ("l" is her left), or null for the neck. */
@@ -111,21 +129,21 @@ export function hairWorn(j: Jewelry): (Worn & { slot: JewelrySlot })[] {
  */
 export function partTint(
   role: string,
-  metal: Metal,
-  stone: Stone,
+  metal: string,
+  stone: string,
 ): { bucket: JewelryBucket; color: string } | null {
   if (role === "metal" || (role === "stone" && stone === "none"))
-    return { bucket: "shine", color: METAL_COLORS[metal] };
+    return { bucket: "shine", color: metalColor(metal) };
   // bows, scrunchies and clips in the chosen color (black with none)
   if (role === "fabric")
     return {
       bucket: "matte",
-      color: stone === "none" ? FABRIC_NONE : STONE_COLORS[stone],
+      color: stone === "none" ? FABRIC_NONE : stoneColor(stone),
     };
   if (role === "stone")
     return {
       bucket: stone === "pearl" ? "pearl" : "gem",
-      color: STONE_COLORS[stone],
+      color: stoneColor(stone),
     };
   return Object.hasOwn(FIXED, role) ? (FIXED[role] ?? null) : null;
 }

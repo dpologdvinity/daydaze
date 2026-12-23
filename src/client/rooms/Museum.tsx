@@ -525,26 +525,28 @@ export function Museum({
           <Piece kind={e.kind} />
         </group>
       ))}
-      <TalkingNpc
-        name="Ate Rosa"
-        role="ticket-cashier"
-        look={{
-          skin: "#94603f",
-          hairStyle: "low-pony",
-          hairColor: "#1b1014",
-          lips: "lips-nude-pink-gloss",
-          brows: "brows-feathered-honey",
-          outfit: "blouse",
-          outfitColor: "#e8e2ff",
-          shadow: "#ffd1f0",
-        }}
-        mood="idle"
-        at={[2.4, 0, 4.4]}
-        rot={-Math.PI / 2}
-        seed={333}
-        greet={!embedded}
-        context={{ venue: "museum", neighborhood: "little-manila" }}
-      />
+      <Suspense fallback={null}>
+        <TalkingNpc
+          name="Ate Rosa"
+          role="ticket-cashier"
+          look={{
+            skin: "#94603f",
+            hairStyle: "low-pony",
+            hairColor: "#1b1014",
+            lips: "lips-nude-pink-gloss",
+            brows: "brows-feathered-honey",
+            outfit: "blouse",
+            outfitColor: "#e8e2ff",
+            shadow: "#ffd1f0",
+          }}
+          mood="idle"
+          at={[2.4, 0, 4.4]}
+          rot={-Math.PI / 2}
+          seed={333}
+          greet={!embedded}
+          context={{ venue: "museum", neighborhood: "little-manila" }}
+        />
+      </Suspense>
       <Guide player={player} />
     </>
   );

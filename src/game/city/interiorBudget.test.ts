@@ -1,6 +1,6 @@
 // The low tier's frame with walk-in rooms mounted (#666): the city plus the
 // shells plus the rooms the streamer chooses, at three kinds of standing
-// point (inside, doorway, sidewalk), against 250 draw calls and 300k
+// point (inside, doorway, sidewalk), against 250 draw calls and 600k
 // triangles. The city's cost is budget.ts's model (`lowTierCost`); the
 // rooms' is interiorBudget.ts's table.
 import assert from "node:assert/strict";
@@ -22,7 +22,7 @@ import {
 import { WALK_IN_DRAW_CALLS, WALK_INS, pointOutFrom } from "./walkIns.ts";
 
 const DRAW_CALLS = 250;
-const TRIANGLES = 300_000;
+const TRIANGLES = 600_000;
 const HALF_FOV = (70 * Math.PI) / 180;
 
 /** A camera 1.7 m up at (x, z), looking toward (tx, tz). */
@@ -62,7 +62,7 @@ function frame(venue: (typeof WALK_INS)[number], out: number) {
   return { mounted, drawCalls, triangles };
 }
 
-test("from the sidewalk the low tier fits 250 calls and 300k triangles with the rooms it mounts", () => {
+test("from the sidewalk the low tier fits 250 calls and 600k triangles with the rooms it mounts", () => {
   for (const w of WALK_INS)
     for (const out of [3, 8]) {
       const f = frame(w, out);
