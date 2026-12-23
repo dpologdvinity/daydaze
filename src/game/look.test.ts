@@ -96,6 +96,14 @@ test("individual nose, mouth and chin adjustments round-trip with custom eyes", 
   assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}~abcdef~abcdef`), null);
 });
 
+test("the original hair color is valid only for hair", () => {
+  assert.equal(validateLook({ ...DEFAULT_LOOK, hairColor: "original" }), true);
+  assert.equal(
+    validateLook({ ...DEFAULT_LOOK, outfitColor: "original" }),
+    false,
+  );
+});
+
 test("custom colors reject malformed values and leave skin catalog controlled", () => {
   for (const color of [
     "red",

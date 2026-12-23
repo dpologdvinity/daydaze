@@ -2569,7 +2569,15 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/605ea5ffc77845cd8b5ffd32b6ef9e77",
         usedFor:
-          "The Mermaid waves hairstyle: hair cards fitted to our heads by the head they were made on, the atlas greyed so hair color tints it (art/doll/blender/refit_hair.py).",
+          "The Mermaid waves hairstyle: hair cards fitted to our heads by the head they were made on, with their own base color (grayed so hair color tints it), alpha and normal map, every triangle kept (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Pocolov Hair 16",
+        author: "pocolov",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/9d4f1ac5464f49ba880ee4c8c7f55c15",
+        usedFor:
+          "The Long layers with wispy bangs hairstyle: hair cards fitted to our heads by the head they were made on, with their own base color (grayed so hair color tints it), alpha and normal map, every triangle kept (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Female hairs",
