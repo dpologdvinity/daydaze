@@ -601,7 +601,7 @@ export function Mirror({
             label="Glasses"
             options={find("glasses", GLASSES, makeup.glasses).map((g) => ({
               ...g,
-              thumbnail: g.id !== "none",
+              ...(g.id === "none" ? { thumbnail: false as const } : {}),
             }))}
             value={makeup.glasses}
             onPick={(glasses) => setMakeup({ ...makeup, glasses })}
