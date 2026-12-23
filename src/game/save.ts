@@ -3,6 +3,7 @@
 // stored JSON so a corrupt or older save never loses the rest. Also
 // display-name rules and random guest names.
 
+import { cleanCourier, NO_COURIER, type CourierSave } from "./city/courier.ts";
 import { cleanPots, type FiredPot } from "./pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
@@ -114,6 +115,7 @@ export type SaveV1 = {
   jail: JailSave;
   injury: Injury;
   crime: CrimeSave;
+  courier: CourierSave;
   /** Each game's personal best. */
   bests: Bests;
   /** Today's challenges already reached. */
@@ -200,6 +202,7 @@ export function createDefaultSave(name: string): SaveV1 {
     jail: { ...DEFAULT_JAIL },
     injury: { ...DEFAULT_INJURY },
     crime: { ...DEFAULT_CRIME, bans: {}, stolen: {} },
+    courier: { ...NO_COURIER },
     bests: {},
     challenges: { ...NO_CHALLENGES, done: [] },
     progression: freshProgression(),
@@ -313,6 +316,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     jail: validateJail(save.get("jail")),
     injury: validateInjury(save.get("injury")),
     crime: validateCrime(save.get("crime")),
+    courier: cleanCourier(save.get("courier")),
     bests: cleanBests(save.get("bests")),
     challenges: cleanChallenges(save.get("challenges")),
     progression: cleanProgression(save.get("progression")),
