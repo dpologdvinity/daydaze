@@ -200,9 +200,14 @@ export type SoundPlayback = {
   stop: () => void;
 };
 
-/** One-shot files; a live gain can cancel or adjust playback while decoding.
- * Spatial emitters can also control a recording once it has started. */
-export async function playSoundFile(
+/** One-shot files for ordinary game events. */
+export async function playSoundFile(id: OneShotId, gain = 1): Promise<void> {
+  await playControlledSoundFile(id, gain);
+}
+
+/** Spatial emitters can cancel or adjust a recording while it decodes and
+ * control its playback once it has started. */
+export async function playControlledSoundFile(
   id: OneShotId,
   gain: number | (() => number) = 1,
 ): Promise<SoundPlayback | undefined> {

@@ -4,7 +4,7 @@ import { FOOD_CARTS } from "../game/city/vendors.ts";
 import { serviceOpen } from "../game/city/schedules.ts";
 import type { Vec2 } from "../game/walk.ts";
 import {
-  playSoundFile,
+  playControlledSoundFile,
   setLoop,
   type OneShotId,
   type SoundPlayback,
@@ -72,7 +72,10 @@ export function vendorSoundAt(
 /** Start on arrival, then play occasional concession sounds every six seconds.
  * A delayed recording uses the current volume and cannot outlive its visit.
  */
-export function createVendorSoundPlayer(play = playSoundFile, loop = setLoop) {
+export function createVendorSoundPlayer(
+  play = playControlledSoundFile,
+  loop = setLoop,
+) {
   let active: ReturnType<typeof vendorSoundAt> = null;
   let generation = 0;
   let nextPulse = 0;
