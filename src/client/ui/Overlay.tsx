@@ -12,12 +12,18 @@ import { LadderPanel, TitlePicker } from "./Progression.tsx";
 import { WeeklyBoards } from "./WeeklyBoards.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import { type Look, type Mood, type SwimLook } from "../../game/look.ts";
 import type { DanceMoveId, Holds } from "../../game/dance/moves.ts";
 import { type Intensity } from "../../game/effects/buzz.ts";
 import type { Graphics } from "../../game/graphics.ts";
-import { CarPicker } from "../city/CarPicker.tsx";
 import { driving } from "../world/driving.ts";
 import { collectionsBook } from "./Collections.tsx";
 import { openStreak } from "./Streak.tsx";
@@ -40,9 +46,8 @@ import type { MinigameId } from "../../game/hotspots.ts";
 import { VIEWS, type View } from "../world/CameraRig.tsx";
 import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
-import { ShopPanel } from "./ShopPanel.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
-import { openShop } from "./shopRequest.ts";
+import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
 import { takePhoto } from "../world/Photo.tsx";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
 import {
@@ -112,6 +117,21 @@ const InviteButton = lazy(() =>
 const Dressing = lazy(() =>
   import("./Dressing.tsx").then((m) => ({ default: m.Dressing })),
 );
+const CarPicker = lazy(() =>
+  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
+);
+const ShopPanel = lazy(() =>
+  import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
+);
+function ShopPanelGate(props: ComponentProps<typeof ShopPanel>) {
+  const { open } = shopRequest.use();
+  return open ? (
+    <LazyPanel onContinue={closeShop}>
+      <ShopPanel {...props} />
+    </LazyPanel>
+  ) : null;
+}
+
 const ElPanel = lazy(() =>
   import("../city/ElPanel.tsx").then((m) => ({ default: m.ElPanel })),
 );
@@ -570,7 +590,7 @@ export function Overlay({
         </Dressing>
       </LazyPanel>
 
-      <ShopPanel
+      <ShopPanelGate
         coins={coins}
         wardrobe={wardrobe}
         look={look}
@@ -981,7 +1001,9 @@ export function Overlay({
               </LazyPanel>
             )}
             {room === "city" && (
-              <CarPicker car={car} garage={garage} onChange={setCar} />
+              <LazyPanel>
+                <CarPicker car={car} garage={garage} onChange={setCar} />
+              </LazyPanel>
             )}
           </GameMenu>
         </div>
