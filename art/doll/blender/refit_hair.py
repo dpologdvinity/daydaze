@@ -505,6 +505,16 @@ def _pixels(img, size=1024):
     return px.reshape(h, w, 4)
 
 
+def set_source_luminance(material, pixels):
+    """Mean of visible diffuse texels in linear RGB, used by the runtime dye."""
+    sample = pixels[::4, ::4]
+    rgb = sample[..., :3]
+    linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    luminance = linear @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    alpha = sample[..., 3]
+    material["hair_source_luminance"] = max(float((luminance * alpha).sum() / max(alpha.sum(), 1)), 0.001)
+
+
 def _matches(name, fragments):
     low = name.lower()
     return any(f.lower() in low for f in fragments)
@@ -718,10 +728,7 @@ def build_style(ctx, sid, opts):
                 m = original_material.copy()
                 m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
                 if px is not None:
-                    luminance = px[..., :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-                    visible = px[..., 3] > 0.5
-                    mean = float(luminance[visible].mean()) if visible.any() else float(luminance.mean())
-                    m["hair_source_luminance"] = max(mean, 0.01)
+                    set_source_luminance(m, px)
                 if m.node_tree:
                     for node in m.node_tree.nodes:
                         if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
