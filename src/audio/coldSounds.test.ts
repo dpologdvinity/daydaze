@@ -3,7 +3,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { resetSharedAudioBusForTests } from "./audioBus.ts";
-import { playCough, playSneeze, playSniffle } from "./coldSounds.ts";
+import {
+  playCough,
+  playSneeze,
+  playSneezeBuildUp,
+  playSniffle,
+} from "./coldSounds.ts";
 import { toAudioContext } from "./fakeAudioContext.ts";
 import { unlockAudio } from "./worldSounds.ts";
 
@@ -75,8 +80,11 @@ test("cold sounds emit noise bursts scaled by distance and skip far sources", ()
     unlockAudio();
 
     const before = counter.nodes;
+    playSneezeBuildUp(0);
+    assert.ok(counter.nodes > before, "build-up should create audio nodes");
+    const afterBuild = counter.nodes;
     playSneeze(0);
-    assert.ok(counter.nodes > before, "sneeze should create audio nodes");
+    assert.ok(counter.nodes > afterBuild, "sneeze should create audio nodes");
 
     const afterSneeze = counter.nodes;
     playCough(false, 0);

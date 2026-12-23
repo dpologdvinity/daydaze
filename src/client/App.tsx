@@ -63,6 +63,7 @@ import {
   markSneezed,
   setResting,
   shouldSneeze,
+  shouldStumble,
   sneezeInfectionChance,
   startColdNow,
   stepCold,
@@ -74,6 +75,7 @@ import { injure, treatInjury } from "../game/injury.ts";
 import { coldDesk } from "./world/cold.ts";
 import { injuryDesk } from "./world/injury.ts";
 import { playerSpot } from "./world/playerSpot.ts";
+import { hitDirection } from "../game/reactions.ts";
 import { react } from "./world/reaction.ts";
 import { isJailed, jailAllowsTravel } from "../game/jail/jail.ts";
 import { loadDialogue, pickLine } from "../game/dialogue/pick.ts";
@@ -116,7 +118,12 @@ import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
 import { LoadingVeil } from "./ui/LoadingVeil.tsx";
 import { RoomAudio } from "./RoomAudio.tsx";
-import { playCough, playSneeze, playSniffle } from "../audio/coldSounds.ts";
+import {
+  playCough,
+  playSneeze,
+  playSneezeBuildUp,
+  playSniffle,
+} from "../audio/coldSounds.ts";
 import { playSoundFile } from "../audio/soundFiles.ts";
 import { playFanfare } from "../audio/worldSounds.ts";
 import {
@@ -469,6 +476,9 @@ export function App() {
         return;
       }
       if (chance <= 0) return;
+      // Contaminate nearby/held food when a sick NPC sneezes close by.
+      coldDesk.contaminatedFoodUntil = Date.now() + 30_000;
+      coldDesk.contaminatedSeverity = severity;
       react("sneezed-on");
       playSneeze(0.8);
       setNotice("Someone sneezed right next to you!");
@@ -479,6 +489,39 @@ export function App() {
         }));
       }
     };
+    coldDesk.onFoodExposed = (severity) => {
+      setNotice("Ugh, someone sneezed on that food...");
+      setSave((s) => ({
+        ...s,
+        cold: exposeToCold(
+          { ...s.cold, masked: false },
+          Date.now(),
+          coldRoll(),
+          severity,
+        ),
+      }));
+    };
+    coldDesk.onHitByNpc = (fromPos, hasCold, severity) => {
+      const dir = hitDirection(
+        coldDesk.yaw,
+        [playerSpot.x, playerSpot.z],
+        fromPos,
+      );
+      react(dir);
+      setSave((s) => {
+        let next = { ...s.cold, energy: Math.max(0, s.cold.energy - 8) };
+        if (hasCold) {
+          next = exposeToCold(
+            { ...next, masked: false },
+            Date.now(),
+            coldRoll(),
+            severity,
+          );
+        }
+        return { ...s, cold: { ...next, masked: s.cold.masked } };
+      });
+    };
+    coldDesk.onNotice = (msg) => setNotice(msg);
     coldDesk.onDrink = () =>
       setSave((s) => ({ ...s, cold: drinkForCold(s.cold, Date.now()) }));
     coldDesk.onSneeze = () => {
@@ -528,6 +571,9 @@ export function App() {
       });
     return () => {
       coldDesk.onExpose = null;
+      coldDesk.onFoodExposed = null;
+      coldDesk.onHitByNpc = null;
+      coldDesk.onNotice = null;
       coldDesk.onDrink = null;
       coldDesk.onSneeze = null;
       coldDesk.onDebugStart = null;
@@ -558,14 +604,26 @@ export function App() {
         } else if (event === "woke-up") {
           msg = "You caught your breath and can get back up.";
         }
-        if (
-          !cold.resting &&
-          shouldSneeze(cold, now, coldRoll) &&
-          react("sneeze")
-        ) {
-          coldDesk.lastPlayerSneezeAt = now;
-          playSneeze(0);
-          return { ...s, cold: markSneezed(cold, now) };
+        if (!cold.resting && shouldSneeze(cold, now, coldRoll)) {
+          if (coldRoll() < 0.45) {
+            playSneezeBuildUp(0);
+            msg = "Achoo...";
+            window.setTimeout(() => {
+              if (react("sneeze")) {
+                coldDesk.lastPlayerSneezeAt = Date.now();
+                playSneeze(0);
+              }
+            }, 800);
+            return { ...s, cold: markSneezed(cold, now) };
+          }
+          if (react("sneeze")) {
+            coldDesk.lastPlayerSneezeAt = now;
+            playSneeze(0);
+            return { ...s, cold: markSneezed(cold, now) };
+          }
+        }
+        if (shouldStumble(cold, now, moving, coldRoll())) {
+          react("stumble");
         }
         const stageNow = coldStage(cold, now);
         if (

@@ -79,6 +79,10 @@ export function eatHeld(): void {
 export function consumeFood(kind: "food" | "drink"): void {
   relieve(kind);
   if (kind === "drink") coldDesk.onDrink?.();
+  if (kind === "food" && Date.now() < coldDesk.contaminatedFoodUntil) {
+    coldDesk.contaminatedFoodUntil = 0;
+    coldDesk.onFoodExposed?.(coldDesk.contaminatedSeverity);
+  }
   const need = kind === "food" ? state.needs.hunger : state.needs.thirst;
   const weedy = weedFelt();
   // a quiet meal says nothing; a hungry or high one gets a line

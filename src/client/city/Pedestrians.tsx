@@ -25,12 +25,20 @@ import {
 } from "../../game/reactions.ts";
 import {
   coldRoll,
+  npcAngerReaction,
   npcColdSeverity,
   npcHasCold,
+  pickSneezeLine,
   sneezeInfectionChance,
+  SNEEZE_MAX_DIST,
 } from "../../game/cold.ts";
 import { playSneeze } from "../../audio/coldSounds.ts";
-import { coldDesk, infectedNpcs, mountedWalkers } from "../world/cold.ts";
+import {
+  coldDesk,
+  infectedNpcs,
+  mountedWalkers,
+  npcSneezeCounts,
+} from "../world/cold.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import { useDetail } from "../world/quality.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
@@ -102,7 +110,7 @@ function Walker({ index }: { index: number }) {
   const shown = useRef<ReactionId | null>(null);
   const nextSneeze = useRef(0);
   const holdUntil = useRef(0);
-  const heldAt = useRef<{ x: number; z: number; yaw: number } | null>(null);
+  const pausedLag = useRef(0);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
   const p = PEDESTRIANS[index];
@@ -117,10 +125,18 @@ function Walker({ index }: { index: number }) {
     () => ({ current: { speed: p.speed } }),
     [p],
   );
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dt) => {
     if (!g.current) return;
     const t = clock.elapsedTime;
-    const now = walkerAt(index, streetSeconds(), pose.current);
+    const holding = t < holdUntil.current;
+    if (holding) {
+      pausedLag.current += Math.min(dt, 0.25);
+    }
+    const now = walkerAt(
+      index,
+      streetSeconds() - pausedLag.current,
+      pose.current,
+    );
     mountedWalkers.set(index, { x: now.x, z: now.z });
     if (
       coldDesk.forceNearestNpcSickAt !== heardForceSick.current &&
@@ -129,15 +145,11 @@ function Walker({ index }: { index: number }) {
       heardForceSick.current = coldDesk.forceNearestNpcSickAt;
       nextSneeze.current = t + 0.5;
     }
-    const holding = t < holdUntil.current && !now.held;
-    if (holding && heldAt.current) {
-      g.current.position.set(heldAt.current.x, 0, heldAt.current.z);
-      g.current.rotation.y = heldAt.current.yaw;
-    } else {
-      heldAt.current = null;
-      g.current.position.set(now.x, 0, now.z);
-      g.current.rotation.y = now.yaw;
-    }
+    g.current.position.set(now.x, 0, now.z);
+    g.current.rotation.y = now.yaw;
+    const hourBucket = Math.floor(Date.now() / 3_600_000);
+    const isSickNpc = infectedNpcs.has(npcId) || npcHasCold(npcId, hourBucket);
+    const sev = npcColdSeverity(npcId, hourBucket);
     // player sneezed: check if this walker was in the spray cone
     if (coldDesk.lastPlayerSneezeAt !== heardSneeze.current) {
       heardSneeze.current = coldDesk.lastPlayerSneezeAt;
@@ -156,15 +168,38 @@ function Walker({ index }: { index: number }) {
             n: (walking.current.react?.n ?? 0) + 1,
           };
           holdUntil.current = t + reactionSeconds("sneezed-on");
-          heldAt.current = { x: now.x, z: now.z, yaw: now.yaw };
+        }
+        const count = (npcSneezeCounts.get(npcId) ?? 0) + 1;
+        npcSneezeCounts.set(npcId, count);
+        const dist = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
+        const anger = npcAngerReaction(dist, count, coldRoll());
+        if (anger === "hit") {
+          coldDesk.onNotice?.(pickSneezeLine("hit", coldRoll()));
+          coldDesk.onHitByNpc?.([now.x, now.z], isSickNpc, sev);
+        } else if (anger === "annoyed") {
+          coldDesk.onNotice?.(pickSneezeLine("annoyed", coldRoll()));
         }
       }
     }
     // sick pedestrians (natural ~8% or infected by the player) sneeze periodically
-    const hourBucket = Math.floor(Date.now() / 3_600_000);
-    const isSickNpc = infectedNpcs.has(npcId) || npcHasCold(npcId, hourBucket);
     if (labelRef.current) {
       labelRef.current.visible = coldDesk.showColdLabels && isSickNpc;
+    }
+    // if player stands right in front of a sick walker, trigger a sneeze sooner
+    if (isSickNpc && !now.held && !now.reaction && !holding) {
+      const dist = Math.hypot(playerSpot.x - now.x, playerSpot.z - now.z);
+      if (dist <= SNEEZE_MAX_DIST * 0.85) {
+        const blocking =
+          sneezeInfectionChance({
+            fromPos: [now.x, now.z],
+            fromYaw: now.yaw,
+            toPos: [playerSpot.x, playerSpot.z],
+            targetMasked: false,
+            sneezerMasked: false,
+          }) > 0;
+        if (blocking)
+          nextSneeze.current = Math.min(nextSneeze.current, t + 1.2);
+      }
     }
     if (nextSneeze.current === 0) {
       nextSneeze.current = t + 8 + ((index * 13) % 22);
@@ -177,14 +212,13 @@ function Walker({ index }: { index: number }) {
           n: (walking.current.react?.n ?? 0) + 1,
         };
         holdUntil.current = t + SNEEZE_CLIP_S;
-        heldAt.current = { x: now.x, z: now.z, yaw: now.yaw };
         const dist = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
         if (dist <= 10) playSneeze(dist);
         coldDesk.onExpose?.({
           fromPos: [now.x, now.z],
           fromYaw: now.yaw,
           sneezerMasked: false,
-          severity: npcColdSeverity(npcId, hourBucket),
+          severity: sev,
         });
       }
     }

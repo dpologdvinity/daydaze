@@ -24,7 +24,14 @@ export const coldDesk: {
   forceNearestNpcSickAt: number;
   /** Dev-only toggle: shows a floating label above sick NPCs. */
   showColdLabels: boolean;
+  /** Expiry (ms) if a sick NPC recently sneezed near/on your food. */
+  contaminatedFoodUntil: number;
+  contaminatedSeverity: ColdSeverity;
   onExpose: ((event: ColdSneezeEvent) => void) | null;
+  onFoodExposed: ((severity: ColdSeverity) => void) | null;
+  onHitByNpc:
+    ((fromPos: Vec2, hasCold: boolean, severity: ColdSeverity) => void) | null;
+  onNotice: ((msg: string) => void) | null;
   onDrink: (() => void) | null;
   onSneeze: (() => void) | null;
   onDebugStart: ((severity: ColdSeverity) => void) | null;
@@ -40,7 +47,12 @@ export const coldDesk: {
   lastPlayerSneezeAt: 0,
   forceNearestNpcSickAt: 0,
   showColdLabels: false,
+  contaminatedFoodUntil: 0,
+  contaminatedSeverity: "mild",
   onExpose: null,
+  onFoodExposed: null,
+  onHitByNpc: null,
+  onNotice: null,
   onDrink: null,
   onSneeze: null,
   onDebugStart: null,
@@ -53,6 +65,9 @@ export const coldDesk: {
 
 /** NPCs the player has sneezed on this session (npcId -> infected timestamp). */
 export const infectedNpcs = new Map<string, number>();
+
+/** How many times the player has sneezed on each NPC this session. */
+export const npcSneezeCounts = new Map<string, number>();
 
 /** Live positions of mounted street walkers for dev/testing helpers. */
 export const mountedWalkers = new Map<number, { x: number; z: number }>();

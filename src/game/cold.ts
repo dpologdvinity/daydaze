@@ -121,10 +121,21 @@ function hashString(str: string): number {
 
 const rngBuf = new Uint32Array(1);
 
-/** Uniform [0, 1) roll using Web Crypto so static security checks stay clean. */
+/** Uniform [0, 1) roll using Web Crypto when available so static security checks stay clean. */
 export function coldRoll(): number {
-  globalThis.crypto.getRandomValues(rngBuf);
-  return rngBuf[0] / 4294967296;
+  const c: unknown = Reflect.get(globalThis, "crypto");
+  if (
+    typeof c === "object" &&
+    c !== null &&
+    "getRandomValues" in c &&
+    typeof c.getRandomValues === "function"
+  ) {
+    (
+      c as { getRandomValues: (arr: Uint32Array) => Uint32Array }
+    ).getRandomValues(rngBuf);
+    return rngBuf[0] / 4294967296;
+  }
+  return 0.5;
 }
 
 /** Deterministic check for whether an NPC has a cold in this hour bucket. */
@@ -416,15 +427,7 @@ export function stepCold(
     passedOut = true;
     resting = true;
     event = "passed-out";
-  } else if (
-    !resting &&
-    stage === "severe" &&
-    energy < FORCED_REST_ENERGY &&
-    !passedOut
-  ) {
-    resting = true;
-    event = "forced-rest";
-  } else if ((passedOut || resting) && energy >= WAKE_ENERGY && passedOut) {
+  } else if (passedOut && energy >= WAKE_ENERGY) {
     passedOut = false;
     resting = false;
     event = "woke-up";
@@ -510,6 +513,83 @@ export function coldLabel(cold: ColdSave, now: number): string {
   if (stage === "mild")
     return cold.resting ? "Resting (mild cold)" : "Mild cold";
   return "Feeling well";
+}
+
+export type NpcAnger = "none" | "annoyed" | "hit";
+
+/**
+ * Realistic chance an NPC gets annoyed or hits you after being sneezed on,
+ * rising sharply when point-blank or repeated.
+ */
+export function npcAngerReaction(
+  distance: number,
+  timesSneezedOn: number,
+  roll: number,
+): NpcAnger {
+  const close = distance <= 1.1;
+  const hitChance =
+    timesSneezedOn >= 3
+      ? 0.75
+      : timesSneezedOn === 2
+        ? close
+          ? 0.55
+          : 0.3
+        : close
+          ? 0.28
+          : 0.06;
+  const annoyChance = Math.min(1, hitChance + (close ? 0.5 : 0.35));
+  if (roll < hitChance) return "hit";
+  if (roll < annoyChance) return "annoyed";
+  return "none";
+}
+
+export const SNEEZE_ANNOYED_LINES: readonly string[] = [
+  "Whoa! Cover your mouth!",
+  "Seriously? Right at me?",
+  "Hey, watch where you sneeze!",
+  "Ew, turn away next time!",
+  "Do you mind? Use your elbow!",
+  "Bless you, I guess... gross.",
+  "Not cool, step back!",
+  "Come on, man, mask up!",
+  "Did you just sneeze near my face?",
+  "Keep your germs to yourself!",
+  "Yuck, grab a tissue!",
+  "Thanks, now I'm definitely washing my face.",
+];
+
+export const SNEEZE_HIT_LINES: readonly string[] = [
+  "Are you kidding me?! Get out of my face!",
+  "That's it—back off!",
+  "Sneeze on me again, see what happens!",
+  "Disgusting! Move!",
+  "You really just did that?!",
+  "Don't ever sneeze on me again!",
+  "Oh, no you didn't!",
+  "Get away from me right now!",
+  "I told you to back up!",
+  "Learn some manners!",
+];
+
+export function pickSneezeLine(kind: "annoyed" | "hit", roll: number): string {
+  const list = kind === "hit" ? SNEEZE_HIT_LINES : SNEEZE_ANNOYED_LINES;
+  const idx = Math.min(
+    list.length - 1,
+    Math.max(0, Math.floor(roll * list.length)),
+  );
+  return list[idx] ?? list[0];
+}
+
+/** Occasional stumble while walking around with a bad cold. */
+export function shouldStumble(
+  cold: ColdSave,
+  now: number,
+  moving: boolean,
+  roll: number,
+): boolean {
+  if (!moving || cold.resting || cold.passedOut) return false;
+  if (coldStage(cold, now) !== "severe") return false;
+  return roll < 0.08;
 }
 
 /** Droopy/tired eyelids from being sick or low on energy (0..0.6). */

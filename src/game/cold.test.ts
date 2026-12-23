@@ -8,6 +8,8 @@ import {
   MEDICINE_COOLDOWN_MS,
   MEDICINE_COST,
   MEDICINE_SUPPRESS_MS,
+  SNEEZE_ANNOYED_LINES,
+  SNEEZE_HIT_LINES,
   SNEEZE_INTERVAL_MILD_MS,
   SNEEZE_INTERVAL_SEVERE_MS,
   SNEEZE_MAX_DIST,
@@ -20,12 +22,14 @@ import {
   coldStage,
   drinkForCold,
   exposeToCold,
-  isForcedDown,
   markSneezed,
+  npcAngerReaction,
   npcColdSeverity,
   npcHasCold,
+  pickSneezeLine,
   setResting,
   shouldSneeze,
+  shouldStumble,
   sneezeInfectionChance,
   startColdNow,
   stepCold,
@@ -151,17 +155,16 @@ test("mild cold resolves on its own and faster with care", () => {
   assert.equal(coldStage(done.cold, end + 1000), "healthy");
 });
 
-test("severe cold drains energy, forces rest, and passing out at 0 recovers after resting", () => {
+test("severe cold drains energy and passing out at 0 recovers after resting", () => {
   const t0 = 50_000;
-  const severe = { ...startColdNow(DEFAULT_COLD, t0, "severe"), energy: 16 };
-  const forced = stepCold(severe, t0 + 2000, 2, { moving: true, inBed: false });
-  assert.equal(forced.event, "forced-rest");
-  assert.equal(forced.cold.resting, true);
-  assert.equal(isForcedDown(forced.cold, t0 + 2000), true);
-  // Cannot stand up while forced down and low on energy.
-  assert.equal(setResting(forced.cold, false, t0 + 2000).resting, true);
+  // Low energy alone does NOT force rest before hitting 0.
+  const low = { ...startColdNow(DEFAULT_COLD, t0, "severe"), energy: 12 };
+  const keptGoing = stepCold(low, t0 + 1000, 1, { moving: true, inBed: false });
+  assert.equal(keptGoing.event, null);
+  assert.equal(keptGoing.cold.resting, false);
+  assert.equal(keptGoing.cold.passedOut, false);
 
-  // Running out of energy causes pass-out.
+  // Running out of energy (0) causes pass-out.
   const almostOut = {
     ...startColdNow(DEFAULT_COLD, t0, "severe"),
     energy: 0.5,
@@ -173,6 +176,9 @@ test("severe cold drains energy, forces rest, and passing out at 0 recovers afte
   assert.equal(out.event, "passed-out");
   assert.equal(out.cold.passedOut, true);
   assert.equal(out.cold.resting, true);
+
+  // Cannot stand up while passed out and low on energy.
+  assert.equal(setResting(out.cold, false, t0 + 1000).resting, true);
 
   // Resting recovers energy until waking up.
   let cur = out.cold;
@@ -190,6 +196,22 @@ test("severe cold drains energy, forces rest, and passing out at 0 recovers afte
   assert.equal(woke, true);
   assert.equal(cur.passedOut, false);
   assert.ok(cur.energy >= WAKE_ENERGY);
+});
+
+test("npc anger escalation, handwritten sneeze lines, and severe-cold stumbling", () => {
+  assert.ok(SNEEZE_ANNOYED_LINES.length >= 10);
+  assert.ok(SNEEZE_HIT_LINES.length >= 10);
+  assert.equal(npcAngerReaction(0.7, 3, 0.5), "hit");
+  assert.equal(npcAngerReaction(0.7, 1, 0.5), "annoyed");
+  assert.equal(npcAngerReaction(2.2, 1, 0.99), "none");
+  assert.ok(SNEEZE_HIT_LINES.includes(pickSneezeLine("hit", 0.3)));
+  assert.ok(SNEEZE_ANNOYED_LINES.includes(pickSneezeLine("annoyed", 0.3)));
+
+  const t0 = 10_000;
+  const severe = startColdNow(DEFAULT_COLD, t0, "severe");
+  assert.equal(shouldStumble(severe, t0, true, 0.01), true);
+  assert.equal(shouldStumble(severe, t0, false, 0.01), false);
+  assert.equal(shouldStumble(DEFAULT_COLD, t0, true, 0.01), false);
 });
 
 test("sneezing occurs more often with severe cold and pace slows with low energy", () => {
