@@ -535,8 +535,8 @@ function buildDressing() {
   plant(b, { x: -2.1, y: 1.11, z: -2.85 }, 0.6);
   stringLights(b, [-2.6, 2.6, -2.85], [-0.4, 2.6, -2.85], 9, "#ffd8a0", 0.18);
   poster(b, { x: 1.4, y: 1.8, z: -2.93 }, 1, 0.7, 0.9, GOLD);
-  poster(b, { x: -3.93, y: 1.7, z: -0.6, ry: Math.PI / 2 }, 6, 0.6, 0.8, GOLD);
-  poster(b, { x: -3.93, y: 1.9, z: 0.6, ry: Math.PI / 2 }, 3, 0.5, 0.5, GOLD);
+  poster(b, { x: -3.93, y: 1.7, z: -1.25, ry: Math.PI / 2 }, 6, 0.6, 0.8, GOLD);
+  poster(b, { x: -3.93, y: 1.9, z: 1, ry: Math.PI / 2 }, 3, 0.5, 0.5, GOLD);
   return b.build();
 }
 

@@ -4,6 +4,7 @@
 // null when a piece does not fit.
 
 import { Panel } from "./kit/index.ts";
+import { collectionsBook } from "./Collections.tsx";
 import { useState } from "react";
 import {
   FURNITURE_CATALOG,
@@ -147,6 +148,12 @@ export function ApartmentPanel({
       </button>
       <button type="button" onClick={onShelf}>
         Practice at the shelf
+      </button>
+      <button
+        type="button"
+        onClick={() => collectionsBook.set({ open: true, tab: "Album" })}
+      >
+        Photo album
       </button>
       <fieldset>
         <legend>Furniture</legend>

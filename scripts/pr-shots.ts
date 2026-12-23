@@ -67,7 +67,7 @@ function toKebab(stem: string): string {
  */
 export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
-  "ApartmentPanel.tsx": ["apartment"],
+  "ApartmentPanel.tsx": ["apartment-photos", "apartment"],
   "CardTable.tsx": ["card-table"],
   "kit/Card.tsx": ["prize-card"],
   "ChatBar.tsx": ["hud-mobile-chat", "hud-venue-nav"],
@@ -159,6 +159,10 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  [
+    /^src\/client\/rooms\/Apartment(?:Photos)?\.tsx$/,
+    ["apartment-photos", "apartment"],
+  ],
   [
     /^(public\/models\/fair\/instant-camera\.glb|src\/client\/rooms\/amusementpark\/PhotoBooth\.tsx)$/,
     "photo-booth-exterior",

@@ -9,7 +9,7 @@ import { canvasTex } from "./shared/materials.ts";
 
 const WIDTH = 2048;
 const HEIGHT = 1536;
-const CELL = 512;
+const MAT = 36;
 
 export function ApartmentPhotos() {
   const { list } = snaps.use();
@@ -35,17 +35,23 @@ export function ApartmentPhotos() {
     let active = true;
     ctx.fillStyle = "#523142";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    list.slice(0, 12).forEach((snap, i) => {
+    const prints = list.slice(0, 12);
+    const columns = Math.max(1, Math.ceil(Math.sqrt(prints.length)));
+    const rows = Math.max(1, Math.ceil(prints.length / columns));
+    const cellWidth = WIDTH / columns;
+    const cellHeight = HEIGHT / rows;
+    prints.forEach((snap, i) => {
       const image = new Image();
       image.onload = () => {
         if (!active) return;
         const width = Math.min(
-          CELL - 36,
-          ((CELL - 36) * image.width) / image.height,
+          cellWidth - MAT,
+          ((cellHeight - MAT) * image.width) / image.height,
         );
         const height = (width * image.height) / image.width;
-        const x = (i % 4) * CELL + (CELL - width) / 2;
-        const y = Math.floor(i / 4) * CELL + (CELL - height) / 2;
+        const x = (i % columns) * cellWidth + (cellWidth - width) / 2;
+        const y =
+          Math.floor(i / columns) * cellHeight + (cellHeight - height) / 2;
         ctx.drawImage(image, x, y, width, height);
         texture.needsUpdate = true;
         invalidate();
@@ -61,7 +67,11 @@ export function ApartmentPhotos() {
     };
   }, [texture, list, invalidate, gl]);
   return (
-    <group name="apartment-photo-gallery" position={[0.28, 2.02, -2.91]}>
+    <group
+      name="apartment-photo-gallery"
+      position={[-3.92, 1.95, 0]}
+      rotation-y={Math.PI / 2}
+    >
       <mesh>
         <boxGeometry args={[1.36, 1.04, 0.035]} />
         <meshStandardMaterial
@@ -80,7 +90,7 @@ export function ApartmentPhotos() {
           className="ride-sign"
           onClick={() => collectionsBook.set({ open: true, tab: "Album" })}
         >
-          Photo album
+          View photos
         </button>
       </Html>
     </group>

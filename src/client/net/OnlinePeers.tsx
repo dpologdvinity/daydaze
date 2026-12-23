@@ -328,9 +328,8 @@ export function OnlinePeers({
   const session = onlineSession();
   const me = useMemo(() => ({ look, body }), [look, body]);
   const [peers, setPeers] = useState<Peer[]>([]);
-  // Publish the actual position after a join, and refresh stationary players
-  // periodically so a late join or a resumed room cannot retain a stale pose.
-  const sent = useRef({ x: NaN, z: NaN, yaw: NaN, action: "", at: -Infinity });
+  // Publish the actual position after a join, even for a stationary player.
+  const sent = useRef({ x: NaN, z: NaN, yaw: NaN, action: "", room });
   const [said, setSaid] = useState<
     Record<string, { text: string; at: number }>
   >({});
@@ -344,6 +343,16 @@ export function OnlinePeers({
       );
     const offs = [
       session.on("profile", () => {
+        // A hibernated room restores a player's profile before their position.
+        // Republish the last local pose when another player joins, even if the
+        // render loop is paused, then sample a fresh pose on the next frame.
+        const last = sent.current;
+        if (
+          last.room === room &&
+          session.room()?.roomId === room &&
+          Number.isFinite(last.x)
+        )
+          session.sendMove(last.x, last.z, last.yaw, last.action);
         sent.current.x = NaN;
         refresh();
       }),
@@ -363,7 +372,7 @@ export function OnlinePeers({
     ];
     refresh();
     return () => offs.forEach((off) => off());
-  }, [session]);
+  }, [session, room]);
   // bubbles fade on their own
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -382,7 +391,7 @@ export function OnlinePeers({
   // where an emote with someone began: walking off from it ends the emote
   const anchor = useRef({ x: 0, z: 0, set: false });
   const canvas = useThree((st) => st.gl.domElement);
-  useFrame(({ clock }) => {
+  useFrame(() => {
     // a passenger sits where the driver's car is (ride.ts)
     keepSeat(player);
     const s = sent.current;
@@ -485,11 +494,11 @@ export function OnlinePeers({
         Math.abs(z - s.z) < 0.01 &&
         Math.abs(yaw - s.yaw) < 0.01 &&
         action === s.action &&
-        clock.elapsedTime - s.at < 5)
+        room === s.room)
     )
       return;
     if (session.sendMove(x, z, yaw, action)) {
-      sent.current = { x, z, yaw, action, at: clock.elapsedTime };
+      sent.current = { x, z, yaw, action, room };
       // where this player is, for the browser tests (a passenger moves
       // without walking)
       canvas.dataset.spot = `${x.toFixed(1)},${z.toFixed(1)}`;

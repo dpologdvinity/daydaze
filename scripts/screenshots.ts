@@ -270,6 +270,26 @@ function inviteShot(
   };
 }
 
+/** Capture a real solo booth print in the current browser context. */
+async function takeBoothPrint(page: Page) {
+  await expect(page.getByRole("img", { name: "3D room view" })).toHaveAttribute(
+    "data-frames",
+    "10",
+    { timeout: 240_000 },
+  );
+  await page
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Photo booth" });
+  await dialog.getByRole("button", { name: "Take a solo photo" }).click();
+  await dialog
+    .getByRole("button", { name: "Ready for photo" })
+    .click({ timeout: 120_000 });
+  await expect(
+    dialog.getByRole("img", { name: "Your instant print" }),
+  ).toBeVisible({ timeout: 60_000 });
+}
+
 /** A shot of the apartment with this furniture already saved. */
 function homeShot(name: string, furniture: readonly Furniture[], cam?: string) {
   return {
@@ -2407,21 +2427,20 @@ const SHOTS: {
   {
     name: "photo-booth-print",
     query: "room=amusement-park&at=-7.9,-7.4",
+    act: takeBoothPrint,
+  },
+  {
+    name: "apartment-photos",
+    query: "room=amusement-park&at=-7.9,-7.4",
     act: async (page) => {
+      await takeBoothPrint(page);
+      await page.goto(
+        `${BASE}/?room=apartment&quality=low&still=1&cam=1.5,2.15,0,-3.92,1.95,0`,
+        { timeout: 300_000 },
+      );
       await expect(
         page.getByRole("img", { name: "3D room view" }),
-      ).toHaveAttribute("data-frames", "10", { timeout: 240_000 });
-      await page
-        .getByRole("button", { name: "Visit photo booth", exact: true })
-        .click();
-      const dialog = page.getByRole("dialog", { name: "Photo booth" });
-      await dialog.getByRole("button", { name: "Take a solo photo" }).click();
-      await dialog
-        .getByRole("button", { name: "Ready for photo" })
-        .click({ timeout: 120_000 });
-      await expect(
-        dialog.getByRole("img", { name: "Your instant print" }),
-      ).toBeVisible({ timeout: 60_000 });
+      ).toHaveAttribute("data-apartment-photos", "1", { timeout: 120_000 });
     },
   },
   {
