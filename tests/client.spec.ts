@@ -1431,6 +1431,37 @@ test("courier contact takes one deposit and starts a wanted contract", async ({
     .toBe(true);
 });
 
+test("courier phone stays visible when both model variants fail", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const failed = new Set<string>();
+  await page.route("**/models/courier/classic-phone*.glb", async (route) => {
+    await route.abort();
+    failed.add(route.request().url());
+  });
+  await page.goto(
+    `${LOW}&room=city&at=-114,-249&cam=-115,4,-255,-110,1.2,-248&debug=1`,
+  );
+  await expect.poll(() => failed.size, { timeout: 180_000 }).toBe(2);
+  await page.waitForFunction(
+    () => {
+      const probe: unknown = Reflect.get(window, "__dd");
+      if (typeof probe !== "object" || !probe) return false;
+      const scene: unknown = Reflect.get(probe, "scene");
+      if (typeof scene !== "object" || !scene) return false;
+      const find: unknown = Reflect.get(scene, "getObjectByName");
+      if (typeof find !== "function") return false;
+      const fallback: unknown = Reflect.apply(find, scene, [
+        "courier-fallback-classic-phone",
+      ]);
+      return typeof fallback === "object" && fallback !== null;
+    },
+    undefined,
+    { timeout: 180_000 },
+  );
+});
+
 test("a car low on gas fills up at a pump for coins", async ({ page }) => {
   test.setTimeout(420_000);
   const errors = collectErrors(page);

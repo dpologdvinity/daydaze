@@ -46,6 +46,18 @@ function CourierPhone({ phone }: { phone: (typeof COURIER_PHONES)[number] }) {
   });
   if (!detail) return null;
   const suffix = detail === "far" ? "-lo" : detail === "ultra" ? "-ultra" : "";
+  // Even when every GLB fails, show the solid collision footprint.
+  const fallback = (
+    <mesh name={`courier-fallback-${model}`} position={[at[0], 1.26, at[1]]}>
+      <boxGeometry
+        args={[2 * COURIER_PHONE_HALF, 2.4, 2 * COURIER_PHONE_HALF]}
+      />
+      <meshStandardMaterial
+        color={model === "classic-phone" ? "#aa2323" : "#506878"}
+        roughness={0.8}
+      />
+    </mesh>
+  );
   const prop = (name: string) => (
     <Prop
       model={name}
@@ -61,7 +73,11 @@ function CourierPhone({ phone }: { phone: (typeof COURIER_PHONES)[number] }) {
     <AssetSlot
       key={detail}
       fallback={
-        detail === "far" ? null : <AssetSlot>{prop(model + "-lo")}</AssetSlot>
+        detail === "far" ? (
+          fallback
+        ) : (
+          <AssetSlot fallback={fallback}>{prop(model + "-lo")}</AssetSlot>
+        )
       }
     >
       {prop(model + suffix)}
