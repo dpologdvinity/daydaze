@@ -1,7 +1,16 @@
 // Home cooking consumes harvested farm and garden groceries only after a
 // complete recipe attempt. The permanent recipe journal tracks mastery.
-import { isCropId, type FarmSave } from "./farm.ts";
-import { isGardenCropId, type GardenSave } from "./garden.ts";
+import {
+  HOBBY_HISTORY_LIMIT,
+  confirmHistory,
+  type HobbyReceipt,
+} from "./progression/hobbyHistory.ts";
+import { isCropId, type CropId, type FarmSave } from "./farm.ts";
+import {
+  isGardenCropId,
+  type GardenCropId,
+  type GardenSave,
+} from "./garden.ts";
 import { isRecord, typedKeys } from "./typed.ts";
 
 export type Ingredient =
@@ -63,13 +72,15 @@ export type RecipeId = keyof typeof RECIPES;
 export const RECIPE_IDS = typedKeys(RECIPES);
 
 type RecipeRecord = { completed: number; best: number };
-type CompletedRecipe = {
-  id: string;
+type RecipeMaterials = {
+  farm: [CropId, number][];
+  garden: [GardenCropId, number][];
+};
+type CompletedRecipe = HobbyReceipt & {
   recipe: RecipeId;
   score: number;
-  sequence: number;
+  materials?: RecipeMaterials;
 };
-const HISTORY_LIMIT = 128;
 export type CookingSave = {
   records: Partial<Record<RecipeId, RecipeRecord>>;
   sequence: number;
@@ -116,7 +127,7 @@ export function cleanCooking(value: unknown): CookingSave {
   const last = value.last;
   const history: CompletedRecipe[] = [];
   if (Array.isArray(value.history))
-    for (const entry of value.history.slice(-HISTORY_LIMIT)) {
+    for (const entry of value.history.slice(-HOBBY_HISTORY_LIMIT)) {
       if (
         !isRecord(entry) ||
         !validId(entry.id) ||
@@ -130,11 +141,14 @@ export function cleanCooking(value: unknown): CookingSave {
         history.some((prior) => prior.id === entry.id)
       )
         continue;
+      const materials = cleanRecipeMaterials(entry.materials, entry.recipe);
       history.push({
         id: entry.id,
         recipe: entry.recipe,
         score: entry.score,
         sequence: entry.sequence,
+        ...(entry.confirmed === true ? { confirmed: true } : {}),
+        ...(materials ? { materials } : {}),
       });
     }
   return {
@@ -150,6 +164,47 @@ export function cleanCooking(value: unknown): CookingSave {
         ? { id: last.id, recipe: last.recipe, score: last.score }
         : null,
   };
+}
+
+function cleanCosts<T extends string>(
+  value: unknown,
+  isId: (value: unknown) => value is T,
+): [T, number][] | null {
+  if (!Array.isArray(value)) return null;
+  const result: [T, number][] = [];
+  for (const entry of value) {
+    if (
+      !Array.isArray(entry) ||
+      entry.length !== 2 ||
+      !isId(entry[0]) ||
+      typeof entry[1] !== "number" ||
+      !Number.isSafeInteger(entry[1]) ||
+      entry[1] <= 0 ||
+      entry[1] > 3 ||
+      result.some(([id]) => id === entry[0])
+    )
+      return null;
+    result.push([entry[0], entry[1]]);
+  }
+  return result;
+}
+function cleanRecipeMaterials(
+  value: unknown,
+  recipe: RecipeId,
+): RecipeMaterials | undefined {
+  if (!isRecord(value)) return undefined;
+  const farm = cleanCosts(value.farm, isCropId);
+  const garden = cleanCosts(value.garden, isGardenCropId);
+  if (!farm || !garden) return undefined;
+  const expected = new Map<Ingredient, number>(recipeIngredients(recipe));
+  for (const [ingredient, amount] of [...farm, ...garden]) {
+    const left = (expected.get(ingredient) ?? 0) - amount;
+    if (left < 0) return undefined;
+    expected.set(ingredient, left);
+  }
+  return [...expected.values()].every((left) => left === 0)
+    ? { farm, garden }
+    : undefined;
 }
 
 type Pantry = { farm: FarmSave; garden: GardenSave };
@@ -221,14 +276,19 @@ export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
   const ingredients = recipeIngredients(run.recipe);
   const groceries = { ...save.farm.groceries };
   const produce = { ...save.garden.produce };
+  const materials: RecipeMaterials = { farm: [], garden: [] };
   for (const [ingredient, amount] of ingredients) {
     let left = amount;
     if (isCropId(ingredient)) {
       const used = Math.min(left, groceries[ingredient]);
       groceries[ingredient] -= used;
+      if (used > 0) materials.farm.push([ingredient, used]);
       left -= used;
     }
-    if (isGardenCropId(ingredient)) produce[ingredient] -= left;
+    if (isGardenCropId(ingredient) && left > 0) {
+      produce[ingredient] -= left;
+      materials.garden.push([ingredient, left]);
+    }
   }
   return {
     ...save,
@@ -251,8 +311,9 @@ export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
           recipe: run.recipe,
           score: run.score,
           sequence: save.cooking.sequence + 1,
+          ...(ingredients.length ? { materials } : {}),
         },
-      ].slice(-HISTORY_LIMIT),
+      ].slice(-HOBBY_HISTORY_LIMIT),
     },
   };
 }
@@ -284,6 +345,7 @@ export function mergeCookingRecords(
 export function mergeCookingSave<T extends Pantry & { cooking: CookingSave }>(
   base: T,
   incoming: CookingSave,
+  known?: (id: string) => boolean,
 ): T {
   if (!incoming.history?.length) {
     const cooking = mergeCookingRecords(base.cooking, incoming);
@@ -293,7 +355,7 @@ export function mergeCookingSave<T extends Pantry & { cooking: CookingSave }>(
   const oldest = base.cooking.sequence - (base.cooking.history?.length ?? 0);
   for (const entry of incoming.history) {
     if (
-      entry.sequence <= oldest ||
+      (known ? known(entry.id) : entry.sequence <= oldest) ||
       merged.cooking.history?.some((done) => done.id === entry.id)
     )
       continue;
@@ -305,7 +367,10 @@ export function mergeCookingSave<T extends Pantry & { cooking: CookingSave }>(
       step: RECIPES[entry.recipe].steps.length,
     });
   }
-  return merged;
+  const history = confirmHistory(merged.cooking.history, incoming.history);
+  return history === merged.cooking.history
+    ? merged
+    : { ...merged, cooking: { ...merged.cooking, history } };
 }
 
 /** Detect an upload originating before a receipt the cloud already accepted. */
@@ -319,4 +384,66 @@ export function missingCookingRuns(
       entry.sequence > checkpoint &&
       !incoming.history?.some((candidate) => candidate.id === entry.id),
   );
+}
+
+function newRecipeReceipts(
+  base: CookingSave,
+  incoming: CookingSave,
+  known?: (id: string) => boolean,
+): CompletedRecipe[] {
+  const checkpoint = base.sequence - (base.history?.length ?? 0);
+  return (incoming.history ?? []).filter(
+    (entry) =>
+      !(known ? known(entry.id) : entry.sequence <= checkpoint) &&
+      !base.history?.some((prior) => prior.id === entry.id),
+  );
+}
+
+/** Undo only the incoming branch's unmatched recipe consumption before a
+ * material conflict is replayed against the cloud journal. */
+export function refundCookingRuns<T extends Pantry>(
+  save: T,
+  stored: CookingSave,
+  incoming: CookingSave,
+  known?: (id: string) => boolean,
+): T {
+  const groceries = { ...save.farm.groceries };
+  const produce = { ...save.garden.produce };
+  for (const entry of newRecipeReceipts(stored, incoming, known)) {
+    for (const [crop, amount] of entry.materials?.farm ?? [])
+      groceries[crop] += amount;
+    for (const [crop, amount] of entry.materials?.garden ?? [])
+      produce[crop] += amount;
+  }
+  return {
+    ...save,
+    farm: { ...save.farm, groceries },
+    garden: { ...save.garden, produce },
+  };
+}
+
+/** Re-apply the cloud's unmatched costs to the restored incoming pantry. */
+export function subtractCookingRuns<T extends Pantry>(
+  save: T,
+  stored: CookingSave,
+  incoming: CookingSave,
+): T {
+  const groceries = { ...save.farm.groceries };
+  const produce = { ...save.garden.produce };
+  for (const entry of newRecipeReceipts(incoming, stored))
+    for (const [ingredient, amount] of recipeIngredients(entry.recipe)) {
+      let left = amount;
+      if (isCropId(ingredient)) {
+        const used = Math.min(left, groceries[ingredient]);
+        groceries[ingredient] -= used;
+        left -= used;
+      }
+      if (isGardenCropId(ingredient))
+        produce[ingredient] = Math.max(0, produce[ingredient] - left);
+    }
+  return {
+    ...save,
+    farm: { ...save.farm, groceries },
+    garden: { ...save.garden, produce },
+  };
 }

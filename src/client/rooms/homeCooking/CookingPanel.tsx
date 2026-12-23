@@ -17,7 +17,8 @@ import {
 } from "../../../game/cooking.ts";
 import type { SaveV1 } from "../../../game/save.ts";
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
-import { account } from "../../net/account.ts";
+import { historyFull } from "../../../game/progression/hobbyHistory.ts";
+import { account, accountHobby } from "../../net/account.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { RecipeRecords } from "../../ui/RecipeRecords.tsx";
 import { cookingDisplay } from "./display.ts";
@@ -48,13 +49,14 @@ export function CookingPanel({
     cookingDisplay.set({ recipe });
     return () => cookingDisplay.set({ recipe: null });
   }, [recipe]);
+  const full = historyFull(save.cooking.history, accountHobby(save));
   const [run, setRun] = useState<CookingRun | null>(null);
   const active = useRef<CookingRun | null>(null);
   const owner = useRef<{ name: string; accountId: string | undefined } | null>(
     null,
   );
   const start = () => {
-    if (!canCook(save, recipe)) return;
+    if (!canCook(save, recipe) || full) return;
     const next = beginRecipe(save.cooking, recipe, crypto.randomUUID());
     owner.current = { name: save.name, accountId: account.get().me?.id };
     active.current = next;
@@ -168,11 +170,16 @@ export function CookingPanel({
           <button
             className="game-main"
             type="button"
-            disabled={!canCook(save, recipe)}
+            disabled={!canCook(save, recipe) || full}
             onClick={start}
           >
             Start cooking
           </button>
+          {full && (
+            <p role="status">
+              Reconnect to save your completed recipes before cooking again.
+            </p>
+          )}
           <RecipeRecords cooking={save.cooking} />
         </>
       )}

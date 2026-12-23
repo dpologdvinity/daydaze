@@ -10,17 +10,19 @@ import {
   type PetShow,
   type Trick,
 } from "../../../game/petTraining.ts";
+import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { account } from "../../net/account.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { PetTrainingRecord } from "../../ui/PetTrainingRecord.tsx";
 import { cuePet, petDesk, type ShowEntry } from "./petDesk.ts";
 
 export function PetShowPanel(): JSX.Element {
-  const { pet, name, complete } = petDesk.use();
+  const { pet, name, complete, accountBound } = petDesk.use();
+  const full = historyFull(pet?.training.showHistory, accountBound);
   const [show, setShow] = useState<PetShow | null>(null);
   const current = useRef<ShowEntry | null>(null);
   const start = () => {
-    if (!pet || !complete) return;
+    if (!pet || !complete || full) return;
     const next = beginPetShow(pet.training, Date.now(), crypto.randomUUID());
     current.current = {
       show: next,
@@ -97,11 +99,17 @@ export function PetShowPanel(): JSX.Element {
                 </p>
               )}
               <PetTrainingRecord pet={pet} />
+              {full && (
+                <p role="status">
+                  Reconnect to save your completed shows before entering
+                  another.
+                </p>
+              )}
               <button
                 className="game-main"
                 type="button"
                 onClick={start}
-                disabled={!complete}
+                disabled={!complete || full}
               >
                 {show ? "Enter again" : "Enter free show"}
               </button>

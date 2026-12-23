@@ -38,7 +38,7 @@ import { listenForRaces } from "./net/raceFriend.ts";
 import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
-import { account } from "./net/account.ts";
+import { account, accountHobby } from "./net/account.ts";
 import { useMuseumDonations } from "./rooms/museum/useMuseumDonations.ts";
 import { useCityFinds } from "./city/useCityFinds.ts";
 import { useCrafting } from "./rooms/crafting/useCrafting.ts";
@@ -619,8 +619,13 @@ export function App() {
   }, []);
   // the Zoo's adoption panel reads the saved pet and changes it through `act`
   useEffect(
-    () => petDesk.set({ pet: save.pet, name: save.name }),
-    [save.pet, save.name],
+    () =>
+      petDesk.set({
+        pet: save.pet,
+        name: save.name,
+        accountBound: accountHobby(save),
+      }),
+    [save.pet, save.name, save.hobbyCoins, me?.id],
   );
   usePetShowCompletion(save, latest, setSave);
   useEffect(
@@ -942,7 +947,12 @@ export function App() {
               name={save.name}
               look={save.look}
               inCity={here.room === "city"}
-              onName={(name) => setSave((s) => ({ ...s, name }))}
+              onName={(name) =>
+                setSave((s) => ({
+                  ...s,
+                  name: me && !me.isGuest ? me.name : name,
+                }))
+              }
               onLook={setLook}
               onCustomize={() => setPanelOpen(true)}
               onDone={() => setSave((s) => ({ ...s, onboarded: true }))}
