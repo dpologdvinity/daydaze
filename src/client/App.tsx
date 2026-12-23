@@ -86,6 +86,7 @@ import {
 } from "../game/save.ts";
 import { earn, spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
+import { failCourier } from "../game/city/courier.ts";
 import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
@@ -266,6 +267,9 @@ const CityEventPopup = lazy(() =>
     default: m.CityEventPopup,
   })),
 );
+const CourierHud = lazy(() =>
+  import("./city/CourierHud.tsx").then((m) => ({ default: m.CourierHud })),
+);
 
 /** The first-visit walkthrough and its starter looks: first visits only. */
 const Onboarding = lazy(() =>
@@ -384,10 +388,18 @@ export function App() {
     };
   }, []);
   const previousCoins = useRef(save.coins);
+  const previousCourier = useRef(save.courier.run);
   useEffect(() => {
-    if (save.coins > previousCoins.current) void playSoundFile("coin");
+    const delivered =
+      previousCourier.current &&
+      !save.courier.run &&
+      save.courier.result === "delivered";
+    // Courier delivery has its own cash and success recordings.
+    if (save.coins > previousCoins.current && !delivered)
+      void playSoundFile("coin");
     previousCoins.current = save.coins;
-  }, [save.coins]);
+    previousCourier.current = save.courier.run;
+  }, [save.coins, save.courier.run, save.courier.result]);
 
   const [here, setHere] = useState(() => {
     // a sentence still running resumes in the cell block
@@ -395,7 +407,11 @@ export function App() {
     // new players (and returning ones) start out on Downtown's square
     // a sentence can't be skipped with ?room=
     const asked = jailed ? "jail" : (flags.room ?? flags.join?.room ?? "city");
-    const room = mayEnter(asked, ADULT_OK) ? asked : "city";
+    // Resume a saved contract in the city even when an old room link was used.
+    const room =
+      (!jailed && save.courier.run) || !mayEnter(asked, ADULT_OK)
+        ? "city"
+        : asked;
     return visit(room, (room === asked && flags.at) || ROOMS[room].spawn);
   });
   // online play (?online=1): be in the same room as everyone else here,
@@ -501,6 +517,7 @@ export function App() {
       }
       if (traveling.current) return false;
       traveling.current = true;
+      if (here.room === "city") setSave((s) => failCourier(s, "abandoned"));
       void playSoundFile("door");
       setFading(true);
       window.setTimeout(() => {
@@ -510,7 +527,7 @@ export function App() {
       }, FADE_MS);
       return true;
     },
-    [],
+    [here.room],
   );
 
   // following a party leader through a door; a sentence in the cells
@@ -795,7 +812,7 @@ export function App() {
     const { store } = arrest.caught;
     const { penalty } = arrest;
     setSave((s) => ({
-      ...s,
+      ...failCourier(s, "seized"),
       crime: recordCaught(s.crime, store.id, now, penalty),
       jail: jailAfterArrest(now, penalty) ?? s.jail,
       // the fine takes what the player has, up to the fine
@@ -823,7 +840,7 @@ export function App() {
       if (traveling.current) return false;
       releaseControls();
       driving.request = "leave";
-      setSave((s) => ({ ...s, jail }));
+      setSave((s) => ({ ...failCourier(s, "seized"), jail }));
       travel("jail", ROOMS.jail.spawn);
       return true;
     };
@@ -1095,6 +1112,16 @@ export function App() {
         <LazyPanel>
           <WantedHud inCity={here.room === "city"} />
         </LazyPanel>
+        {(here.room === "city" || save.courier.run || save.courier.result) && (
+          <LazyPanel>
+            <CourierHud
+              save={save}
+              setSave={setSave}
+              inCity={here.room === "city"}
+              fading={fading}
+            />
+          </LazyPanel>
+        )}
         {here.room === "city" && ONLINE && (
           <LazyPanel>
             <CityNews />
