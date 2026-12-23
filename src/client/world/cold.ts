@@ -6,6 +6,7 @@ import {
   type ColdSave,
   type ColdSeverity,
 } from "../../game/cold.ts";
+import type { ArgSide } from "../../game/coldArgs.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { playerSpot } from "./playerSpot.ts";
 
@@ -24,8 +25,12 @@ export const coldDesk: {
   forceNearestNpcSickAt: number;
   /** Dev-only toggle: shows a floating label above sick NPCs. */
   showColdLabels: boolean;
-  /** The player's last sneeze went into a tissue: it spreads nothing. */
+  /** The player's last sneeze went into a tissue or elbow: it spreads nothing. */
   lastSneezeCovered: boolean;
+  /** End time (ms) of the current sneeze build-up window, or 0. */
+  sneezeBuildUpUntil: number;
+  /** Whether the player covered the pending build-up sneeze. */
+  pendingSneezeCovered: boolean;
   /** Expiry (ms) if a sick NPC recently sneezed near/on your food. */
   contaminatedFoodUntil: number;
   contaminatedSeverity: ColdSeverity;
@@ -34,6 +39,14 @@ export const coldDesk: {
   onHitByNpc:
     ((fromPos: Vec2, hasCold: boolean, severity: ColdSeverity) => void) | null;
   onNotice: ((msg: string) => void) | null;
+  onStartArg:
+    | ((
+        side: ArgSide,
+        fromPos: Vec2,
+        npcHasCold: boolean,
+        npcSeverity: ColdSeverity,
+      ) => void)
+    | null;
   onDrink: (() => void) | null;
   onSneeze: (() => void) | null;
   onDebugStart: ((severity: ColdSeverity) => void) | null;
@@ -52,12 +65,15 @@ export const coldDesk: {
   forceNearestNpcSickAt: 0,
   showColdLabels: false,
   lastSneezeCovered: false,
+  sneezeBuildUpUntil: 0,
+  pendingSneezeCovered: false,
   contaminatedFoodUntil: 0,
   contaminatedSeverity: "mild",
   onExpose: null,
   onFoodExposed: null,
   onHitByNpc: null,
   onNotice: null,
+  onStartArg: null,
   onDrink: null,
   onSneeze: null,
   onDebugStart: null,

@@ -15,6 +15,7 @@ import {
   TISSUE_MAX,
   type ColdSave,
 } from "../../game/cold.ts";
+import { coldDesk } from "../world/cold.ts";
 import { Panel } from "./kit/index.ts";
 
 export function ColdHud({
@@ -65,11 +66,14 @@ export function ColdHud({
     now - cold.lastMedicineAt < MEDICINE_COOLDOWN_MS;
   const energy = Math.round(cold.energy);
   const eased = symptomsSuppressed(cold, now);
+  const buildingUp = now < coldDesk.sneezeBuildUpUntil;
 
   return (
     <Panel title="Health" className="home-panel injury-hud" aria-label="Health">
       <p role="status" aria-live="polite">
-        {coldLabel(cold, now)}
+        {buildingUp && !coldDesk.pendingSneezeCovered
+          ? "Achoo building up — cover it!"
+          : coldLabel(cold, now)}
         {leftMs > 0 ? ` — ${Math.ceil(leftMs / 60_000)}m left` : ""}
         {eased
           ? " (symptoms eased by medicine)"
@@ -81,6 +85,17 @@ export function ColdHud({
         Energy: {energy}%{cold.masked ? " · Mask on" : ""}
       </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+        {buildingUp && !coldDesk.pendingSneezeCovered && (
+          <button
+            type="button"
+            onClick={() => {
+              coldDesk.pendingSneezeCovered = true;
+              coldDesk.onNotice?.("You covered your sneeze just in time!");
+            }}
+          >
+            Cover sneeze!
+          </button>
+        )}
         <button
           type="button"
           disabled={cold.tissues < 1 || tissueReady(cold, now)}

@@ -53,6 +53,8 @@ import {
 import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
 import { ColdHud } from "./ui/ColdHud.tsx";
+import { SneezeArgHud } from "./ui/SneezeArgHud.tsx";
+import { startSneezeArg, type SneezeArg } from "../game/coldArgs.ts";
 import { InjuryHud } from "./ui/InjuryHud.tsx";
 import {
   DEFAULT_COLD,
@@ -449,6 +451,7 @@ export function App() {
   // Fade out, swap rooms behind the curtain, then fade back in.
   // a short line about a shut door, such as an 18+ venue's
   const [notice, setNotice] = useState<string | null>(null);
+  const [sneezeArg, setSneezeArg] = useState<SneezeArg | null>(null);
   useEffect(() => {
     if (!notice) return;
     const id = window.setTimeout(() => setNotice(null), 4000);
@@ -526,8 +529,17 @@ export function App() {
       });
     };
     coldDesk.onNotice = (msg) => setNotice(msg);
+    coldDesk.onStartArg = (side, fromPos, npcHasCold, npcSeverity) =>
+      setSneezeArg((cur) =>
+        cur && !cur.done
+          ? cur
+          : startSneezeArg(side, fromPos, npcHasCold, npcSeverity, coldRoll()),
+      );
     coldDesk.onTissue = () =>
       setSave((s) => {
+        if (Date.now() < coldDesk.sneezeBuildUpUntil) {
+          coldDesk.pendingSneezeCovered = true;
+        }
         const next = grabTissue(s.cold, Date.now());
         if (!next) {
           setNotice(s.cold.tissues < 1 ? "No tissues left." : "Tissue ready.");
@@ -600,6 +612,7 @@ export function App() {
       coldDesk.onFoodExposed = null;
       coldDesk.onHitByNpc = null;
       coldDesk.onNotice = null;
+      coldDesk.onStartArg = null;
       coldDesk.onTissue = null;
       coldDesk.onBuyTissues = null;
       coldDesk.onDrink = null;
@@ -633,17 +646,20 @@ export function App() {
           msg = "You caught your breath and can get back up.";
         }
         if (!cold.resting && shouldSneeze(cold, now, coldRoll)) {
-          if (coldRoll() < 0.45) {
+          if (coldRoll() < 0.8) {
             playSneezeBuildUp(0);
-            msg = "Achoo...";
-            const covered = tissueReady(cold, now);
+            coldDesk.sneezeBuildUpUntil = now + 1800;
+            coldDesk.pendingSneezeCovered = tissueReady(cold, now);
+            msg = "Achoo... cover it!";
             window.setTimeout(() => {
+              coldDesk.sneezeBuildUpUntil = 0;
               if (react("sneeze")) {
-                coldDesk.lastSneezeCovered = covered;
+                coldDesk.lastSneezeCovered = coldDesk.pendingSneezeCovered;
+                coldDesk.pendingSneezeCovered = false;
                 coldDesk.lastPlayerSneezeAt = Date.now();
                 playSneeze(0);
               }
-            }, 800);
+            }, 1800);
             return { ...s, cold: markSneezed(cold, now) };
           }
           if (react("sneeze")) {
@@ -1231,6 +1247,22 @@ export function App() {
             });
           }}
         />
+        {sneezeArg && (
+          <SneezeArgHud
+            arg={sneezeArg}
+            onUpdate={(next) => {
+              setSneezeArg(next);
+              if (next.done === "hit") {
+                coldDesk.onHitByNpc?.(
+                  next.fromPos,
+                  next.npcHasCold,
+                  next.npcSeverity,
+                );
+              }
+            }}
+            onClose={() => setSneezeArg(null)}
+          />
+        )}
         <ColdHud
           cold={save.cold}
           hospital={here.room === "hospital"}
