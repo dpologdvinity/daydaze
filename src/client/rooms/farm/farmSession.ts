@@ -18,6 +18,7 @@ import {
 import { earn, spend } from "../../../game/wallet.ts";
 import { createStore } from "../shared/store.ts";
 import { doWork } from "../shared/game3d/workClip.ts";
+import { playSoundFile } from "../../../audio/soundFiles.ts";
 
 type FarmCoins = { farm: FarmSave; coins: number };
 
@@ -69,12 +70,14 @@ export function useFarmState() {
 
   const harvest = (
     plotIndex: number,
-  ): { crop: CropId; yieldCount: number } | null => {
-    const res = harvestPlot(farm, plotIndex, Date.now());
+  ): { crop: CropId; yieldCount: number; rare: boolean } | null => {
+    const current = farmDesk.get();
+    const res = harvestPlot(current.farm, plotIndex, Date.now());
     if (!res) return null;
-    commit({ coins, farm: res.farm });
+    commit({ coins: current.coins, farm: res.farm });
     doWork("farm-harvest");
-    return { crop: res.crop, yieldCount: res.yieldCount };
+    if (res.rare) void playSoundFile("crop-rare", 0.5);
+    return { crop: res.crop, yieldCount: res.yieldCount, rare: res.rare };
   };
 
   const sell = (crop: CropId, count: number): number | null => {

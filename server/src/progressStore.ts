@@ -7,8 +7,7 @@ import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
-import { eligibleMuseumItems } from "../../src/game/museumDonations.ts";
-import { mergeFindRecords } from "../../src/game/progression/hobbyMilestones.ts";
+import { mergeHobbyRecords } from "../../src/game/progression/hobbyMilestones.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
   applyHobbyMilestones,
@@ -425,7 +424,7 @@ export async function ladderBoard(
   };
 }
 
-/** Account save upload. New city find records, paid claims and XP share the
+/** Account save upload. New crop records, paid claims and XP share the
  * progress revision, so simultaneous saves keep both permanent discoveries.
  * Ordinary uploads keep their previous last-writer behavior for other fields,
  * but retry if a hobby or progress write changed the revision under them. */
@@ -446,16 +445,11 @@ export async function persistAccountSave(
     const stored =
       typeof row?.data === "string" ? loadSave(row.data, name) : null;
     if (hobbiesOnly && !stored) return "busy";
-    const eligible = new Set(eligibleMuseumItems(save).map((item) => item.id));
-    const validated = {
-      ...save,
-      donations: save.donations.filter((id) => eligible.has(id)),
-    };
     const combined = stored
       ? hobbiesOnly
-        ? mergeFindRecords(stored, validated)
-        : mergeFindRecords(validated, stored)
-      : validated;
+        ? mergeHobbyRecords(stored, save)
+        : mergeHobbyRecords(save, stored)
+      : mergeHobbyRecords(save, save);
     const paid = applyHobbyMilestones(from.state, combined);
     const owned = { ...combined, progression: progressionOf(paid.state) };
     if (

@@ -41,3 +41,20 @@ test("rare certificates are issued for actual hobby discoveries", () => {
     "harvest:farm:carrot",
   ]);
 });
+
+test("rare donations survive canonical save loading after the hobby journals merge", () => {
+  const save = createDefaultSave("Guest");
+  save.fishJournal = { marina: { "Sunset marlin": 15 } };
+  save.farm.mastery.carrot = { harvests: 1, rare: 1 };
+  const donated = payHobbyMilestones(
+    donateItem(
+      donateItem(save, "fish:marina:Sunset marlin"),
+      "harvest:farm:carrot",
+    ),
+  );
+  const restored = loadSave(serializeSave(donated), save.name);
+  assert.deepEqual(restored.donations, donated.donations);
+  assert.equal(restored.progression.xp.fame, 40);
+  assert.equal(restored.progression.xp.hustle, 70);
+  assert.equal(payHobbyMilestones(restored), restored);
+});

@@ -76,6 +76,9 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
   haunted: "street",
   "reef-dive": "fame",
   pottery: "hustle",
+  crafting: "hustle",
+  "home-cooking": "hustle",
+  "pet-show": "fame",
 };
 const GRADE_XP: Record<PayGrade, number> = { C: 25, B: 45, A: 70, S: 100 };
 const BEST_XP = 25;
@@ -250,7 +253,7 @@ export function rewardSteal(s: SaveV1, id: string, storeId: string): SaveV1 {
   return owned ? next : rewardXp(next, "street", LIFT_XP);
 }
 
-/** Permanent city find rewards paid to a guest's own save. The account version
+/** Permanent hobby rewards paid to a guest's own save. The account version
  * runs against the server's claim list when the player uploads their save. */
 export function payHobbyMilestones(save: SaveV1): SaveV1 {
   const earned = earnedHobbyMilestones(save).filter(

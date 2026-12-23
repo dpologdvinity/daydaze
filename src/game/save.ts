@@ -7,6 +7,7 @@ import { cleanPots, type FiredPot } from "./pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
+import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
@@ -40,7 +41,9 @@ import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
 import { cleanMuseumDonations } from "./museumDonations.ts";
 import { cleanFinds } from "./city/finds.ts";
-import { mergeFindRecords } from "./progression/hobbyMilestones.ts";
+import { cleanCrafts, EMPTY_CRAFTS, type CraftSave } from "./crafting.ts";
+import { cleanCooking, EMPTY_COOKING, type CookingSave } from "./cooking.ts";
+import { mergeHobbyRecords } from "./progression/hobbyMilestones.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
@@ -119,14 +122,20 @@ export type SaveV1 = {
   pet: PetSave | null;
   /** Sunny Acres Farm plot state, harvested produce and animal interactions. */
   farm: FarmSave;
+  /** Permanent home cooking recipe records. */
+  cooking: CookingSave;
   /** Latest fired Clay Day piece (mirrors newest entry in `pots`). */
   pottery: FiredPot | null;
   /** Fired Clay Day pieces displayed at home, newest last. */
   pots: FiredPot[];
+  /** Handcrafted keepsakes and their permanent mastery records. */
+  crafts: CraftSave;
   /** Pots consigned at Gallery 44 and the daily collection ledger. */
   consigned: ConsignedSave;
   /** Fishing contest history (last 8 windows) and trophy latch. */
   contests: ContestsSave;
+  /** Heaviest landed fish by species and fishing spot. */
+  fishJournal: FishJournal;
   bouquet: Bouquet | null;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
@@ -187,10 +196,13 @@ export function createDefaultSave(name: string): SaveV1 {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -295,12 +307,15 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     sets: cleanSets(save.get("sets")),
     pet: validatePet(save.get("pet")),
     farm: cleanFarm(save.get("farm")),
+    cooking: cleanCooking(save.get("cooking")),
     ...(() => {
       const pots = cleanPots(save.get("pots"), save.get("pottery"));
       return { pottery: pots.at(-1) ?? null, pots };
     })(),
+    crafts: cleanCrafts(save.get("crafts")),
     consigned: cleanConsigned(save.get("consigned")),
     contests: cleanContests(save.get("contests")),
+    fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),
@@ -324,7 +339,7 @@ export function adoptStoredSave(
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
   return stored.name === current.name
-    ? mergeFindRecords(stored, current)
+    ? mergeHobbyRecords(stored, current)
     : stored;
 }
 

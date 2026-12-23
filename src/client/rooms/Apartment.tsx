@@ -42,6 +42,7 @@ import {
   type FloorGroup,
 } from "../../game/home/uses.ts";
 import type { Player } from "../world/PlayerController.tsx";
+import { CookingDisplay } from "./homeCooking/CookingDisplay.tsx";
 import { HomeUses } from "./HomeUses.tsx";
 import { onlineSession } from "../net/session.ts";
 import { useCarry } from "./useCarry.tsx";
@@ -128,6 +129,7 @@ export function Apartment({
       ))}
       <FurnitureGlows furniture={standing.furniture} off={off} />
       <HomeUses player={player} home={standing} />
+      <CookingDisplay furniture={standing.furniture} />
       {carry.scene}
       {/* a window on the back wall, showing the sky at the city hour */}
       <mesh position={[-1.5, 1.7, -2.93]}>

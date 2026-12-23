@@ -147,6 +147,12 @@ export function freshState(): ProgressState {
  */
 export function isPlausibleScore(game: PrizeGame, score: number): boolean {
   if (!Number.isFinite(score) || Math.abs(score) >= 1e7) return false;
+  if (game === "crafting")
+    return Number.isInteger(score) && score >= 70 && score <= 100;
+  if (game === "home-cooking")
+    return score >= 0 && score <= 100 && score % 25 === 0;
+  if (game === "pet-show")
+    return Number.isInteger(score) && score >= 0 && score <= 100;
   const { grades, lower } = PRIZE_TABLES[game];
   const [top] = grades;
   if (!lower) return score >= 0 && score <= top * PLAUSIBLE_FACTOR;

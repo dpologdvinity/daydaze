@@ -2,6 +2,7 @@
 // sale chime, kept apart from worldSounds.ts so they stay small and lazy-loadable.
 
 import { sfx } from "./worldSounds.ts";
+import { playSoundFile } from "./soundFiles.ts";
 
 /** Marina Derby horn: a warm two-blast brassy foghorn (two detuned sawtooth
  * oscillators through a lowpass filter). Returns false without Web Audio. */
@@ -66,5 +67,19 @@ export function playSaleChime(): boolean {
       osc.stop(at + hold + 0.02);
     }
   }
+  return true;
+}
+
+/** Fresh field recordings for successful garden chores. */
+export function playGardenChore(
+  move: "farm-plant" | "farm-water" | "farm-harvest",
+): boolean {
+  if (!sfx()) return false;
+  const sound = {
+    "farm-plant": "crop-plant",
+    "farm-water": "crop-water",
+    "farm-harvest": "crop-harvest",
+  } as const;
+  void playSoundFile(sound[move], 0.65);
   return true;
 }

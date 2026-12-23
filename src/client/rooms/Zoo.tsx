@@ -6,11 +6,19 @@
 // SafariTracker feeds the player's view to it each frame.
 
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+} from "react";
 import * as THREE from "three";
 import { ROOMS } from "../../game/rooms.ts";
 import {
   BOUNDS,
+  PET_SHOW_DISPLAY,
   FARM_ANIMALS,
   FENCE_SPOTS,
   FLAMINGOS,
@@ -28,6 +36,11 @@ import {
   type Rect,
 } from "../../game/zoo.ts";
 import { surface } from "../city/worldTexture.ts";
+import {
+  staticAssetDetail,
+  type StaticAssetDetail,
+} from "../../game/graphics.ts";
+import { useQuality } from "../world/quality.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Batch } from "./shared/batch.ts";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
@@ -296,6 +309,67 @@ const KEEPER_LOOK: Look = {
   shadow: "#ffb02e",
 };
 
+const TROPHY_MODELS: Record<StaticAssetDetail, string> = {
+  low: "pet-trophy",
+  medium: "pet-trophy-medium",
+  high: "pet-trophy-high",
+};
+
+/** The prize display uses the full sculpt and texture maps when viewed close. */
+function PetShowDisplay() {
+  const group = useRef<THREE.Group>(null);
+  const center = useMemo(() => new THREE.Vector3(), []);
+  const quality = useQuality();
+  const [detail, setDetail] = useState<StaticAssetDetail>("low");
+  const active = useRef<StaticAssetDetail>("low");
+  useFrame(({ camera }) => {
+    if (!group.current) return;
+    group.current.getWorldPosition(center);
+    const next = staticAssetDetail(
+      quality,
+      camera.position.distanceToSquared(center),
+    );
+    if (next === active.current) return;
+    active.current = next;
+    setDetail(next);
+  });
+  const trophy = (name: string) => (
+    <Prop
+      model={name}
+      dir="zoo"
+      width={0.462}
+      depth={0.4438}
+      height={0.55}
+      position={[0, 0.8, 0]}
+    />
+  );
+  return (
+    <group ref={group} position={[PET_SHOW_DISPLAY[0], 0, PET_SHOW_DISPLAY[1]]}>
+      <mesh position={[0, 0.4, 0]}>
+        <boxGeometry args={[1, 0.8, 1]} />
+        <meshStandardMaterial color="#335b4a" roughness={0.65} />
+      </mesh>
+      <AssetBoundary>
+        <Suspense
+          fallback={
+            <Suspense fallback={null}>{trophy(TROPHY_MODELS.low)}</Suspense>
+          }
+        >
+          {trophy(TROPHY_MODELS[detail])}
+        </Suspense>
+      </AssetBoundary>
+      <NeonText
+        text="PET SHOW"
+        color="#f0d38a"
+        font={MARQUEE}
+        width={0.85}
+        k={1.2}
+        position={[0, 0.58, 0.506]}
+      />
+    </group>
+  );
+}
+
 /**
  * The Zoo scene. `player` is read every frame so the safari photo hunt knows
  * where the player stands and faces.
@@ -423,6 +497,7 @@ export function Zoo({
         seed={601}
         context={{ venue: "zoo" }}
       />
+      <PetShowDisplay />
       <Animals player={player} />
       <Farm player={player} />
       <SafariTracker player={player} />
