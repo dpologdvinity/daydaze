@@ -47,7 +47,7 @@ jobs:
           LANDER_TOKEN: ${{ secrets.LANDER_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           REPO: ${{ github.repository }}
-          SETTLE_SECONDS: 300
+          SETTLE_SECONDS: 120
           EVENT_ACTION: ${{ github.event.action }}
         run: |
           # Arms auto-merge bound to head $1. GitHub merges as whoever armed
