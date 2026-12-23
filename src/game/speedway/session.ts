@@ -10,6 +10,7 @@ import {
   collisionMoveFits,
   parkedMoveFits,
   stepCityCar,
+  type ParkedImpact,
 } from "../city/drive.ts";
 import { BODY_MASS, bodyOfCar } from "../driving/bodies.ts";
 import { impactDamage, type CrashBody } from "../driving/crash.ts";
@@ -69,6 +70,9 @@ export type CitySession = {
   pedals: CarInput;
   contact: CrashBody;
   report: CrashReport;
+  parkedImpact: ParkedImpact;
+  /** Strongest parked-car impact in joules since the client played its sound. */
+  parkedCrashSound: number;
   slideX: number;
   slideZ: number;
   crashHeat: number;
@@ -134,6 +138,8 @@ export function startCity(
       halfLength: spec.length / 2,
     },
     report: { energy: 0, faultEnergy: 0, witnesses: 0 },
+    parkedImpact: { x: 0, z: 0, speed: 0 },
+    parkedCrashSound: 0,
     slideX: 0,
     slideZ: 0,
     crashHeat: 0,
@@ -196,6 +202,29 @@ export function startBumpers(): BumperSession {
   };
 }
 
+function playerSeparationFits(
+  fromX: number,
+  fromZ: number,
+  body: CrashBody,
+): boolean {
+  const position: Vec2 = [body.x, body.z];
+  return (
+    collisionMoveFits(position, body.halfWidth) &&
+    parkedMoveFits(
+      { width: body.halfWidth * 2, length: body.halfLength * 2 },
+      { position: [fromX, fromZ], yaw: body.yaw, speed: 0 },
+      { position, yaw: body.yaw, speed: 0 },
+    )
+  );
+}
+
+function recordParkedImpact(s: CitySession, speed: number): void {
+  const energy = 0.5 * s.contact.mass * speed * speed;
+  s.damage = impactDamage(s.damage, energy);
+  if (energy >= 4500) s.injuryImpact = true;
+  if (energy > 500) s.parkedCrashSound = Math.max(s.parkedCrashSound, energy);
+}
+
 function stepCityCollision(s: CitySession, input: CarInput): void {
   const heavy = s.damage >= 0.65 ? s.damage : 0;
   s.roadSpec.topSpeed = s.spec.topSpeed * (1 - 0.42 * heavy);
@@ -207,7 +236,8 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
   s.pedals.throttle = s.fuel > 0 ? input.throttle : 0;
   s.pedals.brake = input.brake;
   s.pedals.steer = input.steer + 0.14 * heavy;
-  s.car = stepCityCar(s.roadSpec, s.car, s.pedals, s.traffic);
+  s.car = stepCityCar(s.roadSpec, s.car, s.pedals, s.traffic, s.parkedImpact);
+  recordParkedImpact(s, s.parkedImpact.speed);
   const car = s.car;
   const fleet = s.fleet;
   if (fleet) {
@@ -218,28 +248,37 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
       s.prev.position === s.positions[0] ? s.positions[1] : s.positions[0];
     position[0] = car.position[0] + s.slideX / TICK_HZ;
     position[1] = car.position[1] + s.slideZ / TICK_HZ;
-    if (
-      (s.slideX !== 0 || s.slideZ !== 0) &&
-      (!collisionMoveFits(position, body.halfWidth) ||
-        !parkedMoveFits(s.spec, car, { ...car, position }))
-    ) {
-      position[0] = car.position[0];
-      position[1] = car.position[1];
-      s.slideX = s.slideZ = 0;
+    if (s.slideX !== 0 || s.slideZ !== 0) {
+      const parkedFits = parkedMoveFits(
+        s.spec,
+        car,
+        { ...car, position },
+        s.parkedImpact,
+      );
+      if (!parkedFits) {
+        recordParkedImpact(
+          s,
+          Math.max(
+            0,
+            s.slideX * s.parkedImpact.x + s.slideZ * s.parkedImpact.z,
+          ),
+        );
+      }
+      if (!parkedFits || !collisionMoveFits(position, body.halfWidth)) {
+        position[0] = car.position[0];
+        position[1] = car.position[1];
+        s.slideX = s.slideZ = 0;
+      }
     }
     body.x = position[0];
     body.z = position[1];
     body.yaw = car.yaw;
     body.vx = car.speed * fx + s.slideX;
     body.vz = car.speed * fz + s.slideZ;
-    crashWithTraffic(fleet, body, s.report);
+    crashWithTraffic(fleet, body, s.report, playerSeparationFits);
     position[0] = body.x;
     position[1] = body.z;
-    if (
-      collisionMoveFits(position, body.halfWidth) &&
-      parkedMoveFits(s.spec, car, { ...car, position })
-    )
-      car.position = position;
+    car.position = position;
     car.speed = body.vx * fx + body.vz * fz;
     s.slideX = (body.vx - car.speed * fx) * 0.94;
     s.slideZ = (body.vz - car.speed * fz) * 0.94;

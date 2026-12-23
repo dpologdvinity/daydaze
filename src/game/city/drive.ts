@@ -28,9 +28,10 @@ const PARKED_BODIES: readonly CarFootprint[] = PARKED_CARS.map((car) => ({
 /** Parked cars are solid, including their bumpers. A legacy save already
  * intersecting scenery may still move out of it. */
 export function parkedMoveFits(
-  spec: CarSpec,
+  spec: Pick<CarSpec, "width" | "length">,
   from: CarState,
   to: CarState,
+  normal?: { x: number; z: number },
 ): boolean {
   const [x, z] = from.position;
   const dx = to.position[0] - x;
@@ -75,7 +76,7 @@ export function parkedMoveFits(
       next.x = x + dx * fraction;
       next.z = z + dz * fraction;
       next.yaw = from.yaw + yawDelta * fraction;
-      const overlap = overlapDepth(next, parked);
+      const overlap = overlapDepth(next, parked, normal);
       if (overlap > depth + 1e-9) return false;
       depth = overlap;
     }
@@ -160,6 +161,9 @@ export function collisionMoveFits(p: Vec2, radius: number): boolean {
 /** Traffic cars count as circles this wide (meters) around their centers. */
 const TRAFFIC_RADIUS = 2.2;
 
+/** Reusable output for the speed into a parked car's contact normal. */
+export type ParkedImpact = { x: number; z: number; speed: number };
+
 /**
  * One fixed tick on the city streets. `traffic` contains route-vehicle and event-car obstacle points.
  * Off the asphalt, the move slides along the curb or stops dead.
@@ -169,7 +173,9 @@ export function stepCityCar(
   state: CarState,
   input: CarInput,
   traffic: readonly Vec2[] = [],
+  impact?: ParkedImpact,
 ): CarState {
+  if (impact) impact.speed = 0;
   const half = spec.width / 2;
   const next = stepCar(spec, state, input, ISLANDS);
   let out: CarState;
@@ -198,7 +204,15 @@ export function stepCityCar(
       speed: -out.speed * 0.25,
     };
   }
-  if (!parkedMoveFits(spec, state, out)) return { ...state, speed: 0 };
+  if (!parkedMoveFits(spec, state, out, impact)) {
+    if (impact)
+      impact.speed = Math.max(
+        0,
+        out.speed *
+          (Math.sin(out.yaw) * impact.x + Math.cos(out.yaw) * impact.z),
+      );
+    return { ...state, speed: 0 };
+  }
   return out;
 }
 
