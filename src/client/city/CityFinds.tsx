@@ -65,7 +65,7 @@ function FindBatch({ set, found }: { set: FindSet; found: readonly string[] }) {
     mesh.current.count = index;
     mesh.current.instanceMatrix.needsUpdate = true;
     mesh.current.computeBoundingSphere();
-  }, [found, items]);
+  }, [found, items, set]);
   return (
     <instancedMesh
       ref={mesh}
