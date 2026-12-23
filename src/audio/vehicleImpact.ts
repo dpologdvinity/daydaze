@@ -18,6 +18,9 @@ export function vehicleImpactCue(
   return { id: `vehicle-${kind}${alternate ? "-alt" : ""}`, gain };
 }
 
+// Alternate the recordings and pitch for successive audible impacts.
+let alternateImpact = false;
+
 export function playVehicleImpact(
   energy: number,
   scrape: boolean,
@@ -29,8 +32,11 @@ export function playVehicleImpact(
     scrape,
     distance,
     range,
-    Math.random() < 0.5,
+    alternateImpact,
   );
-  if (cue && !playCachedSound(cue.id, cue.gain, 0.95 + Math.random() * 0.1))
+  if (!cue) return;
+  const rate = alternateImpact ? 1.05 : 0.95;
+  alternateImpact = !alternateImpact;
+  if (!playCachedSound(cue.id, cue.gain, rate))
     void playSoundFile(cue.id, cue.gain);
 }
