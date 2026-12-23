@@ -131,8 +131,13 @@ export function playStepFile(ground: string): boolean {
   return playCachedSound(`step-${ground}`, 0.7, 0.92 + Math.random() * 0.16);
 }
 
-/** Looped vehicle files, started and shaped by setLoop. */
-export type LoopId = "car-engine" | "tire-hum" | "bus-engine" | "street-grill";
+/** Looped world sound files, started and shaped by setLoop. */
+export type LoopId =
+  | "car-engine"
+  | "tire-hum"
+  | "bus-engine"
+  | "street-grill"
+  | "ice-cream-jingle";
 const loops = new Map<
   LoopId,
   { source: AudioBufferSourceNode; gain: GainNode }
@@ -142,7 +147,7 @@ const starting = new Set<LoopId>();
 const wanted = new Map<LoopId, { level: number; rate: number }>();
 
 /**
- * Sets a vehicle loop's `level` (0..1) and playback `rate`; level 0 fades it
+ * Sets a world sound loop's `level` (0..1) and playback `rate`; level 0 fades it
  * out and stops it. The file loads on the first non-zero level.
  */
 export function setLoop(id: LoopId, level: number, rate = 1): void {
