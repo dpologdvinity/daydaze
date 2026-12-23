@@ -5,6 +5,7 @@
 
 import {
   lazy,
+  type ComponentProps,
   Suspense,
   useCallback,
   useEffect,
@@ -120,7 +121,7 @@ import {
 import { RankMoment } from "./ui/Progression.tsx";
 import { PrizeCard } from "./ui/PrizeCard.tsx";
 import { UpdatePrompt } from "./ui/UpdatePrompt.tsx";
-import { Collections } from "./ui/Collections.tsx";
+import { collectionsBook } from "./ui/collectionsBook.ts";
 import { ALBUM_PLACES, claimSet } from "../game/collections.ts";
 import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
@@ -186,6 +187,19 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const Collections = lazy(() =>
+  import("./ui/Collections.tsx").then((m) => ({ default: m.Collections })),
+);
+
+function CollectionsGate(props: ComponentProps<typeof Collections>) {
+  const { open } = collectionsBook.use();
+  return open ? (
+    <LazyPanel>
+      <Collections {...props} />
+    </LazyPanel>
+  ) : null;
+}
+
 const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
 );
@@ -874,7 +888,7 @@ export function App() {
         <LazyPanel>
           <StreakPanel streak={save.streak} />
         </LazyPanel>
-        <Collections
+        <CollectionsGate
           visited={save.visited}
           finds={save.finds}
           wardrobe={save.wardrobe}

@@ -1,14 +1,27 @@
 // All currently available harvest milestones. The same allowlist determines
 // guest XP and account XP; neither can select a reward amount from saved data.
 import { CITY_FINDS, FIND_XP, mergeFinds } from "../city/finds.ts";
-import { mergeCraftRecords } from "../crafting.ts";
-import { mergeCookingRecords } from "../cooking.ts";
+import { mergeCraftRecords, type CraftSave } from "../crafting.ts";
+import { mergeCookingRecords, type CookingSave } from "../cooking.ts";
+import type { PetSave } from "../pet.ts";
 import { mergePetRecords } from "../petTraining.ts";
-import { mergeFishJournals } from "../fishJournal.ts";
-import { CROP_IDS, type CropId } from "../farm.ts";
-import { GARDEN_CROP_IDS, type GardenCropId } from "../garden.ts";
+import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
+import { CROP_IDS, type CropId, type FarmSave } from "../farm.ts";
+import {
+  GARDEN_CROP_IDS,
+  type GardenCropId,
+  type GardenSave,
+} from "../garden.ts";
 import { mergeCropMastery, type CropMastery } from "../cropMastery.ts";
-import type { SaveV1 } from "../save.ts";
+
+type CropRecords = { farm: FarmSave; garden: GardenSave };
+type HobbyRecords = CropRecords & {
+  fishJournal: FishJournal;
+  pet: PetSave | null;
+  cooking: CookingSave;
+  crafts: CraftSave;
+  finds: readonly string[];
+};
 
 export const CROP_MILESTONES = [
   { id: "1", harvests: 1, xp: 20 },
@@ -66,7 +79,7 @@ function cropMilestones<T extends CropId | GardenCropId>(
 }
 
 export function earnedHobbyMilestones(
-  save: Pick<SaveV1, "farm" | "garden" | "finds">,
+  save: CropRecords & { finds: readonly string[] },
 ): HobbyMilestone[] {
   return [
     ...cropMilestones("farm", CROP_IDS, save.farm.mastery),
@@ -79,7 +92,10 @@ export function earnedHobbyMilestones(
 
 /** Merge permanent crop records while keeping the base save's plots, coins
  * and produce. Only compare snapshots that belong to the same player. */
-export function mergeCropRecords(base: SaveV1, incoming: SaveV1): SaveV1 {
+export function mergeCropRecords<T extends CropRecords>(
+  base: T,
+  incoming: CropRecords,
+): T {
   const farm = mergeCropMastery(
     base.farm.mastery,
     incoming.farm.mastery,
@@ -99,7 +115,10 @@ export function mergeCropRecords(base: SaveV1, incoming: SaveV1): SaveV1 {
 }
 
 /** Merge the permanent records together while preserving the base inventory. */
-export function mergeHobbyRecords(base: SaveV1, incoming: SaveV1): SaveV1 {
+export function mergeHobbyRecords<T extends HobbyRecords>(
+  base: T,
+  incoming: HobbyRecords,
+): T {
   const crops = mergeCropRecords(base, incoming);
   const fishJournal = mergeFishJournals(
     crops.fishJournal,
