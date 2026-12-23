@@ -205,7 +205,7 @@ type MapMode = "satellite" | "vector";
 
 /**
  * The city map: a real top-down satellite view captured from the 3D city with
- * progressive high-res tiles on zoom, plus a toggleable vector street map.
+ * progressive high-res tiles on zoom, plus a switchable vector street map.
  * Closes on Escape or a tap outside the map.
  */
 export function CityMap({
