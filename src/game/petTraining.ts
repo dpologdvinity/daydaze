@@ -1,7 +1,6 @@
 // Permanent pet bond, trick mastery and solo show judging. None of the
 // records decay while a player is away. All animals share the same rules.
 import { isRecord } from "./typed.ts";
-import type { PetSave } from "./pet.ts";
 
 export const TRICKS = ["sit", "stay", "come"] as const;
 export type Trick = (typeof TRICKS)[number];
@@ -162,10 +161,9 @@ export function mergePetTraining(
 }
 
 /** Keep the base pet's name, and preserve progress for the same adoption. */
-export function mergePetRecords(
-  base: PetSave | null,
-  incoming: PetSave | null,
-): PetSave | null {
+export function mergePetRecords<
+  T extends { kind: string; adoptedAt: number; training: PetTraining },
+>(base: T | null, incoming: T | null): T | null {
   if (
     !base ||
     !incoming ||

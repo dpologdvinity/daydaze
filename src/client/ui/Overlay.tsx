@@ -8,21 +8,25 @@ import { byTier } from "../../game/age.ts";
 import type { ClosetSave } from "../../game/closet.ts";
 import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
-import { LadderPanel, TitlePicker } from "./Progression.tsx";
 import { VenueCard } from "./VenueCard.tsx";
-import { WeeklyBoards } from "./WeeklyBoards.tsx";
 import { CityFindAction } from "../city/CityFindAction.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
 import { InviteButton } from "../net/InviteButton.tsx";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import { type Look, type Mood, type SwimLook } from "../../game/look.ts";
 import type { DanceMoveId, Holds } from "../../game/dance/moves.ts";
 import { type Intensity } from "../../game/effects/buzz.ts";
 import type { Graphics } from "../../game/graphics.ts";
-import { CarPicker } from "../city/CarPicker.tsx";
 import { driving } from "../world/driving.ts";
-import { collectionsBook } from "./Collections.tsx";
+import { collectionsBook } from "./collectionsBook.ts";
 import { openStreak } from "./Streak.tsx";
 import { GameMenu, MenuButton, closeMenu } from "./GameMenu.tsx";
 import { Button } from "./kit/index.ts";
@@ -49,9 +53,8 @@ import type { MinigameId } from "../../game/hotspots.ts";
 import { VIEWS, type View } from "../world/CameraRig.tsx";
 import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
-import { ShopPanel } from "./ShopPanel.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
-import { openShop } from "./shopRequest.ts";
+import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
 import { takePhoto } from "../world/Photo.tsx";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
 import {
@@ -68,7 +71,6 @@ import {
   StreakIcon,
 } from "./icons.tsx";
 import { holdChatSlot } from "./ChatBar.tsx";
-import { DancePicker, HoldPicker } from "./DancePicker.tsx";
 import { MoodSwitch } from "./MoodSwitch.tsx";
 import type { ChallengeSave } from "../../game/challenges.ts";
 import { Dressing } from "./Dressing.tsx";
@@ -85,6 +87,37 @@ import { ONLINE } from "../net/online.ts";
 
 // Panels only some rooms show, loaded with first use so the first load stays
 // small; each renders inside a Suspense that shows nothing meanwhile.
+const CarPicker = lazy(() =>
+  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
+);
+const DancePicker = lazy(() =>
+  import("./DancePicker.tsx").then((m) => ({ default: m.DancePicker })),
+);
+const HoldPicker = lazy(() =>
+  import("./DancePicker.tsx").then((m) => ({ default: m.HoldPicker })),
+);
+const LadderPanel = lazy(() =>
+  import("./ProgressionMenu.tsx").then((m) => ({ default: m.LadderPanel })),
+);
+const TitlePicker = lazy(() =>
+  import("./ProgressionMenu.tsx").then((m) => ({ default: m.TitlePicker })),
+);
+const ShopPanel = lazy(() =>
+  import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
+);
+const WeeklyBoards = lazy(() =>
+  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
+);
+
+function ShopPanelGate(props: ComponentProps<typeof ShopPanel>) {
+  const { open } = shopRequest.use();
+  return open ? (
+    <LazyPanel onContinue={closeShop}>
+      <ShopPanel {...props} />
+    </LazyPanel>
+  ) : null;
+}
+
 const ElPanel = lazy(() =>
   import("../city/ElPanel.tsx").then((m) => ({ default: m.ElPanel })),
 );
@@ -537,7 +570,7 @@ export function Overlay({
         )}
       </Dressing>
 
-      <ShopPanel
+      <ShopPanelGate
         coins={coins}
         wardrobe={wardrobe}
         look={look}
@@ -749,13 +782,19 @@ export function Overlay({
           </ActionDock>
         </div>
         <div className="dock-say">
-          {mood === "dance" && <DancePicker move={dance} onPick={setDance} />}
+          {mood === "dance" && (
+            <LazyPanel>
+              <DancePicker move={dance} onPick={setDance} />
+            </LazyPanel>
+          )}
           {(mood === "pose" || mood === "sit") && (
-            <HoldPicker
-              kind={mood}
-              hold={holds[mood]}
-              onPick={(id) => setHolds({ ...holds, [mood]: id })}
-            />
+            <LazyPanel>
+              <HoldPicker
+                kind={mood}
+                hold={holds[mood]}
+                onPick={(id) => setHolds({ ...holds, [mood]: id })}
+              />
+            </LazyPanel>
           )}
           <div className="dock-say-row">
             <MoodSwitch value={mood} onPick={setMood} options={PLAYER_MOODS} />
@@ -806,7 +845,9 @@ export function Overlay({
             setGraphics={setGraphics}
             settings={
               <>
-                <TitlePicker progression={progression} onTitle={onTitle} />
+                <LazyPanel>
+                  <TitlePicker progression={progression} onTitle={onTitle} />
+                </LazyPanel>
                 <div className="title-picker">
                   Camera
                   <Segmented
@@ -820,8 +861,14 @@ export function Overlay({
               </>
             }
           >
-            <LadderPanel progression={progression} shifts={shifts} />
-            <WeeklyBoards />
+            <LazyPanel>
+              <LadderPanel progression={progression} shifts={shifts} />
+            </LazyPanel>
+            {ONLINE && (
+              <LazyPanel>
+                <WeeklyBoards />
+              </LazyPanel>
+            )}
             <div className="game-menu-items" role="group" aria-label="Game">
               <button
                 type="button"
@@ -923,7 +970,9 @@ export function Overlay({
             </div>
             <InviteButton />
             {room === "city" && (
-              <CarPicker car={car} garage={garage} onChange={setCar} />
+              <LazyPanel>
+                <CarPicker car={car} garage={garage} onChange={setCar} />
+              </LazyPanel>
             )}
           </GameMenu>
         </div>

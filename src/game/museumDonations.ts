@@ -1,9 +1,17 @@
 // The museum accepts discovered city objects and one certificate per rare
 // catch or harvest. Donations preserve the permanent discovery history.
 import { CITY_FINDS } from "./city/finds.ts";
-import { CROP_IDS, CROPS } from "./farm.ts";
-import { GARDEN_CROP_IDS, GARDEN_CROPS } from "./garden.ts";
-import type { SaveV1 } from "./save.ts";
+import { CROP_IDS, CROPS, type FarmSave } from "./farm.ts";
+import { GARDEN_CROP_IDS, GARDEN_CROPS, type GardenSave } from "./garden.ts";
+import type { FishJournal } from "./fishJournal.ts";
+
+type MuseumState = {
+  farm: FarmSave;
+  garden: GardenSave;
+  fishJournal: FishJournal;
+  finds: readonly string[];
+  donations: readonly string[];
+};
 
 type DonationKind = "city" | "fish" | "harvest";
 export type MuseumItem = { id: string; title: string; kind: DonationKind };
@@ -70,7 +78,7 @@ export function cleanMuseumDonations(raw: unknown): string[] {
     : [];
 }
 
-export function eligibleMuseumItems(save: SaveV1): MuseumItem[] {
+export function eligibleMuseumItems(save: MuseumState): MuseumItem[] {
   const eligible: MuseumItem[] = [];
   for (const id of save.finds) {
     const item = museumItem(`city:${id}`);
@@ -90,7 +98,7 @@ export function eligibleMuseumItems(save: SaveV1): MuseumItem[] {
   return eligible;
 }
 
-export function donateItem(save: SaveV1, id: string): SaveV1 {
+export function donateItem<T extends MuseumState>(save: T, id: string): T {
   if (
     save.donations.includes(id) ||
     !eligibleMuseumItems(save).some((item) => item.id === id)
@@ -101,7 +109,10 @@ export function donateItem(save: SaveV1, id: string): SaveV1 {
 
 /** Ownership is backed by the merged discovery journals. An incoming save's
  * museum flags cannot create an eligible object by themselves. */
-export function mergeMuseumDonations(base: SaveV1, incoming: SaveV1): SaveV1 {
+export function mergeMuseumDonations<T extends MuseumState>(
+  base: T,
+  incoming: MuseumState,
+): T {
   const eligible = new Set(eligibleMuseumItems(base).map((item) => item.id));
   const donations = [
     ...new Set([...base.donations, ...incoming.donations]),

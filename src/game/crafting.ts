@@ -1,9 +1,8 @@
 // Clay Day's handcraft workshop. Gather materials in the farm, garden or
 // pottery studio, then complete an assembly to keep a crafted item.
-import type { CropId } from "./farm.ts";
-import type { GardenCropId } from "./garden.ts";
+import type { CropId, FarmSave } from "./farm.ts";
+import type { GardenCropId, GardenSave } from "./garden.ts";
 import { cleanPot, type FiredPot } from "./pottery.ts";
-import type { SaveV1 } from "./save.ts";
 import { isRecord, typedKeys } from "./typed.ts";
 
 type CraftRecipe = {
@@ -117,7 +116,8 @@ export function cleanCrafts(value: unknown): CraftSave {
   };
 }
 
-type Materials = Pick<SaveV1, "farm" | "garden" | "pots">;
+type Materials = { farm: FarmSave; garden: GardenSave; pots: FiredPot[] };
+type CraftState = Materials & { crafts: CraftSave; pottery: FiredPot | null };
 function requirements<T extends string>(
   costs: Partial<Record<T, number>>,
 ): [T, number][] {
@@ -167,7 +167,7 @@ export type CraftRun = {
 };
 
 export function beginCraft(
-  save: SaveV1,
+  save: CraftState,
   recipe: CraftId,
   potIndex: number | null,
   now: number,
@@ -190,7 +190,7 @@ export function beginCraft(
   };
 }
 
-function craftReady(save: SaveV1, run: CraftRun, now: number): boolean {
+function craftReady(save: CraftState, run: CraftRun, now: number): boolean {
   return (
     run.sequence === save.crafts.sequence &&
     Number.isFinite(now) &&
@@ -202,7 +202,11 @@ function craftReady(save: SaveV1, run: CraftRun, now: number): boolean {
 }
 
 /** Re-check actual pantry and the selected pot before spending anything. */
-export function finishCraft(save: SaveV1, run: CraftRun, now: number): SaveV1 {
+export function finishCraft<T extends CraftState>(
+  save: T,
+  run: CraftRun,
+  now: number,
+): T {
   if (!craftReady(save, run, now)) return save;
   const selected = run.potIndex === null ? null : save.pots[run.potIndex];
   if (JSON.stringify(selected) !== JSON.stringify(run.pot)) return save;
