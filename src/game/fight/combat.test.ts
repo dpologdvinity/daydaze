@@ -1,0 +1,58 @@
+// Timed, unarmed combat shared between NPC sparring and consensual challenges.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { beginFight, chooseMove, stepFight } from "./combat.ts";
+
+test("a jab lands at impact, while a timed guard or dodge prevents stagger", () => {
+  const start = beginFight(0, "street");
+  const jab = chooseMove(start, 0, "jab", 0);
+  assert.equal(stepFight(jab, 249).fighters[1].stagger, 0);
+  assert.equal(stepFight(jab, 250).fighters[1].stagger, 38);
+  for (const move of ["guard", "dodge"] as const) {
+    const defend = chooseMove(jab, 1, move, 150);
+    assert.equal(stepFight(defend, 250).fighters[1].stagger, 0);
+  }
+  const early = chooseMove(beginFight(0, "street"), 1, "guard", 0);
+  const late = chooseMove(early, 0, "jab", 401);
+  assert.equal(stepFight(late, 651).fighters[1].stagger, 38);
+});
+
+test("recovery and stamina prevent spamming; idle stamina replenishes", () => {
+  const start = beginFight(0, "sparring");
+  const jab = chooseMove(start, 0, "jab", 0);
+  assert.equal(jab.fighters[0].stamina, 80);
+  assert.deepEqual(chooseMove(jab, 0, "jab", 100), stepFight(jab, 100));
+  const rested = stepFight(jab, 2500);
+  assert.equal(rested.fighters[0].stamina, 100);
+});
+
+test("two knockdowns end a fight; only street knockdowns incur injury", () => {
+  for (const kind of ["street", "sparring"] as const) {
+    let fight = beginFight(0, kind);
+    let time = 0;
+    for (let i = 0; i < 6; i++) {
+      fight = chooseMove(fight, 0, "jab", time);
+      fight = stepFight(fight, time + 250);
+      if (i === 2) {
+        assert.equal(fight.fighters[1].knockdowns, 1);
+        assert.equal(fight.fighters[1].injuries, kind === "street" ? 1 : 0);
+        assert.equal(fight.winner, null);
+        assert.deepEqual(
+          chooseMove(fight, 1, "jab", time + 400),
+          stepFight(fight, time + 400),
+        );
+        time += 4000;
+      } else time += 950;
+    }
+    assert.equal(fight.fighters[1].knockdowns, 2);
+    assert.equal(fight.winner, 0);
+    assert.equal(fight.fighters[1].injuries, kind === "street" ? 2 : 0);
+  }
+});
+
+test("a miss is harmless and a shove staggers less than a jab", () => {
+  const jab = chooseMove(beginFight(0, "street"), 0, "jab", 0);
+  assert.equal(stepFight(jab, 250, false).fighters[1].stagger, 0);
+  const shove = chooseMove(beginFight(0, "street"), 0, "shove", 0);
+  assert.equal(stepFight(shove, 180).fighters[1].stagger, 24);
+});
