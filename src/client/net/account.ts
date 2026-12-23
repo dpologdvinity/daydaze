@@ -83,23 +83,8 @@ export async function signIn(
   // local is the truth, but the server owns XP and the title: it imports the
   // guest's (capped) and replies with what the account now has
   const up = await session.storeSave({ ...save, name: me.name });
-  if (up.ok) {
-    const { name, progression } = up.value;
-    // XP that moved while the upload was in flight already carries a newer
-    // server reply (a visit or score), so only an untouched total is replaced
-    const untouched = (s: SaveV1) =>
-      LADDERS.every((l) => s.progression.xp[l] === save.progression.xp[l]);
-    onSave((s) => ({
-      ...adoptHobbyPrizeState(
-        { ...s, hobbyCoins: 0 },
-        { hobbyCoins: up.value.hobbyCoins ?? 0 },
-      ),
-      name,
-      progression: untouched(s)
-        ? { ...s.progression, xp: progression.xp, title: progression.title }
-        : s.progression,
-    }));
-  } else onSave((s) => ({ ...s, name: me.name, hobbyCoins: 0 }));
+  if (up.ok) onSave((current) => adoptSignupSave(save, current, up.value));
+  else onSave((s) => ({ ...s, name: me.name, hobbyCoins: 0 }));
   const trimmed =
     up.ok &&
     LADDERS.some((l) => save.progression.xp[l] > up.value.progression.xp[l]);
@@ -111,6 +96,33 @@ export async function signIn(
         ? `Welcome, ${me.name}! Your progress is saved to your account; very high XP was trimmed to the starting limit.`
         : `Welcome, ${me.name}! Your progress is saved to your account.`,
   });
+}
+
+/** Apply the first account acknowledgement without losing edits made while
+ * the signup save was in flight. */
+export function adoptSignupSave(
+  uploaded: SaveV1,
+  current: SaveV1,
+  accepted: SaveV1,
+): SaveV1 {
+  const untouched = LADDERS.every(
+    (ladder) =>
+      current.progression.xp[ladder] === uploaded.progression.xp[ladder],
+  );
+  return {
+    ...adoptHobbyPrizeState(
+      { ...current, hobbyCoins: 0 },
+      { hobbyCoins: accepted.hobbyCoins ?? 0 },
+    ),
+    name: accepted.name,
+    progression: untouched
+      ? {
+          ...current.progression,
+          xp: accepted.progression.xp,
+          title: accepted.progression.title,
+        }
+      : current.progression,
+  };
 }
 
 /** The guest fork keeps edits made while the last account upload was pending.

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createDefaultSave } from "../../game/save.ts";
-import { detachGuestSave } from "./account.ts";
+import { adoptSignupSave, detachGuestSave } from "./account.ts";
 
 test("logout preserves later local harvests and pays only unacknowledged guest milestones", () => {
   const uploaded = { ...createDefaultSave("Mango Fan"), hobbyCoins: 0 };
@@ -54,4 +54,38 @@ test("logout with no newer edits adopts the acknowledged wallet exactly once", (
   assert.equal(guest.progression.xp.hustle, 250);
   assert.deepEqual(guest.progression.hobbies, ["farm:carrot:1"]);
   assert.equal(guest.hobbyCoins, undefined);
+});
+
+test("signup acknowledges rank rewards while preserving edits made during upload", () => {
+  const uploaded = createDefaultSave("Guest Friend");
+  uploaded.progression.xp.hustle = 230;
+  const accepted = {
+    ...uploaded,
+    name: "Mango Fan",
+    coins: uploaded.coins + 100,
+    hobbyCoins: 100,
+    progression: {
+      ...uploaded.progression,
+      xp: { ...uploaded.progression.xp, hustle: 250 },
+    },
+  };
+  const unchanged = adoptSignupSave(uploaded, uploaded, accepted);
+  assert.equal(unchanged.name, accepted.name);
+  assert.equal(unchanged.coins, accepted.coins);
+  assert.equal(unchanged.hobbyCoins, 100);
+  assert.equal(unchanged.progression.xp.hustle, 250);
+  const current = {
+    ...uploaded,
+    coins: uploaded.coins - 10,
+    onboarded: true,
+    progression: {
+      ...uploaded.progression,
+      xp: { ...uploaded.progression.xp, hustle: 270 },
+    },
+  };
+  const newer = adoptSignupSave(uploaded, current, accepted);
+  assert.equal(newer.coins, accepted.coins - 10);
+  assert.equal(newer.name, accepted.name);
+  assert.equal(newer.onboarded, true);
+  assert.equal(newer.progression.xp.hustle, 270);
 });
