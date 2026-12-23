@@ -84,6 +84,9 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           shaded by the geometry alone
 #   strands: an untextured sculpt gets the strand image combed from the crown
 #           (strands.comb_cap), so it reads as hair rather than plastic
+#   crown_ease: local expansion of the crown before smoothed skin clearance
+#   fringe: height above the eyes where front locks start to shorten
+#   eyes: sweep locks past the outer eyes using doll_hair.clear_eyes
 #   textures: keep the source's look: its base color grayed for the tint
 #           (grey_atlas; a second color or a mask can be painted over the
 #           same gray later), its alpha only if it has any (opaque otherwise:
@@ -222,10 +225,10 @@ STYLES: dict[str, dict] = {
     # straight bangs keep the whole sculpt and its texture (`textures`),
     # lifted off our brow (`lift`)
     "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
-    "swept-waves": {"src": MICCALL, "keep": ["Object_12"], "grow": 1.22},
+    "swept-waves": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
     "face-frame": {"src": MICCALL, "keep": ["Object_14"], "grow": 1.22},
-    "curl-updo": {"src": MICCALL, "keep": ["Object_18"], "grow": 1.22},
-    "side-pony": {"src": MICCALL, "keep": ["Object_20"]},
+    "curl-updo": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
+    "side-pony": {"src": MICCALL, "textures": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "lift": 0.003},
     "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
@@ -629,6 +632,41 @@ def fit(ctx, co, ref, opts):
     return out + np.array(opts.get("offset", (0.0, 0.0, 0.0)))
 
 
+def ease_crown(ctx, co, ease):
+    """Give a crown clearance without scaling the curls or tail below it.
+
+    Fade the expansion in from the jaw to the eye line, so the upper hair
+    keeps its sculpted thickness and lower locks retain their source spread.
+    """
+    lo, hi = head_box(ctx)
+    center = (lo + hi) / 2
+    eye_z = ctx.JB["lEye"][2]
+    weight = np.clip((co[:, 2] - (eye_z - 0.07)) / 0.07, 0, 1)
+    weight = weight * weight * (3 - 2 * weight)
+    return center + (co - center) * (1 + ease * weight[:, None])
+
+
+def shorten_fringe(ctx, co, top, clear=0.016, reach=0.05):
+    """Shortens a fringe that hangs over the eyes: hair in front of the eyes
+    from `top` metres over their middle down to `reach` under it is squeezed
+    up into `top` .. `clear` over their middle, so the bangs stop above the
+    eyes and keep their shape. It fades out past the outer eye corners (side
+    locks keep their length) and below the squeezed band everything in front
+    of the face moves up with its lower edge."""
+    eye = ctx.JB["lEye"]
+    eye_z, half = eye[2], abs(eye[0])
+    hi, lo, new_lo = eye_z + top, eye_z - reach, eye_z + clear
+    # in front of the eyes, fading over 1.5 cm past their outer corners
+    across = np.clip((half + 0.05 - np.abs(co[:, 0])) / 0.015, 0, 1)
+    ahead = np.clip((eye[1] + 0.01 - co[:, 1]) / 0.01, 0, 1)
+    z = co[:, 2]
+    squeezed = np.where(z >= lo, hi - (hi - z) * (hi - new_lo) / (hi - lo), z + (new_lo - lo))
+    out = co.copy()
+    out[:, 2] = np.where(z < hi, z + (squeezed - z) * across * ahead, z)
+    print(f"  fringe: {int(((out[:, 2] - z) > 0.001).sum())} vertices shortened")
+    return out
+
+
 def bend(ctx, co, below, degrees):
     """Swings hair hanging more than `below` metres under the crown back
     about that height, easing in over 6 cm so the fall stays smooth."""
@@ -742,7 +780,17 @@ def build_style(ctx, sid, opts):
     co = np.concatenate(verts)
     if "bend" in opts:
         co = bend(ctx, co, *opts["bend"])
-    co = clear_of_body(ctx, clear_of_skin(ctx, co))
+    if "crown_ease" in opts:
+        co = ease_crown(ctx, co, opts["crown_ease"])
+    if "fringe" in opts:
+        co = shorten_fringe(ctx, co, opts["fringe"])
+    # Crown ease supplies room for the scalp before the smoothed local lift.
+    # Avoid projecting separate crown vertices onto the skull, which folds
+    # and flattens the sculpted locks, but still run body clearance so lower
+    # lengths don't clip the neck, shoulders, or back.
+    if "crown_ease" not in opts:
+        co = clear_of_skin(ctx, co)
+    co = clear_of_body(ctx, co)
     if "lift" in opts:
         co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)
@@ -794,6 +842,10 @@ def build_style(ctx, sid, opts):
         import doll_hair
 
         doll_hair.swing(ctx, ob, ctx.JB["head"] + np.array(opts["swing"]))
+    if "eyes" in opts:
+        import doll_hair
+
+        doll_hair.clear_eyes(ctx, ob, opts["eyes"])
     return ob
 
 
