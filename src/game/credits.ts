@@ -3469,6 +3469,22 @@ export const CREDITS: readonly {
           "Signal heads at the avenue crossings; head copied to four faces, lenses redrawn lit.",
       },
       {
+        title: "Metro Card Machine",
+        author: "johhny3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/metro-card-machine-e4cc90575285419faa3c7ce852a59873",
+        usedFor:
+          "Bus stop fare kiosks, normalized and relabeled for Daydaze; full and distant models.",
+      },
+      {
+        title: "train ticket vending machine",
+        author: "neosearch",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/train-ticket-vending-machine-bd7a03a15df947f6bd40bb89da218e77",
+        usedFor:
+          "Bus stop ticket terminals, normalized and recolored; full and distant models.",
+      },
+      {
         title: "Newspaper Box With Mat",
         author: "neverfollow81",
         license: "CC-BY 4.0",

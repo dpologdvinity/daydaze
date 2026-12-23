@@ -57,7 +57,10 @@ homebound stops in the evening. Use the existing boarding and alighting slot at 
 per-cycle departures. Between peaks retain occasional passengers, and at
 4 a.m. only infrequent ones. A scheduled rider completes its short boarding
 or alighting motion when the hour changes. The bus and El continue carrying players around the clock. Preserve
-boarding, seating, ETA and exit behavior, including at hour changes.
+boarding, seating, ETA and exit behavior, including at hour changes. A nearby
+arrival plays the existing bus door sound. Add small Sketchfab ticket and fare
+terminals behind the stops, with full-detail files and far twins. Their
+original downloads are preserved on the original-assets branch.
 
 ## Outdoor vendors and market schedules
 

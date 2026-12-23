@@ -119,3 +119,33 @@ test("bus rider frequency peaks on the commute and drops overnight", async () =>
   assert.ok(count(14, 0, true) > count(4, 0, true));
   assert.ok(count(8, 0, true) > count(8, 0, false));
 });
+
+test("ticket machines are solid on the sidewalk away from passenger paths", async () => {
+  const { TRANSIT_MACHINES, TRANSIT_MACHINE_BLOCKERS } =
+    await import("./transit.ts");
+  const { FURNITURE } = await import("./dressing.ts");
+  assert.equal(TRANSIT_MACHINES.length, BUS_STOPS.length);
+  for (const [i, machine] of TRANSIT_MACHINES.entries()) {
+    const footprint = TRANSIT_MACHINE_BLOCKERS[i];
+    assert.ok(contains(footprint, machine.at));
+    for (const corner of footprint)
+      assert.ok(
+        CITY_SURFACES.some(
+          (s) => s.kind === "sidewalk" && contains(s.polygon, corner),
+        ),
+      );
+    assert.ok(CITY_AREA.blockers.includes(footprint));
+    assert.ok(
+      FURNITURE.some(
+        (f) =>
+          f.kind === machine.kind &&
+          f.x === machine.at[0] &&
+          f.z === machine.at[1],
+      ),
+    );
+    const stop = BUS_STOPS[i];
+    assert.ok(
+      Math.hypot(stop.at[0] - machine.at[0], stop.at[1] - machine.at[1]) >= 3,
+    );
+  }
+});

@@ -2657,6 +2657,16 @@ const SHOTS: {
     name: "thrift-closed",
     query: "room=thrift-temple&time=04:00&date=2026-12-23",
   },
+  {
+    name: "transit-kiosk-close",
+    query:
+      "room=city&quality=ultra&time=08:00&at=-26,9&cam=-26,1.8,7.3,-27.5,1.0,10.5",
+  },
+  {
+    name: "transit-terminal-close",
+    query:
+      "room=city&quality=ultra&time=08:00&at=71,-101&cam=71.4,2,-100.1,72.5,1.1,-103.5",
+  },
   // the night market's moon gate: from across the street at dusk, and from the
   // cross street's sidewalk looking down the lane through its opening
   {

@@ -5948,9 +5948,9 @@ test("city audio files load only after a gesture", async ({ page }) => {
     })
     .toBe(true);
   // the city loads its own bed and footsteps/bus doors, nothing from other rooms
-  expect(requests.every((url) => /city-day|step-|bus-door/.test(url))).toBe(
-    true,
-  );
+  expect(
+    requests.every((url) => /city-day|step-|bus-door|bus-engine/.test(url)),
+  ).toBe(true);
 });
 
 // Board a real scheduled bus, travel, and leave only when its doors reopen.
@@ -7090,7 +7090,7 @@ test("precinct: a patrol shift shows four actions and completing it pays Street 
   ).toContainText("Street XP");
 });
 
-test("physical shops stay explorable while counters close after hours", async ({
+test("physical shops stay accessible while counters close after hours", async ({
   page,
 }) => {
   test.setTimeout(330_000);

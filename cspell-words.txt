@@ -782,6 +782,7 @@ jenelle
 jheri
 jhnmarch
 joachip
+johhny
 jollibee
 jollof
 josegp
@@ -1059,6 +1060,7 @@ nemotron
 nena
 neopets
 neopia
+neosearch
 neta
 neverfollow
 newrel
