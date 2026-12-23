@@ -4312,6 +4312,206 @@ export const CREDITS: readonly {
           "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Cortu cargo pants",
+        author: "Unknown",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants01.html",
+        usedFor:
+          "Cortu cargo pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Cortu jeans shorts",
+        author: "Unknown",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants01.html",
+        usedFor:
+          "Cortu jeans shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo harem pants",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants01.html",
+        usedFor:
+          "Toigo harem pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo wool pants",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants01.html",
+        usedFor:
+          "Toigo wool pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs disco pants double ruffles",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Elvs disco pants double ruffles, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs disco pants single ruffles",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Elvs disco pants single ruffles, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs disco pants skinny",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Elvs disco pants skinny, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs gored elephant pants",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Elvs gored elephant pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs jeans bootcut",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Elvs jeans bootcut, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs jeans straight leg",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Elvs jeans straight leg, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male trouser",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Elvs male trouser, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male trouser with chain",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Elvs male trouser with chain, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront female trousers 1",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Mindfront female trousers 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront male trousers 1",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Mindfront male trousers 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront male trousers 2",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Mindfront male trousers 2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck female tight jeans",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Punkduck female tight jeans, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck male classic jeans",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Punkduck male classic jeans, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male swim shorts1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Elvs male swim shorts1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male trouser short 1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Elvs male trouser short 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male trouser short 2",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Elvs male trouser short 2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs retro girly shorts1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Elvs retro girly shorts1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront male swimming trunks 01",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Mindfront male swimming trunks 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront male swimming trunks 02",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Mindfront male swimming trunks 02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront male swimming trunks 03",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Mindfront male swimming trunks 03, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck female short jeans",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Punkduck female short jeans, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
         title: "Corset raw",
         author: "grinsegold",
         license: "CC-BY",

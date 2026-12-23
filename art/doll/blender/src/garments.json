@@ -818,5 +818,105 @@
   "pajama-set": {
     "slot": "Dress",
     "source": "jpujolar-male-pajamas"
+  },
+  "cortu-cargo-pants": {
+    "slot": "Bottom",
+    "source": "cortu_cargo_pants"
+  },
+  "cortu-jeans-shorts": {
+    "slot": "Bottom",
+    "source": "cortu_jeans_shorts"
+  },
+  "toigo-harem-pants": {
+    "slot": "Bottom",
+    "source": "toigo_harem_pants"
+  },
+  "toigo-wool-pants": {
+    "slot": "Bottom",
+    "source": "toigo_wool_pants"
+  },
+  "elvs-disco-pants-double-ruffles": {
+    "slot": "Bottom",
+    "source": "elvs_disco_pants_double_ruffles"
+  },
+  "elvs-disco-pants-single-ruffles": {
+    "slot": "Bottom",
+    "source": "elvs_disco_pants_single_ruffles"
+  },
+  "elvs-disco-pants-skinny": {
+    "slot": "Bottom",
+    "source": "elvs_disco_pants_skinny"
+  },
+  "elvs-gored-elephant-pants": {
+    "slot": "Bottom",
+    "source": "elvs_gored_elephant_pants"
+  },
+  "elvs-jeans-bootcut": {
+    "slot": "Bottom",
+    "source": "elvs_jeans_bootcut"
+  },
+  "elvs-jeans-straight-leg": {
+    "slot": "Bottom",
+    "source": "elvs_jeans_straight_leg"
+  },
+  "elvs-male-trouser": {
+    "slot": "Top",
+    "source": "elvs_male_trouser"
+  },
+  "elvs-male-trouser-with-chain": {
+    "slot": "Top",
+    "source": "elvs_male_trouser_with_chain"
+  },
+  "mindfront-female-trousers-1": {
+    "slot": "Top",
+    "source": "mindfront_female_trousers_1"
+  },
+  "mindfront-male-trousers-1": {
+    "slot": "Top",
+    "source": "mindfront_male_trousers_1"
+  },
+  "mindfront-male-trousers-2": {
+    "slot": "Top",
+    "source": "mindfront_male_trousers_2"
+  },
+  "punkduck-female-tight-jeans": {
+    "slot": "Bottom",
+    "source": "punkduck_female_tight_jeans"
+  },
+  "punkduck-male-classic-jeans": {
+    "slot": "Bottom",
+    "source": "punkduck_male_classic_jeans"
+  },
+  "elvs-male-swim-shorts1": {
+    "slot": "Bottom",
+    "source": "elvs_male_swim_shorts1"
+  },
+  "elvs-male-trouser-short-1": {
+    "slot": "Bottom",
+    "source": "elvs_male_trouser_short_1"
+  },
+  "elvs-male-trouser-short-2": {
+    "slot": "Bottom",
+    "source": "elvs_male_trouser_short_2"
+  },
+  "elvs-retro-girly-shorts1": {
+    "slot": "Bottom",
+    "source": "elvs_retro_girly_shorts1"
+  },
+  "mindfront-male-swimming-trunks-01": {
+    "slot": "Top",
+    "source": "mindfront_male_swimming_trunks_01"
+  },
+  "mindfront-male-swimming-trunks-02": {
+    "slot": "Top",
+    "source": "mindfront_male_swimming_trunks_02"
+  },
+  "mindfront-male-swimming-trunks-03": {
+    "slot": "Top",
+    "source": "mindfront_male_swimming_trunks_03"
+  },
+  "punkduck-female-short-jeans": {
+    "slot": "Bottom",
+    "source": "punkduck_female_short_jeans"
   }
 }
