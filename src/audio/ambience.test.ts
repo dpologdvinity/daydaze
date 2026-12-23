@@ -77,7 +77,7 @@ test("the boardwalk gets its crowd and gulls, a dive only the underwater loop", 
 
 test("rooms preload only the one-shots they use", () => {
   assert.deepEqual(soundsFor("apartment"), []);
-  const chores = ["farm-plant", "farm-water", "farm-harvest"];
+  const chores = ["farm-plant", "farm-water", "farm-harvest"] as const;
   for (const id of chores)
     assert.ok(soundsFor("apartment", "adult").includes(id));
   assert.deepEqual(soundsFor("garden"), chores);

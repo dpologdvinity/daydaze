@@ -2026,16 +2026,17 @@ test("private home grow garden plants, waters, harvests and persists only for ad
           typeof value === "object" && value !== null && "pouchDesk" in value;
         if (!isDesk(mod)) throw new Error("Missing pouch module");
         const { pouchDesk } = mod;
-        const { commit, commitGrow, inventory, giftDay } = pouchDesk.get();
+        const { commit, commitGrow, inventory, strainCollection, giftDay } =
+          pouchDesk.get();
         if (!commit || !commitGrow) throw new Error("Missing save callbacks");
         if (!queued) {
-          commit({ inventory, giftDay, coins });
+          commit({ inventory, strainCollection, giftDay, coins });
           return;
         }
         pouchDesk.set({
           commitGrow: (change) => {
             pouchDesk.set({ commitGrow });
-            commit({ inventory, giftDay, coins });
+            commit({ inventory, strainCollection, giftDay, coins });
             return commitGrow(change);
           },
         });
