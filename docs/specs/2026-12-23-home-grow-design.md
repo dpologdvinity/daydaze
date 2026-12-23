@@ -34,10 +34,10 @@ plant, water, wait and harvest rhythm.
 The apartment's existing practice shelf gets two small clay pots and growing
 foliage using licensed Sketchfab plant models. A Grow garden button
 in the apartment panel opens the station, with each pot's strain, remaining
-wait and available actions. It uses the existing farm work clips and shared procedural soil, water and
-harvest sounds. The station
-adds no lights and keeps all activity in the apartment. No new dialogue is needed. Downloaded models are credited and reproduced by
-the import script.
+wait and available actions. It uses the existing farm work clips and newly
+recorded soil, water and harvest sound effects. The station adds no lights
+and keeps all activity in the apartment. No new dialogue is needed. Downloaded
+models and recordings are credited and reproduced by the import scripts.
 
 Save the two plots alongside the pouch in SaveV1, defaulting older saves to
 empty pots. Validate timestamps, strain IDs and the bounded two-pot shape.
@@ -48,8 +48,8 @@ adult/teen entry, reload and low-tier apartment rendering.
 
 ## Model detail
 
-The original Sketchfab downloads are archived on `original-assets` under
-`home-grow/`. The young plant uses the complete source geometry. The mature
+The original Sketchfab downloads and unmodified high-quality audio previews
+are archived on `original-assets` under `home-grow/`. The young plant uses the complete source geometry. The mature
 plant uses its optimized model on Performance when the camera is at least
 3 meters away; close views and the Balanced and Realistic presets use the
 full source geometry with 2K textures.

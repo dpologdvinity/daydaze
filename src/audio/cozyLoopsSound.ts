@@ -1,7 +1,7 @@
-// Procedural Web Audio synths for the Marina Derby horn, consignment sale
-// chime and garden chores.
+// Procedural Web Audio synths for the Marina Derby horn and the consignment
+// sale chime, kept apart from worldSounds.ts so they stay small and lazy-loadable.
 
-import { burst, sfx } from "./worldSounds.ts";
+import { sfx } from "./worldSounds.ts";
 
 /** Marina Derby horn: a warm two-blast brassy foghorn (two detuned sawtooth
  * oscillators through a lowpass filter). Returns false without Web Audio. */
@@ -65,34 +65,6 @@ export function playSaleChime(): boolean {
       osc.start(at);
       osc.stop(at + hold + 0.02);
     }
-  }
-  return true;
-}
-
-/** Gentle soil movement, a brief stream of water, or snipping and leaf rustle. */
-export function playGardenChore(
-  move: "farm-plant" | "farm-water" | "farm-harvest",
-): boolean {
-  const out = sfx();
-  if (!out) return false;
-  const { ctx, dest } = out;
-  switch (move) {
-    case "farm-plant":
-      burst(ctx, dest, "lowpass", 680, 0.12, 0.16);
-      burst(ctx, dest, "bandpass", 1500, 0.075, 0.2, 0.08);
-      burst(ctx, dest, "lowpass", 900, 0.07, 0.12, 0.24);
-      break;
-    case "farm-water":
-      for (let i = 0; i < 5; i++) {
-        burst(ctx, dest, "bandpass", 1700 + i * 220, 0.07, 0.34, i * 0.15, 0.8);
-      }
-      burst(ctx, dest, "highpass", 2800, 0.035, 0.24, 0.7);
-      break;
-    case "farm-harvest":
-      burst(ctx, dest, "bandpass", 3200, 0.13, 0.045, 0, 1.7);
-      burst(ctx, dest, "highpass", 2100, 0.065, 0.26, 0.045);
-      burst(ctx, dest, "bandpass", 1300, 0.055, 0.18, 0.18);
-      break;
   }
   return true;
 }

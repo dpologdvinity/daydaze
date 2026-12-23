@@ -23,6 +23,30 @@ export const CREDITS: readonly {
           "Generated for Daydaze: ambience, sound effects and two music beds.",
       },
       {
+        title: "dig.wav",
+        author: "zepurple",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/zepurple/sounds/540264/",
+        usedFor:
+          "Planting in the garden, farm and apartment grow station; trimmed and level adjusted.",
+      },
+      {
+        title: "Elm Cir 5_1.3MOISES M WATERING SOIL_3.wav",
+        author: "moma18",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/moma18/sounds/540008/",
+        usedFor:
+          "Watering in the garden, farm and apartment grow station; trimmed and faded.",
+      },
+      {
+        title: "cut topiary.wav",
+        author: "zepurple",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/zepurple/sounds/540265/",
+        usedFor:
+          "Harvesting in the garden, farm and apartment grow station; trimmed and level adjusted.",
+      },
+      {
         title: "Concrete Footstep 2",
         author: "matth3wc04",
         license: "CC0 1.0",
