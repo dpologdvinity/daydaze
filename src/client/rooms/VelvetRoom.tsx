@@ -28,7 +28,7 @@ import {
 } from "../../game/velvetRoom.ts";
 import { Couple } from "../avatar/Couple.tsx";
 import { Doll } from "../avatar/Doll.tsx";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { disposeGroup, Kit } from "./food/real/kit.ts";
 import { BRASS } from "./real/bar.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
@@ -184,7 +184,7 @@ export function VelvetRoom({
   onPick: PickHandler;
   onGame: (game: MinigameId) => void;
 }) {
-  const quality = useQuality();
+  const quality = useDetail();
   const shell = useMemo(() => {
     const kit = new Kit();
     buildShell(kit);

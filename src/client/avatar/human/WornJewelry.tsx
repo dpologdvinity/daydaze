@@ -13,7 +13,7 @@ import * as THREE from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
 import type { Jewelry } from "../../../game/jewelry.ts";
 import { isMesh, isSkinnedMesh } from "../../world/guards.ts";
-import { useGraphics, useQuality } from "../../world/quality.ts";
+import { useGraphics, useDetail } from "../../world/quality.ts";
 import {
   hairWorn,
   jewelryFiles,
@@ -266,7 +266,7 @@ export function WornJewelry({
         : null,
     [kit, hairKey, worn, suffix, restInverse],
   );
-  const rich = useQuality() !== "low";
+  const rich = useDetail() !== "low";
   const { shadows } = useGraphics();
   const group = useMemo(
     () => buildJewelry(files, scenes, bones, rich, hair),

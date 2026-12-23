@@ -14,7 +14,7 @@ import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
 import { Footings } from "../rooms/shared/Footings.tsx";
 import { Prop } from "../rooms/shared/Prop.tsx";
 import type { Player } from "../world/PlayerController.tsx";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 
 /** Frames between distance checks: a walk covers well under a meter between them. */
 const CHECK_EVERY = 12;
@@ -22,7 +22,7 @@ const CHECK_EVERY = 12;
 const METALNESS = 0.1;
 
 export function MeshyDecor({ player }: { player: Player }): JSX.Element {
-  const tier = useQuality() === "low" ? "low" : "high";
+  const tier = useDetail() === "low" ? "low" : "high";
   // which pieces are drawn: bit i is DECOR[i] (a mask, so the check allocates
   // nothing; the street has far fewer than 31 pieces)
   const [near, setNear] = useState(0);

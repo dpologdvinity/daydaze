@@ -94,7 +94,7 @@ import {
   type BodyShape,
 } from "../../../game/body.ts";
 import { pose, type Rig } from "../pose.ts";
-import { useGraphics, useQuality } from "../../world/quality.ts";
+import { useDetail, useGraphics } from "../../world/quality.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/gaits.ts";
 import { BUILT_STRIDE, walkPhaseRate } from "../../../game/dance/stride.ts";
 import {
@@ -1091,7 +1091,7 @@ function Part({
   full?: boolean;
 }) {
   const gltfLo = useGLTF(full ? url : lodOf(url));
-  const rich = useQuality() !== "low";
+  const rich = useDetail() !== "low";
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
   const lo = useMemo(
@@ -1169,7 +1169,7 @@ function NearPart({
 }) {
   const gltf = useGLTF(url);
   // the glossy hair shading and its soft-edge pass are for capable GPUs
-  const rich = useQuality() !== "low";
+  const rich = useDetail() !== "low";
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
   const part = useMemo(
@@ -1635,7 +1635,7 @@ export function HumanDoll({
         : reachFor(ownFace, partnerFace, ownDepth),
     [ownFace, ownDepth, partnerFace],
   );
-  const lowTierNpc = useQuality() === "low" && !own;
+  const lowTierNpc = useDetail() === "low" && !own;
   const lodNear = lowTierNpc ? LOW_TIER_NEAR : LOD_NEAR;
   const lodFar = lowTierNpc ? LOW_TIER_FAR : LOD_FAR;
   const gearOn = scuba.use().wearing;

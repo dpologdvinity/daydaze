@@ -60,6 +60,7 @@ import {
   GraphicsContext,
   QualityContext,
   type QualityTier,
+  useDetail,
 } from "./quality.ts";
 import { renderStats } from "./fps.ts";
 import { Seats } from "./Seats.tsx";
@@ -432,6 +433,11 @@ function FrameCount({ still }: { still: boolean }) {
  * menu, and says which tier is in force (Auto's choice changes it).
  */
 function FpsMeter({ tier }: { tier: QualityTier }) {
+  const detail = useDetail();
+  const canvas = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    canvas.dataset.modelDetail = detail;
+  }, [canvas, detail]);
   const frames = useRef(0);
   const seconds = useRef(0);
   useEffect(() => {

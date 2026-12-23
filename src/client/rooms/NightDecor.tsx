@@ -14,7 +14,7 @@ import { type NightDecor as Decor } from "../../game/events.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { NIGHT_LOOKS } from "../../game/nightLook.ts";
 import { useReducedMotion } from "../motion.ts";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { hdr } from "./shared/materials.ts";
 import { useNight } from "./useNight.ts";
 import { StarDome } from "./StarDome.tsx";
@@ -381,7 +381,7 @@ const STAR_FLOOR: Partial<Record<RoomId, number>> = { "hotel-rooftop": -0.17 };
 /** The decor of the night on in a room, and the tint it gives the light. */
 export function NightDecor({ room }: { room: RoomId }) {
   const night = useNight(room);
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const box = useMemo(() => boxOf(room), [room]);
   const hall = useMemo<Hall>(
     () => ({ ...box, ceiling: CEILINGS[room] ?? box.air }),

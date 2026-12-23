@@ -2,7 +2,7 @@
 // and water guns, each in `waterpark/`.
 import { Environment, Lightformer } from "@react-three/drei";
 import { Suspense } from "react";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { POOL } from "../../game/waterPark.ts";
 import { useReducedMotion } from "../motion.ts";
@@ -32,7 +32,7 @@ export function WaterPark({
   player: Player;
 }) {
   const calm = useReducedMotion();
-  const quality = useQuality();
+  const quality = useDetail();
   return (
     <>
       <color attach="background" args={["#8fdcff"]} />

@@ -100,6 +100,12 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   synthesis falls short.
 - Record every downloaded 3D model, texture, animation or sound in
   `docs/assets.md` and `src/game/credits.ts` (a test checks they match).
+- Preserve the unmodified, licensed original source files on the
+  `original-assets` branch in a separate worktree. Include original maps,
+  source URL, author and license, and link the game model to its source.
+  Retain the highest available authored detail for close-range models in
+  High-quality models mode; use lighter far variants for performance. Supply
+  screenshots covering each model added or modified in its PR.
 - Clothes fit the body, never the other way around: no garment may move,
   shrink or reshape the doll's skin, and nothing may hide skin a garment does
   not cover. Fit the garment to the body in Blender (ease, weights) and hide
