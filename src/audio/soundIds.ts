@@ -1,5 +1,7 @@
 // One-shot sound file ids (public/audio/<id>.ogg).
 
+import type { FootstepId } from "./footstepIds.ts";
+
 /** Green Haze one-shots, also used wherever an adult carries the pouch. */
 export const WEED_SOUND_IDS = [
   "strain-purchase",
@@ -25,6 +27,7 @@ export const COURIER_SOUND_IDS = [
 
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
+  | FootstepId
   | (typeof WEED_SOUND_IDS)[number]
   | (typeof COURIER_SOUND_IDS)[number]
   | "door"
@@ -46,9 +49,6 @@ export type OneShotId =
   | "fish-rare"
   | "bus-door"
   | "bus-brake"
-  | "step-pavement"
-  | "step-wood"
-  | "step-sand"
   | "farm-plant"
   | "farm-water"
   | "farm-harvest";

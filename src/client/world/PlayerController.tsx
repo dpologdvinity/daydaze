@@ -31,6 +31,7 @@ import {
 const LAY_HOLD = stillClipsOf("lay")[0]?.id ?? "built";
 import {
   modelSuffix,
+  shoesOf,
   type Look,
   type Mood,
   type SwimLook,
@@ -101,12 +102,14 @@ import type { WalkState } from "../avatar/Doll.tsx";
 import { hdr } from "../rooms/shared/materials.ts";
 import { driving } from "./driving.ts";
 import { ignoresKeys } from "./keyTargets.ts";
-import { playGlide, playStep, type Surface } from "../../audio/worldSounds.ts";
+import { playGlide, type Surface } from "../../audio/worldSounds.ts";
 import { SKATE_SPEED, skates } from "./skates.ts";
 import { groundAt } from "../../game/city/ground.ts";
 import { roomSurface } from "../../game/surface.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
-import { playStepFile } from "../../audio/soundFiles.ts";
+import { playCachedSound, playSoundFile } from "../../audio/soundFiles.ts";
+import { footstepId } from "../../audio/footstepIds.ts";
+import { useVenue } from "../city/here.ts";
 import { submergedView } from "./submerged.ts";
 import { stick } from "./joystick.ts";
 import { getMeters } from "../effects/high.ts";
@@ -261,10 +264,6 @@ const HIP = 0.95;
 
 /** One footstep: the recording for pavement, planks or sand once it has
  * loaded; otherwise the synthesized step for the material underfoot. */
-function stepOn(surface: Surface): void {
-  if (playStepFile(surface)) return;
-  playStep(surface);
-}
 
 /** How the sea holds her at a point: dry, wading or afloat (always, diving). */
 function stateIn(water: Water | null, at: Vec2): WaterState {
@@ -404,6 +403,7 @@ export function PlayerController({
   // her walking speed, m/s: a stroll at her style's pace, a hurry on long trips
   // carrying apartment furniture: both hands full, so the carry walk
   const { key: carried } = carrying.use();
+  const venue = useVenue(room ?? "city");
   const worn = useMemo(
     () => (carried ? { ...look, gait: "carrying" } : look),
     [look, carried],
@@ -428,6 +428,7 @@ export function PlayerController({
     y: number;
   }>({ el: null, shown: false, x: NaN, y: NaN });
   const stepDist = useRef(0);
+  const alternateStep = useRef(false);
   const swimY = useRef(0);
   const lastPos = useRef(new THREE.Vector3().copy(player.pos));
 
@@ -680,10 +681,17 @@ export function PlayerController({
           const underfoot: Surface =
             wet === "wade"
               ? "puddle"
-              : room && room !== "city"
-                ? roomSurface(room)
+              : venue !== "city"
+                ? roomSurface(venue)
                 : groundAt(player.pos.x, player.pos.z);
-          stepOn(underfoot);
+          const id = footstepId(
+            underfoot,
+            shoesOf(worn),
+            alternateStep.current,
+          );
+          const rate = alternateStep.current ? 1.04 : 0.96;
+          alternateStep.current = !alternateStep.current;
+          if (!playCachedSound(id, 0.65, rate)) void playSoundFile(id, 0.65);
         }
       }
     }

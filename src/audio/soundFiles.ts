@@ -123,14 +123,6 @@ export function playCachedSound(id: OneShotId, gain = 1, rate = 1): boolean {
   return true;
 }
 
-/** A footstep recording for `ground`; false until it is loaded (or for grass
- * and floors, which keep the synthesized step). */
-export function playStepFile(ground: string): boolean {
-  if (ground !== "pavement" && ground !== "wood" && ground !== "sand")
-    return false;
-  return playCachedSound(`step-${ground}`, 0.7, 0.92 + Math.random() * 0.16);
-}
-
 /** Looped vehicle files, started and shaped by setLoop. */
 export type LoopId = "car-engine" | "tire-hum" | "bus-engine";
 const loops = new Map<

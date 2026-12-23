@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { footstepsFor } from "./footstepIds.ts";
 import { ambienceFor, filesCover, soundsFor } from "./ambience.ts";
 import { soundFileFormats } from "./soundIds.ts";
 
@@ -76,16 +77,19 @@ test("the boardwalk gets its crowd and gulls, a dive only the underwater loop", 
 });
 
 test("rooms preload only the one-shots they use", () => {
-  assert.deepEqual(soundsFor("apartment"), []);
+  assert.deepEqual(soundsFor("apartment"), footstepsFor("apartment"));
   const chores = ["farm-plant", "farm-water", "farm-harvest"] as const;
   for (const id of chores)
     assert.ok(soundsFor("apartment", "adult").includes(id));
-  assert.deepEqual(soundsFor("garden"), chores);
-  assert.deepEqual(soundsFor("farm"), chores);
+  assert.deepEqual(soundsFor("garden"), [...footstepsFor("garden"), ...chores]);
+  assert.deepEqual(soundsFor("farm"), [...footstepsFor("farm"), ...chores]);
   for (const id of chores) assert.ok(existsSync(`public/audio/${id}.ogg`), id);
-  assert.ok(soundsFor("city").includes("step-wood"));
+  assert.ok(soundsFor("city").includes("footstep-wood"));
   assert.ok(soundsFor("zoo").includes("penguin"));
-  assert.deepEqual(soundsFor("water-park"), ["splash"]);
+  assert.deepEqual(soundsFor("water-park"), [
+    ...footstepsFor("water-park"),
+    "splash",
+  ]);
 });
 
 test("the forest trail hears birdsong over the creek, day and night", () => {
@@ -97,8 +101,9 @@ test("the forest trail hears birdsong over the creek, day and night", () => {
 });
 
 test("only the adult tier preloads the Green Haze sound files, wherever the pouch can be used", () => {
-  assert.deepEqual(soundsFor("apartment", "teen"), []);
+  assert.deepEqual(soundsFor("apartment", "teen"), footstepsFor("apartment"));
   assert.deepEqual(soundsFor("apartment", "adult"), [
+    ...footstepsFor("apartment"),
     "strain-purchase",
     "strain-discovery",
     "strain-gift",
@@ -109,7 +114,7 @@ test("only the adult tier preloads the Green Haze sound files, wherever the pouc
     "farm-water",
     "farm-harvest",
   ]);
-  assert.ok(soundsFor("city", "adult").includes("step-wood"));
+  assert.ok(soundsFor("city", "adult").includes("footstep-wood"));
   for (const id of soundsFor("apartment", "adult"))
     assert.ok(
       existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
