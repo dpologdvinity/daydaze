@@ -351,7 +351,11 @@ export function App() {
     // new players (and returning ones) start out on Downtown's square
     // a sentence can't be skipped with ?room=
     const asked = jailed ? "jail" : (flags.room ?? flags.join?.room ?? "city");
-    const room = mayEnter(asked, ADULT_OK) ? asked : "city";
+    // Resume a saved contract in the city even when an old room link was used.
+    const room =
+      (!jailed && save.courier.run) || !mayEnter(asked, ADULT_OK)
+        ? "city"
+        : asked;
     return visit(room, (room === asked && flags.at) || ROOMS[room].spawn);
   });
   // online play (?online=1): be in the same room as everyone else here,

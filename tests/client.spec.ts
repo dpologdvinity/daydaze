@@ -1462,6 +1462,23 @@ test("courier phone stays visible when both model variants fail", async ({
   );
 });
 
+test("a saved courier contract resumes in the city on reload", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const run = { drop: 0, endsAt: Date.now() + 300_000, health: 75 };
+  await seedSave(page, {
+    coins: 50,
+    courier: { run, result: null, reputation: 0 },
+  });
+  await page.goto(`${STILL}&room=apartment`);
+  await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
+  await expect
+    .poll(async () => (await readSave(page)).courier?.run)
+    .toEqual(run);
+  expect((await readSave(page)).coins).toBe(50);
+});
+
 test("a car low on gas fills up at a pump for coins", async ({ page }) => {
   test.setTimeout(420_000);
   const errors = collectErrors(page);
