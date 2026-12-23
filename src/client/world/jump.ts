@@ -1,7 +1,6 @@
-// The player's jump: Space in the city plays the baked jump clip (a crouch,
-// the hop and the landing, in place) on her doll and tells the room, so
-// others see it too (peerAction's "jump"). Walking cancels it. No physics: the
-// clip carries the height.
+// The player's jump: Space or JUMP_CODES in the city plays the baked jump clip
+// on her doll and tells the room, so others see it too (peerAction's "jump").
+// In the city, `stepWalker3D` drives the vertical jump/climb physics.
 
 import { clipOf } from "../../game/dance/clips.ts";
 

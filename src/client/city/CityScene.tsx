@@ -114,10 +114,14 @@ import { CityTransit } from "./CityTransit.tsx";
 import { ParkedCars } from "./ParkedCars.tsx";
 import { Traffic } from "./Traffic.tsx";
 import { PlayerCar } from "./PlayerCar.tsx";
+import { setPlayerParkedCar } from "./carSolidStore.ts";
 import { AvenueWear } from "./AvenueWear.tsx";
 import { GasStations } from "./GasStations.tsx";
 import { AssetBoundary } from "../rooms/shared/AssetBoundary.tsx";
+import { bodyOfCar, type BodyKey } from "../../game/driving/bodies.ts";
+import { ROAD_HEIGHT } from "../../game/city/ground.ts";
 import type { ParkedCar } from "../../game/city/drive.ts";
+import { driving } from "../world/driving.ts";
 import { isMesh } from "../world/guards.ts";
 
 const CityHdri = lazy(() => import("./CityHdri.tsx"));
@@ -329,8 +333,30 @@ export function CityScene({
     [],
   );
   useEffect(() => () => groundMaterial.dispose(), [groundMaterial]);
-  // leaving the city leaves any walk-in venue she stood in
-  useEffect(() => () => setWalkInVenue(null), []);
+  // leaving the city leaves any walk-in venue she stood in and clears her parked car solid
+  useEffect(
+    () => () => {
+      setWalkInVenue(null);
+      setPlayerParkedCar(null);
+    },
+    [],
+  );
+  // Cached scalar state for zero-allocation updates to carSolidStore.
+  const parkedSolidRef = useRef<{
+    active: boolean;
+    x: number;
+    z: number;
+    yaw: number;
+    body: BodyKey;
+    baseY: number;
+  }>({
+    active: false,
+    x: 0,
+    z: 0,
+    yaw: 0,
+    body: "sedan",
+    baseY: ROAD_HEIGHT,
+  });
   useEffect(() => {
     for (const kind of KINDS) meshes[kind].receiveShadow = true;
     return () => {
@@ -574,6 +600,35 @@ export function CityScene({
     }
     // read by tests; World records the draw counts for every room
     const dom = gl.domElement.dataset;
+    // Sync the player's own parked car into carSolidStore; clear while driving.
+    const carBody = bodyOfCar(car.id);
+    const carActive = driving.session?.kind !== "city" && carBody !== null;
+    const carX = car.at[0];
+    const carZ = car.at[1];
+    // PlayerCar uses walk/OBB yaw (0 = +z); carTierSolids expects traffic yaw (0 = +x).
+    const carYaw = car.yaw - Math.PI / 2;
+    const lastCar = parkedSolidRef.current;
+    if (
+      carActive !== lastCar.active ||
+      (carActive &&
+        carBody !== null &&
+        (carX !== lastCar.x ||
+          carZ !== lastCar.z ||
+          carYaw !== lastCar.yaw ||
+          carBody !== lastCar.body))
+    ) {
+      lastCar.active = carActive;
+      if (carActive && carBody !== null) {
+        lastCar.x = carX;
+        lastCar.z = carZ;
+        lastCar.yaw = carYaw;
+        lastCar.body = carBody;
+        lastCar.baseY = ROAD_HEIGHT;
+        setPlayerParkedCar(lastCar);
+      } else {
+        setPlayerParkedCar(null);
+      }
+    }
     // an attribute write marks the canvas dirty for style work: skip it when
     // she stands still
     const px = x.toFixed(2);
