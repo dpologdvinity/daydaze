@@ -30,10 +30,12 @@ export), for working on their shapes:
     blender --background --factory-startup --python art/doll/blender/jewelry.py -- /tmp/jewelry [m]
 """
 
+import json
 import math
 import os
 import sys
 from types import SimpleNamespace
+from pathlib import Path
 
 import bpy
 import numpy as np
@@ -1197,6 +1199,97 @@ def restore(suffix):
     return ctx, body
 
 
+def downloaded_jewelry(ctx, only):
+    """Fit community proxies to their original body anchors and mirror single-sided pieces."""
+    manifest = json.loads((Path(HERE) / "src/jewelry.json").read_text())
+    body = Body(ctx)
+    for piece, spec in manifest.items():
+        if only and piece not in only.split(","):
+            continue
+        sided = spec["kind"] in SIDED
+        for side in ("l", "r") if sided else (None,):
+            folder = spec["sources"][-1 if side == "r" else 0]
+            root = Path(proxies.ASSETS) / "clothes" / folder
+            definition, = root.glob("*.mhclo")
+            clo = proxies.read_mhclo(str(definition))
+            uvs, faces = proxies.read_obj(str(root / clo["obj"]))
+            verts = ctx.to_blender(proxies.fit(clo, ctx.P))
+            if piece == "collar-chain":
+                verts = np.array([body.outside(v, 0.0015) for v in verts])
+            weights = proxies.mix(clo, ctx.W)
+            keys = {name: proxies.mix(clo, delta) for name, delta in ctx.KEYS.items()}
+            if sided:
+                sign = 1 if side == "l" else -1
+                half = [(vs, ts) for vs, ts in faces if np.mean(verts[vs, 0]) * sign > 0]
+                if half:
+                    faces = half
+                else:
+                    verts[:, 0] *= -1
+                    faces = [(vs[::-1], ts[::-1]) for vs, ts in faces]
+                    for delta in keys.values():
+                        delta[:, 0] *= -1
+                    # The source ring is on one hand. Transfer its weights
+                    # to the same bones on the opposite hand.
+                    opposite = [
+                        name.replace("Left", "Right") if "Left" in name else name.replace("Right", "Left")
+                        for name in ctx.BONES
+                    ]
+                    weights = weights[:, [ctx.BONES.index(name) if name in ctx.BONES else i for i, name in enumerate(opposite)]]
+            used = sorted({i for vs, _ in faces for i in vs})
+            remap = {old: new for new, old in enumerate(used)}
+            name = f"Jewelry_{piece}" + (f"-{side}" if side else "")
+            ob = ctx.new_object(name, verts[used], [[remap[i] for i in vs] for vs, _ in faces])
+            if piece == "lace-choker":
+                image = proxies.detail_texture(str(root / "lacechoker.png"), 512, keep_colour=True)
+                ob.data.materials.append(proxies.textured("lace", image, alpha=True))
+                uv = ob.data.uv_layers.new(name="UVMap").data
+                index = 0
+                for _, ts in faces:
+                    for t in ts:
+                        uv[index].uv = uvs[t]
+                        index += 1
+            else:
+                ob.data.materials.append(role_material(spec["role"]))
+            for poly in ob.data.polygons:
+                poly.use_smooth = True
+            if spec["stone"] and spec["role"] == "metal":
+                # The source rings separate their gem as a small connected
+                # mesh island, so the full band stays metal.
+                ob.data.materials.append(role_material("stone"))
+                parent = list(range(len(used)))
+                def find(i):
+                    while parent[i] != i:
+                        parent[i] = parent[parent[i]]
+                        i = parent[i]
+                    return i
+                for poly in ob.data.polygons:
+                    first = find(poly.vertices[0])
+                    for i in poly.vertices[1:]:
+                        parent[find(i)] = first
+                counts = {}
+                for i in range(len(used)):
+                    key = find(i)
+                    counts[key] = counts.get(key, 0) + 1
+                gem_part = min(counts, key=counts.get)
+                for poly in ob.data.polygons:
+                    if find(poly.vertices[0]) == gem_part:
+                        poly.material_index = 1
+            # Keep dense source jewelry small enough to combine into avatar batches.
+            if len(ob.data.polygons) > 5000 and os.environ.get("JEWELRY_DETAIL") != "high":
+                mod = ob.modifiers.new("decimate", "DECIMATE")
+                mod.ratio = 5000 / len(ob.data.polygons)
+                bpy.context.view_layer.objects.active = ob
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+                tree = KDTree(len(used))
+                for i, vi in enumerate(used):
+                    tree.insert(verts[vi], i)
+                tree.balance()
+                used = [used[tree.find(v.co)[1]] for v in ob.data.vertices]
+            proxies.attach(ctx, ob, weights[used], {key: delta[used] for key, delta in keys.items()})
+            print(f"community jewelry {name}: {len(ob.data.polygons)} faces", flush=True)
+            yield ob
+
+
 def build(ctx, body_ob, body_src):
     """Every piece, skinned; yields Jewelry_<name> objects."""
     if os.environ.get("JEWELRY_ONLY"):
@@ -1216,6 +1309,7 @@ def build(ctx, body_ob, body_src):
             ob = mesh.obj(ctx, name)
             bind(body, ob, mesh)
             made.append(ob)
+    made.extend(downloaded_jewelry(ctx, only))
     preview = os.environ.get("JEWELRY_PREVIEW")
     if preview:
         render_previews(body, anchors, body_ob, made, preview)

@@ -10,13 +10,110 @@ import {
 import { pointInPolygon, type Vec2 } from "../walk.ts";
 import { ROAD_EDGES, roadRect, rect } from "./layout.ts";
 import { GAS_STATIONS, islandsOf, apronOf, SIDEWALK } from "./gasStations.ts";
+import { PARKED_CARS, HOME_PARKING } from "./dressing.ts";
+import { BODY_LENGTH } from "../driving/bodies.ts";
+import { BODY_WHEELS } from "../driving/wheels.ts";
+import { overlapDepth, type CarFootprint } from "../driving/crash.ts";
 
-/** The player's car waits here until it's first driven: the avenue's curb by
- * Downtown's square, nose east. */
-export const HOME_PARKING: { at: Vec2; yaw: number } = {
-  at: [14, 5.4],
-  yaw: Math.PI / 2,
+export { HOME_PARKING };
+
+const PARKED_BODIES: readonly CarFootprint[] = PARKED_CARS.map((car) => ({
+  x: car.x,
+  z: car.z,
+  yaw: car.yaw + Math.PI / 2,
+  halfWidth:
+    Math.max(BODY_WHEELS[car.body].frontX, BODY_WHEELS[car.body].rearX) + 0.17,
+  halfLength: BODY_LENGTH[car.body] / 2,
+}));
+
+// These probes are used synchronously by the fixed-tick collision check.
+const previousFootprint: CarFootprint = {
+  x: 0,
+  z: 0,
+  yaw: 0,
+  halfWidth: 0,
+  halfLength: 0,
 };
+const nextFootprint: CarFootprint = { ...previousFootprint };
+
+/** Parked cars are solid, including their bumpers. A legacy save already
+ * intersecting scenery may still move out of it. */
+export function parkedMoveFits(
+  spec: Pick<CarSpec, "width" | "length">,
+  from: CarState,
+  to: CarState,
+  normal?: { x: number; z: number },
+): boolean {
+  const [x, z] = from.position;
+  const dx = to.position[0] - x;
+  const dz = to.position[1] - z;
+  const yawDelta = Math.atan2(
+    Math.sin(to.yaw - from.yaw),
+    Math.cos(to.yaw - from.yaw),
+  );
+  if (dx === 0 && dz === 0 && yawDelta === 0) return true;
+
+  const halfWidth = spec.width / 2;
+  const halfLength = spec.length / 2;
+  const radius = Math.hypot(halfWidth, halfLength);
+  // Bound each substep by the travel of the farthest corner, so a long
+  // traffic displacement cannot skip through an entire parked body.
+  const steps = Math.max(
+    1,
+    Math.ceil(
+      (Math.hypot(dx, dz) + radius * Math.abs(yawDelta)) / (halfWidth / 2),
+    ),
+  );
+  const previous = previousFootprint;
+  previous.x = x;
+  previous.z = z;
+  previous.yaw = from.yaw;
+  previous.halfWidth = halfWidth;
+  previous.halfLength = halfLength;
+  const next = nextFootprint;
+  next.halfWidth = halfWidth;
+  next.halfLength = halfLength;
+  const minX = Math.min(x, to.position[0]);
+  const maxX = Math.max(x, to.position[0]);
+  const minZ = Math.min(z, to.position[1]);
+  const maxZ = Math.max(z, to.position[1]);
+
+  for (const parked of PARKED_BODIES) {
+    // Cheap rejection against the entire path before checking oriented boxes.
+    const reach = radius + parked.halfWidth + parked.halfLength;
+    if (
+      parked.x < minX - reach ||
+      parked.x > maxX + reach ||
+      parked.z < minZ - reach ||
+      parked.z > maxZ + reach
+    )
+      continue;
+    let depth = overlapDepth(previous, parked);
+    let distanceSquared = (x - parked.x) ** 2 + (z - parked.z) ** 2;
+    for (let i = 1; i <= steps; i++) {
+      const fraction = i / steps;
+      next.x = x + dx * fraction;
+      next.z = z + dz * fraction;
+      next.yaw = from.yaw + yawDelta * fraction;
+      const overlap = overlapDepth(next, parked, normal);
+      if (overlap > depth + 1e-9) return false;
+      const nextDistanceSquared =
+        (next.x - parked.x) ** 2 + (next.z - parked.z) ** 2;
+      // A side overlap can have constant penetration even while the player
+      // drives lengthwise into the parked car. Only permit that plateau if
+      // the centers are moving apart, so an old save can escape its overlap.
+      if (
+        overlap > 1e-9 &&
+        overlap >= depth - 1e-9 &&
+        nextDistanceSquared <= distanceSquared
+      )
+        return false;
+      depth = overlap;
+      distanceSquared = nextDistanceSquared;
+    }
+  }
+  return true;
+}
 
 /** How near (meters) you must stand to get in. */
 export const REACH = 4;
@@ -95,6 +192,9 @@ export function collisionMoveFits(p: Vec2, radius: number): boolean {
 /** Traffic cars count as circles this wide (meters) around their centers. */
 const TRAFFIC_RADIUS = 2.2;
 
+/** Reusable output for the speed into a parked car's contact normal. */
+export type ParkedImpact = { x: number; z: number; speed: number };
+
 /**
  * One fixed tick on the city streets. `traffic` contains route-vehicle and event-car obstacle points.
  * Off the asphalt, the move slides along the curb or stops dead.
@@ -104,10 +204,12 @@ export function stepCityCar(
   state: CarState,
   input: CarInput,
   traffic: readonly Vec2[] = [],
-  impact?: CarImpact,
+  impact?: ParkedImpact,
+  roadImpact?: CarImpact,
 ): CarState {
+  if (impact) impact.speed = 0;
   const half = spec.width / 2;
-  const next = stepCar(spec, state, input, ISLANDS, impact);
+  const next = stepCar(spec, state, input, ISLANDS, roadImpact);
   let out: CarState;
   if (onRoad(next.position, half)) out = next;
   else {
@@ -121,20 +223,29 @@ export function stepCityCar(
       out = { ...next, position: alongZ, speed: next.speed * 0.7 };
     else out = { ...next, position: state.position, speed: 0 };
   }
-  if (impact) impact.deltaV += Math.abs(next.speed - out.speed);
+  if (roadImpact) roadImpact.deltaV += Math.abs(next.speed - out.speed);
   const reach = half + TRAFFIC_RADIUS;
   for (const [tx, tz] of traffic) {
     const dx = out.position[0] - tx;
     const dz = out.position[1] - tz;
     const d = Math.hypot(dx, dz);
     if (d >= reach || d < 1e-6) continue;
-    if (impact) impact.deltaV += Math.abs(out.speed * 1.25);
+    if (roadImpact) roadImpact.deltaV += Math.abs(out.speed * 1.25);
     // pushed back out to touching, and the hit soaks up most of the speed
     out = {
       ...out,
       position: [tx + (dx / d) * reach, tz + (dz / d) * reach],
       speed: -out.speed * 0.25,
     };
+  }
+  if (!parkedMoveFits(spec, state, out, impact)) {
+    if (impact)
+      impact.speed = Math.max(
+        0,
+        out.speed *
+          (Math.sin(out.yaw) * impact.x + Math.cos(out.yaw) * impact.z),
+      );
+    return { ...state, speed: 0 };
   }
   return out;
 }

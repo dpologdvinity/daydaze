@@ -5,7 +5,8 @@
 import { byTier } from "../age.ts";
 import type { WalkArea } from "../areaTypes.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
-import { WALK_INS, walkInFor } from "./walkIns.ts";
+import { WALK_INS, cityPoint, pointOutFrom, walkInFor } from "./walkIns.ts";
+import { ROOM_WAYPOINTS } from "../roomWaypoints.ts";
 import { FOOD_BLOCKERS } from "./vendors.ts";
 import { BEACHSIDE_DECOR_BLOCKERS } from "./beachsideDecor.ts";
 import { DECOR_BLOCKERS } from "./meshyDecor.ts";
@@ -2638,6 +2639,28 @@ export const CITY_AREA: WalkArea = {
     ...WALK_INS.flatMap((w) => w.surfaces),
   ],
   blockers: CITY_BLOCKERS,
+  routes: WALK_INS.flatMap((w) => {
+    const waypoints = ROOM_WAYPOINTS[w.venue];
+    if (!waypoints) return [];
+    // Include the threshold and the nearby sidewalk so the route can pass
+    // through the actual doorway in either direction.
+    const doorstep = [
+      pointOutFrom(w, 0, -2.5),
+      pointOutFrom(w, 3.5, -2.5),
+      pointOutFrom(w, 3.5, 2.5),
+      pointOutFrom(w, 0, 2.5),
+    ];
+    return [
+      {
+        surfaces: [...w.surfaces, doorstep],
+        waypoints: [
+          ...waypoints.map((p) => cityPoint(w.floor, p)),
+          cityPoint(w.floor, [w.floor.entrance[0], w.floor.entrance[1] - 1.6]),
+          pointOutFrom(w, 0.7),
+        ],
+      },
+    ];
+  }),
   // a walk-in venue's building keeps its door marker (facade, map) but its
   // way in is the open doorway, not a teleport
   portals: BUILDINGS.flatMap((b) =>

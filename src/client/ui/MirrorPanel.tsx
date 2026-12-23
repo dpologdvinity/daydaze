@@ -597,11 +597,15 @@ export function Mirror({
         </section>
         <section>
           <h3>Glasses</h3>
-          <Chips
+          <Tiles
             label="Glasses"
-            options={find("glasses", GLASSES, makeup.glasses)}
+            options={find("glasses", GLASSES, makeup.glasses).map((g) => ({
+              ...g,
+              ...(g.id === "none" ? { thumbnail: false as const } : {}),
+            }))}
             value={makeup.glasses}
             onPick={(glasses) => setMakeup({ ...makeup, glasses })}
+            tiles="glasses"
           />
           {makeup.glasses !== "none" && (
             <>
@@ -690,15 +694,20 @@ export function Mirror({
             />
           )}
           <p className="tiles-label">Piece</p>
-          <Chips
+          <Tiles
             label={`${jewelGroupInfo?.label ?? "Jewelry"} piece`}
+            tiles="jewelry"
             options={find(
               "jewelry",
               [
-                { id: "none", label: "None" },
-                ...piecesFor(jewelGroup).filter((p) =>
-                  ownsJewel("piece", p.id, wardrobe),
-                ),
+                { id: "none", label: "None", thumbnail: false as const },
+                ...piecesFor(jewelGroup)
+                  .filter((p) => ownsJewel("piece", p.id, wardrobe))
+                  .map((p) => ({
+                    id: p.id,
+                    label: p.label,
+                    ...("thumbnail" in p ? {} : { thumbnail: false as const }),
+                  })),
               ],
               worn?.piece ?? "none",
             )}
