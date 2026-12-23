@@ -11,6 +11,7 @@ import {
   type BoothPose,
 } from "../../game/photoBooth.ts";
 import { readFlags } from "../flags.ts";
+import { useReducedMotion } from "../motion.ts";
 import { HumanDoll } from "../avatar/human/HumanDoll.tsx";
 import {
   answerBooth,
@@ -105,6 +106,7 @@ function PortraitScene({
 }
 
 function Portrait({ look, body, session }: PortraitProps) {
+  const reducedMotion = useReducedMotion();
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const ready = useRef(false);
   const captured = useRef(false);
@@ -159,6 +161,7 @@ function Portrait({ look, body, session }: PortraitProps) {
     return () => window.clearInterval(timer);
   }, [session.id]);
   const select = (pose: BoothPose) => {
+    if (pose === session.pose) return;
     ready.current = false;
     setLoaded(false);
     chooseBoothPose(pose);
@@ -215,7 +218,7 @@ function Portrait({ look, body, session }: PortraitProps) {
         </Canvas>
         {session.phase === "countdown" && (
           <output className="booth-countdown" aria-live="polite">
-            {remaining > 0 ? remaining : "Smile!"}
+            {reducedMotion ? "Smile!" : remaining > 0 ? remaining : "Smile!"}
           </output>
         )}
       </div>

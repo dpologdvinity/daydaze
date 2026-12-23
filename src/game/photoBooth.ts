@@ -26,7 +26,7 @@ export type BoothMessage =
   | { k: "booth-cancel"; id: string }
   | { k: "booth-pose"; id: string; pose: BoothPose }
   | { k: "booth-ready"; id: string; pose: BoothPose; seen: BoothPose }
-  | { k: "booth-shutter"; id: string; at: number };
+  | { k: "booth-shutter"; id: string };
 
 export function encodeBooth(message: BoothMessage): string {
   return JSON.stringify(message);
@@ -49,7 +49,7 @@ export function parseBooth(raw: string): BoothMessage | null {
   )
     return null;
   const { k, id } = value;
-  if (k === "booth-cancel") return { k, id };
+  if (k === "booth-cancel" || k === "booth-shutter") return { k, id };
   if (k === "booth-invite" || k === "booth-accept")
     return "body" in value ? { k, id, body: cleanBody(value.body) } : null;
   if ((k === "booth-pose" || k === "booth-ready") && "pose" in value) {
@@ -61,15 +61,18 @@ export function parseBooth(raw: string): BoothMessage | null {
     const seen = BOOTH_POSES.find((p) => p.id === seenValue)?.id;
     return seen ? { k, id, pose, seen } : null;
   }
-  if (
-    k === "booth-shutter" &&
-    "at" in value &&
-    typeof value.at === "number" &&
-    Number.isSafeInteger(value.at) &&
-    value.at > 0
-  )
-    return { k, id, at: value.at };
   return null;
+}
+
+/** Both browsers start the full countdown on their own clock. The poses
+ * stay fixed even if the relay arrives late or a device's clock is skewed. */
+export function countdownAt(now: number): number {
+  return now + COUNTDOWN_MS;
+}
+
+/** Re-selecting the current pose must not invalidate a friend's consent. */
+export function changedPose(current: BoothPose, next: BoothPose) {
+  return current === next ? null : { pose: next, otherReady: false };
 }
 
 export function shutterDue(at: number | null, now: number): boolean {

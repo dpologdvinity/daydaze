@@ -381,7 +381,17 @@ test("a friend visits your apartment while the door is unlocked", async ({
   test.setTimeout(1_200_000);
   const { a, b, tagOnA, tagOnB } = await friends(browser);
   // A goes home and unlocks the door; B visits from the Friends panel, and
-  // is sent back out when A locks up
+  // is sent back out when A locks up. A's private album stays on A's device.
+  await a.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    localStorage.setItem(
+      "daydaze-album-v1",
+      JSON.stringify([
+        { src: canvas.toDataURL(), place: "Photo booth", at: Date.now() },
+      ]),
+    );
+  });
   await a.getByRole("button", { name: "Go to Apartment" }).click();
   await a
     .getByRole("button", { name: "Door: locked" })
@@ -400,6 +410,15 @@ test("a friend visits your apartment while the door is unlocked", async ({
   );
   await expect(tagOnA).toHaveCount(1, { timeout: 180_000 });
   await expect(tagOnB).toHaveCount(1, { timeout: 180_000 });
+  await expect(a.getByRole("img", { name: "3D room view" })).toHaveAttribute(
+    "data-apartment-photos",
+    "1",
+    { timeout: 120_000 },
+  );
+  await expect(
+    b.getByRole("button", { name: "Photo album", exact: true }),
+  ).toHaveCount(0);
+  await expect(b.locator("canvas[data-apartment-photos]")).toHaveCount(0);
   await a.getByRole("button", { name: "Door: unlocked" }).click();
   await expect(b.getByText(/locked up/)).toBeVisible({ timeout: 180_000 });
   await expect(b.getByRole("heading", { level: 1 })).not.toHaveText(
@@ -581,6 +600,12 @@ test("two friends take a photo booth polaroid and both receive it", async ({
   await boothA
     .getByRole("button", { name: "Ready for photo" })
     .click({ timeout: 180_000 });
+  await expect(boothB.getByText(/is ready\.$/)).toBeVisible({
+    timeout: 120_000,
+  });
+  // Choosing the already selected pose must leave A's consent intact.
+  await boothB.getByRole("button", { name: "Lean back" }).click();
+  await expect(boothB.getByText(/is ready\.$/)).toBeVisible();
   await boothB
     .getByRole("button", { name: "Ready for photo" })
     .click({ timeout: 180_000 });

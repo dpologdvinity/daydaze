@@ -2,7 +2,13 @@
 // entries are validated (jpeg or png data and a place).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addSnap, parseSnaps, SNAP_LIMIT } from "./albumSnaps.ts";
+import {
+  addSnap,
+  keepSnap,
+  parseSnaps,
+  SNAP_LIMIT,
+  snaps,
+} from "./albumSnaps.ts";
 
 const snap = (n: number) => ({
   src: `data:image/jpeg;base64,${n}`,
@@ -37,4 +43,28 @@ test("booth capture identities prevent a repeat snapshot", () => {
   assert.deepEqual(parseSnaps(JSON.stringify([first, { ...snap(2), id: 5 }])), [
     first,
   ]);
+});
+
+test("a failed storage write preserves the print for this visit", () => {
+  const prev = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const state = snaps.get();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("Storage is full");
+      },
+    },
+  });
+  try {
+    snaps.set({ list: [], loaded: false });
+    const print = { ...snap(1), id: "booth-1" };
+    assert.equal(keepSnap(print), false);
+    assert.deepEqual(snaps.get().list, [print]);
+  } finally {
+    snaps.set(state);
+    if (prev) Object.defineProperty(globalThis, "localStorage", prev);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
 });

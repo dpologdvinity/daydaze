@@ -1,7 +1,7 @@
 // The midway's retro instant-photo attraction and its walk-up interaction.
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import * as THREE from "three";
 import {
   BOOTH_APPROACH,
@@ -23,6 +23,7 @@ import {
 import { walkTo, type Player } from "../../world/PlayerController.tsx";
 import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { Prop } from "../shared/Prop.tsx";
+import { AssetSlot } from "../shared/AssetBoundary.tsx";
 
 function Box({
   size,
@@ -178,7 +179,22 @@ export function PhotoBooth({ player }: { player: Player }) {
         color="#302c34"
         metalness={0.55}
       />
-      <Suspense fallback={null}>
+      <AssetSlot
+        fallback={
+          <group position={[1.02, 1.55, 0.82]} rotation-y={-2.5}>
+            <Box size={[0.48, 0.32, 0.36]} at={[0, 0.16, 0]} color="#302c34" />
+            <Box
+              size={[0.2, 0.12, 0.05]}
+              at={[0, 0.36, 0.06]}
+              color="#e7b16c"
+            />
+            <mesh position={[0, 0.16, 0.2]} rotation-x={Math.PI / 2}>
+              <cylinderGeometry args={[0.105, 0.105, 0.08, 24]} />
+              <meshStandardMaterial color="#151515" metalness={0.4} />
+            </mesh>
+          </group>
+        }
+      >
         <Prop
           dir="fair"
           model="instant-camera"
@@ -188,7 +204,7 @@ export function PhotoBooth({ player }: { player: Player }) {
           position={[1.02, 1.55, 0.82]}
           yaw={-2.5}
         />
-      </Suspense>
+      </AssetSlot>
       <Html position={[0, 1.1, 1.27]} center zIndexRange={[3, 0]}>
         <button type="button" className="ride-sign" onClick={approach}>
           Photo booth

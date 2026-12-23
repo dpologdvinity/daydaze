@@ -4,6 +4,9 @@ import { test } from "node:test";
 import { DEFAULT_BODY } from "./body.ts";
 import {
   BOOTH_APPROACH,
+  COUNTDOWN_MS,
+  countdownAt,
+  changedPose,
   nearBooth,
   encodeBooth,
   parseBooth,
@@ -19,7 +22,7 @@ test("booth messages round trip within the room relay budget", () => {
     { k: "booth-accept", id, body: { ...DEFAULT_BODY, height: 100 } },
     { k: "booth-pose", id, pose: "pose-thinking" },
     { k: "booth-ready", id, pose: "pose-relaxed", seen: "pose-thinking" },
-    { k: "booth-shutter", id, at: 1700000003000 },
+    { k: "booth-shutter", id },
     { k: "booth-cancel", id },
   ];
   for (const message of messages) {
@@ -29,7 +32,7 @@ test("booth messages round trip within the room relay budget", () => {
   }
 });
 
-test("booth ignores arbitrary messages, poses and timestamps", () => {
+test("booth ignores arbitrary messages and invalid poses", () => {
   for (const message of [
     "bad",
     "{}",
@@ -38,17 +41,29 @@ test("booth ignores arbitrary messages, poses and timestamps", () => {
     '{"k":"booth-ready","id":1}',
     '{"k":"booth-ready","id":"booth-1"}',
     '{"k":"booth-ready","id":"booth-1","pose":"pose-relaxed"}',
-    '{"k":"booth-shutter","id":"booth-1"}',
-    '{"k":"booth-shutter","id":"booth-1","at":"now"}',
-    '{"k":"booth-shutter","id":"booth-1","at":1.5}',
     '{"k":"unrelated","id":"booth-1"}',
     '{"k":"booth-accept","id":""}',
     '{"k":"booth-ready","id":"booth-1","pose":"pass-joint"}',
-    '{"k":"booth-shutter","id":"booth-1","at":-1}',
     '{"k":"booth-ready","id":"booth-1","pose":"pose-relaxed","seen":"invalid"}',
   ]) {
     assert.equal(parseBooth(message), null);
   }
+});
+
+test("each device receives a full countdown despite clock skew or delayed delivery", () => {
+  const hostNow = 1700000000000;
+  const guestNow = hostNow - 600_000 + 2500;
+  assert.equal(countdownAt(hostNow), hostNow + COUNTDOWN_MS);
+  assert.equal(countdownAt(guestNow), guestNow + COUNTDOWN_MS);
+  assert.equal(shutterDue(countdownAt(guestNow), guestNow + 2999), false);
+});
+
+test("selecting the same pose preserves partner readiness", () => {
+  assert.equal(changedPose("pose-relaxed", "pose-relaxed"), null);
+  assert.deepEqual(changedPose("pose-relaxed", "pose-thinking"), {
+    pose: "pose-thinking",
+    otherReady: false,
+  });
 });
 
 test("a shutter is due only once its countdown has ended", () => {

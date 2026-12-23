@@ -4,6 +4,8 @@ import {
   BOOTH_POSES,
   BOOTH_TIMEOUT_MS,
   COUNTDOWN_MS,
+  changedPose,
+  countdownAt,
   encodeBooth,
   nearBooth,
   parseBooth,
@@ -111,7 +113,7 @@ export function closeBooth(note = "", notify = true) {
 
 export function leaveBoothRoom() {
   booth.set({ near: false });
-  resetBooth("", true);
+  closeBooth();
 }
 
 /** Called by the physical booth as a walking player approaches or leaves. */
@@ -167,6 +169,8 @@ export function answerBooth(yes: boolean, body: BodyShape) {
 export function chooseBoothPose(pose: BoothPose) {
   const session = booth.get().session;
   if (!session || session.phase !== "posing" || session.ready) return;
+  const change = changedPose(session.pose, pose);
+  if (!change) return;
   if (
     session.partner &&
     !send(session.partner.id, { k: "booth-pose", id: session.id, pose })
@@ -174,7 +178,7 @@ export function chooseBoothPose(pose: BoothPose) {
     closeBooth("Your friend could not be reached.");
     return;
   }
-  update(session, { pose, otherReady: false });
+  update(session, change);
 }
 
 function startCountdown(session: Session) {
@@ -184,10 +188,10 @@ function startCountdown(session: Session) {
     (session.partner && (!session.otherReady || session.role !== "host"))
   )
     return;
-  const at = Date.now() + COUNTDOWN_MS;
+  const at = countdownAt(Date.now());
   if (
     session.partner &&
-    !send(session.partner.id, { k: "booth-shutter", id: session.id, at })
+    !send(session.partner.id, { k: "booth-shutter", id: session.id })
   ) {
     closeBooth("Your friend could not be reached.");
     return;
@@ -301,12 +305,7 @@ function receiveBooth(from: string, message: BoothMessage) {
       break;
     case "booth-shutter":
       if (session.role === "guest" && session.ready && session.otherReady) {
-        const now = Date.now();
-        const delay = message.at - now;
-        const at =
-          delay >= 0 && delay <= COUNTDOWN_MS + 1000
-            ? message.at
-            : now + COUNTDOWN_MS;
+        const at = countdownAt(Date.now());
         update(session, { phase: "countdown", at, expires: at + COUNTDOWN_MS });
       }
       break;

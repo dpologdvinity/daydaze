@@ -79,8 +79,10 @@ in `src/client/net/together.ts`. Require a valid nearby participant and current
 booth session for each accepted invite, ready message, countdown and completion.
 Respect blocks and mutes. Handle simultaneous invitations, late and duplicate
 messages, decline, walking away, disconnect, room changes and timeouts. Each
-participant must be positioned and ready before capture. The agreed shutter
-time commits the session. A cancellation received before the shutter aborts
+participant must be positioned and ready before capture. The host starts the
+countdown after both players consent. Each browser counts down on its own clock
+while the selected poses stay fixed, so a clock offset or delayed relay does
+not shorten a participant’s countdown. A cancellation received before the shutter aborts
 the photo, and each device completes its own capture after commitment. Report
 a failed capture on the affected device. Cancellation releases movement and
 restores the ordinary camera. For offline play the same session flow has one

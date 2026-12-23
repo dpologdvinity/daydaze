@@ -2477,6 +2477,7 @@ test("the photo booth saves a solo polaroid to the apartment gallery", async ({
 }) => {
   test.setTimeout(480_000);
   await page.setViewportSize({ width: 900, height: 600 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const errors = collectErrors(page);
   const info = test.info();
   await page.goto(`${STILL}&room=amusement-park&at=-7.9,-7.4`);
@@ -2488,12 +2489,39 @@ test("the photo booth saves a solo polaroid to the apartment gallery", async ({
     .click();
   const dialog = page.getByRole("dialog", { name: "Photo booth" });
   await dialog.getByRole("button", { name: "Take a solo photo" }).click();
+  await dialog.getByRole("button", { name: "Close photo booth" }).click();
+  await expect(dialog).toBeHidden();
+  expect(
+    await page.evaluate(() => localStorage.getItem("daydaze-album-v1") ?? "[]"),
+  ).toBe("[]");
+  await page
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
+  await dialog.getByRole("button", { name: "Take a solo photo" }).click();
+  await dialog.getByRole("checkbox", { name: "High-quality portrait" }).check();
+  await expect
+    .poll(
+      () =>
+        dialog
+          .locator("canvas")
+          .evaluate(
+            (canvas) =>
+              canvas instanceof HTMLCanvasElement &&
+              canvas.clientWidth > 0 &&
+              canvas.width >= canvas.clientWidth * 1.9,
+          ),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
   await dialog
     .getByRole("button", { name: "Ready for photo" })
     .click({ timeout: 120_000 });
   await expect(
     dialog.getByRole("img", { name: "Your instant print" }),
   ).toBeVisible({ timeout: 60_000 });
+  await expect(
+    dialog.getByRole("img", { name: "Your instant print" }),
+  ).toHaveCSS("animation-name", "none");
   await info.attach("booth-polaroid", {
     body: await page.screenshot(),
     contentType: "image/png",

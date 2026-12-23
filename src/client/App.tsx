@@ -31,7 +31,7 @@ import { LazyPanel } from "./ui/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
 import { leaveParty, listenForParty } from "./net/party.ts";
 import { listenForPairs } from "./net/together.ts";
-import { listenForBooth } from "./net/photoBooth.ts";
+import { booth, listenForBooth } from "./net/photoBooth.ts";
 import { listenForCookOffs } from "./net/cookOff.ts";
 import { listenForRides } from "./net/ride.ts";
 import { listenForRaces } from "./net/raceFriend.ts";
@@ -189,6 +189,25 @@ const PhotoBoothPanel = lazy(() =>
     default: m.PhotoBoothPanel,
   })),
 );
+/** A shutter-fired portrait stays mounted until it has been filed, even
+ * during a room transition. Keep booth changes out of App's render loop. */
+function BoothHost({
+  room,
+  look,
+  body,
+}: {
+  room: RoomId;
+  look: Look;
+  body: BodyShape;
+}) {
+  const { open } = booth.use();
+  if (room !== "amusement-park" && !open) return null;
+  return (
+    <LazyPanel>
+      <PhotoBoothPanel look={look} body={body} />
+    </LazyPanel>
+  );
+}
 const TogetherPanel = lazy(() =>
   import("./net/TogetherPanel.tsx").then((m) => ({ default: m.TogetherPanel })),
 );
@@ -876,11 +895,7 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "amusement-park" && (
-          <LazyPanel>
-            <PhotoBoothPanel look={save.look} body={save.body} />
-          </LazyPanel>
-        )}
+        <BoothHost room={here.room} look={save.look} body={save.body} />
         <RoomAudio room={here.room} muted={save.settings.muted} />
         <World
           dressing={save.settings.panelOpen}
