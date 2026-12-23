@@ -1131,12 +1131,14 @@ export const GARMENTS = [
     slot: "top",
     label: "Bandeau bikini bra",
     from: null,
+    adultOnly: true,
   },
   {
     id: "punkduck-bandeau-bikini-slip",
     slot: "bottom",
     label: "Bandeau bikini slip",
     from: null,
+    adultOnly: true,
   },
   {
     id: "punkduck-bandeau-bra",
@@ -1150,24 +1152,28 @@ export const GARMENTS = [
     slot: "top",
     label: "Bikini02 bra",
     from: null,
+    adultOnly: true,
   },
   {
     id: "punkduck-bikini02-slip",
     slot: "bottom",
     label: "Bikini02 slip",
     from: null,
+    adultOnly: true,
   },
   {
     id: "punkduck-brazilian-bikini-bra",
     slot: "top",
     label: "Brazilian bikini bra",
     from: null,
+    adultOnly: true,
   },
   {
     id: "punkduck-brazilian-bikini-slip",
     slot: "bottom",
     label: "Brazilian bikini slip",
     from: null,
+    adultOnly: true,
   },
   {
     id: "punkduck-french-lingerie-bra",
@@ -1188,6 +1194,7 @@ export const GARMENTS = [
     slot: "legwear",
     label: "French lingerie stockings",
     from: null,
+    adultOnly: true,
   },
   {
     id: "punkduck-french-lingerie-suspender-belt",
@@ -1208,12 +1215,14 @@ export const GARMENTS = [
     slot: "bottom",
     label: "Frill bikini bottom",
     from: null,
+    adultOnly: true,
   },
   {
     id: "punkduck-frill-bikini-top",
     slot: "top",
     label: "Frill bikini top",
     from: null,
+    adultOnly: true,
   },
   { id: "punkduck-sport-bra", slot: "top", label: "Sport bra", from: null },
   {
@@ -1221,6 +1230,7 @@ export const GARMENTS = [
     slot: "bottom",
     label: "Sport briefs",
     from: null,
+    adultOnly: true,
   },
   {
     id: "punkduck-string-2",
@@ -1248,19 +1258,28 @@ export const GARMENTS = [
     slot: "dress",
     label: "All tied up bikini",
     from: null,
+    adultOnly: true,
   },
   {
     id: "elvs-bandeau-swimwear-top-1",
     slot: "top",
     label: "Bandeau swimwear top 1",
     from: null,
+    adultOnly: true,
   },
-  { id: "elvs-camisole1", slot: "top", label: "Camisole1", from: null },
+  {
+    id: "elvs-camisole1",
+    slot: "top",
+    label: "Camisole1",
+    from: null,
+    adultOnly: true,
+  },
   {
     id: "elvs-swimwear-micro-shorts",
     slot: "bottom",
     label: "Swimwear micro shorts",
     from: null,
+    adultOnly: true,
   },
   {
     id: "elvs-vintage-swimwear1-50s-strapless",
@@ -1286,6 +1305,7 @@ export const GARMENTS = [
     slot: "dress",
     label: "Female strapless bodysuit",
     from: null,
+    adultOnly: true,
   },
   {
     id: "punkduck-halterneck-romper",
@@ -1299,7 +1319,13 @@ export const GARMENTS = [
     label: "One piece bikini01",
     from: null,
   },
-  { id: "punkduck-shapewear", slot: "dress", label: "Shapewear", from: null },
+  {
+    id: "punkduck-shapewear",
+    slot: "dress",
+    label: "Shapewear",
+    from: null,
+    adultOnly: true,
+  },
   {
     id: "joepal-crude-high-socks",
     slot: "legwear",

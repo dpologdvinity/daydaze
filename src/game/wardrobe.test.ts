@@ -230,21 +230,70 @@ test("gloves layer over a complete outfit and can be removed", () => {
   assert.deepEqual(takeOff(dressed, "glove"), tee);
 });
 
-test("adult lingerie is unavailable in teen wear codes and pickers", () => {
-  const id = "punkduck-strappy-lace-thong";
-  assert.equal(
-    garmentsIn("bottom").some((g) => g.id === id),
-    false,
-  );
-  assert.deepEqual(putOn(tee, id, "#112233"), tee);
-  assert.equal(decodeWear(`tee#ff2f9a+${id}#112233`), null);
-  setActiveTier("adult");
+test("adult lingerie and revealing underwear are gated in every affected slot", () => {
+  const restricted = [
+    "punkduck-strappy-lace-thong",
+    "wolgade-female-panties-01",
+    "wolgade-female-top-01",
+    "elvs-bow-bottom-panty",
+    "elvs-bow-front-bra",
+    "elvs-crude-bootyshorts",
+    "elvs-lace-panty",
+    "punkduck-babydoll",
+    "punkduck-bandeau-bikini-bra",
+    "punkduck-bandeau-bikini-slip",
+    "punkduck-bandeau-bra",
+    "punkduck-bikini02-bra",
+    "punkduck-bikini02-slip",
+    "punkduck-brazilian-bikini-bra",
+    "punkduck-brazilian-bikini-slip",
+    "punkduck-french-lingerie-bra",
+    "punkduck-french-lingerie-mini-briefs",
+    "punkduck-french-lingerie-stockings",
+    "punkduck-french-lingerie-suspender-belt",
+    "punkduck-french-lingerie-thong",
+    "punkduck-frill-bikini-bottom",
+    "punkduck-frill-bikini-top",
+    "punkduck-sport-briefs",
+    "punkduck-string-2",
+    "punkduck-string-4",
+    "punkduck-string-5",
+    "elvs-all-tied-up-bikini",
+    "elvs-bandeau-swimwear-top-1",
+    "elvs-camisole1",
+    "elvs-swimwear-micro-shorts",
+    "joepal-plain-bra",
+    "punkduck-female-strapless-bodysuit",
+    "punkduck-shapewear",
+  ] as const;
   try {
-    assert.ok(garmentsIn("bottom").some((g) => g.id === id));
-    const adult = putOn(tee, id, "#112233");
-    assert.equal(adult.bottom?.id, id);
-    assert.deepEqual(decodeWear(encodeWear(adult)), adult);
+    for (const id of restricted) {
+      const g = GARMENTS.find((entry) => entry.id === id);
+      assert.ok(g, id);
+      setActiveTier("adult");
+      assert.ok(
+        garmentsIn(g.slot).some((entry) => entry.id === id),
+        id,
+      );
+      const adult = putOn(tee, id, "#112233");
+      assert.equal(adult[g.slot]?.id, id);
+      const code = encodeWear(adult);
+      assert.deepEqual(decodeWear(code), adult, id);
+
+      setActiveTier("teen");
+      assert.ok(!garmentsIn(g.slot).some((entry) => entry.id === id), id);
+      assert.deepEqual(putOn(tee, id, "#112233"), tee, id);
+      assert.equal(isWearValid(adult), false, id);
+      assert.equal(decodeWear(code), null, id);
+    }
   } finally {
     setActiveTier("teen");
   }
+  // Ordinary athletic tops and covered swimming costumes are still available.
+  assert.ok(garmentsIn("top").some((g) => g.id === "punkduck-sport-bra"));
+  assert.ok(
+    garmentsIn("dress").some(
+      (g) => g.id === "mindfront-f-one-piece-swimsuit-01",
+    ),
+  );
 });
