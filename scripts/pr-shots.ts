@@ -665,6 +665,14 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^public\/models\/zoo\//, ["zoo", "zoo-bigcats", "zoo-woods"]],
   [
+    /^public\/models\/home-grow\/cannabis-mature-hq\.glb$/,
+    ["apartment-grow-high", "apartment-grow-close"],
+  ],
+  [
+    /^public\/models\/home-grow\/cannabis-young\.glb$/,
+    ["apartment-grow-close", "apartment-grow"],
+  ],
+  [
     /^public\/models\/home-grow\//,
     ["apartment-grow", "apartment-grow-close", "apartment-grow-high"],
   ],
@@ -805,6 +813,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/rooms\/shared\/RealTrees\.tsx$/, ["city-park", "forest"]],
   [
+    /^src\/client\/rooms\/shared\/game3d\/workClip\.ts$/,
+    ["garden", "farm", "apartment-grow"],
+  ],
+  [
     /^src\/client\/rooms\/shared\/game3d\//,
     ["minigame-from-world", "bowling", "arcade-bar"],
   ],
@@ -818,6 +830,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
 const SHOT_HELPERS = [
   "actionStrip",
   "firefightStrip",
+  "growShot",
   "homeShot",
   "inviteShot",
   "jeepneyRoll",

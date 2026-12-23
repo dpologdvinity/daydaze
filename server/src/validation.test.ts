@@ -136,6 +136,9 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     JSON.stringify({ ...save, pots: undefined }),
     JSON.stringify({ ...save, consigned: undefined }),
     JSON.stringify({ ...save, contests: undefined }),
+    // A stale upload must not silently discard a grow station from a new client.
+    JSON.stringify({ ...save, grow: undefined }),
+    JSON.stringify({ ...save, grow: [{ strain: "invalid" }, null] }),
     JSON.stringify({
       ...save,
       settings: { quality: "low", muted: true, effects: "loud" },

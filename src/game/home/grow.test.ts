@@ -1,5 +1,6 @@
 // Private grow station rules, including atomically transferring a harvest.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import type { Inventory } from "../inventory.ts";
 import {
@@ -120,7 +121,10 @@ test("home grow waits for water and time, then yields the selected pouch item on
 test("home grow recovers from wilting without resetting earned growth", () => {
   const watered = water();
   const late = start + GROW_WILT_MS;
-  assert.equal(growStatus(watered.grow[0] ?? null, late).stage, "wilted");
+  assert.deepEqual(growStatus(watered.grow[0] ?? null, late), {
+    stage: "wilted",
+    remainingMs: 0,
+  });
   assert.equal(growStatus(plant().grow[0] ?? null, late).stage, "wilted");
   assert.equal(
     growAction("adult", watered, { kind: "harvest", plot: 0 }, late),
@@ -214,4 +218,13 @@ test("home grow cleans old or invalid saves and round-trips valid plots", () => 
   );
   const state = water();
   assert.deepEqual(cleanGrow([...state.grow, state.grow[0]]), state.grow);
+});
+
+test("home grow ships the young, mature and high-detail plant models", () => {
+  for (const name of [
+    "cannabis-young",
+    "cannabis-mature",
+    "cannabis-mature-hq",
+  ])
+    assert.ok(existsSync(`public/models/home-grow/${name}.glb`), name);
 });
