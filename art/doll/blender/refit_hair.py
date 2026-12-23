@@ -730,9 +730,11 @@ def build_style(ctx, sid, opts):
         co = shorten_fringe(ctx, co, opts["fringe"])
     # Crown ease supplies room for the scalp before the smoothed local lift.
     # Avoid projecting separate crown vertices onto the skull, which folds
-    # and flattens the sculpted locks.
+    # and flattens the sculpted locks, but still run body clearance so lower
+    # lengths don't clip the neck, shoulders, or back.
     if "crown_ease" not in opts:
-        co = clear_of_body(ctx, clear_of_skin(ctx, co))
+        co = clear_of_skin(ctx, co)
+    co = clear_of_body(ctx, co)
     if "lift" in opts:
         co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)

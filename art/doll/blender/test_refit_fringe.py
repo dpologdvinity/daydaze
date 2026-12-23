@@ -1,3 +1,4 @@
+# Self-check for refit_hair.py's fringe shortening helper (shorten_fringe).
 """Self-check for refit_hair.py's `fringe` option (shorten_fringe):
 
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/test_refit_fringe.py
