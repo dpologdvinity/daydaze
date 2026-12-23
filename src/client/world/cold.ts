@@ -20,6 +20,7 @@ export const coldDesk: {
   moving: boolean;
   yaw: number;
   lastPlayerSneezeAt: number;
+  forceNearestNpcSickAt: number;
   onExpose: ((event: ColdSneezeEvent) => void) | null;
   onDrink: (() => void) | null;
   onSneeze: (() => void) | null;
@@ -33,6 +34,7 @@ export const coldDesk: {
   moving: false,
   yaw: 0,
   lastPlayerSneezeAt: 0,
+  forceNearestNpcSickAt: 0,
   onExpose: null,
   onDrink: null,
   onSneeze: null,
@@ -45,6 +47,26 @@ export const coldDesk: {
 
 /** NPCs the player has sneezed on this session (npcId -> infected timestamp). */
 export const infectedNpcs = new Map<string, number>();
+
+/** Live positions of mounted street walkers for dev/testing helpers. */
+export const mountedWalkers = new Map<number, { x: number; z: number }>();
+
+/** Infects the nearest mounted walker so they sneeze shortly. Returns their index, or null. */
+export function infectNearestNpc(): number | null {
+  let bestIndex: number | null = null;
+  let bestDist = Infinity;
+  for (const [idx, pos] of mountedWalkers) {
+    const d = Math.hypot(pos.x - playerSpot.x, pos.z - playerSpot.z);
+    if (d < bestDist) {
+      bestDist = d;
+      bestIndex = idx;
+    }
+  }
+  if (bestIndex === null) return null;
+  infectedNpcs.set(`ped-${bestIndex}`, Date.now());
+  coldDesk.forceNearestNpcSickAt = Date.now();
+  return bestIndex;
+}
 
 /** Simulates an unmasked sneeze 0.8 m directly in front of the player. */
 export function simulateSneezeOnPlayer(sneezerMasked = false): void {

@@ -3,7 +3,7 @@
 // and only the ones nearest the player are full dolls or creatures.
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   PEDESTRIANS,
@@ -29,7 +29,7 @@ import {
   sneezeInfectionChance,
 } from "../../game/cold.ts";
 import { playSneeze } from "../../audio/coldSounds.ts";
-import { coldDesk, infectedNpcs } from "../world/cold.ts";
+import { coldDesk, infectedNpcs, mountedWalkers } from "../world/cold.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import { useDetail } from "../world/quality.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
@@ -73,8 +73,14 @@ function Walker({ index }: { index: number }) {
   const holdUntil = useRef(0);
   const heldAt = useRef<{ x: number; z: number; yaw: number } | null>(null);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
+  const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
   const p = PEDESTRIANS[index];
   const npcId = `ped-${index}`;
+  useEffect(() => {
+    return () => {
+      mountedWalkers.delete(index);
+    };
+  }, [index]);
   // her own pace over the ground, so her legs keep up with it
   const walking = useMemo<{ current: WalkState }>(
     () => ({ current: { speed: p.speed } }),
@@ -84,6 +90,14 @@ function Walker({ index }: { index: number }) {
     if (!g.current) return;
     const t = clock.elapsedTime;
     const now = walkerAt(index, streetSeconds(), pose.current);
+    mountedWalkers.set(index, { x: now.x, z: now.z });
+    if (
+      coldDesk.forceNearestNpcSickAt !== heardForceSick.current &&
+      infectedNpcs.has(npcId)
+    ) {
+      heardForceSick.current = coldDesk.forceNearestNpcSickAt;
+      nextSneeze.current = t + 0.5;
+    }
     const holding = t < holdUntil.current && !now.held;
     if (holding && heldAt.current) {
       g.current.position.set(heldAt.current.x, 0, heldAt.current.z);

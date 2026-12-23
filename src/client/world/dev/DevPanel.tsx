@@ -65,7 +65,7 @@ import {
   playSniffle,
 } from "../../../audio/coldSounds.ts";
 import { coldLabel, coldStage } from "../../../game/cold.ts";
-import { coldDesk, simulateSneezeOnPlayer } from "../cold.ts";
+import { coldDesk, infectNearestNpc, simulateSneezeOnPlayer } from "../cold.ts";
 import { react } from "../reaction.ts";
 import { isEditableTarget } from "./format.ts";
 import { Inspector } from "./Inspector.tsx";
@@ -178,6 +178,13 @@ function ColdSection() {
           onClick={() => simulateSneezeOnPlayer(false)}
         >
           Sneezed on
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => infectNearestNpc()}
+        >
+          Sick nearest NPC
         </button>
         <button
           type="button"
