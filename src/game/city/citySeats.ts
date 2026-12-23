@@ -7,7 +7,7 @@ import { areaOf, BODY_RADIUS, isBlocked } from "../area.ts";
 import { portalAt } from "../portals.ts";
 import { ROOMS } from "../rooms.ts";
 import { openApproach } from "../seatApproach.ts";
-import type { Seat } from "../seats.ts";
+import { seatsIn, type Seat } from "../seats.ts";
 import {
   BODY_HEIGHT,
   KNEE_HEIGHT,
@@ -19,6 +19,7 @@ import { pointInPolygon, type Vec2 } from "../walk.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
 import { FURNITURE } from "./dressing.ts";
 import { groundHeightAt } from "./ground.ts";
+import { WALK_IN_SEATS } from "./walkInSeats.ts";
 
 /** Props mounted at or above this height (m) never emit ground-level seats. */
 const ELEVATED_Y = 1.5;
@@ -34,12 +35,17 @@ const PICNIC_SEAT_HEIGHT = 0.48;
 const PICNIC_SLOT_XS: readonly number[] = [-0.55, 0.55];
 /** Bench distance (m) from a picnic table's center line along local z. */
 const PICNIC_SIDE_Z = 0.71;
-/** Outward walk-up distance (m) behind a picnic bench, clear of the table. */
-const PICNIC_APPROACH = 0.5;
+/** Outward walk-up distance (m) behind a picnic bench: 0.71 + 0.60 = 1.31 m > 0.887 + 0.35 (1.237 m). */
+const PICNIC_APPROACH = 0.6;
 /** Chaise lounge deck height (m) at scale 1 (measured from beach/chaise.glb). */
 const CHAISE_SEAT_HEIGHT = 0.48;
 /** Side walk-up offset (m) for a chaise, clear of its hz = 0.492 m frame. */
 const CHAISE_APPROACH = 0.75;
+/**
+ * Maximum local +z front extent (m) for a bench/chaise backing solid so the
+ * front-side seat trigger (half-extent 0.30 m) intercepts before solid MTV.
+ */
+const SEAT_BACK_FRONT_Z = 0.18;
 
 function buildCityFurnitureSeats(): readonly Seat[] {
   const out: Seat[] = [];
@@ -153,6 +159,42 @@ function walkClear(a: Vec2, b: Vec2, stand: (p: Vec2) => boolean): boolean {
   return true;
 }
 
+/**
+ * Converts a furniture `role: "seat"` solid (bench, boardbench, chaise) into a
+ * `role: "solid"` backing/frame collider keeping its full width, back edge, and
+ * topY while recessing its front face behind the per-slot seat trigger so
+ * front approaches sit and back/side approaches are solidly blocked.
+ */
+export function seatBackingSolidOf(solid: SolidVolume): SolidVolume {
+  if (solid.shape.kind !== "obb" || !solid.seatFacing) {
+    return {
+      ...solid,
+      role: "solid",
+      seatId: undefined,
+      seatFacing: undefined,
+    };
+  }
+  const { shape, seatFacing } = solid;
+  const frontZ = Math.min(shape.hz, SEAT_BACK_FRONT_Z);
+  const newHz = (shape.hz + frontZ) / 2;
+  const offsetZ = (frontZ - shape.hz) / 2;
+  return {
+    id: `${solid.id}-back`,
+    shape: {
+      kind: "obb",
+      cx: shape.cx + seatFacing[0] * offsetZ,
+      cz: shape.cz + seatFacing[1] * offsetZ,
+      hx: shape.hx,
+      hz: newHz,
+      yaw: shape.yaw,
+    },
+    baseY: solid.baseY,
+    topY: solid.topY,
+    role: "solid",
+    climbable: solid.climbable,
+  };
+}
+
 /** Moves city seat approaches clear of CITY_SOLIDS (non-seat obstacles) and room blockers. */
 export function withCityOpenApproach(seats: readonly Seat[]): Seat[] {
   const area = areaOf(ROOMS.city);
@@ -173,12 +215,19 @@ export function withCityOpenApproach(seats: readonly Seat[]): Seat[] {
       return side ? { ...s, approach: side } : s;
     }
     const clearFrom = s.approach;
+    const canStandFrom = stand(clearFrom);
     const approach = openApproach(
       s.at,
       s.yaw,
       others,
-      (p) => stand(p) && walkClear(clearFrom, p, stand),
+      canStandFrom ? (p) => stand(p) && walkClear(clearFrom, p, stand) : stand,
     );
     return approach ? { ...s, approach } : s;
   });
 }
+
+/** All interactive seats in the city (square, park, furniture, and walk-in interiors). */
+export const CITY_ALL_SEATS: readonly Seat[] = [
+  ...withCityOpenApproach([...seatsIn("city"), ...CITY_FURNITURE_SEATS]),
+  ...WALK_IN_SEATS,
+];

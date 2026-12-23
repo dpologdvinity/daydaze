@@ -4,9 +4,8 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import type { RoomId } from "../../game/rooms.ts";
 import { homeSeats, seatsIn, type Seat } from "../../game/seats.ts";
-import { CITY_FURNITURE_SEATS } from "../../game/city/citySeats.ts";
+import { CITY_ALL_SEATS } from "../../game/city/citySeats.ts";
 import { groundHeightAt } from "../../game/city/ground.ts";
-import { WALK_IN_SEATS } from "../../game/city/walkInSeats.ts";
 import type { HomeSave } from "../../game/home/home.ts";
 import type { WalkArea } from "../../game/area.ts";
 import { sitInSeat, walkTo, type Player } from "./PlayerController.tsx";
@@ -35,9 +34,9 @@ export function Seats({
     () =>
       room === "apartment"
         ? homeSeats(home.furniture)
-        : // the city also seats her inside its walk-in venues (#669) and on its furniture
+        : // the city includes furniture seats (with solid-checked approaches) and walk-in venues (#669)
           room === "city"
-          ? [...seatsIn(room), ...WALK_IN_SEATS, ...CITY_FURNITURE_SEATS]
+          ? CITY_ALL_SEATS
           : seatsIn(room),
     [room, home.furniture],
   );

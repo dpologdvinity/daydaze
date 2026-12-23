@@ -627,6 +627,9 @@ export function autoSitCandidate(
   exitCooldown: number,
   occupied?: ReadonlySet<string>,
 ): SolidVolume | null {
+  // Suppress all auto-sit triggers briefly after standing so multi-slot
+  // benches/sofas cannot immediately snap the player into an adjacent seat.
+  if (lastSeatId !== null && exitCooldown > 0) return null;
   let best: SolidVolume | null = null;
   let bestDepth = -1;
 
@@ -634,7 +637,6 @@ export function autoSitCandidate(
     const solid = solids[i];
     if (solid.role !== "seat") continue;
     if (!solid.seatId || !solid.seatFacing) continue;
-    if (solid.seatId === lastSeatId && exitCooldown > 0) continue;
     if (occupied?.has(solid.seatId)) continue;
     if (Math.abs(feetY - solid.baseY) > SEAT_VERTICAL_TOLERANCE) continue;
     if (!circleVsSolidMtv(x, z, radius, solid, _mtv)) continue;

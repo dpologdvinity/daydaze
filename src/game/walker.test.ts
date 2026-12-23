@@ -330,6 +330,30 @@ test("stepWalker3D: seat triggers autoSit from front, blocks from back, and resp
   }
   assert.equal(front.seatExitCooldown, 0);
   assert.equal(front.lastSeatId, null);
+
+  // Exiting slot-0 on a 2-slot bench suppresses immediate re-sit on adjacent slot-1
+  const slot0 = box("slot-0-solid", -0.5, 1.0, 0.3, 0.3, 0.46, {
+    role: "seat",
+    seatId: "furn-seat-10-0",
+    seatFacing: [0, -1],
+  });
+  const slot1 = box("slot-1-solid", 0.5, 1.0, 0.3, 0.3, 0.46, {
+    role: "seat",
+    seatId: "furn-seat-10-1",
+    seatFacing: [0, -1],
+  });
+  const adjacent = createWalker({ position: [0.5, 0.25], yaw: 0 });
+  markSeatExit(adjacent, "furn-seat-10-0");
+  for (let i = 0; i < 20; i++) {
+    const r = stepWalker3D(adjacent, openArea, [0, 1], SIM_STEP, 1, {
+      statics: [slot0, slot1],
+    });
+    assert.equal(
+      r.autoSit,
+      null,
+      "should not re-sit on adjacent slot during grace",
+    );
+  }
 });
 
 test("stepWalker3D: jumping onto a seat lands at y = 0.48 without triggering autoSit", () => {

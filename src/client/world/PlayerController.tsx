@@ -55,9 +55,11 @@ import {
   type Walker,
 } from "../../game/walker.ts";
 import { KNEE_HEIGHT, type SolidVolume } from "../../game/solids.ts";
-import { seatSolidsOf, seatsIn, type Seat } from "../../game/seats.ts";
-import { CITY_FURNITURE_SEATS } from "../../game/city/citySeats.ts";
-import { WALK_IN_SEATS } from "../../game/city/walkInSeats.ts";
+import { seatSolidsOf, type Seat } from "../../game/seats.ts";
+import {
+  CITY_ALL_SEATS,
+  seatBackingSolidOf,
+} from "../../game/city/citySeats.ts";
 import { WALK_SPEED, type Vec2 } from "../../game/walk.ts";
 import {
   riseFrom,
@@ -113,16 +115,12 @@ const MAX_CATCH_UP = 0.25;
 
 // Combined once so the 8 m WeakMap spatial grid inside solids.ts is cached
 // forever and PlayerController allocates nothing inside useFrame.
-const ALL_CITY_SEATS: readonly Seat[] = [
-  ...seatsIn("city"),
-  ...WALK_IN_SEATS,
-  ...CITY_FURNITURE_SEATS,
-];
-const CITY_SEAT_BY_ID = new Map(ALL_CITY_SEATS.map((s) => [s.id, s]));
+const CITY_SEAT_BY_ID = new Map(CITY_ALL_SEATS.map((s) => [s.id, s]));
 const ALL_CITY_STATIC_SOLIDS: readonly SolidVolume[] = [
-  // Replace coarse furniture seat placeholders with authoritative per-slot seat solids.
-  ...CITY_SOLIDS.filter((s) => s.role !== "seat"),
-  ...seatSolidsOf(ALL_CITY_SEATS, groundHeightAt),
+  // Preserve bench/chaise backing/frame collision while replacing coarse seat
+  // placeholders with authoritative per-slot seat triggers.
+  ...CITY_SOLIDS.map((s) => (s.role === "seat" ? seatBackingSolidOf(s) : s)),
+  ...seatSolidsOf(CITY_ALL_SEATS, groundHeightAt),
   ...PARKED_CAR_SOLIDS,
 ];
 const dynamicCitySolids: SolidVolume[] = [];
