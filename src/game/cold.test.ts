@@ -728,7 +728,9 @@ test("rebound, double-cough fit, shiver, NPC self-mask, and surface decay", () =
     2,
     { moving: false, inBed: true },
   );
-  assert.ok(restingFlu.cold.endsAt !== null && restingFlu.cold.endsAt < t0 + 100_000);
+  assert.ok(
+    restingFlu.cold.endsAt !== null && restingFlu.cold.endsAt < t0 + 100_000,
+  );
   const sneezedFlu = markSneezed(flu, t0);
   assert.equal(sneezedFlu.energy, flu.energy - 4);
   // Voluntary severe-cold rest is allowed to stand up even at low energy.
