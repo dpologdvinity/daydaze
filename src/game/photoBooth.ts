@@ -1,5 +1,6 @@
 // The fairground photo booth's approach, portrait poses and compact room relay.
 import type { Vec2 } from "./walk.ts";
+import { cleanBody, type BodyShape } from "./body.ts";
 
 export const BOOTH_AT: Vec2 = [-10.5, -7.4];
 export const BOOTH_APPROACH: Vec2 = [-7.9, -7.4];
@@ -19,7 +20,8 @@ export function nearBooth(x: number, z: number): boolean {
 }
 
 export type BoothMessage =
-  | { k: "booth-invite" | "booth-accept" | "booth-cancel"; id: string }
+  | { k: "booth-invite" | "booth-accept"; id: string; body: BodyShape }
+  | { k: "booth-cancel"; id: string }
   | { k: "booth-pose"; id: string; pose: BoothPose }
   | { k: "booth-ready"; id: string; pose: BoothPose; seen: BoothPose }
   | { k: "booth-shutter"; id: string; at: number };
@@ -45,8 +47,9 @@ export function parseBooth(raw: string): BoothMessage | null {
   )
     return null;
   const { k, id } = value;
-  if (k === "booth-invite" || k === "booth-accept" || k === "booth-cancel")
-    return { k, id };
+  if (k === "booth-cancel") return { k, id };
+  if (k === "booth-invite" || k === "booth-accept")
+    return "body" in value ? { k, id, body: cleanBody(value.body) } : null;
   if ((k === "booth-pose" || k === "booth-ready") && "pose" in value) {
     const selected = value.pose;
     const pose = BOOTH_POSES.find((p) => p.id === selected)?.id;

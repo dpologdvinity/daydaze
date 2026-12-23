@@ -90,6 +90,7 @@ function PortraitScene({
             name="booth-partner"
             position={[-x, 0, 0]}
             look={session.partner.look}
+            body={session.partner.body}
             mood="pose"
             hold={session.otherPose}
             own
@@ -193,7 +194,13 @@ function Portrait({ look, body, session }: PortraitProps) {
       <div className="booth-preview">
         <Canvas
           dpr={highQuality ? 2 : 1}
-          camera={{ position: [0, 1.12, 3.45], fov: 37, near: 0.05, far: 20 }}
+          camera={{
+            position: [0, 1.12, 3.45],
+            rotation: [0, 0, 0],
+            fov: 37,
+            near: 0.05,
+            far: 20,
+          }}
           gl={{ antialias: true, preserveDrawingBuffer: true }}
           onCreated={({ gl }) => {
             canvas.current = gl.domElement;
@@ -303,7 +310,7 @@ export function PhotoBoothPanel({
               <button
                 type="button"
                 key={partner.id}
-                onClick={() => inviteBooth(partner.id)}
+                onClick={() => inviteBooth(partner.id, body)}
               >
                 Invite {partner.name}
               </button>
@@ -316,10 +323,10 @@ export function PhotoBoothPanel({
       {session?.phase === "invite" && (
         <>
           <p>{session.partner?.name} wants to take a photo with you.</p>
-          <button type="button" onClick={() => answerBooth(true)}>
+          <button type="button" onClick={() => answerBooth(true, body)}>
             Accept photo invitation
           </button>
-          <button type="button" onClick={() => answerBooth(false)}>
+          <button type="button" onClick={() => answerBooth(false, body)}>
             Decline
           </button>
         </>

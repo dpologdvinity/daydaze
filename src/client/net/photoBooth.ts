@@ -12,11 +12,12 @@ import {
   type BoothPose,
 } from "../../game/photoBooth.ts";
 import type { Look } from "../../game/look.ts";
+import type { BodyShape } from "../../game/body.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { peerCard } from "./peerCard.ts";
 import { onlineSession } from "./session.ts";
 
-type Partner = { id: string; name: string; look: Look };
+type Partner = { id: string; name: string; look: Look; body?: BodyShape };
 type Session = {
   id: string;
   role: "solo" | "host" | "guest";
@@ -113,24 +114,24 @@ export function startSoloBooth() {
     });
 }
 
-export function inviteBooth(id: string) {
+export function inviteBooth(id: string, body: BodyShape) {
   if (!booth.get().near || booth.get().session) return;
   const partner = partnerOf(id);
   if (!partner) return;
   const session = makeSession(crypto.randomUUID(), "host", "inviting", partner);
-  if (send(id, { k: "booth-invite", id: session.id }))
+  if (send(id, { k: "booth-invite", id: session.id, body }))
     booth.set({ session, note: "" });
   else booth.set({ note: "Your friend could not be reached." });
 }
 
-export function answerBooth(yes: boolean) {
+export function answerBooth(yes: boolean, body: BodyShape) {
   const session = booth.get().session;
   if (!session?.partner || session.phase !== "invite") return;
   if (!yes || !booth.get().near || !partnerOf(session.partner.id)) {
     closeBooth();
     return;
   }
-  if (!send(session.partner.id, { k: "booth-accept", id: session.id })) {
+  if (!send(session.partner.id, { k: "booth-accept", id: session.id, body })) {
     closeBooth("Your friend could not be reached.");
     return;
   }
@@ -211,7 +212,7 @@ export function tickBooth(now: number) {
     closeBooth("The booth session ended.");
 }
 
-function receiveInvite(from: string, id: string) {
+function receiveInvite(from: string, id: string, body: BodyShape) {
   const { near, session } = booth.get();
   if (session?.id === id && session.partner?.id === from) return;
   const partner = partnerOf(from);
@@ -221,14 +222,14 @@ function receiveInvite(from: string, id: string) {
   }
   booth.set({
     open: true,
-    session: makeSession(id, "guest", "invite", partner),
+    session: makeSession(id, "guest", "invite", { ...partner, body }),
     note: "",
   });
 }
 
 function receiveBooth(from: string, message: BoothMessage) {
   if (message.k === "booth-invite") {
-    receiveInvite(from, message.id);
+    receiveInvite(from, message.id, message.body);
     return;
   }
   const { near, session } = booth.get();
@@ -250,7 +251,7 @@ function receiveBooth(from: string, message: BoothMessage) {
     if (session.phase === "inviting")
       update(session, {
         phase: "posing",
-        partner,
+        partner: { ...partner, body: message.body },
         expires: Date.now() + BOOTH_TIMEOUT_MS,
       });
     return;
