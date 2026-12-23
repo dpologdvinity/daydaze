@@ -776,7 +776,10 @@ export function Mirror({
           <h3>Color</h3>
           <ColorPicker
             label="Hair color"
-            options={HAIR_COLORS}
+            options={[
+              { id: "original", label: "Original color", swatch: "#6a4b39" },
+              ...HAIR_COLORS,
+            ]}
             value={look.hairColor}
             onPick={(hairColor) => setLook({ ...look, hairColor })}
           />
