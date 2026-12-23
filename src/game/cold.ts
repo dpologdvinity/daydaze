@@ -33,6 +33,10 @@ export type ColdSave = {
   lastMedicineAt: number | null;
   /** Temporary symptom suppression expiry from medicine (wall-clock ms). */
   suppressedUntil: number | null;
+  /** Tissues in your pocket. */
+  tissues: number;
+  /** A tissue is in hand until this time (ms): your next sneeze is covered. */
+  tissueUntil: number | null;
   /** Hydration boost expiry (wall-clock ms) from drinking water/tea/drinks. */
   hydratedUntil: number | null;
   /** Last time the player sneezed (wall-clock ms). */
@@ -51,6 +55,8 @@ export const DEFAULT_COLD: ColdSave = {
   masked: false,
   lastMedicineAt: null,
   suppressedUntil: null,
+  tissues: 3,
+  tissueUntil: null,
   hydratedUntil: null,
   lastSneezeAt: null,
 };
@@ -328,6 +334,7 @@ export function shouldSneeze(
 export function markSneezed(cold: ColdSave, now: number): ColdSave {
   return {
     ...cold,
+    tissueUntil: null,
     lastSneezeAt: now,
     energy: Math.max(
       0,
@@ -494,6 +501,51 @@ export function drinkForCold(cold: ColdSave, now: number): ColdSave {
   };
 }
 
+export const TISSUE_COST = 2;
+export const TISSUE_PACK = 5;
+export const TISSUE_MAX = 10;
+/** How long a tissue in hand stays ready for a sneeze (ms). */
+export const TISSUE_READY_MS = 60_000;
+/** Share of sick NPCs who sneeze into a tissue or elbow (nothing spreads). */
+export const NPC_COVER_CHANCE = 0.25;
+
+/** True while a tissue is in hand, so the next sneeze is covered. */
+export function tissueReady(cold: ColdSave, now: number): boolean {
+  return cold.tissueUntil !== null && cold.tissueUntil > now;
+}
+
+/** Whether a sick NPC covers this sneeze (tissue or elbow), given a 0..1 roll. */
+export function npcCoversSneeze(roll: number): boolean {
+  return roll < NPC_COVER_CHANCE;
+}
+
+/** Takes a tissue out and holds it ready; also wipes the nose. Null with none left. */
+export function grabTissue(cold: ColdSave, now: number): ColdSave | null {
+  if (cold.tissues < 1 || tissueReady(cold, now)) return null;
+  return {
+    ...cold,
+    tissues: cold.tissues - 1,
+    tissueUntil: now + TISSUE_READY_MS,
+  };
+}
+
+/** Buys a pack of tissues (capped); null when broke or already full. */
+export function buyTissues(
+  cold: ColdSave,
+  coins: number,
+): { cold: ColdSave; coins: number } | null {
+  if (cold.tissues >= TISSUE_MAX) return null;
+  const left = spend(coins, TISSUE_COST);
+  if (left === null) return null;
+  return {
+    cold: {
+      ...cold,
+      tissues: Math.min(TISSUE_MAX, cold.tissues + TISSUE_PACK),
+    },
+    coins: left,
+  };
+}
+
 export function toggleMask(cold: ColdSave): ColdSave {
   return { ...cold, masked: !cold.masked };
 }
@@ -643,6 +695,13 @@ export function validateCold(value: unknown): ColdSave {
     masked: value.masked === true,
     lastMedicineAt: finiteOrNull(value.lastMedicineAt),
     suppressedUntil: finiteOrNull(value.suppressedUntil),
+    tissues:
+      typeof value.tissues === "number" &&
+      Number.isFinite(value.tissues) &&
+      value.tissues >= 0
+        ? Math.min(TISSUE_MAX, Math.floor(value.tissues))
+        : DEFAULT_COLD.tissues,
+    tissueUntil: finiteOrNull(value.tissueUntil),
     hydratedUntil: finiteOrNull(value.hydratedUntil),
     lastSneezeAt: finiteOrNull(value.lastSneezeAt),
   };

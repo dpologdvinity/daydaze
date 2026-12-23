@@ -8,7 +8,9 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { playSneeze } from "../../audio/coldSounds.ts";
 import {
+  coldRoll,
   npcColdSeverity,
+  npcCoversSneeze,
   npcHasCold,
   SNEEZE_MAX_DIST,
 } from "../../game/cold.ts";
@@ -94,7 +96,7 @@ function QueueSneezes(): null {
       coldDesk.onExpose?.({
         fromPos: [s.x, s.z],
         fromYaw: s.yaw,
-        sneezerMasked: false,
+        sneezerMasked: npcCoversSneeze(coldRoll()),
         severity: npcColdSeverity(`queue-${i}`, hourBucket),
       });
       break;

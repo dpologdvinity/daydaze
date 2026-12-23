@@ -27,6 +27,7 @@ import {
   coldRoll,
   npcAngerReaction,
   npcColdSeverity,
+  npcCoversSneeze,
   npcHasCold,
   pickSneezeLine,
   sneezeInfectionChance,
@@ -161,7 +162,7 @@ function Walker({ index }: { index: number }) {
         fromYaw: coldDesk.yaw,
         toPos: [now.x, now.z],
         targetMasked: false,
-        sneezerMasked: coldDesk.cold.masked,
+        sneezerMasked: coldDesk.cold.masked || coldDesk.lastSneezeCovered,
       });
       if (chance > 0) {
         if (coldRoll() < chance) infectedNpcs.set(npcId, Date.now());
@@ -232,7 +233,8 @@ function Walker({ index }: { index: number }) {
       coldDesk.onExpose?.({
         fromPos: [now.x, now.z],
         fromYaw: now.yaw,
-        sneezerMasked: false,
+        // some sick walkers sneeze into a tissue or elbow: nothing spreads
+        sneezerMasked: npcCoversSneeze(coldRoll()),
         severity: sev,
       });
     }

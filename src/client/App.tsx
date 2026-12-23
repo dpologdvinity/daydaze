@@ -69,6 +69,9 @@ import {
   stepCold,
   symptomsSuppressed,
   takeMedicine,
+  tissueReady,
+  grabTissue,
+  buyTissues,
   toggleMask,
 } from "../game/cold.ts";
 import { injure, treatInjury } from "../game/injury.ts";
@@ -522,12 +525,33 @@ export function App() {
       });
     };
     coldDesk.onNotice = (msg) => setNotice(msg);
+    coldDesk.onTissue = () =>
+      setSave((s) => {
+        const next = grabTissue(s.cold, Date.now());
+        if (!next) {
+          setNotice(s.cold.tissues < 1 ? "No tissues left." : "Tissue ready.");
+          return s;
+        }
+        setNotice("You wipe your nose. Your next sneeze is covered.");
+        return { ...s, cold: next };
+      });
+    coldDesk.onBuyTissues = () =>
+      setSave((s) => {
+        const r = buyTissues(s.cold, s.coins);
+        if (!r) {
+          setNotice("Can't buy tissues right now.");
+          return s;
+        }
+        setNotice("You bought a pack of tissues.");
+        return { ...s, cold: r.cold, coins: r.coins };
+      });
     coldDesk.onDrink = () =>
       setSave((s) => ({ ...s, cold: drinkForCold(s.cold, Date.now()) }));
     coldDesk.onSneeze = () => {
       if (react("sneeze")) {
         const now = Date.now();
         coldDesk.lastPlayerSneezeAt = now;
+        coldDesk.lastSneezeCovered = tissueReady(coldDesk.cold, now);
         playSneeze(0);
         setSave((s) => ({ ...s, cold: markSneezed(s.cold, now) }));
       }
@@ -574,6 +598,8 @@ export function App() {
       coldDesk.onFoodExposed = null;
       coldDesk.onHitByNpc = null;
       coldDesk.onNotice = null;
+      coldDesk.onTissue = null;
+      coldDesk.onBuyTissues = null;
       coldDesk.onDrink = null;
       coldDesk.onSneeze = null;
       coldDesk.onDebugStart = null;
@@ -608,8 +634,10 @@ export function App() {
           if (coldRoll() < 0.45) {
             playSneezeBuildUp(0);
             msg = "Achoo...";
+            const covered = tissueReady(cold, now);
             window.setTimeout(() => {
               if (react("sneeze")) {
+                coldDesk.lastSneezeCovered = covered;
                 coldDesk.lastPlayerSneezeAt = Date.now();
                 playSneeze(0);
               }
@@ -618,6 +646,7 @@ export function App() {
           }
           if (react("sneeze")) {
             coldDesk.lastPlayerSneezeAt = now;
+            coldDesk.lastSneezeCovered = tissueReady(cold, now);
             playSneeze(0);
             return { ...s, cold: markSneezed(cold, now) };
           }
@@ -1235,6 +1264,8 @@ export function App() {
               return { ...s, cold: next };
             });
           }}
+          onTissue={() => coldDesk.onTissue?.()}
+          onBuyTissues={() => coldDesk.onBuyTissues?.()}
           onToggleMask={() => {
             setSave((s) => {
               const next = toggleMask(s.cold);

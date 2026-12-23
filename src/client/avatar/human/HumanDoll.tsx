@@ -80,6 +80,7 @@ import {
   coldRedEyes,
   coldStage,
   symptomsSuppressed,
+  tissueReady,
 } from "../../../game/cold.ts";
 import { coldDesk } from "../../world/cold.ts";
 import { ADULT_OK } from "../../adult.ts";
@@ -1622,6 +1623,7 @@ function NoseDrip({
     const show =
       !coldDesk.cold.masked &&
       !symptomsSuppressed(coldDesk.cold, now) &&
+      !tissueReady(coldDesk.cold, now) &&
       (stage === "mild" || stage === "severe");
     if (!show) {
       mesh.visible = false;

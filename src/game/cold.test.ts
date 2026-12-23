@@ -14,6 +14,13 @@ import {
   SNEEZE_INTERVAL_SEVERE_MS,
   SNEEZE_MAX_DIST,
   WAKE_ENERGY,
+  NPC_COVER_CHANCE,
+  TISSUE_MAX,
+  TISSUE_READY_MS,
+  buyTissues,
+  grabTissue,
+  npcCoversSneeze,
+  tissueReady,
   coldHeavyLid,
   coldLabel,
   coldPaceMultiplier,
@@ -417,4 +424,37 @@ test("stepCold covers invalid dt, incubation symptoms, hydration, bed rest, and 
     coldRedEyes(mild, t0) > 0 &&
       coldRedEyes(severe, t0) > coldRedEyes(mild, t0),
   );
+});
+
+test("a tissue in hand covers the next sneeze; NPCs sometimes cover too", () => {
+  const t0 = 90_000;
+  const sick = startColdNow(DEFAULT_COLD, t0, "mild");
+  assert.equal(tissueReady(sick, t0), false);
+
+  const held = grabTissue(sick, t0);
+  assert.ok(held);
+  assert.equal(held.tissues, sick.tissues - 1);
+  assert.equal(tissueReady(held, t0), true);
+  assert.equal(tissueReady(held, t0 + TISSUE_READY_MS + 1), false);
+  // already holding one, or none left
+  assert.equal(grabTissue(held, t0), null);
+  assert.equal(grabTissue({ ...sick, tissues: 0 }, t0), null);
+
+  // the sneeze uses it up
+  assert.equal(markSneezed(held, t0 + 1000).tissueUntil, null);
+
+  // buying: capped, costs coins, fails when broke or full
+  assert.equal(buyTissues(sick, 0), null);
+  const bought = buyTissues({ ...sick, tissues: 8 }, 10);
+  assert.ok(bought);
+  assert.equal(bought.cold.tissues, TISSUE_MAX);
+  assert.equal(buyTissues({ ...sick, tissues: TISSUE_MAX }, 10), null);
+
+  // NPC cover chance follows the roll
+  assert.equal(npcCoversSneeze(NPC_COVER_CHANCE - 0.01), true);
+  assert.equal(npcCoversSneeze(NPC_COVER_CHANCE + 0.01), false);
+
+  // validateCold keeps and caps tissues
+  assert.equal(validateCold({ tissues: 99 }).tissues, TISSUE_MAX);
+  assert.equal(validateCold({ tissues: "x" }).tissues, DEFAULT_COLD.tissues);
 });

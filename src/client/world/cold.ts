@@ -24,6 +24,8 @@ export const coldDesk: {
   forceNearestNpcSickAt: number;
   /** Dev-only toggle: shows a floating label above sick NPCs. */
   showColdLabels: boolean;
+  /** The player's last sneeze went into a tissue: it spreads nothing. */
+  lastSneezeCovered: boolean;
   /** Expiry (ms) if a sick NPC recently sneezed near/on your food. */
   contaminatedFoodUntil: number;
   contaminatedSeverity: ColdSeverity;
@@ -40,6 +42,8 @@ export const coldDesk: {
   onDebugToggleMask: (() => void) | null;
   onDebugToggleRest: (() => void) | null;
   onDebugMedicine: (() => void) | null;
+  onTissue: (() => void) | null;
+  onBuyTissues: (() => void) | null;
 } = {
   cold: DEFAULT_COLD,
   moving: false,
@@ -47,6 +51,7 @@ export const coldDesk: {
   lastPlayerSneezeAt: 0,
   forceNearestNpcSickAt: 0,
   showColdLabels: false,
+  lastSneezeCovered: false,
   contaminatedFoodUntil: 0,
   contaminatedSeverity: "mild",
   onExpose: null,
@@ -61,6 +66,8 @@ export const coldDesk: {
   onDebugToggleMask: null,
   onDebugToggleRest: null,
   onDebugMedicine: null,
+  onTissue: null,
+  onBuyTissues: null,
 };
 
 /** NPCs the player has sneezed on this session (npcId -> infected timestamp). */

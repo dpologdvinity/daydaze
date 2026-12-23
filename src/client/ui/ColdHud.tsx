@@ -10,6 +10,9 @@ import {
   MEDICINE_COOLDOWN_MS,
   MEDICINE_COST,
   symptomsSuppressed,
+  tissueReady,
+  TISSUE_COST,
+  TISSUE_MAX,
   type ColdSave,
 } from "../../game/cold.ts";
 import { Panel } from "./kit/index.ts";
@@ -23,6 +26,8 @@ export function ColdHud({
   onDrink,
   onToggleRest,
   onToggleMask,
+  onTissue,
+  onBuyTissues,
 }: {
   cold: ColdSave;
   hospital: boolean;
@@ -32,6 +37,8 @@ export function ColdHud({
   onDrink: () => void;
   onToggleRest: () => void;
   onToggleMask: () => void;
+  onTissue: () => void;
+  onBuyTissues: () => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -74,6 +81,20 @@ export function ColdHud({
         Energy: {energy}%{cold.masked ? " · Mask on" : ""}
       </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+        <button
+          type="button"
+          disabled={cold.tissues < 1 || tissueReady(cold, now)}
+          onClick={onTissue}
+        >
+          {tissueReady(cold, now) ? "Tissue ready" : `Tissue (${cold.tissues})`}
+        </button>
+        <button
+          type="button"
+          disabled={coins < TISSUE_COST || cold.tissues >= TISSUE_MAX}
+          onClick={onBuyTissues}
+        >
+          Buy tissues ({TISSUE_COST} coins)
+        </button>
         <button type="button" onClick={onToggleMask}>
           {cold.masked ? "Remove mask" : "Wear mask"}
         </button>
