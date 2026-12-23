@@ -572,20 +572,20 @@ def load(src, opts):
                 opaque.add(id(img))
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
-            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm))
+            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm, mat if opts.get("original_maps") else None))
     images = {id(i): _pixels(i, None if opts.get("original_maps") else 1024) for p in pieces for i in (p[3], p[6]) if i is not None}
     for i in opaque:
         images[i][..., 3] = 1.0
     pieces = [
-        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)))
-        for co, f, uv, img, cap, whole, nrm in pieces
+        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)), material)
+        for co, f, uv, img, cap, whole, nrm, material in pieces
     ]
     # a normal map without a color map gets a plain white one to carry it
     # (one per normal map, so pieces sharing it share a material)
     white = {}
     pieces = [
-        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm)
-        for co, f, uv, px, cap, whole, nrm in pieces
+        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm, material)
+        for co, f, uv, px, cap, whole, nrm, material in pieces
     ]
     for ob in added:
         bpy.data.objects.remove(ob)
@@ -707,14 +707,21 @@ def build_style(ctx, sid, opts):
     materials, mat_of = [], {}
     verts, faces, uvs, mat_idx, base = [], [], [], [], 0
     offset = 0
-    for n, (co, fs, uv, px, cap, whole, nrm) in enumerate(pieces):
+    for n, (co, fs, uv, px, cap, whole, nrm, original_material) in enumerate(pieces):
         count = len(co)
         fitted = co_all[offset : offset + count]
         offset += count
-        key = (id(px) if px is not None else None, cap, id(nrm) if nrm is not None else None)
+        key = (id(px) if px is not None else None, cap, id(nrm) if nrm is not None else None, id(original_material))
         if key not in mat_of:
             mname = f"hair_{sid}_cap" if cap else f"hair_{sid}" + (f"_{len(materials)}" if materials else "")
-            if px is not None:
+            if original_material is not None:
+                m = original_material.copy()
+                m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
+                if m.node_tree:
+                    for node in m.node_tree.nodes:
+                        if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
+                            node.image.pack()
+            elif px is not None:
                 if opts.get("original_maps"):
                     height, width = px.shape[:2]
                     img = bpy.data.images.new(mname, width, height, alpha=True)
@@ -730,7 +737,7 @@ def build_style(ctx, sid, opts):
                     with_normal_map(m, nrm, f"{mname}_normal")
             else:
                 m = bpy.data.materials.new(mname)
-            if cap:
+            if cap and original_material is None:
                 # fully rough: optimize-doll.sh's dedup would otherwise merge
                 # it with the cards' and lose the cap's name
                 m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.0
