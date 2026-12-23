@@ -88,6 +88,8 @@ import {
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
 import { CityJoystick } from "./city/CityJoystick.tsx";
+import { courierResumeSpawn } from "../game/city/carCheckpoint.ts";
+import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/courier.ts";
 import { CityNews } from "./city/CityNews.tsx";
 import { useVenue } from "./city/here.ts";
@@ -396,7 +398,11 @@ export function App() {
       (!jailed && save.courier.run) || !mayEnter(asked, ADULT_OK)
         ? "city"
         : asked;
-    return visit(room, (room === asked && flags.at) || ROOMS[room].spawn);
+    const initialSpawn =
+      room === "city" && !jailed && save.courier.run && !flags.at
+        ? courierResumeSpawn(save.car, CITY_AREA, ROOMS[room].spawn)
+        : (room === asked && flags.at) || ROOMS[room].spawn;
+    return visit(room, initialSpawn);
   });
   // online play (?online=1): be in the same room as everyone else here,
   // the swimsuit along so others see it in swimwear rooms
