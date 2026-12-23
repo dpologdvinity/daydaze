@@ -169,6 +169,22 @@ test("a car saved overlapping a parked car can reverse out", () => {
   );
 });
 
+test("a legacy side overlap allows escape but not forward traversal through the parked car", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const position: [number, number] = [car.x - 1, car.z - 1.5];
+  const session = startCity(spec, "#ffffff", position, Math.PI / 2);
+  for (let i = 0; i < 150; i++) stepSession(session, GAS);
+  assert.deepEqual(session.car.position, position);
+  for (let i = 0; i < 100; i++)
+    stepSession(session, { throttle: 0, brake: 1, steer: 0 });
+  assert.ok(
+    session.car.position[0] < car.x - (BODY_LENGTH[car.body] + spec.length) / 2,
+  );
+});
+
 test("you step out on the car's left", () => {
   // facing +x, left is -z
   const [x, z] = exitPoint({ position: [0, 0], yaw: Math.PI / 2, speed: 0 });

@@ -71,6 +71,7 @@ export function parkedMoveFits(
     )
       continue;
     let depth = overlapDepth(previous, parked);
+    let distanceSquared = (x - parked.x) ** 2 + (z - parked.z) ** 2;
     for (let i = 1; i <= steps; i++) {
       const fraction = i / steps;
       next.x = x + dx * fraction;
@@ -78,7 +79,19 @@ export function parkedMoveFits(
       next.yaw = from.yaw + yawDelta * fraction;
       const overlap = overlapDepth(next, parked, normal);
       if (overlap > depth + 1e-9) return false;
+      const nextDistanceSquared =
+        (next.x - parked.x) ** 2 + (next.z - parked.z) ** 2;
+      // A side overlap can have constant penetration even while the player
+      // drives lengthwise into the parked car. Only permit that plateau if
+      // the centers are moving apart, so an old save can escape its overlap.
+      if (
+        overlap > 1e-9 &&
+        overlap >= depth - 1e-9 &&
+        nextDistanceSquared <= distanceSquared
+      )
+        return false;
       depth = overlap;
+      distanceSquared = nextDistanceSquared;
     }
   }
   return true;
