@@ -290,6 +290,22 @@ export const FURNITURE_SOLIDS: Readonly<Record<FurnitureKind, SolidDim>> = {
     climbable: false,
     role: "solid",
   },
+  "fare-kiosk": {
+    kind: "obb",
+    hx: 0.46,
+    hz: 0.273,
+    height: 1.75,
+    climbable: false,
+    role: "solid",
+  },
+  "ticket-terminal": {
+    kind: "obb",
+    hx: 0.605,
+    hz: 0.416,
+    height: 1.65,
+    climbable: false,
+    role: "solid",
+  },
   "sign-stop": {
     kind: "cylinder",
     r: 0.032,
