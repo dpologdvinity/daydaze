@@ -86,8 +86,9 @@ for (const file of files) {
     (sum, p) => sum + json.accessors[p.indices].count / 3,
     0,
   );
+  const far = file.endsWith("-lo.glb");
   if (
-    count !== triangles ||
+    (!far && count !== triangles) ||
     primitives.some((p) => p.attributes.TEXCOORD_0 === undefined)
   ) {
     throw new Error(
@@ -115,13 +116,23 @@ for (const file of files) {
       }) - 1;
     return json.textures.push({ source: image, sampler: 0 }) - 1;
   };
+  const diffuse = far
+    ? {
+        ...base,
+        bytes: await sharp(base.bytes)
+          .resize(128, 128, { fit: "inside", withoutEnlargement: true })
+          .png()
+          .toBuffer(),
+        metadata: { ...base.metadata, format: "png" },
+      }
+    : base;
   const original = {
     name: `hair_original_${style}`,
     alphaMode: cutout ? "BLEND" : "OPAQUE",
     doubleSided: true,
-    extras: { hair_source_luminance: mean },
+    extras: { hair_source_luminance: mean, hair_source_coverage: cutout },
     pbrMetallicRoughness: {
-      baseColorTexture: { index: insert(base) },
+      baseColorTexture: { index: insert(diffuse) },
       metallicFactor: 0,
       roughnessFactor: Math.max(
         0,
@@ -129,17 +140,17 @@ for (const file of files) {
       ),
     },
   };
-  if (normal)
+  if (normal && !far)
     original.normalTexture = {
       index: insert(normal),
       scale: Number(properties.get("normalmapIntensity") ?? 1),
     };
-  if (ao)
+  if (ao && !far)
     original.occlusionTexture = {
       index: insert(ao),
       strength: Number(properties.get("aomapIntensity") ?? 1),
     };
-  if (specular) {
+  if (specular && !far) {
     // MakeHuman's RGB specular map modulates reflected light. glTF's
     // specularColorTexture likewise uses RGB rather than the alpha channel.
     original.extensions = {
@@ -175,6 +186,6 @@ for (const file of files) {
   binHeader.writeUInt32LE(0x004e4942, 4);
   writeFileSync(file, Buffer.concat([header, padded, binHeader, binary]));
   console.log(
-    `${file}: ${count} source triangles, ${base.metadata.width}x${base.metadata.height} source diffuse, ${(binary.length / 1048576).toFixed(1)} MiB`,
+    `${file}: ${count} triangles, ${far ? "128 px distant" : `${base.metadata.width}x${base.metadata.height} source`} diffuse, ${(binary.length / 1048576).toFixed(1)} MiB`,
   );
 }
