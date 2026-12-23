@@ -2603,6 +2603,9 @@ const CITY_BLOCKERS: readonly (readonly Vec2[])[] = [
 /** The walk rules for the whole city: surfaces, solid blockers and doors. */
 export const CITY_AREA: WalkArea = {
   surfaces: [
+    // Walk anywhere outdoors on land (grass, medians, open lots) down to the
+    // shoreline; solid obstacles and non-walk-in buildings still block you.
+    rect(WEST_EDGE, NORTH_EDGE, EAST_EDGE, WATER_Z),
     ...CITY_SURFACES.map((s) => s.polygon),
     // walk-in floors and the thresholds that join them to the sidewalk
     ...WALK_INS.flatMap((w) => w.surfaces),
