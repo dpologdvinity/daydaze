@@ -77,3 +77,16 @@ export function fullCastOdds(spot: FishingSpotId, fish: Species): number {
     .reduce((sum, s) => sum + s.weight, 0);
   return fish.reach <= max ? fish.weight / total : 0;
 }
+
+/** Journal records never decrease. Two snapshots of the same player's catches
+ * can be combined by keeping each species' heaviest catch. */
+export function mergeFishJournals(
+  base: FishJournal,
+  incoming: FishJournal,
+): FishJournal {
+  let merged = base;
+  for (const spot of typedKeys(FISHING_SPOTS))
+    for (const [species, kg] of Object.entries(incoming[spot] ?? {}))
+      merged = recordFish(merged, spot, { species, kg, outcome: "landed" });
+  return merged;
+}

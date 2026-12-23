@@ -1171,3 +1171,26 @@ test("invalid journal species and weights do not survive loading", () => {
   );
   assert.deepEqual(loaded.fishJournal, { marina: { Sardine: 0.2 } });
 });
+
+test("two tabs keep their best caught species when adopting each other's saves", () => {
+  const current = {
+    ...createDefaultSave("Mango Fan"),
+    fishJournal: {
+      marina: { Sardine: 0.3 },
+      farm: { Minnow: 0.1 },
+    },
+  };
+  const other = {
+    ...createDefaultSave("Mango Fan"),
+    fishJournal: {
+      marina: { Sardine: 0.2, Mackerel: 1.5 },
+      forest: { "Brook trout": 0.8 },
+    },
+  };
+  const next = adoptStoredSave(current, serializeSave(other), current.name);
+  assert.deepEqual(next?.fishJournal, {
+    marina: { Sardine: 0.3, Mackerel: 1.5 },
+    forest: { "Brook trout": 0.8 },
+    farm: { Minnow: 0.1 },
+  });
+});

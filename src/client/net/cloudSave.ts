@@ -1,6 +1,7 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
 import { useEffect, useMemo, useRef } from "react";
+import { mergeFishJournals } from "../../game/fishJournal.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -74,8 +75,19 @@ export function useCloudSave(
             cloud.value,
             ["progression"],
           );
-          if (dirty) sync.push(next);
-          return next;
+          // Fishing discoveries are monotonic. Keep both local and cloud
+          // records when the save belongs to this same player.
+          const fishJournal =
+            current.name === cloud.value.name
+              ? mergeFishJournals(
+                  mergeFishJournals(cloud.value.fishJournal, next.fishJournal),
+                  current.fishJournal,
+                )
+              : next.fishJournal;
+          const merged =
+            fishJournal === next.fishJournal ? next : { ...next, fishJournal };
+          if (dirty || merged !== next) sync.push(merged);
+          return merged;
         });
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);

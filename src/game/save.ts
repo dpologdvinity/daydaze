@@ -7,7 +7,11 @@ import { cleanPots, type FiredPot } from "./pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
-import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
+import {
+  cleanFishJournal,
+  mergeFishJournals,
+  type FishJournal,
+} from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
@@ -316,7 +320,15 @@ export function adoptStoredSave(
   fallbackName: string,
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
-  return loadSave(raw, fallbackName);
+  const stored = loadSave(raw, fallbackName);
+  if (stored.name !== current.name) return stored;
+  const fishJournal = mergeFishJournals(
+    stored.fishJournal,
+    current.fishJournal,
+  );
+  return fishJournal === stored.fishJournal
+    ? stored
+    : { ...stored, fishJournal };
 }
 
 /**

@@ -136,6 +136,8 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     JSON.stringify({ ...save, pots: undefined }),
     JSON.stringify({ ...save, consigned: undefined }),
     JSON.stringify({ ...save, contests: undefined }),
+    // A cached client cannot erase the saved fishing journal by omitting it.
+    JSON.stringify({ ...save, fishJournal: undefined }),
     JSON.stringify({ ...save, fishJournal: { marina: { Sardine: 99 } } }),
     JSON.stringify({
       ...save,

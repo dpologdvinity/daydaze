@@ -2,7 +2,7 @@
 // the rare fish players can find in each of the five waters.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FISHING_SPOTS, type Catch } from "./fishing.ts";
+import { FISHING_SPOTS, castDistance, strike, type Catch } from "./fishing.ts";
 import { fishProgress, fullCastOdds, recordFish } from "./fishJournal.ts";
 import { typedKeys } from "./typed.ts";
 
@@ -72,4 +72,23 @@ test("every fishing spot has a rare catch and full-power bite odds total one", (
     );
     assert.ok(Math.abs(odds.reduce((a, b) => a + b, 0) - 1) < 1e-9);
   }
+});
+
+test("the smallest landed minnows are rounded to a tenth and recorded", () => {
+  const spot = FISHING_SPOTS.farm;
+  const caught = Array.from({ length: 100 }, (_, seed) =>
+    strike(seed, 2.5, 0.6, spot.species),
+  ).find((fish) => fish.species === "Minnow" && fish.kg === 0.1);
+  assert.ok(caught);
+  assert.deepEqual(recordFish({}, "farm", caught), { farm: { Minnow: 0.1 } });
+});
+
+test("full power from the open-water boat can hook a swordfish", () => {
+  const spot = FISHING_SPOTS["open-water"];
+  const distance = castDistance(1, spot.castRange);
+  assert.equal(distance, 30);
+  const caught = Array.from({ length: 500 }, (_, seed) =>
+    strike(seed, distance, 0.1, spot.species),
+  ).find((fish) => fish.species === "Swordfish");
+  assert.ok(caught && caught.outcome === "landed");
 });
