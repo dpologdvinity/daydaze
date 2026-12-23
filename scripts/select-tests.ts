@@ -51,8 +51,8 @@ const MOST = 0.7;
 interface SmokeArea {
   /** Human-readable name for logs. */
   name: string;
-  /** Optional Playwright tag (e.g. "@avatar") preferred over reach ranking when present. */
-  tag?: string;
+  /** Playwright tag (e.g. "@avatar") preferred over reach ranking when present. */
+  tag: string;
   /** Changed file prefixes (ending in "/") or exact paths in this area. */
   match: readonly string[];
   /** Loaded file prefixes or paths used to rank tests by reach into it. */
@@ -412,9 +412,7 @@ export function selectTests(
           !t.title.endsWith("renders within the low-tier draw call budget"),
       );
       const candidates = nonBudget.length > 0 ? nonBudget : matched;
-      const tagged = area.tag
-        ? candidates.filter((t) => t.title.includes(area.tag ?? ""))
-        : [];
+      const tagged = candidates.filter((t) => t.title.includes(area.tag));
       const smoke =
         tagged.length > 0
           ? tagged.slice(0, area.limit)
