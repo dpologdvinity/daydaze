@@ -4,13 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isRoomId, ROOMS } from "./rooms.ts";
 import { clipOf } from "./dance/clips.ts";
-import {
-  HOME_ORIGIN,
-  SEATS,
-  homeSeats,
-  seatSolidsOf,
-  seatsIn,
-} from "./seats.ts";
+import { HOME_ORIGIN, SEATS, homeSeats, seatsIn } from "./seats.ts";
+import { seatSolidsOf } from "./seatSolids.ts";
 import { BLANKET_SEATS } from "./city/blankets.ts";
 import { pointInPolygon } from "./walk.ts";
 import { DINER_SEATS as KAMAYAN_DINERS } from "./kamayanHall.ts";

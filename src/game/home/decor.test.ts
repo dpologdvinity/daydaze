@@ -7,7 +7,6 @@ import {
   FURNITURE_CATALOG,
   FURNITURE_IDS,
   HOME_GRID,
-  homeSolids,
   lookGroups,
   moveFurniture,
   printArtwork,
@@ -19,8 +18,10 @@ import {
   validateFurniture,
   type Furniture,
 } from "./decor.ts";
+import { homeSolids } from "./decorSolids.ts";
 import { typedKeys } from "../typed.ts";
-import { homeSeats, seatSolidsOf } from "../seats.ts";
+import { homeSeats } from "../seats.ts";
+import { seatSolidsOf } from "../seatSolids.ts";
 import { createWalker, SIM_STEP } from "../walker.ts";
 import { stepWalker3D } from "../walker3d.ts";
 import type { WalkArea } from "../areaTypes.ts";

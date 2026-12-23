@@ -131,7 +131,7 @@ import {
   seatBackingSolidOf,
 } from "../../game/city/citySeats.ts";
 import { groundHeightAt } from "../../game/city/ground.ts";
-import { seatSolidsOf } from "../../game/seats.ts";
+import { seatSolidsOf } from "../../game/seatSolids.ts";
 import { stepWalker3D } from "../../game/walker3d.ts";
 import { setCityStaticData, type CityStaticData } from "./cityStaticStore.ts";
 

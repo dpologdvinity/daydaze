@@ -13,11 +13,12 @@ import { ROOMS } from "../../game/rooms.ts";
 import {
   FURNITURE_CATALOG,
   footprint,
-  homeSolids,
   printArtwork,
   type Furniture,
 } from "../../game/home/decor.ts";
-import { homeSeats, seatSolidsOf } from "../../game/seats.ts";
+import { homeSolids } from "../../game/home/decorSolids.ts";
+import { homeSeats } from "../../game/seats.ts";
+import { seatSolidsOf } from "../../game/seatSolids.ts";
 import { stepWalker3D } from "../../game/walker3d.ts";
 import { setApartmentStaticData } from "../city/cityStaticStore.ts";
 import { artworkUrl, fitInside, type ArtworkId } from "../../game/artworks.ts";

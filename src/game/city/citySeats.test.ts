@@ -13,7 +13,8 @@ import {
   withCityOpenApproach,
 } from "./citySeats.ts";
 import { groundHeightAt } from "./ground.ts";
-import { seatSolidsOf, seatsIn, type Seat } from "../seats.ts";
+import { seatsIn, type Seat } from "../seats.ts";
+import { seatSolidsOf } from "../seatSolids.ts";
 import {
   BODY_HEIGHT,
   KNEE_HEIGHT,
