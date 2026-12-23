@@ -8,7 +8,6 @@ import { activeTier, allows, byTier } from "../../game/age.ts";
 import type { ClosetSave } from "../../game/closet.ts";
 import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
-import { VenueCard } from "./VenueCard.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
 import {
@@ -70,7 +69,6 @@ import type { MirrorTab } from "./MirrorPanel.tsx";
 import { seatsIn } from "../../game/seats.ts";
 import { seatRequest } from "../world/Seats.tsx";
 import { NEIGHBORHOOD_NAMES, useNeighborhood, useVenue } from "../city/here.ts";
-import { FoodHud } from "./phone/FoodHud.tsx";
 import { Segmented } from "./controls.tsx";
 import { VenueGames } from "./Minigames.tsx";
 import { friends } from "../net/friends.ts";
@@ -78,6 +76,12 @@ import { ONLINE } from "../net/online.ts";
 
 // Panels only some rooms show, loaded with first use so the first load stays
 // small; each renders inside a Suspense that shows nothing meanwhile.
+const FoodHud = lazy(() =>
+  import("./phone/FoodHud.tsx").then((m) => ({ default: m.FoodHud })),
+);
+const VenueCard = lazy(() =>
+  import("./VenueCard.tsx").then((m) => ({ default: m.VenueCard })),
+);
 const GasMartPanel = lazy(() =>
   import("../inventory/GasMartPanel.tsx").then((m) => ({
     default: m.GasMartPanel,
@@ -527,13 +531,15 @@ export function Overlay({
   }, [panelOpen, tab, setView]);
   return (
     <>
-      <VenueCard
-        room={room}
-        name={room === "city" ? NEIGHBORHOOD_NAMES[neighborhood] : roomName}
-        hint={ROOM_HINTS[room]}
-        coins={coins}
-        progression={progression}
-      />
+      <LazyPanel>
+        <VenueCard
+          room={room}
+          name={room === "city" ? NEIGHBORHOOD_NAMES[neighborhood] : roomName}
+          hint={ROOM_HINTS[room]}
+          coins={coins}
+          progression={progression}
+        />
+      </LazyPanel>
       <div
         className="hud-cluster"
         role="group"
@@ -565,7 +571,9 @@ export function Overlay({
           <DeliveryApp onClose={() => setPhone(false)} />
         </LazyPanel>
       )}
-      <FoodHud />
+      <LazyPanel>
+        <FoodHud />
+      </LazyPanel>
 
       <LazyPanel>
         <Dressing

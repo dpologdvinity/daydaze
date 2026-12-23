@@ -479,7 +479,9 @@ async function settleHobbyScores(
   const scores = new Map<PrizeGame, number>();
   const xp: Partial<Record<Ladder, number>> = {};
   let next = state;
-  const practiced = stored ? freeHobbyPractices(stored) : new Set<PrizeGame>();
+  const practiced = stored
+    ? freeHobbyPractices(stored)
+    : freeHobbyPractices(combined, true);
   let coins = 0;
   for (const completion of completions) {
     const id = receiptId(completion);
@@ -487,7 +489,8 @@ async function settleHobbyScores(
     accepted.add(id);
     receipts.push(id);
     // Guest progress was imported before the first account upload.
-    if (!stored) continue;
+    if (!stored && (!completion.accountPending || completion.confirmed))
+      continue;
     if (completion.practice) {
       if (practiced.has(completion.game)) continue;
       practiced.add(completion.game);

@@ -51,7 +51,10 @@ export function usePetShowCompletion(
             historyFull(current.pet.training.showHistory, accountHobby(current))
           )
             return current;
-          const training = recordPetShow(current.pet.training, entry.show);
+          const show = accountHobby(current)
+            ? { ...entry.show, accountPending: true as const }
+            : entry.show;
+          const training = recordPetShow(current.pet.training, show);
           if (training === current.pet.training) return current;
           const next = { ...current, pet: { ...current.pet, training } };
           return accountHobby(current)
