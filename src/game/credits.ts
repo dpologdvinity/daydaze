@@ -23,6 +23,30 @@ export const CREDITS: readonly {
           "Generated for Daydaze: ambience, sound effects and two music beds.",
       },
       {
+        title: "dig.wav",
+        author: "zepurple",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/zepurple/sounds/540264/",
+        usedFor:
+          "Planting in the garden, farm and apartment grow station; trimmed and level adjusted.",
+      },
+      {
+        title: "Elm Cir 5_1.3MOISES M WATERING SOIL_3.wav",
+        author: "moma18",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/moma18/sounds/540008/",
+        usedFor:
+          "Watering in the garden, farm and apartment grow station; trimmed and faded.",
+      },
+      {
+        title: "cut topiary.wav",
+        author: "zepurple",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/zepurple/sounds/540265/",
+        usedFor:
+          "Harvesting in the garden, farm and apartment grow station; trimmed and level adjusted.",
+      },
+      {
         title: "Fishing Rod Cast - Swoosh",
         author: "mwchristian95",
         license: "CC0 1.0",
@@ -175,6 +199,22 @@ export const CREDITS: readonly {
   {
     title: "3D models",
     entries: [
+      {
+        title: "Cannabis Sativa Plant - Stage 1 🌿",
+        author: "Kafeena (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/e08566610e344b418d387fe5aab41e79",
+        usedFor:
+          "Private apartment grow station plant, scaled by game progress.",
+      },
+      {
+        title: "Cannabis Sativa plant",
+        author: "Zbrojmistrz (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ea31a5768c06457ea2fd67c3eb3458b8",
+        usedFor:
+          "Private apartment grow station mature plant, optimized and full-detail variants.",
+      },
       {
         title: "Wisteria Flowers",
         author: "omiyaio",

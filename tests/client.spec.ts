@@ -60,6 +60,13 @@ interface SavedGame {
     >
   >;
   farm?: { groceries: Record<string, number> };
+  grow?: ({
+    strain: string;
+    plantedAt: number;
+    firstWaterAt: number | null;
+    wateredAt: number | null;
+  } | null)[];
+  inventory?: Record<string, number>;
   pottery?: { score: number; target: string; glaze: string };
   bests?: Record<string, number>;
   settings?: { graphics?: { preset: string; shadows: boolean } };
@@ -1944,6 +1951,181 @@ test("the farm gate leads in, and crops can be planted, watered, grown, harveste
   await feedBtn.click();
   await expect(page.getByText("You fed the cow! ❤️")).toBeVisible();
 
+  expect(errors).toEqual([]);
+});
+
+test("private home grow garden plants, waters, harvests and persists only for adults", async ({
+  page,
+}) => {
+  test.setTimeout(360_000);
+  const errors = collectErrors(page);
+  const then = Date.now() - 100_000;
+  await seedSave(page, {
+    coins: 100,
+    grow: [
+      null,
+      {
+        strain: "indica",
+        plantedAt: then,
+        firstWaterAt: then,
+        wateredAt: then,
+      },
+    ],
+  });
+  await page.goto(`${LOW}&room=apartment`);
+  await expect(roomTitle(page)).toHaveText("Your apartment", {
+    timeout: 150_000,
+  });
+  const grow = page.getByRole("button", { name: "Grow garden", exact: true });
+  await expect(
+    page.getByRole("region", { name: "Decorate your apartment" }),
+  ).toBeVisible();
+  await expect(grow).toHaveCount(0);
+  await page.goto(`${LOW}&room=apartment&adult=1`);
+  await grow.click();
+  const station = page.getByRole("region", { name: "Home grow garden" });
+  // Queue a wallet change immediately before a grow action reaches App.
+  const changeWallet = (coins: number, queued: boolean) =>
+    page.evaluate(
+      async ({ coins, queued }) => {
+        const source = "/src/client/inventory/pouchDesk.ts";
+        type DeskModule = typeof import("../src/client/inventory/pouchDesk.ts");
+        const mod: unknown = await import(/* @vite-ignore */ source);
+        const isDesk = (value: unknown): value is DeskModule =>
+          typeof value === "object" && value !== null && "pouchDesk" in value;
+        if (!isDesk(mod)) throw new Error("Missing pouch module");
+        const { pouchDesk } = mod;
+        const { commit, commitGrow, inventory, giftDay } = pouchDesk.get();
+        if (!commit || !commitGrow) throw new Error("Missing save callbacks");
+        if (!queued) {
+          commit({ inventory, giftDay, coins });
+          return;
+        }
+        pouchDesk.set({
+          commitGrow: (change) => {
+            pouchDesk.set({ commitGrow });
+            commit({ inventory, giftDay, coins });
+            return commitGrow(change);
+          },
+        });
+      },
+      { coins, queued },
+    );
+  const plant = station.getByRole("button", { name: "Plant hybrid in pot 1" });
+  // Reproduce a different tab writing storage before this action persists.
+  // Writing directly in the page avoids delivering the storage event early.
+  await page.evaluate(async (key) => {
+    const source = "/src/client/inventory/pouchDesk.ts";
+    type DeskModule = typeof import("../src/client/inventory/pouchDesk.ts");
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    const isDesk = (value: unknown): value is DeskModule =>
+      typeof value === "object" && value !== null && "pouchDesk" in value;
+    if (!isDesk(mod)) throw new Error("Missing pouch desk");
+    const { pouchDesk } = mod;
+    const { commitGrow } = pouchDesk.get();
+    if (!commitGrow) throw new Error("Missing save callback");
+    pouchDesk.set({
+      commitGrow: (change) => {
+        pouchDesk.set({ commitGrow });
+        const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        if (typeof stored !== "object" || stored === null)
+          throw new Error("Missing save");
+        localStorage.setItem(key, JSON.stringify({ ...stored, coins: 99 }));
+        return commitGrow(change);
+      },
+    });
+  }, SAVE);
+  await plant.click();
+  await expect(station.getByRole("status")).toHaveText(
+    "Could not complete that action.",
+  );
+  await expect(plant).toBeEnabled();
+  await expect.poll(async () => (await readSave(page)).coins).toBe(99);
+  expect((await readSave(page)).grow?.[0]).toBeNull();
+  // A concurrent debit must leave the pot empty and report failure.
+  await changeWallet(7, true);
+  await plant.click();
+  await expect(station.getByRole("status")).toHaveText(
+    "Could not complete that action.",
+  );
+  await expect(plant).toBeDisabled();
+  await expect.poll(async () => (await readSave(page)).coins).toBe(7);
+  expect((await readSave(page)).grow?.[0]).toBeNull();
+  // A concurrent credit must survive a successful seed purchase.
+  await changeWallet(100, false);
+  await expect(plant).toBeEnabled();
+  await changeWallet(105, true);
+  await plant.click();
+  await station.getByRole("button", { name: "Water pot 1" }).click();
+  await station.getByRole("button", { name: "Harvest pot 2" }).click();
+  await expect
+    .poll(async () => (await readSave(page)).inventory?.["joint-indica"])
+    .toBe(2);
+  const saved = await readSave(page);
+  expect(saved.grow?.[1]).toBeNull();
+  expect(saved.grow?.[0]?.firstWaterAt).toBeGreaterThan(0);
+  expect(saved.coins).toBe(97);
+  await page.reload();
+  await grow.click();
+  await expect(
+    station.getByRole("button", { name: "Plant indica in pot 2" }),
+  ).toBeVisible();
+  await expect(
+    station.getByRole("button", { name: "Plant hybrid in pot 1" }),
+  ).toHaveCount(0);
+  await expect
+    .poll(async () => (await readSave(page)).inventory?.["joint-indica"])
+    .toBe(2);
+  // The dev scene must contain the station at home and remove it on a visit.
+  const waitForPot = (present: boolean) =>
+    page.waitForFunction(
+      (expected) => {
+        const probe: unknown = Reflect.get(window, "__dd");
+        if (typeof probe !== "object" || !probe) return false;
+        const scene: unknown = Reflect.get(probe, "scene");
+        if (typeof scene !== "object" || !scene) return false;
+        const getObject: unknown = Reflect.get(scene, "getObjectByName");
+        if (typeof getObject !== "function") return false;
+        return (
+          Boolean(Reflect.apply(getObject, scene, ["home-grow-pot-1"])) ===
+          expected
+        );
+      },
+      present,
+      { timeout: 150_000 },
+    );
+  await waitForPot(true);
+  await page.evaluate(async () => {
+    const source = "/src/client/net/home.ts";
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    if (typeof mod !== "object" || !mod) throw new Error("Missing home module");
+    const visit: unknown = Reflect.get(mod, "visitFriend");
+    if (typeof visit !== "function") throw new Error("Missing visitFriend");
+    Reflect.apply(visit, undefined, [
+      { id: "u_" + "a".repeat(20), name: "Vela" },
+    ]);
+  });
+  await expect(roomTitle(page)).toHaveText("Vela's apartment");
+  await expect(grow).toHaveCount(0);
+  await expect(station).toHaveCount(0);
+  await waitForPot(false);
+  const attempted: unknown = await page.evaluate(async () => {
+    const source = "/src/client/inventory/pouchDesk.ts";
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    if (typeof mod !== "object" || !mod)
+      throw new Error("Missing pouch module");
+    const tend: unknown = Reflect.get(mod, "tendGrow");
+    if (typeof tend !== "function") throw new Error("Missing tendGrow");
+    const result: unknown = await Reflect.apply(tend, undefined, [
+      { kind: "plant", plot: 1, strain: "hybrid" },
+    ]);
+    if (typeof result !== "boolean") throw new Error("Invalid grow result");
+    return result;
+  });
+  expect(attempted).toBe(false);
+  const afterVisit = await readSave(page);
+  expect(afterVisit.grow).toEqual(saved.grow);
+  expect(afterVisit.coins).toBe(saved.coins);
   expect(errors).toEqual([]);
 });
 

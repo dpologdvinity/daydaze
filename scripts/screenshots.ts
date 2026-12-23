@@ -270,6 +270,74 @@ function inviteShot(
   };
 }
 
+/** The adult grow station has both its mature and young plant visible. */
+function growShot(name: string, quality: "low" | "high", cam: string) {
+  return {
+    name,
+    query: `room=apartment&adult=1&quality=${quality}&cam=${cam}`,
+    act: async (page: Page) => {
+      await page.evaluate(() => {
+        const then = Date.now() - 120_000;
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            grow: [
+              {
+                strain: "hybrid",
+                plantedAt: then,
+                firstWaterAt: then,
+                wateredAt: then,
+              },
+              {
+                strain: "sativa",
+                plantedAt: then,
+                firstWaterAt: null,
+                wateredAt: null,
+              },
+            ],
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Grow garden", exact: true })
+        .click();
+      const detailed = quality === "high" || name === "apartment-grow-close";
+      await page.waitForFunction(
+        (expected) => {
+          const probe: unknown = Reflect.get(window, "__dd");
+          if (typeof probe !== "object" || !probe) return false;
+          const scene: unknown = Reflect.get(probe, "scene");
+          if (typeof scene !== "object" || !scene) return false;
+          const getObject: unknown = Reflect.get(scene, "getObjectByName");
+          if (typeof getObject !== "function") return false;
+          const name = expected
+            ? "home-grow-mature-high"
+            : "home-grow-mature-low";
+          const plant: unknown = Reflect.apply(getObject, scene, [name]);
+          const model: unknown = Reflect.apply(getObject, scene, [
+            `${name}-model`,
+          ]);
+          const high: unknown = Reflect.apply(getObject, scene, [
+            "home-grow-mature-high",
+          ]);
+          return (
+            typeof plant === "object" &&
+            plant !== null &&
+            typeof model === "object" &&
+            model !== null &&
+            Reflect.get(plant, "visible") === true &&
+            (expected || !high)
+          );
+        },
+        detailed,
+        { timeout: 150_000 },
+      );
+    },
+  };
+}
+
 /** A shot of the apartment with this furniture already saved. */
 function homeShot(name: string, furniture: readonly Furniture[], cam?: string) {
   return {
@@ -1400,6 +1468,9 @@ const SHOTS: {
       }
     },
   },
+  growShot("apartment-grow", "low", "1.5,2.45,1.4,3.2,2.25,-2.2"),
+  growShot("apartment-grow-close", "low", "2.7,2.55,-0.5,3.4,2.5,-2.2"),
+  growShot("apartment-grow-high", "high", "1.5,2.45,1.4,3.2,2.25,-2.2"),
   homeShot("apartment-furnished", [
     at("plant", 0, 0),
     at("tv", 1, 0),
