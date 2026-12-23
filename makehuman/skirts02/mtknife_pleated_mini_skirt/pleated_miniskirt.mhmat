@@ -1,0 +1,27 @@
+# MakeHuman Material definition
+
+name pleated_miniskirt_red_plaidMaterial
+
+// Color shading attributes
+diffuseColor  0.64 0.64 0.64
+specularColor  0.05 0.05 0.05
+shininess 0
+opacity 1.0
+
+backfaceCull False
+
+// Textures and properties
+diffuseTexture pleated_miniskirt.png
+normalmapTexture pleated_miniskirt_norm.png
+normalmapIntensity 1.0
+
+// Shader programme
+shader data/shaders/glsl/phong
+
+// Configure built-in shader defines
+shaderConfig diffuse true
+shaderConfig bump false
+shaderConfig normal  true
+shaderConfig displacement  false
+shaderConfig spec  false
+shaderConfig vertexColors false

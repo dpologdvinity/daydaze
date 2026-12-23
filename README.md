@@ -13,4 +13,6 @@ Downloaded source assets used by Daydaze, before in-game normalization, mesh or 
 | `transit/train-ticket-machine.zip` | neosearch | CC BY 4.0 | [Sketchfab](https://sketchfab.com/3d-models/train-ticket-vending-machine-bd7a03a15df947f6bd40bb89da218e77) |
 | `transit/briefcase.zip` | BryanSanchinolo | CC BY 4.0 | [Sketchfab](https://sketchfab.com/3d-models/briefcase-2b576e4feafc42cb9064d0e8724dc54e) |
 
+Additional hospital model: `hospital/prescription.zip`, [3Dexter, Prescription Pill Bottle](https://sketchfab.com/3d-models/b06f10f8b7b64973ba8ecca08e28ee8a), CC BY 4.0. Fight recordings are indexed in `audio/fight/README.md`.
+
 Hair source packages, license records, and per-file checksums are in [hair/](hair/README.md).
