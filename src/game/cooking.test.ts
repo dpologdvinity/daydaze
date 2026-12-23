@@ -143,7 +143,7 @@ test("a confirmed cloud recipe never evicts an unacknowledged pending recipe", (
   const remote = finishRecipe(base, remoteRun);
   const confirmed = {
     ...remote.cooking,
-    history: confirmEveryReceipt(remote.cooking.history),
+    history: confirmEveryReceipt(remote.cooking.history) ?? [],
   };
   const merged = mergeCookingSave(local, confirmed);
   assert.equal(merged.cooking.records.practice?.completed, 129);

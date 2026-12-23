@@ -1313,7 +1313,7 @@ test("two guest shows retain the two prizes when their journals merge", () => {
   const pet = adopt("cat", "Mochi", 1);
   assert.ok(pet);
   base.pet = pet;
-  function completed(id: string) {
+  const completed = (id: string) => {
     let show = beginPetShow(pet.training, 42, id);
     for (const cue of show.cues) show = answerShowCue(show, cue);
     const next = {
@@ -1323,7 +1323,7 @@ test("two guest shows retain the two prizes when their journals merge", () => {
     const prize = scorePrize(next, "pet-show", show.score, Date.now());
     assert.ok(prize);
     return applyPrize(next, "pet-show", prize);
-  }
+  };
   const a = completed("a");
   const b = completed("b");
   const merged = adoptStoredSave(a, serializeSave(b), base.name);
