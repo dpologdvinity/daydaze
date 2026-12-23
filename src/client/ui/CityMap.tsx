@@ -53,6 +53,9 @@ const HEIGHT = Z1 - Z0;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
 
+const clamp = (v: number, lo: number, hi: number) =>
+  Math.max(lo, Math.min(hi, v));
+
 const NODE_BY_ID = new Map(ROAD_NODES.map((n) => [n.id, n]));
 
 const toPath = (poly: readonly (readonly [number, number])[]) =>
@@ -70,11 +73,11 @@ const SURFACE_FILL: Record<
   Exclude<(typeof CITY_SURFACES)[number]["kind"], "road">,
   string
 > = {
-  sidewalk: "#282f40",
-  square: "#30384c",
-  boardwalk: "#5a4332",
-  sand: "#3f3629",
-  lawn: "#1f3b2e",
+  sidewalk: "#9ca09b",
+  square: "#b2b0a6",
+  boardwalk: "#9c7b59",
+  sand: "#d8c49a",
+  lawn: "#4c7a48",
 };
 
 /** Road segments computed once for casings, fills, and dashed centerlines. */
@@ -98,29 +101,48 @@ const ROAD_SEGMENTS = ROAD_EDGES.flatMap((edge) => {
 const BUILDING_PATHS = BUILDINGS.map((b) => {
   const isVenue = Boolean(b.door?.target || walkInFor(b.id)?.venue);
   const infill = isInfill(b);
-  const shade = isVenue
-    ? "#3f4a66"
-    : infill
-      ? "#232938"
-      : b.height >= 24
-        ? "#31394f"
-        : b.height >= 14
-          ? "#2c3448"
-          : "#272e40";
+  const xs = b.footprint.map(([x]) => x - X0);
+  const ys = b.footprint.map(([, z]) => z - Z0);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const shade =
+    b.color ??
+    (isVenue
+      ? "#6d6574"
+      : infill
+        ? "#7b7e7f"
+        : b.height >= 24
+          ? "#596370"
+          : b.height >= 14
+            ? "#6e7276"
+            : "#857f76");
+  const shadow = clamp(b.height * 0.2, 1.2, 5.5);
   return {
     id: b.id,
     d: toPath(b.footprint),
     isVenue,
     shade,
+    shadow,
+    cx: (minX + maxX) / 2,
+    cy: (minY + maxY) / 2,
+    w: maxX - minX,
+    h: maxY - minY,
+    sign: b.sign?.text ?? null,
   };
 }).sort((a, b) => Number(a.isVenue) - Number(b.isVenue));
 
-/** Tree and palm positions computed once for foliage detail. */
+/** Tree, palm, and lamp positions computed once for LOD detail layers. */
 const TREES = PROPS.filter((p) => p.kind === "tree").map((p) => ({
   x: p.position[0] - X0,
   y: p.position[1] - Z0,
 }));
 const PALMS = PROPS.filter((p) => p.kind === "palm").map((p) => ({
+  x: p.position[0] - X0,
+  y: p.position[1] - Z0,
+}));
+const LAMPS = PROPS.filter((p) => p.kind === "lamp").map((p) => ({
   x: p.position[0] - X0,
   y: p.position[1] - Z0,
 }));
@@ -158,9 +180,6 @@ const DISTRICT_LABELS: readonly { text: string; x: number; y: number }[] = [
   { text: "BEACHSIDE", x: 0, y: 310 },
   { text: "FAIRGROUND", x: 310, y: 222 },
 ];
-
-const clamp = (v: number, lo: number, hi: number) =>
-  Math.max(lo, Math.min(hi, v));
 
 /**
  * The city map: a detailed vector street map with building footprints,
@@ -247,6 +266,9 @@ export function CityMap({
     dragStart.current = null;
   };
 
+  const showMidDetail = zoom >= 1.4;
+  const showStreetDetail = zoom >= 2.0;
+  const showCloseDetail = zoom >= 2.8;
   const showPinLabels = zoom >= 1.8;
 
   return (
@@ -291,44 +313,68 @@ export function CityMap({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
-          <svg viewBox={viewBox} aria-label="Interactive street map of Daydaze">
-            {/* Base land */}
-            <rect width={WIDTH} height={HEIGHT} fill="#1b1f2b" />
-
-            {/* Subtle grid lines */}
-            <g stroke="#222736" strokeWidth="1" opacity="0.6">
-              {[-384, -256, -128, 0, 128, 256, 384].map((x) => (
-                <line
-                  key={`gx-${x}`}
-                  x1={x - X0}
-                  y1={0}
-                  x2={x - X0}
-                  y2={HEIGHT}
+          <svg
+            viewBox={viewBox}
+            aria-label="Interactive satellite map of Daydaze"
+          >
+            <defs>
+              <linearGradient id="dd-ocean" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#2f85a3" />
+                <stop offset="18%" stopColor="#1b5c80" />
+                <stop offset="55%" stopColor="#123d5e" />
+                <stop offset="100%" stopColor="#0c2842" />
+              </linearGradient>
+              <linearGradient id="dd-land" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#3e563b" />
+                <stop offset="70%" stopColor="#46593f" />
+                <stop offset="100%" stopColor="#5c624d" />
+              </linearGradient>
+              <filter id="dd-grain" x="0%" y="0%" width="100%" height="100%">
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency="0.65"
+                  numOctaves="2"
+                  seed="7"
+                  result="noise"
                 />
-              ))}
-              {[-320, -192, -64, 64, 192].map((z) => (
-                <line
-                  key={`gz-${z}`}
-                  x1={0}
-                  y1={z - Z0}
-                  x2={WIDTH}
-                  y2={z - Z0}
+                <feColorMatrix
+                  type="saturate"
+                  values="0"
+                  in="noise"
+                  result="mono"
                 />
-              ))}
-            </g>
+                <feComponentTransfer in="mono" result="soft">
+                  <feFuncA type="linear" slope="0.06" />
+                </feComponentTransfer>
+                <feBlend in="SourceGraphic" in2="soft" mode="overlay" />
+              </filter>
+            </defs>
 
-            {/* Water & shallow coast */}
+            {/* Satellite terrain base */}
+            <rect width={WIDTH} height={HEIGHT} fill="url(#dd-land)" />
+
+            {/* Ocean with shallow-to-deep depth gradient & surf foam */}
             <rect
-              y={WATER_Z - Z0 - 8}
+              y={WATER_Z - Z0 - 5}
               width={WIDTH}
-              height={Z1 - WATER_Z + 8}
-              fill="#143b5c"
+              height={Z1 - WATER_Z + 5}
+              fill="#6ea9b8"
+              opacity="0.65"
             />
             <rect
               y={WATER_Z - Z0}
               width={WIDTH}
               height={Z1 - WATER_Z}
-              fill="#0d2b47"
+              fill="url(#dd-ocean)"
+            />
+            <line
+              x1={0}
+              y1={WATER_Z - Z0}
+              x2={WIDTH}
+              y2={WATER_Z - Z0}
+              stroke="#e9f4f7"
+              strokeWidth="1.6"
+              opacity="0.55"
             />
 
             {/* Surfaces (lawns, sand, boardwalk, sidewalks, squares) */}
@@ -380,67 +426,127 @@ export function CityMap({
                   y1={r.y1}
                   x2={r.x2}
                   y2={r.y2}
-                  stroke={r.major ? "#3e4861" : "#323a4f"}
+                  stroke={r.major ? "#3e4144" : "#4a4d50"}
                   strokeWidth={r.width}
                 />
               ))}
             </g>
-            {/* Roads: dashed centerline on major avenues */}
-            <g
-              stroke="#5c698a"
-              strokeWidth="0.9"
-              strokeDasharray="4 4"
-              strokeLinecap="round"
-            >
-              {ROAD_SEGMENTS.filter((r) => r.major).map((r, i) => (
-                <line key={`rl-${i}`} x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} />
-              ))}
-            </g>
+            {/* Roads: dashed centerline on major avenues (zoom >= 2x) */}
+            {showStreetDetail && (
+              <g
+                stroke="#d6b85a"
+                strokeWidth="0.7"
+                strokeDasharray="4 4"
+                strokeLinecap="round"
+                opacity="0.75"
+              >
+                {ROAD_SEGMENTS.filter((r) => r.major).map((r, i) => (
+                  <line
+                    key={`rl-${i}`}
+                    x1={r.x1}
+                    y1={r.y1}
+                    x2={r.x2}
+                    y2={r.y2}
+                  />
+                ))}
+              </g>
+            )}
 
-            {/* Intersection crosswalk ticks */}
-            <g
-              stroke="#6c7999"
-              strokeWidth="0.7"
-              strokeDasharray="1.4 1.4"
-              opacity="0.65"
-            >
-              {INTERSECTIONS.map((n) => (
-                <g key={`xw-${n.id}`}>
-                  <line x1={n.x - 6} y1={n.y - 8} x2={n.x + 6} y2={n.y - 8} />
-                  <line x1={n.x - 6} y1={n.y + 8} x2={n.x + 6} y2={n.y + 8} />
-                  <line x1={n.x - 8} y1={n.y - 6} x2={n.x - 8} y2={n.y + 6} />
-                  <line x1={n.x + 8} y1={n.y - 6} x2={n.x + 8} y2={n.y + 6} />
-                </g>
-              ))}
-            </g>
+            {/* Intersection crosswalk ticks (zoom >= 2x) */}
+            {showStreetDetail && (
+              <g
+                stroke="#e8eaed"
+                strokeWidth="0.7"
+                strokeDasharray="1.4 1.4"
+                opacity="0.7"
+              >
+                {INTERSECTIONS.map((n) => (
+                  <g key={`xw-${n.id}`}>
+                    <line x1={n.x - 6} y1={n.y - 8} x2={n.x + 6} y2={n.y - 8} />
+                    <line x1={n.x - 6} y1={n.y + 8} x2={n.x + 6} y2={n.y + 8} />
+                    <line x1={n.x - 8} y1={n.y - 6} x2={n.x - 8} y2={n.y + 6} />
+                    <line x1={n.x + 8} y1={n.y - 6} x2={n.x + 8} y2={n.y + 6} />
+                  </g>
+                ))}
+              </g>
+            )}
 
-            {/* Building footprints */}
-            <g transform="translate(1.2, 1.2)" fill="#0d1018" opacity="0.55">
+            {/* Directional sunlight shadows scaled by building height */}
+            <g fill="#121c18" opacity="0.42">
               {BUILDING_PATHS.map((b) => (
-                <path key={`bs-${b.id}`} d={b.d} />
+                <path
+                  key={`bs-${b.id}`}
+                  d={b.d}
+                  transform={`translate(${b.shadow.toFixed(1)}, ${b.shadow.toFixed(1)})`}
+                />
               ))}
             </g>
+
+            {/* Top-down building roofs */}
             <g>
               {BUILDING_PATHS.map((b) => (
                 <path
                   key={`bf-${b.id}`}
                   d={b.d}
                   fill={b.shade}
-                  stroke={b.isVenue ? "#ffcf6a" : "#161a26"}
-                  strokeOpacity={b.isVenue ? 0.5 : 0.7}
-                  strokeWidth={b.isVenue ? 0.8 : 0.5}
+                  stroke={b.isVenue ? "#ffcf6a" : "#2b2e33"}
+                  strokeOpacity={b.isVenue ? 0.65 : 0.5}
+                  strokeWidth={b.isVenue ? 0.9 : 0.45}
                 />
               ))}
             </g>
 
-            {/* Landmarks: fountain, volleyball court, benches & bonfires */}
+            {/* Rooftop AC/mechanical detail (zoom >= 2x) */}
+            {showStreetDetail && (
+              <g fill="#3a3d42" opacity="0.55" pointerEvents="none">
+                {BUILDING_PATHS.filter((b) => b.w >= 14 && b.h >= 10).map(
+                  (b) => (
+                    <rect
+                      key={`rf-${b.id}`}
+                      x={b.cx - b.w * 0.16}
+                      y={b.cy - b.h * 0.16}
+                      width={b.w * 0.32}
+                      height={b.h * 0.32}
+                      rx={0.6}
+                    />
+                  ),
+                )}
+              </g>
+            )}
+
+            {/* Close-up building sign labels (zoom >= 2.8x) */}
+            {showCloseDetail && (
+              <g
+                textAnchor="middle"
+                dominantBaseline="middle"
+                pointerEvents="none"
+              >
+                {BUILDING_PATHS.filter((b) => b.sign).map((b) => (
+                  <text
+                    key={`sg-${b.id}`}
+                    x={b.cx}
+                    y={b.cy}
+                    fill="#fff4d6"
+                    fontSize="4.2"
+                    fontWeight="700"
+                    stroke="#111"
+                    strokeWidth="1.2"
+                    paintOrder="stroke"
+                  >
+                    {b.sign}
+                  </text>
+                ))}
+              </g>
+            )}
+
+            {/* Landmarks: fountain & volleyball court */}
             <circle
               cx={FOUNTAIN.x - X0}
               cy={FOUNTAIN.z - Z0}
               r={FOUNTAIN.r}
-              fill="#1b5a8c"
-              stroke="#68b2e8"
-              strokeWidth="0.9"
+              fill="#2e89ad"
+              stroke="#c9eef5"
+              strokeWidth="0.8"
             />
             <rect
               x={VOLLEYBALL.x - VOLLEYBALL.half - X0}
@@ -448,49 +554,62 @@ export function CityMap({
               width={VOLLEYBALL.half * 2}
               height={VOLLEYBALL.depth}
               fill="none"
-              stroke="#d9c6a3"
+              stroke="#f5ecd4"
               strokeWidth="0.7"
-              opacity="0.7"
+              opacity="0.8"
             />
-            <g fill="#7c6352" opacity="0.85">
-              {SQUARE_BENCHES.map((b, i) => (
-                <rect
-                  key={`bn-${i}`}
-                  x={b.at[0] - X0 - 1.4}
-                  y={b.at[1] - Z0 - 0.6}
-                  width={2.8}
-                  height={1.2}
-                  rx={0.3}
-                  transform={`rotate(${(b.yaw * 180) / Math.PI} ${b.at[0] - X0} ${b.at[1] - Z0})`}
-                />
-              ))}
-            </g>
-            <g>
-              {BONFIRES.map(([x, z], i) => (
-                <g key={`bf-${i}`}>
-                  <circle
-                    cx={x - X0}
-                    cy={z - Z0}
-                    r={4.2}
-                    fill="#ff8f3a"
-                    opacity="0.22"
-                  />
-                  <circle cx={x - X0} cy={z - Z0} r={1.6} fill="#ffb25c" />
-                </g>
-              ))}
-            </g>
 
-            {/* Foliage: trees and palms */}
-            <g fill="#2b6b47" opacity="0.72">
-              {TREES.map((t, i) => (
-                <circle key={`tr-${i}`} cx={t.x} cy={t.y} r={2.2} />
-              ))}
-            </g>
-            <g fill="#3a8a56" opacity="0.78">
-              {PALMS.map((p, i) => (
-                <circle key={`pm-${i}`} cx={p.x} cy={p.y} r={2} />
-              ))}
-            </g>
+            {/* Mid-zoom detail: benches, bonfires, trees & palms (zoom >= 1.4x) */}
+            {showMidDetail && (
+              <>
+                <g fill="#7c6352" opacity="0.9">
+                  {SQUARE_BENCHES.map((b, i) => (
+                    <rect
+                      key={`bn-${i}`}
+                      x={b.at[0] - X0 - 1.4}
+                      y={b.at[1] - Z0 - 0.6}
+                      width={2.8}
+                      height={1.2}
+                      rx={0.3}
+                      transform={`rotate(${(b.yaw * 180) / Math.PI} ${b.at[0] - X0} ${b.at[1] - Z0})`}
+                    />
+                  ))}
+                </g>
+                <g>
+                  {BONFIRES.map(([x, z], i) => (
+                    <g key={`bf-${i}`}>
+                      <circle
+                        cx={x - X0}
+                        cy={z - Z0}
+                        r={4.2}
+                        fill="#ff8f3a"
+                        opacity="0.28"
+                      />
+                      <circle cx={x - X0} cy={z - Z0} r={1.6} fill="#ffb25c" />
+                    </g>
+                  ))}
+                </g>
+                <g fill="#2e5c31" opacity="0.85">
+                  {TREES.map((t, i) => (
+                    <circle key={`tr-${i}`} cx={t.x} cy={t.y} r={2.5} />
+                  ))}
+                </g>
+                <g fill="#3d7a3f" opacity="0.88">
+                  {PALMS.map((p, i) => (
+                    <circle key={`pm-${i}`} cx={p.x} cy={p.y} r={2.1} />
+                  ))}
+                </g>
+              </>
+            )}
+
+            {/* Close-up street lamps (zoom >= 2.8x) */}
+            {showCloseDetail && (
+              <g fill="#ffe8a3" opacity="0.85" pointerEvents="none">
+                {LAMPS.map((l, i) => (
+                  <circle key={`lp-${i}`} cx={l.x} cy={l.y} r={0.8} />
+                ))}
+              </g>
+            )}
 
             {/* District labels */}
             <g
@@ -506,19 +625,21 @@ export function CityMap({
               ))}
             </g>
 
-            {/* Street labels */}
-            <g
-              className="city-map-street-labels"
-              textAnchor="middle"
-              dominantBaseline="middle"
-              pointerEvents="none"
-            >
-              {STREET_LABELS.map((s) => (
-                <text key={s.text} x={s.x - X0} y={s.y - Z0}>
-                  {s.text}
-                </text>
-              ))}
-            </g>
+            {/* Street labels (visible when zoomed >= 1.4x) */}
+            {showMidDetail && (
+              <g
+                className="city-map-street-labels"
+                textAnchor="middle"
+                dominantBaseline="middle"
+                pointerEvents="none"
+              >
+                {STREET_LABELS.map((s) => (
+                  <text key={s.text} x={s.x - X0} y={s.y - Z0}>
+                    {s.text}
+                  </text>
+                ))}
+              </g>
+            )}
 
             {/* Bus stop markers */}
             <g>
