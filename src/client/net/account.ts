@@ -150,6 +150,8 @@ export function accountHobby(
   save: Pick<SaveV1, "name" | "hobbyCoins">,
 ): boolean {
   const me = account.get().me;
-  if (me?.isGuest) return false;
-  return save.hobbyCoins !== undefined || (!!me && me.name === save.name);
+  return (
+    save.hobbyCoins !== undefined ||
+    (!!me && !me.isGuest && me.name === save.name)
+  );
 }
