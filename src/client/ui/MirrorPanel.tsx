@@ -925,10 +925,11 @@ export function Mirror({
         />
         <section>
           <h3>Shoes</h3>
-          <Chips
+          <Tiles
             label="Shoes"
+            tiles="shoes"
             options={[
-              { id: "outfit", label: "With the outfit" },
+              { id: "outfit", label: "With the outfit", thumbnail: false },
               ...wearable(SHOES, wardrobe),
             ]}
             value={look.shoes ?? "outfit"}

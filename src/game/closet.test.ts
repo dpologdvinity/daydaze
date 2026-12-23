@@ -62,7 +62,7 @@ test("filterGarments searches names, case-insensitively and by word", () => {
   assert.equal(filterGarments(GARMENTS, { query: "zzzz" }, []).length, 0);
   assert.equal(
     filterGarments(GARMENTS, { query: "" }, []).length,
-    GARMENTS.length,
+    GARMENTS.filter((g) => !("adultOnly" in g)).length,
   );
 });
 

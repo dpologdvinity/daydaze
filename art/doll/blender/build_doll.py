@@ -1165,10 +1165,12 @@ def main():
     hair_only = bool(os.environ.get("HAIR_ONLY"))
     # OUTFIT_ONLY=1 rebuilds the body and outfits without the (slow) hair
     outfit_only = bool(os.environ.get("OUTFIT_ONLY"))
+    partial_outfit = bool(os.environ.get("OUTFIT_PARTS"))
+    detail_only = os.environ.get("DOLL_DETAIL") == "high" and partial_outfit
     print("Building fitted parts", flush=True)
     outfits, poses = ([], {}) if hair_only else doll_outfits.build(ctx, body, BODY_SRC, SEX == "male")
     parts = ([] if outfit_only else doll_hair.build(ctx)) + outfits
-    if not hair_only:
+    if not hair_only and not partial_outfit:
         parts.extend(fitted_hats.build(ctx))
         parts.extend(eyewear.build(ctx))
         parts.extend(accessories.build(ctx))
@@ -1183,7 +1185,7 @@ def main():
     # on the body, not the rig: optimisers flatten the rig node away
     body["doll"] = json.dumps(meta)
     os.makedirs(OUT_DIR, exist_ok=True)
-    if not hair_only:
+    if not hair_only and not detail_only:
         export(rig, [body, eyes], f"body{SUFFIX}")
         # far LOD: MakeHuman's CC0 1.6k-vertex proxy, painted with the same face
         proxy = "male1591/male1591" if SEX == "male" else "female1605/female1605"
@@ -1212,6 +1214,10 @@ def main():
         # build-time only, like "deleted": the far body's tucks are made
         if "fit" in ob:
             del ob["fit"]
+        if "cover" in ob:
+            del ob["cover"]
+        if "sheer" in ob:
+            del ob["sheer"]
         kind, name = ob.name.split("_", 1)
         # "<name>@lo" is a hand-made far model: hair-<name>-m-lo.glb, which
         # optimize-doll.sh then uses instead of simplifying the near one

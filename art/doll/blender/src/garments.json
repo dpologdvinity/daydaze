@@ -821,82 +821,1161 @@
   },
   "frankyaye-mini-skirt-01": {
     "slot": "Bottom",
-    "source": "frankyaye_mini_skirt_01"
+    "source": "frankyaye_mini_skirt_01",
+    "skirt": true,
+    "cover": true
   },
   "frankyaye-mini-skirt-02": {
     "slot": "Bottom",
-    "source": "frankyaye_mini_skirt_02"
+    "source": "frankyaye_mini_skirt_02",
+    "skirt": true,
+    "cover": true
   },
   "toigo-long-full-skirt": {
     "slot": "Bottom",
-    "source": "toigo_long_full_skirt"
+    "source": "toigo_long_full_skirt",
+    "skirt": true,
+    "cover": true
   },
   "toigo-skirt-with-lace-ruffle": {
     "slot": "Bottom",
-    "source": "toigo_skirt_with_lace_ruffle"
+    "source": "toigo_skirt_with_lace_ruffle",
+    "skirt": true,
+    "cover": true
   },
   "toigo-tiered-mini-skirt": {
     "slot": "Bottom",
-    "source": "toigo_tiered_mini_skirt"
+    "source": "toigo_tiered_mini_skirt",
+    "skirt": true,
+    "cover": true
   },
   "toigo-tiered-skirt": {
     "slot": "Bottom",
-    "source": "toigo_tiered_skirt"
+    "source": "toigo_tiered_skirt",
+    "skirt": true,
+    "cover": true,
+    "ratio": 0.926
   },
   "callharvey3d-harvey-pskirt01": {
     "slot": "Bottom",
-    "source": "callharvey3d_harvey_pskirt01"
+    "source": "callharvey3d_harvey_pskirt01",
+    "skirt": true,
+    "cover": true
   },
   "elvs-asymmetrical-skirt": {
     "slot": "Bottom",
-    "source": "elvs_asymmetrical_skirt"
+    "source": "elvs_asymmetrical_skirt",
+    "skirt": true,
+    "cover": true
   },
   "elvs-disco-mini-skirt": {
     "slot": "Bottom",
-    "source": "elvs_disco_mini_skirt"
+    "source": "elvs_disco_mini_skirt",
+    "skirt": true,
+    "cover": true
   },
   "elvs-gored-midi-skirt": {
     "slot": "Bottom",
-    "source": "elvs_gored_midi_skirt"
+    "source": "elvs_gored_midi_skirt",
+    "skirt": true,
+    "cover": true
   },
   "elvs-pencil-skirt": {
     "slot": "Bottom",
-    "source": "elvs_pencil_skirt"
+    "source": "elvs_pencil_skirt",
+    "skirt": true,
+    "cover": true
   },
   "elvs-pleated-plaid-mini-skirt": {
     "slot": "Bottom",
-    "source": "elvs_pleated_plaid_mini_skirt"
+    "source": "elvs_pleated_plaid_mini_skirt",
+    "skirt": true,
+    "cover": true,
+    "ratio": 0.522
   },
   "mtknife-low-mini-skirt": {
     "slot": "Bottom",
-    "source": "mtknife_low_mini_skirt"
+    "source": "mtknife_low_mini_skirt",
+    "skirt": true,
+    "cover": true
   },
   "mtknife-pleated-mini-skirt": {
     "slot": "Bottom",
-    "source": "mtknife_pleated_mini_skirt"
+    "source": "mtknife_pleated_mini_skirt",
+    "skirt": true,
+    "cover": true
   },
   "punkduck-black-mini-skirt": {
     "slot": "Bottom",
-    "source": "punkduck_black_mini_skirt"
+    "source": "punkduck_black_mini_skirt",
+    "skirt": true,
+    "cover": true
   },
   "punkduck-jeans-skirt": {
     "slot": "Bottom",
-    "source": "punkduck_jeans_skirt"
+    "source": "punkduck_jeans_skirt",
+    "skirt": true,
+    "cover": true
   },
   "punkduck-retro-polka-dot-skirt": {
     "slot": "Bottom",
-    "source": "punkduck_retro_polka_dot_skirt"
+    "source": "punkduck_retro_polka_dot_skirt",
+    "skirt": true,
+    "cover": true
   },
   "punkduck-skirt-native-american-fashion": {
     "slot": "Bottom",
-    "source": "punkduck_skirt_native_american_fashion"
+    "source": "punkduck_skirt_native_american_fashion",
+    "skirt": true,
+    "cover": true
   },
   "scsouza-mini-denin-skirt": {
     "slot": "Bottom",
-    "source": "scsouza_mini_denin_skirt"
+    "source": "scsouza_mini_denin_skirt",
+    "skirt": true,
+    "cover": true
   },
-  "sonicteam998-maria-skirt": {
+  "cortu-cargo-pants": {
     "slot": "Bottom",
-    "source": "sonicteam998_maria_skirt"
+    "source": "cortu_cargo_pants",
+    "cover": true
+  },
+  "cortu-jeans-shorts": {
+    "slot": "Bottom",
+    "source": "cortu_jeans_shorts",
+    "cover": true
+  },
+  "toigo-harem-pants": {
+    "slot": "Bottom",
+    "source": "toigo_harem_pants",
+    "cover": true
+  },
+  "toigo-wool-pants": {
+    "slot": "Bottom",
+    "source": "toigo_wool_pants",
+    "cover": true
+  },
+  "elvs-disco-pants-double-ruffles": {
+    "slot": "Bottom",
+    "source": "elvs_disco_pants_double_ruffles",
+    "cover": true,
+    "ratio": 0.813
+  },
+  "elvs-disco-pants-single-ruffles": {
+    "slot": "Bottom",
+    "source": "elvs_disco_pants_single_ruffles",
+    "cover": true
+  },
+  "elvs-disco-pants-skinny": {
+    "slot": "Bottom",
+    "source": "elvs_disco_pants_skinny",
+    "cover": true
+  },
+  "elvs-gored-elephant-pants": {
+    "slot": "Bottom",
+    "source": "elvs_gored_elephant_pants",
+    "cover": true,
+    "ratio": 0.882
+  },
+  "elvs-jeans-bootcut": {
+    "slot": "Bottom",
+    "source": "elvs_jeans_bootcut",
+    "cover": true
+  },
+  "elvs-jeans-straight-leg": {
+    "slot": "Bottom",
+    "source": "elvs_jeans_straight_leg",
+    "cover": true
+  },
+  "elvs-male-trouser": {
+    "slot": "Bottom",
+    "source": "elvs_male_trouser",
+    "cover": true
+  },
+  "elvs-male-trouser-with-chain": {
+    "slot": "Bottom",
+    "source": "elvs_male_trouser_with_chain",
+    "cover": true,
+    "ratio": 0.829
+  },
+  "mindfront-female-trousers-1": {
+    "slot": "Bottom",
+    "source": "mindfront_female_trousers_1",
+    "cover": true
+  },
+  "mindfront-male-trousers-1": {
+    "slot": "Bottom",
+    "source": "mindfront_male_trousers_1",
+    "cover": true
+  },
+  "mindfront-male-trousers-2": {
+    "slot": "Bottom",
+    "source": "mindfront_male_trousers_2",
+    "cover": true,
+    "ratio": 0.823
+  },
+  "punkduck-female-tight-jeans": {
+    "slot": "Bottom",
+    "source": "punkduck_female_tight_jeans",
+    "cover": true
+  },
+  "punkduck-male-classic-jeans": {
+    "slot": "Bottom",
+    "source": "punkduck_male_classic_jeans",
+    "cover": true
+  },
+  "elvs-male-swim-shorts1": {
+    "slot": "Bottom",
+    "source": "elvs_male_swim_shorts1",
+    "cover": true
+  },
+  "elvs-male-trouser-short-1": {
+    "slot": "Bottom",
+    "source": "elvs_male_trouser_short_1",
+    "cover": true,
+    "ratio": 0.88
+  },
+  "elvs-male-trouser-short-2": {
+    "slot": "Bottom",
+    "source": "elvs_male_trouser_short_2",
+    "cover": true,
+    "ratio": 0.896
+  },
+  "elvs-retro-girly-shorts1": {
+    "slot": "Bottom",
+    "source": "elvs_retro_girly_shorts1",
+    "cover": true,
+    "ratio": 0.416
+  },
+  "mindfront-male-swimming-trunks-01": {
+    "slot": "Bottom",
+    "source": "mindfront_male_swimming_trunks_01",
+    "cover": true
+  },
+  "mindfront-male-swimming-trunks-02": {
+    "slot": "Bottom",
+    "source": "mindfront_male_swimming_trunks_02",
+    "cover": true
+  },
+  "mindfront-male-swimming-trunks-03": {
+    "slot": "Bottom",
+    "source": "mindfront_male_swimming_trunks_03",
+    "cover": true
+  },
+  "punkduck-female-short-jeans": {
+    "slot": "Bottom",
+    "source": "punkduck_female_short_jeans",
+    "cover": true
+  },
+  "elvs-crude-t-shirt-male": {
+    "slot": "Top",
+    "source": "elvs_crude_t-shirt_male",
+    "cover": true
+  },
+  "joepal-crude-t-shirt-female": {
+    "slot": "Top",
+    "source": "joepal_crude_t-shirt_female",
+    "cover": true
+  },
+  "namuhekam-male-polo-shirt": {
+    "slot": "Top",
+    "source": "namuhekam_male_polo_shirt",
+    "cover": true
+  },
+  "skalldyrssuppe-tube-top-funky-colors": {
+    "slot": "Top",
+    "source": "skalldyrssuppe_tube_top_funky_colors",
+    "cover": true
+  },
+  "toigo-basic-tucked-t-shirt": {
+    "slot": "Top",
+    "source": "toigo_basic_tucked_t-shirt",
+    "cover": true
+  },
+  "toigo-bodice-style-top": {
+    "slot": "Top",
+    "source": "toigo_bodice-style_top",
+    "cover": true
+  },
+  "toigo-camisole-top": {
+    "slot": "Top",
+    "source": "toigo_camisole_top",
+    "cover": true
+  },
+  "toigo-fisherman-sweater": {
+    "slot": "Top",
+    "source": "toigo_fisherman_sweater",
+    "cover": true
+  },
+  "toigo-keyhole-tank-top": {
+    "slot": "Top",
+    "source": "toigo_keyhole_tank_top",
+    "cover": true
+  },
+  "toigo-turtleneck-halter-top": {
+    "slot": "Top",
+    "source": "toigo_turtleneck_halter_top",
+    "cover": true
+  },
+  "elvs-hooded-sweat-jacket1": {
+    "slot": "Outer",
+    "source": "elvs_hooded_sweat_jacket1",
+    "cover": true,
+    "ratio": 0.613
+  },
+  "elvs-male-boho-top1": {
+    "slot": "Top",
+    "source": "elvs_male_boho_top1",
+    "cover": true
+  },
+  "elvs-male-shirt-tie-tucked1": {
+    "slot": "Top",
+    "source": "elvs_male_shirt_tie_tucked1",
+    "cover": true
+  },
+  "elvs-male-shirt-untucked-bd1": {
+    "slot": "Top",
+    "source": "elvs_male_shirt_untucked_bd1",
+    "cover": true
+  },
+  "ews-striped-shirt": {
+    "slot": "Top",
+    "source": "ews_striped_shirt",
+    "cover": true
+  },
+  "janexx-old-female-sweater": {
+    "slot": "Top",
+    "source": "janexx_old_female_sweater",
+    "cover": true
+  },
+  "mindfront-cardigan-long-open-front": {
+    "slot": "Outer",
+    "source": "mindfront_cardigan_long_open_front",
+    "cover": true
+  },
+  "mindfront-knitted-sweater-01": {
+    "slot": "Top",
+    "source": "mindfront_knitted_sweater_01",
+    "cover": true
+  },
+  "mindfront-knitted-sweater-02": {
+    "slot": "Top",
+    "source": "mindfront_knitted_sweater_02",
+    "cover": true
+  },
+  "mindfront-lusekofta": {
+    "slot": "Top",
+    "source": "mindfront_lusekofta",
+    "cover": true
+  },
+  "punkduck-lace-up-blouse": {
+    "slot": "Top",
+    "source": "punkduck_lace_up_blouse",
+    "cover": true
+  },
+  "punkduck-off-shoulder-long-sleeve-top": {
+    "slot": "Top",
+    "source": "punkduck_off-shoulder_long-sleeve_top",
+    "cover": true
+  },
+  "drednicolson-asymmetric-tunic-and-sash": {
+    "slot": "Top",
+    "source": "drednicolson_asymmetric_tunic_and_sash",
+    "cover": true
+  },
+  "drednicolson-short-tail-camo-tee": {
+    "slot": "Top",
+    "source": "drednicolson_short-tail_camo_tee",
+    "cover": true
+  },
+  "elvs-disco-top2": {
+    "slot": "Top",
+    "source": "elvs_disco_top2",
+    "cover": true
+  },
+  "elvs-disco-top-1-butterfly": {
+    "slot": "Top",
+    "source": "elvs_disco_top_1_butterfly",
+    "cover": true
+  },
+  "elvs-ladies-tank1": {
+    "slot": "Top",
+    "source": "elvs_ladies_tank1",
+    "cover": true,
+    "ratio": 0.192
+  },
+  "elvs-male-athletic-tank1": {
+    "slot": "Top",
+    "source": "elvs_male_athletic_tank1",
+    "cover": true,
+    "ratio": 0.107
+  },
+  "elvs-male-muscle-shirt1": {
+    "slot": "Top",
+    "source": "elvs_male_muscle_shirt1",
+    "cover": true
+  },
+  "elvs-male-tankshirt1": {
+    "slot": "Top",
+    "source": "elvs_male_tankshirt1",
+    "cover": true
+  },
+  "elvs-ruffle-sleeve-peasant-blouse-1": {
+    "slot": "Top",
+    "source": "elvs_ruffle_sleeve_peasant_blouse_1",
+    "cover": true
+  },
+  "mindfront-tank-top-01": {
+    "slot": "Top",
+    "source": "mindfront_tank_top_01",
+    "cover": true
+  },
+  "punkduck-high-neck-crop-top": {
+    "slot": "Top",
+    "source": "punkduck_high_neck_crop_top",
+    "cover": true
+  },
+  "punkduck-retro-top": {
+    "slot": "Top",
+    "source": "punkduck_retro_top",
+    "cover": true
+  },
+  "punkduck-sleeveless-crop-top": {
+    "slot": "Top",
+    "source": "punkduck_sleeveless_crop_top",
+    "cover": true
+  },
+  "punkduck-sleeveless-shirt": {
+    "slot": "Top",
+    "source": "punkduck_sleeveless_shirt",
+    "cover": true
+  },
+  "punkduck-spaghetti-strap-tank-top": {
+    "slot": "Top",
+    "source": "punkduck_spaghetti_strap_tank_top",
+    "cover": true
+  },
+  "punkduck-tube-top": {
+    "slot": "Top",
+    "source": "punkduck_tube_top",
+    "cover": true
+  },
+  "punkduck-v-neck-top": {
+    "slot": "Top",
+    "source": "punkduck_v_neck_top",
+    "cover": true
+  },
+  "aethelraed-flapper-dress": {
+    "slot": "Dress",
+    "source": "aethelraed_flapper_dress",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.934
+  },
+  "mindfront-kimono": {
+    "slot": "Dress",
+    "source": "mindfront_kimono",
+    "cover": true,
+    "skirt": true
+  },
+  "toigo-bodice-dress-with-lace-ruffle-skirt": {
+    "slot": "Dress",
+    "source": "toigo_bodice_dress_with_lace_ruffle_skirt",
+    "cover": true,
+    "skirt": true
+  },
+  "toigo-camisole-dress-with-full-skirt": {
+    "slot": "Dress",
+    "source": "toigo_camisole_dress_with_full_skirt",
+    "cover": true,
+    "skirt": true
+  },
+  "toigo-cut-out-dress": {
+    "slot": "Dress",
+    "source": "toigo_cut_out_dress",
+    "cover": true,
+    "skirt": true
+  },
+  "toigo-dress-with-tiered-skirt": {
+    "slot": "Dress",
+    "source": "toigo_dress_with_tiered_skirt",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.635
+  },
+  "toigo-halter-dress-knee-length": {
+    "slot": "Dress",
+    "source": "toigo_halter_dress_knee_length",
+    "cover": true,
+    "skirt": true
+  },
+  "toigo-halter-dress-midi": {
+    "slot": "Dress",
+    "source": "toigo_halter_dress_midi",
+    "cover": true,
+    "skirt": true
+  },
+  "toigo-halter-dress-with-fluted-skirt": {
+    "slot": "Dress",
+    "source": "toigo_halter_dress_with_fluted_skirt",
+    "cover": true,
+    "skirt": true
+  },
+  "toigo-keyhole-neck-dress": {
+    "slot": "Dress",
+    "source": "toigo_keyhole_neck_dress",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.671
+  },
+  "toigo-shift-dress": {
+    "slot": "Dress",
+    "source": "toigo_shift_dress",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.884
+  },
+  "toigo-strapless-ruffle-top-dress": {
+    "slot": "Dress",
+    "source": "toigo_strapless_ruffle_top_dress",
+    "cover": true,
+    "skirt": true
+  },
+  "wdg-mycenaean-tunic": {
+    "slot": "Dress",
+    "source": "wdg_mycenaean_tunic",
+    "cover": true,
+    "skirt": true
+  },
+  "elvs-crochet-baby-doll": {
+    "slot": "Dress",
+    "source": "elvs_crochet_baby_doll",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.263
+  },
+  "elvs-double-handkerchief-halter-dress": {
+    "slot": "Dress",
+    "source": "elvs_double_handkerchief_halter_dress",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.547
+  },
+  "elvs-fashion-stylized-qipoa": {
+    "slot": "Dress",
+    "source": "elvs_fashion_stylized_qipoa",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.307
+  },
+  "elvs-frilled-party-dress": {
+    "slot": "Dress",
+    "source": "elvs_frilled_party_dress",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.636
+  },
+  "elvs-fringe-hippy-dress": {
+    "slot": "Dress",
+    "source": "elvs_fringe_hippy_dress",
+    "cover": true,
+    "skirt": true
+  },
+  "elvs-fringe-leather-dress": {
+    "slot": "Dress",
+    "source": "elvs_fringe_leather_dress",
+    "cover": true,
+    "skirt": true
+  },
+  "elvs-fringe-off-shoulder-dress": {
+    "slot": "Dress",
+    "source": "elvs_fringe_off_shoulder_dress",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.814
+  },
+  "elvs-goddess-dress1": {
+    "slot": "Dress",
+    "source": "elvs_goddess_dress1",
+    "cover": true,
+    "skirt": true
+  },
+  "elvs-goddess-dress2": {
+    "slot": "Dress",
+    "source": "elvs_goddess_dress2",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.807
+  },
+  "elvs-goddess-dress3": {
+    "slot": "Dress",
+    "source": "elvs_goddess_dress3",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.19
+  },
+  "elvs-goddess-dress4": {
+    "slot": "Dress",
+    "source": "elvs_goddess_dress4",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.327
+  },
+  "elvs-goddess-dress5": {
+    "slot": "Dress",
+    "source": "elvs_goddess_dress5",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.516
+  },
+  "elvs-goddess-dress6": {
+    "slot": "Dress",
+    "source": "elvs_goddess_dress6",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.428
+  },
+  "elvs-goddess-dress7": {
+    "slot": "Dress",
+    "source": "elvs_goddess_dress7",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.918
+  },
+  "elvs-goddess-dress8": {
+    "slot": "Dress",
+    "source": "elvs_goddess_dress8",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.184
+  },
+  "elvs-halter-dress-knee-length": {
+    "slot": "Dress",
+    "source": "elvs_halter_dress_knee_length",
+    "cover": true,
+    "skirt": true
+  },
+  "elvs-halter-dress-long": {
+    "slot": "Dress",
+    "source": "elvs_halter_dress_long",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.772
+  },
+  "elvs-halter-dress-mini": {
+    "slot": "Dress",
+    "source": "elvs_halter_dress_mini",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.775
+  },
+  "elvs-halter-dress-tiered": {
+    "slot": "Dress",
+    "source": "elvs_halter_dress_tiered",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.569
+  },
+  "elvs-ladies-apron": {
+    "slot": "Outer",
+    "source": "elvs_ladies_apron",
+    "cover": true,
+    "ratio": 0.22
+  },
+  "elvs-sarong-cover-up": {
+    "slot": "Bottom",
+    "source": "elvs_sarong_cover_up",
+    "cover": true,
+    "skirt": true
+  },
+  "elvs-simple-60s-dress": {
+    "slot": "Dress",
+    "source": "elvs_simple_60s_dress",
+    "cover": true,
+    "skirt": true
+  },
+  "elvs-simple-fashion-dress-1": {
+    "slot": "Dress",
+    "source": "elvs_simple_fashion_dress_1",
+    "cover": true,
+    "skirt": true
+  },
+  "elvs-simple-fashion-dress-2": {
+    "slot": "Dress",
+    "source": "elvs_simple_fashion_dress_2",
+    "cover": true,
+    "skirt": true
+  },
+  "mindfront-ballet-dress-the-swan": {
+    "slot": "Dress",
+    "source": "mindfront_ballet_dress_the_swan",
+    "cover": true,
+    "skirt": true
+  },
+  "mindfront-f-dress-01": {
+    "slot": "Dress",
+    "source": "mindfront_f_dress_01",
+    "cover": true,
+    "skirt": true
+  },
+  "mindfront-f-dress-02": {
+    "slot": "Dress",
+    "source": "mindfront_f_dress_02",
+    "cover": true,
+    "skirt": true
+  },
+  "mindfront-f-dress-03": {
+    "slot": "Dress",
+    "source": "mindfront_f_dress_03",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.548
+  },
+  "mindfront-f-dress-04": {
+    "slot": "Dress",
+    "source": "mindfront_f_dress_04",
+    "cover": true,
+    "skirt": true
+  },
+  "mindfront-f-dress-05": {
+    "slot": "Dress",
+    "source": "mindfront_f_dress_05",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.934
+  },
+  "mindfront-f-dress-06": {
+    "slot": "Dress",
+    "source": "mindfront_f_dress_06",
+    "cover": true,
+    "skirt": true
+  },
+  "mindfront-f-dress-07": {
+    "slot": "Dress",
+    "source": "mindfront_f_dress_07",
+    "cover": true,
+    "skirt": true
+  },
+  "mindfront-f-dress-08": {
+    "slot": "Dress",
+    "source": "mindfront_f_dress_08",
+    "cover": true,
+    "skirt": true
+  },
+  "mindfront-f-dress-09": {
+    "slot": "Dress",
+    "source": "mindfront_f_dress_09",
+    "cover": true,
+    "skirt": true,
+    "ratio": 0.754
+  },
+  "mindfront-f-dress-10": {
+    "slot": "Dress",
+    "source": "mindfront_f_dress_10",
+    "cover": true,
+    "skirt": true
+  },
+  "mindfront-f-dress-11": {
+    "slot": "Dress",
+    "source": "mindfront_f_dress_11",
+    "cover": true,
+    "skirt": true
+  },
+  "punkduck-black-cocktail-dress": {
+    "slot": "Dress",
+    "source": "punkduck_black_cocktail_dress",
+    "cover": true,
+    "skirt": true
+  },
+  "punkduck-evening-gown": {
+    "slot": "Dress",
+    "source": "punkduck_evening_gown",
+    "cover": true,
+    "skirt": true
+  },
+  "punkduck-figure-skating-dress": {
+    "slot": "Dress",
+    "source": "punkduck_figure_skating_dress",
+    "cover": true,
+    "skirt": true
+  },
+  "punkduck-medieval-dress": {
+    "slot": "Dress",
+    "source": "punkduck_medieval_dress",
+    "cover": true,
+    "skirt": true
+  },
+  "punkduck-middle-length-qipao": {
+    "slot": "Dress",
+    "source": "punkduck_middle_length_qipao",
+    "cover": true,
+    "skirt": true
+  },
+  "punkduck-tube-dress": {
+    "slot": "Dress",
+    "source": "punkduck_tube_dress",
+    "cover": true,
+    "skirt": true
+  },
+  "punkduck-winter-coat": {
+    "slot": "Outer",
+    "source": "punkduck_winter_coat",
+    "cover": true
+  },
+  "kwnet-at-pantyhose01": {
+    "slot": "Legwear",
+    "source": "kwnet_at_pantyhose01",
+    "cover": true
+  },
+  "marco-105-armsleeve02": {
+    "slot": "Glove",
+    "source": "marco_105_armsleeve02",
+    "cover": true
+  },
+  "marco-105-stocking01": {
+    "slot": "Legwear",
+    "source": "marco_105_stocking01",
+    "cover": true
+  },
+  "marco-105-stocking02": {
+    "slot": "Legwear",
+    "source": "marco_105_stocking02",
+    "cover": true
+  },
+  "punkduck-strappy-lace-thong": {
+    "slot": "Bottom",
+    "source": "punkduck_strappy_lace_thong",
+    "cover": true
+  },
+  "v0rt3x-armsleeves-black-fishnet-large": {
+    "slot": "Glove",
+    "source": "v0rt3x_armsleeves_black_fishnet_large",
+    "cover": true,
+    "alpha": true
+  },
+  "v0rt3x-armsleeves-black-fishnet-medium": {
+    "slot": "Glove",
+    "source": "v0rt3x_armsleeves_black_fishnet_medium",
+    "cover": true,
+    "alpha": true
+  },
+  "v0rt3x-armsleeves-black-fishnet-small": {
+    "slot": "Glove",
+    "source": "v0rt3x_armsleeves_black_fishnet_small",
+    "cover": true,
+    "alpha": true
+  },
+  "v0rt3x-armsleeves-white-fishnet-large": {
+    "slot": "Glove",
+    "source": "v0rt3x_armsleeves_white_fishnet_large",
+    "cover": true,
+    "alpha": true
+  },
+  "v0rt3x-armsleeves-white-fishnet-medium": {
+    "slot": "Glove",
+    "source": "v0rt3x_armsleeves_white_fishnet_medium",
+    "cover": true,
+    "alpha": true
+  },
+  "v0rt3x-armsleeves-white-fishnet-small": {
+    "slot": "Glove",
+    "source": "v0rt3x_armsleeves_white_fishnet_small",
+    "cover": true,
+    "alpha": true
+  },
+  "v0rt3x-stockings-black-fishnet-large": {
+    "slot": "Legwear",
+    "source": "v0rt3x_stockings_black_fishnet_large",
+    "cover": true,
+    "alpha": true
+  },
+  "v0rt3x-stockings-black-fishnet-medium": {
+    "slot": "Legwear",
+    "source": "v0rt3x_stockings_black_fishnet_medium",
+    "cover": true,
+    "alpha": true
+  },
+  "v0rt3x-stockings-black-fishnet-small": {
+    "slot": "Legwear",
+    "source": "v0rt3x_stockings_black_fishnet_small",
+    "cover": true,
+    "alpha": true
+  },
+  "v0rt3x-stockings-white-fishnet-large": {
+    "slot": "Legwear",
+    "source": "v0rt3x_stockings_white_fishnet_large",
+    "cover": true,
+    "alpha": true
+  },
+  "v0rt3x-stockings-white-fishnet-medium": {
+    "slot": "Legwear",
+    "source": "v0rt3x_stockings_white_fishnet_medium",
+    "cover": true,
+    "alpha": true
+  },
+  "v0rt3x-stockings-white-fishnet-small": {
+    "slot": "Legwear",
+    "source": "v0rt3x_stockings_white_fishnet_small",
+    "cover": true,
+    "alpha": true
+  },
+  "wolgade-female-panties-01": {
+    "slot": "Bottom",
+    "source": "wolgade_female_panties_01",
+    "cover": true
+  },
+  "wolgade-female-top-01": {
+    "slot": "Top",
+    "source": "wolgade_female_top_01",
+    "cover": true
+  },
+  "elvs-bow-bottom-panty": {
+    "slot": "Bottom",
+    "source": "elvs_bow_bottom_panty",
+    "cover": true
+  },
+  "elvs-bow-front-bra": {
+    "slot": "Top",
+    "source": "elvs_bow_front_bra",
+    "cover": true
+  },
+  "elvs-crude-bootyshorts": {
+    "slot": "Bottom",
+    "source": "elvs_crude_bootyshorts",
+    "cover": true
+  },
+  "elvs-lace-panty": {
+    "slot": "Bottom",
+    "source": "elvs_lace_panty",
+    "cover": true
+  },
+  "jaldmic-stockings": {
+    "slot": "Legwear",
+    "source": "jaldmic_stockings",
+    "cover": true
+  },
+  "mindfront-bikini-01": {
+    "slot": "Dress",
+    "source": "mindfront_bikini_01",
+    "cover": true
+  },
+  "punkduck-babydoll": {
+    "slot": "Dress",
+    "source": "punkduck_babydoll",
+    "cover": true
+  },
+  "punkduck-bandeau-bikini-bra": {
+    "slot": "Top",
+    "source": "punkduck_bandeau_bikini_bra",
+    "cover": true
+  },
+  "punkduck-bandeau-bikini-slip": {
+    "slot": "Bottom",
+    "source": "punkduck_bandeau_bikini_slip",
+    "cover": true
+  },
+  "punkduck-bandeau-bra": {
+    "slot": "Top",
+    "source": "punkduck_bandeau_bra",
+    "cover": true
+  },
+  "punkduck-bikini02-bra": {
+    "slot": "Top",
+    "source": "punkduck_bikini02_bra",
+    "cover": true
+  },
+  "punkduck-bikini02-slip": {
+    "slot": "Bottom",
+    "source": "punkduck_bikini02_slip",
+    "cover": true
+  },
+  "punkduck-brazilian-bikini-bra": {
+    "slot": "Top",
+    "source": "punkduck_brazilian_bikini_bra",
+    "cover": true
+  },
+  "punkduck-brazilian-bikini-slip": {
+    "slot": "Bottom",
+    "source": "punkduck_brazilian_bikini_slip",
+    "cover": true
+  },
+  "punkduck-french-lingerie-bra": {
+    "slot": "Top",
+    "source": "punkduck_french_lingerie_bra",
+    "cover": true
+  },
+  "punkduck-french-lingerie-mini-briefs": {
+    "slot": "Bottom",
+    "source": "punkduck_french_lingerie_mini_briefs",
+    "cover": true
+  },
+  "punkduck-french-lingerie-stockings": {
+    "slot": "Legwear",
+    "source": "punkduck_french_lingerie_stockings",
+    "cover": true
+  },
+  "punkduck-french-lingerie-suspender-belt": {
+    "slot": "Legwear",
+    "source": "punkduck_french_lingerie_suspender_belt",
+    "cover": true
+  },
+  "punkduck-french-lingerie-thong": {
+    "slot": "Bottom",
+    "source": "punkduck_french_lingerie_thong",
+    "cover": true
+  },
+  "punkduck-frill-bikini-bottom": {
+    "slot": "Bottom",
+    "source": "punkduck_frill_bikini_bottom",
+    "cover": true
+  },
+  "punkduck-frill-bikini-top": {
+    "slot": "Top",
+    "source": "punkduck_frill_bikini_top",
+    "cover": true
+  },
+  "punkduck-sport-bra": {
+    "slot": "Top",
+    "source": "punkduck_sport_bra",
+    "cover": true
+  },
+  "punkduck-sport-briefs": {
+    "slot": "Bottom",
+    "source": "punkduck_sport_briefs",
+    "cover": true
+  },
+  "punkduck-string-2": {
+    "slot": "Bottom",
+    "source": "punkduck_string_2",
+    "cover": true
+  },
+  "punkduck-string-4": {
+    "slot": "Bottom",
+    "source": "punkduck_string_4",
+    "cover": true
+  },
+  "punkduck-string-5": {
+    "slot": "Bottom",
+    "source": "punkduck_string_5",
+    "cover": true
+  },
+  "elvs-all-tied-up-bikini": {
+    "slot": "Dress",
+    "source": "elvs_all_tied_up_bikini",
+    "cover": true,
+    "ratio": 0.077
+  },
+  "elvs-bandeau-swimwear-top-1": {
+    "slot": "Top",
+    "source": "elvs_bandeau_swimwear_top_1",
+    "cover": true,
+    "ratio": 0.515
+  },
+  "elvs-camisole1": {
+    "slot": "Top",
+    "source": "elvs_camisole1",
+    "cover": true,
+    "ratio": 0.46
+  },
+  "elvs-swimwear-micro-shorts": {
+    "slot": "Bottom",
+    "source": "elvs_swimwear_micro_shorts",
+    "cover": true
+  },
+  "elvs-vintage-swimwear1-50s-strapless": {
+    "slot": "Dress",
+    "source": "elvs_vintage_swimwear1_50s_strapless",
+    "cover": true
+  },
+  "joepal-plain-bra": {
+    "slot": "Top",
+    "source": "joepal_plain_bra",
+    "cover": true
+  },
+  "mindfront-f-one-piece-swimsuit-01": {
+    "slot": "Dress",
+    "source": "mindfront_f_one-piece_swimsuit_01",
+    "cover": true
+  },
+  "punkduck-female-strapless-bodysuit": {
+    "slot": "Dress",
+    "source": "punkduck_female_strapless_bodysuit",
+    "cover": true
+  },
+  "punkduck-halterneck-romper": {
+    "slot": "Dress",
+    "source": "punkduck_halterneck_romper",
+    "cover": true
+  },
+  "punkduck-one-piece-bikini01": {
+    "slot": "Dress",
+    "source": "punkduck_one_piece_bikini01",
+    "cover": true
+  },
+  "punkduck-shapewear": {
+    "slot": "Dress",
+    "source": "punkduck_shapewear",
+    "cover": true
+  },
+  "joepal-crude-high-socks": {
+    "slot": "Legwear",
+    "source": "joepal_crude_high_socks",
+    "cover": true
+  },
+  "toigo-lace-frill-socks": {
+    "slot": "Legwear",
+    "source": "toigo_lace_frill_socks",
+    "cover": true
+  },
+  "culturalibre-hero-heroine-gloves-1": {
+    "slot": "Glove",
+    "source": "culturalibre_hero-heroine_gloves_1",
+    "cover": true
+  },
+  "culturalibre-hero-heroine-gloves-2": {
+    "slot": "Glove",
+    "source": "culturalibre_hero-heroine_gloves_2",
+    "cover": true,
+    "ratio": 0.83
+  },
+  "culturalibre-hero-heroine-gloves-3": {
+    "slot": "Glove",
+    "source": "culturalibre_hero-heroine_gloves_3",
+    "cover": true,
+    "ratio": 0.826
+  },
+  "culturalibre-hero-heroine-gloves-4": {
+    "slot": "Glove",
+    "source": "culturalibre_hero-heroine_gloves_4",
+    "cover": true,
+    "ratio": 0.725
+  },
+  "culturalibre-hero-heroine-gloves-5": {
+    "slot": "Glove",
+    "source": "culturalibre_hero-heroine_gloves_5",
+    "cover": true
+  },
+  "learning-mma-fighting-gloves": {
+    "slot": "Glove",
+    "source": "learning_mma_fighting_gloves",
+    "cover": true
+  },
+  "toigo-gloves-long": {
+    "slot": "Glove",
+    "source": "toigo_gloves_long",
+    "cover": true,
+    "skin_gap": 0.018
+  },
+  "toigo-gloves-medium": {
+    "slot": "Glove",
+    "source": "toigo_gloves_medium",
+    "cover": true,
+    "skin_gap": 0.018
+  },
+  "toigo-gloves-short": {
+    "slot": "Glove",
+    "source": "toigo_gloves_short",
+    "cover": true,
+    "skin_gap": 0.018
   }
 }

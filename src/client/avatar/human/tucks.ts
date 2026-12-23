@@ -16,11 +16,12 @@ import * as THREE from "three";
 export interface Tuck {
   readonly index: Uint32Array;
   readonly delta: Float32Array;
+  readonly cover: boolean;
 }
 
 export type Tucks = ReadonlyMap<string, Tuck>;
 
-const TUCK = /^tuck_/;
+const TUCK = /^(tuck|cover)_/;
 /** Offsets smaller than this (meters) are rounding noise from quantization. */
 const EPSILON = 1e-6;
 /** The tucks taken off each geometry: GLTFLoader's cache shares geometries. */
@@ -28,6 +29,7 @@ const taken = new WeakMap<THREE.BufferGeometry, Tucks>();
 
 function sparse(
   target: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+  cover: boolean,
 ): Tuck {
   const index: number[] = [];
   const delta: number[] = [];
@@ -39,7 +41,11 @@ function sparse(
     index.push(i);
     delta.push(x, y, z);
   }
-  return { index: Uint32Array.from(index), delta: Float32Array.from(delta) };
+  return {
+    index: Uint32Array.from(index),
+    delta: Float32Array.from(delta),
+    cover,
+  };
 }
 
 /**
@@ -70,7 +76,11 @@ export function takeTucks(mesh: THREE.Mesh): Tucks {
   const positions = geometry.morphAttributes.position ?? [];
   names.forEach((name, i) => {
     const target = positions[i];
-    if (TUCK.test(name) && target) tucks.set(name, sparse(target));
+    if (TUCK.test(name) && target)
+      tucks.set(
+        name.replace(/^cover_/, "tuck_"),
+        sparse(target, name.startsWith("cover_")),
+      );
   });
   const morphs = geometry.morphAttributes;
   for (const key of ["position", "normal", "color"] as const) {
@@ -128,6 +138,10 @@ export class TuckField {
         if (!tuck) continue;
         tuck.index.forEach((vertex, k) => {
           const at = (base + vertex) * 4;
+          if (tuck.cover) {
+            data[at + 3] = 1;
+            return;
+          }
           data[at] = (data[at] ?? 0) + (tuck.delta[k * 3] ?? 0);
           data[at + 1] = (data[at + 1] ?? 0) + (tuck.delta[k * 3 + 1] ?? 0);
           data[at + 2] = (data[at + 2] ?? 0) + (tuck.delta[k * 3 + 2] ?? 0);

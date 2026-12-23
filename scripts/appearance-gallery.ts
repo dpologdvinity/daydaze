@@ -13,6 +13,8 @@ import {
   type AppearanceCase,
 } from "../src/client/avatar/appearanceCases.ts";
 
+import { setActiveTier } from "../src/game/age.ts";
+
 function escapeHtml(text: string): string {
   return text
     .replaceAll("&", "&amp;")
@@ -120,6 +122,7 @@ export async function assembleGallery(
 }
 
 if (import.meta.main) {
+  setActiveTier("adult");
   const input = process.argv[2] ?? "appearance-shards";
   const out = process.argv[3] ?? "character-appearance";
   const dirs = (await readdir(input, { withFileTypes: true }))

@@ -493,6 +493,60 @@ def leg_pull(ctx, body, co, covered, floor, share=LEG_PULL, ceil=np.inf):
     return pull, pulled
 
 
+def cover_skin(body, garment, name, pose=None):
+    """Encode the skin safely behind this garment, leaving hems and openings bare.
+
+    Sample the cloth along the skin normal and around the vertex in its tangent
+    plane. All five rays must hit before the vertex enters the cover set.
+    The fixed displacement is only a serialization channel for the client mask.
+    """
+    coords = np.array([v.co[:] for v in body.data.vertices])
+    if garment.get("sheer"):
+        # The original texture's holes reveal the skin. Keep the neutral
+        # coverage key so it is compatible with every body and distance level.
+        key = body.shape_key_add(name=f"cover_{name}", from_mix=False)
+        key.data.foreach_set("co", coords.ravel())
+        key.value = 0
+        return
+    tree = basis_bvh(garment)
+    match = coords if pose is None else coords + pose
+    garment_coords = np.array([v.co[:] for v in garment.data.vertices])
+    # A skin vertex farther than the maximum ray reach plus the tangent
+    # samples cannot be covered. Limit the ray test to that bounding box.
+    within = np.all((match >= garment_coords.min(0) - 0.12) & (match <= garment_coords.max(0) + 0.12), axis=1)
+    mask = np.zeros(len(coords), bool)
+    # Only the torso clothes may incorrectly hit the inner arm across the
+    # armpit. The normal test must not remove the cover of folds elsewhere.
+    torso = garment.name.startswith(("Top", "Dress", "Outer"))
+    arms = arm_weight(body) > 0.5 if torso else np.zeros(len(coords), bool)
+    for i in np.flatnonzero(within):
+        vertex = body.data.vertices[int(i)]
+        normal = vertex.normal.normalized()
+        tangent = normal.orthogonal().normalized() * 0.008
+        bitangent = normal.cross(tangent)
+        origin = vertex.co - normal * 0.012
+        if pose is not None:
+            origin += Vector(pose[i])
+        offsets = (Vector((0, 0, 0)), tangent, -tangent, bitangent, -bitangent)
+        # An arm alongside a strapless bodice can hit the garment across
+        # the armpit. Its inner skin normal points the opposite way from
+        # the garment's outer surface, so that exposed skin stays visible.
+        hits = [tree.ray_cast(origin + offset, normal, 0.10) for offset in offsets]
+        mask[i] = all(hit[0] is not None for hit in hits) and (not arms[i] or hits[0][1].dot(normal) > 0.1)
+    if name == "pirate-boots":
+        # The closed toe box encloses the entire foot. The five-ray test can
+        # miss a small toe where the outsole curves sharply; use the fitted
+        # box's footprint below the ankle as the additional cover boundary.
+        for side in (-1, 1):
+            foot = garment_coords[(side * garment_coords[:, 0] > 0) & (garment_coords[:, 2] < 0.065)]
+            inside = np.all((match[:, :2] >= foot[:, :2].min(0)) & (match[:, :2] <= foot[:, :2].max(0)), axis=1)
+            mask |= inside & (match[:, 2] < 0.065)
+    coords[mask, 0] += 0.01
+    key = body.shape_key_add(name=f"cover_{name}", from_mix=False)
+    key.data.foreach_set("co", coords.ravel())
+    key.value = 0
+
+
 def tuck(ctx, body, body_src, garment, name, pose=None):
     """A body shape key sinking the skin a garment covers.
 
@@ -502,6 +556,9 @@ def tuck(ctx, body, body_src, garment, name, pose=None):
     4 mm behind it shows through. Any other skin near the cloth sinks just
     far enough to sit CLEAR behind its surface. Leg skin under cloth is also
     drawn in toward the leg's axis (leg_pull)."""
+    if garment.get("cover"):
+        cover_skin(body, garment, name, pose)
+        return
     co = np.array([v.co[:] for v in body.data.vertices])
     normals = np.array([v.normal[:] for v in body.data.vertices])
     sink = np.zeros(len(co))
@@ -839,7 +896,9 @@ def build(ctx, body, body_src, male):
     # hair) is cut off at the collar
     skirts = set(SKIRTS)  # ...and the downloaded skirts and dresses
     belts = {}  # the downloaded bottoms, which layer presses in under any top
-    for ob, entry in garments.build(ctx):
+    for ob, entry in garments.build(ctx, skin_bvh(ctx)):
+        if entry.get("cover"):
+            ob["cover"] = True
         if entry.get("skirt"):
             skirts.add(ob.name)
         if entry["slot"] == "Bottom":
@@ -941,6 +1000,17 @@ def build(ctx, body, body_src, male):
         if not ob.data.uv_layers:
             cylinder_uv(ob)
     for ob, pose in footwear.build(ctx, male, skin):
+        if ob.name == "Shoes_pirate-boots":
+            coords = clear_skin(ctx, np.array([v.co[:] for v in ob.data.vertices]), 0.006)
+            # The original boot's narrow toe box pinches the outer toes on
+            # both doll builds. Widen the foot without changing the cuff.
+            for side, selected in (("Left", coords[:, 0] > 0), ("Right", coords[:, 0] <= 0)):
+                ankle = np.array(ctx.rig.data.bones[f"mixamorig:{side}Foot"].head_local)
+                ramp = np.clip((ankle[2] + 0.02 - coords[selected, 2]) / 0.06, 0, 1)
+                coords[selected, 0] = ankle[0] + (coords[selected, 0] - ankle[0]) * (1 + 0.15 * ramp)
+                coords[selected, 1] -= 0.004 * ramp * (coords[selected, 1] < ankle[1])
+            ob.data.vertices.foreach_set("co", coords.ravel())
+            sync_keys(ob, coords)
         out.append(ob)
         if pose is not None:
             poses[ob.name] = pose
@@ -977,13 +1047,30 @@ def build(ctx, body, body_src, male):
     )
     socks.value = 0.0
     bpy.context.view_layer.update()
+    print(f"Fitting shoe layers for {len(out)} parts", flush=True)
     for ob in out:
         if ob.name.startswith("Legwear"):
             into_shoes(ctx, ob, [without_socks if shoe[0] == "sneakers" else shoe for shoe in shoes])
         elif ob.name.startswith(("Bottom", "Dress")):
             into_shoes(ctx, ob, shoes)
-    layer(body, out, h["hip"], waist, belts, skirts, h["knee"])
+    # Clear the imported bottoms before pressing their waistbands beneath tops.
+    # Doing this afterwards raises the fitted waistband back through the shirt.
     for ob in out:
+        if ob.get("cover") and ob.name.startswith("Bottom"):
+            coords = clear_skin(ctx, np.array([v.co[:] for v in ob.data.vertices]), 0.004)
+            ob.data.vertices.foreach_set("co", coords.ravel())
+            sync_keys(ob, coords)
+    print("Fitting garment layers", flush=True)
+    layer(body, out, h["hip"], waist, belts, skirts, h["knee"])
+    print("Authoring body coverage and garment clearance", flush=True)
+    for ob in out:
+        if ob.get("cover") and not ob.name.startswith(("Shoes", "Bottom")):
+            clearance = 0.008 if ob.name == "Top_elvs-crude-t-shirt-male" or ob.get("sheer") else 0.004
+            if ob.name == "Legwear_joepal-crude-high-socks":
+                clearance = 0.012
+            coords = clear_skin(ctx, np.array([v.co[:] for v in ob.data.vertices]), clearance)
+            ob.data.vertices.foreach_set("co", coords.ravel())
+            sync_keys(ob, coords)
         # a repainted garment wears its source's tuck (garments.py "fit")
         if ob.name.startswith(("Hat", "Bag", "Belt", "Scarf")) or ob.name == "Legwear_sheer-tights" or "fit" in ob:
             continue
@@ -1371,7 +1458,7 @@ def separate_above(ob, z):
 
 
 # the prefixes of every worn part's object name: each gets a body tuck key
-WORN = ("Top", "Bottom", "Dress", "Outer", "Legwear", "Swim", "Shoes")
+WORN = ("Top", "Bottom", "Dress", "Outer", "Legwear", "Swim", "Shoes", "Glove")
 
 
 def add_no_socks(ob):
@@ -1443,16 +1530,14 @@ def shaped_bvhs(ob):
     if ob.name.removeprefix("Shoes_") in STRAIGHT_JEAN_BOOTS:
         shapes += ("slim", "hips")
     keys = ob.data.shape_keys.key_blocks if ob.data.shape_keys else {}
-    out = {}
-    for name in shapes:
-        if name not in keys:
-            continue
-        keys[name].value = 1.0
-        bpy.context.view_layer.update()
-        out[name] = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
-        keys[name].value = 0.0
-    bpy.context.view_layer.update()
-    return out
+    # Shoe proxies have all geometry modifiers applied before this point.
+    # A single key at weight 1 is its stored vertex array. Build its collider
+    # directly, avoiding a full scene evaluation for every key of every shoe.
+    faces = [tuple(poly.vertices) for poly in ob.data.polygons]
+    return {
+        name: BVHTree.FromPolygons([tuple(v) for v in read_key(keys[name], len(ob.data.vertices))], faces)
+        for name in shapes if name in keys
+    }
 
 
 def tuck_shaft(co, base, origins, top, bvh, shaped, keys):

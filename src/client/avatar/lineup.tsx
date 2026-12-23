@@ -1,6 +1,8 @@
 // Dev-only doll lab, not linked from the game. Open
 // /src/client/avatar/lineup.html?shot=face|body|lineup|far on the dev server.
 // Writes draw-call and triangle counts to data-stats on <body> for before/after.
+import "../adult.ts";
+import { QualityContext } from "../world/quality.ts";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -55,14 +57,25 @@ import { Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { Suspense } from "react";
 import { BODY_TRAITS, cleanBody, DEFAULT_BODY } from "../../game/body.ts";
 import { isBone, isMesh } from "../world/guards.ts";
-import { appearanceCases, type Framing } from "./appearanceCases.ts";
+import {
+  appearanceCases,
+  appearanceCaseForModel,
+  type Framing,
+} from "./appearanceCases.ts";
 
-const appearanceId = new URLSearchParams(location.search).get("appearance");
+const query = new URLSearchParams(location.search);
+const appearanceId = query.get("appearance");
+const asset = query.get("asset");
 const appearance = appearanceId
   ? appearanceCases().find((entry) => entry.id === appearanceId)
-  : undefined;
-if (appearanceId && !appearance)
-  throw new Error(`Unknown appearance case: ${appearanceId}`);
+  : asset
+    ? appearanceCaseForModel(
+        asset,
+        query.get("men") === "1" ? "masculine" : "feminine",
+      )
+    : undefined;
+if ((appearanceId || asset) && !appearance)
+  throw new Error(`Unknown appearance case or asset: ${appearanceId ?? asset}`);
 
 const FRAMING = {
   face: { cam: [0.08, 1.57, 0.95], target: [0, 1.55, 0], fov: 30 },
@@ -1382,4 +1395,14 @@ function Lab() {
 
 const root = document.getElementById("root");
 if (!root) throw new Error("lineup.html is missing #root.");
-createRoot(root).render(<Lab />);
+createRoot(root).render(
+  <QualityContext.Provider
+    value={
+      new URLSearchParams(location.search).get("quality") === "ultra"
+        ? "ultra"
+        : "high"
+    }
+  >
+    <Lab />
+  </QualityContext.Provider>,
+);

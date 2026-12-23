@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { setActiveTier } from "./age.ts";
 import { DEFAULT_LOOK, OUTFITS, validateLook } from "./look.ts";
 import {
   GARMENTS,
@@ -218,4 +219,32 @@ test("wear codes carry an optional fabric and round-trip", () => {
 test("recolor keeps each garment's fabric", () => {
   const wear = putOn(tee, "tee", "#ff2f9a", "plaid");
   assert.equal(recolor(wear, "#00ff00").top?.fabric, "plaid");
+});
+
+test("gloves layer over a complete outfit and can be removed", () => {
+  const dressed = putOn(tee, "toigo-gloves-long", "#112233");
+  assert.deepEqual(dressed.top, tee.top);
+  assert.deepEqual(dressed.bottom, tee.bottom);
+  assert.equal(dressed.glove?.id, "toigo-gloves-long");
+  assert.deepEqual(decodeWear(encodeWear(dressed)), dressed);
+  assert.deepEqual(takeOff(dressed, "glove"), tee);
+});
+
+test("adult lingerie is unavailable in teen wear codes and pickers", () => {
+  const id = "punkduck-strappy-lace-thong";
+  assert.equal(
+    garmentsIn("bottom").some((g) => g.id === id),
+    false,
+  );
+  assert.deepEqual(putOn(tee, id, "#112233"), tee);
+  assert.equal(decodeWear(`tee#ff2f9a+${id}#112233`), null);
+  setActiveTier("adult");
+  try {
+    assert.ok(garmentsIn("bottom").some((g) => g.id === id));
+    const adult = putOn(tee, id, "#112233");
+    assert.equal(adult.bottom?.id, id);
+    assert.deepEqual(decodeWear(encodeWear(adult)), adult);
+  } finally {
+    setActiveTier("teen");
+  }
 });

@@ -53,6 +53,7 @@ const ROWS: readonly { slot: Slot; label: string; optional: boolean }[] = [
   { slot: "hat", label: "Hat", optional: true },
   { slot: "belt", label: "Belt", optional: true },
   { slot: "scarf", label: "Scarf", optional: true },
+  { slot: "glove", label: "Gloves", optional: true },
   { slot: "bag", label: "Bag", optional: true },
 ];
 
