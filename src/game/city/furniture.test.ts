@@ -61,3 +61,12 @@ test("heavy furniture switches to its far twin past the near range and on the lo
       );
   }
 });
+
+test("small transit machines use the full model when close even on low", () => {
+  for (const kind of ["fare-kiosk", "ticket-terminal"] as const) {
+    assert.equal(furnitureDetail(kind, 3, true), "near");
+    assert.equal(furnitureDetail(kind, 15, true), "far");
+    assert.equal(furnitureDetail(kind, 15, false), "near");
+    assert.equal(furnitureDetail(kind, 40, false), "far");
+  }
+});

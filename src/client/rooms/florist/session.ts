@@ -2,6 +2,7 @@
 // bouquet and the coins live in the app's save: App mirrors them into
 // floristDesk and installs `commit`, which writes a new pair back (the panel
 // never touches storage itself).
+import { serviceIsOpen } from "../../city/daylight.ts";
 import {
   addStem,
   buyBouquet,
@@ -59,6 +60,7 @@ export function clearCounter() {
 
 /** Pays for the draft and sends it home; false when it is incomplete or too dear. */
 export function buyDraft(): boolean {
+  if (!serviceIsOpen("florist")) return false;
   const { draft } = counter.get();
   const desk = floristDesk.get();
   const coins = buyBouquet(desk.coins, draft);

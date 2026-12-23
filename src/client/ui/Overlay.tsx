@@ -40,6 +40,7 @@ import { type BodyShape } from "../../game/body.ts";
 import { type PurchaseResult, type ShopId } from "../../game/shop.ts";
 import { drink } from "../effects/drunk.ts";
 import { consumeFood } from "../food/store.ts";
+import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
 import { PRICES } from "../../game/market.ts";
 import { take } from "../effects/high.ts";
 import type { MinigameId } from "../../game/hotspots.ts";
@@ -463,10 +464,14 @@ export function Overlay({
   records: readonly string[];
   onBuyRecord: (id: string) => void;
 }) {
+  const marketClosed = useServiceStatus(room === "market" ? "market" : null);
   const neighborhood = useNeighborhood();
   // inside a walk-in venue's shell, its panels, HUD and games show as in its
   // own room; `room` stays the transport room for city-only UI
   const venue = useVenue(room);
+  const shopVenue =
+    venue === "thrift-temple" || venue === "salon" ? venue : null;
+  const shopClosed = useServiceStatus(shopVenue);
   const [phone, setPhone] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   // the top-right cluster, where the dressing room button is portaled into
@@ -650,7 +655,7 @@ export function Overlay({
         {room === "vinyl-vault" && (
           <RecordsPanel coins={coins} records={records} onBuy={onBuyRecord} />
         )}
-        {room === "dealership" && (
+        {venue === "dealership" && (
           <DealershipPanel
             coins={coins}
             garage={garage}
@@ -754,11 +759,14 @@ export function Overlay({
             )}
             {room === "market" && (
               <>
+                {marketClosed && <span role="status">{marketClosed}</span>}
                 <button
                   type="button"
                   className="drink"
+                  disabled={!!marketClosed}
                   onClick={() => {
-                    if (onSpend(PRICES.snack)) consumeFood("food");
+                    if (serviceIsOpen("market") && onSpend(PRICES.snack))
+                      consumeFood("food");
                   }}
                 >
                   Buy a snack ({PRICES.snack} coins)
@@ -766,8 +774,10 @@ export function Overlay({
                 <button
                   type="button"
                   className="drink"
+                  disabled={!!marketClosed}
                   onClick={() => {
-                    if (onSpend(PRICES.water)) consumeFood("drink");
+                    if (serviceIsOpen("market") && onSpend(PRICES.water))
+                      consumeFood("drink");
                   }}
                 >
                   Buy a water ({PRICES.water} coins)
@@ -840,19 +850,25 @@ export function Overlay({
         {/* the room's games and shops: compact chips at the bottom right */}
         <div className="dock-nav">
           <VenueGames room={venue} onPlay={onPlayGame} />
-          {(room === "thrift-temple" || room === "salon") && (
+          {shopVenue && (
             <nav className="venue-games" aria-label="Shops in this room">
               <button
                 type="button"
                 onClick={() =>
-                  room === "thrift-temple"
-                    ? openShop("thrift", "Thrift Temple")
-                    : openShop("salon", "The Blowout Bar")
+                  shopVenue === "thrift-temple"
+                    ? openShop("thrift", "Thrift Temple", "thrift-temple")
+                    : openShop("salon", "The Blowout Bar", "salon")
                 }
               >
-                {room === "thrift-temple"
+                {shopVenue === "thrift-temple"
                   ? "Shop at Thrift Temple"
                   : "Shop at the Blowout Bar"}
+                {shopClosed && (
+                  <>
+                    <br />
+                    {shopClosed}
+                  </>
+                )}
               </button>
             </nav>
           )}
@@ -864,7 +880,7 @@ export function Overlay({
                     key={store.id}
                     type="button"
                     onClick={() =>
-                      store.shop && openShop(store.shop, store.name)
+                      store.shop && openShop(store.shop, store.name, "galleria")
                     }
                   >
                     Shop at {store.name}
