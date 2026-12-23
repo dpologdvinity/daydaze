@@ -77,6 +77,8 @@ export const MESHY_TWINS: ReadonlySet<string> = new Set([
   "fire-alarm-box",
   "fire-escape",
   "food-truck",
+  "sketchfab-food-truck",
+  "panipuri-cart",
   "fruit-stand",
   "halal-cart",
   "hotdog-cart",
@@ -134,6 +136,11 @@ const hotdogVans = foodSpots([
   [-24.6, -8.7, Math.PI / 2],
   [-125.6, -263.7, Math.PI / 2],
   [312.8, -153.6, 0],
+]);
+const newFoodTrucks = foodSpots([[417.4, -264.2, 0]]);
+const paniPuriCarts = foodSpots([
+  [-98, 9.5, Math.PI],
+  [-300, -263.5, 0],
 ]);
 const icecreamVans = foodSpots([
   [57.3, -183.1, 0],
@@ -690,7 +697,25 @@ function props(): Prop[] {
     {
       file: "food-truck",
       height: 3.2,
-      spots: withoutReplacements(foodTrucks, [...hotdogVans, ...icecreamVans]),
+      spots: withoutReplacements(foodTrucks, [
+        ...hotdogVans,
+        ...icecreamVans,
+        ...newFoodTrucks,
+      ]),
+    },
+    {
+      file: "sketchfab-food-truck",
+      stream: true,
+      height: 3.4,
+      spots: newFoodTrucks,
+      range: 60,
+    },
+    {
+      file: "panipuri-cart",
+      stream: true,
+      height: 2.25,
+      spots: paniPuriCarts,
+      range: 45,
     },
     {
       file: "hotdog-van",

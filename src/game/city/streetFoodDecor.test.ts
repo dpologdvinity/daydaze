@@ -9,6 +9,8 @@ import { STREET_PROPS } from "./meshyStreet.ts";
 
 const models = [
   ["ny-hotdog-cart", 2.3, 1.6, 5, "hotdog-cart"],
+  ["sketchfab-food-truck", 5.35, 2.4, 1, "food-truck"],
+  ["panipuri-cart", 4.4, 2.1, 2, null],
   ["avika-grill", 3.4, 1.3, 3, "vendor-table"],
   ["hotdog-van", 2.6, 4.7, 3, "food-truck"],
   ["icecream-van", 2, 4.3, 3, "food-truck"],
@@ -113,7 +115,12 @@ test("vendor footprints clear existing street furniture centers", () => {
 
 // The distance atlas must still show the source glass and translucent covers.
 test("translucent vendor distance models keep separate opaque and blended parts", () => {
-  for (const name of ["ny-hotdog-cart", "avika-grill", "hotdog-van"]) {
+  for (const name of [
+    "ny-hotdog-cart",
+    "avika-grill",
+    "hotdog-van",
+    "sketchfab-food-truck",
+  ]) {
     const bytes = readFileSync(
       new URL(
         `../../../public/models/meshy/street/${name}-lo.glb`,
@@ -134,7 +141,12 @@ test("translucent vendor distance models keep separate opaque and blended parts"
       assert.ok(typeof material === "object" && material !== null);
       return "alphaMode" in material ? material.alphaMode : "OPAQUE";
     });
-    assert.deepEqual(modes.sort(), ["BLEND", "OPAQUE"], name);
+    if (name === "sketchfab-food-truck") {
+      assert.ok(modes.includes("OPAQUE"));
+      assert.ok(modes.includes("BLEND"));
+    } else {
+      assert.deepEqual(modes.sort(), ["BLEND", "OPAQUE"], name);
+    }
   }
 });
 

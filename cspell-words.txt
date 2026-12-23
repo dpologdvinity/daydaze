@@ -16,6 +16,7 @@ Balikbayan
 Bento
 Bhargav
 Biggums
+Bondblender
 Burgan
 Burghardt
 Bushwick
@@ -286,6 +287,7 @@ bengala
 benzodiazepines
 benzos
 bergamotene
+bernardokj
 berzerkey
 bestie
 beyoncé
@@ -1183,6 +1185,8 @@ pancit
 pandan
 pandesal
 pandesal's
+pani
+panipuri
 panska
 paoay
 papel
@@ -1255,6 +1259,7 @@ pufferfish
 pulo
 punkduck
 puresky
+puri
 purlins
 purée
 puti

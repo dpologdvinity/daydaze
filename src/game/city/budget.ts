@@ -154,6 +154,8 @@ export const MODEL_COST: Readonly<
   "meshy/street/cobra-light-lo": { tris: 250, parts: 1 },
   "meshy/street/dumpster-lo": { tris: 348, parts: 1 },
   "meshy/street/food-truck-lo": { tris: 360, parts: 1 },
+  "meshy/street/sketchfab-food-truck-lo": { tris: 83122, parts: 19 },
+  "meshy/street/panipuri-cart-lo": { tris: 9802, parts: 1 },
   "meshy/street/fruit-stand-lo": { tris: 359, parts: 1 },
   "meshy/street/halal-cart-lo": { tris: 350, parts: 1 },
   "meshy/street/hotdog-cart-lo": { tris: 347, parts: 1 },

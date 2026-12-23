@@ -481,11 +481,18 @@ test("MESHY_TWINS lists exactly the -lo twins shipped, each far lighter than its
   for (const name of MESHY_TWINS) {
     const lo = glbCost(`meshy/street/${name}-lo`);
     const full = glbCost(`meshy/street/${name}`);
-    const cap = detailedDisplays.has(name)
-      ? 7000
-      : detailedVendors.has(name)
-        ? 4500
-        : 1800;
+    // The large food truck retains its source material factors and curved
+    // body panels. The tricycle keeps wheel spokes and its food pile readable.
+    const cap =
+      name === "sketchfab-food-truck"
+        ? 84000
+        : name === "panipuri-cart"
+          ? 10000
+          : detailedDisplays.has(name)
+            ? 7000
+            : detailedVendors.has(name)
+              ? 4500
+              : 1800;
     assert.ok(lo.tris <= cap, `${name}-lo: ${lo.tris}`);
     assert.ok(lo.tris < full.tris, name);
     assert.ok(lo.parts <= full.parts, name);
