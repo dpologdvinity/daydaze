@@ -59,7 +59,7 @@ for src in "${files[@]}"; do
   near_opts=("${OPTS[@]}")
   # Source-fidelity builds can retain their original near texture dimensions.
   if [[ "$name" == hair-* && "${HAIR_ORIGINAL_MAPS:-}" == 1 ]]; then
-    near_opts+=(--texture-size 8192)
+    near_opts+=(--texture-compress false --texture-size 65536)
   fi
   npx -y @gltf-transform/cli@4.5.1 optimize "$f" "$OUT/$name.glb" "${near_opts[@]}"
   # worn parts get a low-poly twin for far-off dolls: the same vertices'
