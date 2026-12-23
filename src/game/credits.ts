@@ -17,6 +17,34 @@ export const CREDITS: readonly {
     title: "Audio",
     entries: [
       {
+        title: "Metal Impact Sounds",
+        author: "BMacZero",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/metal-impact-sounds",
+        usedFor: "Two low-energy vehicle bumper impacts.",
+      },
+      {
+        title: "Car Crash",
+        author: "squareal",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/squareal/sounds/237375/",
+        usedFor: "Heavy vehicle collision and chase crash.",
+      },
+      {
+        title: "Crash Collision",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/crash-collision",
+        usedFor: "Alternate vehicle collision.",
+      },
+      {
+        title: "31 pings and metal filing sounds",
+        author: "bart",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/31-pings-and-metal-filing-sounds",
+        usedFor: "Two sideways vehicle scrape sounds (markers 27 and 28).",
+      },
+      {
         title: "cash register chching",
         author: "disman",
         license: "CC0 1.0",

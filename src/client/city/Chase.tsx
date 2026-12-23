@@ -5,11 +5,8 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import {
-  playCrashBoom,
-  startSiren,
-  type DistantLoop,
-} from "../../audio/worldSounds.ts";
+import { playVehicleImpact } from "../../audio/vehicleImpact.ts";
+import { startSiren, type DistantLoop } from "../../audio/worldSounds.ts";
 import {
   blankChase,
   CHASE_COPS,
@@ -102,7 +99,7 @@ export function Chase() {
           cz - frame.crashPos[1],
         );
         if (toCrash < CRASH_RANGE) {
-          playCrashBoom((1 - toCrash / CRASH_RANGE) ** 2);
+          playVehicleImpact(45000, false, toCrash, CRASH_RANGE);
         }
       }
     } else {

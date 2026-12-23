@@ -27,7 +27,7 @@ import {
 import { CITY_AREA } from "../../game/city/layout.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { advance } from "../../game/driving/fixedStep.ts";
-import { playCrashBoom } from "../../audio/worldSounds.ts";
+import { playVehicleImpact } from "../../audio/vehicleImpact.ts";
 import { carById, ROAD_CARS } from "../../game/driving/roster.ts";
 import {
   startCity,
@@ -70,9 +70,15 @@ function publishCrashEffects(s: CitySession): void {
     courierImpact.report?.(s.cargoDamage);
     s.cargoDamage = 0;
   }
-  if (s.parkedCrashSound > 0) {
-    playCrashBoom(Math.sqrt(s.parkedCrashSound / 45000));
+  if (s.parkedCrashSound || s.trafficCrashSound) {
+    const parked = s.parkedCrashSound >= s.trafficCrashSound;
+    playVehicleImpact(
+      Math.max(s.parkedCrashSound, s.trafficCrashSound),
+      parked && s.parkedCrashScrape,
+    );
     s.parkedCrashSound = 0;
+    s.parkedCrashScrape = false;
+    s.trafficCrashSound = 0;
   }
   if (s.injuryImpact) {
     s.injuryImpact = false;
