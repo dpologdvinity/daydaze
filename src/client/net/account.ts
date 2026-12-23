@@ -95,9 +95,14 @@ export async function signIn(
     const untouched = (s: SaveV1) =>
       LADDERS.every((l) => s.progression.xp[l] === save.progression.xp[l]);
     onSave((s) => ({
-      ...s,
+      ...mergeHobbyRecords(
+        adoptHobbyPrizeState(
+          { ...s, hobbyCoins: 0 },
+          { ...up.value, hobbyCoins: up.value.hobbyCoins ?? 0 },
+        ),
+        up.value,
+      ),
       name,
-      hobbyCoins: up.value.hobbyCoins ?? 0,
       progression: untouched(s)
         ? { ...s.progression, xp: progression.xp, title: progression.title }
         : s.progression,
@@ -203,7 +208,7 @@ export async function signOut(
       return detachGuestSave(save, current, result.value, name, Date.now());
     const next = { ...current, name };
     delete next.hobbyCoins;
-    return next;
+    return payHobbyMilestones(next);
   });
   account.set({ busy: false, note: "Logged out. Playing as a guest." });
 }
