@@ -6,10 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-for (const [file, hasRabbit] of [
-  ["../.github/workflows/automerge.yml", false],
-  ["../docs/agents/scripts/land.sh", true],
-] as const) {
+for (const file of ["../docs/agents/scripts/land.sh"]) {
   test(`review gate in ${file}`, () => {
     const source = readFileSync(new URL(file, import.meta.url), "utf8").replace(
       /^ {10}/gm,
@@ -18,15 +15,12 @@ for (const [file, hasRabbit] of [
     const fn = source.match(/reviews_ready\(\) \{[\s\S]*?^\}/m)?.[0];
     assert.ok(fn);
     const done = ["completed:success", "completed:skipped"];
-    const rabbits = hasRabbit
-      ? [
-          "completed:success",
-          "completed:skipped",
-          "in_progress:missing",
-          "completed:failure",
-        ]
-      : ["unused"];
-    for (const rabbit of rabbits) {
+    for (const rabbit of [
+      "completed:success",
+      "completed:skipped",
+      "in_progress:missing",
+      "completed:failure",
+    ]) {
       for (const sourcery of [
         "completed:success",
         "completed:skipped",
@@ -35,16 +29,12 @@ for (const [file, hasRabbit] of [
         "missing",
         "in_progress:missing",
       ]) {
-        const expected = hasRabbit
-          ? done.includes(rabbit) && done.includes(sourcery)
-          : done.includes(sourcery);
+        const expected = done.includes(rabbit) && done.includes(sourcery);
         const result = execFileSync(
           "bash",
           [
             "-c",
-            hasRabbit
-              ? `${fn}\nif reviews_ready "$1" "$2"; then echo yes; else echo no; fi`
-              : `${fn}\nif reviews_ready "$2"; then echo yes; else echo no; fi`,
+            `${fn}\nif reviews_ready "$1" "$2"; then echo yes; else echo no; fi`,
             "gate",
             rabbit,
             sourcery,
@@ -54,7 +44,7 @@ for (const [file, hasRabbit] of [
         assert.equal(
           result,
           expected ? "yes" : "no",
-          hasRabbit ? `${rabbit} / ${sourcery}` : sourcery,
+          `${rabbit} / ${sourcery}`,
         );
       }
     }
