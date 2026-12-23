@@ -3,7 +3,7 @@
 // on its lane as it reaches the line. Timing grades like tennis (tennis.ts).
 // Pure and seeded: the client keeps the clock (the audio clock, so the notes
 // and the music never drift apart).
-import type { Swing } from "./tennis.ts";
+import type { Swing } from "../tennis.ts";
 
 export const NOTES = 16;
 export const LANES = 3;

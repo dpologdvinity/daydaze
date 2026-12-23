@@ -406,11 +406,12 @@ export function selectTests(
       byArea.set(area, [...(byArea.get(area) ?? []), f]);
     }
     for (const [area, files] of byArea) {
-      const candidates = map.filter(
+      const matched = map.filter((t) => files.some((f) => t.files.includes(f)));
+      const nonBudget = matched.filter(
         (t) =>
-          files.some((f) => t.files.includes(f)) &&
           !t.title.endsWith("renders within the low-tier draw call budget"),
       );
+      const candidates = nonBudget.length > 0 ? nonBudget : matched;
       const tagged = area.tag
         ? candidates.filter((t) => t.title.includes(area.tag ?? ""))
         : [];

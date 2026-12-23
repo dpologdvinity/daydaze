@@ -725,6 +725,19 @@ test("smoke sets for broad files skip per-room draw-call budget tests", () => {
     kind: "some",
     titles: ["downtown walk", "the city loads"],
   });
+  // when every candidate is a budget test, fall back so the area keeps smoke coverage
+  const budgetOnly: TestMapEntry[] = [
+    {
+      title: "lune renders within the low-tier draw call budget",
+      files: ["src/client/city/Core.tsx"],
+    },
+  ];
+  assert.equal(
+    selectTests(["src/client/city/Core.tsx"], budgetOnly, none, false, {
+      smoke: true,
+    }).kind,
+    "all",
+  );
 });
 
 test("tagged tests in a smoke area override reach ranking when present", () => {
