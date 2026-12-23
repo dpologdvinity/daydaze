@@ -1482,6 +1482,7 @@ function buildPart(
           ? src.material
           : null;
       const sourceHair = old?.name.startsWith("hair_original_");
+      const sourceHardware = old?.name.startsWith("hair_hardware_original_");
       const hasShade = Boolean(src.geometry.getAttribute("color"));
       // a pack style's scalp cap is its own material (pack_hair.py): its
       // polygons are big and its UVs arbitrary, so strand shine on it
@@ -1496,6 +1497,7 @@ function buildPart(
       if (
         tint.kind === "hair" &&
         !sourceHair &&
+        !sourceHardware &&
         strands &&
         cutout &&
         old?.map &&
@@ -1528,7 +1530,7 @@ function buildPart(
       const mat =
         hardware
           ? new THREE.MeshStandardMaterial(hardware)
-          : tint.kind === "hair" && old && sourceHair
+          : tint.kind === "hair" && old && (sourceHair || sourceHardware)
             ? old.clone()
           : tint.kind === "hair"
             ? hairMaterial(

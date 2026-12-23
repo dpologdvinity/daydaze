@@ -140,8 +140,11 @@ STYLES: dict[str, dict] = {
     },
     # GreedyEngine, CC-BY: two buns with loose face-framing strands
     "buns": {"src": "hair-sketchfab-greedyengine-hair-double-buns-f77fc", "head": "Mesh_Mannequin", "keep": ["Hair"]},
-    # marvibun, CC-BY
-    "bantu-knots": {"src": "hair-sketchfab-marvibun-bantu-knot-hairstyle-game-read-cb069", "grow": 1.1},
+    # Original CC-BY source geometry and material maps, without a near cap.
+    "bantu-knots": {"src": "hair-sketchfab-marvibun-bantu-knot-hairstyle-game-read-cb069", "grow": 1.1, "textures": True, "original_maps": True, "lift": 0.003},
+    "beaded-cornrows": {"src": "hair-sketchfab-ocbacon-cornrow-braids-hairstyle-c8052", "textures": True, "original_maps": True, "hardware": ["Material.016"], "lift": 0.003},
+    "long-locs": {"src": "hair-sketchfab-pitchayut-kho-dreadlock-hair-wig-03a29", "textures": True, "original_maps": True, "lift": 0.003},
+    "bantu-wig": {"src": "hair-sketchfab-jamalbenjamin-poly-bantu-wig-69f88", "textures": True, "original_maps": True, "lift": 0.003},
     # witmerad, CC-BY: a full hijab with a face opening; cloth, so no texture
     "hijab": {"src": "hair-sketchfab-witmerad-hijab-1-6e176", "grow": 1.34, "flat": True, "tris": 12000, "drape": True},
     # harsh4756, CC-BY
@@ -732,7 +735,8 @@ def build_style(ctx, sid, opts):
             mname = f"hair_{sid}_cap" if cap else f"hair_{sid}" + (f"_{len(materials)}" if materials else "")
             if original_material is not None:
                 m = original_material.copy()
-                m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
+                prefix = "hair_hardware_original" if original_material.name in opts.get("hardware", []) else "hair_original"
+                m.name = f"{prefix}_{sid}_{len(materials)}" + ("_cap" if cap else "")
                 if px is not None:
                     set_source_luminance(m, px)
                 if m.node_tree:
