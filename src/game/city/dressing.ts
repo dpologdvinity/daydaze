@@ -997,12 +997,24 @@ function furnitureSpots(): FurnitureSpot[] {
     const side = z > center ? 1 : -1;
     const half = Math.abs(z - center);
     slots.forEach(([dx, kind, dz, odds], i) => {
-      if (nearCross(x + dx, 7) || hash(x, z, 20 + i) >= odds) return;
+      const fx = x + dx;
+      const fz = center + side * (half + dz - 9);
+      if (
+        nearCross(fx, 7) ||
+        hash(x, z, 20 + i) >= odds ||
+        BUILDINGS.some(
+          (b) =>
+            b.door &&
+            Math.abs(fx - b.door.position[0]) < 1.5 &&
+            Math.abs(fz - b.door.position[1]) < 6,
+        )
+      )
+        return;
       out.push({
         kind,
-        x: x + dx,
+        x: fx,
         // slots are written for the avenue's 9 m half width
-        z: center + side * (half + dz - 9),
+        z: fz,
         yaw: side > 0 ? Math.PI : 0,
         scale: 1,
       });

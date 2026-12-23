@@ -3,7 +3,9 @@
 // stored JSON so a corrupt or older save never loses the rest. Also
 // display-name rules and random guest names.
 
-import { cleanPot, type FiredPot } from "./pottery.ts";
+import { cleanPots, type FiredPot } from "./pottery.ts";
+import { cleanConsigned, type ConsignedSave } from "./consign.ts";
+import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
@@ -110,8 +112,14 @@ export type SaveV1 = {
   pet: PetSave | null;
   /** Sunny Acres Farm plot state, harvested produce and animal interactions. */
   farm: FarmSave;
-  /** Latest fired Clay Day piece, displayed at home. */
+  /** Latest fired Clay Day piece (mirrors newest entry in `pots`). */
   pottery: FiredPot | null;
+  /** Fired Clay Day pieces displayed at home, newest last. */
+  pots: FiredPot[];
+  /** Pots consigned at Gallery 44 and the daily collection ledger. */
+  consigned: ConsignedSave;
+  /** Fishing contest history (last 8 windows) and trophy latch. */
+  contests: ContestsSave;
   bouquet: Bouquet | null;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
@@ -171,6 +179,9 @@ export function createDefaultSave(name: string): SaveV1 {
     pet: null,
     farm: createDefaultFarm(),
     pottery: null,
+    pots: [],
+    consigned: { pieces: [], day: 0, collected: 0 },
+    contests: { windows: {}, trophy: false },
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -273,7 +284,12 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     sets: cleanSets(save.get("sets")),
     pet: validatePet(save.get("pet")),
     farm: cleanFarm(save.get("farm")),
-    pottery: cleanPot(save.get("pottery")),
+    ...(() => {
+      const pots = cleanPots(save.get("pots"), save.get("pottery"));
+      return { pottery: pots.at(-1) ?? null, pots };
+    })(),
+    consigned: cleanConsigned(save.get("consigned")),
+    contests: cleanContests(save.get("contests")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),

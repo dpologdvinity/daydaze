@@ -122,6 +122,7 @@ import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
 import { petDesk } from "./rooms/zoo/petDesk.ts";
+import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
@@ -536,10 +537,13 @@ export function App() {
   // A restored account save remounts the rank-up watcher, so ranks it brings
   // back aren't celebrated as new ones.
   const [restores, setRestores] = useState(0);
-  const restoreSave = useCallback((next: SaveV1) => {
-    setSave(next);
-    setRestores((n) => n + 1);
-  }, []);
+  const restoreSave = useCallback(
+    (next: SaveV1 | ((current: SaveV1) => SaveV1)) => {
+      setSave(next);
+      setRestores((n) => n + 1);
+    },
+    [],
+  );
   useCloudSave(save, restoreSave, adoptProgress);
   // the strict chat filter: set in the Friends panel, read by the chat
   const setStrictChat = (strictChat: boolean) =>
@@ -578,7 +582,12 @@ export function App() {
   useEffect(() => pottery.set({ saved: save.pottery }), [save.pottery]);
   useEffect(() => {
     pottery.set({
-      commit: (piece) => setSave((s) => ({ ...s, pottery: piece })),
+      commit: (piece) =>
+        setSave((s) => ({
+          ...s,
+          pottery: piece,
+          pots: piece ? [...s.pots.slice(-(SHELF_CAP - 1)), piece] : s.pots,
+        })),
     });
     return () => pottery.set({ commit: null });
   }, []);
@@ -1119,7 +1128,7 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "apartment" && !visiting.owner && (
+        {here.room === "apartment" && !visiting.owner && !shopping && (
           <LazyPanel>
             <ApartmentPanel
               home={save.home}

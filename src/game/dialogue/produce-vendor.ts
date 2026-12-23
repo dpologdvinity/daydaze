@@ -148,4 +148,16 @@ export const produceVendorBank: RoleBank = {
     "Until next weekend! The market is better with you in it.",
     "Bye now! Hold the lettuce upright, it likes to travel standing.",
   ],
+  "action-selling": [
+    "Bring that harvest basket right up to the stall.",
+    "Let's see what fresh colors you brought from the farm.",
+    "Set the crate right there—I'll sort and weigh it for you.",
+    "Always happy to take a look at homegrown produce.",
+    "Give me a second to count out the bundle.",
+    "Nice picks! Let me check them over for the front table.",
+    "I'll get a fair quote on the chalkboard in a moment.",
+    "Let's weigh those greens before they warm up.",
+    "Looks like a great morning pick. Ready to ring it up?",
+    "Pass me the basket and I'll tally your haul.",
+  ],
 };

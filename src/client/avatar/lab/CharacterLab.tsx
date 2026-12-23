@@ -7,6 +7,7 @@ import {
   bodyOf,
   FACE_SLIDERS,
   FIGURES,
+  CLOSET_HAIR_STYLES,
   HAIR_STYLES,
   OUTFITS,
   SHOES,
@@ -910,7 +911,7 @@ export function CharacterLab() {
               <SelectControl
                 label="Hairstyle"
                 value={session.look.hairStyle}
-                options={HAIR_STYLES}
+                options={CLOSET_HAIR_STYLES}
                 onChange={(hairStyle) => {
                   const found = HAIR_STYLES.find((h) => h.id === hairStyle);
                   if (found) setLook({ hairStyle: found.id });

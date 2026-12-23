@@ -228,6 +228,9 @@ jobs:
           elif [ -n "$PR" ] && [ "$(BASE_REV=HEAD^1 node --experimental-strip-types scripts/select-tests.ts --deps-only < /tmp/changed.txt)" = true ]; then
             run=false
             echo "Dependency-only change: skipping the browser tests; main's full run covers it."
+          elif [ -n "$PR" ] && [ "$(node --experimental-strip-types scripts/minigames-paths.ts < /tmp/changed.txt)" = false ]; then
+            run=false
+            echo "No minigames file changed: skipping the minigames suite; main's full run covers it."
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - if: steps.scope.outputs.run == 'true'

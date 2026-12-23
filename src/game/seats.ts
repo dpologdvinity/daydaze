@@ -1,6 +1,7 @@
 // Every seat in the game (chairs, stools, sofas): where to walk to, where to
 // sit, which way to face and the cushion height.
 import type { RoomId } from "./rooms.ts";
+import { VENUE_FOLK } from "./venueFolk.ts";
 import { footprint, FURNITURE_CATALOG, type Furniture } from "./home/decor.ts";
 import { SOFA, STOOL_XS, STOOL_Z } from "./rooftop.ts";
 import { CHAIR_X, CHAIR_ZS, STOOL_X, STOOL_ZS } from "./sugarRush.ts";
@@ -673,8 +674,23 @@ export const SEATS: readonly Seat[] = withOpenApproach(RAW_SEATS).map((s) => {
   };
 });
 
+const OCCUPIED_RADIUS = 0.45;
+
+/** True if a seated background NPC (venueFolk.ts) is already sitting on this seat. */
+export function isSeatOccupiedByFolk(room: RoomId, at: Vec2): boolean {
+  const folk = VENUE_FOLK[room];
+  if (!folk) return false;
+  return folk.some(
+    (f) =>
+      f.seat !== undefined &&
+      Math.hypot(f.at[0] - at[0], f.at[1] - at[1]) < OCCUPIED_RADIUS,
+  );
+}
+
 export function seatsIn(room: RoomId): readonly Seat[] {
-  return SEATS.filter((s) => s.room === room);
+  return SEATS.filter(
+    (s) => s.room === room && !isSeatOccupiedByFolk(room, s.at),
+  );
 }
 
 /** Where the apartment's grid starts on the floor (matches Apartment.tsx). */

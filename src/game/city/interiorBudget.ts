@@ -49,7 +49,7 @@ export function isMeasured(venue: RoomId): boolean {
 }
 
 /**
- * The rooms that fit the low tier's frame (250 draw calls, 300k triangles)
+ * The rooms that fit the low tier's frame (250 draw calls, 600k triangles)
  * from the sidewalk, 3 and 8 m out from the door, on top of the city and the
  * shells. Every other room keeps its furnished proxy from the street and
  * mounts only for the room she is in and her doorway. interiorBudget.test.ts checks
@@ -69,7 +69,7 @@ export function streetRoomFits(venue: RoomId): boolean {
 /**
  * The modeled frame at the pinned standing points (3 m inside, half a meter
  * out from the door) plus 15% so the city model can drift, per venue: the
- * ceiling the test holds each to. Most are over the 300k triangle budget today: the city around a busy
+ * ceiling the test holds each to. Previously most were over the 300k triangle budget; the city around a busy
  * door already costs 150-265k before the room mounts. Tracked in #1091; remove
  * a venue's row when it fits.
  */
