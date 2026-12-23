@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STREET_PROPS } from "../game/city/meshyStreet.ts";
+import { FOOD_CARTS } from "../game/city/vendors.ts";
 import { createVendorSoundPlayer, vendorSoundAt } from "./streetFoodSound.ts";
 import type { OneShotId } from "./soundFiles.ts";
 
@@ -22,6 +23,13 @@ test("cooking and concession sounds are audible only around their vendors", () =
     assert.ok(farther.level < close.level);
   }
   assert.equal(vendorSoundAt([0, 100]), null);
+});
+
+test("a staffed grill is silent before the cart opens", () => {
+  const cart = FOOD_CARTS.find((spot) => spot.kind === "halal");
+  assert.ok(cart);
+  assert.equal(vendorSoundAt(cart.at, 8), null);
+  assert.equal(vendorSoundAt(cart.at, 12)?.kind, "grill");
 });
 
 test("a first visit starts a recording immediately and delayed playback stays local", () => {

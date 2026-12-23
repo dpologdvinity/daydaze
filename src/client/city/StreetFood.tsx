@@ -23,7 +23,12 @@ import { TalkingNpc } from "../rooms/shared/TalkingNpc.tsx";
 import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
 import { partsOf, dimMeshes } from "./CityFurniture.tsx";
 import { disposeInstanced } from "./dispose.ts";
-import { useDaylight } from "./daylight.ts";
+import {
+  cityHour,
+  serviceIsOpen,
+  useServiceStatus,
+  useDaylight,
+} from "./daylight.ts";
 import { boxMapped } from "./worldTexture.ts";
 import { foodMotion, foodVendors, walkingForFood } from "./foodVendors.ts";
 
@@ -108,12 +113,14 @@ export function StreetFood({ player }: { player: Player }) {
   );
   const scratch = useMemo(() => new THREE.Object3D(), []);
   const day = useDaylight();
+  const truckClosed = useServiceStatus("ice-cream");
   useEffect(() => {
     for (const meshes of parts) dimMeshes(meshes, 1 - 0.55 * day.neon);
   }, [parts, day.neon]);
   useEffect(() => {
     foodMotion.player = player;
     foodMotion.origin = null;
+    foodMotion.active = false;
     const vendorSound = createVendorSoundPlayer();
     const tick = () => {
       if (!isSceneReady() || foodMotion.origin === null) return;
@@ -121,27 +128,39 @@ export function StreetFood({ player }: { player: Player }) {
       const pose = foodMotion.pose;
       ICE_CREAM_ROUTE.at(t, pose);
       const at: [number, number] = [player.pos.x, player.pos.z];
+      const hour = cityHour();
       let near: FoodKind | null = canOrderFood(
         "ice-cream",
         at,
         pose,
         walkingForFood(),
+        0,
+        hour,
       )
         ? "ice-cream"
         : null;
-      const vendors = visibleFoodVendors(at);
+      const vendors = visibleFoodVendors(at, 0, hour);
+      const nearby = visibleFoodVendors(at);
       for (let i = 0; i < FOOD_CARTS.length; i++) {
         const c = FOOD_CARTS[i];
-        if (!near && canOrderFood(c.kind, at, pose, walkingForFood()))
+        if (!near && canOrderFood(c.kind, at, pose, walkingForFood(), 0, hour))
           near = c.kind;
       }
+      const stop = serviceIsOpen("ice-cream") ? pose.stop : -1;
       const s = foodVendors.get();
-      if (s.near !== near || s.vendors !== vendors || s.stop !== pose.stop)
-        foodVendors.set({ near, vendors, stop: pose.stop });
-      vendorSound.update(at, t);
+      if (
+        s.near !== near ||
+        s.vendors !== vendors ||
+        s.stop !== stop ||
+        s.nearby !== nearby
+      )
+        foodVendors.set({ near, vendors, stop, nearby });
+      vendorSound.update(at, t, hour);
       setLoop(
         "ice-cream-jingle",
-        jingleLevel(Math.hypot(pose.x - at[0], pose.z - at[1])),
+        serviceIsOpen("ice-cream")
+          ? jingleLevel(Math.hypot(pose.x - at[0], pose.z - at[1]))
+          : 0,
       );
     };
     const timer = window.setInterval(tick, 100);
@@ -151,7 +170,8 @@ export function StreetFood({ player }: { player: Player }) {
       setLoop("ice-cream-jingle", 0);
       foodMotion.player = null;
       foodMotion.origin = null;
-      foodVendors.set({ near: null, vendors: 0, stop: -1 });
+      foodMotion.active = false;
+      foodVendors.set({ near: null, vendors: 0, stop: -1, nearby: 0 });
       for (const meshes of parts) disposeInstanced(meshes, true);
     };
   }, [player, parts]);
@@ -160,11 +180,13 @@ export function StreetFood({ player }: { player: Player }) {
     const now = performance.now() / 1000;
     if (foodMotion.origin === null) foodMotion.origin = now;
     const pose = foodMotion.pose;
+    foodMotion.active = !truckClosed;
     ICE_CREAM_ROUTE.at(now - foodMotion.origin, pose);
     if (truck.current) {
       truck.current.visible =
+        foodMotion.active &&
         Math.hypot(pose.x - player.pos.x, pose.z - player.pos.z) <
-        FOOD_DRAW_RANGE;
+          FOOD_DRAW_RANGE;
       truck.current.position.set(pose.x, 0, pose.z);
       truck.current.rotation.y = pose.yaw;
     }
@@ -197,6 +219,7 @@ export function StreetFood({ player }: { player: Player }) {
     gl.domElement.dataset.hotdogModel = importedHotdog.current
       ? "imported"
       : "fallback";
+    gl.domElement.dataset.iceCreamActive = foodMotion.active ? "true" : "false";
   });
   useEffect(() => {
     scratch.position.set(0, 0, 0);
@@ -222,9 +245,11 @@ export function StreetFood({ player }: { player: Player }) {
         {parts[0].map((mesh) => (
           <primitive key={mesh.uuid} object={mesh} />
         ))}
-        <Html position={[0, 3.4, 0]} center distanceFactor={16}>
-          <span className="food-world-label">SCOOP LOOP</span>
-        </Html>
+        {!truckClosed && (
+          <Html position={[0, 3.4, 0]} center distanceFactor={16}>
+            <span className="food-world-label">SCOOP LOOP</span>
+          </Html>
+        )}
       </group>
       {parts[1].map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
@@ -259,8 +284,21 @@ export function StreetFood({ player }: { player: Player }) {
               <span className="food-world-label">{FOOD_NAMES[cart.kind]}</span>
             </Html>
           </Suspense>
+        ) : (state.nearby & (1 << index)) !== 0 ? (
+          <ClosedCart key={cart.kind} cart={cart} />
         ) : null,
       )}
     </>
+  );
+}
+
+function ClosedCart({ cart }: { cart: (typeof FOOD_CARTS)[number] }) {
+  const closed = useServiceStatus(cart.kind);
+  return (
+    <Html position={[cart.at[0], 3, cart.at[1]]} center distanceFactor={16}>
+      <span className="food-world-label">
+        {FOOD_NAMES[cart.kind]} · {closed}
+      </span>
+    </Html>
   );
 }

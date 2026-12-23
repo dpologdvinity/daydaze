@@ -1,5 +1,6 @@
 // The Vinyl Vault panel: preview a record on the jukebox and buy it for the
 // record player at home.
+import { serviceIsOpen, useServiceStatus } from "./daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { JUKEBOX_TRACKS } from "../../audio/proceduralJukebox.ts";
@@ -17,8 +18,10 @@ export function RecordsPanel({
   onBuy: (id: string) => void;
 }): JSX.Element {
   const playing = musicPick.use().track;
+  const closed = useServiceStatus("vinyl-vault");
   return (
     <Panel title="Records" className="game-panel" aria-label="Records">
+      {closed && <p role="status">{closed}</p>}
       <p className="game-call">
         Every record is {RECORD_PRICE} coins. Yours play on the record player at
         home.
@@ -40,9 +43,11 @@ export function RecordsPanel({
                 </button>
                 <button
                   type="button"
-                  disabled={owned || coins < RECORD_PRICE}
+                  disabled={!!closed || owned || coins < RECORD_PRICE}
                   aria-label={owned ? `${t.title}: owned` : `Buy ${t.title}`}
-                  onClick={() => onBuy(t.id)}
+                  onClick={() => {
+                    if (serviceIsOpen("vinyl-vault")) onBuy(t.id);
+                  }}
                 >
                   {owned ? "Owned" : "Buy"}
                 </button>

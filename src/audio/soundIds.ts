@@ -30,4 +30,7 @@ export type OneShotId =
   | "street-ice"
   | "street-pour"
   | "street-bag"
-  | "street-register";
+  | "street-register"
+  | "farm-plant"
+  | "farm-water"
+  | "farm-harvest";

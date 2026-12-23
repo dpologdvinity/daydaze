@@ -1,6 +1,7 @@
 // Quiet, localized vendor ambience through the world's shared SFX bus.
 import { STREET_PROPS } from "../game/city/meshyStreet.ts";
 import { FOOD_CARTS } from "../game/city/vendors.ts";
+import { serviceOpen } from "../game/city/schedules.ts";
 import type { Vec2 } from "../game/walk.ts";
 import {
   playSoundFile,
@@ -27,23 +28,37 @@ const VENDOR_PULSES: Readonly<
   drinks: ["street-ice", "street-pour"],
 };
 
-const emitters = [
+const emitters: readonly {
+  x: number;
+  z: number;
+  kind: VendorSound;
+  service?: "hot-dog" | "halal";
+}[] = [
   ...STREET_PROPS.flatMap((prop) => {
     const kind = VENDOR_SOUNDS[prop.file];
     return kind ? prop.spots.map(({ x, z }) => ({ x, z, kind })) : [];
   }),
-  ...FOOD_CARTS.filter(
-    (cart) => cart.kind === "hot-dog" || cart.kind === "halal",
-  ).map(({ at: [x, z] }) => ({ x, z, kind: "grill" as const })),
+  ...FOOD_CARTS.flatMap(({ kind, at: [x, z] }) =>
+    kind === "hot-dog" || kind === "halal"
+      ? [{ x, z, kind: "grill" as const, service: kind }]
+      : [],
+  ),
 ];
 
 /** The nearest audible vendor, with a gentle distance fade. */
 export function vendorSoundAt(
   at: Vec2,
+  hour?: number,
 ): { kind: VendorSound; level: number } | null {
   let nearest: VendorSound | null = null;
   let distance = SOUND_RANGE;
   for (const emitter of emitters) {
+    if (
+      emitter.service &&
+      hour !== undefined &&
+      !serviceOpen(emitter.service, 0, hour)
+    )
+      continue;
     const away = Math.hypot(emitter.x - at[0], emitter.z - at[1]);
     if (away >= distance) continue;
     nearest = emitter.kind;
@@ -68,8 +83,8 @@ export function createVendorSoundPlayer(play = playSoundFile, loop = setLoop) {
     playback = undefined;
   };
   return {
-    update(at: Vec2, now: number) {
-      const sound = vendorSoundAt(at);
+    update(at: Vec2, now: number, hour?: number) {
+      const sound = vendorSoundAt(at, hour);
       if (sound?.kind !== active?.kind) {
         generation++;
         stopPlayback();

@@ -180,6 +180,31 @@ test("the imported food vendor models select their dedicated street views", () =
   );
 });
 
+test("the grow station's models select the normal, closer and higher-quality shots", () => {
+  const shots = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const picked = pickShots(
+    [
+      "public/models/home-grow/cannabis-mature-hq.glb",
+      "public/models/home-grow/cannabis-mature.glb",
+      "public/models/home-grow/cannabis-young.glb",
+      "src/client/inventory/pouchDesk.ts",
+      "src/client/rooms/Apartment.tsx",
+      "src/client/rooms/apartmentbuild/GrowStation.tsx",
+      "src/client/rooms/shared/game3d/workClip.ts",
+      "src/client/ui/ApartmentPanel.tsx",
+    ],
+    shots,
+  );
+  for (const shot of [
+    "apartment-grow",
+    "apartment-grow-close",
+    "apartment-grow-high",
+  ]) {
+    assert.ok(shots.includes(shot), shot);
+    assert.ok(picked.includes(shot), shot);
+  }
+});
+
 test("the shared order panel and the shift rules map to the pay-slip shot", () => {
   const known = [...KNOWN, "barista-pay-slip"];
   for (const file of [
