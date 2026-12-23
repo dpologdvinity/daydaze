@@ -28,6 +28,10 @@ import {
   recordPetShow,
 } from "../../src/game/petTraining.ts";
 import { parseSave } from "./validation.ts";
+import {
+  applyPrize,
+  scorePrize,
+} from "../../src/game/progression/prizeRewards.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
@@ -1127,4 +1131,43 @@ test("a show journal and its score receipt commit together even when retried con
   assert.equal(retry.hobbyCoins, retry.coins - save.coins);
   assert.deepEqual(parseSave(serializeSave(retry), save.name), retry);
   assert.equal(retry.progression.xp.fame, paid);
+});
+
+test("first account save imports guest prizes and settles only pending account completions", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const base = createDefaultSave("MangoFan");
+  const pet = adopt("cat", "Mochi", 1);
+  assert.ok(pet);
+  base.pet = pet;
+  let guestShow = beginPetShow(pet.training, 1, "guest-show");
+  for (const cue of guestShow.cues) guestShow = answerShowCue(guestShow, cue);
+  const guestPet = { ...pet, training: recordPetShow(pet.training, guestShow) };
+  const prize = scorePrize(base, "pet-show", guestShow.score, NOW);
+  assert.ok(prize);
+  const guest = applyPrize({ ...base, pet: guestPet }, "pet-show", prize);
+  let pendingShow = beginPetShow(guestPet.training, 2, "account-show");
+  for (const cue of pendingShow.cues)
+    pendingShow = answerShowCue(pendingShow, cue);
+  const pending = {
+    ...guest,
+    hobbyCoins: 0,
+    pet: {
+      ...guestPet,
+      training: recordPetShow(guestPet.training, {
+        ...pendingShow,
+        accountPending: true,
+      }),
+    },
+  };
+  assert.equal(await importFirstUpload(db, "u", base.name, pending, NOW), true);
+  const saved = await persistAccountSave(db, "u", base.name, pending, NOW + 1);
+  assert.ok(saved !== "busy");
+  assert.ok(saved.progression.xp.fame > guest.progression.xp.fame);
+  assert.ok(saved.coins > guest.coins);
+  assert.equal(saved.pet?.training.shows, 2);
+  const retry = await persistAccountSave(db, "u", base.name, pending, NOW + 2);
+  assert.ok(retry !== "busy");
+  assert.equal(retry.progression.xp.fame, saved.progression.xp.fame);
+  assert.equal(retry.coins, saved.coins);
 });

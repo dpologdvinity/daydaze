@@ -1,7 +1,7 @@
 // The client's account state and its sign-up, login and logout calls, with
 // readable messages for each server error.
 import type { Dispatch, SetStateAction } from "react";
-import type { SaveV1 } from "../../game/save.ts";
+import { generateGuestName, type SaveV1 } from "../../game/save.ts";
 import type { Identity } from "../../net/identity.ts";
 import { LADDERS } from "../../game/progression/progression.ts";
 import { createStore } from "../rooms/shared/store.ts";
@@ -106,12 +106,17 @@ export async function signIn(
   });
 }
 
-export async function signOut(save: SaveV1): Promise<void> {
+export async function signOut(
+  save: SaveV1,
+  onSave: Dispatch<SetStateAction<SaveV1>>,
+): Promise<void> {
   const session = onlineSession();
   if (!session) return;
   account.set({ busy: true, note: "" });
-  // the last few seconds of changes go up before the session ends
-  if (account.get().cloudReady && !(await session.storeSave(save)).ok) {
+  const result = account.get().cloudReady
+    ? await session.storeSave(save)
+    : null;
+  if (result && !result.ok) {
     account.set({
       busy: false,
       note: "Your latest changes didn't save. Try logging out again in a moment.",
@@ -120,6 +125,22 @@ export async function signOut(save: SaveV1): Promise<void> {
   }
   await session.signOut();
   refreshAccount();
+  const guest = account.get().me;
+  if (guest && !guest.isGuest) {
+    account.set({
+      busy: false,
+      note: "Couldn't log out. Try again in a moment.",
+    });
+    return;
+  }
+  // A new guest identity keeps this local copy, independently of the account
+  // that was just saved. Logging into the old account pulls its own copy.
+  const name = guest?.name ?? generateGuestName(Math.random);
+  onSave((current) => {
+    const next = { ...(result?.ok ? result.value : current), name };
+    delete next.hobbyCoins;
+    return next;
+  });
   account.set({ busy: false, note: "Logged out. Playing as a guest." });
 }
 
@@ -129,8 +150,6 @@ export function accountHobby(
   save: Pick<SaveV1, "name" | "hobbyCoins">,
 ): boolean {
   const me = account.get().me;
-  return (
-    save.hobbyCoins !== undefined ||
-    (!!me && !me.isGuest && me.name === save.name)
-  );
+  if (me?.isGuest) return false;
+  return save.hobbyCoins !== undefined || (!!me && me.name === save.name);
 }

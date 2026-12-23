@@ -127,6 +127,8 @@ export type HobbyScoreReceipt = {
   game: (typeof HOBBY_SCORE_GAMES)[number];
   score: number;
   sequence: number;
+  confirmed?: true;
+  accountPending?: true;
 };
 export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
   return (save.pet?.training.showHistory ?? []).map((entry) => ({

@@ -484,7 +484,8 @@ async function settleHobbyScores(
     accepted.add(id);
     receipts.push(id);
     // Guest progress was imported before the first account upload.
-    if (!stored) continue;
+    if (!stored && (!completion.accountPending || completion.confirmed))
+      continue;
     const result = applyScore(next, completion.game, completion.score, now);
     if (!result) continue;
     const prize = scorePrize(
