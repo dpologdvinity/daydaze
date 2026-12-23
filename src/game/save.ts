@@ -154,7 +154,31 @@ export type SaveV1 = {
   shifts: ShiftsSave;
   /** What recurring NPCs remember of you (npcMemory.ts); none before it. */
   npcs: NpcMemories;
+  /** Stable local profile identity across renames and upgrades; never sent over room protocol. */
+  profileId?: string;
 };
+
+const PROFILE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Validates a local profile identity string, returning undefined if absent or invalid. */
+export function cleanProfileId(value: unknown): string | undefined {
+  return typeof value === "string" && PROFILE_ID_RE.test(value)
+    ? value
+    : undefined;
+}
+
+/**
+ * Whether two saves represent the same local player/account for merging
+ * monotonic hobby discoveries. Compares `profileId` when both carry one so
+ * renames and upgrades stay linked while distinct accounts sharing a display
+ * name stay isolated; falls back to `name` for legacy saves.
+ */
+export function sameSaveIdentity(a: SaveV1, b: SaveV1): boolean {
+  if (a.profileId !== undefined && b.profileId !== undefined) {
+    return a.profileId === b.profileId;
+  }
+  return a.name === b.name;
+}
 
 /** The localStorage key the save lives under. */
 export const SAVE_KEY = "daydaze-save-v1";
@@ -326,6 +350,10 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     streak: cleanStreak(save.get("streak")),
     shifts: cleanShifts(save.get("shifts")),
     npcs: cleanNpcMemories(save.get("npcs")),
+    ...(() => {
+      const profileId = cleanProfileId(save.get("profileId"));
+      return profileId !== undefined ? { profileId } : {};
+    })(),
   };
 }
 
@@ -341,7 +369,7 @@ export function adoptStoredSave(
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
-  if (stored.name !== current.name) return stored;
+  if (!sameSaveIdentity(stored, current)) return stored;
   const fishJournal = mergeFishJournals(
     stored.fishJournal,
     current.fishJournal,

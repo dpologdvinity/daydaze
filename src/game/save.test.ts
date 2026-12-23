@@ -21,6 +21,8 @@ import {
   generateGuestName,
   isValidDisplayName,
   adoptStoredSave,
+  cleanProfileId,
+  sameSaveIdentity,
   loadSave,
   planPersist,
   serializeSave,
@@ -1281,4 +1283,59 @@ test("two tabs preserve strain discoveries for the same player only", () => {
       ?.strainCollection,
     ["velvet-orbit"],
   );
+});
+
+test("stable profileId keeps hobby records merged across renames and isolated across distinct accounts", () => {
+  assert.equal(cleanProfileId("local_abc-123"), "local_abc-123");
+  assert.equal(cleanProfileId("bad id!"), undefined);
+  assert.equal(cleanProfileId(""), undefined);
+  assert.equal(cleanProfileId(42), undefined);
+
+  const beforeRename = {
+    ...createDefaultSave("Guest123"),
+    profileId: "prof_1",
+    fishJournal: { marina: { Sardine: 0.3 } },
+    strainCollection: ["mango-mosaic"],
+  };
+  const afterRename = {
+    ...createDefaultSave("Kai"),
+    profileId: "prof_1",
+    fishJournal: { forest: { "Brook trout": 0.9 } },
+    strainCollection: ["velvet-orbit"],
+  };
+  assert.equal(sameSaveIdentity(beforeRename, afterRename), true);
+  const merged = adoptStoredSave(
+    beforeRename,
+    serializeSave(afterRename),
+    afterRename.name,
+  );
+  assert.deepEqual(merged?.fishJournal, {
+    forest: { "Brook trout": 0.9 },
+    marina: { Sardine: 0.3 },
+  });
+  assert.deepEqual(merged?.strainCollection, ["mango-mosaic", "velvet-orbit"]);
+
+  // Distinct accounts sharing the exact same display name must NOT merge.
+  const otherAccount = {
+    ...createDefaultSave("Kai"),
+    profileId: "prof_2",
+    fishJournal: { farm: { Minnow: 0.2 } },
+    strainCollection: ["sunlit-prism"],
+  };
+  assert.equal(sameSaveIdentity(afterRename, otherAccount), false);
+  const isolated = adoptStoredSave(
+    afterRename,
+    serializeSave(otherAccount),
+    otherAccount.name,
+  );
+  assert.deepEqual(isolated?.fishJournal, { farm: { Minnow: 0.2 } });
+  assert.deepEqual(isolated?.strainCollection, ["sunlit-prism"]);
+
+  // Legacy saves without profileId drop invalid ids and fall back to name.
+  const loadedLegacy = loadSave(
+    JSON.stringify({ version: 1, name: "Kai", profileId: "bad space" }),
+    "Fallback",
+  );
+  assert.equal("profileId" in loadedLegacy, false);
+  assert.equal(sameSaveIdentity(loadedLegacy, afterRename), true);
 });
