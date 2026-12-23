@@ -140,7 +140,6 @@ test("a sideways crash slide cannot carry the player into a parked car", () => {
   assert.deepEqual(session.car.position, [car.x, car.z - 2]);
   assert.equal(session.slideZ, 0);
   assert.ok(session.damage > 0);
-  assert.ok(session.parkedCrashSound > 0);
 });
 
 test("a large crash slide cannot jump through a parked car in one tick", () => {

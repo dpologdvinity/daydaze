@@ -69,7 +69,7 @@ test("a low speed collision does not injure the driver", () => {
   assert.equal(session.injuryImpact, false);
 });
 
-test("a high-speed impact with a parked car damages the player and signals the impact", () => {
+test("a high-speed impact with a parked car damages the car and injures the driver", () => {
   const parked = PARKED_CARS.find(
     (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
   );
@@ -87,7 +87,6 @@ test("a high-speed impact with a parked car damages the player and signals the i
   assert.equal(session.car.speed, 0);
   assert.ok(session.damage > 0);
   assert.equal(session.injuryImpact, true);
-  assert.ok(session.parkedCrashSound > 0);
 });
 
 test("a gentle bump against a parked car stops without injury or crash damage", () => {
@@ -107,7 +106,6 @@ test("a gentle bump against a parked car stops without injury or crash damage", 
   assert.equal(session.car.speed, 0);
   assert.equal(session.damage, 0);
   assert.equal(session.injuryImpact, false);
-  assert.equal(session.parkedCrashSound, 0);
 });
 
 test("a traffic car separates from a player blocked by a parked car", () => {

@@ -71,8 +71,6 @@ export type CitySession = {
   contact: CrashBody;
   report: CrashReport;
   parkedImpact: ParkedImpact;
-  /** Strongest parked-car impact in joules since the client played its sound. */
-  parkedCrashSound: number;
   slideX: number;
   slideZ: number;
   crashHeat: number;
@@ -139,7 +137,6 @@ export function startCity(
     },
     report: { energy: 0, faultEnergy: 0, witnesses: 0 },
     parkedImpact: { x: 0, z: 0, speed: 0 },
-    parkedCrashSound: 0,
     slideX: 0,
     slideZ: 0,
     crashHeat: 0,
@@ -222,7 +219,6 @@ function recordParkedImpact(s: CitySession, speed: number): void {
   const energy = 0.5 * s.contact.mass * speed * speed;
   s.damage = impactDamage(s.damage, energy);
   if (energy >= 4500) s.injuryImpact = true;
-  if (energy > 500) s.parkedCrashSound = Math.max(s.parkedCrashSound, energy);
 }
 
 function stepCityCollision(s: CitySession, input: CarInput): void {

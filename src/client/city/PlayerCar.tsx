@@ -27,7 +27,6 @@ import {
 import { CITY_AREA } from "../../game/city/layout.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { advance } from "../../game/driving/fixedStep.ts";
-import { playCrashBoom } from "../../audio/worldSounds.ts";
 import { carById, ROAD_CARS } from "../../game/driving/roster.ts";
 import {
   startCity,
@@ -64,11 +63,7 @@ function parkedSession(s: CitySession): ParkedCar {
   };
 }
 
-function publishCrashEffects(s: CitySession): void {
-  if (s.parkedCrashSound > 0) {
-    playCrashBoom(Math.sqrt(s.parkedCrashSound / 45000));
-    s.parkedCrashSound = 0;
-  }
+function publishCrashHeat(s: CitySession): void {
   if (s.injuryImpact) {
     s.injuryImpact = false;
     injuryDesk.onImpact?.();
@@ -153,7 +148,7 @@ export function PlayerCar({
   };
 
   const getOut = (s: CitySession) => {
-    publishCrashEffects(s);
+    publishCrashHeat(s);
     driving.session = null;
     session.current = null;
     releaseControls();
@@ -196,7 +191,7 @@ export function PlayerCar({
           player.walk.target === null,
         ),
       );
-      publishCrashEffects(stopped);
+      publishCrashHeat(stopped);
       if (!stopped.incident) onFootIncident.current = null;
     }
     const g = group.current;
@@ -273,7 +268,7 @@ export function PlayerCar({
       s.fleet = null;
       alpha = advance(s.clock, dt, () => stepSession(s, driving.input));
     }
-    publishCrashEffects(s);
+    publishCrashHeat(s);
     const a = s.prev;
     const b = s.car;
     const x = a.position[0] + (b.position[0] - a.position[0]) * alpha;
