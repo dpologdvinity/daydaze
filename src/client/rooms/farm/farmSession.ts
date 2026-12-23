@@ -26,7 +26,7 @@ type FarmCoins = { farm: FarmSave; coins: number };
 export const farmDesk = createStore<{
   farm: FarmSave;
   coins: number;
-  commit: ((next: FarmCoins) => void) | null;
+  commit: ((next: FarmCoins, coinDelta: number) => void) | null;
 }>({
   farm: createDefaultFarm(),
   coins: 0,
@@ -44,10 +44,10 @@ export function useFarmState() {
   }, []);
 
   const { farm, coins } = desk;
-  const commit = (next: FarmCoins) => {
+  const commit = (next: FarmCoins, previousCoins = coins) => {
     // show it at once; the app's save follows
     farmDesk.set(next);
-    desk.commit?.(next);
+    desk.commit?.(next, next.coins - previousCoins);
   };
 
   const plant = (plotIndex: number, crop: CropId): boolean => {
@@ -74,7 +74,7 @@ export function useFarmState() {
     const current = farmDesk.get();
     const res = harvestPlot(current.farm, plotIndex, Date.now());
     if (!res) return null;
-    commit({ coins: current.coins, farm: res.farm });
+    commit({ coins: current.coins, farm: res.farm }, current.coins);
     doWork("farm-harvest");
     if (res.rare) void playSoundFile("crop-rare", 0.5);
     return { crop: res.crop, yieldCount: res.yieldCount, rare: res.rare };
