@@ -25,6 +25,7 @@ import {
 } from "../../game/reactions.ts";
 import {
   coldRoll,
+  coughInfectionChance,
   npcAngerReaction,
   npcColdSeverity,
   npcCoversSneeze,
@@ -33,7 +34,11 @@ import {
   sneezeInfectionChance,
   SNEEZE_MAX_DIST,
 } from "../../game/cold.ts";
-import { playSneeze, playSneezeBuildUp } from "../../audio/coldSounds.ts";
+import {
+  playCough,
+  playSneeze,
+  playSneezeBuildUp,
+} from "../../audio/coldSounds.ts";
 import {
   coldDesk,
   infectedNpcs,
@@ -181,7 +186,12 @@ function Walker({ index }: { index: number }) {
           coldDesk.onNotice?.(pickSneezeLine("hit", coldRoll()));
           coldDesk.onHitByNpc?.([now.x, now.z], isSickNpc, sev);
         } else if (anger === "annoyed") {
-          coldDesk.onNotice?.(pickSneezeLine("annoyed", coldRoll()));
+          coldDesk.onStartArg?.(
+            "player-sneezed",
+            [now.x, now.z],
+            isSickNpc,
+            sev,
+          );
         }
       }
     }
@@ -211,6 +221,30 @@ function Walker({ index }: { index: number }) {
       nextSneeze.current =
         t + NPC_SNEEZE_MIN_S + ((index * 7) % NPC_SNEEZE_SPAN_S);
       if (isSickNpc) {
+        // Sick walkers sometimes cough instead of sneezing (also spreads germs nearby).
+        if (coldRoll() < (sev === "flu" ? 0.45 : 0.3)) {
+          const dist = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
+          if (dist <= 10) playCough(sev !== "mild", dist);
+          const covered = npcCoversSneeze(coldRoll());
+          if (
+            !covered &&
+            coughInfectionChance({
+              fromPos: [now.x, now.z],
+              fromYaw: now.yaw,
+              toPos: [playerSpot.x, playerSpot.z],
+              targetMasked: coldDesk.cold.masked,
+              sneezerMasked: false,
+            }) > 0
+          ) {
+            coldDesk.onExpose?.({
+              fromPos: [now.x, now.z],
+              fromYaw: now.yaw,
+              sneezerMasked: false,
+              severity: sev,
+            });
+          }
+          return;
+        }
         // some sneezes build up first ("ah... ah..."), the walker stopping
         // in place the whole time
         const build = coldRoll() < 0.4;
@@ -230,13 +264,27 @@ function Walker({ index }: { index: number }) {
       };
       const dist = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
       if (dist <= 10) playSneeze(dist);
+      const covered = npcCoversSneeze(coldRoll());
       coldDesk.onExpose?.({
         fromPos: [now.x, now.z],
         fromYaw: now.yaw,
         // some sick walkers sneeze into a tissue or elbow: nothing spreads
-        sneezerMasked: npcCoversSneeze(coldRoll()),
+        sneezerMasked: covered,
         severity: sev,
       });
+      if (
+        !covered &&
+        !coldDesk.cold.masked &&
+        sneezeInfectionChance({
+          fromPos: [now.x, now.z],
+          fromYaw: now.yaw,
+          toPos: [playerSpot.x, playerSpot.z],
+          targetMasked: false,
+          sneezerMasked: false,
+        }) > 0
+      ) {
+        coldDesk.onStartArg?.("npc-sneezed", [now.x, now.z], true, sev);
+      }
     }
     // knocked down, frozen, staring, or sneezing, she stands; a reaction plays once
     walking.current.speed = now.held || t < holdUntil.current ? 0 : p.speed;

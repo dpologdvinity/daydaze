@@ -1,6 +1,6 @@
 // Moves the player's doll: taps and keys feed a fixed-step walker (see
 // `src/game/walker.ts`) and the drawn pose is interpolated between steps.
-import { coldPaceMultiplier, coldStage } from "../../game/cold.ts";
+import { coldPaceMultiplier, coldStage, coldSway } from "../../game/cold.ts";
 import { isInjured, limpAngle } from "../../game/injury.ts";
 import { coldDesk } from "./cold.ts";
 import { injuryDesk } from "./injury.ts";
@@ -750,7 +750,15 @@ export function PlayerController({
         calm,
         state.clock.elapsedTime,
       );
-      g.current.rotation.set(flip, yaw, limp, "YXZ");
+      const sway = calm
+        ? 0
+        : coldSway(
+            coldDesk.cold,
+            Date.now(),
+            moving && !player.seat,
+            state.clock.elapsedTime,
+          );
+      g.current.rotation.set(flip, yaw, limp + sway, "YXZ");
       if (flip !== 0) {
         const hip = player.seat?.sit ? SEAT : HIP;
         g.current.position.y += hip * (1 - Math.cos(flip));

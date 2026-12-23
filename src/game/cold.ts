@@ -7,8 +7,8 @@ import { turnBetween } from "./walker.ts";
 import { yawTowards, type Vec2 } from "./walk.ts";
 import { spend } from "./wallet.ts";
 
-export type ColdSeverity = "mild" | "severe";
-export type ColdStage = "healthy" | "incubating" | "mild" | "severe";
+export type ColdSeverity = "mild" | "severe" | "flu";
+export type ColdStage = "healthy" | "incubating" | "mild" | "severe" | "flu";
 
 export type ColdSave = {
   /** Wall-clock ms when infected; null when healthy. */
@@ -63,21 +63,28 @@ export const DEFAULT_COLD: ColdSave = {
 
 /** Share of NPCs with a cold in a given hour bucket (~8%, realistic seasonal rate). */
 export const NPC_COLD_CHANCE = 0.08;
+/** Share of sick NPCs whose illness is the flu (much rarer than a cold). */
+export const FLU_SHARE_OF_SICK = 0.18;
 
 /** Realistic droplet reach for a sneeze in meters. */
 export const SNEEZE_MAX_DIST = 2.6;
+/** Shorter droplet reach for an uncovered cough in meters. */
+export const COUGH_MAX_DIST = 1.8;
 /** Half-angle of the forward sneeze spray cone (35 deg each side = 70 deg cone). */
 export const SNEEZE_HALF_ANGLE = (35 * Math.PI) / 180;
 /** Peak infection chance face-to-face at point-blank range (unmasked). */
 export const SNEEZE_PEAK_CHANCE = 0.65;
+/** Peak infection chance for an uncovered cough at point-blank range. */
+export const COUGH_PEAK_CHANCE = 0.4;
 
 /** Incubation window before symptoms appear (wall-clock ms, ~1-3 game days). */
 export const INCUBATION_MIN_MS = 90_000;
 export const INCUBATION_MAX_MS = 180_000;
 
-/** Natural duration of a mild cold (resolves on its own) and a bad cold. */
+/** Natural duration of a mild cold (resolves on its own), bad cold, and flu. */
 export const MILD_COLD_MS = 480_000;
 export const SEVERE_COLD_MS = 1_080_000;
+export const FLU_MS = 1_500_000;
 
 /** Chance a newly caught cold is severe rather than mild. */
 export const SEVERE_COLD_CHANCE = 0.3;
@@ -85,6 +92,7 @@ export const SEVERE_COLD_CHANCE = 0.3;
 /** Typical gap between sneezes while symptomatic (ms). */
 export const SNEEZE_INTERVAL_MILD_MS = 42_000;
 export const SNEEZE_INTERVAL_SEVERE_MS = 15_000;
+export const SNEEZE_INTERVAL_FLU_MS = 11_000;
 
 /** Care tuning. */
 export const MEDICINE_COST = 15;
@@ -107,6 +115,7 @@ export const LOW_ENERGY_PACE = 0.72;
 const HEALTHY_RECOVERY_PER_S = 1.2;
 const MILD_DRAIN_PER_S = 0.55;
 const SEVERE_DRAIN_PER_S = 1.8;
+const FLU_DRAIN_PER_S = 2.6;
 const MOVING_DRAIN_MULT = 1.35;
 const HYDRATED_DRAIN_MULT = 0.65;
 const REST_RECOVERY_PER_S = 3.2;
@@ -151,14 +160,14 @@ export function npcHasCold(npcId: string, hourBucket: number): boolean {
   return hashString(`cold:${npcId}:${hourBucket}`) < NPC_COLD_CHANCE;
 }
 
-/** Deterministic severity for a sick NPC in this hour bucket. */
+/** Deterministic severity for a sick NPC in this hour bucket (rare flu, severe, or mild). */
 export function npcColdSeverity(
   npcId: string,
   hourBucket: number,
 ): ColdSeverity {
-  return hashString(`cold-sev:${npcId}:${hourBucket}`) < SEVERE_COLD_CHANCE
-    ? "severe"
-    : "mild";
+  const r = hashString(`cold-sev:${npcId}:${hourBucket}`);
+  if (r < FLU_SHARE_OF_SICK) return "flu";
+  return r < FLU_SHARE_OF_SICK + SEVERE_COLD_CHANCE ? "severe" : "mild";
 }
 
 /**
@@ -191,6 +200,28 @@ export function sneezeInfectionChance(params: {
   return SNEEZE_PEAK_CHANCE;
 }
 
+/**
+ * Chance (0..1) that an uncovered cough from `fromPos` facing `fromYaw`
+ * infects someone at `toPos`. Shorter reach and lower chance than a sneeze;
+ * masks block it.
+ */
+export function coughInfectionChance(params: {
+  fromPos: Vec2;
+  fromYaw: number;
+  toPos: Vec2;
+  targetMasked: boolean;
+  sneezerMasked: boolean;
+}): number {
+  const base = sneezeInfectionChance(params);
+  if (base <= 0) return 0;
+  const dist = Math.hypot(
+    params.toPos[0] - params.fromPos[0],
+    params.toPos[1] - params.fromPos[1],
+  );
+  if (dist > COUGH_MAX_DIST) return 0;
+  return base * (COUGH_PEAK_CHANCE / SNEEZE_PEAK_CHANCE);
+}
+
 /** Current stage of the player's cold at wall-clock time `now`. */
 export function coldStage(cold: ColdSave, now: number): ColdStage {
   if (
@@ -206,7 +237,7 @@ export function coldStage(cold: ColdSave, now: number): ColdStage {
 
 export function isSick(cold: ColdSave, now: number): boolean {
   const stage = coldStage(cold, now);
-  return stage === "mild" || stage === "severe";
+  return stage === "mild" || stage === "severe" || stage === "flu";
 }
 
 /** True while cold medicine is temporarily suppressing symptoms. */
@@ -233,6 +264,7 @@ export function coldPaceMultiplier(cold: ColdSave, now: number): number {
   }
   if (stage === "mild") mult *= 0.92;
   else if (stage === "severe") mult *= 0.8;
+  else if (stage === "flu") mult *= 0.68;
   return mult;
 }
 
@@ -260,7 +292,11 @@ export function exposeToCold(
       Math.max(0, Math.min(1, incubationRoll)) *
         (INCUBATION_MAX_MS - INCUBATION_MIN_MS);
     const duration =
-      sourceSeverity === "severe" ? SEVERE_COLD_MS : MILD_COLD_MS;
+      sourceSeverity === "flu"
+        ? FLU_MS
+        : sourceSeverity === "severe"
+          ? SEVERE_COLD_MS
+          : MILD_COLD_MS;
     const symptomsAt = now + inc;
     return {
       ...cold,
@@ -274,16 +310,24 @@ export function exposeToCold(
   }
   const exposures = cold.exposures + 1;
   const severity: ColdSeverity =
-    sourceSeverity === "severe" || cold.severity === "severe" || exposures >= 2
-      ? "severe"
-      : "mild";
+    sourceSeverity === "flu" || cold.severity === "flu"
+      ? "flu"
+      : sourceSeverity === "severe" ||
+          cold.severity === "severe" ||
+          exposures >= 2
+        ? "severe"
+        : "mild";
   const symptomsAt =
     stage === "incubating" && cold.symptomsAt !== null
       ? Math.max(now + 10_000, cold.symptomsAt - REPEAT_EXPOSURE_FASTER_MS)
       : cold.symptomsAt;
   const minEnd =
     (symptomsAt ?? now) +
-    (severity === "severe" ? SEVERE_COLD_MS : MILD_COLD_MS);
+    (severity === "flu"
+      ? FLU_MS
+      : severity === "severe"
+        ? SEVERE_COLD_MS
+        : MILD_COLD_MS);
   const endsAt = cold.endsAt !== null ? Math.max(cold.endsAt, minEnd) : minEnd;
   return {
     ...cold,
@@ -300,7 +344,12 @@ export function startColdNow(
   now: number,
   severity: ColdSeverity = "mild",
 ): ColdSave {
-  const duration = severity === "severe" ? SEVERE_COLD_MS : MILD_COLD_MS;
+  const duration =
+    severity === "flu"
+      ? FLU_MS
+      : severity === "severe"
+        ? SEVERE_COLD_MS
+        : MILD_COLD_MS;
   return {
     ...cold,
     infectedAt: now - INCUBATION_MIN_MS,
@@ -318,10 +367,14 @@ export function shouldSneeze(
   random: () => number,
 ): boolean {
   const stage = coldStage(cold, now);
-  if (stage !== "mild" && stage !== "severe") return false;
+  if (stage !== "mild" && stage !== "severe" && stage !== "flu") return false;
   if (cold.passedOut || symptomsSuppressed(cold, now)) return false;
   const base =
-    stage === "severe" ? SNEEZE_INTERVAL_SEVERE_MS : SNEEZE_INTERVAL_MILD_MS;
+    stage === "flu"
+      ? SNEEZE_INTERVAL_FLU_MS
+      : stage === "severe"
+        ? SNEEZE_INTERVAL_SEVERE_MS
+        : SNEEZE_INTERVAL_MILD_MS;
   const last = cold.lastSneezeAt ?? cold.symptomsAt ?? now;
   const elapsed = now - last;
   if (elapsed < base * 0.55) return false;
@@ -413,6 +466,13 @@ export function stepCold(
   if (next.resting || next.passedOut) {
     const rate = opts.inBed ? BED_REST_RECOVERY_PER_S : REST_RECOVERY_PER_S;
     energy = Math.min(100, energy + rate * dt);
+  } else if (stage === "flu") {
+    const hydrated = next.hydratedUntil !== null && next.hydratedUntil > now;
+    const drain =
+      FLU_DRAIN_PER_S *
+      (opts.moving ? MOVING_DRAIN_MULT : 1) *
+      (hydrated ? HYDRATED_DRAIN_MULT : 1);
+    energy = Math.max(0, energy - drain * dt);
   } else if (stage === "severe") {
     const hydrated = next.hydratedUntil !== null && next.hydratedUntil > now;
     const drain =
@@ -432,7 +492,8 @@ export function stepCold(
   }
 
   let { resting, passedOut } = next;
-  if (!passedOut && energy <= 0) {
+  // Only the flu can make you pass out at 0 energy; colds leave you exhausted.
+  if (!passedOut && stage === "flu" && energy <= 0) {
     passedOut = true;
     resting = true;
     event = "passed-out";
@@ -475,7 +536,12 @@ export function takeMedicine(
     coins: left,
     cold: {
       ...cold,
-      severity: cold.severity === "severe" ? "mild" : cold.severity,
+      severity:
+        cold.severity === "flu"
+          ? "severe"
+          : cold.severity === "severe"
+            ? "mild"
+            : cold.severity,
       endsAt,
       energy: Math.min(100, cold.energy + MEDICINE_ENERGY_BOOST),
       lastMedicineAt: now,
@@ -562,6 +628,7 @@ export function setResting(
 export function coldLabel(cold: ColdSave, now: number): string {
   const stage = coldStage(cold, now);
   if (cold.passedOut) return "Passed out";
+  if (stage === "flu") return cold.resting ? "Resting (flu)" : "Flu";
   if (stage === "severe")
     return cold.resting ? "Resting (bad cold)" : "Bad cold";
   if (stage === "mild")
@@ -634,7 +701,7 @@ export function pickSneezeLine(kind: "annoyed" | "hit", roll: number): string {
   return list[idx] ?? list[0];
 }
 
-/** Occasional stumble while walking around with a bad cold. */
+/** Occasional stumble while walking around with a bad cold or the flu. */
 export function shouldStumble(
   cold: ColdSave,
   now: number,
@@ -642,25 +709,57 @@ export function shouldStumble(
   roll: number,
 ): boolean {
   if (!moving || cold.resting || cold.passedOut) return false;
-  if (coldStage(cold, now) !== "severe") return false;
-  return roll < 0.08;
+  const stage = coldStage(cold, now);
+  if (stage === "flu") return roll < 0.18;
+  if (stage === "severe") return roll < 0.08;
+  return false;
 }
 
-/** Droopy/tired eyelids from being sick or low on energy (0..0.6). */
+/** Dizzy body sway angle (radians) for the flu — drunk-like wobble, stronger while moving. */
+export function coldSway(
+  cold: ColdSave,
+  now: number,
+  moving: boolean,
+  seconds: number,
+): number {
+  const stage = coldStage(cold, now);
+  if (stage === "flu") {
+    return (moving ? 0.14 : 0.07) * Math.sin(seconds * 3.1);
+  }
+  if (stage === "severe" && moving) {
+    return 0.045 * Math.sin(seconds * 2.4);
+  }
+  return 0;
+}
+
+/** Droopy/tired eyelids from being sick or low on energy (0..0.7). */
 export function coldHeavyLid(cold: ColdSave, now: number): number {
   const stage = symptomsSuppressed(cold, now)
     ? "healthy"
     : coldStage(cold, now);
-  let lid = stage === "severe" ? 0.42 : stage === "mild" ? 0.22 : 0;
+  let lid =
+    stage === "flu"
+      ? 0.58
+      : stage === "severe"
+        ? 0.42
+        : stage === "mild"
+          ? 0.22
+          : 0;
   if (cold.energy < 40) lid += ((40 - Math.max(0, cold.energy)) / 40) * 0.18;
-  return Math.min(0.6, lid);
+  return Math.min(0.7, lid);
 }
 
-/** Red/watery eye intensity from a cold (0..0.7). Works for all ages. */
+/** Red/watery eye intensity from a cold or flu (0..0.95). Works for all ages. */
 export function coldRedEyes(cold: ColdSave, now: number): number {
   if (symptomsSuppressed(cold, now)) return 0;
   const stage = coldStage(cold, now);
-  return stage === "severe" ? 0.7 : stage === "mild" ? 0.35 : 0;
+  return stage === "flu"
+    ? 0.95
+    : stage === "severe"
+      ? 0.7
+      : stage === "mild"
+        ? 0.35
+        : 0;
 }
 
 function finiteOrNull(v: unknown): number | null {
@@ -670,7 +769,9 @@ function finiteOrNull(v: unknown): number | null {
 export function validateCold(value: unknown): ColdSave {
   if (!isRecord(value)) return DEFAULT_COLD;
   const severity =
-    value.severity === "mild" || value.severity === "severe"
+    value.severity === "mild" ||
+    value.severity === "severe" ||
+    value.severity === "flu"
       ? value.severity
       : null;
   const energy =

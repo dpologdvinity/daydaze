@@ -162,6 +162,13 @@ function ColdSection() {
         <button
           type="button"
           className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugStart?.("flu")}
+        >
+          Flu
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
           onClick={() => coldDesk.onDebugClear?.()}
         >
           Clear
@@ -179,6 +186,15 @@ function ColdSection() {
           onClick={() => simulateSneezeOnPlayer(false)}
         >
           Sneezed on
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() =>
+            coldDesk.onStartArg?.("npc-sneezed", [0, 0], true, "severe")
+          }
+        >
+          Test argue
         </button>
         <button
           type="button"

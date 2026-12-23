@@ -1629,16 +1629,21 @@ function NoseDrip({
       !coldDesk.cold.masked &&
       !symptomsSuppressed(coldDesk.cold, now) &&
       !tissueReady(coldDesk.cold, now) &&
-      (stage === "mild" || stage === "severe");
+      (stage === "mild" || stage === "severe" || stage === "flu");
     if (!show) {
       mesh.visible = false;
       return;
     }
     mesh.visible = true;
-    const period = stage === "severe" ? 1.2 : 2.6;
+    const period = stage === "flu" ? 0.85 : stage === "severe" ? 1.2 : 2.6;
     const phase = (clock.elapsedTime % period) / period;
-    const fall = phase * phase * (stage === "severe" ? 0.045 : 0.022);
-    const size = (stage === "severe" ? 1.15 : 0.85) * (0.5 + 0.5 * phase);
+    const fall =
+      phase *
+      phase *
+      (stage === "flu" ? 0.058 : stage === "severe" ? 0.045 : 0.022);
+    const size =
+      (stage === "flu" ? 1.3 : stage === "severe" ? 1.15 : 0.85) *
+      (0.5 + 0.5 * phase);
     mesh.position.copy(basePos.current).addScaledVector(dirDown.current, fall);
     mesh.scale.set(size * 0.8, size * 1.35, size * 0.8);
   });

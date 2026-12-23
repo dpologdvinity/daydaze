@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  COUGH_MAX_DIST,
   DEFAULT_COLD,
   INCUBATION_MIN_MS,
   MEDICINE_COOLDOWN_MS,
@@ -27,6 +28,8 @@ import {
   coldRedEyes,
   coldRoll,
   coldStage,
+  coldSway,
+  coughInfectionChance,
   drinkForCold,
   exposeToCold,
   markSneezed,
@@ -162,21 +165,21 @@ test("mild cold resolves on its own and faster with care", () => {
   assert.equal(coldStage(done.cold, end + 1000), "healthy");
 });
 
-test("severe cold drains energy and passing out at 0 recovers after resting", () => {
+test("cold never makes you pass out, while flu does at 0 energy and recovers after resting", () => {
   const t0 = 50_000;
-  // Low energy alone does NOT force rest before hitting 0.
-  const low = { ...startColdNow(DEFAULT_COLD, t0, "severe"), energy: 12 };
-  const keptGoing = stepCold(low, t0 + 1000, 1, { moving: true, inBed: false });
-  assert.equal(keptGoing.event, null);
-  assert.equal(keptGoing.cold.resting, false);
-  assert.equal(keptGoing.cold.passedOut, false);
+  // Severe cold even at 0 energy does NOT pass out.
+  const severeOut = { ...startColdNow(DEFAULT_COLD, t0, "severe"), energy: 0 };
+  const stillUp = stepCold(severeOut, t0 + 1000, 1, {
+    moving: true,
+    inBed: false,
+  });
+  assert.equal(stillUp.event, null);
+  assert.equal(stillUp.cold.passedOut, false);
+  assert.equal(stillUp.cold.resting, false);
 
-  // Running out of energy (0) causes pass-out.
-  const almostOut = {
-    ...startColdNow(DEFAULT_COLD, t0, "severe"),
-    energy: 0.5,
-  };
-  const out = stepCold(almostOut, t0 + 1000, 1, {
+  // Flu hitting 0 energy DOES pass out.
+  const fluAlmostOut = { ...startColdNow(DEFAULT_COLD, t0, "flu"), energy: 0.5 };
+  const out = stepCold(fluAlmostOut, t0 + 1000, 1, {
     moving: false,
     inBed: false,
   });
@@ -203,6 +206,52 @@ test("severe cold drains energy and passing out at 0 recovers after resting", ()
   assert.equal(woke, true);
   assert.equal(cur.passedOut, false);
   assert.ok(cur.energy >= WAKE_ENERGY);
+
+  // Flu is visibly stronger than a severe cold: sway, pace, eyes, medicine step-down.
+  const flu = startColdNow(DEFAULT_COLD, t0, "flu");
+  const severe = startColdNow(DEFAULT_COLD, t0, "severe");
+  assert.ok(coldSway(flu, t0, true, 0.5) !== 0);
+  assert.ok(
+    Math.abs(coldSway(flu, t0, true, 0.5)) >
+      Math.abs(coldSway(severe, t0, true, 0.5)),
+  );
+  assert.ok(coldPaceMultiplier(flu, t0) < coldPaceMultiplier(severe, t0));
+  assert.ok(coldRedEyes(flu, t0) > coldRedEyes(severe, t0));
+  assert.equal(coldLabel(flu, t0), "Flu");
+  assert.equal(validateCold({ severity: "flu" }).severity, "flu");
+  const med = takeMedicine(flu, t0, 100);
+  assert.equal(med?.cold.severity, "severe");
+
+  // Cough spreads germs at shorter range than a sneeze and respects masks.
+  assert.ok(
+    coughInfectionChance({
+      fromPos: [0, 0],
+      fromYaw: 0,
+      toPos: [0, 0.8],
+      targetMasked: false,
+      sneezerMasked: false,
+    }) > 0,
+  );
+  assert.equal(
+    coughInfectionChance({
+      fromPos: [0, 0],
+      fromYaw: 0,
+      toPos: [0, COUGH_MAX_DIST + 0.3],
+      targetMasked: false,
+      sneezerMasked: false,
+    }),
+    0,
+  );
+  assert.equal(
+    coughInfectionChance({
+      fromPos: [0, 0],
+      fromYaw: 0,
+      toPos: [0, 0.8],
+      targetMasked: true,
+      sneezerMasked: false,
+    }),
+    0,
+  );
 });
 
 test("npc anger escalation, handwritten sneeze lines, and severe-cold stumbling", () => {
