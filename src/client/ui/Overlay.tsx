@@ -10,7 +10,6 @@ import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
 import { LadderPanel, TitlePicker } from "./Progression.tsx";
 import { VenueCard } from "./VenueCard.tsx";
-import { WeeklyBoards } from "./WeeklyBoards.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
 import { InviteButton } from "../net/InviteButton.tsx";
@@ -19,7 +18,6 @@ import { type Look, type Mood, type SwimLook } from "../../game/look.ts";
 import type { DanceMoveId, Holds } from "../../game/dance/moves.ts";
 import { type Intensity } from "../../game/effects/buzz.ts";
 import type { Graphics } from "../../game/graphics.ts";
-import { CarPicker } from "../city/CarPicker.tsx";
 import { driving } from "../world/driving.ts";
 import { collectionsBook } from "./Collections.tsx";
 import { openStreak } from "./Streak.tsx";
@@ -49,9 +47,8 @@ import type { MinigameId } from "../../game/hotspots.ts";
 import { VIEWS, type View } from "../world/CameraRig.tsx";
 import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
-import { ShopPanel } from "./ShopPanel.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
-import { openShop } from "./shopRequest.ts";
+import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
 import { takePhoto } from "../world/Photo.tsx";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
 import {
@@ -79,12 +76,21 @@ import { seatRequest } from "../world/Seats.tsx";
 import { NEIGHBORHOOD_NAMES, useNeighborhood, useVenue } from "../city/here.ts";
 import { FoodHud } from "./phone/FoodHud.tsx";
 import { Segmented } from "./controls.tsx";
-import { VenueGames } from "./Minigames.tsx";
+import { VenueGames } from "./VenueGames.tsx";
 import { friends } from "../net/friends.ts";
 import { ONLINE } from "../net/online.ts";
 
 // Panels only some rooms show, loaded with first use so the first load stays
 // small; each renders inside a Suspense that shows nothing meanwhile.
+const ShopPanel = lazy(() =>
+  import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
+);
+const WeeklyBoards = lazy(() =>
+  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
+);
+const CarPicker = lazy(() =>
+  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
+);
 const ElPanel = lazy(() =>
   import("../city/ElPanel.tsx").then((m) => ({ default: m.ElPanel })),
 );
@@ -420,6 +426,7 @@ export function Overlay({
 }) {
   const marketClosed = useServiceStatus(room === "market" ? "market" : null);
   const neighborhood = useNeighborhood();
+  const { open: shopOpen } = shopRequest.use();
   // inside a walk-in venue's shell, its panels, HUD and games show as in its
   // own room; `room` stays the transport room for city-only UI
   const venue = useVenue(room);
@@ -543,16 +550,20 @@ export function Overlay({
         )}
       </Dressing>
 
-      <ShopPanel
-        coins={coins}
-        wardrobe={wardrobe}
-        look={look}
-        setLook={setLook}
-        onBuy={onBuy}
-        crime={crime}
-        onSteal={onSteal}
-        onCaught={onCaught}
-      />
+      {shopOpen && (
+        <LazyPanel onContinue={closeShop}>
+          <ShopPanel
+            coins={coins}
+            wardrobe={wardrobe}
+            look={look}
+            setLook={setLook}
+            onBuy={onBuy}
+            crime={crime}
+            onSteal={onSteal}
+            onCaught={onCaught}
+          />
+        </LazyPanel>
+      )}
       <RoomPanel room={venue} />
       {room === "city" && <FuelStop coins={coins} onSpend={onSpend} />}
       {room === "city" && (
@@ -837,7 +848,9 @@ export function Overlay({
             }
           >
             <LadderPanel progression={progression} shifts={shifts} />
-            <WeeklyBoards />
+            <LazyPanel>
+              <WeeklyBoards />
+            </LazyPanel>
             <div className="game-menu-items" role="group" aria-label="Game">
               <button
                 type="button"
@@ -939,7 +952,9 @@ export function Overlay({
             </div>
             <InviteButton />
             {room === "city" && (
-              <CarPicker car={car} garage={garage} onChange={setCar} />
+              <LazyPanel>
+                <CarPicker car={car} garage={garage} onChange={setCar} />
+              </LazyPanel>
             )}
           </GameMenu>
         </div>

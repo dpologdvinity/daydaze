@@ -86,15 +86,12 @@ import {
 } from "../game/save.ts";
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
-import { CityJoystick } from "./city/CityJoystick.tsx";
 import { failCourier } from "../game/city/courier.ts";
-import { CityNews } from "./city/CityNews.tsx";
 import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
-import { GameOverlay } from "./ui/Minigames.tsx";
 import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
 import { LoadingVeil } from "./ui/LoadingVeil.tsx";
@@ -185,6 +182,15 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const GameOverlay = lazy(() =>
+  import("./ui/Minigames.tsx").then((m) => ({ default: m.GameOverlay })),
+);
+const CityNews = lazy(() =>
+  import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
+);
+const CityJoystick = lazy(() =>
+  import("./city/CityJoystick.tsx").then((m) => ({ default: m.CityJoystick })),
+);
 const InjuryHud = lazy(() =>
   import("./ui/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
 );
@@ -1063,7 +1069,11 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "city" && <CityNews />}
+        {here.room === "city" && (
+          <LazyPanel>
+            <CityNews />
+          </LazyPanel>
+        )}
         {(here.room === "hospital" || save.injury.endsAt !== null) && (
           <LazyPanel>
             <InjuryHud
@@ -1276,7 +1286,11 @@ export function App() {
             <ArrestSequence onDone={finishArrest} />
           </LazyPanel>
         )}
-        {here.room === "city" && touch && <CityJoystick />}
+        {here.room === "city" && touch && (
+          <LazyPanel>
+            <CityJoystick />
+          </LazyPanel>
+        )}
         <ChatBar
           onSay={(text) => {
             const at = Date.now();
