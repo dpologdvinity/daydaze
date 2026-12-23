@@ -740,6 +740,38 @@ test("smoke sets for broad files skip per-room draw-call budget tests", () => {
   );
 });
 
+test("tagged tests in a smoke area override reach ranking when present", () => {
+  const map: TestMapEntry[] = [
+    {
+      title: "closet eyeliner test @avatar",
+      files: ["src/client/avatar/human/faceCanvas.ts"],
+    },
+    {
+      title: "unrelated room with many assets",
+      files: [
+        "src/client/avatar/human/faceCanvas.ts",
+        "public/models/doll/a.glb",
+        "public/closet/b.webp",
+      ],
+    },
+  ];
+  const lines: string[] = [];
+  const pick = selectTests(
+    ["src/client/avatar/human/faceCanvas.ts"],
+    map,
+    none,
+    false,
+    { smoke: true, log: (l) => lines.push(l) },
+  );
+  assert.deepEqual(pick, {
+    kind: "some",
+    titles: ["closet eyeliner test @avatar"],
+  });
+  assert.ok(
+    lines.some((l) => l.includes("avatar tag (@avatar) set of 1 tests")),
+  );
+});
+
 test("broad avatar, look, and net changes run their bounded smoke sets instead of the full suite", () => {
   const map: TestMapEntry[] = Array.from({ length: 40 }, (_, i) => ({
     title: `t${String(i).padStart(2, "0")}`,
