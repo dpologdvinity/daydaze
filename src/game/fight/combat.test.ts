@@ -63,3 +63,19 @@ test("online sparring gives the defender time to react to a network cue", () => 
   const guard = chooseMove(jab, 1, "guard", 350);
   assert.equal(stepFight(guard, 600).fighters[1].blocks, 1);
 });
+
+test("both peers resolve the same committed attack even if their current positions disagree", () => {
+  for (const inRange of [true, false]) {
+    const jab = chooseMove(
+      beginFight(0, "sparring", true),
+      0,
+      "jab",
+      0,
+      inRange,
+    );
+    const near = stepFight(jab, 600, true);
+    const far = stepFight(jab, 600, false);
+    assert.deepEqual(near, far);
+    assert.equal(near.fighters[1].hit, inRange ? 1 : 0);
+  }
+});
