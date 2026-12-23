@@ -9,7 +9,7 @@
 // their copyright in 1996 for 95 years from publication, and that has run out
 // for everything published in 1929 or earlier.
 
-import type { KaraokeSong } from "../karaokeTypes.ts";
+import type { KaraokeSong } from "../karaoke/karaokeTypes.ts";
 
 export const DANZON: readonly KaraokeSong[] = [
   // source: https://gallica.bnf.fr/ark:/12148/bpt6k872284r (also on Wikimedia Commons)

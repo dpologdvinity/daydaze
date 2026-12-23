@@ -62,7 +62,7 @@ env:
   # The required checks a PR needs before it is ready for the train. Must
   # match the required status checks in main's branch protection, except
   # `merge-train` itself (the tick posts that one).
-  REQUIRED_CHECKS: setup,lint,test,build,browser (1),browser (2),browser (3),browser (4),minigames,screenshot-review
+  REQUIRED_CHECKS: lint,test,build,minigames,screenshot-review,browser-tests
 jobs:
   plan:
     # The 5-minute tick only matters once the train is live; until then the

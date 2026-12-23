@@ -10,6 +10,7 @@ import {
 } from "../appearanceSettings.ts";
 import { useGLTF, useTexture } from "@react-three/drei";
 import { afterSceneReady } from "../../world/ready.ts";
+import { isJumpClip } from "../../world/jump.ts";
 import {
   useFrame,
   useThree,
@@ -52,6 +53,7 @@ import {
   encodeFace,
   decodeFace,
   bodyOf,
+  hairModelOf,
   modelSuffix,
   limbsOf,
   LIMB_SPOTS,
@@ -62,6 +64,8 @@ import {
   encodeMakeup,
   type Face,
   makeupOf,
+  LASH_COLORS,
+  isColor,
   type Look,
   shoesOf,
   SHOES,
@@ -128,12 +132,13 @@ import { ScubaGear } from "./ScubaGear.tsx";
 import {
   acquireFace,
   acquireIris,
+  acquireLashes,
   IRIS_R,
   PUPIL_R,
   readMarks,
   releaseFace,
   releaseIris,
-  sharedLashes,
+  releaseLashes,
 } from "./faceCanvas.ts";
 import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
 import { takeTucks, TuckField, type Tucks } from "./tucks.ts";
@@ -153,7 +158,9 @@ import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { setData } from "../../world/dataset.ts";
 import { isDollReady } from "./dollReady.ts";
 import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
+import { hairDye } from "./hairDye.ts";
 import { keptNormal, type KeptNormal } from "./hairNormal.ts";
+import { dyeSourceHair } from "./sourceHairDye.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -281,6 +288,10 @@ export type WalkState = {
   hurry?: boolean;
   /** Counts jumps: each new count plays the jump clip. */
   jump?: number;
+  /** Which baked jump clip to play for the latest jump (default "jump"). */
+  jumpClip?: "jump" | "jump-run" | "jump-sprint";
+  /** True when a standing jump should cancel if she walks off (default true). */
+  jumpStay?: boolean;
   /** A reaction (a flinch, a trip): each new `n` plays the baked clip `id`
    * once, where she stands (game/reactions.ts). */
   react?: { id: string; n: number };
@@ -328,11 +339,6 @@ type Props = {
 
 /** The part files a look wears, by kind. */
 // salon styles wear the closest 3D hair until they get models of their own
-const HAIR: Partial<Record<Look["hairStyle"], string>> = {
-  "sleek-bob": "bob",
-  "curl-cloud": "mid-curly",
-};
-
 export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
   // a man wears the parts fitted to the man's body
   const m = modelSuffix(look);
@@ -377,7 +383,7 @@ export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
     hair:
       look.hairStyle === "bald" || (!swim && !bare && wear.hat)
         ? null
-        : `${MODELS}/hair-${HAIR[look.hairStyle] ?? look.hairStyle}${m}.glb`,
+        : `${MODELS}/hair-${hairModelOf(look.hairStyle)}${m}.glb`,
     garments,
     shoes: swim || bare ? null : `${MODELS}/shoes-${shoesOf(look)}${m}.glb`,
     tucks: [
@@ -583,7 +589,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     );
     const lashes = new THREE.MeshStandardMaterial({
       color: "#0d0609",
-      map: sharedLashes(),
+      // until the lash-style effect runs; natural stays cached
+      map: acquireLashes("natural"),
       alphaTest: 0.4,
       // under MSAA each strand's edge resolves to partial coverage instead
       // of a stair-stepped cutout (three sharpens alpha around alphaTest)
@@ -719,6 +726,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       anchors: readAnchors(meta),
       restInverse,
       skin,
+      lashes,
       eye,
       pupil,
       redness,
@@ -748,6 +756,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     body: build,
     face: faceCode,
     browColor,
+    browTune,
   } = look;
   // the man's clip file loads only once a man is in the scene
   useEffect(() => {
@@ -778,6 +787,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         body: build,
         face: faceCode,
         browColor,
+        browTune,
       },
       marks,
       body.key,
@@ -812,6 +822,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     build,
     faceCode,
     browColor,
+    browTune,
     invalidate,
   ]);
   useEffect(() => {
@@ -820,6 +831,18 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     invalidate();
     return () => releaseIris(eyeColor);
   }, [body, eyeColor, invalidate]);
+  const { lashes: lashStyle, lashColor } = makeupOf({ makeup });
+  useEffect(() => {
+    body.lashes.map = acquireLashes(lashStyle);
+    body.lashes.color.set(
+      isColor(lashColor)
+        ? lashColor
+        : (LASH_COLORS.find((c) => c.id === lashColor)?.swatch ?? "#0d0609"),
+    );
+    body.lashes.needsUpdate = true;
+    invalidate();
+    return () => releaseLashes(lashStyle);
+  }, [body, lashStyle, lashColor, invalidate]);
   return body;
 }
 
@@ -951,17 +974,10 @@ function hairMaterial(
   // hair over the back is seen edge-on: without anisotropic filtering the
   // blurred mip's alpha breaks into specks at the cut-out threshold
   if (map) map.anisotropy = 8;
-  // no hair is truly black: in daylight it is a very dark warm brown, and
-  // pure black would swallow every strand and highlight, so the darkest
-  // dyes are lifted to that floor
-  const base = new THREE.Color(color);
-  const hsl = { h: 0, s: 0, l: 0 };
-  base.getHSL(hsl);
-  if (hsl.l < 0.1) base.setHSL(0.07, 0.6, 0.08);
   const material = new THREE.MeshStandardMaterial({
     map,
     ...normal,
-    color: base,
+    color: hairDye(color),
     vertexColors: shaded,
     // the shine comes from the bands; the base lighting stays soft (the
     // noon sun is 8: at 0.5 its own highlight silvered dark hair)
@@ -1442,6 +1458,16 @@ function buildPart(
     scene.traverse((o) => {
       if (isSkinnedMesh(o)) meshes.push(o);
     });
+    const sourceColor = meshes
+      .map((mesh): unknown =>
+        mesh.material instanceof THREE.MeshStandardMaterial
+          ? mesh.material.userData.hair_source_color
+          : undefined,
+      )
+      .find(
+        (value): value is string =>
+          typeof value === "string" && /^#[0-9a-f]{6}$/.test(value),
+      );
     const group = new THREE.Group();
     const materials: THREE.Material[] = [];
     let lift = 0;
@@ -1464,6 +1490,7 @@ function buildPart(
         src.material instanceof THREE.MeshStandardMaterial
           ? src.material
           : null;
+      const sourceHair = old?.name.startsWith("hair_original_");
       const hasShade = Boolean(src.geometry.getAttribute("color"));
       // a pack style's scalp cap is its own material (pack_hair.py): its
       // polygons are big and its UVs arbitrary, so strand shine on it
@@ -1477,6 +1504,7 @@ function buildPart(
       const g = src.geometry;
       if (
         tint.kind === "hair" &&
+        !sourceHair &&
         strands &&
         cutout &&
         old?.map &&
@@ -1507,42 +1535,52 @@ function buildPart(
       // a hairstyle's bow or hair tie is dyed apart from the hair
       const tie = tint.kind === "hair" && Boolean(old?.name.endsWith("_tie"));
       const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
-      const mat = tie
-        ? new THREE.MeshStandardMaterial({
-            color: tint.tie ?? tint.color,
-            roughness: 0.55,
-          })
-        : tint.kind === "hair"
-          ? hairMaterial(
-              tint.color,
-              old?.map ?? null,
-              hasShade,
-              rich,
-              cutout,
-              strands,
-              keptNormal(old),
-            )
-          : hardware
-            ? new THREE.MeshStandardMaterial(hardware)
-            : new THREE.MeshStandardMaterial({
-                map: old?.map ?? null,
-                color: tint.kind === "keep" ? "#ffffff" : tint.color,
-                roughness: tint.kind === "gloss" ? 0.22 : 0.8,
-                ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
-                ...(tint.kind === "cloth" && maps
-                  ? fabricLook(maps)
-                  : undefined),
-                ...(tint.kind === "sheer"
-                  ? { transparent: true, opacity: 0.4, depthWrite: false }
-                  : undefined),
-                ...(tint.kind === "fishnet"
-                  ? {
-                      alphaMap: tint.alphaMap ?? null,
-                      alphaTest: 0.35,
-                      alphaToCoverage: true,
-                    }
-                  : undefined),
-              });
+      const mat =
+        tie
+          ? new THREE.MeshStandardMaterial({ color: tint.tie ?? tint.color, roughness: 0.55 })
+          : tint.kind === "hair" && old && sourceHair
+          ? old.clone()
+          : tint.kind === "hair"
+            ? hairMaterial(
+                tint.color === "original" && sourceColor
+                  ? sourceColor
+                  : tint.color,
+                old?.map ?? null,
+                hasShade,
+                rich,
+                cutout,
+                strands,
+                keptNormal(old),
+              )
+            : hardware
+              ? new THREE.MeshStandardMaterial(hardware)
+              : new THREE.MeshStandardMaterial({
+                  map: old?.map ?? null,
+                  color: tint.kind === "keep" ? "#ffffff" : tint.color,
+                  roughness: tint.kind === "gloss" ? 0.22 : 0.8,
+                  ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
+                  ...(tint.kind === "cloth" && maps
+                    ? fabricLook(maps)
+                    : undefined),
+                  ...(tint.kind === "sheer"
+                    ? { transparent: true, opacity: 0.4, depthWrite: false }
+                    : undefined),
+                  ...(tint.kind === "fishnet"
+                    ? {
+                        alphaMap: tint.alphaMap ?? null,
+                        alphaTest: 0.35,
+                        alphaToCoverage: true,
+                      }
+                    : undefined),
+                });
+      if (
+        tint.kind === "hair" &&
+        !tie &&
+        sourceHair &&
+        mat instanceof THREE.MeshStandardMaterial
+      ) {
+        dyeSourceHair(mat, tint.color);
+      }
       if (maps && mat instanceof THREE.MeshStandardMaterial && !hardware)
         keepDetail(mat, old?.map ?? null);
       materials.push(mat);
@@ -2046,9 +2084,10 @@ export function HumanDoll({
       yaw: walk?.current.yaw,
       hurry: walk?.current.hurry === true,
       man: body.key !== "",
-      // not while a held mood (dancing, posing, a pair's placing) owns her
+      // not while a held mood (dancing, posing, a pair's placing) or jump owns her
       busy:
         a.trans !== null ||
+        (isJumpClip(a.run?.id) && now < (a.run?.until ?? 0)) ||
         gait.seated ||
         afloatNow ||
         posture === "sit" ||
@@ -2070,19 +2109,21 @@ export function HumanDoll({
     moving: boolean,
     clips: ReturnType<typeof clipsFor>,
   ) {
-    // a jump plays the whole clip, in place: walking off ends it
+    // a standing Space jump cancels if she walks off; moving jumps play through
     const jumps = walk?.current.jump ?? 0;
     if (a.jumped < 0) a.jumped = jumps;
     else if (jumps !== a.jumped) {
       a.jumped = jumps;
-      const jump = clipOf("jump");
-      if (jump && clips?.has("jump"))
+      const wanted = walk?.current.jumpClip ?? "jump";
+      const jumpId = clips?.has(wanted) ? wanted : "jump";
+      const jump = clipOf(jumpId);
+      if (jump && clips?.has(jumpId))
         a.run = {
-          id: "jump",
+          id: jumpId,
           until: now + jump.period,
           rate: 1,
-          fade: 0.15,
-          stay: true,
+          fade: 0.12,
+          stay: walk?.current.jumpStay ?? true,
         };
     }
     // a reaction (a flinch, a trip) plays its clip once, wherever she is

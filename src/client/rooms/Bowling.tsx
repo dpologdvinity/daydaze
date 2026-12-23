@@ -102,12 +102,12 @@ const MAPLE = surface("wood_floor", {
 });
 const WALL = surface("concrete_wall_008", {
   scale: 0.5,
-  color: "#241a3c",
+  color: "#3a2c58",
   roughness: 0.9,
 });
 const LAMINATE = surface("wood_veneer", {
   scale: 1.5,
-  color: "#34283c",
+  color: "#5a4868",
   roughness: 0.4,
 });
 const RETURN = surface("plastic", {
@@ -794,7 +794,7 @@ export function Bowling({ onPick }: { onPick: PickHandler }) {
     <>
       <color attach="background" args={["#05030c"]} />
       <fog attach="fog" args={["#10061e", 14, 40]} />
-      <hemisphereLight args={["#7a4dff", "#2a0a40", 0.3]} />
+      <hemisphereLight args={["#7a4dff", "#2a0a40", 0.9]} />
       <pointLight
         position={[0, 3.2, 6]}
         color="#ffb0e0"

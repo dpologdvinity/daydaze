@@ -12,7 +12,12 @@
 // are the dev lineup page's (lineupShot below) and take the same tokens.
 import { appendFileSync, readdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { DEFAULT_LOOK } from "../src/game/look.ts";
+import {
+  DEFAULT_FACE,
+  DEFAULT_LOOK,
+  encodeFace,
+  type Face,
+} from "../src/game/look.ts";
 import { GARMENTS } from "../src/game/wardrobe.ts";
 import { createDefaultSave, serializeSave } from "../src/game/save.ts";
 import { SEATS, homeSeats } from "../src/game/seats.ts";
@@ -261,6 +266,74 @@ function inviteShot(
       await expect(page.getByRole("region", { name: panel })).toBeVisible({
         timeout: 60_000,
       });
+    },
+  };
+}
+
+/** The adult grow station has both its mature and young plant visible. */
+function growShot(name: string, quality: "low" | "high", cam: string) {
+  return {
+    name,
+    query: `room=apartment&adult=1&quality=${quality}&cam=${cam}`,
+    act: async (page: Page) => {
+      await page.evaluate(() => {
+        const then = Date.now() - 120_000;
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            grow: [
+              {
+                strain: "hybrid",
+                plantedAt: then,
+                firstWaterAt: then,
+                wateredAt: then,
+              },
+              {
+                strain: "sativa",
+                plantedAt: then,
+                firstWaterAt: null,
+                wateredAt: null,
+              },
+            ],
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Grow garden", exact: true })
+        .click();
+      const detailed = quality === "high" || name === "apartment-grow-close";
+      await page.waitForFunction(
+        (expected) => {
+          const probe: unknown = Reflect.get(window, "__dd");
+          if (typeof probe !== "object" || !probe) return false;
+          const scene: unknown = Reflect.get(probe, "scene");
+          if (typeof scene !== "object" || !scene) return false;
+          const getObject: unknown = Reflect.get(scene, "getObjectByName");
+          if (typeof getObject !== "function") return false;
+          const name = expected
+            ? "home-grow-mature-high"
+            : "home-grow-mature-low";
+          const plant: unknown = Reflect.apply(getObject, scene, [name]);
+          const model: unknown = Reflect.apply(getObject, scene, [
+            `${name}-model`,
+          ]);
+          const high: unknown = Reflect.apply(getObject, scene, [
+            "home-grow-mature-high",
+          ]);
+          return (
+            typeof plant === "object" &&
+            plant !== null &&
+            typeof model === "object" &&
+            model !== null &&
+            Reflect.get(plant, "visible") === true &&
+            (expected || !high)
+          );
+        },
+        detailed,
+        { timeout: 150_000 },
+      );
     },
   };
 }
@@ -1395,6 +1468,9 @@ const SHOTS: {
       }
     },
   },
+  growShot("apartment-grow", "low", "1.5,2.45,1.4,3.2,2.25,-2.2"),
+  growShot("apartment-grow-close", "low", "2.7,2.55,-0.5,3.4,2.5,-2.2"),
+  growShot("apartment-grow-high", "high", "1.5,2.45,1.4,3.2,2.25,-2.2"),
   homeShot("apartment-furnished", [
     at("plant", 0, 0),
     at("tv", 1, 0),
@@ -1714,6 +1790,23 @@ const SHOTS: {
     },
   },
   {
+    // game-show night: the wheel and Buzzer & Wheel prize card after cashing out
+    name: "game-show-night-payout",
+    query: "room=hotel-rooftop&night=game-show-night&quality=low&time=23:30",
+    act: async (page: Page) => {
+      await avatarReady(page);
+      await page
+        .getByRole("button", { name: "Play Buzzer & Wheel with the host" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Buzzer & Wheel" });
+      await expect(dialog).toBeVisible({ timeout: 120_000 });
+      await dialog.getByRole("button", { name: "Play" }).click();
+      await dialog.getByRole("button", { name: "Buzz in!" }).click();
+      await dialog.locator(".gs-answer").first().click();
+      await dialog.getByRole("button", { name: "Collect and leave" }).click();
+    },
+  },
+  {
     // trivia night: the hosted round open, the host's welcome and a first answer
     name: "trivia-night-round",
     query: "room=skate-diner&night=trivia-night&quality=low&time=23:30",
@@ -1811,7 +1904,10 @@ const SHOTS: {
   { name: "la-noche", query: "room=la-noche" },
   { name: "mini-golf", query: "room=mini-golf" },
   { name: "dome", query: "room=dome" },
-  { name: "kamayan-hall", query: "room=kamayan-hall" },
+  {
+    name: "kamayan-hall",
+    query: "room=kamayan-hall&time=12:00&date=2026-12-23",
+  },
   // indoor windows follow ?time= (issue #110): the same room at noon and at night
   {
     name: "window-sky-apartment-noon",
@@ -1829,7 +1925,7 @@ const SHOTS: {
     name: "window-sky-kamayan-night",
     query: "room=kamayan-hall&time=23:00&cam=0,1.7,1,0,2,-6",
   },
-  { name: "galleria", query: "room=galleria" },
+  { name: "galleria", query: "room=galleria&time=12:00&date=2026-12-23" },
   // the atrium's runway arch and halo pedestals (Meshy), from the concourse
   {
     name: "galleria-arch",
@@ -1982,11 +2078,11 @@ const SHOTS: {
       await page.waitForTimeout(6_000);
     },
   },
-  { name: "skate-diner", query: "room=skate-diner" },
+  { name: "skate-diner", query: "room=skate-diner&time=12:00&date=2026-12-23" },
   { name: "museum", query: "room=museum" },
-  { name: "salon", query: "room=salon" },
+  { name: "salon", query: "room=salon&time=12:00&date=2026-12-23" },
   { name: "laser-tag", query: "room=laser-tag" },
-  { name: "market", query: "room=market" },
+  { name: "market", query: "room=market&time=12:00&date=2026-12-23" },
   {
     name: "vending-menu",
     query: "room=market&at=7,-2.8",
@@ -2033,7 +2129,7 @@ const SHOTS: {
   { name: "forest-top", query: "room=forest&cam=0,26,8,0,0,-4" },
   { name: "forest-creek", query: "room=forest&cam=2,7,-4,1,0,-14" },
   { name: "forest-lookout", query: "room=forest&cam=7,3.4,-34,7,1.6,-46" },
-  { name: "dealership", query: "room=dealership" },
+  { name: "dealership", query: "room=dealership&time=12:00&date=2026-12-23" },
   // the two unbadged showpieces on their plinths, from the aisle
   {
     name: "dealership-saloon",
@@ -2050,7 +2146,7 @@ const SHOTS: {
     name: "jazz-club-seated",
     query: "room=jazz-club&cam=-1,1.5,3,0.5,1.6,-7",
   },
-  { name: "vinyl-vault", query: "room=vinyl-vault" },
+  { name: "vinyl-vault", query: "room=vinyl-vault&time=12:00&date=2026-12-23" },
   // the sound crown (Meshy) arching behind the counter's clerk, from the shop floor
   {
     name: "vinyl-vault-crown",
@@ -2067,13 +2163,19 @@ const SHOTS: {
     query: "room=back-room&cam=-3,3,-3,-6.3,1,5.5",
   },
   { name: "tiki-bar", query: "room=tiki-bar" },
-  { name: "thrift-temple", query: "room=thrift-temple" },
+  {
+    name: "thrift-temple",
+    query: "room=thrift-temple&time=12:00&date=2026-12-23",
+  },
   // the Orchid Rail on the back wall, seen along the aisle between the round rack and the long rails
   {
     name: "thrift-temple-rail",
     query: "room=thrift-temple&quality=low&cam=3.4,1.7,-2.2,3.6,1.0,-7.3",
   },
-  { name: "espresso-lab", query: "room=espresso-lab" },
+  {
+    name: "espresso-lab",
+    query: "room=espresso-lab&time=12:00&date=2026-12-23",
+  },
   // the Meshy roaster on the back counter, over the bar from the cafe floor
   {
     name: "espresso-lab-roaster",
@@ -2083,7 +2185,7 @@ const SHOTS: {
   // ends after eight and the panel shows the pay slip (game/shifts.ts)
   {
     name: "barista-pay-slip",
-    query: "room=espresso-lab",
+    query: "room=espresso-lab&time=12:00&date=2026-12-23",
     act: async (page) => {
       const panel = page.getByRole("region", { name: "Barista station" });
       await panel
@@ -2098,7 +2200,7 @@ const SHOTS: {
   // the slip adds the promotion line (game/careers.ts)
   {
     name: "barista-promotion",
-    query: "room=espresso-lab",
+    query: "room=espresso-lab&time=12:00&date=2026-12-23",
     act: async (page) => {
       await page.evaluate(() => {
         const key = "daydaze-save-v1";
@@ -2204,14 +2306,14 @@ const SHOTS: {
     },
   },
   { name: "hotel-rooftop", query: "room=hotel-rooftop" },
-  { name: "bookshop", query: "room=bookshop" },
-  { name: "patisserie", query: "room=patisserie" },
+  { name: "bookshop", query: "room=bookshop&time=12:00&date=2026-12-23" },
+  { name: "patisserie", query: "room=patisserie&time=12:00&date=2026-12-23" },
   {
     name: "patisserie-case",
     query: "room=patisserie&cam=-2,2.0,-0.6,-1,0.95,-4",
   },
   { name: "clay-day", query: "room=pottery" },
-  { name: "florist", query: "room=florist" },
+  { name: "florist", query: "room=florist&time=12:00&date=2026-12-23" },
   // the Night-Bloom Fan on the counter, seen from where a shopper stands
   {
     name: "florist-fan",
@@ -2313,12 +2415,20 @@ const SHOTS: {
     name: "video-store-moon",
     query: "room=video-store&quality=low&cam=1.6,2.3,5.7,-2.0,0.9,1.9",
   },
-  { name: "green-haze", query: "room=green-haze&adult=1" },
-  { name: "piercing", query: "room=piercing" },
+  {
+    name: "green-haze",
+    query: "room=green-haze&adult=1&time=12:00&date=2026-12-23",
+  },
+  {
+    name: "green-haze-stock",
+    query:
+      "room=green-haze&adult=1&time=12:00&date=2026-12-23&quality=high&cam=-2.9,2.6,-0.9,-4.8,1.1,-3.8",
+  },
+  { name: "piercing", query: "room=piercing&time=12:00&date=2026-12-23" },
   // the jewelry case tab: a spot picked, the Earlobes' pieces with prices
   {
     name: "jewelry-counter",
-    query: "room=piercing",
+    query: "room=piercing&time=12:00&date=2026-12-23",
     live: true,
     act: async (page: Page) => {
       await page
@@ -2331,8 +2441,11 @@ const SHOTS: {
         .scrollIntoViewIfNeeded();
     },
   },
-  { name: "halo-halo-cafe", query: "room=halo-halo-cafe" },
-  { name: "ramen-shop", query: "room=ramen-shop" },
+  {
+    name: "halo-halo-cafe",
+    query: "room=halo-halo-cafe&time=12:00&date=2026-12-23",
+  },
+  { name: "ramen-shop", query: "room=ramen-shop&time=12:00&date=2026-12-23" },
   { name: "sushi-bar", query: "room=sushi-bar" },
   { name: "lune", query: "room=lune" },
   { name: "bistro", query: "room=bistro" },
@@ -2530,7 +2643,7 @@ const SHOTS: {
   // not seen for twenty days (a returning-greeting bubble, by name)
   {
     name: "npc-returning",
-    query: "room=piercing",
+    query: "room=piercing&time=12:00&date=2026-12-23",
     live: true,
     act: async (page) => {
       // the capture waits out 8 quiet seconds and the bubble lasts 6: keep it up
@@ -2593,6 +2706,55 @@ const SHOTS: {
     name: "skydeck-roof-dusk",
     query:
       "room=city&view=room&quality=low&time=19:30&at=60,100&cam=64,42,100,32,36,114",
+  },
+  {
+    name: "commute-morning",
+    query:
+      "room=city&quality=low&time=08:00&at=-24,11&cam=-20,2.5,14,-27,1.2,8",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "commute-evening",
+    query:
+      "room=city&quality=low&time=18:00&at=-24,11&cam=-20,2.5,14,-27,1.2,8",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "street-food-closed",
+    query:
+      "room=city&quality=low&time=04:00&weather=clear&at=246,-267.4&cam=246,2.1,-265,246,1.2,-270",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "night-market-closed",
+    query:
+      "room=city&quality=low&time=04:00&at=313,53&cam=318,1.7,53,300,1.9,53",
+  },
+  {
+    name: "boardwalk-overnight",
+    query:
+      "room=city&quality=low&time=04:00&at=40,283&cam=-10,2.2,284,90,1.8,283.5",
+  },
+  {
+    name: "thrift-closed",
+    query: "room=thrift-temple&time=04:00&date=2026-12-23",
+  },
+  {
+    name: "transit-kiosk-close",
+    query:
+      "room=city&quality=ultra&time=08:00&at=-29,10.5&cam=-27.5,1.6,8,-27.5,0.95,10.5",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "transit-terminal-close",
+    query:
+      "room=city&quality=ultra&time=08:00&at=71,-105&cam=69.8,1.6,-103.5,72.5,0.9,-103.5",
+    live: true,
+    act: furnitureReady,
   },
   // the night market's moon gate: from across the street at dusk, and from the
   // cross street's sidewalk looking down the lane through its opening
@@ -2664,6 +2826,24 @@ const SHOTS: {
       "room=city&view=room&quality=low&time=12:00&at=-152,96&cam=-156,1.7,95,-152,7,104",
   },
   { name: "city-street", query: "room=city&view=full&time=12:00&at=45,11" },
+  {
+    name: "courier-gallery-phone",
+    query:
+      "room=city&view=room&quality=low&time=16:00&at=-114,-249&cam=-114,2.4,-250,-110,1.2,-248",
+    act: cityReady,
+  },
+  {
+    name: "courier-marina-phone",
+    query:
+      "room=city&view=room&quality=low&time=16:00&at=-124,248&cam=-124,2.4,249,-120,1.2,247",
+    act: cityReady,
+  },
+  {
+    name: "courier-marina-phone-ultra",
+    query:
+      "room=city&quality=ultra&view=room&time=16:00&at=-124,248&cam=-122.8,2.2,248.5,-120,1.3,247",
+    act: cityReady,
+  },
   // Fixed, human-scale compositions for the dream-city architecture review.
   ...[
     ["arrival", "12:00", "8,12", "-16,14,43,16,10,-25"],
@@ -3690,6 +3870,39 @@ const SHOTS: {
     },
   },
   {
+    name: "fish-journal",
+    query: "room=city",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            ...save,
+            fishJournal: { marina: { Sardine: 0.2, "Sunset marlin": 21.4 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/Collections.tsx').then((m) => m.collectionsBook.set({ open: true, tab: 'Fishing' }))",
+      );
+      await expect(
+        page.getByRole("region", { name: "Starboard Marina" }),
+      ).toContainText("Best 21.4 kg", { timeout: 120_000 });
+    },
+  },
+  {
     // daily streak dialog with calendar and flame milestone ladder
     name: "streak-panel",
     query: "room=city",
@@ -3841,9 +4054,9 @@ const SHOTS: {
     },
   },
   {
-    // 18+ dev preview: dispensary menu with the pouch opened after a buy
+    // 18+ dev preview: named dispensary menu and the collection after a buy
     name: "weed-shop-panel",
-    query: "room=green-haze&adult=1",
+    query: "room=green-haze&adult=1&time=12:00&date=2026-12-23",
     act: async (page) => {
       await page.waitForFunction(
         () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
@@ -3851,11 +4064,17 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       const shop = page.getByRole("region", { name: "Dispensary" });
-      await shop.getByRole("button", { name: "Buy Sativa joint" }).click();
+      await shop.getByText("Named strains", { exact: true }).click();
+      await shop
+        .getByRole("button", { name: "Buy Mango Mosaic joint" })
+        .click();
       await page.getByRole("button", { name: "Pouch (1)" }).click();
       await expect(
-        page.getByRole("button", { name: /^Use Sativa joint/ }),
+        page.getByRole("button", { name: /^Use Mango Mosaic joint/ }),
       ).toBeVisible({ timeout: 60_000 });
+      await expect(
+        page.getByRole("region", { name: "Strain collection" }),
+      ).toBeVisible();
     },
   },
   {
@@ -4679,9 +4898,25 @@ const SHOTS: {
       await lenses.scrollIntoViewIfNeeded();
     },
   },
+  // Character Lab (?lab=character)
+  {
+    name: "character-lab",
+    query: "lab=character&quality=low",
+    live: true,
+    act: async (page: Page) => {
+      await page.waitForSelector("main.character-lab", { timeout: 60_000 });
+      await page.waitForFunction(
+        () =>
+          document.querySelector("canvas")?.dataset.labReady === "true" ||
+          Number(document.querySelector("canvas")?.dataset.frames) >= 10,
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
   {
     name: "zoom-room",
-    query: "room=salon",
+    query: "room=salon&time=12:00&date=2026-12-23",
     live: true,
     act: async (page: Page) => {
       await page.waitForFunction(
@@ -4799,7 +5034,10 @@ const SHOTS: {
     },
   },
   { name: "point-and-eat-kitchen", query: "room=filipino-joint" },
-  { name: "jade-whisk-boba-matcha", query: "room=boba-matcha" },
+  {
+    name: "jade-whisk-boba-matcha",
+    query: "room=boba-matcha&time=12:00&date=2026-12-23",
+  },
   { name: "purple-pandesal-ube", query: "room=ube-bakery" },
   {
     name: "ube-bakery-counter",
@@ -4898,6 +5136,19 @@ const SHOTS: {
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d&${BEHIND}`,
     ),
   ]),
+  // pocolov's Hair 17 and Hair 16 with their own textures (refit_hair.py):
+  // front, back, on the man, and on the low tier for the cards' alpha sorting
+  ...[
+    ["", ""],
+    ["-back", `&${BEHIND}`],
+    ["-men", "&men=1"],
+    ["-low", "&quality=low"],
+  ].map(([suffix, extra]) =>
+    lineupShot(
+      `hair-pocolov${suffix}`,
+      `styles=mermaid,wispy-layers,mermaid,wispy-layers&colors=4a2a1c,1b1014,ff8a3d,d8c39a${extra}`,
+    ),
+  ),
   // the MakeHuman community styles (doll_hair.py COMMUNITY), front and back
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",
@@ -5010,12 +5261,33 @@ const SHOTS: {
   lineupShot("hair-pieces-men-back", "men=1", "hair-pieces-2-back"),
   lineupShot("doll-face", "", "face"),
   // skin and eye shading on deep skin, the masculine face and the eyes up close
-  lineupShot("doll-face-deep", "skin=18", "face"),
+  lineupShot("doll-face-deep", "skin=29", "face"),
   lineupShot("doll-face-men", "men=1", "face"),
   lineupShot("doll-eyes", "", "eyetile"),
-  lineupShot("doll-eyes-deep", "skin=18", "eyetile"),
+  lineupShot("doll-eyes-deep", "skin=29", "eyetile"),
   // the lashes' curl from three-quarters, where a flat card shows
   lineupShot("doll-face-3q", "cam=0.85,1.6,0.3", "face"),
+  // each fine face slider at both ends, on the face camera
+  ...(
+    [
+      ["faceWidth", "face-width"],
+      ["lipCorners", "lip-corners"],
+      ["upperLip", "upper-lip"],
+      ["lowerLip", "lower-lip"],
+      ["eyeSpacing", "eye-spacing"],
+      ["eyeHeight", "eye-height"],
+      ["foreheadHeight", "forehead"],
+      ["cheekFullness", "cheek-fullness"],
+    ] as const satisfies readonly (readonly [keyof Face, string])[]
+  ).flatMap(([id, slug]) =>
+    ([-1, 1] as const).map((v) =>
+      lineupShot(
+        `doll-face-${slug}-${v < 0 ? "minus" : "plus"}`,
+        `face=${encodeURIComponent(encodeFace({ ...DEFAULT_FACE, [id]: v }))}`,
+        "face",
+      ),
+    ),
+  ),
   lineupShot("doll-lips", "", "lips"),
   // #304 re-check: jaw, lips, neck, thumbs, forearms and hips up close, one
   // doll centered per frame on the six-doll lineup (porcelain to deep skin; waves,
@@ -5069,6 +5341,16 @@ const SHOTS: {
   lineupShot("doll-outer-dance", `wears=${OUTER_WEARS[0] ?? ""}`, "dance"),
   lineupShot("doll-outer-sit", `wears=${OUTER_WEARS[1] ?? ""}`, "sit"),
   lineupShot("doll-outer-men", `men=1&wears=${OUTER_WEARS[2] ?? ""}`, "pose"),
+  lineupShot(
+    "courier-jacket",
+    "wears=classic-tee~141018.cargo-pants~141018.courier-jacket~e8e2ff&studio=1&cam=0,1.15,2.5&target=0,1.1,0",
+    "body",
+  ),
+  lineupShot(
+    "courier-jacket-men",
+    "men=1&wears=classic-tee~141018.cargo-pants~141018.courier-jacket~e8e2ff&studio=1&cam=0,1.23,-2.5&target=0,1.18,0",
+    "men",
+  ),
   lineupShot("doll-tops-men", `men=1&wears=${TOP_WEARS[1] ?? ""}`, "pose"),
   ...BOTTOM_WEARS.map((wears, i) =>
     lineupShot(`doll-bottoms-${i + 1}`, `wears=${wears}`, "body"),
@@ -5271,7 +5553,7 @@ const isRegistered = (n: string) => registry.has(n);
 const tourExtra = pickableShots(
   [...registry],
   readdirSync("src/client/rooms", { withFileTypes: true })
-    .filter((d) => d.isDirectory())
+    .filter((d) => d.isDirectory() || /^[A-Z].*\.tsx$/.test(d.name))
     .map((d) => d.name),
 );
 
@@ -5295,10 +5577,17 @@ if (process.argv[2] === "--list-spots") {
   // registry shots in SHOTS order (all of them when no tokens), then the queries
   const run: (typeof SHOTS)[number][] = [
     ...SHOTS.filter((s) => !only.length || only.includes(s.name)),
-    ...planned.flatMap(({ name, query, viewport }) =>
+    ...planned.flatMap(({ name, query, viewport, lineup }) =>
       query === undefined
         ? []
-        : [{ name, query, ...(viewport ? { viewport } : {}) }],
+        : [
+            {
+              name,
+              query,
+              ...(viewport ? { viewport } : {}),
+              ...(lineup ? { lineup: true } : {}),
+            },
+          ],
     ),
   ];
   const { chromium, expect: playwrightExpect } =
@@ -5313,142 +5602,168 @@ if (process.argv[2] === "--list-spots") {
       "--enable-unsafe-swiftshader",
     ],
   });
-  for (const shot of run) {
-    // a phone shot needs touch on, so the stick shows and pointer:coarse matches
-    const page = await browser.newPage({
-      viewport: shot.viewport ?? { width: 1280, height: 800 },
-      isMobile: shot.touch ?? false,
-      hasTouch: shot.touch ?? false,
-    });
-    page.setDefaultTimeout(120_000);
-    page.on("pageerror", (e) => console.error("page error:", e.message));
-    // a fresh save would show the first-visit walkthrough in every shot
-    await page.addInitScript(() => {
-      const key = "daydaze-save-v1";
-      const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-      const save: Record<string, unknown> =
-        typeof parsed === "object" && parsed !== null
-          ? Object.fromEntries(Object.entries(parsed))
-          : {};
-      if (!("onboarded" in save))
-        localStorage.setItem(key, JSON.stringify({ ...save, onboarded: true }));
-    });
-    const started = Date.now();
-    await page.setViewportSize(shot.viewport ?? { width: 1280, height: 800 });
-    const still = shot.live ? "" : "&still=1";
-    // the low tier unless the shot picks its own (quality=high)
-    const tier = shot.query.includes("quality=") ? "" : "quality=low";
-    // the lineup page renders its still frames on its own: no tier flag
-    // Keep city captures repeatable across calendar days.
-    const params = new URLSearchParams(shot.query);
-    // (a held storm event brings its own weather, so it is left unpinned)
-    const weather =
-      params.get("room") === "city" &&
-      !params.has("weather") &&
-      !params.has("storm")
-        ? "&weather=clear"
-        : "";
-    const url = shot.lineup
-      ? `${BASE}/src/client/avatar/lineup.html?human=1&still=1&${shot.query}`
-      : `${BASE}/?${tier}${still}&${shot.query}${weather}`;
-    if (shot.before) await shot.before(page);
-    await page.goto(url, { timeout: 300_000 });
-    if (shot.act) await shot.act(page);
-    const canvas = page.getByRole("img", { name: "3D room view" });
-    let last = "";
-    let calls: number;
-    let triangles: number;
-    if (shot.lineup) {
-      // models load lazily; the page flags itself once every doll is drawn
-      await page.waitForFunction(
-        () => document.body.dataset.ready === "true",
-        null,
-        { timeout: 600_000 },
-      );
-      last = await page.evaluate(() => document.body.dataset.frames ?? "");
-      const scene = sceneStats(
-        await page.evaluate(() => document.body.dataset.stats ?? ""),
-      );
-      calls = scene.calls;
-      triangles = scene.tris;
-    } else {
-      await expect(canvas).toHaveAttribute("data-frames", /\d+/, {
-        timeout: 600_000,
+  const failed: string[] = [];
+  try {
+    for (const shot of run) {
+      // a fresh context per shot keeps cookies, storage and permissions isolated;
+      // a phone shot needs touch on, so the stick shows and pointer:coarse matches
+      const context = await browser.newContext({
+        viewport: shot.viewport ?? { width: 1280, height: 800 },
+        isMobile: shot.touch ?? false,
+        hasTouch: shot.touch ?? false,
       });
-      if (await page.locator("canvas[data-avatar]").count()) {
-        await expect(page.locator("canvas")).toHaveAttribute(
-          "data-avatar",
-          "ready",
-          { timeout: 300_000 },
-        );
-      }
-      // wait until the demand loop has rendered and then gone quiet for 8 s
-      let quietSince = Date.now();
-      while (Date.now() - quietSince < 8000) {
-        await page.waitForTimeout(1000);
-        const frames =
-          (await page
-            .locator("canvas")
-            .getAttribute("data-frames")
-            .catch(() => null)) ?? "";
-        if (frames !== last) {
-          last = frames;
-          quietSince = Date.now();
-        }
-        if (Date.now() - started > 600_000) break;
-      }
-      // renderer stats for the first frames: draw calls and triangles
-      calls = Number(await canvas.getAttribute("data-calls"));
-      triangles = Number(await canvas.getAttribute("data-triangles"));
-    }
-    if (shot.name.startsWith("closet-")) {
-      // Native lazy loading follows the drawer's scroll position. Give the
-      // visible tiles time to load before capturing the final pose.
-      await page.waitForFunction(
-        () => {
-          const drawer = document.querySelector(".dressing");
-          if (!drawer) return true;
-          const { top, bottom } = drawer.getBoundingClientRect();
-          return Array.from(
-            drawer.querySelectorAll<HTMLImageElement>(
-              '[data-tiles="garment"] img',
-            ),
-          ).every((img) => {
-            const tile = img.closest("button")?.getBoundingClientRect();
-            return (
-              !tile ||
-              tile.height === 0 ||
-              tile.bottom <= top ||
-              tile.top >= bottom ||
-              (img.complete && img.naturalWidth > 0)
+      try {
+        const page = await context.newPage();
+        page.setDefaultTimeout(120_000);
+        page.on("pageerror", (e) => console.error("page error:", e.message));
+        // a fresh save would show the first-visit walkthrough in every shot
+        await page.addInitScript(() => {
+          const key = "daydaze-save-v1";
+          const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+          const save: Record<string, unknown> =
+            typeof parsed === "object" && parsed !== null
+              ? Object.fromEntries(Object.entries(parsed))
+              : {};
+          if (!("onboarded" in save))
+            localStorage.setItem(
+              key,
+              JSON.stringify({ ...save, onboarded: true }),
             );
+        });
+        const started = Date.now();
+        await page.setViewportSize(
+          shot.viewport ?? { width: 1280, height: 800 },
+        );
+        const still = shot.live ? "" : "&still=1";
+        // the low tier unless the shot picks its own (quality=high)
+        const tier = shot.query.includes("quality=") ? "" : "quality=low";
+        // the lineup page renders its still frames on its own: no tier flag
+        // Keep city captures repeatable across calendar days.
+        const params = new URLSearchParams(shot.query);
+        // (a held storm event brings its own weather, so it is left unpinned)
+        const weather =
+          params.get("room") === "city" &&
+          !params.has("weather") &&
+          !params.has("storm")
+            ? "&weather=clear"
+            : "";
+        const url = shot.lineup
+          ? `${BASE}/src/client/avatar/lineup.html?human=1&still=1&${shot.query}`
+          : `${BASE}/?${tier}${still}&${shot.query}${weather}`;
+        if (shot.before) await shot.before(page);
+        await page.goto(url, { timeout: 300_000 });
+        if (shot.act) await shot.act(page);
+        const canvas = page.getByRole("img", { name: "3D room view" });
+        let last = "";
+        let calls: number;
+        let triangles: number;
+        if (shot.lineup) {
+          // models load lazily; the page flags itself once every doll is drawn
+          await page.waitForFunction(
+            () => document.body.dataset.ready === "true",
+            null,
+            { timeout: 600_000 },
+          );
+          last = await page.evaluate(() => document.body.dataset.frames ?? "");
+          const scene = sceneStats(
+            await page.evaluate(() => document.body.dataset.stats ?? ""),
+          );
+          calls = scene.calls;
+          triangles = scene.tris;
+        } else {
+          await expect(canvas).toHaveAttribute("data-frames", /\d+/, {
+            timeout: 600_000,
           });
-        },
-        null,
-        { timeout: 120_000 },
-      );
+          if (await page.locator("canvas[data-avatar]").count()) {
+            await expect(page.locator("canvas")).toHaveAttribute(
+              "data-avatar",
+              "ready",
+              { timeout: 300_000 },
+            );
+          }
+          // wait until the demand loop has rendered and then gone quiet for 8 s
+          let quietSince = Date.now();
+          while (Date.now() - quietSince < 8000) {
+            await page.waitForTimeout(1000);
+            const frames =
+              (await page
+                .locator("canvas")
+                .getAttribute("data-frames")
+                .catch(() => null)) ?? "";
+            if (frames !== last) {
+              last = frames;
+              quietSince = Date.now();
+            }
+            if (Date.now() - started > 600_000) break;
+          }
+          // renderer stats for the first frames: draw calls and triangles
+          calls = Number(await canvas.getAttribute("data-calls"));
+          triangles = Number(await canvas.getAttribute("data-triangles"));
+        }
+        if (shot.name.startsWith("closet-")) {
+          // Native lazy loading follows the drawer's scroll position. Give the
+          // visible tiles time to load before capturing the final pose.
+          await page.waitForFunction(
+            () => {
+              const drawer = document.querySelector(".dressing");
+              if (!drawer) return true;
+              const { top, bottom } = drawer.getBoundingClientRect();
+              return Array.from(
+                drawer.querySelectorAll<HTMLImageElement>(
+                  '[data-tiles="garment"] img',
+                ),
+              ).every((img) => {
+                const tile = img.closest("button")?.getBoundingClientRect();
+                return (
+                  !tile ||
+                  tile.height === 0 ||
+                  tile.bottom <= top ||
+                  tile.top >= bottom ||
+                  (img.complete && img.naturalWidth > 0)
+                );
+              });
+            },
+            null,
+            { timeout: 120_000 },
+          );
+        }
+        // a live frame loop can make the capture wait a long time on SwiftShader
+        await page.screenshot({
+          path: `docs/screenshots/${shot.name}.png`,
+          timeout: 180_000,
+        });
+        const seconds = Math.round((Date.now() - started) / 1000);
+        console.log(
+          `${shot.name}: ${last} frames, ${calls} draw calls, ${triangles} triangles, ${seconds} s`,
+        );
+        if (process.env.SHOT_STATS) {
+          const stats = {
+            quality: new URL(url).searchParams.get("quality") ?? "low",
+            name: shot.name,
+            frames: Number(last),
+            calls,
+            triangles,
+            seconds,
+          };
+          appendFileSync(process.env.SHOT_STATS, `${JSON.stringify(stats)}\n`);
+        }
+      } catch (err) {
+        failed.push(shot.name);
+        const msg = err instanceof Error ? err.message : String(err);
+        if (process.env.GITHUB_ACTIONS) {
+          console.error(`::error::shot failed: ${shot.name}: ${msg}`);
+        } else {
+          console.error(`shot failed: ${shot.name}: ${msg}`);
+        }
+      } finally {
+        await context.close().catch(() => {});
+      }
     }
-    // a live frame loop can make the capture wait a long time on SwiftShader
-    await page.screenshot({
-      path: `docs/screenshots/${shot.name}.png`,
-      timeout: 180_000,
-    });
-    const seconds = Math.round((Date.now() - started) / 1000);
-    console.log(
-      `${shot.name}: ${last} frames, ${calls} draw calls, ${triangles} triangles, ${seconds} s`,
-    );
-    if (process.env.SHOT_STATS) {
-      const stats = {
-        quality: new URL(url).searchParams.get("quality") ?? "low",
-        name: shot.name,
-        frames: Number(last),
-        calls,
-        triangles,
-        seconds,
-      };
-      appendFileSync(process.env.SHOT_STATS, `${JSON.stringify(stats)}\n`);
-    }
-    await page.close();
+  } finally {
+    await browser.close();
   }
-  await browser.close();
+  if (failed.length > 0) {
+    console.error(`${failed.length} shot(s) failed: ${failed.join(", ")}`);
+    process.exitCode = 1;
+  }
 }

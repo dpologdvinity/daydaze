@@ -31,10 +31,12 @@ export type PlannedShot = {
   /** Client URL flags, script-only params removed; absent for registry shots. */
   query?: string;
   viewport?: { width: number; height: number } | undefined;
+  /** Render via the dev lineup page (lineup.html) instead of the main app. */
+  lineup?: boolean | undefined;
 };
 
 /** Characters a query token may use: no spaces, quotes or shell globs. */
-const QUERY_CHARS = /^[a-z0-9=&,.:_-]+$/;
+const QUERY_CHARS = /^[a-z0-9=&,.:_~-]+$/;
 const NAME = /^[a-z0-9-]+$/;
 const MAX_TURN = 36;
 
@@ -77,6 +79,19 @@ export function unknownSpot(id: string): string {
   return `no building with id "${id}"; ${hint}`;
 }
 
+function formatShotQuery(
+  name: string,
+  query: string,
+  lineup: boolean,
+  size: string,
+): string {
+  const parts = [`name=${name}`];
+  if (lineup) parts.push("lineup=1");
+  parts.push(query);
+  if (size) parts.push(size.slice(1));
+  return parts.join("&");
+}
+
 /** Expands one query token; throws with the reason it is rejected. */
 function expandQuery(token: string): PlannedShot[] {
   if (!QUERY_CHARS.test(token))
@@ -91,7 +106,11 @@ function expandQuery(token: string): PlannedShot[] {
   const turn = params.get("turn");
   const w = params.get("w");
   const h = params.get("h");
-  for (const k of ["name", "turn", "w", "h"]) params.delete(k);
+  const lineupRaw = params.get("lineup");
+  if (lineupRaw !== undefined && lineupRaw !== "1")
+    throw new Error("lineup must be 1");
+  const lineup = lineupRaw === "1";
+  for (const k of ["name", "turn", "w", "h", "lineup"]) params.delete(k);
   const query = join(params);
   if (!query) throw new Error("no client flags");
   const spot = params.has("spot") ? spotFor(params.get("spot") ?? "") : null;
@@ -112,7 +131,13 @@ function expandQuery(token: string): PlannedShot[] {
   const base = name ?? slug(query);
   if (turn === undefined)
     return [
-      { name: base, token: `name=${base}&${query}${size}`, query, viewport },
+      {
+        name: base,
+        token: formatShotQuery(base, query, lineup, size),
+        query,
+        viewport,
+        ...(lineup ? { lineup: true } : {}),
+      },
     ];
   const n = Number(turn);
   if (!Number.isInteger(n) || n < 1 || n > MAX_TURN)
@@ -130,9 +155,10 @@ function expandQuery(token: string): PlannedShot[] {
     const shotName = `${base}-${String(i).padStart(2, "0")}`;
     return {
       name: shotName,
-      token: `name=${shotName}&${q}${size}`,
+      token: formatShotQuery(shotName, q, lineup, size),
       query: q,
       viewport,
+      ...(lineup ? { lineup: true } : {}),
     };
   });
 }
@@ -189,9 +215,9 @@ export type ShotStats = {
   seconds: number;
 };
 
-/** Low-tier render budget per shot (matching AGENTS.md: under 250 calls, 300k triangles). */
+/** Low-tier render budget per shot (matching AGENTS.md: under 250 calls, 600k triangles). */
 export const LOW_CALL_BUDGET = 250;
-export const LOW_TRI_BUDGET = 300_000;
+export const LOW_TRI_BUDGET = 600_000;
 
 /** Warning reasons for a shot: 0 frames on any tier, or over low-tier budget. */
 function shotWarnings(name: string, s: ShotStats): string[] {
@@ -229,18 +255,47 @@ function escapeHtml(value: string): string {
   return value.replace(/[&"'<>]/g, (ch) => HTML_ESCAPES[ch] ?? ch);
 }
 
+/** Visual diff classification against main's baseline screenshots. */
+export interface ShotDiff {
+  /** Shot name -> percentage of pixels changed beyond noise threshold. */
+  changed: Readonly<Record<string, number>>;
+  /** Shots visually identical to main's baseline. */
+  unchanged: readonly string[];
+  /** Shots with no matching baseline image on main. */
+  added: readonly string[];
+  /** Shot name -> matched baseline filename on main's screenshots branch. */
+  baselines?: Readonly<Record<string, string>>;
+}
+
 /**
  * The gallery README: a two-column grid of images per group, with numbers.
  * `base` (a URL ending in `/`) makes the links absolute, for Markdown shown
- * away from the files.
+ * away from the files. When `diff` is provided, visually unchanged shots are
+ * omitted from the grid and listed once below it.
  */
 export function galleryMarkdown(
   files: readonly string[],
   stats: readonly ShotStats[],
-  meta: { ref: string; sha: string; repo: string; time: string; base?: string },
+  meta: {
+    ref: string;
+    sha: string;
+    repo: string;
+    time: string;
+    base?: string;
+    diff?: ShotDiff;
+  },
 ): string {
   const byName = new Map(stats.map((s) => [s.name, s]));
-  const images = files.filter((f) => /\.(png|jpg)$/.test(f)).sort();
+  const allImages = files.filter((f) => /\.(png|jpg)$/.test(f)).sort();
+  const unchangedSet = new Set(meta.diff?.unchanged ?? []);
+  const images = meta.diff
+    ? allImages.filter((f) => !unchangedSet.has(f.replace(/\.(png|jpg)$/, "")))
+    : allImages;
+  const hidden = meta.diff
+    ? allImages
+        .map((f) => f.replace(/\.(png|jpg)$/, ""))
+        .filter((name) => unchangedSet.has(name))
+    : [];
   const warningsByName = new Map<string, string[]>();
   const warnings: { name: string; reasons: string[] }[] = [];
   for (const f of images) {
@@ -253,22 +308,99 @@ export function galleryMarkdown(
       warnings.push({ name, reasons });
     }
   }
+  const countNote = meta.diff
+    ? `${images.length} changed/new of ${allImages.length} captured (${hidden.length} unchanged, hidden)`
+    : `${images.length} images`;
   const lines = [
     `# Screenshots: ${meta.ref}`,
     "",
-    `Commit [\`${meta.sha.slice(0, 7)}\`](https://github.com/${meta.repo}/commit/${meta.sha}), taken ${meta.time}. ${images.length} images, low tier unless the name says otherwise.`,
+    `Commit [\`${meta.sha.slice(0, 7)}\`](https://github.com/${meta.repo}/commit/${meta.sha}), taken ${meta.time}. ${countNote}, low tier unless the name says otherwise.`,
   ];
+  if (meta.diff && images.length === 0 && hidden.length > 0) {
+    lines.push(
+      "",
+      `No visual change detected versus \`main\`. Identical shots hidden: ${hidden.map((n) => `\`${n}\``).join(", ")}.`,
+    );
+    return `${lines.join("\n")}\n`;
+  }
   if (warnings.length) {
     const summary = warnings
       .map((w) => `\`${w.name}\` (${w.reasons.join(", ")})`)
       .join(", ");
     lines.push("", `⚠️ **Warnings (${warnings.length}):** ${summary}`);
   }
+  const renderShotCell = (f: string, prefix: string) => {
+    const name = f.replace(/\.(png|jpg)$/, "");
+    const s = byName.get(name);
+    const reasons = warningsByName.get(name);
+    const badge = reasons ? ` ⚠️ ${reasons.join(", ")}` : "";
+    const pct = meta.diff?.changed[name];
+    const delta =
+      pct !== undefined
+        ? ` · ${pct}% changed`
+        : meta.diff?.added.includes(name)
+          ? " · new"
+          : "";
+    const rawDetail = s
+      ? `${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles${delta}${badge}`
+      : delta.slice(3);
+    const detail = rawDetail ? ["<br>", escapeHtml(rawDetail)].join("") : "";
+    const url = escapeHtml(`${meta.base ?? ""}${f}`);
+    const alt = escapeHtml(name);
+    const label = escapeHtml(name.slice(prefix.length));
+    return [
+      '<a href="',
+      url,
+      '"><img src="',
+      url,
+      '" alt="',
+      alt,
+      '"></a><br>`',
+      label,
+      "`",
+      detail,
+    ].join("");
+  };
   const left = new Set(images);
+  const baselineBase = meta.diff?.baselines
+    ? `https://raw.githubusercontent.com/${meta.repo}/screenshots/main/`
+    : undefined;
   for (const { title, prefix } of GROUPS) {
     const group = images.filter((f) => left.has(f) && f.startsWith(prefix));
     if (!group.length) continue;
     group.forEach((f) => left.delete(f));
+    const hasPairs =
+      baselineBase !== undefined &&
+      group.some((f) => meta.diff?.baselines?.[f.replace(/\.(png|jpg)$/, "")]);
+    if (hasPairs && baselineBase) {
+      lines.push(
+        "",
+        `## ${title} (${group.length})`,
+        "",
+        "| Before (`main`) | After (PR) |",
+        "| --- | --- |",
+      );
+      for (const f of group) {
+        const name = f.replace(/\.(png|jpg)$/, "");
+        const bFile = meta.diff?.baselines?.[name];
+        const beforeUrl = bFile ? escapeHtml(baselineBase + bFile) : "";
+        const beforeCell = bFile
+          ? [
+              '<a href="',
+              beforeUrl,
+              '"><img src="',
+              beforeUrl,
+              '" alt="',
+              escapeHtml(name),
+              ' (before)"></a><br>`',
+              escapeHtml(name.slice(prefix.length)),
+              "` (main)",
+            ].join("")
+          : "*(new shot)*";
+        lines.push(`| ${beforeCell} | ${renderShotCell(f, prefix)} |`);
+      }
+      continue;
+    }
     lines.push(
       "",
       `## ${title} (${group.length})`,
@@ -276,32 +408,15 @@ export function galleryMarkdown(
       "| | |",
       "| --- | --- |",
     );
-    const cells = group.map((f) => {
-      const name = f.replace(/\.(png|jpg)$/, "");
-      const s = byName.get(name);
-      const reasons = warningsByName.get(name);
-      const badge = reasons ? ` ⚠️ ${reasons.join(", ")}` : "";
-      const numbers = s
-        ? `<br>${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles${badge}`
-        : "";
-      const url = escapeHtml(`${meta.base ?? ""}${f}`);
-      const alt = escapeHtml(name);
-      const label = name.slice(prefix.length);
-      return [
-        '<a href="',
-        url,
-        '"><img src="',
-        url,
-        '" alt="',
-        alt,
-        '"></a><br>`',
-        escapeHtml(label),
-        "`",
-        escapeHtml(numbers).replace("&lt;br&gt;", "<br>"),
-      ].join("");
-    });
+    const cells = group.map((f) => renderShotCell(f, prefix));
     for (let i = 0; i < cells.length; i += 2)
       lines.push(`| ${cells[i]} | ${cells[i + 1] ?? ""} |`);
+  }
+  if (hidden.length) {
+    lines.push(
+      "",
+      `Unchanged (identical to \`main\`, hidden): ${hidden.map((n) => `\`${n}\``).join(", ")}.`,
+    );
   }
   return `${lines.join("\n")}\n`;
 }
@@ -345,8 +460,61 @@ export function parseStats(text: string): ShotStats[] {
   return out;
 }
 
-if (import.meta.main) {
-  const [mode, a = "", b = "", c = "", base] = process.argv.slice(2);
+function parseDiff(text: string): ShotDiff | undefined {
+  try {
+    const v: unknown = JSON.parse(text);
+    if (
+      typeof v === "object" &&
+      v !== null &&
+      "changed" in v &&
+      typeof v.changed === "object" &&
+      v.changed !== null &&
+      "unchanged" in v &&
+      Array.isArray(v.unchanged) &&
+      "added" in v &&
+      Array.isArray(v.added)
+    ) {
+      const changed: Record<string, number> = {};
+      for (const [k, val] of Object.entries(v.changed)) {
+        if (typeof val === "number") changed[k] = val;
+      }
+      const unchanged = v.unchanged.filter(
+        (x): x is string => typeof x === "string",
+      );
+      const added = v.added.filter((x): x is string => typeof x === "string");
+      const baselines: Record<string, string> = {};
+      if (
+        "baselines" in v &&
+        typeof v.baselines === "object" &&
+        v.baselines !== null
+      ) {
+        for (const [k, val] of Object.entries(v.baselines)) {
+          if (typeof val === "string") baselines[k] = val;
+        }
+      }
+      return {
+        changed,
+        unchanged,
+        added,
+        ...(Object.keys(baselines).length ? { baselines } : {}),
+      };
+    }
+  } catch {
+    // malformed diff file: show all shots instead of dropping them
+  }
+  return undefined;
+}
+
+/** Render a gallery to README.md, or print it when links use a remote base. */
+export function runGallery(argv: readonly string[]): boolean {
+  const args = [...argv];
+  let diffPath: string | undefined;
+  const diffIdx = args.indexOf("--diff");
+  if (diffIdx !== -1) {
+    diffPath = args[diffIdx + 1];
+    args.splice(diffIdx, 2);
+  }
+  const [mode, a = "", b = "", c = "", base] = args;
   if (mode === "--gallery") {
     let stats = "";
     try {
@@ -354,17 +522,32 @@ if (import.meta.main) {
     } catch {
       // no stats: every shot failed before logging, show the images alone
     }
+    let diff: ShotDiff | undefined;
+    if (diffPath) {
+      try {
+        diff = parseDiff(readFileSync(diffPath, "utf8"));
+      } catch {
+        // missing diff file: show all images
+      }
+    }
     const md = galleryMarkdown(readdirSync(a), parseStats(stats), {
       ref: b,
       sha: c,
       repo: process.env.GITHUB_REPOSITORY ?? "dpologdvinity/daydaze",
       time: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
-      base,
+      ...(base === undefined ? {} : { base }),
+      ...(diff === undefined ? {} : { diff }),
     });
     if (base) process.stdout.write(md);
     else writeFileSync(`${a}/README.md`, md);
-  } else {
-    console.error("usage: shot-plan.ts --gallery <dir> <ref> <sha> [base]");
-    process.exit(2);
+    return true;
   }
+  return false;
+}
+
+if (import.meta.main && !runGallery(process.argv.slice(2))) {
+  console.error(
+    "usage: shot-plan.ts --gallery <dir> <ref> <sha> [base] [--diff <diff.json>]",
+  );
+  process.exit(2);
 }

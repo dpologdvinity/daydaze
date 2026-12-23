@@ -10,6 +10,7 @@ import type { Look } from "../look.ts";
 import type { Vec2 } from "../walk.ts";
 import { CHAT_RING } from "../chatSpots.ts";
 import { isBlocked } from "../area.ts";
+import { quietAt } from "./weather.ts";
 import { daylightAt } from "./daylight.ts";
 import { FURNITURE, PARKED_CARS } from "./dressing.ts";
 import { CITY_AREA, CITY_SURFACES, PROPS, ROAD_NODES } from "./layout.ts";
@@ -226,7 +227,7 @@ export const CHAT_GROUPS: readonly ChatGroup[] = (() => {
 
 /** Whether a group is out at `hour` (0..24): all by day, some at the dead of night. */
 export function chatGroupOut(g: ChatGroup, hour: number): boolean {
-  return g.night >= 0.75 * daylightAt(hour).neon;
+  return g.night >= 0.75 * daylightAt(hour).neon + 0.18 * quietAt(hour);
 }
 
 /**

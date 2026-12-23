@@ -19,7 +19,8 @@ function PreviewReady() {
   const gl = useThree((s) => s.gl);
   const frames = useRef(0);
   useFrame(() => {
-    if (++frames.current === 10) gl.domElement.dataset.studio = "ready";
+    if (++frames.current >= 10 && gl.domElement.dataset.studio !== "ready")
+      gl.domElement.dataset.studio = "ready";
   });
   return null;
 }

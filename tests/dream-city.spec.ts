@@ -26,12 +26,16 @@ async function prepareCityPage(page: Page): Promise<string[]> {
   return errors;
 }
 
-test("real city: facades build across distinct streets", async ({ page }) => {
-  test.setTimeout(420_000);
-  const errors = await prepareCityPage(page);
-  const canvas = page.getByRole("img", { name: "3D room view" });
-  // downtown by the spawn, Nightlife Row and Little Manila's walk-in row
-  for (const at of ["8,12", "113,9", "-316,60"]) {
+// downtown by the spawn, Nightlife Row and Little Manila's walk-in row
+for (const [street, at] of [
+  ["downtown spawn", "8,12"],
+  ["Nightlife Row", "113,9"],
+  ["Little Manila", "-316,60"],
+] as const) {
+  test(`real city: facades build at ${street}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = await prepareCityPage(page);
+    const canvas = page.getByRole("img", { name: "3D room view" });
     await page.goto(
       `/?room=city&view=full&quality=low&at=${at}&time=12:00&still=1`,
     );
@@ -42,11 +46,11 @@ test("real city: facades build across distinct streets", async ({ page }) => {
     await expect(canvas).toHaveAttribute("data-frames", "10", {
       timeout: 150_000,
     });
-  }
-  expect(errors).toEqual([]);
-});
+    expect(errors).toEqual([]);
+  });
+}
 
-test("real city: the Velvet Room's room stands inside its storefront", async ({
+test("real city: the Velvet Room's room stands inside its storefront @city", async ({
   page,
 }) => {
   test.setTimeout(360_000);
@@ -205,12 +209,13 @@ for (const [name, at, center, button] of [
   ["the museum's tour", "-262,17", [-262, 20], "The bahay kubo"],
 ] as const) {
   test(`walk-in: ${name} keeps the camera by the venue`, async ({ page }) => {
-    // the tour does not take the camera inside the city yet: #1116
-    test.fixme(
-      true,
-      "the Museo tour does not take the camera in the city, #1116",
-    );
     test.setTimeout(420_000);
+    const warnings: string[] = [];
+    page.on("console", (m) => {
+      if (m.type() === "warning" || m.type() === "error") {
+        warnings.push(`${m.type()}: ${m.text()}`);
+      }
+    });
     await page.addInitScript(() => {
       localStorage.setItem(
         "daydaze-save-v1",
@@ -226,29 +231,30 @@ for (const [name, at, center, button] of [
     const start = page.getByRole("button", { name: button }).first();
     const before = await spot(page);
     await start.click({ timeout: 120_000 });
-    // the player and the camera come round to the venue, not off at the
-    // city's origin. A miss throws with where they were: expect.poll retries
-    // a throw until its timeout, so a transient sample does not fail it
-    await expect
-      .poll(
-        async () => {
-          const at = await spot(page);
-          const ok =
-            near(at.player, center[0], center[1], 40) &&
-            near(at.cam, center[0], center[1], 60) &&
-            at.hold === "museum" &&
-            // the show or tour has taken the camera: it left where it was
-            Math.hypot(...at.cam.map((v, i) => v - before.cam[i])) > 0.5;
-          if (!ok) {
-            const touring = await page
-              .getByRole("button", { name: "Back to the hall" })
-              .count();
-            throw new Error(JSON.stringify({ at, before, touring }));
-          }
-          return true;
-        },
-        { timeout: 90_000 },
-      )
-      .toBe(true);
+    // The exhibit panel can open before the camera takes its first tour
+    // frame. Retry the assertion and keep the final state if it times out.
+    await expect(async () => {
+      const at = await spot(page);
+      const ok =
+        near(at.player, center[0], center[1], 40) &&
+        near(at.cam, center[0], center[1], 60) &&
+        at.hold === "museum" &&
+        Math.hypot(...at.cam.map((v, i) => v - before.cam[i])) > 0.5;
+      if (!ok) {
+        const touring = await page
+          .getByRole("button", { name: "Back to the hall" })
+          .count();
+        const interiors = await canvas.getAttribute("data-interiors");
+        throw new Error(
+          JSON.stringify({
+            at,
+            before,
+            touring,
+            interiors,
+            warnings: warnings.slice(-8),
+          }),
+        );
+      }
+    }).toPass({ timeout: 90_000 });
   });
 }
