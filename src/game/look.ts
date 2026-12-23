@@ -79,7 +79,12 @@ export const HAIR_STYLES = [
   { id: "mid-wavy", label: "Shoulder waves" },
   { id: "mid-curly", label: "Shoulder curls" },
   { id: "pixie", label: "Pixie" },
-  { id: "mermaid", label: "Mermaid waves" },
+  { id: "mermaid", sourceColor: true, label: "Mermaid waves" },
+  {
+    id: "wispy-layers",
+    sourceColor: true,
+    label: "Long layers with wispy bangs",
+  },
   { id: "shag", label: "Shaggy bob" },
   { id: "coils", label: "Loose curls" },
   { id: "low-pony", label: "Twisted tie-back" },
@@ -361,6 +366,20 @@ export const HAIR_MODEL: Partial<Record<HairStyle, HairStyle>> = {
 /** The style whose model file (`hair-<id>.glb`) a style wears. */
 export const hairModelOf = (style: HairStyle): HairStyle =>
   HAIR_MODEL[style] ?? style;
+
+/** Original-color selection follows the actual source-backed model, including aliases. */
+export function hasOriginalHairColor(style: HairStyle): boolean {
+  return HAIR_STYLES.some(
+    (entry) => entry.id === hairModelOf(style) && "sourceColor" in entry,
+  );
+}
+
+/** A saved original-color selection has a dye fallback on a model without it. */
+export function hairColorForStyle(style: HairStyle, color: string): string {
+  return color === "original" && !hasOriginalHairColor(style)
+    ? "#1b1014"
+    : color;
+}
 
 /** Shoes: sneakers for everyone, the rest from Platform Palace. */
 export const SHOES = [
@@ -1622,6 +1641,7 @@ export function validateLook(value: unknown): value is Look {
       ([key, catalog]) =>
         (["hairColor", "outfitColor", "lips", "shadow"].includes(key) &&
           isColor(fields.get(key))) ||
+        (key === "hairColor" && fields.get(key) === "original") ||
         isId(catalog, fields.get(key)),
     )
   );

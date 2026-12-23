@@ -1,7 +1,12 @@
 // Pure selection of the ambience appropriate to a place and its daylight.
 import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
-import { COURIER_SOUND_IDS, type OneShotId } from "./soundIds.ts";
+import {
+  COURIER_SOUND_IDS,
+  WEED_SOUND_IDS,
+  type OneShotId,
+} from "./soundIds.ts";
+import { allows, type ContentTier } from "../game/age.ts";
 import { daylightAt } from "../game/city/daylight.ts";
 
 /** Every looped sound file (public/audio/<id>.ogg). */
@@ -105,29 +110,39 @@ export function filesCover(
 
 /** One-shot sounds worth fetching ahead for a room (after the first gesture),
  * so the first step or splash is already a recording. */
-export function soundsFor(room: RoomId, adultOk = false): readonly OneShotId[] {
-  if (room === "apartment" && adultOk)
-    return ["farm-plant", "farm-water", "farm-harvest"];
+export function soundsFor(
+  room: RoomId,
+  tier: ContentTier = "teen",
+): readonly OneShotId[] {
+  const sounds: OneShotId[] = allows(tier, "drugs") ? [...WEED_SOUND_IDS] : [];
+  if (room === "apartment" && allows(tier, "drugs"))
+    sounds.push("farm-plant", "farm-water", "farm-harvest");
   if (room === "city")
-    return [
+    sounds.push(
       "step-pavement",
       "step-wood",
       "step-sand",
       "bus-door",
       ...COURIER_SOUND_IDS,
-    ];
-  if (room === "farm")
-    return ["crop-plant", "crop-water", "crop-harvest", "crop-rare", "splash"];
-  if (room === "garden")
-    return ["crop-plant", "crop-water", "crop-harvest", "crop-rare"];
-  if (room === "zoo")
-    return ["zebra", "penguin", "cow", "donkey", "pet-click", "pet-applause"];
-  if (
+    );
+  else if (room === "farm" || room === "garden") {
+    sounds.push("crop-plant", "crop-water", "crop-harvest", "crop-rare");
+    if (room === "farm") sounds.push("splash");
+  } else if (room === "zoo")
+    sounds.push(
+      "zebra",
+      "penguin",
+      "cow",
+      "donkey",
+      "pet-click",
+      "pet-applause",
+    );
+  else if (
     room === "water-park" ||
     room === "marina" ||
     room === "mermaid-cove" ||
     room === "hotel-rooftop"
   )
-    return ["splash"];
-  return [];
+    sounds.push("splash");
+  return sounds;
 }

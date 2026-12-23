@@ -34,3 +34,15 @@ test("delayed prize replies preserve newer account bests and daily claims", () =
   assert.deepEqual(authoritative.challenges.done, ["bowling"]);
   assert.equal(authoritative.coins, current.coins);
 });
+
+test("guest milestone payment is a no-op without an unclaimed harvest", () => {
+  const before = createDefaultSave("Mango Fan");
+  assert.equal(payHobbyMilestones(before), before);
+  before.farm.mastery.carrot = { harvests: 1, rare: 0 };
+  const claimed = payHobbyMilestones(before);
+  assert.deepEqual(claimed.progression.hobbies, ["farm:carrot:1"]);
+  assert.equal(payHobbyMilestones(claimed), claimed);
+  const account = adoptHobbyPrizeState(claimed, { ...claimed, hobbyCoins: 0 });
+  assert.equal(account.coins, claimed.coins);
+  assert.equal(account.hobbyCoins, 0);
+});
