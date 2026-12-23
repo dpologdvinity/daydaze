@@ -237,6 +237,9 @@ STYLES: dict[str, dict] = {
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
     # ComfDespL, CC-BY: short crop with an alpha-cut color map.
     "coily-crop": {"src": "hair-sketchfab-comfdespl-low-poly-hair-88abf", "textures": True, "original_maps": True, "lift": 0.003},
+    # Cinemorph.org (Slimysupz), CC-BY: preserve the source material's
+    # KHR_texture_transform; don't also bake it into the mesh UVs.
+    "choppy-layers": {"src": "hair-sketchfab-slimysupz-realistic-brown-3d-hair-game-r-c0084", "textures": True, "original_maps": True, "lift": 0.003},
 }
 
 TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf
