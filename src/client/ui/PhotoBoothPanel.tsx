@@ -1,8 +1,7 @@
 // The photo booth sheet: isolated portrait preview, consent, posing and prints.
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useRef, useState, type RefObject } from "react";
-import { playSoundFile } from "../../audio/soundFiles.ts";
-import { playChime, playClick } from "../../audio/worldSounds.ts";
+import { playSoundFile, preloadSounds } from "../../audio/soundFiles.ts";
 import type { BodyShape } from "../../game/body.ts";
 import type { Look } from "../../game/look.ts";
 import {
@@ -132,7 +131,7 @@ function Portrait({ look, body, session }: PortraitProps) {
       setRemaining(seconds);
       if (seconds > 0 && seconds !== lastTick.current) {
         lastTick.current = seconds;
-        playClick();
+        void playSoundFile("booth-countdown", 0.7);
       }
       if (!shutterDue(current.at, now) || captured.current) return;
       captured.current = true;
@@ -148,8 +147,7 @@ function Portrait({ look, body, session }: PortraitProps) {
             : null;
         if (result) {
           setPrint(result);
-          void playSoundFile("camera");
-          playChime(1);
+          void playSoundFile("booth-shutter");
         } else setFailed(true);
       } catch {
         setFailed(true);
@@ -276,6 +274,7 @@ export function PhotoBoothPanel({
   }, [open, session]);
   useEffect(() => {
     if (!open) return;
+    preloadSounds(["booth-countdown", "booth-shutter"]);
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeBooth();
     };

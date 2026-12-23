@@ -29,3 +29,7 @@ mkf  penguin       463033 24 "afade=t=out:st=3:d=0.5" -t 3.5
 mk   splash        469608 32
 mkf  underwater    862788 32 "afade=t=in:d=0.6,afade=t=out:st=11.4:d=0.6" -t 12
 mk   fountain      676173 32
+
+# Real camera self-timer and the instant camera's shutter and motor.
+mkf  booth-countdown 82097 64 "volume=25dB"
+mk   booth-shutter 425517 64

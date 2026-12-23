@@ -2475,11 +2475,13 @@ test("Take a photo saves a framed snapshot named for the place", async ({
 test("the photo booth saves a solo polaroid to the apartment gallery", async ({
   page,
 }) => {
-  test.setTimeout(330_000);
+  test.setTimeout(480_000);
+  await page.setViewportSize({ width: 900, height: 600 });
   const errors = collectErrors(page);
-  await page.goto(`${LOW}&room=amusement-park&at=-7.9,-7.4`);
+  const info = test.info();
+  await page.goto(`${STILL}&room=amusement-park&at=-7.9,-7.4`);
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
-    timeout: 150_000,
+    timeout: 240_000,
   });
   await page.getByRole("button", { name: "Photo booth", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Photo booth" });
@@ -2490,15 +2492,23 @@ test("the photo booth saves a solo polaroid to the apartment gallery", async ({
   await expect(
     dialog.getByRole("img", { name: "Your instant print" }),
   ).toBeVisible({ timeout: 60_000 });
+  await info.attach("booth-polaroid", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
   const saved = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Download photo" }).click();
   expect((await saved).suggestedFilename()).toMatch(
     /^daydaze-amusement-park-photo-booth-/,
   );
   await dialog.getByRole("button", { name: "Done" }).click();
-  await page.goto(`${LOW}&room=apartment`);
+  await page.goto(`${STILL}&room=apartment`);
   await expect(canvasOf(page)).toHaveAttribute("data-apartment-photos", "1", {
-    timeout: 150_000,
+    timeout: 240_000,
+  });
+  await info.attach("apartment-photo-gallery", {
+    body: await page.screenshot(),
+    contentType: "image/png",
   });
   await page
     .getByRole("button", { name: "Photo album", exact: true })

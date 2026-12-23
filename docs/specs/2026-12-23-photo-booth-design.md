@@ -22,10 +22,10 @@ The booth should also work as a solo dress-up activity, including offline play.
   Both participants must accept before the two-person session starts. They
   walk to marked positions, face the lens and choose from existing 13+ poses.
 - Once everyone is in position and ready, the booth shows a three-second
-  countdown, followed by the existing camera sound and a brief visual cue.
+  countdown, followed by a newly sourced mechanical instant-camera shutter recording and a brief visual cue.
   Respect the reduced-motion setting. A fixed portrait composition frames
   the avatars against the booth backdrop without HUD or unrelated players.
-  Play countdown ticks and the shutter and completion sounds. Provide a
+  Use a separately sourced camera self-timer beep for each countdown tick and the shutter and print mechanism recording for completion. Provide a
   high-quality portrait option with increased render resolution.
 - Each participant receives a framed polaroid of the same moment. Show the
   result with a download action and confirmation that it was filed in the

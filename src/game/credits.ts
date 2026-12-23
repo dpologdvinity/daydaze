@@ -23,6 +23,21 @@ export const CREDITS: readonly {
           "Generated for Daydaze: ambience, sound effects and two music beds.",
       },
       {
+        title: "Canon Long Beep.wav",
+        author: "mugurm",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/mugurm/sounds/82097/",
+        usedFor:
+          "The photo booth countdown (level-adjusted camera self-timer recording).",
+      },
+      {
+        title: "camera polaroid spectra shutter mono.wav",
+        author: "Soundholder",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/Soundholder/sounds/425517/",
+        usedFor: "The photo booth shutter and instant-print mechanism.",
+      },
+      {
         title: "Concrete Footstep 2",
         author: "matth3wc04",
         license: "CC0 1.0",

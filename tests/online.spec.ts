@@ -567,8 +567,17 @@ test("two friends take a photo booth polaroid and both receive it", async ({
     .getByRole("button", { name: /^Invite / })
     .click({ timeout: 120_000 });
   await boothB
+    .getByRole("button", { name: "Decline" })
+    .click({ timeout: 120_000 });
+  await expect(boothB).toBeHidden();
+  await boothA
+    .getByRole("button", { name: /^Invite / })
+    .click({ timeout: 120_000 });
+  await boothB
     .getByRole("button", { name: "Accept photo invitation" })
     .click({ timeout: 120_000 });
+  await boothA.getByRole("button", { name: "Thinking" }).click();
+  await boothB.getByRole("button", { name: "Lean back" }).click();
   await boothA
     .getByRole("button", { name: "Ready for photo" })
     .click({ timeout: 180_000 });
