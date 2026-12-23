@@ -103,6 +103,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "JailHud.tsx": ["jail"],
   "InjuryHud.tsx": ["hospital"],
   "Minigames.tsx": ["minigame-from-world"],
+  "VenueGames.tsx": ["hud-venue-nav", "minigame-from-world"],
   "MirrorPanel.tsx": [
     "closet-mirror",
     "closet-makeup-find",
