@@ -21,7 +21,7 @@ import {
   programSeconds,
 } from "./bandShell.ts";
 import { arrange, tuneById } from "./bandTunes.ts";
-import { bandPlan } from "../karaokeSongs.ts";
+import { bandPlan } from "../karaoke/karaokeSongs.ts";
 import { AUDIENCE, BAND_SHELL, PARK_BLOCKERS } from "./park.ts";
 
 const H = 3600;

@@ -10,7 +10,7 @@ import { INTERIOR_FLOOR } from "../food/interiors.ts";
 import * as KAMAYAN from "../kamayanHall.ts";
 import * as UBE_BAKERY from "../ubeBakery.ts";
 import * as BOWLING from "../bowlingAlley.ts";
-import * as KARAOKE from "../karaoke.ts";
+import * as KARAOKE from "../karaoke/karaoke.ts";
 import * as LA_NOCHE from "../laNoche.ts";
 import * as WAREHOUSE from "../warehouse.ts";
 import * as BOOKS from "../bookshop.ts";

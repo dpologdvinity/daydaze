@@ -9,7 +9,7 @@ import {
   duetTurn,
   partScore,
   type DuetRole,
-} from "../../../game/karaokeDuet.ts";
+} from "../../../game/karaoke/karaokeDuet.ts";
 import { getSharedJukeboxController } from "../../../audio/proceduralJukebox.ts";
 import {
   LEAD_IN,
@@ -19,14 +19,14 @@ import {
   streak,
   type Note,
   type Song,
-} from "../../../game/karaokeGame.ts";
+} from "../../../game/karaoke/karaokeGame.ts";
 import {
   SONGS,
   bandPlan,
   songById,
   songChart,
   type KaraokeSong,
-} from "../../../game/karaokeSongs.ts";
+} from "../../../game/karaoke/karaokeSongs.ts";
 import { gradeSwing, type Swing } from "../../../game/tennis.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";

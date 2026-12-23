@@ -7,14 +7,14 @@ import { Panel } from "../../ui/kit/index.ts";
 import { ONLINE } from "../../net/online.ts";
 import { answerDuet, duetAsk, listenForDuets } from "../../net/karaokeDuet.ts";
 import { useEffect, type JSX } from "react";
-import { LANES, songScore } from "../../../game/karaokeGame.ts";
-import { partScore } from "../../../game/karaokeDuet.ts";
+import { LANES, songScore } from "../../../game/karaoke/karaokeGame.ts";
+import { partScore } from "../../../game/karaoke/karaokeDuet.ts";
 import {
   GENRES,
   SONGS,
   songById,
   type Genre,
-} from "../../../game/karaokeSongs.ts";
+} from "../../../game/karaoke/karaokeSongs.ts";
 import { typing, useNow } from "../shared/useNow.ts";
 import {
   karaoke,
