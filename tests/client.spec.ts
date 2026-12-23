@@ -4,6 +4,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { DEALER_AT } from "../src/game/city/dealer.ts";
 import { GAS_STATIONS, counterOf } from "../src/game/city/gasStations.ts";
 import { BUS_STOPS } from "../src/game/city/transit.ts";
+import { walkInArrival } from "../src/game/city/walkIns.ts";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
@@ -7129,6 +7130,44 @@ test("physical shops stay accessible while counters close after hours", async ({
   await expect(buyFurniture).toBeDisabled();
   await page.clock.setFixedTime(new Date("2026-12-24T17:00:00Z"));
   await expect(buyFurniture).toBeEnabled();
+});
+
+test("walk-in shops show closing hours while the transport room is city", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const salon = walkInArrival("city", "salon");
+  const dealership = walkInArrival("city", "dealership");
+  if (!salon || !dealership) throw new Error("Missing walk-in shop arrival");
+  await page.clock.setFixedTime(new Date("2026-12-23T09:00:00Z"));
+  await page.goto(
+    `${STILL}&room=city&at=${salon.position.join(",")}&yaw=${salon.yaw}`,
+  );
+  const access = page.getByRole("button", { name: /Shop at the Blowout Bar/ });
+  await expect(access).toContainText("Closed · opens today at 10 AM", {
+    timeout: 150_000,
+  });
+  await access.press("Enter");
+  const shop = page.getByRole("dialog", { name: "The Blowout Bar" });
+  await expect(
+    shop.getByRole("status").filter({ hasText: "Closed" }),
+  ).toBeVisible();
+  await expect(
+    shop.getByRole("button", { name: "Buy", exact: true }).first(),
+  ).toBeDisabled();
+  await shop.getByRole("button", { name: "Close" }).press("Enter");
+  await page.goto(
+    `${STILL}&room=city&at=${dealership.position.join(",")}&yaw=${dealership.yaw}`,
+  );
+  const cars = page.getByRole("region", { name: "Cars for sale" });
+  await expect(cars.getByText("Closed · opens today at 10 AM")).toBeVisible({
+    timeout: 150_000,
+  });
+  await expect(
+    cars.getByRole("button", { name: /^Buy the / }).first(),
+  ).toBeDisabled();
+  await page.clock.setFixedTime(new Date("2026-12-23T17:00:00Z"));
+  await expect(cars.getByText("Closed · opens today at 10 AM")).toHaveCount(0);
 });
 
 test("street-food counters close overnight while their carts remain", async ({

@@ -421,6 +421,9 @@ export function Overlay({
   // inside a walk-in venue's shell, its panels, HUD and games show as in its
   // own room; `room` stays the transport room for city-only UI
   const venue = useVenue(room);
+  const shopVenue =
+    venue === "thrift-temple" || venue === "salon" ? venue : null;
+  const shopClosed = useServiceStatus(shopVenue);
   const [phone, setPhone] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   // the top-right cluster, where the dressing room button is portaled into
@@ -580,7 +583,7 @@ export function Overlay({
         {room === "vinyl-vault" && (
           <RecordsPanel coins={coins} records={records} onBuy={onBuyRecord} />
         )}
-        {room === "dealership" && (
+        {venue === "dealership" && (
           <DealershipPanel
             coins={coins}
             garage={garage}
@@ -771,19 +774,25 @@ export function Overlay({
         {/* the room's games and shops: compact chips at the bottom right */}
         <div className="dock-nav">
           <VenueGames room={venue} onPlay={onPlayGame} />
-          {(room === "thrift-temple" || room === "salon") && (
+          {shopVenue && (
             <nav className="venue-games" aria-label="Shops in this room">
               <button
                 type="button"
                 onClick={() =>
-                  room === "thrift-temple"
+                  shopVenue === "thrift-temple"
                     ? openShop("thrift", "Thrift Temple", "thrift-temple")
                     : openShop("salon", "The Blowout Bar", "salon")
                 }
               >
-                {room === "thrift-temple"
+                {shopVenue === "thrift-temple"
                   ? "Shop at Thrift Temple"
                   : "Shop at the Blowout Bar"}
+                {shopClosed && (
+                  <>
+                    <br />
+                    {shopClosed}
+                  </>
+                )}
               </button>
             </nav>
           )}
