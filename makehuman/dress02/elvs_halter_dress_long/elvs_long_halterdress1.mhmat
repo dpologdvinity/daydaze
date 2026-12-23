@@ -1,0 +1,42 @@
+# Material definition for fabric_2_front
+
+name fabric_2_front
+description Elvs_long_halterdress1 material
+ambientColor 1.0 1.0 1.0
+diffuseColor 0.3843 0.0 0.3922
+specularColor 0.075 0.075 0.075
+shininess 0.0
+emissiveColor 0.0 0.0 0.0
+opacity 1.0
+translucency 0.0
+
+shadeless False
+wireframe False
+transparent False
+alphaToCoverage True
+backfaceCull False
+depthless False
+
+castShadows True
+
+receiveShadows True
+
+diffuseTexture halterdresslongtex2.png
+normalmapTexture halterdresslongnormals1.png
+normalmapIntensity 0.8
+
+shader shaders/glsl/litsphere
+
+shaderParam litsphereTexture litspheres/lit_matte.png
+shaderParam AdditiveShading 0.05
+
+shaderDefine CALC_NORMAL_Z
+
+shaderConfig diffuse True
+shaderConfig bump False
+shaderConfig normal True
+shaderConfig displacement False
+shaderConfig spec False
+shaderConfig vertexColors False
+shaderConfig transparency True
+shaderConfig ambientOcclusion True

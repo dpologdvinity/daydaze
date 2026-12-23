@@ -1,9 +1,10 @@
 # Green Haze sound files
 
 These files preserve the exact high-quality public Freesound Ogg downloads used
-in Daydaze. They are the source previews provided by Freesound, and no master WAV
-or FLAC download was supplied through the project's token-based API. The game
-copies these files without re-encoding them.
+as browser fallbacks in Daydaze. The [originals](originals/) directory also
+contains the six original Freesound WAV and MP3 downloads supplied by the owner.
+The game prefers those original files and copies both versions without
+re-encoding them. The following source and license records cover both versions.
 
 | File | Creator | License | Source |
 | --- | --- | --- | --- |
