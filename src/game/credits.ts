@@ -41,7 +41,23 @@ export const CREDITS: readonly {
         author: "zepurple",
         license: "CC0 1.0",
         url: "https://freesound.org/people/zepurple/sounds/540264/",
-        usedFor: "Digging soil to plant a seed.",
+        usedFor:
+          "Planting in the garden, farm and apartment grow station; trimmed and level adjusted.",
+      },
+      {
+        title: "Elm Cir 5_1.3MOISES M WATERING SOIL_3.wav",
+        author: "moma18",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/moma18/sounds/540008/",
+        usedFor: "Watering at the apartment grow station; trimmed and faded.",
+      },
+      {
+        title: "cut topiary.wav",
+        author: "zepurple",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/zepurple/sounds/540265/",
+        usedFor:
+          "Harvesting at the apartment grow station; trimmed and level adjusted.",
       },
       {
         title: "Item Get",
@@ -203,6 +219,22 @@ export const CREDITS: readonly {
   {
     title: "3D models",
     entries: [
+      {
+        title: "Cannabis Sativa Plant - Stage 1 🌿",
+        author: "Kafeena (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/e08566610e344b418d387fe5aab41e79",
+        usedFor:
+          "Private apartment grow station plant, scaled by game progress.",
+      },
+      {
+        title: "Cannabis Sativa plant",
+        author: "Zbrojmistrz (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ea31a5768c06457ea2fd67c3eb3458b8",
+        usedFor:
+          "Private apartment grow station mature plant, optimized and full-detail variants.",
+      },
       {
         title: "Wisteria Flowers",
         author: "omiyaio",
@@ -605,6 +637,31 @@ export const CREDITS: readonly {
           "Leg warmers, fitted and simplified for both doll rigs, with a grayscale detail map for tinting.",
       },
       {
+        // cspell:ignore Joshi’s
+        title: "Uncle Joshi’s Hat",
+        author: "grinsegold",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/hats01.html",
+        usedFor:
+          "Thorn crown, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Xmas Cap",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/hats01.html",
+        usedFor:
+          "Christmas cap, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bag on Head",
+        author: "jujube",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/hats01.html",
+        usedFor:
+          "Paper bag costume, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
         title: "Cloche Hat",
         author: "Aethelraed_Unraed",
         license: "CC0 1.0",
@@ -779,6 +836,54 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/sports-bag-4f3da061584a4c51be8cb4a54b7586a2",
         usedFor:
           "The gym duffel, carried by its handles in the right hand: decimated, tinted by a grayscale detail map.",
+      },
+      {
+        title: "Doc Ock Glasses",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Round goggles, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Sagerfrog glasses 02",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Sagerfrog glasses 02, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Sagerfrog glasses 03",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Sagerfrog glasses 03, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Sagerfrog glasses 04",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Sagerfrog glasses 04, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Protective goggles",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses02.html",
+        usedFor:
+          "Protective goggles, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Goggles",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses02.html",
+        usedFor:
+          "Goggles, fitted to both doll rigs, split into frame and lens for tinting.",
       },
       {
         title: "Round Glasses (leopard)",
@@ -3532,6 +3637,22 @@ export const CREDITS: readonly {
           "Signal heads at the avenue crossings; head copied to four faces, lenses redrawn lit.",
       },
       {
+        title: "Metro Card Machine",
+        author: "johhny3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/metro-card-machine-e4cc90575285419faa3c7ce852a59873",
+        usedFor:
+          "Bus stop fare kiosks, normalized and relabeled for Daydaze; full and distant models.",
+      },
+      {
+        title: "train ticket vending machine",
+        author: "neosearch",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/train-ticket-vending-machine-bd7a03a15df947f6bd40bb89da218e77",
+        usedFor:
+          "Bus stop ticket terminals, normalized and recolored; full and distant models.",
+      },
+      {
         title: "Newspaper Box With Mat",
         author: "neverfollow81",
         license: "CC-BY 4.0",
@@ -4381,6 +4502,107 @@ export const CREDITS: readonly {
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/1652/1207698672/asymmetric_tunic_and_sash.mhclo",
         usedFor:
           "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Forehead gem (MakeHuman)",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Forehead gem, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Lightning earrings (MakeHuman)",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Lightning earrings, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Wide hoop earrings (MakeHuman)",
+        author: "EWS",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Wide hoop earrings, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Imported industrial bar (MakeHuman)",
+        author: "EWS",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Imported industrial bar, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Septum ring (MakeHuman)",
+        author: "EWS",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor: "Septum ring, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Slim ring (MakeHuman)",
+        author: "joachip",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor: "Slim ring, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Chain collar (MakeHuman)",
+        author: "learning",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Chain collar, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Lace choker (MakeHuman)",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor: "Lace choker, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Diamond ring and wedding band (MakeHuman)",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Diamond ring and wedding band, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Imported pearl studs (MakeHuman)",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Imported pearl studs, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Imported pearl necklace (MakeHuman)",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Imported pearl necklace, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Wedding band (MakeHuman)",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Wedding band, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Diamond ring (MakeHuman)",
+        author: "wolgade",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Diamond ring, refitted to both doll rigs as tintable jewelry.",
       },
       {
         title: "Corset raw",

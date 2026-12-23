@@ -730,9 +730,13 @@ export function CityScene({
         <StreetDealer player={player} />
         <TaxiRide player={player} />
         <Traffic player={player} quiet={quiet} />
-        <ParkedCars player={player} />
       </Suspense>
-      <PlayerCar player={player} parked={car} onPark={onPark} />
+      {/* Load parked scenery and the player car together so no unseen parked
+          car can block driving while its models download. */}
+      <Suspense fallback={null}>
+        <ParkedCars player={player} />
+        <PlayerCar player={player} parked={car} onPark={onPark} />
+      </Suspense>
       <GasStations player={player} />
       <Pedestrians player={player} />
       <ChatGroups player={player} />

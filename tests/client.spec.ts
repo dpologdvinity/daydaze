@@ -4,6 +4,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { DEALER_AT } from "../src/game/city/dealer.ts";
 import { GAS_STATIONS, counterOf } from "../src/game/city/gasStations.ts";
 import { BUS_STOPS } from "../src/game/city/transit.ts";
+import { walkInArrival } from "../src/game/city/walkIns.ts";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
@@ -65,6 +66,13 @@ interface SavedGame {
   };
   garden?: { mastery?: Record<string, { harvests: number; rare: number }> };
   progression?: { xp?: { hustle: number }; hobbies?: string[] };
+  grow?: ({
+    strain: string;
+    plantedAt: number;
+    firstWaterAt: number | null;
+    wateredAt: number | null;
+  } | null)[];
+  inventory?: Record<string, number>;
   pottery?: { score: number; target: string; glaze: string };
   bests?: Record<string, number>;
   settings?: { graphics?: { preset: string; shadows: boolean } };
@@ -1349,6 +1357,7 @@ test("the player drives their car down the avenue and parks it", async ({
   await expect(canvas).toHaveAttribute("data-city-car", "parked", {
     timeout: 180_000,
   });
+  await expect(canvas).toHaveAttribute("data-parked-cars", "ready");
   // the custom shop: gold rims, a pink underglow and racing stripes, kept
   // with the car
   await (await fromMenu(page, "Customize")).click();
@@ -1432,7 +1441,7 @@ test("a car low on gas fills up at a pump for coins", async ({ page }) => {
 });
 
 test("the 18+ lounge stays shut without the age check", async ({ page }) => {
-  await page.goto(`${STILL}&room=green-haze`);
+  await page.goto(`${STILL}&room=green-haze&time=12:00&date=2026-12-23`);
   await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
 });
 
@@ -1441,7 +1450,9 @@ test("Green Haze (18+, dev flag): a joint and shroom tea land after their onset 
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=green-haze&adult=1&debug=1`);
+  await page.goto(
+    `${STILL}&room=green-haze&time=12:00&date=2026-12-23&adult=1&debug=1`,
+  );
   await expect(roomTitle(page)).toHaveText("Green Haze", { timeout: 150_000 });
   const canvas = canvasOf(page);
   await expect
@@ -1522,7 +1533,9 @@ test("Green Haze (18+, dev flag): the dispensary fills the pouch, using it takes
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=green-haze&adult=1&debug=1`);
+  await page.goto(
+    `${STILL}&room=green-haze&time=12:00&date=2026-12-23&adult=1&debug=1`,
+  );
   await expect(roomTitle(page)).toHaveText("Green Haze", { timeout: 150_000 });
   const canvas = canvasOf(page);
   await expect(canvas).toHaveAttribute("data-frames", "10", {
@@ -1630,7 +1643,9 @@ test("Green Haze (18+, dev flag): a tab comes on slowly, then she's up and explo
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=green-haze&adult=1&debug=1`);
+  await page.goto(
+    `${STILL}&room=green-haze&time=12:00&date=2026-12-23&adult=1&debug=1`,
+  );
   await expect(roomTitle(page)).toHaveText("Green Haze", { timeout: 150_000 });
   const canvas = canvasOf(page);
   await expect
@@ -1657,7 +1672,9 @@ test("Green Haze (18+, dev flag): a molly comes on after a while, then she's glo
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=green-haze&adult=1&debug=1`);
+  await page.goto(
+    `${STILL}&room=green-haze&time=12:00&date=2026-12-23&adult=1&debug=1`,
+  );
   await expect(roomTitle(page)).toHaveText("Green Haze", { timeout: 150_000 });
   const canvas = canvasOf(page);
   await expect
@@ -1684,7 +1701,9 @@ test("Green Haze (18+, dev flag): a line hits fast, then she's up and talking", 
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=green-haze&adult=1&debug=1`);
+  await page.goto(
+    `${STILL}&room=green-haze&time=12:00&date=2026-12-23&adult=1&debug=1`,
+  );
   await expect(roomTitle(page)).toHaveText("Green Haze", { timeout: 150_000 });
   const canvas = canvasOf(page);
   await expect
@@ -1743,7 +1762,7 @@ test("Photon Zone: a laser tag round tags a rival for points", async ({
 
 test("Skyline Supply sells a snack and a water for coins", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=market`);
+  await page.goto(`${STILL}&room=market&time=12:00&date=2026-12-23`);
   await expect(roomTitle(page)).toHaveText("Skyline Supply", {
     timeout: 150_000,
   });
@@ -1758,7 +1777,7 @@ test("a vending machine in Skyline Supply sells a soda for coins", async ({
 }) => {
   const errors = collectErrors(page);
   // standing in front of the machine on the east wall
-  await page.goto(`${STILL}&room=market&at=7,-2.8`);
+  await page.goto(`${STILL}&room=market&time=12:00&date=2026-12-23&at=7,-2.8`);
   await expect(roomTitle(page)).toHaveText("Skyline Supply", {
     timeout: 150_000,
   });
@@ -1959,6 +1978,181 @@ test("the farm gate leads in, and crops can be planted, watered, grown, harveste
   expect(errors).toEqual([]);
 });
 
+test("private home grow garden plants, waters, harvests and persists only for adults", async ({
+  page,
+}) => {
+  test.setTimeout(360_000);
+  const errors = collectErrors(page);
+  const then = Date.now() - 100_000;
+  await seedSave(page, {
+    coins: 100,
+    grow: [
+      null,
+      {
+        strain: "indica",
+        plantedAt: then,
+        firstWaterAt: then,
+        wateredAt: then,
+      },
+    ],
+  });
+  await page.goto(`${LOW}&room=apartment`);
+  await expect(roomTitle(page)).toHaveText("Your apartment", {
+    timeout: 150_000,
+  });
+  const grow = page.getByRole("button", { name: "Grow garden", exact: true });
+  await expect(
+    page.getByRole("region", { name: "Decorate your apartment" }),
+  ).toBeVisible();
+  await expect(grow).toHaveCount(0);
+  await page.goto(`${LOW}&room=apartment&adult=1`);
+  await grow.click();
+  const station = page.getByRole("region", { name: "Home grow garden" });
+  // Queue a wallet change immediately before a grow action reaches App.
+  const changeWallet = (coins: number, queued: boolean) =>
+    page.evaluate(
+      async ({ coins, queued }) => {
+        const source = "/src/client/inventory/pouchDesk.ts";
+        type DeskModule = typeof import("../src/client/inventory/pouchDesk.ts");
+        const mod: unknown = await import(/* @vite-ignore */ source);
+        const isDesk = (value: unknown): value is DeskModule =>
+          typeof value === "object" && value !== null && "pouchDesk" in value;
+        if (!isDesk(mod)) throw new Error("Missing pouch module");
+        const { pouchDesk } = mod;
+        const { commit, commitGrow, inventory, giftDay } = pouchDesk.get();
+        if (!commit || !commitGrow) throw new Error("Missing save callbacks");
+        if (!queued) {
+          commit({ inventory, giftDay, coins });
+          return;
+        }
+        pouchDesk.set({
+          commitGrow: (change) => {
+            pouchDesk.set({ commitGrow });
+            commit({ inventory, giftDay, coins });
+            return commitGrow(change);
+          },
+        });
+      },
+      { coins, queued },
+    );
+  const plant = station.getByRole("button", { name: "Plant hybrid in pot 1" });
+  // Reproduce a different tab writing storage before this action persists.
+  // Writing directly in the page avoids delivering the storage event early.
+  await page.evaluate(async (key) => {
+    const source = "/src/client/inventory/pouchDesk.ts";
+    type DeskModule = typeof import("../src/client/inventory/pouchDesk.ts");
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    const isDesk = (value: unknown): value is DeskModule =>
+      typeof value === "object" && value !== null && "pouchDesk" in value;
+    if (!isDesk(mod)) throw new Error("Missing pouch desk");
+    const { pouchDesk } = mod;
+    const { commitGrow } = pouchDesk.get();
+    if (!commitGrow) throw new Error("Missing save callback");
+    pouchDesk.set({
+      commitGrow: (change) => {
+        pouchDesk.set({ commitGrow });
+        const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        if (typeof stored !== "object" || stored === null)
+          throw new Error("Missing save");
+        localStorage.setItem(key, JSON.stringify({ ...stored, coins: 99 }));
+        return commitGrow(change);
+      },
+    });
+  }, SAVE);
+  await plant.click();
+  await expect(station.getByRole("status")).toHaveText(
+    "Could not complete that action.",
+  );
+  await expect(plant).toBeEnabled();
+  await expect.poll(async () => (await readSave(page)).coins).toBe(99);
+  expect((await readSave(page)).grow?.[0]).toBeNull();
+  // A concurrent debit must leave the pot empty and report failure.
+  await changeWallet(7, true);
+  await plant.click();
+  await expect(station.getByRole("status")).toHaveText(
+    "Could not complete that action.",
+  );
+  await expect(plant).toBeDisabled();
+  await expect.poll(async () => (await readSave(page)).coins).toBe(7);
+  expect((await readSave(page)).grow?.[0]).toBeNull();
+  // A concurrent credit must survive a successful seed purchase.
+  await changeWallet(100, false);
+  await expect(plant).toBeEnabled();
+  await changeWallet(105, true);
+  await plant.click();
+  await station.getByRole("button", { name: "Water pot 1" }).click();
+  await station.getByRole("button", { name: "Harvest pot 2" }).click();
+  await expect
+    .poll(async () => (await readSave(page)).inventory?.["joint-indica"])
+    .toBe(2);
+  const saved = await readSave(page);
+  expect(saved.grow?.[1]).toBeNull();
+  expect(saved.grow?.[0]?.firstWaterAt).toBeGreaterThan(0);
+  expect(saved.coins).toBe(97);
+  await page.reload();
+  await grow.click();
+  await expect(
+    station.getByRole("button", { name: "Plant indica in pot 2" }),
+  ).toBeVisible();
+  await expect(
+    station.getByRole("button", { name: "Plant hybrid in pot 1" }),
+  ).toHaveCount(0);
+  await expect
+    .poll(async () => (await readSave(page)).inventory?.["joint-indica"])
+    .toBe(2);
+  // The dev scene must contain the station at home and remove it on a visit.
+  const waitForPot = (present: boolean) =>
+    page.waitForFunction(
+      (expected) => {
+        const probe: unknown = Reflect.get(window, "__dd");
+        if (typeof probe !== "object" || !probe) return false;
+        const scene: unknown = Reflect.get(probe, "scene");
+        if (typeof scene !== "object" || !scene) return false;
+        const getObject: unknown = Reflect.get(scene, "getObjectByName");
+        if (typeof getObject !== "function") return false;
+        return (
+          Boolean(Reflect.apply(getObject, scene, ["home-grow-pot-1"])) ===
+          expected
+        );
+      },
+      present,
+      { timeout: 150_000 },
+    );
+  await waitForPot(true);
+  await page.evaluate(async () => {
+    const source = "/src/client/net/home.ts";
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    if (typeof mod !== "object" || !mod) throw new Error("Missing home module");
+    const visit: unknown = Reflect.get(mod, "visitFriend");
+    if (typeof visit !== "function") throw new Error("Missing visitFriend");
+    Reflect.apply(visit, undefined, [
+      { id: "u_" + "a".repeat(20), name: "Vela" },
+    ]);
+  });
+  await expect(roomTitle(page)).toHaveText("Vela's apartment");
+  await expect(grow).toHaveCount(0);
+  await expect(station).toHaveCount(0);
+  await waitForPot(false);
+  const attempted: unknown = await page.evaluate(async () => {
+    const source = "/src/client/inventory/pouchDesk.ts";
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    if (typeof mod !== "object" || !mod)
+      throw new Error("Missing pouch module");
+    const tend: unknown = Reflect.get(mod, "tendGrow");
+    if (typeof tend !== "function") throw new Error("Missing tendGrow");
+    const result: unknown = await Reflect.apply(tend, undefined, [
+      { kind: "plant", plot: 1, strain: "hybrid" },
+    ]);
+    if (typeof result !== "boolean") throw new Error("Invalid grow result");
+    return result;
+  });
+  expect(attempted).toBe(false);
+  const afterVisit = await readSave(page);
+  expect(afterVisit.grow).toEqual(saved.grow);
+  expect(afterVisit.coins).toBe(saved.coins);
+  expect(errors).toEqual([]);
+});
+
 test("community garden: plant, water and harvest", async ({ page }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
@@ -2051,7 +2245,7 @@ test("Kiddie Land: the toy train takes a rider once round its oval", async ({
 test("Daydaze Motors sells a car into your garage", async ({ page }) => {
   const errors = collectErrors(page);
   await seedSave(page, { coins: 500 });
-  await page.goto(`${STILL}&room=dealership`);
+  await page.goto(`${STILL}&room=dealership&time=12:00&date=2026-12-23`);
   const list = page.getByRole("region", { name: "Cars for sale" });
   await list
     .getByRole("button", { name: "Buy the Pebble for 140 coins" })
@@ -2083,7 +2277,9 @@ test("the Midnight Horn seats the player at a candlelit table", async ({
 
 test("Vinyl Vault sells a record that plays at home", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=vinyl-vault&debug=1`);
+  await page.goto(
+    `${STILL}&room=vinyl-vault&time=12:00&date=2026-12-23&debug=1`,
+  );
   const racks = page.getByRole("region", { name: "Records" });
   await racks
     .getByRole("button", { name: "Buy Roller Disco" })
@@ -2106,7 +2302,7 @@ test("the halo-halo counter: a shift takes a ticket and scores a glass", async (
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${LOW}&room=halo-halo-cafe`);
+  await page.goto(`${LOW}&room=halo-halo-cafe&time=12:00&date=2026-12-23`);
   const panel = page.getByRole("region", { name: "Halo-halo counter" });
   await panel
     .getByRole("button", { name: "Build some halo-halo" })
@@ -2123,7 +2319,7 @@ test("Ramen Rush: a shift takes a ticket and scores a bowl", async ({
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${LOW}&room=ramen-shop`);
+  await page.goto(`${LOW}&room=ramen-shop&time=12:00&date=2026-12-23`);
   const panel = page.getByRole("region", { name: "Ramen Rush" });
   await panel
     .getByRole("button", { name: "Work the counter" })
@@ -2279,7 +2475,7 @@ test("the boba bar: a shift takes a ticket and scores a cup", async ({
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${LOW}&room=boba-matcha`);
+  await page.goto(`${LOW}&room=boba-matcha&time=12:00&date=2026-12-23`);
   const panel = page.getByRole("region", { name: "Boba bar" });
   await panel
     .getByRole("button", { name: "Shake some boba" })
@@ -2297,7 +2493,7 @@ test("the Blowout Bar's nail station: paint a nail, hand over the set", async ({
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${LOW}&room=salon`);
+  await page.goto(`${LOW}&room=salon&time=12:00&date=2026-12-23`);
   const panel = page.getByRole("region", { name: "Nail station" });
   await panel
     .getByRole("button", { name: "Do some nails" })
@@ -2410,7 +2606,7 @@ test("Gallery 44: paint at the easel and hang it on the open wall", async ({
 test("Sucre: a macaron tower goes up a layer or topples", async ({ page }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${LOW}&room=patisserie`);
+  await page.goto(`${LOW}&room=patisserie&time=12:00&date=2026-12-23`);
   const panel = page.getByRole("region", { name: "Macaron tower" });
   await panel
     .getByRole("button", { name: "Build a tower" })
@@ -2424,7 +2620,9 @@ test("Sucre: a macaron tower goes up a layer or topples", async ({ page }) => {
 test("Petal & Stem: build and buy a bouquet", async ({ page }) => {
   test.setTimeout(360_000);
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=florist`, { timeout: 150_000 });
+  await page.goto(`${STILL}&room=florist&time=12:00&date=2026-12-23`, {
+    timeout: 150_000,
+  });
   await expect(roomTitle(page)).toHaveText("Petal & Stem", {
     timeout: 150_000,
   });
@@ -2518,7 +2716,7 @@ test("Espresso Lab: a barista shift takes a ticket and scores a drink", async ({
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${LOW}&room=espresso-lab`);
+  await page.goto(`${LOW}&room=espresso-lab&time=12:00&date=2026-12-23`);
   const panel = page.getByRole("region", { name: "Barista station" });
   await panel
     .getByRole("button", { name: "Start a shift" })
@@ -2537,7 +2735,7 @@ test("Espresso Lab: a shift below the passing threshold does not count in worked
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${LOW}&room=espresso-lab`);
+  await page.goto(`${LOW}&room=espresso-lab&time=12:00&date=2026-12-23`);
   const panel = page.getByRole("region", { name: "Barista station" });
   await panel
     .getByRole("button", { name: "Start a shift" })
@@ -2563,7 +2761,7 @@ test("Espresso Lab: a finished shift posts a pay slip and counts in the save", a
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${LOW}&room=espresso-lab`);
+  await page.goto(`${LOW}&room=espresso-lab&time=12:00&date=2026-12-23`);
   const panel = page.getByRole("region", { name: "Barista station" });
   await panel
     .getByRole("button", { name: "Start a shift" })
@@ -2587,7 +2785,7 @@ test("Espresso Lab: the shift that reaches a new rank posts a promotion", async 
   await seedSave(page, {
     shifts: { day: 0, today: 0, worked: { barista: 2 } },
   });
-  await page.goto(`${LOW}&room=espresso-lab`);
+  await page.goto(`${LOW}&room=espresso-lab&time=12:00&date=2026-12-23`);
   const panel = page.getByRole("region", { name: "Barista station" });
   await panel
     .getByRole("button", { name: "Start a shift" })
@@ -2602,7 +2800,7 @@ test("Espresso Lab: the shift that reaches a new rank posts a promotion", async 
 test("Thrift Temple: buy a vintage dye and wear it", async ({ page }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${LOW}&room=thrift-temple`);
+  await page.goto(`${LOW}&room=thrift-temple&time=12:00&date=2026-12-23`);
   await page
     .getByRole("button", { name: "Shop at Thrift Temple" })
     .click({ timeout: 150_000 });
@@ -2623,7 +2821,9 @@ test("Thrift Temple: pocketing a dye starts a pursuit that can end in jail", asy
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await page.goto(`${LOW}&room=thrift-temple&debug=1`);
+  await page.goto(
+    `${LOW}&room=thrift-temple&time=12:00&date=2026-12-23&debug=1`,
+  );
   await page
     .getByRole("button", { name: "Shop at Thrift Temple" })
     .click({ timeout: 150_000 });
@@ -2686,7 +2886,7 @@ test("Kamayan Hall's cook-off: eight plates against Tita Baby pay a prize", asyn
   page,
 }) => {
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=kamayan-hall`);
+  await page.goto(`${STILL}&room=kamayan-hall&time=12:00&date=2026-12-23`);
   await page
     .getByRole("button", { name: "Cook against Tita Baby" })
     .click({ timeout: 150_000 });
@@ -3153,7 +3353,7 @@ test("the newer game panels pass an axe scan once started", async ({
     ["back-room", "Deal in with Odette"],
   ];
   for (const [room, start] of panels) {
-    await page.goto(`${STILL}&room=${room}`);
+    await page.goto(`${STILL}&room=${room}&time=12:00&date=2026-12-23`);
     await page.getByRole("button", { name: start }).click({ timeout: 150_000 });
     const results = await new AxeBuilder({ page }).exclude("canvas").analyze();
     expect(results.violations, room).toEqual([]);
@@ -4271,7 +4471,7 @@ test("Ink & Needle: buy a rose gold stud and a statement hoop", async ({
   page,
 }) => {
   const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=piercing`);
+  await page.goto(`${STILL}&room=piercing&time=12:00&date=2026-12-23`);
   await expect(roomTitle(page)).toHaveText("Ink & Needle");
   const counter = page.getByRole("region", { name: "Piercing counter" });
   await counter.getByRole("radio", { name: "Belly button" }).click();
@@ -4357,7 +4557,7 @@ test("the Galleria: buy at Glitterbox and Platform Palace, and wear them", async
   // the Galleria compiles for minutes on SwiftShader, under the loading veil
   test.setTimeout(480_000);
   const errors = collectErrors(page);
-  await page.goto(`${VELVET}&debug=1`);
+  await page.goto(`${VELVET}&debug=1&time=12:00&date=2026-12-23`);
   await page.getByRole("button", { name: "Go to the Galleria" }).click();
   await expect(roomTitle(page)).toHaveText("Starlight Galleria");
   await page.getByRole("button", { name: "Shop at Glitterbox" }).click();
@@ -5986,9 +6186,9 @@ test("city audio files load only after a gesture", async ({ page }) => {
     })
     .toBe(true);
   // the city loads its own bed and footsteps/bus doors, nothing from other rooms
-  expect(requests.every((url) => /city-day|step-|bus-door/.test(url))).toBe(
-    true,
-  );
+  expect(
+    requests.every((url) => /city-day|step-|bus-door|bus-engine/.test(url)),
+  ).toBe(true);
 });
 
 // Board a real scheduled bus, travel, and leave only when its doors reopen.
@@ -6599,7 +6799,7 @@ test("an NPC who knows you greets you as someone back from afar, by name, and re
     name: "Dana",
     npcs: { "piercing:vix": { visits: 6, last: today - 20 } },
   });
-  await page.goto(`${LOW}&room=piercing`);
+  await page.goto(`${LOW}&room=piercing&time=12:00&date=2026-12-23`);
   // her greeting is one of her "back after a long time" lines, with the name filled in
   const returning = (piercerBank["greeting-returning"] ?? []).map((entry) =>
     fillPlaceholders(typeof entry === "string" ? entry : entry.text, {
@@ -6751,7 +6951,7 @@ test("the dealership repairs crash damage for coins", async ({ page }) => {
       damage: 0.75,
     },
   });
-  await page.goto(`${STILL}&room=dealership`);
+  await page.goto(`${STILL}&room=dealership&time=12:00&date=2026-12-23`);
   const repair = page.getByRole("button", {
     name: "Repair your car for 150 coins",
   });
@@ -6803,7 +7003,7 @@ async function openPanelRoom(page: Page, buttonName: string) {
   // them at desktop width and then restore the test's viewport.
   const size = page.viewportSize();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`${VELVET}&debug=1`);
+  await page.goto(`${VELVET}&debug=1&time=12:00&date=2026-12-23`);
   await page.getByRole("button", { name: buttonName, exact: true }).click();
   if (size) await page.setViewportSize(size);
 }
@@ -7126,4 +7326,120 @@ test("precinct: a patrol shift shows four actions and completing it pays Street 
   await expect(
     panel.getByRole("status").filter({ hasText: "Paid" }),
   ).toContainText("Street XP");
+});
+
+test("physical shops stay accessible while counters close after hours", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.clock.setFixedTime(new Date("2026-12-23T09:00:00Z"));
+  await page.goto(`${STILL}&room=thrift-temple`);
+  await expect(roomTitle(page)).toHaveText("Thrift Temple", {
+    timeout: 150_000,
+  });
+  const shelf = page.getByRole("region", { name: "Thrift Temple furniture" });
+  const buyFurniture = shelf.getByRole("button", { name: "Buy Velvet sofa" });
+  await expect(shelf.getByText("Closed · opens today at 10 AM")).toBeVisible();
+  await expect(buyFurniture).toBeDisabled();
+  await page.getByRole("button", { name: "Shop at Thrift Temple" }).click();
+  const shop = page.getByRole("dialog", { name: "Thrift Temple" });
+  await expect(
+    shop.getByRole("status").filter({ hasText: "Closed" }),
+  ).toContainText("opens today at 10 AM");
+  await expect(
+    shop.getByRole("button", { name: "Buy", exact: true }).first(),
+  ).toBeDisabled();
+  await expect(
+    shop.getByRole("button", { name: /^Pocket / }).first(),
+  ).toBeDisabled();
+  await expect(shop).toContainText("100 coins");
+  await page.clock.setFixedTime(new Date("2026-12-23T17:00:00Z"));
+  await expect(
+    shop.getByRole("button", { name: "Buy", exact: true }).first(),
+  ).toBeEnabled();
+  await page.clock.setFixedTime(new Date("2026-12-24T02:00:00Z"));
+  await expect(
+    shop.getByRole("button", { name: "Buy", exact: true }).first(),
+  ).toBeDisabled();
+  await expect(shop).toContainText("100 coins");
+  await shop.getByRole("button", { name: "Close" }).click();
+  await expect(shop).toBeHidden();
+  await expect(buyFurniture).toBeDisabled();
+  await page.clock.setFixedTime(new Date("2026-12-24T17:00:00Z"));
+  await expect(buyFurniture).toBeEnabled();
+});
+
+test("walk-in shops show closing hours while the transport room is city", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const salon = walkInArrival("city", "salon");
+  const dealership = walkInArrival("city", "dealership");
+  if (!salon || !dealership) throw new Error("Missing walk-in shop arrival");
+  await page.clock.setFixedTime(new Date("2026-12-23T09:00:00Z"));
+  await page.goto(
+    `${STILL}&room=city&at=${salon.position.join(",")}&yaw=${salon.yaw}`,
+  );
+  const access = page.getByRole("button", { name: /Shop at the Blowout Bar/ });
+  await expect(access).toContainText("Closed · opens today at 10 AM", {
+    timeout: 150_000,
+  });
+  await access.press("Enter");
+  const shop = page.getByRole("dialog", { name: "The Blowout Bar" });
+  await expect(
+    shop.getByRole("status").filter({ hasText: "Closed" }),
+  ).toBeVisible();
+  await expect(
+    shop.getByRole("button", { name: "Buy", exact: true }).first(),
+  ).toBeDisabled();
+  await shop.getByRole("button", { name: "Close" }).press("Enter");
+  await page.goto(
+    `${STILL}&room=city&at=${dealership.position.join(",")}&yaw=${dealership.yaw}`,
+  );
+  const cars = page.getByRole("region", { name: "Cars for sale" });
+  await expect(cars.getByText("Closed · opens today at 10 AM")).toBeVisible({
+    timeout: 150_000,
+  });
+  await expect(
+    cars.getByRole("button", { name: /^Buy the / }).first(),
+  ).toBeDisabled();
+  await page.clock.setFixedTime(new Date("2026-12-23T17:00:00Z"));
+  await expect(cars.getByText("Closed · opens today at 10 AM")).toHaveCount(0);
+});
+
+test("street-food counters close overnight while their carts remain", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.goto(`${LOW}&room=city&time=04:00&at=246,-267.4`);
+  await expect(canvasOf(page)).toHaveAttribute("data-food-vendors", "0", {
+    timeout: 150_000,
+  });
+  await expect(canvasOf(page)).toHaveAttribute(
+    "data-ice-cream-active",
+    "false",
+  );
+  await expect(page.getByText(/Pretzels · Closed/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pretzels" })).toHaveCount(0);
+});
+
+test("a barista shift can finish after its shop closes", async ({ page }) => {
+  test.setTimeout(330_000);
+  await page.clock.setFixedTime(new Date("2026-12-23T22:59:00Z"));
+  await page.goto(`${STILL}&room=espresso-lab`);
+  const panel = page.getByRole("region", { name: "Barista station" });
+  await panel
+    .getByRole("button", { name: "Start a shift" })
+    .press("Enter", { timeout: 150_000 });
+  await page.clock.setFixedTime(new Date("2026-12-23T23:01:00Z"));
+  for (let i = 0; i < 8; i++)
+    await panel.getByRole("button", { name: "Hand it over" }).press("Enter");
+  await expect(panel).toContainText("Shift done");
+  await expect(
+    panel.getByRole("button", { name: "Work another shift" }),
+  ).toHaveCount(0);
+  await panel.getByRole("button", { name: "Clock out" }).press("Enter");
+  await expect(
+    panel.getByRole("button", { name: "Start a shift" }),
+  ).toBeDisabled();
 });
