@@ -73,6 +73,20 @@ export type ClosetCategory =
 
 /** Every jewelry piece's styles; a Record, like GARMENT_STYLES. */
 export const JEWELRY_STYLES: Record<JewelryPiece, readonly Style[]> = {
+  "hero-gem": ["glam", "casual"],
+  "heroine-lightning-earrings": ["glam", "casual"],
+  "hoop-earrings": ["glam", "casual"],
+  "industrial-piercing": ["glam", "casual"],
+  "septum-ring": ["glam", "casual"],
+  "ring-1": ["glam", "casual"],
+  "collar-chain": ["glam", "casual"],
+  "lace-choker": ["glam", "casual"],
+  "diamond-ring-and-wedding-band": ["glam", "casual"],
+  "pearl-earrings": ["glam", "casual"],
+  "pearl-necklace": ["glam", "casual"],
+  "wedding-ring": ["glam", "casual"],
+  "diamond-ring-01": ["glam", "casual"],
+
   stud: ["casual", "formal"],
   "stud-heart": ["casual"],
   "stud-star": ["casual", "festive"],

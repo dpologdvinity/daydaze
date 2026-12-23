@@ -4360,6 +4360,107 @@ export const CREDITS: readonly {
           "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Forehead gem (MakeHuman)",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Forehead gem, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Lightning earrings (MakeHuman)",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Lightning earrings, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Wide hoop earrings (MakeHuman)",
+        author: "EWS",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Wide hoop earrings, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Imported industrial bar (MakeHuman)",
+        author: "EWS",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Imported industrial bar, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Septum ring (MakeHuman)",
+        author: "EWS",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor: "Septum ring, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Slim ring (MakeHuman)",
+        author: "joachip",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor: "Slim ring, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Chain collar (MakeHuman)",
+        author: "learning",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Chain collar, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Lace choker (MakeHuman)",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor: "Lace choker, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Diamond ring and wedding band (MakeHuman)",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Diamond ring and wedding band, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Imported pearl studs (MakeHuman)",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Imported pearl studs, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Imported pearl necklace (MakeHuman)",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Imported pearl necklace, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Wedding band (MakeHuman)",
+        author: "MargaretToigo",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Wedding band, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
+        title: "Diamond ring (MakeHuman)",
+        author: "wolgade",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+        usedFor:
+          "Diamond ring, refitted to both doll rigs as tintable jewelry.",
+      },
+      {
         title: "Corset raw",
         author: "grinsegold",
         license: "CC-BY",
