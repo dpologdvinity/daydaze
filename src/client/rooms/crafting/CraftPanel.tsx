@@ -13,6 +13,7 @@ import {
 } from "../../../game/crafting.ts";
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
 import { GLAZES } from "../../../game/pottery.ts";
+import { account } from "../../net/account.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { CraftRecords } from "../../ui/CraftRecords.tsx";
 import { craftDesk } from "./craftDesk.ts";
@@ -29,6 +30,9 @@ export function CraftPanel(): JSX.Element {
   const [finished, setFinished] = useState(false);
   const [now, setNow] = useState(Date.now);
   const active = useRef<CraftRun | null>(null);
+  const owner = useRef<{ name: string; accountId: string | undefined } | null>(
+    null,
+  );
   useEffect(() => {
     if (!run || finished) return;
     const timer = window.setInterval(() => setNow(Date.now()), 200);
@@ -52,6 +56,7 @@ export function CraftPanel(): JSX.Element {
     if (recipe === "paper-star") void playSoundFile("craft-paper", 0.7);
     else if (CRAFT_RECIPES[recipe].pot === null)
       void playSoundFile("craft-straw", 0.6);
+    owner.current = { name: save.name, accountId: account.get().me?.id };
     active.current = next;
     setRun(next);
     setNow(at);
@@ -73,6 +78,13 @@ export function CraftPanel(): JSX.Element {
       Date.now() - pending.startedAt < CRAFT_SECONDS * 1000
     )
       return;
+    if (
+      owner.current?.name !== save.name ||
+      owner.current.accountId !== account.get().me?.id
+    ) {
+      clear();
+      return;
+    }
     active.current = null;
     setFinished(true);
     commit(pending);

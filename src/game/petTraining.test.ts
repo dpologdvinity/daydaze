@@ -7,6 +7,7 @@ import {
   cleanPetTraining,
   EMPTY_TRAINING,
   mergePetTraining,
+  mergePetRecords,
   petRibbon,
   practiceTrick,
   answerShowCue,
@@ -93,4 +94,22 @@ test("training validation bounds counts and merging preserves personal records",
     skills: { sit: 2, stay: 5, come: 0 },
     bestShow: 80,
   });
+});
+
+test("a first adoption and its training survive a journal retry", () => {
+  const pet = adopt("cat", "Mochi", 1);
+  assert.ok(pet);
+  const trained = {
+    ...pet,
+    training: practiceTrick(pet.training, "sit", 10_000),
+  };
+  assert.deepEqual(mergePetRecords(null, trained), trained);
+});
+
+test("distinct practice sessions for the same trick count once each", () => {
+  const a = practiceTrick(EMPTY_TRAINING, "sit", 10_000);
+  const b = practiceTrick(EMPTY_TRAINING, "sit", 20_000);
+  const merged = mergePetTraining(a, b);
+  assert.equal(merged.skills.sit, 2);
+  assert.equal(mergePetTraining(merged, b), merged);
 });

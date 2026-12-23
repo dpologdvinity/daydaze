@@ -2,15 +2,27 @@
 // the saved pet in here and installs `act`, which applies a change to the
 // save (the panel never touches the save itself).
 import { playSoundFile } from "../../../audio/soundFiles.ts";
-import type { Trick } from "../../../game/petTraining.ts";
+import type { PetShow, Trick } from "../../../game/petTraining.ts";
 import type { PetSave } from "../../../game/pet.ts";
 import { createStore } from "../shared/store.ts";
 
+export type ShowEntry = {
+  show: PetShow;
+  name: string;
+  accountId: string | undefined;
+  kind: PetSave["kind"];
+  adoptedAt: number;
+};
+
 export const petDesk = createStore<{
   pet: PetSave | null;
+  name: string;
+  complete: ((entry: ShowEntry) => void) | null;
   act: ((change: (pet: PetSave | null) => PetSave | null) => void) | null;
 }>({
   pet: null,
+  name: "",
+  complete: null,
   act: null,
 });
 

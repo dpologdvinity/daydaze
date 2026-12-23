@@ -168,14 +168,25 @@ export function parseTarget(body: unknown): string | null {
 /** A finished minigame: which one and the score. The server grades it. */
 export function parseScoreSubmission(
   body: unknown,
-): { game: PrizeGame; score: number } | null {
+): { game: PrizeGame; score: number; operationId?: string } | null {
   const f = fields(body);
   const game = f.get("game");
   const score = f.get("score");
+  const operationId = f.get("operationId");
+  if (
+    operationId !== undefined &&
+    (typeof operationId !== "string" ||
+      !/^[a-zA-Z0-9-]{1,64}$/.test(operationId))
+  )
+    return null;
   return isPrizeGame(game) &&
     typeof score === "number" &&
     Number.isFinite(score)
-    ? { game, score }
+    ? {
+        game,
+        score,
+        ...(typeof operationId === "string" ? { operationId } : {}),
+      }
     : null;
 }
 

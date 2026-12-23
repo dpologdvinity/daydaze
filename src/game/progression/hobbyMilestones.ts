@@ -1,8 +1,17 @@
 // All currently available harvest milestones. The same allowlist determines
 // guest XP and account XP; neither can select a reward amount from saved data.
 import { CITY_FINDS, FIND_XP, mergeFinds } from "../city/finds.ts";
-import { mergeCraftRecords, type CraftSave } from "../crafting.ts";
-import { mergeCookingRecords, type CookingSave } from "../cooking.ts";
+import {
+  mergeCraftSave,
+  missingCraftRuns,
+  type CraftSave,
+} from "../crafting.ts";
+import {
+  mergeCookingSave,
+  missingCookingRuns,
+  type CookingSave,
+} from "../cooking.ts";
+import type { FiredPot } from "../pottery.ts";
 import type { PetSave } from "../pet.ts";
 import { mergePetRecords } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
@@ -26,6 +35,8 @@ type HobbyRecords = CropRecords & {
   pet: PetSave | null;
   cooking: CookingSave;
   crafts: CraftSave;
+  pots: FiredPot[];
+  pottery: FiredPot | null;
   finds: readonly string[];
   donations: readonly string[];
 };
@@ -140,16 +151,41 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     incoming.fishJournal,
   );
   const pet = mergePetRecords(crops.pet, incoming.pet);
-  const cooking = mergeCookingRecords(crops.cooking, incoming.cooking);
-  const crafts = mergeCraftRecords(crops.crafts, incoming.crafts);
   const finds = mergeFinds(crops.finds, incoming.finds);
   const merged =
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
-    cooking === crops.cooking &&
-    crafts === crops.crafts &&
     finds === crops.finds
       ? crops
-      : { ...crops, fishJournal, pet, cooking, crafts, finds };
-  return mergeMuseumDonations(merged, incoming);
+      : { ...crops, fishJournal, pet, finds };
+  const cooked = mergeCookingSave(merged, incoming.cooking);
+  return mergeMuseumDonations(
+    mergeCraftSave(cooked, incoming.crafts),
+    incoming,
+  );
+}
+
+/** An ordinary stale upload may have missed material consumption. Keep the
+ * cloud pantry for conflicting runs and replay only the incoming receipts. */
+export function mergeHobbyUpload<T extends HobbyRecords>(
+  stored: T,
+  incoming: T,
+  hobbiesOnly: boolean,
+): T {
+  if (hobbiesOnly) return mergeHobbyRecords(stored, incoming);
+  if (
+    !missingCookingRuns(stored.cooking, incoming.cooking) &&
+    !missingCraftRuns(stored.crafts, incoming.crafts)
+  )
+    return mergeHobbyRecords(incoming, stored);
+  const base = {
+    ...incoming,
+    cooking: stored.cooking,
+    crafts: stored.crafts,
+    pots: stored.pots,
+    pottery: stored.pottery,
+    farm: { ...incoming.farm, groceries: stored.farm.groceries },
+    garden: { ...incoming.garden, produce: stored.garden.produce },
+  };
+  return mergeHobbyRecords(mergeHobbyRecords(base, stored), incoming);
 }

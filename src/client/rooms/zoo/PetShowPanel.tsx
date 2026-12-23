@@ -5,45 +5,51 @@ import {
   answerShowCue,
   beginPetShow,
   petRibbon,
-  recordPetShow,
   TRICKS,
   TRICK_LABEL,
   type PetShow,
   type Trick,
 } from "../../../game/petTraining.ts";
-import { playSoundFile } from "../../../audio/soundFiles.ts";
+import { account } from "../../net/account.ts";
 import { Panel } from "../../ui/kit/index.ts";
-import { award } from "../../ui/prizeDesk.ts";
 import { PetTrainingRecord } from "../../ui/PetTrainingRecord.tsx";
-import { cuePet, petDesk } from "./petDesk.ts";
+import { cuePet, petDesk, type ShowEntry } from "./petDesk.ts";
 
 export function PetShowPanel(): JSX.Element {
-  const { pet, act } = petDesk.use();
+  const { pet, name, complete } = petDesk.use();
   const [show, setShow] = useState<PetShow | null>(null);
-  const current = useRef<PetShow | null>(null);
+  const current = useRef<ShowEntry | null>(null);
   const start = () => {
-    if (!pet || !act) return;
-    const next = beginPetShow(pet.training, Date.now());
-    current.current = next;
+    if (!pet || !complete) return;
+    const next = beginPetShow(pet.training, Date.now(), crypto.randomUUID());
+    current.current = {
+      show: next,
+      name,
+      accountId: account.get().me?.id,
+      kind: pet.kind,
+      adoptedAt: pet.adoptedAt,
+    };
     setShow(next);
   };
   const answer = (command: Trick, seen: number) => {
     const active = current.current;
-    if (!active || !pet || !act || active.step !== seen) return;
-    const next = answerShowCue(active, command);
-    if (next === active) return;
-    cuePet(command);
-    current.current = next;
-    setShow(next);
-    if (next.step === next.cues.length) {
-      act((p) =>
-        p && p.adoptedAt === pet.adoptedAt && p.kind === pet.kind
-          ? { ...p, training: recordPetShow(p.training, next) }
-          : p,
-      );
-      void playSoundFile("pet-applause", 0.55);
-      award("pet-show", next.score);
+    if (!active || !pet || !complete || active.show.step !== seen) return;
+    if (
+      active.name !== name ||
+      active.accountId !== account.get().me?.id ||
+      active.kind !== pet.kind ||
+      active.adoptedAt !== pet.adoptedAt
+    ) {
+      current.current = null;
+      setShow(null);
+      return;
     }
+    const next = answerShowCue(active.show, command);
+    if (next === active.show) return;
+    cuePet(command);
+    current.current = { ...active, show: next };
+    setShow(next);
+    if (next.step === next.cues.length) complete(current.current);
   };
   const cue = show?.cues[show.step];
   return (
@@ -95,7 +101,7 @@ export function PetShowPanel(): JSX.Element {
                 className="game-main"
                 type="button"
                 onClick={start}
-                disabled={!act}
+                disabled={!complete}
               >
                 {show ? "Enter again" : "Enter free show"}
               </button>
