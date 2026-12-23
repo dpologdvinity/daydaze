@@ -14,10 +14,11 @@ import {
   queryNearbySolids,
   SEAT_EXIT_GRACE,
   STEP_DOWN_SNAP,
-  supportAt,
-  unstickFromSolids,
+  supportAtInto,
+  unstickFromSolidsInto,
   type MtvResult,
   type SolidVolume,
+  type SupportResult,
 } from "./solids.ts";
 import { WALK_SPEED, yawTowards, type Vec2 } from "./walk.ts";
 import { walkDetour } from "./walkRoute.ts";
@@ -43,6 +44,56 @@ const EMPTY_SOLIDS: readonly SolidVolume[] = [];
 // Module-private scratch buffers to avoid per-step allocations.
 const _nearbySolids: SolidVolume[] = [];
 const _mtv: MtvResult = { x: 0, z: 0, depth: 0 };
+const _supportOut: SupportResult = { y: 0, id: null };
+const _unstickOut: { x: number; z: number } = { x: 0, z: 0 };
+const _stepResult: Step3DResult = {
+  moved: false,
+  portal: null,
+  autoSit: null,
+  jumped: false,
+  climbed: false,
+  landed: false,
+};
+
+function setStepResult(
+  moved: boolean,
+  portal: Portal | null,
+  autoSit: string | null,
+  jumped: boolean,
+  climbed: boolean,
+  landed: boolean,
+): Step3DResult {
+  _stepResult.moved = moved;
+  _stepResult.portal = portal;
+  _stepResult.autoSit = autoSit;
+  _stepResult.jumped = jumped;
+  _stepResult.climbed = climbed;
+  _stepResult.landed = landed;
+  return _stepResult;
+}
+
+function hasClimbSupport(
+  statics: readonly SolidVolume[],
+  dynamics: readonly SolidVolume[],
+  solidId: string,
+  tx: number,
+  ty: number,
+  tz: number,
+): boolean {
+  const count = queryNearbySolids(
+    statics,
+    dynamics,
+    tx,
+    tz,
+    BODY_RADIUS,
+    _nearbySolids,
+  );
+  for (let i = 0; i < count; i++) {
+    const s = _nearbySolids[i];
+    if (s.id === solidId && Math.abs(s.topY - ty) <= 0.15) return true;
+  }
+  return false;
+}
 
 /** Active climb interpolation state between `from` and `to`. */
 export type ClimbState = {
@@ -245,58 +296,54 @@ export function stepWalker3D(
   }
 
   if (walker.leaving) {
-    return {
-      moved: false,
-      portal: null,
-      autoSit: null,
-      jumped: false,
-      climbed: false,
-      landed: false,
-    };
-  }
-
-  // (1) Advance active climb interpolation.
-  if (walker.climb) {
-    const c = walker.climb;
-    c.t = Math.min(1, c.t + dt / c.duration);
-    const t = c.t;
-    const easeY = 1 - (1 - t) * (1 - t);
-    walker.pos = [
-      c.from[0] + (c.to[0] - c.from[0]) * t,
-      c.from[2] + (c.to[2] - c.from[2]) * t,
-    ];
-    walker.y = c.from[1] + (c.to[1] - c.from[1]) * easeY;
-    walker.vy = 0;
-    if (t >= 1) {
-      walker.y = c.to[1];
-      walker.grounded = true;
-      walker.supportId = c.solidId;
-      walker.climb = null;
-    }
-    return {
-      moved: true,
-      portal: null,
-      autoSit: null,
-      jumped: false,
-      climbed: false,
-      landed: false,
-    };
+    return setStepResult(false, null, null, false, false, false);
   }
 
   const statics = options.statics;
   const dynamics = options.dynamics ?? EMPTY_SOLIDS;
 
+  // (1) Advance active climb interpolation; cancel cleanly if dynamic support vanished or moved.
+  if (walker.climb) {
+    const c = walker.climb;
+    if (
+      !hasClimbSupport(statics, dynamics, c.solidId, c.to[0], c.to[1], c.to[2])
+    ) {
+      walker.climb = null;
+      walker.grounded = false;
+      walker.supportId = null;
+    } else {
+      c.t = Math.min(1, c.t + dt / c.duration);
+      const t = c.t;
+      const easeY = 1 - (1 - t) * (1 - t);
+      walker.pos = [
+        c.from[0] + (c.to[0] - c.from[0]) * t,
+        c.from[2] + (c.to[2] - c.from[2]) * t,
+      ];
+      walker.y = c.from[1] + (c.to[1] - c.from[1]) * easeY;
+      walker.vy = 0;
+      if (t >= 1) {
+        walker.y = c.to[1];
+        walker.grounded = true;
+        walker.supportId = c.solidId;
+        walker.climb = null;
+      }
+      return setStepResult(true, null, null, false, false, false);
+    }
+  }
+
   // (6) Safety unstick at step start in case geometry moved around the walker.
-  const unstuck = unstickFromSolids(
-    statics,
-    dynamics,
-    walker.pos[0],
-    walker.pos[1],
-    walker.y,
-    BODY_RADIUS,
-  );
-  if (unstuck[0] !== walker.pos[0] || unstuck[1] !== walker.pos[1]) {
-    walker.pos = unstuck;
+  if (
+    unstickFromSolidsInto(
+      statics,
+      dynamics,
+      walker.pos[0],
+      walker.pos[1],
+      walker.y,
+      BODY_RADIUS,
+      _unstickOut,
+    )
+  ) {
+    walker.pos = [_unstickOut.x, _unstickOut.z];
   }
 
   let jumped = false;
@@ -342,14 +389,7 @@ export function stepWalker3D(
       walker.target = null;
       walker.grounded = false;
       walker.vy = 0;
-      return {
-        moved: true,
-        portal: null,
-        autoSit: null,
-        jumped: false,
-        climbed: true,
-        landed: false,
-      };
+      return setStepResult(true, null, null, false, true, false);
     }
     walker.vy = JUMP_VY;
     walker.grounded = false;
@@ -376,7 +416,8 @@ export function stepWalker3D(
         Math.max(1, Math.ceil(totalStep / SUBSTEP_MAX)),
       );
       const subStep = totalStep / steps;
-      const bandMin = walker.y + KNEE_HEIGHT;
+      const bandMin =
+        walker.grounded && !jumped ? walker.y + KNEE_HEIGHT : walker.y;
       const bandMax = walker.y + BODY_HEIGHT;
 
       for (let i = 0; i < steps; i++) {
@@ -445,10 +486,11 @@ export function stepWalker3D(
   }
 
   // (4) Knee step-up & STEP_DOWN_SNAP, and (5) gravity & landing.
+  const prevY = walker.y;
   const groundY = options.groundHeightAt
     ? options.groundHeightAt(walker.pos[0], walker.pos[1])
     : 0;
-  const support = supportAt(
+  const support = supportAtInto(
     statics,
     dynamics,
     walker.pos[0],
@@ -456,6 +498,7 @@ export function stepWalker3D(
     walker.y,
     groundY,
     BODY_RADIUS,
+    _supportOut,
   );
 
   if (walker.grounded && !jumped) {
@@ -480,7 +523,8 @@ export function stepWalker3D(
   } else if (!jumped) {
     walker.vy -= GRAVITY * dt;
     walker.y += walker.vy * dt;
-    if (walker.vy <= 0 && walker.y <= support.y) {
+    const crossedFromAbove = support.id === null || prevY >= support.y - 0.05;
+    if (walker.vy <= 0 && crossedFromAbove && walker.y <= support.y) {
       walker.y = support.y;
       walker.vy = 0;
       walker.grounded = true;
@@ -495,5 +539,5 @@ export function stepWalker3D(
     walker.target = null;
   }
 
-  return { moved, portal, autoSit, jumped, climbed: false, landed };
+  return setStepResult(moved, portal, autoSit, jumped, false, landed);
 }

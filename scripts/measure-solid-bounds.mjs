@@ -71,12 +71,24 @@ function stripTextures(buf) {
   return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
 }
 
-/** Resolves a model path under `MODELS_ROOT`, rejecting path traversal. */
+const MODELS_REAL_ROOT = fs.realpathSync(MODELS_ROOT);
+
+/** Resolves a model path under `MODELS_ROOT`, rejecting traversal and symlink escapes. */
 function resolveModelPath(...segments) {
   const resolved = path.resolve(MODELS_ROOT, ...segments);
   const rel = path.relative(MODELS_ROOT, resolved);
   if (rel.startsWith("..") || path.isAbsolute(rel)) {
     throw new Error(`Refusing to read outside ${MODELS_ROOT}: ${resolved}`);
+  }
+  if (fs.existsSync(resolved)) {
+    const real = fs.realpathSync(resolved);
+    const realRel = path.relative(MODELS_REAL_ROOT, real);
+    if (realRel.startsWith("..") || path.isAbsolute(realRel)) {
+      throw new Error(
+        `Refusing to follow symlink outside ${MODELS_REAL_ROOT}: ${real}`,
+      );
+    }
+    return real;
   }
   return resolved;
 }

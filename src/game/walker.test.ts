@@ -476,6 +476,66 @@ test("applySupportMotion / stepSupportMotion: custom knockOffSpeed = MIN_HIT_SPE
   assert.equal(w.vy, SUPPORT_KNOCKOFF_VY);
 });
 
+test("stepWalker3D: cancels active climb and falls when dynamic support disappears", () => {
+  const car: SolidVolume = {
+    id: "dyn-car-hood",
+    shape: { kind: "obb", cx: 0, cz: 1.0, hx: 0.9, hz: 0.6, yaw: 0 },
+    baseY: 0,
+    topY: 0.9,
+    role: "solid",
+    climbable: true,
+  };
+  const w = createWalker({ position: [0, 0.1], yaw: 0 });
+  const start = stepWalker3D(w, openArea, null, SIM_STEP, 1, {
+    statics: [],
+    dynamics: [car],
+    jumpPressed: true,
+  });
+  assert.equal(start.climbed, true);
+  assert.ok(w.climb !== null);
+
+  // Advance partway up the climb so walker is off the ground
+  for (let i = 0; i < 6; i++) {
+    stepWalker3D(w, openArea, null, SIM_STEP, 1, {
+      statics: [],
+      dynamics: [car],
+    });
+  }
+  assert.ok(w.y > 0.2);
+
+  // Support disappears mid-climb (car drove away)
+  stepWalker3D(w, openArea, null, SIM_STEP, 1, {
+    statics: [],
+    dynamics: [],
+  });
+  assert.equal(w.climb, null);
+  assert.equal(w.grounded, false);
+  assert.equal(w.supportId, null);
+  assert.ok(w.vy < 0);
+});
+
+test("stepWalker3D: airborne walker collides with full body band and does not snap up onto a surface from below", () => {
+  const ledge: SolidVolume = {
+    id: "ledge",
+    shape: { kind: "obb", cx: 0, cz: 1.0, hx: 1.0, hz: 0.5, yaw: 0 },
+    baseY: 0,
+    topY: 0.9,
+    role: "solid",
+    climbable: false,
+  };
+  const w = createWalker({ position: [0, 0.0], yaw: 0 });
+  w.grounded = false;
+  w.y = 0.2;
+  w.vy = -1;
+  // Moving straight toward the ledge side while airborne must stay outside it at y < 0.9
+  stepWalker3D(w, openArea, [0, 1], SIM_STEP, 1, { statics: [ledge] });
+  assert.ok(w.y < 0.9, `expected y < 0.9, got ${w.y}`);
+  assert.ok(
+    w.pos[1] <= 0.5 - 0.35 + 1e-6,
+    `expected z <= 0.15, got ${w.pos[1]}`,
+  );
+});
+
 const gallery = roomArea(ROOMS.gallery);
 const northSeat: Vec2 = [-0.6, -0.65];
 

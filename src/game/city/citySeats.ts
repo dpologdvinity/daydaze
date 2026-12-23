@@ -6,7 +6,7 @@
 import { areaOf, BODY_RADIUS, isBlocked } from "../area.ts";
 import { portalAt } from "../portals.ts";
 import { ROOMS } from "../rooms.ts";
-import { openApproach } from "../seatApproach.ts";
+import { openApproach, walkClear } from "../seatApproach.ts";
 import { seatsIn, type Seat } from "../seats.ts";
 import {
   BODY_HEIGHT,
@@ -147,16 +147,6 @@ function blockedByCitySolids(p: Vec2): boolean {
     if (circleVsSolidMtv(p[0], p[1], BODY_RADIUS, solid, _cityMtv)) return true;
   }
   return false;
-}
-
-function walkClear(a: Vec2, b: Vec2, stand: (p: Vec2) => boolean): boolean {
-  const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1);
-  for (let k = 1; k < steps; k++) {
-    const t = k / steps;
-    if (!stand([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]))
-      return false;
-  }
-  return true;
 }
 
 /**

@@ -413,17 +413,18 @@ export function circleVsSolidMtv(
 }
 
 /**
- * Highest supporting surface under `(x, z, radius)` with
- * `topY <= feetY + KNEE_HEIGHT`, falling back to `groundY`.
+ * Writes the highest supporting surface under `(x, z, radius)` with
+ * `topY <= feetY + KNEE_HEIGHT` into `out` (zero allocations).
  */
-export function supportAt(
+export function supportAtInto(
   statics: readonly SolidVolume[],
   dynamics: readonly SolidVolume[],
   x: number,
   z: number,
   feetY: number,
   groundY: number,
-  radius: number = BODY_RADIUS,
+  radius: number,
+  out: SupportResult,
 ): SupportResult {
   let bestY = groundY;
   let bestId: string | null = null;
@@ -439,7 +440,26 @@ export function supportAt(
       bestId = solid.id;
     }
   }
-  return { y: bestY, id: bestId };
+  out.y = bestY;
+  out.id = bestId;
+  return out;
+}
+
+/**
+ * Highest supporting surface under `(x, z, radius)` with
+ * `topY <= feetY + KNEE_HEIGHT`, falling back to `groundY`.
+ */
+export function supportAt(
+  statics: readonly SolidVolume[],
+  dynamics: readonly SolidVolume[],
+  x: number,
+  z: number,
+  feetY: number,
+  groundY: number,
+  radius: number = BODY_RADIUS,
+): SupportResult {
+  const out: SupportResult = { y: groundY, id: null };
+  return supportAtInto(statics, dynamics, x, z, feetY, groundY, radius, out);
 }
 
 function shapeCenter(shape: SolidShape): readonly [number, number] {
@@ -652,15 +672,19 @@ export function autoSitCandidate(
  * Pushes a circle overlapping solid geometry in `[feetY + KNEE_HEIGHT,
  * feetY + BODY_HEIGHT]` out to the nearest clear edge within 2 m.
  * Returns the original `[x, z]` if no clear position exists within 2 m.
+/**
+ * Writes unstick recovery coordinates into caller-owned `out` (`x`, `z`) with
+ * zero allocations. Leaves `(x, z)` unchanged when clear or past 2 m.
  */
-export function unstickFromSolids(
+export function unstickFromSolidsInto(
   statics: readonly SolidVolume[],
   dynamics: readonly SolidVolume[],
   x: number,
   z: number,
   feetY: number,
-  radius: number = BODY_RADIUS,
-): Vec2 {
+  radius: number,
+  out: { x: number; z: number },
+): boolean {
   const bandMin = feetY + KNEE_HEIGHT;
   const bandMax = feetY + BODY_HEIGHT;
   let px = x;
@@ -674,7 +698,11 @@ export function unstickFromSolids(
     radius + UNSTICK_MAX_DISTANCE,
     _nearby,
   );
-  if (count === 0) return [x, z];
+  if (count === 0) {
+    out.x = x;
+    out.z = z;
+    return false;
+  }
 
   for (let iter = 0; iter < UNSTICK_MAX_ITERS; iter++) {
     let moved = false;
@@ -690,8 +718,33 @@ export function unstickFromSolids(
     if (!moved) break;
   }
 
-  if (Math.hypot(px - x, pz - z) > UNSTICK_MAX_DISTANCE) {
-    return [x, z];
+  if (
+    Math.hypot(px - x, pz - z) > UNSTICK_MAX_DISTANCE ||
+    (px === x && pz === z)
+  ) {
+    out.x = x;
+    out.z = z;
+    return false;
   }
-  return [px, pz];
+  out.x = px;
+  out.z = pz;
+  return true;
+}
+
+/**
+ * Pushes a circle overlapping solid geometry in the vertical band
+ * `[feetY + KNEE_HEIGHT, feetY + BODY_HEIGHT]` out to the nearest clear spot
+ * within `2 m`. Returns the original `[x, z]` if no clear spot is found.
+ */
+export function unstickFromSolids(
+  statics: readonly SolidVolume[],
+  dynamics: readonly SolidVolume[],
+  x: number,
+  z: number,
+  feetY: number,
+  radius: number = BODY_RADIUS,
+): Vec2 {
+  const out = { x, z };
+  unstickFromSolidsInto(statics, dynamics, x, z, feetY, radius, out);
+  return out.x === x && out.z === z ? [x, z] : [out.x, out.z];
 }

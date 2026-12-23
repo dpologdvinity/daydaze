@@ -41,10 +41,12 @@ export function Seats({
     [room, home.furniture],
   );
   const pending = useRef<Seat | null>(null);
+  const wasSitting = useRef(false);
 
   useFrame(({ gl }) => {
     if (!player.sitting) delete gl.domElement.dataset.seated;
-    else pending.current = null;
+    else if (!wasSitting.current) pending.current = null;
+    wasSitting.current = player.sitting;
     if (player.seat && !player.sitting) {
       seatRequest.nearest = false;
       return;
