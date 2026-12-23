@@ -244,8 +244,31 @@
 
 .city-map-head-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+
+.city-map-mode {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid rgb(255 207 106 / 0.35);
+  border-radius: 999px;
+  background: rgb(16 19 28 / 0.72);
+}
+
+.city-map-mode button {
+  padding: 5px 12px;
+  border: 0;
+  background: transparent;
+  color: rgb(255 244 214 / 0.78);
+  font: 600 12px/1 var(--sans);
+  cursor: pointer;
+}
+
+.city-map-mode button[aria-pressed="true"] {
+  background: var(--fuchsia);
+  color: #fff;
 }
 
 .city-map-hint {
@@ -295,15 +318,23 @@
 }
 
 .city-map-district-labels text {
-  fill: rgb(255 244 214 / 0.36);
-  font: 700 13px/1 var(--sans);
-  letter-spacing: 0.16em;
+  fill: rgb(255 244 214 / 0.88);
+  font: 800 13.5px/1 var(--sans);
+  letter-spacing: 0.14em;
+  paint-order: stroke;
+  stroke: rgb(12 16 24 / 0.85);
+  stroke-width: 3.2px;
+  stroke-linejoin: round;
 }
 
 .city-map-street-labels text {
-  fill: rgb(206 218 242 / 0.65);
-  font: 600 8px/1 var(--sans);
+  fill: #eef4ff;
+  font: 700 8px/1 var(--sans);
   letter-spacing: 0.1em;
+  paint-order: stroke;
+  stroke: rgb(12 16 24 / 0.9);
+  stroke-width: 2.2px;
+  stroke-linejoin: round;
 }
 
 .city-map-pin,
@@ -334,6 +365,22 @@
   background: rgb(16 19 28 / 0.82);
   color: #ffcf6a;
   font: 700 11px/1 var(--sans);
+  pointer-events: none;
+}
+
+.city-map-scale {
+  position: absolute;
+  right: 52px;
+  bottom: 14px;
+  min-width: 44px;
+  padding-bottom: 3px;
+  border-right: 1.5px solid #fff4d6;
+  border-bottom: 1.5px solid #fff4d6;
+  border-left: 1.5px solid #fff4d6;
+  color: #fff4d6;
+  font: 600 10px/1 var(--sans);
+  text-align: center;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
   pointer-events: none;
 }
 

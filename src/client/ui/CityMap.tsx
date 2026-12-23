@@ -1,6 +1,7 @@
-// The city map dialog: a detailed, Google Maps-style SVG map of every street,
-// building footprint, landmark, coast, bus stop and venue, with zoom/pan
-// controls, a directory of places per neighborhood, and today's challenges.
+// The city map dialog: a top-down satellite render of the actual 3D city
+// (progressive high-res zoom tiles under /map/) paired with a clean vector
+// street map toggle, clickable venue pins, bus stops, zoom/pan controls, a
+// directory of places per neighborhood, and today's challenges.
 
 import { EventCalendar } from "./EventCalendar.tsx";
 import {
@@ -8,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
   type PointerEvent,
   type WheelEvent,
 } from "react";
@@ -51,7 +53,12 @@ const WIDTH = X1 - X0;
 const HEIGHT = Z1 - Z0;
 
 const MIN_ZOOM = 1;
-const MAX_ZOOM = 5;
+const MAX_ZOOM = 6;
+
+const SAT_COLS = 4;
+const SAT_ROWS = 4;
+const SAT_TILE_W = WIDTH / SAT_COLS;
+const SAT_TILE_H = HEIGHT / SAT_ROWS;
 
 const clamp = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, v));
@@ -62,11 +69,8 @@ const toPath = (poly: readonly (readonly [number, number])[]) =>
   `M${poly.map(([x, z]) => `${(x - X0).toFixed(1)},${(z - Z0).toFixed(1)}`).join("L")}Z`;
 
 /** Surface outlines as SVG paths, once: the map never changes. */
-const SURFACE_PATHS = CITY_SURFACES.filter((s) => s.kind !== "road").map(
-  (s) => ({
-    kind: s.kind,
-    d: toPath(s.polygon),
-  }),
+const SURFACE_PATHS = CITY_SURFACES.flatMap((s) =>
+  s.kind === "road" ? [] : [{ kind: s.kind, d: toPath(s.polygon) }],
 );
 
 const SURFACE_FILL: Record<
@@ -133,7 +137,7 @@ const BUILDING_PATHS = BUILDINGS.map((b) => {
   };
 }).sort((a, b) => Number(a.isVenue) - Number(b.isVenue));
 
-/** Tree, palm, and lamp positions computed once for LOD detail layers. */
+/** Tree, palm, and lamp positions computed once for foliage & LOD layers. */
 const TREES = PROPS.filter((p) => p.kind === "tree").map((p) => ({
   x: p.position[0] - X0,
   y: p.position[1] - Z0,
@@ -172,18 +176,36 @@ const STREET_LABELS: readonly { text: string; x: number; y: number }[] = [
 const DISTRICT_LABELS: readonly { text: string; x: number; y: number }[] = [
   { text: "DOWNTOWN", x: 0, y: -96 },
   { text: "NIGHTLIFE ROW", x: 128, y: -96 },
-  { text: "ARTS DISTRICT", x: 0, y: -320 },
-  { text: "UPTOWN", x: 310, y: -320 },
-  { text: "SUBURBIA", x: -340, y: -320 },
+  { text: "ARTS DISTRICT", x: 0, y: -300 },
+  { text: "UPTOWN", x: 310, y: -300 },
+  { text: "SUBURBIA", x: -340, y: -292 },
   { text: "LITTLE MANILA", x: -320, y: -96 },
   { text: "CHINATOWN & K-TOWN", x: 320, y: -96 },
   { text: "BEACHSIDE", x: 0, y: 310 },
   { text: "FAIRGROUND", x: 310, y: 222 },
 ];
 
+/** All 16 satellite tile descriptors (col, row, viewBox coordinates). */
+const SAT_TILES = Array.from({ length: SAT_ROWS * SAT_COLS }, (_, idx) => {
+  const col = idx % SAT_COLS;
+  const row = Math.floor(idx / SAT_COLS);
+  return {
+    key: `${col}-${row}`,
+    col,
+    row,
+    x: col * SAT_TILE_W,
+    y: row * SAT_TILE_H,
+    w: SAT_TILE_W,
+    h: SAT_TILE_H,
+    href: `/map/tiles/${col}-${row}.webp`,
+  };
+});
+
+type MapMode = "satellite" | "vector";
+
 /**
- * The city map: a detailed vector street map with building footprints,
- * landmarks, venue pins, bus stops, and zoom/pan controls.
+ * The city map: a real top-down satellite view captured from the 3D city with
+ * progressive high-res tiles on zoom, plus a toggleable vector street map.
  * Closes on Escape or a tap outside the map.
  */
 export function CityMap({
@@ -208,6 +230,7 @@ export function CityMap({
     px: number;
     py: number;
   } | null>(null);
+  const [mode, setMode] = useState<MapMode>("satellite");
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [hovered, setHovered] = useState<string | null>(null);
@@ -221,15 +244,36 @@ export function CityMap({
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
 
-  const viewBox = useMemo(() => {
+  const view = useMemo(() => {
     const w = WIDTH / zoom;
     const h = HEIGHT / zoom;
     const maxPanX = (WIDTH - w) / 2;
     const maxPanY = (HEIGHT - h) / 2;
     const cx = WIDTH / 2 + clamp(pan.x, -maxPanX, maxPanX);
     const cy = HEIGHT / 2 + clamp(pan.y, -maxPanY, maxPanY);
-    return `${(cx - w / 2).toFixed(1)} ${(cy - h / 2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
+    const x = cx - w / 2;
+    const y = cy - h / 2;
+    return {
+      x,
+      y,
+      w,
+      h,
+      viewBox: `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`,
+    };
   }, [zoom, pan]);
+
+  // Only fetch/render crisp satellite tiles that intersect the visible viewport
+  const visibleTiles = useMemo(() => {
+    if (mode !== "satellite" || zoom < 1.35) return [];
+    const pad = 8;
+    const vx0 = view.x - pad;
+    const vy0 = view.y - pad;
+    const vx1 = view.x + view.w + pad;
+    const vy1 = view.y + view.h + pad;
+    return SAT_TILES.filter(
+      (t) => t.x + t.w >= vx0 && t.x <= vx1 && t.y + t.h >= vy0 && t.y <= vy1,
+    );
+  }, [mode, zoom, view]);
 
   const adjustZoom = (delta: number) => {
     setZoom((z) => {
@@ -241,11 +285,27 @@ export function CityMap({
 
   const onWheel = (e: WheelEvent<HTMLDivElement>) => {
     e.preventDefault();
-    adjustZoom(e.deltaY < 0 ? 0.35 : -0.35);
+    adjustZoom(e.deltaY < 0 ? 0.45 : -0.45);
+  };
+
+  const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (e.target instanceof Element && e.target.closest("button")) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    const worldX = view.x + nx * view.w;
+    const worldY = view.y + ny * view.h;
+    const nextZoom = clamp(Number((zoom * 1.6).toFixed(2)), MIN_ZOOM, MAX_ZOOM);
+    setZoom(nextZoom);
+    setPan({ x: worldX - WIDTH / 2, y: worldY - HEIGHT / 2 });
   };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (zoom <= 1 || (e.target as HTMLElement).closest("button")) return;
+    if (
+      zoom <= 1 ||
+      (e.target instanceof Element && e.target.closest("button"))
+    )
+      return;
     e.currentTarget.setPointerCapture(e.pointerId);
     dragStart.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
   };
@@ -269,7 +329,11 @@ export function CityMap({
   const showMidDetail = zoom >= 1.4;
   const showStreetDetail = zoom >= 2.0;
   const showCloseDetail = zoom >= 2.8;
-  const showPinLabels = zoom >= 1.8;
+  const showPinLabels = zoom >= 1.85;
+
+  // Dynamic map scale bar (meters) that stays visually balanced as zoom grows
+  const scaleMeters = zoom >= 4 ? 25 : zoom >= 2.2 ? 50 : 100;
+  const scalePercent = (scaleMeters / view.w) * 100;
 
   return (
     <div
@@ -281,10 +345,26 @@ export function CityMap({
         <div className="city-map-head">
           <h2>City map</h2>
           <div className="city-map-head-actions">
+            <div className="city-map-mode" role="group" aria-label="Map layer">
+              <button
+                type="button"
+                aria-pressed={mode === "satellite"}
+                onClick={() => setMode("satellite")}
+              >
+                Satellite
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === "vector"}
+                onClick={() => setMode("vector")}
+              >
+                Map
+              </button>
+            </div>
             <span className="city-map-hint">
               {zoom > 1
-                ? "Drag to pan · Scroll to zoom"
-                : "Scroll or + to zoom"}
+                ? `${zoom.toFixed(1)}× · Drag to pan`
+                : "Scroll or double-click to zoom"}
             </span>
             <button type="button" className="city-map-close" onClick={onClose}>
               Close
@@ -308,310 +388,423 @@ export function CityMap({
           className="city-map-canvas"
           data-zoomed={zoom > 1}
           onWheel={onWheel}
+          onDoubleClick={onDoubleClick}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
           <svg
-            viewBox={viewBox}
-            aria-label="Interactive satellite map of Daydaze"
+            viewBox={view.viewBox}
+            aria-label={
+              mode === "satellite"
+                ? "Interactive top-down satellite map of Daydaze"
+                : "Interactive street map of Daydaze"
+            }
           >
-            <defs>
-              <linearGradient id="dd-ocean" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#2f85a3" />
-                <stop offset="18%" stopColor="#1b5c80" />
-                <stop offset="55%" stopColor="#123d5e" />
-                <stop offset="100%" stopColor="#0c2842" />
-              </linearGradient>
-              <linearGradient id="dd-land" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#3e563b" />
-                <stop offset="70%" stopColor="#46593f" />
-                <stop offset="100%" stopColor="#5c624d" />
-              </linearGradient>
-              <filter id="dd-grain" x="0%" y="0%" width="100%" height="100%">
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency="0.65"
-                  numOctaves="2"
-                  seed="7"
-                  result="noise"
+            {mode === "satellite" ? (
+              <>
+                <rect width={WIDTH} height={HEIGHT} fill="#0c2842" />
+                <image
+                  href="/map/city-sat-overview.webp"
+                  x={0}
+                  y={0}
+                  width={WIDTH}
+                  height={HEIGHT}
+                  preserveAspectRatio="none"
                 />
-                <feColorMatrix
-                  type="saturate"
-                  values="0"
-                  in="noise"
-                  result="mono"
-                />
-                <feComponentTransfer in="mono" result="soft">
-                  <feFuncA type="linear" slope="0.06" />
-                </feComponentTransfer>
-                <feBlend in="SourceGraphic" in2="soft" mode="overlay" />
-              </filter>
-            </defs>
-
-            {/* Satellite terrain base */}
-            <rect width={WIDTH} height={HEIGHT} fill="url(#dd-land)" />
-
-            {/* Ocean with shallow-to-deep depth gradient & surf foam */}
-            <rect
-              y={WATER_Z - Z0 - 5}
-              width={WIDTH}
-              height={Z1 - WATER_Z + 5}
-              fill="#6ea9b8"
-              opacity="0.65"
-            />
-            <rect
-              y={WATER_Z - Z0}
-              width={WIDTH}
-              height={Z1 - WATER_Z}
-              fill="url(#dd-ocean)"
-            />
-            <line
-              x1={0}
-              y1={WATER_Z - Z0}
-              x2={WIDTH}
-              y2={WATER_Z - Z0}
-              stroke="#e9f4f7"
-              strokeWidth="1.6"
-              opacity="0.55"
-            />
-
-            {/* Surfaces (lawns, sand, boardwalk, sidewalks, squares) */}
-            {SURFACE_PATHS.map((p, i) => (
-              <path key={i} d={p.d} fill={SURFACE_FILL[p.kind]} />
-            ))}
-
-            {/* Pier */}
-            <g>
-              <rect
-                x={PIER.x - PIER.half - X0}
-                y={SHORE_Z - Z0 + 18}
-                width={PIER.half * 2}
-                height={PIER.end - (SHORE_Z + 18)}
-                fill="#5a4332"
-                stroke="#7a5d47"
-                strokeWidth="0.6"
-              />
-              <rect
-                x={PIER.x - PIER.head / 2 - X0}
-                y={PIER.end - Z0 - 6}
-                width={PIER.head}
-                height={10}
-                fill="#694f3b"
-                stroke="#8c6b52"
-                strokeWidth="0.6"
-              />
-            </g>
-
-            {/* Roads: casing */}
-            <g stroke="#10131c" strokeLinecap="round" strokeLinejoin="round">
-              {ROAD_SEGMENTS.map((r, i) => (
-                <line
-                  key={`rc-${i}`}
-                  x1={r.x1}
-                  y1={r.y1}
-                  x2={r.x2}
-                  y2={r.y2}
-                  strokeWidth={r.width + 2.4}
-                />
-              ))}
-            </g>
-            {/* Roads: surface */}
-            <g strokeLinecap="round" strokeLinejoin="round">
-              {ROAD_SEGMENTS.map((r, i) => (
-                <line
-                  key={`rf-${i}`}
-                  x1={r.x1}
-                  y1={r.y1}
-                  x2={r.x2}
-                  y2={r.y2}
-                  stroke={r.major ? "#3e4144" : "#4a4d50"}
-                  strokeWidth={r.width}
-                />
-              ))}
-            </g>
-            {/* Roads: dashed centerline on major avenues (zoom >= 2x) */}
-            {showStreetDetail && (
-              <g
-                stroke="#d6b85a"
-                strokeWidth="0.7"
-                strokeDasharray="4 4"
-                strokeLinecap="round"
-                opacity="0.75"
-              >
-                {ROAD_SEGMENTS.filter((r) => r.major).map((r, i) => (
-                  <line
-                    key={`rl-${i}`}
-                    x1={r.x1}
-                    y1={r.y1}
-                    x2={r.x2}
-                    y2={r.y2}
+                {visibleTiles.map((tile) => (
+                  <image
+                    key={tile.key}
+                    href={tile.href}
+                    x={tile.x}
+                    y={tile.y}
+                    width={tile.w}
+                    height={tile.h}
+                    preserveAspectRatio="none"
                   />
                 ))}
-              </g>
-            )}
 
-            {/* Intersection crosswalk ticks (zoom >= 2x) */}
-            {showStreetDetail && (
-              <g
-                stroke="#e8eaed"
-                strokeWidth="0.7"
-                strokeDasharray="1.4 1.4"
-                opacity="0.7"
-              >
-                {INTERSECTIONS.map((n) => (
-                  <g key={`xw-${n.id}`}>
-                    <line x1={n.x - 6} y1={n.y - 8} x2={n.x + 6} y2={n.y - 8} />
-                    <line x1={n.x - 6} y1={n.y + 8} x2={n.x + 6} y2={n.y + 8} />
-                    <line x1={n.x - 8} y1={n.y - 6} x2={n.x - 8} y2={n.y + 6} />
-                    <line x1={n.x + 8} y1={n.y - 6} x2={n.x + 8} y2={n.y + 6} />
+                {/* Lush tree & palm canopies matching exact world PROPS positions */}
+                <g pointerEvents="none">
+                  <g fill="#122116" opacity="0.32">
+                    {TREES.map((t, i) => (
+                      <circle
+                        key={`trs-${i}`}
+                        cx={t.x + 1.4}
+                        cy={t.y + 1.4}
+                        r={3.2}
+                      />
+                    ))}
                   </g>
-                ))}
-              </g>
-            )}
+                  <g fill="#2e5f34" opacity="0.92">
+                    {TREES.map((t, i) => (
+                      <circle key={`tr-${i}`} cx={t.x} cy={t.y} r={3.1} />
+                    ))}
+                  </g>
+                  <g fill="#428246" opacity="0.7">
+                    {TREES.map((t, i) => (
+                      <circle
+                        key={`trh-${i}`}
+                        cx={t.x - 0.7}
+                        cy={t.y - 0.7}
+                        r={1.7}
+                      />
+                    ))}
+                  </g>
+                  <g fill="#152414" opacity="0.28">
+                    {PALMS.map((p, i) => (
+                      <circle
+                        key={`pms-${i}`}
+                        cx={p.x + 1.2}
+                        cy={p.y + 1.2}
+                        r={2.5}
+                      />
+                    ))}
+                  </g>
+                  <g fill="#428540" opacity="0.92">
+                    {PALMS.map((p, i) => (
+                      <circle key={`pm-${i}`} cx={p.x} cy={p.y} r={2.4} />
+                    ))}
+                  </g>
+                  <g fill="#61a853" opacity="0.72">
+                    {PALMS.map((p, i) => (
+                      <circle
+                        key={`pmh-${i}`}
+                        cx={p.x - 0.5}
+                        cy={p.y - 0.5}
+                        r={1.2}
+                      />
+                    ))}
+                  </g>
+                </g>
 
-            {/* Directional sunlight shadows scaled by building height */}
-            <g fill="#121c18" opacity="0.42">
-              {BUILDING_PATHS.map((b) => (
-                <path
-                  key={`bs-${b.id}`}
-                  d={b.d}
-                  transform={`translate(${b.shadow.toFixed(1)}, ${b.shadow.toFixed(1)})`}
-                />
-              ))}
-            </g>
-
-            {/* Top-down building roofs */}
-            <g>
-              {BUILDING_PATHS.map((b) => (
-                <path
-                  key={`bf-${b.id}`}
-                  d={b.d}
-                  fill={b.shade}
-                  stroke={b.isVenue ? "#ffcf6a" : "#2b2e33"}
-                  strokeOpacity={b.isVenue ? 0.65 : 0.5}
-                  strokeWidth={b.isVenue ? 0.9 : 0.45}
-                />
-              ))}
-            </g>
-
-            {/* Rooftop AC/mechanical detail (zoom >= 2x) */}
-            {showStreetDetail && (
-              <g fill="#3a3d42" opacity="0.55" pointerEvents="none">
-                {BUILDING_PATHS.filter((b) => b.w >= 14 && b.h >= 10).map(
-                  (b) => (
-                    <rect
-                      key={`rf-${b.id}`}
-                      x={b.cx - b.w * 0.16}
-                      y={b.cy - b.h * 0.16}
-                      width={b.w * 0.32}
-                      height={b.h * 0.32}
-                      rx={0.6}
-                    />
-                  ),
+                {/* Close-up building signs & street lamps */}
+                {showCloseDetail && (
+                  <>
+                    <g fill="#ffe8a3" opacity="0.85" pointerEvents="none">
+                      {LAMPS.map((l, i) => (
+                        <circle key={`lp-${i}`} cx={l.x} cy={l.y} r={0.75} />
+                      ))}
+                    </g>
+                    <g
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      pointerEvents="none"
+                    >
+                      {BUILDING_PATHS.filter((b) => b.sign).map((b) => (
+                        <text
+                          key={`sg-${b.id}`}
+                          x={b.cx}
+                          y={b.cy}
+                          fill="#fff4d6"
+                          fontSize="3.8"
+                          fontWeight="700"
+                          stroke="#111"
+                          strokeWidth="1.1"
+                          paintOrder="stroke"
+                        >
+                          {b.sign}
+                        </text>
+                      ))}
+                    </g>
+                  </>
                 )}
-              </g>
-            )}
-
-            {/* Close-up building sign labels (zoom >= 2.8x) */}
-            {showCloseDetail && (
-              <g
-                textAnchor="middle"
-                dominantBaseline="middle"
-                pointerEvents="none"
-              >
-                {BUILDING_PATHS.filter((b) => b.sign).map((b) => (
-                  <text
-                    key={`sg-${b.id}`}
-                    x={b.cx}
-                    y={b.cy}
-                    fill="#fff4d6"
-                    fontSize="4.2"
-                    fontWeight="700"
-                    stroke="#111"
-                    strokeWidth="1.2"
-                    paintOrder="stroke"
-                  >
-                    {b.sign}
-                  </text>
-                ))}
-              </g>
-            )}
-
-            {/* Landmarks: fountain & volleyball court */}
-            <circle
-              cx={FOUNTAIN.x - X0}
-              cy={FOUNTAIN.z - Z0}
-              r={FOUNTAIN.r}
-              fill="#2e89ad"
-              stroke="#c9eef5"
-              strokeWidth="0.8"
-            />
-            <rect
-              x={VOLLEYBALL.x - VOLLEYBALL.half - X0}
-              y={VOLLEYBALL.z - VOLLEYBALL.depth / 2 - Z0}
-              width={VOLLEYBALL.half * 2}
-              height={VOLLEYBALL.depth}
-              fill="none"
-              stroke="#f5ecd4"
-              strokeWidth="0.7"
-              opacity="0.8"
-            />
-
-            {/* Mid-zoom detail: benches, bonfires, trees & palms (zoom >= 1.4x) */}
-            {showMidDetail && (
+              </>
+            ) : (
               <>
-                <g fill="#7c6352" opacity="0.9">
-                  {SQUARE_BENCHES.map((b, i) => (
-                    <rect
-                      key={`bn-${i}`}
-                      x={b.at[0] - X0 - 1.4}
-                      y={b.at[1] - Z0 - 0.6}
-                      width={2.8}
-                      height={1.2}
-                      rx={0.3}
-                      transform={`rotate(${(b.yaw * 180) / Math.PI} ${b.at[0] - X0} ${b.at[1] - Z0})`}
+                <defs>
+                  <linearGradient id="dd-ocean" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2f85a3" />
+                    <stop offset="18%" stopColor="#1b5c80" />
+                    <stop offset="55%" stopColor="#123d5e" />
+                    <stop offset="100%" stopColor="#0c2842" />
+                  </linearGradient>
+                  <linearGradient id="dd-land" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#3e563b" />
+                    <stop offset="70%" stopColor="#46593f" />
+                    <stop offset="100%" stopColor="#5c624d" />
+                  </linearGradient>
+                </defs>
+
+                <rect width={WIDTH} height={HEIGHT} fill="url(#dd-land)" />
+                <rect
+                  y={WATER_Z - Z0 - 5}
+                  width={WIDTH}
+                  height={Z1 - WATER_Z + 5}
+                  fill="#6ea9b8"
+                  opacity="0.65"
+                />
+                <rect
+                  y={WATER_Z - Z0}
+                  width={WIDTH}
+                  height={Z1 - WATER_Z}
+                  fill="url(#dd-ocean)"
+                />
+                <line
+                  x1={0}
+                  y1={WATER_Z - Z0}
+                  x2={WIDTH}
+                  y2={WATER_Z - Z0}
+                  stroke="#e9f4f7"
+                  strokeWidth="1.6"
+                  opacity="0.55"
+                />
+
+                {SURFACE_PATHS.map((p, i) => (
+                  <path key={i} d={p.d} fill={SURFACE_FILL[p.kind]} />
+                ))}
+
+                {/* Pier */}
+                <g>
+                  <rect
+                    x={PIER.x - PIER.half - X0}
+                    y={SHORE_Z - Z0 + 18}
+                    width={PIER.half * 2}
+                    height={PIER.end - (SHORE_Z + 18)}
+                    fill="#9c7b59"
+                    stroke="#6e543a"
+                    strokeWidth="0.6"
+                  />
+                  <rect
+                    x={PIER.x - PIER.head / 2 - X0}
+                    y={PIER.end - Z0 - 6}
+                    width={PIER.head}
+                    height={10}
+                    fill="#a88662"
+                    stroke="#6e543a"
+                    strokeWidth="0.6"
+                  />
+                </g>
+
+                {/* Roads */}
+                <g
+                  stroke="#20242b"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  {ROAD_SEGMENTS.map((r, i) => (
+                    <line
+                      key={`rc-${i}`}
+                      x1={r.x1}
+                      y1={r.y1}
+                      x2={r.x2}
+                      y2={r.y2}
+                      strokeWidth={r.width + 2.4}
+                    />
+                  ))}
+                </g>
+                <g strokeLinecap="round" strokeLinejoin="round">
+                  {ROAD_SEGMENTS.map((r, i) => (
+                    <line
+                      key={`rf-${i}`}
+                      x1={r.x1}
+                      y1={r.y1}
+                      x2={r.x2}
+                      y2={r.y2}
+                      stroke={r.major ? "#3e4144" : "#4a4d50"}
+                      strokeWidth={r.width}
+                    />
+                  ))}
+                </g>
+                {showStreetDetail && (
+                  <>
+                    <g
+                      stroke="#d6b85a"
+                      strokeWidth="0.7"
+                      strokeDasharray="4 4"
+                      strokeLinecap="round"
+                      opacity="0.75"
+                    >
+                      {ROAD_SEGMENTS.filter((r) => r.major).map((r, i) => (
+                        <line
+                          key={`rl-${i}`}
+                          x1={r.x1}
+                          y1={r.y1}
+                          x2={r.x2}
+                          y2={r.y2}
+                        />
+                      ))}
+                    </g>
+                    <g
+                      stroke="#e8eaed"
+                      strokeWidth="0.7"
+                      strokeDasharray="1.4 1.4"
+                      opacity="0.7"
+                    >
+                      {INTERSECTIONS.map((n) => (
+                        <g key={`xw-${n.id}`}>
+                          <line
+                            x1={n.x - 6}
+                            y1={n.y - 8}
+                            x2={n.x + 6}
+                            y2={n.y - 8}
+                          />
+                          <line
+                            x1={n.x - 6}
+                            y1={n.y + 8}
+                            x2={n.x + 6}
+                            y2={n.y + 8}
+                          />
+                          <line
+                            x1={n.x - 8}
+                            y1={n.y - 6}
+                            x2={n.x - 8}
+                            y2={n.y + 6}
+                          />
+                          <line
+                            x1={n.x + 8}
+                            y1={n.y - 6}
+                            x2={n.x + 8}
+                            y2={n.y + 6}
+                          />
+                        </g>
+                      ))}
+                    </g>
+                  </>
+                )}
+
+                {/* Building shadows & roofs */}
+                <g fill="#121c18" opacity="0.42">
+                  {BUILDING_PATHS.map((b) => (
+                    <path
+                      key={`bs-${b.id}`}
+                      d={b.d}
+                      transform={`translate(${b.shadow.toFixed(1)}, ${b.shadow.toFixed(1)})`}
                     />
                   ))}
                 </g>
                 <g>
-                  {BONFIRES.map(([x, z], i) => (
-                    <g key={`bf-${i}`}>
-                      <circle
-                        cx={x - X0}
-                        cy={z - Z0}
-                        r={4.2}
-                        fill="#ff8f3a"
-                        opacity="0.28"
-                      />
-                      <circle cx={x - X0} cy={z - Z0} r={1.6} fill="#ffb25c" />
+                  {BUILDING_PATHS.map((b) => (
+                    <path
+                      key={`bf-${b.id}`}
+                      d={b.d}
+                      fill={b.shade}
+                      stroke={b.isVenue ? "#ffcf6a" : "#2b2e33"}
+                      strokeOpacity={b.isVenue ? 0.65 : 0.5}
+                      strokeWidth={b.isVenue ? 0.9 : 0.45}
+                    />
+                  ))}
+                </g>
+
+                {showStreetDetail && (
+                  <g fill="#3a3d42" opacity="0.55" pointerEvents="none">
+                    {BUILDING_PATHS.filter((b) => b.w >= 14 && b.h >= 10).map(
+                      (b) => (
+                        <rect
+                          key={`rf-${b.id}`}
+                          x={b.cx - b.w * 0.16}
+                          y={b.cy - b.h * 0.16}
+                          width={b.w * 0.32}
+                          height={b.h * 0.32}
+                          rx={0.6}
+                        />
+                      ),
+                    )}
+                  </g>
+                )}
+
+                {showCloseDetail && (
+                  <g
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    pointerEvents="none"
+                  >
+                    {BUILDING_PATHS.filter((b) => b.sign).map((b) => (
+                      <text
+                        key={`sg-${b.id}`}
+                        x={b.cx}
+                        y={b.cy}
+                        fill="#fff4d6"
+                        fontSize="4.2"
+                        fontWeight="700"
+                        stroke="#111"
+                        strokeWidth="1.2"
+                        paintOrder="stroke"
+                      >
+                        {b.sign}
+                      </text>
+                    ))}
+                  </g>
+                )}
+
+                <circle
+                  cx={FOUNTAIN.x - X0}
+                  cy={FOUNTAIN.z - Z0}
+                  r={FOUNTAIN.r}
+                  fill="#2e89ad"
+                  stroke="#c9eef5"
+                  strokeWidth="0.8"
+                />
+                <rect
+                  x={VOLLEYBALL.x - VOLLEYBALL.half - X0}
+                  y={VOLLEYBALL.z - VOLLEYBALL.depth / 2 - Z0}
+                  width={VOLLEYBALL.half * 2}
+                  height={VOLLEYBALL.depth}
+                  fill="none"
+                  stroke="#f5ecd4"
+                  strokeWidth="0.7"
+                  opacity="0.8"
+                />
+
+                {showMidDetail && (
+                  <>
+                    <g fill="#7c6352" opacity="0.9">
+                      {SQUARE_BENCHES.map((b, i) => (
+                        <rect
+                          key={`bn-${i}`}
+                          x={b.at[0] - X0 - 1.4}
+                          y={b.at[1] - Z0 - 0.6}
+                          width={2.8}
+                          height={1.2}
+                          rx={0.3}
+                          transform={`rotate(${(b.yaw * 180) / Math.PI} ${b.at[0] - X0} ${b.at[1] - Z0})`}
+                        />
+                      ))}
                     </g>
-                  ))}
-                </g>
-                <g fill="#2e5c31" opacity="0.85">
-                  {TREES.map((t, i) => (
-                    <circle key={`tr-${i}`} cx={t.x} cy={t.y} r={2.5} />
-                  ))}
-                </g>
-                <g fill="#3d7a3f" opacity="0.88">
-                  {PALMS.map((p, i) => (
-                    <circle key={`pm-${i}`} cx={p.x} cy={p.y} r={2.1} />
-                  ))}
-                </g>
+                    <g>
+                      {BONFIRES.map(([x, z], i) => (
+                        <g key={`bf-${i}`}>
+                          <circle
+                            cx={x - X0}
+                            cy={z - Z0}
+                            r={4.2}
+                            fill="#ff8f3a"
+                            opacity="0.28"
+                          />
+                          <circle
+                            cx={x - X0}
+                            cy={z - Z0}
+                            r={1.6}
+                            fill="#ffb25c"
+                          />
+                        </g>
+                      ))}
+                    </g>
+                    <g fill="#2e5c31" opacity="0.85">
+                      {TREES.map((t, i) => (
+                        <circle key={`tr-${i}`} cx={t.x} cy={t.y} r={2.5} />
+                      ))}
+                    </g>
+                    <g fill="#3d7a3f" opacity="0.88">
+                      {PALMS.map((p, i) => (
+                        <circle key={`pm-${i}`} cx={p.x} cy={p.y} r={2.1} />
+                      ))}
+                    </g>
+                  </>
+                )}
+
+                {showCloseDetail && (
+                  <g fill="#ffe8a3" opacity="0.85" pointerEvents="none">
+                    {LAMPS.map((l, i) => (
+                      <circle key={`lp-${i}`} cx={l.x} cy={l.y} r={0.8} />
+                    ))}
+                  </g>
+                )}
               </>
             )}
 
-            {/* Close-up street lamps (zoom >= 2.8x) */}
-            {showCloseDetail && (
-              <g fill="#ffe8a3" opacity="0.85" pointerEvents="none">
-                {LAMPS.map((l, i) => (
-                  <circle key={`lp-${i}`} cx={l.x} cy={l.y} r={0.8} />
-                ))}
-              </g>
-            )}
-
-            {/* District labels */}
+            {/* Shared overlay labels & interactive pins */}
             <g
               className="city-map-district-labels"
               textAnchor="middle"
@@ -625,7 +818,6 @@ export function CityMap({
               ))}
             </g>
 
-            {/* Street labels (visible when zoomed >= 1.4x) */}
             {showMidDetail && (
               <g
                 className="city-map-street-labels"
@@ -661,7 +853,7 @@ export function CityMap({
                       rx={1.5}
                       fill="#1d74d4"
                       stroke="#e8f3ff"
-                      strokeWidth="0.8"
+                      strokeWidth="0.9"
                     />
                   </g>
                 );
@@ -690,15 +882,15 @@ export function CityMap({
                     <circle
                       cx={cx}
                       cy={cy}
-                      r={active ? 5.5 : 4}
+                      r={active ? 5.6 : 4.2}
                       fill="#ff2f9a"
                       stroke="#fff4d6"
-                      strokeWidth="1.2"
+                      strokeWidth="1.3"
                     />
                     {(showPinLabels || active) && (
                       <text
                         x={cx}
-                        y={cy - 7}
+                        y={cy - 7.5}
                         textAnchor="middle"
                         className="city-map-pin-label"
                       >
@@ -716,13 +908,22 @@ export function CityMap({
             <span>N</span>
           </div>
 
+          {/* Dynamic scale bar */}
+          <div
+            className="city-map-scale"
+            style={{ width: `${clamp(scalePercent, 6, 28)}%` }}
+            aria-hidden="true"
+          >
+            <span>{scaleMeters} m</span>
+          </div>
+
           {/* Zoom controls */}
           <div className="city-map-zoom" role="group" aria-label="Map zoom">
             <button
               type="button"
               aria-label="Zoom in"
               disabled={zoom >= MAX_ZOOM}
-              onClick={() => adjustZoom(0.5)}
+              onClick={() => adjustZoom(0.6)}
             >
               +
             </button>
@@ -730,7 +931,7 @@ export function CityMap({
               type="button"
               aria-label="Zoom out"
               disabled={zoom <= MIN_ZOOM}
-              onClick={() => adjustZoom(-0.5)}
+              onClick={() => adjustZoom(-0.6)}
             >
               −
             </button>
