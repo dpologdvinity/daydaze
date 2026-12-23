@@ -50,7 +50,7 @@ for (const [street, at] of [
   });
 }
 
-test("real city: the Velvet Room's room stands inside its storefront", async ({
+test("real city: the Velvet Room's room stands inside its storefront @city", async ({
   page,
 }) => {
   test.setTimeout(360_000);

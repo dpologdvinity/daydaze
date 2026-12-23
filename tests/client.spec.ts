@@ -221,7 +221,7 @@ async function studioReady(page: Page, seen: string[], timeout = 150_000) {
   }
 }
 
-test("passenger rides close the dressing room and block reopening", async ({
+test("passenger rides close the dressing room and block reopening @net", async ({
   page,
 }) => {
   await page.goto(VELVET);
@@ -282,7 +282,7 @@ test("city event popup hides while full-screen panels are open", async ({
   await expect(popup).toBeVisible();
 });
 
-test("saved character looks restore every customization after reload", async ({
+test("saved character looks restore every customization after reload @avatar", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -446,7 +446,7 @@ test("the dressing room can freeze and resume the doll's movement", async ({
   expect(errors).toEqual([]);
 });
 
-test("dressing room isolates the character and saves unrestricted colors", async ({
+test("dressing room isolates the character and saves unrestricted colors @avatar", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -754,7 +754,7 @@ test("character lab edits parts and proportions, imports GLBs and preserves the 
   expect(errors).toEqual([]);
 });
 
-test("the closet mixes garments slot by slot, and a one-piece replaces top and bottom", async ({
+test("the closet mixes garments slot by slot, and a one-piece replaces top and bottom @avatar", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -806,7 +806,7 @@ test("the closet mixes garments slot by slot, and a one-piece replaces top and b
   expect(errors).toEqual([]);
 });
 
-test("the closet searches and filters garments, keeps favorites and saves outfits", async ({
+test("the closet searches and filters garments, keeps favorites and saves outfits @avatar", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -983,7 +983,7 @@ test("the closet shows unowned whole outfits dimmed with shop price and opens th
   expect(errors).toEqual([]);
 });
 
-test("expanded face shapes show previews and persist with custom colors", async ({
+test("expanded face shapes show previews and persist with custom colors @avatar", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -1100,7 +1100,7 @@ test("seasonal dressing follows the preview date", async ({ page }) => {
   );
 });
 
-test("a new player starts in the city, on Downtown's square", async ({
+test("a new player starts in the city, on Downtown's square @city", async ({
   page,
 }) => {
   test.setTimeout(330_000);
@@ -1110,7 +1110,7 @@ test("a new player starts in the city, on Downtown's square", async ({
   expect(errors).toEqual([]);
 });
 
-test("the city screen keeps only the essentials; the rest is in the menu", async ({
+test("the city screen keeps only the essentials; the rest is in the menu @city", async ({
   page,
 }) => {
   test.setTimeout(330_000);
@@ -1140,7 +1140,7 @@ test("the city screen keeps only the essentials; the rest is in the menu", async
   await expect(menu).toHaveCount(0);
 });
 
-test("the city dock shows three actions in a bar and the rest under More actions, by keyboard too", async ({
+test("the city dock shows three actions in a bar and the rest under More actions, by keyboard too @city", async ({
   page,
 }) => {
   test.setTimeout(330_000);
@@ -1344,7 +1344,7 @@ test("the mouse wheel zooms in on your own character from the city's overview", 
   expect(errors).toEqual([]);
 });
 
-test("the player drives their car down the avenue and parks it", async ({
+test("the player drives their car down the avenue and parks it @city", async ({
   page,
 }) => {
   test.setTimeout(600_000);
@@ -1545,7 +1545,9 @@ test("an adopted courier contract survives outside the city and resumes on retur
   expect((await readSave(page)).courier?.run).toEqual(run);
 });
 
-test("a car low on gas fills up at a pump for coins", async ({ page }) => {
+test("a car low on gas fills up at a pump for coins @city", async ({
+  page,
+}) => {
   test.setTimeout(420_000);
   const errors = collectErrors(page);
   // the car waits at Glow Gas's first pump with a fifth of a tank
@@ -1690,8 +1692,22 @@ test("Green Haze (18+, dev flag): the dispensary fills the pouch, using it takes
   await page.getByRole("button", { name: "Pouch (1)" }).click();
   await page.getByRole("button", { name: "Use Sativa joint" }).click();
   await expect(canvas).toHaveAttribute("data-doses", "1");
-  // the last one is gone, and with it the pouch
+  // the last generic item is gone, and with it the pouch
   await expect(page.getByRole("region", { name: "Pouch" })).toHaveCount(0);
+  await shop.getByText("Named strains", { exact: true }).click();
+  await shop.getByRole("button", { name: "Buy Mango Mosaic joint" }).click();
+  await expect(page.getByRole("button", { name: "Pouch (1)" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pouch" })).toContainText(
+    "Strain collection (1/4)",
+  );
+  await page.getByRole("button", { name: "Use Mango Mosaic joint" }).click();
+  await expect(page.getByRole("button", { name: "Pouch (0)" })).toBeVisible();
+  await page.reload();
+  await expect(roomTitle(page)).toHaveText("Green Haze", { timeout: 150_000 });
+  await page.getByRole("button", { name: "Pouch (0)" }).click();
+  await expect(page.getByRole("region", { name: "Pouch" })).toContainText(
+    "Mango Mosaic",
+  );
   expect(errors).toEqual([]);
 });
 
@@ -1718,7 +1734,10 @@ test("at 13+ a gas-station counter is closed and a pouch in the save is hidden, 
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await seedSave(page, { inventory: { "joint-sativa": 2 } });
+  await seedSave(page, {
+    inventory: { "joint-sativa": 2 },
+    strainCollection: ["mango-mosaic"],
+  });
   await page.goto(`${LOW}&room=city`);
   const canvas = canvasOf(page);
   await expect(canvas).toHaveAttribute("data-frames", "10", {
@@ -1733,7 +1752,10 @@ test("at 13+ a gas-station counter is closed and a pouch in the save is hidden, 
   const saved: unknown = await page.evaluate((): unknown =>
     JSON.parse(localStorage.getItem("daydaze-save-v1") ?? "{}"),
   );
-  expect(saved).toMatchObject({ inventory: { "joint-sativa": 2 } });
+  expect(saved).toMatchObject({
+    inventory: { "joint-sativa": 2 },
+    strainCollection: ["mango-mosaic"],
+  });
   expect(errors).toEqual([]);
 });
 
@@ -2146,16 +2168,17 @@ test("private home grow garden plants, waters, harvests and persists only for ad
           typeof value === "object" && value !== null && "pouchDesk" in value;
         if (!isDesk(mod)) throw new Error("Missing pouch module");
         const { pouchDesk } = mod;
-        const { commit, commitGrow, inventory, giftDay } = pouchDesk.get();
+        const { commit, commitGrow, inventory, strainCollection, giftDay } =
+          pouchDesk.get();
         if (!commit || !commitGrow) throw new Error("Missing save callbacks");
         if (!queued) {
-          commit({ inventory, giftDay, coins });
+          commit({ inventory, strainCollection, giftDay, coins });
           return;
         }
         pouchDesk.set({
           commitGrow: (change) => {
             pouchDesk.set({ commitGrow });
-            commit({ inventory, giftDay, coins });
+            commit({ inventory, strainCollection, giftDay, coins });
             return commitGrow(change);
           },
         });
@@ -3178,7 +3201,7 @@ test("natural faces can add and remove eyeshadow and keep that choice after relo
   await expect(none).toHaveAttribute("aria-checked", "true");
 });
 
-test("glasses, freckles, a bindi and hearing aids from the closet go into the saved makeup", async ({
+test("glasses, freckles, a bindi and hearing aids from the closet go into the saved makeup @avatar", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -3215,7 +3238,7 @@ test("glasses, freckles, a bindi and hearing aids from the closet go into the sa
     .toBe("2223");
 });
 
-test("vitiligo, a birthmark and the monolid from the closet go into the saved look", async ({
+test("vitiligo, a birthmark and the monolid from the closet go into the saved look @avatar", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -3245,7 +3268,7 @@ test("vitiligo, a birthmark and the monolid from the closet go into the saved lo
     .toBe("21 5");
 });
 
-test("a hair style picked in the closet survives a reload", async ({
+test("a hair style picked in the closet survives a reload @avatar", async ({
   page,
 }) => {
   // the closet and a reload are slow on CI's SwiftShader
@@ -3273,7 +3296,7 @@ test("a hair style picked in the closet survives a reload", async ({
   ).toHaveAttribute("aria-checked", "true");
 });
 
-test("a wheelchair and a prosthetic leg from the closet go into the saved look", async ({
+test("a wheelchair and a prosthetic leg from the closet go into the saved look @avatar", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -3298,7 +3321,7 @@ test("a wheelchair and a prosthetic leg from the closet go into the saved look",
     .toBe("wheelchair 01");
 });
 
-test("the closet's Build makes a man, with a beard, and it survives a reload", async ({
+test("the closet's Build makes a man, with a beard, and it survives a reload @avatar", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -3367,7 +3390,7 @@ test("the debug panel is hidden without the flag", async ({ page }) => {
   );
 });
 
-test("a few drinks in, chat stretches its vowels", async ({ page }) => {
+test("a few drinks in, chat stretches its vowels @net", async ({ page }) => {
   test.setTimeout(330_000);
   await page.goto(`${LOW}&room=back-room&adult=1&debug=1`);
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
@@ -3395,7 +3418,7 @@ test("a few drinks in, chat stretches its vowels", async ({ page }) => {
   await expect(said).toHaveText(/([aeiou])\1/);
 });
 
-test("chat and the closet work while the room is still loading", async ({
+test("chat and the closet work while the room is still loading @net", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -3435,7 +3458,7 @@ test("chat and the closet work while the room is still loading", async ({
   });
 });
 
-test("chat shows what you said above your doll", async ({ page }) => {
+test("chat shows what you said above your doll @net", async ({ page }) => {
   await page.goto(VELVET);
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
     timeout: 150_000,
@@ -3566,7 +3589,7 @@ test("a coaster ride seats the doll, runs the loop and steps it back off", async
   expect(errors).toEqual([]);
 });
 
-test("walking into the Plaza's glowing door enters the Velvet Room", async ({
+test("walking into the Plaza's glowing door enters the Velvet Room @city", async ({
   page,
 }) => {
   await page.goto(`${LOW}&room=plaza`);
@@ -3584,7 +3607,7 @@ test("walking into the Plaza's glowing door enters the Velvet Room", async ({
   });
 });
 
-test("the city loads, the player walks with the keys, and the scene renders", async ({
+test("the city loads, the player walks with the keys, and the scene renders @city", async ({
   page,
 }) => {
   test.setTimeout(330_000);
@@ -3660,7 +3683,7 @@ test("the player strolls in her walk style on a short trip and hurries when a ke
   expect(errors).toEqual([]);
 });
 
-test("Space jumps in the city, once a press, and walking off ends it", async ({
+test("Space jumps in the city, once a press, and walking off ends it @city", async ({
   page,
 }) => {
   test.setTimeout(330_000);
@@ -3703,7 +3726,7 @@ test("she sets off, turns and arrives with their clips on a short trip", async (
   expect(errors).toEqual([]);
 });
 
-test("the El: ride from Downtown's stairs to Chinatown and step off at its stairs", async ({
+test("the El: ride from Downtown's stairs to Chinatown and step off at its stairs @city", async ({
   page,
 }) => {
   test.setTimeout(330_000);
@@ -5706,7 +5729,7 @@ test("the food rooms open from a query and show their counter staff", async ({
   expect(errors).toEqual([]);
 });
 
-test("the city map's directory takes the player to a venue's door", async ({
+test("the city map's directory takes the player to a venue's door @city", async ({
   page,
 }) => {
   test.setTimeout(330_000);
@@ -5911,7 +5934,7 @@ test("the Water Park water-gun battle splashes a swimmer and pays a prize", asyn
   expect(errors).toEqual([]);
 });
 
-test("online with no server, a HUD line says the game is offline", async ({
+test("online with no server, a HUD line says the game is offline @net", async ({
   page,
 }) => {
   // no Worker answers /api here, so the session gives up and plays offline
@@ -6004,7 +6027,9 @@ test("Pride night at Pulse shows in the room card", async ({ page }) => {
   });
 });
 
-test("pronouns picked in the closet are kept in the look", async ({ page }) => {
+test("pronouns picked in the closet are kept in the look @avatar", async ({
+  page,
+}) => {
   await page.goto(`${STILL}&room=plaza`);
   await page
     .getByRole("button", { name: "Dressing room" })
@@ -6077,7 +6102,7 @@ test("the haunted house: losing your nerve ends the run with a prize", async ({
   expect(errors).toEqual([]);
 });
 
-test("the city map takes the player to Beachside", async ({ page }) => {
+test("the city map takes the player to Beachside @city", async ({ page }) => {
   // a cold city load plus the trip is over the default 180 s on a busy CPU
   test.setTimeout(330_000);
   await page.goto(`${LOW}&room=city`);
@@ -6337,7 +6362,7 @@ test("city audio files load only after a gesture", async ({ page }) => {
 });
 
 // Board a real scheduled bus, travel, and leave only when its doors reopen.
-test("city bus: board at a stop, ride to the next stop and get off", async ({
+test("city bus: board at a stop, ride to the next stop and get off @city", async ({
   page,
 }) => {
   test.setTimeout(420_000);
@@ -6690,7 +6715,7 @@ test("missing street food models leave the original vendor working", async ({
   await expect(vendor).toContainText("94 coins");
 });
 
-test("taxi: hail on a sidewalk, pick Beachside on the map, pay the fare and ride", async ({
+test("taxi: hail on a sidewalk, pick Beachside on the map, pay the fare and ride @city", async ({
   page,
 }) => {
   test.setTimeout(600_000);
@@ -6856,7 +6881,7 @@ test("a part of the game that fails to load offers a reload, not a blank page", 
   await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
 });
 
-test("a closet that fails to load shows the reload card and keeps the game", async ({
+test("a closet that fails to load shows the reload card and keeps the game @avatar", async ({
   page,
 }) => {
   test.setTimeout(300_000);

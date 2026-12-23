@@ -79,12 +79,7 @@ export function ShopPanel({
     setNote("");
     setLift(null);
     panel.current?.querySelector("button")?.focus();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeShop();
-    };
-    window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("keydown", key);
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
     };
   }, [open, service]);

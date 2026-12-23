@@ -1,7 +1,7 @@
 // Lazy file playback through the shared SFX bus; no requests before unlock.
 import { getSharedAudioBus } from "./audioBus.ts";
 import { AMBIENCE_IDS, isMusicBed, type AmbienceId } from "./ambience.ts";
-import type { OneShotId } from "./soundIds.ts";
+import { soundFileFormats, type OneShotId } from "./soundIds.ts";
 export type { OneShotId } from "./soundIds.ts";
 
 const buffers = new Map<string, Promise<AudioBuffer>>();
@@ -20,9 +20,9 @@ async function load(id: string, ctx: AudioContext): Promise<AudioBuffer> {
   let promise = buffers.get(id);
   if (!promise) {
     const base = `${import.meta.env.BASE_URL}audio/${id}`;
-    // the MP3 twin, where one ships, for a browser that can't play the OGG
-    promise = decode(`${base}.ogg`, ctx)
-      .catch(() => decode(`${base}.mp3`, ctx))
+    const [preferred, fallback] = soundFileFormats(id);
+    promise = decode(`${base}.${preferred}`, ctx)
+      .catch(() => decode(`${base}.${fallback}`, ctx))
       .then((buffer) => {
         decoded.set(id, buffer);
         return buffer;

@@ -1,10 +1,11 @@
-// The pouch's shared state and actions. The save holds the pouch, the gift day
+// The pouch's shared state and actions. The save holds the pouch, collection, gift day
 // and the coins; App mirrors them into `pouchDesk` and installs `commit`, which
 // writes a new set back into the save (the same pattern as the garden desk).
 // Actions read the desk, not a render snapshot, so a fast double click can't
 // spend or use the same thing twice. Everything is 18+ only: at 13+ nothing
 // here does anything.
 
+import { playSoundFile } from "../../audio/soundFiles.ts";
 import { activeTier, allows } from "../../game/age.ts";
 import {
   emptyGrow,
@@ -18,11 +19,13 @@ import { dayOf } from "../../game/challenges.ts";
 import {
   buyItem,
   claimGift,
+  discoverStrain,
   itemOf,
   removeItem,
   type Inventory,
   type ItemId,
   type Shop,
+  type StrainCollection,
 } from "../../game/inventory.ts";
 import { take } from "../effects/high.ts";
 import { triggerSmoke } from "../effects/smokeEffect.ts";
@@ -30,6 +33,7 @@ import { createStore } from "../rooms/shared/store.ts";
 
 export type PouchSave = {
   inventory: Inventory;
+  strainCollection: StrainCollection;
   giftDay: number;
   coins: number;
 };
@@ -51,6 +55,7 @@ export const pouchDesk = createStore<
   }
 >({
   inventory: NONE,
+  strainCollection: [],
   grow: emptyGrow(),
   atOwnHome: false,
   growPending: false,
@@ -77,10 +82,19 @@ export function buy(shop: Shop, id: ItemId): boolean {
     ? buyItem(shop, d.coins, d.inventory, id, dayOf(Date.now()))
     : null;
   if (!bought) return false;
+  const strainCollection = discoverStrain(d.strainCollection, id);
+  const discovered = strainCollection.length > d.strainCollection.length;
   commit(
-    { inventory: bought.inventory, giftDay: d.giftDay, coins: bought.coins },
-    `Bought a ${itemOf(id)?.name ?? "thing"}`,
+    {
+      inventory: bought.inventory,
+      strainCollection,
+      giftDay: d.giftDay,
+      coins: bought.coins,
+    },
+    `Bought a ${itemOf(id)?.name ?? "thing"}${discovered ? " · New strain discovered" : ""}`,
   );
+  if (discovered) void playSoundFile("strain-discovery", 0.85);
+  else void playSoundFile("strain-purchase", 0.45);
   return true;
 }
 
@@ -94,7 +108,15 @@ export function takeFromPouch(id: ItemId): boolean {
   if (item.dose === "joint" || item.dose === "vape") {
     triggerSmoke(item.dose);
   }
-  commit({ inventory: left, giftDay: d.giftDay, coins: d.coins }, "");
+  commit(
+    {
+      inventory: left,
+      strainCollection: d.strainCollection,
+      giftDay: d.giftDay,
+      coins: d.coins,
+    },
+    `Used ${item.name}`,
+  );
   return true;
 }
 
@@ -113,9 +135,15 @@ export function takeGift(now = Date.now()): ItemId | null {
     return null;
   }
   commit(
-    { inventory: got.inventory, giftDay: got.giftDay, coins: d.coins },
+    {
+      inventory: got.inventory,
+      strainCollection: d.strainCollection,
+      giftDay: got.giftDay,
+      coins: d.coins,
+    },
     `Your friend gave you a ${itemOf(got.item)?.name ?? "gift"}`,
   );
+  void playSoundFile("strain-gift", 0.75);
   return got.item;
 }
 

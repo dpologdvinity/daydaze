@@ -769,3 +769,23 @@ test("overheating warning triggers when dancing under molly peak", () => {
   // sober: no heat warning
   assert.equal(mollyHeatHint(false, soberMeters(), true), null);
 });
+
+test("named strains inherit the base body and have a small fictional effect tweak", () => {
+  const parent = profileOf("joint", "sativa");
+  const named = profileOf("joint", "sunlit-prism");
+  assert.ok(named.strength < parent.strength);
+  assert.ok(named.strength >= parent.strength * 0.9);
+  assert.equal(named.onset, parent.onset);
+  assert.equal(named.end, parent.end);
+  const now = gameSeconds(named.peak);
+  const meters = readMeters(
+    [{ dose: "joint", at: 0, strain: "sunlit-prism" }],
+    now,
+    soberMeters(),
+  );
+  assert.equal(meters.high.strain, "sunlit-prism");
+  assert.equal(bodyOf(meters), STRAIN_BODY.sativa?.peak);
+  assert.ok(highParams(meters, 1, false).radiance > 0);
+  assert.ok(Number.isFinite(heavyLid(meters)));
+  assert.equal(profileOf("tab", "sunlit-prism"), DOSES.tab);
+});
