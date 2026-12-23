@@ -1,6 +1,6 @@
 // Restore the original MakeHuman maps on full-geometry fitted hair GLBs.
 // The fitted positions, UVs, skin weights and morphs stay byte-for-byte intact.
-// Usage: node scripts/restore-proxy-hair.mjs <style> <source-folder> <glb>...
+// Usage: node art/doll/restore-proxy-hair.mjs <style> <source-folder> <glb>...
 // A source geometry count mismatch requires a Blender rebuild first.
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
