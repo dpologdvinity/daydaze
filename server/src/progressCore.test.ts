@@ -35,6 +35,7 @@ import {
   applyEventNight,
   applyLift,
   applyScore,
+  applyHobbyMilestones,
   applyShift,
   applyTitle,
   applyVisit,
@@ -717,4 +718,61 @@ test("fit-check accepts plausible scores, records the best, and pays no Fame XP"
   assert.equal(r.best, true);
   assert.equal(r.state.bests["fit-check"], 100);
   assert.equal(r.state.xp.fame, 0);
+});
+
+test("craft results pay Hustle XP and reject impossible scores", () => {
+  const result = applyScore(freshState(), "crafting", 95, NOW);
+  assert.ok(result);
+  assert.equal(result.ladder, "hustle");
+  assert.ok(result.state.xp.hustle > 0);
+  for (const score of [69, 101, 95.5]) {
+    assert.equal(applyScore(freshState(), "crafting", score, NOW), null);
+  }
+});
+
+test("home cooking accepts only attainable grades and pays Hustle XP", () => {
+  const state = freshState();
+  const result = applyScore(state, "home-cooking", 100, NOW);
+  assert.ok(result);
+  assert.equal(result.ladder, "hustle");
+  assert.ok(result.xp > 0);
+  assert.equal(applyScore(state, "home-cooking", 99, NOW), null);
+  assert.equal(applyScore(state, "home-cooking", 125, NOW), null);
+});
+
+test("pet show scores pay Fame and are bounded by the five cues", () => {
+  const s = freshState();
+  const result = applyScore(s, "pet-show", 100, NOW);
+  assert.ok(result);
+  assert.equal(result.ladder, "fame");
+  assert.ok(result.xp > 0);
+  assert.equal(applyScore(s, "pet-show", 101, NOW), null);
+  assert.equal(applyScore(s, "pet-show", 99.5, NOW), null);
+});
+
+test("account hobby milestones derive fixed XP from a validated crop journal and pay each once", () => {
+  const save = createDefaultSave("Mango Fan");
+  save.farm.mastery.carrot = { harvests: 5, rare: 1 };
+  const state = freshState();
+  const first = applyHobbyMilestones(state, save);
+  assert.equal(first.xp, 110);
+  assert.equal(first.state.xp.hustle, 110);
+  assert.deepEqual(first.state.hobbies, [
+    "farm:carrot:1",
+    "farm:carrot:5",
+    "farm:carrot:rare",
+  ]);
+  const repeat = applyHobbyMilestones(first.state, save);
+  assert.equal(repeat.xp, 0);
+  assert.equal(repeat.state, first.state);
+});
+
+test("guest crop claims import with their XP and are never paid twice on signup", () => {
+  const save = createDefaultSave("Mango Fan");
+  save.farm.mastery.carrot = { harvests: 1, rare: 0 };
+  save.progression.xp.hustle = 20;
+  save.progression.hobbies = ["farm:carrot:1", "farm:tomato:15"];
+  const imported = importGuestProgress(freshState(), save);
+  assert.deepEqual(imported.hobbies, ["farm:carrot:1"]);
+  assert.equal(applyHobbyMilestones(imported, save).xp, 0);
 });

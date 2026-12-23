@@ -16,6 +16,7 @@ import {
 import { earn, spend } from "../../../game/wallet.ts";
 import { createStore } from "../shared/store.ts";
 import { doWork } from "../shared/game3d/workClip.ts";
+import { playSoundFile } from "../../../audio/soundFiles.ts";
 
 type GardenCoins = { garden: GardenSave; coins: number };
 
@@ -81,12 +82,24 @@ export function useGardenState() {
 
   const harvest = (
     plotIndex: number,
-  ): { crop: GardenCropId; yieldCount: number; coins: number } | null => {
-    const res = harvestPlot(garden, plotIndex, Date.now());
+  ): {
+    crop: GardenCropId;
+    yieldCount: number;
+    coins: number;
+    rare: boolean;
+  } | null => {
+    const current = gardenDesk.get();
+    const res = harvestPlot(current.garden, plotIndex, Date.now());
     if (!res) return null;
-    commit({ coins: earn(coins, res.coins), garden: res.garden });
+    commit({ coins: earn(current.coins, res.coins), garden: res.garden });
     doWork("farm-harvest");
-    return { crop: res.crop, yieldCount: res.yieldCount, coins: res.coins };
+    if (res.rare) void playSoundFile("crop-rare", 0.5);
+    return {
+      crop: res.crop,
+      yieldCount: res.yieldCount,
+      coins: res.coins,
+      rare: res.rare,
+    };
   };
 
   /** Debug/Fast-forward: advances all plot timers. */

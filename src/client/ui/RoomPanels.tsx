@@ -198,6 +198,10 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
       "Adopt a pet",
       panel(() => import("../rooms/zoo/PetPanel.tsx"), "PetPanel"),
     ],
+    [
+      "Pet show",
+      panel(() => import("../rooms/zoo/PetShowPanel.tsx"), "PetShowPanel"),
+    ],
   ),
   "sushi-bar": panel(
     () => import("../rooms/sushi/SushiPanel.tsx"),
@@ -226,9 +230,15 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     "SkeePanel",
   ),
   "surf-shack": panel(() => import("../rooms/surf/SurfPanel.tsx"), "SurfPanel"),
-  pottery: panel(
-    () => import("../rooms/pottery/PotteryPanel.tsx"),
-    "PotteryPanel",
+  pottery: games(
+    [
+      "Pottery",
+      panel(() => import("../rooms/pottery/PotteryPanel.tsx"), "PotteryPanel"),
+    ],
+    [
+      "Craft workshop",
+      panel(() => import("../rooms/crafting/CraftPanel.tsx"), "CraftPanel"),
+    ],
   ),
   gallery: panel(() => import("../rooms/gallery/PaintPanel.tsx"), "PaintPanel"),
   florist: panel(

@@ -1,7 +1,10 @@
 // Saves: the key is versioned, defaults are fresh and unshared, saves round-trip,
 // and older saves missing newer fields still load.
+import { EMPTY_CRAFTS } from "./crafting.ts";
+import { EMPTY_COOKING } from "./cooking.ts";
 import { STARTER_STASH } from "./home/stash.ts";
 import { test } from "node:test";
+import { EMPTY_TRAINING } from "./petTraining.ts";
 import assert from "node:assert/strict";
 import { DEFAULT_LOOK, DEFAULT_SWIM, type Look } from "./look.ts";
 import { DEFAULT_BODY } from "./body.ts";
@@ -72,10 +75,13 @@ test("createDefaultSave uses the default look and auto quality", () => {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -141,12 +147,21 @@ test("a save round-trips through serializeSave and loadSave", () => {
     visited: [],
     finds: [],
     sets: [],
-    pet: { kind: "cat", name: "Mochi", adoptedAt: 5, fedAt: 9 },
+    pet: {
+      kind: "cat",
+      name: "Mochi",
+      adoptedAt: 5,
+      fedAt: 9,
+      training: EMPTY_TRAINING,
+    },
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -258,10 +273,13 @@ test("a save from before the swimsuit slot still loads", () => {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -346,10 +364,13 @@ test("loadSave keeps a valid name when the look is bad", () => {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -407,10 +428,13 @@ test("loadSave keeps a valid look when the name is bad", () => {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -609,10 +633,13 @@ test("loadSave salvages valid fields from a wrong version", () => {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -782,6 +809,7 @@ test("a bad pet is dropped without losing the rest of the save", () => {
     name: "Mochi",
     adoptedAt: 1,
     fedAt: 1,
+    training: EMPTY_TRAINING,
   });
 });
 
@@ -1139,4 +1167,108 @@ test("full cozy-loop fields stay well under 6 KiB of MAX_SAVE_BYTES", () => {
     }),
   ).length;
   assert.ok(bytes < 6144, `cozy fields were ${bytes} bytes (>= 6144)`);
+});
+
+test("adopting another tab's save keeps each pet trick personal record", () => {
+  const base = createDefaultSave("Guest");
+  const older = {
+    kind: "cat",
+    name: "Mochi",
+    adoptedAt: 1,
+    fedAt: 1,
+    training: {
+      ...EMPTY_TRAINING,
+      skills: { sit: 2, stay: 0, come: 0 },
+    },
+  } as const;
+  const newer = {
+    ...older,
+    training: {
+      ...EMPTY_TRAINING,
+      skills: { sit: 0, stay: 3, come: 0 },
+    },
+  };
+  const merged = adoptStoredSave(
+    { ...base, pet: older },
+    serializeSave({ ...base, pet: newer }),
+    "Guest",
+  );
+  assert.deepEqual(merged?.pet?.training.skills, { sit: 2, stay: 3, come: 0 });
+});
+
+test("two tabs preserve independent crop mastery records when merging their saves", () => {
+  const first = createDefaultSave("Mango Fan");
+  first.farm.mastery.carrot = { harvests: 4, rare: 1 };
+  const second = createDefaultSave("Mango Fan");
+  second.farm.mastery.carrot = { harvests: 3, rare: 0 };
+  second.garden.mastery.herb = { harvests: 1, rare: 1 };
+  const merged = adoptStoredSave(first, serializeSave(second), first.name);
+  assert.deepEqual(merged?.farm.mastery.carrot, { harvests: 4, rare: 1 });
+  assert.deepEqual(merged?.garden.mastery.herb, { harvests: 1, rare: 1 });
+});
+
+test("the fish journal survives a save round trip and old saves start empty", () => {
+  const save = createDefaultSave("Mango Fan");
+  const withFish = {
+    ...save,
+    fishJournal: { marina: { Sardine: 0.2 }, farm: { "Golden koi": 3 } },
+  };
+  assert.deepEqual(
+    loadSave(serializeSave(withFish), save.name).fishJournal,
+    withFish.fishJournal,
+  );
+  assert.deepEqual(
+    loadSave(JSON.stringify({ version: 1 }), save.name).fishJournal,
+    {},
+  );
+});
+
+test("invalid journal species and weights do not survive loading", () => {
+  const loaded = loadSave(
+    JSON.stringify({
+      version: 1,
+      fishJournal: {
+        marina: { Sardine: 0.2, "Golden koi": 2, Mackerel: 99, "Sea bass": -1 },
+        forest: { "Brook trout": "0.5" },
+        nonexistent: { Sardine: 0.2 },
+      },
+    }),
+    "Mango Fan",
+  );
+  assert.deepEqual(loaded.fishJournal, { marina: { Sardine: 0.2 } });
+});
+
+test("two tabs keep their best caught species when adopting each other's saves", () => {
+  const current = {
+    ...createDefaultSave("Mango Fan"),
+    fishJournal: {
+      marina: { Sardine: 0.3 },
+      farm: { Minnow: 0.1 },
+    },
+  };
+  const other = {
+    ...createDefaultSave("Mango Fan"),
+    fishJournal: {
+      marina: { Sardine: 0.2, Mackerel: 1.5 },
+      forest: { "Brook trout": 0.8 },
+    },
+  };
+  const next = adoptStoredSave(current, serializeSave(other), current.name);
+  assert.deepEqual(next?.fishJournal, {
+    marina: { Sardine: 0.3, Mackerel: 1.5 },
+    forest: { "Brook trout": 0.8 },
+    farm: { Minnow: 0.1 },
+  });
+});
+
+test("a different local player name does not inherit the previous fishing journal", () => {
+  const current = {
+    ...createDefaultSave("Ana"),
+    fishJournal: { marina: { Sardine: 0.3 } },
+  };
+  const other = createDefaultSave("Mango");
+  assert.deepEqual(
+    adoptStoredSave(current, serializeSave(other), current.name)?.fishJournal,
+    {},
+  );
 });

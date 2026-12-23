@@ -67,7 +67,12 @@ function toKebab(stem: string): string {
  */
 export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
-  "ApartmentPanel.tsx": ["apartment"],
+  "ApartmentPanel.tsx": [
+    "apartment",
+    "apartment-cooking-high",
+    "apartment-cooking-low",
+  ],
+  "RecipeRecords.tsx": ["apartment-cooking-high"],
   "CardTable.tsx": ["card-table"],
   "kit/Card.tsx": ["prize-card"],
   "ChatBar.tsx": ["hud-mobile-chat", "hud-venue-nav"],
@@ -79,7 +84,9 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
-  "Collections.tsx": ["collections"],
+  "Collections.tsx": ["collections", "fish-journal"],
+  "CropMasteryList.tsx": ["farm-mastery", "garden-mastery"],
+  "CraftRecords.tsx": ["clay-day-crafting"],
   "CityFindJournal.tsx": ["city-find-low"],
   "CreditsPanel.tsx": ["credits"],
   "DancePicker.tsx": ["dance-picker"],
@@ -160,6 +167,7 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [/^src\/client\/city\/(?:CityFind|cityFind|useCityFind)/, ["city-find-low"]],
+  [/^src\/client\/rooms\/crafting\//, ["clay-day", "clay-day-crafting"]],
   // Glow Bowl is a single file, not a folder, so rooms/ matching misses it
   [
     /^(src\/client\/rooms\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
@@ -660,7 +668,20 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/animals\//,
     ["zoo", "zoo-savanna", "zoo-elephants", "park-deer"],
   ],
+  [/^public\/models\/zoo\/pet-trophy/, ["zoo-trophy-high", "zoo-trophy-low"]],
+  [
+    /^src\/client\/(?:rooms\/zoo\/PetShowPanel|rooms\/zoo\/PetPanel|ui\/PetTrainingRecord)\.tsx$/,
+    ["zoo-pet-show"],
+  ],
   [/^public\/models\/zoo\//, ["zoo", "zoo-bigcats", "zoo-woods"]],
+  [
+    /^public\/models\/food\/cooking-tomato/,
+    ["apartment-cooking-high", "apartment-cooking-low"],
+  ],
+  [
+    /^src\/client\/rooms\/homeCooking\//,
+    ["apartment-cooking-high", "apartment-cooking-low"],
+  ],
   [
     /^public\/models\/home\//,
     ["apartment", "apartment-furnished", "apartment-lit"],
@@ -679,6 +700,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^public\/models\/(?:water|ocean|cove)\//,
     ["open-water", "reef-dive", "mermaid-cove"],
+  ],
+  [
+    /^public\/models\/farm\/harvest-basket/,
+    ["farm-harvest-basket", "farm-harvest-basket-low"],
   ],
   [/^public\/models\/farm\//, ["farm", "farm-fence", "farmers-market"]],
   [/^public\/models\/fair\//, ["amusement-park-wide", "midway-cart"]],
