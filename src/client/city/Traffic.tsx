@@ -7,7 +7,7 @@ import { MIN_HIT_SPEED } from "../../game/city/carHits.ts";
 import { ROAD_HEIGHT } from "../../game/city/ground.ts";
 import { clockSynced, wallSeconds } from "../../game/clock.ts";
 import { advance, TICK_HZ } from "../../game/driving/fixedStep.ts";
-import { applySupportMotion } from "../../game/walker.ts";
+import { stepSupportMotion } from "../../game/walker.ts";
 import {
   carPose,
   createTraffic,
@@ -551,7 +551,6 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     // client and must not move the lights
     if (city) city.fleet = awaitingFleet ? null : traffic;
     const alpha = advance(clock.current, dt, () => {
-      setTrafficSolids(trafficScratch);
       if (city) {
         here.current[0] = city.car.position[0];
         here.current[1] = city.car.position[1];
@@ -651,6 +650,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
       const car = traffic.cars[i];
       carPose(car, pose);
       const wheelSlot = car === cab ? count : car.id;
+      const distance = Math.hypot(pose.x - player.pos.x, pose.z - player.pos.z);
       if (wheelSlot < trafficSolidSlots.length) {
         const px = prevCarPos.x[wheelSlot];
         const pz = prevCarPos.z[wheelSlot];
@@ -662,29 +662,40 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
           !HIDE_FOR_SHOT &&
           activeSupport !== null
         ) {
-          const dx = pose.x - px;
-          const dz = pose.z - pz;
-          if (Math.hypot(dx, dz) <= MAX_CARRY_STEP) {
-            const slotId = trafficSolidSlots[wheelSlot].id;
-            if (
-              activeSupport === slotId ||
-              (activeSupport.startsWith(slotId) &&
-                activeSupport.charCodeAt(slotId.length) === 45)
-            ) {
-              const { knockedOff } = applySupportMotion(
+          const slotId = trafficSolidSlots[wheelSlot].id;
+          if (
+            activeSupport === slotId ||
+            (activeSupport.startsWith(slotId) &&
+              activeSupport.charCodeAt(slotId.length) === 45)
+          ) {
+            const dx = pose.x - px;
+            const dz = pose.z - pz;
+            const inSolidRange =
+              distance <= drawRange && distance <= TRAFFIC_SOLID_RANGE;
+            if (!inSolidRange || Math.hypot(dx, dz) > MAX_CARRY_STEP) {
+              stepSupportMotion(
+                player.walk,
+                activeSupport,
+                0,
+                0,
+                MIN_HIT_SPEED,
+                MIN_HIT_SPEED,
+              );
+            } else if (
+              !stepSupportMotion(
                 player.walk,
                 activeSupport,
                 dx,
                 dz,
                 Math.abs(car.speed),
-              );
-              if (!knockedOff) {
-                player.pos.x += dx;
-                player.pos.z += dz;
-                player.before.pos = player.walk.pos;
-              }
-              activeSupport = null;
+                MIN_HIT_SPEED,
+              )
+            ) {
+              player.pos.x += dx;
+              player.pos.z += dz;
+              player.before.pos = player.walk.pos;
             }
+            activeSupport = null;
           }
         }
       }
@@ -707,7 +718,6 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         travel = rolled.travel[wheelSlot];
         steer = rolled.steer[wheelSlot];
       }
-      const distance = Math.hypot(pose.x - player.pos.x, pose.z - player.pos.z);
       if (probing && distance < 60)
         probe += `${pose.x.toFixed(1)},${pose.z.toFixed(1)},${pose.yaw.toFixed(2)},${car.speed.toFixed(1)},${car.body ? "c" : "j"};`;
       if (awaitingFleet || distance > drawRange) continue;

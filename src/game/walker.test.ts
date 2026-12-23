@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { roomArea } from "./area.ts";
 import { CITY_AREA } from "./city/layout.ts";
 import { ROOMS } from "./rooms.ts";
+import { MIN_HIT_SPEED } from "./city/carHits.ts";
 import {
   applySupportMotion,
   createWalker,
@@ -13,6 +14,7 @@ import {
   markSeatExit,
   SIM_STEP,
   setTarget,
+  stepSupportMotion,
   stepWalker,
   stepWalker3D,
   SUPPORT_KNOCKOFF_SPEED,
@@ -431,4 +433,44 @@ test("applySupportMotion: carries walker when speed < 3 m/s and knocks off at or
   assert.deepEqual(applySupportMotion(w, "traffic-4-hood", 1, 1, 1), {
     knockedOff: false,
   });
+});
+
+test("applySupportMotion / stepSupportMotion: custom knockOffSpeed = MIN_HIT_SPEED (0.5 m/s)", () => {
+  const w = createWalker({ position: [4, 2], yaw: 0 });
+  w.y = 1.4;
+  w.grounded = true;
+  w.supportId = "traffic-2-cabin";
+
+  // Below MIN_HIT_SPEED (0.5 m/s): stays grounded and carries
+  assert.equal(
+    stepSupportMotion(w, "traffic-2-cabin", 0.01, 0, 0.3, MIN_HIT_SPEED),
+    false,
+  );
+  assert.ok(Math.abs(w.pos[0] - 4.01) < 1e-9);
+  assert.equal(w.grounded, true);
+  assert.equal(w.supportId, "traffic-2-cabin");
+
+  // Stationary support keeps the exact same pos tuple reference (zero alloc)
+  const prevPos = w.pos;
+  assert.equal(
+    stepSupportMotion(w, "traffic-2-cabin", 0, 0, 0, MIN_HIT_SPEED),
+    false,
+  );
+  assert.equal(w.pos, prevPos);
+
+  // At MIN_HIT_SPEED (0.5 m/s): knocks off immediately with no phantom carry gap
+  assert.deepEqual(
+    applySupportMotion(
+      w,
+      "traffic-2-cabin",
+      0.05,
+      0,
+      MIN_HIT_SPEED,
+      MIN_HIT_SPEED,
+    ),
+    { knockedOff: true },
+  );
+  assert.equal(w.grounded, false);
+  assert.equal(w.supportId, null);
+  assert.equal(w.vy, SUPPORT_KNOCKOFF_VY);
 });

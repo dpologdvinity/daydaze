@@ -112,10 +112,40 @@ export function markSeatExit(walker: Walker, seatId: string): void {
 }
 
 /**
+ * Zero-allocation variant of {@link applySupportMotion} for per-frame loops.
+ * Below `knockOffSpeed` the walker rides along; at or above it she detaches
+ * with a small upward impulse so she drops off instead of floating in midair.
+ * Only allocates a new `pos` tuple when carrying a nonzero move.
+ * Returns `true` when the walker was knocked off.
+ */
+export function stepSupportMotion(
+  walker: Walker,
+  id: string,
+  dx: number,
+  dz: number,
+  speed: number,
+  knockOffSpeed = SUPPORT_KNOCKOFF_SPEED,
+): boolean {
+  if (!walker.grounded || walker.supportId !== id) {
+    return false;
+  }
+  if (Math.abs(speed) >= knockOffSpeed) {
+    walker.grounded = false;
+    walker.supportId = null;
+    walker.vy = Math.max(walker.vy, SUPPORT_KNOCKOFF_VY);
+    return true;
+  }
+  if (dx !== 0 || dz !== 0) {
+    walker.pos = [walker.pos[0] + dx, walker.pos[1] + dz];
+  }
+  return false;
+}
+
+/**
  * Applies horizontal motion `(dx, dz)` from a moving support solid identified
- * by `id` when the walker is grounded on it. Below `SUPPORT_KNOCKOFF_SPEED`
- * the walker rides along; at or above it she detaches with a small upward
- * impulse so she drops off instead of floating in midair.
+ * by `id` when the walker is grounded on it. Below `knockOffSpeed` the walker
+ * rides along; at or above it she detaches with a small upward impulse so she
+ * drops off instead of floating in midair.
  */
 export function applySupportMotion(
   walker: Walker,
@@ -123,18 +153,11 @@ export function applySupportMotion(
   dx: number,
   dz: number,
   speed: number,
+  knockOffSpeed = SUPPORT_KNOCKOFF_SPEED,
 ): { knockedOff: boolean } {
-  if (!walker.grounded || walker.supportId !== id) {
-    return { knockedOff: false };
-  }
-  if (Math.abs(speed) >= SUPPORT_KNOCKOFF_SPEED) {
-    walker.grounded = false;
-    walker.supportId = null;
-    walker.vy = Math.max(walker.vy, SUPPORT_KNOCKOFF_VY);
-    return { knockedOff: true };
-  }
-  walker.pos = [walker.pos[0] + dx, walker.pos[1] + dz];
-  return { knockedOff: false };
+  return {
+    knockedOff: stepSupportMotion(walker, id, dx, dz, speed, knockOffSpeed),
+  };
 }
 
 /** Sends a click on the floor to the walker as a target. */
