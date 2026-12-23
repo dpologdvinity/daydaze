@@ -44,6 +44,8 @@ import {
   coughInfectionChance,
   drinkForCold,
   exposeToCold,
+  feverLevel,
+  feverTempF,
   markSneezed,
   npcAngerReaction,
   npcColdSeverity,
@@ -579,5 +581,33 @@ test("immunity, gradual onset/tapering, cough drops, flu test, and visible sick 
     fluAvoid.speedMult > sevAvoid.speedMult &&
       sevAvoid.speedMult > mildAvoid.speedMult,
   );
+  assert.equal(fluAvoid.run, true);
+  assert.equal(mildAvoid.run, false);
   assert.equal(sickAvoidance({ ...flu, masked: true }, t0).radius, 0);
+});
+
+test("higher fever worsens visuals and slows movement", () => {
+  const t0 = 5_000_000;
+  const healthy = DEFAULT_COLD;
+  const mild = { ...startColdNow(DEFAULT_COLD, t0, "mild"), energy: 80 };
+  const severe = { ...startColdNow(DEFAULT_COLD, t0, "severe"), energy: 40 };
+  const flu = { ...startColdNow(DEFAULT_COLD, t0, "flu"), energy: 20 };
+  const tPeak = t0 + 500_000;
+  assert.equal(feverLevel(healthy, tPeak), 0);
+  assert.equal(feverTempF(healthy, tPeak), 98.6);
+  assert.ok(feverLevel(mild, tPeak) < feverLevel(severe, tPeak));
+  assert.ok(feverLevel(severe, tPeak) < feverLevel(flu, tPeak));
+  assert.ok(feverTempF(flu, tPeak) > feverTempF(severe, tPeak));
+  const lowFeverFlu = {
+    ...startColdNow(DEFAULT_COLD, t0, "flu"),
+    energy: 100,
+  };
+  assert.ok(coldRedEyes(flu, tPeak) > coldRedEyes(lowFeverFlu, tPeak));
+  assert.ok(coldHeavyLid(flu, tPeak) > coldHeavyLid(lowFeverFlu, tPeak));
+  assert.ok(
+    coldPaceMultiplier(flu, tPeak) < coldPaceMultiplier(lowFeverFlu, tPeak),
+  );
+  const suppressed = takeMedicine(flu, tPeak, 50);
+  assert.ok(suppressed);
+  assert.equal(feverLevel(suppressed.cold, tPeak), 0);
 });

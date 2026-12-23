@@ -296,6 +296,23 @@ export function isForcedDown(cold: ColdSave, now: number): boolean {
   );
 }
 
+/** Continuous fever intensity (0..1). Higher when sicker, at peak phase, and exhausted. */
+export function feverLevel(cold: ColdSave, now: number): number {
+  if (symptomsSuppressed(cold, now)) return 0;
+  const stage = coldStage(cold, now);
+  if (stage !== "mild" && stage !== "severe" && stage !== "flu") return 0;
+  const base = stage === "flu" ? 0.68 : stage === "severe" ? 0.34 : 0.08;
+  const fatigue = (1 - Math.max(0, Math.min(100, cold.energy)) / 100) * 0.28;
+  const phase = symptomPhase(cold, now);
+  const phaseMult = phase === "onset" ? 0.72 : phase === "tapering" ? 0.55 : 1;
+  return Math.max(0, Math.min(1, (base + fatigue) * phaseMult));
+}
+
+/** Approximate body temperature in degrees Fahrenheit derived from feverLevel (98.6..104.2°F). */
+export function feverTempF(cold: ColdSave, now: number): number {
+  return Math.round((98.6 + feverLevel(cold, now) * 5.6) * 10) / 10;
+}
+
 /** Walk-speed multiplier from cold/energy (1 when healthy and rested). */
 export function coldPaceMultiplier(cold: ColdSave, now: number): number {
   const stage = coldStage(cold, now);
@@ -307,6 +324,8 @@ export function coldPaceMultiplier(cold: ColdSave, now: number): number {
   if (stage === "mild") mult *= 0.92;
   else if (stage === "severe") mult *= 0.8;
   else if (stage === "flu") mult *= 0.68;
+  const fever = feverLevel(cold, now);
+  if (fever > 0) mult *= 1 - fever * 0.14;
   return mult;
 }
 
@@ -418,8 +437,10 @@ export function shouldSneeze(
         ? SNEEZE_INTERVAL_SEVERE_MS
         : SNEEZE_INTERVAL_MILD_MS;
   const phase = symptomPhase(cold, now);
-  const scaled =
-    phase === "onset" ? base * 1.4 : phase === "tapering" ? base * 1.7 : base;
+  const fever = feverLevel(cold, now);
+  const phaseScale =
+    phase === "onset" ? 1.4 : phase === "tapering" ? 1.7 : 1;
+  const scaled = (base * phaseScale) / (1 + fever * 0.45);
   const last = cold.lastSneezeAt ?? cold.symptomsAt ?? now;
   const elapsed = now - last;
   if (elapsed < scaled * 0.55) return false;
@@ -705,19 +726,19 @@ export function runFluTest(
   };
 }
 
-/** How strongly healthy NPCs avoid you and hurry away based on visible sickness. */
+/** How strongly healthy NPCs avoid you and hurry/run away based on visible sickness. */
 export function sickAvoidance(
   cold: ColdSave,
   now: number,
-): { radius: number; speedMult: number } {
+): { radius: number; speedMult: number; run: boolean } {
   if (cold.masked || symptomsSuppressed(cold, now)) {
-    return { radius: 0, speedMult: 1 };
+    return { radius: 0, speedMult: 1, run: false };
   }
   const stage = coldStage(cold, now);
-  if (stage === "flu") return { radius: 4.5, speedMult: 1.95 };
-  if (stage === "severe") return { radius: 3.0, speedMult: 1.55 };
-  if (stage === "mild") return { radius: 1.8, speedMult: 1.25 };
-  return { radius: 0, speedMult: 1 };
+  if (stage === "flu") return { radius: 5.5, speedMult: 2.6, run: true };
+  if (stage === "severe") return { radius: 3.0, speedMult: 1.55, run: false };
+  if (stage === "mild") return { radius: 1.8, speedMult: 1.25, run: false };
+  return { radius: 0, speedMult: 1, run: false };
 }
 
 /** Handwritten NPC reactions when they notice you looking visibly sick. */
@@ -837,7 +858,7 @@ export function shouldStumble(
   return false;
 }
 
-/** Dizzy body sway angle (radians) for the flu — drunk-like wobble, stronger while moving. */
+/** Dizzy body sway angle (radians) — drunk-like wobble, stronger with higher fever. */
 export function coldSway(
   cold: ColdSave,
   now: number,
@@ -845,43 +866,49 @@ export function coldSway(
   seconds: number,
 ): number {
   const stage = coldStage(cold, now);
+  const fever = feverLevel(cold, now);
   if (stage === "flu") {
-    return (moving ? 0.14 : 0.07) * Math.sin(seconds * 3.1);
+    const amp = (moving ? 0.1 : 0.045) + fever * (moving ? 0.09 : 0.055);
+    return amp * Math.sin(seconds * (2.6 + fever * 1.1));
   }
   if (stage === "severe" && moving) {
-    return 0.045 * Math.sin(seconds * 2.4);
+    return (0.03 + fever * 0.045) * Math.sin(seconds * (2.2 + fever * 0.6));
   }
   return 0;
 }
 
-/** Droopy/tired eyelids from being sick or low on energy (0..0.7). */
+/** Droopy/tired eyelids from being sick, fever, or low energy (0..0.78). */
 export function coldHeavyLid(cold: ColdSave, now: number): number {
   const stage = symptomsSuppressed(cold, now)
     ? "healthy"
     : coldStage(cold, now);
+  const fever = feverLevel(cold, now);
   let lid =
     stage === "flu"
-      ? 0.58
+      ? 0.46 + fever * 0.2
       : stage === "severe"
-        ? 0.42
+        ? 0.34 + fever * 0.14
         : stage === "mild"
-          ? 0.22
+          ? 0.2 + fever * 0.1
           : 0;
-  if (cold.energy < 40) lid += ((40 - Math.max(0, cold.energy)) / 40) * 0.18;
-  return Math.min(0.7, lid);
+  if (cold.energy < 40) lid += ((40 - Math.max(0, cold.energy)) / 40) * 0.14;
+  return Math.min(0.78, lid);
 }
 
-/** Red/watery eye intensity from a cold or flu (0..0.95). Works for all ages. */
+/** Red/watery eye intensity from a cold, flu, or fever (0..1). Works for all ages. */
 export function coldRedEyes(cold: ColdSave, now: number): number {
   if (symptomsSuppressed(cold, now)) return 0;
   const stage = coldStage(cold, now);
-  return stage === "flu"
-    ? 0.95
-    : stage === "severe"
-      ? 0.7
-      : stage === "mild"
-        ? 0.35
-        : 0;
+  const fever = feverLevel(cold, now);
+  const base =
+    stage === "flu"
+      ? 0.78
+      : stage === "severe"
+        ? 0.58
+        : stage === "mild"
+          ? 0.32
+          : 0;
+  return Math.min(1, base + fever * 0.22);
 }
 
 function finiteOrNull(v: unknown): number | null {

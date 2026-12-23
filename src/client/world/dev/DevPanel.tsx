@@ -70,6 +70,8 @@ import {
   coldLabel,
   coldStage,
   coughSuppressed,
+  feverLevel,
+  feverTempF,
   isImmune,
   sickAvoidance,
   symptomPhase,
@@ -148,7 +150,8 @@ function ColdSection() {
   const stage = coldStage(cold, now);
   const phase = symptomPhase(cold, now);
   const avoid = sickAvoidance(cold, now);
-  const feverOn = stage === "flu" && !symptomsSuppressed(cold, now);
+  const fever = feverLevel(cold, now);
+  const tempF = feverTempF(cold, now);
   const left = cold.endsAt !== null ? Math.max(0, cold.endsAt - now) : 0;
   return (
     <Section title="Cold & health">
@@ -162,7 +165,9 @@ function ColdSection() {
         {symptomsSuppressed(cold, now) ? " · Eased" : ""}
         {coughSuppressed(cold, now) ? " · Drops" : ""}
         {isImmune(cold, now) ? " · Immune" : ""}
-        {feverOn ? " · Fever blur" : ""}
+        {fever >= 0.2
+          ? ` · Fever ${tempF.toFixed(1)}°F (${Math.round(fever * 100)}%)`
+          : ""}
         {avoid.radius > 0 ? ` · Avoid ${avoid.radius}m` : ""}
         {left > 0 ? ` · ${Math.ceil(left / 1000)}s left` : ""}
       </div>

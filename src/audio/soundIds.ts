@@ -25,6 +25,9 @@ export type OneShotId =
   | "sneeze-f"
   | "sneeze-buildup"
   | "cough-mild"
+  | "cough-mild-b"
   | "cough-severe"
+  | "cough-severe-b"
+  | "cough-wet"
   | "sniffle"
   | "nose-blow";

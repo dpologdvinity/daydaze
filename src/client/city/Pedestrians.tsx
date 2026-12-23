@@ -160,6 +160,7 @@ function Walker({ index }: { index: number }) {
       nextSneeze.current = t + 0.5;
     }
     const avoid = sickAvoidance(coldDesk.cold, Date.now());
+    let fleeing = false;
     let outX = now.x;
     let outZ = now.z;
     if (avoid.radius > 0 && !holding) {
@@ -167,6 +168,7 @@ function Walker({ index }: { index: number }) {
       const dz = now.z + avoidZ.current - playerSpot.z;
       const dist = Math.hypot(dx, dz);
       if (dist > 0.01 && dist < avoid.radius) {
+        fleeing = true;
         const push = Math.min(dt, 0.25) * 1.4 * avoid.speedMult;
         avoidX.current = Math.max(
           -3.2,
@@ -324,8 +326,13 @@ function Walker({ index }: { index: number }) {
         coldDesk.onStartArg?.("npc-sneezed", [now.x, now.z], true, sev);
       }
     }
-    // knocked down, frozen, staring, or sneezing, she stands; a reaction plays once
-    walking.current.speed = now.held || t < holdUntil.current ? 0 : p.speed;
+    // knocked down, frozen, staring, or sneezing, she stands; fleeing flu runs
+    walking.current.speed =
+      now.held || t < holdUntil.current
+        ? 0
+        : fleeing && avoid.run
+          ? p.speed * 2.2
+          : p.speed;
     if (now.reaction !== shown.current) {
       shown.current = now.reaction;
       if (now.reaction)

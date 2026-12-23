@@ -65,6 +65,7 @@ import {
   coldStage,
   drinkForCold,
   exposeToCold,
+  feverLevel,
   grabTissue,
   markSneezed,
   runFluTest,
@@ -1286,8 +1287,13 @@ export function App() {
         )}
         <WantedHud inCity={here.room === "city"} />
         {here.room === "city" && <CityNews />}
-        {coldStage(save.cold, Date.now()) === "flu" &&
-          !symptomsSuppressed(save.cold, Date.now()) && (
+        {(() => {
+          const fever = feverLevel(save.cold, Date.now());
+          if (fever < 0.2) return null;
+          const blurPx = (0.35 + fever * 2.8).toFixed(2);
+          const edgeAlpha = (fever * 0.3).toFixed(3);
+          const innerStop = Math.round(62 - fever * 24);
+          return (
             <div
               aria-hidden="true"
               style={{
@@ -1295,13 +1301,13 @@ export function App() {
                 inset: 0,
                 pointerEvents: "none",
                 zIndex: 5,
-                backdropFilter: "blur(1.6px)",
-                WebkitBackdropFilter: "blur(1.6px)",
-                background:
-                  "radial-gradient(circle, rgba(255,140,90,0) 48%, rgba(255,110,70,0.18) 100%)",
+                backdropFilter: `blur(${blurPx}px)`,
+                WebkitBackdropFilter: `blur(${blurPx}px)`,
+                background: `radial-gradient(circle, rgba(255,140,90,0) ${innerStop}%, rgba(255,95,55,${edgeAlpha}) 100%)`,
               }}
             />
-          )}
+          );
+        })()}
         <InjuryHud
           injury={save.injury}
           hospital={here.room === "hospital"}

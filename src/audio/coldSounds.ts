@@ -7,6 +7,8 @@ import { playCachedSound } from "./soundFiles.ts";
 import { burst, sfx } from "./worldSounds.ts";
 
 const SNEEZE_IDS = ["sneeze-a", "sneeze-b", "sneeze-c", "sneeze-f"] as const;
+const COUGH_MILD_IDS = ["cough-mild", "cough-mild-b"] as const;
+const COUGH_SEVERE_IDS = ["cough-severe", "cough-severe-b", "cough-wet"] as const;
 
 function distanceScale(distance: number): number {
   if (!Number.isFinite(distance) || distance <= 0) return 1;
@@ -70,11 +72,12 @@ export function playSneeze(distance = 0, female?: boolean): void {
   burst(ctx, dest, "highpass", 3400, 0.22 * vol, 0.34, 0.17, 0.75);
 }
 
-/** Plays a cough (mild or severe recorded clip once decoded, else synthesized). */
+/** Plays a cough (varied mild or severe recorded clip once decoded, else synthesized). */
 export function playCough(severe = false, distance = 0): void {
   const vol = distanceScale(distance);
   if (vol < 0.05) return;
-  const id = severe ? "cough-severe" : "cough-mild";
+  const pool = severe ? COUGH_SEVERE_IDS : COUGH_MILD_IDS;
+  const id = pool[Math.floor(coldRoll() * pool.length)] ?? pool[0];
   if (playCachedSound(id, (severe ? 0.85 : 0.65) * vol, 0.95 + coldRoll() * 0.1)) {
     return;
   }
