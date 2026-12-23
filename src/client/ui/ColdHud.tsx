@@ -53,10 +53,9 @@ export function ColdHud({
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const ms = coldDesk.sneezeBuildUpUntil > Date.now() ? 250 : 1000;
-    const timer = window.setInterval(() => setNow(Date.now()), ms);
+    const timer = window.setInterval(() => setNow(Date.now()), 350);
     return () => window.clearInterval(timer);
-  }, [coldDesk.sneezeBuildUpUntil]);
+  }, []);
 
   const sick = isSick(cold, now);
   const stage = coldStage(cold, now);
@@ -85,7 +84,17 @@ export function ColdHud({
   const buildingUp = now < coldDesk.sneezeBuildUpUntil;
 
   return (
-    <Panel title="Health" className="home-panel injury-hud" aria-label="Health">
+    <Panel
+      title="Health"
+      className="home-panel cold-hud"
+      aria-label="Health"
+      style={{
+        left: "calc(var(--gutter) + env(safe-area-inset-left))",
+        right: "auto",
+        width: "min(320px, calc(100vw - 2 * var(--gutter)))",
+        zIndex: "var(--z-sheet)",
+      }}
+    >
       <p role="status" aria-live="polite">
         {buildingUp && !coldDesk.pendingSneezeCovered
           ? "Achoo building up — cover it!"

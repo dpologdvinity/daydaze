@@ -52,10 +52,16 @@ import {
 } from "./net/progress.ts";
 import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
-import { ColdHud } from "./ui/ColdHud.tsx";
-import { SneezeArgHud } from "./ui/SneezeArgHud.tsx";
+import { type ColdSave } from "../game/cold.ts";
 import { startSneezeArg, type SneezeArg } from "../game/coldArgs.ts";
 import { InjuryHud } from "./ui/InjuryHud.tsx";
+
+const ColdHud = lazy(() =>
+  import("./ui/ColdHud.tsx").then((m) => ({ default: m.ColdHud })),
+);
+const SneezeArgHud = lazy(() =>
+  import("./ui/SneezeArgHud.tsx").then((m) => ({ default: m.SneezeArgHud })),
+);
 import {
   applyFeverPatch,
   buyCoughDrops,
@@ -1385,74 +1391,78 @@ export function App() {
           }}
         />
         {sneezeArg && (
-          <SneezeArgHud
-            arg={sneezeArg}
-            onUpdate={(next) => {
-              setSneezeArg(next);
-              if (next.done === "hit") {
-                coldDesk.onHitByNpc?.(
-                  next.fromPos,
-                  next.npcHasCold,
-                  next.npcSeverity,
-                );
-              }
-            }}
-            onClose={() => setSneezeArg(null)}
-          />
+          <Suspense fallback={null}>
+            <SneezeArgHud
+              arg={sneezeArg}
+              onUpdate={(next) => {
+                setSneezeArg(next);
+                if (next.done === "hit") {
+                  coldDesk.onHitByNpc?.(
+                    next.fromPos,
+                    next.npcHasCold,
+                    next.npcSeverity,
+                  );
+                }
+              }}
+              onClose={() => setSneezeArg(null)}
+            />
+          </Suspense>
         )}
-        <ColdHud
-          cold={save.cold}
-          hospital={here.room === "hospital"}
-          apartment={here.room === "apartment"}
-          coins={save.coins}
-          onMedicine={() => {
-            setSave((s) => {
-              const result = takeMedicine(s.cold, Date.now(), s.coins);
-              if (!result) return s;
-              setNotice("You took cold medicine.");
-              return { ...s, cold: result.cold, coins: result.coins };
-            });
-          }}
-          onDrink={() => {
-            setSave((s) => {
-              setNotice("You drank some water.");
-              return { ...s, cold: drinkForCold(s.cold, Date.now()) };
-            });
-          }}
-          onToggleRest={() => {
-            setSave((s) => {
-              const now = Date.now();
-              if (
-                !s.cold.resting &&
-                !coldDesk.onBedOrCouch &&
-                here.room !== "hospital"
-              ) {
-                setNotice("Sit or lie on a bed or couch to rest.");
-                return s;
-              }
-              const next = setResting(s.cold, !s.cold.resting, now);
-              if (next.resting !== s.cold.resting) {
-                setNotice(
-                  next.resting
-                    ? coldStage(next, now) !== "healthy"
-                      ? "You lie down to rest and cough it out."
-                      : "You take a quick rest."
-                    : "You get back up.",
-                );
-              }
-              return { ...s, cold: next };
-            });
-          }}
-          onTissue={() => coldDesk.onTissue?.()}
-          onBuyTissues={() => coldDesk.onBuyTissues?.()}
-          onToggleMask={() => {
-            setSave((s) => {
-              const next = toggleMask(s.cold);
-              setNotice(next.masked ? "Mask on." : "Mask off.");
-              return { ...s, cold: next };
-            });
-          }}
-        />
+        <Suspense fallback={null}>
+          <ColdHud
+            cold={save.cold}
+            hospital={here.room === "hospital"}
+            apartment={here.room === "apartment"}
+            coins={save.coins}
+            onMedicine={() => {
+              setSave((s) => {
+                const result = takeMedicine(s.cold, Date.now(), s.coins);
+                if (!result) return s;
+                setNotice("You took cold medicine.");
+                return { ...s, cold: result.cold, coins: result.coins };
+              });
+            }}
+            onDrink={() => {
+              setSave((s) => {
+                setNotice("You drank some water.");
+                return { ...s, cold: drinkForCold(s.cold, Date.now()) };
+              });
+            }}
+            onToggleRest={() => {
+              setSave((s) => {
+                const now = Date.now();
+                if (
+                  !s.cold.resting &&
+                  !coldDesk.onBedOrCouch &&
+                  here.room !== "hospital"
+                ) {
+                  setNotice("Sit or lie on a bed or couch to rest.");
+                  return s;
+                }
+                const next = setResting(s.cold, !s.cold.resting, now);
+                if (next.resting !== s.cold.resting) {
+                  setNotice(
+                    next.resting
+                      ? coldStage(next, now) !== "healthy"
+                        ? "You lie down to rest and cough it out."
+                        : "You take a quick rest."
+                      : "You get back up.",
+                  );
+                }
+                return { ...s, cold: next };
+              });
+            }}
+            onTissue={() => coldDesk.onTissue?.()}
+            onBuyTissues={() => coldDesk.onBuyTissues?.()}
+            onToggleMask={() => {
+              setSave((s) => {
+                const next = toggleMask(s.cold);
+                setNotice(next.masked ? "Mask on." : "Mask off.");
+                return { ...s, cold: next };
+              });
+            }}
+          />
+        </Suspense>
         {here.room === "city" && (
           <LazyPanel>
             <CityEventPopup
@@ -1679,7 +1689,7 @@ export function App() {
 }
 
 /** Subtle fever camera blur/warm vignette driven by its own 1 s clock. */
-function FeverOverlay({ cold }: { cold: Save["cold"] }) {
+function FeverOverlay({ cold }: { cold: ColdSave }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);

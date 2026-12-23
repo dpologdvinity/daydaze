@@ -657,10 +657,12 @@ test("cough drops suppress probabilistically and fever patches lower fever", () 
 });
 
 test("indoor/outdoor air and incomplete elbow vs tissue cover scale transmission", () => {
+  const fromPos: [number, number] = [0, 0];
+  const toPos: [number, number] = [0, 1];
   const base = {
-    fromPos: [0, 0] as [number, number],
+    fromPos,
     fromYaw: 0,
-    toPos: [0, 1] as [number, number],
+    toPos,
     targetMasked: false,
     sneezerMasked: false,
   };
