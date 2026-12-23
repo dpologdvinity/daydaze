@@ -11,6 +11,7 @@ import {
   growAction,
   type GrowAction,
   type GrowSave,
+  type GrowWallet,
 } from "../../game/home/grow.ts";
 import { homeVisit } from "../net/home.ts";
 import { dayOf } from "../../game/challenges.ts";
@@ -40,7 +41,9 @@ export const pouchDesk = createStore<
     grow: GrowSave;
     atOwnHome: boolean;
     note: string;
-    commit: ((next: PouchSave & { grow?: GrowSave }) => void) | null;
+    commit: ((next: PouchSave) => void) | null;
+    commitGrow:
+      ((change: (current: GrowWallet) => GrowWallet | null) => void) | null;
   }
 >({
   inventory: NONE,
@@ -51,9 +54,10 @@ export const pouchDesk = createStore<
   /** What just happened, for the pouch panel's status line. */
   note: "",
   commit: null,
+  commitGrow: null,
 });
 
-const commit = (next: PouchSave & { grow?: GrowSave }, note: string) => {
+const commit = (next: PouchSave, note: string) => {
   pouchDesk.set({ ...next, note });
   pouchDesk.get().commit?.(next);
 };
@@ -112,17 +116,19 @@ export function takeGift(now = Date.now()): ItemId | null {
 /** Applies a home-garden action through the same desk as every pouch change. */
 export function tendGrow(action: GrowAction, now = Date.now()): boolean {
   const d = pouchDesk.get();
-  if (!d.atOwnHome || homeVisit.get().owner !== null || !d.commit) return false;
-  const next = growAction(
-    activeTier(),
-    { grow: d.grow, coins: d.coins, inventory: d.inventory },
-    action,
-    now,
-  );
+  if (!d.atOwnHome || homeVisit.get().owner !== null || !d.commitGrow)
+    return false;
+  const tier = activeTier();
+  // Optimistically update the desk to guard against repeat clicks. The queued
+  // save update reruns the same action on its current wallet, pouch and plots.
+  const change = (current: GrowWallet) =>
+    growAction(tier, current, action, now);
+  const next = change({ grow: d.grow, coins: d.coins, inventory: d.inventory });
   if (!next) return false;
-  commit(
-    { ...next, giftDay: d.giftDay },
-    action.kind === "harvest" ? "Harvest added to your pouch" : d.note,
-  );
+  pouchDesk.set({
+    ...next,
+    note: action.kind === "harvest" ? "Harvest added to your pouch" : d.note,
+  });
+  d.commitGrow(change);
   return true;
 }

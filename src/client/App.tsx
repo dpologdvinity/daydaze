@@ -644,10 +644,14 @@ export function App() {
           setSave((s) => ({
             ...s,
             inventory: next.inventory,
-            grow: next.grow ?? s.grow,
             giftDay: next.giftDay,
             coins: next.coins,
           })),
+        commitGrow: (change) =>
+          setSave((current) => {
+            const next = change(current);
+            return next ? { ...current, ...next } : current;
+          }),
       }),
     [],
   );

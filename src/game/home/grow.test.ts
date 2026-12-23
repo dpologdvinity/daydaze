@@ -118,6 +118,26 @@ test("home grow waits for water and time, then yields the selected pouch item on
   );
 });
 
+test("home grow applies a queued action to the updated wallet and pouch", () => {
+  const original = fresh();
+  const optimistic = plant(original);
+  const current = { ...original, coins: 11, inventory: { "joint-indica": 1 } };
+  const committed = plant(current);
+  assert.equal(committed.coins, 11 - GROW_SEED_PRICE);
+  assert.notEqual(committed.coins, optimistic.coins);
+  assert.deepEqual(committed.inventory, current.inventory);
+  const drained = { ...original, coins: GROW_SEED_PRICE - 1 };
+  assert.equal(
+    growAction(
+      "adult",
+      drained,
+      { kind: "plant", plot: 0, strain: "hybrid" },
+      start,
+    ),
+    null,
+  );
+});
+
 test("home grow recovers from wilting without resetting earned growth", () => {
   const watered = water();
   const late = start + GROW_WILT_MS;

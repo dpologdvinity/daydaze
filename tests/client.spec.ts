@@ -1983,6 +1983,26 @@ test("private home grow garden plants, waters, harvests and persists only for ad
   await page.goto(`${LOW}&room=apartment&adult=1`);
   await grow.click();
   const station = page.getByRole("region", { name: "Home grow garden" });
+  // Queue a wallet change immediately before the first grow action reaches App.
+  // It must survive the seed purchase even though the desk has an older balance.
+  await page.evaluate(async () => {
+    const source = "/src/client/inventory/pouchDesk.ts";
+    type DeskModule = typeof import("../src/client/inventory/pouchDesk.ts");
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    const isDesk = (value: unknown): value is DeskModule =>
+      typeof value === "object" && value !== null && "pouchDesk" in value;
+    if (!isDesk(mod)) throw new Error("Missing pouch module");
+    const { pouchDesk } = mod;
+    const { commit, commitGrow, inventory, giftDay, coins } = pouchDesk.get();
+    if (!commit || !commitGrow) throw new Error("Missing save callbacks");
+    pouchDesk.set({
+      commitGrow: (change) => {
+        pouchDesk.set({ commitGrow });
+        commit({ inventory, giftDay, coins: coins + 5 });
+        commitGrow(change);
+      },
+    });
+  });
   await station.getByRole("button", { name: "Plant hybrid in pot 1" }).click();
   await station.getByRole("button", { name: "Water pot 1" }).click();
   await station.getByRole("button", { name: "Harvest pot 2" }).click();
@@ -1992,7 +2012,7 @@ test("private home grow garden plants, waters, harvests and persists only for ad
   const saved = await readSave(page);
   expect(saved.grow?.[1]).toBeNull();
   expect(saved.grow?.[0]?.firstWaterAt).toBeGreaterThan(0);
-  expect(saved.coins).toBe(92);
+  expect(saved.coins).toBe(97);
   await page.reload();
   await grow.click();
   await expect(
