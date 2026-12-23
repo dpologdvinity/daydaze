@@ -4880,29 +4880,29 @@ const SHOTS: {
   { name: "garden", query: "room=garden" },
   {
     name: "farm-harvest-basket",
-    query: "room=farm&quality=ultra&cam=14.5,1.4,15.2,12.65,0.25,13.45",
+    query:
+      "room=farm&quality=ultra&view=room&at=14,16&cam=14.5,1.4,15.2,12.65,0.25,13.45",
     act: async (page) => {
       await page.waitForFunction(
         () =>
-          performance
-            .getEntriesByType("resource")
-            .some((entry) => entry.name.includes("harvest-basket-high.glb")),
+          document.querySelector("canvas")?.dataset.harvestBasketDetail ===
+          "high",
         null,
-        { timeout: 120_000 },
+        { timeout: 600_000 },
       );
     },
   },
   {
     name: "farm-harvest-basket-low",
-    query: "room=farm&quality=low&cam=14.5,1.4,15.2,12.65,0.25,13.45",
+    query:
+      "room=farm&quality=low&view=room&at=14,16&cam=14.5,1.4,15.2,12.65,0.25,13.45",
     act: async (page) => {
       await page.waitForFunction(
         () =>
-          performance
-            .getEntriesByType("resource")
-            .some((entry) => entry.name.includes("harvest-basket-medium.glb")),
+          document.querySelector("canvas")?.dataset.harvestBasketDetail ===
+          "medium",
         null,
-        { timeout: 120_000 },
+        { timeout: 600_000 },
       );
     },
   },
