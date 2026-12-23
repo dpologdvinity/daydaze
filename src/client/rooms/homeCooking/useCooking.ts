@@ -37,7 +37,10 @@ export function useCooking(
       setSave((current) => {
         if (historyFull(current.cooking.history, accountHobby(current)))
           return current;
-        const next = finishRecipe(current, run);
+        const next = finishRecipe(
+          current,
+          accountHobby(current) ? { ...run, accountPending: true } : run,
+        );
         return next !== current && prize && !accountHobby(current)
           ? applyPrize(next, "home-cooking", prize)
           : next;

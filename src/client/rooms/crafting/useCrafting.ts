@@ -36,7 +36,11 @@ export function useCrafting(
       setSave((current) => {
         if (historyFull(current.crafts.history, accountHobby(current)))
           return current;
-        const finished = finishCraft(current, run, now);
+        const finished = finishCraft(
+          current,
+          accountHobby(current) ? { ...run, accountPending: true } : run,
+          now,
+        );
         return finished !== current && prize && !accountHobby(current)
           ? applyPrize(finished, "crafting", prize)
           : finished;

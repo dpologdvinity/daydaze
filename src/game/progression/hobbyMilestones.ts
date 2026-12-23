@@ -15,7 +15,7 @@ import {
   type CookingSave,
 } from "../cooking.ts";
 import { SHELF_CAP, type FiredPot } from "../pottery.ts";
-import { confirmEveryReceipt } from "./hobbyHistory.ts";
+import { confirmEveryReceipt, historyCheckpoint } from "./hobbyHistory.ts";
 import type { PetSave } from "../pet.ts";
 import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
@@ -171,10 +171,14 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
   if (hobbiesOnly)
     return mergeHobbyRecords({ ...stored, pet }, { ...incoming, pet }, known);
   const merged = mergeHobbyRecords({ ...incoming, pet }, { ...stored, pet });
-  const cookingCheckpoint =
-    stored.cooking.sequence - (stored.cooking.history?.length ?? 0);
-  const craftCheckpoint =
-    stored.crafts.sequence - (stored.crafts.history?.length ?? 0);
+  const cookingCheckpoint = historyCheckpoint(
+    stored.cooking.sequence,
+    stored.cooking.history,
+  );
+  const craftCheckpoint = historyCheckpoint(
+    stored.crafts.sequence,
+    stored.crafts.history,
+  );
   // A device older than the retained receipt window cannot safely reconstruct
   // old material consumption. Preserve the canonical pantry and replay only
   // the still-unaccepted IDs; other ordinary incoming fields still upload.
@@ -254,6 +258,8 @@ export type HobbyScoreReceipt = {
   practice?: true;
   score: number;
   sequence: number;
+  confirmed?: true;
+  accountPending?: true;
 };
 export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
   return [
@@ -275,10 +281,29 @@ export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
 
 export function freeHobbyPractices(
   save: HobbyRecords,
+  beforeAccount = false,
 ): Set<HobbyScoreReceipt["game"]> {
   const practiced = new Set<HobbyScoreReceipt["game"]>();
-  if (save.cooking.records.practice) practiced.add("home-cooking");
-  if (save.crafts.records["paper-star"]) practiced.add("crafting");
+  const pendingRecipes = beforeAccount
+    ? (save.cooking.history ?? []).filter(
+        (entry) =>
+          entry.recipe === "practice" &&
+          entry.accountPending &&
+          !entry.confirmed,
+      ).length
+    : 0;
+  if ((save.cooking.records.practice?.completed ?? 0) > pendingRecipes)
+    practiced.add("home-cooking");
+  const pendingCrafts = beforeAccount
+    ? (save.crafts.history ?? []).filter(
+        (entry) =>
+          entry.recipe === "paper-star" &&
+          entry.accountPending &&
+          !entry.confirmed,
+      ).length
+    : 0;
+  if ((save.crafts.records["paper-star"]?.crafted ?? 0) > pendingCrafts)
+    practiced.add("crafting");
   return practiced;
 }
 
