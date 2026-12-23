@@ -265,27 +265,30 @@ function Walker({ index }: { index: number }) {
       if (isSickNpc) {
         // Sick walkers sometimes cough instead of sneezing (also spreads germs nearby).
         if (coldRoll() < (sev === "flu" ? 0.45 : 0.3)) {
-          const dist = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
+          const dist = Math.hypot(outX - playerSpot.x, outZ - playerSpot.z);
           if (dist <= 10) playCough(sev !== "mild", dist);
           const covered = npcCoversSneeze(coldRoll());
           const npcMasked = npcWearsMask(npcId, hourBucket);
           if (
-            !covered &&
             !npcMasked &&
             coughInfectionChance({
-              fromPos: [now.x, now.z],
+              fromPos: [outX, outZ],
               fromYaw: now.yaw,
               toPos: [playerSpot.x, playerSpot.z],
               targetMasked: coldDesk.cold.masked,
               sneezerMasked: npcMasked,
               indoor: false,
+              coverKind: covered ? "elbow" : "none",
             }) > 0
           ) {
             coldDesk.onExpose?.({
-              fromPos: [now.x, now.z],
+              fromPos: [outX, outZ],
               fromYaw: now.yaw,
               sneezerMasked: npcMasked,
               severity: sev,
+              kind: "cough",
+              coverKind: covered ? "elbow" : "none",
+              indoor: false,
             });
           }
           return;
@@ -307,21 +310,27 @@ function Walker({ index }: { index: number }) {
         id: reactionClip("sneeze"),
         n: (walking.current.react?.n ?? 0) + 1,
       };
-      const dist = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
+      const dist = Math.hypot(outX - playerSpot.x, outZ - playerSpot.z);
       if (dist <= 10) playSneeze(dist);
       const covered = npcCoversSneeze(coldRoll());
-      coldDesk.onExpose?.({
-        fromPos: [now.x, now.z],
-        fromYaw: now.yaw,
-        // some sick walkers sneeze into a tissue or elbow: nothing spreads
-        sneezerMasked: covered,
-        severity: sev,
-      });
+      const npcMasked = npcWearsMask(npcId, hourBucket);
+      if (!npcMasked) {
+        coldDesk.onExpose?.({
+          fromPos: [outX, outZ],
+          fromYaw: now.yaw,
+          sneezerMasked: npcMasked,
+          severity: sev,
+          kind: "sneeze",
+          coverKind: covered ? "elbow" : "none",
+          indoor: false,
+        });
+      }
       if (
         !covered &&
+        !npcMasked &&
         !coldDesk.cold.masked &&
         sneezeInfectionChance({
-          fromPos: [now.x, now.z],
+          fromPos: [outX, outZ],
           fromYaw: now.yaw,
           toPos: [playerSpot.x, playerSpot.z],
           targetMasked: false,

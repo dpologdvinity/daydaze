@@ -386,7 +386,7 @@ export function isForcedDown(cold: ColdSave, now: number): boolean {
   return (
     cold.passedOut ||
     (cold.resting &&
-      coldStage(cold, now) === "severe" &&
+      coldStage(cold, now) === "flu" &&
       cold.energy < WAKE_ENERGY)
   );
 }
@@ -547,13 +547,14 @@ export function shouldSneeze(
 }
 
 export function markSneezed(cold: ColdSave, now: number): ColdSave {
+  const stage = coldStage(cold, now);
   return {
     ...cold,
     tissueUntil: null,
     lastSneezeAt: now,
     energy: Math.max(
       0,
-      cold.energy - (coldStage(cold, now) === "severe" ? 3 : 1),
+      cold.energy - (stage === "flu" ? 4 : stage === "severe" ? 3 : 1),
     ),
   };
 }
@@ -593,13 +594,16 @@ export function stepCold(
     event = "recovered";
   } else if (
     prevStage === "incubating" &&
-    (stage === "mild" || stage === "severe")
+    (stage === "mild" || stage === "severe" || stage === "flu")
   ) {
     event = "symptoms";
   }
 
-  // Accelerate cold recovery when resting or hydrated.
-  if ((stage === "mild" || stage === "severe") && next.endsAt !== null) {
+  // Accelerate cold/flu recovery when resting or hydrated.
+  if (
+    (stage === "mild" || stage === "severe" || stage === "flu") &&
+    next.endsAt !== null
+  ) {
     let extraRate = 0;
     if (next.resting)
       extraRate += opts.inBed ? BED_REST_HEAL_RATE : REST_HEAL_RATE;

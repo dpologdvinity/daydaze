@@ -53,9 +53,10 @@ export function ColdHud({
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    const ms = coldDesk.sneezeBuildUpUntil > Date.now() ? 250 : 1000;
+    const timer = window.setInterval(() => setNow(Date.now()), ms);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [coldDesk.sneezeBuildUpUntil]);
 
   const sick = isSick(cold, now);
   const stage = coldStage(cold, now);

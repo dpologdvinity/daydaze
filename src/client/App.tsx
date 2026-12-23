@@ -65,6 +65,7 @@ import {
   DEFAULT_COLD,
   coldRoll,
   coldStage,
+  coughInfectionChance,
   drinkForCold,
   exposeToCold,
   feverLevel,
@@ -473,32 +474,44 @@ export function App() {
       fromYaw,
       sneezerMasked,
       severity = "mild",
+      kind = "sneeze",
+      coverKind = "none",
+      indoor = false,
     }) => {
-      const chance = sneezeInfectionChance({
+      const calc =
+        kind === "cough" ? coughInfectionChance : sneezeInfectionChance;
+      const chance = calc({
         fromPos,
         fromYaw,
         toPos: [playerSpot.x, playerSpot.z],
         targetMasked: coldDesk.cold.masked,
         sneezerMasked,
+        coverKind,
+        indoor,
       });
       if (coldDesk.cold.masked) {
-        const unmaskedChance = sneezeInfectionChance({
+        const unmaskedChance = calc({
           fromPos,
           fromYaw,
           toPos: [playerSpot.x, playerSpot.z],
           targetMasked: false,
           sneezerMasked,
+          coverKind,
+          indoor,
         });
         if (unmaskedChance > 0) setNotice("Good thing you had a mask on.");
         return;
       }
       if (chance <= 0) return;
       // Contaminate nearby/held food when a sick NPC sneezes close by.
-      coldDesk.contaminatedFoodUntil = Date.now() + 30_000;
-      coldDesk.contaminatedSeverity = severity;
-      react("sneezed-on");
-      playSneeze(0.8);
-      setNotice("Someone sneezed right next to you!");
+      if (kind === "sneeze") {
+        coldDesk.contaminatedFoodUntil = Date.now() + 30_000;
+        coldDesk.contaminatedSeverity = severity;
+        react("sneezed-on");
+        setNotice("Someone sneezed right next to you!");
+      } else {
+        setNotice("Someone coughed right next to you!");
+      }
       if (coldRoll() < chance) {
         setSave((s) => ({
           ...s,
@@ -693,6 +706,8 @@ export function App() {
       coldDesk.onBuyTissues = null;
       coldDesk.onCoughDrop = null;
       coldDesk.onBuyCoughDrops = null;
+      coldDesk.onFeverPatch = null;
+      coldDesk.onBuyFeverPatches = null;
       coldDesk.onFluTest = null;
       coldDesk.onDrink = null;
       coldDesk.onSneeze = null;

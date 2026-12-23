@@ -5,6 +5,7 @@ import {
   DEFAULT_COLD,
   type ColdSave,
   type ColdSeverity,
+  type CoverKind,
 } from "../../game/cold.ts";
 import type { ArgSide } from "../../game/coldArgs.ts";
 import type { Vec2 } from "../../game/walk.ts";
@@ -15,6 +16,9 @@ export type ColdSneezeEvent = {
   fromYaw: number;
   sneezerMasked: boolean;
   severity?: ColdSeverity;
+  kind?: "sneeze" | "cough";
+  coverKind?: CoverKind;
+  indoor?: boolean;
 };
 
 export const coldDesk: {

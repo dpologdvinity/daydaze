@@ -379,7 +379,6 @@ function ColdSection() {
           className="dp-btn dp-btn-sm"
           onClick={() => {
             coldDesk.onDebugClear?.();
-            coldDesk.cold = { ...coldDesk.cold, immuneUntil: null };
             setNow(Date.now());
           }}
         >
