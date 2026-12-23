@@ -1,7 +1,9 @@
 // Home cooking consumes harvested farm and garden groceries only after a
 // complete recipe attempt. The permanent recipe journal tracks mastery.
 import {
-  HOBBY_HISTORY_LIMIT,
+  MAX_MERGED_HISTORY,
+  trimHistory,
+  historyCheckpoint,
   confirmHistory,
   type HobbyReceipt,
 } from "./progression/hobbyHistory.ts";
@@ -127,7 +129,7 @@ export function cleanCooking(value: unknown): CookingSave {
   const last = value.last;
   const history: CompletedRecipe[] = [];
   if (Array.isArray(value.history))
-    for (const entry of value.history.slice(-HOBBY_HISTORY_LIMIT)) {
+    for (const entry of value.history.slice(-MAX_MERGED_HISTORY)) {
       if (
         !isRecord(entry) ||
         !validId(entry.id) ||
@@ -148,6 +150,7 @@ export function cleanCooking(value: unknown): CookingSave {
         score: entry.score,
         sequence: entry.sequence,
         ...(entry.confirmed === true ? { confirmed: true } : {}),
+        ...(entry.accountPending === true ? { accountPending: true } : {}),
         ...(materials ? { materials } : {}),
       });
     }
@@ -233,6 +236,7 @@ export function canCook(save: Pantry, recipe: RecipeId): boolean {
 
 export type CookingRun = {
   id: string;
+  accountPending?: true;
   recipe: RecipeId;
   sequence: number;
   step: number;
@@ -304,7 +308,7 @@ export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
       },
       sequence: save.cooking.sequence + 1,
       last: { id: run.id, recipe: run.recipe, score: run.score },
-      history: [
+      history: trimHistory([
         ...(save.cooking.history ?? []),
         {
           id: run.id,
@@ -312,8 +316,9 @@ export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
           score: run.score,
           sequence: save.cooking.sequence + 1,
           ...(ingredients.length ? { materials } : {}),
+          ...(run.accountPending ? { accountPending: true as const } : {}),
         },
-      ].slice(-HOBBY_HISTORY_LIMIT),
+      ]),
     },
   };
 }
@@ -352,7 +357,7 @@ export function mergeCookingSave<T extends Pantry & { cooking: CookingSave }>(
     return cooking === base.cooking ? base : { ...base, cooking };
   }
   let merged = base;
-  const oldest = base.cooking.sequence - (base.cooking.history?.length ?? 0);
+  const oldest = historyCheckpoint(base.cooking.sequence, base.cooking.history);
   for (const entry of incoming.history) {
     if (
       (known ? known(entry.id) : entry.sequence <= oldest) ||
@@ -363,6 +368,7 @@ export function mergeCookingSave<T extends Pantry & { cooking: CookingSave }>(
       id: entry.id,
       recipe: entry.recipe,
       score: entry.score,
+      ...(entry.accountPending ? { accountPending: true } : {}),
       sequence: merged.cooking.sequence,
       step: RECIPES[entry.recipe].steps.length,
     });
@@ -378,7 +384,7 @@ export function missingCookingRuns(
   base: CookingSave,
   incoming: CookingSave,
 ): boolean {
-  const checkpoint = incoming.sequence - (incoming.history?.length ?? 0);
+  const checkpoint = historyCheckpoint(incoming.sequence, incoming.history);
   return (base.history ?? []).some(
     (entry) =>
       entry.sequence > checkpoint &&
@@ -391,7 +397,7 @@ function newRecipeReceipts(
   incoming: CookingSave,
   known?: (id: string) => boolean,
 ): CompletedRecipe[] {
-  const checkpoint = base.sequence - (base.history?.length ?? 0);
+  const checkpoint = historyCheckpoint(base.sequence, base.history);
   return (incoming.history ?? []).filter(
     (entry) =>
       !(known ? known(entry.id) : entry.sequence <= checkpoint) &&

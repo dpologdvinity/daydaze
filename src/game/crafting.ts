@@ -1,7 +1,9 @@
 // Clay Day's handcraft workshop. Gather materials in the farm, garden or
 // pottery studio, then complete an assembly to keep a crafted item.
 import {
-  HOBBY_HISTORY_LIMIT,
+  MAX_MERGED_HISTORY,
+  trimHistory,
+  historyCheckpoint,
   confirmHistory,
   type HobbyReceipt,
 } from "./progression/hobbyHistory.ts";
@@ -116,7 +118,7 @@ export function cleanCrafts(value: unknown): CraftSave {
   const last = value.last;
   const history: CompletedCraft[] = [];
   if (Array.isArray(value.history))
-    for (const entry of value.history.slice(-HOBBY_HISTORY_LIMIT)) {
+    for (const entry of value.history.slice(-MAX_MERGED_HISTORY)) {
       if (
         !isRecord(entry) ||
         !validId(entry.id) ||
@@ -142,6 +144,7 @@ export function cleanCrafts(value: unknown): CraftSave {
         sequence: entry.sequence,
         ...(potKey ? { potKey } : {}),
         ...(entry.confirmed === true ? { confirmed: true } : {}),
+        ...(entry.accountPending === true ? { accountPending: true } : {}),
         ...(pot && potKey === potFingerprint(pot) ? { pot } : {}),
       });
     }
@@ -203,6 +206,7 @@ export function canCraft(
 
 export type CraftRun = {
   id: string;
+  accountPending?: true;
   recipe: CraftId;
   startedAt: number;
   sequence: number;
@@ -299,18 +303,19 @@ function settleCraft<T extends CraftState>(
       },
       sequence: save.crafts.sequence + 1,
       last: { id: run.id, recipe: run.recipe, score },
-      history: [
+      history: trimHistory([
         ...(save.crafts.history ?? []),
         {
           id: run.id,
           recipe: run.recipe,
           score,
           sequence: save.crafts.sequence + 1,
+          ...(run.accountPending ? { accountPending: true as const } : {}),
           ...(selected
             ? { potKey: potFingerprint(selected), pot: selected }
             : {}),
         },
-      ].slice(-HOBBY_HISTORY_LIMIT),
+      ]),
     },
   };
 }
@@ -381,7 +386,7 @@ export function mergeCraftSave<T extends CraftState>(
     return crafts === base.crafts ? base : { ...base, crafts };
   }
   let merged = base;
-  const oldest = base.crafts.sequence - (base.crafts.history?.length ?? 0);
+  const oldest = historyCheckpoint(base.crafts.sequence, base.crafts.history);
   for (const entry of incoming.history) {
     if (
       (known ? known(entry.id) : entry.sequence <= oldest) ||
@@ -393,7 +398,12 @@ export function mergeCraftSave<T extends CraftState>(
       : null;
     const run = beginCraft(merged, entry.recipe, potIndex, 0, entry.id);
     if (run)
-      merged = settleCraft(merged, run, CRAFT_SECONDS * 1000, entry.score);
+      merged = settleCraft(
+        merged,
+        entry.accountPending ? { ...run, accountPending: true } : run,
+        CRAFT_SECONDS * 1000,
+        entry.score,
+      );
   }
   const history = confirmHistory(merged.crafts.history, incoming.history);
   return history === merged.crafts.history
@@ -405,7 +415,7 @@ export function missingCraftRuns(
   base: CraftSave,
   incoming: CraftSave,
 ): boolean {
-  const checkpoint = incoming.sequence - (incoming.history?.length ?? 0);
+  const checkpoint = historyCheckpoint(incoming.sequence, incoming.history);
   return (base.history ?? []).some(
     (entry) =>
       entry.sequence > checkpoint &&
@@ -418,7 +428,7 @@ function newCraftReceipts(
   incoming: CraftSave,
   known?: (id: string) => boolean,
 ): CompletedCraft[] {
-  const checkpoint = base.sequence - (base.history?.length ?? 0);
+  const checkpoint = historyCheckpoint(base.sequence, base.history);
   return (incoming.history ?? []).filter(
     (entry) =>
       !(known ? known(entry.id) : entry.sequence <= checkpoint) &&

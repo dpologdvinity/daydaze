@@ -1,6 +1,10 @@
 // Recipe completion consumes the pantry and records progress atomically.
 import test from "node:test";
 import assert from "node:assert/strict";
+import {
+  confirmEveryReceipt,
+  historyFull,
+} from "./progression/hobbyHistory.ts";
 import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
 import {
   RECIPES,
@@ -122,4 +126,32 @@ test("independent recipes replay against the pantry once and a competing recipe 
     farm: { ...first.farm, groceries: { ...first.farm.groceries, tomato: 0 } },
   };
   assert.equal(mergeCookingSave(insufficient, second.cooking), insufficient);
+});
+
+test("a confirmed cloud recipe never evicts an unacknowledged pending recipe", () => {
+  const base = createDefaultSave("Guest");
+  let local = base;
+  for (let i = 1; i <= 128; i++) {
+    let run = beginRecipe(local.cooking, "practice", `local-${i}`);
+    for (const step of RECIPES.practice.steps) run = answerRecipe(run, step);
+    local = finishRecipe(local, { ...run, accountPending: true });
+  }
+  assert.equal(historyFull(local.cooking.history, true), true);
+  let remoteRun = beginRecipe(base.cooking, "practice", "cloud-1");
+  for (const step of RECIPES.practice.steps)
+    remoteRun = answerRecipe(remoteRun, step);
+  const remote = finishRecipe(base, remoteRun);
+  const confirmed = {
+    ...remote.cooking,
+    history: confirmEveryReceipt(remote.cooking.history),
+  };
+  const merged = mergeCookingSave(local, confirmed);
+  assert.equal(merged.cooking.records.practice?.completed, 129);
+  assert.ok(merged.cooking.history?.some((entry) => entry.id === "local-1"));
+  assert.ok(merged.cooking.history?.some((entry) => entry.id === "cloud-1"));
+  assert.equal(historyFull(merged.cooking.history, true), true);
+  assert.equal(
+    historyFull(confirmEveryReceipt(merged.cooking.history), true),
+    false,
+  );
 });
