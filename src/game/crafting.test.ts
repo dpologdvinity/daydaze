@@ -81,6 +81,7 @@ test("fine pottery is an earned rare material; consume the selected saved piece 
   assert.deepEqual(result.pots, [other]);
   assert.equal(result.pottery, other);
   assert.deepEqual(result.crafts.records["collector-ceramic"]?.pot, pot);
+  assert.equal(result.crafts.history?.at(-1)?.potKey, "15009fab76d60a3f");
   assert.equal(result.garden.produce.sunflower, 0);
   assert.equal(
     finishCraft(
