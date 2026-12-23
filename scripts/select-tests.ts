@@ -297,8 +297,19 @@ export function selectTests(
       ctx.log?.(`${f}: edited spec, runs its ${own.length} test titles`);
       continue;
     }
-    if (isTestInfra(f))
+    if (isTestInfra(f)) {
+      if (
+        ctx.smoke &&
+        f === ".github/workflows/playwright.yml" &&
+        map.length > 0
+      ) {
+        const smoke = topByReach(map, ["src/"], AVATAR_SMOKE_SIZE);
+        for (const t of smoke) titles.add(t.title);
+        ctx.log?.(`${f}: workflow edit; smoke set of ${smoke.length} tests`);
+        continue;
+      }
       return { kind: "all", reason: `${f} is test infrastructure` };
+    }
     if (map.length === 0) return { kind: "all", reason: "no test map" };
     if (specImports.has(f)) {
       // the spec runs it in Node: every test of the specs that import it, and
