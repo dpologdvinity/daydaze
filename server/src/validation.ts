@@ -35,7 +35,7 @@ export type RoomCopy = {
  */
 export type Attachment = RoomCopy & { identity: Identity; look: Look };
 
-/** Largest save upload accepted, in UTF-8 bytes (64 KiB). */
+/** Largest save upload accepted, in UTF-8 bytes (512 KiB). */
 export const MAX_SAVE_BYTES = 524_288;
 const MAX_REASON_LENGTH = 200;
 

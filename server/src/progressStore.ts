@@ -538,13 +538,23 @@ export async function persistAccountSave(
     const included = Math.min(combined.hobbyCoins ?? 0, priorCoins);
     const base = { ...combined, hobbyCoins: included };
     const restored = earn(base.coins, priorCoins - included);
-    const rewardCoins = earn(restored, scored.coins) - restored;
+    const milestoneCoins = addXp(
+      progressionOf(initial),
+      "hustle",
+      paid.xp,
+    ).coins;
+    const rewardCoins =
+      earn(restored, scored.coins + milestoneCoins) - restored;
     const owned = {
       ...confirmHobbyScores(
-        adoptHobbyPrizeState(base, {
-          ...scored.state,
-          hobbyCoins: priorCoins + rewardCoins,
-        }),
+        adoptHobbyPrizeState(
+          base,
+          {
+            ...scored.state,
+            hobbyCoins: priorCoins + rewardCoins,
+          },
+          true,
+        ),
       ),
       progression: progressionOf(scored.state),
     };

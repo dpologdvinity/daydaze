@@ -1,8 +1,21 @@
 // Account-owned hobby receipts remain pending through a transport guest session.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { account, accountHobby, signIn, signOut } from "./account.ts";
+import {
+  account,
+  accountHobby,
+  detachGuestSave,
+  signIn,
+  signOut,
+} from "./account.ts";
 import { createDefaultSave } from "../../game/save.ts";
+import { adopt } from "../../game/pet.ts";
+import {
+  answerShowCue,
+  beginPetShow,
+  recordPetShow,
+} from "../../game/petTraining.ts";
+import { applyPrize, scorePrize } from "../../game/progression/prizeRewards.ts";
 
 test("account ownership survives disconnection and ends when the guest copy is detached", async () => {
   const before = account.get();
@@ -28,4 +41,73 @@ test("account ownership survives disconnection and ends when the guest copy is d
   } finally {
     account.set(before);
   }
+});
+
+test("logout retains newer ordinary edits and the acknowledged wallet once", () => {
+  const uploaded = { ...createDefaultSave("Player"), hobbyCoins: 0 };
+  const current = {
+    ...uploaded,
+    coins: uploaded.coins + 5,
+    onboarded: true,
+    progression: {
+      ...uploaded.progression,
+      xp: { ...uploaded.progression.xp, street: 20 },
+    },
+  };
+  const acknowledged = {
+    ...uploaded,
+    coins: uploaded.coins + 20,
+    hobbyCoins: 20,
+  };
+  const guest = detachGuestSave(uploaded, current, acknowledged, "Guest", 100);
+  assert.equal(guest.name, "Guest");
+  assert.equal(guest.coins, uploaded.coins + 25);
+  assert.equal(guest.onboarded, true);
+  assert.equal(guest.progression.xp.street, 20);
+  assert.equal(guest.hobbyCoins, undefined);
+  assert.equal(
+    detachGuestSave(uploaded, uploaded, acknowledged, "Guest", 100).coins,
+    acknowledged.coins,
+  );
+});
+
+test("logout pays only a show completed after the account upload began", () => {
+  const now = Date.UTC(2026, 11, 23);
+  const pet = adopt("cat", "Mochi", 1);
+  assert.ok(pet);
+  const complete = (current: typeof pet, id: string) => {
+    let run = beginPetShow(current.training, 100, id);
+    for (const cue of run.cues) run = answerShowCue(run, cue);
+    return {
+      ...current,
+      training: recordPetShow(current.training, {
+        ...run,
+        accountPending: true,
+      }),
+    };
+  };
+  const first = complete(pet, "first");
+  const uploaded = {
+    ...createDefaultSave("Player"),
+    hobbyCoins: 0,
+    pet: first,
+  };
+  const prize = scorePrize(
+    uploaded,
+    "pet-show",
+    first.training.lastShow?.score ?? 0,
+    now,
+  );
+  assert.ok(prize);
+  const paid = applyPrize(uploaded, "pet-show", prize);
+  const accepted = { ...paid, hobbyCoins: paid.coins - uploaded.coins };
+  const current = { ...uploaded, pet: complete(first, "second") };
+  const guest = detachGuestSave(uploaded, current, accepted, "Guest", now);
+  assert.equal(guest.pet?.training.shows, 2);
+  assert.ok(guest.coins > accepted.coins);
+  assert.ok(guest.progression.xp.fame > accepted.progression.xp.fame);
+  assert.ok(
+    guest.pet?.training.showHistory?.every((receipt) => receipt.confirmed),
+  );
+  assert.equal(guest.hobbyCoins, undefined);
 });

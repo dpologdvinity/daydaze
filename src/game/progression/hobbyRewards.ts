@@ -17,6 +17,9 @@ type Rewardable = Parameters<typeof earnedHobbyMilestones>[0] & {
 };
 
 export function payHobbyMilestones<T extends Rewardable>(save: T): T {
+  // Account rewards settle with the uploaded journal. Keep the claim unpaid
+  // locally so even a first upload after an interrupted signup can settle it.
+  if (save.hobbyCoins !== undefined) return save;
   const earned = earnedHobbyMilestones(save).filter(
     (milestone) => !save.progression.hobbies.includes(milestone.id),
   );
@@ -74,6 +77,7 @@ export function adoptHobbyPrizeState<
 >(
   save: T,
   server: Pick<T, "bests" | "challenges"> & { hobbyCoins: number },
+  authoritative = false,
 ): T {
   const acknowledged = save.hobbyCoins ?? 0;
   const hobbyCoins = Math.max(acknowledged, server.hobbyCoins);
@@ -81,8 +85,10 @@ export function adoptHobbyPrizeState<
   const bests = { ...save.bests };
   for (const game of HOBBY_SCORE_GAMES) {
     const best = server.bests[game];
-    if (best === undefined) delete bests[game];
-    else bests[game] = best;
+    if (best === undefined) {
+      if (authoritative) delete bests[game];
+    } else
+      bests[game] = authoritative ? best : Math.max(bests[game] ?? best, best);
   }
   const day = Math.max(save.challenges.day, server.challenges.day);
   const isHobby = (game: string) =>
@@ -92,7 +98,9 @@ export function adoptHobbyPrizeState<
     done: [
       ...new Set([
         ...(save.challenges.day === day
-          ? save.challenges.done.filter((game) => !isHobby(game))
+          ? save.challenges.done.filter(
+              (game) => !authoritative || !isHobby(game),
+            )
           : []),
         ...(server.challenges.day === day
           ? server.challenges.done.filter(isHobby)

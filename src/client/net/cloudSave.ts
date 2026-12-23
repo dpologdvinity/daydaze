@@ -122,23 +122,24 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
-        confirmedHobbies.current = new Set(cloud.value.progression.hobbies);
-        confirmed.current = cloud.value;
+        const loaded = {
+          ...cloud.value,
+          hobbyCoins: cloud.value.hobbyCoins ?? 0,
+        };
+        confirmedHobbies.current = new Set(loaded.progression.hobbies);
+        confirmed.current = loaded;
         onSave((current) => {
-          const { save: next, dirty } = mergeCloudSave(
-            base,
-            current,
-            cloud.value,
-            ["progression"],
-          );
+          const { save: next, dirty } = mergeCloudSave(base, current, loaded, [
+            "progression",
+          ]);
           const merged =
-            current.name === cloud.value.name
-              ? mergeHobbyRecords(mergeHobbyRecords(next, cloud.value), current)
+            current.name === loaded.name
+              ? mergeHobbyRecords(mergeHobbyRecords(next, loaded), current)
               : next;
           if (dirty || merged !== next) sync.push(merged);
           return merged;
         });
-        onProgress(cloud.value.progression);
+        onProgress(loaded.progression);
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
     };
