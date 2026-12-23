@@ -30,6 +30,7 @@ import {
   npcColdSeverity,
   npcCoversSneeze,
   npcHasCold,
+  npcWearsMask,
   NPC_VISIBLE_SICK_LINES,
   pickSneezeLine,
   sickAvoidance,
@@ -208,6 +209,7 @@ function Walker({ index }: { index: number }) {
         toPos: [now.x, now.z],
         targetMasked: false,
         sneezerMasked: coldDesk.cold.masked || coldDesk.lastSneezeCovered,
+        indoor: false,
       });
       if (chance > 0) {
         if (coldRoll() < chance) infectedNpcs.set(npcId, Date.now());
@@ -266,20 +268,23 @@ function Walker({ index }: { index: number }) {
           const dist = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
           if (dist <= 10) playCough(sev !== "mild", dist);
           const covered = npcCoversSneeze(coldRoll());
+          const npcMasked = npcWearsMask(npcId, hourBucket);
           if (
             !covered &&
+            !npcMasked &&
             coughInfectionChance({
               fromPos: [now.x, now.z],
               fromYaw: now.yaw,
               toPos: [playerSpot.x, playerSpot.z],
               targetMasked: coldDesk.cold.masked,
-              sneezerMasked: false,
+              sneezerMasked: npcMasked,
+              indoor: false,
             }) > 0
           ) {
             coldDesk.onExpose?.({
               fromPos: [now.x, now.z],
               fromYaw: now.yaw,
-              sneezerMasked: false,
+              sneezerMasked: npcMasked,
               severity: sev,
             });
           }

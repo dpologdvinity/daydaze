@@ -72,6 +72,9 @@ import {
   markSneezed,
   runFluTest,
   setResting,
+  shouldDoubleCough,
+  shouldReboundAfterMedicine,
+  shouldShiver,
   shouldSneeze,
   shouldStumble,
   sneezeInfectionChance,
@@ -749,6 +752,10 @@ export function App() {
           react("stumble");
         }
         const stageNow = coldStage(cold, now);
+        if (shouldReboundAfterMedicine(cold, now - 1000, now, coldRoll())) {
+          cold = { ...cold, energy: Math.max(0, cold.energy - 5) };
+          msg = msg ?? "Your medicine wore off — symptoms are rebounding!";
+        }
         if (
           (stageNow === "mild" || stageNow === "severe" || stageNow === "flu") &&
           !symptomsSuppressed(cold, now)
@@ -758,10 +765,19 @@ export function App() {
               !coughBlockedByDrop(cold, now, coldRoll()) &&
               coldRoll() < (stageNow === "severe" || stageNow === "flu" ? 0.35 : 0.18)
             ) {
-              playCough(stageNow === "severe" || stageNow === "flu", 0);
+              const bad = stageNow === "severe" || stageNow === "flu";
+              playCough(bad, 0);
+              if (shouldDoubleCough(cold, now, coldRoll())) {
+                window.setTimeout(() => playCough(bad, 0), 650);
+              }
             }
-          } else if (coldRoll() < (stageNow === "severe" || stageNow === "flu" ? 0.12 : 0.06)) {
-            playSniffle(0);
+          } else {
+            if (coldRoll() < (stageNow === "severe" || stageNow === "flu" ? 0.12 : 0.06)) {
+              playSniffle(0);
+            }
+            if (shouldShiver(cold, now, coldRoll())) {
+              msg = msg ?? "You shiver with fever chills.";
+            }
           }
         }
         if (cold === s.cold) return s;
