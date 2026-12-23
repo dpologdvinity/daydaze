@@ -27,6 +27,7 @@ jobs:
       actions: read
     outputs:
       shots: ${{ steps.pick.outputs.shots }}
+      shards: ${{ steps.pick.outputs.shards }}
       patch-id: ${{ steps.carry.outputs.patch-id }}
       carried: ${{ steps.carry.outputs.carried }}
     steps:
@@ -49,6 +50,11 @@ jobs:
           git diff --no-renames --diff-filter=D --name-only -z HEAD^1 HEAD > /tmp/pr-deleted
           shots=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node --experimental-strip-types scripts/pr-shots.ts --diff-file /tmp/pr.diff --deleted-file /tmp/pr-deleted)
           echo "shots=$shots" >> "$GITHUB_OUTPUT"
+          read -r -a shot_list <<< "$shots"
+          shards=$(( (${#shot_list[@]} + 5) / 6 ))
+          if (( shards < 2 )); then shards=2; fi
+          if (( shards > 8 )); then shards=8; fi
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
           echo "Shots: ${shots:-none}"
       # Any failure in this lookup prints less, never `carried`: the PR then
       # gets a fresh capture and approval as before.
@@ -75,6 +81,7 @@ jobs:
       contents: write
     with:
       shots: ${{ needs.pick.outputs.shots }}
+      shards: ${{ fromJSON(needs.pick.outputs.shards) }}
       pr: "${{ github.event.pull_request.number }}"
     secrets:
       ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}

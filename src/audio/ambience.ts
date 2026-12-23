@@ -1,7 +1,7 @@
 // Pure selection of the ambience appropriate to a place and its daylight.
 import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
-import type { OneShotId } from "./soundIds.ts";
+import { COURIER_SOUND_IDS, type OneShotId } from "./soundIds.ts";
 import { daylightAt } from "../game/city/daylight.ts";
 
 /** Every looped sound file (public/audio/<id>.ogg). */
@@ -105,9 +105,17 @@ export function filesCover(
 
 /** One-shot sounds worth fetching ahead for a room (after the first gesture),
  * so the first step or splash is already a recording. */
-export function soundsFor(room: RoomId): readonly OneShotId[] {
+export function soundsFor(room: RoomId, adultOk = false): readonly OneShotId[] {
+  if (room === "garden" || room === "farm" || (room === "apartment" && adultOk))
+    return ["farm-plant", "farm-water", "farm-harvest"];
   if (room === "city")
-    return ["step-pavement", "step-wood", "step-sand", "bus-door"];
+    return [
+      "step-pavement",
+      "step-wood",
+      "step-sand",
+      "bus-door",
+      ...COURIER_SOUND_IDS,
+    ];
   if (room === "zoo") return ["zebra", "penguin", "cow", "donkey"];
   if (
     room === "water-park" ||

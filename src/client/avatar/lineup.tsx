@@ -109,6 +109,8 @@ const shot = appearance
 const requestedLod = new URLSearchParams(location.search).get("lod");
 const captureLod =
   requestedLod === "far" || requestedLod === "near" ? requestedLod : undefined;
+const hairReviewPair =
+  new URLSearchParams(location.search).get("review") === "1";
 const portraitLift =
   new URLSearchParams(location.search).get("men") === "1" ? 0.08 : 0;
 // shots whose dolls walk in place, side on
@@ -616,6 +618,16 @@ function hairsLooks(): Look[] {
   const q = new URLSearchParams(location.search);
   const colors = (q.get("colors") ?? "1b1014").split(",");
   const base = q.get("men") === "1" ? MEN[0] : LINEUP[0];
+  if (hairReviewPair) {
+    const id = HAIR_STYLES.find((style) => style.id === q.get("styles"))?.id;
+    if (!id) throw new Error("Hair review needs a valid style");
+    return [LINEUP[0], MEN[0], LINEUP[0], MEN[0]].map((look): Look => ({
+      ...look,
+      hairStyle: id,
+      hairColor: hairColorParam(colors[0]),
+      beard: "none",
+    }));
+  }
   return (q.get("styles") ?? "waves").split(",").map((id, i) => {
     const style = HAIR_STYLES.find((h) => h.id === id);
     if (!style) throw new Error(`hairs shot: unknown hairstyle ${id}`);
@@ -655,7 +667,8 @@ const SHOTS = {
     get looks() {
       return hairsOnce();
     },
-    x: (i: number) => (i - (hairsOnce().length - 1) / 2) * 0.42,
+    x: (i: number) =>
+      (i - (hairsOnce().length - 1) / 2) * (hairReviewPair ? 0.48 : 0.42),
     cam: [0, 1.52, 2.4] as const,
     target: [0, 1.4, 0] as const,
     fov: 40,
@@ -1117,8 +1130,12 @@ const vecParam = (name: string) => {
     ? ([v[0], v[1], v[2]] as const)
     : null;
 };
-const cam = vecParam("cam") ?? plan.cam;
-const target = vecParam("target") ?? plan.target;
+const cam = hairReviewPair
+  ? ([0, 1.52, 1.9] as const)
+  : (vecParam("cam") ?? plan.cam);
+const target = hairReviewPair
+  ? ([0, 1.46, 0] as const)
+  : (vecParam("target") ?? plan.target);
 
 function isShown(object: THREE.Object3D) {
   for (
@@ -1285,7 +1302,7 @@ function Lab() {
       gl={{ antialias: true, preserveDrawingBuffer: true }}
       camera={{
         position: [...cam],
-        fov: plan.fov,
+        fov: hairReviewPair ? 36 : plan.fov,
         near: 0.05,
         far: 200,
       }}
@@ -1338,7 +1355,13 @@ function Lab() {
                   ]
                 : [plan.x(i), 0, 0]
           }
-          rotation-y={shot === "together" ? pairSpot(i).yaw : 0}
+          rotation-y={
+            hairReviewPair && i >= 2
+              ? Math.PI
+              : shot === "together"
+                ? pairSpot(i).yaw
+                : 0
+          }
         >
           {human ? (
             <Suspense fallback={null}>

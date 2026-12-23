@@ -1,5 +1,6 @@
 // The nail station's panel: pick a polish and finish, then paint each nail to
 // match the client's wanted set.
+import { useServiceStatus } from "../../city/daylight.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { useState, type CSSProperties, type JSX } from "react";
 import {
@@ -42,6 +43,7 @@ const describe = (n: Nail) =>
 /** The nail station: match the client's set, nail by nail. */
 export function NailPanel(): JSX.Element {
   const s = nails.use();
+  const closed = useServiceStatus("salon");
   const [polish, setPolish] = useState<string>(POLISHES[0].id);
   const [finish, setFinish] = useState<Finish>("cream");
   if (!s.on)
@@ -55,9 +57,11 @@ export function NailPanel(): JSX.Element {
           Take the nail station: five clients, each with a set in mind. Match
           every nail for a tip.
         </p>
+        {closed && <p role="status">{closed}</p>}
         <button
           type="button"
           className="game-main"
+          disabled={!!closed}
           onClick={() => start(performance.now())}
         >
           Do some nails
@@ -145,11 +149,12 @@ export function NailPanel(): JSX.Element {
           </button>
         </>
       )}
+      {over && closed && <p role="status">{closed}</p>}
       <button
         type="button"
-        onClick={over ? () => start(performance.now()) : leave}
+        onClick={over && !closed ? () => start(performance.now()) : leave}
       >
-        {over ? "Another shift" : "Close the station"}
+        {over && !closed ? "Another shift" : "Close the station"}
       </button>
     </Panel>
   );

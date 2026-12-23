@@ -68,7 +68,12 @@ function toKebab(stem: string): string {
  */
 export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
-  "ApartmentPanel.tsx": ["apartment"],
+  "ApartmentPanel.tsx": [
+    "apartment-grow",
+    "apartment-grow-close",
+    "apartment-grow-high",
+    "apartment",
+  ],
   "CardTable.tsx": ["card-table"],
   "kit/Card.tsx": ["prize-card"],
   "ChatBar.tsx": ["hud-mobile-chat", "hud-venue-nav"],
@@ -80,14 +85,14 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
-  "Collections.tsx": ["collections"],
+  "Collections.tsx": ["collections", "fish-journal"],
   "CreditsPanel.tsx": ["credits"],
   "DancePicker.tsx": ["dance-picker"],
   "DeliveryApp.tsx": ["plate-rush-app"],
   "Dressing.tsx": ["closet-mirror", "closet-wardrobe"],
   "EventCalendar.tsx": ["event-calendar"],
   "FoodHud.tsx": ["hungry-hud"],
-  "FurnitureShelf.tsx": ["thrift-temple"],
+  "FurnitureShelf.tsx": ["thrift-closed", "thrift-temple"],
   "MoodSwitch.tsx": ["hud-venue-nav", "hud-mobile-dance"],
   "GameMenu.tsx": [
     "menu-ladders",
@@ -268,6 +273,15 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
+  [
+    /^(?:src\/client\/city\/CourierMarkers\.tsx|public\/models\/courier\/classic-phone\.glb)$/,
+    "courier-gallery-phone",
+  ],
+  [/^public\/models\/courier\/modern-phone\.glb$/, "courier-marina-phone"],
+  [
+    /^public\/models\/courier\/modern-phone-ultra\.glb$/,
+    "courier-marina-phone-ultra",
+  ],
   // spot placement, regulation poles, dressing and street props
   [
     /^src\/(game\/city\/(spots|layout|poles|regulationPoles|clutter|streetPieces|dressing|furniture)(\.test)?\.ts|client\/city\/(CityFurniture|RegulationSigns)\.tsx)$/,
@@ -661,6 +675,22 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^public\/models\/zoo\//, ["zoo", "zoo-bigcats", "zoo-woods"]],
   [
+    /^public\/models\/home-grow\/cannabis-mature-hq\.glb$/,
+    ["apartment-grow-high", "apartment-grow-close"],
+  ],
+  [
+    /^public\/models\/home-grow\/cannabis-young\.glb$/,
+    ["apartment-grow-close", "apartment-grow"],
+  ],
+  [
+    /^public\/models\/home-grow\//,
+    ["apartment-grow", "apartment-grow-close", "apartment-grow-high"],
+  ],
+  [
+    /^src\/client\/rooms\/apartmentbuild\/(?:Grow|growClock)/,
+    ["apartment-grow", "apartment-grow-close", "apartment-grow-high"],
+  ],
+  [
     /^public\/models\/home\//,
     ["apartment", "apartment-furnished", "apartment-lit"],
   ],
@@ -695,6 +725,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^public\/models\/showroom\//,
     ["dealership", "dealership-saloon", "dealership-concept"],
+  ],
+  [/^public\/models\/street\/fare-kiosk(?:-lo)?\.glb$/, "transit-kiosk-close"],
+  [
+    /^public\/models\/street\/ticket-terminal(?:-lo)?\.glb$/,
+    "transit-terminal-close",
   ],
   [
     /^public\/models\/(?:street|vendors|props|suburbia|yards|city-dream|nature|seasons|shops|food)\//,
@@ -793,6 +828,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/rooms\/shared\/RealTrees\.tsx$/, ["city-park", "forest"]],
   [
+    /^src\/client\/rooms\/shared\/game3d\/workClip\.ts$/,
+    ["garden", "farm", "apartment-grow"],
+  ],
+  [
     /^src\/client\/rooms\/shared\/game3d\//,
     ["minigame-from-world", "bowling", "arcade-bar"],
   ],
@@ -806,6 +845,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
 const SHOT_HELPERS = [
   "actionStrip",
   "firefightStrip",
+  "growShot",
   "homeShot",
   "inviteShot",
   "jeepneyRoll",
@@ -960,6 +1000,19 @@ const DOLL_ITEM_FILE =
 
 /** Build front and back lineup close-up tokens for one specific doll asset GLB. */
 export function dollAssetShots(file: string): string[] | null {
+  // The courier reward has its own fitted outfit on both bodies, so capture it
+  // with the matching top and pants instead of the generic garment lineups.
+  if (
+    /^public\/models\/doll\/outer-courier-jacket(?:-m)?(?:-lo)?\.glb$/.test(
+      file,
+    )
+  )
+    return [
+      file.includes("courier-jacket-m")
+        ? "courier-jacket-men"
+        : "courier-jacket",
+    ];
+
   // Keep dedicated boots-fit regression shots for straight-jeans.
   if (
     /^public\/models\/doll\/bottom-straight-jeans(?:-m)?(?:-lo)?\.glb$/.test(
@@ -991,9 +1044,8 @@ export function dollAssetShots(file: string): string[] | null {
   return [make("front", framing.dist), make("back", -framing.dist)];
 }
 
-/** Complete model coverage. Hair batches share a lineup of up to four heads. */
+/** Complete model coverage. Each hairstyle gets a dedicated both-body comparison. */
 function requiredModelShots(files: readonly string[]): string[] {
-  const hairGroups = new Map<string, Set<string>>();
   const required = new Set<string>();
   const hairFiles = files.filter((file) =>
     /^public\/models\/doll\/hair-.*\.glb$/.test(file.trim()),
@@ -1003,10 +1055,11 @@ function requiredModelShots(files: readonly string[]): string[] {
     const file = raw.trim();
     const match = DOLL_ITEM_FILE.exec(file);
     if (bulkHair && match?.[1] === "hair" && match[2]) {
-      const key = `${match[3] ? "m" : "f"}-${match[4] ? "far" : "near"}`;
-      const styles = hairGroups.get(key) ?? new Set<string>();
-      styles.add(match[2]);
-      hairGroups.set(key, styles);
+      const id = match[2];
+      const lod = match[4] ? "far" : "near";
+      required.add(
+        `name=hair-${id}-${lod}-both-bodies&lineup=1&shot=hairs&styles=${id}&colors=f1d78f&review=1&lod=${lod}&studio=1&w=1920&h=1080`,
+      );
     } else {
       const itemShots = dollAssetShots(file);
       if (itemShots) {
@@ -1024,23 +1077,6 @@ function requiredModelShots(files: readonly string[]): string[] {
           );
         }
       }
-    }
-  }
-  for (const [key, styles] of hairGroups) {
-    const ids = [...styles].sort();
-    const men = key.startsWith("m-") ? "&men=1" : "";
-    const far = key.endsWith("-far");
-    const lod = far ? "&lod=far" : "&lod=near";
-    for (let i = 0; i < ids.length; i += 4) {
-      const query = `lineup=1&shot=hairs&styles=${ids.slice(i, i + 4).join(",")}&colors=f1d78f${men}${lod}&studio=1&w=1600&h=1000`;
-      const name = `hair-models-${key}-${i / 4 + 1}`;
-      required.add(
-        `name=${name}-front&${query}&cam=0,1.52,1.9&target=0,1.46,0`,
-      );
-      if (!far)
-        required.add(
-          `name=${name}-back&${query}&cam=0,1.52,-1.9&target=0,1.46,0`,
-        );
     }
   }
   return [...required];
