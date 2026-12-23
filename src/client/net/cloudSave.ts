@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import {
   earnedHobbyMilestones,
-  mergeCropRecords,
+  mergeHobbyRecords,
 } from "../../game/progression/hobbyMilestones.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
@@ -31,6 +31,11 @@ export function useCloudSave(
 ) {
   const { me, cloudReady, busy } = account.use();
   const confirmedHobbies = useRef(new Set<string>());
+  const confirmed = useRef<SaveV1 | null>(null);
+  useEffect(() => {
+    confirmed.current = null;
+    confirmedHobbies.current = new Set();
+  }, [me?.id]);
   const sync = useMemo(
     () =>
       createSaveSync<SaveV1>({
@@ -44,7 +49,15 @@ export function useCloudSave(
               if (r.ok && sent === account.get().me?.id) {
                 for (const id of r.value.progression.hobbies)
                   confirmedHobbies.current.add(id);
+                confirmed.current = confirmed.current
+                  ? mergeHobbyRecords(confirmed.current, r.value)
+                  : r.value;
                 onProgress(r.value.progression);
+                onSave((current) =>
+                  current.name === r.value.name
+                    ? mergeHobbyRecords(current, r.value)
+                    : current,
+                );
               }
             });
         },
@@ -54,7 +67,7 @@ export function useCloudSave(
           clear: (id) => window.clearTimeout(id),
         },
       }),
-    [onProgress],
+    [onProgress, onSave],
   );
   const latestSaveRef = useRef(save);
   useEffect(() => {
@@ -76,6 +89,7 @@ export function useCloudSave(
       if (!live) return;
       if (cloud?.ok) {
         confirmedHobbies.current = new Set(cloud.value.progression.hobbies);
+        confirmed.current = cloud.value;
         onSave((current) => {
           const { save: next, dirty } = mergeCloudSave(
             base,
@@ -85,7 +99,7 @@ export function useCloudSave(
           );
           const merged =
             current.name === cloud.value.name
-              ? mergeCropRecords(mergeCropRecords(next, cloud.value), current)
+              ? mergeHobbyRecords(mergeHobbyRecords(next, cloud.value), current)
               : next;
           if (dirty || merged !== next) sync.push(merged);
           return merged;
@@ -110,6 +124,9 @@ export function useCloudSave(
     const timer = window.setInterval(() => {
       const current = latestSaveRef.current;
       if (
+        (confirmed.current &&
+          mergeHobbyRecords(confirmed.current, current) !==
+            confirmed.current) ||
         earnedHobbyMilestones(current).some(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )
@@ -118,9 +135,13 @@ export function useCloudSave(
         void onlineSession()
           ?.storeSave(current, true)
           .then((r) => {
-            if (r.ok && sent === account.get().me?.id)
+            if (r.ok && sent === account.get().me?.id) {
+              confirmed.current = confirmed.current
+                ? mergeHobbyRecords(confirmed.current, r.value)
+                : r.value;
               for (const id of r.value.progression.hobbies)
                 confirmedHobbies.current.add(id);
+            }
           })
           .catch(() => undefined);
       }

@@ -1,10 +1,10 @@
 // Collections: the photo album (every place you've been, and your latest
 // snapshots), closet sets you can complete for a reward, and a sticker book
-// with your best grade in each game. Rules in src/game/collections.ts; the
+// with your best grade in each game, and the fishing journal. Rules in src/game/collections.ts; the
 // snapshots live on this device (albumSnaps.ts).
 
 import { Sheet } from "./kit/index.ts";
-import { useEffect, useState, type JSX } from "react";
+import { useEffect, type JSX } from "react";
 import { createStore } from "../rooms/shared/store.ts";
 import {
   ALBUM_PLACES,
@@ -19,16 +19,26 @@ import {
   type GardenSave,
 } from "../../game/garden.ts";
 import { CropMasteryList } from "./CropMasteryList.tsx";
+import {
+  fishProgress,
+  fullCastOdds,
+  type FishJournal,
+} from "../../game/fishJournal.ts";
+import { FISHING_SPOTS } from "../../game/fishing.ts";
+import { typedKeys } from "../../game/typed.ts";
 import type { Bests } from "../../game/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { loadSnaps, snaps } from "../albumSnaps.ts";
 
 /** Whether the book is open: the game menu opens it (GameMenu.tsx). */
-export const collectionsBook = createStore({ open: false });
-const setOpen = (open: boolean) => collectionsBook.set({ open });
-
-const TABS = ["Album", "Sets", "Stickers", "Crops"] as const;
+const TABS = ["Album", "Sets", "Stickers", "Fishing", "Crops"] as const;
 type Tab = (typeof TABS)[number];
+
+export const collectionsBook = createStore<{ open: boolean; tab: Tab }>({
+  open: false,
+  tab: "Album",
+});
+const setOpen = (open: boolean) => collectionsBook.set({ open });
 
 export function Collections({
   visited,
@@ -37,6 +47,7 @@ export function Collections({
   bests,
   farm,
   garden,
+  fishJournal,
   onClaim,
 }: {
   visited: readonly RoomId[];
@@ -46,10 +57,10 @@ export function Collections({
   bests: Bests;
   farm: FarmSave;
   garden: GardenSave;
+  fishJournal: FishJournal;
   onClaim: (setId: string) => void;
 }): JSX.Element {
-  const { open } = collectionsBook.use();
-  const [tab, setTab] = useState<Tab>("Album");
+  const { open, tab } = collectionsBook.use();
   const { list } = snaps.use();
   useEffect(() => {
     if (open) loadSnaps();
@@ -80,7 +91,7 @@ export function Collections({
                 key={t}
                 type="button"
                 aria-pressed={tab === t}
-                onClick={() => setTab(t)}
+                onClick={() => collectionsBook.set({ tab: t })}
               >
                 {t}
               </button>
@@ -159,6 +170,53 @@ export function Collections({
                 crops={GARDEN_CROPS}
                 mastery={garden.mastery}
               />
+            </div>
+          )}
+          {tab === "Fishing" && (
+            <div className="collections-page">
+              <p className="album-left">
+                Full-power bite odds. Strike quickly when the bobber dips to
+                land the fish.
+              </p>
+              {typedKeys(FISHING_SPOTS).map((spot) => {
+                const config = FISHING_SPOTS[spot];
+                const { caught, total } = fishProgress(fishJournal, spot);
+                return (
+                  <section key={spot} aria-label={config.name}>
+                    <h3>
+                      {config.name} · {caught}/{total}
+                    </h3>
+                    <ul
+                      className="closet-sets"
+                      aria-label={`${config.name} species`}
+                    >
+                      {config.species.map((fish) => {
+                        const best = fishJournal[spot]?.[fish.name];
+                        const odds = fullCastOdds(spot, fish);
+                        return (
+                          <li key={fish.name}>
+                            <strong>{fish.name}</strong>
+                            <small>
+                              {odds < 0.08 ? "Rare · " : ""}
+                              {(odds * 100).toFixed(1)}% bite chance
+                              {fish.reach > 0 && ` · ${fish.reach} m+`}
+                            </small>
+                            <span
+                              className={
+                                best === undefined ? undefined : "set-done"
+                              }
+                            >
+                              {best === undefined
+                                ? "Undiscovered"
+                                : `Best ${best} kg`}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                );
+              })}
             </div>
           )}
           {tab === "Stickers" && (

@@ -911,3 +911,108 @@ test("concurrent hobby saves preserve both crops and their paid claims", async (
   assert.equal(retry.progression.xp.hustle, 90);
   sqlite.close();
 });
+
+test("concurrent fishing account uploads preserve all discovered species and personal bests", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const first = {
+    ...save,
+    fishJournal: { marina: { Sardine: 0.3 }, farm: { Minnow: 0.1 } },
+  };
+  const second = {
+    ...save,
+    fishJournal: { marina: { Sardine: 0.2, Mackerel: 1.5 } },
+  };
+  const [a, b] = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  assert.notEqual(a, "busy");
+  assert.notEqual(b, "busy");
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  assert.equal(typeof row?.data, "string");
+  const merged = loadSave(String(row?.data), save.name);
+  assert.deepEqual(merged.fishJournal, {
+    marina: { Sardine: 0.3, Mackerel: 1.5 },
+    farm: { Minnow: 0.1 },
+  });
+});
+
+test("a permanently contested fishing save returns busy without replacing a saved journal", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const first = { ...save, fishJournal: { marina: { Sardine: 0.3 } } };
+  await persistAccountSave(db, "u", save.name, first, NOW);
+  const losing: Db = {
+    ...db,
+    batch: async () => [{ meta: { changes: 0 }, results: [] }],
+  };
+  assert.equal(
+    await persistAccountSave(losing, "u", save.name, save, NOW + 1),
+    "busy",
+  );
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  assert.deepEqual(
+    loadSave(String(row?.data), save.name).fishJournal,
+    first.fishJournal,
+  );
+});
+
+test("a journal-only retry preserves the newer ordinary cloud save", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const latest = {
+    ...save,
+    coins: 4321,
+    fishJournal: { marina: { Sardine: 0.3 } },
+  };
+  await persistAccountSave(db, "u", save.name, latest, NOW);
+  const stale = { ...save, coins: 10, fishJournal: { farm: { Minnow: 0.1 } } };
+  const merged = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    stale,
+    NOW + 1,
+    true,
+  );
+  assert.notEqual(merged, "busy");
+  if (merged === "busy") return;
+  assert.equal(merged.coins, 4321);
+  assert.deepEqual(merged.fishJournal, {
+    marina: { Sardine: 0.3 },
+    farm: { Minnow: 0.1 },
+  });
+});
+
+test("concurrent fishing and crop account saves preserve both hobby journals", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const crop = createDefaultSave("MangoFan");
+  crop.farm.mastery.carrot = { harvests: 1, rare: 1 };
+  const fish = {
+    ...createDefaultSave("MangoFan"),
+    fishJournal: { marina: { Sardine: 0.3 } },
+  };
+  await Promise.all([
+    persistAccountSave(db, "u", crop.name, crop, NOW),
+    persistAccountSave(db, "u", crop.name, fish, NOW + 1),
+  ]);
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  const merged = loadSave(String(row?.data), crop.name);
+  assert.deepEqual(merged.farm.mastery.carrot, { harvests: 1, rare: 1 });
+  assert.equal(merged.fishJournal.marina?.Sardine, 0.3);
+  assert.equal(merged.progression.xp.hustle, 70);
+});
