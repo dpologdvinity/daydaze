@@ -45,7 +45,9 @@ export function BoxingGym({ onPick }: { onPick: PickHandler }) {
         width={6.8}
         depth={6.8}
         height={3}
-        at={[[0, -0.3, 0, 0]]}
+        // The imported platform is 0.875 m tall. Recess the base so its
+        // mat is just above the same floor the fighters walk on.
+        at={[[0, -0.86, 0, 0]]}
       />
       <DetailSet
         dir="boxing"
