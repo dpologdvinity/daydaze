@@ -1611,6 +1611,7 @@ export function validateLook(value: unknown): value is Look {
       ([key, catalog]) =>
         (["hairColor", "outfitColor", "lips", "shadow"].includes(key) &&
           isColor(fields.get(key))) ||
+        (key === "hairColor" && fields.get(key) === "original") ||
         isId(catalog, fields.get(key)),
     )
   );

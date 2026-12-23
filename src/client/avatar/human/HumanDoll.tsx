@@ -1449,6 +1449,16 @@ function buildPart(
     scene.traverse((o) => {
       if (isSkinnedMesh(o)) meshes.push(o);
     });
+    const sourceColor = meshes
+      .map((mesh) =>
+        mesh.material instanceof THREE.MeshStandardMaterial
+          ? (mesh.material.userData.hair_source_color as unknown)
+          : undefined,
+      )
+      .find(
+        (value): value is string =>
+          typeof value === "string" && /^#[0-9a-f]{6}$/.test(value),
+      );
     const group = new THREE.Group();
     const materials: THREE.Material[] = [];
     let lift = 0;
@@ -1471,6 +1481,7 @@ function buildPart(
         src.material instanceof THREE.MeshStandardMaterial
           ? src.material
           : null;
+      const sourceHair = old?.name.startsWith("hair_original_");
       const hasShade = Boolean(src.geometry.getAttribute("color"));
       // a pack style's scalp cap is its own material (pack_hair.py): its
       // polygons are big and its UVs arbitrary, so strand shine on it
@@ -1484,6 +1495,7 @@ function buildPart(
       const g = src.geometry;
       if (
         tint.kind === "hair" &&
+        !sourceHair &&
         strands &&
         cutout &&
         old?.map &&
@@ -1513,11 +1525,13 @@ function buildPart(
       const hardware = HARDWARE[old?.name ?? ""];
       const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
       const mat =
-        tint.kind === "hair" && old?.name.startsWith("hair_original_")
+        tint.kind === "hair" && old && sourceHair
           ? old.clone()
           : tint.kind === "hair"
             ? hairMaterial(
-                tint.color,
+                tint.color === "original" && sourceColor
+                  ? sourceColor
+                  : tint.color,
                 old?.map ?? null,
                 hasShade,
                 rich,
@@ -1548,7 +1562,7 @@ function buildPart(
                 });
       if (
         tint.kind === "hair" &&
-        old?.name.startsWith("hair_original_") &&
+        sourceHair &&
         mat instanceof THREE.MeshStandardMaterial
       ) {
         dyeSourceHair(mat, tint.color);

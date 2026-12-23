@@ -1,14 +1,25 @@
 // Recolors original hair textures at render time while keeping their pixels intact.
 import { ShaderChunk, type MeshStandardMaterial } from "three";
+import { hairDye } from "./hairDye.ts";
 
 /** Preserve source material maps and shade the selected color by source luminance. */
 export function dyeSourceHair(material: MeshStandardMaterial, color: string) {
+  if (material.map) material.map.anisotropy = 8;
+  // MakeHuman's alpha-to-coverage cards keep their soft edge without sorting
+  // every overlapping lock. Imported glTF materials keep their own alpha mode.
+  if (material.userData.hair_source_coverage === true) {
+    material.transparent = false;
+    material.depthWrite = true;
+    material.alphaTest = 0.3;
+    material.alphaToCoverage = true;
+  }
+  if (color === "original") return;
   const sourceLuminance: unknown = material.userData.hair_source_luminance;
   const mean =
     typeof sourceLuminance === "number" && Number.isFinite(sourceLuminance)
-      ? Math.max(sourceLuminance, 0.01)
+      ? Math.max(sourceLuminance, 0.001)
       : 1;
-  material.color.set(color);
+  material.color.copy(hairDye(color));
   material.onBeforeCompile = (shader) => {
     shader.uniforms.hairSourceMean = { value: mean };
     shader.fragmentShader = `uniform float hairSourceMean;\n${shader.fragmentShader}`;
