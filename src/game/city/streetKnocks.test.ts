@@ -10,6 +10,7 @@ import {
   evadeFastCar,
   knock,
   holdForFight,
+  heldForFight,
   releaseFightWatcher,
   replayFightReaction,
   newStreet,
@@ -286,6 +287,16 @@ test("fight witnesses hold their positions and return to walking when released",
   settle(s, time + 6);
   assert.equal(s.ev, null);
   assert.equal(s.lag, 3);
+});
+
+test("an ongoing fight hold expires when a car knocks the pedestrian down", () => {
+  const state = newStreet();
+  const time = 30;
+  const at = pedestrianAt(p, time);
+  assert.ok(holdForFight(state, p, time, [at.x, at.z], [at.x + 1, at.z]));
+  assert.equal(heldForFight(state, time + 1), true);
+  knock(state, time + 1, 15, 1, 0);
+  assert.equal(heldForFight(state, time + 1), false);
 });
 
 test("peer fight knockdowns replay for pedestrians and cannot interrupt a fall", () => {
