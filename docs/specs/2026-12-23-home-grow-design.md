@@ -7,7 +7,7 @@ plant, water, wait and harvest rhythm.
 ## Approaches
 
 - Private apartment station (chosen): use two small pots, the home panel,
-  existing garden art and the pouch. The player's own home provides privacy.
+  licensed plant art and the pouch. The player's own home provides privacy.
 - Adult community garden section: reuses the public room, but would require
   protecting shared scenery and would move the hobby out of the home.
 - Separate private room: offers more space but requires another room, portal
@@ -34,7 +34,8 @@ plant, water, wait and harvest rhythm.
 The apartment's existing practice shelf gets two small clay pots and growing
 foliage using licensed Sketchfab plant models. A Grow garden button
 in the apartment panel opens the station, with each pot's strain, remaining
-wait and available actions. It uses the existing farm work clips. The station
+wait and available actions. It uses the existing farm work clips and shared procedural soil, water and
+harvest sounds. The station
 adds no lights and keeps all activity in the apartment. No new dialogue is needed. Downloaded models are credited and reproduced by
 the import script.
 
@@ -44,3 +45,11 @@ Preserve adult save data across a teen-tier load; the teen client cannot use it.
 
 Verify the pure transitions, rejected attempts, cap behavior, save round-trip,
 adult/teen entry, reload and low-tier apartment rendering.
+
+## Model detail
+
+The original Sketchfab downloads are archived on `original-assets` under
+`home-grow/`. The young plant uses the complete source geometry. The mature
+plant uses its optimized model on Performance when the camera is at least
+3 meters away; close views and the Balanced and Realistic presets use the
+full source geometry with 2K textures.

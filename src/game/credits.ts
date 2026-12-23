@@ -153,7 +153,8 @@ export const CREDITS: readonly {
         author: "Zbrojmistrz (Sketchfab)",
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/ea31a5768c06457ea2fd67c3eb3458b8",
-        usedFor: "Private apartment grow station mature plant, optimized.",
+        usedFor:
+          "Private apartment grow station mature plant, optimized and full-detail variants.",
       },
       {
         title: "Wisteria Flowers",

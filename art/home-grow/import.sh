@@ -12,3 +12,5 @@ bash scripts/with-env.sh python3 -I art/lib/blender/acquire.py fetch \
   sketchfab:ea31a5768c06457ea2fd67c3eb3458b8 "$tmp_dir/mature"
 npx -y @gltf-transform/cli@4.5.1 optimize "$tmp_dir/mature/scene.gltf" public/models/home-grow/cannabis-mature.glb \
   --compress meshopt --texture-compress webp --texture-size 512 --simplify-ratio 0.3 --simplify-error 0.01
+npx -y @gltf-transform/cli@4.5.1 optimize "$tmp_dir/mature/scene.gltf" public/models/home-grow/cannabis-mature-hq.glb \
+  --compress meshopt --texture-compress webp --texture-size 2048 --simplify false
