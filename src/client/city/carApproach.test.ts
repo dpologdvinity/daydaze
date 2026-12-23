@@ -146,3 +146,19 @@ test("stopCarApproach resets approaching flag", () => {
   stopCarApproach();
   assert.equal(driving.approaching, false);
 });
+
+test("advanceCarApproach ends when the final waypoint is reached", () => {
+  driving.approaching = true;
+  const waypoints: Vec2[] = [[0, 10]];
+  const approach = { waypoints, target: waypoints[0] };
+  const walker: Pick<Walker, "pos" | "target"> = {
+    pos: [0, 10],
+    target: null,
+  };
+  assert.equal(
+    advanceCarApproach(walker, approach, () => {}),
+    false,
+  );
+  assert.equal(driving.approaching, false);
+  assert.equal(approach.waypoints.length, 0);
+});

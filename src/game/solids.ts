@@ -669,10 +669,6 @@ export function autoSitCandidate(
 }
 
 /**
- * Pushes a circle overlapping solid geometry in `[feetY + KNEE_HEIGHT,
- * feetY + BODY_HEIGHT]` out to the nearest clear edge within 2 m.
- * Returns the original `[x, z]` if no clear position exists within 2 m.
-/**
  * Writes unstick recovery coordinates into caller-owned `out` (`x`, `z`) with
  * zero allocations. Leaves `(x, z)` unchanged when clear or past 2 m.
  */

@@ -367,4 +367,77 @@ describe("unstickFromSolids", () => {
     assert.ok(Math.abs(uz) < EPS);
     assert.ok(Math.hypot(ux - 0.3, uz - 0) <= 2);
   });
+
+  it("leaves position unchanged when clear or trapped further than 2 m", () => {
+    assert.deepEqual(unstickFromSolids([], [], 1, 2, 0, BODY_RADIUS), [1, 2]);
+    const big = boxSolid("big", 0, 0, 5, 5, { topY: 3 });
+    assert.deepEqual(
+      unstickFromSolids([big], [], 0, 0, 0, BODY_RADIUS),
+      [0, 0],
+    );
+  });
+});
+
+describe("edge cases for query, MTV, and climb landing", () => {
+  it("handles non-finite query inputs and invalid circle radii safely", () => {
+    const crate = boxSolid("crate", 0, 0, 1, 1, { topY: 1 });
+    const out: SolidVolume[] = [];
+    assert.equal(queryNearbySolids([crate], [], Number.NaN, 0, 1, out), 0);
+    const mtv = { x: 0, z: 0, depth: 0 };
+    assert.equal(circleVsSolidMtv(0, 0, 0, crate, mtv), false);
+    assert.equal(
+      circleVsSolidMtv(Number.POSITIVE_INFINITY, 0, 0.3, crate, mtv),
+      false,
+    );
+  });
+
+  it("resolves exact polygon boundary overlap and empty polygon safely", () => {
+    const mtv = { x: 0, z: 0, depth: 0 };
+    const emptyPoly: SolidVolume = {
+      id: "empty-poly",
+      shape: { kind: "poly", points: [] },
+      baseY: 0,
+      topY: 1,
+      role: "solid",
+      climbable: false,
+    };
+    assert.equal(circleVsSolidMtv(0, 0, 0.3, emptyPoly, mtv), false);
+    const square: SolidVolume = {
+      id: "sq-poly",
+      shape: {
+        kind: "poly",
+        points: [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ],
+      },
+      baseY: 0,
+      topY: 0.9,
+      role: "solid",
+      climbable: true,
+    };
+    // Center sitting right on an edge -> distSq < DIST_SQ_EPS fallback
+    assert.equal(circleVsSolidMtv(1, 0, BODY_RADIUS, square, mtv), true);
+    assert.equal(mtv.depth, BODY_RADIUS);
+    // Climb landing onto polygon and cylinder shapes
+    const polyClimb = climbTarget([square], [], 0, -1.35, 0, 0, BODY_RADIUS);
+    assert.equal(polyClimb?.solid.id, "sq-poly");
+    assert.equal(polyClimb?.landing[1], 0.9);
+    const cyl: SolidVolume = {
+      id: "barrel",
+      shape: { kind: "cylinder", cx: 0, cz: 1.2, r: 0.5 },
+      baseY: 0,
+      topY: 0.95,
+      role: "solid",
+      climbable: true,
+    };
+    const cylClimb = climbTarget([cyl], [], 0, 0.3, 0, 0, BODY_RADIUS);
+    assert.equal(cylClimb?.solid.id, "barrel");
+    assert.equal(cylClimb?.landing[1], 0.95);
+    // Player center inside climbable solid falls back to direction toward center
+    const insideClimb = climbTarget([square], [], 0, -0.5, 0, 0, BODY_RADIUS);
+    assert.equal(insideClimb?.solid.id, "sq-poly");
+  });
 });

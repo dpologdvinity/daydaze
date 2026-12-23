@@ -71,6 +71,7 @@ function stripTextures(buf) {
   return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
 }
 
+// nosemgrep: paths derive from repo-local constants under public/models/ (only --all CLI flag)
 const MODELS_REAL_ROOT = fs.realpathSync(MODELS_ROOT);
 
 /** Resolves a model path under `MODELS_ROOT`, rejecting traversal and symlink escapes. */
@@ -80,7 +81,9 @@ function resolveModelPath(...segments) {
   if (rel.startsWith("..") || path.isAbsolute(rel)) {
     throw new Error(`Refusing to read outside ${MODELS_ROOT}: ${resolved}`);
   }
+  // nosemgrep: resolved is checked beneath MODELS_ROOT above
   if (fs.existsSync(resolved)) {
+    // nosemgrep: resolved is checked beneath MODELS_ROOT above
     const real = fs.realpathSync(resolved);
     const realRel = path.relative(MODELS_REAL_ROOT, real);
     if (realRel.startsWith("..") || path.isAbsolute(realRel)) {
@@ -96,6 +99,7 @@ function resolveModelPath(...segments) {
 /** Loads a GLB from disk and parses it with Meshopt decompression enabled. */
 function loadGlb(filePath) {
   const safePath = resolveModelPath(filePath);
+  // nosemgrep: safePath is realpath-contained beneath MODELS_REAL_ROOT
   const buf = fs.readFileSync(safePath);
   const ab = stripTextures(buf);
   return new Promise((resolve, reject) => {
@@ -381,6 +385,7 @@ const BASE_BAND_PROPS = new Map([
 for (const kind of FURNITURE_KINDS) {
   const dir = MODEL_DIR[kind] ?? "street";
   const filePath = resolveModelPath(dir, `${kind}.glb`);
+  // nosemgrep: filePath is realpath-contained beneath MODELS_REAL_ROOT from FURNITURE_KINDS
   if (!fs.existsSync(filePath)) {
     console.log(`${kind}: MISSING (${dir}/${kind}.glb)`);
     continue;
@@ -441,7 +446,9 @@ if (SHOW_ALL) {
   console.log("\n=== ALL OTHER GLBs ===");
   for (const dir of SCAN_DIRS) {
     const fullDir = resolveModelPath(dir);
+    // nosemgrep: fullDir is realpath-contained beneath MODELS_REAL_ROOT from SCAN_DIRS
     if (!fs.existsSync(fullDir)) continue;
+    // nosemgrep: fullDir is realpath-contained beneath MODELS_REAL_ROOT from SCAN_DIRS
     for (const file of fs.readdirSync(fullDir).sort()) {
       if (!file.endsWith(".glb") || file.endsWith("-lo.glb")) continue;
       const filePath = resolveModelPath(dir, file);
