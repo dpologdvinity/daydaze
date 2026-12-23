@@ -1,8 +1,14 @@
 // Crafting spends materials only on an affordable, completed workbench run.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
+import {
+  createDefaultSave,
+  loadSave,
+  serializeSave,
+  adoptStoredSave,
+} from "./save.ts";
 import { cleanPot, GLAZES, TARGETS, type FiredPot } from "./pottery.ts";
+import { scorePrize, applyPrize } from "./progression/activities.ts";
 import {
   beginCraft,
   finishCraft,
@@ -146,4 +152,35 @@ test("a ceramic receipt consumes the original selected piece and never another p
   assert.deepEqual(retry.pots, [other]);
   assert.equal(retry.garden.produce.sunflower, 1);
   assert.equal(mergeCraftSave(a, b.crafts), a);
+});
+
+test("two guest tabs keep both accepted craft prizes", () => {
+  const base = createDefaultSave("Guest");
+  base.farm.groceries.wheat = 4;
+  const craft = (id: string) => {
+    const run = beginCraft(base, "straw-charm", null, 100, id);
+    assert.ok(run);
+    const done = finishCraft(base, run, 3100);
+    assert.ok(done.crafts.last);
+    const prize = scorePrize(
+      done,
+      "crafting",
+      done.crafts.last.score,
+      Date.now(),
+    );
+    assert.ok(prize);
+    return applyPrize(done, "crafting", prize);
+  };
+  const a = craft("a");
+  const b = craft("b");
+  const merged = adoptStoredSave(a, serializeSave(b), base.name);
+  assert.ok(merged);
+  assert.equal(merged.crafts.records["straw-charm"]?.owned, 2);
+  assert.equal(merged.farm.groceries.wheat, 0);
+  assert.ok(merged.progression.xp.hustle > a.progression.xp.hustle);
+  assert.ok(merged.coins > a.coins);
+  assert.equal(
+    adoptStoredSave(a, serializeSave(merged), base.name)?.progression.xp.hustle,
+    merged.progression.xp.hustle,
+  );
 });

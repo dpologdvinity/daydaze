@@ -144,11 +144,12 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
   hobbiesOnly: boolean,
 ): T {
   if (hobbiesOnly) return mergeHobbyRecords(stored, incoming);
+  const merged = mergeHobbyRecords(incoming, stored);
   if (
-    !missingCookingRuns(stored.cooking, incoming.cooking) &&
-    !missingCraftRuns(stored.crafts, incoming.crafts)
+    !missingCookingRuns(stored.cooking, merged.cooking) &&
+    !missingCraftRuns(stored.crafts, merged.crafts)
   )
-    return mergeHobbyRecords(incoming, stored);
+    return merged;
   const base = {
     ...incoming,
     cooking: stored.cooking,
@@ -159,4 +160,40 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
     garden: { ...incoming.garden, produce: stored.garden.produce },
   };
   return mergeHobbyRecords(mergeHobbyRecords(base, stored), incoming);
+}
+
+/** The completion receipts in a validated journal are the scored activities
+ * eligible for a server award. The server records each ID with the same write. */
+export type HobbyScoreReceipt = {
+  id: string;
+  game: "pet-show" | "home-cooking" | "crafting";
+  practice?: true;
+  score: number;
+  sequence: number;
+};
+export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
+  return [
+    ...(save.pet?.training.showHistory ?? []).map(
+      (entry): HobbyScoreReceipt => ({ ...entry, game: "pet-show" }),
+    ),
+    ...(save.cooking.history ?? []).map((entry): HobbyScoreReceipt => ({
+      ...entry,
+      game: "home-cooking",
+      ...(entry.recipe === "practice" ? { practice: true } : {}),
+    })),
+    ...(save.crafts.history ?? []).map((entry): HobbyScoreReceipt => ({
+      ...entry,
+      game: "crafting",
+      ...(entry.recipe === "paper-star" ? { practice: true } : {}),
+    })),
+  ];
+}
+
+export function freeHobbyPractices(
+  save: HobbyRecords,
+): Set<HobbyScoreReceipt["game"]> {
+  const practiced = new Set<HobbyScoreReceipt["game"]>();
+  if (save.cooking.records.practice) practiced.add("home-cooking");
+  if (save.crafts.records["paper-star"]) practiced.add("crafting");
+  return practiced;
 }

@@ -91,7 +91,7 @@ export async function signIn(
         ? { ...s.progression, xp: progression.xp, title: progression.title }
         : s.progression,
     }));
-  }
+  } else onSave((s) => ({ ...s, name: me.name }));
   const trimmed =
     up.ok &&
     LADDERS.some((l) => save.progression.xp[l] > up.value.progression.xp[l]);

@@ -13,8 +13,7 @@ import {
 } from "../../../game/progression/activities.ts";
 import type { SaveV1 } from "../../../game/save.ts";
 import { holdItem } from "../../food/store.ts";
-import { reportScore, type Adopt } from "../../net/progress.ts";
-import { postPrize, prizeDesk } from "../../ui/prizeDesk.ts";
+import { postPrize } from "../../ui/prizeDesk.ts";
 
 type Pending = { run: CookingRun; prize: ScoredPrize | null };
 
@@ -22,7 +21,6 @@ export function useCooking(
   save: SaveV1,
   latest: RefObject<SaveV1>,
   setSave: (change: (save: SaveV1) => SaveV1) => void,
-  adoptProgress: Adopt,
 ): (run: CookingRun) => void {
   const pending = useRef<Pending | null>(null);
   const complete = useCallback(
@@ -56,14 +54,7 @@ export function useCooking(
     if (completion.prize) {
       const { prize, daily, xp } = completion.prize;
       postPrize(prize, daily, xp);
-      void reportScore(
-        "home-cooking",
-        completion.run.score,
-        prizeDesk.get().at,
-        adoptProgress,
-        completion.run.id,
-      );
     }
-  }, [save.cooking.last, adoptProgress]);
+  }, [save.cooking.last]);
   return complete;
 }
