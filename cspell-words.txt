@@ -33,6 +33,7 @@ Dimaculangan
 Dumont
 Dyipni
 Eliseevsky
+Erics
 Fabi
 Ferreira
 Garip
@@ -120,6 +121,7 @@ Siitonen
 Slinc
 Soler
 Sosna
+Soundschmiede
 Stuffin
 Sulat
 TONGAU
@@ -200,6 +202,7 @@ arpeggiator
 arrowleft
 arroz
 artjoms
+artur
 asado
 assetfactory
 atihan
@@ -484,6 +487,7 @@ dasy
 datablock
 davide
 davidtest
+davjanus
 daydaze
 daydaze's
 deadzone
@@ -561,6 +565,7 @@ enkarra
 enredo
 ensaymada
 envrc
+eqavox
 esac
 especiales
 estong
@@ -867,6 +872,7 @@ kutsinta
 kuya
 kwnet
 kylie
+kywr
 l'oignon
 labada
 lages
@@ -969,6 +975,7 @@ mdma
 mednios
 medscape
 meep
+megahope
 megaman
 megame
 melas
