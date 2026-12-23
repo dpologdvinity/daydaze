@@ -678,6 +678,27 @@ test("unmapped doll and closet assets run the avatar smoke set when smoke is on"
   );
 });
 
+test("editing playwright.yml runs a bounded smoke set when smoke is on", () => {
+  const map: TestMapEntry[] = Array.from({ length: 20 }, (_, i) => ({
+    title: `t${String(i).padStart(2, "0")}`,
+    files: Array.from({ length: i + 1 }, (_, j) => `src/game/m${j}.ts`),
+  }));
+  const pick = selectTests(
+    [".github/workflows/playwright.yml"],
+    map,
+    none,
+    false,
+    { smoke: true },
+  );
+  assert.equal(pick.kind, "some");
+  assert.equal(pick.kind === "some" ? pick.titles.length : 0, 10);
+  // without smoke opt-in, still falls back to all
+  assert.equal(
+    selectTests([".github/workflows/playwright.yml"], map, none, false).kind,
+    "all",
+  );
+});
+
 test("broad avatar, look, and net changes run their bounded smoke sets instead of the full suite", () => {
   const map: TestMapEntry[] = Array.from({ length: 40 }, (_, i) => ({
     title: `t${String(i).padStart(2, "0")}`,
