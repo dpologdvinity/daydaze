@@ -496,7 +496,7 @@ def _maps(material):
 def _pixels(img, size=1024):
     """An image's RGBA texels, top row last, shrunk to at most `size` square
     (the client loads hair at 1024 px, and greying a 4K atlas takes minutes)."""
-    if max(img.size) > size:
+    if size is not None and max(img.size) > size:
         w, h = img.size
         img.scale(max(1, w * size // max(w, h)), max(1, h * size // max(w, h)))
     w, h = img.size
@@ -573,7 +573,7 @@ def load(src, opts):
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
             pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm))
-    images = {id(i): _pixels(i) for p in pieces for i in (p[3], p[6]) if i is not None}
+    images = {id(i): _pixels(i, None if opts.get("original_maps") else 1024) for p in pieces for i in (p[3], p[6]) if i is not None}
     for i in opaque:
         images[i][..., 3] = 1.0
     pieces = [
@@ -715,7 +715,13 @@ def build_style(ctx, sid, opts):
         if key not in mat_of:
             mname = f"hair_{sid}_cap" if cap else f"hair_{sid}" + (f"_{len(materials)}" if materials else "")
             if px is not None:
-                img = grey_atlas(px, mname)
+                if opts.get("original_maps"):
+                    height, width = px.shape[:2]
+                    img = bpy.data.images.new(mname, width, height, alpha=True)
+                    img.pixels.foreach_set(px.ravel())
+                    img.pack()
+                else:
+                    img = grey_atlas(px, mname)
                 # a kept texture cuts out only where its source has alpha: an
                 # opaque sculpt stays opaque (no cut-out edge, no strand shine)
                 alpha = not cap and (not opts.get("textures") or bool((px[..., 3] < 0.99).any()))
