@@ -3,8 +3,11 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { SIGNAL } from "../../game/city/furniture.ts";
+import { MIN_HIT_SPEED } from "../../game/city/carHits.ts";
+import { ROAD_HEIGHT } from "../../game/city/ground.ts";
 import { clockSynced, wallSeconds } from "../../game/clock.ts";
 import { advance, TICK_HZ } from "../../game/driving/fixedStep.ts";
+import { applySupportMotion } from "../../game/walker.ts";
 import {
   carPose,
   createTraffic,
@@ -34,7 +37,7 @@ import { taxiCab } from "./taxiStore.ts";
 import { stepSession } from "../../game/speedway/session.ts";
 import { driving } from "../world/driving.ts";
 import { setData } from "../world/dataset.ts";
-import { FIXED_PAINT } from "../../game/driving/bodies.ts";
+import { FIXED_PAINT, type BodyKey } from "../../game/driving/bodies.ts";
 import {
   BODY_WHEELS,
   JEEPNEY_WHEELS,
@@ -58,6 +61,11 @@ import { wheelMatrix } from "./wheelPlacement.ts";
 import { pursuer } from "./PlayerPursuit.tsx";
 import { useCrashVisuals } from "./crashVisuals.ts";
 import { streetHits } from "./streetHits.ts";
+import {
+  clearTrafficSolids,
+  setTrafficSolids,
+  type TrafficCarSolidInput,
+} from "./carSolidStore.ts";
 import { onlineSession } from "../net/session.ts";
 import { isOffFootAction } from "../../game/peerAction.ts";
 
@@ -67,6 +75,10 @@ const HALT_RANGE = 12;
 
 /** Remote players the cars brake for: a room seats 60 (server/src/roomCore.ts). */
 const REMOTE_SEATS = 60;
+/** Radius (m) around the player within which halted/slow traffic publishes solids. */
+const TRAFFIC_SOLID_RANGE = 25;
+/** Skip support carry when a car jumps farther than this in one frame (reconcile/wrap). */
+const MAX_CARRY_STEP = 5;
 
 /**
  * Moving traffic and the junction lights. The cars come from the pure
@@ -253,6 +265,28 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     }),
     [count],
   );
+  // Preallocated scratch slots for slow/halted traffic solids and per-car
+  // previous positions for moving-support carry/knock-off (zero allocs/frame).
+  const trafficSolidSlots = useMemo(
+    () =>
+      Array.from({ length: count + 1 }, (_, i) => ({
+        id: `traffic-${i}`,
+        x: 0,
+        z: 0,
+        yaw: 0,
+        body: "sedan" as BodyKey | "jeepney",
+        baseY: ROAD_HEIGHT,
+      })),
+    [count],
+  );
+  const trafficScratch = useMemo<TrafficCarSolidInput[]>(() => [], []);
+  const prevCarPos = useMemo(
+    () => ({
+      x: new Float64Array(count + 1).fill(Number.NaN),
+      z: new Float64Array(count + 1).fill(Number.NaN),
+    }),
+    [count],
+  );
   // `?debug=1` publishes the cars near the player as data-traffic-probe
   // ("x,z,yaw,speed,kind" each (c a body, j a jeepney), ";" between), for the screenshot script to find a
   // car to photograph; off by default, so the frame loop allocates nothing
@@ -425,6 +459,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
 
   useEffect(
     () => () => {
+      clearTrafficSolids();
       for (const mesh of Object.values(meshes)) {
         [mesh.material].flat().forEach((mat) => mat.dispose());
         mesh.dispose();
@@ -516,6 +551,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     // client and must not move the lights
     if (city) city.fleet = awaitingFleet ? null : traffic;
     const alpha = advance(clock.current, dt, () => {
+      setTrafficSolids(trafficScratch);
       if (city) {
         here.current[0] = city.car.position[0];
         here.current[1] = city.car.position[1];
@@ -609,10 +645,49 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     }
     let jeepCount = 0;
     let probe = "";
+    trafficScratch.length = 0;
+    let activeSupport = player.walk.grounded ? player.walk.supportId : null;
     for (let i = 0; i < traffic.cars.length; i++) {
       const car = traffic.cars[i];
       carPose(car, pose);
       const wheelSlot = car === cab ? count : car.id;
+      if (wheelSlot < trafficSolidSlots.length) {
+        const px = prevCarPos.x[wheelSlot];
+        const pz = prevCarPos.z[wheelSlot];
+        prevCarPos.x[wheelSlot] = pose.x;
+        prevCarPos.z[wheelSlot] = pose.z;
+        if (
+          !Number.isNaN(px) &&
+          !awaitingFleet &&
+          !HIDE_FOR_SHOT &&
+          activeSupport !== null
+        ) {
+          const dx = pose.x - px;
+          const dz = pose.z - pz;
+          if (Math.hypot(dx, dz) <= MAX_CARRY_STEP) {
+            const slotId = trafficSolidSlots[wheelSlot].id;
+            if (
+              activeSupport === slotId ||
+              (activeSupport.startsWith(slotId) &&
+                activeSupport.charCodeAt(slotId.length) === 45)
+            ) {
+              const { knockedOff } = applySupportMotion(
+                player.walk,
+                activeSupport,
+                dx,
+                dz,
+                Math.abs(car.speed),
+              );
+              if (!knockedOff) {
+                player.pos.x += dx;
+                player.pos.z += dz;
+                player.before.pos = player.walk.pos;
+              }
+              activeSupport = null;
+            }
+          }
+        }
+      }
       // the wheels keep rolling and steering out of sight, so a car coming
       // into range is not at a standstill with its wheels askew
       let travel = 0;
@@ -636,6 +711,20 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
       if (probing && distance < 60)
         probe += `${pose.x.toFixed(1)},${pose.z.toFixed(1)},${pose.yaw.toFixed(2)},${car.speed.toFixed(1)},${car.body ? "c" : "j"};`;
       if (awaitingFleet || distance > drawRange) continue;
+      if (
+        !HIDE_FOR_SHOT &&
+        distance <= TRAFFIC_SOLID_RANGE &&
+        Math.abs(car.speed) < MIN_HIT_SPEED &&
+        wheelSlot < trafficSolidSlots.length
+      ) {
+        const solidSlot = trafficSolidSlots[wheelSlot];
+        solidSlot.x = pose.x;
+        solidSlot.z = pose.z;
+        solidSlot.yaw = pose.yaw;
+        solidSlot.body = car.body ?? "jeepney";
+        solidSlot.baseY = ROAD_HEIGHT;
+        trafficScratch.push(solidSlot);
+      }
       const crash = car.crash;
       if (crash && (crash.hold > 0 || crash.damage >= 0.05)) {
         crashVisuals.put(
@@ -693,6 +782,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         placePart(lamps, slot * PER_VEHICLE + k, lx, ly, lz, 1, 1, 1);
       }
     }
+    setTrafficSolids(trafficScratch);
     if (city) {
       // Three collision points cover the bus's full length for your own car.
       const bus = busMotion.pose;

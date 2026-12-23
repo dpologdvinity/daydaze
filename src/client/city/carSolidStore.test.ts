@@ -91,3 +91,28 @@ test("combines player parked car and dynamic traffic solids", () => {
   setPlayerParkedCar(null);
   assert.equal(collectDynamicSolids(out), 0);
 });
+
+test("setTrafficSolids replaces IDs cleanly and clears on empty array", () => {
+  const out: SolidVolume[] = [];
+  setPlayerParkedCar(null);
+
+  setTrafficSolids([
+    { id: "traffic-2", x: 1, z: 2, yaw: 0, body: "jeepney" },
+    { id: "traffic-5", x: 10, z: 2, yaw: 0, body: "sedan" },
+  ]);
+  assert.equal(collectDynamicSolids(out), 4);
+  assert.equal(out[0].id, "traffic-2");
+  assert.equal(out[1].id, "traffic-5-hood");
+
+  // Drop car 2; only car 5 remains and old slots are not leaked
+  setTrafficSolids([{ id: "traffic-5", x: 10, z: 2, yaw: 0, body: "sedan" }]);
+  assert.equal(collectDynamicSolids(out), 3);
+  assert.deepEqual(
+    out.map((s) => s.id),
+    ["traffic-5-hood", "traffic-5-cabin", "traffic-5-trunk"],
+  );
+
+  // Empty array clears all traffic solids
+  setTrafficSolids([]);
+  assert.equal(collectDynamicSolids(out), 0);
+});

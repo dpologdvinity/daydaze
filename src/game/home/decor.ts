@@ -2,9 +2,11 @@
 // Pure data and rules; the room renders whatever these functions return.
 
 import { ARTWORKS, type ArtGroup, type ArtworkId } from "../artworks.ts";
+import type { SolidVolume } from "../solids.ts";
 import { isOneOf, typedKeys } from "../typed.ts";
 
 export const HOME_GRID = { columns: 8, rows: 6 } as const;
+const HOME_GRID_ORIGIN: readonly [number, number] = [-4, -3];
 
 /** Back-wall columns the window (and its curtains) covers: nothing hangs there. */
 export const WINDOW_COLUMNS: readonly number[] = [1, 2, 3];
@@ -424,4 +426,114 @@ export function validateFurniture(value: unknown): Furniture[] {
     if (fits(kept, -1, piece)) kept.push(piece);
   }
   return kept;
+}
+
+type FurnitureSolidSpec = {
+  readonly topY: number;
+  readonly climbable: boolean;
+  readonly backTopY?: number;
+  readonly backThickness?: number;
+};
+
+// Measured solid heights (meters) for floor-standing apartment furniture.
+// Flat rugs, lamps, and wall hangings are intentionally omitted.
+const FURNITURE_SOLID_SPECS: Readonly<
+  Partial<Record<FurnitureId, FurnitureSolidSpec>>
+> = {
+  sofa: { topY: 0.46, climbable: true, backTopY: 0.88, backThickness: 0.16 },
+  "sofa-small": {
+    topY: 0.46,
+    climbable: true,
+    backTopY: 0.88,
+    backThickness: 0.16,
+  },
+  "sofa-corner": { topY: 0.46, climbable: true },
+  armchair: {
+    topY: 0.48,
+    climbable: true,
+    backTopY: 0.86,
+    backThickness: 0.14,
+  },
+  bed: { topY: 0.55, climbable: true },
+  "bed-single": { topY: 0.55, climbable: true },
+  table: { topY: 0.75, climbable: true },
+  "table-small": { topY: 0.65, climbable: true },
+  "coffee-table": { topY: 0.45, climbable: true },
+  desk: { topY: 0.75, climbable: true },
+  "office-chair": { topY: 0.48, climbable: true },
+  stool: { topY: 0.6, climbable: true },
+  nightstand: { topY: 0.6, climbable: true },
+  drawer: { topY: 0.9, climbable: true },
+  tv: { topY: 0.7, climbable: true },
+  "tv-flat": { topY: 0.95, climbable: true },
+  bookshelf: { topY: 1.8, climbable: false },
+  fireplace: { topY: 2.2, climbable: false },
+  closet: { topY: 1.9, climbable: false },
+  fridge: { topY: 1.9, climbable: false },
+  oven: { topY: 0.9, climbable: true },
+  "kitchen-sink": { topY: 0.9, climbable: true },
+  "kitchen-cabinet": { topY: 0.9, climbable: true },
+  bathtub: { topY: 0.62, climbable: true },
+  shower: { topY: 2.0, climbable: false },
+  toilet: { topY: 0.78, climbable: false },
+  sink: { topY: 0.85, climbable: false },
+  washer: { topY: 0.88, climbable: true },
+  mirror: { topY: 1.4, climbable: false },
+  plant: { topY: 1.0, climbable: false },
+  "plant-tall": { topY: 1.4, climbable: false },
+  vase: { topY: 0.45, climbable: false },
+  trash: { topY: 0.5, climbable: false },
+};
+
+/**
+ * Builds 3D solid volumes for placed apartment furniture with measured top
+ * heights (tables 0.75 m, coffee table 0.45 m, beds 0.55 m, sofas 0.46 m plus
+ * non-climbable backrests, tall shelves/appliances non-climbable). Rugs,
+ * lamps, and wall hangings are skipped.
+ */
+export function homeSolids(furniture: readonly Furniture[]): SolidVolume[] {
+  const out: SolidVolume[] = [];
+  for (let i = 0; i < furniture.length; i++) {
+    const item = furniture[i];
+    const catalog = FURNITURE_CATALOG[item.id];
+    if (catalog.wall) continue;
+    const spec = FURNITURE_SOLID_SPECS[item.id];
+    if (!spec) continue;
+    const size = footprint(item.id, item.rotation);
+    const cx = HOME_GRID_ORIGIN[0] + item.cell[0] + size.w / 2;
+    const cz = HOME_GRID_ORIGIN[1] + item.cell[1] + size.d / 2;
+    const yaw = (item.rotation * Math.PI) / 2;
+    // Matches the 0.92 model fit scale used in Apartment.tsx.
+    const hx = catalog.width * 0.46;
+    const hz = catalog.depth * 0.46;
+    const id = `home-${item.id}-${i}`;
+    out.push({
+      id,
+      shape: { kind: "obb", cx, cz, hx, hz, yaw },
+      baseY: 0,
+      topY: spec.topY,
+      role: "solid",
+      climbable: spec.climbable,
+    });
+    if (spec.backTopY !== undefined && spec.backThickness !== undefined) {
+      const backHz = spec.backThickness / 2;
+      const offset = hz - backHz;
+      out.push({
+        id: `${id}-back`,
+        shape: {
+          kind: "obb",
+          cx: cx - Math.sin(yaw) * offset,
+          cz: cz - Math.cos(yaw) * offset,
+          hx,
+          hz: backHz,
+          yaw,
+        },
+        baseY: 0,
+        topY: spec.backTopY,
+        role: "solid",
+        climbable: false,
+      });
+    }
+  }
+  return out;
 }

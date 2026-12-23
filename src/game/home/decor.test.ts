@@ -7,6 +7,7 @@ import {
   FURNITURE_CATALOG,
   FURNITURE_IDS,
   HOME_GRID,
+  homeSolids,
   lookGroups,
   moveFurniture,
   printArtwork,
@@ -265,4 +266,63 @@ test("look groups cover every look once, drawn looks first and ungrouped", () =>
     }
   // a piece with a handful of looks stays one plain list
   assert.equal(lookGroups("sofa").length, 1);
+});
+
+test("homeSolids builds measured heights, sofa backrest, and skips rugs, lamps, and wall items", () => {
+  const layout: Furniture[] = [
+    { id: "rug", cell: [0, 0], rotation: 0 },
+    { id: "rug-round", cell: [4, 0], rotation: 0 },
+    { id: "lamp", cell: [7, 0], rotation: 0 },
+    { id: "lamp-desk", cell: [7, 1], rotation: 0 },
+    { id: "wall-art", cell: [4, 0], rotation: 0 },
+    { id: "table", cell: [0, 0], rotation: 0 },
+    { id: "coffee-table", cell: [2, 0], rotation: 0 },
+    { id: "bed", cell: [3, 0], rotation: 0 },
+    { id: "bookshelf", cell: [5, 0], rotation: 0 },
+    { id: "desk", cell: [0, 3], rotation: 0 },
+    { id: "sofa", cell: [0, 5], rotation: 0 },
+  ];
+  const solids = homeSolids(layout);
+  const byId = new Map(solids.map((s) => [s.id, s]));
+
+  // Skipped decor
+  for (const skip of ["rug", "rug-round", "lamp", "lamp-desk", "wall-art"]) {
+    assert.equal(
+      solids.some((s) => s.id.includes(skip)),
+      false,
+      `${skip} should be skipped`,
+    );
+  }
+
+  assert.equal(byId.get("home-table-5")?.topY, 0.75);
+  assert.equal(byId.get("home-table-5")?.climbable, true);
+  assert.equal(byId.get("home-coffee-table-6")?.topY, 0.45);
+  assert.equal(byId.get("home-bed-7")?.topY, 0.55);
+  assert.equal(byId.get("home-bed-7")?.climbable, true);
+  assert.equal(byId.get("home-bookshelf-8")?.topY, 1.8);
+  assert.equal(byId.get("home-bookshelf-8")?.climbable, false);
+  assert.equal(byId.get("home-desk-9")?.topY, 0.75);
+
+  // Sofa has climbable cushion at 0.46 m and non-climbable backrest at rear (-z for rotation 0)
+  const cushion = byId.get("home-sofa-10");
+  const back = byId.get("home-sofa-10-back");
+  assert.ok(cushion && back);
+  assert.equal(cushion.topY, 0.46);
+  assert.equal(cushion.climbable, true);
+  assert.equal(back.climbable, false);
+  assert.ok(back.topY > cushion.topY);
+  assert.equal(cushion.shape.kind, "obb");
+  assert.equal(back.shape.kind, "obb");
+  assert.ok(back.shape.cz < cushion.shape.cz);
+  assert.ok(back.shape.hz < cushion.shape.hz);
+
+  // Rotating sofa to rotation 1 (facing +x) places backrest on -x side
+  const rotated = homeSolids([{ id: "sofa", cell: [0, 0], rotation: 1 }]);
+  const rotCushion = rotated.find((s) => s.id === "home-sofa-0");
+  const rotBack = rotated.find((s) => s.id === "home-sofa-0-back");
+  assert.ok(rotCushion && rotBack);
+  assert.equal(rotCushion.shape.kind, "obb");
+  assert.equal(rotBack.shape.kind, "obb");
+  assert.ok(rotBack.shape.cx < rotCushion.shape.cx);
+  assert.ok(Math.abs(rotBack.shape.cz - rotCushion.shape.cz) < 1e-9);
 });

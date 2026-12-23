@@ -27,6 +27,10 @@ export const SIM_STEP = 1 / SIM_HZ;
 export const JUMP_VY = 5.1;
 /** Downward acceleration in m/s² for jumping and falling. */
 export const GRAVITY = 20;
+/** Moving support speed (m/s) at or above which a standing walker is knocked off. */
+export const SUPPORT_KNOCKOFF_SPEED = 3;
+/** Minimum upward velocity (m/s) applied when knocked off a fast-moving support. */
+export const SUPPORT_KNOCKOFF_VY = 1.5;
 
 const CLIMB_MIN_DURATION = 0.3;
 const CLIMB_MAX_DURATION = 0.45;
@@ -105,6 +109,32 @@ export function createWalker(spawn: Spawn): Walker {
 export function markSeatExit(walker: Walker, seatId: string): void {
   walker.lastSeatId = seatId;
   walker.seatExitCooldown = SEAT_EXIT_GRACE;
+}
+
+/**
+ * Applies horizontal motion `(dx, dz)` from a moving support solid identified
+ * by `id` when the walker is grounded on it. Below `SUPPORT_KNOCKOFF_SPEED`
+ * the walker rides along; at or above it she detaches with a small upward
+ * impulse so she drops off instead of floating in midair.
+ */
+export function applySupportMotion(
+  walker: Walker,
+  id: string,
+  dx: number,
+  dz: number,
+  speed: number,
+): { knockedOff: boolean } {
+  if (!walker.grounded || walker.supportId !== id) {
+    return { knockedOff: false };
+  }
+  if (Math.abs(speed) >= SUPPORT_KNOCKOFF_SPEED) {
+    walker.grounded = false;
+    walker.supportId = null;
+    walker.vy = Math.max(walker.vy, SUPPORT_KNOCKOFF_VY);
+    return { knockedOff: true };
+  }
+  walker.pos = [walker.pos[0] + dx, walker.pos[1] + dz];
+  return { knockedOff: false };
 }
 
 /** Sends a click on the floor to the walker as a target. */

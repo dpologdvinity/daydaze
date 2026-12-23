@@ -55,7 +55,10 @@ import {
   type Walker,
 } from "../../game/walker.ts";
 import { KNEE_HEIGHT, type SolidVolume } from "../../game/solids.ts";
-import { seatSolidsOf, type Seat } from "../../game/seats.ts";
+import { homeSeats, seatSolidsOf, type Seat } from "../../game/seats.ts";
+import { homeSolids } from "../../game/home/decor.ts";
+import type { HomeSave } from "../../game/home/home.ts";
+import { pieceKey } from "../../game/home/pieceUses.ts";
 import {
   CITY_ALL_SEATS,
   seatBackingSolidOf,
@@ -406,11 +409,13 @@ export function PlayerController({
   onPortal,
   water = null,
   room,
+  home,
 }: {
   editing?: boolean;
   player: Player;
   area: WalkArea;
   room?: RoomId;
+  home?: HomeSave;
   look: Look;
   swim: SwimLook | null;
   body: BodyShape;
@@ -483,17 +488,42 @@ export function PlayerController({
   const waterRef = useRef(water);
   const lastPos = useRef(new THREE.Vector3().copy(player.pos));
 
+  const inCity = area === CITY_AREA;
+  const inApartment = room === "apartment" && !inCity && home !== undefined;
+  const uses3D = inCity || inApartment;
+
+  const apartmentData = useMemo(() => {
+    if (!inApartment || !home) {
+      return {
+        options: null as Step3DOptions | null,
+        seats: new Map<string, Seat>(),
+      };
+    }
+    const standing = carried
+      ? home.furniture.filter((f) => pieceKey(f) !== carried)
+      : home.furniture;
+    const seats = homeSeats(standing);
+    const statics: readonly SolidVolume[] = [
+      ...homeSolids(standing),
+      ...seatSolidsOf(seats),
+    ];
+    return {
+      options: { statics, jumpPressed: false } satisfies Step3DOptions,
+      seats: new Map(seats.map((s) => [s.id, s])),
+    };
+  }, [inApartment, home, carried]);
+
   useEffect(() => {
     liftRef.current = lift;
     waterRef.current = water;
   }, [lift, water]);
 
-  // Space and JUMP_CODES (KeyQ / Slash) jump or climb in the city, even
-  // while walking (WASD / Shift held). Other rooms keep Space for their games.
+  // City accepts Space and JUMP_CODES (KeyQ / Slash). Apartment keeps Space
+  // free for room minigames and uses JUMP_CODES only.
   useEffect(() => {
-    if (area !== CITY_AREA || editing) return;
+    if (!uses3D || editing) return;
     const key = (e: KeyboardEvent) => {
-      const isSpace = e.code === "Space";
+      const isSpace = inCity && e.code === "Space";
       if ((!isSpace && !JUMP_CODES.has(e.code)) || e.repeat) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (driving.session || driving.passenger) return;
@@ -516,7 +546,7 @@ export function PlayerController({
       window.removeEventListener("keydown", key);
       jumpPressed.current = false;
     };
-  }, [area, player, editing]);
+  }, [uses3D, inCity, player, editing]);
   // leaving the room mid-dive must not leave the next one underwater
   useEffect(() => () => submergedView.set({ on: false }), []);
   useFrame((state, rawDt) => {
@@ -605,15 +635,16 @@ export function PlayerController({
     let justJumped = false;
     let quick = 1;
     let wet: WaterState = "dry";
-    const inCity = area === CITY_AREA;
     // Clear step damping and queued jumps after any external placePlayer call,
-    // and snap directly to the destination ground height in the city.
+    // and snap directly to the destination ground height in 3D scenes.
     if (player.placeSeq !== seenPlaceSeq.current) {
       seenPlaceSeq.current = player.placeSeq;
       stepOffsetRef.current = 0;
       jumpPressed.current = false;
-      if (inCity) {
-        const groundY = groundHeightAt(player.walk.pos[0], player.walk.pos[1]);
+      if (uses3D) {
+        const groundY = inCity
+          ? groundHeightAt(player.walk.pos[0], player.walk.pos[1])
+          : 0;
         player.walk.y = groundY;
         player.before.y = groundY;
         player.pos.y = groundY;
@@ -687,11 +718,12 @@ export function PlayerController({
           (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1);
         let movedStep = false;
         let portal: Portal | null = null;
-        if (inCity) {
+        const stepOptions = inCity ? cityStepOptions : apartmentData.options;
+        if (stepOptions) {
           const prevY = player.walk.y;
           const wasGrounded = player.walk.grounded;
           const wasClimbing = player.walk.climb !== null;
-          cityStepOptions.jumpPressed =
+          stepOptions.jumpPressed =
             jumpPressed.current && stateIn(water, player.walk.pos) === "dry";
           jumpPressed.current = false;
           const step3d = stepWalker3D(
@@ -700,19 +732,21 @@ export function PlayerController({
             intent,
             SIM_STEP,
             speedScale,
-            cityStepOptions,
+            stepOptions,
           );
           movedStep = step3d.moved;
           portal = step3d.portal;
           if (step3d.autoSit && !player.sitting && !player.seat) {
-            const targetSeat = CITY_SEAT_BY_ID.get(step3d.autoSit);
+            const targetSeat = (
+              inCity ? CITY_SEAT_BY_ID : apartmentData.seats
+            ).get(step3d.autoSit);
             if (targetSeat) {
               player.acc = 0;
               sitInSeat(
                 player,
                 targetSeat,
                 state.gl,
-                groundHeightAt(targetSeat.at[0], targetSeat.at[1]),
+                inCity ? groundHeightAt(targetSeat.at[0], targetSeat.at[1]) : 0,
               );
               break;
             }
@@ -770,7 +804,7 @@ export function PlayerController({
         ? rise
         : THREE.MathUtils.damp(swimY.current, rise, 5, dt);
       let visualY: number;
-      if (wet !== "dry" || !inCity) {
+      if (wet !== "dry" || !uses3D) {
         stepOffsetRef.current = 0;
         visualY = swimY.current;
       } else {
@@ -836,10 +870,10 @@ export function PlayerController({
     setData(dom, "grounded", String(player.walk.grounded));
     setData(dom, "support", player.walk.supportId ?? "");
     setData(dom, "climbing", String(player.walk.climb !== null));
-    // walking off ends a jump for the others too (except during a city jump/climb)
+    // walking off ends a jump for the others too (except during a 3D jump/climb)
     if (
       moving &&
-      (!inCity || (player.walk.grounded && !justJumped && !player.walk.climb))
+      (!uses3D || (player.walk.grounded && !justJumped && !player.walk.climb))
     )
       endJump();
     // facing and the hurry, for her set-off and turn clips (locomotion.ts)

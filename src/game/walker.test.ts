@@ -6,6 +6,7 @@ import { roomArea } from "./area.ts";
 import { CITY_AREA } from "./city/layout.ts";
 import { ROOMS } from "./rooms.ts";
 import {
+  applySupportMotion,
   createWalker,
   GRAVITY,
   JUMP_VY,
@@ -14,6 +15,8 @@ import {
   setTarget,
   stepWalker,
   stepWalker3D,
+  SUPPORT_KNOCKOFF_SPEED,
+  SUPPORT_KNOCKOFF_VY,
 } from "./walker.ts";
 import { SEAT_EXIT_GRACE, type SolidVolume } from "./solids.ts";
 import { WALK_SPEED, type Vec2 } from "./walk.ts";
@@ -380,4 +383,52 @@ test("stepWalker3D: jumping onto a seat lands at y = 0.48 without triggering aut
   assert.equal(w.grounded, true);
   assert.equal(w.y, 0.48);
   assert.equal(w.supportId, "bench-seat");
+});
+
+test("applySupportMotion: carries walker when speed < 3 m/s and knocks off at or above 3 m/s", () => {
+  const w = createWalker({ position: [10, 5], yaw: 0 });
+  w.y = 1.4;
+  w.grounded = true;
+  w.supportId = "traffic-4-cabin";
+
+  // Different support id or airborne walker is ignored
+  assert.deepEqual(applySupportMotion(w, "traffic-9-cabin", 1, 2, 0.4), {
+    knockedOff: false,
+  });
+  assert.deepEqual(w.pos, [10, 5]);
+  assert.equal(w.grounded, true);
+
+  // Slow motion carries position without knocking off
+  assert.deepEqual(applySupportMotion(w, "traffic-4-cabin", 0.05, -0.02, 1.2), {
+    knockedOff: false,
+  });
+  assert.ok(Math.abs(w.pos[0] - 10.05) < 1e-9);
+  assert.ok(Math.abs(w.pos[1] - 4.98) < 1e-9);
+  assert.equal(w.grounded, true);
+  assert.equal(w.supportId, "traffic-4-cabin");
+
+  // Accelerating to or past SUPPORT_KNOCKOFF_SPEED detaches with upward impulse
+  assert.deepEqual(
+    applySupportMotion(w, "traffic-4-cabin", 0.2, 0, SUPPORT_KNOCKOFF_SPEED),
+    { knockedOff: true },
+  );
+  assert.equal(w.grounded, false);
+  assert.equal(w.supportId, null);
+  assert.equal(w.vy, SUPPORT_KNOCKOFF_VY);
+
+  // Negative reversing speed above threshold also knocks off
+  w.grounded = true;
+  w.supportId = "traffic-4-hood";
+  w.vy = 2.2;
+  assert.deepEqual(applySupportMotion(w, "traffic-4-hood", -0.2, 0, -4.0), {
+    knockedOff: true,
+  });
+  assert.equal(w.grounded, false);
+  assert.equal(w.supportId, null);
+  assert.equal(w.vy, 2.2);
+
+  // Airborne walker is untouched
+  assert.deepEqual(applySupportMotion(w, "traffic-4-hood", 1, 1, 1), {
+    knockedOff: false,
+  });
 });
