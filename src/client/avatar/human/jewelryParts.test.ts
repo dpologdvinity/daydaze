@@ -8,6 +8,7 @@ import {
   STONE_COLORS,
   hairWorn,
   jewelryFiles,
+  jewelryUrl,
   partTint,
 } from "./jewelryParts.ts";
 
@@ -92,4 +93,19 @@ test("custom RGB metal, stone and fabric colors tint directly", () => {
     bucket: "matte",
     color: "#2244ff",
   });
+});
+
+test("Realistic uses source-density jewelry where a detailed model exists", () => {
+  assert.equal(
+    jewelryUrl("diamond-ring-01", "handR", "-m", true),
+    "/models/doll/jewelry-diamond-ring-01-r-m-hi.glb",
+  );
+  assert.equal(
+    jewelryUrl("diamond-ring-01", "handR", "-m"),
+    "/models/doll/jewelry-diamond-ring-01-r-m.glb",
+  );
+  assert.equal(
+    jewelryUrl("stud", "lobeL", "", true),
+    "/models/doll/jewelry-stud-l.glb",
+  );
 });
