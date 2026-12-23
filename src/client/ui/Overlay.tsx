@@ -4,7 +4,7 @@
 // switched on by room id here. Opening the closet reframes the camera and
 // restores the old view on close.
 
-import { byTier } from "../../game/age.ts";
+import { activeTier, allows, byTier } from "../../game/age.ts";
 import type { ClosetSave } from "../../game/closet.ts";
 import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
@@ -26,14 +26,10 @@ import { Button } from "./kit/index.ts";
 import type { CrimeSave } from "../../game/crime/record.ts";
 import type { Caught } from "./ShopliftPanel.tsx";
 import { VendingPanel } from "../vending/VendingPanel.tsx";
-import { GasMartPanel } from "../inventory/GasMartPanel.tsx";
-import { PouchPanel } from "../inventory/PouchPanel.tsx";
-import { WeedShopPanel } from "../inventory/WeedShopPanel.tsx";
 import { TaxiPanel } from "../city/TaxiPanel.tsx";
 import { driverSays, taxiRide } from "../city/taxiStore.ts";
 import { fareFor, planRoute, routeLength } from "../../game/city/taxi.ts";
 import { FuelStop } from "../city/FuelStop.tsx";
-import { SmokingPrompt } from "../city/SmokingPrompt.tsx";
 import type { ParkedCar } from "../../game/city/drive.ts";
 import type { RoomId, Spawn } from "../../game/rooms.ts";
 import { type BodyShape } from "../../game/body.ts";
@@ -90,6 +86,26 @@ const WeeklyBoards = lazy(() =>
 );
 const CarPicker = lazy(() =>
   import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
+);
+const PouchPanel = lazy(() =>
+  import("../inventory/PouchPanel.tsx").then((m) => ({
+    default: m.PouchPanel,
+  })),
+);
+const GasMartPanel = lazy(() =>
+  import("../inventory/GasMartPanel.tsx").then((m) => ({
+    default: m.GasMartPanel,
+  })),
+);
+const WeedShopPanel = lazy(() =>
+  import("../inventory/WeedShopPanel.tsx").then((m) => ({
+    default: m.WeedShopPanel,
+  })),
+);
+const SmokingPrompt = lazy(() =>
+  import("../city/SmokingPrompt.tsx").then((m) => ({
+    default: m.SmokingPrompt,
+  })),
 );
 const ElPanel = lazy(() =>
   import("../city/ElPanel.tsx").then((m) => ({ default: m.ElPanel })),
@@ -424,9 +440,17 @@ export function Overlay({
   records: readonly string[];
   onBuyRecord: (id: string) => void;
 }) {
+  const { open: openShopId } = shopRequest.use();
+  useEffect(() => {
+    if (!openShopId) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeShop();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [openShopId]);
   const marketClosed = useServiceStatus(room === "market" ? "market" : null);
   const neighborhood = useNeighborhood();
-  const { open: shopOpen } = shopRequest.use();
   // inside a walk-in venue's shell, its panels, HUD and games show as in its
   // own room; `room` stays the transport room for city-only UI
   const venue = useVenue(room);
@@ -550,7 +574,7 @@ export function Overlay({
         )}
       </Dressing>
 
-      {shopOpen && (
+      {openShopId && (
         <LazyPanel onContinue={closeShop}>
           <ShopPanel
             coins={coins}
@@ -586,11 +610,25 @@ export function Overlay({
         </>
       )}
       <VendingPanel coins={coins} onSpend={onSpend} />
-      <PouchPanel />
-      <SmokingPrompt room={room} />
-      {room === "city" && <GasMartPanel />}
-      {room === "green-haze" && (
-        <WeedShopPanel shop="dispensary" title="Dispensary" />
+      {allows(activeTier(), "drugs") && (
+        <>
+          <LazyPanel>
+            <PouchPanel />
+          </LazyPanel>
+          <LazyPanel>
+            <SmokingPrompt room={room} />
+          </LazyPanel>
+          {room === "city" && (
+            <LazyPanel>
+              <GasMartPanel />
+            </LazyPanel>
+          )}
+          {room === "green-haze" && (
+            <LazyPanel>
+              <WeedShopPanel shop="dispensary" title="Dispensary" />
+            </LazyPanel>
+          )}
+        </>
       )}
       <Suspense fallback={null}>
         {room === "vinyl-vault" && (

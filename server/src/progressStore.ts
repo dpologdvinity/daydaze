@@ -4,6 +4,7 @@
 // them to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite). Guests have no row (their progress is local).
 
 import { mergeFishJournals } from "../../src/game/fishJournal.ts";
+import { mergeStrainCollections } from "../../src/game/inventory.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
@@ -391,7 +392,7 @@ export async function ladderBoard(
   };
 }
 
-/** Preserve permanent catches while a second device uploads a different save.
+/** Preserve permanent collectibles while a second device uploads a different save.
  * Compare the previously read JSON in the upsert and retry a lost race. */
 export async function persistAccountSave(
   db: Db,
@@ -412,10 +413,14 @@ export async function persistAccountSave(
     const fishJournal = stored
       ? mergeFishJournals(save.fishJournal, stored.fishJournal)
       : save.fishJournal;
+    const strainCollection = stored
+      ? mergeStrainCollections(save.strainCollection, stored.strainCollection)
+      : save.strainCollection;
     if (hobbiesOnly && !stored) return "busy";
     const owned = {
       ...(hobbiesOnly && stored ? stored : save),
       fishJournal,
+      strainCollection,
       progression: progressionOf(state),
     };
     const [result] = await db.batch([
