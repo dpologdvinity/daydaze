@@ -694,15 +694,20 @@ export function Mirror({
             />
           )}
           <p className="tiles-label">Piece</p>
-          <Chips
+          <Tiles
             label={`${jewelGroupInfo?.label ?? "Jewelry"} piece`}
+            tiles="jewelry"
             options={find(
               "jewelry",
               [
-                { id: "none", label: "None" },
-                ...piecesFor(jewelGroup).filter((p) =>
-                  ownsJewel("piece", p.id, wardrobe),
-                ),
+                { id: "none", label: "None", thumbnail: false as const },
+                ...piecesFor(jewelGroup)
+                  .filter((p) => ownsJewel("piece", p.id, wardrobe))
+                  .map((p) => ({
+                    id: p.id,
+                    label: p.label,
+                    ...("thumbnail" in p ? {} : { thumbnail: false as const }),
+                  })),
               ],
               worn?.piece ?? "none",
             )}

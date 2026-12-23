@@ -1351,6 +1351,7 @@ test("the player drives their car down the avenue and parks it", async ({
   await expect(canvas).toHaveAttribute("data-city-car", "parked", {
     timeout: 180_000,
   });
+  await expect(canvas).toHaveAttribute("data-parked-cars", "ready");
   // the custom shop: gold rims, a pink underglow and racing stripes, kept
   // with the car
   await (await fromMenu(page, "Customize")).click();

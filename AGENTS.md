@@ -99,7 +99,8 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 - Include sound effects whenever something in the game would realistically
   make a sound, such as footsteps, doors, impacts, machinery, or weather.
   Use procedural Web Audio first; CC0 or credited sound files where synthesis
-  falls short.
+  falls short. Search [Freesound.org](https://freesound.org/) for suitable CC0
+  or CC-BY recordings, using the tools in `docs/agents/TOOLS.md`.
 - Record every downloaded 3D model, texture, animation or sound in
   `docs/assets.md` and `src/game/credits.ts` (a test checks they match).
 - Clothes fit the body, never the other way around: no garment may move,
