@@ -272,6 +272,15 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
+  [
+    /^(?:src\/client\/city\/CourierMarkers\.tsx|public\/models\/courier\/classic-phone\.glb)$/,
+    "courier-gallery-phone",
+  ],
+  [/^public\/models\/courier\/modern-phone\.glb$/, "courier-marina-phone"],
+  [
+    /^public\/models\/courier\/modern-phone-ultra\.glb$/,
+    "courier-marina-phone-ultra",
+  ],
   // spot placement, regulation poles, dressing and street props
   [
     /^src\/(game\/city\/(spots|layout|poles|regulationPoles|clutter|streetPieces|dressing|furniture)(\.test)?\.ts|client\/city\/(CityFurniture|RegulationSigns)\.tsx)$/,
@@ -988,6 +997,18 @@ const DOLL_ITEM_FILE =
 
 /** Build front and back lineup close-up tokens for one specific doll asset GLB. */
 export function dollAssetShots(file: string): string[] | null {
+  // The courier reward has its own fitted outfit on both bodies, so capture it
+  // with the matching top and pants instead of the generic garment lineups.
+  if (
+    /^public\/models\/doll\/outer-courier-jacket(?:-m)?(?:-lo)?\.glb$/.test(
+      file,
+    )
+  )
+    return [
+      file.includes("courier-jacket-m")
+        ? "courier-jacket-men"
+        : "courier-jacket",
+    ];
   // Low-detail twins do not yet have a dedicated lineup selector; fall back to AREA_SHOTS.
   if (file.endsWith("-lo.glb")) return null;
   // Keep dedicated boots-fit regression shots for straight-jeans.

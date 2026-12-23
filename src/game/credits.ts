@@ -194,11 +194,91 @@ export const CREDITS: readonly {
         url: "https://freesound.org/people/gis_sweden/sounds/425141/",
         usedFor: "Forest Trail creek loop (mono, recompressed).",
       },
+      {
+        title: "Pay Phone",
+        author: "iainmccurdy",
+        license: "CC BY 4.0",
+        url: "https://freesound.org/people/iainmccurdy/sounds/524282/",
+        usedFor: "Courier payphone contact (trimmed).",
+      },
+      {
+        title:
+          "cardboard box of jars pickup slide and put down on metal cart in warehouse thud clang.flac",
+        author: "kyles",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/kyles/sounds/451772/",
+        usedFor: "Courier street handoff and cargo damage (trimmed).",
+      },
+      {
+        title: "Box_Shatter2.wav",
+        author: "PkBiggums",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/PkBiggums/sounds/678536/",
+        usedFor: "Courier cargo impact (trimmed).",
+      },
+      {
+        title: "rattling box.WAV",
+        author: "Joedozer",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Joedozer/sounds/396428/",
+        usedFor: "Courier cargo rattle (trimmed).",
+      },
+      {
+        title: "Electronic Timer Beeping 4X",
+        author: "Rudmer_Rotteveel",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Rudmer_Rotteveel/sounds/536420/",
+        usedFor: "Courier countdown warning (trimmed).",
+      },
+      {
+        title: "Moolah! Counting Out Bills.wav",
+        author: "Coral_Island_Studios",
+        license: "CC BY 4.0",
+        url: "https://freesound.org/people/Coral_Island_Studios/sounds/459546/",
+        usedFor: "Courier cash payout (trimmed).",
+      },
+      {
+        title: "Task successful sfx",
+        author: "xkeril",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/xkeril/sounds/632663/",
+        usedFor: "Courier delivery success (trimmed).",
+      },
+      {
+        title: "Game Fail Fanfare",
+        author: "el_boss",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/el_boss/sounds/677855/",
+        usedFor: "Courier contract failure (trimmed).",
+      },
+      {
+        title: "radio click 3.wav",
+        author: "ERH",
+        license: "CC BY 4.0",
+        url: "https://freesound.org/people/erh/sounds/30329/",
+        usedFor: "Courier police seizure (trimmed).",
+      },
     ],
   },
   {
     title: "3D models",
     entries: [
+      {
+        title: "low poly phone booth",
+        author: "creosine",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/low-poly-phone-booth-bab29344fe7b42c69e9d84684c93ba9a",
+        usedFor:
+          "Marina courier phone, normalized and optimized (scripts/import-courier-phones.sh).",
+      },
+      {
+        title: "Red Telephone Box / Phone Booth - Low Poly",
+        author: "wallstreetgoat",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/red-telephone-box-phone-booth-low-poly-992bbbcd15184ce38286734fc9c85de4",
+        usedFor:
+          "Gallery Row courier phone, normalized and optimized (scripts/import-courier-phones.sh).",
+      },
       {
         title: "Cannabis Sativa Plant - Stage 1 🌿",
         author: "Kafeena (Sketchfab)",
@@ -1662,7 +1742,7 @@ export const CREDITS: readonly {
         license: "CC-BY 3.0",
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/373576589/motorcyclejacket.mhclo",
         usedFor:
-          "Moto jacket, fitted to both doll rigs with a grayscale detail map for tinting; the same cloth repainted by Meshy as the track jacket and bomber jacket.",
+          "Moto jacket, fitted to both doll rigs with a grayscale detail map for tinting; the same cloth repainted by Meshy as the track jacket and bomber jacket, and adapted by Daydaze as the exclusive Night runner jacket.",
       },
       {
         title: "EMT Uniform Jacket~Ladies",

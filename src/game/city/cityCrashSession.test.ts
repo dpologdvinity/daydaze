@@ -67,6 +67,7 @@ test("a low speed collision does not injure the driver", () => {
   stepSession(session, gas);
   assert.ok(session.damage > 0);
   assert.equal(session.injuryImpact, false);
+  assert.equal(session.cargoDamage, 0);
 });
 
 test("a high-speed impact with a parked car damages the player and signals the impact", () => {
@@ -88,6 +89,7 @@ test("a high-speed impact with a parked car damages the player and signals the i
   assert.ok(session.damage > 0);
   assert.equal(session.injuryImpact, true);
   assert.ok(session.parkedCrashSound > 0);
+  assert.ok(session.cargoDamage >= 15 && session.cargoDamage <= 25);
 });
 
 test("a gentle bump against a parked car stops without injury or crash damage", () => {
@@ -108,6 +110,7 @@ test("a gentle bump against a parked car stops without injury or crash damage", 
   assert.equal(session.damage, 0);
   assert.equal(session.injuryImpact, false);
   assert.equal(session.parkedCrashSound, 0);
+  assert.equal(session.cargoDamage, 0);
 });
 
 test("a traffic car separates from a player blocked by a parked car", () => {
@@ -179,4 +182,23 @@ test("validated parked cars cap damage and older saves start clean", () => {
     undefined,
   );
   assert.equal(cleanParkedCar({ ...car, damage: 9 }, () => true)?.damage, 1);
+});
+
+test("a high-speed curb impact records cargo damage once per fixed step", () => {
+  const session = startCity(ROAD_CARS[0], "#ffffff", [14, 6.1], 0);
+  session.car.speed = 25;
+  stepSession(session, gas);
+  assert.ok(session.cargoDamage >= 15);
+  const damage = session.cargoDamage;
+  stepSession(session, gas);
+  assert.equal(session.cargoDamage, damage);
+});
+
+test("car performance lost to prior damage does not count as a new cargo collision", () => {
+  const fastest = ROAD_CARS.reduce((a, b) => (a.topSpeed > b.topSpeed ? a : b));
+  const session = startCity(fastest, "#ffffff", [14, 0], Math.PI / 2, 1, {}, 1);
+  session.car.speed = fastest.topSpeed;
+  stepSession(session, gas);
+  assert.ok(session.car.speed < fastest.topSpeed - 15);
+  assert.equal(session.cargoDamage, 0);
 });

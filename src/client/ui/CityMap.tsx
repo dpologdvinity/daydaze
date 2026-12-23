@@ -3,6 +3,8 @@
 // and today's daily challenges with which ones are done. Coordinates map city
 // meters to percentages of the map box.
 
+import { COURIER_DROPS, COURIER_PICKUPS } from "../../game/city/courier.ts";
+import { courierDesk } from "../city/courierDesk.ts";
 import { EventCalendar } from "./EventCalendar.tsx";
 import { useEffect, useRef } from "react";
 import { CITY_BOUNDS, CITY_SURFACES, WATER_Z } from "../../game/city/layout.ts";
@@ -58,6 +60,8 @@ export function CityMap({
   /** In a taxi: the coins a ride to `spawn` costs, shown on each place. */
   fareTo?: (spawn: Spawn) => number;
 }) {
+  const { run } = courierDesk.use();
+  const contacts = run ? [COURIER_DROPS[run.drop]] : COURIER_PICKUPS;
   const day = dayOf(Date.now());
   const done = challenges.day === day ? challenges.done : [];
   const panel = useRef<HTMLDivElement>(null);
@@ -82,6 +86,12 @@ export function CityMap({
             Close
           </button>
         </div>
+        {run && (
+          <p>
+            Drive to the mint drop marker. Map travel is disabled while carrying
+            cargo.
+          </p>
+        )}
         <div className="city-map-canvas">
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true">
             <rect width={WIDTH} height={HEIGHT} fill="#120d26" />
@@ -95,6 +105,20 @@ export function CityMap({
               <path key={i} d={p.d} fill={FILL[p.kind]} />
             ))}
           </svg>
+          {contacts.map((contact) => (
+            <span
+              key={contact.label}
+              className="courier-map-marker"
+              data-active={Boolean(run)}
+              style={{
+                left: `${((contact.at[0] - X0) / WIDTH) * 100}%`,
+                top: `${((contact.at[1] - Z0) / HEIGHT) * 100}%`,
+              }}
+              title={contact.label}
+            >
+              {run ? "Drop" : "Courier"}
+            </span>
+          ))}
           {CITY_PLACES.map((place) => (
             <button
               key={place.id}
@@ -104,6 +128,7 @@ export function CityMap({
                 left: `${((place.spawn.position[0] - X0) / WIDTH) * 100}%`,
                 top: `${((place.spawn.position[1] - Z0) / HEIGHT) * 100}%`,
               }}
+              disabled={Boolean(run)}
               onClick={() => onGo(place.spawn)}
             >
               {place.label}
@@ -126,7 +151,11 @@ export function CityMap({
                 <ul>
                   {here.map((v) => (
                     <li key={v.label}>
-                      <button type="button" onClick={() => onGo(v.spawn)}>
+                      <button
+                        type="button"
+                        disabled={Boolean(run)}
+                        onClick={() => onGo(v.spawn)}
+                      >
                         {v.label}
                         {fareTo && ` · ${fareTo(v.spawn)} coins`}
                       </button>
