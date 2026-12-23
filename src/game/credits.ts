@@ -4312,6 +4312,342 @@ export const CREDITS: readonly {
           "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Elvs crude t shirt male",
+        author: "Makehuman edited by Elvaerwyn",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Elvs crude t shirt male, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Joepal crude t shirt female",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Joepal crude t shirt female, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Namuhekam male polo shirt",
+        author: "Unknown",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Namuhekam male polo shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Skalldyrssuppe tube top funky colors",
+        author: "OddoJ",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Skalldyrssuppe tube top funky colors, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo basic tucked t shirt",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Toigo basic tucked t shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo bodice style top",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Toigo bodice style top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo camisole top",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Toigo camisole top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo fisherman sweater",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Toigo fisherman sweater, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo keyhole tank top",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Toigo keyhole tank top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo turtleneck halter top",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Toigo turtleneck halter top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs hooded sweat jacket1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Elvs hooded sweat jacket1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male boho top1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Elvs male boho top1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male shirt tie tucked1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Elvs male shirt tie tucked1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male shirt untucked bd1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Elvs male shirt untucked bd1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Ews striped shirt",
+        author: "EWS",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Ews striped shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Janexx old female sweater",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Janexx old female sweater, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront cardigan long open front",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Mindfront cardigan long open front, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront knitted sweater 01",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Mindfront knitted sweater 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront knitted sweater 02",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Mindfront knitted sweater 02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront lusekofta",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Mindfront lusekofta, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck deathnote t shirt",
+        author: "o4saken",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Punkduck deathnote t shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck lace up blouse",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Punkduck lace up blouse, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck off shoulder long sleeve top",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Punkduck off shoulder long sleeve top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Drednicolson asymmetric tunic and sash",
+        author: "DredNicolson",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Drednicolson asymmetric tunic and sash, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Drednicolson short tail camo tee",
+        author: "DredNicolson",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Drednicolson short tail camo tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs disco top2",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Elvs disco top2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs disco top 1 butterfly",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Elvs disco top 1 butterfly, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs ladies tank1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Elvs ladies tank1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs lara tank1",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Elvs lara tank1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male athletic tank1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Elvs male athletic tank1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male logo tshirt1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Elvs male logo tshirt1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male muscle shirt1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Elvs male muscle shirt1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs male tankshirt1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Elvs male tankshirt1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs ruffle sleeve peasant blouse 1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Elvs ruffle sleeve peasant blouse 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront tank top 01",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Mindfront tank top 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck high neck crop top",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Punkduck high neck crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck retro top",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Punkduck retro top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck sleeveless crop top",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Punkduck sleeveless crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck sleeveless shirt",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Punkduck sleeveless shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck spaghetti strap tank top",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Punkduck spaghetti strap tank top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck tube top",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Punkduck tube top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck v neck top",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Punkduck v neck top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
         title: "Corset raw",
         author: "grinsegold",
         license: "CC-BY",

@@ -818,5 +818,173 @@
   "pajama-set": {
     "slot": "Dress",
     "source": "jpujolar-male-pajamas"
+  },
+  "elvs-crude-t-shirt-male": {
+    "slot": "Top",
+    "source": "elvs_crude_t-shirt_male"
+  },
+  "joepal-crude-t-shirt-female": {
+    "slot": "Top",
+    "source": "joepal_crude_t-shirt_female"
+  },
+  "namuhekam-male-polo-shirt": {
+    "slot": "Top",
+    "source": "namuhekam_male_polo_shirt"
+  },
+  "skalldyrssuppe-tube-top-funky-colors": {
+    "slot": "Top",
+    "source": "skalldyrssuppe_tube_top_funky_colors"
+  },
+  "toigo-basic-tucked-t-shirt": {
+    "slot": "Top",
+    "source": "toigo_basic_tucked_t-shirt"
+  },
+  "toigo-bodice-style-top": {
+    "slot": "Top",
+    "source": "toigo_bodice-style_top"
+  },
+  "toigo-camisole-top": {
+    "slot": "Top",
+    "source": "toigo_camisole_top"
+  },
+  "toigo-fisherman-sweater": {
+    "slot": "Top",
+    "source": "toigo_fisherman_sweater"
+  },
+  "toigo-keyhole-tank-top": {
+    "slot": "Top",
+    "source": "toigo_keyhole_tank_top"
+  },
+  "toigo-turtleneck-halter-top": {
+    "slot": "Top",
+    "source": "toigo_turtleneck_halter_top"
+  },
+  "elvs-hooded-sweat-jacket1": {
+    "slot": "Outer",
+    "source": "elvs_hooded_sweat_jacket1"
+  },
+  "elvs-male-boho-top1": {
+    "slot": "Top",
+    "source": "elvs_male_boho_top1"
+  },
+  "elvs-male-shirt-tie-tucked1": {
+    "slot": "Top",
+    "source": "elvs_male_shirt_tie_tucked1"
+  },
+  "elvs-male-shirt-untucked-bd1": {
+    "slot": "Top",
+    "source": "elvs_male_shirt_untucked_bd1"
+  },
+  "ews-striped-shirt": {
+    "slot": "Top",
+    "source": "ews_striped_shirt"
+  },
+  "janexx-old-female-sweater": {
+    "slot": "Top",
+    "source": "janexx_old_female_sweater"
+  },
+  "mindfront-cardigan-long-open-front": {
+    "slot": "Outer",
+    "source": "mindfront_cardigan_long_open_front"
+  },
+  "mindfront-knitted-sweater-01": {
+    "slot": "Top",
+    "source": "mindfront_knitted_sweater_01"
+  },
+  "mindfront-knitted-sweater-02": {
+    "slot": "Top",
+    "source": "mindfront_knitted_sweater_02"
+  },
+  "mindfront-lusekofta": {
+    "slot": "Top",
+    "source": "mindfront_lusekofta"
+  },
+  "punkduck-deathnote-t-shirt": {
+    "slot": "Top",
+    "source": "punkduck_deathnote_t-shirt"
+  },
+  "punkduck-lace-up-blouse": {
+    "slot": "Top",
+    "source": "punkduck_lace_up_blouse"
+  },
+  "punkduck-off-shoulder-long-sleeve-top": {
+    "slot": "Top",
+    "source": "punkduck_off-shoulder_long-sleeve_top"
+  },
+  "drednicolson-asymmetric-tunic-and-sash": {
+    "slot": "Top",
+    "source": "drednicolson_asymmetric_tunic_and_sash"
+  },
+  "drednicolson-short-tail-camo-tee": {
+    "slot": "Top",
+    "source": "drednicolson_short-tail_camo_tee"
+  },
+  "elvs-disco-top2": {
+    "slot": "Top",
+    "source": "elvs_disco_top2"
+  },
+  "elvs-disco-top-1-butterfly": {
+    "slot": "Top",
+    "source": "elvs_disco_top_1_butterfly"
+  },
+  "elvs-ladies-tank1": {
+    "slot": "Top",
+    "source": "elvs_ladies_tank1"
+  },
+  "elvs-lara-tank1": {
+    "slot": "Top",
+    "source": "elvs_lara_tank1"
+  },
+  "elvs-male-athletic-tank1": {
+    "slot": "Top",
+    "source": "elvs_male_athletic_tank1"
+  },
+  "elvs-male-logo-tshirt1": {
+    "slot": "Top",
+    "source": "elvs_male_logo_tshirt1"
+  },
+  "elvs-male-muscle-shirt1": {
+    "slot": "Top",
+    "source": "elvs_male_muscle_shirt1"
+  },
+  "elvs-male-tankshirt1": {
+    "slot": "Top",
+    "source": "elvs_male_tankshirt1"
+  },
+  "elvs-ruffle-sleeve-peasant-blouse-1": {
+    "slot": "Top",
+    "source": "elvs_ruffle_sleeve_peasant_blouse_1"
+  },
+  "mindfront-tank-top-01": {
+    "slot": "Top",
+    "source": "mindfront_tank_top_01"
+  },
+  "punkduck-high-neck-crop-top": {
+    "slot": "Top",
+    "source": "punkduck_high_neck_crop_top"
+  },
+  "punkduck-retro-top": {
+    "slot": "Top",
+    "source": "punkduck_retro_top"
+  },
+  "punkduck-sleeveless-crop-top": {
+    "slot": "Top",
+    "source": "punkduck_sleeveless_crop_top"
+  },
+  "punkduck-sleeveless-shirt": {
+    "slot": "Top",
+    "source": "punkduck_sleeveless_shirt"
+  },
+  "punkduck-spaghetti-strap-tank-top": {
+    "slot": "Top",
+    "source": "punkduck_spaghetti_strap_tank_top"
+  },
+  "punkduck-tube-top": {
+    "slot": "Top",
+    "source": "punkduck_tube_top"
+  },
+  "punkduck-v-neck-top": {
+    "slot": "Top",
+    "source": "punkduck_v_neck_top"
   }
 }
