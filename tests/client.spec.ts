@@ -8,6 +8,7 @@ import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
 import { BROWS } from "../src/game/look.ts";
+import { COURIER_SOUND_IDS } from "../src/audio/soundIds.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
 import { castOnce } from "./fishing.ts";
@@ -6016,22 +6017,30 @@ test("city audio files load only after a gesture", async ({ page }) => {
   test.setTimeout(330_000);
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (/^\/audio\/.*\.(ogg|mp3)$/.test(new URL(request.url()).pathname))
-      requests.push(request.url());
+    const id = new URL(request.url()).pathname.match(
+      /^\/audio\/([^/]+)\.(ogg|mp3)$/,
+    )?.[1];
+    if (id) requests.push(id);
   });
   await page.goto("/?quality=low&still=1&room=city&time=12");
   await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
   expect(requests).toEqual([]);
   await page.keyboard.press("Shift");
+  const citySounds = [
+    "city-day",
+    "step-pavement",
+    "step-wood",
+    "step-sand",
+    "bus-door",
+    ...COURIER_SOUND_IDS,
+  ];
   await expect
-    .poll(() => requests.some((url) => url.includes("city-day.ogg")), {
+    .poll(() => citySounds.every((id) => requests.includes(id)), {
       timeout: 60_000,
     })
     .toBe(true);
-  // the city loads its own bed and footsteps/bus doors, nothing from other rooms
-  expect(requests.every((url) => /city-day|step-|bus-door/.test(url))).toBe(
-    true,
-  );
+  // The city preloads its own ambience and one-shots only.
+  expect(requests.every((id) => citySounds.includes(id))).toBe(true);
 });
 
 // Board a real scheduled bus, travel, and leave only when its doors reopen.
