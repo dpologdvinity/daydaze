@@ -7,7 +7,6 @@
 // The take each clip was baked from, led by its provider
 // ("Mixamo <take>"); only the credits test reads it.
 export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
-  "nose-wipe": "Meshy sniff-nose-wipe",
   "walk-easy": "Mixamo Catwalk-Walk-Forward_Female-Walk-Forward",
   "walk-relaxed": "Mixamo Standard-Walk_Standard-Walk",
   "walk-brisk": "Mixamo Strut-Walking_Male-Strut-Walk",
@@ -142,6 +141,7 @@ export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
   "land-ual": "UAL Jump_Land",
   "fishing-cast": "Mixamo Fishing-Cast_Fishing-Cast-And-Reel-In",
   "fishing-idle": "Mixamo Fishing-Idle_Fishing-Idle",
+  "nose-wipe": "Meshy sniff-nose-wipe",
   "talk-two-hands": "Mixamo Talking_Asking-A-Question-With-Two-Hands",
   "talk-ask": "Mixamo Talking_Asking-A-Question",
   "talk-argue": "Mixamo Standing-Arguing_Standing-Arguing-With-Another-Person",
@@ -363,4 +363,11 @@ export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
   "react-trip-fall": "Mixamo Tripping_Walk-To-Tripping-And-Falling",
   "react-get-up": "Mixamo Standing-Up_Standing-Up-From-A-Soccer-Fall",
   "react-hard-landing": "Mixamo Hard-Landing_Mid-Air-Falling-To-A-Hard-Landing",
+  "fight-jab": "Mixamo Lead-Jab_Short-Head-Jab",
+  "fight-guard": "Mixamo Center-Block_High-Center-Block",
+  "fight-dodge": "Mixamo Short-Right-Side-Step_Short-Right-Boxing-Side-Step",
+  "fight-shove": "Mixamo Center-Block_Low-Center-Block",
+  "fight-hit":
+    "Mixamo Head-Hit_Receiving-A-Light-Hit-To-The-Head-From-A-Straight-Punch",
+  "fight-stance": "Mixamo Idle_Bouncing-Boxing-Idle",
 };

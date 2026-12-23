@@ -30,6 +30,8 @@ import { getBuzz } from "./effects/drunk.ts";
 import { LazyPanel } from "./ui/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
 import { leaveParty, listenForParty } from "./net/party.ts";
+import { listenForFights } from "./fight/session.ts";
+import { FightPanel } from "./fight/FightPanel.tsx";
 import { listenForPairs } from "./net/together.ts";
 import { listenForCookOffs } from "./net/cookOff.ts";
 import { listenForRides } from "./net/ride.ts";
@@ -465,6 +467,7 @@ export function App() {
     if (!ONLINE) return undefined;
     const offs = [
       listenForPairs(),
+      listenForFights(),
       listenForCookOffs(),
       listenForRides(),
       listenForRaces(),
@@ -959,6 +962,7 @@ export function App() {
             {notice}
           </p>
         )}
+        <FightPanel venue={venue} />
         <WantedHud inCity={here.room === "city"} />
         {here.room === "city" && <CityNews />}
         <InjuryHud

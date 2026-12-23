@@ -27,9 +27,12 @@ export type Fighter = {
   downUntil: number;
   action: { move: FightMove; at: number; landed: boolean } | null;
   hit: number;
+  blocks: number;
+  hitAt: number;
 };
 export type Fight = {
   kind: FightKind;
+  online: boolean;
   now: number;
   fighters: [Fighter, Fighter];
   winner: FighterIndex | null;
@@ -43,10 +46,16 @@ const fighter = (): Fighter => ({
   downUntil: 0,
   action: null,
   hit: 0,
+  blocks: 0,
+  hitAt: -Infinity,
 });
 
-export function beginFight(now: number, kind: FightKind): Fight {
-  return { kind, now, fighters: [fighter(), fighter()], winner: null };
+export function beginFight(
+  now: number,
+  kind: FightKind,
+  online = false,
+): Fight {
+  return { kind, online, now, fighters: [fighter(), fighter()], winner: null };
 }
 
 export function isFightMove(value: unknown): value is FightMove {
@@ -60,6 +69,7 @@ function readyAt(fighter: Fighter): number {
   const { action } = fighter;
   return Math.max(
     fighter.downUntil,
+    fighter.hitAt + 450,
     action ? action.at + MOVES[action.move].recovery : 0,
   );
 }
@@ -97,9 +107,12 @@ function impact(s: Fight, who: FighterIndex, inRange: boolean): void {
     defend &&
     s.now >= defend.at &&
     s.now < defend.at + MOVES[defend.move].defense
-  )
+  ) {
+    if (defend.move === "guard") target.blocks++;
     return;
+  }
   target.hit++;
+  target.hitAt = s.now;
   target.stagger += MOVES[action.move].stagger;
   if (target.stagger < 100) return;
   target.stagger = 0;
@@ -130,7 +143,7 @@ export function stepFight(fight: Fight, now: number, inRange = true): Fight {
     .flatMap((who) => {
       const action = s.fighters[who].action;
       if (!action || action.landed || !MOVES[action.move].stagger) return [];
-      const at = action.at + MOVES[action.move].windup;
+      const at = action.at + MOVES[action.move].windup + (s.online ? 350 : 0);
       return at <= now ? [{ who, at }] : [];
     })
     .sort((a, b) => a.at - b.at);

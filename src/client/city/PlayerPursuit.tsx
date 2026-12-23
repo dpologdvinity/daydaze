@@ -18,6 +18,7 @@ import { Doll } from "../avatar/Doll.tsx";
 import { isSceneReady } from "../world/ready.ts";
 import { setData } from "../world/dataset.ts";
 import { driving } from "../world/driving.ts";
+import { fightHud, stopFight } from "../fight/session.ts";
 import { captureWanted, heat, tickHeat, wantedHud } from "../world/heat.ts";
 import type { Player } from "../world/PlayerController.tsx";
 
@@ -122,6 +123,8 @@ export function PlayerPursuit({ player }: { player: Player }) {
         car?.speed ?? null,
         sees,
       );
+      if (sees && distance < 6 && fightHud.get().bout?.fight.kind === "street")
+        stopFight("Police broke up the fight.");
       if (captureMs >= CAPTURE_MS) captureWanted(Date.now());
     };
     const timer = window.setInterval(tick, TICK_MS);

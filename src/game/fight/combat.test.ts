@@ -56,3 +56,10 @@ test("a miss is harmless and a shove staggers less than a jab", () => {
   const shove = chooseMove(beginFight(0, "street"), 0, "shove", 0);
   assert.equal(stepFight(shove, 180).fighters[1].stagger, 24);
 });
+
+test("online sparring gives the defender time to react to a network cue", () => {
+  const jab = chooseMove(beginFight(0, "sparring", true), 0, "jab", 0);
+  assert.equal(stepFight(jab, 599).fighters[1].hit, 0);
+  const guard = chooseMove(jab, 1, "guard", 350);
+  assert.equal(stepFight(guard, 600).fighters[1].blocks, 1);
+});

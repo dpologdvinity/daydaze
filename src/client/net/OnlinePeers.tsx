@@ -50,6 +50,8 @@ import { keepSeat } from "./ride.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
 import { useJetTarget } from "../rooms/waterpark/jetTargets.ts";
 import { reactionClip } from "../../game/reactions.ts";
+import { walkInVenueAt } from "../../game/city/walkIns.ts";
+import { fighting } from "../fight/session.ts";
 import { reactingNow } from "../world/reaction.ts";
 import { trackOrigin } from "../../game/speedway/layout.ts";
 
@@ -249,6 +251,12 @@ function PeerDoll({
           mood={doing.mood}
           hold={doing.seat?.pose === "lie" ? LAY_HOLD : doing.seat?.hold}
           dance={doing.dance}
+          boxing={Boolean(
+            peer.next &&
+            walkInVenueAt(peer.next.x, peer.next.z) === "boxing-gym" &&
+            (doing.dance === "fight-stance" ||
+              doing.react?.startsWith("fight-")),
+          )}
           couple={
             doing.pair && mirrored(doing.pair.emote)
               ? doing.pair.role
@@ -444,9 +452,10 @@ export function OnlinePeers({
         ? track[1] + kart.state.position[1]
         : at.z;
     const yaw = city?.car.yaw ?? kart?.state.yaw ?? seat?.yaw ?? player.yaw;
+    const inFight = fighting.get().active;
     const action = encodeAction(
-      mood,
-      dance,
+      inFight ? "dance" : mood,
+      inFight ? "fight-stance" : dance,
       seat
         ? {
             pose: seat.lie

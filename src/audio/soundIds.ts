@@ -18,4 +18,11 @@ export type OneShotId =
   | "bus-brake"
   | "step-pavement"
   | "step-wood"
-  | "step-sand";
+  | "step-sand"
+  | "fight-punch"
+  | "fight-fall"
+  | "fight-move"
+  | "fight-block"
+  | "fight-gasp"
+  | "fight-bell"
+  | "fight-cheer";

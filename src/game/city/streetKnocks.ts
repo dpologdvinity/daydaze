@@ -352,3 +352,57 @@ export function watch(
     play: null,
   });
 }
+
+/** Freeze an NPC at her current spot or guide a witness to a clear place by
+ * the bout. The event keeps her ordinary sidewalk clock paused throughout. */
+export function holdForFight(
+  s: StreetState,
+  p: Pedestrian,
+  time: number,
+  spot: Vec2,
+  watchAt: Vec2,
+): boolean {
+  if (busy(s, time)) return false;
+  const at = streetPose(p, s, time, scratch);
+  const target = isBlocked(CITY_AREA, spot) ? [at.x, at.z] : spot;
+  begin(s, {
+    kind: "watch",
+    at: time,
+    hold: 120,
+    push: [target[0] - at.x, target[1] - at.z],
+    pushSeconds: 0.6,
+    from: [0, 0],
+    yaw: yawTowards([at.x, at.z], watchAt),
+    play: null,
+  });
+  return true;
+}
+export function releaseFightWatcher(s: StreetState, time: number): void {
+  if (s.ev?.kind === "watch" && s.ev.hold === 120)
+    s.ev.hold = Math.max(0, time - s.ev.at);
+}
+
+/** A peer's fight can animate a pedestrian, never another player. */
+export function replayFightReaction(
+  s: StreetState,
+  p: Pedestrian,
+  time: number,
+  from: Vec2,
+  reaction: ReactionId,
+): boolean {
+  if ((s.ev && s.ev.at > time) || down(s, time)) return false;
+  const at = streetPose(p, s, time, scratch);
+  const play = startReaction(null, reaction, time);
+  if (!play) return false;
+  begin(s, {
+    kind: reaction === "trip-fall" ? "knock" : "watch",
+    at: time,
+    hold: play.until - time,
+    push: [0, 0],
+    pushSeconds: 0,
+    from: [0, 0],
+    yaw: yawTowards([at.x, at.z], from),
+    play,
+  });
+  return true;
+}

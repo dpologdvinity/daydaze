@@ -15,6 +15,56 @@ export const CREDITS: readonly {
     title: "Audio",
     entries: [
       {
+        title: "PUNCH-BOXING-02.wav",
+        author: "newagesoup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/newagesoup/sounds/348243/",
+        usedFor: "Boxing and street fight punch impact.",
+      },
+      {
+        title: "Falling body hits the floor",
+        author: "courtneyeck",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/courtneyeck/sounds/673424/",
+        usedFor: "Fight knockdown.",
+      },
+      {
+        title: "Jacket/Cloth Rustle 3",
+        author: "brandondelehoy",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/brandondelehoy/sounds/494789/",
+        usedFor: "Fight moves and dodges.",
+      },
+      {
+        title: "FabricImpact",
+        author: "AquaAsh",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/AquaAsh/sounds/777621/",
+        usedFor: "Fight guard impact.",
+      },
+      {
+        title:
+          "CRWDReac_Crowd Gasping In Surprise, Quick 05_ShaneVincent_GSC24_BIN-AmbeoVR.wav",
+        author: "ShangusBurger",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/ShangusBurger/sounds/763988/",
+        usedFor: "Fight bystanders gasp.",
+      },
+      {
+        title: "Boxing Bell/Trip Gong",
+        author: "friendlyjoe",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/friendlyjoe/sounds/871008/",
+        usedFor: "Sparring start and finish bell.",
+      },
+      {
+        title: "Voice_Crowd_Small_Expression_Cheer_Stereo",
+        author: "Nox_Sound",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Nox_Sound/sounds/752708/",
+        usedFor: "Fight bystanders cheer.",
+      },
+      {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
         license: "Per ElevenLabs terms for paid plans",
@@ -140,6 +190,41 @@ export const CREDITS: readonly {
   {
     title: "3D models",
     entries: [
+      {
+        title: "Prescription Pill Bottle",
+        author: "3Dexter (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/b06f10f8b7b64973ba8ecca08e28ee8a",
+        usedFor: "Daydaze Hospital prescription bottles.",
+      },
+      {
+        title: "Boxing Ring",
+        author: "Metoru (Poly Pizza)",
+        license: "CC-BY 3.0",
+        url: "https://poly.pizza/m/vcROuZCYwB",
+        usedFor: "Glitter Gloves Boxing ring, normalized and compressed.",
+      },
+      {
+        title: "Boxing Gloves",
+        author: "Ginny Sutton (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/a595b88ddbd346d9b646a10c59a1212c",
+        usedFor: "Glitter Gloves Boxing gloves.",
+      },
+      {
+        title: "Boxing Sparring Punching Bag (Low Poly)",
+        author: "ARTEL_3D_STUDIO (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/2b6abd078fb34603bff4e276fec0ac40",
+        usedFor: "Glitter Gloves Boxing heavy bags.",
+      },
+      {
+        title: "Hospital Bed, Stylized low poly Bed",
+        author: "Poras_Gamer (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/7b620df120d34bc0b9f4772d5b9c8b3d",
+        usedFor: "Daydaze Hospital ward bed.",
+      },
       {
         title: "Wisteria Flowers",
         author: "omiyaio",
@@ -5792,7 +5877,7 @@ export const CREDITS: readonly {
         license: "Mixamo terms",
         url: "https://www.mixamo.com/",
         usedFor:
-          "Retargeted character walks, idles, dances, gestures, talking and sitting; the crowd people's baked poses.",
+          "Retargeted character walks, idles, dances, gestures, talking, sitting and unarmed boxing; the crowd people's baked poses.",
       },
       {
         title: "Universal Animation Library 1 and 2 (Standard)",
