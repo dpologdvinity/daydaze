@@ -166,6 +166,8 @@ CORE_NEW = {
     "idle-fold-arms": ("ual2:Idle_FoldArms_Loop", "idle", "Arms folded"),
     "idle-ual": ("ual1:Idle_Loop", "idle", "Easy standing"),
     "jump": ("jumping/Jumping-And-Landing-In-Place", "trans", "Jump"),
+    "jump-run": ("jumping/Forward-Running-Jump", "trans", "Running jump"),
+    "jump-sprint": ("jumping/Jumping-From-a-Sprint", "trans", "Sprint jump"),
     "jump-ual": ("ual1:Jump_Start", "trans", "Jump up"),
     "land-ual": ("ual1:Jump_Land", "trans", "Land"),
     "fishing-cast": ("sports/Fishing-Cast_Fishing-Cast-And-Reel-In", "emote", "Fishing cast"),

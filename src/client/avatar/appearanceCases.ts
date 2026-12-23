@@ -323,6 +323,8 @@ export function appearanceCases(): AppearanceCase[] {
       crown: "hair-front",
       hairBack: "back",
       hairSide: "ear",
+      forehead: "face",
+      septum: "face",
     };
     for (const group of JEWELRY_GROUPS) {
       const pieces = piecesFor(group.id);

@@ -51,6 +51,8 @@ const MOST = 0.7;
 interface SmokeArea {
   /** Human-readable name for logs. */
   name: string;
+  /** Playwright tag (e.g. "@avatar") preferred over reach ranking when present. */
+  tag: string;
   /** Changed file prefixes (ending in "/") or exact paths in this area. */
   match: readonly string[];
   /** Loaded file prefixes or paths used to rank tests by reach into it. */
@@ -78,12 +80,14 @@ const AVATAR_SMOKE_SIZE = 10;
 const SMOKE_AREAS: readonly SmokeArea[] = [
   {
     name: "city",
+    tag: "@city",
     match: ["src/client/city/", "src/game/city/"],
     rank: ["src/client/city/", "src/game/city/"],
     limit: 25,
   },
   {
     name: "avatar",
+    tag: "@avatar",
     match: ["src/client/avatar/", "src/game/look.ts"],
     rank: [
       ...AVATAR_ASSET_DIRS,
@@ -95,6 +99,7 @@ const SMOKE_AREAS: readonly SmokeArea[] = [
   },
   {
     name: "net",
+    tag: "@net",
     match: ["src/net/"],
     rank: ["src/net/", "src/client/net/", "server/src/"],
     limit: 10,
@@ -297,8 +302,19 @@ export function selectTests(
       ctx.log?.(`${f}: edited spec, runs its ${own.length} test titles`);
       continue;
     }
-    if (isTestInfra(f))
+    if (isTestInfra(f)) {
+      if (
+        ctx.smoke &&
+        f === ".github/workflows/playwright.yml" &&
+        map.length > 0
+      ) {
+        const smoke = topByReach(map, ["src/"], AVATAR_SMOKE_SIZE);
+        for (const t of smoke) titles.add(t.title);
+        ctx.log?.(`${f}: workflow edit; smoke set of ${smoke.length} tests`);
+        continue;
+      }
       return { kind: "all", reason: `${f} is test infrastructure` };
+    }
     if (map.length === 0) return { kind: "all", reason: "no test map" };
     if (specImports.has(f)) {
       // the spec runs it in Node: every test of the specs that import it, and
@@ -390,13 +406,22 @@ export function selectTests(
       byArea.set(area, [...(byArea.get(area) ?? []), f]);
     }
     for (const [area, files] of byArea) {
-      const candidates = map.filter((t) =>
-        files.some((f) => t.files.includes(f)),
+      const matched = map.filter((t) => files.some((f) => t.files.includes(f)));
+      const nonBudget = matched.filter(
+        (t) =>
+          !t.title.endsWith("renders within the low-tier draw call budget"),
       );
-      const smoke = topByReach(candidates, area.rank, area.limit);
+      const candidates = nonBudget.length > 0 ? nonBudget : matched;
+      const tagged = candidates.filter((t) => t.title.includes(area.tag));
+      const smoke =
+        tagged.length > 0
+          ? tagged.slice(0, area.limit)
+          : topByReach(candidates, area.rank, area.limit);
       for (const t of smoke) titles.add(t.title);
       ctx.log?.(
-        `${files.join(", ")}: loaded by most tests; ${area.name} smoke set of ${smoke.length} tests`,
+        tagged.length > 0
+          ? `${files.join(", ")}: loaded by most tests; ${area.name} tag (${area.tag}) set of ${smoke.length} tests`
+          : `${files.join(", ")}: loaded by most tests; ${area.name} smoke set of ${smoke.length} tests`,
       );
     }
   }

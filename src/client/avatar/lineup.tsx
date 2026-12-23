@@ -1,6 +1,8 @@
 // Dev-only doll lab, not linked from the game. Open
 // /src/client/avatar/lineup.html?shot=face|body|lineup|far on the dev server.
 // Writes draw-call and triangle counts to data-stats on <body> for before/after.
+import "../adult.ts";
+import { QualityContext } from "../world/quality.ts";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -16,6 +18,8 @@ import {
   DEFAULT_LOOK,
   HAIR_COLORS,
   HAIR_STYLES,
+  hairModelOf,
+  modelSuffix,
   isShoe,
   OUTFITS,
   BEARDS,
@@ -102,6 +106,10 @@ const human =
 const shot = appearance
   ? "appearance"
   : (new URLSearchParams(location.search).get("shot") ?? "lineup");
+const hairReviewPair =
+  new URLSearchParams(location.search).get("review") === "1";
+const reviewFar =
+  hairReviewPair && new URLSearchParams(location.search).get("lod") === "far";
 const portraitLift =
   new URLSearchParams(location.search).get("men") === "1" ? 0.08 : 0;
 // shots whose dolls walk in place, side on
@@ -609,6 +617,16 @@ function hairsLooks(): Look[] {
   const q = new URLSearchParams(location.search);
   const colors = (q.get("colors") ?? "1b1014").split(",");
   const base = q.get("men") === "1" ? MEN[0] : LINEUP[0];
+  if (hairReviewPair) {
+    const id = HAIR_STYLES.find((style) => style.id === q.get("styles"))?.id;
+    if (!id) throw new Error("Hair review needs a valid style");
+    return [LINEUP[0], MEN[0], LINEUP[0], MEN[0]].map((look): Look => ({
+      ...look,
+      hairStyle: id,
+      hairColor: hairColorParam(colors[0]),
+      beard: "none",
+    }));
+  }
   return (q.get("styles") ?? "waves").split(",").map((id, i) => ({
     ...base,
     hairStyle: HAIR_STYLES.find((h) => h.id === id)?.id ?? "waves",
@@ -644,7 +662,8 @@ const SHOTS = {
     get looks() {
       return hairsOnce();
     },
-    x: (i: number) => (i - (hairsOnce().length - 1) / 2) * 0.36,
+    x: (i: number) =>
+      (i - (hairsOnce().length - 1) / 2) * (hairReviewPair ? 0.48 : 0.36),
     cam: [0, 1.52, 2.4] as const,
     target: [0, 1.4, 0] as const,
     fov: 40,
@@ -1098,8 +1117,18 @@ const vecParam = (name: string) => {
     ? ([v[0], v[1], v[2]] as const)
     : null;
 };
-const cam = vecParam("cam") ?? plan.cam;
-const target = vecParam("target") ?? plan.target;
+const cam = hairReviewPair
+  ? ([0, 1.52, reviewFar ? 10.2 : 1.9] as const)
+  : (vecParam("cam") ?? plan.cam);
+const target = hairReviewPair
+  ? ([0, 1.46, 0] as const)
+  : (vecParam("target") ?? plan.target);
+const expectedReviewHair = hairReviewPair
+  ? looks.map(
+      (look) =>
+        `/models/doll/hair-${hairModelOf(look.hairStyle)}${modelSuffix(look)}${reviewFar ? "-lo" : ""}.glb`,
+    )
+  : [];
 
 function measure(root: THREE.Object3D) {
   let calls = 0;
@@ -1179,6 +1208,8 @@ function Probe({
       for (let i = 0; i < count; i++) {
         const doll = scene.getObjectByName(`doll-${i}`);
         let visible = false;
+        const expectedHair = expectedReviewHair[i];
+        let hairVisible = !expectedHair;
         if (
           appearance &&
           doll?.getObjectByName("appearance-doll")?.userData.captureReady !==
@@ -1192,13 +1223,14 @@ function Probe({
             o.name === "appearance-pending"
           )
             ready = false;
-          if (!isMesh(o)) return;
           let shown = true;
           for (let p: THREE.Object3D | null = o; p; p = p.parent)
             if (!p.visible) shown = false;
-          if (shown) visible = true;
+          if (shown && o.userData.reviewModelUrl === expectedHair)
+            hairVisible = true;
+          if (shown && isMesh(o)) visible = true;
         });
-        if (!visible) ready = false;
+        if (!visible || !hairVisible) ready = false;
       }
       settled.current = ready ? settled.current + 1 : 0;
       if (still && settled.current < 12) invalidate();
@@ -1241,7 +1273,7 @@ function Lab() {
       gl={{ antialias: true, preserveDrawingBuffer: true }}
       camera={{
         position: [...cam],
-        fov: plan.fov,
+        fov: hairReviewPair ? (reviewFar ? 9 : 36) : plan.fov,
         near: 0.05,
         far: 200,
       }}
@@ -1294,7 +1326,13 @@ function Lab() {
                   ]
                 : [plan.x(i), 0, 0]
           }
-          rotation-y={shot === "together" ? pairSpot(i).yaw : 0}
+          rotation-y={
+            hairReviewPair && i >= 2
+              ? Math.PI
+              : shot === "together"
+                ? pairSpot(i).yaw
+                : 0
+          }
         >
           {human ? (
             <Suspense fallback={null}>
@@ -1340,7 +1378,7 @@ function Lab() {
                       })
                     : undefined
                 }
-                seed={shot === "builds" ? 0 : i}
+                seed={shot === "builds" || hairReviewPair ? 0 : i}
                 body={
                   appearance
                     ? appearance.body
@@ -1353,6 +1391,7 @@ function Lab() {
                 // the face shot is a portrait of your own doll: she looks
                 // into the camera, as in the game's close zoom
                 own={shot === "face"}
+                still={hairReviewPair}
                 walk={
                   appearanceWalk ??
                   (walksInPlace ? WALKING[i % WALKING.length] : undefined)
@@ -1383,4 +1422,14 @@ function Lab() {
 
 const root = document.getElementById("root");
 if (!root) throw new Error("lineup.html is missing #root.");
-createRoot(root).render(<Lab />);
+createRoot(root).render(
+  <QualityContext.Provider
+    value={
+      new URLSearchParams(location.search).get("quality") === "ultra"
+        ? "ultra"
+        : "high"
+    }
+  >
+    <Lab />
+  </QualityContext.Provider>,
+);

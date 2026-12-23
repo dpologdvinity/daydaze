@@ -241,9 +241,12 @@ export function createApi({
       call("GET", "/api/save", undefined, (text) =>
         loadSave(text, fallbackName),
       ),
-    putSave: (save: SaveV1): Promise<ApiResult<SaveV1>> =>
-      call("PUT", "/api/save", serializeSave(save), (text) =>
-        loadSave(text, save.name),
+    putSave: (save: SaveV1, hobbiesOnly = false): Promise<ApiResult<SaveV1>> =>
+      call(
+        "PUT",
+        hobbiesOnly ? "/api/save?hobbies=1" : "/api/save",
+        serializeSave(save),
+        (text) => loadSave(text, save.name),
       ),
     rooms: (roomId: RoomId) =>
       call("GET", `/api/rooms/${roomId}`, undefined, parseRoomCopies),
