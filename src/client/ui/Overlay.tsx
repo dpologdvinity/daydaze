@@ -257,6 +257,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
     "Starboard Marina. Fish off the end of the long dock: cast out, then strike the moment the bobber dips. Coral pours at the yacht club.",
   yacht:
     "The Starlight. Dance under the string lights, chat with the captain, grab a mocktail from Mia, or relax in the hot tub as the yacht loops the bay.",
+  "boxing-gym": "Glitter Gloves Boxing. Visit the ring and training equipment.",
   gym: "Flip City Gymnastics. Start the floor routine and press as each ring closes to stick your tumbles for the judges.",
   skatepark:
     "Concrete Wave Skatepark. Drop in on the half-pipe and time your tricks at the lip, or put on skates and roll around.",

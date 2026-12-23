@@ -2359,6 +2359,11 @@ const SHOTS: {
   { name: "lune", query: "room=lune" },
   { name: "bistro", query: "room=bistro" },
   { name: "gym", query: "room=gym" },
+  { name: "boxing-gym", query: "room=city&at=156,-69.9&turn=12" },
+  {
+    name: "boxing-gym-door",
+    query: "spot=boxing-gym&view=full&dist=12&pitch=10",
+  },
   { name: "stadium", query: "room=stadium" },
   { name: "velvet-room-full-look", query: "room=velvet-room&view=full" },
   { name: "velvet-room-detail", query: "room=velvet-room&view=detail" },

@@ -36,6 +36,7 @@ export const ROOM_IDS = [
   "gridiron",
   "driving-range",
   "gym",
+  "boxing-gym",
   "marina",
   "courtside",
   "catwalk",

@@ -30,6 +30,7 @@ import { guardBank } from "./guard.ts";
 import { policeBank } from "./police.ts";
 import { taxiDriverBank } from "./taxi-driver.ts";
 import { motoristBank } from "./motorist.ts";
+import { fightWitnessBank } from "./fight-witness.ts";
 import { pedestrianBank } from "./pedestrian.ts";
 import { hikerBank } from "./hiker.ts";
 import { captainBank } from "./captain.ts";
@@ -96,6 +97,7 @@ export const LINE_BANKS: Record<DialogueRole, RoleBank> = {
   dealer: dealerBank,
   motorist: motoristBank,
   pedestrian: pedestrianBank,
+  "fight-witness": fightWitnessBank,
   "flash-mobber": flashMobberBank,
   fan: fanBank,
   "storm-watcher": stormWatcherBank,

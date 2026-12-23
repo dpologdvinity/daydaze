@@ -97,6 +97,7 @@ import { GREEN_HAZE_DOOR, SPAWN as GREEN_HAZE_SPAWN } from "../greenHaze.ts";
 import * as GRIDIRON from "../gridiron.ts";
 import * as RANGE from "../drivingRange.ts";
 import * as GYM from "../gym.ts";
+import * as BOXING from "../fight/boxingGym.ts";
 import * as STADIUM from "../stadium.ts";
 import {
   LA_NOCHE_DOOR,
@@ -2278,12 +2279,24 @@ export const BASE_BUILDINGS: readonly Building[] = [
     door: SKYLARK_CITY_DOOR,
   },
   {
-    id: "glitter-bar",
+    id: BOXING.BOXING_BUILDING,
     neighborhood: "nightlife-row",
-    footprint: rect(136, -96, 176, -64),
+    footprint: rect(
+      BOXING.BOXING_LOT.x0,
+      BOXING.BOXING_LOT.z0,
+      BOXING.BOXING_LOT.x1,
+      BOXING.BOXING_LOT.z1,
+    ),
     height: 24,
     style: "club",
-    sign: { text: "GLITTER", color: "#ff4fb3" },
+    sign: { text: "GLITTER GLOVES", color: "#ff4fb3" },
+    door: {
+      position: BOXING.BOXING_DOOR,
+      radius: 2,
+      label: "Into Glitter Gloves Boxing",
+      target: "boxing-gym",
+      targetSpawn: { position: BOXING.BOXING_SPAWN, yaw: Math.PI },
+    },
   },
   {
     // The gate to the Amusement Park: walking through its door loads the park.

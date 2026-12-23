@@ -26,6 +26,7 @@ import { PEDESTRIANS, pedestrianOut } from "../../game/city/pedestrians.ts";
 import {
   encodeStreet,
   parseStreet,
+  streetFresh,
   type StreetNote,
 } from "../../game/city/streetNote.ts";
 import { replayWalker } from "../../game/city/streetSync.ts";
@@ -39,6 +40,7 @@ import {
   watch,
   type CarNow,
   type StreetPose,
+  replayFightReaction,
 } from "../../game/city/streetKnocks.ts";
 import type { TrafficHit } from "../../game/city/traffic.ts";
 import {
@@ -130,13 +132,35 @@ export function CarHits({ player }: { player: Player }) {
   useEffect(() => {
     const session = onlineSession();
     if (!session) return;
-    return session.on("street", ({ data }) => {
+    return session.on("street", ({ id, data }) => {
       const note = parseStreet(data);
+      if (note?.k === "fight") {
+        const sender = session.remotePlayers.get(id)?.next;
+        const walker = PEDESTRIANS[note.i];
+        if (
+          !sender ||
+          !walker ||
+          walker.bike ||
+          !streetFresh(note, wallSeconds())
+        )
+          return;
+        const state = walkerState(note.i);
+        streetPose(walker, state, streetSeconds(), pose);
+        if (Math.hypot(pose.x - sender.x, pose.z - sender.z) <= 6)
+          replayFightReaction(
+            state,
+            walker,
+            note.t,
+            [sender.x, sender.z],
+            note.reaction,
+          );
+        return;
+      }
       const walker = note?.k === "walker" ? PEDESTRIANS[note.i] : undefined;
       if (!note || !walker || walker.bike) return;
       replayWalker(walkerState(note.i), note, streetSeconds());
     });
-  }, []);
+  }, [pose]);
 
   /** Tells the other players on the street of a hit (a no-op offline). */
   const tell = (note: StreetNote) =>
