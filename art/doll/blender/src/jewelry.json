@@ -1,0 +1,18 @@
+{
+  "jewelry01_cc0": {
+    "hero-gem": ["culturalibre_hero_gem"],
+    "heroine-lightning-earrings": ["culturalibre_heroine_lightning_earrings"],
+    "hoop-earrings": ["ews_hoop_earrings"],
+    "industrial-piercing-left-ear": ["ews_industrial_piercing_left_ear_"],
+    "industrial-piercing-right-ear": ["ews_industrial_piercing_right_ear_"],
+    "septum-ring": ["ews_septum_ring"],
+    "ring-1": ["joachip_ring_1"],
+    "collar-chain": ["learning_slave_collar_chain"],
+    "lace-choker": ["punkduck_lace-choker"],
+    "diamond-ring-and-wedding-band": ["toigo_diamond_ring_and_wedding_band"],
+    "pearl-earrings": ["toigo_pearl_earrings"],
+    "pearl-necklace": ["toigo_pearl_necklace"],
+    "wedding-ring": ["toigo_wedding_ring"],
+    "diamond-ring-01": ["wolgade_diamond_ring_01"]
+  }
+}
