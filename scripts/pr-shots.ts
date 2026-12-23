@@ -79,7 +79,8 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
-  "Collections.tsx": ["collections"],
+  "Collections.tsx": ["collections", "fish-journal"],
+  "CropMasteryList.tsx": ["farm-mastery", "garden-mastery"],
   "CreditsPanel.tsx": ["credits"],
   "DancePicker.tsx": ["dance-picker"],
   "DeliveryApp.tsx": ["plate-rush-app"],
@@ -682,6 +683,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^public\/models\/(?:water|ocean|cove)\//,
     ["open-water", "reef-dive", "mermaid-cove"],
+  ],
+  [
+    /^public\/models\/farm\/harvest-basket/,
+    ["farm-harvest-basket", "farm-harvest-basket-low"],
   ],
   [/^public\/models\/farm\//, ["farm", "farm-fence", "farmers-market"]],
   [/^public\/models\/fair\//, ["amusement-park-wide", "midway-cart"]],

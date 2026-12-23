@@ -59,7 +59,12 @@ interface SavedGame {
       string
     >
   >;
-  farm?: { groceries: Record<string, number> };
+  farm?: {
+    groceries: Record<string, number>;
+    mastery?: Record<string, { harvests: number; rare: number }>;
+  };
+  garden?: { mastery?: Record<string, { harvests: number; rare: number }> };
+  progression?: { xp?: { hustle: number }; hobbies?: string[] };
   pottery?: { score: number; target: string; glaze: string };
   bests?: Record<string, number>;
   settings?: { graphics?: { preset: string; shadows: boolean } };
@@ -1965,6 +1970,14 @@ test("the farm gate leads in, and crops can be planted, watered, grown, harveste
   await expect(harvestBtn).toBeVisible({ timeout: 20_000 });
   await harvestBtn.click();
 
+  await page.getByRole("button", { name: "Mastery", exact: true }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Carrot" }),
+  ).toContainText("1 harvest");
+  await expect
+    .poll(async () => (await readSave(page)).progression?.hobbies)
+    .toContain("farm:carrot:1");
+
   // Sell at farm stand
   await page.getByRole("button", { name: "Farm Stand" }).click();
   const sellBtn = page.getByRole("button", { name: "Sell all Carrot" });
@@ -2020,6 +2033,14 @@ test("community garden: plant, water and harvest", async ({ page }) => {
   const harvestBtn = page.getByRole("button", { name: "Harvest bed 1" });
   await expect(harvestBtn).toBeVisible({ timeout: 20_000 });
   await harvestBtn.click();
+
+  await page.getByRole("button", { name: "Mastery", exact: true }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Heirloom Tomato" }),
+  ).toContainText("1 harvest");
+  await expect
+    .poll(async () => (await readSave(page)).progression?.hobbies)
+    .toContain("garden:tomato:1");
 
   // Verify produce stored in shed
   await page.getByRole("button", { name: "Produce Shed" }).click();
@@ -3922,11 +3943,34 @@ test("Pulse: dance through a dance-off and the floor pays a prize", async ({
 test("the marina: cast, strike, and the catch is called", async ({ page }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
+  const fishAudio = new Set<string>();
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/audio/fish-")) fishAudio.add(path);
+  });
+  await seedSave(page, { fishJournal: { marina: { Sardine: 0.2 } } });
   await page.goto(`${LOW}&room=marina`);
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
   const panel = page.getByRole("region", { name: "Fishing" });
+  await expect(panel).toContainText("Species discovered: 1/");
+  await panel.getByRole("button", { name: "Fishing journal" }).click();
+  const journal = page.getByRole("dialog", { name: "Collections" });
+  await expect(
+    journal.getByRole("button", { name: "Fishing", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    journal.getByText("Best 0.2 kg", { exact: false }),
+  ).toBeVisible();
+  await journal.getByRole("button", { name: "Close", exact: true }).click();
   await panel.getByRole("button", { name: "Go fishing" }).click();
   await castOnce(panel);
+  await expect
+    .poll(() =>
+      ["cast", "lure", "reel"].every((id) =>
+        fishAudio.has(`/audio/fish-${id}.ogg`),
+      ),
+    )
+    .toBe(true);
   await panel.getByRole("button", { name: "Reel in and leave" }).click();
   await expect(panel.getByRole("button", { name: "Go fishing" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -5927,6 +5971,7 @@ test("collections: the album counts places, a full set pays, stickers show grade
       "#ffb3d9",
     ],
     bests: { bowling: 190 },
+    fishJournal: { boardwalk: { Pompano: 2.1 } },
   });
   await page.goto(VELVET);
   await (await fromMenu(page, "Collections")).click();
@@ -5948,6 +5993,15 @@ test("collections: the album counts places, a full set pays, stickers show grade
   await expect(
     panel.getByRole("listitem").filter({ hasText: "Bowling" }),
   ).toContainText("grade S");
+  await panel.getByRole("button", { name: "Fishing", exact: true }).click();
+  const pier = panel.getByRole("region", { name: "Boardwalk Pier" });
+  await expect(pier).toContainText("Boardwalk Pier · 1/4");
+  await expect(
+    pier.getByRole("listitem").filter({ hasText: "Pompano" }),
+  ).toContainText("Best 2.1 kg");
+  await expect(
+    pier.getByRole("listitem").filter({ hasText: "Sea bass" }),
+  ).toContainText("Undiscovered");
 });
 
 test("city audio files load only after a gesture", async ({ page }) => {

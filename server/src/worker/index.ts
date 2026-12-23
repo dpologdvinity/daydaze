@@ -75,7 +75,7 @@ import {
   ladderBoard,
   importFirstUpload,
   loadProgress,
-  persistPetSave,
+  persistAccountSave,
   scoreBoard,
   updateProgress,
 } from "../progressStore.ts";
@@ -475,17 +475,15 @@ async function handle(
         ))
       )
         return error(409, "busy");
-      const { state } = await loadProgress(env.DB, session.id, session.name);
-      const owned = { ...save, progression: progressionOf(state) };
-      const written = await persistPetSave(
+      const owned = await persistAccountSave(
         env.DB,
         session.id,
         session.name,
-        owned,
+        save,
         Date.now(),
         hobbiesOnly,
       );
-      return written ? json(written) : error(409, "busy");
+      return owned === "busy" ? error(409, "busy") : json(owned);
     }
     case "progress":
     case "progress-score":

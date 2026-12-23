@@ -7,6 +7,7 @@ import { cleanPots, type FiredPot } from "./pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
+import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
@@ -38,9 +39,9 @@ import {
 } from "./challenges.ts";
 import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
+import { mergeHobbyRecords } from "./progression/hobbyMilestones.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
-import { mergePetRecords } from "./petTraining.ts";
 import { validatePet, type PetSave } from "./pet.ts";
 import {
   cleanGarageDamage,
@@ -121,6 +122,8 @@ export type SaveV1 = {
   consigned: ConsignedSave;
   /** Fishing contest history (last 8 windows) and trophy latch. */
   contests: ContestsSave;
+  /** Heaviest landed fish by species and fishing spot. */
+  fishJournal: FishJournal;
   bouquet: Bouquet | null;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
@@ -183,6 +186,7 @@ export function createDefaultSave(name: string): SaveV1 {
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -291,6 +295,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     })(),
     consigned: cleanConsigned(save.get("consigned")),
     contests: cleanContests(save.get("contests")),
+    fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),
@@ -313,9 +318,9 @@ export function adoptStoredSave(
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
-  if (stored.name !== current.name) return stored;
-  const pet = mergePetRecords(stored.pet, current.pet);
-  return pet === stored.pet ? stored : { ...stored, pet };
+  return stored.name === current.name
+    ? mergeHobbyRecords(stored, current)
+    : stored;
 }
 
 /**
