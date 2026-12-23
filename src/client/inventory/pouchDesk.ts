@@ -40,15 +40,20 @@ export const pouchDesk = createStore<
   PouchSave & {
     grow: GrowSave;
     atOwnHome: boolean;
+    growPending: boolean;
     note: string;
     commit: ((next: PouchSave) => void) | null;
     commitGrow:
-      ((change: (current: GrowWallet) => GrowWallet | null) => void) | null;
+      | ((
+          change: (current: GrowWallet) => GrowWallet | null,
+        ) => Promise<boolean>)
+      | null;
   }
 >({
   inventory: NONE,
   grow: emptyGrow(),
   atOwnHome: false,
+  growPending: false,
   giftDay: 0,
   coins: 0,
   /** What just happened, for the pouch panel's status line. */
@@ -62,7 +67,8 @@ const commit = (next: PouchSave, note: string) => {
   pouchDesk.get().commit?.(next);
 };
 
-const open = () => allows(activeTier(), "drugs");
+const open = () =>
+  !pouchDesk.get().growPending && allows(activeTier(), "drugs");
 
 /** Buys `id` at `shop` into the pouch. Returns whether it was bought. */
 export function buy(shop: Shop, id: ItemId): boolean {
@@ -114,21 +120,30 @@ export function takeGift(now = Date.now()): ItemId | null {
 }
 
 /** Applies a home-garden action through the same desk as every pouch change. */
-export function tendGrow(action: GrowAction, now = Date.now()): boolean {
+export async function tendGrow(
+  action: GrowAction,
+  now = Date.now(),
+): Promise<boolean> {
   const d = pouchDesk.get();
-  if (!d.atOwnHome || homeVisit.get().owner !== null || !d.commitGrow)
+  if (
+    !d.atOwnHome ||
+    homeVisit.get().owner !== null ||
+    !d.commitGrow ||
+    d.growPending
+  )
     return false;
   const tier = activeTier();
-  // Optimistically update the desk to guard against repeat clicks. The queued
-  // save update reruns the same action on its current wallet, pouch and plots.
-  const change = (current: GrowWallet) =>
-    growAction(tier, current, action, now);
-  const next = change({ grow: d.grow, coins: d.coins, inventory: d.inventory });
-  if (!next) return false;
-  pouchDesk.set({
-    ...next,
-    note: action.kind === "harvest" ? "Harvest added to your pouch" : d.note,
-  });
-  d.commitGrow(change);
-  return true;
+  // Reserve the shared desk until App has committed the action. A simultaneous
+  // pouch action cannot publish a snapshot from before the save update.
+  pouchDesk.set({ growPending: true });
+  try {
+    const ok = await d.commitGrow((current) =>
+      growAction(tier, current, action, now),
+    );
+    if (ok && action.kind === "harvest")
+      pouchDesk.set({ note: "Harvest added to your pouch" });
+    return ok;
+  } finally {
+    pouchDesk.set({ growPending: false });
+  }
 }

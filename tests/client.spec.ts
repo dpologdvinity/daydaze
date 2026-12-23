@@ -1983,27 +1983,48 @@ test("private home grow garden plants, waters, harvests and persists only for ad
   await page.goto(`${LOW}&room=apartment&adult=1`);
   await grow.click();
   const station = page.getByRole("region", { name: "Home grow garden" });
-  // Queue a wallet change immediately before the first grow action reaches App.
-  // It must survive the seed purchase even though the desk has an older balance.
-  await page.evaluate(async () => {
-    const source = "/src/client/inventory/pouchDesk.ts";
-    type DeskModule = typeof import("../src/client/inventory/pouchDesk.ts");
-    const mod: unknown = await import(/* @vite-ignore */ source);
-    const isDesk = (value: unknown): value is DeskModule =>
-      typeof value === "object" && value !== null && "pouchDesk" in value;
-    if (!isDesk(mod)) throw new Error("Missing pouch module");
-    const { pouchDesk } = mod;
-    const { commit, commitGrow, inventory, giftDay, coins } = pouchDesk.get();
-    if (!commit || !commitGrow) throw new Error("Missing save callbacks");
-    pouchDesk.set({
-      commitGrow: (change) => {
-        pouchDesk.set({ commitGrow });
-        commit({ inventory, giftDay, coins: coins + 5 });
-        commitGrow(change);
+  // Queue a wallet change immediately before a grow action reaches App.
+  const changeWallet = (coins: number, queued: boolean) =>
+    page.evaluate(
+      async ({ coins, queued }) => {
+        const source = "/src/client/inventory/pouchDesk.ts";
+        type DeskModule = typeof import("../src/client/inventory/pouchDesk.ts");
+        const mod: unknown = await import(/* @vite-ignore */ source);
+        const isDesk = (value: unknown): value is DeskModule =>
+          typeof value === "object" && value !== null && "pouchDesk" in value;
+        if (!isDesk(mod)) throw new Error("Missing pouch module");
+        const { pouchDesk } = mod;
+        const { commit, commitGrow, inventory, giftDay } = pouchDesk.get();
+        if (!commit || !commitGrow) throw new Error("Missing save callbacks");
+        if (!queued) {
+          commit({ inventory, giftDay, coins });
+          return;
+        }
+        pouchDesk.set({
+          commitGrow: (change) => {
+            pouchDesk.set({ commitGrow });
+            commit({ inventory, giftDay, coins });
+            return commitGrow(change);
+          },
+        });
       },
-    });
-  });
-  await station.getByRole("button", { name: "Plant hybrid in pot 1" }).click();
+      { coins, queued },
+    );
+  const plant = station.getByRole("button", { name: "Plant hybrid in pot 1" });
+  // A concurrent debit must leave the pot empty and report failure.
+  await changeWallet(7, true);
+  await plant.click();
+  await expect(station.getByRole("status")).toHaveText(
+    "Could not complete that action.",
+  );
+  await expect(plant).toBeDisabled();
+  await expect.poll(async () => (await readSave(page)).coins).toBe(7);
+  expect((await readSave(page)).grow?.[0]).toBeNull();
+  // A concurrent credit must survive a successful seed purchase.
+  await changeWallet(100, false);
+  await expect(plant).toBeEnabled();
+  await changeWallet(105, true);
+  await plant.click();
   await station.getByRole("button", { name: "Water pot 1" }).click();
   await station.getByRole("button", { name: "Harvest pot 2" }).click();
   await expect
@@ -2064,7 +2085,7 @@ test("private home grow garden plants, waters, harvests and persists only for ad
       throw new Error("Missing pouch module");
     const tend: unknown = Reflect.get(mod, "tendGrow");
     if (typeof tend !== "function") throw new Error("Missing tendGrow");
-    const result: unknown = Reflect.apply(tend, undefined, [
+    const result: unknown = await Reflect.apply(tend, undefined, [
       { kind: "plant", plot: 1, strain: "hybrid" },
     ]);
     if (typeof result !== "boolean") throw new Error("Invalid grow result");

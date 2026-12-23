@@ -14,11 +14,11 @@ import { Panel } from "../../ui/kit/index.ts";
 import { doWork } from "../shared/game3d/workClip.ts";
 
 export function GrowPanel({ onClose }: { onClose: () => void }) {
-  const { grow, coins, inventory } = pouchDesk.use();
+  const { grow, coins, inventory, growPending } = pouchDesk.use();
   const now = useGrowClock();
   const [note, setNote] = useState("");
-  const act = (action: GrowAction) => {
-    if (!tendGrow(action)) {
+  const act = async (action: GrowAction) => {
+    if (!(await tendGrow(action))) {
       setNote("Could not complete that action.");
       return;
     }
@@ -62,9 +62,11 @@ export function GrowPanel({ onClose }: { onClose: () => void }) {
                   <button
                     key={strain}
                     type="button"
-                    disabled={coins < GROW_SEED_PRICE}
+                    disabled={growPending || coins < GROW_SEED_PRICE}
                     aria-label={`Plant ${strain} in pot ${number}`}
-                    onClick={() => act({ kind: "plant", plot: index, strain })}
+                    onClick={() =>
+                      void act({ kind: "plant", plot: index, strain })
+                    }
                   >
                     {strain}
                   </button>
@@ -82,7 +84,8 @@ export function GrowPanel({ onClose }: { onClose: () => void }) {
                   status.stage === "wilted") && (
                   <button
                     type="button"
-                    onClick={() => act({ kind: "water", plot: index })}
+                    disabled={growPending}
+                    onClick={() => void act({ kind: "water", plot: index })}
                   >
                     Water pot {number}
                   </button>
@@ -91,8 +94,8 @@ export function GrowPanel({ onClose }: { onClose: () => void }) {
                   <>
                     <button
                       type="button"
-                      disabled={!canHarvest}
-                      onClick={() => act({ kind: "harvest", plot: index })}
+                      disabled={growPending || !canHarvest}
+                      onClick={() => void act({ kind: "harvest", plot: index })}
                     >
                       Harvest pot {number}
                     </button>

@@ -10,8 +10,10 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
+  type SetStateAction,
 } from "react";
 import { recordCaught } from "../game/crime/record.ts";
 import { dayOf } from "../game/challenges.ts";
@@ -65,6 +67,7 @@ import {
   type SwimLook,
 } from "../game/look.ts";
 import type { HomeSave } from "../game/home/home.ts";
+import type { GrowWallet } from "../game/home/grow.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
 import { mayEnter } from "../game/age.ts";
 import { buyCar, repairPrice } from "../game/garage.ts";
@@ -258,6 +261,28 @@ const StreakPanel = lazy(() =>
   import("./ui/StreakPanel.tsx").then((m) => ({ default: m.StreakPanel })),
 );
 
+type GrowReceipt = { ok: boolean; resolve: (ok: boolean) => void };
+type AppSave = { save: SaveV1; growReceipt: GrowReceipt | null };
+type SaveAction =
+  | SetStateAction<SaveV1>
+  | {
+      growChange: (current: GrowWallet) => GrowWallet | null;
+      resolve: GrowReceipt["resolve"];
+    };
+
+/** Keep action receipts with the authoritative save until React commits it. */
+function reduceSave(current: AppSave, action: SaveAction): AppSave {
+  if (typeof action !== "function" && "growChange" in action) {
+    const next = action.growChange(current.save);
+    return {
+      save: next ? { ...current.save, ...next } : current.save,
+      growReceipt: { ok: next !== null, resolve: action.resolve },
+    };
+  }
+  const save = typeof action === "function" ? action(current.save) : action;
+  return save === current.save ? current : { ...current, save };
+}
+
 /**
  * The whole game: the 3D World, the overlay UI and the panels around it. Travel
  * to an 18+ room is refused with a notice unless the age gate allows it.
@@ -270,14 +295,14 @@ export function App() {
   );
   const reducedMotion = usePrefersReducedMotion();
   const [dollFrozen, setDollFrozen] = useState(false);
-  const [save, setSave] = useState(() => {
+  const [{ save, growReceipt }, setSave] = useReducer(reduceSave, null, () => {
     const loaded = loadSave(readStorage(), generateGuestName(Math.random));
     // the player's own doll parts start downloading with the page (a cached
     // fetch, so StrictMode's second call costs nothing)
     void import("./avatar/human/HumanDoll.tsx").then((m) =>
       m.preloadLook(loaded.look),
     );
-    return loaded;
+    return { save: loaded, growReceipt: null };
   });
   const latest = useRef(save);
   // a doll opened later starts moving: the freeze ends with the dressing room
@@ -647,14 +672,18 @@ export function App() {
             giftDay: next.giftDay,
             coins: next.coins,
           })),
-        commitGrow: (change) =>
-          setSave((current) => {
-            const next = change(current);
-            return next ? { ...current, ...next } : current;
+        commitGrow: (growChange) =>
+          new Promise<boolean>((resolve) => {
+            // Use the same priority as asynchronous save updates already in
+            // the queue, so the receipt reflects all of them.
+            setTimeout(() => setSave({ growChange, resolve }), 0);
           }),
       }),
     [],
   );
+  useEffect(() => {
+    growReceipt?.resolve(growReceipt.ok);
+  }, [growReceipt]);
   const setHome = (home: HomeSave) => setSave((s) => ({ ...s, home }));
   const setCar = (car: ParkedCar) =>
     setSave((s) => {
