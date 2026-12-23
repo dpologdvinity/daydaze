@@ -72,6 +72,11 @@ for src in "${files[@]}"; do
   node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$src" "$f" $flag
   near_opts=("${OPTS[@]}")
   if [[ "$name" == *-hi ]]; then near_opts+=(--texture-size 2048); fi
+  # Preserve near hair maps at their authored dimensions and encoding.
+  # The distant model alone uses the reduced atlas.
+  if [[ "$name" == hair-* ]]; then
+    near_opts+=(--texture-compress false --texture-size 65536)
+  fi
   "$GLTF_TRANSFORM" optimize "$f" "$OUT/$name.glb" "${near_opts[@]}"
   # High-detail variants reuse the ordinary model's distant twin.
   if [[ "$name" == *-hi ]]; then continue; fi
