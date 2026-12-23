@@ -24,36 +24,19 @@ permissions:
   contents: read
 
 jobs:
-  setup:
-    name: setup
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Check the dependency tree
-        run: npm ls --omit=optional > /dev/null
-      - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
-
   lint:
     name: lint
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
       # the ESLint, Prettier and tsc caches (npm run lint / format:check / typecheck
       # write into .cache); without this every run pays the cold cost
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
           key: lint-cache-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
@@ -83,8 +66,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -115,7 +98,7 @@ jobs:
             tail -n 40 coverage/summary.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: coverage
@@ -126,18 +109,47 @@ jobs:
     name: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - id: scope
+        name: Docs-only check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          run=true
+          if [ -n "$PR" ]; then
+            bash scripts/pr-files.sh "$PR" > /tmp/changed.txt
+            if [ "$(node --experimental-strip-types scripts/docs-only.ts < /tmp/changed.txt)" = true ]; then
+              run=false
+              echo "Docs-only change: skipping build."
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - if: steps.scope.outputs.run == 'true'
+        run: npm ci
+      - name: Check the dependency tree
+        if: steps.scope.outputs.run == 'true'
+        run: npm ls --omit=optional > /dev/null
+      - name: Audit production dependencies
+        if: steps.scope.outputs.run == 'true'
+        run: npm audit --omit=dev --audit-level=high
       - name: Production build
+        if: steps.scope.outputs.run == 'true'
         run: npm run build
       - name: Performance budget (initial JS under 600 KB gzipped)
+        if: steps.scope.outputs.run == 'true'
         run: npm run perf:budget
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.scope.outputs.run == 'true'
         with:
           name: dist
           path: dist/
@@ -152,13 +164,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
           path: dist
       - name: Package the build
         run: tar -czf daydaze-${{ github.ref_name }}.tar.gz -C dist .
-      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           draft: true
           generate_release_notes: true

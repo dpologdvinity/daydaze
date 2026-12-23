@@ -15,8 +15,12 @@ For every style in STYLES this module
   * greys each texture so the client can tint it with look.hairColor (and
     floods the colour of opaque texels into the transparent ones, so no
     stray fringe rings the strand cards),
-  * thins and decimates it to the near-model budget (optimize-doll.sh then
-    makes the -lo twin from it),
+  * keeps the full sculpt by default; explicit budgets can make a separate
+    distant model (optimize-doll.sh normally makes the -lo twin),
+  * or, for a style that opts in with `textures`, keeps the source as it is:
+    every triangle, its own texture set (grayed base color, its alpha only
+    where it has any, its normal map) and no strand shading over its baked
+    light (doll_hair._finish),
   * rides every vertex on its nearest head-skin vertex for bones and shape
     keys, with a ponytail's tail on the pony bone so it swings.
 
@@ -34,6 +38,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 import proxies
+import ribbons
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the downloads (git-ignored), one folder per model; fetch_hair.sh fills it
@@ -42,24 +47,31 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 # Style id -> options:
 #   src:    the download folder under DOWNLOADS (its extracted/scene.gltf)
 #   head:   name fragment of the model's own head mesh, to fit by (and drop)
+#   row:    select the mannequin under the hair from a collection of heads
+#   shift:  metres added to the fitted reference head points
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
-#   lift:   metres of clearance every vertex keeps above the skin, measured
+#   lift:   meters of clearance every vertex keeps above the skin, measured
 #           along the skin's normal and eased into the vertices around it,
 #           for fringes sculpted to lie on another forehead (clear_of_skin's
 #           radial push misses a brow the hair hangs in front of)
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
 #           only the loose islands whose middle lies in one of them, to cut
-#           one head of hair out of a mesh that merged several
+#           one head of hair out of a mesh that merged several (filters kept
+#           pieces only, not head/ref meshes used for fitting)
 #   drop:   name fragments of meshes or materials to leave out (a mannequin's
 #           eyes, a stray backdrop card)
 #   cap:    name fragments of scalp-cap meshes: a matte, opaque material
 #   scale:  multiplies the fitted size; offset: metres (x right, y back, z up)
 #   turn:   degrees about the vertical before fitting (a model facing +y: 180)
 #   tilt:   degrees about the left-right axis (positive tips the crown back)
-#   tris:   near-model triangle budget (default TRI_BUDGET)
+#   tris:   explicit triangle budget, e.g. for a separate distant build
 #   thin:   share of strand cards (loose mesh islands) to drop before decimating
+#   ribbons: (tolerance meters, widen, sides) for FiberMesh strand ribbons
+#           and tubes: each strand keeps only the rows its curl needs
+#           (ribbons.py), its kept rows `widen` times as wide, a tube every
+#           `sides`-th column; runs before `thin`, which then drops whole strands
 #   swing:  offset from the head joint where a tail starts to sway (pony bone)
 #   bend:   (metres below the crown, degrees): hair hanging below that height
 #           swings back about it by up to that angle, so tails cut for a
@@ -72,9 +84,17 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           shaded by the geometry alone
 #   strands: an untextured sculpt gets the strand image combed from the crown
 #           (strands.comb_cap), so it reads as hair rather than plastic
+#   crown_ease: local expansion of the crown before smoothed skin clearance
+#   fringe: height above the eyes where front locks start to shorten
+#   eyes: sweep locks past the outer eyes using doll_hair.clear_eyes
+#   textures: keep the source's look: its base color grayed for the tint
+#           (grey_atlas; a second color or a mask can be painted over the
+#           same gray later), its alpha only if it has any (opaque otherwise:
+#           no cut-out, no strand shine), its normal map, every triangle
+#           (`tris` still caps it if set), and no root-to-tip shading
 MICCALL = "hair-sketchfab-miccall-female-hairs-0a391"
 VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
-# no near-model triangle cap: above any single mesh of the 21-hairstyles scene.
+# No automatic near-model triangle cap.
 # HAIR_FULL=2000 (build into another DOLL_OUT, then copy each hair-<id>[-m].glb
 # over as hair-<id>[-m]-lo.glb) makes a hand-built far twin for the two densest
 # sculpts, whose automatic fifth would cost 6.4k and 3.1k triangles per doll
@@ -90,6 +110,23 @@ def v09(x, back=False):
     if back:
         return [((x - 0.15, 0.2, 0.0), (x + 0.15, 1.0, 3.0)), ((x - 0.15, -1.0, 1.69), (x + 0.15, 1.0, 3.0))]
     return [((x - 0.15, -1.0, 0.0), (x + 0.15, 0.2, 1.69))]
+
+
+VPM2 = "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c"
+
+
+def vpm2(mesh, x, y):
+    """A cut of the male collection 02 standing at (x, y) in its scene,
+    fitted by hair12's scalp cap (at x 0, y -1) moved there."""
+    return {
+        "src": VPM2,
+        "keep": [mesh],
+        "head": "hair12cap",
+        "shift": (x, y + 1.0, 0.0),
+        "strands": True,
+        "tris": FULL,
+        "lift": 0.003,
+    }
 
 
 STYLES: dict[str, dict] = {
@@ -120,8 +157,11 @@ STYLES: dict[str, dict] = {
     },
     # continuumreed, CC-BY: shoulder-length spiral curls, fitted by their cap
     "mid-curly": {"src": "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2", "ref": ["HairCap"]},
-    # pocolov, CC-BY: long waves with a fringe
-    "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_"},
+    # pocolov, CC-BY: hair cards on a mannequin head (fitted by it, dropped)
+    # over an opaque scalp, with their own base color, alpha and normal map;
+    # Hair 17, long waves with a fringe, and Hair 16, long wispy layers
+    "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12},
+    "wispy-layers": {"src": "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
     # Vincent Page (VincentFreelance), CC-BY: three cuts from two of his
     # untextured collections (one scene of many heads of hair each), combed
     # with the strand image. A short shaggy wolf cut and a low bun (women's
@@ -153,11 +193,11 @@ STYLES: dict[str, dict] = {
     "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "strands": True, "tris": FULL},
     "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, 0.0)},
     "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "strands": True, "tris": FULL},
-    "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, -0.05)},
+    "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
     "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "strands": True, "tris": FULL},
     "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "strands": True, "tris": FULL},
     "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "strands": True, "tris": FULL},
-    "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "strands": True, "tris": FULL},
+    "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003},
     "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "strands": True, "tris": FULL},
     "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "strands": True, "tris": FULL},
     "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "strands": True, "tris": FULL},
@@ -173,17 +213,28 @@ STYLES: dict[str, dict] = {
     "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
-    # miccall, CC-BY: "Female hairs", nine hair-card heads of hair in one
-    # scene (cm, y up, no head). Each style keeps one mesh by its glTF object
-    # name; Object_16 is a bare 64-vertex stub, left out
+    "textured-crop": vpm2("hair03_", -0.4, 0.0),
+    "slick-side-part": vpm2("hair06_", -0.8, -0.5),
+    "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
+    "messy-crop": vpm2("hair08_", 0.0, -0.5),
+    "long-slick": vpm2("hair11_", -0.4, -1.0),
+    # Brushed-up crop from Vincent Page's Male Fashion Hair collection 02.
+    # Its reference cap is one grid row behind this sculpt.
+    "brushed-up": {"src": "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c", "keep": ["hair4_"], "head": "hair12cap", "shift": (0.0, 1.0, 0.0), "strands": True, "tris": FULL, "lift": 0.003},
+    # miccall, CC-BY: "Female hairs", nine sculpted heads of hair in one
+    # scene (cm, y up, no head), each with its own baked color texture (no
+    # alpha, no normal map). Each style keeps one mesh by its glTF object
+    # name; Object_16 is a bare 64-vertex stub, left out. The hime cut and
+    # straight bangs keep the whole sculpt and its texture (`textures`),
+    # lifted off our brow (`lift`)
     "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
-    "swept-waves": {"src": MICCALL, "keep": ["Object_12"], "grow": 1.22},
+    "swept-waves": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
     "face-frame": {"src": MICCALL, "keep": ["Object_14"], "grow": 1.22},
-    "curl-updo": {"src": MICCALL, "keep": ["Object_18"], "grow": 1.22},
-    "side-pony": {"src": MICCALL, "keep": ["Object_20"]},
-    "hime-cut": {"src": MICCALL, "keep": ["Object_4"]},
+    "curl-updo": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
+    "side-pony": {"src": MICCALL, "textures": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
+    "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "lift": 0.003},
     "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
-    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"]},
+    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
 }
 
 TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf
@@ -255,6 +306,22 @@ def grey_atlas(px, name, solid_mask=None):
     im.pixels.foreach_set(out.ravel())
     im.pack()
     return im
+
+
+def with_normal_map(material, px, name):
+    """Adds a source's tangent-space normal map (texels as loaded) to a
+    material, so the glTF export carries it as the normal texture."""
+    h, w = px.shape[:2]
+    im = bpy.data.images.new(name, w, h, alpha=False)
+    im.colorspace_settings.name = "Non-Color"
+    im.pixels.foreach_set(px.ravel())
+    im.pack()
+    nt = material.node_tree
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = im
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nt.links.new(tex.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
 
 
 def clear_of_skin(ctx, co, clearance=0.002, reach=0.03):
@@ -401,26 +468,57 @@ def lift_cap(ctx, ob, clearance=0.003, rounds=30, index=1):
     print(f"  cap lift: {first} cap vertices touched skin, {last} after {rnd + 1} rounds")
 
 
-def _image_of(material):
-    """The base-colour image of an imported glTF material, if it has one."""
-    if not material or not material.node_tree:
-        return None
-    for n in material.node_tree.nodes:
-        if n.type == "TEX_IMAGE" and n.image:
-            return n.image
+def _upstream_image(socket):
+    """The first image texture feeding `socket`, through any nodes between."""
+    for link in socket.links:
+        node = link.from_node
+        if node.type == "TEX_IMAGE" and node.image:
+            return node.image
+        for inp in node.inputs:
+            img = _upstream_image(inp)
+            if img:
+                return img
     return None
+
+
+def _maps(material):
+    """The base-color and normal-map images of an imported glTF material
+    (either may be None), and whether its alpha is used (its alphaMode isn't
+    OPAQUE). The base color is whatever image feeds the shader's Base Color:
+    the importer links every base color there (a spec-gloss diffuse too), and
+    any other image may be the occlusion map in its glTF Material Output."""
+    if not material or not material.node_tree:
+        return None, None, True
+    nodes = material.node_tree.nodes
+    bsdf = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        return next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.image), None), None, True
+    return _upstream_image(bsdf.inputs["Base Color"]), _upstream_image(bsdf.inputs["Normal"]), bsdf.inputs["Alpha"].is_linked
 
 
 def _pixels(img, size=1024):
     """An image's RGBA texels, top row last, shrunk to at most `size` square
     (the client loads hair at 1024 px, and greying a 4K atlas takes minutes)."""
-    if max(img.size) > size:
+    if size is not None and max(img.size) > size:
         w, h = img.size
         img.scale(max(1, w * size // max(w, h)), max(1, h * size // max(w, h)))
     w, h = img.size
     px = np.empty(w * h * 4, np.float32)
     img.pixels.foreach_get(px)
     return px.reshape(h, w, 4)
+
+
+def set_source_luminance(material, pixels):
+    """Mean of visible diffuse texels in linear RGB, used by the runtime dye."""
+    sample = pixels[::4, ::4]
+    rgb = sample[..., :3]
+    linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    alpha = sample[..., 3]
+    mean = (linear * alpha[..., None]).sum(axis=(0, 1)) / max(alpha.sum(), 1)
+    material["hair_source_luminance"] = max(float(mean @ np.array([0.2126, 0.7152, 0.0722])), 0.001)
+    srgb = np.where(mean <= 0.0031308, 12.92 * mean, 1.055 * mean ** (1 / 2.4) - 0.055)
+    material["hair_source_color"] = "#" + "".join(f"{v:02x}" for v in np.rint(255 * np.clip(srgb, 0, 1)).astype(int))
+
 
 
 def _matches(name, fragments):
@@ -431,9 +529,9 @@ def _matches(name, fragments):
 def load(src, opts):
     """The model's kept meshes as world-space pieces, and its head's points.
 
-    Each piece is (verts, faces, per-loop uvs or None, image or None, is_cap,
-    is_ref);
-    the import is removed again afterwards."""
+    Each piece is (verts, faces, per-loop uvs or None, base-color texels or
+    None, is_cap, is_ref, normal-map texels or None); the import is removed
+    again afterwards."""
     path = os.path.join(DOWNLOADS, src, opts.get("file", os.path.join("extracted", "scene.gltf")))
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
@@ -442,6 +540,8 @@ def load(src, opts):
     head_frag = opts.get("head")
     keep = opts.get("keep")
     pieces, head, ref = [], [], []
+    # ids of base-color images whose material is OPAQUE (see _maps)
+    opaque = set()
     deps = bpy.context.evaluated_depsgraph_get()
     for ob in added:
         if ob.type != "MESH":
@@ -453,7 +553,7 @@ def load(src, opts):
         co = np.array([(rot @ (mw @ v.co))[:] for v in posed.vertices])
         ob.evaluated_get(deps).to_mesh_clear()
         if head_frag and _matches(ob.name, [head_frag]):
-            head.append(co)
+            head.append(co + np.array(opts.get("shift", (0.0, 0.0, 0.0))))
             continue
         if keep is not None and not _matches(ob.name, keep):
             continue
@@ -480,16 +580,42 @@ def load(src, opts):
                 piece_co = co[used]
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
             is_ref = _matches(ob.name, opts.get("ref", ()))
-            img = None if opts.get("flat") or opts.get("strands") else _image_of(mat)
+            img, nrm, cut = (None, None, True) if opts.get("flat") or opts.get("strands") else _maps(mat)
+            if not opts.get("textures"):
+                nrm = None
+            elif img is not None and not cut:
+                # an OPAQUE source: its texels' alpha is left over, not a cut-out
+                opaque.add(id(img))
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
-            pieces.append((piece_co, faces, loops, img, cap, is_ref))
-    images = {id(p[3]): _pixels(p[3]) for p in pieces if p[3] is not None}
-    pieces = [(co, f, uv, None if img is None else images[id(img)], cap, whole) for co, f, uv, img, cap, whole in pieces]
+            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm, mat if opts.get("original_maps") else None))
+    images = {id(i): _pixels(i, None if opts.get("original_maps") else 1024) for p in pieces for i in (p[3], p[6]) if i is not None}
+    for i in opaque:
+        images[i][..., 3] = 1.0
+    pieces = [
+        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)), material)
+        for co, f, uv, img, cap, whole, nrm, material in pieces
+    ]
+    # a normal map without a color map gets a plain white one to carry it
+    # (one per normal map, so pieces sharing it share a material)
+    white = {}
+    pieces = [
+        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm, material)
+        for co, f, uv, px, cap, whole, nrm, material in pieces
+    ]
     for ob in added:
         bpy.data.objects.remove(ob)
     fit_by = head or ref
+    if head and opts.get("row") and pieces:
+        fit_by = [under(np.concatenate(head), np.concatenate([p[0] for p in pieces]))]
     return pieces, (np.concatenate(fit_by) if fit_by else None)
+
+
+def under(head, hair, reach=0.15, depth=0.1):
+    """Select the mannequin under this hair from a scene of several heads."""
+    top = hair[hair[:, 2] > hair[:, 2].max() - depth]
+    middle = (top[:, :2].min(axis=0) + top[:, :2].max(axis=0)) / 2
+    return head[np.linalg.norm(head[:, :2] - middle, axis=1) < reach]
 
 
 def fit(ctx, co, ref, opts):
@@ -509,6 +635,41 @@ def fit(ctx, co, ref, opts):
     return out + np.array(opts.get("offset", (0.0, 0.0, 0.0)))
 
 
+def ease_crown(ctx, co, ease):
+    """Give a crown clearance without scaling the curls or tail below it.
+
+    Fade the expansion in from the jaw to the eye line, so the upper hair
+    keeps its sculpted thickness and lower locks retain their source spread.
+    """
+    lo, hi = head_box(ctx)
+    center = (lo + hi) / 2
+    eye_z = ctx.JB["lEye"][2]
+    weight = np.clip((co[:, 2] - (eye_z - 0.07)) / 0.07, 0, 1)
+    weight = weight * weight * (3 - 2 * weight)
+    return center + (co - center) * (1 + ease * weight[:, None])
+
+
+def shorten_fringe(ctx, co, top, clear=0.016, reach=0.05):
+    """Shortens a fringe that hangs over the eyes: hair in front of the eyes
+    from `top` metres over their middle down to `reach` under it is squeezed
+    up into `top` .. `clear` over their middle, so the bangs stop above the
+    eyes and keep their shape. It fades out past the outer eye corners (side
+    locks keep their length) and below the squeezed band everything in front
+    of the face moves up with its lower edge."""
+    eye = ctx.JB["lEye"]
+    eye_z, half = eye[2], abs(eye[0])
+    hi, lo, new_lo = eye_z + top, eye_z - reach, eye_z + clear
+    # in front of the eyes, fading over 1.5 cm past their outer corners
+    across = np.clip((half + 0.05 - np.abs(co[:, 0])) / 0.015, 0, 1)
+    ahead = np.clip((eye[1] + 0.01 - co[:, 1]) / 0.01, 0, 1)
+    z = co[:, 2]
+    squeezed = np.where(z >= lo, hi - (hi - z) * (hi - new_lo) / (hi - lo), z + (new_lo - lo))
+    out = co.copy()
+    out[:, 2] = np.where(z < hi, z + (squeezed - z) * across * ahead, z)
+    print(f"  fringe: {int(((out[:, 2] - z) > 0.001).sum())} vertices shortened")
+    return out
+
+
 def bend(ctx, co, below, degrees):
     """Swings hair hanging more than `below` metres under the crown back
     about that height, easing in over 6 cm so the fall stays smooth."""
@@ -526,27 +687,10 @@ def bend(ctx, co, below, degrees):
     return out
 
 
-def islands(faces):
-    """Each face's loose island (a strand card, or a whole sculpt): the
-    root vertex of the faces it connects to."""
-    parent = {}
-
-    def root(i):
-        while parent.setdefault(i, i) != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    for f in faces:
-        for i in f[1:]:
-            parent[root(i)] = root(f[0])
-    return [root(f[0]) for f in faces]
-
-
 def thin(faces, keep_share, seed):
     """Drops a share of the loose islands (strand cards), evenly at random,
     so a dense card head keeps its outline on fewer triangles."""
-    roots = islands(faces)
+    roots = ribbons.islands(faces)
     rng = np.random.default_rng(seed)
     kept = {i for i in sorted(set(roots)) if rng.random() < keep_share}
     return [n for n, r in enumerate(roots) if r in kept]
@@ -555,7 +699,7 @@ def thin(faces, keep_share, seed):
 def in_boxes(co, faces, boxes):
     """Indices of the faces whose island's middle (the mean of its face
     corners) lies inside any of `boxes`, each a (min, max) corner pair."""
-    roots = islands(faces)
+    roots = ribbons.islands(faces)
     total, count = {}, {}
     for f, r in zip(faces, roots):
         total[r] = total.get(r, 0) + co[f].sum(axis=0)
@@ -566,6 +710,12 @@ def in_boxes(co, faces, boxes):
     return [n for n, r in enumerate(roots) if r in inside]
 
 
+def decimation_ratio(tris, opts):
+    """Keep all near triangles unless a build explicitly requests a budget."""
+    budget = opts.get("tris", FULL if opts.get("textures") else TRI_BUDGET)
+    return min(1.0, budget / tris)
+
+
 def build_style(ctx, sid, opts):
     pieces, head = load(opts["src"], opts)
     hair = np.concatenate([p[0] for p in pieces])
@@ -573,24 +723,46 @@ def build_style(ctx, sid, opts):
     materials, mat_of = [], {}
     verts, faces, uvs, mat_idx, base = [], [], [], [], 0
     offset = 0
-    for n, (co, fs, uv, px, cap, whole) in enumerate(pieces):
+    for n, (co, fs, uv, px, cap, whole, nrm, original_material) in enumerate(pieces):
         count = len(co)
         fitted = co_all[offset : offset + count]
         offset += count
-        key = (id(px) if px is not None else None, cap)
+        key = (id(px) if px is not None else None, cap, id(nrm) if nrm is not None else None, id(original_material))
         if key not in mat_of:
             mname = f"hair_{sid}_cap" if cap else f"hair_{sid}" + (f"_{len(materials)}" if materials else "")
-            if px is not None:
-                img = grey_atlas(px, mname)
-                m = proxies.textured(mname, img, alpha=not cap)
+            if original_material is not None:
+                m = original_material.copy()
+                m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
+                if px is not None:
+                    set_source_luminance(m, px)
+                if m.node_tree:
+                    for node in m.node_tree.nodes:
+                        if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
+                            node.image.pack()
+            elif px is not None:
+                if opts.get("original_maps"):
+                    height, width = px.shape[:2]
+                    img = bpy.data.images.new(mname, width, height, alpha=True)
+                    img.pixels.foreach_set(px.ravel())
+                    img.pack()
+                else:
+                    img = grey_atlas(px, mname)
+                # a kept texture cuts out only where its source has alpha: an
+                # opaque sculpt stays opaque (no cut-out edge, no strand shine)
+                alpha = not cap and (not opts.get("textures") or bool((px[..., 3] < 0.99).any()))
+                m = proxies.textured(mname, img, alpha=alpha)
+                if nrm is not None:
+                    with_normal_map(m, nrm, f"{mname}_normal")
             else:
                 m = bpy.data.materials.new(mname)
-            if cap:
+            if cap and original_material is None:
                 # fully rough: optimize-doll.sh's dedup would otherwise merge
                 # it with the cards' and lose the cap's name
                 m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.0
             mat_of[key] = len(materials)
             materials.append(m)
+        if "ribbons" in opts and uv is not None and not cap and not whole:
+            fitted, fs, uv = ribbons.simplify(fitted, fs, uv, *opts["ribbons"])
         if opts.get("thin") and not cap and not whole:
             idx = thin(fs, 1 - opts["thin"], n)
             loop_starts = np.cumsum([0] + [len(f) for f in fs])
@@ -605,7 +777,18 @@ def build_style(ctx, sid, opts):
     co = np.concatenate(verts)
     if "bend" in opts:
         co = bend(ctx, co, *opts["bend"])
-    co = clear_of_body(ctx, clear_of_skin(ctx, co))
+    if "crown_ease" in opts:
+        co = ease_crown(ctx, co, opts["crown_ease"])
+    if "fringe" in opts:
+        co = shorten_fringe(ctx, co, opts["fringe"])
+    # Crown ease supplies room for the scalp before the smoothed local lift.
+    # Avoid projecting separate crown vertices onto the skull, which folds
+    # and flattens the sculpted locks, but still run body clearance so lower
+    # lengths don't clip the neck, shoulders, or back.
+    if "crown_ease" not in opts:
+        co = clear_of_skin(ctx, co)
+    if not opts.get("smooth_body"):
+        co = clear_of_body(ctx, co)
     if "lift" in opts:
         co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)
@@ -633,7 +816,7 @@ def build_style(ctx, sid, opts):
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if not tris:
         raise ValueError(f"hair {sid}: thinning left no faces")
-    ratio = min(1.0, opts.get("tris", TRI_BUDGET) / tris)
+    ratio = decimation_ratio(tris, opts)
     print(f"hair {sid}: {tris} tris, ratio {ratio:.2f}")
     if ratio < 1.0:
         mod = ob.modifiers.new("decimate", "DECIMATE")
@@ -657,6 +840,10 @@ def build_style(ctx, sid, opts):
         import doll_hair
 
         doll_hair.swing(ctx, ob, ctx.JB["head"] + np.array(opts["swing"]))
+    if "eyes" in opts:
+        import doll_hair
+
+        doll_hair.clear_eyes(ctx, ob, opts["eyes"])
     return ob
 
 

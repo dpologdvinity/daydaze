@@ -34,7 +34,7 @@ export function VendingMenu({
       aria-label="Vending machine"
       data-vending="open"
     >
-      <p className="game-score">Vending machine · {coins} coins</p>
+      <p className="game-score">{coins} coins</p>
       <p role="status" data-vending-receipt={receipt}>
         {receipt || "Pick a soda"}
       </p>

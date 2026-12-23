@@ -92,6 +92,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "mid-curly": ["3b", "shoulder", "middle", "none", "loose"],
   pixie: ["1", "short", "left", "side-swept", "crop"],
   mermaid: ["2c", "waist", "middle", "none", "loose"],
+  "wispy-layers": ["2a", "mid-back", "left", "wispy", "loose"],
   shag: ["2a", "chin", "middle", "curtain", "loose"],
   coils: ["4a", "short", "none", "none", "crop"],
   "low-pony": ["1", "shoulder", "middle", "none", "tied"],
@@ -122,6 +123,8 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   rapunzel: ["1", "waist", "middle", "none", "loose"],
   "long-waves": ["2b", "mid-back", "middle", "none", "loose"],
   fishtail: ["1", "mid-back", "none", "none", "set"],
+  "messy-french-braid": ["1", "mid-back", "none", "none", "set"],
+  "spiky-pony": ["1", "shoulder", "none", "blunt", "tied"],
   "layered-long": ["2a", "mid-back", "middle", "none", "loose"],
   "sleek-side": ["1", "mid-back", "left", "side-swept", "loose"],
   "high-pony": ["1", "mid-back", "none", "none", "tied"],
@@ -186,6 +189,12 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "ivy-league": ["1", "short", "left", "none", "crop"],
   "short-locs": ["4c", "short", "none", "none", "set"],
   "man-bun": ["1", "shoulder", "none", "none", "bun"],
+  "textured-crop": ["1", "short", "none", "none", "crop"],
+  "slick-side-part": ["1", "short", "right", "none", "crop"],
+  "swoop-fringe": ["1", "short", "none", "side-swept", "crop"],
+  "messy-crop": ["1", "short", "none", "wispy", "crop"],
+  "long-slick": ["1", "chin", "none", "none", "loose"],
+  "brushed-up": ["1", "short", "none", "none", "crop"],
 };
 
 const ids = <T extends string>(list: readonly { id: T }[]): readonly T[] =>

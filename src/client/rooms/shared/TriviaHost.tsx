@@ -48,6 +48,7 @@ export function TriviaHost({
       <TalkingNpc
         name="Quiz host"
         role="dj"
+        afterHours
         look={HOST_LOOK}
         mood="idle"
         at={[host.at[0], 0, host.at[1]]}

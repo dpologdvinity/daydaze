@@ -11,6 +11,9 @@ import {
   type Catch,
   type FishingSpotId,
 } from "../../../game/fishing.ts";
+import { fishProgress } from "../../../game/fishJournal.ts";
+import { fishJournalDesk } from "./fishJournalDesk.ts";
+import { collectionsBook } from "../../ui/Collections.tsx";
 import { driving } from "../../world/driving.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import { fishing, leave, powerAt, press, start } from "./session.ts";
@@ -42,6 +45,8 @@ export function FishingPanel({
   const playing = s.phase !== "off";
   const now = useNow(s.phase === "power");
   const spotDef = FISHING_SPOTS[spot];
+  const { journal } = fishJournalDesk.use();
+  const progress = fishProgress(journal, spot);
   usePressKeys(playing, press, leave);
   if (!playing)
     return (
@@ -49,6 +54,15 @@ export function FishingPanel({
         <p className="game-call">
           {spotDef.description} Strike when the bobber dips.
         </p>
+        <p className="game-call">
+          Species discovered: {progress.caught}/{progress.total}
+        </p>
+        <button
+          type="button"
+          onClick={() => collectionsBook.set({ open: true, tab: "Fishing" })}
+        >
+          Fishing journal
+        </button>
         {vehicleNotice && <p role="status">Leave the car before fishing.</p>}
         {vehicleNotice && driving.session && (
           <button
@@ -92,6 +106,9 @@ export function FishingPanel({
               : s.phase === "result" && s.last
                 ? call(s.last)
                 : ""}
+      </p>
+      <p className="game-call">
+        Species discovered: {progress.caught}/{progress.total}
       </p>
       <label className="game-meter">
         Cast

@@ -7,7 +7,7 @@ import { RAMEN } from "../../../game/ramen.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 import { OrderPanel } from "../shared/OrderPanel.tsx";
 
-const session = createOrderSession(RAMEN, "ramen");
+const session = createOrderSession(RAMEN, "ramen", "ramen-shop");
 
 /** Ramen Rush: build each bowl the ticket calls, broth first. */
 export function RamenPanel(): JSX.Element {

@@ -195,6 +195,12 @@
     "texture": "meshy/bomber.jpg",
     "fit": "moto-jacket"
   },
+  "courier-jacket": {
+    "slot": "Outer",
+    "source": "punkduck-motorcycle-jacket",
+    "texture": "meshy/courier-jacket.jpg",
+    "fit": "moto-jacket"
+  },
   "windbreaker": {
     "slot": "Outer",
     "source": "elvs-emt-jacket-ladies",
