@@ -22,14 +22,14 @@ the `original-assets` branch. Each listed style has at least one authored map
 with a dimension over 1024 pixels. Counts are actual source sizes, not a claim
 that every current shipped GLB retains the original map or full geometry.
 
-| Style | Referenced map dimensions |
-| --- | --- |
-| bob, lob, sidebob, blunt-bob | diffuse, normal and specular: 3600 × 3600 |
-| pigtails, messy-french-braid, messy-bun, fishtail, crew, slick-back, ivy-league, short-curls | diffuse: 2048 × 2048 |
-| puffs | diffuse and normal: 2048 × 2048 |
-| top-knot | diffuse, normal and AO: 2050 × 2050 |
-| slick-pony, short-locs, curtains | diffuse: 4096 × 4096 |
-| two-braids | diffuse: 2160 × 2160 |
+| Style                                                                                        | Referenced map dimensions                 |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| bob, lob, sidebob, blunt-bob                                                                 | diffuse, normal and specular: 3600 × 3600 |
+| pigtails, messy-french-braid, messy-bun, fishtail, crew, slick-back, ivy-league, short-curls | diffuse: 2048 × 2048                      |
+| puffs                                                                                        | diffuse and normal: 2048 × 2048           |
+| top-knot                                                                                     | diffuse, normal and AO: 2050 × 2050       |
+| slick-pony, short-locs, curtains                                                             | diffuse: 4096 × 4096                      |
+| two-braids                                                                                   | diffuse: 2160 × 2160                      |
 
 The following audited MakeHuman sources have no referenced present map larger
 than 1024: waves, long-straight, mid-wavy, mid-straight, cornrows, quiff, shag,
@@ -69,3 +69,23 @@ an agreed variant manifest and URL scheme. Reusing a rebuilt low-resolution GLB
 as input would irreversibly lose source detail. Implement after those inputs and
 the #1396 integration settle; current source preservation alone does not prove
 specular-glossiness export fidelity for upcoming MotionStudioArts imports.
+
+## Offline variant prototype
+
+`node art/doll/hair-texture-variant.mjs source.glb output.glb 1024` derives a
+bounded copy; pass `2048` for the high variant. The destination must not exist.
+The source remains untouched and is the highest-quality archive. The tool
+accepts embedded PNG, JPEG or WebP, rejects unknown glTF extensions and
+unsupported color profiles, and retains geometry, material metadata and meshopt
+payloads. PNG and WebP outputs use lossless encoding after resampling; JPEG uses
+quality 95 without chroma subsampling. Resampling still changes texture pixels.
+
+For the #1369 bob source and both derived variants, glTF Validator reported zero
+errors and two warnings each. A 512 × 512 comparison of the source diffuse
+alpha against the 1024 and 2048 variants measured threshold-0.5 coverage of
+87.733%, 87.772% and 87.796% respectively. Mean angular differences between
+similarly sampled source and variant normals were 0.46° and 0.74° (maximum
+1.98° and 2.14°). These are measurements on one model, not visual sign-off or a
+guarantee for other sources. Validate each batch and review source and both
+variants in-game before shipping. Tier selection and memory measurements remain
+separate work; this prototype does not alter runtime loading.
