@@ -1,6 +1,7 @@
 // Ambience follows the active room, district, and the city's own daylight.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { ambienceFor, filesCover, soundsFor } from "./ambience.ts";
 
 test("city ambience follows daylight and beachside", () => {
@@ -75,6 +76,11 @@ test("the boardwalk gets its crowd and gulls, a dive only the underwater loop", 
 
 test("rooms preload only the one-shots they use", () => {
   assert.deepEqual(soundsFor("apartment"), []);
+  const chores = ["farm-plant", "farm-water", "farm-harvest"];
+  assert.deepEqual(soundsFor("apartment", true), chores);
+  assert.deepEqual(soundsFor("garden"), chores);
+  assert.deepEqual(soundsFor("farm"), chores);
+  for (const id of chores) assert.ok(existsSync(`public/audio/${id}.ogg`), id);
   assert.ok(soundsFor("city").includes("step-wood"));
   assert.ok(soundsFor("zoo").includes("penguin"));
   assert.deepEqual(soundsFor("water-park"), ["splash"]);
