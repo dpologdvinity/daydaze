@@ -86,7 +86,9 @@ for src in "${files[@]}"; do
       ratio=0.2
       # the spiky pony's sculpt is 16k triangles: a fifth would pass the
       # far hair the street budget prices (FAR_HAIR_TRIS, src/game/city/budget.ts)
-      case "$name" in hair-spiky-pony | hair-spiky-pony-m) ratio=0.16 ;; esac
+      case "$name" in hair-spiky-pony | hair-spiky-pony-m) ratio=0.16 ;;
+        hair-long-half-up | hair-long-half-up-m) ratio=0.10 ;;
+        hair-slicked-flow | hair-slicked-flow-m | hair-viking-undercut | hair-viking-undercut-m) ratio=0.16 ;; esac
       npx -y @gltf-transform/cli@4.5.1 simplify "$f" "$LO/$name.glb" --ratio "$ratio" --error "$err" "${lock[@]}"
       lo_opts=("${OPTS[@]}")
       # far hair: no head-shape keys, a 128 px atlas

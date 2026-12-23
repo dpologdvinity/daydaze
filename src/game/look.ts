@@ -191,6 +191,9 @@ export const HAIR_STYLES = [
   { id: "short-locs", label: "Short locs, taper" },
   { id: "man-bun", label: "Man bun" },
   { id: "brushed-up", label: "Brushed-up crop" },
+  { id: "long-half-up", label: "Long half up" },
+  { id: "viking-undercut", label: "Viking undercut" },
+  { id: "slicked-flow", label: "Slicked flow" },
 ] as const;
 
 /** Hair colors as hex ids; the Blowout Bar's are locked until bought. */
