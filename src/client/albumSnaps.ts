@@ -91,13 +91,20 @@ function write(list: Snap[]): boolean {
 let listening = false;
 function syncSnaps(event: StorageEvent): void {
   if (event.key !== KEY && event.key !== null) return;
-  if (event.newValue === null) {
-    snaps.set({ list: [], loaded: true });
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {
+    return;
+  }
+  const latest = parseSnaps(raw);
+  // A delayed event must never resurrect a deleted album or erase a newer one.
+  if (raw === null || event.newValue === null) {
+    snaps.set({ list: latest, loaded: true });
     return;
   }
   // A simultaneous write may already have replaced the event's value. Merge
   // both values and the current tab so the two writers converge on one album.
-  const latest = read();
   const list = mergeSnaps(
     latest,
     mergeSnaps(parseSnaps(event.newValue), snaps.get().list),

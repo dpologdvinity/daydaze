@@ -166,7 +166,17 @@ test("storage events reconcile simultaneous album writes and update open galleri
     stored = null;
     notify(null, null);
     assert.deepEqual(snaps.get().list, []);
+    // An event queued before the deletion must not recreate the cleared album.
+    notify("daydaze-album-v1", JSON.stringify([snap(1)]));
+    assert.deepEqual(snaps.get().list, []);
+    assert.equal(stored, null);
+    // A stale deletion event must not erase a newer album.
+    stored = JSON.stringify([snap(4)]);
+    notify("daydaze-album-v1", null);
+    assert.deepEqual(snaps.get().list, [snap(4)]);
     blocked = true;
+    notify("daydaze-album-v1", JSON.stringify([snap(5)]));
+    assert.deepEqual(snaps.get().list, [snap(4)]);
     snaps.set({ list: [], loaded: false });
     loadSnaps();
     assert.deepEqual(snaps.get().list, []);
