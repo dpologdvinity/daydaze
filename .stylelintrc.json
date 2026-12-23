@@ -1,18 +1,12 @@
 {
-  "plugins": [
-    "stylelint-scss"
-  ],
+  "plugins": ["stylelint-scss"],
   "overrides": [
     {
-      "files": [
-        "**/*.scss"
-      ],
+      "files": ["**/*.scss"],
       "customSyntax": "postcss-scss"
     }
   ],
-  "referenceFiles": [
-    "src/client/ui/tokens.css"
-  ],
+  "referenceFiles": ["src/client/ui/tokens.css"],
   "rules": {
     "annotation-no-unknown": true,
     "at-rule-descriptor-no-unknown": true,
@@ -55,9 +49,7 @@
     "selector-type-no-unknown": [
       true,
       {
-        "ignore": [
-          "custom-elements"
-        ]
+        "ignore": ["custom-elements"]
       }
     ],
     "string-no-newline": true,
