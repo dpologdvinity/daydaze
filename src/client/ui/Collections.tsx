@@ -17,7 +17,7 @@ import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { loadSnaps, snaps } from "../albumSnaps.ts";
 
 /** Whether the book is open: the game menu opens it (GameMenu.tsx). */
-export const collectionsBook = createStore({ open: false });
+export const collectionsBook = createStore({ open: false, album: false });
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
 const TABS = ["Album", "Sets", "Stickers"] as const;
@@ -37,12 +37,16 @@ export function Collections({
   bests: Bests;
   onClaim: (setId: string) => void;
 }): JSX.Element {
-  const { open } = collectionsBook.use();
+  const { open, album } = collectionsBook.use();
   const [tab, setTab] = useState<Tab>("Album");
   const { list } = snaps.use();
   useEffect(() => {
     if (open) loadSnaps();
-  }, [open]);
+    if (album) {
+      setTab("Album");
+      collectionsBook.set({ album: false });
+    }
+  }, [open, album]);
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => {
@@ -94,7 +98,7 @@ export function Collections({
               {list.length ? (
                 <ul className="album-snaps" aria-label="Snapshots">
                   {list.map((s) => (
-                    <li key={s.at}>
+                    <li key={s.id ?? s.at}>
                       <img src={s.src} alt={`A snapshot at ${s.place}`} />
                     </li>
                   ))}

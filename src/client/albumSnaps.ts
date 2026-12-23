@@ -6,7 +6,7 @@
 import { createStore } from "./rooms/shared/store.ts";
 
 /** One snapshot: a JPEG or PNG data URL, where it was taken, and when. */
-export type Snap = { src: string; place: string; at: number };
+export type Snap = { src: string; place: string; at: number; id?: string };
 
 /** How many snapshots the album keeps. */
 export const SNAP_LIMIT = 12;
@@ -21,7 +21,10 @@ const isSnap = (v: unknown): v is Snap =>
   "place" in v &&
   typeof v.place === "string" &&
   "at" in v &&
-  typeof v.at === "number";
+  typeof v.at === "number" &&
+  Number.isFinite(v.at) &&
+  (!("id" in v) ||
+    (typeof v.id === "string" && /^[a-zA-Z0-9-]{1,48}$/.test(v.id)));
 
 /** Stored snapshots, keeping only well-formed ones (images we made). */
 export function parseSnaps(raw: string | null): Snap[] {
@@ -36,7 +39,9 @@ export function parseSnaps(raw: string | null): Snap[] {
 
 /** The album with `snap` added first, trimmed to SNAP_LIMIT. */
 export const addSnap = (album: readonly Snap[], snap: Snap): Snap[] =>
-  [snap, ...album].slice(0, SNAP_LIMIT);
+  snap.id && album.some((s) => s.id === snap.id)
+    ? [...album]
+    : [snap, ...album].slice(0, SNAP_LIMIT);
 
 function read(): Snap[] {
   try {
@@ -58,12 +63,14 @@ export function loadSnaps(): void {
 }
 
 /** Files a new snapshot in the album (and on this device). */
-export function keepSnap(snap: Snap): void {
+export function keepSnap(snap: Snap): boolean {
   const list = addSnap(snaps.get().loaded ? snaps.get().list : read(), snap);
   snaps.set({ list, loaded: true });
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
+    return true;
   } catch {
     // full or blocked storage: the album keeps it for this visit only
+    return false;
   }
 }

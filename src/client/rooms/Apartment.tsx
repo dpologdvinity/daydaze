@@ -45,6 +45,7 @@ import type { Player } from "../world/PlayerController.tsx";
 import { HomeUses } from "./HomeUses.tsx";
 import { onlineSession } from "../net/session.ts";
 import { useCarry } from "./useCarry.tsx";
+import { ApartmentPhotos } from "./ApartmentPhotos.tsx";
 import { homeUse, resetHome, useHomeClip } from "./homeUses.ts";
 
 // Grid origin: the floor runs x -4..4 and z -3..3, one cell per meter.
@@ -118,6 +119,7 @@ export function Apartment({
       <PortalPads room={ROOMS.apartment} color="#ffd166" />
       <Walls />
       <HungPainting />
+      {onHome && <ApartmentPhotos />}
       <PotteryShelf />
       <BouquetVase />
       {wall.map(({ item, lit, key }) => (

@@ -1,7 +1,7 @@
 # Photo booth and apartment gallery
 
 Date: 2026-12-23
-Status: Proposed for review
+Status: Approved
 Issue: [#212](https://github.com/dpologdvinity/daydaze/issues/212)
 
 ## Intent
@@ -25,6 +25,8 @@ The booth should also work as a solo dress-up activity, including offline play.
   countdown, followed by the existing camera sound and a brief visual cue.
   Respect the reduced-motion setting. A fixed portrait composition frames
   the avatars against the booth backdrop without HUD or unrelated players.
+  Play countdown ticks and the shutter and completion sounds. Provide a
+  high-quality portrait option with increased render resolution.
 - Each participant receives a framed polaroid of the same moment. Show the
   result with a download action and confirmation that it was filed in the
   album. Solo players receive the same experience with centered framing.
@@ -67,7 +69,9 @@ Keep booth placement and walkable approach coordinates together with the
 Amusement Park layout. Use the existing walk and pose controllers and the
 room's world interaction conventions. Source licensed camera, booth and small prop models, starting with Sketchfab.
 Build detailed geometry for components whose suitable models are unavailable. Record every
-downloaded asset in `docs/assets.md` and `src/game/credits.ts`. Fit the booth
+downloaded asset in `docs/assets.md` and `src/game/credits.ts`, preserve the
+original source archives and licenses on `original-assets`, and retain the
+full model detail for close views. Fit the booth
 and gallery within the low-tier render budget.
 
 Use a small typed session protocol in the room game relay, following the patterns

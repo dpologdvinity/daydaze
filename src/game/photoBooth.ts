@@ -1,0 +1,72 @@
+// The fairground photo booth's approach, portrait poses and compact room relay.
+import type { Vec2 } from "./walk.ts";
+
+export const BOOTH_AT: Vec2 = [-10.5, -7.4];
+export const BOOTH_APPROACH: Vec2 = [-7.9, -7.4];
+export const COUNTDOWN_MS = 3000;
+export const BOOTH_TIMEOUT_MS = 60_000;
+export const BOOTH_PLACE = "Amusement Park Photo Booth";
+export const BOOTH_POSES = [
+  { id: "pose-relaxed", label: "Relaxed" },
+  { id: "pose-lean-back", label: "Lean back" },
+  { id: "pose-looking-away", label: "Look away" },
+  { id: "pose-thinking", label: "Thinking" },
+] as const;
+export type BoothPose = (typeof BOOTH_POSES)[number]["id"];
+
+export function nearBooth(x: number, z: number): boolean {
+  return Math.hypot(x - BOOTH_APPROACH[0], z - BOOTH_APPROACH[1]) <= 2;
+}
+
+export type BoothMessage =
+  | { k: "booth-invite" | "booth-accept" | "booth-cancel"; id: string }
+  | { k: "booth-pose"; id: string; pose: BoothPose }
+  | { k: "booth-ready"; id: string; pose: BoothPose; seen: BoothPose }
+  | { k: "booth-shutter"; id: string; at: number };
+
+export function encodeBooth(message: BoothMessage): string {
+  return JSON.stringify(message);
+}
+
+export function parseBooth(raw: string): BoothMessage | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("k" in value) ||
+    !("id" in value) ||
+    typeof value.id !== "string" ||
+    !/^[a-zA-Z0-9-]{1,48}$/.test(value.id)
+  )
+    return null;
+  const { k, id } = value;
+  if (k === "booth-invite" || k === "booth-accept" || k === "booth-cancel")
+    return { k, id };
+  if ((k === "booth-pose" || k === "booth-ready") && "pose" in value) {
+    const selected = value.pose;
+    const pose = BOOTH_POSES.find((p) => p.id === selected)?.id;
+    if (!pose) return null;
+    if (k === "booth-pose") return { k, id, pose };
+    const seenValue = "seen" in value ? value.seen : null;
+    const seen = BOOTH_POSES.find((p) => p.id === seenValue)?.id;
+    return seen ? { k, id, pose, seen } : null;
+  }
+  if (
+    k === "booth-shutter" &&
+    "at" in value &&
+    typeof value.at === "number" &&
+    Number.isSafeInteger(value.at) &&
+    value.at > 0
+  )
+    return { k, id, at: value.at };
+  return null;
+}
+
+export function shutterDue(at: number | null, now: number): boolean {
+  return at !== null && now >= at;
+}

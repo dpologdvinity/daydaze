@@ -3818,6 +3818,14 @@ export const CREDITS: readonly {
         usedFor: "A vendor cart on the boardwalk deck.",
       },
       {
+        title: "Free Vintage Instant Film Camera 3d Model",
+        author: "mah.in",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/free-vintage-instant-film-camera-3d-model-5de7f395a4d244c4ab20038d7824574d",
+        usedFor:
+          "The Amusement Park photo booth's instant camera (normalized and texture-compressed).",
+      },
+      {
         title: "Carnival Booth",
         author: "sirkitree",
         license: "CC-BY 3.0",

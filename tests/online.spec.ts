@@ -26,14 +26,17 @@ async function fromMenu(page: Page, name: string | RegExp, timeout = 150_000) {
     .getByRole("button", { name, exact: typeof name === "string" });
 }
 
-async function player(browser: Browser): Promise<Page> {
+async function player(
+  browser: Browser,
+  roomQuery = "room=plaza",
+): Promise<Page> {
   // a smaller canvas: two SwiftShader pages share the CPU
   const context = await browser.newContext({
     viewport: { width: 900, height: 600 },
   });
   await context.addInitScript(ONBOARDED);
   const page = await context.newPage();
-  await page.goto("/?online=1&quality=low&room=plaza&debug=1");
+  await page.goto(`/?online=1&quality=low&${roomQuery}&debug=1`);
   await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
     timeout: 480_000,
   });
@@ -539,4 +542,56 @@ test("an invite link brings a friend into the same room copy", async ({
   await expect(
     b.getByRole("status").filter({ hasText: "invite link" }),
   ).toContainText("/?join=plaza.2");
+});
+
+test("two friends take a photo booth polaroid and both receive it", async ({
+  browser,
+}) => {
+  test.setTimeout(1_800_000);
+  const query = "room=amusement-park&at=-7.9,-7.4";
+  const a = await player(browser, query);
+  const b = await player(browser, query);
+  logErrors(a, b);
+  await expect(a.locator(".peer-tag .nametag")).toHaveCount(1, {
+    timeout: 120_000,
+  });
+  await expect(b.locator(".peer-tag .nametag")).toHaveCount(1, {
+    timeout: 120_000,
+  });
+  await a
+    .getByRole("button", { name: "Photo booth", exact: true })
+    .dispatchEvent("click");
+  const boothA = a.getByRole("dialog", { name: "Photo booth" });
+  const boothB = b.getByRole("dialog", { name: "Photo booth" });
+  await boothA
+    .getByRole("button", { name: /^Invite / })
+    .click({ timeout: 120_000 });
+  await boothB
+    .getByRole("button", { name: "Accept photo invitation" })
+    .click({ timeout: 120_000 });
+  await boothA
+    .getByRole("button", { name: "Ready for photo" })
+    .click({ timeout: 180_000 });
+  await boothB
+    .getByRole("button", { name: "Ready for photo" })
+    .click({ timeout: 180_000 });
+  for (const panel of [boothA, boothB]) {
+    await expect(
+      panel.getByRole("img", { name: "Your instant print" }),
+    ).toBeVisible({ timeout: 120_000 });
+  }
+  for (const page of [a, b]) {
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (() => {
+            const entries: unknown = JSON.parse(
+              localStorage.getItem("daydaze-album-v1") ?? "[]",
+            );
+            return Array.isArray(entries) ? entries.length : 0;
+          })(),
+        ),
+      )
+      .toBe(1);
+  }
 });

@@ -31,6 +31,7 @@ import { LazyPanel } from "./ui/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
 import { leaveParty, listenForParty } from "./net/party.ts";
 import { listenForPairs } from "./net/together.ts";
+import { listenForBooth } from "./net/photoBooth.ts";
 import { listenForCookOffs } from "./net/cookOff.ts";
 import { listenForRides } from "./net/ride.ts";
 import { listenForRaces } from "./net/raceFriend.ts";
@@ -182,6 +183,11 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
 const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
+);
+const PhotoBoothPanel = lazy(() =>
+  import("./ui/PhotoBoothPanel.tsx").then((m) => ({
+    default: m.PhotoBoothPanel,
+  })),
 );
 const TogetherPanel = lazy(() =>
   import("./net/TogetherPanel.tsx").then((m) => ({ default: m.TogetherPanel })),
@@ -465,6 +471,7 @@ export function App() {
     if (!ONLINE) return undefined;
     const offs = [
       listenForPairs(),
+      listenForBooth(),
       listenForCookOffs(),
       listenForRides(),
       listenForRaces(),
@@ -867,6 +874,11 @@ export function App() {
               onCustomize={() => setPanelOpen(true)}
               onDone={() => setSave((s) => ({ ...s, onboarded: true }))}
             />
+          </LazyPanel>
+        )}
+        {here.room === "amusement-park" && (
+          <LazyPanel>
+            <PhotoBoothPanel look={save.look} body={save.body} />
           </LazyPanel>
         )}
         <RoomAudio room={here.room} muted={save.settings.muted} />

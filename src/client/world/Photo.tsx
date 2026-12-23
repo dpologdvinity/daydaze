@@ -30,40 +30,65 @@ export function Photo() {
   useEffect(() => {
     if (n === 0) return;
     gl.render(scene, camera);
-    const shot = gl.domElement;
-    const at = new Date();
-    const pad = Math.round(shot.width * 0.03);
-    const foot = Math.round(shot.width * 0.09);
-    const out = document.createElement("canvas");
-    out.width = shot.width + pad * 2;
-    out.height = shot.height + pad + foot;
-    const ctx = out.getContext("2d");
-    if (!ctx) return;
-    ctx.fillStyle = "#fffaf4";
-    ctx.fillRect(0, 0, out.width, out.height);
-    ctx.drawImage(shot, pad, pad);
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#3a2a3a";
-    ctx.font = `italic ${Math.round(foot * 0.34)}px Georgia, serif`;
-    ctx.fillText(photoCaption(place, at), pad, shot.height + pad + foot / 2);
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#ff2f9a";
-    ctx.font = `bold ${Math.round(foot * 0.3)}px sans-serif`;
-    ctx.fillText("daydaze", out.width - pad, shot.height + pad + foot / 2);
-    // a small copy goes in the album (on this device)
-    const thumb = document.createElement("canvas");
-    thumb.width = 240;
-    thumb.height = Math.round((out.height / out.width) * 240);
-    thumb.getContext("2d")?.drawImage(out, 0, 0, thumb.width, thumb.height);
-    keepSnap({
-      src: thumb.toDataURL("image/jpeg", 0.78),
-      place,
-      at: at.getTime(),
-    });
-    const a = document.createElement("a");
-    a.href = out.toDataURL("image/png");
-    a.download = photoFileName(place, at);
-    a.click();
+    const print = filePhoto(gl.domElement, place, new Date());
+    if (print) downloadPhoto(print);
   }, [n, place, gl, scene, camera]);
   return null;
+}
+
+/** The full-size print, plus whether its thumbnail survived storage. */
+export type PhotoPrint = { src: string; filename: string; saved: boolean };
+
+/** Frame a rendered canvas as an instant print and file its thumbnail. */
+export function filePhoto(
+  shot: HTMLCanvasElement,
+  place: string,
+  at: Date,
+  id?: string,
+): PhotoPrint | null {
+  const pad = Math.round(shot.width * 0.03);
+  const foot = Math.round(shot.width * 0.09);
+  const out = document.createElement("canvas");
+  out.width = shot.width + pad * 2;
+  out.height = shot.height + pad + foot;
+  const ctx = out.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#fffaf4";
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(shot, pad, pad);
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#3a2a3a";
+  ctx.font = `italic ${Math.round(foot * 0.34)}px Georgia, serif`;
+  ctx.fillText(
+    photoCaption(place, at),
+    pad,
+    shot.height + pad + foot / 2,
+    out.width * 0.76,
+  );
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#ff2f9a";
+  ctx.font = `bold ${Math.round(foot * 0.3)}px sans-serif`;
+  ctx.fillText("daydaze", out.width - pad, shot.height + pad + foot / 2);
+  const thumb = document.createElement("canvas");
+  thumb.width = id ? 480 : 240;
+  thumb.height = Math.round((out.height / out.width) * thumb.width);
+  thumb.getContext("2d")?.drawImage(out, 0, 0, thumb.width, thumb.height);
+  const saved = keepSnap({
+    src: thumb.toDataURL("image/jpeg", 0.78),
+    place,
+    at: at.getTime(),
+    ...(id ? { id } : {}),
+  });
+  return {
+    src: out.toDataURL("image/png"),
+    filename: photoFileName(place, at),
+    saved,
+  };
+}
+
+export function downloadPhoto(print: PhotoPrint) {
+  const a = document.createElement("a");
+  a.href = print.src;
+  a.download = print.filename;
+  a.click();
 }

@@ -30,3 +30,11 @@ test("stored snapshots are validated: only jpeg or png data and a place", () => 
   assert.deepEqual(parseSnaps("{broken"), []);
   assert.deepEqual(parseSnaps(null), []);
 });
+
+test("booth capture identities prevent a repeat snapshot", () => {
+  const first = { ...snap(1), id: "booth-1" };
+  assert.deepEqual(addSnap([first], { ...snap(2), id: "booth-1" }), [first]);
+  assert.deepEqual(parseSnaps(JSON.stringify([first, { ...snap(2), id: 5 }])), [
+    first,
+  ]);
+});
