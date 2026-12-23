@@ -4,7 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isRoomId, ROOMS } from "./rooms.ts";
 import { clipOf } from "./dance/clips.ts";
-import { HOME_ORIGIN, SEATS, homeSeats, seatsIn } from "./seats.ts";
+import {
+  HOME_ORIGIN,
+  SEATS,
+  homeSeats,
+  seatSolidsOf,
+  seatsIn,
+} from "./seats.ts";
+import { BLANKET_SEATS } from "./city/blankets.ts";
 import { pointInPolygon } from "./walk.ts";
 import { DINER_SEATS as KAMAYAN_DINERS } from "./kamayanHall.ts";
 import { DINER_SEATS as GALLERIA_DINERS } from "./galleria.ts";
@@ -182,4 +189,33 @@ test("a bed is walked up to from a side that no other piece crowds", () => {
     "the approach is inside the stool's clearance",
   );
   assert.ok(pointInPolygon(ROOMS.apartment.walkable, bed.approach));
+});
+
+test("BLANKET_SEATS produce zero role seat solids", () => {
+  const blanketIds = new Set(BLANKET_SEATS.map((b) => b.id));
+  const blankets = seatsIn("city").filter((s) => blanketIds.has(s.id));
+  assert.equal(blankets.length, BLANKET_SEATS.length);
+  assert.deepEqual(seatSolidsOf(blankets), []);
+});
+
+test("seatSolidsOf attaches unit seatFacing matching seat.yaw and defaults baseY to 0", () => {
+  const sample = SEATS.filter(
+    (s) => !BLANKET_SEATS.some((b) => b.id === s.id),
+  ).slice(0, 10);
+  const solids = seatSolidsOf(sample);
+  assert.equal(solids.length, sample.length);
+  for (let i = 0; i < sample.length; i++) {
+    const s = sample[i];
+    const sol = solids[i];
+    assert.equal(sol.role, "seat");
+    assert.equal(sol.climbable, true);
+    assert.equal(sol.seatId, s.id);
+    assert.equal(sol.baseY, 0);
+    assert.ok(Math.abs(sol.topY - s.height) < 1e-9);
+    assert.ok(sol.seatFacing);
+    const [fx, fz] = sol.seatFacing;
+    assert.ok(Math.abs(Math.hypot(fx, fz) - 1) < 1e-9);
+    assert.ok(Math.abs(fx - Math.sin(s.yaw)) < 1e-9);
+    assert.ok(Math.abs(fz - Math.cos(s.yaw)) < 1e-9);
+  }
 });

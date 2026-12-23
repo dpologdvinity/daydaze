@@ -45,19 +45,11 @@ import {
   STOOL_Z as VELVET_STOOL_Z,
 } from "./velvetRoom.ts";
 import { yawTowards, pointInPolygon, type Vec2 } from "./walk.ts";
-import { areaOf, BODY_RADIUS, isBlocked } from "./area.ts";
-import { CITY_SOLIDS } from "./city/citySolids.ts";
-import { groundHeightAt } from "./city/ground.ts";
+import { areaOf, isBlocked } from "./area.ts";
 import { ROOMS } from "./rooms.ts";
 import { APPROACH_RADIUS, openApproach } from "./seatApproach.ts";
 import { portalAt } from "./portals.ts";
-import {
-  BODY_HEIGHT,
-  KNEE_HEIGHT,
-  circleVsSolidMtv,
-  queryNearbySolids,
-  type SolidVolume,
-} from "./solids.ts";
+import type { SolidVolume } from "./solids.ts";
 
 /**
  * Chairs, stools and sofas a player can sit on. Tapping one walks the player
@@ -626,29 +618,40 @@ function walkClear(a: Vec2, b: Vec2, stand: (p: Vec2) => boolean): boolean {
   return true;
 }
 
-const EMPTY_DYNAMICS: readonly SolidVolume[] = [];
-const _cityNearby: SolidVolume[] = [];
-const _cityMtv = { x: 0, z: 0, depth: 0 };
+const BLANKET_SEAT_IDS = new Set(BLANKET_SEATS.map((b) => b.id));
+const SEAT_SOLID_HALF = 0.3;
 
-function blockedByCitySolids(p: Vec2): boolean {
-  const floorY = groundHeightAt(p[0], p[1]);
-  const bandMin = floorY + KNEE_HEIGHT;
-  const bandMax = floorY + BODY_HEIGHT;
-  const count = queryNearbySolids(
-    CITY_SOLIDS,
-    EMPTY_DYNAMICS,
-    p[0],
-    p[1],
-    BODY_RADIUS,
-    _cityNearby,
-  );
-  for (let i = 0; i < count; i++) {
-    const solid = _cityNearby[i];
-    if (solid.role === "seat") continue;
-    if (solid.topY <= bandMin || solid.baseY >= bandMax) continue;
-    if (circleVsSolidMtv(p[0], p[1], BODY_RADIUS, solid, _cityMtv)) return true;
+/**
+ * Builds compact `role: "seat"` solid volumes for interactive seats.
+ * Skips `BLANKET_SEATS` so picnic blankets stay flat and walkable.
+ */
+export function seatSolidsOf(
+  seats: readonly Seat[],
+  baseYAt?: (x: number, z: number) => number,
+): SolidVolume[] {
+  const out: SolidVolume[] = [];
+  for (const s of seats) {
+    if (BLANKET_SEAT_IDS.has(s.id)) continue;
+    const baseY = baseYAt ? baseYAt(s.at[0], s.at[1]) : 0;
+    out.push({
+      id: `seat-${s.id}`,
+      shape: {
+        kind: "obb",
+        cx: s.at[0],
+        cz: s.at[1],
+        hx: SEAT_SOLID_HALF,
+        hz: SEAT_SOLID_HALF,
+        yaw: s.yaw,
+      },
+      baseY,
+      topY: baseY + s.height,
+      role: "seat",
+      climbable: true,
+      seatId: s.id,
+      seatFacing: [Math.sin(s.yaw), Math.cos(s.yaw)],
+    });
   }
-  return false;
+  return out;
 }
 
 function withOpenApproach(
@@ -666,7 +669,6 @@ function withOpenApproach(
       pointInPolygon(room.walkable, p) &&
       !isBlocked(area, p) &&
       !portalAt(area, p) &&
-      !(s.room === "city" && blockedByCitySolids(p)) &&
       !covered(p, s);
     // the walker steers straight, so a spot is only any use if it is a clear
     // walk from the seat's own approach (which every room's tests reach)

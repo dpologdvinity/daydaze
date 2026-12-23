@@ -45,6 +45,7 @@ import {
 } from "../../game/waterPark.ts";
 import {
   createWalker,
+  markSeatExit,
   SIM_STEP,
   setTarget,
   stepWalker,
@@ -54,10 +55,14 @@ import {
   type Walker,
 } from "../../game/walker.ts";
 import { KNEE_HEIGHT, type SolidVolume } from "../../game/solids.ts";
+import { seatSolidsOf, seatsIn, type Seat } from "../../game/seats.ts";
+import { CITY_FURNITURE_SEATS } from "../../game/city/citySeats.ts";
+import { WALK_IN_SEATS } from "../../game/city/walkInSeats.ts";
 import { WALK_SPEED, type Vec2 } from "../../game/walk.ts";
 import {
   riseFrom,
   seatPose,
+  startSit,
   stepSeatMove,
   type RootPose,
   type SeatMove,
@@ -108,8 +113,16 @@ const MAX_CATCH_UP = 0.25;
 
 // Combined once so the 8 m WeakMap spatial grid inside solids.ts is cached
 // forever and PlayerController allocates nothing inside useFrame.
+const ALL_CITY_SEATS: readonly Seat[] = [
+  ...seatsIn("city"),
+  ...WALK_IN_SEATS,
+  ...CITY_FURNITURE_SEATS,
+];
+const CITY_SEAT_BY_ID = new Map(ALL_CITY_SEATS.map((s) => [s.id, s]));
 const ALL_CITY_STATIC_SOLIDS: readonly SolidVolume[] = [
-  ...CITY_SOLIDS,
+  // Replace coarse furniture seat placeholders with authoritative per-slot seat solids.
+  ...CITY_SOLIDS.filter((s) => s.role !== "seat"),
+  ...seatSolidsOf(ALL_CITY_SEATS, groundHeightAt),
   ...PARKED_CAR_SOLIDS,
 ];
 const dynamicCitySolids: SolidVolume[] = [];
@@ -151,6 +164,8 @@ export type Player = {
     /** The clip she holds seated here instead of her own pick (a cafe table's
      * idle, typing at a desk): a chair seat's, see game/seats.ts. */
     hold?: string | undefined;
+    /** Id of the chair/bench seat (game/seats.ts), used for markSeatExit. */
+    seatId?: string | undefined;
   } | null;
   /** Set while seated on a chair (not a ride): the doll sits until she moves. */
   sitting: boolean;
@@ -210,7 +225,46 @@ export function walkTo(player: Player, area: WalkArea, point: Vec2) {
 
 // a chair's stand-up when the clip pack isn't known: about a second
 const RISE_FALLBACK = 1;
+// a sit-down's length when its clip isn't known
+const SIT_FALLBACK_SECONDS = 1;
+// the sit pose puts the underside of the thighs this far above the feet
+const THIGH_HEIGHT = 0.48;
 const rootPose: RootPose = { x: 0, y: 0, z: 0, yaw: 0 };
+
+/** Shared sit-down transition used by click/nearest seating and front-side auto-sit. */
+export function sitInSeat(
+  player: Player,
+  seat: Seat,
+  gl: { domElement: { dataset: DOMStringMap } },
+  baseY = 0,
+): void {
+  player.walk.target = null;
+  const down = pickTransition("stand", "sit", 0);
+  const move = startSit({
+    // where she actually stopped, within a step of the approach point
+    approach: [player.walk.pos[0], player.walk.pos[1]],
+    at: seat.at,
+    // lying, she rests on the mattress; sitting, on her thighs
+    rootY: baseY + seat.height - (seat.lie ? 0 : THIGH_HEIGHT),
+    yaw: seat.yaw,
+    fromYaw: player.walk.yaw,
+    reach: seat.lie ? 0 : (down?.reach ?? 0),
+    seconds: down?.seconds ?? SIT_FALLBACK_SECONDS,
+  });
+  const start = seatPose(move, rootPose);
+  player.seat = {
+    // eslint-disable-next-line no-restricted-syntax -- runs once, when the player takes the seat
+    position: new THREE.Vector3(start.x, start.y, start.z),
+    yaw: start.yaw,
+    lie: seat.lie,
+    hold: seat.hold,
+    seatId: seat.id,
+  };
+  player.seatMove = { move, seat: player.seat };
+  player.sitting = true;
+  // read by tests
+  gl.domElement.dataset.seated = seat.id;
+}
 
 const SLIDE_SPEED = 6.5;
 const SWIM_SECONDS = 1.6;
@@ -500,6 +554,8 @@ export function PlayerController({
     // stand-up clip plays as her root eases back to the spot she sat from, and
     // she walks off after; a chair with no move to run back just lets her go
     if (player.sitting && (intent || player.walk.target)) {
+      const exitingSeatId = player.seat?.seatId;
+      if (exitingSeatId) markSeatExit(player.walk, exitingSeatId);
       player.sitting = false;
       if (player.seatMove)
         riseFrom(
@@ -650,6 +706,19 @@ export function PlayerController({
           );
           movedStep = step3d.moved;
           portal = step3d.portal;
+          if (step3d.autoSit && !player.sitting && !player.seat) {
+            const targetSeat = CITY_SEAT_BY_ID.get(step3d.autoSit);
+            if (targetSeat) {
+              player.acc = 0;
+              sitInSeat(
+                player,
+                targetSeat,
+                state.gl,
+                groundHeightAt(targetSeat.at[0], targetSeat.at[1]),
+              );
+              break;
+            }
+          }
           if (step3d.jumped || step3d.climbed) {
             justJumped = true;
             startJump(performance.now());

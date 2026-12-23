@@ -1,0 +1,184 @@
+// Deterministic city seats generated from FURNITURE (bench, boardbench,
+// picnic-table, chaise), plus city solid-aware approach adjustment moved out
+// of seats.ts so Overlay's initial chunk does not pull in CITY_SOLIDS.
+// Pure; no React or three.js.
+
+import { areaOf, BODY_RADIUS, isBlocked } from "../area.ts";
+import { portalAt } from "../portals.ts";
+import { ROOMS } from "../rooms.ts";
+import { openApproach } from "../seatApproach.ts";
+import type { Seat } from "../seats.ts";
+import {
+  BODY_HEIGHT,
+  KNEE_HEIGHT,
+  circleVsSolidMtv,
+  queryNearbySolids,
+  type SolidVolume,
+} from "../solids.ts";
+import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { CITY_SOLIDS } from "./citySolids.ts";
+import { FURNITURE } from "./dressing.ts";
+import { groundHeightAt } from "./ground.ts";
+
+/** Props mounted at or above this height (m) never emit ground-level seats. */
+const ELEVATED_Y = 1.5;
+/** Bench seat cushion height at scale 1 (matches art/street/build_street.py). */
+const BENCH_SEAT_HEIGHT = 0.46;
+/** Along-bench slot offsets (m) for 1.8 m benches (matches SQUARE_BENCHES). */
+const BENCH_SLOTS: readonly number[] = [-0.5, 0.5];
+/** Walk-up distance (m) in front of a bench slot. */
+const BENCH_APPROACH = 0.5;
+/** Picnic-table bench plank height (m) at scale 1. */
+const PICNIC_SEAT_HEIGHT = 0.48;
+/** Lateral seat offsets (m) along each side of a picnic table. */
+const PICNIC_SLOT_XS: readonly number[] = [-0.55, 0.55];
+/** Bench distance (m) from a picnic table's center line along local z. */
+const PICNIC_SIDE_Z = 0.71;
+/** Outward walk-up distance (m) behind a picnic bench, clear of the table. */
+const PICNIC_APPROACH = 0.5;
+/** Chaise lounge deck height (m) at scale 1 (measured from beach/chaise.glb). */
+const CHAISE_SEAT_HEIGHT = 0.48;
+/** Side walk-up offset (m) for a chaise, clear of its hz = 0.492 m frame. */
+const CHAISE_APPROACH = 0.75;
+
+function buildCityFurnitureSeats(): readonly Seat[] {
+  const out: Seat[] = [];
+  for (let i = 0; i < FURNITURE.length; i++) {
+    const spot = FURNITURE[i];
+    if ((spot.y ?? 0) >= ELEVATED_Y) continue;
+    const s = spot.scale;
+    const fx = Math.sin(spot.yaw);
+    const fz = Math.cos(spot.yaw);
+    // Local +x rotated by spot.yaw maps to (cos(yaw), -sin(yaw)).
+    const rx = Math.cos(spot.yaw);
+    const rz = -Math.sin(spot.yaw);
+
+    if (spot.kind === "bench" || spot.kind === "boardbench") {
+      for (let k = 0; k < BENCH_SLOTS.length; k++) {
+        const along = BENCH_SLOTS[k] * s;
+        const at: Vec2 = [spot.x + rx * along, spot.z + rz * along];
+        out.push({
+          id: `furn-seat-${i}-${k}`,
+          room: "city",
+          at,
+          height: BENCH_SEAT_HEIGHT * s,
+          yaw: spot.yaw,
+          approach: [at[0] + fx * BENCH_APPROACH, at[1] + fz * BENCH_APPROACH],
+        });
+      }
+      continue;
+    }
+
+    if (spot.kind === "picnic-table") {
+      let slot = 0;
+      for (const side of [-1, 1] as const) {
+        const lz = side * PICNIC_SIDE_Z * s;
+        // Face inward toward the table center line.
+        const seatYaw = side < 0 ? spot.yaw : spot.yaw + Math.PI;
+        const sfx = Math.sin(seatYaw);
+        const sfz = Math.cos(seatYaw);
+        for (const baseLx of PICNIC_SLOT_XS) {
+          const lx = baseLx * s;
+          const at: Vec2 = [
+            spot.x + rx * lx + fx * lz,
+            spot.z + rz * lx + fz * lz,
+          ];
+          out.push({
+            id: `furn-seat-${i}-${slot++}`,
+            room: "city",
+            at,
+            height: PICNIC_SEAT_HEIGHT * s,
+            yaw: seatYaw,
+            approach: [
+              at[0] - sfx * PICNIC_APPROACH,
+              at[1] - sfz * PICNIC_APPROACH,
+            ],
+          });
+        }
+      }
+      continue;
+    }
+
+    if (spot.kind === "chaise") {
+      const at: Vec2 = [spot.x, spot.z];
+      out.push({
+        id: `furn-seat-${i}-0`,
+        room: "city",
+        at,
+        height: CHAISE_SEAT_HEIGHT * s,
+        yaw: spot.yaw,
+        approach: [at[0] + fx * CHAISE_APPROACH, at[1] + fz * CHAISE_APPROACH],
+        lie: true,
+      });
+    }
+  }
+  return out;
+}
+
+/** City seats generated deterministically from FURNITURE benches, picnic tables, and chaises. */
+export const CITY_FURNITURE_SEATS: readonly Seat[] = buildCityFurnitureSeats();
+
+const EMPTY_DYNAMICS: readonly SolidVolume[] = [];
+const _cityNearby: SolidVolume[] = [];
+const _cityMtv = { x: 0, z: 0, depth: 0 };
+
+function blockedByCitySolids(p: Vec2): boolean {
+  const floorY = groundHeightAt(p[0], p[1]);
+  const bandMin = floorY + KNEE_HEIGHT;
+  const bandMax = floorY + BODY_HEIGHT;
+  const count = queryNearbySolids(
+    CITY_SOLIDS,
+    EMPTY_DYNAMICS,
+    p[0],
+    p[1],
+    BODY_RADIUS,
+    _cityNearby,
+  );
+  for (let i = 0; i < count; i++) {
+    const solid = _cityNearby[i];
+    if (solid.role === "seat") continue;
+    if (solid.topY <= bandMin || solid.baseY >= bandMax) continue;
+    if (circleVsSolidMtv(p[0], p[1], BODY_RADIUS, solid, _cityMtv)) return true;
+  }
+  return false;
+}
+
+function walkClear(a: Vec2, b: Vec2, stand: (p: Vec2) => boolean): boolean {
+  const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1);
+  for (let k = 1; k < steps; k++) {
+    const t = k / steps;
+    if (!stand([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]))
+      return false;
+  }
+  return true;
+}
+
+/** Moves city seat approaches clear of CITY_SOLIDS (non-seat obstacles) and room blockers. */
+export function withCityOpenApproach(seats: readonly Seat[]): Seat[] {
+  const area = areaOf(ROOMS.city);
+  return seats.map((s) => {
+    if (s.room !== "city") return s;
+    const others = seats.filter((o) => o !== s).map((o) => o.at);
+    const stand = (p: Vec2): boolean =>
+      pointInPolygon(ROOMS.city.walkable, p) &&
+      !isBlocked(area, p) &&
+      !portalAt(area, p) &&
+      !blockedByCitySolids(p);
+    if (s.lie) {
+      const far: Vec2 = [
+        2 * s.at[0] - s.approach[0],
+        2 * s.at[1] - s.approach[1],
+      ];
+      const side = [s.approach, far].find(stand);
+      return side ? { ...s, approach: side } : s;
+    }
+    const clearFrom = s.approach;
+    const approach = openApproach(
+      s.at,
+      s.yaw,
+      others,
+      (p) => stand(p) && walkClear(clearFrom, p, stand),
+    );
+    return approach ? { ...s, approach } : s;
+  });
+}
