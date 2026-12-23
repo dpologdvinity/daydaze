@@ -110,7 +110,9 @@ function modelStats(path: string) {
     for (const part of mesh.primitives) {
       assert.ok(isRecord(part), path);
       assert.ok(part.mode === undefined || part.mode === 4, path);
-      const position = part.attributes?.POSITION;
+      const attributes: unknown = part.attributes;
+      assert.ok(isRecord(attributes), path);
+      const position = attributes.POSITION;
       assert.ok(typeof position === "number", path);
       const index = part.indices ?? position;
       assert.ok(typeof index === "number", path);
