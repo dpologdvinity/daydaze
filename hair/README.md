@@ -67,5 +67,6 @@ The style IDs identify the hair GLBs in public/models/doll/ in the game branch. 
 | Male Fashion Hair collection 08 lowpoly haircard | [sketchfab/hair-sketchfab-vincentfreelance-male-fashion-hair-collection-0-a6007/](sketchfab/hair-sketchfab-vincentfreelance-male-fashion-hair-collection-0-a6007/) | Vincent Page | CC BY 4.0 | [Publisher](https://sketchfab.com/3d-models/male-fashion-hair-collection-08-lowpoly-haircard-a60076ccce524d30867ac88fe994870c) |
 | Hijab 1 | [sketchfab/hair-sketchfab-witmerad-hijab-1-6e176/](sketchfab/hair-sketchfab-witmerad-hijab-1-6e176/) | JMUHIST | CC BY 4.0 | [Publisher](https://sketchfab.com/3d-models/hijab-1-6e176f7f54e2429d939db26e90d03396) |
 | Buzz, shaved sides and edges | [quaternius-ubc/](quaternius-ubc/) | Quaternius | CC0 1.0 | [Publisher](https://quaternius.com/packs/universalbasecharacters.html) |
+| braided-tieback | [sketchfab/hair-sketchfab-createaccess-braided-tied-back-short-hair-c63a7/](sketchfab/hair-sketchfab-createaccess-braided-tied-back-short-hair-c63a7/) | createaccess | CC BY 4.0 | [Publisher](https://sketchfab.com/3d-models/braided-tied-back-short-hair-c63a74cf3b3246d2a56911353a535df8) |
 
 Run sha256sum -c hair/SHA256SUMS from the branch root to verify source bytes. Optional MakeHuman maps referenced by material files but absent in the original download remain absent.
