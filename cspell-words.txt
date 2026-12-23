@@ -5,6 +5,7 @@ Adair
 Allariz
 Allerlei
 Andersson
+Avika
 BAÑOS
 BLACKPINK
 BRDF
@@ -96,6 +97,7 @@ Parkn
 Parzival
 Pasko
 Pollocks
+Pooi
 Pumili
 Radić
 Rajil
@@ -134,6 +136,7 @@ Wikociewie
 Wilcon
 Wojack
 Woodside
+Woon
 Yann
 Zakharov
 Zeps
@@ -739,6 +742,7 @@ hypercar
 hyponatremia
 iamaviolin
 ianabenaitwe
+icecream
 icerink
 icez
 idelsohn
@@ -1379,6 +1383,7 @@ slushies
 smaa
 smallmouth
 smaug
+snakadaktal
 snris
 soju
 somm

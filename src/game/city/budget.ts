@@ -131,6 +131,11 @@ export const MODEL_COST: Readonly<
   "street/lamp": { tris: 350, parts: 3 },
   "street/hydrant": { tris: 1492, parts: 1 },
   // the Meshy street props the low tier draws: the -lo twin where there is one
+  "meshy/street/ny-hotdog-cart": { tris: 3780, parts: 2 },
+  "meshy/street/ny-hotdog-cart-lo": { tris: 1012, parts: 1 },
+  "meshy/street/avika-grill-lo": { tris: 1316, parts: 1 },
+  "meshy/street/hotdog-van-lo": { tris: 1528, parts: 1 },
+  "meshy/street/icecream-van-lo": { tris: 1008, parts: 1 },
   "meshy/street/basketball-hoop-lo": { tris: 350, parts: 1 },
   "meshy/street/beach-umbrella-lo": { tris: 349, parts: 1 },
   "meshy/street/bike-dock-lo": { tris: 579, parts: 1 },
@@ -782,7 +787,12 @@ export function lowTierCost(
   // Worst case: truck in range. Repeated cart instances share one draw.
   add("vendors/truck");
   for (const cart of FOOD_CARTS)
-    if (away(cart.at[0], cart.at[1]) <= FOOD_DRAW_RANGE) add("vendors/cart");
+    if (away(cart.at[0], cart.at[1]) <= FOOD_DRAW_RANGE)
+      add(
+        cart.kind === "hot-dog"
+          ? "meshy/street/ny-hotdog-cart"
+          : "vendors/cart",
+      );
   // On the low tier every NPC doll wears its low twin at any distance
   // (HumanDoll's LOW_TIER_FAR is 0), the vendors included.
   const nearbyVendors = FOOD_CARTS.filter(

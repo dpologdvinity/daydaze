@@ -1,0 +1,204 @@
+"""Prepare the owner's Sketchfab street-food GLBs for the city prop renderer.
+
+Run from a worktree with the original downloads in the main checkout:
+    nice -n 19 blender -b -t 2 --factory-startup --python-exit-code 1 \
+        --python art/street/import_street_food.py -- /tmp/street-food
+Then run art/street/pack-street-food.sh /tmp/street-food.
+The close models keep the source PBR textures. The distance models sample
+the original base-color textures into a single atlas material.
+"""
+
+import math
+from pathlib import Path
+import subprocess
+import sys
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+ROOT = Path(__file__).resolve().parents[2]
+COMMON = Path(subprocess.check_output(
+    ["git", "rev-parse", "--git-common-dir"], cwd=ROOT, text=True
+).strip())
+SOURCE = (ROOT / COMMON).resolve().parent / "local-assets/downloads/street-food"
+OUTPUT = Path(sys.argv[sys.argv.index("--") + 1])
+
+# Blender -Y is glTF +Z, the cart's service side and the parked van's nose.
+MODELS = {
+    "ny-hotdog-cart": ("new_york_hot_dog_cart.glb", -90, 2.3, 6000),
+    "avika-grill": ("avika_street_food_cart.glb", 0, 2.3, 6500),
+    "hotdog-van": ("hotdog.glb", 0, 3.2, 8500),
+    "icecream-van": ("ice_cream_truck.glb", 59, 3.5, 6500),
+}
+
+
+def meshes():
+    return [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+
+
+def triangles(obj):
+    return sum(len(face.vertices) - 2 for face in obj.data.polygons)
+
+
+def normalize(objects, yaw, height):
+    rotation = Matrix.Rotation(math.radians(yaw), 4, "Z")
+    for obj in objects:
+        world = rotation @ obj.matrix_world
+        obj.parent = None
+        obj.data.transform(world)
+        obj.matrix_world = Matrix.Identity(4)
+    points = [vertex.co for obj in objects for vertex in obj.data.vertices]
+    lower = Vector([min(p[i] for p in points) for i in range(3)])
+    upper = Vector([max(p[i] for p in points) for i in range(3)])
+    center = (lower + upper) / 2
+    center.z = lower.z
+    scale = height / (upper.z - lower.z)
+    for obj in objects:
+        obj.data.transform(Matrix.Scale(scale, 4) @ Matrix.Translation(-center))
+    print("Normalized size:", tuple((upper - lower) * scale), flush=True)
+
+
+def reduce(objects, target, minimum):
+    total = sum(triangles(obj) for obj in objects)
+    for obj in objects:
+        count = triangles(obj)
+        if count <= minimum:
+            continue
+        ratio = max(minimum / count, target / total)
+        if ratio >= 1:
+            continue
+        bpy.context.view_layer.objects.active = obj
+        mod = obj.modifiers.new("Street distance", "DECIMATE")
+        mod.ratio = ratio
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
+def color_image(socket):
+    """Find the image feeding a color socket (including glTF's factor mix)."""
+    for link in socket.links:
+        node = link.from_node
+        if node.type == "TEX_IMAGE" and node.image:
+            return node.image
+        for input_socket in node.inputs:
+            image = color_image(input_socket)
+            if image:
+                return image
+    return None
+
+
+def atlas_material(objects):
+    """Retain food, stripes and signs even on the one-draw-call distance model."""
+    materials = sorted(
+        {mat for obj in objects for mat in obj.data.materials}, key=lambda mat: mat.name
+    )
+    grid = math.ceil(math.sqrt(len(materials)))
+    tile = 1024 // grid
+    padding = 4
+    usable = tile - padding * 2
+    atlas = np.ones((1024, 1024, 4), dtype=np.float32)
+
+    for index, material in enumerate(materials):
+        loops = [
+            (obj.data.uv_layers.active, loop)
+            for obj in objects
+            for face in obj.data.polygons
+            if obj.data.materials[face.material_index] == material
+            for loop in face.loop_indices
+        ]
+        uv = np.array([layer.data[loop].uv[:] for layer, loop in loops])
+        lower = np.minimum(uv.min(axis=0), 0)
+        upper = np.maximum(uv.max(axis=0), 1)
+        shader = material.node_tree.nodes.get("Principled BSDF")
+        base = shader.inputs["Base Color"]
+        image = color_image(base)
+        if image:
+            width, height = image.size
+            pixels = np.empty(width * height * 4, dtype=np.float32)
+            image.pixels.foreach_get(pixels)
+            pixels = pixels.reshape(height, width, 4)
+            # Sample padding from the same wrapping sampler as the source.
+            sample = (np.arange(tile) - padding + 0.5) / usable
+            u = (lower[0] + sample * (upper[0] - lower[0])) % 1
+            v = (lower[1] + sample * (upper[1] - lower[1])) % 1
+            xs = np.minimum((u * width).astype(int), width - 1)
+            ys = np.minimum((v * height).astype(int), height - 1)
+            colors = pixels[ys[:, None], xs[None, :]]
+        else:
+            colors = np.broadcast_to(tuple(base.default_value), (tile, tile, 4))
+        x, y = (index % grid) * tile, (index // grid) * tile
+        atlas[y:y + tile, x:x + tile] = colors
+        for layer, loop in loops:
+            u, v = (np.array(layer.data[loop].uv) - lower) / (upper - lower)
+            layer.data[loop].uv = (
+                (x + padding + usable * u) / 1024,
+                (y + padding + usable * v) / 1024,
+            )
+
+    image = bpy.data.images.new("Street food atlas", width=1024, height=1024)
+    image.pixels.foreach_set(atlas.ravel())
+    image.pack()
+    material = bpy.data.materials.new("Street food atlas")
+    material.use_nodes = True
+    shader = material.node_tree.nodes.get("Principled BSDF")
+    texture = material.node_tree.nodes.new("ShaderNodeTexImage")
+    texture.image = image
+    material.node_tree.links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+    shader.inputs["Roughness"].default_value = 0.8
+    for obj in objects:
+        obj.data.materials.clear()
+        obj.data.materials.append(material)
+        for face in obj.data.polygons:
+            face.material_index = 0
+
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.join()
+
+
+def export(objects, path):
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True)
+    print(path.name, sum(triangles(obj) for obj in objects), "triangles", flush=True)
+
+
+def build(name, filename, yaw, height, target):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(SOURCE / filename))
+    # The NYC source includes real soda brands as separate meshes. The generic
+    # food, condiments, menu boards and hot-dog umbrellas stay.
+    if name == "ny-hotdog-cart":
+        for obj in meshes():
+            if obj.name.startswith(("soda-", "bottle-", "poland-sping")):
+                bpy.data.objects.remove(obj, do_unlink=True)
+    objects = meshes()
+    normalize(objects, yaw, height)
+    reduce(objects, target, 24)
+    export(objects, OUTPUT / f"{name}.glb")
+    build_distance(name, objects)
+
+
+def build_distance(name, objects):
+    # The ice cream van has many disconnected trim and roof details. A modest
+    # collapse before UV packing lets the final meshoptimizer pass reach its
+    # budget without destroying the atlas seams.
+    if name == "icecream-van":
+        reduce(objects, 3300, 24)
+    atlas_material(objects)
+    export(meshes(), OUTPUT / f"{name}-lo.glb")
+
+
+OUTPUT.mkdir(parents=True, exist_ok=True)
+for name, config in MODELS.items():
+    if "--atlas-only" in sys.argv:
+        if "--ice-only" in sys.argv and name != "icecream-van":
+            continue
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.gltf(filepath=str(OUTPUT / f"{name}.glb"))
+        build_distance(name, meshes())
+    else:
+        build(name, *config)

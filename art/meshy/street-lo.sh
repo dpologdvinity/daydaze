@@ -15,7 +15,8 @@ LO_FROM="${LO_FROM:-700}"
 for src in "$DIR"/*.glb; do
   name="$(basename "$src" .glb)"
   # -lo files are outputs; the rest are drawn by other code (gas stations) or unused
-  case "$name" in *-lo | gas-pump | hydrant | subway-entrance) continue ;; esac
+  # The Sketchfab vendors have atlas-based twins built by art/street/pack-street-food.sh.
+  case "$name" in *-lo | gas-pump | hydrant | subway-entrance | ny-hotdog-cart | avika-grill | hotdog-van | icecream-van) continue ;; esac
   if [ -n "${ONLY:-}" ] && ! echo "$name" | grep -Eq "^($ONLY)$"; then continue; fi
   tris="$(node -e '
     const b = require("fs").readFileSync(process.argv[1]);

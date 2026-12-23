@@ -465,7 +465,7 @@ test("MESHY_TWINS lists exactly the -lo twins shipped, each far lighter than its
     const full = glbCost(`meshy/street/${name}`);
     assert.ok(lo.tris <= 1800, `${name}-lo: ${lo.tris}`);
     assert.ok(lo.tris < full.tris, name);
-    assert.equal(lo.parts, full.parts, name);
+    assert.ok(lo.parts <= full.parts, name);
   }
 });
 

@@ -700,6 +700,26 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["city-day", "city-sidewalk", "market", "park-wide"],
   ],
   [
+    /^public\/models\/meshy\/street\/ny-hotdog-cart-lo\.glb$/,
+    ["street-food-cart", "street-food-cart-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/ny-hotdog-cart\.glb$/,
+    ["street-food-hotdog", "street-food-hotdog-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/avika-grill(?:-lo)?\.glb$/,
+    ["street-food-grill", "street-food-grill-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/hotdog-van(?:-lo)?\.glb$/,
+    ["street-food-hotdog-van", "street-food-hotdog-van-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/icecream-van(?:-lo)?\.glb$/,
+    ["street-food-icecream-van", "street-food-icecream-van-high"],
+  ],
+  [
     /^public\/models\/meshy\/street\//,
     ["little-manila-market-street", "city-sidewalk", "city-day"],
   ],

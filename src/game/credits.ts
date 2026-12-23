@@ -141,6 +141,38 @@ export const CREDITS: readonly {
     title: "3D models",
     entries: [
       {
+        title: "New York Hot Dog Cart",
+        author: "Outlier Spa",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/new-york-hot-dog-cart-d363905ab6db442789acf06e031e2b21",
+        usedFor:
+          "City street carts and the orderable hot dog vendor. Rescaled, simplified, soda meshes removed and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Avika Street Food Cart",
+        author: "AVIKA",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/avika-street-food-cart-d54005c378fa45c3a06090d65a53fb23",
+        usedFor:
+          "Striped grill carts on city sidewalks and the boardwalk. Rescaled, simplified and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Hotdog",
+        author: "snakadaktal",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/hotdog-21330fcaf3e446118397aadced6fa218",
+        usedFor:
+          "Parked hot dog vans on city streets. Rescaled, simplified and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Ice Cream Truck",
+        author: "Pooi Woon Hoh",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ice-cream-truck-57ba94f1def5409d8588a15d497e1368",
+        usedFor:
+          "Parked ice cream vans on city streets. Rescaled, simplified and optimized (art/street/import_street_food.py).",
+      },
+      {
         title: "Wisteria Flowers",
         author: "omiyaio",
         license: "CC-BY 4.0",
