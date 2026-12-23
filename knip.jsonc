@@ -4,7 +4,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "index.html",
     "src/client/avatar/lineup.tsx",
     "src/client/avatar/lab/main.tsx",
     "src/client/rooms/shared/game3d/kit.tsx",

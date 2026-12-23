@@ -150,7 +150,6 @@ export const WATER_HYDRATE_MS = 180_000;
 export const WATER_REDUCTION_MS = 60_000;
 
 /** Energy thresholds. */
-export const FORCED_REST_ENERGY = 15;
 export const WAKE_ENERGY = 40;
 export const SLOW_ENERGY_FROM = 50;
 export const LOW_ENERGY_PACE = 0.72;

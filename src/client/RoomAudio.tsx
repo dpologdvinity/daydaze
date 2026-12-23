@@ -1,6 +1,7 @@
 // Picks and runs the sound for wherever the player is: a jukebox track in
 // venues, an ambience bed in open places, and the click and unlock hooks.
 import { useEffect, useRef, useState } from "react";
+import { activeTier } from "../game/age.ts";
 import { eventTrack } from "../game/events.ts";
 import { nightClock } from "./city/eventClocks.ts";
 import { getSharedAudioBus } from "../audio/audioBus.ts";
@@ -25,7 +26,6 @@ import type { RoomId } from "../game/rooms.ts";
 import { useInPark, useNeighborhood, useVenue } from "./city/here.ts";
 import { musicPick } from "./musicPick.ts";
 import { carExtras } from "./city/carExtras.ts";
-import { ADULT_OK } from "./adult.ts";
 
 // what plays where: venues get a jukebox track, open places an ambience bed
 const MUSIC: Partial<Record<RoomId, TrackId>> = {
@@ -245,7 +245,7 @@ export function RoomAudio({
   }, [unlocked, levelsKey]);
   // the one-shots this place will want, fetched ahead (after the first gesture)
   useEffect(() => {
-    if (unlocked) preloadSounds(soundsFor(room, ADULT_OK));
+    if (unlocked) preloadSounds(soundsFor(room, activeTier()));
   }, [unlocked, room]);
   useEffect(
     () => () => {

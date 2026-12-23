@@ -7,7 +7,6 @@ import type { Vec2 } from "./walk.ts";
 
 export type ArgSide = "player-sneezed" | "npc-sneezed";
 export type ArgChoiceTone = "calm" | "firm" | "heated";
-export type ArgResult = "end-calm" | "end-walk" | "end-hit" | "escalate";
 
 export type ArgChoice = {
   label: string;

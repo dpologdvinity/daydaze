@@ -897,3 +897,38 @@ test("a journal-only retry preserves the newer ordinary cloud save", async () =>
     farm: { Minnow: 0.1 },
   });
 });
+
+test("concurrent account uploads and hobby retries preserve strain discoveries", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "Collector");
+  const save = createDefaultSave("Collector");
+  const first = createDefaultSave("Collector");
+  first.strainCollection = ["mango-mosaic"];
+  const second = createDefaultSave("Collector");
+  second.strainCollection = ["velvet-orbit"];
+  const [a, b] = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  assert.notEqual(a, "busy");
+  assert.notEqual(b, "busy");
+  const later = createDefaultSave("Collector");
+  later.coins = 10;
+  later.strainCollection = ["sunlit-prism"];
+  const merged = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    later,
+    NOW + 2,
+    true,
+  );
+  assert.notEqual(merged, "busy");
+  if (merged === "busy") return;
+  assert.equal(merged.coins, save.coins);
+  assert.deepEqual(merged.strainCollection, [
+    "mango-mosaic",
+    "sunlit-prism",
+    "velvet-orbit",
+  ]);
+});

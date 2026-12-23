@@ -1,5 +1,15 @@
 // One-shot sound file ids (public/audio/<id>.ogg).
 
+/** Green Haze one-shots, also used wherever an adult carries the pouch. */
+export const WEED_SOUND_IDS = [
+  "strain-purchase",
+  "strain-discovery",
+  "strain-gift",
+  "strain-light",
+  "strain-puff",
+  "strain-wrapper",
+] as const;
+
 export const COURIER_SOUND_IDS = [
   "courier-phone",
   "courier-handoff",
@@ -15,6 +25,8 @@ export const COURIER_SOUND_IDS = [
 
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
+  | (typeof WEED_SOUND_IDS)[number]
+  | (typeof COURIER_SOUND_IDS)[number]
   | "door"
   | "horn"
   | "coin"
@@ -40,7 +52,6 @@ export type OneShotId =
   | "farm-plant"
   | "farm-water"
   | "farm-harvest"
-  | (typeof COURIER_SOUND_IDS)[number]
   | "sneeze-a"
   | "sneeze-b"
   | "sneeze-c"
@@ -53,3 +64,19 @@ export type OneShotId =
   | "cough-wet"
   | "sniffle"
   | "nose-blow";
+
+// The owner's original downloads retain the supplied container and audio data.
+// The same Ogg preview remains available for browsers that cannot decode it.
+const ORIGINAL_FORMATS = new Map<string, string>([
+  ["strain-purchase", "mp3"],
+  ["strain-discovery", "wav"],
+  ["strain-gift", "wav"],
+  ["strain-light", "wav"],
+  ["strain-puff", "wav"],
+  ["strain-wrapper", "wav"],
+]);
+
+export function soundFileFormats(id: string): readonly [string, string] {
+  const preferred = ORIGINAL_FORMATS.get(id) ?? "ogg";
+  return [preferred, preferred === "ogg" ? "mp3" : "ogg"];
+}

@@ -97,15 +97,6 @@ const GROW_LIGHT = new THREE.MeshBasicMaterial({
   color: hdr("#d07bff", 2.4),
   toneMapped: false,
 });
-const LEAF = new THREE.MeshStandardMaterial({
-  color: "#3f8f3a",
-  roughness: 0.7,
-  side: THREE.DoubleSide,
-});
-const BUD = new THREE.MeshStandardMaterial({
-  color: "#8fbf5a",
-  roughness: 0.9,
-});
 const JAR_LID = new THREE.MeshStandardMaterial({
   color: "#141018",
   roughness: 0.4,
@@ -264,6 +255,9 @@ function useShell(mural: THREE.Texture) {
       b.add(new THREE.BoxGeometry(0.6, 0.05, gd - 0.2), GROW_LIGHT, {
         position: [gx, y, gz],
       });
+    b.add(new THREE.BoxGeometry(0.6, 0.05, gd - 0.2), WOOD, {
+      position: [gx, 1.225, gz],
+    });
     // two nooks: an L of couches round a low table on a rug
     NOOKS.forEach(({ table: [tx, tz] }, i) => {
       const side = tx < 0 ? -1 : 1;
@@ -319,92 +313,66 @@ function useShell(mural: THREE.Texture) {
   }, [mural]);
 }
 
-/** Jars of buds in the glass case, and cannabis plants on the grow wall. */
+const JAR_COUNT = 10;
+const JAR_AT = Array.from(
+  { length: JAR_COUNT },
+  (_, i) =>
+    [
+      COUNTER.x0 +
+        0.4 +
+        i * ((COUNTER.x1 - COUNTER.x0 - 0.8) / (JAR_COUNT - 1)),
+      0.62,
+      (COUNTER.z0 + COUNTER.z1) / 2,
+      i * 0.6,
+    ] as const,
+);
+const JOINT_AT = JAR_AT.filter((_, i) => i % 2 === 0).map(
+  ([x, y, z], i) => [x + 0.27, y, z + 0.18, i * 0.4] as const,
+);
+const PLANT_COUNT = 6;
+const POT_AT = [0, 1.25].flatMap((y) =>
+  Array.from(
+    { length: PLANT_COUNT },
+    (_, i) =>
+      [
+        (GROW.x0 + GROW.x1) / 2,
+        y,
+        GROW.z0 + 0.3 + i * ((GROW.z1 - GROW.z0 - 0.6) / (PLANT_COUNT - 1)),
+        i * 0.75,
+      ] as const,
+  ),
+);
+const PLANT_AT = POT_AT.map(([x, y, z, yaw]) => [x, y + 0.16, z, yaw] as const);
+
+/** Downloaded product samples and plants, with instanced glass jars and pots. */
 function Stock() {
   const jars = useRef<THREE.InstancedMesh>(null);
   const lids = useRef<THREE.InstancedMesh>(null);
-  const buds = useRef<THREE.InstancedMesh>(null);
-  const leaves = useRef<THREE.InstancedMesh>(null);
-  const geo = useMemo(() => {
-    // a fan leaf: seven narrow blades spread from the stem
-    const blade = new THREE.PlaneGeometry(0.035, 0.22).translate(0, 0.11, 0);
-    const parts = [-1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2].map((a) =>
-      blade
-        .clone()
-        .scale(1, 1 - Math.abs(a) * 0.35, 1)
-        .rotateZ(a),
-    );
-    const leaf = new THREE.BufferGeometry();
-    const pos: number[] = [];
-    const nor: number[] = [];
-    for (const p of parts) {
-      const g = p.toNonIndexed();
-      pos.push(...g.attributes.position.array);
-      nor.push(...g.attributes.normal.array);
-    }
-    leaf.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    leaf.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
-    return {
+  const pots = useRef<THREE.InstancedMesh>(null);
+  const geo = useMemo(
+    () => ({
       jar: new THREE.CylinderGeometry(0.08, 0.08, 0.2, 14),
       lid: new THREE.CylinderGeometry(0.085, 0.085, 0.04, 14),
-      bud: new THREE.IcosahedronGeometry(0.05, 0),
-      leaf,
-    };
-  }, []);
+      pot: new THREE.CylinderGeometry(0.15, 0.11, 0.18, 12),
+    }),
+    [],
+  );
   useEffect(
     () => () => {
       for (const g of Object.values(geo)) g.dispose();
     },
     [geo],
   );
-  const JARS = 10;
-  const PLANTS = 6;
-  const LEAVES = 14;
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const e = new THREE.Euler();
-    const v = new THREE.Vector3();
-    const one = new THREE.Vector3(1, 1, 1);
-    for (let i = 0; i < JARS; i++) {
-      const x =
-        COUNTER.x0 + 0.4 + i * ((COUNTER.x1 - COUNTER.x0 - 0.8) / (JARS - 1));
-      const z = (COUNTER.z0 + COUNTER.z1) / 2;
-      jars.current?.setMatrixAt(i, m.makeTranslation(x, 0.72, z));
-      lids.current?.setMatrixAt(i, m.makeTranslation(x, 0.84, z));
-      for (let k = 0; k < 3; k++)
-        buds.current?.setMatrixAt(
-          i * 3 + k,
-          m.compose(
-            v.set(
-              x + (k - 1) * 0.03,
-              0.67 + k * 0.02,
-              z + ((k * 7) % 3) * 0.01,
-            ),
-            q.setFromEuler(e.set(k, i, 0)),
-            one,
-          ),
-        );
-    }
-    // plants up the grow wall, a stem of fan leaves each
-    for (let p = 0; p < PLANTS; p++) {
-      const pz = GROW.z0 + 0.3 + p * ((GROW.z1 - GROW.z0 - 0.6) / (PLANTS - 1));
-      const px = (GROW.x0 + GROW.x1) / 2;
-      for (let k = 0; k < LEAVES; k++) {
-        const y = 0.25 + k * 0.13;
-        const turn = k * 2.4 + p;
-        const tilt = 0.5 + (k % 3) * 0.2;
-        leaves.current?.setMatrixAt(
-          p * LEAVES + k,
-          m.compose(
-            v.set(px + Math.cos(turn) * 0.08, y, pz + Math.sin(turn) * 0.08),
-            q.setFromEuler(e.set(tilt, turn, 0, "YXZ")),
-            v.clone().setScalar(1.2 - k * 0.04),
-          ),
-        );
-      }
-    }
-    for (const r of [jars, lids, buds, leaves])
+    JAR_AT.forEach(([x, y, z], i) => {
+      jars.current?.setMatrixAt(i, m.makeTranslation(x, y + 0.1, z));
+      lids.current?.setMatrixAt(i, m.makeTranslation(x, y + 0.22, z));
+    });
+    POT_AT.forEach(([x, y, z], i) => {
+      pots.current?.setMatrixAt(i, m.makeTranslation(x, y + 0.09, z));
+    });
+    for (const r of [jars, lids, pots])
       if (r.current) {
         r.current.instanceMatrix.needsUpdate = true;
         r.current.computeBoundingSphere();
@@ -412,10 +380,35 @@ function Stock() {
   }, []);
   return (
     <>
-      <instancedMesh ref={jars} args={[geo.jar, GLASS, JARS]} />
-      <instancedMesh ref={lids} args={[geo.lid, JAR_LID, JARS]} />
-      <instancedMesh ref={buds} args={[geo.bud, BUD, JARS * 3]} />
-      <instancedMesh ref={leaves} args={[geo.leaf, LEAF, PLANTS * LEAVES]} />
+      <instancedMesh ref={jars} args={[geo.jar, GLASS, JAR_COUNT]} />
+      <instancedMesh ref={lids} args={[geo.lid, JAR_LID, JAR_COUNT]} />
+      <instancedMesh ref={pots} args={[geo.pot, JAR_LID, POT_AT.length]} />
+      <ShopSet
+        dir="green-haze"
+        model="cannabis-bud"
+        width={0.14}
+        depth={0.14}
+        height={0.15}
+        paint="#829e4d"
+        at={JAR_AT}
+      />
+      <ShopSet
+        dir="green-haze"
+        model="cannabis-joints"
+        width={0.14}
+        depth={0.14}
+        height={0.06}
+        at={JOINT_AT}
+      />
+      <ShopSet
+        dir="green-haze"
+        model="cannabis-plant"
+        width={0.49}
+        depth={0.49}
+        height={0.8}
+        paint="#438638"
+        at={PLANT_AT}
+      />
     </>
   );
 }

@@ -248,3 +248,15 @@ test("home grow ships the young, mature and high-detail plant models", () => {
   ])
     assert.ok(existsSync(`public/models/home-grow/${name}.glb`), name);
 });
+
+test("the home grow seed menu keeps its original four base styles", () => {
+  assert.equal(
+    growAction(
+      "adult",
+      fresh(),
+      { kind: "plant", plot: 0, strain: "mango-mosaic" },
+      start,
+    ),
+    null,
+  );
+});

@@ -2415,7 +2415,15 @@ const SHOTS: {
     name: "video-store-moon",
     query: "room=video-store&quality=low&cam=1.6,2.3,5.7,-2.0,0.9,1.9",
   },
-  { name: "green-haze", query: "room=green-haze&adult=1" },
+  {
+    name: "green-haze",
+    query: "room=green-haze&adult=1&time=12:00&date=2026-12-23",
+  },
+  {
+    name: "green-haze-stock",
+    query:
+      "room=green-haze&adult=1&time=12:00&date=2026-12-23&quality=high&cam=-2.9,2.6,-0.9,-4.8,1.1,-3.8",
+  },
   { name: "piercing", query: "room=piercing&time=12:00&date=2026-12-23" },
   // the jewelry case tab: a spot picked, the Earlobes' pieces with prices
   {
@@ -4046,9 +4054,9 @@ const SHOTS: {
     },
   },
   {
-    // 18+ dev preview: dispensary menu with the pouch opened after a buy
+    // 18+ dev preview: named dispensary menu and the collection after a buy
     name: "weed-shop-panel",
-    query: "room=green-haze&adult=1",
+    query: "room=green-haze&adult=1&time=12:00&date=2026-12-23",
     act: async (page) => {
       await page.waitForFunction(
         () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
@@ -4056,11 +4064,17 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       const shop = page.getByRole("region", { name: "Dispensary" });
-      await shop.getByRole("button", { name: "Buy Sativa joint" }).click();
+      await shop.getByText("Named strains", { exact: true }).click();
+      await shop
+        .getByRole("button", { name: "Buy Mango Mosaic joint" })
+        .click();
       await page.getByRole("button", { name: "Pouch (1)" }).click();
       await expect(
-        page.getByRole("button", { name: /^Use Sativa joint/ }),
+        page.getByRole("button", { name: /^Use Mango Mosaic joint/ }),
       ).toBeVisible({ timeout: 60_000 });
+      await expect(
+        page.getByRole("region", { name: "Strain collection" }),
+      ).toBeVisible();
     },
   },
   {
@@ -5122,6 +5136,19 @@ const SHOTS: {
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d&${BEHIND}`,
     ),
   ]),
+  // pocolov's Hair 17 and Hair 16 with their own textures (refit_hair.py):
+  // front, back, on the man, and on the low tier for the cards' alpha sorting
+  ...[
+    ["", ""],
+    ["-back", `&${BEHIND}`],
+    ["-men", "&men=1"],
+    ["-low", "&quality=low"],
+  ].map(([suffix, extra]) =>
+    lineupShot(
+      `hair-pocolov${suffix}`,
+      `styles=mermaid,wispy-layers,mermaid,wispy-layers&colors=4a2a1c,1b1014,ff8a3d,d8c39a${extra}`,
+    ),
+  ),
   // the MakeHuman community styles (doll_hair.py COMMUNITY), front and back
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",

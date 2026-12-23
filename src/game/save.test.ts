@@ -84,6 +84,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
     garden: createDefaultGarden(),
     grow: emptyGrow(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -158,6 +159,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
     garden: createDefaultGarden(),
     grow: emptyGrow(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -276,6 +278,7 @@ test("a save from before the swimsuit slot still loads", () => {
     garden: createDefaultGarden(),
     grow: emptyGrow(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -367,6 +370,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
     garden: createDefaultGarden(),
     grow: emptyGrow(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -431,6 +435,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
     garden: createDefaultGarden(),
     grow: emptyGrow(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -634,6 +639,7 @@ test("loadSave salvages valid fields from a wrong version", () => {
     garden: createDefaultGarden(),
     grow: emptyGrow(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -1159,6 +1165,29 @@ test("full cozy-loop fields stay well under 6 KiB of MAX_SAVE_BYTES", () => {
   assert.ok(bytes < 6144, `cozy fields were ${bytes} bytes (>= 6144)`);
 });
 
+test("named strain discoveries survive an empty pouch and older saves default to none", () => {
+  const save = createDefaultSave("Collector");
+  save.strainCollection = ["mango-mosaic", "velvet-orbit"];
+  assert.deepEqual(
+    loadSave(serializeSave(save), "Fallback").strainCollection,
+    save.strainCollection,
+  );
+  assert.deepEqual(
+    loadSave(
+      JSON.stringify({
+        strainCollection: ["velvet-orbit", "unknown", "velvet-orbit"],
+      }),
+      "Fallback",
+    ).strainCollection,
+    ["velvet-orbit"],
+  );
+  assert.deepEqual(
+    loadSave(JSON.stringify({ name: "Older Save" }), "Fallback")
+      .strainCollection,
+    [],
+  );
+});
+
 test("private grow plots survive a save round-trip and old saves default to empty", () => {
   const save = createDefaultSave("Mango Fan");
   save.grow = [
@@ -1239,5 +1268,23 @@ test("a different local player name does not inherit the previous fishing journa
   assert.deepEqual(
     adoptStoredSave(current, serializeSave(other), current.name)?.fishJournal,
     {},
+  );
+});
+
+test("two tabs preserve strain discoveries for the same player only", () => {
+  const current = createDefaultSave("Collector");
+  current.strainCollection = ["mango-mosaic"];
+  const other = createDefaultSave("Collector");
+  other.strainCollection = ["velvet-orbit"];
+  assert.deepEqual(
+    adoptStoredSave(current, serializeSave(other), current.name)
+      ?.strainCollection,
+    ["mango-mosaic", "velvet-orbit"],
+  );
+  other.name = "Someone Else";
+  assert.deepEqual(
+    adoptStoredSave(current, serializeSave(other), current.name)
+      ?.strainCollection,
+    ["velvet-orbit"],
   );
 });
