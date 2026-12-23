@@ -12,6 +12,7 @@ import {
   WINES,
 } from "../../../game/winePour.ts";
 import { typing, useNow } from "../shared/useNow.ts";
+import { claimSpace } from "../../world/jump.ts";
 import { cellar, hold, leave, levelNow, release, start } from "./session.ts";
 
 /** Pour a flight: hold to pour, let go on the line. */
@@ -22,6 +23,7 @@ export function PourPanel(): JSX.Element {
   const over = flightOver(s.flight);
   useEffect(() => {
     if (!s.on || over) return;
+    const releaseSpace = claimSpace();
     const down = (e: KeyboardEvent) => {
       if (typing(e.target) || e.code !== "Space" || e.repeat) return;
       if (e.target instanceof HTMLButtonElement) return;
@@ -37,6 +39,7 @@ export function PourPanel(): JSX.Element {
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      releaseSpace();
     };
   }, [s.on, over]);
   if (!s.on)

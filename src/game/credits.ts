@@ -718,6 +718,54 @@ export const CREDITS: readonly {
           "The gym duffel, carried by its handles in the right hand: decimated, tinted by a grayscale detail map.",
       },
       {
+        title: "Doc Ock Glasses",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Round goggles, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Sagerfrog glasses 02",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Sagerfrog glasses 02, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Sagerfrog glasses 03",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Sagerfrog glasses 03, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Sagerfrog glasses 04",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Sagerfrog glasses 04, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Protective goggles",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses02.html",
+        usedFor:
+          "Protective goggles, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Goggles",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses02.html",
+        usedFor:
+          "Goggles, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
         title: "Round Glasses (leopard)",
         author: "MargaretToigo",
         license: "CC0 1.0",
@@ -2349,7 +2397,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/female-hairs-0a391b6508a241f4b0b399f403ee4602",
         usedFor:
-          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads, the texture grayed so hair color tints it; the hime cut and straight with bangs keep the whole sculpt and its own baked texture (art/doll/blender/refit_hair.py).",
+          "Eight hairstyles (wavy fringe, swept waves, face-framing long, curled half updo, side ponytail, hime cut, high bun and tail, straight with bangs): hair fitted to our heads, the texture grayed so hair color tints it; the hime cut, straight with bangs, swept waves, curled half updo, and side ponytail keep the whole sculpt and its own baked texture (art/doll/blender/refit_hair.py).",
       },
       {
         title: "FREE 21 Realtime man Hairstyles collection",

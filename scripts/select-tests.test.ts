@@ -678,6 +678,100 @@ test("unmapped doll and closet assets run the avatar smoke set when smoke is on"
   );
 });
 
+test("editing playwright.yml runs a bounded smoke set when smoke is on", () => {
+  const map: TestMapEntry[] = Array.from({ length: 20 }, (_, i) => ({
+    title: `t${String(i).padStart(2, "0")}`,
+    files: Array.from({ length: i + 1 }, (_, j) => `src/game/m${j}.ts`),
+  }));
+  const pick = selectTests(
+    [".github/workflows/playwright.yml"],
+    map,
+    none,
+    false,
+    { smoke: true },
+  );
+  assert.equal(pick.kind, "some");
+  assert.equal(pick.kind === "some" ? pick.titles.length : 0, 10);
+  // without smoke opt-in, still falls back to all
+  assert.equal(
+    selectTests([".github/workflows/playwright.yml"], map, none, false).kind,
+    "all",
+  );
+});
+
+test("smoke sets for broad files skip per-room draw-call budget tests", () => {
+  const map: TestMapEntry[] = [
+    {
+      title: "lune renders within the low-tier draw call budget",
+      files: [
+        "src/client/city/Core.tsx",
+        "src/game/city/a.ts",
+        "src/game/city/b.ts",
+      ],
+    },
+    {
+      title: "the city loads",
+      files: ["src/client/city/Core.tsx", "src/game/city/a.ts"],
+    },
+    {
+      title: "downtown walk",
+      files: ["src/client/city/Core.tsx"],
+    },
+  ];
+  const pick = selectTests(["src/client/city/Core.tsx"], map, none, false, {
+    smoke: true,
+  });
+  assert.deepEqual(pick, {
+    kind: "some",
+    titles: ["downtown walk", "the city loads"],
+  });
+  // when every candidate is a budget test, fall back so the area keeps smoke coverage
+  const budgetOnly: TestMapEntry[] = [
+    {
+      title: "lune renders within the low-tier draw call budget",
+      files: ["src/client/city/Core.tsx"],
+    },
+  ];
+  assert.equal(
+    selectTests(["src/client/city/Core.tsx"], budgetOnly, none, false, {
+      smoke: true,
+    }).kind,
+    "all",
+  );
+});
+
+test("tagged tests in a smoke area override reach ranking when present", () => {
+  const map: TestMapEntry[] = [
+    {
+      title: "closet eyeliner test @avatar",
+      files: ["src/client/avatar/human/faceCanvas.ts"],
+    },
+    {
+      title: "unrelated room with many assets",
+      files: [
+        "src/client/avatar/human/faceCanvas.ts",
+        "public/models/doll/a.glb",
+        "public/closet/b.webp",
+      ],
+    },
+  ];
+  const lines: string[] = [];
+  const pick = selectTests(
+    ["src/client/avatar/human/faceCanvas.ts"],
+    map,
+    none,
+    false,
+    { smoke: true, log: (l) => lines.push(l) },
+  );
+  assert.deepEqual(pick, {
+    kind: "some",
+    titles: ["closet eyeliner test @avatar"],
+  });
+  assert.ok(
+    lines.some((l) => l.includes("avatar tag (@avatar) set of 1 tests")),
+  );
+});
+
 test("broad avatar, look, and net changes run their bounded smoke sets instead of the full suite", () => {
   const map: TestMapEntry[] = Array.from({ length: 40 }, (_, i) => ({
     title: `t${String(i).padStart(2, "0")}`,

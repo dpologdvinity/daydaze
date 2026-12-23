@@ -136,6 +136,8 @@ export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
   "idle-fold-arms": "UAL Idle_FoldArms_Loop",
   "idle-ual": "UAL Idle_Loop",
   jump: "Mixamo Jumping-And-Landing-In-Place",
+  "jump-run": "Mixamo Forward-Running-Jump",
+  "jump-sprint": "Mixamo Jumping-From-a-Sprint",
   "jump-ual": "UAL Jump_Start",
   "land-ual": "UAL Jump_Land",
   "fishing-cast": "Mixamo Fishing-Cast_Fishing-Cast-And-Reel-In",
