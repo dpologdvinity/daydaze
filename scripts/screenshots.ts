@@ -3783,6 +3783,39 @@ const SHOTS: {
     },
   },
   {
+    name: "fish-journal",
+    query: "room=city",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            ...save,
+            fishJournal: { marina: { Sardine: 0.2, "Sunset marlin": 21.4 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/Collections.tsx').then((m) => m.collectionsBook.set({ open: true, tab: 'Fishing' }))",
+      );
+      await expect(
+        page.getByRole("region", { name: "Starboard Marina" }),
+      ).toContainText("Best 21.4 kg", { timeout: 120_000 });
+    },
+  },
+  {
     // daily streak dialog with calendar and flame milestone ladder
     name: "streak-panel",
     query: "room=city",

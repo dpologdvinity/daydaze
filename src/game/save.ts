@@ -7,6 +7,11 @@ import { cleanPots, type FiredPot } from "./pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
+import {
+  cleanFishJournal,
+  mergeFishJournals,
+  type FishJournal,
+} from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
@@ -121,6 +126,8 @@ export type SaveV1 = {
   consigned: ConsignedSave;
   /** Fishing contest history (last 8 windows) and trophy latch. */
   contests: ContestsSave;
+  /** Heaviest landed fish by species and fishing spot. */
+  fishJournal: FishJournal;
   bouquet: Bouquet | null;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
@@ -185,6 +192,7 @@ export function createDefaultSave(name: string): SaveV1 {
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -294,6 +302,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     })(),
     consigned: cleanConsigned(save.get("consigned")),
     contests: cleanContests(save.get("contests")),
+    fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),
@@ -316,7 +325,15 @@ export function adoptStoredSave(
   fallbackName: string,
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
-  return loadSave(raw, fallbackName);
+  const stored = loadSave(raw, fallbackName);
+  if (stored.name !== current.name) return stored;
+  const fishJournal = mergeFishJournals(
+    stored.fishJournal,
+    current.fishJournal,
+  );
+  return fishJournal === stored.fishJournal
+    ? stored
+    : { ...stored, fishJournal };
 }
 
 /**

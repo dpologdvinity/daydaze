@@ -280,6 +280,7 @@ test("on-demand UI panels map to their respective shots", () => {
     "city-map",
     "event-calendar",
     "collections",
+    "fish-journal",
     "graphics-menu",
     "streak-panel",
     "closet-mirror",
@@ -320,6 +321,7 @@ test("on-demand UI panels map to their respective shots", () => {
   ]);
   assert.deepEqual(pickShots(["src/client/ui/Collections.tsx"], known), [
     "collections",
+    "fish-journal",
   ]);
   assert.deepEqual(pickShots(["src/client/ui/GraphicsPanel.tsx"], known), [
     "graphics-menu",
