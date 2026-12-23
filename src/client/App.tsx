@@ -55,7 +55,7 @@ import {
 import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
 import { type ColdSave } from "../game/cold.ts";
-import { startSneezeArg, type SneezeArg } from "../game/coldArgs.ts";
+import type { SneezeArg } from "../game/coldArgs.ts";
 import { InjuryHud } from "./ui/InjuryHud.tsx";
 
 const ColdHud = lazy(() =>
@@ -604,12 +604,15 @@ export function App() {
       });
     };
     coldDesk.onNotice = (msg) => setNotice(msg);
-    coldDesk.onStartArg = (side, fromPos, npcHasCold, npcSeverity) =>
-      setSneezeArg((cur) =>
-        cur && !cur.done
-          ? cur
-          : startSneezeArg(side, fromPos, npcHasCold, npcSeverity, coldRoll()),
+    coldDesk.onStartArg = (side, fromPos, npcHasCold, npcSeverity) => {
+      void import("../game/coldArgs.ts").then(({ startSneezeArg }) =>
+        setSneezeArg((cur) =>
+          cur && !cur.done
+            ? cur
+            : startSneezeArg(side, fromPos, npcHasCold, npcSeverity, coldRoll()),
+        ),
       );
+    };
     coldDesk.onTissue = () =>
       setSave((s) => {
         if (Date.now() < coldDesk.sneezeBuildUpUntil) {
