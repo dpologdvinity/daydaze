@@ -105,33 +105,6 @@ export async function loadProgress(
   return loaded;
 }
 
-/**
- * An account's first save upload (it has no stored save yet) is a guest
- * signing up: fold the progress they made locally into the account, so
- * creating one doesn't wipe it. Later uploads import nothing (their XP is the
- * server's). Call before storing the upload. False when the write kept losing
- * races, so the caller can refuse the upload for the client to retry.
- */
-export async function importFirstUpload(
-  db: Db,
-  userId: string,
-  name: string,
-  save: SaveV1,
-  now: number,
-): Promise<boolean> {
-  const stored = await db
-    .prepare("SELECT 1 AS found FROM saves WHERE user_id = ?")
-    .bind(userId)
-    .first();
-  if (stored) return true;
-  const outcome = await updateProgress(db, userId, name, now, (state) => ({
-    state: importGuestProgress(state, save),
-    effects: {},
-    result: {},
-  }));
-  return outcome !== "busy";
-}
-
 /** What a write tells the client beyond the new totals (grade, XP gained). */
 export type Outcome = Record<string, string | number | boolean>;
 
@@ -433,7 +406,8 @@ export async function persistAccountSave(
         ? mergeHobbyRecords(stored, save)
         : mergeHobbyRecords(save, stored)
       : save;
-    const paid = applyHobbyMilestones(from.state, combined);
+    const initial = stored ? from.state : importGuestProgress(from.state, save);
+    const paid = applyHobbyMilestones(initial, combined);
     const owned = { ...combined, progression: progressionOf(paid.state) };
     if (
       await write(

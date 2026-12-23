@@ -13,7 +13,6 @@ import {
 } from "../../src/game/save.ts";
 import {
   ladderBoard,
-  importFirstUpload,
   loadProgress,
   persistAccountSave,
   scoreBoard,
@@ -761,18 +760,21 @@ test("a first upload imports the guest's progress, once", async () => {
   const save = createDefaultSave("Ana");
   save.progression.xp.fame = 300;
   save.visited = ["plaza"];
-  assert.equal(await importFirstUpload(db, "u_a", "Ana", save, NOW), true);
+  assert.notEqual(
+    await persistAccountSave(db, "u_a", "Ana", save, NOW),
+    "busy",
+  );
   const loaded = await loadProgress(db, "u_a", "Ana");
   assert.equal(loaded.state.xp.fame, 300);
   assert.deepEqual(loaded.state.visited, ["plaza"]);
   // not board activity
   assert.equal(weeklyXp(sqlite, "u_a"), 0);
   // once a save is stored, a later upload imports nothing
-  sqlite
-    .prepare("INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, 0)")
-    .run("u_a", serializeSave(save));
   save.progression.xp.fame = 900;
-  assert.equal(await importFirstUpload(db, "u_a", "Ana", save, NOW), true);
+  assert.notEqual(
+    await persistAccountSave(db, "u_a", "Ana", save, NOW),
+    "busy",
+  );
   assert.equal((await loadProgress(db, "u_a", "Ana")).state.xp.fame, 300);
 });
 
@@ -782,7 +784,7 @@ test("a first upload's stolen items can't be lifted again for XP", async () => {
   const save = createDefaultSave("Ana");
   save.progression.xp.street = 75;
   save.crime.stolen = { boots: "mall" };
-  await importFirstUpload(db, "u_a", "Ana", save, NOW);
+  await persistAccountSave(db, "u_a", "Ana", save, NOW);
   const claim = await updateProgress(db, "u_a", "Ana", NOW, (state) => {
     const r = applyLift(state, "boots", "mall", NOW);
     return (
@@ -811,7 +813,7 @@ test("an import after an early visit keeps both and pays nothing twice", async (
   save.progression.xp.street = 30;
   save.progression.xp.hustle = 200;
   save.visited = ["plaza"];
-  await importFirstUpload(db, "u_a", "Ana", save, NOW);
+  await persistAccountSave(db, "u_a", "Ana", save, NOW);
   const { state } = await loadProgress(db, "u_a", "Ana");
   assert.deepEqual(state.xp, { street: 30, fame: 0, hustle: 200 });
   assert.deepEqual(state.visited, ["plaza"]);
@@ -1015,4 +1017,29 @@ test("concurrent fishing and crop account saves preserve both hobby journals", a
   assert.deepEqual(merged.farm.mastery.carrot, { harvests: 1, rare: 1 });
   assert.equal(merged.fishJournal.marina?.Sardine, 0.3);
   assert.equal(merged.progression.xp.hustle, 70);
+});
+
+test("concurrent first uploads preserve each distinct earned crop milestone", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_first", "Mango Fan");
+  const first = createDefaultSave("Mango Fan");
+  first.farm.mastery.carrot = { harvests: 1, rare: 0 };
+  first.progression.hobbies = ["farm:carrot:1"];
+  first.progression.xp.hustle = 20;
+  const second = createDefaultSave(first.name);
+  second.farm.mastery.tomato = { harvests: 1, rare: 0 };
+  second.progression.hobbies = ["farm:tomato:1"];
+  second.progression.xp.hustle = 20;
+  const results = await Promise.all(
+    [first, second].map((save) =>
+      persistAccountSave(db, "u_first", save.name, save, NOW),
+    ),
+  );
+  assert.ok(results.every((result) => result !== "busy"));
+  const { state } = await loadProgress(db, "u_first", first.name);
+  assert.equal(state.xp.hustle, 40);
+  assert.deepEqual(
+    new Set(state.hobbies),
+    new Set(["farm:carrot:1", "farm:tomato:1"]),
+  );
 });

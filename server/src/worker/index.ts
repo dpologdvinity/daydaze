@@ -73,7 +73,6 @@ import {
 
 import {
   ladderBoard,
-  importFirstUpload,
   loadProgress,
   persistAccountSave,
   scoreBoard,
@@ -461,20 +460,6 @@ async function handle(
       if (!save) return error(400, "invalid-save");
       const hobbiesOnly =
         new URL(request.url).searchParams.get("hobbies") === "1";
-      // A first upload is a guest signing up: their local progress is imported
-      // once, capped. After that the client's XP and title are ignored for the
-      // server's.
-      if (
-        !hobbiesOnly &&
-        !(await importFirstUpload(
-          env.DB,
-          session.id,
-          session.name,
-          save,
-          Date.now(),
-        ))
-      )
-        return error(409, "busy");
       const owned = await persistAccountSave(
         env.DB,
         session.id,
