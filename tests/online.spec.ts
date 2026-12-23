@@ -26,14 +26,14 @@ async function fromMenu(page: Page, name: string | RegExp, timeout = 150_000) {
     .getByRole("button", { name, exact: typeof name === "string" });
 }
 
-async function player(browser: Browser): Promise<Page> {
+async function player(browser: Browser, time = ""): Promise<Page> {
   // a smaller canvas: two SwiftShader pages share the CPU
   const context = await browser.newContext({
     viewport: { width: 900, height: 600 },
   });
   await context.addInitScript(ONBOARDED);
   const page = await context.newPage();
-  await page.goto("/?online=1&quality=low&room=plaza&debug=1");
+  await page.goto(`/?online=1&quality=low&room=plaza&debug=1${time}`);
   await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
     timeout: 480_000,
   });
@@ -85,8 +85,8 @@ test("two players meet in the Plaza, talk, become friends and play cards", async
 }) => {
   // chat, cards, emotes and a cook-off on two SwiftShader pages
   test.setTimeout(1_800_000);
-  const a = await player(browser);
-  const b = await player(browser);
+  const a = await player(browser, "&time=12:00");
+  const b = await player(browser, "&time=12:00");
   logErrors(a, b);
   const tagOnA = a.locator(".peer-tag .nametag");
   const tagOnB = b.locator(".peer-tag .nametag");

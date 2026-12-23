@@ -270,6 +270,74 @@ function inviteShot(
   };
 }
 
+/** The adult grow station has both its mature and young plant visible. */
+function growShot(name: string, quality: "low" | "high", cam: string) {
+  return {
+    name,
+    query: `room=apartment&adult=1&quality=${quality}&cam=${cam}`,
+    act: async (page: Page) => {
+      await page.evaluate(() => {
+        const then = Date.now() - 120_000;
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            grow: [
+              {
+                strain: "hybrid",
+                plantedAt: then,
+                firstWaterAt: then,
+                wateredAt: then,
+              },
+              {
+                strain: "sativa",
+                plantedAt: then,
+                firstWaterAt: null,
+                wateredAt: null,
+              },
+            ],
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Grow garden", exact: true })
+        .click();
+      const detailed = quality === "high" || name === "apartment-grow-close";
+      await page.waitForFunction(
+        (expected) => {
+          const probe: unknown = Reflect.get(window, "__dd");
+          if (typeof probe !== "object" || !probe) return false;
+          const scene: unknown = Reflect.get(probe, "scene");
+          if (typeof scene !== "object" || !scene) return false;
+          const getObject: unknown = Reflect.get(scene, "getObjectByName");
+          if (typeof getObject !== "function") return false;
+          const name = expected
+            ? "home-grow-mature-high"
+            : "home-grow-mature-low";
+          const plant: unknown = Reflect.apply(getObject, scene, [name]);
+          const model: unknown = Reflect.apply(getObject, scene, [
+            `${name}-model`,
+          ]);
+          const high: unknown = Reflect.apply(getObject, scene, [
+            "home-grow-mature-high",
+          ]);
+          return (
+            typeof plant === "object" &&
+            plant !== null &&
+            typeof model === "object" &&
+            model !== null &&
+            Reflect.get(plant, "visible") === true &&
+            (expected || !high)
+          );
+        },
+        detailed,
+        { timeout: 150_000 },
+      );
+    },
+  };
+}
+
 /** A shot of the apartment with this furniture already saved. */
 function homeShot(name: string, furniture: readonly Furniture[], cam?: string) {
   return {
@@ -1400,6 +1468,9 @@ const SHOTS: {
       }
     },
   },
+  growShot("apartment-grow", "low", "1.5,2.45,1.4,3.2,2.25,-2.2"),
+  growShot("apartment-grow-close", "low", "2.7,2.55,-0.5,3.4,2.5,-2.2"),
+  growShot("apartment-grow-high", "high", "1.5,2.45,1.4,3.2,2.25,-2.2"),
   homeShot("apartment-furnished", [
     at("plant", 0, 0),
     at("tv", 1, 0),
@@ -1833,7 +1904,10 @@ const SHOTS: {
   { name: "la-noche", query: "room=la-noche" },
   { name: "mini-golf", query: "room=mini-golf" },
   { name: "dome", query: "room=dome" },
-  { name: "kamayan-hall", query: "room=kamayan-hall" },
+  {
+    name: "kamayan-hall",
+    query: "room=kamayan-hall&time=12:00&date=2026-12-23",
+  },
   // indoor windows follow ?time= (issue #110): the same room at noon and at night
   {
     name: "window-sky-apartment-noon",
@@ -1851,7 +1925,7 @@ const SHOTS: {
     name: "window-sky-kamayan-night",
     query: "room=kamayan-hall&time=23:00&cam=0,1.7,1,0,2,-6",
   },
-  { name: "galleria", query: "room=galleria" },
+  { name: "galleria", query: "room=galleria&time=12:00&date=2026-12-23" },
   // the atrium's runway arch and halo pedestals (Meshy), from the concourse
   {
     name: "galleria-arch",
@@ -2004,11 +2078,11 @@ const SHOTS: {
       await page.waitForTimeout(6_000);
     },
   },
-  { name: "skate-diner", query: "room=skate-diner" },
+  { name: "skate-diner", query: "room=skate-diner&time=12:00&date=2026-12-23" },
   { name: "museum", query: "room=museum" },
-  { name: "salon", query: "room=salon" },
+  { name: "salon", query: "room=salon&time=12:00&date=2026-12-23" },
   { name: "laser-tag", query: "room=laser-tag" },
-  { name: "market", query: "room=market" },
+  { name: "market", query: "room=market&time=12:00&date=2026-12-23" },
   {
     name: "vending-menu",
     query: "room=market&at=7,-2.8",
@@ -2116,7 +2190,7 @@ const SHOTS: {
   { name: "forest-top", query: "room=forest&cam=0,26,8,0,0,-4" },
   { name: "forest-creek", query: "room=forest&cam=2,7,-4,1,0,-14" },
   { name: "forest-lookout", query: "room=forest&cam=7,3.4,-34,7,1.6,-46" },
-  { name: "dealership", query: "room=dealership" },
+  { name: "dealership", query: "room=dealership&time=12:00&date=2026-12-23" },
   // the two unbadged showpieces on their plinths, from the aisle
   {
     name: "dealership-saloon",
@@ -2133,7 +2207,7 @@ const SHOTS: {
     name: "jazz-club-seated",
     query: "room=jazz-club&cam=-1,1.5,3,0.5,1.6,-7",
   },
-  { name: "vinyl-vault", query: "room=vinyl-vault" },
+  { name: "vinyl-vault", query: "room=vinyl-vault&time=12:00&date=2026-12-23" },
   // the sound crown (Meshy) arching behind the counter's clerk, from the shop floor
   {
     name: "vinyl-vault-crown",
@@ -2150,13 +2224,19 @@ const SHOTS: {
     query: "room=back-room&cam=-3,3,-3,-6.3,1,5.5",
   },
   { name: "tiki-bar", query: "room=tiki-bar" },
-  { name: "thrift-temple", query: "room=thrift-temple" },
+  {
+    name: "thrift-temple",
+    query: "room=thrift-temple&time=12:00&date=2026-12-23",
+  },
   // the Orchid Rail on the back wall, seen along the aisle between the round rack and the long rails
   {
     name: "thrift-temple-rail",
     query: "room=thrift-temple&quality=low&cam=3.4,1.7,-2.2,3.6,1.0,-7.3",
   },
-  { name: "espresso-lab", query: "room=espresso-lab" },
+  {
+    name: "espresso-lab",
+    query: "room=espresso-lab&time=12:00&date=2026-12-23",
+  },
   // the Meshy roaster on the back counter, over the bar from the cafe floor
   {
     name: "espresso-lab-roaster",
@@ -2166,7 +2246,7 @@ const SHOTS: {
   // ends after eight and the panel shows the pay slip (game/shifts.ts)
   {
     name: "barista-pay-slip",
-    query: "room=espresso-lab",
+    query: "room=espresso-lab&time=12:00&date=2026-12-23",
     act: async (page) => {
       const panel = page.getByRole("region", { name: "Barista station" });
       await panel
@@ -2181,7 +2261,7 @@ const SHOTS: {
   // the slip adds the promotion line (game/careers.ts)
   {
     name: "barista-promotion",
-    query: "room=espresso-lab",
+    query: "room=espresso-lab&time=12:00&date=2026-12-23",
     act: async (page) => {
       await page.evaluate(() => {
         const key = "daydaze-save-v1";
@@ -2287,14 +2367,14 @@ const SHOTS: {
     },
   },
   { name: "hotel-rooftop", query: "room=hotel-rooftop" },
-  { name: "bookshop", query: "room=bookshop" },
-  { name: "patisserie", query: "room=patisserie" },
+  { name: "bookshop", query: "room=bookshop&time=12:00&date=2026-12-23" },
+  { name: "patisserie", query: "room=patisserie&time=12:00&date=2026-12-23" },
   {
     name: "patisserie-case",
     query: "room=patisserie&cam=-2,2.0,-0.6,-1,0.95,-4",
   },
   { name: "clay-day", query: "room=pottery" },
-  { name: "florist", query: "room=florist" },
+  { name: "florist", query: "room=florist&time=12:00&date=2026-12-23" },
   // the Night-Bloom Fan on the counter, seen from where a shopper stands
   {
     name: "florist-fan",
@@ -2397,11 +2477,11 @@ const SHOTS: {
     query: "room=video-store&quality=low&cam=1.6,2.3,5.7,-2.0,0.9,1.9",
   },
   { name: "green-haze", query: "room=green-haze&adult=1" },
-  { name: "piercing", query: "room=piercing" },
+  { name: "piercing", query: "room=piercing&time=12:00&date=2026-12-23" },
   // the jewelry case tab: a spot picked, the Earlobes' pieces with prices
   {
     name: "jewelry-counter",
-    query: "room=piercing",
+    query: "room=piercing&time=12:00&date=2026-12-23",
     live: true,
     act: async (page: Page) => {
       await page
@@ -2414,8 +2494,11 @@ const SHOTS: {
         .scrollIntoViewIfNeeded();
     },
   },
-  { name: "halo-halo-cafe", query: "room=halo-halo-cafe" },
-  { name: "ramen-shop", query: "room=ramen-shop" },
+  {
+    name: "halo-halo-cafe",
+    query: "room=halo-halo-cafe&time=12:00&date=2026-12-23",
+  },
+  { name: "ramen-shop", query: "room=ramen-shop&time=12:00&date=2026-12-23" },
   { name: "sushi-bar", query: "room=sushi-bar" },
   { name: "lune", query: "room=lune" },
   { name: "bistro", query: "room=bistro" },
@@ -2613,7 +2696,7 @@ const SHOTS: {
   // not seen for twenty days (a returning-greeting bubble, by name)
   {
     name: "npc-returning",
-    query: "room=piercing",
+    query: "room=piercing&time=12:00&date=2026-12-23",
     live: true,
     act: async (page) => {
       // the capture waits out 8 quiet seconds and the bubble lasts 6: keep it up
@@ -2676,6 +2759,55 @@ const SHOTS: {
     name: "skydeck-roof-dusk",
     query:
       "room=city&view=room&quality=low&time=19:30&at=60,100&cam=64,42,100,32,36,114",
+  },
+  {
+    name: "commute-morning",
+    query:
+      "room=city&quality=low&time=08:00&at=-24,11&cam=-20,2.5,14,-27,1.2,8",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "commute-evening",
+    query:
+      "room=city&quality=low&time=18:00&at=-24,11&cam=-20,2.5,14,-27,1.2,8",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "street-food-closed",
+    query:
+      "room=city&quality=low&time=04:00&weather=clear&at=246,-267.4&cam=246,2.1,-265,246,1.2,-270",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "night-market-closed",
+    query:
+      "room=city&quality=low&time=04:00&at=313,53&cam=318,1.7,53,300,1.9,53",
+  },
+  {
+    name: "boardwalk-overnight",
+    query:
+      "room=city&quality=low&time=04:00&at=40,283&cam=-10,2.2,284,90,1.8,283.5",
+  },
+  {
+    name: "thrift-closed",
+    query: "room=thrift-temple&time=04:00&date=2026-12-23",
+  },
+  {
+    name: "transit-kiosk-close",
+    query:
+      "room=city&quality=ultra&time=08:00&at=-29,10.5&cam=-27.5,1.6,8,-27.5,0.95,10.5",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "transit-terminal-close",
+    query:
+      "room=city&quality=ultra&time=08:00&at=71,-105&cam=69.8,1.6,-103.5,72.5,0.9,-103.5",
+    live: true,
+    act: furnitureReady,
   },
   // the night market's moon gate: from across the street at dusk, and from the
   // cross street's sidewalk looking down the lane through its opening
@@ -4813,7 +4945,7 @@ const SHOTS: {
   },
   {
     name: "zoom-room",
-    query: "room=salon",
+    query: "room=salon&time=12:00&date=2026-12-23",
     live: true,
     act: async (page: Page) => {
       await page.waitForFunction(
@@ -4931,7 +5063,10 @@ const SHOTS: {
     },
   },
   { name: "point-and-eat-kitchen", query: "room=filipino-joint" },
-  { name: "jade-whisk-boba-matcha", query: "room=boba-matcha" },
+  {
+    name: "jade-whisk-boba-matcha",
+    query: "room=boba-matcha&time=12:00&date=2026-12-23",
+  },
   { name: "purple-pandesal-ube", query: "room=ube-bakery" },
   {
     name: "ube-bakery-counter",

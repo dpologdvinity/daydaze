@@ -28,7 +28,7 @@ import {
   STOOLS,
 } from "../../game/skateDiner.ts";
 import { Doll } from "../avatar/Doll.tsx";
-import { useDaylight } from "../city/daylight.ts";
+import { useDaylight, useServiceStatus } from "../city/daylight.ts";
 import { surface } from "../city/worldTexture.ts";
 import { holdItem } from "../food/store.ts";
 import { useReducedMotion } from "../motion.ts";
@@ -877,6 +877,7 @@ export function SkateDiner({
 }): JSX.Element {
   if (!VENUE) throw new Error("The Skate-Up Drive-In Diner is missing");
   const menu = VENUE.menu;
+  const closed = useServiceStatus("skate-diner");
   const next = useRef(0);
   const group = useMemo(buildKit, []);
   useEffect(() => () => disposeGroup(group), [group]);
@@ -966,9 +967,8 @@ export function SkateDiner({
           next.current += 1;
         }}
       />
-      {SERVERS.map((s, i) => (
-        <Server key={i} {...s} seed={312 + i} />
-      ))}
+      {!closed &&
+        SERVERS.map((s, i) => <Server key={i} {...s} seed={312 + i} />)}
       <TriviaHost room="skate-diner" onGame={onGame} />
     </Hall>
   );
