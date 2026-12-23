@@ -2044,9 +2044,11 @@ test("private home grow garden plants, waters, harvests and persists only for ad
       throw new Error("Missing pouch module");
     const tend: unknown = Reflect.get(mod, "tendGrow");
     if (typeof tend !== "function") throw new Error("Missing tendGrow");
-    return Reflect.apply(tend, undefined, [
+    const result: unknown = Reflect.apply(tend, undefined, [
       { kind: "plant", plot: 1, strain: "hybrid" },
     ]);
+    if (typeof result !== "boolean") throw new Error("Invalid grow result");
+    return result;
   });
   expect(attempted).toBe(false);
   const afterVisit = await readSave(page);
