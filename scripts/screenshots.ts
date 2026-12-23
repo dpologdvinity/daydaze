@@ -312,13 +312,23 @@ function growShot(name: string, quality: "low" | "high", cam: string) {
           if (typeof scene !== "object" || !scene) return false;
           const getObject: unknown = Reflect.get(scene, "getObjectByName");
           if (typeof getObject !== "function") return false;
-          const plant: unknown = Reflect.apply(getObject, scene, [
-            expected ? "home-grow-mature-high" : "home-grow-mature-low",
+          const name = expected
+            ? "home-grow-mature-high"
+            : "home-grow-mature-low";
+          const plant: unknown = Reflect.apply(getObject, scene, [name]);
+          const model: unknown = Reflect.apply(getObject, scene, [
+            `${name}-model`,
+          ]);
+          const high: unknown = Reflect.apply(getObject, scene, [
+            "home-grow-mature-high",
           ]);
           return (
             typeof plant === "object" &&
             plant !== null &&
-            Reflect.get(plant, "visible") === true
+            typeof model === "object" &&
+            model !== null &&
+            Reflect.get(plant, "visible") === true &&
+            (expected || !high)
           );
         },
         detailed,
