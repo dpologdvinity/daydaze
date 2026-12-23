@@ -208,6 +208,16 @@ test("the Green Haze couches map to the seated couch shot", () => {
   );
 });
 
+test("the Green Haze stock assets prioritize the high-quality close-up", () => {
+  assert.deepEqual(
+    pickShots(
+      ["public/models/green-haze/cannabis-plant.glb"],
+      [...KNOWN, "green-haze", "green-haze-stock"],
+    ),
+    ["green-haze-stock", "green-haze"],
+  );
+});
+
 test("the hunger and thirst HUD maps to its own shot", () => {
   assert.deepEqual(
     pickShots(["src/game/food/needs.ts"], [...KNOWN, "hungry-hud"]),
