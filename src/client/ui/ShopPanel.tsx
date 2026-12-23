@@ -235,7 +235,7 @@ export function ShopPanel({
                       >
                         Buy
                       </button>
-                      {store && (
+                      {store && service && (
                         <button
                           type="button"
                           className="shop-pocket"

@@ -152,10 +152,9 @@ export function NailPanel(): JSX.Element {
       {over && closed && <p role="status">{closed}</p>}
       <button
         type="button"
-        disabled={over && !!closed}
-        onClick={over ? () => start(performance.now()) : leave}
+        onClick={over && !closed ? () => start(performance.now()) : leave}
       >
-        {over ? "Another shift" : "Close the station"}
+        {over && !closed ? "Another shift" : "Close the station"}
       </button>
     </Panel>
   );

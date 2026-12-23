@@ -79,6 +79,7 @@ export function StreetFood({ player }: { player: Player }) {
   useEffect(() => {
     foodMotion.player = player;
     foodMotion.origin = null;
+    foodMotion.active = false;
     let lastNote = -1;
     const tick = () => {
       if (!isSceneReady() || foodMotion.origin === null) return;
@@ -129,6 +130,7 @@ export function StreetFood({ player }: { player: Player }) {
       window.clearInterval(timer);
       foodMotion.player = null;
       foodMotion.origin = null;
+      foodMotion.active = false;
       foodVendors.set({ near: null, vendors: 0, stop: -1, nearby: 0 });
       for (const meshes of parts) disposeInstanced(meshes, true);
     };
@@ -138,10 +140,11 @@ export function StreetFood({ player }: { player: Player }) {
     const now = performance.now() / 1000;
     if (foodMotion.origin === null) foodMotion.origin = now;
     const pose = foodMotion.pose;
+    foodMotion.active = !truckClosed;
     ICE_CREAM_ROUTE.at(now - foodMotion.origin, pose);
     if (truck.current) {
       truck.current.visible =
-        !truckClosed &&
+        foodMotion.active &&
         Math.hypot(pose.x - player.pos.x, pose.z - player.pos.z) <
           FOOD_DRAW_RANGE;
       truck.current.position.set(pose.x, 0, pose.z);
@@ -172,6 +175,7 @@ export function StreetFood({ player }: { player: Player }) {
     }
     // Fixed strings only: no formatting or UI allocations in this callback.
     gl.domElement.dataset.streetFood = "ready";
+    gl.domElement.dataset.iceCreamActive = foodMotion.active ? "true" : "false";
   });
   useEffect(() => {
     scratch.position.set(0, 0, 0);
@@ -197,9 +201,11 @@ export function StreetFood({ player }: { player: Player }) {
         {parts[0].map((mesh) => (
           <primitive key={mesh.uuid} object={mesh} />
         ))}
-        <Html position={[0, 3.4, 0]} center distanceFactor={16}>
-          <span className="food-world-label">SCOOP LOOP</span>
-        </Html>
+        {!truckClosed && (
+          <Html position={[0, 3.4, 0]} center distanceFactor={16}>
+            <span className="food-world-label">SCOOP LOOP</span>
+          </Html>
+        )}
       </group>
       {parts[1].map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />

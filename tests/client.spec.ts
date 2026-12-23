@@ -3148,7 +3148,7 @@ test("the newer game panels pass an axe scan once started", async ({
     ["back-room", "Deal in with Odette"],
   ];
   for (const [room, start] of panels) {
-    await page.goto(`${STILL}&room=${room}`);
+    await page.goto(`${STILL}&room=${room}&time=12:00&date=2026-12-23`);
     await page.getByRole("button", { name: start }).click({ timeout: 150_000 });
     const results = await new AxeBuilder({ page }).exclude("canvas").analyze();
     expect(results.violations, room).toEqual([]);
@@ -7132,6 +7132,10 @@ test("street-food counters close overnight while their carts remain", async ({
   await expect(canvasOf(page)).toHaveAttribute("data-food-vendors", "0", {
     timeout: 150_000,
   });
+  await expect(canvasOf(page)).toHaveAttribute(
+    "data-ice-cream-active",
+    "false",
+  );
   await expect(page.getByText(/Pretzels · Closed/)).toBeVisible();
   await expect(page.getByRole("region", { name: "Pretzels" })).toHaveCount(0);
 });
@@ -7150,5 +7154,9 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
   await expect(panel).toContainText("Shift done");
   await expect(
     panel.getByRole("button", { name: "Work another shift" }),
+  ).toHaveCount(0);
+  await panel.getByRole("button", { name: "Clock out" }).click();
+  await expect(
+    panel.getByRole("button", { name: "Start a shift" }),
   ).toBeDisabled();
 });

@@ -45,7 +45,9 @@ dog walkers, joggers and cyclists dominate the promenade and park during the
 day. Social and nightlife walkers stay out later around nightlife streets.
 Around 4 a.m. only a small subset of late walkers and round-the-clock people
 remain. Stagger starts and ends across cohorts, using the existing night
-seed for the taper. Maintain the full daytime stroll roster at noon and the
+seed for the taper. Maintain the full daytime promenade roster at noon. Some commuters carry an
+existing rigged briefcase (1001 far triangles, two primitives), only when the
+walker fits the existing doll budget. Preserve the
 existing maximum population. Use the same eligibility check for near dolls,
 far figures and street-hit simulation. Apply the quiet trough to chat groups.
 

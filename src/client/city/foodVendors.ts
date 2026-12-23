@@ -22,10 +22,12 @@ export const foodVendors = createStore<{
 export const foodMotion: {
   player: Player | null;
   origin: number | null;
+  active: boolean;
   pose: { x: number; z: number; yaw: number; stop: number; next: number };
 } = {
   player: null,
   origin: null,
+  active: false,
   pose: { x: 0, z: 0, yaw: 0, stop: -1, next: 0 },
 };
 export function walkingForFood(): boolean {

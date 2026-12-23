@@ -129,10 +129,13 @@ export function OrderPanel({
       {over && closed && <p role="status">{closed}</p>}
       <button
         type="button"
-        disabled={over && !!closed}
-        onClick={over ? () => session.start(performance.now()) : session.leave}
+        onClick={
+          over && !closed
+            ? () => session.start(performance.now())
+            : session.leave
+        }
       >
-        {over ? "Work another shift" : "Clock out"}
+        {over && !closed ? "Work another shift" : "Clock out"}
       </button>
     </Panel>
   );

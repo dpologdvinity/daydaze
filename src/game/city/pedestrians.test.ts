@@ -107,8 +107,12 @@ test("every pedestrian is dressed from the wardrobe: a valid wear code, a few la
       assert.equal(garment(worn.id)?.slot, slot);
     // meshes drawn: her garments and her shoes
     assert.ok(Object.keys(wear).length + 1 <= 6, `${p.look.wear}`);
-    // no hats or bags: they cost a draw call each and the street does without
-    assert.ok(!wear.hat && !wear.bag && !wear.belt && !wear.scarf);
+    // A commuter can carry a briefcase if it fits the doll budget.
+    assert.ok(!wear.hat && !wear.belt && !wear.scarf);
+    if (wear.bag) {
+      assert.equal(p.schedule, "commuter");
+      assert.equal(wear.bag.id, "briefcase");
+    }
   }
 });
 
@@ -279,5 +283,17 @@ test("the street roster favors daytime recreation and late-night social walkers"
       PEDESTRIANS.filter(
         (p) => p.schedule === "commuter" && pedestrianOut(p, 23),
       ).length,
+  );
+});
+
+test("rush-hour commuters outnumber midday commuters and some carry work bags", async () => {
+  const { pedestrianOut } = await import("./pedestrians.ts");
+  const commuters = PEDESTRIANS.filter((p) => p.schedule === "commuter");
+  const count = (hour: number) =>
+    commuters.filter((p) => pedestrianOut(p, hour)).length;
+  assert.ok(count(8) > count(14));
+  assert.ok(count(18) > count(14));
+  assert.ok(
+    commuters.some((p) => decodeWear(p.look.wear)?.bag?.id === "briefcase"),
   );
 });
