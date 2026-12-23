@@ -5,7 +5,7 @@
 // registers where it stands with the safari photo hunt (zoo/session.ts);
 // SafariTracker feeds the player's view to it each frame.
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   Suspense,
   useEffect,
@@ -315,13 +315,37 @@ const TROPHY_MODELS: Record<StaticAssetDetail, string> = {
   high: "pet-trophy-high",
 };
 
+/** The review captures wait until the selected trophy variant has mounted. */
+function PetTrophyVariant({ detail }: { detail: StaticAssetDetail }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => {
+    canvas.dataset.petTrophyDetail = detail;
+    return () => {
+      if (canvas.dataset.petTrophyDetail === detail)
+        delete canvas.dataset.petTrophyDetail;
+    };
+  }, [canvas, detail]);
+  return (
+    <Prop
+      model={TROPHY_MODELS[detail]}
+      dir="zoo"
+      width={0.462}
+      depth={0.4438}
+      height={0.55}
+      position={[0, 0.8, 0]}
+    />
+  );
+}
+
 /** The prize display uses the full sculpt and texture maps when viewed close. */
 function PetShowDisplay() {
   const group = useRef<THREE.Group>(null);
   const center = useMemo(() => new THREE.Vector3(), []);
   const quality = useQuality();
+  const invalidate = useThree((state) => state.invalidate);
   const [detail, setDetail] = useState<StaticAssetDetail>("low");
   const active = useRef<StaticAssetDetail>("low");
+  useEffect(() => invalidate(), [detail, quality, invalidate]);
   useFrame(({ camera }) => {
     if (!group.current) return;
     group.current.getWorldPosition(center);
@@ -333,16 +357,6 @@ function PetShowDisplay() {
     active.current = next;
     setDetail(next);
   });
-  const trophy = (name: string) => (
-    <Prop
-      model={name}
-      dir="zoo"
-      width={0.462}
-      depth={0.4438}
-      height={0.55}
-      position={[0, 0.8, 0]}
-    />
-  );
   return (
     <group ref={group} position={[PET_SHOW_DISPLAY[0], 0, PET_SHOW_DISPLAY[1]]}>
       <mesh position={[0, 0.4, 0]}>
@@ -352,10 +366,12 @@ function PetShowDisplay() {
       <AssetBoundary>
         <Suspense
           fallback={
-            <Suspense fallback={null}>{trophy(TROPHY_MODELS.low)}</Suspense>
+            <Suspense fallback={null}>
+              <PetTrophyVariant detail="low" />
+            </Suspense>
           }
         >
-          {trophy(TROPHY_MODELS[detail])}
+          <PetTrophyVariant detail={detail} />
         </Suspense>
       </AssetBoundary>
       <NeonText
