@@ -5934,7 +5934,7 @@ test("city audio files load only after a gesture", async ({ page }) => {
   // The city's own bed, footsteps, transit and nearby food vendors.
   expect(
     requests.every((url) =>
-      /city-day|step-|bus-door|street-grill|street-coffee|street-popcorn|ice-cream-jingle/.test(
+      /city-day|step-|bus-door|street-grill|street-coffee|street-popcorn|street-chop|street-ice|street-pour|street-bag|street-register|ice-cream-jingle/.test(
         url,
       ),
     ),

@@ -2,15 +2,24 @@
 import { STREET_PROPS } from "../game/city/meshyStreet.ts";
 import { FOOD_CARTS } from "../game/city/vendors.ts";
 import type { Vec2 } from "../game/walk.ts";
-import { playCachedSound, setLoop } from "./soundFiles.ts";
+import { playCachedSound, setLoop, type OneShotId } from "./soundFiles.ts";
 
-type VendorSound = "grill" | "steam" | "popcorn";
+type VendorSound = "grill" | "steam" | "popcorn" | "drinks";
 const SOUND_RANGE = 8;
 const VENDOR_SOUNDS: Readonly<Record<string, VendorSound>> = {
   "avika-grill": "grill",
   "kokorec-cart": "grill",
   "coffee-cart": "steam",
   "popcorn-vendor": "popcorn",
+  "vietnam-drinks-cart": "drinks",
+};
+const VENDOR_PULSES: Readonly<
+  Record<VendorSound, readonly (OneShotId | null)[]>
+> = {
+  grill: ["street-chop", null],
+  steam: ["street-coffee"],
+  popcorn: ["street-popcorn"],
+  drinks: ["street-ice", "street-pour"],
 };
 
 const emitters = [
@@ -41,14 +50,13 @@ export function vendorSoundAt(
 }
 
 /** Play the newly recorded cooking loop and occasional concession sounds. */
-export function updateVendorSound(at: Vec2, pulse: boolean): void {
+export function updateVendorSound(at: Vec2, pulse: number | null): void {
   const sound = vendorSoundAt(at);
   setLoop("street-grill", sound?.kind === "grill" ? sound.level : 0);
-  if (!pulse || !sound || sound.kind === "grill") return;
-  playCachedSound(
-    sound.kind === "steam" ? "street-coffee" : "street-popcorn",
-    sound.level,
-  );
+  if (pulse === null || !sound) return;
+  const sounds = VENDOR_PULSES[sound.kind];
+  const id = sounds[pulse % sounds.length];
+  if (id) playCachedSound(id, sound.level);
 }
 
 export function stopVendorSound(): void {

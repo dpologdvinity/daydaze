@@ -20,4 +20,9 @@ export type OneShotId =
   | "step-wood"
   | "step-sand"
   | "street-coffee"
-  | "street-popcorn";
+  | "street-popcorn"
+  | "street-chop"
+  | "street-ice"
+  | "street-pour"
+  | "street-bag"
+  | "street-register";

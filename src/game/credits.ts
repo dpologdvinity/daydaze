@@ -47,6 +47,46 @@ export const CREDITS: readonly {
           "The moving ice cream truck's distance-faded jingle. Level-matched and encoded for playback.",
       },
       {
+        title: "paperbag.wav",
+        author: "runaste",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/runaste/sounds/680067/",
+        usedFor:
+          "Paper packaging after successful street-food purchases. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "Chopping Lettuce on a Cutting Board",
+        author: "Colonnades",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Colonnades/sounds/760374/",
+        usedFor:
+          "Occasional preparation sounds by street grills. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "Ice in the Glass.wav",
+        author: "KenRT",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/KenRT/sounds/319992/",
+        usedFor:
+          "Occasional ice clinks at the street drinks carts. Level-matched and encoded for playback.",
+      },
+      {
+        title: "Pouring water fast into a glass.wav",
+        author: "PlayPauseAndRewind",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/PlayPauseAndRewind/sounds/120527/",
+        usedFor:
+          "Occasional drink pouring at the street drinks carts. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "cash register.wav",
+        author: "cognito perceptu",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/cognito%20perceptu/sounds/83915/",
+        usedFor:
+          "Checkout sound after successful street-food purchases. Trimmed, level-matched and encoded for playback.",
+      },
+      {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
         license: "Per ElevenLabs terms for paid plans",

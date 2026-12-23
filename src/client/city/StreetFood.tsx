@@ -100,7 +100,10 @@ export function StreetFood({ player }: { player: Player }) {
       if (s.near !== near || s.vendors !== vendors || s.stop !== pose.stop)
         foodVendors.set({ near, vendors, stop: pose.stop });
       const vendorSoundIndex = Math.floor(t / 6);
-      updateVendorSound(at, vendorSoundIndex !== lastVendorSound);
+      updateVendorSound(
+        at,
+        vendorSoundIndex !== lastVendorSound ? vendorSoundIndex : null,
+      );
       lastVendorSound = vendorSoundIndex;
       setLoop(
         "ice-cream-jingle",

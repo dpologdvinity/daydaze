@@ -10,6 +10,7 @@ test("cooking and concession sounds are audible only around their vendors", () =
     ["kokorec-cart", "grill"],
     ["coffee-cart", "steam"],
     ["popcorn-vendor", "popcorn"],
+    ["vietnam-drinks-cart", "drinks"],
   ] as const) {
     const spot = STREET_PROPS.find((p) => p.file === file)?.spots[0];
     assert.ok(spot, file);
