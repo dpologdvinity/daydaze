@@ -69,14 +69,14 @@ REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 
 # budget -> qa_glb flags: max tris, materials, texture px, VRAM MB.
 BUDGETS: dict[str, dict[str, int]] = {
-    "hero": {"tris": 8000, "materials": 4, "tex": 1024, "vram": 48},
-    "large": {"tris": 20000, "materials": 4, "tex": 1024, "vram": 48},
-    "hero_scan": {"tris": 15000, "materials": 4, "tex": 1024, "vram": 48},
-    "small": {"tris": 2000, "materials": 2, "tex": 512, "vram": 12},
+    "hero": {"tris": 16000, "materials": 4, "tex": 1024, "vram": 48},
+    "large": {"tris": 40000, "materials": 4, "tex": 1024, "vram": 48},
+    "hero_scan": {"tris": 30000, "materials": 4, "tex": 1024, "vram": 48},
+    "small": {"tris": 4000, "materials": 2, "tex": 512, "vram": 12},
 }
 HUGE_TEX = 2048  # textures above this are shrunk before anything else (memory)
 MAX_SRC_TEX = 8192  # larger source images are refused (decoding them is the memory blowup)
-MAX_INPUT_TRIS = 2_000_000
+MAX_INPUT_TRIS = 4_000_000
 QA_TIMEOUT_S = 300
 CANDIDATE_S = 240.0  # hard wall-clock cap per reduction candidate (voxel, scan, collapse...); checked between every stage and loop pass
 AUTO_TOTAL_S = 480.0  # method="auto": past this the remaining candidates are skipped and collapse is the fallback

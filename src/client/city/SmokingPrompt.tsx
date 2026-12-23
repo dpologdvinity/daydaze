@@ -90,10 +90,17 @@ export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
       aria-label={`Smoking Spot: ${spot.name}`}
       data-smoking-spot={spot.id}
     >
+      <p
+        style={{
+          fontSize: "0.85rem",
+          fontWeight: 600,
+          color: "#fff",
+          margin: "0 0 0.5rem",
+        }}
+      >
+        {spot.name} (Outdoor smoking area)
+      </p>
       <div className="game-row" style={{ alignItems: "center", gap: "0.5rem" }}>
-        <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#fff" }}>
-          {spot.name} (Outdoor smoking area)
-        </span>
         {jointItem ? (
           <button
             type="button"

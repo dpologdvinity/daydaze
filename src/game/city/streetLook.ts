@@ -11,6 +11,7 @@
 import {
   BEARDS,
   DEFAULT_LOOK,
+  hairModelOf,
   SKINS,
   type HairStyle,
   type Look,
@@ -433,7 +434,7 @@ const SUIT_SHOES_W: readonly Entry<Shoe>[] = [
 // ----------------------------------------------------------------- hair
 
 const HAIR_W: readonly Entry<HairStyle>[] = [
-  ["ponytail", 4],
+  ["pony-bangs", 4],
   ["high-pony", 1.5],
   ["low-pony", 2],
   ["slick-pony", 1.5],
@@ -458,8 +459,7 @@ const HAIR_W: readonly Entry<HairStyle>[] = [
   ["mid-straight", 3],
   ["mid-wavy", 3],
   ["mid-curly", 2],
-  ["layered-long", 2],
-  ["butterfly", 1.5],
+  ["layered-long", 3.5],
   ["wolf-cut", 1],
   ["bixie", 1],
   ["curtains", 1.5],
@@ -638,7 +638,7 @@ export const LO_COST: Readonly<
   "bottom:wool-pants": { tris: 533, parts: 1 },
   "top:zip-hoodie": { tris: 1760, parts: 1 },
   "hair:waves": { tris: 1463, parts: 2 },
-  "hair:ponytail": { tris: 2208, parts: 2 },
+  "hair:pony-bangs": { tris: 1552, parts: 2 },
   "hair:buns": { tris: 1735, parts: 3 },
   "hair:bob": { tris: 1130, parts: 2 },
   "hair:afro": { tris: 1051, parts: 2 },
@@ -694,7 +694,6 @@ export const LO_COST: Readonly<
   "hair:spiky-crop": { tris: 1435, parts: 3 },
   "hair:italian-bob": { tris: 547, parts: 2 },
   "hair:french-bob": { tris: 2084, parts: 2 },
-  "hair:butterfly": { tris: 1606, parts: 2 },
   "hair:wolf-cut": { tris: 1736, parts: 2 },
   "hair:bixie": { tris: 1582, parts: 2 },
   "hair:collarbone-lob": { tris: 850, parts: 2 },
@@ -752,7 +751,8 @@ export function dollCost(
     tris += c.tris;
     parts += c.parts;
   };
-  if (hair !== "bald") add(`hair:${hair}`);
+  // archived and salon styles wear another style's model, and cost what it does
+  if (hair !== "bald") add(`hair:${hairModelOf(hair)}`);
   for (const [slot, worn] of Object.entries(wear)) add(`${slot}:${worn.id}`);
   add(`shoes:${shoes}`);
   return { tris, parts };

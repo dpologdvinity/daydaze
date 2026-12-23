@@ -53,7 +53,7 @@ PP_API = "https://api.poly.pizza/v1.1"
 SF_KEY_ENV, PP_KEY_ENV = "SKETCHFAB_API_TOKEN", "POLYPIZZA_API_KEY"
 # Sketchfab license label -> our license text. Anything else (by-sa, by-nd, by-nc, standard...) is unusable.
 SF_LICENSES = {"cc0 public domain": "CC0 1.0", "cc attribution": "CC-BY 4.0"}
-MAX_TRIS = 200_000
+MAX_TRIS = 400_000
 MAX_ZIP_MEMBERS = 5000
 MAX_TOTAL_S = 15 * 60  # wall-clock cap for one fetch
 MAX_FILE_BYTES = 150 * 1024 * 1024

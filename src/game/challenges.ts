@@ -17,6 +17,17 @@ export function dayOf(ms: number): number {
   return Math.floor(ms / DAY_MS);
 }
 
+/** The Monday-to-Sunday UTC week a time falls in, as a whole number. */
+export function weekOf(now: number): number {
+  // 1970-01-01 was a Thursday, so shift three days to start weeks on Monday.
+  return Math.floor((dayOf(now) + 3) / 7);
+}
+
+/** When a week begins, in ms: the inverse of `weekOf`. */
+export function weekStartMs(week: number): number {
+  return (week * 7 - 3) * DAY_MS;
+}
+
 function rand(n: number): number {
   const v = Math.sin(n * 91.345 + 12.9898) * 43758.5453;
   return v - Math.floor(v);

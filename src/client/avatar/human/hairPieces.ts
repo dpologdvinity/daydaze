@@ -8,7 +8,7 @@
 // built in the doll's model space, for WornJewelry to skin to the head (or
 // pony) bone and merge with her other jewelry.
 import * as THREE from "three";
-import type { JewelryPiece, Metal, Stone } from "../../../game/jewelry.ts";
+import type { JewelryPiece } from "../../../game/jewelry.ts";
 import { isMesh } from "../../world/guards.ts";
 import { partTint } from "./jewelryParts.ts";
 
@@ -433,7 +433,7 @@ export type HairKit = { lib: HairLibrary; anchors: HairAnchorFile };
  * anchors key, the doll's model suffix, the shapes and anchors, and the
  * bones' rest inverses. */
 export type HairBuild = {
-  worn: readonly { piece: JewelryPiece; metal: Metal; stone: Stone }[];
+  worn: readonly { piece: JewelryPiece; metal: string; stone: string }[];
   key: string;
   suffix: string;
   kit: HairKit;
