@@ -33,6 +33,14 @@ export type ColdSave = {
   lastMedicineAt: number | null;
   /** Temporary symptom suppression expiry from medicine (wall-clock ms). */
   suppressedUntil: number | null;
+  /** Cough drops in your pocket (specifically soothe coughing). */
+  coughDrops: number;
+  /** Temporary cough suppression expiry from a cough drop (wall-clock ms). */
+  coughDropUntil: number | null;
+  /** Short post-recovery immunity window expiry (wall-clock ms). */
+  immuneUntil: number | null;
+  /** Result of a hospital check-up/flu test for the current illness. */
+  diagnosed: boolean;
   /** Tissues in your pocket. */
   tissues: number;
   /** A tissue is in hand until this time (ms): your next sneeze is covered. */
@@ -55,6 +63,10 @@ export const DEFAULT_COLD: ColdSave = {
   masked: false,
   lastMedicineAt: null,
   suppressedUntil: null,
+  coughDrops: 2,
+  coughDropUntil: null,
+  immuneUntil: null,
+  diagnosed: false,
   tissues: 3,
   tissueUntil: null,
   hydratedUntil: null,
@@ -100,6 +112,13 @@ export const MEDICINE_COOLDOWN_MS = 90_000;
 export const MEDICINE_SUPPRESS_MS = 120_000;
 export const MEDICINE_REDUCTION_MS = 240_000;
 export const MEDICINE_ENERGY_BOOST = 20;
+
+export const COUGH_DROP_COST = 5;
+export const COUGH_DROP_PACK = 5;
+export const COUGH_DROP_MAX = 10;
+export const COUGH_DROP_MS = 90_000;
+export const FLU_TEST_COST = 10;
+export const IMMUNITY_MS = 300_000;
 
 export const WATER_ENERGY_BOOST = 10;
 export const WATER_HYDRATE_MS = 180_000;
@@ -240,6 +259,29 @@ export function isSick(cold: ColdSave, now: number): boolean {
   return stage === "mild" || stage === "severe" || stage === "flu";
 }
 
+export type SymptomPhase = "none" | "onset" | "peak" | "tapering";
+
+/** Gradual symptom arc: onset (first 20%), peak (middle 60%), tapering (last 20%). */
+export function symptomPhase(cold: ColdSave, now: number): SymptomPhase {
+  if (!isSick(cold, now) || cold.symptomsAt === null || cold.endsAt === null)
+    return "none";
+  const span = Math.max(1, cold.endsAt - cold.symptomsAt);
+  const progress = Math.max(0, Math.min(1, (now - cold.symptomsAt) / span));
+  if (progress < 0.2) return "onset";
+  if (progress > 0.8) return "tapering";
+  return "peak";
+}
+
+/** True while a cough drop is soothing your throat (suppresses coughing). */
+export function coughSuppressed(cold: ColdSave, now: number): boolean {
+  return cold.coughDropUntil !== null && cold.coughDropUntil > now;
+}
+
+/** True during the short post-recovery immunity window. */
+export function isImmune(cold: ColdSave, now: number): boolean {
+  return cold.immuneUntil !== null && cold.immuneUntil > now;
+}
+
 /** True while cold medicine is temporarily suppressing symptoms. */
 export function symptomsSuppressed(cold: ColdSave, now: number): boolean {
   return cold.suppressedUntil !== null && cold.suppressedUntil > now;
@@ -284,7 +326,7 @@ export function exposeToCold(
   incubationRoll = 0.5,
   sourceSeverity: ColdSeverity = "mild",
 ): ColdSave {
-  if (cold.masked) return cold;
+  if (cold.masked || isImmune(cold, now)) return cold;
   const stage = coldStage(cold, now);
   if (stage === "healthy") {
     const inc =
@@ -375,12 +417,15 @@ export function shouldSneeze(
       : stage === "severe"
         ? SNEEZE_INTERVAL_SEVERE_MS
         : SNEEZE_INTERVAL_MILD_MS;
+  const phase = symptomPhase(cold, now);
+  const scaled =
+    phase === "onset" ? base * 1.4 : phase === "tapering" ? base * 1.7 : base;
   const last = cold.lastSneezeAt ?? cold.symptomsAt ?? now;
   const elapsed = now - last;
-  if (elapsed < base * 0.55) return false;
-  // Smoothly climb toward guaranteed sneeze past 1.4x the base interval.
-  if (elapsed >= base * 1.4) return true;
-  const p = (elapsed - base * 0.55) / (base * 0.85);
+  if (elapsed < scaled * 0.55) return false;
+  // Smoothly climb toward guaranteed sneeze past 1.4x the scaled interval.
+  if (elapsed >= scaled * 1.4) return true;
+  const p = (elapsed - scaled * 0.55) / (scaled * 0.85);
   return random() < p * 0.35;
 }
 
@@ -424,6 +469,8 @@ export function stepCold(
       endsAt: null,
       severity: null,
       exposures: 0,
+      diagnosed: false,
+      immuneUntil: now + IMMUNITY_MS,
       lastSneezeAt: null,
     };
     event = "recovered";
@@ -451,6 +498,8 @@ export function stepCold(
           endsAt: null,
           severity: null,
           exposures: 0,
+          diagnosed: false,
+          immuneUntil: now + IMMUNITY_MS,
           lastSneezeAt: null,
         };
         stage = "healthy";
@@ -611,6 +660,64 @@ export function buyTissues(
     coins: left,
   };
 }
+
+/** Takes a cough drop: soothes throat, suppresses coughing, slight energy boost. */
+export function takeCoughDrop(cold: ColdSave, now: number): ColdSave | null {
+  if (cold.coughDrops < 1 || coughSuppressed(cold, now)) return null;
+  return {
+    ...cold,
+    coughDrops: cold.coughDrops - 1,
+    coughDropUntil: now + COUGH_DROP_MS,
+    energy: Math.min(100, cold.energy + 5),
+  };
+}
+
+/** Buys a pack of cough drops (capped); null when broke or full. */
+export function buyCoughDrops(
+  cold: ColdSave,
+  coins: number,
+): { cold: ColdSave; coins: number } | null {
+  if (cold.coughDrops >= COUGH_DROP_MAX) return null;
+  const left = spend(coins, COUGH_DROP_COST);
+  if (left === null) return null;
+  return {
+    cold: {
+      ...cold,
+      coughDrops: Math.min(COUGH_DROP_MAX, cold.coughDrops + COUGH_DROP_PACK),
+    },
+    coins: left,
+  };
+}
+
+/** Hospital check-up / flu test: reveals exact severity (cold vs. flu). */
+export function runFluTest(
+  cold: ColdSave,
+  now: number,
+  coins: number,
+): { cold: ColdSave; coins: number; result: ColdStage } | null {
+  const left = spend(coins, FLU_TEST_COST);
+  if (left === null) return null;
+  const result = coldStage(cold, now);
+  return {
+    cold: { ...cold, diagnosed: true },
+    coins: left,
+    result,
+  };
+}
+
+/** Handwritten NPC reactions when they notice you looking visibly sick. */
+export const NPC_VISIBLE_SICK_LINES: readonly string[] = [
+  "Whoa, you don't look so good—are you okay?",
+  "Yikes, maybe go lie down and drink some water.",
+  "You look rough! Don't get too close, please.",
+  "Hey, grab a tissue or a mask, okay?",
+  "Ooh, hope that's not the flu...",
+  "Step back a bit, I can't afford to get sick.",
+  "You look feverish! Hospital's right over there.",
+  "Rough day? Get some rest before you drop.",
+  "Bless you—seriously, take care of yourself.",
+  "Maybe stay home if you're feeling like that!",
+];
 
 export function toggleMask(cold: ColdSave): ColdSave {
   return { ...cold, masked: !cold.masked };
@@ -796,6 +903,15 @@ export function validateCold(value: unknown): ColdSave {
     masked: value.masked === true,
     lastMedicineAt: finiteOrNull(value.lastMedicineAt),
     suppressedUntil: finiteOrNull(value.suppressedUntil),
+    coughDrops:
+      typeof value.coughDrops === "number" &&
+      Number.isFinite(value.coughDrops) &&
+      value.coughDrops >= 0
+        ? Math.min(COUGH_DROP_MAX, Math.floor(value.coughDrops))
+        : DEFAULT_COLD.coughDrops,
+    coughDropUntil: finiteOrNull(value.coughDropUntil),
+    immuneUntil: finiteOrNull(value.immuneUntil),
+    diagnosed: value.diagnosed === true,
     tissues:
       typeof value.tissues === "number" &&
       Number.isFinite(value.tissues) &&

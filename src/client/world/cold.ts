@@ -23,6 +23,8 @@ export const coldDesk: {
   yaw: number;
   lastPlayerSneezeAt: number;
   forceNearestNpcSickAt: number;
+  /** True while the player is sitting/lying on a bed or couch (required to rest). */
+  onBedOrCouch: boolean;
   /** Dev-only toggle: shows a floating label above sick NPCs. */
   showColdLabels: boolean;
   /** The player's last sneeze went into a tissue or elbow: it spreads nothing. */
@@ -57,12 +59,16 @@ export const coldDesk: {
   onDebugMedicine: (() => void) | null;
   onTissue: (() => void) | null;
   onBuyTissues: (() => void) | null;
+  onCoughDrop: (() => void) | null;
+  onBuyCoughDrops: (() => void) | null;
+  onFluTest: (() => void) | null;
 } = {
   cold: DEFAULT_COLD,
   moving: false,
   yaw: 0,
   lastPlayerSneezeAt: 0,
   forceNearestNpcSickAt: 0,
+  onBedOrCouch: false,
   showColdLabels: false,
   lastSneezeCovered: false,
   sneezeBuildUpUntil: 0,
@@ -84,6 +90,9 @@ export const coldDesk: {
   onDebugMedicine: null,
   onTissue: null,
   onBuyTissues: null,
+  onCoughDrop: null,
+  onBuyCoughDrops: null,
+  onFluTest: null,
 };
 
 /** NPCs the player has sneezed on this session (npcId -> infected timestamp). */

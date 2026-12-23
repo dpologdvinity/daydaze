@@ -706,6 +706,7 @@ export function PlayerController({
     lastPos.current.copy(player.pos);
     coldDesk.moving = moving;
     coldDesk.yaw = player.yaw;
+    coldDesk.onBedOrCouch = riding === "lay" || player.seat !== null;
 
     // only the start of a walk matters, so the state is set once, not per frame
     if (moving !== walking.current) {

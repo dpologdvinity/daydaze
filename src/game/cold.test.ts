@@ -3,12 +3,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  COUGH_DROP_MAX,
+  COUGH_DROP_MS,
   COUGH_MAX_DIST,
   DEFAULT_COLD,
+  FLU_TEST_COST,
+  IMMUNITY_MS,
   INCUBATION_MIN_MS,
   MEDICINE_COOLDOWN_MS,
   MEDICINE_COST,
   MEDICINE_SUPPRESS_MS,
+  NPC_VISIBLE_SICK_LINES,
   SNEEZE_ANNOYED_LINES,
   SNEEZE_HIT_LINES,
   SNEEZE_INTERVAL_MILD_MS,
@@ -18,9 +23,15 @@ import {
   NPC_COVER_CHANCE,
   TISSUE_MAX,
   TISSUE_READY_MS,
+  buyCoughDrops,
   buyTissues,
+  coughSuppressed,
   grabTissue,
+  isImmune,
   npcCoversSneeze,
+  runFluTest,
+  symptomPhase,
+  takeCoughDrop,
   tissueReady,
   coldHeavyLid,
   coldLabel,
@@ -439,7 +450,7 @@ test("stepCold covers invalid dt, incubation symptoms, hydration, bed rest, and 
     false,
   );
   assert.equal(
-    shouldSneeze(mild, t0 + SNEEZE_INTERVAL_MILD_MS * 1.5, () => 1),
+    shouldSneeze(mild, t0 + SNEEZE_INTERVAL_MILD_MS * 2.0, () => 1),
     true,
   );
   const severe = startColdNow(DEFAULT_COLD, t0, "severe");
@@ -506,4 +517,50 @@ test("a tissue in hand covers the next sneeze; NPCs sometimes cover too", () => 
   // validateCold keeps and caps tissues
   assert.equal(validateCold({ tissues: 99 }).tissues, TISSUE_MAX);
   assert.equal(validateCold({ tissues: "x" }).tissues, DEFAULT_COLD.tissues);
+});
+
+test("immunity, gradual onset/tapering, cough drops, flu test, and visible sick lines", () => {
+  const t0 = 120_000;
+  // Post-recovery immunity blocks immediate re-infection.
+  const recovered = stepCold(
+    { ...startColdNow(DEFAULT_COLD, t0, "mild"), endsAt: t0 + 100 },
+    t0 + 200,
+    1,
+    { moving: false, inBed: false },
+  );
+  assert.equal(recovered.event, "recovered");
+  assert.equal(isImmune(recovered.cold, t0 + 200), true);
+  assert.equal(isImmune(recovered.cold, t0 + 200 + IMMUNITY_MS + 1), false);
+  assert.equal(
+    exposeToCold(recovered.cold, t0 + 200, 0, "flu").infectedAt,
+    null,
+  );
+
+  // Symptom phase: onset -> peak -> tapering.
+  const sick = startColdNow(DEFAULT_COLD, t0, "mild");
+  const span = (sick.endsAt ?? t0) - (sick.symptomsAt ?? t0);
+  assert.equal(symptomPhase(sick, t0 + 10), "onset");
+  assert.equal(symptomPhase(sick, t0 + span * 0.5), "peak");
+  assert.equal(symptomPhase(sick, t0 + span * 0.9), "tapering");
+  assert.equal(symptomPhase(DEFAULT_COLD, t0), "none");
+
+  // Cough drops soothe coughing and cap at COUGH_DROP_MAX.
+  const drop = takeCoughDrop(sick, t0);
+  assert.ok(drop);
+  assert.equal(coughSuppressed(drop, t0), true);
+  assert.equal(coughSuppressed(drop, t0 + COUGH_DROP_MS + 1), false);
+  assert.equal(takeCoughDrop(drop, t0), null);
+  const bought = buyCoughDrops({ ...sick, coughDrops: 8 }, 20);
+  assert.equal(bought?.cold.coughDrops, COUGH_DROP_MAX);
+  assert.equal(buyCoughDrops(sick, 0), null);
+
+  // Hospital flu test reveals exact stage.
+  const flu = startColdNow(DEFAULT_COLD, t0, "flu");
+  const testRes = runFluTest(flu, t0, FLU_TEST_COST);
+  assert.equal(testRes?.result, "flu");
+  assert.equal(testRes?.cold.diagnosed, true);
+  assert.equal(runFluTest(flu, t0, FLU_TEST_COST - 1), null);
+
+  // Handwritten reactions bank has 10+ entries.
+  assert.ok(NPC_VISIBLE_SICK_LINES.length >= 10);
 });

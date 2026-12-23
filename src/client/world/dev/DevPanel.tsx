@@ -279,6 +279,20 @@ function ColdSection() {
         <button
           type="button"
           className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onCoughDrop?.()}
+        >
+          Cough drop ({cold.coughDrops})
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onFluTest?.()}
+        >
+          Flu test
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
           onClick={() => playSneeze(0)}
         >
           Sneeze SFX

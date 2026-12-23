@@ -57,12 +57,17 @@ import { SneezeArgHud } from "./ui/SneezeArgHud.tsx";
 import { startSneezeArg, type SneezeArg } from "../game/coldArgs.ts";
 import { InjuryHud } from "./ui/InjuryHud.tsx";
 import {
+  buyCoughDrops,
+  buyTissues,
+  coughSuppressed,
   DEFAULT_COLD,
   coldRoll,
   coldStage,
   drinkForCold,
   exposeToCold,
+  grabTissue,
   markSneezed,
+  runFluTest,
   setResting,
   shouldSneeze,
   shouldStumble,
@@ -70,10 +75,9 @@ import {
   startColdNow,
   stepCold,
   symptomsSuppressed,
+  takeCoughDrop,
   takeMedicine,
   tissueReady,
-  grabTissue,
-  buyTissues,
   toggleMask,
 } from "../game/cold.ts";
 import { injure, treatInjury } from "../game/injury.ts";
@@ -559,6 +563,48 @@ export function App() {
         setNotice("You bought a pack of tissues.");
         return { ...s, cold: r.cold, coins: r.coins };
       });
+    coldDesk.onCoughDrop = () =>
+      setSave((s) => {
+        const next = takeCoughDrop(s.cold, Date.now());
+        if (!next) {
+          setNotice(
+            s.cold.coughDrops < 1
+              ? "No cough drops left."
+              : "Your throat is already soothed.",
+          );
+          return s;
+        }
+        setNotice("Cough drop soothes your throat.");
+        return { ...s, cold: next };
+      });
+    coldDesk.onBuyCoughDrops = () =>
+      setSave((s) => {
+        const r = buyCoughDrops(s.cold, s.coins);
+        if (!r) {
+          setNotice("Can't buy cough drops right now.");
+          return s;
+        }
+        setNotice("You bought a pack of cough drops.");
+        return { ...s, cold: r.cold, coins: r.coins };
+      });
+    coldDesk.onFluTest = () =>
+      setSave((s) => {
+        const r = runFluTest(s.cold, Date.now(), s.coins);
+        if (!r) {
+          setNotice("Not enough coins for a flu test.");
+          return s;
+        }
+        setNotice(
+          r.result === "flu"
+            ? "Flu test positive: it's the flu! Rest up."
+            : r.result === "severe"
+              ? "Result: bad cold (not the flu)."
+              : r.result === "mild"
+                ? "Result: mild cold."
+                : "Result: healthy!",
+        );
+        return { ...s, cold: r.cold, coins: r.coins };
+      });
     coldDesk.onDrink = () =>
       setSave((s) => ({ ...s, cold: drinkForCold(s.cold, Date.now()) }));
     coldDesk.onSneeze = () => {
@@ -615,6 +661,9 @@ export function App() {
       coldDesk.onStartArg = null;
       coldDesk.onTissue = null;
       coldDesk.onBuyTissues = null;
+      coldDesk.onCoughDrop = null;
+      coldDesk.onBuyCoughDrops = null;
+      coldDesk.onFluTest = null;
       coldDesk.onDrink = null;
       coldDesk.onSneeze = null;
       coldDesk.onDebugStart = null;
@@ -631,7 +680,7 @@ export function App() {
       let msg: string | null = null;
       setSave((s) => {
         const moving = s.cold.resting ? false : coldDesk.moving;
-        const inBed = here.room === "apartment";
+        const inBed = coldDesk.onBedOrCouch || here.room === "hospital";
         const { cold, event } = stepCold(s.cold, now, 1, { moving, inBed });
         if (event === "passed-out") {
           react("pass-out");
@@ -678,10 +727,13 @@ export function App() {
           !symptomsSuppressed(cold, now)
         ) {
           if (cold.resting || cold.passedOut) {
-            if (coldRoll() < (stageNow === "severe" ? 0.35 : 0.18)) {
-              playCough(stageNow === "severe", 0);
+            if (
+              !coughSuppressed(cold, now) &&
+              coldRoll() < (stageNow === "severe" || stageNow === "flu" ? 0.35 : 0.18)
+            ) {
+              playCough(stageNow === "severe" || stageNow === "flu", 0);
             }
-          } else if (coldRoll() < (stageNow === "severe" ? 0.12 : 0.06)) {
+          } else if (coldRoll() < (stageNow === "severe" || stageNow === "flu" ? 0.12 : 0.06)) {
             playSniffle(0);
           }
         }
@@ -1285,6 +1337,10 @@ export function App() {
           onToggleRest={() => {
             setSave((s) => {
               const now = Date.now();
+              if (!s.cold.resting && !coldDesk.onBedOrCouch && here.room !== "hospital") {
+                setNotice("Sit or lie on a bed or couch to rest.");
+                return s;
+              }
               const next = setResting(s.cold, !s.cold.resting, now);
               if (next.resting !== s.cold.resting) {
                 setNotice(

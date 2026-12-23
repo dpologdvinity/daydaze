@@ -49,11 +49,17 @@ export function playSneezeBuildUp(distance = 0): void {
   burst(ctx, dest, "bandpass", 1350, 0.12 * vol, 0.24, 0.34, 2.2);
 }
 
-/** Plays a sneeze (varied recorded clip once decoded, else synthesized). */
-export function playSneeze(distance = 0): void {
+/** Plays a sneeze (varied recorded clip matched to voice pool once decoded, else synthesized). */
+export function playSneeze(distance = 0, female?: boolean): void {
   const vol = distanceScale(distance);
   if (vol < 0.05) return;
-  const id = SNEEZE_IDS[Math.floor(coldRoll() * SNEEZE_IDS.length)] ?? "sneeze-a";
+  const pool =
+    female === true
+      ? (["sneeze-f"] as const)
+      : female === false
+        ? (["sneeze-a", "sneeze-b", "sneeze-c"] as const)
+        : SNEEZE_IDS;
+  const id = pool[Math.floor(coldRoll() * pool.length)] ?? "sneeze-a";
   if (playCachedSound(id, 0.85 * vol, 0.94 + coldRoll() * 0.12)) return;
   const audio = sfx();
   if (!audio) return;

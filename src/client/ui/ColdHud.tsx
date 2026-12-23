@@ -3,12 +3,18 @@
 
 import { useEffect, useState } from "react";
 import {
+  COUGH_DROP_COST,
+  COUGH_DROP_MAX,
+  FLU_TEST_COST,
   coldLabel,
   coldStage,
+  coughSuppressed,
   isForcedDown,
+  isImmune,
   isSick,
   MEDICINE_COOLDOWN_MS,
   MEDICINE_COST,
+  symptomPhase,
   symptomsSuppressed,
   tissueReady,
   TISSUE_COST,
@@ -66,6 +72,9 @@ export function ColdHud({
     now - cold.lastMedicineAt < MEDICINE_COOLDOWN_MS;
   const energy = Math.round(cold.energy);
   const eased = symptomsSuppressed(cold, now);
+  const dropOn = coughSuppressed(cold, now);
+  const immune = isImmune(cold, now);
+  const phase = symptomPhase(cold, now);
   const buildingUp = now < coldDesk.sneezeBuildUpUntil;
 
   return (
@@ -74,12 +83,17 @@ export function ColdHud({
         {buildingUp && !coldDesk.pendingSneezeCovered
           ? "Achoo building up — cover it!"
           : coldLabel(cold, now)}
+        {sick && phase !== "none" ? ` (${phase})` : ""}
         {leftMs > 0 ? ` — ${Math.ceil(leftMs / 60_000)}m left` : ""}
         {eased
-          ? " (symptoms eased by medicine)"
-          : stage === "severe" && !cold.resting
-            ? " (sneezing often)"
-            : ""}
+          ? " · symptoms eased"
+          : dropOn
+            ? " · throat soothed"
+            : immune
+              ? " · immune"
+              : (stage === "severe" || stage === "flu") && !cold.resting
+                ? " (sneezing often)"
+                : ""}
       </p>
       <p>
         Energy: {energy}%{cold.masked ? " · Mask on" : ""}
@@ -110,6 +124,35 @@ export function ColdHud({
         >
           Buy tissues ({TISSUE_COST} coins)
         </button>
+        {sick && (
+          <button
+            type="button"
+            disabled={cold.coughDrops < 1 || dropOn}
+            onClick={() => coldDesk.onCoughDrop?.()}
+          >
+            {dropOn ? "Throat soothed" : `Cough drop (${cold.coughDrops})`}
+          </button>
+        )}
+        {(sick || hospital) && (
+          <button
+            type="button"
+            disabled={
+              coins < COUGH_DROP_COST || cold.coughDrops >= COUGH_DROP_MAX
+            }
+            onClick={() => coldDesk.onBuyCoughDrops?.()}
+          >
+            Buy drops ({COUGH_DROP_COST} coins)
+          </button>
+        )}
+        {hospital && (
+          <button
+            type="button"
+            disabled={coins < FLU_TEST_COST}
+            onClick={() => coldDesk.onFluTest?.()}
+          >
+            Flu test ({FLU_TEST_COST} coins)
+          </button>
+        )}
         <button type="button" onClick={onToggleMask}>
           {cold.masked ? "Remove mask" : "Wear mask"}
         </button>
@@ -132,16 +175,20 @@ export function ColdHud({
         {(sick || apartment || hospital || cold.resting) && (
           <button
             type="button"
-            disabled={cold.resting && forced}
+            disabled={
+              cold.resting ? forced : !coldDesk.onBedOrCouch && !hospital
+            }
             onClick={onToggleRest}
           >
             {cold.resting
               ? forced
                 ? "Recovering..."
                 : "Get up"
-              : apartment
-                ? "Rest in bed"
-                : "Rest"}
+              : coldDesk.onBedOrCouch || hospital
+                ? apartment
+                  ? "Rest in bed"
+                  : "Rest"
+                : "Need bed/couch"}
           </button>
         )}
       </div>
