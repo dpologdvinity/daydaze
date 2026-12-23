@@ -458,7 +458,8 @@ async function handle(
       if (session.isGuest) return error(403, "guest-saves-are-local");
       const raw = await readText(request, MAX_SAVE_BYTES);
       const save = raw === null ? null : parseSave(raw, session.name);
-      if (!save) return error(400, "invalid-save");
+      if (!save || save.name !== session.name)
+        return error(400, "invalid-save");
       const hobbiesOnly =
         new URL(request.url).searchParams.get("hobbies") === "1";
       // A first upload is a guest signing up: their local progress is imported
@@ -546,6 +547,7 @@ async function handle(
         now,
         (state) => {
           if (score) {
+            if (score.game === "pet-show") return null;
             const r = applyScore(state, score.game, score.score, now);
             return (
               r && {
@@ -616,7 +618,6 @@ async function handle(
           const next = title ? applyTitle(state, title.title) : null;
           return next && { state: next, effects: {}, result: {} };
         },
-        score ? score.operationId : undefined,
       );
       if (outcome === "busy") return error(409, "busy");
       if (!outcome) return error(422, "refused");

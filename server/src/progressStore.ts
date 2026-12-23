@@ -7,10 +7,14 @@ import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
-import { mergeHobbyRecords } from "../../src/game/progression/hobbyMilestones.ts";
+import {
+  earnedHobbyScores,
+  mergeHobbyRecords,
+} from "../../src/game/progression/hobbyMilestones.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
   applyHobbyMilestones,
+  applyScore,
   importGuestProgress,
   progressionOf,
   parseProgressRow,
@@ -139,6 +143,9 @@ export type Outcome = Record<string, string | number | boolean>;
 export type WeeklyEffects = {
   /** The score to offer the game's board (its best this week wins). */
   score?: { game: PrizeGame; value: number };
+  scores?: { game: PrizeGame; value: number }[];
+  receipts?: string[];
+  hobbyXp?: Partial<Record<Ladder, number>>;
   xp?: { ladder: Ladder; amount: number };
   /** Save accompanying a newly paid hobby claim, guarded by the same revision. */
   save?: SaveV1;
@@ -161,17 +168,16 @@ async function write(
   next: ProgressState,
   effects: WeeklyEffects,
   now: number,
-  receipt?: string,
 ): Promise<boolean> {
   const week = weekOf(now);
   const applied =
     "EXISTS (SELECT 1 FROM progress WHERE user_id = ? AND rev = ?)";
   const statements: Statement[] = [];
-  const { score, xp, save } = effects;
-  if (score) {
+  const { score, xp, scores, receipts, hobbyXp, save } = effects;
+  for (const entry of [...(score ? [score] : []), ...(scores ?? [])]) {
     // `better` is one of two fixed operators, never request input
-    const better = PRIZE_TABLES[score.game].lower ? "<" : ">";
-    const pick = PRIZE_TABLES[score.game].lower ? "MIN" : "MAX";
+    const better = PRIZE_TABLES[entry.game].lower ? "<" : ">";
+    const pick = PRIZE_TABLES[entry.game].lower ? "MIN" : "MAX";
     statements.push(
       db
         .prepare(
@@ -181,20 +187,35 @@ async function write(
            at = CASE WHEN excluded.score ${better} score THEN excluded.at ELSE at END,
            score = ${pick}(score, excluded.score)`,
         )
-        .bind(week, score.game, userId, score.value, now, userId, from.rev),
+        .bind(week, entry.game, userId, entry.value, now, userId, from.rev),
     );
   }
-  if (xp && xp.amount > 0)
-    statements.push(
-      db
-        .prepare(
-          `INSERT INTO weekly_xp (week, ladder, user_id, xp, at)
+  for (const entry of [
+    ...(xp ? [xp] : []),
+    ...(["street", "hustle", "fame"] as const).map((ladder) => ({
+      ladder,
+      amount: hobbyXp?.[ladder] ?? 0,
+    })),
+  ])
+    if (entry.amount > 0)
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO weekly_xp (week, ladder, user_id, xp, at)
          SELECT ?, ?, ?, ?, ? WHERE ${applied}
          ON CONFLICT (week, ladder, user_id) DO UPDATE SET
            xp = xp + excluded.xp, at = excluded.at`,
-        )
-        .bind(week, xp.ladder, userId, xp.amount, now, userId, from.rev),
-    );
+          )
+          .bind(
+            week,
+            entry.ladder,
+            userId,
+            entry.amount,
+            now,
+            userId,
+            from.rev,
+          ),
+      );
   if (save)
     statements.push(
       db
@@ -206,14 +227,14 @@ async function write(
         )
         .bind(userId, serializeSave(save), now, userId, from.rev),
     );
-  if (receipt)
+  if (receipts?.length)
     statements.push(
       db
         .prepare(
           `INSERT INTO progress_score_receipts (user_id, operation_id)
-      SELECT ?, ? WHERE ${applied}`,
+    SELECT ?, value FROM json_each(?) WHERE ${applied}`,
         )
-        .bind(userId, receipt, userId, from.rev),
+        .bind(userId, JSON.stringify(receipts), userId, from.rev),
     );
   statements.push(
     db
@@ -270,42 +291,15 @@ export async function updateProgress(
   decide: (
     state: ProgressState,
   ) => { state: ProgressState; effects: WeeklyEffects; result: Outcome } | null,
-  receipt?: string,
 ): Promise<{ state: ProgressState; result: Outcome } | null | "busy"> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const from = await loadProgress(db, userId, name);
     const decided = decide(from.state);
     if (!decided) return null;
-    if (
-      receipt &&
-      (await db
-        .prepare(
-          "SELECT operation_id FROM progress_score_receipts WHERE user_id = ? AND operation_id = ?",
-        )
-        .bind(userId, receipt)
-        .first())
-    ) {
-      // A concurrent winner may have committed since we read the revision.
-      const latest = await loadProgress(db, userId, name);
-      return {
-        state: latest.state,
-        result: { ...decided.result, gained: 0, best: false, capped: false },
-      };
-    }
     // nothing changed (a place already visited): no write, no revision bump
     if (decided.state === from.state)
       return { state: from.state, result: decided.result };
-    if (
-      await write(
-        db,
-        userId,
-        from,
-        decided.state,
-        decided.effects,
-        now,
-        receipt,
-      )
-    )
+    if (await write(db, userId, from, decided.state, decided.effects, now))
       return { state: decided.state, result: decided.result };
   }
   return "busy";
@@ -444,6 +438,57 @@ export async function ladderBoard(
   };
 }
 
+/** Score only completions present in the accepted journal, once per account.
+ * The game leaderboard and XP are committed with the save and receipt IDs. */
+async function settleHobbyScores(
+  db: Db,
+  userId: string,
+  state: ProgressState,
+  combined: SaveV1,
+  stored: SaveV1 | null,
+  now: number,
+) {
+  const completions = earnedHobbyScores(combined);
+  const receiptId = (entry: (typeof completions)[number]) =>
+    `${entry.game}:${entry.id}`;
+  const ids = completions.map(receiptId);
+  const previous = ids.length
+    ? await db
+        .prepare(
+          "SELECT operation_id FROM progress_score_receipts WHERE user_id = ? AND operation_id IN (SELECT value FROM json_each(?))",
+        )
+        .bind(userId, JSON.stringify(ids))
+        .all()
+    : { results: [] };
+  const accepted = new Set(previous.results.map((row) => row.operation_id));
+  const receipts: string[] = [];
+  const scores = new Map<PrizeGame, number>();
+  const xp: Partial<Record<Ladder, number>> = {};
+  let next = state;
+  for (const completion of completions) {
+    const id = receiptId(completion);
+    if (accepted.has(id)) continue;
+    accepted.add(id);
+    receipts.push(id);
+    // Guest progress was imported before the first account upload.
+    if (!stored) continue;
+    const result = applyScore(next, completion.game, completion.score, now);
+    if (!result) continue;
+    next = result.state;
+    xp[result.ladder] = (xp[result.ladder] ?? 0) + result.xp;
+    scores.set(
+      completion.game,
+      Math.max(scores.get(completion.game) ?? 0, completion.score),
+    );
+  }
+  return {
+    state: next,
+    xp,
+    receipts,
+    scores: [...scores].map(([game, value]) => ({ game, value })),
+  };
+}
+
 /** Account save upload. New crop records, paid claims and XP share the
  * progress revision, so simultaneous saves keep both permanent discoveries.
  * Ordinary uploads keep their previous last-writer behavior for other fields,
@@ -471,14 +516,25 @@ export async function persistAccountSave(
         : mergeHobbyRecords(save, stored)
       : save;
     const paid = applyHobbyMilestones(from.state, combined);
-    const owned = { ...combined, progression: progressionOf(paid.state) };
+    const scored = await settleHobbyScores(
+      db,
+      userId,
+      paid.state,
+      combined,
+      stored,
+      now,
+    );
+    const owned = { ...combined, progression: progressionOf(scored.state) };
     if (
       await write(
         db,
         userId,
         from,
-        paid.state,
+        scored.state,
         {
+          scores: scored.scores,
+          receipts: scored.receipts,
+          hobbyXp: scored.xp,
           ...(paid.xp > 0 ? { xp: { ladder: "hustle", amount: paid.xp } } : {}),
           save: owned,
         },

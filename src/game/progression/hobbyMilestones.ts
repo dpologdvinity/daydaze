@@ -117,3 +117,18 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     ? crops
     : { ...crops, fishJournal, pet };
 }
+
+/** The completion receipts in a validated journal are the scored activities
+ * eligible for a server award. The server records each ID with the same write. */
+export type HobbyScoreReceipt = {
+  id: string;
+  game: "pet-show";
+  score: number;
+  sequence: number;
+};
+export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
+  return (save.pet?.training.showHistory ?? []).map((entry) => ({
+    ...entry,
+    game: "pet-show",
+  }));
+}

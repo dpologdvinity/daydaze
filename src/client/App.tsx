@@ -371,9 +371,26 @@ export function App() {
   // card invites from the first frame, not once the lazy DuelPanel loads
   useEffect(() => (ONLINE ? listenForDuels() : undefined), []);
   // an account's progress is the server's: its replies replace the local XP
+  const confirmedProgress = useRef<{
+    id: string;
+    xp: SaveV1["progression"]["xp"];
+  } | null>(null);
   const adoptProgress = useCallback(
-    (server: Parameters<typeof adoptServerProgress>[1]) =>
-      setSave((s) => adoptServerProgress(s, server)),
+    (server: Parameters<typeof adoptServerProgress>[1]) => {
+      const id = account.get().me?.id;
+      if (!id) return;
+      const previous =
+        confirmedProgress.current?.id === id
+          ? confirmedProgress.current.xp
+          : server.xp;
+      const xp = {
+        street: Math.max(previous.street, server.xp.street),
+        fame: Math.max(previous.fame, server.xp.fame),
+        hustle: Math.max(previous.hustle, server.xp.hustle),
+      };
+      confirmedProgress.current = { id, xp };
+      setSave((s) => adoptServerProgress(s, { ...server, xp }));
+    },
     [],
   );
   const { me, cloudReady } = account.use();
@@ -583,7 +600,7 @@ export function App() {
     () => petDesk.set({ pet: save.pet, name: save.name }),
     [save.pet, save.name],
   );
-  usePetShowCompletion(save, latest, setSave, adoptProgress);
+  usePetShowCompletion(save, latest, setSave);
   useEffect(
     () =>
       petDesk.set({

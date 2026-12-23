@@ -21,6 +21,12 @@ import {
   type Db,
   type Statement,
 } from "./progressStore.ts";
+import { adopt } from "../../src/game/pet.ts";
+import {
+  beginPetShow,
+  answerShowCue,
+  recordPetShow,
+} from "../../src/game/petTraining.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
@@ -1079,42 +1085,41 @@ test("concurrent fishing and crop account saves preserve both hobby journals", a
   assert.equal(merged.progression.xp.hustle, 70);
 });
 
-test("a retried score receipt pays XP and weekly progress once, including simultaneous retries", async () => {
+test("a show journal and its score receipt commit together even when retried concurrently", async () => {
   const { sqlite, db } = database();
   addUser(sqlite, "player", "Player");
-  const operation = "d1f8f582-9bff-4c05-8e17-4b152337c91f";
-  const submit = () =>
-    updateProgress(
-      db,
-      "player",
-      "Player",
-      NOW,
-      (state) => {
-        const result = applyScore(state, "pet-show", 80, NOW);
-        assert.ok(result);
-        return {
-          state: result.state,
-          effects: {
-            xp: { ladder: result.ladder, amount: result.xp },
-            score: { game: "pet-show", value: 80 },
-          },
-          result: { gained: result.xp },
-        };
-      },
-      operation,
-    );
-  const [first, second] = await Promise.all([submit(), submit()]);
-  assert.ok(first && first !== "busy");
-  assert.ok(second && second !== "busy");
-  const paid = Number(first.result.gained) + Number(second.result.gained);
+  const save = createDefaultSave("Player");
+  const pet = adopt("cat", "Mochi", 1);
+  assert.ok(pet);
+  save.pet = pet;
+  await persistAccountSave(db, "player", save.name, save, NOW);
+  let show = beginPetShow(pet.training, 42, "show-a");
+  for (const cue of show.cues) show = answerShowCue(show, cue);
+  const completed = {
+    ...save,
+    pet: { ...pet, training: recordPetShow(pet.training, show) },
+  };
+  const results = await Promise.all([
+    persistAccountSave(db, "player", save.name, completed, NOW + 1, true),
+    persistAccountSave(db, "player", save.name, completed, NOW + 2, true),
+  ]);
+  assert.ok(results.every((result) => result !== "busy"));
+  const paid = (await loadProgress(db, "player", save.name)).state.xp.fame;
   assert.ok(paid > 0);
   assert.equal(weeklyXp(sqlite, "player"), paid);
-  assert.equal(
-    (await loadProgress(db, "player", "Player")).state.xp.fame,
-    paid,
+  const row = sqlite
+    .prepare("SELECT COUNT(*) AS count FROM progress_score_receipts")
+    .get();
+  assert.equal(row?.count, 1);
+  const retry = await persistAccountSave(
+    db,
+    "player",
+    save.name,
+    completed,
+    NOW + 3,
+    true,
   );
-  const third = await submit();
-  assert.ok(third && third !== "busy");
-  assert.equal(third.result.gained, 0);
-  assert.equal(weeklyXp(sqlite, "player"), paid);
+  assert.ok(retry !== "busy");
+  assert.equal(retry.pet?.training.shows, 1);
+  assert.equal(retry.progression.xp.fame, paid);
 });

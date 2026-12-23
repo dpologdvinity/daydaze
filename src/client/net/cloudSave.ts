@@ -59,7 +59,15 @@ export function useCloudSave(
         // the reply carries the server's XP and title, which replace ours,
         // unless we've switched to another account while it was in flight
         put: (value) => {
-          const sent = account.get().me?.id;
+          const sent = me?.id;
+          const owner = account.get();
+          if (
+            !sent ||
+            owner.me?.id !== sent ||
+            owner.busy ||
+            owner.me.name !== value.name
+          )
+            return;
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
@@ -72,7 +80,7 @@ export function useCloudSave(
           clear: (id) => window.clearTimeout(id),
         },
       }),
-    [accept],
+    [accept, me?.id],
   );
   const latestSaveRef = useRef(save);
   useEffect(() => {
@@ -109,6 +117,7 @@ export function useCloudSave(
           if (dirty || merged !== next) sync.push(merged);
           return merged;
         });
+        onProgress(cloud.value.progression);
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
     };
@@ -117,8 +126,8 @@ export function useCloudSave(
       live = false;
       window.clearTimeout(timer);
     };
-  }, [loadAs, onSave, sync]);
-  const pushing = mayPush(me, cloudReady);
+  }, [loadAs, onSave, onProgress, sync]);
+  const pushing = mayPush(me, cloudReady) && !busy && save.name === me?.name;
   useEffect(() => {
     if (pushing) sync.push(save);
   }, [save, pushing, sync]);
@@ -135,7 +144,9 @@ export function useCloudSave(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )
       ) {
-        const sent = account.get().me?.id;
+        const owner = account.get();
+        const sent = owner.me?.id;
+        if (!sent || owner.busy || owner.me?.name !== current.name) return;
         void onlineSession()
           ?.storeSave(current, confirmed.current !== null)
           .then((r) => {
