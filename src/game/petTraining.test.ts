@@ -174,7 +174,7 @@ test("saved training rejects malformed or duplicate practice and show receipts",
 
 test("the cloud preserves its adopted pet and combines training with valid local edits", () => {
   const pet = adopt("cat", "Mochi", 1);
-  const other = adopt("dog", "Buddy", 2);
+  const other = adopt("labrador", "Buddy", 2);
   assert.ok(pet && other);
   const stored = {
     ...pet,
