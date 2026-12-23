@@ -32,7 +32,7 @@ import {
   sneezeInfectionChance,
   SNEEZE_MAX_DIST,
 } from "../../game/cold.ts";
-import { playSneeze } from "../../audio/coldSounds.ts";
+import { playSneeze, playSneezeBuildUp } from "../../audio/coldSounds.ts";
 import {
   coldDesk,
   infectedNpcs,
@@ -72,6 +72,8 @@ const REPICK = 0.75;
 /** How often a sick pedestrian sneezes (seconds). */
 const NPC_SNEEZE_MIN_S = 22;
 const NPC_SNEEZE_SPAN_S = 20;
+/** Seconds of "ah... ah..." before a built-up sneeze. */
+const BUILD_UP_S = 0.9;
 const SNEEZE_CLIP_S = reactionSeconds("sneeze");
 
 /** Shared canvas texture for the dev-only floating "COLD" tag above sick NPCs. */
@@ -110,6 +112,7 @@ function Walker({ index }: { index: number }) {
   const shown = useRef<ReactionId | null>(null);
   const nextSneeze = useRef(0);
   const holdUntil = useRef(0);
+  const pendingSneeze = useRef(0);
   const pausedLag = useRef(0);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
@@ -207,20 +210,31 @@ function Walker({ index }: { index: number }) {
       nextSneeze.current =
         t + NPC_SNEEZE_MIN_S + ((index * 7) % NPC_SNEEZE_SPAN_S);
       if (isSickNpc) {
-        walking.current.react = {
-          id: reactionClip("sneeze"),
-          n: (walking.current.react?.n ?? 0) + 1,
-        };
-        holdUntil.current = t + SNEEZE_CLIP_S;
-        const dist = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
-        if (dist <= 10) playSneeze(dist);
-        coldDesk.onExpose?.({
-          fromPos: [now.x, now.z],
-          fromYaw: now.yaw,
-          sneezerMasked: false,
-          severity: sev,
-        });
+        // some sneezes build up first ("ah... ah..."), the walker stopping
+        // in place the whole time
+        const build = coldRoll() < 0.4;
+        pendingSneeze.current = t + (build ? BUILD_UP_S : 0);
+        holdUntil.current = t + (build ? BUILD_UP_S : 0) + SNEEZE_CLIP_S;
+        if (build) {
+          const d = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
+          if (d <= 10) playSneezeBuildUp(d);
+        }
       }
+    }
+    if (pendingSneeze.current > 0 && t >= pendingSneeze.current) {
+      pendingSneeze.current = 0;
+      walking.current.react = {
+        id: reactionClip("sneeze"),
+        n: (walking.current.react?.n ?? 0) + 1,
+      };
+      const dist = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
+      if (dist <= 10) playSneeze(dist);
+      coldDesk.onExpose?.({
+        fromPos: [now.x, now.z],
+        fromYaw: now.yaw,
+        sneezerMasked: false,
+        severity: sev,
+      });
     }
     // knocked down, frozen, staring, or sneezing, she stands; a reaction plays once
     walking.current.speed = now.held || t < holdUntil.current ? 0 : p.speed;
