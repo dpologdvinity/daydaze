@@ -409,7 +409,7 @@ export function harvestPlot(
       ...garden,
       plots: nextPlots,
       produce: nextProduce,
-      mastery: recordHarvest(garden.mastery, crop, rare),
+      mastery: recordHarvest(garden.mastery, crop, rare, plotIndex),
     },
     crop,
     yieldCount,

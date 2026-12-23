@@ -1,10 +1,11 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   earnedHobbyMilestones,
   mergeHobbyRecords,
 } from "../../game/progression/hobbyMilestones.ts";
+import { missingCookingRuns } from "../../game/cooking.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -36,6 +37,37 @@ export function useCloudSave(
     confirmed.current = null;
     confirmedHobbies.current = new Set();
   }, [me?.id]);
+  const accept = useCallback(
+    (value: SaveV1, sent: string | undefined, uploaded: SaveV1) => {
+      if (sent !== account.get().me?.id) return;
+      for (const id of value.progression.hobbies)
+        confirmedHobbies.current.add(id);
+      confirmed.current = value;
+      onProgress(value.progression);
+      onSave((current) => {
+        if (current.name !== value.name) return current;
+        // When the server accepted or refused material-bearing receipts, adopt
+        // the journal and inventory as a unit if no newer local edit touched it.
+        const changed =
+          JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking);
+        const untouched =
+          current.cooking === uploaded.cooking &&
+          current.farm.groceries === uploaded.farm.groceries &&
+          current.garden.produce === uploaded.garden.produce;
+        const base =
+          changed && untouched
+            ? {
+                ...current,
+                cooking: value.cooking,
+                farm: { ...current.farm, groceries: value.farm.groceries },
+                garden: { ...current.garden, produce: value.garden.produce },
+              }
+            : current;
+        return mergeHobbyRecords(base, value);
+      });
+    },
+    [onProgress, onSave],
+  );
   const sync = useMemo(
     () =>
       createSaveSync<SaveV1>({
@@ -46,19 +78,7 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok && sent === account.get().me?.id) {
-                for (const id of r.value.progression.hobbies)
-                  confirmedHobbies.current.add(id);
-                confirmed.current = confirmed.current
-                  ? mergeHobbyRecords(r.value, confirmed.current)
-                  : r.value;
-                onProgress(r.value.progression);
-                onSave((current) =>
-                  current.name === r.value.name
-                    ? mergeHobbyRecords(current, r.value)
-                    : current,
-                );
-              }
+              if (r.ok) accept(r.value, sent, value);
             });
         },
         delayMs: 4000,
@@ -67,7 +87,7 @@ export function useCloudSave(
           clear: (id) => window.clearTimeout(id),
         },
       }),
-    [onProgress, onSave],
+    [accept],
   );
   const latestSaveRef = useRef(save);
   useEffect(() => {
@@ -123,31 +143,28 @@ export function useCloudSave(
     if (!pushing) return;
     const timer = window.setInterval(() => {
       const current = latestSaveRef.current;
+      const needsPantry =
+        !!confirmed.current &&
+        missingCookingRuns(current.cooking, confirmed.current.cooking);
       if (
-        (confirmed.current &&
-          mergeHobbyRecords(confirmed.current, current) !==
-            confirmed.current) ||
+        needsPantry ||
+        !confirmed.current ||
+        mergeHobbyRecords(confirmed.current, current) !== confirmed.current ||
         earnedHobbyMilestones(current).some(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )
       ) {
         const sent = account.get().me?.id;
         void onlineSession()
-          ?.storeSave(current, true)
+          ?.storeSave(current, confirmed.current !== null && !needsPantry)
           .then((r) => {
-            if (r.ok && sent === account.get().me?.id) {
-              confirmed.current = confirmed.current
-                ? mergeHobbyRecords(r.value, confirmed.current)
-                : r.value;
-              for (const id of r.value.progression.hobbies)
-                confirmedHobbies.current.add(id);
-            }
+            if (r.ok) accept(r.value, sent, current);
           })
           .catch(() => undefined);
       }
     }, RETRY_MS);
     return () => window.clearInterval(timer);
-  }, [pushing]);
+  }, [pushing, accept]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();

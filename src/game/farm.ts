@@ -298,7 +298,7 @@ export function harvestPlot(
       ...farm,
       plots: nextPlots,
       groceries: nextGroceries,
-      mastery: recordHarvest(farm.mastery, crop, rare),
+      mastery: recordHarvest(farm.mastery, crop, rare, plotIndex),
     },
     crop,
     yieldCount,

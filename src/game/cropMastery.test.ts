@@ -18,6 +18,7 @@ import {
   cleanGarden,
 } from "./garden.ts";
 import { must } from "./typed.ts";
+import { mergeCropMastery } from "./cropMastery.ts";
 
 test("a farm harvest updates mastery once, while an unripe or empty plot does not", () => {
   const start = 1_000_000;
@@ -105,4 +106,25 @@ test("rare varieties are fixed by planting rather than the yield roll or harvest
     outcomes.add(first.rare);
   }
   assert.equal(outcomes.size, 2);
+});
+
+test("concurrent harvests of the same crop on distinct plots both count and retries do not", () => {
+  const start = 1_000_000;
+  let farm = createDefaultFarm();
+  for (const index of [0, 1]) {
+    farm = must(plantFarm(farm, index, "carrot", start)).farm;
+    farm = must(waterFarm(farm, index, start));
+  }
+  const now = start + CROPS.carrot.growthDurationMs;
+  const a = must(harvestFarm(farm, 0, now, () => 0)).farm;
+  const b = must(harvestFarm(farm, 1, now, () => 0)).farm;
+  const aClean = cleanFarm(a);
+  const bClean = cleanFarm(b);
+  const merged = mergeCropMastery(aClean.mastery, bClean.mastery, ["carrot"]);
+  assert.equal(merged.carrot?.harvests, 2);
+  assert.equal(mergeCropMastery(merged, bClean.mastery, ["carrot"]), merged);
+  assert.equal(
+    mergeCropMastery(aClean.mastery, aClean.mastery, ["carrot"]),
+    aClean.mastery,
+  );
 });
