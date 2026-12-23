@@ -56,17 +56,22 @@ def split(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=source)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    # BMesh carries imported custom loop normals and face smoothing while it
+    # welds the glTF's vertex-limited chunks back together. The extraction
+    # below must copy both explicitly into each newly allocated cut mesh.
     bm = bmesh.new()
     for ob in meshes:
-        me = ob.data.copy()
-        me.transform(ob.matrix_world)
-        bm.from_mesh(me)
+        imported = ob.data.copy()
+        imported.transform(ob.matrix_world)
+        bm.from_mesh(imported)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
     for ob in list(bpy.data.objects):
         bpy.data.objects.remove(ob)
     me = bpy.data.meshes.new("scene")
     bm.to_mesh(me)
     bm.free()
+    normal = np.array([corner.vector[:] for corner in me.corner_normals])
+    smooth = np.array([poly.use_smooth for poly in me.polygons])
     co = np.empty(len(me.vertices) * 3)
     me.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3)
@@ -99,7 +104,7 @@ def split(folder):
     me.loops.foreach_get("vertex_index", loop_vert)
     uv = np.empty(len(me.loops) * 2)
     me.uv_layers.active.data.foreach_get("uv", uv)
-    mesh = (co, loop_start, loop_vert, uv.reshape(-1, 2))
+    mesh = (co, loop_start, loop_vert, uv.reshape(-1, 2), normal, smooth)
     poly_island = inverse[loop_vert[loop_start]]
     low = np.minimum.reduceat(co[loop_vert, 2], loop_start)
     is_body = np.isin(np.arange(len(roots)), bodies)
@@ -122,7 +127,7 @@ def split(folder):
 def subset(mesh, name, faces):
     """A new object of the faces of `mesh` (vertices, loop starts, loop
     vertices, loop UVs) where `faces` is true, with its UVs."""
-    co, loop_start, loop_vert, uv = mesh
+    co, loop_start, loop_vert, uv, normal, smooth = mesh
     ends = np.append(loop_start[1:], len(loop_vert))
     picked = np.nonzero(faces)[0]
     loops = np.concatenate([np.arange(loop_start[f], ends[f]) for f in picked])
@@ -137,8 +142,11 @@ def subset(mesh, name, faces):
     out.polygons.foreach_set("loop_start", np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32))
     out.polygons.foreach_set("loop_total", sizes.astype(np.int32))
     out.uv_layers.new(name="UVMap").data.foreach_set("uv", uv[loops].ravel())
+    for poly, value in zip(out.polygons, smooth[picked]):
+        poly.use_smooth = bool(value)
     out.update(calc_edges=True)
     out.validate()
+    out.normals_split_custom_set(normal[loops])
     ob = bpy.data.objects.new(name, out)
     bpy.context.scene.collection.objects.link(ob)
     print(f"  {name}: {int((sizes - 2).sum())} triangles", flush=True)

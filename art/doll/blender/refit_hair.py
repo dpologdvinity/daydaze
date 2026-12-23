@@ -564,8 +564,8 @@ def load(src, opts):
     """The model's kept meshes as world-space pieces, and its head's points.
 
     Each piece is (verts, faces, per-loop uvs or None, base-color texels or
-    None, is_cap, is_ref, normal-map texels or None); the import is removed
-    again afterwards."""
+    None, is_cap, is_ref, normal-map texels or None, original material or None,
+    authored per-loop normals or None); the import is removed again afterwards."""
     path = os.path.join(DOWNLOADS, src, opts.get("file", os.path.join("extracted", "scene.gltf")))
     if not os.path.isfile(path):
         raise FileNotFoundError(f"Hair source missing: {path}; run fetch_hair.sh and build_doll.py")
@@ -584,6 +584,7 @@ def load(src, opts):
             continue
         me = ob.data
         mw = ob.matrix_world
+        normal_matrix = (rot @ mw.to_3x3()).inverted().transposed()
         # a skinned model's vertices where its armature holds them
         posed = ob.evaluated_get(deps).to_mesh()
         co = np.array([(rot @ (mw @ v.co))[:] for v in posed.vertices])
@@ -598,6 +599,11 @@ def load(src, opts):
         if _matches(ob.name, opts.get("ref", ())):
             ref.append(co)
         uvs = np.array([lp.uv[:] for lp in me.uv_layers.active.data]) if me.uv_layers.active else None
+        normals = (
+            np.array([(normal_matrix @ corner.vector).normalized()[:] for corner in me.corner_normals])
+            if opts.get("cards")
+            else None
+        )
         # one piece per material, so a mesh's cards and cap stay apart
         for mi, mat in enumerate(me.materials or [None]):
             polys = [p for p in me.polygons if p.material_index == mi]
@@ -615,6 +621,11 @@ def load(src, opts):
                 faces = [[index[v] for v in p.vertices] for p in polys]
                 piece_co = co[used]
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
+            loop_normals = (
+                None
+                if normals is None
+                else np.concatenate([normals[p.loop_start : p.loop_start + p.loop_total] for p in polys])
+            )
             is_ref = _matches(ob.name, opts.get("ref", ()))
             img, nrm, cut = (None, None, True) if opts.get("flat") or opts.get("strands") or opts.get("cards") else _maps(mat)
             if not opts.get("textures"):
@@ -624,20 +635,20 @@ def load(src, opts):
                 opaque.add(id(img))
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
-            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm, mat if opts.get("original_maps") else None))
+            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm, mat if opts.get("original_maps") else None, loop_normals))
     images = {id(i): _pixels(i, None if opts.get("original_maps") else 1024) for p in pieces for i in (p[3], p[6]) if i is not None}
     for i in opaque:
         images[i][..., 3] = 1.0
     pieces = [
-        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)), material)
-        for co, f, uv, img, cap, whole, nrm, material in pieces
+        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)), material, normal)
+        for co, f, uv, img, cap, whole, nrm, material, normal in pieces
     ]
     # a normal map without a color map gets a plain white one to carry it
     # (one per normal map, so pieces sharing it share a material)
     white = {}
     pieces = [
-        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm, material)
-        for co, f, uv, px, cap, whole, nrm, material in pieces
+        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm, material, normal)
+        for co, f, uv, px, cap, whole, nrm, material, normal in pieces
     ]
     for ob in added:
         bpy.data.objects.remove(ob)
@@ -783,9 +794,9 @@ def build_style(ctx, sid, opts):
     hair = np.concatenate([p[0] for p in pieces])
     co_all = fit(ctx, hair, head if head is not None else hair, opts)
     materials, mat_of = [], {}
-    verts, faces, uvs, mat_idx, base = [], [], [], [], 0
+    verts, faces, uvs, normals, mat_idx, base = [], [], [], [], [], 0
     offset = 0
-    for n, (co, fs, uv, px, cap, whole, nrm, original_material) in enumerate(pieces):
+    for n, (co, fs, uv, px, cap, whole, nrm, original_material, authored_normals) in enumerate(pieces):
         count = len(co)
         fitted = co_all[offset : offset + count]
         offset += count
@@ -835,6 +846,8 @@ def build_style(ctx, sid, opts):
         faces += [[i + base for i in f] for f in fs]
         mat_idx += [mat_of[key]] * len(fs)
         uvs.append(uv if uv is not None else np.zeros((sum(len(f) for f in fs), 2)))
+        if authored_normals is not None:
+            normals.append(authored_normals)
         base += count
     co = np.concatenate(verts)
     if "bend" in opts:
@@ -884,6 +897,8 @@ def build_style(ctx, sid, opts):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.delete_loose(use_verts=True, use_edges=True, use_faces=False)
     bpy.ops.object.mode_set(mode="OBJECT")
+    if normals and len(np.concatenate(normals)) == len(ob.data.loops):
+        ob.data.normals_split_custom_set(np.concatenate(normals))
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if not tris:
         raise ValueError(f"hair {sid}: thinning left no faces")
