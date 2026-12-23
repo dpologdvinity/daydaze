@@ -24,6 +24,7 @@ import {
   type BodyKey,
 } from "../driving/bodies.ts";
 
+import { cargoDamage } from "./courier.ts";
 import { BODY_WHEELS } from "../driving/wheels.ts";
 import {
   impactDamage,
@@ -473,6 +474,7 @@ export type CrashReport = {
   energy: number;
   faultEnergy: number;
   witnesses: number;
+  cargoDamage: number;
 };
 
 /** Apply contacts against the live ambient fleet, keeping the strongest chargeable contact. */
@@ -485,6 +487,7 @@ export function crashWithTraffic(
   report.energy = 0;
   report.faultEnergy = 0;
   report.witnesses = 0;
+  report.cargoDamage = 0;
   for (const car of t.cars) {
     const c = car.crash;
     if (!c) continue;
@@ -510,6 +513,7 @@ export function crashWithTraffic(
     report.energy += energy;
     const nx = vx - player.vx;
     const nz = vz - player.vz;
+    report.cargoDamage += cargoDamage(Math.hypot(nx, nz));
     // Compare pre-impact speeds toward the contact along the impulse axis.
     if (!c.fault && vx * nx + vz * nz >= -(npcVx * nx + npcVz * nz)) {
       report.faultEnergy += energy;

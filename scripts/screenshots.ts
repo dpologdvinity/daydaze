@@ -2908,6 +2908,24 @@ const SHOTS: {
       "room=city&view=room&quality=low&time=12:00&at=-152,96&cam=-156,1.7,95,-152,7,104",
   },
   { name: "city-street", query: "room=city&view=full&time=12:00&at=45,11" },
+  {
+    name: "courier-gallery-phone",
+    query:
+      "room=city&view=room&quality=low&time=16:00&at=-114,-249&cam=-114,2.4,-250,-110,1.2,-248",
+    act: cityReady,
+  },
+  {
+    name: "courier-marina-phone",
+    query:
+      "room=city&view=room&quality=low&time=16:00&at=-124,248&cam=-124,2.4,249,-120,1.2,247",
+    act: cityReady,
+  },
+  {
+    name: "courier-marina-phone-ultra",
+    query:
+      "room=city&quality=ultra&view=room&time=16:00&at=-124,248&cam=-122.8,2.2,248.5,-120,1.3,247",
+    act: cityReady,
+  },
   // Fixed, human-scale compositions for the dream-city architecture review.
   ...[
     ["arrival", "12:00", "8,12", "-16,14,43,16,10,-25"],
@@ -5439,6 +5457,16 @@ const SHOTS: {
   lineupShot("doll-outer-dance", `wears=${OUTER_WEARS[0] ?? ""}`, "dance"),
   lineupShot("doll-outer-sit", `wears=${OUTER_WEARS[1] ?? ""}`, "sit"),
   lineupShot("doll-outer-men", `men=1&wears=${OUTER_WEARS[2] ?? ""}`, "pose"),
+  lineupShot(
+    "courier-jacket",
+    "wears=classic-tee~141018.cargo-pants~141018.courier-jacket~e8e2ff&studio=1&cam=0,1.15,2.5&target=0,1.1,0",
+    "body",
+  ),
+  lineupShot(
+    "courier-jacket-men",
+    "men=1&wears=classic-tee~141018.cargo-pants~141018.courier-jacket~e8e2ff&studio=1&cam=0,1.23,-2.5&target=0,1.18,0",
+    "men",
+  ),
   lineupShot("doll-tops-men", `men=1&wears=${TOP_WEARS[1] ?? ""}`, "pose"),
   ...BOTTOM_WEARS.map((wears, i) =>
     lineupShot(`doll-bottoms-${i + 1}`, `wears=${wears}`, "body"),
