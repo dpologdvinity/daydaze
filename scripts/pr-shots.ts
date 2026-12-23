@@ -834,6 +834,7 @@ const SHOT_HELPERS = [
   "trafficClose",
   "walkStrip",
   "wheelSheet",
+  "streetFoodShot",
 ] as const;
 
 /** Shot names defined in scripts/screenshots.ts. */

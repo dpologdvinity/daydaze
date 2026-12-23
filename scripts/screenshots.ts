@@ -66,6 +66,47 @@ const furnitureReady = async (page: Page) => {
     { timeout: 300_000 },
   );
 };
+/** Frame a street vendor after its actual instance is mounted. */
+function streetFoodShot(
+  name: string,
+  quality: "low" | "high",
+  at: string,
+  cam: string,
+  file = "",
+) {
+  return {
+    name,
+    query: `room=city&quality=${quality}&time=12:00&at=${at}&cam=${cam}`,
+    act: async (page: Page) => {
+      await furnitureReady(page);
+      await page.waitForFunction(
+        (model) => {
+          if (!model)
+            return (
+              document.querySelector("canvas")?.dataset.streetFood === "ready"
+            );
+          const dd: unknown = Reflect.get(window, "__dd");
+          if (!dd || typeof dd !== "object") return false;
+          const scene: unknown = Reflect.get(dd, "scene");
+          if (!scene || typeof scene !== "object") return false;
+          const children: unknown = Reflect.get(scene, "children");
+          return (
+            Array.isArray(children) &&
+            children.some(
+              (child: unknown) =>
+                !!child &&
+                typeof child === "object" &&
+                Reflect.get(child, "name") === model &&
+                Number(Reflect.get(child, "count")) > 0,
+            )
+          );
+        },
+        file && `meshy ${file}${quality === "low" ? "-lo" : ""}`,
+        { timeout: 300_000 },
+      );
+    },
+  };
+}
 /** Waits for the offshore fleet's models (Fleet sets data-fleet) and the first frames. */
 const fleetReady = async (page: Page) => {
   await page.waitForFunction(
@@ -3082,69 +3123,74 @@ const SHOTS: {
     query: "room=city&view=full&time=12:00&at=-36,9.5",
     act: furnitureReady,
   },
-  // The new city food vendors from sidewalk height, including the orderable
-  // downtown hot dog cart. Keep the low tier in view for the distance atlases.
-  ...(
-    [
-      ["street-food-hotdog", "-18,15.6", "-14,2.8,18.5,-18,1.3,13", ""],
-      [
-        "street-food-cart",
-        "202.7,-261.5",
-        "207,2.8,-260,202.7,1.2,-264.6",
-        "ny-hotdog-cart",
-      ],
-      [
-        "street-food-grill",
-        "71.5,12",
-        "79.5,2.8,14,74.6,1.2,12.1",
-        "avika-grill",
-      ],
-      [
-        "street-food-hotdog-van",
-        "-23,-11",
-        "-20,3,-13,-24.6,1.7,-8.7",
-        "hotdog-van",
-      ],
-      [
-        "street-food-icecream-van",
-        "55.5,231.4",
-        "52,3,235,57.3,1.7,231.4",
-        "icecream-van",
-      ],
-    ] as const
-  ).flatMap(([name, at, cam, file]) =>
-    (["low", "high"] as const).map((quality) => ({
-      name: quality === "low" ? name : `${name}-high`,
-      query: `room=city&quality=${quality}&time=12:00&at=${at}&cam=${cam}`,
-      act: async (page: Page) => {
-        await furnitureReady(page);
-        await page.waitForFunction(
-          (model) => {
-            if (!model)
-              return (
-                document.querySelector("canvas")?.dataset.streetFood === "ready"
-              );
-            const dd: unknown = Reflect.get(window, "__dd");
-            if (!dd || typeof dd !== "object") return false;
-            const scene: unknown = Reflect.get(dd, "scene");
-            if (!scene || typeof scene !== "object") return false;
-            const children: unknown = Reflect.get(scene, "children");
-            return (
-              Array.isArray(children) &&
-              children.some(
-                (child: unknown) =>
-                  !!child &&
-                  typeof child === "object" &&
-                  Reflect.get(child, "name") === model &&
-                  Number(Reflect.get(child, "count")) > 0,
-              )
-            );
-          },
-          file && `meshy ${file}${quality === "low" ? "-lo" : ""}`,
-          { timeout: 300_000 },
-        );
-      },
-    })),
+  // The imported vendor models at sidewalk height, at both graphics tiers.
+  streetFoodShot(
+    "street-food-hotdog",
+    "low",
+    "-18,15.6",
+    "-14,2.8,18.5,-18,1.3,13",
+  ),
+  streetFoodShot(
+    "street-food-hotdog-high",
+    "high",
+    "-18,15.6",
+    "-14,2.8,18.5,-18,1.3,13",
+  ),
+  streetFoodShot(
+    "street-food-cart",
+    "low",
+    "202.7,-261.5",
+    "207,2.8,-260,202.7,1.2,-264.6",
+    "ny-hotdog-cart",
+  ),
+  streetFoodShot(
+    "street-food-cart-high",
+    "high",
+    "202.7,-261.5",
+    "207,2.8,-260,202.7,1.2,-264.6",
+    "ny-hotdog-cart",
+  ),
+  streetFoodShot(
+    "street-food-grill",
+    "low",
+    "71.5,12",
+    "79.5,2.8,14,74.6,1.2,12.1",
+    "avika-grill",
+  ),
+  streetFoodShot(
+    "street-food-grill-high",
+    "high",
+    "71.5,12",
+    "79.5,2.8,14,74.6,1.2,12.1",
+    "avika-grill",
+  ),
+  streetFoodShot(
+    "street-food-hotdog-van",
+    "low",
+    "-23,-11",
+    "-20,3,-13,-24.6,1.7,-8.7",
+    "hotdog-van",
+  ),
+  streetFoodShot(
+    "street-food-hotdog-van-high",
+    "high",
+    "-23,-11",
+    "-20,3,-13,-24.6,1.7,-8.7",
+    "hotdog-van",
+  ),
+  streetFoodShot(
+    "street-food-icecream-van",
+    "low",
+    "55.5,231.4",
+    "52,3,235,57.3,1.7,231.4",
+    "icecream-van",
+  ),
+  streetFoodShot(
+    "street-food-icecream-van-high",
+    "high",
+    "55.5,231.4",
+    "52,3,235,57.3,1.7,231.4",
+    "icecream-van",
   ),
   // the parked sports car and cop car from the road, by day and at night:
   // wheels, glass and lamps of the downloaded bodies (trafficBodies.ts)

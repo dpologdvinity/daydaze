@@ -153,7 +153,20 @@ test("knownShots extracts helper-defined shots from scripts/screenshots.ts", () 
   assert.ok(shots.includes("car-wheels"));
   assert.ok(shots.includes("acid-peak"));
   assert.ok(shots.includes("trivia-night-scoreboard"));
+  assert.ok(shots.includes("street-food-icecream-van-high"));
   assert.ok(shots.length > 290);
+});
+
+test("the imported food vendor models select their dedicated street views", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/ny-hotdog-cart-lo.glb"], known),
+    ["street-food-cart", "street-food-cart-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/avika-grill.glb"], known),
+    ["street-food-grill", "street-food-grill-high"],
+  );
 });
 
 test("the shared order panel and the shift rules map to the pay-slip shot", () => {

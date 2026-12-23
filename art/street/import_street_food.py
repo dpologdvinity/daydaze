@@ -188,6 +188,10 @@ def build_distance(name, objects):
     # budget without destroying the atlas seams.
     if name == "icecream-van":
         reduce(objects, 3300, 24)
+    elif name == "ny-hotdog-cart":
+        # Keep the two thin umbrella poles as separate pieces through the
+        # reduction. Simplifying the joined cart deletes these supports.
+        reduce(objects, 1200, 20)
     atlas_material(objects)
     export(meshes(), OUTPUT / f"{name}-lo.glb")
 
@@ -195,7 +199,7 @@ def build_distance(name, objects):
 OUTPUT.mkdir(parents=True, exist_ok=True)
 for name, config in MODELS.items():
     if "--atlas-only" in sys.argv:
-        if "--ice-only" in sys.argv and name != "icecream-van":
+        if "--only" in sys.argv and name != sys.argv[sys.argv.index("--only") + 1]:
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=str(OUTPUT / f"{name}.glb"))
