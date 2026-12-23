@@ -2,7 +2,9 @@
 // a shared seed, and score exchange, kept in the cookOff store. A muted
 // player's invite, or one during a match, is turned down automatically.
 
+import { serviceIsOpen } from "../city/daylight.ts";
 import { encodeCook, parseCook, type CookMessage } from "../../game/cookOff.ts";
+import type { OnlineSession } from "../../net/client/OnlineSession.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./online.ts";
 import { peerCard } from "./peerCard.ts";
@@ -24,8 +26,12 @@ export const cookOff = createStore<{
   note: "",
 });
 
-const send = (to: string, m: CookMessage) =>
-  onlineSession()?.sendGame(to, encodeCook(m));
+type CookRelay = Pick<OnlineSession, "sendGame">;
+const send = (
+  to: string,
+  m: CookMessage,
+  session: CookRelay | null = onlineSession(),
+) => session?.sendGame(to, encodeCook(m));
 
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
@@ -40,7 +46,11 @@ export function listenForCookOffs(): () => void {
       if (!m) return;
       const s = cookOff.get();
       if (m.k === "cook-invite") {
-        if (peerCard.get().mutes.includes(from) || s.match) {
+        if (
+          peerCard.get().mutes.includes(from) ||
+          s.match ||
+          !serviceIsOpen("kamayan-hall")
+        ) {
           send(from, { k: "cook-stop" });
           return;
         }
@@ -83,9 +93,10 @@ export function listenForCookOffs(): () => void {
  * Invites a player to a cook-off with a fresh seed; marked asked only if the
  * message was sent.
  */
-export function askToCook(id: string, name: string) {
+export function askToCook(id: string, name: string, relay?: CookRelay) {
+  if (!serviceIsOpen("kamayan-hall")) return;
   const seed = Math.floor(Math.random() * 2 ** 31);
-  if (send(id, { k: "cook-invite", seed }))
+  if (send(id, { k: "cook-invite", seed }, relay))
     cookOff.set({ asked: { id, name, seed }, note: "" });
 }
 
@@ -93,15 +104,15 @@ export function askToCook(id: string, name: string) {
  * Answers the open cook-off invite: yes starts the match, no turns it down.
  * Does nothing without an invite.
  */
-export function answerCook(yes: boolean) {
+export function answerCook(yes: boolean, relay?: CookRelay) {
   const { invite } = cookOff.get();
   if (!invite) return;
-  if (!yes) {
-    send(invite.id, { k: "cook-stop" });
+  if (!yes || !serviceIsOpen("kamayan-hall")) {
+    send(invite.id, { k: "cook-stop" }, relay);
     cookOff.set({ invite: null });
     return;
   }
-  send(invite.id, { k: "cook-accept", seed: invite.seed });
+  send(invite.id, { k: "cook-accept", seed: invite.seed }, relay);
   cookOff.set({
     invite: null,
     note: "You're in. Head to Kamayan Hall's kitchen.",

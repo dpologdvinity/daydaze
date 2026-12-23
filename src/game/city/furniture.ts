@@ -37,6 +37,8 @@ export const FURNITURE_KINDS = [
   "basket",
   "blanket",
   "busstop",
+  "fare-kiosk",
+  "ticket-terminal",
   "sign-stop",
   "sign-noparking",
   "umbrella-red",
@@ -148,6 +150,8 @@ export const FURNITURE_RANGE: Record<
   court: [60, 130],
   bag: [22, 50],
   busstop: [60, 140],
+  "fare-kiosk": [35, 90],
+  "ticket-terminal": [35, 90],
   "sign-stop": [50, 110],
   "sign-noparking": [40, 90],
   // clutter.ts: the poles carry the lines to the plan's ground range (80 m
@@ -179,7 +183,8 @@ export const furnitureVisible = (
 /**
  * Near/far LOD split (meters from the player) for kinds with a decimated
  * `-lo.glb` far twin (art/street/build_lo.py). Beyond this distance on the
- * high tier—and everywhere on the low tier—the `-lo` twin is drawn instead.
+ * high tier the far twin is drawn. Low draws the far twin except for the
+ * small transit fixtures within arm’s reach.
  */
 export const FURNITURE_LOD: Partial<Record<FurnitureKind, number>> = {
   fireescape: 30,
@@ -197,6 +202,8 @@ export const FURNITURE_LOD: Partial<Record<FurnitureKind, number>> = {
   "ivy-arch": 28,
   hedge: 28,
   hydrant: 14,
+  "fare-kiosk": 30,
+  "ticket-terminal": 30,
 };
 
 export type FurnitureDetail = "near" | "far";
@@ -211,7 +218,10 @@ export function furnitureDetail(
   if (!furnitureVisible(kind, distance, low, overview)) return null;
   const near = FURNITURE_LOD[kind];
   if (near === undefined) return "near";
-  if (low) return "far";
+  if (low) {
+    const tinyMachine = kind === "fare-kiosk" || kind === "ticket-terminal";
+    return tinyMachine && !overview && distance <= 8 ? "near" : "far";
+  }
   return distance <= near * (overview ? OVERVIEW_RANGE_SCALE : 1)
     ? "near"
     : "far";
@@ -289,6 +299,8 @@ export const PAD_RADIUS: Partial<Record<FurnitureKind, number>> = {
   trafficlight: 0.85,
   "picnic-table": 1.95,
   busstop: 2.25,
+  "fare-kiosk": 0.85,
+  "ticket-terminal": 1.0,
   dumpster: 2.25,
   utilitypole: 0.85,
   trashbags: 0.85,

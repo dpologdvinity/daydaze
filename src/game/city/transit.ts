@@ -1,5 +1,6 @@
 // Line 1: a deterministic street loop. Timetable and poses share the same
 // arc-length path, so signs stay exact even after a tab sleeps or frames drop.
+import { hash2 } from "./hash.ts";
 import { streetLoop, type StreetPose } from "./streetLoop.ts";
 import type { Vec2 } from "../walk.ts";
 
@@ -26,6 +27,34 @@ export const BUS_STOPS: readonly {
     yaw: -Math.PI / 2,
   },
 ];
+
+/** Fare information fixtures stand behind the walking lane at each stop. The ticket terminals face along the sidewalk toward passengers. */
+export const TRANSIT_MACHINES: readonly {
+  kind: "fare-kiosk" | "ticket-terminal";
+  at: Vec2;
+  yaw: number;
+}[] = [
+  { kind: "fare-kiosk", at: [-27.5, 10.5], yaw: Math.PI },
+  { kind: "ticket-terminal", at: [72.5, -103.5], yaw: -Math.PI / 2 },
+  { kind: "fare-kiosk", at: [18.5, -265.5], yaw: 0 },
+  { kind: "ticket-terminal", at: [-72.5, -96.5], yaw: Math.PI / 2 },
+];
+export const TRANSIT_MACHINE_BLOCKERS: readonly (readonly Vec2[])[] =
+  TRANSIT_MACHINES.map(({ kind, at, yaw }) => {
+    // Bounds match the normalized full-size models, rotated about their bases.
+    const width = kind === "fare-kiosk" ? 0.47 : 0.62;
+    const depth = kind === "fare-kiosk" ? 0.28 : 0.43;
+    const corners: readonly Vec2[] = [
+      [-width, -depth],
+      [width, -depth],
+      [width, depth],
+      [-width, depth],
+    ];
+    return corners.map(([x, z]): Vec2 => [
+      at[0] + x * Math.cos(yaw) + z * Math.sin(yaw),
+      at[1] - x * Math.sin(yaw) + z * Math.cos(yaw),
+    ]);
+  });
 
 // Rounded junctions stay on the streets; all allocation happens at module load.
 const corners: readonly Vec2[][] = [
@@ -98,4 +127,26 @@ export function canBoard(
 }
 export function canGetOff(bus: BusPose): boolean {
   return bus.stop >= 0;
+}
+
+/** Whether a rider appears on a particular bus arrival, keeping two slots per stop. */
+export function busRiderScheduled(
+  cycle: number,
+  stop: number,
+  leaving: boolean,
+  hour: number,
+): boolean {
+  const morning = hour >= 7 && hour < 10;
+  const evening = hour >= 16 && hour < 19;
+  const workStop = stop === 0 || stop === 2;
+  const favored = leaving === (morning ? workStop : !workStop);
+  const probability =
+    morning || evening
+      ? favored
+        ? 1
+        : 0.65
+      : hour >= 2 && hour < 6
+        ? 0.12
+        : 0.45;
+  return hash2(cycle, 224 + stop * 2 + Number(leaving)) < probability;
 }
