@@ -720,6 +720,42 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["street-food-icecream-van", "street-food-icecream-van-high"],
   ],
   [
+    /^public\/models\/meshy\/street\/coffee-cart(?:-lo)?\.glb$/,
+    ["street-food-coffee", "street-food-coffee-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/simit-cart(?:-lo)?\.glb$/,
+    ["street-food-simit", "street-food-simit-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/kokorec-cart(?:-lo)?\.glb$/,
+    ["street-food-kokorec", "street-food-kokorec-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vietnam-drinks-cart(?:-lo)?\.glb$/,
+    ["street-food-vietnam", "street-food-vietnam-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/popcorn-vendor(?:-lo)?\.glb$/,
+    ["street-food-popcorn", "street-food-popcorn-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-1-a\.glb$/,
+    ["street-food-coffee", "street-food-coffee-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-1-b\.glb$/,
+    ["street-food-vietnam", "street-food-vietnam-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-2-a\.glb$/,
+    ["street-food-kokorec", "street-food-kokorec-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-2-b\.glb$/,
+    ["street-food-popcorn", "street-food-popcorn-high"],
+  ],
+  [
     /^public\/models\/meshy\/street\//,
     ["little-manila-market-street", "city-sidewalk", "city-day"],
   ],

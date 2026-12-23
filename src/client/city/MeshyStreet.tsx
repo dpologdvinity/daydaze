@@ -1,4 +1,4 @@
-// Hero street props generated with Meshy for the real city (public/models/
+// Street props generated with Meshy or downloaded from Sketchfab (public/models/
 // meshy/street/, see art/meshy/meshy-tasks.json): cobra-head street lights
 // along the avenues, mast-arm signals and litter baskets at every crossing,
 // newsstands, bus shelters, hot dog carts and sidewalk sheds at a share of
@@ -7,9 +7,10 @@
 // y=0, centered, scaled to its real height) and drawn as instanced parts.
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { partsOf } from "./CityFurniture.tsx";
+import { disposeInstanced } from "./dispose.ts";
 import { useDetail } from "../world/quality.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import {
@@ -90,24 +91,33 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
     : reach !== Infinity
       ? Math.min(RANGE_CAPACITY, Math.max(1, source.length))
       : Math.max(1, source.length);
+  const draw = (file: string, spots: readonly Spot[]) => {
+    if (prop.stream && spots.length === 0) return null;
+    const instances = (
+      <Instances prop={prop} file={file} spots={spots} capacity={capacity} />
+    );
+    if (!prop.stream) return instances;
+    const fallback =
+      twinned && file === prop.file ? (
+        <Suspense fallback={null}>
+          <Instances
+            prop={prop}
+            file={`${prop.file}-lo`}
+            spots={spots}
+            capacity={capacity}
+          />
+        </Suspense>
+      ) : null;
+    return (
+      <AssetSlot key={file} fallback={fallback}>
+        {instances}
+      </AssetSlot>
+    );
+  };
   return (
     <>
-      {!(low && twinned) && (
-        <Instances
-          prop={prop}
-          file={prop.file}
-          spots={full}
-          capacity={capacity}
-        />
-      )}
-      {twinned && (
-        <Instances
-          prop={prop}
-          file={`${prop.file}-lo`}
-          spots={twin}
-          capacity={capacity}
-        />
-      )}
+      {!(low && twinned) && draw(prop.file, full)}
+      {twinned && draw(`${prop.file}-lo`, twin)}
     </>
   );
 }
@@ -128,7 +138,12 @@ function Instances({
   const gltf = useGLTF(`${prop.dir ?? DIR}/${file}.glb`);
   const meshes = useMemo(() => {
     // normalize: real height, base on the ground, centered on its footprint
-    const box = new THREE.Box3().setFromObject(gltf.scene);
+    // Imported street vendors can retain rotated source nodes. Measure their
+    // actual vertices so their close and distance models keep the same scale.
+    const box = new THREE.Box3().setFromObject(
+      gltf.scene,
+      prop.stream === true,
+    );
     const size = new THREE.Vector3();
     box.getSize(size);
     const k = prop.height / Math.max(1e-3, size.y);
@@ -182,10 +197,8 @@ function Instances({
   useEffect(() => {
     for (const mesh of meshes) scene.add(mesh);
     return () => {
-      for (const mesh of meshes) {
-        scene.remove(mesh);
-        mesh.dispose();
-      }
+      for (const mesh of meshes) scene.remove(mesh);
+      disposeInstanced(meshes, true);
     };
   }, [meshes, scene]);
   return null;
@@ -209,6 +222,7 @@ export function MeshyStreet({ player }: { player: Player }) {
 }
 
 for (const p of PROPS) {
-  useGLTF.preload(`${p.dir ?? DIR}/${p.file}.glb`);
+  if (!p.stream || !MESHY_TWINS.has(p.file))
+    useGLTF.preload(`${p.dir ?? DIR}/${p.file}.glb`);
   if (MESHY_TWINS.has(p.file)) useGLTF.preload(`${DIR}/${p.file}-lo.glb`);
 }

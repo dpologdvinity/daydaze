@@ -132,7 +132,7 @@ export function playStepFile(ground: string): boolean {
 }
 
 /** Looped vehicle files, started and shaped by setLoop. */
-export type LoopId = "car-engine" | "tire-hum" | "bus-engine";
+export type LoopId = "car-engine" | "tire-hum" | "bus-engine" | "street-grill";
 const loops = new Map<
   LoopId,
   { source: AudioBufferSourceNode; gain: GainNode }

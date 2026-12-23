@@ -10,20 +10,31 @@ const models = [
   ["avika-grill", 3.4, 1.3, 3, "vendor-table"],
   ["hotdog-van", 2.6, 4.7, 3, "food-truck"],
   ["icecream-van", 2, 4.3, 3, "food-truck"],
+  ["kokorec-cart", 1.85, 1.45, 3, null],
+  ["vietnam-drinks-cart", 1.55, 0.8, 3, null],
+  ["simit-cart", 0.8, 1.5, 3, null],
+  ["coffee-cart", 1.25, 3.3, 3, null],
+  ["popcorn-vendor", 0.95, 0.7, 3, null],
+  ["menu-board-1-a", 0.45, 0.35, 3, null],
+  ["menu-board-1-b", 0.45, 0.35, 2, null],
+  ["menu-board-2-a", 0.45, 0.35, 2, null],
+  ["menu-board-2-b", 0.45, 0.35, 2, null],
 ] as const;
 
 for (const [file, width, depth, count, oldFile] of models) {
-  test(`${file} has ${count} clear street placements without duplicate old props`, () => {
+  test(`${file} has ${count} clear street placements`, () => {
     const prop = STREET_PROPS.find((p) => p.file === file);
     const old = STREET_PROPS.find((p) => p.file === oldFile);
     assert.ok(prop);
-    assert.ok(old);
     assert.equal(prop.spots.length, count);
     for (const spot of prop.spots) {
-      assert.ok(
-        old.spots.every((s) => Math.hypot(spot.x - s.x, spot.z - s.z) > 4),
-        "the new vendor replaces the old prop at this location",
-      );
+      if (oldFile) {
+        assert.ok(old);
+        assert.ok(
+          old.spots.every((s) => Math.hypot(spot.x - s.x, spot.z - s.z) > 4),
+          "the new vendor replaces the old prop at this location",
+        );
+      }
       for (const x of [-width / 2, 0, width / 2]) {
         for (const z of [-depth / 2, 0, depth / 2]) {
           const cos = Math.cos(spot.yaw);

@@ -15,6 +15,30 @@ export const CREDITS: readonly {
     title: "Audio",
     entries: [
       {
+        title: "FOODCook_Meat Sizzle High 01_KVV AUDIO_FREE",
+        author: "KVV_Audio",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/KVV_Audio/sounds/792921/",
+        usedFor:
+          "Localized street-food grill ambience. Level-matched and encoded for playback.",
+      },
+      {
+        title: "Steaming Milk (Medium)",
+        author: "sokworks",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/sokworks/sounds/868480/",
+        usedFor:
+          "Occasional espresso steam at the street coffee carts. Level-matched and encoded for playback.",
+      },
+      {
+        title: "popcorn_popping_sfx.mp3",
+        author: "Jkkarr2020",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Jkkarr2020/sounds/652638/",
+        usedFor:
+          "Occasional popping corn at the street popcorn carts. Trimmed, level-matched and encoded for playback.",
+      },
+      {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
         license: "Per ElevenLabs terms for paid plans",
@@ -140,6 +164,62 @@ export const CREDITS: readonly {
   {
     title: "3D models",
     entries: [
+      {
+        title: "Street Food Vendor Challenge - Kokorec",
+        author: "Berk Gedik",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/street-food-vendor-challenge-kokorec-141db37d07fc4ccba84ab5f38a8181b5",
+        usedFor:
+          "Turkish grill carts beside city sidewalks. Original close geometry retained and distance model simplified (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "STREET SOFT DRINK VIETNAM - xe bán nước Việt Nam",
+        author: "minchou19",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bb36c67963b340168f8d4ab9c194ed5e",
+        usedFor:
+          "Vietnamese drinks carts along city streets and the boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Simitçi - Street Vendor Car",
+        author: "paraverun",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/simitci-street-vendor-car-f1c3d0d283aa4472b411853bab7d8a78",
+        usedFor:
+          "Small bread carts along city sidewalks and the boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Coffee Cart",
+        author: "Outlier Spa",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/coffee-cart-1a97f872c1ac4a83a0132cd749d0b2a8",
+        usedFor:
+          "Coffee vendor carts with street seating, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Popcorn Cart_T_1",
+        author: "Rosie Vo (rosieov)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/popcorn-cart-t-1-60f3f55a1d214770a1e5a94a2d07936c",
+        usedFor:
+          "Popcorn carts along the city streets and beach boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Chalkboard_sign_V1",
+        author: "clon6767",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/chalkboard-sign-v1-d989e2cf9a0744cb8bcb90c2560bb409",
+        usedFor:
+          "Two individual wooden menu boards from the source set, split and optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Chalkboard_sign_V2",
+        author: "clon6767",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/chalkboard-sign-v2-cfb2f8f5d5a44ba5897302acf142ebf4",
+        usedFor:
+          "Two individual menu boards from the source set, split and optimized (art/street/pack_street_food_extras.py).",
+      },
       {
         title: "New York Hot Dog Cart",
         author: "Outlier Spa",
