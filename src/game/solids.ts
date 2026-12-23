@@ -3,7 +3,7 @@
 // auto-sit detection, and unstick recovery. No React or three.js.
 
 import { BODY_RADIUS } from "./areaTypes.ts";
-import { nearestPointOnPolygon, pointInPolygon, type Vec2 } from "./walk.ts";
+import { nearestPointOnPolygon, type Vec2 } from "./walk.ts";
 
 /** Maximum height in meters the player steps up automatically. */
 export const KNEE_HEIGHT = 0.5;
@@ -97,12 +97,60 @@ type SolidIndex = {
 };
 const indexes = new WeakMap<readonly SolidVolume[], SolidIndex>();
 
+const EDGE_EPS_SQ = 1e-18;
+
 // Module-private scratch state so hot-path queries avoid allocations.
 const _mtv: MtvResult = { x: 0, z: 0, depth: 0 };
 const _pt: [number, number] = [0, 0];
+let _bestX = 0;
+let _bestZ = 0;
 const _nearby: SolidVolume[] = [];
 const _headroom: SolidVolume[] = [];
 const _aabb = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 };
+
+/** Writes nearest point on `pts` into `_bestX`/`_bestZ` and returns whether `(px, pz)` is inside or on an edge. Zero allocations. */
+function nearestAndInsidePolygon(
+  pts: readonly Vec2[],
+  px: number,
+  pz: number,
+): boolean {
+  let bestX = pts[0][0];
+  let bestZ = pts[0][1];
+  let bestSq = Infinity;
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const ax = pts[j][0];
+    const az = pts[j][1];
+    const bx = pts[i][0];
+    const bz = pts[i][1];
+
+    const sdx = bx - ax;
+    const sdz = bz - az;
+    const lenSq = sdx * sdx + sdz * sdz;
+    let cx = ax;
+    let cz = az;
+    if (lenSq > 0) {
+      const t = clamp(((px - ax) * sdx + (pz - az) * sdz) / lenSq, 0, 1);
+      cx = ax + t * sdx;
+      cz = az + t * sdz;
+    }
+    const dx = cx - px;
+    const dz = cz - pz;
+    const sq = dx * dx + dz * dz;
+    if (sq < bestSq) {
+      bestSq = sq;
+      bestX = cx;
+      bestZ = cz;
+    }
+
+    if (bz > pz !== az > pz && px < ((ax - bx) * (pz - bz)) / (az - bz) + bx) {
+      inside = !inside;
+    }
+  }
+  _bestX = bestX;
+  _bestZ = bestZ;
+  return inside || bestSq <= EDGE_EPS_SQ;
+}
 
 function bucketKey(ix: number, iz: number): number {
   return ix * 1_000_003 + iz;
@@ -346,12 +394,9 @@ export function circleVsSolidMtv(
 
   const pts = shape.points;
   if (pts.length === 0) return false;
-  _pt[0] = cx;
-  _pt[1] = cz;
-  const nearest = nearestPointOnPolygon(pts, _pt);
-  const inside = pointInPolygon(pts, _pt);
-  const dx = cx - nearest[0];
-  const dz = cz - nearest[1];
+  const inside = nearestAndInsidePolygon(pts, cx, cz);
+  const dx = cx - _bestX;
+  const dz = cz - _bestZ;
   const distSq = dx * dx + dz * dz;
   if (!inside && distSq >= r * r) return false;
   if (distSq < DIST_SQ_EPS) {
@@ -594,18 +639,8 @@ export function autoSitCandidate(
     if (Math.abs(feetY - solid.baseY) > SEAT_VERTICAL_TOLERANCE) continue;
     if (!circleVsSolidMtv(x, z, radius, solid, _mtv)) continue;
 
-    const [cx, cz] = shapeCenter(solid.shape);
-    let vx = x - cx;
-    let vz = z - cz;
-    const len = Math.hypot(vx, vz);
-    if (len > EPS) {
-      vx /= len;
-      vz /= len;
-    } else {
-      vx = _mtv.x;
-      vz = _mtv.z;
-    }
-    const dot = vx * solid.seatFacing[0] + vz * solid.seatFacing[1];
+    // Use the outward contact normal so long benches/sofas still match near either end.
+    const dot = _mtv.x * solid.seatFacing[0] + _mtv.z * solid.seatFacing[1];
     if (dot <= SEAT_FRONT_DOT) continue;
 
     if (_mtv.depth > bestDepth) {

@@ -301,6 +301,38 @@ describe("autoSitCandidate", () => {
     );
   });
 
+  it("matches approaching either front end of a long 5 m bench while rejecting back and sides", () => {
+    const longBench = boxSolid("long-bench", 0, 0, 2.5, 0.35, {
+      baseY: 0,
+      topY: 0.48,
+      role: "seat",
+      seatId: "long-bench-1",
+      seatFacing: [0, 1],
+    });
+    // Near left and right front ends (center-to-player dot would be < 0.35)
+    assert.equal(
+      autoSitCandidate([longBench], -2.2, 0.55, 0, BODY_RADIUS, null, 0)?.id,
+      "long-bench",
+    );
+    assert.equal(
+      autoSitCandidate([longBench], 2.2, 0.55, 0, BODY_RADIUS, null, 0)?.id,
+      "long-bench",
+    );
+    // Back face near end and side ends reject
+    assert.equal(
+      autoSitCandidate([longBench], -2.2, -0.55, 0, BODY_RADIUS, null, 0),
+      null,
+    );
+    assert.equal(
+      autoSitCandidate([longBench], -2.7, 0, 0, BODY_RADIUS, null, 0),
+      null,
+    );
+    assert.equal(
+      autoSitCandidate([longBench], 2.7, 0, 0, BODY_RADIUS, null, 0),
+      null,
+    );
+  });
+
   it("rejects during seat exit cooldown or when occupied", () => {
     assert.equal(
       autoSitCandidate([bench], 0, 0.55, 0, BODY_RADIUS, "bench-1", 0.3),
