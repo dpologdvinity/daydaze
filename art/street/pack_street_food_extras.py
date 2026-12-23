@@ -122,11 +122,24 @@ with TemporaryDirectory(prefix="daydaze-street-food-") as directory:
         near = DEST / f"{name}.glb"
         far = DEST / f"{name}-lo.glb"
         if "--high-only" not in sys.argv:
-            if not ("--resume" in sys.argv and near.exists()):
-                optimize(source, name, near_ratio, 0.02, 512)
-            if not ("--resume" in sys.argv and far.exists()):
-                optimize(near, f"{name}-lo", far_ratio / near_ratio, 0.2, 256)
-            reduce_lod(far, temp)
+            if name == "vietnam-drinks-cart":
+                if not ("--resume" in sys.argv and far.exists()):
+                    # Generic permissive simplification collapses the solid
+                    # panels and glass of this particular source mesh.
+                    reduced = temp / "vietnam-distance.glb"
+                    subprocess.run([
+                        "blender", "-b", "-t", "2", "--factory-startup",
+                        "--python-exit-code", "1", "--python",
+                        str(ROOT / "art/street/decimate_drinks_cart.py"), "--",
+                        str(source), str(reduced),
+                    ], check=True, cwd=ROOT)
+                    optimize(reduced, f"{name}-lo", 1, 0.001, 256)
+            else:
+                if not ("--resume" in sys.argv and near.exists()):
+                    optimize(source, name, near_ratio, 0.02, 512)
+                if not ("--resume" in sys.argv and far.exists()):
+                    optimize(near, f"{name}-lo", far_ratio / near_ratio, 0.2, 256)
+                reduce_lod(far, temp)
         if "--low-only" not in sys.argv:
             # Preserve the author's complete geometry and higher resolution
             # color, normal and metal/roughness maps in close views.

@@ -137,7 +137,7 @@ export const MODEL_COST: Readonly<
   "meshy/street/hotdog-van-lo": { tris: 1530, parts: 2 },
   "meshy/street/icecream-van-lo": { tris: 1008, parts: 1 },
   "meshy/street/kokorec-cart-lo": { tris: 1271, parts: 6 },
-  "meshy/street/vietnam-drinks-cart-lo": { tris: 1304, parts: 4 },
+  "meshy/street/vietnam-drinks-cart-lo": { tris: 1700, parts: 4 },
   "meshy/street/simit-cart-lo": { tris: 1318, parts: 1 },
   "meshy/street/coffee-cart-lo": { tris: 1295, parts: 6 },
   "meshy/street/popcorn-vendor-lo": { tris: 957, parts: 2 },
