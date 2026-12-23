@@ -510,9 +510,12 @@ def set_source_luminance(material, pixels):
     sample = pixels[::4, ::4]
     rgb = sample[..., :3]
     linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
-    luminance = linear @ np.array([0.2126, 0.7152, 0.0722], np.float32)
     alpha = sample[..., 3]
-    material["hair_source_luminance"] = max(float((luminance * alpha).sum() / max(alpha.sum(), 1)), 0.001)
+    mean = (linear * alpha[..., None]).sum(axis=(0, 1)) / max(alpha.sum(), 1)
+    material["hair_source_luminance"] = max(float(mean @ np.array([0.2126, 0.7152, 0.0722])), 0.001)
+    srgb = np.where(mean <= 0.0031308, 12.92 * mean, 1.055 * mean ** (1 / 2.4) - 0.055)
+    material["hair_source_color"] = "#" + "".join(f"{v:02x}" for v in np.rint(255 * np.clip(srgb, 0, 1)).astype(int))
+
 
 
 def _matches(name, fragments):

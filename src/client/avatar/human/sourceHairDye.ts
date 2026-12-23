@@ -7,7 +7,8 @@ export function dyeSourceHair(material: MeshStandardMaterial, color: string) {
   if (material.map) material.map.anisotropy = 8;
   // MakeHuman's alpha-to-coverage cards keep their soft edge without sorting
   // every overlapping lock. Imported glTF materials keep their own alpha mode.
-  if (material.userData.hair_source_coverage === true) {
+  const coverage: unknown = material.userData.hair_source_coverage;
+  if (coverage === true) {
     material.transparent = false;
     material.depthWrite = true;
     material.alphaTest = 0.3;

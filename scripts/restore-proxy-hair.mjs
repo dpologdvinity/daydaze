@@ -53,20 +53,32 @@ const linear = (byte) => {
   const c = byte / 255;
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 };
-let light = 0;
+const linearBytes = Array.from({ length: 256 }, (_, byte) => linear(byte));
+const rgb = [0, 0, 0];
 let weight = 0;
 let cutout = false;
 for (let i = 0; i < rgba.length; i += 4) {
   const alpha = rgba[i + 3] / 255;
-  light +=
-    alpha *
-    (0.2126 * linear(rgba[i]) +
-      0.7152 * linear(rgba[i + 1]) +
-      0.0722 * linear(rgba[i + 2]));
+  for (let c = 0; c < 3; c++) rgb[c] += alpha * linearBytes[rgba[i + c]];
   weight += alpha;
   cutout ||= alpha < 0.99;
 }
-const mean = Math.max(light / Math.max(weight, 1), 0.001);
+const average = rgb.map((sum) => sum / Math.max(weight, 1));
+const mean = Math.max(
+  average[0] * 0.2126 + average[1] * 0.7152 + average[2] * 0.0722,
+  0.001,
+);
+const sourceColor =
+  "#" +
+  average
+    .map((c) =>
+      Math.round(
+        255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055),
+      )
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("");
 
 for (const file of files) {
   const input = readFileSync(file);
@@ -98,6 +110,22 @@ for (const file of files) {
   const pieces = [bin];
   let length = bin.length;
   const insert = (map) => {
+    // Reuse identical embedded images, including on repeat runs.
+    const existing = json.textures.findIndex((texture) => {
+      const image = json.images[texture.source];
+      if (!image || image.name !== map.name) return false;
+      const view = json.bufferViews[image.bufferView];
+      return (
+        view.buffer === 0 &&
+        bin
+          .subarray(
+            view.byteOffset ?? 0,
+            (view.byteOffset ?? 0) + view.byteLength,
+          )
+          .equals(map.bytes)
+      );
+    });
+    if (existing >= 0) return existing;
     const padding = (4 - (length % 4)) % 4;
     pieces.push(Buffer.alloc(padding), map.bytes);
     length += padding;
@@ -130,7 +158,11 @@ for (const file of files) {
     name: `hair_original_${style}`,
     alphaMode: cutout ? "BLEND" : "OPAQUE",
     doubleSided: true,
-    extras: { hair_source_luminance: mean, hair_source_coverage: cutout },
+    extras: {
+      hair_source_luminance: mean,
+      hair_source_coverage: cutout,
+      hair_source_color: sourceColor,
+    },
     pbrMetallicRoughness: {
       baseColorTexture: { index: insert(diffuse) },
       metallicFactor: 0,

@@ -1450,9 +1450,9 @@ function buildPart(
       if (isSkinnedMesh(o)) meshes.push(o);
     });
     const sourceColor = meshes
-      .map((mesh) =>
+      .map((mesh): unknown =>
         mesh.material instanceof THREE.MeshStandardMaterial
-          ? (mesh.material.userData.hair_source_color as unknown)
+          ? mesh.material.userData.hair_source_color
           : undefined,
       )
       .find(

@@ -523,6 +523,7 @@ def proxy_source_material(style, path):
     alpha = bool((pixels[..., 3] < 0.99).any())
     mat = proxies.textured(f"hair_original_{style}", image, alpha=alpha)
     refit_hair.set_source_luminance(mat, pixels)
+    mat["hair_source_coverage"] = bool(alpha)
     tree = mat.node_tree
     bsdf = tree.nodes["Principled BSDF"]
     bsdf.inputs["Metallic"].default_value = 0.0
