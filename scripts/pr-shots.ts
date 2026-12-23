@@ -68,6 +68,9 @@ function toKebab(stem: string): string {
 export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
   "ApartmentPanel.tsx": [
+    "apartment-grow",
+    "apartment-grow-close",
+    "apartment-grow-high",
     "apartment",
     "apartment-cooking-high",
     "apartment-cooking-low",
@@ -94,7 +97,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "Dressing.tsx": ["closet-mirror", "closet-wardrobe"],
   "EventCalendar.tsx": ["event-calendar"],
   "FoodHud.tsx": ["hungry-hud"],
-  "FurnitureShelf.tsx": ["thrift-temple"],
+  "FurnitureShelf.tsx": ["thrift-closed", "thrift-temple"],
   "MoodSwitch.tsx": ["hud-venue-nav", "hud-mobile-dance"],
   "GameMenu.tsx": [
     "menu-ladders",
@@ -694,6 +697,22 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["apartment-cooking-high", "apartment-cooking-low"],
   ],
   [
+    /^public\/models\/home-grow\/cannabis-mature-hq\.glb$/,
+    ["apartment-grow-high", "apartment-grow-close"],
+  ],
+  [
+    /^public\/models\/home-grow\/cannabis-young\.glb$/,
+    ["apartment-grow-close", "apartment-grow"],
+  ],
+  [
+    /^public\/models\/home-grow\//,
+    ["apartment-grow", "apartment-grow-close", "apartment-grow-high"],
+  ],
+  [
+    /^src\/client\/rooms\/apartmentbuild\/(?:Grow|growClock)/,
+    ["apartment-grow", "apartment-grow-close", "apartment-grow-high"],
+  ],
+  [
     /^public\/models\/home\//,
     ["apartment", "apartment-furnished", "apartment-lit"],
   ],
@@ -732,6 +751,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^public\/models\/showroom\//,
     ["dealership", "dealership-saloon", "dealership-concept"],
+  ],
+  [/^public\/models\/street\/fare-kiosk(?:-lo)?\.glb$/, "transit-kiosk-close"],
+  [
+    /^public\/models\/street\/ticket-terminal(?:-lo)?\.glb$/,
+    "transit-terminal-close",
   ],
   [
     /^public\/models\/(?:street|vendors|props|suburbia|yards|city-dream|nature|seasons|shops|food)\//,
@@ -830,6 +854,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/rooms\/shared\/RealTrees\.tsx$/, ["city-park", "forest"]],
   [
+    /^src\/client\/rooms\/shared\/game3d\/workClip\.ts$/,
+    ["garden", "farm", "apartment-grow"],
+  ],
+  [
     /^src\/client\/rooms\/shared\/game3d\//,
     ["minigame-from-world", "bowling", "arcade-bar"],
   ],
@@ -843,6 +871,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
 const SHOT_HELPERS = [
   "actionStrip",
   "firefightStrip",
+  "growShot",
   "homeShot",
   "inviteShot",
   "jeepneyRoll",
