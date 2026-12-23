@@ -19,3 +19,6 @@ Original WAV recordings downloaded by the owner for Daydaze issue #1394. Files a
 | `540398__bikesnbassboi__bus-engine-idling.wav` | bikesnbassboi | CC0 | [Freesound](https://freesound.org/people/bikesnbassboi/sounds/540398/) |
 | `797662__henkonen__bus-ride.wav` | HenKonen | CC0 | [Freesound](https://freesound.org/people/HenKonen/sounds/797662/) |
 | `849935__kayaker25__urbanmarket2.wav` | kayaker25 | CC0 | [Freesound](https://freesound.org/people/kayaker25/sounds/849935/) |
+| `324248__permagnuslindborg__card-reject-alarm.wav` | PerMagnusLindborg | CC0 | [Freesound](https://freesound.org/people/PerMagnusLindborg/sounds/324248/) |
+| `561347__samsterbirdies__beep.wav` | SamsterBirdies | CC0 | [Freesound](https://freesound.org/people/SamsterBirdies/sounds/561347/) |
+| `803765__mihacappy__busdoorwarning.wav` | Mihacappy | CC0 | [Freesound](https://freesound.org/people/Mihacappy/sounds/803765/) |
