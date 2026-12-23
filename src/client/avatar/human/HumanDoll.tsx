@@ -159,6 +159,7 @@ import { isDollReady } from "./dollReady.ts";
 import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
 import { hairDye } from "./hairDye.ts";
 import { keptNormal, type KeptNormal } from "./hairNormal.ts";
+import { dyeSourceHair } from "./sourceHairDye.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -1448,6 +1449,16 @@ function buildPart(
     scene.traverse((o) => {
       if (isSkinnedMesh(o)) meshes.push(o);
     });
+    const sourceColor = meshes
+      .map((mesh): unknown =>
+        mesh.material instanceof THREE.MeshStandardMaterial
+          ? mesh.material.userData.hair_source_color
+          : undefined,
+      )
+      .find(
+        (value): value is string =>
+          typeof value === "string" && /^#[0-9a-f]{6}$/.test(value),
+      );
     const group = new THREE.Group();
     const materials: THREE.Material[] = [];
     let lift = 0;
@@ -1470,6 +1481,7 @@ function buildPart(
         src.material instanceof THREE.MeshStandardMaterial
           ? src.material
           : null;
+      const sourceHair = old?.name.startsWith("hair_original_");
       const hasShade = Boolean(src.geometry.getAttribute("color"));
       // a pack style's scalp cap is its own material (pack_hair.py): its
       // polygons are big and its UVs arbitrary, so strand shine on it
@@ -1483,6 +1495,7 @@ function buildPart(
       const g = src.geometry;
       if (
         tint.kind === "hair" &&
+        !sourceHair &&
         strands &&
         cutout &&
         old?.map &&
@@ -1512,37 +1525,48 @@ function buildPart(
       const hardware = HARDWARE[old?.name ?? ""];
       const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
       const mat =
-        tint.kind === "hair"
-          ? hairMaterial(
-              tint.color,
-              old?.map ?? null,
-              hasShade,
-              rich,
-              cutout,
-              strands,
-              keptNormal(old),
-            )
-          : hardware
-            ? new THREE.MeshStandardMaterial(hardware)
-            : new THREE.MeshStandardMaterial({
-                map: old?.map ?? null,
-                color: tint.kind === "keep" ? "#ffffff" : tint.color,
-                roughness: tint.kind === "gloss" ? 0.22 : 0.8,
-                ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
-                ...(tint.kind === "cloth" && maps
-                  ? fabricLook(maps)
-                  : undefined),
-                ...(tint.kind === "sheer"
-                  ? { transparent: true, opacity: 0.4, depthWrite: false }
-                  : undefined),
-                ...(tint.kind === "fishnet"
-                  ? {
-                      alphaMap: tint.alphaMap ?? null,
-                      alphaTest: 0.35,
-                      alphaToCoverage: true,
-                    }
-                  : undefined),
-              });
+        tint.kind === "hair" && old && sourceHair
+          ? old.clone()
+          : tint.kind === "hair"
+            ? hairMaterial(
+                tint.color === "original" && sourceColor
+                  ? sourceColor
+                  : tint.color,
+                old?.map ?? null,
+                hasShade,
+                rich,
+                cutout,
+                strands,
+                keptNormal(old),
+              )
+            : hardware
+              ? new THREE.MeshStandardMaterial(hardware)
+              : new THREE.MeshStandardMaterial({
+                  map: old?.map ?? null,
+                  color: tint.kind === "keep" ? "#ffffff" : tint.color,
+                  roughness: tint.kind === "gloss" ? 0.22 : 0.8,
+                  ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
+                  ...(tint.kind === "cloth" && maps
+                    ? fabricLook(maps)
+                    : undefined),
+                  ...(tint.kind === "sheer"
+                    ? { transparent: true, opacity: 0.4, depthWrite: false }
+                    : undefined),
+                  ...(tint.kind === "fishnet"
+                    ? {
+                        alphaMap: tint.alphaMap ?? null,
+                        alphaTest: 0.35,
+                        alphaToCoverage: true,
+                      }
+                    : undefined),
+                });
+      if (
+        tint.kind === "hair" &&
+        sourceHair &&
+        mat instanceof THREE.MeshStandardMaterial
+      ) {
+        dyeSourceHair(mat, tint.color);
+      }
       if (maps && mat instanceof THREE.MeshStandardMaterial && !hardware)
         keepDetail(mat, old?.map ?? null);
       materials.push(mat);

@@ -8,6 +8,7 @@ import {
   mergeHobbyUpload,
   rebaseHobbyMaterials,
 } from "../../game/progression/hobbyMilestones.ts";
+import { mergeStrainCollections } from "../../game/inventory.ts";
 import { missingCookingRuns } from "../../game/cooking.ts";
 import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
 import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
@@ -16,7 +17,7 @@ import type { Adopt } from "./progress.ts";
 import {
   createSaveSync,
   mayPush,
-  mergeCloudSave,
+  mergePlayerCloudSave,
 } from "../../net/client/saveSync.ts";
 import { account } from "./account.ts";
 import { onlineSession } from "./online.ts";
@@ -57,7 +58,15 @@ export function useCloudSave(
         )
       )
         notifyScoreLanded();
-      confirmed.current = value;
+      confirmed.current = confirmed.current
+        ? {
+            ...value,
+            strainCollection: mergeStrainCollections(
+              value.strainCollection,
+              confirmed.current.strainCollection,
+            ),
+          }
+        : value;
       onProgress(value.progression);
       onSave((current) => {
         if (current.name !== value.name) return current;
@@ -135,9 +144,19 @@ export function useCloudSave(
         confirmedHobbies.current = new Set(loaded.progression.hobbies);
         confirmed.current = loaded;
         onSave((current) => {
-          const { save: next, dirty } = mergeCloudSave(base, current, loaded, [
-            "progression",
-          ]);
+          const { save: next, dirty } = mergePlayerCloudSave(
+            base,
+            current,
+            loaded,
+            ["progression", "hobbyCoins"],
+          );
+          const wallet =
+            current.name === loaded.name && current.coins !== base.coins
+              ? adoptHobbyPrizeState(
+                  { ...next, hobbyCoins: current.hobbyCoins ?? 0 },
+                  { ...loaded, hobbyCoins: loaded.hobbyCoins },
+                )
+              : next;
           const samePlayer = current.name === loaded.name;
           const localPantry =
             samePlayer && missingCookingRuns(current.cooking, loaded.cooking)
@@ -145,12 +164,15 @@ export function useCloudSave(
               : null;
           const restored = localPantry
             ? {
-                ...next,
+                ...wallet,
                 cooking: localPantry.cooking,
-                farm: { ...next.farm, groceries: localPantry.farm.groceries },
-                garden: { ...next.garden, produce: localPantry.garden.produce },
+                farm: { ...wallet.farm, groceries: localPantry.farm.groceries },
+                garden: {
+                  ...wallet.garden,
+                  produce: localPantry.garden.produce,
+                },
               }
-            : next;
+            : wallet;
           const merged = samePlayer
             ? mergeHobbyRecords(mergeHobbyRecords(restored, loaded), current)
             : restored;
