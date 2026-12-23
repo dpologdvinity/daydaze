@@ -38,6 +38,8 @@ import {
 } from "./challenges.ts";
 import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
+import { cleanFinds } from "./city/finds.ts";
+import { mergeFindRecords } from "./progression/hobbyMilestones.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
@@ -106,6 +108,8 @@ export type SaveV1 = {
   onboarded: boolean;
   /** The album: every place you've been, in the order you first went. */
   visited: RoomId[];
+  /** Public city collectibles discovered permanently. */
+  finds: readonly string[];
   /** Closet sets whose reward you've claimed (collections.ts). */
   sets: string[];
   /** The pet adopted at the Zoo, or null (pet.ts). */
@@ -175,6 +179,7 @@ export function createDefaultSave(name: string): SaveV1 {
     records: [],
     onboarded: false,
     visited: [],
+    finds: [],
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
@@ -281,6 +286,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
         ? save.get("onboarded") === true
         : save.size > 0,
     visited: cleanVisited(save.get("visited")),
+    finds: cleanFinds(save.get("finds")),
     sets: cleanSets(save.get("sets")),
     pet: validatePet(save.get("pet")),
     farm: cleanFarm(save.get("farm")),
@@ -311,7 +317,10 @@ export function adoptStoredSave(
   fallbackName: string,
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
-  return loadSave(raw, fallbackName);
+  const stored = loadSave(raw, fallbackName);
+  return stored.name === current.name
+    ? mergeFindRecords(stored, current)
+    : stored;
 }
 
 /**

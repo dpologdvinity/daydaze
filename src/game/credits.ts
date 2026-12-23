@@ -23,6 +23,20 @@ export const CREDITS: readonly {
           "Generated for Daydaze: ambience, sound effects and two music beds.",
       },
       {
+        title: "Picking up a small item",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/qubodup/sounds/822565/",
+        usedFor: "Picking up a permanent city collectible.",
+      },
+      {
+        title: "Item Pickup V1",
+        author: "DeltaCode",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/DeltaCode/sounds/678384/",
+        usedFor: "Confirming a city collectible discovery.",
+      },
+      {
         title: "Concrete Footstep 2",
         author: "matth3wc04",
         license: "CC0 1.0",

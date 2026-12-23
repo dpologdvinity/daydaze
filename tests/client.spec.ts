@@ -43,6 +43,7 @@ interface SavedGame {
   npcs?: Record<string, unknown>;
   garage?: string[];
   records?: string[];
+  finds?: string[];
   bouquet?: unknown;
   car?: { id: string; rims: string; glow: string; wrap: string; at: number[] };
   look?: Partial<
@@ -7072,4 +7073,32 @@ test("precinct: a patrol shift shows four actions and completing it pays Street 
   await expect(
     panel.getByRole("status").filter({ hasText: "Paid" }),
   ).toContainText("Street XP");
+});
+
+test("city finds: pick up a sidewalk discovery and retain it after reload", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto(`${STILL}&room=city&at=-71,-42&time=12:00`, {
+    timeout: 150_000,
+  });
+  const pickup = page.getByRole("button", { name: "Pick up collectible" });
+  await expect(pickup).toBeVisible({ timeout: 150_000 });
+  await pickup.click();
+  await expect
+    .poll(() => readSave(page).then((save) => save.finds))
+    .toContain("downtown-1");
+  await expect(pickup).toHaveCount(0);
+  await page.reload();
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  await expect(pickup).toHaveCount(0);
+  await (await fromMenu(page, "Collections")).click();
+  const journal = page.getByRole("dialog", { name: "Collections" });
+  await journal.getByRole("button", { name: "City finds" }).click();
+  await expect(journal).toContainText("City finds · 1 / 216");
+  await expect(
+    journal.getByRole("list", { name: "Downtown discoveries" }),
+  ).toContainText("Downtown Sunburst pin");
 });

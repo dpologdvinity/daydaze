@@ -11,6 +11,7 @@ import type { Progression } from "../../game/progression/progression.ts";
 import { LadderPanel, TitlePicker } from "./Progression.tsx";
 import { VenueCard } from "./VenueCard.tsx";
 import { WeeklyBoards } from "./WeeklyBoards.tsx";
+import { CityFindAction } from "../city/CityFindAction.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
 import { InviteButton } from "../net/InviteButton.tsx";
@@ -633,6 +634,7 @@ export function Overlay({
               </Suspense>
             )}
             {room === "city" && <TaxiPanel />}
+            {room === "city" && <CityFindAction />}
             {room === "city" && !inCab && (
               <DockAction
                 id="drive"

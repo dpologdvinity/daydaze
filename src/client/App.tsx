@@ -38,6 +38,7 @@ import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
 import { account } from "./net/account.ts";
+import { useCityFinds } from "./city/useCityFinds.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
 import {
   flushScores,
@@ -414,6 +415,7 @@ export function App() {
   // Fade out, swap rooms behind the curtain, then fade back in.
   // a short line about a shut door, such as an 18+ venue's
   const [notice, setNotice] = useState<string | null>(null);
+  useCityFinds(save, latest, setSave, setNotice);
   useEffect(() => {
     if (!notice) return;
     const id = window.setTimeout(() => setNotice(null), 4000);
@@ -844,6 +846,7 @@ export function App() {
         </LazyPanel>
         <Collections
           visited={save.visited}
+          finds={save.finds}
           wardrobe={save.wardrobe}
           claimed={save.sets}
           bests={save.bests}

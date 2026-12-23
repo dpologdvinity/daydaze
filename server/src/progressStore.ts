@@ -7,9 +7,12 @@ import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
-import { loadSave, type SaveV1 } from "../../src/game/save.ts";
+import { mergeFindRecords } from "../../src/game/progression/hobbyMilestones.ts";
+import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
+  applyHobbyMilestones,
   importGuestProgress,
+  progressionOf,
   parseProgressRow,
   seedState,
   weekOf,
@@ -74,9 +77,9 @@ export async function loadProgress(
     .prepare(
       `INSERT OR IGNORE INTO progress
        (user_id, street_xp, fame_xp, hustle_xp, title, visited, bests,
-        city, events, challenges, shifts, shift_at, lifted, day, day_xp,
+        city, events, challenges, shifts, shift_at, lifted, hobbies, day, day_xp,
         rev, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)`,
     )
     .bind(
       userId,
@@ -92,6 +95,7 @@ export async function loadProgress(
       JSON.stringify(seed.shifts),
       seed.shiftAt,
       JSON.stringify(seed.lifted),
+      JSON.stringify(seed.hobbies),
       Date.now(),
     )
     .run();
@@ -136,6 +140,8 @@ export type WeeklyEffects = {
   /** The score to offer the game's board (its best this week wins). */
   score?: { game: PrizeGame; value: number };
   xp?: { ladder: Ladder; amount: number };
+  /** Save accompanying a newly paid hobby claim, guarded by the same revision. */
+  save?: SaveV1;
 };
 
 /**
@@ -160,7 +166,7 @@ async function write(
   const applied =
     "EXISTS (SELECT 1 FROM progress WHERE user_id = ? AND rev = ?)";
   const statements: Statement[] = [];
-  const { score, xp } = effects;
+  const { score, xp, save } = effects;
   if (score) {
     // `better` is one of two fixed operators, never request input
     const better = PRIZE_TABLES[score.game].lower ? "<" : ">";
@@ -188,13 +194,24 @@ async function write(
         )
         .bind(week, xp.ladder, userId, xp.amount, now, userId, from.rev),
     );
+  if (save)
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO saves (user_id, data, updated_at)
+           SELECT ?, ?, ? WHERE ${applied}
+           ON CONFLICT (user_id) DO UPDATE
+             SET data = excluded.data, updated_at = excluded.updated_at`,
+        )
+        .bind(userId, serializeSave(save), now, userId, from.rev),
+    );
   statements.push(
     db
       .prepare(
         `UPDATE progress
           SET street_xp = ?, fame_xp = ?, hustle_xp = ?, title = ?,
               visited = ?, bests = ?, city = ?, events = ?, challenges = ?,
-              shifts = ?, shift_at = ?, lifted = ?, day = ?, day_xp = ?,
+              shifts = ?, shift_at = ?, lifted = ?, hobbies = ?, day = ?, day_xp = ?,
               rev = rev + 1, updated_at = ?
         WHERE user_id = ? AND rev = ?`,
       )
@@ -211,6 +228,7 @@ async function write(
         JSON.stringify(next.shifts),
         next.shiftAt,
         JSON.stringify(next.lifted),
+        JSON.stringify(next.hobbies),
         next.day,
         next.dayXp,
         now,
@@ -387,4 +405,50 @@ export async function ladderBoard(
     entries: results.flatMap((row, i) => entryFrom(row, i + 1)),
     you: rankOf(mine),
   };
+}
+
+/** Account save upload. New city find records, paid claims and XP share the
+ * progress revision, so simultaneous saves keep both permanent discoveries.
+ * Ordinary uploads keep their previous last-writer behavior for other fields,
+ * but retry if a hobby or progress write changed the revision under them. */
+export async function persistAccountSave(
+  db: Db,
+  userId: string,
+  name: string,
+  save: SaveV1,
+  now: number,
+  hobbiesOnly = false,
+): Promise<SaveV1 | "busy"> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const from = await loadProgress(db, userId, name);
+    const row = await db
+      .prepare("SELECT data FROM saves WHERE user_id = ?")
+      .bind(userId)
+      .first();
+    const stored =
+      typeof row?.data === "string" ? loadSave(row.data, name) : null;
+    if (hobbiesOnly && !stored) return "busy";
+    const combined = stored
+      ? hobbiesOnly
+        ? mergeFindRecords(stored, save)
+        : mergeFindRecords(save, stored)
+      : save;
+    const paid = applyHobbyMilestones(from.state, combined);
+    const owned = { ...combined, progression: progressionOf(paid.state) };
+    if (
+      await write(
+        db,
+        userId,
+        from,
+        paid.state,
+        {
+          ...(paid.xp > 0 ? { xp: { ladder: "hustle", amount: paid.xp } } : {}),
+          save: owned,
+        },
+        now,
+      )
+    )
+      return owned;
+  }
+  return "busy";
 }

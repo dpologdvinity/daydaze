@@ -1,6 +1,10 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
 import { useEffect, useMemo, useRef } from "react";
+import {
+  earnedHobbyMilestones,
+  mergeFindRecords,
+} from "../../game/progression/hobbyMilestones.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -26,6 +30,7 @@ export function useCloudSave(
   onProgress: Adopt,
 ) {
   const { me, cloudReady, busy } = account.use();
+  const confirmedHobbies = useRef(new Set<string>());
   const sync = useMemo(
     () =>
       createSaveSync<SaveV1>({
@@ -36,8 +41,11 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok && sent === account.get().me?.id)
+              if (r.ok && sent === account.get().me?.id) {
+                for (const id of r.value.progression.hobbies)
+                  confirmedHobbies.current.add(id);
                 onProgress(r.value.progression);
+              }
             });
         },
         delayMs: 4000,
@@ -67,6 +75,7 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
+        confirmedHobbies.current = new Set(cloud.value.progression.hobbies);
         onSave((current) => {
           const { save: next, dirty } = mergeCloudSave(
             base,
@@ -74,8 +83,12 @@ export function useCloudSave(
             cloud.value,
             ["progression"],
           );
-          if (dirty) sync.push(next);
-          return next;
+          const merged =
+            current.name === cloud.value.name
+              ? mergeFindRecords(mergeFindRecords(next, cloud.value), current)
+              : next;
+          if (dirty || merged !== next) sync.push(merged);
+          return merged;
         });
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
@@ -90,6 +103,31 @@ export function useCloudSave(
   useEffect(() => {
     if (pushing) sync.push(save);
   }, [save, pushing, sync]);
+  // A failed or interrupted upload leaves its completed milestone in the saved
+  // journal. Retrying the upload is safe because the server owns paid claims.
+  useEffect(() => {
+    if (!pushing) return;
+    const timer = window.setInterval(() => {
+      const current = latestSaveRef.current;
+      if (
+        earnedHobbyMilestones(current).some(
+          (milestone) => !confirmedHobbies.current.has(milestone.id),
+        )
+      ) {
+        const sent = account.get().me?.id;
+        void onlineSession()
+          ?.storeSave(current, true)
+          .then((r) => {
+            if (r.ok && sent === account.get().me?.id) {
+              for (const id of r.value.progression.hobbies)
+                confirmedHobbies.current.add(id);
+            }
+          })
+          .catch(() => undefined);
+      }
+    }, RETRY_MS);
+    return () => window.clearInterval(timer);
+  }, [pushing]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();

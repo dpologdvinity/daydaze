@@ -6,10 +6,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
+import {
+  createDefaultSave,
+  loadSave,
+  serializeSave,
+} from "../../src/game/save.ts";
 import {
   ladderBoard,
   importFirstUpload,
+  persistAccountSave,
   loadProgress,
   scoreBoard,
   updateProgress,
@@ -809,4 +814,36 @@ test("an import after an early visit keeps both and pays nothing twice", async (
   const { state } = await loadProgress(db, "u_a", "Ana");
   assert.deepEqual(state.xp, { street: 30, fame: 0, hustle: 200 });
   assert.deepEqual(state.visited, ["plaza"]);
+});
+
+test("concurrent city finds earn their permanent reward once and retain ordinary cloud data", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  await persistAccountSave(db, "u", save.name, { ...save, coins: 4321 }, NOW);
+  const first = { ...save, finds: ["downtown-1"] };
+  const second = { ...save, finds: ["uptown-1"] };
+  const result = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW + 1, true),
+    persistAccountSave(db, "u", save.name, second, NOW + 2, true),
+  ]);
+  assert.ok(result.every((r) => r !== "busy"));
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  const stored = loadSave(String(row?.data), save.name);
+  assert.deepEqual(new Set(stored.finds), new Set(["downtown-1", "uptown-1"]));
+  assert.equal(stored.coins, 4321);
+  assert.equal(stored.progression.xp.hustle, 20);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.notEqual(retry, "busy");
+  if (retry !== "busy") assert.equal(retry.progression.xp.hustle, 20);
 });

@@ -3,6 +3,7 @@
 // with your best grade in each game. Rules in src/game/collections.ts; the
 // snapshots live on this device (albumSnaps.ts).
 
+import { CityFindJournal } from "./CityFindJournal.tsx";
 import { Sheet } from "./kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import { createStore } from "../rooms/shared/store.ts";
@@ -20,7 +21,7 @@ import { loadSnaps, snaps } from "../albumSnaps.ts";
 export const collectionsBook = createStore({ open: false });
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
-const TABS = ["Album", "Sets", "Stickers"] as const;
+const TABS = ["Album", "Sets", "Stickers", "City finds"] as const;
 type Tab = (typeof TABS)[number];
 
 export function Collections({
@@ -28,6 +29,7 @@ export function Collections({
   wardrobe,
   claimed,
   bests,
+  finds,
   onClaim,
 }: {
   visited: readonly RoomId[];
@@ -35,6 +37,7 @@ export function Collections({
   /** Sets whose reward is already claimed. */
   claimed: readonly string[];
   bests: Bests;
+  finds: readonly string[];
   onClaim: (setId: string) => void;
 }): JSX.Element {
   const { open } = collectionsBook.use();
@@ -75,6 +78,7 @@ export function Collections({
               </button>
             ))}
           </div>
+          {tab === "City finds" && <CityFindJournal found={finds} />}
           {tab === "Album" && (
             <div className="collections-page">
               <h3>

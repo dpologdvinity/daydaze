@@ -2798,6 +2798,11 @@ const SHOTS: {
     act: furnitureReady,
   })),
   { name: "city-overview", query: "room=city" },
+  {
+    name: "city-find-low",
+    query:
+      "room=city&quality=low&at=-71,-42&time=12:00&cam=-70,1.4,-40,-71,0.1,-42",
+  },
   // the city by day and at sunset (daylight.ts), pinned with ?time=
   {
     name: "city-day",
