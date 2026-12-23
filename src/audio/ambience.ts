@@ -106,7 +106,7 @@ export function filesCover(
 /** One-shot sounds worth fetching ahead for a room (after the first gesture),
  * so the first step or splash is already a recording. */
 export function soundsFor(room: RoomId, adultOk = false): readonly OneShotId[] {
-  if (room === "garden" || room === "farm" || (room === "apartment" && adultOk))
+  if (room === "apartment" && adultOk)
     return ["farm-plant", "farm-water", "farm-harvest"];
   if (room === "city")
     return ["step-pavement", "step-wood", "step-sand", "bus-door"];
